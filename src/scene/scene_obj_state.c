@@ -78,10 +78,10 @@ void unload_scene(struct Room *obj)
     slot_reset(0);
     object_teardown(obj);
     text_window_close();
-    if (obj->map304 != NULL)
+    if (obj->map != NULL)
     {
-        obj_release_parts(obj->map304, 3);
-        obj->map304 = NULL;
+        obj_release_parts(obj->map, 3);
+        obj->map = NULL;
     }
     set_irq_callback(2, NULL);
     obj->task.state = 1;
@@ -439,7 +439,7 @@ void draw_desc_with_offset(struct Room *obj, struct FieldObj *desc, u32 count, B
 void finish_obj_fc(struct Room *obj)
 {
     if ((((*(u16 *)&obj->flagsFC) << 21) >> 28) == 0)
-        obj_stop_line_scroll(obj->map304);
+        obj_stop_line_scroll(obj->map);
     ((struct FcHalfBits *)&obj->flagsFC)->field = 0xF;
 }
 
@@ -448,7 +448,7 @@ void finish_obj_fc(struct Room *obj)
 void release_obj_resource_if_idle(struct Room *obj)
 {
     if ((((*(u16 *)&obj->flagsFC) << 21) >> 28) == 0)
-        map_obj_init_display_b(obj->map304);
+        map_obj_init_display_b(obj->map);
 }
 
 /* When flag is 0, re-initialises the object's display resource (map_obj_init_display) and clears the
@@ -457,7 +457,7 @@ void reset_obj_fc(struct Room *obj, s32 flag)
 {
     if (flag == 0)
     {
-        map_obj_init_display(obj->map304);
+        map_obj_init_display(obj->map);
         ((struct FcHalfBits *)&obj->flagsFC)->field = 0;
     }
 }

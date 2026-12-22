@@ -100,7 +100,7 @@ void hero_a_partner_action_b054(struct Actor *owner)
     s32 lead_far;
     s32 lead_near;
 
-    a_body = &(gWorld->slots[HERO_SLOT_A])->body;
+    a_body = &gWorld->slots[HERO_SLOT_A]->body;
     b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = owner->owner;
     end = PATH_END;
@@ -686,7 +686,7 @@ void hero_pair_place_finish_a_sprite(void)
     struct Actor *body_a;
     struct Actor *body_b;
 
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     if (body_a->sprite->flags.bits.animDone)
@@ -855,7 +855,7 @@ void hero_b_step_window_bcd28(struct Actor *body)
     void (*fn)(struct Actor *);
 
     a_body = &gWorld->slots[HERO_SLOT_A]->body;
-    b_body = &(gWorld->slots[HERO_SLOT_B])->body;
+    b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     step_end = PATH_END;
     step_motion(b_body);
@@ -1085,7 +1085,7 @@ void hero_a_place_pose_finish(struct Actor *body)
 {
     struct Actor *body_a;
 
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     if (body_a->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(body_a))
@@ -1263,7 +1263,7 @@ void hero_a_press_link_080bdbb0(struct Actor *body)
     struct Actor *bodyB;
     struct Actor *partner;
 
-    bodyA = &(gWorld->slots[HERO_SLOT_A])->body;
+    bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     step_motion(bodyA);
@@ -1367,7 +1367,7 @@ void hero_a_press_link_080bdbb0(struct Actor *body)
 
 static inline void *world_tracked_obj(void)
 {
-    return gWorld->focus24C;
+    return gWorld->battleMap;
 }
 
 /* Plays hero A's pose animation step; once its progress is done (flags bit 0x20) it clears slot
@@ -2778,8 +2778,8 @@ u32 hero_pair_setup(struct Actor *body)
     data = body->part;
     entry = (*party)->bros - (data->id + 1);
     data->damageScale = entry->unk2A;
-    hero_a_body = &(gWorld->slots[HERO_SLOT_A])->body;
-    hero_b_body = &(gWorld->slots[HERO_SLOT_B])->body;
+    hero_a_body = &gWorld->slots[HERO_SLOT_A]->body;
+    hero_b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     hero_b_body->owner = partner;
     hero_a_body->owner = partner;
@@ -2812,8 +2812,8 @@ void hero_pair_place_finish_ab(struct Actor *body)
     gWorld->brosMove = 5;
     /* world mode bits 6-7 from bit 0 of Luigi's flag sets 3 and 6 */
     gWorld->mode.bits.hi2 = (gParty->bros[1].flags3 & 1) + (gParty->bros[1].flags6 & 1) * 2;
-    bodyA = &(gWorld->slots[HERO_SLOT_A])->body;
-    bodyB = &(gWorld->slots[HERO_SLOT_B])->body;
+    bodyA = &gWorld->slots[HERO_SLOT_A]->body;
+    bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     set_slot_value(0x88, -1);
     if (ACTOR_ACTIVE(bodyA))
     {

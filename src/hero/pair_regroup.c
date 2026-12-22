@@ -1191,7 +1191,7 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
     s32 spawn_y;
     s32 spawn_z;
 
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     partner = body->owner;
@@ -1347,7 +1347,7 @@ void hero_b_step_threshold_b05dc(struct Actor *body)
     s32 y;
     s32 z;
 
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = gWorld->slots[HERO_SLOT_B];
     body_b = &heroB->body;
     partner = body->owner;

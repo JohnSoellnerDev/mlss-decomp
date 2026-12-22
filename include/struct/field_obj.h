@@ -7,6 +7,18 @@
 #include "struct/field_obj_class.h"
 #include "struct/script.h"
 
+struct MapTile;
+
+struct MapWindow;
+
+struct MapPicture;
+
+struct FieldMap;
+
+struct BattleMap;
+
+struct MenuMap;
+
 struct FieldObj;
 struct Record;
 struct Sprite;
@@ -394,7 +406,7 @@ struct FieldObj
     s32 posZ; /* height of the ground below it */
     s32 zOffset; /* height above posZ: jumps, hovering */
     s32 depth; /* 0x1C: order among linked objects */
-    u32 *tile; /* the map cell it stands on */
+    struct MapTile *tile; /* the map cell it stands on */
     /* 0x24 */
     u8 dir : 3; /* facing direction 0-7, 45 degrees each */
     u16 objSides : 4; /* the sides another object is touched on */
@@ -499,7 +511,7 @@ struct FieldObj
     u8 slotAnim[2]; /* 0x220: sprite animation saved per slot (obj_sync_sub_slot) */
     u8 spriteKindIndex; /* index into spriteKinds, 0xFF: sprite 0x8006 */
     u8 spriteExtraIndex; /* index into spriteExtras */
-    u8 *hitTile; /* the map cell obj_step_toward_goal was last stopped by */
+    struct MapTile *hitTile; /* the map cell obj_step_toward_goal was last stopped by */
     u32 defWord0; /* two words of its definition (object_defs) */
     union FieldObjDefWord1 defWord1;
     s32 cellX; /* 0x230: the position its map cell is read at, -1: posX */
@@ -544,7 +556,7 @@ struct FieldObj
     s32 boxX; /* 0x284: left, front and lower edge of the collision box */
     s32 boxY;
     s32 boxZ;
-    void *map; /* 0x290: the map its cells are read from (tile_ptr_at) */
+    struct FieldMap *map; /* 0x290: the map its cells are read from (tile_ptr_at) */
     struct Sprite *sprite;
     struct SpriteSave spriteSave; /* 0x298 */
     const u16 *spriteKinds; /* 0x2A8 */

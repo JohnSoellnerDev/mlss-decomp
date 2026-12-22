@@ -6,6 +6,14 @@
 #include "struct/dialog_voice.h"
 #include "struct/task_node.h"
 
+struct MapTile;
+
+struct MapWindow;
+
+struct BattleMap;
+
+struct FieldMap;
+
 struct Actor;
 struct BattleParams;
 struct BrosAttack;
@@ -237,7 +245,7 @@ struct World
     struct PopupNode *nodePool;
     struct BattleScript *cur;
     struct Menu *menu248;
-    void *focus24C;
+    struct BattleMap *battleMap;
     void *slot4;
     struct RasterNode *rasterList;
     struct RasterNode *rasterCur;

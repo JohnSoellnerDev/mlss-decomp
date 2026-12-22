@@ -392,7 +392,7 @@ void state_check_slots(struct TaskNode *owner)
     s32 i;
     u32 mode;
 
-    if (read_entry_half_1a0((void *)gWorld->cur, gWorld->active->slot) != 0)
+    if (read_entry_half_1a0(gWorld->cur, gWorld->active->slot) != 0)
     {
         return;
     }

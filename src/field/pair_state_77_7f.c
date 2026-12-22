@@ -119,7 +119,7 @@ static inline void pair_mark_link(struct Room *obj, struct FieldObj *sub)
         {
             u32 lo;
 
-            layer3_entries_by_attr(obj->map304, idx);
+            layer3_entries_by_attr(obj->map, idx);
             lo = bits->lo4;
             bits->lo4 = lo | mask;
             set_slot_value(0x53, -1);

@@ -326,7 +326,7 @@ void place_at_focus_y(struct Actor *body)
         gBldAlphaShadow = 0x808; /* EVB 8, EVA 8 */
         sprite_set_action(body, 0, gActionCodes[world->flagsC.byte >> 7][0][0] + ~body->part->id, 0);
         body->sprite->flags.bits.hold = 1;
-        body->baseZ = body->posZ = ((obj_last_y((*pworld)->focus24C) << 16) >> 8) + body->part->homeY;
+        body->baseZ = body->posZ = ((obj_last_y((*pworld)->battleMap) << 16) >> 8) + body->part->homeY;
         if (body->part->hp != 0)
         {
             place_targets(body, body->baseX / 0x100, body->baseY / 0x100, 0, -1);
@@ -369,7 +369,7 @@ void follow_focus_then_pose(struct Actor *body)
     {
         u8 offX = follow[1];
         u8 offY = follow[2];
-        s32 x = (s16)obj_last_x(world->focus24C) + offX;
+        s32 x = (s16)obj_last_x(world->battleMap) + offX;
         s32 y = (s16)obj_last_y(focus_obj()) + offY;
 
         place_targets(body, x, y, 0, -1);
@@ -1087,7 +1087,7 @@ void set_focus_pos_a(struct Actor *body)
     s32 startX;
     s32 keepVolume;
 
-    startX = (s16)obj_last_x(gWorld->focus24C) * 0x100 + 0x10000;
+    startX = (s16)obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
     body->posX = startX;
     body->baseX = startX;
     body->posZ = 0x7800;
@@ -1095,8 +1095,8 @@ void set_focus_pos_a(struct Actor *body)
     body->flags78.bits.kind = 1;
     if (body->part->hp != 0)
     {
-        destX = (s16)obj_last_x(gWorld->focus24C) + 0xE0;
-        destY = (s16)obj_last_y(gWorld->focus24C) + 0x5C;
+        destX = (s16)obj_last_x(gWorld->battleMap) + 0xE0;
+        destY = (s16)obj_last_y(gWorld->battleMap) + 0x5C;
         place_targets(body, destX, destY, 0x3C, -1);
         set_motion_start(body, 0x140);
     }
@@ -1108,7 +1108,7 @@ void set_focus_pos_a(struct Actor *body)
 
 static inline void *world_focus(struct World *world)
 {
-    return world->focus24C;
+    return world->battleMap;
 }
 
 /* Per-frame update while the actor is being released: steps its motion and, once its release
@@ -1148,15 +1148,15 @@ void set_focus_pos_b(struct Actor *body)
     s32 keepVolume;
 
     /* positions are 24.8 fixed point */
-    startX = (s16)obj_last_x(gWorld->focus24C) * 0x100 + 0x10000;
+    startX = (s16)obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
     body->posX = startX;
     body->baseX = startX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
     if (body->part->hp != 0)
     {
-        x = (s16)obj_last_x(gWorld->focus24C) + 0xD2;
-        y = (s16)obj_last_y(gWorld->focus24C) + 0x7C;
+        x = (s16)obj_last_x(gWorld->battleMap) + 0xD2;
+        y = (s16)obj_last_y(gWorld->battleMap) + 0x7C;
         place_targets(body, x, y, 0x3C, -1);
         set_motion_start(body, 0x140);
     }
@@ -1202,15 +1202,15 @@ void set_focus_pos_c(struct Actor *body)
     s32 keepVolume;
 
     /* positions are 24.8 fixed point */
-    startX = (s16)obj_last_x(gWorld->focus24C) * 0x100 + 0x10000;
+    startX = (s16)obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
     body->posX = startX;
     body->baseX = startX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
     if (body->part->hp != 0)
     {
-        x = (s16)obj_last_x(gWorld->focus24C) + 0xD9;
-        y = (s16)obj_last_y(gWorld->focus24C) + 0x6C;
+        x = (s16)obj_last_x(gWorld->battleMap) + 0xD9;
+        y = (s16)obj_last_y(gWorld->battleMap) + 0x6C;
         place_targets(body, x, y, 0x3C, -1);
         set_motion_start(body, 0xC0);
     }

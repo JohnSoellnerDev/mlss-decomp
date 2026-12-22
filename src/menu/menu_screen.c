@@ -42,6 +42,7 @@
 #include "struct/io_shadow.h"
 #include "struct/task.h"
 #include "struct/sprite.h"
+#include "struct/menu_map.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 
@@ -839,8 +840,8 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     *(struct StatusObj **)(obj->menu + 0x14) = obj;
     set_flag_2_2(obj->menu);
     {
-        void **dst = &obj->map;
-        *dst = init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, (u32)gTagMap, 0x207, 0, 0, (u32)obj->menu);
+        struct MenuMap **dst = &obj->map;
+        *dst = init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, (u32)gTagMap, 0x207, 0, 0, obj->menu);
     }
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     pal = gRomPaletteStatus;
@@ -1043,7 +1044,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
     switch (obj->task.state)
     {
     case 0:
-        if (*(s16 *)(obj->map + 0x1C) == 0)
+        if (obj->map->phase == 0)
         {
             struct Sys *sys = &gSys;
 

@@ -10,7 +10,7 @@ struct WindowObj
     struct Task *child1C;
     void *menu20;
     void *owner24;
-    struct MapLoaderObj *sub28;
+    struct MapPicture *mapPicture;
     void *buf2C;
     struct Sprite *sprite30;
     struct Sprite *sprite34;

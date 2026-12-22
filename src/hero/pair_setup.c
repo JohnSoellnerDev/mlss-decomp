@@ -250,7 +250,7 @@ void spawn_child_on_visible(struct Actor *obj)
 
 static inline void *walk_focus(void)
 {
-    return gWorld->focus24C;
+    return gWorld->battleMap;
 }
 
 /* One frame of a hero walking on its own (the random walk before it detaches): drops dust particles at
@@ -742,7 +742,7 @@ void follow_focus_settle(struct Actor *obj)
 
 static inline void *focus_obj(void)
 {
-    return gWorld->focus24C;
+    return gWorld->battleMap;
 }
 
 /* If the body's sprite is visible (flag 8), spawns its follow child (object 0x2089) from

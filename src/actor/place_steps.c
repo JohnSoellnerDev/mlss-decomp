@@ -956,10 +956,10 @@ void pose_action5_prep_then_effect(struct Actor *obj)
  * down. When the count runs out it puts the item back at the origin and clears obj's state. */
 void phase_wait_idle(struct Actor *obj)
 {
-    add_obj_target_offset(gWorld->focus24C, 1, 0);
+    add_obj_target_offset(gWorld->battleMap, 1, 0);
     if (--obj->u.dx <= 0)
     {
-        set_obj_target(gWorld->focus24C, 0, 0);
+        set_obj_target(gWorld->battleMap, 0, 0);
         obj->state = NULL;
     }
 }
@@ -1218,7 +1218,7 @@ void set_anim_by_phase_b(struct Actor *obj)
  * counts obj->phase down, and once it reaches 0 hands the object over to periodic_spawn_step. */
 void wait_phase_world_update(struct Actor *obj)
 {
-    add_obj_target_offset(gWorld->focus24C, -1, 0);
+    add_obj_target_offset(gWorld->battleMap, -1, 0);
     if (--obj->u.dx <= 0)
     {
         obj->state = periodic_spawn_step;

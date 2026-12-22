@@ -130,7 +130,7 @@ void hero_a_walk_to_partner_then_pair(struct Actor *body)
     s32 lead_step_5;
     s32 lead_step_7;
 
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     full_progress = PATH_END;
@@ -366,7 +366,7 @@ void hero_a_snap_to_b_target(struct Actor *body)
     {
         gWorld->mode.bits.hi2 = 3;
     }
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     if (body_b->baseX < body_a->baseX)
     {

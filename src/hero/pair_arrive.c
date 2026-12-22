@@ -96,7 +96,7 @@ void hero_pair_place_offset(struct Actor *body)
     mode_bits = (set0_bit + ((((struct PartyFlags44 *)gParty)->set3 & 1) << 1)) << 6;
     world->mode.byte = (world->mode.byte & 0x3F) | mode_bits;
 
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     set_slot_value(0x53, -1);
 
@@ -1103,7 +1103,7 @@ void hero_b_step_to_partner_6da0(struct Actor *body)
     s32 lead10;
 
     a = &gWorld->slots[HERO_SLOT_A]->body;
-    b = &(gWorld->slots[HERO_SLOT_B])->body;
+    b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     near = PATH_END;
     lead10 = 0x4000;

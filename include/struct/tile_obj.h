@@ -3,6 +3,10 @@
 
 #include "global.h"
 
+struct MapTile;
+
+struct FieldMap;
+
 struct Sprite;
 
 /* TileObj.unk20C as bits */
@@ -86,7 +90,7 @@ struct TileObj
     u8 filler3C[0x3E - 0x3C];
     s8 unk3E; /* first animation frame to show (wrapped to the animation's frame count) */
     u8 filler3F;
-    u8 *unk40; /* the map it stands on (tile_ptr_at) */
+    struct FieldMap *blockMap; /* the map it stands on (tile_ptr_at) */
     struct Sprite *unk44; /* the object's sprite (see SPRITE_FRAME_COUNT / SPRITE_ANIM) */
     void *unk48;
     u8 unk4C;
@@ -112,7 +116,7 @@ struct TileObj
     u16 unk27A;
     u16 unk27C; /* depth of its box in y (8.8) */
     u8 filler27E[0x290 - 0x27E];
-    u8 *layer290; /* the map its tiles are read from (tile_ptr_at / tile_query) */
+    struct FieldMap *map; /* the map its tiles are read from (tile_ptr_at / tile_query) */
     u8 *unk294;
     u8 filler298[0x33C - 0x298];
     union TileObjUnk33CByte unk33C;

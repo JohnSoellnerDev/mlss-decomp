@@ -384,7 +384,7 @@ void world_scroll_step(struct BattleScript *script, struct BattleThread *thread)
     s32 covered;
     s32 dist;
     s32 length;
-    u32 mapObj;
+    struct BattleMap *map;
     s32 x;
     s32 y;
     u16 sum;
@@ -404,14 +404,14 @@ void world_scroll_step(struct BattleScript *script, struct BattleThread *thread)
     length = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
     if (dist < length)
     {
-        mapObj = *(u32 *)&gWorld->focus24C;
+        map = gWorld->battleMap;
         x = gWorld->scrollStartX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * dist, length);
         y = gWorld->scrollStartY - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * dist, length);
-        set_obj_target((struct MapObj *)mapObj, x, y);
+        set_obj_target(map, x, y);
     }
     else
     {
-        set_obj_target(gWorld->focus24C, gWorld->scrollStartX + dx, gWorld->scrollStartY - dy);
+        set_obj_target(gWorld->battleMap, gWorld->scrollStartX + dx, gWorld->scrollStartY - dy);
         world = (u8 *)gWorld;
         *(u16 *)(world + WORLD_SCROLL_PROGRESS) = zero;
         *(u16 *)(world + WORLD_SCROLL_SPEED) = zero;
@@ -444,7 +444,7 @@ void world_target_motion(struct BattleScript *script)
         dy = 0;
         dx = state->shake.amplitude;
     }
-    add_obj_target_offset(gWorld->focus24C, dx, dy);
+    add_obj_target_offset(gWorld->battleMap, dx, dy);
     if (--script->state->shake.timer == 0)
     {
         struct ShakeCtrl *ctrl = &script->state->shakeCtrl.bits;
@@ -464,7 +464,7 @@ void world_target_motion(struct BattleScript *script)
     /* stopping, and a swing has just ended */
     if (cur->shakeCtrl.bits.stop == 1 && cur->shake.timer == cur->shake.period)
     {
-        set_obj_target(gWorld->focus24C, 0, 0);
+        set_obj_target(gWorld->battleMap, 0, 0);
         script->state->shakeCtrl.bits.stop = 0;
     }
 }
@@ -970,7 +970,7 @@ u32 entry_flag_command(struct BattleScript *owner, void *unused, struct Cmd *cmd
             else
                 entry = WORK_SLOT_ACTOR(idx);
             keepBit4 = entry->sprite->flags.bits.hold;
-            sprite_set_action((struct Actor *)entry, entry->sprite->anim, 0, 0);
+            sprite_set_action(entry, entry->sprite->anim, 0, 0);
             entry->sprite->flags.bits.hold = keepBit4;
         }
         else
@@ -1140,7 +1140,7 @@ u32 entry_mode_command(void *unused0, void *unused1, struct Cmd *cmd)
             else
                 entry = WORK_SLOT_ACTOR(cmd->unk4);
             keepBit4 = entry->sprite->flags.bits.hold;
-            sprite_set_action((struct Actor *)entry, entry->sprite->anim, 0, 0);
+            sprite_set_action(entry, entry->sprite->anim, 0, 0);
             entry->sprite->flags.bits.hold = keepBit4;
         }
         else

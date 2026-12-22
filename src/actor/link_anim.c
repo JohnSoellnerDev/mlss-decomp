@@ -128,7 +128,7 @@ void link_actor_pair_start(struct Actor *obj)
 
         set_slot_fields(1, 0, 0);
         set_slot_value(0x54, -1);
-        *((u8 *)gWorld->focus24C + 0x770) = 1;
+        *((u8 *)gWorld->battleMap + 0x770) = 1;
         obj->u.dx = 0xA;
         obj->state = countdown_phase_then_wait;
     }
@@ -343,7 +343,7 @@ void unlink_actor_pair(struct Actor *shot)
     if (shot->child != NULL)
         return;
     set_slot_fields(1, 0xFF, 0);
-    ((u8 *)gWorld->focus24C)[0x770] = zero;
+    ((u8 *)gWorld->battleMap)[0x770] = zero;
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     if (bodyA->state == actor_link_anim_steps)

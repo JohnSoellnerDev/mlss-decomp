@@ -13,7 +13,7 @@ struct TileObj;
 void write_oam_entry(struct TileObj *obj, u16 cam_x, u16 cam_y);
 void obj_release_oam(struct TileObj *obj);
 void save_prev_position(struct TileObj *obj);
-u8 *set_low3_bits(u8 *field, u32 lo3);
+struct TileObj *set_low3_bits(struct TileObj *obj, u32 lo3);
 s32 obj_link_index(struct FieldObj *obj);
 void update_linked_pos(struct FieldObj *obj, struct FieldObj **entries, u32 a, u32 b);
 u8 update_if_active(struct FieldObj *obj);

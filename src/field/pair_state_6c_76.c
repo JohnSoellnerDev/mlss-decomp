@@ -23,7 +23,7 @@
 #include "system/agb_main.h"
 #include "field/obj_move.h"
 #include "field/pair_state_6c_76.h"
-#include "struct/cell_attr.h"
+#include "struct/map_tile.h"
 #include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
@@ -179,7 +179,7 @@ void pair_state_6c_76_step(struct Room *obj)
 
                 if (!(linked & bit))
                 {
-                    layer3_entries_by_attr(obj->map304, idx);
+                    layer3_entries_by_attr(obj->map, idx);
                     obj->linkFA.bits.lo4 |= bit;
                     play_pair_sound(0x53);
                 }
@@ -557,9 +557,9 @@ void pair_state_6c_76_step(struct Room *obj)
                         }
                         else
                         {
-                            struct CellAttr *attr = (struct CellAttr *)a3->hitTile;
+                            struct MapTile *tile = a3->hitTile;
 
-                            if (attr->b7 && attr->n8 + attr->n12 + attr->n20 <= 1U)
+                            if (tile->openTop && tile->floor + tile->height + tile->top <= 1U)
                                 mode = 3;
                             else if (inRange)
                             {

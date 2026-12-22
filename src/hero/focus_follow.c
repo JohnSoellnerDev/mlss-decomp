@@ -117,8 +117,8 @@ void orbit_nodes_a(struct Actor *body)
     while (node != NULL)
     {
         angle = orbit_node_angle(i, 5);
-        node->x = body->targetX + radius * ((gCosineTable[angle & 0xFF]) / 0x40);
-        node->y = body->targetY + (radius * ((gSineTable[angle & 0xFF]) / 0x40)) / 2;
+        node->x = body->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
+        node->y = body->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y > 0x8C00)
         {
             node->flags.bits.hidden = 1;
@@ -267,8 +267,8 @@ void orbit_nodes_b(struct Actor *body)
     while (node != NULL)
     {
         angle = orbit_node_angle(i, 9);
-        node->x = body->targetX + radius * ((gCosineTable[angle & 0xFF]) / 0x40);
-        node->y = body->targetY + (radius * ((gSineTable[angle & 0xFF]) / 0x40)) / 2;
+        node->x = body->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
+        node->y = body->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y > 0x8C00)
         {
             node->flags.bits.hidden = 1;
@@ -412,8 +412,8 @@ void orbit_nodes_c(struct Actor *body)
     while (node != NULL)
     {
         angle = orbit_node_angle(i, 9);
-        node->x = body->targetX + radius * ((gCosineTable[angle & 0xFF]) / 0x40);
-        node->y = body->targetY + (radius * ((gSineTable[angle & 0xFF]) / 0x40)) / 2;
+        node->x = body->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
+        node->y = body->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y > 0x8C00)
         {
             node->flags.bits.hidden = 1;
@@ -587,7 +587,7 @@ void drop_to_focus(struct Actor *body)
     }
     if (body->sprite->x < -0x30)
     {
-        body->posX = ((s16)obj_last_x(gWorld->focus24C) << 8) + (0x120 << 8);
+        body->posX = ((s16)obj_last_x(gWorld->battleMap) << 8) + (0x120 << 8);
         body->posY = body->part->homeY;
         /* the parts form a ring that ends at the body's own record */
         node = body->part->link;
@@ -738,7 +738,7 @@ void drop_to_focus_b(struct Actor *body)
     }
     if (body->sprite->x < -0x30)
     {
-        body->posX = ((s16)obj_last_x(gWorld->focus24C) << 8) + (0x120 << 8);
+        body->posX = ((s16)obj_last_x(gWorld->battleMap) << 8) + (0x120 << 8);
         body->posY = body->part->homeY;
         /* the parts form a ring that ends at the body's own record */
         node = body->part->link;

@@ -23,6 +23,7 @@
 #include "struct/task_node.h"
 #include "struct/map_obj.h"
 #include "struct/part_obj.h"
+#include "struct/battle_map.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
@@ -48,6 +49,8 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+
+struct BattleMap;
 
 /* A rising number's position and motion; taken from World.nodePool, back there when it's gone. */
 struct PopupNode
@@ -146,7 +149,7 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
     (*pworld)->nodePool = node->next;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, node, sizeof(struct PopupNode));
     /* world point to screen */
-    offset_three_words((*pworld)->focus24C, &x, &y, &z, 0);
+    offset_three_words((*pworld)->battleMap, &x, &y, &z, 0);
     if (out != NULL)
         *out = 1;
     node->out = out;
@@ -236,7 +239,7 @@ struct TaskNode *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind)
     (*pworld)->nodePool = node->next;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, node, sizeof(struct PopupNode));
     /* world point to screen */
-    offset_three_words((*pworld)->focus24C, &x, &y, &z, 0);
+    offset_three_words((*pworld)->battleMap, &x, &y, &z, 0);
     node->x = (x - 12) << 8;
     node->vx = -0xCC;
     node->y = (y - 24) << 8;
@@ -340,7 +343,7 @@ struct TaskNode *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
         ((void (*)(u32, void *, u32))gMemRoutines)(0, n, 0x1C);
         node = n;
     }
-    offset_three_words((*pworld)->focus24C, &x, &y, &z, zero);
+    offset_three_words((*pworld)->battleMap, &x, &y, &z, zero);
     if (digit <= 9)
         node->x = x + 4;
     else
@@ -1266,7 +1269,7 @@ s32 oam_write_box(struct Actor *obj, s32 slot)
     x += obj->baseX / 256;
     y += obj->baseY / 256;
     z += obj->baseZ / 256;
-    offset_three_words(gWorld->focus24C, &x, &y, &z, 0);
+    offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
     if (w <= 8 && h <= 32)
     {
         u32 affine;
@@ -1681,7 +1684,7 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     x += body->posX / 0x100;
     y = body->posY / 0x100 + 0x40;
     xLimit = limitByArt[art];
-    offset_three_words(gWorld->focus24C, &x, &y, &z, 0);
+    offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
     if (x < xLimit)
         x = xLimit;
     else if (0xF0 - xLimit < x)
@@ -2358,27 +2361,27 @@ void obj_setup_load(struct Sprite *obj, u32 spriteId)
 /* Runs offset_words_by_camera on the words x, y, z and w with the world's camera (gWorld->camera). */
 void offset_words_camera(s32 *x, s32 *y, s32 *z, u32 w)
 {
-    offset_words_by_camera(gWorld->focus24C, x, y, z, w);
+    offset_words_by_camera(gWorld->battleMap, x, y, z, w);
 }
 
 /* Runs offset_three_words on the three words at x, y and z (their addresses) with the world's camera
  * (gWorld->camera); hide is passed through. */
 void offset_three_words_camera(s32 *x, s32 *y, s32 *z, u32 hide)
 {
-    offset_three_words(gWorld->focus24C, x, y, z, hide);
+    offset_three_words(gWorld->battleMap, x, y, z, hide);
 }
 
 /* Writes value as a screen entry through the world's camera (gWorld->camera). */
 void write_screen_entry_camera(struct Actor *value)
 {
-    write_screen_entry(gWorld->focus24C, value);
+    write_screen_entry(gWorld->battleMap, value);
 }
 
 /* Writes the entry's screen offsets for the world camera (see write_entry_offsets). The fifth argument is
  * passed on unchanged: write_entry_offsets does not read it. */
 void write_entry_offsets_camera(u16 *entry, u32 x, u32 y, u32 z, u32 unused)
 {
-    write_entry_offsets(gWorld->focus24C, entry, x, y, z, unused);
+    write_entry_offsets(gWorld->battleMap, entry, x, y, z, unused);
 }
 
 struct SlotFlags
@@ -2475,8 +2478,6 @@ struct SlideData
 };
 
 struct SpriteTask;
-struct MapObj;
-struct PartObj;
 extern const u8 gMapObjTag[];
 
 extern u8 gObjPalette10Shadow[];
@@ -3005,22 +3006,22 @@ void task_wait_poll_flag(struct TaskNode *task)
 {
     if (poll_flag_bd0() == 0)
     {
-        void **slot;
+        struct BattleMap **slot;
         void *mem;
-        void *mapObj;
+        struct BattleMap *map;
         u8 mode;
 
         reset_display((u32)gWorld->slot4);
         clear_obj_bg_vram();
-        if (gWorld->focus24C != NULL)
+        if (gWorld->battleMap != NULL)
         {
-            destroy_map_obj(gWorld->focus24C, 3);
+            destroy_map_obj(gWorld->battleMap, 3);
         }
-        slot = &gWorld->focus24C;
+        slot = &gWorld->battleMap;
         mem = heap_alloc2(0x77C, 0, gMapObjTag, 0);
         mode = gWorld->background;
-        mapObj = create_map_object(mem, 9, (u32)gMapObjTag, mode, 0x10, 0x50, (u32)gWorld->menu248);
-        *slot = mapObj;
+        map = create_map_object(mem, 9, (u32)gMapObjTag, mode, 0x10, 0x50, (u32)gWorld->menu248);
+        *slot = map;
         task->fn = task_init_map;
     }
 }
@@ -3057,17 +3058,17 @@ void task_init_map(struct TaskNode *task)
     u32 objSlotOut;
     s32 idx;
 
-    if (*(s16 *)(gWorld->focus24C + 0x1C) != 0)
+    if (gWorld->battleMap->phase != 0)
     {
         return;
     }
     if (gWorld->cur != NULL)
     {
-        free_task_state((struct BattleScript *)gWorld->cur, 3);
+        free_task_state(gWorld->cur, 3);
     }
     slot = &gWorld->cur;
     stateMem = heap_alloc2(0x34, 0, gMapTableTag, 0);
-    *slot = (struct BattleScript *)owner_init_state(stateMem, 7, (u8 *)gMapTableTag);
+    *slot = owner_init_state(stateMem, 7, (u8 *)gMapTableTag);
     set_flag_2_2((struct Task *)gWorld->cur);
     pickTable = (u8 *)gTaskPickTable + (gWorld->battle << 5);
     gWorld->pickedBattle = pickTable;
@@ -3456,11 +3457,10 @@ void task_free_blocks(struct TaskNode *task)
         set_flags_2_3((struct Task *)(*world)->cur);
         *(u32 *)((*world)->slot4 + 0x280) = create_text_entry((*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
         *(u32 *)((*world)->slot4 + 0x284) = create_text_entry((*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
-        setup_bg_entry((struct BattleScript *)(*world)->cur, 0, 2, 0xF,
-                       (void *)(*(u32 *)((*world)->slot4 + 0x288)), busy, 0x7000, 0xF);
+        setup_bg_entry((*world)->cur, 0, 2, 0xF, (void *)(*(u32 *)((*world)->slot4 + 0x288)), busy, 0x7000,
+                       0xF);
         (*world)->flags2BF.bits.bit5 = 0;
-        reset_root_params((struct BattleScript *)(*world)->cur,
-                          *(u32 *)(task_pick_table() + paramOffset + ((*world)->battle << 5)));
+        reset_root_params((*world)->cur, *(u32 *)(task_pick_table() + paramOffset + ((*world)->battle << 5)));
         task->fn = (void *)state_clear_mode_bit;
     }
 }
@@ -4981,32 +4981,25 @@ u32 is_state_busy(void)
 
 /* If the object's target position has moved since the last sync, sets its impulse to the step from the
    last position to the target (in 16-bit units), then makes the target the new last position. */
-void sync_obj_impulse(struct MapObj *obj)
+void sync_obj_impulse(struct BattleMap *obj)
 {
-    u32 target = *(u32 *)&obj->unk778;
+    u32 target = *(u32 *)&obj->targetX;
 
-    if (target != *(u32 *)&obj->lastX)
+    if (target != *(u32 *)&obj->cameraX)
     {
-        s32 dx = (s16)(obj->unk778 - obj->lastX);
-        s32 dy = (s16)(obj->unk77A - obj->lastY);
+        s32 dx = (s16)(obj->targetX - obj->cameraX);
+        s32 dy = (s16)(obj->targetY - obj->cameraY);
 
-        map_obj_set_impulse((struct MapLoaderObj *)obj, dx, dy);
-        obj->lastX = obj->unk778;
-        obj->lastY = obj->unk77A;
+        map_obj_set_impulse(obj, dx, dy);
+        obj->cameraX = obj->targetX;
+        obj->cameraY = obj->targetY;
     }
 }
-
-struct ScreenCamera
-{
-    u8 filler0[0x774];
-    u16 unk774;
-    u16 unk776;
-};
 
 /* Writes obj's position into its screen entry: the position in pixels, less the camera's scroll.
    Unless obj's flags79 bit 2 is set, it also sets the entry's draw order from its height, 0x1F0 minus
    its Y plus the two offset bytes (unk74, unk75), never below 0. */
-void write_screen_entry(struct ScreenCamera *camera, struct Actor *obj)
+void write_screen_entry(struct BattleMap *camera, struct Actor *obj)
 {
     struct Sprite *entry;
     s32 px;
@@ -5025,8 +5018,8 @@ void write_screen_entry(struct ScreenCamera *camera, struct Actor *obj)
     py = obj->baseY / 0x100;
     pz = obj->baseZ / 0x100;
     screenY = py - pz;
-    entry->x = px - camera->unk774;
-    entry->y = screenY - camera->unk776;
+    entry->x = px - camera->cameraX;
+    entry->y = screenY - camera->cameraY;
     if (!obj->flags.bits.bit2)
     {
         base = 0x1F0;
@@ -5043,31 +5036,31 @@ void write_screen_entry(struct ScreenCamera *camera, struct Actor *obj)
 }
 
 /* Adds the camera's scroll (its s16 fields at +0x774 and +0x776) to the screen position *x, *y. */
-void offset_pair_by_camera(u8 *camera, s32 *x, s32 *y)
+void offset_pair_by_camera(struct BattleMap *camera, s32 *x, s32 *y)
 {
-    *x += *(s16 *)(camera + 0x774);
-    *y += *(s16 *)(camera + 0x776);
+    *x += camera->cameraX;
+    *y += camera->cameraY;
 }
 
 /* Moves the words' x and y back by the camera's last position and adds 0x1F0 to the height (z). */
-void offset_words_by_camera(struct MapObj *camera, s32 *x, s32 *y, s32 *z, u32 e)
+void offset_words_by_camera(struct BattleMap *camera, s32 *x, s32 *y, s32 *z, u32 e)
 {
-    *x -= camera->lastX;
-    *y -= camera->lastY;
+    *x -= camera->cameraX;
+    *y -= camera->cameraY;
     *z += 0x1F0;
 }
 
 /* Moves the screen position (*a, *b) by the camera offset at +0x774/+0x776. *b first has *d subtracted,
    and *d is then set to 0x1F0 minus the old *b. */
-void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d, u32 hide)
+void offset_three_words(struct BattleMap *camera, s32 *a, s32 *b, s32 *d, u32 hide)
 {
     s32 x = *a;
     s32 oldY = *b;
     s32 y = oldY - *d;
 
-    x -= *(s16 *)(camera + 0x774);
+    x -= camera->cameraX;
     *a = x;
-    y -= *(s16 *)(camera + 0x776);
+    y -= camera->cameraY;
     *b = y;
     *d = 0x1F0 - oldY;
 }
@@ -5075,82 +5068,81 @@ void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d, u32 hide)
 /* Writes an entry's screen position from the world x, y and z, like write_entry_offsets, but with z itself
  * (not y minus z) as the base of entry[7]: x and y are moved back by the camera offset (+0x774, +0x776),
  * and entry[7] gets z + 0x1F0. */
-void write_entry_offsets_fixed(u8 *camera, u16 *entry, s32 x, s32 y, s32 z)
+void write_entry_offsets_fixed(struct BattleMap *camera, u16 *entry, s32 x, s32 y, s32 z)
 {
-    entry[0] = x - *(u16 *)(camera + 0x774);
-    entry[1] = y - *(u16 *)(camera + 0x776);
+    entry[0] = x - (u16)camera->cameraX;
+    entry[1] = y - (u16)camera->cameraY;
     entry[7] = z + 0x1F0;
 }
 
 /* Writes an entry's screen position from the world x, y and z: x and y are moved back by the camera
    offset (+0x774, +0x776), y is taken relative to z, and entry[7] gets 0x1F0 minus y. */
-void write_entry_offsets(u8 *camera, u16 *entry, u32 x, u32 y, u32 z, u32 f)
+void write_entry_offsets(struct BattleMap *camera, u16 *entry, u32 x, u32 y, u32 z, u32 f)
 {
     s32 relY = y - z;
 
-    entry[0] = x - *(u16 *)(camera + 0x774);
-    entry[1] = relY - *(u16 *)(camera + 0x776);
+    entry[0] = x - (u16)camera->cameraX;
+    entry[1] = relY - (u16)camera->cameraY;
     entry[7] = 0x1F0 - y;
 }
 
 /* Moves the object's target point by (dx, dy). */
-void add_obj_target_offset(struct MapObj *obj, s32 dx, s32 dy)
+void add_obj_target_offset(struct BattleMap *obj, s32 dx, s32 dy)
 {
-    obj->unk778 += dx;
-    obj->unk77A += dy;
+    obj->targetX += dx;
+    obj->targetY += dy;
 }
 
 /* Sets the position obj is moving toward (targetX/targetY). */
-void set_obj_target(struct MapObj *obj, s32 x, s32 y)
+void set_obj_target(struct BattleMap *obj, s32 x, s32 y)
 {
-    obj->unk778 = x;
-    obj->unk77A = y;
+    obj->targetX = x;
+    obj->targetY = y;
 }
 
 /* Returns the Y position the object had at the previous frame. */
-s32 obj_last_y(struct MapObj *obj)
+s32 obj_last_y(struct BattleMap *obj)
 {
-    return obj->lastY;
+    return obj->cameraY;
 }
 
 /* Returns the X position the object had at the previous frame. */
-s32 obj_last_x(struct MapObj *obj)
+s32 obj_last_x(struct BattleMap *obj)
 {
-    return obj->lastX;
+    return obj->cameraX;
 }
 
 /* Destroys a map object: resets its descriptor to gMapObjDescriptor, then tears it down
  * (map_loader_map_obj_destroy) under the given task kind. */
-void destroy_map_obj(struct MapObj *obj, u32 kind)
+void destroy_map_obj(struct BattleMap *obj, u32 kind)
 {
-    obj->posH = (u32)gMapObjDescriptor;
-    map_loader_map_obj_destroy((struct MapLoaderObj *)obj, kind);
+    obj->task.vtable = gMapObjDescriptor;
+    map_loader_map_obj_destroy(obj, kind);
 }
-struct MapLoaderObj;
 
 /* Sets up a map object at (x, y) through obj_setup_map_object, points it at the shared map object
  * descriptor, and clears its four 16-bit fields at 0x774..0x77A. */
-struct PartObj *create_map_object(struct PartObj *obj, u8 prio, u32 arg, u8 cfg, s16 x, s16 y, u32 ptr)
+struct BattleMap *create_map_object(struct BattleMap *obj, u8 prio, u32 arg, u8 cfg, s16 x, s16 y, u32 ptr)
 {
-    obj_setup_map_object((struct MapLoaderObj *)obj, prio, (u8 *)arg, cfg, x, y, (void *)ptr);
-    obj->descriptor = gMapObjDescriptor;
-    obj->unk778 = 0;
-    obj->unk774 = 0;
-    obj->unk77A = 0;
-    obj->unk776 = 0;
+    obj_setup_map_object(obj, prio, (u8 *)arg, cfg, x, y, (void *)ptr);
+    obj->task.vtable = gMapObjDescriptor;
+    obj->targetX = 0;
+    obj->cameraX = 0;
+    obj->targetY = 0;
+    obj->cameraY = 0;
     return obj;
 }
 
 /* Like create_map_object at (0, 0): sets up a map object, points it at the shared map object
    descriptor and clears its four 16-bit fields at 0x774..0x77A. */
-struct PartObj *map_object_init_default(struct PartObj *obj, u8 prio, u32 arg, u8 cfg, u32 ptr)
+struct BattleMap *map_object_init_default(struct BattleMap *obj, u8 prio, u32 arg, u8 cfg, u32 ptr)
 {
-    obj_setup_map_object((struct MapLoaderObj *)obj, prio, (u8 *)arg, cfg, 0, 0, (void *)ptr);
-    obj->descriptor = gMapObjDescriptor;
-    obj->unk778 = 0;
-    obj->unk774 = 0;
-    obj->unk77A = 0;
-    obj->unk776 = 0;
+    obj_setup_map_object(obj, prio, (u8 *)arg, cfg, 0, 0, (void *)ptr);
+    obj->task.vtable = gMapObjDescriptor;
+    obj->targetX = 0;
+    obj->cameraX = 0;
+    obj->targetY = 0;
+    obj->cameraY = 0;
     return obj;
 }
 

@@ -22,7 +22,7 @@
 
 static inline void *world_focus(struct World *world)
 {
-    return world->focus24C;
+    return world->battleMap;
 }
 
 /* Pushes a new sprite part, placed at the body's target, onto the front of its part list. */
@@ -401,10 +401,10 @@ void orbit_parts_falling(struct Actor *body)
         angle = DIV((part_index * 3) << 5, 6) + 0x50;
         x = body->targetX + height_px * (gCosineTable[angle & 0xFF] / 0x40);
         y = body->targetY + (height_px * (gSineTable[angle & 0xFF] / 0x40)) / 2;
-        if ((((s16)obj_last_x(gWorld->focus24C) << 8) - 0x1000) < x &&
-            (((s16)obj_last_x(gWorld->focus24C) << 8) + 0x10000) > x &&
-            ((s16)obj_last_y(gWorld->focus24C) << 8) < y &&
-            (((s16)obj_last_y(gWorld->focus24C) << 8) + 0xC000) > y)
+        if ((((s16)obj_last_x(gWorld->battleMap) << 8) - 0x1000) < x &&
+            (((s16)obj_last_x(gWorld->battleMap) << 8) + 0x10000) > x &&
+            ((s16)obj_last_y(gWorld->battleMap) << 8) < y &&
+            (((s16)obj_last_y(gWorld->battleMap) << 8) + 0xC000) > y)
         {
             on_screen |= 1;
         }
@@ -537,10 +537,10 @@ void orbit_parts_gentle(struct Actor *body)
         angle = DIV((part_index * 3) << 5, 4) + 0x50;
         x = body->targetX + (gCosineTable[angle & 0xFF] / 0x40) * height_px;
         y = body->targetY + ((gSineTable[angle & 0xFF] / 0x40) * height_px) / 2;
-        if ((((s16)obj_last_x(gWorld->focus24C) << 8) - 0x1000) < x &&
-            (((s16)obj_last_x(gWorld->focus24C) << 8) + 0x10000) > x &&
-            ((s16)obj_last_y(gWorld->focus24C) << 8) < y &&
-            (((s16)obj_last_y(gWorld->focus24C) << 8) + 0xC000) > y)
+        if ((((s16)obj_last_x(gWorld->battleMap) << 8) - 0x1000) < x &&
+            (((s16)obj_last_x(gWorld->battleMap) << 8) + 0x10000) > x &&
+            ((s16)obj_last_y(gWorld->battleMap) << 8) < y &&
+            (((s16)obj_last_y(gWorld->battleMap) << 8) + 0xC000) > y)
         {
             on_screen |= 1;
         }

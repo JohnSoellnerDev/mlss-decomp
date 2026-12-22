@@ -29,6 +29,8 @@
 #include "struct/task.h"
 #include "struct/room.h"
 
+struct BattleMap;
+
 /* The high byte of gSys's key flags (0x79) as bits, the way effect_start clears them. */
 struct SysKeyFlagsHi
 {
@@ -43,8 +45,7 @@ extern const u8 gTypeB[];
 extern const u8 gEffectIndexTable[];
 
 extern void (*gWorldFrameFunc)(void);
-struct MapObj;
-void destroy_map_obj(struct MapObj *obj, u32 kind);
+void destroy_map_obj(struct BattleMap *obj, u32 kind);
 
 struct FlagBit6
 {
@@ -152,9 +153,9 @@ void owner_release(u8 *owner, u32 mode)
             } while (obj != NULL);
         }
         if (gWorld->cur != NULL)
-            free_task_state((void *)gWorld->cur, 3);
-        if (gWorld->focus24C != NULL)
-            destroy_map_obj(gWorld->focus24C, 3);
+            free_task_state(gWorld->cur, 3);
+        if (gWorld->battleMap != NULL)
+            destroy_map_obj(gWorld->battleMap, 3);
         if (gWorld->menu248 != NULL)
             menu_obj_free((void *)gWorld->menu248, 3);
         if (gWorld->slot4 != NULL)
@@ -249,8 +250,8 @@ void world_main_frame(void)
         else if (gSys.oamHold)
             return;
     }
-    if (gWorld->focus24C != NULL)
-        sync_obj_impulse(gWorld->focus24C);
+    if (gWorld->battleMap != NULL)
+        sync_obj_impulse(gWorld->battleMap);
     if (gWorld->slot4 != NULL)
         free_slot_blocks(gWorld->slot4);
     sprite_frame_update();
@@ -333,7 +334,7 @@ void world_tick(void)
     gWorld->stateTask.fn(&gWorld->stateTask);
     run_task_list(&gWorld->list4C);
     refresh_sprite_display(vcount);
-    if (gWorld->focus24C != NULL)
+    if (gWorld->battleMap != NULL)
     {
         gWorldFrameFunc = world_main_frame;
     }

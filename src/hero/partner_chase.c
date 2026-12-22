@@ -981,7 +981,7 @@ void child_launch(struct Actor *item)
     if (item->sprite->flags.bits.animDone)
     {
         effects = gEffectCodeTable;
-        effect_spawn_at(effects[(world->lastPick[2])[(~world->active->id)]], target->posX / 0x100,
+        effect_spawn_at(effects[world->lastPick[2][(~world->active->id)]], target->posX / 0x100,
                         target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
         action = 0x2052;
         if (target == hero_a)

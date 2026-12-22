@@ -676,7 +676,7 @@ void scene_obj_update(struct Room *obj)
             obj->half11E = *obj->keys;
     }
 
-    clamp_camera_to_map(obj->map304, obj->camX, obj->camY);
+    clamp_camera_to_map(obj->map, obj->camX, obj->camY);
     if (obj->flagsFC & 4)
     {
         u8 *text = (u8 *)obj->table + 0x27C;

@@ -33,6 +33,8 @@
 #include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
+#include "struct/map_tile.h"
+#include "struct/tile_obj.h"
 
 struct FieldObj;
 
@@ -217,19 +219,6 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
     }
 }
 
-/* A map cell as tile_query returns it, read as one word (heights in 1/16 tiles). */
-struct PairTile
-{
-    u32 kindA : 3;
-    u32 kind : 4;
-    u32 high : 1;
-    u32 floor : 4;
-    u32 height : 4;
-    u32 slope : 4;
-    u32 top : 4;
-    u32 unk24 : 8;
-};
-
 /* frames[0x16] of a pair sub: which layers it is drawn over (bits 0-6) and whether its tiles were loaded. */
 struct FrameLayers
 {
@@ -245,7 +234,7 @@ void update_sub_pair_layers(struct Room *obj)
     s32 probeLevelA;
     s32 probeLevelB;
     s32 probeLevelC;
-    struct PairTile *tile;
+    struct MapTile *tile;
     u32 probe;
     u8 layerMask;
     u8 dmaBusy;
@@ -319,22 +308,23 @@ void update_sub_pair_layers(struct Room *obj)
 
     for (probe = 0; probe < 4; probe++)
     {
-        tile = (struct PairTile *)tile_query(obj->map304, obj->subA->posX + gProbeOffsets083a1288[probe * 2],
-                                             obj->subA->posY + gProbeOffsets083a1288[probe * 2 + 1],
-                                             &probeLevelA, &probeLevelB, &probeLevelC, (u8)0,
-                                             (u8)(obj->subA->stoppedByTiles != 0));
+        tile = tile_query(obj->map, obj->subA->posX + gProbeOffsets083a1288[probe * 2],
+                          obj->subA->posY + gProbeOffsets083a1288[probe * 2 + 1], &probeLevelA, &probeLevelB,
+                          &probeLevelC, (u8)0, (u8)(obj->subA->stoppedByTiles != 0));
         if (obj->subA->posZ == probeLevelA)
         {
-            if (tile->kindA > 3u)
+            if (MAP_TILE_FLOOR_SLOPE(tile) > 3)
                 ((struct FrameLayers *)&((u8 *)obj->subB->u.bro.slot)[0x16])->layers |= 0x60;
-            if (obj->state246.bits.mode == 0 && obj->subA->index == 1 && tile->kindA == 1 && tile->kind == 1)
+            if (obj->state246.bits.mode == 0 && obj->subA->index == 1 && tile->floorSlope == 1 &&
+                tile->kind == 1)
                 ((struct FrameLayers *)&((u8 *)obj->subB->u.bro.slot)[0x16])->layers |= 0x20;
         }
         else if (obj->subA->posZ == probeLevelC)
         {
-            if (tile->slope >= 4 && tile->slope <= 6)
+            if (MAP_TILE_BLOCK_SHAPE(tile) >= 4 && MAP_TILE_BLOCK_SHAPE(tile) <= 6)
                 ((struct FrameLayers *)&((u8 *)obj->subB->u.bro.slot)[0x16])->layers |= 0x60;
-            if (obj->state246.bits.mode == 0 && obj->subA->index == 1 && tile->kind == 1 && tile->slope == 1)
+            if (obj->state246.bits.mode == 0 && obj->subA->index == 1 && tile->kind == 1 &&
+                tile->blockShape == 1)
                 ((struct FrameLayers *)&((u8 *)obj->subB->u.bro.slot)[0x16])->layers |= 0x20;
         }
         else
@@ -1079,13 +1069,13 @@ void pair_sub_state_3a(struct Room *pair, struct FieldObj *sub)
 u32 pair_slot_kind(struct Room *pair)
 {
     s32 slot;
-    u8 *entry;
+    struct TileObj *entry;
 
     for (slot = 0; slot < 8; slot++)
     {
         entry = pair->heapBufs[slot];
-        if (*entry & 0x40)
-            return (*entry & 0x38) == 0x10 ? 2 : (*entry & 0x38) == 0x18 ? 3 : 4;
+        if (entry->unk0 & 0x40)
+            return (entry->unk0 & 0x38) == 0x10 ? 2 : (entry->unk0 & 0x38) == 0x18 ? 3 : 4;
     }
     return pair->state246.bits.mode == 1;
 }

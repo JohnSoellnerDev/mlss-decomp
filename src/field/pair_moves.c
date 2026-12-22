@@ -34,6 +34,7 @@
 #include "field/obj_move.h"
 #include "globals.h"
 #include "struct/bro_slot.h"
+#include "struct/map_tile.h"
 
 u16 drop_roll(u32 item, u32 kind, u32 group);
 
@@ -105,8 +106,8 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
             set_flag(gSaveData->roomFlags, NULL, block->half4 + 0x1360, 1);
             if (!(block->flags & 1))
             {
-                u32 *tile = (u32 *)tile_ptr_at(obj->map304, block->tileX, block->tileY);
-                layer3_entries_by_group(obj->map304, (*tile << 1) >> 30);
+                struct MapTile *tile = tile_ptr_at(obj->map, block->tileX, block->tileY);
+                layer3_entries_by_group(obj->map, tile->layers);
             }
         }
     }

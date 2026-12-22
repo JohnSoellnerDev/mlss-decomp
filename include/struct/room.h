@@ -7,6 +7,16 @@
 #include "struct/bro_slot.h"
 #include "struct/task.h"
 
+struct TileObj;
+
+struct MapPicture;
+
+struct FieldMap;
+
+struct BattleMap;
+
+struct MenuMap;
+
 /* Room.state246 as bits */
 struct RoomState246Bits
 {
@@ -59,7 +69,7 @@ struct Room
     void *attr20;
     u8 *blocks;
     struct FieldObj *entries[32]; /* the room's field objects (bros, items, enemies, entities) */
-    void *heapBufs[8];
+    struct TileObj *heapBufs[8];
     u16 *idTable;
     u16 *resList;
     u16 *keys; /* points at the held keys in gSys; bits 4-7: the d-pad */
@@ -224,7 +234,7 @@ struct Room
     u16 scrollDuration;
     u8 scrollAngle;
     u8 filler2FF[0x304 - 0x2FF];
-    void *map304; /* the map tile_query reads */
+    struct FieldMap *map; /* the map tile_query reads */
     void *mapView;
     void *task30C;
     struct Task *task310;

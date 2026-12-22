@@ -1341,7 +1341,7 @@ void advance_motion_slots(struct FieldScript *script)
             case 2:
             {
                 struct Room *room = SCRIPT_ROOM(script->base);
-                void *map = room->map304;
+                void *map = room->map;
                 u8 kind = i - 1;
                 s32 dx = slot->x - slot->xBase;
                 s32 dy;
@@ -1659,7 +1659,7 @@ u32 setup_effect_record(struct ScriptTask *owner, void *unused, s32 *args)
     {
         s32 entryId = *args;
 
-        watch->obj = (void *)*(SCRIPT_ROOM(owner)->entries + entryId);
+        watch->obj = *(SCRIPT_ROOM(owner)->entries + entryId);
     }
     return 1;
 }
@@ -1686,7 +1686,7 @@ u32 set_var_from_point(struct ScriptTask *owner, struct ScriptThread *thread, s3
         args[2] >>= 4;
         args[3] >>= 4;
     }
-    tile = (void *)tile_ptr_at(SCRIPT_ROOM(owner)->map304, ((s16 *)args)[4], ((s16 *)args)[6]);
+    tile = (void *)tile_ptr_at(SCRIPT_ROOM(owner)->map, ((s16 *)args)[4], ((s16 *)args)[6]);
     threadVars = thread->vars;
     flags = gSaveData->roomFlags;
     set_var(vars, threadVars, flags, NULL, args[0], (u32)tile);
@@ -2131,28 +2131,28 @@ u32 effect_flag_55f_set(void *unused0, void *unused1, u32 *args)
 /* Script command: sets state sprite slot args[0] of the owner's table to args[4]. */
 u32 call_table_two_bytes(struct ScriptTask *owner, void *unused, u8 *args)
 {
-    set_state_sprite_value(SCRIPT_ROOM(owner)->map304, args[0], args[4]);
+    set_state_sprite_value(SCRIPT_ROOM(owner)->map, args[0], args[4]);
     return 1;
 }
 
 /* Command handler: creates the state sprite for the entry whose index is the command's first byte. */
 u32 call_table_byte(struct ScriptTask *owner, void *unused, u8 *args)
 {
-    create_state_sprite(SCRIPT_ROOM(owner)->map304, args[0]);
+    create_state_sprite(SCRIPT_ROOM(owner)->map, args[0]);
     return 1;
 }
 
 /* Script command: starts map animation args[0] on the room's map (map304). Returns 0. */
 u32 call_table_half_a(struct ScriptTask *owner, void *unused, u16 *args)
 {
-    map_anim2_start_0805BCCC(SCRIPT_ROOM(owner)->map304, args[0]);
+    map_anim2_start_0805BCCC(SCRIPT_ROOM(owner)->map, args[0]);
     return 0;
 }
 
 /* Script command: runs layer-3 entry args[0] of the room's map (map304). Returns 0. */
 u32 call_table_half_b(struct ScriptTask *owner, void *unused, u16 *args)
 {
-    map_layer3_entry(SCRIPT_ROOM(owner)->map304, args[0]);
+    map_layer3_entry(SCRIPT_ROOM(owner)->map, args[0]);
     return 0;
 }
 

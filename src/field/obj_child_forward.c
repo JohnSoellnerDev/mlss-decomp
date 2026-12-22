@@ -57,10 +57,10 @@ void save_prev_position(struct TileObj *obj)
 
 /* Stores the value in the low three bits (lo3) of the byte at field and returns field, so a call can wrap
  * an allocation. */
-u8 *set_low3_bits(u8 *field, u32 lo3)
+struct TileObj *set_low3_bits(struct TileObj *obj, u32 lo3)
 {
-    ((struct Lo3Bits *)field)->lo3 = lo3;
-    return field;
+    ((struct Lo3Bits *)obj)->lo3 = lo3;
+    return obj;
 }
 
 /* Returns the link index (bits 29-30 of the linked object's first word, 0-3), or -1 when that object's

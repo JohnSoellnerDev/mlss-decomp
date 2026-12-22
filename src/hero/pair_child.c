@@ -105,7 +105,7 @@ void hero_a_press_pose_cdbd4(struct Actor *body)
     s32 start;
     s32 full;
 
-    a = &(gWorld->slots[HERO_SLOT_A])->body;
+    a = &gWorld->slots[HERO_SLOT_A]->body;
     b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     start = 0;
@@ -844,7 +844,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     s32 rate;
     s32 leadStep;
 
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     stepEnd = PATH_END;

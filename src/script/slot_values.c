@@ -782,7 +782,7 @@ void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
     *outX = slot->baseX / 0x100;
     *outY = slot->baseY / 0x100;
     *outZ = slot->baseZ / 0x100;
-    offset_three_words(gWorld->focus24C, outX, outY, outZ, 0);
+    offset_three_words(gWorld->battleMap, outX, outY, outZ, 0);
 }
 
 /* Looks through the slot's ring of 4 entries for an active one (flagF set) whose key matches *keyPtr,

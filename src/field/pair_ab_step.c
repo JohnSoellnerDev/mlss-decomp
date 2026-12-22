@@ -21,7 +21,6 @@
 #include "system/agb_main.h"
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
-#include "struct/cell_attr.h"
 #include "scene/scene_obj_state.h"
 #include "struct/party.h"
 #include "globals.h"

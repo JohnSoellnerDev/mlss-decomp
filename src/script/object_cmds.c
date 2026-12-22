@@ -534,7 +534,7 @@ u32 cmd_set_global_flag(void *unused0, void *unused1, u32 *args)
 /* Script command: ends the move and the script of entry cmd[0] of the room. Returns 1. */
 u32 cmd_stop_move(struct ScriptTask *owner, struct ScriptThread *unused, u32 *cmd)
 {
-    struct FieldObj **entry = (struct FieldObj **)&SCRIPT_ROOM(owner)->entries[cmd[0]];
+    struct FieldObj **entry = &SCRIPT_ROOM(owner)->entries[cmd[0]];
     struct FieldObj *obj = *entry;
     struct ScriptThread *thread = &obj->ai.thread;
 

@@ -13,6 +13,11 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "globals.h"
+#include "struct/map_tile.h"
+
+struct MapTile;
+
+struct FieldMap;
 
 /* TileObj.unk0: bit 6 set when the object has a real sprite; bits 3-5 its kind
    (kind - 2 indexes gAttachedSpriteProtoTable). TileObj.unk1 bits 3-5: its facing. */
@@ -130,22 +135,8 @@ struct HitBits350
     u32 hi4 : 4;
 } __attribute__((packed));
 
-/* A map cell as tile_query returns it, read as one word (heights in 1/16 tiles). */
-struct ProbeTile
-{
-    u32 kindA : 3;
-    u32 kind : 4;   /* TILE_KIND_MASK */
-    u32 high : 1;
-    u32 floor : 4;
-    u32 height : 4;
-    u32 slope : 4;
-    u32 top : 4;
-    u32 unk24 : 5;
-    u32 unk29 : 2;
-    u32 doubled : 1;
-};
-
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
+struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
+                           SlotFlagArg adjust, ByteArg flag);
 extern const u16 gAttachedSpriteProtoTable[];
 
 /* TileObj.unk350 as u32 bit fields: bits 0-3 the sides hit (see HitBits350). */
@@ -324,7 +315,7 @@ u8 probe_obj_cells(struct TileObj *obj, u32 mode)
     s32 outB;
     s32 outC;
     u32 i;
-    struct ProbeTile *tile;
+    struct MapTile *tile;
     s32 x;
     s32 y;
 
@@ -379,19 +370,18 @@ u8 probe_obj_cells(struct TileObj *obj, u32 mode)
     {
         x = obj->unkC + rows[gProbeOffsets083a2488[i * 2]];
         y = obj->unk10 + rows[gProbeOffsets083a2488[i * 2 + 1]];
-        tile = (struct ProbeTile *)tile_query(obj->layer290, x, y, &outA, &outB, &outC, (u8)1,
-                                              (u8)((obj->unk20D.byte >> 3) & 1));
+        tile = tile_query(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
         if (zLo <= outA)
         {
             /* Byte-wide "flip then mask" test of unk29 bit 0: its 1 shares one hoisted register with
                the byte arguments of tile_query above. */
-            if (mode != 0 || (*(u8 *)tile & TILE_KIND_MASK) != 0x40 || ((u8)(tile->unk29 ^ 1) & 1))
+            if (mode != 0 || tile->kind != 8 || ((u8)(tile->layers ^ 1) & 1))
                 return 1;
         }
         else
         {
             if (outB >= 0 && zLo <= outC && zHi > outB &&
-                (!(tile->high & (((u32)obj->unk20D.byte << 28) >> 31)) ||
+                (!(tile->openTop & (((u32)obj->unk20D.byte << 28) >> 31)) ||
                  tile->floor + tile->height + tile->top != 0) &&
                 (mode != 0 || (*(u32 *)tile & 0x40000078) != 0x40000040))
                 return 1;
@@ -598,7 +588,7 @@ void obj_init_from_table(struct TileObj *obj, u32 kind, struct TileObj *src, s32
     ((struct AttachedObjHead *)obj)->prio =
         (((struct AttachedObjHead *)obj)->facing >= 3 && ((struct AttachedObjHead *)obj)->facing <= 5) ? 0xD
                                                                                                        : 0xE;
-    obj->unk40 = src->layer290;
+    obj->blockMap = src->map;
     ((struct AttachedObjHead *)obj)->flip = gSpriteFlipTable[kind];
     ((struct AttachedObjHead *)obj)->active = 1;
     obj->unk2E = 0;
@@ -675,31 +665,31 @@ void update_footprint_level(struct TileObj *obj)
     s32 level;
     s32 low;
     u32 lv;
-    u8 *tile;
+    struct MapTile *tile;
 
     x = obj->unk8 / 0x1000;
     y = obj->unkC / 0x1000;
-    tile = (u8 *)tile_ptr_at(obj->unk40, x, y);
+    tile = tile_ptr_at(obj->blockMap, x, y);
     if (obj->unk1 & 0x40)
     {
-        level = (*(u32 *)tile << 4) >> 30;
+        level = tile->prioTop;
     }
     else
     {
-        level = (*(u32 *)tile << 6) >> 30;
+        level = tile->prio;
         i = (obj->unk8 - 0x800) / 0x1000;
         x1 = (obj->unk8 + 0x700) / 0x1000;
         for (; i <= x1; i++)
         {
-            tile = (u8 *)tile_ptr_at(obj->unk40, i, y);
-            if ((tile[2] & 0xF0) == 0)
+            tile = tile_ptr_at(obj->blockMap, i, y);
+            if (tile->top == 0)
             {
-                lv = (*(u32 *)tile << 6) >> 30;
+                lv = tile->prio;
                 if (lv > level)
                 {
                     level = lv;
                     x = i;
-                    if (tile[3] & 0x10)
+                    if (tile->prioFinal)
                         break;
                 }
             }
@@ -709,8 +699,8 @@ void update_footprint_level(struct TileObj *obj)
         do
         {
             y--;
-            tile = (u8 *)tile_ptr_at(obj->unk40, x, y);
-            low = (*(u32 *)tile << 6) >> 30;
+            tile = tile_ptr_at(obj->blockMap, x, y);
+            low = tile->prio;
             if (level > low)
                 level = low;
             if (y <= end)
@@ -994,7 +984,7 @@ struct Nibbles
 } __attribute__((packed));
 
 /* cell_offsets as obj_snap_to_tile_walls calls it: coordinates passed as plain ints. */
-typedef u8 *(*CellOffsetsFn)(struct TileObj *obj, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC);
+typedef struct MapTile *(*CellOffsetsFn)(struct TileObj *obj, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC);
 /* Per facing (4 bytes each): the sides to test, -1-terminated; 4-7 are the corners. */
 extern const s8 gWallSnapCommandTable[];
 
@@ -1041,7 +1031,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                 for (; tx <= end; tx++)
                 {
                     s32 l, r, b, flag;
-                    u8 *tile;
+                    struct MapTile *tile;
                     tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
                     if (pass && hA > obj->unk20 && hA > zLo && ((ty + 1) << 12) > top)
                     {
@@ -1050,7 +1040,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         ((struct Nibbles *)&obj->unk2)->hi |= 1;
                         break;
                     }
-                    if (!pass && ((*(u32 *)tile << 12) >> 28) <= 7)
+                    if (!pass && MAP_TILE_BLOCK_SHAPE(tile) <= 7)
                         continue;
                     if (hB < 0 || hB >= zHi || hC <= zLo ||
                         hB >= (obj->unk20 + *(s32 *)&obj->unk24 + *(u16 *)&obj->unk34) || hC <= obj->unk20)
@@ -1058,7 +1048,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                     l = tx << 12;
                     r = (tx + 1) << 12;
                     b = (ty + 1) << 12;
-                    if (((struct Nibbles *)&tile[2])->lo == 14 && tx == prevLeft / 4096)
+                    if (tile->blockShape == 14 && tx == prevLeft / 4096)
                     {
                         s32 t, dx, dy;
                         if (b - top - (left - l) <= 0)
@@ -1072,7 +1062,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         mask = 3;
                         ((struct Nibbles *)&obj->unk2)->hi |= 1;
                     }
-                    else if (((struct Nibbles *)&tile[2])->lo == 12 && tx == end)
+                    else if (tile->blockShape == 12 && tx == end)
                     {
                         s32 t, rr, dy;
                         if (b - top - (r - right) <= 0)
@@ -1086,10 +1076,10 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         mask = 3;
                         ((struct Nibbles *)&obj->unk2)->hi |= 1;
                     }
-                    else if ((tile[0] & 120) != 48 && (tile[0] & 120) != 56)
+                    else if (tile->kind != 6 && tile->kind != 7)
                     {
                         flag = pass;
-                        switch ((*(u32 *)tile << 12) >> 28)
+                        switch (MAP_TILE_BLOCK_SHAPE(tile))
                         {
                         case 8:
                             b -= 2048;
@@ -1123,7 +1113,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                 for (; tx <= end; tx++)
                 {
                     s32 l, r, t, flag;
-                    u8 *tile;
+                    struct MapTile *tile;
                     tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
                     if (pass && hA > obj->unk20 && hA > zLo && (ty << 12) < bottom)
                     {
@@ -1132,7 +1122,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         ((struct Nibbles *)&obj->unk2)->hi |= 4;
                         break;
                     }
-                    if (!pass && ((*(u32 *)tile << 12) >> 28) <= 7)
+                    if (!pass && MAP_TILE_BLOCK_SHAPE(tile) <= 7)
                         continue;
                     if (hB < 0 || hB >= zHi || hC <= zLo ||
                         hB >= (obj->unk20 + *(s32 *)&obj->unk24 + *(u16 *)&obj->unk34) || hC <= obj->unk20)
@@ -1140,7 +1130,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                     l = tx << 12;
                     r = (tx + 1) << 12;
                     t = ty << 12;
-                    if (((struct Nibbles *)&tile[2])->lo == 15 && tx == prevLeft / 4096)
+                    if (tile->blockShape == 15 && tx == prevLeft / 4096)
                     {
                         s32 a = bottom - t, d = left - l;
                         if (a - d <= 0)
@@ -1151,7 +1141,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         mask = 3;
                         ((struct Nibbles *)&obj->unk2)->hi |= 4;
                     }
-                    else if (((struct Nibbles *)&tile[2])->lo == 13 && tx == end)
+                    else if (tile->blockShape == 13 && tx == end)
                     {
                         s32 a = bottom - t, g;
                         if (a - (r - right) <= 0)
@@ -1163,10 +1153,10 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         mask = 3;
                         ((struct Nibbles *)&obj->unk2)->hi |= 4;
                     }
-                    else if ((tile[0] & 120) != 48 && (tile[0] & 120) != 56)
+                    else if (tile->kind != 6 && tile->kind != 7)
                     {
                         flag = pass;
-                        switch ((*(u32 *)tile << 12) >> 28)
+                        switch (MAP_TILE_BLOCK_SHAPE(tile))
                         {
                         case 9:
                             t += 2048;
@@ -1199,7 +1189,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                 for (; ty <= end; ty++)
                 {
                     s32 t, b, r, flag;
-                    u8 *tile;
+                    struct MapTile *tile;
                     tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
                     if (pass && hA > obj->unk20 && hA > zLo && ((tx + 1) << 12) > left)
                     {
@@ -1208,7 +1198,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         ((struct Nibbles *)&obj->unk2)->hi |= 8;
                         break;
                     }
-                    if (!pass && ((*(u32 *)tile << 12) >> 28) <= 7)
+                    if (!pass && MAP_TILE_BLOCK_SHAPE(tile) <= 7)
                         continue;
                     if (hB < 0 || hB >= zHi || hC <= zLo ||
                         hB >= (obj->unk20 + *(s32 *)&obj->unk24 + *(u16 *)&obj->unk34) || hC <= obj->unk20)
@@ -1216,7 +1206,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                     t = ty << 12;
                     b = (ty + 1) << 12;
                     r = (tx + 1) << 12;
-                    if (((struct Nibbles *)&tile[2])->lo == 14 && ty == prevTop / 4096)
+                    if (tile->blockShape == 14 && ty == prevTop / 4096)
                     {
                         s32 l, dx, dy;
                         if (r - left - (top - t) <= 0)
@@ -1231,7 +1221,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         mask = 3;
                         ((struct Nibbles *)&obj->unk2)->hi |= 8;
                     }
-                    else if (((struct Nibbles *)&tile[2])->lo == 15 && ty == end)
+                    else if (tile->blockShape == 15 && ty == end)
                     {
                         s32 l, dx, a;
                         if (r - left - (b - bottom) <= 0)
@@ -1245,10 +1235,10 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         mask = 3;
                         ((struct Nibbles *)&obj->unk2)->hi |= 8;
                     }
-                    else if ((tile[0] & 120) != 48 && (tile[0] & 120) != 56)
+                    else if (tile->kind != 6 && tile->kind != 7)
                     {
                         flag = pass;
-                        switch ((*(u32 *)tile << 12) >> 28)
+                        switch (MAP_TILE_BLOCK_SHAPE(tile))
                         {
                         case 8:
                             b -= 2048;
@@ -1282,7 +1272,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                 for (; ty <= end; ty++)
                 {
                     s32 t, b, l, flag;
-                    u8 *tile;
+                    struct MapTile *tile;
                     tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
                     if (pass && hA > obj->unk20 && hA > zLo && (tx << 12) < right)
                     {
@@ -1291,7 +1281,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         ((struct Nibbles *)&obj->unk2)->hi |= 2;
                         break;
                     }
-                    if (!pass && ((*(u32 *)tile << 12) >> 28) <= 7)
+                    if (!pass && MAP_TILE_BLOCK_SHAPE(tile) <= 7)
                         continue;
                     if (hB < 0 || hB >= zHi || hC <= zLo ||
                         hB >= (obj->unk20 + *(s32 *)&obj->unk24 + *(u16 *)&obj->unk34) || hC <= obj->unk20)
@@ -1299,7 +1289,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                     t = ty << 12;
                     b = (ty + 1) << 12;
                     l = tx << 12;
-                    if (((struct Nibbles *)&tile[2])->lo == 12 && ty == prevTop / 4096)
+                    if (tile->blockShape == 12 && ty == prevTop / 4096)
                     {
                         s32 rr = right - l, dy = top - t;
                         if (rr - dy <= 0)
@@ -1310,7 +1300,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         mask = 3;
                         ((struct Nibbles *)&obj->unk2)->hi |= 2;
                     }
-                    else if (((struct Nibbles *)&tile[2])->lo == 13 && ty == end)
+                    else if (tile->blockShape == 13 && ty == end)
                     {
                         s32 rr = right - l, a;
                         if (rr - (b - bottom) <= 0)
@@ -1322,10 +1312,10 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         mask = 3;
                         ((struct Nibbles *)&obj->unk2)->hi |= 2;
                     }
-                    else if ((tile[0] & 120) != 48 && (tile[0] & 120) != 56)
+                    else if (tile->kind != 6 && tile->kind != 7)
                     {
                         flag = pass;
-                        switch ((*(u32 *)tile << 12) >> 28)
+                        switch (MAP_TILE_BLOCK_SHAPE(tile))
                         {
                         case 8:
                             b -= 2048;
@@ -1470,7 +1460,7 @@ void sweep_obj_motion(struct TileObj *obj)
     s32 ceilZ;
     s32 baseZ;
     s32 headZ;
-    u8 *tile;
+    struct MapTile *tile;
     u32 cell;
     u32 kind;
     u8 landed;
@@ -1484,7 +1474,7 @@ void sweep_obj_motion(struct TileObj *obj)
         register s32 z asm("r1") = obj->unk10;
         hits[3] = z + obj->unk14;
     }
-    tile = tile_query(obj->unk40, obj->unk8, obj->unkC, &hits[0], &hits[1], &hits[2], (u8)1, (u8)1);
+    tile = tile_query(obj->blockMap, obj->unk8, obj->unkC, &hits[0], &hits[1], &hits[2], (u8)1, (u8)1);
     cell = *(u32 *)tile;
     if (hits[2] >= 0)
     {
@@ -1495,7 +1485,7 @@ void sweep_obj_motion(struct TileObj *obj)
     baseZ = hits[0];
     if (groundZ < hits[2])
         groundZ = hits[2];
-    tile_query(obj->unk40, obj->unk8 + ((obj->unk32 >> 1) - 0x100),
+    tile_query(obj->blockMap, obj->unk8 + ((obj->unk32 >> 1) - 0x100),
                obj->unkC - (*(u16 *)((u8 *)obj + 0x36) - 0x100), &hits[0], &hits[1], &hits[2], (u8)0, (u8)1);
     if (hits[1] >= 0 && ceilZ > hits[1])
         ceilZ = hits[1];
@@ -1541,18 +1531,18 @@ void sweep_obj_motion(struct TileObj *obj)
 /* Looks up the map cell at (x, y) and writes three offsets taken from its 32-bit word: nibble 0 (bits
  * 20-23), nibble 1 (bits 16-19) and nibble 2 (bits 8-11), each times 0x800 and doubled when bit 31 is
  * set. outB and outC are only set when bits 20-23 are non-zero; otherwise both are -1. Returns the cell. */
-u8 *cell_offsets(struct TileObj *obj, s16 x, s16 y, u32 *outA, u32 *outB, u32 *outC)
+struct MapTile *cell_offsets(struct TileObj *obj, s16 x, s16 y, u32 *outA, u32 *outB, u32 *outC)
 {
-    u8 *cell = (u8 *)tile_ptr_at(obj->unk40, x, y);
-    u32 offA = (((*(u32 *)cell << 20) >> 28) << 11) << (*(u32 *)cell >> 31);
+    struct MapTile *cell = tile_ptr_at(obj->blockMap, x, y);
+    u32 offA = (cell->floor << 11) << cell->doubled;
 
     *outA = offA;
-    if ((cell[2] & 0xF0) != 0)
+    if (cell->top != 0)
     {
-        u32 offB = offA + ((((*(u32 *)cell << 16) >> 28) << 11) << (*(u32 *)cell >> 31));
+        u32 offB = offA + ((cell->height << 11) << cell->doubled);
 
         *outB = offB;
-        *outC = offB + ((((*(u32 *)cell << 8) >> 28) << 11) << (*(u32 *)cell >> 31));
+        *outC = offB + ((cell->top << 11) << cell->doubled);
     }
     else
     {

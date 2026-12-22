@@ -3,13 +3,14 @@
 
 #include "global.h"
 
+struct BattleMap;
+
 struct Actor;
 struct MapObj;
 struct DrawNode;
 struct OamNode;
 struct PartObj;
 struct RasterNode;
-struct ScreenCamera;
 struct SpriteNode;
 struct Sprite;
 struct SpriteTask;
@@ -155,20 +156,20 @@ s32 set_free_list_head(void);
 void alloc_code_entry(u32 code);
 void ensure_code_entry(u32 key);
 u32 is_state_busy(void);
-void sync_obj_impulse(struct MapObj *obj);
-void write_screen_entry(struct ScreenCamera *camera, struct Actor *obj);
-void offset_pair_by_camera(u8 *camera, s32 *x, s32 *y);
-void offset_words_by_camera(struct MapObj *camera, s32 *x, s32 *y, s32 *z, u32 e);
-void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d, u32 hide);
-void write_entry_offsets_fixed(u8 *camera, u16 *entry, s32 x, s32 y, s32 z);
-void write_entry_offsets(u8 *camera, u16 *entry, u32 x, u32 y, u32 z, u32 f);
-void add_obj_target_offset(struct MapObj *obj, s32 dx, s32 dy);
-void set_obj_target(struct MapObj *obj, s32 x, s32 y);
-s32 obj_last_y(struct MapObj *obj);
-s32 obj_last_x(struct MapObj *obj);
-void destroy_map_obj(struct MapObj *obj, u32 kind);
-struct PartObj *create_map_object(struct PartObj *obj, u8 prio, u32 arg, u8 cfg, s16 x, s16 y, u32 ptr);
-struct PartObj *map_object_init_default(struct PartObj *obj, u8 prio, u32 arg, u8 cfg, u32 ptr);
+void sync_obj_impulse(struct BattleMap *obj);
+void write_screen_entry(struct BattleMap *camera, struct Actor *obj);
+void offset_pair_by_camera(struct BattleMap *camera, s32 *x, s32 *y);
+void offset_words_by_camera(struct BattleMap *camera, s32 *x, s32 *y, s32 *z, u32 e);
+void offset_three_words(struct BattleMap *camera, s32 *a, s32 *b, s32 *d, u32 hide);
+void write_entry_offsets_fixed(struct BattleMap *camera, u16 *entry, s32 x, s32 y, s32 z);
+void write_entry_offsets(struct BattleMap *camera, u16 *entry, u32 x, u32 y, u32 z, u32 f);
+void add_obj_target_offset(struct BattleMap *obj, s32 dx, s32 dy);
+void set_obj_target(struct BattleMap *obj, s32 x, s32 y);
+s32 obj_last_y(struct BattleMap *obj);
+s32 obj_last_x(struct BattleMap *obj);
+void destroy_map_obj(struct BattleMap *obj, u32 kind);
+struct BattleMap *create_map_object(struct BattleMap *obj, u8 prio, u32 arg, u8 cfg, s16 x, s16 y, u32 ptr);
+struct BattleMap *map_object_init_default(struct BattleMap *obj, u8 prio, u32 arg, u8 cfg, u32 ptr);
 void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags);
 void apply_pose_to_parts(struct Actor *obj);
 

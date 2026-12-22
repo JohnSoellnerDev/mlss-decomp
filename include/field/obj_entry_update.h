@@ -4,6 +4,14 @@
 #include "global.h"
 #include "stack_arg.h"
 
+struct MapPicture;
+
+struct FieldMap;
+
+struct BattleMap;
+
+struct MenuMap;
+
 struct MapTile;
 struct Room;
 struct Task;
@@ -21,7 +29,7 @@ void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFli
 void entry_update_task_remove(struct TaskObj *obj, u32 kind);
 struct TaskObj *entry_update_task_insert(struct TaskObj *obj, u8 kind, u8 *data);
 struct TaskObj *obj_update_oam_task_insert(struct TaskObj *obj, u8 kind, u8 *data);
-struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg,
-                           ByteArg flagArg);
+struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
+                           ByteArg adjustArg, ByteArg flagArg);
 
 #endif /* GUARD_FIELD_OBJ_ENTRY_UPDATE_H */

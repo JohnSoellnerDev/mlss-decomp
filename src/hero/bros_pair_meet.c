@@ -69,7 +69,7 @@ void hero_a_go_to_partner(struct Actor *body)
     s32 x;
     s32 y;
 
-    heroBody = &(gWorld->slots[HERO_SLOT_A])->body;
+    heroBody = &gWorld->slots[HERO_SLOT_A]->body;
     partner = body->owner;
     if (body->part->status & 0x400)
     {

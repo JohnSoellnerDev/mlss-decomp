@@ -41,6 +41,11 @@
 #include "struct/save_ctl.h"
 #include "struct/key_flag_bits.h"
 #include "struct/field_obj.h"
+#include "struct/field_map.h"
+
+struct MapTile;
+
+struct FieldMap;
 
 struct Bits2A8
 {
@@ -469,8 +474,8 @@ void object_start_kind(struct Room *obj)
         obj->flagsFC = flags;
     }
     object_teardown(obj);
-    obj_clear_vram(obj->map304);
-    set_flag_2_2(obj->map304);
+    obj_clear_vram(obj->map);
+    set_flag_2_2(&obj->map->task);
     set_irq_callback(2, NULL);
     obj->task.state = 2;
     gFlowState = 2;
@@ -498,8 +503,8 @@ void object_start_flag(struct Room *obj)
         obj->flagsFC = flags;
     }
     object_teardown(obj);
-    obj_clear_vram(obj->map304);
-    set_flag_2_2(obj->map304);
+    obj_clear_vram(obj->map);
+    set_flag_2_2(&obj->map->task);
     set_irq_callback(2, NULL);
     obj->task.state = 2;
     gFlowState = 2;
@@ -528,10 +533,10 @@ void object_start_sign(struct Room *obj)
         obj->flagsFC = flags;
     }
     object_teardown(obj);
-    if (obj->map304 != NULL)
+    if (obj->map != NULL)
     {
-        obj_release_parts(obj->map304, 3);
-        obj->map304 = NULL;
+        obj_release_parts(obj->map, 3);
+        obj->map = NULL;
     }
     set_irq_callback(2, NULL);
     obj->task.state = 2;
@@ -563,10 +568,10 @@ void obj_start_scene_mode2(struct Room *obj)
         obj->flagsFC = flags;
     }
     object_teardown(obj);
-    if (obj->map304 != NULL)
+    if (obj->map != NULL)
     {
-        obj_release_parts(obj->map304, 3);
-        obj->map304 = NULL;
+        obj_release_parts(obj->map, 3);
+        obj->map = NULL;
     }
     set_irq_callback(2, NULL);
     obj->task.state = 2;
@@ -708,10 +713,10 @@ void obj_start_battle(struct Room *obj)
         part->shapeLoaded = 0;
     }
     object_teardown(obj);
-    if (obj->map304 != NULL)
+    if (obj->map != NULL)
     {
-        obj_release_parts(obj->map304, 3);
-        obj->map304 = NULL;
+        obj_release_parts(obj->map, 3);
+        obj->map = NULL;
     }
     set_irq_callback(2, NULL);
     obj->task.state = 2;
@@ -866,10 +871,10 @@ ByteArg f;
         free_block_if_bit0(obj->block1FC, 3);
         obj->block1FC = NULL;
     }
-    if (obj->map304 != NULL)
+    if (obj->map != NULL)
     {
-        obj_release_parts(obj->map304, 3);
-        obj->map304 = NULL;
+        obj_release_parts(obj->map, 3);
+        obj->map = NULL;
     }
     set_irq_callback(2, NULL);
     // each of these holds its task node first
@@ -909,10 +914,10 @@ void scene_transition_step(struct Room *obj)
     if (obj->flags12D & 0x10)
     {
         object_teardown(obj);
-        if (obj->map304 != NULL)
+        if (obj->map != NULL)
         {
-            obj_release_parts(obj->map304, 3);
-            obj->map304 = NULL;
+            obj_release_parts(obj->map, 3);
+            obj->map = NULL;
         }
         set_irq_callback(2, NULL);
         ((struct Bits12D *)&obj->flags12D)->bit4 = 0;
@@ -946,8 +951,8 @@ void scene_transition_step(struct Room *obj)
     }
 }
 
-void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust,
-                 ByteArg flag);
+struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
+                           SlotFlagArg adjust, ByteArg flag);
 
 // Copies the scene object's position, layer and flags into the entity it drives and refreshes
 // the entity's sprite. A fixed height (unk2C4 >= 0) is used as is; otherwise the height comes
@@ -975,8 +980,8 @@ void update_entity_render(struct Room *obj)
         s32 height;
         void *tile;
 
-        entity->map = obj->map304;
-        tile = tile_query(obj->map304, x, y, &outA, &outB, &outC, (u8)1, (u8)1);
+        entity->map = obj->map;
+        tile = tile_query(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)1);
         if (obj->unk2C4 == -2)
         {
             height = outC;
@@ -1071,7 +1076,7 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
         camera_update(obj, -1);
         if (snap != 0)
         {
-            obj_set_scroll_target(obj->map304, obj->scrollX, obj->scrollY);
+            obj_set_scroll_target(obj->map, obj->scrollX, obj->scrollY);
         }
         else
         {
@@ -1090,11 +1095,11 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
                 dy = e;
                 if ((((dx >= 0x20) || (dx <= (-0x20))) || (dy >= 0x20)) || (dy <= (-0x20)))
                 {
-                    obj_set_scroll_target(obj->map304, obj->scrollX, obj->scrollY);
+                    obj_set_scroll_target(obj->map, obj->scrollX, obj->scrollY);
                 }
                 else
                 {
-                    clamp_camera_to_map(obj->map304, obj->scrollX, obj->scrollY);
+                    clamp_camera_to_map(obj->map, obj->scrollX, obj->scrollY);
                 }
             }
         }

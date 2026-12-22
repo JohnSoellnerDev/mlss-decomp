@@ -2330,7 +2330,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
 
     if (gWorld->saved260 != 0)
     {
-        offset_three_words(gWorld->focus24C, &x, &y, &z, 0);
+        offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
         out = gWorkBuf->lines.windows[gWorld->flags0B.bits.bit5];
         radiusSq = radius * radius;
         for (row = 0; row < 160; row++)
@@ -2550,7 +2550,7 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
     cur.x = p->x / 0x100 + x;
     cur.y = p->y / 0x100 + y;
     cur.z = p->z / 0x100 + z;
-    offset_three_words(gWorld->focus24C, &cur.x, &cur.y, &cur.z, 0);
+    offset_three_words(gWorld->battleMap, &cur.x, &cur.y, &cur.z, 0);
     while (n-- != 0)
     {
         p = pts++;
@@ -2559,7 +2559,7 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
         cur.x = p->x / 0x100 + x;
         cur.y = p->y / 0x100 + y;
         cur.z = p->z / 0x100 + z;
-        offset_three_words(gWorld->focus24C, &cur.x, &cur.y, &cur.z, 0);
+        offset_three_words(gWorld->battleMap, &cur.x, &cur.y, &cur.z, 0);
         if (prevY < cur.y)
         {
             x0 = prevX;
@@ -2649,7 +2649,7 @@ void advance_path(struct StreamObj *obj)
         do
         {
             stream = obj->stream;
-            add_obj_target_offset(gWorld->focus24C, (s16)stream[0] - (s16)obj->unk12,
+            add_obj_target_offset(gWorld->battleMap, (s16)stream[0] - (s16)obj->unk12,
                                   (s16)stream[1] - (s16)obj->unk14);
             obj->unk12 = stream[0];
             obj->unk14 = stream[1];
@@ -2660,7 +2660,7 @@ void advance_path(struct StreamObj *obj)
     frames = obj->unk10;
     if (obj->unk10 < 0)
     {
-        add_obj_target_offset(gWorld->focus24C, -(s16)obj->unk12, -(s16)obj->unk14);
+        add_obj_target_offset(gWorld->battleMap, -(s16)obj->unk12, -(s16)obj->unk14);
         gWorld->flags.bits.bit1 = 0;
         obj->state = NULL;
     }
@@ -4523,7 +4523,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     struct ObjListHead *ctx;
     struct OamNode *oam;
 
-    offset_three_words(gWorld->focus24C, &x, &y, &z, 0);
+    offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
     /* BG control and scroll shadows, written as plain EWRAM addresses. */
     bgcnt = ((u16 *)0x02000008)[layer];
     {

@@ -381,11 +381,11 @@ void approach_heroes_step(struct Actor *body)
                 fromX = body->baseX;
                 fromY = body->baseY;
                 fromZ = body->baseZ;
-                offset_three_words(gWorld->focus24C, &fromX, &fromY, &fromZ, 0);
+                offset_three_words(gWorld->battleMap, &fromX, &fromY, &fromZ, 0);
                 toX = hero->baseX;
                 toY = hero->baseY - 0x1400;
                 toZ = 0;
-                offset_three_words(gWorld->focus24C, &toX, &toY, &toZ, 0);
+                offset_three_words(gWorld->battleMap, &toX, &toY, &toZ, 0);
                 dot = ((toX - fromX) * (gSineTable[(tick / 0x100) & 0xFF] / 0x40) +
                        (toY - fromY) * (gCosineTable[(tick / 0x100) & 0xFF] / 0x40)) /
                       0x2000;

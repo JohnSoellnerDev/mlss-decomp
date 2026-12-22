@@ -182,7 +182,7 @@ u8 **langTable;
     if (width == 0)
         width = lang_table_pair(holder, langTable) >> 16;
     text = langTable[gSys.lang];
-    if ((TEXT_SLOT_FRAME(flags)) == 2)
+    if (TEXT_SLOT_FRAME(flags) == 2)
     {
         if (height < 4)
             height = 4;
@@ -285,7 +285,7 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
 
     if (width == 0)
         width = text_run_layout(holder, text, 0) >> 16;
-    if ((TEXT_SLOT_FRAME(flags)) == 2)
+    if (TEXT_SLOT_FRAME(flags) == 2)
     {
         if (height < 4)
             height = 4;

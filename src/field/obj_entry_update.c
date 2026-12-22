@@ -39,6 +39,9 @@
 #include "struct/byte_bits.h"
 #include "struct/party.h"
 #include "struct/field_obj.h"
+#include "struct/map_tile.h"
+
+struct FieldMap;
 
 /* Room.flags208, the low byte of the flag word at 0x208. */
 struct Word208Bits
@@ -124,9 +127,9 @@ void update_obj_gfx_state(struct Room *obj)
         if (obj->block1FC != NULL)
             free_block_if_bit0(obj->block1FC, 3);
         obj->block1FC = NULL;
-        if (obj->map304 != NULL)
-            obj_release_parts(obj->map304, 3);
-        obj->map304 = NULL;
+        if (obj->map != NULL)
+            obj_release_parts(obj->map, 3);
+        obj->map = NULL;
         if (obj->task310 != NULL)
         {
             obj->task310->vtable = gEntryUpdateTaskClass;
@@ -382,7 +385,7 @@ void obj_update_entry(struct Task *task)
     struct FieldObj *unit;
     struct FieldObj *ent;
     u32 n;
-    void **blocks;
+    struct TileObj **blocks;
 
     obj = (struct Room *)task->parent;
     if (obj->flags291 & 1)
@@ -665,7 +668,7 @@ tail:
         OBJ_CALL(o, storePrevious);
     }
     for (i = 0; i < 8; i++)
-        save_prev_position((struct TileObj *)blocks[i]);
+        save_prev_position(blocks[i]);
 }
 
 extern u8 gBgPalette4Color8Shadow[];
@@ -801,21 +804,6 @@ void obj_update_oam(struct Task *task)
     gSys.oamCur = oam;
 }
 
-/* One map cell as tile_ptr_at returns it. The heights are in 1/16 tiles (<< 11, << 1 more when
-   `doubled`); a slope (8-15) blocks part of the cell. */
-struct MapTile
-{
-    u8 kindA : 3;   /* 4-6: the floor height follows the position in the cell (tile_query's adjust) */
-    u8 unk3 : 4;
-    u8 high : 1;    /* the top is open when tile_query's flag is set */
-    u8 floor : 4;   /* outA */
-    u8 height : 4;  /* outB - outA */
-    u8 slope : 4;   /* 8-15: which half / diagonal of the cell is solid; 4-6 as kindA for outC */
-    u8 top : 4;     /* outC - outB */
-    u8 unk24 : 7;
-    u8 doubled : 1;
-};
-
 /* gSys seen from the start of a shadow OAM bank: gSys + bank * 0x400 */
 struct SysOamBank
 {
@@ -894,22 +882,22 @@ u16 *build_sprite_oam(struct Task *task, u16 *oam, u32 part_index, u32 flip)
     return oam;
 }
 
-struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg,
-                           ByteArg flagArg)
+struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
+                           ByteArg adjustArg, ByteArg flagArg)
 {
     struct MapTile *tile;
     long adjust = adjustArg.value;
     u32 flag = flagArg.value;
 
-    tile = (struct MapTile *)tile_ptr_at(world, x / 0x1000, y / 0x1000);
+    tile = tile_ptr_at(world, x / 0x1000, y / 0x1000);
     *outA = (tile->floor << 11) << tile->doubled;
-    if (tile->top != 0 || (tile->high & flag))
+    if (tile->top != 0 || (tile->openTop & flag))
     {
         bool32 blocked = FALSE;
         s32 lx = x & 0xFFF;
         s32 ly = y & 0xFFF;
 
-        switch (tile->slope)
+        switch (tile->blockShape)
         {
         case 8:
             if (ly > 0x7FF)
@@ -956,7 +944,7 @@ struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *o
         {
             s32 c;
             *outB = *outA + ((tile->height << 11) << tile->doubled);
-            if (!(tile->high & flag))
+            if (!(tile->openTop & flag))
                 c = *outB + ((tile->top << 11) << tile->doubled);
             else
                 c = 0x7FFFFFFF;
@@ -973,7 +961,7 @@ struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *o
     }
     if (adjust)
     {
-        switch ((u32)tile->kindA)
+        switch ((u32)tile->floorSlope)
         {
         case 4:
             *outA += x & 0xF00;
@@ -985,7 +973,7 @@ struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *o
             *outA += 0x1000 - (y & 0xF00);
             break;
         }
-        switch ((u32)tile->slope)
+        switch ((u32)tile->blockShape)
         {
         case 4:
             *outC += x & 0xF00;

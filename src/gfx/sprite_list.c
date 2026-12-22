@@ -232,12 +232,12 @@ void sprite_frame_update(void)
         owner = node->part;
         if (owner == NULL || &owner->body != node)
         {
-            write_screen_entry(gWorld->focus24C, node);
+            write_screen_entry(gWorld->battleMap, node);
             continue;
         }
         if (owner->setup->spriteId == 0)
             continue;
-        write_screen_entry(gWorld->focus24C, node);
+        write_screen_entry(gWorld->battleMap, node);
         hero = node->part;
         if (hero == NULL || &hero->body != node || hero->id < 0)
             continue;
@@ -762,7 +762,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
         gWorld->heroesLeft++;
     else if (h->body.mode.bits.side == 2)
         gWorld->enemiesLeft++;
-    set_state_word_1780((void *)gWorld->cur, gWorld->enemiesLeft);
+    set_state_word_1780(gWorld->cur, gWorld->enemiesLeft);
     if (mode < 0)
     {
         switch (h->gearEffect[1])
@@ -820,7 +820,7 @@ void release_object(struct ActorPart *part)
                 child = child->child;
             } while (child != NULL);
         }
-        set_state_word_1780((void *)gWorld->cur, gWorld->enemiesLeft);
+        set_state_word_1780(gWorld->cur, gWorld->enemiesLeft);
         bits->mode = 3;
         bits->kind = 0;
         if (part->gearEffect[2] == 0x1D)
@@ -1528,7 +1528,7 @@ void draw_sprite_nodes(void)
             x = child->x / 256;
             y = child->y / 256;
             z = child->z / 256;
-            offset_three_words(gWorld->focus24C, &x, &y, &z, hidden);
+            offset_three_words(gWorld->battleMap, &x, &y, &z, hidden);
             oamAttr = child->flags.bits.mode << 10;
             oam_place_points(&oamCursor, oamCount, x, y, z << 14, oamAttr, child->flags.bits.flip);
             if (!anyPlaced)
@@ -1685,7 +1685,7 @@ u16 *emit_active_parts_oam(u16 *oam)
                 screenX = child->x / 256;
                 screenY = child->y / 256;
                 screenZ = 0;
-                offset_three_words(gWorld->focus24C, &screenX, &screenY, &screenZ, 0);
+                offset_three_words(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
                 if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
                     continue;
                 src = gWorld->frames[obj->flags78.byte >> 5];
@@ -1709,7 +1709,7 @@ u16 *emit_active_parts_oam(u16 *oam)
         entryX = obj->baseX / 256 + obj->biasX;
         entryY = obj->baseY / 256;
         entryZ = 0;
-        offset_three_words(gWorld->focus24C, &entryX, &entryY, &entryZ, 0);
+        offset_three_words(gWorld->battleMap, &entryX, &entryY, &entryZ, 0);
         if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
             continue;
         frame = gWorld->frames[obj->flags78.byte >> 5];

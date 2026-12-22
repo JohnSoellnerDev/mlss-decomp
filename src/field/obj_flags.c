@@ -16,6 +16,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/slot_buf.h"
+#include "struct/map_tile.h"
 
 static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
 {
@@ -387,18 +388,11 @@ void obj_set_motion_mode(struct FieldObj *obj, u32 mode)
    when the depths are equal or both objects share a bit in their masks at ptr20 (bits 29-30). */
 s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
 {
-    u32 mask;
-
-    if (a->depth == b->depth)
-        goto zero;
-    if (a->slopeDir == 0 && b->slopeDir == 0)
-        goto diff;
-    mask = *a->tile;
-    if ((((*b->tile) & mask) << 1) >> 30)
-        goto zero;
-diff:
-    return a->depth - b->depth;
-zero:
+    if (a->depth != b->depth)
+    {
+        if ((a->slopeDir == 0 && b->slopeDir == 0) || !(a->tile->layers & b->tile->layers))
+            return a->depth - b->depth;
+    }
     return 0;
 }
 

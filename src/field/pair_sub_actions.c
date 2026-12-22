@@ -324,7 +324,7 @@ void mark_link_entry(struct Room *obj, struct FieldObj *idx)
         if ((used & bit) == 0)
         {
             u32 value;
-            layer3_entries_by_attr(obj->map304, linkIdx);
+            layer3_entries_by_attr(obj->map, linkIdx);
             value = linkMask->low;
             value |= bit;
             linkMask->low = value;

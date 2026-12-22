@@ -36,8 +36,8 @@ void hero_b_set_rate_if_idle(struct Actor *body)
     struct Actor *bodyB;
     s32 aState;
 
-    bodyA = &(gWorld->slots[HERO_SLOT_A])->body;
-    bodyB = &(gWorld->slots[HERO_SLOT_B])->body;
+    bodyA = &gWorld->slots[HERO_SLOT_A]->body;
+    bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     aState = (s32)bodyA->state;
     if (aState == 0)
     {
@@ -60,7 +60,7 @@ void hero_b_active_anim_pair(struct Actor *body)
     struct Actor *body_a;
     struct Actor *body_b;
 
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     state_stack_advance_progress(body_b);
@@ -89,7 +89,7 @@ void hero_b_anim_a_and_rate(struct Actor *body)
 {
     struct Actor *body_b;
 
-    body_b = &(gWorld->slots[HERO_SLOT_B])->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     if (body_b->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(body_b))
@@ -200,7 +200,7 @@ void hero_b_slot_anim_rate_next(struct Actor *body)
 {
     struct Actor *body_b;
 
-    body_b = &(gWorld->slots[HERO_SLOT_B])->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     if (body_b->sprite->flags.bits.animDone)
     {
         set_slot_value(0xAF, -1);
@@ -339,7 +339,7 @@ void hero_a_wide_step_finish(struct Actor *body)
     u32 lo;
     u32 hi;
 
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     step_motion(body_a);
     lo = body_a->dhStep;
     hi = body_a->ground;
@@ -389,7 +389,7 @@ void hero_pair_place_and_finish(struct Actor *body)
 
     hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    body_b = &(gWorld->slots[HERO_SLOT_B])->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     if (body_a->sprite->flags.bits.animDone)
     {
         // Hero A: place at the target and start moving.
@@ -1106,7 +1106,7 @@ void hero_a_step_window_c491c(struct Actor *body)
     u32 cb;
     s32 link;
 
-    heroA = &(gWorld->slots[HERO_SLOT_A])->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     end = PATH_END;
@@ -1189,7 +1189,7 @@ void hero_a_step_pose_c5054(struct Actor *body)
     u32 linkCb;
     s32 linked;
 
-    heroA = &(gWorld->slots[HERO_SLOT_A])->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     stepEnd = PATH_END;
@@ -1381,7 +1381,7 @@ void hero_a_jitter_step_5ca4(struct Actor *body)
     s32 stepLo;
     void (*fn)(struct Actor *);
 
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     stepEnd = PATH_END;
@@ -1456,7 +1456,7 @@ void hero_pair_timer_pose_6344(struct Actor *body)
     s32 y;
     void (*next_state)(struct Actor *);
 
-    hero_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     step_end = PATH_END;
@@ -1795,7 +1795,7 @@ void hero_pair_timer_step_080c7104(struct Actor *body)
     s32 oldMode;
     void (*fn)(struct Actor *);
 
-    heroA = &(gWorld->slots[HERO_SLOT_A])->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     stepEnd = PATH_END;
@@ -2061,7 +2061,7 @@ void hero_a_jitter_step_alt_7d58(struct Actor *body)
     s32 step_lo;
     void (*fn)(struct Actor *);
 
-    a_body = &(gWorld->slots[HERO_SLOT_A])->body;
+    a_body = &gWorld->slots[HERO_SLOT_A]->body;
     b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     step_end = PATH_END;
@@ -2129,7 +2129,7 @@ void hero_a_pair_step_83f8(struct Actor *body)
     s32 fx_y;
     void (*fn)(struct Actor *);
 
-    a_body = &(gWorld->slots[HERO_SLOT_A])->body;
+    a_body = &gWorld->slots[HERO_SLOT_A]->body;
     b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     step_end = PATH_END;
@@ -2447,8 +2447,8 @@ void hero_pair_pose_setup_place_finish(struct Actor *body)
     mode_bits = (lowFlag + (highFlag << 1)) << 6;
     world->mode.byte = (world->mode.byte & 0x3F) | mode_bits;
 
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
-    body_b = &(gWorld->slots[HERO_SLOT_B])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     body_b->drawDepth = body_a->drawDepth - 0x10;
     set_slot_value(0x53, -1);
 

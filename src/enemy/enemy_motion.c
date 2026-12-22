@@ -39,6 +39,11 @@
 #include "struct/bits4.h"
 #include "field/obj_entry_update.h"
 #include "struct/room.h"
+#include "struct/map_tile.h"
+
+struct MapTile;
+
+struct FieldMap;
 
 struct FieldObj;
 
@@ -3263,16 +3268,16 @@ u32 tile_blocks_move(struct Room *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u1
     s32 floorZ;
     s32 stepZ;
     s32 ceilZ;
-    u8 *tile;
+    struct MapTile *tile;
 
-    tile = ((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, ByteArg))
-                tile_query)(obj->map304, x, y, &floorZ, &stepZ, &ceilZ, (u8)1, (u8)(dir != 0));
+    tile = ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, ByteArg))
+                tile_query)(obj->map, x, y, &floorZ, &stepZ, &ceilZ, (u8)1, (u8)(dir != 0));
     if (hitFlags != NULL)
     {
-        if ((tile[0] & 0x78) == 8 || (tile[0] & 0x78) == 0x30)
+        if (tile->kind == 1 || tile->kind == 6)
             *hitFlags |= 1;
     }
-    if ((tile[0] & 0x80) == 0)
+    if (!tile->openTop)
     {
         if (z <= stepZ)
         {
@@ -4861,7 +4866,7 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
     struct FieldObj *partner;
     u8 *aiBlock;
     u16 blocked16;
-    u8 *tileMap;
+    struct FieldMap *tileMap;
     s32 zero;
     s32 height;
     s32 outB;
@@ -4906,8 +4911,8 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
     body->posZ = -1;
     body->zOffset = zero;
 
-    tileMap = ctx->map304;
-    ((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, ByteArg, SlotFlagArg))
+    tileMap = ctx->map;
+    ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, ByteArg, SlotFlagArg))
          tile_query)(tileMap, x, y, &height, &outB, &outC, (u8)0, (u8)1);
     body->posZ = height;
     hit = probe_body_hit((struct FieldObj *)ctx, body, body->posX, body->posY, height + body->zOffset, 1,
@@ -5645,8 +5650,8 @@ static inline struct FieldObj *enemy_target_partner(struct Room *owner)
     u8 found;
 
     if (find_active_entry(owner, &found) != 0)
-        return (struct FieldObj *)*(owner->entries + found);
-    return (struct FieldObj *)*(owner->entries + (((u32)owner->flags208 << 30) >> 31));
+        return *(owner->entries + found);
+    return *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
 }
 
 /* Starts a hop from ent toward the partner it goes for: it aims 16 frames ahead of the partner's
@@ -5744,7 +5749,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     s32 h0;
     s32 h1;
     s32 h2;
-    u8 *tile;
+    struct MapTile *tile;
     u32 dir;
 
     if (z_approach(ent) == 0)
@@ -5779,7 +5784,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
                 if (ent->posX <= 0xA00)
                     return;
             }
-            if (*tile & 0x80)
+            if (tile->openTop)
                 break;
         }
         if (owner->room == 0x83)
@@ -5856,7 +5861,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
                 if (ent->posX <= 0xA00)
                     return;
             }
-            if (*tile & 0x80)
+            if (tile->openTop)
                 break;
         }
         if (owner->room == 0x83)
@@ -5922,7 +5927,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
                 if (ent->posX <= 0xA00)
                     return;
             }
-            if (*tile & 0x80)
+            if (tile->openTop)
                 break;
         }
         if (owner->room == 0x83)
@@ -6015,7 +6020,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
                 if (ent->posX <= 0xA00)
                     return;
             }
-            if (*tile & 0x80)
+            if (tile->openTop)
                 break;
         }
         if (owner->room == 0x83)
@@ -6332,7 +6337,7 @@ void enemy_run_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     s32 cornerDy;
     s32 cornerX;
     s32 cornerY;
-    u8 *tile;
+    struct MapTile *tile;
     u8 stillMoving;
     u16 vxBits;
 
@@ -6387,8 +6392,8 @@ void enemy_run_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     vxBits = ent->speedX;
     if ((vxBits | *(u16 *)&ent->speedY) != 0)
     {
-        tile = (u8 *)tile_query(ent->map, cornerX, cornerY, &tileA, &tileB, &tileC, zero, one);
-        if ((*tile & 0x80) != 0)
+        tile = tile_query(ent->map, cornerX, cornerY, &tileA, &tileB, &tileC, zero, one);
+        if (tile->openTop)
         {
             ent->speedX = 0;
             ent->speedY = 0;
@@ -6415,7 +6420,7 @@ void enemy_kick_after_probe(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     s32 h0;
     s32 h1;
     s32 h2;
-    u8 *tile;
+    struct MapTile *tile;
     u8 *table;
     struct FieldObj *partner;
     s32 pick;
@@ -6424,7 +6429,7 @@ void enemy_kick_after_probe(struct Room *owner, struct FieldObj *ent, EnemyFn *o
 
     table = (u8 *)ent + 0x100;
     tile = obj_probe_tile_heights(ent, ent->posX / 0x1000, ent->posY / 0x1000, &h0, &h1, &h2);
-    if ((*tile & 0x80) != 0)
+    if (tile->openTop != 0)
     {
         ent->ai.flags.bits.b5 = 1;
         return;
@@ -6743,9 +6748,9 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
     frame = ent->sprite->animSpeed;
     phaseStep = frame * bobSpeed + 8;
     ent->arcPos = ((phaseStep / 0x10) + ent->arcPos) & 0xFF;
-    if (!(*((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))
-                tile_query)(ent->map, ent->posX, ent->posY, &tileA, &tileB, &tileC, (u8)0, (u8)1) &
-          0x80))
+    if (!((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))
+              tile_query)(ent->map, ent->posX, ent->posY, &tileA, &tileB, &tileC, (u8)0, (u8)1)
+             ->openTop)
     {
         hoverHeight = rec->hoverHeight;
         hoverSpeed = rec->hoverSpeed;
@@ -6889,7 +6894,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, void
     s32 hA;
     s32 hB;
     s32 hC;
-    u8 *tile;
+    struct MapTile *tile;
     s32 rise = 0x180;
 
     if (ent->sprite->animTime <= 0x5F)
@@ -6966,16 +6971,17 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, void
         if (target->speedY != 0)
             dy *= 4;
 
-        tile = ((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))
+        tile = ((struct MapTile *
+                 (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))
                     tile_query)(ent->map, target->posX + dx, target->posY + dy, &hA, &hB, &hC, (u8)0, (u8)1);
         if (probe_body_hit((struct FieldObj *)owner, cand, target->posX + dx, target->posY + dy, 0, 1,
                            NULL) != 0)
             return;
-        if (*tile & 0x80)
+        if (tile->openTop)
             return;
         tile =
             obj_probe_tile_heights(ent, target->posX / 0x1000 + tdx, ent->posY / 0x1000 + tdy, &hA, &hB, &hC);
-        if (*tile & 0x80)
+        if (tile->openTop)
             return;
 
         x = target->posX + dx;

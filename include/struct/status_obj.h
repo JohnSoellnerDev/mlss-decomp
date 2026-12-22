@@ -49,7 +49,7 @@ struct StatusObj
     u16 *palSrc[2];
     struct SplinePath animRecord;
     void *menu;
-    void *map;
+    struct MenuMap *map;
     void *ptr2C0;
     u16 palCur[2][16];
     u16 tick;

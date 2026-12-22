@@ -97,7 +97,7 @@ void hero_pair_place_then_a_clear(struct Actor *body)
     world->mode.byte = (world->mode.byte & 0x3F) | mode_bits;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    body_b = &(gWorld->slots[HERO_SLOT_B])->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     set_slot_value(0x53, -1);
 
     if (ACTOR_ACTIVE(body_b))
@@ -178,7 +178,7 @@ void hero_a_sprite_place_at_b(struct Actor *body)
 
     hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    body_b = &(gWorld->slots[HERO_SLOT_B])->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     if (body_a->sprite->flags.bits.animDone)
     {
         set_slot_value(0x2B, -1);
@@ -366,7 +366,7 @@ void hero_a_step_end_82ec(struct Actor *body)
     u32 contact_cb;
     s32 linked;
 
-    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     step_end = PATH_END;
@@ -813,7 +813,7 @@ void hero_a_timing_window_9804(struct Actor *body)
     s32 lead_near;
     s32 lead_far;
 
-    a_body = &(gWorld->slots[HERO_SLOT_A])->body;
+    a_body = &gWorld->slots[HERO_SLOT_A]->body;
     b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     step_end = PATH_END;

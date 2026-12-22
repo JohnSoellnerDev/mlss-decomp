@@ -36,6 +36,7 @@
 #include "struct/bits1.h"
 #include "field/obj_tweens.h"
 #include "struct/room.h"
+#include "struct/map_tile.h"
 
 /* Behavior.flags as bits (bit 4: enemy_partner_walk_step's next walk aims straight at the hero) */
 struct BehaviorFlags
@@ -3739,7 +3740,6 @@ void enemy_chase_partner(struct Room *owner, struct FieldObj *ent, struct StateO
     struct FieldObj *partner;
     struct FieldObj *anchor = NULL;
     s32 attempt;
-    u8 blocked;
 
     ent->activeOffscreen = 1;
     ent->state = 0;
@@ -3824,11 +3824,12 @@ void enemy_chase_partner(struct Room *owner, struct FieldObj *ent, struct StateO
             }
             break;
         }
-        blocked = *((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))
-                        tile_query)(ent->map, ent->posX, ent->posY, &surf, &lo, &hi, (u8)0, (u8)1) &
-                  0x80;
-        if (blocked == 0 && probe_body_hit((struct FieldObj *)owner, ent, ent->posX, ent->posY,
-                                           ent->posZ + ent->zOffset, 1, (u16 *)(u32)blocked) == 0)
+        if (!((struct MapTile *
+               (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))
+                  tile_query)(ent->map, ent->posX, ent->posY, &surf, &lo, &hi, (u8)0, (u8)1)
+                 ->openTop &&
+            probe_body_hit((struct FieldObj *)owner, ent, ent->posX, ent->posY, ent->posZ + ent->zOffset, 1,
+                           NULL) == 0)
         {
             state_out->state = enemy_run_wait;
             return;
@@ -4431,7 +4432,6 @@ void enemy_jump_partner(struct Room *owner, struct FieldObj *ent, u32 *out)
     s32 tileB;
     s32 tileC;
     u8 blocked;
-    u8 solid;
 
     slot = &idx;
     if (find_active_entry(owner, slot) == 0)
@@ -4442,11 +4442,11 @@ void enemy_jump_partner(struct Room *owner, struct FieldObj *ent, u32 *out)
     partner = *(owner->entries + idx);
     if (((s16)owner->subA->action) == 4 && ((s16)owner->subB->action) == 4)
     {
-        blocked = *((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg)) tile_query)(
-                      ent->map, partner->posX + partner->speedX * 0x39,
-                      partner->posY + partner->speedY * 0x39, &landZ, &tileB, &tileC, (u8)0, (u8)1) &
-                  0x80;
-        if (blocked)
+        if (((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg,
+                                   SlotFlagArg)) tile_query)(ent->map, partner->posX + partner->speedX * 0x39,
+                                                             partner->posY + partner->speedY * 0x39, &landZ,
+                                                             &tileB, &tileC, (u8)0, (u8)1)
+                ->openTop)
             return;
         blocked = probe_body_hit((struct FieldObj *)owner, ent, partner->posX + partner->speedX * 0x39,
                                  partner->posY + partner->speedY * 0x39, landZ, 1, NULL);
@@ -4457,11 +4457,11 @@ void enemy_jump_partner(struct Room *owner, struct FieldObj *ent, u32 *out)
     }
     else
     {
-        solid = *((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg)) tile_query)(
-                    ent->map, partner->posX + partner->speedX * 0x20, partner->posY + partner->speedY * 0x20,
-                    &landZ, &tileB, &tileC, (u8)0, (u8)1) &
-                0x80;
-        if (solid)
+        if (((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg,
+                                   SlotFlagArg)) tile_query)(ent->map, partner->posX + partner->speedX * 0x20,
+                                                             partner->posY + partner->speedY * 0x20, &landZ,
+                                                             &tileB, &tileC, (u8)0, (u8)1)
+                ->openTop)
             return;
         blocked = probe_body_hit((struct FieldObj *)owner, ent, partner->posX + partner->speedX * 0x20,
                                  partner->posY + partner->speedY * 0x20, landZ, 1, NULL);

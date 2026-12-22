@@ -558,7 +558,7 @@ void start_script_step(struct Actor *body)
     body->dy = (s8)gEllipseStepScript[pos];
     body->paramA8 = pos + 1;
     /* gMathRoutines + 0 is the square root */
-    body->dh = (((s32 (*)(s32))gMathRoutines)(0x4C4)) / 2;
+    body->dh = ((s32 (*)(s32))gMathRoutines)(0x4C4) / 2;
     if (body->dy < 0)
     {
         angle = body->targetX / 0x100;

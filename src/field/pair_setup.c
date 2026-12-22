@@ -25,6 +25,7 @@
 #include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
+#include "struct/map_tile.h"
 
 struct Lo3BitsU
 {
@@ -733,11 +734,11 @@ L_post:
                     ny = (ny + 0xFF) & ~0xFF;
                     for (i = 2; i != 0; i--)
                     {
-                        u8 *tile = (u8 *)tile_ptr_at(obj->map304, nx / 0x1000, ny / 0x1000);
+                        struct MapTile *tile = tile_ptr_at(obj->map, nx / 0x1000, ny / 0x1000);
 
-                        if ((*tile & 0x78) != 0x10 || (obj->subA->dir == 0 && (*tile & 7) != 6) ||
-                            (obj->subA->dir == 6 && (*tile & 7) != 5) ||
-                            (obj->subA->dir == 2 && (*tile & 7) != 4))
+                        if (tile->kind != 2 || (obj->subA->dir == 0 && tile->floorSlope != 6) ||
+                            (obj->subA->dir == 6 && tile->floorSlope != 5) ||
+                            (obj->subA->dir == 2 && tile->floorSlope != 4))
                         {
                             ok = FALSE;
                             break;

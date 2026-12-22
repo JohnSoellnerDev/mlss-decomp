@@ -921,7 +921,7 @@ void hero_b_step_window_cb508(struct Actor *body)
     void (*nextState)(struct Actor *);
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    body_b = &(gWorld->slots[HERO_SLOT_B])->body;
+    body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     windowStart = 0;
     windowEnd = PATH_END;
@@ -1535,7 +1535,7 @@ void hero_pair_b_step_cc7a0(struct Actor *body)
     void (*fn)(struct Actor *);
 
     a_body = &gWorld->slots[HERO_SLOT_A]->body;
-    b_body = &(gWorld->slots[HERO_SLOT_B])->body;
+    b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     step_start = 0;
     step_full = PATH_END;

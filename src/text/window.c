@@ -28,6 +28,7 @@
 #include "struct/byte_bits.h"
 #include "struct/task.h"
 #include "struct/sprite.h"
+#include "struct/field_map.h"
 
 /* The map screen: a map larger than the screen, scrolled with the d-pad, with a marker
    on it and an arrow at each edge there is more map beyond. */
@@ -45,14 +46,13 @@ struct MapWindow
     struct Sprite *arrows[4]; /* at the edges: up, right, down, left */
     struct Sprite *marker;
     u8 *block;
-    u8 *map;
+    struct FieldMap *map;
     u8 *fader;          /* fades the screen in and out */
 };
 
 extern struct Pos16 gWindowSpritePoints[];
 extern s8 gWindowScrollTable[];
 struct MenuTable;
-struct MapObj;
 
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
@@ -68,7 +68,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
     u16 *entry;
     u8 *block;
     u8 *fader;
-    u8 *map;
+    struct FieldMap *map;
     struct Sys *sys;
 
     task_insert(&window->task, kind, taskData);
@@ -106,10 +106,10 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
     window->fader = fader;
     *(struct MapWindow **)(fader + 0x14) = window;
     set_flag_2_2((struct Task *)fader);
-    map = (u8 *)map_obj_start(heap_alloc2(0x59C, 0, gWindowCreateSpriteTag, 0), 8, gWindowCreateSpriteTag,
-                              window->mapLayout, window->scrollX, window->scrollY, window->fader);
+    map = map_obj_start(heap_alloc2(0x59C, 0, gWindowCreateSpriteTag, 0), 8, gWindowCreateSpriteTag,
+                        window->mapLayout, window->scrollX, window->scrollY, window->fader);
     window->map = map;
-    *(struct MapWindow **)(map + 0x14) = window;
+    map->task.parent = &window->task;
     init_obj_09a8(0x15C0, 0, 1, 0x80);
     return window;
 }
@@ -130,7 +130,7 @@ void window_state_step(struct MapWindow *window)
     switch (window->task.state)
     {
     case 0:
-        if (*(s16 *)(window->map + 0x1C) != 0) /* map still loading */
+        if (window->map->phase != 0) /* map still loading */
         {
             break;
         }
@@ -162,7 +162,7 @@ void window_state_step(struct MapWindow *window)
         sprite_update_cd0(window->marker);
         window->scrollX = window->markerX - 0x78;
         window->scrollY = window->markerY - 0x58;
-        scroll_clamp((struct WinObj *)window);
+        scroll_clamp(window);
         scene_update_sprites((u8 *)window);
         window->task.state = 2;
         break;
@@ -198,7 +198,7 @@ void window_state_step(struct MapWindow *window)
             window->scrollX += gWindowScrollTable[dir * 2];
             window->scrollY += gWindowScrollTable[dir * 2 + 1];
         }
-        scroll_clamp((struct WinObj *)window);
+        scroll_clamp(window);
         scene_update_sprites((u8 *)window);
         break;
     case 5:
@@ -213,7 +213,7 @@ void window_state_step(struct MapWindow *window)
             run_pending_obj_callbacks();
             if (window->map != NULL)
             {
-                obj_release_parts((struct MapObj *)window->map, 3);
+                obj_release_parts(window->map, 3);
             }
             if (window->block != NULL)
             {
@@ -403,65 +403,65 @@ struct WinObj
     u8 *unk48;
 };
 
-/* Keeps the window's scroll (unk1C = X, unk1E = Y) inside the map: below 0 it goes to 0, and above
-   map size (unk20 / unk22) minus the 240 x 160 screen it is cut back to that edge. Then the camera is
-   clamped to the new scroll in unk44's map. */
-void scroll_clamp(struct WinObj *w)
+/* Keeps the window's scroll inside the map: below 0 it goes to 0, and above
+   map size minus the 240 x 160 screen it is cut back to that edge. Then the camera is
+   clamped to the new scroll. */
+void scroll_clamp(struct MapWindow *w)
 {
     s32 clamped;
     s32 cur;
 
-    if (w->unk1C < 0)
+    if (w->scrollX < 0)
     {
         clamped = 0;
     }
     else
     {
-        cur = w->unk1C;
-        clamped = w->unk20 - 0xF0;
+        cur = w->scrollX;
+        clamped = w->mapWidth - 0xF0;
         if (cur <= clamped)
         {
             goto keep_x;
         }
     }
-    w->unk1C = clamped;
+    w->scrollX = clamped;
 keep_x:
-    if (w->unk1E < 0)
+    if (w->scrollY < 0)
     {
         clamped = 0;
     }
     else
     {
-        cur = w->unk1E;
-        clamped = w->unk22 - 0xA0;
+        cur = w->scrollY;
+        clamped = w->mapHeight - 0xA0;
         if (cur <= clamped)
         {
             goto keep_y;
         }
     }
-    w->unk1E = clamped;
+    w->scrollY = clamped;
 keep_y:
-    clamp_camera_to_map((struct TrackObj *)w->unk44, w->unk1C, w->unk1E);
+    clamp_camera_to_map(w->map, w->scrollX, w->scrollY);
 }
 
 /* Frees a window: marks it as a window-state object, releases its parts, sub-block and menu object
  * (each one only if set), then removes the window's task of the given kind. */
-void window_free(struct WinObj *w, u32 kind)
+void window_free(struct MapWindow *w, u32 kind)
 {
     w->task.vtable = gWindowStateClass;
     run_pending_obj_callbacks();
-    if (w->unk44 != NULL)
+    if (w->map != NULL)
     {
-        obj_release_parts((struct MapObj *)w->unk44, 3);
+        obj_release_parts(w->map, 3);
     }
-    if (w->unk40 != NULL)
+    if (w->block != NULL)
     {
-        *(u32 *)(w->unk40 + 0x18) = (u32)gWindowSubBlockClass;
-        task_remove((struct Task *)w->unk40, 3);
+        *(u32 *)(w->block + 0x18) = (u32)gWindowSubBlockClass;
+        task_remove((struct Task *)w->block, 3);
     }
-    if (w->unk48 != NULL)
+    if (w->fader != NULL)
     {
-        menu_obj_free((struct MenuTable *)w->unk48, 3);
+        menu_obj_free((struct MenuTable *)w->fader, 3);
     }
     task_remove(&w->task, kind);
 }

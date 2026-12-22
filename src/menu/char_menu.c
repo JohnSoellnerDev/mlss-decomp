@@ -32,9 +32,10 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/task.h"
-#include "struct/map_loader_obj.h"
+#include "struct/map_anim_slot.h"
 #include "struct/window_obj.h"
 #include "struct/menu_keys.h"
+#include "struct/map_picture.h"
 
 #define BRO(i) (gParty->bros[i])
 
@@ -378,8 +379,8 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
     }
     if (test_flag(gSaveData->roomFlags, NULL, 0x225) << 24 != 0)
     {
-        if (obj->flags151 == 0xFF && obj->sub28 != NULL)
-            obj_free_buffers_and_remove((u8 *)obj->sub28, 3);
+        if (obj->flags151 == 0xFF && obj->mapPicture != NULL)
+            obj_free_buffers_and_remove(obj->mapPicture, 3);
     }
     if (obj->owner24 != NULL)
         owner_destroy(obj->owner24, 3);
@@ -750,8 +751,8 @@ void window_obj_step(struct WindowObj *obj)
         break;
     }
     case 6:
-        obj->sub28 = (struct MapLoaderObj *)obj_init_task_and_buffers(heap_alloc2(0x80, 0, gTagTmap, 1), 8,
-                                                                      (u8 *)gTagTmap, 0x200, 7);
+        obj->mapPicture =
+            obj_init_task_and_buffers(heap_alloc2(0x80, 0, gTagTmap, 1), 8, (u8 *)gTagTmap, 0x200, 7);
         obj->task.state = 7;
         break;
     case 7:
@@ -850,9 +851,9 @@ void window_obj_step(struct WindowObj *obj)
             break;
         if (test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->flags151 == 0xFF)
         {
-            if (obj->sub28->phase != 0)
+            if (obj->mapPicture->phase != 0)
                 break;
-            cpu_set(obj->sub28->paletteBuf, gBgPalette7Shadow, 0x04000028);
+            cpu_set(obj->mapPicture->paletteBuf, gBgPalette7Shadow, 0x04000028);
             gSys.bgPalDirty = 0xFFFF;
         }
         gUnpackTailRoutine = decompress_routine_tail;

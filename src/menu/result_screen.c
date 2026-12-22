@@ -81,8 +81,8 @@ void state_heroes_walk_to_end(struct TaskNode *owner)
         if (fig != NULL && fig->body.mode.bits.side == 1)
         {
             fig->body.posX += -0x300;
-            if (fig->body.posX < ((s16)obj_last_x(world->focus24C) << 8) + 0x2000)
-                fig->homeX = fig->body.posX = ((s16)obj_last_x(gWorld->focus24C) << 8) + 0x2000;
+            if (fig->body.posX < ((s16)obj_last_x(world->battleMap) << 8) + 0x2000)
+                fig->homeX = fig->body.posX = ((s16)obj_last_x(gWorld->battleMap) << 8) + 0x2000;
             else
                 walking = 1;
         }
@@ -989,8 +989,8 @@ void state_figure_jump_start(struct TaskNode *owner)
 
     fig = owner->data;
     partyIdx = owner->x;
-    dx = ((s16)obj_last_x(gWorld->focus24C) << 8) - (fig->body.posX - 0x7800);
-    dy = ((s16)obj_last_y(gWorld->focus24C) << 8) - (fig->body.posY - 0xA000);
+    dx = ((s16)obj_last_x(gWorld->battleMap) << 8) - (fig->body.posX - 0x7800);
+    dy = ((s16)obj_last_y(gWorld->battleMap) << 8) - (fig->body.posY - 0xA000);
     dh = 0x3800 - fig->body.posZ;
     fig->body.param9C = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 0x1E00, 0xA00, 0x100, NULL);
     fig->body.u.dx = vx;
@@ -1546,8 +1546,8 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         hero->defBase = gWorkBuf->after.stat.def;
         hero->speedBase = gWorkBuf->after.stat.speed;
         hero->stacheBase = gWorkBuf->after.stat.stache;
-        arrows = obj_spawn(NULL, 0x401F, (s16)obj_last_x(gWorld->focus24C) + 0x104,
-                           (s16)obj_last_y(gWorld->focus24C) + 0xA0, 0x84, 1, 1);
+        arrows = obj_spawn(NULL, 0x401F, (s16)obj_last_x(gWorld->battleMap) + 0x104,
+                           (s16)obj_last_y(gWorld->battleMap) + 0xA0, 0x84, 1, 1);
         gWorld->arrowsObj = arrows;
         arrows->sprite->priority.bits.prio0 = 0;
         arrows->sprite->priority.bits.prio1 = 0;
@@ -1557,7 +1557,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         arrows->mode.bits.side = 3;
         gWorld->active = NULL;
         place_world_object(arrows->baseX / 0x100, arrows->baseY / 0x100,
-                           0x70 - (s16)obj_last_y(gWorld->focus24C), 3, 0x7003);
+                           0x70 - (s16)obj_last_y(gWorld->battleMap), 3, 0x7003);
         cursor = gWorld->cursorObj;
         rowY = 0x1C;
         sprite = cursor->sprite;
@@ -1608,11 +1608,11 @@ void state_scroll_entry_to_focus(struct TaskNode *owner)
     screenX = x >> 8;
     screenY = 0;
     screenZ = 0;
-    offset_three_words(world->focus24C, &screenX, &screenY, &screenZ, 0);
+    offset_three_words(world->battleMap, &screenX, &screenY, &screenZ, 0);
     if (screenX <= 0xD0)
     {
         /* the camera's x plus 0xD0, in 8.8 fixed point */
-        stopX = (obj_last_x(gWorld->focus24C) << 16) >> 8;
+        stopX = (obj_last_x(gWorld->battleMap) << 16) >> 8;
         stopX += 0xD000;
         arrows->posX = stopX;
         cursor->posX = stopX;
@@ -1657,7 +1657,7 @@ void state_select_pose(struct TaskNode *owner)
         row = 5;
         x = cursor->baseX / 0x100;
         y = cursor->baseY / 0x100;
-        set_marker_position(x, y, 0x20 - (s16)obj_last_y(gWorld->focus24C));
+        set_marker_position(x, y, 0x20 - (s16)obj_last_y(gWorld->battleMap));
     }
     if (row > 5)
     {
@@ -1667,7 +1667,7 @@ void state_select_pose(struct TaskNode *owner)
         row = 0;
         x = cursor->baseX / 0x100;
         y = cursor->baseY / 0x100;
-        set_marker_position(x, y, 0x70 - (s16)obj_last_y(gWorld->focus24C));
+        set_marker_position(x, y, 0x70 - (s16)obj_last_y(gWorld->battleMap));
     }
     if (row != gWorld->commandCursor)
     {
@@ -1679,7 +1679,7 @@ void state_select_pose(struct TaskNode *owner)
 
         /* the cursor slides to the new row, 16 pixels per row from y 0x30 */
         gWorld->commandCursor = row;
-        cameraY = (s16)obj_last_y(gWorld->focus24C);
+        cameraY = (s16)obj_last_y(gWorld->battleMap);
         rowY = row << 4;
         rowY += 0x30;
         z = 0xA0 - (cameraY + rowY);
@@ -2298,8 +2298,8 @@ void state_build_hero_sprites(struct TaskNode *owner)
                           (u16 *)(*(u32 *)((gGlyphIndexTable[0x25] << 2) + (u32)gMapTable) + (u32)gMapTable),
                           0x8000);
     }
-    x = (s16)obj_last_x(gWorld->focus24C) + 0x78;
-    y = (s16)obj_last_y(gWorld->focus24C) + 0xA0;
+    x = (s16)obj_last_x(gWorld->battleMap) + 0x78;
+    y = (s16)obj_last_y(gWorld->battleMap) + 0xA0;
     orbit = obj_spawn(NULL, 0x7003, x, y, 0x50, 0, 1);
     sprite_set_action(orbit, 2, 0, 0);
     flags = (s8 *)&orbit->sprite->priority;
@@ -2347,7 +2347,7 @@ void state_orbit_sprites(struct TaskNode *owner)
     {
         angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i << 8, 0xC);
         scale = &chain->param9C;
-        centerX = ((obj_last_x(gWorld->focus24C) << 16) >> 8) + 0x7800;
+        centerX = ((obj_last_x(gWorld->battleMap) << 16) >> 8) + 0x7800;
         node->x = centerX + (gCosineTable[angle & 0xFF] / 0x40) * *scale;
         node->z = (gSineTable[angle & 0xFF] / 0x40) * *scale + 0x5000;
         node = node->next;
@@ -3988,7 +3988,7 @@ void state_scroll_clamp_then_finish(struct TaskNode *owner)
     screenX = x;
     screenY = 0;
     screenZ = 0;
-    offset_three_words(gWorld->focus24C, &screenX, &screenY, &screenZ, 0);
+    offset_three_words(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
     if (screenX > 0x103)
     {
         release_marker_object();

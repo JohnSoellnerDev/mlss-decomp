@@ -36,6 +36,8 @@
 #include "field/map_loader.h"
 #include "system/agb_main.h"
 #include "struct/bro_slot.h"
+#include "struct/field_map.h"
+#include "struct/tile_obj.h"
 
 extern const u8 gSceneObjClass[];
 extern const u8 gTagTask[];
@@ -397,9 +399,9 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     {
         map_view_map_obj_destroy(obj->mapView, 3);
     }
-    if (obj->map304 != NULL)
+    if (obj->map != NULL)
     {
-        obj_release_parts(obj->map304, 3);
+        obj_release_parts(obj->map, 3);
     }
     destroy_obj_children(obj);
     heap_free_b(obj->table);
@@ -408,7 +410,7 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     heap_free_b(obj->blocks);
     if (obj->effect31C != NULL)
     {
-        teardown_effect_task((void *)obj->effect31C, 3);
+        teardown_effect_task(obj->effect31C, 3);
     }
     if (obj->taskSlot != NULL)
     {
@@ -629,8 +631,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         *(u16 *)0x02000000 = 0;
         sys = &gSys;
         sys->palMask = 0;
-        if (obj->map304 != NULL)
-            set_flag_2_2(obj->map304);
+        if (obj->map != NULL)
+            set_flag_2_2(&obj->map->task);
         slot = &obj->menu314;
         *slot = menu_obj_init(heap_alloc2(0x5C, 0, gHeapTagMenuObj, 0), 8, gHeapTagMenuObj, 8);
         set_flag_2_2(obj->menu314);
@@ -656,15 +658,15 @@ void scene_obj_state_dispatch(struct Room *obj)
         SCENE_MEMBER(obj, 0x121, SceneBits121).b5 = 0;
         if (gUnpackTailRoutine == NULL)
             gUnpackTailRoutine = decompress_routine_tail;
-        if (obj->map304 != NULL)
+        if (obj->map != NULL)
         {
-            init_obj_bg_layers(obj->map304);
-            set_flags_2_3(obj->map304);
+            init_obj_bg_layers(obj->map);
+            set_flags_2_3(&obj->map->task);
         }
         else
         {
-            obj->map304 = map_obj_start(heap_alloc2(0x59C, 0, gHeapTagMapObj, 0), 8, (u8 *)gHeapTagMapObj,
-                                        obj->room, 0, 0, obj->menu314);
+            obj->map = map_obj_start(heap_alloc2(0x59C, 0, gHeapTagMapObj, 0), 8, (u8 *)gHeapTagMapObj,
+                                     obj->room, 0, 0, obj->menu314);
         }
         init_obj_09a8(0x15C0, 0, 1, 0xBE);
         SCENE_MEMBER(obj, 0xF8, SceneBits).b0 = 1;
@@ -675,11 +677,11 @@ void scene_obj_state_dispatch(struct Room *obj)
     {
         void **slot;
 
-        if (*(s16 *)(obj->map304 + 0x1C) != 0)
+        if (obj->map->phase != 0)
             break;
         slot = &obj->block1FC;
         *slot = clear_byte_0a(heap_alloc2(0xC, 0, gHeapTagSceneView, 0));
-        copy_track_limits(obj->map304, 2, &obj->mapWidth, &obj->mapHeight);
+        copy_track_limits(obj->map, 2, &obj->mapWidth, &obj->mapHeight);
         obj->task.state = 5;
         break;
     }
@@ -836,7 +838,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             SCENE_MEMBER(obj, 0xF8, SceneBits).b6)
             camera_track_entity(obj, SCENE_MEMBER(obj, 0xFA, SceneHalfFA).mid5, 1);
         else
-            obj_set_scroll_target(obj->map304, SCENE_FIELD(obj, 0x27A, u16), SCENE_FIELD(obj, 0x27C, u16));
+            obj_set_scroll_target(obj->map, SCENE_FIELD(obj, 0x27A, u16), SCENE_FIELD(obj, 0x27C, u16));
         SCENE_MEMBER(obj, 0x242, SceneWord2).value = 0xAE;
         if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0 || SCENE_MEMBER(obj, 0xF8, SceneBits).b1)
         {
@@ -937,7 +939,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             SCENE_MEMBER(obj, 0x246, SceneBits246).b0 = 0;
         }
         reset_0d80_table();
-        set_flags_2_3(obj->map304);
+        set_flags_2_3(&obj->map->task);
         set_flags_2_3(obj->menu314);
         if (!SCENE_MEMBER_U(obj, 0xF9, SceneBitsF9).b7)
         {
@@ -965,9 +967,9 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             struct FieldObj *e = obj->entries[i];
 
-            e->map = obj->map304;
+            e->map = obj->map;
             if (e->type == 3 && e->u.enemy.body != NULL)
-                e->u.enemy.body->map = obj->map304;
+                e->u.enemy.body->map = obj->map;
             if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0 || (SCENE_FIELD(obj, 0xF8, u8) & 0x12))
             {
                 OBJ_CALL(obj->entries[i], settleOnTiles, 1);
@@ -977,7 +979,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             s32 j;
 
             for (j = 0; j < 8; j++)
-                *(void **)(obj->heapBufs[j] + 0x40) = obj->map304;
+                obj->heapBufs[j]->blockMap = obj->map;
         }
         if (SCENE_MEMBER(obj, 0x246, SceneBits246).mid3 == 7)
             obj->subA->cellX = obj->subA->cellY = obj->subB->cellX = obj->subB->cellY = -1;

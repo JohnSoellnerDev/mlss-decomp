@@ -25,12 +25,13 @@
 #include "agb/libagbsyscall.h"
 #include "struct/task.h"
 #include "struct/obj_list_head.h"
-#include "struct/map_loader_obj.h"
+#include "struct/map_anim_slot.h"
 #include "globals.h"
 #include "struct/window_obj.h"
 #include "struct/bro_stats.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
+#include "struct/map_picture.h"
 
 struct WindowObj;
 
@@ -314,8 +315,8 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 12;
-            dma_copy_or_queue(obj->sub28->tilesBuf, (void *)0x06008000, 0x6000, 0x20, 0);
-            dma_copy_or_queue(obj->sub28->tilemapBuf, (void *)0x0600E000, 0x1800, 0x20, 0);
+            dma_copy_or_queue(obj->mapPicture->tileBuf, (void *)0x06008000, 0x6000, 0x20, 0);
+            dma_copy_or_queue(obj->mapPicture->bgBuf, (void *)0x0600E000, 0x1800, 0x20, 0);
             if (obj->labelGfx[0] != NULL)
                 cpu_fast_set((void *)(((u32)obj->labelGfx[0] + 0x1F) & ~0x1F),
                              (void *)(0x06018000 - obj->labelWidth[0] * 8), obj->labelWidth[0] * 2);

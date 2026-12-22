@@ -31,6 +31,11 @@
 #include "globals.h"
 #include "actor/companion_zone.h"
 #include "struct/room.h"
+#include "struct/map_tile.h"
+
+struct MapTile;
+
+struct FieldMap;
 
 void enemy_seek_partner_axis_alt(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 {
@@ -242,8 +247,8 @@ void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
     *stateOut = (u32)behavior_fall_step;
 }
 
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust,
-               SlotFlagArg flag);
+struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
+                           SlotFlagArg adjust, SlotFlagArg flag);
 
 /* Starts a tile-by-tile move of enemy ent toward the active party member: a step of the record's speed along the
  * direction to him, or straight to him when the tile in front of the enemy is blocked. Sets the state to step
@@ -289,7 +294,7 @@ void enemy_tile_move(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
     dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist) * speed;
     dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist) * speed;
     frames = *(u16 *)(*(u16 *)(ai + 0x178) * 2 + (u32)rec + 0x20);
-    if (*tile_query(owner->map304, ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1) & 0x80)
+    if (tile_query(owner->map, ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1)->openTop)
     {
         start_move_to_3d(ent, partner->posX, partner->posY, partner->posZ + rise, frames, (u8)0);
     }

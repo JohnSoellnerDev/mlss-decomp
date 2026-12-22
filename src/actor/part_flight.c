@@ -86,7 +86,7 @@ void motion_step_3(struct Actor *part)
    stopped, resets its sprite action (-1, -1) and clears its state handler. */
 void motion_end(struct Actor *obj)
 {
-    if ((step_motion(obj)) == 0)
+    if (step_motion(obj) == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;

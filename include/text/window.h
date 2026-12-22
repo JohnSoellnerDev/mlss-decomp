@@ -3,6 +3,12 @@
 
 #include "global.h"
 
+struct MapTile;
+
+struct BattleMap;
+
+struct FieldMap;
+
 struct AnimWin;
 struct MapWindow;
 struct Task;
@@ -17,8 +23,8 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
 void window_state_step(struct MapWindow *window);
 void scene_update_sprites(u8 *obj);
 void obj_emit_oam(void);
-void scroll_clamp(struct WinObj *w);
-void window_free(struct WinObj *w, u32 kind);
+void scroll_clamp(struct MapWindow *w);
+void window_free(struct MapWindow *w, u32 kind);
 void window_sub_block_remove(void *block, u32 kind);
 void *window_sub_block_init(void *obj, u8 kind, u8 *data);
 void window_place(void *window, u16 *map, s32 x, s32 y, s32 w, s32 h, s32 vram);

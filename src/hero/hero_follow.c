@@ -57,6 +57,9 @@
 #include "struct/sprite.h"
 #include "struct/field_obj.h"
 #include "struct/bro_slot.h"
+#include "struct/map_tile.h"
+
+struct FieldMap;
 
 extern const u8 gDirMask[];
 
@@ -656,7 +659,7 @@ void anchor_frame_update(struct FollowObj *obj)
         moving->offY = dy;
         if (moving->offX != 0 || moving->offY != 0)
         {
-            dir += gRomFacingTable[((arc_tan2((s16)-dy, moving->offX)) << 16) >> 28];
+            dir += gRomFacingTable[(arc_tan2((s16)-dy, moving->offX) << 16) >> 28];
             dir &= 7;
             moving->dir2 = dir << 5;
             if (((u32)(moving->unk214 << 29) >> 29) > 2)
@@ -725,7 +728,7 @@ void obj_anim_tick_queue_tiles(struct FollowObj *obj, u32 idx, s32 count)
     tileStart = gRomTileOfsA;
     kind = part->frame->kind;
     /* 0x20 bytes per 4bpp tile */
-    dma_copy_or_queue(src->tiles + ((tileStart[kind]) << 5), (void *)(0x06010DC0 + (part->bank54 << 10)),
+    dma_copy_or_queue(src->tiles + (tileStart[kind] << 5), (void *)(0x06010DC0 + (part->bank54 << 10)),
                       gRomTileOfsB[kind] << 5, 0x20, 0);
 }
 
@@ -1202,7 +1205,7 @@ void obj_step_if_ready(struct FollowObj *obj, u32 animFlag)
         if (obj->partA->rate4 > 1)
             goto advance;
     }
-    if (((obj_test_mode((struct Room *)obj, 0)) << 24) == 0)
+    if ((obj_test_mode((struct Room *)obj, 0) << 24) == 0)
         goto advance;
     lead = obj->partA;
     if ((lead->frame->state16 & 0x80) == 0)
@@ -1527,7 +1530,7 @@ u8 overlaps_entry_lists(struct Room *obj, struct FieldObj *sub)
         return 1;
     if (obj->listAStart != 0)
     {
-        entry = (struct FieldObj **)&obj->entries[obj->listAStart];
+        entry = &obj->entries[obj->listAStart];
         for (countA = obj->listACount; countA != 0; countA--, entry++)
         {
             if (objects_overlap(sub, *entry))
@@ -1542,7 +1545,7 @@ u8 overlaps_entry_lists(struct Room *obj, struct FieldObj *sub)
         startB = 0;
     if (startB > 0)
     {
-        entry = (struct FieldObj **)&obj->entries[startB];
+        entry = &obj->entries[startB];
         for (countB = obj->listB1Count + obj->listB2Count; countB != 0; countB--, entry++)
         {
             if (objects_overlap(sub, *entry))
@@ -1856,9 +1859,8 @@ u8 anchor_tile_matches(struct Room *obj, u32 mode)
     s32 y;
     s32 roundX;
     s32 roundY;
-    u8 *map;
-    u8 *tile;
-    u32 tileKind;
+    struct FieldMap *map;
+    struct MapTile *tile;
     s32 tileX;
 
     anchor = obj->subA;
@@ -1885,7 +1887,7 @@ u8 anchor_tile_matches(struct Room *obj, u32 mode)
         x += anchor->tileBoxWidth >> 1;
         break;
     }
-    map = obj->map304;
+    map = obj->map;
     roundX = x;
     if (roundX < 0)
     {
@@ -1897,22 +1899,17 @@ u8 anchor_tile_matches(struct Room *obj, u32 mode)
     {
         roundY += 0xFFF;
     }
-    tile = (u8 *)tile_ptr_at(map, tileX, ((roundY << 4) >> 16));
+    tile = tile_ptr_at(map, tileX, ((roundY << 4) >> 16));
     if (mode == 0)
     {
-        if ((*tile & TILE_KIND_MASK) == 0x18)
+        if (tile->kind == 3)
         {
             return 1;
         }
     }
     else
     {
-        tileKind = *tile & TILE_KIND_MASK;
-        if (tileKind == 0x28)
-        {
-            return 1;
-        }
-        if (tileKind == 0x38)
+        if (tile->kind == 5 || tile->kind == 7)
         {
             return 1;
         }

@@ -640,7 +640,7 @@ u32 lookup_slot(struct Actor *obj, struct Actor *partner)
     objH = (-obj->posZ) / 0x100;
     angle = (u16)arc_tan2((s16)(objX - partnerX), (s16)(objH - partnerH));
     /* degrees (8.8) to a 16-bit binary angle */
-    facing = (DIV((-partner->paramA0) << 8, 360)) & 0xFFFF;
+    facing = DIV((-partner->paramA0) << 8, 360) & 0xFFFF;
     if (partner->part->body.sprite->oam.bits.flipX)
         angle = (angle + 0x8000) & 0xFFFF;
     if (angle < facing)
@@ -2409,7 +2409,7 @@ void spawn_child_with_offsets(struct Actor *obj)
         child->u.dx = obj->param9C;
         dx = child->u.dx;
         v1 = dx + (len << 3);
-        child->dy = (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div))(-dx * dx + v1 / 2, v1);
+        child->dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-dx * dx + v1 / 2, v1);
         set_slot_value(0x89, -1);
         sprite_set_action(obj, 5, 0, 0);
         obj->attack = NULL;

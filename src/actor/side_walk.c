@@ -126,7 +126,7 @@ void actor_spawn_lift_child(struct Actor *obj)
     {
         world = (struct ActorWorld *)gWorld;
         heroA = world->partners[HERO_SLOT_A];
-        if (!(((struct HeroModeBits *)((world->partners[HERO_SLOT_B]) + HERO_MODE_OFFSET))->mode ==
+        if (!(((struct HeroModeBits *)(world->partners[HERO_SLOT_B] + HERO_MODE_OFFSET))->mode ==
                   HERO_MODE_ON_FIELD ||
               ((struct HeroModeBits *)(heroA + HERO_MODE_OFFSET))->mode == HERO_MODE_ON_FIELD))
         {

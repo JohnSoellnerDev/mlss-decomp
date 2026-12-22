@@ -9,10 +9,10 @@
 #include "field/obj_motion.h"
 #include "field/obj_settle_on_tiles.h"
 #include "field/obj_entry_update.h"
-#include "struct/tile.h"
 #include "struct/byte_bits.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
+#include "struct/map_tile.h"
 
 #define SEQ_DIR_MASK 0x180     /* SeqBits.dir as a mask of the u16 */
 #define SEQ_DIR_BACKWARD 0x080 /* SeqBits.dir == 1 */
@@ -30,7 +30,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
     s32 outA;
     s32 outB;
     s32 outC;
-    struct Tile *bestTile;
+    struct MapTile *bestTile;
     s32 candA;
     s32 candB;
     s32 bestAX;
@@ -42,14 +42,14 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
     s32 topTgt;
     s32 topTgtExt;
     s32 topCur;
-    struct Tile *cell;
+    struct MapTile *cell;
     s32 curX;
     s32 goalX;
     s32 z;
     s32 tz;
     s32 tzb;
-    struct Tile *tile;
-    struct Tile *bestATile;
+    struct MapTile *tile;
+    struct MapTile *bestATile;
     s32 bestA;
     s32 bestC;
     s32 probeX;
@@ -80,8 +80,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             if (x == tx && y == obj->prev.posY && obj->posZ == obj->prev.posZ &&
                 obj->zOffset == obj->prev.zOffset)
                 return;
-            obj->tile =
-                (u32 *)tile_query(obj->map, x, y, &surf, &lo, &hi, zero, (u8)(obj->stoppedByTiles != 0));
+            obj->tile = tile_query(obj->map, x, y, &surf, &lo, &hi, zero, (u8)(obj->stoppedByTiles != 0));
             on = 0;
             if (hi != -1 && obj->posZ + obj->zOffset >= hi)
                 on = 1;
@@ -120,18 +119,18 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         topCur = z + obj->zOffset;
 
         /* probe 0: the object's position */
-        tile = (struct Tile *)tile_query(obj->map, obj->posX, obj->posY, &outA, &outB, &outC,
-                                         (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
-                                         (u8)(obj->stoppedByTiles != 0));
+        tile = tile_query(obj->map, obj->posX, obj->posY, &outA, &outB, &outC,
+                          (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
+                          (u8)(obj->stoppedByTiles != 0));
         candA = outA;
-        if (tile->kindA > 3u)
+        if (tile->floorSlope > 3u)
             candA += 0x1000;
         if (obj->usesUpperFloor)
         {
             candB = outC;
             if (outC >= 0)
             {
-                u32 kc = tile->kindC;
+                u32 kc = tile->blockShape;
 
                 if (kc > 3)
                 {
@@ -160,10 +159,10 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         /* probe 1: left edge */
         probeX = bestAX - (obj->floorBoxWidth >> 1);
         probeY = bestAY;
-        tile = (struct Tile *)tile_query(obj->map, probeX, probeY, &outA, &outB, &outC,
-                                         (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
-                                         (u8)(obj->stoppedByTiles != 0));
-        if (tile->kindA == 5)
+        tile = tile_query(obj->map, probeX, probeY, &outA, &outB, &outC,
+                          (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
+                          (u8)(obj->stoppedByTiles != 0));
+        if (tile->floorSlope == 5)
             outA -= obj->floorBoxWidth >> 1;
         if (candA < outA && candB <= outA && bestA < outA)
         {
@@ -172,12 +171,12 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             bestAY = probeY;
             bestATile = tile;
             kindA = 1;
-            if (tile->kindA > 3u)
+            if (tile->floorSlope > 3u)
                 candA = bestA + 0x1000;
         }
         if (obj->usesUpperFloor)
         {
-            if (tile->kindC == 5)
+            if (tile->blockShape == 5)
                 outC -= obj->floorBoxWidth >> 1;
             if (candA < outC && candB < outC && bestC < outC)
             {
@@ -186,7 +185,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                 bestCY = probeY;
                 bestTile = tile;
                 kindC = 1;
-                if ((u32)(tile->kindC - 4) <= 2)
+                if ((u32)(tile->blockShape - 4) <= 2)
                     candB = bestC + 0x1000;
             }
         }
@@ -194,10 +193,10 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         /* probe 2: right edge */
         probeX = obj->posX + ((obj->floorBoxWidth >> 1) - 0x100);
         probeY = obj->posY;
-        tile = (struct Tile *)tile_query(obj->map, probeX, probeY, &outA, &outB, &outC,
-                                         (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
-                                         (u8)(obj->stoppedByTiles != 0));
-        if (tile->kindA == 4)
+        tile = tile_query(obj->map, probeX, probeY, &outA, &outB, &outC,
+                          (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
+                          (u8)(obj->stoppedByTiles != 0));
+        if (tile->floorSlope == 4)
             outA = outA - ((obj->floorBoxWidth >> 1) - 0x100);
         if (candA < outA && candB <= outA && bestA < outA)
         {
@@ -206,12 +205,12 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             bestAY = probeY;
             bestATile = tile;
             kindA = 2;
-            if (tile->kindA > 3u)
+            if (tile->floorSlope > 3u)
                 candA = bestA + 0x1000;
         }
         if (obj->usesUpperFloor)
         {
-            if (tile->kindC == 4)
+            if (tile->blockShape == 4)
                 outC = outC - ((obj->floorBoxWidth >> 1) - 0x100);
             if (candA < outC && candB < outC && bestC < outC)
             {
@@ -220,14 +219,14 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                 bestCY = probeY;
                 bestTile = tile;
                 kindC = 2;
-                if ((u32)(tile->kindC - 4) <= 2)
+                if ((u32)(tile->blockShape - 4) <= 2)
                     candB = bestC + 0x1000;
             }
         }
 
         /* the cell at the back edge */
-        cell = (struct Tile *)tile_ptr_at(obj->map, (obj->posX & ~0xFFF) / 0x1000,
-                                          ((obj->posY - (obj->floorBoxDepth - 0x100)) & ~0xFFF) / 0x1000);
+        cell = tile_ptr_at(obj->map, (obj->posX & ~0xFFF) / 0x1000,
+                           ((obj->posY - (obj->floorBoxDepth - 0x100)) & ~0xFFF) / 0x1000);
 
         {
             s32 modeA;
@@ -237,20 +236,20 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             modeA = 0;
             probeX = obj->posX - (obj->floorBoxWidth >> 1);
             probeY = obj->posY - (obj->floorBoxDepth - 0x100);
-            tile = (struct Tile *)tile_query(obj->map, probeX, probeY, &outA, &outB, &outC,
-                                             (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
-                                             (u8)(obj->stoppedByTiles != 0));
-            if (tile->mode != 0 && (tile->kindA != 3 || tile->shape != 8 || tile->kindC != 3))
-                modeA = tile->mode;
-            if (tile->kindA == 5)
+            tile = tile_query(obj->map, probeX, probeY, &outA, &outB, &outC,
+                              (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
+                              (u8)(obj->stoppedByTiles != 0));
+            if (tile->layers != 0 && (tile->floorSlope != 3 || tile->kind != 8 || tile->blockShape != 3))
+                modeA = tile->layers;
+            if (tile->floorSlope == 5)
                 outA -= obj->floorBoxWidth >> 1;
-            else if (tile->kindA == 4)
+            else if (tile->floorSlope == 4)
             {
                 outA += obj->floorBoxWidth >> 1;
-                if (cell->kindA != 4 && cell->kindC != 4)
+                if (cell->floorSlope != 4 && cell->blockShape != 4)
                     outA &= 0xFFFFF000;
             }
-            else if (tile->kindA == 6)
+            else if (tile->floorSlope == 6)
                 outA = outA - (obj->floorBoxDepth - 0x100);
             if (candA < outA && candB <= outA && bestA < outA)
             {
@@ -262,15 +261,15 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             }
             if (obj->usesUpperFloor)
             {
-                if (tile->kindC == 5)
+                if (tile->blockShape == 5)
                     outC -= obj->floorBoxWidth >> 1;
-                else if (tile->kindC == 4)
+                else if (tile->blockShape == 4)
                 {
                     outC += obj->floorBoxWidth >> 1;
-                    if (cell->kindA != 4 && cell->kindC != 4)
+                    if (cell->floorSlope != 4 && cell->blockShape != 4)
                         outC &= 0xFFFFF000;
                 }
-                else if (tile->kindC == 6)
+                else if (tile->blockShape == 6)
                     outC = outC - (obj->floorBoxDepth - 0x100);
                 if (candA < outC && candB < outC && bestC < outC)
                 {
@@ -286,21 +285,21 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             modeB = 0;
             probeX = obj->posX + ((obj->floorBoxWidth >> 1) - 0x100);
             probeY = obj->posY - (obj->floorBoxDepth - 0x100);
-            tile = (struct Tile *)tile_query(obj->map, probeX, probeY, &outA, &outB, &outC,
-                                             (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
-                                             (u8)(obj->stoppedByTiles != 0));
-            if (tile->mode != 0 && (tile->kindA != 3 || tile->shape != 8 || tile->kindC != 3))
-                modeB = tile->mode;
+            tile = tile_query(obj->map, probeX, probeY, &outA, &outB, &outC,
+                              (u8)(!(FIELD_OBJ_BYTE(obj, 0x20D) & 0x20) || obj->climbsInAir),
+                              (u8)(obj->stoppedByTiles != 0));
+            if (tile->layers != 0 && (tile->floorSlope != 3 || tile->kind != 8 || tile->blockShape != 3))
+                modeB = tile->layers;
             adj = 0;
-            if (tile->kindA == 4)
+            if (tile->floorSlope == 4)
                 outA = outA - ((obj->floorBoxWidth >> 1) - 0x100);
-            else if (tile->kindA == 5)
+            else if (tile->floorSlope == 5)
             {
                 outA = outA + ((obj->floorBoxWidth >> 1) - 0x100);
                 if (modeA & modeB)
                     adj = 0x1000;
             }
-            else if (tile->kindA == 6)
+            else if (tile->floorSlope == 6)
                 outA = outA - (obj->floorBoxDepth - 0x100);
             else if (modeA & modeB)
                 adj = -0x1000;
@@ -315,9 +314,9 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             if (obj->usesUpperFloor)
             {
                 adj = 0;
-                if (tile->kindC == 4)
+                if (tile->blockShape == 4)
                     outC = outC - ((obj->floorBoxWidth >> 1) - 0x100);
-                else if (tile->kindC == 5)
+                else if (tile->blockShape == 5)
                 {
                     s32 half = (obj->floorBoxWidth >> 1) - 0x100;
 
@@ -328,7 +327,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                             adj = 0x1000;
                     }
                 }
-                else if (tile->kindC == 6)
+                else if (tile->blockShape == 6)
                     outC = outC - (obj->floorBoxDepth - 0x100);
                 else if (modeA & modeB)
                     adj = -0x1000;
@@ -353,7 +352,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                 topLim = bestA;
         }
         topExt = 0;
-        if (bestTile->mode & obj->layers)
+        if (bestTile->layers & obj->layers)
             topExt = obj->moveSpeed;
 
         edgeOk = 0;
@@ -371,7 +370,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         if (edgeOk)
         {
             /* stand on the edge height */
-            u32 kc = bestTile->kindC;
+            u32 kc = bestTile->blockShape;
 
             if (kc >= 4 && kc <= 6)
             {
@@ -379,12 +378,12 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                 switch (kindC)
                 {
                 case 1:
-                    if (bestTile->kindC == 4 || bestTile->kindC == 5)
+                    if (bestTile->blockShape == 4 || bestTile->blockShape == 5)
                     {
                         bestC += 0xFFF;
                         bestC &= 0xFFFFF000;
                     }
-                    else if (bestTile->kindC == 6)
+                    else if (bestTile->blockShape == 6)
                     {
                         tile_query(obj->map, obj->posX - (obj->floorBoxWidth >> 1), obj->posY, &outA, &outB,
                                    &outC, (u8)kindC, (u8)(obj->stoppedByTiles != 0));
@@ -392,12 +391,12 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                     }
                     break;
                 case 2:
-                    if (bestTile->kindC == 4 || bestTile->kindC == 5)
+                    if (bestTile->blockShape == 4 || bestTile->blockShape == 5)
                     {
                         bestC += 0xFFF;
                         bestC &= 0xFFFFF000;
                     }
-                    else if (bestTile->kindC == 6)
+                    else if (bestTile->blockShape == 6)
                     {
                         tile_query(obj->map, obj->posX + ((obj->floorBoxWidth >> 1) - 0x100), obj->posY,
                                    &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
@@ -405,12 +404,11 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                     }
                     break;
                 case 3:
-                    if (bestTile->kindC == 4 || bestTile->kindC == 5)
+                    if (bestTile->blockShape == 4 || bestTile->blockShape == 5)
                     {
-                        tile = (struct Tile *)tile_query(obj->map, obj->posX,
-                                                         obj->posY - (obj->floorBoxDepth - 0x100), &outA,
-                                                         &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                        if (bestTile->mode & tile->mode)
+                        tile = tile_query(obj->map, obj->posX, obj->posY - (obj->floorBoxDepth - 0x100),
+                                          &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
+                        if (bestTile->layers & tile->layers)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
                                 bestC = outA;
@@ -419,17 +417,16 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                         }
                         else
                         {
-                            if (bestTile->kindC == 5)
+                            if (bestTile->blockShape == 5)
                                 bestC += 0xFFF;
                             bestC &= 0xFFFFF000;
                         }
                     }
-                    else if (bestTile->kindC == 6)
+                    else if (bestTile->blockShape == 6)
                     {
-                        tile = (struct Tile *)tile_query(obj->map, obj->posX - (obj->floorBoxWidth >> 1),
-                                                         obj->posY, &outA, &outB, &outC, (u8)1,
-                                                         (u8)(obj->stoppedByTiles != 0));
-                        if (bestTile->mode & tile->mode)
+                        tile = tile_query(obj->map, obj->posX - (obj->floorBoxWidth >> 1), obj->posY, &outA,
+                                          &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
+                        if (bestTile->layers & tile->layers)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
                                 bestC = outA;
@@ -441,12 +438,11 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                     }
                     break;
                 case 4:
-                    if (bestTile->kindC == 4 || bestTile->kindC == 5)
+                    if (bestTile->blockShape == 4 || bestTile->blockShape == 5)
                     {
-                        tile = (struct Tile *)tile_query(obj->map, obj->posX,
-                                                         obj->posY - (obj->floorBoxDepth - 0x100), &outA,
-                                                         &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                        if (bestTile->mode & tile->mode)
+                        tile = tile_query(obj->map, obj->posX, obj->posY - (obj->floorBoxDepth - 0x100),
+                                          &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
+                        if (bestTile->layers & tile->layers)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
                                 bestC = outA;
@@ -455,17 +451,17 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                         }
                         else
                         {
-                            if (bestTile->kindC == 4)
+                            if (bestTile->blockShape == 4)
                                 bestC += 0xFFF;
                             bestC &= 0xFFFFF000;
                         }
                     }
-                    else if (bestTile->kindC == 6)
+                    else if (bestTile->blockShape == 6)
                     {
-                        tile = (struct Tile *)tile_query(
-                            obj->map, obj->posX + ((obj->floorBoxWidth >> 1) - 0x100), obj->posY, &outA,
-                            &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                        if (bestTile->mode & tile->mode)
+                        tile =
+                            tile_query(obj->map, obj->posX + ((obj->floorBoxWidth >> 1) - 0x100), obj->posY,
+                                       &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
+                        if (bestTile->layers & tile->layers)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
                                 bestC = outA;
@@ -483,24 +479,24 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
 
             zb = topLim - bestC;
             if (cellStep == 0 && obj->zOffset == 0 && zb <= obj->moveSpeed + 0x100 &&
-                (obj->stoppedByTiles || (obj->prev.zOffset == 0 && (bestTile->mode & obj->layers))))
+                (obj->stoppedByTiles || (obj->prev.zOffset == 0 && (bestTile->layers & obj->layers))))
                 zb = 0;
             obj->zOffset = zb;
             obj->posZ = bestC;
             obj->onUpperFloor = 1;
             obj->cellX = bestCX;
             obj->cellY = bestCY;
-            obj->tile = (u32 *)bestTile;
-            if (((obj->airborne ^ 1) | obj->climbsInAir) == 0 || bestTile->mode == 0 ||
-                bestTile->kindA == 3 || bestTile->kindC == 3 || bestTile->shape == 8)
+            obj->tile = bestTile;
+            if (((obj->airborne ^ 1) | obj->climbsInAir) == 0 || bestTile->layers == 0 ||
+                bestTile->floorSlope == 3 || bestTile->blockShape == 3 || bestTile->kind == 8)
                 obj->layers = 0;
             else
-                obj->layers = bestTile->mode;
+                obj->layers = bestTile->layers;
         }
         else
         {
             /* stand on the surface height */
-            u32 ka = bestATile->kindA;
+            u32 ka = bestATile->floorSlope;
 
             if (ka >= 4 && ka <= 6)
             {
@@ -508,12 +504,12 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                 switch (kindA)
                 {
                 case 1:
-                    if (bestATile->kindA == 4 || bestATile->kindA == 5)
+                    if (bestATile->floorSlope == 4 || bestATile->floorSlope == 5)
                     {
                         bestA += 0xFFF;
                         bestA &= 0xFFFFF000;
                     }
-                    else if (bestATile->kindA == 6)
+                    else if (bestATile->floorSlope == 6)
                     {
                         tile_query(obj->map, obj->posX - (obj->floorBoxWidth >> 1), obj->posY, &outA, &outB,
                                    &outC, (u8)kindA, (u8)(obj->stoppedByTiles != 0));
@@ -521,12 +517,12 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                     }
                     break;
                 case 2:
-                    if (bestATile->kindA == 4 || bestATile->kindA == 5)
+                    if (bestATile->floorSlope == 4 || bestATile->floorSlope == 5)
                     {
                         bestA += 0xFFF;
                         bestA &= 0xFFFFF000;
                     }
-                    else if (bestATile->kindA == 6)
+                    else if (bestATile->floorSlope == 6)
                     {
                         tile_query(obj->map, obj->posX + ((obj->floorBoxWidth >> 1) - 0x100), obj->posY,
                                    &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
@@ -534,12 +530,11 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                     }
                     break;
                 case 3:
-                    if (bestATile->kindA == 4 || bestATile->kindA == 5)
+                    if (bestATile->floorSlope == 4 || bestATile->floorSlope == 5)
                     {
-                        tile = (struct Tile *)tile_query(obj->map, obj->posX,
-                                                         obj->posY - (obj->floorBoxDepth - 0x100), &outA,
-                                                         &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                        if (bestATile->mode & tile->mode)
+                        tile = tile_query(obj->map, obj->posX, obj->posY - (obj->floorBoxDepth - 0x100),
+                                          &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
+                        if (bestATile->layers & tile->layers)
                         {
                             if (outA >= bestA - 0x1000 && outA < bestA + 0x1000)
                                 bestA = outA;
@@ -548,12 +543,12 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                         }
                         else
                         {
-                            if (bestATile->kindA == 5)
+                            if (bestATile->floorSlope == 5)
                                 bestA += 0xFFF;
                             bestA &= 0xFFFFF000;
                         }
                     }
-                    else if (bestATile->kindA == 6)
+                    else if (bestATile->floorSlope == 6)
                     {
                         tile_query(obj->map, obj->posX - (obj->floorBoxWidth >> 1), obj->posY, &outA, &outB,
                                    &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
@@ -561,12 +556,11 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                     }
                     break;
                 case 4:
-                    if (bestATile->kindA == 4 || bestATile->kindA == 5)
+                    if (bestATile->floorSlope == 4 || bestATile->floorSlope == 5)
                     {
-                        tile = (struct Tile *)tile_query(obj->map, obj->posX,
-                                                         obj->posY - (obj->floorBoxDepth - 0x100), &outA,
-                                                         &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                        if (bestATile->mode & tile->mode)
+                        tile = tile_query(obj->map, obj->posX, obj->posY - (obj->floorBoxDepth - 0x100),
+                                          &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
+                        if (bestATile->layers & tile->layers)
                         {
                             if (outA >= bestA - 0x1000 && outA < bestA + 0x1000)
                                 bestA = outA;
@@ -575,12 +569,12 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                         }
                         else
                         {
-                            if (bestATile->kindA == 4)
+                            if (bestATile->floorSlope == 4)
                                 bestA += 0xFFF;
                             bestA &= 0xFFFFF000;
                         }
                     }
-                    else if (bestATile->kindA == 6)
+                    else if (bestATile->floorSlope == 6)
                     {
                         tile_query(obj->map, obj->posX + ((obj->floorBoxWidth >> 1) - 0x100), obj->posY,
                                    &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
@@ -594,7 +588,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
 
             zb = topLim - bestA;
             if (cellStep == 0 && obj->zOffset == 0 && zb <= obj->moveSpeed + 0x100 &&
-                (obj->stoppedByTiles || (obj->prev.zOffset == 0 && (bestATile->mode & obj->layers))))
+                (obj->stoppedByTiles || (obj->prev.zOffset == 0 && (bestATile->layers & obj->layers))))
                 zb = 0;
             obj->zOffset = zb;
             obj->posZ = bestA;
@@ -606,12 +600,12 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             obj->onUpperFloor = 0;
             obj->cellX = bestAX;
             obj->cellY = bestAY;
-            obj->tile = (u32 *)bestATile;
-            if (((obj->airborne ^ 1) | obj->climbsInAir) == 0 || bestATile->mode == 0 ||
-                bestATile->kindA == 3 || bestATile->kindC == 3 || bestATile->shape == 8)
+            obj->tile = bestATile;
+            if (((obj->airborne ^ 1) | obj->climbsInAir) == 0 || bestATile->layers == 0 ||
+                bestATile->floorSlope == 3 || bestATile->blockShape == 3 || bestATile->kind == 8)
                 obj->layers = 0;
             else
-                obj->layers = bestATile->mode;
+                obj->layers = bestATile->layers;
         }
 
         if (obj->jumpFrame >= 0)
@@ -636,9 +630,9 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
  * heights of up to three stacked steps: baseZ is the ground, midZ the step above it (when the
  * object has flag 0x40 and the cell has a second step), topZ the top of that. Unused heights
  * are -1 (or 0x7FFFFFFF for a solid cell that blocks the probe). */
-u8 *obj_probe_tile_heights(struct FieldObj *obj, s32 x, s32 y, s32 *baseZ, s32 *midZ, s32 *topZ)
+struct MapTile *obj_probe_tile_heights(struct FieldObj *obj, s32 x, s32 y, s32 *baseZ, s32 *midZ, s32 *topZ)
 {
-    u8 *tile;
+    struct MapTile *tile;
     u32 w0;
     u32 w1;
     u32 w2;
@@ -648,8 +642,8 @@ u8 *obj_probe_tile_heights(struct FieldObj *obj, s32 x, s32 y, s32 *baseZ, s32 *
     s32 z;
     s32 top;
 
-    tile = (u8 *)tile_ptr_at(obj->map, x, y);
-    if ((tile[0] & 0x78) != 0x78)
+    tile = tile_ptr_at(obj->map, x, y);
+    if (tile->kind != 15)
     {
         w0 = *(u32 *)tile;
         z = (((w0 << 20) >> 28) << 11) << (w0 >> 31);
@@ -659,7 +653,7 @@ u8 *obj_probe_tile_heights(struct FieldObj *obj, s32 x, s32 y, s32 *baseZ, s32 *
         w1 = *(u32 *)tile;
         if (upper != 0)
         {
-            kind = tile[2] & 0xF0;
+            kind = ((u8 *)tile)[2] & 0xF0;
             flags <<= 28;
             if (kind != 0 || (((w1 << 24) >> 31) & (flags >> 31)) != 0)
             {
@@ -695,14 +689,13 @@ u8 obj_probe_ledge(struct FieldObj *obj)
     s32 lo;
     s32 hi;
     u32 step;
-    u8 *tile;
+    struct MapTile *tile;
 
     for (step = 0; step <= 9; step++)
     {
-        tile = (u8 *)tile_query(obj->map, obj->posX + gTableLedge[step * 2],
-                                obj->posY + gTableLedge[step * 2 + 1], &surf, &lo, &hi, (u8)0,
-                                (u8)(obj->stoppedByTiles != 0));
-        if ((tile[0] & 0x78) == 0x28 || (tile[0] & 0x78) == 0x38)
+        tile = tile_query(obj->map, obj->posX + gTableLedge[step * 2], obj->posY + gTableLedge[step * 2 + 1],
+                          &surf, &lo, &hi, (u8)0, (u8)(obj->stoppedByTiles != 0));
+        if (tile->kind == 5 || tile->kind == 7)
         {
             if (hi > obj->posZ && lo <= obj->posZ + obj->tileBoxHeight)
                 return 1;

@@ -222,8 +222,8 @@ void appear_motion_obj_orbit_step(struct Actor *obj)
         }
         obj->timer = 8;
     }
-    obj->posX = ((gCosineTable[angle]) / 0x40) * obj->targetZ + obj->targetX;
-    obj->posY = ((gSineTable[angle]) / 0x40) * 0x10 + obj->targetY;
+    obj->posX = (gCosineTable[angle] / 0x40) * obj->targetZ + obj->targetX;
+    obj->posY = (gSineTable[angle] / 0x40) * 0x10 + obj->targetY;
     obj->ground += obj->param9C;
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->ground + 0x10000) > 0x20000)
@@ -258,8 +258,8 @@ void obj_orbit_step_fixed(struct Actor *obj)
         }
         obj->timer = 8;
     }
-    obj->posX = ((gCosineTable[angle]) / 0x40) * obj->targetX + (84 << 8);
-    obj->posY = ((gSineTable[angle]) / 0x40) * 0x20 + (108 << 8);
+    obj->posX = (gCosineTable[angle] / 0x40) * obj->targetX + (84 << 8);
+    obj->posY = (gSineTable[angle] / 0x40) * 0x20 + (108 << 8);
     obj->ground += obj->param9C;
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->ground + 0x10000) > 0x20000)

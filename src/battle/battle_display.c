@@ -1464,7 +1464,7 @@ void state_status_wait_slot(struct StatusTask *owner)
     if (((world->blockRadius += 0x400) << 16) > 0x1FFF0000)
     {
         world->blockRadius = 0x2000;
-        if ((gWorld->commandBlocks[gWorld->statusObj->index])->state != NULL)
+        if (gWorld->commandBlocks[gWorld->statusObj->index]->state != NULL)
         {
             owner->fn = status_wait_slot;
         }
@@ -1790,7 +1790,7 @@ struct MotionTask *obj_motion_start(struct Actor *obj, s32 x, s32 y, s32 height,
     clamp_reflect_offsets(&offsetX, &offsetY, obj->posZ, height, kind);
     obj->paramA4 = offsetX;
     obj->paramA8 = offsetY;
-    obj->motionSpeed = (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div))(0x2CC000, offsetX / 32 * offsetX / 64);
+    obj->motionSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2CC000, offsetX / 32 * offsetX / 64);
     obj->targetX = x;
     obj->targetY = y;
     obj->targetZ = height;
@@ -1951,7 +1951,7 @@ s32 slot_marker_step(u32 slot)
     {
         return 0;
     }
-    topZ = CMD_BLOCK_TOP_Z - ((signed_byte_e4((struct PartObj *)bro->part)) << 8);
+    topZ = CMD_BLOCK_TOP_Z - (signed_byte_e4((struct PartObj *)bro->part) << 8);
     if (bro->posZ < topZ)
     {
         return 0;
@@ -2407,8 +2407,8 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
     {
         mode = 0xB;
     }
-    x = (gSlotTableX[slot] << 3) + 4 + (s16)obj_last_x(gWorld->focus24C);
-    y = obj_last_y(gWorld->focus24C);
+    x = (gSlotTableX[slot] << 3) + 4 + (s16)obj_last_x(gWorld->battleMap);
+    y = obj_last_y(gWorld->battleMap);
     rowOffset = index * 0xB + (gSlotTableZ[slot] << 3);
     place_world_object(x, 0, (s16)y - rowOffset - 0x18, (s16)mode, 0x7001);
 }
@@ -4135,7 +4135,7 @@ void set_mark_state(u32 index, u32 state)
  * copied to the world's tile bank at +0x1880 (0x900 bytes). */
 void queue_mark_display(void)
 {
-    queue_display_entry(0, (u8 *)gMapTable + *(gMapTable + (gGlyphIndexTable[7])), gWorld->tileBank + 0x1880,
+    queue_display_entry(0, (u8 *)gMapTable + *(gMapTable + gGlyphIndexTable[7]), gWorld->tileBank + 0x1880,
                         0x900, 0, 0);
 }
 
@@ -4419,7 +4419,7 @@ void upload_obj_tiles(u32 block)
  * clears the world's upload state. */
 void queue_obj_upload_entry(void)
 {
-    queue_display_entry(0, (u8 *)gMapTable + *(gMapTable + (gGlyphIndexTable[8])),
+    queue_display_entry(0, (u8 *)gMapTable + *(gMapTable + gGlyphIndexTable[8]),
                         gWorkBuf->lines.tiles.animTiles, -1, 0, 0);
     gWorld->uploadState = 0;
 }
@@ -4650,7 +4650,7 @@ void set_status_word(void)
 void status_wait_slot(struct StatusTask *owner)
 {
     status_slots_update(owner);
-    if ((gWorld->commandBlocks[gWorld->statusObj->index])->state == NULL)
+    if (gWorld->commandBlocks[gWorld->statusObj->index]->state == NULL)
     {
         gWorld->affine.bits.hi3 = 0;
         owner->fn = status_slots_update;

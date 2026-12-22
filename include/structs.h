@@ -266,20 +266,6 @@ struct Low3Bits
     u8 rest : 5;
 };
 
-struct MapAnimChunk
-{
-    u16 x;
-    u16 y;
-};
-
-struct MapAnimEntry
-{
-    u8 flag;
-    u8 type;
-    u16 unk2;
-    void *chunks;
-};
-
 /* gTblMapLayers, per map: the indices into gLayerSets of its layers 1 and 2 */
 struct MapLayerPair
 {
