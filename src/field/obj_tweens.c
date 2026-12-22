@@ -10,7 +10,7 @@
 /*
  * Sprite tweens: axis A moves sub->unk04, B scaleY, C postScaleX, D postScaleY, E rotation
  * (as rotationStart + rotationOffset). Each axis has a 2-bit enum TweenMode, at moveFlags2B5 bits 4-5 (A)
- * and 6-7 (B), flags2B6 bits 0-1 (C), 2-3 (D) and 4-5 (E).
+ * and 6-7 (B), stretchXMode (C), 2-3 (D) and 4-5 (E).
  */
 enum TweenMode
 {

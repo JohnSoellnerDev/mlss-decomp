@@ -70,7 +70,7 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
         }
         obj->dir = index;
         obj->prev.dir = index;
-        /* [flags216 bits 2-3][allDirsDrawn][direction] */
+        /* [dirMode][allDirsDrawn][direction] */
         attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + index];
         index = attr & 0x7F;
         flipped = attr >> 7;
@@ -110,8 +110,9 @@ struct IdxWord214
     u32 hi15 : 15;
 };
 
-/* Sets the object's 4-bit step index (bits 13-16 of +0x214). With a source object, copies its index and moves it one
-   step up when advance is set (up to 15) or one step down otherwise. Without one, goes to the top (15) or the bottom (0). */
+/* Sets the object's 4-bit step index (bits 13-16 of +0x214). With a source object, copies its index and moves
+   it one step up when advance is set (up to 15) or one step down otherwise. Without one, goes to the top (15)
+   or the bottom (0). */
 void obj_step_index(struct FieldObj *obj, struct FieldObj *src, u32 advance)
 {
     struct IdxWord214 *step = (struct IdxWord214 *)obj;
@@ -140,7 +141,7 @@ void obj_step_index(struct FieldObj *obj, struct FieldObj *src, u32 advance)
     }
 }
 
-/* Sets the object's state, keeping the old one in the state byte as prev. States above 2 also reset unk02
+/* Sets the object's state, keeping the old one in the state byte as prev. States above 2 also reset heading
  * from unk24, and state 3 reloads the sub's animation record. Sets bit6 at the end. */
 void obj_set_state(struct FieldObj *obj, u8 state)
 {

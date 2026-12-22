@@ -34,7 +34,8 @@ static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
 
 // Links (linked != 0) or unlinks a FieldObj's sprite. Linking queues the sprite update and marks or
 // allocates its menu entry when ownEntry is set; unlinking unmarks the entry, stores the link
-// in unk23D and takes the sprite off the list. Nothing happens if unk222 is 0xFF or the link is unchanged.
+// in shadow and takes the sprite off the list. Nothing happens if spriteKindIndex is 0xFF or the link is
+// unchanged.
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked)
 {
     if (obj->spriteKindIndex == 0xFF)
@@ -119,8 +120,8 @@ void obj_mark_dirty(struct FieldObj *obj)
     set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x217), 1);
 }
 
-/* Script command 85: sets the two 2-bit fields of the object's sub-object byte (unk1F) to low and high, stores high
- * in unk23C and clears autoPriority. */
+/* Script command 85: sets the two 2-bit fields of the object's sub-object byte (unk1F) to low and high,
+ * stores high in shadowPriority and clears autoPriority. */
 void obj_set_sub_1f_bits(struct FieldObj *obj, u32 low, u32 high)
 {
     obj->autoPriority = 0;
@@ -164,7 +165,7 @@ void obj_set_table_id_flag7(struct FieldObj *obj, u8 idx)
     obj->idOverridden = 1;
 }
 
-/* Turns obj to face direction stage (0-7): the low bits of stage hold the facing, unk02 and unk2A
+/* Turns obj to face direction stage (0-7): the low bits of stage hold the facing, heading and unk2A
  * get the angle (stage * 32), unk4C gets the facing again, and the object's data callback runs with 0. */
 void obj_set_stage(struct FieldObj *obj, u8 stage)
 {
@@ -190,14 +191,14 @@ void obj_refresh_sub_attr(struct FieldObj *obj)
     obj_load_record(obj->sprite, obj->sprite->anim, 0, NULL, 0);
 }
 
-/* Sets the object's current move speed (moveSpeed, 8.8 px a frame). The target speed (unk260) is not
+/* Sets the object's current move speed (moveSpeed, 8.8 px a frame). The target speed (walkSpeed) is not
  * touched. */
 void set_half_23e(struct FieldObj *obj, s16 speed)
 {
     obj->moveSpeed = speed;
 }
 
-/* Sets the rotation tween's mode (flags2B6 bits 4-5, axis E) to 0. */
+/* Sets the rotation tween's mode (rotationMode, axis E) to 0. */
 void obj_clear_flags_2b6_30(struct FieldObj *obj)
 {
     obj->rotationMode = 0;
@@ -209,7 +210,7 @@ void obj_clear_flags_2b6_0c(struct FieldObj *obj)
     obj->stretchYMode = 0;
 }
 
-/* Clears the post-scale X tween mode (flags2B6 bits 0-1), leaving the other tween modes alone. */
+/* Clears the post-scale X tween mode (stretchXMode), leaving the other tween modes alone. */
 void obj_clear_flags_2b6_03(struct FieldObj *obj)
 {
     obj->stretchXMode = 0;
@@ -221,7 +222,7 @@ void obj_clear_flags_2b5_c0(struct FieldObj *obj)
     obj->scaleYMode = 0;
 }
 
-/* Clears the scale tween mode of axis A (flags2B5 bits 4-5), leaving the other flags alone. */
+/* Clears the scale tween mode of axis A (scaleXMode), leaving the other flags alone. */
 void obj_clear_flags_2b5_30(struct FieldObj *obj)
 {
     obj->scaleXMode = 0;
@@ -230,7 +231,7 @@ void obj_clear_flags_2b5_30(struct FieldObj *obj)
 /* the two bytes from moveMode to moveStopsAtTiles */
 #define MOVE_BYTE(obj, n) (&(obj)->blinkTimer)[1 + (n)]
 
-/* Returns 1 if the rotation tween's mode (flags2B6 bits 4-5) is nonzero, 0 otherwise. */
+/* Returns 1 if the rotation tween's mode (rotationMode) is nonzero, 0 otherwise. */
 u8 obj_flags_2b6_30_set(struct FieldObj *obj)
 {
     u32 v = MOVE_BYTE(obj, 1) & 0x30;
@@ -244,7 +245,7 @@ u8 obj_flags_2b6_30_set(struct FieldObj *obj)
     return r;
 }
 
-/* Returns 1 if the tween mode in flags2B6 bits 2-3 (axis D) is nonzero, 0 otherwise. */
+/* Returns 1 if the tween mode in stretchYMode (axis D) is nonzero, 0 otherwise. */
 s32 obj_flags_2b6_0c_set(struct FieldObj *obj)
 {
     u32 modeBits = MOVE_BYTE(obj, 1) & 0xC;
@@ -258,7 +259,7 @@ s32 obj_flags_2b6_0c_set(struct FieldObj *obj)
     return result;
 }
 
-/* Returns 1 if the post-scale X tween's mode (flags2B6 bits 0-1) is nonzero, 0 otherwise. */
+/* Returns 1 if the post-scale X tween's mode (stretchXMode) is nonzero, 0 otherwise. */
 s32 obj_flags_2b6_03_set(struct FieldObj *obj)
 {
     u32 mode = MOVE_BYTE(obj, 1) & 0x3;
@@ -272,7 +273,7 @@ s32 obj_flags_2b6_03_set(struct FieldObj *obj)
     return active;
 }
 
-/* Returns 1 if flags2B5 bits 6-7 are set, 0 otherwise. */
+/* Returns 1 if scaleYMode are set, 0 otherwise. */
 u8 obj_flags_2b5_c0_set(struct FieldObj *obj)
 {
     u32 bits = MOVE_BYTE(obj, 0) & 0xC0;
@@ -286,7 +287,7 @@ u8 obj_flags_2b5_c0_set(struct FieldObj *obj)
     return anySet;
 }
 
-/* Returns 1 if the object's scale tween (axis A's TweenMode, flags2B5 bits 4-5) is not off, 0 otherwise. */
+/* Returns 1 if the object's scale tween (axis A's TweenMode, scaleXMode) is not off, 0 otherwise. */
 u8 obj_flags_2b5_30_set(struct FieldObj *obj)
 {
     u32 mode = MOVE_BYTE(obj, 0) & 0x30;
@@ -354,7 +355,7 @@ void obj_set_limit(struct FieldObj *obj, s32 limit)
     obj->defaultGravity = limit;
 }
 
-/* Returns 1 if any of flags2B5 bits 0-2 are set, 0 otherwise. */
+/* Returns 1 if any of moveMode are set, 0 otherwise. */
 u8 obj_flags_2b5_07_set(struct FieldObj *obj)
 {
     u32 bits = MOVE_BYTE(obj, 0) & 0x7;
@@ -372,7 +373,7 @@ extern const u8 gObjMoveTableMode1[];
 
 /* Sets the object's motion mode. Copies the sub-object's two motion bits into flags213, stores mode in
    flags212, points moveTable at the matching move list (mode 1 uses the other one), loads the first
-   move entry into unk2B4 and re-links the sprite. */
+   move entry into blinkTimer and re-links the sprite. */
 void obj_set_motion_mode(struct FieldObj *obj, u32 mode)
 {
     u32 subMode = obj->sprite->flags.bits.mode;
@@ -397,9 +398,9 @@ s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
 }
 
 /* Runs the object's data callback (data->callback, with the object's sub-offset and idx), then keeps
- * its link to list[linkIndex], the object it stands on. Once its height (unk14) reaches the top of
- * that object (unk14 + unk18 + unk274), the link is dropped. unk1C gets the height the object is
- * drawn at: unk14, plus the linked object's top when it is still linked. */
+ * its link to list[linkIndex], the object it stands on. Once its height (posZ) reaches the top of
+ * that object (posZ + zOffset + boxHeight), the link is dropped. depth gets the height the object is
+ * drawn at: posZ, plus the linked object's top when it is still linked. */
 void obj_update_link_pos(struct FieldObj *obj, struct FieldObj **list, u8 idx)
 {
     struct FieldTail *tail;
@@ -499,7 +500,8 @@ u32 obj_angle_to_saved_pos(struct FieldObj *obj)
 }
 
 /* Clears an object's move state: no move counter (-1), rising cleared, the two
-   pending-move words (unk24C, unk250) set to -1 (none), and the current speed (moveSpeed) set back to savedMoveSpeed. */
+   pending-move words (jumpStartZ, jumpStartOffset) set to -1 (none), and the current speed (moveSpeed) set
+   back to savedMoveSpeed. */
 void obj_reset_move_state(struct FieldObj *obj)
 {
     obj->jumpFrame = -1;
@@ -514,15 +516,16 @@ void obj_reset_move_state(struct FieldObj *obj)
     obj->moveSpeed = obj->savedMoveSpeed;
 }
 
-/* Sets an object's speed: the current speed (moveSpeed) and the target speed (unk260) become `speed`,
-   unk262/264/266 take the other three values, and the motion counters reset (-1 means none pending). */
-void obj_set_motion_params(struct FieldObj *obj, u16 speed, u32 unk262, u32 unk264, u32 unk266)
+/* Sets an object's speed: the current speed (moveSpeed) and the target speed (walkSpeed) become `speed`,
+   airSpeed, defaultJumpSpeed and defaultGravity
+   take the other three values, and the motion counters reset (-1 means none pending). */
+void obj_set_motion_params(struct FieldObj *obj, u16 speed, u32 airSpeed, u32 jumpSpeed, u32 gravity)
 {
     obj->moveSpeed = speed;
     obj->walkSpeed = speed;
-    obj->airSpeed = unk262;
-    obj->defaultJumpSpeed = unk264;
-    obj->defaultGravity = unk266;
+    obj->airSpeed = airSpeed;
+    obj->defaultJumpSpeed = jumpSpeed;
+    obj->defaultGravity = gravity;
     obj->jumpSpeed = 0;
     obj->jumpFrame = -1;
     obj->jumpStartZ = -1;
@@ -563,7 +566,7 @@ void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, 
     set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x217), 1);
 }
 
-/* Syncs the object's sub-sprite when it has an entry (unk222 not 0xFF): sets flags20F |= 2,
+/* Syncs the object's sub-sprite when it has an entry (spriteKindIndex not 0xFF): sets flags20F |= 2,
  * queues the sub-sprite's update with that flag byte, copies the entry's mode into the sub's
  * unk12 bits, and reallocates the sprite entry when the object's entry key is set (ownEntry). */
 void obj_sync_sprite_link(struct FieldObj *obj)
@@ -626,8 +629,8 @@ struct FieldObj *obj_init_defaults(struct FieldObj *obj, s32 def, u32 index)
 
 extern u8 *gSelectStateCodePtrTable[];
 
-/* Picks the object's state code (unk344) for `mode`. The base code comes from its character's
-   table (gSelectStateCodePtrTable[unk54], 0 or 1) at its action. For actions 0-4 and 0xD,
+/* Picks the object's state code (body) for `mode`. The base code comes from its character's
+   table (gSelectStateCodePtrTable[index], 0 or 1) at its action. For actions 0-4 and 0xD,
    modes 0-4 override it for one character or the other (rising picks between pairs);
    in mode 2 character 0 also turns 7 into 0xC and 9 into 0xE. Last, codes 7 and 0xC become
    their variants 8 and 0xD when last frame's code (unk345) was that variant, unk343 is set, or
@@ -756,7 +759,7 @@ void obj_store_attrs(struct FieldObj *obj)
 }
 
 /* Places the object's sprites for a camera at (camX, camY). Objects flagged for simple placement
- * (drawnBelowAll) get their screen position straight from x, y and unk14, and their main sprite is
+ * (drawnBelowAll) get their screen position straight from x, y and posZ, and their main sprite is
  * put there in front (depth 0xFFFF), unless they have no sprite yet or are culled; the rest go
  * through obj_update_screen_pos. Then the attr sprite, if shown and set to follow (attachedFollows),
  * is moved to the main sprite plus its offsets and takes the main sprite's priority bits. */
@@ -1109,8 +1112,8 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
 enum UnitState
 {
     UNIT_STATE_STAND = 0,
-    UNIT_STATE_WALK = 1, // velocity unk242/unk244 not zero
-    UNIT_STATE_AIR_UP = 2, // in the air (jumpFrame >= 0), unk14 + unk18 >= unk3C + unk40
+    UNIT_STATE_WALK = 1, // velocity speedX/speedY not zero
+    UNIT_STATE_AIR_UP = 2, // in the air (jumpFrame >= 0), posZ + zOffset >= unk3C + unk40
     UNIT_STATE_AIR_DOWN = 3, // in the air, below that
     UNIT_STATE_4 = 4, // stage 4 (obj_enter_stage4), sprite 0x103B/0x103C/0x1052
     UNIT_STATE_5 = 5, // obj_enter_stage4_slot
@@ -1204,7 +1207,7 @@ void flags_obj_update_stage(struct FieldObj *obj, u8 switchStage)
 // Puts the bro in stage 4 and state UNIT_STATE_4: on entering it, body sprite 0x103B for Mario
 // (variant54 0; 0x103C with mini) or 0x1052 for Luigi; already in it, the animation
 // state is refreshed if the sprite's flags12 bit 4 is set. Then starts the motion toward
-// (unk264, unk266), sets flags355 and queues sound 0xD7 (set_slot_value).
+// (defaultJumpSpeed, defaultGravity), sets flags355 and queues sound 0xD7 (set_slot_value).
 void obj_enter_stage4(struct FieldObj *obj)
 {
     u32 spriteId;
@@ -1543,7 +1546,8 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
 }
 
 /* Sets the unit's current slot value. The first change from the old value saves it in prev and
-   takes the pending count from pair[] for the side the unit is on; the new value then clears that pair entry. */
+   takes the pending count from pair[] for the side the unit is on; the new value then clears that pair entry.
+   */
 void obj_set_slot_value(struct FieldObj *unit, u32 value)
 {
     struct SlotBuf **slots = (struct SlotBuf **)&unit->u.bro.slot;

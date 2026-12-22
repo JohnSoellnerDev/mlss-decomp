@@ -56,8 +56,8 @@ enum Dir8
 };
 
 /* Starts an approach move (stepped by obj_approach_step) from the current position towards (targetX,
-   targetY), relative to the position when mode is 1. The speed starts at unk23E and drops by a
-   deceleration (unk248, at least 1) chosen so the object comes to rest at the target: about
+   targetY), relative to the position when mode is 1. The speed starts at moveSpeed and drops by a
+   deceleration (gravity, at least 1) chosen so the object comes to rest at the target: about
    speed² / (2 * distance + speed), with the distance measured in quarter units. */
 void obj_start_hop(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
 {
@@ -92,9 +92,10 @@ void obj_start_hop(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
 }
 
 /* Like obj_start_move_to_target, but the recorded move start (startX/startY) is left at 0 and the move's
- * length is measured from the current position: starts a straight move at unk23E speed towards
+ * length is measured from the current position: starts a straight move at moveSpeed speed towards
  * (targetX, targetY) (relative to the current position when mode is 1), sets the per-axis velocity
- * (+-speed or 0), the heading (0xFF when not moving), the length and the moving flag 0x800 in unkF8. */
+ * (+-speed or 0), the heading (0xFF when not moving), the length and the moving flag 0x800 in
+ * ai.thread.flags. */
 void obj_start_move_zero_anchor(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
 {
     struct FieldObjAi *base;
@@ -151,14 +152,14 @@ void obj_start_move_zero_anchor(struct FieldObj *obj, u8 mode, s32 targetX, s32 
 
     obj->heading = speed_heading(&obj->moveStepX, &obj->moveStepY);
 
-    /* moveFrames = iwram_sqrt(dx * dx + dy * dy) from the current position; unkF8 |= 0x800 */
+    /* moveFrames = iwram_sqrt(dx * dx + dy * dy) from the current position; ai.thread.flags |= 0x800 */
     base->moveFrames = SQRT((obj->moveDestX - obj->posX) * (obj->moveDestX - obj->posX) +
                             (obj->moveDestY - obj->posY) * (obj->moveDestY - obj->posY));
     base->thread.flags |= 0x800;
 }
 
-/* Starts a move one step (unk23E) in the direction the object faces: sets the move step and the
-   velocity per axis, restarts the frame count and sets the moving flag 0x800 in unkF8. */
+/* Starts a move one step (moveSpeed) in the direction the object faces: sets the move step and the
+   velocity per axis, restarts the frame count and sets the moving flag 0x800 in ai.thread.flags. */
 void obj_velocity_from_facing(struct FieldObj *obj)
 {
     switch (obj->dir)
@@ -202,10 +203,10 @@ void obj_velocity_from_facing(struct FieldObj *obj)
     obj->ai.thread.flags |= 0x800;
 }
 
-/* When no vertical motion is running (unk25C == -1): with a hop height for the picked speed
- * (unk120[unk1D0]), starts a hop that high over the current move's length (moveFrames) from the current
- * height, at the move speed, and sets the motion bit (moveHeld); without one, sets unk2B6 bits
- * 6 and 7. */
+/* When no vertical motion is running (jumpFrame == -1): with a hop height for the picked speed
+ * (wander.hopHeight[ai.index]), starts a hop that high over the current move's length (moveFrames) from the
+ * current height, at the move speed, and sets the motion bit (moveHeld); without one, sets moveStopsAtObjs and
+ * moveStopsAtTiles. */
 void obj_try_start_hop(struct FieldObj *obj)
 {
     u16 hopHeight;
@@ -233,10 +234,10 @@ void obj_try_start_hop(struct FieldObj *obj)
     }
 }
 
-/* When no hop/jump is under way (unk25C == -1): with a jump speed or gravity for the picked speed
- * (unk110[unk1D0] / unk118[unk1D0]), starts a jump from the current height with that vertical speed
- * and gravity (run by obj_jump_arc_step) and sets the jump bit (moveHeld); with neither, sets
- * unk2B6 bits 6 and 7. */
+/* When no hop/jump is under way (jumpFrame == -1): with a jump speed or gravity for the picked speed
+ * (wander.jumpSpeed[ai.index] / wander.jumpGravity[ai.index]), starts a jump from the current height with
+ * that vertical speed and gravity (run by obj_jump_arc_step) and sets the jump bit (moveHeld); with neither,
+ * sets moveStopsAtObjs, moveStopsAtTiles. */
 void obj_try_start_jump(struct FieldObj *obj)
 {
     u16 speedRaw;
@@ -270,9 +271,9 @@ void obj_try_start_jump(struct FieldObj *obj)
 }
 
 /* Like obj_try_start_hop, for an arc spread over the current move: when no vertical motion is
- * running (unk25C == -1) and a move length (moveFrames) is set, starts one from height unk1BC whose
- * rise (unk1BE) is the current height in pixels above unk1BC, over twice the move length at half
- * the move speed, and sets the motion bit (moveHeld); with no move, sets unk2B6 bits 6 and 7. */
+ * running (jumpFrame == -1) and a move length (moveFrames) is set, starts one from height ai.floorHeight whose
+ * rise (ai.hopHeight) is the current height in pixels above ai.floorHeight, over twice the move length at half
+ * the move speed, and sets the motion bit (moveHeld); with no move, sets moveStopsAtObjs, moveStopsAtTiles. */
 void obj_flags_2b6_update(struct FieldObj *obj)
 {
     s32 height;
@@ -309,7 +310,7 @@ void obj_flags_2b6_update(struct FieldObj *obj)
 
 /*
  * One frame of a straight move at a constant step, skipped while disabled is set: moves the
- * object by the move step (unk2D8/unk2DA) and counts the frame (steps). On each axis the object
+ * object by the move step (moveStepX/moveStepY) and counts the frame (steps). On each axis the object
  * snaps to the target (targetX/targetY) once it is within a pixel of it in the direction it moves, or
  * when it doesn't move on that axis.
  */
@@ -396,7 +397,7 @@ void obj_approach_step(struct FieldObj *obj)
 /*
  * One frame of an accelerating move (as started by obj_start_move_zero_anchor), skipped while
  * disabled is set. Here startX/startY hold the current speed: it moves the object, copies
- * it to the velocity (unk242/unk244), grows by the move step (unk2D8/unk2DA) up to 0x600 and counts
+ * it to the velocity (speedX/speedY), grows by the move step (moveStepX/moveStepY) up to 0x600 and counts
  * the frame. On each axis the object snaps to the target (targetX/targetY) once it is within a pixel
  * of it in the direction it moves, or when it doesn't move on that axis.
  */
@@ -456,9 +457,10 @@ static inline void decrement_body_timer(struct FieldObj *body)
     body->ai.waitTimer--;
 }
 
-/* Advances a hop by one frame while jumpFrames is running: the height comes from the hop curve (div_scaled_fixed
-   over the hop distance and speed) plus the hop's base height, less the current position height. On landing
-   (height <= 0) the height is cleared, the hop ends and the motion bit (moveHeld) is dropped. */
+/* Advances a hop by one frame while jumpFrames is running: the height comes from the hop curve
+   (div_scaled_fixed over the hop distance and speed) plus the hop's base height, less the current position
+   height. On landing (height <= 0) the height is cleared, the hop ends and the motion bit (moveHeld) is
+   dropped. */
 void obj_hop_landing_step(struct FieldObj *obj)
 {
     if (obj->jumpFrame != -1)
@@ -477,7 +479,7 @@ void obj_hop_landing_step(struct FieldObj *obj)
 
 /* One frame of circling round (orbitCenX, orbitCenY) (whole pixels) on an ellipse with radii
    orbitRadX/Y (quarter pixels: radius * sine / 64 is 8.8 fixed point): sets the position, the height
-   that puts it at orbitCenZ, turns the phase angle unk2F4 by unk2F8 and keeps the frame's motion in
+   that puts it at orbitCenZ, turns the phase angle arcPos by arcStep and keeps the frame's motion in
    vx/vy. */
 void obj_orbit_circle_step(struct FieldObj *obj)
 {
@@ -581,10 +583,10 @@ u32 obj_pick_dir_toward_owner(struct Room *owner, struct FieldObj *obj)
 
 /*
  * Loads the fields of one enemy record into obj. The record starts with a 16-bit mask whose bits pick the
- * groups that follow, in order: bit 0 four words into unk128, bit 1 four into wanderDist, bit 2 four packed
- * bytes into unk108 (a byte with bit 6 set holds a 4-bit value, otherwise it is a signed value shifted up
- * by 4), bit 3 and bit 4 four words each into unk110 and unk118, bit 5 two steps into wanderSteps, bit 6
- * two bytes into unk140/unk141, and the top nibble of the mask goes to hi4.
+ * groups that follow, in order: bit 0 four words into wander.wait, bit 1 four into wanderDist, bit 2 four
+ * packed bytes into wander.animSpeed (a byte with bit 6 set holds a 4-bit value, otherwise it is a signed
+ * value shifted up by 4), bit 3 and bit 4 four words each into wander.jumpSpeed and wander.jumpGravity, bit 5
+ * two steps into wanderSteps, bit 6 two bytes into unk140/unk141, and the top nibble of the mask goes to hi4.
  */
 void load_record_fields(struct FieldObj *obj, s16 index)
 {
@@ -653,8 +655,8 @@ void load_record_fields(struct FieldObj *obj, s16 index)
 }
 
 /* Loads the scaled fields of record `index` into obj. The record's first word is a mask of the
- * groups that follow, in order: bit 0 four u16 wait times (unk128), bit 1 four u16 wander distances,
- * bit 2 four packed 4-bit values (unk108), bit 5 two wander steps, bit 6 two bytes (unk140, unk141),
+ * groups that follow, in order: bit 0 four u16 wait times (wander.wait), bit 1 four u16 wander distances,
+ * bit 2 four packed 4-bit values (wander.animSpeed), bit 5 two wander steps, bit 6 two bytes (unk140, unk141),
  * and bits 12-15 the hi4 nibble of obj. */
 void load_record_fields_scaled(struct FieldObj *obj, s16 index)
 {
@@ -810,9 +812,9 @@ void load_part_offsets(struct FieldObj *obj, s16 index)
 
 /* One step of a move started by obj_start_move_* (unkF8 bit 0x800 set): returns 0 when no move is
  * running or when obj has reached the target (orbitRadX/Y hold it during a move; the move is then
- * finished), else 1. A move blocked on X (unk24 bits 3-6) or Y (unk25 bits 3-6) stops obj; if
+ * finished), else 1. A move blocked on X (objSides) or Y (tileSides) stops obj; if
  * moveStopsAtObjs (X) or 7 (Y) says so, the move gives up (returns 0) there. While blocked the wait
- * count steps runs down first; otherwise obj takes the move's velocity (unk2D8, unk2DA) again. */
+ * count steps runs down first; otherwise obj takes the move's velocity (moveStepX, moveStepY) again. */
 u8 advance_move_step(struct Room *ctx, struct FieldObj *obj)
 {
     struct FieldObjAi *state = &obj->ai;
@@ -998,8 +1000,8 @@ fail:
     return NULL;
 }
 
-/* Loads one hop/bob table entry from the enemy's record, at halfword index: the phase angle (unk2F4) from
- * the first halfword, the phase step (unk2F8) from the second. */
+/* Loads one hop/bob table entry from the enemy's record, at halfword index: the phase angle (arcPos) from
+ * the first halfword, the phase step (arcStep) from the second. */
 void load_hop_entry(struct FieldObj *ent, s16 index)
 {
     s16 *entry = (s16 *)ent->ai.rec + index;
@@ -1008,7 +1010,7 @@ void load_hop_entry(struct FieldObj *ent, s16 index)
     ent->arcStep = entry[1];
 }
 
-/* Sets the enemy's timer (unk1D4) from entry index of the u16 table in its record. */
+/* Sets the enemy's timer (ai.timer) from entry index of the u16 table in its record. */
 void set_timer_from_table(struct FieldObj *ent, s16 index)
 {
     ent->ai.timer = ((u16 *)ent->ai.rec)[index];
@@ -1048,7 +1050,7 @@ void load_hit_box_words(struct FieldObj *obj, s16 index)
     hit->areaBottom = (tile << 4) + 8;
 }
 
-/* Copies the four wait times (unk128) from the enemy's record, starting at entry index. */
+/* Copies the four wait times (wander.wait) from the enemy's record, starting at entry index. */
 void load_record_words_128(struct FieldObj *ent, s16 index)
 {
     u16 *src = (u16 *)ent->ai.rec + index;
@@ -1060,7 +1062,8 @@ void load_record_words_128(struct FieldObj *ent, s16 index)
     }
 }
 
-/* Picks one of the enemy's 4 wander entries at random: its wander distance and its level (unk108 table). */
+/* Picks one of the enemy's 4 wander entries at random: its wander distance and its level (wander.animSpeed
+   table). */
 void obj_pick_random_entry(struct FieldObj *ent)
 {
     u16 *dist = ent->ai.params.wander.speed;
@@ -1088,8 +1091,9 @@ void enemy_motion_noop(void)
 {
 }
 
-/* Counts the body's timer (unk1D2) down. When it has run out, sets the object's lined-up flag (unk1D6 bit 0),
-   clears its moving flag (bit 1), and runs the body's next handler (unk1AC) on the object. */
+/* Counts the body's timer (ai.waitTimer) down. When it has run out, sets the object's lined-up flag
+   (ai.ready), clears its moving flag (bit 1), and runs the body's next handler (ai.nextHandler) on the
+   object. */
 void body_timer_tick(void *ctx, struct FieldObj *ent, EnemyFn *out)
 {
     struct FieldObj *body = ent->u.enemy.body;
@@ -1104,8 +1108,8 @@ void body_timer_tick(void *ctx, struct FieldObj *ent, EnemyFn *out)
     }
 }
 
-/* Counts down the body's wait timer (unk1D2). When it runs out, the object is lined up (unk1D6 bit 0),
- * stops moving (bit 1), and the body's next handler (unk1AC) is written to *next. */
+/* Counts down the body's wait timer (ai.waitTimer). When it runs out, the object is lined up (ai.ready),
+ * stops moving (bit 1), and the body's next handler (ai.nextHandler) is written to *next. */
 void tick_body_timer(struct Room *ctx, struct FieldObj *obj, EnemyFn *next)
 {
     struct FieldObj *body = obj->u.enemy.body;
@@ -1120,8 +1124,8 @@ void tick_body_timer(struct Room *ctx, struct FieldObj *obj, EnemyFn *next)
     }
 }
 
-/* One frame of a hop or bob: unk18 moves by the sine of the phase angle unk2F4 (gSineTable / 0x80). The phase
- * then turns by unk2F8 times the signed byte unk239, rounded to 1/16, and wraps at 0x100. */
+/* One frame of a hop or bob: zOffset moves by the sine of the phase angle unk2F4 (gSineTable / 0x80). The
+ * phase then turns by arcStep times the signed byte animSpeed, rounded to 1/16, and wraps at 0x100. */
 void update_hop_phase(struct FieldObj *obj)
 {
     s32 step;
@@ -1131,7 +1135,7 @@ void update_hop_phase(struct FieldObj *obj)
     obj->arcPos = ((step + 8) / 0x10 + obj->arcPos) & 0xFF;
 }
 
-/* Advances a jump by one frame while jumpFrames runs: the height (unk18) gains jumpVz, jumpVz loses
+/* Advances a jump by one frame while jumpFrames runs: the height (zOffset) gains jumpVz, jumpVz loses
  * accel (gravity) and jumpFrames counts up. At the ground the jump ends: jumpFrames is -1 and the
  * jump bit (moveHeld) is cleared. */
 void obj_jump_arc_step(struct FieldObj *obj)
@@ -1180,7 +1184,8 @@ void set_flags_1d6_copy(void *ctx, struct FieldObj *ent, EnemyFn *states)
 }
 
 /* Moves an enemy on to its next handler: if the enemy's 0x40 flag (unk214) is set, its pending state
- * is applied first (obj_apply_state_a). Then the next handler in the pair (slot 1) becomes the current one (slot 0). */
+ * is applied first (obj_apply_state_a). Then the next handler in the pair (slot 1) becomes the current one
+ * (slot 0). */
 void advance_handler_slot(struct Room *unused, struct FieldObj *enemy, EnemyFn *handlers)
 {
     if (enemy->stateChanged)
@@ -1214,7 +1219,7 @@ void link_to_owner_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *next
 }
 
 /* Runs one step of the enemy's move. While advance_move_step returns 1 the move is still going, so
- * obj_move_interp moves the enemy on. When it's over, unk1D6 bit 1 (moving) is cleared, bit 0 (lined up)
+ * obj_move_interp moves the enemy on. When it's over, ai.busy (moving) is cleared, bit 0 (lined up)
  * is set, and the next handler (out[1]) takes over. */
 void move_step_handler(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
 {
@@ -1230,9 +1235,9 @@ void move_step_handler(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
     }
 }
 
-/* One frame of an enemy's run: calls its movement handler (slot 0 of unk1A0, which may move the
+/* One frame of an enemy's run: calls its movement handler (slot 0 of ai.handler, which may move the
  * next-state slot too). When the handler sets bit 0 of unk1D6 and clears bit 1, the enemy's state
- * switches to the queued state in unk19C. */
+ * switches to the queued state in ai.nextState. */
 void obj_state_run_advance(struct Room *ctx, struct FieldObj *ent)
 {
     EnemyFn *slot = &ent->ai.handler[0];
@@ -1359,7 +1364,7 @@ void update_facing_from_motion(struct Room *ctx, struct FieldObj *obj)
 }
 
 /* Enemy move handler: moves the enemy on (advance_move_step, plus the hop landing while moveHeld
- * is set). Once the move is over it picks one of its 4 waits (unk128) at random; a non-zero wait
+ * is set). Once the move is over it picks one of its 4 waits (wander.wait) at random; a non-zero wait
  * goes to tick_store to count down, and no wait goes straight on to the next handler. */
 void move_handler_random_wait(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
@@ -1389,7 +1394,7 @@ void start_random_move_wait(struct Room *ctx, struct FieldObj *ent, EnemyFn *han
     *handlerSlot = move_handler_random_wait;
 }
 
-/* Enemy update while it hops and lands: runs the current handler from unk1A0[0] (which may move
+/* Enemy update while it hops and lands: runs the current handler from ai.handler[0] (which may move
    on to the next one through the slot), then, if the hop flag (moveHeld) is set, steps the landing. */
 void obj_state_run_hop_landing(struct Room *ctx, struct FieldObj *ent)
 {
@@ -1428,9 +1433,9 @@ void setup_random_offset_settle(struct Room *ctx, struct FieldObj *obj, EnemyFn 
 }
 
 /* Move handler for an enemy. While advance_move_step reports the move running, the enemy is interpolated
-   along it. When the move ends it picks a random wait from unk128: a nonzero wait switches to tick_store
-   and keeps the saved state (unk1AC); a zero wait goes straight to the saved state and marks the enemy
-   (unk1D6 bit 0). The next state goes in states[0]. */
+   along it. When the move ends it picks a random wait from wander.wait: a nonzero wait switches to tick_store
+   and keeps the saved state (ai.nextHandler); a zero wait goes straight to the saved state and marks the enemy
+   (ai.ready). The next state goes in states[0]. */
 void move_handler_timed_callback(struct Room *ctx, struct FieldObj *obj, EnemyFn *states)
 {
     if (advance_move_step(ctx, obj) == 1)
@@ -1465,9 +1470,9 @@ void setup_offset_target_state(struct Room *ctx, struct FieldObj *ent, EnemyFn *
 }
 
 /* Enemy state step once a move is under way: while advance_move_step reports the move still going,
- * the enemy keeps stepping toward its target. When the move is over it picks one of its 4 waits (unk128)
- * at random. A non-zero wait hands over to tick_store, and handlers[1] is kept in unk1AC to run after the
- * wait. With no wait it goes straight on to handlers[1], clearing unk1D6 bit 1 (moving) and setting bit 0. */
+ * the enemy keeps stepping toward its target. When the move is over it picks one of its 4 waits (wander.wait)
+ * at random. A non-zero wait hands over to tick_store, and handlers[1] is kept in ai.nextHandler to run after
+ * the wait. With no wait it goes straight on to handlers[1], clearing ai.busy (moving) and setting bit 0. */
 void move_handler_timed_settle(struct Room *ctx, struct FieldObj *obj, EnemyFn *handlers)
 {
     if (advance_move_step(ctx, obj) == 1)
@@ -1502,8 +1507,8 @@ void setup_random_offset_short(struct Room *ctx, struct FieldObj *ent, EnemyFn *
     *out = move_handler_timed_settle;
 }
 
-/* Enemy update while it hops: runs the current state handler from unk1A0[0] (which may change the
-   state), then turns the hop phase by its step (unk2F8) when the step is set. */
+/* Enemy update while it hops: runs the current state handler from ai.handler[0] (which may change the
+   state), then turns the hop phase by its step (arcStep) when the step is set. */
 void obj_state_run_hop_phase(struct Room *ctx, struct FieldObj *ent)
 {
     EnemyFn *handlerSlot = &ent->ai.handler[0];
@@ -1538,7 +1543,7 @@ void enter_run_state_a311(void *ctx, struct FieldObj *ent)
     handler(ctx, ent);
 }
 
-/* Enters the owner-offset state: obj_state_run_hop_phase becomes the enemy's update (unk198), both slots
+/* Enters the owner-offset state: obj_state_run_hop_phase becomes the enemy's update (ai.state), both slots
    of unk1A0 (the next state) are set to setup_owner_offset_state, and the new update runs once. */
 void enter_state_a6cd(void *ctx, struct FieldObj *ent)
 {
@@ -1552,15 +1557,15 @@ void enter_state_a6cd(void *ctx, struct FieldObj *ent)
 }
 
 /* Enters the facing-from-motion state: update_facing_from_motion becomes the enemy's per-frame update
-   (unk198) and runs once right away. */
+   (ai.state) and runs once right away. */
 void enter_state_a3b5(void *ctx, struct FieldObj *ent)
 {
     ent->ai.state = update_facing_from_motion;
     ent->ai.state(ctx, ent);
 }
 
-/* Enters the hop-landing state: obj_state_run_hop_landing becomes the enemy's update, both slots of unk1A0 and
- * unk1AC are set to start_random_move_wait, and the update runs once now. */
+/* Enters the hop-landing state: obj_state_run_hop_landing becomes the enemy's update, both slots of
+ * ai.handler and ai.nextHandler are set to start_random_move_wait, and the update runs once now. */
 void enter_state_hop_landing(void *ctx, struct FieldObj *ent)
 {
     EnemyFn handler;
@@ -1574,8 +1579,8 @@ void enter_state_hop_landing(void *ctx, struct FieldObj *ent)
 }
 
 /* Enters the run state: run_state_handler becomes the enemy's update, both slots of unk1A0 (the next
- * state and its copy) are set to setup_random_offset_settle, unk1AC is set to obj_callback_apply_and_run,
- * and the handler runs once now. */
+ * state and its copy) are set to setup_random_offset_settle, ai.nextHandler is set to
+ * obj_callback_apply_and_run, and the handler runs once now. */
 void enter_run_state_a511(void *ctx, struct FieldObj *ent)
 {
     EnemyFn fn;
@@ -1588,7 +1593,7 @@ void enter_run_state_a511(void *ctx, struct FieldObj *ent)
     fn(ctx, ent);
 }
 
-/* Makes run_state_handler the enemy's state handler, points both unk1A0 slots
+/* Makes run_state_handler the enemy's state handler, points both ai.handler slots
  * at obj_random_pose, then runs the handler once. */
 void enter_run_state_76b5(void *ctx, struct FieldObj *ent)
 {
@@ -1615,7 +1620,7 @@ void enter_run_state_a5d5(void *ctx, struct FieldObj *ent)
     fn(ctx, ent);
 }
 
-/* Enters the short idle-hop state: obj_state_run_hop_phase becomes the enemy's update (unk198), both slots
+/* Enters the short idle-hop state: obj_state_run_hop_phase becomes the enemy's update (ai.state), both slots
  * of unk1A0 (the next state) are set to setup_random_offset_short, and the new update runs once. */
 void enter_idle_hop_a689(void *ctx, struct FieldObj *ent)
 {
@@ -1629,9 +1634,9 @@ void enter_idle_hop_a689(void *ctx, struct FieldObj *ent)
 }
 
 /* Loads the enemy's movement parameters from its record: a u16 mask, then one block per set bit.
- * Bit 0: 4 u16 wait times (unk128), bit 1: 4 u16 wander distances, bit 2: 4 s8 values (unk108),
- * bit 3: 4 u16 (unk110), bit 4: 4 u16 (unk118), bit 5: 2 s8 wander steps, bit 6: the two chances
- * (percent) of stepping toward the owner along x and y; bits 12-15 go to unk33D's high nibble.
+ * Bit 0: 4 u16 wait times (wander.wait), bit 1: 4 u16 wander distances, bit 2: 4 s8 values (wander.animSpeed),
+ * bit 3: 4 u16 (wander.jumpSpeed), bit 4: 4 u16 (wander.jumpGravity), bit 5: 2 s8 wander steps, bit 6: the
+ * two chances (percent) of stepping toward the owner along x and y; bits 12-15 go to unk33D's high nibble.
  * u16 blocks are 8 bytes. Bit 6 reads from where the last s8 block ended, as the game does. */
 void reset_record_fields(struct FieldObj *obj)
 {
@@ -1660,7 +1665,7 @@ void reset_record_fields(struct FieldObj *obj)
     if ((mask & 4) != 0)
     {
         cursor = src;
-        fields->animSpeed[0] = *cursor; /* unk108[0..3] */
+        fields->animSpeed[0] = *cursor; /* wander.animSpeed[0..3] */
         cursor++;
         fields->animSpeed[1] = *cursor;
         cursor++;
@@ -1754,8 +1759,9 @@ void obj_box_to_stack(s16 *box, struct FieldObj *obj, u16 flags, u16 index)
 }
 
 /* Writes the four values of one of the object's collision boxes to out. The box table is at obj + 0x1B0 (two
-   pointers: box set 0 or 1, picked by flags bit 4), and index is the offset of the box in it. Flags bit 2: the values
-   are signed bytes, bit 3: signed halfwords. out[0] and out[3] are negated, all four are shifted left by 4. */
+   pointers: box set 0 or 1, picked by flags bit 4), and index is the offset of the box in it. Flags bit 2:
+   the values are signed bytes, bit 3: signed halfwords. out[0] and out[3] are negated, all four are shifted
+   left by 4. */
 void obj_box_mirror_to_stack(s16 *out, struct FieldObj *ent, u16 flags, u16 index)
 {
     u32 sel;
@@ -1793,9 +1799,9 @@ void obj_box_mirror_to_stack(s16 *out, struct FieldObj *ent, u16 flags, u16 inde
     }
 }
 
-/* Loads a 6-value box into out[] from the enemy's box table (obj + 0x1B0: one pointer per orientation, picked by
- * flags bit 4). The flags pick the element type (bit 0 u8, bit 1 u16, bit 2 s8, bit 3 s16) at byte offset `index`,
- * and each value is scaled to 1/16 units. */
+/* Loads a 6-value box into out[] from the enemy's box table (obj + 0x1B0: one pointer per orientation, picked
+ * by flags bit 4). The flags pick the element type (bit 0 u8, bit 1 u16, bit 2 s8, bit 3 s16) at byte offset
+ * `index`, and each value is scaled to 1/16 units. */
 void load_box_oriented(s16 *out, struct FieldObj *obj, u32 flagsArg, u32 offsetArg)
 {
     u16 flags = flagsArg;
@@ -1886,8 +1892,8 @@ enum BoxHitKind
     BOX_HIT_BOTH = 4    /* tgtA and tgtB */
 };
 
-/* box_overlap_xy's three tests: whether a's and b's boxes overlap along x (unk272 wide, centred
- * on x), y (unk276 deep, towards -y) and z (unk274 tall, from z + dz up). Ends count as overlap. */
+/* box_overlap_xy's three tests: whether a's and b's boxes overlap along x (boxWidth wide, centred
+ * on x), y (boxDepth deep, towards -y) and z (boxHeight tall, from z + dz up). Ends count as overlap. */
 static inline u32 box_overlap_x(struct FieldObj *a, struct FieldObj *b)
 {
     u16 halfA = DIV(a->boxWidth, 2);
@@ -3163,8 +3169,8 @@ void vec3_to_fx8(s32 *src, s32 *dst)
     dst[2] = src[2] << 8;
 }
 
-/* Converts the first two components of an integer pair (src) to 24.8 fixed point (dst): each is shifted left by
- * 8 bits. src and dst may be the same array. */
+/* Converts the first two components of an integer pair (src) to 24.8 fixed point (dst): each is shifted left
+ * by 8 bits. src and dst may be the same array. */
 void pair_shl8(s32 *src, s32 *dst)
 {
     dst[0] = src[0] << 8;
@@ -3303,7 +3309,7 @@ void vec2_store(s32 x, s32 y, s32 *out)
 }
 
 /* Actor state: if the owner's active entry (partner) is inside the actor's hit box at
- * rect[0x1A..0x1F], the next state is pick_active_target (and flags1D6 bit 0 is cleared, bit 1 set);
+ * rect[0x1A..0x1F], the next state is pick_active_target (and ai.ready is cleared, bit 1 set);
  * otherwise, or with no active partner, it is setup_random_offset_state. */
 void active_hit_state(struct Room *owner, struct FieldObj *ent, EnemyFn *nextState)
 {
@@ -3501,7 +3507,7 @@ void stub_nop_0813d198(void)
 {
 }
 
-/* Puts the actor in no-op mode 4: sets flags33E bit 4, makes entity_mode_49_noop its update and sets
+/* Puts the actor in no-op mode 4: sets startsWithBody, makes entity_mode_49_noop its update and sets
    mode to 4. The first argument is unused. */
 void entity_mode_49(s32 unused, struct FieldObj *obj)
 {
@@ -3523,7 +3529,7 @@ void set_update_dispatch(s32 unused, struct FieldObj *obj)
     obj->state = 3;
 }
 
-/* Puts the actor in its no-op dispatch: sets flags33E bit 4, reloads its record fields and hit
+/* Puts the actor in its no-op dispatch: sets startsWithBody, reloads its record fields and hit
  * box for entry 0, points update at run_handler_1a0_b and handler and collide at
  * setup_random_offset_state, and sets mode to 3. */
 void set_update_dispatch_noop(s32 unused, struct FieldObj *obj)
@@ -3563,7 +3569,7 @@ void run_handler_1a0_b(s32 arg, u8 *actor)
 
 /* Wandering actor's handler while it moves: steps it toward its move target and along its jump arc.
  * Once neither is under way (no jump: jumpFrames == -1), it waits one of its four waitTimes, picked
- * at random, with flags1D6 bit 0 set (the player may be noticed), through tick_store, and then goes
+ * at random, with ai.ready set (the player may be noticed), through tick_store, and then goes
  * on with the handler in handlerSlot[1] (the next move). A wait of 0 goes on with it right away. */
 void random_step_pick(struct Room *owner, struct FieldObj *ent, EnemyFn *handlerSlot)
 {
@@ -3620,7 +3626,7 @@ void random_step_pick(struct Room *owner, struct FieldObj *ent, EnemyFn *handler
     }
 }
 
-/* Sensor wait: runs the state's handler, then while flags1D6 bit 0 is set, looks up the owner's active
+/* Sensor wait: runs the state's handler, then while ai.ready is set, looks up the owner's active
  * entry and, once that entry stands inside the sensor box (any height), switches to start_state_d405. */
 void box_hit_state_d4a5(struct Room *owner, struct FieldObj *obj)
 {
@@ -3701,7 +3707,8 @@ void start_state_d405(struct Room *owner, struct FieldObj *obj)
 }
 
 /* Enters the box-hit state for an actor: loads its record and hit-box words (mode 0), sets box_hit_state_d4a5
- * as the update step, makes setup_mode4_with_cell the handler and collide callback, then runs the update once. */
+ * as the update step, makes setup_mode4_with_cell the handler and collide callback, then runs the update
+ * once. */
 void start_state_d385(struct Room *arg, struct FieldObj *obj)
 {
     void (*fn)(s32, struct FieldObj *);
@@ -3715,7 +3722,7 @@ void start_state_d385(struct Room *arg, struct FieldObj *obj)
     fn((int)arg, obj);
 }
 
-/* Marks the actor (flags33E bit 4 and moveStopsAtObjs on), then enters its box-hit state
+/* Marks the actor (startsWithBody and moveStopsAtObjs on), then enters its box-hit state
  * (start_state_d385). */
 void flags_then_start_d385(struct Room *owner, struct FieldObj *obj)
 {
@@ -3740,7 +3747,7 @@ void setup_mode4_with_cell(struct Room *arg, struct FieldObj *obj, EnemyFn *hand
     *handlerSlot = random_step_pick;
 }
 
-/* Sets the actor's flags33E bit 4, flags136 to 1 and moveStopsAtObjs, then starts its c189 state. */
+/* Sets the actor's startsWithBody, flags136 to 1 and moveStopsAtObjs, then starts its c189 state. */
 void flags_then_start_c189(s32 arg, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 1;
@@ -3753,7 +3760,7 @@ void flags_then_start_c189(s32 arg, struct FieldObj *obj)
 void setup_mode4_with_index(struct Room *owner, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     /* Puts the actor in mode 4: picks its move vector toward the owner's entry 0xFF, starts a move and a
-       jump along it, clears the flags1D6 bit 0 and sets bit 1, and stores random_step_pick in *handlerSlot. */
+       jump along it, clears the ai.ready and sets bit 1, and stores random_step_pick in *handlerSlot. */
     obj->state = 4;
     obj_pick_move_vector(obj, owner_entry(owner, 0xFF));
     obj_start_move_to_target(obj, 1, obj->ai.vecX << 8, obj->ai.vecY << 8);
@@ -3765,8 +3772,8 @@ void setup_mode4_with_index(struct Room *owner, struct FieldObj *obj, EnemyFn *h
     *handlerSlot = random_step_pick;
 }
 
-/* Starts the c189 state: loads record 0 and hit box 0 into the actor, makes run_state_handler its update and runs
- * it once. Its handler and collide become setup_mode4_with_cell. */
+/* Starts the c189 state: loads record 0 and hit box 0 into the actor, makes run_state_handler its update and
+ * runs it once. Its handler and collide become setup_mode4_with_cell. */
 void start_state_c189(s32 arg, struct FieldObj *obj)
 {
     void (*fn)(s32, struct FieldObj *);
@@ -3824,7 +3831,7 @@ void timer_overlap_state(struct Room *owner, struct FieldObj *obj)
 
 /* Turns the actor to face its target (the owner's active entry, else the one picked by
  * owner bit 0x208.2) in one of 8 headings, runs its handler, and once that has finished
- * (flags1D6 bit 0) checks the hit box at rect[0x30..0x35]: on overlap it links to the
+ * (ai.ready) checks the hit box at rect[0x30..0x35]: on overlap it links to the
  * target and branches at random, otherwise it goes on with enter_state_d6dc. */
 void aim_and_check_overlap(struct Room *owner, struct FieldObj *ent)
 {
@@ -3940,7 +3947,7 @@ void timer_overlap_state_b(struct Room *owner, struct FieldObj *obj)
 }
 
 // Aims an enemy at its target, the owner's entry from find_active_entry (else the owner's byte 0x208
-// bit 2), and runs its handler. Once the enemy has noticed the player (flags1D6 bit 0), it checks the
+// bit 2), and runs its handler. Once the enemy has noticed the player (ai.ready), it checks the
 // sensor box for the target and then the hit box for an overlap; on an overlap it links to the owner's
 // entry, otherwise it goes on to enter_state_d8f4.
 void aim_and_box_state(struct Room *owner, struct FieldObj *ent)
@@ -4005,7 +4012,7 @@ void aim_and_box_state(struct Room *owner, struct FieldObj *ent)
 }
 
 /* Runs the actor's handler and counts timer1D4 down. Once it is 0, if the owner's active entry
- * overlaps the actor's hit box (rect[0x18..0x1D]), sets flags1D6 bit 1 (clearing bit 0) and goes
+ * overlaps the actor's hit box (rect[0x18..0x1D]), sets ai.busy (clearing bit 0) and goes
  * on with obj_state_run_advance, then child_box_state, with place_child_by_stage as the handler.
  * Like timer_overlap_state, with other follow-up states. */
 void timer_overlap_state_c(struct Room *owner, struct FieldObj *obj)
@@ -4175,7 +4182,7 @@ void move_toward_partner(struct Room *ctx, struct FieldObj *obj, EnemyFn *slot)
 }
 
 /*
- * Enemy step: while any bit of 0x78 in unk25 is set, adds accel to the body's speed (unk2D8) and
+ * Enemy step: while any bit of 0x78 in unk25 is set, adds accel to the body's speed (moveStepX) and
  * reverses it, a bounce. Then advances the body along its move: while the move has steps left it
  * runs obj_approach_step; when it ends, the body's next function becomes refresh_cell_if_changed.
  */
@@ -4210,7 +4217,7 @@ struct ZoneLocals
     s16 box[8];
 };
 
-/* Enemy seek state: runs its current sub-state, then, once the unk1D4 countdown is over, looks for an
+/* Enemy seek state: runs its current sub-state, then, once the ai.timer countdown is over, looks for an
  * active party member inside the enemy's zone (its box words 4-7, in tiles) that also overlaps its
  * record's hit box. When one is found the enemy starts probe_contact_move with place_child_by_stage
  * as its sub-state; until then the countdown goes down by one a frame. */
@@ -4432,7 +4439,7 @@ void set_flags_enter_d8f4(struct Room *ctx, struct FieldObj *obj)
 
 /* Runs the enemy's current sub-state. Once that has finished (flag bit 0 of unk1D6 set),
    it rolls 0-99 against the record's threshold (unk36): under it, the enemy starts a glide
-   and both state slots switch to obj_begin_glide; otherwise its next state is unk19C. */
+   and both state slots switch to obj_begin_glide; otherwise its next state is ai.nextState. */
 void random_branch_state(struct Room *ctx, struct FieldObj *obj)
 {
     EnemyFn *stateSlot = obj->ai.handler;
@@ -4516,7 +4523,7 @@ void obj_sub_state_then_flag(struct Room *ctx, struct FieldObj *obj)
 
 /* Enemy sub-state: looks for the active party member inside a box of +-0x2000 around the enemy
  * (built from posX/posY in 8.8 fixed point but stored as s16, while point_in_box compares pixels).
- * Found: sets unk239 to 0x7F, a 120-frame countdown (unk1D4), marks the enemy busy (unk1D6 bit 1)
+ * Found: sets animSpeed to 0x7F, a 120-frame countdown (ai.timer), marks the enemy busy (ai.busy)
  * and continues with partner_seek_countdown_then_state; otherwise with setup_random_offset_state. */
 void enemy_check_entry_in_box(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
@@ -4700,7 +4707,7 @@ void face_partner(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 }
 
 /*
- * Enemy wind-up/hold state. While the wind-up animation plays, unk274 is set from the
+ * Enemy wind-up/hold state. While the wind-up animation plays, boxHeight is set from the
  * sprite's progress (unk2C). Once it ends (sprite flag 8), the hold animation (cell + 4)
  * loops for a random time picked from the four u16 at Enemy+0x136; when that runs out
  * (or the pick is 0), the closing animation (cell + 8) plays once and finish_state takes over.
@@ -4763,9 +4770,9 @@ void timed_step_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 
 /*
  * Closing part of timed_step_state's wind-up/hold/close move: while the closing animation
- * plays, unk274 follows the sprite's progress (0xC past 0x40; past 0x80 it is 4 and the move's
+ * plays, boxHeight follows the sprite's progress (0xC past 0x40; past 0x80 it is 4 and the move's
  * flags are cleared). Once the animation ends (sprite flag 8) the sprite is unlinked, and the
- * enemy either goes to tick_store (unk1D2 set) or returns to the state saved in state[1].
+ * enemy either goes to tick_store (ai.waitTimer set) or returns to the state saved in state[1].
  */
 void finish_state(struct Room *ctx, struct FieldObj *enemy, EnemyFn *state)
 {
@@ -4803,7 +4810,7 @@ void finish_state(struct Room *ctx, struct FieldObj *enemy, EnemyFn *state)
 }
 
 /* Resets an enemy's move flags before a new move: clears the flags in unk33E, unk20D and unk20C, sets
- * the flag in unk210, sets the move state unk274 to 4, drops the sprite link, then enters state c188. */
+ * the flag in unk210, sets the move state boxHeight to 4, drops the sprite link, then enters state c188. */
 void reset_move_state(void *ctx, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 0;
@@ -4817,7 +4824,7 @@ void reset_move_state(void *ctx, struct FieldObj *obj)
     enter_state_c188(ctx, obj);
 }
 
-/* Counts the seek countdown (holdTimer, unk1D4) down one frame. When it runs out, sets unk239 to
+/* Counts the seek countdown (holdTimer, ai.timer) down one frame. When it runs out, sets animSpeed to
    0x7F and moves the enemy on to partner_seek_after_countdown. */
 void partner_seek_countdown_then_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
@@ -4860,8 +4867,9 @@ void partner_seek_after_countdown(struct Room *ctx, struct FieldObj *obj)
     obj->posY -= 0x40;
 }
 
-/* Switches an enemy into its hop phase: loads the hop record (0xB) and its hit box, makes obj_state_run_hop_phase its
- * per-frame state, starts both of its random-offset slots at setup_random_offset_state, and runs the phase once. */
+/* Switches an enemy into its hop phase: loads the hop record (0xB) and its hit box, makes
+ * obj_state_run_hop_phase its per-frame state, starts both of its random-offset slots at
+ * setup_random_offset_state, and runs the phase once. */
 void enter_hop_phase(void *ctx, struct FieldObj *ent)
 {
     EnemyFn run;
@@ -5143,7 +5151,7 @@ void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     *out = enemy_hop_wait_partner;
 }
 
-/* Hop enemy waiting between moves. Counts unk1D4 down, reloading it from Record.unk1A
+/* Hop enemy waiting between moves. Counts ai.timer down, reloading it from Record.unk1A
  * when it reaches zero. Once a partner is in sensor range it turns to the jump; when the
  * wait is over it picks one of four pauses for the next move and starts the kick. */
 void enemy_hop_wait_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
@@ -5221,7 +5229,7 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
     variant = ai->index;
     jumpHeight = *((u8 *)ai->rec + (variant + 0x34));
 
-    // Jump high enough to clear the partner's top (posZ + unk18 is the height above ground).
+    // Jump high enough to clear the partner's top (posZ + zOffset is the height above ground).
     partnerTop = partner->posZ + partner->zOffset;
     entTop = ent->posZ + ent->zOffset;
     if (entTop > partnerTop)

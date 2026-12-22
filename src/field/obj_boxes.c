@@ -27,7 +27,7 @@ struct Bits6Low
 
 extern u8 *gAttachedSpriteCodePtrTable[];
 
-/* The bottom of the unit's box: unk14, moved by unk18 while that is above 0 (or below 0 while
+/* The bottom of the unit's box: posZ, moved by zOffset while that is above 0 (or below 0 while
    unk40 is too). */
 static inline s32 obj_box_bottom(struct FieldObj *obj)
 {

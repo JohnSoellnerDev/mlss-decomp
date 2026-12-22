@@ -103,7 +103,7 @@ void obj_random_pose(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 
 /*
  * Enemy state step: moves the enemy on (advance_move_step, and the hop landing while moveHeld
- * is set). Once the move is over it picks one of its 4 waits (unk128) at random: a wait takes
+ * is set). Once the move is over it picks one of its 4 waits (wander.wait) at random: a wait takes
  * pose unk137 & 7 and counts down in tick_store; no wait goes straight on to handlers[1].
  * handlers[0] is the enemy's next state handler.
  */
@@ -158,8 +158,8 @@ void obj_pick_next_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *handle
  * Enemy state step: lines the enemy up with the active member of ctx's pair
  * (find_active_entry, else ctx byte 0x208 bit 2). Along the axis its frame
  * attribute picks (kinds 0, 2: x; others: y) it starts moving toward that
- * member and sets the next state to obj_move_to_target (unk1D6 bit 1 = moving).
- * Already level with it: unk1D6 bit 0 = lined up, and the state goes on to
+ * member and sets the next state to obj_move_to_target (ai.busy = moving).
+ * Already level with it: ai.ready = lined up, and the state goes on to
  * out[1].
  */
 void obj_find_active_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
@@ -227,9 +227,9 @@ static inline void set_bit6_flag(struct Sprite *spr, u32 v)
 }
 
 /* Starts an enemy glide: state 1, sub-slot 0, cell from the sprite's unk21 + 4, and the sprite's bit 6
-   is kept. Then one of the 4 waits (unk128) is picked at random. With a wait, handlers[0] is tick_fire
-   and the handler to go on to after the wait (unk1AC) is advance_handler_slot; unk1D6 bit 1 is set.
-   With no wait, unk1D6 bit 0 is set and cameraCentered is cleared. */
+   is kept. Then one of the 4 waits (wander.wait) is picked at random. With a wait, handlers[0] is tick_fire
+   and the handler to go on to after the wait (ai.nextHandler) is advance_handler_slot; ai.busy is set.
+   With no wait, ai.ready is set and cameraCentered is cleared. */
 void obj_begin_glide(struct Room *ctx, struct FieldObj *obj, EnemyFn *handlers)
 {
     struct Sprite *sprite;
@@ -283,9 +283,9 @@ enum Dir8
     DIR8_UP_LEFT
 };
 
-/* Picks a random entry for the enemy and a random wait from its table (unk128). A non-zero wait
+/* Picks a random entry for the enemy and a random wait from its table (wander.wait). A non-zero wait
  * makes the enemy busy: the next handler is tick_store, and the one after the wait (next[1]) is
- * kept in unk1AC. With no wait, bit 0 of unk1D6 is set, bit 1 cleared and cameraCentered too. */
+ * kept in ai.nextHandler. With no wait, bit 0 of unk1D6 is set, bit 1 cleared and cameraCentered too. */
 void obj_random_target_b(struct Room *owner, struct FieldObj *obj, EnemyFn *next)
 {
     s32 moveFlags;
@@ -312,7 +312,7 @@ void obj_random_target_b(struct Room *owner, struct FieldObj *obj, EnemyFn *next
    hero it follows (the active one, else the leader) on the axis it walks along (gFrameAttrTable by
    facing: 0/2 = x, 1 = y). The stop is the hero's coordinate when it lies within one step of
    unk34/unk38, else one step short of that. When the move is over (advance_move_step != 1), sets
-   unk1D6 bit 0, clears bit 1 and continues with the next handler (out[1]). */
+   ai.ready, clears bit 1 and continues with the next handler (out[1]). */
 void obj_move_to_target(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
 {
     u8 heroSlot;
@@ -391,10 +391,10 @@ void obj_move_to_target(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
     }
 }
 
-/* Move handler: heads straight back to where the last move started (unk1C4/unk1C6, kept in
- * unk1B8/unk1BA) at a random one of the four speeds in unk100, with its palette from unk108 on the
- * sprite and in unk239. Plays the move's first frame, marks it moving (unk1D6 bit 1) and continues
- * with move_step_handler. */
+/* Move handler: heads straight back to where the last move started (ai.moveFromX/ai.moveFromY, kept in
+ * ai.vecX/ai.vecY) at a random one of the four speeds in wander.speed, with its palette from wander.animSpeed
+ * on the sprite and in animSpeed. Plays the move's first frame, marks it moving (ai.busy) and continues with
+ * move_step_handler. */
 void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
 {
     s16 *backX;
@@ -427,7 +427,7 @@ void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, EnemyFn *ou
 }
 
 /* Shows and activates `anchor` and puts it on top of `obj`, unless it is hidden (active) or
-   busy (unk33C bits 1-2). Returns whether it did. */
+   busy (linkMode). Returns whether it did. */
 static inline u32 obj_try_link_anchor(struct FieldObj *anchor, struct FieldObj *obj)
 {
     u32 lock;
@@ -450,9 +450,9 @@ static inline u32 obj_try_link_anchor(struct FieldObj *anchor, struct FieldObj *
 /*
  * State: once the sprite signals its event (flags12 bit 3), apply state A, continue with
  * start_linked_state and bring out the first free of the two objects in the owner's slots after
- * this one's (owner->anchors[unk54], then [unk54 + 1]): it is shown, activated and placed on top
+ * this one's (owner->anchors[index], then [index + 1]): it is shown, activated and placed on top
  * of this object (1 px lower on the screen, 16 px above its height). Then waits 120 frames
- * (unk1D2).
+ * (ai.waitTimer).
  */
 void obj_link_sprites(struct Room *owner, struct FieldObj *obj)
 {
@@ -471,9 +471,9 @@ void obj_link_sprites(struct Room *owner, struct FieldObj *obj)
     }
 }
 
-/* Picks a random move for obj: a length from unk130, a speed and palette from unk100/unk108, and the
- * point it moves back to (unk1B8/unk1BA). side 0-3 is that side of the area; a larger value picks one
- * of the sides that still has room for the move. */
+/* Picks a random move for obj: a length from wander.length, a speed and palette from
+ * wander.speed/wander.animSpeed, and the point it moves back to (ai.vecX/ai.vecY). side 0-3 is that side of
+ * the area; a larger value picks one of the sides that still has room for the move. */
 void obj_random_offset(struct FieldObj *obj, u16 side)
 {
     struct FieldObjAi *moveBack;
@@ -623,9 +623,10 @@ void obj_random_offset_step(struct FieldObj *obj)
 }
 
 /*
- * Picks a random move: a length from unk130, a speed (and its palette) from unk100/unk108, and a new
- * facing at right angles to the current one (up or down when facing sideways, else left or right).
- * The move target is the current position moved to the area's edge in the new facing.
+ * Picks a random move: a length from wander.length, a speed (and its palette) from
+ * wander.speed/wander.animSpeed, and a new facing at right angles to the current one (up or down when facing
+ * sideways, else left or right). The move target is the current position moved to the area's edge in the new
+ * facing.
  */
 void obj_random_facing_target(struct FieldObj *obj)
 {
@@ -681,8 +682,9 @@ void obj_random_facing_target(struct FieldObj *obj)
     }
 }
 
-/* Picks a random move for obj that keeps it inside the area around center: a length from unk130, a
-   direction among the sides that still have room, and a speed and palette from unk100/unk108. */
+/* Picks a random move for obj that keeps it inside the area around center: a length from wander.length, a
+   direction among the sides that still have room, and a speed and palette from wander.speed/wander.animSpeed.
+   */
 void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
 {
     struct FieldObjAi *ai;
@@ -828,9 +830,9 @@ void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
     obj->moveSpeed = speed << 4;
 }
 
-/* Starts a straight move at unk23E speed towards (targetX, targetY), relative to the current position
+/* Starts a straight move at moveSpeed speed towards (targetX, targetY), relative to the current position
  * when mode is 1: records the start and target, sets the per-axis velocity (+-speed or 0), the heading
- * (0xFF when not moving), the move's length, and the moving flag 0x800 in unkF8. */
+ * (0xFF when not moving), the move's length, and the moving flag 0x800 in ai.thread.flags. */
 void obj_start_move_to_target(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
 {
     struct FieldObjAi *base;

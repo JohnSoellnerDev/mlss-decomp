@@ -72,8 +72,9 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
 }
 
 /* Unless disabled is set, copies the field object's sprite block with cpu_set, works out which
- * of its four tracked values changed (bit 0: tgtX/posX, bit 1: tgtY/posY, bit 2: unk3C/unk14,
- * bit 3: unk40/unk18) into flags213's dirty field, and copies the sub-object's position to unk50/unk52. */
+ * of its four tracked values changed (bit 0: tgtX/posX, bit 1: tgtY/posY, bit 2: unk3C/posZ,
+ * bit 3: unk40/zOffset) into flags213's dirty field, and copies the sub-object's position to
+ * prevSpriteX/prevSpriteY. */
 void obj_refresh_dirty(struct FieldObj *obj)
 {
     s32 dirty;
@@ -225,7 +226,7 @@ void obj_init_motion(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpe
     obj->rising = rising;
 }
 
-/* One frame of a jump (jumpFrame >= 0; -1 means not jumping): the height (unk18) rises by
+/* One frame of a jump (jumpFrame >= 0; -1 means not jumping): the height (zOffset) rises by
    velocityZ and velocityZ drops by gravity. The jump ends when the height reaches the ground,
    or, with flag 0x20 set, when it is back at the height the jump started from (clamped so the
    object does not go below the ground); the move state is then reset. */
@@ -563,7 +564,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
 
 /* Points the field object's sub sprite at the record for its facing: with a facing mode in
  * flags216 (bits 2-3: directions, bit 4: every direction drawn, as in decode_coord_mode) the
- * record and flip come from gFrameAttrTable for the facing in unk24 bits 0-2, else the sub keeps
+ * record and flip come from gFrameAttrTable for the facing in dir, else the sub keeps
  * its record, unflipped. Reloads the record when it or the flip changed, or when `force` is set. */
 void obj_sync_sub_state(struct FieldObj *obj, u8 force)
 {
@@ -932,8 +933,8 @@ void obj_load_part_shape(struct FieldObj *obj)
 }
 
 /* Sets the size (8.8 fixed point) of the contact object's first box (boxNo 0) or its second. A nonzero width,
- * depth or height is in pixels; zero takes the size from the object's part shape row, or from the 16 x 32 x 8 px
- * default when the object has no table. */
+ * depth or height is in pixels; zero takes the size from the object's part shape row, or from the 16 x 32 x 8
+ * px default when the object has no table. */
 void obj_set_part_sizes(struct FieldObj *obj, u32 boxNo, u8 width, u8 depth, u8 height)
 {
     const u8 *sizeRow = gTablePartRows[obj->sprite->banks.bits.bank];

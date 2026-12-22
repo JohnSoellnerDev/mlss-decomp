@@ -69,8 +69,8 @@ s32 obj_link_index(struct FieldObj *obj)
 }
 
 /* Steps the object's tile collision, then sets its draw position (0x1C) from its own position (posZ), plus the
- * extent of the entry it is linked to (field238 indexes entries). The link is dropped once the object reaches the
- * end of that entry. */
+ * extent of the entry it is linked to (linkIndex indexes entries). The link is dropped once the object
+ * reaches the end of that entry. */
 void update_linked_pos(struct FieldObj *obj, struct FieldObj **entries, u32 a, u32 b)
 {
     struct FieldObj *link;
@@ -97,8 +97,9 @@ void update_linked_pos(struct FieldObj *obj, struct FieldObj **entries, u32 a, u
     obj->depth = pos;
 }
 
-/* Saves the object's position (posX, posY) into 0x348/0x34C, then takes one step toward its goal when the object
- * is active (bits 0 and 11 of flags20C set) and not frozen (onTileCorners clear). Returns 1 if it moved. */
+/* Saves the object's position (posX, posY) into 0x348/0x34C, then takes one step toward its goal when the
+ * object is active (bits 0 and 11 of flags20C set) and not frozen (onTileCorners clear). Returns 1 if it
+ * moved. */
 u8 update_if_active(struct FieldObj *obj)
 {
     u8 moved = 0;
@@ -164,7 +165,7 @@ void obj_start_state(struct FieldObj *obj)
 }
 
 /* Starts state 4: sets the state bits at 0x214 to 4, gives the object sprite 0x1053 (0x103E when
- * byte54 is 0), and sets exhausted. */
+ * index is 0), and sets exhausted. */
 void obj_start_state_4(struct FieldObj *obj)
 {
     u32 spriteId;
@@ -226,8 +227,8 @@ void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
 }
 
 /* Moves an object that forwards to a child, while its active is set: unless flags2B5's low three bits are set,
- * the position advances by the velocity (ofsX242 on x, ofsY244 on y); then motion_obj_step_motion runs, unless flags2B5
- * bit 3 is set. */
+ * the position advances by the velocity (ofsX242 on x, ofsY244 on y); then motion_obj_step_motion runs,
+ * unless moveHeld is set. */
 void child_forward_obj_step_motion(struct FieldObj *obj, struct FieldObj **entries)
 {
     if (obj->active != 0)
@@ -300,11 +301,11 @@ void obj_reset_movement(struct FieldObj *obj)
 /*
  * Steps the spin-and-recover sequence obj_reset_movement starts (mode in the low 2 bits of
  * unk33E), while it is active and visible:
- *   1: spin (unk02's top bits are the facing, +0x10 a frame) until unk18 reaches 0, then face
+ *   1: spin (heading's top bits are the facing, +0x10 a frame) until zOffset reaches 0, then face
  *      0x80 and wait 3 frames;
  *   2: wait, then wobble for 60 frames;
- *   3: unk23A wobbles 0, -1, 0, +1; at the end everything obj_reset_movement saved is put back
- *      (0x20D bit 5, unk02, the 3-bit state in unk33D or state214) and the sequence ends.
+ *   3: spriteOfsX wobbles 0, -1, 0, +1; at the end everything obj_reset_movement saved is put back
+ *      (0x20D bit 5, heading, the 3-bit state in unk33D or state214) and the sequence ends.
  */
 void obj_update_mode(struct FieldObj *obj)
 {

@@ -48,7 +48,7 @@ void obj_alloc_entry(struct FieldObj *obj, u8 mode);
 void obj_request_entry(struct FieldObj *obj, u32 spriteKey);
 u32 obj_angle_to_saved_pos(struct FieldObj *obj);
 void obj_reset_move_state(struct FieldObj *obj);
-void obj_set_motion_params(struct FieldObj *obj, u16 speed, u32 unk262, u32 unk264, u32 unk266);
+void obj_set_motion_params(struct FieldObj *obj, u16 speed, u32 airSpeed, u32 jumpSpeed, u32 gravity);
 void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, u32 addOffset);
 void obj_sync_sprite_link(struct FieldObj *obj);
 void obj_set_base_table(struct FieldObj *obj, u32 flags);

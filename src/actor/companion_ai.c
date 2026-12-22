@@ -81,7 +81,7 @@ void enemy_seek_partner_axis_alt(struct Room *owner, struct FieldObj *ent, Enemy
     }
 }
 
-/* Returns whether the active party member is within the enemy's reach: needs unk1D8 bit 0 (a member
+/* Returns whether the active party member is within the enemy's reach: needs ai.broInReach (a member
  * is in its zone, set_box_flag_1d8) and bit 1, then checks the member against a box around the
  * enemy reaching sensor[8]/[9]/[10]/[11] tiles left/up/right/down. */
 u8 entry_box_check(struct Room *owner, struct FieldObj *ent)
@@ -140,7 +140,7 @@ void enemy_pick_entry_sprite(struct Room *owner, struct FieldObj *ent, EnemyFn *
     stateOut[1] = start_handler_acfd;
 }
 
-/* An enemy in follow mode (unk1D6 bit 4) hops toward its owner's party member, the one it is
+/* An enemy in follow mode (ai.bit4) hops toward its owner's party member, the one it is
    following, once its sprite is in the follow pose (bit 3). It sets its home position, aims a
    jump at the partner at the record's speed, and switches its sprite to the hop animation.
    Outside follow mode it walks its path, and when the path ends it turns to aim. */
@@ -207,8 +207,8 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
 }
 
 /* Enemy state: start a fall onto a bro. Takes the active bro (or the one owner->playerSteers
- * names), remembers the enemy's current height (posZ + unk18) in unk2C4, aims the fall at sensor[4]
- * pixels above that bro's posZ (unk2D4), takes the fall speed from the picked variant's u16 at
+ * names), remembers the enemy's current height (posZ + zOffset) in moveStartZ, aims the fall at sensor[4]
+ * pixels above that bro's posZ (moveDestZ), takes the fall speed from the picked variant's u16 at
  * rec + 0x14, sets movement mode 4 and goes on to behavior_fall_step. */
 void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
@@ -244,9 +244,9 @@ void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *state
 struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
                            SlotFlagArg adjust, SlotFlagArg flag);
 
-/* Starts a tile-by-tile move of enemy ent toward the active party member: a step of the record's speed along the
- * direction to him, or straight to him when the tile in front of the enemy is blocked. Sets the state to step
- * the move. */
+/* Starts a tile-by-tile move of enemy ent toward the active party member: a step of the record's speed along
+ * the direction to him, or straight to him when the tile in front of the enemy is blocked. Sets the state to
+ * step the move. */
 void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai;
@@ -577,7 +577,7 @@ void enemy_land_wait_sprite(struct Room *parent, struct FieldObj *obj)
 }
 
 // Hop toward the target, one frame: the height (dz) moves by zspeed toward zNextAdj and zspeed
-// drops by stepLen. Once falling: fire state hook 6 (once, unk1D6 bit 4), and on landing
+// drops by stepLen. Once falling: fire state hook 6 (once, ai.bit4), and on landing
 // (dz <= 4 px) go to state 0xC when the spot is blocked, else state 7. Meanwhile x/y move by the
 // object's own velocity plus a quarter of the target's, so it leads a moving target.
 void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
@@ -640,11 +640,11 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
     obj->posY += vy + (targetVy >> 2);
 }
 
-/* State 7, after a hop lands: plays out the landing animation. In phase 1 the unk20C bits 5-7
- * are cleared from animation frame 3 on, and when frame 4 or later ends the sprite is set up for
- * state 8 and phase 0 starts. In phase 0 the bits are set again from frame 1 on; when frame 3 or
- * later ends, the mode's low 3 bits are cleared and the object goes to state 0 (idle) if
- * point_in_box finds it in its 0x22 box, else to state 9 (walk back home). */
+/* State 7, after a hop lands: plays out the landing animation. In phase 1 the solidToBros, stoppedByBros,
+ * touchable are cleared from animation frame 3 on, and when frame 4 or later ends the sprite is set up for
+ * state 8 and phase 0 starts. In phase 0 the bits are set again from frame 1 on; when frame 3 or later ends,
+ * the mode's low 3 bits are cleared and the object goes to state 0 (idle) if point_in_box finds it in its
+ * 0x22 box, else to state 9 (walk back home). */
 void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
 {
     s16 box[8];
@@ -690,7 +690,8 @@ void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
 }
 
 /* Idle state: when the wait timer runs out, switches to state 1 if the target is in the box, otherwise
- * waits 0x28 frames and picks a random new wander move (speed and direction from the object's wander table at +0x100). */
+ * waits 0x28 frames and picks a random new wander move (speed and direction from the object's wander table at
+ * +0x100). */
 void idle_wander(struct Room *parent, struct FieldObj *obj)
 {
     u16 *wanderTab = obj->ai.params.table;
@@ -1338,8 +1339,9 @@ void reset_to_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     slot[0] = hit_active_entry;
 }
 
-/* Enemy mode 36: the enemy takes its current position as its home (homeX/Y/Z, and homeDZ from dz), clears bit 4 of
- * unk33E, and then runs with run_state_handler, its handler at 0x1A0 being reset_to_home (back to that home). */
+/* Enemy mode 36: the enemy takes its current position as its home (homeX/Y/Z, and homeDZ from dz), clears bit
+ * 4 of unk33E, and then runs with run_state_handler, its handler at 0x1A0 being reset_to_home (back to that
+ * home). */
 void entity_mode_36(struct FieldObj *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 0;
@@ -1368,9 +1370,9 @@ void advance_and_step_z(struct Room *parent, struct FieldObj *obj, EnemyFn *hand
     }
 }
 
-/* Falling enemy: applies one frame of gravity (dz loses unk2DC), clears the cell's flag bit when the cell
+/* Falling enemy: applies one frame of gravity (dz loses moveStepZ), clears the cell's flag bit when the cell
  * has it, and on the way down picks the next state: when a partner or entry box is set, seek it, otherwise
- * wander; once it reaches the ground (unk2D4), go to fall_landing_state. */
+ * wander; once it reaches the ground (moveDestZ), go to fall_landing_state. */
 void fall_landing(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     s32 unused[4];
@@ -1421,7 +1423,7 @@ void start_axis_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *handl
 }
 
 /* Idle setup for a child enemy under parent: sets bit 4 of unk33E, loads record fields 0 and the
- * hit-box words, clears byte 0x23 and sets byte 0x20 (to 0x20) of the struct at unk294, then installs
+ * hit-box words, clears byte 0x23 and sets byte 0x20 (to 0x20) of the struct at sprite, then installs
  * enemy_check_owner_box and start_axis_wander as its handlers (0x198 and 0x1A0). */
 void setup_idle_handlers(struct FieldObj *parent, struct FieldObj *obj)
 {
@@ -1453,10 +1455,10 @@ void advance_and_step_z_alt(struct Room *parent, struct FieldObj *obj, EnemyFn *
     }
 }
 
-/* Fall sub-state: lowers the enemy's height by its fall speed (unk2DC) each frame. If it hits
- * something (unk24 bits 15-16), it seeks the active partner along an axis when unk1D8 bits 0 and 1
+/* Fall sub-state: lowers the enemy's height by its fall speed (moveStepZ) each frame. If it hits
+ * something (tileContact), it seeks the active partner along an axis when ai.broInReach, ai.chasesBro
  * are both set and there is one, or else wanders again (start_axis_wander_alt). Otherwise, once it
- * reaches the landing height unk2D4, it lands (fall_landing_active_state). */
+ * reaches the landing height moveDestZ, it lands (fall_landing_active_state). */
 void fall_landing_active(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     struct
@@ -1518,7 +1520,7 @@ void start_axis_wander_alt(struct Room *parent, struct FieldObj *obj, EnemyFn *h
     *handlerSlot = walk_step_z_plain;
 }
 
-/* Resets an enemy into the run state: sets bit 4 of unk33E, resets its record fields, clears unk1D4,
+/* Resets an enemy into the run state: sets bit 4 of unk33E, resets its record fields, clears ai.timer,
  * and installs run_state_handler with enemy_move_axis as the next-state slot. */
 void reset_phase_handlers(struct FieldObj *parent, struct FieldObj *obj)
 {
@@ -1567,7 +1569,7 @@ void start_fall_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *st
     *stateOut = fall_landing_check_1d8;
 }
 
-/* Enemy state: clears "lined up" (unk1D6 bit 0), sets "moving" (bit 1), and makes fall_landing_entry
+/* Enemy state: clears "lined up" (ai.ready), sets "moving" (bit 1), and makes fall_landing_entry
  * the next state. */
 void fall_landing_state(struct Room *parent, struct FieldObj *obj, EnemyFn *nextState)
 {
@@ -1600,8 +1602,8 @@ void fall_landing_active_state(struct Room *parent, struct FieldObj *ent, EnemyF
 }
 
 /*
- * Falling step: applies the vertical speed (dz, minus unk2DC) and, unless the object is on the
- * ground (flags 0x18000 clear and posZ + dz still above unk2D4), picks its next function from the
+ * Falling step: applies the vertical speed (dz, minus moveStepZ) and, unless the object is on the
+ * ground (flags 0x18000 clear and posZ + dz still above moveDestZ), picks its next function from the
  * low two bits of unk1D8: enemy_seek_partner_axis_alt when both are set, otherwise start_axis_wander.
  */
 void fall_landing_check_1d8(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
@@ -1635,10 +1637,10 @@ void fall_landing_check_1d8(struct Room *parent, struct FieldObj *obj, EnemyFn *
     }
 }
 
-/* AI handler while the enemy falls (dz drops by unk2DC each frame). It lands once unk24 has a bit of
+/* AI handler while the enemy falls (dz drops by moveStepZ each frame). It lands once unk24 has a bit of
  * 0x18000 set, or once it is no more than 0x2D pixels above the owner's active hero; it then chases
  * that hero if it is in its sensor box (entry_box_check) or else wanders. With no active hero it
- * clears its hero-in-area flag (unk1D8 bit 0) and keeps falling. */
+ * clears its hero-in-area flag (ai.broInReach) and keeps falling. */
 void fall_landing_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
 {
     u8 heroIdx;
@@ -1678,9 +1680,9 @@ void fall_landing_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextH
 }
 
 /* Landing check of a falling enemy (the _alt variant of fall_landing_check_1d8): applies one frame of
- * gravity (dz loses unk2DC) and clears the cell's flag bit when the cell has it. Once the enemy has
- * reached its floor (unk2D4), it picks the next state: chase its partner (enemy_seek_partner_axis) when
- * unk1D8 bits 0 and 1 are both set, otherwise wander (start_axis_wander_alt). */
+ * gravity (dz loses moveStepZ) and clears the cell's flag bit when the cell has it. Once the enemy has
+ * reached its floor (moveDestZ), it picks the next state: chase its partner (enemy_seek_partner_axis) when
+ * ai.broInReach, ai.chasesBro are both set, otherwise wander (start_axis_wander_alt). */
 void fall_landing_check_1d8_alt(struct Room *parent, struct FieldObj *ent, EnemyFn *stateOut)
 {
     s32 dz;
@@ -1712,7 +1714,7 @@ void fall_landing_check_1d8_alt(struct Room *parent, struct FieldObj *ent, Enemy
     }
 }
 
-/* Snaps the object linked to ent (its unk344) onto ent's position, and sets the link flags it needs
+/* Snaps the object linked to ent (its body) onto ent's position, and sets the link flags it needs
    to be carried along with ent. */
 void snap_to_linked(struct FieldObj *ent)
 {
@@ -2101,7 +2103,7 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
     }
 }
 
-/* Launches obj's child object (obj->unk344) in obj's facing direction: gives it a speed picked at
+/* Launches obj's child object (its body) in obj's facing direction: gives it a speed picked at
  * random from obj's table, places it in front of obj, then hands over to ai_dash_step, which moves
  * it until it hits something. */
 void ai_start_dash(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
@@ -2175,7 +2177,7 @@ void ai_start_dash(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
     *slot = ai_dash_step;
 }
 
-/* AI state after ai_start_dash: moves obj's projectile (obj->unk344) by its speed each frame
+/* AI state after ai_start_dash: moves obj's projectile (its body) by its speed each frame
  * (obj's state bits clear once obj's cell flags the end of its animation). When the projectile is
  * hidden, its hit check (method at +0x68 of its class) reports a hit, it is flagged in unk24 or it
  * leaves the active layers, it is hidden and unlinked, obj's allowsActions is set and the AI goes
@@ -2208,7 +2210,7 @@ void ai_dash_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     *slot = slot[1];
 }
 
-/* AI state: launches obj's projectile (obj->unk344) straight up. It is shown and linked, placed 3 px
+/* AI state: launches obj's projectile (its body) straight up. It is shown and linked, placed 3 px
  * in front of obj (behind when obj's cell is flipped) and 0x19 above it, given a rise speed picked at
  * random from obj's parameter table (u16s at +0x38) and record 0xE; obj's cell plays mode 1 and
  * ai_airborne follows the projectile from there. */
@@ -2257,7 +2259,7 @@ void ai_start_hop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     *slot = ai_airborne;
 }
 
-/* AI state after ai_start_hop: obj's projectile (obj->unk344) rises by its unk2DC each frame, and
+/* AI state after ai_start_hop: obj's projectile (its body) rises by its moveStepZ each frame, and
  * obj's cell gets state 6 once its timer runs out. When the projectile is gone (hidden, flagged in
  * byte 0x25, off the active layers, 0xF0 above the higher of the two heroes, or off screen
  * vertically), it is unlinked, a random wait from obj's parameter table (u8s at +0x3C) is set, and
@@ -2315,7 +2317,7 @@ void ai_airborne(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     }
 }
 
-/* AI state: drop obj's projectile (obj->unk344) on the active hero. It starts 0xF0 above the spot
+/* AI state: drop obj's projectile (its body) on the active hero. It starts 0xF0 above the spot
  * the hero will reach in 24 frames, or the spot 24 frames behind when there's no floor to land on
  * ahead; with no active hero, 0x20 to obj's right. Fall speed and gravity are picked at random
  * from obj's parameter table, then ai_hop_fall runs the fall. */
@@ -2390,10 +2392,10 @@ void ai_leap_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     *slot = ai_hop_fall;
 }
 
-/* AI state after ai_leap_to_target: while obj's projectile (obj->unk344) is shown, it falls by its
- * fall speed (unk248) each frame, the speed growing by its gravity (unk2DC); on reaching the
+/* AI state after ai_leap_to_target: while obj's projectile (its body) is shown, it falls by its
+ * fall speed (gravity) each frame, the speed growing by its gravity (moveStepZ); on reaching the
  * ground it is hidden and gets event 2 through its vtable's entry at +0x80. Once it is hidden and
- * its sequence (unk212 bits 7-8) has ended, it goes back to obj's position, is unlinked, and the
+ * its sequence (blinkMode) has ended, it goes back to obj's position, is unlinked, and the
  * AI goes on to the state saved in slot[2]. */
 void ai_hop_fall(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
 {
@@ -2500,7 +2502,7 @@ void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 }
 
 /* AI state after ai_seek_target's jump: waits for both motions started with obj_set_motion_a/_b to
-   end (flags 0x2B5 bits 4-5 and 6-7), noting each in flags1D6 bits 2 and 3. Once both are done the
+   end (flags 0x2B5 bits 4-5 and 6-7), noting each in ai.bit2, ai.bit3. Once both are done the
    object turns its flags 0x20C bits 5-7 and 0x20D bit 2 back on, gets a 0xE00 x 0x100 x 0x800 box
    and goes on to ai_choose_move_target. */
 void ai_check_flags_c0(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
@@ -2983,7 +2985,7 @@ void setup_linked_d3cd(void *parent, struct FieldObj *obj)
 }
 
 /* Sets up a companion as a linked random walker (the walking sibling of setup_linked_d3cd): sets flags33E
- * bit 4, clears its record fields, sets flags33D bit 3, snaps it to the linked spot, and points its
+ * bit 4, clears its record fields, sets hidesBodyForBattle, snaps it to the linked spot, and points its
  * state handler at run_state_handler and its two face handlers at random_cell_walk. `parent` is not used
  * here. */
 void setup_linked_ced5(void *parent, struct FieldObj *obj)
@@ -3296,7 +3298,7 @@ void enter_idle_wait(struct FieldObj *obj, EnemyFn *handlers)
 
 /* Puts a companion's child in AI state 4 with sprite anim 0x10, reloads its sprite with record 8,
  * gives both of its size triples (size272-276 and size278-27C) 0x800 x 0x600 x 0x600, and sets
- * stoppedByTiles and hasShadow while clearing flags20D bits 2 and 5 and activeOffscreen. */
+ * stoppedByTiles and hasShadow while clearing allowsActions and airborne and activeOffscreen. */
 void init_size_and_pose(struct FieldObj *obj)
 {
     struct Sprite **sprp;

@@ -74,7 +74,7 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
 /*
  * Enemy state after enemy_move_axis: until the landing flag (+0x1D6 bit 0) is set, steps the lunge
  * (step_pos_xyz); when it ends, sets the floor height (sensor[4] pixels) and the fall speed (the
- * picked entry's u16 at params + 0x28) and sets the flag. Then drops the height unk18 by zspeed
+ * picked entry's u16 at params + 0x28) and sets the flag. Then drops the height zOffset by zspeed
  * each frame; on reaching the floor it either lunges again or hops to its partner, at random.
  */
 void enemy_fall_landing_step(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
@@ -94,7 +94,7 @@ void enemy_fall_landing_step(struct Room *owner, struct FieldObj *ent, EnemyFn *
         moving = step_pos_xyz(ent);
         if (moving == 0)
         {
-            /* unk2D4: floor height, 24.8 fixed point */
+            /* moveDestZ: floor height, 24.8 fixed point */
             ent->moveDestZ = (u16)sensor[4] << 8;
             ent->moveStepZ = table[ent->ai.index + WANDER_WAIT];
             ent->state = 1;
@@ -179,7 +179,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
  * (rec + 0x32, one u16 per index) and it always goes back to enemy_move_axis. Until the
  * landing flag (+0x1D6 bit 0) is set, steps the lunge (step_pos_xyz); when it ends, sets the
  * floor height (sensor[4] pixels) and the fall speed and sets the flag. Then drops the height
- * unk18 by zspeed each frame until it reaches the floor.
+ * zOffset by zspeed each frame until it reaches the floor.
  */
 void enemy_state_step_xyz(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
@@ -198,7 +198,7 @@ void enemy_state_step_xyz(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
         moving = step_pos_xyz(ent);
         if (moving == 0)
         {
-            /* unk2D4: floor height, 24.8 fixed point */
+            /* moveDestZ: floor height, 24.8 fixed point */
             ent->moveDestZ = (u16)sensor[4] << 8;
             ent->moveStepZ = *(u16 *)((u8 *)rec + ent->ai.index * 2 + 0x32);
             ent->state = 1;
@@ -221,10 +221,10 @@ void enemy_state_step_xyz(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     }
 }
 
-/* Per-frame enemy update: draws the sprite with 0x40 while unk1D8 bit 1 is set (0x20 otherwise),
+/* Per-frame enemy update: draws the sprite with 0x40 while ai.chasesBro is set (0x20 otherwise),
  * refreshes the "bro inside the enemy's box" bit 0 (set_box_flag_1d8), sets bit 1 when a bro has
  * state 4 (bro 0 only while bits 1 and 2 are clear) and a bro is active, clears it again once both
- * bros are at height 0, then runs the current state handler (unk1A0[0], the Ai's slot 0x148). */
+ * bros are at height 0, then runs the current state handler (ai.handler[0], the Ai's slot 0x148). */
 void enemy_update_draw_flags(struct Room *owner, struct FieldObj *ent)
 {
     struct FieldObjAi *ai;
@@ -291,7 +291,7 @@ void set_box_flag_1d8(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOu
 }
 
 /* Enemy state: starts a slow fall (1 px a frame, sprite mode 4). It remembers its current height
-   (posZ + unk18) in unk2C4 and picks where the fall ends (unk2D4, compared with posZ + unk18): with
+   (posZ + zOffset) in moveStartZ and picks where the fall ends (moveDestZ, compared with posZ + zOffset): with
    a 3% chance at height 0x1800, otherwise 0x2400 (36 px) below where it is now. Clears the landing
    flag (+0x1D6 bit 0), sets bit 1 and goes on in fall_landing_active. */
 void enemy_start_fall(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
@@ -318,8 +318,8 @@ void enemy_start_fall(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOu
 }
 
 /* Enemy state: drop the height by zspeed each frame. When the enemy touches something
- * (unk24 bits 15-16), or comes within 0x2D00 of the active bro's height, pick the next state:
- * chase that bro (enemy_seek_partner_axis) if unk1D8 bit 0 (the bro is inside the enemy's box,
+ * (tileContact), or comes within 0x2D00 of the active bro's height, pick the next state:
+ * chase that bro (enemy_seek_partner_axis) if ai.broInReach (the bro is inside the enemy's box,
  * see set_box_flag_1d8) and bit 1 are both set, otherwise wander (start_axis_wander_alt).
  * With no active bro the in-box flag is cleared and the fall goes on. */
 void fall_landing_pick_1d8(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
@@ -471,8 +471,8 @@ void enemy_check_owner_box(struct Room *owner, struct FieldObj *ent)
 }
 
 /* Enemy state: enemy_start_fall, but the fall goes on in fall_landing. Starts a slow fall (1 px a
-   frame, sprite mode 4), remembers its current height (posZ + unk18) in unk2C4 and picks where the
-   fall ends (unk2D4): with a 3% chance at height 0x1800, otherwise 0x2400 (36 px) below where it is
+   frame, sprite mode 4), remembers its current height (posZ + zOffset) in moveStartZ and picks where the
+   fall ends (moveDestZ): with a 3% chance at height 0x1800, otherwise 0x2400 (36 px) below where it is
    now. Clears the landing flag (+0x1D6 bit 0) and sets bit 1. */
 void enemy_start_fall_alt(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {

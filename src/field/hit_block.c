@@ -32,7 +32,7 @@ static inline void block_reset_hits(struct FieldObj *obj)
 
 /* Constructs an object of class gObjStateClass: the base object (obj_init, loading definition def
  * unless it is -1), then clears its state flags, sets the mask bits 1-8, timer340 to 1 and leaves
- * it without a hit block (unk344 -1) or pending sprite. Returns obj. */
+ * it without a hit block (body -1) or pending sprite. Returns obj. */
 struct FieldObj *obj_init_state(struct FieldObj *obj, u32 def, u32 index)
 {
     obj_init(obj, def, index);
@@ -379,7 +379,7 @@ void obj_step_anim(struct FieldObj *obj, u32 frame)
     }
 }
 
-/* While the object's timer (timer340) is running, clears its flag byte unk23B and the mid field of
+/* While the object's timer (timer340) is running, clears its flag byte spriteOfsY and the mid field of
  * unk33E. Once the timer has run out, nothing changes. */
 void obj_clear_mask_if_timer(struct FieldObj *obj)
 {
@@ -391,7 +391,7 @@ void obj_clear_mask_if_timer(struct FieldObj *obj)
 }
 
 /* Script init for an object: sets visible (the sprite follows x and y), queues the object's
- * sprite for a refresh (obj_queue_update) and sets unk23D to 7. */
+ * sprite for a refresh (obj_queue_update) and sets shadow to 7. */
 void script_init_obj_refresh_sprite(struct FieldObj *obj)
 {
     obj->visible = 1;

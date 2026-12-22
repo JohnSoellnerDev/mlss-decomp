@@ -228,7 +228,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
 /*
  * State that starts the move out of the zone: the sprite stretches back to full width (0x100)
  * over one of four random durations, then the object is set to zone_move_handler. Its
- * flags20C bits 5-7 are set for the whole move.
+ * solidToBros, stoppedByBros, touchable are set for the whole move.
  */
 void enter_zone_move(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot)
 {
@@ -995,7 +995,7 @@ void obj_place_linked(struct FieldObj *obj, u8 alt)
     obj_set_sprite_link(linked, 1);
 }
 
-/* Scale for the box depth (unk276) of a cell at `depth` (cell->scaleY6): the first of the three band
+/* Scale for the box depth (boxDepth) of a cell at `depth` (cell->scaleY6): the first of the three band
  * tables (see depth_scale_b). Bands end at depths 208, 256, 304, 352, 400, 448 and 512; deeper gives 0. */
 u32 depth_scale_a(s16 depth)
 {
@@ -1086,9 +1086,9 @@ u32 obj_near(struct FieldObj *self, struct FieldObj *other)
     return hit;
 }
 
-/* Sets an object up as an AI-driven walker: flags33E bit 4 on, its linked object's allowsActions off,
- * its record fields reset and the linked object initialised, then flags33D bit 3 on and its index and
- * flags1D6 bit 0 cleared; its handlers become run_state_handler, start_wander_b and obj_seek_entry. */
+/* Sets an object up as an AI-driven walker: startsWithBody on, its linked object's allowsActions off,
+ * its record fields reset and the linked object initialised, then hidesBodyForBattle on and its index and
+ * ai.ready cleared; its handlers become run_state_handler, start_wander_b and obj_seek_entry. */
 void obj_init_ai(s32 unused, struct FieldObj *obj)
 {
     struct FieldObj **linkSlot;
@@ -1113,7 +1113,7 @@ static inline u32 obj_facing(struct FieldObj *obj)
 }
 struct Room;
 
-/* Halts the object: clears its seq mid2 bits and unk2B4, then hands it to the zone entry handler when
+/* Halts the object: clears its seq mid2 bits and blinkTimer, then hands it to the zone entry handler when
  * entry is nonzero, or to the zone move handler when entry is 0. */
 void obj_halt(struct FieldObj *obj, u8 entry)
 {
