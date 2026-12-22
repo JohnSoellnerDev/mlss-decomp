@@ -2071,7 +2071,7 @@ u32 obj_set_bit2_f9(struct ScriptTask *owner, void *unused, u32 *args)
 }
 
 /* Script command: sets the event flag of row args[0] in the current map's layer 3 change list
-   (gLayer3Table, picked by map variant gAreaLayerCfg[0xA]) to the byte at args + 4. The flag is
+   (gLayer3Table, picked by map variant gAreaLayerCfg.changeSet) to the byte at args + 4. The flag is
    0x720 + the row's flags field (bits 0-14). Returns 1. */
 u32 set_flag_from_row(void *unused0, void *unused1, s32 *args)
 {
@@ -2081,7 +2081,7 @@ u32 set_flag_from_row(void *unused0, void *unused1, s32 *args)
     u32 index;
     u32 flags;
     u32 flag;
-    entry = &layer3Table[gAreaLayerCfg[0xA]];
+    entry = &layer3Table[gAreaLayerCfg.changeSet];
     index = args[0];
     row = (u8 *)entry->list;
     flags = *(u16 *)(row + index * 20 + 0x10);

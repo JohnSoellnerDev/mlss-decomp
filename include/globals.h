@@ -93,7 +93,7 @@ extern void (*gSpriteThirdRoutine)();
 extern u32 gSpriteCmdHandlers[];
 /* Bit i set: sprite-command handler i (gSpriteCmdHandlers[i]) has been loaded into its own heap block. */
 extern u8 gSpriteHandlerMask;
-extern u8 gAreaLayerCfg[];
+extern struct AreaEntry gAreaLayerCfg;
 extern u16 *gBg3GradientColors;
 extern u16 *gBg3GradientLines;
 extern struct SplinePath *gBuildAnimRecord;

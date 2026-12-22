@@ -399,7 +399,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)];
         obj->area = &gAreaEntryTable[obj->room];
         {
-            u32 areaFlags = obj->area->flags2;
+            u32 areaFlags = obj->area->flags;
             u32 bit = (areaFlags >> 4) & 1;
 
             obj->underwater = bit;
