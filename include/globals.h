@@ -59,9 +59,9 @@ extern struct ScreenTimer *gCurObj;
 extern void (*gSpriteSortRoutine)(struct OamNode *first, struct OamNode *last);
 extern u16 *(*gSpriteEmitRoutine)(struct OamNode *list, u16 *oam);
 extern void (*gSpriteThirdRoutine)(struct OamNode *nodes, u32 count);
-/* SPRITE_CMD_HANDLER_COUNT sprite-command handlers, Thumb addresses (block + 1), called by
- * the sprite script interpreter in gfx/line_draw.c. */
-extern u32 gSpriteCmdHandlers[];
+/* The routines that draw the parts of a cell (DrawPartsFn), by the format of the parts */
+extern struct OamNode *(*gSpriteCmdHandlers[])(struct OamNode *node, struct Sprite *obj, u8 **cells,
+                                               s32 count, u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn);
 /* Bit i set: sprite-command handler i (gSpriteCmdHandlers[i]) has been loaded into its own heap block. */
 extern u8 gSpriteHandlerMask;
 extern struct AreaEntry gAreaLayerCfg;

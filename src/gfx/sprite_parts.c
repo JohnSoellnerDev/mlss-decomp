@@ -27,7 +27,7 @@ extern u8 gHeapTagSpriteBuffers[];
 #define SPRITE_PASS_HOOK_END (serial_routine_a - 0xD4) /* = sprite_emit_hook, 0x080008B8 */
 #define SPRITE_EMIT_HOOK_END (gRamRoutinesRomEnd - 0x200)  /* = sprite_hook_c, 0x080008F0 */
 #define SPRITE_HOOK_C_END serial_routine_b             /* 0x08000914 */
-extern u32 gRomDefaults[];
+extern DrawPartsFn *const gRomDefaults[]; /* the drawing routines in the ROM, by the format they draw */
 extern u16 gRomAllocSizes[];
 extern const u8 *gRomAllocTags[];
 
@@ -49,14 +49,14 @@ void setup_sprite_buffers(u8 mask)
     CpuCopy32(sprite_emit_hook, gSpriteEmitRoutine, ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END));
     gSpriteThirdRoutine = (void *)(gSpriteEmitRoutine + ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END));
     CpuCopy32(sprite_hook_c, gSpriteThirdRoutine, ROUTINE_SIZE(sprite_hook_c, SPRITE_HOOK_C_END));
-    CpuFill32(0, gSpriteCmdHandlers, 0x18);
-    for (i = 0; i < 6; i++)
+    CpuFill32(0, gSpriteCmdHandlers, SPRITE_CMD_HANDLER_COUNT * 4);
+    for (i = 0; i < SPRITE_CMD_HANDLER_COUNT; i++)
     {
         if ((mask >> i) & 1)
         {
-            gSpriteCmdHandlers[i] = (u32)heap_alloc_raw(0, gRomAllocSizes[i], gRomAllocTags[i]);
-            CpuCopy32((void *)gRomDefaults[i], (void *)gSpriteCmdHandlers[i], gRomAllocSizes[i]);
-            gSpriteCmdHandlers[i] = gSpriteCmdHandlers[i] + 1;
+            gSpriteCmdHandlers[i] = heap_alloc_raw(0, gRomAllocSizes[i], gRomAllocTags[i]);
+            CpuCopy32(gRomDefaults[i], gSpriteCmdHandlers[i], gRomAllocSizes[i]);
+            gSpriteCmdHandlers[i] = (DrawPartsFn *)((u8 *)gSpriteCmdHandlers[i] + THUMB_BIT);
         }
         else
         {
@@ -382,8 +382,6 @@ struct GfxAffineSrc
     u16 pad;
 };
 
-typedef struct OamNode *(*GfxSpriteCmdFn)(struct OamNode *node, struct Sprite *obj, u8 **cur, s32 arg,
-                                          u8 *endp, s32 *slots, s32 slot, u8 *count);
 typedef s32 (*MathDivFn)(s32 num, s32 den);
 
 /* Writes the affine matrix of `aff` to `oam` and divides its entries by the object's shrink
@@ -555,8 +553,7 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
             cmd = cur;
             *(s32 *)slots = -1;
             obj->oamNodes = node;
-            node =
-                ((GfxSpriteCmdFn)gSpriteCmdHandlers[op])(node, obj, &cmd, n, endp, (s32 *)slots, slot, count);
+            node = gSpriteCmdHandlers[op](node, obj, &cmd, n, endp, slots, slot, count);
             cur = cmd;
 
             if (!obj->gfx.bits.sharesAffine)
@@ -622,13 +619,48 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
 
 extern const u8 gOamSizeTable[];
 
+/* The parts of a cell come in six formats, one for each of the drawing routines below. Offsets are
+ * from the origin of the sprite. The low bits of the matrix number double as the part's own mirroring (bit 0 left-right, bit 1
+ * upside down) when it does not bring a matrix. */
+
+/* Format 0: the three OBJ attributes themselves */
+struct OamPart6
+{
+    s8 y;
+    u8 attr0High; /* bits 0-1: affine mode, 2-3: OBJ mode, 4: mosaic, 5: 256 colours, 6-7: shape */
+    u8 x;
+    u8 attr1High; /* bit 0: sign of x, 1-5: matrix (or 4-5: mirroring), 6-7: size */
+    u8 tile;
+    u8 attr2High; /* bits 0-1: high bits of the tile, 2-3: priority, 4-7: palette */
+} __attribute__((packed));
+
+/* Format 1 */
+struct OamPart5
+{
+    s8 dx;
+    s8 dy;
+    u8 form; /* bits 0-3: matrix (or 2-3: mirroring), 4-7: palette */
+    u8 tile;
+    u8 flags; /* bit 0: high bit of the tile, 1: second priority, 2-3: affine mode, 4-5: size, 6-7: shape */
+} __attribute__((packed));
+
+/* Formats 2 and 3 */
 struct OamPart
 {
     s8 dx;
     s8 dy;
     u8 tile;
-    u8 flags;
+    u8 flags; /* bits 0-1: palette (format 3: high bit of the tile, second priority), 2-3: mirroring, 4-5: size,
+                 6-7: shape */
 };
+
+/* Formats 4 and 5 */
+struct OamPart3
+{
+    u8 x; /* bits 0-5: offset, 6-7: shape */
+    u8 y; /* bits 0-5: offset, 6-7: size */
+    u8 tile; /* format 4: bit 7: mirrored left-right */
+} __attribute__((packed));
 
 /* The lowest bit of v's low byte is clear. */
 static inline u32 low_byte_bit_clear(s32 v)
@@ -776,74 +808,58 @@ static inline void collect_palettes(u16 *slots, struct Sprite *obj)
         palette <<= 12;                  \
     }
 
-struct OamPart6
+/* Draws parts of format 0 (see OamPart6). */
+struct OamNode *draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
+                                s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
-    s8 y;
-    u8 flags1;
-    u8 x;
-    u8 byte3;
-    u8 tile;
-    u8 byte5;
-};
-
-u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 count, u8 *tilePtr,
-                    s8 *slotTable, u32 slotNext, u8 *ctr)
-{
-    u16 pal[16];
-    u8 prioTab[4];
+    u16 palettes[16];
+    u8 priorities[4];
     s32 mode;
-    s32 prio;
     struct OamPart6 *part;
-    s32 index;
-    s32 sub;
+    s32 i;
+    s32 partMode;
     s32 affine;
-    s32 slotIdx;
+    s32 mirror;
     s32 w, h, dx, dy;
-    const u8 *sz;
-    s32 a0;
-    s32 palIdx;
+    const u8 *size;
+    s32 attr0;
+    s32 palette;
     s32 tile;
 
-    collect_palettes(pal, obj);
-
+    collect_palettes(palettes, obj);
     FIND_AFFINE_MODE(mode, obj)
 
-    prioTab[0] = obj->priority.bits.prio0;
-    prioTab[1] = obj->priority.bits.prio1;
-    prioTab[2] = obj->priority.bits.prio2;
-    prioTab[3] = obj->priority.bits.prio3;
+    priorities[0] = obj->priority.bits.prio0;
+    priorities[1] = obj->priority.bits.prio1;
+    priorities[2] = obj->priority.bits.prio2;
+    priorities[3] = obj->priority.bits.prio3;
 
-    part = (struct OamPart6 *)*stream;
-    index = 0;
+    part = (struct OamPart6 *)*cells;
 
-    while (index < count)
+    for (i = 0; i < count; i++, part++)
     {
         union
         {
             u8 v;
         } __attribute__((packed)) f1;
 
-        sub = part->flags1 & 3;
-        affine = 3;
-        f1.v = part->flags1;
-        if (mode != 3)
+        partMode = part->attr0High & 3;
+        affine = AFFINE_DOUBLE;
+        f1.v = part->attr0High;
+        if (mode != AFFINE_DOUBLE)
         {
             affine = mode;
-            if (sub != 0)
-            {
-                affine = sub;
-            }
+            if (partMode != AFFINE_OFF)
+                affine = partMode;
         }
-        sz = gOamSizeTable + (((f1.v >> 6) << 3) + ((part->byte3 >> 6) << 1));
-        w = sz[0];
-        h = sz[1];
+        size = gOamSizeTable + (((f1.v >> 6) << 3) + ((part->attr1High >> 6) << 1));
+        w = size[0];
+        h = size[1];
         dx = part->x;
-        if (part->byte3 & 1)
-        {
-            dx |= 0xFFFFFF00;
-        }
+        if (part->attr1High & 1)
+            dx |= ~0xFF;
         dy = part->y;
-        if (sub == 3)
+        if (partMode == AFFINE_DOUBLE)
         {
             dx += w / 2;
             dy += h / 2;
@@ -854,192 +870,144 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
         {
             s32 prioBits;
             struct OamNode *oam;
-            s32 key;
-            prio = prioTab[(part->byte5 >> 2) & 3];
-            prioBits = prio << 10;
-            key = (prio << 30) | (obj->depth << 14);
-            key = key | (*ctr << 7);
-            key = key | index;
-            node->key = key;
-            (*ctr)++;
 
-            if (affine != 0 && sub == 0)
+            prioBits = priorities[(part->attr2High >> 2) & 3] << 10;
+            node->key = (prioBits << 20) | (obj->depth << 14) | (*drawn << 7) | i;
+            (*drawn)++;
+
+            if (affine != AFFINE_OFF && partMode == AFFINE_OFF)
             {
-                slotIdx = (part->byte3 >> 4) & 3;
-                slotIdx ^= obj->oam.bits.flipX | (obj->oam.bits.flipY << 1);
-                CLAIM_AFFINE_SLOT(obj, slotTable, slotIdx, slotNext)
+                mirror = ((part->attr1High >> 4) & 3) ^ (obj->oam.bits.flipX | (obj->oam.bits.flipY << 1));
+                CLAIM_AFFINE_SLOT(obj, matrices, mirror, nextMatrix)
             }
 
             node->attr3 = 0;
             oam = node;
             if (obj->oam.bits.objMode != 0)
             {
-                a0 = obj->oam.bits.objMode << 10;
-                f1.v = part->flags1;
+                attr0 = obj->oam.bits.objMode << 10;
+                f1.v = part->attr0High;
             }
             else
             {
-                f1.v = part->flags1;
-                a0 = (f1.v & 0xC) << 8;
+                f1.v = part->attr0High;
+                attr0 = (f1.v & 0xC) << 8;
             }
-            a0 |= (((f1.v & 0xF0) | affine) << 8) | (obj->oam.bits.mosaic << 12);
-            a0 |= dy & 0xFF;
-            oam->attr0 = a0;
+            attr0 |= (((f1.v & 0xF0) | affine) << 8) | (obj->oam.bits.mosaic << 12);
+            attr0 |= dy & 0xFF;
+            oam->attr0 = attr0;
 
-            if (affine != 0)
+            if (affine != AFFINE_OFF)
             {
-                s32 size = (part->byte3 & 0xC0) << 8;
+                s32 sizeBits = (part->attr1High & 0xC0) << 8;
                 s32 x9 = dx & 0x1FF;
                 s32 rot;
-                if (sub == 0)
-                {
-                    rot = slotTable[slotIdx] << 9;
-                }
+
+                if (partMode == AFFINE_OFF)
+                    rot = matrices[mirror] << 9;
                 else
-                {
-                    rot = (obj->oam.bits.affineSlot + ((part->byte3 & 0x3E) >> 1)) << 9;
-                }
-                oam->attr1 = rot | size | x9;
+                    rot = (obj->oam.bits.affineSlot + ((part->attr1High & 0x3E) >> 1)) << 9;
+                oam->attr1 = rot | sizeBits | x9;
             }
             else
             {
-                s32 v = (part->byte3 & 0xC0) | ((part->byte3 & 0x10) ^ (obj->oam.bits.flipX << 4));
-                oam->attr1 = ((v | ((part->byte3 & 0x20) ^ (obj->oam.bits.flipY << 5))) << 8) | (dx & 0x1FF);
+                s32 v = (part->attr1High & 0xC0) | ((part->attr1High & 0x10) ^ (obj->oam.bits.flipX << 4));
+
+                oam->attr1 =
+                    ((v | ((part->attr1High & 0x20) ^ (obj->oam.bits.flipY << 5))) << 8) | (dx & 0x1FF);
             }
 
-            palIdx = part->byte5 >> 4;
-            if (tilePtr == NULL)
-            {
-                tile = part->tile | ((part->byte5 & 3) << 8);
-            }
+            palette = part->attr2High >> 4;
+            if (tiles == NULL)
+                tile = part->tile | ((part->attr2High & 3) << 8);
             else
-            {
-                tile = *tilePtr;
-            }
-            oam->attr2 = prioBits | pal[palIdx] | ((obj->vramOffset >> 5) + tile);
+                tile = *tiles;
+            oam->attr2 = prioBits | palettes[palette] | ((obj->vramOffset >> 5) + tile);
             node = node->next;
         }
 
-        if (tilePtr != NULL)
-        {
-            tilePtr++;
-        }
-        index++;
-        part = (struct OamPart6 *)((u8 *)part + 6);
+        if (tiles != NULL)
+            tiles++;
     }
 
-    *stream = (u32 *)part;
-    return (u32)node;
+    *cells = (u8 *)part;
+    return node;
 }
 
-struct OamPart5
+/* Draws parts of format 1: smaller, and the sprite decides on the OBJ mode and the mosaic. */
+struct OamNode *draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
+                                s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
-    s8 dx;
-    s8 dy;
-    u8 form;
-    u8 tile;
-    u8 flags;
-};
-
-/* Writes the OAM entries for one rec object's parts that are on screen (their sprite-sized box
-   must touch the screen): position and size from the part, the object's scale, flip, rotation
-   and palette slots, with the object's affine slots shared through slotTable. Returns the next
-   free OAM node. */
-u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 count, u8 *tilePtr,
-                    s8 *slotTable, u32 slotNext, u8 *keyCounter)
-{
-    u16 palSlots[16];
-    s32 objMode;
+    u16 palettes[16];
+    s32 mode;
     s32 prio;
     struct OamPart5 *part;
-    s32 partIndex;
-    s32 subKind;
+    s32 i;
+    s32 partMode;
     s32 affine;
-    s32 slotIdx;
-    s32 width, height, posX, posY;
-    const u8 *sizeEntry;
-    s32 attr0Val;
-    s32 palIdx;
+    s32 mirror;
+    s32 w, h, dx, dy;
+    const u8 *size;
+    s32 palette;
     s32 tile;
 
-    collect_palettes(palSlots, obj);
+    collect_palettes(palettes, obj);
+    FIND_AFFINE_MODE(mode, obj)
 
-    FIND_AFFINE_MODE(objMode, obj)
+    part = (struct OamPart5 *)*cells;
 
-    part = (struct OamPart5 *)*stream;
-    partIndex = 0;
-
-    while (partIndex < count)
+    for (i = 0; i < count; i++, part++)
     {
-        subKind = (part->flags >> 2) & 3;
-        affine = 3;
-        if (objMode != 3)
+        partMode = (part->flags >> 2) & 3;
+        if (mode == AFFINE_DOUBLE)
+            affine = AFFINE_DOUBLE;
+        else if (partMode != AFFINE_OFF)
+            affine = partMode;
+        else
+            affine = mode;
+        size = gOamSizeTable + ((part->flags >> 4) << 1);
+        w = size[0];
+        h = size[1];
+        dx = part->dx;
+        dy = part->dy;
+        if (partMode == AFFINE_DOUBLE)
         {
-            affine = objMode;
-            if (subKind != 0)
-            {
-                affine = subKind;
-            }
-        }
-        sizeEntry = gOamSizeTable + ((part->flags >> 4) << 1);
-        width = sizeEntry[0];
-        height = sizeEntry[1];
-        posX = part->dx;
-        posY = part->dy;
-        if (subKind == 3)
-        {
-            posX += width / 2;
-            posY += height / 2;
+            dx += w / 2;
+            dy += h / 2;
         }
 
-        PLACE_PART(obj, posX, posY, width, height, affine)
-        if (PART_ON_SCREEN(posX, posY, width, height))
+        PLACE_PART(obj, dx, dy, w, h, affine)
+        if (PART_ON_SCREEN(dx, dy, w, h))
         {
             struct OamNode *oam;
-            s32 key;
-            if ((part->flags >> 1) & 1)
-            {
-                prio = obj->priority.bits.prio1 << 10;
-            }
-            else
-            {
-                prio = ((u32)obj->priority.byte << 30) >> 20;
-            }
-            key = (prio << 20) | (obj->depth << 14);
-            key = key | (*keyCounter << 7);
-            key = key | partIndex;
-            node->key = key;
-            (*keyCounter)++;
 
-            if (affine != 0 && subKind == 0)
+            if ((part->flags >> 1) & 1)
+                prio = obj->priority.bits.prio1 << 10;
+            else
+                prio = ((u32)obj->priority.byte << 30) >> 20;
+            node->key = (prio << 20) | (obj->depth << 14) | (*drawn << 7) | i;
+            (*drawn)++;
+
+            if (affine != AFFINE_OFF && partMode == AFFINE_OFF)
             {
-                slotIdx = part->form >> 2;
-                slotIdx &= 3;
-                slotIdx ^= obj->oam.bits.flipX | (obj->oam.bits.flipY << 1);
-                CLAIM_AFFINE_SLOT(obj, slotTable, slotIdx, slotNext)
+                mirror = ((part->form >> 2) & 3) ^ (obj->oam.bits.flipX | (obj->oam.bits.flipY << 1));
+                CLAIM_AFFINE_SLOT(obj, matrices, mirror, nextMatrix)
             }
 
             node->attr3 = 0;
             oam = node;
-            attr0Val = obj->oam.half & 0x3C00;
-            attr0Val |= (part->flags & 0xC0) << 8;
-            attr0Val |= affine << 8;
-            attr0Val |= posY & 0xFF;
-            oam->attr0 = attr0Val;
+            oam->attr0 = (obj->oam.half & 0x3C00) | ((part->flags & 0xC0) << 8) | (affine << 8) | (dy & 0xFF);
 
-            if (affine != 0)
+            if (affine != AFFINE_OFF)
             {
                 s32 sizeBits = (part->flags & 0x30) << 10;
-                s32 xLow = posX & 0x1FF;
+                s32 xLow = dx & 0x1FF;
                 s32 rot;
-                if (subKind == 0)
-                {
-                    rot = slotTable[slotIdx];
-                }
+
+                if (partMode == AFFINE_OFF)
+                    rot = matrices[mirror];
                 else
-                {
                     rot = obj->oam.bits.affineSlot + (part->form & 0xF);
-                }
                 oam->attr1 = (rot << 9) | sizeBits | xLow;
             }
             else
@@ -1047,166 +1015,55 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 s32 sizeBits = part->flags & 0x30;
                 s32 hvFlags = (part->form & 4) ^ (obj->oam.bits.flipX << 2);
                 hvFlags |= (part->form & 8) ^ (obj->oam.bits.flipY << 3);
-                node->attr1 = ((sizeBits | hvFlags) << 10) | (posX & 0x1FF);
+                node->attr1 = ((sizeBits | hvFlags) << 10) | (dx & 0x1FF);
             }
 
-            palIdx = part->form >> 4;
-            if (tilePtr == NULL)
-            {
+            palette = part->form >> 4;
+            if (tiles == NULL)
                 tile = part->tile | ((part->flags & 1) << 8);
-            }
             else
-            {
-                tile = *tilePtr;
-            }
-            oam->attr2 = prio | palSlots[palIdx] | ((obj->vramOffset >> 5) + tile);
+                tile = *tiles;
+            oam->attr2 = prio | palettes[palette] | ((obj->vramOffset >> 5) + tile);
             node = node->next;
         }
 
-        if (tilePtr != NULL)
-        {
-            tilePtr++;
-        }
-        partIndex++;
-        part = (struct OamPart5 *)((u8 *)part + 5);
+        if (tiles != NULL)
+            tiles++;
     }
 
-    *stream = (u32 *)part;
-    return (u32)node;
+    *cells = (u8 *)part;
+    return node;
 }
 
-/* Writes the OAM entries for one sprite record's parts. The palette slots come from obj->palMask;
- * the draw mode (0 plain, 1 affine, 3 affine double-size) from the object's angle and scale; each part
- * is placed with its scale, flip and rotation, gets a sort key, and is written only when it lies on
- * screen. Returns the next free OAM node. */
-u32 draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 count, u8 *tilePtr,
-                    s8 *slotTable, u32 slotNext, u8 *ctr)
+/* Draws parts of format 2: no matrices of their own, and only the first of the priorities. */
+struct OamNode *draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
+                                s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
-    u16 palSlots[16];
-    s32 oamMode;
-    s32 prio;
-    struct OamPart *part;
-    s32 partIndex;
-    u32 partFlags;
-    s32 slotIdx;
-    s32 w, h, dx, dy;
-    const u8 *sz;
-    s32 attr0;
-    s32 palIdx;
-    s32 tile;
-
-    collect_palettes(palSlots, obj);
-
-    FIND_AFFINE_MODE_TURNED(oamMode, obj)
-
-    prio = ((u32)obj->priority.byte << 30) >> 20;
-    part = (struct OamPart *)*stream;
-    partIndex = 0;
-
-    while (partIndex < count)
-    {
-        partFlags = part->flags;
-        sz = gOamSizeTable + ((partFlags >> 4) << 1);
-        w = sz[0];
-        h = sz[1];
-        dx = part->dx;
-        dy = part->dy;
-
-        PLACE_PART(obj, dx, dy, w, h, oamMode)
-        if (PART_ON_SCREEN(dx, dy, w, h))
-        {
-            struct OamNode *oam;
-            s32 key = (prio << 20) | (obj->depth << 14);
-            key = key | (*ctr << 7);
-            key = key | partIndex;
-            node->key = key;
-            (*ctr)++;
-
-            if (oamMode != 0)
-            {
-                u8 form = partFlags >> 2;
-                slotIdx = (form & 3) ^ (obj->oam.bits.flipX | (obj->oam.bits.flipY << 1));
-                CLAIM_AFFINE_SLOT(obj, slotTable, slotIdx, slotNext)
-            }
-
-            node->attr3 = 0;
-            oam = node;
-            attr0 = obj->oam.half & 0x3C00;
-            attr0 |= (partFlags & 0xC0) << 8;
-            attr0 |= oamMode << 8;
-            attr0 |= dy & 0xFF;
-            oam->attr0 = attr0;
-
-            if (oamMode != 0)
-            {
-                s32 sizeBits = (partFlags & 0x30) << 10;
-                s32 v = sizeBits | (slotTable[slotIdx] << 9);
-                node->attr1 = v | (dx & 0x1FF);
-            }
-            else
-            {
-                s32 v = ((partFlags & 0x3C) ^ ((obj->oam.bits.flipX << 2) | (obj->oam.bits.flipY << 3)))
-                        << 10;
-                node->attr1 = v | (dx & 0x1FF);
-            }
-
-            palIdx = partFlags & 3;
-            if (tilePtr == NULL)
-            {
-                tile = part->tile;
-            }
-            else
-            {
-                tile = *tilePtr;
-            }
-            oam->attr2 = prio | palSlots[palIdx] | ((obj->vramOffset >> 5) + tile);
-            node = node->next;
-        }
-
-        if (tilePtr != NULL)
-        {
-            tilePtr++;
-        }
-        partIndex++;
-        part++;
-    }
-
-    *stream = (u32 *)part;
-    return (u32)node;
-}
-
-/* Writes the OAM entries for one rec object's parts that are on screen, all with the object's
-   single palette: position and size from the part, the object's scale, flip, rotation and
-   priority (bit 1 of the part's flags picks which of the two priority fields), with the
-   object's affine slots shared through slotTable. Returns the next free OAM node. */
-u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 count, u8 *tilePtr,
-                       s8 *slotTable, u32 slotNext, u8 *ctr)
-{
-    s32 palBits;
+    u16 palettes[16];
     s32 mode;
     s32 prio;
     struct OamPart *part;
-    s32 index;
+    s32 i;
     u32 flags;
-    s32 slotIdx;
+    s32 mirror;
     s32 w, h, dx, dy;
-    const u8 *sz;
+    const u8 *size;
     s32 attr0;
+    s32 palette;
     s32 tile;
 
-    FIND_ONLY_PALETTE(palBits, obj)
-
+    collect_palettes(palettes, obj);
     FIND_AFFINE_MODE_TURNED(mode, obj)
 
-    part = (struct OamPart *)*stream;
-    index = 0;
+    prio = obj->priority.bits.prio0 << 10;
+    part = (struct OamPart *)*cells;
 
-    while (index < count)
+    for (i = 0; i < count; i++, part++)
     {
         flags = part->flags;
-        sz = gOamSizeTable + ((flags >> 4) << 1);
-        w = sz[0];
-        h = sz[1];
+        size = gOamSizeTable + ((flags >> 4) << 1);
+        w = size[0];
+        h = size[1];
         dx = part->dx;
         dy = part->dy;
 
@@ -1214,265 +1071,275 @@ u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s
         if (PART_ON_SCREEN(dx, dy, w, h))
         {
             struct OamNode *oam;
-            s32 key;
 
-            if ((flags >> 1) & 1)
-            {
-                prio = obj->priority.bits.prio1 << 10;
-            }
-            else
-            {
-                prio = obj->priority.bits.prio0 << 10;
-            }
-            key = (prio << 20) | (obj->depth << 14);
-            key = key | (*ctr << 7);
-            key = key | index;
-            node->key = key;
-            (*ctr)++;
+            node->key = (prio << 20) | (obj->depth << 14) | (*drawn << 7) | i;
+            (*drawn)++;
 
-            if (mode != 0)
+            if (mode != AFFINE_OFF)
             {
                 u8 form = flags >> 2;
-                slotIdx = (form & 3) ^ (obj->oam.bits.flipX | (obj->oam.bits.flipY << 1));
-                CLAIM_AFFINE_SLOT(obj, slotTable, slotIdx, slotNext)
+                mirror = (form & 3) ^ (obj->oam.bits.flipX | (obj->oam.bits.flipY << 1));
+                CLAIM_AFFINE_SLOT(obj, matrices, mirror, nextMatrix)
             }
 
             node->attr3 = 0;
             oam = node;
-            attr0 = obj->oam.half & 0x3C00;
-            attr0 |= (flags & 0xC0) << 8;
-            attr0 |= mode << 8;
-            attr0 |= dy & 0xFF;
+            attr0 = (obj->oam.half & 0x3C00) | ((flags & 0xC0) << 8) | (mode << 8) | (dy & 0xFF);
             oam->attr0 = attr0;
 
-            if (mode != 0)
+            if (mode != AFFINE_OFF)
             {
-                s32 size = (flags & 0x30) << 10;
-                s32 v = size | (slotTable[slotIdx] << 9);
+                s32 v = ((flags & 0x30) << 10) | (matrices[mirror] << 9);
+
                 node->attr1 = v | (dx & 0x1FF);
             }
             else
             {
                 s32 v = ((flags & 0x3C) ^ ((obj->oam.bits.flipX << 2) | (obj->oam.bits.flipY << 3))) << 10;
+
                 node->attr1 = v | (dx & 0x1FF);
             }
 
-            if (tilePtr == NULL)
-            {
-                tile = part->tile | ((flags & 1) << 8);
-            }
+            palette = flags & 3;
+            if (tiles == NULL)
+                tile = part->tile;
             else
-            {
-                tile = *tilePtr;
-            }
-            oam->attr2 = prio | palBits | ((obj->vramOffset >> 5) + tile);
+                tile = *tiles;
+            oam->attr2 = prio | palettes[palette] | ((obj->vramOffset >> 5) + tile);
             node = node->next;
         }
 
-        if (tilePtr != NULL)
-        {
-            tilePtr++;
-        }
-        index++;
-        part++;
+        if (tiles != NULL)
+            tiles++;
     }
 
-    *stream = (u32 *)part;
-    return (u32)node;
+    *cells = (u8 *)part;
+    return node;
 }
 
-struct OamPart3
+/* Draws parts of format 3: format 2 with a choice of priority instead of the palette. */
+struct OamNode *draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
+                                   s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
-    u8 x;
-    u8 y;
-    u8 tile;
-};
+    s32 palette;
+    s32 mode;
+    s32 prio;
+    struct OamPart *part;
+    s32 i;
+    u32 flags;
+    s32 mirror;
+    s32 w, h, dx, dy;
+    const u8 *size;
+    s32 attr0;
+    s32 tile;
 
-u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **streamIn, s32 count, u8 *tilePtr,
-                            s8 *slotTable, u32 slotNext, u8 *ctr)
+    FIND_ONLY_PALETTE(palette, obj)
+    FIND_AFFINE_MODE_TURNED(mode, obj)
+
+    part = (struct OamPart *)*cells;
+
+    for (i = 0; i < count; i++, part++)
+    {
+        flags = part->flags;
+        size = gOamSizeTable + ((flags >> 4) << 1);
+        w = size[0];
+        h = size[1];
+        dx = part->dx;
+        dy = part->dy;
+
+        PLACE_PART(obj, dx, dy, w, h, mode)
+        if (PART_ON_SCREEN(dx, dy, w, h))
+        {
+            struct OamNode *oam;
+
+            if ((flags >> 1) & 1)
+                prio = obj->priority.bits.prio1 << 10;
+            else
+                prio = obj->priority.bits.prio0 << 10;
+            node->key = (prio << 20) | (obj->depth << 14) | (*drawn << 7) | i;
+            (*drawn)++;
+
+            if (mode != AFFINE_OFF)
+            {
+                u8 form = flags >> 2;
+                mirror = (form & 3) ^ (obj->oam.bits.flipX | (obj->oam.bits.flipY << 1));
+                CLAIM_AFFINE_SLOT(obj, matrices, mirror, nextMatrix)
+            }
+
+            node->attr3 = 0;
+            oam = node;
+            attr0 = (obj->oam.half & 0x3C00) | ((flags & 0xC0) << 8) | (mode << 8) | (dy & 0xFF);
+            oam->attr0 = attr0;
+
+            if (mode != AFFINE_OFF)
+            {
+                s32 v = ((flags & 0x30) << 10) | (matrices[mirror] << 9);
+
+                node->attr1 = v | (dx & 0x1FF);
+            }
+            else
+            {
+                s32 v = ((flags & 0x3C) ^ ((obj->oam.bits.flipX << 2) | (obj->oam.bits.flipY << 3))) << 10;
+
+                node->attr1 = v | (dx & 0x1FF);
+            }
+
+            if (tiles == NULL)
+                tile = part->tile | ((flags & 1) << 8);
+            else
+                tile = *tiles;
+            oam->attr2 = prio | palette | ((obj->vramOffset >> 5) + tile);
+            node = node->next;
+        }
+
+        if (tiles != NULL)
+            tiles++;
+    }
+
+    *cells = (u8 *)part;
+    return node;
+}
+
+/* Draws parts of format 4: small offsets, one palette, only mirrored left-right. */
+struct OamNode *draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count,
+                                        u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
-    s32 pal;
+    s32 palette;
     s32 mode;
     s32 prio;
     struct OamPart3 *part;
-    s32 index;
-    u32 b0;
-    u32 b1;
-    u32 b2;
-    s32 w;
-    s32 h;
-    s32 x;
-    s32 y;
+    s32 i;
+    u8 x;
+    u8 y;
+    u8 tileBits;
+    s32 w, h, dx, dy;
     s32 offMask;
     s32 offSign;
-    const u8 *sz;
+    const u8 *size;
     s32 tile;
-    FIND_ONLY_PALETTE(pal, obj)
+
+    FIND_ONLY_PALETTE(palette, obj)
     FIND_AFFINE_MODE_TURNED(mode, obj)
-    prio = (((u32)obj->priority.byte) << 30) >> 20;
-    part = (struct OamPart3 *)(*streamIn);
+    prio = obj->priority.bits.prio0 << 10;
+    part = (struct OamPart3 *)*cells;
     offMask = 0x3F;
     offSign = 0x20;
-    index = 0;
-    while (index < count)
+    for (i = 0; i < count; i++, part++)
     {
-        b0 = part->x;
-        b1 = part->y;
-        b2 = part->tile;
-        sz = gOamSizeTable + (((b0 >> 6) << 3) + ((b1 >> 6) << 1));
-        w = sz[0];
-        h = sz[1];
-        x = b0 & offMask;
-        if ((x & offSign) != 0)
-        {
-            x |= 0xFFFFFFC0;
-        }
-        y = b1 & offMask;
-        if ((y & offSign) != 0)
-        {
-            y |= 0xFFFFFFC0;
-        }
-        PLACE_PART(obj, x, y, w, h, mode)
-        if (PART_ON_SCREEN(x, y, w, h))
+        x = part->x;
+        y = part->y;
+        tileBits = part->tile;
+        size = gOamSizeTable + (((x >> 6) << 3) + ((y >> 6) << 1));
+        w = size[0];
+        h = size[1];
+        dx = x & offMask;
+        if (dx & offSign)
+            dx |= ~0x3F;
+        dy = y & offMask;
+        if (dy & offSign)
+            dy |= ~0x3F;
+        PLACE_PART(obj, dx, dy, w, h, mode)
+        if (PART_ON_SCREEN(dx, dy, w, h))
         {
             struct OamNode *oam;
-            s32 key = (prio << 20) | (obj->depth << 14);
-            u32 slotKey;
-            key = key | ((*ctr) << 7);
-            key = key | index;
-            node->key = key;
-            (*ctr)++;
-            slotKey = (b2 >> 7) ^ (obj->oam.bits.flipX | ((obj->oam.bytes[1] >> 7) << 1));
-            if (mode != 0 && slotTable[slotKey] == (-1))
+            u32 mirror;
+
+            node->key = (prio << 20) | (obj->depth << 14) | (*drawn << 7) | i;
+            (*drawn)++;
+            mirror = (tileBits >> 7) ^ (obj->oam.bits.flipX | (obj->oam.bits.flipY << 1));
+            if (mode != AFFINE_OFF)
             {
-                slotTable[slotKey] = slotNext;
-                slotNext++;
-                obj->oam.bits.affineCount++;
+                CLAIM_AFFINE_SLOT(obj, matrices, mirror, nextMatrix)
             }
             node->attr3 = 0;
             oam = node;
-            oam->attr0 = (((obj->oam.half & 0x3C00) | ((b0 & 0xC0) << 8)) | (mode << 8)) | (y & 0xFF);
-            if (mode != 0)
-            {
-                node->attr1 = ((b1 & 0xC0) << 8) | (slotTable[slotKey] << 9) | (x & 0x1FF);
-            }
+            oam->attr0 = (obj->oam.half & 0x3C00) | ((x & 0xC0) << 8) | (mode << 8) | (dy & 0xFF);
+            if (mode != AFFINE_OFF)
+                node->attr1 = ((y & 0xC0) << 8) | (matrices[mirror] << 9) | (dx & 0x1FF);
             else
-            {
-                node->attr1 = (((b1 & 0xC0) << 8) | (slotKey << 12)) | (x & 0x1FF);
-            }
-            if (!tilePtr)
-            {
-                tile = b2 & 0x7F;
-            }
+                node->attr1 = ((y & 0xC0) << 8) | (mirror << 12) | (dx & 0x1FF);
+            if (tiles == NULL)
+                tile = tileBits & 0x7F;
             else
-            {
-                tile = *tilePtr;
-            }
-            oam->attr2 = (pal | prio) | ((obj->vramOffset >> 5) + tile);
+                tile = *tiles;
+            oam->attr2 = palette | prio | ((obj->vramOffset >> 5) + tile);
             node = node->next;
         }
-        if (tilePtr != NULL)
-        {
-            tilePtr++;
-        }
-        index++;
-        part = (struct OamPart3 *)(((u8 *)part) + 3);
+        if (tiles != NULL)
+            tiles++;
     }
-    *streamIn = (u32 *)part;
-    return (u32)node;
+    *cells = (u8 *)part;
+    return node;
 }
 
-u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u32 **streamIn, s32 countIn,
-                                  u8 *tilePtr, s8 *slotTable, u32 slotNext, u8 *ctr)
+/* Draws parts of format 5: format 4 with 256 tiles instead of the mirroring. */
+struct OamNode *draw_parts_one_pal_rec3_plain(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count,
+                                              u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
-    u32 **stream;
-    s32 count;
-    s32 pal;
+    s32 palette;
     s32 mode;
     s32 prio;
     struct OamPart3 *part;
-    s32 index;
-    unsigned char b0;
-    unsigned char b1;
-    unsigned char b2;
-    s32 w;
-    s32 h;
-    s32 x;
-    s32 y;
+    s32 i;
+    u8 x;
+    u8 y;
+    u8 tileBits;
+    s32 w, h, dx, dy;
     s32 offMask;
     s32 offSign;
-    const u8 *sz;
+    const u8 *size;
     s32 tile;
-    stream = streamIn;
-    count = countIn;
-    FIND_ONLY_PALETTE(pal, obj)
+
+    FIND_ONLY_PALETTE(palette, obj)
     FIND_AFFINE_MODE_TURNED(mode, obj)
-    prio = (((u32)obj->priority.byte) << 30) >> 20;
-    part = (struct OamPart3 *)(*stream);
+    prio = obj->priority.bits.prio0 << 10;
+    part = (struct OamPart3 *)*cells;
     offMask = 0x3F;
     offSign = 0x20;
-    index = 0;
-    while (index < count)
+    for (i = 0; i < count; i++, part++)
     {
-        b0 = part->x;
-        b1 = part->y;
-        b2 = part->tile;
-        sz = gOamSizeTable + (((b0 >> 6) << 3) + ((b1 >> 6) << 1));
-        w = sz[0];
-        h = sz[1];
-        x = b0 & offMask;
-        if ((x & offSign) != 0)
-        {
-            x |= 0xFFFFFFC0;
-        }
-        y = b1 & offMask;
-        if ((y & offSign) != 0)
-        {
-            y |= 0xFFFFFFC0;
-        }
-        PLACE_PART(obj, x, y, w, h, mode)
-        if (PART_ON_SCREEN(x, y, w, h))
+        x = part->x;
+        y = part->y;
+        tileBits = part->tile;
+        size = gOamSizeTable + (((x >> 6) << 3) + ((y >> 6) << 1));
+        w = size[0];
+        h = size[1];
+        dx = x & offMask;
+        if (dx & offSign)
+            dx |= ~0x3F;
+        dy = y & offMask;
+        if (dy & offSign)
+            dy |= ~0x3F;
+        PLACE_PART(obj, dx, dy, w, h, mode)
+        if (PART_ON_SCREEN(dx, dy, w, h))
         {
             struct OamNode *oam;
-            s32 key = (prio << 20) | (obj->depth << 14);
-            u32 slotKey;
-            key = key | ((*ctr) << 7);
-            key = key | index;
-            nodeIn->key = key;
-            (*ctr)++;
-            slotKey = obj->oam.bits.flipX | (obj->oam.bits.flipY << 1);
-            if (mode != 0 && slotTable[slotKey] == (-1))
+            u32 mirror;
+
+            node->key = (prio << 20) | (obj->depth << 14) | (*drawn << 7) | i;
+            (*drawn)++;
+            mirror = obj->oam.bits.flipX | (obj->oam.bits.flipY << 1);
+            if (mode != AFFINE_OFF)
             {
-                slotTable[slotKey] = slotNext;
-                slotNext++;
-                obj->oam.bits.affineCount++;
+                CLAIM_AFFINE_SLOT(obj, matrices, mirror, nextMatrix)
             }
-            nodeIn->attr3 = 0;
-            oam = nodeIn;
-            oam->attr0 = (((obj->oam.half & 0x3C00) | ((b0 & 0xC0) << 8)) | (mode << 8)) | (y & 0xFF);
-            if (mode != 0)
-            {
-                nodeIn->attr1 = ((b1 & 0xC0) << 8) | (slotTable[slotKey] << 9) | (x & 0x1FF);
-            }
+            node->attr3 = 0;
+            oam = node;
+            oam->attr0 = (obj->oam.half & 0x3C00) | ((x & 0xC0) << 8) | (mode << 8) | (dy & 0xFF);
+            if (mode != AFFINE_OFF)
+                node->attr1 = ((y & 0xC0) << 8) | (matrices[mirror] << 9) | (dx & 0x1FF);
             else
-            {
-                nodeIn->attr1 = ((b1 & 0xC0) << 8) | (slotKey << 12) | (x & 0x1FF);
-            }
-            tile = b2;
-            if (tilePtr != NULL)
-            {
-                tile = *tilePtr;
-            }
-            oam->attr2 = (pal | prio) | ((obj->vramOffset >> 5) + tile);
-            nodeIn = nodeIn->next;
+                node->attr1 = ((y & 0xC0) << 8) | (mirror << 12) | (dx & 0x1FF);
+            if (tiles == NULL)
+                tile = tileBits;
+            else
+                tile = *tiles;
+            oam->attr2 = palette | prio | ((obj->vramOffset >> 5) + tile);
+            node = node->next;
         }
-        if (tilePtr != NULL)
-        {
-            tilePtr++;
-        }
-        index++;
-        part = (struct OamPart3 *)(((u8 *)part) + 3);
+        if (tiles != NULL)
+            tiles++;
     }
-    *stream = (u32 *)part;
-    return (u32)nodeIn;
+    *cells = (u8 *)part;
+    return node;
 }

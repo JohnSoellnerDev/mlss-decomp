@@ -119,10 +119,6 @@ void init_node_list(struct OamNode *node, u32 count)
     (node - 1)->next = NULL;
 }
 
-/* gSpriteCmdHandlers holds this many sprite-command handlers. */
-#define SPRITE_CMD_HANDLER_COUNT 6
-#define THUMB_BIT 1 /* set in the address of a Thumb routine */
-
 /* Sets the unpacking of the sprite's packed tiles to pending. */
 void fill_record_08f4(struct Sprite *src)
 {
@@ -141,7 +137,6 @@ void fill_record_08f4(struct Sprite *src)
 void release_timers_0908(void)
 {
     s32 i;
-    u32 *handler;
 
     heap_free(gSpriteSortRoutine);
     gSpriteSortRoutine = NULL;
@@ -151,10 +146,11 @@ void release_timers_0908(void)
     {
         if ((gSpriteHandlerMask >> i) & 1)
         {
-            handler = &gSpriteCmdHandlers[i];
-            *handler = *handler - THUMB_BIT;
-            heap_free((void *)*handler);
-            *handler = 0;
+            DrawPartsFn **handler = &gSpriteCmdHandlers[i];
+
+            *handler = (DrawPartsFn *)((u8 *)*handler - THUMB_BIT);
+            heap_free(*handler);
+            *handler = NULL;
         }
     }
     gSpriteHandlerMask = 0;
