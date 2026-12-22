@@ -328,8 +328,8 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
             {
                 refY = obj->back->posZ;
             }
-            offX = obj->back->posX / 0x100 - 0x78;
-            offY = (obj->back->posY - refY) / 0x100;
+            offX = TO_PIXELS(obj->back->posX) - 0x78;
+            offY = TO_PIXELS(obj->back->posY - refY);
             if (obj->back->jumpFrame != -1)
             {
                 ofs = &obj->followBottom;
@@ -630,7 +630,7 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
             sub->u.bro.counter = 5;
         else
             sub->u.bro.counter = 0x28;
-        sub->state = 0;
+        sub->state = OBJ_STATE_STILL;
         sub->action = BRO_HAND_FLAME;
         sprite_set_anim(sub->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
         sub->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
@@ -656,7 +656,7 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
     case BRO_DIG_OUT:
         if (!sub->sprite->flags.bits.animDone)
             break;
-        sub->state = 2;
+        sub->state = OBJ_STATE_WALK;
         sub->dir = DIR8_DOWN_LEFT;
         obj_jump_to_height(sub, 0xC, 0x75 >> obj->underwater, -1);
         bro_set_sprite(sub, BRO_SPRITE_LUIGI);

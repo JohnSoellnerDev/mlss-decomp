@@ -389,8 +389,8 @@ void bros_start_high_jump(struct Room *obj)
     s32 jumpHeight;
 
     bros_begin_technique(obj);
-    obj->returnX = obj->back->posX / 0x100;
-    obj->returnY = obj->back->posY / 0x100;
+    obj->returnX = TO_PIXELS(obj->back->posX);
+    obj->returnY = TO_PIXELS(obj->back->posY);
     BRO_SNAP_TO_PIXEL(obj->back);
     obj->back->prev.posX = obj->back->posX;
     obj->back->prev.posY = obj->back->posY;
@@ -407,12 +407,12 @@ void bros_start_high_jump(struct Room *obj)
     if (obj->front->posZ > obj->back->posZ && obj->front->layers & obj->back->layers)
         maxHeight = obj->front->posZ - obj->back->posZ + 0x20;
     jumpHeight =
-        ((obj->front->posZ + obj->front->zOffset) - (obj->back->posZ + obj->back->zOffset)) / 0x100 + 0x20;
+        TO_PIXELS((obj->front->posZ + obj->front->zOffset) - (obj->back->posZ + obj->back->zOffset)) + 0x20;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
     obj_jump_to_height(obj->back, jumpHeight, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
-    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
-                            0, obj->underwater ? 0xE : 8);
+    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, TO_PIXELS(obj->front->posX),
+                            TO_PIXELS(obj->front->posY), 0, obj->underwater ? 0xE : 8);
     obj->inAction = 1;
     play_sound(SOUND_BRO_JUMP, -1);
 }
@@ -563,7 +563,7 @@ void bros_step_high_jump(struct Room *obj)
                                     obj->underwater ? 16 : 10);
             obj->front->spriteOfsY = 0;
             obj->back->shadowKind = 1;
-            obj->back->state = 2;
+            obj->back->state = OBJ_STATE_WALK;
             obj->back->action = obj->front->action = BRO_HIGH_JUMP_OFF_UP;
             play_sound(SOUND_BRO_JUMP, -1);
         }
@@ -608,9 +608,9 @@ void bros_step_high_jump(struct Room *obj)
             break;
         BRO_SNAP_TO_PIXEL(obj->front);
         BRO_SNAP_TO_PIXEL(obj->back);
-        x = obj->back->posX / 0x100 + gDirVectors[(dir = obj->back->dir, dir ^= 4) * 2] / 16;
+        x = TO_PIXELS(obj->back->posX) + gDirVectors[(dir = obj->back->dir, dir ^= 4) * 2] / 16;
         dy = gDirVectors[dir * 2 + 1];
-        y = obj->back->posY / 0x100 + (obj->front->u.bro.slowdown ? dy / 32 : dy / 16);
+        y = TO_PIXELS(obj->back->posY) + (obj->front->u.bro.slowdown ? dy / 32 : dy / 16);
         obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
         obj->back->speedX = obj->back->speedY = 0;
         obj->front->speedX = obj->front->speedY = 0;
@@ -618,7 +618,7 @@ void bros_step_high_jump(struct Room *obj)
         obj_jump_to_height(obj->back, 4, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
         obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, x, y, 0, obj->underwater ? 14 : 8);
         obj->back->shadowKind = 1;
-        obj->back->state = 2;
+        obj->back->state = OBJ_STATE_WALK;
         obj->front->boxHeight = obj->front->boxHeight - obj->back->boxHeight + 0x800;
         obj->front->tileBoxHeight = obj->front->tileBoxHeight - obj->back->tileBoxHeight + 0x800;
         obj->back->linkIndex = obj->front->linkIndex;
@@ -631,7 +631,7 @@ void bros_step_high_jump(struct Room *obj)
             obj_end_move(obj->back);
             obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                     obj->underwater ? 14 : 8);
-            obj->back->state = 2;
+            obj->back->state = OBJ_STATE_WALK;
         case BRO_HIGH_JUMP_OFF_UP:
             if (obj->back->speedZ < 0)
             {
@@ -660,9 +660,9 @@ void bros_step_high_jump(struct Room *obj)
         obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
         obj->back->action = obj->front->action = ACTION_STAND;
         BROS_RELEASE(obj);
-        obj->back->state = 3;
+        obj->back->state = OBJ_STATE_TURN_WALK;
         obj_end_move(obj->back);
-        obj->back->heading = obj->back->dir << 5;
+        obj->back->heading = DIR8_HEADING(obj->back->dir);
         obj->inAction = 0;
         if (turn)
             bros_line_up(obj, 0);
@@ -674,14 +674,14 @@ void bros_step_high_jump(struct Room *obj)
 void bros_start_spray(struct Room *obj)
 {
     bros_begin_technique(obj);
-    obj->returnX = obj->back->posX / 0x100;
-    obj->returnY = obj->back->posY / 0x100;
+    obj->returnX = TO_PIXELS(obj->back->posX);
+    obj->returnY = TO_PIXELS(obj->back->posY);
     obj->back->action = obj->front->action = BRO_SPRAY_ON_UP;
     BROS_ENGAGE(obj);
-    obj_jump_to_height(obj->back, (obj->front->posZ - obj->back->posZ) / 0x100 + 32,
+    obj_jump_to_height(obj->back, TO_PIXELS(obj->front->posZ - obj->back->posZ) + 32,
                        BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
-    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
-                            0, obj->underwater ? 16 : 10);
+    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, TO_PIXELS(obj->front->posX),
+                            TO_PIXELS(obj->front->posY), 0, obj->underwater ? 16 : 10);
     BROS_RESET_ANIM_SPEED(obj);
     obj->inAction = 1;
     play_sound(SOUND_BRO_JUMP, -1);
@@ -696,7 +696,7 @@ void bros_start_spit(struct Room *obj)
     BROS_ENGAGE(obj);
     obj->back->airborne = 1;
     obj->back->u.bro.onTileCorners = 0;
-    obj->back->state = 4;
+    obj->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->back, BRO_SPRITE_LUIGI_HAMMER);
     obj_jump_to_height(obj->back, 16, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     BROS_RESET_ANIM_SPEED(obj);
@@ -711,9 +711,9 @@ void bros_start_spit_out(struct Room *obj)
     bros_halt(obj);
     obj->back->action = obj->front->action = BRO_SPIT_ALL;
     BROS_ENGAGE(obj);
-    obj->back->state = 4;
+    obj->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->back, BRO_SPRITE_LUIGI_WAITS_FOR_WATER);
-    obj->front->state = 4;
+    obj->front->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->front, BRO_SPRITE_MARIO_SPIT);
     BROS_RESET_ANIM_SPEED(obj);
     shot_start(obj->shots[0], 4, obj->front, 0);
@@ -729,7 +729,7 @@ void bro_start_spit_out(struct Room *pair, struct FieldObj *sub)
     sub->action = BRO_SPIT_ALL;
     sub->u.bro.busy = 1;
     sub->spriteOfsY = 0;
-    sub->state = 4;
+    sub->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(sub, BRO_SPRITE_MARIO_SPIT);
     sub->animSpeed = sub->sprite->animSpeed = pair->animSpeed;
     shot_start(pair->shots[0], 4, pair->front, 0);
@@ -773,9 +773,9 @@ void bros_step_water(struct Room *obj)
         obj->pairMove = PAIR_MOVE_NONE;
         obj->maySwitch = 1;
         obj->inAction = 0;
-        obj->back->state = 3;
+        obj->back->state = OBJ_STATE_TURN_WALK;
         bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
-        obj->front->state = 3;
+        obj->front->state = OBJ_STATE_TURN_WALK;
         bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
         obj->front->u.bro.button->listPos[0] = obj->front->u.bro.button->savedPos[0];
         obj->front->u.bro.button->savedPos[0] = 0xFF;
@@ -819,11 +819,12 @@ void bros_step_water(struct Room *obj)
                 return;
             obj->timer = 0;
             obj->front->sprite->scaleY = 0x100;
-            obj->back->state = 3;
+            obj->back->state = OBJ_STATE_TURN_WALK;
             bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
             if (!obj->noCombos)
-                obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 0x100,
-                                        obj->front->posY / 0x100, obj->front->posZ / 0x100, obj->walkSpeed);
+                obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, TO_PIXELS(obj->front->posX),
+                                        TO_PIXELS(obj->front->posY), TO_PIXELS(obj->front->posZ),
+                                        obj->walkSpeed);
             obj->back->action = obj->front->action = BRO_SPIT_BACK;
             obj->back->shadowOnGround = 0;
             if (obj->waterShots != 0)
@@ -971,7 +972,7 @@ void bros_step_water(struct Room *obj)
         obj_jump_to_height(obj->back, 4, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
         obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                 obj->underwater ? 16 : 10);
-        obj->back->state = 2;
+        obj->back->state = OBJ_STATE_WALK;
         obj->back->action = obj->front->action = BRO_SPRAY_OFF_UP;
         break;
     case BRO_SPRAY_BLOCKED_UP:
@@ -980,7 +981,7 @@ void bros_step_water(struct Room *obj)
             obj_end_move(obj->back);
             obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                     obj->underwater ? 14 : 8);
-            obj->back->state = 2;
+            obj->back->state = OBJ_STATE_WALK;
         case BRO_SPRAY_OFF_UP:
             if (obj->back->speedZ < 0)
             {
@@ -1011,9 +1012,9 @@ void bros_step_water(struct Room *obj)
             turn = 0;
         obj->back->action = obj->front->action = ACTION_STAND;
         BROS_RELEASE(obj);
-        obj->back->state = 3;
+        obj->back->state = OBJ_STATE_TURN_WALK;
         obj_end_move(obj->back);
-        obj->back->heading = obj->back->dir << 5;
+        obj->back->heading = DIR8_HEADING(obj->back->dir);
         obj->inAction = 0;
         if (turn)
             bros_line_up(obj, 0);
@@ -1037,8 +1038,8 @@ void bros_start_spin_jump(struct Room *obj)
     bros_stop(obj, 1, 1);
     bros_update_buttons(obj, 1);
     obj->orderSwitched = 0;
-    obj->returnX = obj->back->posX / 0x100;
-    obj->returnY = obj->back->posY / 0x100;
+    obj->returnX = TO_PIXELS(obj->back->posX);
+    obj->returnY = TO_PIXELS(obj->back->posY);
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_SPIN_JUMP;
     obj->back->action = obj->front->action = BRO_SPIN_ON_UP;
     BROS_ENGAGE(obj);
@@ -1053,13 +1054,13 @@ void bros_start_spin_jump(struct Room *obj)
             maxHeight = obj->front->posZ - obj->back->posZ + 0x24;
     }
     jumpHeight =
-        ((obj->front->posZ + obj->front->zOffset) - (obj->back->posZ + obj->back->zOffset)) / 0x100 + 0x24;
+        TO_PIXELS((obj->front->posZ + obj->front->zOffset) - (obj->back->posZ + obj->back->zOffset)) + 0x24;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
 
     obj_jump_to_height(obj->back, jumpHeight, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
-    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
-                            0, obj->underwater ? 0xE : 8);
+    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, TO_PIXELS(obj->front->posX),
+                            TO_PIXELS(obj->front->posY), 0, obj->underwater ? 0xE : 8);
     obj->inAction = 1;
     play_sound(SOUND_BRO_JUMP, -1);
 }
@@ -1074,7 +1075,7 @@ void bros_spin_onto_peg(struct Room *obj)
 
     if (obj->front->action != BRO_SPIN_FLY && obj->front->action != BRO_SPIN_FROM_PEG)
         return;
-    heightA = (obj->front->posZ + obj->front->zOffset) / 0x100;
+    heightA = TO_PIXELS(obj->front->posZ + obj->front->zOffset);
     entry = bro_touched_obj(obj, obj->front);
     entryHeight = entry->posZ + entry->zOffset;
     if (entryHeight < 0)
@@ -1088,8 +1089,8 @@ void bros_spin_onto_peg(struct Room *obj)
     obj->back->action = obj->front->action = BRO_SPIN_TO_PEG;
     obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
     entry = bro_touched_obj(obj, obj->front);
-    obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, entry->posX / 0x100, entry->posY / 0x100,
-                            (obj->front->posZ + obj->front->zOffset) / 0x100, 0);
+    obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, TO_PIXELS(entry->posX), TO_PIXELS(entry->posY),
+                            TO_PIXELS(obj->front->posZ + obj->front->zOffset), 0);
     obj->iconsForce = 1;
     obj->front->stoppedByObjs = 1;
     obj->front->autoPriority = 0;
@@ -1122,8 +1123,8 @@ void bros_spin_into_whirl(struct Room *obj)
     obj->spinZ = entry->posZ + entry->zOffset + 0x6000;
     obj->back->action = obj->front->action = BRO_SPIN_TO_WHIRL;
     obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, entry->posX / 0x100, entry->posY / 0x100,
-                            (obj->front->posZ + obj->front->zOffset) / 0x100, 0);
+    obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, TO_PIXELS(entry->posX), TO_PIXELS(entry->posY),
+                            TO_PIXELS(obj->front->posZ + obj->front->zOffset), 0);
     obj->iconsForce = 1;
     obj->spinTimer = 2;
     obj->front->stoppedByObjs = 1;
@@ -1137,5 +1138,5 @@ void bros_spin_into_whirl(struct Room *obj)
     entry->sprite->priority.bits.prio0 = entry->sprite->priority.bits.prio1 - 1;
     entry->autoPriority = 0;
     obj->front->followsFloor = 0;
-    obj->back->state = obj->front->state = 2;
+    obj->back->state = obj->front->state = OBJ_STATE_WALK;
 }

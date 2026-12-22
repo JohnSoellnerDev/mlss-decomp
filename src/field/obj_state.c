@@ -114,11 +114,11 @@ void obj_set_state(struct FieldObj *obj, u8 state)
 {
     obj->prevState = obj->state;
     obj->state = state;
-    if (obj->state > 2)
+    if (obj->state >= OBJ_STATE_TURN_WALK)
     {
         u32 bits;
 
-        obj->heading = obj->dir << 5;
+        obj->heading = DIR8_HEADING(obj->dir);
         bits = FIELD_OBJ_BYTE(obj, 0x214);
         {
             register u32 state3 asm("r0") = 7;
@@ -142,8 +142,8 @@ void obj_undo_override_0(struct FieldObj *obj)
     {
         /* state changed: cur = prev */
         obj->state = obj->prevState;
-        if (obj->state > 2)
-            obj->heading = obj->dir << 5;
+        if (obj->state >= OBJ_STATE_TURN_WALK)
+            obj->heading = DIR8_HEADING(obj->dir);
         obj->stateChanged = 0;
     }
     if (obj->idOverridden && obj->nextSpriteKind != obj->spriteKind)
@@ -177,8 +177,8 @@ void obj_undo_override_1(struct FieldObj *obj)
     {
         /* state changed: cur = prev */
         obj->state = obj->prevState;
-        if (obj->state > 2)
-            obj->heading = obj->dir << 5;
+        if (obj->state >= OBJ_STATE_TURN_WALK)
+            obj->heading = DIR8_HEADING(obj->dir);
         obj->stateChanged = 0;
     }
     if (obj->prevIdOverridden && obj->prevSpriteKind != obj->spriteKind)

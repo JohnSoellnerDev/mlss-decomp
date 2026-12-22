@@ -119,7 +119,7 @@ void obj_override_table_sprite(struct FieldObj *obj, u8 idx)
 void obj_set_dir(struct FieldObj *obj, u8 stage)
 {
     FIELD_OBJ_SET(obj, dir, stage);
-    obj->heading = stage << 5;
+    obj->heading = DIR8_HEADING(stage);
     FIELD_OBJ_SET(obj, prev.dir, obj->dir);
     obj->prev.heading = obj->heading;
     OBJ_CALL(obj, syncFacing, 0);
@@ -620,11 +620,11 @@ void bro_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
     {
         if (obj->visible && !obj->disabled)
         {
-            obj->screenX = sx = obj->posX / 0x100 - (s16)camX;
-            sy = (obj->posY - obj->posZ) / 0x100 - (s16)camY - 3;
+            obj->screenX = sx = TO_PIXELS(obj->posX) - (s16)camX;
+            sy = TO_PIXELS(obj->posY - obj->posZ) - (s16)camY - 3;
             obj->screenY = sy;
             obj->sprite->x = obj->screenX + obj->spriteOfsX;
-            obj->sprite->y = (u16)(obj->screenY - obj->zOffset / 0x100 + (obj->spriteOfsY + 4));
+            obj->sprite->y = (u16)(obj->screenY - TO_PIXELS(obj->zOffset) + (obj->spriteOfsY + 4));
             obj->sprite->depth = 0xFFFF;
             obj->screenZ = 0;
         }
@@ -702,12 +702,12 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
             u8 attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + obj->dir];
             frameIndex = attr & 0x7F;
             dirBit = attr >> 7;
-            if (obj->defaultSprite && (obj->state == 2 || obj->state == 3) &&
+            if (obj->defaultSprite && (obj->state == OBJ_STATE_WALK || obj->state == OBJ_STATE_TURN_WALK) &&
                 (obj->action == ACTION_RISE || obj->action == ACTION_FALL))
                 frameIndex += (obj->action - 1) * 5;
         }
         if (obj->action == ACTION_WALK && obj->prev.action == ACTION_STAND &&
-            (obj->state == 2 || obj->state == 3))
+            (obj->state == OBJ_STATE_WALK || obj->state == OBJ_STATE_TURN_WALK))
             extraFlag = 1;
         if (obj->sprite->anim != frameIndex || obj->sprite->oam.bits.flipX != dirBit || force != 0)
         {
@@ -973,8 +973,8 @@ void bro_update_action(struct FieldObj *obj, u8 switchStage)
             else
                 spriteId = BRO_SPRITE_LUIGI_SWIM;
             bro_set_sprite(obj, spriteId);
-            if (obj->state != 4)
-                obj->state = 5;
+            if (obj->state != OBJ_STATE_TURN_PLAY)
+                obj->state = OBJ_STATE_TURN_STILL;
         }
         else if (obj->posZ + obj->zOffset >= obj->prev.posZ + obj->prev.zOffset)
             obj->action = ACTION_RISE;
@@ -1000,7 +1000,7 @@ void bro_update_action(struct FieldObj *obj, u8 switchStage)
     else
         spriteId = BRO_SPRITE_LUIGI;
     bro_set_sprite(obj, spriteId);
-    obj->state = 3;
+    obj->state = OBJ_STATE_TURN_WALK;
 }
 
 /* A stroke that takes the bro up in the water. */
@@ -1008,7 +1008,7 @@ void bro_swim_up(struct FieldObj *obj)
 {
     u32 spriteId;
 
-    obj->state = 4;
+    obj->state = OBJ_STATE_TURN_PLAY;
     if (obj->action != BRO_SWIM)
     {
         if (obj->index == 0)
@@ -1033,7 +1033,7 @@ void bro_end_exhausted(struct FieldObj *obj)
     if ((obj->index == 0 && obj->spriteKind == BRO_SPRITE_MARIO_EXHAUSTED) ||
         (obj->index == 1 && obj->spriteKind == BRO_SPRITE_LUIGI_EXHAUSTED))
     {
-        obj->state = 3;
+        obj->state = OBJ_STATE_TURN_WALK;
         if (obj->index == 0)
             spriteId = obj->u.bro.mini ? BRO_SPRITE_MINI_MARIO : BRO_SPRITE_MARIO;
         else
@@ -1048,7 +1048,7 @@ void bro_swing_hammer(struct FieldObj *obj, u8 flag)
 {
     u32 spriteId;
 
-    obj->state = 4;
+    obj->state = OBJ_STATE_TURN_PLAY;
     if (obj->index == 0)
         spriteId = obj->u.bro.mini ? BRO_SPRITE_MINI_MARIO_HAMMER : BRO_SPRITE_MARIO_HAMMER;
     else
@@ -1073,7 +1073,7 @@ void bro_charge_hand(struct FieldObj *obj)
     u32 song;
     u32 isLuigi;
 
-    obj->state = 4;
+    obj->state = OBJ_STATE_TURN_PLAY;
     if (obj->index == 0)
         spriteId = obj->u.bro.mini ? BRO_SPRITE_MINI_MARIO_HAND : BRO_SPRITE_MARIO_HAND;
     else
@@ -1101,7 +1101,7 @@ void bro_end_hand(struct FieldObj *obj)
     u32 songSecond;
     u32 v;
 
-    obj->state = 3;
+    obj->state = OBJ_STATE_TURN_WALK;
     sprite_delist(obj->u.bro.attached);
     if (obj->index == 0)
         spriteId = obj->u.bro.mini ? BRO_SPRITE_MINI_MARIO : BRO_SPRITE_MARIO;

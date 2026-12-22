@@ -58,7 +58,7 @@ void bro_dig_out(struct Room *obj, struct FieldObj *sub)
         sub->u.bro.partner->u.bro.busy = 1;
     }
     sub->u.bro.drawnBelowAll = 0;
-    sub->state = 4;
+    sub->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(sub, BRO_SPRITE_LUIGI_DIG_OUT);
     sub->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     sub->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
@@ -78,7 +78,7 @@ void bro_dig_out(struct Room *obj, struct FieldObj *sub)
         dropItem = drop & 0xF;
         dropGiven = (drop >> 4) & 1;
         dropCount = (drop >> 5) & 0x7F;
-        room_show_popup(obj, (block->tileX << 12) + 0x800, (block->tileY << 12) - 0x800, block->tileZ << 11,
+        room_show_popup(obj, CELLS(block->tileX) + 0x800, CELLS(block->tileY) - 0x800, block->tileZ << 11,
                         0xC00, dropItem, dropGiven, (u8)1);
         room_build_item_message(obj, 1, dropItem, dropCount, sub->sprite->y <= 0x3F);
         if (dropGiven)
@@ -108,14 +108,14 @@ void bro_dig_out(struct Room *obj, struct FieldObj *sub)
 void bros_start_buried_jump(struct Room *obj)
 {
     bros_stop(obj, 1, 1);
-    obj->returnX = obj->back->posX / 0x100;
-    obj->returnY = obj->back->posY / 0x100;
+    obj->returnX = TO_PIXELS(obj->back->posX);
+    obj->returnY = TO_PIXELS(obj->back->posY);
     obj->back->action = obj->front->action = BRO_BURIED_JUMP_ON_UP;
     BROS_ENGAGE(obj);
-    obj_jump_to_height(obj->back, (obj->front->posZ - obj->back->posZ) / 0x100 + 20,
+    obj_jump_to_height(obj->back, TO_PIXELS(obj->front->posZ - obj->back->posZ) + 20,
                        BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
-    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
-                            0, obj->underwater ? 18 : 12);
+    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, TO_PIXELS(obj->front->posX),
+                            TO_PIXELS(obj->front->posY), 0, obj->underwater ? 18 : 12);
     obj->inAction = 1;
     play_sound(SOUND_BRO_JUMP, -1);
 }
@@ -136,12 +136,12 @@ void bros_step_bury(struct Room *obj)
         {
             if (obj->back->sprite->frame == 3)
             {
-                obj->front->state = 4;
+                obj->front->state = OBJ_STATE_TURN_PLAY;
                 bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_HAMMERED_IN);
             }
             if (obj->back->sprite->frame == 6)
             {
-                obj->front->state = 3;
+                obj->front->state = OBJ_STATE_TURN_WALK;
                 bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BURIED);
                 obj->front->u.bro.drawnBelowAll = 1;
             }
@@ -156,7 +156,7 @@ void bros_step_bury(struct Room *obj)
     case BRO_BURY_PAUSE:
         if (--obj->timer != 0)
             break;
-        obj->back->state = 3;
+        obj->back->state = OBJ_STATE_TURN_WALK;
         bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
         obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
             obj->walkSpeed >> obj->underwater;
@@ -164,8 +164,8 @@ void bros_step_bury(struct Room *obj)
         obj->front->sprite->scaleY = 0x100;
         obj->back->followsFloor = 0;
         if (!obj->noCombos)
-            obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 0x100,
-                                    obj->front->posY / 0x100, obj->front->posZ / 0x100, obj->walkSpeed);
+            obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, TO_PIXELS(obj->front->posX),
+                                    TO_PIXELS(obj->front->posY), TO_PIXELS(obj->front->posZ), obj->walkSpeed);
         obj->back->action = obj->front->action = BRO_BURY_BACK;
         break;
     case BRO_BURY_BACK:
@@ -248,7 +248,7 @@ void bros_step_bury(struct Room *obj)
                                     obj->underwater ? 18 : 12);
             obj->front->spriteOfsY = 0;
             obj->back->shadowKind = 1;
-            obj->back->state = 2;
+            obj->back->state = OBJ_STATE_WALK;
             obj->back->action = obj->front->action = BRO_BURIED_JUMP_OFF_UP;
             break;
         case BRO_BURIED_JUMP_BLOCKED_UP:
@@ -271,7 +271,7 @@ void bros_step_bury(struct Room *obj)
             obj->back->action = obj->front->action = ACTION_STAND;
             obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
             obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
-            obj->back->state = 3;
+            obj->back->state = OBJ_STATE_TURN_WALK;
             obj_end_move(obj->back);
             subB4 = obj->back;
             subA4 = obj->front;
@@ -354,7 +354,7 @@ void bros_start_barrel_hammer(struct Room *obj)
     obj->back->action = obj->front->action = BRO_BARREL_SWING;
     BROS_ENGAGE(obj);
     obj->back->airborne = 1;
-    obj->back->state = 4;
+    obj->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->back, BRO_SPRITE_MARIO_HAMMER);
     obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->back->shadowOnGround = 1;
@@ -369,17 +369,17 @@ void bros_start_barrel_mount(struct Room *obj)
     bros_stop(obj, 1, 1);
     bro_set_sprite(obj->front, BRO_SPRITE_BARREL);
     obj->orderSwitched = 0;
-    obj->returnX = obj->back->posX / 0x100;
-    obj->returnY = obj->back->posY / 0x100;
-    obj->mountX = obj->returnX - obj->front->posX / 0x100;
-    obj->mountY = obj->returnY - obj->front->posY / 0x100;
+    obj->returnX = TO_PIXELS(obj->back->posX);
+    obj->returnY = TO_PIXELS(obj->back->posY);
+    obj->mountX = obj->returnX - TO_PIXELS(obj->front->posX);
+    obj->mountY = obj->returnY - TO_PIXELS(obj->front->posY);
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_BARREL_RIDE;
     obj->back->action = obj->front->action = BRO_BARREL_MOUNT_UP;
     BROS_ENGAGE(obj);
-    obj_jump_to_height(obj->back, (obj->front->posZ - obj->back->posZ) / 0x100 + 26,
+    obj_jump_to_height(obj->back, TO_PIXELS(obj->front->posZ - obj->back->posZ) + 26,
                        BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
-    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
-                            0, obj->underwater ? 16 : 10);
+    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, TO_PIXELS(obj->front->posX),
+                            TO_PIXELS(obj->front->posY), 0, obj->underwater ? 16 : 10);
     obj->inAction = 1;
     play_sound(SOUND_BRO_JUMP, -1);
 }
@@ -414,18 +414,18 @@ void bros_step_barrel(struct Room *obj)
             obj->timer = timer - 2;
         if (obj->timer > 0)
             break;
-        obj->back->state = 3;
+        obj->back->state = OBJ_STATE_TURN_WALK;
         bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
         obj->back->shadowOnGround = 0;
-        obj->front->state = 3;
+        obj->front->state = OBJ_STATE_TURN_WALK;
         sprite_delist(obj->front->u.bro.attached);
         obj->front->u.bro.onlyMeetsBoards = 0;
         obj->back->followsFloor = 0;
         obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
             obj->walkSpeed;
         if (!obj->noCombos)
-            obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 0x100,
-                                    obj->front->posY / 0x100, obj->front->posZ / 0x100, obj->walkSpeed);
+            obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, TO_PIXELS(obj->front->posX),
+                                    TO_PIXELS(obj->front->posY), TO_PIXELS(obj->front->posZ), obj->walkSpeed);
         obj->back->action = obj->front->action = BRO_BARREL_BACK;
         break;
     }
@@ -606,7 +606,7 @@ void bros_step_barrel_ride(struct Room *obj)
             obj->back->u.bro.counter = 5;
         else
             obj->back->u.bro.counter = 0x28;
-        obj->back->state = 0;
+        obj->back->state = OBJ_STATE_STILL;
         obj->back->action = BRO_HAND_FLAME;
         sprite_set_anim(obj->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
         obj->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
@@ -708,7 +708,7 @@ void bros_step_barrel_ride(struct Room *obj)
         obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_BARREL;
         obj->back->action = obj->front->action = ACTION_STAND;
         BROS_RELEASE(obj);
-        obj->back->state = 3;
+        obj->back->state = OBJ_STATE_TURN_WALK;
         bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BARREL);
         obj->inAction = 0;
         bros_line_up(obj, 0);

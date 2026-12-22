@@ -6,6 +6,7 @@
 #include "struct/bro_button.h"
 #include "struct/vtable.h"
 #include "struct/field_obj_class.h"
+#include "struct/map_units.h"
 #include "struct/script.h"
 
 struct MapTile;
@@ -28,6 +29,18 @@ enum Dir8
     DIR8_DOWN_LEFT,
     DIR8_LEFT,
     DIR8_UP_LEFT
+};
+
+/* FieldObj.state: how the sprite follows the movement (obj_set_state, obj_refresh_motion). From
+ * OBJ_STATE_TURN_WALK on the object also turns to where it is heading. */
+enum ObjState
+{
+    OBJ_STATE_STILL, /* the first picture of the animation */
+    OBJ_STATE_PLAY, /* the animation runs */
+    OBJ_STATE_WALK, /* it runs only while the object moves */
+    OBJ_STATE_TURN_WALK,
+    OBJ_STATE_TURN_PLAY,
+    OBJ_STATE_TURN_STILL
 };
 
 /* FieldObj.type */

@@ -35,9 +35,9 @@ void bros_start_burn(struct Room *obj)
     obj->timer = 0;
     obj->maySwitch = 0;
     obj->inAction = 1;
-    obj->front->state = 4;
+    obj->front->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_GETS_BURNT);
-    obj->back->state = 4;
+    obj->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->back, BRO_SPRITE_MARIO_HAND);
     obj->front->animSpeed = obj->front->sprite->animSpeed = 8;
     play_sound(SOUND_FIRE_CHARGE, -1);
@@ -59,9 +59,9 @@ void bros_start_zap(struct Room *obj)
     obj->timer = 0;
     obj->maySwitch = 0;
     obj->inAction = 1;
-    obj->front->state = 4;
+    obj->front->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->front, BRO_SPRITE_MARIO_GETS_ZAPPED);
-    obj->back->state = 4;
+    obj->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->back, BRO_SPRITE_LUIGI_HAND);
     play_sound(SOUND_THUNDER_CHARGE, -1);
 }
@@ -130,7 +130,7 @@ void bros_step_burn(struct Room *obj)
 
         if (obj->back->sprite->flags.bits.animDone)
         {
-            obj->back->state = 0;
+            obj->back->state = OBJ_STATE_STILL;
             obj->back->action++;
             obj->front->action++;
             sprite_set_anim(obj->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
@@ -158,8 +158,8 @@ void bros_step_burn(struct Room *obj)
         {
             obj->front->action++;
             obj->back->action++;
-            obj->back->state = 3;
-            obj->front->state = 3;
+            obj->back->state = OBJ_STATE_TURN_WALK;
+            obj->front->state = OBJ_STATE_TURN_WALK;
             if (obj->front->index == 0)
             {
                 bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
@@ -179,7 +179,7 @@ void bros_step_burn(struct Room *obj)
         {
             obj->front->dir += 4;
             obj_jump_at_speed(obj->front, 0x27A, 0x75, -1);
-            obj->front->state = 1;
+            obj->front->state = OBJ_STATE_PLAY;
             obj->front->action++;
             obj->back->action++;
         }
@@ -241,8 +241,8 @@ void bros_step_burn(struct Room *obj)
             obj->front->action = obj->back->action = BRO_ZAP_MARIO_BACK;
         else
             obj->front->action = obj->back->action = BRO_BURN_LUIGI_BACK;
-        obj->back->state = 3;
-        obj->front->state = 3;
+        obj->back->state = OBJ_STATE_TURN_WALK;
+        obj->front->state = OBJ_STATE_TURN_WALK;
         if (obj->front->index == 0)
         {
             bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
@@ -257,7 +257,7 @@ void bros_step_burn(struct Room *obj)
         obj->front->animSpeed = obj->front->sprite->animSpeed = obj->animSpeed;
         obj->back->followsFloor = 0;
         if (!obj->noCombos)
-            obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 0x100,
-                                    obj->front->posY / 0x100, obj->front->posZ / 0x100, obj->walkSpeed);
+            obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, TO_PIXELS(obj->front->posX),
+                                    TO_PIXELS(obj->front->posY), TO_PIXELS(obj->front->posZ), obj->walkSpeed);
     }
 }

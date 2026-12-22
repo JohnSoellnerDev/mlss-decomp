@@ -48,11 +48,11 @@ void bros_start_squash(struct Room *obj)
     obj->back->u.bro.onTileCorners = 1;
     obj->maySwitch = 0;
     obj->inAction = 1;
-    obj->back->state = 4;
+    obj->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->back, obj->back->index == 0 ? BRO_SPRITE_MARIO_HAMMER : BRO_SPRITE_LUIGI_HAMMER);
     obj_jump_to_height(
         obj->back,
-        (obj->front->posZ + obj->front->zOffset - (obj->back->posZ + obj->back->zOffset)) / 0x100 + 0x10,
+        TO_PIXELS(obj->front->posZ + obj->front->zOffset - (obj->back->posZ + obj->back->zOffset)) + 0x10,
         BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->timer = 0;
@@ -101,7 +101,7 @@ void bros_step_squash(struct Room *obj)
         obj->front->action++;
         obj->back->action++;
         obj->pauseTimer = 0x10;
-        obj->back->state = 0;
+        obj->back->state = OBJ_STATE_STILL;
         obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     case BRO_SQUASH_LUIGI_PAUSE:
@@ -110,7 +110,7 @@ void bros_step_squash(struct Room *obj)
         {
             obj->front->action++;
             obj->back->action++;
-            obj->back->state = 0;
+            obj->back->state = OBJ_STATE_STILL;
         }
         break;
     case BRO_SQUASH_LUIGI_LIFT:
@@ -121,14 +121,14 @@ void bros_step_squash(struct Room *obj)
         {
             obj->front->action++;
             obj->back->action++;
-            obj->back->state = 1;
+            obj->back->state = OBJ_STATE_PLAY;
             obj->back->sprite->animSpeed = 0xF0;
         }
         break;
     case BRO_SQUASH_LUIGI_RECOVER:
     case BRO_SQUASH_MARIO_RECOVER:
 
-        if (obj->back->state == 0)
+        if (obj->back->state == OBJ_STATE_STILL)
         {
             obj_step_jump(obj->back);
             if (!obj->noCombos)
@@ -145,7 +145,7 @@ void bros_step_squash(struct Room *obj)
         }
         else if (obj->back->sprite->frame == 0)
         {
-            obj->back->state = 0;
+            obj->back->state = OBJ_STATE_STILL;
             bro_set_sprite(obj->back, BRO_SPRITE_NORMAL(obj->back));
             obj->back->shadowOnGround = 0;
             obj_jump_at_speed(obj->back, 0, -1, -1);
@@ -163,8 +163,8 @@ void bros_step_squash(struct Room *obj)
         obj->front->sprite->scaleX = 0x100;
         obj->front->sprite->scaleY = 0x100;
         obj->front->spriteOfsY = 0;
-        obj->back->state = 3;
-        obj->front->state = 3;
+        obj->back->state = OBJ_STATE_TURN_WALK;
+        obj->front->state = OBJ_STATE_TURN_WALK;
 
         if (obj->back->index == 0)
         {
@@ -186,7 +186,7 @@ void bros_step_squash(struct Room *obj)
             obj->back->action++;
             obj->front->dir += 4;
             obj_jump_at_speed(obj->front, 0x27A, 0x75, -1);
-            obj->front->state = 1;
+            obj->front->state = OBJ_STATE_PLAY;
         }
         break;
     case BRO_SQUASH_LUIGI_TURN:
@@ -211,7 +211,7 @@ void bros_step_squash(struct Room *obj)
     case BRO_SQUASH_MARIO_COMPLAIN:
         if (--obj->timer == 0)
         {
-            obj->back->state = obj->front->state = 3;
+            obj->back->state = obj->front->state = OBJ_STATE_TURN_WALK;
 
             if (obj->back->index == 0)
             {
@@ -226,8 +226,8 @@ void bros_step_squash(struct Room *obj)
             obj->back->followsFloor = 0;
             if (!obj->noCombos)
             {
-                obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 0x100,
-                                        obj->front->posY / 0x100, obj->front->posZ / 0x100,
+                obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, TO_PIXELS(obj->front->posX),
+                                        TO_PIXELS(obj->front->posY), TO_PIXELS(obj->front->posZ),
                                         obj->back->moveSpeed);
             }
             obj->front->action++;

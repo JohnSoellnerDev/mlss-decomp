@@ -151,7 +151,7 @@ static inline void back_bro_step_jump(struct Room *room)
         obj_end_move((room)->back);                                                                   \
         obj_start_straight_move((room)->back, MOVE_BY_FRAMES, 0, (room)->returnX, (room)->returnY, 0, \
                                 frames_);                                                             \
-        (room)->back->state = 2;                                                                      \
+        (room)->back->state = OBJ_STATE_WALK;                                                         \
     }
 
 #define BACK_BRO_UNDO_STEP(room)                            \

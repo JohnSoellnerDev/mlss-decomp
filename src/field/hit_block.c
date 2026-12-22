@@ -90,7 +90,7 @@ struct FieldObj *block_init_from_map(struct FieldObj *obj, u8 *entry, u16 blockI
     obj->defWord1.word = 0;
     obj->active = 1;
     obj->interacts = 0;
-    obj->state = 1;
+    obj->state = OBJ_STATE_PLAY;
 
     if (test_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(blockId)) == 0)
     {

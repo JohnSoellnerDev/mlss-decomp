@@ -527,7 +527,7 @@ void room_run_triggers(struct Task *task)
                                 break;
                             if (hammer_level(obj) <= (ent->defWord1.word & 3))
                                 break;
-                            ent->state = 1;
+                            ent->state = OBJ_STATE_PLAY;
                             sprite_set_anim(ent->sprite, 1, 0, NULL, 0);
                             ent->sprite->flags.bits.mode = ANIM_VANISH;
                             obj_set_active(ent, 0);
@@ -536,7 +536,7 @@ void room_run_triggers(struct Task *task)
                         case FIELD_OBJ_BARREL:
                             if (unit->u.bro.contactTool != 0)
                                 break;
-                            ent->state = 1;
+                            ent->state = OBJ_STATE_PLAY;
                             sprite_set_anim(ent->sprite, 1, 0, NULL, 0);
                             ent->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                             obj_set_active(ent, 0);
@@ -752,7 +752,7 @@ struct MapTile *map_tile_heights(struct FieldMap *world, s32 x, s32 y, s32 *outA
     long adjust = adjustArg.value;
     u32 flag = flagArg.value;
 
-    tile = field_map_tile_at(world, x / 0x1000, y / 0x1000);
+    tile = field_map_tile_at(world, TO_CELL(x), TO_CELL(y));
     *outA = (tile->floor << 11) << tile->doubled;
     if (tile->top != 0 || (tile->openTop & flag))
     {
@@ -827,25 +827,25 @@ struct MapTile *map_tile_heights(struct FieldMap *world, s32 x, s32 y, s32 *outA
         switch ((u32)tile->floorSlope)
         {
         case 4:
-            *outA += x & 0xF00;
+            *outA += IN_CELL(x);
             break;
         case 5:
-            *outA += 0x1000 - (x & 0xF00);
+            *outA += ONE_CELL - IN_CELL(x);
             break;
         case 6:
-            *outA += 0x1000 - (y & 0xF00);
+            *outA += ONE_CELL - IN_CELL(y);
             break;
         }
         switch ((u32)tile->blockShape)
         {
         case 4:
-            *outC += x & 0xF00;
+            *outC += IN_CELL(x);
             break;
         case 5:
-            *outC += 0x1000 - (x & 0xF00);
+            *outC += ONE_CELL - IN_CELL(x);
             break;
         case 6:
-            *outC += 0x1000 - (y & 0xF00);
+            *outC += ONE_CELL - IN_CELL(y);
             break;
         }
     }

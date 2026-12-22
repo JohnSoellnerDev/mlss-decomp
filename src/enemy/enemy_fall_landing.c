@@ -38,9 +38,9 @@ void blooper_start_rise(struct Room *room, struct FieldObj *enemy, struct EnemyS
     rise = sensor->flyHeight;
     enemy_wander_to(room, enemy, enemy_target_bro(room), kick, speed, wander->stepXChance,
                     wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-    enemy_start_timed_move_z(enemy, enemy->posZ + (rise << 8), enemy->moveTime, 0);
+    enemy_start_timed_move_z(enemy, enemy->posZ + PIXELS(rise), enemy->moveTime, 0);
     obj_set_dir_anim(enemy, 0, 2);
-    enemy->state = 1;
+    enemy->state = OBJ_STATE_PLAY;
     enemy->dir = DIR8_UP;
     enemy->sprite->animSpeed = *(wander->animSpeed + ai->index);
     ai->ready = 0;
@@ -57,14 +57,14 @@ void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, struct Ene
     {
         if (enemy->sprite->frame > 1)
         {
-            enemy->state = 0;
+            enemy->state = OBJ_STATE_STILL;
         }
         if (enemy_move_step_xyz(enemy) == 0)
         {
             /* moveDestZ: floor height, 24.8 fixed point */
-            enemy->moveDestZ = sensor->dropHeight << 8;
+            enemy->moveDestZ = PIXELS(sensor->dropHeight);
             enemy->moveStepZ = *(wander->wait + enemy->ai.index);
-            enemy->state = 1;
+            enemy->state = OBJ_STATE_PLAY;
             enemy->dir = DIR8_UP;
             enemy->ai.ready = 1;
         }
@@ -73,7 +73,7 @@ void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, struct Ene
     {
         if (enemy->sprite->flags.bits.animDone)
         {
-            enemy->state = 0;
+            enemy->state = OBJ_STATE_STILL;
         }
         enemy->zOffset -= enemy->moveStepZ;
         if (enemy->zOffset <= enemy->moveDestZ)
@@ -120,11 +120,11 @@ void blooper_start_chase(struct Room *room, struct FieldObj *enemy, struct Enemy
     len = SQRT(dx * dx + dy * dy) << 4;
     dx = DIV(dx, len) * scale;
     dy = DIV(dy, len) * scale;
-    z = bro->posZ + (rise << 8) - (enemy->posZ + enemy->zOffset);
+    z = bro->posZ + PIXELS(rise) - (enemy->posZ + enemy->zOffset);
     bro = enemy_target_bro(room);
     enemy_start_move_xyz(enemy, dx, dy, z, speed, MOVE_RELATIVE);
     obj_set_dir_anim(enemy, 0, 2);
-    enemy->state = 1;
+    enemy->state = OBJ_STATE_PLAY;
     enemy->dir = DIR8_UP;
     enemy->sprite->animSpeed = *(wander->animSpeed + ai->index);
     ai->ready = 0;
@@ -141,14 +141,14 @@ void blooper_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
     {
         if (enemy->sprite->frame > 1)
         {
-            enemy->state = 0;
+            enemy->state = OBJ_STATE_STILL;
         }
         if (enemy_move_step_xyz(enemy) == 0)
         {
             /* moveDestZ: floor height, 24.8 fixed point */
-            enemy->moveDestZ = sensor->dropHeight << 8;
+            enemy->moveDestZ = PIXELS(sensor->dropHeight);
             enemy->moveStepZ = *(rec->fallSpeed + enemy->ai.index);
-            enemy->state = 1;
+            enemy->state = OBJ_STATE_PLAY;
             enemy->dir = DIR8_UP;
             enemy->ai.ready = 1;
         }
@@ -157,7 +157,7 @@ void blooper_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
     {
         if (enemy->sprite->flags.bits.animDone)
         {
-            enemy->state = 0;
+            enemy->state = OBJ_STATE_STILL;
         }
         enemy->zOffset -= enemy->moveStepZ;
         if (enemy->zOffset <= enemy->moveDestZ)
@@ -240,7 +240,7 @@ void drifter_start_sink_unused(struct Room *room, struct FieldObj *enemy, struct
     else
         enemy->moveDestZ = enemy->posZ + enemy->zOffset - 0x2400;
     enemy->moveStepZ = 0x100;
-    enemy->state = 4;
+    enemy->state = OBJ_STATE_TURN_PLAY;
     ai->ready = 0;
     ai->busy = 1;
     steps->now = drifter_drop_low_unused;
@@ -312,7 +312,7 @@ void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, struc
     {
         enemy_wander_straight(enemy, 0x40, wanderDist);
         enemy_start_timed_move_z(enemy, height, 0, 1);
-        enemy->state = 4;
+        enemy->state = OBJ_STATE_TURN_PLAY;
         enemy->ai.ready = 0;
         enemy->ai.busy = 1;
         steps->now = drifter_wander_unused;
@@ -332,7 +332,7 @@ void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, struc
         enemy_start_timed_move_z(enemy, zTarget, 0x28, 1);
         do
         {
-            enemy->state = 4;
+            enemy->state = OBJ_STATE_TURN_PLAY;
             enemy->ai.ready = 0;
             enemy->ai.busy = 1;
             enemy->ai.movesInZ = 1;
@@ -359,8 +359,8 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
         find_active_entry(room, &slot) != 0)
     {
         struct FieldObj *bro = room_entry(room, slot);
-        s16 pixX = enemy->posX / 0x100;
-        s16 pixY = enemy->posY / 0x100;
+        s16 pixX = TO_PIXELS(enemy->posX);
+        s16 pixY = TO_PIXELS(enemy->posY);
 
         box[0] = pixX - sensor[0] * 0x10;
         sensor++;
@@ -398,7 +398,7 @@ void drifter_start_sink(struct Room *room, struct FieldObj *enemy, struct EnemyS
     else
         enemy->moveDestZ = enemy->posZ + enemy->zOffset - 0x2400;
     enemy->moveStepZ = 0x100;
-    enemy->state = 4;
+    enemy->state = OBJ_STATE_TURN_PLAY;
     ai->ready = 0;
     ai->busy = 1;
     steps->now = drifter_sink;

@@ -521,8 +521,8 @@ void shot_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
 /* Takes the priority of the shot's sprite from the map, as obj_update_priority does. */
 void shot_update_priority(struct WaterShot *obj)
 {
-    s32 x = obj->posX / 0x1000;
-    s32 y = obj->posY / 0x1000;
+    s32 x = TO_CELL(obj->posX);
+    s32 y = TO_CELL(obj->posY);
     struct MapTile *tile = field_map_tile_at(obj->map, x, y);
     s32 i;
     s32 x1;
@@ -537,8 +537,8 @@ void shot_update_priority(struct WaterShot *obj)
     else
     {
         level = tile->prio;
-        i = (obj->posX - 0x800) / 0x1000;
-        x1 = (obj->posX + 0x700) / 0x1000;
+        i = TO_CELL(obj->posX - 0x800);
+        x1 = TO_CELL(obj->posX + 0x700);
         for (; i <= x1; i++)
         {
             tile = field_map_tile_at(obj->map, i, y);
@@ -555,8 +555,8 @@ void shot_update_priority(struct WaterShot *obj)
                 }
             }
         }
-        y = obj->posY / 0x1000;
-        end = (obj->posY - obj->zOffset) / 0x1000 - 1;
+        y = TO_CELL(obj->posY);
+        end = TO_CELL(obj->posY - obj->zOffset) - 1;
         do
         {
             y--;
@@ -591,20 +591,20 @@ struct RoomZone *shot_find_zone(struct WaterShot *obj, struct RoomZoneTable *tab
 
     if (obj->active && obj->kind == 4)
     {
-        pointX = obj->posX / 0x100;
-        pointY = obj->posY / 0x100;
-        pointZ = (obj->posZ + obj->zOffset) / 0x100;
+        pointX = TO_PIXELS(obj->posX);
+        pointY = TO_PIXELS(obj->posY);
+        pointZ = TO_PIXELS(obj->posZ + obj->zOffset);
         marginX = obj->tileBoxWidth >> 8;
         extraY = obj->tileBoxDepth >> 8;
         zoneCount = table->count;
         zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
         {
-            s32 x0 = zone->cellX << 4;
-            s32 x1 = x0 + (zone->width << 4);
+            s32 x0 = CELL_PIXELS(zone->cellX);
+            s32 x1 = x0 + CELL_PIXELS(zone->width);
             s32 xe = x1 - 1;
-            s32 y0 = zone->cellY << 4;
-            s32 y1 = y0 + (zone->depth << 4);
+            s32 y0 = CELL_PIXELS(zone->cellY);
+            s32 y1 = y0 + CELL_PIXELS(zone->depth);
 
             yh = y1 - 1;
             z0 = (zone->z & ZONE_SIZE_MASK) << 3;
@@ -840,13 +840,13 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
         return obj->tileSides;
     prevLeft = obj->prevX - obj->tileBoxWidth / 2;
     prevRight = prevLeft + obj->tileBoxWidth;
-    prevTop = obj->prevY - (obj->tileBoxDepth - 0x100);
+    prevTop = obj->prevY - (obj->tileBoxDepth - ONE_PIXEL);
     prevBottom = obj->prevY + 0x100;
     prevZLo = obj->prevZ + obj->prevZOffset;
     prevZHi = prevZLo + obj->tileBoxHeight;
     left = obj->posX - obj->tileBoxWidth / 2;
     right = left + obj->tileBoxWidth;
-    top = obj->posY - (obj->tileBoxDepth - 0x100);
+    top = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
     bottom = top + obj->tileBoxDepth;
     zLo = obj->posZ + obj->zOffset;
     zHi = zLo + obj->tileBoxHeight;
@@ -866,15 +866,16 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             {
             case 0:
             {
-                s32 tx = prevLeft / 4096, ty = prevTop / 4096 - pass, end = (prevRight - 256) / 4096;
+                s32 tx = TO_CELL(prevLeft), ty = TO_CELL(prevTop) - pass,
+                    end = TO_CELL(prevRight - ONE_PIXEL);
                 for (; tx <= end; tx++)
                 {
                     s32 l, r, b, flag;
                     struct MapTile *tile;
                     tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
-                    if (pass && hA > obj->prevZ && hA > zLo && ((ty + 1) << 12) > top)
+                    if (pass && hA > obj->prevZ && hA > zLo && CELLS(ty + 1) > top)
                     {
-                        y = ((ty + 1) << 12) + (obj->tileBoxDepth - 256);
+                        y = CELLS(ty + 1) + (obj->tileBoxDepth - ONE_PIXEL);
                         mask |= 2;
                         obj->tileSides |= 1;
                         break;
@@ -884,10 +885,10 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     if (hB < 0 || hB >= zHi || hC <= zLo ||
                         hB >= (obj->prevZ + obj->prevZOffset + obj->tileBoxHeight) || hC <= obj->prevZ)
                         continue;
-                    l = tx << 12;
-                    r = (tx + 1) << 12;
-                    b = (ty + 1) << 12;
-                    if (tile->blockShape == 14 && tx == prevLeft / 4096)
+                    l = CELLS(tx);
+                    r = CELLS(tx + 1);
+                    b = CELLS(ty + 1);
+                    if (tile->blockShape == 14 && tx == TO_CELL(prevLeft))
                     {
                         s32 t, dx, dy;
                         if (b - top - (left - l) <= 0)
@@ -896,7 +897,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         dx = left - l;
                         dy = top - t;
                         x = (dx + (4096 - dx - dy) / 2 + l + (obj->tileBoxWidth >> 1)) & ~255;
-                        y = (dy + (4096 - dy - dx) / 2 + t + (obj->tileBoxDepth - 256)) & ~255;
+                        y = (dy + (4096 - dy - dx) / 2 + t + (obj->tileBoxDepth - ONE_PIXEL)) & ~255;
                         mask = 3;
                         obj->tileSides |= 1;
                     }
@@ -909,7 +910,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         rr = right - l;
                         dy = top - t;
                         x = (dy + (rr - dy) / 2 + l - (obj->tileBoxWidth >> 1)) & ~255;
-                        y = (rr + (dy - rr) / 2 + t + (obj->tileBoxDepth - 256)) & ~255;
+                        y = (rr + (dy - rr) / 2 + t + (obj->tileBoxDepth - ONE_PIXEL)) & ~255;
                         mask = 3;
                         obj->tileSides |= 1;
                     }
@@ -935,7 +936,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         if (((l < prevRight && r > left) || (r > prevLeft && l < right)) && b <= prevTop &&
                             b > top)
                         {
-                            y = b + (obj->tileBoxDepth - 256);
+                            y = b + (obj->tileBoxDepth - ONE_PIXEL);
                             mask |= 2;
                             obj->tileSides |= 1;
                         }
@@ -945,16 +946,16 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case 1:
             {
-                s32 tx = prevLeft / 4096, ty = (prevBottom - 256) / 4096 + pass,
-                    end = (prevRight - 256) / 4096;
+                s32 tx = TO_CELL(prevLeft), ty = TO_CELL(prevBottom - ONE_PIXEL) + pass,
+                    end = TO_CELL(prevRight - ONE_PIXEL);
                 for (; tx <= end; tx++)
                 {
                     s32 l, r, t, flag;
                     struct MapTile *tile;
                     tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
-                    if (pass && hA > obj->prevZ && hA > zLo && (ty << 12) < bottom)
+                    if (pass && hA > obj->prevZ && hA > zLo && CELLS(ty) < bottom)
                     {
-                        y = (ty << 12) - 256;
+                        y = CELLS(ty) - ONE_PIXEL;
                         mask |= 2;
                         obj->tileSides |= 4;
                         break;
@@ -964,10 +965,10 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     if (hB < 0 || hB >= zHi || hC <= zLo ||
                         hB >= (obj->prevZ + obj->prevZOffset + obj->tileBoxHeight) || hC <= obj->prevZ)
                         continue;
-                    l = tx << 12;
-                    r = (tx + 1) << 12;
-                    t = ty << 12;
-                    if (tile->blockShape == 15 && tx == prevLeft / 4096)
+                    l = CELLS(tx);
+                    r = CELLS(tx + 1);
+                    t = CELLS(ty);
+                    if (tile->blockShape == 15 && tx == TO_CELL(prevLeft))
                     {
                         s32 a = bottom - t, d = left - l;
                         if (a - d <= 0)
@@ -1020,15 +1021,16 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case 2:
             {
-                s32 tx = prevLeft / 4096 - pass, ty = prevTop / 4096, end = (prevBottom - 256) / 4096;
+                s32 tx = TO_CELL(prevLeft) - pass, ty = TO_CELL(prevTop),
+                    end = TO_CELL(prevBottom - ONE_PIXEL);
                 for (; ty <= end; ty++)
                 {
                     s32 t, b, r, flag;
                     struct MapTile *tile;
                     tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
-                    if (pass && hA > obj->prevZ && hA > zLo && ((tx + 1) << 12) > left)
+                    if (pass && hA > obj->prevZ && hA > zLo && CELLS(tx + 1) > left)
                     {
-                        x = ((tx + 1) << 12) + (obj->tileBoxWidth >> 1);
+                        x = CELLS(tx + 1) + (obj->tileBoxWidth >> 1);
                         mask |= 1;
                         obj->tileSides |= 8;
                         break;
@@ -1038,10 +1040,10 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     if (hB < 0 || hB >= zHi || hC <= zLo ||
                         hB >= (obj->prevZ + obj->prevZOffset + obj->tileBoxHeight) || hC <= obj->prevZ)
                         continue;
-                    t = ty << 12;
-                    b = (ty + 1) << 12;
-                    r = (tx + 1) << 12;
-                    if (tile->blockShape == 14 && ty == prevTop / 4096)
+                    t = CELLS(ty);
+                    b = CELLS(ty + 1);
+                    r = CELLS(tx + 1);
+                    if (tile->blockShape == 14 && ty == TO_CELL(prevTop))
                     {
                         s32 l, dx, dy;
                         if (r - left - (top - t) <= 0)
@@ -1050,7 +1052,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                         dx = left - l;
                         dy = top - t;
                         x = (dx + (4096 - dx - dy) / 2 + (obj->tileBoxWidth >> 1) + l) & ~255;
-                        y = (dy + (4096 - dy - dx) / 2 + (obj->tileBoxDepth - 256) + t) & ~255;
+                        y = (dy + (4096 - dy - dx) / 2 + (obj->tileBoxDepth - ONE_PIXEL) + t) & ~255;
                         mask = 3;
                         obj->tileSides |= 8;
                     }
@@ -1099,16 +1101,16 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case 3:
             {
-                s32 tx = (prevRight - 256) / 4096 + pass, ty = prevTop / 4096,
-                    end = (prevBottom - 256) / 4096;
+                s32 tx = TO_CELL(prevRight - ONE_PIXEL) + pass, ty = TO_CELL(prevTop),
+                    end = TO_CELL(prevBottom - ONE_PIXEL);
                 for (; ty <= end; ty++)
                 {
                     s32 t, b, l, flag;
                     struct MapTile *tile;
                     tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
-                    if (pass && hA > obj->prevZ && hA > zLo && (tx << 12) < right)
+                    if (pass && hA > obj->prevZ && hA > zLo && CELLS(tx) < right)
                     {
-                        x = (tx << 12) - (obj->tileBoxWidth >> 1);
+                        x = CELLS(tx) - (obj->tileBoxWidth >> 1);
                         mask |= 1;
                         obj->tileSides |= 2;
                         break;
@@ -1118,16 +1120,16 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     if (hB < 0 || hB >= zHi || hC <= zLo ||
                         hB >= (obj->prevZ + obj->prevZOffset + obj->tileBoxHeight) || hC <= obj->prevZ)
                         continue;
-                    t = ty << 12;
-                    b = (ty + 1) << 12;
-                    l = tx << 12;
-                    if (tile->blockShape == 12 && ty == prevTop / 4096)
+                    t = CELLS(ty);
+                    b = CELLS(ty + 1);
+                    l = CELLS(tx);
+                    if (tile->blockShape == 12 && ty == TO_CELL(prevTop))
                     {
                         s32 rr = right - l, dy = top - t;
                         if (rr - dy <= 0)
                             continue;
                         x = (dy + (rr - dy) / 2 + l - (obj->tileBoxWidth >> 1)) & ~255;
-                        y = (rr + (dy - rr) / 2 + t + (obj->tileBoxDepth - 256)) & ~255;
+                        y = (rr + (dy - rr) / 2 + t + (obj->tileBoxDepth - ONE_PIXEL)) & ~255;
                         mask = 3;
                         obj->tileSides |= 2;
                     }
@@ -1173,20 +1175,20 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case 4:
             {
-                s32 cx = prevLeft / 4096, tx = cx - 1, cy = prevTop / 4096, ty = cy - 1;
-                if ((cx << 12) > left && (cy << 12) > top)
+                s32 cx = TO_CELL(prevLeft), tx = cx - 1, cy = TO_CELL(prevTop), ty = cy - 1;
+                if (CELLS(cx) > left && CELLS(cy) > top)
                 {
                     ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
                     if (hA > obj->prevZ && hA > zLo)
                     {
-                        y = (cy << 12) + (obj->tileBoxDepth - 256);
+                        y = CELLS(cy) + (obj->tileBoxDepth - ONE_PIXEL);
                         mask |= 2;
                         obj->tileSides |= 1;
                     }
                     else if (hB >= 0 && hB < (obj->prevZ + obj->prevZOffset + obj->tileBoxHeight) &&
-                             hC > obj->prevZ && hB < zHi && hC > zLo && ((ty + 1) << 12) > top)
+                             hC > obj->prevZ && hB < zHi && hC > zLo && CELLS(ty + 1) > top)
                     {
-                        y = ((ty + 1) << 12) + (obj->tileBoxDepth - 256);
+                        y = CELLS(ty + 1) + (obj->tileBoxDepth - ONE_PIXEL);
                         mask |= 2;
                         obj->tileSides |= 1;
                     }
@@ -1195,20 +1197,20 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case 5:
             {
-                s32 tx = (prevRight - 256) / 4096 + 1, cy = prevTop / 4096, ty = cy - 1;
-                if ((tx << 12) < right && (cy << 12) > top)
+                s32 tx = TO_CELL(prevRight - ONE_PIXEL) + 1, cy = TO_CELL(prevTop), ty = cy - 1;
+                if (CELLS(tx) < right && CELLS(cy) > top)
                 {
                     ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
                     if (hA > obj->prevZ && hA > zLo)
                     {
-                        y = (cy << 12) + (obj->tileBoxDepth - 256);
+                        y = CELLS(cy) + (obj->tileBoxDepth - ONE_PIXEL);
                         mask |= 2;
                         obj->tileSides |= 1;
                     }
                     else if (hB >= 0 && hB < (obj->prevZ + obj->prevZOffset + obj->tileBoxHeight) &&
-                             hC > obj->prevZ && hB < zHi && hC > zLo && ((ty + 1) << 12) > top)
+                             hC > obj->prevZ && hB < zHi && hC > zLo && CELLS(ty + 1) > top)
                     {
-                        y = ((ty + 1) << 12) + (obj->tileBoxDepth - 256);
+                        y = CELLS(ty + 1) + (obj->tileBoxDepth - ONE_PIXEL);
                         mask |= 2;
                         obj->tileSides |= 1;
                     }
@@ -1217,20 +1219,20 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case 6:
             {
-                s32 cx = prevLeft / 4096, tx = cx - 1, ty = (prevBottom - 256) / 4096 + 1;
-                if ((cx << 12) > left && (ty << 12) < bottom)
+                s32 cx = TO_CELL(prevLeft), tx = cx - 1, ty = TO_CELL(prevBottom - ONE_PIXEL) + 1;
+                if (CELLS(cx) > left && CELLS(ty) < bottom)
                 {
                     ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
                     if (hA > obj->prevZ && hA > zLo)
                     {
-                        y = (ty << 12) - 256;
+                        y = CELLS(ty) - ONE_PIXEL;
                         mask |= 2;
                         obj->tileSides |= 4;
                     }
                     else if (hB >= 0 && hB < (obj->prevZ + obj->prevZOffset + obj->tileBoxHeight) &&
-                             hC > obj->prevZ && hB < zHi && hC > zLo && (ty << 12) < bottom)
+                             hC > obj->prevZ && hB < zHi && hC > zLo && CELLS(ty) < bottom)
                     {
-                        y = (ty << 12) - 256;
+                        y = CELLS(ty) - ONE_PIXEL;
                         mask |= 2;
                         obj->tileSides |= 4;
                     }
@@ -1239,20 +1241,20 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             }
             case 7:
             {
-                s32 tx = (prevRight - 256) / 4096 + 1, ty = (prevBottom - 256) / 4096 + 1;
-                if ((tx << 12) < right && (ty << 12) < bottom)
+                s32 tx = TO_CELL(prevRight - ONE_PIXEL) + 1, ty = TO_CELL(prevBottom - ONE_PIXEL) + 1;
+                if (CELLS(tx) < right && CELLS(ty) < bottom)
                 {
                     ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
                     if (hA > obj->prevZ && hA > zLo)
                     {
-                        y = (ty << 12) - 256;
+                        y = CELLS(ty) - ONE_PIXEL;
                         mask |= 2;
                         obj->tileSides |= 4;
                     }
                     else if (hB >= 0 && hB < (obj->prevZ + obj->prevZOffset + obj->tileBoxHeight) &&
-                             hC > obj->prevZ && hB < zHi && hC > zLo && (ty << 12) < bottom)
+                             hC > obj->prevZ && hB < zHi && hC > zLo && CELLS(ty) < bottom)
                     {
-                        y = (ty << 12) - 256;
+                        y = CELLS(ty) - ONE_PIXEL;
                         mask |= 2;
                         obj->tileSides |= 4;
                     }
@@ -1269,7 +1271,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
             if (mask & 2)
             {
                 obj->posY = y;
-                top = y - (obj->tileBoxDepth - 256);
+                top = y - (obj->tileBoxDepth - ONE_PIXEL);
                 bottom = top + obj->tileBoxDepth;
             }
         } while (*cmd != -1);
@@ -1313,7 +1315,7 @@ void shot_settle_on_tiles(struct WaterShot *obj)
     if (groundZ < hits[2])
         groundZ = hits[2];
     map_tile_heights(obj->map, obj->posX + ((obj->tileBoxWidth >> 1) - 0x100),
-                     obj->posY - (obj->tileBoxDepth - 0x100), &hits[0], &hits[1], &hits[2], (u8)0, (u8)1);
+                     obj->posY - (obj->tileBoxDepth - ONE_PIXEL), &hits[0], &hits[1], &hits[2], (u8)0, (u8)1);
     if (hits[1] >= 0 && ceilZ > hits[1])
         ceilZ = hits[1];
     if (ceilZ == 0xFFFFFF)

@@ -42,7 +42,7 @@ void bros_start_surf(struct Room *obj)
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_SURF;
     obj->back->action = obj->front->action = BRO_SURF_SET_OUT;
     obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
-    obj->back->state = obj->front->state = 1;
+    obj->back->state = obj->front->state = OBJ_STATE_PLAY;
     bro_set_sprite(obj->back, BRO_SPRITE_MARIO_BOARDS);
     bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BOARD_FALLS);
     obj_restart_anim(obj->back, 1, 1, -1);
@@ -88,7 +88,8 @@ void bros_surf_into_whirlpool(struct Room *obj, u8 leavesRoom)
 
     obj->back->action = obj->front->action = BRO_SURF_TO_WHIRLPOOL;
     entry = obj->entries[obj->front->u.bro.contactIndex];
-    obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, entry->posX / 0x100, entry->posY / 0x100, 0, 0x200);
+    obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, TO_PIXELS(entry->posX), TO_PIXELS(entry->posY), 0,
+                            0x200);
     room_set_leaves_by_whirlpool(obj, leavesRoom);
 
     obj->inAction = 1;
@@ -106,8 +107,8 @@ void bros_end_surf(struct Room *obj)
     obj->back->airborne = obj->front->airborne = 0;
     obj->front->walkSpeed = obj->front->moveSpeed = obj->walkSpeed;
     obj->maySwitch = 1;
-    obj->back->state = 3;
-    obj->front->state = 3;
+    obj->back->state = OBJ_STATE_TURN_WALK;
+    obj->front->state = OBJ_STATE_TURN_WALK;
     obj->drawnInFront = 0;
     obj->pairMove = PAIR_MOVE_NONE;
 
@@ -263,7 +264,7 @@ void bros_step_surf(struct Room *obj)
                         }
                     }
                     if (obj->front->action == BRO_SURF && obj->turnAngle == 0)
-                        obj->front->heading = obj->front->dir << 5;
+                        obj->front->heading = DIR8_HEADING(obj->front->dir);
                     obj->braking = 0;
                     if (obj->front->moveSpeed > 0xFF && obj->turnAngle == 0)
                     {
@@ -424,7 +425,7 @@ void bros_step_surf(struct Room *obj)
                 {
                     obj->back->blockedByOpenTop = obj->front->blockedByOpenTop = 1;
                     obj->back->airborne = obj->front->airborne = 0;
-                    obj->front->state = 3;
+                    obj->front->state = OBJ_STATE_TURN_WALK;
                     bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
                     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 1,
                                             -(gSineTable[obj->front->heading] * 24) / 0x4000,
@@ -450,9 +451,9 @@ void bros_step_surf(struct Room *obj)
                 if (obj->back->jumpFrame != -1)
                     break;
                 obj_end_move(obj->back);
-                obj->back->heading = obj->back->dir << 5;
-                obj->back->state = 3;
-                obj->front->state = 1;
+                obj->back->heading = DIR8_HEADING(obj->back->dir);
+                obj->back->state = OBJ_STATE_TURN_WALK;
+                obj->front->state = OBJ_STATE_PLAY;
                 obj->back->action = obj->front->action = BRO_SURF_LIFT_HEAD;
                 OBJ_CALL(obj->front, syncFacing, 1);
                 obj->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -461,8 +462,8 @@ void bros_step_surf(struct Room *obj)
             case BRO_SURF_LIFT_HEAD:
                 if (!obj->front->sprite->flags.bits.animDone)
                     break;
-                obj->back->state = 1;
-                obj->front->state = 0;
+                obj->back->state = OBJ_STATE_PLAY;
+                obj->front->state = OBJ_STATE_STILL;
                 obj->back->action = obj->front->action = BRO_SURF_PULL_UP;
                 bro_set_sprite(obj->back, BRO_SPRITE_MARIO_SURF);
                 OBJ_CALL(obj->back, syncFacing, 1);
@@ -472,8 +473,8 @@ void bros_step_surf(struct Room *obj)
             case BRO_SURF_PULL_UP:
                 if (!obj->back->sprite->flags.bits.animDone)
                     break;
-                obj->back->state = 1;
-                obj->front->state = 1;
+                obj->back->state = OBJ_STATE_PLAY;
+                obj->front->state = OBJ_STATE_PLAY;
                 obj->back->action = obj->front->action = BRO_SURF_SHAKE_OFF;
                 OBJ_CALL(obj->back, syncFacing, 1);
                 OBJ_CALL(obj->front, syncFacing, 1);
@@ -484,17 +485,17 @@ void bros_step_surf(struct Room *obj)
             case BRO_SURF_SHAKE_OFF:
                 if (!obj->front->sprite->flags.bits.animDone)
                     break;
-                obj->back->state = 3;
-                obj->front->state = 3;
+                obj->back->state = OBJ_STATE_TURN_WALK;
+                obj->front->state = OBJ_STATE_TURN_WALK;
                 obj->front->dir += 4;
-                obj->front->heading = obj->front->dir << 5;
+                obj->front->heading = DIR8_HEADING(obj->front->dir);
                 bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
                 bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
                 sound_stop_song(SOUND_SWIM);
                 {
                     s32 px = obj->front->posX;
                     s32 py = obj->front->posY;
-                    u8 dir = (obj->front->dir ^ 4) << 5;
+                    u8 dir = DIR8_HEADING(obj->front->dir ^ 4);
                     s32 spd = obj->followDistance;
 
                     px += gSineTable[dir] * spd / 0x4000;
@@ -567,7 +568,7 @@ void bros_step_surf(struct Room *obj)
                             ny = (ny + 0xFF) & ~0xFF;
                             for (i = 2; i != 0; i--)
                             {
-                                struct MapTile *tile = field_map_tile_at(obj->map, nx / 0x1000, ny / 0x1000);
+                                struct MapTile *tile = field_map_tile_at(obj->map, TO_CELL(nx), TO_CELL(ny));
 
                                 if (tile->kind != 2 ||
                                     (obj->front->dir == DIR8_UP && tile->floorSlope != 6) ||
@@ -588,7 +589,7 @@ void bros_step_surf(struct Room *obj)
                         if (ok)
                         {
                             obj->timer = 0;
-                            obj->front->heading = obj->front->dir << 5;
+                            obj->front->heading = DIR8_HEADING(obj->front->dir);
                             obj->front->speedX = gSineTable[obj->front->heading] * 0x200 / 0x4000;
                             obj->front->speedY = -(gCosineTable[obj->front->heading] * 0x200) / 0x4000;
                             obj->front->walkSpeed = obj->front->moveSpeed = 0x200;

@@ -62,9 +62,9 @@ void bros_start_sync(struct Room *obj)
     obj->timer = 0;
     obj->maySwitch = 0;
     obj->inAction = 1;
-    obj->front->state = 4;
+    obj->front->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->front, BRO_SPRITE_MARIO_GETS_ZAPPED);
-    obj->back->state = 4;
+    obj->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->back, BRO_SPRITE_LUIGI_HAND);
     obj->pairMove = PAIR_MOVE_SYNC;
     play_sound(SOUND_THUNDER_CHARGE, -1);
@@ -263,7 +263,7 @@ void bros_step_sync(struct Room *obj)
 
             if (!obj->back->sprite->flags.bits.animDone)
                 break;
-            obj->back->state = 0;
+            obj->back->state = OBJ_STATE_STILL;
             obj->back->action = obj->front->action = BRO_SYNC_FLAME;
             sprite_set_anim(obj->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
             obj->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
@@ -280,8 +280,8 @@ void bros_step_sync(struct Room *obj)
             obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
             obj->front->action = obj->back->action = BRO_SYNC_STAND;
             bros_line_up(obj, 0);
-            obj->front->state = 1;
-            obj->back->state = 2;
+            obj->front->state = OBJ_STATE_PLAY;
+            obj->back->state = OBJ_STATE_WALK;
             sprite_set_anim(obj->back->u.bro.attached, GLOW_OUT, 0, NULL, 0);
             bro_set_sprite(obj->front, BRO_SPRITE_MARIO_ZAPPED);
             bro_set_sprite(obj->back, BRO_SPRITE_LUIGI_SYNC);
@@ -358,8 +358,8 @@ void bros_step_sync(struct Room *obj)
             {
                 bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
                 bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
-                obj->back->state = 2;
-                obj->front->state = 2;
+                obj->back->state = OBJ_STATE_WALK;
+                obj->front->state = OBJ_STATE_WALK;
                 sprite_delist(obj->back->u.bro.attached);
                 obj->back->followsFloor = 1;
                 obj->front->speedX = obj->front->speedY = obj->back->speedX = obj->back->speedY = 0;
@@ -398,10 +398,10 @@ void bros_step_sync(struct Room *obj)
     {
         obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
             obj->walkSpeed;
-        obj->back->heading = obj->back->dir << 5;
-        obj->front->heading = obj->front->dir << 5;
-        obj->back->state = 3;
-        obj->front->state = 3;
+        obj->back->heading = DIR8_HEADING(obj->back->dir);
+        obj->front->heading = DIR8_HEADING(obj->front->dir);
+        obj->back->state = OBJ_STATE_TURN_WALK;
+        obj->front->state = OBJ_STATE_TURN_WALK;
         bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
         bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
         sprite_delist(obj->back->u.bro.attached);
@@ -412,9 +412,9 @@ void bros_step_sync(struct Room *obj)
             obj->back->followsFloor = 0;
             obj->front->speedX = obj->back->speedX = 0;
             obj->front->speedY = obj->back->speedY = 0;
-            obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 0x100,
-                                    obj->front->posY / 0x100,
-                                    (obj->front->posZ + obj->front->zOffset) / 0x100, obj->walkSpeed);
+            obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, TO_PIXELS(obj->front->posX),
+                                    TO_PIXELS(obj->front->posY),
+                                    TO_PIXELS(obj->front->posZ + obj->front->zOffset), obj->walkSpeed);
             obj->back->action = obj->front->action = BRO_SYNC_BACK;
         }
         else

@@ -42,9 +42,9 @@ void bros_start_dash(struct Room *obj)
     obj->timer = 0;
     obj->maySwitch = 0;
     obj->inAction = 1;
-    obj->front->state = 4;
+    obj->front->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_GETS_BURNT);
-    obj->back->state = 4;
+    obj->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->back, BRO_SPRITE_MARIO_HAND);
     obj->front->animSpeed = obj->front->sprite->animSpeed = 8;
     obj->pairMove = PAIR_MOVE_DASH;
@@ -115,7 +115,7 @@ void bros_step_dash(struct Room *obj)
          obj->front->action == BRO_DASH_LANDED) &&
         obj->front->jumpFrame >= 0)
     {
-        obj->front->state = 3;
+        obj->front->state = OBJ_STATE_TURN_WALK;
         obj->front->action = BRO_DASH_FALL;
         bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
 
@@ -211,7 +211,7 @@ void bros_step_dash(struct Room *obj)
 
         if (!obj->back->sprite->flags.bits.animDone)
             break;
-        obj->back->state = 0;
+        obj->back->state = OBJ_STATE_STILL;
         obj->back->action = obj->front->action = BRO_DASH_FLAME;
         sprite_set_anim(obj->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
         obj->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
@@ -227,7 +227,7 @@ void bros_step_dash(struct Room *obj)
         obj->timer = 4;
         obj->front->action = obj->back->action = BRO_DASH_SPEED_UP;
         bros_line_up(obj, 0);
-        obj->back->state = 4;
+        obj->back->state = OBJ_STATE_TURN_PLAY;
         sprite_set_anim(obj->back->u.bro.attached, GLOW_DASH, 0, NULL, 0);
         bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BURNS);
         bro_set_sprite(obj->back, BRO_SPRITE_MARIO_DASH);
@@ -274,7 +274,7 @@ void bros_step_dash(struct Room *obj)
 
         if (obj->back->jumpFrame >= 0)
         {
-            obj->back->state = 3;
+            obj->back->state = OBJ_STATE_TURN_WALK;
             obj->back->action = BRO_DASH_FALL;
             bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
             break;
@@ -473,11 +473,11 @@ void bros_step_dash(struct Room *obj)
             obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
                 obj->walkSpeed;
 
-            obj->back->heading = obj->back->dir << 5;
+            obj->back->heading = DIR8_HEADING(obj->back->dir);
 
-            obj->front->heading = obj->front->dir << 5;
-            obj->back->state = 3;
-            obj->front->state = 3;
+            obj->front->heading = DIR8_HEADING(obj->front->dir);
+            obj->back->state = OBJ_STATE_TURN_WALK;
+            obj->front->state = OBJ_STATE_TURN_WALK;
             bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
             bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
             sprite_delist(obj->back->u.bro.attached);
@@ -489,8 +489,9 @@ void bros_step_dash(struct Room *obj)
             {
                 obj->back->followsFloor = 0;
 
-                obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 0x100,
-                                        obj->front->posY / 0x100, obj->front->posZ / 0x100, obj->walkSpeed);
+                obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, TO_PIXELS(obj->front->posX),
+                                        TO_PIXELS(obj->front->posY), TO_PIXELS(obj->front->posZ),
+                                        obj->walkSpeed);
                 obj->back->action = obj->front->action = BRO_DASH_BACK;
             }
             else

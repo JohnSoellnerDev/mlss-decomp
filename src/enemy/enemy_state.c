@@ -77,8 +77,8 @@ void enemy_path_start_move_reversing(struct Room *room, struct FieldObj *enemy, 
     params->path.cur = params->path.next;
     back->vecX = params->path.x[params->path.cur];
     back->vecY = params->path.y[params->path.cur];
-    back->floorHeight = (enemy->posZ + enemy->zOffset) / 256;
-    enemy_start_straight_move(enemy, 0, back->vecX << 8, back->vecY << 8);
+    back->floorHeight = TO_PIXELS(enemy->posZ + enemy->zOffset);
+    enemy_start_straight_move(enemy, 0, PIXELS(back->vecX), PIXELS(back->vecY));
     enemy_straight_move_step(enemy);
     steps->now = enemy_path_move;
 }
@@ -197,7 +197,7 @@ void beanie_start_rest(struct Room *room, struct FieldObj *enemy, struct EnemySt
     struct Sprite *sprite = enemy->sprite;
     u32 bit6 = sprite->oam.bits.flipX;
 
-    obj_set_state(enemy, 1);
+    obj_set_state(enemy, OBJ_STATE_PLAY);
     obj_save_anim(enemy, 0);
     obj_set_dir_anim(enemy, sprite->anim + 4, 0);
     set_flip_x(sprite, bit6);
@@ -338,7 +338,7 @@ void beanie_start_return(struct Room *room, struct FieldObj *enemy, struct Enemy
     enemy->sprite->animSpeed = enemy->animSpeed = enemy->ai.params.wander.animSpeed[(u16)pick];
     speed += (u16)pick;
     enemy->moveSpeed = *speed;
-    enemy_start_straight_move(enemy, 0, enemy->ai.vecX << 8, enemy->ai.vecY << 8);
+    enemy_start_straight_move(enemy, 0, PIXELS(enemy->ai.vecX), PIXELS(enemy->ai.vecY));
     enemy_straight_move_step(enemy);
     enemy->ai.ready = 0;
     enemy->ai.busy = 1;
@@ -391,8 +391,8 @@ void enemy_pick_wander_move(struct FieldObj *enemy, u16 side)
 
     moveBack = &enemy->ai;
     wander = &enemy->ai.params.wander;
-    x = enemy->posX / 0x100;
-    y = enemy->posY / 0x100;
+    x = TO_PIXELS(enemy->posX);
+    y = TO_PIXELS(enemy->posY);
     moveLen = enemy->ai.params.wander.length[RANDOM(2)];
     if (side > SIDE_RIGHT)
     {
@@ -473,7 +473,7 @@ void enemy_pick_path_point(struct FieldObj *enemy)
     params->path.next = params->path.cur;
     enemy->ai.vecX = params->path.x[params->path.cur];
     enemy->ai.vecY = params->path.y[params->path.cur];
-    enemy->ai.floorHeight = (enemy->posZ + enemy->zOffset) / 256;
+    enemy->ai.floorHeight = TO_PIXELS(enemy->posZ + enemy->zOffset);
     enemy->ai.ready = 0;
     if ((params->path.backward == 0 && params->path.random == 0) ||
         (params->path.random && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
@@ -553,16 +553,16 @@ void enemy_pick_turn_move(struct FieldObj *enemy)
     switch ((u32)enemy->dir)
     {
     case DIR8_UP:
-        enemy->moveDestY = wander->areaTop << 8;
+        enemy->moveDestY = PIXELS(wander->areaTop);
         break;
     case DIR8_RIGHT:
-        enemy->moveDestX = wander->areaRight << 8;
+        enemy->moveDestX = PIXELS(wander->areaRight);
         break;
     case DIR8_DOWN:
-        enemy->moveDestY = wander->areaBottom << 8;
+        enemy->moveDestY = PIXELS(wander->areaBottom);
         break;
     case DIR8_LEFT:
-        enemy->moveDestX = wander->areaLeft << 8;
+        enemy->moveDestX = PIXELS(wander->areaLeft);
         break;
     }
 }
@@ -588,12 +588,12 @@ void enemy_pick_move_around(struct FieldObj *enemy, struct FieldObj *center)
 
     ai = &enemy->ai;
     wander = &enemy->ai.params.wander;
-    x = enemy->posX / 0x100;
-    y = enemy->posY / 0x100;
-    top = center->posY / 0x100 - wander->areaTop;
-    bottom = wander->areaBottom + center->posY / 0x100;
-    left = center->posX / 0x100 - wander->areaLeft;
-    right = wander->areaRight + center->posX / 0x100;
+    x = TO_PIXELS(enemy->posX);
+    y = TO_PIXELS(enemy->posY);
+    top = TO_PIXELS(center->posY) - wander->areaTop;
+    bottom = wander->areaBottom + TO_PIXELS(center->posY);
+    left = TO_PIXELS(center->posX) - wander->areaLeft;
+    right = wander->areaRight + TO_PIXELS(center->posX);
     len = enemy->ai.params.wander.length[RANDOM(2)];
     margin = (enemy->ai.params.wander.edgeMargin & 1) * len;
     dir = 0;
@@ -692,9 +692,9 @@ void sworm_pick_spot(struct FieldObj *enemy, struct FieldObj *center)
     total = (u8)(sector * 32 - 0x40 + center->heading + RANDOM(0x20) - 0x10);
     radiusX = params->orbit.radii[RANDOM(4)] << 4;
     radiusY = radiusX;
-    moveBack->vecX = center->posX / 0x100 + (gCosineTable[total & 0xFF] * radiusX) / 0x4000;
-    moveBack->vecY = center->posY / 0x100 + (gSineTable[total & 0xFF] * radiusY) / 0x4000;
-    moveBack->floorHeight = enemy->posZ / 0x100;
+    moveBack->vecX = TO_PIXELS(center->posX) + (gCosineTable[total & 0xFF] * radiusX) / 0x4000;
+    moveBack->vecY = TO_PIXELS(center->posY) + (gSineTable[total & 0xFF] * radiusY) / 0x4000;
+    moveBack->floorHeight = TO_PIXELS(enemy->posZ);
     pick = moveBack->index = RANDOM(4);
     sprite = enemy->sprite;
     palette = params->wander.animSpeed[pick];
@@ -712,9 +712,9 @@ void enemy_start_walk(struct FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
     s32 vx;
     s32 vy;
 
-    enemy->ai.moveFromX = enemy->posX / 0x100;
-    enemy->ai.moveFromY = enemy->posY / 0x100;
-    enemy->ai.moveFromZ = (enemy->posZ + enemy->zOffset) / 0x100;
+    enemy->ai.moveFromX = TO_PIXELS(enemy->posX);
+    enemy->ai.moveFromY = TO_PIXELS(enemy->posY);
+    enemy->ai.moveFromZ = TO_PIXELS(enemy->posZ + enemy->zOffset);
 
     if (mode == 1)
     {
@@ -773,9 +773,9 @@ void enemy_start_straight_move(struct FieldObj *enemy, u8 mode, s32 targetX, s32
     s32 quarterX;
     s32 quarterY;
 
-    enemy->ai.moveFromX = enemy->posX / 0x100;
-    enemy->ai.moveFromY = enemy->posY / 0x100;
-    enemy->ai.moveFromZ = (enemy->posZ + enemy->zOffset) / 0x100;
+    enemy->ai.moveFromX = TO_PIXELS(enemy->posX);
+    enemy->ai.moveFromY = TO_PIXELS(enemy->posY);
+    enemy->ai.moveFromZ = TO_PIXELS(enemy->posZ + enemy->zOffset);
     if (mode == 1)
     {
         targetX += enemy->posX;

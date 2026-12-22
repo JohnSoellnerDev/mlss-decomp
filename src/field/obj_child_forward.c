@@ -25,9 +25,9 @@ extern const u8 gFacingTable[];
 /* Places the shot's sprite on the screen. */
 void shot_place_sprite(struct WaterShot *obj, s16 camX, s16 camY)
 {
-    obj->sprite->x = (obj->posX / 0x100) - camX;
-    obj->sprite->y = ((obj->posY - obj->posZ - obj->zOffset) / 0x100) - camY;
-    obj->sprite->depth = (obj->depthLayer << 12) | (0x800 - (obj->posY / 0x100));
+    obj->sprite->x = TO_PIXELS(obj->posX) - camX;
+    obj->sprite->y = TO_PIXELS(obj->posY - obj->posZ - obj->zOffset) - camY;
+    obj->sprite->depth = (obj->depthLayer << 12) | (0x800 - TO_PIXELS(obj->posY));
 }
 
 /* Ends the shot and takes its sprite off the list. */
@@ -129,7 +129,7 @@ void bro_end_hammer(struct FieldObj *obj)
 {
     u32 spriteId;
 
-    obj->state = 3;
+    obj->state = OBJ_STATE_TURN_WALK;
     if (obj->index == 0)
     {
         if (obj->u.bro.mini)
@@ -155,7 +155,7 @@ void bro_start_exhausted(struct FieldObj *obj)
 {
     u32 spriteId;
 
-    obj->state = 4;
+    obj->state = OBJ_STATE_TURN_PLAY;
     if (obj->index != 0)
     {
         spriteId = BRO_SPRITE_LUIGI_EXHAUSTED;
@@ -267,7 +267,7 @@ void enemy_start_toss(struct FieldObj *obj)
         obj->u.enemy.stateSaved = 1;
         obj->u.enemy.savedState = obj->state;
     }
-    obj->state = 5;
+    obj->state = OBJ_STATE_TURN_STILL;
     obj_jump_to_height(obj, 0x40, 0x20, -1);
 }
 

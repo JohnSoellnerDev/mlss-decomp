@@ -53,7 +53,7 @@ void bro_dig_out_for_battle(struct Room *obj, struct FieldObj *brother)
     brother->u.bro.busy = 1;
     brother->spriteOfsY = 0;
     brother->u.bro.drawnBelowAll = 0;
-    brother->state = 4;
+    brother->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(brother, BRO_SPRITE_LUIGI_DIG_OUT);
     brother->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     play_sound(SOUND_DIG, -1);
@@ -76,7 +76,7 @@ void bro_regrow_for_battle(struct Room *obj, struct FieldObj *unit)
     }
     bros_stop(obj, 1, 1);
 
-    unit->state = 0;
+    unit->state = OBJ_STATE_STILL;
     unit->action = BRO_MINI_BATTLE;
     unit->u.bro.busy = 1;
     unit->spriteOfsY = 0;
@@ -135,7 +135,7 @@ void bro_spit_out_for_battle(struct Room *obj, struct FieldObj *unit)
     unit->action = BRO_SPIT_ALL;
     unit->u.bro.busy = 1;
     unit->spriteOfsY = 0;
-    unit->state = 4;
+    unit->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(unit, BRO_SPRITE_MARIO_SPIT);
     unit->animSpeed = unit->sprite->animSpeed = obj->animSpeed;
     shot_start(obj->shots[0], 4, obj->front, 0);

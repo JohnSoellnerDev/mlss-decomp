@@ -166,9 +166,9 @@ void bros_step_spin_jump(struct Room *obj)
             obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                     obj->underwater ? 0xE : 8);
             obj->back->shadowKind = 1;
-            obj->back->state = 2;
-            obj->front->heading = obj->front->dir << 5;
-            obj->front->state = 3;
+            obj->back->state = OBJ_STATE_WALK;
+            obj->front->heading = DIR8_HEADING(obj->front->dir);
+            obj->front->state = OBJ_STATE_TURN_WALK;
             obj->back->linkIndex = obj->front->linkIndex;
             obj->back->action = obj->front->action = BRO_SPIN_OFF_UP;
             play_sound(SOUND_BRO_JUMP, -1);
@@ -180,7 +180,7 @@ void bros_step_spin_jump(struct Room *obj)
             obj->front->followsFloor = 0;
             obj->back->u.bro.canTurn = obj->front->u.bro.canTurn = 0;
             obj->back->u.bro.slowdown = obj->front->u.bro.slowdown = 0;
-            obj->back->state = obj->front->state = 2;
+            obj->back->state = obj->front->state = OBJ_STATE_WALK;
             obj->back->action = obj->front->action = BRO_SPIN_LIFT;
             play_sound(SOUND_SPIN, -1);
         }
@@ -228,11 +228,11 @@ void bros_step_spin_jump(struct Room *obj)
 
         obj->back->dir = obj->front->dir = obj->savedDir;
 
-        obj->back->heading = obj->front->heading = obj->savedDir << 5;
+        obj->back->heading = obj->front->heading = DIR8_HEADING(obj->savedDir);
         bro_update_slowdown(obj->front);
-        x = obj->back->posX / 0x100 + gDirVectors[(dir = obj->back->dir, dir ^= 4) * 2] / 16;
+        x = TO_PIXELS(obj->back->posX) + gDirVectors[(dir = obj->back->dir, dir ^= 4) * 2] / 16;
         vy = gDirVectors[dir * 2 + 1];
-        baseY = obj->back->posY / 0x100;
+        baseY = TO_PIXELS(obj->back->posY);
         if (obj->front->u.bro.slowdown)
             y = baseY + vy / 32;
         else
@@ -245,8 +245,8 @@ void bros_step_spin_jump(struct Room *obj)
         obj->front->speedX = obj->front->speedY = 0;
         obj->front->boxHeight = obj->front->boxHeight - obj->back->boxHeight + 0x800;
         obj->front->tileBoxHeight = obj->front->tileBoxHeight - obj->back->tileBoxHeight + 0x800;
-        obj->front->heading = obj->front->dir << 5;
-        obj->front->state = 3;
+        obj->front->heading = DIR8_HEADING(obj->front->dir);
+        obj->front->state = OBJ_STATE_TURN_WALK;
         obj->back->linkIndex = obj->front->linkIndex;
         obj->back->action = obj->front->action = BRO_SPIN_OFF_UP;
         play_sound(SOUND_BRO_JUMP, -1);
@@ -258,7 +258,7 @@ void bros_step_spin_jump(struct Room *obj)
             obj_end_move(obj->back);
             obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                     obj->underwater ? 0xE : 8);
-            obj->back->state = 2;
+            obj->back->state = OBJ_STATE_WALK;
         }
     case BRO_SPIN_OFF_UP:
         if (obj->back->speedZ < 0)
@@ -290,9 +290,9 @@ void bros_step_spin_jump(struct Room *obj)
         obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
         obj->back->action = obj->front->action = ACTION_STAND;
         BROS_RELEASE(obj);
-        obj->back->state = 3;
+        obj->back->state = OBJ_STATE_TURN_WALK;
         obj_end_move(obj->back);
-        obj->back->heading = obj->back->dir << 5;
+        obj->back->heading = DIR8_HEADING(obj->back->dir);
         obj->inAction = 0;
         if (turn)
             bros_line_up(obj, 0);
@@ -370,7 +370,7 @@ void bros_start_bury(struct Room *obj)
     obj->back->u.bro.onTileCorners = 1;
     obj->maySwitch = 0;
     obj->inAction = 1;
-    obj->back->state = 4;
+    obj->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(obj->back, BRO_SPRITE_MARIO_HAMMER);
     obj_jump_to_height(obj->back, 0x10, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;

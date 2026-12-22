@@ -38,8 +38,8 @@ void overlay_obj_place_sprite(struct FieldObj *obj)
 {
     if (obj->visible)
     {
-        obj->sprite->x = obj->posX / 0x100;
-        obj->sprite->y = obj->posY / 0x100;
+        obj->sprite->x = TO_PIXELS(obj->posX);
+        obj->sprite->y = TO_PIXELS(obj->posY);
         obj->sprite->depth = obj->depthLayer << 12;
     }
 }
@@ -84,7 +84,7 @@ void wanderer_pick_way(struct Room *room, struct FieldObj *obj, struct EnemyStep
 
     enemy_wander_straight(obj, dist, speed);
     obj->heading = speed_heading(&obj->speedX, &obj->speedY);
-    obj->state = 3;
+    obj->state = OBJ_STATE_TURN_WALK;
     steps->now = wanderer_walk;
 }
 
@@ -96,7 +96,7 @@ void wanderer_walk(struct Room *room, struct FieldObj *obj, struct EnemySteps *s
 
     if (enemy_bros_in_reach(room, obj, 0) != 0)
     {
-        obj->state = 4;
+        obj->state = OBJ_STATE_TURN_PLAY;
     }
     else if (moving == 0)
     {

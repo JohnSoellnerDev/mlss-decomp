@@ -449,7 +449,7 @@ void back_bro_follow_trail(struct Room *obj)
             dir += gAngleDirTable[arc_tan2(-dy, moving->speedX) >> 12];
             dir &= 7;
             moving->heading = dir << 5;
-            if (moving->state > 2)
+            if (moving->state >= OBJ_STATE_TURN_WALK)
                 moving->dir = dir;
         }
     }
@@ -533,7 +533,7 @@ void bros_stop(struct Room *obj, u8 stopLead, u8 stopFollower)
                 /* the angle's top 4 bits (16 sectors) map to a direction 0-7 */
                 dir = gAngleDirTable[(angle << 16) >> 28];
                 follower->heading = (dir & 7) << 5;
-                if (follower->state > 2)
+                if (follower->state >= OBJ_STATE_TURN_WALK)
                     follower->dir = dir;
             }
         }
@@ -630,7 +630,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         obj->pairMove = PAIR_MOVE_NONE;
         obj->inAction = 0;
         obj->maySwitch = 1;
-        sub->state = 3;
+        sub->state = OBJ_STATE_TURN_WALK;
         bro_set_sprite(sub, BRO_SPRITE_MARIO);
         shot_end(obj->shots[0]);
         bros_line_up(obj, 0);
@@ -735,7 +735,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
             sub->u.bro.counter = 5;
         else
             sub->u.bro.counter = 0x28;
-        sub->state = 0;
+        sub->state = OBJ_STATE_STILL;
         sub->action = BRO_HAND_FLAME;
         sprite_set_anim(sub->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
         sub->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
@@ -752,7 +752,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
     case BRO_DIG_OUT:
         if (!sub->sprite->flags.bits.animDone)
             break;
-        sub->state = 2;
+        sub->state = OBJ_STATE_WALK;
         sub->dir = DIR8_DOWN_LEFT;
         obj_jump_to_height(sub, 0xC, 0x75 >> obj->underwater, -1);
         bro_set_sprite(sub, BRO_SPRITE_LUIGI);
@@ -772,7 +772,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         if (sub->jumpFrame != -1)
             break;
         bros_stop(obj, 1, 1);
-        sub->state = 3;
+        sub->state = OBJ_STATE_TURN_WALK;
         obj->inAction = 0;
         obj->maySwitch = 1;
         obj->pairMove = PAIR_MOVE_NONE;
@@ -1260,7 +1260,7 @@ void bros_line_up(struct Room *room, u32 backLeads)
     {
         facing = gAngleDirTable[arc_tan2(-dy, dx) >> 12];
         follower->heading = facing << 5;
-        if (follower->state > 2)
+        if (follower->state >= OBJ_STATE_TURN_WALK)
             follower->dir = facing;
     }
     follower->u.bro.queuePos = 0xFF;
@@ -1539,8 +1539,8 @@ void bros_change_places(struct Room *obj, s32 mode)
     obj->front->followsFloor = obj->back->followsFloor = 1;
     if (mode == 0)
     {
-        obj->front->state = 2;
-        obj->back->state = 2;
+        obj->front->state = OBJ_STATE_WALK;
+        obj->back->state = OBJ_STATE_WALK;
         obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, obj->back->posX / 256, obj->back->posY / 256, 0,
                                 0x200 >> ROOM_UNDERWATER_U32(obj));
         obj->front->moveStopsAtObjs = 1;
@@ -1597,8 +1597,8 @@ void bros_switch_leader(struct Room *obj)
 
     obj->front->moveStopsAtObjs = obj->front->moveStopsAtTiles = obj->back->moveStopsAtObjs =
         obj->back->moveStopsAtTiles = 0;
-    obj->front->state = 3;
-    obj->back->state = 3;
+    obj->front->state = OBJ_STATE_TURN_WALK;
+    obj->back->state = OBJ_STATE_TURN_WALK;
     obj->front->prev.posX = obj->front->posX;
     obj->front->prev.posY = obj->front->posY;
     obj->back->prev.posX = obj->back->posX;
@@ -1901,12 +1901,12 @@ void bros_enter_room(struct Room *obj)
             if (obj->front->active)
             {
                 bro_set_swim_sprite(obj->front);
-                obj->front->state = 5;
+                obj->front->state = OBJ_STATE_TURN_STILL;
             }
             if (obj->together && obj->back->active)
             {
                 bro_set_swim_sprite(obj->back);
-                obj->back->state = 5;
+                obj->back->state = OBJ_STATE_TURN_STILL;
             }
         }
     }

@@ -41,7 +41,7 @@ void bros_start_hand_no_effect(struct Room *obj)
     obj->flying = 1;
 
     obj->front->dir = obj->back->dir;
-    obj->back->state = 4;
+    obj->back->state = OBJ_STATE_TURN_PLAY;
 
     bro_set_sprite(obj->back, obj->front->index == 0 ? BRO_SPRITE_LUIGI_HAND : BRO_SPRITE_MARIO_HAND);
     play_sound(HAND_SOUND_CHARGE(obj->back), -1);
@@ -90,11 +90,11 @@ void bros_step_hand_no_effect(struct Room *pair)
         {
             sound_stop_song(HAND_SOUND_CHARGE(pair->back));
             sprite_delist(pair->back->u.bro.attached);
-            pair->back->state = 3;
+            pair->back->state = OBJ_STATE_TURN_WALK;
             bro_set_sprite(pair->back, pair->front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
             pair->back->followsFloor = 0;
-            obj_start_straight_move(pair->back, MOVE_BY_SPEED, 0, pair->front->posX / 0x100,
-                                    pair->front->posY / 0x100, pair->front->posZ / 0x100,
+            obj_start_straight_move(pair->back, MOVE_BY_SPEED, 0, TO_PIXELS(pair->front->posX),
+                                    TO_PIXELS(pair->front->posY), TO_PIXELS(pair->front->posZ),
                                     pair->back->moveSpeed);
             pair->back->action += 3;
             pair->front->action += 3;
@@ -115,7 +115,7 @@ void bros_step_hand_no_effect(struct Room *pair)
         if (pair->back->sprite->flags.bits.animDone)
         {
             pair->timer = 0x28;
-            pair->back->state = 0;
+            pair->back->state = OBJ_STATE_STILL;
             pair->back->action++;
             pair->front->action++;
             sprite_set_anim(pair->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
@@ -131,10 +131,10 @@ void bros_step_hand_no_effect(struct Room *pair)
         if (pair->timer != 0 && --pair->timer == 0)
         {
             sprite_delist(pair->back->u.bro.attached);
-            pair->back->state = 3;
+            pair->back->state = OBJ_STATE_TURN_WALK;
             bro_set_sprite(pair->back, pair->front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
-            obj_start_straight_move(pair->back, MOVE_BY_SPEED, 0, pair->front->posX / 0x100,
-                                    pair->front->posY / 0x100, 0, pair->back->moveSpeed);
+            obj_start_straight_move(pair->back, MOVE_BY_SPEED, 0, TO_PIXELS(pair->front->posX),
+                                    TO_PIXELS(pair->front->posY), 0, pair->back->moveSpeed);
             pair->back->action++;
             pair->front->action++;
             sound_stop_song(HAND_SOUND_CHARGE(pair->back));

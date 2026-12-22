@@ -62,7 +62,7 @@ void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
             continue;
         if (y <= other->sprite->y - other->spriteHeight)
             continue;
-        if ((obj->posY / 0x100 >= other->posY / 0x100 ||
+        if ((TO_PIXELS(obj->posY) >= TO_PIXELS(other->posY) ||
              obj->posZ + obj->zOffset >= other->posZ + other->zOffset + other->boxHeight) &&
             !obj->u.bro.drawnBelowAll)
         {
@@ -133,20 +133,20 @@ struct RoomZone *bro_find_zone(struct FieldObj *obj, struct RoomZoneTable *table
 
     if (obj->active && obj->interacts)
     {
-        unitX = obj->posX / 0x100;
-        unitY = obj->posY / 0x100;
-        unitZ = (obj->posZ + obj->zOffset) / 0x100;
+        unitX = TO_PIXELS(obj->posX);
+        unitY = TO_PIXELS(obj->posY);
+        unitZ = TO_PIXELS(obj->posZ + obj->zOffset);
         unitW = obj->tileBoxWidth >> 8;
         unitH = obj->tileBoxDepth >> 8;
         zoneCount = table->count;
         zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
         {
-            s32 left = zone->cellX << 4;
-            s32 right = left + (zone->width << 4);
+            s32 left = CELL_PIXELS(zone->cellX);
+            s32 right = left + CELL_PIXELS(zone->width);
             s32 lastX = right - 1;
-            s32 top = zone->cellY << 4;
-            s32 bottom = top + (zone->depth << 4);
+            s32 top = CELL_PIXELS(zone->cellY);
+            s32 bottom = top + CELL_PIXELS(zone->depth);
 
             lastY = bottom - 1;
             zBase = (zone->z & ZONE_SIZE_MASK) << 3;
@@ -204,26 +204,26 @@ struct RoomExit *bro_find_exit(struct FieldObj *obj, struct RoomExit *e, s32 *ou
     if (e == NULL)
         return NULL;
     w = obj->u.bro.zoneWidth;
-    x0 = obj->posX - ((w >> 1) << 8);
-    x1 = x0 + ((w - 1) << 8);
+    x0 = obj->posX - PIXELS(w >> 1);
+    x1 = x0 + PIXELS(w - 1);
     if (x0 < 0 || y0 < 0)
         return NULL;
-    y0 = obj->posY - ((obj->u.bro.zoneHeight - 1) << 8);
-    y1 = y0 + ((obj->u.bro.zoneHeight - 1) << 8);
+    y0 = obj->posY - PIXELS(obj->u.bro.zoneHeight - 1);
+    y1 = y0 + PIXELS(obj->u.bro.zoneHeight - 1);
     mask = 0;
-    z = obj->posZ / 0x1000;
+    z = TO_CELL(obj->posZ);
 
     map_tile_heights(obj->map, x0, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
-    if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
+    if (z == TO_CELL(outA) || (outC != -1 && z == TO_CELL(outC)))
         mask |= 1;
     map_tile_heights(obj->map, x1, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
-    if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
+    if (z == TO_CELL(outA) || (outC != -1 && z == TO_CELL(outC)))
         mask |= 2;
     map_tile_heights(obj->map, x0, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
-    if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
+    if (z == TO_CELL(outA) || (outC != -1 && z == TO_CELL(outC)))
         mask |= 4;
     map_tile_heights(obj->map, x1, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
-    if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
+    if (z == TO_CELL(outA) || (outC != -1 && z == TO_CELL(outC)))
         mask |= 8;
 
     if (!((gTableCornerMask >> mask) & 1))
@@ -282,16 +282,16 @@ struct RoomExit *bro_find_exit(struct FieldObj *obj, struct RoomExit *e, s32 *ou
                 {
                     if (dir[j] == k)
                     {
-                        *outX = obj->posX - (e->left << 12);
-                        *outY = obj->posY - (e->top << 12);
+                        *outX = obj->posX - CELLS(e->left);
+                        *outY = obj->posY - CELLS(e->top);
                         return e;
                     }
                 }
             }
             else
             {
-                *outX = obj->posX - (e->left << 12);
-                *outY = obj->posY - (e->top << 12);
+                *outX = obj->posX - CELLS(e->left);
+                *outY = obj->posY - CELLS(e->top);
                 return e;
             }
         }
