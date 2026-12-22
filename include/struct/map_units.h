@@ -6,8 +6,8 @@
 #define ONE_PIXEL 0x100
 #define ONE_CELL 0x1000
 
-#define PIXELS(n) ((n) << 8)
-#define CELLS(n) ((n) << 12)
+#define PIXELS(n) ((n) * ONE_PIXEL)
+#define CELLS(n) ((n) * ONE_CELL)
 #define TO_PIXELS(pos) ((pos) / ONE_PIXEL)
 #define TO_CELL(pos) ((pos) / ONE_CELL)
 
@@ -15,8 +15,8 @@
 #define IN_CELL(pos) ((pos) & 0xF00)
 
 /* Whole pixels of cells, and the pixel in the middle of a cell */
-#define CELL_PIXELS(n) ((n) << 4)
-#define CELL_MIDDLE(cell) (((cell) << 4) + 8)
+#define CELL_PIXELS(n) ((n) * 16)
+#define CELL_MIDDLE(n) ((n) * 16 + 8)
 
 /* A height or end that is not there: the floor of a cell without one, or a block without an upper end */
 #define NO_HEIGHT (-1)

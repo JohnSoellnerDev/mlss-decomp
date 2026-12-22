@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_ENEMY_PARAMS_H
 
 #include "global.h"
+#include "struct/box.h"
 #include "struct/sensor.h"
 
 /* The last argument of the functions that start a move: is the target a place on the map or a distance? */
@@ -20,11 +21,24 @@
 /* Where in the parameters enemy_load_wander and the like start, in u16 */
 #define PARAM_INDEX(type, member) (OFFSET_OF(type, member) / 2)
 
+/* Which groups of values follow at the start of WanderParams */
+enum WanderGroup
+{
+    WANDER_WAIT = 1,
+    WANDER_SPEED = 2,
+    WANDER_ANIM_SPEED = 4,
+    WANDER_JUMP_SPEED = 8,
+    WANDER_JUMP_GRAVITY = 0x10,
+    WANDER_LENGTH = 0x20,
+    WANDER_CHANCE = 0x40,
+    WANDER_SPIKED = 0xF000
+};
+
 /* How an enemy wanders, loaded into FieldObjAi.params by enemy_load_wander_raw. The groups that are not in
  * the mask are left out; the behaviours below have all of these. */
 struct WanderParams
 {
-    u16 groups; /* bit n: group n is there; bits 12-15: FieldObjEnemy.spiked */
+    u16 groups; /* enum WanderGroup; bits 12-15: FieldObjEnemy.spiked */
     u16 wait[4];
     u16 speed[4];
     s8 animSpeed[4];
@@ -45,15 +59,16 @@ struct PackedWanderParams
     s8 stepYChance;
 } __attribute__((packed, aligned(2)));
 
-/* A box around the enemy, turned with it, in 16 px tiles */
+/* A box around the enemy, turned with it, in cells. The enemies that load it with enemy_load_box_oriented have
+ * another order: left, behind, below, right, ahead, above. */
 struct EnemyBox
 {
-    s8 x0;
-    s8 y0;
-    s8 z0;
-    s8 x1;
-    s8 y1;
-    s8 z1;
+    s8 left;
+    s8 ahead;
+    s8 above;
+    s8 right;
+    s8 behind;
+    s8 below;
 } __attribute__((packed));
 
 /* The beginning of most of the behaviours below */
@@ -440,31 +455,31 @@ struct GunnerGuyParams
     s8 wait[4];
 };
 
-/* Turns a struct EnemyBox into pixels, in the order of boxes_overlap_oriented */
-#define ENEMY_BOX_TO_PIXELS(box, tiles) \
-    {                                   \
-        (box)[0] = (tiles).x0 << 4;     \
-        (box)[2] = (tiles).y0 << 4;     \
-        (box)[4] = (tiles).z0 << 4;     \
-        (box)[1] = (tiles).x1 << 4;     \
-        (box)[3] = (tiles).y1 << 4;     \
-        (box)[5] = (tiles).z1 << 4;     \
+/* Turns a struct EnemyBox into pixels */
+#define ENEMY_BOX_TO_PIXELS(box, cells)                  \
+    {                                                    \
+        (box)[BOX_LEFT] = CELL_PIXELS((cells).left);     \
+        (box)[BOX_AHEAD] = CELL_PIXELS((cells).ahead);   \
+        (box)[BOX_ABOVE] = CELL_PIXELS((cells).above);   \
+        (box)[BOX_RIGHT] = CELL_PIXELS((cells).right);   \
+        (box)[BOX_BEHIND] = CELL_PIXELS((cells).behind); \
+        (box)[BOX_BELOW] = CELL_PIXELS((cells).below);   \
     }
 
-/* The same for the edges one after the other */
-static inline void enemy_edges_to_pixels(s16 *box, const s8 *edges)
-{
-    box[0] = *edges << 4;
-    edges++;
-    box[2] = *edges << 4;
-    edges++;
-    box[4] = *edges << 4;
-    edges++;
-    box[1] = *edges << 4;
-    edges++;
-    box[3] = *edges << 4;
-    edges++;
-    box[5] = *edges << 4;
-}
+/* The same, one edge after the other; `edge` is a pointer to the first one. */
+#define ENEMY_EDGES_TO_PIXELS(box, edge)          \
+    {                                             \
+        (box)[BOX_LEFT] = CELL_PIXELS(*(edge));   \
+        (edge)++;                                 \
+        (box)[BOX_AHEAD] = CELL_PIXELS(*(edge));  \
+        (edge)++;                                 \
+        (box)[BOX_ABOVE] = CELL_PIXELS(*(edge));  \
+        (edge)++;                                 \
+        (box)[BOX_RIGHT] = CELL_PIXELS(*(edge));  \
+        (edge)++;                                 \
+        (box)[BOX_BEHIND] = CELL_PIXELS(*(edge)); \
+        (edge)++;                                 \
+        (box)[BOX_BELOW] = CELL_PIXELS(*(edge));  \
+    }
 
 #endif // GUARD_STRUCT_ENEMY_PARAMS_H

@@ -16,6 +16,7 @@
 #include "globals.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
+#include "struct/enemy_params.h"
 
 /* Sends the enemy to the next point of its path with one of its four speeds; with every move it changes the
  * way round the path. At the path's end it wraps, bounces or stops, as path.mode says. */
@@ -78,7 +79,7 @@ void enemy_path_start_move_reversing(struct Room *room, struct FieldObj *enemy, 
     back->vecX = params->path.x[params->path.cur];
     back->vecY = params->path.y[params->path.cur];
     back->floorHeight = TO_PIXELS(enemy->posZ + enemy->zOffset);
-    enemy_start_straight_move(enemy, 0, PIXELS(back->vecX), PIXELS(back->vecY));
+    enemy_start_straight_move(enemy, MOVE_ABSOLUTE, PIXELS(back->vecX), PIXELS(back->vecY));
     enemy_straight_move_step(enemy);
     steps->now = enemy_path_move;
 }
@@ -147,11 +148,11 @@ void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, struct 
     case 2:
         if (enemy->posX > bro->posX)
         {
-            enemy_start_walk(enemy, 1, 0x80000000, 0); /* left */
+            enemy_start_walk(enemy, MOVE_RELATIVE, 0x80000000, 0); /* left */
         }
         else if (enemy->posX < bro->posX)
         {
-            enemy_start_walk(enemy, 1, 0xFFFFF, 0); /* right */
+            enemy_start_walk(enemy, MOVE_RELATIVE, 0xFFFFF, 0); /* right */
         }
         else
         {
@@ -165,7 +166,7 @@ void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, struct 
     default:
         if (enemy->posY > bro->posY)
         {
-            enemy_start_walk(enemy, 1, 0, 0x80000000); /* up */
+            enemy_start_walk(enemy, MOVE_RELATIVE, MOVE_ABSOLUTE, 0x80000000); /* up */
         }
         else if (enemy->posY >= bro->posY)
         {
@@ -176,7 +177,7 @@ void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, struct 
         }
         else
         {
-            enemy_start_walk(enemy, 1, 0, 0xFFFFF); /* down */
+            enemy_start_walk(enemy, MOVE_RELATIVE, MOVE_ABSOLUTE, 0xFFFFF); /* down */
         }
         break;
     }
@@ -213,18 +214,9 @@ void beanie_start_rest(struct Room *room, struct FieldObj *enemy, struct EnemySt
     {
         enemy->ai.busy = 0;
         enemy->ai.ready = 1;
-        enemy->ai.thread.flags &= 0xFBFF;
+        enemy->ai.thread.flags &= 0xFFFF ^ FIELD_SCRIPT_BEHAVE;
     }
 }
-
-/* The sides of the area, in the order enemy_pick_wander_move tries them. */
-enum Side
-{
-    SIDE_UP,
-    SIDE_DOWN,
-    SIDE_LEFT,
-    SIDE_RIGHT
-};
 
 /* Picks the speeds of the chase and waits one of the four times before it, facing the bro it has seen. */
 void enemy_start_notice(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
@@ -242,7 +234,7 @@ void enemy_start_notice(struct Room *room, struct FieldObj *enemy, struct EnemyS
     {
         enemy->ai.busy = 0;
         enemy->ai.ready = 1;
-        enemy->ai.thread.flags &= 0xFBFF;
+        enemy->ai.thread.flags &= 0xFFFF ^ FIELD_SCRIPT_BEHAVE;
     }
 }
 
@@ -338,7 +330,7 @@ void beanie_start_return(struct Room *room, struct FieldObj *enemy, struct Enemy
     enemy->sprite->animSpeed = enemy->animSpeed = enemy->ai.params.wander.animSpeed[(u16)pick];
     speed += (u16)pick;
     enemy->moveSpeed = *speed;
-    enemy_start_straight_move(enemy, 0, PIXELS(enemy->ai.vecX), PIXELS(enemy->ai.vecY));
+    enemy_start_straight_move(enemy, MOVE_ABSOLUTE, PIXELS(enemy->ai.vecX), PIXELS(enemy->ai.vecY));
     enemy_straight_move_step(enemy);
     enemy->ai.ready = 0;
     enemy->ai.busy = 1;
@@ -761,7 +753,7 @@ void enemy_start_walk(struct FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
 
     base->moveFrames = SQRT((enemy->moveDestX - enemy->moveStartX) * (enemy->moveDestX - enemy->moveStartX) +
                             (enemy->moveDestY - enemy->moveStartY) * (enemy->moveDestY - enemy->moveStartY));
-    base->thread.flags |= 0x800;
+    base->thread.flags |= FIELD_SCRIPT_ENEMY_MOVES;
 }
 
 /* Starts a move in a straight line to (targetX, targetY), relative to the enemy if mode is 1;
@@ -802,5 +794,5 @@ void enemy_start_straight_move(struct FieldObj *enemy, u8 mode, s32 targetX, s32
         enemy->heading = (u32)(vector_angle(enemy->speedX, enemy->speedY) + 0x10) >> 8;
     else
         enemy->heading = 0xFF;
-    base58->thread.flags |= 0x800;
+    base58->thread.flags |= FIELD_SCRIPT_ENEMY_MOVES;
 }

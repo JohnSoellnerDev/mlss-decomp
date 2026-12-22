@@ -43,6 +43,17 @@ enum ObjState
     OBJ_STATE_TURN_STILL
 };
 
+/* FieldObj.moved: the coordinates that differ from the frame before */
+enum ObjMoved
+{
+    OBJ_MOVED_X = 1,
+    OBJ_MOVED_Y = 2,
+    OBJ_MOVED_Z = 4,
+    OBJ_MOVED_OFFSET = 8, /* zOffset */
+    OBJ_MOVED_XY = OBJ_MOVED_X | OBJ_MOVED_Y,
+    OBJ_MOVED_UP_DOWN = OBJ_MOVED_Z | OBJ_MOVED_OFFSET
+};
+
 /* FieldObj.type */
 enum FieldObjType
 {
@@ -541,7 +552,7 @@ struct FieldObj
     u8 shadowOnGround : 1; /* has its shadow also while it stands */
     u16 blinkMode : 2; /* sequence of visible/hidden times: 0 none, 1 backward, 2 forward */
     /* 0x213 */
-    u32 changed : 4; /* what differs from the frame before: 1, 2, 4, 8 */
+    u32 moved : 4; /* since the frame before (enum ObjMoved) */
     u8 rising : 1;
     u8 blinkEnd : 2;
     /* 0x214 */

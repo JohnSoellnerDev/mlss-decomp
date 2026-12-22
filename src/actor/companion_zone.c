@@ -43,7 +43,7 @@ void boo_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *ste
     struct FieldObjAi *ai = &enemy->ai;
     const struct BooSensor *sensor = enemy->ai.sensor;
     struct FieldObj *target;
-    s16 box[8];
+    s16 box[BOX_SIZE];
     s32 dx;
     s32 dy;
     s32 adx;
@@ -112,8 +112,8 @@ void boo_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *ste
     }
     enemy->heading = vector_heading(target->posX - enemy->posX, target->posY - enemy->posY);
     enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, nearReach));
-    box[0] = -box[0];
-    box[3] = -box[3];
+    box[BOX_LEFT] = -box[BOX_LEFT];
+    box[BOX_TOP] = -box[BOX_TOP];
     if ((u8)boxes_overlap(box, enemy, target, 0x7FFF, 0x7FFF))
         speed = enemy->arcStep;
     else
@@ -272,7 +272,7 @@ void boo_load_params(struct FieldObj *obj)
  * quadrant. */
 u32 boo_is_seen(struct FieldObj *obj, struct FieldObj *target)
 {
-    s16 hitbox[8];
+    s16 hitbox[BOX_SIZE];
     s32 targetX;
     s32 targetY;
     s32 objX;
@@ -289,8 +289,8 @@ u32 boo_is_seen(struct FieldObj *obj, struct FieldObj *target)
     objX = obj->posX;
     objY = obj->posY;
     enemy_load_box(hitbox, obj, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, reach));
-    hitbox[0] = -hitbox[0];
-    hitbox[3] = -hitbox[3];
+    hitbox[BOX_LEFT] = -hitbox[BOX_LEFT];
+    hitbox[BOX_TOP] = -hitbox[BOX_TOP];
     if ((u8)boxes_overlap(hitbox, obj, target, 0x7FFF, 0x7FFF) == 0)
         return 0;
 
@@ -491,7 +491,7 @@ void magikoopa_run_spell(struct Room *room, struct FieldObj *enemy, struct Enemy
     struct FieldObjAi *ai;
     struct FieldObjWander *wander;
     struct FieldObj *target;
-    s16 box[8];
+    s16 box[BOX_SIZE];
     s32 dx;
     s32 dy;
     s32 dist;
@@ -595,8 +595,8 @@ void magikoopa_run_spell(struct Room *room, struct FieldObj *enemy, struct Enemy
         ai->timer++;
     case 5:
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, nearReach));
-        box[0] = -box[0];
-        box[3] = -box[3];
+        box[BOX_LEFT] = -box[BOX_LEFT];
+        box[BOX_TOP] = -box[BOX_TOP];
         if (ai->bit4 == 0)
         {
             if ((u8)boxes_overlap(box, enemy, target, 0x7FFF, 0x7FFF) == 0)
@@ -874,7 +874,7 @@ s16 spell_scale(s8 kind)
 
 u32 magikoopa_sees(struct FieldObj *self, struct FieldObj *other)
 {
-    s16 box[8];
+    s16 box[BOX_SIZE];
     u32 hit;
 
     enemy_load_box_mirrored(box, self, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, reach));

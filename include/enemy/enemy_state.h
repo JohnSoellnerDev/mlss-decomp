@@ -10,6 +10,16 @@ struct Room;
 
 /* Starts of enemy states that begin with a random choice: where to wander, when to rest. */
 
+/* The sides of the area, in the order enemy_pick_wander_move tries them. */
+enum Side
+{
+    SIDE_UP,
+    SIDE_DOWN,
+    SIDE_LEFT,
+    SIDE_RIGHT,
+    SIDE_ANY = 0xFF /* one of those the move fits in */
+};
+
 void enemy_path_start_move_reversing(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void enemy_wander_hop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);

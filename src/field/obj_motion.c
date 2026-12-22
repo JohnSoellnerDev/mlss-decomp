@@ -90,7 +90,7 @@ void obj_store_previous(struct FieldObj *obj)
         {
             dirty |= 8;
         }
-        obj->changed = dirty;
+        obj->moved = dirty;
         obj->prevSpriteX = obj->sprite->x;
         obj->prevSpriteY = obj->sprite->y;
     }

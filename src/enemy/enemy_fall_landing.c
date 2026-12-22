@@ -193,7 +193,7 @@ void drifter_run_unused(struct Room *room, struct FieldObj *enemy)
 void drifter_check_reach(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 *sensor;
-    s16 box[8];
+    s16 box[BOX_SIZE];
     u8 activeSlot;
 
     sensor = enemy->ai.sensor;
@@ -205,13 +205,13 @@ void drifter_check_reach(struct Room *room, struct FieldObj *enemy, struct Enemy
     {
         struct FieldObj *bro = room_entry(room, activeSlot);
 
-        box[0] = *sensor * 0x10 - 0x20;
+        box[BOX_LEFT] = *sensor * 0x10 - 0x20;
         sensor++;
-        box[3] = *sensor * 0x10 - 0x20;
+        box[BOX_TOP] = *sensor * 0x10 - 0x20;
         sensor++;
-        box[1] = *sensor * 0x10 + 0x20;
-        box[2] = sensor[1] * 0x10 + 0x20;
-        if (point_in_box(box, bro, 0x7FFF, 0) == 0)
+        box[BOX_RIGHT] = *sensor * 0x10 + 0x20;
+        box[BOX_BOTTOM] = sensor[1] * 0x10 + 0x20;
+        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0) == 0)
         {
             enemy->ai.broInReach = 0;
         }
@@ -347,7 +347,7 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *ai;
     s16 *sensor;
-    s16 box[8];
+    s16 box[BOX_SIZE];
     u8 slot;
 
     ai = &enemy->ai;
@@ -362,13 +362,13 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
         s16 pixX = TO_PIXELS(enemy->posX);
         s16 pixY = TO_PIXELS(enemy->posY);
 
-        box[0] = pixX - sensor[0] * 0x10;
+        box[BOX_LEFT] = pixX - sensor[0] * 0x10;
         sensor++;
-        box[3] = pixY - sensor[0] * 0x10;
+        box[BOX_TOP] = pixY - sensor[0] * 0x10;
         sensor++;
-        box[1] = pixX + sensor[0] * 0x10;
-        box[2] = pixY + sensor[1] * 0x10;
-        if (point_in_box(box, bro, 0x7FFF, 0))
+        box[BOX_RIGHT] = pixX + sensor[0] * 0x10;
+        box[BOX_BOTTOM] = pixY + sensor[1] * 0x10;
+        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
         {
             ai->chasesBro = 1;
         }

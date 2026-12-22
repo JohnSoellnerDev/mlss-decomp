@@ -497,6 +497,9 @@ enum RunningScreen
         (part) = NULL;                   \
     }
 
+/* Index that stands for the bro who is active (room_entry_or_bro) */
+#define ROOM_ACTIVE_BRO 0xFF
+
 static inline struct FieldObj *room_entry(struct Room *room, s32 index)
 {
     return *(room->entries + index);

@@ -121,6 +121,7 @@ enum FieldThreadId
 /* ScriptThread.flags of the field's scripts */
 #define FIELD_SCRIPT_THEN_IDLE 0x0200 /* with SCRIPT_WAIT_ANIM: the object goes back to state 0 after it */
 #define FIELD_SCRIPT_BEHAVE 0x0400 /* the object does what its ai.state says */
+#define FIELD_SCRIPT_ENEMY_MOVES 0x0800 /* the enemy is on its way (enemy_check_move) */
 
 /* Script variables the field sets */
 #define FIELD_VAR_LEAD_HERO 46 /* which bro leads */
