@@ -17,7 +17,6 @@
 #include "struct/text_row12.h"
 #include "struct/sprite.h"
 #include "struct/work.h"
-#include "struct/task.h"
 #include "struct/obj_flags76.h"
 #include "struct/menu.h"
 #include "struct/task_node.h"
@@ -353,8 +352,7 @@ struct DisplayEntry *create_display_entry(void *data, u32 value, u32 stat, u32 m
     u32 valueBcd;
     u32 statBcd;
 
-    entry =
-        (struct DisplayEntry *)list_add_task((struct TaskNode **)&gWorld->taskList, state_display_entry_draw);
+    entry = list_add_task(&gWorld->taskList, state_display_entry_draw);
     sub = (struct DisplaySub *)sprite_node_alloc_default();
     valueBcd = to_bcd(value);
     statBcd = to_bcd(stat);
@@ -1237,7 +1235,7 @@ void state_figure_land(struct ResultOwner *owner)
 {
     struct Figure *fig;
     struct Sprite *widget;
-    struct Task *task;
+    struct TaskNode *task;
     s32 langOffset = 0x8C0;
     u32 labelId;
     u8 language;
@@ -1300,14 +1298,14 @@ void state_figure_land(struct ResultOwner *owner)
             s32 raw = (s8)fig->level;
             points = raw;
         }
-        task = (struct Task *)list_add_task((void *)&gWorld->taskList, task_countdown_digits);
+        task = list_add_task(&gWorld->taskList, task_countdown_digits);
         task->unk12 = 0x78;
         if (points <= 9)
             task->unk12 = 0x74;
         task->unk14 = 0x3A;
         task->unk16 = to_bcd(points);
         task->timer = 0;
-        gWorld->digitObj = (struct TaskNode *)task;
+        gWorld->digitObj = task;
         owner->state = state_tally_hero_stats;
     }
 }
@@ -1370,13 +1368,13 @@ void state_tally_hero_stats(struct ResultOwner *owner)
         *(u16 *)(wb + LEVELUP_STATS + 6) = def;
         *(u16 *)(wb + LEVELUP_STATS + 8) = speed;
         *(u16 *)(wb + LEVELUP_STATS + 10) = stache;
-        task = (struct ResultOwner *)task_create_list_4c(state_sprite_park, gWorld->obj36C);
+        task = task_create_list_4c(state_sprite_park, gWorld->obj36C);
         task->timer = 0x46;
         if (partyIdx != 0)
             set_slot_value(0x7B, -1);
         else
             set_slot_value(0x7A, -1);
-        task = (struct ResultOwner *)task_create_list_4c(state_draw_pose_digits, NULL);
+        task = task_create_list_4c(state_draw_pose_digits, NULL);
         task->posX = owner->posX;
         task->fig = owner->fig;
         task->timer = 0x1E;
@@ -1600,8 +1598,7 @@ void state_hero_entry_timeline(struct ResultOwner *owner)
         cursor = (struct ResultOwner *)gWorld->obj278;
         rowY = 0x1C;
         sprite = cursor->sprite;
-        task = (struct ResultOwner *)list_add_task((struct TaskNode **)(&gWorld->taskList),
-                                                   task_draw_sprite_row);
+        task = list_add_task(&gWorld->taskList, task_draw_sprite_row);
         task->posY = rowY;
         task->sprite = sprite;
         ((struct ObjFlags76 *)arrows)->mode = 3;
@@ -2225,8 +2222,7 @@ void state_hero_select_confirm(struct ResultOwner *owner)
     {
         if (owner->fig != figure)
         {
-            task = (struct ResultOwner *)list_add_task((struct TaskNode **)(&gWorld->list4C),
-                                                       state_move_to_target);
+            task = list_add_task(&gWorld->list4C, state_move_to_target);
             task->fig = figure;
             display_finish(1, -1);
             gWorld->menu248->unk34 = 0x20;
@@ -2620,7 +2616,7 @@ u32 next_text_id(void)
     return text;
 }
 
-/* Returns 1 when the battle is idle, so a state may go on: gWorld->unk40 and unk44 are clear and
+/* Returns 1 when the battle is idle, so a state may go on: gWorld->list40 and unk44 are clear and
    none of the 8 slot objects has unk111 bit 0 or any of unk7E bits 3-5 set. If flags0B bit 1 is
    set, it clears it and returns 0, so the caller waits one more frame. Returns 0 otherwise. */
 u8 world_list_idle(void)
@@ -2630,11 +2626,11 @@ u8 world_list_idle(void)
     s32 mask;
     s32 i;
 
-    if (gWorld->unk40 != 0)
+    if (gWorld->list40 != NULL)
     {
         return 0;
     }
-    if (gWorld->unk44 != 0)
+    if (gWorld->list44 != NULL)
     {
         return 0;
     }
@@ -3296,7 +3292,7 @@ void menu_init_clear(void)
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, gObjPaletteShadow, 0x200);
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
-    task_create_list_4c(state_clear_menu_flag_and_end, NULL)->timer = 0x20;
+    ((struct TaskNode *)task_create_list_4c(state_clear_menu_flag_and_end, NULL))->timer = 0x20;
 }
 
 /* Counts the owner's timer down; when it runs out, clears the world's menu flag and ends the state. */
@@ -3412,7 +3408,7 @@ void menu_open_setup(void)
     ensure_code_entry(0x7009);
     alloc_code_entry(0x7009);
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0x80008000, (void *)0x0600F800, 0x500);
-    task_create_list_4c(state_menu_build, NULL)->timer = 0;
+    ((struct TaskNode *)task_create_list_4c(state_menu_build, NULL))->timer = 0;
 }
 
 /* Marker sequence, first step for the marker hero (hero33F: 0 = A, 1 = B): waits until that hero's sprite
@@ -3675,7 +3671,7 @@ void state_map_copy_and_list(struct ResultOwner *owner)
     copy_map_rect_add(mapSrc, 0, 0xC, 5, 6, 0xC,
                       (void *)(*(u32 *)((gGlyphIndexTable[0x26] << 2) + (u32)gMapTable) + (u32)gMapTable),
                       0x9200);
-    gWorld->listOut = list_add_task((struct TaskNode **)(&gWorld->list4C), state_init_map_tiles);
+    gWorld->listOut = list_add_task(&gWorld->list4C, state_init_map_tiles);
     owner->state = state_hero_entry_timeline;
     set_slot_value(0x36, -1);
 }
@@ -3693,8 +3689,7 @@ void state_spawn_list_entry(struct ResultOwner *owner)
 {
     if (!(u8)is_state_busy())
     {
-        struct ResultOwner *entry = (struct ResultOwner *)list_add_task((struct TaskNode **)(&gWorld->list4C),
-                                                                        state_wait_result_then_close);
+        struct ResultOwner *entry = list_add_task(&gWorld->list4C, state_wait_result_then_close);
 
         s32 posX = owner->posX;
 
@@ -4114,7 +4109,7 @@ void state_cursor_anim_step(struct ResultOwner *owner)
     owner->timer++;
     if (owner->timer > 9)
     {
-        list_add_task((struct TaskNode **)(&gWorld->list4C), state_scroll_clamp_then_finish);
+        list_add_task(&gWorld->list4C, state_scroll_clamp_then_finish);
         owner->timer = 0;
         owner->state = state_add_points_to_hero;
     }

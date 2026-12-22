@@ -11,7 +11,7 @@
 #include "struct/motion_slot.h"
 #include "struct/flag_bits5.h"
 #include "struct/sys.h"
-#include "struct/task_node.h"
+#include "struct/list_node.h"
 #include "text/text_window.h"
 #include "scene/scene_modes.h"
 #include "structs.h"
@@ -39,6 +39,7 @@
 #include "field/obj_tweens.h"
 #include "text/text_box.h"
 #include "struct/room.h"
+#include "struct/task_node.h"
 
 /* Room.flags208 bit 2: which of the two heroes (room entries 0 and 1) leads. */
 #define ROOM_LEAD_HERO(room) (((u32)(room)->flags208 << 29) >> 31)
@@ -1741,7 +1742,7 @@ void step_status_1f8(struct OwnerObj **self)
    node at the default descriptor and removes the task; flags & 1 frees the slot's memory. */
 void task_slot_release(u8 *slot, u32 flags)
 {
-    struct TaskNode *node = *(struct TaskNode **)slot;
+    struct ListNode *node = *(struct ListNode **)slot;
     node->desc = (void *)&gTaskDescA;
     if (flags == 0)
     {
@@ -1755,8 +1756,8 @@ void task_slot_release(u8 *slot, u32 flags)
     }
     if (flags & 2)
     {
-        (*(struct TaskNode **)slot)->desc = (void *)&gDefaultTaskDesc;
-        task_remove((struct ListNode *)(*(struct TaskNode **)slot), 0);
+        (*(struct ListNode **)slot)->desc = (void *)&gDefaultTaskDesc;
+        task_remove(*(struct ListNode **)slot, 0);
     }
     if (flags & 1)
         heap_free_b(slot);
@@ -1771,20 +1772,20 @@ void *task_slot_attach(u8 *slot, u32 attach, u32 kind, u8 *data)
     u8 kind_byte = kind;
     if (attach != 0)
     {
-        struct TaskNode *node = (struct TaskNode *)(slot + 4);
-        *(struct TaskNode **)slot = node;
-        task_insert((struct ListNode *)node, kind_byte, data);
+        struct ListNode *node = (struct ListNode *)(slot + 4);
+        *(struct ListNode **)slot = node;
+        task_insert(node, kind_byte, data);
         node->desc = (void *)&gDefaultTaskDesc;
     }
-    (*(struct TaskNode **)slot)->desc = (void *)&gTaskDescA;
+    (*(struct ListNode **)slot)->desc = (void *)&gTaskDescA;
     if (attach == 0)
     {
         struct TaskDesc local_desc = gTaskDescA;
         u16 *desc_words;
         u8 *node_base;
-        (*(struct TaskNode **)slot)->desc = &local_desc;
+        (*(struct ListNode **)slot)->desc = &local_desc;
         desc_words = (u16 *)&local_desc;
-        node_base = (u8 *)*(struct TaskNode **)slot - 4;
+        node_base = (u8 *)*(struct ListNode **)slot - 4;
         desc_words[4] = (slot - node_base + gTaskDescA.thisOffset);
     }
     gLastTaskSlot = slot;

@@ -52,6 +52,7 @@
 #include "struct/oam_node.h"
 #include "struct/obj_list_head.h"
 #include "struct/rec.h"
+#include "struct/task_node.h"
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
@@ -1259,7 +1260,7 @@ void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u
     s32 angle;
     s32 sine;
 
-    task = (struct FxSpawnList *)task_create_list_44(next);
+    task = task_create_list_44(next);
     task->baseX = a;
     task->baseY = b;
     task->baseH = c;
@@ -1351,7 +1352,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         break;
     case FX_OP_TIMED_SPRITE:
         draw_sprite_small(4, (u16)x, y);
-        countdown = (struct FxScriptTask *)task_create_list_40(count_down_then_stop);
+        countdown = task_create_list_40(count_down_then_stop);
         countdown->delay10 = h;
         return countdown;
     case FX_OP_DISPLAY_FINISH:
@@ -1432,7 +1433,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
                 routine(&local);
                 if (local.state != NULL)
                 {
-                    task = (struct FxTaskData *)task_create_list_40(local.state);
+                    task = task_create_list_40(local.state);
                     link = task->link;
                     *task = local;
                     task->link = link;
@@ -1507,7 +1508,7 @@ void fx_script_step(struct FxSpawnList *fx)
             if (!gWorld->flagsC.bits.bit1)
             {
                 draw_sprite_small(4, args[0], (s16)args[1]);
-                ((struct FxScriptTask *)task_create_list_40(count_down_then_stop))->delay10 = args[2];
+                ((struct TaskNode *)task_create_list_40(count_down_then_stop))->timer = args[2];
                 gWorld->flagsC.bits.bit1 = 1;
             }
             args += 3;
@@ -2764,7 +2765,7 @@ void frame_copy_fade_clear(void)
     u32 *palEndOfs;
     u32 *palOfs;
     u8 *bgPal;
-    struct ScrollBlock *scroll;
+    struct TaskNode *scroll;
     vu16 *scrollOfs;
     struct Sys *sys;
 
@@ -2785,7 +2786,7 @@ void frame_copy_fade_clear(void)
     scroll = gWorld->scrollBlock;
     if (scroll != NULL)
     {
-        scroll->unk4 = 0;
+        scroll->fn = NULL;
         gWorld->scrollBlock = NULL;
         scrollOfs = &gBg2HOfsShadow;
         *scrollOfs = 0;
@@ -2955,14 +2956,14 @@ void upload_obj_strip(struct ObjStripRec *obj)
  * first use. The block also takes the current BG2 scroll offsets (gBg2HOfsShadow / gBg2VOfsShadow), in 8.8. */
 void set_scroll_slot(s32 x, s32 y)
 {
-    struct ScrollBlock *block = gWorld->scrollBlock;
+    struct TaskNode *block = gWorld->scrollBlock;
     if (block == NULL)
     {
-        block = (struct ScrollBlock *)task_create_list_40(update_scroll_shadows);
+        block = task_create_list_40(update_scroll_shadows);
     }
     block->unk12 = x;
     block->unk14 = y;
-    block->unk10 = gBg2HOfsShadow << 8;
+    block->timer = gBg2HOfsShadow << 8;
     block->unk18 = gBg2VOfsShadow << 8;
     gWorld->scrollBlock = block;
 }
@@ -4194,16 +4195,6 @@ void bg2_setup_text_layer(s32 n)
     sys->palMask = -1; /* reload every palette */
 }
 
-struct SpinTask
-{
-    u8 filler0[4];
-    void *callback;
-    u8 filler8[0x12 - 8];
-    u16 unk12;
-    s16 unk14;
-    u16 unk16;
-};
-
 struct WorldRef
 {
     u8 filler0[0xB];
@@ -4236,9 +4227,9 @@ extern const u8 gSpriteHalfSizes[];
 
 /* Starts a zoom spin with direction n (positive or negative): hooks copy_scroll_and_start_dma into the
  * VBlank-chained IRQ callback so the per-scanline scroll runs, and creates the zoom_spin_task that drives it. */
-struct SpinTask *zoom_spin_start(s32 n)
+struct TaskNode *zoom_spin_start(s32 n)
 {
-    struct SpinTask *task;
+    struct TaskNode *task;
     bg2_setup_text_layer(n);
     {
         void **slot = &((struct WorldRef *)gWorld)->unk260;
@@ -4247,7 +4238,7 @@ struct SpinTask *zoom_spin_start(s32 n)
     }
     set_irq_callback(2, copy_scroll_and_start_dma);
     gWorld->flags0B.bits.bit5 = 0;
-    task = (struct SpinTask *)task_create_list_4c(zoom_spin_task, NULL);
+    task = task_create_list_4c(zoom_spin_task, NULL);
     task->unk12 = (n > 0) ? 0 : 0x4000;
     task->unk14 = n;
     if (n < 0)
@@ -4321,7 +4312,7 @@ void apply_bg_scroll_shadows(void)
  * frame 63 (or 0 going backwards). Otherwise flips the scroll table half, fills its 160 scanlines (each
  * BG either waved by the flag bits in unk16 or a plain 0x1000 - line gradient), sets the four affine
  * groups to the new scale and moves the sprites of the OAM bank to match. */
-void zoom_spin_task(struct SpinTask *task)
+void zoom_spin_task(struct TaskNode *task)
 {
     u8 halfSizes[12];
     s32 flags;
@@ -4363,7 +4354,7 @@ void zoom_spin_task(struct SpinTask *task)
     if ((speed > 0 && angle > 0x3F) || (speed < 0 && angle <= 0))
     {
         set_irq_callback(2, apply_bg_scroll_shadows);
-        task->callback = NULL;
+        task->fn = NULL;
         return;
     }
     sinv = gSineTable[angle & 0xFF] / 64;
@@ -4382,7 +4373,7 @@ void zoom_spin_task(struct SpinTask *task)
     v2 = gBg2VOfsShadow;
     v3 = gBg3VOfsShadow;
     /* The line counter reuses the task variable: the task is not needed any more. */
-    for (task = NULL; (s32)task < rows; task = (struct SpinTask *)((s32)task + 1))
+    for (task = NULL; (s32)task < rows; task = (struct TaskNode *)((s32)task + 1))
     {
         t = (((s32)task - top) * step) / 0x100 - top;
         vofs = (flags & 1) ? (t + v0) & 0xFFFF : 0x1000 - (s32)task;
@@ -4396,7 +4387,7 @@ void zoom_spin_task(struct SpinTask *task)
         dst += 4;
     }
     step2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, sinv) - 0x100;
-    for (; (s32)task < 160; task = (struct SpinTask *)((s32)task + 1))
+    for (; (s32)task < 160; task = (struct TaskNode *)((s32)task + 1))
     {
         t = (((s32)task - rows) * step2) / 0x100 - rows;
         vofs = (flags2 & 1) ? (t + v0) & 0xFFFF : 0x1000 - (s32)task;
@@ -4563,14 +4554,14 @@ void zoom_spin_task(struct SpinTask *task)
 
 /* Starts a zoom spin in direction dir (zoom_spin_start), then rewrites the task's layer flags (unk16)
  * with the opposite pair: 0x34 for a negative dir, 0x43 otherwise. */
-struct SpinTask *zoom_spin_start_layers(s32 dir)
+struct TaskNode *zoom_spin_start_layers(s32 dir)
 {
     u32 task = (u32)zoom_spin_start(dir);
     if (dir < 0)
-        ((struct SpinTask *)task)->unk16 = 0x34;
+        ((struct TaskNode *)task)->unk16 = 0x34;
     else
-        ((struct SpinTask *)task)->unk16 = 0x43;
-    return (struct SpinTask *)task;
+        ((struct TaskNode *)task)->unk16 = 0x43;
+    return (struct TaskNode *)task;
 }
 
 /* Uploads the shadow shape tiles to BG VRAM at 0x06004000 by DMA (queue mode 2, whole block). */

@@ -5,7 +5,7 @@
 #include "struct/dialog_voice.h"
 
 struct Actor;
-struct BattlePanel;
+struct TaskNode;
 struct BlockListEntry;
 struct DispEntry;
 struct DrawNode;
@@ -190,12 +190,12 @@ struct World
     u8 filler28[0x30 - 0x28];
     u16 unk30;
     u8 filler32[0x3C - 0x32];
-    struct Task *taskFree;
-    u32 unk40;
-    u32 unk44;
-    struct Task *taskList;
-    struct Task *list4C;
-    struct Task *frameTasks;
+    struct TaskNode *taskFree; /* the pool of free nodes for the task lists and rasterList */
+    struct TaskNode *list40;
+    struct TaskNode *list44;
+    struct TaskNode *taskList;
+    struct TaskNode *list4C;
+    struct TaskNode *frameTasks;
     struct Actor *objs;
     /* 0-5: party slots (in battle the six enemy parts), HERO_SLOT_A/B: the two heroes */
     struct ActorPart *slots[8];
@@ -232,12 +232,12 @@ struct World
     u16 tile26E;
     u8 count270; /* number of special-mode points (RecXYZ at gWorkBuf + 0x52F0) */
     u8 filler271[0x274 - 0x271];
-    struct ScrollBlock *scrollBlock;
+    struct TaskNode *scrollBlock;
     struct Owner *obj278;
-    struct BattlePanel *marks[2];
-    struct BattlePanel *slotObjs[2];
+    struct TaskNode *marks[2];
+    struct TaskNode *slotObjs[2];
     struct WorldEffect *effect;
-    struct BattlePanel *timerObj;
+    struct VoiceTask *timerObj;
     u8 filler294[0x29C - 0x294];
     struct DialogVoice voice29C;
     u32 word2B0;
@@ -269,7 +269,7 @@ struct World
     u8 stateByte;
     u8 filler2FA[0x2FC - 0x2FA];
     struct BattleObj *table2FC[5];
-    void *statusObj;
+    struct StatusTask *statusObj;
     u16 counter314;
     u16 scroll316;
     u32 levels318;

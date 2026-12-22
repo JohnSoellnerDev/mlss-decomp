@@ -22,6 +22,7 @@
 #include "system/agb_main.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "struct/task_node.h"
 
 /* Drops the object towards its base point: the x/y offsets lose 3/256 each frame, the height
    offset moves by dhStep. Once it is down to the base height it fires its aimed shot pair
@@ -319,7 +320,7 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
     s16 *dy = &obj->dy;
     register s16 *dh asm("r4") = &obj->dh;
     void *ghost;
-    struct FxTask *task;
+    struct TaskNode *task;
 
     *dh += obj->dhStep;
     obj->posX = obj->baseX + *dx;
@@ -345,8 +346,8 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
         ((struct FxBits1F *)ghost)->b = obj->sprite->unk1F.bits.prio1;
         ((struct FxBits1F *)ghost)->c = obj->sprite->unk1F.bits.prio2;
         ((struct FxBits1F *)ghost)->d = obj->sprite->unk1F.bits.prio3;
-        task = (struct FxTask *)task_create_list_4c(fx_task_tick_release, ghost);
-        task->counter = zero;
+        task = task_create_list_4c(fx_task_tick_release, ghost);
+        task->timer = zero;
         task->unk18 = zero;
     }
     if (obj->dh > 0)
@@ -372,7 +373,7 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
     s32 screenY;
     s32 screenH;
     void *ghost;
-    struct FxTask *task;
+    struct TaskNode *task;
 
     obj->posX = obj->baseX + obj->dx;
     obj->posZ = obj->baseZ + obj->dh;
@@ -402,8 +403,8 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
         ((struct FxBits1F *)ghost)->c = obj->sprite->unk1F.bits.prio2;
         ((struct FxBits1F *)ghost)->d = obj->sprite->unk1F.bits.prio3;
         // fx_task_tick_release frees it after 10 frames.
-        task = (struct FxTask *)task_create_list_4c(fx_task_tick_release, ghost);
-        task->counter = 0;
+        task = task_create_list_4c(fx_task_tick_release, ghost);
+        task->timer = 0;
         task->unk18 = 0;
     }
     if (screenX < -0x10 || screenY > 0x110)
@@ -531,15 +532,15 @@ void obj_child_trail_update(struct Actor *obj)
 
 /* Counts the effect task's frame counter up; after 10 frames it releases the task's object (unk8) and
  * clears unk4. */
-void fx_task_tick_release(struct FxTask *task)
+void fx_task_tick_release(struct TaskNode *task)
 {
-    s32 count = task->counter + 1;
+    s32 count = task->timer + 1;
 
-    task->counter = count;
+    task->timer = count;
     if ((s16)count > 9)
     {
-        release_obj_131c(task->unk8);
-        task->unk4 = NULL;
+        release_obj_131c(task->obj);
+        task->fn = NULL;
     }
 }
 

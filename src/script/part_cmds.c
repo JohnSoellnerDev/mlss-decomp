@@ -127,7 +127,7 @@ u32 cmd_wait_flag_copy(struct OwnerObj *obj, u32 *rec, u32 *p)
     switch ((s32)*p)
     {
     case 0:
-        flag = gWorld->unk40;
+        flag = (u32)gWorld->list40;
         break;
     case 1:
     {

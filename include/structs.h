@@ -318,17 +318,6 @@ struct FxRec
     u16 unkE;
 };
 
-struct FxTask
-{
-    u8 filler0[4];
-    void *unk4;
-    void *unk8;
-    u8 filler0C[0x10 - 0x0C];
-    u16 counter;
-    u8 filler12[0x18 - 0x12];
-    u16 unk18;
-};
-
 struct GroundBits
 {
     u8 bit0 : 1;
@@ -750,19 +739,6 @@ struct Scroll
     struct Sprite *sprite8;
     u8 fillerC[0x4];
     s32 pos10;
-};
-
-struct ScrollBlock
-{
-    u8 filler0[0x4];
-    u32 unk4;
-    u8 filler8[0x8];
-    u16 unk10;
-    u16 unk12;
-    u16 unk14;
-    u8 filler16[0x2];
-    u16 unk18;
-    u8 filler1A[0x2];
 };
 
 struct ScrollSlot

@@ -32,6 +32,7 @@
 #include "struct/kind_bits.h"
 #include "struct/scene.h"
 #include "struct/actor.h"
+#include "struct/task_node.h"
 
 /* Once the current animation ends: plays animation 5 or 8 (by the owner's part kind), spawns the
  * companion object 0x40A7/0x40A8 next to obj, and object 0x40A9 with a chain of 5 layout nodes
@@ -1053,12 +1054,12 @@ void obj_phase_countdown(struct Actor *obj)
     }
 }
 
-/* Once the world's unk40 flag is clear, places the object on the scene's target point (the data's
+/* Once the world's list40 is empty, places the object on the scene's target point (the data's
  * target in pixels), starts its motion and action 2, and hands it on to obj_release_when_idle_a.
  * It also clears slot 0x11B. */
 void obj_place_scene_target(struct Actor *obj)
 {
-    if (gWorld->unk40 == 0)
+    if (gWorld->list40 == NULL)
     {
         place_targets(obj, obj->part->targetX / 0x100, obj->part->targetY / 0x100, obj->part->targetH / 0x100,
                       0x100);
@@ -1280,7 +1281,7 @@ void obj_idle_anim_b_part(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->sprite->flags.bits.mode = 1;
-        if (gWorld->unk40 == 0)
+        if (gWorld->list40 == NULL)
         {
             if (obj->paramA8 == 0)
             {
@@ -1395,7 +1396,7 @@ void obj_release_when_idle_c(struct Actor *obj)
    seen and action -1 was set. With both set (phase 3), the object clears its state. */
 void obj_wait_world_then_flags(struct Actor *obj)
 {
-    if (gWorld->unk40 == 0)
+    if (gWorld->list40 == NULL)
     {
         if (((u8)(obj->paramA8 ^ 1) & 1) != 0)
         {

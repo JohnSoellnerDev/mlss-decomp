@@ -9,7 +9,6 @@
 #include "struct/bro_attack_flags.h"
 #include "struct/flags76_bits.h"
 #include "struct/sprite_record.h"
-#include "struct/task.h"
 #include "struct/sprite_part.h"
 #include "struct/obj_slot.h"
 #include "struct/sys.h"
@@ -136,17 +135,6 @@ struct SpriteRing
     u16 flags11E;
 };
 
-// A scanline (VCOUNT) interrupt entry. Nodes come from the same free pool as tasks
-// (World.taskFree) and share their first two fields; the list is sorted by line.
-struct RasterNode
-{
-    struct RasterNode *next;
-    u32 fn; // run once per frame by task_frame_update; 0 frees the node
-    u8 filler8[4];
-    void (*handler)(struct RasterNode *node); // run by raster_irq_vcount at the line
-    s16 line;
-};
-
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
 
 /* OBJ palettes of the number popups (number_popup's kind) */
@@ -187,9 +175,9 @@ static inline void oam_write_tiles_inline(u32 tiles, s32 x, s32 y, u32 prio, u32
  * sets *out to 1 until it's gone. Side 1 is number_popup_spawn's (up and to the left); otherwise
  * it starts 8 px right of and 16 px above the point, flies up and right, and slows down for 14
  * frames (popup_rise_step) before it fades. Returns the task that draws it. */
-struct Task *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *out)
+struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *out)
 {
-    struct Task *task;
+    struct TaskNode *task;
     struct PopupNode *node;
     struct World *world;
     struct World **pworld;
@@ -206,7 +194,7 @@ struct Task *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8
     task = world->taskFree;
     world->taskFree = task->next;
     task->next = world->taskList;
-    task->fn = drawFn;
+    task->fn = (void *)drawFn;
     task->timer = 0;
     world->taskList = task;
     node = (*pworld)->nodePool;
@@ -223,45 +211,45 @@ struct Task *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8
     node->vy = 0xFD9A;
     node->kind = kind;
     node->life = 14;
-    task->fn = (u32)popup_rise_step;
-    task->data = (u8 *)to_bcd(value);
-    task->node = node;
+    task->fn = popup_rise_step;
+    task->obj = (u8 *)to_bcd(value);
+    task->data = node;
     return task;
 }
 
 /* One frame of a rising number: its horizontal speed decays and it accelerates downward, it's drawn at its
  * position, and once its life runs out it switches to popup_fade_step for 0x18 frames. */
-void popup_rise_step(struct Task *task)
+void popup_rise_step(struct TaskNode *task)
 {
-    struct PopupNode *node = task->node;
+    struct PopupNode *node = task->data;
     s32 life;
 
     node->vx = (node->vx * 0xFA) / 0x100;
     node->vy += 0x3D;
     node->x += node->vx;
     node->y += (s16)node->vy;
-    oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
     gWorld->flags0B.bits.bit1 = 1;
     life = node->life - 1;
     node->life = life;
     if ((u16)life == 0)
     {
         node->life = 0x18;
-        task->fn = (u32)popup_fade_step;
+        task->fn = popup_fade_step;
     }
 }
 
 /* One frame of a fading number: it is drawn at its position and its life counts down. When the
  * life runs out, the number's output flag is cleared, the node goes back to World.nodePool and
  * the task's fn is set to 0, which frees the task. */
-void popup_fade_step(struct Task *task)
+void popup_fade_step(struct TaskNode *task)
 {
-    struct PopupNode *node = task->node;
+    struct PopupNode *node = task->data;
     u8 *out;
     s16 life;
     s32 lifeLeft;
 
-    oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
     gWorld->flags0B.bits.bit1 = 1;
     lifeLeft = node->life - 1;
     node->life = lifeLeft;
@@ -276,7 +264,7 @@ void popup_fade_step(struct Task *task)
             node->next = gWorld->nodePool;
             gWorld->nodePool = node;
         }
-        task->fn = life;
+        task->fn = NULL;
     }
 }
 
@@ -284,9 +272,9 @@ void popup_fade_step(struct Task *task)
  * in OBJ palette `kind`, starting 12 px left of and 24 px above it, flying up and left and
  * slowing down for 14 frames (popup_rise_step_b) before it fades. Its node's `out` stays NULL.
  * Returns the task that draws it. */
-struct Task *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind)
+struct TaskNode *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind)
 {
-    struct Task *task;
+    struct TaskNode *task;
     struct PopupNode *node;
     struct World *world;
     struct World **pworld;
@@ -299,7 +287,7 @@ struct Task *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind)
     task = world->taskFree;
     world->taskFree = task->next;
     task->next = world->taskList;
-    task->fn = drawFn;
+    task->fn = (void *)drawFn;
     task->timer = 0;
     world->taskList = task;
     node = (*pworld)->nodePool;
@@ -313,46 +301,46 @@ struct Task *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind)
     node->vy = -0x166;
     node->kind = kind;
     node->life = 14;
-    task->fn = (u32)popup_rise_step_b;
-    task->data = (u8 *)to_bcd(value);
-    task->node = node;
+    task->fn = popup_rise_step_b;
+    task->obj = (u8 *)to_bcd(value);
+    task->data = node;
     return task;
 }
 
 // One frame of a rising popup number: its horizontal speed eases off, gravity pulls its
 // vertical speed down, it is drawn and the screen is marked dirty. When its rise time runs
 // out it starts the fade step, which lasts 0x18 frames.
-void popup_rise_step_b(struct Task *task)
+void popup_rise_step_b(struct TaskNode *task)
 {
-    struct PopupNode *node = task->node;
+    struct PopupNode *node = task->data;
     s32 framesLeft;
 
     node->vx = (node->vx * 0xFA) / 0x100;
     node->vy += 0x3D;
     node->x += node->vx;
     node->y += (s16)node->vy;
-    oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
     gWorld->flags0B.bits.bit1 = 1;
     framesLeft = node->life - 1;
     node->life = framesLeft;
     if ((u16)framesLeft == 0)
     {
         node->life = 0x18;
-        task->fn = (u32)popup_fade_step_b;
+        task->fn = popup_fade_step_b;
     }
 }
 
 /* One frame of a popup's fade step: draws its digits, marks the screen dirty and counts its life down.
  * When the life runs out it clears the popup's out flag, returns its node to the world's pool and
  * clears the task's function, which ends the task. */
-void popup_fade_step_b(struct Task *task)
+void popup_fade_step_b(struct TaskNode *task)
 {
-    struct PopupNode *node = task->node;
+    struct PopupNode *node = task->data;
     u8 *out;
     s16 life;
     s32 remaining;
 
-    oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
     gWorld->flags0B.bits.bit1 = 1;
     remaining = node->life - 1;
     node->life = remaining;
@@ -367,7 +355,7 @@ void popup_fade_step_b(struct Task *task)
             node->next = gWorld->nodePool;
             gWorld->nodePool = node;
         }
-        task->fn = life;
+        task->fn = NULL;
     }
 }
 
@@ -375,12 +363,12 @@ void popup_fade_step_b(struct Task *task)
  * buffer, sets the 0x4000 flag in gSys, starts a countdown task (from the free list) holding the
  * digit in BCD, and takes a popup node from the pool that rises from (x, y) with vy 0xFF00 for
  * 10 frames. Single digits sit 4 pixels right of x, larger numbers 8. */
-struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
+struct TaskNode *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
 {
     struct World **pworld;
     struct PopupNode *node;
-    struct Task *task;
-    struct Task *t;
+    struct TaskNode *task;
+    struct TaskNode *t;
     struct World *state;
     u32 glyphIndex;
     u32 glyphTile;
@@ -402,7 +390,7 @@ struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     t = state->taskFree;
     state->taskFree = t->next;
     t->next = state->taskList;
-    t->fn = fn;
+    t->fn = (void *)fn;
     t->timer = zero;
     state->taskList = t;
     task = t;
@@ -422,8 +410,8 @@ struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     node->y = y << 8;
     node->vy = 0xFF00;
     node->life = 0xA;
-    task->data = (u8 *)to_bcd(digit);
-    task->node = node;
+    task->obj = (u8 *)to_bcd(digit);
+    task->data = node;
     return task;
 }
 
@@ -432,9 +420,9 @@ struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
  * and it is drawn at its position with a value from its remaining life. Once it has risen above the
  * screen top (y < -16 tiles) its node goes back to the world's node pool and the task ends.
  */
-void popup_wave_step(struct Task *task)
+void popup_wave_step(struct TaskNode *task)
 {
-    struct PopupNode *node = task->node;
+    struct PopupNode *node = task->data;
     u8 *digits;
     s32 life;
 
@@ -442,7 +430,7 @@ void popup_wave_step(struct Task *task)
     node->y += (s16)node->vy;
     life = node->life - 1;
     node->life = life;
-    digits = task->data;
+    digits = task->obj;
     oam_write_number((u32)digits, node->x / 0x100, node->y / 0x100,
                      ((s16)node->life * 2 + (s16)node->life) * 4, 0);
     gWorld->flags0B.bits.bit1 = 1;
@@ -453,7 +441,7 @@ void popup_wave_step(struct Task *task)
             node->next = gWorld->nodePool;
             gWorld->nodePool = node;
         }
-        task->fn = 0;
+        task->fn = NULL;
     }
 }
 
@@ -509,7 +497,7 @@ void oam_write_number(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
 // `handler` when the screen reaches scanline `line`. The list stays sorted by line, a new node going
 // after those with the same line. `frameFn` runs once per frame (task_frame_update) until it sets
 // node->fn to 0; without one the node gets the empty raster_irq_default and stays until removed.
-void *raster_line_add(void *handler, s32 line, void *frameFn)
+struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
 {
     struct RasterNode *node;
     struct RasterNode *cur;
@@ -527,7 +515,7 @@ void *raster_line_add(void *handler, s32 line, void *frameFn)
     REG_IME = 1;
 
     node = (struct RasterNode *)gWorld->taskFree;
-    gWorld->taskFree = (struct Task *)node->next;
+    gWorld->taskFree = ((struct TaskNode *)node)->next;
 
     cur = gWorld->rasterList;
     prev = NULL;
@@ -543,13 +531,13 @@ void *raster_line_add(void *handler, s32 line, void *frameFn)
 linked:
     if (frameFn == NULL)
         goto no_frame_fn;
-    node->fn = (u32)frameFn;
+    node->fn = frameFn;
     goto set_fields;
 insert_at_head:
     gWorld->rasterList = node;
     goto linked;
 no_frame_fn:
-    node->fn = (u32)raster_irq_default;
+    node->fn = (void *)raster_irq_default;
 set_fields:
     node->handler = handler;
     node->line = line;
@@ -562,11 +550,11 @@ set_fields:
 // no raster nodes are left.
 void task_frame_update(void)
 {
-    struct Task **head;
-    struct Task *task;
-    struct Task *next;
-    struct Task *prev;
-    struct Task *cur;
+    struct TaskNode **head;
+    struct TaskNode *task;
+    struct TaskNode *next;
+    struct TaskNode *prev;
+    struct TaskNode *cur;
     struct RasterNode **rhead;
     struct RasterNode *node;
     struct RasterNode *rnext;
@@ -584,10 +572,10 @@ void task_frame_update(void)
     while (task != NULL)
     {
         next = task->next;
-        if (task->fn != 0)
+        if (task->fn != NULL)
         {
-            ((void (*)(struct Task *))task->fn)(task);
-            if (task->fn != 0)
+            task->fn(task);
+            if (task->fn != NULL)
             {
                 prev = task;
                 goto keep_task;
@@ -632,10 +620,10 @@ void task_frame_update(void)
         do
         {
             rnext = node->next;
-            if (node->fn != 0)
+            if (node->fn != NULL)
             {
-                ((void (*)(struct RasterNode *))node->fn)(node);
-                if (node->fn != 0)
+                node->fn(node);
+                if (node->fn != NULL)
                 {
                     rprev = node;
                     goto keep_node;
@@ -663,7 +651,7 @@ void task_frame_update(void)
                 }
             }
             node->next = (struct RasterNode *)gWorld->taskFree;
-            gWorld->taskFree = (struct Task *)node;
+            gWorld->taskFree = (struct TaskNode *)node;
         keep_node:
             node = rnext;
         } while (node != NULL);
@@ -860,14 +848,14 @@ void draw_obj_pose(struct Actor *obj)
             {
                 u32 fn = (u32)obj_step_task;
                 struct World *world = gWorld;
-                struct Task *task = world->taskFree;
+                struct TaskNode *task = world->taskFree;
 
                 world->taskFree = task->next;
                 task->next = world->list4C;
-                task->fn = fn;
+                task->fn = (void *)fn;
                 task->timer = 0;
                 world->list4C = task;
-                task->data = (u8 *)obj;
+                task->obj = obj;
             }
             shift = ring->kind + 1;
             sprite_set_action(obj, 0, pose - shift, 0);
@@ -885,7 +873,7 @@ void draw_obj_pose(struct Actor *obj)
                 {
                     u32 fn;
                     struct World *world;
-                    struct Task *task;
+                    struct TaskNode *task;
 
                     action = (*(u8 **)((u8 *)ring + 0xE4))[9];
                     fn = (u32)obj_timer_task;
@@ -893,10 +881,10 @@ void draw_obj_pose(struct Actor *obj)
                     task = world->taskFree;
                     world->taskFree = task->next;
                     task->next = world->list4C;
-                    task->fn = fn;
+                    task->fn = (void *)fn;
                     task->timer = 0;
                     world->list4C = task;
-                    task->data = (u8 *)obj;
+                    task->obj = obj;
                     task->timer = 12;
                 }
                 else
@@ -938,7 +926,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
     struct SpriteRing *ring = (struct SpriteRing *)obj->part;
     struct World **worldSlot;
     struct World *world;
-    struct Task *task;
+    struct TaskNode *task;
     u32 taskFn;
 
     switch (mode)
@@ -1003,10 +991,10 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
     task = world->taskFree;
     world->taskFree = task->next;
     task->next = world->list4C;
-    task->fn = taskFn;
+    task->fn = (void *)taskFn;
     task->timer = 0;
     world->list4C = task;
-    task->data = (u8 *)obj;
+    task->obj = obj;
     if (((*worldSlot)->flagsC.byte & 0x80) && ring->f6 == 0)
     {
         (*worldSlot)->flagsC.byte &= 0x7F;
@@ -1021,9 +1009,9 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
  * f6 == 0 it sets bit 0 of the ring's flags111, hands the object to task_release_obj and loads 0x24
  * table entries. Otherwise it plays action 0 (0x2000 for a ring of kind -1, else 0x204D), plays
  * slot 0x47 when bit 0x200 of the ring's flags11E is set, and ends the task. */
-void task_begin_obj(struct Task *task)
+void task_begin_obj(struct TaskNode *task)
 {
-    struct Actor *obj = (struct Actor *)task->data;
+    struct Actor *obj = task->obj;
 
     ((struct ModeBits76 *)&obj->mode)->hold = 0;
     if (obj->part->hp == 0)
@@ -1044,16 +1032,16 @@ void task_begin_obj(struct Task *task)
         else
             set_slot_value(0x47, -1);
     }
-    task->fn = 0;
+    task->fn = NULL;
 }
 
 /* A task step for the object in task->data: releases its ring, clears its state handler, plays
  * action 1 (pose 0x2028 for a ring of kind -1, else 0x2057) with song 0x71 (set_slot_value plays a
  * song), clears its record's state bits 1-2, starts it moving 22 px to the left at speed 0x80 and
  * hands the task on to obj_update_pose. */
-void task_release_obj(struct Task *task)
+void task_release_obj(struct TaskNode *task)
 {
-    struct Actor *obj = (struct Actor *)task->data;
+    struct Actor *obj = task->obj;
     struct SpriteRecord *record;
 
     release_object(obj->part);
@@ -1073,7 +1061,7 @@ void task_release_obj(struct Task *task)
     ((struct RecordStateBits *)&record->unk12)->mid2 = 0;
     place_targets(obj, obj->baseX / 0x100 - 0x16, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
     set_motion_start(obj, 0x80);
-    task->fn = (u32)obj_update_pose;
+    task->fn = obj_update_pose;
 }
 
 /* Runs one of obj's sprite parts against what it touches. The owner is obj's parent when obj
@@ -2114,9 +2102,9 @@ void obj_start_pose(struct Actor *obj)
 /* Once the sprite's motion has finished, starts its pose animation (0x2039 when the
  * hero index at ring+0xEC is -1, otherwise 0x2068), marks its record as posed, spawns
  * effect 0x33 at its position and makes the task wait for the animation to finish. */
-void obj_update_pose(struct Task *task)
+void obj_update_pose(struct TaskNode *task)
 {
-    struct Actor *obj = (struct Actor *)task->data;
+    struct Actor *obj = task->obj;
 
     if (step_motion(obj) == 0)
     {
@@ -2126,15 +2114,15 @@ void obj_update_pose(struct Task *task)
             sprite_set_action(obj, 0, 0x2068, 0);
         obj->sprite->flags.bits.mode = 1;
         effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        task->fn = (u32)task_finish_anim;
+        task->fn = task_finish_anim;
     }
 }
 
 /* Falls the object one step (obj_step_z). Once its record's flag 8 is set: on landing (not in the
  * air any more) the task goes on to task_begin_obj; while still in the air it keeps stepping in task_step_z. */
-void obj_step_task(struct Task *task)
+void obj_step_task(struct TaskNode *task)
 {
-    struct Actor *obj = (struct Actor *)task->data;
+    struct Actor *obj = task->obj;
     u8 inAir = obj_step_z(obj);
 
     if (obj->sprite->flags.bits.animDone)
@@ -2142,16 +2130,16 @@ void obj_step_task(struct Task *task)
         if (inAir == 0)
             task_begin_obj(task);
         else
-            task->fn = (u32)task_step_z;
+            task->fn = task_step_z;
     }
 }
 
 /* Counts the task's timer down; when it reaches zero, clears the object's mid3 bits. Once
    the timer has run out and the object is between its posZ floor and 0xC00, it is set back
    to action 0 and the task is finished (fn = NULL). */
-void obj_timer_task(struct Task *task)
+void obj_timer_task(struct TaskNode *task)
 {
-    struct Actor *obj = (struct Actor *)task->data;
+    struct Actor *obj = task->obj;
     u16 timer = task->timer;
 
     if ((s16)task->timer > 0)
@@ -2165,7 +2153,7 @@ void obj_timer_task(struct Task *task)
     else if (obj->baseZ >= obj->posZ && obj->baseZ <= 0xC00)
     {
         sprite_set_action(obj, 0, 0, 0);
-        task->fn = (u32)NULL;
+        task->fn = NULL;
     }
 }
 
@@ -2243,9 +2231,9 @@ void oam_write_tiles(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign)
 /* Counts a number's frames down without drawing it: sets the world's pending flag (flags0B bit 1)
  * and decrements data->count. When the count runs out it resets it to 0x14 and hands the task to
  * task_slide_step. */
-void task_anim_countdown(struct Task *task)
+void task_anim_countdown(struct TaskNode *task)
 {
-    struct TaskData *data = (struct TaskData *)task->node;
+    struct TaskData *data = task->data;
 
     {
         gWorld->flags0B.bits.bit1 = 1;
@@ -2258,17 +2246,17 @@ void task_anim_countdown(struct Task *task)
         if ((u16)framesLeft == 0)
         {
             data->count = 0x14;
-            task->fn = (u32)task_slide_step;
+            task->fn = task_slide_step;
         }
     }
 }
 
 /* Draws a number popup's digits at its position, sets the world's pending flag (flags0B bit 1)
  * and counts down data->count frames. When they run out it hands the task to popup_rise_step_b. */
-void task_draw_step_a(struct Task *task)
+void task_draw_step_a(struct TaskNode *task)
 {
-    struct TaskData *data = (struct TaskData *)task->node;
-    struct Actor *digits = (struct Actor *)task->data;
+    struct TaskData *data = task->data;
+    struct Actor *digits = task->obj;
 
     oam_write_tiles((u32)digits, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
@@ -2281,7 +2269,7 @@ void task_draw_step_a(struct Task *task)
         if ((u16)framesLeft == 0)
         {
             data->count = 0xE;
-            task->fn = (u32)popup_rise_step_b;
+            task->fn = popup_rise_step_b;
         }
     }
 }
@@ -2289,10 +2277,10 @@ void task_draw_step_a(struct Task *task)
 /* One frame of a number before it rises: draws it at the task's position, sets the screen-dirty
    bit, and counts data->count down. When the count runs out it resets it and hands the task to
    popup_rise_step. */
-void task_draw_step_b(struct Task *task)
+void task_draw_step_b(struct TaskNode *task)
 {
-    struct TaskData *data = (struct TaskData *)task->node;
-    struct Actor *obj = (struct Actor *)task->data;
+    struct TaskData *data = task->data;
+    struct Actor *obj = task->obj;
 
     oam_write_tiles((u32)obj, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
@@ -2305,7 +2293,7 @@ void task_draw_step_b(struct Task *task)
         if ((u16)framesLeft == 0)
         {
             data->count = 0xE;
-            task->fn = (u32)popup_rise_step;
+            task->fn = popup_rise_step;
         }
     }
 }
@@ -2631,7 +2619,7 @@ struct PoolNode10
     u8 filler4[0x10 - 0x04];
 };
 
-struct Task;
+struct TaskNode;
 struct SpriteTask;
 struct MapObj;
 struct PartObj;
@@ -2759,12 +2747,12 @@ void task_spawn_wait_idle(struct Actor *obj)
     *flags |= 0x10;
     world = gWorld;
     fn = task_wait_idle;
-    task = (struct TaskNode *)world->taskFree;
-    world->taskFree = (struct Task *)task->next;
-    task->next = (struct TaskNode *)world->list4C;
-    task->fn = fn;
+    task = world->taskFree;
+    world->taskFree = task->next;
+    task->next = world->list4C;
+    task->fn = (void *)fn;
     task->timer = 0;
-    world->list4C = (struct Task *)task;
+    world->list4C = task;
     task->obj = obj;
 }
 
@@ -2801,90 +2789,90 @@ void task_wait_idle(struct TaskNode *task)
 
 /* Takes a node from the free pool and pushes it onto the front of the list50 task list, with `next`
  * as its callback and `obj` as its owner. Returns the node. */
-struct TaskNode *task_push_list_50(void *next, void *obj)
+void *task_push_list_50(void *next, void *obj)
 {
     struct World *st = gWorld;
-    struct TaskNode *node = (struct TaskNode *)st->taskFree;
+    struct TaskNode *node = st->taskFree;
 
-    st->taskFree = (struct Task *)node->next;
-    node->next = (struct TaskNode *)st->frameTasks;
+    st->taskFree = node->next;
+    node->next = st->frameTasks;
     node->fn = next;
     node->timer = 0;
-    st->frameTasks = (struct Task *)node;
+    st->frameTasks = node;
     node->obj = obj;
     return node;
 }
 
 /* Takes a node from the free pool and pushes it on the front of list4C, which run_task_list calls
    fn(node) on every frame. Returns the node so the caller can set timer and other fields. */
-struct TaskNode *task_create_list_4c(void *fn, void *obj)
+void *task_create_list_4c(void *fn, void *obj)
 {
     struct World *st = gWorld;
-    struct TaskNode *node = (struct TaskNode *)st->taskFree;
+    struct TaskNode *node = st->taskFree;
 
-    st->taskFree = (struct Task *)node->next;
-    node->next = (struct TaskNode *)st->list4C;
+    st->taskFree = node->next;
+    node->next = st->list4C;
     node->fn = fn;
     node->timer = 0;
-    st->list4C = (struct Task *)node;
+    st->list4C = node;
     node->obj = obj;
     return node;
 }
 
 /* Takes a free task node, sets its callback fn and owner obj, timer 0, and pushes it onto
    the list48 task list. Returns the new node. */
-struct TaskNode *task_create_list_48(void *fn, void *obj)
+void *task_create_list_48(void *fn, void *obj)
 {
     struct World *world = gWorld;
-    struct TaskNode *node = (struct TaskNode *)world->taskFree;
+    struct TaskNode *node = world->taskFree;
 
-    world->taskFree = (struct Task *)node->next;
-    node->next = (struct TaskNode *)world->taskList;
+    world->taskFree = node->next;
+    node->next = world->taskList;
     node->fn = fn;
     node->timer = 0;
-    world->taskList = (struct Task *)node;
+    world->taskList = node;
     node->obj = obj;
     return node;
 }
 
 /* Takes a node from the free pool, sets its per-frame callback fn and timer 0, and pushes it on
    the front of list44. Returns the node so the caller can set the owner and other fields. */
-struct TaskNode *task_create_list_44(void *fn)
+void *task_create_list_44(void *fn)
 {
     struct World *st = gWorld;
-    struct TaskNode *node = (struct TaskNode *)st->taskFree;
+    struct TaskNode *node = st->taskFree;
 
-    st->taskFree = (struct Task *)node->next;
-    node->next = (struct TaskNode *)st->unk44;
+    st->taskFree = node->next;
+    node->next = st->list44;
     node->fn = fn;
     node->timer = 0;
-    st->unk44 = (u32)node;
+    st->list44 = node;
     return node;
 }
 
 /* Takes a node off the free list, sets its per-frame callback to fn and its timer to 0, and pushes it
    onto the front of list40. */
-struct TaskNode *task_create_list_40(void *fn)
+void *task_create_list_40(void *fn)
 {
     struct World *tasks = gWorld;
-    struct TaskNode *node = (struct TaskNode *)tasks->taskFree;
+    struct TaskNode *node = tasks->taskFree;
 
-    tasks->taskFree = (struct Task *)node->next;
-    node->next = (struct TaskNode *)tasks->unk40;
+    tasks->taskFree = node->next;
+    node->next = tasks->list40;
     node->fn = fn;
     node->timer = 0;
-    tasks->unk40 = (u32)node;
+    tasks->list40 = node;
     return node;
 }
 
 /* Takes a node off the world's free list, sets its per-frame callback fn and timer, and pushes it onto the
  * front of *list. */
-struct TaskNode *list_add_task(struct TaskNode **list, void *fn)
+void *list_add_task(struct TaskNode **list, void *fn)
 {
     struct World *world = gWorld;
-    struct TaskNode *node = (struct TaskNode *)world->taskFree;
+    struct TaskNode *node = world->taskFree;
 
-    world->taskFree = (struct Task *)node->next;
+    world->taskFree = node->next;
     node->next = *list;
     node->fn = fn;
     node->timer = 0;
@@ -2938,8 +2926,8 @@ void run_task_list(struct TaskNode **list)
             {
                 struct World *pool = gWorld;
 
-                node->next = (struct TaskNode *)pool->taskFree;
-                pool->taskFree = (struct Task *)node;
+                node->next = pool->taskFree;
+                pool->taskFree = node;
             }
         }
         node = next;
@@ -3037,7 +3025,7 @@ void task_step_z(struct TaskNode *task)
 {
     if (obj_step_z(task->obj) == 0)
     {
-        task_begin_obj((struct Task *)task);
+        task_begin_obj(task);
     }
 }
 
@@ -3124,7 +3112,7 @@ void task_init_sprites(struct TaskNode *task)
     gWorld->timer2D4 = 0;
     gWorld->uploadState = 0x10;
 
-    gWorld->taskFree = (struct Task *)(gWorkBuf + 0x1D00);
+    gWorld->taskFree = (struct TaskNode *)(gWorkBuf + 0x1D00);
     for (i = 0; i < 71; i++)
     {
         struct PoolNode1C *pool = (struct PoolNode1C *)(gWorkBuf + 0x1D00);

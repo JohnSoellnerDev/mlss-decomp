@@ -4,8 +4,7 @@
 #include "global.h"
 
 struct Actor;
-struct Actor;
-struct FxTask;
+struct TaskNode;
 
 /* Drop, fall and spawn-child states of actors, including the aimed child trail and the recoil from a slot. */
 
@@ -20,7 +19,7 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj);
 void obj_fall_spawn_fx_offscreen(struct Actor *obj);
 void obj_spawn_aimed_child_pair(struct Actor *obj);
 void obj_child_trail_update(struct Actor *obj);
-void fx_task_tick_release(struct FxTask *task);
+void fx_task_tick_release(struct TaskNode *task);
 u32 obj_slot_found_recoil(struct Actor *obj, u32 slot);
 void obj_begin_fall_to_owner(struct Actor *obj);
 void obj_begin_fall_to_owner_alt(struct Actor *obj);

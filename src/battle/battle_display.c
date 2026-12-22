@@ -12,8 +12,6 @@
 #include "struct/status_obj.h"
 #include "struct/sys.h"
 #include "struct/battle_obj.h"
-#include "struct/battle_owner.h"
-#include "struct/battle_panel.h"
 #include "struct/sprite.h"
 #include "struct/bits7_e.h"
 #include "struct/fig.h"
@@ -35,6 +33,7 @@
 #include "struct/item_entry.h"
 #include "globals.h"
 #include "struct/obj_list_head.h"
+#include "struct/task_node.h"
 
 /* An AnimObj with its 3-bit fields at 0x120-0x122 spelled out (unk120, unk121, flags) */
 struct AnimObjFields
@@ -756,7 +755,7 @@ void anim_bit100_release(struct AnimObj *obj)
         {
             if ((obj->flags & 0x20) == 0)
             {
-                struct AnimTask *task = (struct AnimTask *)task_create_list_40(state_hero_marker_begin);
+                struct AnimTask *task = task_create_list_40(state_hero_marker_begin);
 
                 task->obj = obj;
                 ((struct AnimFlags *)&obj->flags)->bit5 = 1;
@@ -793,26 +792,6 @@ struct StatusSlot
     u8 filler79[0x9C - 0x79];
     s32 kind;
     u32 state;
-};
-
-struct StatusMarker
-{
-    u8 filler0[0x10];
-    s16 index;
-};
-
-/* The task that lays out the status slots: kinds[i] is slot i's kind (0x7F: kind 4, else
-   kinds[i] + base); without a table every slot is kind 5. */
-struct StatusTask
-{
-    u8 filler0[4];
-    void (*state)(struct StatusTask *);
-    u8 filler8[4];
-    u8 *kinds;
-    u8 filler10[0x12 - 0x10];
-    s16 count;
-    s16 base;
-    s16 shown;
 };
 
 struct Flags78Hi3
@@ -1084,7 +1063,7 @@ void anim_stop_mode(struct AnimObj *obj)
         {
             if ((obj->flags & 0x20) == 0)
             {
-                struct AnimTask *task = (struct AnimTask *)task_create_list_40(task_wait_control);
+                struct AnimTask *task = task_create_list_40(task_wait_control);
 
                 task->obj = obj;
                 ((struct AnimFlags *)&obj->flags)->bit5 = 1;
@@ -1460,9 +1439,8 @@ void status_slots_setup(struct StatusTask *task)
     }
     task->shown = count;
     gWorld->counter314 = 0;
-    gWorld->scroll316 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-        ((struct StatusMarker *)gWorld->statusObj)->index << 8, count);
-    task->state = (void (*)(struct StatusTask *))state_status_wait_slot;
+    gWorld->scroll316 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(gWorld->statusObj->index << 8, count);
+    task->fn = state_status_wait_slot;
 }
 
 struct Pic
@@ -1513,17 +1491,6 @@ struct ActiveObj
 #define CMD_BLOCK_STATE_DISABLED 1     /* greyed out: a jump bounces off it but can't pick it */
 #define CMD_BLOCK_STATE_PASS_THROUGH 2 /* a jump goes through it */
 #define CMD_BLOCK_TOP_Z 0x3000    /* height (8.8) a bro's head reaches when it hits a command block */
-
-struct WorldEffect
-{
-    u8 filler0[0x4];
-    void (*fn)(void);
-    u8 *table;
-    s32 kind;
-    u16 unk10;
-    u8 filler12[0x14 - 0x12];
-    s16 unk14;
-};
 
 extern u8 gOamTileTable[];
 /* Per list-window kind (WorldEffect.kind & 0xF): the box's tile column, tile row, width and
@@ -1585,7 +1552,7 @@ static inline void oam_write_big_tiles(u32 tiles, s32 x, s32 y)
 /* Waits for the status panel to finish sliding in. Each step updates the status slots and advances the
    panel's counter by 0x400. Once the counter is full (0x2000), it waits while the slot under the status
    object is still occupied; when that slot is free, it clears the lock bits and returns to the slot update. */
-void state_status_wait_slot(struct BattleOwner *owner)
+void state_status_wait_slot(struct StatusTask *owner)
 {
     struct World *world;
     struct BattleObj *statusSlot;
@@ -1597,15 +1564,15 @@ void state_status_wait_slot(struct BattleOwner *owner)
     if ((progress << 16) > 0x1FFF0000)
     {
         world->counter314 = 0x2000;
-        statusSlot = gWorld->table2FC[((struct StatusObj *)gWorld->statusObj)->index];
+        statusSlot = gWorld->table2FC[gWorld->statusObj->index];
         if (statusSlot->owner != NULL)
         {
-            owner->state = (void (*)(struct BattleOwner *))status_wait_slot;
+            owner->fn = status_wait_slot;
         }
         else
         {
             world->affine.bits.hi3 = 0;
-            owner->state = status_slots_update;
+            owner->fn = status_slots_update;
         }
     }
 }
@@ -1613,7 +1580,7 @@ void state_status_wait_slot(struct BattleOwner *owner)
 /* Winds the status panel out. Each step updates the status slots and counts the panel's timer down by
    one step; when it runs out, the five slot objects are released, the status object is cleared, and
    key repeat goes back to its normal rate (4). */
-void state_status_release(struct BattleOwner *owner)
+void state_status_release(struct StatusTask *owner)
 {
     struct World *world;
     struct BattleObj *slot;
@@ -1623,7 +1590,7 @@ void state_status_release(struct BattleOwner *owner)
     while (owner == NULL)
         ;
     status_slots_update(owner);
-    owner->state = state_status_release;
+    owner->fn = state_status_release;
     world = gWorld;
     counter = world->counter314 -= 0x400;
     if ((counter << 16) <= 0)
@@ -1633,14 +1600,14 @@ void state_status_release(struct BattleOwner *owner)
             slot = gWorld->table2FC[i];
             if (slot != NULL)
             {
-                slot->owner->state = NULL;
+                slot->owner->fn = NULL;
                 obj_release((struct Actor *)slot);
                 gWorld->table2FC[i] = NULL;
             }
         }
         if (gWorld->statusObj != NULL)
         {
-            owner->state = NULL;
+            owner->fn = NULL;
             gWorld->statusObj = NULL;
         }
         gSys.keys[1].interval = 4;
@@ -1650,7 +1617,7 @@ void state_status_release(struct BattleOwner *owner)
 /* Moves the four status slots around the active object's ring: the ring scrolls toward the
    status object's slot, each slot's state and picture follow the game's flags, and the slot at the
    status object's index lifts while it is idle. */
-void status_slots_update(struct BattleOwner *owner)
+void status_slots_update(struct StatusTask *owner)
 {
     struct World *world;
     struct ActiveObj *active;
@@ -1678,9 +1645,9 @@ void status_slots_update(struct BattleOwner *owner)
     active = (struct ActiveObj *)world->active;
     activeX = ((struct BattleObj *)active)->z;
     activeY = *(s32 *)((u8 *)active + 0x1C);
-    timer = (s16)owner->timer;
+    timer = owner->shown;
     counter = (s16)world->counter314;
-    statusSlot = ((struct StatusObj *)world->statusObj)->index;
+    statusSlot = world->statusObj->index;
     scroll = (s16)world->scroll316;
 
     scrollTarget = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(statusSlot << 8, timer);
@@ -1759,7 +1726,7 @@ void status_slots_update(struct BattleOwner *owner)
             }
             break;
         case 5:
-            ((struct StatusObj *)gWorld->statusObj)->index = 0;
+            gWorld->statusObj->index = 0;
             statusSlot = 0;
             if (*(s32 *)((u8 *)active + 0x34) != 0)
             {
@@ -1806,15 +1773,15 @@ void status_slots_update(struct BattleOwner *owner)
 
         if (i == statusSlot && state == 0)
         {
-            if ((s16)owner->flag18 != 0)
+            if (owner->hopSpeed != 0)
             {
-                slot->z += (s16)owner->flag18;
-                owner->flag18 -= 0x80;
+                slot->z += owner->hopSpeed;
+                owner->hopSpeed -= 0x80;
                 limit = (gSineTable[1] / 64) * 2 + 0x3000;
                 if (limit >= slot->z)
                 {
                     slot->phase = state;
-                    owner->flag18 = state;
+                    owner->hopSpeed = state;
                 }
             }
             else
@@ -1918,9 +1885,9 @@ void oam_link_slot_entries(void)
 
 /* Starts an object's motion: creates its motion task if it has none, clamps the offsets for this height
    and kind, derives the speed from the clamped X offset, and records the start point, height and kind. */
-struct BattleOwner *obj_motion_start(struct BattleObj *obj, s32 x, s32 y, s32 height, s32 kind)
+struct MotionTask *obj_motion_start(struct BattleObj *obj, s32 x, s32 y, s32 height, s32 kind)
 {
-    struct BattleOwner *motion;
+    struct MotionTask *motion;
     s32 offsetX;
     s32 offsetY;
     s32 (*divide)(s32, s32);
@@ -1928,7 +1895,7 @@ struct BattleOwner *obj_motion_start(struct BattleObj *obj, s32 x, s32 y, s32 he
     motion = obj->owner;
     if (motion == NULL)
     {
-        motion = (struct BattleOwner *)task_create_list_4c(state_motion_step, obj);
+        motion = task_create_list_4c(state_motion_step, obj);
         obj->owner = motion;
     }
     clamp_reflect_offsets(&offsetX, &offsetY, obj->z, height, kind);
@@ -1941,8 +1908,8 @@ struct BattleOwner *obj_motion_start(struct BattleObj *obj, s32 x, s32 y, s32 he
     obj->h = height;
     obj->unk98 = kind;
     obj->unk94 = obj->pic->scaleX;
-    motion->startY = obj->unk38 / 256;
-    motion->startX = obj->unk3C / 256;
+    motion->startX = obj->unk38 / 256;
+    motion->startY = obj->unk3C / 256;
     motion->progress = 0;
     return motion;
 }
@@ -1952,7 +1919,7 @@ struct BattleOwner *obj_motion_start(struct BattleObj *obj, s32 x, s32 y, s32 he
  * spot (in pixels; startY holds the x) to (x0, y0), at the height parabola_height gives, and its
  * sprite scales from the start scale (unk94) to 1.0. At the end it is put on (x0, y0) at height h
  * with scale 1.0, and the task ends. */
-void state_motion_step(struct BattleOwner *task)
+void state_motion_step(struct MotionTask *task)
 {
     struct BattleObj *obj;
     struct Pic *pic;
@@ -1977,14 +1944,14 @@ void state_motion_step(struct BattleOwner *task)
         obj->z = obj->h;
         obj->pic->scaleX = 0x100;
         obj->pic->scaleY = 0x100;
-        task->state = NULL;
+        task->fn = NULL;
         obj->owner = NULL;
     }
     else
     {
         t = (s16)task->progress;
-        fromX = task->startY << 8;
-        fromY = task->startX << 8;
+        fromX = task->startX << 8;
+        fromY = task->startY << 8;
         toX = obj->x0;
         toY = obj->y0;
         /* the part of the way done, 0x100 = all */
@@ -2055,7 +2022,7 @@ s32 status_cursor_step(u32 cursor, u32 count)
             }
         }
     }
-    ((struct StatusObj *)gWorld->statusObj)->index = sel;
+    gWorld->statusObj->index = sel;
     return sel;
 }
 
@@ -2621,15 +2588,15 @@ void tile_upload_step(u16 block)
    tiles, points the world's voice at it with the next text, notes whether that text fits the window
    (narrower than 0x68 px: no scrolling), renders the first line, clears world flag 0x40 and hands
    over to scroll_text_step after a 90 frame wait. */
-void start_voice_message(struct BattleOwner *owner)
+void start_voice_message(struct VoiceTask *owner)
 {
     void *tiles;
     struct DialogVoice *voice;
     u32 text;
     s16 more;
 
-    owner->startY = 0x40;
-    owner->timer = 0;
+    owner->scroll = 0x40;
+    owner->holdTime = 0;
     set_tile_slot(gWorld->slot4, 4, 0, 0xf, 0x11, 0x11, 2);
     draw_slot_frame(gWorld->slot4, 5, 4, 4);
     fill_slot(gWorld->slot4, 4, 0x90);
@@ -2637,7 +2604,7 @@ void start_voice_message(struct BattleOwner *owner)
     voice = &gWorld->voice29C;
     text_printer_setup((struct TextPrinter *)voice, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
     text = next_text_id();
-    owner->flag18 = measure_text(3, (void *)text, 0) < 0x68;
+    owner->fits = measure_text(3, (void *)text, 0) < 0x68;
     /* gMemRoutines + 0: the IWRAM fill routine (value, dst, bytes) */
     ((void (*)(u32, void *, u32))gMemRoutines)(0, tiles, 0x440);
     voice->textId = text;
@@ -2651,30 +2618,30 @@ void start_voice_message(struct BattleOwner *owner)
         more = text_print_char((struct TextPrinter *)voice);
     } while (more != 0);
     gWorld->flags0B.bits.bit6 = 0;
-    owner->state = (void (*)(struct BattleOwner *))scroll_text_step;
-    owner->timer = 90;
+    owner->fn = scroll_text_step;
+    owner->holdTime = 90;
 }
 
 /* Runs the voice message once per 0x800 of the world timer's startY: the timer moves down by 0x800, the
  * 0x420-byte message buffer scrolls by 0x20 and its tail is cleared. While a voice text is playing, the
  * track runs until it ends and the owner's counter resets; otherwise the counter ticks, and after 10 ticks
  * the next text id is taken. */
-void update_voice_message(struct BattleOwner *owner)
+void update_voice_message(struct RasterNode *owner)
 {
-    struct BattleOwner *timerObj;
+    struct VoiceTask *timerObj;
     struct DialogVoice *voice;
     u8 *buf;
     s32 zero;
     s16 more;
     u16 timerNext;
 
-    timerObj = (struct BattleOwner *)gWorld->timerObj;
-    timerNext = timerObj->startY;
-    if (timerObj->startY > 0x7FF)
+    timerObj = gWorld->timerObj;
+    timerNext = timerObj->scroll;
+    if (timerObj->scroll > 0x7FF)
     {
         timerNext -= 0x800;
         zero = 0;
-        timerObj->startY = timerNext;
+        timerObj->scroll = timerNext;
         buf = slot_block_ptr(gWorld->slot4, 4);
         MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(buf + 0x20, buf, 0x420);
         *(s32 *)(buf + 0x200) = zero;
@@ -2705,12 +2672,12 @@ void update_voice_message(struct BattleOwner *owner)
                 }
                 more = text_print_char((struct TextPrinter *)voice);
             } while (more != 0);
-            owner->startY = 0;
+            owner->ticks = 0;
         }
         else
         {
-            owner->startY++;
-            if (owner->startY > 10)
+            owner->ticks++;
+            if (owner->ticks > 10)
             {
                 voice->textId = next_text_id();
             }
@@ -2729,29 +2696,29 @@ void set_world_effect(s32 kind)
     effect = gWorld->effect;
     if (effect != NULL)
     {
-        effect->fn = (void (*)(void))draw_world_effect_rows;
+        effect->fn = draw_world_effect_rows;
     }
     else
     {
-        effect = (struct WorldEffect *)task_create_list_48(draw_world_effect_rows, NULL);
+        effect = task_create_list_48(draw_world_effect_rows, NULL);
         effect->kind = -1;
     }
     world = gWorld;
     world->effect = effect;
-    effect->unk14 = 0;
-    effect->unk10 = 0;
+    effect->scroll = 0;
+    effect->row = 0;
     if ((effect->kind & 0xF) != (kind & 0xF))
     {
         switch (kind)
         {
         case 0:
-            effect->table = (u8 *)world + 0x320;
+            effect->items = (u8 *)world + 0x320;
             break;
         case 1:
-            effect->table = (u8 *)world + 0x323;
+            effect->items = (u8 *)world + 0x323;
             break;
         case 2:
-            effect->table = (u8 *)world + 0x32C;
+            effect->items = (u8 *)world + 0x32C;
             break;
         }
         effect->kind = kind | 0x80000000;
@@ -2773,13 +2740,13 @@ void update_world_effect_windows(void)
 
     effect = gWorld->effect;
     kind = effect->kind & 0xF;
-    if (effect->unk14 <= 0x3F)
+    if (effect->scroll <= 0x3F)
     {
         scrollY = 8;
     }
     else
     {
-        offset = effect->unk14;
+        offset = effect->scroll;
         if (offset < 0)
         {
             offset += 0xFF;
@@ -2823,12 +2790,6 @@ struct Child
     u8 unk7E;
 };
 
-struct PanelInfo
-{
-    u8 filler0[0x16];
-    s16 unk16;
-};
-
 /* A figure's handle: the target pointer stored for it is its Fig record at +8. */
 static inline struct Fig *fig_handle(struct Fig *f)
 {
@@ -2836,17 +2797,6 @@ static inline struct Fig *fig_handle(struct Fig *f)
 }
 
 extern u32 *gTextLangTable[];
-
-struct EffRow
-{
-    u8 filler0[4];
-    void (*unk4)(void *);
-    u8 *items;
-    u32 flags;
-    s16 row;
-    u8 filler12[4];
-    u16 count;
-};
 
 static inline void *world_slot4(void)
 {
@@ -2861,7 +2811,7 @@ static inline void *world_slot4(void)
         (dst) *= 11;           \
     } while (0)
 
-void draw_world_effect_rows(struct EffRow *obj)
+void draw_world_effect_rows(struct WorldEffect *obj)
 {
     void *bank;
     s32 count;
@@ -2873,7 +2823,7 @@ void draw_world_effect_rows(struct EffRow *obj)
     s32 item;
     u32 vslot;
 
-    kind = obj->flags & 0xF;
+    kind = obj->kind & 0xF;
     bank = gWorld->tileBank;
     row = obj->row;
     items = obj->items;
@@ -3055,12 +3005,12 @@ void draw_world_effect_rows(struct EffRow *obj)
         row++;
         if (count <= row || row > 4)
         {
-            if ((s32)obj->flags < 0)
+            if ((s32)obj->kind < 0)
             {
                 s32 units;
                 u32 height;
 
-                obj->flags &= 0x7FFFFFFF;
+                obj->kind &= 0x7FFFFFFF;
                 obj->row = 0;
                 switch (kind)
                 {
@@ -3096,11 +3046,11 @@ void draw_world_effect_rows(struct EffRow *obj)
                               gGaugeTableC[kind], gGaugeTableD[kind] - 2 < units ? 9 : units + 2);
                 draw_slot_frame(gWorld->slot4, 3, 2, 2);
                 fill_slot(gWorld->slot4, 2, 0x90);
-                obj->unk4 = (void (*)(void *))copy_gauge_tiles;
+                obj->fn = copy_gauge_tiles;
             }
             else
             {
-                copy_gauge_tiles((struct BattlePanel *)obj);
+                copy_gauge_tiles(obj);
             }
             goto display;
         }
@@ -3112,14 +3062,13 @@ display:
 
 /* Draws the sprites of one list panel (kind 0, 1 or 2) into OAM and moves its scroll position so the
  * cursor stays in view. kind 1 draws the single cursor sprite, kind 2 draws up to five item icons. */
-void draw_obj_display(void *obj)
+void draw_obj_display(struct WorldEffect *list)
 {
-    struct EffRow *list = obj;
     s32 kind;
     s8 *scroll;
     s32 sel;
 
-    kind = list->flags & 0xF;
+    kind = list->kind & 0xF;
     scroll = &gWorld->cmd2C2[0][kind];
     switch (kind)
     {
@@ -3195,12 +3144,12 @@ void draw_obj_display(void *obj)
             if (sel < *scroll)
             {
                 *scroll = sel;
-                set_world_effect(list->flags);
+                set_world_effect(list->kind);
             }
             else if (*scroll < sel - 4)
             {
                 *scroll = sel;
-                set_world_effect(list->flags);
+                set_world_effect(list->kind);
             }
         }
         else if ((s8)gWorld->cmd2C2[1][kind] == 4)
@@ -3210,23 +3159,23 @@ void draw_obj_display(void *obj)
                 (*scroll)++;
                 if (*scroll >= (s16)list->count)
                     *scroll = 0;
-                set_world_effect(list->flags);
+                set_world_effect(list->kind);
             }
             else if (*scroll < sel - 4)
             {
                 *scroll = sel - 4;
-                set_world_effect(list->flags);
+                set_world_effect(list->kind);
             }
         }
     }
 }
 
-/* Raster task that slides the timer window panel in, 3 lines a frame (obj->unk14 is the distance so
+/* Raster task that slides the timer window panel in, 3 lines a frame (obj->slide is the distance so
    far). Past 0x18 lines it snaps to 0x20, frees the timer's tile slots 4 and 5, sends the timer object
    to timer_object_state_db08 and leaves battle_bg_scroll_callback to fix the scroll. Each frame BG2/BG3
    scroll up with the panel and WIN0V/WIN1V get an 11-line band that follows it.
    gBg2VOfsShadow / gBg3VOfsShadow are the RAM copies of REG_BG2VOFS / REG_BG3VOFS. */
-void slide_window_panel(struct BattlePanel *obj)
+void slide_window_panel(struct RasterNode *obj)
 {
     s32 height;
     s32 panelY;
@@ -3240,32 +3189,32 @@ void slide_window_panel(struct BattlePanel *obj)
     vu16 *bg2Scroll;
     vu32 *win0v;
 
-    height = obj->unk14 + 3;
-    obj->unk14 = height;
+    height = obj->slide + 3;
+    obj->slide = height;
     if ((s16)height > 0x20)
     {
-        obj->unk14 = 0x18;
+        obj->slide = 0x18;
     }
     else if ((s16)height > 0x18)
     {
-        obj->unk14 = 0x20;
+        obj->slide = 0x20;
         if (gWorld->timerObj != NULL)
         {
             release_tile_slot(world_slot4(), 4);
             release_tile_slot(world_slot4(), 5);
-            gWorld->timerObj->unk4 = timer_object_state_db08;
+            gWorld->timerObj->fn = timer_object_state_db08;
         }
-        obj->unkC = (struct BattlePanel *)battle_bg_scroll_callback;
+        obj->handler = battle_bg_scroll_callback;
     }
-    panelY = ((struct PanelInfo *)gWorld->timerObj->unkC)->unk16;
-    REG_BG2VOFS = panelY - ((h = obj->unk14) + 6);
-    REG_BG3VOFS = gBg3VOfsShadow - obj->unk14;
+    panelY = (s16)gWorld->timerObj->windowLine->scroll;
+    REG_BG2VOFS = panelY - ((h = obj->slide) + 6);
+    REG_BG3VOFS = gBg3VOfsShadow - obj->slide;
 
     /* WIN0V and WIN1V in one write: bottom edge in the low byte, top edge in the high byte. */
     win0v = (vu32 *)REG_ADDR_WIN0V;
     bg2Scroll = &gBg2VOfsShadow;
     scrollA = bg2Scroll[0];
-    slide = (s16)obj->unk14;
+    slide = (s16)obj->slide;
     bottomOfs = slide - 0x99;
     win = scrollA - bottomOfs;
     scrollB = bg2Scroll[0];
@@ -3279,7 +3228,7 @@ void slide_window_panel(struct BattlePanel *obj)
    raster effect that slides the background out and back in once the panel is shown. */
 void setup_status_panel(void)
 {
-    struct BattlePanel *slideOut;
+    struct RasterNode *slideOut;
     u32 zero;
 
     zero = 0;
@@ -3288,12 +3237,12 @@ void setup_status_panel(void)
     draw_slot_frame(world_slot4(), 1, 0, 0);
     draw_slot_text(world_slot4(), 0, 7, 6, (void *)zero, 0x91);
     slideOut = raster_line_add(bg_slide_out, 0, NULL);
-    slideOut->unk14 = 0x18;
-    ((struct BattlePanel *)raster_line_add(bg_slide_timer, 2, NULL))->unk8 = slideOut;
-    ((struct BattlePanel *)raster_line_add(bg_restore_while_busy, 0x18, NULL))->unk8 = slideOut;
+    slideOut->slide = 0x18;
+    raster_line_add(bg_slide_timer, 2, NULL)->link = slideOut;
+    raster_line_add(bg_restore_while_busy, 0x18, NULL)->link = slideOut;
 }
 
-static inline struct BattlePanel *get_world_timerObj(void)
+static inline struct VoiceTask *get_world_timerObj(void)
 {
     return gWorld->timerObj;
 }
@@ -3303,29 +3252,29 @@ static inline struct BattlePanel *get_world_timerObj(void)
    shadow values. Then a retract_window_panel raster line starting at 0x18. */
 void create_status_objects(void)
 {
-    struct BattlePanel *timerTask;
-    struct BattlePanel *windowLine;
+    struct VoiceTask *timerTask;
+    struct RasterNode *windowLine;
 
     if (get_world_timerObj() == NULL)
     {
         if (gWorld->timerObj == NULL)
         {
-            timerTask = (struct BattlePanel *)task_create_list_4c(scroll_text_step, NULL);
+            timerTask = task_create_list_4c(scroll_text_step, NULL);
             gWorld->timerObj = timerTask;
             gWorld->flags0B.bits.bit6 = 1;
             windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
-            gWorld->timerObj->unkC = windowLine;
-            windowLine->unk16 = gBg2VOfsShadow;
+            gWorld->timerObj->windowLine = windowLine;
+            windowLine->scroll = gBg2VOfsShadow;
             *(vu16 *)0x02000048 = 0x3F3F;
             *(vu16 *)0x0200004A = 0x3F3B;
         }
-        ((struct BattlePanel *)raster_line_add(retract_window_panel, 0x88, NULL))->unk14 = 0x18;
+        raster_line_add(retract_window_panel, 0x88, NULL)->slide = 0x18;
     }
 }
 
 /* Closes the window panel 3 pixels per frame: scrolls BG2 and BG3 with it and sets WIN0V to its edges
- * while it is open; once it has closed, marks the object as done (unk4 = 0). */
-void retract_window_panel(struct BattlePanel *obj)
+ * while it is open; once it has closed, ends the raster node. */
+void retract_window_panel(struct RasterNode *obj)
 {
     u16 prevHeight;
     s32 bgBase;
@@ -3340,22 +3289,22 @@ void retract_window_panel(struct BattlePanel *obj)
     vu16 *shadow;
     vu32 *win0;
 
-    prevHeight = obj->unk14;
+    prevHeight = obj->slide;
     height = prevHeight - 3;
-    obj->unk14 = height;
+    obj->slide = height;
     if ((s16)height <= 0)
     {
-        obj->unk4 = NULL;
+        obj->fn = NULL;
     }
     else
     {
-        bgBase = ((struct PanelInfo *)gWorld->timerObj->unkC)->unk16;
+        bgBase = (s16)gWorld->timerObj->windowLine->scroll;
         REG_BG2VOFS = bgBase - (prevPlus3 = prevHeight + 3);
-        REG_BG3VOFS = gBg3VOfsShadow - obj->unk14;
+        REG_BG3VOFS = gBg3VOfsShadow - obj->slide;
         win0 = (vu32 *)REG_ADDR_WIN0V;
         shadow = &gBg2VOfsShadow;
         leftEdge = shadow[0];
-        y = (s16)obj->unk14;
+        y = (s16)obj->slide;
         winTop = y - 0x99;
         winV = leftEdge - winTop;
         rightEdge = shadow[0];
@@ -3369,10 +3318,10 @@ void retract_window_panel(struct BattlePanel *obj)
 /* Returns the marker task for world slot `index`, creating it on first use. Returns 0 if the slot has no
    figure. The marker follows the figure's panel; its speed depends on whether the second figure is
    present, and on whether the figure has no fixed position (unkEC == -1). */
-struct BattlePanel *spawn_slot_marker(u32 index)
+struct TaskNode *spawn_slot_marker(u32 index)
 {
     struct Fig *fig;
-    struct BattlePanel *marker;
+    struct TaskNode *marker;
 
     fig = (struct Fig *)gWorld->fig[index];
     if (fig == NULL)
@@ -3383,8 +3332,8 @@ struct BattlePanel *spawn_slot_marker(u32 index)
     {
         return gWorld->marks[index];
     }
-    marker = (struct BattlePanel *)list_add_task((struct TaskNode **)((u8 *)gWorld + 0x48), panel_slide_step);
-    marker->unk8 = fig;
+    marker = list_add_task(&gWorld->taskList, panel_slide_step);
+    marker->obj = fig;
     if (gWorld->fig[1] == NULL)
     {
         marker->unk12 = 0x20;
@@ -3434,9 +3383,9 @@ static inline u8 bit_clear(s32 mask, s32 bit)
     return ((mask >> bit) ^ 1) & 1;
 }
 
-void draw_panel_values(struct BattlePanel *obj)
+void draw_panel_values(struct TaskNode *obj)
 {
-    struct Fig *fig = obj->unk8;
+    struct Fig *fig = obj->obj;
     s32 pal;
     s32 x;
     s32 y;
@@ -3451,8 +3400,8 @@ void draw_panel_values(struct BattlePanel *obj)
         pal = 11;
     else
         pal = 12;
-    x = (s16)obj->unk12;
-    y = (s16)obj->unk14;
+    x = obj->unk12;
+    y = obj->unk14;
     if (((struct Bits7E *)&fig->unk7E)->mode != 1 && (gWorld->flags0B.byte & 0x80))
         return;
     {
@@ -3460,7 +3409,7 @@ void draw_panel_values(struct BattlePanel *obj)
         s16 *max = &fig->unkF6;
 
         if (*cur != *max)
-            battle_display_draw_number(to_bcd(*cur), to_bcd(*max), x + 0x14, y - 6, (s16)obj->unk10);
+            battle_display_draw_number(to_bcd(*cur), to_bcd(*max), x + 0x14, y - 6, (s16)obj->timer);
         else
             draw_digits_49(to_bcd(*max), x + 0x14, y - 6);
     }
@@ -3483,7 +3432,7 @@ void draw_panel_values(struct BattlePanel *obj)
         {
             nx = x + 0x30;
         }
-        battle_display_draw_number(hi, lo, nx, y + 6, (s16)obj->unk10);
+        battle_display_draw_number(hi, lo, nx, y + 6, (s16)obj->timer);
     }
     else
     {
@@ -3503,20 +3452,20 @@ void draw_panel_values(struct BattlePanel *obj)
         }
         draw_digits_49(bcd, nx, y + 6);
     }
-    timer = obj->unk10;
-    if ((s16)obj->unk10 > 0)
+    timer = obj->timer;
+    if ((s16)obj->timer > 0)
     {
-        obj->unk10 = timer - 6;
+        obj->timer = timer - 6;
         if ((s16)(timer - 6) <= 0)
         {
             fig->unkFA = fig->unkF6;
             fig->unk100 = fig->unkFC;
-            obj->unk10 = 0;
+            obj->timer = 0;
         }
     }
     else if (fig->unkFA != fig->unkF6 || fig->unk100 != fig->unkFC)
     {
-        obj->unk10 = 0x3A;
+        obj->timer = 0x3A;
     }
     if (gWorld->flags0B.byte & 0x80)
         return;
@@ -3531,15 +3480,15 @@ void draw_panel_values(struct BattlePanel *obj)
         {
             do
             {
-                u32 next = obj->unk18 + 1;
+                u32 next = (u16)obj->unk18 + 1;
 
                 obj->unk18 = next;
                 if ((s16)next > 5)
                     obj->unk18 = 0;
-            } while (bit_clear(bits >> 2, (s16)obj->unk18));
+            } while (bit_clear(bits >> 2, obj->unk18));
         }
         idx = obj->unk18;
-        sel = (s16)obj->unk18;
+        sel = obj->unk18;
         if (sel >= 0)
         {
             u16 *p = oam;
@@ -3574,9 +3523,9 @@ void draw_panel_values(struct BattlePanel *obj)
     gSys.oamCur = oam + 2;
 }
 
-void draw_counter_display(struct BattlePanel *obj)
+void draw_counter_display(struct TaskNode *obj)
 {
-    struct Fig *fig = obj->unk8;
+    struct Fig *fig = obj->obj;
     s32 pal;
     s32 x;
     s32 y;
@@ -3592,40 +3541,40 @@ void draw_counter_display(struct BattlePanel *obj)
         pal = 11;
     else
         pal = 12;
-    x = (s16)obj->unk12;
-    y = (s16)obj->unk14;
+    x = obj->unk12;
+    y = obj->unk14;
     if (((struct Bits7E *)&fig->unk7E)->mode != 1 && (gWorld->flags0B.byte & 0x80))
         return;
-    if ((s16)obj->unk16 == 1)
+    if (obj->unk16 == 1)
     {
         cur = fig->unkFC;
         max = fig->spMaxFE;
         shown = fig->unk100;
     }
-    else if ((s16)obj->unk16 == 2)
+    else if (obj->unk16 == 2)
     {
         cur = fig->unkF6;
         max = fig->hpMaxF8;
         shown = fig->unkFA;
     }
     if (shown != cur)
-        battle_display_draw_number(to_bcd(shown), to_bcd(cur), x + 0x15, y + 4, (s16)obj->unk10);
+        battle_display_draw_number(to_bcd(shown), to_bcd(cur), x + 0x15, y + 4, (s16)obj->timer);
     else
         draw_digits_49(to_bcd(cur), x + 0x15, y + 4);
 
-    if ((s16)obj->unk10 > 0)
+    if ((s16)obj->timer > 0)
     {
-        obj->unk10 -= 6;
-        if ((s16)obj->unk10 <= 0)
+        obj->timer -= 6;
+        if ((s16)obj->timer <= 0)
         {
             fig->unkFA = fig->unkF6;
             fig->unk100 = fig->unkFC;
-            obj->unk10 = 0;
+            obj->timer = 0;
         }
     }
     else if (fig->unkFA != fig->unkF6 || fig->unk100 != fig->unkFC)
     {
-        obj->unk10 = 0x3A;
+        obj->timer = 0x3A;
     }
 
     bcd = to_bcd(max);
@@ -3674,7 +3623,7 @@ void draw_counter_display(struct BattlePanel *obj)
 /* Slides a status panel up one step per frame while the world is in a slide mode (the low two
    bits of modeByte are 2 or 3), drawing its values. It stops at y 0x88 and then draws
    each frame without moving. The attached child's y follows the panel, unless its mode is 1. */
-void panel_slide_step(struct BattlePanel *obj)
+void panel_slide_step(struct TaskNode *obj)
 {
     struct Child *child;
     u16 prevSlide;
@@ -3683,50 +3632,50 @@ void panel_slide_step(struct BattlePanel *obj)
     {
         draw_panel_values(obj);
         prevSlide = obj->unk14;
-        if ((s16)obj->unk14 > 0x88)
+        if (obj->unk14 > 0x88)
         {
             obj->unk14 = prevSlide - 4;
-            child = obj->unk8;
+            child = obj->obj;
             if (child != NULL && ((struct Bits7E *)&child->unk7E)->mode != 1)
             {
                 child->unk10[1] = prevSlide + 0x14;
             }
-            if ((s16)obj->unk14 > 0x88)
+            if (obj->unk14 > 0x88)
             {
                 return;
             }
         }
         obj->unk14 = 0x88;
-        obj->unk4 = draw_panel_values;
+        obj->fn = draw_panel_values;
     }
 }
 
-/* Last step of a panel marker (its unk4 once the slide is over): moves the marker on 4 units a frame
+/* Last step of a panel marker (its fn once the slide is over): moves the marker on 4 units a frame
  * until it passes 0x9F, nudging its child's position with it. Once it's past, it forgets its world
- * mark slot (marks[0], or marks[1] for the other figure) and stops (unk4 = 0). */
-void panel_slide_end(struct BattlePanel *obj)
+ * mark slot (marks[0], or marks[1] for the other figure) and stops. */
+void panel_slide_end(struct TaskNode *obj)
 {
-    struct BattlePanel **markSlot;
+    struct TaskNode **markSlot;
     struct Child *child;
     u16 prevSlide;
 
     draw_panel_values(obj);
     prevSlide = obj->unk14;
-    if ((s16)obj->unk14 <= 0x9F)
+    if (obj->unk14 <= 0x9F)
     {
         obj->unk14 = prevSlide + 4;
-        child = obj->unk8;
+        child = obj->obj;
         if (child != NULL && ((struct Bits7E *)&child->unk7E)->mode != 1)
         {
             child->unk10[1] = prevSlide + 0x1C;
         }
-        if ((s16)obj->unk14 <= 0x9F)
+        if (obj->unk14 <= 0x9F)
         {
             return;
         }
     }
     markSlot = &gWorld->marks[0];
-    if (obj->unk8 == (*markSlot)->unk8)
+    if (obj->obj == (*markSlot)->obj)
     {
         *markSlot = NULL;
     }
@@ -3734,7 +3683,7 @@ void panel_slide_end(struct BattlePanel *obj)
     {
         gWorld->marks[1] = NULL;
     }
-    obj->unk4 = NULL;
+    obj->fn = NULL;
 }
 
 /* Keeps figure slot `index`'s display object in step with the world's state byte. The slot's object is
@@ -3742,9 +3691,9 @@ void panel_slide_end(struct BattlePanel *obj)
    for the state's frame and its animation step is set. A zero state releases the slot. */
 void update_slot_display(u32 index)
 {
-    struct BattlePanel *obj;
-    struct BattlePanel *slot;
-    struct BattlePanel *created;
+    struct TaskNode *obj;
+    struct TaskNode *slot;
+    struct TaskNode *created;
     struct World *world;
     struct Fig *fig;
     struct Sprite *rec;
@@ -3763,7 +3712,7 @@ void update_slot_display(u32 index)
     }
     {
         u8 *slots = (u8 *)world + 0x284;
-        slot = *(struct BattlePanel **)(slots + slotOffset);
+        slot = *(struct TaskNode **)(slots + slotOffset);
     }
     if (slot != NULL)
     {
@@ -3771,12 +3720,11 @@ void update_slot_display(u32 index)
     }
     else
     {
-        created =
-            (struct BattlePanel *)list_add_task((struct TaskNode **)((u8 *)world + 0x48), step_slot_object);
-        created->unk8 = slot;
+        created = list_add_task(&world->taskList, step_slot_object);
+        created->obj = slot;
         created->unk16 = 0;
         slotBase = (u8 *)gWorld + 0x284;
-        *(struct BattlePanel **)(slotBase + slotOffset) = created;
+        *(struct TaskNode **)(slotBase + slotOffset) = created;
         obj = created;
     }
     if (obj == NULL)
@@ -3804,19 +3752,19 @@ void update_slot_display(u32 index)
     }
     lastFrame = frame - 1;
     frame = lastFrame - fig->unkEC;
-    storedState = ((s32)(obj->unk16 << 16) >> 17) & 0x1F;
+    storedState = (obj->unk16 >> 1) & 0x1F;
     if (storedState == state)
     {
         return;
     }
-    if (obj->unk8 != NULL)
+    if (obj->obj != NULL)
     {
-        rec = obj->unk8;
+        rec = obj->obj;
     }
     else
     {
         rec = (struct Sprite *)spawn_obj_by_id(0x7001, 0, 2, 1);
-        obj->unk8 = rec;
+        obj->obj = rec;
     }
     obj_load_record(rec, frame, -1, NULL, 0);
     rec->x = fig->unkD8 / 0x100 - 0xE;
@@ -3829,18 +3777,18 @@ void update_slot_display(u32 index)
     {
         rec->mirror.bits.mode = 1;
     }
-    storedState = ((obj->unk16 << 16) >> 17) & 0xF;
+    storedState = (obj->unk16 >> 1) & 0xF;
     if (storedState == gWorld->stateByte)
     {
         if (rec->unk04 == 0x100)
         {
             sprite_entry_update(rec);
-            obj->unk4 = clear_slot_entry;
+            obj->fn = clear_slot_entry;
         }
         else
         {
             rec->flags.bits.hold = 1;
-            obj->unk4 = step_slot_object;
+            obj->fn = step_slot_object;
         }
     }
     else
@@ -3848,7 +3796,7 @@ void update_slot_display(u32 index)
         rec->scale = 0x400;
         rec->unk04 = 0x400;
         rec->flags.bits.hold = 1;
-        obj->unk4 = step_slot_object;
+        obj->fn = step_slot_object;
     }
     obj->unk16 = (state << 1) | index;
 }
@@ -3856,11 +3804,11 @@ void update_slot_display(u32 index)
 // Idle state of a figure's slot marker (after step_slot_object has shrunk it to full size): keeps the
 // sprite semi-transparent (OBJ mode 1) unless flags2BF bit 0 is set and the figure has no 0x300 status,
 // and frees the marker when the world is shutting slots down or the figure leaves marker mode 1.
-void clear_slot_entry(struct BattlePanel *obj)
+void clear_slot_entry(struct TaskNode *obj)
 {
     struct Sprite *sprite;
     struct Fig *fig;
-    struct BattlePanel *marker;
+    struct TaskNode *marker;
     s16 slot;
     s32 translucent;
     s32 slotIdx;
@@ -3871,9 +3819,9 @@ void clear_slot_entry(struct BattlePanel *obj)
         marker = gWorld->slotObjs[slot];
         if (marker != NULL)
         {
-            obj_release_node(marker->unk8);
+            obj_release_node(marker->obj);
             gWorld->slotObjs[slot] = NULL;
-            marker->unk4 = NULL;
+            marker->fn = NULL;
         }
     }
     else
@@ -3883,7 +3831,7 @@ void clear_slot_entry(struct BattlePanel *obj)
             return;
         }
         fig = (struct Fig *)gWorld->fig[slot];
-        sprite = obj->unk8;
+        sprite = obj->obj;
         if (!gWorld->flags2BF.bits.bit0 || (fig->h11E & 0x300) != 0)
         {
             translucent = 1;
@@ -3901,9 +3849,9 @@ void clear_slot_entry(struct BattlePanel *obj)
         marker = gWorld->slotObjs[slotIdx];
         if (marker != NULL)
         {
-            obj_release_node(marker->unk8);
+            obj_release_node(marker->obj);
             gWorld->slotObjs[slot] = NULL;
-            marker->unk4 = NULL;
+            marker->fn = NULL;
         }
     }
 }
@@ -3911,10 +3859,10 @@ void clear_slot_entry(struct BattlePanel *obj)
 /* Per-frame step of a slot object. While world flag 0x80 is set, it releases the slot's child (gWorld->slotObjs,
    picked by obj->unk16 & 1) and clears that slot. Otherwise it shrinks the child's scale by 0x40 a frame (8.8,
    0x100 = 1.0) down to 1.0, where it clears the flag bit and switches to clear_slot_entry, then updates the sprite. */
-void step_slot_object(struct BattlePanel *obj)
+void step_slot_object(struct TaskNode *obj)
 {
     struct Sprite *child;
-    struct BattlePanel *slotObj;
+    struct TaskNode *slotObj;
     s32 slot;
 
     if (gWorld->flags0B.byte & 0x80)
@@ -3923,14 +3871,14 @@ void step_slot_object(struct BattlePanel *obj)
         slotObj = gWorld->slotObjs[slot];
         if (slotObj != NULL)
         {
-            obj_release_node(slotObj->unk8);
+            obj_release_node(slotObj->obj);
             gWorld->slotObjs[slot] = NULL;
-            slotObj->unk4 = NULL;
+            slotObj->fn = NULL;
         }
     }
     else
     {
-        child = obj->unk8;
+        child = obj->obj;
         child->scale -= 0x40;
         child->unk04 = child->scale;
         if (child->scale <= 0x100)
@@ -3938,7 +3886,7 @@ void step_slot_object(struct BattlePanel *obj)
             child->scale = 0x100;
             child->unk04 = 0x100;
             child->flags.bits.hold = 0;
-            obj->unk4 = clear_slot_entry;
+            obj->fn = clear_slot_entry;
         }
         sprite_entry_update(child);
     }
@@ -4241,43 +4189,43 @@ struct Flags79
 /* Releases the objects of both battle-slot markers and clears their entries in gWorld->slotObjs. */
 void release_slot_objects(void)
 {
-    struct BattlePanel *slot = gWorld->slotObjs[0];
+    struct TaskNode *slot = gWorld->slotObjs[0];
 
     if (slot != NULL)
     {
-        obj_release_node(slot->unk8);
+        obj_release_node(slot->obj);
         gWorld->slotObjs[0] = NULL;
-        slot->unk4 = NULL;
+        slot->fn = NULL;
     }
     slot = gWorld->slotObjs[1];
     if (slot != NULL)
     {
-        obj_release_node(slot->unk8);
+        obj_release_node(slot->obj);
         gWorld->slotObjs[1] = NULL;
-        slot->unk4 = NULL;
+        slot->fn = NULL;
     }
 }
 
 /* Releases the task node of battle-slot object index (0 or 1) and clears its gWorld->slotObjs entry. */
 void release_slot_object(u32 index)
 {
-    struct BattlePanel *slot = gWorld->slotObjs[index];
+    struct TaskNode *slot = gWorld->slotObjs[index];
 
     if (slot != NULL)
     {
-        obj_release_node(slot->unk8);
+        obj_release_node(slot->obj);
         gWorld->slotObjs[index] = NULL;
-        slot->unk4 = NULL;
+        slot->fn = NULL;
     }
 }
 
 /* Returns the slot object for index (0 or 1), or 0 while world flag 0x08 is set. When the slot is
    empty it adds a task node to the world's list at +0x48 (step_slot_object) and stores it in
    gWorld->slotObjs[index]. */
-struct BattlePanel *world_get_slot_object(u32 index)
+struct TaskNode *world_get_slot_object(u32 index)
 {
-    struct BattlePanel *slot;
-    struct BattlePanel *node;
+    struct TaskNode *slot;
+    struct TaskNode *node;
 
     if (gWorld->flags0B.bits.bit3)
     {
@@ -4288,8 +4236,8 @@ struct BattlePanel *world_get_slot_object(u32 index)
     {
         return slot;
     }
-    node = (struct BattlePanel *)list_add_task((struct TaskNode **)((u8 *)gWorld + 0x48), step_slot_object);
-    node->unk8 = slot;
+    node = list_add_task(&gWorld->taskList, step_slot_object);
+    node->obj = slot;
     node->unk16 = (u32)slot;
     gWorld->slotObjs[index] = node;
     return node;
@@ -4332,24 +4280,24 @@ void set_slot_state(u32 state)
  * panel_slide_end, so that mark's panel slides closed. */
 void slot_mark_set_panel_callback(u32 index)
 {
-    struct BattlePanel *mark = gWorld->marks[index];
+    struct TaskNode *mark = gWorld->marks[index];
 
     if (mark != NULL)
     {
-        mark->unk4 = panel_slide_end;
+        mark->fn = panel_slide_end;
     }
 }
 
-// Points each existing slot marker's callback (unk4) at panel_slide_end, so the panel slides closed.
+// Points each existing slot marker's callback at panel_slide_end, so the panel slides closed.
 void set_mark_callbacks(void)
 {
     if (gWorld->marks[0] != NULL)
     {
-        gWorld->marks[0]->unk4 = panel_slide_end;
+        gWorld->marks[0]->fn = panel_slide_end;
     }
     if (gWorld->marks[1] != NULL)
     {
-        gWorld->marks[1]->unk4 = panel_slide_end;
+        gWorld->marks[1]->fn = panel_slide_end;
     }
 }
 
@@ -4358,7 +4306,7 @@ void set_mark_callbacks(void)
  * graphic. Does nothing when the mark is missing or already in this state. */
 void set_mark_state(u32 index, u32 state)
 {
-    struct BattlePanel *mark = gWorld->marks[index];
+    struct TaskNode *mark = gWorld->marks[index];
     void *callback;
 
     if (mark != NULL)
@@ -4382,7 +4330,7 @@ void set_mark_state(u32 index, u32 state)
             default:
                 return;
             }
-            mark->unk4 = callback;
+            mark->fn = callback;
         }
     }
 }
@@ -4405,14 +4353,14 @@ void spawn_slot_markers(void)
     spawn_slot_marker(1);
 }
 
-/* Raster handler: while the object at unk8 is busy, copies the BG2/BG3 vertical scroll shadows
+/* Raster handler: while the linked slide runs, copies the BG2/BG3 vertical scroll shadows
    (gBg2VOfsShadow / gBg3VOfsShadow, the RAM copies of REG_BG2VOFS / REG_BG3VOFS) back into the
-   hardware registers; once it is idle, clears this object's handler (unk4). */
-void bg_restore_while_busy(struct BattlePanel *obj)
+   hardware registers; once it is idle, ends itself. */
+void bg_restore_while_busy(struct RasterNode *obj)
 {
-    if (((struct BattlePanel *)obj->unk8)->unk4 == NULL)
+    if (obj->link->fn == NULL)
     {
-        obj->unk4 = NULL;
+        obj->fn = NULL;
     }
     else
     {
@@ -4421,17 +4369,17 @@ void bg_restore_while_busy(struct BattlePanel *obj)
     }
 }
 
-/* Timer for the background slide: remaining = 0x19 minus the counter of the object at unk8 (stored in
-   unk10). While remaining is 0x17 or less, the two BG vertical offsets are set from the saved scroll
-   values (minus 0x18); once it passes that, the slide is over and unk4 is cleared. */
-void bg_slide_timer(struct BattlePanel *obj)
+/* Timer for the background slide: remaining = 0x19 minus the linked node's slide (stored as
+   the node's line). While remaining is 0x17 or less, the two BG vertical offsets are set from the saved scroll
+   values (minus 0x18); once it passes that, the slide is over and the node ends. */
+void bg_slide_timer(struct RasterNode *obj)
 {
-    s32 remaining = 0x19 - ((struct BattlePanel *)obj->unk8)->unk14;
+    s32 remaining = 0x19 - obj->link->slide;
 
-    obj->unk10 = remaining;
+    obj->line = remaining;
     if ((s16)remaining > 0x17)
     {
-        obj->unk4 = NULL;
+        obj->fn = NULL;
     }
     else
     {
@@ -4440,61 +4388,61 @@ void bg_slide_timer(struct BattlePanel *obj)
     }
 }
 
-/* One frame of the BG slide-out: moves the offset (obj->unk14) up by 3 and scrolls BG2/BG3 by it. When the slide
- * ends, the handler (obj->unk4) is cleared. gBg2VOfsShadow / gBg3VOfsShadow are the RAM copies of REG_BG2VOFS / REG_BG3VOFS. */
-void bg_slide_out(struct BattlePanel *obj)
+/* One frame of the BG slide-out: moves the offset up by 3 and scrolls BG2/BG3 by it. When the slide
+ * ends, the node is freed. gBg2VOfsShadow / gBg3VOfsShadow are the RAM copies of REG_BG2VOFS / REG_BG3VOFS. */
+void bg_slide_out(struct RasterNode *obj)
 {
-    s32 offset = obj->unk14 - 3;
+    s32 offset = obj->slide - 3;
 
-    obj->unk14 = offset;
+    obj->slide = offset;
     if ((s16)offset <= 0)
     {
-        obj->unk4 = NULL;
+        obj->fn = NULL;
     }
     else
     {
         REG_BG2VOFS = gBg2VOfsShadow + offset;
-        REG_BG3VOFS = gBg3VOfsShadow + obj->unk14;
+        REG_BG3VOFS = gBg3VOfsShadow + obj->slide;
     }
 }
 
 /* Raster handler for the battle background: pins BG2's vertical scroll to -0x1A, sets BG3's to the
-   saved scroll (gBg3VOfsShadow, the RAM copy of REG_BG3VOFS) minus 0x20, then clears its own handler (unk4). */
-void battle_bg_scroll_callback(struct BattlePanel *obj)
+   saved scroll (gBg3VOfsShadow, the RAM copy of REG_BG3VOFS) minus 0x20, then frees its node. */
+void battle_bg_scroll_callback(struct RasterNode *obj)
 {
     *(vs16 *)REG_ADDR_BG2VOFS = -0x1A;
     REG_BG3VOFS = gBg3VOfsShadow - 0x20;
-    obj->unk4 = NULL;
+    obj->fn = NULL;
 }
 
-/* Adds the slide_window_panel raster line at line 0x86 (the timer window's line) and clears its unk14. */
+/* Adds the slide_window_panel raster line at line 0x86 (the timer window's line) with no slide yet. */
 void spawn_timer_child(void)
 {
-    struct BattlePanel *child = raster_line_add(slide_window_panel, 0x86, NULL);
+    struct RasterNode *child = raster_line_add(slide_window_panel, 0x86, NULL);
 
-    child->unk14 = 0;
+    child->slide = 0;
 }
 
 /* Adds the background slide-in raster line at line 0, and the restore line at line 0x18 that points back
  * to it. */
 void spawn_linked_children(void)
 {
-    struct BattlePanel *first = raster_line_add(bg_slide_in, 0, NULL);
+    struct RasterNode *first = raster_line_add(bg_slide_in, 0, NULL);
 
-    first->unk14 = 0;
-    ((struct BattlePanel *)raster_line_add(bg_restore_after_sprite, 0x18, NULL))->unk8 = first;
+    first->slide = 0;
+    raster_line_add(bg_restore_after_sprite, 0x18, NULL)->link = first;
 }
 
 /* Clears the world's effect object if one is running: unlinks it, clears its state pointer
    and frees its tile slots 2 and 3 of slot4Tiles. */
 void clear_world_effect(void)
 {
-    struct BattlePanel *effect = (struct BattlePanel *)gWorld->effect;
+    struct WorldEffect *effect = gWorld->effect;
 
     if (effect != NULL)
     {
         gWorld->effect = NULL;
-        effect->unk4 = NULL;
+        effect->fn = NULL;
         release_tile_slot(gWorld->slot4, 2);
         release_tile_slot(gWorld->slot4, 3);
     }
@@ -4502,10 +4450,10 @@ void clear_world_effect(void)
 
 /* Copies the gauge's filled tiles into the tile bank: the fill is gGaugeTableC[kind] tiles wide by the
    height of rows (at most 5) in 11/8 tile steps. The next frame then draws the object. */
-void copy_gauge_tiles(struct BattlePanel *obj)
+void copy_gauge_tiles(struct WorldEffect *obj)
 {
     u8 *bank = gWorld->tileBank;
-    s32 rows = (s16)obj->unk16;
+    s32 rows = (s16)obj->count;
     s32 height;
     void *slot;
     u32 tileCount;
@@ -4516,17 +4464,17 @@ void copy_gauge_tiles(struct BattlePanel *obj)
     }
     slot = gWorld->slot4;
     height = (rows * 11 + 8) / 8;
-    tileCount = gGaugeTableC[(u32)obj->unkC & 0xF] * height;
+    tileCount = gGaugeTableC[obj->kind & 0xF] * height;
     copy_slot_tiles(slot, 2, bank, 0, tileCount);
-    obj->unk4 = draw_obj_display;
+    obj->fn = draw_obj_display;
 }
 
 /* Removes the timer task: clears its window line's handler and its own handler, and forgets the task in
  * gWorld->timerObj. */
-void timer_object_state_db08(struct BattlePanel *obj)
+void timer_object_state_db08(struct VoiceTask *obj)
 {
-    obj->unkC->unk4 = NULL;
-    obj->unk4 = NULL;
+    obj->windowLine->fn = NULL;
+    obj->fn = NULL;
     gWorld->timerObj = NULL;
 }
 
@@ -4538,7 +4486,7 @@ void release_timer_tiles(void)
     {
         release_tile_slot(gWorld->slot4, 4);
         release_tile_slot(gWorld->slot4, 5);
-        gWorld->timerObj->unk4 = timer_object_state_db08;
+        gWorld->timerObj->fn = timer_object_state_db08;
     }
 }
 
@@ -4546,23 +4494,23 @@ void release_timer_tiles(void)
    around the panel. BG2HOFS gets the horizontal scroll (8 while the timer is under 0x40, else timer/0x100);
    BG2VOFS gets obj->unk16 - 6 in the same 32-bit store. WININ, WIN0H and WIN0V are then set to frame the
    panel from the RAM copy of BG2VOFS. */
-void timer_window_setup(struct BattlePanel *obj)
+void timer_window_setup(struct RasterNode *obj)
 {
     s32 scroll;
     s32 left;
     vu32 *hofs;
 
-    if ((s16)gWorld->timerObj->unk12 <= 0x3F)
+    if (gWorld->timerObj->scroll <= 0x3F)
     {
         scroll = 8;
     }
     else
     {
-        scroll = (s16)gWorld->timerObj->unk12 / 0x100;
+        scroll = gWorld->timerObj->scroll / 0x100;
     }
     hofs = (vu32 *)REG_ADDR_BG2HOFS;
     left = (u16)(scroll - 7);
-    *hofs = left | (((s16)obj->unk16 - 6) << 16);
+    *hofs = left | (((s16)obj->scroll - 6) << 16);
     *(vu32 *)REG_ADDR_WININ = 0x3F3B3F3F;
     *(vu32 *)REG_ADDR_WIN0H = 0x7FF07FF0;
     *(vu32 *)REG_ADDR_WIN0V = (gBg2VOfsShadow + 0x99) | ((gBg2VOfsShadow + 0x8E) << 8) |
@@ -4571,23 +4519,23 @@ void timer_window_setup(struct BattlePanel *obj)
 
 /* Slides the voice-message panel up 3 units a frame until it reaches the BG2 scroll (gBg2VOfsShadow,
  * the RAM copy of REG_BG2VOFS) minus 0xF. Then it starts the message and hands the object to child_slide_to_bg2. */
-void voice_message_step(struct BattlePanel *obj)
+void voice_message_step(struct VoiceTask *obj)
 {
-    struct BattlePanel *child = obj->unkC;
+    struct RasterNode *windowLine = obj->windowLine;
 
-    child->unk16 -= 3;
-    if (gBg2VOfsShadow - 0xF > (s16)child->unk16)
+    windowLine->scroll -= 3;
+    if (gBg2VOfsShadow - 0xF > (s16)windowLine->scroll)
     {
-        child->unk16 = gBg2VOfsShadow - 0xF;
-        start_voice_message((struct BattleOwner *)obj);
-        obj->unk4 = child_slide_to_bg2;
+        windowLine->scroll = gBg2VOfsShadow - 0xF;
+        start_voice_message(obj);
+        obj->fn = child_slide_to_bg2;
     }
 }
 
 /* Timer window step: while a voice message is playing (world flags0B bit 6) it hands the frame to
- * voice_message_step. Otherwise it counts down the hold time in unk16; once that has run out and unk18
- * is 0, it slides the window's offset (unk12) by 0x40 a frame. */
-void scroll_text_step(struct BattlePanel *obj)
+ * voice_message_step. Otherwise it counts down the hold time; once that has run out and the
+ * text does not fit, it scrolls the text by 0x40 a frame. */
+void scroll_text_step(struct VoiceTask *obj)
 {
     if (gWorld->flags0B.bits.bit6)
     {
@@ -4595,15 +4543,15 @@ void scroll_text_step(struct BattlePanel *obj)
     }
     else
     {
-        u16 holdLeft = obj->unk16;
+        u16 holdLeft = obj->holdTime;
 
-        if ((s16)obj->unk16 > 0)
+        if (obj->holdTime > 0)
         {
-            obj->unk16 = holdLeft - 1;
+            obj->holdTime = holdLeft - 1;
         }
-        else if ((s16)obj->unk18 == 0)
+        else if (obj->fits == 0)
         {
-            obj->unk12 += 0x40;
+            obj->scroll += 0x40;
         }
     }
 }
@@ -4612,17 +4560,17 @@ void scroll_text_step(struct BattlePanel *obj)
    timer text, and a raster line at line 0x86 runs timer_window_setup and loads the window's WININ shadow. */
 void start_timer_display(void)
 {
-    struct BattlePanel *timerTask;
-    struct BattlePanel *windowLine;
+    struct VoiceTask *timerTask;
+    struct RasterNode *windowLine;
 
     if (gWorld->timerObj == NULL)
     {
-        timerTask = (struct BattlePanel *)task_create_list_4c(scroll_text_step, NULL);
+        timerTask = task_create_list_4c(scroll_text_step, NULL);
         gWorld->timerObj = timerTask;
         gWorld->flags0B.bits.bit6 = 1;
         windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
-        gWorld->timerObj->unkC = windowLine;
-        windowLine->unk16 = gBg2VOfsShadow;
+        gWorld->timerObj->windowLine = windowLine;
+        windowLine->scroll = gBg2VOfsShadow;
         *(vu16 *)0x02000048 = 0x3F3F;
         *(vu16 *)0x0200004A = 0x3F3B;
     }
@@ -4712,12 +4660,12 @@ void release_marker_object(void)
     }
 }
 
-/* Releases the sprite attached to obj (obj->unk8): clears its bit 4 (flags79) and, if it still has
+/* Releases the sprite attached to obj: clears its bit 4 (flags79) and, if it still has
  * a motion pending in unk80, waits while motion_step is running. Once that is done, obj's state
- * (unk4) is cleared. */
-void release_sprite_state(struct BattlePanel *obj)
+ * is cleared. */
+void release_sprite_state(struct TaskNode *obj)
 {
-    struct WorldObj *sprite = obj->unk8;
+    struct WorldObj *sprite = obj->obj;
 
     ((struct Flags79 *)&sprite->flags79)->bit4 = 0;
     if (sprite->handle80 != 0)
@@ -4727,12 +4675,12 @@ void release_sprite_state(struct BattlePanel *obj)
             return;
         }
     }
-    obj->unk4 = NULL;
+    obj->fn = NULL;
 }
 
 /* Puts the target cursor (sprite 0x7001) on the active figure: 4 px left of its x and 0x18 above its
  * height, with obj passed on as the placement argument. */
-void place_at_active(struct BattlePanel *obj)
+void place_at_active(struct TaskNode *obj)
 {
     struct Fig *active = (struct Fig *)gWorld->active;
 
@@ -4890,13 +4838,13 @@ u32 status_anim_wait(void)
                                  ((struct Fig *)gWorld->active)->y44, 0x3000, 0x3800);
 }
 
-/* Takes the object out of the status slot (slots[statusObj->unk10]), keeps it in held[0] and
+/* Takes the object out of the status slot (slots[statusObj->index]), keeps it in held[0] and
    starts its jump to a point left of and above the active object (32 and 8 px in 8.8 fixed point).
    status_anim_wait then sends it on to the active object. */
 u32 status_anim_start(void)
 {
     struct World *world = gWorld;
-    s32 offset = ((struct StatusObj *)world->statusObj)->index * sizeof(struct BattleObj *);
+    s32 offset = world->statusObj->index * sizeof(struct BattleObj *);
     struct BattleObj **entry = world->table2FC;
     struct BattleObj *obj, *empty;
     struct Fig *active;
@@ -4915,48 +4863,48 @@ u32 status_anim_start(void)
 /* Sets the status display's word (unk18 of gWorld->statusObj) to 0x241. */
 void set_status_word(void)
 {
-    ((struct BattlePanel *)gWorld->statusObj)->unk18 = 0x241;
+    gWorld->statusObj->hopSpeed = 0x241;
 }
 
 /* Per-frame state while the status display waits for its slot object: updates the slots, then once the
    object in the status slot has no pending work (unk4C == 0) clears the top three mode bits and switches
    the owner to status_slots_update for good. */
-void status_wait_slot(struct BattlePanel *owner)
+void status_wait_slot(struct StatusTask *owner)
 {
     struct BattleObj *statusSlot;
 
-    status_slots_update((struct BattleOwner *)owner);
-    statusSlot = gWorld->table2FC[((struct StatusObj *)gWorld->statusObj)->index];
+    status_slots_update(owner);
+    statusSlot = gWorld->table2FC[gWorld->statusObj->index];
     if (statusSlot->owner == NULL)
     {
         gWorld->affine.bits.hi3 = 0;
-        owner->unk4 = status_slots_update;
+        owner->fn = status_slots_update;
     }
 }
 
 /* Sets the status display's entry (gWorld->statusObj) to value, dst and flag. The first call creates
  * the status object and sets up its slots; later calls update the entry and restart its countdown. */
-s32 set_status_entry(u32 value, struct BattlePanel *dst, u32 flag)
+s32 set_status_entry(u32 value, u8 *kinds, u32 flag)
 {
-    struct BattlePanel *obj;
+    struct StatusTask *obj;
 
     obj = gWorld->statusObj;
     if (obj == NULL)
     {
-        obj = (struct BattlePanel *)task_create_list_4c(NULL, NULL);
+        obj = task_create_list_4c(NULL, NULL);
         gWorld->statusObj = obj;
-        obj->unk12 = value;
-        obj->unk14 = flag;
-        obj->unkC = dst;
-        obj->unk18 = 0;
-        status_slots_setup((struct StatusTask *)obj);
+        obj->count = value;
+        obj->base = flag;
+        obj->kinds = kinds;
+        obj->hopSpeed = 0;
+        status_slots_setup(obj);
     }
     else
     {
-        obj->unk12 = value;
-        obj->unk14 = flag;
-        obj->unkC = dst;
-        obj->unk4 = countdown_world_counter;
+        obj->count = value;
+        obj->base = flag;
+        obj->kinds = kinds;
+        obj->fn = countdown_world_counter;
     }
 }
 
@@ -4988,73 +4936,73 @@ void hero_select_input(void)
     }
 }
 
-/* Raster-line handler (added with raster_line_add): once the sprite link in obj->unk8 is idle, clears
- * the handler (obj->unk4). Either way it restores BG2 and BG3 vertical offsets from their RAM copies. */
-void bg_restore_after_sprite(struct BattlePanel *obj)
+/* Raster-line handler (added with raster_line_add): once the slide it is linked to is over, frees
+ * the node. Either way it restores BG2 and BG3 vertical offsets from their RAM copies. */
+void bg_restore_after_sprite(struct RasterNode *obj)
 {
-    if (((struct BattlePanel *)obj->unk8)->unk4 == NULL)
+    if (obj->link->fn == NULL)
     {
-        obj->unk4 = NULL;
+        obj->fn = NULL;
     }
     REG_BG2VOFS = gBg2VOfsShadow;
     REG_BG3VOFS = gBg3VOfsShadow;
 }
 
-/* Slides the BG layers in: each frame obj->unk14 (the slide offset) grows by 3 until it reaches 0x18.
+/* Slides the BG layers in: each frame the slide grows by 3 until it reaches 0x18.
  * Then the slot-4 pair is released and bg_slide_offset_callback takes over. Both BG vertical offsets are
  * the scroll copies gBg2VOfsShadow / gBg3VOfsShadow (the REG_BG2VOFS / REG_BG3VOFS shadows) plus the slide. */
-void bg_slide_in(struct BattlePanel *obj)
+void bg_slide_in(struct RasterNode *obj)
 {
-    s32 offset = obj->unk14 + 3;
+    s32 offset = obj->slide + 3;
 
-    obj->unk14 = offset;
+    obj->slide = offset;
     if ((s16)offset > 0x18)
     {
-        obj->unk14 = 0x18;
+        obj->slide = 0x18;
         release_slot4_pair();
-        obj->unkC = (struct BattlePanel *)bg_slide_offset_callback;
+        obj->handler = bg_slide_offset_callback;
     }
-    REG_BG2VOFS = gBg2VOfsShadow + obj->unk14;
-    REG_BG3VOFS = gBg3VOfsShadow + obj->unk14;
+    REG_BG2VOFS = gBg2VOfsShadow + obj->slide;
+    REG_BG3VOFS = gBg3VOfsShadow + obj->slide;
 }
 
 /* Slides the voice-message panel's child 3 units a frame toward the BG2 scroll (gBg2VOfsShadow, the RAM
  * copy of REG_BG2VOFS). Once it passes that value it is set there, and obj hands back to scroll_text_step. */
-void child_slide_to_bg2(struct BattlePanel *obj)
+void child_slide_to_bg2(struct VoiceTask *obj)
 {
-    struct BattlePanel *child = obj->unkC;
+    struct RasterNode *windowLine = obj->windowLine;
 
-    child->unk16 += 3;
-    if ((s16)child->unk16 > gBg2VOfsShadow)
+    windowLine->scroll += 3;
+    if ((s16)windowLine->scroll > gBg2VOfsShadow)
     {
-        child->unk16 = gBg2VOfsShadow;
-        obj->unk4 = scroll_text_step;
+        windowLine->scroll = gBg2VOfsShadow;
+        obj->fn = scroll_text_step;
     }
 }
 
 /* Status display countdown: each frame takes 0x400 off gWorld->counter314. While it is still above zero the
    status slots are updated; when it runs out it is reset, the status slots are set up again and updated. */
-void countdown_world_counter(struct BattlePanel *obj)
+void countdown_world_counter(struct StatusTask *obj)
 {
     s16 *counter = &gWorld->counter314;
 
     if ((*counter -= 0x400) > 0)
     {
-        status_slots_update((struct BattleOwner *)obj);
+        status_slots_update(obj);
     }
     else
     {
         *counter = 0;
-        status_slots_setup((struct StatusTask *)obj);
-        status_slots_update((struct BattleOwner *)obj);
+        status_slots_setup(obj);
+        status_slots_update(obj);
     }
 }
 
-/* Scrolls BG2 and BG3 vertically: each RAM scroll copy plus the object's slide (unk14). Then clears the
- * object's handler (unk4). */
-void bg_slide_offset_callback(struct BattlePanel *obj)
+/* Scrolls BG2 and BG3 vertically: each RAM scroll copy plus the node's slide. Then clears the
+ * node. */
+void bg_slide_offset_callback(struct RasterNode *obj)
 {
-    REG_BG2VOFS = gBg2VOfsShadow + obj->unk14;
-    REG_BG3VOFS = gBg3VOfsShadow + obj->unk14;
-    obj->unk4 = NULL;
+    REG_BG2VOFS = gBg2VOfsShadow + obj->slide;
+    REG_BG3VOFS = gBg3VOfsShadow + obj->slide;
+    obj->fn = NULL;
 }
