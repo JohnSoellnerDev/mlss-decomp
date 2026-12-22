@@ -268,12 +268,12 @@ u8 obj_move_running(struct FieldObj *obj)
 
 extern const u8 gObjMoveTableMode1[];
 
-/* Starts blinking slower and slower (mode 1) or faster and faster. */
+/* Starts blinking slower and slower or faster and faster. */
 void obj_start_blink(struct FieldObj *obj, u32 blinkMode)
 {
     obj->blinkEnd = obj->sprite->flags.bits.mode;
     obj->blinkMode = blinkMode;
-    obj->blinkPtr = blinkMode == 1 ? (u8 *)(gObjMoveTableMode1 + 1) : (u8 *)&gFrameAttrTable[0x31];
+    obj->blinkPtr = blinkMode == BLINK_SLOWER ? (u8 *)(gObjMoveTableMode1 + 1) : (u8 *)&gFrameAttrTable[0x31];
     obj->blinkTimer = *obj->blinkPtr;
     obj_set_visible(obj, 0);
 }

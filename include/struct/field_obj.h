@@ -576,7 +576,7 @@ struct FieldObj
     u8 unk212_0 : 5;
     u8 shapeLoaded : 1; /* obj_load_boxes has run */
     u8 shadowOnGround : 1; /* has its shadow also while it stands */
-    u16 blinkMode : 2; /* sequence of visible/hidden times: 0 none, 1 backward, 2 forward */
+    u16 blinkMode : 2; /* enum BlinkMode */
     /* 0x213 */
     u32 moved : 4; /* since the frame before (enum ObjMoved) */
     u8 rising : 1;
@@ -814,6 +814,13 @@ enum ShadowKind /* FieldObj.shadowKind */
 };
 
 /* FieldObj.spriteKindIndex, .entry and .entrySprite: none */
+enum BlinkMode /* FieldObj.blinkMode */
+{
+    BLINK_OFF,
+    BLINK_SLOWER, /* backwards through the times; the object is there at the end */
+    BLINK_FASTER, /* and is gone at the end */
+};
+
 #define NO_SPRITE_KIND 0xFF
 #define NO_ENTRY 0xFF
 #define NO_ENTRY_SPRITE 0xFFFF

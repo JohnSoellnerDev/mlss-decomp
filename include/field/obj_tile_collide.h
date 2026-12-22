@@ -4,7 +4,6 @@
 #include "global.h"
 
 struct FieldObj;
-struct FieldObj;
 
 /* How the walls of the map stop a bro, push him around their corners and when he fits only as mini Mario. */
 

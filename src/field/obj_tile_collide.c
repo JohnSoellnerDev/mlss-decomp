@@ -6,678 +6,393 @@
 #include "field/map_loader.h"
 #include "field/obj_motion.h"
 #include "field/obj_tile_collide.h"
+#include "field/tile_settle.h"
 #include "struct/stack_arg.h"
 #include "struct/map_tile.h"
 
-struct MapTile;
-
-struct FieldMap;
-
-/* Per facing: the direction to push the box out to when only corner 1, 2, 4 or 8 is blocked. */
+/* Per direction: the side that counts as blocked when only the back left, back right, front left or front right corner
+ * is (enum BoxCorner) */
 extern const u8 gTileFacingDirATable[];
 extern const u8 gTileFacingDirBTable[];
 extern const u8 gTileFacingDirCTable[];
 extern const u8 gTileFacingDirDTable[];
 
-/* obj_settle_on_tiles for a bro. Also pushes him out of the tiles his corners are in. With `force` he takes
- * the floor even in the air. */
+/* The tile at (x, y); its heights go to floor, blockBottom and blockTop. */
+#define HEIGHTS_AT(x, y, withSlopes) \
+    TILE_QUERY(obj->map, x, y, &floor, &blockBottom, &blockTop, withSlopes, (u8)(obj->stoppedByTiles != 0))
+
+#define PROBE_AT(x, y) \
+    probeX = x;        \
+    probeY = y;        \
+    tile = HEIGHTS_AT(probeX, probeY, (u8)1)
+
+/* No ceiling found yet */
+#define NO_CEILING 0x00FFFFFF
+
+/* The lowest bottom of a block above him, at an edge of the box that the tiles stop */
+#define NOTE_CEILING_AT(x, y)                      \
+    HEIGHTS_AT(x, y, (u8)0);                       \
+    if (blockBottom >= 0 && ceiling > blockBottom) \
+    ceiling = blockBottom
+
+/* How high he is above what he stands on, `best`. A small step down keeps him on the ground. */
+#define PUT_ABOVE(best, tileBelow)                                                              \
+    aboveFloor = height - best;                                                                 \
+    if (obj->followsFloor)                                                                      \
+        maxStep = obj->moveSpeed + ONE_PIXEL;                                                   \
+    else                                                                                        \
+        maxStep = 0;                                                                            \
+    if (cellStep == 0 && obj->zOffset <= 0 && aboveFloor <= maxStep &&                          \
+        (obj->stoppedByTiles || (obj->prev.zOffset == 0 && (tileBelow->layers & obj->layers)))) \
+        aboveFloor = 0;                                                                         \
+    if (aboveFloor > 0 && obj->zOffset == 0 && -obj->speedZ >= aboveFloor && obj->followsFloor) \
+        aboveFloor = 0;                                                                         \
+    obj->zOffset = aboveFloor;                                                                  \
+    obj->posZ = best
+
+/* The corners of his box, from above */
+enum BoxCorner
+{
+    CORNER_BACK_LEFT = 1,
+    CORNER_BACK_RIGHT = 2,
+    CORNER_FRONT_LEFT = 4,
+    CORNER_FRONT_RIGHT = 8
+};
+
+/* Whether a corner at the height `z` is in the floor or the block of its tile. On the layers he walks on, he may be a
+ * cell below it. If the ground is a slope towards the corner (`inwards`: to the side he would come from), it only counts
+ * together with another one. `cutShape` is the slanted block whose slant this corner touches. */
+#define LOOK_AT_CORNER(cornerTile, corner, inwards, cutShape)                                        \
+    if (obj->slopeDir == 0 && !(cornerTile->layers & obj->layers))                                   \
+    {                                                                                                \
+        if (FLOOR_SLOPES(cornerTile))                                                                \
+            floor = (floor + ONE_CELL) & -ONE_CELL;                                                  \
+        if (BLOCK_SLOPES(cornerTile))                                                                \
+            blockTop = (blockTop + ONE_CELL) & -ONE_CELL;                                            \
+    }                                                                                                \
+    if (z > 0 && z < floor)                                                                          \
+    {                                                                                                \
+        s32 stepUp = 0;                                                                              \
+                                                                                                     \
+        if (cornerTile->layers != 0)                                                                 \
+        {                                                                                            \
+            if (obj->layers & cornerTile->layers)                                                    \
+                stepUp = ONE_CELL;                                                                   \
+            else if (cornerTile->floorSlope == inwards || cornerTile->floorSlope == TILE_RISES_BACK) \
+                onSlopes |= corner;                                                                  \
+        }                                                                                            \
+        if (floor >= z + stepUp)                                                                     \
+            corners |= corner;                                                                       \
+    }                                                                                                \
+    else if (z >= blockBottom && z < blockTop)                                                       \
+    {                                                                                                \
+        s32 stepUp = 0;                                                                              \
+                                                                                                     \
+        if (cornerTile->layers != 0)                                                                 \
+        {                                                                                            \
+            if (obj->layers & cornerTile->layers)                                                    \
+                stepUp = ONE_CELL;                                                                   \
+            else if (cornerTile->blockShape == inwards || cornerTile->blockShape == TILE_RISES_BACK) \
+                onSlopes |= corner;                                                                  \
+        }                                                                                            \
+        else if (cornerTile->blockShape == cutShape)                                                 \
+            slantedBlock = MAP_TILE_SHAPE_MASKED(cornerTile);                                        \
+        if (blockTop >= z + stepUp)                                                                  \
+        {                                                                                            \
+            corners |= corner;                                                                       \
+            inBlocks |= corner;                                                                      \
+        }                                                                                            \
+    }
+
+/* A corner is in a block of this shape */
+#define CORNER_IN(corner, cornerTile, shape) ((inBlocks & corner) && cornerTile->blockShape == shape)
+
+/* Puts a bro on the highest floor below his box and stops his jump there or at a ceiling, then pushes him out of the
+ * tiles his corners are in. With cellStep he is put there even if he has not moved, with `force` also in the air. */
 void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
 {
-    s32 surf;
-    s32 lo;
-    s32 hi;
-    s32 outA;
-    s32 outB;
-    s32 outC;
-    s32 cA;
-    s32 cB;
-    s32 cC;
-    struct MapTile *bestATile;
-    struct MapTile *bestTile;
-    s32 bestB;
-    s32 candA;
-    s32 candB;
-    s32 bestAX;
-    s32 bestAY;
-    s32 bestCX;
-    s32 bestCY;
-    u8 kindA;
-    u8 kindC;
-    s32 topTgt;
-    s32 topTgtExt;
-    s32 topCur;
-    s32 topCurExt;
-    struct MapTile *cell;
-    s32 tzb;
+    struct MapTile *floorTile;
+    struct MapTile *topTile;
+    s32 ceiling;
+    s32 floorLimit;
+    s32 topLimit;
+    s32 floorX;
+    s32 floorY;
+    s32 topX;
+    s32 topY;
+    u8 floorProbe;
+    u8 topProbe;
+    s32 oldBottom;
+    s32 oldTop;
+    s32 bottom;
+    s32 top;
+    struct MapTile *backTile;
+    s32 oldOffset;
     struct MapTile *tile;
-    s32 bestA;
-    s32 bestC;
+    s32 bestFloor;
+    s32 bestTop;
     s32 probeX;
     s32 probeY;
-    s32 adj;
-    s32 topLim;
-    s32 topExt;
-    s32 edgeOk;
-    s32 zb;
-    s32 lim;
-    s32 found;
-
-    struct
-    {
-        u8 raw;
-    } __attribute__((packed)) flags;
+    s32 seam;
+    s32 height;
+    s32 climb;
+    s32 onBlock;
+    s32 aboveFloor;
+    s32 maxStep;
+    s32 hitCeiling;
 
     if (cellStep != 0 || (obj->active && !obj->disabled))
     {
         if (cellStep == 0 && obj->airborne && !obj->climbsInAir)
         {
-            s32 tx = obj->prev.posX;
+            s32 oldX = obj->prev.posX;
             s32 x = obj->posX;
             s32 y = obj->posY;
-            s32 on;
             s32 zOffset;
+            s32 floor;
+            s32 blockBottom;
+            s32 blockTop;
 
-            if (x != tx || y != obj->prev.posY || obj->posZ != obj->prev.posZ ||
-                (zOffset = obj->zOffset) != (tzb = obj->prev.zOffset))
+            if (x != oldX || y != obj->prev.posY || obj->posZ != obj->prev.posZ ||
+                (zOffset = obj->zOffset) != (oldOffset = obj->prev.zOffset))
             {
-                obj->tile =
-                    TILE_QUERY(obj->map, x, y, &surf, &lo, &hi, (u8)0, (u8)(obj->stoppedByTiles != 0));
-                on = 0;
-                if (hi != -1 && obj->posZ + obj->zOffset >= hi)
-                    on = 1;
-                obj->onUpperFloor = on;
-                obj->cellX = obj->posX;
-                obj->cellY = obj->posY;
-                if (obj->onUpperFloor)
-                {
-                    obj->zOffset = obj->posZ + obj->zOffset - hi;
-                    obj->posZ = hi;
-                }
-                else
-                {
-                    obj->zOffset = obj->posZ + obj->zOffset - surf;
-                    obj->posZ = surf;
-                }
-                obj->layers = 0;
+                obj->tile = HEIGHTS_AT(x, y, (u8)0);
+                HANG_OVER_TILE(obj);
             }
         }
         else
         {
-            s32 curX = obj->posX;
-            s32 goalX = obj->prev.posX;
-            s32 z = obj->posZ;
-            s32 tz = obj->prev.posZ;
+            s32 posX = obj->posX;
+            s32 oldX = obj->prev.posX;
+            s32 posZ = obj->posZ;
+            s32 oldZ = obj->prev.posZ;
 
-            tzb = obj->prev.zOffset;
-            if (curX != goalX || obj->posY != obj->prev.posY || z != tz || obj->zOffset != tzb ||
+            oldOffset = obj->prev.zOffset;
+            if (posX != oldX || obj->posY != obj->prev.posY || posZ != oldZ || obj->zOffset != oldOffset ||
                 cellStep != 0)
             {
-                bestTile = NULL;
-                bestB = 0x00FFFFFF;
-                bestC = 0;
-                kindA = 0;
-                kindC = 0;
-                topTgt = tz + tzb;
-                topTgtExt = topTgt + obj->tileBoxHeight;
-                topCur = z + obj->zOffset;
-                topCurExt = topCur + obj->tileBoxHeight;
-                /* probe 0: the object's position */
-                tile = TILE_QUERY(obj->map, obj->posX, obj->posY, &outA, &outB, &outC, (u8)1,
-                                  (u8)(obj->stoppedByTiles != 0));
-                candA = outA;
-                if (tile->floorSlope > 3u)
-                    candA += 0x1000;
+                s32 floor;
+                s32 blockBottom;
+                s32 blockTop;
+
+                topTile = NULL;
+                ceiling = NO_CEILING;
+                bestTop = 0;
+                floorProbe = AT_MIDDLE;
+                topProbe = AT_MIDDLE;
+                oldBottom = oldZ + oldOffset;
+                oldTop = oldBottom + obj->tileBoxHeight;
+                bottom = posZ + obj->zOffset;
+                top = bottom + obj->tileBoxHeight;
+
+                tile = HEIGHTS_AT(obj->posX, obj->posY, (u8)1);
+                floorLimit = floor;
+                if (FLOOR_SLOPES(tile))
+                    floorLimit += ONE_CELL;
                 if (obj->usesUpperFloor)
                 {
-                    candB = outC;
-                    if (outC >= 0)
+                    topLimit = blockTop;
+                    if (blockTop >= 0)
                     {
-                        u32 kind = tile->blockShape;
+                        u32 shape = tile->blockShape;
 
-                        if (kind > 3)
+                        if (shape >= TILE_RISES_RIGHT)
                         {
-                            if (kind <= 6)
-                                candB += 0x1000;
+                            if (shape <= TILE_RISES_BACK)
+                                topLimit += ONE_CELL;
                         }
                     }
                 }
                 else
                 {
-                    outC = -1;
-                    candB = -1;
+                    blockTop = NO_HEIGHT;
+                    topLimit = NO_HEIGHT;
                 }
-                bestA = outA;
-                bestAX = obj->posX;
-                bestAY = obj->posY;
-                bestATile = tile;
-                if (bestC < outC)
+                bestFloor = floor;
+                floorX = obj->posX;
+                floorY = obj->posY;
+                floorTile = tile;
+                if (bestTop < blockTop)
                 {
-                    bestC = outC;
-                    bestCX = bestAX;
-                    bestCY = bestAY;
-                    bestTile = bestATile;
+                    bestTop = blockTop;
+                    topX = floorX;
+                    topY = floorY;
+                    topTile = floorTile;
                 }
-                /* probe 1: left edge */
-                probeX = bestAX - (obj->floorBoxWidth >> 1);
-                probeY = bestAY;
-                tile = TILE_QUERY(obj->map, probeX, probeY, &outA, &outB, &outC, (u8)1,
-                                  (u8)(obj->stoppedByTiles != 0));
-                if (tile->floorSlope == 5)
-                    outA -= obj->floorBoxWidth >> 1;
-                if (candA < outA && candB <= outA && bestA < outA)
+
+                /* the left edge */
+                PROBE_AT(floorX - TO_LEFT(obj), floorY);
+                if (tile->floorSlope == TILE_RISES_LEFT)
+                    floor -= TO_LEFT(obj);
+                if (IS_BEST_FLOOR(0))
                 {
-                    bestA = outA;
-                    bestAX = probeX;
-                    bestAY = probeY;
-                    bestATile = tile;
-                    kindA = 1;
-                    if (tile->floorSlope > 3u)
-                        candA = bestA + 0x1000;
+                    TAKE_FLOOR(AT_LEFT);
+                    if (FLOOR_SLOPES(tile))
+                        floorLimit = bestFloor + ONE_CELL;
                 }
                 if (obj->usesUpperFloor)
                 {
-                    if (tile->blockShape == 5)
-                        outC -= obj->floorBoxWidth >> 1;
-                    if (candA < outC && candB < outC && bestC < outC)
+                    if (tile->blockShape == TILE_RISES_LEFT)
+                        blockTop -= TO_LEFT(obj);
+                    if (IS_BEST_TOP(0))
                     {
-                        bestC = outC;
-                        bestCX = probeX;
-                        bestCY = probeY;
-                        bestTile = tile;
-                        kindC = 1;
-                        if ((u32)(bestTile->blockShape - 4) <= 2)
-                            candB = bestC + 0x1000;
+                        TAKE_TOP(AT_LEFT);
+                        if (BLOCK_SLOPES(topTile))
+                            topLimit = bestTop + ONE_CELL;
                     }
-                    TILE_QUERY(obj->map, obj->posX - (obj->tileBoxWidth >> 1), obj->posY, &outA, &outB, &outC,
-                               (u8)0, (u8)(obj->stoppedByTiles != 0));
-                    if (outB >= 0 && bestB > outB)
-                        bestB = outB;
+                    NOTE_CEILING_AT(obj->posX - (obj->tileBoxWidth >> 1), obj->posY);
                 }
-                /* probe 2: right edge */
-                probeX = obj->posX + ((obj->floorBoxWidth >> 1) - 0x100);
-                probeY = obj->posY;
-                tile = TILE_QUERY(obj->map, probeX, probeY, &outA, &outB, &outC, (u8)1,
-                                  (u8)(obj->stoppedByTiles != 0));
-                if (tile->floorSlope == 4)
-                    outA = outA - ((obj->floorBoxWidth >> 1) - 0x100);
-                if (candA < outA && candB <= outA && bestA < outA)
+
+                /* the right edge */
+                PROBE_AT(obj->posX + TO_RIGHT(obj), obj->posY);
+                if (tile->floorSlope == TILE_RISES_RIGHT)
+                    floor -= TO_RIGHT(obj);
+                if (IS_BEST_FLOOR(0))
                 {
-                    bestA = outA;
-                    bestAX = probeX;
-                    bestAY = probeY;
-                    bestATile = tile;
-                    kindA = 2;
-                    if (tile->floorSlope > 3u)
-                        candA = bestA + 0x1000;
+                    TAKE_FLOOR(AT_RIGHT);
+                    if (FLOOR_SLOPES(tile))
+                        floorLimit = bestFloor + ONE_CELL;
                 }
                 if (obj->usesUpperFloor)
                 {
-                    if (tile->blockShape == 4)
-                        outC = outC - ((obj->floorBoxWidth >> 1) - 0x100);
-                    if (candA < outC && candB < outC && bestC < outC)
+                    if (tile->blockShape == TILE_RISES_RIGHT)
+                        blockTop -= TO_RIGHT(obj);
+                    if (IS_BEST_TOP(0))
                     {
-                        bestC = outC;
-                        bestCX = probeX;
-                        bestCY = probeY;
-                        bestTile = tile;
-                        kindC = 2;
-                        if ((u32)(bestTile->blockShape - 4) <= 2)
-                            candB = bestC + 0x1000;
+                        TAKE_TOP(AT_RIGHT);
+                        if (BLOCK_SLOPES(topTile))
+                            topLimit = bestTop + ONE_CELL;
                     }
-                    TILE_QUERY(obj->map, obj->posX + ((obj->tileBoxWidth >> 1) - 0x100), obj->posY, &outA,
-                               &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
-                    if (outB >= 0 && bestB > outB)
-                        bestB = outB;
+                    NOTE_CEILING_AT(obj->posX + ((obj->tileBoxWidth >> 1) - ONE_PIXEL), obj->posY);
                 }
-                /* the cell at the back edge */
-                cell = field_map_tile_at(obj->map, TO_CELL(obj->posX & ~0xFFF),
-                                         TO_CELL((obj->posY - (obj->floorBoxDepth - ONE_PIXEL)) & ~0xFFF));
 
+                backTile = field_map_tile_at(obj->map, TO_CELL(CELL_BORDER_BELOW(obj->posX)),
+                                             TO_CELL(CELL_BORDER_BELOW(obj->posY - TO_BACK(obj))));
+
+                /* the two back corners */
                 {
-                    s32 modeA;
-                    s32 modeB;
-                    /* probe 3: back left corner */
-                    modeA = 0;
-                    probeX = obj->posX - (obj->floorBoxWidth >> 1);
-                    probeY = obj->posY - (obj->floorBoxDepth - ONE_PIXEL);
-                    tile = TILE_QUERY(obj->map, probeX, probeY, &outA, &outB, &outC, (u8)1,
-                                      (u8)(obj->stoppedByTiles != 0));
-                    if (tile->layers != 0 &&
-                        (tile->floorSlope != 3 || tile->kind != 8 || tile->blockShape != 3))
-                        modeA = tile->layers;
-                    if (tile->floorSlope == 5)
-                        outA -= obj->floorBoxWidth >> 1;
-                    else if (tile->floorSlope == 4)
+                    s32 leftLayers = 0;
+                    s32 rightLayers;
+
+                    PROBE_AT(obj->posX - TO_LEFT(obj), obj->posY - TO_BACK(obj));
+                    if (JOINS_LAYERS(tile))
+                        leftLayers = tile->layers;
+                    SLOPE_FROM_BACK_LEFT(floor, tile->floorSlope);
+                    if (IS_BEST_FLOOR(0))
                     {
-                        outA += obj->floorBoxWidth >> 1;
-                        if (cell->floorSlope != 4 && cell->blockShape != 4)
-                            outA &= 0xFFFFF000;
-                    }
-                    else if (tile->floorSlope == 6)
-                        outA = outA - (obj->floorBoxDepth - ONE_PIXEL);
-                    if (candA < outA && candB <= outA && bestA < outA)
-                    {
-                        bestA = outA;
-                        bestAX = probeX;
-                        bestAY = probeY;
-                        bestATile = tile;
-                        kindA = 3;
+                        TAKE_FLOOR(AT_BACK_LEFT);
                     }
                     if (obj->usesUpperFloor)
                     {
-                        if (tile->blockShape == 5)
-                            outC -= obj->floorBoxWidth >> 1;
-                        else if (tile->blockShape == 4)
+                        SLOPE_FROM_BACK_LEFT(blockTop, tile->blockShape);
+                        if (IS_BEST_TOP(0))
                         {
-                            outC += obj->floorBoxWidth >> 1;
-                            if (cell->floorSlope != 4 && cell->blockShape != 4)
-                                outC &= 0xFFFFF000;
+                            TAKE_TOP(AT_BACK_LEFT);
                         }
-                        else if (tile->blockShape == 6)
-                            outC = outC - (obj->floorBoxDepth - ONE_PIXEL);
-                        if (candA < outC && candB < outC && bestC < outC)
-                        {
-                            bestC = outC;
-                            bestCX = probeX;
-                            bestCY = probeY;
-                            bestTile = tile;
-                            kindC = 3;
-                        }
-                        TILE_QUERY(obj->map, obj->posX - (obj->tileBoxWidth >> 1),
-                                   obj->posY - (obj->tileBoxDepth - ONE_PIXEL), &outA, &outB, &outC, (u8)0,
-                                   (u8)(obj->stoppedByTiles != 0));
-                        if (outB >= 0 && bestB > outB)
-                            bestB = outB;
+                        NOTE_CEILING_AT(obj->posX - (obj->tileBoxWidth >> 1),
+                                        obj->posY - (obj->tileBoxDepth - ONE_PIXEL));
                     }
-                    /* probe 4: back right corner */
-                    modeB = 0;
-                    probeX = obj->posX + ((obj->floorBoxWidth >> 1) - 0x100);
-                    probeY = obj->posY - (obj->floorBoxDepth - ONE_PIXEL);
-                    tile = TILE_QUERY(obj->map, probeX, probeY, &outA, &outB, &outC, (u8)1,
-                                      (u8)(obj->stoppedByTiles != 0));
-                    if (tile->layers != 0 &&
-                        (tile->floorSlope != 3 || tile->kind != 8 || tile->blockShape != 3))
-                        modeB = tile->layers;
-                    adj = 0;
-                    if (tile->floorSlope == 4)
-                        outA = outA - ((obj->floorBoxWidth >> 1) - 0x100);
-                    else if (tile->floorSlope == 5)
+
+                    /* of two corners on the same layers the left one goes first, except on a slope to the left */
+                    rightLayers = 0;
+                    PROBE_AT(obj->posX + TO_RIGHT(obj), obj->posY - TO_BACK(obj));
+                    if (JOINS_LAYERS(tile))
+                        rightLayers = tile->layers;
+                    seam = 0;
+                    SLOPE_FROM_BACK_RIGHT_FLOOR();
+                    if (IS_BEST_FLOOR(seam))
                     {
-                        outA = outA + ((obj->floorBoxWidth >> 1) - 0x100);
-                        if (modeA & modeB)
-                            adj = 0x1000;
-                    }
-                    else if (tile->floorSlope == 6)
-                        outA = outA - (obj->floorBoxDepth - ONE_PIXEL);
-                    else if (modeA & modeB)
-                        adj = -0x1000;
-                    if (candA < outA && candB <= outA && bestA < outA + adj)
-                    {
-                        bestA = outA;
-                        bestAX = probeX;
-                        bestAY = probeY;
-                        bestATile = tile;
-                        kindA = 4;
+                        TAKE_FLOOR(AT_BACK_RIGHT);
                     }
                     if (obj->usesUpperFloor)
                     {
-                        adj = 0;
-                        if (tile->blockShape == 4)
-                            outC = outC - ((obj->floorBoxWidth >> 1) - 0x100);
-                        else if (tile->blockShape == 5)
+                        seam = 0;
+                        SLOPE_FROM_BACK_RIGHT_TOP();
+                        if (IS_BEST_TOP(seam))
                         {
-                            s32 half = (obj->floorBoxWidth >> 1) - 0x100;
-
-                            if ((outC & 0xFFF) != 0 && 0x1000 - (outC & 0xFFF) > half)
-                            {
-                                outC += half;
-                                if (modeA & modeB)
-                                    adj = 0x1000;
-                            }
+                            TAKE_TOP(AT_BACK_RIGHT);
                         }
-                        else if (tile->blockShape == 6)
-                            outC = outC - (obj->floorBoxDepth - ONE_PIXEL);
-                        else if (modeA & modeB)
-                            adj = -0x1000;
-                        if (candA < outC && candB < outC && bestC < outC + adj)
-                        {
-                            bestC = outC;
-                            bestCX = probeX;
-                            bestCY = probeY;
-                            bestTile = tile;
-                            kindC = 4;
-                        }
-                        TILE_QUERY(obj->map, obj->posX + ((obj->tileBoxWidth >> 1) - 0x100),
-                                   obj->posY - (obj->tileBoxDepth - ONE_PIXEL), &outA, &outB, &outC, (u8)0,
-                                   (u8)(obj->stoppedByTiles != 0));
-                        if (outB >= 0 && bestB > outB)
-                            bestB = outB;
+                        NOTE_CEILING_AT(obj->posX + ((obj->tileBoxWidth >> 1) - ONE_PIXEL),
+                                        obj->posY - (obj->tileBoxDepth - ONE_PIXEL));
                     }
                 }
 
-                if (bestB == 0x00FFFFFF)
-                    bestB = 0;
-                /* upper limit for the new height; bounce off a ceiling when rising into one */
-                topLim = topCur;
-                found = 0;
-                if (topLim > topTgt)
+                if (ceiling == NO_CEILING)
+                    ceiling = 0;
+
+                height = bottom;
+                hitCeiling = FALSE;
+                if (height > oldBottom)
                 {
-                    if (obj->stoppedByTiles && bestB > 0)
+                    /* he rises: a ceiling throws him back, a block he comes up through carries him */
+                    if (obj->stoppedByTiles && ceiling > 0)
                     {
-                        if (topTgtExt < bestB + 0x800 && topCurExt > bestB)
+                        if (oldTop < ceiling + PIXELS(8) && top > ceiling)
                         {
-                            topLim = bestB - obj->tileBoxHeight;
-                            found = 1;
+                            height = ceiling - obj->tileBoxHeight;
+                            hitCeiling = TRUE;
                             if (obj->jumpFrame >= 0 && obj->speedZ > 0)
                                 obj->speedZ = -obj->speedZ;
                         }
-                        else if (topTgtExt >= bestC && topCur < bestC)
-                            topLim = bestC;
+                        else if (oldTop >= bestTop && bottom < bestTop)
+                            height = bestTop;
                     }
                 }
-                else if (topLim < topTgt)
+                else if (height < oldBottom)
                 {
-                    if (bestC > 0 && topTgtExt > bestC && topLim < bestC)
-                        topLim = bestC;
-                    else if (topCur < bestA)
-                        topLim = bestA;
+                    /* he falls: he comes to rest on what is between his old and his new height */
+                    if (bestTop > 0 && oldTop > bestTop && height < bestTop)
+                        height = bestTop;
+                    else if (bottom < bestFloor)
+                        height = bestFloor;
                 }
-                topExt = 0;
-                if (bestTile->layers & obj->layers)
-                    topExt = obj->moveSpeed;
+                CHOOSE_BLOCK_OR_FLOOR();
 
-                edgeOk = 0;
-                if (bestC > 0)
+                if (onBlock)
                 {
-                    if (bestA >= bestC)
-                    {
-                        if (bestA > topLim)
-                            edgeOk = 1;
-                    }
-                    else if (bestC <= topLim + topExt)
-                        edgeOk = 1;
-                }
+                    u32 shape = topTile->blockShape;
 
-                if (edgeOk)
-                {
-                    /* stand on the top height */
-                    u32 kind = bestTile->blockShape;
-
-                    if (kind - 4 <= 2 && bestTile->kind != 2)
+                    if (shape - TILE_RISES_RIGHT <= 2 && topTile->kind != TILE_KIND_SURF_SLOPE)
                     {
-                        obj->slopeDir = kind - 3;
-                        switch (kindC)
-                        {
-                        case 1:
-                            if (bestTile->blockShape == 4 || bestTile->blockShape == 5)
-                            {
-                                bestC += 0xFFF;
-                                bestC &= 0xFFFFF000;
-                            }
-                            else if (bestTile->blockShape == 6)
-                            {
-                                TILE_QUERY(obj->map, obj->posX - (obj->floorBoxWidth >> 1), obj->posY, &outA,
-                                           &outB, &outC, kindC, (u8)(obj->stoppedByTiles != 0));
-                                bestC = outC;
-                            }
-                            break;
-                        case 2:
-                            if (bestTile->blockShape == 4 || bestTile->blockShape == 5)
-                            {
-                                bestC += 0xFFF;
-                                bestC &= 0xFFFFF000;
-                            }
-                            else if (bestTile->blockShape == 6)
-                            {
-                                TILE_QUERY(obj->map, obj->posX + ((obj->floorBoxWidth >> 1) - 0x100),
-                                           obj->posY, &outA, &outB, &outC, (u8)1,
-                                           (u8)(obj->stoppedByTiles != 0));
-                                bestC = outC;
-                            }
-                            break;
-                        case 3:
-                            if (bestTile->blockShape == 4 || bestTile->blockShape == 5)
-                            {
-                                tile = TILE_QUERY(obj->map, obj->posX,
-                                                  obj->posY - (obj->floorBoxDepth - ONE_PIXEL), &outA, &outB,
-                                                  &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                                if (bestTile->layers & tile->layers)
-                                {
-                                    if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
-                                        bestC = outA;
-                                    else
-                                        bestC = outC;
-                                }
-                                else
-                                {
-                                    if (bestTile->blockShape == 5)
-                                        bestC += 0xFFF;
-                                    bestC &= 0xFFFFF000;
-                                }
-                            }
-                            else if (bestTile->blockShape == 6)
-                            {
-                                tile = TILE_QUERY(obj->map, obj->posX - (obj->floorBoxWidth >> 1), obj->posY,
-                                                  &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                                if (bestTile->layers & tile->layers)
-                                {
-                                    if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
-                                        bestC = outA;
-                                    else
-                                        bestC = outC;
-                                }
-                                else
-                                    bestC &= 0xFFFFF000;
-                            }
-                            break;
-                        case 4:
-                            if (bestTile->blockShape == 4 || bestTile->blockShape == 5)
-                            {
-                                tile = TILE_QUERY(obj->map, obj->posX,
-                                                  obj->posY - (obj->floorBoxDepth - ONE_PIXEL), &outA, &outB,
-                                                  &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                                if (bestTile->layers & tile->layers)
-                                {
-                                    if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
-                                        bestC = outA;
-                                    else
-                                        bestC = outC;
-                                }
-                                else
-                                {
-                                    if (bestTile->blockShape == 4)
-                                        bestC += 0xFFF;
-                                    bestC &= 0xFFFFF000;
-                                }
-                            }
-                            else if (bestTile->blockShape == 6)
-                            {
-                                tile = TILE_QUERY(obj->map, obj->posX + ((obj->floorBoxWidth >> 1) - 0x100),
-                                                  obj->posY, &outA, &outB, &outC, (u8)1,
-                                                  (u8)(obj->stoppedByTiles != 0));
-                                if (bestTile->layers & tile->layers)
-                                {
-                                    if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
-                                        bestC = outA;
-                                    else
-                                        bestC = outC;
-                                }
-                                else
-                                    bestC &= 0xFFFFF000;
-                            }
-                            break;
-                        }
+                        obj->slopeDir = SLOPE_DIR(shape);
+                        FOLLOW_SLOPE(bestTop, topTile, topTile->blockShape, topProbe, blockTop, TOP_AT_SIDE);
                     }
                     else
                         obj->slopeDir = 0;
 
-                    zb = topLim - bestC;
-                    if (obj->followsFloor)
-                        lim = obj->moveSpeed + 0x100;
-                    else
-                        lim = 0;
-                    if (cellStep == 0 && obj->zOffset <= 0 && zb <= lim &&
-                        (obj->stoppedByTiles || (obj->prev.zOffset == 0 && (bestTile->layers & obj->layers))))
-                        zb = 0;
-                    if (zb > 0 && obj->zOffset == 0 && -obj->speedZ >= zb && obj->followsFloor)
-                        zb = 0;
-                    obj->zOffset = zb;
-                    obj->posZ = bestC;
-                    obj->onUpperFloor = 1;
-                    obj->cellX = bestCX;
-                    obj->cellY = bestCY;
-                    obj->tile = bestTile;
-                    if (((obj->airborne ^ 1) | obj->climbsInAir) == 0 || bestTile->layers == 0 ||
-                        bestTile->floorSlope == 3 || bestTile->blockShape == 3 || bestTile->kind == 8)
-                        obj->layers = 0;
-                    else
-                        obj->layers = bestTile->layers;
+                    PUT_ABOVE(bestTop, topTile);
+                    STAND_ON_TILE(obj, topTile, 1, topX, topY);
                 }
                 else
                 {
-                    /* stand on the floor height */
-                    u32 kind = bestATile->floorSlope;
+                    u32 shape = floorTile->floorSlope;
 
-                    if (kind - 4 <= 2 && bestATile->kind != 2)
+                    if (shape - TILE_RISES_RIGHT <= 2 && floorTile->kind != TILE_KIND_SURF_SLOPE)
                     {
-                        obj->slopeDir = kind - 3;
-                        switch (kindA)
-                        {
-                        case 1:
-                            if (bestATile->floorSlope == 4 || bestATile->floorSlope == 5)
-                            {
-                                bestA += 0xFFF;
-                                bestA &= 0xFFFFF000;
-                            }
-                            else if (bestATile->floorSlope == 6)
-                            {
-                                TILE_QUERY(obj->map, obj->posX - (obj->floorBoxWidth >> 1), obj->posY, &outA,
-                                           &outB, &outC, kindA, (u8)(obj->stoppedByTiles != 0));
-                                bestA = outA;
-                            }
-                            break;
-                        case 2:
-                            if (bestATile->floorSlope == 4 || bestATile->floorSlope == 5)
-                            {
-                                bestA += 0xFFF;
-                                bestA &= 0xFFFFF000;
-                            }
-                            else if (bestATile->floorSlope == 6)
-                            {
-                                TILE_QUERY(obj->map, obj->posX + ((obj->floorBoxWidth >> 1) - 0x100),
-                                           obj->posY, &outA, &outB, &outC, (u8)1,
-                                           (u8)(obj->stoppedByTiles != 0));
-                                bestA = outA;
-                            }
-                            break;
-                        case 3:
-                            if (bestATile->floorSlope == 4 || bestATile->floorSlope == 5)
-                            {
-                                tile = TILE_QUERY(obj->map, obj->posX,
-                                                  obj->posY - (obj->floorBoxDepth - ONE_PIXEL), &outA, &outB,
-                                                  &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                                if (bestATile->layers & tile->layers)
-                                {
-                                    if (outA >= bestA - 0x1000 && outA < bestA + 0x1000)
-                                        bestA = outA;
-                                    else
-                                        bestA = outC;
-                                }
-                                else
-                                {
-                                    if (bestATile->floorSlope == 5)
-                                        bestA += 0xFFF;
-                                    bestA &= 0xFFFFF000;
-                                }
-                            }
-                            else if (bestATile->floorSlope == 6)
-                            {
-                                TILE_QUERY(obj->map, obj->posX - (obj->floorBoxWidth >> 1), obj->posY, &outA,
-                                           &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                                bestA = outA;
-                            }
-                            break;
-                        case 4:
-                            if (bestATile->floorSlope == 4 || bestATile->floorSlope == 5)
-                            {
-                                tile = TILE_QUERY(obj->map, obj->posX,
-                                                  obj->posY - (obj->floorBoxDepth - ONE_PIXEL), &outA, &outB,
-                                                  &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                                if (bestATile->layers & tile->layers)
-                                {
-                                    if (outA >= bestA - 0x1000 && outA < bestA + 0x1000)
-                                        bestA = outA;
-                                    else
-                                        bestA = outC;
-                                }
-                                else
-                                {
-                                    if (bestATile->floorSlope == 4)
-                                        bestA += 0xFFF;
-                                    bestA &= 0xFFFFF000;
-                                }
-                            }
-                            else if (bestATile->floorSlope == 6)
-                            {
-                                TILE_QUERY(obj->map, obj->posX + ((obj->floorBoxWidth >> 1) - 0x100),
-                                           obj->posY, &outA, &outB, &outC, (u8)1,
-                                           (u8)(obj->stoppedByTiles != 0));
-                                bestA = outA;
-                            }
-                            break;
-                        }
+                        obj->slopeDir = SLOPE_DIR(shape);
+                        FOLLOW_SLOPE(bestFloor, floorTile, floorTile->floorSlope, floorProbe, floor,
+                                     FLOOR_AT_SIDE);
                     }
                     else
                         obj->slopeDir = 0;
 
-                    zb = topLim - bestA;
-                    if (obj->followsFloor)
-                        lim = obj->moveSpeed + 0x100;
-                    else
-                        lim = 0;
-                    if (cellStep == 0 && obj->zOffset <= 0 && zb <= lim &&
-                        (obj->stoppedByTiles ||
-                         (obj->prev.zOffset == 0 && (bestATile->layers & obj->layers))))
-                        zb = 0;
-                    if (zb > 0 && obj->zOffset == 0 && -obj->speedZ >= zb && obj->followsFloor)
-                        zb = 0;
-                    obj->zOffset = zb;
-                    obj->posZ = bestA;
-                    if (bestA + zb < 0)
+                    PUT_ABOVE(bestFloor, floorTile);
+                    if (bestFloor + aboveFloor < 0)
                     {
                         obj->zOffset = 0;
                         obj->posZ = 0;
                     }
-                    obj->onUpperFloor = 0;
-                    obj->cellX = bestAX;
-                    obj->cellY = bestAY;
-                    obj->tile = bestATile;
-                    if (((obj->airborne ^ 1) | obj->climbsInAir) == 0 || bestATile->layers == 0 ||
-                        bestATile->floorSlope == 3 || bestATile->blockShape == 3 || bestATile->kind == 8)
-                        obj->layers = 0;
-                    else
-                        obj->layers = bestATile->layers;
+                    STAND_ON_TILE(obj, floorTile, 0, floorX, floorY);
                 }
 
-                if (obj->jumpFrame >= 0)
-                    obj->jumpStartOffset += obj->prev.posZ - obj->posZ;
-                if (found)
-                    obj->tileContact = 1;
-                else if (obj->zOffset == 0)
-                    obj->tileContact = 2;
+                NOTE_TILE_CONTACT(obj, hitCeiling);
             }
 
-            if (obj->zOffset > 0 && obj->jumpFrame == -1 && obj->followsFloor && obj->standingOn == -1 &&
-                cellStep == 0)
-            {
-                if (obj->zOffset <= obj->moveSpeed && (FIELD_OBJ_BYTE(obj, 0x26) & 0x30) /* layers */)
-                    obj->zOffset = 0;
-                else
-                    obj_jump_at_speed(obj, 0, -1, obj->moveSpeed);
-            }
+            FALL_OFF_EDGE(obj, cellStep);
         }
     }
 
+    /* flying into a tile or with `force`: he stands */
     if (cellStep == 0 && (obj->airborne || force) && !obj->climbsInAir && bro_hits_tile(obj))
     {
         obj->posZ += obj->zOffset;
@@ -689,375 +404,219 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
         obj->zOffset = 0;
         obj->jumpFrame = -1;
     }
-    /* push the box out of the cells its corners stand in */
-    flags.raw = FIELD_OBJ_BYTE(obj, 0x20D);
-    if (flags.raw & 8)
-    {
-        s32 zb2 = obj->zOffset;
-        s32 tzb2 = obj->prev.zOffset;
-        s32 top;
 
-        if (zb2 == 0 && tzb2 == 0)
+    /* on his way down he does not end up with a corner in a tile */
+    if (obj->stoppedByTiles)
+    {
+        s32 offset = obj->zOffset;
+        s32 prevOffset = obj->prev.zOffset;
+        s32 newZ;
+
+        if (offset == 0 && prevOffset == 0)
             return;
-        top = obj->posZ + zb2;
-        if (top < obj->prev.posZ + tzb2)
+        newZ = obj->posZ + offset;
+        if (newZ < obj->prev.posZ + prevOffset)
         {
             u32 half = obj->tileBoxWidth >> 1;
-            s32 pxLo = obj->posX - half;
-            s32 pxHi = (obj->posX + (half - 0x100) + 0xFF) & 0xFFFFFF00;
-            s32 pyLo = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
-            s32 pyHi = (obj->posY + 0xFF) & 0xFFFFFF00;
-            s32 h = top;
-            u16 edgeHits;
-            u32 slope;
-            u16 slopeHits;
-            u8 hits;
-            struct MapTile *tile0;
-            struct MapTile *tile1;
-            struct MapTile *tile2;
-            struct MapTile *tile3;
+            s32 left = obj->posX - half;
+            s32 right = (obj->posX + (half - ONE_PIXEL) + 0xFF) & -ONE_PIXEL;
+            s32 back = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
+            s32 front = (obj->posY + 0xFF) & -ONE_PIXEL;
+            s32 z = newZ;
+            u16 inBlocks;
+            u32 slantedBlock;
+            u16 onSlopes;
+            u8 corners;
+            struct MapTile *backLeft;
+            struct MapTile *backRight;
+            struct MapTile *frontLeft;
+            struct MapTile *frontRight;
             s32 x;
             s32 y;
-            u8 dir;
-            s32 lift;
+            u8 blockedSides;
+            s32 floor;
+            s32 blockBottom;
+            s32 blockTop;
 
-            if (h < 0)
-                h = 0;
-            edgeHits = 0;
-            slope = 0;
-            slopeHits = 0;
-            hits = 0;
-            /* corner 1: front left */
-            tile0 = TILE_QUERY(obj->map, pxLo, pyLo, &cA, &cB, &cC, (u8)1, (u8)((flags.raw >> 3) & 1));
-            if (obj->slopeDir == 0 && !(tile0->layers & obj->layers))
+            if (z < 0)
+                z = 0;
+            inBlocks = 0;
+            slantedBlock = 0;
+            onSlopes = 0;
+            corners = 0;
+            backLeft = HEIGHTS_AT(left, back, (u8)1);
+            LOOK_AT_CORNER(backLeft, CORNER_BACK_LEFT, TILE_RISES_LEFT, BLOCK_BACK_LEFT);
+            if (slantedBlock == 0)
             {
-                if (tile0->floorSlope > 3u)
-                    cA = (cA + 0x1000) & 0xFFFFF000;
-                if ((u32)(tile0->blockShape - 4) <= 2)
-                    cC = (cC + 0x1000) & 0xFFFFF000;
-            }
-            if (h > 0 && h < cA)
-            {
-                lift = 0;
-                if (tile0->layers != 0)
+                backRight = HEIGHTS_AT(right, back, (u8)1);
+                LOOK_AT_CORNER(backRight, CORNER_BACK_RIGHT, TILE_RISES_RIGHT, BLOCK_BACK_RIGHT);
+                if (slantedBlock == 0)
                 {
-                    if (obj->layers & tile0->layers)
-                        lift = 0x1000;
-                    else if (tile0->floorSlope == 5 || tile0->floorSlope == 6)
-                        slopeHits |= 1;
-                }
-                if (cA >= h + lift)
-                    hits |= 1;
-            }
-            else if (h >= cB && h < cC)
-            {
-                lift = 0;
-                if (tile0->layers != 0)
-                {
-                    if (obj->layers & tile0->layers)
-                        lift = 0x1000;
-                    else if (tile0->blockShape == 5 || tile0->blockShape == 6)
-                        slopeHits |= 1;
-                }
-                else if (tile0->blockShape == 14)
-                    slope = MAP_TILE_SHAPE_MASKED(tile0);
-                if (cC >= h + lift)
-                {
-                    hits |= 1;
-                    edgeHits |= 1;
-                }
-            }
-
-            if (slope == 0)
-            {
-                /* corner 2: front right */
-                tile1 =
-                    TILE_QUERY(obj->map, pxHi, pyLo, &cA, &cB, &cC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                if (obj->slopeDir == 0 && !(tile1->layers & obj->layers))
-                {
-                    if (tile1->floorSlope > 3u)
-                        cA = (cA + 0x1000) & 0xFFFFF000;
-                    if ((u32)(tile1->blockShape - 4) <= 2)
-                        cC = (cC + 0x1000) & 0xFFFFF000;
-                }
-                if (h > 0 && h < cA)
-                {
-                    lift = 0;
-                    if (tile1->layers != 0)
+                    frontLeft = HEIGHTS_AT(left, front, (u8)1);
+                    LOOK_AT_CORNER(frontLeft, CORNER_FRONT_LEFT, TILE_RISES_LEFT, BLOCK_FRONT_LEFT);
+                    if (slantedBlock == 0)
                     {
-                        if (obj->layers & tile1->layers)
-                            lift = 0x1000;
-                        else if (tile1->floorSlope == 4 || tile1->floorSlope == 6)
-                            slopeHits |= 2;
-                    }
-                    if (cA >= h + lift)
-                        hits |= 2;
-                }
-                else if (h >= cB && h < cC)
-                {
-                    lift = 0;
-                    if (tile1->layers != 0)
-                    {
-                        if (obj->layers & tile1->layers)
-                            lift = 0x1000;
-                        else if (tile1->blockShape == 4 || tile1->blockShape == 6)
-                            slopeHits |= 2;
-                    }
-                    else if (tile1->blockShape == 12)
-                        slope = MAP_TILE_SHAPE_MASKED(tile1);
-                    if (cC >= h + lift)
-                    {
-                        hits |= 2;
-                        edgeHits |= 2;
-                    }
-                }
-
-                if (slope == 0)
-                {
-                    /* corner 4: back left */
-                    tile2 = TILE_QUERY(obj->map, pxLo, pyHi, &cA, &cB, &cC, (u8)1,
-                                       (u8)(obj->stoppedByTiles != 0));
-                    if (obj->slopeDir == 0 && !(tile2->layers & obj->layers))
-                    {
-                        if (tile2->floorSlope > 3u)
-                            cA = (cA + 0x1000) & 0xFFFFF000;
-                        if ((u32)(tile2->blockShape - 4) <= 2)
-                            cC = (cC + 0x1000) & 0xFFFFF000;
-                    }
-                    if (h > 0 && h < cA)
-                    {
-                        lift = 0;
-                        if (tile2->layers != 0)
-                        {
-                            if (obj->layers & tile2->layers)
-                                lift = 0x1000;
-                            else if (tile2->floorSlope == 5 || tile2->floorSlope == 6)
-                                slopeHits |= 4;
-                        }
-                        if (cA >= h + lift)
-                            hits |= 4;
-                    }
-                    else if (h >= cB && h < cC)
-                    {
-                        lift = 0;
-                        if (tile2->layers != 0)
-                        {
-                            if (obj->layers & tile2->layers)
-                                lift = 0x1000;
-                            else if (tile2->blockShape == 5 || tile2->blockShape == 6)
-                                slopeHits |= 4;
-                        }
-                        else if (tile2->blockShape == 15)
-                            slope = MAP_TILE_SHAPE_MASKED(tile2);
-                        if (cC >= h + lift)
-                        {
-                            hits |= 4;
-                            edgeHits |= 4;
-                        }
-                    }
-
-                    if (slope == 0)
-                    {
-                        /* corner 8: back right */
-                        tile3 = TILE_QUERY(obj->map, pxHi, pyHi, &cA, &cB, &cC, (u8)1,
-                                           (u8)(obj->stoppedByTiles != 0));
-                        if (obj->slopeDir == 0 && !(tile3->layers & obj->layers))
-                        {
-                            if (tile3->floorSlope > 3u)
-                                cA = (cA + 0x1000) & 0xFFFFF000;
-                            if ((u32)(tile3->blockShape - 4) <= 2)
-                                cC = (cC + 0x1000) & 0xFFFFF000;
-                        }
-                        if (h > 0 && h < cA)
-                        {
-                            lift = 0;
-                            if (tile3->layers != 0)
-                            {
-                                if (obj->layers & tile3->layers)
-                                    lift = 0x1000;
-                                else if (tile3->floorSlope == 4 || tile3->floorSlope == 6)
-                                    slopeHits |= 8;
-                            }
-                            if (cA >= h + lift)
-                                hits |= 8;
-                        }
-                        else if (h >= cB && h < cC)
-                        {
-                            lift = 0;
-                            if (tile3->layers != 0)
-                            {
-                                if (obj->layers & tile3->layers)
-                                    lift = 0x1000;
-                                else if (tile3->blockShape == 4 || tile3->blockShape == 6)
-                                    slopeHits |= 8;
-                            }
-                            else if (tile3->blockShape == 13)
-                                slope = MAP_TILE_SHAPE_MASKED(tile3);
-                            if (cC >= h + lift)
-                            {
-                                hits |= 8;
-                                edgeHits |= 8;
-                            }
-                        }
+                        frontRight = HEIGHTS_AT(right, front, (u8)1);
+                        LOOK_AT_CORNER(frontRight, CORNER_FRONT_RIGHT, TILE_RISES_RIGHT, BLOCK_FRONT_RIGHT);
                     }
                 }
             }
 
-            if (hits != 0)
+            if (corners != 0)
             {
-                dir = 0;
-                if ((hits & 1) == 1 && (hits & 2) == 2)
-                    dir = 1;
-                else if ((hits & 4) == 4 && (hits & 8) == 8)
-                    dir = 4;
-                if ((hits & 1) == 1 && (hits & 4) == 4)
-                    dir |= 8;
-                else if ((hits & 2) == 2 && (hits & 8) == 8)
-                    dir |= 2;
-                if (dir == 0)
+                /* two corners of a side: that side is blocked; with only one it depends on the way he goes */
+                blockedSides = 0;
+                if ((corners & CORNER_BACK_LEFT) == CORNER_BACK_LEFT &&
+                    (corners & CORNER_BACK_RIGHT) == CORNER_BACK_RIGHT)
+                    blockedSides = OBJ_SIDE_UP;
+                else if ((corners & CORNER_FRONT_LEFT) == CORNER_FRONT_LEFT &&
+                         (corners & CORNER_FRONT_RIGHT) == CORNER_FRONT_RIGHT)
+                    blockedSides = OBJ_SIDE_DOWN;
+                if ((corners & CORNER_BACK_LEFT) == CORNER_BACK_LEFT &&
+                    (corners & CORNER_FRONT_LEFT) == CORNER_FRONT_LEFT)
+                    blockedSides |= OBJ_SIDE_LEFT;
+                else if ((corners & CORNER_BACK_RIGHT) == CORNER_BACK_RIGHT &&
+                         (corners & CORNER_FRONT_RIGHT) == CORNER_FRONT_RIGHT)
+                    blockedSides |= OBJ_SIDE_RIGHT;
+                if (blockedSides == 0)
                 {
-                    hits &= ~slopeHits;
-                    if (hits & 1)
-                        dir = gTileFacingDirATable[obj->heading >> 5];
-                    if (hits & 2)
-                        dir = gTileFacingDirBTable[obj->heading >> 5];
-                    if (hits & 4)
-                        dir = gTileFacingDirCTable[obj->heading >> 5];
-                    if (hits & 8)
-                        dir = gTileFacingDirDTable[obj->heading >> 5];
+                    corners &= ~onSlopes;
+                    if (corners & CORNER_BACK_LEFT)
+                        blockedSides = gTileFacingDirATable[obj->heading >> 5];
+                    if (corners & CORNER_BACK_RIGHT)
+                        blockedSides = gTileFacingDirBTable[obj->heading >> 5];
+                    if (corners & CORNER_FRONT_LEFT)
+                        blockedSides = gTileFacingDirCTable[obj->heading >> 5];
+                    if (corners & CORNER_FRONT_RIGHT)
+                        blockedSides = gTileFacingDirDTable[obj->heading >> 5];
                 }
 
-                if (dir & 1)
+                /* to the border of the cell, the middle of one that is half solid, or the slant */
+                if (blockedSides & OBJ_SIDE_UP)
                 {
-                    y = (pyLo + 0x1000) & 0xFFFFF000;
-                    if (((edgeHits & 1) && tile0->blockShape == 8) ||
-                        ((edgeHits & 2) && tile1->blockShape == 8))
-                        y -= 0x800;
-                    else if ((edgeHits & 1) && tile0->blockShape == 14)
-                        y -= pxLo & 0xFFF;
-                    else if ((edgeHits & 2) && tile1->blockShape == 12)
-                        y = y - (0x1000 - (pxHi & 0xFFF));
+                    y = (back + ONE_CELL) & -ONE_CELL;
+                    if (CORNER_IN(CORNER_BACK_LEFT, backLeft, BLOCK_BACK_HALF) ||
+                        CORNER_IN(CORNER_BACK_RIGHT, backRight, BLOCK_BACK_HALF))
+                        y -= ONE_CELL / 2;
+                    else if (CORNER_IN(CORNER_BACK_LEFT, backLeft, BLOCK_BACK_LEFT))
+                        y -= left & 0xFFF;
+                    else if (CORNER_IN(CORNER_BACK_RIGHT, backRight, BLOCK_BACK_RIGHT))
+                        y -= ONE_CELL - (right & 0xFFF);
                     obj->posY = y + (obj->tileBoxDepth - ONE_PIXEL);
                 }
-                else if (dir & 4)
+                else if (blockedSides & OBJ_SIDE_DOWN)
                 {
-                    y = pyHi & 0xFFFFF000;
-                    if (((edgeHits & 4) && tile2->blockShape == 9) ||
-                        ((edgeHits & 8) && tile3->blockShape == 9))
-                        y += 0x800;
-                    else if ((edgeHits & 4) && tile2->blockShape == 15)
-                        y += pxLo & 0xFFF;
-                    else if ((edgeHits & 8) && tile3->blockShape == 13)
-                        y = y + (0x1000 - (pxHi & 0xFFF));
-                    obj->posY = y - 0x100;
+                    y = front & -ONE_CELL;
+                    if (CORNER_IN(CORNER_FRONT_LEFT, frontLeft, BLOCK_FRONT_HALF) ||
+                        CORNER_IN(CORNER_FRONT_RIGHT, frontRight, BLOCK_FRONT_HALF))
+                        y += ONE_CELL / 2;
+                    else if (CORNER_IN(CORNER_FRONT_LEFT, frontLeft, BLOCK_FRONT_LEFT))
+                        y += left & 0xFFF;
+                    else if (CORNER_IN(CORNER_FRONT_RIGHT, frontRight, BLOCK_FRONT_RIGHT))
+                        y += ONE_CELL - (right & 0xFFF);
+                    obj->posY = y - ONE_PIXEL;
                 }
 
-                if (dir & 8)
+                if (blockedSides & OBJ_SIDE_LEFT)
                 {
-                    x = (pxLo + 0x1000) & 0xFFFFF000;
-                    if (((edgeHits & 1) && tile0->blockShape == 11) ||
-                        ((edgeHits & 4) && tile2->blockShape == 11))
-                        x -= 0x800;
-                    else if ((edgeHits & 1) && tile0->blockShape == 14)
-                        x -= pyLo & 0xFFF;
-                    else if ((edgeHits & 4) && tile2->blockShape == 15)
-                        x = x - (0x1000 - (pyHi & 0xFFF));
+                    x = (left + ONE_CELL) & -ONE_CELL;
+                    if (CORNER_IN(CORNER_BACK_LEFT, backLeft, BLOCK_LEFT_HALF) ||
+                        CORNER_IN(CORNER_FRONT_LEFT, frontLeft, BLOCK_LEFT_HALF))
+                        x -= ONE_CELL / 2;
+                    else if (CORNER_IN(CORNER_BACK_LEFT, backLeft, BLOCK_BACK_LEFT))
+                        x -= back & 0xFFF;
+                    else if (CORNER_IN(CORNER_FRONT_LEFT, frontLeft, BLOCK_FRONT_LEFT))
+                        x -= ONE_CELL - (front & 0xFFF);
                     obj->posX = x + (obj->tileBoxWidth >> 1);
                 }
-                else if (dir & 2)
+                else if (blockedSides & OBJ_SIDE_RIGHT)
                 {
-                    x = pxHi & 0xFFFFF000;
-                    if (((edgeHits & 2) && tile1->blockShape == 10) ||
-                        ((edgeHits & 8) && tile3->blockShape == 10))
-                        x += 0x800;
-                    else if ((edgeHits & 2) && tile1->blockShape == 12)
-                        x += pyLo & 0xFFF;
-                    else if ((edgeHits & 8) && tile3->blockShape == 13)
-                        x = x + (0x1000 - (pyHi & 0xFFF));
+                    x = right & -ONE_CELL;
+                    if (CORNER_IN(CORNER_BACK_RIGHT, backRight, BLOCK_RIGHT_HALF) ||
+                        CORNER_IN(CORNER_FRONT_RIGHT, frontRight, BLOCK_RIGHT_HALF))
+                        x += ONE_CELL / 2;
+                    else if (CORNER_IN(CORNER_BACK_RIGHT, backRight, BLOCK_BACK_RIGHT))
+                        x += back & 0xFFF;
+                    else if (CORNER_IN(CORNER_FRONT_RIGHT, frontRight, BLOCK_FRONT_RIGHT))
+                        x += ONE_CELL - (front & 0xFFF);
                     obj->posX = x - (obj->tileBoxWidth >> 1);
                 }
 
-                obj->tileSides |= hits;
+                obj->tileSides |= corners;
             }
         }
     }
 }
 
-/* Is mini Mario in a passage only he fits through (tile kind 3)? */
+/* Is mini Mario in a passage only he fits through? */
 u8 bro_in_mini_passage(struct FieldObj *obj)
 {
     if (obj->index != 0)
         return 0;
     if (!obj->u.bro.mini)
         return 0;
-    if (field_map_tile_at(obj->map, TO_CELL(obj->prev.posX), TO_CELL(obj->prev.posY))->kind == 3)
+    if (field_map_tile_at(obj->map, TO_CELL(obj->prev.posX), TO_CELL(obj->prev.posY))->kind ==
+        TILE_KIND_MINI_PASSAGE)
         return 1;
     if ((field_map_tile_at(obj->map, TO_CELL(obj->prev.posX), TO_CELL(obj->prev.posY - obj->tileBoxDepth)))
-            ->kind != 3)
+            ->kind != TILE_KIND_MINI_PASSAGE)
         return 0;
     return 1;
 }
+
+/* The corner of the box at (x, y) is in the floor or in a block */
+#define RETURN_IF_CORNER_HITS(x, y)                                            \
+    TILE_QUERY(obj->map, x, y, &floor, &blockBottom, &blockTop, (u8)1, (u8)1); \
+    if (bottom < floor)                                                        \
+        return 1;                                                              \
+    if (bottom < blockTop && top >= blockBottom)                               \
+    return 1
 
 /* Is one of the bro's four corners inside a tile? */
 u8 bro_hits_tile(struct FieldObj *obj)
 {
     u32 width = obj->tileBoxWidth;
-    s32 leftX = obj->posX - (width >> 1);
-    s32 rightX = leftX + (width - 0x100);
-    s32 backY = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
-    s32 frontY = obj->posY;
-    s32 base = obj->posZ + obj->zOffset;
-    s32 outA;
-    s32 outB;
-    s32 outC;
+    s32 left = obj->posX - (width >> 1);
+    s32 right = left + (width - ONE_PIXEL);
+    s32 back = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
+    s32 front = obj->posY;
+    s32 bottom = obj->posZ + obj->zOffset;
+    s32 floor;
+    s32 blockBottom;
+    s32 blockTop;
     s32 top;
 
-    if (base < 0)
-        base = 0;
-    top = obj->tileBoxHeight + base;
+    if (bottom < 0)
+        bottom = 0;
+    top = obj->tileBoxHeight + bottom;
 
-    TILE_QUERY(obj->map, leftX, backY, &outA, &outB, &outC, (u8)1, (u8)1);
-    if (base < outA)
-        return 1;
-    if (base < outC && top >= outB)
-        return 1;
-
-    TILE_QUERY(obj->map, rightX, backY, &outA, &outB, &outC, (u8)1, (u8)1);
-    if (base < outA)
-        return 1;
-    if (base < outC && top >= outB)
-        return 1;
-
-    TILE_QUERY(obj->map, leftX, frontY, &outA, &outB, &outC, (u8)1, (u8)1);
-    if (base < outA)
-        return 1;
-    if (base < outC && top >= outB)
-        return 1;
-
-    TILE_QUERY(obj->map, rightX, frontY, &outA, &outB, &outC, (u8)1, (u8)1);
-    if (base < outA)
-        return 1;
-    if (base < outC && top >= outB)
-        return 1;
+    RETURN_IF_CORNER_HITS(left, back);
+    RETURN_IF_CORNER_HITS(right, back);
+    RETURN_IF_CORNER_HITS(left, front);
+    RETURN_IF_CORNER_HITS(right, front);
     return 0;
 }
+
+#define TILE_STOPS_BRO                                                                \
+    bottom < floor || (blockBottom >= 0 && top > blockBottom && bottom < blockTop) || \
+        (obj->airborne && bottom > floor && bottom != blockTop)
 
 /* A bro who walks straight against a corner that only stops one edge of him is moved a pixel or two around
  * it. Returns the direction of that, -1 if there is none. */
 s32 bro_slip_around_corner(struct FieldObj *obj)
 {
-    s32 outA;
-    s32 outB;
-    s32 outC;
-    u8 hits;
-    s32 zTop;
+    s32 floor;
+    s32 blockBottom;
+    s32 blockTop;
+    u8 stopped;
+    s32 bottom;
     s32 top;
-    s32 probeX;
-    s32 probeY;
-    s32 snapY;
-    s32 edgeY;
+    s32 aheadX;
+    s32 backY;
+    s32 frontY;
+    s32 aheadY;
     s32 posX;
-    s32 snapX;
+    s32 rightX;
 
     union
     {
@@ -1071,9 +630,9 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
         } __attribute__((packed)) bits;
     } __attribute__((packed)) hit; /* the byte that holds obj->tileSides */
 
-    u32 bit;
+    u32 side;
     u32 left;
-    u8 dirs;
+    u8 sideCount;
 
     hit.raw = FIELD_OBJ_BYTE(obj, 0x25);
     if (hit.bits.sides == 0)
@@ -1083,27 +642,28 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
     if (obj->speedX != 0 && obj->speedY != 0)
         return -1;
 
-    bit = 1;
+    side = 1;
     left = 4;
-    dirs = (((u32)hit.raw << 25) >> 28) & bit;
+    /* only one side may be blocked */
+    sideCount = (((u32)hit.raw << 25) >> 28) & side;
     while (1)
     {
-        bit = (bit << 25) >> 24;
+        side = (side << 25) >> 24;
         left--;
         if (left == 0)
             break;
-        if (((((u32)hit.raw << 25) >> 28) & bit) == 0)
+        if (((((u32)hit.raw << 25) >> 28) & side) == 0)
             continue;
-        dirs++;
-        if (dirs == 2)
+        sideCount++;
+        if (sideCount == 2)
             break;
     }
-    if (dirs != 1)
+    if (sideCount != 1)
         return -1;
 
-    hits = 0;
-    zTop = obj->posZ + obj->zOffset;
-    top = obj->tileBoxHeight + zTop;
+    stopped = 0; /* one bit for each place along the side he walks against */
+    bottom = obj->posZ + obj->zOffset;
+    top = obj->tileBoxHeight + bottom;
 
     if (obj->speedX != 0)
     {
@@ -1113,39 +673,37 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
             return -1;
         if (obj->speedX < 0)
         {
-            probeX = obj->u.bro.slideX - (obj->tileBoxWidth >> 1);
+            aheadX = obj->u.bro.slideX - (obj->tileBoxWidth >> 1);
         }
         else
         {
-            s32 x = obj->u.bro.slideX - 0x100;
+            s32 x = obj->u.bro.slideX - ONE_PIXEL;
 
-            probeX = (x + (obj->tileBoxWidth >> 1) + 0xFF) & 0xFFFFFF00;
+            aheadX = (x + (obj->tileBoxWidth >> 1) + 0xFF) & -ONE_PIXEL;
         }
 
         y = obj->u.bro.slideY;
-        y += 0x100;
-        probeY = y - obj->tileBoxDepth;
-        snapY = ((y + 0xFF) & 0xFFFFFF00) - 0x100;
+        y += ONE_PIXEL;
+        backY = y - obj->tileBoxDepth;
+        frontY = ((y + 0xFF) & -ONE_PIXEL) - ONE_PIXEL;
 
-        TILE_QUERY(obj->map, probeX, probeY, &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-        if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
-            (obj->airborne && zTop > outA && zTop != outC))
-            hits = 1;
+        HEIGHTS_AT(aheadX, backY, (u8)1);
+        if (TILE_STOPS_BRO)
+            stopped = 1;
 
-        TILE_QUERY(obj->map, probeX, snapY, &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-        if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
-            (obj->airborne && zTop > outA && zTop != outC))
-            hits |= 8;
+        HEIGHTS_AT(aheadX, frontY, (u8)1);
+        if (TILE_STOPS_BRO)
+            stopped |= 8;
 
-        if (hits == 1)
+        if (stopped == 1)
         {
-            obj->posY = (obj->posY + 0x100) & 0xFFFFFF00;
-            return 4;
+            obj->posY = (obj->posY + ONE_PIXEL) & -ONE_PIXEL;
+            return DIR8_DOWN;
         }
-        if (hits != 8)
+        if (stopped != 8)
             return -1;
-        obj->posY = ((obj->posY + 0xFF) & 0xFFFFFF00) - 0x100;
-        return 0;
+        obj->posY = ((obj->posY + 0xFF) & -ONE_PIXEL) - ONE_PIXEL;
+        return DIR8_UP;
     }
 
     if (obj->speedY == 0)
@@ -1153,44 +711,40 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
     if (obj->u.bro.slideX != obj->posX)
         return -1;
     if (obj->speedY > 0)
-        edgeY = obj->posY + 0x100;
+        aheadY = obj->posY + ONE_PIXEL;
     else
-        edgeY = obj->posY - obj->tileBoxDepth;
+        aheadY = obj->posY - obj->tileBoxDepth;
     {
         u32 w = obj->tileBoxWidth;
         s32 x = obj->posX - (w >> 1);
 
         posX = obj->posX;
-        snapX = (x + w + 0xFF) & 0xFFFFFF00;
+        rightX = (x + w + 0xFF) & -ONE_PIXEL;
 
-        TILE_QUERY(obj->map, x, edgeY, &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
+        HEIGHTS_AT(x, aheadY, (u8)1);
     }
-    if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
-        (obj->airborne && zTop > outA && zTop != outC))
-        hits = 1;
+    if (TILE_STOPS_BRO)
+        stopped = 1;
 
-    TILE_QUERY(obj->map, posX - 0x100, edgeY, &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-    if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
-        (obj->airborne && zTop > outA && zTop != outC))
-        hits |= 2;
+    HEIGHTS_AT(posX - ONE_PIXEL, aheadY, (u8)1);
+    if (TILE_STOPS_BRO)
+        stopped |= 2;
 
-    TILE_QUERY(obj->map, posX, edgeY, &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-    if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
-        (obj->airborne && zTop > outA && zTop != outC))
-        hits |= 4;
+    HEIGHTS_AT(posX, aheadY, (u8)1);
+    if (TILE_STOPS_BRO)
+        stopped |= 4;
 
-    TILE_QUERY(obj->map, snapX, edgeY, &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-    if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
-        (obj->airborne && zTop > outA && zTop != outC))
-        hits |= 8;
+    HEIGHTS_AT(rightX, aheadY, (u8)1);
+    if (TILE_STOPS_BRO)
+        stopped |= 8;
 
-    if (hits == 1)
+    if (stopped == 1)
     {
-        obj->posX = (obj->posX + 0x200) & 0xFFFFFE00;
-        return 2;
+        obj->posX = (obj->posX + PIXELS(2)) & -PIXELS(2);
+        return DIR8_RIGHT;
     }
-    if (hits != 8)
+    if (stopped != 8)
         return -1;
-    obj->posX = (obj->posX - 0x100) & 0xFFFFFE00;
-    return 6;
+    obj->posX = (obj->posX - ONE_PIXEL) & -PIXELS(2);
+    return DIR8_LEFT;
 }
