@@ -1691,29 +1691,23 @@ void pestnut_start_dash(struct Room *room, struct FieldObj *enemy, struct EnemyS
 /* Loads the parameters of the chase and changes to ai.nextState. */
 void pestnut_enter_chase(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState nextState;
-
     enemy_load_wander(enemy, PARAM_INDEX(struct HuntParams, chase));
     enemy->ai.state = enemy->ai.nextState;
     enemy->ai.steps.now = enemy_start_notice;
     enemy->ai.steps.next = enemy_start_notice;
     enemy->state = 1;
-    nextState = enemy->ai.state;
-    nextState(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 void pestnut_enter_wander(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState wait;
-
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
     enemy_load_timer(enemy, PARAM_INDEX(struct HuntParams, lookInterval));
     enemy->ai.state = pestnut_wander;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;
-    wait = pestnut_wander;
-    wait(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 /* Walks away from the tree. From then on tiles stop it. */
@@ -2487,29 +2481,23 @@ void laser_snifit_shoot(struct Room *room, struct FieldObj *enemy)
 
 void laser_snifit_enter_face_bro(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState state;
-
     enemy_load_wander(enemy, PARAM_INDEX(struct HuntParams, chase));
     enemy->ai.state = laser_snifit_face_bro;
     enemy->ai.steps.now = enemy_start_notice;
     enemy->ai.steps.next = enemy_start_notice;
     enemy->state = 1;
-    state = enemy->ai.state;
-    state(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 void laser_snifit_enter_wander(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState wait;
-
     enemy_load_packed_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
     enemy_load_timer(enemy, PARAM_INDEX(struct HuntParams, lookInterval));
     enemy->ai.state = laser_snifit_wander;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;
-    wait = laser_snifit_wander;
-    wait(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 /* Behaviour 28: a Laser Snifit; its body is the laser. */

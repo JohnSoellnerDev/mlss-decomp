@@ -1065,15 +1065,12 @@ void enemy_run_until_ready(struct Room *room, struct FieldObj *enemy)
 /* Loads the path and starts walking it. */
 void spiny_walker_enter(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState handler;
-
     enemy_load_wander(enemy, 0);
     enemy_load_path(enemy, 0);
     enemy->ai.state = enemy_run;
-    handler = enemy->ai.state;
     enemy->ai.steps.now = enemy_path_start_move;
     enemy->ai.steps.next = enemy_path_start_move;
-    handler(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 /* Starts the next move of a wandering enemy, more often towards the bro (enemy_pick_dir_to_bro). */
@@ -1302,26 +1299,20 @@ void enemy_mode_spawner(struct Room *room, struct FieldObj *enemy)
 /* Behaviour 7, unused: hops around a room entry. */
 void enemy_mode_hop_around(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState handler;
-
     enemy->ai.state = enemy_run;
-    handler = enemy->ai.state;
     enemy->ai.steps.now = enemy_start_hop_around;
     enemy->ai.steps.next = enemy_start_hop_around;
     enemy->ai.steps.afterWait = enemy_end_wait;
-    handler(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 /* Behaviour 6, unused: wanders around a room entry. */
 void enemy_mode_wander_around(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState fn;
-
     enemy->ai.state = enemy_run_bobbing;
-    fn = enemy->ai.state;
     enemy->ai.steps.now = enemy_start_move_around;
     enemy->ai.steps.next = enemy_start_move_around;
-    fn(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 /* Behaviour 5, unused: circles round a point. */
@@ -1334,63 +1325,48 @@ void enemy_mode_circle(struct Room *room, struct FieldObj *enemy)
 /* Behaviour 4, unused: hops and turns by 90 degrees after each hop. */
 void enemy_mode_turn_hop(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState handler;
-
     enemy->ai.state = enemy_run_hopping;
-    handler = enemy->ai.state;
     enemy->ai.steps.now = enemy_start_turn_hop;
     enemy->ai.steps.next = enemy_start_turn_hop;
     enemy->ai.steps.afterWait = enemy_start_turn_hop;
-    handler(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 /* Behaviour 3, unused: wanders in hops. */
 void enemy_mode_wander_hop(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState fn;
-
     enemy->ai.state = enemy_run;
-    fn = enemy->ai.state;
     enemy->ai.steps.now = enemy_start_wander_hop;
     enemy->ai.steps.next = enemy_start_wander_hop;
     enemy->ai.steps.afterWait = enemy_end_wait;
-    fn(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 /* Behaviour 2, unused: walks along a path and turns round with every move. */
 void enemy_mode_path_reversing(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState handler;
-
     enemy->ai.state = enemy_run;
-    handler = enemy->ai.state;
     enemy->ai.steps.now = enemy_path_start_move_reversing;
     enemy->ai.steps.next = enemy_path_start_move_reversing;
-    handler(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 /* Behaviour 1, unused: walks along a path. */
 void enemy_mode_path(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState fn;
-
     enemy->ai.state = enemy_run;
-    fn = enemy->ai.state;
     enemy->ai.steps.now = enemy_path_start_move;
     enemy->ai.steps.next = enemy_path_start_move;
-    fn(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 /* Behaviour 0, unused: wanders. */
 void enemy_mode_wander(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState fn;
-
     enemy->ai.state = enemy_run_bobbing;
-    fn = enemy->ai.state;
     enemy->ai.steps.now = enemy_start_random_move;
     enemy->ai.steps.next = enemy_start_random_move;
-    fn(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 /* As enemy_load_wander, for the enemies whose moves are counted in frames: their groups 1, 4, 5 and 6 have
@@ -3224,27 +3200,22 @@ void super_fly_chase(struct Room *room, struct FieldObj *enemy)
 
 void super_fly_enter_chase(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState fn;
     enemy_load_wander(enemy, 0x15);
     enemy_load_area_bytes(enemy, 0x28);
     enemy->ai.state = super_fly_chase;
-    fn = super_fly_chase;
     enemy->ai.steps.now = super_fly_start_chase_hop;
     enemy->ai.steps.next = super_fly_start_chase_hop;
-    fn(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 void super_fly_enter_wander(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState fn;
-
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
     enemy->ai.state = super_fly_wander;
-    fn = super_fly_wander;
     enemy->ai.steps.now = fly_start_hop;
     enemy->ai.steps.next = fly_start_hop;
-    fn(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 /* Behaviour 11: a Super Fly. */
@@ -3295,15 +3266,12 @@ void super_fly_start_chase_hop(struct Room *room, struct FieldObj *enemy, struct
 
 void fighter_fly_enter_wander(struct Room *room, struct FieldObj *enemy)
 {
-    EnemyState fn;
-
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
     enemy->ai.state = enemy_run;
-    fn = enemy_run;
     enemy->ai.steps.now = fly_start_hop;
     enemy->ai.steps.next = fly_start_hop;
-    fn(room, enemy);
+    enemy->ai.state(room, enemy);
 }
 
 /* Wanders and looks for the active bro every lookInterval frames; one in sight is chased. */
