@@ -184,7 +184,7 @@ void hero_a_walk_to_partner_then_pair(struct Actor *body)
     body_b->posZ = body_a->posZ;
     gWorld->brosFlags.bits.bothReturn = 0;
 
-    if (step_reached_exit(body_a, lead_step_5))
+    if (step_reached(body_a, lead_step_5))
         set_cur_flags_both(0x40000000);
 
     if (step_reached(body_a, PATH_END))

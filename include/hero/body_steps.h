@@ -3,31 +3,10 @@
 
 #include "global.h"
 #include "struct/actor.h"
+#include "system/ram_routines.h"
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
 static inline u32 step_reached(struct Actor *a, s32 x)
-{
-    u32 r;
-    s32 t;
-
-    if (x < 0)
-        x = 0;
-    if (x > 0x7FFF)
-        x = 0x7FFF;
-    if (a->timer <= x)
-    {
-        t = a->progress;
-        r = 1;
-        if (t >= x)
-            goto done;
-    }
-    r = 0;
-done:
-    return r;
-}
-
-/* step_reached with its tests the other way round, as some of the callers were compiled */
-static inline u32 step_reached_exit(struct Actor *a, s32 x)
 {
     u32 r;
     s32 t;
@@ -55,21 +34,31 @@ done:
 static inline u32 step_reached_at(struct Actor *a, s32 x)
 {
     u32 r;
-    s32 t;
+    s32 progress;
+    s16 timer = a->timer;
 
-    if (a->timer > x)
+    if (timer > x)
     {
         r = 0;
         goto fail;
     }
-    t = a->progress;
+    progress = a->progress;
     r = 1;
-    if (t >= x)
+    if (progress >= x)
         goto done;
 fail:
     r = 0;
 done:
     return r;
+}
+
+/* The step reached the arc mark: the ground height over the height per step (2.14 fixed point). */
+static inline u32 arc_mark_reached(struct Actor *a)
+{
+    s32 dist = a->dhStep;
+    s32 total = a->ground;
+
+    return step_reached_at(a, DIV(total << 14, dist));
 }
 
 /* Progress at least lo and step length within hi (both clamped, lo at most hi). */

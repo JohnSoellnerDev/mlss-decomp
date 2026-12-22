@@ -835,26 +835,9 @@ void pair_action_approach(struct Actor *body)
 void pair_action_settle(struct Actor *body)
 {
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    u32 at_peak;
-    register s32 peak_step asm("r2");
-    s32 mx;
-    s32 my;
-    s32 progress;
 
     step_motion(body_b);
-    mx = body_b->dhStep;
-    my = body_b->ground;
-    peak_step = DIV(my << 14, mx);
-    if (body_b->timer <= peak_step)
-    {
-        progress = body_b->progress;
-        at_peak = 1;
-        if (progress >= peak_step)
-            goto done;
-    }
-    at_peak = 0;
-done:
-    if (at_peak && ACTOR_ACTIVE(body_b))
+    if (arc_mark_reached(body_b) && ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 0xB, 0x2061, 0);
         body_b->sprite->flags.bits.mode = 1;
@@ -885,30 +868,13 @@ void hero_b_motion_end_edac(struct Actor *body)
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
-    register s32 ratio asm("r2");
-    u32 in_range;
-    s32 span_x;
-    s32 span_y;
-    s32 progress;
     s32 linked;
     s32 px;
     s32 py;
     s32 pz;
 
     step_motion(body_b);
-    span_x = body_b->dhStep;
-    span_y = body_b->ground;
-    ratio = DIV(span_y << 14, span_x);
-    if (body_b->timer <= ratio)
-    {
-        progress = body_b->progress;
-        in_range = 1;
-        if (progress >= ratio)
-            goto done;
-    }
-    in_range = 0;
-done:
-    if (in_range && ACTOR_ACTIVE(body_b))
+    if (arc_mark_reached(body_b) && ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 0xB, 0x2061, 0);
         body_b->sprite->flags.bits.mode = 1;

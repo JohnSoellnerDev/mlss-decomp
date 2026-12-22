@@ -279,7 +279,7 @@ void hero_b_step_reach_13a4(struct Actor *body)
         }
     }
 
-    if (step_reached_exit(body_b, window_lo))
+    if (step_reached(body_b, window_lo))
     {
         if (ACTOR_ACTIVE(body_b))
         {
@@ -623,11 +623,6 @@ void hero_pair_scale_and_settle(struct Actor *body)
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
-    register s32 ratio asm("r2");
-    s32 inRange;
-    s32 progress;
-    s32 ratioLo;
-    s32 ratioHi;
 
     step_motion(body_b);
     if (partner->sprite->scaleY <= 0xFF)
@@ -639,20 +634,7 @@ void hero_pair_scale_and_settle(struct Actor *body)
     body_a->posX = body_a->targetX * 2 - body_b->posX;
     body_a->posY = body_b->posY;
     body_a->posZ = body_b->posZ;
-    ratioLo = body_b->dhStep;
-    ratioHi = body_b->ground;
-    ratio = DIV(ratioHi << 14, ratioLo);
-
-    if (body_b->timer <= ratio)
-    {
-        progress = body_b->progress;
-        inRange = 1;
-        if (progress >= ratio)
-            goto in_range_done;
-    }
-    inRange = 0;
-in_range_done:
-    if (inRange)
+    if (arc_mark_reached(body_b))
     {
         if (ACTOR_ACTIVE(body_a))
         {
@@ -884,11 +866,6 @@ void hero_pair_arrive(struct Actor *body)
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
-    register s32 ratio asm("r2");
-    s32 inRange;
-    s32 progress;
-    s32 ratioLo;
-    s32 ratioHi;
 
     step_motion(body_b);
     if (partner->sprite->scaleY <= 0xFF)
@@ -900,20 +877,7 @@ void hero_pair_arrive(struct Actor *body)
     body_a->posX = body_a->targetX * 2 - body_b->posX;
     body_a->posY = body_b->posY;
     body_a->posZ = body_b->posZ;
-    ratioLo = body_b->dhStep;
-    ratioHi = body_b->ground;
-    ratio = DIV(ratioHi << 14, ratioLo);
-
-    if (body_b->timer <= ratio)
-    {
-        progress = body_b->progress;
-        inRange = 1;
-        if (progress >= ratio)
-            goto in_range_done;
-    }
-    inRange = 0;
-in_range_done:
-    if (inRange)
+    if (arc_mark_reached(body_b))
     {
         if (ACTOR_ACTIVE(body_a))
         {

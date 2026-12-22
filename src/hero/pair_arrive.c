@@ -147,24 +147,6 @@ void hero_b_go_to_a_target(struct Actor *body)
     }
 }
 
-/* step_reached without the clamps, for a mark already in range. */
-static inline u32 step_reached_at_r1(struct Actor *a, s32 x)
-{
-    register u32 r asm("r1");
-    s32 t;
-
-    if (a->timer <= x)
-    {
-        t = a->progress;
-        r = 1;
-        if (t >= x)
-            goto done;
-    }
-    r = 0;
-done:
-    return r;
-}
-
 /*
  * Hero B's step window: each frame it steps hero B and, when its arc mark is reached, clears
  * sound 0x88 and resets hero A's action. While the window is open (progress between lead4 and
@@ -190,7 +172,7 @@ void hero_b_step_window_4008(struct Actor *owner)
     b_body = &hero_b->body;
     partner = owner->owner;
     step_motion(b_body);
-    if (step_reached_at_r1(&hero_b->body, arc_mark(hero_b->body.dhStep, hero_b->body.ground)))
+    if (arc_mark_reached(&hero_b->body))
     {
         set_slot_value(0x88, -1);
         if (ACTOR_ACTIVE(a_body))
@@ -418,10 +400,6 @@ void hero_b_partner_height_4c48(struct Actor *body)
     s32 lead7;
     u32 hit;
     s32 linkResult;
-    u32 arcSpeed;
-    u32 arcPeak;
-    s32 peak;
-    u32 passed;
     s32 progress;
     s32 timerMode;
 
@@ -489,24 +467,7 @@ void hero_b_partner_height_4c48(struct Actor *body)
             bodyA->sprite->scaleY = 0x100;
     }
 
-    arcSpeed = bodyB->dhStep;
-    arcPeak = bodyB->ground;
-    peak = DIV(arcPeak << 14, arcSpeed);
-    // The arc's peak lies between the progress before this step and after it.
-    if (bodyB->timer > peak)
-    {
-        passed = 0;
-    }
-    else
-    {
-        progress = bodyB->progress;
-        passed = 1;
-        if (progress >= peak)
-            goto done;
-    }
-    passed = 0;
-done:
-    if (passed && ACTOR_ACTIVE(bodyB))
+    if (arc_mark_reached(bodyB) && ACTOR_ACTIVE(bodyB))
     {
         HERO_SET_ACTION(bodyB, HERO_FALL);
         bodyB->sprite->flags.bits.mode = 1;
@@ -598,7 +559,7 @@ void hero_b_step_scaled_flags(struct Actor *body)
         }
         body_a->sprite->scaleY = DIV(z << 8, ofs_z);
     }
-    if (step_reached_exit(body_b, limit_a))
+    if (step_reached(body_b, limit_a))
         set_cur_flags_both(0x40000000);
     if (step_reached(body_b, limit_b))
         set_cur_flags_both(0x40000000);

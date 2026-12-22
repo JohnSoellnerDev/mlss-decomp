@@ -329,28 +329,10 @@ void hero_a_visible_place_on_target(struct Actor *body)
 void hero_a_wide_step_finish(struct Actor *body)
 {
     struct Actor *body_a;
-    s32 passed;
-    register s32 point asm("r2");
-    s32 progress;
-    u32 lo;
-    u32 hi;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     step_motion(body_a);
-    lo = body_a->dhStep;
-    hi = body_a->ground;
-    point = DIV(hi << 14, lo);
-    /* this frame's step went from at most point to at least point */
-    if (body_a->timer <= point)
-    {
-        progress = body_a->progress;
-        passed = 1;
-        if (progress >= point)
-            goto done;
-    }
-    passed = 0;
-done:
-    if (passed && ACTOR_ACTIVE(body_a))
+    if (arc_mark_reached(body_a) && ACTOR_ACTIVE(body_a))
     {
         HERO_SET_ACTION(body_a, HERO_FALL);
         body_a->sprite->flags.bits.mode = 1;

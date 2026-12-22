@@ -24,6 +24,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/pair_start.h"
+#include "hero/body_steps.h"
 
 // HeroData.slot of the brothers: ~ their index (in World.list and the byte table at World + 0x34E)
 
@@ -1145,26 +1146,10 @@ void child_hold_settle(struct Actor *obj)
 {
     struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = obj->owner;
-    s32 inWindow;
-    register s32 window asm("r2");
-    s32 speedLo;
-    s32 speedHi;
     s32 phase;
 
     step_motion(obj);
-    speedLo = obj->dhStep;
-    speedHi = obj->ground;
-    window = DIV(speedHi << 14, speedLo);
-    if (obj->timer <= window)
-    {
-        phase = obj->progress;
-        inWindow = 1;
-        if (phase >= window)
-            goto window_done;
-    }
-    inWindow = 0;
-window_done:
-    if (inWindow && ACTOR_ACTIVE(obj))
+    if (arc_mark_reached(obj) && ACTOR_ACTIVE(obj))
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.mode = 1;

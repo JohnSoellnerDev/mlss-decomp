@@ -308,28 +308,11 @@ void hero_a_step_range_pose_fx(struct Actor *body)
 {
     struct ActorPart *heroA;
     struct Actor *bodyA;
-    s32 reached;
-    register s32 turnPoint asm("r2");
-    s32 progress;
-    s32 motionX;
-    s32 motionY;
 
     heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
     step_motion(bodyA);
-    motionX = heroA->body.dhStep;
-    motionY = heroA->body.ground;
-    turnPoint = DIV(motionY << 14, motionX);
-    if (heroA->body.timer <= turnPoint)
-    {
-        progress = heroA->body.progress;
-        reached = 1;
-        if (progress >= turnPoint)
-            goto done;
-    }
-    reached = 0;
-done:
-    if (reached && ACTOR_ACTIVE(bodyA))
+    if (arc_mark_reached(bodyA) && ACTOR_ACTIVE(bodyA))
     {
         HERO_SET_ACTION(bodyA, HERO_FALL);
         bodyA->sprite->flags.bits.mode = 1;

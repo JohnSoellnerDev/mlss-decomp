@@ -322,29 +322,11 @@ void hero_a_step_end_fx(struct Actor *body)
 {
     struct ActorPart *hero;
     struct Actor *heroA;
-    s32 passedApex;
-    register s32 apex asm("r2");
-    s32 progress;
-    s32 span;
-    s32 rise;
 
     hero = gWorld->slots[HERO_SLOT_A];
     heroA = &hero->body;
     step_motion(heroA);
-    span = hero->body.dhStep;
-    rise = hero->body.ground;
-    /* the arc is highest where arcSpan * progress / 0x4000 == arcRise */
-    apex = DIV(rise << 14, span);
-    if (hero->body.timer <= apex)
-    {
-        progress = hero->body.progress;
-        passedApex = 1;
-        if (progress >= apex)
-            goto done;
-    }
-    passedApex = 0;
-done:
-    if (passedApex)
+    if (arc_mark_reached(heroA))
     {
         /* mode bits 1-2 are 2 or 4 while the body is on the field */
         if (ACTOR_ACTIVE(heroA))
@@ -488,11 +470,6 @@ void hero_pair_step_and_place(struct Actor *body)
     struct ActorPart *hero_a;
     struct Actor *hero_a_body;
     struct Actor *hero_b_body;
-    register s32 ratio asm("r2");
-    s32 motion_x;
-    s32 motion_y;
-    s32 arrived;
-    s32 progress;
     s32 x;
     s32 y;
     s32 z;
@@ -501,19 +478,7 @@ void hero_pair_step_and_place(struct Actor *body)
     hero_a_body = &hero_a->body;
     hero_b_body = &gWorld->slots[HERO_SLOT_B]->body;
     step_motion(hero_a_body);
-    motion_x = hero_a->body.dhStep;
-    motion_y = hero_a->body.ground;
-    ratio = DIV(motion_y << 14, motion_x);
-    if (hero_a->body.timer <= ratio)
-    {
-        progress = hero_a->body.progress;
-        arrived = 1;
-        if (progress >= ratio)
-            goto reached_done;
-    }
-    arrived = 0;
-reached_done:
-    if (arrived)
+    if (arc_mark_reached(hero_a_body))
     {
         if (ACTOR_ACTIVE(hero_a_body))
         {
@@ -801,10 +766,7 @@ void hero_b_move_to_partner_step(struct Actor *body)
         enter_state(body, hero_b_link_when_ready);
         return;
     }
-    dx = heroBody->dhStep;
-    dy = heroBody->ground;
-
-    if (step_reached_at(heroBody, DIV(dy << 14, dx)) && ACTOR_ACTIVE(heroBody))
+    if (arc_mark_reached(heroBody) && ACTOR_ACTIVE(heroBody))
     {
         HERO_SET_ACTION(heroBody, HERO_FALL);
         heroBody->sprite->flags.bits.mode = 1;
@@ -898,28 +860,11 @@ void hero_b_step_end_fx(struct Actor *body)
 {
     struct ActorPart *hero;
     struct Actor *heroBody;
-    s32 reached;
-    register s32 turnPoint asm("r2");
-    s32 progress;
-    s32 motionX;
-    s32 motionY;
 
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
     step_motion(heroBody);
-    motionX = hero->body.dhStep;
-    motionY = hero->body.ground;
-    turnPoint = DIV(motionY << 14, motionX);
-    if (hero->body.timer <= turnPoint)
-    {
-        progress = hero->body.progress;
-        reached = 1;
-        if (progress >= turnPoint)
-            goto done;
-    }
-    reached = 0;
-done:
-    if (reached && ACTOR_ACTIVE(heroBody))
+    if (arc_mark_reached(heroBody) && ACTOR_ACTIVE(heroBody))
     {
         HERO_SET_ACTION(heroBody, HERO_FALL);
         heroBody->sprite->flags.bits.mode = 1;
@@ -1052,11 +997,6 @@ void hero_pair_meet(struct Actor *body)
     struct ActorPart *hero;
     struct Actor *bodyB;
     struct Actor *bodyA;
-    register s32 ratio asm("r2");
-    s32 motX;
-    s32 motY;
-    s32 arrived;
-    s32 progress;
     s32 tileX;
     s32 tileY;
     s32 tileZ;
@@ -1065,19 +1005,7 @@ void hero_pair_meet(struct Actor *body)
     hero = gWorld->slots[HERO_SLOT_B];
     bodyB = &hero->body;
     step_motion(bodyB);
-    motX = hero->body.dhStep;
-    motY = hero->body.ground;
-    ratio = DIV(motY << 14, motX);
-    if (hero->body.timer <= ratio)
-    {
-        progress = hero->body.progress;
-        arrived = 1;
-        if (progress >= ratio)
-            goto check;
-    }
-    arrived = 0;
-check:
-    if (arrived)
+    if (arc_mark_reached(bodyB))
     {
         if (ACTOR_ACTIVE(bodyB))
         {

@@ -446,27 +446,10 @@ void hero_a_wait_reach_rate(struct Actor *body)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    u32 arcSpeed;
-    u32 arcPeak;
-    register s32 peak asm("r2");
-    u32 passedPeak;
     s32 progress;
 
     step_motion(body_a);
-    arcSpeed = hero_a->body.dhStep;
-    arcPeak = hero_a->body.ground;
-    peak = DIV(arcPeak << 14, arcSpeed);
-    // The peak lies between the progress before this step and the progress after it.
-    if (body_a->timer <= peak)
-    {
-        progress = body_a->progress;
-        passedPeak = 1;
-        if (progress >= peak)
-            goto done;
-    }
-    passedPeak = 0;
-done:
-    if (passedPeak != 0)
+    if (arc_mark_reached(body_a))
     {
         set_slot_value(0x62, -1); /* plays sound 0x62 */
         if (ACTOR_ACTIVE(body_a))
@@ -630,7 +613,7 @@ void hero_a_step_reach_input(struct Actor *body)
         }
     }
 
-    if (step_reached_exit(body_a, lead10))
+    if (step_reached(body_a, lead10))
     {
         set_cur_flags_both(0x40000000);
         body_b->sprite->flags.bits.hold = 0;
