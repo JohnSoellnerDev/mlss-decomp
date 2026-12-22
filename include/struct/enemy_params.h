@@ -11,6 +11,9 @@
 /* The parameters of the field enemies' behaviours in the ROM (FieldObjAi.rec): one struct per species.
  * The four entries of an array belong to the four moods in FieldObjAi.index. */
 
+/* One of the first `count` values of an array of the parameters, by chance */
+#define RANDOM_OF(values, count) (*((values) + RANDOM(count)))
+
 /* Where in the parameters enemy_load_wander and the like start, in u16 */
 #define PARAM_INDEX(type, member) (OFFSET_OF(type, member) / 2)
 

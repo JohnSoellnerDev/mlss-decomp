@@ -37,7 +37,7 @@ void blooper_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     sensor = enemy->ai.sensor;
     enemy->ai.index = RANDOM(4);
     speed = *(wander->speed + enemy->ai.index);
-    kick = *(wander->length + RANDOM(2));
+    kick = RANDOM_OF(wander->length, 2);
     rise = sensor->flyHeight;
     enemy_wander_to(room, enemy, enemy_target_bro(room), kick, speed, wander->stepXChance,
                     wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
@@ -121,7 +121,6 @@ void blooper_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     speed = *(rec->hopSpeed + enemy->ai.index);
     scale = *(rec->hopLength + enemy->ai.index);
     rise = sensor->flyHeight;
-    /* owner->party[...] */
     bro = enemy_target_bro(room);
     dx = bro->posX - enemy->posX;
     dy = bro->posY - enemy->posY;
@@ -217,7 +216,7 @@ void drifter_check_reach(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     }
     else
     {
-        bro = *(room->entries + activeSlot);
+        bro = room_entry(room, activeSlot);
         box[0] = *sensor * 0x10 - 0x20;
         sensor++;
         box[3] = *sensor * 0x10 - 0x20;
@@ -291,8 +290,7 @@ void drifter_sink_unused(struct Room *room, struct FieldObj *enemy, EnemyFn *han
         enemy->ai.broInReach = 0;
         return;
     }
-    /* owner->party[broIdx] */
-    bro = *(room->entries + broIdx);
+    bro = room_entry(room, broIdx);
     if (enemy->posZ + enemy->zOffset > bro->posZ + bro->zOffset + 0x2D00)
     {
         return;
@@ -339,7 +337,7 @@ void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, Enemy
         s32 scale;
         s32 zTarget;
 
-        bro = *(room->entries + idx);
+        bro = room_entry(room, idx);
         dx = bro->posX - enemy->posX;
         dy = bro->posY - enemy->posY;
         scale = SQRT(dx * dx + dy * dy + 0x2D900000) / 0x100;
@@ -379,7 +377,7 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
          room->entries[1]->action == BRO_SWIM) &&
         find_active_entry(room, &slot) != 0)
     {
-        bro = *(room->entries + slot);
+        bro = room_entry(room, slot);
         pixX = enemy->posX / 0x100;
         pixY = enemy->posY / 0x100;
         box[0] = pixX - sensor[0] * 0x10;

@@ -27,8 +27,8 @@ static inline struct FieldObj *enemy_target_bro(struct Room *room)
     u8 found;
 
     if (find_active_entry(room, &found) != 0)
-        return *(room->entries + found);
-    return *(room->entries + room->playerSteers);
+        return room_entry(room, found);
+    return room_entry(room, room->playerSteers);
 }
 
 u8 point_in_box(s16 *bounds, struct FieldObj *obj, s32 zMaxIn, s32 zMinIn);

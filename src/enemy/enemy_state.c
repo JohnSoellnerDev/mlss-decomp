@@ -141,7 +141,7 @@ void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, EnemyFn
     {
         member = room->leader;
     }
-    bro = *(room->entries + member);
+    bro = room_entry(room, member);
     switch (OBJ_ANIM_DIR(enemy))
     {
     case 0:
@@ -264,7 +264,7 @@ void laser_snifit_align(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
         enemy_walk_step(enemy);
         if (find_active_entry(room, &heroSlot) == 0)
             heroSlot = room->leader;
-        bro = *(room->entries + heroSlot);
+        bro = room_entry(room, heroSlot);
         switch (OBJ_ANIM_DIR(enemy))
         {
         case 0:

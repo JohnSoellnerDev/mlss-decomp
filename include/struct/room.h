@@ -426,6 +426,11 @@ struct Room
     struct FieldScript *sideScript; /* runs the side thread */
 };
 
+static inline struct FieldObj *room_entry(struct Room *room, s32 index)
+{
+    return *(room->entries + index);
+}
+
 /* A byte of the room, for code that handles several of its bit fields at once */
 #define ROOM_BYTE(room, offset) (((u8 *)(room))[offset])
 

@@ -34,7 +34,7 @@
         {                                                  \
             index = box->entry;                            \
         }                                                  \
-        target = *(room->entries + index);                 \
+        target = room_entry(room, index);                  \
     }
 
 // Tests whether obj is inside the slot's zone box, then whether it overlaps the oriented
@@ -96,11 +96,11 @@ u8 zone_hit_box_full(struct Room *room, struct ScriptWatch *watch)
 
             activeIdx = leadIdx;
         }
-        entry = *(room->entries + activeIdx);
+        entry = room_entry(room, activeIdx);
     }
     else
     {
-        entry = *(room->entries + box->entry);
+        entry = room_entry(room, box->entry);
     }
     if (point_in_box(box->box, entry, 0x7FFF, 0) == 0)
     {
@@ -262,7 +262,7 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
 
     select = ROOM_BYTE(room, 0x208);
     sel = (select << 29) >> 31;
-    entry = *(room->entries + sel);
+    entry = room_entry(room, sel);
     if ((entry->active & entry->u.bro.meetsEnemies & entry->solidToObjs) == 0)
     {
         slot = room->entries;

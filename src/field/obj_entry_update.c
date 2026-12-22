@@ -881,7 +881,6 @@ void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
     allDirsDrawn = entry.allDirsDrawn;
     if (dirMode != 0)
     {
-        // Split frame into the group's first record and the direction (four-direction ones doubled).
         if (allDirsDrawn == 0)
         {
             if (dirMode == 1)
