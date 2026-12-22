@@ -530,7 +530,7 @@ void room_change_room(struct Room *obj, u16 id, u16 walkIn, u8 dir, s32 x, s32 y
     DESTROY_AND_CLEAR(obj->entryTask, trigger_task_destroy)
     DESTROY_AND_CLEAR(obj->oamTask, task_remove)
     field_script_free_text(obj->script);
-    text_window_close();
+    text_system_close();
     DESTROY_AND_CLEAR(obj->gradient, map_gradient_destroy)
     DESTROY_AND_CLEAR(obj->fader, menu_obj_free)
     DESTROY_AND_CLEAR(obj->ringWipe, ring_wipe_destroy)

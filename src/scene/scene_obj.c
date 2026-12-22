@@ -441,7 +441,7 @@ void room_step(struct Room *obj)
     case ROOM_LOAD_TEXT:
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
-        text_window_open();
+        text_system_open();
         obj->task.state = ROOM_LOAD_FADER;
         break;
     case ROOM_LOAD_FADER:

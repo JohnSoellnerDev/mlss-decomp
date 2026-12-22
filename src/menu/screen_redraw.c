@@ -703,12 +703,12 @@ void screen_pending_redraw(struct PauseMenu *screen)
         else if (step == 2)
         {
             MEM_FILL(0, screen->textA, 0xA20);
-            free_list_move(screen->textHeap, (u32)(screen->textA - TEXT_VRAM_BASE(screen)));
+            tile_heap_free(screen->textHeap, (u32)(screen->textA - TEXT_VRAM_BASE(screen)));
             MEM_FILL(0, screen->textMap, 0x800);
         }
         else if (step == 3)
         {
-            screen->textA = (u8 *)free_list_alloc(screen->textHeap, 0xA20) + TEXT_VRAM_BASE(screen);
+            screen->textA = (u8 *)tile_heap_alloc(screen->textHeap, 0xA20) + TEXT_VRAM_BASE(screen);
             MEM_FILL(0, screen->textA, 0xA20);
             MEM_FILL(0, screen->textA - TEXT_VRAM_BASE(screen), 0xA20);
             fill_tile_rect(screen->textMap, 0x10, 0x88, 0x1B, 3,
@@ -721,12 +721,12 @@ void screen_pending_redraw(struct PauseMenu *screen)
         if (screen->redraw == 2)
         {
             MEM_FILL(0, screen->textB, 0x1440);
-            free_list_move(screen->textHeap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
+            tile_heap_free(screen->textHeap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
             fill_tile_rect(screen->textMap, 0x30, 8, 0x12, 9, 0, 0);
         }
         else if (screen->redraw == 3)
         {
-            screen->textB = (u8 *)free_list_alloc(screen->textHeap, 0x1440) + TEXT_VRAM_BASE(screen);
+            screen->textB = (u8 *)tile_heap_alloc(screen->textHeap, 0x1440) + TEXT_VRAM_BASE(screen);
             MEM_FILL(0, screen->textB, 0x1440);
             MEM_FILL(0, screen->textB - TEXT_VRAM_BASE(screen), 0x1440);
             fill_tile_rect(screen->textMap, 0x30, 8, 0x12, 9,
@@ -831,19 +831,19 @@ void screen_pending_redraw(struct PauseMenu *screen)
         else if (step == 2)
         {
             MEM_FILL(0, screen->textA, 0xA20);
-            free_list_move(screen->textHeap, (u32)(screen->textA - TEXT_VRAM_BASE(screen)));
+            tile_heap_free(screen->textHeap, (u32)(screen->textA - TEXT_VRAM_BASE(screen)));
             MEM_FILL(0, screen->textB, 0x1440);
-            free_list_move(screen->textHeap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
+            tile_heap_free(screen->textHeap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
             MEM_FILL(0, screen->textMap, 0x800);
         }
         else if (step == 3)
         {
-            screen->textA = (u8 *)free_list_alloc(screen->textHeap, 0xA20) + TEXT_VRAM_BASE(screen);
+            screen->textA = (u8 *)tile_heap_alloc(screen->textHeap, 0xA20) + TEXT_VRAM_BASE(screen);
             MEM_FILL(0, screen->textA, 0xA20);
             MEM_FILL(0, screen->textA - TEXT_VRAM_BASE(screen), 0xA20);
             fill_tile_rect(screen->textMap, 0x10, 0x88, 0x1B, 3,
                            vram_tile_index((u32)(screen->textA - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
-            screen->textB = (u8 *)free_list_alloc(screen->textHeap, 0x1440) + TEXT_VRAM_BASE(screen);
+            screen->textB = (u8 *)tile_heap_alloc(screen->textHeap, 0x1440) + TEXT_VRAM_BASE(screen);
             MEM_FILL(0, screen->textB, 0x1440);
             MEM_FILL(0, screen->textB - TEXT_VRAM_BASE(screen), 0x1440);
             fill_tile_rect(screen->textMap, 0x30, 8, 0x12, 9,
@@ -867,20 +867,20 @@ void screen_pending_redraw(struct PauseMenu *screen)
         if (step == 2)
         {
             MEM_FILL(0, screen->textB, 0x1980);
-            free_list_move(screen->textHeap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
+            tile_heap_free(screen->textHeap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
             fill_tile_rect(screen->textMap, 0x58, 0, 0x11, 0xC, 0, 0);
             MEM_FILL(0, screen->textC, 0x680);
-            free_list_move(screen->textHeap, (u32)(screen->textC - TEXT_VRAM_BASE(screen)));
+            tile_heap_free(screen->textHeap, (u32)(screen->textC - TEXT_VRAM_BASE(screen)));
             fill_tile_rect(screen->textMap, 0x10, 0x78, 0x1A, 2, 0, 0);
         }
         else if (step == 3)
         {
-            screen->textB = (u8 *)free_list_alloc(screen->textHeap, 0x1980) + TEXT_VRAM_BASE(screen);
+            screen->textB = (u8 *)tile_heap_alloc(screen->textHeap, 0x1980) + TEXT_VRAM_BASE(screen);
             MEM_FILL(0, screen->textB, 0x1980);
             MEM_FILL(0, screen->textB - TEXT_VRAM_BASE(screen), 0x1980);
             fill_tile_rect(screen->textMap, 0x58, 0, 0x11, 0xC,
                            vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
-            screen->textC = (u8 *)free_list_alloc(screen->textHeap, 0x680) + TEXT_VRAM_BASE(screen);
+            screen->textC = (u8 *)tile_heap_alloc(screen->textHeap, 0x680) + TEXT_VRAM_BASE(screen);
             MEM_FILL(0, screen->textC, 0x680);
             MEM_FILL(0, screen->textC - TEXT_VRAM_BASE(screen), 0x680);
             fill_tile_rect(screen->textMap, 0x10, 0x78, 0x1A, 2,
@@ -1073,26 +1073,26 @@ void screen_pending_redraw(struct PauseMenu *screen)
         else if (step == 2)
         {
             MEM_FILL(0, screen->textA, 0xA20);
-            free_list_move(screen->textHeap, (u32)(screen->textA - TEXT_VRAM_BASE(screen)));
+            tile_heap_free(screen->textHeap, (u32)(screen->textA - TEXT_VRAM_BASE(screen)));
             MEM_FILL(0, screen->textB, 0x1980);
-            free_list_move(screen->textHeap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
+            tile_heap_free(screen->textHeap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
             MEM_FILL(0, screen->textC, 0x680);
-            free_list_move(screen->textHeap, (u32)(screen->textC - TEXT_VRAM_BASE(screen)));
+            tile_heap_free(screen->textHeap, (u32)(screen->textC - TEXT_VRAM_BASE(screen)));
             MEM_FILL(0, screen->textMap, 0x800);
         }
         else if (step == 3)
         {
-            screen->textA = (u8 *)free_list_alloc(screen->textHeap, 0xA20) + TEXT_VRAM_BASE(screen);
+            screen->textA = (u8 *)tile_heap_alloc(screen->textHeap, 0xA20) + TEXT_VRAM_BASE(screen);
             MEM_FILL(0, screen->textA, 0xA20);
             MEM_FILL(0, screen->textA - TEXT_VRAM_BASE(screen), 0xA20);
             fill_tile_rect(screen->textMap, 0x10, 0x88, 0x1B, 3,
                            vram_tile_index((u32)(screen->textA - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
-            screen->textB = (u8 *)free_list_alloc(screen->textHeap, 0x1980) + TEXT_VRAM_BASE(screen);
+            screen->textB = (u8 *)tile_heap_alloc(screen->textHeap, 0x1980) + TEXT_VRAM_BASE(screen);
             MEM_FILL(0, screen->textB, 0x1980);
             MEM_FILL(0, screen->textB - TEXT_VRAM_BASE(screen), 0x1980);
             fill_tile_rect(screen->textMap, 0x58, 0, 0x11, 0xC,
                            vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
-            screen->textC = (u8 *)free_list_alloc(screen->textHeap, 0x680) + TEXT_VRAM_BASE(screen);
+            screen->textC = (u8 *)tile_heap_alloc(screen->textHeap, 0x680) + TEXT_VRAM_BASE(screen);
             MEM_FILL(0, screen->textC, 0x680);
             MEM_FILL(0, screen->textC - TEXT_VRAM_BASE(screen), 0x680);
             fill_tile_rect(screen->textMap, 0x10, 0x78, 0x1A, 2,
@@ -1113,12 +1113,12 @@ void screen_pending_redraw(struct PauseMenu *screen)
         if (screen->redraw == 2)
         {
             MEM_FILL(0, screen->textB, 0xB40);
-            free_list_move(screen->textHeap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
+            tile_heap_free(screen->textHeap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
             fill_tile_rect(screen->textMap, 8, 0x58, 0xF, 6, 0, 0);
         }
         else if (screen->redraw == 3)
         {
-            screen->textB = (u8 *)free_list_alloc(screen->textHeap, 0xB40) + TEXT_VRAM_BASE(screen);
+            screen->textB = (u8 *)tile_heap_alloc(screen->textHeap, 0xB40) + TEXT_VRAM_BASE(screen);
             MEM_FILL(0, screen->textB, 0xB40);
             MEM_FILL(0, screen->textB - TEXT_VRAM_BASE(screen), 0xB40);
             fill_tile_rect(screen->textMap, 8, 0x58, 0xF, 6,
@@ -1152,19 +1152,19 @@ void screen_pending_redraw(struct PauseMenu *screen)
         else if (step == 2)
         {
             MEM_FILL(0, screen->textA, 0xA20);
-            free_list_move(screen->textHeap, (u32)(screen->textA - TEXT_VRAM_BASE(screen)));
+            tile_heap_free(screen->textHeap, (u32)(screen->textA - TEXT_VRAM_BASE(screen)));
             MEM_FILL(0, screen->textB, 0xB40);
-            free_list_move(screen->textHeap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
+            tile_heap_free(screen->textHeap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
             MEM_FILL(0, screen->textMap, 0x800);
         }
         else if (step == 3)
         {
-            screen->textA = (u8 *)free_list_alloc(screen->textHeap, 0xA20) + TEXT_VRAM_BASE(screen);
+            screen->textA = (u8 *)tile_heap_alloc(screen->textHeap, 0xA20) + TEXT_VRAM_BASE(screen);
             MEM_FILL(0, screen->textA, 0xA20);
             MEM_FILL(0, screen->textA - TEXT_VRAM_BASE(screen), 0xA20);
             fill_tile_rect(screen->textMap, 0x10, 0x88, 0x1B, 3,
                            vram_tile_index((u32)(screen->textA - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
-            screen->textB = (u8 *)free_list_alloc(screen->textHeap, 0xB40) + TEXT_VRAM_BASE(screen);
+            screen->textB = (u8 *)tile_heap_alloc(screen->textHeap, 0xB40) + TEXT_VRAM_BASE(screen);
             MEM_FILL(0, screen->textB, 0xB40);
             MEM_FILL(0, screen->textB - TEXT_VRAM_BASE(screen), 0xB40);
             fill_tile_rect(screen->textMap, 8, 0x58, 0xF, 6,

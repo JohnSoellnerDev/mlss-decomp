@@ -62,7 +62,7 @@ u32 cmd_world_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd);
 u32 cmd_set_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd);
 u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd);
 u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd);
-u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void *unused2, u32 *data);
+u32 draw_list_item(struct BattleScript *owner, struct TextLayer *unused1, void *unused2, u32 *data);
 u32 cmd_spawn_item(struct BattleScript *owner, void *unused, s32 *args);
 void refresh_slot_view(void *unused0, s16 idx);
 void slot_apply_anim(void *unused0, s16 idx);

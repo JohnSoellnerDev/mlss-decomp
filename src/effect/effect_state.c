@@ -108,7 +108,7 @@ struct VarDirCmd
     u32 to;
 };
 
-extern const u8 gHeapTagFieldTextSprites[];
+extern const u8 gHeapTagFieldEmotes[];
 extern const struct TaskDesc gFieldScriptClass;
 extern const ScriptCondition gScriptConditions[];
 extern const u8 gHeapTagFieldText[];
@@ -133,7 +133,7 @@ s8 cmd_show_speech_box(struct ScriptTask *owner, void *unused, u32 *args)
     speaker = SCRIPT_ROOM(owner)->entries[args[1]];
     room_entry_screen_pos(SCRIPT_ROOM(owner), args[1], &boxX, &boxY);
     tailX = boxX;
-    boxH = gTextWidthTable[(u8)args[2]];
+    boxH = gTextBoxHeights[(u8)args[2]];
     flags = SPEECH_BOX_FLAGS(args[3]);
     SPEECH_BOX_FIT_ROWS(boxH, flags);
     if ((flags & SPEECH_BOX_SIDE) == 0)
@@ -174,17 +174,17 @@ s8 cmd_show_slot_sprite(struct ScriptTask *owner, void *unused, u32 *args)
     }
     if (args[5] == 0xFF)
     {
-        args[5] = gClaimKindTable[args[1]];
+        args[5] = gEmoteDurations[args[1]];
     }
-    slot = claim_table_slot(gFieldTextSprites, args[0], args[1], args[2], args[3], args[4], args[5]);
+    slot = emote_show(gFieldEmotes, args[0], args[1], args[2], args[3], args[4], args[5]);
     /* 0x3F: no free slot */
     if (slot != 0x3F)
     {
-        struct SlotEntry *entry = &gFieldTextSprites->entries[slot];
+        struct Emote *entry = &gFieldEmotes->entries[slot];
 
         entry->offsetX = offsetX;
         entry->offsetY = offsetY;
-        update_slot_bounds(gFieldTextSprites, slot);
+        emote_place(gFieldEmotes, slot);
     }
     return 1;
 }
@@ -580,16 +580,16 @@ s8 cmd_start_watch(struct ScriptTask *owner, struct FieldObj *obj, struct Script
 }
 
 /* Runs commands of a thread until one of them yields, or the script is over (cmd and done are scratch variables) */
-#define RUN_SCRIPT_THREAD(owner, thread, cmd, done)                                                       \
-    done = field_script_next_command(owner, NULL, thread);                                                \
-    while (done == 0)                                                                                     \
-    {                                                                                                     \
-        decode_stream_run(thread, cmd, gGameVars, gFieldScript->vars, gGameVars->roomFlags, (u32 *)done); \
-        if ((u8)field_script_run_command(owner, NULL, thread, cmd) == 0)                                  \
-        {                                                                                                 \
-            break;                                                                                        \
-        }                                                                                                 \
-        done = field_script_next_command(owner, NULL, thread);                                            \
+#define RUN_SCRIPT_THREAD(owner, thread, cmd, done)                                                          \
+    done = field_script_next_command(owner, NULL, thread);                                                   \
+    while (done == 0)                                                                                        \
+    {                                                                                                        \
+        script_fetch_command(thread, cmd, gGameVars, gFieldScript->vars, gGameVars->roomFlags, (u32 *)done); \
+        if ((u8)field_script_run_command(owner, NULL, thread, cmd) == 0)                                     \
+        {                                                                                                    \
+            break;                                                                                           \
+        }                                                                                                    \
+        done = field_script_next_command(owner, NULL, thread);                                               \
     }
 
 /* Runs the side thread for one frame. While it waits for the camera, it keeps scrolling the camera
@@ -661,7 +661,7 @@ struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, 
     gGameVars->cmdFirstArg = gTextHalfPtrs[SCRIPT_COMMANDS_FIELD];
 
     gFieldText = NULL;
-    gFieldTextSprites = NULL;
+    gFieldEmotes = NULL;
     gScreenTimer->x = gScreenTimer->y = 0;
     return script;
 }
@@ -702,10 +702,10 @@ void field_script_update(struct FieldScript *script)
     update_owner_objects(script->base);
     field_script_step_shake(script);
     field_script_step_motions(script);
-    if (gFieldText->obj->visibleSlots != 0)
+    if (gFieldText->state->openBoxes != 0)
     {
-        gFieldText->obj->visibleSlots = text_layer_step(gFieldText);
-        update_box_and_scroll(gFieldText);
+        gFieldText->state->openBoxes = text_layer_update(gFieldText);
+        text_layer_scroll_step(gFieldText);
     }
 }
 
@@ -714,13 +714,13 @@ void field_script_update(struct FieldScript *script)
 void field_script_show_window(u32 unused, u16 y, u8 *text, u16 width)
 {
     s32 top = y;
-    u16 lines = gTextWidthTable[0];
+    u16 lines = gTextBoxHeights[0];
     s32 x;
     const u8 *pal;
 
     if (width == 0)
     {
-        width = (((text_run_layout(gFieldText, text, 0) >> 16) & 0xFF) + 7) >> 3;
+        width = (((text_box_text_size(gFieldText, text, 0) >> 16) & 0xFF) + 7) >> 3;
     }
     x = 0x70 - (width + 2) * 4;
     if (x < 0)
@@ -739,42 +739,42 @@ void field_script_show_window(u32 unused, u16 y, u8 *text, u16 width)
     {
         top = 0x94 - lines * 8;
     }
-    pal = gRomPaletteStatus;
+    pal = gTextPalettes;
     if (gSys.gbPlayer != 0)
     {
         pal += 0x20;
     }
     CpuFastCopy(pal, BG_PALETTE(15), 0x20);
     gSys.bgPalDirty |= 0x8000;
-    draw_text_box(gFieldText, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
+    text_box_open_text(gFieldText, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
 }
 
 /* Counts down the sprites shown over the text box and keeps those that follow an entity above its head. */
 void field_script_update_sprites(struct FieldScript *script)
 {
-    struct SlotEntry *slot;
+    struct Emote *slot;
     s16 i;
     s32 x;
     s32 y;
     u8 idx;
 
     i = 0;
-    slot = gFieldTextSprites->entries;
-    for (; i < SLOT_TABLE_COUNT; i++, slot++)
+    slot = gFieldEmotes->entries;
+    for (; i < EMOTE_COUNT; i++, slot++)
     {
-        if (slot_countdown(gFieldTextSprites, (idx = i)) != 0)
+        if (emote_countdown(gFieldEmotes, (idx = i)) != 0)
         {
             if (slot->follow != 0)
             {
                 struct Room *room = SCRIPT_ROOM(script->base);
-                struct FieldObj *obj = room->entries[slot->objIndex];
+                struct FieldObj *obj = room->entries[slot->entity];
 
-                room_entry_screen_pos(room, slot->objIndex, &x, &y);
+                room_entry_screen_pos(room, slot->entity, &x, &y);
                 y = y - obj->spriteHeight;
                 slot->offsetX = x;
                 slot->offsetY = y;
             }
-            update_slot_bounds(gFieldTextSprites, idx);
+            emote_place(gFieldEmotes, idx);
         }
     }
 }
@@ -878,16 +878,15 @@ void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charO
     REG_BUF_BG0HOFS = zero = 0;
     REG_BUF_BG0VOFS = zero;
     REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | (((charOfs >> 14) & 3) << 2);
-    gFieldText = init_text_obj(heap_new(sizeof(struct TextHolder), 0, gHeapTagFieldText, zero),
-                               0x06000020 + charOfs, 0x4AE0, 6);
+    gFieldText = text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagFieldText, zero),
+                                 0x06000020 + charOfs, 0x4AE0, 6);
     MEM_FILL(0x01800180, (void *)(0x06000000 + screenOfs), 0x800);
     MEM_FILL(0, (void *)(0x06000000 + charOfs), 0x20);
     mapBuf = heap_alloc_block(1, 0x800, gHeapTagFieldTextMap);
     gFieldScript->mapBuf = mapBuf;
     MEM_FILL(0x01800180, mapBuf, 0x800);
-    flags_vars_setup_bg_layer(gFieldText, 0, 0xF, gFieldScript->mapBuf, 2, 0x180,
-                              &state->vars[SCRIPT_VAR(52)], (u16 *)&state->vars[SCRIPT_VAR(50)],
-                              &state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)]);
+    text_layer_set_bg(gFieldText, 0, 0xF, gFieldScript->mapBuf, 2, 0x180, &state->vars[SCRIPT_VAR(52)],
+                      (u16 *)&state->vars[SCRIPT_VAR(50)], &state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)]);
 }
 
 /* Clears the state of the scripts for a new room, except for the side thread. */
@@ -1170,13 +1169,13 @@ void field_script_free_text(struct FieldScript *script)
     gFieldScript->mapBuf = NULL;
     if (gFieldText != NULL)
     {
-        release_obj_parts(gFieldText, 3);
+        text_layer_destroy(gFieldText, 3);
         gFieldText = NULL;
     }
-    if (gFieldTextSprites != NULL)
+    if (gFieldEmotes != NULL)
     {
-        free_ptr_pair((void **)gFieldTextSprites, 3);
-        gFieldTextSprites = NULL;
+        emotes_destroy((void **)gFieldEmotes, 3);
+        gFieldEmotes = NULL;
     }
 }
 
@@ -1186,7 +1185,7 @@ void field_script_init_sprites(struct FieldScript *script, u16 timerTile, u8 tim
 {
     gScreenTimer->tile = timerTile;
     gScreenTimer->palette = timerPalette;
-    gFieldTextSprites = init_slot_table(heap_new(sizeof(struct SlotTable), 0, gHeapTagFieldTextSprites, 0));
+    gFieldEmotes = emotes_init(heap_new(sizeof(struct Emotes), 0, gHeapTagFieldEmotes, 0));
 }
 
 /* Ends what entry idx of the room is doing for its script and starts script `pc` in its thread. */
@@ -1236,8 +1235,8 @@ void field_script_start_event(struct FieldScript *script, u32 pc, u8 arg, u16 sc
 /* Removes the field's message (text box 4) from the screen. */
 void field_script_clear_text_box(struct FieldScript *script)
 {
-    clear_slot_rect(gFieldText, 4);
-    copy_map_rects(gFieldText, 0x10);
+    text_box_close(gFieldText, 4);
+    text_layer_copy_maps(gFieldText, 0x10);
 }
 
 /* Destructor of the field's script task. flags bit 1: destroy its virtual base too, bit 0: free it. See
@@ -1258,7 +1257,7 @@ void field_script_destroy(struct FieldScript *script, u32 flags)
         *(u16 *)(copy + 8) = (u8 *)script - taskStart + gFieldScriptClass.thisOffset;
     }
 
-    text_window_close();
+    text_system_close();
     heap_free(gFieldScript);
     if (flags & 2)
     {

@@ -5,7 +5,7 @@
 
 struct MenuScript;
 struct ScriptThread;
-struct TextHolder;
+struct TextLayer;
 struct TileHeap;
 
 /* Script owner: its per-frame step, script records and record commands, and create/destroy. */
@@ -27,7 +27,7 @@ u32 cmd_slot_field(struct MenuScript *owner, void *unused, u32 *args);
 u32 cmd_place_object(struct MenuScript *owner, struct ScriptThread *thread, u32 *args);
 u32 cmd_start_move_list(struct MenuScript *owner, struct ScriptThread *thread, s32 *data);
 u32 cmd_set_position(struct MenuScript *owner, void *unused, u32 *data);
-u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void *unused2, u32 *args);
+u32 cmd_place_sprite(struct MenuScript *owner, struct TextLayer *unused1, void *unused2, u32 *args);
 u32 cmd_aux_entry(struct MenuScript *owner, void *unused, u32 *data);
 u32 cmd_latch_when_ready(struct MenuScript *owner, struct ScriptThread *thread);
 u32 cmd_list_toggle(struct MenuScript *owner, void *unused, u32 *args);

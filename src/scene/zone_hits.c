@@ -140,7 +140,7 @@ u32 zone_facing_entry(struct Room *room, struct ScriptWatch *watch)
     u32 dir;
 
     FIND_BOX_TARGET(member, room, watch, box);
-    angle = angle_of_vector16(obj->posX - member->posX, obj->posY - member->posY);
+    angle = vector_angle(obj->posX - member->posX, obj->posY - member->posY);
     octant = angle >> 13;
     switch (octant)
     {

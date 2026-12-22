@@ -67,10 +67,10 @@ extern u16 *gGradientColors;
 extern u16 *gGradientLines;
 extern struct SplinePath *gActorSplinePath;
 extern u8 *gTileShiftCodeRam;
-extern struct TextCursor *gTextBoxState;
-extern struct TextInsert *gTextInsertState;
-extern struct SlotTable *gFieldTextSprites;
-extern struct TextHolder *gFieldText;
+extern struct TextCursor *gTextCursor;
+extern struct TextInsert *gTextInsert;
+extern struct Emotes *gFieldEmotes;
+extern struct TextLayer *gFieldText;
 extern struct FieldScriptState *gFieldScript;
 extern struct World *gWorld;
 extern struct BattleWork *gWorkBuf;
@@ -135,11 +135,11 @@ extern const u8 gFrameAttrTable[];
 #define OBJ_ANIM_DIR(obj) gFrameAttrTable[((obj)->dirMode << 4) + (obj)->dir + 8]
 extern const struct AreaEntry gAreaEntryTable[];
 extern const struct MapChangeSet gMapChanges[];
-extern const u8 gRomPaletteStatus[];
-extern u8 gClaimKindTable[];
-extern const u16 gTextModeTable[];
-extern const u8 gHeightTable[];
-extern const u16 gTextWidthTable[]; /* text box height in tiles, by box size */
+extern const u8 gTextPalettes[];
+extern u8 gEmoteDurations[];
+extern const u16 gTextSounds[];
+extern const u8 gTextBoxTopGaps[];
+extern const u16 gTextBoxHeights[]; /* text box height in tiles, by box size */
 extern const struct LevelExp gLevelExpTable[2][99];
 extern const struct ItemEntry gItemTable[];
 extern const struct SymbolEntry gSymbolTable[];

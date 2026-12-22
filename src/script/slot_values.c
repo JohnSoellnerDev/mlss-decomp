@@ -730,10 +730,10 @@ void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
 u32 ring_find_entry(struct BattleScript *script, struct ScriptThread *thread, u32 *keyPtr)
 {
     s16 count = 0;
-    struct SlotEntry *entry = script->slotTable->entries;
+    struct Emote *entry = script->emotes->entries;
     do
     {
-        if (entry->inUse != 0 && (entry->objIndex == *keyPtr || *keyPtr == 0x3F))
+        if (entry->inUse != 0 && (entry->entity == *keyPtr || *keyPtr == 0x3F))
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -749,14 +749,14 @@ u32 ring_find_entry(struct BattleScript *script, struct ScriptThread *thread, u3
 u32 ring_release_key(struct BattleScript *script, void *unused1, u32 *key)
 {
     s16 count = 0;
-    struct SlotEntry *entry = script->slotTable->entries;
+    struct Emote *entry = script->emotes->entries;
     do
     {
-        if (entry->inUse != 0 && entry->objIndex == *key)
+        if (entry->inUse != 0 && entry->entity == *key)
         {
             u8 off = count;
-            struct SlotEntry *hit = script->slotTable->entries + off;
-            sprite_hide(hit->obj);
+            struct Emote *hit = script->emotes->entries + off;
+            sprite_hide(hit->sprite);
             hit->inUse = 0;
             return 1;
         }

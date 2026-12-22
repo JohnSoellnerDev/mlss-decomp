@@ -36,7 +36,7 @@ enum TextAlign
 
 /* A text printer: reads a byte string from `text` and draws it glyph by glyph into a block of 4bpp tiles.
  * Command bytes are handled by text_run_command, control codes 0x01-0x1F by the handler
- * text_set_control_handler installs (text_stream_step). */
+ * text_set_control_handler installs (text_insert_command). */
 struct TextPrinter
 {
     u32 *tiles;

@@ -7,7 +7,7 @@ struct BattleScript;
 struct BattleThread;
 struct HeapOwner;
 struct ScriptThread;
-struct SlotTable;
+struct Emotes;
 struct TileHeap;
 
 /* Script commands on owner parts and slot nodes, with small text-entry and slot helpers. */
@@ -43,9 +43,9 @@ void owner_set_flags_1788(struct BattleScript *script, u32 mask);
 void owner_clear_slot_buffers(struct BattleScript *script, u8 idx);
 void reset_entry_part(struct BattleScript *script, u8 idx, u32 pc);
 void reset_root_params(struct BattleScript *script, u32 pc);
-void slot_place_sprite(struct SlotTable *table, u8 idx);
-u32 slot_countdown_step(struct SlotTable *table, u8 idx);
-void slot_detach_entry(struct SlotTable *table, u8 idx);
+void slot_place_sprite(struct Emotes *table, u8 idx);
+u32 slot_countdown_step(struct Emotes *table, u8 idx);
+void slot_detach_entry(struct Emotes *table, u8 idx);
 void heap_free_owner(struct HeapOwner *owner, u32 flags);
 
 #endif /* GUARD_SCRIPT_PART_CMDS_H */

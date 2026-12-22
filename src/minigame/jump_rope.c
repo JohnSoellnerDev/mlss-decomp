@@ -155,7 +155,7 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     u32 slot;
     u8 prio;
 
-    text_state_alloc();
+    text_insert_alloc();
     win->tilesBlock = NULL;
     win->frame.tiles = NULL;
     win->frame.frameTiles = heap_alloc_block(1, 0x120, gHeapTagWindowText);
@@ -184,7 +184,7 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     win->charBase = (u8 *)0x06000000 + charBlock * 0x4000;
     win->mapBase = (u16 *)(0x06000000 + screenBlock * 0x800);
     win->palette = BG_PALETTE(palette);
-    src = gRomPaletteStatus;
+    src = gTextPalettes;
     if (gSys.gbPlayer)
         src += 0x20;
     CpuFastCopy(src, win->palette, 0x20);
@@ -235,7 +235,7 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     zero = 0;
     cpu_fast_set(&zero, win->printerBlock, CPU_SET_SRC_FIXED | (size / 4 & 0x1FFFFF));
     text_printer_init(win->printerBlock, gDriverParams);
-    text_set_control_handler(text_stream_step);
+    text_set_control_handler(text_insert_command);
     codeSize = (u32)gCartTilesPack - (u32)frame_9slice_tiles;
     win->codeBlock = heap_alloc_block(0, codeSize + 3, gHeapTagWindowTiles);
     if (win->codeBlock == NULL)
@@ -683,7 +683,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 c = *win->printer.text;
                 win->printer.text++;
                 memcpy(&run, &win->printer, sizeof(run));
-                width = layout_text_run(run, 0) & 0xFFFF;
+                width = text_measure_pages(run, 0) & 0xFFFF;
                 x = 0;
                 switch (c)
                 {
@@ -968,7 +968,7 @@ void window_destroy(struct DialogWindow *win, u32 flags)
         heap_free(win->tilesBlock);
     if (win->frame.frameTiles != NULL)
         heap_free(win->frame.frameTiles);
-    text_state_free();
+    text_insert_free();
     if ((flags & 1) != 0)
         heap_delete(win);
 }

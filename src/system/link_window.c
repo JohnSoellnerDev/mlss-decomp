@@ -83,8 +83,8 @@ void session_free(void)
 {
     if (gSaveSlotCtl.bits.sessionOpen)
     {
-        free_var_block();
-        free_flag_block();
+        script_reader_free();
+        game_vars_free();
         screen_timer_close();
         CpuFill32(0, &gSaveSlotCtl, sizeof(gSaveSlotCtl));
         gSaveSlotCtl.bits.sessionOpen = 0;
@@ -96,8 +96,8 @@ void session_alloc(u32 unused)
     if (!gSaveSlotCtl.bits.sessionOpen)
     {
         screen_timer_open(1);
-        alloc_flag_block();
-        alloc_var_block();
+        game_vars_alloc();
+        script_reader_alloc();
         gSaveSlotCtl.bits.sessionOpen = 1;
     }
 }
@@ -105,9 +105,9 @@ void session_alloc(u32 unused)
 void session_restart(void)
 {
     session_free();
-    if (gTextBoxState != NULL)
+    if (gTextCursor != NULL)
     {
-        text_window_close();
+        text_system_close();
     }
     session_alloc(0);
 }

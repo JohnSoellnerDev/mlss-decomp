@@ -152,7 +152,7 @@ void tile_slot_alloc(struct TileWindow *win, u8 idx, u8 palette)
         }
         list = win->tileHeaps[sel];
         bytes = size << 5;
-        block = free_list_alloc(list, bytes);
+        block = tile_heap_alloc(list, bytes);
         slot->block = (u8 *)block;
         tile = ((block - 0x06004000) << 11) >> 16;
         MEM_FILL(0, (u8 *)block, bytes);
@@ -502,7 +502,7 @@ void tile_slot_release(struct TileWindow *win, u8 idx)
             {
                 return;
             }
-            free_list_move(win->tileHeaps[slot->map], (u32)block);
+            tile_heap_free(win->tileHeaps[slot->map], (u32)block);
         }
         else
         {
@@ -558,7 +558,7 @@ void tile_window_free_blocks(struct TileWindow *win)
         slot->allocated = 0;
         if (slot->spare != NULL)
         {
-            free_list_move(win->tileHeaps[slot->map], (u32)slot->spare);
+            tile_heap_free(win->tileHeaps[slot->map], (u32)slot->spare);
             slot->spare = NULL;
         }
     }

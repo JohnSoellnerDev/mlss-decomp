@@ -1456,7 +1456,7 @@ void file_select_update(struct FileSelect *obj)
     case FILE_SELECT_MAKE_TEXT:
         if (obj->step == 0)
         {
-            text_window_open();
+            text_system_open();
             obj->step = 1;
             break;
         }
@@ -1664,13 +1664,13 @@ void file_select_update(struct FileSelect *obj)
         if (file_select_fading(obj))
             break;
         MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
-        free_list_move(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
+        tile_heap_free(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
         MEM_FILL(0, obj->textMap, 0x800);
         BG_PALETTE(0)[0] = 0;
         gSys.bgPalDirty = 1;
         obj->keys->delay = obj->savedKeyDelay;
         obj->keys->interval = obj->savedKeyInterval;
-        text_window_close();
+        text_system_close();
         gUnpackMode = decompress_routine_tail;
         if (obj->action != SAVE_ACTION_NONE)
         {
@@ -2275,18 +2275,18 @@ void file_select_draw_text(struct FileSelect *obj)
     else if (mode == SAVE_FREE_TEXT)
     {
         MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
-        free_list_move(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
+        tile_heap_free(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
         MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
-        free_list_move(obj->tileHeap, (u32)(obj->areaTiles - TEXT_VRAM_BASE(obj)));
+        tile_heap_free(obj->tileHeap, (u32)(obj->areaTiles - TEXT_VRAM_BASE(obj)));
         MEM_FILL(0, obj->textMap, 0x800);
     }
     else if (mode == SAVE_ALLOC_TEXT)
     {
-        obj->boxTiles = (u8 *)free_list_alloc(obj->tileHeap, TEXT_BOX_SIZE) + TEXT_VRAM_BASE(obj);
+        obj->boxTiles = (u8 *)tile_heap_alloc(obj->tileHeap, TEXT_BOX_SIZE) + TEXT_VRAM_BASE(obj);
         MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
         fill_tile_rect(obj->textMap, 0x20, 0x20, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
                        vram_tile_index((u32)(obj->boxTiles - TEXT_VRAM_BASE(obj))) | 0xE000, 1);
-        obj->areaTiles = (u8 *)free_list_alloc(obj->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(obj);
+        obj->areaTiles = (u8 *)tile_heap_alloc(obj->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(obj);
         MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
         fill_tile_rect(obj->textMap, 0x20, 0x78, AREA_NAME_WIDTH, mode,
                        vram_tile_index((u32)(obj->areaTiles - TEXT_VRAM_BASE(obj))) | 0xE000, 1);
@@ -3722,18 +3722,18 @@ void save_menu_draw_text(struct SaveMenu *view)
     else if (mode == SAVE_MENU_FREE_TEXT)
     {
         MEM_FILL(0, view->boxTiles, TEXT_BOX_SIZE);
-        free_list_move(view->tileHeap, (u32)(view->boxTiles - TEXT_VRAM_BASE(view)));
+        tile_heap_free(view->tileHeap, (u32)(view->boxTiles - TEXT_VRAM_BASE(view)));
         MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
-        free_list_move(view->tileHeap, (u32)(view->areaTiles - TEXT_VRAM_BASE(view)));
+        tile_heap_free(view->tileHeap, (u32)(view->areaTiles - TEXT_VRAM_BASE(view)));
         MEM_FILL(0, view->map, 0x800);
     }
     else if (mode == SAVE_MENU_ALLOC_TEXT)
     {
-        view->boxTiles = (u8 *)free_list_alloc(view->tileHeap, TEXT_BOX_SIZE) + TEXT_VRAM_BASE(view);
+        view->boxTiles = (u8 *)tile_heap_alloc(view->tileHeap, TEXT_BOX_SIZE) + TEXT_VRAM_BASE(view);
         MEM_FILL(0, view->boxTiles, TEXT_BOX_SIZE);
         fill_tile_rect(view->map, 0x20, 0x20, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
                        vram_tile_index((u32)(view->boxTiles - TEXT_VRAM_BASE(view))) | 0xE000, 1);
-        view->areaTiles = (u8 *)free_list_alloc(view->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(view);
+        view->areaTiles = (u8 *)tile_heap_alloc(view->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(view);
         MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
         fill_tile_rect(view->map, 0x20, 0x78, AREA_NAME_WIDTH, 3,
                        vram_tile_index((u32)(view->areaTiles - TEXT_VRAM_BASE(view))) | 0xE000, 1);

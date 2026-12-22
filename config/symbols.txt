@@ -144,11 +144,11 @@
 03000FAC gLineScrollFirstCol ram
 03000FB0 gLineScrollColCount ram
 03000FB4 gTileShiftCodeRam ram
-03000FB8 gTextBoxState ram
-03000FBC gTextInsertState ram
+03000FB8 gTextCursor ram
+03000FBC gTextInsert ram
 03000FC0 gGameVars ram
-03000FC4 gVarBitsDecodeFn ram
-03000FC8 gFieldTextSprites ram
+03000FC4 gScriptReadBits ram
+03000FC8 gFieldEmotes ram
 03000FCC gFieldText ram
 03000FD0 gFieldScript ram
 03000FD4 gSideScript ram
@@ -3803,76 +3803,76 @@
 080E5FBC line_scroll_vblank thumb
 080E6038 free_engine_block thumb
 080E604C load_engine_block thumb
-080E60C8 init_text_obj thumb
-080E61A4 release_obj_parts thumb
-080E62DC flags_vars_setup_bg_layer thumb
-080E6408 draw_text_prim thumb
-080E67EC draw_text_box thumb
-080E6B98 text_layer_step thumb
-080E76A4 clear_active_slot_rects thumb
-080E77F4 clear_slot_rect thumb
-080E7954 copy_map_rects thumb
-080E7A0C set_box_and_flags thumb
-080E7C74 update_box_and_scroll thumb
-080E7EF4 emit_box_oam thumb
-080E82C0 emit_oam_entry thumb
-080E8384 draw_obj_dma_tiles thumb
-080E8648 upload_box_frame thumb
-080E8A64 dma_tile_upload thumb
-080E8CF8 set_obj_fields thumb
-080E8E00 slot_tile_upload_draw_obj_tiles thumb
-080E9020 init_slot_table thumb
-080E90B4 claim_table_slot thumb
-080E9180 layout_text_run thumb
-080E93C0 text_stream_step thumb
+080E60C8 text_layer_init thumb
+080E61A4 text_layer_destroy thumb
+080E62DC text_layer_set_bg thumb
+080E6408 text_box_open thumb
+080E67EC text_box_open_text thumb
+080E6B98 text_layer_update thumb
+080E76A4 text_layer_close_boxes thumb
+080E77F4 text_box_close thumb
+080E7954 text_layer_copy_maps thumb
+080E7A0C text_layer_scroll_start thumb
+080E7C74 text_layer_scroll_step thumb
+080E7EF4 text_cursor_draw thumb
+080E82C0 text_box_draw_pointer thumb
+080E8384 text_box_draw_speech_frame thumb
+080E8648 text_box_draw_shout_frame thumb
+080E8A64 text_box_draw_plaque_frame thumb
+080E8CF8 text_box_set_pointer thumb
+080E8E00 text_box_new_page thumb
+080E9020 emotes_init thumb
+080E90B4 emote_show thumb
+080E9180 text_measure_pages thumb
+080E93C0 text_insert_command thumb
 080E9464 format_decimal thumb
-080E955C text_copy_entry thumb
-080E95B0 text_state_free thumb
-080E95CC text_state_alloc thumb
-080E95FC text_window_close thumb
-080E9620 text_window_open thumb
-080E96B4 update_slot_bounds thumb
-080E96DC slot_countdown thumb
-080E971C slot_obj_clear thumb
-080E9738 free_ptr_pair thumb
-080E9758 slot_column thumb
-080E9774 text_mode_update thumb
-080E97F4 fill_tile_map_rect thumb
-080E98A8 text_window_extent_set thumb
-080E9908 fill_rect_88 thumb
-080E997C fill_rect_55_copy thumb
-080E99F0 fill_rect_55 thumb
-080E9A64 fill_rect_clear thumb
-080E9AA8 fill_rect_origin_pattern thumb
-080E9AE4 load_u32 thumb
-080E9AE8 text_run_layout thumb
-080E9B4C lang_table_pair thumb
-080E9B6C bump_record thumb
-080E9BC0 free_list_move thumb
-080E9C50 free_list_alloc thumb
-080E9CC0 free_text_pair thumb
-080E9CE8 build_record_chain thumb
-080E9DD0 angle_of_vector16 thumb
-080E9E30 party_field_bit_set thumb
-080E9EC4 party_field_bit_clear thumb
-080E9F50 decode_stream_run thumb
+080E955C copy_item_name thumb
+080E95B0 text_insert_free thumb
+080E95CC text_insert_alloc thumb
+080E95FC text_system_close thumb
+080E9620 text_system_open thumb
+080E96B4 emote_place thumb
+080E96DC emote_countdown thumb
+080E971C emote_hide thumb
+080E9738 emotes_destroy thumb
+080E9758 text_tile_number thumb
+080E9774 text_sound_update thumb
+080E97F4 text_box_map_tiles thumb
+080E98A8 text_box_mark_dirty thumb
+080E9908 text_box_fill_blue thumb
+080E997C text_box_fill_white_2 thumb
+080E99F0 text_box_fill_white thumb
+080E9A64 text_box_clear thumb
+080E9AA8 text_box_fill_buffer thumb
+080E9AE4 text_layer_heap thumb
+080E9AE8 text_box_text_size thumb
+080E9B4C lang_text_size thumb
+080E9B6C text_box_unpause thumb
+080E9BC0 tile_heap_free thumb
+080E9C50 tile_heap_alloc thumb
+080E9CC0 tile_heap_destroy thumb
+080E9CE8 tile_heap_init thumb
+080E9DD0 vector_angle thumb
+080E9E30 bros_attack_enable thumb
+080E9EC4 bros_attack_disable thumb
+080E9F50 script_fetch_command thumb
 080EA0FC test_flag thumb
 080EA194 set_flag thumb
 080EA21C read_var thumb
 080EA2A8 write_var thumb
-080EA334 free_var_block thumb
-080EA348 alloc_var_block thumb
-080EA384 save_counter_countdown thumb
-080EA3C8 inc_counter thumb
-080EA414 set_word_slot thumb
-080EA450 get_word_slot thumb
+080EA334 script_reader_free thumb
+080EA348 script_reader_alloc thumb
+080EA384 var_count_down thumb
+080EA3C8 var_count_up thumb
+080EA414 set_script_var thumb
+080EA450 get_script_var thumb
 080EA488 set_var thumb
 080EA4E4 get_var thumb
-080EA540 free_flag_block thumb
-080EA558 alloc_flag_block thumb
-080EA58C draw_text_item thumb
-080EA64C apply_obj_mode thumb
-080EA71C update_obj_counters thumb
+080EA540 game_vars_free thumb
+080EA558 game_vars_alloc thumb
+080EA58C cmd_text_box thumb
+080EA64C cmd_screen_timer thumb
+080EA71C cmd_change_bro_stats thumb
 080EA8A0 set_obj_flag thumb
 080EA980 cmd_update_and_store thumb
 080EAB94 cmd_read_store thumb
@@ -7817,21 +7817,21 @@
 082011F8 gTagYwav data size=8
 08201200 gEngineBlockTag data size=8
 08201208 gUnk_08201208 data size=10
-08201218 gTextObjTag data size=8
-08201220 gTextTableTag data size=8
-08201228 gTextBlockTag data size=8
+08201218 gHeapTagTextLayer data size=8
+08201220 gHeapTagTextTileHeap data size=8
+08201228 gHeapTagTextTileBuffer data size=8
 08201230 gHeapTagTiles data size=8
-08201238 gTagSlots data size=8
-08201240 gTagWindow data size=8
-08201248 gTagWindowBuf data size=8
-08201250 gTagTextState data size=8
-08201258 gRecordChainTag data size=8
-08201260 gFlagBlockTag data size=8
-08201268 gVarBlockTag data size=8
+08201238 gHeapTagEmotes data size=8
+08201240 gHeapTagTextCursor data size=8
+08201248 gHeapTagTextGfx data size=8
+08201250 gHeapTagTextInsert data size=8
+08201258 gHeapTagTileHeapBlocks data size=8
+08201260 gHeapTagGameVars data size=8
+08201268 gHeapTagScriptReader data size=8
 08201270 gHeapTagFieldScript data size=8
 08201278 gHeapTagFieldText data size=8
 08201280 gHeapTagFieldTextMap data size=8
-08201288 gHeapTagFieldTextSprites data size=8
+08201288 gHeapTagFieldEmotes data size=8
 08201290 gSlotTableTag data size=8
 08201298 gOwnerStateTag data size=8
 082012A0 gTextEntryTag data size=8
@@ -11416,13 +11416,13 @@
 083BA890 gParticleStepFns data size=10
 083BA8A0 gObjWidths data size=C
 083BA8AC gObjHeights data size=C
-083BA8B8 gRomPaletteStatus data size=40
+083BA8B8 gTextPalettes data size=40
 083BA8F8 gTextFrameTiles data size=5A0
-083BAE98 gStrNotEqual data size=4
-083BAE9C gStrEqual data size=4
-083BAEA0 gClaimKindTable data size=6
-083BAEA6 gTextModeTable data size=1E
-083BAEC4 gHeightTable data size=6
+083BAE98 gTextMarkOther data size=4
+083BAE9C gTextMarkSelected data size=4
+083BAEA0 gEmoteDurations data size=6
+083BAEA6 gTextSounds data size=1E
+083BAEC4 gTextBoxTopGaps data size=6
 083BAECC gDecPowers data size=18
 083BAEE4 gTextExtraFlagTable data size=1B4
 083BB098 gTextExtraFlagPtrs data size=C
@@ -11434,7 +11434,7 @@
 083BBAD0 gTextModePtrs data size=C
 083BBADC gTextHalfTable data size=360
 083BBE3C gTextHalfPtrs data size=C
-083BBE48 gTextWidthTable data size=8
+083BBE48 gTextBoxHeights data size=8
 083BBE50 gScriptConditions data size=40
 083BBE90 gStatusTextPtrs data size=104
 083BBF94 gStatusTextTable data size=14

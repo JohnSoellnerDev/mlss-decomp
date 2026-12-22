@@ -125,7 +125,7 @@ void owner_step(struct MenuScript *owner)
     u8 *cur = &state->curThread;
     struct ScriptThread *thread;
     struct ScriptThread *end;
-    struct SlotEntry *entry;
+    struct Emote *entry;
     s16 i;
 
     state->handlesBusy = 0;
@@ -149,9 +149,9 @@ void owner_step(struct MenuScript *owner)
         thread++;
         *cur = *cur + 1;
     }
-    if (owner->text->obj->visibleSlots != 0)
+    if (owner->text->state->openBoxes != 0)
     {
-        owner->text->obj->visibleSlots = text_layer_step(owner->text);
+        owner->text->state->openBoxes = text_layer_update(owner->text);
     }
     if (owner->state->ownSlots != 0)
     {
@@ -159,15 +159,15 @@ void owner_step(struct MenuScript *owner)
         entry = owner->slotTable->entries;
         do
         {
-            if (slot_countdown(owner->slotTable, i) != 0)
+            if (emote_countdown(owner->slotTable, i) != 0)
             {
                 if (entry->follow != 0)
                 {
-                    struct TweenEntry *obj = &SCRIPT_SCREEN(owner)->tweens[entry->objIndex];
+                    struct TweenEntry *obj = &SCRIPT_SCREEN(owner)->tweens[entry->entity];
                     entry->offsetX = obj->x / 0x100;
                     entry->offsetY = obj->y / 0x100 - obj->height;
                 }
-                update_slot_bounds(owner->slotTable, i);
+                emote_place(owner->slotTable, i);
             }
             i++;
             entry++;
@@ -193,7 +193,7 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 text)
     room_entry_screen_pos((struct Room *)SCRIPT_SCREEN(owner), leadIdx, &leadX, &leadY);
     SPEECH_BOX_AVOID_LEADER(x, y, 3, 8, leadX, leadY, leader->spriteHeight, tailX, flags);
     SPEECH_BOX_PLACE_Y(y, 3, 8, flags, (u16)(flags & SPEECH_BOX_SIDE));
-    cols = (lang_table_pair(owner->text, (u8 **)text) >> 16) & 0xFF;
+    cols = (lang_text_size(owner->text, (u8 **)text) >> 16) & 0xFF;
     SPEECH_BOX_PLACE_X(x, tailX, cols, flags, 0xC8);
     if (x < 0)
         x = 0;
@@ -201,7 +201,7 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 text)
         x = 0xD0 - (cols << 3);
     tailOfs = tailX - x;
     flags = (u16)(flags - SPEECH_BOX_BELOW);
-    draw_text_prim(owner->text, 4, (s16)x, (s16)y, cols, 3, (u16)tailOfs, flags, 0, (u8 **)text);
+    text_box_open(owner->text, 4, (s16)x, (s16)y, cols, 3, (u16)tailOfs, flags, 0, (u8 **)text);
 }
 
 extern const u8 gOwnerEntryTag[];
@@ -214,15 +214,15 @@ struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u3
                                   void *gfx, u16 bgArg, u32 timerTile, u8 timerPalette, u8 keep_slots)
 {
     struct MenuScriptState *state = owner->state;
-    struct TextHolder *text;
+    struct TextLayer *text;
 
     gScreenTimer->tile = timerTile;
     gScreenTimer->palette = timerPalette;
-    text = init_text_obj(heap_new(sizeof(struct TextHolder), 0, gOwnerEntryTag, 0), vramAddr, textSize, 0xA);
+    text = text_layer_init(heap_new(sizeof(struct TextLayer), 0, gOwnerEntryTag, 0), vramAddr, textSize, 0xA);
     owner->text = text;
-    flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
-    owner->text->obj->flags.bits.keepMap = 0;
-    owner->slotTable = init_slot_table(heap_new(sizeof(struct SlotTable), 0, gOwnerAuxTag, 0));
+    text_layer_set_bg(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
+    owner->text->state->flags.bits.keepMap = 0;
+    owner->slotTable = emotes_init(heap_new(sizeof(struct Emotes), 0, gOwnerAuxTag, 0));
     owner->state->ownSlots = keep_slots == 0;
     if (keep_slots == 0)
     {
@@ -238,7 +238,7 @@ struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u3
             slot->shown = 1;
         }
     }
-    return load_u32(owner->text);
+    return text_layer_heap(owner->text);
 }
 
 /* Counts a script owner's thread waits down by one frame: the main thread's timer, then for each of
@@ -445,7 +445,7 @@ s8 record_dispatch(struct MenuScript *owner, struct ScriptThread *thread, u32 *a
     case RCMD_PLACE_SPRITE:
         return cmd_place_sprite(owner, owner->text, thread, args);
     case RCMD_DRAW_TEXT_ITEM:
-        return draw_text_item(owner->ctx, owner->text, thread, args);
+        return cmd_text_box(owner->ctx, owner->text, thread, args);
     case RCMD_BRANCH_IF_STATE_BIT:
         return branch_if_state_bit(owner->ctx, owner->text, thread, args);
     case RCMD_MAP_RECTS:
@@ -481,7 +481,7 @@ s8 record_dispatch(struct MenuScript *owner, struct ScriptThread *thread, u32 *a
     case RCMD_SET_CUR_OBJ_26_27:
         return set_cur_obj_26_27(owner->ctx, thread, args);
     case RCMD_APPLY_OBJ_MODE:
-        return apply_obj_mode(owner->ctx, thread, args);
+        return cmd_screen_timer(owner->ctx, thread, args);
     case RCMD_STORE_OBJ_BYTE_TO_VAR:
         return store_obj_byte_to_var(owner->ctx, thread, args, owner->state->vars);
     case RCMD_LIST_TOGGLE:
@@ -489,7 +489,7 @@ s8 record_dispatch(struct MenuScript *owner, struct ScriptThread *thread, u32 *a
     case RCMD_LATCH_WHEN_READY:
         return cmd_latch_when_ready(owner, thread);
     case RCMD_UPDATE_OBJ_COUNTERS:
-        return update_obj_counters(owner->ctx, thread, args);
+        return cmd_change_bro_stats(owner->ctx, thread, args);
     case RCMD_SET_OBJ_FLAG:
         return set_obj_flag(owner->ctx, thread, args);
     case RCMD_STORE_OBJ_FIELD:
@@ -873,11 +873,11 @@ u32 cmd_set_position(struct MenuScript *owner, void *unused, u32 *data)
 /*
  * Script command: places a text box next to the slot args[1] (the box's x and y follow the slot's
  * position) and draws it with the text in args[0]. The box's size comes from args[2] (height from
- * gTextWidthTable, width from args[2] >> 8 or from the language table when that is 0). attr (args[3])
+ * gTextBoxHeights, width from args[2] >> 8 or from the language table when that is 0). attr (args[3])
  * picks the frame style and the side and vertical placement; the box is moved to stay on screen.
  * Returns 1 to go on with the next command.
  */
-u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void *unused2, u32 *args)
+u32 cmd_place_sprite(struct MenuScript *owner, struct TextLayer *unused1, void *unused2, u32 *args)
 {
     s32 x;
     s32 y;
@@ -890,7 +890,7 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
     y = SCRIPT_SCREEN(owner)->tweens[args[1]].y / 0x100;
     height = SCRIPT_SCREEN(owner)->tweens[args[1]].height;
     tailX = x;
-    rows = gTextWidthTable[(u8)args[2]];
+    rows = gTextBoxHeights[(u8)args[2]];
     flags = SPEECH_BOX_FLAGS(args[3]);
     SPEECH_BOX_FIT_ROWS(rows, flags);
     if ((flags & SPEECH_BOX_SIDE) == 0)
@@ -907,7 +907,7 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
 
 /* Script command: claims an aux slot for the current object's entry in data. When data[2] is set, the aux
    entry follows the object's position (its whole-pixel x and y, the y less its height). A data[5] of
-   0xFF takes the claim kind from gClaimKindTable. */
+   0xFF takes the claim kind from gEmoteDurations. */
 u32 cmd_aux_entry(struct MenuScript *owner, void *unused, u32 *data)
 {
     u8 slot;
@@ -923,15 +923,15 @@ u32 cmd_aux_entry(struct MenuScript *owner, void *unused, u32 *data)
         offY = (SCRIPT_SCREEN(owner)->tweens[index].y) / 0x100 - SCRIPT_SCREEN(owner)->tweens[index].height;
     }
     if (data[5] == 0xFF)
-        data[5] = gClaimKindTable[data[1]];
-    slot = claim_table_slot(owner->slotTable, *data, data[1], data[2], data[3], data[4], data[5]);
+        data[5] = gEmoteDurations[data[1]];
+    slot = emote_show(owner->slotTable, *data, data[1], data[2], data[3], data[4], data[5]);
     if (slot != 0x3F)
     {
-        struct SlotEntry *entry = &owner->slotTable->entries[slot];
+        struct Emote *entry = &owner->slotTable->entries[slot];
 
         entry->offsetX = offX;
         entry->offsetY = offY;
-        update_slot_bounds(owner->slotTable, slot);
+        emote_place(owner->slotTable, slot);
     }
     return 1;
 }
@@ -1258,8 +1258,8 @@ u32 run_record(struct MenuScript *owner, struct ScriptThread *thread)
         return 0;
     while ((advanced = record_advance(owner, thread)) == 0)
     {
-        decode_stream_run(thread, words, gGameVars, owner->state->vars, &owner->state->localFlags,
-                          (u32 *)advanced);
+        script_fetch_command(thread, words, gGameVars, owner->state->vars, &owner->state->localFlags,
+                             (u32 *)advanced);
         if (record_dispatch(owner, thread, words) == 0)
             break;
     }
@@ -1384,8 +1384,8 @@ void begin_state_mode(struct MenuScript *owner, u32 pc)
    selected by mask 0x10 are copied. */
 void owner_clear_entries(struct MenuScript *owner)
 {
-    clear_slot_rect(owner->text, 4);
-    copy_map_rects(owner->text, 0x10);
+    text_box_close(owner->text, 4);
+    text_layer_copy_maps(owner->text, 0x10);
 }
 
 /* Destructor of the Owner task (the counterpart of owner_create): stops it, releases its aux pair,
@@ -1397,12 +1397,12 @@ void owner_destroy(struct MenuScript *owner, u32 arg)
     owner_stop(owner);
     if (owner->slotTable != NULL)
     {
-        free_ptr_pair((void **)owner->slotTable, 3);
+        emotes_destroy((void **)owner->slotTable, 3);
         owner->slotTable = NULL;
     }
     if (owner->text != NULL)
     {
-        release_obj_parts(owner->text, 3);
+        text_layer_destroy(owner->text, 3);
         owner->text = NULL;
     }
     heap_free(owner->state);

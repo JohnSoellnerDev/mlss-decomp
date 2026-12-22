@@ -67,7 +67,7 @@ struct VarCmd
     u32 arg;
 };
 
-/* Arguments of the commands that draw a text (draw_text_prim) */
+/* Arguments of the commands that draw a text (text_box_open) */
 struct TextItemRec
 {
     u8 slot;
@@ -75,7 +75,7 @@ struct TextItemRec
     s16 x;
     u8 filler6[2];
     s16 y;
-    s32 size; /* width of the box << 8 | height, or its index in gTextWidthTable */
+    s32 size; /* width of the box << 8 | height, or its index in gTextBoxHeights */
     u16 a6;
     u8 filler12[2];
     u32 style;
@@ -1078,16 +1078,16 @@ u32 stub_return_1_080EB624(void)
 
 /* Script command: waits while an entry of the slot table shows a sprite over slot object *id (0x3F: any
  * object): the command is run again and returns 0. Otherwise returns 1. */
-u32 branch_if_list_entry(void *ctx, struct SlotTable *table, struct ScriptThread *thread, u32 *id)
+u32 branch_if_list_entry(void *ctx, struct Emotes *table, struct ScriptThread *thread, u32 *id)
 {
-    struct SlotEntry *entry;
+    struct Emote *entry;
     s16 slot;
 
     slot = 0;
     entry = table->entries;
-    for (; slot < SLOT_TABLE_COUNT; slot++, entry++)
+    for (; slot < EMOTE_COUNT; slot++, entry++)
     {
-        if (entry->inUse != 0 && (entry->objIndex == *id || *id == 0x3F))
+        if (entry->inUse != 0 && (entry->entity == *id || *id == 0x3F))
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -1102,20 +1102,20 @@ u32 stub_return_1_b(void)
     return 1;
 }
 
-/* Script command: clears the slot table entry that shows a sprite over slot object *id (slot_obj_clear).
+/* Script command: clears the slot table entry that shows a sprite over slot object *id (emote_hide).
  * Always returns 1. */
-u32 clear_list_entry(void *ctx, struct SlotTable *table, void *unused, u32 *id)
+u32 clear_list_entry(void *ctx, struct Emotes *table, void *unused, u32 *id)
 {
-    struct SlotEntry *entry;
+    struct Emote *entry;
     s16 slot;
 
     slot = 0;
     entry = table->entries;
-    for (; slot < SLOT_TABLE_COUNT; slot++, entry++)
+    for (; slot < EMOTE_COUNT; slot++, entry++)
     {
-        if (entry->inUse != 0 && entry->objIndex == *id)
+        if (entry->inUse != 0 && entry->entity == *id)
         {
-            slot_obj_clear(table, slot);
+            emote_hide(table, slot);
             break;
         }
     }
@@ -1123,18 +1123,18 @@ u32 clear_list_entry(void *ctx, struct SlotTable *table, void *unused, u32 *id)
 }
 
 /* Sets script variable *varIndex (in the object's variable block) to the text box's selected choice
- * (gTextBoxState->choice). */
+ * (gTextCursor->choice). */
 u32 set_var_from_text_byte(void *ctx, struct ScriptThread *thread, s16 *varIndex, u32 *vars)
 {
-    set_var(vars, thread->vars, NULL, NULL, *varIndex, gTextBoxState->choice);
+    set_var(vars, thread->vars, NULL, NULL, *varIndex, gTextCursor->choice);
     return 1;
 }
 
-/* Text script command: if the text box's selected choice (gTextBoxState->choice) equals
+/* Text script command: if the text box's selected choice (gTextCursor->choice) equals
    args[0], stores args[1] to *dst. Always returns 1. */
 u32 store_if_text_byte(void *ctx, struct ScriptThread *thread, u32 *args)
 {
-    if (gTextBoxState->choice == args[0])
+    if (gTextCursor->choice == args[0])
     {
         thread->pc = args[1];
     }
@@ -1143,9 +1143,9 @@ u32 store_if_text_byte(void *ctx, struct ScriptThread *thread, u32 *args)
 
 /* Script op: if text box args[0] is open, jumps to args[1]. Always
  * returns 1. */
-u32 copy_if_slot_bit(void *ctx, struct TextHolder *text, struct ScriptThread *thread, u32 *args)
+u32 copy_if_slot_bit(void *ctx, struct TextLayer *text, struct ScriptThread *thread, u32 *args)
 {
-    if (((text->obj->visibleSlots >> *args++) & 1) != 0)
+    if (((text->state->openBoxes >> *args++) & 1) != 0)
     {
         thread->pc = *args;
     }
@@ -1283,23 +1283,23 @@ u32 slot_target_cmd(void *ctx, struct ScriptThread *thread, u32 *args)
 /* Script command: sets the choice the cancel key takes. */
 u32 set_text_window_32(void *ctx, void *unused, u32 *arg)
 {
-    gTextBoxState->cancelChoice = *arg;
+    gTextCursor->cancelChoice = *arg;
     return 1;
 }
 
-/* Script command: sel 0 lets the text of box *args go on (bump_record), sel 1 waits until it is paused: while
+/* Script command: sel 0 lets the text of box *args go on (text_box_unpause), sel 1 waits until it is paused: while
    it is not, the command is run again and returns 0. */
-u32 bump_or_branch_record(void *unused, struct TextHolder *text, struct ScriptThread *thread, u32 *args)
+u32 bump_or_branch_record(void *unused, struct TextLayer *text, struct ScriptThread *thread, u32 *args)
 {
     u32 sel = *args++;
 
     switch (sel)
     {
     case 0:
-        bump_record(text, *args);
+        text_box_unpause(text, *args);
         break;
     case 1:
-        if (!text->obj->slots[*args].paused)
+        if (!text->state->boxes[*args].paused)
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -1312,27 +1312,27 @@ u32 bump_or_branch_record(void *unused, struct TextHolder *text, struct ScriptTh
 /* Script command: copies the map rectangles to VRAM. The argument is a slot number 0-4 (that slot's
  * rectangle is cleared, then copied); anything larger clears all active slots and copies the
  * boxes that were mapped. Ends by clearing the number of choices. */
-u32 map_rects_cmd(void *ctx, struct TextHolder *text, void *unused, u32 *slotArg)
+u32 map_rects_cmd(void *ctx, struct TextLayer *text, void *unused, u32 *slotArg)
 {
     if ((s32)*slotArg <= 4)
     {
-        clear_slot_rect(text, *slotArg);
-        copy_map_rects(text, (0x1000000 << *slotArg) >> 24);
+        text_box_close(text, *slotArg);
+        text_layer_copy_maps(text, (0x1000000 << *slotArg) >> 24);
     }
     else
     {
-        clear_active_slot_rects(text);
-        copy_map_rects(text, text->obj->mappedSlots);
+        text_layer_close_boxes(text);
+        text_layer_copy_maps(text, text->state->mappedBoxes);
     }
-    gTextBoxState->count = 0;
+    gTextCursor->count = 0;
     return 1;
 }
 
 /* Script command: waits until the text of box args[0] is over: while it is not, the command is run again
    and returns 0; then it returns 1. */
-u32 branch_if_state_bit(void *ctx, struct TextHolder *text, struct ScriptThread *thread, u32 *args)
+u32 branch_if_state_bit(void *ctx, struct TextLayer *text, struct ScriptThread *thread, u32 *args)
 {
-    if (((text->obj->busySlots >> *args) & 1) != 0)
+    if (((text->state->busyBoxes >> *args) & 1) != 0)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -1341,25 +1341,24 @@ u32 branch_if_state_bit(void *ctx, struct TextHolder *text, struct ScriptThread 
 }
 
 /* Script command: draws a text, with the draw flags made from rec->style and the height looked up. */
-u32 draw_text_item_raw(void *ctx, struct TextHolder *text, void *unused, struct TextItemRec *rec)
+u32 draw_text_item_raw(void *ctx, struct TextLayer *text, void *unused, struct TextItemRec *rec)
 {
     s32 size = rec->size;
     u32 style = rec->style;
     u8 width = size >> 8;
-    u8 height = gTextWidthTable[size & 0xFF];
+    u8 height = gTextBoxHeights[size & 0xFF];
     u16 flags;
 
     flags = ((style << 2) & 0x800) | (((style - 0x80) << 1) & 0x300) | ((style << 1) & 0xC0) | (style & 0x1F);
-    draw_text_prim(text, rec->slot, rec->x, rec->y, width, height, rec->a6, flags, rec->sound,
-                   rec->langTable);
+    text_box_open(text, rec->slot, rec->x, rec->y, width, height, rec->a6, flags, rec->sound, rec->langTable);
     return 1;
 }
 
 /* Script command: draws a text; rec->style holds the draw flags. */
-u32 text_item_draw_stored_flags(void *ctx, struct TextHolder *text, void *unused, struct TextItemRec *rec)
+u32 text_item_draw_stored_flags(void *ctx, struct TextLayer *text, void *unused, struct TextItemRec *rec)
 {
-    draw_text_prim(text, rec->slot, rec->x, rec->y, (u8)(rec->size >> 8), (u8)rec->size, rec->a6,
-                   (u16)rec->style, rec->sound, rec->langTable);
+    text_box_open(text, rec->slot, rec->x, rec->y, (u8)(rec->size >> 8), (u8)rec->size, rec->a6,
+                  (u16)rec->style, rec->sound, rec->langTable);
     return 1;
 }
 
@@ -1451,8 +1450,8 @@ void update_owner_objects(struct ScriptTask *owner)
         done = field_script_next_command(owner, scripted, thread);
         while (done == 0)
         {
-            decode_stream_run(thread, cmdArgs, gGameVars, gFieldScript->vars, gGameVars->roomFlags,
-                              (u32 *)done);
+            script_fetch_command(thread, cmdArgs, gGameVars, gFieldScript->vars, gGameVars->roomFlags,
+                                 (u32 *)done);
             if ((u8)field_script_run_command(owner, scripted, thread, cmdArgs) == 0)
                 break;
             done = field_script_next_command(owner, scripted, thread);
@@ -1776,7 +1775,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case 23:
         return cmd_show_speech_box(owner, thread, args);
     case 22:
-        return (s8)draw_text_item(owner->ctx, gFieldText, thread, args);
+        return (s8)cmd_text_box(owner->ctx, gFieldText, thread, args);
     case 24:
         return (s8)branch_if_state_bit(owner->ctx, gFieldText, thread, args);
     case 25:
@@ -1786,7 +1785,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case 31:
         return (s8)set_text_window_32(owner->ctx, gFieldText, args);
     case 27:
-        set_box_and_flags(gFieldText, args[0], args[1], args[2], args[3]);
+        text_layer_scroll_start(gFieldText, args[0], args[1], args[2], args[3]);
         break;
     case 35:
         return (s8)slot_target_cmd(owner->ctx, thread, args);
@@ -1803,11 +1802,11 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case 30:
         return (s8)set_var_from_text_byte(owner->ctx, thread, (s16 *)args, gFieldScript->vars);
     case 32:
-        return (s8)clear_list_entry(owner->ctx, gFieldTextSprites, thread, args);
+        return (s8)clear_list_entry(owner->ctx, gFieldEmotes, thread, args);
     case 33:
         return cmd_show_slot_sprite(owner, thread, args);
     case 34:
-        return (s8)branch_if_list_entry(owner->ctx, gFieldTextSprites, thread, args);
+        return (s8)branch_if_list_entry(owner->ctx, gFieldEmotes, thread, args);
     case 39:
         return (s8)cur_obj_bbf8(owner->ctx, thread, args);
     case 40:
@@ -1815,7 +1814,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case 41:
         return (s8)set_cur_obj_26_27(owner->ctx, thread, args);
     case 42:
-        return (s8)apply_obj_mode(owner->ctx, thread, args);
+        return (s8)cmd_screen_timer(owner->ctx, thread, args);
     case 43:
         return (s8)store_obj_byte_to_var(owner->ctx, thread, args, gFieldScript->vars);
     case 44:
@@ -1829,7 +1828,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case 48:
         return cmd_control_fade(owner, thread, args);
     case 49:
-        return (s8)update_obj_counters(owner->ctx, thread, args);
+        return (s8)cmd_change_bro_stats(owner->ctx, thread, args);
     case 50:
         return (s8)set_obj_flag(owner->ctx, thread, args);
     case 51:

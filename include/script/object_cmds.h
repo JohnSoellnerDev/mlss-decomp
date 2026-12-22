@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct SlotTable;
+struct Emotes;
 struct FieldObj;
 struct ListEntryArgs;
 struct ScriptTask;
@@ -51,8 +51,7 @@ void thread_toggle_flag100_if_idle(struct ScriptTask *owner, void *unused, struc
 u32 script_thread_run_step(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread);
 void task_unlink_reset_desc(struct Task *task, u32 flags);
 struct Task *task_insert_default_desc(struct Task *obj, u8 kind, const u8 *tag);
-struct SlotTable *init_obj_slot_table(struct SlotTable *table);
-u8 cmd_spawn_obj(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 baseY,
-                 u8 lifetime);
+struct Emotes *init_obj_slot_table(struct Emotes *table);
+u8 cmd_spawn_obj(struct Emotes *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 baseY, u8 lifetime);
 
 #endif /* GUARD_SCRIPT_OBJECT_CMDS_H */

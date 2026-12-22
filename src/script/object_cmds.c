@@ -650,8 +650,8 @@ u32 script_thread_run_step(struct ScriptTask *owner, struct FieldObj *obj, struc
     done = field_script_next_command(owner, obj, thread);
     while (done == 0)
     {
-        decode_stream_run(thread, cmdArgs, gGameVars, gFieldScript->vars, gGameVars->roomFlags,
-                          (u32 *)(u32)done);
+        script_fetch_command(thread, cmdArgs, gGameVars, gFieldScript->vars, gGameVars->roomFlags,
+                             (u32 *)(u32)done);
         if ((u8)field_script_run_command(owner, obj, thread, cmdArgs) == 0)
         {
             return 1;
@@ -680,10 +680,10 @@ struct Task *task_insert_default_desc(struct Task *obj, u8 kind, const u8 *tag)
 
 /* Allocates the entries of a slot table, clears them and gives each its own sprite and no slot object
  * (objIndex 0xFF). Reserves object slots for 0x8001 and code entry 0x8004 first. Returns table. */
-struct SlotTable *init_obj_slot_table(struct SlotTable *table)
+struct Emotes *init_obj_slot_table(struct Emotes *table)
 {
-    struct SlotEntry *entries;
-    struct SlotEntry *entry;
+    struct Emote *entries;
+    struct Emote *entry;
     u16 slotMask;
     s16 i;
 
@@ -694,11 +694,11 @@ struct SlotTable *init_obj_slot_table(struct SlotTable *table)
     obj_palettes_load(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
     load_sprite_tiles(0x8004);
     load_sprite_tile_map(0x8004);
-    i = SLOT_TABLE_COUNT;
+    i = EMOTE_COUNT;
     for (; i > 0;)
     {
-        entry->objIndex = 0xFF;
-        entry->obj = sprite_new(0, 0xFFFFFFFF, 1, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
+        entry->entity = 0xFF;
+        entry->sprite = sprite_new(0, 0xFFFFFFFF, 1, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
         i--;
         entry++;
     }
@@ -707,26 +707,25 @@ struct SlotTable *init_obj_slot_table(struct SlotTable *table)
 
 /* Puts a new sprite into the first free slot of a slot table: loads its record, places it at
    baseX, baseY with the given lifetime and makes it visible. Returns the slot index, or 0xFF if all 4 are in use. */
-u8 cmd_spawn_obj(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 baseY,
-                 u8 lifetime)
+u8 cmd_spawn_obj(struct Emotes *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 baseY, u8 lifetime)
 {
-    struct SlotEntry *entry;
+    struct Emote *entry;
     struct Sprite *sprite;
     s16 slot;
 
     slot = 0;
     entry = table->entries;
-    for (; slot < SLOT_TABLE_COUNT; slot++, entry++)
+    for (; slot < EMOTE_COUNT; slot++, entry++)
     {
         if (entry->inUse == 0)
         {
-            sprite = entry->obj;
+            sprite = entry->sprite;
             if (SPRITE_ID(sprite) != 0x8004)
             {
                 hidden_sprite_set_id(sprite, 0x8004);
             }
             sprite_set_anim(sprite, record, -1, NULL, 0);
-            entry->objIndex = objIndex;
+            entry->entity = objIndex;
             entry->follow = follow;
             entry->baseX = baseX;
             entry->baseY = baseY;

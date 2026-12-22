@@ -799,7 +799,7 @@ void enemy_start_straight_move(struct FieldObj *enemy, u8 mode, s32 targetX, s32
     enemy->ai.moveFrames = len << 2;
     enemy->moveTime = 0;
     if ((enemy->speedX | enemy->speedY) != 0)
-        enemy->heading = (u32)(angle_of_vector16(enemy->speedX, enemy->speedY) + 0x10) >> 8;
+        enemy->heading = (u32)(vector_angle(enemy->speedX, enemy->speedY) + 0x10) >> 8;
     else
         enemy->heading = 0xFF;
     base58->thread.flags |= 0x800;

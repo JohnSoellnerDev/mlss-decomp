@@ -1430,16 +1430,16 @@ u16 bros_move_count_perfect(void)
         switch (gWorld->lastPick[1][0])
         {
         case 0:
-            count = inc_counter(counterIds[0] + 0x1CD8);
+            count = var_count_up(counterIds[0] + 0x1CD8);
             break;
         case 1:
-            count = inc_counter(counterIds[1] + 0x1CD8);
+            count = var_count_up(counterIds[1] + 0x1CD8);
             break;
         case 3:
-            count = inc_counter(counterIds[2] + 0x1CD8);
+            count = var_count_up(counterIds[2] + 0x1CD8);
             break;
         case 6:
-            count = inc_counter(counterIds[3] + 0x1CD8);
+            count = var_count_up(counterIds[3] + 0x1CD8);
             break;
         }
     }
@@ -1448,16 +1448,16 @@ u16 bros_move_count_perfect(void)
         switch (gWorld->lastPick[1][1])
         {
         case 0:
-            count = inc_counter(counterIds[4] + 0x1CD8);
+            count = var_count_up(counterIds[4] + 0x1CD8);
             break;
         case 3:
-            count = inc_counter(counterIds[5] + 0x1CD8);
+            count = var_count_up(counterIds[5] + 0x1CD8);
             break;
         case 4:
-            count = inc_counter(counterIds[6] + 0x1CD8);
+            count = var_count_up(counterIds[6] + 0x1CD8);
             break;
         case 6:
-            count = inc_counter(counterIds[7] + 0x1CD8);
+            count = var_count_up(counterIds[7] + 0x1CD8);
             break;
         }
     }

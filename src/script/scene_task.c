@@ -32,7 +32,7 @@ struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, cons
 {
     struct BattleScriptState *state;
     u32 size;
-    struct TextHolder **text;
+    struct TextLayer **text;
     s16 i;
 
     task_insert(&script->task, prio, tag);
@@ -50,7 +50,7 @@ struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, cons
         text++;
     }
     script->bgText = NULL;
-    script->slotTable = NULL;
+    script->emotes = NULL;
     return script;
 }
 
@@ -58,8 +58,8 @@ struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, cons
  * scripts' command tables and removes the task (task_remove with `kind`). */
 void free_task_state(struct BattleScript *script, u32 kind)
 {
-    struct SlotTable *table;
-    struct TextHolder **text;
+    struct Emotes *table;
+    struct TextLayer **text;
     s16 i;
 
     script->task.vtable = gObjTaskHandler;
@@ -69,17 +69,17 @@ void free_task_state(struct BattleScript *script, u32 kind)
     {
         if (*text != NULL)
         {
-            release_obj_parts(*text, 3);
+            text_layer_destroy(*text, 3);
         }
         *text = NULL;
         text++;
     }
-    table = script->slotTable;
+    table = script->emotes;
     if (table != NULL)
     {
         heap_free(table->entries);
         heap_delete(table);
-        script->slotTable = NULL;
+        script->emotes = NULL;
     }
     if (script->state != NULL)
     {
@@ -91,10 +91,10 @@ void free_task_state(struct BattleScript *script, u32 kind)
     task_remove(&script->task, kind);
 }
 
-/* Inline copies of slot_countdown and update_slot_bounds (text/text_window.c). */
-static inline u8 slot_countdown_inline(struct SlotTable *table, u8 idx)
+/* Inline copies of emote_countdown and emote_place (text/text_window.c). */
+static inline u8 slot_countdown_inline(struct Emotes *table, u8 idx)
 {
-    struct SlotEntry *entry = &table->entries[idx];
+    struct Emote *entry = &table->entries[idx];
     u8 left;
 
     if (entry->inUse == 0)
@@ -104,9 +104,9 @@ static inline u8 slot_countdown_inline(struct SlotTable *table, u8 idx)
         left = --entry->lifetime;
         if (left == 0)
         {
-            struct SlotEntry *slot = &table->entries[idx];
+            struct Emote *slot = &table->entries[idx];
 
-            sprite_hide(slot->obj);
+            sprite_hide(slot->sprite);
             slot->inUse = left;
             return 0;
         }
@@ -114,10 +114,10 @@ static inline u8 slot_countdown_inline(struct SlotTable *table, u8 idx)
     return 1;
 }
 
-static inline void update_slot_bounds_inline(struct SlotTable *table, u8 idx)
+static inline void update_slot_bounds_inline(struct Emotes *table, u8 idx)
 {
-    struct SlotEntry *entry = &table->entries[idx];
-    struct Sprite *obj = entry->obj;
+    struct Emote *entry = &table->entries[idx];
+    struct Sprite *obj = entry->sprite;
 
     obj->x = entry->baseX + entry->offsetX;
     obj->y = entry->baseY + entry->offsetY;
@@ -131,7 +131,7 @@ void task_update(struct BattleScript *script)
     struct BattleThread *thread;
     u8 *curThread;
     struct BattleThread *end;
-    struct SlotEntry *entry;
+    struct Emote *entry;
     struct Actor *followed;
     s16 i;
     s32 x;
@@ -172,30 +172,30 @@ void task_update(struct BattleScript *script)
         *curThread = *curThread + 1;
     }
     world_target_motion(script);
-    if (script->bgText->obj->visibleSlots != 0)
-        script->bgText->obj->visibleSlots = text_layer_step(script->bgText);
+    if (script->bgText->state->openBoxes != 0)
+        script->bgText->state->openBoxes = text_layer_update(script->bgText);
     i = 0;
-    entry = script->slotTable->entries;
+    entry = script->emotes->entries;
     do
     {
-        if (slot_countdown_inline(script->slotTable, i) != 0)
+        if (slot_countdown_inline(script->emotes, i) != 0)
         {
             if (entry->follow != 0)
             {
-                slot_pos_offset(script, entry->objIndex, &x, &y, NULL);
-                if (entry->objIndex <= 7)
-                    followed = WORLD_SLOT_ACTOR(entry->objIndex);
+                slot_pos_offset(script, entry->entity, &x, &y, NULL);
+                if (entry->entity <= 7)
+                    followed = WORLD_SLOT_ACTOR(entry->entity);
                 else
-                    followed = WORK_SLOT_ACTOR(entry->objIndex);
+                    followed = WORK_SLOT_ACTOR(entry->entity);
                 y -= ((s8 *)followed)[0xC5];
                 entry->offsetX = x;
                 entry->offsetY = y;
             }
-            update_slot_bounds_inline(script->slotTable, i);
+            update_slot_bounds_inline(script->emotes, i);
         }
         i++;
         entry++;
-    } while (i < SLOT_TABLE_COUNT);
+    } while (i < EMOTE_COUNT);
     script->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] &= ~script->state->flagsToClear;
     script->state->flagsToClear = 0;
 }
@@ -581,7 +581,7 @@ s8 run_node_command(struct BattleScript *script, struct BattleThread *thread, u3
     case 0x17:
         return draw_list_item(script, script->bgText, &thread->thread, args);
     case 0x16:
-        return draw_text_item(script->ctx, script->bgText, &thread->thread, args);
+        return cmd_text_box(script->ctx, script->bgText, &thread->thread, args);
     case 0x18:
         return branch_if_state_bit(script->ctx, script->bgText, &thread->thread, args);
     case 0x19:
@@ -617,7 +617,7 @@ s8 run_node_command(struct BattleScript *script, struct BattleThread *thread, u3
     case 0x29:
         return set_cur_obj_26_27(script->ctx, &thread->thread, args);
     case 0x2A:
-        return apply_obj_mode(script->ctx, &thread->thread, args);
+        return cmd_screen_timer(script->ctx, &thread->thread, args);
     case 0x2B:
         return store_obj_byte_to_var(script->ctx, &thread->thread, args, script->state->vars);
     case 0x2C:
@@ -629,7 +629,7 @@ s8 run_node_command(struct BattleScript *script, struct BattleThread *thread, u3
     case 0x30:
         return cmd_mode_switch(script, &thread->thread, args);
     case 0x31:
-        return update_obj_counters(script->ctx, &thread->thread, args);
+        return cmd_change_bro_stats(script->ctx, &thread->thread, args);
     case 0x32:
         return set_obj_flag(script->ctx, &thread->thread, args);
     case 0x33:

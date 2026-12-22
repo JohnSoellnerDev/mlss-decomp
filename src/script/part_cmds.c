@@ -317,8 +317,8 @@ u32 cmd_node_stream(struct BattleScript *script, struct BattleThread *node)
     }
     while (node_step(script, node) == 0)
     {
-        decode_stream_run(&node->thread, args, gGameVars, script->state->vars, &script->state->localFlags,
-                          &node->localFlags);
+        script_fetch_command(&node->thread, args, gGameVars, script->state->vars, &script->state->localFlags,
+                             &node->localFlags);
         if (run_node_command(script, node, args) == 0)
         {
             return 1;
@@ -403,28 +403,28 @@ void setup_bg_entry(struct BattleScript *script, u8 idx, u8 layer, u8 pal, void 
                     u16 timerTile, u8 timerPalette)
 {
     struct BattleScriptState *state = script->state;
-    struct TextHolder *text;
+    struct TextLayer *text;
 
     gScreenTimer->tile = timerTile;
     gScreenTimer->palette = timerPalette;
     text = script->texts[idx];
     script->bgText = text;
-    flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
-    script->slotTable = init_obj_slot_table(heap_new(sizeof(struct SlotTable), 0, gLayerEntryTag, 0));
+    text_layer_set_bg(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
+    script->emotes = init_obj_slot_table(heap_new(sizeof(struct Emotes), 0, gLayerEntryTag, 0));
 }
 
 /* Makes a text holder over the region [regionBase, regionBase + regionSize) with recordCount
- * records (init_text_obj), stores it in the script's texts[idx] and returns its tile heap. */
+ * records (text_layer_init), stores it in the script's texts[idx] and returns its tile heap. */
 struct TileHeap *create_text_entry(struct BattleScript *script, u8 idx, u32 regionBase, u32 regionSize,
                                    u32 recordCount)
 {
-    struct TextHolder **slot;
+    struct TextLayer **slot;
     u32 ofs = idx * sizeof *slot;
 
     slot = script->texts;
-    slot = (struct TextHolder **)((u8 *)slot + ofs);
-    *slot = init_text_obj(heap_new(8, 0, gTextEntryTag, 0), regionBase, regionSize, recordCount);
-    return load_u32(*slot);
+    slot = (struct TextLayer **)((u8 *)slot + ofs);
+    *slot = text_layer_init(heap_new(8, 0, gTextEntryTag, 0), regionBase, regionSize, recordCount);
+    return text_layer_heap(*slot);
 }
 
 /* Returns part idx's thread flags (nonzero while its script runs or waits). */
@@ -501,10 +501,10 @@ void reset_root_params(struct BattleScript *script, u32 pc)
 }
 
 /* Moves slot idx's sprite to its base position plus its offset, and sets its draw order: 0x7FFF - y. */
-void slot_place_sprite(struct SlotTable *table, u8 idx)
+void slot_place_sprite(struct Emotes *table, u8 idx)
 {
-    struct SlotEntry *entry = &table->entries[idx];
-    struct Sprite *sprite = entry->obj;
+    struct Emote *entry = &table->entries[idx];
+    struct Sprite *sprite = entry->sprite;
 
     sprite->x = entry->baseX + entry->offsetX;
     sprite->y = entry->baseY + entry->offsetY;
@@ -513,9 +513,9 @@ void slot_place_sprite(struct SlotTable *table, u8 idx)
 
 /* Counts down the lifetime of slot idx. Returns 0 when the slot is free or its lifetime has just ended, in
  * which case its sprite is detached and the slot is freed; returns 1 while it is still counting. */
-u32 slot_countdown_step(struct SlotTable *table, u8 idx)
+u32 slot_countdown_step(struct Emotes *table, u8 idx)
 {
-    struct SlotEntry *entry = &table->entries[idx];
+    struct Emote *entry = &table->entries[idx];
     u8 left;
 
     if (entry->inUse == 0)
@@ -532,20 +532,20 @@ u32 slot_countdown_step(struct SlotTable *table, u8 idx)
         return 1;
     }
     {
-        struct SlotEntry *entry = &table->entries[idx];
+        struct Emote *entry = &table->entries[idx];
 
-        sprite_hide(entry->obj);
+        sprite_hide(entry->sprite);
         entry->inUse = left;
     }
     return 0;
 }
 
 /* Detaches the sprite of slot idx from the active list and frees the slot. */
-void slot_detach_entry(struct SlotTable *table, u8 idx)
+void slot_detach_entry(struct Emotes *table, u8 idx)
 {
-    struct SlotEntry *entry = &table->entries[idx];
+    struct Emote *entry = &table->entries[idx];
 
-    sprite_hide(entry->obj);
+    sprite_hide(entry->sprite);
     entry->inUse = 0;
 }
 

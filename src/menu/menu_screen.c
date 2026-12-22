@@ -328,26 +328,26 @@ void menu_redraw_step(struct ShopMenu *menu)
     else if (menu->redraw == 2)
     {
         MEM_FILL(0, menu->textA, 0xA20);
-        free_list_move(menu->textHeap, (u32)(menu->textA - TEXT_VRAM_BASE(menu)));
+        tile_heap_free(menu->textHeap, (u32)(menu->textA - TEXT_VRAM_BASE(menu)));
         MEM_FILL(0, menu->textB, 0x18C0);
-        free_list_move(menu->textHeap, (u32)(menu->textB - TEXT_VRAM_BASE(menu)));
+        tile_heap_free(menu->textHeap, (u32)(menu->textB - TEXT_VRAM_BASE(menu)));
         MEM_FILL(0, menu->textC, 0xD00);
-        free_list_move(menu->textHeap, (u32)(menu->textC - TEXT_VRAM_BASE(menu)));
+        tile_heap_free(menu->textHeap, (u32)(menu->textC - TEXT_VRAM_BASE(menu)));
         MEM_FILL(0, menu->textMap, 0x800);
     }
     else if (menu->redraw == 3)
     {
-        menu->textA = (u8 *)(free_list_alloc(menu->textHeap, 0xA20) + TEXT_VRAM_BASE(menu));
+        menu->textA = (u8 *)(tile_heap_alloc(menu->textHeap, 0xA20) + TEXT_VRAM_BASE(menu));
         MEM_FILL(0, menu->textA, 0xA20);
         MEM_FILL(0, menu->textA - TEXT_VRAM_BASE(menu), 0xA20);
         fill_tile_rect(menu->textMap, 0x10, 0x88, 0x1B, 3,
                        vram_tile_index((u32)(menu->textA - TEXT_VRAM_BASE(menu))) | 0xE000, 1);
-        menu->textB = (u8 *)(free_list_alloc(menu->textHeap, 0x18C0) + TEXT_VRAM_BASE(menu));
+        menu->textB = (u8 *)(tile_heap_alloc(menu->textHeap, 0x18C0) + TEXT_VRAM_BASE(menu));
         MEM_FILL(0, menu->textB, 0x18C0);
         MEM_FILL(0, menu->textB - TEXT_VRAM_BASE(menu), 0x18C0);
         fill_tile_rect(menu->textMap, 0x10, 8, 0x12, 0xB,
                        vram_tile_index((u32)(menu->textB - TEXT_VRAM_BASE(menu))) | 0xE000, 1);
-        menu->textC = (u8 *)(free_list_alloc(menu->textHeap, 0xD00) + TEXT_VRAM_BASE(menu));
+        menu->textC = (u8 *)(tile_heap_alloc(menu->textHeap, 0xD00) + TEXT_VRAM_BASE(menu));
         MEM_FILL(0, menu->textC, 0xD00);
         MEM_FILL(0, menu->textC - TEXT_VRAM_BASE(menu), 0xD00);
         fill_tile_rect(menu->textMap, 0x10, 0x68, 0x1A, 4,
@@ -915,7 +915,7 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     STORE_NEW(obj->map, menu_map_init(heap_new(sizeof(struct MenuMap), 0, gTagMap, 0), 8, gTagMap, 0x207, 0,
                                       0, obj->fader));
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
-    pal = gRomPaletteStatus;
+    pal = gTextPalettes;
     if (gSys.gbPlayer)
         pal += 0x20;
     copy(pal, BG_PALETTE(15), 0x20);

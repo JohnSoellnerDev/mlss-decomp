@@ -7,7 +7,7 @@
 #include "struct/world_shake.h"
 
 struct Room;
-struct TextHolder;
+struct TextLayer;
 
 /* ScriptThread.flags: a thread runs while SCRIPT_RUNNING is set and it waits for nothing. */
 enum ScriptThreadFlags
@@ -194,13 +194,13 @@ struct MenuScript
 {
     struct Task task;
     u8 ctx[4];
-    struct SlotTable *slotTable; /* the sprites shown over the text box */
+    struct Emotes *slotTable; /* the sprites shown over the text box */
     struct MenuScriptState *state;
-    struct TextHolder *text;
+    struct TextLayer *text;
 };
 
 /* Added to the VRAM address of a text of a menu to get the address of its buffer */
-#define TEXT_VRAM_BASE(menu) ((menu)->script->text->obj->bufferOffset)
+#define TEXT_VRAM_BASE(menu) ((menu)->script->text->state->bufferOffset)
 
 /* A thread of the battle scripts: the thread, its own flag variables, and the script it goes back to
  * when the one that interrupted it ends (task_slot_write). */
@@ -256,10 +256,10 @@ struct BattleScript
 {
     struct Task task;
     u8 ctx[4];
-    struct TextHolder *texts[2]; /* made by create_text_entry */
-    struct SlotTable *slotTable; /* the sprites shown over the text box */
+    struct TextLayer *texts[2]; /* made by create_text_entry */
+    struct Emotes *emotes; /* the sprites shown over the text box */
     struct BattleScriptState *state;
-    struct TextHolder *bgText; /* the text setup_bg_entry gave a BG layer */
+    struct TextLayer *bgText; /* the text setup_bg_entry gave a BG layer */
 };
 
 /* The command tables of each set (enum ScriptCommandSet) */

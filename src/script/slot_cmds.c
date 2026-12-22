@@ -951,10 +951,10 @@ static inline void owner_state_set_flags(struct BattleScript *owner, u32 mask)
 }
 
 /* Moves entry idx's sprite to its base position plus its offset. */
-static inline void slot_entry_place_sprite(struct SlotTable *table, u8 idx)
+static inline void slot_entry_place_sprite(struct Emotes *table, u8 idx)
 {
-    struct SlotEntry *entry = &table->entries[idx];
-    struct Sprite *sprite = entry->obj;
+    struct Emote *entry = &table->entries[idx];
+    struct Sprite *sprite = entry->sprite;
 
     sprite->x = entry->baseX + entry->offsetX;
     sprite->y = entry->baseY + entry->offsetY;
@@ -1902,12 +1902,12 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
     return 1;
 }
 
-struct TextHolder;
+struct TextLayer;
 
 /* Draws one list entry, data[0..5]: data[0] the text, data[1] the slot it sits by, data[2] its width
    index and column count, data[3] its attribute bits, data[4] and data[5] the language text. The box
    goes beside its slot, or above/below it when there is no room, and is kept on screen. */
-u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void *unused2, u32 *data)
+u32 draw_list_item(struct BattleScript *owner, struct TextLayer *unused1, void *unused2, u32 *data)
 {
     s32 left;
     s32 top;
@@ -1919,7 +1919,7 @@ u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void 
     slot_pos_offset(owner, *&data[1], &left, &top, NULL);
     height = slot_entity(data[1])->ofsZ;
     tailX = left;
-    rows = gTextWidthTable[(u8)data[2]];
+    rows = gTextBoxHeights[(u8)data[2]];
     flags = SPEECH_BOX_FLAGS(data[3]);
     SPEECH_BOX_FIT_ROWS(rows, flags);
     if ((flags & SPEECH_BOX_SIDE) == 0)
@@ -1937,7 +1937,7 @@ u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void 
 /* Script command: shows an overlay sprite. args[0] is an entity index, args[1] the sprite kind,
  * args[2] nonzero to place it relative to that entity (its pixel position, raised by its 0xC5
  * byte), args[3]/args[4] the x/y position and args[5] the duration (0xFF: the kind's default
- * from gClaimKindTable). Claims a free entry of the owner's sprite table (owner + 0x28) and
+ * from gEmoteDurations). Claims a free entry of the owner's sprite table (owner + 0x28) and
  * places its sprite. Always returns 1 (done). */
 u32 cmd_spawn_item(struct BattleScript *owner, void *unused, s32 *args)
 {
@@ -1954,16 +1954,16 @@ u32 cmd_spawn_item(struct BattleScript *owner, void *unused, s32 *args)
     }
     if (args[5] == 0xFF)
     {
-        args[5] = gClaimKindTable[args[1]];
+        args[5] = gEmoteDurations[args[1]];
     }
-    slot = cmd_spawn_obj(owner->slotTable, args[0], args[1], args[2], args[3], args[4], args[5]);
+    slot = cmd_spawn_obj(owner->emotes, args[0], args[1], args[2], args[3], args[4], args[5]);
     if (slot != 0x3F)
     {
-        struct SlotEntry *entry = &owner->slotTable->entries[slot];
+        struct Emote *entry = &owner->emotes->entries[slot];
 
         entry->offsetX = offsetX;
         entry->offsetY = offsetY;
-        slot_entry_place_sprite(owner->slotTable, slot);
+        slot_entry_place_sprite(owner->emotes, slot);
     }
     return 1;
 }

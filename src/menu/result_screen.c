@@ -2282,7 +2282,7 @@ void hint_scene_notice(struct TaskNode *owner)
         marker->y = hero->body.ofsY + y - hero->body.ofsZ;
         /* MsBits mode (bits 1-2) = 1 */
         marker->flags.bits.mode = ANIM_HOLD_LAST;
-        owner->timer = gClaimKindTable[3];
+        owner->timer = gEmoteDurations[3];
         owner->fn = hint_scene_other_turns;
         play_sound(gWorld->soloCount ? 0xFD : 0xEF, -1);
     }
@@ -2326,7 +2326,7 @@ void hint_scene_other_asks(struct TaskNode *owner)
         marker->y = hero->body.ofsY + y - hero->body.ofsZ;
         /* MsBits mode (bits 1-2) = 1 */
         marker->flags.bits.mode = ANIM_HOLD_LAST;
-        owner->timer = gClaimKindTable[1];
+        owner->timer = gEmoteDurations[1];
         owner->fn = hint_scene_asked;
         play_sound(0x29, -1);
     }
@@ -2400,7 +2400,7 @@ void hint_scene_other_wonders(struct TaskNode *owner)
         marker->y = hero->body.ofsY + y - hero->body.ofsZ;
         /* MsBits mode (bits 1-2) = 1 */
         marker->flags.bits.mode = ANIM_HOLD_LAST;
-        owner->timer = gClaimKindTable[0];
+        owner->timer = gEmoteDurations[0];
         owner->fn = hint_scene_other_gets_it;
         play_sound(0x28, -1);
     }

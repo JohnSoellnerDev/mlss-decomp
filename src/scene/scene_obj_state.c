@@ -39,7 +39,7 @@ void room_start_minigame(struct Room *obj)
     gbplayer_link_close();
     music_stop(0);
     room_tear_down(obj);
-    text_window_close();
+    text_system_close();
     DESTROY_AND_CLEAR(obj->map, field_map_destroy)
     set_irq_callback(2, NULL);
     obj->task.state = ROOM_LOAD_TEXT;
