@@ -2590,9 +2590,6 @@ void hp_panel_draw_with_max(struct TaskNode *panel)
     s32 rightOfTwo;
     u32 bcd;
     u16 *oam;
-    u32 digits;
-    s32 digitX;
-    s32 digitY;
 
     if (bro->id == PART_ID_MARIO)
         pal = PALETTE_MARIO;
@@ -2646,31 +2643,14 @@ void hp_panel_draw_with_max(struct TaskNode *panel)
     {
         right = x + 0x31;
     }
-    digits = bcd;
-    digitX = right;
-    digitY = (y + 4) & 0xFF;
-
-    oam = gSys.oamCur;
-    do
-    {
-        s32 tile = (digits & 0xF) * 2 + SMALL_DIGITS;
-
-        digitX = (digitX - 8) & 0x1FF;
-        oam[0] = digitY | 0x8000;
-        oam[1] = digitX;
-        oam[2] = tile | (PALETTE_MARIO << 12);
-        oam += 4;
-        digits >>= 4;
-    } while (digits != 0);
-    gSys.oamCur = oam;
-
+    hp_panel_draw_digits(bcd, right, y + 4);
     if (!gWorld->displayFlags.bits.hidePanels)
     {
-        oam[0] = (y & 0xFF) | 0x4000;
-        oam[1] = (x & 0x1FF) | 0xC000;
-        oam += 2;
-        oam[0] = (pal << 12) | 0x6F;
-        oam += 2;
+        oam = gSys.oamCur;
+        *oam++ = (y & 0xFF) | 0x4000;
+        *oam++ = (x & 0x1FF) | 0xC000;
+        *oam++ = (pal << 12) | 0x6F;
+        oam++;
         gSys.oamCur = oam;
     }
 }
