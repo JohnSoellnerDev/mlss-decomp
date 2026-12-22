@@ -10,7 +10,7 @@
 #include "struct/party.h"
 #include "struct/gear_row.h"
 #include "struct/sys.h"
-#include "struct/menu_table.h"
+#include "struct/palette_fader.h"
 #include "struct/task.h"
 #include "struct/bro_stats.h"
 #include "system/link_window.h"
@@ -54,7 +54,7 @@ struct ShopMenu *menu_screen_init(struct ShopMenu *obj, u32 prio, const void *ta
                                   s32 neg)
 {
     struct Task *subTask;
-    struct MenuTable *menuBlock;
+    struct PaletteFader *menuBlock;
 
     task_insert(&obj->task, prio, tag);
     obj->task.vtable = gScreenCallbacks;

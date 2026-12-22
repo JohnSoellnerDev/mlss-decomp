@@ -2,7 +2,7 @@
  * release, and OAM output of active parts. */
 
 #include "global.h"
-#include "struct/menu_table.h"
+#include "struct/palette_fader.h"
 #include "struct/battle_work.h"
 #include "struct/oam_node.h"
 #include "struct/level_exp.h"
@@ -36,7 +36,7 @@
 #include "struct/sprite.h"
 #include "struct/obj_list_head.h"
 #include "actor/actor_inline.h"
-#include "struct/table_entry.h"
+#include "struct/palette_slot.h"
 
 struct FrameRecTable
 {
@@ -426,8 +426,8 @@ struct PoolFlags
 
 /* struct DrawNode.bits */
 
-struct MenuTable;
-struct MenuTable;
+struct PaletteFader;
+struct PaletteFader;
 
 /* Walks the world's sprite list. Each node counts its timer down: when it reaches 0 (or goes negative
    with flag 8 set in the entry's link flags), the entry is released, the node's buffer is freed and its
@@ -798,8 +798,8 @@ void alloc_slot_for_node(struct TaskNode *task)
     {
         if (((((u16)(gWorld->spriteSlots >> i)) ^ 1) & 1) == 0)
         {
-            if (ENTRY_NIB_R(&gWorld->fader->slots[i], byte1)->lo4 == palIndex &&
-                ENTRY_BITS0_R(&gWorld->fader->slots[i])->lo2 != 0)
+            if (gWorld->fader->slots[i].rows.bits.row == palIndex &&
+                gWorld->fader->slots[i].kind.bits.state != 0)
             {
                 task->fn = NULL;
                 return;
@@ -850,8 +850,8 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
     {
         if (((((u16)(gWorld->spriteSlots >> i)) ^ 1) & 1) == 0)
         {
-            if (ENTRY_NIB_R(&gWorld->fader->slots[i], byte1)->lo4 == palIndex &&
-                ENTRY_BITS0_R(&gWorld->fader->slots[i])->lo2 != 0)
+            if (gWorld->fader->slots[i].rows.bits.row == palIndex &&
+                gWorld->fader->slots[i].kind.bits.state != 0)
             {
                 menu_entry_refresh(gWorld->fader, i, 0);
                 sprite_alloc(gWorld->fader, i, key, (palIndex + 0x10), 0xFFFF, 0xFFFF);
@@ -883,8 +883,8 @@ void refresh_slots_for_mask(struct Sprite *ent, s32 mode)
 
             for (slot = 0; slot <= 7; slot++)
             {
-                if (ENTRY_NIB_R(&gWorld->fader->slots[slot], byte1)->lo4 == bitIndex &&
-                    ENTRY_BITS0_R(&gWorld->fader->slots[slot])->lo2 != 0)
+                if (gWorld->fader->slots[slot].rows.bits.row == bitIndex &&
+                    gWorld->fader->slots[slot].kind.bits.state != 0)
                 {
                     menu_entry_refresh(gWorld->fader, slot, mode);
                     break;
@@ -1059,8 +1059,8 @@ void obj_bind_slots(struct Sprite *rec)
     for (i = 0; i <= 7; i++)
     {
         // entry: byte 0 bits 0-1 in use, byte 1 bits 0-3 the slot it is loaded into
-        if (ENTRY_NIB_R(&gWorld->fader->slots[i], byte1)->lo4 == firstSlot &&
-            ENTRY_BITS0_R(&gWorld->fader->slots[i])->lo2 != 0)
+        if (gWorld->fader->slots[i].rows.bits.row == firstSlot &&
+            gWorld->fader->slots[i].kind.bits.state != 0)
         {
             for (other = gModelCtx->first;; other = other->next)
             {

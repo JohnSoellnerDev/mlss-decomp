@@ -2,6 +2,7 @@
  * open, step, draw, place and free. */
 
 #include "global.h"
+#include "struct/palette_fader.h"
 #include "struct/sys.h"
 #include "struct/io_shadow.h"
 #include "struct/save_file.h"
@@ -42,14 +43,14 @@ struct MapWindow
     u16 id;             /* looked up in gWindowSizeTable */
     struct Sprite *arrows[4]; /* at the edges: up, right, down, left */
     struct Sprite *marker;
-    u8 *block;
+    struct Task *block;
     struct FieldMap *map;
-    u8 *fader;          /* fades the screen in and out */
+    struct PaletteFader *fader;          /* fades the screen in and out */
 };
 
 extern struct Pos16 gWindowSpritePoints[];
 extern s8 gWindowScrollTable[];
-struct MenuTable;
+struct PaletteFader;
 
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
@@ -63,8 +64,8 @@ extern u16 gWindowSizeTable[];
 struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData, u16 id)
 {
     u16 *entry;
-    u8 *block;
-    u8 *fader;
+    struct Task *block;
+    struct PaletteFader *fader;
     struct FieldMap *map;
     struct Sys *sys;
 
@@ -93,16 +94,15 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
         }
     }
     block = heap_alloc2(0x1C, 0, gWindowCreateBlockTag, 1);
-    task_insert((struct Task *)block, 8, gWindowCreateBlockTag);
-    ((struct Task *)block)->vtable = gWindowSubBlockClass;
+    task_insert(block, 8, gWindowCreateBlockTag);
+    block->vtable = gWindowSubBlockClass;
     window->block = block;
-    *(struct MapWindow **)(block + 0x14) = window;
-    set_flag_2_2((struct Task *)block);
-    fader =
-        (u8 *)menu_obj_init(heap_alloc2(0x5C, 0, gWindowCreateBlock2Tag, 0), 8, gWindowCreateBlock2Tag, 8);
+    block->parent = &window->task;
+    set_flag_2_2(block);
+    fader = menu_obj_init(heap_alloc2(0x5C, 0, gWindowCreateBlock2Tag, 0), 8, gWindowCreateBlock2Tag, 8);
     window->fader = fader;
-    *(struct MapWindow **)(fader + 0x14) = window;
-    set_flag_2_2((struct Task *)fader);
+    fader->task.parent = &window->task;
+    set_flag_2_2(&fader->task);
     map = map_obj_start(heap_alloc2(0x59C, 0, gWindowCreateSpriteTag, 0), 8, gWindowCreateSpriteTag,
                         window->mapLayout, window->scrollX, window->scrollY, window->fader);
     window->map = map;
@@ -146,7 +146,7 @@ void window_state_step(struct MapWindow *window)
         window->marker = create_obj_de4(0, 0x80FD, 1, -1, -1, -1, -1);
         obj_load_record(window->marker, 0, -1, NULL, 0);
         window->marker->priority.bits.prio0 = 2;
-        set_flags_2_3((struct Task *)window->block);
+        set_flags_2_3(window->block);
         copy_track_limits(window->map, 2, width, height);
         window->task.state = 1;
         break;
@@ -155,7 +155,7 @@ void window_state_step(struct MapWindow *window)
         {
             break;
         }
-        set_flags_2_3((struct Task *)window->fader);
+        set_flags_2_3(&window->fader->task);
         sprite_update_cd0(window->marker);
         window->scrollX = window->markerX - 0x78;
         window->scrollY = window->markerY - 0x58;
@@ -170,13 +170,13 @@ void window_state_step(struct MapWindow *window)
         }
         sys = &gSys;
         sys->palMask = -1; /* reload every palette */
-        display_start_fade((struct MenuTable *)window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+        display_start_fade(window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
         REG_BUF_DISPCNT =
             DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_1D_MAP;
         window->task.state = 3;
         break;
     case 3:
-        if ((u8)display_fade_running((struct MenuTable *)window->fader) == 0) /* faded in */
+        if ((u8)display_fade_running(window->fader) == 0) /* faded in */
         {
             window->task.state = 4;
         }
@@ -184,7 +184,7 @@ void window_state_step(struct MapWindow *window)
     case 4:
         if (gSys.keys[0].pressed & B_BUTTON)
         {
-            display_start_fade((struct MenuTable *)window->fader, 4, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(window->fader, PALETTE_FADE_OUT, 0, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
             set_slot_value(0x61, -1);
             window->task.state = 5;
         }
@@ -199,7 +199,7 @@ void window_state_step(struct MapWindow *window)
         scene_update_sprites(window);
         break;
     case 5:
-        if ((u8)display_fade_running((struct MenuTable *)window->fader) != 0) /* still fading out */
+        if ((u8)display_fade_running(window->fader) != 0) /* still fading out */
         {
             break;
         }
@@ -214,12 +214,12 @@ void window_state_step(struct MapWindow *window)
             }
             if (window->block != NULL)
             {
-                *(u32 *)(window->block + 0x18) = (u32)gWindowSubBlockClass;
-                task_remove((struct Task *)window->block, 3);
+                window->block->vtable = gWindowSubBlockClass;
+                task_remove(window->block, 3);
             }
             if (window->fader != NULL)
             {
-                menu_obj_free((struct MenuTable *)window->fader, 3);
+                menu_obj_free(window->fader, 3);
             }
             task_remove(&window->task, 3);
         }
@@ -474,20 +474,20 @@ void window_free(struct MapWindow *window, u32 kind)
     }
     if (window->block != NULL)
     {
-        *(u32 *)(window->block + 0x18) = (u32)gWindowSubBlockClass;
-        task_remove((struct Task *)window->block, 3);
+        window->block->vtable = gWindowSubBlockClass;
+        task_remove(window->block, 3);
     }
     if (window->fader != NULL)
     {
-        menu_obj_free((struct MenuTable *)window->fader, 3);
+        menu_obj_free(window->fader, 3);
     }
     task_remove(&window->task, kind);
 }
 
 /* Destroys the map screen's sub-task. */
-void window_sub_block_remove(void *block, u32 kind)
+void window_sub_block_remove(struct Task *block, u32 kind)
 {
-    *(u32 *)(block + 0x18) = (u32)gWindowSubBlockClass;
+    block->vtable = gWindowSubBlockClass;
     task_remove(block, kind);
 }
 

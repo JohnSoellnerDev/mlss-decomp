@@ -1531,20 +1531,6 @@ void reset_phase_handlers(struct FieldObj *parent, struct FieldObj *obj)
     bytes->ai.handler[0] = enemy_move_axis;
 }
 
-struct VtblEntry
-{
-    s16 off;
-    u8 filler2[2];
-    u32 fn;
-};
-
-struct Vtbl80
-{
-    s16 off;
-    u8 filler2[2];
-    void (*fn)(void *, u32);
-};
-
 /* If owner has an active entry, builds ent's hit box (size 0x22) and checks whether that entry's
  * partner lies inside it, with the box's vertical band centred on ent's height (in 1/256 px, +-0x20).
  * On a hit, *out is set to enemy_pick_entry_sprite. */

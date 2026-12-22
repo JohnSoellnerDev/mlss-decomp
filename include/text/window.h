@@ -20,7 +20,7 @@ void scene_update_sprites(struct MapWindow *window);
 void obj_emit_oam(void);
 void scroll_clamp(struct MapWindow *window);
 void window_free(struct MapWindow *window, u32 kind);
-void window_sub_block_remove(void *block, u32 kind);
+void window_sub_block_remove(struct Task *block, u32 kind);
 void *window_sub_block_init(void *obj, u8 kind, u8 *data);
 void window_place(struct WindowAnim *window, u16 *map, s32 x, s32 y, s32 w, s32 h, s32 vram);
 void window_anim_step(struct WindowAnim *win);

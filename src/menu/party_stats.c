@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/palette_fader.h"
 #include "struct/pause_menu.h"
 #include "struct/gear_row.h"
 #include "struct/party.h"
@@ -658,7 +659,7 @@ u8 stats_sub_obj_busy(struct PauseMenu *ctx)
  * BG and OBJ rows (mode 4 = PALETTE_FADE_OUT), and marks the context as running (busy). */
 void start_sub_obj(struct PauseMenu *ctx)
 {
-    display_start_fade(ctx->fader, 4 /* PALETTE_FADE_OUT */, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(ctx->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
     ctx->busy = 1;
 }
 
@@ -668,7 +669,7 @@ void start_sub_obj(struct PauseMenu *ctx)
 void start_sub_obj_display(struct PauseMenu *ctx)
 {
     gSys.palMask = -1;
-    display_start_fade(ctx->fader, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(ctx->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
     *(vu16 *)0x02000000 = ctx->dispcnt;
     ctx->busy = 1;
 }

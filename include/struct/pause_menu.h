@@ -7,7 +7,7 @@
 struct KeyRecord;
 struct MapPicture;
 struct MenuScript;
-struct MenuTable;
+struct PaletteFader;
 struct Sprite;
 
 /* A background layer of the pause menu. The first one is its slider, which uses pos and state the same way. */
@@ -88,7 +88,7 @@ struct PauseMenu
 {
     struct Task task;
     struct Task *child;
-    struct MenuTable *fader; /* fades the palettes */
+    struct PaletteFader *fader; /* fades the palettes */
     struct MenuScript *script;
     struct MapPicture *mapPicture;
     void *spline; /* path of the icon (init_anim_record) */

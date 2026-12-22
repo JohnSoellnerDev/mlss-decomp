@@ -6,7 +6,7 @@
 
 struct KeyRecord;
 struct MenuScript;
-struct MenuTable;
+struct PaletteFader;
 struct Sprite;
 
 /* The menu of a shop (menu_screen_init): lists the shop's goods, or what the bros can sell. */
@@ -14,7 +14,7 @@ struct ShopMenu
 {
     struct Task task;
     struct Task *child;
-    struct MenuTable *fader; /* fades the palettes */
+    struct PaletteFader *fader; /* fades the palettes */
     struct MenuScript *script;
     void *spline; /* path of the hand (init_anim_record) */
     struct Sprite *cursor;

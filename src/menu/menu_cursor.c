@@ -5,7 +5,7 @@
 #include "global.h"
 #include "struct/pause_menu.h"
 #include "struct/room.h"
-#include "struct/menu_table.h"
+#include "struct/palette_fader.h"
 #include "struct/script.h"
 #include "struct/sys.h"
 #include "struct/party_sprite_rec.h"
@@ -50,7 +50,7 @@ static inline u8 menu_cancel(u32 se)
  */
 u8 screen_helpers_obj_state_step(struct PauseMenu *obj)
 {
-    struct MenuTable *menu;
+    struct PaletteFader *menu;
 
     if (obj->busy != 0)
     {
@@ -176,7 +176,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
     {
         if (obj->row == 0 && (*(u32 *)&obj->itemRow[2] & 0xFFFFFF00)) /* any menu list non-empty */
         {
-            display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
             obj->busy = 1;
             obj->page = PAUSE_SLIDE_ITEMS;
             MEM_COPY(obj->pageMaps[0], (void *)(obj->vramEnd + 0x06000000), 0x800);
@@ -212,7 +212,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
         }
         else if (obj->row == 1)
         {
-            display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
             obj->busy = 1;
             obj->page = PAUSE_SLIDE_GEAR;
             MEM_COPY(obj->pageMaps[7], (void *)(obj->vramEnd + 0x06000000), 0x800);
@@ -253,7 +253,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
         }
         else if (obj->row == 2)
         {
-            display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
             obj->busy = 1;
             obj->page = PAUSE_SLIDE_STATUS;
             MEM_COPY(obj->pageMaps[3], (void *)(obj->vramEnd + 0x06000000), 0x800);
@@ -294,7 +294,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
         }
         else if (obj->row == obj->rowCount - 1 && test_flag(gSaveData->roomFlags, NULL, 0x225))
         {
-            display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
             obj->busy = 1;
             obj->page = PAUSE_SLIDE_MAP;
             dma_copy_or_queue(obj->mapPicture->tileBuf, (void *)0x06008000, 0x6000, 0x20, 0);
@@ -775,7 +775,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
     /* B: close the menu */
     if (obj->keySettings->pressed & 2)
     {
-        display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+        display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
         obj->busy = 1;
         if (obj->itemList == 1)
             obj_release_slots(obj->item);
@@ -845,7 +845,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
     {
         if (mode == 2)
         {
-            display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
             obj->busy = 1;
             obj->page = PAUSE_SLIDE_GEAR;
             obj->dispcnt = 0x3E40;
@@ -1116,7 +1116,7 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
     {
         if (obj->statusState == 2)
         {
-            display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
             obj->busy = 1;
             obj->page = PAUSE_SLIDE_STATUS;
             obj->dispcnt = 0x3E40;
@@ -1250,7 +1250,7 @@ s32 obj_sprite_refresh(struct PauseMenu *obj)
             obj_release_slots(beans[5]);
         if (beans[6] != NULL)
             obj_release_slots(beans[6]);
-        display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+        display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
         obj->busy = 1;
         obj->page = PAUSE_SLIDE_MAP;
         if (test_flag(gSaveData->roomFlags, NULL, 0x226))

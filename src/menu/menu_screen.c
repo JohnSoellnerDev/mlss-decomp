@@ -2,6 +2,7 @@
 /* Main menu screen (list, views and values) and the status screen opened from it. */
 
 #include "global.h"
+#include "struct/palette_fader.h"
 #include "struct/shop_menu.h"
 #include "struct/room.h"
 #include "struct/script.h"
@@ -566,7 +567,7 @@ u8 menu_sub_is_running(struct ShopMenu *menu)
  * over 8 frames, to colour 0. */
 void menu_sub_fade_out(struct ShopMenu *obj)
 {
-    display_start_fade(obj->fader, 4 /* PALETTE_FADE_OUT */, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
 }
 
 /* Allows all palettes to be copied again (gSys.palMask), then calls display_start_fade on the menu's sub-object with
@@ -574,7 +575,7 @@ void menu_sub_fade_out(struct ShopMenu *obj)
 void menu_sub_reset_fade(struct ShopMenu *menu)
 {
     gSys.palMask = -1;
-    display_start_fade(menu->fader, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(menu->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
 }
 
 /* Inserts a menu sub-view into the task list at priority prio, then gives it the sub-view callback class
@@ -1135,7 +1136,8 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     obj->unk22++;
                     break;
                 case 8:
-                    display_start_fade(obj->menu, 4, 0, obj->curRec->a, obj->curRec->c, obj->curRec->b, 0, 0);
+                    display_start_fade(obj->menu, PALETTE_FADE_OUT, 0, obj->curRec->a, obj->curRec->c,
+                                       obj->curRec->b, NULL, NULL);
                     break;
                 case 9:
                     obj->flag1 = 1;

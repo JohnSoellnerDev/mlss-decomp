@@ -1,6 +1,7 @@
 /* Script commands that move, set, release and spawn the sprite slots of an owner. */
 
 #include "global.h"
+#include "struct/palette_fader.h"
 #include "struct/battle_work.h"
 #include "struct/script.h"
 #include "struct/task_node.h"
@@ -1822,7 +1823,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
 {
     u32 flags;
     s32 colour;
-    struct MenuTable *fader;
+    struct PaletteFader *fader;
 
     flags = *cmd;
     if ((flags & 1) != 0)
@@ -1840,7 +1841,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
             {
                 colour = 0;
             }
-            display_start_fade(fader, 4 /* PALETTE_FADE_OUT */, colour, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(fader, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
         }
         else
         {

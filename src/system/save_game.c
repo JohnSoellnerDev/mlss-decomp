@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/palette_fader.h"
 #include "struct/save_file.h"
 #include "struct/text_obj.h"
 #include "struct/script.h"
@@ -1270,7 +1271,7 @@ void close_screen(struct SaveScreen *screen, u32 kind)
     if (screen->heapBlock54 != NULL)
         heap_free_a(screen->heapBlock54);
     if (screen->childObj15C != NULL)
-        menu_obj_free((struct MenuTable *)screen->childObj15C, 3);
+        menu_obj_free((struct PaletteFader *)screen->childObj15C, 3);
     if (screen->childTask158 != NULL)
         task_remove(&screen->childTask158->task, 3);
     task_remove(&screen->task, kind);
@@ -2450,7 +2451,7 @@ void *create_child_task(void *task, u8 kind, u8 *data)
 u8 child_busy(struct SaveScreen *screen)
 {
     u32 result;
-    u8 running = display_fade_running((struct MenuTable *)screen->childObj15C);
+    u8 running = display_fade_running((struct PaletteFader *)screen->childObj15C);
     if (running != 0)
         result = 1;
     else
@@ -2465,7 +2466,8 @@ u8 child_busy(struct SaveScreen *screen)
  * slot 0 ramps down to silence over the same 16 frames. Marks the child as running. */
 void start_child_anim(struct SaveScreen *obj, u16 colour)
 {
-    display_start_fade((struct MenuTable *)obj->childObj15C, 4, colour, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade((struct PaletteFader *)obj->childObj15C, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF,
+                       0xFFFF, NULL, NULL);
     set_slot_fields(0, 0, 0x10);
     obj->unkEF = 1;
 }
@@ -2475,7 +2477,8 @@ void start_child_anim(struct SaveScreen *obj, u16 colour)
 void reset_child_anim(struct SaveScreen *obj)
 {
     gSys.palMask = -1;
-    display_start_fade((struct MenuTable *)obj->childObj15C, 0, obj->flagsE4, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade((struct PaletteFader *)obj->childObj15C, 0, obj->flagsE4, 0x10, 0xFFFF, 0xFFFF, NULL,
+                       NULL);
     set_slot_target(0, 0x1E, 0);
     set_slot_fields(0, 0xFF, 0x10);
     REG_BUF_DISPCNT = obj->dispcntE6;
@@ -2568,7 +2571,7 @@ struct SaveMenu
 {
     struct Task task;
     struct Task *child;
-    struct MenuTable *fader;       /* 0x20: the menu whose palette fade save_menu_fade_in/out start */
+    struct PaletteFader *fader;       /* 0x20: the menu whose palette fade save_menu_fade_in/out start */
     struct MenuScript *owner;      /* 0x24 */
     struct Sprite *cursor;         /* 0x28 */
     struct Sprite *unk2C[2];
@@ -4265,7 +4268,7 @@ u8 save_menu_fade_poll(struct SaveMenu *obj)
    (display_start_fade, mode 4 = PALETTE_FADE_OUT), and sets fading. */
 void save_menu_fade_out(struct SaveMenu *obj, u16 colour)
 {
-    display_start_fade(obj->fader, 4 /* PALETTE_FADE_OUT */, colour, 8, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(obj->fader, PALETTE_FADE_OUT, colour, 8, 0xFFFF, 0xFFFF, NULL, NULL);
     obj->fading = 1;
 }
 
@@ -4274,7 +4277,7 @@ void save_menu_fade_out(struct SaveMenu *obj, u16 colour)
 void save_menu_fade_in(struct SaveMenu *obj)
 {
     gSys.palMask = -1;
-    display_start_fade(obj->fader, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(obj->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
     REG_BUF_DISPCNT = obj->dispcnt;
     obj->fading = 1;
 }

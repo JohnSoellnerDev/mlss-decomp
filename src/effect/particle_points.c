@@ -4,7 +4,7 @@
 
 #include <string.h>
 #include "global.h"
-#include "struct/menu_table.h"
+#include "struct/palette_fader.h"
 #include "struct/battle_work.h"
 #include "struct/vec2.h"
 #include "struct/party.h"
@@ -4521,7 +4521,7 @@ void run_obj_entry(u32 arg)
     n = 0;
     if (obj != NULL)
         n = obj->fadeColour;
-    display_start_fade(gWorld->fader, 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(gWorld->fader, 0, n, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
     {
         struct Sys *base = &gSys;
         base->palMask = -1;

@@ -277,7 +277,7 @@ struct World
         struct PopupNode *popups;
     } nodePool;
     struct BattleScript *cur;
-    struct MenuTable *fader; /* sprite slots of the menus, and the fade of the palettes */
+    struct PaletteFader *fader; /* sprite slots of the menus, and the fade of the palettes */
     struct BattleMap *battleMap;
     void *slot4;
     struct RasterNode *rasterList;

@@ -3,7 +3,7 @@
 
 #include <string.h>
 #include "global.h"
-#include "struct/menu_table.h"
+#include "struct/palette_fader.h"
 #include "struct/battle_work.h"
 #include "struct/level_exp.h"
 #include "struct/task_node.h"
@@ -2073,7 +2073,7 @@ extern const u32 *gHeroEntryTextTable[][3];
 
 struct Actor;
 extern u8 gSceneTable0820218c[];
-struct MenuTable;
+struct PaletteFader;
 
 /* Level-up screen, once A is pressed: recalculates the shown hero's stats and gives its figure the new
  * level, then state_assign_figure looks for a hero with another level up. If it's the other hero, a
@@ -2921,7 +2921,7 @@ void state_heroes_anim_stop(struct TaskNode *owner)
     }
 }
 
-static inline struct MenuTable *menu_root(void)
+static inline struct PaletteFader *menu_root(void)
 {
     return gWorld->fader;
 }
@@ -2952,13 +2952,13 @@ void state_menu_build(struct TaskNode *owner)
         i = 0;
         do
         {
-            menu_entry_refresh((struct MenuTable *)menu_root(), i, 0);
+            menu_entry_refresh((struct PaletteFader *)menu_root(), i, 0);
             entry = i + 1;
-            menu_entry_refresh((struct MenuTable *)menu_root(), entry, 0);
+            menu_entry_refresh((struct PaletteFader *)menu_root(), entry, 0);
             entry = i + 2;
-            menu_entry_refresh((struct MenuTable *)menu_root(), entry, 0);
+            menu_entry_refresh((struct PaletteFader *)menu_root(), entry, 0);
             entry = i + 3;
-            menu_entry_refresh((struct MenuTable *)menu_root(), entry, 0);
+            menu_entry_refresh((struct PaletteFader *)menu_root(), entry, 0);
             i += 4;
             if (i > 7)
             {
