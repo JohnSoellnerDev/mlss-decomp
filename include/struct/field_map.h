@@ -84,12 +84,40 @@ struct BlendKeyframe
     u16 last : 1;
 };
 
+/* Loading a map takes several frames (FieldMap.phase, MapPicture.phase, BattleMap.phase, MenuMap.phase). */
+enum MapPhase
+{
+    MAP_PHASE_START = -5,
+    MAP_PHASE_TILES_1, /* the parts of the tileset are unpacked one by one */
+    MAP_PHASE_TILES_2,
+    MAP_PHASE_TILES_3,
+    MAP_PHASE_LAYERS,
+    MAP_PHASE_READY,
+};
+
+/* The layers. BG1 and BG2 follow the main one, each at a speed of its own. */
+enum MapLayer
+{
+    MAP_BG1,
+    MAP_BG2,
+    MAP_MAIN, /* BG3 */
+};
+
+/* The edges of the map the camera has reached (field_map_aim_camera) */
+enum MapEdge
+{
+    MAP_EDGE_TOP = 1 << 0,
+    MAP_EDGE_BOTTOM = 1 << 1,
+    MAP_EDGE_LEFT = 1 << 2,
+    MAP_EDGE_RIGHT = 1 << 3,
+};
+
 /* The map of a room: three BG layers of metatiles (0: BG1, 1: BG2, 2: BG3, the main layer), their
  * scrolling, the collision grid, and the map's tile, blend and line-scroll animations. */
 struct FieldMap
 {
     struct Task task;
-    s16 phase; /* loading phase, -5 to 0 (field_map_step) */
+    s16 phase; /* enum MapPhase (field_map_step) */
     u16 selector; /* the map's row in gMapLayoutSets */
     u8 filler20[0x22 - 0x20];
     s16 startX; /* camera position the map starts with */

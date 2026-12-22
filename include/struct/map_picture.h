@@ -8,7 +8,7 @@
 struct MapPicture
 {
     struct Task task;
-    s16 phase; /* loading phase, -5 to 0 (map_picture_step) */
+    s16 phase; /* enum MapPhase (map_picture_step) */
     u16 selector; /* the map's row in gMapLayoutSets */
     u8 filler20[0x22 - 0x20];
     u16 startX;

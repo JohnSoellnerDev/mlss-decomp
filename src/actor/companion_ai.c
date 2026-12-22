@@ -733,7 +733,8 @@ void buried_fish_set_handler(struct Room *room, struct FieldObj *enemy, u8 state
     }
     else if (state == BURIED_FISH_LEAP)
     {
-        /* where the bro will be in six frames, 40 pixels high */ speed = 0x580;
+        /* where the bro will be in six frames, 40 pixels high */
+        speed = 0x580;
         enemy_start_move(enemy, room->front->posX, room->front->posY, speed, MOVE_ABSOLUTE);
         bro = room->front;
         enemy->speedX = bro->posX + bro->speedX * 6 - enemy->posX;
