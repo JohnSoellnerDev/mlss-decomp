@@ -14,6 +14,7 @@
 #include "struct/flags8.h"
 #include "struct/sensor.h"
 #include "struct/motion_bits.h"
+#include "math/motion.h"
 #include "system/ram_routines.h"
 #include "enemy/enemy_ai_states.h"
 #include "field/obj_state.h"
@@ -141,10 +142,7 @@ void enemy_aim_at_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     u32 index;
     struct FieldObj *partner;
     s32 variant;
-    s32 dx;
-    s32 dy;
-    s32 dir;
-    u32 (*divide)(u32, u32);
+    u8 facing;
 
     /* the hero in front, or the leading one (playerSteers) */
     if (find_active_entry(owner, &activeIdx) != 0)
@@ -161,23 +159,8 @@ void enemy_aim_at_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     ent->state = 1;
     /* rec->aimFrame[ai->index] */
     ent->sprite->animSpeed = ((u8 *)rec)[ai->index + 0x28];
-    divide = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
-    dx = partner->posX - ent->posX;
-    dy = partner->posY - ent->posY;
-    if ((dx | dy) != 0)
-    {
-        /* one of 8 directions */
-        u16 angle = angle_of_vector16(dx, dy);
-        dir = ((angle + 0x1000) >> 13) & 7;
-    }
-    else
-    {
-        dir = -1;
-    }
-    {
-        u8 facing = divide(dir, 2);
-        obj_set_cell_coord(ent, facing + 4, 0);
-    }
+    facing = UDIV(vector_dir8(partner->posX - ent->posX, partner->posY - ent->posY), 2);
+    obj_set_cell_coord(ent, facing + 4, 0);
     ai->bit4 = 0; /* not ENEMY_AI_MOVING */
     /* rec->aimTime[ai->index] */
     ai->waitTimer = ((u8 *)rec)[ai->index + 0x2C];
@@ -194,10 +177,6 @@ void enemy_move_to_partner_3d(struct Room *owner, struct FieldObj *ent, EnemyFn 
     u8 activeIdx;
     u32 index;
     struct FieldObj *partner;
-    u32 (*divide)(u32, u32);
-    s32 dx;
-    s32 dy;
-    s32 dir;
     u8 facing;
 
     if (ent->ai.waitTimer != 0)
@@ -212,19 +191,7 @@ void enemy_move_to_partner_3d(struct Room *owner, struct FieldObj *ent, EnemyFn 
             index = owner->playerSteers;
         }
         partner = *(owner->entries + index);
-        divide = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
-        dx = partner->posX - ent->posX;
-        dy = partner->posY - ent->posY;
-        if ((dx | dy) != 0)
-        {
-            u16 angle = angle_of_vector16(dx, dy);
-            dir = ((angle + 0x1000) >> 13) & 7;
-        }
-        else
-        {
-            dir = -1;
-        }
-        facing = divide(dir, 2);
+        facing = UDIV(vector_dir8(partner->posX - ent->posX, partner->posY - ent->posY), 2);
         if (DIV(ent->dir, 2) != facing)
         {
             obj_set_cell_coord(ent, facing + 4, 0);
@@ -350,10 +317,6 @@ void enemy_turn_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *ou
     u8 activeIdx;
     u32 index;
     struct FieldObj *partner;
-    u32 (*divide)(u32, u32);
-    s32 dx;
-    s32 dy;
-    s32 dir8;
     u8 facing;
     s32 pick;
     u32 zero;
@@ -369,19 +332,7 @@ void enemy_turn_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *ou
         index = owner->playerSteers;
     }
     partner = *(owner->entries + index);
-    divide = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
-    dx = partner->posX - ent->posX;
-    dy = partner->posY - ent->posY;
-    if ((dx | dy) != 0)
-    {
-        u16 angle = angle_of_vector16(dx, dy);
-        dir8 = ((angle + 0x1000) >> 13) & 7;
-    }
-    else
-    {
-        dir8 = -1;
-    }
-    facing = divide(dir8, 2);
+    facing = UDIV(vector_dir8(partner->posX - ent->posX, partner->posY - ent->posY), 2);
     if (DIV(ent->dir, 2) != facing)
     {
         obj_set_cell_coord(ent, facing, 0);
@@ -453,10 +404,6 @@ void enemy_partner_walk_step(struct Room *owner, struct FieldObj *ent, EnemyFn *
     struct FieldObj *partner;
     u8 activeIdx;
     s16 box[8];
-    u32 (*divide)(u32, u32);
-    s32 dx;
-    s32 dy;
-    s32 dir;
     u16 facing;
     u32 speed;
     u8 relative;
@@ -470,19 +417,8 @@ void enemy_partner_walk_step(struct Room *owner, struct FieldObj *ent, EnemyFn *
             {
                 ent->ai.waitTimer = (s8)((u8 *)rec)[ent->ai.index + 0x2E];
                 ent->state = 3;
-                divide = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
-                dx = partner->posX - ent->posX;
-                dy = partner->posY - ent->posY;
-                if ((dx | dy) != 0)
-                {
-                    u16 angle = angle_of_vector16(dx, dy);
-                    dir = ((angle + 0x1000) >> 13) & 7;
-                }
-                else
-                {
-                    dir = -1;
-                }
-                obj_set_cell_coord(ent, divide(dir, 2), 0);
+                obj_set_cell_coord(
+                    ent, UDIV(vector_dir8(partner->posX - ent->posX, partner->posY - ent->posY), 2), 0);
                 ai->ready = 0;
             }
         }
@@ -515,19 +451,8 @@ void enemy_partner_walk_step(struct Room *owner, struct FieldObj *ent, EnemyFn *
         if (ai->bit4)
         {
             ent->state = 3;
-            divide = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
-            dx = partner->posX - ent->posX;
-            dy = partner->posY - ent->posY;
-            if ((dx | dy) != 0)
-            {
-                u16 angle = angle_of_vector16(dx, dy);
-                dir = ((angle + 0x1000) >> 13) & 7;
-            }
-            else
-            {
-                dir = -1;
-            }
-            obj_set_cell_coord(ent, divide(dir, 2), 0);
+            obj_set_cell_coord(ent,
+                               UDIV(vector_dir8(partner->posX - ent->posX, partner->posY - ent->posY), 2), 0);
             speed = ((u16 *)((u8 *)rec + ai->index * 2))[0x19];
         }
         else
@@ -537,17 +462,7 @@ void enemy_partner_walk_step(struct Room *owner, struct FieldObj *ent, EnemyFn *
             sprite_step_e6a0(ent->sprite);
             speed = ((u16 *)((u8 *)rec + ai->index * 2))[0x1D];
         }
-        dx = partner->posX - ent->posX;
-        dy = partner->posY - ent->posY;
-        if ((dx | dy) != 0)
-        {
-            u16 angle = angle_of_vector16(dx, dy);
-            facing = (angle + 0x10) >> 8;
-        }
-        else
-        {
-            facing = 0xFF;
-        }
+        facing = vector_heading(partner->posX - ent->posX, partner->posY - ent->posY);
         relative = 0;
         ent->heading = facing;
         start_move_to(ent, partner->posX + (partner->speedX << 4), partner->posY + (partner->speedY << 4),
@@ -576,25 +491,6 @@ struct EnemyAiRecord
 
 struct Room;
 
-struct __attribute__((packed)) Facing3
-{
-    u8 dir : 3;
-    u8 rest : 5;
-};
-
-/* Eight-way facing from one actor towards another, -1 when they stand on the same spot. */
-static inline s32 facing_towards(struct FieldObj *ent, struct FieldObj *target)
-{
-    s32 dx = target->posX - ent->posX;
-    s32 dy = target->posY - ent->posY;
-
-    if ((dx | dy) != 0)
-    {
-        return (((s32)((u16)angle_of_vector16(dx, dy) + 0x1000)) >> 13) & 7;
-    }
-    return -1;
-}
-
 /* Sends the enemy back to its home point (where enemy_engage_setup saved it): mode 4, sprite
  * frame rec[index + 0x42], angle02 and its cell turned towards home, and a move there at speed
  * rec u16[0x46 + index * 2]; enemy_wait_after_step_b takes over when it arrives. */
@@ -602,39 +498,15 @@ void enemy_start_return_home(struct Room *owner, struct FieldObj *ent, EnemyFn *
 {
     struct FieldObjAi *home = &ent->ai;
     u8 *rec = ent->ai.rec;
-    s32 dx;
-    s32 dy;
-    s32 facing;
-    s32 (*div)(s32, s32);
     u32 cell;
     u16 speed;
     u8 zero = 0;
 
     ent->state = 4;
     ent->sprite->animSpeed = rec[ent->ai.index + 0x42];
-    dx = ent->ai.homeX - ent->posX;
-    dy = ent->ai.homeY - ent->posY;
-    if ((dx | dy) != 0)
-    {
-        ent->heading = ((u32)angle_of_vector16(dx, dy) + 0x10) >> 8;
-    }
-    else
-    {
-        ent->heading = 0xFF;
-    }
-    div = (s32 (*)(s32, s32))(gMathRoutines + (iwram_div - iwram_sqrt));
+    ent->heading = vector_heading(ent->ai.homeX - ent->posX, ent->ai.homeY - ent->posY);
     /* eight-way facing towards home, -1 when already there */
-    dx = home->homeX - ent->posX;
-    dy = home->homeY - ent->posY;
-    if ((dx | dy) != 0)
-    {
-        facing = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
-    }
-    else
-    {
-        facing = -1;
-    }
-    cell = div(facing, 2);
+    cell = DIV(vector_dir8(home->homeX - ent->posX, home->homeY - ent->posY), 2);
     obj_set_cell_coord(ent, cell, 0);
     speed = *(u16 *)(rec + home->index * 2 + 0x46);
     start_move_to(ent, home->homeX, home->homeY, speed, zero);
@@ -715,7 +587,7 @@ void enemy_collide_then_idle(struct Room *owner, struct FieldObj *ent, EnemyFn *
     }
     partner = *(owner->entries + partnerIdx);
     collide_react(owner, ent, partner, kick, speed, (s8)offX, (s8)offY, 0x22, 0);
-    // facing (Facing3.dir at 0x24) / 2
+    // facing / 2
     cell = DIV(ent->dir, 2);
     obj_set_cell_coord(ent, cell + (s8)cellOffset, 0);
     *out = enemy_idle_handler;
@@ -807,9 +679,6 @@ void enemy_engage_setup(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     u8 activeIdx;
     u32 partnerIdx;
     struct FieldObj *partner;
-    s32 facing;
-    struct Facing3 *face;
-    u32 cell;
 
     if (find_active_entry(owner, &activeIdx))
     {
@@ -822,11 +691,8 @@ void enemy_engage_setup(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     partner = *(owner->entries + partnerIdx);
     ent->state = 1;
     ent->animSpeed = rec[home->index + 0x40];
-    facing = facing_towards(ent, partner);
-    face = (struct Facing3 *)&FIELD_OBJ_BYTE(ent, 0x24);
-    face->dir = facing;
-    cell = DIV(face->dir, 2);
-    obj_set_cell_coord(ent, cell, 0);
+    ent->dir = vector_dir8(partner->posX - ent->posX, partner->posY - ent->posY);
+    obj_set_cell_coord(ent, DIV(ent->dir, 2), 0);
     {
         u8 wait = rec[home->index + 0x3C];
 
@@ -849,9 +715,6 @@ void enemy_charge_handler(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     s16 box[8];
     u8 partnerIdx;
     struct FieldObj *partner;
-    s32 facing;
-    struct Facing3 *face;
-    u32 cell;
     u16 speed;
 
     if (ent->ai.waitTimer != 0)
@@ -870,11 +733,8 @@ void enemy_charge_handler(struct Room *owner, struct FieldObj *ent, EnemyFn *out
         }
         partner = *(owner->entries + partnerIdx);
         ent->state = 1;
-        facing = facing_towards(ent, partner);
-        face = (struct Facing3 *)&FIELD_OBJ_BYTE(ent, 0x24);
-        face->dir = facing;
-        cell = DIV(face->dir, 2);
-        obj_set_cell_coord(ent, cell, 0);
+        ent->dir = vector_dir8(partner->posX - ent->posX, partner->posY - ent->posY);
+        obj_set_cell_coord(ent, DIV(ent->dir, 2), 0);
         speed = *(u16 *)(rec + home->index * 2 + 0x44);
         start_move_to(ent, partner->posX + partner->speedX * 20, partner->posY + partner->speedY * 20, speed,
                       zero);
@@ -911,7 +771,7 @@ void enemy_sway_then_check(struct Room *owner, struct FieldObj *ent, EnemyFn *ou
         s8 *mode = &FIELD_OBJ_BYTE(ent, 0x214);
 
         *mode = (*mode & -8) | 1; /* mode = 1 */
-        /* facing (Facing3.dir at 0x24) / 2 */
+        /* facing / 2 */
         obj_set_cell_coord(ent, DIV(ent->dir, 2), 0);
         obj_box_to_stack(box, ent, 0x22, 0);
         if (point_in_box(box, ent, 0x7FFF, 0))
@@ -933,39 +793,15 @@ void contact_states_enemy_return_home(struct Room *owner, struct FieldObj *ent, 
 {
     struct FieldObjAi *home = &ent->ai;
     u8 *rec = ent->ai.rec;
-    s32 dx;
-    s32 dy;
-    s32 facing;
-    s32 (*div)(s32, s32);
     u32 cell;
     u16 speed;
     u8 zero = 0;
 
     ent->state = 4;
     ent->sprite->animSpeed = rec[ent->ai.index + 0x4C];
-    dx = ent->ai.homeX - ent->posX;
-    dy = ent->ai.homeY - ent->posY;
-    if ((dx | dy) != 0)
-    {
-        ent->heading = ((u32)angle_of_vector16(dx, dy) + 0x10) >> 8;
-    }
-    else
-    {
-        ent->heading = 0xFF;
-    }
-    div = (s32 (*)(s32, s32))(gMathRoutines + (iwram_div - iwram_sqrt));
+    ent->heading = vector_heading(ent->ai.homeX - ent->posX, ent->ai.homeY - ent->posY);
     /* eight-way facing towards home, -1 when already there */
-    dx = home->homeX - ent->posX;
-    dy = home->homeY - ent->posY;
-    if ((dx | dy) != 0)
-    {
-        facing = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
-    }
-    else
-    {
-        facing = -1;
-    }
-    cell = div(facing, 2);
+    cell = DIV(vector_dir8(home->homeX - ent->posX, home->homeY - ent->posY), 2);
     obj_set_cell_coord(ent, cell, 0);
     speed = *(u16 *)(rec + home->index * 2 + 0x50);
     start_move_to(ent, home->homeX, home->homeY, speed, zero);
@@ -1811,8 +1647,6 @@ void enemy_chase_owner_step(struct Room *owner, struct FieldObj *ent)
     struct FieldObjAi *ai = &ent->ai;
     u8 leadIdx;
     struct FieldObj *bro;
-    s32 dx;
-    s32 dy;
     s32 dir;
     void (*moveFn)(struct Room *, struct FieldObj *, u8 *);
     u8 *moveSlot;
@@ -1822,17 +1656,7 @@ void enemy_chase_owner_step(struct Room *owner, struct FieldObj *ent)
         leadIdx = owner->leader;
     }
     bro = *(owner->entries + leadIdx);
-    dx = bro->posX - ent->posX;
-    dy = bro->posY - ent->posY;
-    if ((dx | dy) != 0)
-    {
-        /* round the angle to the nearest of 8 directions */
-        dir = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
-    }
-    else
-    {
-        dir = 0xFFFF;
-    }
+    dir = vector_dir8_u16(bro->posX - ent->posX, bro->posY - ent->posY);
     if (dir != ent->dir)
     {
         obj_set_stage(ent, dir);
@@ -1929,14 +1753,7 @@ void enemy_start_move(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
         partner = *(owner->entries + owner->playerSteers);
     speed = table[rand_below(2, mt19937_next()) + WANDER_LENGTH];
     collide_react(owner, ent, partner, speed, table[side], ((s8 *)table)[0x40], ((s8 *)table)[0x41], 0x22, 0);
-    if ((ent->speedX | ent->speedY) != 0)
-    {
-        facing = ((angle_of_vector16(ent->speedX, ent->speedY) + 0x1000) >> 13) & 7;
-    }
-    else
-    {
-        facing = -1;
-    }
+    facing = speed_dir8(&ent->speedX, &ent->speedY);
     ent->dir = facing;
     ent->state = 3;
     ent->sprite->flags.bits.mode = 0;
@@ -2031,15 +1848,7 @@ void enemy_wait_timer(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
         s32 dy = bro->posY - ent->posY;
         s32 dir;
 
-        if ((dx | dy) != 0)
-        {
-            /* round the angle to the nearest of 8 directions */
-            dir = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
-        }
-        else
-        {
-            dir = -1;
-        }
+        dir = vector_dir8(dx, dy);
         /* broIdx's slot is reused for the new facing */
         *facing = div(dir, 2);
         if (DIV(ent->dir, 2) != broIdx)
@@ -2436,8 +2245,6 @@ void enemy_idle_runner(struct Room *owner, struct FieldObj *ent)
     struct FieldObjAi *ai = &ent->ai;
     struct FieldObjAi *bodyAi = &ent->u.enemy.body->ai;
     struct FieldObj *bro;
-    s32 dx;
-    s32 dy;
     s32 dir;
     void (*handler)(struct Room *, struct FieldObj *, u8 *);
     u8 *handlerSlot;
@@ -2448,17 +2255,7 @@ void enemy_idle_runner(struct Room *owner, struct FieldObj *ent)
         broIndex = owner->leader;
     }
     bro = *(owner->entries + broIndex);
-    dx = bro->posX - ent->posX;
-    dy = bro->posY - ent->posY;
-    if ((dx | dy) != 0)
-    {
-        /* round the 16-bit angle to the nearest eighth of a turn */
-        dir = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
-    }
-    else
-    {
-        dir = 0xFFFF;
-    }
+    dir = vector_dir8_u16(bro->posX - ent->posX, bro->posY - ent->posY);
     if (dir != ent->dir)
     {
         obj_set_stage(ent, dir);
@@ -2870,8 +2667,6 @@ void enemy_chase_companion(struct Room *owner, struct FieldObj *ent, EnemyFn *st
     s32 dx;
     s32 dy;
     s32 dist;
-    s32 toX;
-    s32 toY;
     s32 facing;
     s32 quadrant;
     u8 prevAnim;
@@ -2903,20 +2698,10 @@ void enemy_chase_companion(struct Room *owner, struct FieldObj *ent, EnemyFn *st
             s32 fx = partner->posX - ent->posX;
             s32 fy = partner->posY - ent->posY;
 
-            if (fx | fy)
-            {
-                /* Round the angle to the nearest of 8 directions. */
-                facing = ((angle_of_vector16(fx, fy) + 0x1000) >> 13) & 7;
-            }
-            else
-            {
-                facing = -1;
-            }
+            facing = vector_dir8(fx, fy);
         }
         ent->dir = facing;
-        toX = partner->posX - ent->posX;
-        toY = partner->posY - ent->posY;
-        ent->heading = (toX | toY) ? (angle_of_vector16(toX, toY) + 0x10) >> 8 : 0xff;
+        ent->heading = vector_heading(partner->posX - ent->posX, partner->posY - ent->posY);
         prevAnim = ent->sprite->anim;
         ent->sprite->oam.bits.flipX = 0;
         quadrant = UDIV(ent->dir, 2);
@@ -2984,8 +2769,6 @@ void enemy_face_companion(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
 {
     u8 memberIndex;
     struct FieldObj *member;
-    s32 dx;
-    s32 dy;
     s32 facing;
     s32 quadrant;
 
@@ -3010,17 +2793,7 @@ void enemy_face_companion(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
         return;
     }
     member = *(owner->entries + memberIndex);
-    dx = member->posX - ent->posX;
-    dy = member->posY - ent->posY;
-    if (dx | dy)
-    {
-        // Round the angle to the nearest of 8 directions.
-        facing = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
-    }
-    else
-    {
-        facing = -1;
-    }
+    facing = vector_dir8(member->posX - ent->posX, member->posY - ent->posY);
     ent->dir = facing;
     ent->sprite->oam.bits.flipX = 0;
     quadrant = UDIV(ent->dir, 2);
@@ -3078,14 +2851,7 @@ void enemy_start_chase(struct Room *owner, struct FieldObj *ent, EnemyFn *state_
     start_z_move(ent, targetZ, speed, 0, 0);
     ent->state = 0;
     /* heading 0-255, rounded; 0xFF when it doesn't move */
-    if ((ent->speedX | ent->speedY) != 0)
-    {
-        ent->heading = ((u32)angle_of_vector16(ent->speedX, ent->speedY) + 0x10) >> 8;
-    }
-    else
-    {
-        ent->heading = 0xff;
-    }
+    ent->heading = speed_heading(&ent->speedX, &ent->speedY);
     ai->homeX = ent->posX;
     ai->homeY = ent->posY;
     ent->hasShadow = 1;
@@ -3213,14 +2979,7 @@ void enemy_start_move_3d(struct FieldObj *enemy, s32 x, s32 y, s32 z, u32 arg4, 
 
     ai = &enemy->ai;
     start_move_to_3d(enemy, x, y, z, arg4, arg5);
-    if ((enemy->speedX | enemy->speedY) != 0)
-    {
-        enemy->heading = ((u32)angle_of_vector16(enemy->speedX, enemy->speedY) + 0x10) >> 8;
-    }
-    else
-    {
-        enemy->heading = 0xff;
-    }
+    enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
     state_out[0] = body_contact_enemy_move_3d_step;
     ai->handler[1] = handler_next;
 }
@@ -3419,12 +3178,8 @@ void enemy_guard_aim(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
     struct FieldObjAi *ai = &ent->ai;
     u8 *rec = ent->ai.rec;
     u8 facing;
-    u32 (*div)(u32, u32);
     u8 *facingOut;
     struct FieldObj *hero;
-    s32 dx;
-    s32 dy;
-    s32 dir8;
 
     if (ent->ai.bit4)
     {
@@ -3433,20 +3188,8 @@ void enemy_guard_aim(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
             u32 heroIndex = find_active_entry(owner, &facing) ? facing : owner->playerSteers;
             hero = *(owner->entries + heroIndex);
             facingOut = &facing;
-            div = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
             /* unkC, unk10: ent's x and y */
-            dx = hero->posX - ent->posX;
-            dy = hero->posY - ent->posY;
-            if (dx | dy)
-            {
-                /* one of 8 directions, each centred on its angle */
-                dir8 = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
-            }
-            else
-            {
-                dir8 = -1;
-            }
-            *facingOut = div(dir8, 2);
+            *facingOut = UDIV(vector_dir8(hero->posX - ent->posX, hero->posY - ent->posY), 2);
             if (UDIV(ent->dir, 2) != facing)
             {
                 obj_set_cell_coord(ent, facing, 0);
@@ -3503,11 +3246,7 @@ void enemy_wait_scan(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
     u8 heroSlot;
     u8 facing;
     u32 randomFacing;
-    u32 (*div)(u32, u32);
     struct FieldObj *hero;
-    s32 dx;
-    s32 dy;
-    s32 dir8;
     u16 *turnTimer;
 
     if (ent->ai.bit2)
@@ -3533,20 +3272,8 @@ void enemy_wait_scan(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
     {
         u32 heroIndex = find_active_entry(owner, &heroSlot) ? heroSlot : owner->playerSteers;
         hero = *(owner->entries + heroIndex);
-        div = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
         /* unkC, unk10: ent's x and y */
-        dx = hero->posX - ent->posX;
-        dy = hero->posY - ent->posY;
-        if (dx | dy)
-        {
-            /* one of 8 directions, each centred on its angle */
-            dir8 = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
-        }
-        else
-        {
-            dir8 = -1;
-        }
-        facing = div(dir8, 2);
+        facing = UDIV(vector_dir8(hero->posX - ent->posX, hero->posY - ent->posY), 2);
         if (UDIV(ent->dir, 2) != facing)
         {
             obj_set_cell_coord(ent, facing, 0);
@@ -3797,10 +3524,6 @@ void enemy_face_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *state
     u8 heroSlot;
     u32 heroIndex;
     struct FieldObj *hero;
-    s32 dx;
-    s32 dy;
-    s32 dir8;
-    u32 (*div)(u32, u32);
 
     if (find_active_entry(owner, &heroSlot) != 0)
     {
@@ -3813,22 +3536,9 @@ void enemy_face_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *state
     hero = *(owner->entries + heroIndex);
     ent->state = 1;
     ent->sprite->animSpeed = rec[ai->index + 0x12];
-    div = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
     /* unkC, unk10: ent's x and y */
-    dx = hero->posX - ent->posX;
-    dy = hero->posY - ent->posY;
-    if (dx | dy)
     {
-        /* one of 8 directions, each centred on its angle */
-        u16 angle = angle_of_vector16(dx, dy);
-        dir8 = ((angle + 0x1000) >> 13) & 7;
-    }
-    else
-    {
-        dir8 = -1;
-    }
-    {
-        u32 facing = div(dir8, 2);
+        u32 facing = UDIV(vector_dir8(hero->posX - ent->posX, hero->posY - ent->posY), 2);
         obj_set_cell_coord(ent, facing + 4, 0);
     }
     /* frames to wait: tick_store counts ai->unk17A down, then switches to state_out[3] */
@@ -4556,9 +4266,6 @@ void enemy_aim_and_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     u8 activeIdx;
     u8 zero;
     u32 index;
-    s32 dx;
-    s32 dy;
-    u32 heading;
     u16 chaseTime;
     u16 speed;
 
@@ -4573,17 +4280,7 @@ void enemy_aim_and_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         index = owner->playerSteers;
     }
     brother = *(owner->entries + index);
-    dx = brother->posX - ent->posX;
-    dy = brother->posY - ent->posY;
-    if ((dx | dy) != 0)
-    {
-        heading = ((u32)(angle_of_vector16(dx, dy) + 0x10)) >> 8;
-    }
-    else
-    {
-        heading = 0xff;
-    }
-    ent->heading = heading;
+    ent->heading = vector_heading(brother->posX - ent->posX, brother->posY - ent->posY);
     ent->sprite->animSpeed = ((u8 *)rec)[ai->index + 0x2A];
     speed = (&rec->unk2E)[ai->index];
     start_move_to(ent, brother->posX, brother->posY, speed, zero = 0);
@@ -4647,8 +4344,6 @@ void enemy_hop_start(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     u16 speed;
     u8 kind;
     u8 zero = 0;
-    s32 (*divFn)(s32, s32);
-    s32 dir8;
 
     if (find_active_entry(owner, &activeIdx) != 0)
     {
@@ -4663,16 +4358,7 @@ void enemy_hop_start(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     start_move_to(ent, partner->posX, partner->posY, speed, zero);
     kind = *((u8 *)rec + ai->index + 0x3A);
     start_z_move(ent, ent->posZ + ent->zOffset + (kind << 8), speed, 0, 0);
-    divFn = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    if ((ent->speedX | ent->speedY) != 0)
-    {
-        dir8 = ((angle_of_vector16(ent->speedX, ent->speedY) + 0x1000) >> 13) & 7;
-    }
-    else
-    {
-        dir8 = -1;
-    }
-    kind = divFn(dir8, 2);
+    kind = DIV(speed_dir8(&ent->speedX, &ent->speedY), 2);
     if (DIV(ent->dir, 2) != kind)
     {
         obj_set_cell_coord(ent, kind, 0);
@@ -4695,19 +4381,10 @@ void enemy_hop_3d(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     struct Record *rec = ent->ai.rec;
     s32 dx = ent->ai.homeX - ent->posX;
     s32 dy = ent->ai.homeY - ent->posY;
-    u32 heading;
     u16 speed;
     u8 zero;
 
-    if ((dx | dy) != 0)
-    {
-        heading = ((u32)(angle_of_vector16(dx, dy) + 0x10)) >> 8;
-    }
-    else
-    {
-        heading = 0xff;
-    }
-    ent->heading = heading;
+    ent->heading = vector_heading(dx, dy);
     speed = *(u16 *)((u8 *)rec + ai->index * 2 + 0x4A);
     start_move_to_3d(ent, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, speed, zero = 0);
     ent->state = 4;

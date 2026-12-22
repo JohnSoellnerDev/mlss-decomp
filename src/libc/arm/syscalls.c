@@ -462,6 +462,7 @@ _raise (void)
 int
 _gettimeofday (struct timeval * tp, struct timezone * tzp)
 {
+
   if (tp)
     {
     /* Ask the host for the seconds since the Unix epoch */

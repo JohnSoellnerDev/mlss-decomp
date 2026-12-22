@@ -2,6 +2,7 @@
  * return home. */
 
 #include "global.h"
+#include "math/motion.h"
 #include "struct/sensor.h"
 #include "struct/sprite.h"
 #include "struct/script.h"
@@ -108,10 +109,7 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         return;
     }
     {
-        s32 vx = target->posX - obj->posX;
-        s32 vy = target->posY - obj->posY;
-
-        obj->heading = (vx | vy) ? (angle_of_vector16(vx, vy) + 0x10) >> 8 : 0xFF;
+        obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
     }
     obj_box_to_stack(box, obj, 0x28, 0x10);
     box[0] = -box[0];
@@ -470,9 +468,6 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     u16 *table;
     u8 idx;
     s32 dir;
-    s32 (*div)(s32, s32);
-    s32 dx;
-    s32 dy;
     s32 aimX;
     s32 aimY;
     s32 z;
@@ -490,14 +485,7 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         {
             if (((rand_below(100, mt19937_next())) & 1) != 0)
             {
-                div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-                dx = target->posX - obj->posX;
-                dy = target->posY - obj->posY;
-                if ((dx | dy) != 0)
-                    dir = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
-                else
-                    dir = -1;
-                switch (div(dir, 2))
+                switch (DIV(vector_dir8(target->posX - obj->posX, target->posY - obj->posY), 2))
                 {
                 case 0:
                     aimX = obj->posX - 0x600;
@@ -519,12 +507,7 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             }
             else
             {
-                dx = target->posX - obj->posX;
-                dy = target->posY - obj->posY;
-                if ((dx | dy) != 0)
-                    dir = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
-                else
-                    dir = -1;
+                dir = vector_dir8(target->posX - obj->posX, target->posY - obj->posY);
                 switch (dir)
                 {
                 case 0:

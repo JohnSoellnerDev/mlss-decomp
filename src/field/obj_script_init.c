@@ -1,6 +1,7 @@
 /* Flags-class constructor and sprite sync helpers, the wander state and the no-op callback stubs. */
 
 #include "global.h"
+#include "math/motion.h"
 #include "struct/vt_slot.h"
 #include "struct/mode3.h"
 #include "struct/child_obj.h"
@@ -104,10 +105,7 @@ void obj_random_pick(struct Room *room, struct FieldObj *obj, EnemyFn *state)
     dist = (u16)w->length[rand_below(2, mt19937_next())];
     speed = w->speed[rand_below(4, mt19937_next())];
     wander_to_edge(obj, dist, speed);
-    if (obj->speedX | obj->speedY)
-        heading = (angle_of_vector16(obj->speedX, obj->speedY) + 0x10) >> 8;
-    else
-        heading = 0xFF;
+    heading = speed_heading(&obj->speedX, &obj->speedY);
     obj->heading = heading;
     obj->state = 3;
     *state = obj_random_enter;

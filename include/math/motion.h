@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "system/ram_routines.h"
+#include "text/text_window.h"
 
 /* Start speed of a jump that rises to `height` and slows down by `gravity` per frame. */
 static inline s32 jump_speed(s32 height, s32 gravity)
@@ -16,6 +17,53 @@ static inline s32 stop_accel(s32 speed, s32 distance)
     s32 divisor = speed + 2 * distance;
 
     return DIV(-speed * speed + divisor / 2, divisor);
+}
+
+/* The nearest of the eight directions (0-7, clockwise from up) of a vector, -1 for a zero vector. */
+static inline s32 vector_dir8(s32 dx, s32 dy)
+{
+    if ((dx | dy) != 0)
+        return ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
+    return -1;
+}
+
+/* The same with 0xFFFF for a zero vector. */
+static inline s32 vector_dir8_u16(s32 dx, s32 dy)
+{
+    if ((dx | dy) != 0)
+        return ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
+    return 0xFFFF;
+}
+
+/* The quarter (0-3) that direction lies in: up, right, down, left. 0 for a zero vector. */
+static inline s32 vector_dir4(s32 dx, s32 dy)
+{
+    if ((dx | dy) != 0)
+        return (((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7) >> 1;
+    return 0;
+}
+
+/* The direction of a vector in 1/256 turns, 0xFF for a zero vector. */
+static inline s32 vector_heading(s32 dx, s32 dy)
+{
+    if ((dx | dy) != 0)
+        return ((u32)angle_of_vector16(dx, dy) + 0x10) >> 8;
+    return 0xFF;
+}
+
+/* The same for a speed, which has 16-bit parts. */
+static inline s32 speed_dir8(const s16 *vx, const s16 *vy)
+{
+    if ((*vx | *vy) != 0)
+        return ((angle_of_vector16(*vx, *vy) + 0x1000) >> 13) & 7;
+    return -1;
+}
+
+static inline s32 speed_heading(const s16 *vx, const s16 *vy)
+{
+    if ((*vx | *vy) != 0)
+        return ((u32)angle_of_vector16(*vx, *vy) + 0x10) >> 8;
+    return 0xFF;
 }
 
 #endif // GUARD_MATH_MOTION_H

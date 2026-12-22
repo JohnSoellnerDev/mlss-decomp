@@ -1,6 +1,7 @@
 /* Enemy random-pose and wander choices and the first enemy state handlers. */
 
 #include "global.h"
+#include "math/motion.h"
 #include "struct/sprite.h"
 #include "struct/script.h"
 #include "structs.h"
@@ -882,21 +883,7 @@ void obj_start_move_to_target(struct FieldObj *obj, u8 mode, s32 targetX, s32 ta
     obj->moveStepY = vy;
     obj->moveTime = 0;
 
-    {
-        u16 stepX;
-        u16 stepY;
-
-        stepX = obj->moveStepX;
-        stepY = obj->moveStepY;
-        if ((stepX | stepY) != 0)
-        {
-            obj->heading = (u32)(angle_of_vector16(obj->moveStepX, obj->moveStepY) + 0x10) >> 8;
-        }
-        else
-        {
-            obj->heading = 0xFF;
-        }
-    }
+    obj->heading = speed_heading(&obj->moveStepX, &obj->moveStepY);
 
     base->moveFrames = SQRT((obj->moveDestX - obj->moveStartX) * (obj->moveDestX - obj->moveStartX) +
                             (obj->moveDestY - obj->moveStartY) * (obj->moveDestY - obj->moveStartY));

@@ -2,6 +2,7 @@
  * the companion's follow, chase, strike and dash states. */
 
 #include "global.h"
+#include "math/motion.h"
 #include "struct/flags8.h"
 #include "struct/field_obj.h"
 #include "struct/mode3.h"
@@ -509,8 +510,6 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
     u8 activeIdx;
     struct FieldObj *bro;
     u16 speed;
-    s32 dx;
-    s32 dy;
     struct FieldObjAi *ai;
     u8 *tab;
     u16 index;
@@ -535,16 +534,7 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
     index = ai->index;   /* obj->index */
     tab = ai->rec;     /* obj->rec */
     speed = *(u16 *)(tab + index * 2 + 0x28);
-    dx = bro->posX - obj->posX;
-    dy = bro->posY - obj->posY;
-    if ((dx | dy) != 0)
-    {
-        heading = ((u32)angle_of_vector16(dx, dy) + 0x10) >> 8;
-    }
-    else
-    {
-        heading = 0xFF;
-    }
+    heading = vector_heading(bro->posX - obj->posX, bro->posY - obj->posY);
     zero = 0;
     obj->heading = heading;
     start_move_to(obj, bro->posX, bro->posY, speed, zero);
@@ -741,8 +731,6 @@ void chase_active_entry(struct Room *parent, struct FieldObj *obj)
     u16 speedIdx;
     struct FieldObj *hero;
     u16 speed;
-    s32 dx;
-    s32 dy;
     u32 heading;
     u8 zero;
 
@@ -779,16 +767,7 @@ chase:
     speedIdx = ai->index; /* obj->index */
     rec = ai->rec;      /* obj->rec */
     speed = *(u16 *)(rec + speedIdx * 2 + 0x28);
-    dx = hero->posX - obj->posX;
-    dy = hero->posY - obj->posY;
-    if ((dx | dy) != 0)
-    {
-        heading = ((u32)angle_of_vector16(dx, dy) + 0x10) >> 8;
-    }
-    else
-    {
-        heading = 0xFF;
-    }
+    heading = vector_heading(hero->posX - obj->posX, hero->posY - obj->posY);
     zero = 0;
     *((u8 *)obj + 2) = heading;
     start_move_to(obj, hero->posX, hero->posY, speed, zero);
@@ -1006,11 +985,6 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
 void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
 {
     struct FieldObjAi *base58 = &obj->ai; /* homeX/homeY are read through this in state 9 */
-    s32 facing4;
-    s32 angle;
-    s32 dx;
-    s32 dy;
-    u32 facing8;
 
     if (state == 0)
     {
@@ -1025,25 +999,12 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
     {
         /* face the parent's target */
         struct FieldObj *target;
-        s32 targetDx;
-        s32 targetDy;
 
         obj->sprite->animSpeed = 0x30;
         obj->sprite->flags.bits.mode = 0;
         obj->state = 4;
         target = parent->subA;
-        targetDx = target->posX - obj->posX;
-        targetDy = target->posY - obj->posY;
-        if ((targetDx | targetDy) != 0)
-        {
-            angle = angle_of_vector16(targetDx, targetDy) + 0x1000;
-            facing4 = ((angle >> 13) & 7) >> 1;
-        }
-        else
-        {
-            facing4 = 0;
-        }
-        obj_set_cell_coord(obj, facing4, 0);
+        obj_set_cell_coord(obj, vector_dir4(target->posX - obj->posX, target->posY - obj->posY), 0);
     }
     else if (state == 2)
     {
@@ -1110,49 +1071,17 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
     else if (state == 9)
     {
         /* head and face back towards home */
-        s32 homeDx = obj->ai.homeX - obj->posX;
-        s32 homeDy = obj->ai.homeY - obj->posY;
-        u32 heading;
-
-        if ((homeDx | homeDy) != 0)
-        {
-            heading = ((u32)angle_of_vector16(homeDx, homeDy) + 0x10) >> 8;
-        }
-        else
-        {
-            heading = 0xFF;
-        }
-        obj->heading = heading;
+        obj->heading = vector_heading(obj->ai.homeX - obj->posX, obj->ai.homeY - obj->posY);
         obj->sprite->flags.bits.mode = 0;
         obj->state = 4;
-        dx = base58->homeX - obj->posX;
-        dy = base58->homeY - obj->posY;
-        if ((dx | dy) != 0)
-        {
-            angle = angle_of_vector16(dx, dy) + 0x1000;
-            facing4 = ((angle >> 13) & 7) >> 1;
-        }
-        else
-        {
-            facing4 = 0;
-        }
-        obj_set_cell_coord(obj, facing4, 0);
+        obj_set_cell_coord(obj, vector_dir4(base58->homeX - obj->posX, base58->homeY - obj->posY), 0);
     }
     else if (state == 0xA)
     {
         /* walk animation in the direction of the velocity */
         obj->sprite->flags.bits.mode = 0;
         obj->state = 1;
-        if (obj->speedX | obj->speedY)
-        {
-            angle = angle_of_vector16(obj->speedX, obj->speedY) + 0x1000;
-            facing8 = (angle >> 13) & 7;
-        }
-        else
-        {
-            facing8 = -1;
-        }
-        obj_load_record(obj->sprite, facing8, -1, NULL, 0);
+        obj_load_record(obj->sprite, speed_dir8(&obj->speedX, &obj->speedY), -1, NULL, 0);
         sprite_step_e6a0(obj->sprite);
     }
     else if (state == 0xB)
@@ -1289,8 +1218,6 @@ void walk_step_or_restart(struct Room *parent, struct FieldObj *obj)
    record fields, clears allowsActions, saves x/y/z/dz as home, sets state 0 and picks a random index. */
 void save_home_and_wander(struct Room *parent, struct FieldObj *obj)
 {
-    u32 flags;
-
     obj->u.enemy.startsWithBody = 1;
     reset_record_fields(obj);
     obj->allowsActions = 0;
@@ -1499,7 +1426,6 @@ void start_axis_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *handl
 void setup_idle_handlers(struct FieldObj *parent, struct FieldObj *obj)
 {
     struct FieldObj *p = obj;
-    s32 flags;
 
     p->u.enemy.startsWithBody = 1;
     load_record_fields(obj, 0);
@@ -1597,7 +1523,6 @@ void start_axis_wander_alt(struct Room *parent, struct FieldObj *obj, EnemyFn *h
 void reset_phase_handlers(struct FieldObj *parent, struct FieldObj *obj)
 {
     struct FieldObj *bytes = obj;
-    s32 flags;
 
     bytes->u.enemy.startsWithBody = 1;
     reset_record_fields(obj);
@@ -1827,10 +1752,6 @@ void random_cell_walk(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     u16 *table;
     u8 frame;
-    u32 angle;
-    u16 *vx;
-    u16 *vy;
-    u16 vxValue;
 
     table = obj->ai.params.table;
     {
@@ -1843,18 +1764,7 @@ void random_cell_walk(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     obj_set_cell_coord(obj, frame, 0);
     obj->state = 3;
-    vx = &obj->speedX;
-    vy = &obj->speedY;
-    vxValue = *vx;
-    if (vxValue | *vy)
-    {
-        angle = angle_of_vector16(obj->speedX, obj->speedY);
-        obj->heading = (angle + 0x10) >> 8;
-    }
-    else
-    {
-        obj->heading = 0xFF;
-    }
+    obj->heading = speed_heading(&obj->speedX, &obj->speedY);
     *slot = entry_overlap_or_zone;
 }
 
@@ -1921,9 +1831,6 @@ void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     s32 absDy;
     u32 seed;
     u8 frame;
-    u16 *vx;
-    u16 *vy;
-    u16 vxValue;
     u8 one = 1;
 
     motion = &obj->ai;
@@ -1978,10 +1885,7 @@ void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     obj_set_cell_coord(obj, frame, 0);
     obj->state = 3;
-    vx = &obj->speedX;
-    vy = &obj->speedY;
-    vxValue = *vx;
-    obj->heading = (vxValue | *vy) ? (angle_of_vector16(obj->speedX, obj->speedY) + 0x10) >> 8 : 0xFF;
+    obj->heading = speed_heading(&obj->speedX, &obj->speedY);
     *slot = entry_overlap_flags_zone;
 }
 
@@ -2098,9 +2002,7 @@ void face_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
     cell = DIV(((u32)*facing << 29) >> 29, 2);
     obj_set_cell_coord(obj, cell + 4, 0);
     obj->state = 1;
-    dx = target->posX - obj->posX;
-    dy = target->posY - obj->posY;
-    obj->heading = (dx | dy) != 0 ? (angle_of_vector16(dx, dy) + 0x10) >> 8 : 0xFF;
+    obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
     beh->waitTimer = 6;
     beh->timer = 4;
     *nextHandler = ai_face_target_tick;
@@ -2295,7 +2197,6 @@ void ai_start_dash(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
 void ai_dash_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *shot;
-    struct VtblEntry *method;
     u8 hit;
 
     shot = obj->u.enemy.body;
@@ -2511,7 +2412,6 @@ void ai_leap_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 void ai_hop_fall(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *shot;
-    struct Vtbl80 *vt;
 
     shot = obj->u.enemy.body;
     if (shot->active)
@@ -2790,11 +2690,8 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
     u8 *targetIdxp;
     u32 pick;
     struct FieldObj *target;
-    s32 dx;
-    s32 dy;
     u32 facingDir;
     u32 cell;
-    u32 vecAngle;
     u32 roll;
     u32 angle;
 
@@ -2807,15 +2704,7 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
         pick = targetIdx;
     *targetIdxp = pick;
     target = *(owner->entries + targetIdx);
-    dx = target->posX - obj->posX;
-    dy = target->posY - obj->posY;
-    if ((dx | dy) != 0)
-    {
-        vecAngle = angle_of_vector16(dx, dy);
-        facingDir = (((u16)vecAngle + 0x1000) >> 13) & 7;
-    }
-    else
-        facingDir = -1;
+    facingDir = vector_dir8(target->posX - obj->posX, target->posY - obj->posY);
     obj->dir = facingDir;
     cell = UDIV(obj->dir, 2);
     obj_set_cell_coord(obj, cell, 0);
@@ -2823,15 +2712,7 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
     obj->sprite->flags.bits.mode = 1;
     roll = rand_below(4, mt19937_next());
     obj->sprite->animSpeed = animTable[roll + 20];
-    dx = target->posX - obj->posX;
-    dy = target->posY - obj->posY;
-    if ((dx | dy) != 0)
-    {
-        vecAngle = angle_of_vector16(dx, dy);
-        angle = (vecAngle + 0x10) >> 8;
-    }
-    else
-        angle = 0xFF;
+    angle = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
     obj->heading = angle;
     *nextHandler = ai_set_box_for_state;
 }
@@ -2978,17 +2859,11 @@ void obj_load_anim_table(struct FieldObj *obj)
 void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
 {
     s16 *params;
-    s16 *vyp;
-    s16 *vxp;
     u8 targetIdx;
     u8 *targetIdxp;
     u32 pick;
     struct FieldObj *target;
-    s32 dx;
-    s32 dy;
-    s32 dir;
     u32 cell;
-    u32 vecAngle;
     u32 roll;
     u32 angle;
 
@@ -3002,33 +2877,12 @@ void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
     /* owner->entries[targetIdx] */
     target = *(owner->entries + targetIdx);
     obj->state = 1;
-    vxp = &obj->speedX;
-    vyp = &obj->speedY;
-    {
-        u32 vx = (u16)vxp[0];
-        if ((vx | (u16)vyp[0]) != 0)
-        {
-            vecAngle = angle_of_vector16(vxp[0], vyp[0]);
-            /* nearest of 8 directions (0x2000 of the 0x10000 circle each) */
-            dir = (((u16)vecAngle + 0x1000) >> 13) & 7;
-        }
-        else
-            dir = -1;
-    }
-    obj->dir = dir;
+    obj->dir = speed_dir8(&obj->speedX, &obj->speedY);
     cell = UDIV(obj->dir, 2);
     obj_set_cell_coord(obj, cell, 0);
     roll = rand_below(4, mt19937_next());
     obj->sprite->animSpeed = params[roll + 20];
-    dx = target->posX - obj->posX;
-    dy = target->posY - obj->posY;
-    if ((dx | dy) != 0)
-    {
-        vecAngle = angle_of_vector16(dx, dy);
-        angle = (vecAngle + 0x10) >> 8;
-    }
-    else
-        angle = 0xFF;
+    angle = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
     obj->heading = angle;
 }
 
