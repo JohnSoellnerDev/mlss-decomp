@@ -6,6 +6,7 @@
 #include "struct/room.h"
 #include "struct/sprite.h"
 #include "struct/oam_shadow.h"
+#include "struct/oam_node.h"
 #include "struct/sys.h"
 #include "struct/task_obj.h"
 #include "structs.h"
@@ -377,90 +378,88 @@ u8 object_mode_check(void *obj);
 void apply_anim_state(void *actor, void *obj, void *src);
 void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
 
-void obj_update_entry(u8 *task)
+void obj_update_entry(struct Task *task)
 {
     struct Room *obj;
-    u8 **entries;
-    u8 *subA;
-    u8 *subB;
+    struct FieldObj **entries;
+    struct FieldObj *subA;
+    struct FieldObj *subB;
     u32 stopped;
     struct FieldObj *sub;
-    u8 *p368;
+    struct BroSlot *slot;
     u8 *e;
     u32 saved;
     s32 i;
     u32 type;
     u32 hi;
     u32 mode;
-    u8 *unit;
+    struct FieldObj *unit;
     struct FieldObj *ent;
     u32 n;
-    u8 **blocks;
+    void **blocks;
 
-    obj = (struct Room *)*(u8 **)(task + 0x14);
-    if (((u8 *)obj)[0x291] & 1)
+    obj = (struct Room *)task->parent;
+    if (obj->flags291 & 1)
         goto tail;
     if (((struct PairModeFC *)(((u8 *)obj) + 0xFC))->mode != 0 && !object_mode_check(obj))
     {
         switch (((struct PairModeFC *)(((u8 *)obj) + 0xFC))->mode)
         {
         case 2:
-            gSys.palMask &= ~((*(u16 *)(((u8 *)obj) + 0xF6) << 16) | *(u16 *)(((u8 *)obj) + 0xF4));
+            gSys.palMask &= ~((obj->unkF6 << 16) | obj->unkF4);
         case 1:
-            *(u16 *)(((u8 *)obj) + 0xF6) = 0;
-            *(u16 *)(((u8 *)obj) + 0xF4) = 0;
+            obj->unkF6 = 0;
+            obj->unkF4 = 0;
         }
         ((struct PairModeFC *)(((u8 *)obj) + 0xFC))->mode = 0;
     }
     ((struct ByteBits *)(((u8 *)obj) + 0xF8))->b5 = 0;
-    entries = (u8 **)(((u8 *)obj) + 0x28);
-    subA = *(u8 **)(((u8 *)obj) + 0x200);
-    subB = *(u8 **)(((u8 *)obj) + 0x204);
+    entries = obj->entries;
+    subA = obj->subA;
+    subB = obj->subB;
     stopped = 0;
-    if (((u8 *)obj)[0x20A] & 2)
+    if (obj->flags20A & 2)
     {
         stopped = ((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending != 0;
-        if (**(u8 **)(subA + 0x368) <= 2)
+        if (subA->u.bro.slot->actionSet <= 2)
         {
             ((struct ByteBits *)(((u8 *)obj) + 0x20A))->b1 = 0;
-            ((struct ByteBits *)(*(u8 **)(((u8 *)obj) + 0x200) + 0x351))->b6 = 0;
-            if (*(u8 **)(((u8 *)obj) + 0x204) != NULL)
-                ((struct ByteBits *)(*(u8 **)(((u8 *)obj) + 0x204) + 0x351))->b6 = 0;
+            obj->subA->u.bro.unk351_6 = 0;
+            if (obj->subB != NULL)
+                obj->subB->u.bro.unk351_6 = 0;
         }
-        if (((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending != 0 && !(((u8 *)obj)[0x20A] & 2))
+        if (((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending != 0 && !(obj->flags20A & 2))
         {
             start_effect_slot(
                 *(void **)(((u8 *)obj) + 0x31C),
                 effect_entry_script(pair_effect_entry(
                     (u8 *)obj, ((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending != 1 ? 4 : 0)),
-                subA[0x54], (s8)subA[0x344]);
+                subA->index, (s8)subA->u.bro.pose);
             ((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending = 0;
         }
     }
-    if ((((u8 *)obj)[0x208] & 2) && !stopped && !(((u8 *)obj)[0x209] & 1) && !(subA[0x2B5] & 7) &&
-        !(subB[0x2B5] & 7))
+    if ((obj->flags208 & 2) && !stopped && !(obj->flags209 & 1) && !(subA->moveMode) && !(subB->moveMode))
     {
         u8 **slots;
 
         for (i = 0, slots = (u8 **)(((u8 *)obj) + 0xE8); i < 2; i++)
         {
             if (i == 0)
-                sub = (struct FieldObj *)*(u8 **)(((u8 *)obj) + 0x200);
+                sub = obj->subA;
             else
-                sub = (struct FieldObj *)*(u8 **)(((u8 *)obj) + 0x204);
-            p368 = *(u8 **)(((u8 *)sub) + 0x368);
-            if (((u8 *)obj)[0x20A] & 8)
+                sub = obj->subB;
+            slot = sub->u.bro.slot;
+            if (obj->flags20A & 8)
             {
-                saved = *(u32 *)(((u8 *)sub) + 0x18);
-                *(u32 *)(((u8 *)sub) + 0x18) = 0;
+                saved = sub->zOffset;
+                sub->zOffset = 0;
             }
-            e = find_table_entry(sub, (u8 *)(*(u32 *)(((u8 *)obj) + 0xD8)));
-            if (((u8 *)obj)[0x20A] & 8)
-                *(u32 *)(((u8 *)sub) + 0x18) = saved;
+            e = find_table_entry(sub, (u8 *)(obj->dataD8));
+            if (obj->flags20A & 8)
+                sub->zOffset = saved;
             if (e == NULL)
             {
-                e = find_entry_containing(*(void **)(((u8 *)obj) + 0xA8),
-                                          (u8 *)(*(u32 *)(((u8 *)obj) + 0xD8)));
+                e = find_entry_containing(obj->heapBufs[0], (u8 *)(obj->dataD8));
                 if (e == NULL)
                     goto notfound;
             }
@@ -468,22 +467,21 @@ void obj_update_entry(u8 *task)
             hi = e[4] >> 7;
             if (type > 1 && !obj_test_mode(obj, i))
                 goto clear;
-            if (hi != 1 && *(s8 *)(((u8 *)sub) + 0x344) == *(s8 *)(((u8 *)sub) + 0x345) &&
+            if (hi != 1 && sub->u.bro.pose == sub->u.bro.prevPose &&
                 (*(u8 **)(((u8 *)obj) + 0xE8) == e || *(u8 **)(((u8 *)obj) + 0xEC) == e))
                 goto clear;
-            if (!(((u8 *)obj)[0x2B8] & 0x10) && !(((u8 *)obj)[0x209] & 0x20) &&
-                (hi == 1 || !(((u8 *)obj)[0x20A] & 0x18)))
+            if (!(obj->flags2B8 & 0x10) && !(obj->flags209 & 0x20) && (hi == 1 || !(obj->flags20A & 0x18)))
             {
                 hi = e[5] >> 7;
-                if (*p368 > 2 && *p368 != 0xB && hi == 1)
+                if (slot->actionSet > 2 && slot->actionSet != 0xB && hi == 1)
                 {
                     pair_kind8_step(obj, 0, 0);
                     ((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending = hi << i;
                 }
                 else
                 {
-                    start_effect_slot(*(void **)(((u8 *)obj) + 0x31C), effect_entry_script(e),
-                                      ((u8 *)sub)[0x54], (s8)((u8 *)sub)[0x344]);
+                    start_effect_slot(*(void **)(((u8 *)obj) + 0x31C), effect_entry_script(e), sub->index,
+                                      (s8)sub->u.bro.pose);
                 }
             }
             slots[i] = e;
@@ -499,34 +497,34 @@ void obj_update_entry(u8 *task)
                 break;
         }
     }
-    if ((u8)(((u8 *)obj)[0x12A] - 1) > 1)
+    if ((u8)(obj->phase12A - 1) > 1)
         goto tail;
     {
-        u8 *kind;
+        struct BroSlot *slot;
 
         unit = subA;
-        kind = *(u8 **)(unit + 0x368);
+        slot = unit->u.bro.slot;
         i = 0;
         while (1)
         {
-            if (((struct EntryIndex7 *)(unit + 0x33C))->idx == -1)
+            if (unit->u.bro.contactIndex == -1)
                 goto next2;
-            ent = (struct FieldObj *)entries[((struct EntryIndex7 *)(unit + 0x33C))->idx];
-            switch (((u32)((u8 *)ent)[0x20E] << 26) >> 29)
+            ent = entries[unit->u.bro.contactIndex];
+            switch (ent->type)
             {
             case 0:
-                if (((u8 *)obj)[0x208] & 8)
+                if (obj->flags208 & 8)
                     break;
             case 1:
-                if (*(u32 *)(((u8 *)ent) + 0x22C) != 0 && (((u8 *)ent)[0x20F] & 1) && (unit[0x352] & 1) &&
-                    (((((u8 *)ent)[0x20C] & 0xE) == 0 &&
-                      ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
-                       (*(s8 *)(unit + 0x342) != -1 && *(s8 *)(unit + 0x342) != (s8)unit[0x343]))) ||
-                     ((((u8 *)ent)[0x20C] & 0xE) == 8 && ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
-                                                          *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345))) ||
-                     (((u8 *)ent)[0x20C] & 0xE) == 2 ||
-                     ((((((u8 *)ent)[0x20C] & 0xE) == 4 && kind[2] == 5) ||
-                       ((((u8 *)ent)[0x20C] & 0xE) == 6 && kind[2] == 6)) &&
+                if (ent->defWord1.word != 0 && (ent->unk20F_0) && (unit->u.bro.unk352_0) &&
+                    ((ent->contactKind == 0 &&
+                      ((((u8 *)unit)[0x33C] << 25) != (((u8 *)unit)[0x33D] << 25) ||
+                       (unit->u.bro.unk342 != -1 && unit->u.bro.unk342 != (s8)unit->u.bro.prevUnk342))) ||
+                     (ent->contactKind == 4 && ((((u8 *)unit)[0x33C] << 25) != (((u8 *)unit)[0x33D] << 25) ||
+                                                unit->u.bro.pose != unit->u.bro.prevPose)) ||
+                     ent->contactKind == 1 ||
+                     (((ent->contactKind == 2 && slot->action == 5) ||
+                       (ent->contactKind == 3 && slot->action == 6)) &&
                       obj_test_mode(obj, i))))
                 {
                     apply_anim_state(obj, unit, ent);
@@ -534,15 +532,15 @@ void obj_update_entry(u8 *task)
                 }
                 break;
             case 2:
-                if (*(u32 *)(((u8 *)ent) + 0x22C) != 0 && (((u8 *)ent)[0x20F] & 1) && (unit[0x352] & 2) &&
-                    (((((u8 *)ent)[0x20C] & 0xE) == 0 &&
-                      ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
-                       (*(s8 *)(unit + 0x342) != -1 && *(s8 *)(unit + 0x342) != (s8)unit[0x343]))) ||
-                     ((((u8 *)ent)[0x20C] & 0xE) == 8 && ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
-                                                          *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345))) ||
-                     (((u8 *)ent)[0x20C] & 0xE) == 2 ||
-                     ((((((u8 *)ent)[0x20C] & 0xE) == 4 && kind[2] == 5) ||
-                       ((((u8 *)ent)[0x20C] & 0xE) == 6 && kind[2] == 6)) &&
+                if (ent->defWord1.word != 0 && (ent->unk20F_0) && (unit->u.bro.unk352_1) &&
+                    ((ent->contactKind == 0 &&
+                      ((((u8 *)unit)[0x33C] << 25) != (((u8 *)unit)[0x33D] << 25) ||
+                       (unit->u.bro.unk342 != -1 && unit->u.bro.unk342 != (s8)unit->u.bro.prevUnk342))) ||
+                     (ent->contactKind == 4 && ((((u8 *)unit)[0x33C] << 25) != (((u8 *)unit)[0x33D] << 25) ||
+                                                unit->u.bro.pose != unit->u.bro.prevPose)) ||
+                     ent->contactKind == 1 ||
+                     (((ent->contactKind == 2 && slot->action == 5) ||
+                       (ent->contactKind == 3 && slot->action == 6)) &&
                       obj_test_mode(obj, i))))
                 {
                     apply_anim_state(obj, unit, ent);
@@ -552,19 +550,19 @@ void obj_update_entry(u8 *task)
             case 7:
                 if (!ent->u.block.hittable || ent->u.block.bumpStep != -1)
                     break;
-                if (!(unit[0x352] & 4))
+                if (!(((u8 *)unit)[0x352] & 4))
                     break;
-                if ((((u32) * (u16 *)(unit + 0x24) << 23) >> 30) & 1)
+                if ((((u32) * (u16 *)((u8 *)unit + 0x24) << 23) >> 30) & 1)
                     obj_clear_mask_if_timer(ent);
                 if (ent->u.block.fromMap)
                 {
                     if (ent->u.block.hitsLeft <= 0)
                         break;
-                    if (!((((u32) * (u16 *)(unit + 0x24) << 23) >> 30) & 1))
+                    if (!((((u32) * (u16 *)((u8 *)unit + 0x24) << 23) >> 30) & 1))
                         break;
-                    if (((u8 *)ent)[0x20F] & 2)
+                    if (ent->visible)
                     {
-                        u8 code = obj_apply_anim_code(ent, unit[0x54]);
+                        u8 code = obj_apply_anim_code(ent, unit->index);
 
                         draw_desc_with_offset(obj, ent, ent->u.block.drop, code, 0, (u8)1);
                         obj_build_message(obj, 0, ent->u.block.drop, ent->u.block.dropCount,
@@ -576,85 +574,82 @@ void obj_update_entry(u8 *task)
                         set_slot_value(0x95, -1);
                     }
                 }
-                else if ((((u32) * (u16 *)(unit + 0x24) << 23) >> 30) & 1)
+                else if ((((u32) * (u16 *)((u8 *)unit + 0x24) << 23) >> 30) & 1)
                 {
                     apply_anim_state(obj, unit, ent);
                 }
                 break;
             case 3:
-                if (((u8 *)obj)[0x12A] != 2)
+                if (obj->phase12A != 2)
                     break;
-                if (!(unit[0x352] & 8))
+                if (!(((u8 *)unit)[0x352] & 8))
                 {
                     if (i != 0)
                         break;
-                    if ((((u8 *)obj)[0x246] & 0x1C) != 0x10)
+                    if (obj->state246.bits.mode != 4)
                         break;
-                    if (!((((u32)unit[0x350] << 26) >> 30) & 2))
+                    if (!((((u32)((u8 *)unit)[0x350] << 26) >> 30) & 2))
                         break;
                 }
-                if ((u8)(unit[0x342] + 1) > 1)
+                if ((u8)(unit->u.bro.unk342 + 1) > 1)
                     break;
-                if ((((u32)unit[0x350] << 26) >> 30) & 2)
+                if ((((u32)((u8 *)unit)[0x350] << 26) >> 30) & 2)
                 {
-                    if (i == 0 && (unit[0x35B] & 0x40))
+                    if (i == 0 && (unit->u.bro.unk35B_6))
                         mode = 0;
                     else if ((((u8 *)ent)[0x33D] & 0xF0) == 0x10)
                     {
                         u8 *party = (u8 *)gParty;
 
-                        party += unit[0x54] * 0x3C;
+                        party += unit->index * 0x3C;
                         mode = party[0x35] == 1 ? 5 : 3;
                     }
                     else
                         mode = 1;
                 }
-                else if ((u16)(*(u16 *)(unit + 4) - 8) <= 1)
+                else if ((u16)(unit->action - 8) <= 1)
                     mode = 2;
                 else
                 {
-                    u32 f = ((u8 *)obj)[0x208];
+                    u32 f = obj->flags208;
 
-                    if (((f & 0x10) && unit[0x54] != ((f << 29) >> 31)) || (((u8 *)ent)[0x33E] & 3) == 1)
+                    if (((f & 0x10) && unit->index != ((f << 29) >> 31)) || (ent->u.bro.blockIndex & 3) == 1)
                         mode = 4;
                     else
                         mode = 0;
                 }
                 {
                     u8 flag = 0;
-                    u32 f = ((u8 *)obj)[0x208];
+                    u32 f = obj->flags208;
 
                     if (!(f & 0x10))
-                        flag = -(unit[0x54] ^ ((f << 29) >> 31)) >> 31;
+                        flag = -(unit->index ^ ((f << 29) >> 31)) >> 31;
                     obj_reset_sprites_and_state(obj, mode, unit, ent, flag);
                 }
-                *(u16 *)(*(u8 **)(((u8 *)obj) + 0x200) + 0x244) = 0;
-                *(u16 *)(*(u8 **)(((u8 *)obj) + 0x200) + 0x242) = 0;
-                if (*(u8 **)(((u8 *)obj) + 0x204) != NULL)
+                obj->subA->speedX = obj->subA->speedY = 0;
+                if (obj->subB != NULL)
                 {
-                    *(u16 *)(*(u8 **)(((u8 *)obj) + 0x204) + 0x244) = 0;
-                    *(u16 *)(*(u8 **)(((u8 *)obj) + 0x204) + 0x242) = 0;
+                    obj->subB->speedX = obj->subB->speedY = 0;
                 }
-                unit[0x33C] |= 0x7F;
+                unit->u.bro.contactIndex = -1;
                 return;
             case 5:
-                if (*(s8 *)(unit + 0x342) != 0)
+                if (unit->u.bro.unk342 != 0)
                     break;
-                if (test_flag_stage(obj) <= (*(u32 *)(((u8 *)ent) + 0x22C) & 3))
+                if (test_flag_stage(obj) <= (ent->defWord1.word & 3))
                     break;
-                ((struct SubLo3 *)(((u8 *)ent) + 0x214))->lo3 = 1;
-                obj_load_record(*(void **)(((u8 *)ent) + 0x294), 1, 0, NULL, 0);
-                (*(struct Sprite **)(((u8 *)ent) + 0x294))->flags.bits.mode = 2;
+                ent->state = 1;
+                obj_load_record(ent->sprite, 1, 0, NULL, 0);
+                (ent->sprite)->flags.bits.mode = 2;
                 obj_set_active(ent, 0);
-                set_flag(gSaveData->roomFlags, NULL, ((*(u32 *)(((u8 *)ent) + 0x22C) << 10) >> 20) + 0x1160,
-                         1);
+                set_flag(gSaveData->roomFlags, NULL, ent->defWord1.bits.flagId + 0x1160, 1);
                 break;
             case 4:
-                if (*(s8 *)(unit + 0x342) != 0)
+                if (unit->u.bro.unk342 != 0)
                     break;
-                ((struct SubLo3 *)(((u8 *)ent) + 0x214))->lo3 = 1;
-                obj_load_record(*(void **)(((u8 *)ent) + 0x294), 1, 0, NULL, 0);
-                (*(struct Sprite **)(((u8 *)ent) + 0x294))->flags.bits.mode = 1;
+                ent->state = 1;
+                obj_load_record(ent->sprite, 1, 0, NULL, 0);
+                (ent->sprite)->flags.bits.mode = 1;
                 obj_set_active(ent, 0);
                 break;
             }
@@ -664,20 +659,20 @@ void obj_update_entry(u8 *task)
                 break;
             if (i == 1)
             {
-                unit = *(u8 **)(((u8 *)obj) + 0x204);
-                kind = *(u8 **)(unit + 0x368);
+                unit = obj->subB;
+                slot = unit->u.bro.slot;
             }
         }
     }
 tail:
-    ((struct PairHalves *)obj)->h282 = ((struct PairHalves *)obj)->h27A;
-    ((struct PairHalves *)obj)->h282 = ((struct PairHalves *)obj)->h27A;
-    entries = (u8 **)(((u8 *)obj) + 0x28);
-    n = ((u8 *)obj)[0x10B];
-    blocks = entries + 32;
+    ((struct PairHalves *)obj)->h282 = obj->scrollX;
+    ((struct PairHalves *)obj)->h282 = obj->scrollX;
+    entries = obj->entries;
+    n = obj->entryCount;
+    blocks = obj->heapBufs;
     for (; n != 0; n--, entries++)
     {
-        struct FieldObj *o = (struct FieldObj *)*entries;
+        struct FieldObj *o = *entries;
 
         OBJ_CALL(o, storePrevious);
     }
@@ -703,39 +698,40 @@ struct ObjKind24
     u8 rest : 5;
 };
 
-void obj_update_oam(u8 *ent)
+void obj_update_oam(struct Task *task)
 {
-    u8 *obj;
+    struct Room *obj;
     u16 *oam;
     u32 n;
-    u8 *target;
-    u8 *node;
-    u8 *rideA;
-    u8 *rideB;
+    struct FieldObj *target;
+    struct OamNode *node;
+    struct FieldObj *rideA;
+    struct FieldObj *rideB;
     u32 kind;
     u32 row;
-    u8 *carrier;
+    struct FieldObj *carrier;
     s32 i;
 
-    obj = *(u8 **)(ent + 0x14);
-    update_effect_slots(*(struct FieldScript **)(obj + 0x31C));
+    obj = (struct Room *)task->parent;
+    update_effect_slots(obj->effect31C);
     oam = gSys.oamCur;
-    if (*(s16 *)(obj + 0x244) > -0x38)
+    if (*(s16 *)((u8 *)obj + 0x244) > -0x38)
     {
-        u32 idx = ((u32)obj[0x208] << 29) >> 31;
+        u32 idx = ((u32)obj->flags208 << 29) >> 31;
         s32 parts;
         u32 flip;
 
-        if (((obj[0x2D8] & 0x1F) == 0x1F && (gSys.keyMask & 8) != 0) || (*(u16 *)(obj + 0x208) & 0x110) != 0)
+        if (((obj->flags2D8 & 0x1F) == 0x1F && (gSys.keyMask & 8) != 0) ||
+            (*(u16 *)((u8 *)obj + 0x208) & 0x110) != 0)
             parts = 2;
         else
             parts = 1;
         for (i = 0; i < parts; i++)
         {
             flip = 0;
-            if (i == 1 && (*(u32 *)(obj + 0x208) & (u32)gBgPalette4Color8Shadow) == 0x02000000)
+            if (i == 1 && (*(u32 *)((u8 *)obj + 0x208) & (u32)gBgPalette4Color8Shadow) == 0x02000000)
                 flip = 1;
-            oam = build_sprite_oam(ent, oam, idx, flip);
+            oam = build_sprite_oam(task, oam, idx, flip);
             idx ^= 1;
         }
     }
@@ -747,59 +743,58 @@ void obj_update_oam(u8 *ent)
     }
     obj_list_pass_0a8c();
     carrier = NULL;
-    rideA = *(u8 **)(obj + 0x200);
-    rideB = *(u8 **)(obj + 0x204);
-    if (*(u16 *)(rideA + 0x218) == 0x1025 || *(u16 *)(rideA + 0x218) == 0x1029)
+    rideA = obj->subA;
+    rideB = obj->subB;
+    if (rideA->spriteKind == 0x1025 || rideA->spriteKind == 0x1029)
         carrier = rideA;
-    else if (*(u16 *)(rideA + 0x218) == 0x103F)
+    else if (rideA->spriteKind == 0x103F)
         carrier = rideA;
-    else if (*(u16 *)(rideB + 0x218) == 0x1025 || *(u16 *)(rideB + 0x218) == 0x103F)
+    else if (rideB->spriteKind == 0x1025 || rideB->spriteKind == 0x103F)
         carrier = rideB;
     if (carrier)
     {
-        if ((u16)(*(u16 *)(carrier + 4) - 8) <= 1 || (u16)(*(u16 *)(carrier + 4) - 0x59) <= 6 ||
-            (u16)(*(u16 *)(carrier + 4) - 0x3B) <= 1 || (u16)(*(u16 *)(carrier + 4) - 0x80) <= 3 ||
-            (u16)(*(u16 *)(carrier + 4) - 0x88) <= 3)
+        if ((u16)(carrier->action - 8) <= 1 || (u16)(carrier->action - 0x59) <= 6 ||
+            (u16)(carrier->action - 0x3B) <= 1 || (u16)(carrier->action - 0x80) <= 3 ||
+            (u16)(carrier->action - 0x88) <= 3)
         {
-            kind = ((struct ObjKind24 *)carrier)->kind;
+            kind = carrier->dir;
             if (kind > 1)
             {
                 if ((u16)kind <= 6)
                 {
-                    u8 *sub = *(u8 **)(carrier + 0x294);
+                    struct Sprite *sprite = carrier->sprite;
 
-                    if (sub[0x21] > 4 || sub[0x23] > 4)
+                    if (sprite->anim > 4 || sprite->frame > 4)
                     {
-                        if ((u16)(*(u16 *)(carrier + 4) - 8) <= 1)
+                        if ((u16)(carrier->action - 8) <= 1)
                         {
-                            s32 off = (carrier[0x33C] << 25) >> 23;
-                            u8 *list = obj + 0x28;
+                            s32 off = (((u8 *)carrier)[0x33C] << 25) >> 23;
+                            u8 *list = (u8 *)obj->entries;
 
-                            target = *(u8 **)(list + off);
+                            target = *(struct FieldObj **)(list + off);
                         }
                         else
                         {
                             target = rideA;
                         }
-                        if (*(u16 *)(carrier + 4) == 8)
+                        if (carrier->action == 8)
                         {
-                            if (*(u16 *)(carrier + 0x218) == 0x1029)
+                            if (carrier->spriteKind == 0x1029)
                                 row = 0x18;
                             else
                                 row = 8;
                         }
                         else
                         {
-                            if (*(u16 *)(carrier + 0x218) == 0x1029)
+                            if (carrier->spriteKind == 0x1029)
                                 row = 0x10;
                             else
                                 row = 0;
                         }
-                        node = *(u8 **)(*(u8 **)(carrier + 0x294) + 0x34);
-                        for (n = gCarrierTrackStepTable[row + ((struct ObjKind24 *)carrier)->kind]; n != 0;
-                             n--)
-                            node = *(u8 **)(node + 0x10);
-                        *(u32 *)(node + 8) = *(u32 *)(*(u8 **)(*(u8 **)(target + 0x294) + 0x34) + 8) - 1;
+                        node = carrier->sprite->oamNodes;
+                        for (n = gCarrierTrackStepTable[row + carrier->dir]; n != 0; n--)
+                            node = node->next;
+                        node->key = target->sprite->oamNodes->key - 1;
                     }
                 }
             }
@@ -808,20 +803,15 @@ void obj_update_oam(u8 *ent)
     {
         register struct ObjListHead *head asm("r10") = &gObjLists;
         register u32 list asm("r5") = (u32)head->oamCur;
-        u8 **slot = (u8 **)(obj + 0x28);
+        struct FieldObj **slot = obj->entries;
         s32 j;
 
-        for (j = 0; j < obj[0x10B]; j++, slot++)
+        for (j = 0; j < obj->entryCount; j++, slot++)
         {
-            u8 *child = *slot;
+            struct FieldObj *child = *slot;
 
             if (child)
-            {
-                u8 *desc = *(u8 **)(child + 0x338) + 0x50;
-
-                list =
-                    ((u32 (*)(u8 *, u32, u8 *)) * (u32 *)(desc + 4))(child + *(s16 *)desc, list, obj + 0x28);
-            }
+                list = (u32)OBJ_CALL(child, emitIcon, (struct OamNode *)list, obj->entries);
         }
         head->oamCur = (struct OamNode *)list;
     }
@@ -845,37 +835,11 @@ struct MapTile
     u8 doubled : 1;
 };
 
-/* What build_sprite_oam reads of a pair member's sprite description. */
-struct OamPartDesc
-{
-    u8 filler0[2];
-    u8 frame;           /* row of gOamPartOffsetTable / gOamPartAttrTable */
-    u8 filler3[0x16 - 3];
-    u8 flags16;         /* bit 7: draw the extra part above the sprite */
-};
-
-/* A pair member (FieldObj) as build_sprite_oam sees it. */
-struct OamPartSub
-{
-    u8 filler0[0x350];
-    u16 unk350;
-    u8 flags352;        /* bit 7: faces the other way */
-    u8 filler353[0x368 - 0x353];
-    struct OamPartDesc *desc;
-};
-
 /* gSys seen from the start of a shadow OAM bank: gSys + bank * 0x400 */
 struct SysOamBank
 {
     u8 filler0[0x80];
     struct ShadowOamEntry entries[128];
-};
-
-/* The pair object as build_sprite_oam sees it. */
-struct OamPartOwner
-{
-    u8 filler0[0x28];
-    struct OamPartSub *parts[2];
 };
 
 extern const s16 gOamPartBaseOffsetTable[];
@@ -886,12 +850,12 @@ extern const u16 gOamPartAttrTable[];
 /* Writes the OAM entries for one part of a pair object's sprite at oam and returns the next free
    entry: an optional extra entry above the sprite, the sprite and its second half, and, when the
    part is flipped, the affine matrix in the bank being built. */
-u16 *build_sprite_oam(u8 *ent, u16 *oam, u32 part_index, u32 flip)
+u16 *build_sprite_oam(struct Task *task, u16 *oam, u32 part_index, u32 flip)
 {
-    u8 *obj = *(u8 **)(ent + 0x14);
-    struct OamPartSub *part = ((struct OamPartOwner *)obj)->parts[part_index];
-    s32 side = (part->flags352 >> 7) ^ 1;
-    u8 anim = obj[0x209];
+    struct Room *obj = (struct Room *)task->parent;
+    struct FieldObj *part = obj->entries[part_index];
+    s32 side = (FIELD_OBJ_BYTE(part, 0x352) >> 7) ^ 1;
+    u8 anim = obj->flags209;
     u32 x;
     u32 y;
     u32 pos_x;
@@ -902,28 +866,29 @@ u16 *build_sprite_oam(u8 *ent, u16 *oam, u32 part_index, u32 flip)
 
     if ((anim & 0x1E) == 0)
     {
-        x = *(s16 *)(obj + 0x242) + gOamPartBaseOffsetTable[side * 2];
-        y = *(s16 *)(obj + 0x244) + gOamPartBaseOffsetTable[side * 2 + 1];
+        x = *(s16 *)((u8 *)obj + 0x242) + gOamPartBaseOffsetTable[side * 2];
+        y = *(s16 *)((u8 *)obj + 0x244) + gOamPartBaseOffsetTable[side * 2 + 1];
     }
     else
     {
-        x = *(s16 *)(obj + 0x242) + gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3];
-        y = *(s16 *)(obj + 0x244) + gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3 + 1];
+        x = *(s16 *)((u8 *)obj + 0x242) + gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3];
+        y = *(s16 *)((u8 *)obj + 0x244) +
+            gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3 + 1];
     }
-    if (part->desc->flags16 & 0x80)
+    if (part->u.bro.slot->blocked)
     {
         oam[0] = (y + 11) & 0xFF;
         oam[1] = ((x + 9) & 0x1FF) | 0x4000;
         oam[2] = (((s32)part_index << 5) + 0x7E) | 0xE000;
         oam += 4;
     }
-    pos_x = gOamPartOffsetTable[part->desc->frame * 2] + x;
-    pos_y = gOamPartOffsetTable[part->desc->frame * 2 + 1] + y;
+    pos_x = gOamPartOffsetTable[part->u.bro.slot->action * 2] + x;
+    pos_y = gOamPartOffsetTable[part->u.bro.slot->action * 2 + 1] + y;
     flipBit = flip ? 0x100 : 0;
-    oam[0] = flipBit | gOamPartAttrTable[part->desc->frame * 2] | (pos_y & 0xFF);
-    oam[1] = gOamPartAttrTable[part->desc->frame * 2 + 1] | (pos_x & 0x1FF);
+    oam[0] = flipBit | gOamPartAttrTable[part->u.bro.slot->action * 2] | (pos_y & 0xFF);
+    oam[1] = gOamPartAttrTable[part->u.bro.slot->action * 2 + 1] | (pos_x & 0x1FF);
     tile = (part_index << 5) + 0x6E;
-    if (part->desc->frame == 6 && (gSys.frameCount1C & 8))
+    if (part->u.bro.slot->action == 6 && (gSys.frameCount1C & 8))
         tile_attr = (tile + 0x10) | 0xE000;
     else
         tile_attr = tile | 0xE000;
