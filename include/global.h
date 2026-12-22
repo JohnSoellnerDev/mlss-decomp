@@ -6,6 +6,7 @@
 #define NAKED __attribute__((naked))
 #define ALIGNED(n) __attribute__((aligned(n)))
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
+#define OFFSET_OF(type, member) ((u32) & ((type *)0)->member)
 
 // A function that is not decompiled yet: its original assembly from asm/, unchanged.
 // The objdiff report build (-DREPORT) leaves it out, so only real C counts as done.

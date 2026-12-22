@@ -24,17 +24,14 @@ s8 collide_react(struct Room *unused, struct FieldObj *obj, struct FieldObj *oth
                  s8 chanceX, s8 chanceY, s32 boxFlagsArg, s32 boxIndexArg);
 
 /*
- * Enemy state: lunges at a bro. Picks a random entry (0-3) of the enemy's parameter table at +0x100
- * for the speed and one of the two values at +0x130 for the kick, aims at the active bro (or the one
- * owner->playerSteers names) through collide_react with the table's x/y offsets at +0x140, rises by
- * sensor[5] pixels along z, takes the entry's sprite value from +0x108, clears the landing flag
- * (+0x1D6 bit 0) and moves on to enemy_fall_landing_step.
+ * Enemy state: lunges at a bro. Picks a mood at random, moves by one of the two wander.length towards or
+ * away from the active bro (collide_react) and rises by flyHeight. Goes on to enemy_fall_landing_step.
  */
 void enemy_move_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai;
     struct FieldObjWander *wander;
-    s16 *sensor;
+    const struct DiveSensor *sensor;
     u32 speed;
     u16 kick;
     u16 rise;
@@ -46,9 +43,10 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     ent->ai.index = rand_below(4, mt19937_next());
     speed = *(wander->speed + ent->ai.index);
     kick = *(wander->length + rand_below(2, mt19937_next()));
-    rise = sensor[5];
+    rise = sensor->flyHeight;
     bro = enemy_target_partner(owner);
-    collide_react(owner, ent, bro, kick, speed, wander->stepXChance, wander->stepYChance, 0x22, 0);
+    collide_react(owner, ent, bro, kick, speed, wander->stepXChance, wander->stepYChance,
+                  BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     start_axis_move(ent, ent->posZ + (rise << 8), ent->moveTime, 0);
     obj_set_cell_coord(ent, 0, 2);
     ent->state = 1;
@@ -59,15 +57,14 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
 }
 
 /*
- * Enemy state after enemy_move_axis: until the landing flag (ai.ready) is set, steps the lunge
- * (step_pos_xyz); when it ends, sets the floor height (sensor[4] pixels) and the fall speed (the
- * picked entry's u16 at params + 0x28) and sets the flag. Then drops the height zOffset by zspeed
- * each frame; on reaching the floor it either lunges again or hops to its partner, at random.
+ * Enemy state after enemy_move_axis: until ai.ready is set, steps the lunge (step_pos_xyz); when it ends,
+ * sets the height to drop to (dropHeight) and the fall speed and sets the flag. Then the enemy drops
+ * until it is down and either lunges again or hops to its partner, at random.
  */
 void enemy_fall_landing_step(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjWander *wander;
-    s16 *sensor;
+    const struct DiveSensor *sensor;
     u8 moving;
 
     wander = &ent->ai.params.wander;
@@ -82,7 +79,7 @@ void enemy_fall_landing_step(struct Room *owner, struct FieldObj *ent, EnemyFn *
         if (moving == 0)
         {
             /* moveDestZ: floor height, 24.8 fixed point */
-            ent->moveDestZ = (u16)sensor[4] << 8;
+            ent->moveDestZ = sensor->dropHeight << 8;
             ent->moveStepZ = *(wander->wait + ent->ai.index);
             ent->state = 1;
             ent->dir = 0;
@@ -116,7 +113,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     struct FieldObjAi *ai;
     struct FieldObjWander *wander;
     const struct DropParams *rec;
-    s16 *sensor;
+    const struct DiveSensor *sensor;
     u32 speed;
     u32 scale;
     u16 rise;
@@ -133,7 +130,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     ent->ai.index = rand_below(4, mt19937_next());
     speed = *(rec->hopSpeed + ent->ai.index);
     scale = *(rec->hopLength + ent->ai.index);
-    rise = sensor[5];
+    rise = sensor->flyHeight;
     /* owner->party[...] */
     bro = enemy_target_partner(owner);
     dx = bro->posX - ent->posX;
@@ -155,16 +152,13 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
 }
 
 /*
- * Enemy state: like enemy_fall_landing_step, but the fall speed comes from the record
- * (DropParams.fallSpeed) and it always goes back to enemy_move_axis. Until the
- * landing flag (ai.ready) is set, steps the lunge (step_pos_xyz); when it ends, sets the
- * floor height (sensor[4] pixels) and the fall speed and sets the flag. Then drops the height
- * zOffset by zspeed each frame until it reaches the floor.
+ * Enemy state: like enemy_fall_landing_step, but the fall speed is DropParams.fallSpeed and it always goes
+ * back to enemy_move_axis.
  */
 void enemy_state_step_xyz(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     const struct DropParams *rec;
-    s16 *sensor;
+    const struct DiveSensor *sensor;
     u8 moving;
 
     rec = ent->ai.rec;
@@ -179,7 +173,7 @@ void enemy_state_step_xyz(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
         if (moving == 0)
         {
             /* moveDestZ: floor height, 24.8 fixed point */
-            ent->moveDestZ = (u16)sensor[4] << 8;
+            ent->moveDestZ = sensor->dropHeight << 8;
             ent->moveStepZ = *(rec->fallSpeed + ent->ai.index);
             ent->state = 1;
             ent->dir = 0;
@@ -230,9 +224,7 @@ void enemy_update_draw_flags(struct Room *owner, struct FieldObj *ent)
     (*stateSlot)(owner, ent, stateSlot);
 }
 
-/* Sets bit 0 of the enemy's flags at 0x1D8 while the owner's active partner stands inside the
- * enemy's sensor box (ent->sensor, in 16-px tiles, grown by 0x20 px on each side); clears it
- * when there is no active partner or it is outside. */
+/* Sets ai.broInReach while the active bro stands in the enemy's home, grown by 32 pixels on each side. */
 void set_box_flag_1d8(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     s16 *sensor;

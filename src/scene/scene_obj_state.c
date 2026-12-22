@@ -369,8 +369,7 @@ void draw_desc_with_offset(struct Room *obj, struct FieldObj *desc, u32 count, B
                           count, flag, flagB);
 }
 
-/* Ends the object's fc mode (its 4-bit field): if the mode is 0 (idle) the resource stops its
-   line scroll, then the mode is set to 0xF. */
+/* Ends the room's line scroll mode: in mode 0 the map stops its line scroll, then the mode is -1 (none). */
 void finish_obj_fc(struct Room *obj)
 {
     if (obj->unkFC_7 == 0)
@@ -378,16 +377,14 @@ void finish_obj_fc(struct Room *obj)
     obj->unkFC_7 = -1;
 }
 
-/* If the object's fc mode (its 4-bit field) is 0 (idle), re-initialises its display resource
- * (map_obj_init_display_b). */
+/* In line scroll mode 0, re-initialises the display of the map (map_obj_init_display_b). */
 void release_obj_resource_if_idle(struct Room *obj)
 {
     if (obj->unkFC_7 == 0)
         map_obj_init_display_b(obj->map);
 }
 
-/* When flag is 0, re-initialises the object's display resource (map_obj_init_display) and clears the
-   4-bit field of fc, the sprite's display mode. */
+/* When flag is 0, re-initialises the display of the map (map_obj_init_display) and starts line scroll mode 0. */
 void reset_obj_fc(struct Room *obj, s32 flag)
 {
     if (flag == 0)

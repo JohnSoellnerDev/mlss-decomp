@@ -78,12 +78,11 @@ void enemy_seek_partner_axis_alt(struct Room *owner, struct FieldObj *ent, Enemy
     }
 }
 
-/* Returns whether the active party member is within the enemy's reach: needs ai.broInReach (a member
- * is in its zone, set_box_flag_1d8) and bit 1, then checks the member against a box around the
- * enemy reaching sensor[8]/[9]/[10]/[11] tiles left/up/right/down. */
+/* Whether the active bro is within the enemy's reach. Only looked at while a bro is in its home
+ * (ai.broInReach, set_box_flag_1d8) and the enemy is after them. */
 u8 entry_box_check(struct Room *owner, struct FieldObj *ent)
 {
-    s16 *sensor;
+    const struct DiveSensor *sensor;
     s16 box[8];
     u8 slot;
     struct FieldObj *member;
@@ -106,10 +105,10 @@ u8 entry_box_check(struct Room *owner, struct FieldObj *ent)
     member = *(owner->entries + slot);
     x = ent->posX / 0x100;
     y = ent->posY / 0x100;
-    box[0] = x - sensor[8] * 0x10;  /* left */
-    box[3] = y - sensor[9] * 0x10;  /* top */
-    box[1] = x + sensor[10] * 0x10; /* right */
-    box[2] = y + sensor[11] * 0x10; /* bottom */
+    box[0] = x - sensor->reach.left * 0x10;
+    box[3] = y - sensor->reach.top * 0x10;
+    box[1] = x + sensor->reach.right * 0x10;
+    box[2] = y + sensor->reach.bottom * 0x10;
     return point_in_box(box, member, 0x7FFF, 0) == 1;
 }
 
@@ -145,7 +144,7 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
 {
     struct FieldObjAi *ai;
     const struct DiveParams *rec;
-    s16 *sensor;
+    const struct DiveSensor *sensor;
     struct FieldObj *partner;
     s32 dx;
     s32 dy;
@@ -165,7 +164,7 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
             dx = partner->posX - ent->posX;
             dy = partner->posY - ent->posY;
             dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
-            dz = partner->posZ + ((u16)sensor[5] << 8) - (ent->posZ + ent->zOffset);
+            dz = partner->posZ + (sensor->flyHeight << 8) - (ent->posZ + ent->zOffset);
             speed = *(rec->diveLength + ai->index);
             dx = speed * DIV(dx, dist);
             dy = speed * DIV(dy, dist);
@@ -192,15 +191,13 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
     }
 }
 
-/* Enemy state: start a fall onto a bro. Takes the active bro (or the one owner->playerSteers
- * names), remembers the enemy's current height (posZ + zOffset) in moveStartZ, aims the fall at sensor[4]
- * pixels above that bro's posZ (moveDestZ), takes the fall speed from the picked variant's u16 at
- * dropSpeed, sets movement mode 4 and goes on to behavior_fall_step. */
+/* Enemy state: start a fall onto a bro: from the current height to dropHeight above the bro, at the speed
+ * dropSpeed. Goes on to behavior_fall_step. */
 void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai;
     const struct DiveParams *rec;
-    s16 *sensor;
+    const struct DiveSensor *sensor;
     u16 aboveBro;
     struct FieldObj *bro;
 
@@ -209,7 +206,7 @@ void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *state
     sensor = ent->ai.sensor;
     bro = enemy_target_partner(owner);
     ent->moveStartZ = ent->posZ + ent->zOffset;
-    aboveBro = sensor[4];
+    aboveBro = sensor->dropHeight;
     ent->moveDestZ = bro->posZ + (aboveBro << 8);
     ent->moveStepZ = *(rec->dropSpeed + ai->index);
     ent->state = 4;
@@ -223,7 +220,7 @@ void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
 {
     struct FieldObjAi *ai;
     const struct DiveParams *rec;
-    s16 *sensor;
+    const struct DiveSensor *sensor;
     struct FieldObj *partner;
     s32 dx;
     s32 dy;
@@ -244,7 +241,7 @@ void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     dx = partner->posX - ent->posX;
     dy = partner->posY - ent->posY;
     dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
-    rise = (u16)sensor[5] << 8;
+    rise = sensor->flyHeight << 8;
     dz = partner->posZ + rise - (ent->posZ + ent->zOffset);
     speed = *(rec->chaseLength + ai->index);
     dx = DIV(dx, dist) * speed;
@@ -273,7 +270,7 @@ void enemy_box_reset(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 
     struct FieldObjAi *ai;
     const struct DiveParams *rec;
-    s16 *sensor;
+    const struct DiveSensor *sensor;
     u32 height;
     struct FieldObj *partner;
 
@@ -282,12 +279,12 @@ void enemy_box_reset(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     sensor = obj->ai.sensor;
     partner = enemy_target_partner(parent);
     obj->moveStartZ = obj->posZ + obj->zOffset;
-    height = *(u16 *)(sensor + 4); /* unk8 and kind read as one halfword */
+    height = sensor->dropHeight;
     obj->moveDestZ = partner->posZ + (height << 8);
     obj->moveStepZ = *(rec->sinkSpeed + ai->index);
     obj->state = 4;
     slot[0] = behavior_fall_step;
-    obj_box_to_stack(box, obj, 0x12, 0);
+    obj_box_to_stack(box, obj, BOX_IN_PARAMS | BOX_U16, 0);
     if (point_in_box(box, obj, 0x7FFF, 0) != 0)
     {
         slot[1] = enemy_tile_move;
@@ -445,7 +442,7 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
         set_state(parent, obj, 0);
         return;
     }
-    if (((s16 *)obj->ai.sensor)[4] != 0 && (u8)target_in_box(parent, obj) != 0 &&
+    if (((const struct ChaserSensor *)obj->ai.sensor)->strikes != 0 && (u8)target_in_box(parent, obj) != 0 &&
         ((s16)parent->subA->action == 2 || (s16)parent->subB->action == 2))
     {
         set_state(parent, obj, 2);
@@ -578,7 +575,7 @@ void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
         if (cell->frame > 2 && cell->frameTime - cell->animSpeed <= 0)
         {
             obj->state = 0;
-            obj_box_to_stack(box, obj, 0x22, 0);
+            obj_box_to_stack(box, obj, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
             if (point_in_box(box, obj, 0x7FFF, 0))
             {
                 set_state(parent, obj, 0);
@@ -638,7 +635,7 @@ void chase_active_entry(struct Room *parent, struct FieldObj *obj)
     ai = &obj->ai;
     if (find_active_entry(parent, &heroSlot) == 0)
     {
-        obj_box_to_stack(box, obj, 0x22, 0);
+        obj_box_to_stack(box, obj, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         if (point_in_box(box, obj, 0x7FFF, 0) != 0)
         {
             set_state(parent, obj, 0);
@@ -649,15 +646,15 @@ void chase_active_entry(struct Room *parent, struct FieldObj *obj)
     }
     else
     {
-        obj_box_to_stack(box, obj, 0x22, 0);
+        obj_box_to_stack(box, obj, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         if (point_in_box(box, obj, 0x7FFF, 0) == 0)
         {
             set_state(parent, obj, 9);
             return;
         }
     }
-    if (parent->pairMove != PAIR_MOVE_UNDERGROUND && ((s16 *)obj->ai.sensor)[4] != 0 &&
-        (u8)target_in_box(parent, obj) != 0)
+    if (parent->pairMove != PAIR_MOVE_UNDERGROUND &&
+        ((const struct ChaserSensor *)obj->ai.sensor)->strikes != 0 && (u8)target_in_box(parent, obj) != 0)
     {
         set_state(parent, obj, 2);
         return;
@@ -1056,14 +1053,14 @@ void set_state(struct Room *parent, struct FieldObj *obj, u8 state)
     state_change_hook(parent, obj, state);
 }
 
-/* Returns 1 when other's mirrored hit box (flags 0x24, index 0xA) overlaps the target owner's subA
- * object within 0x30 in z above and below, otherwise 0. */
+/* Returns 1 when the leading bro is within the enemy's strikeReach and no more than 0x30 above or below it,
+ * else 0. */
 u32 target_in_box(struct Room *owner, struct FieldObj *other)
 {
     s16 box[8];
     u32 hit;
 
-    obj_box_mirror_to_stack(box, other, 0x24, 0xA);
+    obj_box_mirror_to_stack(box, other, BOX_IN_SENSOR | BOX_S8, OFFSET_OF(struct ChaserSensor, strikeReach));
     hit = boxes_overlap(box, other, owner->subA, 0x30, 0x30);
     if ((hit << 24) != 0)
     {
@@ -1304,9 +1301,8 @@ void start_axis_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *handl
     *handlerSlot = walk_step_z;
 }
 
-/* Idle setup for a child enemy under parent: sets bit 4 of unk33E, loads record fields 0 and the
- * hit-box words, clears byte 0x23 and sets byte 0x20 (to 0x20) of the struct at sprite, then installs
- * enemy_check_owner_box and start_axis_wander as its handlers (0x198 and 0x1A0). */
+/* Idle setup for a child enemy under parent: loads its parameters and its home, starts its animation slowly
+ * and has enemy_check_owner_box and start_axis_wander run. */
 void setup_idle_handlers(struct FieldObj *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 1;
@@ -1411,9 +1407,8 @@ void reset_phase_handlers(struct FieldObj *parent, struct FieldObj *obj)
     obj->ai.handler[0] = enemy_move_axis;
 }
 
-/* If owner has an active entry, builds ent's hit box (size 0x22) and checks whether that entry's
- * partner lies inside it, with the box's vertical band centred on ent's height (in 1/256 px, +-0x20).
- * On a hit, *out is set to enemy_pick_entry_sprite. */
+/* Lets the enemy appear (enemy_pick_entry_sprite) once the active bro is inside its home and no more than
+ * 32 pixels above or below it. */
 void hit_active_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     s16 box[8];
@@ -1424,7 +1419,7 @@ void hit_active_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     if (find_active_entry(owner, &idx))
     {
         partner = *(owner->entries + idx);
-        obj_box_to_stack(box, ent, 0x22, 0);
+        obj_box_to_stack(box, ent, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         z = DIV(ent->posZ + ent->zOffset, 0x100);
         if (point_in_box(box, partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
         {
@@ -2304,8 +2299,8 @@ void obj_enter_ai(void *parent, struct FieldObj *obj)
     obj->ai.handler[0] = ai_seek_target;
 }
 
-/* Companion AI state: waits until the owner's active partner is inside the companion's box
- * (extent 0x22), then links its sprite and eases both motion axes (A and B) to 0x100 at a speed
+/* Companion AI state: waits until the owner's active partner is inside the companion's
+ * zone, then links its sprite and eases both motion axes (A and B) to 0x100 at a speed
  * picked at random from the parameter record's bytes +0x20..+0x23; next state ai_check_flags_c0. */
 void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
@@ -2317,7 +2312,7 @@ void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     {
         /* owner's entries start at word 10 (+0x28) */
         partner = *(owner->entries + activeIdx);
-        obj_box_to_stack(box, obj, 0x22, 0x10);
+        obj_box_to_stack(box, obj, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct SeekSensor, zone));
         if (point_in_box(box, partner, 0x7FFF, 0) != 0)
         {
             s8 speed;
@@ -2390,7 +2385,7 @@ void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
     {
     case -1:
         target = owner->subA;
-        obj_box_to_stack(box, obj, 0x28, 8);
+        obj_box_to_stack(box, obj, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct SeekSensor, reach));
         box[0] = -box[0];
         box[3] = -box[3];
         if ((u8)boxes_overlap(box, obj, target, 0x7FFF, 0) == 0)
@@ -2719,13 +2714,13 @@ void ai_wander_random(struct Room *parent, struct FieldObj *obj, EnemyFn *nextSt
     *nextState = pick_next_handler;
 }
 
-/* Returns 1 when the object's point lies inside its area box (flags 0x22, index 0), else 0. */
+/* Returns 1 when the object's point lies inside its home, else 0. */
 u32 obj_inside_area(struct FieldObj *obj)
 {
     u8 box[0x10];
     u32 inside;
 
-    obj_box_to_stack((s16 *)box, obj, 0x22, 0);
+    obj_box_to_stack((s16 *)box, obj, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     /* the whole return register */
     inside = ((u32 (*)(s16 *, struct FieldObj *, s32, s32))point_in_box)((s16 *)box, obj, 0x7FFF, 0);
     if ((u8)inside != 0)
@@ -2824,7 +2819,7 @@ void enter_owner_follow(struct Room *parent, struct FieldObj *obj)
     obj->u.enemy.hidesBodyForBattle = 1;
     init_size_and_pose(child);
     spr = obj->sprite;
-    facing = (s8)((struct Sensor *)obj->ai.sensor)->unk8;
+    facing = ((const struct FollowSensor *)obj->ai.sensor)->flipX;
     spr->oam.bits.flipX = facing;
     obj->ai.hopHeight = obj->sprite->anim;
     obj->ai.homeX = obj->posX;
@@ -3208,7 +3203,7 @@ u32 box_fx8_div_and_dispatch(void *self, struct FieldObj *obj, struct BoxVol *bo
  * obj's y and tileBoxDepth above it. Both need a sensor of kind 1. Returns 1 if it is, else 0. */
 u8 entry_within_reach(struct FieldObj *obj, struct FieldObj *other)
 {
-    struct Sensor *sensor = obj->ai.sensor;
+    const struct FollowSensor *sensor = obj->ai.sensor;
 
     if (obj->ai.hopHeight == 0)
     {

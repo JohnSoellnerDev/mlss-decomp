@@ -2,9 +2,13 @@
 #define GUARD_STRUCT_ENEMY_PARAMS_H
 
 #include "global.h"
+#include "struct/sensor.h"
 
 /* The parameters of the field enemies' behaviours in the ROM (FieldObjAi.rec): one struct per behaviour.
  * The four entries of an array belong to the four moods in FieldObjAi.index. */
+
+/* Where in the parameters load_record_fields and the like start, in u16 */
+#define PARAM_INDEX(type, member) (OFFSET_OF(type, member) / 2)
 
 /* How an enemy wanders, loaded into FieldObjAi.params by reset_record_fields. The groups that are not in
  * the mask are left out; the behaviours below have all of these. */
@@ -41,6 +45,14 @@ struct EnemyBox
     s8 y1;
     s8 z1;
 } __attribute__((packed));
+
+/* The beginning of most of the behaviours below */
+struct SightParams
+{
+    struct WanderParams wander;
+    u16 lookInterval; /* frames between two looks for a bro */
+    struct EnemyBox sight;
+};
 
 /* An enemy that hovers up and down */
 struct HoverParams
@@ -129,7 +141,8 @@ struct BumpParams
     struct WanderParams wander;
     u16 lookInterval;
     struct EnemyBox sight;
-    u8 filler22[8];
+    struct TileReach chaseReach; /* a bro this near is chased */
+    struct TileReach hopReach; /* it hops once the bro is further away than this */
     u8 chaseAnimSpeed[4];
     u16 chaseSpeed[4];
     u8 chaseTime[4];
@@ -202,7 +215,7 @@ struct PushParams
 /* Comes out next to a bro, throws its body and runs away (enemy_chase_partner) */
 struct AmbushParams
 {
-    u8 filler0[6];
+    struct EnemyBox sight;
     u8 waitAnimSpeed[4];
     u8 shakeTime[4];
     u8 runTime[4];
@@ -269,6 +282,7 @@ struct GroupParams
     u8 wait[4];
     u8 followAnimSpeed[4];
     u8 sendAnimSpeed[4];
+    u8 sendBox[4][4]; /* a bro in here has one sent at them: left, top, right, bottom in 16 px tiles */
 };
 
 /* Hops from place to place and at the bros (enemy_hop_to_partner) */
@@ -316,6 +330,7 @@ struct GlideParams
     struct EnemyBox attack;
     s16 glideChance; /* percent */
     u16 glideWait[4];
+    struct PackedWanderParams glide;
 };
 
 /* Dives at a bro and goes up again (enemy_follow_or_hop) */

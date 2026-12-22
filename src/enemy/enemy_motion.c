@@ -1851,9 +1851,8 @@ enum ZoneHit
 };
 
 /*
- * Tests the object's two points (entA, entB) against a zone's rectangle from its romBox, grown by
- * margin. Returns -1 when neither point is inside, 0 when only point A is, 1 when only point B is,
- * and 2 when both are.
+ * Tests where the two bros are against the home of a zone's enemy, grown by margin. Returns -1 when neither
+ * is inside, 0 when only the first is, 1 when only the second is, and 2 when both are.
  */
 s8 zone_point_code(struct Room *obj, struct FieldObj *zone, s32 margin)
 {
@@ -1906,7 +1905,7 @@ s8 zone_overlap_code(struct Room *obj, struct FieldObj *zone, u32 margin)
     }
 
     result = ZONE_HIT_NONE;
-    obj_box_to_stack(box, zone, 0x28, 8);
+    obj_box_to_stack(box, zone, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct ZoneSensor, reach));
     box[0] = -box[0];
     box[3] = -box[3];
     if ((u8)boxes_overlap(box, zone, obj->entries[0], 0, 0))
@@ -2184,7 +2183,7 @@ s8 wander_to_edge(struct FieldObj *obj, u16 dist, s32 speed)
 
 /*
  * Wander state for a diagonal walk: looks at the four diagonal moves of `dist` pixels that stay inside
- * the object's romBox, picks one at random, and sets up the move (start, target, velocity, facing and
+ * the object's home, picks one at random, and sets up the move (start, target, velocity, facing and
  * step count, with `speed` as the step length). Returns the chosen direction 0..3, or -1 if none fits.
  */
 s8 wander_diag(struct FieldObj *obj, u16 dist, s32 speed)
@@ -3744,17 +3743,16 @@ void aim_and_check_overlap(struct Room *owner, struct FieldObj *ent)
 }
 
 /*
- * Runs the actor's handler and counts timer1D4 down. Once it is 0, if the active party member
- * stands inside the actor's zone (sensor[4..7]: left, top, right, bottom in 16 px tiles) and
- * overlaps its hit box (rect[0x18..0x1D]), goes on with advance_to_next_state and then
- * aim_and_box_state. Like timer_overlap_state, plus the zone check.
+ * Runs the actor's handler and counts ai.timer down. Once it is 0, if the active bro stands in the actor's
+ * zone and in its sight, goes on with advance_to_next_state and then aim_and_box_state. Like
+ * timer_overlap_state, plus the zone check.
  */
 void timer_overlap_state_b(struct Room *owner, struct FieldObj *obj)
 {
     u8 activeIdx[4];
     s16 box[8];
     s16 *bp;
-    s16 *zone;
+    const struct HuntSensor *sensor;
     struct FieldObj *target;
     s32 timer;
     s32 v;
@@ -3768,17 +3766,17 @@ void timer_overlap_state_b(struct Room *owner, struct FieldObj *obj)
     {
         if (find_active_entry(owner, activeIdx) != 0)
         {
-            zone = obj->ai.sensor;
+            sensor = obj->ai.sensor;
             target = *(owner->entries + activeIdx[0]);
             /* zone tiles to tile centres in pixels: left, right, bottom, top */
             bp = box;
-            v = zone[4];
+            v = sensor->zone.left;
             bp[0] = (v << 4) + 8;
-            v = zone[5];
+            v = sensor->zone.top;
             bp[3] = (v << 4) + 8;
-            v = zone[6];
+            v = sensor->zone.right;
             bp[1] = (v << 4) + 8;
-            v = zone[7];
+            v = sensor->zone.bottom;
             bp[2] = (v << 4) + 8;
             if (point_in_box(bp, target, 0x7FFF, 0) != 0)
             {
@@ -3808,7 +3806,7 @@ void aim_and_box_state(struct Room *owner, struct FieldObj *ent)
     s16 box[8];
     struct FieldObj *target;
     s32 heading;
-    s16 *sensor;
+    const struct HuntSensor *sensor;
     s32 v;
     s16 *boxPtr;
     EnemyFn *handler;
@@ -3831,13 +3829,13 @@ void aim_and_box_state(struct Room *owner, struct FieldObj *ent)
         sensor = sub->sensor;
         target = *(owner->entries + entryIdx[0]);
         boxPtr = box;
-        v = sensor[4];
+        v = sensor->zone.left;
         boxPtr[0] = (v << 4) + 8;
-        v = sensor[5];
+        v = sensor->zone.top;
         boxPtr[3] = (v << 4) + 8;
-        v = sensor[6];
+        v = sensor->zone.right;
         boxPtr[1] = (v << 4) + 8;
-        v = sensor[7];
+        v = sensor->zone.bottom;
         boxPtr[2] = (v << 4) + 8;
         ent->state = 3;
         if (point_in_box(box, target, 0x7FFF, 0) != 0)
@@ -4056,7 +4054,7 @@ void seek_partner(struct Room *ctx, struct FieldObj *obj)
     EnemyFn *subState = obj->ai.handler;
     struct ZoneLocals loc;
     struct FieldObj *partner;
-    s16 *zone;
+    const struct HuntSensor *sensor;
     s16 *bounds;
     const struct HuntParams *rec;
 
@@ -4069,12 +4067,12 @@ void seek_partner(struct Room *ctx, struct FieldObj *obj)
         }
         partner = *(ctx->entries + loc.idx); /* ctx->party[loc.idx] */
         /* the zone: tile coordinates to pixel centres */
-        zone = obj->ai.sensor;
+        sensor = obj->ai.sensor;
         bounds = loc.box;
-        bounds[0] = zone[4] * 0x10 + 8;
-        bounds[3] = zone[5] * 0x10 + 8;
-        bounds[1] = zone[6] * 0x10 + 8;
-        bounds[2] = zone[7] * 0x10 + 8;
+        bounds[0] = sensor->zone.left * 0x10 + 8;
+        bounds[3] = sensor->zone.top * 0x10 + 8;
+        bounds[1] = sensor->zone.right * 0x10 + 8;
+        bounds[2] = sensor->zone.bottom * 0x10 + 8;
         if (point_in_box(bounds, partner, 0x7FFF, 0) == 0)
         {
             return;
@@ -4105,7 +4103,7 @@ void probe_contact_move(struct Room *owner, struct FieldObj *ent)
     struct FieldObj *body = ent->u.enemy.body;
     struct ZoneLocals loc;
     struct FieldObj *partner;
-    s16 *zone;
+    const struct HuntSensor *sensor;
     s16 *bounds;
     const struct HuntParams *rec;
 
@@ -4115,12 +4113,12 @@ void probe_contact_move(struct Room *owner, struct FieldObj *ent)
     {
         partner = *(owner->entries + loc.idx);
         /* the zone: tile coordinates to pixel centres */
-        zone = ent->ai.sensor;
+        sensor = ent->ai.sensor;
         bounds = loc.box;
-        bounds[0] = zone[4] * 0x10 + 8;
-        bounds[3] = zone[5] * 0x10 + 8;
-        bounds[1] = zone[6] * 0x10 + 8;
-        bounds[2] = zone[7] * 0x10 + 8;
+        bounds[0] = sensor->zone.left * 0x10 + 8;
+        bounds[3] = sensor->zone.top * 0x10 + 8;
+        bounds[1] = sensor->zone.right * 0x10 + 8;
+        bounds[2] = sensor->zone.bottom * 0x10 + 8;
         if (point_in_box(bounds, partner, 0x7FFF, 0) != 0)
         {
             rec = ent->ai.rec;
@@ -4141,15 +4139,15 @@ void probe_contact_move(struct Room *owner, struct FieldObj *ent)
     behavior->state = enter_seek_state;
 }
 
-/* Enters the seek state: loads the enemy's record fields and hit box, sets its timer from
- * table entry 0xB, reloads the body's record fields, then makes seek_partner the state (both
- * stored state slots fall back to setup_random_offset_state) and runs it once. */
+/* Enters the seek state: loads the enemy's parameters, its home, the time to the next look and the
+ * parameters of its body, then makes seek_partner the state (both stored state slots fall back to
+ * setup_random_offset_state) and runs it once. */
 void enter_seek_state(struct Room *ctx, struct FieldObj *obj)
 {
     load_record_fields_scaled(obj, 0);
     load_hit_box_words(obj, 0);
-    set_timer_from_table(obj, 0xB);
-    load_record_fields_scaled(obj->u.enemy.body, 0xF);
+    set_timer_from_table(obj, PARAM_INDEX(struct HuntParams, lookInterval));
+    load_record_fields_scaled(obj->u.enemy.body, PARAM_INDEX(struct HuntParams, chase));
     obj->ai.state = seek_partner;
     obj->ai.handler[0] = setup_random_offset_state;
     obj->ai.handler[1] = setup_random_offset_state;
@@ -4190,15 +4188,13 @@ void refresh_cell_if_changed(struct Room *ctx, struct FieldObj *obj)
     }
 }
 
-/* Enters the timer-overlap state (timer_overlap_state_c): loads the enemy's record fields and hit box,
- * sets its timer from table entry 0xB, reloads the body's record fields, makes timer_overlap_state_c
- * the state (both stored state slots fall back to setup_random_offset_state) and runs it once. */
+/* The same as enter_seek_state for timer_overlap_state_c. */
 void enter_state_dbc0(struct Room *ctx, struct FieldObj *obj)
 {
     load_record_fields_scaled(obj, 0);
     load_hit_box_words(obj, 0);
-    set_timer_from_table(obj, 0xB);
-    load_record_fields_scaled(obj->u.enemy.body, 0xF);
+    set_timer_from_table(obj, PARAM_INDEX(struct HuntParams, lookInterval));
+    load_record_fields_scaled(obj->u.enemy.body, PARAM_INDEX(struct HuntParams, chase));
     obj->ai.state = timer_overlap_state_c;
     obj->ai.handler[0] = setup_random_offset_state;
     obj->ai.handler[1] = setup_random_offset_state;
@@ -4223,7 +4219,7 @@ void enter_state_d8f4(struct Room *ctx, struct FieldObj *obj)
 {
     load_record_fields_scaled(obj, 0);
     load_hit_box_words(obj, 0);
-    set_timer_from_table(obj, 0xB);
+    set_timer_from_table(obj, PARAM_INDEX(struct HuntParams, lookInterval));
     obj->ai.state = timer_overlap_state_b;
     obj->ai.handler[0] = setup_random_offset_state;
     obj->ai.handler[1] = setup_random_offset_state;
@@ -4252,7 +4248,7 @@ void random_branch_state(struct Room *ctx, struct FieldObj *obj)
 
         if (roll < (u32)(s16)((const struct GlideParams *)obj->ai.rec)->glideChance)
         {
-            load_record_words_128(obj, 0x1C);
+            load_record_words_128(obj, PARAM_INDEX(struct GlideParams, glideWait));
             stateSlot[0] = obj_begin_glide;
             obj->ai.handler[1] = obj_begin_glide;
             obj->ai.state = obj_sub_state_then_flag;
@@ -4264,12 +4260,11 @@ void random_branch_state(struct Room *ctx, struct FieldObj *obj)
     }
 }
 
-/* Moves an enemy into its queued next state: loads record fields 0xF, makes the queued state
-   current, points both sub-state slots at obj_random_target_b, sets the state flag to 1 and runs
-   the new state once. */
+/* Moves an enemy into its queued next state: loads the parameters of the chase, makes the queued state
+   current, points both sub-state slots at obj_random_target_b and runs the new state once. */
 void advance_to_next_state(struct Room *ctx, struct FieldObj *obj)
 {
-    load_record_fields_scaled(obj, 0xF);
+    load_record_fields_scaled(obj, PARAM_INDEX(struct HuntParams, chase));
     obj->ai.state = obj->ai.nextState;
     obj->ai.handler[0] = obj_random_target_b;
     obj->ai.handler[1] = obj_random_target_b;
@@ -4277,14 +4272,12 @@ void advance_to_next_state(struct Room *ctx, struct FieldObj *obj)
     obj->ai.state(ctx, obj);
 }
 
-/* Enters the timer-overlap state (timer_overlap_state): loads the enemy's record fields and hit box,
- * sets its timer from table entry 0xB, makes timer_overlap_state the state (both stored state slots
- * fall back to setup_random_offset_state) and runs it once. */
+/* The same as enter_seek_state for timer_overlap_state, for an enemy without a body. */
 void enter_state_d6dc(struct Room *ctx, struct FieldObj *obj)
 {
     load_record_fields_scaled(obj, 0);
     load_hit_box_words(obj, 0);
-    set_timer_from_table(obj, 0xB);
+    set_timer_from_table(obj, PARAM_INDEX(struct HuntParams, lookInterval));
     obj->ai.state = timer_overlap_state;
     obj->ai.handler[0] = setup_random_offset_state;
     obj->ai.handler[1] = setup_random_offset_state;
@@ -4300,9 +4293,8 @@ void set_flags_enter_d6dc(struct Room *ctx, struct FieldObj *obj)
     enter_state_d6dc(ctx, obj);
 }
 
-/* Runs the enemy's current sub-state handler. When that handler sets ai.ready,
-   reloads record 0x20 into the enemy and makes both handler slots obj_random_pose_short, with
-   obj_state_run_advance as the next state. */
+/* Runs the enemy's current sub-state handler. When that handler sets ai.ready, loads the parameters of the
+   glide and makes both handler slots obj_random_pose_short, with obj_state_run_advance as the next state. */
 void obj_sub_state_then_flag(struct Room *ctx, struct FieldObj *obj)
 {
     EnemyFn *slot = obj->ai.handler;
@@ -4310,7 +4302,7 @@ void obj_sub_state_then_flag(struct Room *ctx, struct FieldObj *obj)
     slot[0](ctx, obj, slot);
     if (obj->ai.ready)
     {
-        load_record_fields_scaled(obj, 0x20);
+        load_record_fields_scaled(obj, PARAM_INDEX(struct GlideParams, glide));
         slot[0] = obj_random_pose_short;
         obj->ai.handler[1] = obj_random_pose_short;
         obj->ai.state = obj_state_run_advance;
@@ -4663,7 +4655,7 @@ void random_collide(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     distPick = rand_below(2, mt19937_next());
     dist = *(wander->length + distPick);
     collide_react(owner, ent, enemy_target_partner(owner), dist, speed, wander->stepXChance,
-                  wander->stepYChance, 0x22, 0);
+                  wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     *out = step_with_box_check;
 }
 
@@ -4684,12 +4676,12 @@ void step_with_box_check(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
     {
         if (find_partner_in_box(ctx, ent, &partner))
         {
-            if (((u16 *)ent->ai.sensor)[4] == 0)
+            if (((const struct GuardSensor *)ent->ai.sensor)->hasZone == 0)
             {
                 out[0] = load_record_state;
                 return;
             }
-            obj_box_to_stack(box, ent, 0x12, 10);
+            obj_box_to_stack(box, ent, BOX_IN_PARAMS | BOX_U16, OFFSET_OF(struct GuardSensor, zone));
             if (point_in_box(box, partner, 0x7FFF, 0))
             {
                 out[0] = load_record_state;
@@ -4774,15 +4766,14 @@ void aim_and_start_move(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
     *out = enemy_box_point_then_collide;
 }
 
-/* Enemy entry state for hovering hoppers: sets flag bit 4 of unk33E, reloads the record fields and
- * starts the hover bob at the current height (phase 0, bob speed hover.bobSpeed). Parameter word 5
- * of the enemy's box data picks the mode: 1 stands on the ground (run_state_handler with
- * enemy_land_reload_sprite), anything else hovers and hops (enemy_hop_state_runner with
+/* Enemy entry state for hovering hoppers: loads the wander parameters and starts the hover bob at the current
+ * height (phase 0, bob speed hover.bobSpeed). One that starts onGround stands there (run_state_handler with
+ * enemy_land_reload_sprite), any other hovers and hops (enemy_hop_state_runner with
  * enemy_hop_start_kick). */
 void init_state_from_box(void *ctx, struct FieldObj *obj)
 {
     const struct StompParams *rec = obj->ai.rec;
-    u16 *params = obj->ai.sensor;
+    const struct StompSensor *sensor = obj->ai.sensor;
 
     obj->u.enemy.startsWithBody = 1;
     reset_record_fields(obj);
@@ -4791,7 +4782,7 @@ void init_state_from_box(void *ctx, struct FieldObj *obj)
     obj->arcPos = 0;
     obj->arcStep = rec->hover.bobSpeed;
     obj->ai.timer = 0;
-    if (params[5] == 1)
+    if (sensor->onGround == 1)
     {
         obj->ai.state = run_state_handler;
         obj->ai.handler[0] = enemy_land_reload_sprite;
@@ -4876,7 +4867,8 @@ void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     speed = *(wander->speed + pick);
     pick = rand_below(2, mt19937_next());
     dist = *(wander->length + pick);
-    collide_react(owner, ent, partner, dist, speed, wander->stepXChance, wander->stepYChance, 0x22, 0);
+    collide_react(owner, ent, partner, dist, speed, wander->stepXChance, wander->stepYChance,
+                  BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     *out = enemy_hop_wait_partner;
 }
 
@@ -5501,14 +5493,13 @@ void enemy_hop_return_home(struct Room *r0, struct FieldObj *ent, EnemyFn *out)
 }
 
 /*
- * Returns 1 when the enemy's sensor box overlaps its active partner, unless the
- * enemy's sensor[4] flag is set and the partner lies in its inner box (0x12).
- * Returns 0 when there is no active partner.
+ * Returns 1 when the active bro is in the enemy's sight. If it has a zone, a second box is looked at first:
+ * a bro in there is not seen. Returns 0 when there is no active bro.
  */
 u8 enemy_partner_in_sensor(struct Room *owner, struct FieldObj *ent)
 {
     u8 partnerIndex;
-    s16 sensorBox[8];
+    s16 box[8];
     struct FieldObj *partner;
 
     if (find_active_entry(owner, &partnerIndex) == 0)
@@ -5516,16 +5507,16 @@ u8 enemy_partner_in_sensor(struct Room *owner, struct FieldObj *ent)
         return 0;
     }
     partner = *(owner->entries + partnerIndex);
-    if (((u16 *)ent->ai.sensor)[4] != 0)
+    if (((const struct StompSensor *)ent->ai.sensor)->hasZone != 0)
     {
-        obj_box_to_stack(sensorBox, ent, 0x12, 0);
-        if (point_in_box(sensorBox, partner, 0x7FFF, 0) != 0)
+        obj_box_to_stack(box, ent, BOX_IN_PARAMS | BOX_U16, 0);
+        if (point_in_box(box, partner, 0x7FFF, 0) != 0)
         {
             return 0;
         }
     }
-    load_box_oriented(sensorBox, ent, 0x11, 0x1C);
-    if ((u8)boxes_overlap_oriented(sensorBox, ent, partner, sensorBox[4], sensorBox[5]) != 0)
+    load_box_oriented(box, ent, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
+    if ((u8)boxes_overlap_oriented(box, ent, partner, box[4], box[5]) != 0)
     {
         return 1;
     }
@@ -5577,19 +5568,17 @@ void enemy_hop_face_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     *out = enemy_fall_step;
 }
 
-// Sets an enemy up to jump off its sibling, the party member its sensor names (signed byte 0xA:
-// an offset from the enemy's own party index). It clears 0x33E bit 4 and unlinks its sprite. With
-// the sibling inactive the enemy is switched off too; otherwise it sets 0x20F bit 2, clears 0x20D
-// bit 2 and waits (enemy_sibling_noop_state) to run its jump in enemy_run_move.
+/* Sets an enemy up to jump off its sibling (RushSensor.sibling). With the sibling inactive the enemy is
+ * switched off too; otherwise it waits (enemy_sibling_noop_state) to run its jump in enemy_run_move. */
 void enemy_group_sibling_setup(struct Room *owner, struct FieldObj *ent)
 {
     struct FieldObj *sibling;
-    u8 *sensor;
+    const struct RushSensor *sensor;
     s8 siblingOffset;
 
     ent->u.enemy.startsWithBody = 0;
     sensor = ent->ai.sensor;
-    siblingOffset = sensor[0xA];
+    siblingOffset = sensor->sibling;
     // owner->party[selfIdx + siblingOffset]
     sibling = (&owner->entries[ent->index])[siblingOffset];
     if (!sibling->active)
@@ -5607,18 +5596,17 @@ void enemy_group_sibling_setup(struct Room *owner, struct FieldObj *ent)
     }
 }
 
-// Run step of an enemy jumping off its sibling. While it still has frames to run, a step that
-// would carry it into one of its sensor's blocking boxes (sensor byte 0xB of them) is taken
-// back and the run stops. The run also stops on a blocking tile (flag 0x80) at its leading
-// corner. It then moves in X/Y and in Z (z_approach); once it has landed, it goes back to
-// cell 0 and enemy_kick_after_probe picks what comes next.
+/* Run step of an enemy jumping off its sibling. While it still has frames to run, a step that would carry it
+ * behind one of its barriers is taken back and the run stops. The run also stops on a blocking tile at its
+ * leading corner. It then moves in X/Y and in Z (z_approach); once it has landed, it goes back to cell 0 and
+ * enemy_kick_after_probe picks what comes next. */
 void enemy_run_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     ByteArg zero = { 0 };
     ByteArg one = { 1 };
     s16 box[8];
     u8 k;
-    u8 *sensor;
+    const struct RushSensor *sensor;
     s32 tileA;
     s32 tileB;
     s32 tileC;
@@ -5639,9 +5627,9 @@ void enemy_run_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     if (ent->moveTime != 0)
     {
         // Box k: [0] left, [1] right, [2] bottom, [3] top, in whole units.
-        for (k = 0; k < sensor[0xB]; k++)
+        for (k = 0; k < sensor->barrierCount; k++)
         {
-            obj_box_to_stack(box, ent, 0x22, ((k << 19) + 0xC0000) >> 16);
+            obj_box_to_stack(box, ent, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct RushSensor, barriers[k]));
             if (!(ent->posX >= (box[0] << 8) && ent->posX <= (box[1] << 8) && ent->posY >= (box[3] << 8) &&
                   ent->posY <= (box[2] << 8)) &&
                 nextX >= (box[0] << 8) && nextX <= (box[1] << 8) && nextY >= (box[3] << 8) &&
@@ -5727,7 +5715,8 @@ void enemy_kick_after_probe(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     strength = *(wander->speed + pick);
     pick = rand_below(2, mt19937_next());
     offset = *(wander->length + pick);
-    collide_react(owner, ent, partner, offset, strength, wander->stepXChance, wander->stepYChance, 0x22, 0);
+    collide_react(owner, ent, partner, offset, strength, wander->stepXChance, wander->stepYChance,
+                  BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     *out = enemy_run_until_contact;
 }
 
@@ -5740,7 +5729,7 @@ void enemy_run_until_contact(struct Room *owner, struct FieldObj *ent, EnemyFn *
     struct FieldObjAi *wait = &ent->ai;
     struct FieldObjWander *wander = &ent->ai.params.wander;
     const struct RushParams *rec = ent->ai.rec;
-    u16 *sensor = ent->ai.sensor;
+    const struct RushSensor *sensor = ent->ai.sensor;
     s16 box[8];
     u8 probe;
     s32 nextX;
@@ -5749,14 +5738,15 @@ void enemy_run_until_contact(struct Room *owner, struct FieldObj *ent, EnemyFn *
     struct FieldObj *partner;
     s32 pick;
 
-    if (sensor[4] != 0)
+    if (sensor->hasBarriers != 0)
     {
         nextX = ent->posX + ent->speedX;
         nextY = ent->posY + ent->speedY;
         halfWidth = DIV(ent->boxWidth, 2);
-        for (probe = 0; probe < ((u8 *)sensor)[0xB]; probe++)
+        for (probe = 0; probe < sensor->barrierCount; probe++)
         {
-            obj_box_to_stack(box, ent, 0x22, ((probe << 19) + 0xC0000) >> 16);
+            obj_box_to_stack(box, ent, BOX_IN_SENSOR | BOX_U16,
+                             OFFSET_OF(struct RushSensor, barriers[probe]));
             if (nextX >= (box[0] << 8) && nextX <= (box[1] << 8) && nextY >= (box[3] << 8) &&
                 nextY <= (box[2] << 8))
             {
@@ -5772,10 +5762,10 @@ void enemy_run_until_contact(struct Room *owner, struct FieldObj *ent, EnemyFn *
     partner = enemy_target_partner(owner);
     if (wait->timer == 0)
     {
-        load_box_oriented(box, ent, 0x11, 0x1C);
+        load_box_oriented(box, ent, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct RushParams, sight));
         if ((u8)boxes_overlap_oriented(box, ent, partner, box[4], box[5]) != 0)
         {
-            if (sensor[4] != 0 && enemy_sensor_hit(ent, partner) != 0)
+            if (sensor->hasBarriers != 0 && enemy_sensor_hit(ent, partner) != 0)
             {
                 pick = rand_below(4, mt19937_next());
                 wait->waitTimer = *(wander->wait + pick);
@@ -5840,7 +5830,7 @@ void enemy_approach_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     struct FieldObjAi *ai = &ent->ai;
     struct FieldObjWander *wander = &ent->ai.params.wander;
     const struct RushParams *rec = ent->ai.rec;
-    u8 *sensor = ent->ai.sensor;
+    const struct RushSensor *sensor = ent->ai.sensor;
     struct FieldObj *partner;
     u16 hit;
     s32 pick;
@@ -5856,7 +5846,7 @@ void enemy_approach_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
         partner = enemy_target_partner(owner);
         ent->heading = vector_heading(partner->posX - ent->posX, partner->posY - ent->posY);
         ent->state = 3;
-        hit = *(u16 *)(sensor + 8);
+        hit = sensor->hasBarriers;
         if (hit != 0)
         {
             ent->followsFloor = 1;
@@ -5899,7 +5889,7 @@ void enemy_init_group_random(struct Room *owner, struct FieldObj *ent)
 {
     struct FieldObjAi *ai = &ent->ai;
     const struct GroupParams *rec = ent->ai.rec;
-    u8 *sensor = ent->ai.sensor;
+    const struct GroupSensor *sensor = ent->ai.sensor;
     u8 n;
     s32 pick;
     u16 waitTime;
@@ -5908,7 +5898,7 @@ void enemy_init_group_random(struct Room *owner, struct FieldObj *ent)
     u32 zero;
 
     ent->u.enemy.startsWithBody = 1;
-    for (n = 1; n < sensor[0] + 1; n++)
+    for (n = 1; n < sensor->others + 1; n++)
     {
         struct FieldObj *sibling = (&owner->entries[ent->index])[n];
         sibling->u.enemy.startsWithBody = 0;
@@ -5983,7 +5973,7 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
                 ent->pivotZ = ent->posZ + targetHeight;
         }
     }
-    for (i = 1; i < ((u8 *)ent->ai.sensor)[0] + 1; i++)
+    for (i = 1; i < ((const struct GroupSensor *)ent->ai.sensor)->others + 1; i++)
     {
         sibling = (&owner->entries[ent->index])[i];
         if (sibling->ai.bit5 != 0)
@@ -6089,7 +6079,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, Enem
 {
     struct FieldObjAi *ai = &ent->ai;
     const struct GroupParams *rec = ent->ai.rec;
-    u8 *sensor = ent->ai.sensor;
+    const struct GroupSensor *sensor = ent->ai.sensor;
     struct FieldObj *target;
     struct FieldObj *cand;
     s16 box[8];
@@ -6117,12 +6107,12 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, Enem
         target = *(owner->entries + idx);
     else
         target = *(owner->entries + owner->playerSteers);
-    obj_box_to_stack(box, ent, 0x11, ai->index + 0x22);
+    obj_box_to_stack(box, ent, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct GroupParams, sendBox) + ai->index);
     if ((u8)boxes_overlap(box, ent, target, 0x7FFF, 0x7FFF) == 0)
         return;
-    for (k = 0; k < sensor[1]; k++)
+    for (k = 0; k < sensor->barrierCount; k++)
     {
-        obj_box_to_stack(box, ent, 0x22, k * 8 + 2);
+        obj_box_to_stack(box, ent, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GroupSensor, barriers[k]));
         if (point_in_box(box, target, 0x7FFF, 0))
             return;
         if (point_in_box(box, ent, 0x7FFF, 0))
@@ -6197,17 +6187,17 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, Enem
 
         x = target->posX + dx;
         y = target->posY + dy;
-        for (j = 0; j < sensor[1]; j++)
+        for (j = 0; j < sensor->barrierCount; j++)
         {
-            obj_box_to_stack(box, ent, 0x22, j * 8 + 2);
+            obj_box_to_stack(box, ent, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GroupSensor, barriers[j]));
             if (x >= box[0] * 0x100 && x <= box[1] * 0x100 && y >= box[3] * 0x100 && y <= box[2] * 0x100)
                 return;
         }
         x = target->posX + DIV(dx, 2);
         y = target->posY + DIV(dy, 2);
-        for (j = 0; j < sensor[1]; j++)
+        for (j = 0; j < sensor->barrierCount; j++)
         {
-            obj_box_to_stack(box, ent, 0x22, j * 8 + 2);
+            obj_box_to_stack(box, ent, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GroupSensor, barriers[j]));
             if (x >= box[0] * 0x100 && x <= box[1] * 0x100 && y >= box[3] * 0x100 && y <= box[2] * 0x100)
                 return;
         }
@@ -6252,7 +6242,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, Enem
 void enemy_step_or_bump_update(struct Room *owner, struct FieldObj *ent)
 {
     struct FieldObj *bro = (&owner->entries[ent->index])[ent->ai.timer];
-    u8 *sensor = ent->ai.sensor;
+    const struct GroupSensor *sensor = ent->ai.sensor;
     s16 box[8];
     s32 nextX = bro->posX + bro->speedX;
     s32 nextY = bro->posY + bro->speedY;
@@ -6260,9 +6250,9 @@ void enemy_step_or_bump_update(struct Room *owner, struct FieldObj *ent)
 
     if (bro->moveTime != 0)
     {
-        for (i = 0; i < sensor[1]; i++)
+        for (i = 0; i < sensor->barrierCount; i++)
         {
-            obj_box_to_stack(box, ent, 0x22, i * 8 + 2);
+            obj_box_to_stack(box, ent, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GroupSensor, barriers[i]));
             if ((bro->posX < box[0] * 0x100 || bro->posX > box[1] * 0x100 || bro->posY < box[3] * 0x100 ||
                  bro->posY > box[2] * 0x100) &&
                 (nextX >= box[0] * 0x100 && nextX <= box[1] * 0x100 && nextY >= box[3] * 0x100 &&
@@ -6291,7 +6281,7 @@ void enemy_prepare_move_to_partner(struct Room *owner, struct FieldObj *ent, Ene
 {
     struct FieldObjAi *aiState = &ent->ai;
     const struct GroupParams *rec = ent->ai.rec;
-    u8 *sensor = ent->ai.sensor;
+    const struct GroupSensor *sensor = ent->ai.sensor;
     u8 idx;
     struct FieldObj *partner;
     s16 box[8];
@@ -6306,9 +6296,9 @@ void enemy_prepare_move_to_partner(struct Room *owner, struct FieldObj *ent, Ene
     {
         partner = *(owner->entries + owner->playerSteers);
     }
-    for (idx = 0; idx < sensor[1]; idx++)
+    for (idx = 0; idx < sensor->barrierCount; idx++)
     {
-        obj_box_to_stack(box, ent, 0x22, idx * 8 + 2);
+        obj_box_to_stack(box, ent, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GroupSensor, barriers[idx]));
         if (point_in_box(box, partner, 0x7FFF, 0))
         {
             return;

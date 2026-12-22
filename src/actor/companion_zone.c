@@ -31,7 +31,7 @@ struct Room;
 void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *ai = &obj->ai;
-    struct Sensor *sensor = obj->ai.sensor;
+    const struct ZoneSensor *sensor = obj->ai.sensor;
     struct FieldObj *target;
     s16 box[8];
     s32 dx;
@@ -58,8 +58,8 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         target = owner->entries[1];
         break;
     }
-    if ((sensor->unk18 << 8) > target->posZ + target->zOffset ||
-        (sensor->unk1A << 8) < target->posZ + target->zOffset)
+    if ((sensor->minHeight << 8) > target->posZ + target->zOffset ||
+        (sensor->maxHeight << 8) < target->posZ + target->zOffset)
     {
         obj_halt(obj, 1);
         return;
@@ -101,7 +101,7 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         return;
     }
     obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
-    obj_box_to_stack(box, obj, 0x28, 0x10);
+    obj_box_to_stack(box, obj, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct ZoneSensor, nearReach));
     box[0] = -box[0];
     box[3] = -box[3];
     if ((u8)boxes_overlap(box, obj, target, 0x7FFF, 0x7FFF))
@@ -139,7 +139,7 @@ enum TweenMode
 void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
 {
     u16 *table;
-    struct Sensor *sensor;
+    const struct ZoneSensor *sensor;
     struct FieldObj *entry;
     u16 *ea;
     s32 *tbl2;
@@ -156,9 +156,10 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
     {
         entry = enemy_target_partner(parent);
         {
-            register s32 lo asm("r0") = sensor->unk18 << 8;
+            register s32 lo asm("r0") = sensor->minHeight << 8;
 
-            if (lo <= entry->posZ + entry->zOffset && (sensor->unk1A << 8) >= entry->posZ + entry->zOffset)
+            if (lo <= entry->posZ + entry->zOffset &&
+                (sensor->maxHeight << 8) >= entry->posZ + entry->zOffset)
             {
                 pick2 = rand_below(4, mt19937_next());
                 tbl2 = &obj->moveStartX;
@@ -302,7 +303,7 @@ u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
     targetY = target->posY;
     objX = obj->posX;
     objY = obj->posY;
-    obj_box_to_stack(hitbox, obj, 0x28, 8);
+    obj_box_to_stack(hitbox, obj, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct ZoneSensor, reach));
     hitbox[0] = -hitbox[0];
     hitbox[3] = -hitbox[3];
     if ((u8)boxes_overlap(hitbox, obj, target, 0x7FFF, 0x7FFF) == 0)
@@ -649,7 +650,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         }
         ai->timer++;
     case 5:
-        obj_box_to_stack(box, obj, 0x28, 0x10);
+        obj_box_to_stack(box, obj, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct ZoneSensor, nearReach));
         box[0] = -box[0];
         box[3] = -box[3];
         if (ai->bit4 == 0)
@@ -1007,13 +1008,13 @@ s16 kind_value(s8 kind)
     return 0x10;
 }
 
-/* Returns 1 if self's hit box (flags 0x28, index 8) overlaps other's box within a 0x30 z-range, else 0. */
+/* Returns 1 if other is within self's reach and no more than 0x30 above or below it, else 0. */
 u32 obj_near(struct FieldObj *self, struct FieldObj *other)
 {
     s16 box[8];
     u32 hit;
 
-    obj_box_mirror_to_stack(box, self, 0x28, 8);
+    obj_box_mirror_to_stack(box, self, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct ZoneSensor, reach));
     hit = boxes_overlap(box, self, other, 0x30, 0x30);
     if ((hit << 24) != 0)
         hit = 1;
