@@ -26,7 +26,7 @@ static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
         while (((((u8)(obj->sprite->palMask >> shift)) ^ 1) & 1) != 0)
             shift++;
         obj->entry =
-            sprite_alloc(obj->spriteTable, mode, obj->entrySprite, (u8)(shift + 0x10), 0xFFFF, 0xFFFF);
+            palette_anim_start(obj->spriteTable, mode, obj->entrySprite, (u8)(shift + 0x10), 0xFFFF, 0xFFFF);
         obj->entryAllocated = 1;
     }
 }
@@ -49,7 +49,7 @@ void obj_set_visible(struct FieldObj *obj, u32 linked)
         if (obj->ownEntry)
         {
             if (obj->entry != 0xFF)
-                menu_entry_mark_1(obj->spriteTable, obj->entry);
+                palette_anim_resume(obj->spriteTable, obj->entry);
             else
                 obj_alloc_entry_inl(obj, 0xFF);
         }
@@ -57,7 +57,7 @@ void obj_set_visible(struct FieldObj *obj, u32 linked)
     else
     {
         if (obj->entry != 0xFF)
-            menu_entry_mark_2(obj->spriteTable, obj->entry);
+            palette_anim_pause(obj->spriteTable, obj->entry);
         obj->shadow = linked;
         sprite_delist(obj->sprite);
     }
@@ -363,18 +363,18 @@ void obj_clear_contacts(struct FieldObj *obj)
 
 void obj_entry_activate(struct FieldObj *obj)
 {
-    menu_entry_mark_1(obj->spriteTable, obj->entry);
+    palette_anim_resume(obj->spriteTable, obj->entry);
 }
 
 void obj_entry_release(struct FieldObj *obj)
 {
-    menu_entry_mark_2(obj->spriteTable, obj->entry);
+    palette_anim_pause(obj->spriteTable, obj->entry);
 }
 
 /* Gives up the object's sprite entry. */
 void obj_free_entry(struct FieldObj *obj, u8 restorePalette)
 {
-    menu_entry_refresh(obj->spriteTable, obj->entry, restorePalette);
+    palette_anim_stop(obj->spriteTable, obj->entry, restorePalette);
     obj->ownEntry = 0;
     obj->entry = 0xFF;
     obj->entrySprite = 0xFFFF;
@@ -389,7 +389,8 @@ void obj_alloc_entry(struct FieldObj *obj, u8 mode)
 
         while (((((u8)(obj->sprite->palMask >> firstSlot)) ^ 1) & 1) != 0)
             firstSlot++;
-        obj->entry = sprite_alloc(obj->spriteTable, mode, obj->entrySprite, firstSlot + 0x10, 0xFFFF, 0xFFFF);
+        obj->entry =
+            palette_anim_start(obj->spriteTable, mode, obj->entrySprite, firstSlot + 0x10, 0xFFFF, 0xFFFF);
         obj->entryAllocated = 1;
     }
 }
@@ -940,7 +941,7 @@ void bro_set_sprite(struct FieldObj *obj, u16 spriteId)
         obj->spriteKind = spriteId;
         if (obj->entry != 0xFF)
         {
-            menu_entry_refresh(obj->spriteTable, obj->entry, 0);
+            palette_anim_stop(obj->spriteTable, obj->entry, 0);
             obj->entrySprite = 0xFFFF;
             obj->entry = 0xFF;
         }

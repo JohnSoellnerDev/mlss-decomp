@@ -3,11 +3,11 @@
 
 #include "global.h"
 
-/* An 8-byte gTileInfoTbl entry. */
-struct TileInfo
+/* An 8-byte gGearEffectTexts entry. */
+struct GearEffectText
 {
     u8 ***names;
-    u8 unk4;
+    u8 icon;
     u8 filler5[0x8 - 0x5];
 };
 

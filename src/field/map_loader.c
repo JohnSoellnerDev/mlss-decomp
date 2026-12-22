@@ -2325,7 +2325,7 @@ void battle_bg_start_palette_anims(struct BattleMap *obj)
                 if (!(list[i].flags & PALETTE_ANIM_ON_DEMAND))
                 {
                     obj->paletteAnims[i] =
-                        sprite_alloc(obj->fader, 0xFF, list[i].anim | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
+                        palette_anim_start(obj->fader, 0xFF, list[i].anim | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
                 }
             } while (!(list[i++].flags & PALETTE_ANIM_LAST));
         }
@@ -2589,7 +2589,7 @@ void field_map_start_palette_anims(struct FieldMap *obj)
                 if (!(list[i].flags & PALETTE_ANIM_ON_DEMAND))
                 {
                     obj->paletteAnims[i] =
-                        sprite_alloc(obj->fader, 0xFF, list[i].anim | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
+                        palette_anim_start(obj->fader, 0xFF, list[i].anim | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
                 }
             } while (!(list[i++].flags & PALETTE_ANIM_LAST));
         }
@@ -2934,7 +2934,7 @@ void map_gradient_destroy(struct GradientTask *obj, u32 taskKind)
 /* Stops a palette animation. restore set: the palette gets its old colours back. */
 void field_map_stop_palette_anim(struct FieldMap *obj, u8 slot, u8 restore)
 {
-    menu_entry_refresh(obj->fader, obj->paletteAnims[slot], restore);
+    palette_anim_stop(obj->fader, obj->paletteAnims[slot], restore);
 }
 
 /* Starts a palette animation that is started on demand. */
@@ -2948,7 +2948,7 @@ void field_map_start_palette_anim(struct FieldMap *obj, u8 slot)
         if (list != NULL && list[slot].flags & PALETTE_ANIM_ON_DEMAND)
         {
             obj->paletteAnims[slot] =
-                sprite_alloc(obj->fader, 0xFF, list[slot].anim | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
+                palette_anim_start(obj->fader, 0xFF, list[slot].anim | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
         }
     }
 }

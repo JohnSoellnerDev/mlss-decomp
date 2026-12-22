@@ -503,13 +503,13 @@ void swing_adv_shake(struct Actor *self)
             else if (itemKind == 1)
             {
                 fxId = 0x4193;
-                info_line_show(*gRowTableC[itemId & 0x7F].names[gSys.lang]);
+                info_line_show(*gBadgeTable[itemId & 0x7F].names[gSys.lang]);
                 play_sound(0x67, -1);
             }
             else if (itemKind == 2)
             {
                 fxId = 0x4194;
-                info_line_show(*gRowTable[itemId & 0x7F].names[gSys.lang]);
+                info_line_show(*gPantsTable[itemId & 0x7F].names[gSys.lang]);
                 play_sound(0x67, -1);
             }
             if (fxId != 0)

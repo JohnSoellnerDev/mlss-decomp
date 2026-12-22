@@ -155,8 +155,8 @@
 03000FD8 gWorld ram
 03000FDC gWorkBuf ram
 03000FE0 gWorldFrameFunc ram
-03000FE4 gWinLineTablePtr ram
-03000FE8 gWinLineTableBase ram
+03000FE4 gCircleWindowNext ram
+03000FE8 gCircleWindowLines ram
 03000FF4 gParty ram
 03000FF8 gPartySpriteRecs ram
 03000FFC gSaveFile ram
@@ -270,7 +270,7 @@
 08001778 tile_column_copy data
 080018A8 tile_shift_column data
 08001A60 tile_shift_copy_wide data
-08001AF8 menu_obj_routine data
+08001AF8 palette_blend_code data
 08001D50 copy_menu_obj_head arm
 08001D98 copy_masked_routine arm
 08001DBC masked_block_copy arm
@@ -4793,95 +4793,95 @@
 08115540 obj_place_from_entry thumb
 081155C4 obj_unlink_if_flagged thumb
 081155FC obj_start_if_free thumb
-08115628 menu_obj_step thumb
-081157F0 owner_method_noop thumb
-081157F4 menu_obj_teardown thumb
-08115828 menu_obj_init_sprite_fade thumb
-081158A0 menu_obj_insert_sprite_class thumb
-081158BC menu_obj_init thumb
-0811598C sprite_alloc thumb
-08115DB8 menu_entry_refresh thumb
-08115F54 display_start_fade thumb
-0811606C find_entry_code thumb
-081161B0 menu_table_update thumb
-081171F8 obj_draw_tile_rows thumb
-0811733C display_run_update thumb
-08117380 display_save_frame_count thumb
-08117390 display_fade_running thumb
-081173C4 menu_entry_mark_1 thumb
-081173F0 menu_entry_mark_2 thumb
-0811741C menu_obj_free thumb
-08117498 screen_obj_setup thumb
-081175D8 screen_obj_update thumb
-081176E8 run_frame_hooks thumb
-08117738 obj_toggle_1c thumb
-08117744 screen_obj_release thumb
-0811777C screen_child_init thumb
+08115628 debug_menu_step thumb
+081157F0 debug_menu_view_draw thumb
+081157F4 debug_menu_destroy thumb
+08115828 debug_menu_init thumb
+081158A0 debug_menu_view_init thumb
+081158BC palette_fader_init thumb
+0811598C palette_anim_start thumb
+08115DB8 palette_anim_stop thumb
+08115F54 palette_fade_start thumb
+0811606C palette_anim_find thumb
+081161B0 palette_fader_step thumb
+081171F8 palette_fader_blend_rows thumb
+0811733C palette_fade_resume thumb
+08117380 palette_fade_hold thumb
+08117390 palette_fade_state thumb
+081173C4 palette_anim_resume thumb
+081173F0 palette_anim_pause thumb
+0811741C palette_fader_destroy thumb
+08117498 palette_test_init thumb
+081175D8 palette_test_step thumb
+081176E8 palette_test_view_draw thumb
+08117738 palette_test_view_toggle thumb
+08117744 palette_test_destroy thumb
+0811777C palette_test_view_init thumb
 0811779C drop_roll thumb
-081178B8 build_menu_list thumb
-08117A64 text_block_state thumb
-08117B08 text_block_busy thumb
-08117BF4 text_slot_status thumb
-08117FE0 text_slot_set thumb
-081184E8 char_menu_cell thumb
-081186CC char_menu_list thumb
+081178B8 item_list_fill thumb
+08117A64 bro_needing_hp thumb
+08117B08 bro_needing_bp thumb
+08117BF4 item_find_target thumb
+08117FE0 item_apply thumb
+081184E8 gear_equip thumb
+081186CC gear_list_fill thumb
 081188A4 gear_first_bonus_stat thumb
 0811891C gear_second_bonus_stat thumb
 081189C0 points_restored thumb
-08118A0C window_obj_init thumb
-08118AE8 screen_obj_destroy thumb
-08118C50 window_obj_step thumb
-08119D5C screen_helpers_obj_state_step thumb
-08119F64 menu_cursor_state0 thumb
-0811A9A8 menu_reel_state1 thumb
-0811B8FC char_menu_cursor_step thumb
-0811C1E8 obj_sprite_state_step thumb
-0811C508 obj_sprite_refresh thumb
-0811C754 window_obj_create_sprites thumb
-0811D48C draw_party_overview thumb
-0811DA40 draw_cursor_row thumb
-0811E0EC obj_draw_list thumb
-0811E268 obj_draw_scroll_list thumb
-0811EB80 draw_member_status_page thumb
-0811F184 screen_helpers_obj_draw_grid thumb
-0811F2CC obj_slide_step thumb
-0811F3F4 bg_layer_step thumb
-0811F554 menu_transition_step thumb
-0811FB90 screen_pending_redraw thumb
-081218F0 screen_wave_frame thumb
+08118A0C pause_menu_init thumb
+08118AE8 pause_menu_destroy thumb
+08118C50 pause_menu_step thumb
+08119D5C pause_menu_input thumb
+08119F64 pause_overview_input thumb
+0811A9A8 pause_items_input thumb
+0811B8FC pause_gear_input thumb
+0811C1E8 pause_status_input thumb
+0811C508 pause_map_input thumb
+0811C754 pause_menu_create_sprites thumb
+0811D48C pause_overview_draw thumb
+0811DA40 pause_items_draw thumb
+0811E0EC pause_items_draw_labels thumb
+0811E268 pause_gear_draw thumb
+0811EB80 pause_status_draw thumb
+0811F184 pause_map_draw_labels thumb
+0811F2CC pause_slider_step thumb
+0811F3F4 pause_layer_step thumb
+0811F554 pause_transition_step thumb
+0811FB90 pause_texts_redraw thumb
+081218F0 pause_title_wave_step thumb
 081219C4 tween_move_to thumb
 08121C00 tween_step thumb
 08121E44 tween_save_sprite_state thumb
-08121FAC screen_view_update thumb
+08121FAC pause_menu_draw thumb
 081225D0 tilemap_fill_block thumb
 08122654 vram_addr_to_tile_num thumb
-0812266C release_obj_slots thumb
-08122678 update_sprite_obj thumb
-08122684 stub_return_0 thumb
-08122688 set_tween_anim thumb
-081226B4 ensure_tween_sprite thumb
+0812266C pause_cursor_hide thumb
+08122678 pause_cursor_show thumb
+08122684 pause_menu_return_0 thumb
+08122688 tween_set_anim thumb
+081226B4 tween_set_sprite thumb
 08122714 unpack_queue_empty thumb
-08122730 stats_tween_create_sprite thumb
-08122768 stats_sub_obj_busy thumb
-08122790 start_sub_obj thumb
-081227C4 start_sub_obj_display thumb
-08122818 window_v_shadow_set thumb
+08122730 tween_create_sprite thumb
+08122768 pause_fade_busy thumb
+08122790 pause_fade_out thumb
+081227C4 pause_fade_in thumb
+08122818 window_v_follow thumb
 08122860 draw_bro_levels thumb
-081228B8 window_irq_callback thumb
-081228E4 window_child_init thumb
-08122900 draw_decimal_sprites thumb
-08122ABC draw_number_tiles thumb
-08122CC0 text_sprites_b thumb
-08122E3C draw_member_status thumb
-08122F3C draw_level_boxes thumb
-08122FEC draw_stat thumb
-081230D4 draw_party_stats thumb
-081233BC draw_party_stats_2 thumb
-081236B0 draw_markers thumb
-08123794 refresh_hud_tiles thumb
+081228B8 pause_circle_window_vblank thumb
+081228E4 pause_menu_view_init thumb
+08122900 draw_number_sprites thumb
+08122ABC draw_number_attrs thumb
+08122CC0 draw_coins_and_time thumb
+08122E3C draw_file_portraits thumb
+08122F3C draw_file_levels thumb
+08122FEC draw_raised_stat thumb
+081230D4 draw_pants_stats thumb
+081233BC draw_badge_stats thumb
+081236B0 draw_gear_effects thumb
+08123794 label_tiles_unpack thumb
 081237C4 draw_sprite thumb
 081238A0 oam_write_attrs thumb
-08123944 create_menu_object thumb
+08123944 menu_open thumb
 081239A0 init_party_state thumb
 08123BD4 give_reward thumb
 08123E74 recalc_char_stats thumb
@@ -5129,14 +5129,14 @@
 081374C0 vec3_clone thumb
 081374DC vec3_init thumb
 081374F4 vec3_init_zero thumb
-08137510 fade_tick thumb
-081375B0 task_remove_noop thumb
-081375B4 obj_callback_18_task_remove thumb
-081375C8 obj_callback_18_task_insert thumb
-081375E4 fade_end thumb
-08137624 obj_callback_18_remove_de60 thumb
-08137638 fade_start thumb
-081376A8 get_s8_28 thumb
+08137510 choice_screen_step thumb
+081375B0 choice_screen_view_draw thumb
+081375B4 choice_screen_view_destroy thumb
+081375C8 choice_screen_view_init thumb
+081375E4 choice_screen_close thumb
+08137624 choice_screen_destroy thumb
+08137638 choice_screen_init thumb
+081376A8 choice_screen_choice thumb
 081376B4 enemy_path_start_move_reversing thumb
 0813788C enemy_wander_hop thumb
 08137938 laser_snifit_start_align thumb
@@ -6157,7 +6157,7 @@
 08164E40 mini_obj_base_init thumb
 08164E54 palette_fill thumb
 08164E8C vram_load_packed thumb
-08164EE0 lerp_step_08164EE0 thumb
+08164EE0 lerp_step thumb
 08164F24 smoothstep_lerp thumb
 08164FB8 rand_scaled thumb
 08165004 vec3_sub_ops thumb
@@ -7002,7 +7002,7 @@
 08199228 iwram_copy data size=CC
 081992F4 iwram_sqrt data size=10C dup=iwram_math_start
 08199400 iwram_div data size=24
-08199424 iwram_math_08199424 data size=1B4
+08199424 iwram_modulo data size=1B4
 081995D8 gSineTable data size=80
 08199658 gCosineTable data size=200
 08199858 iwram_overlay data size=70
@@ -7662,10 +7662,10 @@
 081DE6F0 overlay_obj_destroy thumb
 081DE714 cart_step_nop thumb
 081DE718 cart_step_run thumb
-081DE71C class_e400_destroy thumb
+081DE71C cart_step_destroy thumb
 081DE73C old_cart_step_nop thumb
 081DE740 old_cart_step_run thumb
-081DE744 class_e920_destroy thumb
+081DE744 old_cart_step_destroy thumb
 081DE764 effect_ground_child_destroy thumb
 081DE770 obj_list_init thumb
 081DE784 obj_list_append thumb
@@ -7870,48 +7870,48 @@
 08202218 gSceneStartHeights data
 0820221C gSlotMotion data size=18
 08202234 gSlotAngle data size=18
-0820224C gTagSdrw data size=8
-08202254 gTagFade data size=8
-0820225C gMenuDescSmall data size=8
-08202264 gMenuDescLarge data size=8
-0820226C gMenuObjBufTag data size=8
-08202274 gMenuObjBuf2Tag data size=8
-0820227C gMenuObjTableTag data size=8
-08202284 gRecordTableRom data size=2C
-082022B0 gSpriteBufTagFirst data size=8
-082022B8 gSpriteBufTagSecond data size=8
-082022C0 gSpriteBufTagThird data size=8
-082022C8 gScreenChildTag data size=8
-082022D0 gScreenChildTaskTag data size=8
-082022D8 gScreenMenuTag data size=8
-082022E0 gScreenBgTilesBlock1 data size=580
-08202860 gScreenBgPalette data size=20
-08202880 gScreenBgTilesBlock0 data size=780
-08203000 gMenuListModeCounts data size=6
-08203006 gCharMenuEntryCounts data size=3
+0820224C gHeapTagDebugMenuView data size=8
+08202254 gHeapTagDebugMenuFader data size=8
+0820225C gHeapTagPaletteTest data size=8
+08202264 gHeapTagDebugFileSelect data size=8
+0820226C gHeapTagFaderPalettes data size=8
+08202274 gHeapTagFaderRoutines data size=8
+0820227C gHeapTagFaderSlots data size=8
+08202284 gPaletteAnimTables data size=2C
+082022B0 gHeapTagPaletteAnim data size=8
+082022B8 gHeapTagPaletteAnimAlt data size=8
+082022C0 gHeapTagPaletteAnimAlt2 data size=8
+082022C8 gHeapTagPaletteTestView data size=8
+082022D0 gTaskTagPaletteTestView data size=8
+082022D8 gHeapTagPaletteTestFader data size=8
+082022E0 gPaletteTestMap data size=580
+08202860 gPaletteTestPalette data size=20
+08202880 gPaletteTestTiles data size=780
+08203000 gItemListSizes data size=6
+08203006 gGearListSizes data size=3
 08203009 gMenuTexts data size=F6F
-08203F78 gMenuChildTag data size=8
-08203F80 gMenuObjTag data size=8
-08203F88 gMenuBufTag data size=8
-08203F90 gTagMmsb data size=8
-08203F98 gTagMrst data size=8
-08203FA0 gTagMbgw data size=8
-08203FA8 gTagMevd data size=8
-08203FB0 gTagMmpp data size=8
-08203FB8 gTagWork data size=8
-08203FC0 gTagTmev data size=8
-08203FC8 gTagTmap data size=4
-08203FCD gWindowRowIds data size=10
-08203FE0 gTagMscr data size=8
-08203FE8 gIconPtrs data size=8
-08203FF0 gMaxValueTable data size=C
-08203FFC gListRowTileTable data size=C
-08204008 gWindowWaveTable data size=14
-0820401C gScreenLangTileTable data size=A
-08204028 gTimeTemplate data size=C
+08203F78 gHeapTagPauseMenuView data size=8
+08203F80 gHeapTagPauseMenuFader data size=8
+08203F88 gHeapTagPauseMenuSpline data size=8
+08203F90 gHeapTagPauseMenuTextMap data size=8
+08203F98 gHeapTagPauseMenuLineTable data size=8
+08203FA0 gHeapTagPauseMenuLayers data size=8
+08203FA8 gHeapTagPauseMenuTweens data size=8
+08203FB0 gHeapTagPauseMenuLabel data size=8
+08203FB8 gHeapTagPauseMenuGfx data size=8
+08203FC0 gHeapTagPauseMenuScript data size=8
+08203FC8 gHeapTagPauseMenuMap data size=4
+08203FCD gPauseMenuMapFiles data size=10
+08203FE0 gHeapTagPauseMenuPage data size=8
+08203FE8 gBroCursorX data size=8
+08203FF0 gStatMaxima data size=C
+08203FFC gStatLabelTiles data size=C
+08204008 gTitleWaveTops data size=14
+0820401C gMapButtonSprites data size=A
+08204028 gSpriteHeights data size=C
 08204034 gDigitTileBases data size=C
-08204040 gPartyMenuObjTag data size=8
-08204048 gMenuObjTagFlagged data size=8
+08204040 gHeapTagPauseMenu data size=8
+08204048 gHeapTagSaveMenu data size=8
 08204050 gItemAndLocationTexts data size=DF80
 08211FD0 gHeapTagParty data size=8
 08211FD8 gSaveHeaderMagic data size=8
@@ -7973,8 +7973,8 @@
 08213648 gHeapTagT3dc data size=8
 08213650 gHeapTagT3dl data size=8
 08213658 gHeapTagT3df data size=8
-08213660 gHeapTagHdrw data size=8
-08213668 gHeapTagHasd data size=8
+08213660 gHeapTagChoiceScreenView data size=8
+08213668 gTaskTagChoiceScreenView data size=8
 08213670 gHeapTagCartGame data size=8
 08213678 gHeapTagMinigamePach data size=8
 08213680 gHeapTagMinigameRope data size=8
@@ -11456,25 +11456,25 @@
 083BC354 gNodeChainSpriteScale data size=C
 083BC360 gNodeChainSceneScale data size=18
 083BC378 gPhaseLevelTable data size=C
-083BC384 gSelTableA data size=3A8
-083BC72C gScreenRedrawLangList data size=14
+083BC384 gPauseMenuScripts data size=3A8
+083BC72C gPauseMenuTexts data size=14
 083BC740 gFileSelectTexts data size=14
 083BC754 gSaveMenuTexts data size=14
-083BC768 gLayoutTable data size=98
+083BC768 gMapPlaces data size=98
 083BC800 gUnk_083BC800 data size=40
 083BC840 gLevelExpTable data size=948
 083BD188 gItemTextPtrs data size=5DC
 083BD764 gItemTable data size=190
 083BD8F4 gKeyItemTextPtrs data size=B04
-083BE3F8 gSymbolTable data size=360
-083BE758 gStringTable12 data size=A80
-083BF1D8 gRowTableC data size=370
+083BE3F8 gKeyItemTable data size=360
+083BE758 gBeanTable data size=A80
+083BF1D8 gBadgeTable data size=370
 083BF548 gGearTextPtrs data size=AC8
-083C0010 gRowTable data size=398
+083C0010 gPantsTable data size=398
 083C03A8 gBadgeTextPtrs data size=1A4
-083C054C gRowTable8 data size=538
+083C054C gAccessoryTable data size=538
 083C0A84 gUnk_083C0A84 data size=280
-083C0D04 gTileInfoTbl data size=100
+083C0D04 gGearEffectTexts data size=100
 083C0E04 gPlaceTextPtrs data size=F78
 083C1D7C gAreaNames data size=190
 083C1F0C gPartyDefaultRecords data size=78
@@ -11519,23 +11519,23 @@
 083C9CEA gStatusVramDstTable data size=A
 083C9CF4 gRecordStepTable data size=22
 083C9D16 gMenuGaugeBandTable data size=DC6
-083CAADC gEntryLookup0 data size=C0
+083CAADC gPaletteAnims0 data size=C0
 083CAB9C gSpriteRecords1 data size=528
-083CB0C4 gEntryLookup1 data size=68
+083CB0C4 gPaletteAnims1 data size=68
 083CB12C gSpriteRecords9 data size=28
-083CB154 gEntryLookup9 data size=4
+083CB154 gPaletteAnims9 data size=4
 083CB158 gSpriteRecords2 data size=1F0
-083CB348 gEntryLookup2 data size=24
+083CB348 gPaletteAnims2 data size=24
 083CB36C gSpriteRecords3 data size=18
-083CB384 gEntryLookup3 data size=4
+083CB384 gPaletteAnims3 data size=4
 083CB388 gUnk_083CB388 data size=38C
-083CB714 gEntryLookup6 data size=4
+083CB714 gPaletteAnims6 data size=4
 083CB718 gSpriteRecords7 data size=148
-083CB860 gEntryLookup7 data size=2C
+083CB860 gPaletteAnims7 data size=2C
 083CB88C gSpriteRecords8 data size=58
-083CB8E4 gEntryLookup8 data size=4
+083CB8E4 gPaletteAnims8 data size=4
 083CB8E8 gSpriteRecordsA data size=9C
-083CB984 gEntryLookupA data size=8
+083CB984 gPaletteAnimsA data size=8
 083CB98C gUnk_083CB98C data size=4
 083CB990 gEntityModeDataTable data size=D0
 083CBA60 gStateObjDefs data size=1060
@@ -11878,7 +11878,7 @@
 08506ED0 gFxYellowDiscGrowStart data size=8
 08506ED8 gFxCyanRaysShrinkStart data size=8
 08506EE0 gUnk_08506EE0 data size=1A4D8
-085213B8 gDriverParams data size=18
+085213B8 gFonts data size=18
 085213D0 gRoomBlockTables data size=800
 08521BD0 gDropRollTable data size=A4
 08521C74 gUnk_08521C74 data size=290
@@ -16904,13 +16904,13 @@
 08CDDCE8 gObjTaskHandler data size=10
 08CDDCF8 gOwnerTypeCreateDestroy data size=10
 08CDDD08 gTypeB data size=10
-08CDDD18 gMenuVtable data size=10
-08CDDD28 gClassDd28 data size=10
-08CDDD38 gMenuTableVtable data size=10
-08CDDD48 gScreenObjClass data size=10
-08CDDD58 gScreenChildClass data size=10
-08CDDD68 gWindowObjClass data size=10
-08CDDD78 gWindowChildClass data size=10
+08CDDD18 gDebugMenuClass data size=10
+08CDDD28 gDebugMenuViewClass data size=10
+08CDDD38 gPaletteFaderClass data size=10
+08CDDD48 gPaletteTestClass data size=10
+08CDDD58 gPaletteTestViewClass data size=10
+08CDDD68 gPauseMenuClass data size=10
+08CDDD78 gPauseMenuViewClass data size=10
 08CDDD88 gFileSelectClass data size=10
 08CDDD98 gFileSelectDrawTaskClass data size=10
 08CDDDA8 gSaveMenuClass data size=10
@@ -16924,8 +16924,8 @@
 08CDDE30 gScreenFadeClass data size=10
 08CDDE40 gAppearCallback40Class data size=10
 08CDDE50 gAppearCallback10Class data size=10
-08CDDE60 gFadeClass data size=10
-08CDDE70 gTaskRemoveClass data size=10
+08CDDE60 gChoiceScreenClass data size=10
+08CDDE70 gChoiceScreenViewClass data size=10
 08CDDE80 gCartGameClass data size=10
 08CDDE90 gCartDrawTaskClass data size=10
 08CDDEA0 gCartGameOverStepClass data size=20

@@ -33,7 +33,7 @@ enum SlideState
     SLIDE_MOVE_RIGHT = 3,
 };
 
-// One OAM entry (attributes 0-2 and the affine parameter), as draw_number_tiles writes it
+// One OAM entry (attributes 0-2 and the affine parameter), as draw_number_attrs writes it
 struct OamAttrs
 {
     u32 y : 8;
@@ -51,20 +51,20 @@ struct OamAttrs
     u16 affineParam;
 };
 
-// First digit tile of each digit font (draw_decimal_sprites flags & 3)
+// First digit tile of each digit font (draw_number_sprites flags & 3)
 struct DigitTileBases
 {
     u32 tile[3];
 };
 extern const struct DigitTileBases gDigitTileBases;
 
-extern const u16 gScreenLangTileTable[];
+extern const u16 gMapButtonSprites[];
 u32 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag);
-extern const u8 gTimeTemplate[];
+extern const u8 gSpriteHeights[];
 
 /* draw_sprite, inlined where it's called with constants: writes one OAM entry and returns the
  * next one, unless the sprite is entirely above the screen (y negative and below its height
- * from gTimeTemplate[shape][size]). */
+ * from gSpriteHeights[shape][size]). */
 static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio,
                                       u8 palette, u8 flipH, u8 flipV)
 {
@@ -73,7 +73,7 @@ static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape,
     u16 attrX;
     u8 flip;
 
-    memcpy(heights, gTimeTemplate, sizeof(heights));
+    memcpy(heights, gSpriteHeights, sizeof(heights));
     if (y < 0 && y < heights[shape][size])
         return oam;
     attrY = y & 0xFF;
@@ -86,15 +86,15 @@ static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape,
     return oam;
 }
 
-extern const u8 gWindowWaveTable[];
+extern const u8 gTitleWaveTops[];
 
 /* One frame of the screen's window wave (drawn while waveFlag is set). The I/O register shadows at
-   0x02000000 get: WIN0V (REG_BUF_WIN0V) top = gWindowWaveTable[frame of waveSrc] down to line 160;
+   0x02000000 get: WIN0V (REG_BUF_WIN0V) top = gTitleWaveTops[frame of waveSrc] down to line 160;
    every 5th frame BLDALPHA (REG_BUF_BLDALPHA) one more step of EVB (blendHi, up to 8); and BG0VOFS
    (REG_BUF_BG0VOFS) 0xE0, which after 16 frames speeds up on a parabola. After 26 frames the wave
    ends: BG0CNT (REG_BUF_BG0CNT) = 0x1A08 and BLDCNT/BLDALPHA (REG_BUF_BLDCNT) cleared. Returns the
    frame mod 5. */
-u32 screen_wave_frame(struct PauseMenu *screen)
+u32 pause_title_wave_step(struct PauseMenu *screen)
 {
     u8 wave[20];
     s32 scroll_y;
@@ -103,7 +103,7 @@ u32 screen_wave_frame(struct PauseMenu *screen)
     u32 step;
     register u32 phase asm("r0");
 
-    memcpy(wave, gWindowWaveTable, 0x14);
+    memcpy(wave, gTitleWaveTops, 0x14);
     scroll_y = 0xE0;
     win0v = (wave[screen->pageTitle->frame] << 8) | 0xA0;
     REG_BUF_WIN0V = win0v;
@@ -305,20 +305,20 @@ void tween_save_sprite_state(struct PauseMenu *screen)
 }
 
 /* Draws the level of both brothers (party entries 0x3C bytes apart). */
-static inline u16 *bro_levels_draw(u16 *oam)
+static inline u16 *bro_levels_draw_inline(u16 *oam)
 {
     s32 i;
 
     for (i = 0; i < 2; i++)
     {
-        oam = draw_decimal_sprites(8, gParty->bros[i].level, oam, 0xA8 - i * 0x60, 0x38, 2, -1, -1);
+        oam = draw_number_sprites(8, gParty->bros[i].level, oam, 0xA8 - i * 0x60, 0x38, 2, -1, -1);
     }
     return oam;
 }
 
 // Per-frame update of the menu screen: steps transitions, slides the slider,
 // repositions the current page's sprites, then draws the page into OAM.
-void screen_view_update(struct Task *task)
+void pause_menu_draw(struct Task *task)
 {
     s32 num;
     struct PauseMenu *screen;
@@ -332,7 +332,7 @@ void screen_view_update(struct Task *task)
     u32 flag222b;
     s32 left;
 
-    memcpy(langTiles, gScreenLangTileTable, 0xA);
+    memcpy(langTiles, gMapButtonSprites, 0xA);
     screen = (struct PauseMenu *)task->parent;
     oam = gSys.oamCur;
     if (screen->task.state <= 4)
@@ -341,11 +341,11 @@ void screen_view_update(struct Task *task)
     }
     if (screen->transActive != 0)
     {
-        menu_transition_step(screen);
+        pause_transition_step(screen);
     }
     if (screen->redraw != 0)
     {
-        screen_pending_redraw(screen);
+        pause_texts_redraw(screen);
     }
     if (!gSys.oamHold)
     {
@@ -424,16 +424,16 @@ void screen_view_update(struct Task *task)
                 }
                 for (j = 0; j < 4; j++)
                 {
-                    if (screen->keys[j] != NULL)
+                    if (screen->starPieces[j] != NULL)
                     {
-                        sprite_turn_on(screen->keys[j]);
+                        sprite_turn_on(screen->starPieces[j]);
                     }
                 }
                 for (k = 0; k < 7; k++)
                 {
-                    if (screen->beans[k] != NULL)
+                    if (screen->neonEggs[k] != NULL)
                     {
-                        sprite_turn_on(screen->beans[k]);
+                        sprite_turn_on(screen->neonEggs[k]);
                     }
                 }
                 if (screen->mapForm != 0xFF)
@@ -469,15 +469,15 @@ void screen_view_update(struct Task *task)
 
         if (screen->page == PAUSE_PAGE_OVERVIEW && !(screen->layers->state % 2) && screen->waveFlag == 0)
         {
-            oam = bro_levels_draw(oam);
+            oam = bro_levels_draw_inline(oam);
         }
         if (screen->page == PAUSE_PAGE_ITEMS && !(screen->layers->state % 2))
         {
-            oam = obj_draw_list(screen, oam);
+            oam = pause_items_draw_labels(screen, oam);
         }
         if (screen->page == PAUSE_PAGE_MAP && !(screen->layers->state % 2))
         {
-            oam = screen_helpers_obj_draw_grid(screen, oam);
+            oam = pause_map_draw_labels(screen, oam);
         }
         if (screen->mode != 0xFF)
         {
@@ -505,16 +505,16 @@ void screen_view_update(struct Task *task)
             switch (screen->page)
             {
             case PAUSE_PAGE_OVERVIEW:
-                oam = draw_party_overview(screen, oam);
+                oam = pause_overview_draw(screen, oam);
                 break;
             case PAUSE_PAGE_ITEMS:
-                oam = draw_cursor_row(screen, oam);
+                oam = pause_items_draw(screen, oam);
                 break;
             case PAUSE_PAGE_GEAR:
-                oam = obj_draw_scroll_list(screen, oam);
+                oam = pause_gear_draw(screen, oam);
                 break;
             case PAUSE_PAGE_STATUS:
-                oam = draw_member_status_page(screen, oam);
+                oam = pause_status_draw(screen, oam);
                 break;
             }
         }
@@ -522,7 +522,7 @@ void screen_view_update(struct Task *task)
     }
     if (screen->waveFlag != 0)
     {
-        screen_wave_frame(screen);
+        pause_title_wave_step(screen);
     }
 }
 
@@ -564,32 +564,32 @@ u32 vram_addr_to_tile_num(u32 unused, u32 addr)
 }
 
 /* Releases the object slots of the menu's cursor. */
-void release_obj_slots(struct PauseMenu *ctx)
+void pause_cursor_hide(struct PauseMenu *ctx)
 {
     sprite_turn_off(ctx->cursor);
 }
 
 /* Refreshes the menu's cursor. */
-void update_sprite_obj(struct PauseMenu *ctx)
+void pause_cursor_show(struct PauseMenu *ctx)
 {
     sprite_turn_on(ctx->cursor);
 }
 
 /* Stub that always returns 0 (false / no action). */
-u8 stub_return_0(struct PauseMenu *screen)
+u8 pause_menu_return_0(struct PauseMenu *screen)
 {
     return 0;
 }
 
 /* Loads animation record animId, at frame cell, into the sprite of tween slot tweenIndex. */
-void set_tween_anim(struct PauseMenu *ctx, u8 tweenIndex, u32 animId, s32 cell)
+void tween_set_anim(struct PauseMenu *ctx, u8 tweenIndex, u32 animId, s32 cell)
 {
     sprite_set_anim(ctx->tweens[tweenIndex].sprite, animId, cell, NULL, 0);
 }
 
 /* Makes sure tween slot idx has a sprite for spriteId (bank = (spriteId >> 12) - 1). A missing sprite is created
  * and loads record 0; an existing one is set up again for spriteId. */
-void ensure_tween_sprite(struct PauseMenu *ctx, u8 idx, s32 spriteId)
+void tween_set_sprite(struct PauseMenu *ctx, u8 idx, s32 spriteId)
 {
     struct TweenEntry *entry = &ctx->tweens[idx];
     void *sprite = entry->sprite;
@@ -619,18 +619,18 @@ u32 unpack_queue_empty(void)
 
 /* Gives stats tween `index` a sprite for resource id `resourceId` (bits 12-15: bank + 1, bits 0-11:
  * entry). */
-void stats_tween_create_sprite(struct PauseMenu *stats, u8 index, s32 resourceId)
+void tween_create_sprite(struct PauseMenu *stats, u8 index, s32 resourceId)
 {
     stats->tweens[index].sprite = sprite_new((resourceId >> 12) - 1, resourceId, 1, -1, -1, -1, -1);
 }
 
-/* Checks the palette fade that start_sub_obj started (busy). Returns 1 while
- * display_fade_running still reports it busy; once it has finished, clears busy and returns 0. */
-u8 stats_sub_obj_busy(struct PauseMenu *ctx)
+/* Checks the palette fade that pause_fade_out started (busy). Returns 1 while
+ * palette_fade_state still reports it busy; once it has finished, clears busy and returns 0. */
+u8 pause_fade_busy(struct PauseMenu *ctx)
 {
     u32 busy;
 
-    if ((u8)display_fade_running(ctx->fader) != 0)
+    if ((u8)palette_fade_state(ctx->fader) != 0)
     {
         busy = 1;
     }
@@ -644,19 +644,19 @@ u8 stats_sub_obj_busy(struct PauseMenu *ctx)
 
 /* Starts the stats screen's sub-object: fades its palette out to the fade colour over 8 frames on all
  * BG and OBJ rows (mode 4 = PALETTE_FADE_OUT), and marks the context as running (busy). */
-void start_sub_obj(struct PauseMenu *ctx)
+void pause_fade_out(struct PauseMenu *ctx)
 {
-    display_start_fade(ctx->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(ctx->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
     ctx->busy = 1;
 }
 
 // Starts the stats screen's sub-object display: flags every palette bank for reload (gSys.palMask = -1),
 // fades the sub-object's palette back in from colour 0 over 8 frames on all BG and OBJ rows, writes the
 // saved display word to 0x02000000 and marks the context as running.
-void start_sub_obj_display(struct PauseMenu *ctx)
+void pause_fade_in(struct PauseMenu *ctx)
 {
     gSys.palMask = -1;
-    display_start_fade(ctx->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(ctx->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
     REG_BUF_DISPCNT = ctx->dispcnt;
     ctx->busy = 1;
 }
@@ -664,7 +664,7 @@ void start_sub_obj_display(struct PauseMenu *ctx)
 /* Sets the WIN0V or WIN1V shadow (index 0 or 1; WIN1V follows REG_BUF_WIN0V) from a signed value.
  * Zero or negative stores the magnitude alone; positive packs the window edges as (0xA0 - magnitude) on top
  * and 0xA0 (the bottom of the 160-line screen) below. */
-void window_v_shadow_set(void *unused, s16 value, u8 index)
+void window_v_follow(void *unused, s16 value, u8 index)
 {
     s32 absValue = value;
     u16 magnitude;
@@ -688,25 +688,25 @@ void window_v_shadow_set(void *unused, s16 value, u8 index)
    into the OAM list at oam, and the next free OAM index is returned. */
 u16 *draw_bro_levels(struct PauseMenu *screen, u16 *oam)
 {
-    return bro_levels_draw(oam);
+    return bro_levels_draw_inline(oam);
 }
 
-/* HBlank interrupt: stops DMA0, then restarts it to write the window value at gWinLineTablePtr into WIN0H
+/* HBlank interrupt: stops DMA0, then restarts it to write the window value at gCircleWindowNext into WIN0H
  * (0x04000040) on every line (repeat, destination fixed). */
-void window_irq_callback(void)
+void pause_circle_window_vblank(void)
 {
-    DMA_START(0, gWinLineTablePtr, REG_ADDR_WIN0H, DMA_EACH_HBLANK(DMA_DEST_FIXED, 1));
+    DMA_START(0, gCircleWindowNext, REG_ADDR_WIN0H, DMA_EACH_HBLANK(DMA_DEST_FIXED, 1));
 }
 
 /* Adds a window child to the task list at priority kind, gives it the window child class and returns it. */
-struct PauseMenu *window_child_init(struct PauseMenu *window, u8 kind, const u8 *tag)
+struct PauseMenu *pause_menu_view_init(struct PauseMenu *window, u8 kind, const u8 *tag)
 {
     task_insert(&window->task, kind, tag);
-    window->task.vtable = gWindowChildClass;
+    window->task.vtable = gPauseMenuViewClass;
     return window;
 }
 
-u16 *draw_decimal_sprites(u32 flags, u32 value, u16 *oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing)
+u16 *draw_number_sprites(u32 flags, u32 value, u16 *oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing)
 {
     u8 fl = flags;
     u16 left = x;
@@ -785,7 +785,7 @@ u16 *draw_decimal_sprites(u32 flags, u32 value, u16 *oam, u32 x, u32 y, u32 widt
  * number is shown in a field of `width` digits: flag 0x10 right-aligns it in that field, 0x08 centres it.
  * Flag 1 picks the second tile set (0x35 instead of 0x21) and flag 4 the palette 4. Returns the digit count.
  */
-u8 draw_number_tiles(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width)
+u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width)
 {
     u16 digits;
     s32 i;
@@ -834,24 +834,24 @@ u8 draw_number_tiles(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u1
 
 /* Draws a save slot's play time as hh:mm (hours capped at 99, minutes at 59, both padded to two
    digits) with the slot's value drawn before the clock. Returns the OAM cursor. */
-u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value)
+u16 *draw_coins_and_time(u16 *oam, u8 hours, u8 minutes, u16 value)
 {
-    oam = draw_decimal_sprites(0x10, value, oam, 0x88, 0x28, 4, -1, 7);
+    oam = draw_number_sprites(0x10, value, oam, 0x88, 0x28, 4, -1, 7);
     if (hours > 99)
-        oam = draw_decimal_sprites(2, 99, oam, 0xBA, 0x28, 1, -1, -1);
+        oam = draw_number_sprites(2, 99, oam, 0xBA, 0x28, 1, -1, -1);
     else
     {
         if (hours < 10)
-            oam = draw_decimal_sprites(2, 0, oam, 0xBA, 0x28, 1, -1, -1);
-        oam = draw_decimal_sprites(0x12, hours, oam, 0xBA, 0x28, 2, -1, 6);
+            oam = draw_number_sprites(2, 0, oam, 0xBA, 0x28, 1, -1, -1);
+        oam = draw_number_sprites(0x12, hours, oam, 0xBA, 0x28, 2, -1, 6);
     }
     if (minutes > 59)
-        oam = draw_decimal_sprites(2, 59, oam, 0xC8, 0x28, 1, -1, -1);
+        oam = draw_number_sprites(2, 59, oam, 0xC8, 0x28, 1, -1, -1);
     else
     {
         if (minutes < 10)
-            oam = draw_decimal_sprites(2, 0, oam, 0xC8, 0x28, 1, -1, -1);
-        oam = draw_decimal_sprites(0x12, minutes, oam, 0xC8, 0x28, 2, -1, 6);
+            oam = draw_number_sprites(2, 0, oam, 0xC8, 0x28, 1, -1, -1);
+        oam = draw_number_sprites(0x12, minutes, oam, 0xC8, 0x28, 2, -1, 6);
     }
     oam = draw_sprite_inline(oam, 0xC5, 0x28, 0, 2, 0, 0x4A, 2, 1, 0, 0);
     oam = draw_sprite_inline(oam, 0x7C, 0x20, 0, 1, 3, 0xAC, 2, 1, 0, 0);
@@ -862,7 +862,7 @@ u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value)
 /* Draws the status icon for each of the two party members (column i, 0x28
    apart): a set flag picks the highlighted tile and palette 3 instead of
    tile 0xC0 and palette 2. Returns the advanced OAM pointer. */
-u16 *draw_member_status(u16 *oam, u8 member0Active, u8 member1Active)
+u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active)
 {
     u16 tiles[2] = { member0Active ? 0xD4 : 0xC0, member1Active ? 0xD4 : 0xC0 };
     u8 pals[2] = { member0Active ? 3 : 2, member1Active ? 3 : 2 };
@@ -880,7 +880,7 @@ u16 *draw_member_status(u16 *oam, u8 member0Active, u8 member1Active)
 
 /* Draws the two values as number boxes, the first one at the right (x 0xA0), the second 0x28 to its left.
  * With onlyFirst set, only the first is drawn. Returns the OAM pointer after the last sprite. */
-u16 *draw_level_boxes(u16 *oam, u8 first, u8 second, u8 onlyFirst)
+u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst)
 {
     u8 values[2];
     s32 i;
@@ -894,28 +894,28 @@ u16 *draw_level_boxes(u16 *oam, u8 first, u8 second, u8 onlyFirst)
             break;
         y = 0x60;
         oam = draw_sprite_inline(oam, 0xA0 - i * 0x28, y, 0, 1, 1, 0x98, 0, 0, 0, 0);
-        oam = draw_decimal_sprites(0x10, values[i], oam, (u16)(0xB9 - i * 0x28), 0x59, 2, -1, -1);
+        oam = draw_number_sprites(0x10, values[i], oam, (u16)(0xB9 - i * 0x28), 0x59, 2, -1, -1);
     }
     return oam;
 }
 
-u16 *draw_stat(u16 *oam, u8 member, u8 stat)
+u16 *draw_raised_stat(u16 *oam, u8 member, u8 stat)
 {
     s32 x = (((stat - GEAR_STAT_MAX_HP) & 2) >> 1) * 0x68;
 
     switch (stat)
     {
     case GEAR_STAT_MAX_HP:
-        oam = draw_decimal_sprites(8, gParty->bros[member].maxHp, oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_number_sprites(8, gParty->bros[member].maxHp, oam, x + 0x48, 100, 3, -1, -1);
         break;
     case GEAR_STAT_DEF:
-        oam = draw_decimal_sprites(8, gParty->bros[member].def, oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_number_sprites(8, gParty->bros[member].def, oam, x + 0x48, 100, 3, -1, -1);
         break;
     case GEAR_STAT_MAX_BP:
-        oam = draw_decimal_sprites(8, gParty->bros[member].maxBp, oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_number_sprites(8, gParty->bros[member].maxBp, oam, x + 0x48, 100, 3, -1, -1);
         break;
     case GEAR_STAT_POW:
-        oam = draw_decimal_sprites(8, gParty->bros[member].pow, oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_number_sprites(8, gParty->bros[member].pow, oam, x + 0x48, 100, 3, -1, -1);
         break;
     }
     oam = draw_sprite_inline(oam, x + 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
@@ -926,26 +926,26 @@ u16 *draw_stat(u16 *oam, u8 member, u8 stat)
 // with the gear's bonus added, and an arrow up or down when it differs from the value in effect.
 // The row's markers come last. Skipped when the bro doesn't wear that gear, or when it is
 // already shown and nothing changed (unless forced).
-u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
+u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 {
     s32 value;
 
-    if (gParty->gearCount[gear] == 1 && gParty->bros[bro ^ 1].gear[1] == gear && !forceDraw)
+    if (gParty->pantsCount[gear] == 1 && gParty->bros[bro ^ 1].gear[1] == gear && !forceDraw)
         return oam;
-    if (((gRowTable[gear].wearers11 >> bro) & 1) == 0)
+    if (((gPantsTable[gear].wearers >> bro) & 1) == 0)
         return oam;
 
-    if (gRowTable[gear].stat1 == GEAR_STAT_MAX_HP)
-        value = gParty->bros[bro].maxHpBase + gRowTable[gear].amount1;
-    else if (gRowTable[gear].stat2 == GEAR_STAT_MAX_HP)
-        value = gParty->bros[bro].maxHpBase + gRowTable[gear].amount2;
+    if (gPantsTable[gear].stat1 == GEAR_STAT_MAX_HP)
+        value = gParty->bros[bro].maxHpBase + gPantsTable[gear].amount1;
+    else if (gPantsTable[gear].stat2 == GEAR_STAT_MAX_HP)
+        value = gParty->bros[bro].maxHpBase + gPantsTable[gear].amount2;
     else
         value = gParty->bros[bro].maxHpBase;
     if (value > 999)
         value = 999;
     if (value != 0)
     {
-        oam = draw_decimal_sprites(8, value, oam, 0x48, 100, 3, -1, -1);
+        oam = draw_number_sprites(8, value, oam, 0x48, 100, 3, -1, -1);
         if (gParty->bros[bro].maxHp < value)
             oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
         else if (gParty->bros[bro].maxHp > value)
@@ -954,17 +954,17 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
             oam = draw_sprite_inline(oam, 0x40, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
     }
 
-    if (gRowTable[gear].stat1 == GEAR_STAT_DEF)
-        value = gParty->bros[bro].defBase + gRowTable[gear].amount1;
-    else if (gRowTable[gear].stat2 == GEAR_STAT_DEF)
-        value = gParty->bros[bro].defBase + gRowTable[gear].amount2;
+    if (gPantsTable[gear].stat1 == GEAR_STAT_DEF)
+        value = gParty->bros[bro].defBase + gPantsTable[gear].amount1;
+    else if (gPantsTable[gear].stat2 == GEAR_STAT_DEF)
+        value = gParty->bros[bro].defBase + gPantsTable[gear].amount2;
     else
         value = gParty->bros[bro].defBase;
     if (value > 999)
         value = 999;
     if (value != 0)
     {
-        oam = draw_decimal_sprites(8, value, oam, 0xB0, 100, 3, -1, -1);
+        oam = draw_number_sprites(8, value, oam, 0xB0, 100, 3, -1, -1);
         if (gParty->bros[bro].def < value)
             oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
         else if (gParty->bros[bro].def > value)
@@ -973,12 +973,12 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
             oam = draw_sprite_inline(oam, 0xA8, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
     }
 
-    oam = draw_markers(oam, gRowTable[prevGear].stat2, gRowTable[gear].stat2);
+    oam = draw_gear_effects(oam, gPantsTable[prevGear].stat2, gPantsTable[gear].stat2);
     return oam;
 }
 
-extern const u8 gPartyMenuObjTag[];
-extern const u8 gMenuObjTagFlagged[];
+extern const u8 gHeapTagPauseMenu[];
+extern const u8 gHeapTagSaveMenu[];
 #define GEAR_KIND_BP_MAX 101
 #define GEAR_KIND_POW 102
 
@@ -989,28 +989,28 @@ extern const u8 gMenuObjTagFlagged[];
 
 /*
  * Draws the BP and the second stat of a party member on the stats panel, adding the gear bonuses
- * of the member's gear row (gRowTableC) and marking the stat rows of the previous and current
+ * of the member's gear row (gBadgeTable) and marking the stat rows of the previous and current
  * gear. Each value is capped at 999; a value above or below the base gets an arrow icon. Nothing
  * is drawn when the other member wears the same gear and force is 0.
  */
-u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
+u16 *draw_badge_stats(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
 {
     s32 value;
 
-    if (gParty->gearCCount[row] == 1 && gParty->bros[member ^ 1].gear[0] == row && !force)
+    if (gParty->badgeCount[row] == 1 && gParty->bros[member ^ 1].gear[0] == row && !force)
         return oam;
 
-    if (gRowTableC[row].stat1 == GEAR_KIND_BP_MAX)
-        value = gParty->bros[member].maxBpBase + gRowTableC[row].amount1;
-    else if (gRowTableC[row].stat2 == GEAR_KIND_BP_MAX)
-        value = gParty->bros[member].maxBpBase + gRowTableC[row].amount2;
+    if (gBadgeTable[row].stat1 == GEAR_KIND_BP_MAX)
+        value = gParty->bros[member].maxBpBase + gBadgeTable[row].amount1;
+    else if (gBadgeTable[row].stat2 == GEAR_KIND_BP_MAX)
+        value = gParty->bros[member].maxBpBase + gBadgeTable[row].amount2;
     else
         value = gParty->bros[member].maxBpBase;
     if (value > 999)
         value = 999;
     if (value != 0)
     {
-        oam = draw_decimal_sprites(8, value, oam, 0x48, 100, 3, -1, -1);
+        oam = draw_number_sprites(8, value, oam, 0x48, 100, 3, -1, -1);
         if (gParty->bros[member].maxBp < value)
             oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, ICON_ABOVE_BASE, 2, 2, 0, 0);
         else if (gParty->bros[member].maxBp > value)
@@ -1019,17 +1019,17 @@ u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
             oam = draw_sprite_inline(oam, 0x40, 0x6C, 0, 0, 0, ICON_EQUAL_BASE, 2, 0, 0, 0);
     }
 
-    if (gRowTableC[row].stat1 == GEAR_KIND_POW)
-        value = gParty->bros[member].powBase + gRowTableC[row].amount1;
-    else if (gRowTableC[row].stat2 == GEAR_KIND_POW)
-        value = gParty->bros[member].powBase + gRowTableC[row].amount2;
+    if (gBadgeTable[row].stat1 == GEAR_KIND_POW)
+        value = gParty->bros[member].powBase + gBadgeTable[row].amount1;
+    else if (gBadgeTable[row].stat2 == GEAR_KIND_POW)
+        value = gParty->bros[member].powBase + gBadgeTable[row].amount2;
     else
         value = gParty->bros[member].powBase;
     if (value > 999)
         value = 999;
     if (value != 0)
     {
-        oam = draw_decimal_sprites(8, value, oam, 0xB0, 100, 3, -1, -1);
+        oam = draw_number_sprites(8, value, oam, 0xB0, 100, 3, -1, -1);
         if (gParty->bros[member].pow < value)
             oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, ICON_ABOVE_BASE, 2, 2, 0, 0);
         else if (gParty->bros[member].pow > value)
@@ -1039,39 +1039,41 @@ u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
     }
 
     if (prevRow == 0xFF)
-        oam = draw_markers(oam, 0xFF, gRowTableC[row].stat2);
+        oam = draw_gear_effects(oam, 0xFF, gBadgeTable[row].stat2);
     else
-        oam = draw_markers(oam, gRowTableC[prevRow].stat2, gRowTableC[row].stat2);
+        oam = draw_gear_effects(oam, gBadgeTable[prevRow].stat2, gBadgeTable[row].stat2);
     return oam;
 }
 
 /* Draws the gear markers of a stat row: the row being left (prev, 0xFF for none) gets its icon
  * and a cursor unless it is the current row (cur); the current row gets its icon too. An
  * index of 100 or more has no icon. */
-u16 *draw_markers(u16 *oam, u8 prev, u8 cur)
+u16 *draw_gear_effects(u16 *oam, u8 prev, u8 cur)
 {
     if (prev < 100)
     {
         if (prev != cur && prev != 0xFF)
             oam = draw_sprite_inline(oam, 0x20, 0x78, 0, 0, 1, 0x148, 0, 0, 0, 0);
-        if (gTileInfoTbl[prev].unk4 != 0)
-            oam = draw_sprite_inline(oam, 8, 0x74, 0, 1, 2, gTileInfoTbl[prev].unk4 * 8 - 0x260, 2, 2, 0, 0);
+        if (gGearEffectTexts[prev].icon != 0)
+            oam = draw_sprite_inline(oam, 8, 0x74, 0, 1, 2, gGearEffectTexts[prev].icon * 8 - 0x260, 2, 2, 0,
+                                     0);
     }
-    if (cur < 100 && prev != cur && gTileInfoTbl[cur].unk4 != 0)
-        oam = draw_sprite_inline(oam, 0x70, 0x74, 0, 1, 2, gTileInfoTbl[cur].unk4 * 8 - 0x260, 2, 2, 0, 0);
+    if (cur < 100 && prev != cur && gGearEffectTexts[cur].icon != 0)
+        oam =
+            draw_sprite_inline(oam, 0x70, 0x74, 0, 1, 2, gGearEffectTexts[cur].icon * 8 - 0x260, 2, 2, 0, 0);
     return oam;
 }
 
 /* Unpacks the HUD tile graphics for the current language (ROM table entry lang + 7) into the
    HUD context's tile buffer at +0x840. */
-void refresh_hud_tiles(u8 *ctx)
+void label_tiles_unpack(u8 *ctx)
 {
     const void *tiles = menu_gfx_get(gSys.lang + 7, NULL);
     unpack_to(tiles, ctx + 0x840, 0);
 }
 
 /* Writes one OAM entry for a sprite at (x, y) and returns the next entry. Nothing is written when the
-   sprite lies entirely above the screen: y is negative and above the limit gTimeTemplate[shape][size]
+   sprite lies entirely above the screen: y is negative and above the limit gSpriteHeights[shape][size]
    (sprite heights, indexed by shape and size). */
 u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH,
                  u8 flipV)
@@ -1081,7 +1083,7 @@ u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u
     u16 attrX;
     u8 flip;
 
-    memcpy(heights, gTimeTemplate, sizeof(heights));
+    memcpy(heights, gSpriteHeights, sizeof(heights));
     if (y < 0 && y < heights[shape][size])
         return oam;
     attrY = y & 0xFF;
@@ -1110,16 +1112,16 @@ u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 i
 
 /* Opens a menu on a new heap object: the party menu window (flag 0), or the save menu (flag 1).
  * slot is the cursor's entry index, or -1 when none is selected. */
-void create_menu_object(u32 slot, u32 flag)
+void menu_open(u32 slot, u32 flag)
 {
     if (flag == 0)
     {
-        void *window = heap_new(0x260, 0, gPartyMenuObjTag, 0);
-        window_obj_init(window, 8, gPartyMenuObjTag, slot, -2, flag);
+        void *window = heap_new(0x260, 0, gHeapTagPauseMenu, 0);
+        pause_menu_init(window, 8, gHeapTagPauseMenu, slot, -2, flag);
     }
     else
     {
-        void *menu = heap_new(0x128, 0, gMenuObjTagFlagged, 0);
-        save_menu_create(menu, 8, gMenuObjTagFlagged, -2);
+        void *menu = heap_new(0x128, 0, gHeapTagSaveMenu, 0);
+        save_menu_create(menu, 8, gHeapTagSaveMenu, -2);
     }
 }

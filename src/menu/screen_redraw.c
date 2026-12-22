@@ -26,12 +26,12 @@
  * entry count, each with the markers of the bros wearing it, then the member's stats with the
  * entry under the cursor) or the member's base stats and the icons of the stats the worn gear of
  * this kind raises. */
-u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
+u16 *pause_gear_draw(struct PauseMenu *obj, u16 *oam)
 {
     /* the member's worn gear of each kind */
     u8 sel[3] = { gParty->bros[obj->gearBro].gear[1], gParty->bros[obj->gearBro].gear[0],
                   gParty->bros[obj->gearBro].gear[2] };
-    u8 *lists[3] = { obj->gear, obj->gearC, obj->gear8 };
+    u8 *lists[3] = { obj->pants, obj->badges, obj->accessories };
     u8 statA;
     u8 statB;
     s32 row;
@@ -45,7 +45,7 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
     {
         /* kinds 3 and up leave the tile unset */
         if ((obj->gearList & 0x7F) == 0)
-            iconTile = 0x1DA + gRowTable[obj->gear[obj->gearCursor]].wearers11;
+            iconTile = 0x1DA + gPantsTable[obj->pants[obj->gearCursor]].wearers;
         else if ((obj->gearList & 0x7F) == 1)
             iconTile = 0x1DA;
         else if ((obj->gearList & 0x7F) == 2)
@@ -63,8 +63,8 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
         }
         else
         {
-            statA = gRowTable[gParty->bros[obj->gearBro].gear[1]].stat1;
-            statB = gRowTable[gParty->bros[obj->gearBro].gear[1]].stat2;
+            statA = gPantsTable[gParty->bros[obj->gearBro].gear[1]].stat1;
+            statB = gPantsTable[gParty->bros[obj->gearBro].gear[1]].stat2;
         }
         break;
     case 1:
@@ -75,8 +75,8 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
         }
         else
         {
-            statA = gRowTableC[gParty->bros[obj->gearBro].gear[0]].stat1;
-            statB = gRowTableC[gParty->bros[obj->gearBro].gear[0]].stat2;
+            statA = gBadgeTable[gParty->bros[obj->gearBro].gear[0]].stat1;
+            statB = gBadgeTable[gParty->bros[obj->gearBro].gear[0]].stat2;
         }
         break;
     case 2:
@@ -84,7 +84,7 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
         if (gParty->bros[obj->gearBro].gear[2] == 0xFF)
             statB = 0xFF;
         else
-            statB = gRowTable8[gParty->bros[obj->gearBro].gear[2]].stat;
+            statB = gAccessoryTable[gParty->bros[obj->gearBro].gear[2]].stat;
         break;
     }
 
@@ -125,34 +125,35 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
             mark = 0;
             if ((obj->gearList & 0x7F) == 0)
             {
-                rowTile = 0x1DA + gRowTable[obj->gear[slot]].wearers11;
-                if (obj->gear[slot] == gParty->bros[0].gear[1] && obj->gear[slot] == gParty->bros[1].gear[1])
+                rowTile = 0x1DA + gPantsTable[obj->pants[slot]].wearers;
+                if (obj->pants[slot] == gParty->bros[0].gear[1] &&
+                    obj->pants[slot] == gParty->bros[1].gear[1])
                     mark = 3;
-                else if (obj->gear[slot] == gParty->bros[0].gear[1])
+                else if (obj->pants[slot] == gParty->bros[0].gear[1])
                     mark = 1;
-                else if (obj->gear[slot] == gParty->bros[1].gear[1])
+                else if (obj->pants[slot] == gParty->bros[1].gear[1])
                     mark = 2;
             }
             else if ((obj->gearList & 0x7F) == 1)
             {
                 rowTile = 0x1DA;
-                if (obj->gearC[slot] == gParty->bros[0].gear[0] &&
-                    obj->gearC[slot] == gParty->bros[1].gear[0])
+                if (obj->badges[slot] == gParty->bros[0].gear[0] &&
+                    obj->badges[slot] == gParty->bros[1].gear[0])
                     mark = 3;
-                else if (obj->gearC[slot] == gParty->bros[0].gear[0])
+                else if (obj->badges[slot] == gParty->bros[0].gear[0])
                     mark = 1;
-                else if (obj->gearC[slot] == gParty->bros[1].gear[0])
+                else if (obj->badges[slot] == gParty->bros[1].gear[0])
                     mark = 2;
             }
             else if ((obj->gearList & 0x7F) == 2)
             {
                 rowTile = 0x1DE;
-                if (obj->gear8[slot] == gParty->bros[0].gear[2] &&
-                    obj->gear8[slot] == gParty->bros[1].gear[2])
+                if (obj->accessories[slot] == gParty->bros[0].gear[2] &&
+                    obj->accessories[slot] == gParty->bros[1].gear[2])
                     mark = 3;
-                else if (obj->gear8[slot] == gParty->bros[0].gear[2])
+                else if (obj->accessories[slot] == gParty->bros[0].gear[2])
                     mark = 1;
-                else if (obj->gear8[slot] == gParty->bros[1].gear[2])
+                else if (obj->accessories[slot] == gParty->bros[1].gear[2])
                     mark = 2;
             }
             oam = draw_sprite(oam, 0x64, row * 11 + 0x18, 0, 0, 0, rowTile, 2, 2, 0, 0);
@@ -177,24 +178,24 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
         {
             oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
             oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
-            oam = draw_decimal_sprites(9, gParty->bros[obj->gearBro].maxHp, oam, 0x28, 0x64, 3, -1, -1);
-            oam = draw_decimal_sprites(9, gParty->bros[obj->gearBro].def, oam, 0x90, 0x64, 3, -1, -1);
-            oam = draw_party_stats(oam, obj->gearBro, sel[obj->gearList & 0x7F],
+            oam = draw_number_sprites(9, gParty->bros[obj->gearBro].maxHp, oam, 0x28, 0x64, 3, -1, -1);
+            oam = draw_number_sprites(9, gParty->bros[obj->gearBro].def, oam, 0x90, 0x64, 3, -1, -1);
+            oam = draw_pants_stats(oam, obj->gearBro, sel[obj->gearList & 0x7F],
                                    lists[obj->gearList & 0x7F][obj->gearCursor], 0);
         }
         else if ((obj->gearList & 0x7F) == 1)
         {
             oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC8, 2, 2, 0, 0);
             oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD0, 2, 2, 0, 0);
-            oam = draw_decimal_sprites(9, gParty->bros[obj->gearBro].maxBp, oam, 0x28, 0x64, 3, -1, -1);
-            oam = draw_decimal_sprites(9, gParty->bros[obj->gearBro].pow, oam, 0x90, 0x64, 3, -1, -1);
-            oam = draw_party_stats_2(oam, obj->gearBro, sel[obj->gearList & 0x7F],
-                                     lists[obj->gearList & 0x7F][obj->gearCursor], 0);
+            oam = draw_number_sprites(9, gParty->bros[obj->gearBro].maxBp, oam, 0x28, 0x64, 3, -1, -1);
+            oam = draw_number_sprites(9, gParty->bros[obj->gearBro].pow, oam, 0x90, 0x64, 3, -1, -1);
+            oam = draw_badge_stats(oam, obj->gearBro, sel[obj->gearList & 0x7F],
+                                   lists[obj->gearList & 0x7F][obj->gearCursor], 0);
         }
         else if (sel[obj->gearList & 0x7F] != 0xFF)
         {
-            oam = draw_markers(oam, gRowTable8[sel[obj->gearList & 0x7F]].stat,
-                               gRowTable8[lists[obj->gearList & 0x7F][obj->gearCursor]].stat);
+            oam = draw_gear_effects(oam, gAccessoryTable[sel[obj->gearList & 0x7F]].stat,
+                                    gAccessoryTable[lists[obj->gearList & 0x7F][obj->gearCursor]].stat);
         }
     }
     else
@@ -203,20 +204,20 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
         {
             oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
             oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
-            oam = draw_decimal_sprites(9, gParty->bros[obj->gearBro].maxHpBase, oam, 0x28, 0x64, 3, -1, -1);
-            oam = draw_decimal_sprites(9, gParty->bros[obj->gearBro].defBase, oam, 0x90, 0x64, 3, -1, -1);
+            oam = draw_number_sprites(9, gParty->bros[obj->gearBro].maxHpBase, oam, 0x28, 0x64, 3, -1, -1);
+            oam = draw_number_sprites(9, gParty->bros[obj->gearBro].defBase, oam, 0x90, 0x64, 3, -1, -1);
         }
         else if (obj->gearList == 1)
         {
             oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC8, 2, 2, 0, 0);
             oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD0, 2, 2, 0, 0);
-            oam = draw_decimal_sprites(9, gParty->bros[obj->gearBro].maxBpBase, oam, 0x28, 0x64, 3, -1, -1);
-            oam = draw_decimal_sprites(9, gParty->bros[obj->gearBro].powBase, oam, 0x90, 0x64, 3, -1, -1);
+            oam = draw_number_sprites(9, gParty->bros[obj->gearBro].maxBpBase, oam, 0x28, 0x64, 3, -1, -1);
+            oam = draw_number_sprites(9, gParty->bros[obj->gearBro].powBase, oam, 0x90, 0x64, 3, -1, -1);
         }
         if (statA > 0x63 && statA != 0xFF)
-            oam = draw_stat(oam, obj->gearBro, statA);
+            oam = draw_raised_stat(oam, obj->gearBro, statA);
         if (statB > 0x63 && statB != 0xFF)
-            oam = draw_stat(oam, obj->gearBro, statB);
+            oam = draw_raised_stat(oam, obj->gearBro, statB);
     }
     return oam;
 }
@@ -225,7 +226,7 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
  * second and third depend on story flags), the level, HP, BP and the four stats with their labels,
  * the experience and the experience still needed for the next level (a sign at level 99), and the
  * icons of the worn gear. */
-u16 *draw_member_status_page(struct PauseMenu *screen, u16 *oam)
+u16 *pause_status_draw(struct PauseMenu *screen, u16 *oam)
 {
     oam = draw_sprite(oam, 0x10, 0x80, 0, 0, 2, 0x1E0, 2, 5, 0, 0);
     oam = draw_sprite(oam, 0x18, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
@@ -242,31 +243,31 @@ u16 *draw_member_status_page(struct PauseMenu *screen, u16 *oam)
         oam = draw_sprite(oam, 0x50, 0x80, 0, 0, 2, (u16)(screen->statusBro * 16 + 0x200), 2, 5, 0, 0);
         oam = draw_sprite(oam, 0x58, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
     }
-    oam = draw_decimal_sprites(8, gParty->bros[screen->statusBro].level, oam, 0x90, 0x18, 2, -1, -1);
-    oam = draw_decimal_sprites(8, gParty->bros[screen->statusBro].hp, oam, 0x68, 0x28, 3, -1, -1);
-    oam = draw_decimal_sprites(8, gParty->bros[screen->statusBro].maxHp, oam, 0x88, 0x2C, 3, -1, -1);
+    oam = draw_number_sprites(8, gParty->bros[screen->statusBro].level, oam, 0x90, 0x18, 2, -1, -1);
+    oam = draw_number_sprites(8, gParty->bros[screen->statusBro].hp, oam, 0x68, 0x28, 3, -1, -1);
+    oam = draw_number_sprites(8, gParty->bros[screen->statusBro].maxHp, oam, 0x88, 0x2C, 3, -1, -1);
     oam = draw_sprite(oam, 0x80, 0x32, 0, 0, 0, 0x49, 1, 0, 0, 0);
     oam = draw_sprite(oam, 0x48, 0x28, 0, 1, 2, 0xC0, 2, 2, 0, 0);
-    oam = draw_decimal_sprites(8, gParty->bros[screen->statusBro].bp, oam, 0x68, 0x40, 3, -1, -1);
-    oam = draw_decimal_sprites(8, gParty->bros[screen->statusBro].maxBp, oam, 0x88, 0x44, 3, -1, -1);
+    oam = draw_number_sprites(8, gParty->bros[screen->statusBro].bp, oam, 0x68, 0x40, 3, -1, -1);
+    oam = draw_number_sprites(8, gParty->bros[screen->statusBro].maxBp, oam, 0x88, 0x44, 3, -1, -1);
     oam = draw_sprite(oam, 0x80, 0x4A, 0, 0, 0, 0x49, 1, 0, 0, 0);
     oam = draw_sprite(oam, 0x48, 0x40, 0, 1, 2, 0xC8, 2, 2, 0, 0);
-    oam = draw_decimal_sprites(8, gParty->bros[screen->statusBro].pow, oam, 0xC8, 0x18, 3, -1, -1);
+    oam = draw_number_sprites(8, gParty->bros[screen->statusBro].pow, oam, 0xC8, 0x18, 3, -1, -1);
     oam = draw_sprite(oam, 0xA8, 0x18, 0, 1, 2, 0xD0, 2, 2, 0, 0);
-    oam = draw_decimal_sprites(8, gParty->bros[screen->statusBro].def, oam, 0xC8, 0x28, 3, -1, -1);
+    oam = draw_number_sprites(8, gParty->bros[screen->statusBro].def, oam, 0xC8, 0x28, 3, -1, -1);
     oam = draw_sprite(oam, 0xA8, 0x28, 0, 1, 2, 0xD8, 2, 2, 0, 0);
-    oam = draw_decimal_sprites(8, gParty->bros[screen->statusBro].speed, oam, 0xC8, 0x38, 3, -1, -1);
+    oam = draw_number_sprites(8, gParty->bros[screen->statusBro].speed, oam, 0xC8, 0x38, 3, -1, -1);
     oam = draw_sprite(oam, 0xA8, 0x38, 0, 1, 2, 0xE0, 2, 2, 0, 0);
-    oam = draw_decimal_sprites(8, gParty->bros[screen->statusBro].stache, oam, 0xC8, 0x48, 3, -1, -1);
+    oam = draw_number_sprites(8, gParty->bros[screen->statusBro].stache, oam, 0xC8, 0x48, 3, -1, -1);
     oam = draw_sprite(oam, 0xA8, 0x48, 0, 1, 2, 0xE8, 2, 2, 0, 0);
-    oam = draw_decimal_sprites(0x10, gParty->bros[screen->statusBro].exp, oam, 0xB0, 0x68, 6, -1, -1);
+    oam = draw_number_sprites(0x10, gParty->bros[screen->statusBro].exp, oam, 0xB0, 0x68, 6, -1, -1);
     if (gParty->bros[screen->statusBro].level == 99)
     {
         oam = draw_sprite(oam, 0xD8, 0x8A, 0, 0, 0, 0x4D, 2, 0, 0, 0);
     }
     else
     {
-        oam = draw_decimal_sprites(
+        oam = draw_number_sprites(
             0x10,
             gLevelExpTable[screen->statusBro][gParty->bros[screen->statusBro].level - 1].exp -
                 gParty->bros[screen->statusBro].exp,
@@ -279,7 +280,7 @@ u16 *draw_member_status_page(struct PauseMenu *screen, u16 *oam)
                 test_flag(gGameVars->roomFlags, NULL, 0x222) * 6;
 
         oam = draw_sprite(oam, 0xD, y, 0, 0, 0,
-                          (u16)(0x1DA + gRowTable[gParty->bros[screen->statusBro].gear[1]].wearers11), 2, 2,
+                          (u16)(0x1DA + gPantsTable[gParty->bros[screen->statusBro].gear[1]].wearers), 2, 2,
                           0, 0);
     }
     if (gParty->bros[screen->statusBro].gear[0] != 0xFF)
@@ -298,7 +299,7 @@ u16 *draw_member_status_page(struct PauseMenu *screen, u16 *oam)
  * labelWidth[r] / 8 tiles wide at (labelX[r], labelY[r]); its tiles are taken from
  * the end of the sprite tile area, the second block below the first. A block is skipped when its
  * labelWidth and its labelGfx are both zero. A mapForm of 0 or 0xFF draws nothing. */
-u16 *screen_helpers_obj_draw_grid(struct PauseMenu *obj, u16 *oam)
+u16 *pause_map_draw_labels(struct PauseMenu *obj, u16 *oam)
 {
     s32 block;
     s32 row;
@@ -327,17 +328,17 @@ u16 *screen_helpers_obj_draw_grid(struct PauseMenu *obj, u16 *oam)
 }
 
 /* The 42 page titles of one language. */
-struct ScreenTextList
+struct PauseMenuTexts
 {
     u8 *text[42];
 };
 
-extern struct ScreenTextList *gScreenRedrawLangList[];
+extern struct PauseMenuTexts *gPauseMenuTexts[];
 
 /* One step of the screen's slider. State 1 moves it down to 0 (then state 2, result 1),
  * state 3 moves it up to 0x60 (past 0x5F: state 0, result 2). The speed grows by one per
  * step while the phase is 0, shrinks while it is 6; reaching 8 advances the phase. */
-u32 obj_slide_step(struct PauseMenu *obj)
+u32 pause_slider_step(struct PauseMenu *obj)
 {
     u32 result = 0;
     struct BgLayer *slide = obj->layers;
@@ -400,7 +401,7 @@ u32 obj_slide_step(struct PauseMenu *obj)
  * without a target, counts it up past step), state 2 switches the layer on (or off again once it
  * is back at 0) and writes its BGxCNT, state 3 runs the position back to 0 by stepBack. Returns 1
  * when the layer came to rest (state 0). */
-u32 bg_layer_step(struct PauseMenu *screen, struct BgLayer *layer, u8 bg)
+u32 pause_layer_step(struct PauseMenu *screen, struct BgLayer *layer, u8 bg)
 {
     u32 result = 0;
 
@@ -484,7 +485,7 @@ static inline void win0v_follow_layer(struct PauseMenu *obj)
 /* Opens and closes the pages of the menu (PAUSE_SLIDE_...): slides the slider and the
  * BG1/BG2 layers in or out, opens the windows and sets up the background registers, then copies
  * the layers' scroll values and the screen's DISPCNT into the shadows. */
-void menu_transition_step(struct PauseMenu *obj)
+void pause_transition_step(struct PauseMenu *obj)
 {
     u32 slide;
 
@@ -505,9 +506,9 @@ void menu_transition_step(struct PauseMenu *obj)
         break;
     case PAUSE_SLIDE_ITEMS:
         obj->transTicks++;
-        slide = obj_slide_step(obj);
-        bg_layer_step(obj, &obj->layers[1], 2);
-        bg_layer_step(obj, &obj->layers[2], 1);
+        slide = pause_slider_step(obj);
+        pause_layer_step(obj, &obj->layers[1], 2);
+        pause_layer_step(obj, &obj->layers[2], 1);
         win0v_follow_layer(obj);
         switch (slide)
         {
@@ -536,9 +537,9 @@ void menu_transition_step(struct PauseMenu *obj)
         break;
     case PAUSE_SLIDE_GEAR:
         obj->transTicks++;
-        slide = obj_slide_step(obj);
-        bg_layer_step(obj, &obj->layers[1], 2);
-        bg_layer_step(obj, &obj->layers[2], 1);
+        slide = pause_slider_step(obj);
+        pause_layer_step(obj, &obj->layers[1], 2);
+        pause_layer_step(obj, &obj->layers[2], 1);
         win0v_follow_layer(obj);
         switch (slide)
         {
@@ -551,7 +552,7 @@ void menu_transition_step(struct PauseMenu *obj)
             REG_BUF_WININ = 0xF19;
             REG_BUF_WINOUT = 0x1F1F;
             obj->dispcnt = 0x7F40;
-            set_irq_callback(2, window_irq_callback);
+            set_irq_callback(2, pause_circle_window_vblank);
             REG_IME = 0;
             REG_BUF_DISPSTAT |= DISPSTAT_VBLANK_IRQ;
             REG_IE |= IRQ_VBLANK;
@@ -566,9 +567,9 @@ void menu_transition_step(struct PauseMenu *obj)
         break;
     case PAUSE_SLIDE_STATUS:
         obj->transTicks++;
-        slide = obj_slide_step(obj);
-        bg_layer_step(obj, &obj->layers[1], 2);
-        bg_layer_step(obj, &obj->layers[2], 1);
+        slide = pause_slider_step(obj);
+        pause_layer_step(obj, &obj->layers[1], 2);
+        pause_layer_step(obj, &obj->layers[2], 1);
         win0v_follow_layer(obj);
         switch (slide)
         {
@@ -581,7 +582,7 @@ void menu_transition_step(struct PauseMenu *obj)
             REG_BUF_WININ = 0xF19;
             REG_BUF_WINOUT = 0x1F1F;
             obj->dispcnt = 0x7F40;
-            set_irq_callback(2, window_irq_callback);
+            set_irq_callback(2, pause_circle_window_vblank);
             REG_IME = 0;
             REG_BUF_DISPSTAT |= DISPSTAT_VBLANK_IRQ;
             REG_IE |= IRQ_VBLANK;
@@ -610,11 +611,11 @@ void menu_transition_step(struct PauseMenu *obj)
         break;
     case PAUSE_SLIDE_MAP:
         obj->transTicks++;
-        slide = obj_slide_step(obj);
-        bg_layer_step(obj, &obj->layers[1], 2);
-        bg_layer_step(obj, &obj->layers[2], 1);
+        slide = pause_slider_step(obj);
+        pause_layer_step(obj, &obj->layers[1], 2);
+        pause_layer_step(obj, &obj->layers[2], 1);
         if (test_flag(gGameVars->roomFlags, NULL, 0x226))
-            bg_layer_step(obj, &obj->layers[3], 0);
+            pause_layer_step(obj, &obj->layers[3], 0);
         win0v_follow_layer(obj);
         switch (slide)
         {
@@ -679,7 +680,7 @@ static inline s32 status_row_shift(u8 set)
 /* Redraws a part of a menu screen per frame while redraw is set: 2 frees the text buffers of
  * the page, 3 allocates them and maps them into the tilemap, 1 draws the page's texts
  * into them (redrawStep counts the frames of that). Then queues the tilemap for VRAM. */
-void screen_pending_redraw(struct PauseMenu *screen)
+void pause_texts_redraw(struct PauseMenu *screen)
 {
     struct Room *room = (struct Room *)screen->task.parent;
 
@@ -691,7 +692,7 @@ void screen_pending_redraw(struct PauseMenu *screen)
 
         if (step == 1)
         {
-            struct ScreenTextList *texts = gScreenRedrawLangList[gSys.lang];
+            struct PauseMenuTexts *texts = gPauseMenuTexts[gSys.lang];
 
             MEM_FILL(0, screen->textA, 0xA20);
             if (!test_flag(gGameVars->roomFlags, NULL, 0x225) && screen->row == screen->rowCount)
@@ -760,12 +761,12 @@ void screen_pending_redraw(struct PauseMenu *screen)
                               1);
                 else if (screen->itemList == 1 && screen->itemCount[1] != 0)
                     draw_text(screen->textA, 0x1B, 0, y,
-                              gSymbolTable[screen->symbols[screen->itemPick[screen->itemList] & 0x7F]]
+                              gKeyItemTable[screen->keyItems[screen->itemPick[screen->itemList] & 0x7F]]
                                   .names[gSys.lang][1],
                               1);
                 else if (screen->itemList == 2 && screen->itemCount[2] != 0)
                     draw_text(screen->textA, 0x1B, 0, y,
-                              gStringTable12[screen->pieces[screen->itemPick[screen->itemList] & 0x7F]]
+                              gBeanTable[screen->beans[screen->itemPick[screen->itemList] & 0x7F]]
                                   .names[gSys.lang][1],
                               1);
                 dma_copy_or_queue(screen->textA, screen->textA - TEXT_VRAM_BASE(screen), 0xA20, 0x20, 0);
@@ -778,7 +779,7 @@ void screen_pending_redraw(struct PauseMenu *screen)
             {
                 u16 savedHp = 0;
                 s32 pal = 1;
-                u8 ids[3] = { screen->items[idx], screen->symbols[idx], screen->pieces[idx] };
+                u8 ids[3] = { screen->items[idx], screen->keyItems[idx], screen->beans[idx] };
 
                 if (screen->itemList == 0)
                 {
@@ -790,11 +791,11 @@ void screen_pending_redraw(struct PauseMenu *screen)
                         savedHp = gParty->bros[room->leader ^ 1].hp;
                         gParty->bros[room->leader ^ 1].hp = 0;
                     }
-                    if (text_slot_status(ids[screen->itemList]) == 0xFF)
+                    if (item_find_target(ids[screen->itemList]) == 0xFF)
                         pal = 3;
                     if (gParty->bros[room->leader ^ 1].hp == 0)
                         gParty->bros[room->leader ^ 1].hp = savedHp;
-                    if (!(gItemTable[ids[screen->itemList]].flags4 & 1))
+                    if (!(gItemTable[ids[screen->itemList]].flags & 1))
                         pal = 3;
                 }
                 if (screen->itemList == 0)
@@ -810,16 +811,16 @@ void screen_pending_redraw(struct PauseMenu *screen)
                 {
                     if (screen->redrawStep == 2)
                         draw_text(screen->textB, 0x12, 0x20, row * 11,
-                                  gSymbolTable[ids[screen->itemList]].names[*lang][0], pal);
+                                  gKeyItemTable[ids[screen->itemList]].names[*lang][0], pal);
                 }
                 else if (screen->itemList == 2)
                 {
                     if (screen->redrawStep == 1)
                         draw_text_number(screen->textB, 0x12, 0x90, row * 11,
-                                         gParty->pieces[ids[screen->itemList]], pal, 1, NULL);
+                                         gParty->beans[ids[screen->itemList]], pal, 1, NULL);
                     if (screen->redrawStep == 2)
                         draw_text(screen->textB, 0x12, 0x20, row * 11,
-                                  gStringTable12[ids[screen->itemList]].names[*lang][0], pal);
+                                  gBeanTable[ids[screen->itemList]].names[*lang][0], pal);
                 }
                 idx++;
                 if (idx >= screen->itemCount[screen->itemList])
@@ -901,21 +902,21 @@ void screen_pending_redraw(struct PauseMenu *screen)
             u8 wornOther[3] = { gParty->bros[screen->gearBro ^ 1].gear[1],
                                 gParty->bros[screen->gearBro ^ 1].gear[0],
                                 gParty->bros[screen->gearBro ^ 1].gear[2] };
-            u8 *counts[3] = { gParty->gearCount, gParty->gearCCount, gParty->gear8Count };
-            u8 icons[3] = { gRowTable[gParty->bros[screen->gearBro].gear[1]].stat2,
-                            gRowTableC[gParty->bros[screen->gearBro].gear[0]].stat2,
-                            gRowTable8[gParty->bros[screen->gearBro].gear[2]].stat };
-            u8 *names[3] = { gRowTable[gParty->bros[screen->gearBro].gear[1]].names[gSysLang][0],
-                             gRowTableC[gParty->bros[screen->gearBro].gear[0]].names[gSysLang][0],
-                             gRowTable8[gParty->bros[screen->gearBro].gear[2]].names[gSysLang][0] };
-            u8 *descs[3] = { gRowTable[gParty->bros[screen->gearBro].gear[1]].names[gSysLang][1],
-                             gRowTableC[gParty->bros[screen->gearBro].gear[0]].names[gSysLang][1],
-                             gRowTable8[gParty->bros[screen->gearBro].gear[2]].names[gSysLang][1] };
+            u8 *counts[3] = { gParty->pantsCount, gParty->badgeCount, gParty->accessoryCount };
+            u8 icons[3] = { gPantsTable[gParty->bros[screen->gearBro].gear[1]].stat2,
+                            gBadgeTable[gParty->bros[screen->gearBro].gear[0]].stat2,
+                            gAccessoryTable[gParty->bros[screen->gearBro].gear[2]].stat };
+            u8 *names[3] = { gPantsTable[gParty->bros[screen->gearBro].gear[1]].names[gSysLang][0],
+                             gBadgeTable[gParty->bros[screen->gearBro].gear[0]].names[gSysLang][0],
+                             gAccessoryTable[gParty->bros[screen->gearBro].gear[2]].names[gSysLang][0] };
+            u8 *descs[3] = { gPantsTable[gParty->bros[screen->gearBro].gear[1]].names[gSysLang][1],
+                             gBadgeTable[gParty->bros[screen->gearBro].gear[0]].names[gSysLang][1],
+                             gAccessoryTable[gParty->bros[screen->gearBro].gear[2]].names[gSysLang][1] };
             u8 *lists[3]; /* owned item ids of each gear page, indexed by gearMode & 0x7F */
 
-            lists[0] = screen->gear;
-            lists[1] = screen->gearC;
-            lists[2] = screen->gear8;
+            lists[0] = screen->pants;
+            lists[1] = screen->badges;
+            lists[2] = screen->accessories;
             if (screen->redrawStep == 2)
             {
                 MEM_FILL(0, screen->textA, 0xA20);
@@ -924,24 +925,24 @@ void screen_pending_redraw(struct PauseMenu *screen)
                     if ((screen->gearList & 0x7F) == 0)
                     {
                         const struct GearRow *e =
-                            &gRowTable[lists[screen->gearList & 0x7F][screen->gearCursor]];
+                            &gPantsTable[lists[screen->gearList & 0x7F][screen->gearCursor]];
 
-                        if ((e->wearers11 >> screen->gearBro) & 1)
+                        if ((e->wearers >> screen->gearBro) & 1)
                             draw_text(screen->textA, 0x1B, 0, 6, e->names[gSysLang][1], 1);
                     }
                     else if ((screen->gearList & 0x7F) == 1)
                     {
-                        draw_text(
-                            screen->textA, 0x1B, 0, 6,
-                            gRowTableC[lists[screen->gearList & 0x7F][screen->gearCursor]].names[gSysLang][1],
-                            1);
+                        draw_text(screen->textA, 0x1B, 0, 6,
+                                  gBadgeTable[lists[screen->gearList & 0x7F][screen->gearCursor]]
+                                      .names[gSysLang][1],
+                                  1);
                     }
                     else if ((screen->gearList & 0x7F) == 2)
                     {
-                        draw_text(
-                            screen->textA, 0x1B, 0, 6,
-                            gRowTable8[lists[screen->gearList & 0x7F][screen->gearCursor]].names[gSysLang][1],
-                            1);
+                        draw_text(screen->textA, 0x1B, 0, 6,
+                                  gAccessoryTable[lists[screen->gearList & 0x7F][screen->gearCursor]]
+                                      .names[gSysLang][1],
+                                  1);
                     }
                 }
                 else if (!(worn[screen->gearList] & 0x80))
@@ -975,11 +976,11 @@ void screen_pending_redraw(struct PauseMenu *screen)
                         s32 pal = 1;
 
                         if ((screen->gearList & 0x7F) == 0)
-                            id = screen->gear[idx];
+                            id = screen->pants[idx];
                         else if ((screen->gearList & 0x7F) == 1)
-                            id = screen->gearC[idx];
+                            id = screen->badges[idx];
                         else if ((screen->gearList & 0x7F) == 2)
-                            id = screen->gear8[idx];
+                            id = screen->accessories[idx];
                         if (!room->together && room->leader != screen->gearBro)
                             pal = 3;
                         if (counts[screen->gearList & 0x7F][id] == 1 &&
@@ -987,24 +988,24 @@ void screen_pending_redraw(struct PauseMenu *screen)
                             pal = 3;
                         if ((screen->gearList & 0x7F) == 0)
                         {
-                            if (!((gRowTable[id].wearers11 >> screen->gearBro) & 1))
+                            if (!((gPantsTable[id].wearers >> screen->gearBro) & 1))
                                 pal = 3;
                             draw_text_number(screen->textB, 0x11, 0x80, row * 11 + 0x18,
-                                             gParty->gearCount[id], pal, 1, NULL);
+                                             gParty->pantsCount[id], pal, 1, NULL);
                             draw_text(screen->textB, 0x11, 0x18, row * 11 + 0x18,
-                                      gRowTable[id].names[*lang][0], pal);
+                                      gPantsTable[id].names[*lang][0], pal);
                         }
                         else if ((screen->gearList & 0x7F) == 1)
                         {
                             draw_text_number(screen->textB, 0x11, 0x80, row * 11 + 0x18,
-                                             gParty->gearCCount[id], pal, 1, NULL);
+                                             gParty->badgeCount[id], pal, 1, NULL);
                             draw_text(screen->textB, 0x11, 0x18, row * 11 + 0x18,
-                                      gRowTableC[id].names[*lang][0], pal);
+                                      gBadgeTable[id].names[*lang][0], pal);
                         }
                         else if ((screen->gearList & 0x7F) == 2)
                         {
                             draw_text(screen->textB, 0x11, 0x18, row * 11 + 0x18,
-                                      gRowTable8[id].names[*lang][0], pal);
+                                      gAccessoryTable[id].names[*lang][0], pal);
                         }
                         idx--;
                         if (idx < 0)
@@ -1017,16 +1018,17 @@ void screen_pending_redraw(struct PauseMenu *screen)
                         draw_text(screen->textB, 0x11, 0x20,
                                   0x27 - test_flag(gGameVars->roomFlags, NULL, 0x220) * 16 -
                                       test_flag(gGameVars->roomFlags, NULL, 0x222) * 8,
-                                  gRowTable[gParty->bros[screen->gearBro].gear[1]].names[gSys.lang][0], 5);
+                                  gPantsTable[gParty->bros[screen->gearBro].gear[1]].names[gSys.lang][0], 5);
                     if (test_flag(gGameVars->roomFlags, NULL, 0x220) &&
                         !(gParty->bros[screen->gearBro].gear[0] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20,
                                   0x37 - test_flag(gGameVars->roomFlags, NULL, 0x222) * 16,
-                                  gRowTableC[gParty->bros[screen->gearBro].gear[0]].names[gSys.lang][0], 5);
+                                  gBadgeTable[gParty->bros[screen->gearBro].gear[0]].names[gSys.lang][0], 5);
                     if (test_flag(gGameVars->roomFlags, NULL, 0x222) &&
                         !(gParty->bros[screen->gearBro].gear[2] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20, 0x3F,
-                                  gRowTable8[gParty->bros[screen->gearBro].gear[2]].names[gSys.lang][0], 5);
+                                  gAccessoryTable[gParty->bros[screen->gearBro].gear[2]].names[gSys.lang][0],
+                                  5);
                 }
                 dma_copy_or_queue(screen->textB, screen->textB - TEXT_VRAM_BASE(screen), 0x1980, 0x20, 0);
             }
@@ -1039,33 +1041,34 @@ void screen_pending_redraw(struct PauseMenu *screen)
 
                     if ((screen->gearList & 0x7F) == 0)
                     {
-                        if ((gRowTable[lists[screen->gearList & 0x7F][screen->gearCursor]].wearers11 >>
+                        if ((gPantsTable[lists[screen->gearList & 0x7F][screen->gearCursor]].wearers >>
                              screen->gearBro) &
                             1)
-                            icon = gRowTable[lists[screen->gearList & 0x7F][screen->gearCursor]].stat2;
+                            icon = gPantsTable[lists[screen->gearList & 0x7F][screen->gearCursor]].stat2;
                     }
                     else if ((screen->gearList & 0x7F) == 1)
                     {
-                        icon = gRowTableC[lists[screen->gearList & 0x7F][screen->gearCursor]].stat2;
+                        icon = gBadgeTable[lists[screen->gearList & 0x7F][screen->gearCursor]].stat2;
                     }
                     else if ((screen->gearList & 0x7F) == 2)
                     {
-                        icon = gRowTable8[lists[screen->gearList & 0x7F][screen->gearCursor]].stat;
+                        icon = gAccessoryTable[lists[screen->gearList & 0x7F][screen->gearCursor]].stat;
                     }
                     if (icon <= 0x63)
                     {
-                        u8 x = gTileInfoTbl[icon].unk4 ? 0x80 : 0x6B;
+                        u8 x = gGearEffectTexts[icon].icon ? 0x80 : 0x6B;
 
                         if (icon != icons[screen->gearList & 0x7F])
-                            draw_text(screen->textC, 0x1A, x, 2, gTileInfoTbl[icon].names[gSys.lang][0], 5);
+                            draw_text(screen->textC, 0x1A, x, 2, gGearEffectTexts[icon].names[gSys.lang][0],
+                                      5);
                     }
                 }
                 if (worn[screen->gearList & 0x7F] != 0xFF && icons[screen->gearList & 0x7F] <= 0x63)
                 {
-                    u8 x = gTileInfoTbl[icons[screen->gearList & 0x7F]].unk4 ? 0x18 : 3;
+                    u8 x = gGearEffectTexts[icons[screen->gearList & 0x7F]].icon ? 0x18 : 3;
 
                     draw_text(screen->textC, 0x1A, x, 2,
-                              gTileInfoTbl[icons[screen->gearList & 0x7F]].names[gSys.lang][0], 5);
+                              gGearEffectTexts[icons[screen->gearList & 0x7F]].names[gSys.lang][0], 5);
                 }
                 dma_copy_or_queue(screen->textC, screen->textC - TEXT_VRAM_BASE(screen), 0x680, 0x20, 0);
             }
@@ -1139,14 +1142,14 @@ void screen_pending_redraw(struct PauseMenu *screen)
                 draw_text(screen->textB, 0xF, 0x10,
                           0x12 - test_flag(gGameVars->roomFlags, NULL, 0x220) * 5 -
                               test_flag(gGameVars->roomFlags, NULL, 0x222) * 6,
-                          gRowTable[gParty->bros[screen->statusBro].gear[1]].names[gSys.lang][0], 5);
+                          gPantsTable[gParty->bros[screen->statusBro].gear[1]].names[gSys.lang][0], 5);
             if (gParty->bros[screen->statusBro].gear[0] != 0xFF)
                 draw_text(screen->textB, 0xF, 0x10,
                           0x12 - status_row_shift(test_flag(gGameVars->roomFlags, NULL, 0x222)),
-                          gRowTableC[gParty->bros[screen->statusBro].gear[0]].names[gSys.lang][0], 5);
+                          gBadgeTable[gParty->bros[screen->statusBro].gear[0]].names[gSys.lang][0], 5);
             if (gParty->bros[screen->statusBro].gear[2] != 0xFF)
                 draw_text(screen->textB, 0xF, 0x10, 0x1D,
-                          gRowTable8[gParty->bros[screen->statusBro].gear[2]].names[gSys.lang][0], 5);
+                          gAccessoryTable[gParty->bros[screen->statusBro].gear[2]].names[gSys.lang][0], 5);
             dma_copy_or_queue(screen->textB, screen->textB - TEXT_VRAM_BASE(screen), 0xB40, 0x20, 0);
         }
         else if (step == 2)

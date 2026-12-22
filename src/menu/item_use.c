@@ -106,28 +106,28 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
     return drop | packed;
 }
 
-extern const u16 gMenuListModeCounts[];
+extern const u16 gItemListSizes[];
 
 /* Collects the ids of list `mode` that are present: modes 0 and 2 read one byte per id (gParty->items
  * and pieces) and take ids whose byte is neither 0 nor 0xFF, mode 1 takes ids whose bit is set in
  * gParty->flagBits. Mode 0 also needs a bit of `mask` in flags4 of the item's gItemTable entry. Writes the
  * ids to `out` unless it is NULL, pads up to the list's length with 0xFF and returns the count. */
-u8 build_menu_list(u8 *out, u8 mask, u8 mode)
+u8 item_list_fill(u8 *out, u8 mask, u8 mode)
 {
     u8 count = 0;
     u16 counts[3];
     s32 i;
 
-    memcpy(counts, gMenuListModeCounts, sizeof counts);
+    memcpy(counts, gItemListSizes, sizeof counts);
     {
-        u8 *lists[3] = { gParty->items, gParty->flagBits, gParty->pieces };
+        u8 *lists[3] = { gParty->items, gParty->keyItems, gParty->beans };
         u8 *end = out + counts[mode];
 
         for (i = 0; i < counts[mode]; i++)
         {
             if ((mode == 1 ? (lists[mode][i >> 3] >> (i & 7)) & 1
                            : (lists[mode][i] != 0 && lists[mode][i] != 0xFF)) &&
-                (mode != 0 || (gItemTable[i].flags4 & mask)))
+                (mode != 0 || (gItemTable[i].flags & mask)))
             {
                 count++;
                 if (out != NULL)
@@ -143,7 +143,7 @@ u8 build_menu_list(u8 *out, u8 mask, u8 mode)
 /* Picks the hero who needs HP most: of the heroes who are hurt but not knocked out (0 < hp < hpMax),
    returns the one with the lower share of HP left (PARTY_LUIGI only when his is strictly lower),
    or 0xFF when neither is. */
-u32 text_block_state(void)
+u32 bro_needing_hp(void)
 {
     struct BroStats *heroes;
     s32 marioPercent;
@@ -171,7 +171,7 @@ u32 text_block_state(void)
     return marioPercent > luigiPercent;
 }
 
-u32 text_block_busy(void)
+u32 bro_needing_bp(void)
 {
     struct Party **party = &gParty;
     struct BroStats *heroes;
@@ -218,7 +218,7 @@ u32 text_block_busy(void)
 /* Which bro an owned item can be used on, by item kind (item->kind): 0 or 1, 0xFD or 0xFE when either
  * bro can take it, 0xFF when it is not owned or would have no effect. Case 10 picks the first bro whose
  * six base stats are not all at 999. */
-u32 text_slot_status(u8 id)
+u32 item_find_target(u8 id)
 {
     const struct ItemEntry *item = &gItemTable[id];
     u32 result = 0xFF;
@@ -248,15 +248,15 @@ u32 text_slot_status(u8 id)
         }
         else
         {
-            result = text_block_state();
+            result = bro_needing_hp();
         }
         break;
     case 11:
-        result = text_block_busy();
+        result = bro_needing_bp();
         break;
     case 12:
-        hp = text_block_state();
-        bp = text_block_busy();
+        hp = bro_needing_hp();
+        bp = bro_needing_bp();
         if (hp == 0xFF && bp == 0xFF)
             result = 0xFF;
         else if (hp != 0xFF)
@@ -405,7 +405,7 @@ u32 text_slot_status(u8 id)
 }
 
 // The same, reading the current value through a pointer.
-static inline s32 text_raise(u16 *p, s32 range, s32 step)
+static inline s32 points_raised(u16 *p, s32 range, s32 step)
 {
     s32 cur = *p;
 
@@ -436,15 +436,15 @@ static inline s32 text_raise(u16 *p, s32 range, s32 step)
 
 #define STAT_MAX 999
 
-#define ITEM_TARGET_BOTH 0xFD // text_slot_set target: both bros
-#define ITEM_STAT_NONE 0xFF   // text_slot_set stat: none chosen
+#define ITEM_TARGET_BOTH 0xFD // item_apply target: both bros
+#define ITEM_STAT_NONE 0xFF   // item_apply stat: none chosen
 
-// What an item does when used (text_slot_set).
+// What an item does when used (item_apply).
 // Uses one of item `id` on bro `target` (or both, ITEM_TARGET_BOTH): restores HP/BP,
 // revives, or raises a stat (by amount, up to STAT_MAX), `stat` picking the stat for
 // ITEM_KIND_RAISE_CHOSEN. Returns 1 and takes the item if it was used, 0 if not.
 // Note: raising max BP clamps maxBpBase twice and never maxBp (original behaviour).
-u8 text_slot_set(u8 id, u8 target, u8 stat)
+u8 item_apply(u8 id, u8 target, u8 stat)
 {
     const struct ItemEntry *item = &gItemTable[id];
     u8 kind;
@@ -472,40 +472,40 @@ u8 text_slot_set(u8 id, u8 target, u8 stat)
         if (target == ITEM_TARGET_BOTH)
         {
             if (BRO(0).hp != 0 && BRO(0).maxHp > BRO(0).hp)
-                BRO(0).hp = text_raise(&BRO(0).hp, BRO(0).maxHp, item->amount);
+                BRO(0).hp = points_raised(&BRO(0).hp, BRO(0).maxHp, item->amount);
             if (BRO(1).hp == 0)
                 break;
             if (BRO(1).hp == 1)
                 kind = 0;
             if (!(BRO(1).maxHp > BRO(1).hp))
                 break;
-            BRO(1).hp = text_raise(&BRO(1).hp, BRO(1).maxHp, item->amount);
+            BRO(1).hp = points_raised(&BRO(1).hp, BRO(1).maxHp, item->amount);
             break;
         }
         if (BRO(target).hp == 0)
             return 0;
         if (!(BRO(target).maxHp > BRO(target).hp))
             return 0;
-        BRO(target).hp = text_raise(&BRO(target).hp, BRO(target).maxHp, item->amount);
+        BRO(target).hp = points_raised(&BRO(target).hp, BRO(target).maxHp, item->amount);
         break;
     case ITEM_KIND_HEAL_BP:
         if (!(BRO(target).maxBp > BRO(target).bp))
             return 0;
-        BRO(target).bp = text_raise(&BRO(target).bp, BRO(target).maxBp, item->amount);
+        BRO(target).bp = points_raised(&BRO(target).bp, BRO(target).maxBp, item->amount);
         break;
     case ITEM_KIND_HEAL_HP_BP:
         if (BRO(target).hp == 0 ||
             (BRO(target).maxHp <= BRO(target).hp && BRO(target).maxBp <= BRO(target).bp))
             return 0;
         if (BRO(target).maxHp > BRO(target).hp)
-            BRO(target).hp = text_raise(&BRO(target).hp, BRO(target).maxHp, item->amount);
+            BRO(target).hp = points_raised(&BRO(target).hp, BRO(target).maxHp, item->amount);
         if (BRO(target).maxBp > BRO(target).bp)
-            BRO(target).bp = text_raise(&BRO(target).bp, BRO(target).maxBp, item->amount);
+            BRO(target).bp = points_raised(&BRO(target).bp, BRO(target).maxBp, item->amount);
         break;
     case ITEM_KIND_REVIVE:
         if (BRO(target).hp != 0)
             return 0;
-        BRO(target).hp = text_raise(&BRO(target).hp, BRO(target).maxHp, item->amount);
+        BRO(target).hp = points_raised(&BRO(target).hp, BRO(target).maxHp, item->amount);
         break;
     case ITEM_KIND_RAISE_MAX_HP:
         if (BRO(target).maxHpBase >= STAT_MAX)
@@ -517,7 +517,7 @@ u8 text_slot_set(u8 id, u8 target, u8 stat)
         if (BRO(target).maxHp >= STAT_MAX)
             BRO(target).maxHp = STAT_MAX;
         break;
-    case ITEM_KIND_RAISE_DEF:
+    case ITEM_KIND_RAISE_SPEED:
         if (BRO(target).speedBase >= STAT_MAX)
             return 0;
         BRO(target).speedBase += item->amount;
@@ -557,7 +557,7 @@ u8 text_slot_set(u8 id, u8 target, u8 stat)
         if (BRO(target).pow >= STAT_MAX)
             BRO(target).pow = STAT_MAX;
         break;
-    case ITEM_KIND_RAISE_SPEED:
+    case ITEM_KIND_RAISE_DEF:
         if (BRO(target).defBase >= STAT_MAX)
             return 0;
         BRO(target).defBase += item->amount;

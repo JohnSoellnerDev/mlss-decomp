@@ -724,7 +724,7 @@ void sprite_palette_anim_start(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    entryKey = find_entry_code((u32)gWorld->fader, SPRITE_ID(sprite));
+    entryKey = palette_anim_find((u32)gWorld->fader, SPRITE_ID(sprite));
     palIndex = 0;
     while (((((u16)(sprite->palMask >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
@@ -741,7 +741,7 @@ void sprite_palette_anim_start(struct TaskNode *task)
     while ((gWorld->paletteAnims >> freeSlot) & 1)
         freeSlot++;
     gWorld->paletteAnims |= 1 << freeSlot;
-    sprite_alloc(gWorld->fader, freeSlot, entryKey, palIndex + 0x10, 0xFFFF, 0xFFFF);
+    palette_anim_start(gWorld->fader, freeSlot, entryKey, palIndex + 0x10, 0xFFFF, 0xFFFF);
     task->fn = NULL;
 }
 
@@ -769,7 +769,7 @@ void sprite_palette_anim_replace(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    key = (u32)task->data; /* which animation, as find_entry_code returns it */
+    key = (u32)task->data; /* which animation, as palette_anim_find returns it */
     palIndex = 0;
     while (((((u16)(sprite->palMask >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
@@ -778,8 +778,8 @@ void sprite_palette_anim_replace(struct TaskNode *task)
         if (((((u16)(gWorld->paletteAnims >> i)) ^ 1) & 1) == 0 &&
             gWorld->fader->slots[i].rows.bits.row == palIndex && gWorld->fader->slots[i].kind.bits.state != 0)
         {
-            menu_entry_refresh(gWorld->fader, i, 0);
-            sprite_alloc(gWorld->fader, i, key, palIndex + 0x10, 0xFFFF, 0xFFFF);
+            palette_anim_stop(gWorld->fader, i, 0);
+            palette_anim_start(gWorld->fader, i, key, palIndex + 0x10, 0xFFFF, 0xFFFF);
             task->fn = NULL;
             return;
         }
@@ -788,7 +788,7 @@ void sprite_palette_anim_replace(struct TaskNode *task)
     while ((gWorld->paletteAnims >> freeSlot) & 1)
         freeSlot++;
     gWorld->paletteAnims |= 1 << freeSlot;
-    sprite_alloc(gWorld->fader, freeSlot, key, palIndex + 0x10, 0xFFFF, 0xFFFF);
+    palette_anim_start(gWorld->fader, freeSlot, key, palIndex + 0x10, 0xFFFF, 0xFFFF);
     task->fn = NULL;
 }
 
@@ -810,7 +810,7 @@ void sprite_palette_anim_stop(struct Sprite *sprite, s32 restore)
                 if (gWorld->fader->slots[slot].rows.bits.row == bitIndex &&
                     gWorld->fader->slots[slot].kind.bits.state != 0)
                 {
-                    menu_entry_refresh(gWorld->fader, slot, restore);
+                    palette_anim_stop(gWorld->fader, slot, restore);
                     break;
                 }
             }
@@ -874,7 +874,7 @@ void sprite_show(struct Sprite *sprite)
         }
         else
         {
-            found = find_entry_code((u32)gWorld->fader, (((bankBits >> 28) + 1) << 12) | sprite->spriteId);
+            found = palette_anim_find((u32)gWorld->fader, (((bankBits >> 28) + 1) << 12) | sprite->spriteId);
             if ((found << 16) == 0xFFFF0000)
             {
                 return;
@@ -973,7 +973,7 @@ void sprite_release_palettes(struct Sprite *rec)
             {
                 if (other == NULL)
                 {
-                    menu_entry_refresh(gWorld->fader, i, 0);
+                    palette_anim_stop(gWorld->fader, i, 0);
                     break;
                 }
                 if (!other->flags.bits.hidden && other != rec && ((other->palMask >> firstSlot) & 1))

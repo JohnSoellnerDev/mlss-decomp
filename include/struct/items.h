@@ -9,11 +9,11 @@ enum ItemKind
     ITEM_KIND_CURE = 2, /* ends every status */
     ITEM_KIND_REVIVE = 3, /* only on a bro with 0 HP */
     ITEM_KIND_RAISE_MAX_HP = 4,
-    ITEM_KIND_RAISE_DEF = 5,
+    ITEM_KIND_RAISE_SPEED = 5,
     ITEM_KIND_RAISE_STACHE = 6,
     ITEM_KIND_RAISE_MAX_BP = 7,
     ITEM_KIND_RAISE_POW = 8,
-    ITEM_KIND_RAISE_SPEED = 9,
+    ITEM_KIND_RAISE_DEF = 9,
     ITEM_KIND_RAISE_CHOSEN = 10, /* raises the stat the player picks (kind 4 + stat) */
     ITEM_KIND_HEAL_BP = 11,
     ITEM_KIND_HEAL_HP_BP = 12,
@@ -33,7 +33,7 @@ struct ItemEntry
     u8 tile1;    /* its icon among the shop's tiles */
     u8 icon;     /* its icon among the bag's tiles */
     u8 index3;
-    u8 flags4;   /* bit 0: usable here */
+    u8 flags;   /* bit 0: usable here */
     u8 forBoth;  /* both bros get it */
     u8 filler6[0x8 - 0x6];
     u16 amount;  /* how much it restores or raises, or ITEM_AMOUNT_QUARTER, ... */
@@ -41,8 +41,8 @@ struct ItemEntry
     u8 ***names;
 };
 
-/* What a piece of gear does besides raising a stat, in the order of the texts of gTileInfoTbl. ActorPart.gearEffect
- * holds these numbers; GearRow.stat1 / stat2, Gear8Row.stat and BroStats.gearStat hold them less 1 (or a GEAR_STAT_*, or
+/* What a piece of gear does besides raising a stat, in the order of the texts of gGearEffectTexts. ActorPart.gearEffect
+ * holds these numbers; GearRow.stat1 / stat2, AccessoryRow.stat and BroStats.gearStat hold them less 1 (or a GEAR_STAT_*, or
  * 0xFF for none). */
 enum GearEffect
 {
@@ -89,34 +89,34 @@ enum GearEffect
 #define GEAR_STAT_POW 102
 #define GEAR_STAT_DEF 103
 
-/* A row of gRowTable and gRowTableC (20 bytes): the stats of the gear's two bonuses and its icon
+/* A row of gPantsTable and gBadgeTable (20 bytes): the stats of the gear's two bonuses and its icon
  * tile offset. */
 struct GearRow
 {
     u8 ***names; /* per language: name, description */
-    u16 price4;
+    u16 price;
     u8 stat1; /* GEAR_STAT_*: the stat of the first bonus */
     u8 filler7;
     u16 amount1;
-    u8 stat2; /* GEAR_STAT_* of the second bonus, or an enum GearEffect - 1 (a row of gTileInfoTbl), 0xFF: none */
+    u8 stat2; /* GEAR_STAT_* of the second bonus, or an enum GearEffect - 1 (a row of gGearEffectTexts), 0xFF: none */
     u8 fillerB;
     u16 amount2;
     u8 indexE;
     u8 fillerF[0x11 - 0xF];
-    u8 wearers11; /* bit per bro (0: Mario, 1: Luigi) who can wear it */
+    u8 wearers; /* bit per bro (0: Mario, 1: Luigi) who can wear it */
     u8 filler12[0x14 - 0x12];
 };
 
-/* A row of gRowTable8 (8 bytes): an accessory. */
-struct Gear8Row
+/* A row of gAccessoryTable (8 bytes): an accessory. */
+struct AccessoryRow
 {
     u8 ***names;
     u8 stat; /* enum GearEffect - 1 */
     u8 filler5[0x8 - 0x5];
 };
 
-/* gSymbolTable: 0xC bytes per entry kind */
-struct SymbolEntry
+/* gKeyItemTable: 0xC bytes per entry kind */
+struct KeyItemEntry
 {
     u8 ***names; /* per language: name, description */
     u16 sprite;

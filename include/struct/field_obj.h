@@ -613,7 +613,7 @@ struct FieldObj
     u16 savedGravity; /* defaultGravity to restore (obj_set_jump_gravity) */
     u8 filler26A[2];
     u16 entrySprite; /* 0x26C: sprite key of entry, 0xFFFF while the entry is free */
-    u8 entry; /* sprite entry from sprite_alloc (see obj_alloc_entry), 0xFF = none */
+    u8 entry; /* sprite entry from palette_anim_start (see obj_alloc_entry), 0xFF = none */
     u8 filler26F;
     s16 boxOfsY; /* 0x270: collision box with other objects: y offset from posY, sizes */
     u16 boxWidth;

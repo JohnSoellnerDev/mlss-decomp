@@ -192,7 +192,7 @@ void room_build_item_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32
     }
     else if ((s32)kind > 11)
     {
-        name = *(&gStringTable12->names)[id * 3][gSys.lang];
+        name = *(&gBeanTable->names)[id * 3][gSys.lang];
     }
     if (name != NULL)
     {

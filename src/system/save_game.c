@@ -1311,8 +1311,8 @@ struct FileSelect *file_select_create(struct FileSelect *obj, u8 kind, const u8 
     *drawTask = file_select_draw_task_create(heap_new(sizeof(struct Task), 0, gHeapTagFileSelectDraw, 0), 8,
                                              gHeapTagFileSelectDraw);
     faderSlot = &obj->fader;
-    fader = menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagFileSelectFader, 1), 8,
-                          gHeapTagFileSelectFader, 8);
+    fader = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagFileSelectFader, 1), 8,
+                               gHeapTagFileSelectFader, 8);
     *faderSlot = fader;
     (*drawTask)->parent = &obj->task;
     fader->task.parent = &obj->task;
@@ -1340,7 +1340,7 @@ void file_select_destroy(struct FileSelect *screen, u32 kind)
     if (screen->textMap != NULL)
         heap_delete_array(screen->textMap);
     if (screen->fader != NULL)
-        menu_obj_free(screen->fader, 3);
+        palette_fader_destroy(screen->fader, 3);
     if (screen->drawTask != NULL)
         task_remove(screen->drawTask, 3);
     task_remove(&screen->task, kind);
@@ -1388,7 +1388,7 @@ void file_select_update(struct FileSelect *obj)
         break;
     }
     case FILE_SELECT_LOAD_TILES:
-        refresh_hud_tiles(obj->unpacked);
+        label_tiles_unpack(obj->unpacked);
         CpuCopy32(obj->unpacked, OBJ_TILES(0x20), obj->objTilesSize);
         heap_free(obj->unpacked);
         obj->task.state = FILE_SELECT_INIT_SPRITES;
@@ -2098,9 +2098,10 @@ u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
     s32 shape;
     s32 y;
 
-    oam = text_sprites_b(oam, obj->infos[obj->slot].hours, obj->infos[obj->slot].minutes,
-                         obj->infos[obj->slot].coins);
-    oam = draw_member_status(oam, obj->infos[obj->slot].sprites[0].hud, obj->infos[obj->slot].sprites[1].hud);
+    oam = draw_coins_and_time(oam, obj->infos[obj->slot].hours, obj->infos[obj->slot].minutes,
+                              obj->infos[obj->slot].coins);
+    oam =
+        draw_file_portraits(oam, obj->infos[obj->slot].sprites[0].hud, obj->infos[obj->slot].sprites[1].hud);
     for (i = 0; i < 3; i++)
     {
         y = 8;
@@ -2344,7 +2345,7 @@ void file_select_draw(struct FileSelect *obj)
             u8 level0 = menu->infos[slot].level[0];
             u8 level1 = menu->infos[slot].level[1];
             u8 *secondShown = &menu->area113Slots;
-            oam = draw_level_boxes(oam, level0, level1, (1 << slot) & *secondShown);
+            oam = draw_file_levels(oam, level0, level1, (1 << slot) & *secondShown);
         }
         sprites_step_anims();
         sprites_draw();
@@ -2366,7 +2367,7 @@ struct Task *file_select_draw_task_create(struct Task *task, u8 kind, const u8 *
 u8 file_select_fading(struct FileSelect *screen)
 {
     u32 result;
-    u8 running = display_fade_running(screen->fader);
+    u8 running = palette_fade_state(screen->fader);
     if (running != 0)
         result = 1;
     else
@@ -2380,7 +2381,7 @@ u8 file_select_fading(struct FileSelect *screen)
 /* Fades the screen to a colour and the music to silence. */
 void file_select_fade_out(struct FileSelect *obj, u16 colour)
 {
-    display_start_fade(obj->fader, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(obj->fader, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
     music_set_volume(0, 0, 0x10);
     obj->fading = 1;
 }
@@ -2389,7 +2390,7 @@ void file_select_fade_out(struct FileSelect *obj, u16 colour)
 void file_select_fade_in(struct FileSelect *obj)
 {
     gSys.palMask = -1;
-    display_start_fade(obj->fader, 0, obj->fadeColor, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(obj->fader, 0, obj->fadeColor, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
     music_play(0, 0x1E, 0);
     music_set_volume(0, 0xFF, 0x10);
     REG_BUF_DISPCNT = obj->dispcnt;
@@ -2403,7 +2404,7 @@ u16 *file_select_draw_levels(struct FileSelect *obj, u16 *oam)
     u8 a1 = obj->infos[idx].level[0];
     u8 a2 = obj->infos[idx].level[1];
     u8 *flags = &obj->area113Slots;
-    return draw_level_boxes(oam, a1, a2, (1 << idx) & *flags);
+    return draw_file_levels(oam, a1, a2, (1 << idx) & *flags);
 }
 
 /* Fills info with what the menus show of a save slot. */
@@ -2740,7 +2741,7 @@ void *save_menu_create(struct SaveMenu *obj, u32 kind, const u8 *tag, s32 b)
     child->vtable = gSaveMenuDrawTaskClass;
     obj->drawTask = child;
     menuMem = heap_new(sizeof(struct PaletteFader), 0, gHeapTagSaveMenuFader, 1);
-    menu = menu_obj_init(menuMem, 8, gHeapTagSaveMenuFader, 8);
+    menu = palette_fader_init(menuMem, 8, gHeapTagSaveMenuFader, 8);
     obj->fader = menu;
     obj->drawTask->parent = &obj->task;
     return obj;
@@ -2763,7 +2764,7 @@ void save_menu_destroy(struct SaveMenu *screen, u32 taskKind)
     if (screen->map != NULL)
         heap_delete_array(screen->map);
     if (screen->fader != NULL)
-        menu_obj_free(screen->fader, 3);
+        palette_fader_destroy(screen->fader, 3);
     if (screen->drawTask != NULL)
         task_remove(screen->drawTask, 3);
     task_remove(&screen->task, taskKind);
@@ -2895,7 +2896,7 @@ void save_menu_update(struct SaveMenu *obj)
         obj->objTilesSize = read_packed_length(obj->packed);
         obj->unpacked = heap_alloc_block(1, obj->objTilesSize, gHeapTagSaveMenuGfx);
         gRamDecompressRoutine(obj->packed, obj->unpacked);
-        refresh_hud_tiles(obj->unpacked);
+        label_tiles_unpack(obj->unpacked);
         obj->task.state = SAVE_MENU_LOAD_TILES;
         break;
     case SAVE_MENU_LOAD_TILES:
@@ -3567,14 +3568,14 @@ u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
             t = UDIV(view->saveFile->slots[CUR_SAVE_SLOT].data.playTime, 60 * 60);
             minutes = UMOD(t, 60);
         }
-        oam = text_sprites_b(oam, hours, minutes, view->saveFile->slots[CUR_SAVE_SLOT].data.party.coins);
-        oam = draw_member_status(oam, view->saveFile->slots[CUR_SAVE_SLOT].data.party.sprites[0].hud,
-                                 view->saveFile->slots[CUR_SAVE_SLOT].data.party.sprites[1].hud);
+        oam = draw_coins_and_time(oam, hours, minutes, view->saveFile->slots[CUR_SAVE_SLOT].data.party.coins);
+        oam = draw_file_portraits(oam, view->saveFile->slots[CUR_SAVE_SLOT].data.party.sprites[0].hud,
+                                  view->saveFile->slots[CUR_SAVE_SLOT].data.party.sprites[1].hud);
     }
     else
     {
-        oam = text_sprites_b(oam, view->slot.hours, view->slot.minutes, view->slot.coins);
-        oam = draw_member_status(oam, view->slot.sprites[0].hud, view->slot.sprites[1].hud);
+        oam = draw_coins_and_time(oam, view->slot.hours, view->slot.minutes, view->slot.coins);
+        oam = draw_file_portraits(oam, view->slot.sprites[0].hud, view->slot.sprites[1].hud);
     }
     return oam;
 }
@@ -3954,13 +3955,13 @@ void save_menu_draw(struct Task *task)
                 {
                     first = gParty->bros[0].level;
                     second = gParty->bros[1].level;
-                    next = draw_level_boxes(oam, first, second, NEW_SAVE_IN_113 & view->marioAlone);
+                    next = draw_file_levels(oam, first, second, NEW_SAVE_IN_113 & view->marioAlone);
                 }
                 else
                 {
                     first = view->slot.level[0];
                     second = view->slot.level[1];
-                    next = draw_level_boxes(oam, first, second, OLD_SAVE_IN_113 & view->marioAlone);
+                    next = draw_file_levels(oam, first, second, OLD_SAVE_IN_113 & view->marioAlone);
                 }
                 oam = next;
             }
@@ -3976,7 +3977,7 @@ void save_menu_draw(struct Task *task)
 /* Whether the menu still fades in or out. */
 u8 save_menu_fading(struct SaveMenu *obj)
 {
-    u8 running = display_fade_running(obj->fader);
+    u8 running = palette_fade_state(obj->fader);
 
     if (running == 0)
     {
@@ -3989,7 +3990,7 @@ u8 save_menu_fading(struct SaveMenu *obj)
 /* Fades the menu to a colour. */
 void save_menu_fade_out(struct SaveMenu *obj, u16 colour)
 {
-    display_start_fade(obj->fader, PALETTE_FADE_OUT, colour, 8, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(obj->fader, PALETTE_FADE_OUT, colour, 8, 0xFFFF, 0xFFFF, NULL, NULL);
     obj->fading = 1;
 }
 
@@ -3997,7 +3998,7 @@ void save_menu_fade_out(struct SaveMenu *obj, u16 colour)
 void save_menu_fade_in(struct SaveMenu *obj)
 {
     gSys.palMask = -1;
-    display_start_fade(obj->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(obj->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
     REG_BUF_DISPCNT = obj->dispcnt;
     obj->fading = 1;
 }
@@ -4012,13 +4013,13 @@ u16 *save_menu_draw_levels(struct SaveMenu *view, u16 *oam)
     {
         first = gParty->bros[0].level;
         second = gParty->bros[1].level;
-        oam = draw_level_boxes(oam, first, second, NEW_SAVE_IN_113 & view->marioAlone);
+        oam = draw_file_levels(oam, first, second, NEW_SAVE_IN_113 & view->marioAlone);
     }
     else
     {
         first = view->slot.level[0];
         second = view->slot.level[1];
-        oam = draw_level_boxes(oam, first, second, OLD_SAVE_IN_113 & view->marioAlone);
+        oam = draw_file_levels(oam, first, second, OLD_SAVE_IN_113 & view->marioAlone);
     }
     return oam;
 }

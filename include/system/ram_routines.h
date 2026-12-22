@@ -13,7 +13,7 @@ extern u8 iwram_copy[];
 extern u8 *gMathRoutines;
 extern u8 iwram_sqrt[];
 extern u8 iwram_div[];            // (a, b) -> a / b
-extern u8 iwram_math_08199424[];  // (a, b) -> a % b
+extern u8 iwram_modulo[];  // (a, b) -> a % b
 
 #define MEM_ROUTINE(type, name) ((type)(gMemRoutines + ((u32)name - (u32)iwram_fill)))
 #define MATH_ROUTINE_AT(base, type, name) ((type)((base) + ((u32)name - (u32)iwram_sqrt)))
@@ -25,10 +25,10 @@ extern u8 iwram_math_08199424[];  // (a, b) -> a % b
 
 /* Division, remainder and square root. The U variants return an unsigned result. */
 #define DIV(num, den) MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(num, den)
-#define MOD(num, den) MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(num, den)
+#define MOD(num, den) MATH_ROUTINE(s32 (*)(s32, s32), iwram_modulo)(num, den)
 #define SQRT(x) MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x)
 #define UDIV(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(num, den)
-#define UMOD(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(num, den)
+#define UMOD(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_modulo)(num, den)
 #define USQRT(x) MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x)
 
 // Sine and cosine over 256 steps (1.0 = 0x1000). The two tables overlap in ROM (the cosine

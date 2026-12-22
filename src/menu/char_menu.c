@@ -42,17 +42,17 @@
 /* Equips gear item `item` of kind `slotKind` (0 and 1 are the two gear rows, 2 is the stache) on party
  * member `member`, updating the member's stats. Returns 0 if the item can't go there (already worn by the
  * other member, or the member can't wear it); with `probeOnly` set it only tests that and changes nothing. */
-u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly)
+u8 gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 {
     u8 *slots[3] = { &BRO(member).gear[1], &BRO(member).gear[0], &BRO(member).gear[2] };
     u8 otherGear[3] = { BRO(member ^ 1).gear[1], BRO(member ^ 1).gear[0], BRO(member ^ 1).gear[2] };
-    u8 *owned[3] = { gParty->gearCount, gParty->gearCCount, gParty->gear8Count };
+    u8 *owned[3] = { gParty->pantsCount, gParty->badgeCount, gParty->accessoryCount };
     u8 stats[2];
     u8 amounts[2];
 
     if (owned[slotKind][item] == 1 && otherGear[slotKind] == item)
         return 0;
-    if (slotKind == 0 && ((gRowTable[item].wearers11 >> member) & 1) == 0)
+    if (slotKind == 0 && ((gPantsTable[item].wearers >> member) & 1) == 0)
         return 0;
     if (probeOnly == 0)
     {
@@ -62,24 +62,24 @@ u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly)
             recalc_char_stats(member);
             if (slotKind == 0)
             {
-                BRO(member).gearStat[2] = stats[0] = gRowTable[item].stat1;
-                BRO(member).gearStat[3] = stats[1] = gRowTable[item].stat2;
-                amounts[0] = gRowTable[item].amount1;
-                amounts[1] = gRowTable[item].amount2;
+                BRO(member).gearStat[2] = stats[0] = gPantsTable[item].stat1;
+                BRO(member).gearStat[3] = stats[1] = gPantsTable[item].stat2;
+                amounts[0] = gPantsTable[item].amount1;
+                amounts[1] = gPantsTable[item].amount2;
             }
             else
             {
-                BRO(member).gearStat[0] = stats[0] = gRowTableC[item].stat1;
-                BRO(member).gearStat[1] = stats[1] = gRowTableC[item].stat2;
-                amounts[0] = gRowTableC[item].amount1;
-                amounts[1] = gRowTableC[item].amount2;
+                BRO(member).gearStat[0] = stats[0] = gBadgeTable[item].stat1;
+                BRO(member).gearStat[1] = stats[1] = gBadgeTable[item].stat2;
+                amounts[0] = gBadgeTable[item].amount1;
+                amounts[1] = gBadgeTable[item].amount2;
             }
         }
         else
         {
             BRO(member).stache = BRO(member).stacheBase;
-            BRO(member).gearStat[4] = gRowTable8[item].stat;
-            if (gRowTable8[item].stat == 0x1E)
+            BRO(member).gearStat[4] = gAccessoryTable[item].stat;
+            if (gAccessoryTable[item].stat == 0x1E)
             {
                 BRO(member).stache = BRO(member).stacheBase * 2;
                 if (BRO(member).stache >= STAT_MAX)
@@ -90,24 +90,24 @@ u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly)
     return 1;
 }
 
-extern const u8 gCharMenuEntryCounts[];
+extern const u8 gGearListSizes[];
 
 /* Lists the gear of one kind (0-2) that a gear menu offers, into out (up to the list's entry
  * count, padded with 0xFF). Items that are not owned are left out. With skipWorn set, the gear
  * the brothers are wearing (Mario's and Luigi's, by the owned state) is left out too. Returns
  * how many items are offered; out may be NULL to count only. */
-u8 char_menu_list(u8 kind, u8 *out, u8 skipWorn)
+u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
 {
     u8 count = 0;
     u8 marioGear[3] = { gParty->bros[0].gear[1], gParty->bros[0].gear[0], gParty->bros[0].gear[2] };
     u8 luigiGear[3] = { gParty->bros[1].gear[1], gParty->bros[1].gear[0], gParty->bros[1].gear[2] };
-    u8 *itemLists[3] = { gParty->gearOrder, gParty->gearCOrder, gParty->gear8Order };
-    u8 *itemState[3] = { gParty->gearCount, gParty->gearCCount, gParty->gear8Count };
+    u8 *itemLists[3] = { gParty->pantsOrder, gParty->badgeOrder, gParty->accessoryOrder };
+    u8 *itemState[3] = { gParty->pantsCount, gParty->badgeCount, gParty->accessoryCount };
     u8 entryCounts[3];
     u8 *end;
     s32 i;
 
-    memcpy(entryCounts, gCharMenuEntryCounts, sizeof entryCounts);
+    memcpy(entryCounts, gGearListSizes, sizeof entryCounts);
     end = out + entryCounts[kind];
     for (i = 0; i < entryCounts[kind]; i++)
     {
@@ -138,8 +138,8 @@ u8 char_menu_list(u8 kind, u8 *out, u8 skipWorn)
 
 #define GEAR_NONE 0xFF /* BroStats.gear: nothing is worn */
 
-/* Returns the stat kind of the first bonus of the gear bro `idx` wears in slot `kind` (0: gRowTable,
- * 1: gRowTableC), or GEAR_NONE when the slot is empty. Slot 2 has no first bonus: always GEAR_NONE. */
+/* Returns the stat kind of the first bonus of the gear bro `idx` wears in slot `kind` (0: gPantsTable,
+ * 1: gBadgeTable), or GEAR_NONE when the slot is empty. Slot 2 has no first bonus: always GEAR_NONE. */
 u8 gear_first_bonus_stat(u8 kind, u8 idx)
 {
     u8 statKind;
@@ -150,13 +150,13 @@ u8 gear_first_bonus_stat(u8 kind, u8 idx)
         if (BRO(idx).gear[1] == GEAR_NONE)
             statKind = GEAR_NONE;
         else
-            statKind = gRowTable[BRO(idx).gear[1]].stat1;
+            statKind = gPantsTable[BRO(idx).gear[1]].stat1;
         break;
     case 1:
         if (BRO(idx).gear[0] == GEAR_NONE)
             statKind = GEAR_NONE;
         else
-            statKind = gRowTableC[BRO(idx).gear[0]].stat1;
+            statKind = gBadgeTable[BRO(idx).gear[0]].stat1;
         break;
     case 2:
         statKind = GEAR_NONE;
@@ -166,7 +166,7 @@ u8 gear_first_bonus_stat(u8 kind, u8 idx)
 }
 
 // Returns the stat kind of the second stat bonus of the gear bro `bro` wears in gear slot `slot`
-// (0: gRowTable, 1: gRowTableC, 2: gRowTable8, whose rows have only one bonus), or
+// (0: gPantsTable, 1: gBadgeTable, 2: gAccessoryTable, whose rows have only one bonus), or
 // GEAR_NONE when the slot is empty. gear_first_bonus_stat returns the first bonus's.
 u8 gear_second_bonus_stat(u8 slot, u8 bro)
 {
@@ -178,19 +178,19 @@ u8 gear_second_bonus_stat(u8 slot, u8 bro)
         if (BRO(bro).gear[1] == GEAR_NONE)
             statKind = GEAR_NONE;
         else
-            statKind = gRowTable[BRO(bro).gear[1]].stat2;
+            statKind = gPantsTable[BRO(bro).gear[1]].stat2;
         break;
     case 1:
         if (BRO(bro).gear[0] == GEAR_NONE)
             statKind = GEAR_NONE;
         else
-            statKind = gRowTableC[BRO(bro).gear[0]].stat2;
+            statKind = gBadgeTable[BRO(bro).gear[0]].stat2;
         break;
     case 2:
         if (BRO(bro).gear[2] == GEAR_NONE)
             statKind = GEAR_NONE;
         else
-            statKind = gRowTable8[BRO(bro).gear[2]].stat;
+            statKind = gAccessoryTable[BRO(bro).gear[2]].stat;
         break;
     }
     return statKind;
@@ -224,8 +224,8 @@ s32 points_restored(s32 points, s32 maxPoints, s32 amount)
     return points;
 }
 
-/* gSelTableA: 0x10 bytes each */
-struct SelEntry
+/* gPauseMenuScripts: 0x10 bytes each */
+struct PauseMenuScript
 {
     void *script0;
     void *script4;
@@ -235,50 +235,51 @@ struct SelEntry
 };
 
 #define KEYS_ALL 0x3FF              /* all 10 GBA buttons */
-extern const u8 gWindowObjClass[];
-extern const u8 gMenuChildTag[];
-extern const u8 gMenuObjTag[];
-extern const u8 gMenuBufTag[];
+extern const u8 gPauseMenuClass[];
+extern const u8 gHeapTagPauseMenuView[];
+extern const u8 gHeapTagPauseMenuFader[];
+extern const u8 gHeapTagPauseMenuSpline[];
 
 /* Constructor of the window task: inserts it, saves the key input settings (enabled keys, repeat delay
  * and rate) and switches to all keys with repeat 10/8, blanks the display, and creates its child task,
- * menu object and animation record. screen_obj_destroy is its destructor. */
-struct PauseMenu *window_obj_init(struct PauseMenu *obj, u32 prio, const u8 *tag, u32 flags, s32 b, u32 flag)
+ * menu object and animation record. pause_menu_destroy is its destructor. */
+struct PauseMenu *pause_menu_init(struct PauseMenu *obj, u32 prio, const u8 *tag, u32 flags, s32 b, u32 flag)
 {
     struct Task *child;
 
     task_insert(&obj->task, prio, tag);
-    obj->task.vtable = gWindowObjClass;
+    obj->task.vtable = gPauseMenuClass;
     obj->mode = flags;
-    obj->keySettings = &gSys.keys[1];
+    obj->keys = &gSys.keys[1];
     obj->savedKeyMask = gSys.keyMask;
     gSys.keyMask = KEYS_ALL;
-    obj->savedKeyDelay = obj->keySettings->delay;
-    obj->savedKeyInterval = obj->keySettings->interval;
-    obj->keySettings->delay = 10;
-    obj->keySettings->interval = 8;
+    obj->savedKeyDelay = obj->keys->delay;
+    obj->savedKeyInterval = obj->keys->interval;
+    obj->keys->delay = 10;
+    obj->keys->interval = 8;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-    child = heap_new(sizeof(struct Task), 0, gMenuChildTag, 1);
-    task_insert(child, 8, gMenuChildTag);
-    child->vtable = gWindowChildClass;
+    child = heap_new(sizeof(struct Task), 0, gHeapTagPauseMenuView, 1);
+    task_insert(child, 8, gHeapTagPauseMenuView);
+    child->vtable = gPauseMenuViewClass;
     obj->child = child;
-    obj->fader = menu_obj_init(heap_new(0x5C, 0, gMenuObjTag, 1), 8, gMenuObjTag, 8);
-    obj->spline = spline_path_clear(heap_new(0x10, 0, gMenuBufTag, 1));
+    obj->fader =
+        palette_fader_init(heap_new(0x5C, 0, gHeapTagPauseMenuFader, 1), 8, gHeapTagPauseMenuFader, 8);
+    obj->spline = spline_path_clear(heap_new(0x10, 0, gHeapTagPauseMenuSpline, 1));
     obj->child->parent = &obj->task;
     return obj;
 }
 
-// Destructor of the window object built by window_obj_init: blanks the display (DISPCNT,
+// Destructor of the window object built by pause_menu_init: blanks the display (DISPCNT,
 // windows and blending off), frees the object's buffers, its owner, menu and child task,
 // then removes the object itself from the task list.
-void screen_obj_destroy(struct PauseMenu *obj, u32 flags)
+void pause_menu_destroy(struct PauseMenu *obj, u32 flags)
 {
     s32 j;
     void **buf88;
     s32 i;
 
-    obj->task.vtable = gWindowObjClass;
+    obj->task.vtable = gPauseMenuClass;
     REG_BUF_DISPCNT = 0;
     REG_BUF_WININ = 0;
     REG_BUF_WINOUT = 0;
@@ -310,42 +311,42 @@ void screen_obj_destroy(struct PauseMenu *obj, u32 flags)
         heap_delete_array(obj->textMap);
     heap_delete(obj->spline);
     if (obj->fader != NULL)
-        menu_obj_free(obj->fader, 3);
+        palette_fader_destroy(obj->fader, 3);
     if (obj->child != NULL)
         task_remove(obj->child, 3);
     task_remove(&obj->task, flags);
 }
 
-extern u16 *gWinLineTableBase;
-extern const u8 gTagMmsb[];
-extern const u8 gTagMrst[];
-extern const u8 gTagMbgw[];
-extern const u8 gTagMevd[];
-extern const u8 gTagMmpp[];
-extern const u8 gTagWork[];
-extern const u8 gTagTmev[];
-extern const u8 gTagTmap[];
-extern const u8 gTagMscr[];
-extern const struct SelEntry gSelTableA[];
-extern const struct LayoutPos gLayoutTable[];
+extern u16 *gCircleWindowLines;
+extern const u8 gHeapTagPauseMenuTextMap[];
+extern const u8 gHeapTagPauseMenuLineTable[];
+extern const u8 gHeapTagPauseMenuLayers[];
+extern const u8 gHeapTagPauseMenuTweens[];
+extern const u8 gHeapTagPauseMenuLabel[];
+extern const u8 gHeapTagPauseMenuGfx[];
+extern const u8 gHeapTagPauseMenuScript[];
+extern const u8 gHeapTagPauseMenuMap[];
+extern const u8 gHeapTagPauseMenuPage[];
+extern const struct PauseMenuScript gPauseMenuScripts[];
+extern const struct MapPlace gMapPlaces[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-extern const u8 gWindowRowIds[];
+extern const u8 gPauseMenuMapFiles[];
 
 /* Fills a menu tab's item list; the items tab (mode 0) accepts both item flags. */
 static inline u8 menu_items(u8 mode, u8 *out)
 {
-    return build_menu_list(out, mode == 0 ? 3 : 1, mode);
+    return item_list_fill(out, mode == 0 ? 3 : 1, mode);
 }
 
-/* Name text of a map layout (gLayoutTable) */
-static inline u8 *layout_text(u16 layout)
+/* Name text of a map layout (gMapPlaces) */
+static inline u8 *map_place_name(u16 layout)
 {
-    return area_name(gLayoutTable[layout].text);
+    return area_name(gMapPlaces[layout].text);
 }
 
 /* Steps the menu window object through its states: sets up its buffers, menu lists,
  * graphics and map labels, then runs the open menu. */
-void window_obj_step(struct PauseMenu *obj)
+void pause_menu_step(struct PauseMenu *obj)
 {
     struct Room *room = (struct Room *)obj->task.parent;
     s32 size;
@@ -357,13 +358,13 @@ void window_obj_step(struct PauseMenu *obj)
         MEM_FILL(0, (void *)0x06000000, 0x10000);
         {
             u16 **slot = &obj->textMap;
-            *slot = heap_new_array(0x800, 1, gTagMmsb, 1);
+            *slot = heap_new_array(0x800, 1, gHeapTagPauseMenuTextMap, 1);
         }
         {
             void **slot = &obj->lineTable;
-            *slot = heap_new_array(0x140, 1, gTagMrst, 1);
+            *slot = heap_new_array(0x140, 1, gHeapTagPauseMenuLineTable, 1);
         }
-        gWinLineTableBase = gWinLineTablePtr = obj->lineTable;
+        gCircleWindowLines = gCircleWindowNext = obj->lineTable;
         {
             s32 i;
             for (i = 0; i < 160; i++)
@@ -382,17 +383,17 @@ void window_obj_step(struct PauseMenu *obj)
                 win = 0;
                 if (halfWidth < 40)
                     win = ((40 - halfWidth) << 8) | (40 + halfWidth);
-                gWinLineTablePtr[i] = win;
+                gCircleWindowNext[i] = win;
             }
         }
-        gWinLineTablePtr = gWinLineTableBase;
+        gCircleWindowNext = gCircleWindowLines;
         {
             struct BgLayer **slot = &obj->layers;
-            *slot = heap_new_array(0x40, 1, gTagMbgw, 1);
+            *slot = heap_new_array(0x40, 1, gHeapTagPauseMenuLayers, 1);
         }
         {
             struct TweenEntry **slot = &obj->tweens;
-            *slot = heap_new_array(0x300, 1, gTagMevd, 1);
+            *slot = heap_new_array(0x300, 1, gHeapTagPauseMenuTweens, 1);
         }
         if (obj->mode == 0xFF)
         {
@@ -402,7 +403,7 @@ void window_obj_step(struct PauseMenu *obj)
         }
         else
         {
-            obj->page = gSelTableA[obj->mode].page;
+            obj->page = gPauseMenuScripts[obj->mode].page;
             switch (obj->page)
             {
             case PAUSE_PAGE_OVERVIEW:
@@ -421,8 +422,8 @@ void window_obj_step(struct PauseMenu *obj)
         obj->transActive = 0;
         obj->transTicks = 0;
         obj->itemCount[0] = menu_items(0, obj->items);
-        obj->itemCount[1] = menu_items(1, obj->symbols);
-        obj->itemCount[2] = menu_items(2, &obj->symbols[52]);
+        obj->itemCount[1] = menu_items(1, obj->keyItems);
+        obj->itemCount[2] = menu_items(2, &obj->keyItems[52]);
         obj->itemList = 0;
         {
             s32 i;
@@ -454,9 +455,9 @@ void window_obj_step(struct PauseMenu *obj)
         obj->gearSwap = 0;
         obj->gearCursor = 0x2D;
         obj->gearScroll = 0;
-        obj->gearCount[0] = char_menu_list(0, obj->gear, 0);
-        obj->gearCount[1] = char_menu_list(1, obj->gearC, 0);
-        obj->gearCount[2] = char_menu_list(2, obj->gear8, 0);
+        obj->gearCount[0] = gear_list_fill(0, obj->pants, 0);
+        obj->gearCount[1] = gear_list_fill(1, obj->badges, 0);
+        obj->gearCount[2] = gear_list_fill(2, obj->accessories, 0);
         obj->statusBro = 0;
         obj->statusState = 0;
         obj->busy = 0;
@@ -500,7 +501,7 @@ void window_obj_step(struct PauseMenu *obj)
                             obj->labelGfx[n] = NULL;
                             break;
                         }
-                        text = area_name(gLayoutTable[read_var(0x1BC8)].text);
+                        text = area_name(gMapPlaces[read_var(0x1BC8)].text);
                     }
                     else
                     {
@@ -542,11 +543,12 @@ void window_obj_step(struct PauseMenu *obj)
                             void **slot = obj->labelGfx;
 
                             slot += n;
-                            *slot = heap_new_array(obj->labelWidth[n] * 8 + 0x20, 1, gTagMmpp, 1);
+                            *slot =
+                                heap_new_array(obj->labelWidth[n] * 8 + 0x20, 1, gHeapTagPauseMenuLabel, 1);
                             dst = ((u32)*slot + 0x1F) & ~0x1F;
                         }
                         if (n != 0)
-                            text = layout_text(read_var(0x1BC8));
+                            text = map_place_name(read_var(0x1BC8));
                         else
                             text = room_area_name(room->room);
                         draw_text_line((void *)dst, obj->labelWidth[n] >> 3, 0, 0, text, 2);
@@ -554,21 +556,21 @@ void window_obj_step(struct PauseMenu *obj)
                 }
                 if (obj->labelGfx[0] != NULL)
                 {
-                    obj->labelX[0] = gLayoutTable[obj->area[room->leader]].x;
+                    obj->labelX[0] = gMapPlaces[obj->area[room->leader]].x;
                     if (obj->labelX[0] + obj->labelWidth[0] > 0xEF)
                         obj->labelX[0] = 0xEF - obj->labelWidth[0];
-                    obj->labelY[0] = gLayoutTable[obj->area[room->leader]].y + 4;
+                    obj->labelY[0] = gMapPlaces[obj->area[room->leader]].y + 4;
                     if (obj->labelY[0] + 0x10 > 0x9F)
-                        obj->labelY[0] = gLayoutTable[obj->area[room->leader]].y - 4;
+                        obj->labelY[0] = gMapPlaces[obj->area[room->leader]].y - 4;
                 }
                 if (obj->labelGfx[1] != NULL)
                 {
-                    obj->labelX[1] = gLayoutTable[read_var(0x1BC8)].x;
+                    obj->labelX[1] = gMapPlaces[read_var(0x1BC8)].x;
                     if (obj->labelX[1] + obj->labelWidth[1] > 0xEF)
                         obj->labelX[1] = 0xEF - obj->labelWidth[1];
-                    obj->labelY[1] = gLayoutTable[read_var(0x1BC8)].y + 4;
+                    obj->labelY[1] = gMapPlaces[read_var(0x1BC8)].y + 4;
                     if (obj->labelY[1] + 0xC > 0x9F)
-                        obj->labelY[1] = gLayoutTable[read_var(0x1BC8)].y - 4;
+                        obj->labelY[1] = gMapPlaces[read_var(0x1BC8)].y - 4;
                     if (obj->labelY[1] - obj->labelY[0] > -12 && obj->labelY[1] - obj->labelY[0] < 12)
                     {
                         if (obj->labelY[0] < 0x50)
@@ -597,9 +599,9 @@ void window_obj_step(struct PauseMenu *obj)
                 obj->marks[i] = NULL;
             obj->mark = NULL;
             for (j = 0; j < 4; j++)
-                obj->keys[j] = NULL;
+                obj->starPieces[j] = NULL;
             for (k = 0; k < 7; k++)
-                obj->beans[k] = NULL;
+                obj->neonEggs[k] = NULL;
         }
         obj->blendLo = 0;
         obj->blendHi = 4;
@@ -613,7 +615,7 @@ void window_obj_step(struct PauseMenu *obj)
         gSys.palMask = 0;
         obj->packed = menu_gfx_get(0, NULL);
         obj->gfxSize = read_packed_length(obj->packed);
-        obj->work = heap_alloc_block(1, obj->gfxSize, gTagWork);
+        obj->work = heap_alloc_block(1, obj->gfxSize, gHeapTagPauseMenuGfx);
         gRamDecompressRoutine(obj->packed, obj->work);
         obj->packed = menu_gfx_get(gSys.lang + 1, NULL);
         unpack_to(obj->packed, obj->work + 0x1400, 0);
@@ -629,13 +631,13 @@ void window_obj_step(struct PauseMenu *obj)
         obj->task.state = 4;
         break;
     case 4:
-        window_obj_create_sprites(obj);
+        pause_menu_create_sprites(obj);
         obj->task.state = 5;
         break;
     case 5:
     {
-        struct MenuScript *script =
-            owner_create(heap_new(sizeof(struct MenuScript), 0, gTagTmev, 0), 7, gTagTmev);
+        struct MenuScript *script = owner_create(
+            heap_new(sizeof(struct MenuScript), 0, gHeapTagPauseMenuScript, 0), 7, gHeapTagPauseMenuScript);
 
         obj->script = script;
         script->task.parent = &obj->task;
@@ -643,7 +645,7 @@ void window_obj_step(struct PauseMenu *obj)
         obj->textHeap =
             owner_init_entry(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->textMap, 0, 0x7000, 0xF, 0);
         obj->redraw = 3;
-        screen_pending_redraw(obj);
+        pause_texts_redraw(obj);
         if (!test_flag(gGameVars->roomFlags, NULL, 0x225) || obj->mode != 0xFF)
             obj->task.state = 7;
         else
@@ -651,15 +653,15 @@ void window_obj_step(struct PauseMenu *obj)
         break;
     }
     case 6:
-        obj->mapPicture =
-            map_picture_init(heap_new(sizeof(struct MapPicture), 0, gTagTmap, 1), 8, gTagTmap, 0x200, 7);
+        obj->mapPicture = map_picture_init(heap_new(sizeof(struct MapPicture), 0, gHeapTagPauseMenuMap, 1), 8,
+                                           gHeapTagPauseMenuMap, 0x200, 7);
         obj->task.state = 7;
         break;
     case 7:
         obj->vramEnd = 0;
         obj->packed = menu_gfx_get(0xD, NULL);
         obj->mapSize = read_packed_length(obj->packed);
-        obj->work = heap_alloc_block(1, obj->mapSize, gTagWork);
+        obj->work = heap_alloc_block(1, obj->mapSize, gHeapTagPauseMenuGfx);
         gRamDecompressRoutine(obj->packed, obj->work);
         obj->packed = menu_gfx_get(gSys.lang + 0xE, NULL);
         unpack_to(obj->packed, obj->work + 0x3800, 0);
@@ -678,7 +680,7 @@ void window_obj_step(struct PauseMenu *obj)
         s32 i;
         s32 k;
 
-        memcpy(ids, gWindowRowIds, 0x10);
+        memcpy(ids, gPauseMenuMapFiles, 0x10);
         k = 0;
         for (i = 0; i <= 2; i++)
         {
@@ -696,7 +698,7 @@ void window_obj_step(struct PauseMenu *obj)
             u8 *slots = (u8 *)&obj->pageMaps;
             void **slot = (void **)(slots + offset);
 
-            *slot = heap_new_array(0x800, 1, gTagMscr, 1);
+            *slot = heap_new_array(0x800, 1, gHeapTagPauseMenuPage, 1);
             if (i == 10)
             {
                 if (test_flag(gGameVars->roomFlags, NULL, 0x220))
@@ -751,7 +753,7 @@ void window_obj_step(struct PauseMenu *obj)
         obj->redraw = 1;
         if (obj->mode != 0xFF)
         {
-            begin_state_mode(obj->script, (u32)gSelTableA[obj->mode].script0);
+            begin_state_mode(obj->script, (u32)gPauseMenuScripts[obj->mode].script0);
             obj->task.state = 19;
         }
         break;
@@ -759,7 +761,7 @@ void window_obj_step(struct PauseMenu *obj)
         if (obj->pageTitle->flags.bits.hold)
         {
             play_sound(0x64, -1);
-            start_sub_obj_display(obj);
+            pause_fade_in(obj);
             obj->pageTitle->flags.bits.hold = 0;
             obj->waveFlag = 1;
         }
@@ -772,21 +774,21 @@ void window_obj_step(struct PauseMenu *obj)
             obj->waveFlag = 0;
             REG_BUF_WININ = 0x1B;
             REG_BUF_WINOUT = 0x1F;
-            menu_transition_step(obj);
+            pause_transition_step(obj);
             obj->task.state = 16;
         }
         break;
     case 12:
         if (obj->busy != 1)
-            start_sub_obj_display(obj);
+            pause_fade_in(obj);
         obj->task.state = 13;
         break;
     case 13:
-        if (stats_sub_obj_busy(obj) == 0)
+        if (pause_fade_busy(obj) == 0)
             obj->task.state = 16;
         break;
     case 16:
-        switch (screen_helpers_obj_state_step(obj))
+        switch (pause_menu_input(obj))
         {
         case 1:
             break;
@@ -799,15 +801,15 @@ void window_obj_step(struct PauseMenu *obj)
         if (state_mode(obj->script) == 1)
         {
             obj->task.state = 14;
-            begin_state_mode(obj->script, (u32)gSelTableA[obj->mode].script4);
+            begin_state_mode(obj->script, (u32)gPauseMenuScripts[obj->mode].script4);
         }
         break;
     case 20:
-        start_sub_obj(obj);
+        pause_fade_out(obj);
         obj->task.state = 21;
         break;
     case 21:
-        if (stats_sub_obj_busy(obj) == 0)
+        if (pause_fade_busy(obj) == 0)
         {
             if (obj->page == PAUSE_PAGE_GEAR)
             {
@@ -817,10 +819,10 @@ void window_obj_step(struct PauseMenu *obj)
             BG_PALETTE(0)[0] = 0;
             gSys.bgPalDirty = 1;
             gSys.keyMask = obj->savedKeyMask;
-            obj->keySettings->delay = obj->savedKeyDelay;
-            obj->keySettings->interval = obj->savedKeyInterval;
+            obj->keys->delay = obj->savedKeyDelay;
+            obj->keys->interval = obj->savedKeyInterval;
             if (obj != NULL)
-                screen_obj_destroy(obj, 3);
+                pause_menu_destroy(obj, 3);
             task_resume(&room->task);
         }
         break;

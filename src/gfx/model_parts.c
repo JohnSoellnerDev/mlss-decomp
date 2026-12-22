@@ -228,7 +228,7 @@ void menu_palette_give_back(void)
                 if (gWorld->fader->slots[i].rows.bits.row == 13 &&
                     gWorld->fader->slots[i].kind.bits.state != 0)
                 {
-                    menu_entry_refresh(gWorld->fader, i, 0);
+                    palette_anim_stop(gWorld->fader, i, 0);
                     break;
                 }
             }

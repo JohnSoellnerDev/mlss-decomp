@@ -7,5 +7,5 @@
 /* Returns font `index` of the text printer: its glyph sets. */
 u32 **get_font(u32 index)
 {
-    return gDriverParams[index];
+    return gFonts[index];
 }

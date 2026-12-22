@@ -43,7 +43,7 @@ struct BroStats
     u16 hammerScale; /* the same for hammer blows */
     u8 filler2E[0x30 - 0x2E];
     u8 level;
-    /* worn gear: badge (gRowTableC row, or 0xFF), trousers (gRowTable row), accessory (gRowTable8 row) */
+    /* worn gear: badge (gBadgeTable row, or 0xFF), trousers (gPantsTable row), accessory (gAccessoryTable row) */
     u8 gear[3];
     u8 gearStat
         [5]; /* what the worn gear does, as in GearRow.stat1 / stat2: badge's two, trousers' two, accessory's */
@@ -87,14 +87,14 @@ struct Party
     struct PartySpriteRec sprites[2]; /* gPartySpriteRecs points at them */
     u16 coins; /* 9999 max */
     u8 items[0xAA - 0x8A]; /* per gItemTable entry: the amount carried (99 max, 0xFF: never had one) */
-    u8 pieces[0xB2 - 0xAA]; /* per gStringTable12 entry (99 max, 0xFF: never had one) */
-    u8 flagBits[0xBA - 0xB2]; /* one bit per flag reward (give_reward kind 5) */
-    u8 gearCCount[0xF2 - 0xBA]; /* per gRowTableC row (9 max, 0xFF: never had one) */
-    u8 gearCount[0x12A - 0xF2]; /* per gRowTable row */
-    u8 gear8Count[0x13A - 0x12A]; /* per gRowTable8 row */
-    u8 gearCOrder[0x172 - 0x13A]; /* the gRowTableC rows in the order they were got (0xFF: none yet) */
-    u8 gearOrder[0x1AA - 0x172]; /* the gRowTable rows in that order (the bros' worn rows first) */
-    u8 gear8Order[0x1BA - 0x1AA]; /* the gRowTable8 rows in that order */
+    u8 beans[0xB2 - 0xAA]; /* per gBeanTable entry (99 max, 0xFF: never had one) */
+    u8 keyItems[0xBA - 0xB2]; /* one bit per flag reward (give_reward kind 5) */
+    u8 badgeCount[0xF2 - 0xBA]; /* per gBadgeTable row (9 max, 0xFF: never had one) */
+    u8 pantsCount[0x12A - 0xF2]; /* per gPantsTable row */
+    u8 accessoryCount[0x13A - 0x12A]; /* per gAccessoryTable row */
+    u8 badgeOrder[0x172 - 0x13A]; /* the gBadgeTable rows in the order they were got (0xFF: none yet) */
+    u8 pantsOrder[0x1AA - 0x172]; /* the gPantsTable rows in that order (the bros' worn rows first) */
+    u8 accessoryOrder[0x1BA - 0x1AA]; /* the gAccessoryTable rows in that order */
     u8 filler1BA[0x1BC - 0x1BA];
 };
 

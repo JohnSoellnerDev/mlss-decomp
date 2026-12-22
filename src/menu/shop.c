@@ -72,7 +72,7 @@ struct ShopMenu *menu_screen_init(struct ShopMenu *obj, u32 prio, const u8 *tag,
     subTask->vtable = gSubCallbacks;
     obj->child = subTask;
     menuBlock = heap_new(sizeof(struct PaletteFader), 0, gScreenTagMenu, 1);
-    obj->fader = menu_obj_init(menuBlock, 8, gScreenTagMenu, 8);
+    obj->fader = palette_fader_init(menuBlock, 8, gScreenTagMenu, 8);
     obj->spline = spline_path_clear(heap_new(0x10, 0, gScreenTagAnim, 1));
     obj->child->parent = &obj->task;
     obj->fader->task.parent = &obj->task;
@@ -155,7 +155,7 @@ void menu_screen_destroy(struct ShopMenu *obj, u32 mode)
     obj->spline = NULL;
     if (obj->fader != NULL)
     {
-        menu_obj_free(obj->fader, 3);
+        palette_fader_destroy(obj->fader, 3);
     }
     obj->fader = NULL;
     if (obj->child != NULL)
@@ -285,8 +285,8 @@ void menu_screen_state_step(struct ShopMenu *obj)
                         if ((tables.list[obj->shop][j] >> 7) == 1)
                         {
                             obj->gearC[nC] = tables.list[obj->shop][j] & 0x7F;
-                            obj->gearCPrices[nC] = menu_item_value(obj, gRowTableC[obj->gearC[nC]].price4,
-                                                                   gRowTableC[obj->gearC[nC]].indexE, 3, 0);
+                            obj->gearCPrices[nC] = menu_item_value(obj, gBadgeTable[obj->gearC[nC]].price,
+                                                                   gBadgeTable[obj->gearC[nC]].indexE, 3, 0);
                             if (mark)
                                 obj->gearC[nC] |= 0x80;
                             nC++;
@@ -294,9 +294,9 @@ void menu_screen_state_step(struct ShopMenu *obj)
                         else
                         {
                             obj->gear[nB] = tables.list[obj->shop][j] & 0x7F;
-                            obj->gearPrices[nB] = menu_item_value(obj, gRowTable[obj->gear[nB]].price4,
-                                                                  gRowTable[obj->gear[nB]].indexE,
-                                                                  gRowTable[obj->gear[nB]].wearers11, 0);
+                            obj->gearPrices[nB] = menu_item_value(obj, gPantsTable[obj->gear[nB]].price,
+                                                                  gPantsTable[obj->gear[nB]].indexE,
+                                                                  gPantsTable[obj->gear[nB]].wearers, 0);
                             if (mark)
                                 obj->gear[nB] |= 0x80;
                             nB++;
@@ -545,10 +545,10 @@ void menu_screen_state_step(struct ShopMenu *obj)
                 s32 k;
 
                 memcpy(counts, gMenuListCounts, 2);
-                owned[0] = gParty->gearCount;
-                owned[1] = gParty->gearCCount;
-                slots[0] = gParty->gearOrder;
-                slots[1] = gParty->gearCOrder;
+                owned[0] = gParty->pantsCount;
+                owned[1] = gParty->badgeCount;
+                slots[0] = gParty->pantsOrder;
+                slots[1] = gParty->badgeOrder;
                 sprite_set_anim(obj->hand, 6, -1, NULL, 0);
                 sprite_turn_on(obj->hand);
                 if (obj->bro != 0xFF)
@@ -585,7 +585,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
                 gParty->coins -= obj->prices[obj->pick & 0x7F];
                 if (obj->bro != 0xFF)
                 {
-                    char_menu_cell(obj->gearList & 0x7F, obj->entries[obj->pick & 0x7F] & 0x7F, obj->bro, 0);
+                    gear_equip(obj->gearList & 0x7F, obj->entries[obj->pick & 0x7F] & 0x7F, obj->bro, 0);
                     obj->entries[obj->pick & 0x7F] &= 0x7F;
                 }
                 play_sound(0x67, -1);
@@ -644,11 +644,11 @@ void menu_screen_state_step(struct ShopMenu *obj)
 /* The screen that owns a menu (MenuObj.parent14). */
 u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH,
                  u8 flipV);
-u16 *draw_decimal_sprites(u8 flags, u32 value, u16 *oam, s16 x, u16 y, u8 width, s8 palette, s8 spacing);
-u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 force);
-u16 *draw_party_stats_2(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 force);
+u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, s16 x, u16 y, u8 width, s8 palette, s8 spacing);
+u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 force);
+u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 force);
 
-/* The shop's sell list: items, then gRowTable rows, then gRowTableC rows. Without the amount
+/* The shop's sell list: items, then gPantsTable rows, then gBadgeTable rows. Without the amount
  * cursor (bit 7 of pick), A starts it with the amount carried as the most (worn gear left
  * out), B leaves the list (returns 2), Up and Down move the cursor. With the amount cursor, A
  * sells: the coins go up by amount * price (at most 9999) and an entry with none left to sell is
@@ -681,12 +681,12 @@ u8 menu_list_input(struct ShopMenu *obj)
             else if (obj->itemCount <= (obj->pick & 0x7F) &&
                      (obj->pick & 0x7F) < obj->itemCount + obj->gearCount && obj->gearCount != 0)
             {
-                gParty->gearCount[obj->entries[obj->pick & 0x7F]] -= obj->amount;
-                if (gParty->gearCount[obj->entries[obj->pick & 0x7F]] == 0 ||
-                    (gParty->gearCount[obj->entries[obj->pick & 0x7F]] == 2 &&
+                gParty->pantsCount[obj->entries[obj->pick & 0x7F]] -= obj->amount;
+                if (gParty->pantsCount[obj->entries[obj->pick & 0x7F]] == 0 ||
+                    (gParty->pantsCount[obj->entries[obj->pick & 0x7F]] == 2 &&
                      gParty->bros[0].gear[1] == obj->entries[obj->pick & 0x7F] &&
                      gParty->bros[0].gear[1] == gParty->bros[1].gear[1]) ||
-                    (gParty->gearCount[obj->entries[obj->pick & 0x7F]] == 1 &&
+                    (gParty->pantsCount[obj->entries[obj->pick & 0x7F]] == 1 &&
                      (gParty->bros[0].gear[1] == obj->entries[obj->pick & 0x7F] ||
                       gParty->bros[1].gear[1] == obj->entries[obj->pick & 0x7F])))
                     list = 2;
@@ -694,12 +694,12 @@ u8 menu_list_input(struct ShopMenu *obj)
             else if (obj->itemCount + obj->gearCount <= (obj->pick & 0x7F) &&
                      (obj->pick & 0x7F) < obj->count && obj->gearCCount != 0)
             {
-                gParty->gearCCount[obj->entries[obj->pick & 0x7F]] -= obj->amount;
-                if (gParty->gearCCount[obj->entries[obj->pick & 0x7F]] == 0 ||
-                    (gParty->gearCCount[obj->entries[obj->pick & 0x7F]] == 2 &&
+                gParty->badgeCount[obj->entries[obj->pick & 0x7F]] -= obj->amount;
+                if (gParty->badgeCount[obj->entries[obj->pick & 0x7F]] == 0 ||
+                    (gParty->badgeCount[obj->entries[obj->pick & 0x7F]] == 2 &&
                      gParty->bros[0].gear[0] == obj->entries[obj->pick & 0x7F] &&
                      gParty->bros[0].gear[0] == gParty->bros[1].gear[0]) ||
-                    (gParty->gearCCount[obj->entries[obj->pick & 0x7F]] == 1 &&
+                    (gParty->badgeCount[obj->entries[obj->pick & 0x7F]] == 1 &&
                      (gParty->bros[0].gear[0] == obj->entries[obj->pick & 0x7F] ||
                       gParty->bros[1].gear[0] == obj->entries[obj->pick & 0x7F])))
                     list = 3;
@@ -799,7 +799,7 @@ u8 menu_list_input(struct ShopMenu *obj)
         else if (obj->itemCount <= obj->pick && obj->pick < obj->itemCount + obj->gearCount &&
                  obj->gearCount != 0)
         {
-            obj->amountMax = gParty->gearCount[obj->entries[obj->pick]];
+            obj->amountMax = gParty->pantsCount[obj->entries[obj->pick]];
             if (gParty->bros[0].gear[1] == obj->entries[obj->pick])
                 obj->amountMax--;
             if (gParty->bros[1].gear[1] == obj->entries[obj->pick])
@@ -809,7 +809,7 @@ u8 menu_list_input(struct ShopMenu *obj)
         else if (obj->itemCount + obj->gearCount <= obj->pick && obj->pick < obj->count &&
                  obj->gearCCount != 0)
         {
-            obj->amountMax = gParty->gearCCount[obj->entries[obj->pick]];
+            obj->amountMax = gParty->badgeCount[obj->entries[obj->pick]];
             if (gParty->bros[0].gear[0] == obj->entries[obj->pick])
                 obj->amountMax--;
             if (gParty->bros[1].gear[0] == obj->entries[obj->pick])
@@ -996,7 +996,7 @@ u8 menu_amount_input(struct ShopMenu *obj)
     return 0;
 }
 
-/* One step of the gear shop's cursor. gearList picks the list (gRowTable or gRowTableC, Up and
+/* One step of the gear shop's cursor. gearList picks the list (gPantsTable or gBadgeTable, Up and
  * Down, A chooses it, B leaves with 2), pick the entry in it (A chooses one the bros can
  * afford and do not carry nine of yet), broPick the bro who tries it on (Left and Right, A starts
  * the hand's path to him or back when he cannot wear it). L and R switch the tile map shown on
@@ -1007,8 +1007,8 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
     u8 *carried[2];
     u32 chosen;
 
-    carried[0] = gParty->gearCount;
-    carried[1] = gParty->gearCCount;
+    carried[0] = gParty->pantsCount;
+    carried[1] = gParty->badgeCount;
     if (obj->gearList & 0x80)
     {
         if (obj->broPick & 0x80)
@@ -1039,7 +1039,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                 else
                 {
                     u8 bro = obj->broPick & 0x7F;
-                    u8 wearers = gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11;
+                    u8 wearers = gPantsTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers;
 
                     if (bro != (wearers + 1) >> 1)
                     {
@@ -1119,7 +1119,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     }
                 }
                 else if (!room->together && !room->switching &&
-                         (gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11 >> room->leader) & 1)
+                         (gPantsTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers >> room->leader) & 1)
                 {
                     if ((obj->broPick & 0x7F) != 1)
                     {
@@ -1128,7 +1128,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     }
                 }
                 else if ((obj->broPick & 0x7F) !=
-                         (gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11 + 1) >> 1)
+                         (gPantsTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers + 1) >> 1)
                 {
                     obj->broPick++;
                     obj->cursor->x = (obj->broPick & 0x7F) * 62 + 0x18;
@@ -1166,7 +1166,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                 else
                 {
                     if (!room->together && !room->switching && !(obj->gearList & 0x7F) &&
-                        !((gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11 >> room->leader) & 1))
+                        !((gPantsTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers >> room->leader) & 1))
                     {
                         obj->bro = 0xFF;
                         obj->handState = 1;
@@ -1265,12 +1265,12 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     if (obj->gearList & 0x7F)
                     {
                         obj->kind = 3;
-                        obj->index = gRowTableC[obj->entries[obj->pick & 0x7F] & 0x7F].indexE;
+                        obj->index = gBadgeTable[obj->entries[obj->pick & 0x7F] & 0x7F].indexE;
                     }
                     else
                     {
-                        obj->kind = gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11;
-                        obj->index = gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].indexE;
+                        obj->kind = gPantsTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers;
+                        obj->index = gPantsTable[obj->entries[obj->pick & 0x7F] & 0x7F].indexE;
                     }
                     obj->value = menu_item_value(obj, 0, obj->index, obj->kind, 0);
                     obj->redraw = 1;
@@ -1291,12 +1291,12 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     if (obj->gearList & 0x7F)
                     {
                         obj->kind = 3;
-                        obj->index = gRowTableC[obj->entries[obj->pick & 0x7F] & 0x7F].indexE;
+                        obj->index = gBadgeTable[obj->entries[obj->pick & 0x7F] & 0x7F].indexE;
                     }
                     else
                     {
-                        obj->kind = gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11;
-                        obj->index = gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].indexE;
+                        obj->kind = gPantsTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers;
+                        obj->index = gPantsTable[obj->entries[obj->pick & 0x7F] & 0x7F].indexE;
                     }
                     obj->value = menu_item_value(obj, 0, obj->index, obj->kind, 0);
                     obj->redraw = 1;
@@ -1330,12 +1330,12 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
             if (obj->gearList & 0x7F)
             {
                 obj->kind = 3;
-                obj->index = gRowTableC[obj->entries[obj->pick & 0x7F]].indexE;
+                obj->index = gBadgeTable[obj->entries[obj->pick & 0x7F]].indexE;
             }
             else
             {
-                obj->kind = gRowTable[obj->entries[obj->pick & 0x7F]].wearers11;
-                obj->index = gRowTable[obj->entries[obj->pick & 0x7F]].indexE;
+                obj->kind = gPantsTable[obj->entries[obj->pick & 0x7F]].wearers;
+                obj->index = gPantsTable[obj->entries[obj->pick & 0x7F]].indexE;
             }
             obj->value = menu_item_value(obj, 0, obj->index, obj->kind, 0);
             obj->greeting = 0;
@@ -1439,7 +1439,7 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
                 if (obj->gearList & 0x7F)
                     tile = 0x1DA;
                 else
-                    tile = 0x1DA + gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11;
+                    tile = 0x1DA + gPantsTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers;
             }
             else
             {
@@ -1454,8 +1454,8 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
         oam = draw_sprite(oam, 0xA5, 0xD, 0, 1, 1, 0x144, 1, 0, 0, 0);
         if (obj->buying == 0)
         {
-            oam = draw_decimal_sprites(9, UDIV(obj->ids[obj->pick & 0x7F], 4), oam, 0xA8, 8, 3, -1, -1);
-            oam = draw_decimal_sprites(0x12, obj->value, oam, 0xBF, 5, 3, 6, 6);
+            oam = draw_number_sprites(9, UDIV(obj->ids[obj->pick & 0x7F], 4), oam, 0xA8, 8, 3, -1, -1);
+            oam = draw_number_sprites(0x12, obj->value, oam, 0xBF, 5, 3, 6, 6);
             oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, 0xF5, 2, 1, 0, 0);
             oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, 0xF2, 2, 1, 0, 0);
             {
@@ -1473,18 +1473,18 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
         {
             if (obj->shop & 1)
             {
-                oam = draw_decimal_sprites(9,
-                                           (obj->gearList & 0x7F)
-                                               ? gRowTableC[obj->entries[obj->pick & 0x7F] & 0x7F].price4
-                                               : gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].price4,
-                                           oam, 0xA8, 8, 3, -1, -1);
+                oam = draw_number_sprites(9,
+                                          (obj->gearList & 0x7F)
+                                              ? gBadgeTable[obj->entries[obj->pick & 0x7F] & 0x7F].price
+                                              : gPantsTable[obj->entries[obj->pick & 0x7F] & 0x7F].price,
+                                          oam, 0xA8, 8, 3, -1, -1);
             }
             else
             {
-                oam = draw_decimal_sprites(9, gItemTable[obj->entries[obj->pick & 0x7F] & 0x7F].amountA, oam,
-                                           0xA8, 8, 3, -1, -1);
+                oam = draw_number_sprites(9, gItemTable[obj->entries[obj->pick & 0x7F] & 0x7F].amountA, oam,
+                                          0xA8, 8, 3, -1, -1);
             }
-            oam = draw_decimal_sprites(0x12, obj->value, oam, 0xBF, 5, 3, 6, 6);
+            oam = draw_number_sprites(0x12, obj->value, oam, 0xBF, 5, 3, 6, 6);
             oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, 0xF3, 2, 1, 0, 0);
             oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, 0xF2, 2, 1, 0, 0);
             {
@@ -1583,7 +1583,7 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
                     role = 1;
                 else if (item == gParty->bros[1].gear[1])
                     role = 2;
-                rowTile = 0x1DA + gRowTable[item].wearers11;
+                rowTile = 0x1DA + gPantsTable[item].wearers;
             }
             else if (obj->itemCount + obj->gearCount <= idx && idx < obj->count && obj->gearCCount != 0)
             {
@@ -1598,7 +1598,7 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
                     role = 2;
                 rowTile = 0x1DA;
             }
-            oam = draw_decimal_sprites(0x11, obj->prices[idx], oam, 0x88, row * 11 + 0x14, 3, -1, -1);
+            oam = draw_number_sprites(0x11, obj->prices[idx], oam, 0x88, row * 11 + 0x14, 3, -1, -1);
             y = row * 11 + 0x18;
             oam = draw_sprite(oam, 0x1C, y, 0, 0, 0, rowTile, 2, 2, 0, 0);
             if (role == 3)
@@ -1659,9 +1659,9 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
                     else if (item == gParty->bros[1].gear[1])
                         role = 2;
                     price = obj->prices[idx];
-                    icon = 0x1DA + gRowTable[item].wearers11;
+                    icon = 0x1DA + gPantsTable[item].wearers;
                 }
-                oam = draw_decimal_sprites(0x11, price, oam, 0x88, listRow * 11 + 4, 3, -1, -1);
+                oam = draw_number_sprites(0x11, price, oam, 0x88, listRow * 11 + 4, 3, -1, -1);
                 oam = draw_sprite(oam, 0x1C, listRow * 11 + 8, 0, 0, 0, icon, 2, 2, 0, 0);
                 /* Both bros wear it: two markers; one bro: one marker. */
                 if (role == 3)
@@ -1694,7 +1694,7 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
             u8 item = obj->entries[idx] & 0x7F;
             s32 y;
 
-            oam = draw_decimal_sprites(0x11, obj->prices[idx], oam, 0x88, row * 11 + 0x14, 3, -1, -1);
+            oam = draw_number_sprites(0x11, obj->prices[idx], oam, 0x88, row * 11 + 0x14, 3, -1, -1);
             y = row * 11 + 0x18;
             oam = draw_sprite(oam, 0x1C, y, 0, 0, 0, 0x1C8 + gItemTable[item].tile1, 2, 2, 0, 0);
             if (obj->entries[idx] & 0x80)
@@ -1705,7 +1705,7 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
         }
     }
 
-    oam = draw_decimal_sprites(0x10, gParty->coins, oam, 0xC0, 0x48, 4, -1, 7);
+    oam = draw_number_sprites(0x10, gParty->coins, oam, 0xC0, 0x48, 4, -1, 7);
     if (obj->buying != 0)
     {
         if (obj->shop & 1)
@@ -1714,19 +1714,19 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
 
             if (obj->gearList & 0x80)
             {
-                carried[0] = gParty->gearCount;
-                carried[1] = gParty->gearCCount;
+                carried[0] = gParty->pantsCount;
+                carried[1] = gParty->badgeCount;
                 if (obj->gearList & 0x7F)
                     oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0, 0x1DA, 2, 2, 0, 0);
                 else
                     oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0,
-                                      0x1DA + gRowTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers11, 2,
+                                      0x1DA + gPantsTable[obj->entries[obj->pick & 0x7F] & 0x7F].wearers, 2,
                                       2, 0, 0);
                 count = &carried[obj->gearList & 0x7F][obj->entries[obj->pick & 0x7F] & 0x7F];
                 if (*count == 0xFF)
-                    oam = draw_decimal_sprites(9, 0, oam, 0xC0, 0x30, 2, -1, -1);
+                    oam = draw_number_sprites(9, 0, oam, 0xC0, 0x30, 2, -1, -1);
                 else
-                    oam = draw_decimal_sprites(9, *count, oam, 0xC0, 0x30, 2, -1, -1);
+                    oam = draw_number_sprites(9, *count, oam, 0xC0, 0x30, 2, -1, -1);
             }
         }
         else
@@ -1734,10 +1734,10 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
             oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0,
                               0x1C8 + gItemTable[obj->entries[obj->pick & 0x7F] & 0x7F].tile1, 2, 2, 0, 0);
             if (gParty->items[obj->entries[obj->pick & 0x7F] & 0x7F] == 0xFF)
-                oam = draw_decimal_sprites(9, 0, oam, 0xC0, 0x30, 2, -1, -1);
+                oam = draw_number_sprites(9, 0, oam, 0xC0, 0x30, 2, -1, -1);
             else
-                oam = draw_decimal_sprites(9, gParty->items[obj->entries[obj->pick & 0x7F] & 0x7F], oam, 0xC0,
-                                           0x30, 2, -1, -1);
+                oam = draw_number_sprites(9, gParty->items[obj->entries[obj->pick & 0x7F] & 0x7F], oam, 0xC0,
+                                          0x30, 2, -1, -1);
         }
     }
     else
@@ -1752,24 +1752,24 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
         else if (obj->itemCount <= (obj->pick & 0x7F) &&
                  (obj->pick & 0x7F) < obj->itemCount + obj->gearCount && obj->gearCount != 0)
         {
-            tailTile = 0x1DA + gRowTable[item].wearers11;
-            carriedCount = gParty->gearCount[item];
+            tailTile = 0x1DA + gPantsTable[item].wearers;
+            carriedCount = gParty->pantsCount[item];
         }
         else if (obj->itemCount + obj->gearCount <= (obj->pick & 0x7F) && (obj->pick & 0x7F) < obj->count &&
                  obj->gearCCount != 0)
         {
             tailTile = 0x1DA;
-            carriedCount = gParty->gearCCount[item];
+            carriedCount = gParty->badgeCount[item];
         }
         oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0, tailTile, 2, 2, 0, 0);
-        oam = draw_decimal_sprites(9, carriedCount, oam, 0xC0, 0x30, 2, -1, -1);
+        oam = draw_number_sprites(9, carriedCount, oam, 0xC0, 0x30, 2, -1, -1);
     }
 
     if (obj->pick & 0x80)
     {
         if (!(obj->shop & 1) || obj->buying == 0)
         {
-            oam = draw_decimal_sprites(9, obj->amount, oam, 0x9C, 0x68, 3, -1, -1);
+            oam = draw_number_sprites(9, obj->amount, oam, 0x9C, 0x68, 3, -1, -1);
             oam = draw_sprite(oam, 0xB3, 0x6D, 0, 0, 0, 0x4C, 1, 0, 0, 0);
             if (obj->amountMax > 1)
             {
@@ -1779,9 +1779,9 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
                     oam = draw_sprite(oam, 0xA4, 0x64 + n * 0x13, 0, 0, 0, 0x67, 0, 2, 0, n);
             }
             if (obj->buying == 0)
-                oam = draw_decimal_sprites(8, obj->price * obj->amount, oam, 0xBB, 0x68, 4, -1, -1);
+                oam = draw_number_sprites(8, obj->price * obj->amount, oam, 0xBB, 0x68, 4, -1, -1);
             else
-                oam = draw_decimal_sprites(8, obj->price * obj->amount, oam, 0xBB, 0x68, 4, -1, -1);
+                oam = draw_number_sprites(8, obj->price * obj->amount, oam, 0xBB, 0x68, 4, -1, -1);
         }
     }
     if (obj->buying == 0)
@@ -1800,9 +1800,9 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
                     oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
                     oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
                     oam =
-                        draw_decimal_sprites(9, gParty->bros[obj->gearMap].maxHp, oam, 0x28, 0x64, 3, -1, -1);
-                    oam = draw_decimal_sprites(9, gParty->bros[obj->gearMap].def, oam, 0x90, 0x64, 3, -1, -1);
-                    oam = draw_party_stats(oam, obj->gearMap, worn[obj->gearList & 0x7F],
+                        draw_number_sprites(9, gParty->bros[obj->gearMap].maxHp, oam, 0x28, 0x64, 3, -1, -1);
+                    oam = draw_number_sprites(9, gParty->bros[obj->gearMap].def, oam, 0x90, 0x64, 3, -1, -1);
+                    oam = draw_pants_stats(oam, obj->gearMap, worn[obj->gearList & 0x7F],
                                            obj->entries[obj->pick & 0x7F] & 0x7F, 1);
                 }
                 else if ((obj->gearList & 0x7F) == 1)
@@ -1810,10 +1810,10 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
                     oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC8, 2, 2, 0, 0);
                     oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD0, 2, 2, 0, 0);
                     oam =
-                        draw_decimal_sprites(9, gParty->bros[obj->gearMap].maxBp, oam, 0x28, 0x64, 3, -1, -1);
-                    oam = draw_decimal_sprites(9, gParty->bros[obj->gearMap].pow, oam, 0x90, 0x64, 3, -1, -1);
-                    oam = draw_party_stats_2(oam, obj->gearMap, worn[obj->gearList & 0x7F],
-                                             obj->entries[obj->pick & 0x7F] & 0x7F, 1);
+                        draw_number_sprites(9, gParty->bros[obj->gearMap].maxBp, oam, 0x28, 0x64, 3, -1, -1);
+                    oam = draw_number_sprites(9, gParty->bros[obj->gearMap].pow, oam, 0x90, 0x64, 3, -1, -1);
+                    oam = draw_badge_stats(oam, obj->gearMap, worn[obj->gearList & 0x7F],
+                                           obj->entries[obj->pick & 0x7F] & 0x7F, 1);
                 }
             }
             oam = draw_sprite(oam, 0x1C, 0x46, 0, 0, 1, 0x14E, 1, 0, 0, 0);

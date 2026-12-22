@@ -7,12 +7,12 @@ struct PauseMenu;
 
 /* Cursor and reel state machines of the list and character menus, and the save window's sprites. */
 
-u8 screen_helpers_obj_state_step(struct PauseMenu *obj);
-u8 menu_cursor_state0(struct PauseMenu *obj);
-u8 menu_reel_state1(struct PauseMenu *obj);
-u8 char_menu_cursor_step(struct PauseMenu *obj);
-u32 obj_sprite_state_step(struct PauseMenu *obj);
-s32 obj_sprite_refresh(struct PauseMenu *obj);
-void window_obj_create_sprites(struct PauseMenu *obj);
+u8 pause_menu_input(struct PauseMenu *obj);
+u8 pause_overview_input(struct PauseMenu *obj);
+u8 pause_items_input(struct PauseMenu *obj);
+u8 pause_gear_input(struct PauseMenu *obj);
+u32 pause_status_input(struct PauseMenu *obj);
+s32 pause_map_input(struct PauseMenu *obj);
+void pause_menu_create_sprites(struct PauseMenu *obj);
 
 #endif /* GUARD_MENU_MENU_CURSOR_H */

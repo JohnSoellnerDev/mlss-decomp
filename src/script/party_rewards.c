@@ -16,7 +16,7 @@ extern const struct BroStats gPartyDefaultRecords[];
 /*
  * Resets the party block for a new game: copies both members' default
  * records (0x1E halfwords each), and for each member who wears something
- * (gear[1], bit 7 clear) takes two stats from its gRowTable row and recalculates
+ * (gear[1], bit 7 clear) takes two stats from its gPantsTable row and recalculates
  * the member's stats. Then clears the sprite records (gPartySpriteRecs), marks
  * every slot of the party's tables empty (0xFF, flagBits zero), and puts one of
  * each member's gear into gearCount and first in gearOrder.
@@ -30,7 +30,7 @@ void init_party_state(void)
         CpuCopy16(&gPartyDefaultRecords[i], &gParty->bros[i], 0x3C);
     if (!(gParty->bros[0].gear[1] & 0x80))
     {
-        const struct GearRow *rowTable = gRowTable;
+        const struct GearRow *rowTable = gPantsTable;
 
         gParty->bros[0].gearStat[2] = rowTable[gParty->bros[0].gear[1]].stat1;
         gParty->bros[0].gearStat[3] = rowTable[gParty->bros[0].gear[1]].stat2;
@@ -38,7 +38,7 @@ void init_party_state(void)
     }
     if (!(gParty->bros[1].gear[1] & 0x80))
     {
-        const struct GearRow *rowTable = gRowTable;
+        const struct GearRow *rowTable = gPantsTable;
 
         gParty->bros[1].gearStat[2] = rowTable[gParty->bros[1].gear[1]].stat1;
         gParty->bros[1].gearStat[3] = rowTable[gParty->bros[1].gear[1]].stat2;
@@ -55,27 +55,27 @@ void init_party_state(void)
     for (i = 0; i < 0x20; i++)
         gParty->items[i] |= 0xFF;
     for (i = 0; i < 8; i++)
-        gParty->flagBits[i] = 0;
+        gParty->keyItems[i] = 0;
     for (i = 0; i < 8; i++)
-        gParty->pieces[i] |= 0xFF;
+        gParty->beans[i] |= 0xFF;
     for (i = 0; i < 0x38; i++)
-        gParty->gearCCount[i] |= 0xFF;
+        gParty->badgeCount[i] |= 0xFF;
     for (i = 0; i < 0x38; i++)
-        gParty->gearCount[i] |= 0xFF;
+        gParty->pantsCount[i] |= 0xFF;
     for (i = 0; i < 0x10; i++)
-        gParty->gear8Count[i] |= 0xFF;
+        gParty->accessoryCount[i] |= 0xFF;
     for (i = 0; i < 0x38; i++)
-        gParty->gearCOrder[i] |= 0xFF;
+        gParty->badgeOrder[i] |= 0xFF;
     for (i = 0; i < 0x38; i++)
-        gParty->gearOrder[i] |= 0xFF;
+        gParty->pantsOrder[i] |= 0xFF;
     for (i = 0; i < 0x10; i++)
-        gParty->gear8Order[i] |= 0xFF;
+        gParty->accessoryOrder[i] |= 0xFF;
 
     /* the members' own ids are flagged and listed first */
-    gParty->gearCount[gParty->bros[0].gear[1]] = 1;
-    gParty->gearCount[gParty->bros[1].gear[1]] = 1;
-    gParty->gearOrder[0] = gParty->bros[0].gear[1];
-    gParty->gearOrder[1] = gParty->bros[1].gear[1];
+    gParty->pantsCount[gParty->bros[0].gear[1]] = 1;
+    gParty->pantsCount[gParty->bros[1].gear[1]] = 1;
+    gParty->pantsOrder[0] = gParty->bros[0].gear[1];
+    gParty->pantsOrder[1] = gParty->bros[1].gear[1];
     start_play_time(0);
 }
 
@@ -121,17 +121,17 @@ u32 give_reward(u8 kind, u8 id, u8 amount)
     case 2:
         for (idx = 0; idx < 0x2E; idx++)
         {
-            slot = gParty->gearOrder[idx];
+            slot = gParty->pantsOrder[idx];
             if (slot == 0xFF || slot == id)
             {
                 if (slot == 0xFF)
                 {
-                    gParty->gearOrder[idx] = id;
-                    gParty->gearCount[id] = 0;
+                    gParty->pantsOrder[idx] = id;
+                    gParty->pantsCount[id] = 0;
                 }
-                gParty->gearCount[id] += amount;
-                if (gParty->gearCount[id] > 9)
-                    gParty->gearCount[id] = 9;
+                gParty->pantsCount[id] += amount;
+                if (gParty->pantsCount[id] > 9)
+                    gParty->pantsCount[id] = 9;
                 result = 1;
                 break;
             }
@@ -140,17 +140,17 @@ u32 give_reward(u8 kind, u8 id, u8 amount)
     case 1:
         for (idx = 0; idx < 0x2C; idx++)
         {
-            slot = gParty->gearCOrder[idx];
+            slot = gParty->badgeOrder[idx];
             if (slot == 0xFF || slot == id)
             {
                 if (slot == 0xFF)
                 {
-                    gParty->gearCOrder[idx] = id;
-                    gParty->gearCCount[id] = 0;
+                    gParty->badgeOrder[idx] = id;
+                    gParty->badgeCount[id] = 0;
                 }
-                gParty->gearCCount[id] += amount;
-                if (gParty->gearCCount[id] > 9)
-                    gParty->gearCCount[id] = 9;
+                gParty->badgeCount[id] += amount;
+                if (gParty->badgeCount[id] > 9)
+                    gParty->badgeCount[id] = 9;
                 result = 1;
                 break;
             }
@@ -159,17 +159,17 @@ u32 give_reward(u8 kind, u8 id, u8 amount)
     case 6:
         for (idx = 0; idx < 7; idx++)
         {
-            slot = gParty->gear8Order[idx];
+            slot = gParty->accessoryOrder[idx];
             if (slot == 0xFF || slot == id)
             {
                 if (slot == 0xFF)
                 {
-                    gParty->gear8Order[idx] = id;
-                    gParty->gear8Count[id] = 0;
+                    gParty->accessoryOrder[idx] = id;
+                    gParty->accessoryCount[id] = 0;
                 }
-                gParty->gear8Count[id] += amount;
-                if (gParty->gear8Count[id] > 9)
-                    gParty->gear8Count[id] = 9;
+                gParty->accessoryCount[id] += amount;
+                if (gParty->accessoryCount[id] > 9)
+                    gParty->accessoryCount[id] = 9;
                 result = 1;
                 break;
             }
@@ -187,18 +187,18 @@ u32 give_reward(u8 kind, u8 id, u8 amount)
         result = 1;
         break;
     case 5:
-        if (gParty->flagBits[id >> 8] >> UMOD(id, 8))
+        if (gParty->keyItems[id >> 8] >> UMOD(id, 8))
             break;
-        gParty->flagBits[id >> 8] |= 1 << UMOD(id, 8);
+        gParty->keyItems[id >> 8] |= 1 << UMOD(id, 8);
         result = 1;
         break;
     case 3:
-        if (gParty->pieces[id] == 0xFF)
-            gParty->pieces[id] = 0;
-        gParty->pieces[id] += amount;
-        if (gParty->pieces[id] > 99)
+        if (gParty->beans[id] == 0xFF)
+            gParty->beans[id] = 0;
+        gParty->beans[id] += amount;
+        if (gParty->beans[id] > 99)
         {
-            gParty->pieces[id] = 99;
+            gParty->beans[id] = 99;
             break;
         }
         result = 1;
@@ -208,7 +208,7 @@ u32 give_reward(u8 kind, u8 id, u8 amount)
 }
 
 /* Recomputes one hero's stats from their base values plus the stat bonuses of the two worn gear rows
-   (gRowTable and gRowTableC; 0xFF means none). Bonus kinds 0x64-0x67 raise max HP, max BP and the
+   (gPantsTable and gBadgeTable; 0xFF means none). Bonus kinds 0x64-0x67 raise max HP, max BP and the
    unk1C and unk24 stats, each capped at 999; current HP and BP are then clamped to the new maxima. */
 void recalc_char_stats(u8 heroIdx)
 {
@@ -216,24 +216,24 @@ void recalc_char_stats(u8 heroIdx)
     u16 bonusAmount[4];
     s32 i;
 
-    bonusKind[0] = gRowTable[gParty->bros[heroIdx].gear[1]].stat1;
-    bonusKind[1] = gRowTable[gParty->bros[heroIdx].gear[1]].stat2;
+    bonusKind[0] = gPantsTable[gParty->bros[heroIdx].gear[1]].stat1;
+    bonusKind[1] = gPantsTable[gParty->bros[heroIdx].gear[1]].stat2;
     if (gParty->bros[heroIdx].gear[0] != 0xFF)
     {
-        bonusKind[2] = gRowTableC[gParty->bros[heroIdx].gear[0]].stat1;
-        bonusKind[3] = gRowTableC[gParty->bros[heroIdx].gear[0]].stat2;
+        bonusKind[2] = gBadgeTable[gParty->bros[heroIdx].gear[0]].stat1;
+        bonusKind[3] = gBadgeTable[gParty->bros[heroIdx].gear[0]].stat2;
     }
     else
     {
         bonusKind[2] = 0xFF;
         bonusKind[3] = 0xFF;
     }
-    bonusAmount[0] = gRowTable[gParty->bros[heroIdx].gear[1]].amount1;
-    bonusAmount[1] = gRowTable[gParty->bros[heroIdx].gear[1]].amount2;
+    bonusAmount[0] = gPantsTable[gParty->bros[heroIdx].gear[1]].amount1;
+    bonusAmount[1] = gPantsTable[gParty->bros[heroIdx].gear[1]].amount2;
     if (gParty->bros[heroIdx].gear[0] != 0xFF)
     {
-        bonusAmount[2] = gRowTableC[gParty->bros[heroIdx].gear[0]].amount1;
-        bonusAmount[3] = gRowTableC[gParty->bros[heroIdx].gear[0]].amount2;
+        bonusAmount[2] = gBadgeTable[gParty->bros[heroIdx].gear[0]].amount1;
+        bonusAmount[3] = gBadgeTable[gParty->bros[heroIdx].gear[0]].amount2;
     }
     else
     {

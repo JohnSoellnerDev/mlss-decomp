@@ -16,7 +16,7 @@
 /* Party overview screen: the play time (hours:minutes:seconds from the frame counter, or 99:59 once it is
  * too big), the three party members' HP, BP and portraits, and the list of stored items, all as OAM
  * sprites. Returns the next free OAM index. */
-u16 *draw_party_overview(struct PauseMenu *screen, u16 *oam)
+u16 *pause_overview_draw(struct PauseMenu *screen, u16 *oam)
 {
     u16 tiles[2] = { gPartySpriteRecs[0].hud ? 0x270 : 0x110, gPartySpriteRecs[1].hud ? 0x270 : 0x110 };
     u8 pals[2] = { gPartySpriteRecs[0].hud ? 7 : 6, gPartySpriteRecs[1].hud ? 7 : 6 };
@@ -31,12 +31,12 @@ u16 *draw_party_overview(struct PauseMenu *screen, u16 *oam)
 
     if (screen->waveFlag != 0)
         oam = draw_bro_levels(screen, oam);
-    oam = draw_decimal_sprites(0x10, gParty->coins, oam, 0x6C, 8, 4, -1, 7);
+    oam = draw_number_sprites(0x10, gParty->coins, oam, 0x6C, 8, 4, -1, 7);
     frames = gSys.playTime;
     if (frames > 0x014988F0)
     {
-        oam = draw_decimal_sprites(2, 99, oam, 0x9E, 8, 2, -1, 6);
-        oam = draw_decimal_sprites(2, 59, oam, 0xAC, 8, 2, -1, 6);
+        oam = draw_number_sprites(2, 99, oam, 0x9E, 8, 2, -1, 6);
+        oam = draw_number_sprites(2, 59, oam, 0xAC, 8, 2, -1, 6);
     }
     else
     {
@@ -48,10 +48,10 @@ u16 *draw_party_overview(struct PauseMenu *screen, u16 *oam)
             value = MOD(time, i != 0 ? 99 : 60);
             if (DIV(value, 10) == 0)
             {
-                oam = draw_decimal_sprites(2, 0, oam, (u16)(0xAC - i * 14), 8, 1, -1, -1);
+                oam = draw_number_sprites(2, 0, oam, (u16)(0xAC - i * 14), 8, 1, -1, -1);
                 digitX = 0xB2;
             }
-            oam = draw_decimal_sprites(2, value, oam, (u16)(digitX - i * 14), 8, 2, -1, 6);
+            oam = draw_number_sprites(2, value, oam, (u16)(digitX - i * 14), 8, 2, -1, 6);
         }
     }
     oam = draw_sprite(oam, 0xA9, 8, 0, 2, 0, 0x4A, 2, 1, 0, 0);
@@ -77,15 +77,15 @@ u16 *draw_party_overview(struct PauseMenu *screen, u16 *oam)
 
         for (member = 0; member <= 1; member++)
         {
-            oam = draw_decimal_sprites(8, gParty->bros[member].hp, oam, (u16)(0xA0 - member * 0x60), 0x50, 3,
-                                       -1, -1);
-            oam = draw_decimal_sprites(8, gParty->bros[member].maxHp, oam, (u16)(0xC0 - member * 0x60), 0x54,
-                                       3, -1, -1);
+            oam = draw_number_sprites(8, gParty->bros[member].hp, oam, (u16)(0xA0 - member * 0x60), 0x50, 3,
+                                      -1, -1);
+            oam = draw_number_sprites(8, gParty->bros[member].maxHp, oam, (u16)(0xC0 - member * 0x60), 0x54,
+                                      3, -1, -1);
             oam = draw_sprite(oam, 0xB9 - member * 0x60, 0x58, 0, 0, 0, 0x49, 1, 0, 0, 0);
-            oam = draw_decimal_sprites(8, gParty->bros[member].bp, oam, (u16)(0xA0 - member * 0x60), 0x68, 3,
-                                       -1, -1);
-            oam = draw_decimal_sprites(8, gParty->bros[member].maxBp, oam, (u16)(0xC0 - member * 0x60), 0x6C,
-                                       3, -1, -1);
+            oam = draw_number_sprites(8, gParty->bros[member].bp, oam, (u16)(0xA0 - member * 0x60), 0x68, 3,
+                                      -1, -1);
+            oam = draw_number_sprites(8, gParty->bros[member].maxBp, oam, (u16)(0xC0 - member * 0x60), 0x6C,
+                                      3, -1, -1);
             oam = draw_sprite(oam, 0xB9 - member * 0x60, 0x70, 0, 0, 0, 0x49, 1, 0, 0, 0);
             oam = draw_sprite(oam, 0xBC - member * 0x60, 0x2C, 0, 0, 2, (u16)(tiles[member] + 0x20), 3,
                               pals[member], 0, 0);
@@ -98,14 +98,14 @@ u16 *draw_party_overview(struct PauseMenu *screen, u16 *oam)
     return oam;
 }
 
-extern const u16 gListRowTileTable[];
-extern const u16 gMaxValueTable[];
+extern const u16 gStatLabelTiles[];
+extern const u16 gStatMaxima[];
 
 /* Draws the list window's cursor column and the two bros below it: the icons of the slot under the
  * cursor (scrolling through slotCount entries from slots - slotShift), the cursor and the slot
  * markers, then for each bro either HP and BP or, for an item of kind 4-9 or 10 in slot 0, the
  * stat it raises with its new value, and the bro's two portrait sprites. */
-u16 *draw_cursor_row(struct PauseMenu *obj, u16 *oam)
+u16 *pause_items_draw(struct PauseMenu *obj, u16 *oam)
 {
     u16 tileBases[2] = { gPartySpriteRecs[0].hud != 0 ? 0x270 : 0x110,
                          gPartySpriteRecs[1].hud != 0 ? 0x270 : 0x110 };
@@ -134,7 +134,7 @@ u16 *draw_cursor_row(struct PauseMenu *obj, u16 *oam)
             u32 tile;
 
             if (obj->itemList != 0)
-                tile = obj->pieces[idx];
+                tile = obj->beans[idx];
             else
                 tile = obj->items[idx];
             if (obj->itemList != 0)
@@ -166,46 +166,46 @@ u16 *draw_cursor_row(struct PauseMenu *obj, u16 *oam)
                        gParty->bros[member].pow,       gParty->bros[member].def };
         u16 max[6];
 
-        memcpy(max, gMaxValueTable, sizeof max);
+        memcpy(max, gStatMaxima, sizeof max);
         if (obj->itemList == 0 && gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind > 3 &&
             gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind <= 9)
         {
             u8 stat = row->kind - 4;
 
-            oam = draw_decimal_sprites(0x11, cur[stat], oam, (u16)(0xA8 - member * 0x70), 0x6C, 3, -1, -1);
+            oam = draw_number_sprites(0x11, cur[stat], oam, (u16)(0xA8 - member * 0x70), 0x6C, 3, -1, -1);
             if (cur[stat] <= max[stat])
             {
                 if (cur[stat] + row->amount >= max[stat])
                     oam =
-                        draw_decimal_sprites(0, max[stat], oam, (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
+                        draw_number_sprites(0, max[stat], oam, (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
                 else
-                    oam = draw_decimal_sprites(0, cur[stat] + row->amount, oam, (u16)(0xC8 - member * 0x70),
-                                               0x6C, 3, -1, -1);
+                    oam = draw_number_sprites(0, cur[stat] + row->amount, oam, (u16)(0xC8 - member * 0x70),
+                                              0x6C, 3, -1, -1);
                 oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
             }
         }
         else if (obj->itemList == 0 && gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind == 10)
         {
-            oam = draw_decimal_sprites(0x11, cur[obj->reelStat], oam, (u16)(0xA8 - member * 0x70), 0x6C, 3,
-                                       -1, -1);
+            oam = draw_number_sprites(0x11, cur[obj->reelStat], oam, (u16)(0xA8 - member * 0x70), 0x6C, 3, -1,
+                                      -1);
             if (cur[obj->reelStat] != max[obj->reelStat])
             {
-                oam = draw_decimal_sprites(0, cur[obj->reelStat] + row->amount, oam,
-                                           (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
+                oam = draw_number_sprites(0, cur[obj->reelStat] + row->amount, oam,
+                                          (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
                 oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
             }
         }
         else
         {
-            oam = draw_decimal_sprites(0x10, gParty->bros[member].hp, oam, (u16)(0xA8 - member * 0x70), 0x64,
-                                       3, -1, -1);
-            oam = draw_decimal_sprites(1, gParty->bros[member].maxHp, oam, (u16)(0xC8 - member * 0x70), 0x64,
-                                       3, -1, -1);
+            oam = draw_number_sprites(0x10, gParty->bros[member].hp, oam, (u16)(0xA8 - member * 0x70), 0x64,
+                                      3, -1, -1);
+            oam = draw_number_sprites(1, gParty->bros[member].maxHp, oam, (u16)(0xC8 - member * 0x70), 0x64,
+                                      3, -1, -1);
             oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x6C, 0, 0, 0, 0x49, 1, 0, 0, 0);
-            oam = draw_decimal_sprites(0x10, gParty->bros[member].bp, oam, (u16)(0xA8 - member * 0x70), 0x74,
-                                       3, -1, -1);
-            oam = draw_decimal_sprites(1, gParty->bros[member].maxBp, oam, (u16)(0xC8 - member * 0x70), 0x74,
-                                       3, -1, -1);
+            oam = draw_number_sprites(0x10, gParty->bros[member].bp, oam, (u16)(0xA8 - member * 0x70), 0x74,
+                                      3, -1, -1);
+            oam = draw_number_sprites(1, gParty->bros[member].maxBp, oam, (u16)(0xC8 - member * 0x70), 0x74,
+                                      3, -1, -1);
             oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x7C, 0, 0, 0, 0x49, 1, 0, 0, 0);
         }
         oam = draw_sprite(oam, 0x78 - member * 0x70, 0x58, 0, 0, 2, (u16)(tileBases[member] + 0x20), 3,
@@ -219,14 +219,14 @@ u16 *draw_cursor_row(struct PauseMenu *obj, u16 *oam)
 /* Draws the two rows of the list window: the row of the item under the cursor gets one wide
  * sprite (its tile picked by the item kind, kinds 4-9, or by pickedStat for kind 10), any other
  * row the two default sprites. The rows sit 0x70 pixels apart. */
-u16 *obj_draw_list(struct PauseMenu *obj, u16 *oam)
+u16 *pause_items_draw_labels(struct PauseMenu *obj, u16 *oam)
 {
     u16 tiles[6];
     s32 i;
 
     for (i = 0; i < 2; i++)
     {
-        memcpy(tiles, gListRowTileTable, sizeof tiles);
+        memcpy(tiles, gStatLabelTiles, sizeof tiles);
         if (obj->itemList == 0 && gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind > 3 &&
             gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind <= 9)
         {

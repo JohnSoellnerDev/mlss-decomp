@@ -1848,7 +1848,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
             {
                 colour = 0;
             }
-            display_start_fade(fader, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
+            palette_fade_start(fader, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
         }
         else
         {

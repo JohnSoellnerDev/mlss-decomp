@@ -223,7 +223,7 @@ void room_destroy(struct Room *obj, u32 flags)
     struct Task *entryTask;
 
     obj->task.vtable = gRoomClass;
-    DESTROY(obj->fader, menu_obj_free)
+    DESTROY(obj->fader, palette_fader_destroy)
     DESTROY(obj->oamTask, task_remove)
     entryTask = obj->entryTask;
     if (entryTask != NULL)
@@ -449,8 +449,9 @@ void room_step(struct Room *obj)
         gSys.palMask = 0;
         if (obj->map != NULL)
             task_pause(&obj->map->task);
-        STORE_NEW(obj->fader, menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagRoomFader, 0), 8,
-                                            gHeapTagRoomFader, 8));
+        STORE_NEW(obj->fader,
+                  palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagRoomFader, 0), 8,
+                                     gHeapTagRoomFader, 8));
         task_pause(&obj->fader->task);
         obj->task.state = ROOM_LOAD_MAP;
         break;

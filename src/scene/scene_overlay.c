@@ -168,7 +168,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
     CpuFastCopy(gfx, (void *)0x06010000, read_packed_length(gGameOverTextEnEs));
     src = menu_gfx_get(6, NULL);
     gRamDecompressRoutine(src, gfx);
-    refresh_hud_tiles(gfx);
+    label_tiles_unpack(gfx);
     CpuFastCopy(gfx, (void *)0x06010400, read_packed_length(src));
     gUnpackMode = NULL;
     if (gfx != NULL)
@@ -245,7 +245,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
         obj->signs[j]->flags.byte |= 0x10; /* hold */
     }
     obj->textDriver = heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gTagBbwf, 1);
-    text_printer_init(obj->textDriver, gDriverParams);
+    text_printer_init(obj->textDriver, gFonts);
     obj->printer = heap_new(sizeof(struct TextPrinter), 0, gTagBbwi, 1);
     obj->canvasBuf = heap_new_array(0x201F, 1, gTagBbww, 1);
     obj->canvas = (void *)(((u32)obj->canvasBuf + 0x1F) & 0xFFFFFFE0);
@@ -602,12 +602,12 @@ void textbox_draw_oam(struct Task *task)
     hud = screen->hud;
     if (screen->flags.bits.showsParty)
         hud = &screen->hud[2];
-    oam = draw_level_boxes(oam, party->bros[0].level, party->bros[1].level, 0);
+    oam = draw_file_levels(oam, party->bros[0].level, party->bros[1].level, 0);
     seconds = UDIV(playTime, 60 * 60);
-    oam = text_sprites_b(oam, UDIV(seconds, 60), UMOD(seconds, 60), party->coins);
+    oam = draw_coins_and_time(oam, UDIV(seconds, 60), UMOD(seconds, 60), party->coins);
     sprites_draw();
     WRITE_OAM_NODES(oam);
-    oam = draw_member_status(oam, hud[0], hud[1]);
+    oam = draw_file_portraits(oam, hud[0], hud[1]);
     gSys.oamCur = oam;
 }
 

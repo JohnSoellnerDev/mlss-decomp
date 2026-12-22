@@ -792,8 +792,8 @@ u32 cmd_place_object(struct MenuScript *owner, struct ScriptThread *thread, u32 
     struct Sprite *sprite;
 
     slot_load_object(owner, args[0]);
-    ensure_tween_sprite(SCRIPT_SCREEN(owner), args[0], args[1]);
-    set_tween_anim(SCRIPT_SCREEN(owner), args[0], args[2], 0);
+    tween_set_sprite(SCRIPT_SCREEN(owner), args[0], args[1]);
+    tween_set_anim(SCRIPT_SCREEN(owner), args[0], args[2], 0);
     slot_store_object(owner, args[0]);
     sprite = SCRIPT_SCREEN(owner)->tweens[args[0]].sprite;
     sprite->flags.bits.hold = 0;
@@ -936,12 +936,12 @@ u32 cmd_aux_entry(struct MenuScript *owner, void *unused, u32 *data)
     return 1;
 }
 
-// Script command: waits until the list's object is busy (stats_sub_obj_busy nonzero). Then it copies cmd[5]
+// Script command: waits until the list's object is busy (pause_fade_busy nonzero). Then it copies cmd[5]
 // into
 // cmd[0] and returns 0 (done). Until then it returns 1 so the script keeps waiting.
 u32 cmd_latch_when_ready(struct MenuScript *owner, struct ScriptThread *thread)
 {
-    if (stats_sub_obj_busy(SCRIPT_SCREEN(owner)) != 0)
+    if (pause_fade_busy(SCRIPT_SCREEN(owner)) != 0)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -950,22 +950,22 @@ u32 cmd_latch_when_ready(struct MenuScript *owner, struct ScriptThread *thread)
 }
 
 /* Script command: bit 0 of args[0] picks the variant that starts the owner's list: set runs
-   start_sub_obj, clear runs start_sub_obj_display. Always returns 1. */
+   pause_fade_out, clear runs pause_fade_in. Always returns 1. */
 u32 cmd_list_toggle(struct MenuScript *owner, void *unused, u32 *args)
 {
     if (*args & 1)
-        start_sub_obj(SCRIPT_SCREEN(owner));
+        pause_fade_out(SCRIPT_SCREEN(owner));
     else
-        start_sub_obj_display(SCRIPT_SCREEN(owner));
+        pause_fade_in(SCRIPT_SCREEN(owner));
     return 1;
 }
 
-/* Command handler. If the owner's list check (stub_return_0, a placeholder that returns 0)
+/* Command handler. If the owner's list check (pause_menu_return_0, a placeholder that returns 0)
  * isn't 1, copies cmd[5] into cmd[0] and returns 0. Otherwise sets the owner state's mode9A1
  * to 2 and returns 1. */
 u32 cmd_set_mode2_or_latch(struct MenuScript *owner, struct ScriptThread *thread)
 {
-    if (stub_return_0(SCRIPT_SCREEN(owner)) != 1)
+    if (pause_menu_return_0(SCRIPT_SCREEN(owner)) != 1)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -998,10 +998,10 @@ u32 cmd_list_mode(struct MenuScript *owner, void *unused, u32 *args)
     switch (*args)
     {
     case 0:
-        release_obj_slots(SCRIPT_SCREEN(owner));
+        pause_cursor_hide(SCRIPT_SCREEN(owner));
         break;
     case 1:
-        update_sprite_obj(SCRIPT_SCREEN(owner));
+        pause_cursor_show(SCRIPT_SCREEN(owner));
         break;
     }
     return 1;
@@ -1055,7 +1055,7 @@ u32 cmd_push_handle(struct MenuScript *owner, void *unused, u32 *args)
  * flag. Returns 1. */
 u32 cmd_set_object_flags_list(struct MenuScript *owner, void *unused, u32 *cmd)
 {
-    set_tween_anim(SCRIPT_SCREEN(owner), cmd[0], SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite->animCount,
+    tween_set_anim(SCRIPT_SCREEN(owner), cmd[0], SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite->animCount,
                    cmd[1]);
     sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite, cmd[2]);
     SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite->flags.bits.hold = 1;
@@ -1066,7 +1066,7 @@ u32 cmd_set_object_flags_list(struct MenuScript *owner, void *unused, u32 *cmd)
  * mirror bit from cmd[3], and sets its sprite's hold flag. Returns 1. */
 u32 cmd_set_obj_flags_list2(struct MenuScript *owner, void *unused, u32 *cmd)
 {
-    set_tween_anim(SCRIPT_SCREEN(owner), cmd[0], cmd[1], cmd[2]);
+    tween_set_anim(SCRIPT_SCREEN(owner), cmd[0], cmd[1], cmd[2]);
     sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite, cmd[3]);
     SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite->flags.bits.hold = 1;
     return 1;
@@ -1079,7 +1079,7 @@ u32 cmd_obj_op_ae49(struct MenuScript *owner, struct ScriptThread *thread, u32 *
 {
     struct Sprite *spr;
 
-    set_tween_anim(SCRIPT_SCREEN(owner), cmd[0], cmd[1], 0);
+    tween_set_anim(SCRIPT_SCREEN(owner), cmd[0], cmd[1], 0);
     spr = SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite;
     sprite_set_flip(spr, cmd[2]);
     spr->flags.bits.hold = 0;
@@ -1092,8 +1092,8 @@ u32 cmd_obj_op_ae49(struct MenuScript *owner, struct ScriptThread *thread, u32 *
 u32 cmd_place_slot_flags(struct MenuScript *owner, void *unused, u32 *cmd)
 {
     slot_load_object(owner, cmd[0]);
-    ensure_tween_sprite(SCRIPT_SCREEN(owner), cmd[0], cmd[1]);
-    set_tween_anim(SCRIPT_SCREEN(owner), cmd[0], cmd[2], cmd[3]);
+    tween_set_sprite(SCRIPT_SCREEN(owner), cmd[0], cmd[1]);
+    tween_set_anim(SCRIPT_SCREEN(owner), cmd[0], cmd[2], cmd[3]);
     slot_store_object(owner, cmd[0]);
     sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite, cmd[4]);
     SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite->flags.bits.hold = 1;
@@ -1106,7 +1106,7 @@ u32 cmd_set_pos_for_current(struct MenuScript *owner, void *unused, u32 *cmd)
 {
     u8 slot = owner->state->curThread - 1;
 
-    set_tween_anim(SCRIPT_SCREEN(owner), slot, cmd[0], cmd[1]);
+    tween_set_anim(SCRIPT_SCREEN(owner), slot, cmd[0], cmd[1]);
     sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[slot].sprite, cmd[2]);
     SCRIPT_SCREEN(owner)->tweens[slot].sprite->flags.bits.hold = 1;
     return 1;
@@ -1119,7 +1119,7 @@ u32 cmd_object_op_cur(struct MenuScript *owner, struct ScriptThread *thread, u32
     u8 slot = owner->state->curThread - 1;
     struct Sprite *spr;
 
-    set_tween_anim(SCRIPT_SCREEN(owner), slot, cmd[0], 0);
+    tween_set_anim(SCRIPT_SCREEN(owner), slot, cmd[0], 0);
     spr = SCRIPT_SCREEN(owner)->tweens[slot].sprite;
     spr->flags.bits.hold = 0;
     sprite_set_flip(spr, cmd[1]);
@@ -1133,8 +1133,8 @@ u32 cmd_place_obj_sync(struct MenuScript *owner, void *unused, u32 *cmd)
     u8 index = owner->state->curThread - 1;
 
     slot_load_object(owner, index);
-    ensure_tween_sprite(SCRIPT_SCREEN(owner), index, cmd[0]);
-    set_tween_anim(SCRIPT_SCREEN(owner), index, cmd[1], cmd[2]);
+    tween_set_sprite(SCRIPT_SCREEN(owner), index, cmd[0]);
+    tween_set_anim(SCRIPT_SCREEN(owner), index, cmd[1], cmd[2]);
     slot_store_object(owner, index);
     sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[index].sprite, cmd[3]);
     SCRIPT_SCREEN(owner)->tweens[index].sprite->flags.bits.hold = 1;
@@ -1149,8 +1149,8 @@ u32 cmd_place_obj_flags3(struct MenuScript *owner, struct ScriptThread *thread, 
     struct Sprite *spr;
 
     slot_load_object(owner, slot);
-    ensure_tween_sprite(SCRIPT_SCREEN(owner), slot, cmd[0]);
-    set_tween_anim(SCRIPT_SCREEN(owner), slot, cmd[1], 0);
+    tween_set_sprite(SCRIPT_SCREEN(owner), slot, cmd[0]);
+    tween_set_anim(SCRIPT_SCREEN(owner), slot, cmd[1], 0);
     slot_store_object(owner, slot);
     spr = SCRIPT_SCREEN(owner)->tweens[slot].sprite;
     spr->flags.bits.hold = 0;

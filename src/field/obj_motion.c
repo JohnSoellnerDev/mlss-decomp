@@ -259,14 +259,14 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, v
     if (obj->spriteSave.valid)
     {
         sub = sprite_new(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
-        obj->entrySprite = find_entry_code((u32)table, obj->spriteKind);
+        obj->entrySprite = palette_anim_find((u32)table, obj->spriteKind);
     }
     else if (obj->spriteKindIndex != 0xFF)
     {
         obj->spriteKind = ids[obj->spriteKindIndex];
         obj->spriteExtra = extras[obj->spriteExtraIndex];
         sub = sprite_new(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
-        obj->entrySprite = find_entry_code((u32)table, obj->spriteKind);
+        obj->entrySprite = palette_anim_find((u32)table, obj->spriteKind);
     }
     else
     {
@@ -367,7 +367,7 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 
     if (mode == 0)
     {
-        obj->entrySprite = find_entry_code((u32)obj->spriteTable, SPRITE_ID(obj->sprite));
+        obj->entrySprite = palette_anim_find((u32)obj->spriteTable, SPRITE_ID(obj->sprite));
         obj->entryAllocated = 0;
     }
     entry = SPRITE_ENTRY(obj->sprite->banks.bits.bank, obj->sprite->spriteId);
@@ -559,7 +559,7 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
             sprite_enlist(obj->sprite);
             obj->sprite->flags.bits.mode = pair;
             if (obj->entry != 0xFF)
-                menu_entry_mark_1(obj->spriteTable, obj->entry);
+                palette_anim_resume(obj->spriteTable, obj->entry);
         }
         return;
     }
@@ -567,7 +567,7 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
     if (obj->visible && ((unlinked = obj->sprite->flags.byte & 0x20) == 0))
     {
         if (obj->entry != 0xFF)
-            menu_entry_mark_2(obj->spriteTable, obj->entry);
+            palette_anim_pause(obj->spriteTable, obj->entry);
         obj->shadow = unlinked;
         sprite_delist(obj->sprite);
     }

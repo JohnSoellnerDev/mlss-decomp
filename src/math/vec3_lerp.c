@@ -11,7 +11,7 @@ extern u32 gLerpRandSeed;
 
 /* Linear interpolation between from and to in steps: returns from + (to - from) * step / steps, with
    steps at least 1 and step clamped to 0..steps. */
-s32 lerp_step_08164EE0(s32 from, s32 to, s32 steps, s32 step)
+s32 lerp_step(s32 from, s32 to, s32 steps, s32 step)
 {
     s32 count = steps;
 
@@ -75,7 +75,7 @@ u32 rand_scaled(u32 lo, u32 span)
 
     seed = gLerpRandSeed * 0x41c64e6d + 0x3039;
     gLerpRandSeed = seed;
-    scale = MATH_ROUTINE(u32 (*)(u32, u32, u32), iwram_math_08199424);
+    scale = MATH_ROUTINE(u32 (*)(u32, u32, u32), iwram_modulo);
     rnd = (seed & 0x7fffffff) >> 16;
     last = lo - 1;
     return scale(rnd, span - last, last) + lo;

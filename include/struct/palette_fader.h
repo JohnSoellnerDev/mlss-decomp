@@ -15,8 +15,8 @@ enum PaletteSlotMode
     PAL_SLOT_BLEND_ONCE,
 };
 
-/* One moving palette of a PaletteFader (slots); filled by sprite_alloc,
- * cleared by menu_entry_refresh. */
+/* One moving palette of a PaletteFader (slots); filled by palette_anim_start,
+ * cleared by palette_anim_stop. */
 struct PaletteSlot
 {
     union
@@ -105,12 +105,12 @@ struct PaletteFader
 {
     struct Task task;
     u16 *palettes; /* copy of the 16 BG and the 16 OBJ palettes */
-    void *routines; /* 0x258 bytes: RAM copy of the code at menu_obj_routine */
+    void *routines; /* 0x258 bytes: RAM copy of the code at palette_blend_code */
     u8 slotCount;
     u8 filler25[0x28 - 0x25];
     u32 takenRows; /* palette rows the slots use: BG, then OBJ */
     struct PaletteSlot *slots; /* slotCount of them */
-    /* Palette fade (started by display_start_fade, drawn with obj_draw_tile_rows) */
+    /* Palette fade (started by palette_fade_start, drawn with palette_fader_blend_rows) */
     u16 fadeColour; /* BGR555 */
     u8 fadeFlags; /* PALETTE_FADE_* flags */
     u8 filler33;
@@ -120,7 +120,7 @@ struct PaletteFader
     u8 filler3A[0x3C - 0x3A];
     u16 *extraSrc; /* extra 0xA0 colours to fade: source */
     u16 *extraDst; /* extra 0xA0 colours to fade: destination */
-    u16 savedFrames; /* fadeFrames while the menu is paused (display_save_frame_count) */
+    u16 savedFrames; /* fadeFrames while the menu is paused (palette_fade_hold) */
     u16 unk46; /* fade length / 16 */
     s8 fadeStep; /* level step per update: 1 (towards the colour) or -1 (away from it) */
     u8 filler49;

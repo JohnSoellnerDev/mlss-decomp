@@ -74,7 +74,7 @@ extern struct TextLayer *gFieldText;
 extern struct FieldScriptState *gFieldScript;
 extern struct World *gWorld;
 extern struct BattleWork *gWorkBuf;
-extern u16 *gWinLineTablePtr;
+extern u16 *gCircleWindowNext;
 extern struct Party *gParty; /* the party block: the bros' records, money, items and gear */
 /* the two sprite records in the party block (gParty->sprites) */
 extern struct PartySpriteRec *gPartySpriteRecs;
@@ -91,7 +91,7 @@ extern u8 var_block_routines[];
 extern u8 rle_row_draw_routine[];
 extern u8 var_block_routine[];
 extern u8 tile_shift_copy[];
-extern u8 menu_obj_routine[];
+extern u8 palette_blend_code[];
 extern const u8 gCartTilesPack[];
 extern const u16 gCartPalette[];
 extern const u8 gCartDarknessMap[];
@@ -142,12 +142,12 @@ extern const u8 gTextBoxTopGaps[];
 extern const u16 gTextBoxHeights[]; /* text box height in tiles, by box size */
 extern const struct LevelExp gLevelExpTable[2][99];
 extern const struct ItemEntry gItemTable[];
-extern const struct SymbolEntry gSymbolTable[];
-extern const struct SymbolEntry gStringTable12[];
-extern struct GearRow gRowTableC[];
-extern struct GearRow gRowTable[];
-extern struct Gear8Row gRowTable8[];
-extern const struct TileInfo gTileInfoTbl[];
+extern const struct KeyItemEntry gKeyItemTable[];
+extern const struct KeyItemEntry gBeanTable[];
+extern struct GearRow gBadgeTable[];
+extern struct GearRow gPantsTable[];
+extern struct AccessoryRow gAccessoryTable[];
+extern const struct GearEffectText gGearEffectTexts[];
 extern u8 *const gRoomObjLists[];
 extern const u8 gText[];
 extern const u16 gPictureOffsets[];
@@ -162,7 +162,7 @@ extern const struct Attack gLuigiSoloAttacks[];
 extern const struct PartTemplate gPartTemplates[];
 extern const struct MotionEntry gBattleLayouts[][6];
 extern const struct BattleEntry gBattles[];
-extern u32 **const gDriverParams[]; /* the fonts of the text printer */
+extern u32 **const gFonts[]; /* the fonts of the text printer */
 extern const u8 gRoom149Layer1[];
 extern const u8 gPictureArchiveData[];
 extern u32 gMapTable[];
@@ -170,7 +170,7 @@ extern const struct TaskDesc gDefaultTaskDesc;
 extern const u8 gRoomTriggerTaskClass[];
 extern const u8 gRoomSpriteTaskClass[];
 extern const u8 gBattleMapClass[];
-extern const u8 gWindowChildClass[];
+extern const u8 gPauseMenuViewClass[];
 extern const u8 gSubCallbacks[];
 extern const u8 gCartDrawTaskClass[];
 extern const struct BaseObjClass gBaseObjClass;

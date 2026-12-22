@@ -1700,7 +1700,7 @@ void fx_particles_start(struct EffectTask *task)
             pal = (u8 *)gSpritePalettes[7][1];                      \
         MEM_COPY(pal, OBJ_PALETTE(15), 0x20);                       \
         gSys.objPalDirty |= 1 << 15;                                \
-        if ((u8)display_fade_running(gWorld->fader))                \
+        if ((u8)palette_fade_state(gWorld->fader))                  \
             MEM_COPY(pal, gWorld->fader->palettes + 31 * 16, 0x20); \
     }
 
@@ -3703,7 +3703,7 @@ void layer_tile_find_free_palettes(void)
 
 u8 battle_fade_running(void)
 {
-    if ((u8)display_fade_running(gWorld->fader) != 0)
+    if ((u8)palette_fade_state(gWorld->fader) != 0)
         return 1;
     return 0;
 }
@@ -3717,7 +3717,7 @@ void battle_fade_in(u32 arg)
     n = 0;
     if (obj != NULL)
         n = obj->fadeColour;
-    display_start_fade(gWorld->fader, 0, n, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
+    palette_fade_start(gWorld->fader, 0, n, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
     gSys.palMask = -1;
 }
 
@@ -4722,11 +4722,11 @@ void load_engine_block(void)
     u8 **block;
 
     block = &gTileShiftCodeRam;
-    driverOff = menu_obj_routine - tile_shift_copy;
+    driverOff = palette_blend_code - tile_shift_copy;
     textOff = driverOff + ((u32)umull_high - (u32)iwram_overlay);
     size = textOff + (var_block_routine - rect_fill_routine);
     *block = heap_alloc_block(0, size, gEngineBlockTag);
     CpuCopy32(tile_shift_copy, *block, driverOff);
-    text_printer_init(*block + driverOff, gDriverParams);
+    text_printer_init(*block + driverOff, gFonts);
     rect_fill_load(*block + textOff);
 }

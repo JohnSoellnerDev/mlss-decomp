@@ -1060,28 +1060,28 @@ void bros_dim_background(u32 tileCol, u32 tileRow)
 {
     if (gWorld->brosFlags.bits.dims)
     {
-        if ((u8)display_fade_running(gWorld->fader) == 1)
+        if ((u8)palette_fade_state(gWorld->fader) == 1)
         {
             u16 savedFrames = gWorld->fader->fadeFrames;
 
-            display_run_update(gWorld->fader, 1);
+            palette_fade_resume(gWorld->fader, 1);
             gWorld->fader->fadeFrames = savedFrames;
         }
         else
         {
-            u8 zero = display_fade_running(gWorld->fader);
+            u8 zero = palette_fade_state(gWorld->fader);
 
             if (zero != 0)
                 return;
-            display_start_fade(gWorld->fader, PALETTE_FADE_OUT, 0,
+            palette_fade_start(gWorld->fader, PALETTE_FADE_OUT, 0,
                                UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol), 0xFF, 0, NULL, NULL);
         }
         gWorld->fader->fadeLevel = tileRow;
-        obj_draw_tile_rows(gWorld->fader, gWorld->fader->palettes, BG_PALETTE(0),
-                           UDIV(gWorld->fader->fadeLevel << 5, gWorld->fader->fadeFrames),
-                           gWorld->fader->fadeBgRows, gWorld->fader->fadeColour, 0);
+        palette_fader_blend_rows(gWorld->fader, gWorld->fader->palettes, BG_PALETTE(0),
+                                 UDIV(gWorld->fader->fadeLevel << 5, gWorld->fader->fadeFrames),
+                                 gWorld->fader->fadeBgRows, gWorld->fader->fadeColour, 0);
         gSys.bgPalDirty |= gWorld->fader->fadeBgRows;
-        display_save_frame_count(gWorld->fader);
+        palette_fade_hold(gWorld->fader);
         gWorld->brosFlags.bits.dimmed = 1;
     }
 }
@@ -1532,7 +1532,7 @@ void bros_undim_background(void)
 {
     if (gWorld->brosFlags.bits.dimmed)
     {
-        display_run_update(gWorld->fader, 1);
+        palette_fade_resume(gWorld->fader, 1);
         gWorld->brosFlags.bits.dimmed = 0;
     }
 }
@@ -1642,23 +1642,23 @@ void enemy_hurt_wait(struct TaskNode *task)
 /* Holds the running fade where it is. */
 void battle_fade_hold(void)
 {
-    display_save_frame_count(gWorld->fader);
+    palette_fade_hold(gWorld->fader);
 }
 
 /* Goes on with a fade that is on hold; fade set: in the other direction. */
 void battle_fade_resume(u32 fade, s32 b)
 {
-    display_run_update(gWorld->fader, fade);
+    palette_fade_resume(gWorld->fader, fade);
 }
 
-/* Fades the palettes in the masks to or from a colour (see display_start_fade). */
+/* Fades the palettes in the masks to or from a colour (see palette_fade_start). */
 void battle_fade_start(u32 kind, u32 x, u32 y, u32 w, u32 h)
 {
     u16 left = x;
     u16 width = w;
     u16 height = h;
 
-    display_start_fade(gWorld->fader, kind, left, y, width, height, NULL, NULL);
+    palette_fade_start(gWorld->fader, kind, left, y, width, height, NULL, NULL);
 }
 
 /* The same for all BG palettes and those of OBJ palettes 13 and 14 that are in use. */
@@ -1666,7 +1666,7 @@ void battle_fade_start_background(u32 kind, u32 x, u32 y)
 {
     u16 px = x;
 
-    display_start_fade(gWorld->fader, kind, px, y, 0xFF, gSys.objPalDirty & 0x6000, NULL, NULL);
+    palette_fade_start(gWorld->fader, kind, px, y, 0xFF, gSys.objPalDirty & 0x6000, NULL, NULL);
 }
 
 /* Nonzero during the HBlank. */
@@ -2273,8 +2273,8 @@ void battle_setup_start(struct TaskNode *task)
         sys->palMask = 0;
     }
     slot = &gWorld->fader;
-    *slot = menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagBattleFader, 0), 8,
-                          gHeapTagBattleFader, 8);
+    *slot = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagBattleFader, 0), 8,
+                               gHeapTagBattleFader, 8);
     gWorld->tally = 0;
     gWorld->uploadState = 0x10;
 
@@ -3528,7 +3528,7 @@ void battle_update_vram(u8 startLine)
     s32 state;
     s32 i;
 
-    if ((u8)display_fade_running(gWorld->fader) != 0)
+    if ((u8)palette_fade_state(gWorld->fader) != 0)
     {
         sys = &gSys;
         palMask = (u16 *)&sys->palMask;

@@ -76,7 +76,7 @@ void room_open_menu_after_battle(struct Room *obj)
 {
     task_pause(&obj->task);
     ROOM_GIVE_WAY(obj, SCREEN_MENU)
-    create_menu_object(obj->menuId, 0);
+    menu_open(obj->menuId, 0);
     obj->menuId = NO_MENU;
 }
 
@@ -138,11 +138,11 @@ void room_resume_fade(struct Room *obj, s32 opens)
     switch (obj->fadeMode)
     {
     case FADE_IN:
-        display_run_update(obj->fader, opens);
+        palette_fade_resume(obj->fader, opens);
         obj->fadeMode = opens + 1;
         break;
     case FADE_OUT:
-        display_run_update(obj->fader, opens);
+        palette_fade_resume(obj->fader, opens);
         obj->fadeMode = 2 - opens;
         break;
     }
@@ -155,7 +155,7 @@ void room_hold_fade(struct Room *obj)
     {
     case FADE_IN:
     case FADE_OUT:
-        display_save_frame_count(obj->fader);
+        palette_fade_hold(obj->fader);
         break;
     }
 }
@@ -176,7 +176,7 @@ void room_fade_palettes(struct Room *obj, u32 closes, u32 frames, u16 colour, u1
     }
     obj->fadedBgPalettes = bgMask;
     obj->fadedObjPalettes = objMask;
-    display_start_fade(obj->fader, closes, colour, frames, bgMask, objMask,
+    palette_fade_start(obj->fader, closes, colour, frames, bgMask, objMask,
                        (bgMask & 1) ? gGradientColors : NULL, (bgMask & 1) ? gGradientLines : NULL);
 }
 

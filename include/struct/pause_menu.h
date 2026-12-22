@@ -102,16 +102,16 @@ struct PauseMenu
     struct Sprite *bros[2];
     struct Sprite *marks[2]; /* map: where the bros are */
     struct Sprite *mark; /* map: where to go */
-    struct Sprite *keys[4];
-    struct Sprite *beans[7];
+    struct Sprite *starPieces[4];
+    struct Sprite *neonEggs[7];
     struct Sprite *badge;
     struct BgLayer *layers; /* the slider, then the layers of BG2, BG1 and BG0 */
     u8 items[26]; /* item list 0: gItemTable ids */
-    u8 symbols[52]; /* item list 1: gSymbolTable ids */
-    u8 pieces[4]; /* item list 2: gStringTable12 ids */
-    u8 gear[46]; /* gear list 0: gRowTable ids */
-    u8 gearC[44]; /* gear list 1: gRowTableC ids */
-    u8 gear8[12]; /* gear list 2: gRowTable8 ids */
+    u8 keyItems[52]; /* item list 1: gKeyItemTable ids */
+    u8 beans[4]; /* item list 2: gBeanTable ids */
+    u8 pants[46]; /* gear list 0: gPantsTable ids */
+    u8 badges[44]; /* gear list 1: gBadgeTable ids */
+    u8 accessories[12]; /* gear list 2: gAccessoryTable ids */
     void *lineTable; /* WIN0H per line */
     u16 slotMask; /* what obj_palettes_load returned, not read */
     u8 slideMax;
@@ -121,7 +121,7 @@ struct PauseMenu
     u8 blendHi;
     u8 page; /* enum PauseMenuPage */
     u8 filler150;
-    u8 mode; /* 0xFF: opened by the player, else row of gSelTableA (opened by a script) */
+    u8 mode; /* 0xFF: opened by the player, else row of gPauseMenuScripts (opened by a script) */
     u8 redraw; /* 1: redraw the texts, 2: free their buffers, 3: allocate them */
     u8 redrawStep;
     u8 transActive;
@@ -142,7 +142,7 @@ struct PauseMenu
     s32 mapSize; /* size of the unpacked tilemap */
     u16 vramEnd; /* VRAM offset after the graphics loaded so far */
     u16 dispcnt;
-    struct KeyRecord *keySettings;
+    struct KeyRecord *keys;
     u16 savedKeyMask; /* the key settings from before the menu was opened */
     u8 savedKeyDelay;
     u8 savedKeyInterval;
@@ -185,14 +185,14 @@ struct PauseMenu
     u8 filler20C[0x220 - 0x20C];
     u16 *textMap; /* tilemap of the texts */
     u8 filler224[0x24C - 0x224];
-    u8 *textA; /* text buffers (screen_pending_redraw) */
+    u8 *textA; /* text buffers (pause_texts_redraw) */
     u8 *textB;
     u8 *textC;
     void *labelGfx[2]; /* rendered label tiles, 0x20-aligned inside */
 };
 
-/* A place on the world map (gLayoutTable) */
-struct LayoutPos
+/* A place on the world map (gMapPlaces) */
+struct MapPlace
 {
     u8 x;
     u8 y;

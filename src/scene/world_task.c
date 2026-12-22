@@ -98,7 +98,7 @@ void owner_release(struct Task *owner, u32 mode)
         if (gWorld->battleMap != NULL)
             battle_map_destroy(gWorld->battleMap, 3);
         if (gWorld->fader != NULL)
-            menu_obj_free(gWorld->fader, 3);
+            palette_fader_destroy(gWorld->fader, 3);
         if (gWorld->tileWindow != NULL)
             tile_window_destroy(gWorld->tileWindow, 3);
         if (gWorld->objHook != NULL)

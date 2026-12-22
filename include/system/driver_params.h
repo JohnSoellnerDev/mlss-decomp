@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* Returns the index of the driver parameter table gDriverParams, which the font code reads. */
+/* Returns the index of the driver parameter table gFonts, which the font code reads. */
 
 u32 **get_font(u32 index);
 

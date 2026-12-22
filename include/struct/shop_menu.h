@@ -24,9 +24,9 @@ struct ShopMenu
     struct TileHeap *textHeap; /* the text buffers come from it */
     u16 *textMap; /* tilemap of the texts */
     struct KeyRecord *keySettings;
-    u8 *entries; /* ids of the list's entries, bit 7 marks a new one: items, gRowTable rows, gRowTableC rows */
-    u8 *gearC; /* the gRowTableC rows */
-    u8 *gear; /* the gRowTable rows */
+    u8 *entries; /* ids of the list's entries, bit 7 marks a new one: items, gPantsTable rows, gBadgeTable rows */
+    u8 *gearC; /* the gBadgeTable rows */
+    u8 *gear; /* the gPantsTable rows */
     u16 *gearCPrices;
     u16 *gearPrices;
     u16 *ids; /* per entry: its id halfword from the table (the price box shows it divided by 4) */
@@ -50,8 +50,8 @@ struct ShopMenu
     u16 dispcnt;
     u16 count; /* entries */
     u16 itemCount; /* items (the first entries) */
-    u16 gearCCount; /* gRowTableC rows (the last entries) */
-    u16 gearCount; /* gRowTable rows (after the items) */
+    u16 gearCCount; /* gBadgeTable rows (the last entries) */
+    u16 gearCount; /* gPantsTable rows (after the items) */
     u16 value; /* menu_item_value of the entry under the cursor */
     u16 price; /* price of the chosen entry */
     u16 index; /* index byte of the entry under the cursor */
@@ -64,7 +64,7 @@ struct ShopMenu
     u8 buying; /* 0: the bros sell */
     u8 shop; /* row of the goods list, bit 0: a gear shop */
     u8 newGoods; /* the shop has goods the bros have not seen */
-    u8 gearList; /* gear shop: bits 0-6 the list (0 gRowTable, 1 gRowTableC), bit 7 chosen */
+    u8 gearList; /* gear shop: bits 0-6 the list (0 gPantsTable, 1 gBadgeTable), bit 7 chosen */
     u8 gearMap; /* gear shop: which of two tilemaps is shown on BG1 */
     u8 amount; /* to buy or sell */
     u8 amountMax;

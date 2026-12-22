@@ -205,7 +205,7 @@ u32 room_fade_running(struct Room *obj)
 
     if (obj->fadeMode <= FADE_OUT)
     {
-        running = display_fade_running(obj->fader);
+        running = palette_fade_state(obj->fader);
         if ((u8)running)
             running = 1;
         return running;
@@ -261,7 +261,7 @@ void room_tear_down(struct Room *obj)
         sprites_free();
         obj->callbacksPending = 0;
     }
-    DESTROY_AND_CLEAR(obj->fader, menu_obj_free)
+    DESTROY_AND_CLEAR(obj->fader, palette_fader_destroy)
     // each of these holds its task node first
     task_pause(&obj->script->base->task);
     task_pause(&obj->sideScript->base->task);
@@ -284,7 +284,7 @@ void room_open_menu(struct Room *obj)
     task_pause(&obj->map->task);
     set_irq_callback(2, NULL);
     ROOM_GIVE_WAY(obj, SCREEN_MENU)
-    create_menu_object(obj->menuId, 0);
+    menu_open(obj->menuId, 0);
 }
 
 /* Opens the save menu. */
@@ -298,7 +298,7 @@ void room_open_save_menu(struct Room *obj)
     task_pause(&obj->map->task);
     set_irq_callback(2, NULL);
     ROOM_GIVE_WAY(obj, SCREEN_MENU)
-    create_menu_object(-1, 1);
+    menu_open(-1, 1);
 }
 
 /* Opens the map of the area. */
@@ -532,7 +532,7 @@ void room_change_room(struct Room *obj, u16 id, u16 walkIn, u8 dir, s32 x, s32 y
     field_script_free_text(obj->script);
     text_system_close();
     DESTROY_AND_CLEAR(obj->gradient, map_gradient_destroy)
-    DESTROY_AND_CLEAR(obj->fader, menu_obj_free)
+    DESTROY_AND_CLEAR(obj->fader, palette_fader_destroy)
     DESTROY_AND_CLEAR(obj->ringWipe, ring_wipe_destroy)
     DESTROY_AND_CLEAR(obj->map, field_map_destroy)
     set_irq_callback(2, NULL);

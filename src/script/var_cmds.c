@@ -216,19 +216,19 @@ u32 cmd_update_and_store(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *
         switch ((sel >> 7) - 1)
         {
         case 0:
-            field = &gParty->gearCCount[sel & 0x7F];
+            field = &gParty->badgeCount[sel & 0x7F];
             break;
         case 1:
-            field = &gParty->gearCount[sel & 0x7F];
+            field = &gParty->pantsCount[sel & 0x7F];
             break;
         case 3:
             field = &gParty->items[sel & 0x7F];
             break;
         case 2:
-            field = &gParty->pieces[sel & 0x7F];
+            field = &gParty->beans[sel & 0x7F];
             break;
         case 5:
-            field = &gParty->gear8Count[sel & 0x7F];
+            field = &gParty->accessoryCount[sel & 0x7F];
             break;
         case 4:
             cmd--;
@@ -300,7 +300,7 @@ u32 cmd_update_and_store(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *
         break;
     case 2:
     bit_path:
-        field = &gParty->flagBits[(cmd[0] & 0x7F) / 8];
+        field = &gParty->keyItems[(cmd[0] & 0x7F) / 8];
         value = 1 << (cmd[0] % 8);
         switch (cmd[1])
         {
@@ -355,19 +355,19 @@ u32 cmd_read_store(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
         switch (((s32)*args >> 7) - 1)
         {
         case 0:
-            value = *(gParty->gearCCount + (*args & 0x7F));
+            value = *(gParty->badgeCount + (*args & 0x7F));
             break;
         case 1:
-            value = *(gParty->gearCount + (*args & 0x7F));
+            value = *(gParty->pantsCount + (*args & 0x7F));
             break;
         case 3:
             value = *(gParty->items + (*args & 0x7F));
             break;
         case 2:
-            value = *(gParty->pieces + (*args & 0x7F));
+            value = *(gParty->beans + (*args & 0x7F));
             break;
         case 5:
-            value = *(gParty->gear8Count + (*args & 0x7F));
+            value = *(gParty->accessoryCount + (*args & 0x7F));
             break;
         case 4:
         {
@@ -375,7 +375,7 @@ u32 cmd_read_store(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
             s32 flagByte;
 
             /* bit (item % 8) of byte (item & 0x7F) / 8 */
-            flagByte = *(gParty->flagBits + ((item & 0x7F) >> 3));
+            flagByte = *(gParty->keyItems + ((item & 0x7F) >> 3));
             value = (flagByte >> (item - (item / 8 << 3))) & 1;
             break;
         }

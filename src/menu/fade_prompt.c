@@ -1,4 +1,4 @@
-/* Fade-in prompt with its two-choice cursor. */
+/* ChoiceScreen-in prompt with its two-choice cursor. */
 
 #include "global.h"
 #include "menu/fade_prompt.h"
@@ -6,15 +6,15 @@
 #include "struct/sys.h"
 #include "globals.h"
 
-extern const u8 gFadeClass[];
-extern const u8 gTaskRemoveClass[];
-extern const u8 gHeapTagHdrw[];
-extern const u8 gHeapTagHasd[];
+extern const u8 gChoiceScreenClass[];
+extern const u8 gChoiceScreenViewClass[];
+extern const u8 gHeapTagChoiceScreenView[];
+extern const u8 gTaskTagChoiceScreenView[];
 
 /* One frame of the fade prompt: fades the screen in from black (darkness, written to the BLDY shadow),
  * moves the two-choice cursor (choice) with Up and Down, wrapping round, and ends the fade
- * (fade_end) on A with the cursor on choice 1, or on Select. */
-void fade_tick(struct Fade *obj)
+ * (choice_screen_close) on A with the cursor on choice 1, or on Select. */
+void choice_screen_step(struct ChoiceScreen *obj)
 {
     s32 down;
     u16 newKeys;
@@ -60,72 +60,73 @@ void fade_tick(struct Fade *obj)
         {
             if (choice == 1)
             {
-                fade_end(obj);
+                choice_screen_close(obj);
             }
         }
     }
     if ((gSys.keys[0].pressed & SELECT_BUTTON) != 0)
     {
-        fade_end(obj);
+        choice_screen_close(obj);
     }
 }
 
 /* Empty task callback: does nothing. Used where a task class needs a method that must not act. */
-void task_remove_noop(void)
+void choice_screen_view_draw(void)
 {
 }
 
 /* Destructor of the prompt's draw task. */
-void obj_callback_18_task_remove(struct Task *task, u32 flags)
+void choice_screen_view_destroy(struct Task *task, u32 flags)
 {
-    task->vtable = gTaskRemoveClass;
+    task->vtable = gChoiceScreenViewClass;
     task_remove(task, flags);
 }
 
 /* Constructor of the prompt's draw task. */
-struct Task *obj_callback_18_task_insert(struct Task *task, u8 kind, const u8 *tag)
+struct Task *choice_screen_view_init(struct Task *task, u8 kind, const u8 *tag)
 {
     task_insert(task, kind, tag);
-    task->vtable = gTaskRemoveClass;
+    task->vtable = gChoiceScreenViewClass;
     return task;
 }
 
-/* Ends a fade: restores the BLDCNT and BLDY shadows to their values from before fade_start, drops the
+/* Ends a fade: restores the BLDCNT and BLDY shadows to their values from before choice_screen_init, drops the
  * fade's task callback and removes the fade task. */
-void fade_end(struct Fade *fade)
+void choice_screen_close(struct ChoiceScreen *fade)
 {
     REG_BUF_BLDCNT = fade->savedBldcnt;
     REG_BUF_BLDY = fade->savedBldy;
     if (fade->drawTask != NULL)
     {
-        obj_callback_18_task_remove(fade->drawTask, 3);
+        choice_screen_view_destroy(fade->drawTask, 3);
     }
     fade->drawTask = NULL;
     if (fade != NULL)
     {
-        fade->task.vtable = gFadeClass;
+        fade->task.vtable = gChoiceScreenClass;
         task_remove(&fade->task, 3);
     }
 }
 
 /* Destructor of the prompt. */
-void obj_callback_18_remove_de60(struct Fade *fade, u32 flags)
+void choice_screen_destroy(struct ChoiceScreen *fade, u32 flags)
 {
-    fade->task.vtable = gFadeClass;
+    fade->task.vtable = gChoiceScreenClass;
     task_remove(&fade->task, flags);
 }
 
-/* Starts a screen fade-in: saves the current BLDCNT and BLDY values in obj for fade_end to restore,
+/* Starts a screen fade-in: saves the current BLDCNT and BLDY values in obj for choice_screen_close to restore,
  * takes the blend registers over for the fade (BLDY starts at 16 and drops each frame), and inserts the
  * fade's task object. */
-struct Fade *fade_start(struct Fade *obj, u8 kind, const u8 *tag)
+struct ChoiceScreen *choice_screen_init(struct ChoiceScreen *obj, u8 kind, const u8 *tag)
 {
     struct Task *task;
 
     task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gFadeClass;
+    obj->task.vtable = gChoiceScreenClass;
     obj->unk1C = 0;
-    task = obj_callback_18_task_insert(heap_new(sizeof(struct Task), 0, gHeapTagHdrw, 0), 8, gHeapTagHasd);
+    task = choice_screen_view_init(heap_new(sizeof(struct Task), 0, gHeapTagChoiceScreenView, 0), 8,
+                                   gTaskTagChoiceScreenView);
     obj->drawTask = task;
     task->parent = &obj->task;
     obj->choice = 0;
@@ -139,7 +140,7 @@ struct Fade *fade_start(struct Fade *obj, u8 kind, const u8 *tag)
 }
 
 /* The choice the cursor is on */
-s8 get_s8_28(struct Fade *fade)
+s8 choice_screen_choice(struct ChoiceScreen *fade)
 {
     return fade->choice;
 }

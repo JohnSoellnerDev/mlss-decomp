@@ -9,7 +9,7 @@ struct Vec3;
 
 /* Interpolation, smoothstep, random roll, three-component vector helpers and small object field getters. */
 
-s32 lerp_step_08164EE0(s32 from, s32 to, s32 steps, s32 step);
+s32 lerp_step(s32 from, s32 to, s32 steps, s32 step);
 u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step);
 u32 rand_scaled(u32 lo, u32 span);
 void vec3_sub_ops(struct Vec3 *dst, struct Vec3 *src);

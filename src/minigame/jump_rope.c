@@ -234,7 +234,7 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     win->printerBlock = heap_alloc_block(0, size, gHeapTagWindowBig);
     zero = 0;
     cpu_fast_set(&zero, win->printerBlock, CPU_SET_SRC_FIXED | (size / 4 & 0x1FFFFF));
-    text_printer_init(win->printerBlock, gDriverParams);
+    text_printer_init(win->printerBlock, gFonts);
     text_set_control_handler(text_insert_command);
     codeSize = (u32)gCartTilesPack - (u32)frame_9slice_tiles;
     win->codeBlock = heap_alloc_block(0, codeSize + 3, gHeapTagWindowTiles);
@@ -1036,7 +1036,7 @@ void tilemap_write_entry(struct TileCanvas *canvas, u32 index, u32 red, u32 gree
 }
 
 /* Fills the canvas' 16-color palette with a ramp from black (color 0) toward (red, green, blue)
-   in 16 steps, each color an RGB555 value from lerp_step_08164EE0; built two colors per loop pass
+   in 16 steps, each color an RGB555 value from lerp_step; built two colors per loop pass
    on the stack and copied with one CpuFastSet of 8 words. */
 void palette_fade16(struct TileCanvas *canvas, u16 red, u16 green, u16 blue)
 {
@@ -1045,8 +1045,8 @@ void palette_fade16(struct TileCanvas *canvas, u16 red, u16 green, u16 blue)
 
     for (i = 0; i < 16; i++)
     {
-        colors[i] = lerp_step_08164EE0(0, red, 16, i) | (lerp_step_08164EE0(0, green, 16, i) << 5) |
-                    (lerp_step_08164EE0(0, blue, 16, i) << 10);
+        colors[i] =
+            lerp_step(0, red, 16, i) | (lerp_step(0, green, 16, i) << 5) | (lerp_step(0, blue, 16, i) << 10);
     }
     CpuFastCopy(colors, canvas->palette, 0x20);
 }
@@ -3923,7 +3923,7 @@ void obj_counter_step(struct TimeBar *bar)
         }
         // 1 while boosted, else 0
         *animMode = boost;
-        bar->icon->pos.x = lerp_step_08164EE0(0x1000, 0xE000, bar->limit, bar->elapsed);
+        bar->icon->pos.x = lerp_step(0x1000, 0xE000, bar->limit, bar->elapsed);
     }
     else
     {

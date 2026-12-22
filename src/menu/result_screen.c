@@ -180,13 +180,13 @@ void state_draw_rows(struct TaskNode *owner)
         switch (icon >> 7)
         {
         case 1:
-            text = *gRowTableC[0x7F & icon].names[gSysLang];
+            text = *gBadgeTable[0x7F & icon].names[gSysLang];
             break;
         case 2:
-            text = *gRowTable[0x7F & icon].names[gSysLang];
+            text = *gPantsTable[0x7F & icon].names[gSysLang];
             break;
         case 3:
-            text = *gStringTable12[0x7F & icon].names[gSysLang];
+            text = *gBeanTable[0x7F & icon].names[gSysLang];
             break;
         case 4:
             text = *gItemTable[0x7F & icon].names[gSysLang];
@@ -2068,7 +2068,7 @@ void battle_end_finish(struct TaskNode *owner)
     {
         owner->timer--;
     }
-    else if (gWorld->turnFlags.bits.scriptOver && (u8)display_fade_running(gWorld->fader) == 0)
+    else if (gWorld->turnFlags.bits.scriptOver && (u8)palette_fade_state(gWorld->fader) == 0)
     {
         if (gWorld->heroesLeft == 0 && !gWorld->ko.bits.gameOver)
         {
@@ -2241,7 +2241,7 @@ void oam_add_status_icons(void)
             icon = 0xC;
             break;
         case 2:
-            icon = (gRowTable + (gWorkBuf->rewards[i] & 0x7F))->wearers11 + 0xC;
+            icon = (gPantsTable + (gWorkBuf->rewards[i] & 0x7F))->wearers + 0xC;
             break;
         case 3:
             icon = (gWorkBuf->rewards[i] & 0x7F) + 8;
@@ -2480,7 +2480,7 @@ void game_over_show_text(struct TaskNode *owner)
     else if (!(u8)is_unpacking())
     {
         for (i = 0; i < 8; i++)
-            menu_entry_refresh(gWorld->fader, i, 0);
+            palette_anim_stop(gWorld->fader, i, 0);
 
         menu = sprite_create(0x7009, gSys.lang, 0, 1);
         gWorld->markerSprite = menu;
@@ -3205,7 +3205,7 @@ void turn_regen_load(struct TaskNode *owner)
    active candidate's sprite, and starts a 12-frame pause before state_wait_then_clear. */
 void state_wait_result_then_close(struct TaskNode *owner)
 {
-    if ((u8)display_fade_running(gWorld->fader) != 1)
+    if ((u8)palette_fade_state(gWorld->fader) != 1)
     {
         struct ActorPart *target = owner->data;
         struct ActorPart *cand;

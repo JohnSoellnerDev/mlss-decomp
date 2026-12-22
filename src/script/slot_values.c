@@ -237,16 +237,16 @@ u32 apply_slot_reward(u16 id, u16 amount)
     switch (id >> 7)
     {
     case 1:
-        addr = &gParty->gearCCount[id & 0x7F];
+        addr = &gParty->badgeCount[id & 0x7F];
         break;
     case 2:
-        addr = &gParty->gearCount[id & 0x7F];
+        addr = &gParty->pantsCount[id & 0x7F];
         break;
     case 3:
-        addr = &gParty->pieces[id & 0x7F];
+        addr = &gParty->beans[id & 0x7F];
         break;
     case 6:
-        addr = &gParty->gear8Count[id & 0x7F];
+        addr = &gParty->accessoryCount[id & 0x7F];
         break;
     case 4:
         result = change_item_count(id, amount);
@@ -790,7 +790,7 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
  * otherwise carry on with the next command (return 1). */
 u32 world_state_copy(void *unused0, struct ScriptThread *thread)
 {
-    if ((u8)display_fade_running(gWorld->fader) != 0 || battle_fade_running() != 0 ||
+    if ((u8)palette_fade_state(gWorld->fader) != 0 || battle_fade_running() != 0 ||
         gWorld->turnFlags.bits.menuOpen || gWorld->objHook != NULL)
     {
         thread->pc = thread->cmdStart;

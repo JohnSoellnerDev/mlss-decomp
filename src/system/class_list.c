@@ -60,7 +60,7 @@ void cart_step_run(void)
 }
 
 /* Resets the object's class to gCartStepClass; frees it when flags bit 0 is set. */
-void class_e400_destroy(struct CartStep *step, u32 flags)
+void cart_step_destroy(struct CartStep *step, u32 flags)
 {
     step->klass = &gCartStepClass;
     if (flags & 1)
@@ -76,7 +76,7 @@ void old_cart_step_run(void)
 }
 
 /* Resets the object's class to gOldCartStepClass; frees it when flags bit 0 is set. */
-void class_e920_destroy(struct CartStep *step, u32 flags)
+void old_cart_step_destroy(struct CartStep *step, u32 flags)
 {
     step->klass = &gOldCartStepClass;
     if (flags & 1)

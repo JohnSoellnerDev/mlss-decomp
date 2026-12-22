@@ -4,8 +4,8 @@
 #include "global.h"
 #include "struct/task.h"
 
-/* Fade-in prompt with its two-choice cursor. */
-struct Fade
+/* ChoiceScreen-in prompt with its two-choice cursor. */
+struct ChoiceScreen
 {
     struct Task task;
     u8 unk1C;
@@ -18,13 +18,13 @@ struct Fade
     u16 darkness; /* 8.8 fixed point, from 16 down to 0 */
 };
 
-void fade_tick(struct Fade *obj);
-void task_remove_noop(void);
-void obj_callback_18_task_remove(struct Task *task, u32 flags);
-struct Task *obj_callback_18_task_insert(struct Task *task, u8 kind, const u8 *tag);
-void fade_end(struct Fade *fade);
-void obj_callback_18_remove_de60(struct Fade *fade, u32 flags);
-struct Fade *fade_start(struct Fade *obj, u8 kind, const u8 *tag);
-s8 get_s8_28(struct Fade *fade);
+void choice_screen_step(struct ChoiceScreen *obj);
+void choice_screen_view_draw(void);
+void choice_screen_view_destroy(struct Task *task, u32 flags);
+struct Task *choice_screen_view_init(struct Task *task, u8 kind, const u8 *tag);
+void choice_screen_close(struct ChoiceScreen *fade);
+void choice_screen_destroy(struct ChoiceScreen *fade, u32 flags);
+struct ChoiceScreen *choice_screen_init(struct ChoiceScreen *obj, u8 kind, const u8 *tag);
+s8 choice_screen_choice(struct ChoiceScreen *fade);
 
 #endif /* GUARD_MENU_FADE_PROMPT_H */

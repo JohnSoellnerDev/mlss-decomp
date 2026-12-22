@@ -20,18 +20,18 @@
 #include "struct/sprite.h"
 #include "struct/task.h"
 
-extern const u8 gMenuVtable[];
-extern const u8 gClassDd28[];
-extern const u8 gTagSdrw[];
-extern const u8 gTagFade[];
-extern const u8 gMenuTableVtable[];
-extern const u8 gMenuObjBufTag[];
-extern const u8 gMenuObjBuf2Tag[];
-extern const u8 gMenuObjTableTag[];
-extern const u8 gMenuDescSmall[];
-extern const u8 gMenuDescLarge[];
+extern const u8 gDebugMenuClass[];
+extern const u8 gDebugMenuViewClass[];
+extern const u8 gHeapTagDebugMenuView[];
+extern const u8 gHeapTagDebugMenuFader[];
+extern const u8 gPaletteFaderClass[];
+extern const u8 gHeapTagFaderPalettes[];
+extern const u8 gHeapTagFaderRoutines[];
+extern const u8 gHeapTagFaderSlots[];
+extern const u8 gHeapTagPaletteTest[];
+extern const u8 gHeapTagDebugFileSelect[];
 
-/* A moving palette in the ROM: what sprite_alloc fills a slot of a PaletteFader with. The colours come twice,
+/* A moving palette in the ROM: what palette_anim_start fills a slot of a PaletteFader with. The colours come twice,
  * the second time for the Game Boy Player. */
 struct PaletteAnim
 {
@@ -45,17 +45,17 @@ struct PaletteAnim
     u16 altColours2[2][0x10];
 };
 
-extern const struct PaletteAnim *const gEntryLookup0[];
-extern const struct PaletteAnim *const gEntryLookup1[];
-extern const struct PaletteAnim *const gEntryLookup2[];
-extern const struct PaletteAnim *const gEntryLookup3[];
-extern const struct PaletteAnim *const gEntryLookup6[];
-extern const struct PaletteAnim *const gEntryLookup7[];
-extern const struct PaletteAnim *const gEntryLookup8[];
-extern const struct PaletteAnim *const gEntryLookup9[];
-extern const struct PaletteAnim *const gEntryLookupA[];
+extern const struct PaletteAnim *const gPaletteAnims0[];
+extern const struct PaletteAnim *const gPaletteAnims1[];
+extern const struct PaletteAnim *const gPaletteAnims2[];
+extern const struct PaletteAnim *const gPaletteAnims3[];
+extern const struct PaletteAnim *const gPaletteAnims6[];
+extern const struct PaletteAnim *const gPaletteAnims7[];
+extern const struct PaletteAnim *const gPaletteAnims8[];
+extern const struct PaletteAnim *const gPaletteAnims9[];
+extern const struct PaletteAnim *const gPaletteAnimsA[];
 
-/* The debug menu: a cursor over three entries (menu_obj_step). */
+/* The debug menu: a cursor over three entries (debug_menu_step). */
 struct DebugMenu
 {
     struct Task task;
@@ -67,7 +67,7 @@ struct DebugMenu
 
 enum DebugMenuEntry
 {
-    DEBUG_MENU_START, /* fade out, then create_menu_object */
+    DEBUG_MENU_START, /* fade out, then menu_open */
     DEBUG_MENU_PALETTES, /* the palette test screen */
     DEBUG_MENU_SAVE, /* the save screen */
     DEBUG_MENU_ENTRIES
@@ -80,15 +80,15 @@ enum DebugMenuState
     DEBUG_MENU_LEAVE
 };
 
-/* What B switches on and off in the palette test screen (screen_child_init) */
-struct PalTestToggle
+/* What B switches on and off in the palette test screen (palette_test_view_init) */
+struct PaletteTestView
 {
     struct Task task;
-    u8 on;
+    u8 drawn;
 };
 
-/* A test screen for palette animations (screen_obj_setup, screen_obj_update). */
-struct PalTestScreen
+/* A test screen for palette animations (palette_test_init, palette_test_step). */
+struct PaletteTest
 {
     struct Task task;
     struct Sprite *sprite;
@@ -99,22 +99,22 @@ struct PalTestScreen
     u8 cursor; /* palette 0-7 to load */
     u8 shown; /* the palette that was loaded */
     u8 filler48[0x4C - 0x48];
-    struct PalTestToggle *toggle;
+    struct PaletteTestView *toggle;
     struct PaletteFader *fader;
 };
 
-static inline void menu_obj_release(struct DebugMenu *obj)
+static inline void debug_menu_close(struct DebugMenu *obj)
 {
     if (obj != 0)
     {
-        obj->task.vtable = gMenuVtable;
+        obj->task.vtable = gDebugMenuClass;
         if (obj->view != 0)
         {
             task_remove(obj->view, 3);
         }
         if (obj->fader != 0)
         {
-            menu_obj_free(obj->fader, 3);
+            palette_fader_destroy(obj->fader, 3);
         }
         task_remove(&obj->task, 3);
     }
@@ -124,10 +124,10 @@ static inline void menu_obj_release(struct DebugMenu *obj)
  * Per-frame update of a three-entry menu. state: 0 = choosing, 1 = waiting for the fade-out
  * started by entry 0, 2 = closing and opening the menu object. In state 0, A picks the entry under
  * cursor (0: fade out first, 1: open the small screen, 2: open the large screen), SELECT closes the
- * menu, and up/down move the cursor with wrap-around. display_start_fade starts a palette fade (mode 4 =
- * fade out) on the fader in child24; display_fade_running returns 0 once it has finished.
+ * menu, and up/down move the cursor with wrap-around. palette_fade_start starts a palette fade (mode 4 =
+ * fade out) on the fader in child24; palette_fade_state returns 0 once it has finished.
  */
-void menu_obj_step(struct DebugMenu *obj)
+void debug_menu_step(struct DebugMenu *obj)
 {
     u16 pressed;
     s8 choice;
@@ -146,17 +146,17 @@ void menu_obj_step(struct DebugMenu *obj)
             {
             case 0:
                 obj->state = 1;
-                display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 0x10, 0x7FFF, 0xFFFF, NULL, NULL);
+                palette_fade_start(obj->fader, PALETTE_FADE_OUT, 0, 0x10, 0x7FFF, 0xFFFF, NULL, NULL);
                 break;
             case 1:
-                menu_obj_release(obj);
-                screen = heap_new(0x54, 0, gMenuDescSmall, 0);
-                screen_obj_setup(screen, 8, gMenuDescSmall);
+                debug_menu_close(obj);
+                screen = heap_new(0x54, 0, gHeapTagPaletteTest, 0);
+                palette_test_init(screen, 8, gHeapTagPaletteTest);
                 break;
             case 2:
-                menu_obj_release(obj);
-                screen = heap_new(0x164, 0, gMenuDescLarge, 0);
-                file_select_create(screen, 8, gMenuDescLarge, 0xFFFF);
+                debug_menu_close(obj);
+                screen = heap_new(0x164, 0, gHeapTagDebugFileSelect, 0);
+                file_select_create(screen, 8, gHeapTagDebugFileSelect, 0xFFFF);
                 break;
             }
             break;
@@ -165,7 +165,7 @@ void menu_obj_step(struct DebugMenu *obj)
         select &= pressed;
         if (select != 0)
         {
-            menu_obj_release(obj);
+            debug_menu_close(obj);
             break;
         }
         if ((gSys.keys[0].fired & DPAD_UP) != 0)
@@ -188,89 +188,90 @@ void menu_obj_step(struct DebugMenu *obj)
         }
         break;
     case 1:
-        if ((u8)display_fade_running(obj->fader) == 0)
+        if ((u8)palette_fade_state(obj->fader) == 0)
         {
             obj->state = 2;
         }
         break;
     case 2:
-        menu_obj_release(obj);
-        create_menu_object(-1, 0);
+        debug_menu_close(obj);
+        menu_open(-1, 0);
         break;
     }
 }
 
 /* Empty menu object method: a placeholder that does nothing. */
-void owner_method_noop(void)
+void debug_menu_view_draw(void)
 {
 }
 
-/* Releases a menu object: points its vtable at gMenuVtable, frees the child task at +0x20 and the
+/* Releases a menu object: points its vtable at gDebugMenuClass, frees the child task at +0x20 and the
  * child at +0x24 if they exist, then removes the object's own task with the given kind. */
-void menu_obj_teardown(struct DebugMenu *obj, u32 kind)
+void debug_menu_destroy(struct DebugMenu *obj, u32 kind)
 {
-    obj->task.vtable = gMenuVtable;
+    obj->task.vtable = gDebugMenuClass;
     if (obj->view != NULL)
     {
         task_remove(obj->view, 3);
     }
     if (obj->fader != NULL)
     {
-        menu_obj_free(obj->fader, 3);
+        palette_fader_destroy(obj->fader, 3);
     }
     task_remove(&obj->task, kind);
 }
 
 /* Sets up a menu object as task `kind` with the menu vtable and cursor at 0, then creates its
-   sprite child (task kind 8, vtable gClassDd28, parent = obj) and its fade child (menu_obj_init). */
-struct DebugMenu *menu_obj_init_sprite_fade(struct DebugMenu *obj, u8 kind, const u8 *tag)
+   sprite child (task kind 8, vtable gDebugMenuViewClass, parent = obj) and its fade child (palette_fader_init). */
+struct DebugMenu *debug_menu_init(struct DebugMenu *obj, u8 kind, const u8 *tag)
 {
     struct Task *view;
 
     task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gMenuVtable;
+    obj->task.vtable = gDebugMenuClass;
     obj->cursor = 0;
     obj->state = 0;
-    view = heap_new(sizeof(struct Task), 0, gTagSdrw, 0);
-    task_insert(view, 8, gTagSdrw);
-    view->vtable = gClassDd28;
+    view = heap_new(sizeof(struct Task), 0, gHeapTagDebugMenuView, 0);
+    task_insert(view, 8, gHeapTagDebugMenuView);
+    view->vtable = gDebugMenuViewClass;
     obj->view = view;
-    obj->fader = menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gTagFade, 0), 8, gTagFade, 1);
+    obj->fader = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagDebugMenuFader, 0), 8,
+                                    gHeapTagDebugMenuFader, 1);
     obj->view->parent = &obj->task;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
     return obj;
 }
 
-/* Inserts obj as task `kind` with the sprite class vtable (gClassDd28) and returns it. Unlike
- * menu_obj_init_sprite_fade, it creates no sprite or fade children. */
-struct Task *menu_obj_insert_sprite_class(struct Task *obj, u8 kind, const u8 *tag)
+/* Inserts obj as task `kind` with the sprite class vtable (gDebugMenuViewClass) and returns it. Unlike
+ * debug_menu_init, it creates no sprite or fade children. */
+struct Task *debug_menu_view_init(struct Task *obj, u8 kind, const u8 *tag)
 {
     task_insert(obj, kind, tag);
-    obj->vtable = gClassDd28;
+    obj->vtable = gDebugMenuViewClass;
     return obj;
 }
 
 /* Sets up a palette manager task: inserts it as task `kind`, allocates the palette backup (palettes) and a
-   RAM copy of the routines at menu_obj_routine (routines, entry points in blendRows, blend and blendSlot), and
+   RAM copy of the routines at palette_blend_code (routines, entry points in blendRows, blend and blendSlot), and
    `entryCount` zeroed struct PaletteSlot slots; no fade is running afterwards. */
-struct PaletteFader *menu_obj_init(struct PaletteFader *obj, u8 kind, const u8 *tag, u8 entryCount)
+struct PaletteFader *palette_fader_init(struct PaletteFader *obj, u8 kind, const u8 *tag, u8 entryCount)
 {
     u32 entryWords;
     u16 zero;
     u16 *src = &zero;
 
     task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gMenuTableVtable;
-    obj->palettes = heap_new_array(0x400, 0, gMenuObjBufTag, 0);
-    obj->routines = heap_new_array(0x258, 0, gMenuObjBuf2Tag, 0);
-    CpuCopy32(menu_obj_routine, obj->routines, 0x258); /* 0x96 words */
+    obj->task.vtable = gPaletteFaderClass;
+    obj->palettes = heap_new_array(0x400, 0, gHeapTagFaderPalettes, 0);
+    obj->routines = heap_new_array(0x258, 0, gHeapTagFaderRoutines, 0);
+    CpuCopy32(palette_blend_code, obj->routines, 0x258); /* 0x96 words */
     obj->blendRows = obj->routines;
     obj->blend = obj->routines + 0x88;
     obj->blendSlot = obj->routines + 0x13C;
     obj->slotCount = entryCount;
     obj->takenRows = 0;
     entryWords = entryCount * 7; /* sizeof(struct PaletteSlot) / 4 per entry */
-    obj->slots = heap_new_array(entryWords << 2, 0, gMenuObjTableTag, 0);
+    obj->slots = heap_new_array(entryWords << 2, 0, gHeapTagFaderSlots, 0);
     zero = 0;
     cpu_set(src, obj->slots, CPU_SET_SRC_FIXED | (entryWords * 4 / 2 & 0x1FFFFF));
     obj->fadeFlags = 0;
@@ -285,20 +286,20 @@ struct PaletteFader *menu_obj_init(struct PaletteFader *obj, u8 kind, const u8 *
     return obj;
 }
 
-struct RecordTables
+struct PaletteAnimTables
 {
     const struct PaletteAnim *const *table[11];
 };
 
-extern const u8 gRecordTableRom[];
-extern const u8 gSpriteBufTagFirst[];
-extern const u8 gSpriteBufTagSecond[];
-extern const u8 gSpriteBufTagThird[];
+extern const u8 gPaletteAnimTables[];
+extern const u8 gHeapTagPaletteAnim[];
+extern const u8 gHeapTagPaletteAnimAlt[];
+extern const u8 gHeapTagPaletteAnimAlt2[];
 
-u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5)
+u8 palette_anim_start(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5)
 {
     struct PaletteSlot *walk = obj->slots;
-    struct RecordTables tables = *((const struct RecordTables *)gRecordTableRom);
+    struct PaletteAnimTables tables = *((const struct PaletteAnimTables *)gPaletteAnimTables);
     u8 slot;
     s32 i;
     u32 tbl;
@@ -361,7 +362,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
     {
         struct PaletteSlot *e = (struct PaletteSlot *)(slot * sizeof(struct PaletteSlot) + (u32)obj->slots);
 
-        e->colours = heap_new_array(0x20, 0, gSpriteBufTagFirst, 0);
+        e->colours = heap_new_array(0x20, 0, gHeapTagPaletteAnim, 0);
     }
     obj->colourIndex = (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].rows.bits.row << 4);
     CpuCopy32(BG_PALETTE(0) + obj->colourIndex, obj->palettes + obj->colourIndex, 0x20);
@@ -371,7 +372,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
         {
             struct PaletteSlot *e = &obj->slots[slot];
 
-            e->altColours = heap_new_array(0x20, 0, gSpriteBufTagSecond, 0);
+            e->altColours = heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt, 0);
         }
         if (obj->slots[slot].altRow.bits.last == obj->slots[slot].rows.bits.row ||
             obj->slots[slot].kind.bits.isObj)
@@ -389,7 +390,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
                 {
                     struct PaletteSlot *e = &obj->slots[slot];
 
-                    e->altColours2 = heap_new_array(0x20, 0, gSpriteBufTagThird, 0);
+                    e->altColours2 = heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0);
                 }
                 if (gSys.gbPlayer == 0)
                 {
@@ -416,7 +417,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
                 {
                     struct PaletteSlot *e = &obj->slots[slot];
 
-                    e->altColours2 = heap_new_array(0x20, 0, gSpriteBufTagThird, 0);
+                    e->altColours2 = heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0);
                 }
                 obj->colourIndex =
                     (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].rows.bits.first << 4);
@@ -436,11 +437,11 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
     return slot;
 }
 
-/* Frees sprite slot `slotIndex` of `obj` (the counterpart of sprite_alloc): releases its palette
+/* Frees sprite slot `slotIndex` of `obj` (the counterpart of palette_anim_start): releases its palette
  * row in takenRows, optionally copies the row's saved colours back into the palette buffer and
  * marks the row dirty (gSys.objPalDirty, bgPalDirty), frees its palette copies and clears
  * the slot. Returns 0 if the slot was already empty, 1 otherwise. */
-u32 menu_entry_refresh(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette)
+u32 palette_anim_stop(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette)
 {
     if (obj->slots[slotIndex].frames == 0)
     {
@@ -500,7 +501,7 @@ u32 menu_entry_refresh(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette
  * objRows (plus 0xA0 colours from extraSrc to extraDst, when both are set) blend towards `colour`
  * over `frames` frames (flags & PALETTE_FADE_OUT), or start as `colour` and blend back. Both
  * palette shadows are saved in palettes first. */
-void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u16 frames, u32 bgRows, u32 objRows,
+void palette_fade_start(struct PaletteFader *obj, u8 mode, u16 colour, u16 frames, u32 bgRows, u32 objRows,
                         u16 *extraSrc, u16 *extraDst)
 {
     u16 bgMask;
@@ -541,8 +542,8 @@ void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u16 frame
     if ((obj->fadeFlags & PALETTE_FADE_OUT) != 0)
         return;
     /* fading back in: fill the rows with the fade colour now, and mark them for upload */
-    obj_draw_tile_rows(obj, NULL, BG_PALETTE(0), 0, obj->fadeBgRows, colour, 1);
-    obj_draw_tile_rows(obj, NULL, OBJ_PALETTE(0), 0, obj->fadeObjRows, colour, 1);
+    palette_fader_blend_rows(obj, NULL, BG_PALETTE(0), 0, obj->fadeBgRows, colour, 1);
+    palette_fader_blend_rows(obj, NULL, OBJ_PALETTE(0), 0, obj->fadeObjRows, colour, 1);
     gSys.bgPalDirty |= obj->fadeBgRows;
     gSys.objPalDirty |= obj->fadeObjRows;
 }
@@ -550,7 +551,7 @@ void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u16 frame
 /* Looks up a graphic key (bits 12-15: bank + 1, bits 0-11: id) in the lookup table of its bank and
    returns its code, (table number << 12) | index in that table, or 0xFFFF when no entry of the
    table has that id. The first argument (gWorld->fader at the call) is not used. */
-u16 find_entry_code(u32 unused, u16 key)
+u16 palette_anim_find(u32 unused, u16 key)
 {
     const struct PaletteAnim *const *entries;
     u32 shifted = key << 16;
@@ -563,47 +564,47 @@ u16 find_entry_code(u32 unused, u16 key)
     switch (bank)
     {
     case 3:
-        entries = gEntryLookup0;
+        entries = gPaletteAnims0;
         count = 0x30;
         table = 0;
         break;
     case 1:
-        entries = gEntryLookup1;
+        entries = gPaletteAnims1;
         count = 0x1A;
         table = 1;
         break;
     case 10:
-        entries = gEntryLookup9;
+        entries = gPaletteAnims9;
         count = 1;
         table = 9;
         break;
     case 2:
-        entries = gEntryLookup2;
+        entries = gPaletteAnims2;
         count = 9;
         table = 2;
         break;
     case 7:
-        entries = gEntryLookup7;
+        entries = gPaletteAnims7;
         count = 0xB;
         table = 7;
         break;
     case 8:
-        entries = gEntryLookup8;
+        entries = gPaletteAnims8;
         count = 1;
         table = 8;
         break;
     case 0:
-        entries = gEntryLookup3;
+        entries = gPaletteAnims3;
         count = 1;
         table = 3;
         break;
     case 9:
-        entries = gEntryLookupA;
+        entries = gPaletteAnimsA;
         count = 2;
         table = 0xA;
         break;
     case 4:
-        entries = gEntryLookup6;
+        entries = gPaletteAnims6;
         count = 1;
         table = 6;
         break;
@@ -629,7 +630,7 @@ static inline void fader_free(struct PaletteFader *obj, u32 taskKind)
     struct PaletteSlot *entry;
     s32 i;
 
-    obj->task.vtable = gMenuTableVtable;
+    obj->task.vtable = gPaletteFaderClass;
     entry = obj->slots;
     for (i = 0; i < obj->slotCount; i++, entry++)
     {
@@ -653,7 +654,7 @@ static inline void fader_free(struct PaletteFader *obj, u32 taskKind)
     task_remove(&obj->task, taskKind);
 }
 
-void menu_table_update(struct PaletteFader *obj)
+void palette_fader_step(struct PaletteFader *obj)
 {
     struct PaletteSlot *e;
     s32 i;
@@ -1025,7 +1026,7 @@ void menu_table_update(struct PaletteFader *obj)
             e->timer++;
         if (release)
         {
-            menu_entry_refresh(obj, i, 0);
+            palette_anim_stop(obj, i, 0);
             release = 0;
         }
     }
@@ -1034,10 +1035,11 @@ void menu_table_update(struct PaletteFader *obj)
     obj->fadeLevel += obj->fadeStep;
     if (MOD(obj->fadeLevel << 5, obj->fadeFrames) == 0)
     {
-        obj_draw_tile_rows(obj, obj->palettes, BG_PALETTE(0), DIV(obj->fadeLevel << 5, obj->fadeFrames),
-                           obj->fadeBgRows, obj->fadeColour, 0);
-        obj_draw_tile_rows(obj, obj->palettes + 16 * 16, OBJ_PALETTE(0),
-                           DIV(obj->fadeLevel << 5, obj->fadeFrames), obj->fadeObjRows, obj->fadeColour, 0);
+        palette_fader_blend_rows(obj, obj->palettes, BG_PALETTE(0), DIV(obj->fadeLevel << 5, obj->fadeFrames),
+                                 obj->fadeBgRows, obj->fadeColour, 0);
+        palette_fader_blend_rows(obj, obj->palettes + 16 * 16, OBJ_PALETTE(0),
+                                 DIV(obj->fadeLevel << 5, obj->fadeFrames), obj->fadeObjRows, obj->fadeColour,
+                                 0);
         gSys.bgPalDirty |= obj->fadeBgRows;
         gSys.objPalDirty |= obj->fadeObjRows;
     }
@@ -1083,20 +1085,20 @@ void menu_table_update(struct PaletteFader *obj)
     }
 }
 
-extern u8 gScreenObjClass[];
-extern u8 gScreenChildClass[];
-extern const u8 gScreenChildTag[];
-extern const u8 gScreenChildTaskTag[];
-extern const u8 gScreenMenuTag[];
-extern const u8 gScreenBgTilesBlock0[];
-extern const u8 gScreenBgTilesBlock1[];
-extern const u8 gScreenBgPalette[];
+extern u8 gPaletteTestClass[];
+extern u8 gPaletteTestViewClass[];
+extern const u8 gHeapTagPaletteTestView[];
+extern const u8 gTaskTagPaletteTestView[];
+extern const u8 gHeapTagPaletteTestFader[];
+extern const u8 gPaletteTestTiles[];
+extern const u8 gPaletteTestMap[];
+extern const u8 gPaletteTestPalette[];
 
 /* Draws the palette fade: each run of consecutive palettes whose bit is set in rows (16 in all) is blended from
  * src to dst towards colour by level, or filled with colour when fill is set. Then the extra 0xA0 colours, if
  * both pointers are set. */
-void obj_draw_tile_rows(struct PaletteFader *obj, u16 *src, u16 *dst, u16 level, u16 rows, u16 colour,
-                        u8 fill)
+void palette_fader_blend_rows(struct PaletteFader *obj, u16 *src, u16 *dst, u16 level, u16 rows, u16 colour,
+                              u8 fill)
 {
     u16 runStart;
     s32 inRun;
@@ -1158,7 +1160,7 @@ void obj_draw_tile_rows(struct PaletteFader *obj, u16 *src, u16 *dst, u16 level,
 
 /* Moves savedFrames to fadeFrames and clears it. When `fade` is set, toggles the
  * fade: if it is fading out (PALETTE_FADE_OUT), it steps back from now on; otherwise it starts to fade out. */
-void display_run_update(struct PaletteFader *obj, u32 fade)
+void palette_fade_resume(struct PaletteFader *obj, u32 fade)
 {
     obj->fadeFrames = obj->savedFrames;
     obj->savedFrames = 0;
@@ -1179,7 +1181,7 @@ void display_run_update(struct PaletteFader *obj, u32 fade)
 
 /* Pauses a menu: saves its running counter (unk34) in unk44 and clears it. battle_fade_hold calls this for
  * the display's menu. */
-void display_save_frame_count(struct PaletteFader *obj)
+void palette_fade_hold(struct PaletteFader *obj)
 {
     obj->savedFrames = obj->fadeFrames;
     obj->fadeFrames = 0;
@@ -1187,7 +1189,7 @@ void display_save_frame_count(struct PaletteFader *obj)
 
 /* Reports what a menu object is doing: 4 while its child (unk44) is still pending, 0 when it is
    inactive (unk34 clear), 2 while its bit-2 flag (unk32) is set, and 1 otherwise. */
-u32 display_fade_running(struct PaletteFader *menu)
+u32 palette_fade_state(struct PaletteFader *menu)
 {
     if (menu->savedFrames != 0)
     {
@@ -1206,15 +1208,15 @@ u32 display_fade_running(struct PaletteFader *menu)
 
 /* Moves entry `index` of the menu's entry table from mode 2 to mode 1 (other modes are left alone).
  * Entries are 0x1C bytes. */
-void menu_entry_mark_1(struct PaletteFader *obj, u8 index)
+void palette_anim_resume(struct PaletteFader *obj, u8 index)
 {
     if (obj->slots[index].kind.bits.state == 2)
         obj->slots[index].kind.bits.state = 1;
 }
 
-/* Switches menu entry `index` from state 1 to state 2 (the reverse of menu_entry_mark_1). Other states are
+/* Switches menu entry `index` from state 1 to state 2 (the reverse of palette_anim_resume). Other states are
  * left alone. */
-void menu_entry_mark_2(struct PaletteFader *obj, u8 index)
+void palette_anim_pause(struct PaletteFader *obj, u8 index)
 {
     if (obj->slots[index].kind.bits.state == 1)
         obj->slots[index].kind.bits.state = 2;
@@ -1223,7 +1225,7 @@ void menu_entry_mark_2(struct PaletteFader *obj, u8 index)
 // Frees a menu table: the heap blocks of each entry (the second group only for entries
 // whose flags bits 4-5 are set), then the entry array and the table's two other buffers,
 // and finally removes it from the task list under the given task kind.
-void menu_obj_free(struct PaletteFader *menu, u32 taskKind)
+void palette_fader_destroy(struct PaletteFader *menu, u32 taskKind)
 {
     fader_free(menu, taskKind);
 }
@@ -1232,25 +1234,25 @@ void menu_obj_free(struct PaletteFader *menu, u32 taskKind)
  * object) and its sprite (record 4, placed at 0x50,0x78, bit 3 cleared and bit 1 set in its attribute
  * byte), copies the screen's background tiles and palette into VRAM and sets the BG control
  * registers. Returns obj. */
-struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, const u8 *tag)
+struct PaletteTest *palette_test_init(struct PaletteTest *obj, u8 prio, const u8 *tag)
 {
-    struct PalTestToggle *child;
+    struct PaletteTestView *child;
     void *menu;
     struct Sprite *sprite;
 
     task_insert(&obj->task, prio, tag);
-    obj->task.vtable = gScreenObjClass;
+    obj->task.vtable = gPaletteTestClass;
     obj->loaded = 0;
     obj->cursor = 0;
     obj->unk24 = 0;
     obj->unk22 = 0;
-    child = heap_new(sizeof(struct PalTestToggle), 0, gScreenChildTag, 0);
-    task_insert(&child->task, 8, gScreenChildTaskTag);
-    child->task.vtable = gScreenChildClass;
-    child->on = 0;
+    child = heap_new(sizeof(struct PaletteTestView), 0, gHeapTagPaletteTestView, 0);
+    task_insert(&child->task, 8, gTaskTagPaletteTestView);
+    child->task.vtable = gPaletteTestViewClass;
+    child->drawn = 0;
     obj->toggle = child;
-    menu = heap_new(0x5C, 0, gScreenMenuTag, 0);
-    obj->fader = menu_obj_init(menu, 8, gScreenMenuTag, 0x10);
+    menu = heap_new(0x5C, 0, gHeapTagPaletteTestFader, 0);
+    obj->fader = palette_fader_init(menu, 8, gHeapTagPaletteTestFader, 0x10);
     obj->toggle->task.parent = &obj->task;
     sprites_init(0, 0, 0, 0);
     sprite = sprite_new(0, 0x1001, 0, -1, -1, -1, -1);
@@ -1260,9 +1262,9 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, const
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->sprite->x = 80;
     obj->sprite->y = 120;
-    CpuFastCopy(gScreenBgTilesBlock0, (void *)0x06000000, 0x780);
-    CpuFastCopy(gScreenBgTilesBlock1, (void *)0x06001000, 0x580);
-    CpuCopy32(gScreenBgPalette, BG_PALETTE(0), 0x20);
+    CpuFastCopy(gPaletteTestTiles, (void *)0x06000000, 0x780);
+    CpuFastCopy(gPaletteTestMap, (void *)0x06001000, 0x580);
+    CpuCopy32(gPaletteTestPalette, BG_PALETTE(0), 0x20);
     gSys.bgPalDirty = 0xFF;
     REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(2);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_ON;
@@ -1270,10 +1272,10 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, const
 }
 
 /* Per-frame input of the palette test screen: Up/Down move the cursor over palettes 0-7, A loads the
-   selected one into slot 0 of the screen's PaletteFader (sprite_alloc) or frees it again
-   (menu_entry_refresh), R fades the palettes to black over 8 frames, B toggles the child task and
-   Start closes the screen (as screen_obj_release does). */
-void screen_obj_update(struct PalTestScreen *screen)
+   selected one into slot 0 of the screen's PaletteFader (palette_anim_start) or frees it again
+   (palette_anim_stop), R fades the palettes to black over 8 frames, B toggles the child task and
+   Start closes the screen (as palette_test_destroy does). */
+void palette_test_step(struct PaletteTest *screen)
 {
     if (gSys.keys[0].pressed & DPAD_UP)
     {
@@ -1289,30 +1291,30 @@ void screen_obj_update(struct PalTestScreen *screen)
     {
         if (screen->loaded == 0)
         {
-            sprite_alloc(screen->fader, 0, screen->cursor, 0xFF, 0xFFFF, 0xFFFF);
+            palette_anim_start(screen->fader, 0, screen->cursor, 0xFF, 0xFFFF, 0xFFFF);
             screen->shown = screen->cursor;
         }
         else
         {
-            menu_entry_refresh(screen->fader, 0, 1);
+            palette_anim_stop(screen->fader, 0, 1);
         }
         screen->loaded ^= 1;
     }
     if (gSys.keys[0].pressed & R_BUTTON)
     {
-        display_start_fade(screen->fader, PALETTE_FADE_OUT, 0, 8, 0x7FFF, 0xFFFF, NULL, NULL);
+        palette_fade_start(screen->fader, PALETTE_FADE_OUT, 0, 8, 0x7FFF, 0xFFFF, NULL, NULL);
     }
     if (gSys.keys[0].pressed & B_BUTTON)
     {
-        obj_toggle_1c(screen->toggle);
+        palette_test_view_toggle(screen->toggle);
     }
     if (gSys.keys[0].pressed & START_BUTTON && screen != NULL)
     {
-        screen->task.vtable = gScreenObjClass;
+        screen->task.vtable = gPaletteTestClass;
         sprites_free();
         if (screen->fader != NULL)
         {
-            menu_obj_free(screen->fader, 3);
+            palette_fader_destroy(screen->fader, 3);
         }
         if (screen->toggle != NULL)
         {
@@ -1325,7 +1327,7 @@ void screen_obj_update(struct PalTestScreen *screen)
 // One frame of the object pass: updates the object list, sorts it (the sort routine copied to
 // gSortOamNodes), then writes its sprites into the OAM buffer (gWriteOamNodes). The OAM write
 // pointer lives at gSys.oamCur and is saved and restored around the pass.
-void run_frame_hooks(void)
+void palette_test_view_draw(void)
 {
     u16 *oam;
 
@@ -1337,20 +1339,20 @@ void run_frame_hooks(void)
 }
 
 /* Flips bit 0 of the flag byte at 0x1C; the B-button handler uses it to toggle the child menu object. */
-void obj_toggle_1c(struct PalTestToggle *obj)
+void palette_test_view_toggle(struct PaletteTestView *obj)
 {
-    obj->on ^= 1;
+    obj->drawn ^= 1;
 }
 
 /* Releases a palette test screen: resets its class, runs the pending object callbacks, then frees its
  * menu table and its child task (if any) and removes the screen's own task. */
-void screen_obj_release(struct PalTestScreen *obj, u32 kind)
+void palette_test_destroy(struct PaletteTest *obj, u32 kind)
 {
-    obj->task.vtable = gScreenObjClass;
+    obj->task.vtable = gPaletteTestClass;
     sprites_free();
     if (obj->fader != NULL)
     {
-        menu_obj_free(obj->fader, 3);
+        palette_fader_destroy(obj->fader, 3);
     }
     if (obj->toggle != NULL)
     {
@@ -1360,11 +1362,11 @@ void screen_obj_release(struct PalTestScreen *obj, u32 kind)
 }
 
 /* Sets up a screen's child object: inserts its task (kind, data), points its class at
- * gScreenChildClass and clears unk1C. Returns obj. */
-struct PalTestToggle *screen_child_init(struct PalTestToggle *obj, u8 kind, const u8 *tag)
+ * gPaletteTestViewClass and clears unk1C. Returns obj. */
+struct PaletteTestView *palette_test_view_init(struct PaletteTestView *obj, u8 kind, const u8 *tag)
 {
     task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gScreenChildClass;
-    obj->on = 0;
+    obj->task.vtable = gPaletteTestViewClass;
+    obj->drawn = 0;
     return obj;
 }

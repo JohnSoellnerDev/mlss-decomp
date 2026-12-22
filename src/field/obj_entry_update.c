@@ -87,7 +87,7 @@ void room_step_battle_star(struct Room *obj)
         gBgRequestPtr->bg0On = 0;
         task_pause(&obj->script->base->task);
         if (obj->fader != NULL)
-            menu_obj_free(obj->fader, 3);
+            palette_fader_destroy(obj->fader, 3);
         obj->fader = NULL;
         field_script_free_text(obj->script);
         if (obj->ringWipe != NULL)

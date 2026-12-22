@@ -128,8 +128,8 @@ struct AreaMapScreen *area_map_create(struct AreaMapScreen *window, u8 kind, con
     window->spriteTask = block;
     block->parent = &window->task;
     task_pause(block);
-    fader = menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagAreaMapFader, 0), 8,
-                          gHeapTagAreaMapFader, 8);
+    fader = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagAreaMapFader, 0), 8,
+                               gHeapTagAreaMapFader, 8);
     window->fader = fader;
     fader->task.parent = &window->task;
     task_pause(&fader->task);
@@ -156,7 +156,7 @@ static inline void area_map_free(struct AreaMapScreen *map, u32 flags)
     if (map->spriteTask != NULL)
         area_map_sprite_task_free(map->spriteTask, 3);
     if (map->fader != NULL)
-        menu_obj_free(map->fader, 3);
+        palette_fader_destroy(map->fader, 3);
     task_remove(&map->task, flags);
 }
 
@@ -212,13 +212,13 @@ void area_map_update(struct AreaMapScreen *window)
             break;
         }
         gSys.palMask = -1;
-        display_start_fade(window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
+        palette_fade_start(window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
         REG_BUF_DISPCNT =
             DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_1D_MAP;
         window->task.state = AREA_MAP_FADE_IN;
         break;
     case AREA_MAP_FADE_IN:
-        if ((u8)display_fade_running(window->fader) == 0)
+        if ((u8)palette_fade_state(window->fader) == 0)
         {
             window->task.state = AREA_MAP_SCROLL;
         }
@@ -226,7 +226,7 @@ void area_map_update(struct AreaMapScreen *window)
     case AREA_MAP_SCROLL:
         if (gSys.keys[0].pressed & B_BUTTON)
         {
-            display_start_fade(window->fader, PALETTE_FADE_OUT, 0, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
+            palette_fade_start(window->fader, PALETTE_FADE_OUT, 0, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
             play_sound(SE_MENU_BACK, -1);
             window->task.state = AREA_MAP_FADE_OUT;
         }
@@ -240,7 +240,7 @@ void area_map_update(struct AreaMapScreen *window)
         area_map_place_sprites(window);
         break;
     case AREA_MAP_FADE_OUT:
-        if ((u8)display_fade_running(window->fader) != 0)
+        if ((u8)palette_fade_state(window->fader) != 0)
         {
             break;
         }
@@ -623,7 +623,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
     menu->printerCode = heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gHeapTagPrinterCode, 1);
-    text_printer_init(menu->printerCode, gDriverParams);
+    text_printer_init(menu->printerCode, gFonts);
     menu->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1);
     menu->textBuf = heap_new_array(6 * OPTION_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1);
     aligned = ((u32)menu->textBuf + 0x1F) & ~0x1F;
@@ -1291,7 +1291,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
     screen->printerCode = heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gHeapTagPrinterCode, 1);
-    text_printer_init(screen->printerCode, gDriverParams);
+    text_printer_init(screen->printerCode, gFonts);
     screen->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1);
     screen->textBuf = heap_new_array(5 * FORMAT_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1);
     screen->pageTiles = (void *)(((u32)screen->textBuf + 0x1F) & ~0x1F);
@@ -1608,7 +1608,7 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
     screen->printerCode = heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gHeapTagPrinterCode, 1);
-    text_printer_init(screen->printerCode, gDriverParams);
+    text_printer_init(screen->printerCode, gFonts);
     screen->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1);
     screen->textBuf = heap_new_array(0x1001F, 1, gHeapTagTextTiles, 1);
     screen->tiles = (void *)(((u32)screen->textBuf + 0x1F) & ~0x1F);
