@@ -20,7 +20,7 @@
 #include "actor/actor_inline.h"
 
 /* Hero B's state after its hit: steps its body, copies the body's position to its child part, and
- * once the body's motion has finished moves on to hero_b_start_step32_then_next. */
+ * once the body's motion has finished moves on to thunder_adv_wait_mario. */
 void hero_b_copy_pos(struct Actor *actor)
 {
     struct ActorPart *heroB = gWorld->slots[SLOT_LUIGI];
@@ -32,12 +32,12 @@ void hero_b_copy_pos(struct Actor *actor)
     body->child->posZ = body->posZ;
     if (heroB->body.flags.motion.done)
     {
-        actor->state = hero_b_start_step32_then_next;
+        actor->state = thunder_adv_wait_mario;
     }
 }
 
 /* Runs hero B's motion step. Once the motion is done, a hero in action mode 2 or 4 goes back to its standing
- * sprite action, its mirror and sprite mode are cleared, and obj moves on to hero_b_step16_when_a_free. */
+ * sprite action, its mirror and sprite mode are cleared, and obj moves on to thunder_bros_wait_mario. */
 void hero_b_end_a(struct Actor *obj)
 {
     struct Actor *body = &gWorld->slots[SLOT_LUIGI]->body;
@@ -51,7 +51,7 @@ void hero_b_end_a(struct Actor *obj)
             body->sprite->oam.bits.flipX = 0;
             body->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        obj->state = hero_b_step16_when_a_free;
+        obj->state = thunder_bros_wait_mario;
     }
 }
 

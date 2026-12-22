@@ -1,4 +1,7 @@
-/* Pair scan of the d-pad targets, the pair's height and follow steps, and the pair pose start. */
+/* Cyclone Bros. (gLuigiBrosAttacks[4]): Luigi hammers Mario flat (B) and jumps on him; mashing A during the
+ * jump winds Mario up. Then the two spin from enemy to enemy, each hit costing one turn of the winding, and the
+ * D-pad picks the next enemy. The advanced form ends with a last blow (B, then A). The attack starts in
+ * jitter_place.c; the start of Fire Bros. (pair_child.c) follows. */
 
 #include "global.h"
 #include "struct/party.h"
@@ -27,9 +30,7 @@
 #include "hero/pair_start.h"
 #include "actor/actor_inline.h"
 
-/* Once hero A has no state function (idle), gives an active hero B rate 0x400 and clears its
-   active flag, then sends this body on to hero_pair_b_active_slot_anim_next. */
-void hero_b_step_rate_16_when_a_idle(struct Actor *self)
+void cyclone_bros_wait_mario(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -37,16 +38,11 @@ void hero_b_step_rate_16_when_a_idle(struct Actor *self)
     if (mario->state == 0)
     {
         HERO_START_PATH(luigi, 0x10);
-        self->state = hero_pair_b_active_slot_anim_next;
+        self->state = cyclone_bros_get_ready;
     }
 }
 
-/*
- * State: moves hero B along his step; once it ends plays sound 0xAF, an active B plays action 1 (0x2063) and
- * an active A goes back to action 0 of his current set, unflipped. The state goes on to
- * hero_b_visible_set_rate_20.
- */
-void hero_pair_b_active_slot_anim_next(struct Actor *self)
+void cyclone_bros_get_ready(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -54,35 +50,28 @@ void hero_pair_b_active_slot_anim_next(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        play_sound(0xAF, -1); /* plays sound 0xAF */
+        play_sound(0xAF, -1);
         HERO_PLAY_ONCE(luigi, 1, 0x2063);
         HERO_STAND(mario);
-        self->state = hero_b_visible_set_rate_20;
+        self->state = cyclone_bros_raise_hammer;
     }
 }
 
-/*
- * State: waits for hero B's pose to finish, then plays sound 0x88 and, in body modes 2 and 4, gives B action
- * 0xA (0x2063) and restarts its move to its targets so that it takes 20 frames (rate 0x4000 / 20). B's timer
- * is kept to 12 bits and the state goes on to hero_b_step_c94a0.
- */
-void hero_b_visible_set_rate_20(struct Actor *self)
+void cyclone_bros_raise_hammer(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->flags.bits.animDone)
     {
-        play_sound(0x88, -1); /* plays sound 0x88 */
+        play_sound(0x88, -1);
         HERO_PLAY_LOOP(luigi, 0xA, 0x2063);
         HERO_START_PATH(luigi, 20);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        self->state = hero_b_step_c94a0;
+        self->state = cyclone_bros_hammer_mario;
     }
 }
 
-/* Hero B steps: frame and layer values when the step starts, a body part and pose on the B key
-   inside the window, the reached step or the A/B keys end it; then the rate for the next state. */
-void hero_b_step_c94a0(struct Actor *self)
+void cyclone_bros_hammer_mario(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -116,7 +105,7 @@ void hero_b_step_c94a0(struct Actor *self)
     if (timerMode != TIMING_PENDING && step_in_window(luigi, stepStart, stepEnd) && timerMode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, hero_b_anim_start_step2);
+        enter_state(self, cyclone_bros_strike);
         return;
     }
 
@@ -125,12 +114,11 @@ void hero_b_step_c94a0(struct Actor *self)
 
     HERO_PLAY_ONCE(luigi, 6, 0x2063);
     HERO_START_PATH(luigi, 7);
-    self->state = hero_b_active_fx_a_anim;
+    self->state = cyclone_bros_missed_start;
 }
 
-/* Once hero B's progress run ends: plays sound 0x7E, starts hero A's action 9 (0x2034) in play mode 1
- * if A is in play, spawns effect 0 on hero A and moves on to hero_b_sprite_active_start_step. */
-void hero_b_active_fx_a_anim(struct Actor *self)
+/* Luigi knocks Mario over, then sideways into the target. */
+void cyclone_bros_missed_start(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -141,13 +129,11 @@ void hero_b_active_fx_a_anim(struct Actor *self)
         play_sound(0x7E, -1);
         HERO_PLAY_ONCE(mario, 9, 0x2034);
         effect_spawn_at(0, POS_PX(mario), mario);
-        self->state = hero_b_sprite_active_start_step;
+        self->state = cyclone_bros_missed_swing;
     }
 }
 
-/* Once hero B's animation finishes: plays sound 0xAF, starts B's action 7 (0x2063) and a 35-frame
- * progress run (rate 0x4000 / 35), then moves on to hero_a_active_place_partner_fx. */
-void hero_b_sprite_active_start_step(struct Actor *self)
+void cyclone_bros_missed_swing(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -156,14 +142,11 @@ void hero_b_sprite_active_start_step(struct Actor *self)
         play_sound(0xAF, -1);
         HERO_PLAY_ONCE(luigi, 7, 0x2063);
         HERO_START_PATH(luigi, 35);
-        self->state = hero_a_active_place_partner_fx;
+        self->state = cyclone_bros_missed_push;
     }
 }
 
-/* Once hero B's progress run ends: plays sound 0x7E with an effect on hero A, sends A to 10 px left
- * of its partner's target at speed 0x400 in action 0xA (0x2034), then moves on to
- * hero_b_step_link_partner_fx. */
-void hero_a_active_place_partner_fx(struct Actor *self)
+void cyclone_bros_missed_push(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -180,15 +163,11 @@ void hero_a_active_place_partner_fx(struct Actor *self)
             path_set_speed(mario, 0x400);
         }
         HERO_PLAY_LOOP(mario, 0xA, 0x2034);
-        self->state = hero_b_step_link_partner_fx;
+        self->state = cyclone_bros_missed_hit;
     }
 }
 
-/* Despite the name, moves hero A (sent off by hero_a_active_place_partner_fx) towards its partner.
- * Once the motion is done: plays sound 0x63, resets A's scale, resolves A's contact with the
- * partner and counts it, puts effect 0 on the partner if its data has hp > 0 or staysUp,
- * plays A's action 0xB (0x2034) and moves on to hero_a_sprite_active_target_or_next. */
-void hero_b_step_link_partner_fx(struct Actor *self)
+void cyclone_bros_missed_hit(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
@@ -202,14 +181,11 @@ void hero_b_step_link_partner_fx(struct Actor *self)
                        HIT_REACHES | HIT_POPUP_ON_BODY);
         SPAWN_HIT_EFFECT_AT(0, target, 0, 0);
         HERO_PLAY_ONCE(mario, 0xB, 0x2034);
-        self->state = hero_a_sprite_active_target_or_next;
+        self->state = cyclone_bros_missed_recoil;
     }
 }
 
-/* Waits for hero A's animation to end. If A stands at ground level (targetZ 0), A's own state
- * becomes hero_pair_finish_place_both; otherwise A hops back down to 0x3A px left of its target
- * (arc height targetZ + 8) and this state moves on to hero_a_step_range_pose_fx. */
-void hero_a_sprite_active_target_or_next(struct Actor *self)
+void cyclone_bros_missed_recoil(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
@@ -219,7 +195,7 @@ void hero_a_sprite_active_target_or_next(struct Actor *self)
         {
             if (ACTOR_ACTIVE(mario))
             {
-                mario->state = hero_pair_finish_place_both;
+                mario->state = cyclone_bros_missed_return;
             }
         }
         else
@@ -230,15 +206,12 @@ void hero_a_sprite_active_target_or_next(struct Actor *self)
                 SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 8, 0x500);
             }
             SET_TIMING_RESULT(mario, TIMING_PENDING);
-            self->state = hero_a_step_range_pose_fx;
+            self->state = cyclone_bros_missed_fall;
         }
     }
 }
 
-/* State step for hero A: moves along its motion. Once the progress passes the turn point of the move it
- * switches to action 6, and when the motion ends it clears slot 0x2E, switches to action 8, spawns effect
- * 0x33 at its position and the next state is hero_pair_pose_a_anim. */
-void hero_a_step_range_pose_fx(struct Actor *self)
+void cyclone_bros_missed_fall(struct Actor *self)
 {
     struct Actor *mario;
 
@@ -254,14 +227,11 @@ void hero_a_step_range_pose_fx(struct Actor *self)
         play_sound(0x2E, -1);
         HERO_PLAY_ONCE(mario, HERO_LAND, SPRITE_MARIO);
         effect_spawn_at(0x33, POS_PX(mario), mario);
-        self->state = hero_pair_pose_a_anim;
+        self->state = cyclone_bros_missed_land;
     }
 }
 
-/* Waits for hero A's animation to end, then sends hero B and then hero A back
-   to their home targets, puts them in their idle pose facing along their span
-   and hands each one over to the finish-rebuild state. */
-void hero_pair_finish_place_both(struct Actor *self)
+void cyclone_bros_missed_return(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -274,21 +244,16 @@ void hero_pair_finish_place_both(struct Actor *self)
     }
 }
 
-/* Pair-move state: hero B, if on the field, takes action 2 (animation 0x2063, played once) and
-   starts a 2-frame progress timer; hero_b_active_fx_a_step_rate waits for it to run out. */
-void hero_b_anim_start_step2(struct Actor *self)
+void cyclone_bros_strike(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     HERO_PLAY_ONCE(luigi, 2, 0x2063);
     HERO_START_PATH(luigi, 2);
-    self->state = hero_b_active_fx_a_step_rate;
+    self->state = cyclone_bros_strike_wait;
 }
 
-/* Waits for hero B's progress timer; once it has run out, spawns effect 0x2FE6 at hero A, sets
-   slot 0x7C, starts a 24-frame progress timer on hero A and goes on with
-   hero_a_active_place_b_anim_fx. */
-void hero_b_active_fx_a_step_rate(struct Actor *self)
+void cyclone_bros_strike_wait(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -299,14 +264,11 @@ void hero_b_active_fx_a_step_rate(struct Actor *self)
         effect_spawn_at(0x2FE6, POS_PX(mario), mario);
         play_sound(0x7C, -1);
         HERO_START_PATH(mario, 24);
-        self->state = hero_a_active_place_b_anim_fx;
+        self->state = cyclone_bros_flatten;
     }
 }
 
-/* Grows hero A's sprite back to normal size while its progress runs; when it's
-   done, hero B jumps onto hero A's target, both heroes take their next pose, an
-   effect is spawned at hero A and hero B's state moves on to its step window. */
-void hero_a_active_place_b_anim_fx(struct Actor *self)
+void cyclone_bros_flatten(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -329,15 +291,17 @@ void hero_a_active_place_b_anim_fx(struct Actor *self)
         mario->work.press.hits = 0;
         mario->work.press.stage = 1;
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        self->state = hero_b_step_window_a568;
+        self->state = cyclone_bros_wind_up;
     }
 }
 
-/* Hero B steps toward hero A: its progress advances and its scale follows its height. Inside the step
-   window the A key sets the top nibble of its timer (a pending command, low 12 bits kept). A pending
-   command of 2 counts a hit on hero A (press.hits) and sets hero A's pose and effects at two marks of that
-   count; at the end of the step hero B takes hero A's height and passes to hero_pair_z_step_place_partner. */
-void hero_b_step_window_a568(struct Actor *self)
+/* The turns that are left when the winding up reaches its second and its third picture */
+#define TURNS_FAST(most) DIV(most, 3)
+#define TURNS_FASTEST(most) DIV((most) * 2 + 2, 3)
+
+/* Luigi's jump onto the flat Mario. Each press of A counts, but the turns it winds up get ever more expensive
+ * and end at 3, 6 or 9 by the level of the attack. */
+void cyclone_bros_wind_up(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -384,24 +348,24 @@ void hero_b_step_window_a568(struct Actor *self)
             limit = 3 - DIV(0x3C, mario->work.press.hits + 0x14);
             if (limit > 3)
                 limit = 3;
-            firstMark = DIV(3, 3);
-            secondMark = DIV(8, 3);
+            firstMark = TURNS_FAST(3);
+            secondMark = TURNS_FASTEST(3);
         }
         else if (gWorld->turnFlags.bits.brosLevel == 1)
         {
             limit = 10 - DIV(200, mario->work.press.hits + 0x14);
             if (limit > 6)
                 limit = 6;
-            firstMark = DIV(6, 3);
-            secondMark = DIV(0xE, 3);
+            firstMark = TURNS_FAST(6);
+            secondMark = TURNS_FASTEST(6);
         }
         else
         {
             limit = 13 - DIV(0x104, mario->work.press.hits + 0x14);
             if (limit > 9)
                 limit = 9;
-            firstMark = DIV(9, 3);
-            secondMark = DIV(0x14, 3);
+            firstMark = TURNS_FAST(9);
+            secondMark = TURNS_FASTEST(9);
         }
         if (mario->work.press.stage < limit + 1)
         {
@@ -428,17 +392,11 @@ void hero_b_step_window_a568(struct Actor *self)
         luigi->posZ = mario->posZ - ((0x100 - mario->sprite->scaleY) << 4);
         sprite_set_action(luigi, mario->sprite->anim, 0x2064, mario->sprite->frame);
         luigi->sprite->flags.bits.mode = ANIM_LOOP;
-        self->state = hero_pair_z_step_place_partner;
+        self->state = cyclone_bros_unroll;
     }
 }
 
-/*
- * State: hero A's sprite grows back to full size (scale 0x100) by 0x10 a frame while hero B rises a pixel a
- * frame; once A is full size, B is back at Z 0. Then, in body modes 2 and 4, A starts moving (from rest,
- * accelerating by 0x33) to the partner's target plus its offsets, sound 0x8C plays and the state goes on to
- * hero_pair_follow_ae14.
- */
-void hero_pair_z_step_place_partner(struct Actor *self)
+void cyclone_bros_unroll(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -461,16 +419,14 @@ void hero_pair_z_step_place_partner(struct Actor *self)
             path_set_end(mario, AIM_X(target), AIM_Y(target), 0, -1);
             path_set_accel(mario, 0, 0x33);
         }
-        play_sound(0x8C, -1); /* play sound 0x8C at the current volume */
-        self->state = hero_pair_follow_ae14;
+        play_sound(0x8C, -1);
+        self->state = cyclone_bros_spin;
     }
 }
 
-/* Hero B follows hero A's position while the pair is linked. Each frame A counts down its press
-   counter, playing the effects and poses at the first and last counts. When the counter runs out
-   A settles and the pair's state moves on; otherwise the link is kept and the state moves to
-   the apply step. */
-void hero_pair_follow_ae14(struct Actor *self)
+/* The flight to the target and the hit. As long as another enemy stands, or turns are left, the target stays up
+ * even without HP. */
+void cyclone_bros_spin(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -496,18 +452,18 @@ void hero_pair_follow_ae14(struct Actor *self)
     mario->work.press.stage--;
     if (gWorld->turnFlags.bits.brosLevel == 0)
     {
-        first = DIV(3, 3);
-        last = DIV(8, 3);
+        first = TURNS_FAST(3);
+        last = TURNS_FASTEST(3);
     }
     else if (gWorld->turnFlags.bits.brosLevel == 1)
     {
-        first = DIV(10, 3);
-        last = DIV(0x16, 3);
+        first = TURNS_FAST(10);
+        last = TURNS_FASTEST(10);
     }
     else
     {
-        first = DIV(13, 3);
-        last = DIV(0x1C, 3);
+        first = TURNS_FAST(13);
+        last = TURNS_FASTEST(13);
     }
     if (mario->work.press.stage == last)
     {
@@ -544,28 +500,16 @@ void hero_pair_follow_ae14(struct Actor *self)
         switch (self->sprite->anim)
         {
         case 0:
-        {
-            s32 x = AIM_X(target);
-            s32 y = AIM_Y(target);
-            effect_spawn_at(0x2E65, x, y, 0, target);
+            SPAWN_EFFECT_AT(0x2E65, target, 0, 0);
             break;
-        }
         case 1:
-        {
-            s32 x = AIM_X(target);
-            s32 y = AIM_Y(target);
-            effect_spawn_at(0x2E7A, x, y, 0, target);
+            SPAWN_EFFECT_AT(0x2E7A, target, 0, 0);
             break;
-        }
         case 2:
-        {
-            s32 x = AIM_X(target);
-            s32 y = AIM_Y(target);
-            effect_spawn_at(0x2E93, x, y, 0, target);
+            SPAWN_EFFECT_AT(0x2E93, target, 0, 0);
             break;
-        }
         default:
-            effect_spawn_at(0, AIM_X(target), AIM_Y(target), 0, target);
+            SPAWN_EFFECT_AT(0, target, 0, 0);
             break;
         }
         if (target->part->battleFlags.bits.staysUp && target->part->hp <= 0)
@@ -579,25 +523,20 @@ void hero_pair_follow_ae14(struct Actor *self)
         HERO_PLAY_LOOP(mario, 9, 0x2035);
         HERO_PLAY_LOOP(luigi, 9, 0x2064);
         if (ACTOR_ACTIVE(self))
-            self->state = hero_a_jitter_dx_step_anim;
+            self->state = cyclone_bros_slow_down;
     }
     else
     {
         mario->work.press.hits = 40;
-        mario->work.vars[1] = partner_scan_flags(luigi);
+        mario->work.vars[1] = cyclone_bros_target_keys(luigi);
         if (mario->work.vars[1] != 0)
             bros_dim_background(0x4C, 0xC);
-        self->state = hero_a_jitter_apply_partner;
+        self->state = cyclone_bros_pick_next;
     }
 }
 
-/*
- * State: hero A slides with hero B on top of it, its velocity decaying to 90% a frame. While a
- * cursor is shown over B, B aims (hero_pair_find_partner); a press of A, B or the D-pad hides the
- * cursor and makes B's target A's. When the slide's frames run out the cursor goes and, in body
- * modes 2 and 4, the state goes on to hero_pair_z_step_place_partner.
- */
-void hero_a_jitter_apply_partner(struct Actor *self)
+/* They drift back from the hit, slower and slower, while the D-pad picks the next target. */
+void cyclone_bros_pick_next(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -606,7 +545,6 @@ void hero_a_jitter_apply_partner(struct Actor *self)
     {
         hero_show_button(luigi, mario->work.vars[1], 0, -0x30, 0);
     }
-    /* timer and jitterY are the slide's X and Y velocity */
     mario->u.dx = mario->u.dx * 0xE6 / 0x100;
     mario->dy = mario->dy * 0xE6 / 0x100;
     mario->posX += mario->u.dx;
@@ -615,7 +553,7 @@ void hero_a_jitter_apply_partner(struct Actor *self)
     luigi->posY = mario->posY;
     if (mario->work.vars[1] != 0)
     {
-        hero_pair_find_partner(luigi);
+        cyclone_bros_pick_target(luigi);
         if ((gSys.keys[1].held & 0xF3) != 0) /* A, B or the D-pad */
         {
             mario->work.vars[1] = 0;
@@ -637,20 +575,12 @@ void hero_a_jitter_apply_partner(struct Actor *self)
         bros_undim_background();
         if (ACTOR_ACTIVE(self))
         {
-            self->state = hero_pair_z_step_place_partner;
+            self->state = cyclone_bros_unroll;
         }
     }
 }
 
-/*
- * Slides hero A, with hero B on top of it, along X: the velocity decays to 90% a frame, but
- * while 10% of the distance from A's target + 0x3C pixels to the partner's target is further
- * left, it moves half way there. Once A is down to under a pixel a frame it plays action 4
- * (0x2035) on A and action 8 (0x2053) on B, restarts B's motion (rate 0x4000 / 14), keeps B's
- * timer to 12 bits and goes on to hero_b_step_window_cb508. Actions only play in body modes 2
- * and 4.
- */
-void hero_a_jitter_dx_step_anim(struct Actor *self)
+void cyclone_bros_slow_down(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -671,19 +601,12 @@ void hero_a_jitter_dx_step_anim(struct Actor *self)
         HERO_PLAY_LOOP(luigi, 8, 0x2053);
         HERO_START_PATH(luigi, 14);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        self->state = hero_b_step_window_cb508;
+        self->state = cyclone_bros_dizzy;
     }
 }
 
-/*
- * Hero B's step window: while B's progress sits inside the window (0 to 0x4000 of its step) it
- * frames the pair, shows the cursor tiles, and reads the pad. Pressing A or B ends the pose
- * (action 7 or 6), frees its parts and sets the timer to 0x1000 or 0x2000. When the window
- * ends or the pair finishes, hero A's slide is cancelled and B moves on to the place-target
- * and pose states (hero_b_step_in_range_pose_fx when done). A timer above 1 hands off to
- * hero_pair_prepare_anim.
- */
-void hero_b_step_window_cb508(struct Actor *self)
+/* Both are dizzy; in the advanced form B starts the last blow. */
+void cyclone_bros_dizzy(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -721,7 +644,7 @@ void hero_b_step_window_cb508(struct Actor *self)
         if (tmode != TIMING_PENDING && step_in_window(luigi, windowStart, windowEnd) && tmode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(luigi, TIMING_PENDING);
-            enter_state(self, hero_pair_prepare_anim);
+            enter_state(self, cyclone_adv_start);
             return;
         }
     }
@@ -733,7 +656,7 @@ void hero_b_step_window_cb508(struct Actor *self)
             enemy_defeat(target);
         HERO_START_PATH(mario, 10);
         if (ACTOR_ACTIVE(mario))
-            mario->state = hero_a_active_place_target_anim;
+            mario->state = cyclone_bros_mario_drop;
         play_sound(0x2B, -1);
         if (ACTOR_ACTIVE(luigi))
         {
@@ -741,38 +664,17 @@ void hero_b_step_window_cb508(struct Actor *self)
             SET_JUMP_ARC(luigi, 0x28, 0x500);
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);
-        self->state = hero_b_step_in_range_pose_fx;
+        self->state = cyclone_bros_luigi_fall;
     }
 }
 
-// Moves hero B on along its motion. Once the motion's progress reaches the point
-// (ground << 14) / dhStep (with step not past it) it plays action 6; when the motion ends it
-// plays sound 0x2E and action 8, spawns effect 0x33 at hero B and goes on to
-// hero_b_sprite_active_place_finish. The actions are only played in body modes 2 and 4.
-void hero_b_step_in_range_pose_fx(struct Actor *self)
+void cyclone_bros_luigi_fall(struct Actor *self)
 {
     struct Actor *luigi;
-    s32 reached;
-    s32 point;
-    s32 progress;
-    s32 whole;
-    s32 part;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    whole = luigi->dhStep;
-    part = luigi->ground;
-    point = DIV(part << 14, whole);
-    if (luigi->timer <= point)
-    {
-        progress = actor_progress(luigi);
-        reached = 1;
-        if (progress >= point)
-            goto reached_done;
-    }
-    reached = 0;
-reached_done:
-    if (reached && ACTOR_ACTIVE(luigi))
+    if (arc_mark_passed(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
         luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -782,106 +684,87 @@ reached_done:
         play_sound(0x2E, -1);
         HERO_ACT_ONCE(luigi, HERO_LAND);
         effect_spawn_at(0x33, POS_PX(luigi), luigi);
-        self->state = hero_b_sprite_active_place_finish;
+        self->state = cyclone_bros_luigi_return;
     }
 }
 
-/* Once hero B's animation has finished: plays sound 0x53, sends hero B back to its home spot, gives it
-   its idle pose facing along its span, and hands it to hero_finish_walk. */
-void hero_b_sprite_active_place_finish(struct Actor *self)
+void cyclone_bros_luigi_return(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct Sprite *sprite;
-    s32 flip;
-    struct PathEnds *span;
 
     if (luigi->sprite->flags.bits.animDone)
     {
         play_sound(0x53, -1);
-        HERO_GO_HOME(luigi, 0x400);
-        if (ACTOR_ACTIVE(luigi))
-        {
-            HERO_SET_REST(luigi);
-            sprite = luigi->sprite;
-            flip = 0;
-            span = PATH_ENDS(luigi->targetX);
-
-            if (span->from >= span->to)
-            {
-                flip = 1;
-            }
-            sprite->oam.bits.flipX = flip;
-            luigi->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        HERO_END(luigi);
+        HERO_RETURN_HOME(luigi, 0x400);
     }
 }
 
-/* State of hero A: advances its body's progress; once done, plays sound 0x2B and, while the body is
- * active, sends it to 30 left and 10 up of where it stands (position 24.8 fixed point plus its
- * ofsX/ofsY), at height 0x24 with motion 0x480, and starts sprite action 0x2035. Then waits in
- * hero_pair_anim_a_wait. */
-void hero_a_active_place_target_anim(struct Actor *self)
+void cyclone_bros_mario_drop(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        play_sound(0x2B, -1); /* plays sound 0x2B */
+        play_sound(0x2B, -1);
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(mario) - 30, AIM_Y(mario) - 10, 0, -1);
             SET_JUMP_ARC(mario, 0x24, 0x480);
         }
         HERO_PLAY_LOOP(mario, 0, 0x2035);
-        self->state = hero_pair_anim_a_wait;
+        self->state = cyclone_bros_mario_land;
     }
 }
 
-/* Hero A's counterpart of hero_b_sprite_active_place_finish: once hero A's sprite has finished its animation,
- * plays sound 0x53 (play_sound queues a song, -1 keeps the volume) and, while hero A is in mode 2 or 4,
- * sends it back to its data's target point, gives it its standing action (SPRITE_MARIO_REST, or
- * SPRITE_LUIGI_REST when it has a pose index) facing by its span, clears its state and rebuilds it with
- * hero_finish_walk. */
-void hero_a_sprite_active_place_finish(struct Actor *self)
+void cyclone_bros_mario_return(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    struct Sprite *sprite;
-    s32 flip;
-    struct PathEnds *span;
 
     if (mario->sprite->flags.bits.animDone)
     {
         play_sound(0x53, -1);
-        HERO_GO_HOME(mario, 0x400);
-        if (ACTOR_ACTIVE(mario))
-        {
-            HERO_SET_REST(mario);
-            sprite = mario->sprite;
-            flip = 0;
-            span = PATH_ENDS(mario->targetX);
-
-            if (span->from >= span->to)
-            {
-                flip = 1;
-            }
-            sprite->oam.bits.flipX = flip;
-            mario->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        HERO_END(mario);
+        HERO_RETURN_HOME(mario, 0x400);
     }
 }
 
-/*
- * Chooses the target the Bros aim at (body->partner) among the 6 slots of gWorld->objList.
- * When there is no target, or it is no longer active (mode & 6 == 4), one of the active,
- * selectable slots is picked at random (each new candidate replaces the pick with chance 1/seen).
- * Otherwise a D-pad press moves the target: of the active slots lying ahead in the pressed
- * direction, the one with the smallest (along^2 + across^2) / along wins, i.e. the nearest one,
- * preferring those straight ahead.
- */
-void hero_pair_find_partner(struct Actor *self)
+/* Where an enemy stands */
+#define PLACE_X(part) ((part)->body.baseX / 0x100 + (part)->setup->ofsX)
+#define PLACE_Y(part) ((part)->body.baseY / 0x100 + (part)->setup->ofsY)
+
+/* Adds `key` to the keys if an enemy (`cand`) lies in its direction: `ahead` is how far, `side` how far off it */
+#define FIND_ENEMY_TOWARDS(key, aheadOf, sideOf)         \
+    {                                                    \
+        s32 i;                                           \
+                                                         \
+        bestScore = 0x7FFFFFFF;                          \
+        best = self->target;                             \
+        for (i = 0; i < 6; i++)                          \
+        {                                                \
+            struct ActorPart *cand = gWorld->slots[i];   \
+            s32 ahead = aheadOf;                         \
+            s32 side = sideOf;                           \
+            s32 score;                                   \
+                                                         \
+            if (cand->attackFlags.bits.untargetable)     \
+                continue;                                \
+            if (cand->body.mode.bits.side != SIDE_ENEMY) \
+                continue;                                \
+            score = ahead * ahead + side * side;         \
+            if (ahead <= 0)                              \
+                continue;                                \
+            score = DIV(score, ahead);                   \
+            if (bestScore <= score)                      \
+                continue;                                \
+            bestScore = score;                           \
+            best = &cand->body;                          \
+        }                                                \
+        if (best != self->target)                        \
+            keys |= key;                                 \
+    }
+
+/* Moves self's target to the nearest enemy in the direction held on the D-pad; without a target, any enemy. */
+void cyclone_bros_pick_target(struct Actor *self)
 {
     struct Actor *target = self->target;
     s32 along;
@@ -927,20 +810,20 @@ void hero_pair_find_partner(struct Actor *self)
             switch (dpad)
             {
             case DPAD_UP:
-                along = fromY - (obj->body.baseY / 0x100 + obj->setup->ofsY);
-                across = (obj->body.baseX / 0x100 + obj->setup->ofsX) - fromX;
+                along = fromY - PLACE_Y(obj);
+                across = PLACE_X(obj) - fromX;
                 break;
             case DPAD_DOWN:
-                along = (obj->body.baseY / 0x100 + obj->setup->ofsY) - fromY;
-                across = (obj->body.baseX / 0x100 + obj->setup->ofsX) - fromX;
+                along = PLACE_Y(obj) - fromY;
+                across = PLACE_X(obj) - fromX;
                 break;
             case DPAD_LEFT:
-                along = fromX - (obj->body.baseX / 0x100 + obj->setup->ofsX);
-                across = (obj->body.baseY / 0x100 + obj->setup->ofsY) - fromY;
+                along = fromX - PLACE_X(obj);
+                across = PLACE_Y(obj) - fromY;
                 break;
             case DPAD_RIGHT:
-                along = (obj->body.baseX / 0x100 + obj->setup->ofsX) - fromX;
-                across = (obj->body.baseY / 0x100 + obj->setup->ofsY) - fromY;
+                along = PLACE_X(obj) - fromX;
+                across = PLACE_Y(obj) - fromY;
                 break;
             }
             if (!obj->attackFlags.bits.untargetable && obj->body.mode.bits.side == SIDE_ENEMY)
@@ -961,139 +844,23 @@ void hero_pair_find_partner(struct Actor *self)
     }
 }
 
-/* Which d-pad directions lead from the current target (body->partner) to another one: for
-   each direction, the six world objects ahead of it are scored by distance² / distance ahead
-   (smaller is better), and the direction's key bit is set when the best one isn't the
-   current target. */
-u32 partner_scan_flags(struct Actor *self)
+/* The D-pad keys that lead from self's target to another enemy */
+u32 cyclone_bros_target_keys(struct Actor *self)
 {
-    u32 dirs = 0;
-    struct Actor *best;
-    s32 originX;
-    s32 originY;
+    u32 keys = 0;
+    struct Actor *best = self->target;
+    s32 fromX = best->baseX / 0x100 + best->part->setup->ofsX;
+    s32 fromY = best->baseY / 0x100 + best->part->setup->ofsY;
     s32 bestScore;
 
-    best = self->target;
-    originX = best->baseX / 0x100 + best->part->setup->ofsX;
-    originY = best->baseY / 0x100 + best->part->setup->ofsY;
-
-    bestScore = 0x7FFFFFFF;
-    {
-        s32 i;
-        for (i = 0; i < 6; i++)
-        {
-            struct ActorPart *cand = gWorld->slots[i];
-            s32 ahead = originY - (cand->body.baseY / 0x100 + cand->setup->ofsY);
-            s32 side = (cand->body.baseX / 0x100 + cand->setup->ofsX) - originX;
-            s32 score;
-
-            if (cand->attackFlags.bits.untargetable)
-                continue;
-            if (cand->body.mode.bits.side != SIDE_ENEMY)
-                continue;
-            score = ahead * ahead + side * side;
-            if (ahead <= 0)
-                continue;
-            score = DIV(score, ahead);
-            if (bestScore <= score)
-                continue;
-            bestScore = score;
-            best = &cand->body;
-        }
-    }
-    if (best != self->target)
-        dirs |= DPAD_UP;
-    bestScore = 0x7FFFFFFF;
-    best = self->target;
-    {
-        s32 i;
-        for (i = 0; i < 6; i++)
-        {
-            struct ActorPart *cand = gWorld->slots[i];
-            s32 ahead = (cand->body.baseY / 0x100 + cand->setup->ofsY) - originY;
-            s32 side = (cand->body.baseX / 0x100 + cand->setup->ofsX) - originX;
-            s32 score;
-
-            if (cand->attackFlags.bits.untargetable)
-                continue;
-            if (cand->body.mode.bits.side != SIDE_ENEMY)
-                continue;
-            score = ahead * ahead + side * side;
-            if (ahead <= 0)
-                continue;
-            score = DIV(score, ahead);
-            if (bestScore <= score)
-                continue;
-            bestScore = score;
-            best = &cand->body;
-        }
-    }
-    if (best != self->target)
-        dirs |= DPAD_DOWN;
-    bestScore = 0x7FFFFFFF;
-    best = self->target;
-    {
-        s32 i;
-        for (i = 0; i < 6; i++)
-        {
-            struct ActorPart *cand = gWorld->slots[i];
-            s32 ahead = originX - (cand->body.baseX / 0x100 + cand->setup->ofsX);
-            s32 side = (cand->body.baseY / 0x100 + cand->setup->ofsY) - originY;
-            s32 score;
-
-            if (cand->attackFlags.bits.untargetable)
-                continue;
-            if (cand->body.mode.bits.side != SIDE_ENEMY)
-                continue;
-            score = ahead * ahead + side * side;
-            if (ahead <= 0)
-                continue;
-            score = DIV(score, ahead);
-            if (bestScore <= score)
-                continue;
-            bestScore = score;
-            best = &cand->body;
-        }
-    }
-    if (best != self->target)
-        dirs |= DPAD_LEFT;
-    bestScore = 0x7FFFFFFF;
-    best = self->target;
-    {
-        s32 i;
-        for (i = 0; i < 6; i++)
-        {
-            struct ActorPart *cand = gWorld->slots[i];
-            s32 ahead = (cand->body.baseX / 0x100 + cand->setup->ofsX) - originX;
-            s32 side = (cand->body.baseY / 0x100 + cand->setup->ofsY) - originY;
-            s32 score;
-
-            if (cand->attackFlags.bits.untargetable)
-                continue;
-            if (cand->body.mode.bits.side != SIDE_ENEMY)
-                continue;
-            score = ahead * ahead + side * side;
-            if (ahead <= 0)
-                continue;
-            score = DIV(score, ahead);
-            if (bestScore <= score)
-                continue;
-            bestScore = score;
-            best = &cand->body;
-        }
-    }
-    if (best != self->target)
-        dirs |= DPAD_RIGHT;
-
-    return dirs;
+    FIND_ENEMY_TOWARDS(DPAD_UP, fromY - PLACE_Y(cand), PLACE_X(cand) - fromX);
+    FIND_ENEMY_TOWARDS(DPAD_DOWN, PLACE_Y(cand) - fromY, PLACE_X(cand) - fromX);
+    FIND_ENEMY_TOWARDS(DPAD_LEFT, fromX - PLACE_X(cand), PLACE_Y(cand) - fromY);
+    FIND_ENEMY_TOWARDS(DPAD_RIGHT, PLACE_X(cand) - fromX, PLACE_Y(cand) - fromY);
+    return keys;
 }
 
-/* Party flag bytes read as bits 0-5 and as bits 2-7 (see hero/pair_child.c PoseByte47/49) */
-
-// Pair move, first step: sets the top two bits of the world's mode byte, puts hero A's byte 0x75
-// (the draw depth) 8 below hero B's, and switches both drawn heroes to action 5 (anims 0x2035 for
-// A, 0x2064 for B, looping); hero_pair_anim_b_rate10 follows.
-void hero_pair_prepare_anim(struct Actor *self)
+void cyclone_adv_start(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -1104,13 +871,10 @@ void hero_pair_prepare_anim(struct Actor *self)
     mario->drawDepth = luigi->drawDepth - 8;
     HERO_PLAY_LOOP(mario, 5, 0x2035);
     HERO_PLAY_LOOP(luigi, 5, 0x2064);
-    self->state = hero_pair_anim_b_rate10;
+    self->state = cyclone_adv_get_ready;
 }
 
-// Pair move, second step: once hero B's animation from hero_pair_prepare_anim ends, plays sound
-// 0x88, switches both drawn heroes to action 6 (anims 0x2035 for A, 0x2064 for B), starts a
-// 10-frame motion for hero B and goes on to hero_pair_b_step_cc7a0.
-void hero_pair_anim_b_rate10(struct Actor *self)
+void cyclone_adv_get_ready(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1122,14 +886,11 @@ void hero_pair_anim_b_rate10(struct Actor *self)
         HERO_PLAY_LOOP(luigi, 6, 0x2064);
         HERO_START_PATH(luigi, 10);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        self->state = hero_pair_b_step_cc7a0;
+        self->state = cyclone_adv_swing;
     }
 }
 
-/* Hero pair B step: the B hero's window runs from the step start to the full step; the A
-   key inside it moves the A hero into its pose and sets the timer, a reached step or a
-   key ends it, and a timer mode above 1 hands over to the rate-8 animation. */
-void hero_pair_b_step_cc7a0(struct Actor *self)
+void cyclone_adv_swing(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -1163,7 +924,7 @@ void hero_pair_b_step_cc7a0(struct Actor *self)
         timerMode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, hero_pair_anim7_b_rate8);
+        enter_state(self, cyclone_adv_good_swing);
         return;
     }
 
@@ -1173,14 +934,11 @@ void hero_pair_b_step_cc7a0(struct Actor *self)
         HERO_PLAY_ONCE(mario, 8, 0x2035);
         HERO_PLAY_ONCE(luigi, 8, 0x2064);
         HERO_START_PATH(luigi, 0x10);
-        self->state = hero_pair_link_b_fx_rate20;
+        self->state = cyclone_adv_weak_hit;
     }
 }
 
-/* Hero B's hit on its target (body->partner): once B's motion is done, sound 0x63, the target's link
-   bit is cleared and attack 0x040322AB applied. A target that survives gets effect 0x71F at height
-   0x10. B then takes a 20-frame step and the pair goes on to pair_scan_hero_pair_place_both_finish. */
-void hero_pair_link_b_fx_rate20(struct Actor *self)
+void cyclone_adv_weak_hit(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
@@ -1193,20 +951,13 @@ void hero_pair_link_b_fx_rate20(struct Actor *self)
         HIT_TARGET(luigi, target,
                    HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(2) | HIT_AS_HAMMER |
                        HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
-        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
-        {
-            s32 x = (target->baseX / 256) + target->ofsX;
-            s32 y = (target->baseY / 256) + target->ofsY;
-            effect_spawn_at(0x71F, x, y, 0x10, target);
-        }
+        SPAWN_HIT_EFFECT_AT(0x71F, target, 0, 0x10);
         HERO_START_PATH(luigi, 20);
-        self->state = pair_scan_hero_pair_place_both_finish;
+        self->state = cyclone_adv_weak_return;
     }
 }
 
-// Advances hero B's motion; once it has finished, puts hero B and then hero A back on
-// their home positions in their idle pose (facing by their span) and lets each finish its turn.
-void pair_scan_hero_pair_place_both_finish(struct Actor *self)
+void cyclone_adv_weak_return(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -1224,10 +975,7 @@ void pair_scan_hero_pair_place_both_finish(struct Actor *self)
     }
 }
 
-// Pair move, wind-up for hero B's strong hit: switches both drawn heroes to action 7 (anims
-// 0x2035 for A, 0x2064 for B) in sprite mode 1, starts an 8-frame motion for hero B and goes
-// on to hero_pair_link_b_fx_rate20_alt.
-void hero_pair_anim7_b_rate8(struct Actor *self)
+void cyclone_adv_good_swing(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1235,14 +983,10 @@ void hero_pair_anim7_b_rate8(struct Actor *self)
     HERO_PLAY_ONCE(mario, 7, 0x2035);
     HERO_PLAY_ONCE(luigi, 7, 0x2064);
     HERO_START_PATH(luigi, 8);
-    self->state = hero_pair_link_b_fx_rate20_alt;
+    self->state = cyclone_adv_good_hit;
 }
 
-/* Hero B's strong hit on its target (body->partner): once B's motion is done, sound 0x55, the
-   target's link bit is cleared and attack 0x050323AB applied. A target that survives gets effect
-   0x2F6F (0x2E93 when its effect descriptor's upper nibble at 0x1C is 0). B then takes a 20-frame
-   step and the pair goes on to pair_scan_hero_pair_place_both_finish_alt. */
-void hero_pair_link_b_fx_rate20_alt(struct Actor *self)
+void cyclone_adv_good_hit(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
@@ -1260,8 +1004,8 @@ void hero_pair_link_b_fx_rate20_alt(struct Actor *self)
         luigi->count++;
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
-            s32 x = (target->baseX / 256) + target->ofsX;
-            s32 y = (target->baseY / 256) + target->ofsY;
+            s32 x = AIM_X(target);
+            s32 y = AIM_Y(target);
             u32 kind = target->part->template->status.byte >> 4;
             effectId = 0x2F6F;
             if (kind == 0)
@@ -1271,17 +1015,11 @@ void hero_pair_link_b_fx_rate20_alt(struct Actor *self)
             effect_spawn_at(effectId, x, y, 0, target);
         }
         HERO_START_PATH(luigi, 20);
-        self->state = pair_scan_hero_pair_place_both_finish_alt;
+        self->state = cyclone_adv_good_return;
     }
 }
 
-/*
- * Moves hero B on; once its motion is done (sound 0x53), sends hero B and then hero A back
- * to their home positions (data->target, in pixels) at speed 0x400, each in its standing pose
- * (0x2002, or 0x204F when it has a pose index) facing the way its span says, and leaves both
- * waiting in hero_finish_walk for the walk to end.
- */
-void pair_scan_hero_pair_place_both_finish_alt(struct Actor *self)
+void cyclone_adv_good_return(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -1299,10 +1037,7 @@ void pair_scan_hero_pair_place_both_finish_alt(struct Actor *self)
     }
 }
 
-/* Waits for hero A's body to finish its motion. Once hero A's flag 0x20 is set, it releases the slot-0x2E
-   value, sets hero A to the wait-for-place animation (0xA, 0x2035) unless it is in a locked mode, and hands
-   the body over to hero_a_sprite_active_place_finish. */
-void hero_pair_anim_a_wait(struct Actor *self)
+void cyclone_bros_mario_land(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
@@ -1311,47 +1046,40 @@ void hero_pair_anim_a_wait(struct Actor *self)
     {
         play_sound(0x2E, -1);
         HERO_PLAY_LOOP(mario, 0xA, 0x2035);
-        self->state = hero_a_sprite_active_place_finish;
+        self->state = cyclone_bros_mario_return;
     }
 }
 
-/* Pair pose A: when hero A's sprite has finished its animation, starts the drawn pose (action 8,
- * anim 0x2034) if hero A is in an active mode, then moves the pair on to hero_pair_finish_place_both. */
-void hero_pair_pose_a_anim(struct Actor *self)
+void cyclone_bros_missed_land(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->flags.bits.animDone)
     {
         HERO_PLAY_ONCE(mario, 8, 0x2034);
-        self->state = hero_pair_finish_place_both;
+        self->state = cyclone_bros_missed_return;
     }
 }
 
-/* Steps hero B's motion. Once hero B's flag 0x20 is set (its motion has finished), hands body on to
- * hero_b_step_rate_16_when_a_idle. */
-void hero_b_wait_idle(struct Actor *self)
+void cyclone_bros_luigi_arrive(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
     if (luigi->flags.motion.done)
     {
-        self->state = hero_b_step_rate_16_when_a_idle;
+        self->state = cyclone_bros_wait_mario;
     }
 }
 
-/* Starts a bros move with hero_pair_pose_b_mode. */
+/* The first state of Fire Bros. */
 u32 fire_bros_start(struct Actor *self)
 {
-    START_HERO_ATTACK(self, hero_pair_pose_b_mode);
+    START_HERO_ATTACK(self, fire_bros_line_up);
     return 1;
 }
 
-/* Sets up the hero pair for the pose mode: sets the party flags in the world mode, places both heroes
-   at their targets beside the tracked object, starts their motion and their pose, sets each sprite's
-   flip from its span, and hands over to hero_a_anim_reset_mirror. */
-void hero_pair_pose_b_mode(struct Actor *self)
+void fire_bros_line_up(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -1380,5 +1108,5 @@ void hero_pair_pose_b_mode(struct Actor *self)
     }
     mario->targetY = (target->baseY / 0x100 << 16) | (u16)(mario->baseY / 0x100);
     HERO_REST(mario);
-    self->state = hero_a_anim_reset_mirror;
+    self->state = fire_bros_mario_arrive;
 }

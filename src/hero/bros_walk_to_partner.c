@@ -324,7 +324,7 @@ void mario_jump_good_land(struct Actor *self)
     if (mario->flags.motion.done)
     {
         HERO_ACT_ONCE(mario, HERO_LAND);
-        effect_spawn_at(0x1E, mario->posX / 0x100, mario->posY / 0x100, mario->posZ / 0x100, mario);
+        effect_spawn_at(0x1E, POS_PX(mario), mario);
         self->state = mario_jump_good_end;
     }
 }
@@ -394,7 +394,7 @@ void luigi_jump_step_forward(struct Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     SET_SPEED_BY_WEIGHT(self, 160, 40);
-    effect_spawn_at(1, luigi->posX / 0x100, luigi->posY / 0x100, luigi->posZ / 0x100, luigi);
+    effect_spawn_at(1, POS_PX(luigi), luigi);
     if (ACTOR_ACTIVE(luigi))
     {
         data = luigi->part;
@@ -659,7 +659,7 @@ void luigi_jump_good_land(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         HERO_ACT_ONCE(luigi, HERO_LAND);
-        effect_spawn_at(0x1E, luigi->posX / 0x100, luigi->posY / 0x100, luigi->posZ / 0x100, luigi);
+        effect_spawn_at(0x1E, POS_PX(luigi), luigi);
         self->state = luigi_jump_good_end;
     }
 }

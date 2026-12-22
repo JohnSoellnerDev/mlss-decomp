@@ -30,6 +30,30 @@ done:
     return r;
 }
 
+/* The same as a byte, which the compiler tests in another way */
+static inline u8 step_reached_byte(struct Actor *a, s32 x)
+{
+    u32 r;
+    s32 t;
+
+    if (x < 0)
+        x = 0;
+    if (x > 0x7FFF)
+        x = 0x7FFF;
+    if (a->timer > x)
+    {
+        r = 0;
+        goto done;
+    }
+    t = a->progress;
+    r = 1;
+    if (t >= x)
+        goto done;
+    r = 0;
+done:
+    return r;
+}
+
 /* step_reached for a mark that is known to be in range */
 static inline u32 step_reached_at(struct Actor *a, s32 x)
 {
@@ -59,6 +83,27 @@ static inline u32 arc_mark_reached(struct Actor *a)
     s32 total = a->ground;
 
     return step_reached_at(a, DIV(total << 14, dist));
+}
+
+/* The same in the falls of Swing and Cyclone Bros. */
+static inline u32 arc_mark_passed(struct Actor *a)
+{
+    s32 dist = a->dhStep;
+    s32 total = a->ground;
+    s32 mark = DIV(total << 14, dist);
+    u32 r;
+    s32 progress;
+
+    if (a->timer <= mark)
+    {
+        progress = actor_progress(a);
+        r = 1;
+        if (progress >= mark)
+            goto done;
+    }
+    r = 0;
+done:
+    return r;
 }
 
 /* Progress at least lo and step length within hi (both clamped, lo at most hi). */

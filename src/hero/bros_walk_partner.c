@@ -48,7 +48,7 @@ void splash_bros_pair_rise(struct Actor *self)
         luigi->posZ = mario->posZ;
         HERO_PLAY_ONCE(mario, 5, 0x2030);
         HERO_PLAY_ONCE(luigi, 3, 0x205F);
-        effect_spawn_at(0x2F90, mario->posX / 0x100, mario->posY / 0x100, mario->posZ / 0x100 + 0x17, mario);
+        effect_spawn_at(0x2F90, POS_PX(mario) + 0x17, mario);
         self->state = splash_bros_pair_dive_start;
     }
 }

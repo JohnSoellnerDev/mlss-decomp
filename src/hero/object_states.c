@@ -1,5 +1,6 @@
-/* Hero B's object-link states: the timed partner place, the walk back home, and its hits and
- * knock-backs on linked objects. */
+/* The advanced form of Thunder Bros. (pair_tracked.c): Mario steps aside and bats the glowing Luigi at the
+ * target with his hammer (A). When Luigi strikes it in time (B) it is blown off its place, else he slides
+ * through under it and only tosses it up. */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -24,10 +25,7 @@
 #include "hero/timed_press.h"
 #include "actor/actor_inline.h"
 
-// Sets the top two bits of the world's mode byte, then (when hero A is in mode 2 or 4) sends
-// hero A 30 px back from its target point at speed 0x300 in its idle pose, facing right, and
-// lets it finish its turn. Hero B copies positions next (hero_b_copy_pos).
-void hero_a_mode_place_finish(struct Actor *self)
+void thunder_adv_start(struct Actor *self)
 {
     struct Actor *mario;
 
@@ -44,10 +42,7 @@ void hero_a_mode_place_finish(struct Actor *self)
     self->state = hero_b_copy_pos;
 }
 
-/* Waits until hero A has finished its turn (no state left). Then plays sound 0x2E, starts hero B's
-   timed progress over 32 frames and hero A's action 0x2024 (each only if that hero can still act),
-   and moves on to hero_b_step_window_d72e4. */
-void hero_b_start_step32_then_next(struct Actor *self)
+void thunder_adv_wait_mario(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -63,14 +58,11 @@ void hero_b_start_step32_then_next(struct Actor *self)
         }
         HERO_PLAY_ONCE(mario, 0, 0x2024);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        self->state = hero_b_step_window_d72e4;
+        self->state = thunder_adv_swing;
     }
 }
 
-/* Hero B steps through the window: frame and layer values when the progress passes the first mark,
-   a body part and pose for hero A on the A key, the timer mode at the end of the step, then the
-   next state. */
-void hero_b_step_window_d72e4(struct Actor *self)
+void thunder_adv_swing(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -115,7 +107,7 @@ void hero_b_step_window_d72e4(struct Actor *self)
     if (tmode != TIMING_PENDING && step_in_window(luigi, lead12, full) && tmode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, hero_pair_spawn_fx_anim_next);
+        enter_state(self, thunder_adv_bat);
         return;
     }
 
@@ -130,13 +122,10 @@ void hero_b_step_window_d72e4(struct Actor *self)
     play_sound(0xAF, -1);
     HERO_PLAY_ONCE(mario, 3, 0x2024);
     HERO_START_PATH(luigi, 6);
-    self->state = hero_b_active_place_at_partner;
+    self->state = thunder_adv_weak_start;
 }
 
-/* Advances hero B's state-stack progress. When its motion ends: plays sound slot 0x11F, hero B (if on
- * the field) and its child take action 0xE, and hero B walks to 10 px left of the partner's target
- * point (plus the partner's offset) at speed 0x300; then the child-carrying step follows. */
-void hero_b_active_place_at_partner(struct Actor *self)
+void thunder_adv_weak_start(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
@@ -156,14 +145,11 @@ void hero_b_active_place_at_partner(struct Actor *self)
             path_set_end(luigi, AIM_X(target) - 10, AIM_Y(target), 0, -1);
             path_set_speed(luigi, 0x300);
         }
-        self->state = hero_b_link_partner_child_fx;
+        self->state = thunder_adv_weak_hit;
     }
 }
 
-// State step for hero B carrying its child object: the child follows hero B while it moves. When the
-// motion ends it releases the child, resolves the contact with the partner, spawns effect 0x6C4 on
-// the partner if it is still showing (or flag bit 1 of +0x111), and both switch to action 0xF.
-void hero_b_link_partner_child_fx(struct Actor *self)
+void thunder_adv_weak_hit(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
@@ -188,28 +174,22 @@ void hero_b_link_partner_child_fx(struct Actor *self)
             sprite_set_action(luigi->child, 0xF, 0x2095, 0);
             luigi->child->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        self->state = hero_b_sprite_active_start_step16;
+        self->state = thunder_adv_weak_wait;
     }
 }
 
-/* Once hero B's sprite animation is done: if hero B is shown and can be animated, restart its
- * motion (rate and progress) and clear the progress-done flag. Then the state moves on to
- * hero_pair_active_place_a_finish. */
-void hero_b_sprite_active_start_step16(struct Actor *self)
+void thunder_adv_weak_wait(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->flags.bits.animDone)
     {
         HERO_START_PATH(luigi, 0x10);
-        self->state = hero_pair_active_place_a_finish;
+        self->state = thunder_adv_weak_return;
     }
 }
 
-/* Advances hero B's state-stack progress. When its motion ends: plays sound slot 0x53, and each
-   hero in turn (A, then B) walks back to its home spot (its data's target, in 1/256 pixels), takes
-   its idle action facing along its span, and clears its state to enter the finish rebuild. */
-void hero_pair_active_place_a_finish(struct Actor *self)
+void thunder_adv_weak_return(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -223,11 +203,7 @@ void hero_pair_active_place_a_finish(struct Actor *self)
     }
 }
 
-/* Pair-move step: spawns effect 0x2FE6 at body's position (in pixels), hero A (if on the field)
-   takes action 2 (animation 0x2024) and hero B action 0xC (0x2066), both with sprite mode 1, and
-   B's child takes action 0xC (0x2095). The child's sprite mode then ends up 1 either way (the game
-   writes it even when B has no child). hero_b_sprite_idle_start_step10 follows. */
-void hero_pair_spawn_fx_anim_next(struct Actor *self)
+void thunder_adv_bat(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -241,12 +217,10 @@ void hero_pair_spawn_fx_anim_next(struct Actor *self)
         luigi->child->sprite->flags.bits.mode = ANIM_LOOP;
     }
     luigi->child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    self->state = hero_b_sprite_idle_start_step10;
+    self->state = thunder_adv_bat_wait;
 }
 
-/* Once hero A's animation finishes: hero A goes back to its unmirrored idle action (0), hero B
- * starts a 10-frame progress run (rate 0x4000 / 10), and hero_b_active_partner_anim_place takes over. */
-void hero_b_sprite_idle_start_step10(struct Actor *self)
+void thunder_adv_bat_wait(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -255,14 +229,11 @@ void hero_b_sprite_idle_start_step10(struct Actor *self)
     {
         HERO_STAND(mario);
         HERO_START_PATH(luigi, 10);
-        self->state = hero_b_active_partner_anim_place;
+        self->state = thunder_adv_launch;
     }
 }
 
-/* Pair-move state: advances hero B's motion. When it ends: plays sound slot 0x41, hero B (if on the field)
- * and its child take action 0xD, hero B walks to the partner's target spot plus its offsets (in pixels) at
- * speed 0x300, the low 12 bits of B's timer are cleared and hero_b_step_d8164 takes over. */
-void hero_b_active_partner_anim_place(struct Actor *self)
+void thunder_adv_launch(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
@@ -289,13 +260,11 @@ void hero_b_active_partner_anim_place(struct Actor *self)
             path_set_speed(luigi, 0x300);
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        self->state = hero_b_step_d8164;
+        self->state = thunder_adv_fly;
     }
 }
 
-/* Hero B steps: its chain follows its position, frame and layer values at the marks around the
-   end of the step, a body part and pose on the B key, then the link states for both heroes. */
-void hero_b_step_d8164(struct Actor *self)
+void thunder_adv_fly(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -339,7 +308,7 @@ void hero_b_step_d8164(struct Actor *self)
     if (timerMode != TIMING_PENDING && step_in_window(luigi, stepStart, stepEnd) && timerMode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, hero_b_unlink_a);
+        enter_state(self, thunder_adv_blast);
         return;
     }
 
@@ -348,7 +317,7 @@ void hero_b_step_d8164(struct Actor *self)
 
     play_sound(0x9B, -1);
     if (target->baseZ == 0 && ACTOR_ACTIVE(target))
-        target->state = hero_b_link_a;
+        target->state = thunder_adv_enemy_tossed;
     HERO_PLAY_ONCE(luigi, 0x12, 0x2066);
     if (luigi->child != NULL)
     {
@@ -359,20 +328,14 @@ void hero_b_step_d8164(struct Actor *self)
     luigi->drawDepth = 0;
     HERO_START_PATH(luigi, 8);
     target->work.partner.joined = 1;
-    self->state = hero_b_partner_place_height;
+    self->state = thunder_adv_toss_rise;
 }
 
 /* sprite_set_action arguments for a hero standing still, without and with a pose. */
 extern u8 gRoom149Layer0[];
 
-/*
- * Hero B state: advances B's progress and, once obj's owner has a partner and B has risen above the
- * owner's base height (progress * B's height offset), links the owner (hero_b_link_a). When B's
- * motion is done, B jumps in an arc 0x20 high (speed 0x600) to the owner's base spot plus its
- * offsets (24 pixels to the left), B and its child take action 0x13 (0x2066 and 0x2095) and obj
- * moves on to hero_b_follow_child_pos_then_next.
- */
-void hero_b_partner_place_height(struct Actor *self)
+/* Luigi rises under the target and tosses it up as soon as he reaches it. */
+void thunder_adv_toss_rise(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
@@ -381,7 +344,7 @@ void hero_b_partner_place_height(struct Actor *self)
     if (target->work.partner.joined != 0 && (target->baseZ << 6) < luigi->ofsZ * luigi->progress &&
         ACTOR_ACTIVE(target))
     {
-        target->state = hero_b_link_a;
+        target->state = thunder_adv_enemy_tossed;
     }
     if (luigi->flags.motion.done)
     {
@@ -397,17 +360,11 @@ void hero_b_partner_place_height(struct Actor *self)
             sprite_set_action(luigi->child, 0x13, 0x2095, 0);
             luigi->child->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        self->state = hero_b_follow_child_pos_then_next;
+        self->state = thunder_adv_toss_fly;
     }
 }
 
-/*
- * Hero B state: steps B's jump while carrying its child along (the child takes B's position).
- * Once obj's owner has a partner and B is above the owner's base height, links the owner
- * (hero_b_link_a). When the jump has landed, plays sound 0x65, B takes action 0 (0x2005) and
- * obj moves on to hero_pair_active_finish_both.
- */
-void hero_b_follow_child_pos_then_next(struct Actor *self)
+void thunder_adv_toss_fly(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
@@ -418,23 +375,17 @@ void hero_b_follow_child_pos_then_next(struct Actor *self)
     luigi->child->posZ = luigi->posZ;
     if (target->work.partner.joined != 0 && target->baseZ < luigi->posZ + luigi->ofsZ && ACTOR_ACTIVE(target))
     {
-        target->state = hero_b_link_a;
+        target->state = thunder_adv_enemy_tossed;
     }
     if (luigi->flags.motion.done)
     {
         play_sound(0x65, -1);
         HERO_PLAY_ONCE(luigi, 0, 0x2005);
-        self->state = hero_pair_active_finish_both;
+        self->state = thunder_adv_toss_return;
     }
 }
 
-/*
- * Hero pair state: once hero B's pose has finished, releases B's child, clears slot 0x53 and, for hero A and
- * then hero B (each only in mode 2 or 4), sends the hero to its part's target position (8.8 fixed point,
- * speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a slot), faces
- * it along the two halves of its targetX word, clears its pose mode and hands it to hero_finish_walk.
- */
-void hero_pair_active_finish_both(struct Actor *self)
+void thunder_adv_toss_return(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -467,12 +418,9 @@ void hero_pair_active_finish_both(struct Actor *self)
     }
 }
 
-/* Hero B's hit lands on obj: unless obj's actor can't be knocked back, marks its part as hit by B
- * and knocked back, resolves the hit (kind 0x46, value 0xCC), counts it on B and, while the actor
- * is still alive or knocked back, spawns effect 0x6C4 at it. Then the actor's root part (obj, or
- * for a multi-part actor the part flagged as root, which takes obj's motion speed) jumps back to
- * its target position in an arc 0x30 above it and stops in obj_stop_b. */
-void hero_b_link_a(struct Actor *self)
+/* The state of the target: it gets the hit and flies back to its place. An enemy that hammers can't hit stays
+ * where it is. */
+void thunder_adv_enemy_tossed(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *hitObj = self;
@@ -513,14 +461,10 @@ void hero_b_link_a(struct Actor *self)
         path_set_end(self, HOME_PX(part), -1);
         SET_JUMP_ARC(self, self->part->homeZ / 0x100 + 0x30, 0x600);
     }
-    self->state = obj_stop_b;
+    self->state = thunder_adv_tossed_land;
 }
 
-/* Ends hero B's link with the actor obj is attached to: plays sound 0x15E, releases B's child object,
-   switches the owner (while active) to hero_b_link_b, spawns effect 0x6AF at B, clears B's tag and
-   counter bytes, starts action 0x10 on B (0x2066) and its child (0x2095), and moves on to
-   hero_b_active_a. */
-void hero_b_unlink_a(struct Actor *self)
+void thunder_adv_blast(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
@@ -529,7 +473,7 @@ void hero_b_unlink_a(struct Actor *self)
     obj_release(luigi->child);
     if (ACTOR_ACTIVE(target))
     {
-        target->state = hero_b_link_b;
+        target->state = thunder_adv_enemy_blasted;
     }
     effect_spawn_at(0x6AF, POS_PX(luigi), luigi);
     luigi->drawGroup = 0;
@@ -540,15 +484,10 @@ void hero_b_unlink_a(struct Actor *self)
         sprite_set_action(luigi->child, 0x10, 0x2095, 0);
         luigi->child->sprite->flags.bits.mode = ANIM_LOOP;
     }
-    self->state = hero_b_active_a;
+    self->state = thunder_adv_blast_hop;
 }
 
-/*
- * Hero B state: once B's pose animation has played out, B (while active) and its child take
- * action 0x11 (0x2066 and 0x2095), B jumps in an arc 0x30 high (speed 0x600) to its own base
- * spot plus its offsets (24 pixels to the left), and obj moves on to hero_b_flagged_a.
- */
-void hero_b_active_a(struct Actor *self)
+void thunder_adv_blast_hop(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -565,17 +504,11 @@ void hero_b_active_a(struct Actor *self)
             path_set_end(luigi, AIM_X(luigi) - 24, AIM_Y(luigi), 0, -1);
             SET_JUMP_ARC(luigi, 0x30, 0x600);
         }
-        self->state = hero_b_flagged_a;
+        self->state = thunder_adv_blast_land;
     }
 }
 
-/*
- * Hero B state: moves B along its jump (from hero_b_active_a). Once it has landed, plays sound
- * 0x2E and spawns effect 0x1E at B, gives B (while active) action 8 (SPRITE_MARIO, or SPRITE_LUIGI for the
- * other hero's sprite set), turns it to face the other way (pose bit 6), and moves obj on to
- * heroes_step.
- */
-void hero_b_flagged_a(struct Actor *self)
+void thunder_adv_blast_land(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -586,17 +519,11 @@ void hero_b_flagged_a(struct Actor *self)
         effect_spawn_at(0x1E, POS_PX(luigi), luigi);
         HERO_ACT_ONCE(luigi, HERO_LAND);
         luigi->sprite->oam.bits.flipX = 1;
-        self->state = heroes_step;
+        self->state = thunder_adv_blast_return;
     }
 }
 
-/*
- * Hero pair state: once hero B's pose animation has played out, plays sound 0x53 and sends hero A
- * and then hero B (each only while active) to the rest position in its part (8.8 fixed point, speed
- * 0x400), gives it the standing action, faces it along its move, clears its pose mode and hands it
- * to hero_finish_walk.
- */
-void heroes_step(struct Actor *self)
+void thunder_adv_blast_return(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -628,10 +555,7 @@ void heroes_step(struct Actor *self)
     }
 }
 
-/* Hero B's second hit on target: resolves the hit (kind 0x48, value 0xF3), counts it and
-   spawns the hit effect. Unless the target can't be knocked back, its root part is then
-   knocked back home in an arc, and obj_stop_a waits for it to land. */
-void hero_b_link_b(struct Actor *self)
+void thunder_adv_enemy_blasted(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *hitObj = self;
@@ -675,13 +599,10 @@ void hero_b_link_b(struct Actor *self)
         path_set_end(self, HOME_PX(part), -1);
         SET_JUMP_ARC(self, self->part->homeZ / 0x100 + 0x40, 0x580);
     }
-    self->state = obj_stop_a;
+    self->state = thunder_adv_blasted_land;
 }
 
-/* Steps a knocked-back part as it lands home (see hero_b_link_b). When its flag 0x20 is set, it
- * clears slot 0x2E and its state, then frees its owner's part from the knockback (staysUp):
- * the owner stops if the part is finished (hp == 0), otherwise only the owner's state is reset. */
-void obj_stop_a(struct Actor *self)
+void thunder_adv_blasted_land(struct Actor *self)
 {
     struct Actor *target = self->target;
     path_step(self);
@@ -701,10 +622,7 @@ void obj_stop_a(struct Actor *self)
     }
 }
 
-/* Steps the object's motion. When its flag 0x20 is set (it has finished), clears slot 0x2E, drops
- * its state, clears bit 1 of its owner's part, and stops the owner, or only resets the owner's
- * state when the part's flag 0xF6 is set. */
-void obj_stop_b(struct Actor *self)
+void thunder_adv_tossed_land(struct Actor *self)
 {
     struct Actor *target = self->target;
 

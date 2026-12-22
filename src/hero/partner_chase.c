@@ -1,5 +1,6 @@
-/* Hero partner chase and item throw: the thrown body flies to its partner, the pose switch, and
- * the item's effect on the target. */
+/* Two things that share this file: the shell of a Troopea after a bro has jumped on it (it bounces between the
+ * enemies and the two bros until somebody misses it), and the use of an item in battle: drinks and food thrown
+ * to one bro or both, and the mushroom that wakes up a bro without HP. */
 
 #include "global.h"
 #include "struct/party.h"
@@ -21,29 +22,47 @@
 #include "gfx/sprite_list.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "hero/timed_press.h"
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/pair_start.h"
 #include "hero/body_steps.h"
 
-// HeroData.slot of the brothers: ~ their index (in World.list and the byte table at World + 0x34E)
+/* The pictures of the bros with an item; Mario's come LUIGI_PICTURES before Luigi's */
+#define MARIO_ITEM_PICTURE 0x2022
+#define MARIO_REVIVE_PICTURE 0x2023
+#define MARIO_CHEER_PICTURE 0x2039
+#define LUIGI_ITEM_PICTURE 0x2051
+#define LUIGI_REVIVE_PICTURE 0x2052
+#define LUIGI_CHEER_PICTURE 0x2068
+#define LUIGI_PICTURES (LUIGI_ITEM_PICTURE - MARIO_ITEM_PICTURE)
 
-// Actor.mode bits 1-2
+#define FOOD_PICTURE 0x4188 /* + ItemEntry.icon */
+#define MUSHROOM_PICTURE 0x208C
+#define DRINK_PICTURE 0x208D
 
-// HeroData.input: statuses that keep a brother from reacting
+/* An action of a bro, with the picture as Luigi has it. If the bro is in play, or (BRO_ANSWER) can move, too */
+#define BRO_PLAY(bro, action, luigiPicture)    \
+    if ((bro)->mode.bits.side == SIDE_HERO)    \
+    {                                          \
+        s32 picture = luigiPicture;            \
+                                               \
+        if ((bro) == mario)                    \
+            picture -= LUIGI_PICTURES;         \
+        ACTOR_PLAY_ONCE(bro, action, picture); \
+    }
+#define BRO_ANSWER(bro, action, luigiPicture)                                              \
+    if (((bro)->part->status & STATUS_NO_TURN) == 0 && (bro)->mode.bits.side == SIDE_HERO) \
+    {                                                                                      \
+        s32 picture = luigiPicture;                                                        \
+                                                                                           \
+        if ((bro) == mario)                                                                \
+            picture -= LUIGI_PICTURES;                                                     \
+        ACTOR_PLAY_ONCE(bro, action, picture);                                             \
+    }
 
-// sprite_set_action animation sets of the brothers
-#define ANIM_SET_HERO_A 0x2022
-#define ANIM_SET_HERO_B 0x2051
-
-struct Actor;
-struct Actor;
-
-/* Links the body to the partner that touched it (enemy_hit_by_jump sets body->partner first): flags the
- * world as moving, runs the body's leave callback (keeping its partner and anim), puts it back on the
- * object list with the partner's contact handlers, resets its jump, rate and side, and waits in
- * partner_wait_after_connect. Returns 1. */
-u32 actor_init_linked(struct Actor *self)
+/* A bro has jumped on the shell (obj->target). */
+u32 shell_start_bouncing(struct Actor *self)
 {
     struct Actor *target;
     const struct Attack *attack;
@@ -61,10 +80,10 @@ u32 actor_init_linked(struct Actor *self)
     contact_list_add_enemy(self);
     self->touchFlags.bits.skipHurt = 0;
     self->touchFlags.bits.hitOnce = 0;
-    self->handlers[0] = partner_link_hook;
-    self->handlers[1] = contact_check;
-    self->handlers[2] = contact_check;
-    self->handlers[3] = contact_check;
+    self->handlers[0] = shell_contact_hurt;
+    self->handlers[1] = shell_contact_jump;
+    self->handlers[2] = shell_contact_jump;
+    self->handlers[3] = shell_contact_jump;
     self->jumpInit = 0x1AA8;
     self->vx = 0x200;
     self->vy = 0;
@@ -78,16 +97,13 @@ u32 actor_init_linked(struct Actor *self)
         target->dh = 0x300;
     }
     self->savedState = NULL;
-    self->state = partner_wait_after_connect;
+    self->state = shell_wait;
     self->motionSpeed = 0x100;
     return 1;
 }
 
-// Picks a random partner among the world's six bodies: one in mode 4, not this body, and lower than its
-// boxMaxZ (in px), each with the same chance (reservoir sampling). Heads to the partner's target, or 100 px
-// right of its own target when there is none, at the current rate, which then grows by 0x4C up to 0x380.
-// Starts action 0xA and waits 10 frames in partner_move_a.
-void pick_random_partner(struct Actor *self)
+/* Off to any enemy the shell can hit, faster with every bounce */
+void shell_kick_at_enemy(struct Actor *self)
 {
     struct Actor *partner = NULL;
     struct Actor *candidate;
@@ -125,15 +141,11 @@ void pick_random_partner(struct Actor *self)
     sprite_set_action(self, 0xA, 0, 0);
     self->sprite->oam.bits.flipX = 0;
     self->vz = 10;
-    self->state = partner_move_a;
+    self->state = shell_fly_to_enemy;
 }
 
-// Flies toward the partner chosen by pick_random_partner, leaving trail effect 0x1CF0
-// every 10 frames, and stops once it leaves the screen vertically. When it hits the
-// partner it shows the hit (effect 0x1D00) and bounces back toward hero A or B (switching
-// to the other hero when that one is in mode 2), 0x4C faster (up to 0x380) and mirrored,
-// then keeps flying in move_until_offscreen.
-void partner_move_a(struct Actor *self)
+/* From an enemy the shell comes back to the other bro, if that one still stands. */
+void shell_fly_to_enemy(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -195,12 +207,10 @@ void partner_move_a(struct Actor *self)
     }
     self->sprite->oam.bits.flipX = 1;
     self->vz = 10;
-    self->state = move_until_offscreen;
+    self->state = shell_fly_to_bro;
 }
 
-/* Keeps the hero moving until its sprite is off the top or bottom of the screen, then stops it.
- * While it moves, effect 0x1CE7 is spawned at the body every 10 frames (body->timer). */
-void move_until_offscreen(struct Actor *self)
+void shell_fly_to_bro(struct Actor *self)
 {
     s32 screenY;
 
@@ -218,17 +228,13 @@ void move_until_offscreen(struct Actor *self)
     }
 }
 
-/* Sets the body's next state to visible_action_8, the step that runs once the partner has connected. */
-void partner_wait_after_connect(struct Actor *self)
+void shell_wait(struct Actor *self)
 {
-    self->state = visible_action_8;
+    self->state = shell_withdraw;
 }
 
-// Hero contact check: a non-zero jump_contact_check result is returned as it is. Otherwise the
-// body's side comes from the other body's slot (-1 means side 0), the body picks a random
-// partner if the other is to its left (else it starts its motion at rate + 0x4C), its link
-// count goes up and its action is cleared. Returns -2.
-s32 contact_check(struct Actor *body, struct Actor *other, s32 kind)
+/* A bro has jumped on the shell again. It counts the bounces for the damage. */
+s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 kind)
 {
     s32 result;
     s16 rate;
@@ -249,7 +255,7 @@ s32 contact_check(struct Actor *body, struct Actor *other, s32 kind)
     }
     if (other->baseX < body->baseX)
     {
-        body->state = pick_random_partner;
+        body->state = shell_kick_at_enemy;
     }
     else
     {
@@ -264,53 +270,42 @@ s32 contact_check(struct Actor *body, struct Actor *other, s32 kind)
     return -2;
 }
 
-/* Contact handler of the body: links the body to its partner (partner_link_update with a and b), then spawns
- * effect 0x1CF9 at the body's position in pixels. Returns 0. */
-s32 partner_link_hook(struct Actor *body, struct Actor *partner, s32 kind)
+s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 kind)
 {
     partner_link_update(body, partner, kind);
     effect_spawn_at(0x1CF9, POS_PX(body), body);
     return 0;
 }
 
-/* Once the hero's sprite animation has finished, plays sprite action 8 and moves on to visible_action_9. */
-void visible_action_8(struct Actor *self)
+void shell_withdraw(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
         sprite_set_action(self, 8, 0, 0);
-        self->state = visible_action_9;
+        self->state = shell_spin;
     }
 }
 
-/* Hero state: when the sprite's current animation has finished, starts action 9, clears the sprite's mode
- * bits, and moves the hero to noop_after_visible_action_9. */
-void visible_action_9(struct Actor *self)
+void shell_spin(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
         ACTOR_PLAY_LOOP(self, 9, 0);
-        self->state = noop_after_visible_action_9;
+        self->state = shell_spin_wait;
     }
 }
 
-/* Final hero state after visible_action_9: nothing left to do, the hero stays here. */
-void noop_after_visible_action_9(struct Actor *self)
+void shell_spin_wait(struct Actor *self)
 {
 }
 
-/* Starts a bros move with pair_place_targets. */
-u32 pair_begin(struct Actor *self)
+u32 item_use_start(struct Actor *self)
 {
-    START_HERO_ATTACK(self, pair_place_targets);
+    START_HERO_ATTACK(self, item_use_bros_go_home);
     return 1;
 }
 
-/* For each hero body whose mode bits 1-2 are 2: places its targets from its data (X, Y, height
- * divided by 0x100), starts the motion at 0x200, picks action SPRITE_MARIO_REST or SPRITE_LUIGI_REST by the data slot,
- * faces it along its span and clears the sprite mode, then hands it to hero_finish_walk. The
- * calling body resumes with hold_roll_handle. */
-void pair_place_targets(struct Actor *self)
+void item_use_bros_go_home(struct Actor *self)
 {
     struct ActorPart *marioPart;
     struct Actor *mario;
@@ -344,29 +339,22 @@ hero_b:
         HERO_WALK_HOME(luigi, 0x200);
         HERO_REST_AND_END(luigi);
     }
-    self->savedState = hold_roll_handle;
+    self->savedState = item_use_get_ready;
 }
 
-/* Runs when a hero's held move resumes. For a body on SIDE_HERO or SIDE_ENEMY it sets
- * the handle to 0x4000 / 8, restarts the phase at 0 and clears the motion-active bit (flags79 bit 5),
- * then hands over to move_progress_check. */
-void hold_roll_handle(struct Actor *self)
+void item_use_get_ready(struct Actor *self)
 {
     if (self->mode.bits.side == SIDE_HERO || self->mode.bits.side == SIDE_ENEMY)
     {
         START_PATH(self, 8);
     }
-    self->state = move_progress_check;
+    self->state = item_use_choose;
 }
 
-/* Once a hero's move has run out, starts what follows it for the current item: type 3 starts hero_start_move,
- * kind 2 spawns a marker child, and anything else puts the hero in its on-field pose (brother B's animation
- * set, brother A's own one for hero A) before pair_choose_partner. */
-void move_progress_check(struct Actor *self)
+void item_use_choose(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     const struct ItemEntry *item;
-    s32 action;
 
     path_advance_flagged(self);
     if (self->flags.motion.done)
@@ -374,39 +362,28 @@ void move_progress_check(struct Actor *self)
         item = gWorld->usedItem;
         if (item->kind == ITEM_KIND_REVIVE)
         {
-            hero_start_move(self);
+            revive_jump_to_bro(self);
         }
         else if (item->icon == 2)
         {
-            spawn_marker_child(self);
+            item_open_drink(self);
         }
         else
         {
-            if (self->mode.bits.side == SIDE_HERO)
-            {
-                action = ANIM_SET_HERO_B;
-                if (self == mario)
-                {
-                    action -= ANIM_SET_HERO_B - ANIM_SET_HERO_A;
-                }
-                ACTOR_PLAY_ONCE(self, 0, action);
-            }
-            self->state = pair_choose_partner;
+            BRO_PLAY(self, 0, LUIGI_ITEM_PICTURE);
+            self->state = item_throw_food;
         }
     }
 }
 
-/* When the pair's flag 8 is set: spawns one or two linked copies of the body (offset by 0x1000 in X
-   and Z), passes the partner role to the other hero when the level's switch byte is set, starts
-   the matching hero actions and sets the body's chase state. */
-void pair_choose_partner(struct Actor *self)
+/* One helping for the target, or two for both bros, the last one in the chain first */
+void item_throw_food(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
     struct Actor *child;
     s32 spawned;
-    s32 actionId;
     s32 modeBits;
 
     if (self->sprite->flags.bits.animDone)
@@ -414,7 +391,7 @@ void pair_choose_partner(struct Actor *self)
         spawned = 0;
         for (; spawned < 2; spawned++)
         {
-            child = obj_spawn_linked(self, 0x4188 + gWorld->usedItem->icon, NULL);
+            child = obj_spawn_linked(self, FOOD_PICTURE + gWorld->usedItem->icon, NULL);
             child->showFlags.bits.shadow = 1;
             child->posX += 0x1000;
             child->baseX = child->posX;
@@ -446,81 +423,54 @@ void pair_choose_partner(struct Actor *self)
 
         if (gWorld->usedItem->forBoth != 0)
         {
-            if (self->mode.bits.side == SIDE_HERO)
-            {
-                actionId = 0x2051;
-                if (self == mario)
-                {
-                    actionId -= 0x2F;
-                }
-                ACTOR_PLAY_ONCE(self, 2, actionId);
-            }
+            BRO_PLAY(self, 2, LUIGI_ITEM_PICTURE);
             target = (self == mario) ? luigi : mario;
-            if ((target->part->status & STATUS_NO_TURN) == 0 && target->mode.bits.side == SIDE_HERO)
-            {
-                actionId = 0x2051;
-                if (target == mario)
-                {
-                    actionId -= 0x2F;
-                }
-                ACTOR_PLAY_ONCE(target, 9, actionId);
-            }
+            BRO_ANSWER(target, 9, LUIGI_ITEM_PICTURE);
         }
         else if (self == target)
         {
-            if (self->mode.bits.side == SIDE_HERO)
-            {
-                actionId = 0x2051;
-                if (self == mario)
-                {
-                    actionId -= 0x2F;
-                }
-                ACTOR_PLAY_ONCE(self, 2, actionId);
-            }
+            BRO_PLAY(self, 2, LUIGI_ITEM_PICTURE);
         }
         else
         {
-            if (self->mode.bits.side == SIDE_HERO)
-            {
-                actionId = 0x2051;
-                if (self == mario)
-                {
-                    actionId -= 0x2F;
-                }
-                ACTOR_PLAY_ONCE(self, 5, actionId);
-            }
-            if ((target->part->status & STATUS_NO_TURN) == 0 && target->mode.bits.side == SIDE_HERO)
-            {
-                actionId = 0x2051;
-                if (target == mario)
-                {
-                    actionId -= 0x2F;
-                }
-                ACTOR_PLAY_ONCE(target, 9, actionId);
-            }
+            BRO_PLAY(self, 5, LUIGI_ITEM_PICTURE);
+            BRO_ANSWER(target, 9, LUIGI_ITEM_PICTURE);
         }
         modeBits = self->mode.byte & MODE_SIDE;
         if (modeBits == 2 || modeBits == 4)
         {
             START_PATH(self, 8);
         }
-        self->state = partner_chase_pair_step;
+        self->state = item_throw_food_fly;
     }
 }
 
-/*
- * Advances the body's state stack; when its step ends, sends every child in its chain jumping onto the
- * child's partner (or onto this body when that is the partner): a target 4 right and 8 below the partner's
- * target plus its offset, an arc height from the partner's height (its Z offset for a hero's own body, else
- * its frame box height) and its target Z. Each later child in the chain gets a larger handle value, then
- * waits in partner_step_wait.
- */
-void partner_chase_pair_step(struct Actor *self)
+/* The food flies on to the head of the one who eats it. */
+static inline void food_jump_to(struct Actor *food, struct Actor *eater, struct Actor *target)
+{
+    s32 aimX = AIM_X(eater) + 4;
+    s32 aimY = AIM_Y(eater);
+    s32 top;
+
+    path_set_end(food, aimX, aimY, AIM_Z(eater) - 8, -1);
+    if (eater == &eater->part->body)
+        top = eater->ofsZ;
+    else
+    {
+        find_frame_entry(eater, 0);
+        top = eater->boxMaxZ;
+    }
+    top += target->baseZ / 0x100;
+    top += DIV(0x640, top * top / 64 + 0x28);
+    food->arcHeight = top;
+    path_set_jump_speed(food, 0x480);
+}
+
+void item_throw_food_fly(struct Actor *self)
 {
     struct Actor *child;
     struct Actor *partner;
     s32 order;
-    s32 height;
 
     path_advance_flagged(self);
     if (self->flags.motion.done)
@@ -533,45 +483,28 @@ void partner_chase_pair_step(struct Actor *self)
             {
                 if (ACTOR_ACTIVE(child))
                 {
-                    path_set_end(child, AIM_X(self) + 4, AIM_Y(self), AIM_Z(self) - 8, -1);
-                    if (self == &self->part->body)
-                    {
-                        height = self->ofsZ;
-                    }
-                    else
-                    {
-                        find_frame_entry(self, 0);
-                        height = self->boxMaxZ;
-                    }
-                    height += partner->baseZ / 0x100;
-                    height += DIV(0x640, (height * height) / 0x40 + 0x28);
-                    child->arcHeight = height;
-                    path_set_jump_speed(child, 0x480);
+                    food_jump_to(child, self, partner);
                 }
             }
             else if (ACTOR_ACTIVE(child))
             {
-                path_set_end(child, AIM_X(partner) + 4, AIM_Y(partner), AIM_Z(partner) - 8, -1);
-                JUMP_ON_TOP(child, partner, 0x640, 0x28, 0x480);
+                food_jump_to(child, partner, partner);
             }
             child->motionStart = MATH_ROUTINE(s32 (*)(s32, s32, s32), iwram_div)(
                 child->motionStart << 14, 0x4000 - order++ * child->motionStart * 18, 1);
-            child->state = partner_step_wait;
+            child->state = item_food_arrive;
         }
         self->state = NULL;
     }
 }
 
-/* Moves the used item (body) on towards the brother it is for; when it arrives it plays sound
-   0x9F, its sprite is detached, the target (if he can react and is on the field) plays his
-   catch action 8, and the item goes on to take effect in state_partner_action8. */
-void partner_step_wait(struct Actor *self)
+void item_food_arrive(struct Actor *self)
 {
-    struct Actor *heroA;
+    struct Actor *mario;
     struct Actor *target;
     s32 action;
 
-    heroA = &gWorld->slots[6]->body;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
     path_step(self);
     if (self->flags.motion.done)
@@ -587,28 +520,17 @@ void partner_step_wait(struct Actor *self)
             break;
         }
         sprite_hide(self->sprite);
-        if ((target->part->status & STATUS_NO_TURN) == 0 && target->mode.bits.side == SIDE_HERO)
-        {
-            action = ANIM_SET_HERO_B;
-            if (target == heroA)
-            {
-                action -= ANIM_SET_HERO_B - ANIM_SET_HERO_A;
-            }
-            ACTOR_PLAY_ONCE(target, 8, action);
-        }
-        self->state = state_partner_action8;
+        BRO_ANSWER(target, 8, LUIGI_ITEM_PICTURE);
+        self->state = item_take_effect;
     }
 }
 
-/* Once the used item (body) reaches the brother it is for: the user stops his throwing pose, the
-   target cheers (if he can), the item's effect appears on him and the item takes effect: HP or
-   SP restored with the points popping up, ailments cured, or a stat raised for 200 frames. */
-void state_partner_action8(struct Actor *self)
+/* The target has eaten: heals it, or whatever else the item does. */
+void item_take_effect(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
     struct Actor *user;
-    s32 action;
     s32 points;
     const u16 *effects;
     s32 index;
@@ -636,15 +558,7 @@ void state_partner_action8(struct Actor *self)
                 {
                     play_sound(0xFD, -1);
                 }
-                if (target->mode.bits.side == SIDE_HERO)
-                {
-                    action = 0x2051;
-                    if (target == mario)
-                    {
-                        action -= 0x2F;
-                    }
-                    ACTOR_PLAY_ONCE(target, 0xB, action);
-                }
+                BRO_PLAY(target, 0xB, LUIGI_ITEM_PICTURE);
                 break;
             case ITEM_KIND_CURE:
                 if (target->part->id == PART_ID_MARIO)
@@ -659,15 +573,7 @@ void state_partner_action8(struct Actor *self)
             case ITEM_KIND_BOOST_A:
             case ITEM_KIND_BOOST_B:
                 play_sound(0x9C, -1);
-                if (target->mode.bits.side == SIDE_HERO)
-                {
-                    action = 0x2051;
-                    if (target == mario)
-                    {
-                        action -= 0x2F;
-                    }
-                    ACTOR_PLAY_ONCE(target, 0xA, action);
-                }
+                BRO_PLAY(target, 0xA, LUIGI_ITEM_PICTURE);
                 break;
             default:
                 break;
@@ -728,126 +634,75 @@ void state_partner_action8(struct Actor *self)
             obj_release(self);
             break;
         }
-        self->state = release_partner_when_visible;
+        self->state = item_end;
     }
 }
 
-/* Starts a hero's jump over to its partner's side: re-poses it (pose 3) if it is on the field, jumps
-   it (speed 0x400, 0x28 px high) to (0x36, 0x5C) px when the partner is hero A, else to (0x28, 0x7C),
-   plays the jump sound 0x2B and waits for the landing in step_motion_arrive. */
-void hero_start_move(struct Actor *self)
+void revive_jump_to_bro(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
-    s32 action;
 
-    if (self->mode.bits.side == SIDE_HERO)
-    {
-        action = ANIM_SET_HERO_B + 0x17;
-        if (self == mario)
-        {
-            action -= ANIM_SET_HERO_B - ANIM_SET_HERO_A;
-        }
-        ACTOR_PLAY_ONCE(self, 3, action);
-    }
+    BRO_PLAY(self, 3, LUIGI_CHEER_PICTURE);
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     path_set_end(self, target == mario ? 0x36 : 0x28, target == mario ? 0x5C : 0x7C, 0, 0x100);
     path_set_jump(self, 0x400, 0x28);
     play_sound(0x2B, -1);
-    self->state = step_motion_arrive;
+    self->state = revive_land;
 }
 
-/* Each frame while a hero hops over to its partner: steps the jump, and when it lands, takes the
-   landing pose, snaps onto the partner, sets the 0x18-frame countdown and plays sound 0xAE. */
-void step_motion_arrive(struct Actor *self)
+void revive_land(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
-    s32 action;
 
     if (path_step(self) == 0)
     {
-        if (self->mode.bits.side == SIDE_HERO)
-        {
-            action = ANIM_SET_HERO_B + 1;
-            if (self == mario)
-            {
-                action -= ANIM_SET_HERO_B - ANIM_SET_HERO_A;
-            }
-            ACTOR_PLAY_ONCE(self, 4, action);
-        }
+        BRO_PLAY(self, 4, LUIGI_REVIVE_PICTURE);
         self->posX = target->posX;
         self->posY = target->posY;
         self->posZ = target->posZ;
         self->timer = 0x18;
         play_sound(0xAE, -1);
-        self->state = pair_countdown_spawn;
+        self->state = revive_show_mushroom;
     }
 }
 
-/* Once the item's (child's) appearing animation has finished: plays sound 0x9F, gives the user
-   (body) its pose 5 if it is on the field, the brother it is for (partner) its pose 1 and the item
-   its flight animation, then the item flies to him (child_launch) and the user goes on to
-   pose_switch. */
-void child_visible_check(struct Actor *self)
+void revive_give_mushroom(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    s32 action;
 
     if (self->child->sprite->flags.bits.animDone)
     {
         play_sound(0x9F, -1);
-        if (self->mode.bits.side == SIDE_HERO)
-        {
-            action = ANIM_SET_HERO_B + 1;
-            if (self == mario)
-            {
-                action -= ANIM_SET_HERO_B - ANIM_SET_HERO_A;
-            }
-            ACTOR_PLAY_ONCE(self, 5, action);
-        }
-        sprite_set_action(self->target, 1, self == mario ? ANIM_SET_HERO_B + 1 : ANIM_SET_HERO_A + 1, 0);
+        BRO_PLAY(self, 5, LUIGI_REVIVE_PICTURE);
+        sprite_set_action(self->target, 1, self == mario ? LUIGI_REVIVE_PICTURE : MARIO_REVIVE_PICTURE, 0);
         self->target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        sprite_set_action(self->child, 1, 0x208C, 0);
-        self->child->state = child_launch;
-        self->state = pose_switch;
+        sprite_set_action(self->child, 1, MUSHROOM_PICTURE, 0);
+        self->child->state = revive_mushroom_eaten;
+        self->state = revive_jump_home;
     }
 }
 
-/* Once the hero's animation ends: plays sound 0x2B, re-poses it (pose 6) if it is in mode 2, and
-   swaps the two heroes' spots: hero A starts at (0x28, 0x7C) px and moves to (0x36, 0x5C), the other
-   hero the other way round. Then it waits for the move to end (wait_motion_end). */
-void pose_switch(struct Actor *self)
+void revive_jump_home(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    s32 action;
 
     if (self->sprite->flags.bits.animDone)
     {
         play_sound(0x2B, -1);
-        if (self->mode.bits.side == SIDE_HERO)
-        {
-            action = 0x2068;
-            if (self == mario)
-            {
-                action -= 0x2F;
-            }
-            ACTOR_PLAY_ONCE(self, 6, action);
-        }
+        BRO_PLAY(self, 6, LUIGI_CHEER_PICTURE);
         self->posX = (self == mario) ? 0x2800 : 0x3600;
         self->baseX = self->posX;
         self->posY = (self == mario) ? 0x7C00 : 0x5C00;
         self->baseY = self->posY;
         path_set_end(self, (self == mario) ? 0x36 : 0x28, (self == mario) ? 0x5C : 0x7C, 0, 0x100);
         path_set_jump(self, 0x400, 0x28);
-        self->state = wait_motion_end;
+        self->state = revive_jump_home_wait;
     }
 }
 
-/* State of the item object thrown at a hero (set by child_visible_check): once its animation
-   ends, plays the acting hero's effect on the target, poses the target (pose 2), removes the
-   item and has the target wait 0x18 frames before the item takes effect (menu_cursor_follow). */
-void child_launch(struct Actor *self)
+void revive_mushroom_eaten(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
@@ -857,7 +712,7 @@ void child_launch(struct Actor *self)
     {
         effect_spawn_at(gItemEffects[gWorld->lastPick[2][~gWorld->active->id]], target->posX / 0x100,
                         target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
-        action = 0x2052;
+        action = LUIGI_REVIVE_PICTURE;
         if (target == mario)
         {
             action -= 0x2F;
@@ -865,14 +720,12 @@ void child_launch(struct Actor *self)
         ACTOR_PLAY_ONCE(target, 2, action);
         obj_release(self);
         target->timer = 0x18;
-        target->state = menu_cursor_follow;
+        target->state = revive_stand_up;
     }
 }
 
-// After the hero's wait (step) runs out: applies the item in use to its HP (with ITEM_AMOUNT_FULL, to SP as
-// well), puts its battle part back in its slot (keeping its home spot and shown), plays sound 0x2B and sends
-// the hero back to its place in the line-up (land_at_target_height).
-void menu_cursor_follow(struct Actor *self)
+/* The bro takes its slot in the battle again. */
+void revive_stand_up(struct Actor *self)
 {
     s16 *points;
     struct Actor *mario;
@@ -920,13 +773,10 @@ void menu_cursor_follow(struct Actor *self)
     ACTOR_PLAY_ONCE(self, 5, -1);
     path_set_end(self, (self == mario) ? 0x36 : 0x28, (self == mario) ? 0x5C : 0x7C, 0, 0x100);
     path_set_jump(self, 0x300, 0x20);
-    self->state = land_at_target_height;
+    self->state = revive_bro_jump;
 }
 
-// Pair step when the body's animation has ended: spawns up to two linked copies of the body, hands the lead
-// to the other hero when the current scene entry allows a switch, then sets the sprite actions of the body
-// and its partner (or the chain's tail when they are the same hero) and ends the pair state.
-void pair_partner_swap(struct Actor *self)
+void item_pour_drink(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -934,7 +784,6 @@ void pair_partner_swap(struct Actor *self)
     struct Actor *child;
     struct Actor *tail;
     s32 count;
-    s32 action;
 
     if (self->sprite->flags.bits.animDone)
     {
@@ -966,71 +815,22 @@ void pair_partner_swap(struct Actor *self)
         }
         if (self == target)
         {
-            if (self->mode.bits.side == SIDE_HERO)
-            {
-                action = 0x2051;
-                if (self == mario)
-                {
-                    action -= 0x2F;
-                }
-                ACTOR_PLAY_ONCE(self, 3, action);
-            }
+            BRO_PLAY(self, 3, LUIGI_ITEM_PICTURE);
             sprite_set_action(tail, 3, 0, 0);
             HERO_START_PATH(self, 0x18);
         }
         else
         {
-            if (self->mode.bits.side == SIDE_HERO)
-            {
-                action = 0x2051;
-                if (self == mario)
-                {
-                    action -= 0x2F;
-                }
-                ACTOR_PLAY_ONCE(self, 4, action);
-            }
-            if ((target->part->status & STATUS_NO_TURN) == 0 && target->mode.bits.side == SIDE_HERO)
-            {
-                action = 0x2051;
-                if (target == mario)
-                {
-                    action -= 0x2F;
-                }
-                ACTOR_PLAY_ONCE(target, 9, action);
-            }
+            BRO_PLAY(self, 4, LUIGI_ITEM_PICTURE);
+            BRO_ANSWER(target, 9, LUIGI_ITEM_PICTURE);
             sprite_set_action(tail, 4, 0, 0);
             HERO_START_PATH(self, 8);
         }
-        self->state = pair_children_end;
+        self->state = item_throw_drink;
     }
 }
 
-static inline void child_place(struct Actor *child, struct Actor *src, struct Actor *partner)
-{
-    s32 px = src->baseX / 0x100 + (s8)(u8)src->ofsX + 4;
-    s32 py = src->baseY / 0x100 + (s8)(u8)src->ofsY;
-    s32 offZ;
-
-    path_set_end(child, px, py, src->baseZ / 0x100 + (s8)(u8)src->ofsZ - 8, -1);
-    if (src == &src->part->body)
-    {
-        offZ = (s8)(u8)src->ofsZ;
-    }
-    else
-    {
-        find_frame_entry(src, 0);
-        offZ = (s8)src->boxMaxZ;
-    }
-    offZ += partner->baseZ / 0x100;
-    offZ += DIV(0x640, (offZ * offZ) / 0x40 + 0x28);
-    child->arcHeight = offZ;
-    path_set_jump_speed(child, 0x480);
-}
-
-// Waits for the pair's motion to finish, then releases the last actor of the child chain and sends
-// every other child to its next pose: each one is placed relative to its partner (to this actor when
-// it is the partner) and left to child_hold_settle. This actor's state ends there.
-void pair_children_end(struct Actor *self)
+void item_throw_drink(struct Actor *self)
 {
     struct Actor *child;
 
@@ -1049,28 +849,25 @@ void pair_children_end(struct Actor *self)
         {
             struct Actor *partner = child->target;
 
-            HERO_PLAY_ONCE(child, 1, gWorld->usedItem->icon + 0x4188);
+            HERO_PLAY_ONCE(child, 1, gWorld->usedItem->icon + FOOD_PICTURE);
             if (self == partner)
             {
                 if (ACTOR_ACTIVE(child))
                 {
-                    child_place(child, self, partner);
+                    food_jump_to(child, self, partner);
                 }
             }
             else if (ACTOR_ACTIVE(child))
             {
-                child_place(child, partner, partner);
+                food_jump_to(child, partner, partner);
             }
-            child->state = child_hold_settle;
+            child->state = item_drink_arrive;
         }
         self->state = NULL;
     }
 }
 
-/* Settles a child actor after its hold: steps its motion, and at the mark of its arc sets its pose to action
- * 2. When the motion is done, it lets go of the pose and the data body, returns the partner to its pose, and
- * moves on to state_partner_action8. */
-void child_hold_settle(struct Actor *self)
+void item_drink_arrive(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
@@ -1088,60 +885,34 @@ void child_hold_settle(struct Actor *self)
         sprite_hide(self->sprite);
         dataBody = &self->part->body;
         HERO_PLAY_LOOP(dataBody, -1, -1);
-        if ((target->part->status & STATUS_NO_TURN) == 0 && target->mode.bits.side == SIDE_HERO)
-        {
-            u32 action = 0x2051;
-
-            if (target == mario)
-            {
-                action -= 0x2F;
-            }
-            ACTOR_PLAY_ONCE(target, 8, action);
-        }
-        self->state = state_partner_action8;
+        BRO_ANSWER(target, 8, LUIGI_ITEM_PICTURE);
+        self->state = item_take_effect;
     }
 }
 
-/* Starts the marker child of an actor: a body on the heroes' side first takes its hero animation,
- * ANIM_SET_HERO_B (ANIM_SET_HERO_A for hero A, 0x2F lower), in pose mode 1. Then the marker child is spawned,
- * plays 0x208D and gets showFlags mode 1; the actor moves on to pair_partner_swap. */
-void spawn_marker_child(struct Actor *self)
+void item_open_drink(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *marker;
 
-    if (self->mode.bits.side == SIDE_HERO)
-    {
-        u32 action = ANIM_SET_HERO_B;
-
-        if (self == mario)
-        {
-            action -= 0x2F;
-        }
-        ACTOR_PLAY_ONCE(self, 1, action);
-    }
+    BRO_PLAY(self, 1, LUIGI_ITEM_PICTURE);
     marker = obj_spawn_linked(self, 0, NULL);
-    sprite_set_action(marker, 1, 0x208D, 0);
+    sprite_set_action(marker, 1, DRINK_PICTURE, 0);
     marker->showFlags.bits.shadow = 1;
-    self->state = pair_partner_swap;
+    self->state = item_pour_drink;
 }
 
-/* Each frame advances the actor's motion. Once its height z has reached targetZ, it
-   plays action 6 (the landing pose), sets the pose mode to 1 and moves on to
-   motion_done_start_wait. */
-void land_at_target_height(struct Actor *self)
+void revive_bro_jump(struct Actor *self)
 {
     path_step(self);
     if (self->baseZ >= self->posZ)
     {
         ACTOR_PLAY_ONCE(self, 6, -1);
-        self->state = motion_done_start_wait;
+        self->state = revive_bro_land;
     }
 }
 
-/* Move-end state (set by pose_switch): steps the motion each frame. Once path_step reports it has
- * stopped, clears the sprite action (-1, -1) and drops the state. */
-void wait_motion_end(struct Actor *self)
+void revive_jump_home_wait(struct Actor *self)
 {
     if (path_step(self) == 0)
     {
@@ -1150,10 +921,7 @@ void wait_motion_end(struct Actor *self)
     }
 }
 
-// Counts obj->step down one frame at a time. When it runs out, spawns the child object 0x208C
-// under obj, gives the child one count less, starts its action 0, and hands obj over to
-// child_visible_check.
-void pair_countdown_spawn(struct Actor *self)
+void revive_show_mushroom(struct Actor *self)
 {
     if (self->timer > 0)
     {
@@ -1161,16 +929,14 @@ void pair_countdown_spawn(struct Actor *self)
     }
     else
     {
-        obj_spawn_linked(self, 0x208C, NULL);
+        obj_spawn_linked(self, MUSHROOM_PICTURE, NULL);
         self->child->drawDepth = self->drawDepth - 1;
         sprite_set_action(self->child, 0, 0, 0);
-        self->state = child_visible_check;
+        self->state = revive_give_mushroom;
     }
 }
 
-/* Once the partner is on screen, stops its animation if it is in motion mode 2 or 4 and clears
-   its pose mode, then releases this actor. */
-void release_partner_when_visible(struct Actor *self)
+void item_end(struct Actor *self)
 {
     struct Actor *target = self->target;
 
@@ -1181,10 +947,7 @@ void release_partner_when_visible(struct Actor *self)
     }
 }
 
-/* Once the actor's motion has finished, starts its wait: sprite action 0 with animation 0x2050
- * (0x2003 for hero A, whose body is gWorld->heroA), clears the pose mode, sets a 60-step countdown
- * (0x3C) and hands over to wait_countdown_heroes_anim. */
-void motion_done_start_wait(struct Actor *self)
+void revive_bro_land(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
@@ -1198,13 +961,11 @@ void motion_done_start_wait(struct Actor *self)
         }
         ACTOR_PLAY_LOOP(self, 0, action);
         self->timer = 0x3C;
-        self->state = wait_countdown_heroes_anim;
+        self->state = revive_cheer;
     }
 }
 
-/* Counts the object's step down to 0; then both heroes switch to sprite action 7 (0x2039 and 0x2068),
-   the object's pose mode becomes 1, and it moves on to hero_a_anim_when_visible. */
-void wait_countdown_heroes_anim(struct Actor *self)
+void revive_cheer(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1215,41 +976,35 @@ void wait_countdown_heroes_anim(struct Actor *self)
     }
     else
     {
-        sprite_set_action(mario, 7, 0x2039, 0);
-        sprite_set_action(luigi, 7, 0x2068, 0);
+        sprite_set_action(mario, 7, MARIO_CHEER_PICTURE, 0);
+        sprite_set_action(luigi, 7, LUIGI_CHEER_PICTURE, 0);
         self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        self->state = hero_a_anim_when_visible;
+        self->state = revive_cheer_mario;
     }
 }
 
-/* Once obj's pose is visible: clears slot 6, puts hero A on action 8 (image 0x2039) in
-   mode 1, and moves obj on to hero_b_anim_and_mode. */
-void hero_a_anim_when_visible(struct Actor *self)
+void revive_cheer_mario(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (self->sprite->flags.bits.animDone)
     {
         play_sound(6, -1);
-        ACTOR_PLAY_ONCE(mario, 8, 0x2039);
-        self->state = hero_b_anim_and_mode;
+        ACTOR_PLAY_ONCE(mario, 8, MARIO_CHEER_PICTURE);
+        self->state = revive_cheer_luigi;
     }
 }
 
-/* Clears slot 0x18, puts hero B on sprite action 8 (image 0x2068) in mode 1, and moves obj on to
- * heroes_release_anim_when_visible. */
-void hero_b_anim_and_mode(struct Actor *self)
+void revive_cheer_luigi(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(0x18, -1);
-    ACTOR_PLAY_ONCE(luigi, 8, 0x2068);
-    self->state = heroes_release_anim_when_visible;
+    ACTOR_PLAY_ONCE(luigi, 8, LUIGI_CHEER_PICTURE);
+    self->state = revive_cheer_end;
 }
 
-/* State: waits until obj's pose is visible. Then both heroes' sprite actions are released
-   (action -1) and obj drops its state, so the hero animation is no longer driven from here. */
-void heroes_release_anim_when_visible(struct Actor *self)
+void revive_cheer_end(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;

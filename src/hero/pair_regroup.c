@@ -279,7 +279,7 @@ void swing_bros_spin_start(struct Actor *self)
     u32 lastPlace;
     u32 place;
 
-    effect_spawn_at(0x2FBA, mario->posX / 0x100, mario->posY / 0x100, mario->posZ / 0x100 + 8, mario);
+    effect_spawn_at(0x2FBA, POS_PX(mario) + 8, mario);
     luigi->posX = mario->baseX;
     luigi->posY = mario->baseY;
     luigi->posZ = mario->baseZ;

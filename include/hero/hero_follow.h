@@ -7,8 +7,8 @@ struct FieldObj;
 struct KeyRecord;
 struct Room;
 
-/* Brother follow motion: room contacts, the follower step, facing and anchors, sub-object states, pair
- * ring movement and the test-level check. */
+/* Brother follow motion: room contacts, the follower step, facing and anchors, sub-object
+ * states, pair ring movement and the test-level check. */
 
 void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntities);
 u32 bros_limit_distance(struct Room *obj);

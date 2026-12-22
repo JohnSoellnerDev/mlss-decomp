@@ -1,5 +1,6 @@
-/* Hero pair setup: pair motion tuning, random walk before a detach, coin particles and follow
- * children. */
+/* The bros run from the battle, each with the own button (mash A for Mario, B for Luigi), and lose coins on the
+ * way. The file has two ways of it: flee_* when both run, where the level, speed and stache of the enemies decide
+ * how fast it goes (struct FleeTuning), and flee_carrying_* with fixed values when one bro carries the other. */
 
 #include "global.h"
 #include "struct/battle_work.h"
@@ -18,15 +19,16 @@
 #include "system/ram_routines.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "hero/timed_press.h"
 #include "globals.h"
 #include "struct/sprite_node.h"
 #include "hero/hero_moves.h"
 
-// Animations heroA and heroB play when they go back to hero_random_walk (sprite_set_action mode 1).
+// Animations heroA and heroB play when they go back to flee_run (sprite_set_action mode 1).
 #define HERO_A_WALK_ANIM 0x2027
 #define HERO_B_WALK_ANIM 0x2056
 
-// Sound played (play_sound queues it) when a hero goes back to hero_random_walk.
+// Sound played (play_sound queues it) when a hero goes back to flee_run.
 #define SOUND_PAIR_END 0x3F
 
 #define FLEE (gWorkBuf->flee)
@@ -35,16 +37,13 @@
 // whole motion (see path_advance_flagged). Evaluates `frames` twice.
 #define MOTION_RATE(frames) ((frames) != 0 ? DIV(PATH_END, (frames)) : 0x4000)
 
-/* Starts a bros move with state_pair_setup_motion. */
-u32 pair_begin_setup(struct Actor *self)
+u32 flee_start(struct Actor *self)
 {
-    START_HERO_ATTACK(self, state_pair_setup_motion);
+    START_HERO_ATTACK(self, flee_init);
     return 1;
 }
 
-/* Fills in the pair motion tuning from obj's rate, timer and data: the motion kind, the short/long
-   move switches, the rate ratio, the particle delays, the frame counts and the particle count. */
-static inline void pair_setup_tuning(struct Actor *self)
+static inline void flee_set_tuning(struct Actor *self)
 {
     s32 speed;
     s32 over;
@@ -103,10 +102,8 @@ static inline void pair_setup_tuning(struct Actor *self)
         FLEE.stumbleCoins = self->part->level;
 }
 
-/* Pair state after the setup: averages rate, speed and timer of the party members in mode 4 into
-   both heroes, fills in the motion tuning, sends the other hero (if it is in mode 2) to
-   start_random_handle and continues with pair_end_heroes. */
-void state_pair_setup_motion(struct Actor *self)
+/* The averages of the enemies go to vx (level), vy (stache) and vz (speed) of both bros. */
+void flee_init(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -141,23 +138,19 @@ void state_pair_setup_motion(struct Actor *self)
     luigi->vz = timer2;
     mario->vz = timer2;
 
-    pair_setup_tuning(self);
+    flee_set_tuning(self);
     if (self == mario && luigi->mode.bits.side == SIDE_HERO)
     {
-        luigi->state = start_random_handle;
+        luigi->state = flee_other_wait_start;
     }
     if (self == luigi && mario->mode.bits.side == SIDE_HERO)
     {
-        mario->state = start_random_handle;
+        mario->state = flee_other_wait_start;
     }
-    self->state = pair_end_heroes;
+    self->state = flee_hop_back;
 }
 
-/* Ends a hero's pair move: sets hero A's (0x2027) or hero B's (0x2056) action, sets its pose mode to
-   1 and, when the hero is in mode 2 or 4, sends it to its target position (whole pixels, plus its
-   offsets, 10 to the right for the World.motionSpeed hero and 14 for the other), 14 pixels up, at speed
-   0x200. Then sets slot 0x2B and waits in hero_motion_done. */
-void pair_end_heroes(struct Actor *self)
+void flee_hop_back(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -189,13 +182,11 @@ void pair_end_heroes(struct Actor *self)
         SET_JUMP_ARC(self, self->baseZ / 0x100 + 0xe, 0x200);
     }
     play_sound(0x2b, -1);
-    self->state = hero_motion_done;
+    self->state = flee_hop_land;
 }
 
-/* While the actor is visible, spawns its child from hero B's data, links it to
- * the actor, and makes it fall if its mode is 2 or 4. Then resets the actor's
- * random walk. */
-void spawn_child_on_visible(struct Actor *self)
+/* The child holds the coins that fall. */
+void flee_first_run(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *child;
@@ -209,9 +200,9 @@ void spawn_child_on_visible(struct Actor *self)
         draw_node_take_for_actor(child);
         if (ACTOR_ACTIVE(child))
         {
-            child->state = sprite_nodes_fall;
+            child->state = flee_coins_fall;
         }
-        hero_random_walk_reset(self);
+        flee_run_again(self);
     }
 }
 
@@ -220,10 +211,7 @@ static inline void *walk_focus(void)
     return gWorld->battleMap;
 }
 
-/* One frame of a hero walking on its own (the random walk before it detaches): drops dust particles at
-   random intervals, speeds up the walk when its key is held, scrolls it left and stops it at the focus
-   object's position, then sets it to wait for detach. */
-void hero_random_walk(struct Actor *self)
+void flee_run(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -241,7 +229,7 @@ void hero_random_walk(struct Actor *self)
     if (particleDelay < (u32)self->work.flee.frames)
     {
         self->work.flee.frames = 0;
-        spawn_fall_particle(self);
+        flee_drop_coin(self);
     }
     self->work.flee.frames++;
 
@@ -278,14 +266,11 @@ void hero_random_walk(struct Actor *self)
                          battle_map_camera_y(walk_focus()) + offsetY, 0, -1);
             path_set_speed(self, 0x200);
         }
-        self->state = hero_detach_wait;
+        self->state = flee_leave;
     }
 }
 
-// Ends a hero's pair move: frees its parts, plays action 3 and, in modes 2 and 4, restarts its motion with a
-// random duration (MOTION_RATE draws the random duration twice: once for the zero check, once for the
-// division). Then counts down the falling particles.
-void pair_finish_handle(struct Actor *self)
+void flee_stumble(struct Actor *self)
 {
     hero_hide_button(self);
     if (self == &gWorld->slots[SLOT_MARIO]->body)
@@ -307,11 +292,10 @@ void pair_finish_handle(struct Actor *self)
     }
     self->work.flee.frames = 0;
     self->work.flee.stumbles = FLEE.stumbleCoins;
-    self->state = pair_repeat_countdown;
+    self->state = flee_stumble_wait;
 }
 
-// Plays animation `anim` on the hero's sprite (sprite_set_action mode 1).
-static inline void hero_play_anim(struct Actor *obj, u32 anim)
+static inline void flee_play(struct Actor *obj, u32 anim)
 {
     sprite_set_action(obj, 1, anim, 0);
 }
@@ -322,10 +306,7 @@ static inline void play_sound_default(u32 id)
     play_sound(id, -1);
 }
 
-// State after pair_finish_handle: runs the motion, dropping a coin (spawn_fall_particle) every
-// 2-5 frames until `repeats` runs out. When the motion is done, hands the partner (if it is
-// walking) to pair_finish_handle, and sends this hero back to hero_random_walk.
-void pair_repeat_countdown(struct Actor *self)
+void flee_stumble_wait(struct Actor *self)
 {
     struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
@@ -339,42 +320,41 @@ void pair_repeat_countdown(struct Actor *self)
         {
             self->work.flee.frames = rand_below(4, mt19937_next()) + 2;
             self->work.flee.stumbles--;
-            spawn_fall_particle(self);
+            flee_drop_coin(self);
         }
     }
     if (self->flags.motion.done)
     {
-        if (self == heroA && heroB->state == hero_random_walk)
+        if (self == heroA && heroB->state == flee_run)
         {
-            heroB->state = pair_finish_handle;
+            heroB->state = flee_stumble;
         }
-        if (self == heroB && heroA->state == hero_random_walk)
+        if (self == heroB && heroA->state == flee_run)
         {
-            heroA->state = pair_finish_handle;
+            heroA->state = flee_stumble;
         }
         curA = &gWorld->slots[SLOT_MARIO]->body;
         curB = &gWorld->slots[SLOT_LUIGI]->body;
 
         if (self == curA)
         {
-            hero_play_anim(self, HERO_A_WALK_ANIM);
+            flee_play(self, HERO_A_WALK_ANIM);
         }
         if (self == curB)
         {
-            hero_play_anim(self, HERO_B_WALK_ANIM);
+            flee_play(self, HERO_B_WALK_ANIM);
         }
         self->sprite->flags.bits.mode = ANIM_LOOP;
         self->work.flee.x = self->baseX;
         self->work.flee.frames = 0;
         self->motionStart = 0;
-        self->state = hero_random_walk;
+        self->state = flee_run;
         play_sound_default(SOUND_PAIR_END);
     }
 }
 
-// When the actor is in pair mode 2 or 4, starts a new motion lasting FLEE.stumbleFrames plus 0-2 times
-// FLEE.stumbleStep frames; then waits in pair_switch_wait.
-void start_random_handle(struct Actor *self)
+/* The bro whose turn it isn't stumbles for a moment first. */
+void flee_other_wait_start(struct Actor *self)
 {
     if (ACTOR_ACTIVE(self))
     {
@@ -383,13 +363,10 @@ void start_random_handle(struct Actor *self)
         self->progress = 0;
         self->flags.bits.absTarget = 0;
     }
-    self->state = pair_switch_wait;
+    self->state = flee_other_wait;
 }
 
-/* Steps every falling particle in the actor's slot list: moves it by its velocity and applies
- * gravity (0x66 a frame). On landing (z reaches 0) it bounces at half speed and half height, and
- * a particle whose bounce is too small (vz <= 0xFF) is taken off the list and released. */
-void sprite_nodes_fall(struct Actor *self)
+void flee_coins_fall(struct Actor *self)
 {
     struct SpriteNode *prev = self->node->chain;
     struct SpriteNode *particle;
@@ -419,13 +396,7 @@ void sprite_nodes_fall(struct Actor *self)
     }
 }
 
-/*
- * Drops one coin: if the party has any coins left (the u16 at gParty + 0x88), takes one and throws
- * a coin sprite out from 6 px right of obj's target point, at its height offset minus 0x16: x speed
- * 0x180-0x2FF, y speed -0x4C..0x4C, rising at 0x280-0x3FF (sprite_nodes_fall makes it fall and
- * bounce). The coin joins the list of obj's child, and the coin sound (0x2C) plays.
- */
-void spawn_fall_particle(struct Actor *self)
+void flee_drop_coin(struct Actor *self)
 {
     s32 speedBase = 0x180;
 
@@ -451,9 +422,7 @@ void spawn_fall_particle(struct Actor *self)
     }
 }
 
-/* Waits for the pair's switch to finish: once this object's flag 0x20 is set, the other hero (if it is
-   still walking randomly) is sent to pair_finish_handle, and this object moves on to pair_end_heroes. */
-void pair_switch_wait(struct Actor *self)
+void flee_other_wait(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -461,22 +430,19 @@ void pair_switch_wait(struct Actor *self)
     path_advance_flagged(self);
     if (self->flags.motion.done)
     {
-        if (self == mario && luigi->state == hero_random_walk)
+        if (self == mario && luigi->state == flee_run)
         {
-            luigi->state = pair_finish_handle;
+            luigi->state = flee_stumble;
         }
-        if (self == luigi && mario->state == hero_random_walk)
+        if (self == luigi && mario->state == flee_run)
         {
-            mario->state = pair_finish_handle;
+            mario->state = flee_stumble;
         }
-        self->state = pair_end_heroes;
+        self->state = flee_hop_back;
     }
 }
 
-/* Restarts an actor's random walk: sets the walk sprite action for hero A
- * (0x2027) or hero B (0x2056), clears the pose mode and the clock, loads the
- * walk time from targetX, and moves to hero_random_walk. */
-void hero_random_walk_reset(struct Actor *self)
+void flee_run_again(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -493,14 +459,11 @@ void hero_random_walk_reset(struct Actor *self)
     self->work.flee.x = self->baseX;
     self->work.flee.frames = 0;
     self->motionStart = 0;
-    self->state = hero_random_walk;
+    self->state = flee_run;
     play_sound(0x3F, -1);
 }
 
-/* Waits for the actor to leave its hold (flag 0x20 in flags79). Then releases its pose and, when it was
- * one of the two heroes and the other hero is not held, gets that hero moving again: a random walk if it
- * has a child, otherwise the pair ends. Afterwards the actor waits for its child to be released. */
-void hero_detach_wait(struct Actor *self)
+void flee_leave(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -513,32 +476,29 @@ void hero_detach_wait(struct Actor *self)
         {
             if (luigi->child != NULL)
             {
-                hero_random_walk_reset(luigi);
+                flee_run_again(luigi);
             }
             else
             {
-                pair_end_heroes(luigi);
+                flee_hop_back(luigi);
             }
         }
         if (self == luigi && !mario->sprite->flags.bits.refresh)
         {
             if (mario->child != NULL)
             {
-                hero_random_walk_reset(mario);
+                flee_run_again(mario);
             }
             else
             {
-                pair_end_heroes(mario);
+                flee_hop_back(mario);
             }
         }
-        self->state = child_release_when_empty;
+        self->state = flee_leave_wait;
     }
 }
 
-/* Steps the hero body's motion. When the motion-done bit (0x20 in flags79) is set, stops the
- * action of hero A or hero B if this body is one of them, and moves the body on to
- * spawn_child_on_visible. */
-void hero_motion_done(struct Actor *self)
+void flee_hop_land(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -554,13 +514,11 @@ void hero_motion_done(struct Actor *self)
         {
             sprite_set_action(self, 0, 0, 0);
         }
-        self->state = spawn_child_on_visible;
+        self->state = flee_first_run;
     }
 }
 
-/* Once the child's slot list has no sprite nodes left (head->next is NULL), releases the child,
- * clears obj->child and ends this state (state 0). Otherwise waits. */
-void child_release_when_empty(struct Actor *self)
+void flee_leave_wait(struct Actor *self)
 {
     if (self->child->node->chain->next == NULL)
     {
@@ -570,17 +528,13 @@ void child_release_when_empty(struct Actor *self)
     }
 }
 
-/* Starts a bros move with pair_sum_offsets. */
-u32 pair_begin_setup_b(struct Actor *self)
+u32 flee_carrying_start(struct Actor *self)
 {
-    START_HERO_ATTACK(self, pair_sum_offsets);
+    START_HERO_ATTACK(self, flee_carrying_init);
     return 1;
 }
 
-// Averages the active partners' values into both heroes' rate, vy and timer, writes the pair
-// tuning to the work buffer, and starts the follow: a hero still in mode 2 when the other one
-// starts it gets set_follow_handle.
-void pair_sum_offsets(struct Actor *self)
+void flee_carrying_init(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -620,20 +574,16 @@ void pair_sum_offsets(struct Actor *self)
     FLEE.coinDelayRange = self->part->level - self->vx;
     if (self == mario && luigi->mode.bits.side == SIDE_HERO)
     {
-        luigi->state = set_follow_handle;
+        luigi->state = flee_carrying_other_wait_start;
     }
     if (self == luigi && mario->mode.bits.side == SIDE_HERO)
     {
-        mario->state = set_follow_handle;
+        mario->state = flee_carrying_other_wait_start;
     }
-    self->state = follow_focus_settle;
+    self->state = flee_carrying_hop_back;
 }
 
-/* Ends a hero's follow move: sets hero A's (0x2027) or hero B's (0x2056) action and pose mode 1; when
-   the hero is in mode 2 or 4, it jumps to its target (whole pixels plus its offsets, 10 to the right
-   for the World.motionSpeed hero and 14 for the other) with an arc 14 pixels high, at speed 0x200. Then
-   waits in end_hero_follow. */
-void follow_focus_settle(struct Actor *self)
+void flee_carrying_hop_back(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -664,7 +614,7 @@ void follow_focus_settle(struct Actor *self)
         path_set_end(self, AIM_X(self) + 14, AIM_Y(self), 0, -1);
         SET_JUMP_ARC(self, self->baseZ / 0x100 + 14, 0x200);
     }
-    self->state = end_hero_follow;
+    self->state = flee_carrying_hop_land;
 }
 
 static inline void *focus_obj(void)
@@ -672,9 +622,7 @@ static inline void *focus_obj(void)
     return gWorld->battleMap;
 }
 
-/* If the body's animation has ended, spawns its follow child (object 0x2089) from hero B's data, links it as
- * body->child, and falls to the ground if its mode says it is airborne. Then resets the body's follow state. */
-void follow_spawn_child(struct Actor *self)
+void flee_carrying_first_run(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *child;
@@ -688,20 +636,13 @@ void follow_spawn_child(struct Actor *self)
         draw_node_take_for_actor(child);
         if (ACTOR_ACTIVE(child))
         {
-            child->state = sprite_nodes_fall;
+            child->state = flee_coins_fall;
         }
-        reset_follow_state(self);
+        flee_carrying_run_again(self);
     }
 }
 
-/*
- * Hero state, a button-mash push: shows the hero's button part above it (part 1 for hero A, 2 for
- * hero B) and drops a particle every 16-19 frames. The hero slides left towards body->phase, a limit
- * that creeps left by 0x19 a frame and jumps 4 pixels left each time its button (A for hero A, B for
- * hero B) is pressed. Once it reaches 12 pixels right of the focus object, it walks to 0x30 pixels
- * left of it and goes on to release_other_hero.
- */
-void follow_focus_x(struct Actor *self)
+void flee_carrying_run(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -717,7 +658,7 @@ void follow_focus_x(struct Actor *self)
     if ((rand_below(4, mt19937_next()) + 0x10) < (u32)self->work.flee.frames)
     {
         self->work.flee.frames = 0;
-        spawn_fall_particle(self);
+        flee_drop_coin(self);
     }
     self->work.flee.frames++;
     /* the hero's button pushes the limit 4 pixels further and plays the push action */
@@ -750,14 +691,11 @@ void follow_focus_x(struct Actor *self)
                          battle_map_camera_y(focus_obj()) + offsetY, 0, -1);
             path_set_speed(self, 0x200);
         }
-        self->state = release_other_hero;
+        self->state = flee_carrying_leave;
     }
 }
 
-// Hero state when a push is knocked back: frees the hero's parts, plays the knock-back action 3 and
-// starts the hop's progress window (0 to 0x4000 in data->stache + 100 - level frames, or at once when
-// that is 0). Picks 2-4 falling particles for follow_focus_wait, which runs the hop.
-void prepare_follow_focus(struct Actor *self)
+void flee_carrying_stumble(struct Actor *self)
 {
     hero_hide_button(self);
     if (self == &gWorld->slots[SLOT_MARIO]->body)
@@ -779,19 +717,15 @@ void prepare_follow_focus(struct Actor *self)
     }
     self->work.flee.frames = 0;
     self->work.flee.stumbles = rand_below(3, mt19937_next()) + 2;
-    self->state = follow_focus_wait;
+    self->state = flee_carrying_stumble_wait;
 }
 
-static inline void set_hero_anim(struct Actor *body, u32 anim)
+static inline void flee_carrying_play(struct Actor *body, u32 anim)
 {
     sprite_set_action(body, 1, anim, 0);
 }
 
-// Hero state after a push is knocked back (prepare_follow_focus): runs the knock-back hop and drops its 2-4
-// falling particles, one every 4-7 frames. When the hop ends, the other hero is knocked back too if it is
-// still pushing, this hero plays its push animation (0x2027 hero A, 0x2056 hero B), its limit restarts at
-// targetX, and it goes back to pushing (follow_focus_x).
-void follow_focus_wait(struct Actor *self)
+void flee_carrying_stumble_wait(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -806,18 +740,18 @@ void follow_focus_wait(struct Actor *self)
         {
             self->work.flee.frames = rand_below(4, mt19937_next()) + 4;
             self->work.flee.stumbles--;
-            spawn_fall_particle(self);
+            flee_drop_coin(self);
         }
     }
     if (self->flags.motion.done)
     {
-        if (self == mario && luigi->state == follow_focus_x)
+        if (self == mario && luigi->state == flee_carrying_run)
         {
-            luigi->state = prepare_follow_focus;
+            luigi->state = flee_carrying_stumble;
         }
-        if (self == luigi && mario->state == follow_focus_x)
+        if (self == luigi && mario->state == flee_carrying_run)
         {
-            mario->state = prepare_follow_focus;
+            mario->state = flee_carrying_stumble;
         }
         {
             struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -825,25 +759,22 @@ void follow_focus_wait(struct Actor *self)
 
             if (self == mario)
             {
-                set_hero_anim(self, 0x2027);
+                flee_carrying_play(self, 0x2027);
             }
             if (self == luigi)
             {
-                set_hero_anim(self, 0x2056);
+                flee_carrying_play(self, 0x2056);
             }
         }
         self->sprite->flags.bits.mode = ANIM_LOOP;
         self->work.flee.x = self->baseX;
         self->work.flee.frames = 0;
         self->motionStart = 0;
-        self->state = follow_focus_x;
+        self->state = flee_carrying_run;
     }
 }
 
-/* For a body in follow mode (mode & 6 is 2 or 4), sets its handle to 0x4000 / (target - level), where target
- * is data->stache + 100 (0x4000 when they are equal), clears progress and flags bit 5, then moves the body on
- * to follow_focus_end. */
-void set_follow_handle(struct Actor *self)
+void flee_carrying_other_wait_start(struct Actor *self)
 {
     if (ACTOR_ACTIVE(self))
     {
@@ -853,13 +784,10 @@ void set_follow_handle(struct Actor *self)
         self->progress = 0;
         self->flags.bits.absTarget = 0;
     }
-    self->state = follow_focus_end;
+    self->state = flee_carrying_other_wait;
 }
 
-/* Ends the approach to the focus: path_advance_flagged runs the motion, and once it finishes the
- * other hero, if it is still sliding in (follow_focus_x), is set to prepare_follow_focus. This hero then
- * moves on to follow_focus_settle. */
-void follow_focus_end(struct Actor *self)
+void flee_carrying_other_wait(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -867,21 +795,19 @@ void follow_focus_end(struct Actor *self)
     path_advance_flagged(self);
     if (self->flags.motion.done)
     {
-        if (self == mario && luigi->state == follow_focus_x)
+        if (self == mario && luigi->state == flee_carrying_run)
         {
-            luigi->state = prepare_follow_focus;
+            luigi->state = flee_carrying_stumble;
         }
-        if (self == luigi && mario->state == follow_focus_x)
+        if (self == luigi && mario->state == flee_carrying_run)
         {
-            mario->state = prepare_follow_focus;
+            mario->state = flee_carrying_stumble;
         }
-        self->state = follow_focus_settle;
+        self->state = flee_carrying_hop_back;
     }
 }
 
-/* Ends a follow: hero A or B goes back to its idle action (0x2027 / 0x2056), its sprite's mode is
- * cleared to 0, and the body starts follow_focus_x from its targetX. */
-void reset_follow_state(struct Actor *self)
+void flee_carrying_run_again(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -898,15 +824,10 @@ void reset_follow_state(struct Actor *self)
     self->work.flee.x = self->baseX;
     self->work.flee.frames = 0;
     self->motionStart = 0;
-    self->state = follow_focus_x;
+    self->state = flee_carrying_run;
 }
 
-/*
- * Steps the hero's motion. When the body is flagged (0x20), the other hero is set back to following
- * (reset_follow_state if it is carrying a child, otherwise follow_focus_settle), and this body goes on
- * to drop_child_when_empty.
- */
-void release_other_hero(struct Actor *self)
+void flee_carrying_leave(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -918,31 +839,29 @@ void release_other_hero(struct Actor *self)
         {
             if (luigi->child != NULL)
             {
-                reset_follow_state(luigi);
+                flee_carrying_run_again(luigi);
             }
             else
             {
-                follow_focus_settle(luigi);
+                flee_carrying_hop_back(luigi);
             }
         }
         if (self == luigi && mario->state != NULL)
         {
             if (mario->child != NULL)
             {
-                reset_follow_state(mario);
+                flee_carrying_run_again(mario);
             }
             else
             {
-                follow_focus_settle(mario);
+                flee_carrying_hop_back(mario);
             }
         }
-        self->state = drop_child_when_empty;
+        self->state = flee_carrying_leave_wait;
     }
 }
 
-/* Hero state at the end of a follow move (see follow_focus_settle): steps the motion, and once the body has
- * arrived it resets the hero's action to 0 and goes on to follow_spawn_child. */
-void end_hero_follow(struct Actor *self)
+void flee_carrying_hop_land(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -958,13 +877,11 @@ void end_hero_follow(struct Actor *self)
         {
             sprite_set_action(self, 0, 0, 0);
         }
-        self->state = follow_spawn_child;
+        self->state = flee_carrying_first_run;
     }
 }
 
-/* Once a hero's child has no sprite nodes left in its list, releases the child, clears the
-   hero's child pointer and stops its state handler. */
-void drop_child_when_empty(struct Actor *self)
+void flee_carrying_leave_wait(struct Actor *self)
 {
     struct Actor *child = self->child;
 

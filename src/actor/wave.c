@@ -731,7 +731,7 @@ s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
     case 0:
         hp = menu_cursor_pos(unit->part->hp, unit->part->maxHp, 8);
         heal_popup_spawn(hp - unit->part->hp, unit->baseX / 0x100, unit->baseY / 0x100,
-                          signed_byte_e4(unit->part), 1);
+                         signed_byte_e4(unit->part), 1);
         unit->part->hp = hp;
         effect_spawn_at(0xF93, BASE_PX(unit), unit);
         break;

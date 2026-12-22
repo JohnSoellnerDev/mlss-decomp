@@ -619,30 +619,6 @@ void bounce_bros_joint_dive(struct Actor *self)
     }
 }
 
-/* step_reached with the early exit going straight to the end. */
-static inline u8 step_reached_2(struct Actor *a, s32 x)
-{
-    u32 r;
-    s32 t;
-
-    if (x < 0)
-        x = 0;
-    if (x > 0x7FFF)
-        x = 0x7FFF;
-    if (a->timer > x)
-    {
-        r = 0;
-        goto done;
-    }
-    t = a->progress;
-    r = 1;
-    if (t >= x)
-        goto done;
-    r = 0;
-done:
-    return r;
-}
-
 void bounce_bros_joint_fall(struct Actor *self)
 {
     struct Actor *mario;
@@ -672,7 +648,7 @@ void bounce_bros_joint_fall(struct Actor *self)
         HERO_PLAY_LOOP(mario, 3, 0x2031);
         HERO_PLAY_LOOP(luigi, 3, 0x2060);
     }
-    if (step_reached_2(luigi, near))
+    if (step_reached_byte(luigi, near))
         set_cur_flags_both(0x40000000);
     if (step_reached(luigi, end))
         set_cur_flags_both(0x40000000);

@@ -4,37 +4,38 @@
 #include "global.h"
 
 struct Actor;
-struct Actor;
 
-/* Hero pair setup: pair motion tuning, random walk before a detach, coin particles and follow children. */
+/* The bros run from the battle, each with the own button (mash A for Mario, B for Luigi), and lose coins on the
+ * way. The file has two ways of it: flee_* when both run, where the level, speed and stache of the enemies decide
+ * how fast it goes (struct FleeTuning), and flee_carrying_* with fixed values when one bro carries the other. */
 
-u32 pair_begin_setup(struct Actor *self);
-void state_pair_setup_motion(struct Actor *self);
-void pair_end_heroes(struct Actor *self);
-void spawn_child_on_visible(struct Actor *self);
-void hero_random_walk(struct Actor *hero);
-void pair_finish_handle(struct Actor *self);
-void pair_repeat_countdown(struct Actor *self);
-void start_random_handle(struct Actor *self);
-void sprite_nodes_fall(struct Actor *self);
-void spawn_fall_particle(struct Actor *self);
-void pair_switch_wait(struct Actor *self);
-void hero_random_walk_reset(struct Actor *self);
-void hero_detach_wait(struct Actor *self);
-void hero_motion_done(struct Actor *self);
-void child_release_when_empty(struct Actor *self);
-u32 pair_begin_setup_b(struct Actor *self);
-void pair_sum_offsets(struct Actor *self);
-void follow_focus_settle(struct Actor *self);
-void follow_spawn_child(struct Actor *self);
-void follow_focus_x(struct Actor *self);
-void prepare_follow_focus(struct Actor *self);
-void follow_focus_wait(struct Actor *self);
-void set_follow_handle(struct Actor *self);
-void follow_focus_end(struct Actor *self);
-void reset_follow_state(struct Actor *self);
-void release_other_hero(struct Actor *self);
-void end_hero_follow(struct Actor *self);
-void drop_child_when_empty(struct Actor *self);
+u32 flee_start(struct Actor *self);
+void flee_init(struct Actor *self);
+void flee_hop_back(struct Actor *self);
+void flee_first_run(struct Actor *self);
+void flee_run(struct Actor *hero);
+void flee_stumble(struct Actor *self);
+void flee_stumble_wait(struct Actor *self);
+void flee_other_wait_start(struct Actor *self);
+void flee_coins_fall(struct Actor *self);
+void flee_drop_coin(struct Actor *self);
+void flee_other_wait(struct Actor *self);
+void flee_run_again(struct Actor *self);
+void flee_leave(struct Actor *self);
+void flee_hop_land(struct Actor *self);
+void flee_leave_wait(struct Actor *self);
+u32 flee_carrying_start(struct Actor *self);
+void flee_carrying_init(struct Actor *self);
+void flee_carrying_hop_back(struct Actor *self);
+void flee_carrying_first_run(struct Actor *self);
+void flee_carrying_run(struct Actor *self);
+void flee_carrying_stumble(struct Actor *self);
+void flee_carrying_stumble_wait(struct Actor *self);
+void flee_carrying_other_wait_start(struct Actor *self);
+void flee_carrying_other_wait(struct Actor *self);
+void flee_carrying_run_again(struct Actor *self);
+void flee_carrying_leave(struct Actor *self);
+void flee_carrying_hop_land(struct Actor *self);
+void flee_carrying_leave_wait(struct Actor *self);
 
 #endif /* GUARD_HERO_PAIR_SETUP_H */

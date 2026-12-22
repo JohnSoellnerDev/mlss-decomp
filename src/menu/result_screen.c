@@ -3100,7 +3100,7 @@ void state_obj_release_when_free(struct TaskNode *owner)
 {
     if (!(u8)is_unpacking() && !gWorld->displayFlags.bits.heroJumps)
     {
-        pair_begin(&gWorld->active->body);
+        item_use_start(&gWorld->active->body);
         change_item_count(gWorld->item, -1);
         gWorld->item = 0xFF;
         owner->fn = state_update_hero_markers;
@@ -3326,12 +3326,12 @@ void state_cursor_anim_step(struct TaskNode *owner)
 }
 
 /* Waits while the world's flag 4 is set or the state is busy. Once both are clear, runs
- * bros_start_setup and moves the owner to state_fig_flags_reset. */
+ * bros_start_fleeing and moves the owner to state_fig_flags_reset. */
 void state_wait_free_then_2199(struct TaskNode *owner)
 {
     if (!gWorld->displayFlags.bits.heroJumps && !(u8)is_unpacking())
     {
-        bros_start_setup();
+        bros_start_fleeing();
         owner->fn = state_fig_flags_reset;
     }
 }

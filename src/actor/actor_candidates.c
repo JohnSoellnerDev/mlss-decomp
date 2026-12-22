@@ -531,7 +531,7 @@ s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
         return 0;
     }
     obj->target = partner;
-    actor_init_linked(obj);
+    shell_start_bouncing(obj);
     return -1;
 }
 
@@ -812,13 +812,13 @@ void hero_jump_in_place(struct Actor *obj, u32 heightStep, u32 offsets)
     hero_jump(obj);
 }
 
-/* Starts the bros attack: from the ground, or with the partner already carried. */
-void bros_start_setup(void)
+/* The bros run from the battle: both, or the one that carries the other. */
+void bros_start_fleeing(void)
 {
     if (gWorld->brosFlags.bits.carrying)
-        pair_begin_setup_b(&gWorld->active->body);
+        flee_carrying_start(&gWorld->active->body);
     else
-        pair_begin_setup(&gWorld->active->body);
+        flee_start(&gWorld->active->body);
 }
 
 /* Takes a part out of the battle for good; the copy of its template is free again. */

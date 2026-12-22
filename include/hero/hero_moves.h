@@ -44,23 +44,26 @@
         effect_spawn_at(effect, aimX, aimY, aimZ, actor); \
     }
 
-/* The same for a hit, as long as the target is still standing */
+/* The same at the height z, dx pixels to the right */
+#define SPAWN_EFFECT_AT(effect, actor, dx, z)          \
+    {                                                  \
+        s32 aimX = AIM_X(actor) + (dx);                \
+        s32 aimY = AIM_Y(actor);                       \
+                                                       \
+        effect_spawn_at(effect, aimX, aimY, z, actor); \
+    }
+
+/* Both for a hit, as long as the target is still standing */
 #define SPAWN_HIT_EFFECT(effect, target)                                        \
     {                                                                           \
         if ((target)->part->hp > 0 || (target)->part->battleFlags.bits.staysUp) \
             SPAWN_EFFECT_ON(effect, target);                                    \
     }
 
-/* The same at the height z, dx pixels to the right */
 #define SPAWN_HIT_EFFECT_AT(effect, target, dx, z)                              \
     {                                                                           \
         if ((target)->part->hp > 0 || (target)->part->battleFlags.bits.staysUp) \
-        {                                                                       \
-            s32 aimX = AIM_X(target) + (dx);                                    \
-            s32 aimY = AIM_Y(target);                                           \
-                                                                                \
-            effect_spawn_at(effect, aimX, aimY, z, target);                     \
-        }                                                                       \
+            SPAWN_EFFECT_AT(effect, target, dx, z);                             \
     }
 
 /* Bends the path the actor has just got (path_set_end) into a jump onto the target's top. The higher that

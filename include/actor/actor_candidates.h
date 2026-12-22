@@ -38,7 +38,7 @@ u32 jump_contact_check(); /* callers pass different numbers of arguments */
 void hero_drop_back(struct Actor *obj);
 void hero_hop_home_wait(struct Actor *obj);
 void hero_jump_in_place(struct Actor *obj, u32 heightStep, u32 offsets);
-void bros_start_setup(void);
+void bros_start_fleeing(void);
 void part_remove(struct ActorPart *obj);
 void actor_play_timed(struct Actor *obj, s32 action, s32 duration);
 void enemy_defeat_land(struct TaskNode *task);

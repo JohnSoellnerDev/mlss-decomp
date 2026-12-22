@@ -1,5 +1,7 @@
-/* Hero focus follow: the orbit-node and animation chain around the focus, and the walk toward
- * the partner with its focus drops. */
+/* Enemy attacks: the three shock waves of Queen Bean (a slow one of 5 pictures, two quick ones of 9) and the
+ * attacks of Wiggler: the two runs over the bros and the wave when it stamps on the ground. A wave is a ring of
+ * picture nodes (Actor.node) that widens, ever faster, around the point where it started; the bros have to jump
+ * over it. */
 
 #include "global.h"
 #include "struct/battle_work.h"
@@ -21,6 +23,7 @@
 #include "gfx/sprite_objects.h"
 #include "hero/focus_follow.h"
 #include "system/agb_main.h"
+#include "hero/timed_press.h"
 #include "globals.h"
 #include "actor/actor_inline.h"
 
@@ -32,7 +35,7 @@ struct TileNode
     s32 z;
 };
 
-/* The task begin_tile_update starts for update_layer_tiles. */
+/* The task wiggler_wave_start_draw starts for wiggler_wave_draw_task. */
 struct LayerTileTask
 {
     u8 filler0[4];
@@ -40,7 +43,7 @@ struct LayerTileTask
     struct Actor *owner;
 };
 
-static inline void push_sprite_node(struct Actor *self)
+static inline void wave_add_node(struct Actor *self)
 {
     struct SpriteNode *node = sprite_node_alloc(self->baseX, self->baseY, self->baseZ);
 
@@ -48,16 +51,34 @@ static inline void push_sprite_node(struct Actor *self)
     self->nodes = node;
 }
 
-/* Once action 0x13 (anim_13_fx_then_spawn) is done: sets slots 0x8B and 0x8C, plays action 0x14,
-   spawns effect 0x28DF at the body's target point and an orbit object (0x403D) 50 px left of it.
-   The orbit draws its own sprite plus a trail of 4 sprite nodes (taken from the node pool, all
-   starting at its target point), circles around where it was spawned (orbit_nodes_a) and shares
-   the body's anim and partner. The body then waits for the end of its animation
-   (pose_update_if_active_a). Variant b (0x403C, 8 nodes) is focus_follow_spawn_orbit_child_b. */
-void focus_follow_spawn_orbit_child_a(struct Actor *self)
+/* Queen Bean strikes on the ground: a wave of `count` pictures starts at her left */
+#define QUEEN_BEAN_SEND_WAVE(self, action, effect, picture, count, spread)                     \
+    {                                                                                          \
+        play_sound(0x8B, -1);                                                                  \
+        play_sound(0x8C, -1);                                                                  \
+        sprite_set_action(self, action, 0, 0);                                                 \
+        effect_spawn_at(effect, BASE_PX(self), self);                                          \
+        wave = obj_spawn(self->part, picture, self->baseX / 0x100 - 0x32, self->baseY / 0x100, \
+                         self->baseZ / 0x100, 1, 1);                                           \
+        self->child = wave;                                                                    \
+        wave->work.circle.radius = 0;                                                          \
+        wave->node = draw_node_take();                                                         \
+        wave->node->sprite = wave->sprite;                                                     \
+        wave->node->chain = ACTOR_NODE(wave);                                                  \
+        wave->attack = self->attack;                                                           \
+        wave->target = self->target;                                                           \
+        wave->targetX = wave->posX;                                                            \
+        wave->targetY = wave->posY;                                                            \
+        wave->u.dx = 0;                                                                        \
+        for (i = 0; i < (count) - 1; i++)                                                      \
+            wave_add_node(wave);                                                               \
+        wave->state = spread;                                                                  \
+    }
+
+void queen_bean_slow_wave(struct Actor *self)
 {
     s32 i;
-    struct Actor *orbit;
+    struct Actor *wave;
 
     if (self->sprite->flags.bits.animDone)
     {
@@ -65,109 +86,109 @@ void focus_follow_spawn_orbit_child_a(struct Actor *self)
         play_sound(0x8C, -1);
         sprite_set_action(self, 0x14, 0, 0);
         effect_spawn_at(0x28DF, BASE_PX(self), self);
-        orbit = obj_spawn(self->part, 0x403D, self->baseX / 0x100 - 0x32, self->baseY / 0x100,
-                          self->baseZ / 0x100, 1, 1);
-        self->child = orbit;
-        orbit->flags.bits.noShadow = 1;
-        orbit->work.circle.radius = 0;
-        orbit->node = draw_node_take();
-        orbit->node->sprite = orbit->sprite;
-        orbit->node->chain = ACTOR_NODE(orbit);
-        orbit->attack = self->attack;
-        orbit->target = self->target;
-        orbit->targetX = orbit->posX;
-        orbit->targetY = orbit->posY;
-        orbit->u.dx = 0;
+        wave = obj_spawn(self->part, 0x403D, self->baseX / 0x100 - 0x32, self->baseY / 0x100,
+                         self->baseZ / 0x100, 1, 1);
+        self->child = wave;
+        wave->flags.bits.noShadow = 1;
+        wave->work.circle.radius = 0;
+        wave->node = draw_node_take();
+        wave->node->sprite = wave->sprite;
+        wave->node->chain = ACTOR_NODE(wave);
+        wave->attack = self->attack;
+        wave->target = self->target;
+        wave->targetX = wave->posX;
+        wave->targetY = wave->posY;
+        wave->u.dx = 0;
         for (i = 0; i < 4; i++)
-            push_sprite_node(orbit);
-        orbit->state = orbit_nodes_a;
-        self->state = pose_update_if_active_a;
+            wave_add_node(wave);
+        wave->state = queen_bean_slow_wave_spread;
+        self->state = queen_bean_slow_end;
     }
 }
 
-/* Angle of node i on an orbit of `count` nodes: 0x60/count apart, starting at 0x50. */
-static inline s32 orbit_node_angle(s32 i, s32 count)
+static inline s32 wave_node_angle(s32 i, s32 count)
 {
     return DIV(i * 0x60, count) + 0x50;
 }
 
-/* Advances the body's orbit and places its nodes on a ring around the centre, spaced 0x60/5 apart.
-   A node that falls to 0x4000 or lower ends the chain and releases the rest. Then the partner (mode
-   bit 7 clear) and the active candidate (mode & 0x86 == 2) each link to the body when they sit on the
-   ring's band, and the body releases once the radius passes 0xC7. */
-void orbit_nodes_a(struct Actor *self)
+/* The next step of a wave: it widens by self->u.dx (8.8, `speedUp` more every frame) and its `count` nodes go round on
+ * the half circle that points at the bros. Those that leave the field to the top end; `HIDE_LOW` hides the ones
+ * behind the menu. Leaves the radius in `radius`. */
+#define WAVE_WIDEN(self, speedUp, count, HIDE_LOW)                                      \
+    {                                                                                   \
+        self->u.dx += speedUp;                                                          \
+        self->work.circle.radius += self->u.dx;                                         \
+        radius = self->work.circle.radius / 0x100;                                      \
+        node = ACTOR_NODE(self);                                                        \
+        prev = node;                                                                    \
+        i = 0;                                                                          \
+        while (node != NULL)                                                            \
+        {                                                                               \
+            angle = wave_node_angle(i, count);                                          \
+            node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);     \
+            node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2; \
+            HIDE_LOW(node)                                                              \
+            if (node->y <= 0x4000)                                                      \
+            {                                                                           \
+                prev->next = NULL;                                                      \
+                while (node != NULL)                                                    \
+                    node = sprite_node_release(node);                                   \
+                break;                                                                  \
+            }                                                                           \
+            i++;                                                                        \
+            prev = node;                                                                \
+            node = node->next;                                                          \
+        }                                                                               \
+    }
+#define WAVE_HIDE_LOW(node) \
+    if (node->y > 0x8C00)   \
+        node->flags.bits.hidden = 1;
+#define WAVE_SHOW_ALL(node)
+
+/* The distance of a bro from the middle of the wave; the field is seen from the side, so y counts twice */
+#define WAVE_DISTANCE(self, bro)                   \
+    {                                              \
+        dx = (bro->baseX - self->targetX) / 0x100; \
+        dy = (bro->baseY - self->targetY) / 0x100; \
+        distance = SQRT(dx * dx + dy * (dy << 2)); \
+    }
+
+/* The wave runs over the bro, unless it is in the air */
+#define WAVE_HITS(self, bro, canBeHit)                                                                     \
+    if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 && bro->baseZ <= 0x7FF && \
+        (canBeHit))                                                                                        \
+        partner_link_update(self, bro, 0xFF);
+
+void queen_bean_slow_wave_spread(struct Actor *self)
 {
     struct SpriteNode *node;
     struct SpriteNode *prev;
-    struct Actor *partner;
-    struct ActorPart *cand;
+    struct Actor *bro;
+    struct ActorPart *other;
     s32 radius;
     s32 i;
     s32 angle;
-    s32 dxp;
-    s32 dyp;
-    s32 dist;
+    s32 dx;
+    s32 dy;
+    s32 distance;
 
-    self->u.dx += 0xC;
-    self->work.circle.radius += self->u.dx;
-    radius = self->work.circle.radius / 0x100;
-    node = ACTOR_NODE(self);
-    prev = node;
-    i = 0;
-    while (node != NULL)
-    {
-        angle = orbit_node_angle(i, 5);
-        node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
-        node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
-        if (node->y > 0x8C00)
-        {
-            node->flags.bits.hidden = 1;
-        }
-        if (node->y <= 0x4000)
-        {
-            prev->next = NULL;
-            while (node != NULL)
-            {
-                node = sprite_node_release(node);
-            }
-            break;
-        }
-        i++;
-        prev = node;
-        node = node->next;
-    }
+    WAVE_WIDEN(self, 0xC, 5, WAVE_HIDE_LOW);
 
-    partner = self->target;
-    dxp = (partner->baseX - self->targetX) / 0x100;
-    dyp = (partner->baseY - self->targetY) / 0x100;
-    dist = SQRT(dxp * dxp + dyp * (dyp << 2));
-    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        !partner->mode.bits.hurt)
+    bro = self->target;
+    WAVE_DISTANCE(self, bro);
+    WAVE_HITS(self, bro, !bro->mode.bits.hurt);
+    other = other_active_hero(bro->part);
+    if (other != NULL)
     {
-        partner_link_update(self, partner, 0xFF);
-    }
-    cand = other_active_hero(partner->part);
-    if (cand != NULL)
-    {
-        partner = &cand->body;
-        dxp = (partner->baseX - self->targetX) / 0x100;
-        dyp = (partner->baseY - self->targetY) / 0x100;
-        dist = SQRT(dxp * dxp + dyp * (dyp << 2));
-        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
-        {
-            partner_link_update(self, partner, 0xFF);
-        }
+        bro = &other->body;
+        WAVE_DISTANCE(self, bro);
+        WAVE_HITS(self, bro, bro->mode.bits.side == SIDE_HERO && !bro->mode.bits.hurt);
     }
     if (radius > 0xC7)
-    {
         obj_release(self);
-    }
 }
 
-/* Waits for the sprite's current animation to finish (SPRITE_ANIM_DONE), then hands the body to
- * actor_end_attack. */
-void pose_update_if_active_a(struct Actor *self)
+void queen_bean_slow_end(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
@@ -175,142 +196,70 @@ void pose_update_if_active_a(struct Actor *self)
     }
 }
 
-/* Entry step: moves the hero into the set_anim_12 state, which plays sprite action 0x12. */
-u32 enter_set_anim_12(struct Actor *self)
+u32 queen_bean_slow_start(struct Actor *self)
 {
-    self->state = set_anim_12;
+    self->state = queen_bean_slow_raise;
     return 1;
 }
 
-/* Plays sprite action 0x12 on body, then moves it on to anim_13_fx_then_spawn. */
-void set_anim_12(struct Actor *self)
+void queen_bean_slow_raise(struct Actor *self)
 {
     sprite_set_action(self, 0x12, 0, 0);
-    self->state = anim_13_fx_then_spawn;
+    self->state = queen_bean_slow_strike;
 }
 
-/* Once the previous animation (action 0x12, set_anim_12) has ended: starts action 0x13, spawns effect
- * 0x2841 at the body's target point, sets slot 0x10C, and moves on to focus_follow_spawn_orbit_child_a,
- * which waits for action 0x13 to end. */
-void anim_13_fx_then_spawn(struct Actor *self)
+void queen_bean_slow_strike(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
         sprite_set_action(self, 0x13, 0, 0);
         effect_spawn_at(0x2841, BASE_PX(self), self);
         play_sound(0x10C, -1);
-        self->state = focus_follow_spawn_orbit_child_a;
+        self->state = queen_bean_slow_wave;
     }
 }
 
-/* Once action 0x10 (anim_10_fx_then_child) is done: queues sounds 0x8B and 0x8C, plays action 0x11,
-   spawns effect 0x28C6 at the body's target point and an orbit object (0x403C) 50 px left of it.
-   The orbit draws its own sprite plus a trail of 8 sprite nodes from the node pool, circles around
-   where it was spawned (orbit_nodes_b) and shares the body's anim and partner. The body then waits
-   for the end of its animation (pose_update_if_active_b). Variant a: focus_follow_spawn_orbit_child_a. */
-void focus_follow_spawn_orbit_child_b(struct Actor *self)
+void queen_bean_wave_b_send(struct Actor *self)
 {
-    struct Actor *orbit;
     s32 i;
+    struct Actor *wave;
 
     if (self->sprite->flags.bits.animDone)
     {
-        play_sound(0x8B, -1);
-        play_sound(0x8C, -1);
-        sprite_set_action(self, 0x11, 0, 0);
-        effect_spawn_at(0x28C6, BASE_PX(self), self);
-        orbit = obj_spawn(self->part, 0x403C, self->baseX / 0x100 - 0x32, self->baseY / 0x100,
-                          self->baseZ / 0x100, 1, 1);
-        self->child = orbit;
-        orbit->work.circle.radius = 0;
-        orbit->node = draw_node_take();
-        orbit->node->sprite = orbit->sprite;
-        orbit->node->chain = ACTOR_NODE(orbit);
-        orbit->attack = self->attack;
-        orbit->target = self->target;
-        orbit->targetX = orbit->posX;
-        orbit->targetY = orbit->posY;
-        orbit->u.dx = 0;
-        for (i = 0; i < 8; i++)
-            push_sprite_node(orbit);
-        orbit->state = orbit_nodes_b;
-        self->state = pose_update_if_active_b;
+        QUEEN_BEAN_SEND_WAVE(self, 0x11, 0x28C6, 0x403C, 9, queen_bean_wave_b_spread);
+        self->state = queen_bean_wave_b_end;
     }
 }
 
-// Advances the body's orbit and places its nodes on a ring around the centre, spaced 0x60/9 apart.
-// A node that falls to 0x4000 or lower ends the chain and releases the rest. Then the partner, or the
-// active candidate, links to the body when it sits on the ring's band and the body releases once the
-// radius passes 0xC7.
-void orbit_nodes_b(struct Actor *self)
+void queen_bean_wave_b_spread(struct Actor *self)
 {
     struct SpriteNode *node;
     struct SpriteNode *prev;
-    struct Actor *partner;
-    struct ActorPart *cand;
+    struct Actor *bro;
+    struct ActorPart *other;
     s32 radius;
     s32 i;
     s32 angle;
-    s32 dxp;
-    s32 dyp;
-    s32 dist;
+    s32 dx;
+    s32 dy;
+    s32 distance;
 
-    self->u.dx += 0x19;
-    self->work.circle.radius += self->u.dx;
-    radius = self->work.circle.radius / 0x100;
-    node = ACTOR_NODE(self);
-    prev = node;
-    i = 0;
-    while (node != NULL)
-    {
-        angle = orbit_node_angle(i, 9);
-        node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
-        node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
-        if (node->y > 0x8C00)
-        {
-            node->flags.bits.hidden = 1;
-        }
-        if (node->y <= 0x4000)
-        {
-            prev->next = NULL;
-            while (node != NULL)
-            {
-                node = sprite_node_release(node);
-            }
-            break;
-        }
-        i++;
-        prev = node;
-        node = node->next;
-    }
+    WAVE_WIDEN(self, 0x19, 9, WAVE_HIDE_LOW);
 
-    partner = self->target;
-    dxp = (partner->baseX - self->targetX) / 0x100;
-    dyp = (partner->baseY - self->targetY) / 0x100;
-    dist = SQRT(dxp * dxp + dyp * (dyp << 2));
-    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        !partner->mode.bits.hurt)
+    bro = self->target;
+    WAVE_DISTANCE(self, bro);
+    WAVE_HITS(self, bro, !bro->mode.bits.hurt);
+    other = other_active_hero(bro->part);
+    if (other != NULL)
     {
-        partner_link_update(self, partner, 0xFF);
-    }
-    cand = other_active_hero(partner->part);
-    if (cand != NULL)
-    {
-        partner = &cand->body;
-        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
-        {
-            partner_link_update(self, partner, 0xFF);
-        }
+        bro = &other->body;
+        WAVE_HITS(self, bro, bro->mode.bits.side == SIDE_HERO && !bro->mode.bits.hurt);
     }
     if (radius > 0xC7)
-    {
         obj_release(self);
-    }
 }
 
-/* Hero step: once the hero's sprite has finished its animation, the hero arrives. */
-void pose_update_if_active_b(struct Actor *self)
+void queen_bean_wave_b_end(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
@@ -318,141 +267,70 @@ void pose_update_if_active_b(struct Actor *self)
     }
 }
 
-/* Switches the hero to set_anim_0f (plays sprite action 0xF on the next step); returns 1. */
-u32 enter_set_anim_0f(struct Actor *self)
+u32 queen_bean_wave_b_start(struct Actor *self)
 {
-    self->state = set_anim_0f;
+    self->state = queen_bean_wave_b_raise;
     return 1;
 }
 
-/* Plays sprite action 0xF on body, then moves body on to anim_10_fx_then_child. */
-void set_anim_0f(struct Actor *self)
+void queen_bean_wave_b_raise(struct Actor *self)
 {
     sprite_set_action(self, 0xF, 0, 0);
-    self->state = anim_10_fx_then_child;
+    self->state = queen_bean_wave_b_strike;
 }
 
-/* Once the sprite's animation has finished: starts action 0x10, spawns effect 0x2829 at the body's target
- * position, plays sound 0x10C and moves on to focus_follow_spawn_orbit_child_b. */
-void anim_10_fx_then_child(struct Actor *self)
+void queen_bean_wave_b_strike(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
         sprite_set_action(self, 0x10, 0, 0);
         effect_spawn_at(0x2829, BASE_PX(self), self);
         play_sound(0x10C, -1);
-        self->state = focus_follow_spawn_orbit_child_b;
+        self->state = queen_bean_wave_b_send;
     }
 }
 
-/* Once action 0xD (anim_0d_fx_then_spawn_c) is done: sets slots 0x8B and 0x8C, plays action 0xE,
-   spawns effect 0x28AD at the body's target point and an orbit object (0x403C) 50 px left of it,
-   with a trail of 8 sprite nodes starting at its target point. The orbit circles around where it
-   was spawned (orbit_nodes_c) and shares the body's anim and partner; the body then waits for the
-   end of its animation (pose_update_if_active_c). */
-void focus_follow_spawn_orbit_child_c(struct Actor *self)
+void queen_bean_wave_a_send(struct Actor *self)
 {
-    struct Actor *orbit;
     s32 i;
+    struct Actor *wave;
 
     if (self->sprite->flags.bits.animDone)
     {
-        play_sound(0x8B, -1);
-        play_sound(0x8C, -1);
-        sprite_set_action(self, 0xE, 0, 0);
-        effect_spawn_at(0x28AD, BASE_PX(self), self);
-        orbit = obj_spawn(self->part, 0x403C, self->baseX / 0x100 - 0x32, self->baseY / 0x100,
-                          self->baseZ / 0x100, 1, 1);
-        self->child = orbit;
-        orbit->work.circle.radius = 0;
-        orbit->node = draw_node_take();
-        orbit->node->sprite = orbit->sprite;
-        orbit->node->chain = ACTOR_NODE(orbit);
-        orbit->attack = self->attack;
-        orbit->target = self->target;
-        orbit->targetX = orbit->posX;
-        orbit->targetY = orbit->posY;
-        orbit->u.dx = 0;
-        for (i = 0; i < 8; i++)
-            push_sprite_node(orbit);
-        orbit->state = orbit_nodes_c;
-        self->state = pose_update_if_active_c;
+        QUEEN_BEAN_SEND_WAVE(self, 0xE, 0x28AD, 0x403C, 9, queen_bean_wave_a_spread);
+        self->state = queen_bean_wave_a_end;
     }
 }
 
-// Advances the body's orbit and places its nodes on a ring around the centre, spaced 0x60/9 apart.
-// A node that falls to 0x4000 or lower ends the chain and releases the rest. Then the partner, or the
-// active candidate, links to the body when it sits on the ring's band and the body releases once the
-// radius passes 0xC7.
-void orbit_nodes_c(struct Actor *self)
+void queen_bean_wave_a_spread(struct Actor *self)
 {
     struct SpriteNode *node;
     struct SpriteNode *prev;
-    struct Actor *partner;
-    struct ActorPart *cand;
+    struct Actor *bro;
+    struct ActorPart *other;
     s32 radius;
     s32 i;
     s32 angle;
-    s32 dxp;
-    s32 dyp;
-    s32 dist;
+    s32 dx;
+    s32 dy;
+    s32 distance;
 
-    self->u.dx += 0x19;
-    self->work.circle.radius += self->u.dx;
-    radius = self->work.circle.radius / 0x100;
-    node = ACTOR_NODE(self);
-    prev = node;
-    i = 0;
-    while (node != NULL)
-    {
-        angle = orbit_node_angle(i, 9);
-        node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
-        node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
-        if (node->y > 0x8C00)
-        {
-            node->flags.bits.hidden = 1;
-        }
-        if (node->y <= 0x4000)
-        {
-            prev->next = NULL;
-            while (node != NULL)
-            {
-                node = sprite_node_release(node);
-            }
-            break;
-        }
-        i++;
-        prev = node;
-        node = node->next;
-    }
+    WAVE_WIDEN(self, 0x19, 9, WAVE_HIDE_LOW);
 
-    partner = self->target;
-    dxp = (partner->baseX - self->targetX) / 0x100;
-    dyp = (partner->baseY - self->targetY) / 0x100;
-    dist = SQRT(dxp * dxp + dyp * (dyp << 2));
-    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        !partner->mode.bits.hurt)
+    bro = self->target;
+    WAVE_DISTANCE(self, bro);
+    WAVE_HITS(self, bro, !bro->mode.bits.hurt);
+    other = other_active_hero(bro->part);
+    if (other != NULL)
     {
-        partner_link_update(self, partner, 0xFF);
-    }
-    cand = other_active_hero(partner->part);
-    if (cand != NULL)
-    {
-        partner = &cand->body;
-        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
-        {
-            partner_link_update(self, partner, 0xFF);
-        }
+        bro = &other->body;
+        WAVE_HITS(self, bro, bro->mode.bits.side == SIDE_HERO && !bro->mode.bits.hurt);
     }
     if (radius > 0xC7)
-    {
         obj_release(self);
-    }
 }
 
-/* Once the sprite's animation has finished, the hero body arrives (actor_end_attack). */
-void pose_update_if_active_c(struct Actor *self)
+void queen_bean_wave_a_end(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
@@ -460,154 +338,153 @@ void pose_update_if_active_c(struct Actor *self)
     }
 }
 
-/* Step handler: switch the hero to set_anim_0c, which plays the animation
- * for this state. Returns 1 so the step runs once. */
-u32 enter_set_anim_0c(struct Actor *self)
+u32 queen_bean_wave_a_start(struct Actor *self)
 {
-    self->state = set_anim_0c;
+    self->state = queen_bean_wave_a_raise;
     return 1;
 }
 
-/* Plays sprite action 0xC on the hero body, then hands it to anim_0d_fx_then_spawn_c. */
-void set_anim_0c(struct Actor *self)
+void queen_bean_wave_a_raise(struct Actor *self)
 {
     sprite_set_action(self, 0xC, 0, 0);
-    self->state = anim_0d_fx_then_spawn_c;
+    self->state = queen_bean_wave_a_strike;
 }
 
-/* Once the sprite's animation has ended, plays action 0xD, spawns effect 0x2811 at the body's target
- * position, silences slot 0x10C, and moves on to focus_follow_spawn_orbit_child_c. */
-void anim_0d_fx_then_spawn_c(struct Actor *self)
+void queen_bean_wave_a_strike(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
         sprite_set_action(self, 0xD, 0, 0);
         effect_spawn_at(0x2811, BASE_PX(self), self);
         play_sound(0x10C, -1);
-        self->state = focus_follow_spawn_orbit_child_c;
+        self->state = queen_bean_wave_a_send;
     }
 }
 
-// Moves the body from 0x50 px left of its center toward its partner's target, 0x80 further
-// each frame (set_velocity_2d gives the offset in quarter units and the distance). On arrival it
-// plays sound 0xD5 and action 3, snaps 0x50 px right of the partner's target and goes on to
-// start_parts_after_32.
-void focus_follow_step_toward_partner(struct Actor *self)
-{
-    s16 offset[2];
-    s16 *offsetY;
-    struct Actor *target;
-    s32 startX;
-    s32 dist;
+#define WIGGLER_DISTANCE (80 << 8)
 
-    self->timer += 1;
-    offsetY = &offset[1];
-    target = self->target;
-    startX = self->targetX - 0x5000;
-    dist = set_velocity_2d(&offset[0], offsetY, target->baseX - startX, target->baseY - self->targetY,
-                           self->timer << 7);
-    self->posX = self->targetX + (offset[0] << 2);
-    self->posY = self->targetY + (*offsetY << 2);
-    if ((self->timer << 7) >= dist)
-    {
-        play_sound(0xD5, -1);
-        sprite_set_action(self, 3, 0, 0);
-        self->timer = 0;
-        target = self->target;
-        self->posX = target->baseX + 0x5000;
-        self->posY = target->baseY;
-        self->state = start_parts_after_32;
+/* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE right of it. */
+#define WIGGLER_STEP_TO_BRO(self, next)                                              \
+    {                                                                                \
+        s16 offset[2]; /* in quarters */                                             \
+        s16 *offsetY;                                                                \
+        struct Actor *target;                                                        \
+        s32 fromX;                                                                   \
+        s32 distance;                                                                \
+                                                                                     \
+        self->timer += 1;                                                            \
+        offsetY = &offset[1];                                                        \
+        target = self->target;                                                       \
+        fromX = self->targetX - WIGGLER_DISTANCE;                                    \
+        distance = set_velocity_2d(&offset[0], offsetY, target->baseX - fromX,       \
+                                   target->baseY - self->targetY, self->timer << 7); \
+        self->posX = self->targetX + (offset[0] << 2);                               \
+        self->posY = self->targetY + (*offsetY << 2);                                \
+        if ((self->timer << 7) >= distance)                                          \
+        {                                                                            \
+            play_sound(0xD5, -1);                                                    \
+            sprite_set_action(self, 3, 0, 0);                                        \
+            self->timer = 0;                                                         \
+            target = self->target;                                                   \
+            self->posX = target->baseX + WIGGLER_DISTANCE;                           \
+            self->posY = target->baseY;                                              \
+            self->state = next;                                                      \
+        }                                                                            \
     }
+
+/* After a moment all parts of the body run, and all of them can hit a bro and be jumped on. */
+#define WIGGLER_START_RUNNING(self, frames, next)                                          \
+    {                                                                                      \
+        struct ActorPart *entry;                                                           \
+        struct Actor *part;                                                                \
+                                                                                           \
+        if (++self->timer >= frames)                                                       \
+        {                                                                                  \
+            sprite_set_action(self, 5, 0, 0);                                              \
+            play_sound(0x11A, -1);                                                         \
+            entry = self->part->link;                                                      \
+            while (1)                                                                      \
+            {                                                                              \
+                part = &entry->body;                                                       \
+                find_frame_entry(part, 0);                                                 \
+                part->target = self->target;                                               \
+                part->touchFlags.bits.hitMario = 0;                                        \
+                part->touchFlags.bits.hitLuigi = 0;                                        \
+                pass_hit_flags(part, self);                                                \
+                part->attack = self->attack;                                               \
+                part->part->attackFlags.bits.attack = self->part->attackFlags.bits.attack; \
+                part->work.vars[0] = self->work.vars[0];                                   \
+                part->work.vars[1] = self->work.vars[1];                                   \
+                part->work.vars[2] = self->work.vars[2];                                   \
+                contact_list_add_enemy(part);                                              \
+                part->handlers[1] = wiggler_part_contact_jump;                             \
+                part->handlers[2] = NULL;                                                  \
+                if (entry == self->part)                                                   \
+                    break;                                                                 \
+                entry = entry->link;                                                       \
+            }                                                                              \
+            self->timer = 0;                                                               \
+            self->state = next;                                                            \
+        }                                                                                  \
+    }
+
+/* Off to the left, then in again from the right to its place */
+#define WIGGLER_RUN_THROUGH(self)                                                      \
+    {                                                                                  \
+        struct ActorPart *node;                                                        \
+        struct Actor *part;                                                            \
+        s32 stopX;                                                                     \
+                                                                                       \
+        self->posX -= 0x2CC;                                                           \
+        self->timer += 1;                                                              \
+        if (self->timer > 5)                                                           \
+        {                                                                              \
+            self->timer = 0;                                                           \
+            effect_spawn_at(0xD1D, BASE_PX(self), self);                               \
+        }                                                                              \
+        if (self->sprite->x < -0x30)                                                   \
+        {                                                                              \
+            self->posX = (battle_map_camera_x(gWorld->battleMap) << 8) + (0x120 << 8); \
+            self->posY = self->part->homeY;                                            \
+            node = self->part->link;                                                   \
+            for (;;)                                                                   \
+            {                                                                          \
+                part = &node->body;                                                    \
+                contact_list_remove(part);                                             \
+                part->mode.bits.noContact = 0;                                         \
+                part->target = 0;                                                      \
+                part->attack = 0;                                                      \
+                if (node == self->part)                                                \
+                    break;                                                             \
+                node = node->link;                                                     \
+            }                                                                          \
+        }                                                                              \
+        if (self->baseX >= self->part->homeX)                                          \
+        {                                                                              \
+            stopX = self->part->homeX;                                                 \
+            if (stopX >= self->posX)                                                   \
+            {                                                                          \
+                self->posX = stopX;                                                    \
+                sprite_set_action(self, -1, 0, 0);                                     \
+                sound_stop_song(0x11A);                                                \
+                self->state = NULL;                                                    \
+            }                                                                          \
+        }                                                                              \
+    }
+
+void wiggler_run_slow_come(struct Actor *self)
+{
+    WIGGLER_STEP_TO_BRO(self, wiggler_run_slow_wait);
 }
 
-/* After 32 steps, starts every part of the hero chain from the lead body's animation
- * and flags, then moves the lead body on to drop_to_focus. */
-void start_parts_after_32(struct Actor *self)
+void wiggler_run_slow_wait(struct Actor *self)
 {
-    struct ActorPart *entry;
-    struct Actor *part;
-
-    if (++self->timer > 0x1F)
-    {
-        sprite_set_action(self, 5, 0, 0);
-        play_sound(0x11A, -1);
-        entry = self->part->link;
-        while (1)
-        {
-            part = &entry->body;
-            find_frame_entry(part, 0);
-            part->target = self->target;
-            part->touchFlags.bits.hitMario = 0;
-            part->touchFlags.bits.hitLuigi = 0;
-            pass_hit_flags(part, self);
-            part->attack = self->attack;
-            part->part->attackFlags.bits.attack = self->part->attackFlags.bits.attack;
-            part->work.vars[0] = self->work.vars[0];
-            part->work.vars[1] = self->work.vars[1];
-            part->work.vars[2] = self->work.vars[2];
-            contact_list_add_enemy(part);
-            part->handlers[1] = lookup_part_or_wait;
-            part->handlers[2] = NULL;
-            if (entry == self->part)
-                break;
-            entry = entry->link;
-        }
-        self->timer = 0;
-        self->state = drop_to_focus;
-    }
+    WIGGLER_START_RUNNING(self, 0x20, wiggler_run_slow_over);
 }
 
-/* Flies the body left (0x2CC a frame) with effect 0xD1D every 6 frames. Once its sprite is past the screen's
- * left edge (x < -0x30) it jumps to 0x120 right of the focus object at y data->homeY and lets go of all its
- * parts (off the update list, mode bit 6, partner and anim cleared). When it is back at data->homeX it stops
- * there, stops sound 0x11A and ends (state NULL). */
-void drop_to_focus(struct Actor *self)
+void wiggler_run_slow_over(struct Actor *self)
 {
-    struct ActorPart *node;
-    struct Actor *part;
-    s32 stopX;
-    s32 clear;
-
-    self->posX -= 0x2CC;
-    self->timer += 1;
-    if (self->timer > 5)
-    {
-        self->timer = 0;
-        effect_spawn_at(0xD1D, BASE_PX(self), self);
-    }
-    if (self->sprite->x < -0x30)
-    {
-        self->posX = (battle_map_camera_x(gWorld->battleMap) << 8) + (0x120 << 8);
-        self->posY = self->part->homeY;
-        /* the parts form a ring that ends at the self's own record */
-        node = self->part->link;
-        clear = ~0x40;
-        for (;;)
-        {
-            part = &node->body;
-            contact_list_remove(part);
-
-            part->mode.bits.noContact = 0;
-            part->target = 0;
-            part->attack = 0;
-            if (node == self->part)
-            {
-                break;
-            }
-            node = node->link;
-        }
-    }
-    if (self->baseX >= self->part->homeX)
-    {
-        stopX = self->part->homeX;
-        if (stopX >= self->posX)
-        {
-            self->posX = stopX;
-            sprite_set_action(self, -1, 0, 0);
-            sound_stop_song(0x11A);
-            self->state = NULL;
-        }
-    }
+    WIGGLER_RUN_THROUGH(self);
 }
 
 /* Loads picture gPictureOffsets[picture] (the next one when gSys.gbPlayer is set) as a 16-colour palette
@@ -628,142 +505,22 @@ void load_obj_palette_picture(s32 entry, s32 picture)
     gSys.objPalDirty |= 1 << palette;
 }
 
-/* approach_partner stops this far to the right of its partner's target. */
-#define PARTNER_SIDE_OFFSET 0x5000
-#define SE_PARTNER_ARRIVE 0xD5
-
-/* State: walks the body from its start (centerX, centerY) in a straight line, 0x200 position units
- * further each frame, to the spot PARTNER_SIDE_OFFSET right of its partner's target. On arrival it
- * plays the arrival sound, switches to action 3, snaps there and goes on to start_parts_after_16. */
-void approach_partner(struct Actor *self)
+void wiggler_run_come(struct Actor *self)
 {
-    s16 offset[2];
-    s16 *offsetY;
-    struct Actor *target;
-    s32 fromX;
-    s32 distance;
-
-    self->timer += 1;
-    offsetY = &offset[1];
-    target = self->target;
-    fromX = self->targetX - PARTNER_SIDE_OFFSET;
-    /* set_velocity_2d works in quarter units: offset and distance are 1/4 of the real ones */
-    distance = set_velocity_2d(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
-                               self->timer << 7);
-    self->posX = self->targetX + (offset[0] << 2);
-    self->posY = self->targetY + (*offsetY << 2);
-    if ((self->timer << 7) >= distance)
-    {
-        play_sound(SE_PARTNER_ARRIVE, -1);
-        sprite_set_action(self, 3, 0, 0);
-        self->timer = 0;
-        target = self->target;
-        self->posX = target->baseX + PARTNER_SIDE_OFFSET;
-        self->posY = target->baseY;
-        self->state = start_parts_after_16;
-    }
+    WIGGLER_STEP_TO_BRO(self, wiggler_run_wait);
 }
 
-/* Called each step of a hero's drop. After 16 steps the drop is over: the action is set to 5, the 0x11A slot is
-   cleared, and every hero in the chain (from data->first to data) takes over its body part from this body: the
-   part copies the body's partner, flags, animation and timing, joins the object list, and runs the lookup on
-   each step. Then the body moves on to drop_to_focus_b. */
-void start_parts_after_16(struct Actor *self)
+void wiggler_run_wait(struct Actor *self)
 {
-    struct ActorPart *hero;
-    struct Actor *part;
-
-    if (++self->timer > 0x0F)
-    {
-        sprite_set_action(self, 5, 0, 0);
-        play_sound(0x11A, -1);
-        hero = self->part->link;
-        while (1)
-        {
-            part = &hero->body;
-            find_frame_entry(part, 0);
-            part->target = self->target;
-            part->touchFlags.bits.hitMario = 0;
-            part->touchFlags.bits.hitLuigi = 0;
-            pass_hit_flags(part, self);
-            part->attack = self->attack;
-            part->part->attackFlags.bits.attack = self->part->attackFlags.bits.attack;
-            part->work.vars[0] = self->work.vars[0];
-            part->work.vars[1] = self->work.vars[1];
-            part->work.vars[2] = self->work.vars[2];
-            contact_list_add_enemy(part);
-            part->handlers[1] = lookup_part_or_wait;
-            part->handlers[2] = NULL;
-            if (hero == self->part)
-                break;
-            hero = hero->link;
-        }
-        self->timer = 0;
-        self->state = drop_to_focus_b;
-    }
+    WIGGLER_START_RUNNING(self, 0x10, wiggler_run_over);
 }
 
-/* The same as drop_to_focus, for the second sequence: flies the body left (0x2CC a frame) with effect 0xD1D
- * every 6 frames; once its sprite is past the screen's left edge (x < -0x30) it jumps to 0x120 right of the
- * focus object at y data->homeY and lets go of all its parts. When it is back at data->homeX it stops there,
- * stops sound 0x11A and ends (state NULL). */
-void drop_to_focus_b(struct Actor *self)
+void wiggler_run_over(struct Actor *self)
 {
-    struct ActorPart *node;
-    struct Actor *part;
-    s32 stopX;
-    s32 clear;
-
-    self->posX -= 0x2CC;
-    self->timer += 1;
-    if (self->timer > 5)
-    {
-        self->timer = 0;
-        effect_spawn_at(0xD1D, BASE_PX(self), self);
-    }
-    if (self->sprite->x < -0x30)
-    {
-        self->posX = (battle_map_camera_x(gWorld->battleMap) << 8) + (0x120 << 8);
-        self->posY = self->part->homeY;
-        /* the parts form a ring that ends at the self's own record */
-        node = self->part->link;
-        clear = ~0x40;
-        for (;;)
-        {
-            part = &node->body;
-            contact_list_remove(part);
-
-            part->mode.bits.noContact = 0;
-            part->target = 0;
-            part->attack = 0;
-            if (node == self->part)
-            {
-                break;
-            }
-            node = node->link;
-        }
-    }
-    if (self->baseX >= self->part->homeX)
-    {
-        stopX = self->part->homeX;
-        if (stopX >= self->posX)
-        {
-            self->posX = stopX;
-            sprite_set_action(self, -1, 0, 0);
-            sound_stop_song(0x11A);
-            self->state = NULL;
-        }
-    }
+    WIGGLER_RUN_THROUGH(self);
 }
 
-/*
- * Task started by begin_tile_update. While the owner has its trail object (owner->child),
- * redraws the background under the trail object and under each of its trail nodes as
- * sprites (place_layer_tile, two tiles each from tile 0x200). Once the trail is gone, it
- * restores OBJ palette 15 (saved in gWorkBuf->savedPalettes[15]) and the palette
- * owners begin_tile_update changed, frees the palettes place_layer_tile borrowed, and ends.
- */
-void update_layer_tiles(struct LayerTileTask *task)
+void wiggler_wave_draw_task(struct LayerTileTask *task)
 {
     struct Actor *owner = task->owner;
     struct TileNode *node;
@@ -800,10 +557,7 @@ void update_layer_tiles(struct LayerTileTask *task)
 
 typedef void (*BodyFunc)(struct Actor *);
 
-/* Once the sprite's animation has ended: switches to action 0xB, spawns effect 0xD5F at the target and a
- * trail child up and to the left of it that gets the body's partner and 19 sprite parts and follows the
- * partner (trail_follow_partner). The body goes on to begin_tile_update, and sound 0x8C plays. */
-void spawn_trail_part(struct Actor *self)
+void wiggler_stamp_wave(struct Actor *self)
 {
     struct Actor *trail;
     struct SpriteNode *node;
@@ -828,75 +582,36 @@ void spawn_trail_part(struct Actor *self)
             node->next = trail->nodes;
             trail->nodes = node;
         }
-        trail->state = trail_follow_partner;
-        self->state = begin_tile_update;
+        trail->state = wiggler_wave_spread;
+        self->state = wiggler_wave_start_draw;
         play_sound(0x8C, -1); /* plays sound 0x8C */
     }
 }
 
-/* One frame of a trail's orbit around its start point: the radius (circle.radius, 8.8) grows by its speed
-   (dx, +0x14 a frame), and the trail nodes are laid out on an ellipse around the start, trimmed
-   where a node's y reaches 0x4000. The body links to its partner (or the partner's active candidate)
-   when the radius reaches the partner's distance, and is released once the radius passes 0xC7. */
-void trail_follow_partner(struct Actor *self)
+void wiggler_wave_spread(struct Actor *self)
 {
     struct SpriteNode *node;
     struct SpriteNode *prev;
-    struct Actor *partner;
-    struct ActorPart *cand;
+    struct Actor *bro;
+    struct ActorPart *other;
     s32 radius;
     s32 i;
     s32 angle;
-    s32 dxp;
-    s32 dyp;
-    s32 dist;
+    s32 dx;
+    s32 dy;
+    s32 distance;
 
-    self->u.dx += 0x14;
-    self->work.circle.radius += self->u.dx;
-    radius = self->work.circle.radius / 0x100;
-    node = ACTOR_NODE(self);
-    prev = node;
-    i = 0;
-    while (node != NULL)
-    {
-        angle = DIV(i * 0x60, 0x14) + 0x50;
-        node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
-        node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
-        if (node->y <= 0x4000)
-        {
-            prev->next = NULL;
-            while (node != NULL)
-            {
-                node = sprite_node_release(node);
-            }
-            break;
-        }
-        i++;
-        prev = node;
-        node = node->next;
-    }
+    WAVE_WIDEN(self, 0x14, 20, WAVE_SHOW_ALL);
 
-    partner = self->target;
-    dxp = (partner->baseX - self->targetX) / 0x100;
-    dyp = (partner->baseY - self->targetY) / 0x100;
-    dist = SQRT(dxp * dxp + dyp * (dyp << 2));
-    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        !partner->mode.bits.hurt)
+    bro = self->target;
+    WAVE_DISTANCE(self, bro);
+    WAVE_HITS(self, bro, !bro->mode.bits.hurt);
+    other = other_active_hero(bro->part);
+    if (other != NULL)
     {
-        partner_link_update(self, partner, 0xFF);
-    }
-    cand = other_active_hero(partner->part);
-    if (cand != NULL)
-    {
-        partner = &cand->body;
-        dxp = (partner->baseX - self->targetX) / 0x100;
-        dyp = (partner->baseY - self->targetY) / 0x100;
-        dist = SQRT(dxp * dxp + dyp * (dyp << 2));
-        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            !cand->body.mode.bits.hurt)
-        {
-            partner_link_update(self, partner, 0xFF);
-        }
+        bro = &other->body;
+        WAVE_DISTANCE(self, bro);
+        WAVE_HITS(self, bro, !other->body.mode.bits.hurt);
     }
     if (radius > 0xC7)
     {
@@ -905,85 +620,68 @@ void trail_follow_partner(struct Actor *self)
     }
 }
 
-/* Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes[15], saves
- * who uses OBJ palette 15 and marks it as used by all, starts update_layer_tiles to put them back when the
- * owner's trail ends, and moves the body on to update_pose_if_shown. */
-void begin_tile_update(struct Actor *self)
+/* The ring takes the picture palette 15 while it is drawn from the tiles of the BG. */
+void wiggler_wave_start_draw(struct Actor *self)
 {
     MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= 0xFFFF;
-    draw_task_add(update_layer_tiles, self);
-    self->state = update_pose_if_shown;
+    draw_task_add(wiggler_wave_draw_task, self);
+    self->state = wiggler_stamp_end;
 }
 
-/* Saves the hero's current state as its sub-state, then looks up the part. If nothing is found, the hero waits in
-   run_sub_state, which keeps running the saved sub-state until the state changes. Returns the lookup result. */
-s32 lookup_part_or_wait(struct Actor *body, struct Actor *partner, s32 kind)
+s32 wiggler_part_contact_jump(struct Actor *body, struct Actor *partner, s32 kind)
 {
     u32 found;
 
     body->savedState = body->state;
     found = enemy_hit_by_jump(body, partner, kind);
     if (found == 0)
-        body->state = run_sub_state;
+        body->state = wiggler_hurt_run;
     return found;
 }
 
-/* Step that moves the hero body on to start_anim6_then_effect (sprite action 6, then its effect). Returns
- * 1 (step done). */
-u32 hero_step_start_anim6(struct Actor *self)
+u32 wiggler_stamp_start(struct Actor *self)
 {
-    self->state = start_anim6_then_effect;
+    self->state = wiggler_stamp_rear_up;
     return 1;
 }
 
-/* Hero step: switches the body to start_approach_anim2, which starts the approach animation (action 2) and
- * then hands over to approach_partner; returns 1 (step done). */
-u32 hero_step_start_approach(struct Actor *self)
+u32 wiggler_run_start(struct Actor *self)
 {
-    self->state = start_approach_anim2;
+    self->state = wiggler_run_approach;
     return 1;
 }
 
-/* Entry step: moves the hero into reset_anim2_then_9c85, which plays sprite action 2 and resets the
- * counter. */
-u32 hero_step_reset_anim2(struct Actor *self)
+u32 wiggler_run_slow_start(struct Actor *self)
 {
-    self->state = reset_anim2_then_9c85;
+    self->state = wiggler_run_slow_approach;
     return 1;
 }
 
-/* Hero step: once the hero's sprite has finished its animation, the hero arrives. */
-void update_pose_if_shown(struct Actor *self)
+void wiggler_stamp_end(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
         actor_end_attack(self);
 }
 
-/* Plays sprite action 6 on the body, then waits in effect_0d26_then_wait until the sprite is shown and
- * spawns effect 0xD26. */
-void start_anim6_then_effect(struct Actor *self)
+void wiggler_stamp_rear_up(struct Actor *self)
 {
     sprite_set_action(self, 6, 0, 0);
-    self->state = effect_0d26_then_wait;
+    self->state = wiggler_stamp_wave_feet;
 }
 
-/* Starts approach_partner: plays action 2, resets the step counter and takes the body's current target
- * as the start of the walk. */
-void start_approach_anim2(struct Actor *self)
+void wiggler_run_approach(struct Actor *self)
 {
     sprite_set_action(self, 2, 0, 0);
     self->timer = 0;
     self->targetX = self->baseX;
     self->targetY = self->baseY;
-    self->state = approach_partner;
+    self->state = wiggler_run_come;
 }
 
-/* Runs the body's sub-state once a frame. When the body's state changes during that call, the new state
- * becomes the sub-state and this function stays as the state. When the sprite's anim runs out, plays action 5
- * and hands control to the sub-state. */
-void run_sub_state(struct Actor *self)
+/* After a jump on it it goes on with the state it had (savedState). */
+void wiggler_hurt_run(struct Actor *self)
 {
     BodyFunc prevState = self->state;
 
@@ -992,7 +690,7 @@ void run_sub_state(struct Actor *self)
     if (prevState != self->state)
     {
         self->savedState = self->state;
-        self->state = run_sub_state;
+        self->state = wiggler_hurt_run;
     }
     if (self->sprite->anim == 0)
     {
@@ -1001,56 +699,48 @@ void run_sub_state(struct Actor *self)
     }
 }
 
-/* Starts the approach animation (sprite action 2): the counter restarts, the start position is set
-   to the target, and the state moves on to focus_follow_step_toward_partner. Same as start_approach_anim2. */
-void reset_anim2_then_9c85(struct Actor *self)
+void wiggler_run_slow_approach(struct Actor *self)
 {
     sprite_set_action(self, 2, 0, 0);
     self->timer = 0;
     self->targetX = self->baseX;
     self->targetY = self->baseY;
-    self->state = focus_follow_step_toward_partner;
+    self->state = wiggler_run_slow_come;
 }
 
-/* Once the sprite's animation has ended: plays action 7, spawns effect 0xD26 at the body's target position
- * and waits in anim8_when_shown. */
-void effect_0d26_then_wait(struct Actor *self)
+void wiggler_stamp_wave_feet(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
         sprite_set_action(self, 7, 0, 0);
         effect_spawn_at(0xD26, BASE_PX(self), self);
-        self->state = anim8_when_shown;
+        self->state = wiggler_stamp_wave_feet_2;
     }
 }
 
-/* Waits until the body's sprite shows its pose, then plays action 8 and moves on to anim9_when_shown. */
-void anim8_when_shown(struct Actor *self)
+void wiggler_stamp_wave_feet_2(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
         sprite_set_action(self, 8, 0, 0);
-        self->state = anim9_when_shown;
+        self->state = wiggler_stamp_wave_feet_3;
     }
 }
 
-/* Once the sprite's animation has ended: plays action 9 and waits in anim10_when_shown. */
-void anim9_when_shown(struct Actor *self)
+void wiggler_stamp_wave_feet_3(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
         sprite_set_action(self, 9, 0, 0);
-        self->state = anim10_when_shown;
+        self->state = wiggler_stamp_drop;
     }
 }
 
-/* Once the sprite's animation has ended, plays action 0xA of the launch sequence (after anim9_when_shown) and
- * hands over to spawn_trail_part. */
-void anim10_when_shown(struct Actor *self)
+void wiggler_stamp_drop(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
         sprite_set_action(self, 0xA, 0, 0);
-        self->state = spawn_trail_part;
+        self->state = wiggler_stamp_wave;
     }
 }

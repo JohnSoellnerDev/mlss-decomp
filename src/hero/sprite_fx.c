@@ -578,7 +578,8 @@ void chopper_adv_luigi_leave(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             offsetY = luigi->baseY / 0x100;
-            path_set_end(luigi, battle_map_camera_x(focus_obj()) + 0x110, battle_map_camera_y(focus_obj()) + offsetY, 0, -1);
+            path_set_end(luigi, battle_map_camera_x(focus_obj()) + 0x110,
+                         battle_map_camera_y(focus_obj()) + offsetY, 0, -1);
             path_set_speed(luigi, 0x400);
         }
         HERO_REST(luigi);
@@ -961,7 +962,8 @@ void chopper_adv_luigi_walk_off(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             targetY = luigi->baseY / 0x100;
-            path_set_end(luigi, battle_map_camera_x(focus_obj()) + 0x110, battle_map_camera_y(focus_obj()) + targetY, 0, -1);
+            path_set_end(luigi, battle_map_camera_x(focus_obj()) + 0x110,
+                         battle_map_camera_y(focus_obj()) + targetY, 0, -1);
             path_set_speed(luigi, 0x400);
         }
         HERO_REST(luigi);

@@ -619,7 +619,7 @@ void knockback_bros_shoot(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
 
-    effect_spawn_at(0x2FE6, mario->posX / 0x100, mario->posY / 0x100, mario->posZ / 0x100 + 8, mario);
+    effect_spawn_at(0x2FE6, POS_PX(mario) + 8, mario);
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 0x15, -1);
@@ -845,7 +845,7 @@ void knockback_adv_shoot(struct Actor *self)
         RAND_BETWEEN(jitterY, box[1], box[3]);
         mario->dh = jitterY;
     }
-    effect_spawn_at(0x2FE6, mario->posX / 0x100, mario->posY / 0x100, mario->posZ / 0x100 + 8, mario);
+    effect_spawn_at(0x2FE6, POS_PX(mario) + 8, mario);
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 0x15, -1);
@@ -1240,8 +1240,7 @@ void knockback_adv_shoot_wait(struct Actor *self)
     {
         if (ACTOR_ACTIVE(mario))
         {
-            path_set_end(mario, target->baseX / 256 + target->ofsX - 10,
-                         target->baseY / 256 + target->ofsY + 3, target->baseZ / 256 + target->ofsZ - 21, -1);
+            path_set_end(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 21, -1);
             path_set_speed(mario, 0x600);
         }
         HERO_PLAY_LOOP(mario, 4, 0x2034);
@@ -1509,5 +1508,5 @@ void cyclone_bros_line_up(struct Actor *self)
         path_set_speed(luigi, 0x200);
     }
     HERO_PLAY_LOOP(luigi, 0, 0x2063);
-    self->state = hero_b_wait_idle;
+    self->state = cyclone_bros_luigi_arrive;
 }

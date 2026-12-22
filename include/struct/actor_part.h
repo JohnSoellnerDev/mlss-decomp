@@ -219,7 +219,7 @@ struct ActorPart
     struct PartTemplate *template; /* enemies: their copy of it (BattleWork.templates) */
     u8 slot; /* its index in gWorld->slots */
     s8 level;
-    s16 hp; /* 0 once the actor is finished (obj_stop_a stops it then) */
+    s16 hp; /* 0 once the actor is finished (thunder_adv_blasted_land stops it then) */
     s16 maxHp;
     s16 shownHp; /* what the counter on the screen shows while it rolls (draw_panel_values) */
     s16 bp;

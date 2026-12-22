@@ -27,7 +27,8 @@ enum DodgeKind
 {
     DODGE_NONE = 0,
     DODGE_JUMP = 1,
-    DODGE_HAMMER = 2
+    DODGE_HAMMER = 2,
+    DODGE_SHELL = 3 /* the shell of a Troopea, which a jump sends back to the enemies */
 };
 
 /* What every attack starts with (Actor.attack). The heroes' solo attacks are just this: gMarioSoloAttacks (Mario) and

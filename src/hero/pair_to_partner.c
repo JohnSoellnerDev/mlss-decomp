@@ -52,27 +52,10 @@ void swing_bros_weak_bounce(struct Actor *self)
 void swing_bros_weak_land(struct Actor *self)
 {
     struct Actor *luigi;
-    s32 inRange;
-    s32 ratio;
-    s32 progress;
-    s32 ratioLo;
-    s32 ratioHi;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    ratioLo = luigi->dhStep;
-    ratioHi = luigi->ground;
-    ratio = DIV(ratioHi << 14, ratioLo);
-    if (luigi->timer <= ratio)
-    {
-        progress = actor_progress(luigi);
-        inRange = 1;
-        if (progress >= ratio)
-            goto in_range_done;
-    }
-    inRange = 0;
-in_range_done:
-    if (inRange && ACTOR_ACTIVE(luigi))
+    if (arc_mark_passed(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
         luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -259,7 +242,7 @@ void swing_adv_hover(struct Actor *self)
         u32 highBits = 0xFFFFF000;
 
         mario->timer2 &= highBits;
-        effect_spawn_at(0x2FBA, mario->posX / 0x100, mario->posY / 0x100, mario->posZ / 0x100 - 14, mario);
+        effect_spawn_at(0x2FBA, POS_PX(mario) - 14, mario);
     }
     if (dist < 9)
     {

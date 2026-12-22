@@ -5,9 +5,7 @@
 
 struct Actor;
 
-/* The end of Swing Bros. after Luigi has hit the target (the start is in pair_regroup.c). In the advanced form
- * Mario jumps after him and catches him in the air (A), both drop on the target and squash it; pressing A and B
- * in turn then shakes an item out of it. */
+/* agbcc: -fno-builtin */
 
 void swing_bros_weak_bounce(struct Actor *self);
 void swing_bros_weak_land(struct Actor *self);

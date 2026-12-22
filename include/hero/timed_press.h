@@ -55,15 +55,15 @@
 #define PRESS_WINDOW_QUIET(mover, start, end, presser, key, promptX, promptY, a, b, partner) \
     if (step_in_window(mover, start, end))                                                   \
     {                                                                                        \
-        hero_show_button(presser, key, promptX, promptY, 0);                                    \
+        hero_show_button(presser, key, promptX, promptY, 0);                                 \
         if (gSys.keys[1].pressed & (key))                                                    \
         {                                                                                    \
-            hero_hide_button(presser);                                                         \
+            hero_hide_button(presser);                                                       \
             press_mark_done(key);                                                            \
             if (!press_others_open(key))                                                     \
             {                                                                                \
                 body_speed_reset(a, b, partner);                                             \
-                bros_undim_background();                                                             \
+                bros_undim_background();                                                     \
             }                                                                                \
             SET_TIMING_RESULT(mover, TIMING_HIT);                                            \
         }                                                                                    \

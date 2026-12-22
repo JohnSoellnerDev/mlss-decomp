@@ -5,8 +5,8 @@
 
 struct Actor;
 
-/* Bros charge moves: random-jump orbit, charge-release and hold-decay wind-up, release, orbiting child and
- * jump arc. */
+/* Bros charge moves: random-jump orbit, charge-release and hold-decay wind-up, release,
+ * orbiting child and jump arc. */
 
 u32 random_jump_a(struct Actor *self);
 u32 random_jump_b(struct Actor *self);

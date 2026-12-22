@@ -5,46 +5,49 @@
 
 struct Actor;
 
-/* Pair scan of the d-pad targets, the pair's height and follow steps, and the pair pose start. */
+/* Cyclone Bros. (gLuigiBrosAttacks[4]): Luigi hammers Mario flat (B) and jumps on him; mashing A during the
+ * jump winds Mario up. Then the two spin from enemy to enemy, each hit costing one turn of the winding, and the
+ * D-pad picks the next enemy. The advanced form ends with a last blow (B, then A). The attack starts in
+ * jitter_place.c; the start of Fire Bros. (pair_child.c) follows. */
 
-void hero_b_step_rate_16_when_a_idle(struct Actor *self);
-void hero_pair_b_active_slot_anim_next(struct Actor *self);
-void hero_b_visible_set_rate_20(struct Actor *self);
-void hero_b_step_c94a0(struct Actor *self);
-void hero_b_active_fx_a_anim(struct Actor *self);
-void hero_b_sprite_active_start_step(struct Actor *self);
-void hero_a_active_place_partner_fx(struct Actor *self);
-void hero_b_step_link_partner_fx(struct Actor *self);
-void hero_a_sprite_active_target_or_next(struct Actor *self);
-void hero_a_step_range_pose_fx(struct Actor *self);
-void hero_pair_finish_place_both(struct Actor *self);
-void hero_b_anim_start_step2(struct Actor *self);
-void hero_b_active_fx_a_step_rate(struct Actor *self);
-void hero_a_active_place_b_anim_fx(struct Actor *self);
-void hero_b_step_window_a568(struct Actor *self);
-void hero_pair_z_step_place_partner(struct Actor *self);
-void hero_pair_follow_ae14(struct Actor *self);
-void hero_a_jitter_apply_partner(struct Actor *self);
-void hero_a_jitter_dx_step_anim(struct Actor *self);
-void hero_b_step_window_cb508(struct Actor *self);
-void hero_b_step_in_range_pose_fx(struct Actor *self);
-void hero_b_sprite_active_place_finish(struct Actor *self);
-void hero_a_active_place_target_anim(struct Actor *self);
-void hero_a_sprite_active_place_finish(struct Actor *self);
-void hero_pair_find_partner(struct Actor *self);
-u32 partner_scan_flags(struct Actor *self);
-void hero_pair_prepare_anim(struct Actor *self);
-void hero_pair_anim_b_rate10(struct Actor *self);
-void hero_pair_b_step_cc7a0(struct Actor *self);
-void hero_pair_link_b_fx_rate20(struct Actor *self);
-void pair_scan_hero_pair_place_both_finish(struct Actor *self);
-void hero_pair_anim7_b_rate8(struct Actor *self);
-void hero_pair_link_b_fx_rate20_alt(struct Actor *self);
-void pair_scan_hero_pair_place_both_finish_alt(struct Actor *self);
-void hero_pair_anim_a_wait(struct Actor *self);
-void hero_pair_pose_a_anim(struct Actor *self);
-void hero_b_wait_idle(struct Actor *self);
+void cyclone_bros_wait_mario(struct Actor *self);
+void cyclone_bros_get_ready(struct Actor *self);
+void cyclone_bros_raise_hammer(struct Actor *self);
+void cyclone_bros_hammer_mario(struct Actor *self);
+void cyclone_bros_missed_start(struct Actor *self);
+void cyclone_bros_missed_swing(struct Actor *self);
+void cyclone_bros_missed_push(struct Actor *self);
+void cyclone_bros_missed_hit(struct Actor *self);
+void cyclone_bros_missed_recoil(struct Actor *self);
+void cyclone_bros_missed_fall(struct Actor *self);
+void cyclone_bros_missed_return(struct Actor *self);
+void cyclone_bros_strike(struct Actor *self);
+void cyclone_bros_strike_wait(struct Actor *self);
+void cyclone_bros_flatten(struct Actor *self);
+void cyclone_bros_wind_up(struct Actor *self);
+void cyclone_bros_unroll(struct Actor *self);
+void cyclone_bros_spin(struct Actor *self);
+void cyclone_bros_pick_next(struct Actor *self);
+void cyclone_bros_slow_down(struct Actor *self);
+void cyclone_bros_dizzy(struct Actor *self);
+void cyclone_bros_luigi_fall(struct Actor *self);
+void cyclone_bros_luigi_return(struct Actor *self);
+void cyclone_bros_mario_drop(struct Actor *self);
+void cyclone_bros_mario_return(struct Actor *self);
+void cyclone_bros_pick_target(struct Actor *self);
+u32 cyclone_bros_target_keys(struct Actor *self);
+void cyclone_adv_start(struct Actor *self);
+void cyclone_adv_get_ready(struct Actor *self);
+void cyclone_adv_swing(struct Actor *self);
+void cyclone_adv_weak_hit(struct Actor *self);
+void cyclone_adv_weak_return(struct Actor *self);
+void cyclone_adv_good_swing(struct Actor *self);
+void cyclone_adv_good_hit(struct Actor *self);
+void cyclone_adv_good_return(struct Actor *self);
+void cyclone_bros_mario_land(struct Actor *self);
+void cyclone_bros_missed_land(struct Actor *self);
+void cyclone_bros_luigi_arrive(struct Actor *self);
 u32 fire_bros_start(struct Actor *self);
-void hero_pair_pose_b_mode(struct Actor *self);
+void fire_bros_line_up(struct Actor *self);
 
 #endif /* GUARD_HERO_PAIR_SCAN_H */

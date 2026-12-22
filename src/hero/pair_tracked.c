@@ -1,5 +1,7 @@
-/* Cutscene-style tracked pair: both heroes are placed at the focus object and hero B's child
- * chain is linked. */
+/* Thunder Bros. (gLuigiBrosAttacks[6]): Luigi charges himself (B), jumps off Mario's head at the target (B) and
+ * strikes; with a press at the right time he rises above the enemies and strikes them all. When the charge
+ * fails, both get the shock. A during the jump starts the advanced form (object_states.c). Luigi's child is the
+ * spark, later the glow around him. */
 
 #include "global.h"
 #include "struct/party.h"
@@ -29,22 +31,14 @@
 #include "hero/pair_start.h"
 #include "actor/actor_inline.h"
 
-/* Starts a bros move with hero_pair_place_both_tracked. */
+/* Starts a bros move with thunder_bros_line_up. */
 u32 thunder_bros_start(struct Actor *self)
 {
-    START_HERO_ATTACK(self, hero_pair_place_both_tracked);
+    START_HERO_ATTACK(self, thunder_bros_line_up);
     return 1;
 }
 
-/*
- * Cutscene step: copies bit 0 of party flags 0x47 and 0x49 into world mode
- * bits 6-7, then sends hero A to (+0x40, +0x6E) and hero B to (+0x1E, +0x6E)
- * from the focus object's last position (speed 0x200), each with its walk
- * action (SPRITE_MARIO_REST with no pose, else SPRITE_LUIGI_REST) and facing along its span.
- * Hero A's state ends and it rebuilds; the body goes on to hero_b_end_a.
- * Each hero is only touched while its mode is 2 or 4.
- */
-void hero_pair_place_both_tracked(struct Actor *self)
+void thunder_bros_line_up(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -71,10 +65,7 @@ void hero_pair_place_both_tracked(struct Actor *self)
     self->state = hero_b_end_a;
 }
 
-/* Step 16 of hero B, once hero A is free: if B is in one of its two walking modes (mode & 6 of 2 or 4)
-   it restarts B's move at rate 0x4000 / 0x10 from progress 0 and clears its active flag; this body then
-   moves on to hero_b_spawn_child_chain. */
-void hero_b_step16_when_a_free(struct Actor *self)
+void thunder_bros_wait_mario(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -82,20 +73,11 @@ void hero_b_step16_when_a_free(struct Actor *self)
     if (mario->state == NULL)
     {
         HERO_START_PATH(luigi, 0x10);
-        self->state = hero_b_spawn_child_chain;
+        self->state = thunder_bros_spark;
     }
 }
 
-/*
- * Cutscene step: waits until hero B's motion is done (flags bit 5, set by
- * path_advance_flagged), then sets slot 0x87, gives hero B action
- * 0x2055 and spawns two linked objects next to it: object 0x208B at
- * (+18 px, +14 px Z) drawn 3 below hero B, and a child of that with action
- * 0x20B9 another 16 px up in Z, drawn 2 above hero B. Hero B then starts a
- * new 120-frame motion and the body goes on to hero_b_step_window_d3c38.
- * Hero B is only touched while its mode is 2 or 4.
- */
-void hero_b_spawn_child_chain(struct Actor *self)
+void thunder_bros_spark(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *spawned;
@@ -121,14 +103,11 @@ void hero_b_spawn_child_chain(struct Actor *self)
 
         HERO_START_PATH(luigi, 0x78);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        self->state = hero_b_step_window_d3c38;
+        self->state = thunder_bros_charge;
     }
 }
 
-/* Hero B steps through the window: frame and layer values when the progress passes the first mark,
-   a body part and pose on the B key, the timer mode at the end of the step, then the child sprite,
-   the release of the child chain and the walk back to hero A. */
-void hero_b_step_window_d3c38(struct Actor *self)
+void thunder_bros_charge(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -171,7 +150,7 @@ void hero_b_step_window_d3c38(struct Actor *self)
     if (timerMode != TIMING_PENDING && step_in_window(luigi, windowLo, stepEnd) && timerMode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, hero_b_child_align_finish);
+        enter_state(self, thunder_bros_glow);
         return;
     }
 
@@ -200,13 +179,11 @@ void hero_b_step_window_d3c38(struct Actor *self)
         path_set_end(luigi, AIM_X(mario) - 0x14, AIM_Y(mario), 0, -1);
         path_set_speed(luigi, 0x200);
     }
-    self->state = hero_pair_anim_place_b_at_partner;
+    self->state = thunder_bros_missed_touch;
 }
 
-/* Hero pair state: steps hero B's motion and, once it has finished, gives hero A action 0x2037 and hero B
- * action 0x2055, sends hero B (speed 0x200) to 10 pixels left of the partner's target position plus its
- * offset, and moves on to hero_b_link_partner_step16. */
-void hero_pair_anim_place_b_at_partner(struct Actor *self)
+/* Luigi has shocked himself and staggers into Mario, then both into the target. */
+void thunder_bros_missed_touch(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -222,17 +199,11 @@ void hero_pair_anim_place_b_at_partner(struct Actor *self)
             path_set_end(luigi, AIM_X(target) - 10, AIM_Y(target), 0, -1);
             path_set_speed(luigi, 0x200);
         }
-        self->state = hero_b_link_partner_step16;
+        self->state = thunder_bros_missed_hit;
     }
 }
 
-/*
- * Hero pair state: steps hero B's motion and moves hero A along by the same amount. Once B's motion has
- * finished it clears slot 0x63, resets B's scale, resolves the hit on the partner, spawns effect 0x6C4 at the
- * partner when it still has HP (or flag 2), restarts B's progress at rate 0x4000 / 16 (mode 2 or 4 only) and
- * moves on to hero_pair_place_both_finish_adv.
- */
-void hero_b_link_partner_step16(struct Actor *self)
+void thunder_bros_missed_hit(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -250,17 +221,11 @@ void hero_b_link_partner_step16(struct Actor *self)
                        HIT_POPUP_ON_GROUND);
         SPAWN_HIT_EFFECT_AT(0x6C4, target, 0, 0);
         HERO_START_PATH(luigi, 0x10);
-        self->state = hero_pair_place_both_finish_adv;
+        self->state = thunder_bros_missed_return;
     }
 }
 
-/*
- * Hero pair state: steps hero B's motion and, once it has finished, clears slot 0x53 and, for hero A and then
- * hero B (each only in mode 2 or 4), sends the hero to its data's target position (8.8 fixed point, speed
- * 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it
- * along its span, clears its sprite mode and hands it to hero_finish_walk.
- */
-void hero_pair_place_both_finish_adv(struct Actor *self)
+void thunder_bros_missed_return(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -276,10 +241,7 @@ void hero_pair_place_both_finish_adv(struct Actor *self)
     }
 }
 
-/* Last step of hero B's child alignment: releases the child's own child, copies hero B's position onto its
-   child, switches hero B to action 1 (0x2066) when its mode is 2 or 4, switches the child to action 1 (0x2095)
-   if it has one, and moves on to hero_b_place_at_a_height. */
-void hero_b_child_align_finish(struct Actor *self)
+void thunder_bros_glow(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -293,13 +255,10 @@ void hero_b_child_align_finish(struct Actor *self)
         sprite_set_action(luigi->child, 1, 0x2095, 0);
         luigi->child->sprite->flags.bits.mode = ANIM_LOOP;
     }
-    self->state = hero_b_place_at_a_height;
+    self->state = thunder_bros_jump_on_mario;
 }
 
-/* Body state: once hero B's sprite animation is done, switch B (and the object it carries) to the next action
- * and send B onto hero A: aim at A's position (12 below its offset Z) with a jump as high as the top of A's
- * frame, then go on with hero_b_step_keys_d4a18. */
-void hero_b_place_at_a_height(struct Actor *self)
+void thunder_bros_jump_on_mario(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -330,17 +289,12 @@ void hero_b_place_at_a_height(struct Actor *self)
             path_set_jump_speed(luigi, 0x400);
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        self->state = hero_b_step_keys_d4a18;
+        self->state = thunder_bros_mario_fall;
     }
 }
 
-/* Per frame while hero B is in its key-driven phase: steps B, moves its child body along with it, and
- * when world mode bits 6-7 are set, watches two step marks 26 steps before B's end. At the first mark it
- * draws the frames and, for the matching mode (0x80 or 0x40), places hero A's body part. The A key (or
- * the B key pair) sets a pose on hero A and flags B's timer; reaching the end moves B on to
- * hero_b_window_d5114. The top 4 bits of body->timer hold the phase; a phase above 1 hands over to
- * hero_a_mode_place_finish. */
-void hero_b_step_keys_d4a18(struct Actor *self)
+/* Until Luigi comes down on Mario, A starts the advanced form. */
+void thunder_bros_mario_fall(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -438,7 +392,7 @@ void hero_b_step_keys_d4a18(struct Actor *self)
         if (timerMode != TIMING_PENDING && step_in_window(luigi, lead, end) && timerMode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(luigi, TIMING_PENDING);
-            enter_state(self, hero_a_mode_place_finish);
+            enter_state(self, thunder_adv_start);
             return;
         }
 
@@ -446,15 +400,10 @@ void hero_b_step_keys_d4a18(struct Actor *self)
             return;
     }
     SET_TIMING_RESULT(luigi, TIMING_PENDING);
-    self->state = hero_b_window_d5114;
+    self->state = thunder_bros_mario_bounce;
 }
 
-/* Hero B moves in its window: its child follows its position and the step's progress advances. The B
-   key sets the top nibble of its timer (a pending command, low 12 bits kept), and a pending command
-   above 1 hands over to hero_b_fx_place_tracked. While hero B is below hero A's height its sprite scale
-   follows the height gap. Once its step flag (0x20) is set, the sprites take their actions, hero B is
-   placed at the partner's target, and it moves on to hero_b_link_partner_after_a. */
-void hero_b_window_d5114(struct Actor *self)
+void thunder_bros_mario_bounce(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -500,7 +449,7 @@ void hero_b_window_d5114(struct Actor *self)
     if (timerMode != TIMING_PENDING && step_in_window(luigi, windowMid, stepEnd) && timerMode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, hero_b_fx_place_tracked);
+        enter_state(self, thunder_bros_high_jump);
         return;
     }
 
@@ -535,15 +484,11 @@ void hero_b_window_d5114(struct Actor *self)
             path_set_end(luigi, AIM_X(target) - 0x10, AIM_Y(target), AIM_Z(target), -1);
             JUMP_ON_TOP(luigi, target, 0x400, 0x20, 0x500);
         }
-        self->state = hero_b_link_partner_after_a;
+        self->state = thunder_bros_weak_hit;
     }
 }
 
-// Moves hero B (carrying its child object along) while hero A's sprite grows back to full size;
-// once A is full size it returns to its idle action. When B's motion ends, B drops the child,
-// plays sound 0x55 and hits the partner (effect 0x6C4 on it if it shows damage), then B and the
-// child take action 5 and the owner goes on to hero_b_place_at_target_h.
-void hero_b_link_partner_after_a(struct Actor *self)
+void thunder_bros_weak_hit(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -577,14 +522,11 @@ void hero_b_link_partner_after_a(struct Actor *self)
             sprite_set_action(luigi->child, 5, 0x2095, 0);
             luigi->child->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        self->state = hero_b_place_at_target_h;
+        self->state = thunder_bros_weak_hop;
     }
 }
 
-/* Once hero B's animation has finished: plays sound 0x2B, gives hero B action 6 and its child
-   action 6, sends B to 24 px left of its target, 12 px up, sets a ~22-frame progress rate and
-   moves on to hero_pair_place_both_finish_step. */
-void hero_b_place_at_target_h(struct Actor *self)
+void thunder_bros_weak_hop(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -603,14 +545,11 @@ void hero_b_place_at_target_h(struct Actor *self)
             SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0xC, 0x400);
         }
         luigi->motionStart = 0x2E8; /* 0x4000 / 22 */
-        self->state = hero_pair_place_both_finish_step;
+        self->state = thunder_bros_weak_return;
     }
 }
 
-/* Steps hero B's motion. When it ends: plays sound slot 0x53, and each hero in turn (A, then B)
-   walks back to its home spot (its data's target, in 1/256 pixels), takes its idle action facing
-   along its span, and clears its state to enter the finish rebuild. */
-void hero_pair_place_both_finish_step(struct Actor *self)
+void thunder_bros_weak_return(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -624,12 +563,7 @@ void hero_pair_place_both_finish_step(struct Actor *self)
     }
 }
 
-/*
- * Spawns effect 0x2F7D at the owner, puts hero B (if active) and its child into action 4, sends an active
- * hero B to (0xA0, 0x73, 0x55) from the object the camera follows (gWorld->tracked) with height 0x5C and
- * motion offsets 0x433, and goes on to hero_pair_b_window_5f5c.
- */
-void hero_b_fx_place_tracked(struct Actor *self)
+void thunder_bros_high_jump(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -648,17 +582,10 @@ void hero_b_fx_place_tracked(struct Actor *self)
         SET_JUMP_ARC(luigi, 0x5C, 0x433);
     }
     SET_TIMING_RESULT(luigi, TIMING_PENDING);
-    self->state = hero_pair_b_window_5f5c;
+    self->state = thunder_bros_high_rise;
 }
 
-/*
- * Hero B's pair window: each frame it steps hero B and its child, grows hero A's sprite
- * to full scale, and while the window is open (progress between lead6 and end) waits for
- * the A/B keys (gSys.keys bits 1-2). A key press plays the pair frames and sets the
- * timer's high nibble; once the window passes it moves to hero_b_remove_child_fx or to
- * hero_b_link_ready_objs (when progress is done).
- */
-void hero_pair_b_window_5f5c(struct Actor *self)
+void thunder_bros_high_rise(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -709,7 +636,7 @@ void hero_pair_b_window_5f5c(struct Actor *self)
     if (tmode != TIMING_PENDING && step_in_window(luigi, leadNear, end) && tmode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, hero_b_remove_child_fx);
+        enter_state(self, thunder_bros_strike);
         return;
     }
 
@@ -737,17 +664,12 @@ void hero_pair_b_window_5f5c(struct Actor *self)
             path_set_end(luigi, AIM_X(luigi), AIM_Y(luigi), 0, -1);
             path_set_accel(luigi, 0, 0x100);
         }
-        self->state = hero_b_link_ready_objs;
+        self->state = thunder_bros_fizzled_hit;
     }
 }
 
-/*
- * State: hero B moves and carries its child object along. When the move is done the child is
- * released, both take pose 0xB, every active target in the object list that isn't excluded
- * (untargetable) is hit (with effect 0x6D4 where it shows one), and B starts a 32-step motion
- * for hero_pair_place_both_finish_adv_alt.
- */
-void hero_b_link_ready_objs(struct Actor *self)
+/* Too late: Luigi falls to the ground, which still hits all enemies, only weaker. */
+void thunder_bros_fizzled_hit(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 i;
@@ -781,14 +703,11 @@ void hero_b_link_ready_objs(struct Actor *self)
             }
         }
         HERO_START_PATH(luigi, 0x20);
-        self->state = hero_pair_place_both_finish_adv_alt;
+        self->state = thunder_bros_fizzled_return;
     }
 }
 
-/* Advances hero B's motion; once it is done, sends both heroes back to their
-   home targets, puts them in their idle pose facing along their span and
-   hands each one over to the finish-rebuild state. */
-void hero_pair_place_both_finish_adv_alt(struct Actor *self)
+void thunder_bros_fizzled_return(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -802,9 +721,7 @@ void hero_pair_place_both_finish_adv_alt(struct Actor *self)
     }
 }
 
-/* Plays sound 0x15E, starts action 8 on hero B (0x2066) and on its child (0x2095), releases the
- * child and spawns effect 0x69F at hero B's position, then waits in hero_b_start_step_14th. */
-void hero_b_remove_child_fx(struct Actor *self)
+void thunder_bros_strike(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -817,27 +734,21 @@ void hero_b_remove_child_fx(struct Actor *self)
     }
     obj_release(luigi->child);
     effect_spawn_at(0x69F, POS_PX(luigi), luigi);
-    self->state = hero_b_start_step_14th;
+    self->state = thunder_bros_strike_wait;
 }
 
-/* Once the hero B sprite's flag is set, and the hero's mode is 2 or 4, starts a step of 1/14th
-   (rate 0x4000 / 14) with progress reset, then moves on to hero_b_link_list_objs. */
-void hero_b_start_step_14th(struct Actor *self)
+void thunder_bros_strike_wait(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->flags.bits.animDone)
     {
         HERO_START_PATH(luigi, 0xE);
-        self->state = hero_b_link_list_objs;
+        self->state = thunder_bros_strike_all;
     }
 }
 
-// Hero B's hit: once its motion has finished, every list entry in mode 4 that isn't shielded
-// (data->untargetable) takes the contact action, counted in hero B's count, with a popup (effect 0) where the
-// target shows one. Then hero B and its child play action 9 and hero B starts a 32-step motion before
-// hero_b_active_anim_place.
-void hero_b_link_list_objs(struct Actor *self)
+void thunder_bros_strike_all(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target;
@@ -866,14 +777,11 @@ void hero_b_link_list_objs(struct Actor *self)
             luigi->child->sprite->flags.bits.mode = ANIM_LOOP;
         }
         HERO_START_PATH(luigi, 0x20);
-        self->state = hero_b_active_anim_place;
+        self->state = thunder_bros_strike_fall;
     }
 }
 
-/* Pair-move state: advances hero B's motion. When it ends and B is on the field, B takes action 5 (art
- * SPRITE_MARIO, or SPRITE_LUIGI with a pose) and moves 0x28 pixels left of its own target spot, 2 units above
- * its target height, at speed 0x600; then hero_pair_active_place_both takes over. */
-void hero_b_active_anim_place(struct Actor *self)
+void thunder_bros_strike_fall(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -886,13 +794,11 @@ void hero_b_active_anim_place(struct Actor *self)
             path_set_end(luigi, AIM_X(luigi) - 0x28, AIM_Y(luigi), 0, -1);
             SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 2, 0x600);
         }
-        self->state = hero_pair_active_place_both;
+        self->state = thunder_bros_strike_return;
     }
 }
 
-// Steps hero B's motion; once it has arrived, puts both heroes back on their home
-// positions in their idle pose (facing by their span) and lets each finish its turn.
-void hero_pair_active_place_both(struct Actor *self)
+void thunder_bros_strike_return(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;

@@ -4,9 +4,9 @@
 #include "global.h"
 
 struct Actor;
-struct Actor;
 
-/* Hero jump arcs for the held-object fall, hold jumps and random jumps: rise, landing and finish checks. */
+/* Hero jump arcs for the held-object fall, hold jumps and random jumps: rise, landing and finish
+ * checks. */
 
 void enter_fall_a(struct Actor *self);
 void fall_a(struct Actor *self);

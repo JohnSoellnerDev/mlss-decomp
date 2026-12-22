@@ -4,53 +4,54 @@
 #include "global.h"
 
 struct Actor;
-struct Actor;
 struct LayerTileTask;
 
-/* Hero focus follow: the orbit-node and animation chain around the focus, and the walk toward the partner
- * with its focus drops. */
+/* Enemy attacks: the three shock waves of Queen Bean (a slow one of 5 pictures, two quick ones of 9) and the
+ * attacks of Wiggler: the two runs over the bros and the wave when it stamps on the ground. A wave is a ring of
+ * picture nodes (Actor.node) that widens, ever faster, around the point where it started; the bros have to jump
+ * over it. */
 
-void focus_follow_spawn_orbit_child_a(struct Actor *self);
-void orbit_nodes_a(struct Actor *self);
-void pose_update_if_active_a(struct Actor *self);
-u32 enter_set_anim_12(struct Actor *self);
-void set_anim_12(struct Actor *self);
-void anim_13_fx_then_spawn(struct Actor *self);
-void focus_follow_spawn_orbit_child_b(struct Actor *self);
-void orbit_nodes_b(struct Actor *self);
-void pose_update_if_active_b(struct Actor *self);
-u32 enter_set_anim_0f(struct Actor *self);
-void set_anim_0f(struct Actor *self);
-void anim_10_fx_then_child(struct Actor *self);
-void focus_follow_spawn_orbit_child_c(struct Actor *self);
-void orbit_nodes_c(struct Actor *self);
-void pose_update_if_active_c(struct Actor *self);
-u32 enter_set_anim_0c(struct Actor *self);
-void set_anim_0c(struct Actor *self);
-void anim_0d_fx_then_spawn_c(struct Actor *self);
-void focus_follow_step_toward_partner(struct Actor *self);
-void start_parts_after_32(struct Actor *self);
-void drop_to_focus(struct Actor *self);
+void queen_bean_slow_wave(struct Actor *self);
+void queen_bean_slow_wave_spread(struct Actor *self);
+void queen_bean_slow_end(struct Actor *self);
+u32 queen_bean_slow_start(struct Actor *self);
+void queen_bean_slow_raise(struct Actor *self);
+void queen_bean_slow_strike(struct Actor *self);
+void queen_bean_wave_b_send(struct Actor *self);
+void queen_bean_wave_b_spread(struct Actor *self);
+void queen_bean_wave_b_end(struct Actor *self);
+u32 queen_bean_wave_b_start(struct Actor *self);
+void queen_bean_wave_b_raise(struct Actor *self);
+void queen_bean_wave_b_strike(struct Actor *self);
+void queen_bean_wave_a_send(struct Actor *self);
+void queen_bean_wave_a_spread(struct Actor *self);
+void queen_bean_wave_a_end(struct Actor *self);
+u32 queen_bean_wave_a_start(struct Actor *self);
+void queen_bean_wave_a_raise(struct Actor *self);
+void queen_bean_wave_a_strike(struct Actor *self);
+void wiggler_run_slow_come(struct Actor *self);
+void wiggler_run_slow_wait(struct Actor *self);
+void wiggler_run_slow_over(struct Actor *self);
 void load_obj_palette_picture(s32 entry, s32 picture);
-void approach_partner(struct Actor *self);
-void start_parts_after_16(struct Actor *self);
-void drop_to_focus_b(struct Actor *self);
-void update_layer_tiles(struct LayerTileTask *task);
-void spawn_trail_part(struct Actor *self);
-void trail_follow_partner(struct Actor *self);
-void begin_tile_update(struct Actor *self);
-s32 lookup_part_or_wait(struct Actor *body, struct Actor *partner, s32 kind);
-u32 hero_step_start_anim6(struct Actor *self);
-u32 hero_step_start_approach(struct Actor *self);
-u32 hero_step_reset_anim2(struct Actor *self);
-void update_pose_if_shown(struct Actor *self);
-void start_anim6_then_effect(struct Actor *self);
-void start_approach_anim2(struct Actor *self);
-void run_sub_state(struct Actor *self);
-void reset_anim2_then_9c85(struct Actor *self);
-void effect_0d26_then_wait(struct Actor *self);
-void anim8_when_shown(struct Actor *self);
-void anim9_when_shown(struct Actor *self);
-void anim10_when_shown(struct Actor *self);
+void wiggler_run_come(struct Actor *self);
+void wiggler_run_wait(struct Actor *self);
+void wiggler_run_over(struct Actor *self);
+void wiggler_wave_draw_task(struct LayerTileTask *task);
+void wiggler_stamp_wave(struct Actor *self);
+void wiggler_wave_spread(struct Actor *self);
+void wiggler_wave_start_draw(struct Actor *self);
+s32 wiggler_part_contact_jump(struct Actor *body, struct Actor *partner, s32 kind);
+u32 wiggler_stamp_start(struct Actor *self);
+u32 wiggler_run_start(struct Actor *self);
+u32 wiggler_run_slow_start(struct Actor *self);
+void wiggler_stamp_end(struct Actor *self);
+void wiggler_stamp_rear_up(struct Actor *self);
+void wiggler_run_approach(struct Actor *self);
+void wiggler_hurt_run(struct Actor *self);
+void wiggler_run_slow_approach(struct Actor *self);
+void wiggler_stamp_wave_feet(struct Actor *self);
+void wiggler_stamp_wave_feet_2(struct Actor *self);
+void wiggler_stamp_wave_feet_3(struct Actor *self);
+void wiggler_stamp_drop(struct Actor *self);
 
 #endif /* GUARD_HERO_FOCUS_FOLLOW_H */
