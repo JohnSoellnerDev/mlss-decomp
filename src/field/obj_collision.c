@@ -1019,14 +1019,14 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
     u8 b1 = obj->unk1;
     if (!(b1 & 0x80))
         return ((struct Nibbles *)&obj->unk2)->hi;
-    prevLeft = obj->unk18 - *(u16 *)((u8 *)obj + 0x32) / 2;
-    prevRight = prevLeft + *(u16 *)((u8 *)obj + 0x32);
+    prevLeft = obj->unk18 - obj->unk32 / 2;
+    prevRight = prevLeft + obj->unk32;
     prevTop = obj->unk1C - (*(u16 *)((u8 *)obj + 0x36) - 0x100);
     prevBottom = obj->unk1C + 0x100;
     prevZLo = obj->unk20 + *&obj->unk24;
     prevZHi = prevZLo + *(u16 *)&obj->unk34;
-    left = obj->unk8 - *(u16 *)((u8 *)obj + 0x32) / 2;
-    right = left + *(u16 *)((u8 *)obj + 0x32);
+    left = obj->unk8 - obj->unk32 / 2;
+    right = left + obj->unk32;
     top = obj->unkC - (*(u16 *)((u8 *)obj + 0x36) - 0x100);
     bottom = top + *(u16 *)((u8 *)obj + 0x36);
     zLo = obj->unk10 + obj->unk14;
@@ -1076,7 +1076,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         t = b - 4096;
                         dx = left - l;
                         dy = top - t;
-                        x = dx + (4096 - dx - dy) / 2 + l + (*(u16 *)((u8 *)obj + 0x32) >> 1);
+                        x = dx + (4096 - dx - dy) / 2 + l + (obj->unk32 >> 1);
                         x &= ~255;
                         y = (dy + (4096 - dy - dx) / 2 + t + (*(u16 *)((u8 *)obj + 0x36) - 256)) & ~255;
                         mask = 3;
@@ -1090,7 +1090,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         t = b - 4096;
                         rr = right - l;
                         dy = top - t;
-                        x = dy + (rr - dy) / 2 + l - (*(u16 *)((u8 *)obj + 0x32) >> 1);
+                        x = dy + (rr - dy) / 2 + l - (obj->unk32 >> 1);
                         x &= ~255;
                         y = (rr + (dy - rr) / 2 + t + (*(u16 *)((u8 *)obj + 0x36) - 256)) & ~255;
                         mask = 3;
@@ -1155,7 +1155,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         s32 a = bottom - t, d = left - l;
                         if (a - d <= 0)
                             continue;
-                        x = a + (d - a) / 2 + l + (*(u16 *)((u8 *)obj + 0x32) >> 1);
+                        x = a + (d - a) / 2 + l + (obj->unk32 >> 1);
                         x &= ~255;
                         y = (d + (a - d) / 2 + t - 256) & ~255;
                         mask = 3;
@@ -1167,7 +1167,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         if (a - (r - right) <= 0)
                             continue;
                         g = right - l;
-                        x = g + (4096 - g - a) / 2 + l - (*(u16 *)((u8 *)obj + 0x32) >> 1);
+                        x = g + (4096 - g - a) / 2 + l - (obj->unk32 >> 1);
                         x &= ~255;
                         y = (a + (4096 - a - g) / 2 + t - 256) & ~255;
                         mask = 3;
@@ -1213,7 +1213,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                     tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
                     if (pass && hA > obj->unk20 && hA > zLo && ((tx + 1) << 12) > left)
                     {
-                        x = ((tx + 1) << 12) + (*(u16 *)((u8 *)obj + 0x32) >> 1);
+                        x = ((tx + 1) << 12) + (obj->unk32 >> 1);
                         mask |= 1;
                         ((struct Nibbles *)&obj->unk2)->hi |= 8;
                         break;
@@ -1234,7 +1234,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         l = r - 4096;
                         dx = left - l;
                         dy = top - t;
-                        x = dx + (4096 - dx - dy) / 2 + (*(u16 *)((u8 *)obj + 0x32) >> 1) + l;
+                        x = dx + (4096 - dx - dy) / 2 + (obj->unk32 >> 1) + l;
                         x &= ~255;
                         y = dy + (4096 - dy - dx) / 2 + (*(u16 *)((u8 *)obj + 0x36) - 256) + t;
                         y &= ~255;
@@ -1249,7 +1249,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         l = r - 4096;
                         dx = left - l;
                         a = bottom - t;
-                        x = a + (dx - a) / 2 + l + (*(u16 *)((u8 *)obj + 0x32) >> 1);
+                        x = a + (dx - a) / 2 + l + (obj->unk32 >> 1);
                         x &= ~255;
                         y = (dx + (a - dx) / 2 + t - 256) & ~255;
                         mask = 3;
@@ -1277,7 +1277,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         if (((t < prevBottom && b > top) || (b > prevTop && t < bottom)) && r <= prevLeft &&
                             r > left)
                         {
-                            x = r + (*(u16 *)((u8 *)obj + 0x32) >> 1);
+                            x = r + (obj->unk32 >> 1);
                             mask |= 1;
                             ((struct Nibbles *)&obj->unk2)->hi |= 8;
                         }
@@ -1296,7 +1296,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                     tile = ((CellOffsetsFn)cell_offsets)(obj, tx, ty, &hA, &hB, &hC);
                     if (pass && hA > obj->unk20 && hA > zLo && (tx << 12) < right)
                     {
-                        x = (tx << 12) - (*(u16 *)((u8 *)obj + 0x32) >> 1);
+                        x = (tx << 12) - (obj->unk32 >> 1);
                         mask |= 1;
                         ((struct Nibbles *)&obj->unk2)->hi |= 2;
                         break;
@@ -1314,7 +1314,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         s32 rr = right - l, dy = top - t;
                         if (rr - dy <= 0)
                             continue;
-                        x = dy + (rr - dy) / 2 + l - (*(u16 *)((u8 *)obj + 0x32) >> 1);
+                        x = dy + (rr - dy) / 2 + l - (obj->unk32 >> 1);
                         x &= ~255;
                         y = (rr + (dy - rr) / 2 + t + (*(u16 *)((u8 *)obj + 0x36) - 256)) & ~255;
                         mask = 3;
@@ -1326,7 +1326,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         if (rr - (b - bottom) <= 0)
                             continue;
                         a = bottom - t;
-                        x = rr + (4096 - rr - a) / 2 + l - (*(u16 *)((u8 *)obj + 0x32) >> 1);
+                        x = rr + (4096 - rr - a) / 2 + l - (obj->unk32 >> 1);
                         x &= ~255;
                         y = (a + (4096 - a - rr) / 2 + t - 256) & ~255;
                         mask = 3;
@@ -1353,7 +1353,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
                         if (((t < prevBottom && b > top) || (b > prevTop && t < bottom)) && l >= prevRight &&
                             l < right)
                         {
-                            x = l - (*(u16 *)((u8 *)obj + 0x32) >> 1);
+                            x = l - (obj->unk32 >> 1);
                             mask |= 1;
                             ((struct Nibbles *)&obj->unk2)->hi |= 2;
                         }
@@ -1453,8 +1453,8 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
             if (mask & 1)
             {
                 obj->unk8 = x;
-                left = x - *(u16 *)((u8 *)obj + 0x32) / 2;
-                right = left + *(u16 *)((u8 *)obj + 0x32);
+                left = x - obj->unk32 / 2;
+                right = left + obj->unk32;
             }
             if (mask & 2)
             {
@@ -1505,7 +1505,7 @@ void sweep_obj_motion(struct TileObj *obj)
     baseZ = hits[0];
     if (groundZ < hits[2])
         groundZ = hits[2];
-    tile_query(obj->unk40, obj->unk8 + ((*(u16 *)((u8 *)obj + 0x32) >> 1) - 0x100),
+    tile_query(obj->unk40, obj->unk8 + ((obj->unk32 >> 1) - 0x100),
                obj->unkC - (*(u16 *)((u8 *)obj + 0x36) - 0x100), &hits[0], &hits[1], &hits[2], (u8)0, (u8)1);
     if (hits[1] >= 0 && ceilZ > hits[1])
         ceilZ = hits[1];

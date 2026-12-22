@@ -15,9 +15,6 @@
 
 extern const struct BroStats gPartyDefaultRecords[];
 
-/* gRowTableC kinds of a gear bonus: 101 adds to the member's max BP, 102 to its unk1A stat. */
-#define KEY_B 2
-
 /*
  * Resets the party block for a new game: copies both members' default
  * records (0x1E halfwords each), and for each member whose id (unk32) is set
@@ -290,7 +287,7 @@ void recalc_char_stats(u8 heroIdx)
 /* Clears the byte at flag when the B key bit is set in gSys.keys2A; otherwise leaves it alone. */
 void clear_byte_if_sys_flag(u8 *flag)
 {
-    if ((gSys.keys[0].pressed & KEY_B) != 0)
+    if ((gSys.keys[0].pressed & B_BUTTON) != 0)
     {
         *flag = 0;
     }

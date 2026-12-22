@@ -876,7 +876,7 @@ void window_obj_step(struct WindowObj *obj)
         obj->state = 15;
         break;
     case 15:
-        if (obj->sprite38->flags.byte & 8)
+        if (obj->sprite38->flags.byte & SPRITE_ANIM_DONE)
         {
             obj_release_slots(obj->sprite38);
             obj->b188 = 0;

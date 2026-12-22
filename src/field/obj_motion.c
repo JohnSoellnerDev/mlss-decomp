@@ -416,8 +416,8 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     frame = -1;
     if (((struct SubSpriteSave *)obj)->valid)
     {
-        record = ((struct SubSpriteSave *)obj)->anim;
-        frame = ((struct SubSpriteSave *)obj)->frame;
+        record = obj->subSave[3];
+        frame = obj->subSave[4];
         flip = ((struct SubSpriteSave *)obj)->mirror;
     }
     else if ((((u8 *)entry)[3] & 0x60) && obj->unk55 <= 7)
@@ -447,19 +447,19 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
         if (width > ((struct SubBits28 *)sub)->width)
             ((struct SubBits28 *)sub)->width = width;
     }
-    ((struct SubBits11 *)sub)->bit6 = flip;
+    sub->mirror.bits.flip = flip;
     if (((struct SubSpriteSave *)obj)->valid)
     {
         bits = ((struct SubSpriteSave *)obj)->lo1F;
-        ((struct SubBits1F *)sub)->lo2 = bits;
+        sub->unk1F.bits.prio0 = bits;
         bits = ((struct SubSpriteSave *)obj)->mid1F;
-        ((struct SubBits1F *)sub)->mid2 = bits;
+        sub->unk1F.bits.prio1 = bits;
         bits = ((struct SubSpriteSave *)obj)->pair12;
-        ((struct SubBits12 *)sub)->pair12 = bits;
+        sub->flags.bits.mode = bits;
         bits = ((struct SubSpriteSave *)obj)->bit12_3;
-        ((struct SubBits12 *)sub)->bit3 = bits;
+        sub->flags.bits.animDone = bits;
         bits = ((struct SubSpriteSave *)obj)->still;
-        ((struct SubBits12 *)sub)->bit4 = bits;
+        sub->flags.bits.hold = bits;
         sub->unk2A = ((struct SubSpriteSave *)obj)->unk2A;
         sub->unk2C = ((struct SubSpriteSave *)obj)->unk2C;
         sub->unk04 = ((struct SubSpriteSave *)obj)->unk04;
@@ -467,14 +467,14 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     }
     else
     {
-        ((struct SubBits1F *)sub)->mid2 = 1;
-        ((struct SubBits1F *)sub)->lo2 = 1;
+        sub->unk1F.bits.prio1 = 1;
+        sub->unk1F.bits.prio0 = 1;
     }
     sub->animSpeed = obj->unk239;
     ((struct SubSpriteSave *)obj)->valid = 0;
     kind = obj->state214 & 7;
     if (kind == 0 || kind == 2 || kind == 3 || kind == 5)
-        ((struct SubBits12 *)sub)->bit4 = 1;
+        sub->flags.bits.hold = 1;
     obj->sub = sub;
     if (!(obj->flags212 & 0x20))
     {
@@ -539,17 +539,17 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
         if (width > ((struct SubBits28 *)obj->sub)->width)
             ((struct SubBits28 *)obj->sub)->width = width;
     }
-    ((struct SubBits11 *)obj->sub)->bit6 = flip;
+    obj->sub->mirror.bits.flip = flip;
     kind = obj->state214 & 7;
     if (kind == 0 || kind == 2 || kind == 3 || kind == 5)
-        ((struct SubBits12 *)obj->sub)->bit4 = 1;
+        obj->sub->flags.bits.hold = 1;
     obj->sub->animSpeed = obj->unk239;
     if (obj->flags20F & 2)
     {
-        u32 pair = ((struct SubBits12 *)obj->sub)->pair12;
+        u32 pair = obj->sub->flags.bits.mode;
 
         obj_queue_update(obj->sub);
-        ((struct SubBits12 *)obj->sub)->pair12 = pair;
+        obj->sub->flags.bits.mode = pair;
         if (mode != 0 && (obj->flags20E & 0x40))
             obj_alloc_entry(obj, 0xFF);
     }
@@ -564,17 +564,17 @@ void obj_copy_sub_fields(struct FieldObj *obj)
     u32 bits;
 
     save = (struct SubSpriteSave *)obj;
-    bits = ((struct SubBits11 *)obj->sub)->bit6;
+    bits = obj->sub->mirror.bits.flip;
     save->mirror = bits;
-    bits = ((struct SubBits1F *)obj->sub)->lo2;
+    bits = obj->sub->unk1F.bits.prio0;
     save->lo1F = bits;
-    bits = ((struct SubBits1F *)obj->sub)->mid2;
+    bits = obj->sub->unk1F.bits.prio1;
     save->mid1F = bits;
-    bits = ((struct SubBits12 *)obj->sub)->pair12;
+    bits = obj->sub->flags.bits.mode;
     save->pair12 = bits;
-    bits = ((struct SubBits12 *)obj->sub)->bit3;
+    bits = obj->sub->flags.bits.animDone;
     save->bit12_3 = bits;
-    bits = ((struct SubBits12 *)obj->sub)->bit4;
+    bits = obj->sub->flags.bits.hold;
     save->still = bits;
     save->anim = obj->sub->anim;
     save->frame = obj->sub->frame;
@@ -670,12 +670,12 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
             }
             if (reload != 0)
             {
-                savedPair = ((struct SubBits12 *)obj->sub)->pair12;
+                savedPair = obj->sub->flags.bits.mode;
                 vt = obj->data;
                 vt->callback((u8 *)obj + vt->unk38, 1);
-                ((struct SubBits12 *)obj->sub)->pair12 = savedPair;
+                obj->sub->flags.bits.mode = savedPair;
             }
-            ((struct SubBits12 *)obj->sub)->bit4 = still;
+            obj->sub->flags.bits.hold = still;
         }
     }
 }
@@ -705,10 +705,10 @@ void obj_sync_sub_state(struct FieldObj *obj, u8 force)
         record = attr & 0x7F;
         flip = attr >> 7;
     }
-    if (obj->sub->anim != record || ((struct SubBits11 *)obj->sub)->bit6 != flip || force != 0)
+    if (obj->sub->anim != record || obj->sub->mirror.bits.flip != flip || force != 0)
     {
         obj_load_record(obj->sub, record, 0, NULL, 0);
-        ((struct SubBits11 *)obj->sub)->bit6 = flip;
+        obj->sub->mirror.bits.flip = flip;
     }
 }
 
@@ -765,9 +765,9 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
         if (obj->sub->flags.byte & 0x20)
         {
             ((struct ByteBits *)&obj->flags217)->b0 = 1;
-            pair = ((struct SubBits12 *)obj->sub)->pair12;
+            pair = obj->sub->flags.bits.mode;
             obj_queue_update(obj->sub);
-            ((struct SubBits12 *)obj->sub)->pair12 = pair;
+            obj->sub->flags.bits.mode = pair;
             if (obj->entry != 0xFF)
                 menu_entry_mark_1(obj->table334, obj->entry);
         }
@@ -882,9 +882,8 @@ void obj_update_cell_levels(struct FieldObj *obj)
                 tile = (u8 *)tile_ptr_at(obj->owner, x, y);
                 if (tile[3] & 0x10)
                 {
-                    ((struct PartShapeSrc *)obj->sub)->prio1F_0 =
-                        ((struct PartShapeSrc *)obj->sub)->prio1F_2 = obj->unk23C =
-                            (obj->flags26 & 2) ? (*(u32 *)tile << 4) >> 30 : (*(u32 *)tile << 6) >> 30;
+                    obj->sub->unk1F.bits.prio0 = obj->sub->unk1F.bits.prio1 = obj->unk23C =
+                        (obj->flags26 & 2) ? (*(u32 *)tile << 4) >> 30 : (*(u32 *)tile << 6) >> 30;
                     return;
                 }
             }
@@ -944,10 +943,10 @@ void obj_update_cell_levels(struct FieldObj *obj)
                 hi = v;
         }
     }
-    ((struct PartShapeSrc *)obj->sub)->prio1F_0 = lo > 0 ? lo : 2;
-    ((struct PartShapeSrc *)obj->sub)->prio1F_2 = hi > 0 ? hi : 2;
-    if (obj->unk23C < ((struct PartShapeSrc *)obj->sub)->prio1F_2)
-        obj->unk23C = ((struct PartShapeSrc *)obj->sub)->prio1F_2;
+    obj->sub->unk1F.bits.prio0 = lo > 0 ? lo : 2;
+    obj->sub->unk1F.bits.prio1 = hi > 0 ? hi : 2;
+    if (obj->unk23C < obj->sub->unk1F.bits.prio1)
+        obj->unk23C = obj->sub->unk1F.bits.prio1;
     ((struct Bit0Byte *)&obj->flags217)->bit0 = 0;
 }
 
@@ -1044,11 +1043,11 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
  */
 void obj_load_part_shape(struct FieldObj *obj)
 {
-    const u8 *row = gTablePartRows[((struct PartShapeSrc *)obj->sub)->table1E];
+    const u8 *row = gTablePartRows[obj->sub->b1E.bits.tileBank];
 
     if (row != NULL)
     {
-        row += ((struct PartShapeSrc *)obj->sub)->row16 * 7;
+        row += obj->sub->key16 * 7;
         obj->boxWidth = ((((row[0] >> 3) << 1) & 0x3F) + 2) * 0x100;
         obj->boxHeight = ((((row[0] << 3) | (row[1] >> 5)) & 0x3F) + 1) * 0x100;
         obj->boxDepth = ((((row[1] << 1) | (row[2] >> 7)) & 0x3F) + 1) * 0x100;
@@ -1087,11 +1086,11 @@ void obj_load_part_shape(struct FieldObj *obj)
  * default when the object has no table. */
 void obj_set_part_sizes(struct FieldObj *obj, u32 boxNo, u8 width, u8 depth, u8 height)
 {
-    const u8 *sizeRow = gTablePartRows[((struct PartShapeSrc *)obj->sub)->table1E];
+    const u8 *sizeRow = gTablePartRows[obj->sub->b1E.bits.tileBank];
 
     if (sizeRow != NULL)
     {
-        sizeRow += ((struct PartShapeSrc *)obj->sub)->row16 * 7;
+        sizeRow += obj->sub->key16 * 7;
         if (boxNo == 0)
         {
             obj->boxWidth = width ? width << 8 : ((((sizeRow[0] >> 3) << 1) & 0x3F) + 2) * 0x100;

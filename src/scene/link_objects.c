@@ -29,8 +29,6 @@
 #include "struct/kind_bits.h"
 #include "struct/menu_sprite_obj.h"
 
-#define SPRITE_MODE_ANIM_DONE 0x08 /* Sprite.mode: the current animation has finished */
-
 /* World entry array at offset 0x80 of gWorld (overlaps World.fig and World.filler88). */
 struct LinkWorldEntries
 {
@@ -57,7 +55,7 @@ void obj_setup_world_links(struct LinkObj *obj)
     struct Owner *owner;
     u32 zero;
 
-    if (obj->pose->flags.byte & 8)
+    if (obj->pose->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action((struct Actor *)obj, 0x1C, 0, 0);
         link = (struct LinkObj *)((u8 *)gWorld->slots[2] + 8);
@@ -317,7 +315,7 @@ void obj_spawn_effect_part(struct LinkObj *obj)
     struct LinkObj *piece;
     u8 *sceneMode;
 
-    if ((obj->pose->flags.byte & 8) != 0)
+    if ((obj->pose->flags.byte & SPRITE_ANIM_DONE) != 0)
     {
         sprite_set_action((struct Actor *)obj, 0x1F, 0, 0);
         obj->pose->flags.bits.mode = 1;
@@ -353,7 +351,7 @@ void obj_circle_step(struct LinkObj *obj)
 
     if ((obj->pose->flags.byte & 6) == 2)
     {
-        if ((obj->pose->flags.byte & 8) != 0)
+        if ((obj->pose->flags.byte & SPRITE_ANIM_DONE) != 0)
         {
             obj_release((struct Actor *)obj);
             sound_stop_song(0x10C);
@@ -436,7 +434,7 @@ void obj_finish_motion(struct LinkObj *obj)
 
     if ((obj->pose->flags.byte & 6) == 2)
     {
-        if ((obj->pose->flags.byte & 8) != 0)
+        if ((obj->pose->flags.byte & SPRITE_ANIM_DONE) != 0)
         {
             obj_release((struct Actor *)obj);
             sound_stop_song(0x10C);
@@ -471,7 +469,7 @@ void obj_release_when_motion_done(struct LinkObj *obj)
    out, obj_timer_show places the object. Does nothing otherwise. */
 void obj_start_anim1_timer(struct LinkObj *obj)
 {
-    if (obj->pose->flags.byte & 8)
+    if (obj->pose->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action((struct Actor *)obj, 1, 0, 0);
         obj->step = 0x28;
@@ -483,7 +481,7 @@ void obj_start_anim1_timer(struct LinkObj *obj)
  * reports the animation finished (SPRITE_MODE_ANIM_DONE), stops the action and clears the callback. */
 void obj_stop_anim(struct LinkObj *obj)
 {
-    if (obj->pose->flags.byte & SPRITE_MODE_ANIM_DONE)
+    if (obj->pose->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action((struct Actor *)obj, -1, -1, 0);
         obj->callback = NULL;
@@ -608,7 +606,7 @@ void obj_wait_target_anim6(struct LinkObj *obj)
 {
     struct LinkObj *target = obj->chain->chain;
 
-    if (target->pose->flags.byte & 8)
+    if (target->pose->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action((struct Actor *)target, 6, 0, 0);
         target->pose->flags.bits.mode = 1;
@@ -855,14 +853,12 @@ void obj_wait_then_callback(struct LinkObj *obj)
 {
     struct LinkObj *target = obj->chain->chain;
 
-    if (target->pose->flags.byte & 8)
+    if (target->pose->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->unkA0 -= 1;
         obj->callback = (obj->unkA0 != 0) ? (void (*)(struct LinkObj *))obj_begin_wait : obj_remove_target;
     }
 }
-
-#define MENU_TASK_ANIM_DONE 0x08 // MenuTask.flags12: the current animation has finished
 
 struct MenuTaskBits
 {
@@ -983,10 +979,10 @@ u32 obj_step_path(struct MenuSpriteObj *obj, u32 partner)
 }
 
 /* Releases this object once its motion is over (step_motion returns 0) or its task's animation has
- * finished (MENU_TASK_ANIM_DONE). Stops song 0x10C first. */
+ * finished (SPRITE_ANIM_DONE). Stops song 0x10C first. */
 void screen_helpers_obj_release_when_idle(struct MenuSpriteObj *obj)
 {
-    if (step_motion((struct Actor *)obj) == 0 || (obj->task->flags12 & MENU_TASK_ANIM_DONE) != 0)
+    if (step_motion((struct Actor *)obj) == 0 || (obj->task->flags12 & SPRITE_ANIM_DONE) != 0)
     {
         sound_stop_song(0x10C);
         obj_release((struct Actor *)obj);

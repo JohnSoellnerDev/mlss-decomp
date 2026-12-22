@@ -632,7 +632,7 @@ u32 record_advance(struct Owner *owner, struct ScriptThread *thread)
 
             thread->start = (u8 *)thread->nextPc;
             thread->end = thread->nextEnd;
-            nextFlags = *(u16 *)((u8 *)thread + 0xA2);
+            nextFlags = thread->nextFlags;
             zero = 0;
             *flags = nextFlags;
             nextCaller = &thread->nextCaller;
@@ -997,7 +997,7 @@ u32 cmd_slot_value_by_kind(struct Owner *owner, u32 unused, u32 *args)
     {
     case 0:
     case 1:
-        ((struct SlotFlagBits *)&owner->list->slots[owner->unk24->cur9A0 - 1])->b0 = args[0] & 1;
+        owner->list->slots[owner->unk24->cur9A0 - 1].flag0 = args[0] & 1;
         break;
     case 2:
         obj = owner->list->slots[owner->unk24->cur9A0 - 1].obj;

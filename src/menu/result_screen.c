@@ -101,7 +101,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
 
     if (gWorld->fig[1] != NULL)
     {
-        if ((((struct WorldObj *)gWorld->fig[0])->ctrl7E & 6) == 2)
+        if ((gWorld->fig[0]->ctrl & 6) == 2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
                               (u16 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
                                                                  : gSys.lang == 3 ? 0x22
@@ -111,7 +111,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
                                                (u32)gMapTable) +
                                       (u32)gMapTable),
                               0x9000);
-        if ((((struct WorldObj *)gWorld->fig[1])->ctrl7E & 6) == 2)
+        if ((gWorld->fig[1]->ctrl & 6) == 2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
                               (u16 *)((*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
                                                                   : gSys.lang == 3 ? 0x22
@@ -125,7 +125,7 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     }
     else
     {
-        anim = ((struct WorldObj *)gWorld->fig[0])->animIndex;
+        anim = gWorld->fig[0]->anim;
         if (anim == -1)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
                               (u16 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
@@ -225,8 +225,8 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
             fig_sprite_action_0(fig, MARIO_FIG_SPRITE);
         else
             fig_sprite_action_0(fig, LUIGI_FIG_SPRITE);
-        ((struct SpriteFlags12 *)((u8 *)((struct Actor *)&fig->sprite8)->sprite + 0x12))->bit4 = 0;
-        ((struct SpriteFlags12 *)((u8 *)((struct Actor *)&fig->sprite8)->sprite + 0x12))->mode = 0;
+        (((struct Actor *)&fig->sprite8)->sprite)->flags.bits.hold = 0;
+        (((struct Actor *)&fig->sprite8)->sprite)->flags.bits.mode = 0;
     }
     fig = (struct WorldObj *)gWorld->fig[1];
     if (fig != NULL && (fig->ctrl7E & 6) == 2)
@@ -235,8 +235,8 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
             fig_sprite_action_0(fig, MARIO_FIG_SPRITE);
         else
             fig_sprite_action_0(fig, LUIGI_FIG_SPRITE);
-        ((struct SpriteFlags12 *)((u8 *)((struct Actor *)&fig->sprite8)->sprite + 0x12))->bit4 = 0;
-        ((struct SpriteFlags12 *)((u8 *)((struct Actor *)&fig->sprite8)->sprite + 0x12))->mode = 0;
+        (((struct Actor *)&fig->sprite8)->sprite)->flags.bits.hold = 0;
+        (((struct Actor *)&fig->sprite8)->sprite)->flags.bits.mode = 0;
     }
     owner->unk10 = 0;
     owner->callback = (u32)state_draw_rows;
@@ -1024,10 +1024,10 @@ void state_figure_jump_start(struct ResultOwner *owner)
     fig->targetY = dy + fig->posY;
     fig->targetZ = dh + fig->z;
     ((struct FigureFlags81 *)fig)->bit0 = 1;
-    ((struct SpriteBits1F *)fig->link)->a = 0;
-    ((struct SpriteBits1F *)fig->link)->b = 0;
-    ((struct SpriteBits1F *)fig->link)->c = 0;
-    ((struct SpriteBits1F *)fig->link)->d = 0;
+    fig->link->unk1F.bits.prio0 = 0;
+    fig->link->unk1F.bits.prio1 = 0;
+    fig->link->unk1F.bits.prio2 = 0;
+    fig->link->unk1F.bits.prio3 = 0;
     artMember0 = 0x2003;
     artMember1 = 0x2050;
     if (fig != NULL && (fig->ctrl & 6) == 2)
@@ -1065,12 +1065,12 @@ void state_figure_jump_start(struct ResultOwner *owner)
     work->defGain = defGain;
     work->speedGain = speedGain;
     work->stacheGain = stacheGain;
-    work->before.stat.hp = *(u16 *)((u8 *)member + 0x10);
-    work->before.stat.bp = *(u16 *)((u8 *)member + 0x16);
-    work->before.stat.pow = *(u16 *)((u8 *)member + 0x1A);
-    work->before.stat.def = *(u16 *)((u8 *)member + 0x22);
-    work->before.stat.speed = *(u16 *)((u8 *)member + 0x1E);
-    work->before.stat.stache = *(u16 *)((u8 *)member + 0x26);
+    work->before.stat.hp = member->maxHpBase;
+    work->before.stat.bp = member->maxBpBase;
+    work->before.stat.pow = member->powBase;
+    work->before.stat.def = member->speedBase;
+    work->before.stat.speed = member->defBase;
+    work->before.stat.stache = member->stacheBase;
     owner->scrollStep = partyIdx;
 }
 
@@ -1213,9 +1213,6 @@ struct Widget
 
 /* The gGlyphIndexTable entries used here (indices into gMapTable) */
 extern u16 gMapIndexCell; /* gMapTable index of the stat row highlight */
-
-#define PARTY_HERO_SIZE 0x3C        /* one hero's record in gParty: Mario's at 0, Luigi's at 0x3C */
-#define SPRITE_FLAG_ANIM_DONE 0x08  /* Sprite.flags: the current animation has finished */
 
 /* gWorkBuf + LEVELUP_STATS / LEVELUP_GAINS: u16 per stat row (6), the stat after the level-up and its gain */
 #define LEVELUP_STATS 0x8E1C
@@ -1599,10 +1596,10 @@ void state_hero_entry_timeline(struct ResultOwner *owner)
         arrows = (struct ResultOwner *)obj_spawn(NULL, 0x401F, (s16)obj_last_x(gWorld->focus24C) + 0x104,
                                                  (s16)obj_last_y(gWorld->focus24C) + 0xA0, 0x84, 1, 1);
         gWorld->scrollObj37C = arrows;
-        ((struct SpriteBits1F *)arrows->sprite)->a = 0;
-        ((struct SpriteBits1F *)arrows->sprite)->b = 0;
-        ((struct SpriteBits1F *)arrows->sprite)->c = 0;
-        ((struct SpriteBits1F *)arrows->sprite)->d = 0;
+        arrows->sprite->unk1F.bits.prio0 = 0;
+        arrows->sprite->unk1F.bits.prio1 = 0;
+        arrows->sprite->unk1F.bits.prio2 = 0;
+        arrows->sprite->unk1F.bits.prio3 = 0;
         ((struct ObjFlags76 *)arrows)->bit6 = 1;
         ((struct ObjFlags76 *)arrows)->mode = 3;
         gWorld->active = NULL;
@@ -1922,7 +1919,7 @@ void state_show_hero_panel(struct ResultOwner *owner)
     struct World *world = gWorld;
     struct ResultOwner *cursor = (struct ResultOwner *)world->obj278;
 
-    if (cursor->sprite->flags.byte & SPRITE_FLAG_ANIM_DONE)
+    if (cursor->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 heroIdx = owner->posX;
         struct BroStats *hero = &gParty->bros[heroIdx];
@@ -2387,7 +2384,7 @@ void state_build_hero_sprites(struct ResultOwner *owner)
     {
         return;
     }
-    if (((struct CurObj *)owner->fig)->notPartyIndex == -1)
+    if (owner->fig->anim == -1)
     {
         copy_map_rect_add(gWorld->slot4, 1, 8, 4, 0xE, 0xD,
                           (u16 *)(*(u32 *)((gGlyphIndexTable[0x24] << 2) + (u32)gMapTable) + (u32)gMapTable),
@@ -2473,7 +2470,7 @@ void state_apply_hero_stats(struct ResultOwner *owner)
 
     // The figure keeps ~index, so -notPartyIndex records in is the end of the hero's record.
     fig = gWorld->fig[0];
-    recordEnd = (u8 *)gParty - ((struct CurObj *)fig)->notPartyIndex * 0x3C;
+    recordEnd = (u8 *)gParty - fig->anim * 0x3C;
     member = (struct BroStats *)(recordEnd - 0x3C);
     ((struct MsBits *)&fig->ctrl)->mode = 1;
     fig->level = ((struct BroStats *)recordEnd)[-1].level;
@@ -2498,7 +2495,7 @@ void state_apply_hero_stats(struct ResultOwner *owner)
     fig = gWorld->fig[1];
     if (fig != NULL)
     {
-        recordEnd = (u8 *)gParty - ((struct CurObj *)fig)->notPartyIndex * 0x3C;
+        recordEnd = (u8 *)gParty - fig->anim * 0x3C;
         member = (struct BroStats *)(recordEnd - 0x3C);
         ((struct MsBits *)&fig->ctrl)->mode = 1;
         fig->level = ((struct BroStats *)recordEnd)[-1].level;
@@ -2549,7 +2546,7 @@ void state_menu_open_wait(struct ResultOwner *owner)
         if ((gWorld->flags2BF.byte & 0x20) == 0)
         {
             slot_reset(1);
-            partyIndex = ~((struct CurObj *)gWorld->fig[0])->notPartyIndex;
+            partyIndex = ~gWorld->fig[0]->anim;
             member = &gParty->bros[partyIndex];
             member->hp = gWorld->slots[partyIndex + 6]->hp;
             member->bp = ((struct Figure *)gWorld->slots[partyIndex + 6])->bp;
@@ -2559,7 +2556,7 @@ void state_menu_open_wait(struct ResultOwner *owner)
             }
             if (gWorld->fig[1] != NULL)
             {
-                partyIndex = ~((struct CurObj *)gWorld->fig[1])->notPartyIndex;
+                partyIndex = ~gWorld->fig[1]->anim;
                 member = &gParty->bros[partyIndex];
                 member->hp = gWorld->slots[partyIndex + 6]->hp;
                 member->bp = ((struct Figure *)gWorld->slots[partyIndex + 6])->bp;
@@ -2844,8 +2841,8 @@ void state_marker_reset(struct ResultOwner *owner)
     else
     {
         obj_detach_active(owner->sprite);
-        sprite_set_action((struct Actor *)((u8 *)gWorld->slots[gWorld->hero340 + 6] + 8),
-                          gWorld->hero340 ? 1 : 4, gWorld->hero340 ? 0x204E : 0x2001, 0);
+        sprite_set_action(&gWorld->slots[gWorld->hero340 + 6]->body, gWorld->hero340 ? 1 : 4,
+                          gWorld->hero340 ? 0x204E : 0x2001, 0);
         owner->timer = 0x10;
         owner->state = state_marker_place_hero;
         owner->state(owner);
@@ -2949,13 +2946,13 @@ void state_marker_text_place(struct ResultOwner *owner)
         keep = -1;
         obj_load_record(marker, 6, keep, NULL, 0);
         sprite_entry_update(marker);
-        x = ((struct Pos38 *)body)->x;
+        x = body->baseX;
         if (x < 0)
         {
             x += 0xFF;
         }
         marker->x = x >> 8;
-        y = ((struct Pos38 *)body)->y - ((struct Pos38 *)body)->z;
+        y = body->baseY - ((struct Pos38 *)body)->z;
         if (y < 0)
         {
             y += 0xFF;
@@ -3065,7 +3062,7 @@ void state_hero_anim_when_active(struct ResultOwner *owner)
 
     heroIndex = gWorld->hero340;
     body = (struct ResultOwner *)((u8 *)gWorld->slots[heroIndex + 6] + 8);
-    if ((body->sprite->flags.byte & 8) != 0)
+    if ((body->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
     {
         sprite_set_action((struct Actor *)body, gWorld->hero340 ? 1 : 4, gWorld->hero340 ? 0x204E : 0x2001,
                           0);
@@ -3093,8 +3090,8 @@ void state_heroes_anim_stop(struct ResultOwner *owner)
         s32 flags;
         s32 mask;
 
-        sprite_set_action((struct Actor *)((u8 *)gWorld->slots[gWorld->hero33F + 6] + 8), -1, -1, 0);
-        sprite_set_action((struct Actor *)((u8 *)gWorld->slots[gWorld->hero340 + 6] + 8), -1, -1, 0);
+        sprite_set_action(&gWorld->slots[gWorld->hero33F + 6]->body, -1, -1, 0);
+        sprite_set_action(&gWorld->slots[gWorld->hero340 + 6]->body, -1, -1, 0);
         flags = gWorld->flags0B.byte;
         mask = ~1;
         mask &= flags;
@@ -3454,7 +3451,7 @@ void menu_open_setup(void)
     struct World *world = gWorld;
 
     ((struct SpriteModeBits *)&world->figMode2C0)->bit5 = 1;
-    ((struct SpriteModeBits *)&world->flags2BF)->bit5 = 1;
+    world->flags2BF.bits.bit5 = 1;
     ensure_code_entry(0x7009);
     alloc_code_entry(0x7009);
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0x80008000, (void *)0x0600F800, 0x500);
@@ -3467,7 +3464,7 @@ void state_hero_sprite_check(struct ResultOwner *owner)
 {
     struct ActorPart *hero = gWorld->slots[gWorld->hero33F + 6];
 
-    if (hero->body.sprite->flags.byte & 8)
+    if (hero->body.sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         owner->timer = 8;
         owner->state = state_heroes_anim_stop;
@@ -3651,7 +3648,7 @@ void state_sprite_park(struct ResultOwner *owner)
    to state_hero_select_confirm. */
 void state_wait_obj_active(struct ResultOwner *owner)
 {
-    if (owner->fig->link->flags.byte & 8)
+    if (owner->fig->link->flags.byte & SPRITE_ANIM_DONE)
     {
         owner->state = state_hero_select_confirm;
     }
@@ -3667,7 +3664,7 @@ void state_pose_draw_free(struct ResultOwner *owner)
     s32 rightX = number_right_edge(number, 0xB8);
 
     draw_digits_c0_p11(number, rightX, rowY, 0);
-    if (owner->sprite->flags.byte & 8)
+    if (owner->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj_release_node(owner->sprite);
         owner->timer = 0;
@@ -3704,7 +3701,7 @@ void state_obj_anim_5_when_active(struct ResultOwner *owner)
 {
     struct ResultOwner *cursor = (struct ResultOwner *)gWorld->obj278;
 
-    if (cursor->sprite->flags.byte & 8)
+    if (cursor->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action((struct Actor *)cursor, 5, 0, 0);
         cursor->sprite->animSpeed = 0x10;
@@ -4003,7 +4000,7 @@ void state_fig_active_call(struct ResultOwner *owner)
 
     figIndex ^= figSide;
     fig = world->fig[figIndex];
-    if (fig->link->flags.byte & 8)
+    if (fig->link->flags.byte & SPRITE_ANIM_DONE)
     {
         owner->state = (void (*)(struct ResultOwner *))state_camera;
         owner->state(owner);

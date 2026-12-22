@@ -567,8 +567,8 @@ u8 menu_reel_state1(struct WindowObj *obj)
     {
         setup_obj_10bc(obj->icon40, 7, gSymbolTable[obj->kindA6[obj->symbol18B[obj->place194]]].sprite, 1, -1,
                        -1, -1, -1);
-        obj_load_record(obj->icon40, gSymbolTable[obj->kindA6[obj->symbol18B[obj->place194]]].record, -1, NULL,
-                        done);
+        obj_load_record(obj->icon40, gSymbolTable[obj->kindA6[obj->symbol18B[obj->place194]]].record, -1,
+                        NULL, done);
         sprite_update_cd0(obj->icon40);
         obj->rebuild197 = done;
         goto end;
@@ -903,7 +903,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
         else
         {
             struct Sprite *page = obj->page3C;
-            if ((page->flags.byte & 8) || (page->frame == 0 && page->animSpeed < 0))
+            if ((page->flags.byte & SPRITE_ANIM_DONE) || (page->frame == 0 && page->animSpeed < 0))
             {
                 obj->mode1A0 = 0;
                 obj->side19F ^= 1;
@@ -1181,7 +1181,7 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
         else
         {
             sprite = obj->page3C;
-            if ((sprite->flags.byte & 8) || (sprite->frame == 0 && sprite->animSpeed < 0))
+            if ((sprite->flags.byte & SPRITE_ANIM_DONE) || (sprite->frame == 0 && sprite->animSpeed < 0))
             {
                 obj->b1BD = 0;
                 obj->b1BC ^= 1;

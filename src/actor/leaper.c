@@ -157,7 +157,7 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
                 obj_get_sprite(obj)->unk11.bits.bit6 = 1;
             else
                 obj_get_sprite(obj)->unk11.bits.bit6 = 0;
-            if (((struct E0E0Char *)gGamePtr->charA)->unk04 - obj->posX > -LEAPER_TRIGGER_DIST)
+            if (gGamePtr->charA->x - obj->posX > -LEAPER_TRIGGER_DIST)
             {
                 obj_set_sprite_kind(obj, 0x35);
                 obj->phase = 0;
@@ -194,7 +194,7 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
                     obj->splash->unk12.byte |= 0x20;
                 }
             }
-            if (((struct E0E0Char *)gGamePtr->charA)->unk04 - obj->posX > 0)
+            if (gGamePtr->charA->x - obj->posX > 0)
                 obj_get_sprite(obj)->unk11.bits.bit6 = 1;
             else
                 obj_get_sprite(obj)->unk11.bits.bit6 = 0;

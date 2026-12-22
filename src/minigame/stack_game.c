@@ -1029,7 +1029,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
         &((obj->part48 = (struct ChildPart *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpriteB, 0), 0xA))
               ->base));
     obj_create_sprite_10(&obj->part48->base, 4, 0x5007, 0, 0x25, 2);
-    ((union { u16 raw; } *)(((u8 *)obj->part48) + 0x50))->raw = 0x100;
+    obj->part48->base.unk50 = 0x100;
     obj->part48->base.unk18 = 0x7800;
     obj->part48->base.unk1C = 0x3000;
     ((u8 *)obj->part48->base.unk10)[0x12] |= 0x10;

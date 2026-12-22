@@ -2163,7 +2163,8 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                 {
                     obj->slotSprites20[i * 2 + k] =
                         create_obj_de4(0, obj->rows100[i].ent[k].kind, 1, -1, -1, -1, -1);
-                    obj_load_record(obj->slotSprites20[i * 2 + k], obj->rows100[i].ent[k].record, -1, NULL, 0);
+                    obj_load_record(obj->slotSprites20[i * 2 + k], obj->rows100[i].ent[k].record, -1, NULL,
+                                    0);
                     obj_load_record(obj->slotSprites20[i * 2 + k], obj->rows100[i].ent[k].record,
                                     obj->rows100[i].ent[k].frame, NULL, 0);
                     sprite_update_cd0(obj->slotSprites20[i * 2 + k]);
@@ -3871,7 +3872,8 @@ void screen_setup_sprites(struct SaveMenu *obj)
                     0, (u8 *)obj + 0x60, -1);
                 obj->unk34[k] = create_obj_de4(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
                 obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, -1, NULL, 0);
-                obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, NULL, 0);
+                obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, NULL,
+                                0);
                 sprite_update_cd0(obj->unk34[k]);
                 obj->unk34[k]->x = 0xBC - k * 0x28;
                 obj->unk34[k]->y = 0xB4;

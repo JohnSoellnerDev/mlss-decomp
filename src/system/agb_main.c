@@ -1392,10 +1392,6 @@ struct SysArea
 
 /* SysArea.rampFlags bits, stepped once a frame by update_meter_ramps */
 #define RAMP_SONG_VOL 0x04
-#define RAMP_SLOT0_VOL 0x08
-#define RAMP_SLOT1_VOL 0x10
-#define RAMP_SLOT0_WORD 0x20
-#define RAMP_SLOT1_WORD 0x40
 
 #define SYS_AREA ((struct SysArea *)&gSys)
 
@@ -1891,7 +1887,7 @@ done:
     task->unk14 = gSys.current;
     ((struct TaskHeader *)task)->depth = position;
     task->unk0 = 0;
-    ((struct TaskHeader *)task)->prio = prio;
+    task->unk1 = prio;
     ((struct TaskHeader *)task)->active = 1;
     ((struct TaskHeader *)task)->ranThisFrame = 1;
     ((struct TaskHeader *)task)->unk2_2 = 1;
@@ -2011,7 +2007,7 @@ void obj_list_update_flags(void)
 
     for (; task != NULL; task = task->next)
     {
-        if (((struct TaskHeader *)task)->prio != 0 && ((struct TaskHeader *)task)->prio != 0xFF)
+        if (task->unk1 != 0 && task->unk1 != 0xFF)
         {
             ((struct FlagBits2 *)&task->unk2)->unk0 = 0;
             ((struct FlagBits2 *)&task->unk2)->unk1 = 1;

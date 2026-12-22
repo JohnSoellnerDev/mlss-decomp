@@ -1123,8 +1123,8 @@ void obj_fill_slot_group(struct SlotObj *obj, s32 group)
         obj_claim_slot_97((struct HudObj *)obj);
         counters = (u8 *)obj + 0xC0;
         *(u32 *)(counters + groupOfs) = 8;
-        flags = 0x28 | *(u16 *)((u8 *)obj + 0xE8);
-        *(u16 *)((u8 *)obj + 0xE8) = flags;
+        flags = 0x28 | obj->flagsE8;
+        obj->flagsE8 = flags;
     }
     else
     {
@@ -1133,7 +1133,7 @@ void obj_fill_slot_group(struct SlotObj *obj, s32 group)
         obj_release_slot_97((struct HudObj *)obj);
         counters = (u8 *)obj + 0xC0;
         *(u32 *)(counters + groupOfs) = spawned;
-        *(u16 *)((u8 *)obj + 0xE8) &= 0xFF80;
+        obj->flagsE8 &= 0xFF80;
     }
 }
 

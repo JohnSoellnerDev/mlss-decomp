@@ -114,8 +114,8 @@ u32 obj_pick_follow_mode(struct Actor *obj)
     case 0:
     case 1:
         obj->owner = (struct Actor *)((u8 *)gWorld->slots[followMode + 6] + 8);
-        ((struct ObjFlags77 *)obj)->bit6 = 0;
-        ((struct ObjFlags77 *)obj)->bit5 = 0;
+        obj->flags77.bits.unk77_6 = 0;
+        obj->flags77.bits.unk77_5 = 0;
         obj_list_push_default(obj);
         obj->timer = 8;
         obj->paramA4 = obj->baseX;
@@ -127,8 +127,8 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         set_slot_value(0xDB, -1);
         break;
     case 2:
-        ((struct ObjFlags77 *)obj)->bit6 = 0;
-        ((struct ObjFlags77 *)obj)->bit5 = 0;
+        obj->flags77.bits.unk77_6 = 0;
+        obj->flags77.bits.unk77_5 = 0;
         obj_list_push_default(obj);
         centreX = &obj->targetX;
         {
@@ -147,8 +147,8 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         set_slot_value(0xDB, -1);
         break;
     case 3:
-        ((struct ObjFlags77 *)obj)->bit6 = 0;
-        ((struct ObjFlags77 *)obj)->bit5 = 0;
+        obj->flags77.bits.unk77_6 = 0;
+        obj->flags77.bits.unk77_5 = 0;
         obj_list_push_default(obj);
         obj->targetX = obj->baseX / 0x100 - 0x54;
         obj->timer = 8;
@@ -343,7 +343,7 @@ void obj_integrate_and_speed(struct Actor *m)
     s32 ty = m->targetY;
     s32 th = m->targetZ;
 
-    if (!(m->flags.byte & 0x20))
+    if (!(m->flags.byte & ACTOR_MOTION_DONE))
     {
         tx += m->posX;
         ty += m->posY;
@@ -447,7 +447,7 @@ void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_siz
     bits->c = prio;
     bits->b = prio;
     bits->a = prio;
-    ((struct FxRecE *)sub->unk08)->unkE = 0;
+    sub->unk08->unk0E = 0;
 }
 
 /* Advances a sub-object's animation: when its mode or frame position changed, loads the sprite

@@ -154,7 +154,7 @@ void setup_unit_move(struct Room *obj, struct PairSub *unit)
     method(self, 1);
     unit->field23B = 0;
     obj_setup_aux_1045((struct FieldObj *)unit);
-    ((struct PairCtl *)unit->attached36C)->frame20 = obj->flagsFB >> 3;
+    unit->attached36C->prio20 = obj->flagsFB >> 3;
     set_slot_value(0x46, -1); /* plays sound 0x46 */
 }
 
@@ -198,7 +198,7 @@ void setup_pair_move_58(struct Room *obj)
     }
     *(u32 *)&obj->flags208 &= 0xFFFE7FFF;
     obj_setup_aux_1045((struct FieldObj *)obj->subA);
-    ((struct PairCtl *)obj->subA->attached36C)->frame20 = obj->flagsFB >> 3;
+    obj->subA->attached36C->prio20 = obj->flagsFB >> 3;
     set_slot_value(0x46, -1);
 }
 

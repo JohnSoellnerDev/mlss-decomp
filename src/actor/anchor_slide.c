@@ -42,7 +42,7 @@ void spawn_child_at_base(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x2266, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -168,7 +168,7 @@ void slide_step(struct Actor *obj)
         part = obj->part;
         effect_spawn_at(0x226E, part->targetX / 0x100, part->targetY / 0x100, part->targetH / 0x100, obj);
         /* the object the part embeds at +8 */
-        hitObj = (struct Actor *)((u8 *)obj->part + 8);
+        hitObj = &obj->part->body;
         hitOwner = hitObj->owner;
         resolve_contact_action(hitOwner, hitObj, hitObj->posX / 0x100, hitObj->posZ / 0x100,
                                hitOwner->part->slot != -1 ? 0x13 : 0x12);
@@ -186,7 +186,7 @@ void wait_timer_then_settle(struct Actor *obj)
 {
     s32 flags79;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->timer--;
         if ((s16)obj->timer <= 0)
@@ -478,7 +478,7 @@ void spawn_orbit_chain(struct Actor *obj)
         u8 rest : 5;
     }; /* Actor.mode bits 1-2 */
 
-    if (!(obj->sprite->flags.byte & 8))
+    if (!(obj->sprite->flags.byte & SPRITE_ANIM_DONE))
         return;
 
     sprite_set_action(obj, 3, 0, 0);
@@ -800,7 +800,7 @@ void spawn_child_chain(struct Actor *obj)
     s32 *chainLen;
     s32 i;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 5, 0, 0);
         set_slot_value(0x116, -1);
@@ -939,7 +939,7 @@ void orbit_step_action1(struct Actor *obj)
         nextAngle = *angle + 0xE0;
     }
     *angle = nextAngle;
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj->state = orbit_step_action2;
@@ -1061,7 +1061,7 @@ void orbit_step_finish(struct Actor *obj)
         nextAngle = *angle + 0xE0;
     }
     *angle = nextAngle;
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj_release(obj);
     }
@@ -1265,7 +1265,7 @@ void settle_to_owner_data(struct Actor *obj)
  * puts the object back in state 0 (idle). */
 void pose_action0_then_idle(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -1433,7 +1433,7 @@ void action2_then_spawn_child(struct Actor *obj)
  * state 0. */
 void stop_when_pose_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;

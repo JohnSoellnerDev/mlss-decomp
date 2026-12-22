@@ -19,8 +19,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 
-#define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
-
 static inline void pose_set_mode_2(struct Actor *obj)
 {
     obj->sprite->flags.bits.mode = 1;
@@ -78,7 +76,7 @@ void obj_wait_then_effect(struct Actor *obj)
  * runs obj_state_if_part_active on that link. Returns the lookup result. */
 u32 obj_lookup_part_then_check(struct Actor *obj, struct Actor *a, u32 b)
 {
-    struct Actor *link = (struct Actor *)((u8 *)obj->part + 0x08);
+    struct Actor *link = &obj->part->body;
     u32 found = lookup_part(link, a, b);
 
     if (found == 0)
@@ -163,7 +161,7 @@ void obj_state_if_part_active(struct Actor *obj)
  * the part-lookup handler. Then wait 0x18 frames and move on to obj_wait_then_notify_action2. */
 void obj_action_a_or_b_then_state(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 flag = obj->paramA8;
 
@@ -187,7 +185,7 @@ void obj_action_a_or_b_then_state(struct Actor *obj)
  * the motion speed to 0x200, start the motion and wait for index 3. */
 void obj_pose_reset_target_motion(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj_detach_active(obj->sprite);
         obj->targetX = (obj->owner)->part->targetX + 0x2000;
@@ -206,7 +204,7 @@ void obj_pose_reset_target_motion(struct Actor *obj)
    and hands over to obj_wait_index_then_anim3_b. */
 void obj_pose_reset_target_motion_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj_detach_active(obj->sprite);
         obj->targetX = (obj->owner)->part->targetX + 0x2000;
@@ -280,7 +278,7 @@ void obj_wait_index_then_anim3_b(struct Actor *obj)
    (obj_wait_index_notify_anim3). */
 void obj_pose_reset_part_motion(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj_detach_active(obj->sprite);
         obj->targetX = obj->part->targetX;
@@ -297,7 +295,7 @@ void obj_pose_reset_part_motion(struct Actor *obj)
 /* Once obj's pose has finished its animation (pose flag 8), obj moves on to obj_load_target_motion. */
 void obj_to_load_target_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->state = obj_load_target_motion;
     }
@@ -307,7 +305,7 @@ void obj_to_load_target_if_active(struct Actor *obj)
  * obj_wait_prepare_action5_then_state. */
 void obj_to_state_aaa0_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->state = obj_wait_prepare_action5_then_state;
     }
@@ -350,7 +348,7 @@ void obj_wait_prepare_action5_then_state(struct Actor *obj)
  * obj_anim6_pose_update_if_active. */
 void obj_anim5_if_active_then_state(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 5, 0, 0);
         pose_set_mode_2(obj);
@@ -362,7 +360,7 @@ void obj_anim5_if_active_then_state(struct Actor *obj)
    is updated if it is active (obj_state_if_part_active). Returns the lookup's result. */
 u32 obj_lookup_part_b(struct Actor *obj, struct Actor *slot)
 {
-    struct Actor *link = (struct Actor *)((u8 *)obj->part + 0x08);
+    struct Actor *link = &obj->part->body;
     u32 result = lookup_link_slot(link, slot);
 
     if (result == 0)
@@ -375,7 +373,7 @@ u32 obj_lookup_part_b(struct Actor *obj, struct Actor *slot)
 /* Once the object's pose is shown (flags bit 3), moves on to obj_wait_action6_then_state. */
 void obj_to_state_aba4_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->state = obj_wait_action6_then_state;
     }
@@ -384,7 +382,7 @@ void obj_to_state_aba4_if_active(struct Actor *obj)
 /* Once the object's pose animation has finished, switches it to action 6 and runs on_arrive. */
 void obj_anim6_pose_update_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 6, 0, 0);
         on_arrive(obj);
@@ -422,11 +420,11 @@ void obj_wait_action7_then_state(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has finished (POSE_FLAG_ANIM_DONE), moves the object on to
+/* Once the pose's animation has finished (SPRITE_ANIM_DONE), moves the object on to
  * obj_wait_action8_notify_effect. Does nothing while the animation is still playing. */
 void obj_to_state_ac38_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->state = obj_wait_action8_notify_effect;
     }
@@ -456,7 +454,7 @@ void obj_wait_action8_notify_effect(struct Actor *obj)
  * obj_wait_prep_a_action6_then_state. */
 void obj_clear_timer_to_acbc_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->timer = 0;
         obj->state = obj_wait_prep_a_action6_then_state;
@@ -496,7 +494,7 @@ void obj_spawn_child_part(struct Actor *obj)
     struct Actor *child;
     struct ActorPart *target;
 
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
                           obj->baseZ / 0x100 + 0x14, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
@@ -653,7 +651,7 @@ void obj_fall_step_b(struct Actor *obj)
 /* Once the object's pose has its done bit (0x08) set, runs on_arrive for the object. */
 void obj_pose_update_if_active_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         on_arrive(obj);
     }
@@ -662,7 +660,7 @@ void obj_pose_update_if_active_b(struct Actor *obj)
 /* Calls on_arrive for the object when its pose's animation has ended (pose flags bit 3). */
 void obj_pose_update_if_active_c(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         on_arrive(obj);
     }
@@ -1231,8 +1229,9 @@ void obj_wait_timer_hop_then_bd88(struct Actor *obj)
         obj->targetY = ownerData->targetY;
         obj->targetZ = (groundH = ownerData->targetH);
         obj->ground = groundH;
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
-                                    obj->targetY - obj->baseY, groundH - obj->baseZ, 0x800, 0x200, 0xFD, NULL);
+        obj->dhStep =
+            jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
+                          groundH - obj->baseZ, 0x800, 0x200, 0xFD, NULL);
         set_slot_value(SFX_HOP, -1);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = obj_settle_step_land_then_be2c;
@@ -1986,7 +1985,7 @@ void move_states_obj_move_toward_target(struct Actor *obj)
  */
 void obj_pose_active_attach_unlink(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         struct ActorPart *ownerPart;
         u8 *flags;
@@ -2062,7 +2061,7 @@ u32 obj_unlink_part(struct Actor *obj, struct Actor *partner, u32 mode)
 // and switches it to the pose-update wait state.
 void obj_pose_active_release_move(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         struct ActorPart *part;
         u8 *flags;
@@ -2231,7 +2230,7 @@ void move_states_obj_timer_action8(struct Actor *obj)
    set_slot_value, sets the timer to 32 and moves on to obj_timer_compute_step. */
 void obj_pose_active_action4(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 4, 0, 0);
         set_slot_value(0x62, -1);

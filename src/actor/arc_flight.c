@@ -41,7 +41,7 @@ void obj_spawn_part_start(struct Actor *obj)
     s32 curve;
     u32 one;
 
-    if (!(obj->sprite->flags.byte & 8))
+    if (!(obj->sprite->flags.byte & SPRITE_ANIM_DONE))
         return;
     sprite_set_action(obj, 8, 0, 0);
     effect_spawn_at(0xCFA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -73,8 +73,8 @@ void obj_spawn_part_start(struct Actor *obj)
     child->dx = child->baseX / 0x100;
     child->dy = child->baseY / 0x100;
     child->dh = child->baseZ / 0x100;
-    a = (struct Actor *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8);
-    bPart = ((struct Actor *)((u8 *)gWorld->slots[HERO_SLOT_B] + 8))->part;
+    a = &gWorld->slots[HERO_SLOT_A]->body;
+    bPart = gWorld->slots[HERO_SLOT_B]->body.part;
     if (bPart->slot >= 0 || a->part->slot >= 0)
     {
         part = a->part;
@@ -187,7 +187,7 @@ u32 obj_link_place_remove(struct Actor *obj, struct Actor *other)
    obj_countdown_step. */
 void obj_start_countdown_action9(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->timer = 2;
@@ -219,7 +219,7 @@ u32 obj_drop_init_flag0(struct Actor *obj)
  * obj_action11_then_idle. */
 void obj_countdown_step(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->timer--;
         if ((s16)obj->timer <= 0)
@@ -254,7 +254,7 @@ void obj_wait_free_action2_drop(struct Actor *obj)
 /* While the object's pose has flag 8 set, plays sprite action 0xB and waits for the index state. */
 void obj_action11_then_idle(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->state = wait_for_index;
@@ -266,7 +266,7 @@ void obj_action11_then_idle(struct Actor *obj)
 // then waits for it in obj_wait_index_then_action.
 void obj_begin_drop_motion(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         u8 *flags;
         obj->targetX = 0x7800;
@@ -307,7 +307,7 @@ void obj_wait_index_then_action(struct Actor *obj)
    of 3 or 4, and goes back to waiting in obj_reset_to_spawn. */
 void obj_timer_random_jump(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->timer--;
         if ((s16)obj->timer <= 0)
@@ -324,7 +324,7 @@ void obj_timer_random_jump(struct Actor *obj)
  * obj_spawn_part_start. Reached from obj_timer_random_jump when the part's timer runs out. */
 void obj_reset_to_spawn(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = obj_spawn_part_start;
@@ -335,7 +335,7 @@ void obj_reset_to_spawn(struct Actor *obj)
  * target point, plays action 3, starts slot 0x11C and hands over to obj_wait_slot_then_follow. */
 void obj_aim_at_owner_then_wait(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         u8 *flagsPtr;
         obj->targetX = (obj->owner->part)->targetX + 0x3800;
@@ -801,7 +801,7 @@ void obj_spawn_arc_child(struct Actor *obj)
     s32 half;
     s32 curve;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x1092, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -930,7 +930,7 @@ void obj_spawn_child_append(struct Actor *obj)
     struct Actor *tail;
     struct ActorPart *data;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 8, 0, 0);
         effect_spawn_at(0x10B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -968,7 +968,7 @@ void obj_spawn_child_append(struct Actor *obj)
    used up it plays action 9 and waits for the index to reach zero (wait_for_index). */
 void obj_timer_dx_steps(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if ((s16)obj->timer == 0)
         {
@@ -1098,7 +1098,7 @@ void obj_drift_by_target_x(struct Actor *obj)
 // is clear.
 void obj_idle_when_pose_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 0x08)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->state = wait_for_index;
     }
@@ -1177,7 +1177,7 @@ void obj_dx_timer_then_action7(struct Actor *obj)
 {
     /* While the pose's timed flag (0x8) is set, count dx down. When it reaches
        zero, switch the sprite to action 7 and move on to obj_spawn_child_append. */
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->dx--;
         if (obj->dx <= 0)
@@ -1209,7 +1209,7 @@ void obj_wait_free_action2_arc(struct Actor *obj)
 /* When the pose's flag bit 3 is set, switches the sprite to action 3 and starts obj_spawn_arc_child. */
 void obj_pose_then_spawn_arc(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->state = obj_spawn_arc_child;

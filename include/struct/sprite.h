@@ -3,6 +3,9 @@
 
 #include "global.h"
 
+/* Sprite.flags: the animation has reached its end (SpriteFlagsBits.animDone) */
+#define SPRITE_ANIM_DONE 0x08
+
 /* Sprite.flags as bits */
 struct SpriteFlagsBits
 {

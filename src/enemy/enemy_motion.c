@@ -5045,7 +5045,7 @@ void face_partner(void *ctx, struct Enemy *obj, EnemyFn *out)
     struct Sprite *sprite = obj->sprite;
     EnemyFn next;
 
-    if ((sprite->flags.byte & 8) != 0)
+    if ((sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
     {
         struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
         struct FieldObj *partner = owner_entry(ctx, 0xFF);
@@ -5115,7 +5115,7 @@ void timed_step_state(void *ctx, struct Enemy *obj, EnemyFn *out)
     timeLeft = *holdTimer;
     if (timeLeft == 0)
     {
-        if ((sprite->flags.byte & 8) != 0)
+        if ((sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
         {
             obj_set_cell_coord((struct FieldObj *)obj, (((u32)obj->unk24 << 29) >> 30) + 4, 0);
             pick = rand_below(4, mt19937_next());
@@ -5170,7 +5170,7 @@ void finish_state(void *ctx, struct Enemy *enemy, EnemyFn *state)
 {
     struct Sprite *sprite = enemy->sprite;
 
-    if ((sprite->flags.byte & 8) != 0)
+    if ((sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
     {
         sprite->flags.bits.mode = 1;
         enemy->unk20E.bits.bit2 = 0;

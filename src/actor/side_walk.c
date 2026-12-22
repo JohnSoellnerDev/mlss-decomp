@@ -25,16 +25,13 @@
 #include "system/mt19937.h"
 #include "globals.h"
 
-/* pose->flags: the current animation has finished */
-#define POSE_ANIM_DONE 8
-
 /* Counts the timer down once per finished animation. When it runs out: stops the sound started in
    obj_side_action_timer (0x7C), then either turns to the other side (paramA4 set: action 9, or 0xF
    on side 1, then obj_flip_side_walk) or winds up the attack (action 0x1E / 0x1F, three more
    animations, then actor_spawn_effect_set_cmd). paramA8 is the side the actor is on. */
 void actor_wait_then_side_action(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 timer = obj->timer;
 
@@ -80,7 +77,7 @@ void actor_spawn_effect_set_cmd(struct Actor *obj)
 {
     u32 effectId;
 
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 timer = obj->timer;
 
@@ -138,7 +135,7 @@ void actor_spawn_lift_child(struct Actor *obj)
     struct Actor *shot;
     void (*next)(struct Actor *);
 
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         world = (struct ActorWorld *)gWorld;
         heroA = world->partners[HERO_SLOT_A];
@@ -261,7 +258,7 @@ void actor_linear_wave_step(struct Actor *obj)
     }
     obj->posZ = *baseH + ((sine >> 6) << 3);
     *phase += mt19937_next() & 7;
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         switched = obj->dh;
         if (obj->dh == 0)
@@ -308,7 +305,7 @@ void actor_countdown_then_timer(struct Actor *obj)
 {
     void (*nextState)(struct Actor *);
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->param9C--;
@@ -369,7 +366,7 @@ void obj_start_effect_by_side(struct Actor *obj)
 {
     u32 effectId;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->sprite->animSpeed = 0x10;
         if (obj->paramA8 == 0)
@@ -396,7 +393,7 @@ void obj_start_effect_by_side(struct Actor *obj)
  */
 void obj_flip_side_walk(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->paramA8 = (obj->paramA8 + 1) & 1;
         obj->param9C = 0;
@@ -417,7 +414,7 @@ void obj_flip_side_walk(struct Actor *obj)
  * param9C, sets slot 0x7C and moves on to actor_wait_then_side_action. */
 void obj_side_action_timer(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if (obj->paramA8 == 0)
         {
@@ -507,7 +504,7 @@ void obj_place_sprite_at_base(struct Actor *obj)
  * handler. */
 void obj_stop_clear_state(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->sprite->animSpeed = 0x10;
@@ -533,7 +530,7 @@ void obj_walk_by_side(struct Actor *obj)
 /* When the pose's flag bit 3 is set, switches the sprite to action 0x15 and starts actor_spawn_lift_child. */
 void obj_pose_action15(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0x15, 0, 0);
         obj->state = actor_spawn_lift_child;
@@ -557,8 +554,8 @@ void obj_fall_and_launch(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0, 0);
-        heroA = (struct Actor *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8);
-        heroBPart = *(struct ActorPart **)((u8 *)gWorld->slots[HERO_SLOT_B] + 0x30);
+        heroA = &gWorld->slots[HERO_SLOT_A]->body;
+        heroBPart = gWorld->slots[HERO_SLOT_B]->body.part;
         if (heroBPart->slot >= 0 || heroA->part->slot >= 0)
         {
             obj->dx = 1;
@@ -595,7 +592,7 @@ void obj_fall_and_launch(struct Actor *obj)
  */
 void obj_timer_exit_left(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         u16 *timer;
         s32 left;
@@ -682,9 +679,6 @@ void obj_wave_drift(struct Actor *obj)
         obj->state = obj_timer_clear_slot_action6_alt;
     }
 }
-
-/* ActorPose.flags: the current animation has finished. */
-#define POSE_FLAG_ANIM_DONE 0x08
 
 /* ActorObj.flags: targetX/targetY/phase are absolute, not relative to the position
    (read and cleared by start_motion). */
@@ -1012,7 +1006,7 @@ u32 obj_random_side_init_b(struct Actor *obj)
    (on_arrive, obj_lookup_part_pick_state) and moves to obj_start_motion_timer. */
 void obj_timer_action5_setup(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->timer--;
         if ((s16)obj->timer <= 0)
@@ -1130,7 +1124,7 @@ void side_walk_obj_timer_spawn_effect(struct Actor *obj)
     u8 *mode;
     u8 *flags;
 
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->timer--;
         if ((s16)obj->timer <= 0)
@@ -1285,7 +1279,7 @@ void obj_owner_release_motion(struct Actor *obj)
 {
     u8 *flags;
 
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_entry_update((obj->owner)->sprite);
         (obj->owner)->state = NULL;
@@ -1349,7 +1343,7 @@ void obj_copy_bytes_sprite_88(struct Actor *obj)
    it 3, puts it on the list and hands over to obj_drift_up_until_height. */
 void obj_pose_release_partner(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         register u32 action asm("r2");
 
@@ -1697,7 +1691,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
 {
     struct Actor *companion;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if ((s16)--obj->timer > 0)
         {
@@ -1745,7 +1739,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
 /* State step: releases the object once its pose's flag 0x8 is set. */
 void obj_finish_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj_release(obj);
     }
@@ -1755,7 +1749,7 @@ void obj_finish_if_active(struct Actor *obj)
    wait_for_index. */
 void obj_idle_when_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         (obj->owner)->state = NULL;
         sprite_set_action(obj, 7, 0, 0);
@@ -1813,7 +1807,7 @@ u32 obj_owner_callback_step(struct Actor *obj)
    becomes obj_place_at_base_when_index_zero, which finishes the placement. */
 void obj_move_to_base_right(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         sprite_set_action(obj->child, 0xC, 0, 0);
@@ -1977,7 +1971,7 @@ void obj_move_to_part_x_offset(struct Actor *obj)
    obj_wait_then_spawn_child. */
 void obj_anim5_then_spawn(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->timer = 0xA;
@@ -2005,7 +1999,7 @@ void obj_place_at_base_when_index_zero(struct Actor *obj)
  * and its child and waits 4 frames before side_walk_obj_timer_spawn_effect. */
 void obj_anim6_wait4(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 6, 0, 0);
         sprite_set_action(obj->child, 6, 0, 0);
@@ -2058,7 +2052,7 @@ void obj_place_sprite_anim9(struct Actor *obj)
  * moves the object to obj_countdown_then_anim_b. Does nothing while the flag is clear. */
 void obj_anim_a_wait60(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->timer = 0x3C;
@@ -2070,7 +2064,7 @@ void obj_anim_a_wait60(struct Actor *obj)
    zero, switch the sprite to action 0xB and move on to wait_for_index. */
 void obj_countdown_then_anim_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->timer--;
         if ((s16)obj->timer <= 0)

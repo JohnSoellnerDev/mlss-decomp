@@ -177,7 +177,7 @@ void pair_frame4_step(struct Room *obj)
         {
             if (--obj->field252 == 0)
             {
-                ((struct Cell24Bits *)obj->subA)->lo3++;
+                obj->subA->dir24.dir++;
                 if ((s16)obj->subB->state4 > 0x29)
                 {
                     obj->field252 = 2;
@@ -189,9 +189,9 @@ void pair_frame4_step(struct Room *obj)
                 }
             }
         }
-        ((struct Type26Bits *)obj->subB)->bit1 = ((struct Type26Bits *)obj->subA)->bit1;
+        obj->subB->type26.bits.b1 = obj->subA->type26.bits.b1;
         obj->subB->dir2 = obj->subA->dir2;
-        ((struct Cell24Bits *)obj->subB)->lo3 = ((struct Cell24Bits *)obj->subA)->lo3;
+        obj->subB->dir24.dir = obj->subA->dir24.dir;
         obj->subB->posX = obj->subA->posX;
         obj->subB->posY = obj->subA->posY;
         obj->subB->posZ = obj->subA->posZ;
@@ -382,7 +382,7 @@ void pair_frame4_step(struct Room *obj)
         {
             struct PairSub *subB = obj->subB;
 
-            ((struct Cell24Bits *)subB)->lo3 = ((struct Cell24Bits *)obj->subA)->lo3 = obj->state246.bits.hi3;
+            subB->dir24.dir = obj->subA->dir24.dir = obj->state246.bits.hi3;
         }
         {
             struct PairSub *subB = obj->subB;
@@ -391,7 +391,7 @@ void pair_frame4_step(struct Room *obj)
         }
         update_facing_bits(obj->subA);
         sub = obj->subB;
-        x = sub->posX / 0x100 + gDirVectors[(dir = ((struct Cell24Bits *)sub)->lo3, dir ^= 4) * 2] / 16;
+        x = sub->posX / 0x100 + gDirVectors[(dir = sub->dir24.dir, dir ^= 4) * 2] / 16;
         vy = gDirVectors[dir * 2 + 1];
         baseY = sub->posY / 0x100;
         if (obj->subA->flags353 & 0x30)
@@ -600,8 +600,8 @@ void pair_start_state_3b(struct Room *obj)
     /* A's flags */
     ((struct Bit4Bits *)&obj->subA->flags35B)->bit4 = 1;
     ((struct Bit5Bits *)&obj->subA->flags20D)->bit5 = 1;
-    ((struct Bit1Bits *)&obj->subA->flags210)->bit1 = 0;
-    ((struct Bit2Bits *)&obj->subA->flags210)->bit2 = 0;
+    obj->subA->flags210.bits.bit1 = 0;
+    obj->subA->flags210.bits.bit2 = 0;
     /* B's flags */
     ((struct Bit6Bits *)&obj->subB->flags212)->bit6 = 1;
     ((struct Bit5Bits *)&obj->subB->flags20D)->bit5 = 1;

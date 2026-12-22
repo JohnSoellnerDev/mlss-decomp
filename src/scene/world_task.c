@@ -80,10 +80,6 @@ struct WorldSys
 
 #define WORLD_SYS ((struct WorldSys *)&gSys)
 
-// GBA key bits (REG_KEYINPUT).
-#define KEY_SELECT 0x0004
-#define KEY_START 0x0008
-
 // Sound played for a key the world doesn't take right now
 // (set_slot_value queues a song and sets its volume, -1: the current one).
 #define SE_KEY_BLOCKED 0x15F
@@ -257,7 +253,7 @@ void world_main_frame(void)
     WORLD_SYS->busy79 = 1;
     if (gSys.keys[0].pressed & gWorld->unk2B4)
         set_slot_value(SE_KEY_BLOCKED, -1);
-    if ((gWorld->flags2C1.byte & 8) == 0 && (gSys.keys[0].pressed & (KEY_START | KEY_SELECT)))
+    if ((gWorld->flags2C1.byte & 8) == 0 && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
         set_slot_value(SE_KEY_BLOCKED, -1);
     ((u8 *)gWorld)[7] |= 0x1F; // WORLD->unk7, written as a byte so it matches
     if (gSys.palMask != 0 && gWorld->holdTimer != 0)

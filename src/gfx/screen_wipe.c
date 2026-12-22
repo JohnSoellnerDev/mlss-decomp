@@ -57,8 +57,6 @@ static inline void shape_task_release(struct ShapeTask *obj, u32 freeMem)
     task_remove((struct ListNode *)obj, freeMem);
 }
 
-#define SCREEN_WIDTH 240
-#define SCREEN_HEIGHT 160
 #define FX8(n) ((n) << 8)
 extern const u8 gHeapTagKindSpriteBuf[];
 

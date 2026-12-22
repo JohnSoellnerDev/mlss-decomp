@@ -275,7 +275,7 @@ void pair_b_state_80_8f(struct Room *obj)
 
             (*slotA)->state4++;
             obj->subB->state4++;
-            ((struct Lo3BitsP *)&(*slotA)->dir24)->lo3 += 4;
+            (*slotA)->dir24.dir += 4;
             obj_init_motion((struct FieldObj *)(*slotA), 0x27A, 0x75, -1);
             ((struct Lo3Bits *)&(*slotA)->stateBits214)->lo3 = 1;
         }

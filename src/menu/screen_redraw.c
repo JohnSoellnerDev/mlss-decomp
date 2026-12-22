@@ -144,8 +144,8 @@ u16 *obj_draw_scroll_list(struct ScrollWindow *obj, u16 *oam)
                               test_flag(gSaveData + 0x38C, NULL, 0x222) * 8,
                           0, 2, 2, 0x260, 2, 2, 0, 0);
         if (test_flag(gSaveData + 0x38C, NULL, 0x220))
-            oam = draw_sprite(oam, 0x60, 0x30 - test_flag(gSaveData + 0x38C, NULL, 0x222) * 16, 0, 2, 2, 0x268,
-                              2, 2, 0, 0);
+            oam = draw_sprite(oam, 0x60, 0x30 - test_flag(gSaveData + 0x38C, NULL, 0x222) * 16, 0, 2, 2,
+                              0x268, 2, 2, 0, 0);
         if (test_flag(gSaveData + 0x38C, NULL, 0x222))
             oam = draw_sprite(oam, 0x60, 0x38, 0, 2, 2, 0x270, 2, 2, 0, 0);
     }
@@ -318,8 +318,8 @@ u16 *draw_member_status_page(struct StatusScreen *screen, u16 *oam)
     if (gParty->bros[screen->member].gear[1] != 0xFF)
     {
         /* raised by 6 with flag 0x222 and by 5 more with flag 0x220 */
-        s32 y =
-            0x6C - test_flag(gSaveData + 0x38C, NULL, 0x220) * 5 - test_flag(gSaveData + 0x38C, NULL, 0x222) * 6;
+        s32 y = 0x6C - test_flag(gSaveData + 0x38C, NULL, 0x220) * 5 -
+                test_flag(gSaveData + 0x38C, NULL, 0x222) * 6;
 
         oam =
             draw_sprite(oam, 0xD, y, 0, 0, 0,

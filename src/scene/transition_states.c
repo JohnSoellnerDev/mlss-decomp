@@ -352,12 +352,8 @@ extern const u8 gHeapTagScanPoolObj[];
 struct TileObj;
 struct TileRing;
 
-#define DISPCNT_SHADOW (*(u16 *)0x02000000)
 #define GAME_1064 0x1064
 #define GAME_1CA8 0x1CA8
-#define GAME_1CAC 0x1CAC
-#define GAME_FLAGS 0x1CC4
-#define GAME_STATE 0x1F20
 
 s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
 {
@@ -1385,8 +1381,6 @@ struct SpriteBit12
 
 #define BLDCNT_DARKEN_ALL 0xDF // darken BG0-3 and sprites
 #define BLDY_BLACK 0x1F // as dark as it goes
-#define DISPSTAT_HBLANK_IRQ 0x10
-#define IRQ_HBLANK 0x02 // REG_IE, REG_IF
 #define IRQ_SLOT_HBLANK 4    // set_irq_callback
 
 extern const u8 gHeapTagTransitionObjDf60[];

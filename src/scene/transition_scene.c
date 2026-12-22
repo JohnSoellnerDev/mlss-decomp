@@ -1084,8 +1084,8 @@ s32 transition_scene_step(struct TransScene *game)
             {
                 obj->flags2E |= 1;
                 ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, NULL, 0, &game->scrollX,
-                             3);
+                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, NULL, 0,
+                             &game->scrollX, 3);
             }
         }
         else
@@ -1097,8 +1097,8 @@ s32 transition_scene_step(struct TransScene *game)
             {
                 *flags &= 0xFE;
                 ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, NULL, 0, &game->scrollX,
-                             4);
+                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, NULL, 0,
+                             &game->scrollX, 4);
             }
         }
 
@@ -1116,7 +1116,8 @@ s32 transition_scene_step(struct TransScene *game)
             else
                 obj->slot34.pair.kind = (game->scrollX - cam.x) * 3 / 2;
             ((const struct StepVt *)obj->behavior)
-                ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, NULL, 0, &game->scrollX, 0);
+                ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, NULL, 0, &game->scrollX,
+                         0);
             break;
         case 5:
             if (*flags & 1)
@@ -2616,7 +2617,7 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 arg
     switch (obj->state)
     {
     case 5:
-        if ((obj->slot38.sprite->flags.byte & 8) == 0)
+        if ((obj->slot38.sprite->flags.byte & SPRITE_ANIM_DONE) == 0)
         {
             obj->slot38.sprite->x = obj->sprite->x;
             obj->slot38.sprite->y = obj->sprite->y;

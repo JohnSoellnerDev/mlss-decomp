@@ -212,7 +212,7 @@ s32 poll_action_end(struct Actor *obj)
 // action then, unless poll_action_end has already ended it because a cancel was requested.
 void end_action_if_done(struct Actor *obj)
 {
-    if (poll_action_end(obj) == 0 && (obj->sprite->flags.byte & 8))
+    if (poll_action_end(obj) == 0 && (obj->sprite->flags.byte & SPRITE_ANIM_DONE))
         actor_end_action(obj);
 }
 
@@ -590,7 +590,6 @@ void orbit_slots_orbit_step_d(struct Actor *obj)
 #define ACT_KIND_MASK 0x38 // ActBits.kind: set when the action is interrupted
 
 #define POSE_HOLD_MASK 0x10 // PoseFlagBits.hold: keep the current animation frame
-#define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 
 static inline void clear_switches(struct Actor *obj)
 {
@@ -894,18 +893,18 @@ void jump_arc_fall_b(struct Actor *obj)
  * actor stops here. */
 void finish_fall(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = NULL;
     }
 }
 
-/* Waits for the current pose's animation to finish (POSE_FLAG_ANIM_DONE), then starts idle action 0
+/* Waits for the current pose's animation to finish (SPRITE_ANIM_DONE), then starts idle action 0
    with sprite arg 0x2000 and clears the state. */
 void jump_orbit_finish_if_pose_visible_e(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = NULL;
@@ -1105,11 +1104,11 @@ void jump_orbit_arc_land_b(struct Actor *obj)
     }
 }
 
-/* Waits for the landing pose's animation to finish (POSE_FLAG_ANIM_DONE), then sets the actor back
+/* Waits for the landing pose's animation to finish (SPRITE_ANIM_DONE), then sets the actor back
  * to its standing image 0x204D (action 0) and clears its state so it stops waiting. */
 void jump_orbit_finish_if_pose_visible_a(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = NULL;
@@ -1120,7 +1119,7 @@ void jump_orbit_finish_if_pose_visible_a(struct Actor *obj)
  * clears the state, which ends the jump-orbit sequence. */
 void jump_orbit_finish_if_pose_visible_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = NULL;
@@ -1623,7 +1622,7 @@ void jump_orbit_end_action_if_pose_visible(struct Actor *obj)
 {
     if (obj->mode & 0x38)
         end_action(obj);
-    else if (obj->sprite->flags.byte & 8)
+    else if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
         end_action(obj);
 }
 
@@ -1853,7 +1852,7 @@ void jump_orbit_arc_land_d(struct Actor *obj)
 /* Once the pose's animation is done, plays sprite action 0 with image 0x204D and clears the state. */
 void jump_orbit_finish_if_pose_visible_c(struct Actor *obj)
 {
-    if ((obj->sprite)->flags.byte & POSE_FLAG_ANIM_DONE)
+    if ((obj->sprite)->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = NULL;
@@ -1864,7 +1863,7 @@ void jump_orbit_finish_if_pose_visible_c(struct Actor *obj)
  * clears the state, which ends this step. */
 void jump_orbit_finish_if_pose_visible_d(struct Actor *obj)
 {
-    if ((obj->sprite)->flags.byte & 8)
+    if ((obj->sprite)->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = NULL;
@@ -2211,8 +2210,6 @@ void orbit_start_a(struct Actor *obj)
     obj->timer++;
 }
 
-#define POSE_ANIM_DONE 0x08 // HoldPose.flags: the current animation has finished
-
 /* The buttons were let go during the wind-up (orbit_start_a): plays the wind-up frames of
  * animation 0x2054 back to frame 0, two steps a frame (only frames the pose has already
  * shown, pose->count), then cancels with action 4 (pose result 0xC0 / 6) and hands over to
@@ -2448,7 +2445,7 @@ void hold_release(struct Actor *obj)
     {
         end_action(obj);
     }
-    else if ((obj->sprite)->flags.byte & 8)
+    else if ((obj->sprite)->flags.byte & SPRITE_ANIM_DONE)
     {
         end_action(obj);
     }
@@ -2687,7 +2684,7 @@ void hold_orbit_finish_if_pose_visible_a(struct Actor *obj)
 {
     /* Once the pose's animation is done, plays sprite action 0 with image 0x204D (the standing pose) and
      * clears the state. */
-    if ((obj->sprite)->flags.byte & POSE_ANIM_DONE)
+    if ((obj->sprite)->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = NULL;
@@ -2698,7 +2695,7 @@ void hold_orbit_finish_if_pose_visible_a(struct Actor *obj)
  * 0. */
 void hold_orbit_finish_if_pose_visible_b(struct Actor *obj)
 {
-    if ((obj->sprite)->flags.byte & POSE_ANIM_DONE)
+    if ((obj->sprite)->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = NULL;

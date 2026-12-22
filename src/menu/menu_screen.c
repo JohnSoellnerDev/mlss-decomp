@@ -1249,7 +1249,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     set_irq_callback(2, status_hblank_scroll_irq);
                     break;
                 case 12:
-                    ((struct StatusScrollFlags *)gStatusScrollObj)->b1 ^= 1;
+                    gStatusScrollObj->flags.bits.b1 ^= 1;
                     break;
                 case 13:
                     gStatusScrollObj->flags.bits.on = 0;

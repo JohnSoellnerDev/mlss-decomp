@@ -945,7 +945,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
             u32 pick;
 
             h->link8 = gWorld->layers;
-            ((struct SpriteWorld *)gWorld)->list78 = (struct Actor *)&h->link8;
+            gWorld->layers = (struct Actor *)&h->link8;
             ((struct PartSlotBits7E *)&h->state)->mode = 1;
             obj_setup_load((struct Sprite *)obj, *setup);
             obj_load_record((struct Sprite *)obj, 0, -1, NULL, 0);
@@ -994,7 +994,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
     else
     {
         h->link8 = gWorld->layers;
-        ((struct SpriteWorld *)gWorld)->list78 = (struct Actor *)&h->link8;
+        gWorld->layers = (struct Actor *)&h->link8;
         entry = (u8 *)&gPartTemplates[mode];
         entrySp = *(u8 **)(entry + 8);
         ((struct PartSlotBits7E *)&h->state)->mode = 2;
@@ -1361,11 +1361,11 @@ void sprite_entry_update(struct Sprite *ent)
         {
             if (gWorld->sprites[8] == NULL)
             {
-                ((struct SpriteWorld *)gWorld)->slot220 = ent;
+                gWorld->sprites[8] = ent;
             }
             else if (gWorld->sprites[8] != ent)
             {
-                ((struct SpriteWorld *)gWorld)->slot224 = ent;
+                gWorld->sprites[9] = ent;
             }
         }
         else
@@ -1524,7 +1524,7 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
     obj->sprite = (struct Sprite *)record;
     obj->part = parent;
     obj->next = gWorld->layers;
-    ((struct SpriteWorld *)gWorld)->list78 = obj;
+    gWorld->layers = obj;
     if (group != 0)
     {
         obj_bind_slots(record);
@@ -1557,7 +1557,7 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
     obj->unk90 = 0x100;
     if (parent != NULL)
     {
-        struct Actor *ownerObj = (struct Actor *)((u8 *)parent + 8);
+        struct Actor *ownerObj = &parent->body;
 
         obj->unkC8 = ownerObj->unkC8;
         obj->cc.bits.low = ownerObj->cc.bits.low;
@@ -1582,12 +1582,12 @@ struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
         at = src;
     }
     child = obj_spawn(src->part, type, at->baseX / 0x100, at->baseY / 0x100, at->baseZ / 0x100,
-                      ((u32)((struct PoolRecord *)src->sprite)->flags11 << 25) >> 31, 1);
+                      ((u32)src->sprite->mirror.byte << 25) >> 31, 1);
     child->child = src->child;
     src->child = child;
     ((struct PoolBits76 *)child)->busy = ((struct PoolBits76 *)src)->busy;
-    ((struct PoolBits77 *)child)->bit6 = ((struct PoolBits77 *)src)->bit6;
-    ((struct PoolBits77 *)child)->bit5 = ((struct PoolBits77 *)src)->bit5;
+    child->flags77.bits.unk77_6 = src->flags77.bits.unk77_6;
+    child->flags77.bits.unk77_5 = src->flags77.bits.unk77_5;
     child->anim = src->anim;
     child->owner = src->owner;
     child->state = NULL;
@@ -1631,7 +1631,7 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, sizeof(struct Actor));
     obj->sprite = (struct Sprite *)rec;
     obj->next = gWorld->layers;
-    ((struct SpriteWorld *)gWorld)->list78 = obj;
+    gWorld->layers = obj;
     ((struct PoolFlags *)&obj->mode)->mode = OBJ_MODE_FIXED;
     obj->unk90 = 0x100;
     rec->unk20 = 0x10;
@@ -1670,7 +1670,7 @@ void obj_release(struct Actor *obj)
         }
         if (obj->part != NULL)
         {
-            struct Actor *ownerObj = (struct Actor *)((u8 *)obj->part + 8);
+            struct Actor *ownerObj = &obj->part->body;
 
             if (obj == ownerObj)
             {
@@ -1760,7 +1760,7 @@ void obj_release(struct Actor *obj)
                 if (prev != NULL)
                     prev->next = obj->next;
                 else
-                    ((struct SpriteWorld *)gWorld)->list78 = obj->next;
+                    gWorld->layers = obj->next;
                 goto unlinked;
             }
         unlinked:;
@@ -1979,7 +1979,7 @@ u16 *emit_active_parts_oam(u16 *oam)
     {
         if (obj->sprite == NULL)
             continue;
-        if (((struct PoolRecord *)obj->sprite)->flags12 & 0x20)
+        if (obj->sprite->flags.byte & 0x20)
             continue;
         if (obj->flags.byte & 1)
             continue;

@@ -362,7 +362,7 @@ void pair_state_6c_76_step(struct Room *obj)
             b2->state4 = 0x6E;
         }
         obj_load_record((struct Sprite *)(*slotB)->attached36C, 5, 0, NULL, 0);
-        ((struct ModeBits12 *)&(*slotB)->attached36C->flags12)->mode = 1;
+        (*slotB)->attached36C->flags12.bits.mode = 1;
         break;
     }
 
@@ -849,8 +849,8 @@ void pair_state_6c_76_step(struct Room *obj)
                     struct PairSub *b = obj->subB;
                     struct PairSub *a = obj->subA;
 
-                    ((struct Bit2 *)&a->flags20F)->bit2 = 1;
-                    ((struct Bit2 *)&b->flags20F)->bit2 = 1;
+                    a->flags20F.bits.b2 = 1;
+                    b->flags20F.bits.b2 = 1;
                 }
                 pair_turn_and_sample(obj, 0);
             }

@@ -447,9 +447,6 @@ void obj_point1_zoom_step15(struct Point1Obj *obj)
     *state = shrinkSpeed;
 }
 
-/* Point1Obj.flags: the object faces left, so x offsets and angles are mirrored. */
-#define POINT1_OBJ_MIRRORED 0x80
-
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
    (64/256) around the x axis, while each sprite shrinks by 6/256 a frame; state is 4 words in

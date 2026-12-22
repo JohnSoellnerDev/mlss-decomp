@@ -786,48 +786,48 @@ void menu_table_update(struct MenuTable *obj)
             case 1:
                 if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
                     PAL_ROW(obj, obj->buf1C)
-                    [ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->buf10)[ENTRY_NIB_R(e, byte4)->lo4];
+                [ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->buf10)[ENTRY_NIB_R(e, byte4)->lo4];
                 if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
                     PAL_ROW(obj, obj->buf1C)
-                    [ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->buf10)[ENTRY_NIB_R(e, byte4)->hi4];
+                [ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->buf10)[ENTRY_NIB_R(e, byte4)->hi4];
                 break;
             case 2:
                 if (e->buf14 == NULL)
                 {
                     if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
                         PAL_ROW(obj, obj->buf1C)
-                        [ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->lo4];
+                    [ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->lo4];
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
                         PAL_ROW(obj, obj->buf1C)
-                        [ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->hi4];
+                    [ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->hi4];
                 }
                 else
                 {
                     if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
                         PAL_ROW(obj, obj->buf1C)
-                        [ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->buf14)[ENTRY_NIB_R(e, byte4)->lo4];
+                    [ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->buf14)[ENTRY_NIB_R(e, byte4)->lo4];
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
                         PAL_ROW(obj, obj->buf1C)
-                        [ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->buf14)[ENTRY_NIB_R(e, byte4)->hi4];
+                    [ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->buf14)[ENTRY_NIB_R(e, byte4)->hi4];
                 }
                 break;
             case 0:
             case 3:
                 if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
                     PAL_ROW(obj, obj->buf1C)
-                    [ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->lo4];
+                [ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->lo4];
                 if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
                     PAL_ROW(obj, obj->buf1C)
-                    [ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->hi4];
+                [ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->hi4];
                 e->unk8 = 0;
                 break;
             }
             if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
                 PAL_ROW(obj, PAL_SHADOW)
-                [ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
+            [ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
             if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
                 PAL_ROW(obj, PAL_SHADOW)
-                [ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
+            [ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
             if (ENTRY_BITS0_R(e)->bit2)
                 gSys.objPalDirty |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
             else
@@ -991,10 +991,10 @@ void menu_table_update(struct MenuTable *obj)
                 }
                 if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
                     PAL_ROW(obj, PAL_SHADOW)
-                    [ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
+                [ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
                 if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
                     PAL_ROW(obj, PAL_SHADOW)
-                    [ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
+                [ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
                 if (ENTRY_BITS0_R(e)->bit2)
                     gSys.objPalDirty |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
                 else

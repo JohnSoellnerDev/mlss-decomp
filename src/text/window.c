@@ -1791,9 +1791,6 @@ void textbox_free(struct TextboxObj *obj, u32 taskKind)
 
 #define CHANNEL_SLICE 0x3C00
 #define MAP_BYTES 0x800
-#define KEY_A 1
-#define KEY_B 2
-#define KEY_START 8
 #define KEY_LEFT_RIGHT 0x30
 #define NO_SAVE_BLOCK 0xFFFF
 #define SAVE_INDEX_END 0x400
@@ -1833,7 +1830,7 @@ void textbox_step(struct TextboxObj *obj)
                 obj->state = 1;
             }
         }
-        else if (gSys.keys[0].pressed & KEY_A)
+        else if (gSys.keys[0].pressed & A_BUTTON)
         {
             gBgRequestPtr->win0On = 1;
             ((struct ByteBits *)&obj->unk40)->b0 = 1;
@@ -1871,7 +1868,7 @@ void textbox_step(struct TextboxObj *obj)
                 obj->state = 2;
             }
         }
-        else if (gSys.keys[0].pressed & KEY_A)
+        else if (gSys.keys[0].pressed & A_BUTTON)
         {
             gBgRequestPtr->win0On = 1;
             ((struct ByteBits *)&obj->unk40)->b0 = 1;
@@ -2112,7 +2109,7 @@ void textbox_update(struct TextboxObj *obj)
         timeLeft = obj->unk1C - 1;
         obj->unk1C = timeLeft;
         /* still counting down (low byte) and no key pressed */
-        if ((timeLeft << 24) != 0 && (gSys.keys[0].pressed & (KEY_A | KEY_B | KEY_START)) == 0)
+        if ((timeLeft << 24) != 0 && (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)) == 0)
             break;
         gBgRequestPtr->win0On = 1;
         ((u8 *)&obj->unk38)[0] |= 1;

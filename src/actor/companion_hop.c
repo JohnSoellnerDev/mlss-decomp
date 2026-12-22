@@ -17,9 +17,6 @@
 
 struct Actor;
 
-/* HeroSprite.flags: the current animation has ended */
-#define POSE_FLAG_ANIM_END 8
-
 /* Actor.flags77 bits, read through the body pointer */
 struct StyleBits
 {
@@ -42,7 +39,7 @@ void spawn_child_pose(struct Actor *body)
     s32 spawnY;
     s32 spawnZ;
 
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if ((body->ground & 2) == 0)
             sprite_set_action(body, 6, 0, 0);
@@ -66,8 +63,8 @@ void spawn_child_pose(struct Actor *body)
         child->anim = body->anim;
         obj_list_push_default(child);
         child->drawGroup = 0xFF;
-        ((struct StyleBits *)child)->bit6 = ((struct StyleBits *)body)->bit6;
-        ((struct StyleBits *)child)->bit5 = ((struct StyleBits *)body)->bit5;
+        child->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
+        child->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
         child->param9C = body->param9C;
         child->paramA0 = body->paramA0;
         child->paramA4 = body->paramA4;
@@ -252,7 +249,7 @@ u32 finish_and_remove(struct Actor *body)
 /* Once the sprite's current animation has ended, the body has arrived: calls on_arrive. */
 void update_pose_if_shown_b(struct Actor *body)
 {
-    if (body->sprite->flags.byte & POSE_FLAG_ANIM_END)
+    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
         on_arrive(body);
 }
 
@@ -315,7 +312,7 @@ void anim2_then_play_flag1(struct Actor *body)
    unk98 bit 0 is set, plays sound 0x88 and hands over to play_anim_by_flag2. */
 void play_anim_by_flag1(struct Actor *body)
 {
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if (!(body->ground & 1))
             sprite_set_action(body, 3, 0, 0);
@@ -330,7 +327,7 @@ void play_anim_by_flag1(struct Actor *body)
  * when unk98 bit 1 is set, then hands over to spawn_child_pose. */
 void play_anim_by_flag2(struct Actor *body)
 {
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if (!(body->ground & 2))
             sprite_set_action(body, 5, 0, 0);

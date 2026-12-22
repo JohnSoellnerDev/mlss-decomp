@@ -426,7 +426,7 @@ void enemy_start_partner_walk(struct Room *owner, struct Enemy *ent, void **out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct EnemyRec *rec = (struct EnemyRec *)ent->rec;
-    u16 *indexPtr = (u16 *)((u8 *)ent + 0x1D0);
+    u16 *indexPtr = &ent->index;
     u8 activeIdx;
     u32 partnerIdx;
     u16 wait;
@@ -485,7 +485,7 @@ void enemy_partner_walk_step(struct Room *owner, struct Enemy *ent, void **out)
 
     if (ent->unk1D6 & 1)
     {
-        if (ent->sprite->flags.byte & 8)
+        if (ent->sprite->flags.byte & SPRITE_ANIM_DONE)
         {
             timerLeft = ent->unk1D2 - 1;
             ent->unk1D2 = timerLeft;
@@ -1128,7 +1128,7 @@ void enemy_wait_after_step_b(void *owner, struct Enemy *ent, void **out)
  * left to wait). When the count reaches zero, the enemy's next handler becomes enemy_start_partner_walk. */
 void enemy_wait_sprite_timer(void *owner, struct Enemy *ent, void **out)
 {
-    if (ent->sprite->flags.byte & 8)
+    if (ent->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 framesLeft = ent->unk1D2 - 1;
 
@@ -1451,7 +1451,7 @@ void enemy_dash_to_owner_target(struct Room *owner, struct Enemy *ent, void **ou
  * its mode bit 0 and moves on to load_record_state_b. */
 void enemy_wait_sprite_flag_then_load(void *owner, struct Enemy *ent, void **out)
 {
-    if (ent->sprite->flags.byte & 8)
+    if (ent->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         ent->unk272[1] = 0x600;
         ent->unk214.bits.mode = 0;
@@ -1800,7 +1800,7 @@ void enemy_start_random_move(struct Room *owner, struct Enemy *ent, u32 *state_o
 {
     struct Sprite **spritep = &ent->sprite;
 
-    if (((*spritep)->flags.byte & 8) != 0)
+    if (((*spritep)->flags.byte & SPRITE_ANIM_DONE) != 0)
     {
         u8 *speeds = (u8 *)ent + 0x100;
         struct SensorBox *sensor = (struct SensorBox *)ent->sensor;
@@ -2180,8 +2180,8 @@ void enemy_approach_bro(struct Room *owner, struct Enemy *ent, u32 *state_out)
     ent->unk20D.bits.bit2 = 0;
     obj_set_or_add_pos((struct FieldObj *)body, ent->posX, ent->posY, (ent->posZ + ent->unk18) + 0x1800, 1,
                        0);
-    if (probe_body_hit((struct Enemy *)owner, body, body->posX, body->posY, body->posZ + body->unk18, 1, NULL) !=
-        0)
+    if (probe_body_hit((struct Enemy *)owner, body, body->posX, body->posY, body->posZ + body->unk18, 1,
+                       NULL) != 0)
     {
         enemy_start_move(owner, ent, state_out);
         return;
@@ -2322,7 +2322,7 @@ void enemy_move_body(struct Room *owner, struct Enemy *ent, u32 *state_out)
     u8 hit;
     u8 i;
 
-    if ((ent->sprite->flags.byte & 8) != 0)
+    if ((ent->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
     {
         ent->unk214.bits.mode = 0;
     }
@@ -2753,7 +2753,7 @@ void enemy_timer_step(struct Room *owner, struct Enemy *ent)
     {
         u16 *timer = (u16 *)(ai + 0x17C);
 
-        if (*timer <= 5 && (ent->sprite->flags.byte & 8) != 0)
+        if (*timer <= 5 && (ent->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
         {
             if (++*timer == 6)
             {
@@ -2835,8 +2835,8 @@ void enemy_body_contact(struct Room *owner, struct Enemy *ent, u32 *state_out)
         *state_out = 0;
         return;
     }
-    if (probe_body_hit((struct Enemy *)owner, body, body->posX, body->posY, body->posZ + body->unk18, 1, NULL) !=
-        0)
+    if (probe_body_hit((struct Enemy *)owner, body, body->posX, body->posY, body->posZ + body->unk18, 1,
+                       NULL) != 0)
     {
         obj_set_sprite_link((struct FieldObj *)body, 0);
         obj_set_active((struct FieldObj *)body, 0);
@@ -3165,7 +3165,7 @@ void enemy_face_companion(struct Room *owner, struct Enemy *ent, struct StateOut
         state_out->state = enemy_push_by_mode;
         return;
     }
-    if ((ent->sprite->flags.byte & 8) == 0)
+    if ((ent->sprite->flags.byte & SPRITE_ANIM_DONE) == 0)
     {
         return;
     }
@@ -3458,7 +3458,7 @@ void enemy_run_body_handler(struct Room *owner, struct Enemy *ent)
     {
         handler(owner, ent, handlers);
     }
-    if (ent->sprite->flags.byte & 8)
+    if (ent->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         ent->unk214.bits.mode = 3;
         ent->unk198 = enemy_setup_wait_b;
@@ -4637,7 +4637,8 @@ void enemy_move_checked(struct Room *owner, struct Enemy *ent, u32 *out)
     ent->unk2DC = *(u16 *)((u8 *)rs.rec + 0x30);
     wait = *(u16 *)((u8 *)rs.rec + 0x2E);
     *(u16 *)(ai + 0x17A) = wait;
-    blocked = tile_blocks_move((struct Enemy *)owner, ent->posX, ent->posY, ent->posZ, ent->unk272[4], 1, NULL);
+    blocked =
+        tile_blocks_move((struct Enemy *)owner, ent->posX, ent->posY, ent->posZ, ent->unk272[4], 1, NULL);
     if (blocked != 0)
     {
         out[0] = (u32)enemy_fall_end_state;
@@ -5093,7 +5094,7 @@ void enemy_face_owner(struct Room *owner, struct Enemy *ent, u32 *out)
 
     if (((struct Flags8 *)&ent->unk1D6)->bit0 != 0)
     {
-        if ((ent->sprite->flags.byte & 8) != 0)
+        if ((ent->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
         {
             ent->unk1D2 = *(s8 *)((ent->index + recBase) + 0x26);
             /* the animation cell for (unk216 bits 2-3, direction) */
@@ -5163,7 +5164,7 @@ void enemy_place_on_owner(struct Room *owner, struct Enemy *ent, u32 *out)
     s32 pick;
     u16 timer;
 
-    if ((ent->sprite->flags.byte & 8) == 0)
+    if ((ent->sprite->flags.byte & SPRITE_ANIM_DONE) == 0)
     {
         return;
     }

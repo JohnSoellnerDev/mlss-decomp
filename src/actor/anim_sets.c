@@ -25,9 +25,6 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 
-/* ActorPose.flags: the current animation has finished. */
-#define POSE_ANIM_DONE 0x08
-
 /* Once the actor's animation is done: plays action 3 and spawns object 0x4047 0x28 above each bro's target
  * (gWorld->actors[6..7]), with action obj->timer and step_countdown_notify_or_place as its handler, linked into
  * obj's children, each with effect 0x24C2. Then sound 0x119 and set_anim_04_place_part. */
@@ -37,7 +34,7 @@ void spawn_actor_children(struct Actor *obj)
     struct ActorCand *bro;
     s32 i;
 
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 3, 0, 0);
         for (i = 0; i < 2; i++)
@@ -83,7 +80,7 @@ void spawn_child_8031(struct Actor *obj)
     s32 y;
     s32 h;
 
-    if ((obj->sprite->flags.byte & POSE_ANIM_DONE) != 0)
+    if ((obj->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         part = obj->part;
@@ -108,9 +105,6 @@ void spawn_child_8031(struct Actor *obj)
         obj->paramA8 = 10;
     }
 }
-
-/* ActorPose.flags bit 3: the current animation has finished. */
-#define ACTOR_POSE_ANIM_DONE 0x08
 
 struct Bits77
 {
@@ -139,7 +133,7 @@ void spawn_child_4046(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x2503, obj->baseX / 0x100, obj->baseY / 0x100 + 5, obj->baseZ / 0x100, obj);
@@ -197,7 +191,7 @@ void spawn_child_4048_aim(struct Actor *obj)
     s32 aimDx;
     s32 aimDy;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         place_effect_at_base(obj, 0x2539);
@@ -503,7 +497,7 @@ void spawn_child_4049_move(struct Actor *obj)
     s32 half;
     s32 curve;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         child = obj_spawn(obj->part, 0x4049, obj->part->targetX / 0x100, obj->part->targetY / 0x100,
                           obj->part->targetH / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
@@ -609,7 +603,7 @@ void step_arc_move(struct Actor *obj)
 /* Once the pose's flag 8 is set, plays sprite action 0 and clears the state so the actor stops acting. */
 void reset_anim_if_active_a(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -648,7 +642,7 @@ void step_countdown_then_select(struct Actor *obj)
  * 0 and clears the state. */
 void reset_anim_if_active_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & ACTOR_POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -680,7 +674,7 @@ void place_and_remove_when_index_zero(struct Actor *obj)
 /* Once the pose's flag 8 is set, plays sprite action 0 and clears the state so the actor stops acting. */
 void reset_anim_if_active_c(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -744,7 +738,7 @@ void step_timer_anim_then_remove(struct Actor *obj)
    and hands over to step_place_children_then_idle. */
 void step_remove_child_then_place(struct Actor *obj)
 {
-    if ((obj->child)->sprite->flags.byte & 8)
+    if ((obj->child)->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj_release(obj->child);
         sprite_set_action(obj, 8, 0, 0);
@@ -757,7 +751,7 @@ void step_remove_child_then_place(struct Actor *obj)
    waits 0x14 frames before linking the actors (link_actors_when_ready). */
 void step_start_child_anim(struct Actor *obj)
 {
-    if ((obj->child)->sprite->flags.byte & 8)
+    if ((obj->child)->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj->child, 1, 0, 0);
         obj->timer = 0x14;
@@ -790,7 +784,7 @@ void step_countdown_place_then_wait(struct Actor *obj)
  */
 void set_anim_04_place_part(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 4, 0, 0);
         place_effect_at_base(obj, 0x25F5);
@@ -914,7 +908,7 @@ void step_rise_until_height(struct Actor *obj)
 // each child's base and releases the child, then clears its state.
 void step_place_children_then_idle(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         while (obj->child != NULL)
@@ -931,7 +925,7 @@ void step_place_children_then_idle(struct Actor *obj)
    spawn_child_4046 until the pose ends (flag 8). */
 void set_anim_06_place_part(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 6, 0, 0);
         place_effect_at_base(obj, 0x24FB);
@@ -953,7 +947,7 @@ void set_anim_02_place_part_24ba(struct Actor *obj)
    step_link_or_countdown_a. */
 void set_anim_0e_save_timer(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xE, 0, 0);
         obj->timer = obj->param9C;

@@ -287,7 +287,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         {
             struct PairSub **slotA = &obj->subA;
 
-            ((struct Lo3BitsP *)&(*slotA)->dir24)->lo3 += 4;
+            (*slotA)->dir24.dir += 4;
             obj_init_motion((struct FieldObj *)(*slotA), 0x27A, 0x75, -1);
             ((struct Lo3Bits *)&(*slotA)->stateBits214)->lo3 = 1;
             (*slotA)->state4++;

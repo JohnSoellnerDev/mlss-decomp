@@ -1007,7 +1007,7 @@ void update_obj_list(void)
             if (obj->flags29.byte & 0x40)
             {
                 sprite_step_e6a0(obj);
-                if (obj->flags.byte & 8)
+                if (obj->flags.byte & SPRITE_ANIM_DONE)
                 {
                     kind = obj->flags.byte & 6;
                     if (kind == 4)

@@ -1573,9 +1573,6 @@ void obj_pulse_tilt_model4(struct Point1Obj *obj)
 
 extern u8 gSpawnStartPoint1Diff7a90[];
 
-/* Point1Obj.flags: the object faces left, so x offsets and angles are mirrored. */
-#define POINT1_OBJ_MIRRORED 0x80
-
 extern u8 gPoint1PhaseDecayParams08506e00[];
 extern u8 gPoint1PhaseParams08506d54[];
 extern u8 gPoint1PhaseParams08506d5c[];

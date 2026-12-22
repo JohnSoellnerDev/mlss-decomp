@@ -1584,7 +1584,7 @@ void hero_select_target(void)
                 break;
             }
             if (target != NULL && fig->x40 / 0x100 + ((struct FigSub *)fig->body)->unk4 >=
-                                   target->x40 / 0x100 + ((struct FigSub *)target->body)->unk4)
+                                      target->x40 / 0x100 + ((struct FigSub *)target->body)->unk4)
                 continue;
             target = fig;
         }
@@ -1839,7 +1839,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
                         break;
                     }
                     if (best != NULL && obj->x40 / 0x100 + ((struct FigSub *)obj->body)->unk4 >=
-                                         best->x40 / 0x100 + ((struct FigSub *)best->body)->unk4)
+                                            best->x40 / 0x100 + ((struct FigSub *)best->body)->unk4)
                         continue;
                     best = obj;
                 }
@@ -2496,7 +2496,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         }
         }
         if ((target[0x76] & 6) == 4)
-            gWorld->slot350[idx] = ((struct Fig *)((struct Actor *)target)->part)->slotF4;
+            gWorld->slot350[idx] = (((struct Actor *)target)->part)->counter;
         if (gWorld->mode346 == 2)
         {
             ((struct WorkBufSaved *)gWorkBuf)->saved = (void (*)(struct MenuOwner *))state_stop_menu_obj;
@@ -2546,7 +2546,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         }
         else
         {
-            ((struct FigFlags7F *)((u8 *)actor + 0x77))->bit3 = 0;
+            actor->flags77.bits.unk77_3 = 0;
             fig->target34 = NULL;
             place_at_active((struct BattlePanel *)0xF);
             gWorld->sel347 = 0xFF;
@@ -2582,9 +2582,6 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         setup_status_panel();
     set_slot_value(0x61, -1);
 }
-
-#define KEY_R 0x100
-#define KEY_L 0x200
 
 struct FlagBit3
 {
@@ -2687,7 +2684,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
         hero_select_input();
         blockResult = slot_marker_step(0);
         locked = gWorld->flags2BF.byte & 0x10;
-        if (locked == 0 && (blockResult < 0 || (gSys.keys[1].pressed & (KEY_R | KEY_L))))
+        if (locked == 0 && (blockResult < 0 || (gSys.keys[1].pressed & (R_BUTTON | L_BUTTON))))
         {
             /* back out to the command blocks */
             if (gWorld->marker368 != NULL)

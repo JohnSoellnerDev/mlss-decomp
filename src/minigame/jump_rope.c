@@ -676,8 +676,6 @@ struct DlgInput
     u16 keys; // newly pressed
 };
 
-#define DLG_KEY_A 0x01
-#define DLG_KEY_B 0x02
 #define DLG_KEYS_PREVIOUS 0x60 // left, up
 #define DLG_KEYS_NEXT 0x90 // right, down
 
@@ -701,7 +699,7 @@ u32 obj_dialog_step(struct DialogObj *win)
         case DIALOG_FAST:
             if (win->unk5C != 0)
             {
-                if ((input->pressed & DLG_KEY_A) == 0)
+                if ((input->pressed & A_BUTTON) == 0)
                 {
                     win->unk5C--;
                     return DIALOG_BUSY;
@@ -727,7 +725,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     {
                         continue;
                     }
-                    if (input->pressed & DLG_KEY_A)
+                    if (input->pressed & A_BUTTON)
                     {
                         win->state = DIALOG_FAST;
                     }
@@ -875,7 +873,7 @@ u32 obj_dialog_step(struct DialogObj *win)
             }
             break;
         case DIALOG_WAIT_KEY:
-            if (input->pressed & DLG_KEY_A)
+            if (input->pressed & A_BUTTON)
             {
                 obj_release_slots((struct Sprite *)win->sprite);
                 win->state = DIALOG_PRINTING;
@@ -903,14 +901,14 @@ u32 obj_dialog_step(struct DialogObj *win)
             }
             win->sprite->xy[0] = win->pos[win->idx][0];
             win->sprite->xy[1] = win->pos[win->idx][1];
-            if (input->pressed & DLG_KEY_A)
+            if (input->pressed & A_BUTTON)
             {
                 set_slot_value(0x60, -1);
                 obj_release_slots((struct Sprite *)win->sprite);
                 win->state = DIALOG_PRINTING;
                 return win->idx + 1;
             }
-            if (input->pressed & DLG_KEY_B)
+            if (input->pressed & B_BUTTON)
             {
                 set_slot_value(0x60, -1);
                 obj_release_slots((struct Sprite *)win->sprite);

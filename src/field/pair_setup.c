@@ -391,7 +391,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             goto L_54e;
         if ((s16)obj->subA->state4 == 0xA4)
         {
-            u16 *row = &gCellPatternKeyTable[((struct Lo3BitsP *)&obj->subA->dir24)->lo3 * 4];
+            u16 *row = &gCellPatternKeyTable[obj->subA->dir24.dir * 4];
             s32 j;
 
             for (j = 0; j < 4; j++, row++)
@@ -409,7 +409,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             u8 dirv = *(gNibbleDirTable + ((*obj->keys & 0xF0) >> 4));
 
             if (dirv != 0xFF)
-                ((struct Lo3BitsP *)&obj->subA->dir24)->lo3 = dirv >> 5;
+                obj->subA->dir24.dir = dirv >> 5;
         }
     L_54e:
         if ((s16)obj->subA->state4 == 0xA4 && (s8)obj->field261 == 0)
@@ -417,7 +417,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         ((struct Bits8 *)&obj->slotUse.bytes[0])->b2 = 0;
         if (obj->subA->move23E > 0xFF && (s8)obj->field261 == 0)
         {
-            u16 *row = &gCellSpeedKeyTable[((struct Lo3BitsP *)&obj->subA->dir24)->lo3 * 3];
+            u16 *row = &gCellSpeedKeyTable[obj->subA->dir24.dir * 3];
             s32 j;
 
             for (j = 0; j < 3; j++, row++)
@@ -528,7 +528,7 @@ void pair_state_a1_b2_step(struct Room *obj)
 
     case 8:
         if ((obj->timer26E % 2) == 0)
-            ((struct Lo3BitsP *)&obj->subA->dir24)->lo3 += 1;
+            obj->subA->dir24.dir += 1;
         if (obj->timer26E > 0)
             obj->timer26E--;
         if (obj->timer26E != 0)
@@ -657,7 +657,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             goto L_post;
         ((struct Lo3Bits *)&obj->subB->stateBits214)->lo3 = 3;
         ((struct Lo3Bits *)&obj->subA->stateBits214)->lo3 = 3;
-        ((struct Lo3BitsP *)&obj->subA->dir24)->lo3 += 4;
+        obj->subA->dir24.dir += 4;
         obj->subA->dir2 = *(u8 *)&obj->subA->dir24 << 5;
         obj_set_id((struct FieldObj *)obj->subB, 0x1001);
         obj_set_id((struct FieldObj *)obj->subA, 0x1002);
@@ -665,7 +665,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         {
             s32 px = obj->subA->posX;
             s32 py = obj->subA->posY;
-            u8 dir = (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 ^ 4) << 5;
+            u8 dir = (obj->subA->dir24.dir ^ 4) << 5;
             s32 spd = obj->speed240;
 
             px += gSineTable[dir] * spd / 0x4000;
@@ -717,24 +717,20 @@ L_post:
     obj->subA->posZB = saved18;
     if ((s16)obj->subB->state4 == 0xA4 && f != 0)
     {
-        if (((((struct Lo3BitsP *)&obj->subA->dir24)->lo3 ^ 1) & 1) != 0)
+        if (((obj->subA->dir24.dir ^ 1) & 1) != 0)
         {
-            if (((f >> (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 >> 1)) & 1) != 0)
+            if (((f >> (obj->subA->dir24.dir >> 1)) & 1) != 0)
             {
                 s32 ok;
 
-                if (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 0 ||
-                    ((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 6 ||
-                    ((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 2)
+                if (obj->subA->dir24.dir == 0 || obj->subA->dir24.dir == 6 || obj->subA->dir24.dir == 2)
                 {
                     s32 tv, nx, ny;
                     s32 px = obj->subA->posX;
 
-                    nx = px + (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 2 ? obj->subA->field278
-                                                                                : -obj->subA->field278) /
-                                  2;
+                    nx = px + (obj->subA->dir24.dir == 2 ? obj->subA->field278 : -obj->subA->field278) / 2;
                     ny = obj->subA->posY + obj->subA->field270 - obj->subA->field27C;
-                    switch ((u32)((struct Lo3BitsP *)&obj->subA->dir24)->lo3)
+                    switch ((u32)obj->subA->dir24.dir)
                     {
                     case 0:
                         ny -= 0x100;
@@ -753,15 +749,14 @@ L_post:
                     {
                         u8 *tile = (u8 *)tile_ptr_at(*(u8 **)((u8 *)obj + 0x304), nx / 0x1000, ny / 0x1000);
 
-                        if ((*tile & 0x78) != 0x10 ||
-                            (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 0 && (*tile & 7) != 6) ||
-                            (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 6 && (*tile & 7) != 5) ||
-                            (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 2 && (*tile & 7) != 4))
+                        if ((*tile & 0x78) != 0x10 || (obj->subA->dir24.dir == 0 && (*tile & 7) != 6) ||
+                            (obj->subA->dir24.dir == 6 && (*tile & 7) != 5) ||
+                            (obj->subA->dir24.dir == 2 && (*tile & 7) != 4))
                         {
                             ok = FALSE;
                             break;
                         }
-                        if (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 0)
+                        if (obj->subA->dir24.dir == 0)
                             nx += obj->subA->field278;
                         else
                             ny += obj->subA->field27C;

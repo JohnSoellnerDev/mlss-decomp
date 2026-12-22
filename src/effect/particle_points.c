@@ -400,7 +400,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
         place_targets(itemObj, receiver->baseX / 0x100 + receiver->ofsX,
                       receiver->baseY / 0x100 + receiver->ofsY, receiver->baseZ / 0x100 + receiver->ofsZ, -1);
         /* a hero's own body (embedded at its data + 8) uses its Z offset */
-        if (receiver == (struct Actor *)((u8 *)receiver->part + 8))
+        if (receiver == &receiver->part->body)
         {
             height = receiver->ofsZ;
         }
@@ -485,9 +485,6 @@ void obj_rebuild_after_motion(struct Actor *item)
         obj_release(item);
     }
 }
-
-/* ActorPose.flags: the current animation has finished. */
-#define POSE_ANIM_DONE 0x08
 
 /* An effect script run by fx_script_step: a list of u16 commands, each followed by its
  * arguments and then the frames to wait (or one of the FX_WAIT_ codes) before the next. */
@@ -672,7 +669,7 @@ void obj_state_spawn_child(struct Actor *obj)
 {
     struct Sprite *pose = obj->sprite;
 
-    if (pose->flags.byte & 8)
+    if (pose->flags.byte & SPRITE_ANIM_DONE)
     {
         struct ActorPart *data = obj->part;
 
@@ -972,7 +969,7 @@ void obj_begin_jump_to_data(struct Actor *obj)
  * the object's state. */
 void obj_pose_active_arrive(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         on_arrive(obj);
@@ -1214,7 +1211,7 @@ void obj_action10_pose_mode(struct Actor *obj)
  * mode 1 and moves on to obj_state_spawn_child. */
 void obj_pose_active_action11(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1227,7 +1224,7 @@ void obj_pose_active_action11(struct Actor *obj)
  * obj_wait_idle_then_action12. */
 void obj_pose_active_action11_notify(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1241,7 +1238,7 @@ void obj_pose_active_action11_notify(struct Actor *obj)
    on to obj_pose_active_arrive_idle. */
 void obj_wait_idle_then_action12(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         u32 busy = is_state_busy();
 
@@ -1259,7 +1256,7 @@ void obj_wait_idle_then_action12(struct Actor *obj)
 /* Once the pose's animation has finished (POSE_ANIM_DONE), starts idle action 0 and runs on_arrive. */
 void obj_pose_active_arrive_idle(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         on_arrive(obj);
@@ -3428,7 +3425,7 @@ void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 void release_or_update_rec(struct StreamObj *obj)
 {
     struct Rec *rec = obj->rec;
-    u32 doneFlag = ((struct Sprite *)rec)->flags.byte & 8;
+    u32 doneFlag = ((struct Sprite *)rec)->flags.byte & SPRITE_ANIM_DONE;
     if (doneFlag == 0)
     {
         write_entry_offsets_camera((u16 *)rec, (s16)obj->unk12, (s16)obj->unk14, obj->unk16, doneFlag);
@@ -5982,7 +5979,7 @@ void start_dma0_line_copy(void)
 
     *(vu16 *)((u8 *)dma + 0xA) &= 0xC5FF;
     *(vu16 *)((u8 *)dma + 0xA) &= 0x7FFF;
-    *(vu16 *)((u8 *)dma + 0xA);
+    dma->cnt.half.control;
     sad = (u32)gLineScrollBuf +
           ((((rows4 = gLineScrollColCount << 2) + gLineScrollColCount) << 7) * gLineScrollBank);
     dad = (gLineScrollFirstCol << 2) + REG_ADDR_BG0HOFS;

@@ -208,7 +208,7 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
     case 25:
         return ((struct SlotFlags7E *)slot)->lock;
     case 26:
-        if ((slot->body.mode & 6) == 2 || (slot->body.mode & 6) == 4)
+        if (ACTOR_ACTIVE(&slot->body))
             return 1;
         return 0;
     case 28:

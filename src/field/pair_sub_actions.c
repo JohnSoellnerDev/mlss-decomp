@@ -541,7 +541,7 @@ void update_obj_pair_anim(struct Room *obj)
             {
                 obj_reset_move_state((struct FieldObj *)unit);
             }
-            if ((((struct PairCtl *)unit->attached36C)->byte12 & 0x20) != 0)
+            if ((unit->attached36C->flags12.byte & 0x20) != 0)
             {
                 obj->half292 = 0;
                 obj->gfxState = 0xFF;
@@ -819,10 +819,10 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
         ((struct StateLo3 *)&sub->stateBits214)->lo3 = 0;
         sub->state4 = 0xC;
         obj_load_record((struct Sprite *)sub->attached36C, 5, 0, NULL, 0);
-        ((struct CtlBits12 *)&((struct PairCtl *)sub->attached36C)->byte12)->mode = 1;
+        ((struct CtlBits12 *)&sub->attached36C->flags12.byte)->mode = 1;
         break;
     case 12:
-        if (sub->attached36C->byte21 == 5 && (((struct PairCtl *)sub->attached36C)->byte12 & 8))
+        if (sub->attached36C->byte21 == 5 && (sub->attached36C->flags12.byte & 8))
             obj_load_record((struct Sprite *)sub->attached36C, 6, 0, NULL, 0);
         if (sub->field355 != 0 && --sub->field355 == 0)
         {

@@ -149,8 +149,6 @@ struct Bits
     u8 b7 : 1;
 };
 
-#define SPRITE_FLAG_ANIM_DONE 0x08 /* Cell.flags12: the current animation has finished */
-
 struct Mode12
 {
     u8 b0 : 1;
@@ -251,18 +249,18 @@ void zone_entry_handler(struct Room *parent, struct Enemy *obj)
                     ay = -dy;
                 if (ax > ay)
                 {
-                    ((struct Spr *)obj->sprite)->record21 = 1;
-                    ((struct Bits *)&((struct Spr *)obj->sprite)->flags11)->b6 = dx >> 31;
+                    obj->sprite->anim = 1;
+                    ((struct Bits *)&obj->sprite->mirror.byte)->b6 = dx >> 31;
                     ((struct Bits3 *)&obj->unk24)->field0 = dx < 0 ? 6 : 2;
                 }
                 else
                 {
-                    ((struct Spr *)obj->sprite)->record21 = ((~dy) >> 31) & 2;
+                    obj->sprite->anim = ((~dy) >> 31) & 2;
                     four = 4;
                     fb = (struct Bits3 *)&obj->unk24;
                     fb->field0 = ((~dy) >> 31) & four;
                 }
-                obj_load_record(obj->sprite, ((struct Spr *)obj->sprite)->record21, -1, NULL, 0);
+                obj_load_record(obj->sprite, obj->sprite->anim, -1, NULL, 0);
                 face = ((u32)obj->unk24 << 29) >> 30;
                 obj_set_cell_coord((struct FieldObj *)obj, face, 0);
                 obj_halt(obj, 0);
@@ -648,7 +646,7 @@ void obj_run_step(void *owner, struct Enemy *obj, void **handler_slot)
     {
     case 0:
         cell = (struct Cell *)obj->sprite;
-        if ((cell->unk12 & SPRITE_FLAG_ANIM_DONE) != 0)
+        if ((cell->unk12 & SPRITE_ANIM_DONE) != 0)
         {
             obj_start_walk(owner, obj, 1, 1);
             *stage = *stage + 1;
@@ -656,7 +654,7 @@ void obj_run_step(void *owner, struct Enemy *obj, void **handler_slot)
         break;
     case 1:
         cell = (struct Cell *)obj->sprite;
-        if ((cell->unk12 & SPRITE_FLAG_ANIM_DONE) != 0)
+        if ((cell->unk12 & SPRITE_ANIM_DONE) != 0)
         {
             obj_start_walk(owner, obj, 2, 1);
             *stage = *stage + 1;
@@ -711,7 +709,7 @@ void obj_after_run(struct Room *owner, struct Enemy *obj, void **slot)
             obj_clear_flags_2b5_30((struct FieldObj *)obj->body);
             obj_clear_flags_2b5_c0((struct FieldObj *)obj->body);
             obj->body->unk214.bits.mode = 4;
-            ((struct Cell *)obj->body->sprite)->unk20 = table[rand_below(4, mt19937_next()) + 4];
+            obj->body->sprite->animSpeed = table[rand_below(4, mt19937_next()) + 4];
             bits = (struct Bits *)&obj->body->unk20C;
             bits->b5 = 0;
             bits->b7 = 0;
@@ -757,7 +755,7 @@ void obj_after_run(struct Room *owner, struct Enemy *obj, void **slot)
             obj_set_motion_b((struct FieldObj *)obj->body, 2, 0, 5, (u16)((s16)kind_value(3) / 2));
             obj->index = 30;
             obj->body->unk214.bits.mode = 4;
-            ((struct Cell *)obj->body->sprite)->unk20 = table[rand_below(4, mt19937_next()) + 4];
+            obj->body->sprite->animSpeed = table[rand_below(4, mt19937_next()) + 4];
             obj->unk1D2 = table[rand_below(4, mt19937_next()) + 20];
             slot[0] = tick_store;
             slot[3] = obj_after_run;
@@ -815,12 +813,12 @@ void obj_after_run(struct Room *owner, struct Enemy *obj, void **slot)
         obj->body->posY += obj->body->vy;
         obj->body->unk18 += obj->body->unk2DC;
         obj_advance_axes((struct FieldObj *)obj->body);
-        if (((struct Cell *)obj->body->sprite)->scaleX4 <= 0xA0)
+        if (obj->body->sprite->unk04 <= 0xA0)
         {
             obj_clear_flags_2b5_30((struct FieldObj *)obj->body);
             ((struct Bits *)&ai->flags17E)->b2 = 1;
         }
-        if (((struct Cell *)obj->body->sprite)->scaleY6 <= 0xA0)
+        if (obj->body->sprite->scale <= 0xA0)
         {
             obj_clear_flags_2b5_c0((struct FieldObj *)obj->body);
             ((struct Bits *)&ai->flags17E)->b3 = 1;
@@ -847,12 +845,12 @@ void obj_after_run(struct Room *owner, struct Enemy *obj, void **slot)
         obj->body->posX += obj->body->vx;
         obj->body->posY += obj->body->vy;
         obj_advance_axes((struct FieldObj *)obj->body);
-        if (((struct Cell *)obj->body->sprite)->scaleX4 <= 0xA0)
+        if (obj->body->sprite->unk04 <= 0xA0)
         {
             obj_clear_flags_2b5_30((struct FieldObj *)obj->body);
             ((struct Bits *)&obj->unk1D6)->b2 = 1;
         }
-        if (((struct Cell *)obj->body->sprite)->scaleY6 <= 0xA0)
+        if (obj->body->sprite->scale <= 0xA0)
         {
             obj_clear_flags_2b5_c0((struct FieldObj *)obj->body);
             ((struct Bits *)&obj->unk1D6)->b3 = 1;
@@ -874,7 +872,7 @@ void obj_after_run(struct Room *owner, struct Enemy *obj, void **slot)
         }
         break;
     case 0x400:
-        if ((((struct Cell *)obj->body->sprite)->unk12 & SPRITE_FLAG_ANIM_DONE) != 0)
+        if ((obj->body->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
         {
             obj_set_sprite_link((struct FieldObj *)obj->body, 0);
             obj_set_active((struct FieldObj *)obj->body, 0);
@@ -887,16 +885,16 @@ void obj_after_run(struct Room *owner, struct Enemy *obj, void **slot)
     case 0x401:
         obj_start_walk(owner, obj, 2, 0);
         obj->unk214.bits.mode = 1;
-        ((struct Mode12 *)&((struct Cell *)obj->sprite)->unk12)->mode = 0;
+        ((struct Mode12 *)&obj->sprite->flags.byte)->mode = 0;
         obj->unk1D2 = 60;
         slot[0] = tick_store;
         slot[3] = start_wander_b;
         obj->unk1A0[1] = obj_seek_entry;
         break;
     }
-    obj->body->unk272[0] = depth_scale_c(((struct Cell *)obj->sprite)->scaleY6);
-    obj->body->unk272[1] = depth_scale_b(((struct Cell *)obj->sprite)->scaleY6);
-    obj->body->unk272[2] = depth_scale_a(((struct Cell *)obj->sprite)->scaleY6);
+    obj->body->unk272[0] = depth_scale_c(obj->sprite->scale);
+    obj->body->unk272[1] = depth_scale_b(obj->sprite->scale);
+    obj->body->unk272[2] = depth_scale_a(obj->sprite->scale);
 }
 
 /*
@@ -964,7 +962,7 @@ void obj_start_walk(struct Room *owner, struct Enemy *obj, u16 mode, u8 face_tar
 
     params = obj->wanderDist;
     pick = rand_below(4, mt19937_next());
-    ((struct Cell *)obj->sprite)->unk20 = params[pick + 4];
+    obj->sprite->animSpeed = params[pick + 4];
     obj->unk214.bits.mode = 1;
     if (face_target != 0)
     {
@@ -984,14 +982,14 @@ void obj_start_walk(struct Room *owner, struct Enemy *obj, u16 mode, u8 face_tar
         if (absDx > absDy)
         {
             /* face left or right, mirrored when the target is to the left */
-            ((struct Spr *)obj->sprite)->record21 = 1;
-            ((struct Bits *)&((struct Spr *)obj->sprite)->flags11)->b6 = dx >> 31;
+            obj->sprite->anim = 1;
+            ((struct Bits *)&obj->sprite->mirror.byte)->b6 = dx >> 31;
             ((struct Bits3 *)&obj->unk24)->field0 = dx < 0 ? 6 : 2;
         }
         else
         {
             /* face down (dy >= 0) or up */
-            ((struct Spr *)obj->sprite)->record21 = ((~dy) >> 31) & 2;
+            obj->sprite->anim = ((~dy) >> 31) & 2;
             down = 4;
             dirBits = (struct Bits3 *)&obj->unk24;
             dirBits->field0 = ((~dy) >> 31) & down;
@@ -1018,7 +1016,7 @@ void obj_start_walk(struct Room *owner, struct Enemy *obj, u16 mode, u8 face_tar
         return;
     }
     obj_set_cell_coord((struct FieldObj *)obj, frame, 0);
-    ((struct Mode12 *)&((struct Cell *)obj->sprite)->unk12)->mode = 1;
+    ((struct Mode12 *)&obj->sprite->flags.byte)->mode = 1;
 }
 
 /* Shows the object's linked object in front of it, by the way it faces (gFrameAttrTable), 6 pixels

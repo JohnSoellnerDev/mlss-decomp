@@ -28,9 +28,6 @@
 #include "battle/partner_contact.h"
 #include "globals.h"
 
-/* ActorPose.flags: the animation has reached its end */
-#define POSE_ANIM_DONE 8
-
 /* Once the current animation has finished: sets owner-state flag 0x40000000 (both copies), plays
  * action 6 (looping) and sound 0x9D, and spawns object 0x405A at the actor's position, facing the
  * same way, as its child. The child plays action 0 and holds its last frame, with tag 0xFF;
@@ -40,7 +37,7 @@ void spawn_child_405a(struct Actor *obj)
     s32 clearMask;
     struct ActorPart *part;
 
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         set_cur_flags_both(0x40000000);
         sprite_set_action(obj, 6, 0, 0);
@@ -63,7 +60,7 @@ void spawn_child_405a(struct Actor *obj)
  * to the part's target, playing action 2 (looping) facing the default way; turn_and_arrive follows. */
 void finish_child_and_move(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj_release(obj->child);
         set_slot_value(0x6C, -1);
@@ -94,7 +91,7 @@ void spawn_child_4059(struct Actor *obj)
     struct Actor *shot;
     struct ActorPart *part;
 
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 6, 0, 0);
         set_slot_value(0x85, -1);
@@ -136,7 +133,7 @@ void spawn_child_4059_b(struct Actor *obj)
     struct Actor *child;
     struct ActorPart *part;
 
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = pose_update_if_visible_f;
@@ -481,7 +478,7 @@ s32 travel_aim_at_target(struct Actor *obj)
     s32 startH;
     s32 odd;
 
-    tmpl = (struct Actor *)((u8 *)obj->part + 8);
+    tmpl = &obj->part->body;
     fromX = obj->targetX / 0x100;
     fromY = obj->targetY / 0x100;
     fromH = obj->targetZ / 0x100;
@@ -1156,9 +1153,9 @@ void jump_arc_step(struct Actor *obj)
                 break;
             }
             gravity = gravityAccel * gravityScale / 0x100;
-            obj->dhStep =
-                jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
-                              obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, apexH, gravity, 0x100, NULL);
+            obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
+                                        obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, apexH, gravity,
+                                        0x100, NULL);
         }
         obj->state = part_landing_step;
     }
@@ -1189,15 +1186,10 @@ void part_landing_step(struct Actor *obj)
     }
 }
 
-#define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
-
-/* Pose.flags: the current animation has ended */
-#define POSE_FLAG_ANIM_END 8
-
 /* Calls on_arrive for the actor when its pose has flag 8 set; otherwise does nothing. */
 void pose_update_if_visible_a(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         on_arrive(obj);
     }
@@ -1337,7 +1329,7 @@ s32 part_step_arm_slot_motions(struct Actor *obj)
 /* Once obj's pose has finished its animation (pose flag 8), obj arrives. */
 void pose_update_if_visible_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
         on_arrive(obj);
 }
 
@@ -1351,7 +1343,7 @@ s32 enter_arm_timed_motion_art6_v5(struct Actor *obj)
 /* Once the pose's animation has finished, the object arrives (on_arrive). */
 void pose_update_if_visible_c(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
         on_arrive(obj);
 }
 
@@ -1366,7 +1358,7 @@ s32 enter_arm_timed_motion_art2_v5(struct Actor *obj)
  * on_arrive. */
 void pose_update_if_visible_d(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
         on_arrive(obj);
 }
 
@@ -1381,7 +1373,7 @@ s32 enter_arm_timed_motion_art6_v5_b(struct Actor *obj)
 /* Calls on_arrive for the actor when its pose has flag 8 set; otherwise does nothing. */
 void pose_update_if_visible_e(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         on_arrive(obj);
     }
@@ -1417,10 +1409,10 @@ s32 part_step_move_to_owner_base_3000(struct Actor *obj)
 }
 
 /* State for an object whose sprite has just played action 0xA (see spawn_child_4059_b): once the pose
-   reports its animation finished (POSE_FLAG_ANIM_DONE), the object arrives and is removed. */
+   reports its animation finished (SPRITE_ANIM_DONE), the object arrives and is removed. */
 void pose_update_if_visible_f(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
         on_arrive(obj);
 }
 
@@ -1435,7 +1427,7 @@ s32 enter_arm_timed_motion_art7_v3(struct Actor *obj)
 /* Calls on_arrive for the actor when its pose's current animation has ended. */
 void pose_update_if_visible_g(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_END)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
         on_arrive(obj);
 }
 
@@ -1481,7 +1473,7 @@ void await_child_pose(struct Actor *obj)
 {
     struct Actor *child = obj->child;
 
-    if (child->sprite->flags.byte & 8)
+    if (child->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(child, 1, 0, 0);
         obj->child->sprite->flags.bits.mode = 0;
@@ -1543,7 +1535,7 @@ void clear_record_b4(struct Actor *obj)
 /* Once the current animation has ended, the actor has arrived: calls on_arrive. */
 void on_arrive_if_posed_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_END)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
         on_arrive(obj);
 }
 
@@ -1656,7 +1648,7 @@ void arm_timed_motion_art2_v3(struct Actor *obj)
 /* Releases the actor when its pose has flag 8 set; otherwise does nothing. */
 void finish_if_posed(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj_release(obj);
     }

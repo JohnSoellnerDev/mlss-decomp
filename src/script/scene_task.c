@@ -1190,9 +1190,9 @@ u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
         if (obj != NULL)
         {
             value = *args & 3;
-            ((struct ObjBits1F *)obj)->a = value;
-            ((struct ObjBits1F *)obj)->b = value;
-            ((struct ObjBits1F *)obj)->c = value;
+            obj->unk1F.bits.prio2 = value;
+            obj->unk1F.bits.prio1 = value;
+            obj->unk1F.bits.prio0 = value;
         }
         break;
     }

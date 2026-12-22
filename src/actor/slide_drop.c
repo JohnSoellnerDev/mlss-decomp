@@ -114,7 +114,7 @@ void obj_timer_wave_state(struct Actor *obj)
         if ((s16)frame == 10)
             set_slot_value(0x63, -1);
     }
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 variant;
 
@@ -151,7 +151,7 @@ void actor_start_pair(struct Actor *obj)
 {
     struct Actor *shot;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if (obj->paramA8 == 0)
         {
@@ -265,7 +265,7 @@ void actor_wait_child_then_move(struct Actor *obj)
    plays sprite action 4 (or 7 when paramA8 is set) and goes on to actor_start_pair. */
 void actor_timed_restart(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 left = --obj->timer << 16;
 
@@ -339,7 +339,7 @@ void actor_setup_part_wait(struct Actor *obj)
  * distance in Y) is 0, else action 0xF. The timer is set to 1 and the next state waits for it. */
 void actor_begin_action_c_or_f(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if (obj->paramA8 == 0)
         {
@@ -370,7 +370,7 @@ void part_drift_right(struct Actor *obj)
  * 0x10 if paramA8 is set) and moves to obj_timer_wave_state. */
 void actor_wait_then_action_d(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 timerLeft = --obj->timer << 16;
 
@@ -396,7 +396,7 @@ void actor_drop_to_ground(struct Actor *obj)
 
     if (variant != 0)
     {
-        if (!(obj->sprite->flags.byte & 8))
+        if (!(obj->sprite->flags.byte & SPRITE_ANIM_DONE))
             return;
     }
     else
@@ -466,11 +466,11 @@ void actor_move_to_part_x(struct Actor *obj)
     }
 }
 
-/* Idle state: once the current pose's animation is over (pose flag 0x08, POSE_FLAG_ANIM_DONE), resets the
+/* Idle state: once the current pose's animation is over (pose flag 0x08, SPRITE_ANIM_DONE), resets the
  * sprite action and goes back to state 0. */
 void actor_idle_reset(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -556,7 +556,7 @@ void actor_wait_ready_then_jump(struct Actor *obj)
  * left after linking it to its owner and looking up the part; any other value slides it left to the part's X. */
 void actor_start_entry(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 mode = obj->paramA8;
 
@@ -630,15 +630,12 @@ void actor_fire_event_idle(struct Actor *obj)
  * wait_for_index. The idle step after actor_slide_left_to_part_x. */
 void actor_action_b_idle(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->state = wait_for_index;
     }
 }
-
-/* ActorPose.flags bit 3: the current animation has finished. */
-#define ACTOR_POSE_ANIM_DONE 0x08
 
 /* The hop actor_wait_ready_then_fly starts (height speed paramA4, gravity paramA8). On landing it
  * plays action 3 and walks at speed 0x100 to where it attacks from: param9C px beside the owner's
@@ -685,7 +682,7 @@ void actor_land_and_move(struct Actor *obj)
  * runs in actor_wait_index_action6 with sound 0x81 playing. */
 void actor_start_motion_wait(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & ACTOR_POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 loopsLeft = --obj->timer << 16;
 
@@ -775,7 +772,7 @@ void actor_wait_index_action6(struct Actor *obj)
  * actor_timeout_release before it is removed. */
 void actor_link_partners_jump(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if (obj->dx == 0)
         {
@@ -896,7 +893,7 @@ u32 actor_init_pose_wait(struct Actor *obj)
  * (wait_for_index). */
 void actor_action9_idle(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->state = wait_for_index;

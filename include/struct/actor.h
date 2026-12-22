@@ -17,6 +17,14 @@ union ActorCcByte
     struct ActorCcBits bits;
 } __attribute__((packed));
 
+/* Actor.flags: step_motion has reached the end of the move (the same bit is ActorFlagsBits.absTarget
+ * while a move is being set up) */
+#define ACTOR_MOTION_DONE 0x20
+
+/* Actor.mode bits 1-2: 2 or 4 means that the actor is in play */
+#define MODE_IS_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
+#define ACTOR_ACTIVE(actor) MODE_IS_ACTIVE((actor)->mode)
+
 /* Actor.flags as bits */
 struct ActorFlagsBits
 {

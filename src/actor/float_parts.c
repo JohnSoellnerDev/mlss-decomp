@@ -2,6 +2,7 @@
  * hero helper attachments. */
 
 #include "global.h"
+#include "struct/sprite.h"
 #include "struct/sprite_flag_bits.h"
 #include "struct/world.h"
 #include "struct/draw_node.h"
@@ -91,7 +92,7 @@ void start_child_chain(struct Actor *body)
     u32 *srcA4;
     u8 *bits;
 
-    if (((struct ActorSprite *)body->sprite)->flags & 0x8)
+    if (body->sprite->flags.byte & 0x8)
     {
         if (body->child == NULL)
         {
@@ -100,7 +101,7 @@ void start_child_chain(struct Actor *body)
         else
         {
             sprite_set_action(body, 3, -1, 0);
-            ((struct SpriteFlagBits *)&((struct ActorSprite *)body->sprite)->flags)->mode = 1;
+            ((struct SpriteFlagBits *)&body->sprite->flags.byte)->mode = 1;
             apply_pose_to_parts(body);
             child = body->child;
             srcTime = &body->param9C;
@@ -127,7 +128,7 @@ void start_child_chain(struct Actor *body)
                     set_slot_value(0x86, -1);
                     child->flags.bits.bit3 = 0;
                     sprite_set_action(child, 0, 0x40EF, 0);
-                    ((struct SpriteFlagBits *)&((struct ActorSprite *)child->sprite)->flags)->mode = 0;
+                    ((struct SpriteFlagBits *)&child->sprite->flags.byte)->mode = 0;
                     child->owner = body->owner;
                     child->param9C = *srcTime;
                     child->paramA0 = *srcA0;
@@ -167,7 +168,7 @@ void float_above_focus(struct Actor *body)
         body->paramA8 = 0;
         effect_spawn_at(0xE89, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     }
-    if (body->flags.byte & 0x20)
+    if (body->flags.byte & ACTOR_MOTION_DONE)
     {
         obj_list_push_default(body);
         body->handlers[1] = approach_contact;
@@ -199,14 +200,14 @@ void draw_while_group_busy(struct Actor *body)
         body->paramA8 = 0;
         effect_spawn_at(0xE89, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     }
-    if (body->flags.byte & 0x20)
+    if (body->flags.byte & ACTOR_MOTION_DONE)
     {
         member = body->part->body.child;
         while (1)
         {
             if (member == NULL)
             {
-                sprite_set_action((struct Actor *)((u8 *)body->part + 8), 0, 0, 0);
+                sprite_set_action(&body->part->body, 0, 0, 0);
                 break;
             }
             if (member != body && member->state != NULL)
@@ -257,7 +258,7 @@ void place_beside_partner(struct Actor *body)
  * take over. */
 void clear_state_if_sprite_active(struct Actor *body)
 {
-    if (((struct ActorSprite *)body->sprite)->flags & 0x8)
+    if (body->sprite->flags.byte & 0x8)
     {
         body->state = NULL;
     }
@@ -296,7 +297,7 @@ void start_pose_4(struct Actor *body)
     spawn_five_children(body);
     minusOne = -1;
     sprite_set_action(body, 4, minusOne, 0);
-    ((struct SpriteFlagBits *)&((struct ActorSprite *)body->sprite)->flags)->mode = 1;
+    ((struct SpriteFlagBits *)&body->sprite->flags.byte)->mode = 1;
     apply_pose_to_parts(body);
     set_slot_value(0x122, minusOne);
     body->state = anim_stop_if_sprite_active;
@@ -307,7 +308,7 @@ void start_pose_4(struct Actor *body)
 void start_pose_2(struct Actor *body)
 {
     sprite_set_action(body, 2, -1, 0);
-    ((struct SpriteFlagBits *)&((struct ActorSprite *)body->sprite)->flags)->mode = 1;
+    ((struct SpriteFlagBits *)&body->sprite->flags.byte)->mode = 1;
     body->state = start_child_chain;
 }
 
@@ -325,7 +326,7 @@ void anim_stop_if_sprite_active(struct Actor *body)
 {
     /* Waits for the sprite's animation to end (bit 3, "visible" in the pose flags); then stops the action
      * and clears the state. */
-    if (((struct ActorSprite *)body->sprite)->flags & 0x8)
+    if (body->sprite->flags.byte & 0x8)
     {
         sprite_set_action(body, 0, 0, 0);
         body->state = NULL;
@@ -340,7 +341,7 @@ void float_parts_spawn_part_child(struct Actor *body)
 {
     struct Actor *child;
 
-    if (((struct ActorSprite *)body->sprite)->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
@@ -369,8 +370,6 @@ void float_parts_spawn_part_child(struct Actor *body)
         body->state = pose_update_b;
     }
 }
-
-#define ACTOR_SPRITE_ANIM_DONE 8 // ActorSprite.flags: the current animation has finished
 
 typedef void (*BodyFunc)(struct Actor *body);
 
@@ -454,7 +453,7 @@ void orbit_parts_falling(struct Actor *body)
     cand_data = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
     if (cand_data != NULL)
     {
-        cand = (struct Actor *)((u8 *)cand_data + 8);
+        cand = &cand_data->body;
         dx = (cand->baseX - body->targetX) / 0x100;
         dy = (cand->baseY - body->targetY) / 0x100;
         dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
@@ -488,7 +487,7 @@ void spawn_small_child(struct Actor *body)
     struct Actor *orbit;
     s32 minusOne;
 
-    if ((((struct ActorSprite *)body->sprite)->flags & 8) != 0)
+    if ((body->sprite->flags.byte & 8) != 0)
     {
         minusOne = -1;
         set_slot_value(0x8B, minusOne);
@@ -587,7 +586,7 @@ void orbit_parts_gentle(struct Actor *body)
     candData = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
     if (candData != NULL)
     {
-        cand = (struct Actor *)((u8 *)candData + 8);
+        cand = &candData->body;
         dx = (cand->baseX - body->targetX) / 0x100;
         dy = (cand->baseY - body->targetY) / 0x100;
         dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
@@ -603,11 +602,11 @@ void orbit_parts_gentle(struct Actor *body)
     }
 }
 
-/* Waits for the actor's sprite animation to finish (ACTOR_SPRITE_ANIM_DONE), then hands the body to
+/* Waits for the actor's sprite animation to finish (SPRITE_ANIM_DONE), then hands the body to
  * on_arrive. */
 void pose_update_a(struct Actor *body)
 {
-    if (((struct ActorSprite *)body->sprite)->flags & ACTOR_SPRITE_ANIM_DONE)
+    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         on_arrive(body);
     }
@@ -624,7 +623,7 @@ s32 enter_start_anim4_fx_a(struct Actor *body)
 /* Arrival check for a body: once its sprite's current animation has finished, run on_arrive. */
 void pose_update_b(struct Actor *body)
 {
-    if (((struct ActorSprite *)body->sprite)->flags & ACTOR_SPRITE_ANIM_DONE)
+    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         on_arrive(body);
     }
@@ -687,12 +686,12 @@ void spawn_child_and_stop(struct Actor *body)
  * pair_wait_then_spawn_small. */
 void start_pair_anims_a(struct Actor *body)
 {
-    if (((struct ActorSprite *)body->sprite)->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         sprite_set_action(body, 0, 0x410A, 0);
         sprite_set_action(body->child, 0, 0x410B, 0);
-        ((struct SpriteFlagBits *)&((struct ActorSprite *)body->sprite)->flags)->mode = 0;
-        ((struct SpriteFlagBits *)&((struct ActorSprite *)(body->child)->sprite)->flags)->mode = 0;
+        ((struct SpriteFlagBits *)&body->sprite->flags.byte)->mode = 0;
+        ((struct SpriteFlagBits *)&((body->child)->sprite)->flags.byte)->mode = 0;
         body->timer = 0x32;
         body->state = pair_wait_then_spawn_small;
     }
@@ -703,12 +702,12 @@ void start_pair_anims_a(struct Actor *body)
    no wait. start_pair_anims_a does the same with a 0x32-frame wait before spawning the small child. */
 void start_pair_anims_b(struct Actor *body)
 {
-    if (((struct ActorSprite *)body->sprite)->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         sprite_set_action(body, 0, 0x410A, 0);
         sprite_set_action(body->child, 0, 0x410B, 0);
-        ((struct SpriteFlagBits *)&((struct ActorSprite *)body->sprite)->flags)->mode = 0;
-        ((struct SpriteFlagBits *)&((struct ActorSprite *)(body->child)->sprite)->flags)->mode = 0;
+        ((struct SpriteFlagBits *)&body->sprite->flags.byte)->mode = 0;
+        ((struct SpriteFlagBits *)&((body->child)->sprite)->flags.byte)->mode = 0;
         body->timer = 0;
         body->state = pair_wait_then_spawn_part;
     }
@@ -761,8 +760,8 @@ void place_by_heroes(struct Actor *body)
     s32 y;
     s32 sumY;
 
-    heroA = (struct Actor *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8);
-    heroB = (struct Actor *)((u8 *)gWorld->slots[HERO_SLOT_B] + 8);
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     sprite_set_action(body, 8, 0, 0);
     if (!HERO_ON_FIELD(heroA->mode))
     {
@@ -801,11 +800,10 @@ void hero_helper_spawn(struct Actor *body)
     s32 waitTicks;
     s32 slot;
 
-    if ((((struct ActorSprite *)body->sprite)->flags & 8) != 0 &&
-        ((struct ActorSprite *)body->sprite)->kind == 9)
+    if ((body->sprite->flags.byte & 8) != 0 && body->sprite->anim == 9)
     {
         sprite_set_action(body, 10, 0, 0);
-        ((struct SpriteFlagBits *)&((struct ActorSprite *)body->sprite)->flags)->mode = 0;
+        ((struct SpriteFlagBits *)&body->sprite->flags.byte)->mode = 0;
     }
     waitTicks = body->timer;
     waitTicks--;
@@ -814,7 +812,7 @@ void hero_helper_spawn(struct Actor *body)
     {
         for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
         {
-            hero = (struct Actor *)((u8 *)gWorld->slots[slot] + 8);
+            hero = &gWorld->slots[slot]->body;
             if (HERO_ON_FIELD(hero->mode))
             {
                 child = obj_spawn_linked(hero, 0x208E, NULL);
@@ -823,7 +821,7 @@ void hero_helper_spawn(struct Actor *body)
                 flags |= 1;
                 *flagsPtr = flags;
                 child->drawDepth = hero->drawDepth - 1;
-                ((struct ActorSprite *)child->sprite)->scale = 2;
+                child->sprite->scale = 2;
                 child->state = slide_and_settle;
             }
         }
@@ -851,8 +849,8 @@ void hero_pair_link(struct Actor *body)
     body->timer = timer;
     if ((s16)timer > 0)
     {
-        heroA = (struct Actor *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8);
-        heroB = (struct Actor *)((u8 *)gWorld->slots[HERO_SLOT_B] + 8);
+        heroA = &gWorld->slots[HERO_SLOT_A]->body;
+        heroB = &gWorld->slots[HERO_SLOT_B]->body;
         /* keep waiting while an attachment is still growing */
         if (HERO_ON_FIELD(heroA->mode) && (heroA->child)->state != NULL)
         {
@@ -866,14 +864,14 @@ void hero_pair_link(struct Actor *body)
     sprite_set_action(body, 0xB, 0, 0);
     for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
     {
-        hero = (struct Actor *)((u8 *)gWorld->slots[slot] + 8);
+        hero = &gWorld->slots[slot]->body;
         if (HERO_ON_FIELD(hero->mode))
         {
             ((struct ModeBits *)&hero->mode)->mode = 0;
             attachment = hero->child;
             if (attachment != NULL)
             {
-                if (((struct ActorSprite *)attachment->sprite)->scale == 0x100)
+                if (attachment->sprite->scale == 0x100)
                 {
                     effect_spawn_at(0xE8, attachment->baseX / 0x100, attachment->baseY / 0x100,
                                     attachment->baseZ / 0x100, hero);
@@ -910,11 +908,11 @@ void slide_and_settle(struct Actor *body)
     body->posX = body->part->body.posX;
     body->posY = body->part->body.posY;
     body->posZ = body->part->body.posZ;
-    ((struct ActorSprite *)body->sprite)->scale += 4;
-    scale = ((struct ActorSprite *)body->sprite)->scale;
-    if (((struct ActorSprite *)body->sprite)->scale > (fullScale = 0x100))
+    body->sprite->scale += 4;
+    scale = body->sprite->scale;
+    if (body->sprite->scale > (fullScale = 0x100))
     {
-        ((struct ActorSprite *)body->sprite)->scale = fullScale;
+        body->sprite->scale = fullScale;
         body->state = NULL;
         return;
     }
@@ -928,16 +926,16 @@ void slide_and_settle(struct Actor *body)
     {
         return;
     }
-    ((struct ActorSprite *)body->sprite)->scale = scale - 0x18;
-    if (((struct ActorSprite *)body->sprite)->scale <= 0)
+    body->sprite->scale = scale - 0x18;
+    if (body->sprite->scale <= 0)
     {
-        ((struct ActorSprite *)body->sprite)->scale = 2;
+        body->sprite->scale = 2;
     }
     effect_spawn_at(0xDF, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
     place_targets(body, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, fullScale);
     /* the hero hops: action 5, lifted by 2 pixels */
     ((struct ModeBits *)&body->part->body.mode)->mode = 0;
-    sprite_set_action((struct Actor *)((u8 *)body->part + 8), 5, 0, 0);
+    sprite_set_action(&body->part->body, 5, 0, 0);
     ((struct ModeBits *)&body->part->body.mode)->mode = 1;
     body->part->body.posZ = (body->posZ += 0x200);
     body->state = lower_height_then_slide;
@@ -960,7 +958,7 @@ void lower_height_then_slide(struct Actor *body)
     if (height == 0)
     {
         ((struct ModeBits *)&data->body.mode)->mode = 0;
-        sprite_set_action((struct Actor *)((u8 *)body->part + 8), 0, 0, 0);
+        sprite_set_action(&body->part->body, 0, 0, 0);
         ((struct ModeBits *)&body->part->body.mode)->mode = 1;
         body->state = slide_and_settle;
     }
@@ -991,7 +989,7 @@ u32 reset_heroes_mode(struct Actor *body)
 
     for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
     {
-        hero = (struct Actor *)((u8 *)gWorld->slots[slot] + 8);
+        hero = &gWorld->slots[slot]->body;
         if (HERO_ON_FIELD(hero->mode))
         {
             ((struct ModeBits *)&hero->mode)->mode = 1;

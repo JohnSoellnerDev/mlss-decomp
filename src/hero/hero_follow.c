@@ -967,7 +967,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
                     sub->rate4 = (sub->ptr294->frame == 3) ? 6 : 7;
             }
         }
-        if (sub->ptr294->flags.byte & 8)
+        if (sub->ptr294->flags.byte & SPRITE_ANIM_DONE)
             sub->rate4 = 7;
         if (sub->rate4 == 5)
             break;
@@ -1040,7 +1040,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         set_slot_value(sub->bank54 == 0 ? 0x9C : 0x9A, -1);
         break;
     case 11:
-        if (!(sub->ptr294->flags.byte & 8))
+        if (!(sub->ptr294->flags.byte & SPRITE_ANIM_DONE))
             break;
         if (find_obj_contact((struct TileObj *)sub, 1, (struct TileObj **)obj->subs, obj->range10B) ||
             probe_obj_cells((struct TileObj *)sub, 1))
@@ -1053,7 +1053,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         sub->aux36C->flags.bits.mode = 1;
         break;
     case 12:
-        if (sub->aux36C->anim == 5 && (sub->aux36C->flags.byte & 8))
+        if (sub->aux36C->anim == 5 && (sub->aux36C->flags.byte & SPRITE_ANIM_DONE))
             obj_load_record(sub->aux36C, 6, 0, NULL, 0);
         if (sub->count355 != 0 && --sub->count355 == 0)
         {
@@ -1062,7 +1062,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         }
         break;
     case 0x3E:
-        if (!(sub->ptr294->flags.byte & 8))
+        if (!(sub->ptr294->flags.byte & SPRITE_ANIM_DONE))
             break;
         ((struct Bits214 *)sub)->low3 = 2;
         ((struct Bits24 *)sub)->low3 = 5;

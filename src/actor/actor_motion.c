@@ -189,7 +189,7 @@ void start_motion(struct Actor *m)
     s32 ty = m->targetY;
     s32 th = m->targetZ;
 
-    if (!(m->flags.byte & 0x20))
+    if (!(m->flags.byte & ACTOR_MOTION_DONE))
     {
         tx += m->posX;
         ty += m->posY;

@@ -1085,7 +1085,7 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     flags->b4 = cfg->lo3;
     flags->b7 = sys->linkMode;
     gMapScrollBuf = (u8 *)heap_alloc2(0x154, 0, gMapScrollTag, 1);
-    digitsSlot = (void **)(((u8 *)obj) + 0xB8);
+    digitsSlot = &obj->digits;
     *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag,
                                  *((u32 *)gResetInfo), gResetInfo[4]);
     ((struct TextBoxObj *)(*digitsSlot))->owner14 = (u8 *)obj;
@@ -1425,7 +1425,7 @@ void map_scene_update(struct MapScene *obj)
                     }
                     break;
                 case 1:
-                    if (obj->sprites[5]->flags.byte & 8)
+                    if (obj->sprites[5]->flags.byte & SPRITE_ANIM_DONE)
                     {
                         obj_load_record((struct Sprite *)obj->sprites[5], 2, 0, NULL, 0);
                         obj->sprites[5]->flags.bits.mode = 1;
@@ -1433,7 +1433,7 @@ void map_scene_update(struct MapScene *obj)
                     }
                     break;
                 case 2:
-                    if (obj->sprites[5]->flags.byte & 8)
+                    if (obj->sprites[5]->flags.byte & SPRITE_ANIM_DONE)
                     {
                         obj_load_record((struct Sprite *)obj->sprites[5], 3, 0, NULL, 0);
                         obj->sprites[5]->flags.bits.mode = 1;
@@ -1441,7 +1441,7 @@ void map_scene_update(struct MapScene *obj)
                     }
                     break;
                 case 3:
-                    if (obj->sprites[5]->flags.byte & 8)
+                    if (obj->sprites[5]->flags.byte & SPRITE_ANIM_DONE)
                     {
                         obj_load_record((struct Sprite *)obj->sprites[5], 4, 0, NULL, 0);
                         *(u16 *)0x02000000 |= 0x400;
@@ -1503,7 +1503,7 @@ void map_scene_update(struct MapScene *obj)
                     }
                     break;
                 case 5:
-                    if (obj->sprites[5]->flags.byte & 8)
+                    if (obj->sprites[5]->flags.byte & SPRITE_ANIM_DONE)
                     {
                         vu16 *bg;
 
@@ -1707,7 +1707,7 @@ void map_scene_update(struct MapScene *obj)
                     }
                     break;
                 case 7:
-                    if (obj->sprites[5]->flags.byte & 8)
+                    if (obj->sprites[5]->flags.byte & SPRITE_ANIM_DONE)
                     {
                         obj_load_record(obj->sprites[5], 4, 0, NULL, 0);
                         obj->parts[0] = -1;
@@ -1785,7 +1785,7 @@ void map_scene_update(struct MapScene *obj)
                         obj->y68 -= 0x600;
                     break;
                 case 2:
-                    if (obj->sprites[1]->flags.byte & 8)
+                    if (obj->sprites[1]->flags.byte & SPRITE_ANIM_DONE)
                     {
                         obj_load_record(obj->sprites[1], 0xD, 0, NULL, 0);
                         obj_load_record(obj->sprites[7], 0, 0, NULL, 0);
@@ -1909,14 +1909,14 @@ void map_scene_update(struct MapScene *obj)
     switch (obj->menuAnim)
     {
     case 0:
-        if (obj->sprites[7]->flags.byte & 8)
+        if (obj->sprites[7]->flags.byte & SPRITE_ANIM_DONE)
         {
             obj_load_record(obj->sprites[7], obj->cursor * 3 + 1, 0, NULL, 0);
             obj->menuAnim = 1;
         }
         break;
     case 2:
-        if (obj->sprites[7]->flags.byte & 8)
+        if (obj->sprites[7]->flags.byte & SPRITE_ANIM_DONE)
         {
             obj_load_record(obj->sprites[7], obj->cursor * 3, 0, NULL, 0);
             obj->menuAnim = 0;

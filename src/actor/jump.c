@@ -49,7 +49,7 @@ void actor_fly_then_land_ext(struct Actor *obj)
  * part, then goes back to the random-target state while moves are left, else to the idle state. */
 void actor_move_countdown_next(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 movesLeft;
 
@@ -97,7 +97,7 @@ void actor_spawn_child_4072(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if (obj->param9C == 1)
         {
@@ -147,7 +147,7 @@ void actor_aim_and_count(struct Actor *obj)
         obj_release(child);
         return;
     }
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 peak;
         s32 goalX;
@@ -556,7 +556,7 @@ void jump_obj_fall_step(struct Actor *obj)
  * owner's part has a slot, else 0x12), plays sprite action 6, and waits for the index. */
 void obj_land_pose_link(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         struct Actor *owner = obj->owner;
 
@@ -584,7 +584,7 @@ u32 obj_find_slot(struct Actor *obj, u32 slot)
    moves on to wait_for_index. */
 void jump_obj_pose_active_idle(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x4071, 0);
         obj->state = wait_for_index;
@@ -740,7 +740,7 @@ void obj_wait_busy_then_state(struct Actor *obj)
  * Sound slot 0x81 is set to its current volume (-1) at the same time. */
 void obj_pose_active_move_to_owner(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->targetX = (obj->owner)->part->targetX + (obj->paramA4 << 8);
@@ -1011,7 +1011,7 @@ void jump_obj_wait_ready_action2(struct Actor *obj)
  * with its own motion and then waits on a timer; the slot 0x112 sound is cleared on the way. */
 void obj_pose_active_move_to_base(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->targetX = obj->baseX;

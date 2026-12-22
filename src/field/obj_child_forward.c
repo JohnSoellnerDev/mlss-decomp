@@ -273,7 +273,7 @@ void obj_set_state_flags(struct PairSub *obj, u8 table_id)
         obj_enter_stage3_unlink((struct FieldObj *)obj);
     }
     ((struct Lo3Bits *)&obj->stateBits214)->lo3 = stage;
-    ((struct Lo3Bits *)&obj->dir24)->lo3 = facing;
+    obj->dir24.dir = facing;
     obj_set_table_id((struct FieldObj *)obj, table_id);
 }
 
@@ -294,7 +294,7 @@ void obj_set_state_flags_alt(struct PairSub *obj, u8 value)
         obj_enter_stage3_unlink((struct FieldObj *)obj);
     }
     ((struct Lo3Bits *)&obj->stateBits214)->lo3 = state;
-    ((struct Lo3Bits *)&obj->dir24)->lo3 = dir;
+    obj->dir24.dir = dir;
     obj_set_table_id_flag7((struct FieldObj *)obj, value);
 }
 
@@ -360,7 +360,7 @@ void obj_reset_movement(struct PairSub *obj)
     ((struct Bits33E *)&obj->entryIndex33E)->b2 = (((u32)obj->flags20D.byte << 26) >> 31) & 1;
     ((struct Bit5 *)((u8 *)obj + 0x20D))->bit5 = 0;
     ((struct SpinRecoverBits *)&obj->slot33C.byte)->b0 = 0;
-    ((struct FieldObj *)obj)->unk33F = obj->dir2;
+    obj->filler33F[0] = obj->dir2;
     if (((struct SpinRecoverBits *)&obj->slot33C.byte)->b3 == 0)
     {
         ((struct SpinRecoverBits *)&obj->slot33C.byte)->b3 = 1;
@@ -425,7 +425,7 @@ void obj_update_mode(struct FieldObj *obj)
             {
                 u32 savedBit5 = (obj->unk33E << 29) >> 31;
 
-                ((struct Bit5 *)((u8 *)obj + 0x20D))->bit5 = savedBit5;
+                obj->flags20D.bits.b5 = savedBit5;
                 obj->unk02 = obj->unk33F;
                 obj->unk23A = left;
                 ((struct Bits33CByte *)&obj->unk33C)->b0 = 1;
@@ -630,7 +630,7 @@ void forward_child_70(u8 *obj, u32 a, u32 b)
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
-        slot = (struct VtSlot *)((u8 *)child->unk338 + 0x70);
+        slot = &child->unk338->slot70;
         slot->fn((u8 *)child + slot->offset, a, b8);
     }
 }
@@ -647,7 +647,7 @@ u32 forward_child_68(u8 *obj)
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
-        slot = (struct VtSlot *)((u8 *)child->unk338 + 0x68);
+        slot = &child->unk338->slot68;
         result = ((u32 (*)())slot->fn)((u8 *)child + slot->offset);
     }
     return result;
@@ -666,7 +666,7 @@ void forward_child_60(u8 *obj, u32 list, u32 count, u32 flag)
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
-        entry = (struct VtSlot *)((u8 *)child->unk338 + 0x60);
+        entry = &child->unk338->slot60;
         entry->fn((u8 *)child + entry->offset, list, count, flag8);
     }
 }
@@ -682,7 +682,7 @@ void forward_child_58(u8 *obj)
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
-        entry = (struct VtSlot *)((u8 *)child->unk338 + 0x58);
+        entry = &child->unk338->slot58;
         entry->fn((u8 *)child + entry->offset);
     }
 }
@@ -699,7 +699,7 @@ u32 forward_child_50(u8 *obj, u32 a, u32 b)
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
-        entry = (struct VtSlot *)((u8 *)child->unk338 + 0x50);
+        entry = &child->unk338->slot50;
         result = ((u32 (*)())entry->fn)((u8 *)child + entry->offset, a, b);
     }
     return result;
@@ -716,7 +716,7 @@ void forward_child_88(u8 *obj)
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
-        entry = (struct VtSlot *)((u8 *)child->unk338 + 0x88);
+        entry = &child->unk338->slot88;
         entry->fn((u8 *)child + entry->offset);
     }
 }
@@ -752,7 +752,7 @@ void forward_child_40(u8 *obj, u32 camX, u32 camY, u32 objs)
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
-        entry = (struct VtSlot *)((u8 *)child->unk338 + 0x40);
+        entry = &child->unk338->slot40;
         entry->fn((u8 *)child + entry->offset, x, y, objs);
     }
 }

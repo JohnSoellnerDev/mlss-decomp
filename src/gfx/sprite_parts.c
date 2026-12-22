@@ -361,7 +361,7 @@ void sprite_step_e6a0(void *spr)
         remaining += table[idx + 1] << 4;
     }
     store = 1;
-    if (s->flags.byte & 8)
+    if (s->flags.byte & SPRITE_ANIM_DONE)
     {
         if ((s->flags.byte & 6) == 2)
         {

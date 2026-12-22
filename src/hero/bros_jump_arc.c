@@ -17,8 +17,6 @@
 #include "struct/sprite.h"
 #include "globals.h"
 
-#define POSE_ANIM_DONE 0x08 // HoldPose.flags: the current animation has finished
-
 // Rising half of hero A's jump while holding something (images 0x2000, button A): the rise above
 // baseH (dh) moves by the vertical speed each frame, and holding A eases the speed toward the fall
 // speed -0x7A by 10/256 of the gap per frame instead of setting it at once. Once the rise is back at
@@ -122,7 +120,7 @@ void fall_b(struct Actor *obj)
  * actor stops here. */
 void hold_orbit_finish_if_pose_visible_c(struct Actor *obj)
 {
-    if ((obj->sprite)->flags.byte & POSE_ANIM_DONE)
+    if ((obj->sprite)->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = NULL;
@@ -133,7 +131,7 @@ void hold_orbit_finish_if_pose_visible_c(struct Actor *obj)
    and clears the state, which ends the orbit step. */
 void hold_orbit_finish_if_pose_visible_d(struct Actor *obj)
 {
-    if ((obj->sprite)->flags.byte & 8)
+    if ((obj->sprite)->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = NULL;
@@ -302,7 +300,7 @@ void hold_orbit_arc_land_d(struct Actor *obj)
  * clears the state so the actor stops here. */
 void hold_orbit_finish_if_pose_visible_e(struct Actor *obj)
 {
-    if ((obj->sprite)->flags.byte & POSE_ANIM_DONE)
+    if ((obj->sprite)->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = NULL;
@@ -313,7 +311,7 @@ void hold_orbit_finish_if_pose_visible_e(struct Actor *obj)
  * clears the state. */
 void finish_if_pose_visible_f(struct Actor *obj)
 {
-    if ((obj->sprite)->flags.byte & 8)
+    if ((obj->sprite)->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = NULL;
@@ -339,7 +337,6 @@ s32 dispatch_slot_list(struct Actor *obj)
 
 #define MARIO_ANIM_BASE 0x2000   /* sprite_set_action arg: Mario's battle animation set */
 #define LUIGI_ANIM_BASE 0x204D   /* sprite_set_action arg: Luigi's battle animation set */
-#define PARTY_HERO_SIZE 0x3C     /* one hero's record in gParty: Mario's at 0, Luigi's at 0x3C */
 #define HERO_SLOT_MARIO -1       /* ActorData + 0xEC: which hero the actor is */
 #define HERO_SLOT_LUIGI -2
 

@@ -40,11 +40,6 @@ struct ChooseBit4
     u8 rest : 3;
 };
 
-#define KEY_A 1
-#define KEY_B 2
-#define KEY_R 0x100
-#define KEY_L 0x200
-
 /* sound played when a hero marker can't be used (the buzzer) */
 #define SE_KEY_BLOCKED 0x15F
 
@@ -232,17 +227,17 @@ void state_update_hero_markers(struct StateOwner *owner)
         gWorld->heroSel = 0xFF;
     if ((gWorld->flags2BF.byte & 1) && (modes & 4) && gWorld->heroSel == 0xFF)
     {
-        if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & (KEY_R | KEY_L)))
+        if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
             set_slot_value(SE_KEY_BLOCKED, -1);
 
         hero = (struct WorldObj *)gWorld->slots[HERO_SLOT_A];
         if (hero == NULL || ((struct Actor *)&hero->sprite8)->part == NULL || (hero->ctrl7E & 6) != 2)
         {
-            if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & KEY_A))
+            if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & A_BUTTON))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
         else if (hero->unk54 == 0 && !(hero->ctrl7E & 0x38) && !(hero->bits11E & 0x300) &&
-                 (gSys.keys[1].pressed & KEY_A))
+                 (gSys.keys[1].pressed & A_BUTTON))
         {
             switch (gWorld->stateByte)
             {
@@ -270,11 +265,11 @@ void state_update_hero_markers(struct StateOwner *owner)
         hero = (struct WorldObj *)gWorld->slots[HERO_SLOT_B];
         if (hero == NULL || ((struct Actor *)&hero->sprite8)->part == NULL || (hero->ctrl7E & 6) != 2)
         {
-            if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & KEY_B))
+            if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & B_BUTTON))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
         else if (hero->unk54 == 0 && !(hero->ctrl7E & 0x38) && !(hero->bits11E & 0x300) &&
-                 (gSys.keys[1].pressed & KEY_B))
+                 (gSys.keys[1].pressed & B_BUTTON))
         {
             switch (gWorld->stateByte)
             {

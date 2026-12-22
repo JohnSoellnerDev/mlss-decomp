@@ -76,7 +76,7 @@ void init_sub_pair(struct Room *obj)
     ((struct Bits8 *)&obj->flags20B)->b7 = 1;
     ((struct Bits8 *)&obj->flags20A)->b3 = 1;
 
-    ((struct Lo3Bits *)&(*partA)->dir24)->lo3 = (*(u8 *)&(*partB)->dir24 << 29) >> 29;
+    (*partA)->dir24.dir = (*(u8 *)&(*partB)->dir24 << 29) >> 29;
     ((struct Lo3Bits *)&(*partB)->stateBits214)->lo3 = 4;
 
     obj_set_id((struct FieldObj *)(*partB), (*partA)->byte54 == 0 ? 0x1040 : 0x1026);

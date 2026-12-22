@@ -151,8 +151,7 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
         break;
     }
     case LIGHT_CHASER_IN_LIGHT:
-        if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->posX,
-                              &((struct E0E0Char *)gGamePtr->charA)->unk04) == 0)
+        if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->posX, &gGamePtr->charA->x) == 0)
         {
             obj_set_sprite_kind(obj, 2);
             obj->state = LIGHT_CHASER_CHASE;
@@ -186,8 +185,7 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
         s32 heightOffset;
 
         heightOffset = 0x2000;
-        if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->posX,
-                              &((struct E0E0Char *)gGamePtr->charA)->unk04) != 0)
+        if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->posX, &gGamePtr->charA->x) != 0)
         {
             obj->lightTimer = 0;
             obj_set_sprite_kind(obj, 7);
@@ -204,8 +202,8 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
             /* full size: move half a pixel a frame towards hero A */
             obj->sprite->unk04 = 0x100;
             obj->sprite->unk06 = 0x100;
-            dx = ((struct E0E0Char *)gGamePtr->charA)->unk04 - obj->posX;
-            dy = ((struct E0E0Char *)gGamePtr->charA)->unk08 - (obj->posY + heightOffset);
+            dx = gGamePtr->charA->x - obj->posX;
+            dy = gGamePtr->charA->y - (obj->posY + heightOffset);
             dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
             dy = (dy << 7) / dist;
             dx = (dx << 7) / dist;

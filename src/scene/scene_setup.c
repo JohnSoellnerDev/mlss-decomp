@@ -1145,9 +1145,6 @@ struct ChildTable
 #define CHAR_FLAG_HURT 1
 #define CHAR_FLAG_JUMP_HELD 0x100 /* the jump key is down: a hero on the ground jumps */
 
-#define KEY_A 1
-#define KEY_B 2
-
 /* HeroObj.state values that obj_tick_state switches on */
 enum HeroState
 {
@@ -1280,8 +1277,8 @@ s32 transition_scene_update(struct GameState *game)
             {
                 obj->flags2E |= 1;
                 ((struct ChildTable *)obj->behavior)
-                    ->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, NULL, 0, (u32)&game->camX,
-                             3);
+                    ->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, NULL, 0,
+                             (u32)&game->camX, 3);
             }
         }
         else
@@ -1293,8 +1290,8 @@ s32 transition_scene_update(struct GameState *game)
             {
                 *flags &= 0xFE;
                 ((struct ChildTable *)obj->behavior)
-                    ->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, NULL, 0, (u32)&game->camX,
-                             4);
+                    ->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, NULL, 0,
+                             (u32)&game->camX, 4);
             }
         }
 
@@ -1312,7 +1309,8 @@ s32 transition_scene_update(struct GameState *game)
             else
                 obj->slot34.pair.kind = (game->camX - cam.x) * 3 / 2;
             ((struct ChildTable *)obj->behavior)
-                ->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, NULL, 0, (u32)&game->camX, 0);
+                ->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, NULL, 0, (u32)&game->camX,
+                         0);
             break;
         case 5:
             if (*flags & 1)
@@ -1867,7 +1865,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
             {
                 if (!(hero->flags & 4))
                 {
-                    if (gSys.keys[0].pressed & KEY_A)
+                    if (gSys.keys[0].pressed & A_BUTTON)
                         hero->flags |= CHAR_FLAG_JUMP_HELD;
                     else
                         hero->flags &= ~CHAR_FLAG_JUMP_HELD;
@@ -1877,7 +1875,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
             {
                 if (!(hero->flags & 4))
                 {
-                    if (gSys.keys[0].pressed & KEY_B)
+                    if (gSys.keys[0].pressed & B_BUTTON)
                         hero->flags |= CHAR_FLAG_JUMP_HELD;
                     else
                         hero->flags &= ~CHAR_FLAG_JUMP_HELD;
@@ -2059,9 +2057,9 @@ u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode
             if (obj->y > obj->groundY)
             {
                 set_slot_value(0x38, -1);
-                ((struct SpriteBits1F *)obj_get_sprite((struct TransObj *)obj))->a = obj->landedBits;
-                ((struct SpriteBits1F *)obj_get_sprite((struct TransObj *)obj))->b = obj->landedBits;
-                ((struct SpriteBits1F *)obj_get_sprite((struct TransObj *)obj))->c = obj->landedBits;
+                obj_get_sprite((struct TransObj *)obj)->unk1F.bits.prio0 = obj->landedBits;
+                obj_get_sprite((struct TransObj *)obj)->unk1F.bits.prio1 = obj->landedBits;
+                obj_get_sprite((struct TransObj *)obj)->unk1F.bits.prio2 = obj->landedBits;
                 obj->sub->bit5 = 0;
                 obj_set_vy_if_free((struct IrisObj *)gGamePtr->camTarget, (s16)obj->vy);
                 obj->timer = 20;

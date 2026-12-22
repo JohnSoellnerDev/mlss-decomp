@@ -23,9 +23,6 @@
 #include "struct/map_entry.h"
 #include "struct/hero_data.h"
 
-// Actor.flags79: the motion has finished (state_stack_advance_progress went past 0x3FFF).
-#define ACTOR_MOTION_DONE 0x20
-
 // Animations heroA and heroB play when they go back to hero_random_walk (sprite_set_action mode 1).
 #define HERO_A_WALK_ANIM 0x2027
 #define HERO_B_WALK_ANIM 0x2056
@@ -541,7 +538,7 @@ void pair_switch_wait(struct Actor *obj)
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(obj);
-    if (obj->flags.byte & 0x20)
+    if (obj->flags.byte & ACTOR_MOTION_DONE)
     {
         if (obj == heroA && heroB->state == hero_random_walk)
         {
@@ -588,7 +585,7 @@ void hero_detach_wait(struct Actor *obj)
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(obj);
-    if (obj->flags.byte & 0x20)
+    if (obj->flags.byte & ACTOR_MOTION_DONE)
     {
         obj_detach_active(obj->sprite);
         if (obj == heroA && !heroB->sprite->flags.bits.refresh)
@@ -626,7 +623,7 @@ void hero_motion_done(struct Actor *body)
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(body);
-    if (body->flags.byte & 0x20)
+    if (body->flags.byte & ACTOR_MOTION_DONE)
     {
         if (body == heroA)
         {
@@ -811,7 +808,7 @@ void follow_spawn_child(struct Actor *body)
     struct Actor *child;
     s32 childMode;
 
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         child = obj_spawn(hero_b->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
@@ -870,12 +867,12 @@ void follow_focus_x(struct Actor *body)
         if (body->sprite->anim != 2)
             sprite_set_action(body, 2, 0, 0);
     }
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
         sprite_set_action(body, 1, 0, 0);
     body->param9C -= 0x19;
 
     /* slide left, but not past the limit */
-    speed = (((((struct HeroData *)body->part)->unk106 / ((body->subTimer * 0x99) / 0x100)) + 1.2) * 256.0);
+    speed = (((body->part->speed / ((body->subTimer * 0x99) / 0x100)) + 1.2) * 256.0);
     body->posX -= speed;
     if (body->posX < body->param9C)
         body->posX = body->param9C;
@@ -885,7 +882,7 @@ void follow_focus_x(struct Actor *body)
     {
         body->posX = stopX;
         obj_free_parts(body);
-        if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
+        if (ACTOR_ACTIVE(body))
         {
             s32 offsetY = body->sprite->y;
             s32 x = (s16)obj_last_x(focus_obj()) - 0x30;
@@ -922,7 +919,7 @@ void prepare_follow_focus(struct Actor *body)
     }
     body->sprite->flags.bits.mode = 1;
     /* on the field (mode bits 1-2 are 1 or 2) */
-    if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
+    if (ACTOR_ACTIVE(body))
     {
         s32 frames = body->part->unk108 + 100;
 
@@ -965,7 +962,7 @@ void follow_focus_wait(struct Actor *body)
             spawn_fall_particle(body);
         }
     }
-    if (body->flags.byte & 0x20)
+    if (body->flags.byte & ACTOR_MOTION_DONE)
     {
         if (body == hero_a)
         {
@@ -1008,7 +1005,7 @@ void follow_focus_wait(struct Actor *body)
  * to follow_focus_end. */
 void set_follow_handle(struct Actor *body)
 {
-    if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
+    if (ACTOR_ACTIVE(body))
     {
         s32 target = body->part->unk108 + 0x64;
 
@@ -1031,7 +1028,7 @@ void follow_focus_end(struct Actor *body)
     struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(body);
-    if (body->flags.byte & 0x20)
+    if (body->flags.byte & ACTOR_MOTION_DONE)
     {
         if (body == hero_a)
         {
@@ -1084,7 +1081,7 @@ void release_other_hero(struct Actor *body)
     struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(body);
-    if (body->flags.byte & 0x20)
+    if (body->flags.byte & ACTOR_MOTION_DONE)
     {
         if (body == hero_a)
         {
@@ -1126,7 +1123,7 @@ void end_hero_follow(struct Actor *body)
     struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(body);
-    if (body->flags.byte & 0x20)
+    if (body->flags.byte & ACTOR_MOTION_DONE)
     {
         if (body == hero_a)
         {

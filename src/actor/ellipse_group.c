@@ -66,7 +66,7 @@ void build_part_chain(struct Actor *body)
     struct SpriteNode **link;
     s32 i;
 
-    if ((body->sprite->flags.byte & 8) != 0)
+    if ((body->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
     {
         sprite_set_action(body, 0x19, 0, 0);
         body->sprite->flags.bits.mode = 0;
@@ -130,7 +130,7 @@ void orbit_parts_step(struct Actor *body)
     s16 byte;
     s32 cmd;
 
-    group = (struct Actor *)((u8 *)body->part + 8);
+    group = &body->part->body;
     t = body->targetX * 0xCC + 0x270000;
     if (t < 0)
         t += 0xFF;
@@ -396,7 +396,7 @@ void land_group_with_effect(struct Actor *body)
         obj_release(body->child);
         obj_release(body);
         /* from here on `body` is the group's owner */
-        body = (struct Actor *)((u8 *)body->part + 8);
+        body = &body->part->body;
         sprite_set_action(body, 0x18, 0, 0);
         sprite = body->sprite;
         flags = sprite->flags.byte;
@@ -502,7 +502,7 @@ void build_twin_part_chain(struct Actor *body)
     struct SpriteNode *node;
     s32 i;
 
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(body, 0x21, 0, 0);
         body->sprite->flags.bits.mode = 1;
@@ -891,7 +891,7 @@ u32 link_to_partner_fx(struct Actor *body, struct Actor *partner, u32 mode)
    clears the body's state. */
 void end_anim_when_active(struct Actor *body)
 {
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(body, 0, 0, 0);
         body->state = NULL;
@@ -902,7 +902,7 @@ void end_anim_when_active(struct Actor *body)
  * the body's state. */
 void end_anim_when_active_b(struct Actor *body)
 {
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(body, 0, 0, 0);
         body->state = NULL;

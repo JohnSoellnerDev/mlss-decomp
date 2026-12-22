@@ -493,7 +493,7 @@ void obj_link_sprites(struct Room *owner, struct Enemy *obj)
     u8 *fields58; /* obj + 0x58, kept from the start: the timer store goes through it */
 
     fields58 = (u8 *)obj + 0x58;
-    if ((obj->sprite->flags.byte & 8) != 0)
+    if ((obj->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
     {
         obj_apply_state_a((struct FieldObj *)obj);
         obj->unk198 = start_linked_state;
@@ -531,13 +531,13 @@ void obj_random_offset(struct Enemy *obj, u16 side)
     {
         margin = (obj->unk136 & 1) * (s16)moveLen;
         side = 0;
-        if (y - margin > ((struct EnemyArea *)route)->top)
+        if (y - margin > route->x[3])
             openSides[side++] = SIDE_UP;
-        if (y + margin < ((struct EnemyArea *)route)->bottom)
+        if (y + margin < route->x[4])
             openSides[side++] = SIDE_DOWN;
-        if (x - margin > ((struct EnemyArea *)route)->left)
+        if (x - margin > route->x[5])
             openSides[side++] = SIDE_LEFT;
-        if (x + margin < ((struct EnemyArea *)route)->right)
+        if (x + margin < route->x[6])
             openSides[side++] = SIDE_RIGHT;
         if (side == 0)
             return;
@@ -550,26 +550,26 @@ void obj_random_offset(struct Enemy *obj, u16 side)
     switch (side)
     {
     case SIDE_UP:
-        if (y - (s16)moveLen < ((struct EnemyArea *)route)->top)
-            y = ((struct EnemyArea *)route)->top - y;
+        if (y - (s16)moveLen < route->x[3])
+            y = route->x[3] - y;
         else
             y = -(s16)moveLen;
         break;
     case SIDE_DOWN:
-        if (y + (s16)moveLen > ((struct EnemyArea *)route)->bottom)
-            y = ((struct EnemyArea *)route)->bottom - y;
+        if (y + (s16)moveLen > route->x[4])
+            y = route->x[4] - y;
         else
             y = (s16)moveLen;
         break;
     case SIDE_LEFT:
-        if (x - (s16)moveLen < ((struct EnemyArea *)route)->left)
-            x = ((struct EnemyArea *)route)->left - x;
+        if (x - (s16)moveLen < route->x[5])
+            x = route->x[5] - x;
         else
             x = -(s16)moveLen;
         break;
     case SIDE_RIGHT:
-        if (x + (s16)moveLen > ((struct EnemyArea *)route)->right)
-            x = ((struct EnemyArea *)route)->right - x;
+        if (x + (s16)moveLen > route->x[6])
+            x = route->x[6] - x;
         else
             x = (s16)moveLen;
         break;
@@ -749,10 +749,10 @@ void obj_pick_move_vector(struct Enemy *obj, struct Enemy *center)
     route = (struct EnemyRoute *)obj->wanderDist;
     x = obj->posX / 0x100;
     y = obj->posY / 0x100;
-    top = center->posY / 0x100 - ((struct EnemyArea *)route)->top;
-    bottom = ((struct EnemyArea *)route)->bottom + center->posY / 0x100;
-    left = center->posX / 0x100 - ((struct EnemyArea *)route)->left;
-    right = ((struct EnemyArea *)route)->right + center->posX / 0x100;
+    top = center->posY / 0x100 - route->x[3];
+    bottom = route->x[4] + center->posY / 0x100;
+    left = center->posX / 0x100 - route->x[5];
+    right = route->x[6] + center->posX / 0x100;
     seed = mt19937_next();
     len = obj->unk130[rand_below(2, seed)];
     margin = (obj->unk136 & 1) * (s16)len;

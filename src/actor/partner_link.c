@@ -27,7 +27,7 @@
    the base. Then waits 10 frames in actor_timed_effect_then_child. */
 void actor_slide_to_owner_part(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->targetX = (obj->owner)->part->targetX + 0x5000;
@@ -42,9 +42,6 @@ void actor_slide_to_owner_part(struct Actor *obj)
     }
 }
 
-/* ActorPose.flags bit: the current animation has finished. */
-#define POSE_FLAG_ANIM_DONE 0x08
-
 /* Actor state: counts frames (sound 0x125 on frame 30) and, once the current animation is done,
  * plays action 6 with effect 0xD7A and spawns a 0x408A child next to the actor that inherits its
  * owner, tag and facing and drifts off (actor_drift_left_release); then plays sound 0x58 and
@@ -57,7 +54,7 @@ void obj_spawn_part_child(struct Actor *obj)
     frame = ++obj->timer;
     if (frame == 30)
         set_slot_value(0x125, -1);
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0xD7A, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
@@ -85,7 +82,7 @@ void obj_spawn_part_child(struct Actor *obj)
  * object's state to 0 (no state). */
 void jump_obj_pose_active_clear_state(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -143,7 +140,7 @@ void obj_spawn_child_by_slot(struct Actor *obj)
     s32 pastX;
     s32 pastY;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         timer = obj->timer;
         timer--;
@@ -209,7 +206,7 @@ void obj_spawn_child_by_slot(struct Actor *obj)
  * waits in obj_timer_place_sprite_then_wait. */
 void obj_pose_active_move_high(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->targetX = (obj->owner)->part->targetX + 0x4000;
@@ -423,11 +420,11 @@ void actor_begin_offset_motion(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has finished (POSE_FLAG_ANIM_DONE), plays sprite action 0 and clears the
+/* Once the pose's animation has finished (SPRITE_ANIM_DONE), plays sprite action 0 and clears the
    object's state to 0 (no state). */
 void actor_idle_reset_alt(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -514,9 +511,6 @@ void actor_timed_effect_then_child(struct Actor *obj)
     }
 }
 
-/* ActorPose.flags: the current animation has ended */
-#define POSE_FLAG_ANIM_END 8
-
 /* Part step: hands the object over to actor_action2_then_move_high and reports 1 (done). */
 u32 actor_start_action2_then_move_high(struct Actor *obj)
 {
@@ -588,7 +582,7 @@ void actor_action_from_a4_notify(struct Actor *obj)
 /* Once the current animation has ended, clears the actor's state so it stops running its state handler. */
 void actor_stop_when_pose_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_END)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->state = NULL;
     }
@@ -606,7 +600,7 @@ void actor_action5_then_spawn_child(struct Actor *obj)
  * base + 1 when paramA8 is 0, otherwise base + 4. Then the actor waits in actor_side_action_timer8_child. */
 void actor_side_action_when_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_END)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if (obj->paramA8 == 0)
         {
@@ -624,7 +618,7 @@ void actor_side_action_when_active(struct Actor *obj)
  * set) and hands the actor to obj_spawn_child_by_slot after 8 frames. */
 void actor_side_action_timer8_child(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_END)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if (obj->paramA8 == 0)
         {
@@ -650,7 +644,7 @@ void actor_spawn_motion_child(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_END)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 4, 0, 0);
         set_slot_value(0x86, -1);
@@ -773,7 +767,7 @@ void actor_arc_move_step(struct Actor *obj)
     {
         part = obj->part;
         effect_spawn_at(0x1C19, part->targetX / 0x100, part->targetY / 0x100, part->targetH / 0x100, obj);
-        partObj = (struct Actor *)((u8 *)obj->part + 8);
+        partObj = &obj->part->body;
         slot = (obj->owner)->part->slot;
         noSlot = -1;
         contactKind = 0x12;
@@ -853,7 +847,7 @@ void actor_spawn_counted_child(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_END)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if ((s16)--obj->timer <= 0)
         {
@@ -883,7 +877,7 @@ void actor_finish_with_child_effect(struct Actor *obj)
 {
     u32 effectId;
 
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_END)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 timer = obj->timer;
 
@@ -926,7 +920,7 @@ void actor_finish_child_effect_b(struct Actor *obj)
 {
     u32 effectId;
 
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         s32 timer = obj->timer;
 
@@ -963,7 +957,7 @@ void actor_finish_child_effect_b(struct Actor *obj)
  */
 void actor_countdown_release_child(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->param9C--;
         if (obj->param9C > 0)
@@ -1002,7 +996,7 @@ void actor_countdown_release_child(struct Actor *obj)
  */
 void actor_start_motion_to_part(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         obj->targetX = obj->part->targetX;
@@ -1058,7 +1052,7 @@ void actor_effect_then_clear_index(struct Actor *obj)
    (0xA, or 0x12 when paramA8 is set), starts an 8-frame timer and moves to actor_finish_child_effect_b. */
 void actor_action_a_or_12_child(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if (obj->paramA8 == 0)
         {
@@ -1079,7 +1073,7 @@ void actor_action_a_or_12_child(struct Actor *obj)
    sets an 8-frame timer and moves the actor on to actor_finish_with_child_effect. */
 void actor_action8_or_10_timer(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         if (obj->paramA8 == 0)
         {
@@ -1218,11 +1212,11 @@ void actor_wait_index_then_timer(struct Actor *obj)
     }
 }
 
-/* Idle state: once the current pose's animation is over (POSE_FLAG_ANIM_DONE), resets the sprite action and
+/* Idle state: once the current pose's animation is over (SPRITE_ANIM_DONE), resets the sprite action and
  * goes back to state 0. */
 void actor_idle_when_pose_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -1284,7 +1278,7 @@ void actor_action2_then_action3(struct Actor *obj)
    the actor as owner, and moves on to actor_spawn_motion_child. */
 void actor_action3_spawn_effect(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 3, 0, 0);
         set_slot_value(0x10C, -1);

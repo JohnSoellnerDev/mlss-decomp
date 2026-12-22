@@ -74,7 +74,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 37, obj->baseY / 0x100 - 1,
                           obj->baseZ / 0x100 + 38, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
@@ -598,8 +598,6 @@ void obj_begin_fall_to_owner_alt(struct Actor *obj)
     obj->state = obj_timed_spawn_child;
 }
 
-#define POSE_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
-
 static inline void obj_base_effect(struct Actor *obj)
 {
     effect_spawn_at(0xCAC, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 + 1, obj->baseZ / 0x100 + 0x10,
@@ -611,7 +609,7 @@ static inline void obj_base_effect(struct Actor *obj)
  * to on_arrive. */
 void obj_pose_active_idle_arrive(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         on_arrive(obj);
@@ -816,7 +814,7 @@ void obj_action_9_pose_mode1_then_e180(struct Actor *obj)
  * obj_drop_land_spawn_child. */
 void obj_active_part_action_e_then_d43c(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, NULL);
         set_slot_value(0x69, -1);
@@ -831,7 +829,7 @@ void obj_active_part_action_e_then_d43c(struct Actor *obj)
  * leaves two children to spawn (spawnLeft), then hands over to move_states_obj_pose_active_spawn_child. */
 void obj_active_action_e_then_d090(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xE, 0, 0);
         pose_set_mode_one(obj);
@@ -846,7 +844,7 @@ void obj_active_action_e_then_d090(struct Actor *obj)
  * and hands over to obj_active_drop_to_ground_then_cf58. */
 void obj_active_spawn_then_e1fc(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj_base_effect(obj);
         set_slot_value(0x9D, -1);
@@ -860,7 +858,7 @@ void obj_active_spawn_then_e1fc(struct Actor *obj)
  * cleared, the pose switched to mode one, and then the state moves on to obj_active_action_b_then_e2b4. */
 void obj_active_spawn_then_e278(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj_base_effect(obj);
         sprite_set_action(obj, 0xA, 0, 0);
@@ -875,7 +873,7 @@ void obj_active_spawn_then_e278(struct Actor *obj)
  * then the actor plays sprite action 0xB and waits in obj_drop_land_stop until it lands. */
 void obj_active_drop_to_ground_then_cf58(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj->ground = obj->part->targetH;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, NULL);
@@ -889,7 +887,7 @@ void obj_active_drop_to_ground_then_cf58(struct Actor *obj)
  * pose to mode one and moves on to obj_active_pair_action_c_then_e2f8. */
 void obj_active_action_b_then_e2b4(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         pose_set_mode_one(obj);
@@ -901,7 +899,7 @@ void obj_active_action_b_then_e2b4(struct Actor *obj)
  * then hands the actor over to the idle-arrive state. */
 void obj_active_pair_action_c_then_e2f8(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         obj_spawn_aimed_child_pair(obj);
         obj->anim = NULL;
@@ -915,7 +913,7 @@ void obj_active_pair_action_c_then_e2f8(struct Actor *obj)
  * Ends the state set by obj_active_pair_action_c_then_e2f8. */
 void obj_pose_active_idle_arrive_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & POSE_ANIM_DONE)
+    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
         on_arrive(obj);
