@@ -1,4 +1,4 @@
-/* Scene object setup, teardown and the state machine that builds the scene over several frames. */
+/* The room object: making and freeing it, and loading a room step by step. */
 
 #include "global.h"
 #include "struct/ring_wipe.h"
@@ -43,15 +43,14 @@
 extern const u8 gRoomClass[];
 extern const u8 gTagTask[];
 extern const u8 gTagEffect[];
-extern const u8 gHeapTagObjBuf1c[];
-extern const u8 gHeapTagObjBuf20[];
-extern const u8 gHeapTagObjBuf23c[];
-extern const u8 gHeapTagObjBuf24[];
+extern const u8 gHeapTagRoomGfx[];
+extern const u8 gHeapTagRoomBackup[];
+extern const u8 gHeapTagRoomQueue[];
+extern const u8 gHeapTagRoomPalettes[];
 extern void *gRoom;
 extern void *gRoomScript;
 
-/* Frees the object list's buffer (oamNodes), frees the RAM-copied sprite routines (sprite_routines_free), and
- * clears the model context. */
+/* Frees the sprite list and the drawing routines in RAM (opposite of sprites_init). */
 void sprites_free(void)
 {
     void *buf = gObjLists.oamNodes;
@@ -64,7 +63,7 @@ void sprites_free(void)
     gModelCtx = NULL;
 }
 
-/* Sets up a scene object: task, task slot, effect state, RNG seed, buffers and the initial flags. */
+/* Makes the room object for room `room`, or with -1 for the one in the save slot. */
 struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteArg arg5, ByteArg arg6)
 {
     u32 a5;
@@ -105,10 +104,10 @@ struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteA
     REG_BUF_DISPCNT = 0;
     obj->keys = &gSys.keys[1];
 
-    obj->gfx = heap_new(sizeof(struct RoomGfx), 1, gHeapTagObjBuf1c, 1);
-    obj->backup = heap_new(sizeof(struct RoomBackup), 1, gHeapTagObjBuf20, 1);
-    STORE_NEW(obj->queue, heap_new_array(0x1000, 1, gHeapTagObjBuf23c, 1));
-    obj->palettes = heap_new_array(0x400, 1, gHeapTagObjBuf24, 1);
+    obj->gfx = heap_new(sizeof(struct RoomGfx), 1, gHeapTagRoomGfx, 1);
+    obj->backup = heap_new(sizeof(struct RoomBackup), 1, gHeapTagRoomBackup, 1);
+    STORE_NEW(obj->queue, heap_new_array(0x1000, 1, gHeapTagRoomQueue, 1));
+    obj->palettes = heap_new_array(0x400, 1, gHeapTagRoomPalettes, 1);
 
     obj->unkF8_2 = 0;
     obj->callbacksPending = 0;
@@ -138,8 +137,8 @@ struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteA
     obj->startsBattle = 0;
     obj->enterMusic = -1;
     obj->cameSurfing = 0;
-    obj->minigame = -1;
-    obj->menuId = 0x3E;
+    obj->minigame = NO_MINIGAME;
+    obj->menuId = NO_MENU;
     obj->opensMap = 0;
     obj->opensShop = 0;
     obj->gameOver = 0;
@@ -180,7 +179,7 @@ struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteA
     obj->flying = 0;
     obj->prevFlying = 0;
     obj->pendingZone = 0;
-    obj->leftBro = 0x1F;
+    obj->leftBro = NO_BRO_LEFT;
     obj->followDistance = 0x1000;
     obj->iconsForce = 0;
     obj->iconsX = 0;
@@ -200,15 +199,15 @@ struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteA
     obj->battleScrolling = 0;
     obj->scrollsBack = 0;
     obj->unkF8_3 = a6;
-    obj->timer1FA = 0xFF00;
+    obj->savedVolume = 0xFF00;
     obj->map = NULL;
     obj->gradient = NULL;
     obj->oamTask = NULL;
     obj->entryTask = NULL;
     obj->fader = NULL;
-    obj->seqTimer = 0xFFFF;
-    obj->seqIndex = 0;
-    obj->battle.menu = -2;
+    obj->konamiTimer = 0xFFFF;
+    obj->konamiPos = 0;
+    obj->battle.menu = NO_MENU;
     obj->wipe = NULL;
     room_init_buttons(obj);
 
@@ -219,53 +218,29 @@ struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteA
     return obj;
 }
 
-/* Destructor of the scene object room_init builds: frees its menu, tasks, map view, parts,
-   children and buffers, its effect state and task slot, turns IRQ callback 2 off, clears the
-   gSys flag room_init set and removes the object's own task. */
 void room_destroy(struct Room *obj, u32 flags)
 {
     struct Task *entryTask;
 
     obj->task.vtable = gRoomClass;
-    if (obj->fader != NULL)
-    {
-        menu_obj_free(obj->fader, 3);
-    }
-    if (obj->oamTask != NULL)
-    {
-        task_remove(obj->oamTask, 3);
-    }
+    DESTROY(obj->fader, menu_obj_free)
+    DESTROY(obj->oamTask, task_remove)
     entryTask = obj->entryTask;
     if (entryTask != NULL)
     {
         entryTask->vtable = gRoomTriggerTaskClass;
         task_remove(entryTask, 3);
     }
-    if (obj->ringWipe != NULL)
-    {
-        ring_wipe_destroy(obj->ringWipe, 3);
-    }
-    if (obj->gradient != NULL)
-    {
-        map_gradient_destroy(obj->gradient, 3);
-    }
-    if (obj->map != NULL)
-    {
-        field_map_destroy(obj->map, 3);
-    }
+    DESTROY(obj->ringWipe, ring_wipe_destroy)
+    DESTROY(obj->gradient, map_gradient_destroy)
+    DESTROY(obj->map, field_map_destroy)
     room_destroy_entries(obj);
     heap_delete(obj->gfx);
     heap_delete(obj->backup);
     heap_delete(obj->queue);
     heap_delete(obj->palettes);
-    if (obj->script != NULL)
-    {
-        field_script_destroy(obj->script, 3);
-    }
-    if (obj->sideScript != NULL)
-    {
-        side_script_destroy(obj->sideScript, 3);
-    }
+    DESTROY(obj->script, field_script_destroy)
+    DESTROY(obj->sideScript, side_script_destroy)
     field_script_free_text(obj->script);
     sprites_free();
     set_irq_callback(2, NULL);
@@ -273,18 +248,18 @@ void room_destroy(struct Room *obj, u32 flags)
     task_remove(&obj->task, flags);
 }
 
-extern const u8 gHeapTagMenuObj[];
-extern const u8 gHeapTagMapObj[];
-extern const u8 gHeapTagSceneView[];
-extern const u8 gHeapTagSceneGfx[];
-extern const u8 gHeapTagPartA[];
-extern const u8 gHeapTagPartB[];
+extern const u8 gHeapTagRoomFader[];
+extern const u8 gHeapTagRoomMap[];
+extern const u8 gHeapTagRingWipe[];
+extern const u8 gHeapTagRoomPicture[];
+extern const u8 gHeapTagRoomSpriteTask[];
+extern const u8 gHeapTagRoomTriggerTask[];
 extern const u8 gRoom1C1Tiles[];
 extern const u8 gRoom1C1TileMap[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-extern const u8 gScript08220949[];
+extern const u8 gRoomScripts[];
 
-/* Distance in the ground plane between two units (square root from gMathRoutines) */
+/* Distance on the ground */
 static inline s32 unit_distance(struct FieldObj *a, struct FieldObj *b)
 {
     s32 dx = a->posX - b->posX;
@@ -292,6 +267,8 @@ static inline s32 unit_distance(struct FieldObj *a, struct FieldObj *b)
 
     return SQRT(dx * dx + dy * dy);
 }
+
+#define ROOM_WITH_PICTURE 0x1C1 /* BG0 shows a picture there instead of text */
 
 /* A bro who walks with the other one is not touched */
 #define SET_TOUCHABLE_IF_APART(room, bro)                            \
@@ -304,8 +281,7 @@ static inline s32 unit_distance(struct FieldObj *a, struct FieldObj *b)
         bro_->stoppedByBros = apart;                                 \
     }
 
-/* One step of the scene object's state machine: states 0-13 build the scene over several frames and
- * state 15 updates the running scene (state 14 first sets up the entry move). */
+/* One frame of the room's task: another step of loading, or the room itself (room_update). */
 void room_step(struct Room *obj)
 {
     s32 i;
@@ -318,7 +294,7 @@ void room_step(struct Room *obj)
     if (obj->ringWipe != NULL && obj->ringWipe->active)
         ring_wipe_step(obj->ringWipe);
 
-    if (obj->startsBattle && obj->task.state == 2)
+    if (obj->startsBattle && obj->task.state == ROOM_LOAD_FADER)
     {
         if ((s16)obj->battle.nextBattle >= 0)
         {
@@ -328,7 +304,7 @@ void room_step(struct Room *obj)
         {
             room_request_menu(obj, obj->battle.menu);
             room_open_menu_after_battle(obj);
-            obj->battle.menu = 0xFFFE;
+            obj->battle.menu = NO_MENU;
             return;
         }
         else if (obj->battle.result == BATTLE_LOST && !obj->mayLose)
@@ -340,7 +316,7 @@ void room_step(struct Room *obj)
 
     switch (obj->task.state)
     {
-    case 0:
+    case ROOM_LOAD_OBJECTS:
         BG_PALETTE(0)[0] = obj->fadeColour;
         *(u16 *)0x05000000 = *(volatile u16 *)((u8 *)obj + 0x128);
         REG_BUF_DISPCNT = 0;
@@ -368,13 +344,13 @@ void room_step(struct Room *obj)
             obj->maySwitch = saved->maySwitch;
             obj->playerSteers = saved->playerSteers;
             obj->leader = saved->leader;
-            obj->joinsOnTouch = saved->unk208_3;
+            obj->joinsOnTouch = saved->joinsOnTouch;
             obj->together = saved->together;
             obj->waterShots = saved->waterShots;
             obj->pairMove = saved->pairMove;
             obj->cameraTarget = saved->cameraTarget;
             obj->switching = saved->switching;
-            obj->joinsOnLeave = saved->unk208_7;
+            obj->joinsOnLeave = saved->joinsOnLeave;
             key_sound_set_mask(saved->keyMask);
             gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
             gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
@@ -388,13 +364,13 @@ void room_step(struct Room *obj)
         bit = (areaFlags >> 4) & 1;
 
         obj->underwater = bit;
-        obj->recordSet = obj->area->recordSet;
-        obj->zoneTable = table_083d8e28(obj->area->zones);
-        obj->blockTable = table_085213d0(obj->area->blocks);
+        obj->objList = obj->area->objList;
+        obj->zoneTable = get_room_zones(obj->area->zones);
+        obj->blockTable = get_room_blocks(obj->area->blocks);
         obj->exits = room_get_exits(obj->room);
         field_script_reset(obj->script);
         MEM_FILL(0, obj->entries, 0x80);
-        room_build_entries(obj, obj->recordSet);
+        room_build_entries(obj, obj->objList);
         if (obj->fromSave)
         {
             struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.room;
@@ -420,7 +396,7 @@ void room_step(struct Room *obj)
                 obj->back->zOffset = partner->zOffset << 8;
                 obj->back->solidToBros = 0;
                 SET_TOUCHABLE_IF_APART(obj, obj->back);
-                obj->leftBro = 0x1F;
+                obj->leftBro = NO_BRO_LEFT;
             }
             else
             {
@@ -460,25 +436,25 @@ void room_step(struct Room *obj)
         obj->walkSpeed = obj->underwater ? 0x100 : 0x200;
         obj->animSpeed = 0x10 >> obj->underwater;
         room_build_blocks(obj);
-        obj->task.state = 1;
+        obj->task.state = ROOM_LOAD_TEXT;
         break;
-    case 1:
+    case ROOM_LOAD_TEXT:
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         text_window_open();
-        obj->task.state = 2;
+        obj->task.state = ROOM_LOAD_FADER;
         break;
-    case 2:
+    case ROOM_LOAD_FADER:
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         if (obj->map != NULL)
             task_pause(&obj->map->task);
-        STORE_NEW(obj->fader, menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagMenuObj, 0), 8,
-                                            gHeapTagMenuObj, 8));
+        STORE_NEW(obj->fader, menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagRoomFader, 0),
+                                            8, gHeapTagRoomFader, 8));
         task_pause(&obj->fader->task);
-        obj->task.state = 3;
+        obj->task.state = ROOM_LOAD_MAP;
         break;
-    case 3:
+    case ROOM_LOAD_MAP:
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         obj->linksReported = 0;
@@ -500,70 +476,71 @@ void room_step(struct Room *obj)
         }
         else
         {
-            obj->map = field_map_init(heap_new(sizeof(struct FieldMap), 0, gHeapTagMapObj, 0), 8,
-                                      gHeapTagMapObj, obj->room, 0, 0, obj->fader);
+            obj->map = field_map_init(heap_new(sizeof(struct FieldMap), 0, gHeapTagRoomMap, 0), 8,
+                                      gHeapTagRoomMap, obj->room, 0, 0, obj->fader);
         }
         sprites_init(0x15C0, 0, 1, 0xBE);
         obj->callbacksPending = 1;
-        obj->task.state = 4;
+        obj->task.state = ROOM_WAIT_MAP;
         break;
-    case 4:
+    case ROOM_WAIT_MAP:
         if (obj->map->phase != 0)
             break;
-        STORE_NEW(obj->ringWipe, ring_wipe_init(heap_new(sizeof(struct RingWipe), 0, gHeapTagSceneView, 0)));
+        STORE_NEW(obj->ringWipe,
+                  ring_wipe_init(heap_new(sizeof(struct RingWipe), 0, gHeapTagRingWipe, 0)));
         field_map_get_layer_size(obj->map, 2, &obj->mapWidth, &obj->mapHeight);
-        obj->task.state = 5;
+        obj->task.state = ROOM_LOAD_SHARED_TILES;
         break;
-    case 5:
+    case ROOM_LOAD_SHARED_TILES:
         room_load_shared_tiles(obj);
-        obj->task.state = 6;
+        obj->task.state = ROOM_LOAD_SHARED_TILE_MAPS;
         break;
-    case 6:
+    case ROOM_LOAD_SHARED_TILE_MAPS:
         if (gUnpackQueueCount != 0)
             break;
         room_load_shared_tile_maps(obj);
         room_copy_shared_tiles(obj);
-        obj->task.state = 7;
+        obj->task.state = ROOM_LOAD_TILES;
         break;
-    case 7:
-        room_load_tiles(obj, obj->recordSet);
-        obj->task.state = 8;
+    case ROOM_LOAD_TILES:
+        room_load_tiles(obj, obj->objList);
+        obj->task.state = ROOM_LOAD_TILE_MAPS;
         break;
-    case 8:
+    case ROOM_LOAD_TILE_MAPS:
         if (gUnpackQueueCount != 0)
             break;
         room_load_tile_maps(obj);
-        obj->task.state = 9;
+        obj->task.state = ROOM_LOAD_PALETTES;
         break;
-    case 9:
-        room_load_palettes(obj, obj->recordSet);
-        obj->task.state = 10;
+    case ROOM_LOAD_PALETTES:
+        room_load_palettes(obj, obj->objList);
+        obj->task.state = ROOM_CREATE_SPRITES;
         break;
-    case 10:
-        room_create_sprites(obj, obj->recordSet);
+    case ROOM_CREATE_SPRITES:
+        room_create_sprites(obj, obj->objList);
         sprites_draw();
-        obj->task.state = 11;
+        obj->task.state = ROOM_LOAD_SCRIPT_TEXT;
         break;
-    case 11:
+    case ROOM_LOAD_SCRIPT_TEXT:
         field_script_init_text(obj->script, 0xA800, 0xB000);
         field_script_init_sprites(obj->script, 0x7000, 0xF);
-        obj->task.state = 12;
+        obj->task.state = ROOM_WAIT_UNPACKING;
         break;
-    case 12:
+    case ROOM_WAIT_UNPACKING:
         if (gUnpackQueueCount != 0)
             break;
-        obj->task.state = 13;
+        obj->task.state = ROOM_FINISH_LOADING;
         break;
-    case 13:
-        if (obj->room == 0x1C1)
+    case ROOM_FINISH_LOADING:
+        if (obj->room == ROOM_WITH_PICTURE)
         {
-            void *buf = heap_new_array(read_packed_length(gRoom1C1Tiles), 1, gHeapTagSceneGfx, 0);
+            void *buf = heap_new_array(read_packed_length(gRoom1C1Tiles), 1, gHeapTagRoomPicture, 0);
 
             gRamDecompressRoutine(gRoom1C1Tiles, buf);
-            CpuFastCopy(buf, (void *)0x0600C000, read_packed_length(gRoom1C1Tiles));
+            CpuFastCopy(buf, (void *)(VRAM + 0xC000), read_packed_length(gRoom1C1Tiles));
             if (buf != NULL)
                 heap_delete_array(buf);
-            dma_copy_or_queue(gRoom1C1TileMap, (void *)0x0600F000, 0x500, 0x20, 0);
+            dma_copy_or_queue(gRoom1C1TileMap, (void *)(VRAM + 0xF000), 0x500, 0x20, 0);
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(30);
             obj->cameraCentered = 1;
         }
@@ -616,17 +593,17 @@ void room_step(struct Room *obj)
         }
         {
             struct Task **slot = &obj->oamTask;
-            struct Task *task = heap_new(sizeof(struct Task), 0, gHeapTagPartA, 0);
+            struct Task *task = heap_new(sizeof(struct Task), 0, gHeapTagRoomSpriteTask, 0);
 
-            task_insert(task, 8, gHeapTagPartA);
+            task_insert(task, 8, gHeapTagRoomSpriteTask);
             task->vtable = gRoomSpriteTaskClass;
             *slot = task;
         }
         {
             struct Task **slot = &obj->entryTask;
-            struct Task *task = heap_new(sizeof(struct Task), 0, gHeapTagPartB, 0);
+            struct Task *task = heap_new(sizeof(struct Task), 0, gHeapTagRoomTriggerTask, 0);
 
-            task_insert(task, 5, gHeapTagPartB);
+            task_insert(task, 5, gHeapTagRoomTriggerTask);
             task->vtable = gRoomTriggerTaskClass;
             *slot = task;
         }
@@ -781,7 +758,7 @@ void room_step(struct Room *obj)
             }
             else
             {
-                script = (u32)(gScript08220949 + 0x5D);
+                script = (u32)(gRoomScripts + 0x5D);
             }
             field_script_start_room(task, script);
         }
@@ -801,7 +778,7 @@ void room_step(struct Room *obj)
                 OBJ_CALL(obj->entries[i], settleOnTiles, 1);
             }
         }
-        for (j = 0; j < 8; j++)
+        for (j = 0; j < ROOM_SHOTS; j++)
             obj->shots[j]->map = obj->map;
         if (obj->pairMove == PAIR_MOVE_SURF)
             obj->front->cellX = obj->front->cellY = obj->back->cellX = obj->back->cellY = -1;
@@ -816,16 +793,16 @@ void room_step(struct Room *obj)
             case 0:
                 music_stop(0);
                 break;
-            case -3:
-                if ((u8)music_is_playing(0) && obj->area->unk14 == music_current_song(0))
+            case ENTER_MUSIC_IF_OTHER:
+                if ((u8)music_is_playing(0) && obj->area->music == music_current_song(0))
                     break;
-            case -1:
-                music_play(0, obj->area->unk14, 0);
+            case ENTER_MUSIC_OF_ROOM:
+                music_play(0, obj->area->music, 0);
                 break;
             default:
                 music_play(0, obj->enterMusic, -1);
                 break;
-            case -2:
+            case ENTER_MUSIC_UNCHANGED:
                 break;
             }
             if (obj->enterMusic != 0)
@@ -846,7 +823,7 @@ void room_step(struct Room *obj)
         if (obj->back->u.bro.button->prevBlocked)
             dma_copy_or_queue(obj->gfx->tiles[4]->dst + 0x1100,
                               (void *)(obj->back->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
-        obj->task.state = 15;
+        obj->task.state = ROOM_RUN;
         if (obj->phase != ROOM_BROS_JOIN)
             obj->phase = ROOM_IDLE;
         if (obj->startsBattle && obj->together)
@@ -854,29 +831,29 @@ void room_step(struct Room *obj)
         room_set_hammer_color(obj);
         if (obj->suspended)
         {
-            if (obj->menuId != -2)
+            if (obj->menuId != NO_MENU)
                 music_set_volume(0, 0xFF, 8);
-            obj->task.state = 14;
+            obj->task.state = ROOM_FADE_IN;
         }
         else
         {
             task_resume(&obj->script->base->task);
             task_resume(&obj->sideScript->base->task);
-            obj->task.state = 15;
+            obj->task.state = ROOM_RUN;
         }
         obj->startsBattle = 0;
         obj->opensSaveMenu = 0;
         obj->opensMap = 0;
         obj->opensShop = 0;
         obj->gameOver = 0;
-        obj->menuId = 0x3E;
+        obj->menuId = NO_MENU;
         room_restart_waves(obj);
         gbplayer_link_open();
         gUnpackMode = NULL;
-        gFlowState = 0;
+        gRunningScreen = SCREEN_ROOM;
         break;
-    case 14:
-        room_start_fade(obj, 1, 8, 0, 0xFFFF, 0xFFFF);
+    case ROOM_FADE_IN:
+        room_start_fade(obj, FADE_IN, 8, 0, 0xFFFF, 0xFFFF);
         task_resume(&obj->script->base->task);
         task_resume(&obj->sideScript->base->task);
         if (obj->scrollsBack)
@@ -888,14 +865,14 @@ void room_step(struct Room *obj)
                     obj->entries[obj->front->linkIndex]->posZ + obj->entries[obj->front->linkIndex]->zOffset;
             else
                 top = obj->front->posZ;
-            room_start_scroll(obj, 1, 0, obj->front->posX / 256 - 0x78,
+            room_start_scroll(obj, 1, 0, obj->front->posX / 256 - SCREEN_WIDTH / 2,
                               (obj->front->posY - top) / 256 -
                                   (obj->front->jumpFrame != -1 ? obj->followBottom : obj->jumpFollowBottom),
                               0xC00);
             obj->battleScrolling = 1;
         }
-        obj->task.state = 15;
-    case 15:
+        obj->task.state = ROOM_RUN;
+    case ROOM_RUN:
         room_update(obj);
         break;
     }

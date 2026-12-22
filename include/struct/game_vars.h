@@ -21,6 +21,13 @@ struct GameVars
     u16 *cmdFirstArg;   /* where the command's entries start in cmdArgWidth and cmdArgSigned */
 };
 
+/* Flags and variables the code itself uses */
+#define FLAG_MENU_ON 0x224 /* the menu can be opened */
+#define FLAG_ACTIONS_OFF 0x2A2 /* the bros can do nothing with their buttons */
+#define FLAG_ROCK_BROKEN(id) ((id) + 0x1160)
+#define FLAG_BLOCK_HIT(id) ((id) + 0x1360) /* blocks and bean spots */
+#define VAR_GAME_OVER 0x1BE5 /* which Game Over screen comes, 0: none */
+
 extern struct GameVars *gSaveData;
 
 #endif // GUARD_STRUCT_GAME_VARS_H

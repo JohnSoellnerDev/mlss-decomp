@@ -166,7 +166,7 @@ s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *un
         break;
     case 4: /* turn the flags on as the object's record has them, or all off */
     {
-        u8 *table = *(gRecordPtrTable + SCRIPT_ROOM(owner)->recordSet);
+        u8 *table = *(gRoomObjLists + SCRIPT_ROOM(owner)->objList);
         u8 *record = table - ((table[7] << 8) | table[6]) + obj->index * 0x14;
 
         if (obj->index <= 1)
@@ -392,7 +392,7 @@ s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
         break;
     case 3:
     {
-        u8 *records = *(gRecordPtrTable + SCRIPT_ROOM(owner)->recordSet);
+        u8 *records = *(gRoomObjLists + SCRIPT_ROOM(owner)->objList);
         u8 *rec;
 
         /* the block's bytes 6-7 hold how far back its record table starts */
@@ -603,7 +603,7 @@ u32 set_list_obj_state(struct ScriptTask *owner, void *unused1, struct ListObjAr
 }
 
 /* Script command: args = { slot, entry, frame, unk3, unk4, flip }. Sets party sprite record `slot`
-   (gPartySpriteRecs) to sprite `entry` of the owner list's record set (gRecordPtrTable), decodes `frame`
+   (gPartySpriteRecs) to sprite `entry` of the owner list's record set (gRoomObjLists), decodes `frame`
    into that sprite's record and flip (sprite_dir_anim) and flips it again when `flip` bit 0 is set.
    Always returns 1 (go on with the script). */
 s8 set_record_from_args(struct ScriptTask *owner, void *unused, u32 *args)
@@ -613,8 +613,8 @@ s8 set_record_from_args(struct ScriptTask *owner, void *unused, u32 *args)
     struct PartySpriteRec **recordsPtr = &gPartySpriteRecs;
     u32 slot = *args++;
     struct PartySpriteRec *rec = &(*recordsPtr)[slot];
-    u16 recordSet = SCRIPT_ROOM(owner)->recordSet;
-    u8 *block = (u8 *)*(u32 *)((u8 *)gRecordPtrTable + (recordSet << 2));
+    u16 recordSet = SCRIPT_ROOM(owner)->objList;
+    u8 *block = (u8 *)*(u32 *)((u8 *)gRoomObjLists + (recordSet << 2));
     /* the block's bytes 2-3 hold how far back its sprite id table starts */
     u8 *spriteIds = block - ((block[3] << 8) | block[2]);
     u32 entry = *args++;

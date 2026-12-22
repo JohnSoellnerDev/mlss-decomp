@@ -13,6 +13,7 @@
 #define BG_PLTT PLTT
 #define OBJ_PLTT (PLTT + 0x200)
 #define VRAM 0x06000000
+#define OBJ_VRAM (VRAM + 0x10000)
 #define OAM 0x07000000
 #define ROM_START 0x08000000
 

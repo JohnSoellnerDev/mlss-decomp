@@ -1,5 +1,4 @@
-/* Scene display modes, circle wipe, teardown, screen starts for party, flag, sign and battle,
- * and the camera and scroll code. */
+/* Leaves a room for another room or screen, opens and closes the picture, and moves the camera. */
 
 #include "global.h"
 #include "struct/ring_wipe.h"
@@ -12,6 +11,7 @@
 #include "struct/sys.h"
 #include "struct/stack_arg.h"
 #include "field/map_loader.h"
+#include "field/obj_entry_update.h"
 #include "field/obj_flags.h"
 #include "hero/hero_follow.h"
 #include "menu/menu_objects.h"
@@ -40,34 +40,29 @@
 #include "struct/save_file.h"
 #include "struct/field_obj.h"
 #include "struct/field_map.h"
+#include "struct/map_tile.h"
 
-struct MapTile;
+extern const u8 gHeapTagCircleWipe[];
+extern const u8 gHeapTagBattle[];
+extern const u8 gHeapTagAreaMap[];
+extern const u8 gHeapTagGameOver[];
+extern const u8 gHeapTagFileScreen[];
+extern const u8 gHeapTagEnding[];
 
-struct FieldMap;
-
-extern const u8 gTagBtl[];
-
-extern const u8 gTagSign[];
-extern const u8 gTagOver[];
-extern const u8 gTagLoad[];
-
-/* Puts the screen back into the scene's normal display setup: mode 0 with BG0-3 and 1D sprites on;
-   if flagged (restoresBg0), restores BG0CNT from savedBg0Cnt and clears BG0's first tile and its map;
-   turns window 0 off; settles how the bros come into a new room; then the other pending
-   flags (the sound level from timer1FA among them) and refreshes the current object's gfx. */
+/* Sets the display up when the room is loaded or comes back: all backgrounds, no window, the text layer
+ * cleared if it was used for something else, the music at its old volume. Bros who are new in the room walk
+ * in. */
 void room_restore_display(struct Room *obj)
 {
-    // REG_DISPCNT shadow
     REG_BUF_DISPCNT = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_BG0_ON |
                       DISPCNT_OBJ_1D_MAP;
     if (obj->restoresBg0)
     {
-        REG_BUF_BG0CNT = obj->savedBg0Cnt; // REG_BG0CNT shadow
-        MEM_FILL(0, (void *)0x0600C000, 0x20);
-        MEM_FILL(0, (void *)0x0600C800, 0x800);
+        REG_BUF_BG0CNT = obj->savedBg0Cnt;
+        MEM_FILL(0, (void *)(VRAM + 0xC000), 0x20);
+        MEM_FILL(0, (void *)(VRAM + 0xC800), 0x800);
         obj->restoresBg0 = 0;
     }
-    // DISPCNT bit 13 (window 0 on) in the buffered I/O copy
     gBgRequestPtr->win0On = 0;
     if (obj->newRoom)
     {
@@ -87,7 +82,7 @@ void room_restore_display(struct Room *obj)
     }
     if (obj->iconsForce == 2 || (obj->iconsForce == 0 && (gSys.keyMask & 0x33) == 0))
     {
-        obj->iconsY = 0xFFC8;
+        obj->iconsY = -0x38;
     }
     if (obj->phase == ROOM_IDLE)
     {
@@ -97,7 +92,7 @@ void room_restore_display(struct Room *obj)
     }
     if (obj->restoresVolume)
     {
-        music_set_volume(0, obj->timer1FA >> 8, 8);
+        music_set_volume(0, obj->savedVolume >> 8, 8);
         obj->restoresVolume = 0;
     }
     if (gScreenTimer->shown)
@@ -107,12 +102,30 @@ void room_restore_display(struct Room *obj)
     task_resume(&gScreenTimer->task);
 }
 
-/* Switches the scene object to a display mode (fadeMode).
-   1: restore the normal display setup, then as 2: sync and draw the object with the given
-   32-byte block mask (1 flushes its pending blocks, 2 loads the masked ones).
-   4: publish the object's pending block mask (dirtyMask) to gSys (all ones when there
-   is none), flush them, restore the display, save BG_PALETTE(15)[9] and set restoresColour9; then as
-   3 and 5: set up the background view (view mode = mode - 3). */
+/* Loads the palettes of the picture that is about to open again. Colour 9 of the text's palette stays black
+ * until the picture is open. */
+static inline void room_prepare_opening(struct Room *obj)
+{
+    if (obj->dirtyMask != 0)
+    {
+        gSys.objPalDirty = obj->dirtyMask >> 16;
+        gSys.bgPalDirty = obj->dirtyMask;
+        gSys.palMask = obj->dirtyMask;
+        room_restore_palettes(obj);
+    }
+    else
+    {
+        gSys.objPalDirty = 0xFFFF;
+        gSys.bgPalDirty = 0xFFFF;
+        gSys.palMask = 0xFFFFFFFF;
+    }
+    room_restore_display(obj);
+    obj->savedColour9 = BG_PALETTE(15)[9];
+    obj->restoresColour9 = 1;
+}
+
+/* Opens or closes the picture (enum RoomFade): with a fade of the palettes in the masks to or from `colour`,
+ * or with the rings. */
 void room_start_fade(struct Room *obj, u32 mode, u32 drawArgA, s32 drawArgBArg, s32 blockMaskLoArg,
                      s32 blockMaskHiArg)
 {
@@ -122,47 +135,29 @@ void room_start_fade(struct Room *obj, u32 mode, u32 drawArgA, s32 drawArgBArg, 
 
     switch (mode)
     {
-    case 1:
+    case FADE_IN:
         room_restore_display(obj);
         /* fall through */
-    case 2:
+    case FADE_OUT:
         obj->fadeColour = drawArgB;
-        room_fade_palettes(obj, (mode != 1) ? 4 : 0, drawArgA, drawArgB, blockMaskLo, blockMaskHi);
+        room_fade_palettes(obj, (mode != FADE_IN) ? 4 : 0, drawArgA, drawArgB, blockMaskLo, blockMaskHi);
         break;
-    case 4:
-        if (obj->dirtyMask != 0)
-        {
-            gSys.objPalDirty = obj->dirtyMask >> 16;
-            gSys.bgPalDirty = obj->dirtyMask;
-            gSys.palMask = obj->dirtyMask;
-            room_restore_palettes(obj);
-        }
-        else
-        {
-            gSys.objPalDirty = 0xFFFF;
-            gSys.bgPalDirty = 0xFFFF;
-            gSys.palMask = 0xFFFFFFFF;
-        }
-        room_restore_display(obj);
-        obj->savedColour9 = BG_PALETTE(15)[9];
-        obj->restoresColour9 = 1;
+    case FADE_RINGS_OPEN:
+        room_prepare_opening(obj);
         /* fall through */
-    case 3:
-    case 5:
+    case FADE_RINGS_CLOSE:
+    case FADE_RINGS_CLOSE_2:
         BG_PALETTE(15)[9] = 0;
-        gSys.bgPalDirty |= 0x8000;
-        ring_wipe_start(obj->ringWipe, mode - 3);
+        gSys.bgPalDirty |= 1 << 15;
+        ring_wipe_start(obj->ringWipe, mode - FADE_RINGS_CLOSE);
         obj->fadeColour = 0;
         break;
     }
     obj->fadeMode = mode;
 }
 
-extern const u8 gTagWipe[];
-
-/* Starts a circle wipe centred on (x, y): clears the BG tile data, sets up the wipe
- * sprite and its radius, and for mode 6 first stores the saved window values and marks the
- * object. The radius is the distance from (x, y) to the farthest screen corner. */
+/* Opens or closes the picture with a circle around (x, y). It gets as large as the way from there to the
+ * farthest corner of the screen. */
 void room_start_circle_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
 {
     s16 pos;
@@ -171,46 +166,31 @@ void room_start_circle_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16
 
     field_script_clear_text_box(obj->script);
     obj->messageDelay = 0;
-    MEM_FILL(0x99999999, (void *)0x0600C000, 0x20);
-    MEM_FILL(0xF000F000, (void *)0x0600C800, 0x800);
+    MEM_FILL(0x99999999, (void *)(VRAM + 0xC000), 0x20);
+    MEM_FILL(0xF000F000, (void *)(VRAM + 0xC800), 0x800);
     switch (mode)
     {
-    case 6:
-        if (obj->dirtyMask != 0)
-        {
-            gSys.objPalDirty = obj->dirtyMask >> 16;
-            gSys.bgPalDirty = obj->dirtyMask;
-            gSys.palMask = obj->dirtyMask;
-            room_restore_palettes(obj);
-        }
-        else
-        {
-            gSys.objPalDirty = 0xFFFF;
-            gSys.bgPalDirty = 0xFFFF;
-            gSys.palMask = 0xFFFFFFFF;
-        }
-        room_restore_display(obj);
-        obj->savedColour9 = BG_PALETTE(15)[9];
-        obj->restoresColour9 = 1;
+    case FADE_CIRCLE_OPEN:
+        room_prepare_opening(obj);
         /* fall through */
-    case 7:
+    case FADE_CIRCLE_CLOSE:
         gSys.cpuCopy = 1;
         obj->circleWipe.x = x;
         obj->circleWipe.y = y;
         obj->circleWipe.mode = mode;
         pos = x;
-        dist_x = pos < 0x78 ? 0xF0 - pos : pos;
+        dist_x = pos < SCREEN_WIDTH / 2 ? SCREEN_WIDTH - pos : pos;
         pos = y;
-        dist_y = pos < 0x50 ? 0xA0 - pos : pos;
+        dist_y = pos < SCREEN_HEIGHT / 2 ? SCREEN_HEIGHT - pos : pos;
         obj->circleWipe.radius = SQRT(dist_x * dist_x + dist_y * dist_y);
-        STORE_NEW(obj->wipe, wipe_init(heap_new(sizeof(struct WipeTask), 0, gTagWipe, 0), 1, gTagWipe,
-                                       mode - 6 + WIPE_CIRCLE_OPEN, duration, &obj->circleWipe, 3, 0x3E,
-                                       room_circle_wipe_done));
+        STORE_NEW(obj->wipe, wipe_init(heap_new(sizeof(struct WipeTask), 0, gHeapTagCircleWipe, 0), 1,
+                                       gHeapTagCircleWipe, mode - FADE_CIRCLE_OPEN + WIPE_CIRCLE_OPEN,
+                                       duration, &obj->circleWipe, 3, 0x3E, room_circle_wipe_done));
         obj->fadeColour = 0;
         break;
     }
     BG_PALETTE(15)[9] = 0;
-    gSys.bgPalDirty |= 0x8000;
+    gSys.bgPalDirty |= 1 << 15;
     gBgRequestPtr->bg0Vofs = 0;
     gBgRequestPtr->bg0Hofs = 0;
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(25);
@@ -218,20 +198,19 @@ void room_start_circle_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16
     obj->fadeMode = mode;
 }
 
-/* Reports whether the object's current mode is still busy: modes 0-2 wait on its menu,
-   modes 3-5 on its tile wipe, modes 6-7 on its screen wipe. */
+/* Whether the picture is still opening or closing. */
 u32 room_fade_running(struct Room *obj)
 {
     u32 running;
 
-    if (obj->fadeMode <= 2)
+    if (obj->fadeMode <= FADE_OUT)
     {
         running = display_fade_running(obj->fader);
         if ((u8)running)
             running = 1;
         return running;
     }
-    else if (obj->fadeMode >= 3 && obj->fadeMode <= 5)
+    else if (obj->fadeMode >= FADE_RINGS_CLOSE && obj->fadeMode <= FADE_RINGS_CLOSE_2)
     {
         u8 busy = obj->ringWipe->active;
 
@@ -239,17 +218,28 @@ u32 room_fade_running(struct Room *obj)
             busy = 1;
         return busy;
     }
-    else if (obj->fadeMode >= 6 && obj->fadeMode <= 7)
+    else if (obj->fadeMode >= FADE_CIRCLE_OPEN && obj->fadeMode <= FADE_CIRCLE_CLOSE)
     {
         return task_is_linked(&obj->wipe->task);
     }
 }
 
-/* Shuts a scene object down before it switches to another mode: settles its pairs, entities and
-   entries, takes over the system flags at +0x78, destroys its bg view (sub1FC), map view (sub308),
-   entry-update task (sub310), task (sub30C), effect state and menu (sub314), flushes pending
-   callbacks, pauses its effect task (sub31C), task slot (sub320) and itself, runs every child
-   entity's teardown method and marks it torn down (tornDown). */
+static inline void trigger_task_destroy(struct Task *task, u32 flags)
+{
+    task->vtable = gRoomTriggerTaskClass;
+    task_remove(task, flags);
+}
+
+/* The music plays at half its volume while another screen is open; room_restore_display turns it up again. */
+static inline void room_lower_music(struct Room *obj)
+{
+    obj->savedVolume = gSys.musicVol[0];
+    music_set_volume(0, 0x80, 8);
+    obj->restoresVolume = 1;
+}
+
+/* Frees what the room does not need while another screen is open. The objects and the script stay, and the
+ * room loads the rest again when it comes back. */
 void room_tear_down(struct Room *obj)
 {
     s32 i;
@@ -261,38 +251,17 @@ void room_tear_down(struct Room *obj)
     obj->savedDpadTurns = gSys.dpadTurns;
     obj->savedSwapUpDown = gSys.swapUpDown;
     obj->savedSwapRightLeft = gSys.swapRightLeft;
-    if (obj->ringWipe != NULL)
-    {
-        ring_wipe_destroy(obj->ringWipe, 3);
-        obj->ringWipe = NULL;
-    }
-    if (obj->gradient != NULL)
-    {
-        map_gradient_destroy(obj->gradient, 3);
-        obj->gradient = NULL;
-    }
-    if (obj->entryTask != NULL)
-    {
-        obj->entryTask->vtable = gRoomTriggerTaskClass;
-        task_remove(obj->entryTask, 3);
-        obj->entryTask = NULL;
-    }
-    if (obj->oamTask != NULL)
-    {
-        task_remove(obj->oamTask, 3);
-        obj->oamTask = NULL;
-    }
+    DESTROY_AND_CLEAR(obj->ringWipe, ring_wipe_destroy)
+    DESTROY_AND_CLEAR(obj->gradient, map_gradient_destroy)
+    DESTROY_AND_CLEAR(obj->entryTask, trigger_task_destroy)
+    DESTROY_AND_CLEAR(obj->oamTask, task_remove)
     field_script_free_text(obj->script);
     if (obj->callbacksPending)
     {
         sprites_free();
         obj->callbacksPending = 0;
     }
-    if (obj->fader != NULL)
-    {
-        menu_obj_free(obj->fader, 3);
-        obj->fader = NULL;
-    }
+    DESTROY_AND_CLEAR(obj->fader, menu_obj_free)
     // each of these holds its task node first
     task_pause(&obj->script->base->task);
     task_pause(&obj->sideScript->base->task);
@@ -304,98 +273,58 @@ void room_tear_down(struct Room *obj)
     obj->tornDown = 1;
 }
 
-/* Leaves the scene for the party menu: pauses the current task, stops the serial link, saves the
- * music volume (sound slot 0) in timer1FA and fades it to half over 8 frames
- * (restoresVolume: restore it on return), tears the scene down, clears and pauses its parts (sub304),
- * removes the IRQ callback, switches decompression to queued jobs and opens the party menu window
- * with the signed field in state12C bits 2-7. */
+/* Opens the menu (Room.menuId) or one of its pages. */
 void room_open_menu(struct Room *obj)
 {
     task_pause(&gScreenTimer->task);
     gbplayer_link_close();
-    obj->timer1FA = gSys.musicVol[0];
-    music_set_volume(0, 0x80, 8);
-    obj->restoresVolume = 1;
+    room_lower_music(obj);
     room_tear_down(obj);
     field_map_clear_vram(obj->map);
     task_pause(&obj->map->task);
     set_irq_callback(2, NULL);
-    obj->task.state = 2;
-    gFlowState = 2;
-    if (gUnpackMode == NULL)
-        gUnpackMode = decompress_routine_tail; /* queue decompression jobs */
+    ROOM_GIVE_WAY(obj, SCREEN_MENU)
     create_menu_object(obj->menuId, 0);
 }
 
-/* Leaves the scene for the save menu: saves the music volume (sound slot 0) in
- * timer1FA, sets restoresVolume (the volume is restored on return), tears the scene down and
- * opens the save menu. */
+/* Opens the save menu. */
 void room_open_save_menu(struct Room *obj)
 {
     task_pause(&gScreenTimer->task);
     gbplayer_link_close();
-    obj->timer1FA = gSys.musicVol[0];
-    music_set_volume(0, 0x80, 8);
-    obj->restoresVolume = 1;
+    room_lower_music(obj);
     room_tear_down(obj);
     field_map_clear_vram(obj->map);
     task_pause(&obj->map->task);
     set_irq_callback(2, NULL);
-    obj->task.state = 2;
-    gFlowState = 2;
-    if (gUnpackMode == NULL)
-        gUnpackMode = decompress_routine_tail;
+    ROOM_GIVE_WAY(obj, SCREEN_MENU)
     create_menu_object(-1, 1);
 }
 
-/* Leaves the scene for the area map: saves the music volume (sound slot 0) in
- * timer1FA and fades it to half over 8 frames (restoresVolume: restore it on return), tears the scene
- * down and releases its parts, removes the IRQ callback, switches decompression to queued jobs and
- * opens the map screen for the room. */
+/* Opens the map of the area. */
 void room_open_map(struct Room *obj)
 {
     void *window;
 
     gbplayer_link_close();
-    obj->timer1FA = gSys.musicVol[0];
-    music_set_volume(0, 0x80, 8);
-    obj->restoresVolume = 1;
+    room_lower_music(obj);
     room_tear_down(obj);
-    if (obj->map != NULL)
-    {
-        field_map_destroy(obj->map, 3);
-        obj->map = NULL;
-    }
+    DESTROY_AND_CLEAR(obj->map, field_map_destroy)
     set_irq_callback(2, NULL);
-    obj->task.state = 2;
-    gFlowState = 2;
-    if (gUnpackMode == NULL)
-        gUnpackMode = decompress_routine_tail; /* queue decompression jobs */
-    window = heap_new(0x4C, 0, gTagSign, 0);
-    area_map_create(window, 8, gTagSign, obj->room);
+    ROOM_GIVE_WAY(obj, SCREEN_MENU)
+    window = heap_new(0x4C, 0, gHeapTagAreaMap, 0);
+    area_map_create(window, 8, gHeapTagAreaMap, obj->room);
 }
 
-/* Leaves the scene for a shop: stops the serial link, saves the music volume (sound slot 0,
- * gSys.slotVol[0]) in timer1FA and fades it to half over 8 frames (restoresVolume: restore it on return),
- * tears the scene down and releases its parts, removes the IRQ callback, switches decompression to
- * queued jobs and opens the shop that room_request_shop asked for. */
+/* Opens the shop that room_request_shop asked for. */
 void room_open_shop(struct Room *obj)
 {
     gbplayer_link_close();
-    obj->timer1FA = gSys.musicVol[0];
-    music_set_volume(0, 0x80, 8);
-    obj->restoresVolume = 1;
+    room_lower_music(obj);
     room_tear_down(obj);
-    if (obj->map != NULL)
-    {
-        field_map_destroy(obj->map, 3);
-        obj->map = NULL;
-    }
+    DESTROY_AND_CLEAR(obj->map, field_map_destroy)
     set_irq_callback(2, NULL);
-    obj->task.state = 2;
-    gFlowState = 2;
-    if (gUnpackMode == NULL)
-        gUnpackMode = decompress_routine_tail; /* queue decompression jobs */
+    ROOM_GIVE_WAY(obj, SCREEN_MENU)
     menu_screen_open(obj->shopBuying, obj->shop);
 }
 
@@ -415,7 +344,7 @@ void room_meet_enemy(struct Room *obj, u32 mode, struct FieldObj *lead, struct F
     sound_stop_all();
     field_script_clear_text_box(obj->script);
     popup = obj->gfx->popups;
-    for (i = 0; i < 4; i++, popup++)
+    for (i = 0; i < ROOM_POPUPS; i++, popup++)
     {
         if (!popup->sprite->flags.bits.hidden)
             sprite_delist(popup->sprite);
@@ -476,6 +405,7 @@ void room_set_battle(struct Room *obj, s32 idArg, u8 index, s32 bodyArg, u32 sta
     obj->startsBattle = 1;
 }
 
+/* Starts the battle of room_set_battle. The bros get back the look they had before the transition. */
 void room_start_battle(struct Room *obj)
 {
     struct FieldObj *part;
@@ -490,7 +420,7 @@ void room_start_battle(struct Room *obj)
     else
         obj->battle.party = obj->battleBro + 2;
     obj->battle.luigiLeads = obj->battleBro;
-    obj->battle.nextBattle = 0xFFFF;
+    obj->battle.nextBattle = NO_BATTLE;
     music_stop(0);
     for (i = 0; i < 2; i++)
     {
@@ -518,34 +448,15 @@ void room_start_battle(struct Room *obj)
         part->shapeLoaded = 0;
     }
     room_tear_down(obj);
-    if (obj->map != NULL)
-    {
-        field_map_destroy(obj->map, 3);
-        obj->map = NULL;
-    }
+    DESTROY_AND_CLEAR(obj->map, field_map_destroy)
     set_irq_callback(2, NULL);
-    obj->task.state = 2;
-    gFlowState = 1;
-    if (gUnpackMode == NULL)
-        gUnpackMode = decompress_routine_tail;
-    effect_start(heap_new(sizeof(struct Task), 0, gTagBtl, 0), 8, gTagBtl, &obj->battle);
+    ROOM_GIVE_WAY(obj, SCREEN_BATTLE)
+    effect_start(heap_new(sizeof(struct Task), 0, gHeapTagBattle, 0), 8, gHeapTagBattle, &obj->battle);
 }
 
-/* Calls each child entity's destroy method with code 3 (the loop room_destroy_entries has, inlined). */
-static inline void obj_destroy_children(struct Room *obj)
-{
-    s32 i;
+#define ACTIONS_ENDED_BY_EXIT 8
 
-    for (i = 0; i < obj->entryCount; i++)
-    {
-        struct FieldObj *child = obj->entries[i];
-
-        if (child != NULL)
-            OBJ_CALL(child, destroy, 3);
-    }
-}
-
-extern const u16 gActionsEndedByExit[];
+extern const u16 gActionsEndedByExit[ACTIONS_ENDED_BY_EXIT];
 
 /* Takes the bros through the exit into the next room. They come in at the exit's point there, or on the same
  * line as they left on. Actions that cannot go on there are ended first. */
@@ -561,13 +472,13 @@ void room_take_exit(struct Room *obj)
     {
         switch ((u32)exit->dir)
         {
-        case 0:
-        case 4:
+        case DIR8_UP:
+        case DIR8_DOWN:
             posX = obj->exitOffsetX;
             posY = 0xF00;
             break;
-        case 2:
-        case 6:
+        case DIR8_RIGHT:
+        case DIR8_LEFT:
             posX = 0x800;
             posY = obj->exitOffsetY;
             break;
@@ -580,7 +491,7 @@ void room_take_exit(struct Room *obj)
         posX = (exit->cellX << 12) + 0x800 + (exit->pixelX << 8);
         posY = (exit->cellY << 12) + 0xF00 + (exit->pixelY << 8);
     }
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < ACTIONS_ENDED_BY_EXIT; i++)
     {
         if (obj->back->action == gActionsEndedByExit[i])
         {
@@ -588,30 +499,24 @@ void room_take_exit(struct Room *obj)
             break;
         }
     }
-    room_change_to(obj, obj->exit->room, obj->exit->walkIn, obj->exit->dir, posX, posY,
-                   obj->exit->toUpperFloor == 0 ? -1 : -2,
-                   obj->front->zOffset > 0x1E00 ? 0x1E00 : obj->front->zOffset, 0, -3, (u8)1);
+    room_change_room(obj, obj->exit->room, obj->exit->walkIn, obj->exit->dir, posX, posY,
+                     obj->exit->toUpperFloor == 0 ? ENTER_ON_FLOOR : ENTER_ON_UPPER_FLOOR,
+                     obj->front->zOffset > 0x1E00 ? 0x1E00 : obj->front->zOffset, 0, ENTER_MUSIC_IF_OTHER,
+                     (u8)1);
     obj->exit = NULL;
 }
 
-void room_change_to(obj, id, flag, dir, x, y, z, zero, w, v, f) struct Room *obj;
-u16 id;
-u16 flag;
-u8 dir;
-s32 x;
-s32 y;
-s32 z;
-s32 zero;
-s32 w;
-u8 v;
-ByteArg f;
+/* Leaves for room `id`, or for another place in the same room. The objects and everything loaded go; the
+ * room's task then loads the new room. If the bros are apart, the other one stays behind, unless the script
+ * says he comes along. */
+void room_change_room(struct Room *obj, u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOffset,
+                      s32 script, s8 music, ByteArg leavesBro)
 {
-    u32 keep = f.value;
-    s32 i;
+    u32 leaves = leavesBro.value;
 
     bros_stop_hand_sounds(obj);
     gbplayer_link_close();
-    if (keep == 1 && !obj->together && !obj->switching && obj->leftBro == 31)
+    if (leaves == 1 && !obj->together && !obj->switching && obj->leftBro == NO_BRO_LEFT)
     {
         obj->leftBro = obj->leader ^ 1;
         obj->leftBroRoom = obj->room;
@@ -621,54 +526,26 @@ ByteArg f;
         obj->leftBroZ = obj->back->posZ;
         obj->leftBroZOffset = obj->back->zOffset;
     }
-    obj_destroy_children(obj);
-    for (i = 0; i < 8; i++)
-        heap_delete(obj->shots[i]);
-    if (obj->entryTask != NULL)
-    {
-        obj->entryTask->vtable = gRoomTriggerTaskClass;
-        task_remove(obj->entryTask, 3);
-        obj->entryTask = NULL;
-    }
-    if (obj->oamTask != NULL)
-    {
-        task_remove(obj->oamTask, 3);
-        obj->oamTask = NULL;
-    }
+    room_free_objs(obj);
+    DESTROY_AND_CLEAR(obj->entryTask, trigger_task_destroy)
+    DESTROY_AND_CLEAR(obj->oamTask, task_remove)
     field_script_free_text(obj->script);
     text_window_close();
-    if (obj->gradient != NULL)
-    {
-        map_gradient_destroy(obj->gradient, 3);
-        obj->gradient = NULL;
-    }
-    if (obj->fader != NULL)
-    {
-        menu_obj_free(obj->fader, 3);
-        obj->fader = NULL;
-    }
-    if (obj->ringWipe != NULL)
-    {
-        ring_wipe_destroy(obj->ringWipe, 3);
-        obj->ringWipe = NULL;
-    }
-    if (obj->map != NULL)
-    {
-        field_map_destroy(obj->map, 3);
-        obj->map = NULL;
-    }
+    DESTROY_AND_CLEAR(obj->gradient, map_gradient_destroy)
+    DESTROY_AND_CLEAR(obj->fader, menu_obj_free)
+    DESTROY_AND_CLEAR(obj->ringWipe, ring_wipe_destroy)
+    DESTROY_AND_CLEAR(obj->map, field_map_destroy)
     set_irq_callback(2, NULL);
-    // each of these holds its task node first
     task_pause(&obj->script->base->task);
     task_pause(&obj->sideScript->base->task);
-    obj->entering = flag;
+    obj->entering = walkIn;
     obj->enterDir = dir;
     obj->enterX = x;
     obj->enterY = y;
     obj->enterZ = z;
-    obj->enterZOffset = zero;
-    obj->enterScript = w;
-    obj->enterMusic = v;
+    obj->enterZOffset = zOffset;
+    obj->enterScript = script;
+    obj->enterMusic = music;
     if (obj->callbacksPending)
     {
         sprites_free();
@@ -679,13 +556,11 @@ ByteArg f;
     obj->room = id;
     obj->runsEnterScript = 1;
     obj->fromSave = 0;
-    obj->task.state = 0;
+    obj->task.state = ROOM_LOAD_OBJECTS;
 }
 
-// Leaves the scene after a defeat: tears down its parts if gameOver asks for it, then
-// opens the Game Over screen (overlay_init) when var 0x1BE5 holds its kind. Otherwise it frees the
-// game state and clears gSaveData (0x570 bytes), then reloads the current save slot if it holds
-// a save, or opens the file screen (open_screen) if it doesn't.
+/* After a lost battle: shows the Game Over screen of the kind the script variable names. Without one the
+ * game starts again from the save, or from the choice of a file if there is none. */
 void room_start_game_over(struct Room *obj)
 {
     u8 gameOverKind;
@@ -708,8 +583,8 @@ void room_start_game_over(struct Room *obj)
     {
         task_pause(&obj->task);
         obj->task.state = 2;
-        block = heap_new(0x68, 0, gTagOver, 0);
-        overlay_init(block, 8, gTagOver, gameOverKind);
+        block = heap_new(0x68, 0, gHeapTagGameOver, 0);
+        overlay_init(block, 8, gHeapTagGameOver, gameOverKind);
     }
     else
     {
@@ -726,102 +601,99 @@ void room_start_game_over(struct Room *obj)
         }
         else
         {
-            block = heap_new(0x164, 0, gTagLoad, 0);
-            open_screen(block, 8, gTagLoad, 0);
+            block = heap_new(0x164, 0, gHeapTagFileScreen, 0);
+            open_screen(block, 8, gHeapTagFileScreen, 0);
         }
     }
 }
 
-struct MapTile *map_tile_heights(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
-                                 SlotFlagArg adjust, ByteArg flag);
-
-// Copies the scene object's position, layer and flags into the entity it drives and refreshes
-// the entity's sprite. A fixed height (enterZ >= 0) is used as is; otherwise the height comes
-// from the tile under the position. A partner entity follows the object's anchor, and two
-// entities share a palette when the object's pal flags are set.
+/* Puts the bros where they come into the room. With no height given they stand on the floor there. A bro who
+ * was left behind in this room is where he was; in another room he is not shown. */
 void room_place_bros(struct Room *obj)
 {
-    struct FieldObj *partner = obj->back;
-    struct FieldObj *entity = obj->front;
+    struct FieldObj *back = obj->back;
+    struct FieldObj *front = obj->front;
     s32 x;
     s32 y;
 
     x = obj->enterX;
-    entity->posX = x;
+    front->posX = x;
     y = obj->enterY;
-    entity->posY = y;
-    entity->zOffset = obj->enterZOffset;
+    front->posY = y;
+    front->zOffset = obj->enterZOffset;
     if (obj->enterZ >= 0)
     {
-        entity->posZ = obj->enterZ;
+        front->posZ = obj->enterZ;
     }
     else
     {
-        s32 outA;
-        s32 outB;
-        s32 outC;
+        s32 lowerZ;
+        s32 middleZ;
+        s32 upperZ;
         s32 height;
-        void *tile;
+        struct MapTile *tile;
 
-        entity->map = obj->map;
-        tile = map_tile_heights(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)1);
-        if (obj->enterZ == -2)
+        front->map = obj->map;
+        tile = TILE_QUERY_CONST(obj->map, x, y, &lowerZ, &middleZ, &upperZ, (u8)1, (u8)1);
+        if (obj->enterZ == ENTER_ON_UPPER_FLOOR)
         {
-            height = outC;
-            entity->onUpperFloor = 1;
+            height = upperZ;
+            front->onUpperFloor = 1;
         }
         else
         {
-            height = outA;
-            entity->onUpperFloor = 0;
+            height = lowerZ;
+            front->onUpperFloor = 0;
         }
-        entity->posZ = height;
-        entity->tile = tile;
+        front->posZ = height;
+        front->tile = tile;
     }
-    entity->prev.posX = entity->posX;
-    entity->prev.posY = entity->posY;
-    entity->prev.posZ = entity->posZ;
-    entity->prev.zOffset = entity->zOffset;
-    FIELD_OBJ_SET(entity, dir, obj->enterDir);
-    entity->heading = obj->enterDir << 5;
-    OBJ_CALL(entity, refreshMotion, 1);
-    if (partner != NULL)
+    front->prev.posX = front->posX;
+    front->prev.posY = front->posY;
+    front->prev.posZ = front->posZ;
+    front->prev.zOffset = front->zOffset;
+    FIELD_OBJ_SET(front, dir, obj->enterDir);
+    front->heading = obj->enterDir << 5;
+    OBJ_CALL(front, refreshMotion, 1);
+    if (back != NULL)
     {
-        partner->zOffset = entity->zOffset;
+        back->zOffset = front->zOffset;
         if (obj->together || obj->switching)
         {
-            FIELD_OBJ_SET(partner, dir, entity->dir);
+            FIELD_OBJ_SET(back, dir, front->dir);
             obj->together = 0;
             bros_join(obj, 1);
-            OBJ_CALL(partner, refreshMotion, 1);
-            obj->leftBro = 0x1f;
+            OBJ_CALL(back, refreshMotion, 1);
+            obj->leftBro = NO_BRO_LEFT;
         }
-        else if (!obj->switching && obj->leftBro != 31)
+        else if (!obj->switching && obj->leftBro != NO_BRO_LEFT)
         {
             if (obj->leftBroRoom == obj->room)
             {
-                obj_place(partner, obj->leftBroX, obj->leftBroY, obj->leftBroZ + obj->leftBroZOffset, 1, 0);
-                partner->dir = obj->leftBroDir;
-                obj->leftBro = 0x1f;
+                obj_place(back, obj->leftBroX, obj->leftBroY, obj->leftBroZ + obj->leftBroZOffset, 1, 0);
+                back->dir = obj->leftBroDir;
+                obj->leftBro = NO_BRO_LEFT;
             }
             else
             {
-                obj_set_visible(partner, 0);
-                obj_set_active(partner, 0);
+                obj_set_visible(back, 0);
+                obj_set_active(back, 0);
             }
         }
     }
     if (obj->pairMove == PAIR_MOVE_SURF && obj->turnAngle != 0)
     {
-        u8 pal = obj->exitDir;
+        u8 dir = obj->exitDir;
 
-        partner->dir = pal;
-        entity->dir = pal;
-        partner->heading = obj->exitHeading;
-        entity->heading = obj->exitHeading;
+        back->dir = dir;
+        front->dir = dir;
+        back->heading = obj->exitHeading;
+        front->heading = obj->exitHeading;
     }
 }
 
+/* Moves the camera onto object `idx`, if it is outside of the part of the screen that it may move in.
+ * `snap`: the whole map is drawn again, which is also done for more than 32 pixels. */
 void camera_jump_to_entry(struct Room *obj, s32 idx, u32 snap)
 {
     struct FieldObj *ent;
@@ -833,8 +705,8 @@ void camera_jump_to_entry(struct Room *obj, s32 idx, u32 snap)
     s16 relY;
     s16 dx;
     s16 dy;
-    s32 base;
-    s32 h;
+    s32 floorZ;
+
     if (idx >= 0)
     {
         oldX = obj->scrollX;
@@ -842,24 +714,20 @@ void camera_jump_to_entry(struct Room *obj, s32 idx, u32 snap)
         ent = obj->entries[idx];
         relX = (ent->posX / 0x100) - oldX;
         relY = (((ent->posY - ent->posZ) - ent->zOffset) / 0x100) - oldY;
-        if ((relX < obj->followLeft) || (relX > obj->followRight))
-        {
-            obj->scrollX = (relX + oldX) - 0x78;
-        }
-        if ((relY < obj->followTop) || (relY > obj->followBottom))
+        if (relX < obj->followLeft || relX > obj->followRight)
+            obj->scrollX = relX + oldX - SCREEN_WIDTH / 2;
+        if (relY < obj->followTop || relY > obj->followBottom)
         {
             camY = obj->scrollY;
-            obj->scrollY = (relY + camY) - 0x60;
+            obj->scrollY = relY + camY - 96;
         }
         camera_update(obj, -1);
-        if (snap != 0)
-        {
+        if (snap)
             field_map_jump_to(obj->map, obj->scrollX, obj->scrollY);
-        }
         else
         {
             newX = obj->scrollX;
-            if ((((s16)oldX) != ((s16)obj->scrollX)) || (((s16)oldY) != ((s16)obj->scrollY)))
+            if ((s16)oldX != (s16)obj->scrollX || (s16)oldY != (s16)obj->scrollY)
             {
                 s32 d = ((s16)oldX) - newX;
                 s32 newY;
@@ -869,7 +737,7 @@ void camera_jump_to_entry(struct Room *obj, s32 idx, u32 snap)
                 newY = obj->scrollY;
                 e = ((s16)oldY) - newY;
                 dy = e;
-                if ((((dx >= 0x20) || (dx <= (-0x20))) || (dy >= 0x20)) || (dy <= (-0x20)))
+                if (dx >= 32 || dx <= -32 || dy >= 32 || dy <= -32)
                 {
                     field_map_jump_to(obj->map, obj->scrollX, obj->scrollY);
                 }
@@ -880,30 +748,18 @@ void camera_jump_to_entry(struct Room *obj, s32 idx, u32 snap)
             }
         }
         obj->focusX = relX;
-        if (ent->jumpFrame >= 0)
-        {
-            base = ent->jumpStartZ;
-        }
-        else
-        {
-            base = ent->posZ;
-        }
+        floorZ = ent->jumpFrame >= 0 ? ent->jumpStartZ : ent->posZ;
         if (ent->zOffset < 0)
-        {
-            base += ent->zOffset;
-        }
-        h = (ent->posY - base) / 0x100;
-        obj->focusFloorY = h;
-        obj->focusY = h - (((ent->posZ + ent->zOffset) - base) / 0x100);
+            floorZ += ent->zOffset;
+        obj->focusFloorY = (ent->posY - floorZ) / 0x100;
+        obj->focusY = obj->focusFloorY - (ent->posZ + ent->zOffset - floorZ) / 0x100;
     }
     obj->camX = obj->scrollX + obj->shakeX;
     obj->camY = obj->scrollY + obj->shakeY;
 }
 
-extern const u8 gTagEndd[];
-
-/* Scroll the map so the focus entity stays inside the camera's dead zone (the window's edges, set per
- * scene): the view moves only when the entity crosses an edge, and is clamped to the map. */
+/* Moves the camera with object `focus_idx` when it leaves the middle part of the screen (Room.followLeft and
+ * so on), and keeps the camera on the map. A jump moves it up only near the upper edge. */
 void camera_update(struct Room *obj, s32 focus_idx)
 {
     struct FieldObj *focus;
@@ -929,8 +785,8 @@ void camera_update(struct Room *obj, s32 focus_idx)
         rel_x = obj->focusX - obj->scrollX - focus->spriteWidth / 2;
         rel_right = focus->spriteWidth;
         rel_right += rel_x;
-        dead_left = !obj->cameraCentered ? obj->followLeft : 0x78;
-        dead_right = !obj->cameraCentered ? obj->followRight : 0x78;
+        dead_left = !obj->cameraCentered ? obj->followLeft : SCREEN_WIDTH / 2;
+        dead_right = !obj->cameraCentered ? obj->followRight : SCREEN_WIDTH / 2;
         if (rel_x < dead_left)
         {
             if (obj->focusX < prev_cell_x)
@@ -994,12 +850,12 @@ void camera_update(struct Room *obj, s32 focus_idx)
     }
     if ((s16)obj->scrollX < 0)
         obj->scrollX = 0;
-    else if ((s16)obj->scrollX > obj->mapWidth - 240)
-        obj->scrollX = obj->mapWidth - 240;
+    else if ((s16)obj->scrollX > obj->mapWidth - SCREEN_WIDTH)
+        obj->scrollX = obj->mapWidth - SCREEN_WIDTH;
     if ((s16)obj->scrollY < 0)
         obj->scrollY = 0;
-    else if ((s16)obj->scrollY > obj->mapHeight - 160)
-        obj->scrollY = obj->mapHeight - 160;
+    else if ((s16)obj->scrollY > obj->mapHeight - SCREEN_HEIGHT)
+        obj->scrollY = obj->mapHeight - SCREEN_HEIGHT;
 }
 
 /* Runs the script of `other`, which the bro touched: the script's object is the bro's contact entry, it
@@ -1012,16 +868,16 @@ void room_start_obj_script(struct Room *room, struct FieldObj *bro, struct Field
 
     switch (sides)
     {
-    case 1:
-        facing = 4;
+    case OBJ_SIDE_UP:
+        facing = DIR8_DOWN;
         break;
-    case 2:
-        facing = 6;
+    case OBJ_SIDE_RIGHT:
+        facing = DIR8_LEFT;
         break;
-    case 4:
+    case OBJ_SIDE_DOWN:
         break;
-    case 8:
-        facing = 2;
+    case OBJ_SIDE_LEFT:
+        facing = DIR8_RIGHT;
         break;
     }
 
@@ -1061,9 +917,8 @@ void room_start_obj_script(struct Room *room, struct FieldObj *bro, struct Field
                                     altFacing, bro->u.bro.doing != DOING_BURIED, bro->u.bro.doing);
 }
 
-/* Starts scrolling the view to (targetX, targetY), relative to the current scroll when relative is 1,
-   clamped so the screen stays on the map. Mode 1 moves at `speed` (8.8 pixels a frame, so the
-   duration is distance / speed + 1 frames); other modes take `speed` as the duration itself. */
+/* Starts to move the camera to a place on the map, or by a distance. `speed`: in 1/256 pixels per frame for
+ * mode 1, else the number of frames. */
 void room_start_scroll(struct Room *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, s32 speed)
 {
     s16 spd = speed;
@@ -1097,12 +952,10 @@ void room_start_scroll(struct Room *obj, u32 mode, u32 relative, s32 targetX, s3
     {
         s32 dx = (s16)obj->scrollToX - (s16)obj->scrollFromX;
         s32 dy = (s16)obj->scrollToY - (s16)obj->scrollFromY;
-        s32 dist = SQRT(dx * dx + dy * dy); /* square root */
-        s32 frames;
-        u16 *duration;
+        s32 dist = SQRT(dx * dx + dy * dy);
+        s32 frames = (dist << 8) / spd;
+        u16 *duration = &obj->scrollDuration;
 
-        frames = (dist << 8) / spd;
-        duration = &obj->scrollDuration;
         *duration = frames + 1;
     }
     else
@@ -1114,10 +967,7 @@ void room_start_scroll(struct Room *obj, u32 mode, u32 relative, s32 targetX, s3
     obj->cameraAxes = mode;
 }
 
-/* Advances the object's scroll one frame while either axis is pending (bits 0-1 of pending).
- * Each axis is interpolated from scrollFrom to scrollTo over scrollDuration frames and snaps
- * to its target once it passes it. arrived gets bit 0 for X and bit 1 for Y; when both have
- * arrived the scroll state is cleared. */
+/* Moves the camera one step to where room_start_scroll sent it. */
 void room_step_scroll(struct Room *obj)
 {
     u32 arrived;
@@ -1147,37 +997,32 @@ void room_step_scroll(struct Room *obj)
     }
 }
 
-/* Sets the pad keys this object keeps: enable78 becomes the blocked keys (the ones not in keepMask).
-   Without the object's keyFlags bit 5, the kept keys are added to the held state and the keys are
-   polled; the held words 3E-42 then keep only the keys that were enabled and are blocked now.
-   With bit 5 set, the held words are copied from the raw key state for the blocked keys. Sets bit 5. */
-void room_block_keys(struct Room *obj, u16 keepMask)
+/* Blocks the keys in `blocked` for everything that looks at the second set of keys. */
+void room_block_keys(struct Room *obj, u16 blocked)
 {
-    u16 blockMask;
-    u16 oldEnableBlocked;
-    blockMask = (~keepMask) & 0x3FF;
-    oldEnableBlocked = gSys.keyMask & blockMask;
-    gSys.keyMask = (~keepMask) & 0x3FF;
+    u16 open = ~blocked & 0x3FF;
+    u16 stillOpen = gSys.keyMask & open;
+
+    gSys.keyMask = ~blocked & 0x3FF;
     if (!obj->keysFiltered)
     {
-        gSys.keys[1].held |= keepMask;
+        gSys.keys[1].held |= blocked;
         poll_keys();
-        gSys.keys[1].pressed &= oldEnableBlocked;
-        gSys.keys[1].released &= oldEnableBlocked;
-        gSys.keys[1].fired &= oldEnableBlocked;
+        gSys.keys[1].pressed &= stillOpen;
+        gSys.keys[1].released &= stillOpen;
+        gSys.keys[1].fired &= stillOpen;
     }
     else
     {
-        gSys.keys[1].held = gSys.keys[0].held & blockMask;
-        gSys.keys[1].pressed = gSys.keys[0].pressed & blockMask;
-        gSys.keys[1].released = gSys.keys[0].released & blockMask;
-        gSys.keys[1].fired = gSys.keys[0].fired & blockMask;
+        gSys.keys[1].held = gSys.keys[0].held & open;
+        gSys.keys[1].pressed = gSys.keys[0].pressed & open;
+        gSys.keys[1].released = gSys.keys[0].released & open;
+        gSys.keys[1].fired = gSys.keys[0].fired & open;
     }
     obj->keysFiltered = 1;
 }
 
-/* Frees the given slot if there is one (slot != -1), then finds or allocates the object slots for bank and
- * index. */
+/* Loads a palette in place of the one in `slot` (-1: any free slot). */
 void room_replace_palette(s32 unused, u32 bank, u32 index, s32 slot)
 {
     u16 slotMask;
@@ -1187,16 +1032,14 @@ void room_replace_palette(s32 unused, u32 bank, u32 index, s32 slot)
     obj_palettes_load(bank, index, 0, 0, 0, &slotMask, slot);
 }
 
-/* Clears the object's scroll state: unk2F8, the scroll duration, and the scroll mode in the low 2 bits of
- * pending. */
 void room_stop_scroll(struct Room *obj)
 {
-    obj->unk2F8 = 0;
+    obj->scrollUnused = 0;
     obj->scrollDuration = 0;
     obj->cameraAxes = 0;
 }
 
-/* Returns 1 when the object's scroll is still pending on an axis (bits 0-1 of pending), else 0. */
+/* Whether room_start_scroll still moves the camera. */
 u16 room_is_scrolling(struct Room *obj)
 {
     u32 pendingAxes = ROOM_BYTE(obj, 0xF9) & 0x3;
@@ -1209,8 +1052,7 @@ u16 room_is_scrolling(struct Room *obj)
     return result;
 }
 
-/* Gives the entity's position on screen: its x and y (8.8 fixed point, rounded toward zero for negatives,
-   with yAdj1 and yAdj2 taken off y) minus the camera position. */
+/* Where object `index` is on the screen. */
 void room_entry_screen_pos(struct Room *obj, u32 index, s32 *screenX, s32 *screenY)
 {
     struct FieldObj *entity = obj->entries[index];
@@ -1219,20 +1061,17 @@ void room_entry_screen_pos(struct Room *obj, u32 index, s32 *screenX, s32 *scree
     *screenY = (entity->posY - entity->posZ - entity->zOffset) / 0x100 - obj->camY;
 }
 
-/* The camera no longer follows its object. */
 void camera_stop_following(struct Room *obj)
 {
     obj->cameraFollows = 0;
 }
 
-/* The camera follows its object. */
 void camera_start_following(struct Room *obj)
 {
     obj->cameraFollows = 1;
 }
 
-/* Starts the ending: turns the serial link off, tears down the scene object that is running (if any),
- * and makes the end-screen status object (tag gTagEndd, 0x4AC bytes) that takes over. */
+/* Starts the ending in place of the room. */
 void room_start_ending(struct Room *scene)
 {
     void *endObj;
@@ -1240,17 +1079,15 @@ void room_start_ending(struct Room *scene)
     gbplayer_link_close();
     if (scene != NULL)
         room_destroy(scene, 3);
-    endObj = heap_new(0x4AC, 0, gTagEndd, 0);
-    status_obj_init(endObj, 8, gTagEndd);
+    endObj = heap_new(0x4AC, 0, gHeapTagEnding, 0);
+    status_obj_init(endObj, 8, gHeapTagEnding);
 }
 
-/* Asks for the end of the scene. */
 void room_request_ending(struct Room *obj)
 {
     obj->startsEnding = 1;
 }
 
-/* Asks for the Game Over screen. */
 void room_request_game_over(struct Room *obj)
 {
     obj->gameOver = 1;
@@ -1259,14 +1096,9 @@ void room_request_game_over(struct Room *obj)
 /* Goes on with the battle that the last one named as the next. */
 void room_start_next_battle(struct Room *obj)
 {
-    void *effect;
     obj->battle.battle = obj->battle.nextBattle;
-    obj->battle.nextBattle = 0xFFFF;
+    obj->battle.nextBattle = NO_BATTLE;
     task_pause(&obj->task);
-    obj->task.state = 2;
-    gFlowState = 1;
-    if (gUnpackMode == NULL)
-        gUnpackMode = decompress_routine_tail;
-    effect = heap_new(0x1C, 0, gTagBtl, 0);
-    effect_start(effect, 8, gTagBtl, &obj->battle);
+    ROOM_GIVE_WAY(obj, SCREEN_BATTLE)
+    effect_start(heap_new(sizeof(struct Task), 0, gHeapTagBattle, 0), 8, gHeapTagBattle, &obj->battle);
 }

@@ -1281,13 +1281,13 @@ void area_set_field(u32 unused, u8 field, u16 value)
         gAreaLayerCfg.zones = value;
         break;
     case 13:
-        gAreaLayerCfg.recordSet = value;
+        gAreaLayerCfg.objList = value;
         break;
     case 14:
         gAreaLayerCfg.layerOffset = value;
         break;
     case 15:
-        gAreaLayerCfg.unk14 = value;
+        gAreaLayerCfg.music = value;
         break;
     case 16:
         gAreaLayerCfg.layout = value;

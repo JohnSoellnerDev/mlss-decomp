@@ -11,7 +11,7 @@ struct WaterShot;
 /* The parts of the objects that differ from the base class: the shots of the bros, the bros, the enemies
  * and the bodies of the enemies. */
 
-void shot_place_sprite(struct WaterShot *obj, u16 camX, u16 camY);
+void shot_place_sprite(struct WaterShot *obj, s16 camX, s16 camY);
 void shot_end(struct WaterShot *obj);
 void shot_store_previous(struct WaterShot *obj);
 struct WaterShot *shot_init(struct WaterShot *obj, u32 lo3);

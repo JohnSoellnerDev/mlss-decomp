@@ -11,7 +11,9 @@ enum BroSound
     SOUND_BARREL_BREAK = 0x46,
     SOUND_DROP_TECHNIQUE = 0x49,
     SOUND_GROW = 0x4A,
+    SOUND_BUZZER = 0x50,
     SOUND_SECRET = 0x53, /* the bros step on something that shows more of the map */
+    SOUND_OPEN_MENU = 0x54,
     SOUND_SPRAY = 0x56,
     SOUND_SPLASH = 0x57,
     SOUND_SPIN = 0x5D,
@@ -29,6 +31,9 @@ enum BroSound
     SOUND_THUNDER_READY = 0x156,
     SOUND_THUNDER_THROW = 0x9A
 };
+
+/* When the player tries to switch from one bro to the other */
+#define SOUND_SWITCH_BRO(room) (!ROOM_LUIGI_LEADS(room) ? 0x1B : 9)
 
 #define HAND_SOUND_CHARGE(bro) ((bro)->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE)
 #define HAND_SOUND_READY(bro) ((bro)->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY)

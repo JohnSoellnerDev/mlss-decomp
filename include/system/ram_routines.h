@@ -40,6 +40,11 @@ extern s16 gCosineTable[];
 /* ARM routines in the block at the start of the ROM. The game copies them to RAM and calls the
    copies; the names here mark where each routine starts inside its block. */
 
+/* From now on data is unpacked in the frame task, not at once. */
+#define QUEUE_UNPACKING()           \
+    if (gUnpackMode == NULL) \
+    gUnpackMode = decompress_routine_tail
+
 /* The end of the RAM decompress routine. As the load mode of submit_unpack_job (gUnpackMode)
    it queues the blocks it gets for loading later; 0 decompresses each one at once. */
 void decompress_routine_tail(void);

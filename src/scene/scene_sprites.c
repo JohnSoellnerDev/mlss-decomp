@@ -1,5 +1,4 @@
-/* Scene object sprites: sprite entries, hit lookup, description entries, the item message,
- * palettes and sprite setup. */
+/* Writes the room into the save file, finds beans in the ground, and shows what a block gave. */
 
 #include "global.h"
 #include "struct/script.h"
@@ -21,12 +20,7 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 
-// Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
-// and copies it into the palette buffer unless `noCopy`; `slot` -1 takes any free slot.
-// Writes the mask of the slots used to *slotMask.
-
-typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
-
+/* Writes what the save file keeps of the room: how the bros act together, and where each of them is. */
 void room_write_save(struct Room *obj)
 {
     struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.room;
@@ -37,13 +31,13 @@ void room_write_save(struct Room *obj)
     saved->maySwitch = obj->maySwitch;
     saved->playerSteers = obj->playerSteers;
     saved->leader = obj->leader;
-    saved->unk208_3 = obj->joinsOnTouch;
+    saved->joinsOnTouch = obj->joinsOnTouch;
     saved->together = obj->together;
     saved->waterShots = obj->waterShots;
     saved->pairMove = obj->pairMove;
     saved->cameraTarget = obj->cameraTarget;
     saved->switching = obj->switching;
-    saved->unk208_7 = obj->joinsOnLeave;
+    saved->joinsOnLeave = obj->joinsOnLeave;
     saved->keyMask = gKeySoundMask;
 
     lead = &saved->bros[obj->leader];
@@ -55,7 +49,7 @@ void room_write_save(struct Room *obj)
     lead->zOffset = obj->front->zOffset / 0x100;
 
     partner = &saved->bros[obj->leader ^ 1];
-    if (obj->leftBro == 0x1F)
+    if (obj->leftBro == NO_BRO_LEFT)
     {
         partner->room = obj->room;
         partner->dir = obj->back->dir;
@@ -78,12 +72,8 @@ void room_write_save(struct Room *obj)
     }
 }
 
-/*
- * Looks for the map hit block that the entry's point (posX, posY, in pixels) is on, among the object's hit
- * entries. Entries marked blocked are skipped, and so are non-solid entries unless the entry is Luigi. A point
- * inside the block's inner box returns its index; a point in the margin around it (8 pixels further out) returns
- * the index with 0x80 set. Returns -1 when no block is hit.
- */
+/* The number of the bean spot the bro stands on, with 0x80 added if he is only near it, or -1. Mario finds
+ * only the hidden ones. */
 u32 room_find_bean_spot(struct Room *obj, struct FieldObj *entry)
 {
     struct BeanSpot *e;
@@ -134,23 +124,21 @@ u32 room_find_bean_spot(struct Room *obj, struct FieldObj *entry)
 
 extern u8 gPopupSounds[];
 
-/* Shows a description entry for `count` (1-4) of obj: uses the holder slot whose sprite is still hidden,
- * or else the one with the highest draw order (order23). It loads record count - 1 into that slot, places it at
- * (x, y - z - h) in 1/256 units, and plays the entry's sound when flagArg is set. */
-void room_show_popup(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, ByteArg unused, ByteArg flagArg)
+/* Shows picture `count` (1-4, 0: none) rising from a place in the room, such as the number of coins from a
+ * block. If all popups are in use, the one that is furthest on is replaced. */
+void room_show_popup(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, ByteArg unused, ByteArg sound)
 {
     struct RoomPopup *slot;
     s32 i;
-    s32 bestOrder;
-    s32 recordId;
-    u8 playSound;
-    playSound = flagArg.value;
+    s32 furthest;
+    s32 picture;
+    u8 withSound = sound.value;
 
     if (count == 0)
         return;
     slot = NULL;
-    recordId = count - 1;
-    for (i = 0; i < 4; i++)
+    picture = count - 1;
+    for (i = 0; i < ROOM_POPUPS; i++)
     {
         if (obj->gfx->popups[i].sprite->flags.bits.hidden)
         {
@@ -160,42 +148,38 @@ void room_show_popup(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, By
     }
     if (slot == NULL)
     {
-        bestOrder = -1;
-        for (i = 0; i < 4; i++)
+        furthest = -1;
+        for (i = 0; i < ROOM_POPUPS; i++)
         {
-            if (obj->gfx->popups[i].sprite->frame > bestOrder)
+            if (obj->gfx->popups[i].sprite->frame > furthest)
             {
                 slot = &obj->gfx->popups[i];
-                bestOrder = obj->gfx->popups[i].sprite->frame;
+                furthest = obj->gfx->popups[i].sprite->frame;
             }
         }
     }
     x /= 256;
     y = (y - z - h) / 256;
-    sprite_set_anim(slot->sprite, recordId, 0, NULL, 0);
+    sprite_set_anim(slot->sprite, picture, 0, NULL, 0);
     sprite_enlist(slot->sprite);
     slot->sprite->flags.bits.mode = ANIM_VANISH;
     slot->sprite->depth = 0x800 - y;
     slot->sprite->priority.bits.prio0 = 1;
     slot->x = x;
     slot->y = y;
-    if (playSound)
+    if (withSound)
         play_sound(gPopupSounds[count], -1);
 }
 
 extern u8 *gItemMessageStart;
 
-// Writes the "got an item" message for a block's drop into the text buffer (RoomGfx.message):
-// the prefix string, then the drop's name in the current language (kinds 4-11: the item's name
-// from gItemTable; kinds 12 and up: an entry of gStringTable12; kinds 0-3 have no message), then
-// the control codes FF 0C 1E FF 0A. The name's first string is skipped; its second is copied.
-// Sets messageAtBottom to flag and starts the message timer at 20.
+/* Writes the message that names an item from a block and shows it in a moment. Coins and the like (kinds
+ * 0-3) have none. */
 void room_build_item_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
 {
     u8 *name = NULL;
     u8 *dst;
     u8 *prefix;
-    u8 ch;
     u32 offset;
     u32 table;
 
@@ -215,23 +199,13 @@ void room_build_item_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32
         field_script_clear_text_box(obj->script);
         dst = obj->gfx->message;
         prefix = gItemMessageStart;
-        ch = *prefix;
-        while (ch != 0)
-        {
-            *dst = ch;
-            prefix++;
-            dst++;
-            ch = *prefix;
-        }
+        while (*prefix != 0)
+            *dst++ = *prefix++;
         while (*name != 0)
-        {
             name++;
-        }
         name++;
         while (*name != 0)
-        {
             *dst++ = *name++;
-        }
         *dst++ = 0xFF;
         *dst++ = 0xC;
         *dst++ = 0x1E;
@@ -239,21 +213,19 @@ void room_build_item_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32
         *dst = 0xA;
         dst[1] = 0;
         obj->messageAtBottom = flag;
-        obj->messageDelay = 0x14;
+        obj->messageDelay = 20;
     }
 }
 
-// Loads the object's palettes into OBJ palette slots: every palette id in the bank's list
-// (any free slot), then a variant palette for the bros in a barrel or in water into slot 12, and the
-// shared palettes 0x8003, 0x8000 and 0x8001 into slots 13-15.
+/* Loads the palettes of the room's objects, of the bros in the barrel or the water, and the shared ones. */
 void room_load_palettes(struct Room *obj, u16 id)
 {
     u16 slotMask;
     u16 *palId;
     s32 i;
 
-    palId = obj->resList = (u16 *)bank_data_5bit(id, &obj->resCount);
-    for (i = 0; i < obj->resCount; i++, palId++)
+    palId = obj->paletteList = (u16 *)room_objs_palettes(id, &obj->paletteCount);
+    for (i = 0; i < obj->paletteCount; i++, palId++)
     {
         obj_palettes_load(0, *palId, 0, 0, 0, &slotMask, -1);
     }
@@ -270,36 +242,30 @@ void room_load_palettes(struct Room *obj, u16 id)
     obj_palettes_load(0, 0x8001, 0, 0, 0, &slotMask, 0xF);
 }
 
-/* Sets up the scene object's sprites: creates its 4 sprite records, then runs each entry's view
- * callback, the active bro first, then the other bro, then the rest of the entries. Finally it
- * sets up the 8 attached sprites. */
+/* Creates the sprites of the popups and of all objects, the leading bro first. */
 void room_create_sprites(struct Room *obj, u16 def)
 {
     struct Sprite *sprite;
     s32 i;
-    u32 other;
     struct FieldObj *e;
 
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < ROOM_POPUPS; i++)
     {
         sprite = sprite_new(0, 0x8009, 1, -1, -1, -1, -1);
         obj->gfx->popups[i].sprite = sprite;
         sprite_set_anim(sprite, 0, -1, NULL, 0);
     }
 
-    OBJ_CALL(obj->entries[obj->leader], createSprite, obj->idTable, obj->resList, obj->fader);
-    other = obj->leader;
-
-    other ^= 1;
-    e = obj->entries[other];
+    OBJ_CALL(obj->entries[obj->leader], createSprite, obj->spriteList, obj->paletteList, obj->fader);
+    e = obj->entries[obj->leader ^ 1];
     if (e != NULL)
     {
-        OBJ_CALL(e, createSprite, obj->idTable, obj->resList, obj->fader);
+        OBJ_CALL(e, createSprite, obj->spriteList, obj->paletteList, obj->fader);
     }
     for (i = 2; i < obj->entryCount; i++)
     {
-        OBJ_CALL(obj->entries[i], createSprite, obj->idTable, obj->resList, obj->fader);
+        OBJ_CALL(obj->entries[i], createSprite, obj->spriteList, obj->paletteList, obj->fader);
     }
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < ROOM_SHOTS; i++)
         shot_create_sprite(obj->shots[i]);
 }

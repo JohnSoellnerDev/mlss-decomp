@@ -63,12 +63,12 @@ struct AreaEntry
     u8 changeSet;      /* the list of changes in gMapChanges, 0: none */
     u8 lineScroll;     /* low 5 bits: the line scroll in gMapWaves */
     u16 layerMode;     /* how BG1 and BG2 follow the camera (field_map_init) */
-    u16 zones;         /* Room.zoneTable (table_083d8e28) */
-    u16 recordSet;     /* the area's record set in gRecordPtrTable */
+    u16 zones;         /* Room.zoneTable (get_room_zones) */
+    u16 objList;     /* the area's record set in gRoomObjLists */
     u16 layerOffset;   /* where BG1 and BG2 start (field_map_init) */
-    u32 unk14 : 8;     /* the slot target of slot 0 when the scene starts */
+    u32 music : 8;     /* the slot target of slot 0 when the scene starts */
     u32 filler15 : 8;
-    u32 blocks : 16;   /* Room.blockTable (table_085213d0) */
+    u32 blocks : 16;   /* Room.blockTable (get_room_blocks) */
 };
 
 #endif // GUARD_STRUCT_AREA_ENTRY_H

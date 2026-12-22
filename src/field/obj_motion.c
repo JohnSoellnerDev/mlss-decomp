@@ -64,7 +64,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj_set_speeds(obj, 0x200, 0x200, 0x52C, 0x75);
     if (def != -1)
     {
-        load_object_def(def, index, obj);
+        obj_load_def(def, index, obj);
     }
     return obj;
 }

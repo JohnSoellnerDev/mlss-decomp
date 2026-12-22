@@ -3,12 +3,15 @@
 
 #include "global.h"
 #include "struct/stack_arg.h"
+#include "struct/room.h"
+#include "struct/field_obj.h"
+#include "struct/vtable.h"
+#include "system/agb_main.h"
+#include "system/ram_routines.h"
+#include "globals.h"
 
-struct FieldObj;
-struct Room;
-
-/* Scene object state helpers: unload, state and flag setters, palette and table loads, tile DMA, entry
- * sprites and frame handler slots. */
+/* What the scripts and other screens ask of a room, its fades and palettes, its shared pictures and the
+ * popups. */
 
 void room_start_minigame(struct Room *obj);
 void room_request_minigame(struct Room *obj, s32 slot);
@@ -21,7 +24,7 @@ void room_restore_palettes(struct Room *obj);
 void room_keep_palettes(struct Room *obj, u32 maskHi, u16 maskLo);
 void room_resume_fade(struct Room *obj, s32 value);
 void room_hold_fade(struct Room *obj);
-void room_fade_palettes(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5, u16 p6);
+void room_fade_palettes(struct Room *obj, u32 closes, u32 frames, u16 colour, u16 bgMask, u16 objMask);
 void room_circle_wipe_done(void *shape);
 void room_destroy_entries(struct Room *obj);
 void room_revive_enemies(struct Room *obj);
@@ -32,8 +35,8 @@ void room_load_shared_tile_maps(struct Room *obj);
 void room_load_shared_tiles(struct Room *obj);
 void room_place_popups(struct Room *obj);
 void room_hide_popups(struct Room *obj);
-void room_show_popup_above(struct Room *obj, struct FieldObj *desc, u32 count, ByteArg flag, s32 offset,
-                           ByteArg flagB);
+void room_show_popup_above(struct Room *obj, struct FieldObj *entry, u32 count, ByteArg unused, s32 offset,
+                           ByteArg sound);
 void room_stop_waves(struct Room *obj);
 void room_restart_waves(struct Room *obj);
 void room_start_waves(struct Room *obj, s32 flag);
@@ -44,5 +47,28 @@ void set_vblank_handler(void (*handler)(void), u32 slot);
 void reset_vblank_handlers(void);
 void run_vblank_handlers(void);
 void room_init_buttons(struct Room *obj);
+
+/* Another screen takes over. When the room comes back, it loads its picture again. */
+#define ROOM_GIVE_WAY(obj, screen)       \
+    (obj)->task.state = ROOM_LOAD_FADER; \
+    gRunningScreen = (screen);           \
+    QUEUE_UNPACKING();
+
+/* Destroys all objects of the room and the water shots. */
+static inline void room_free_objs(struct Room *obj)
+{
+    s32 i;
+    s32 j;
+
+    for (i = 0; i < obj->entryCount; i++)
+    {
+        struct FieldObj *e = obj->entries[i];
+
+        if (e != NULL)
+            OBJ_CALL(e, destroy, 3);
+    }
+    for (j = 0; j < ROOM_SHOTS; j++)
+        heap_delete(obj->shots[j]);
+}
 
 #endif /* GUARD_SCENE_SCENE_OBJ_STATE_H */

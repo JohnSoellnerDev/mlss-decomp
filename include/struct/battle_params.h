@@ -23,6 +23,9 @@ enum BattleStart
     BATTLE_START_SPIKE_GEAR /* he jumped on an enemy with spikes but wears the gear for it */
 };
 
+#define NO_MENU (-2) /* BattleParams.menu, Room.menuId */
+#define NO_BATTLE 0xFFFF /* BattleParams.nextBattle */
+
 /* What a battle is started with (effect_start gets the room's copy), and its result */
 struct BattleParams
 {
@@ -34,7 +37,7 @@ struct BattleParams
     u8 party : 2; /* 0, 1: both heroes, 2: only Mario, 3: only Luigi */
     u8 luigiLeads : 1; /* the opening is Luigi's */
     u8 unused5 : 3;
-    s16 menu; /* menu to open when it is over, -2: none */
+    s16 menu; /* menu to open when it is over, NO_MENU */
     u16 nextBattle; /* the battle to go on with, 0xFFFF: none */
     u16 fadeColour;
 };

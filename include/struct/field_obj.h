@@ -443,8 +443,12 @@ union FieldObjDefWord1
     } bits;
 };
 
+/* What the game allocates for a field object: the common part, and the part of its type if it has one */
+#define FIELD_OBJ_SIZE 0x33C
+#define FIELD_OBJ_SIZE_WITH(part) (FIELD_OBJ_SIZE + sizeof(struct part))
+
 /* An object on the map: a bro, enemy, person, item or block. Positions are 24.8 fixed point pixels,
- * 0x1000 is one map cell. The game allocates 0x33C bytes, plus the part of u its type has. */
+ * 0x1000 is one map cell. */
 struct FieldObj
 {
     s8 touchedIndex; /* entry of the first object touched this frame, -1: none */

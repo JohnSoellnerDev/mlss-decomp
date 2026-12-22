@@ -6,7 +6,7 @@
 struct EntityPropCmd;
 struct FieldObj;
 struct FieldScript;
-struct ReinitBlock;
+struct ChangeRoomArgs;
 struct ScriptTask;
 struct ScriptThread;
 struct VarDirCmd;
@@ -86,8 +86,8 @@ s8 cmd_wait_motion(void *unused, struct FieldObj *obj, struct ScriptThread *thre
 s8 cmd_scroll_to_leader(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args);
 s8 cmd_set_layer_speeds(struct ScriptTask *owner, void *unused, s32 *args);
 s8 cmd_scroll_camera(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args);
-s8 cmd_reinit_object(struct ScriptTask *owner, void *unused, struct ReinitBlock *block);
-s8 cmd_reinit_object_tiles(struct ScriptTask *owner, void *unused, struct ReinitBlock *block);
+s8 cmd_change_room(struct ScriptTask *owner, void *unused, struct ChangeRoomArgs *args);
+s8 cmd_change_room_cells(struct ScriptTask *owner, void *unused, struct ChangeRoomArgs *args);
 s8 cmd_set_move_points(void *unused0, struct FieldObj *ent, void *unused2, u32 *block);
 s8 cmd_set_wander_lengths(void *unused0, struct FieldObj *ent, void *unused2, u32 *block);
 s8 cmd_control_tweens(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread, s32 *args);

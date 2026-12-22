@@ -1,10 +1,11 @@
-/* Per-frame update of the scene object, and the save and restore of its state. */
+/* One frame of a room, and the copy of the game's state for trying again after Game Over. */
 
 #include "global.h"
 #include "struct/script.h"
 #include "struct/room.h"
 #include "struct/vtable.h"
 #include "effect/effect_state.h"
+#include "field/bro_sounds.h"
 #include "field/hit_block.h"
 #include "field/map_loader.h"
 #include "field/obj_collision.h"
@@ -33,22 +34,45 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 
-void enemy_step_toss(struct FieldObj *part);
-void shot_place_sprite(struct WaterShot *obj, s32 camX, s32 camY);
+void enemy_step_toss(struct FieldObj *obj);
+void shot_place_sprite(struct WaterShot *obj, s16 camX, s16 camY); /* its u16 are passed as they are */
 
-/* Per-frame update of the scene object. */
+/* A bro on top of an object is drawn in front of it, and so is what is attached to him. */
+#define RAISE_TO(sprite_, prio)                  \
+    if ((prio) < (sprite_)->priority.bits.prio0) \
+        (sprite_)->priority.bits.prio0 = (prio); \
+    if ((prio) < (sprite_)->priority.bits.prio1) \
+        (sprite_)->priority.bits.prio1 = (prio);
+
+#define BRO_DRAW_ABOVE_SUPPORT(room, bro_)                                                      \
+    if ((bro_)->standingOn != -1)                                                               \
+    {                                                                                           \
+        support = (room)->entries[(bro_)->standingOn];                                          \
+        prio = (u8)(support->sprite->priority.bits.prio1 > support->sprite->priority.bits.prio0 \
+                        ? support->sprite->priority.bits.prio0                                  \
+                        : support->sprite->priority.bits.prio1);                                \
+        RAISE_TO((bro_)->sprite, prio)                                                          \
+        RAISE_TO((bro_)->u.bro.attached, prio)                                                  \
+        if ((bro_)->sprite->depth >= support->sprite->depth)                                    \
+            (bro_)->sprite->depth = support->sprite->depth - 1;                                 \
+        if ((bro_)->u.bro.attached->depth >= support->sprite->depth)                            \
+            (bro_)->u.bro.attached->depth = support->sprite->depth - 1;                         \
+    }
+
+/* One frame of a room that is loaded: opens the screen that was asked for, goes on with what the room is
+ * doing (Room.phase), lets the bros and the objects move, then moves the camera and places all sprites. */
 void room_update(struct Room *obj)
 {
-    s32 lvl;
     struct FieldObj **parts; /* walks obj->entries or a slice of it */
     s32 a;
     s32 b;
-    struct FieldObj *linked;
+    struct FieldObj *support;
+    s32 prio;
     struct WaterShot **p; /* walks obj->shots (the advance and the OAM loops) */
     struct RoomZone *zone;
     s32 i;
 
-    if (obj->minigame != -1)
+    if (obj->minigame != NO_MINIGAME)
     {
         room_start_minigame(obj);
         return;
@@ -58,7 +82,7 @@ void room_update(struct Room *obj)
         room_start_battle(obj);
         return;
     }
-    if (obj->menuId != -2)
+    if (obj->menuId != NO_MENU)
     {
         room_open_menu(obj);
         return;
@@ -120,7 +144,7 @@ void room_update(struct Room *obj)
         {
             BG_PALETTE(15)[9] = obj->savedColour9;
             obj->restoresColour9 = 0;
-            gSys.bgPalDirty |= 0x8000;
+            gSys.bgPalDirty |= 1 << 15;
         }
         key_sound_update();
         room_step_konami_code(obj);
@@ -190,10 +214,10 @@ void room_update(struct Room *obj)
         obj->back = obj->entries[obj->leader ^ 1];
         obj->front->u.bro.leads = 1;
         obj->back->u.bro.leads = 0;
-        obj->front->u.bro.button->key = 1;
-        obj->front->u.bro.button->switchKey = 0x100;
-        obj->back->u.bro.button->key = 2;
-        obj->back->u.bro.button->switchKey = 0x200;
+        obj->front->u.bro.button->key = A_BUTTON;
+        obj->front->u.bro.button->switchKey = R_BUTTON;
+        obj->back->u.bro.button->key = B_BUTTON;
+        obj->back->u.bro.button->switchKey = L_BUTTON;
         obj->front->u.bro.busy = 0;
         obj->back->u.bro.busy = 0;
         bro_update_button(obj, obj->front, 0, 0);
@@ -280,11 +304,8 @@ void room_update(struct Room *obj)
             return;
         case ROOM_SWITCH_ROOM:
         {
-            u8 one[1];
-
             bro_update_button(obj, obj->front, 0, 0);
             bro_update_button(obj, obj->back, 0, 0);
-            one[0] = 1;
             obj->leader ^= 1;
             gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
             obj->back = obj->entries[obj->leader ^ 1];
@@ -296,7 +317,7 @@ void room_update(struct Room *obj)
                 s32 z = obj->leftBroZ;
                 s32 zb = obj->leftBroZOffset;
 
-                obj->leftBro = one[0] ^ obj->leader;
+                obj->leftBro = obj->leader ^ 1;
                 obj->leftBroRoom = obj->room;
                 obj->leftBroDir = obj->back->dir;
                 obj->leftBroX = obj->back->posX;
@@ -305,7 +326,7 @@ void room_update(struct Room *obj)
                 obj->leftBroZOffset = obj->back->zOffset;
                 obj->front->u.bro.busy = 0;
                 obj->back->u.bro.busy = 0;
-                room_change_to(obj, id, 0, dir, x, y, z + zb, 0, 0, -1, (u8)1);
+                room_change_room(obj, id, 0, dir, x, y, z + zb, 0, 0, -1, (u8)1);
                 obj->front->u.bro.leads = 1;
                 obj->back->u.bro.leads = 0;
             }
@@ -344,21 +365,21 @@ void room_update(struct Room *obj)
                 {
                     if (obj_compare_depth(obj->front, obj->back) == 0)
                     {
-                        play_sound(!ROOM_LUIGI_LEADS(obj) ? 0x1B : 9, -1);
+                        play_sound(SOUND_SWITCH_BRO(obj), -1);
                         bros_change_places(obj, 0);
                     }
                 }
                 else
                 {
-                    if (obj->leftBro == 0x1F)
-                        play_sound(!ROOM_LUIGI_LEADS(obj) ? 0x1B : 9, -1);
+                    if (obj->leftBro == NO_BRO_LEFT)
+                        play_sound(SOUND_SWITCH_BRO(obj), -1);
                     else if (obj->back->u.bro.button->savedPosB[0] != -1)
                     {
                         obj->back->u.bro.button->listPos[0] = obj->back->u.bro.button->savedPosB[0];
                         obj->back->u.bro.button->savedPosB[0] = -1;
                     }
                     room_switch_bro(obj, 0);
-                    if (obj->leftBro != 0x1F)
+                    if (obj->leftBro != NO_BRO_LEFT)
                     {
                         obj->front->u.bro.button->savedPosB[0] = obj->front->u.bro.button->listPos[0];
                         obj->front->u.bro.button->listPos[0] = 0;
@@ -368,12 +389,12 @@ void room_update(struct Room *obj)
             else
                 play_buzzer(obj);
         }
-        if (room_test_keys(obj, KEYS_MENU) && test_flag(gSaveData->roomFlags, NULL, 0x224))
+        if (room_test_keys(obj, KEYS_MENU) && test_flag(gSaveData->roomFlags, NULL, FLAG_MENU_ON))
         {
             if (!obj->inAction)
             {
-                room_start_fade(obj, 2, 8, 0, 0xFFFF, 0xFFFF);
-                play_sound(0x54, -1);
+                room_start_fade(obj, FADE_OUT, 8, 0, 0xFFFF, 0xFFFF);
+                play_sound(SOUND_OPEN_MENU, -1);
                 obj->phase = ROOM_MENU;
             }
             else
@@ -442,7 +463,7 @@ void room_update(struct Room *obj)
                 enemy_step_toss(*list);
         }
         p = obj->shots;
-        for (i = 0; i < 8; i++, p++)
+        for (i = 0; i < ROOM_SHOTS; i++, p++)
             shot_step(*p, obj->entries, obj->entryCount);
     }
 
@@ -455,12 +476,12 @@ void room_update(struct Room *obj)
         obj->camY = obj->scrollY + obj->shakeY;
         if (obj->camX < 0)
             obj->camX = 0;
-        else if (obj->camX > obj->mapWidth - 0xF0)
-            obj->camX = obj->mapWidth - 0xF0;
+        else if (obj->camX > obj->mapWidth - SCREEN_WIDTH)
+            obj->camX = obj->mapWidth - SCREEN_WIDTH;
         if (obj->camY < 0)
             obj->camY = 0;
-        else if (obj->camY > obj->mapHeight - 0xA0)
-            obj->camY = obj->mapHeight - 0xA0;
+        else if (obj->camY > obj->mapHeight - SCREEN_HEIGHT)
+            obj->camY = obj->mapHeight - SCREEN_HEIGHT;
         parts = obj->entries;
         if (!obj->inTransition)
         {
@@ -487,7 +508,7 @@ void room_update(struct Room *obj)
             s32 j;
 
             p = obj->shots;
-            j = 8;
+            j = ROOM_SHOTS;
             for (; j != 0; j--, p++)
             {
                 shot_place_sprite(*p, obj->camX, obj->camY);
@@ -505,44 +526,8 @@ void room_update(struct Room *obj)
             else if (obj->drawnInFront == 2)
                 obj->back->sprite->depth--;
         }
-        if (obj->front->standingOn != -1)
-        {
-            linked = obj->entries[obj->front->standingOn];
-            lvl = (u8)(linked->sprite->priority.bits.prio1 > linked->sprite->priority.bits.prio0
-                           ? linked->sprite->priority.bits.prio0
-                           : linked->sprite->priority.bits.prio1);
-            if (lvl < obj->front->sprite->priority.bits.prio0)
-                obj->front->sprite->priority.bits.prio0 = lvl;
-            if (lvl < obj->front->sprite->priority.bits.prio1)
-                obj->front->sprite->priority.bits.prio1 = lvl;
-            if (lvl < obj->front->u.bro.attached->priority.bits.prio0)
-                obj->front->u.bro.attached->priority.bits.prio0 = lvl;
-            if (lvl < obj->front->u.bro.attached->priority.bits.prio1)
-                obj->front->u.bro.attached->priority.bits.prio1 = lvl;
-            if (obj->front->sprite->depth >= linked->sprite->depth)
-                obj->front->sprite->depth = linked->sprite->depth - 1;
-            if (obj->front->u.bro.attached->depth >= linked->sprite->depth)
-                obj->front->u.bro.attached->depth = linked->sprite->depth - 1;
-        }
-        if (obj->back->standingOn != -1)
-        {
-            linked = obj->entries[obj->back->standingOn];
-            lvl = (u8)(linked->sprite->priority.bits.prio1 > linked->sprite->priority.bits.prio0
-                           ? linked->sprite->priority.bits.prio0
-                           : linked->sprite->priority.bits.prio1);
-            if (lvl < obj->back->sprite->priority.bits.prio0)
-                obj->back->sprite->priority.bits.prio0 = lvl;
-            if (lvl < obj->back->sprite->priority.bits.prio1)
-                obj->back->sprite->priority.bits.prio1 = lvl;
-            if (lvl < obj->back->u.bro.attached->priority.bits.prio0)
-                obj->back->u.bro.attached->priority.bits.prio0 = lvl;
-            if (lvl < obj->back->u.bro.attached->priority.bits.prio1)
-                obj->back->u.bro.attached->priority.bits.prio1 = lvl;
-            if (obj->back->sprite->depth >= linked->sprite->depth)
-                obj->back->sprite->depth = linked->sprite->depth - 1;
-            if (obj->back->u.bro.attached->depth >= linked->sprite->depth)
-                obj->back->u.bro.attached->depth = linked->sprite->depth - 1;
-        }
+        BRO_DRAW_ABOVE_SUPPORT(obj, obj->front)
+        BRO_DRAW_ABOVE_SUPPORT(obj, obj->back)
         if ((a = obj->front->posY) / 256 < (b = obj->back->posY) / 256 ||
             (a / 256 == b / 256 && obj->drawnInFront == 2))
         {
@@ -576,10 +561,11 @@ void room_update(struct Room *obj)
     }
 }
 
-/* Takes a copy of the game's variables and of the room's flags that go with them. */
+/* Takes a copy of the game's variables and of the room's flags that go with them. BUG: it copies four bytes
+ * too many, past the end of the block. */
 void room_save_backup(struct Room *obj)
 {
-    CpuCopy32(gSaveData, (u8 *)obj->backup + 4, 0x574);
+    CpuCopy32(gSaveData, obj->backup->vars, sizeof(struct RoomBackup));
     obj->backup->maySwitch = obj->maySwitch;
     obj->backup->playerSteers = obj->playerSteers;
     obj->backup->leader = obj->leader;
@@ -593,7 +579,7 @@ void room_save_backup(struct Room *obj)
 /* Goes back to the copy room_save_backup took. */
 void room_restore_backup(struct Room *obj)
 {
-    CpuCopy32((u8 *)obj->backup + 4, gSaveData, 0x574);
+    CpuCopy32(obj->backup->vars, gSaveData, sizeof(struct RoomBackup));
     obj->maySwitch = obj->backup->maySwitch;
     obj->playerSteers = obj->backup->playerSteers;
     obj->leader = obj->backup->leader;

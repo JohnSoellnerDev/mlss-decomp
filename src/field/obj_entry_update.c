@@ -322,10 +322,10 @@ void room_run_triggers(struct Task *task)
             switch (obj->fadeMode)
             {
             case 2:
-                gSys.palMask &= ~((obj->unkF6 << 16) | obj->unkF4);
+                gSys.palMask &= ~((obj->fadedObjPalettes << 16) | obj->fadedBgPalettes);
             case 1:
-                obj->unkF6 = 0;
-                obj->unkF4 = 0;
+                obj->fadedObjPalettes = 0;
+                obj->fadedBgPalettes = 0;
             }
             obj->fadeMode = 0;
         }

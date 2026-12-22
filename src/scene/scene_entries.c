@@ -1,4 +1,4 @@
-/* Builds a scene object's entries from its object definition and block table. */
+/* Makes the objects of a room: the ones of its object list and the blocks of its map. */
 
 #include "global.h"
 #include "field/hit_block.h"
@@ -13,37 +13,30 @@
 #include "globals.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
+#include "struct/water_shot.h"
 
-// Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
-// and copies it into the palette buffer unless `noCopy`; `slot` -1 takes any free slot.
-// Writes the mask of the slots used to *slotMask.
+extern const u8 gHeapTagBro[];
+extern const u8 gHeapTagFieldChar[];
+extern const u8 gHeapTagBoard[];
+extern const u8 gHeapTagEnemy[];
+extern const u8 gHeapTagBarrel[];
+extern const u8 gHeapTagRock[];
+extern const u8 gHeapTagFieldScreenObj[];
+extern const u8 gHeapTagBlock[];
+extern const u8 gHeapTagWaterShot[];
 
-typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
-
-extern const u8 gHeapTagItemKind0[];
-extern const u8 gHeapTagItemKind1[];
-extern const u8 gHeapTagItemKind2[];
-extern const u8 gSceneObjKind3Tag[];
-extern const u8 gSceneObjKind4Tag[];
-extern const u8 gSceneObjKind5Tag[];
-extern const u8 gSceneObjKind6Tag[];
-extern const u8 gSceneObjKind7Tag[];
-extern const u8 gSceneObjItemTag[];
-
-// Creates the scene's entries from object definition `def`. Kind 0 are the bros (entries
-// 0 and 1, each with its slot in slots20C); kinds 1-7 are allocated by kind, and since
-// the definition lists each kind together, first<k>/count<k> record where each kind's
-// run starts and how long it is. Then marks the leading bro (leader), notes the
-// first entry of kinds 1-3 and their total, and allocates the 8 slot objects.
+/* Makes the objects of object list `def`. The list has the objects of one type next to each other, so the
+ * room notes where each type starts and how many it has. Entries 0 and 1 are the bros. A rock that was
+ * broken before is not there any more. */
 void room_build_entries(struct Room *obj, u32 def)
 {
     s32 index;
     s32 slot;
     u8 kind;
-    u32 firstTarget;
+    u32 firstWalker;
     struct FieldObj *entry;
 
-    bank_byte1_high(def, &obj->entryCount);
+    room_objs_count(def, &obj->entryCount);
     obj->charStart = 0;
     obj->charCount = 0;
     obj->enemyStart = 0;
@@ -61,11 +54,11 @@ void room_build_entries(struct Room *obj, u32 def)
 
     for (index = 0; index < obj->entryCount; index++)
     {
-        kind = object_def_mode(def, index);
+        kind = room_objs_type(def, index);
         switch (kind)
         {
-        case 0:
-            entry = bro_init(heap_new(sizeof(struct FieldObj), 1, gHeapTagItemKind0, 1), def, index);
+        case FIELD_OBJ_BRO:
+            entry = bro_init(heap_new(sizeof(struct FieldObj), 1, gHeapTagBro, 1), def, index);
             if (obj->underwater)
                 obj_set_speeds(entry, 0x100, 0x100, 0xD2, 0xD);
             else
@@ -73,36 +66,36 @@ void room_build_entries(struct Room *obj, u32 def)
             entry->u.bro.button = &obj->buttons[index];
             obj->entries[index] = entry;
             break;
-        case 1:
-            obj->entries[index] = obj_init(heap_new(0x33C, 1, gHeapTagItemKind1, 1), def, index);
+        case FIELD_OBJ_CHAR:
+            obj->entries[index] = obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagFieldChar, 1), def, index);
             if (obj->charStart == 0)
                 obj->charStart = index;
             obj->charCount++;
             break;
-        case 2:
-            obj->entries[index] = obj_init(heap_new(0x33C, 1, gHeapTagItemKind2, 1), def, index);
+        case FIELD_OBJ_BOARD:
+            obj->entries[index] = obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagBoard, 1), def, index);
             if (obj->boardStart == 0)
                 obj->boardStart = index;
             obj->boardCount++;
             break;
-        case 3:
-            obj->entries[index] = enemy_init(heap_new(0x348, 1, gSceneObjKind3Tag, 1), def, index);
+        case FIELD_OBJ_ENEMY:
+            obj->entries[index] =
+                enemy_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjEnemy), 1, gHeapTagEnemy, 1), def, index);
             if (obj->entries[index]->u.enemy.body != NULL)
                 obj->entries[index]->u.enemy.body->index = index;
             if (obj->enemyStart == 0)
                 obj->enemyStart = index;
             obj->enemyCount++;
             break;
-        case 4:
-            obj->entries[index] = obj_init(heap_new(0x33C, 1, gSceneObjKind4Tag, 1), def, index);
+        case FIELD_OBJ_BARREL:
+            obj->entries[index] = obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagBarrel, 1), def, index);
             if (obj->barrelStart == 0)
                 obj->barrelStart = index;
             obj->barrelCount++;
             break;
-        case 5:
-            entry = obj_init(heap_new(0x33C, 1, gSceneObjKind5Tag, 1), def, index);
-            // Its story flag (0x1160 + id) set: start with these bits cleared.
-            if (test_flag(gSaveData->roomFlags, NULL, entry->defWord1.bits.flagId + 0x1160) == 1)
+        case FIELD_OBJ_ROCK:
+            entry = obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagRock, 1), def, index);
+            if (test_flag(gSaveData->roomFlags, NULL, FLAG_ROCK_BROKEN(entry->defWord1.bits.flagId)) == 1)
             {
                 entry->active = 0;
                 entry->visible = 0;
@@ -113,14 +106,16 @@ void room_build_entries(struct Room *obj, u32 def)
                 obj->rockStart = index;
             obj->rockCount++;
             break;
-        case 6:
-            obj->entries[index] = overlay_obj_init(heap_new(0x33C, 1, gSceneObjKind6Tag, 1), def, index);
+        case FIELD_OBJ_SCREEN:
+            obj->entries[index] =
+                overlay_obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagFieldScreenObj, 1), def, index);
             if (obj->screenStart == 0)
                 obj->screenStart = index;
             obj->screenCount++;
             break;
-        case 7:
-            obj->entries[index] = block_init(heap_new(0x350, 1, gSceneObjKind7Tag, 1), def, index);
+        case FIELD_OBJ_BLOCK:
+            obj->entries[index] =
+                block_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjBlock), 1, gHeapTagBlock, 1), def, index);
             if (obj->blockStart == 0)
                 obj->blockStart = index;
             obj->blockCount++;
@@ -135,28 +130,25 @@ void room_build_entries(struct Room *obj, u32 def)
     }
 
     obj->entries[obj->leader]->u.bro.leads = 1;
-    firstTarget = obj->charStart;
-    if (firstTarget == 0)
+    firstWalker = obj->charStart;
+    if (firstWalker == 0)
     {
-        firstTarget = obj->boardStart;
-        if (firstTarget == 0)
-            firstTarget = obj->enemyStart;
+        firstWalker = obj->boardStart;
+        if (firstWalker == 0)
+            firstWalker = obj->enemyStart;
     }
-    obj->walkerStart = firstTarget;
+    obj->walkerStart = firstWalker;
     obj->walkerCount = obj->charCount + obj->boardCount + obj->enemyCount;
 
-    for (slot = 0; slot < 8; slot++)
-        obj->shots[slot] = shot_init(heap_new(0x4C, 1, gSceneObjItemTag, 1), slot);
+    for (slot = 0; slot < ROOM_SHOTS; slot++)
+        obj->shots[slot] = shot_init(heap_new(sizeof(struct WaterShot), 1, gHeapTagWaterShot, 1), slot);
 }
 
-extern const u8 gTagSblk[];
+extern const u8 gHeapTagMapBlock[];
 
-/*
- * Fills the object's entries from its block table: the header holds the block count, the first
- * block id and the offset back to the 8-byte block entries. Object blocks (type 0, 0x20 or 0x40,
- * with or without 0x10) each become a sub-object in entries[]; hit blocks (0xA0 and 0xC0, solid
- * unless 0xA0) go in hits[], blocked while their story flag (0x1360 + block id) is set.
- */
+/* Makes the blocks of the map and notes the places where beans are buried. The table starts with its entries
+ * (8 bytes each); its address points behind them, to the number of entries, the number of the first one and
+ * the way back to it. */
 void room_build_blocks(struct Room *room)
 {
     u8 *header;
@@ -181,7 +173,9 @@ void room_build_blocks(struct Room *room)
         case 0:
         case 0x20:
         case 0x40:
-            item = block_init_from_map(heap_new(0x350, 1, gTagSblk, 1), block, blockId, -1, -1);
+            item =
+                block_init_from_map(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjBlock), 1, gHeapTagMapBlock, 1),
+                                    block, blockId, -1, -1);
             if ((type & 0x10) && item->u.block.hittable)
                 item->visible = 0;
             item->index = room->entryCount;
@@ -195,7 +189,7 @@ void room_build_blocks(struct Room *room)
         case 0xC0:
             room->beanSpots[room->beanSpotCount].hidden = type != 0xA0;
             room->beanSpots[room->beanSpotCount].dug =
-                test_flag(gSaveData->roomFlags, NULL, blockId + 0x1360);
+                test_flag(gSaveData->roomFlags, NULL, FLAG_BLOCK_HIT(blockId));
             room->beanSpots[room->beanSpotCount].tileX = block[1];
             room->beanSpots[room->beanSpotCount].tileY = block[2];
             room->beanSpots[room->beanSpotCount].tileZ = tag =

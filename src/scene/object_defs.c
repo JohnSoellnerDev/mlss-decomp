@@ -1,4 +1,4 @@
-/* Lookups in the object definition banks: start positions, box limits and modes. */
+/* The ROM's lists of the objects, zones and blocks of a room. */
 
 #include "global.h"
 #include "field/obj_flags.h"
@@ -6,13 +6,16 @@
 #include "globals.h"
 #include "struct/field_obj.h"
 
+/* The second bodies of enemies: 9 bytes each (sprite, box, box with the map, shadow), a zero sprite ends them */
 extern const u8 gTeeheeValleyRodsAndOrbsAnim[];
+#define ENEMY_BODY_DEFS (gTeeheeValleyRodsAndOrbsAnim + 0x15E1E)
+#define ENEMY_BODY_DEF_SIZE 9
 
-/* Fill an object from entry `index` of object definition `def`: its start position (each axis is a 4.8
- * fixed-point value: 11 bits of tile and 5 of fraction, with a sign bit), its flags and its layer count. */
-struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
+/* Sets up an object from entry `index` of a room's list. Each axis of its place is a tile and a signed 5-bit
+ * offset in pixels. */
+struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
 {
-    u8 *table_hdr;
+    u8 *list;
     u8 *entry;
     s32 frac_x;
     s32 frac_y;
@@ -23,8 +26,8 @@ struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
     u32 enabled;
     u32 v;
 
-    table_hdr = *(gRecordPtrTable + def);
-    entry = table_hdr - ((table_hdr[7] << 8) | table_hdr[6]) + index * 20;
+    list = *(gRoomObjLists + objList);
+    entry = ROOM_OBJS_DEFS(list) + index * OBJ_DEF_SIZE;
     frac_x = entry[3] & 0x1F;
     x = ((entry[0] << 4) + ((entry[3] & 0x10) ? (frac_x | ~0x1F) : frac_x)) << 8;
     frac_y = entry[4] & 0x1F;
@@ -72,14 +75,13 @@ struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
     return obj;
 }
 
-/* Sets obj up from definition entry `index` (9 bytes per entry in the table): six box limits in
-   bytes 2-7 (each << 8), and the layer count in byte 0x12 (0 means one layer, not overlaid).
-   The flags and values that don't come from the table are copied from `source`. */
-void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *obj)
+/* Sets up the second body of the enemy `source` from entry `index` of the body table; what is not there
+ * comes from the enemy. */
+void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj)
 {
     const u8 *entry;
 
-    entry = gTeeheeValleyRodsAndOrbsAnim + 0x15E1E + index * 9;
+    entry = ENEMY_BODY_DEFS + index * ENEMY_BODY_DEF_SIZE;
     obj->active = 0;
     obj->visible = 0;
     obj->tileBoxWidth = entry[5] << 8;
@@ -122,40 +124,38 @@ void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *ob
     obj->interacts = source->interacts;
 }
 
-extern struct RoomZoneTable *const gEffectArgTable[];
-extern u8 *const gSceneObjDataPtrTable[];
+extern struct RoomZoneTable *const gRoomZoneTables[];
+extern u8 *const gRoomBlockTables[];
 
-/* Looks up the object's def key (the halfword at its record's table, indexed by the object's byte
-   0x222) in the 9-byte rows of gTeeheeValleyRodsAndOrbsAnim from 0x15E1E, up to a zero row. Returns
-   1 with the row number in *index when the key is found, 0 otherwise. */
-u8 find_def_index(u16 bank, u8 *index, struct FieldObj *obj)
+/* Looks for a second body for the enemy's sprite. Returns 1 and its number in the body table when it has
+ * one. */
+u8 enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj)
 {
     u8 *header;
-    u8 *base;
+    u8 *sprites;
     u8 *entry;
-    u16 key;
-    u16 cur;
+    u16 sprite;
+    u16 bodySprite;
 
-    header = *(gRecordPtrTable + bank);
-    base = header - ((header[3] << 8) | header[2]);
-    entry = (u8 *)(gTeeheeValleyRodsAndOrbsAnim + 0x15E1E);
-    key = *(u16 *)(base + obj->spriteKindIndex * 2);
-    cur = entry[1] << 8 | entry[0];
-    for (*index = 0; cur != 0; (*index)++)
+    header = *(gRoomObjLists + objList);
+    sprites = ROOM_OBJS_SPRITES(header);
+    entry = (u8 *)(ENEMY_BODY_DEFS);
+    sprite = *(u16 *)(sprites + obj->spriteKindIndex * 2);
+    bodySprite = entry[1] << 8 | entry[0];
+    for (*index = 0; bodySprite != 0; (*index)++)
     {
-        if (cur == key)
+        if (bodySprite == sprite)
         {
             return 1;
         }
-        entry += 9;
-        cur = entry[1] << 8 | entry[0];
+        entry += ENEMY_BODY_DEF_SIZE;
+        bodySprite = entry[1] << 8 | entry[0];
     }
     return 0;
 }
 
-/* Returns the mode (bits 3-5 of byte 0x12) of object definition `index` in record bank `bank`. Indices 0 and 1
-   are reserved and have mode 0. The bank header holds the offset back to its table of 20-byte definitions. */
-u32 object_def_mode(u16 bank, u8 index)
+/* The enum FieldObjType of entry `index` of a room's list; the first two are the bros. */
+u32 room_objs_type(u16 objList, u8 index)
 {
     u8 *header;
     u8 *defs;
@@ -163,52 +163,46 @@ u32 object_def_mode(u16 bank, u8 index)
 
     if (index <= 1)
     {
-        return 0;
+        return FIELD_OBJ_BRO;
     }
-    header = *(gRecordPtrTable + bank);
-    defs = header - ((header[7] << 8) | header[6]);
-    def = defs + index * 20;
+    header = *(gRoomObjLists + objList);
+    defs = ROOM_OBJS_DEFS(header);
+    def = defs + index * OBJ_DEF_SIZE;
     return (def[0x12] >> 3) & 7;
 }
 
-/* Looks up record bank `bank`: stores its 5-bit count (header bits 11-15, the top of byte 1) in *out
-   and returns it. */
-u8 bank_byte1_high(u16 bank, u8 *out)
+u8 room_objs_count(u16 objList, u8 *count)
 {
-    u8 *header = *(gRecordPtrTable + bank);
+    u8 *header = *(gRoomObjLists + objList);
 
-    *out = header[1] >> 3;
-    return *out;
+    *count = header[1] >> 3;
+    return *count;
 }
 
-/* Looks up record bank `bank`: stores its 5-bit count (header bits 6-10) in *count and returns the
- * start of the bank's data, which the header's 16-bit offset (bytes 4-5) points back from. */
-u8 *bank_data_5bit(u16 bank, u8 *count)
+/* The palettes the objects of a list need, and how many. */
+u8 *room_objs_palettes(u16 objList, u8 *count)
 {
-    u8 *header = *(gRecordPtrTable + bank);
+    u8 *header = *(gRoomObjLists + objList);
 
     *count = ((header[1] << 2) | (header[0] >> 6)) & 0x1F;
-    return header - ((header[5] << 8) | header[4]);
+    return ROOM_OBJS_PALETTES(header);
 }
 
-/* Looks up record bank `bank`: stores its 6-bit count (header bits 0-5) in *count and returns the
- * start of the bank's data, which the header's 16-bit offset (bytes 2-3) points back from. */
-u8 *bank_data_6bit(u16 bank, u8 *count)
+/* The sprites the objects of a list need, and how many. */
+u8 *room_objs_sprites(u16 objList, u8 *count)
 {
-    u8 *header = *(gRecordPtrTable + bank);
+    u8 *header = *(gRoomObjLists + objList);
 
     *count = header[0] & 0x3F;
-    return header - ((header[3] << 8) | header[2]);
+    return ROOM_OBJS_SPRITES(header);
 }
 
-/* The room zones numbered index */
-struct RoomZoneTable *table_083d8e28(u16 index)
+struct RoomZoneTable *get_room_zones(u16 index)
 {
-    return *(gEffectArgTable + index);
+    return *(gRoomZoneTables + index);
 }
 
-/* The room's blocks numbered index */
-u8 *table_085213d0(u16 index)
+u8 *get_room_blocks(u16 index)
 {
-    return *(gSceneObjDataPtrTable + index);
+    return *(gRoomBlockTables + index);
 }

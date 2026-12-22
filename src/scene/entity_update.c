@@ -1,5 +1,5 @@
-/* Entity update for a scene object: per-entity steps, collision masks, the key test and the
- * button-sequence check. */
+/* What happens to the objects of a room each frame, which bros touch an object, and the keys a room looks
+ * at. */
 
 #include "global.h"
 #include "field/obj_child_forward.h"
@@ -14,13 +14,12 @@
 #include "struct/room.h"
 #include "struct/sprite.h"
 
-extern const u16 gKonamiCodeKeys[];
-// Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
-// and copies it into the palette buffer unless `noCopy`; `slot` -1 takes any free slot.
-// Writes the mask of the slots used to *slotMask.
+#define KONAMI_CODE_LENGTH 10
 
-typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
+extern const u16 gKonamiCodeKeys[KONAMI_CODE_LENGTH];
 
+/* Lets every person, sign and enemy look at what it touches: the bros first, as far as they can be touched
+ * in the state they are in, then the other objects. Broken barrels and rocks vanish. */
 void room_step_contacts(struct Room *obj)
 {
     s32 first;
@@ -34,22 +33,14 @@ void room_step_contacts(struct Room *obj)
             if (!obj->changingPlaces)
             {
                 if (obj->pairMove != PAIR_MOVE_UNDERGROUND)
-                {
-                    struct FieldObj *e = *slot;
-                    OBJ_CALL(e, resolveContacts, &obj->entries[obj->leader], 1, 0);
-                }
+                    OBJ_CALL(*slot, resolveContacts, &obj->entries[obj->leader], 1, 0);
                 if ((!obj->together) || (obj->pairMove == PAIR_MOVE_UNDERGROUND))
                 {
-                    struct FieldObj *e = *slot;
-                    u32 active;
-
-                    OBJ_CALL(e, resolveContacts, &obj->entries[(active = obj->leader) ^ 1], 1, 0);
+                    OBJ_CALL(*slot, resolveContacts, &obj->entries[obj->leader ^ 1], 1, 0);
                 }
             }
-            {
-                struct FieldObj *e = *slot++;
-                OBJ_CALL(e, resolveContacts, &obj->entries[2], obj->entryCount - 2, 0);
-            }
+            OBJ_CALL(*slot, resolveContacts, &obj->entries[2], obj->entryCount - 2, 0);
+            slot++;
         }
     }
     if (obj->boardStart != 0)
@@ -62,8 +53,7 @@ void room_step_contacts(struct Room *obj)
             u32 count;
             if (obj->pairMove == PAIR_MOVE_UNDERGROUND)
             {
-                struct FieldObj *e = *slot;
-                OBJ_CALL(e, resolveContacts, obj->entries, 1, 0);
+                OBJ_CALL(*slot, resolveContacts, obj->entries, 1, 0);
                 sel = 2;
                 count = obj->entryCount - 2;
             }
@@ -72,10 +62,7 @@ void room_step_contacts(struct Room *obj)
                 sel = 0;
                 count = obj->entryCount;
             }
-            {
-                struct FieldObj *e = *slot;
-                OBJ_CALL(e, resolveContacts, &obj->entries[sel], count, 0);
-            }
+            OBJ_CALL(*slot, resolveContacts, &obj->entries[sel], count, 0);
             remaining--;
             slot++;
         }
@@ -98,10 +85,7 @@ void room_step_contacts(struct Room *obj)
                 sel = 2;
                 count = obj->entryCount - 2;
             }
-            {
-                struct FieldObj *e = *slot;
-                OBJ_CALL(e, resolveContacts, &obj->entries[sel], count, 0);
-            }
+            OBJ_CALL(*slot, resolveContacts, &obj->entries[sel], count, 0);
             enemy_end_blink(*slot);
             remaining--;
             slot++;
@@ -141,9 +125,7 @@ void room_step_contacts(struct Room *obj)
     }
 }
 
-// Updates every entity from the first one of the first non-empty group (P, A, C, B1, B2, E; group D
-// is not checked) to the end of obj->entries: advances its motion, calls its class's two update
-// methods (+0x68, then +0x70 with the entity list) and updates its state.
+/* Moves everything in the room but the bros, from the first object of any kind on. */
 void room_step_entries(struct Room *obj)
 {
     s32 first;
@@ -172,15 +154,8 @@ void room_step_entries(struct Room *obj)
         while (remaining != 0)
         {
             obj_check_move_end(*slot);
-            {
-                /* virtual call: the method gets the entity adjusted by viewOff */
-                struct FieldObj *ent = *slot;
-                OBJ_CALL(ent, stopAtTiles);
-            }
-            {
-                struct FieldObj *ent = *slot;
-                OBJ_CALL(ent, updateDepth, obj->entries, 0);
-            }
+            OBJ_CALL(*slot, stopAtTiles);
+            OBJ_CALL(*slot, updateDepth, obj->entries, 0);
             obj_update_action(*slot);
             remaining--;
             slot++;
@@ -188,9 +163,7 @@ void room_step_entries(struct Room *obj)
     }
 }
 
-/* Returns a 2-bit mask of which of the owner's first two entries overlap entry idx in the
- * box sense: bit k is set when entries[k]'s x extent, y extent and depth (with its depthDelta
- * applied) all overlap the subject's. Used as a quick "who is this touching" test. */
+/* Which bros' boxes overlap that of object `idx`: bit 0 for Mario, bit 1 for Luigi. */
 u32 room_bros_touching(struct Room *room, u32 idx)
 {
     struct FieldObj *subject;
@@ -330,35 +303,34 @@ u8 room_test_keys(struct Room *room, u32 which)
     return 0;
 }
 
-/* Advances the button-sequence check (a cheat code: 10 presses) by this frame's key press. Each correct
- * press restarts a 30-frame window (seqTimer); a wrong key or a timeout resets the sequence. Returns 1
- * when the whole sequence was entered in time, else 0. */
+/* Follows the Konami code: up to half a second between the keys, then it starts over. Returns 1 when it is
+ * complete; nothing in the game uses that. */
 u32 room_step_konami_code(struct Room *obj)
 {
     if (gSys.keys[0].pressed != 0)
     {
-        if (gSys.keys[0].pressed == gKonamiCodeKeys[obj->seqIndex])
+        if (gSys.keys[0].pressed == gKonamiCodeKeys[obj->konamiPos])
         {
-            obj->seqIndex++;
-            if ((u8)obj->seqIndex == 10)
+            obj->konamiPos++;
+            if ((u8)obj->konamiPos == KONAMI_CODE_LENGTH)
             {
-                obj->seqIndex = 0;
-                obj->seqTimer = 0xFFFF;
+                obj->konamiPos = 0;
+                obj->konamiTimer = -1;
                 return 1;
             }
-            obj->seqTimer = 0x1E;
+            obj->konamiTimer = 30;
         }
         else
         {
-            obj->seqIndex = 0;
-            obj->seqTimer = 0xFFFF;
+            obj->konamiPos = 0;
+            obj->konamiTimer = -1;
         }
     }
-    obj->seqTimer--;
-    if ((s16)obj->seqTimer <= 0)
+    obj->konamiTimer--;
+    if ((s16)obj->konamiTimer <= 0)
     {
-        obj->seqIndex = 0;
-        obj->seqTimer = 0xFFFF;
+        obj->konamiPos = 0;
+        obj->konamiTimer = -1;
     }
     return 0;
 }

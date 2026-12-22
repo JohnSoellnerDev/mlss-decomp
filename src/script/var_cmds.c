@@ -2004,9 +2004,9 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case 134:
         return set_entity_mode_and_link(owner, ent, thread, args);
     case 135:
-        return cmd_reinit_object_tiles(owner, thread, (struct ReinitBlock *)args);
+        return cmd_change_room_cells(owner, thread, (struct ChangeRoomArgs *)args);
     case 136:
-        return cmd_reinit_object(owner, thread, (struct ReinitBlock *)args);
+        return cmd_change_room(owner, thread, (struct ChangeRoomArgs *)args);
     case 137:
         return cmd_scroll_camera(owner, thread, args);
     case 138:

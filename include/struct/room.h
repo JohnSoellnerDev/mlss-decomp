@@ -116,6 +116,57 @@ enum RoomPhase
     ROOM_SWITCH_ROOM /* the other bro takes the lead in the room he was left in */
 };
 
+/* How far the room is loaded (Room.task.state). A new room starts with the first step, the way back from a minigame
+ * with ROOM_LOAD_TEXT and from other screens with ROOM_LOAD_FADER. */
+enum RoomStep
+{
+    ROOM_LOAD_OBJECTS,
+    ROOM_LOAD_TEXT,
+    ROOM_LOAD_FADER,
+    ROOM_LOAD_MAP,
+    ROOM_WAIT_MAP,
+    ROOM_LOAD_SHARED_TILES,
+    ROOM_LOAD_SHARED_TILE_MAPS,
+    ROOM_LOAD_TILES,
+    ROOM_LOAD_TILE_MAPS,
+    ROOM_LOAD_PALETTES,
+    ROOM_CREATE_SPRITES,
+    ROOM_LOAD_SCRIPT_TEXT,
+    ROOM_WAIT_UNPACKING,
+    ROOM_FINISH_LOADING,
+    ROOM_FADE_IN,
+    ROOM_RUN
+};
+
+/* How the picture of the room comes and goes (Room.fadeMode) */
+enum RoomFade
+{
+    FADE_NONE,
+    FADE_IN,
+    FADE_OUT,
+    FADE_RINGS_CLOSE, /* the ring wipes */
+    FADE_RINGS_OPEN,
+    FADE_RINGS_CLOSE_2,
+    FADE_CIRCLE_OPEN, /* a circle around a point */
+    FADE_CIRCLE_CLOSE
+};
+
+/* The minigames a script can start (Room.minigame, minigame_start) */
+#define NO_MINIGAME (-1)
+#define ROOM_SHOTS 8
+#define ROOM_POPUPS 4
+
+#define NO_BRO_LEFT 0x1F /* Room.leftBro */
+
+/* Room.enterZ: a height, or one of these */
+#define ENTER_ON_FLOOR (-1)
+#define ENTER_ON_UPPER_FLOOR (-2)
+
+/* Room.enterMusic: a song, 0 to stop the music, or one of these */
+#define ENTER_MUSIC_OF_ROOM (-1) /* starts anew */
+#define ENTER_MUSIC_UNCHANGED (-2)
+#define ENTER_MUSIC_IF_OTHER (-3) /* that of the room; goes on if it is playing already */
+
 /* A sprite that shows for a moment what a bro got, and its place on the map */
 struct RoomPopup
 {
@@ -132,7 +183,7 @@ struct RoomGfx
     u8 *tileMaps[12];
     struct UnpackJob *roomTiles[64];
     u8 *roomTileMaps[64];
-    struct RoomPopup popups[4];
+    struct RoomPopup popups[ROOM_POPUPS];
     u8 message[0x44]; /* the text that names an item from a block */
 };
 
@@ -147,7 +198,7 @@ struct RoomBackup
     u8 together : 1;
     u8 switching : 1;
     u8 joinsOnLeave : 1;
-    u8 vars[0x570];
+    u32 vars[0x570 / 4];
 };
 
 /* The room object: the field's manager for the current room. It holds the room's field objects
@@ -160,9 +211,9 @@ struct Room
     struct RoomBackup *backup;
     u16 *palettes; /* copy of the 16 BG and the 16 OBJ palettes */
     struct FieldObj *entries[32]; /* the room's field objects (bros, items, enemies, entities) */
-    struct WaterShot *shots[8]; /* the water the bros spit out */
-    u16 *idTable;
-    u16 *resList;
+    struct WaterShot *shots[ROOM_SHOTS]; /* the water the bros spit out */
+    u16 *spriteList;
+    u16 *paletteList;
     struct KeyRecord *keys; /* &gSys.keys[1] */
     const struct AreaEntry *area;
     struct RoomZoneTable *zoneTable;
@@ -171,8 +222,8 @@ struct Room
     struct RoomExit *exit; /* the one the bros take */
     struct RoomZone *zones[2]; /* the zone each bro (front, back) stands in */
     u32 dirtyMask;
-    u16 unkF4;
-    u16 unkF6;
+    u16 fadedBgPalettes;
+    u16 fadedObjPalettes;
     /* 0xF8 */
     u8 callbacksPending : 1; /* see sprites_free */
     u8 fromSave : 1; /* made from the save image */
@@ -200,8 +251,8 @@ struct Room
     u16 restoresVolume : 1; /* the music was turned down for a menu */
     u16 messageAtBottom : 1;
     u16 messageDue : 1;
-    u16 fadeMode : 4; /* room_fade_running */
-    s32 waveMode : 4;
+    u16 fadeMode : 4; /* enum RoomFade, the last one started */
+    s32 waveMode : 4; /* 0: the map waves (room_start_waves), -1: it does not */
     u16 restoresColour9 : 1;
     u16 unkFD_4 : 4;
     u16 savedColour9; /* colour 9 of BG palette 15 while a fade uses it */
@@ -209,8 +260,8 @@ struct Room
     struct WipeCircle circleWipe; /* the fade modes 6 and 7 (room_start_circle_wipe) */
     s8 messageDelay; /* frames until the message window opens */
     u8 entryCount;
-    u8 idCount;
-    u8 resCount;
+    u8 spriteCount;
+    u8 paletteCount;
     /* entries[] is sorted by enum FieldObjType: index of the first one of each kind (0: none) and how many */
     u8 charStart;
     u8 charCount;
@@ -236,14 +287,14 @@ struct Room
     u16 savedSwapRightLeft : 1;
     u16 unk122;
     u16 room; /* room id (enemy_motion picks per-room edge rules by it: 0x81, 0x83, 0x157, ...) */
-    u16 recordSet; /* of AreaEntry */
+    u16 objList; /* of AreaEntry */
     u16 fadeColour; /* the backdrop while the room is faded out */
     u8 phase; /* enum RoomPhase */
-    s8 minigame;
+    s8 minigame; /* to start, NO_MINIGAME */
     /* 0x12C */
     s8 opensSaveMenu : 1;
     s8 opensMap : 1;
-    s8 menuId : 6; /* the menu to open next, -2: none */
+    s8 menuId : 6; /* the menu to open next, NO_MENU */
     /* 0x12D */
     u8 opensShop : 1;
     u8 shopBuying : 1;
@@ -257,10 +308,10 @@ struct Room
     struct BeanSpot beanSpots[16];
     u8 beanSpotCount;
     u8 filler1F5;
-    u16 seqTimer;
-    s8 seqIndex;
+    u16 konamiTimer;
+    s8 konamiPos;
     u8 filler1F9;
-    u16 timer1FA;
+    u16 savedVolume;
     struct RingWipe *ringWipe; /* fade modes 3-5 */
     struct FieldObj *front; /* the bro who leads */
     struct FieldObj *back; /* the one who follows */
@@ -397,7 +448,7 @@ struct Room
     s32 exitOffsetX; /* how far into the exit the bro is */
     s32 exitOffsetY;
     /* 0x2D8: the bro who was left behind in another room */
-    u8 leftBro : 5; /* 0x1F: none */
+    u8 leftBro : 5; /* index, NO_BRO_LEFT */
     u32 leftBroDir : 3;
     u8 filler2D9;
     u16 leftBroRoom;
@@ -411,7 +462,7 @@ struct Room
     u16 scrollToX;
     u16 scrollToY;
     u8 filler2F6[0x2F8 - 0x2F6];
-    u16 unk2F8;
+    u16 scrollUnused;
     u16 scrollTime;
     u16 scrollDuration;
     u8 scrollAngle;
@@ -425,6 +476,26 @@ struct Room
     struct FieldScript *script; /* runs all threads but the side thread */
     struct FieldScript *sideScript; /* runs the side thread */
 };
+
+/* Which part of the game runs (gRunningScreen) */
+enum RunningScreen
+{
+    SCREEN_ROOM,
+    SCREEN_BATTLE,
+    SCREEN_MENU
+};
+
+/* Frees a part of the room with its destructor; DESTROY_AND_CLEAR also forgets it. */
+#define DESTROY(part, destroy) \
+    if ((part) != NULL)        \
+        destroy((part), 3);
+
+#define DESTROY_AND_CLEAR(part, destroy) \
+    if ((part) != NULL)                  \
+    {                                    \
+        destroy((part), 3);              \
+        (part) = NULL;                   \
+    }
 
 static inline struct FieldObj *room_entry(struct Room *room, s32 index)
 {

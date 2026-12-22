@@ -27,8 +27,8 @@ void room_set_battle(struct Room *obj, s32 idArg, u8 index, s32 bodyArg, u32 sta
                      u32 staysAfterWin, u32 staysAfterFlight, u32 mayLose, u32 bro);
 void room_start_battle(struct Room *obj);
 void room_take_exit(struct Room *obj);
-void room_change_to(struct Room *obj, u16 id, s32 flag, u8 dir, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v,
-                    ByteArg f);
+void room_change_room(struct Room *obj, u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOffset,
+                      s32 script, s8 music, ByteArg leavesBro);
 void room_start_game_over(struct Room *obj);
 void room_place_bros(struct Room *obj);
 void camera_jump_to_entry(struct Room *obj, s32 idx, u32 snap);

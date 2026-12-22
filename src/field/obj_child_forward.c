@@ -19,14 +19,14 @@
 #include "field/obj_settle_on_tiles.h"
 #include "globals.h"
 
-extern const u8 gObjInitChildTag[];
+extern const u8 gHeapTagEnemyBody[];
 extern const u8 gFacingTable[];
 
 /* Places the shot's sprite on the screen. */
-void shot_place_sprite(struct WaterShot *obj, u16 camX, u16 camY)
+void shot_place_sprite(struct WaterShot *obj, s16 camX, s16 camY)
 {
-    obj->sprite->x = (obj->posX / 0x100) - ((camX << 16) >> 16);
-    obj->sprite->y = ((obj->posY - obj->posZ - obj->zOffset) / 0x100) - ((camY << 16) >> 16);
+    obj->sprite->x = (obj->posX / 0x100) - camX;
+    obj->sprite->y = ((obj->posY - obj->posZ - obj->zOffset) / 0x100) - camY;
     obj->sprite->depth = (obj->depthLayer << 12) | (0x800 - (obj->posY / 0x100));
 }
 
@@ -232,11 +232,12 @@ struct FieldObj *enemy_init(struct FieldObj *obj, u32 defId, u32 childArg)
     obj_init(obj, defId, childArg);
     obj->klass = &gEnemyClass;
     obj->climbsInAir = 0;
-    if (find_def_index(defId, &defIndex, obj) != 0)
+    if (enemy_find_body_def(defId, &defIndex, obj) != 0)
     {
         struct FieldObj **childSlot = &obj->u.enemy.body;
 
-        *childSlot = enemy_body_init(heap_new(0x348, 1, gObjInitChildTag, 1), -1, childArg, defIndex, obj);
+        *childSlot = enemy_body_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjEnemy), 1, gHeapTagEnemyBody, 1),
+                                     -1, childArg, defIndex, obj);
     }
     obj->u.enemy.behaves = 1;
     obj->u.enemy.afterBattle = 0;
@@ -428,7 +429,7 @@ struct FieldObj *enemy_body_init(struct FieldObj *obj, u32 def, u32 index, u32 d
 
     obj_init(obj, def, index);
     obj->klass = &gEnemyBodyClass;
-    init_object_from_def(d8, linked, obj);
+    enemy_body_load_def(d8, linked, obj);
     obj->active = 0;
     obj->visible = 0;
     obj->u.body.enemy = linked;

@@ -35,14 +35,14 @@ struct SaveRoom
     u32 maySwitch : 1;
     u32 playerSteers : 1;
     u32 leader : 1;
-    u32 unk208_3 : 1;
+    u32 joinsOnTouch : 1;
     u32 together : 1;
     u32 waterShots : 3;
     u32 unk9 : 1;
     u32 pairMove : 3;
     u32 cameraTarget : 5;
     u32 switching : 1;
-    u32 unk208_7 : 1;
+    u32 joinsOnLeave : 1;
     u32 keyMask : 10; /* gKeySoundMask */
     u32 rest : 2;
     struct SaveBro bros[2];

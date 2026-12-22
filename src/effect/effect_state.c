@@ -70,21 +70,20 @@ enum EntityProperty
     ENTITY_PROP_COLLISION_MASK, /* room_bros_touching */
 };
 
-/* Arguments of cmd_reinit_object and cmd_reinit_object_tiles. flags: bit 0 is room_change_to's flag, bit 1 its
- * keep argument */
-struct ReinitBlock
+/* Arguments of cmd_change_room and cmd_change_room_cells */
+struct ChangeRoomArgs
 {
-    u16 id;
+    u16 room;
     u16 unk2;
-    u32 flags;
-    u8 b8; /* room_change_to's dir */
+    s32 flags; /* bit 0: the bros walk in from the edge, bit 1: a bro who is on his own stays where he is */
+    u8 dir;
     u8 filler9[3];
     s32 x;
     s32 y;
     s32 z;
-    s8 v;
+    s8 music; /* ENTER_MUSIC_* or a song */
     u8 filler19[3];
-    s32 w;
+    s32 script; /* -1: none */
 };
 
 /* Arguments of cmd_place_at_point */
@@ -337,7 +336,7 @@ s8 cmd_set_record_done(void *unused0, void *unused1, u32 *cmds)
         u8 *record;
 
         cmds++;
-        recordSet = *(gRecordPtrTable + areaEntry->recordSet);
+        recordSet = *(gRoomObjLists + areaEntry->objList);
         /* the set's bytes 6-7 hold how far back its 20-byte records start */
         records = recordSet - ((recordSet[7] << 8) | recordSet[6]);
         record = records + *cmds++ * 20;
@@ -1956,34 +1955,33 @@ s8 cmd_scroll_camera(struct ScriptTask *owner, struct ScriptThread *thread, s32 
     return 0;
 }
 
-/* Script command: puts an object at a new place with a new look (see room_change_to). */
-s8 cmd_reinit_object(struct ScriptTask *owner, void *unused, struct ReinitBlock *block)
+/* Script command: takes the bros to a place in another room. */
+s8 cmd_change_room(struct ScriptTask *owner, void *unused, struct ChangeRoomArgs *args)
 {
     s32 flags;
-    s32 one;
 
-    block->x = block->x << 8;
-    block->y = block->y << 8;
-    block->z = block->z << 8;
-    if (block->w == -1)
-        block->w = 0;
-    room_change_to(SCRIPT_ROOM(owner), block->id, (flags = block->flags) & (one = 1), block->b8, block->x,
-                   block->y, block->z, 0, block->w, block->v, (u8)((flags >> 1) & one));
+    args->x = args->x << 8;
+    args->y = args->y << 8;
+    args->z = args->z << 8;
+    if (args->script == -1)
+        args->script = 0;
+    room_change_room(SCRIPT_ROOM(owner), args->room, (u8)((flags = args->flags) & 1), args->dir, args->x,
+                     args->y, args->z, 0, args->script, args->music, (u8)((flags >> 1) & 1));
     return 0;
 }
 
-/* Script command: like cmd_reinit_object with the position in tiles. */
-s8 cmd_reinit_object_tiles(struct ScriptTask *owner, void *unused, struct ReinitBlock *block)
+/* Script command: like cmd_change_room, with the place in cells. */
+s8 cmd_change_room_cells(struct ScriptTask *owner, void *unused, struct ChangeRoomArgs *args)
 {
     s32 flags;
-    s32 one;
-    block->x = block->x << 12;
-    block->y = block->y << 12;
-    block->z = (block->z << 11) / 5;
-    if (block->w == -1)
-        block->w = 0;
-    room_change_to(SCRIPT_ROOM(owner), block->id, (flags = block->flags) & (one = 1), block->b8, block->x,
-                   block->y, block->z, 0, block->w, block->v, (u8)((flags >> 1) & one));
+
+    args->x = args->x << 12;
+    args->y = args->y << 12;
+    args->z = (args->z << 11) / 5;
+    if (args->script == -1)
+        args->script = 0;
+    room_change_room(SCRIPT_ROOM(owner), args->room, (u8)((flags = args->flags) & 1), args->dir, args->x,
+                     args->y, args->z, 0, args->script, args->music, (u8)((flags >> 1) & 1));
     return 0;
 }
 

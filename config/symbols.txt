@@ -55,7 +55,7 @@
 030003CC gModelOamMatrices ram
 03000BD4 gSysLinkModeByte ram
 03000C0C gSysLang ram
-03000C24 gFlowState ram
+03000C24 gRunningScreen ram
 03000C28 gUnpackBusy ram
 03000C6C gIwramHeapEnd ram
 03000C78 gUnpackMode ram
@@ -504,7 +504,7 @@
 08027A18 room_set_battle thumb
 08027AD8 room_start_battle thumb
 08027D78 room_take_exit thumb
-08027EA4 room_change_to thumb
+08027EA4 room_change_room thumb
 08028160 room_start_game_over thumb
 0802825C room_place_bros thumb
 080284C4 camera_jump_to_entry thumb
@@ -4032,8 +4032,8 @@
 080F1500 cmd_scroll_to_leader thumb
 080F1574 cmd_set_layer_speeds thumb
 080F15DC cmd_scroll_camera thumb
-080F1654 cmd_reinit_object thumb
-080F16BC cmd_reinit_object_tiles thumb
+080F1654 cmd_change_room thumb
+080F16BC cmd_change_room_cells thumb
 080F1728 cmd_set_move_points thumb
 080F179C cmd_set_wander_lengths thumb
 080F17DC cmd_control_tweens thumb
@@ -4294,15 +4294,15 @@
 080FB7F8 owner_clear_entries thumb
 080FB814 owner_destroy thumb
 080FB8BC owner_create thumb
-080FB964 load_object_def thumb
-080FBC84 init_object_from_def thumb
-080FBF10 find_def_index thumb
-080FBF74 object_def_mode thumb
-080FBFB4 bank_byte1_high thumb
-080FBFCC bank_data_5bit thumb
-080FBFF8 bank_data_6bit thumb
-080FC01C table_083d8e28 thumb
-080FC02C table_085213d0 thumb
+080FB964 obj_load_def thumb
+080FBC84 enemy_body_load_def thumb
+080FBF10 enemy_find_body_def thumb
+080FBF74 room_objs_type thumb
+080FBFB4 room_objs_count thumb
+080FBFCC room_objs_palettes thumb
+080FBFF8 room_objs_sprites thumb
+080FC01C get_room_zones thumb
+080FC02C get_room_blocks thumb
 080FC03C zone_hit_sub_full thumb
 080FC0C4 zone_hit_sub_offsets thumb
 080FC150 zone_hit_box_full thumb
@@ -7702,38 +7702,38 @@
 081E367C gHeapTagSpriteNodes data size=8
 081E3684 gTagTask data size=8
 081E368C gTagEffect data size=8
-081E3694 gHeapTagObjBuf1c data size=8
-081E369C gHeapTagObjBuf20 data size=8
-081E36A4 gHeapTagObjBuf23c data size=8
-081E36AC gHeapTagObjBuf24 data size=8
-081E36B4 gHeapTagMenuObj data size=8
-081E36BC gHeapTagMapObj data size=8
-081E36C4 gHeapTagSceneView data size=8
-081E36CC gHeapTagSceneGfx data size=8
-081E36D4 gHeapTagPartA data size=8
-081E36DC gHeapTagPartB data size=8
+081E3694 gHeapTagRoomGfx data size=8
+081E369C gHeapTagRoomBackup data size=8
+081E36A4 gHeapTagRoomQueue data size=8
+081E36AC gHeapTagRoomPalettes data size=8
+081E36B4 gHeapTagRoomFader data size=8
+081E36BC gHeapTagRoomMap data size=8
+081E36C4 gHeapTagRingWipe data size=8
+081E36CC gHeapTagRoomPicture data size=8
+081E36D4 gHeapTagRoomSpriteTask data size=8
+081E36DC gHeapTagRoomTriggerTask data size=8
 081E36E4 gMessagePrefixCtrl data size=C
-081E36F0 gHeapTagItemKind0 data size=4
-081E36F4 gHeapTagItemKind1 data size=8
-081E36FC gHeapTagItemKind2 data size=8
-081E3704 gSceneObjKind3Tag data size=8
-081E370C gSceneObjKind4Tag data size=8
-081E3714 gSceneObjKind5Tag data size=8
-081E371C gSceneObjKind6Tag data size=8
-081E3724 gSceneObjKind7Tag data size=8
-081E372C gSceneObjItemTag data size=8
-081E3734 gTagSblk data size=8
-081E373C gTagWipe data size=8
-081E3744 gTagSign data size=8
-081E374C gTagBtl data size=8
-081E3754 gTagOver data size=8
-081E375C gTagLoad data size=8
-081E3764 gTagEndd data size=8
+081E36F0 gHeapTagBro data size=4
+081E36F4 gHeapTagFieldChar data size=8
+081E36FC gHeapTagBoard data size=8
+081E3704 gHeapTagEnemy data size=8
+081E370C gHeapTagBarrel data size=8
+081E3714 gHeapTagRock data size=8
+081E371C gHeapTagFieldScreenObj data size=8
+081E3724 gHeapTagBlock data size=8
+081E372C gHeapTagWaterShot data size=8
+081E3734 gHeapTagMapBlock data size=8
+081E373C gHeapTagCircleWipe data size=8
+081E3744 gHeapTagAreaMap data size=8
+081E374C gHeapTagBattle data size=8
+081E3754 gHeapTagGameOver data size=8
+081E375C gHeapTagFileScreen data size=8
+081E3764 gHeapTagEnding data size=8
 081E376C gPointModelAnimTag data size=8
 081E3774 gPointModelVertsTag data size=8
 081E377C gPointModelOrderTag data size=8
 081E3784 gPointModelDepthTag data size=8
-081E378C gObjInitChildTag data size=8
+081E378C gHeapTagEnemyBody data size=8
 081E3794 gHeapTagAreaMapSprites data size=8
 081E379C gHeapTagAreaMapFader data size=8
 081E37A4 gHeapTagAreaMapMap data size=8
@@ -8291,7 +8291,7 @@
 082201D0 gScript082201d0 data size=284
 08220454 gScript08220454 data size=43A
 0822088E gScript0822088e data size=BB
-08220949 gScript08220949 data size=27F
+08220949 gRoomScripts data size=27F
 08220BC8 gScript08220bc8 data size=D3
 08220C9B gSoOffOnAnAdventureYet data size=14E4
 0822217F gMarioBowserIsnTThatWay data size=CF
@@ -11551,8 +11551,8 @@
 083CDCA8 gPhase4ChildDTable data size=10
 083CDCB8 gPhase4ChildETable data size=14
 083CDCCC gUnk_083CDCCC data size=A95C
-083D8628 gRecordPtrTable data size=800
-083D8E28 gEffectArgTable data size=800
+083D8628 gRoomObjLists data size=800
+083D8E28 gRoomZoneTables data size=800
 083D9628 gText data size=11CA68
 084F6090 gMenuStyleRecords data size=80
 084F6110 gStyleRecordPtrs data size=24
@@ -11879,7 +11879,7 @@
 08506ED8 gFxCyanRaysShrinkStart data size=8
 08506EE0 gUnk_08506EE0 data size=1A4D8
 085213B8 gDriverParams data size=18
-085213D0 gSceneObjDataPtrTable data size=800
+085213D0 gRoomBlockTables data size=800
 08521BD0 gDropRollTable data size=A4
 08521C74 gUnk_08521C74 data size=290
 08521F04 gUnidentifiedEllipseBlobs08521f04 data size=67

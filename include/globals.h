@@ -44,7 +44,7 @@ extern struct ResetInfo gResetInfo;
 /* IWRAM variables */
 extern struct Sys gSys;
 extern u8 gSysLang;
-extern u8 gFlowState;
+extern u8 gRunningScreen; /* enum RunningScreen; nothing reads it */
 extern void (*gUnpackMode)(void);
 extern u8 gUnpackQueueCount;
 extern struct UnpackJob *gUnpackQueue[]; /* unpack queue: jobs waiting to decompress */
@@ -148,7 +148,7 @@ extern struct GearRow gRowTableC[];
 extern struct GearRow gRowTable[];
 extern struct Gear8Row gRowTable8[];
 extern const struct TileInfo gTileInfoTbl[];
-extern u8 *const gRecordPtrTable[];
+extern u8 *const gRoomObjLists[];
 extern const u8 gText[];
 extern const u16 gPictureOffsets[];
 extern u16 gGlyphIndexTable[];
