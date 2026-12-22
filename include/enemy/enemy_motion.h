@@ -107,6 +107,9 @@ u32 objs_overlap(struct FieldObj *a, struct FieldObj *b);
 void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, SlotFlagArg relative);
 void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, ByteArg relative);
 void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed, ByteArg relative);
+/* The same for a call that puts the constant `relative` into its stack slot (see struct/stack_arg.h) */
+#define ENEMY_START_MOVE_XYZ_CONST \
+    ((void (*)(struct FieldObj *, s32, s32, s32, s32, SlotFlagArg))enemy_start_move_xyz)
 s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed);
 s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed);
 /* Old-style definition: callers pass the arguments as full words. */

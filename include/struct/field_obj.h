@@ -178,11 +178,18 @@ struct FieldObjParts
     s16 offsXY[8]; /* offsets of parts 0-3, then of parts 0-3 again in a second set */
 };
 
+enum PathMode /* what an enemy does at the last point of its path */
+{
+    PATH_WRAPS, /* goes on with the first */
+    PATH_TURNS,
+    PATH_ENDS,
+};
+
 /* A list of points to visit. */
 struct FieldObjPath
 {
     u8 filler0[0x30];
-    u8 mode : 2; /* at the last point: 0 starts over, 1 turns round, 2 stays there */
+    u8 mode : 2; /* enum PathMode */
     u8 random : 1; /* goes to the next or the previous point at random */
     u8 backward : 1;
     u8 unk30_4 : 4;

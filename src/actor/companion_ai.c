@@ -31,18 +31,6 @@
 #include "struct/room.h"
 #include "struct/map_tile.h"
 
-/* How high the drifters rise while they wander, and how fast they go up and sideways */
-#define DRIFTER_HEIGHT PIXELS(108)
-#define DRIFTER_WANDER_SPEED 0x200
-
-#define DRIFTER_START_MOVE(obj)             \
-    do                                      \
-    {                                       \
-        (obj)->state = OBJ_STATE_TURN_PLAY; \
-        (obj)->ai.ready = 0;                \
-        (obj)->ai.busy = 1;                 \
-    } while (0)
-
 /* What the sprite sets of the enemies in this file have */
 enum HiddenBlooperAnim
 {
@@ -63,7 +51,6 @@ enum IceSnifitAnim /* 4 to 11: one for each side */
 };
 
 /* It dives 160 pixels far towards the bro, to a place above them; without one it wanders. */
-
 void drifter_start_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s32 speed = DRIFTER_WANDER_SPEED;
@@ -98,7 +85,6 @@ void drifter_start_chase(struct Room *room, struct FieldObj *enemy, struct Enemy
 }
 
 /* Whether the bro is in the box around the drifter in which it goes for them */
-
 u8 drifter_bro_in_reach(struct Room *room, struct FieldObj *enemy)
 {
     const struct DiveSensor *sensor;
@@ -133,7 +119,6 @@ u8 drifter_bro_in_reach(struct Room *room, struct FieldObj *enemy)
 
 /* The hidden Blooper: it lurks unseen at its home, appears when a bro comes near and dives at them, sinks down on
  * them and starts again; away from its home it returns, sinking now and then, and hides. ai.bit4: it still appears. */
-
 void hidden_blooper_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     const struct DiveParams *params = enemy->ai.rec;
@@ -153,7 +138,6 @@ void hidden_blooper_appear(struct Room *room, struct FieldObj *enemy, struct Ene
 }
 
 /* The dive starts from the home, once it has appeared. */
-
 void hidden_blooper_first_dive(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -224,7 +208,6 @@ void hidden_blooper_first_drop(struct Room *room, struct FieldObj *enemy, struct
 }
 
 /* Below a roof it swims straight to the bro, else a fixed length in their direction. */
-
 void hidden_blooper_start_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -279,7 +262,6 @@ void hidden_blooper_start_drop(struct Room *room, struct FieldObj *enemy, struct
 }
 
 /* A fixed length towards the home, ending two cells above it; higher up it goes up two more cells. */
-
 void hidden_blooper_start_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s32 above = -CELLS(2);
@@ -316,7 +298,6 @@ void hidden_blooper_start_home(struct Room *room, struct FieldObj *enemy, struct
 }
 
 /* Over the home (25 pixels to the sides, 19 up and down) it hides when this move is done. */
-
 void hidden_blooper_go_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 homeBox[BOX_SIZE];
@@ -353,7 +334,6 @@ void hidden_blooper_go_home(struct Room *room, struct FieldObj *enemy, struct En
 }
 
 /* ai.timer: it still sinks to its home; then it goes out of sight. */
-
 void hidden_blooper_leave(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     const struct DiveParams *params = enemy->ai.rec;
@@ -437,7 +417,6 @@ void buried_fish_chase_unused(struct Room *room, struct FieldObj *enemy)
 }
 
 /* First it shakes the sand (ai.timer), then it jumps up out of it. */
-
 void buried_fish_emerge(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct Sprite *sprite = enemy->sprite;
@@ -508,7 +487,6 @@ void buried_fish_leap(struct Room *room, struct FieldObj *enemy, struct EnemySte
 }
 
 /* First it slips into the sand (ai.timer); under it, it wanders again or swims home. */
-
 void buried_fish_dig_in(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
@@ -550,7 +528,6 @@ void buried_fish_dig_in(struct Room *room, struct FieldObj *enemy, struct EnemyS
 }
 
 /* Every 40 frames it looks for a bro. */
-
 void buried_fish_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -576,7 +553,6 @@ void buried_fish_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
 
 /* Straight at the bro, jumping at them when they are in reach; it gives up outside its home and stops before
  * buried Luigi. */
-
 void buried_fish_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
@@ -666,7 +642,6 @@ static inline s32 hop_step_len(s32 height, s32 speed, s32 gravity)
 }
 
 /* A hop of ten pixels off Luigi (ai.timer: it has started) */
-
 void buried_fish_hop_off(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s32 rise;
@@ -704,7 +679,6 @@ void buried_fish_hop_off(struct Room *room, struct FieldObj *enemy, struct Enemy
 }
 
 /* The step function for the state and what the move needs that it starts */
-
 void buried_fish_set_handler(struct Room *room, struct FieldObj *enemy, u8 state)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -798,7 +772,6 @@ void buried_fish_set_handler(struct Room *room, struct FieldObj *enemy, u8 state
 }
 
 /* The picture for the state */
-
 void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -966,7 +939,6 @@ void buried_fish_set_state(struct Room *room, struct FieldObj *enemy, u8 state)
 }
 
 /* Whether the bro in front is close enough to jump at */
-
 u32 buried_fish_bro_in_reach(struct Room *room, struct FieldObj *enemy)
 {
     s16 box[BOX_SIZE];
@@ -983,7 +955,6 @@ u32 buried_fish_bro_in_reach(struct Room *room, struct FieldObj *enemy)
 }
 
 /* One jump in five goes straight up; it lands shaking. */
-
 void buried_fish_leap_upright(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s32 rise = DIV(enemy->moveDestZ - enemy->moveStartZ, 4);
@@ -1250,7 +1221,6 @@ static inline u8 bro_comes_near(s16 *box, struct FieldObj *bro, s16 zAbove, s16 
 }
 
 /* Hidden at its home until a bro comes near, at most 32 pixels higher or lower */
-
 void hidden_blooper_wait(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
@@ -1327,7 +1297,6 @@ void drifter_drop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
 }
 
 /* On to 45 pixels above the bro */
-
 void drifter_sink_on(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     u8 broIndex;
@@ -1399,7 +1368,6 @@ void ice_snifit_shot_init(struct FieldObj *enemy)
 
 /* The Ice Snifit: it strolls around, walks towards a bro in its home and throws an ice ball at one it sees, either
  * ahead or high up, so that it comes down on them. Its body is the ball. */
-
 void ice_snifit_start_stroll(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -1681,7 +1649,6 @@ void ice_snifit_aim(struct Room *room, struct FieldObj *enemy, struct EnemySteps
 }
 
 /* The ball starts 21 pixels beside it, or before it. */
-
 void ice_snifit_throw_ahead(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObj *shot;
@@ -1746,7 +1713,6 @@ void ice_snifit_throw_ahead(struct Room *room, struct FieldObj *enemy, struct En
 }
 
 /* Straight ahead until the ball hits something */
-
 void ice_snifit_shot_slide(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObj *shot = enemy->u.enemy.body;
@@ -1772,7 +1738,6 @@ void ice_snifit_shot_slide(struct Room *room, struct FieldObj *enemy, struct Ene
 }
 
 /* The ball starts 25 pixels above the ground. */
-
 void ice_snifit_throw_up(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -1808,7 +1773,6 @@ void ice_snifit_throw_up(struct Room *room, struct FieldObj *enemy, struct Enemy
 }
 
 /* Until the ball hits something, is 240 pixels above the higher bro or leaves the screen */
-
 void ice_snifit_shot_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -1889,7 +1853,6 @@ void ice_snifit_shot_aim(struct Room *room, struct FieldObj *enemy, struct Enemy
 }
 
 /* It falls faster and faster; on the ground it blinks and is gone. */
-
 void ice_snifit_shot_drop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObj *shot = enemy->u.enemy.body;
@@ -1990,7 +1953,6 @@ void glurp_lurk(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
 }
 
 /* ai.bit2 and ai.bit3: it has its full width and height. */
-
 void glurp_grow(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -2072,7 +2034,6 @@ void glurp_start_crawl(struct Room *room, struct FieldObj *enemy, struct EnemySt
 }
 
 /* It bites when a bro touches a smaller box than its own, and goes home when the move ends outside it. */
-
 void glurp_crawl(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 unusedBox[BOX_SIZE];
@@ -2128,7 +2089,6 @@ void glurp_start_bite(struct Room *room, struct FieldObj *enemy, struct EnemySte
 }
 
 /* The box grows with the picture. */
-
 void glurp_bite(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     u32 frame = enemy->sprite->frame;
@@ -2149,7 +2109,6 @@ void glurp_bite(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
 }
 
 /* The same pictures backwards (glurp_play_bite_backwards) */
-
 void glurp_bite_back_down(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -2409,7 +2368,6 @@ void gunner_guy_run(struct Room *room, struct FieldObj *enemy)
 }
 
 /* Beside the cannon it would miss the bro, so it moves after them; else it shoots. */
-
 void gunner_guy_watch(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 unusedBox[BOX_SIZE];
@@ -2478,7 +2436,6 @@ void gunner_guy_start_shot(struct Room *room, struct FieldObj *enemy, struct Ene
     }
 
 /* Along the axis on which it does not shoot */
-
 void gunner_guy_follow_bro(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 unusedBox[BOX_SIZE];
@@ -2578,7 +2535,6 @@ void gunner_shot_init(struct FieldObj *shot)
 }
 
 /* `kind`: 0 comes down after a while, 1 flies straight on. `direction` is also used where the number is just 0 or 1. */
-
 void gunner_shot_launch(struct FieldObj *shot, u8 kind)
 {
     struct FieldObjAi *gunnerAi = &shot->u.enemy.body->ai;
