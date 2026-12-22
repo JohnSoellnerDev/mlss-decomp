@@ -246,16 +246,16 @@ struct ZoneEntry *find_zone_offset(struct FieldObj *obj, struct ZoneEntry *e, s3
     mask = 0;
     z = obj->posZ / 0x1000;
 
-    tile_query(obj->map, x0, y0, &outA, &outB, &outC, (u8)0, (u8)((obj->flags.bytes.b20D >> 3) & 1));
+    tile_query(obj->map, x0, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->flags.bits.stoppedByTiles != 0));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 1;
-    tile_query(obj->map, x1, y0, &outA, &outB, &outC, (u8)0, (u8)((obj->flags.bytes.b20D >> 3) & 1));
+    tile_query(obj->map, x1, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->flags.bits.stoppedByTiles != 0));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 2;
-    tile_query(obj->map, x0, y1, &outA, &outB, &outC, (u8)0, (u8)((obj->flags.bytes.b20D >> 3) & 1));
+    tile_query(obj->map, x0, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->flags.bits.stoppedByTiles != 0));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 4;
-    tile_query(obj->map, x1, y1, &outA, &outB, &outC, (u8)0, (u8)((obj->flags.bytes.b20D >> 3) & 1));
+    tile_query(obj->map, x1, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->flags.bits.stoppedByTiles != 0));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 8;
 

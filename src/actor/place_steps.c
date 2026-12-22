@@ -408,7 +408,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
         break;
     }
 
-    child->flags78.byte = (child->flags78.byte & 0x1F) | 0x20;
+    child->flags78.bits.kind = 1;
     child->child = obj->child;
     obj->child = child;
     copy_flags77_bits(obj, child);

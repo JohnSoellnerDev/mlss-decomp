@@ -96,7 +96,7 @@ void build_scene_children(struct Room *obj, u32 def)
                 obj_set_motion_params(entry, 0x100, 0x100, 0xD2, 0xD);
             else
                 obj_set_motion_params(entry, 0x200, 0x200, 0x52C, 0x75);
-            entry->u.bro.slot = (struct BroSlot *)&obj->slots[index];
+            entry->u.bro.slot = &obj->slots[index];
             obj->entries[index] = entry;
             break;
         case 1:

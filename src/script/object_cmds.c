@@ -175,11 +175,11 @@ u32 obj_reset_command(struct OwnerObj *owner, u32 unused, u32 *args)
     obj_sync_sub_slot(obj, 0);
     obj_set_cell_coord(obj, args[1], args[2]);
     obj->flags.bits.idOverridden = 0;
-    ((struct SubObj *)obj->sprite)->unk12.bits.mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     {
-        u32 bit = ((struct SubObj *)obj->sprite)->unk11.bits.bit6;
+        u32 bit = obj->sprite->oam.flip.x;
         bit ^= args[3];
-        ((struct SubObj *)obj->sprite)->unk11.bits.bit6 = bit;
+        obj->sprite->oam.flip.x = bit;
     }
     return 1;
 }
@@ -217,11 +217,11 @@ u32 obj_routine_entry(struct OwnerObj *owner, void *unused, s32 *args)
     method = (struct MethodEntry *)(((u8 *)entity->klass) + 0x90);
     method->fn((u8 *)entity + method->offset, (u8)args[1]);
     obj_set_cell_coord(entity, args[2], args[3]);
-    ((struct SubObj *)entity->sprite)->unk12.bits.mode = 0;
+    entity->sprite->flags.bits.mode = 0;
     {
-        u32 bit6 = ((struct SubObj *)entity->sprite)->unk11.bits.bit6;
+        u32 bit6 = entity->sprite->oam.flip.x;
         bit6 ^= args[4];
-        ((struct SubObj *)entity->sprite)->unk11.bits.bit6 = bit6;
+        entity->sprite->oam.flip.x = bit6;
     }
     return 1;
 }
@@ -323,14 +323,14 @@ u32 obj_state_read_command(void *unused0, struct FieldObj *obj, void *unused2, u
 {
     obj_set_state(obj, 0);
     if (block[0] == 0xFF)
-        block[0] = ((struct SubObj *)obj->sprite)->unk21;
+        block[0] = obj->sprite->anim;
     obj_sync_sub_slot(obj, 0);
     obj_set_cell_coord(obj, block[0], block[1]);
     obj->flags.bits.idOverridden = 0;
     {
-        u32 bit = ((struct SubObj *)obj->sprite)->unk11.bits.bit6;
+        u32 bit = obj->sprite->oam.flip.x;
         bit ^= block[2];
-        ((struct SubObj *)obj->sprite)->unk11.bits.bit6 = bit;
+        obj->sprite->oam.flip.x = bit;
     }
     return 1;
 }
@@ -363,9 +363,9 @@ u32 cmd_place_object_toggle(struct OwnerObj *owner, struct FieldObj *obj, u8 *ds
     method->fn((u8 *)obj + method->offset, *(u8 *)args);
     obj_set_cell_coord(obj, args[1], args[2]);
     {
-        u32 flip = ((struct SubObj *)obj->sprite)->unk11.bits.bit6;
+        u32 flip = obj->sprite->oam.flip.x;
         flip ^= args[3];
-        ((struct SubObj *)obj->sprite)->unk11.bits.bit6 = flip;
+        obj->sprite->oam.flip.x = flip;
     }
     return 1;
 }
@@ -422,9 +422,9 @@ u32 cmd_toggle_flag(struct OwnerObj *owner, struct FieldObj *obj, void *unused, 
         obj = *(owner->room->entries + index);
     ++block;
     {
-        u32 flip = ((struct SubObj *)obj->sprite)->unk11.bits.bit6;
+        u32 flip = obj->sprite->oam.flip.x;
         flip ^= *block;
-        ((struct SubObj *)obj->sprite)->unk11.bits.bit6 = flip;
+        obj->sprite->oam.flip.x = flip;
     }
     return 1;
 }
@@ -801,9 +801,9 @@ u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 
             sprite = entry->obj;
             if (SPRITE_ID(sprite) != 0x8004)
             {
-                obj_setup_load((struct Sprite *)sprite, 0x8004);
+                obj_setup_load(sprite, 0x8004);
             }
-            obj_load_record((struct Sprite *)sprite, record, -1, NULL, 0);
+            obj_load_record(sprite, record, -1, NULL, 0);
             entry->objIndex = objIndex;
             entry->follow = follow;
             entry->baseX = baseX;
@@ -812,12 +812,12 @@ u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 
             entry->offsetY = 0;
             entry->lifetime = lifetime;
             entry->inUse = 1;
-            ((struct FlagPairs *)&sprite->priority.byte)->b67 = 1;
-            ((struct FlagPairs *)&sprite->priority.byte)->b45 = 1;
-            ((struct FlagPairs *)&sprite->priority.byte)->b23 = 1;
-            ((struct FlagPairs *)&sprite->priority.byte)->b01 = 1;
+            sprite->priority.bits.prio3 = 1;
+            sprite->priority.bits.prio2 = 1;
+            sprite->priority.bits.prio1 = 1;
+            sprite->priority.bits.prio0 = 1;
             sprite->depth = 0;
-            sprite_entry_update((struct Sprite *)sprite);
+            sprite_entry_update(sprite);
             return slot;
         }
     }

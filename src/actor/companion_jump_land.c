@@ -261,7 +261,7 @@ void body_fall_and_land(struct Actor *body)
         }
     }
     partner = body->owner;
-    if ((partner->mode.byte & 6) == 2 && partner->sprite->anim == 8)
+    if (partner->mode.bits.side == 1 && partner->sprite->anim == 8)
     {
         sprite_set_action(partner, 0, 0, 0);
         partner->state = NULL;
@@ -376,7 +376,7 @@ void approach_heroes_step(struct Actor *body)
         hero = (struct Actor *)(partner + 8);
         if (HERO_ON_FIELD(hero->mode.byte))
         {
-            if ((hero->mode.byte & 0x38) == 0 && hero->baseZ <= 0xC00)
+            if (hero->mode.bits.hold == 0 && hero->baseZ <= 0xC00)
             {
                 fromX = body->baseX;
                 fromY = body->baseY;
@@ -400,7 +400,7 @@ void approach_heroes_step(struct Actor *body)
         {
             body->state = countdown_then_next_state;
             body->timer = gPairCountTable[body->dh];
-            if ((s16)body->timer > 0)
+            if (body->timer > 0)
                 body->timer--;
             else
                 body->state = approach_heroes_step;
@@ -472,7 +472,7 @@ void countdown_then_next_state(struct Actor *body)
 {
     u16 frames = body->timer;
 
-    if ((s16)body->timer > 0)
+    if (body->timer > 0)
     {
         body->timer = frames - 1;
     }
@@ -819,7 +819,7 @@ void counter_then_begin_motion(struct Actor *body)
 {
     u16 waitFrames = body->timer;
 
-    if ((s16)body->timer != 0)
+    if (body->timer != 0)
     {
         body->timer = waitFrames - 1;
     }
@@ -1064,7 +1064,7 @@ void spawn_effect_child(struct Actor *body)
         shot->posX += body->targetX << 8;
         shot->posY += body->targetY << 8;
         shot->posZ += body->targetZ << 8;
-        shot->flags78.byte = (shot->flags78.byte & 0x1F) | 0x40;
+        shot->flags78.bits.kind = 2;
         shot->state = setup_group_motion;
         sprite_set_action(body, 6, 0, 0);
         /* sprite mode (flags bits 1-2) = 1 */

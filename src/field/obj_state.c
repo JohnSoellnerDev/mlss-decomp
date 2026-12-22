@@ -266,7 +266,7 @@ void obj_apply_state_b(struct FieldObj *obj)
             obj_update_special_flag(obj);
         }
     }
-    idOverridden = obj->flags.bytes.b215 & 1;
+    idOverridden = obj->flags.bits.prevIdOverridden != 0;
     if (obj->flags.bits.hasAnim1)
         anim = obj->slotAnim[1];
     else

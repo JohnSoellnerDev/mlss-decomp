@@ -413,7 +413,7 @@ void hero_b_join_partner(struct Actor *body)
             else
             {
                 targetData = target->part;
-                if (targetData->hp > 0 || (targetData->flags111.byte & 2) != 0)
+                if (targetData->hp > 0 || targetData->flags111.bits.bit1)
                 {
                     s32 x = target->baseX / 0x100 + target->ofsX;
                     s32 y = target->baseY / 0x100 + target->ofsY;
@@ -619,7 +619,7 @@ void pair_regroup(struct Actor *body)
             break;
         slot = &gWorld->slots[place]->body;
         slot->param9C = -2;
-        if ((slot->mode.byte & 6) == 4 && !(slot->part->flags110.byte & 0x20))
+        if (slot->mode.bits.side == 2 && !(slot->part->flags110.bits.bit5))
         {
             gWorld->slots[last_place]->body.param9C = place;
             last_place = place;
@@ -1146,7 +1146,7 @@ done:
         obj_slot_update(body_b);
         return;
     }
-    if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
     {
         px = partner->baseX / 0x100 + partner->ofsX;
         py = partner->baseY / 0x100 + partner->ofsY;
@@ -1358,7 +1358,7 @@ after_zero:
             body_b->scale = 0x100;
             resolve_contact_action(body_b, partner, 0, 0, 0x040313A8);
             body_b->count++;
-            if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+            if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
             {
                 spawn_x = partner->baseX / 0x100 + partner->ofsX;
                 spawn_y = partner->baseY / 0x100 + partner->ofsY;
@@ -1394,7 +1394,7 @@ after_zero:
             return;
         }
     }
-    if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
     {
         spawn_x = partner->baseX / 0x100 + partner->ofsX;
         spawn_y = partner->baseY / 0x100 + partner->ofsY;
@@ -1570,7 +1570,7 @@ after_zero:
             body_b->scale = 0x100;
             resolve_contact_action(body_b, partner, 0, 0, 0x040315A8);
             body_b->count++;
-            if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+            if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
             {
                 spawn_x = partner->baseX / 0x100 + partner->ofsX;
                 spawn_y = partner->baseY / 0x100 + partner->ofsY;
@@ -1602,7 +1602,7 @@ after_zero:
         obj_slot_update(body_b);
         return;
     }
-    if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
     {
         spawn_x = partner->baseX / 0x100 + partner->ofsX;
         spawn_y = partner->baseY / 0x100 + partner->ofsY;
@@ -1789,7 +1789,7 @@ after_zero:
             body_b->scale = 0x100;
             resolve_contact_action(body_b, partner, 0, 0, 0x040317A8);
             body_b->count++;
-            if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+            if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
             {
                 x = partner->baseX / 0x100 + partner->ofsX;
                 y = partner->baseY / 0x100 + partner->ofsY;
@@ -1821,7 +1821,7 @@ after_zero:
         obj_slot_update(body_b);
         return;
     }
-    if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
     {
         x = partner->baseX / 0x100 + partner->ofsX;
         y = partner->baseY / 0x100 + partner->ofsY;

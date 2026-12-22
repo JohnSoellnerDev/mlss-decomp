@@ -97,7 +97,7 @@ void pair_begin_state_6c(struct Room *obj)
     obj_set_id(obj->subB, 0x1026);
     {
         struct FieldObj *a = obj->subA;
-        ((struct Sprite *)a->sprite)->animSpeed = 8;
+        a->sprite->animSpeed = 8;
         a->animSpeed = 8;
     }
     obj->state246.bits.mode = 5;
@@ -295,9 +295,9 @@ void pair_state_6c_76_step(struct Room *obj)
                 {
                     struct FieldObj *a;
 
-                    obj_load_record((struct Sprite *)obj->subB->u.bro.attached, row->rec, 0, NULL, 0);
+                    obj_load_record(obj->subB->u.bro.attached, row->rec, 0, NULL, 0);
                     a = obj->subA;
-                    a->animSpeed = ((struct Sprite *)a->sprite)->animSpeed = row->value;
+                    a->animSpeed = a->sprite->animSpeed = row->value;
                     if (obj->timer26E == 59)
                     {
                         sound_stop_song(0x157);
@@ -332,7 +332,7 @@ void pair_state_6c_76_step(struct Room *obj)
             }
             ((struct PairVtbl *)(*slotB)->klass)
                 ->step38.fn((u8 *)*slotB + ((struct PairVtbl *)(*slotB)->klass)->step38.offset, 1);
-            ((struct Sprite *)(*slotB)->sprite)->flags.bits.mode = 1;
+            (*slotB)->sprite->flags.bits.mode = 1;
             set_slot_value(0x9C, -1);
         }
         break;
@@ -342,7 +342,7 @@ void pair_state_6c_76_step(struct Room *obj)
         struct FieldObj **slotB = &obj->subB;
         struct FieldObj *b = *slotB;
 
-        if (!(((struct Sprite *)b->sprite)->flags.byte & 8))
+        if (!(b->sprite->flags.bits.animDone))
             break;
         b->flags.bits.state = 0;
         {
@@ -352,7 +352,7 @@ void pair_state_6c_76_step(struct Room *obj)
             b2->action = 0x6E;
         }
         obj_load_record((*slotB)->u.bro.attached, 5, 0, NULL, 0);
-        ((struct Sprite *)(*slotB)->u.bro.attached)->flags.bits.mode = 1;
+        (*slotB)->u.bro.attached->flags.bits.mode = 1;
         break;
     }
 
@@ -398,7 +398,7 @@ void pair_state_6c_76_step(struct Room *obj)
         {
             struct FieldObj *a4 = *slotA;
 
-            a4->animSpeed = ((struct Sprite *)a4->sprite)->animSpeed = obj->flagsFB >> 3;
+            a4->animSpeed = a4->sprite->animSpeed = obj->flagsFB >> 3;
         }
         set_slot_value(0xDB, -1);
         break;
@@ -589,7 +589,7 @@ void pair_state_6c_76_step(struct Room *obj)
                             struct FieldObj **slotA = &obj->subA;
 
                             obj_set_id(*slotA, 0x1049);
-                            unlink_d54((struct Sprite *)(*slotB)->u.bro.attached);
+                            unlink_d54((*slotB)->u.bro.attached);
                             obj->subB->touch.bits.dir = obj->subA->touch.bits.dir;
                             obj->subB->posX =
                                 obj->subA->posX - (gDirVectors[obj->subA->touch.bits.dir * 2] << 2);
@@ -770,11 +770,11 @@ void pair_state_6c_76_step(struct Room *obj)
             (*slotA)->flags.bits.state = 3;
             obj_set_id(*slotB, 0x1001);
             obj_set_id(*slotA, 0x1002);
-            unlink_d54((struct Sprite *)(*slotB)->u.bro.attached);
+            unlink_d54((*slotB)->u.bro.attached);
             {
                 struct FieldObj *a = *slotA;
 
-                a->animSpeed = ((struct Sprite *)a->sprite)->animSpeed = obj->flagsFB >> 3;
+                a->animSpeed = a->sprite->animSpeed = obj->flagsFB >> 3;
             }
             sound_stop_song(0x158);
             sound_stop_song(0xDB);
@@ -854,8 +854,8 @@ void pair_state_6c_76_step(struct Room *obj)
         struct FieldObj *b = obj->subB;
 
         if ((u16)(b->action - 0x6F) <= 2)
-            ((struct Sprite *)b->sprite)->animSpeed = b->moveSpeed / 16;
+            b->sprite->animSpeed = b->moveSpeed / 16;
         else
-            ((struct Sprite *)b->sprite)->animSpeed = obj->flagsFB >> 3;
+            b->sprite->animSpeed = obj->flagsFB >> 3;
     }
 }

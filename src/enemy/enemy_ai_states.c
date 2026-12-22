@@ -57,7 +57,7 @@ struct Room;
  * landZ towards the record's hover height above the ground (posZ) at the record's hover speed. */
 void enemy_state_wander_run(struct Room *owner, struct FieldObj *ent)
 {
-    struct EnemyRec *rec = (struct EnemyRec *)ent->ai.rec;
+    struct EnemyRec *rec = ent->ai.rec;
     void **handler = (void **)&ent->ai.handler[0];
     void *next;
     u8 bobAmp;
@@ -204,7 +204,7 @@ void enemy_aim_at_partner(struct Room *owner, struct FieldObj *ent, void **out)
 void enemy_move_to_partner_3d(struct Room *owner, struct FieldObj *ent, void **out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
-    struct EnemyRec *rec = (struct EnemyRec *)ent->ai.rec;
+    struct EnemyRec *rec = ent->ai.rec;
     u8 activeIdx;
     u32 index;
     struct FieldObj *partner;
@@ -421,7 +421,7 @@ void enemy_turn_to_partner(struct Room *owner, struct FieldObj *ent, void **out)
 void enemy_start_partner_walk(struct Room *owner, struct FieldObj *ent, void **out)
 {
     u8 *ai = (u8 *)ent + 0x58;
-    struct EnemyRec *rec = (struct EnemyRec *)ent->ai.rec;
+    struct EnemyRec *rec = ent->ai.rec;
     u16 *indexPtr = &ent->ai.index;
     u8 activeIdx;
     u32 partnerIdx;
@@ -465,7 +465,7 @@ void enemy_start_partner_walk(struct Room *owner, struct FieldObj *ent, void **o
 void enemy_partner_walk_step(struct Room *owner, struct FieldObj *ent, void **out)
 {
     u8 *ai = (u8 *)ent + 0x58;
-    struct EnemyRec *rec = (struct EnemyRec *)ent->ai.rec;
+    struct EnemyRec *rec = ent->ai.rec;
     struct FieldObj *partner;
     u8 activeIdx;
     s16 box[8];
@@ -705,7 +705,7 @@ static inline u8 touching_partner(struct Room *owner, struct FieldObj *ent, stru
 void enemy_collide_then_idle(struct Room *owner, struct FieldObj *ent, void **out)
 {
     u16 *table = ent->ai.params.wander.speed;
-    u8 *rec = (u8 *)ent->ai.rec;
+    u8 *rec = ent->ai.rec;
     u8 activeIdx;
     u32 partnerIdx;
     u32 speed;
@@ -836,7 +836,7 @@ void enemy_idle_handler(struct Room *owner, struct FieldObj *ent, void **state_o
 void enemy_engage_setup(struct Room *owner, struct FieldObj *ent, void **out)
 {
     struct Home *home = (struct Home *)((u8 *)ent + 0x58);
-    u8 *rec = (u8 *)ent->ai.rec;
+    u8 *rec = ent->ai.rec;
     u8 activeIdx;
     u32 partnerIdx;
     struct FieldObj *partner;
@@ -1134,7 +1134,7 @@ void enemy_z_step_done_wait(void *owner, struct FieldObj *ent, void **next)
 
 void enemy_move_home_3d(void *owner, struct FieldObj *ent, void **next)
 {
-    u8 *rec = (u8 *)ent->ai.rec;
+    u8 *rec = ent->ai.rec;
     u16 speed;
     u8 relative;
 
@@ -1758,7 +1758,7 @@ void enemy_start_random_move(struct Room *owner, struct FieldObj *ent, u32 *stat
     if ((*spritep)->flags.bits.animDone)
     {
         u8 *speeds = (u8 *)ent + 0x100;
-        struct SensorBox *sensor = (struct SensorBox *)ent->ai.sensor;
+        struct SensorBox *sensor = ent->ai.sensor;
         struct Sprite *sprite;
         u32 move;
         u32 offset;
@@ -2012,7 +2012,7 @@ void enemy_start_move(struct Room *owner, struct FieldObj *ent, u32 *state_out)
 void enemy_walk(struct Room *owner, struct FieldObj *ent, u32 *state_out)
 {
     u8 *ai = (u8 *)ent + 0x58;
-    struct RecBox *rec = (struct RecBox *)ent->ai.rec;
+    struct RecBox *rec = ent->ai.rec;
 
     if (ent->ai.timer == 0)
     {
@@ -2187,7 +2187,7 @@ void enemy_chase_step(struct Room *owner, struct FieldObj *ent, u32 *state_out)
     u8 idx;
     u8 active;
     u8 *aiState = (u8 *)ent + 0x58;
-    u8 *rec = (u8 *)ent->ai.rec;
+    u8 *rec = ent->ai.rec;
     struct FieldObj *body = ent->u.enemy.body;
     struct FieldObj *target;
     u8 *ctx;
@@ -3151,7 +3151,7 @@ void enemy_face_companion(struct Room *owner, struct FieldObj *ent, struct State
 void enemy_start_chase(struct Room *owner, struct FieldObj *ent, struct StateOut *state_out)
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58); /* ai->unk178 is ent->unk1D0 */
-    u8 *rec = (u8 *)ent->ai.rec;
+    u8 *rec = ent->ai.rec;
     u8 activeIndex;
     u32 memberIndex;
     struct FieldObj *member;
@@ -3267,7 +3267,7 @@ void enemy_wait_count(struct Room *owner, struct FieldObj *ent, struct StateOut 
 u8 companion_in_sight(struct Room *owner, struct FieldObj *ent)
 {
     u8 activeIdx;
-    struct Sensor *sensor = (struct Sensor *)ent->ai.sensor;
+    struct Sensor *sensor = ent->ai.sensor;
     struct FieldObj *companion;
     u8 sides;
 
@@ -3369,7 +3369,7 @@ void enemy_after_contact(struct Room *owner, struct FieldObj *ent, struct StateO
     {
         body->flags.bits.state = 0;
     }
-    if ((body->flags.bits.disabled | ((u32)body->touch.bytes.b25 << 25) >> 28) != 0)
+    if ((body->flags.bits.disabled | body->touch.bits.tileSides) != 0)
     {
         ent->flags.bits.unk20D_2 = 1;
         obj_set_sprite_link(body, 0);
@@ -3469,7 +3469,7 @@ void enemy_seek_partner(struct Room *owner, struct FieldObj *ent, struct StateOu
     } scan;
     struct FieldObj *partner;
 
-    if (*(u16 *)((u8 *)ent->ai.sensor + 8) != 0)
+    if (*(u16 *)(ent->ai.sensor + 8) != 0)
     {
         register struct Room *self asm("r0");
         register u8 *arg asm("r1");
@@ -3912,7 +3912,7 @@ void enemy_run_wait(struct Room *owner, struct FieldObj *ent, struct StateOut *s
 void enemy_face_partner(struct Room *owner, struct FieldObj *ent, struct StateOut *state_out)
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58);
-    u8 *rec = (u8 *)ent->ai.rec;
+    u8 *rec = ent->ai.rec;
     u8 heroSlot;
     u32 heroIndex;
     struct FieldObj *hero;
@@ -3960,7 +3960,7 @@ void enemy_align_body_to_partner(struct Room *owner, struct FieldObj *ent, struc
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58);
     struct FieldObj *body = ent->u.enemy.body;
-    u8 *rec = (u8 *)ent->ai.rec;
+    u8 *rec = ent->ai.rec;
     u8 found_idx;
     struct FieldObj *target;
     u8 zero = 0;
@@ -5203,7 +5203,7 @@ void enemy_after_step_906c(struct Room *owner, struct FieldObj *ent, u32 *next)
         }
         body->zOffset += body->gravity;
         body->rotationOffset = (((body->rotationOffset + (s16)body->stretchXStep) / 0x100) & 0xFF) << 8;
-        body->rotationTarget = ((((s32)body->rotationTarget + (s16)body->stretchYStep) / 0x100) & 0xFF) << 8;
+        body->rotationTarget = (((body->rotationTarget + (s16)body->stretchYStep) / 0x100) & 0xFF) << 8;
         /* the radii bounce between 0 and 22 * speed */
         body->arcPos += (s16)body->scaleXStep;
         if (body->arcPos < 0 || body->arcPos > speed * 0x16)
@@ -5211,7 +5211,7 @@ void enemy_after_step_906c(struct Room *owner, struct FieldObj *ent, u32 *next)
             body->scaleXMode = 1;
         }
         body->arcAngle += (s16)body->scaleYStep;
-        if ((s32)body->arcAngle < 0 || body->arcAngle > speed * 0x16)
+        if (body->arcAngle < 0 || body->arcAngle > speed * 0x16)
         {
             body->scaleYMode = 1;
         }
@@ -5266,11 +5266,11 @@ void bump_attack_enemy_move_3d_step(struct Room *owner, struct FieldObj *ent, u3
     u16 riseStep;
 
     body = ent->u.enemy.body;
-    cosScaled = gCosineTable[((s32)body->rotationOffset / 0x100) & 0xFF] / 0x40;
-    sinScaled = gSineTable[((s32)body->rotationTarget / 0x100) & 0xFF] / 0x40;
+    cosScaled = gCosineTable[(body->rotationOffset / 0x100) & 0xFF] / 0x40;
+    sinScaled = gSineTable[(body->rotationTarget / 0x100) & 0xFF] / 0x40;
     body->posX = body->pivotX + cosScaled * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->arcPos, 0x100);
     body->posY = body->pivotY + sinScaled * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->arcAngle, 0x100);
-    riseStep = *(u16 *)(body->ai.index * 2 + (u32)body->ai.rec + 0x42);
+    riseStep = *(u16 *)(body->ai.index * 2 + body->ai.rec + 0x42);
     body->zOffset += riseStep;
     body->scaleXStep = riseStep;
     body->scaleYStep = riseStep + 0x80;
@@ -5285,12 +5285,12 @@ void bump_attack_enemy_move_3d_step(struct Room *owner, struct FieldObj *ent, u3
         body->arcAngle = riseStep + 0xC00;
     }
     body->rotationOffset += (s16)body->stretchXStep;
-    if ((s32)body->rotationOffset > 0xFF00)
+    if (body->rotationOffset > 0xFF00)
     {
         body->rotationOffset = 0;
     }
     body->rotationTarget += (s16)body->stretchYStep;
-    if ((s32)body->rotationTarget > 0xFF00)
+    if (body->rotationTarget > 0xFF00)
     {
         body->rotationTarget = 0;
     }

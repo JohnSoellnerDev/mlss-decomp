@@ -768,8 +768,7 @@ u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
     struct FieldObj *entry = *(room->entries + index);
 
     obj_set_state(entry, 0);
-    obj_load_record((struct Sprite *)entry->sprite, ((struct SubObj *)entry->sprite)->unk21, args[1], NULL,
-                    0);
+    obj_load_record(entry->sprite, ((struct SubObj *)entry->sprite)->unk21, args[1], NULL, 0);
     entry->flags.bits.idOverridden = 0;
     entry->flags.bits.hasAnim0 = 0;
     ((struct SubObj *)entry->sprite)->unk12.bits.mode = 0;

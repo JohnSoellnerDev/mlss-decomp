@@ -179,9 +179,9 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     init_obj_09a8(0x4000, 0, 0, 0);
     find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &slots, -1);
     find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &slots, -1);
-    obj->cursor44 = (struct Sprite *)create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->cursor44, 0, -1, NULL, 0);
-    sprite_update_cd0((struct Sprite *)obj->cursor44);
+    obj->cursor44 = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+    obj_load_record(obj->cursor44, 0, -1, NULL, 0);
+    sprite_update_cd0(obj->cursor44);
     obj->cursor44->x = 0x20;
     obj->cursor44->y = obj->sel36 * 28 + 0x31;
     zero = 0;
@@ -211,11 +211,10 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         }
         else
             id = 0x6006;
-        obj->sprites48[i] = (struct Sprite *)create_obj_de4(0, id, 1, -1, -1, -1, -1);
-        obj_load_record((struct Sprite *)obj->sprites48[i], !hide ? member->looks[i & 1].anim : (i & 1), -1,
+        obj->sprites48[i] = create_obj_de4(0, id, 1, -1, -1, -1, -1);
+        obj_load_record(obj->sprites48[i], !hide ? member->looks[i & 1].anim : (i & 1), -1, NULL, 0);
+        obj_load_record(obj->sprites48[i], obj->sprites48[i]->anim, !hide ? member->looks[i & 1].frame : 0,
                         NULL, 0);
-        obj_load_record((struct Sprite *)obj->sprites48[i], obj->sprites48[i]->anim,
-                        !hide ? member->looks[i & 1].frame : 0, NULL, 0);
         {
             struct Sprite *s = obj->sprites48[i];
             u32 flip = member->looks[i & 1].flipH;
@@ -239,13 +238,13 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         }
         obj->unk39[i] = member->looks[i & 1].unk7C;
     }
-    sprite_update_cd0((struct Sprite *)obj->sprites48[obj->flags34.bits.notFirst * 2]);
-    sprite_update_cd0((struct Sprite *)obj->sprites48[obj->flags34.bits.notFirst * 2 + 1]);
+    sprite_update_cd0(obj->sprites48[obj->flags34.bits.notFirst * 2]);
+    sprite_update_cd0(obj->sprites48[obj->flags34.bits.notFirst * 2 + 1]);
     for (j = 0; j < 4; j++)
     {
-        obj->sprites58[j] = (struct Sprite *)create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-        obj_load_record((struct Sprite *)obj->sprites58[j], j + 3, -1, NULL, 0);
-        sprite_update_cd0((struct Sprite *)obj->sprites58[j]);
+        obj->sprites58[j] = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+        obj_load_record(obj->sprites58[j], j + 3, -1, NULL, 0);
+        sprite_update_cd0(obj->sprites58[j]);
         obj->sprites58[j]->x = ((const u16 *)gOverlayOamTemplate)[j * 2];
         obj->sprites58[j]->y = ((const u16 *)gOverlayOamTemplate)[j * 2 + 1];
         obj->sprites58[j]->flags.byte |= 0x10;
@@ -527,10 +526,10 @@ void overlay_update(struct OverlayObj *obj)
             if (obj->flags34.bits.notFirst != old)
             {
                 idx = obj->flags34.bits.notFirst * 2;
-                sprite_update_cd0((struct Sprite *)obj->sprites48[idx]);
-                sprite_update_cd0((struct Sprite *)obj->sprites48[(obj->flags34.bits.notFirst * 2) + 1]);
-                obj_release_slots((struct Sprite *)obj->sprites48[old * 2]);
-                obj_release_slots((struct Sprite *)obj->sprites48[(old * 2) + 1]);
+                sprite_update_cd0(obj->sprites48[idx]);
+                sprite_update_cd0(obj->sprites48[(obj->flags34.bits.notFirst * 2) + 1]);
+                obj_release_slots(obj->sprites48[old * 2]);
+                obj_release_slots(obj->sprites48[(old * 2) + 1]);
             }
             if (prev != obj->sel36)
             {

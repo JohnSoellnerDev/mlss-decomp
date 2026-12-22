@@ -725,7 +725,7 @@ void actor_wait_index_action6(struct Actor *obj)
 {
     s16 aimMode = obj->u.dx;
 
-    if (aimMode == 0 && (obj->owner->part->flags111.byte & 4))
+    if (aimMode == 0 && (obj->owner->part->flags111.bits.locked))
     {
         obj->state = actor_fall_place_sprite;
         obj->paramA4 = 0x280; /* upward speed */

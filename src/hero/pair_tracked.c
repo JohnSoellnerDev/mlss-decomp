@@ -329,7 +329,7 @@ finish:
     if (step_reached(body_b, stepMark))
     {
         set_slot_value(0x156, -1);
-        if ((body_b->child->mode.byte & 6) == 2 || (body_b->child->mode.byte & 6) == 4)
+        if (body_b->child->mode.bits.side == 1 || body_b->child->mode.bits.side == 2)
         {
             sprite_set_action(body_b->child, 1, 0x208B, 0);
             body_b->child->sprite->flags.bits.mode = 1;
@@ -431,7 +431,7 @@ void hero_b_link_partner_step16(struct Actor *body)
         resolve_contact_action(body_b, partner, 0, 0, 0x0801808D);
         body_b->count = body_b->count + 1;
         data = partner->part;
-        if (data->hp > 0 || (data->flags111.byte & 2) != 0)
+        if (data->hp > 0 || data->flags111.bits.bit1)
         {
             /* partner's target position, 8.8 fixed point, plus its offset */
             fixedX = partner->baseX;
@@ -1027,7 +1027,7 @@ void hero_b_link_partner_after_a(struct Actor *owner)
         body_b->scale = 0x100;
         resolve_contact_action(body_b, partner, 0, 0, 0x0483818D);
         body_b->count = body_b->count + 1;
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             s32 effectX = partner->baseX / 0x100 + partner->ofsX;
             s32 effectY = partner->baseY / 0x100 + partner->ofsY;
@@ -1403,15 +1403,15 @@ void hero_b_link_ready_objs(struct Actor *owner)
             struct ActorPart *target = gWorld->slots[i];
             struct Actor *targetBody = &target->body;
 
-            if ((targetBody->mode.byte & 6) == 4)
+            if (targetBody->mode.bits.side == 2)
             {
-                if ((targetBody->part->flags110.byte & 0x20) == 0)
+                if (!targetBody->part->flags110.bits.bit5)
                 {
                     bodyB->cc.bits.low = 0x1E;
                     bodyB->scale = 0xCC;
                     resolve_contact_action(bodyB, targetBody, 0, 0, (s32)(gRoom149Layer1 + 0x20D));
                     bodyB->count = bodyB->count + 1;
-                    if (targetBody->part->hp > 0 || (targetBody->part->flags111.byte & 2) != 0)
+                    if (targetBody->part->hp > 0 || targetBody->part->flags111.bits.bit1)
                     {
                         s32 fxX = targetBody->baseX / 0x100 + targetBody->ofsX;
                         s32 fxY = targetBody->baseY / 0x100 + targetBody->ofsY;
@@ -1562,15 +1562,15 @@ void hero_b_link_list_objs(struct Actor *body)
         for (i = 0; i < 6; i++)
         {
             target = &gWorld->slots[i]->body;
-            if ((target->mode.byte & 6) == 4)
+            if (target->mode.bits.side == 2)
             {
-                if ((target->part->flags110.byte & 0x20) == 0)
+                if (!target->part->flags110.bits.bit5)
                 {
                     body_b->cc.bits.low = 0x55;
                     body_b->scale = 0xC0;
                     resolve_contact_action(body_b, target, 0, 0, (s32)(gRoom149Layer1 + 0x30D));
                     body_b->count++;
-                    if (target->part->hp > 0 || (target->part->flags111.byte & 2) != 0)
+                    if (target->part->hp > 0 || target->part->flags111.bits.bit1)
                         effect_spawn_at(0, target->baseX / 0x100 + target->ofsX,
                                         target->baseY / 0x100 + target->ofsY, 0, target);
                 }

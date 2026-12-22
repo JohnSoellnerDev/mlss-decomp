@@ -341,7 +341,7 @@ void load_anim_tables_plain(struct FieldObj *obj)
     s8 *rec;
 
     tbl = obj->ai.params.wander.speed;
-    rec = (s8 *)obj->ai.rec;
+    rec = obj->ai.rec;
     cpu_set(rec, tbl, 4);
     rec += 8;
     tbl[4] = rec[0];
@@ -626,23 +626,23 @@ void obj_run_step(void *owner, struct FieldObj *obj, void **handler_slot)
     switch (*stage)
     {
     case 0:
-        cell = (struct Sprite *)obj->sprite;
-        if ((cell->flags.byte & SPRITE_ANIM_DONE) != 0)
+        cell = obj->sprite;
+        if (cell->flags.bits.animDone)
         {
             obj_start_walk(owner, obj, 1, 1);
             *stage = *stage + 1;
         }
         break;
     case 1:
-        cell = (struct Sprite *)obj->sprite;
-        if ((cell->flags.byte & SPRITE_ANIM_DONE) != 0)
+        cell = obj->sprite;
+        if (cell->flags.bits.animDone)
         {
             obj_start_walk(owner, obj, 2, 1);
             *stage = *stage + 1;
         }
         break;
     case 2:
-        cell = (struct Sprite *)obj->sprite;
+        cell = obj->sprite;
         if (cell->animTime > 95)
         {
             obj->flags.bits.unk20D_2 = 0;

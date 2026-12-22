@@ -158,7 +158,7 @@ void orbit_nodes_a(struct Actor *body)
     dyp = dy / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        (partner->mode.byte & 0x80) == 0)
+        !partner->mode.bits.bit7)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -170,7 +170,7 @@ void orbit_nodes_a(struct Actor *body)
         dyp = (partner->baseY - *cy) / 0x100;
         dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode.byte & 0x86) == 2)
+            (partner->mode.bits.side == 1 && !partner->mode.bits.bit7))
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -324,7 +324,7 @@ void orbit_nodes_b(struct Actor *body)
     dyp = dy / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        (partner->mode.byte & 0x80) == 0)
+        !partner->mode.bits.bit7)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -333,7 +333,7 @@ void orbit_nodes_b(struct Actor *body)
     {
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode.byte & 0x86) == 2)
+            (partner->mode.bits.side == 1 && !partner->mode.bits.bit7))
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -485,7 +485,7 @@ void orbit_nodes_c(struct Actor *body)
     dyp = dy / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        (partner->mode.byte & 0x80) == 0)
+        !partner->mode.bits.bit7)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -494,7 +494,7 @@ void orbit_nodes_c(struct Actor *body)
     {
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode.byte & 0x86) == 2)
+            (partner->mode.bits.side == 1 && !partner->mode.bits.bit7))
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -650,9 +650,8 @@ void drop_to_focus(struct Actor *body)
         {
             part = &node->body;
             obj_list_remove(part);
-            mode = part->mode.byte;
-            mode &= clear;
-            part->mode.byte = mode;
+
+            part->mode.bits.bit6 = 0;
             part->owner = (struct Actor *)zero;
             part->anim = (void *)zero;
             if (node == body->part)
@@ -812,9 +811,8 @@ void drop_to_focus_b(struct Actor *body)
         {
             part = &node->body;
             obj_list_remove(part);
-            mode = part->mode.byte;
-            mode &= clear;
-            part->mode.byte = mode;
+
+            part->mode.bits.bit6 = 0;
             part->owner = (struct Actor *)zero;
             part->anim = (void *)zero;
             if (node == body->part)
@@ -976,7 +974,7 @@ void trail_follow_partner(struct Actor *body)
     dyp = (partner->baseY - *centerY) / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        (partner->mode.byte & 0x80) == 0)
+        !partner->mode.bits.bit7)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -988,7 +986,7 @@ void trail_follow_partner(struct Actor *body)
         dyp = (partner->baseY - *centerY) / 0x100;
         dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (cand->body.mode.byte & 0x80) == 0)
+            !cand->body.mode.bits.bit7)
         {
             partner_link_update(body, partner, 0xFF);
         }

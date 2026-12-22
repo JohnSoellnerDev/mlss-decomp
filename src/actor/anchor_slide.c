@@ -819,7 +819,7 @@ void spawn_child_chain(struct Actor *obj)
                              obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
             link->child = next;
             link = next;
-            link->flags78.byte = (link->flags78.byte & 0x1F) | 0x20; /* kind = 1 */
+            link->flags78.bits.kind = 1; /* kind = 1 */
             link->drawGroup = obj->drawGroup;
             link->owner = obj->owner;
             link->flags77.bits.unk77_6 = 0;

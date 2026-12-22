@@ -484,8 +484,8 @@ void enemy_hop_phase(struct Room *parent, struct FieldObj *obj, u32 *slot)
         {
             /* mode bits 0-2 = 1, animation end mode = 1 (hold the last frame) */
             obj->flags.bits.state = 1;
-            sprite = (struct Sprite *)obj->sprite;
-            *&sprite->flags.byte = (*(s8 *)&sprite->flags.byte & -7) | 2;
+            sprite = obj->sprite;
+            sprite->flags.bits.mode = 1;
             obj_load_record(obj->sprite, 2, -1, NULL, 0);
             sprite_step_e6a0(obj->sprite);
             obj->sprite->animSpeed = rec[obj->ai.index + 0x4C];
@@ -566,7 +566,7 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
  * goes to state 4 (the hop toward subA). */
 void enemy_land_wait_sprite(struct Room *parent, struct FieldObj *obj)
 {
-    struct Sprite *cell = (struct Sprite *)obj->sprite;
+    struct Sprite *cell = obj->sprite;
     s8 *clearFlags;
     u8 *setFlags;
 
@@ -671,7 +671,7 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
 void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
 {
     s16 box[8];
-    struct Sprite *cell = (struct Sprite *)obj->sprite;
+    struct Sprite *cell = obj->sprite;
     s8 *flags;
     s8 *mode;
 
@@ -2056,7 +2056,7 @@ void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, u32 *slo
     if (find_active_entry(owner, &idx))
     {
         target = *(owner->entries + idx);
-        params = (u8 *)obj->ai.rec;
+        params = obj->ai.rec;
         {
             s32 v = params[0x28];
             box[0] = (s8)v << 4;
@@ -2073,11 +2073,11 @@ void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, u32 *slo
             return;
         }
     }
-    if ((((u32) * ((u8 *)obj + 0x4D) << 25) >> 28) & 0xA)
+    if ((obj->prev.touch.bits.tileSides) & 0xA)
     {
         ((struct Flags8 *)(base + 0x17E))->bit2 = 1;
     }
-    if ((((u32) * ((u8 *)obj + 0x4D) << 25) >> 28) & 5)
+    if ((obj->prev.touch.bits.tileSides) & 5)
     {
         ((struct Flags8 *)(base + 0x17E))->bit3 = 1;
     }
@@ -2459,7 +2459,7 @@ void ai_airborne(struct Room *parent, struct FieldObj *obj, u32 *slot)
         higher = heroA;
     }
     shot->zOffset = shot->zOffset + shot->moveStepZ;
-    cell = (struct Sprite *)obj->sprite;
+    cell = obj->sprite;
     if (cell->frame > 4)
     {
         timer = cell->frameTime - cell->animSpeed;
@@ -3285,8 +3285,8 @@ void enter_owner_follow(struct Room *parent, struct FieldObj *obj)
     obj->homeY = obj->posY;
     obj->ai.index = rand_below(4, mt19937_next());
     clear_child_handler(child);
-    obj->ai.state = (EnemyFn)companion_chase_tick;
-    obj->ai.handler[0] = (void (*)())entry_switch_handler;
+    obj->ai.state = companion_chase_tick;
+    obj->ai.handler[0] = entry_switch_handler;
     if (parent->room == 0x197)
     {
         obj->ai.waitTimer = 0xF;

@@ -425,7 +425,7 @@ void enemy_check_owner_box(struct Room *owner, struct FieldObj *ent)
     u8 *handler;
 
     ai = (u8 *)ent + 0x58;
-    sensor = (s16 *)((u8 *)ent->ai.sensor + 8);
+    sensor = (ent->ai.sensor + 8);
     sprite = ent->sprite;
     flags = &ent->unk1D8;
     sprite->animSpeed = (*flags << 30) < 0 ? 0x40 : 0x20;

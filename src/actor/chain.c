@@ -280,7 +280,7 @@ static inline void set_rebuild_flag(struct Actor *obj)
    reaches zero the object's part timer is cleared if the part has no child, and the object is released. */
 void obj_chain_cull(struct Actor *obj)
 {
-    if (((obj->owner->mode.byte & 0x80) == 0) && obj->owner->posZ == 0)
+    if ((!obj->owner->mode.bits.bit7) && obj->owner->posZ == 0)
     {
         partner_link_update(obj, obj->owner, 0xFF);
     }

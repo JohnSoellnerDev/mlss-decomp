@@ -327,7 +327,7 @@ void hero_b_step_link_partner_fx(struct Actor *body)
         body_a->scale = 0x100;
         resolve_contact_action(body_a, partner, 0, 0, 0x040300AB);
         body_a->count = body_a->count + 1;
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             /* partner's spot, 24.8 fixed point to whole units */
             effect_spawn_at(0, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY,
@@ -865,7 +865,7 @@ void hero_pair_follow_ae14(struct Actor *body)
     while (1)
     {
         other = &gWorld->slots[i]->body;
-        if (other != partner && (other->mode.byte & 6) == 4 && (other->part->flags110.byte & 0x20) == 0)
+        if (other != partner && other->mode.bits.side == 2 && !other->part->flags110.bits.bit5)
             break;
         if (++i >= 6)
         {
@@ -880,7 +880,7 @@ void hero_pair_follow_ae14(struct Actor *body)
     body_a->scale = 0x100;
     resolve_contact_action(body_a, partner, 0, 0, 0x040301AB);
     body_a->count++;
-    if (partner->part->hp > 0 || (partner->part->flags111.byte & 2))
+    if (partner->part->hp > 0 || (partner->part->flags111.bits.bit1))
     {
         switch (body->sprite->anim)
         {
@@ -913,7 +913,7 @@ void hero_pair_follow_ae14(struct Actor *body)
             break;
         }
         }
-        if ((partner->part->flags111.byte & 2) && partner->part->hp <= 0)
+        if ((partner->part->flags111.bits.bit1) && partner->part->hp <= 0)
             body_a->paramA4 = 0;
     }
     if (body_a->paramA4 <= 0)
@@ -1416,7 +1416,7 @@ void hero_pair_find_partner(struct Actor *body)
     s32 best_score;
     s32 slot;
 
-    if (target == NULL || (target->mode.byte & 6) != 4)
+    if (target == NULL || target->mode.bits.side != 2)
     {
         u32 seen = 0;
         s32 k = 0;
@@ -1425,7 +1425,7 @@ void hero_pair_find_partner(struct Actor *body)
         {
             struct Actor *cand = &gWorld->slots[k]->body;
 
-            if ((cand->mode.byte & 6) == 4 && (cand->part->flags110.byte & 0x20) == 0)
+            if (cand->mode.bits.side == 2 && !cand->part->flags110.bits.bit5)
             {
                 u32 rnd;
 
@@ -1441,7 +1441,7 @@ void hero_pair_find_partner(struct Actor *body)
 
                 cand = &gWorld->slots[next]->body;
             }
-            if ((cand->mode.byte & 6) == 4 && (cand->part->flags110.byte & 0x20) == 0)
+            if (cand->mode.bits.side == 2 && !cand->part->flags110.bits.bit5)
             {
                 u32 rnd;
 
@@ -1488,7 +1488,7 @@ void hero_pair_find_partner(struct Actor *body)
                 across = (obj->body.baseY / 0x100 + obj->setup->ofsY) - from_y;
                 break;
             }
-            if ((obj->flags110.byte & 0x20) == 0 && (obj->body.mode.byte & 6) == 4)
+            if (!obj->flags110.bits.bit5 && obj->body.mode.bits.side == 2)
             {
                 s32 score = along * along + across * across;
 
@@ -1532,9 +1532,9 @@ u32 partner_scan_flags(struct Actor *body)
             s32 side = (cand->body.baseX / 0x100 + cand->setup->ofsX) - originX;
             s32 score;
 
-            if (cand->flags110.byte & 0x20)
+            if (cand->flags110.bits.bit5)
                 continue;
-            if ((cand->body.mode.byte & 6) != 4)
+            if (cand->body.mode.bits.side != 2)
                 continue;
             score = ahead * ahead + side * side;
             if (ahead <= 0)
@@ -1559,9 +1559,9 @@ u32 partner_scan_flags(struct Actor *body)
             s32 side = (cand->body.baseX / 0x100 + cand->setup->ofsX) - originX;
             s32 score;
 
-            if (cand->flags110.byte & 0x20)
+            if (cand->flags110.bits.bit5)
                 continue;
-            if ((cand->body.mode.byte & 6) != 4)
+            if (cand->body.mode.bits.side != 2)
                 continue;
             score = ahead * ahead + side * side;
             if (ahead <= 0)
@@ -1586,9 +1586,9 @@ u32 partner_scan_flags(struct Actor *body)
             s32 side = (cand->body.baseY / 0x100 + cand->setup->ofsY) - originY;
             s32 score;
 
-            if (cand->flags110.byte & 0x20)
+            if (cand->flags110.bits.bit5)
                 continue;
-            if ((cand->body.mode.byte & 6) != 4)
+            if (cand->body.mode.bits.side != 2)
                 continue;
             score = ahead * ahead + side * side;
             if (ahead <= 0)
@@ -1613,9 +1613,9 @@ u32 partner_scan_flags(struct Actor *body)
             s32 side = (cand->body.baseY / 0x100 + cand->setup->ofsY) - originY;
             s32 score;
 
-            if (cand->flags110.byte & 0x20)
+            if (cand->flags110.bits.bit5)
                 continue;
-            if ((cand->body.mode.byte & 6) != 4)
+            if (cand->body.mode.bits.side != 2)
                 continue;
             score = ahead * ahead + side * side;
             if (ahead <= 0)
@@ -1845,7 +1845,7 @@ void hero_pair_link_b_fx_rate20(struct Actor *body)
         body_b->scale = 0x100;
         resolve_contact_action(body_b, target, 0, 0, 0x040322AB);
         body_b->count = body_b->count + 1;
-        if (target->part->hp > 0 || (target->part->flags111.byte & 2) != 0)
+        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
         {
             s32 x = (target->baseX / 256) + target->ofsX;
             s32 y = (target->baseY / 256) + target->ofsY;
@@ -2012,7 +2012,7 @@ void hero_pair_link_b_fx_rate20_alt(struct Actor *body)
         body_b->scale = 0x100;
         resolve_contact_action(body_b, target, 0, 0, 0x050323AB);
         body_b->count = body_b->count + 1;
-        if (target->part->hp > 0 || (target->part->flags111.byte & 2) != 0)
+        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
         {
             s32 x = (target->baseX / 256) + target->ofsX;
             s32 y = (target->baseY / 256) + target->ofsY;

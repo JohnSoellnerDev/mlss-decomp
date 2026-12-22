@@ -406,9 +406,7 @@ void spawn_child_4025_adopt(struct Actor *obj)
         hitCheck->flags.bits.bit0 = 1;
     }
     {
-        u32 flags = hitCheck->mode.byte;
-
-        hitCheck->mode.byte = flags | 6;
+        hitCheck->mode.bits.side = 3;
     }
     hitCheck->owner = parentBody->owner;
     hitCheck->anim = parentBody->anim;
@@ -502,12 +500,12 @@ void link_actor_if_free(struct Actor *obj)
         pattern = obj->paramA0;
         if (pattern == PAIR_SHOT_PAST_A || pattern == PAIR_SHOT_PAST_BOTH)
         {
-            if ((heroA->body.mode.byte & 0x80) || bodyA->posZ <= 0x1000)
+            if ((heroA->body.mode.bits.bit7) || bodyA->posZ <= 0x1000)
                 goto count_down;
             partner_link_update(obj, bodyA, 0xFF);
             goto count_down;
         }
-        if ((heroA->body.mode.byte & 0x80) || bodyA->posZ != 0)
+        if ((heroA->body.mode.bits.bit7) || bodyA->posZ != 0)
             goto count_down;
         partner_link_update(obj, bodyA, 0xFF);
         goto count_down;
@@ -517,7 +515,7 @@ void link_actor_if_free(struct Actor *obj)
     {
     case PAIR_SHOT_PAST_B:
     case PAIR_SHOT_PAST_BOTH:
-        if ((heroB->body.mode.byte & 0x80) || bodyB->posZ <= 0x1000)
+        if ((heroB->body.mode.bits.bit7) || bodyB->posZ <= 0x1000)
             goto count_down;
         partner_link_update(obj, bodyB, 0xFF);
         goto count_down;
@@ -525,7 +523,7 @@ void link_actor_if_free(struct Actor *obj)
         goto hits_on_ground;
     }
 hits_on_ground:
-    if (!(bodyB->mode.byte & 0x80) && bodyB->posZ == 0)
+    if (!(bodyB->mode.bits.bit7) && bodyB->posZ == 0)
         partner_link_update(obj, bodyB, 0xFF);
 count_down:
     if (obj->timer-- <= 0)
@@ -1053,7 +1051,7 @@ void finish_when_no_target(struct Actor *obj)
         effect_spawn_at(0x2A9D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         sprite_set_action(obj, 0, 0x4029, 0);
         obj->flags.bits.bit0 = 0;
-        obj->flags78.byte = (obj->flags78.byte & 0x1F) | 0x20;
+        obj->flags78.bits.kind = 1;
         if (gSpotSide == 0)
             obj->posZ = 0x1800;
         else

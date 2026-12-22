@@ -204,7 +204,7 @@ void seek_hero(struct Actor *body)
 
         hero = gWorld->slots[HERO_SLOT_A + i];
         heroBody = &hero->body;
-        if ((heroBody->mode.byte & 6) != 2)
+        if (heroBody->mode.bits.side != 1)
             continue;
         if (heroBody->baseZ < 0)
             continue;
@@ -732,7 +732,7 @@ void link_anim3_a(struct Actor *body)
 {
     struct Actor *partner = body->owner;
 
-    if (partner->baseZ == 0 && (partner->mode.byte & 0x3E) == 2)
+    if (partner->baseZ == 0 && (partner->mode.bits.side == 1 && partner->mode.bits.hold == 0))
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -751,7 +751,7 @@ void link_anim3_b(struct Actor *body)
 {
     struct Actor *partner = body->owner;
 
-    if (partner->baseZ == 0 && (partner->mode.byte & 0x3E) == 2)
+    if (partner->baseZ == 0 && (partner->mode.bits.side == 1 && partner->mode.bits.hold == 0))
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -816,7 +816,7 @@ void attach_to_heroes(struct Actor *body)
     if (body->flags.byte & ACTOR_MOTION_DONE)
     {
         effect_spawn_at(0x11F0, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
-        if ((heroA->body.mode.byte & 6) == 2)
+        if (heroA->body.mode.bits.side == 1)
         {
             body->owner = bodyA;
             strike = obj_spawn_linked(body, ART_HERO_STRIKE, bodyA);
@@ -824,7 +824,7 @@ void attach_to_heroes(struct Actor *body)
             strike->state = firstState;
             firstState(strike);
         }
-        if ((heroB->body.mode.byte & 6) == 2)
+        if (heroB->body.mode.bits.side == 1)
         {
             body->owner = bodyB;
             strike = obj_spawn_linked(body, ART_HERO_STRIKE, bodyB);
@@ -848,7 +848,7 @@ void fx_at_partner_link(struct Actor *body)
         sprite_set_action(body, 2, ART_HERO_STRIKE, 0);
         body->sprite->flags.bits.mode = 1;
         effect_spawn_at(0x1202, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
-        if (partner->baseZ == 0 && (partner->mode.byte & 0x3E) == 2)
+        if (partner->baseZ == 0 && (partner->mode.bits.side == 1 && partner->mode.bits.hold == 0))
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -1092,7 +1092,7 @@ void set_focus_pos_a(struct Actor *body)
     body->baseX = startX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
-    body->flags78.byte = (body->flags78.byte & 0x1F) | 0x20;
+    body->flags78.bits.kind = 1;
     if (body->part->hp != 0)
     {
         destX = (s16)obj_last_x(gWorld->focus24C) + 0xE0;

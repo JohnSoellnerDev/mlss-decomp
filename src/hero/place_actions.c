@@ -346,7 +346,7 @@ void hero_pair_link_fx(struct Actor *self)
             obj_slot_update(a);
             return;
         }
-        if (target->part->hp > 0 || (target->part->flags111.byte & 2) != 0)
+        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
         {
             x = (target->baseX / 0x100) + target->ofsX;
             y = (target->baseY / 0x100) + target->ofsY;
@@ -446,7 +446,7 @@ void hero_pair_confirm_85ec(struct Actor *body)
     end = 0x4000;
     step_motion(b);
 
-    if ((partner->mode.byte & 6) == 6)
+    if (partner->mode.bits.side == 3)
     {
         if (gWorld->flagsC.bits.bit3)
             body_speed_100(a, b, partner);
@@ -723,8 +723,7 @@ void hero_a_pick_partner(struct Actor *body)
     for (index = 0; index < 6; index += 2)
     {
         enemy = gWorld->slots[index];
-        if ((enemy->body.mode.byte & 6) == 4 && (enemy->flags110.byte & 0x20) == 0 &&
-            enemy != body->owner->part)
+        if (enemy->body.mode.bits.side == 2 && !enemy->flags110.bits.bit5 && enemy != body->owner->part)
         {
             candidates++;
             if (rand_below(candidates, mt19937_next()) == 0)
@@ -732,8 +731,7 @@ void hero_a_pick_partner(struct Actor *body)
         }
         next = index + 1;
         enemy = gWorld->slots[next];
-        if ((enemy->body.mode.byte & 6) == 4 && (enemy->flags110.byte & 0x20) == 0 &&
-            enemy != body->owner->part)
+        if (enemy->body.mode.bits.side == 2 && !enemy->flags110.bits.bit5 && enemy != body->owner->part)
         {
             candidates++;
             if (rand_below(candidates, mt19937_next()) == 0)
@@ -808,7 +806,7 @@ void hero_a_approach_91e0(struct Actor *body)
     partner = body->owner;
     end = 0x4000;
     step_motion(a);
-    if ((partner->mode.byte & 6) == 6)
+    if (partner->mode.bits.side == 3)
     {
         if (gWorld->flagsC.bits.bit3)
             body_speed_100(a, b, partner);

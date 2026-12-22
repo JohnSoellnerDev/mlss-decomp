@@ -853,7 +853,7 @@ void hero_b_bind_partner_fx(struct Actor *body)
         body_b->count++;
 
         /* Effect at the partner's position (8.8 fixed point plus its sprite offset). */
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             fx_x = partner->baseX / 0x100 + partner->ofsX;
             fx_y = partner->baseY / 0x100 + partner->ofsY;
@@ -1163,7 +1163,7 @@ void hero_pair_attach_2dac(struct Actor *body)
             else
                 item_id = drops->dropItem0;
             apply_slot_reward(item_id, 1);
-            partner->part->turns.half.hi = (partner->part->turns.half.hi & ~0x180) | 0x80;
+            partner->part->turns.bits.dropState = 1;
             fx_id = 0;
             item_kind = item_id >> 7;
             if (item_kind == 4)
@@ -1191,7 +1191,7 @@ void hero_pair_attach_2dac(struct Actor *body)
                 fx_obj->posX = partner->posX + (partner->ofsX << 8);
                 fx_obj->posY = partner->posY + (partner->ofsY << 8);
                 fx_obj->posZ = partner->posZ + (partner->ofsZ << 8);
-                ((struct Hero78Bits *)&fx_obj->flags78.byte)->hi = 1;
+                fx_obj->flags78.bits.kind = 1;
                 if (ACTOR_ACTIVE(fx_obj))
                     fx_obj->state = body_set_target_offset;
             }
@@ -1211,7 +1211,7 @@ void hero_pair_attach_2dac(struct Actor *body)
         body_b->scale = 0x100;
         resolve_contact_action(body_b, partner, 0, 0, 0x040308A8);
         body_b->count++;
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             fx_x = partner->baseX / 0x100 + partner->ofsX;
             fx_y = partner->baseY / 0x100 + partner->ofsY;

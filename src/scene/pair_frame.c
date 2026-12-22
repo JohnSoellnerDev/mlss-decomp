@@ -292,8 +292,8 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj->subB->action = 0;
         obj->subB->flags.bits.state = 3;
     }
-    unlink_d54((struct Sprite *)obj->subA->u.bro.attached);
-    unlink_d54((struct Sprite *)obj->subB->u.bro.attached);
+    unlink_d54(obj->subA->u.bro.attached);
+    unlink_d54(obj->subB->u.bro.attached);
     advance_anim_frame(obj, obj->subA, 0, 0);
     advance_anim_frame(obj, obj->subB, ((struct PairBits8 *)&obj->flags208)->b4, 0);
     pair_turn_and_sample(obj, 0);

@@ -356,7 +356,7 @@ void visible_place_hero_a_active_link_partner(struct Actor *body)
         resolve_contact_action(body_a, target, 0, 0, 0x0803008B);
         body_a->count = body_a->count + 1;
         /* still has hp, or can't be defeated */
-        if (target->part->hp > 0 || (target->part->flags111.byte & 2) != 0)
+        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
         {
             x = target->baseX / 0x100 + target->ofsX + 4;
             y = target->baseY / 0x100 + target->ofsY;
@@ -948,7 +948,7 @@ void hero_a_active_link_place_finish(struct Actor *body)
         body_a->scale = 0x100;
         resolve_contact_action(body_a, partner, 0, 0, 0x0403018B);
         body_a->count++;
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             /* 24.8 fixed point to whole units */
             s32 x = partner->baseX / 0x100 + partner->ofsX + 4;
@@ -1275,7 +1275,7 @@ void hero_a_active_link_place_finish_alt(struct Actor *body)
         body_a->scale = 0x100;
         resolve_contact_action(body_a, partner, 0, 0, 0x0403018B);
         body_a->count++;
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             s32 sparkX = partner->baseX / 0x100 + partner->ofsX + 6;
             s32 sparkY = partner->baseY / 0x100 + partner->ofsY;
@@ -2182,7 +2182,7 @@ after_zero:
         hero_a->scale = 0x100;
         resolve_contact_action(hero_a, partner, 0, 0, 0x0403048B);
         hero_a->count++;
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             x = partner->baseX / 0x100 + partner->ofsX + 6;
             y = partner->baseY / 0x100 + partner->ofsY;
@@ -2448,7 +2448,7 @@ void hero_a_jitter_link_partner(struct Actor *body)
     resolve_contact_action(body_a, partner, 0, 0, 0x0403058B);
     body_a->count++;
     data = partner->part;
-    if ((data->hp > 0) || ((data->flags111.byte & 2) != 0))
+    if ((data->hp > 0) || (data->flags111.bits.bit1))
     {
         tx = partner->baseX;
         if (tx < 0)
@@ -2472,7 +2472,7 @@ void hero_a_jitter_link_partner(struct Actor *body)
         y = (ty >> 8) + partner->ofsY;
         effect_spawn_at(0x2E93, x, y, 0, partner);
     }
-    if (((body_a->mode.byte & 6) == 2) || ((body_a->mode.byte & 6) == 4))
+    if ((body_a->mode.bits.side == 1) || (body_a->mode.bits.side == 2))
     {
         sprite_set_action(body_a, 6, 0x2034, 0);
         body_a->sprite->flags.bits.mode = 1;
@@ -3136,7 +3136,7 @@ after_zero:
         a_body->scale = 0x100;
         resolve_contact_action(a_body, partner, 0, 0, 0x0403048B);
         a_body->count++;
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             fx_x = partner->baseX / 0x100 + partner->ofsX + 4;
             fx_y = partner->baseY / 0x100 + partner->ofsY;

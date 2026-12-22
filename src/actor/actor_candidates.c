@@ -81,7 +81,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
     s32 unset;
     u8 held;
 
-    if ((obj->mode.byte & 6) != 4)
+    if (obj->mode.bits.side != 2)
         return;
     gWorld->flags2BF.bits.bit0 = 1; /* gWorld->unk2BF */
     obj->owner = owner;
@@ -159,7 +159,7 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
     s32 cleared;
     u8 heldCC;
 
-    if ((obj->mode.byte & 6) != 4)
+    if (obj->mode.bits.side != 2)
         return;
     gWorld->flags2BF.bits.bit0 = 1; /* gWorld->unk2BF */
     obj->owner = owner;
@@ -327,9 +327,7 @@ s32 obj_stop(struct Actor *obj)
     obj->motionLeft = busy;
     task_create_list_4c(obj_stop_step, owner);
     {
-        s32 status = owner->flags111.byte;
-
-        owner->flags111.byte = status | 1;
+        owner->flags111.bits.bit0 = 1;
     }
     release_object(obj->part);
     return 1;
@@ -365,7 +363,7 @@ void obj_slot_update(struct Actor *obj)
     // The partner is whichever of the two this actor isn't.
     if (obj->part == second)
     {
-        if ((first->body.mode.byte & 6) == 2)
+        if (first->body.mode.bits.side == 1)
         {
             if (first->body.baseZ <= 0)
                 obj_track_target(&first->body);
@@ -375,7 +373,7 @@ void obj_slot_update(struct Actor *obj)
     }
     else
     {
-        if ((second->body.mode.byte & 6) == 2)
+        if (second->body.mode.bits.side == 1)
         {
             if (second->body.baseZ <= 0)
                 obj_track_target(&second->body);
@@ -737,13 +735,13 @@ void arbitrate_candidates(struct Actor *owner)
     actorA = &candA->body;
     candB = mgr->candB;
     actorB = &candB->body;
-    if ((actorA->mode.byte & 6) == 2)
+    if (actorA->mode.bits.side == 1)
         actorA->sprite->depth = ownerPose->depth - 2;
-    if ((actorB->mode.byte & 6) == 2)
+    if (actorB->mode.bits.side == 1)
         actorB->sprite->depth = ownerPose->depth - 2;
-    if ((actorA->mode.byte & 6) == 2)
+    if (actorA->mode.bits.side == 1)
     {
-        if ((actorB->mode.byte & 6) == 2)
+        if (actorB->mode.bits.side == 1)
         {
             scoreA = (s8)candA->body.drawGroup + (s8)candA->body.drawDepth;
             scoreB = (s8)candB->body.drawGroup + (s8)candB->body.drawDepth;
@@ -756,10 +754,10 @@ void arbitrate_candidates(struct Actor *owner)
             else
                 actorB->sprite->depth++;
         }
-        if ((actorA->mode.byte & 6) == 2 && actorA->state != NULL)
+        if (actorA->mode.bits.side == 1 && actorA->state != NULL)
             return;
     }
-    if ((actorB->mode.byte & 6) == 2 && actorB->state != NULL)
+    if (actorB->mode.bits.side == 1 && actorB->state != NULL)
         return;
     *((u8 *)actorA + 0x74) = zero = 0;
     actorA->drawDepth = zero;
@@ -781,9 +779,9 @@ void clear_candidate_pair(struct Actor *obj)
     struct ActorPart *recB = mgr->candB;
     struct Actor *actorB = &recB->body;
 
-    if ((recA->body.mode.byte & 6) == 2 && actorA->state != NULL)
+    if (recA->body.mode.bits.side == 1 && actorA->state != NULL)
         return;
-    if ((recB->body.mode.byte & 6) == 2 && actorB->state != NULL)
+    if (recB->body.mode.bits.side == 1 && actorB->state != NULL)
         return;
     recA->body.drawGroup = 0;
     recA->body.drawDepth = 0;
@@ -891,7 +889,7 @@ u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
 
     if (kind != 3)
         return 1;
-    if ((obj->mode.byte & 6) == 4 && obj->anim != NULL && (obj->anim[9] & 0x80) == 0)
+    if (obj->mode.bits.side == 2 && obj->anim != NULL && (obj->anim[9] & 0x80) == 0)
         return 1;
     set_slot_value(0x2A, -1);
     if (other->part->id == -1)
@@ -933,9 +931,7 @@ void timed_wait_step(struct Actor *obj)
 
     if (timer == 0)
     {
-        s32 status = obj->part->flags111.byte;
-
-        obj->part->flags111.byte = status | 1;
+        obj->part->flags111.bits.bit0 = 1;
         task_create_list_4c(task_release_obj, obj);
         obj->paramA8 = timer;
         nextState = noop_state_080883dc;
@@ -1042,13 +1038,13 @@ s32 process_record_ring(struct Actor *obj)
         do
         {
             cur = next;
-            if (cur->flags111.byte & 2)
+            if (cur->flags111.bits.bit1)
                 task_create_list_4c(stop_unless_flagged, cur);
             else
                 obj_stop(&cur->body);
         } while ((next = cur->link) != head);
     }
-    if (head->flags111.byte & 2)
+    if (head->flags111.bits.bit1)
         task_create_list_4c(stop_unless_flagged, head);
     else
         obj_stop(obj);
@@ -1107,7 +1103,7 @@ void on_arrive(struct Actor *obj)
     obj->state = NULL;
     obj->anim = NULL;
     obj->owner = NULL;
-    if ((obj->mode.byte & 6) == 2)
+    if (obj->mode.bits.side == 1)
         set_cur_flags_both(0x40000);
 }
 
@@ -1173,7 +1169,7 @@ struct ActorPart *active_candidate(struct ActorPart *rec)
 
     if (cand == rec)
         cand = mgr->target;
-    if (cand != NULL && (cand->body.mode.byte & 6) == 2)
+    if (cand != NULL && cand->body.mode.bits.side == 1)
         return cand;
     return NULL;
 }
@@ -1449,12 +1445,12 @@ void mark_candidate_pair(struct Actor *obj)
     struct ActorPart *candA = gWorld->slots[HERO_SLOT_A];
     struct ActorPart *candB = gWorld->slots[HERO_SLOT_B];
 
-    if ((candA->body.mode.byte & 6) == 2)
+    if (candA->body.mode.bits.side == 1)
     {
         u8 *flags = &candA->body.flags.byte;
         *flags |= 4;
     }
-    if ((candB->body.mode.byte & 6) == 2)
+    if (candB->body.mode.bits.side == 1)
     {
         u8 *flags = &candB->body.flags.byte;
         *flags |= 4;

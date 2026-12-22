@@ -895,7 +895,7 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
 
     if ((flags & 0x38000) && obj->flags.bits.fixedPriority &&
         ((obj->flags.bits.unk212_6 && obj->zOffset >= 0) ||
-         (obj->zOffset > 0 && (((flags << 14) >> 29) > 2 || (s8)obj->standingOn == -1))))
+         (obj->zOffset > 0 && (((flags << 14) >> 29) > 2 || obj->standingOn == -1))))
     {
         switch ((*(u32 *)&obj->flags.bytes.b20C << 14) >> 29)
         {

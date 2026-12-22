@@ -120,7 +120,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
 
                     obj_load_record((*slot)->u.bro.attached, entry[1], 0, NULL, 0);
                     partA = pair->subA;
-                    partA->animSpeed = ((struct Sprite *)partA->sprite)->animSpeed = entry[2];
+                    partA->animSpeed = partA->sprite->animSpeed = entry[2];
                     if (pair->timer26E == 0x3B)
                     {
                         sound_stop_song((*slot)->index == 0 ? 0x157 : 0x87);
@@ -135,7 +135,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
         if (pair->timer26E < 0x3C)
         {
             sound_stop_song((*slotB)->index == 0 ? 0x157 : 0x87);
-            unlink_d54((struct Sprite *)(*slotB)->u.bro.attached);
+            unlink_d54((*slotB)->u.bro.attached);
             (*slotB)->flags.bits.state = 3;
             obj_set_id(*slotB, pair->subA->index == 0 ? 0x1002 : 0x1001);
             (*slotB)->flags.bits.unk20D_6 = 0;

@@ -49,14 +49,14 @@ void build_part_chain(struct Actor *body)
         sprite_set_action(body, 0x19, 0, 0);
         body->sprite->flags.bits.mode = 0;
         part = obj_spawn_linked(body, 0x4032, NULL);
-        part->flags78.byte = (part->flags78.byte & 0x1F) | 0x40;
+        part->flags78.bits.kind = 2;
         part->flags.bits.bit1 = 1;
         part->state = arrange_group_on_ellipse;
         part = obj_spawn_linked(part, 0x4031, NULL);
-        part->flags78.byte = (part->flags78.byte & 0x1F) | 0x40;
+        part->flags78.bits.kind = 2;
         part->flags.bits.bit1 = 1;
         part = obj_spawn_linked(part, 0x4033, NULL);
-        part->flags78.byte = (part->flags78.byte & 0x1F) | 0x40;
+        part->flags78.bits.kind = 2;
         part->flags.bits.bit1 = 1;
         obj_list_push_default(part);
         link = &part->nodes;
@@ -73,7 +73,7 @@ void build_part_chain(struct Actor *body)
         node->next = NULL;
         part->state = place_chain_nodes;
         part = obj_spawn_linked(part, 0x4033, NULL);
-        part->flags78.byte = (part->flags78.byte & 0x1F) | 0x40;
+        part->flags78.bits.kind = 2;
         part->flags.bits.bit1 = 1;
         obj_list_push_default(part);
         set_slot_value(0xD5, -1);

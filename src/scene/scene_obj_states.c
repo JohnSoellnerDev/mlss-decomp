@@ -406,14 +406,14 @@ void obj_wave_step_a(struct Actor *obj)
     {
         if (obj->dy <= 2)
         {
-            wave_next_slot(obj, ((s16)obj->timer << 16) + obj->ground);
+            wave_next_slot(obj, (obj->timer << 16) + obj->ground);
         }
     }
     else
     {
         if (obj->dy <= 2)
         {
-            wave_next_slot(obj, ((s16)obj->timer << 16) - obj->ground);
+            wave_next_slot(obj, (obj->timer << 16) - obj->ground);
         }
     }
     if ((u32)(obj->ground + 0xFFFF) > 0x1FFFE)
@@ -526,7 +526,7 @@ void obj_countdown_then_place(struct Actor *obj)
     {
         if (--obj->paramA8 != 0)
         {
-            if ((s16)obj->timer == 0)
+            if (obj->timer == 0)
             {
                 effect_spawn_at(0x2700, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
                 obj->timer = 0x3E7;
@@ -747,7 +747,7 @@ void obj_anim_c_link_pair(struct Actor *obj)
         firstMode = first->body.mode.byte & 6;
         if (firstMode == 2)
         {
-            if ((second->body.mode.byte & 6) == 2)
+            if (second->body.mode.bits.side == 1)
             {
                 obj_spawn_two_linked(obj, &first->body, -8, -2, 10, firstMode, obj_place_owner_target_b);
                 obj_spawn_two_linked(obj, &second->body, 8, 2, 10, firstMode, obj_place_owner_target_a);
@@ -801,11 +801,11 @@ void obj_wait_blend_then_detach(struct Actor *obj)
  * plays sound 0x88 and moves to obj_start_anim4_if_active. */
 void obj_wait_scene_b4_then_anim4(struct Actor *obj)
 {
-    if ((s16)obj->part->body.timer == 1)
+    if (obj->part->body.timer == 1)
     {
         return;
     }
-    if ((s16)obj->part->body.timer == 0)
+    if (obj->part->body.timer == 0)
     {
         obj->timer--;
         if (obj->timer == 0)
@@ -1016,7 +1016,7 @@ void obj_place_owner_target_b(struct Actor *obj)
  * (mode 1) and moves on to obj_anim_stop_timer_up. Does nothing when the timer is zero. */
 void obj_anim_d_if_timer(struct Actor *obj)
 {
-    if ((s16)obj->timer != 0)
+    if (obj->timer != 0)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1106,12 +1106,12 @@ void obj_anim1_for_slot(struct Actor *obj)
 void world_set_link_callback(void (*callback)(struct Actor *obj))
 {
     struct ActorPart *linked = gWorld->fig[0];
-    if ((linked->body.mode.byte & 6) == 2)
+    if (linked->body.mode.bits.side == 1)
     {
         linked->body.state = callback;
     }
     linked = gWorld->fig[1];
-    if (linked != NULL && (linked->body.mode.byte & 6) == 2)
+    if (linked != NULL && linked->body.mode.bits.side == 1)
     {
         linked->body.state = callback;
     }
@@ -1409,7 +1409,7 @@ void obj_move_toward_owner(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
 
-    if ((owner->mode.byte & 0x80) == 0)
+    if (!owner->mode.bits.bit7)
     {
         if (owner->baseZ <= obj->baseZ)
         {
@@ -1702,8 +1702,8 @@ void obj_setup_motion_from_scene(struct Actor *obj)
  * it is released. */
 void obj_motion_step_a(struct Actor *obj)
 {
-    obj->posX = ((obj->u.dx * (s16)obj->timer) << 8) / obj->dh + (obj->rate << 8);
-    obj->posY = ((obj->dy * (s16)obj->timer) << 8) / obj->dh + ((s16)obj->unk1E << 8);
+    obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + (obj->rate << 8);
+    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + ((s16)obj->unk1E << 8);
     obj->posZ += obj->arcHeight;
     obj->arcHeight = obj->arcHeight - 0xCC;
     obj->sprite->rotation += 0xB4C;
@@ -1726,11 +1726,11 @@ void obj_motion_step_a(struct Actor *obj)
  * hands over to obj_place_sprite_part. */
 void obj_motion_step_b(struct Actor *obj)
 {
-    obj->posX = ((obj->u.dx * (s16)obj->timer) << 8) / obj->dh + (obj->rate << 8);
-    obj->posY = ((obj->dy * (s16)obj->timer) << 8) / obj->dh + ((s16)obj->unk1E << 8);
+    obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + (obj->rate << 8);
+    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + ((s16)obj->unk1E << 8);
     obj->sprite->rotation -= 0xB4C;
     obj->timer++;
-    if (obj->dh <= (s16)obj->timer)
+    if (obj->dh <= obj->timer)
     {
         obj->posX = obj->targetX;
         obj->posY = obj->targetY;
@@ -1948,7 +1948,7 @@ void obj_timer_countdown_anim17(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         timer = obj->timer;
-        if ((s16)obj->timer != 0)
+        if (obj->timer != 0)
         {
             obj->timer = timer - 1;
         }

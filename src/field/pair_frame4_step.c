@@ -206,7 +206,7 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *sub = obj->subB;
 
-            if (((((u32) * (u16 *)&sub->touch) << 23) >> 30) & 1 || ((*(u32 *)&sub->touch << 15) >> 30) & 1)
+            if (((((u32) * (u16 *)&sub->touch) << 23) >> 30) & 1 || (sub->touch.bits.tileContact) & 1)
             {
                 u16 frames;
 
@@ -598,7 +598,7 @@ void pair_start_state_3b(struct Room *obj)
     obj->subB->flags.bits.state = 4;
     obj_set_id(obj->subB, 0x1025);
     motion_obj_set_move_target(obj->subB, 0x10, 0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
-    ((struct Sprite *)obj->subB->sprite)->flags.bits.mode = 1;
+    obj->subB->sprite->flags.bits.mode = 1;
     ((u8 *)obj->subA->u.bro.slot)[0x12] = ((u8 *)obj->subA->u.bro.slot)[0x10];
     ((u8 *)obj->subA->u.bro.slot)[0x10] = 0;
     obj->state246.bits.mode = 3;

@@ -189,7 +189,7 @@ void spawn_child_4048_aim(struct Actor *obj)
         sprite_set_action(child, 2, 0, 0);
         child->child = obj->child;
         obj->child = child;
-        child->flags78.byte = (child->flags78.byte & 0x1F) | 0x20;
+        child->flags78.bits.kind = 1;
         child->flags77.bits.unk77_6 = 0;
         child->flags77.bits.unk77_5 = 0;
         child->handler68 = on_arrive;
@@ -487,7 +487,7 @@ void spawn_child_4049_move(struct Actor *obj)
                           obj->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
-        child->flags78.byte = (child->flags78.byte & 0x1F) | 0x20;
+        child->flags78.bits.kind = 1;
         child->flags77.bits.unk77_6 = 0;
         child->flags77.bits.unk77_5 = 0;
         child->handler68 = on_arrive;

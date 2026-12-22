@@ -775,7 +775,7 @@ void hero_a_link_to_partner_fx(struct Actor *body)
             obj_slot_update(body_a);
             return;
         }
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             s32 x;
             s32 y;

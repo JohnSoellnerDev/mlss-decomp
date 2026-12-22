@@ -814,7 +814,7 @@ void random_launch_step(struct Actor *obj)
         }
         launched->drawGroup = obj->drawGroup;
         launched->drawDepth = obj->drawDepth;
-        launched->flags78.byte = (launched->flags78.byte & 0x1F) | 0x20;
+        launched->flags78.bits.kind = 1;
 
         if (kind < 4)
             side = mt19937_next() % 2;

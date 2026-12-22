@@ -174,7 +174,7 @@ void state_pair_setup_motion(struct Actor *obj)
     {
         struct ActorPart *p = gWorld->slots[i];
 
-        if ((p->body.mode.byte & 6) == 4)
+        if (p->body.mode.bits.side == 2)
         {
             sumX += p->level;
             sumW += p->stache;
@@ -193,11 +193,11 @@ void state_pair_setup_motion(struct Actor *obj)
     heroA->subTimer = timer2;
 
     pair_setup_tuning(obj);
-    if (obj == heroA && (heroB->mode.byte & 6) == 2)
+    if (obj == heroA && heroB->mode.bits.side == 1)
     {
         heroB->state = start_random_handle;
     }
-    if (obj == heroB && (heroA->mode.byte & 6) == 2)
+    if (obj == heroB && heroA->mode.bits.side == 1)
     {
         heroA->state = start_random_handle;
     }
@@ -263,7 +263,7 @@ void spawn_child_on_visible(struct Actor *obj)
     {
         child = obj_spawn(heroB->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
-        child->flags78.byte = child->flags78.byte & 0x1F;
+        child->flags78.bits.kind = 0;
         obj->child = child;
         sprite_node_take_link(child);
         mode = child->mode.byte & 6;
@@ -702,7 +702,7 @@ void pair_sum_offsets(struct Actor *obj)
     {
         struct ActorPart *partner = gWorld->slots[i];
 
-        if ((partner->body.mode.byte & 6) == 4)
+        if (partner->body.mode.bits.side == 2)
         {
             sumRate += partner->level;
             sumUnk1E += partner->stache;
@@ -724,11 +724,11 @@ void pair_sum_offsets(struct Actor *obj)
     *(s32 *)(ctx + 0x5474) = -0x14;
     *(s32 *)(ctx + 0x5478) = 0xB3;
     *(s32 *)(ctx + 0x547C) = obj->part->level - obj->rate;
-    if (obj == heroA && (heroB->mode.byte & 6) == 2)
+    if (obj == heroA && heroB->mode.bits.side == 1)
     {
         heroB->state = set_follow_handle;
     }
-    if (obj == heroB && (heroA->mode.byte & 6) == 2)
+    if (obj == heroB && heroA->mode.bits.side == 1)
     {
         heroA->state = set_follow_handle;
     }
@@ -807,7 +807,7 @@ void follow_spawn_child(struct Actor *body)
     {
         child = obj_spawn(hero_b->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
-        child->flags78.byte &= 0x1F;
+        child->flags78.bits.kind = 0;
         body->child = child;
         sprite_node_take_link(child);
         childMode = child->mode.byte & 6;

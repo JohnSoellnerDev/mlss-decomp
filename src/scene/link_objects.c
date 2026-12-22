@@ -1033,8 +1033,8 @@ void obj_unlink_if_flagged(struct MenuSpriteObj *obj)
 {
     if ((obj->task->flags12 & 8) != 0)
     {
-        ((struct MenuLink *)gWorld->slots[2])->unk54 = 0;
-        ((struct MenuLink *)gWorld->slots[3])->unk54 = 0;
+        gWorld->slots[2]->body.state = 0;
+        gWorld->slots[3]->body.state = 0;
         sprite_set_action((struct Actor *)obj, -1, -1, 0);
         obj->callback = NULL;
     }

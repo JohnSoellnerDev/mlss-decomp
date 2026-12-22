@@ -383,7 +383,7 @@ void pair_state_7a_7f(struct Room *obj)
                     ((struct PairVtbl *)b->klass)
                         ->step38.fn((u8 *)b + ((struct PairVtbl *)b->klass)->step38.offset, 1);
                 }
-                ((struct Sprite *)(*slotB)->sprite)->flags.bits.mode = 1;
+                (*slotB)->sprite->flags.bits.mode = 1;
                 set_slot_value(0xDA, -1);
             }
             break;
@@ -392,7 +392,7 @@ void pair_state_7a_7f(struct Room *obj)
             struct FieldObj **slotB = &obj->subB;
             struct FieldObj *b = *slotB;
 
-            if (!(((struct Sprite *)b->sprite)->flags.byte & 8))
+            if (!(b->sprite->flags.bits.animDone))
                 break;
             b->flags.bits.state = 0;
             {
@@ -400,22 +400,22 @@ void pair_state_7a_7f(struct Room *obj)
                 obj->subA->action = 0x79;
                 b2->action = 0x79;
             }
-            obj_load_record((struct Sprite *)(*slotB)->u.bro.attached, 5, 0, NULL, 0);
-            ((struct Sprite *)(*slotB)->u.bro.attached)->flags.bits.mode = 1;
+            obj_load_record((*slotB)->u.bro.attached, 5, 0, NULL, 0);
+            (*slotB)->u.bro.attached->flags.bits.mode = 1;
             break;
         }
         case 0x79:
         {
             struct FieldObj **slotB = &obj->subB;
             struct FieldObj *b = *slotB;
-            struct Sprite *rec = (struct Sprite *)b->u.bro.attached;
+            struct Sprite *rec = b->u.bro.attached;
             struct FieldObj **slotA;
             void **entry;
             s32 i;
 
             if (rec->anim != 5)
                 break;
-            if (!(rec->flags.byte & 8))
+            if (!(rec->flags.bits.animDone))
                 break;
             slotA = &obj->subA;
             (*slotA)->u.bro.touch.bits.unk351_6 = 0;
@@ -428,7 +428,7 @@ void pair_state_7a_7f(struct Room *obj)
             pair_turn_and_sample(obj, 0);
             (*slotA)->flags.bits.state = 1;
             (*slotB)->flags.bits.state = 2;
-            obj_load_record((struct Sprite *)(*slotB)->u.bro.attached, 6, 0, NULL, 0);
+            obj_load_record((*slotB)->u.bro.attached, 6, 0, NULL, 0);
             obj_set_id(*slotA, 0x1035);
             obj_set_id(*slotB, 0x104C);
             obj->timer26E = 0xF0;

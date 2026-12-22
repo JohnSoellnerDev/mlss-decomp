@@ -411,7 +411,7 @@ void hero_b_active_link_partner_anchor(struct Actor *body)
         body_b->scale = 0x100;
         resolve_contact_action(body_b, partner, 0, 0, (s32)(gPairContactActionTable + 0x1E7C));
         body_b->count++;
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             effect_spawn_at(0x7D, partner->baseX / 0x100 + partner->ofsX,
                             partner->baseY / 0x100 + partner->ofsY, 0, partner);
@@ -670,7 +670,7 @@ after_zero:
                 body_set_pose(2, hero_b, 0, -0x28);
             }
             hero_a->state = NULL;
-            if ((hero_a->child->mode.byte & 6) == 2 || (hero_a->child->mode.byte & 6) == 4)
+            if (hero_a->child->mode.bits.side == 1 || hero_a->child->mode.bits.side == 2)
                 hero_a->child->state = hero_b_anim_and_step_rate8;
             return;
         }
@@ -794,7 +794,7 @@ void hero_b_partner_link_fx(struct Actor *body)
         hero_b->body.scale = 0x100;
         resolve_contact_action(body_b, partner, 0, 0, (s32)(gPairContactActionTable + 0x1F7C));
         body_b->count++;
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             effect_spawn_at(0x7D, partner->baseX / 0x100 + partner->ofsX,
                             partner->baseY / 0x100 + partner->ofsY, 0, partner);
@@ -1088,7 +1088,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     body->scale = 0x100;
     resolve_contact_action(body, partner, 0, 0, 0x0413428C);
     body->count++;
-    if (partner->part->hp > 0 || (partner->part->flags111.byte & 2))
+    if (partner->part->hp > 0 || (partner->part->flags111.bits.bit1))
         effect_spawn_at(0x6A, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY,
                         0, partner);
     obj_release(body);
@@ -1203,8 +1203,7 @@ void hero_body_blend_to_a(struct Actor *body)
     }
     else
     {
-        ((struct HeroStepBits *)&body->flags78.byte)->step =
-            MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(count, 3);
+        body->flags78.bits.kind = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(count, 3);
         sprite_set_action(body, body->sprite->anim + 1, 0, 0);
         body->sprite->flags.bits.mode = 1;
         next = body_anim_next_then_end;
@@ -1679,7 +1678,7 @@ void hero_a_child_link_partner_fx(struct Actor *body)
         body_a->child->scale = 0x100;
         resolve_contact_action(body_a->child, partner, 0, 0, 0x0413438C);
         body_a->child->count = body_a->child->count + 1;
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
         {
             /* positions are 24.8 fixed point */
             s32 x = (partner->baseX / 256) + partner->ofsX;
@@ -1896,7 +1895,7 @@ after_zero:
     body->scale = 0x100;
     resolve_contact_action(body, partner, 0, 0, 0x0413428C);
     body->count++;
-    if (partner->part->hp > 0 || (partner->part->flags111.byte & 2) != 0)
+    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
     {
         s32 ex = partner->baseX / 256 + partner->ofsX;
         s32 ey = partner->baseY / 256 + partner->ofsY;
@@ -2506,7 +2505,7 @@ void body_link_partner_fx_slot55(struct Actor *body)
         body->scale = 0x100;
         resolve_contact_action(body, target, 0, 0, 0x0423448C);
         body->count++;
-        if (target->part->hp > 0 || (target->part->flags111.byte & 2))
+        if (target->part->hp > 0 || (target->part->flags111.bits.bit1))
         {
             switch (body->sprite->anim - 3)
             {
@@ -2795,7 +2794,7 @@ void body_link_partner_fx_slot9d(struct Actor *body)
         body->scale = 0x100;
         resolve_contact_action(body, partner, 0, 0, 0x0423458C);
         body->count++;
-        if (partner->part->hp > 0 || (partner->part->flags111.byte & 2))
+        if (partner->part->hp > 0 || (partner->part->flags111.bits.bit1))
         {
             /* effect position: the partner's target (8.8 fixed point) plus its offset */
             switch (body->sprite->anim)

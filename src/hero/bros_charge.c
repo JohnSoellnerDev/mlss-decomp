@@ -202,7 +202,7 @@ void random_jump_orbit_step_b(struct Actor *obj)
     u8 *poseFlags;
 
     obj->state = random_jump_orbit_step_b;
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -255,7 +255,7 @@ void random_jump_orbit_hold_a(struct Actor *obj)
     u32 held;
     struct Sys *sys;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -313,7 +313,7 @@ void random_jump_orbit_circle_a(struct Actor *obj)
     s32 centerH;
     const s16 *cosTable;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -446,7 +446,7 @@ void random_jump_orbit_step_d(struct Actor *obj)
     u8 *poseFlags;
 
     obj->state = random_jump_orbit_step_d;
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -492,7 +492,7 @@ void random_jump_orbit_hold_b(struct Actor *obj)
     u32 held;
     struct Sys *sys;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -550,7 +550,7 @@ void random_jump_orbit_circle_b(struct Actor *obj)
     s32 centerH;
     const s16 *cosTable;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -606,7 +606,7 @@ void random_jump_orbit_end_b(struct Actor *obj)
     {
         data->flags111.bits.locked = 0;
     }
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -625,7 +625,7 @@ void orbit_timer_b(struct Actor *obj)
     struct Actor *child;
     u8 *poseByte;
 
-    if (obj->mode.byte & ACTOR_ACTION_MASK)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -655,7 +655,7 @@ void random_jump_orbit_end_a(struct Actor *obj)
     {
         data->flags111.bits.locked = 0;
     }
-    if (obj->mode.byte & ACTOR_ACTION_MASK)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -673,7 +673,7 @@ void orbit_timer_a(struct Actor *obj)
     struct Actor *child;
     u8 *poseFlags;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -696,7 +696,7 @@ void orbit_timer_a(struct Actor *obj)
  * animation has reached its end (pose->visible, set at the end of a hold-last-frame animation). */
 void random_jump_end_action_if_pose_visible(struct Actor *obj)
 {
-    if (obj->mode.byte & ACTOR_ACTION_MASK)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
@@ -1188,7 +1188,7 @@ void charge_release_orbit_circle_a(struct Actor *obj)
     s32 centerH;
     const s16 *cosTable;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1419,7 +1419,7 @@ void charge_release_orbit_circle_b(struct Actor *obj)
     u32 tableIdx;
     s32 centerH;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1475,7 +1475,7 @@ void step_end_action_a(struct Actor *obj)
     {
         data->flags111.bits.locked = 0;
     }
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
@@ -1495,7 +1495,7 @@ void charge_release_timer_start_orbit_b(struct Actor *obj)
 {
     struct Sprite *pose;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
@@ -1525,7 +1525,7 @@ void step_end_action_b(struct Actor *obj)
     {
         data->flags111.bits.locked = 0;
     }
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
@@ -1546,7 +1546,7 @@ void charge_release_timer_start_orbit_a(struct Actor *obj)
 {
     struct Sprite *pose;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
@@ -1569,7 +1569,7 @@ void charge_release_timer_start_orbit_a(struct Actor *obj)
      when its pose is flagged POSE_ANIM_DONE. Last step of the charge/release state chain. */
 void charge_release_end_action_if_busy(struct Actor *obj)
 {
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
@@ -1999,7 +1999,7 @@ void hold_decay_orbit_step_a(struct Actor *obj)
     u32 tableIdx;
     s32 centerH;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -2190,7 +2190,7 @@ void hold_decay_hold_release_a(struct Actor *obj)
 void hold_decay_hold_idle_b(struct Actor *obj)
 {
     u32 held;
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -2249,7 +2249,7 @@ void hold_decay_orbit_step_b(struct Actor *obj)
     s32 centerH;
     const s16 *cosTable;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -2305,7 +2305,7 @@ void step_end_action_23(struct Actor *obj)
     {
         data->flags111.bits.locked = 0;
     }
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
@@ -2325,7 +2325,7 @@ void hold_decay_timer_start_orbit_b(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
@@ -2355,7 +2355,7 @@ void step_end_action_19(struct Actor *obj)
     {
         data->flags111.bits.locked = 0;
     }
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
@@ -2375,7 +2375,7 @@ void hold_decay_timer_start_orbit_a(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
@@ -2398,7 +2398,7 @@ void hold_decay_timer_start_orbit_a(struct Actor *obj)
  * animation has reached its end (visible). */
 void hold_decay_end_action_if_busy(struct Actor *obj)
 {
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }

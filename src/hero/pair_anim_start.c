@@ -385,7 +385,7 @@ void hero_b_active_link_partner(struct Actor *body)
         resolve_contact_action(body_b, partner, 0, 0, 0x0403208A);
         body_b->count++;
         partnerData = partner->part;
-        if (partnerData->hp > 0 || (partnerData->flags111.byte & 2) != 0)
+        if (partnerData->hp > 0 || partnerData->flags111.bits.bit1)
         {
             /* partner's spot, 24.8 fixed point to whole units */
             fxX = partner->baseX / 0x100 + partner->ofsX;

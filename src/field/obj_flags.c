@@ -659,7 +659,7 @@ void obj_select_state_code(struct FieldObj *obj, u32 mode)
 {
     s32 code = *(s8 *)(gSelectStateCodePtrTable[obj->index] + ((s16)obj->action));
 
-    if ((u16)obj->action <= 4 || ((s16)obj->action) == 0xD)
+    if (obj->action <= 4 || ((s16)obj->action) == 0xD)
     {
         switch (mode)
         {

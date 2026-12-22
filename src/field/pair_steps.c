@@ -331,7 +331,7 @@ void update_sub_pair_layers(struct Room *obj)
         tile = (struct PairTile *)tile_query(obj->map304, obj->subA->posX + gProbeOffsets083a1288[probe * 2],
                                              obj->subA->posY + gProbeOffsets083a1288[probe * 2 + 1],
                                              &probeLevelA, &probeLevelB, &probeLevelC, (u8)0,
-                                             (u8)((obj->subA->flags.bytes.b20D >> 3) & 1));
+                                             (u8)(obj->subA->flags.bits.stoppedByTiles != 0));
         if (obj->subA->posZ == probeLevelA)
         {
             if (tile->kindA > 3u)
@@ -584,7 +584,7 @@ void pair_b_state_10_1c(struct Room *obj)
         h = gHopCurveHeights[(s8)((u8 *)obj)[0x250]] << 8;
         obj->subB->posZ = obj->subA->posZ;
         obj->subB->zOffset = obj->subA->zOffset + h - 0x400;
-        ((struct Sprite *)obj->subA->sprite)->scaleY = h / 32;
+        obj->subA->sprite->scaleY = h / 32;
         break;
     case 9:
     case 10:
@@ -628,7 +628,7 @@ void pair_b_state_10_1c(struct Room *obj)
         if (obj->subB->speedZ < 0)
         {
             if (((((u32) * (u16 *)((u8 *)obj->subB + 0x24)) << 23) >> 30) & 1 ||
-                ((*(u32 *)((u8 *)obj->subB + 0x24) << 15) >> 30) & 1)
+                obj->subB->touch.bits.tileContact & 1)
             {
                 {
                     struct FieldObj *b = obj->subB;
@@ -685,7 +685,7 @@ void pair_b_state_10_1c(struct Room *obj)
     case 4:
         if ((((u8 *)obj)[0x20A] & 2) || obj_test_mode(obj, 0) ||
             ((((u32) * (u16 *)((u8 *)obj->subB + 0x24)) << 23) >> 30) & 1 ||
-            ((*(u32 *)((u8 *)obj->subB + 0x24) << 15) >> 30) & 1)
+            obj->subB->touch.bits.tileContact & 1)
         {
             struct FieldObj *b = obj->subB;
             obj->subA->action = 0x16;
@@ -699,7 +699,7 @@ void pair_b_state_10_1c(struct Room *obj)
                 u16 zero;
 
                 obj->subB->zOffset = obj->subA->zOffset + 0x1C00;
-                sprite = ((struct Sprite *)obj->subA->sprite);
+                sprite = obj->subA->sprite;
                 zero = 0;
                 sprite->scaleY = 0x100;
                 ((u8 *)obj->subA)[0x23B] = zero;
@@ -724,7 +724,7 @@ void pair_b_state_10_1c(struct Room *obj)
                 }
                 obj->subA->boxHeight = obj->subA->boxHeight + obj->subB->boxHeight - 0x800;
                 obj->subA->tileBoxHeight = obj->subA->tileBoxHeight + obj->subB->tileBoxHeight - 0x800;
-                ((struct Sprite *)obj->subA->sprite)->scaleX = 0x100;
+                obj->subA->sprite->scaleX = 0x100;
                 {
                     struct FieldObj *b = obj->subB;
                     obj->subA->action = 0x19;
@@ -796,7 +796,7 @@ void pair_b_state_10_1c(struct Room *obj)
     break;
     case 9:
         if (((((u32) * (u16 *)((u8 *)obj->subB + 0x24)) << 23) >> 30) & 1 ||
-            ((*(u32 *)((u8 *)obj->subB + 0x24) << 15) >> 30) & 1)
+            obj->subB->touch.bits.tileContact & 1)
         {
             obj->subA->zOffset = obj->subB->zOffset - 0x1C00;
             obj->subA->speedZ = -obj->subA->speedZ;
@@ -959,9 +959,9 @@ void pair_start_state_2e(struct Room *obj)
         u8 value;
 
         a = obj->subA;
-        aSprite = ((struct Sprite *)a->sprite);
+        aSprite = a->sprite;
         b = obj->subB;
-        bSprite = ((struct Sprite *)b->sprite);
+        bSprite = b->sprite;
         value = obj->flagsFB >> 3;
         bSprite->animSpeed = value;
         b->animSpeed = value;
@@ -1010,16 +1010,16 @@ void pair_start_state_37(struct Room *obj)
         u8 value;
 
         a = obj->subA;
-        aSprite = ((struct Sprite *)a->sprite);
+        aSprite = a->sprite;
         b = obj->subB;
-        bSprite = ((struct Sprite *)b->sprite);
+        bSprite = b->sprite;
         value = obj->flagsFB >> 3;
         bSprite->animSpeed = value;
         b->animSpeed = value;
         aSprite->animSpeed = value;
         a->animSpeed = value;
     }
-    ((struct Sprite *)obj->subB->sprite)->flags.bits.mode = 1;
+    obj->subB->sprite->flags.bits.mode = 1;
     ((struct Bit7 *)&obj->flags20B)->bit7 = 1;
     set_slot_value(0x3C, -1);
 }
@@ -1059,9 +1059,9 @@ void pair_start_state_3a(struct Room *obj)
         u8 value;
 
         a = obj->subA;
-        aSprite = ((struct Sprite *)a->sprite);
+        aSprite = a->sprite;
         b = obj->subB;
-        bSprite = ((struct Sprite *)b->sprite);
+        bSprite = b->sprite;
         value = obj->flagsFB >> 3;
         bSprite->animSpeed = value;
         b->animSpeed = value;
@@ -1090,7 +1090,7 @@ void pair_sub_state_3a(struct Room *pair, struct FieldObj *sub)
     sub->spriteOfsY = 0;
     sub->flags.bits.state = 4;
     obj_set_id(sub, 0x1030);
-    sprite = ((struct Sprite *)sub->sprite);
+    sprite = sub->sprite;
     value = pair->flagsFB >> 3;
     sprite->animSpeed = value;
     sub->animSpeed = value;
@@ -1193,7 +1193,7 @@ void pair_state_2e_3a(struct Room *obj)
 
                 if (*(s16 *)(bSprite + 0x2A) <= (u32)(obj->flagsFB >> 3))
                 {
-                    ((struct Sprite *)obj->subA->sprite)->scaleY = gSpriteAnimTable2e3a[bSprite[0x23]];
+                    obj->subA->sprite->scaleY = gSpriteAnimTable2e3a[bSprite[0x23]];
                     if (((u8 *)obj->subB->sprite)[0x23] == 4)
                     {
                         obj->slotUse.bits.count--;
@@ -1203,7 +1203,7 @@ void pair_state_2e_3a(struct Room *obj)
                     }
                 }
             }
-            if (!(((struct Sprite *)obj->subB->sprite)->flags.byte & 8))
+            if (!obj->subB->sprite->flags.bits.animDone)
                 return;
             obj->timer26E = 0x14;
             {
@@ -1221,7 +1221,7 @@ void pair_state_2e_3a(struct Room *obj)
             if ((obj->timer26E -= 1 << ((struct PackedBit1 *)&obj->flags20A)->b1) > 0)
                 return;
             obj->timer26E = 0;
-            ((struct Sprite *)obj->subA->sprite)->scaleY = 0x100;
+            obj->subA->sprite->scaleY = 0x100;
             obj->subB->flags.bits.state = 3;
             obj_set_id(obj->subB, 0x1002);
             if (!(obj->flags209 & 0x40))
@@ -1236,7 +1236,7 @@ void pair_state_2e_3a(struct Room *obj)
             if (obj->slotUse.bits.count != 0)
                 return;
             obj_set_id(obj->subA, 0x1001);
-            ((struct Sprite *)obj->subA->sprite)->scaleY = 0x100;
+            obj->subA->sprite->scaleY = 0x100;
             return;
         case 0x39:
         {
@@ -1334,8 +1334,8 @@ void pair_state_2e_3a(struct Room *obj)
         {
             h = gStepTable2e3a[(8 - obj->step250) * 2] << 8;
             obj->subB->zOffset = h - 0x400;
-            ((struct Sprite *)obj->subA->sprite)->scaleY = h / 32;
-            ((struct Sprite *)obj->subA->sprite)->scaleX = gStepTable2e3a[(8 - obj->step250) * 2 + 1];
+            obj->subA->sprite->scaleY = h / 32;
+            obj->subA->sprite->scaleX = gStepTable2e3a[(8 - obj->step250) * 2 + 1];
         }
         break;
     case 5:
@@ -1345,8 +1345,8 @@ void pair_state_2e_3a(struct Room *obj)
         obj->step250++;
         h = gStepTable2e3a[(8 - obj->step250) * 2] << 8;
         obj->subB->zOffset = h - 0x400;
-        ((struct Sprite *)obj->subA->sprite)->scaleY = h / 32;
-        ((struct Sprite *)obj->subA->sprite)->scaleX = gStepTable2e3a[(8 - obj->step250) * 2 + 1];
+        obj->subA->sprite->scaleY = h / 32;
+        obj->subA->sprite->scaleX = gStepTable2e3a[(8 - obj->step250) * 2 + 1];
         break;
     }
     pair_call_entry_routine(obj, obj->subA);
@@ -1371,7 +1371,7 @@ void pair_state_2e_3a(struct Room *obj)
         if (obj->subB->speedZ < 0)
         {
             if (((((u32) * (u16 *)((u8 *)obj->subB + 0x24)) << 23) >> 30) & 1 ||
-                ((*(u32 *)((u8 *)obj->subB + 0x24) << 15) >> 30) & 1)
+                obj->subB->touch.bits.tileContact & 1)
             {
                 u16 frames;
 
@@ -1688,19 +1688,15 @@ void pair_start_state_27(struct Room *obj)
     obj->subA->flags.bits.autoPriority = 0;
     /* A takes the entry's base layer, B the layer the entry is drawn on */
     {
-        struct Sprite *sprite = (struct Sprite *)obj->subA->sprite;
-        ((struct SprLayerBits *)&sprite->priority.byte)->lo2 = ((struct SprLayerBits *)&sprite->priority.byte)
-                                                                   ->b23 =
-            ((struct SprLayerP *)&((struct Sprite *)pair_slot_entry(obj, obj->subA)->sprite)->priority.byte)
-                ->b23;
+        struct Sprite *sprite = obj->subA->sprite;
+        sprite->priority.bits.prio0 = sprite->priority.bits.prio1 =
+            pair_slot_entry(obj, obj->subA)->sprite->priority.bits.prio1;
     }
     obj->subB->flags.bits.autoPriority = 0;
     {
-        struct Sprite *sprite = (struct Sprite *)obj->subB->sprite;
-        ((struct SprLayerBits *)&sprite->priority.byte)->lo2 = ((struct SprLayerBits *)&sprite->priority.byte)
-                                                                   ->b23 =
-            ((struct SprLayerP *)&((struct Sprite *)pair_slot_entry(obj, obj->subA)->sprite)->priority.byte)
-                ->lo2;
+        struct Sprite *sprite = obj->subB->sprite;
+        sprite->priority.bits.prio0 = sprite->priority.bits.prio1 =
+            pair_slot_entry(obj, obj->subA)->sprite->priority.bits.prio0;
     }
     sound_stop_song(0x5D);
     set_slot_value(0x8E, -1);
@@ -1743,21 +1739,16 @@ void pair_start_state_2a(struct Room *obj)
     obj->subA->flags.bits.autoPriority = 0;
     /* A and B are drawn on the entry's layer */
     {
-        struct Sprite *sprite = (struct Sprite *)obj->subA->sprite;
-        ((struct SprLayerBits *)&sprite->priority.byte)->lo2 =
-            ((struct SprLayerBits *)&sprite->priority.byte)->b23 =
-                ((struct SprLayerP *)&((struct Sprite *)entry->sprite)->priority.byte)->b23;
+        struct Sprite *sprite = obj->subA->sprite;
+        sprite->priority.bits.prio0 = sprite->priority.bits.prio1 = entry->sprite->priority.bits.prio1;
     }
     obj->subB->flags.bits.autoPriority = 0;
     {
-        struct Sprite *sprite = (struct Sprite *)obj->subB->sprite;
-        ((struct SprLayerBits *)&sprite->priority.byte)->lo2 =
-            ((struct SprLayerBits *)&sprite->priority.byte)->b23 =
-                ((struct SprLayerP *)&((struct Sprite *)entry->sprite)->priority.byte)->b23;
+        struct Sprite *sprite = obj->subB->sprite;
+        sprite->priority.bits.prio0 = sprite->priority.bits.prio1 = entry->sprite->priority.bits.prio1;
     }
     /* and the entry one layer below */
-    ((struct SprLayerBits *)&((struct Sprite *)entry->sprite)->priority.byte)->lo2 =
-        ((struct SprLayerP *)&((struct Sprite *)entry->sprite)->priority.byte)->b23 - 1;
+    entry->sprite->priority.bits.prio0 = entry->sprite->priority.bits.prio1 - 1;
     entry->flags.bits.autoPriority = 0;
     obj->subA->flags.bits.unk20D_6 = 0;
     {

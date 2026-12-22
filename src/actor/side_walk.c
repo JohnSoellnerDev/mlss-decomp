@@ -1347,7 +1347,7 @@ void obj_pose_release_partner(struct Actor *obj)
         obj->targetZ = 0x300; /* upward speed, slowed by 0x33 a frame */
         obj->u.dx = obj->flags78.byte >> 5; /* obj_aim_at_owner puts it back */
         obj->flags.bits.bit0 = 0;
-        obj->flags78.byte = (obj->flags78.byte & 0x1F) | 0x60;
+        obj->flags78.bits.kind = 3;
         obj_list_push_default(obj);
         obj->handlers[0] = obj_owner_callback_step;
         obj->handlers[2] = obj_lookup_slot_step;

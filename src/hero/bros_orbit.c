@@ -694,7 +694,7 @@ void orbit_position_b(struct Actor *obj)
         sprite_set_action(obj, 2, 0x2054, 5);
     if (*stepp == 9)
     {
-        *&child->mode.byte |= 6; // ActBits.mode = 3
+        child->mode.bits.side = 3; // ActBits.mode = 3
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->sprite->flags.bits.hold = 0;
@@ -1142,7 +1142,7 @@ void jump_orbit_spawn_orbit_child_a(struct Actor *obj)
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->anim = gAnim284;
-    *&child->mode.byte |= 0x40;
+    child->mode.bits.bit6 = 1;
     child->handler68 = on_arrive;
     child->flags.bits.bit0 = 1;
     obj->timer = 0;
@@ -1369,7 +1369,7 @@ void jump_orbit_spawn_orbit_child_b(struct Actor *obj)
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->anim = gAnim284;
-    *&child->mode.byte |= 0x40;
+    child->mode.bits.bit6 = 1;
     child->handler68 = on_arrive;
     child->flags.bits.bit0 = 1;
     obj->timer = 0;
@@ -1430,7 +1430,7 @@ void jump_orbit_step_d(struct Actor *obj)
     s16 *pStep;
 
     obj->state = jump_orbit_step_d;
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1530,7 +1530,7 @@ void jump_orbit_circle_b(struct Actor *obj)
     s32 angleIdx;
     s32 centerH;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1561,7 +1561,7 @@ void jump_orbit_circle_b(struct Actor *obj)
         sprite_set_action(obj, 2, 0x2054, 5);
     if (*stepp == 9)
     {
-        *&child->mode.byte |= 6; /* ActBits.mode = 3: released */
+        child->mode.bits.side = 3; /* ActBits.mode = 3: released */
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.hold = 0;
         obj->timer = 0;
@@ -1580,7 +1580,7 @@ void jump_orbit_end_b(struct Actor *obj)
 {
     if (obj->part != NULL)
         obj->part->flags111.bits.locked = 0;
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
         end_action(obj);
     else
     {
@@ -1607,7 +1607,7 @@ void jump_orbit_end_a(struct Actor *obj)
 /* Ends the action when its action bits (0x38) are set, or when the pose's flag bit 8 is set. */
 void jump_orbit_end_action_if_pose_visible(struct Actor *obj)
 {
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
         end_action(obj);
     else if (obj->sprite->flags.bits.animDone)
         end_action(obj);
@@ -1945,7 +1945,7 @@ void orbit_step_e(struct Actor *obj)
 void orbit_wait_c(struct Actor *obj)
 {
     obj->state = orbit_wait_c;
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1993,7 +1993,7 @@ void hold_wait_a(struct Actor *obj)
     struct Actor *child;
     u32 held;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -2051,7 +2051,7 @@ void hold_orbit_circle_a(struct Actor *obj)
     u32 tableIdx;
     s32 centerH;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -2197,7 +2197,7 @@ void orbit_start_a(struct Actor *obj)
 void hold_countdown_a(struct Actor *obj)
 {
     obj->state = hold_countdown_a;
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -2245,7 +2245,7 @@ void hold_wait_b(struct Actor *obj)
     struct Actor *child;
     u32 heldButtons;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -2305,7 +2305,7 @@ void hold_orbit_circle_b(struct Actor *obj)
     u32 angle;
     s32 centerH;
 
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -2375,7 +2375,7 @@ void orbit_end_wait_b(struct Actor *obj)
     {
         obj->part->flags111.bits.locked = 0;
     }
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
@@ -2396,7 +2396,7 @@ void orbit_end_wait_a(struct Actor *obj)
     {
         obj->part->flags111.bits.locked = 0;
     }
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
@@ -2413,7 +2413,7 @@ void orbit_end_wait_a(struct Actor *obj)
  * is set, or if the pose's flag bit 3 is set. */
 void hold_release(struct Actor *obj)
 {
-    if (obj->mode.byte & 0x38)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
     }
