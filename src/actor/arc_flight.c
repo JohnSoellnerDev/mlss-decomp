@@ -28,8 +28,8 @@ extern const s32 gHeroHomeY[];
 void fuzzbush_throw_release(struct Actor *obj)
 {
     struct Actor *child;
-    struct Actor *a;
-    struct ActorPart *bPart;
+    struct Actor *mario;
+    struct ActorPart *luigiPart;
     s32 dx;
     s32 dy;
     s32 duration;
@@ -62,11 +62,11 @@ void fuzzbush_throw_release(struct Actor *obj)
     child->handlers[CONTACT_JUMP] = NULL;
     child->handlers[CONTACT_HAMMER] = NULL;
     ARC_FROM_BASE(child);
-    a = &gWorld->slots[SLOT_MARIO]->body;
-    bPart = gWorld->slots[SLOT_LUIGI]->body.part;
-    if (bPart->id >= 0 || a->part->id >= 0)
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigiPart = gWorld->slots[SLOT_LUIGI]->body.part;
+    if (luigiPart->id >= 0 || mario->part->id >= 0)
     {
-        struct ActorPart *part = a->part;
+        struct ActorPart *part = mario->part;
 
         if (part->id < 0)
         {
@@ -75,8 +75,8 @@ void fuzzbush_throw_release(struct Actor *obj)
         }
         else
         {
-            dx = bPart->homeX + 0x2800 - (child->u.dx << 8);
-            dy = bPart->homeY - (child->dy << 8);
+            dx = luigiPart->homeX + 0x2800 - (child->u.dx << 8);
+            dy = luigiPart->homeY - (child->dy << 8);
         }
     }
     else

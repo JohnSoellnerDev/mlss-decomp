@@ -122,8 +122,8 @@ static inline struct SpriteNode *alloc_node_at(struct Actor *obj)
  * meanwhile. */
 void soul_lightning_freeze(struct Actor *obj)
 {
-    struct Actor *bodyA;
-    struct Actor *bodyB;
+    struct Actor *mario;
+    struct Actor *luigi;
     struct Actor *child;
 
     if (obj->sprite->flags.bits.animDone)
@@ -133,27 +133,27 @@ void soul_lightning_freeze(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         obj->timer = 0x20;
-        bodyA = &gWorld->slots[SLOT_MARIO]->body;
-        bodyB = &gWorld->slots[SLOT_LUIGI]->body;
-        bodyA->mode.bits.hurt = 0;
-        bodyB->mode.bits.hurt = 0;
-        gFrozenMarioState = bodyA->state;
-        gFrozenLuigiState = bodyB->state;
-        bodyA->sprite->flags.bits.hold = 1;
-        bodyB->sprite->flags.bits.hold = 1;
-        bodyA->state = hero_frozen;
-        bodyB->state = hero_frozen;
+        mario = &gWorld->slots[SLOT_MARIO]->body;
+        luigi = &gWorld->slots[SLOT_LUIGI]->body;
+        mario->mode.bits.hurt = 0;
+        luigi->mode.bits.hurt = 0;
+        gFrozenMarioState = mario->state;
+        gFrozenLuigiState = luigi->state;
+        mario->sprite->flags.bits.hold = 1;
+        luigi->sprite->flags.bits.hold = 1;
+        mario->state = hero_frozen;
+        luigi->state = hero_frozen;
         gFrozenMarioChildCount = 0;
         gFrozenLuigiChildCount = 0;
 
-        for (child = bodyA->child; child != NULL; child = child->child)
+        for (child = mario->child; child != NULL; child = child->child)
         {
             child->sprite->flags.bits.hold = 1;
             gFrozenMarioChildStates[gFrozenMarioChildCount++] = child->state;
             child->state = hero_frozen;
         }
 
-        for (child = bodyB->child; child != NULL; child = child->child)
+        for (child = luigi->child; child != NULL; child = child->child)
         {
             child->sprite->flags.bits.hold = 1;
             gFrozenLuigiChildStates[gFrozenLuigiChildCount++] = child->state;
@@ -202,8 +202,8 @@ void soul_lightning_shoot(struct Actor *obj)
     struct Actor *muzzleB;
     struct Actor *shotA;
     struct Actor *shotB;
-    struct Actor *heroA;
-    struct Actor *heroB;
+    struct Actor *mario;
+    struct Actor *luigi;
     struct SpriteNode *node;
     struct SpriteNode *last;
     s32 originX;
@@ -236,24 +236,24 @@ void soul_lightning_shoot(struct Actor *obj)
         muzzleA->state = lightning_hand_glow;
         muzzleB->state = lightning_hand_glow;
 
-        heroA = &gWorld->slots[SLOT_MARIO]->body;
-        heroB = &gWorld->slots[SLOT_LUIGI]->body;
+        mario = &gWorld->slots[SLOT_MARIO]->body;
+        luigi = &gWorld->slots[SLOT_LUIGI]->body;
         /* where the lines from her hand to the heroes meet the left edge */
         originX = obj->posX - 0x1A00;
         originY = obj->posY + 0x500;
         edgeYA =
-            (heroA->part->homeY - originY) * (-0x1000 - originX) / (heroA->part->homeX - originX) + originY;
+            (mario->part->homeY - originY) * (-0x1000 - originX) / (mario->part->homeX - originX) + originY;
         edgeYB =
-            (heroB->part->homeY - originY) * (-0x1000 - originX) / (heroB->part->homeX - originX) + originY;
+            (luigi->part->homeY - originY) * (-0x1000 - originX) / (luigi->part->homeX - originX) + originY;
 
         switch (obj->work.pick.variant)
         {
         case LIGHTNING_OVER_MARIO:
             AIM_BOLT_OVER(0, edgeYA, 0x800);
-            AIM_BOLT_AT(1, heroB);
+            AIM_BOLT_AT(1, luigi);
             break;
         case LIGHTNING_OVER_LUIGI:
-            AIM_BOLT_AT(0, heroA);
+            AIM_BOLT_AT(0, mario);
             AIM_BOLT_OVER(1, edgeYB, 0x1000);
             break;
         case LIGHTNING_OVER_BOTH:
@@ -261,8 +261,8 @@ void soul_lightning_shoot(struct Actor *obj)
             AIM_BOLT_OVER(1, edgeYB, 0x1000);
             break;
         default:
-            AIM_BOLT_AT(0, heroA);
-            AIM_BOLT_AT(1, heroB);
+            AIM_BOLT_AT(0, mario);
+            AIM_BOLT_AT(1, luigi);
             break;
         }
 
@@ -287,8 +287,8 @@ extern s32 gPhantomTargetDh[];
 
 void soul_lightning_unfreeze(struct Actor *shot)
 {
-    struct Actor *bodyA;
-    struct Actor *bodyB;
+    struct Actor *mario;
+    struct Actor *luigi;
     struct Actor *child;
 
     if (--shot->u.dx <= 0)
@@ -300,21 +300,21 @@ void soul_lightning_unfreeze(struct Actor *shot)
         return;
     music_set_volume(1, 0xFF, 0);
     gWorld->battleMap->animLock = 0;
-    bodyA = &gWorld->slots[SLOT_MARIO]->body;
-    bodyB = &gWorld->slots[SLOT_LUIGI]->body;
-    if (bodyA->state == hero_frozen)
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    if (mario->state == hero_frozen)
     {
-        bodyA->state = gFrozenMarioState;
-        bodyA->sprite->flags.bits.hold = 0;
+        mario->state = gFrozenMarioState;
+        mario->sprite->flags.bits.hold = 0;
     }
-    if (bodyB->state == hero_frozen)
+    if (luigi->state == hero_frozen)
     {
-        bodyB->state = gFrozenLuigiState;
-        bodyB->sprite->flags.bits.hold = 0;
+        luigi->state = gFrozenLuigiState;
+        luigi->sprite->flags.bits.hold = 0;
     }
     gFrozenMarioChildCount = 0;
     gFrozenLuigiChildCount = 0;
-    for (child = bodyA->child; child != NULL; child = child->child)
+    for (child = mario->child; child != NULL; child = child->child)
     {
         if (child->state == hero_frozen)
         {
@@ -322,7 +322,7 @@ void soul_lightning_unfreeze(struct Actor *shot)
             child->state = gFrozenMarioChildStates[gFrozenMarioChildCount++];
         }
     }
-    for (child = bodyB->child; child != NULL; child = child->child)
+    for (child = luigi->child; child != NULL; child = child->child)
     {
         if (child->state == hero_frozen)
         {
@@ -403,8 +403,8 @@ void lightning_fade(struct Actor *obj)
 /* A low bolt hits a hero on the ground, a high one a hero who is more than 16 pixels up. */
 void lightning_impact(struct Actor *obj)
 {
-    struct Actor *bodyA = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *bodyB = &gWorld->slots[SLOT_LUIGI]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (obj->work.bolt.index == 0)
     {
@@ -412,12 +412,12 @@ void lightning_impact(struct Actor *obj)
         {
         case LIGHTNING_OVER_MARIO:
         case LIGHTNING_OVER_BOTH:
-            if (!bodyA->mode.bits.hurt && bodyA->posZ > 0x1000)
-                enemy_attack_hit(obj, bodyA, 0xFF);
+            if (!mario->mode.bits.hurt && mario->posZ > 0x1000)
+                enemy_attack_hit(obj, mario, 0xFF);
             break;
         default:
-            if (!bodyA->mode.bits.hurt && bodyA->posZ == 0)
-                enemy_attack_hit(obj, bodyA, 0xFF);
+            if (!mario->mode.bits.hurt && mario->posZ == 0)
+                enemy_attack_hit(obj, mario, 0xFF);
             break;
         }
     }
@@ -427,12 +427,12 @@ void lightning_impact(struct Actor *obj)
         {
         case LIGHTNING_OVER_LUIGI:
         case LIGHTNING_OVER_BOTH:
-            if (!bodyB->mode.bits.hurt && bodyB->posZ > 0x1000)
-                enemy_attack_hit(obj, bodyB, 0xFF);
+            if (!luigi->mode.bits.hurt && luigi->posZ > 0x1000)
+                enemy_attack_hit(obj, luigi, 0xFF);
             break;
         default:
-            if (!bodyB->mode.bits.hurt && bodyB->posZ == 0)
-                enemy_attack_hit(obj, bodyB, 0xFF);
+            if (!luigi->mode.bits.hurt && luigi->posZ == 0)
+                enemy_attack_hit(obj, luigi, 0xFF);
             break;
         }
     }

@@ -94,8 +94,8 @@ void trunkle_shoot_charge(struct Actor *obj)
 /* A chance of 40 % for shots that change the row in front of the heroes; the others fly straight on. */
 void trunkle_shoot_fire(struct Actor *obj)
 {
-    struct Actor *first;
-    struct Actor *second;
+    struct Actor *mario;
+    struct Actor *luigi;
     struct Actor *child;
 
     if (obj->sprite->flags.bits.animDone)
@@ -117,8 +117,8 @@ void trunkle_shoot_fire(struct Actor *obj)
             obj->dy = 1;
         else
             obj->dy = 0;
-        first = &gWorld->slots[SLOT_MARIO]->body;
-        second = &gWorld->slots[SLOT_LUIGI]->body;
+        mario = &gWorld->slots[SLOT_MARIO]->body;
+        luigi = &gWorld->slots[SLOT_LUIGI]->body;
         if (obj->u.dx == 0 || obj->u.dx == 2)
         {
             s32 heightBias;
@@ -128,7 +128,7 @@ void trunkle_shoot_fire(struct Actor *obj)
                                 heightBias);
             child->state = trunkle_shot_1_approach;
             obj->child = child;
-            TRUNKLE_SHOT_SEND(obj, child, first, 0x2000, heightBias);
+            TRUNKLE_SHOT_SEND(obj, child, mario, 0x2000, heightBias);
         }
         if (obj->u.dx == 1 || obj->u.dx == 2)
         {
@@ -140,7 +140,7 @@ void trunkle_shoot_fire(struct Actor *obj)
             child->state = trunkle_shot_2_approach;
             child->child = obj->child;
             obj->child = child;
-            TRUNKLE_SHOT_SEND(obj, child, second, 0x3000, heightBias);
+            TRUNKLE_SHOT_SEND(obj, child, luigi, 0x3000, heightBias);
         }
         obj->state = trunkle_shoot_end;
         play_sound(0x8C, -1);
@@ -180,9 +180,9 @@ void trunkle_shot_1_approach(struct Actor *obj)
         }
         else
         {
-            struct ActorPart *other = gWorld->slots[SLOT_LUIGI];
+            struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
 
-            MOVE_TO(obj, obj->target->part->homeX + 0x2000, other->body.part->homeY, obj->posZ,
+            MOVE_TO(obj, obj->target->part->homeX + 0x2000, luigiPart->body.part->homeY, obj->posZ,
                     obj->work.rowShot.speed);
             obj->state = trunkle_shot_1_cross;
         }
@@ -211,9 +211,9 @@ void trunkle_shot_2_approach(struct Actor *obj)
         }
         else
         {
-            struct ActorPart *other = gWorld->slots[SLOT_MARIO];
+            struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
 
-            MOVE_TO(obj, obj->target->part->homeX + 0x2000, other->body.part->homeY, obj->posZ,
+            MOVE_TO(obj, obj->target->part->homeX + 0x2000, marioPart->body.part->homeY, obj->posZ,
                     obj->work.rowShot.speed);
             obj->state = trunkle_shot_2_cross;
         }
@@ -348,10 +348,10 @@ void inhaled_item_hop(struct Actor *obj)
 /* Something new comes flying every second as long as no hero is on the move. */
 void trunkle_inhale_pull(struct Actor *obj)
 {
-    struct ActorPart *bro1 = gWorld->slots[SLOT_MARIO];
-    struct ActorPart *bro2 = gWorld->slots[SLOT_LUIGI];
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
 
-    if (bro1->body.motionLeft == 0 && bro2->body.motionLeft == 0 && --obj->targetZ <= 0)
+    if (marioPart->body.motionLeft == 0 && luigiPart->body.motionLeft == 0 && --obj->targetZ <= 0)
     {
         trunkle_inhale_add_item(obj);
         obj->targetZ = 60;

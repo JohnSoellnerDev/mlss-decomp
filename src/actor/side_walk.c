@@ -88,10 +88,10 @@ void hermie_spit_shoot(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *heroA = gWorld->slots[SLOT_MARIO];
+        struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
 
         if (!(gWorld->slots[SLOT_LUIGI]->body.mode.bits.side == SIDE_HERO ||
-              heroA->body.mode.bits.side == SIDE_HERO))
+              marioPart->body.mode.bits.side == SIDE_HERO))
         {
             sprite_set_action(obj, 0, 0, 0);
             obj->state = NULL;
@@ -401,7 +401,7 @@ void hermie_spit_open(struct Actor *obj)
 /* Lands, then walks in front of the heroes: to bothX when two are left (u.dx is 1), to oneX for a single one. */
 #define OHO_JEE_HOP_DOWN(obj, bothX, oneX, nextState)                                  \
     {                                                                                  \
-        struct Actor *heroA;                                                           \
+        struct Actor *mario;                                                           \
                                                                                        \
         obj->posZ += obj->targetX;                                                     \
         obj->targetX -= obj->targetZ;                                                  \
@@ -409,8 +409,8 @@ void hermie_spit_open(struct Actor *obj)
         {                                                                              \
             obj->posZ = 0;                                                             \
             sprite_set_action(obj, 3, 0, 0);                                           \
-            heroA = &gWorld->slots[SLOT_MARIO]->body;                                  \
-            if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || heroA->part->id >= 0) \
+            mario = &gWorld->slots[SLOT_MARIO]->body;                                  \
+            if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || mario->part->id >= 0) \
             {                                                                          \
                 obj->u.dx = 1;                                                         \
                 WALK_TO(obj, bothX, 0x6C00, obj->baseZ, 0x200);                        \

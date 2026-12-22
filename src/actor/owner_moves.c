@@ -23,14 +23,14 @@
 
 void thunder_adv_luigi_lands(struct Actor *obj)
 {
-    struct ActorPart *heroB = gWorld->slots[SLOT_LUIGI];
-    struct Actor *body = &heroB->body;
+    struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
+    struct Actor *body = &luigiPart->body;
 
     path_jump_step(body);
     body->child->posX = body->posX;
     body->child->posY = body->posY;
     body->child->posZ = body->posZ;
-    if (heroB->body.flags.motion.done)
+    if (luigiPart->body.flags.motion.done)
     {
         obj->state = thunder_adv_wait_mario;
     }
@@ -38,16 +38,16 @@ void thunder_adv_luigi_lands(struct Actor *obj)
 
 void thunder_bros_luigi_back(struct Actor *obj)
 {
-    struct Actor *body = &gWorld->slots[SLOT_LUIGI]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    path_step(body);
-    if (body->flags.motion.done)
+    path_step(luigi);
+    if (luigi->flags.motion.done)
     {
-        if (ACTOR_ACTIVE(body))
+        if (ACTOR_ACTIVE(luigi))
         {
-            sprite_set_action(body, 0, -1, 0);
-            body->sprite->oam.bits.flipX = 0;
-            body->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(luigi, 0, -1, 0);
+            luigi->sprite->oam.bits.flipX = 0;
+            luigi->sprite->flags.bits.mode = ANIM_LOOP;
         }
         obj->state = thunder_bros_wait_mario;
     }

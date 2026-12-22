@@ -184,7 +184,7 @@ void birdo_volley_show_hero(struct Actor *obj)
 void birdo_volley_turn(struct Actor *obj)
 {
     struct Actor *child;
-    struct Actor *partner_b;
+    struct Actor *luigi;
     struct ActorPart *src;
 
     sprite_set_action(obj, obj->work.sequence.frame + 8, 0, 0);
@@ -207,9 +207,9 @@ void birdo_volley_turn(struct Actor *obj)
         }
         if (pick != 0)
         {
-            struct Actor *partner_a = &gWorld->slots[SLOT_MARIO]->body;
+            struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-            partner_b = &gWorld->slots[SLOT_LUIGI]->body;
+            luigi = &gWorld->slots[SLOT_LUIGI]->body;
             child = actor_spawn(obj->part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
                                 obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
@@ -219,13 +219,13 @@ void birdo_volley_turn(struct Actor *obj)
             child->state = birdo_shot_fly;
             if (pick == 1)
             {
-                child->targetX = (src = partner_a->part)->homeX + 0x800;
+                child->targetX = (src = mario->part)->homeX + 0x800;
                 child->targetY = src->homeY + 0x300;
                 child->targetZ = src->homeZ;
             }
             else
             {
-                child->targetX = (src = partner_b->part)->homeX + 0x1000;
+                child->targetX = (src = luigi->part)->homeX + 0x1000;
                 child->targetY = src->homeY;
                 child->targetZ = src->homeZ;
             }
@@ -423,8 +423,8 @@ void egg_roll_back_stop(struct Actor *obj)
 
 void egg_hatch_land(struct Actor *obj)
 {
-    struct Actor *heroA;
-    struct Actor *heroB;
+    struct Actor *mario;
+    struct Actor *luigi;
 
     obj->posZ += obj->work.fall.speed;
     obj->work.fall.speed -= obj->work.fall.gravity;
@@ -432,15 +432,15 @@ void egg_hatch_land(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0x40E7, 0);
-        heroA = &gWorld->slots[SLOT_MARIO]->body;
-        heroB = &gWorld->slots[SLOT_LUIGI]->body;
+        mario = &gWorld->slots[SLOT_MARIO]->body;
+        luigi = &gWorld->slots[SLOT_LUIGI]->body;
         if (mt19937_next() & 1)
         {
-            obj->targetY = heroA->part->homeY;
+            obj->targetY = mario->part->homeY;
         }
         else
         {
-            obj->targetY = heroB->part->homeY;
+            obj->targetY = luigi->part->homeY;
         }
         obj->targetX = obj->target->part->homeX + 0x4000;
         obj->targetZ = obj->baseZ;

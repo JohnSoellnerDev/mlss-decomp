@@ -669,10 +669,10 @@ void fawful_ring_create(struct Actor *obj)
 
 void fawful_ring_wait(struct Actor *obj)
 {
-    struct ActorPart *heroA = gWorld->slots[SLOT_MARIO];
-    struct ActorPart *heroB = gWorld->slots[SLOT_LUIGI];
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
 
-    if (heroA->body.mode.bits.side != SIDE_HERO && heroB->body.mode.bits.side != SIDE_HERO)
+    if (marioPart->body.mode.bits.side != SIDE_HERO && luigiPart->body.mode.bits.side != SIDE_HERO)
         obj->timer = 0;
     if (--obj->timer <= 0)
     {

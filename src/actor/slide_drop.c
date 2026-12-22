@@ -601,13 +601,13 @@ void bob_omb_explode(struct Actor *obj)
         }
         else
         {
-            struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
-            struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
+            struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+            struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-            if (heroA->part->hp != 0)
-                enemy_attack_hit(obj, heroA, 0xFF);
-            if (heroB->part->hp != 0)
-                enemy_attack_hit(obj, heroB, 0xFF);
+            if (mario->part->hp != 0)
+                enemy_attack_hit(obj, mario, 0xFF);
+            if (luigi->part->hp != 0)
+                enemy_attack_hit(obj, luigi, 0xFF);
         }
         if (obj->u.dx == 0)
             effect_spawn_at(0x1C8A, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);

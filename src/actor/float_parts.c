@@ -485,22 +485,22 @@ void clumph_quake_wait(struct Actor *obj)
 
 void jojora_breath_walk(struct Actor *obj)
 {
-    struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
-    struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 y;
 
     sprite_set_action(obj, 8, 0, 0);
-    if (heroA->mode.bits.side != SIDE_HERO)
+    if (mario->mode.bits.side != SIDE_HERO)
     {
-        y = heroB->baseY / 0x100;
+        y = luigi->baseY / 0x100;
     }
-    else if (heroB->mode.bits.side != SIDE_HERO)
+    else if (luigi->mode.bits.side != SIDE_HERO)
     {
-        y = heroA->baseY / 0x100;
+        y = mario->baseY / 0x100;
     }
     else
     {
-        y = (heroA->baseY + heroB->baseY) / 0x200;
+        y = (mario->baseY + luigi->baseY) / 0x200;
     }
     path_set_end(obj, obj->target->baseX / 0x100 + 0x38, y, 0, 0x100);
     path_set_speed(obj, 0x180);
@@ -545,14 +545,14 @@ void jojora_breath_end(struct Actor *obj)
 
     if (--obj->timer > 0)
     {
-        struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
-        struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
+        struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+        struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-        if (heroA->mode.bits.side == SIDE_HERO && heroA->child->state != NULL)
+        if (mario->mode.bits.side == SIDE_HERO && mario->child->state != NULL)
         {
             return;
         }
-        if (heroB->mode.bits.side == SIDE_HERO && heroB->child->state != NULL)
+        if (luigi->mode.bits.side == SIDE_HERO && luigi->child->state != NULL)
         {
             return;
         }
