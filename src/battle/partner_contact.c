@@ -474,7 +474,7 @@ u32 hero_random_offset(struct Actor *obj)
     obj->damage = amount;
     obj->popupKind = 4;
     obj->popupX = obj->posX / 0x100 + obj->part->setup->ofsX;
-    obj->popupY = obj->posY / 0x100 + obj->part->setup->ofsY;
+    obj->popupY.start = obj->posY / 0x100 + obj->part->setup->ofsY;
     obj->popupZ = obj->posZ / 0x100 + obj->part->setup->ofsZ;
     if (state->id < 0)
     {
@@ -593,7 +593,7 @@ void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amou
     target->damage = amount;
     target->popupKind = extra;
     target->popupX = pos_x;
-    target->popupY = target->posY / 0x100;
+    target->popupY.start = target->posY / 0x100;
     target->popupZ = pos_z;
 }
 
@@ -675,7 +675,7 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
     marker->damage = damage;
     marker->popupKind = arg7;
     marker->popupX = arg5;
-    marker->popupY = marker->posY / 0x100;
+    marker->popupY.start = marker->posY / 0x100;
     marker->popupZ = arg6;
     gWorld->hitFlags.bits.heroHurt = 1;
     set_cur_flags_both(0x10000);

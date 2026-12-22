@@ -695,8 +695,8 @@ void obj_update_oam(struct Task *task)
         }
     }
     {
-        register struct ObjListHead *head asm("r10") = &gObjLists;
-        register struct OamNode *list asm("r5") = head->oamCur;
+        struct ObjListHead *head = OBJ_LISTS;
+        struct OamNode *list = head->oamCur;
         struct FieldObj **slot = obj->entries;
         s32 j;
 

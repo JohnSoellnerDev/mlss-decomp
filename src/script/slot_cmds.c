@@ -1720,9 +1720,9 @@ u32 slot_follow_source(struct BattleScript *owner, struct BattleThread *thread, 
     field = &src->body.popupX;
     v = (dstSprite->baseX - srcSprite->baseX) / 0x100 + *field;
     dst->body.popupX = v;
-    field = &src->body.popupY;
+    field = &src->body.popupY.start;
     v = (dstSprite->baseY - srcSprite->baseY) / 0x100 + *field;
-    field = &dst->body.popupY;
+    field = &dst->body.popupY.start;
     *field = v;
     field = &src->body.popupZ;
     v = (dstSprite->baseZ - srcSprite->baseZ) / 0x100 + *field;

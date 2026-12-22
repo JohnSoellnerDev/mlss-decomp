@@ -635,16 +635,16 @@ void obj_draw_part(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
     case 1:
     case 2:
         if (obj->part->id < 0)
-            number_popup(value, x, y, z, 1, POPUP_PAL_NUMBER, (u8 *)&obj->popupY);
+            number_popup(value, x, y, z, 1, POPUP_PAL_NUMBER, &obj->popupY.shown);
         else
-            number_popup(value, x, y, z, 0, POPUP_PAL_NUMBER, (u8 *)&obj->popupY);
+            number_popup(value, x, y, z, 0, POPUP_PAL_NUMBER, &obj->popupY.shown);
         break;
     case 4:
         gWorld->usedPalettes |= 0x4000;
         if (obj->part->id < 0)
-            number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
+            number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, &obj->popupY.shown);
         else
-            number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
+            number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, &obj->popupY.shown);
         MEM_COPY(map_table_palette(17), OBJ_PALETTE(14), 0x20);
         gSys.objPalDirty |= 0x4000;
         break;
@@ -675,7 +675,7 @@ void draw_obj_pose(struct Actor *obj)
     pose = obj->jumpInit;
     popupValue = obj->damage;
     posX = obj->popupX;
-    posY = obj->popupY;
+    posY = obj->popupY.start;
     posZ = obj->popupZ;
     kind = obj->popupKind;
     ring = obj->part;
@@ -687,16 +687,16 @@ void draw_obj_pose(struct Actor *obj)
         case 1:
         case 2:
             if (ring->id < 0)
-                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_NUMBER, (u8 *)&obj->popupY);
+                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_NUMBER, &obj->popupY.shown);
             else
-                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_NUMBER, (u8 *)&obj->popupY);
+                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_NUMBER, &obj->popupY.shown);
             break;
         case 4:
             gWorld->usedPalettes |= 0x4000;
             if (ring->id < 0)
-                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
+                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_SPECIAL, &obj->popupY.shown);
             else
-                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
+                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, &obj->popupY.shown);
             MEM_COPY(map_table_palette(17), OBJ_PALETTE(14), 0x20);
             gSys.objPalDirty |= 0x4000;
             break;

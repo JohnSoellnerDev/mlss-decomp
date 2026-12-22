@@ -448,7 +448,13 @@ struct Actor
     u16 jumpInit;
     u16 damage; /* 0xBA: hit/popup value */
     s16 popupX; /* where its number popup starts, in pixels */
-    s16 popupY; /* the low byte is 1 while number_popup shows the number */
+
+    union
+    {
+        s16 start;
+        u8 shown; /* 1 while number_popup shows the number */
+    } __attribute__((packed)) popupY;
+
     s16 popupZ;
     u8 popupKind;
     s8 ofsX; /* offset (pixels) of the point others aim at */

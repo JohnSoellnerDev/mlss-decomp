@@ -52,11 +52,11 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
  * positions, and clears the pair's own state. */
 void reset_sub_pair(struct Room *obj)
 {
-    u8 *sub1Frames;
+    struct BroSlot *slotB;
     update_pair_facing(obj, 1, 1);
-    sub1Frames = (u8 *)obj->subB->u.bro.slot;
+    slotB = obj->subB->u.bro.slot;
     obj->subA->u.bro.slot->actionSet = 0x13;
-    sub1Frames[0] = 0x13;
+    slotB->actionSet = 0x13;
     {
         struct FieldObj *sub1 = obj->subB;
         obj->subA->action = 0xA1;

@@ -354,7 +354,7 @@ void draw_slot_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 kind)
 }
 
 /* Returns the tile graphics of window slot idx. */
-u8 *slot_block_ptr(struct TileWindow *win, u8 idx)
+void *slot_block_ptr(struct TileWindow *win, u8 idx)
 {
     return win->slots[idx].block;
 }

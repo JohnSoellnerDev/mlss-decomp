@@ -539,12 +539,12 @@ void pair_frame4_step(struct Room *obj)
  */
 void pair_start_state_3b(struct Room *obj)
 {
-    u8 *framesB;
+    struct BroSlot *slotB;
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
-    framesB = (u8 *)obj->subB->u.bro.slot;
+    slotB = obj->subB->u.bro.slot;
     obj->subA->u.bro.slot->actionSet = 6;
-    *framesB = 6;
+    slotB->actionSet = 6;
     {
         struct FieldObj *subB = obj->subB;
         obj->subA->action = 0x3B;

@@ -404,7 +404,7 @@ void pair_start_state_10(struct Room *obj)
 {
     s32 maxHeight;
     s32 jumpHeight;
-    u8 *framesB;
+    struct BroSlot *slotB;
 
     pair_start_begin(obj);
     obj->pixX = obj->subB->posX / 0x100;
@@ -420,9 +420,9 @@ void pair_start_state_10(struct Room *obj)
         obj->subB->posX = obj->subA->posX;
         obj->subB->posY = obj->subA->posY;
     }
-    framesB = (u8 *)obj->subB->u.bro.slot;
+    slotB = obj->subB->u.bro.slot;
     obj->subA->u.bro.slot->actionSet = 3;
-    *framesB = 3;
+    slotB->actionSet = 3;
     {
         struct FieldObj *subB = obj->subB;
         obj->subA->action = 0x10;
@@ -1035,10 +1035,10 @@ void pair_state_2e_3a(struct Room *obj)
         if (--obj->timer26E != 0)
             return;
         {
-            u8 *bState = (u8 *)obj->subB->u.bro.slot;
+            struct BroSlot *slotB = obj->subB->u.bro.slot;
 
             obj->subA->u.bro.slot->actionSet = 0;
-            *bState = 0;
+            slotB->actionSet = 0;
         }
         {
             struct FieldObj *b = obj->subB;
@@ -1177,10 +1177,10 @@ void pair_state_2e_3a(struct Room *obj)
                 if (obj->waterShots == 0)
                 {
                     {
-                        u8 *bState = (u8 *)obj->subB->u.bro.slot;
+                        struct BroSlot *slotB = obj->subB->u.bro.slot;
 
                         obj->subA->u.bro.slot->actionSet = 0;
-                        *bState = 0;
+                        slotB->actionSet = 0;
                     }
                     {
                         struct FieldObj *b = obj->subB;
@@ -1383,10 +1383,10 @@ void pair_state_2e_3a(struct Room *obj)
         if ((s16)obj->subB->action == 0x36)
         {
             {
-                u8 *bState = (u8 *)obj->subB->u.bro.slot;
+                struct BroSlot *slotB = obj->subB->u.bro.slot;
 
                 obj->subA->u.bro.slot->actionSet = 0;
-                *bState = 0;
+                slotB->actionSet = 0;
             }
             {
                 struct FieldObj *b = obj->subB;
@@ -1464,16 +1464,16 @@ void pair_start_state_1d(struct Room *obj)
 {
     s32 maxHeight;
     s32 jumpHeight;
-    u8 *framesB;
+    struct BroSlot *slotB;
 
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
     obj->orderSwitched = 0;
     obj->pixX = obj->subB->posX / 0x100;
     obj->pixY = obj->subB->posY / 0x100;
-    framesB = (u8 *)obj->subB->u.bro.slot;
+    slotB = obj->subB->u.bro.slot;
     obj->subA->u.bro.slot->actionSet = 4;
-    *framesB = 4;
+    slotB->actionSet = 4;
     {
         struct FieldObj *subB = obj->subB;
         obj->subA->action = 0x1D;

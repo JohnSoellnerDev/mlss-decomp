@@ -133,7 +133,7 @@ void link_actor_pair_start(struct Actor *obj)
 
         set_slot_fields(1, 0, 0);
         set_slot_value(0x54, -1);
-        *((u8 *)gWorld->battleMap + 0x770) = 1;
+        gWorld->battleMap->animLock = 1;
         obj->u.dx = 0xA;
         obj->state = countdown_phase_then_wait;
     }
@@ -330,25 +330,23 @@ extern s32 gLinkOffsetH[];
 void unlink_actor_pair(struct Actor *shot)
 {
     s32 timeLeft;
-    u16 *linkTimer;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *child;
-    register u32 zero asm("r6");
+    u32 zero;
 
-    linkTimer = &shot->u.dx;
-    timeLeft = *linkTimer - 1;
+    timeLeft = (u16)shot->u.dx - 1;
     zero = 0;
-    *linkTimer = timeLeft;
+    shot->u.dx = timeLeft;
     if ((s16)timeLeft <= 0)
     {
         set_slot_value(0x54, -1);
-        *linkTimer = 0xA;
+        shot->u.dx = 0xA;
     }
     if (shot->child != NULL)
         return;
     set_slot_fields(1, 0xFF, 0);
-    ((u8 *)gWorld->battleMap)[0x770] = zero;
+    gWorld->battleMap->animLock = zero;
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     if (bodyA->state == actor_link_anim_steps)

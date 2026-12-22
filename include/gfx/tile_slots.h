@@ -4,9 +4,21 @@
 #include "global.h"
 
 struct TileWindow;
-struct TileWindow;
 
 /* Window tilemap manager: VRAM tile slots and span lists, tile loading, and display reset and restore. */
+
+/* Clears tile `n` of `tiles` (u32 *, 8 words a tile). */
+#define CLEAR_TILE(tiles, n)      \
+    {                             \
+        (tiles)[(n) * 8 + 0] = 0; \
+        (tiles)[(n) * 8 + 1] = 0; \
+        (tiles)[(n) * 8 + 2] = 0; \
+        (tiles)[(n) * 8 + 3] = 0; \
+        (tiles)[(n) * 8 + 4] = 0; \
+        (tiles)[(n) * 8 + 5] = 0; \
+        (tiles)[(n) * 8 + 6] = 0; \
+        (tiles)[(n) * 8 + 7] = 0; \
+    }
 
 struct TileWindow *init_sprite_object(struct TileWindow *win);
 void load_vram_tiles(struct TileWindow *win);
@@ -14,7 +26,7 @@ void set_tile_slot(struct TileWindow *win, u8 idx, u32 tilemap, u32 column, u32 
 void insert_span(struct TileWindow *win, s32 start, s32 len);
 void alloc_tile_slot(struct TileWindow *win, u8 idx, u8 palette);
 void draw_slot_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 kind);
-u8 *slot_block_ptr(struct TileWindow *win, u8 idx);
+void *slot_block_ptr(struct TileWindow *win, u8 idx);
 void clear_map_rect(struct TileWindow *win, u32 map, u32 x, u32 y, s32 width, s32 height);
 void copy_map_rect_add(struct TileWindow *win, u32 map, u32 x, u32 y, s32 w, s32 h, u16 *src, u32 add);
 void fill_map_rect(struct TileWindow *win, u32 map, u16 *src, u32 rows, u32 value);

@@ -908,7 +908,7 @@ u32 cmd_copy_if_active(struct BattleScript *owner, struct ScriptThread *thread, 
         part = gWorld->slots[slotIdx];
         actor = &part->body;
         active = 0;
-        if ((part->body.popupY != 0 ||
+        if ((part->body.popupY.start != 0 ||
              (part->body.touchFlags.bits.noDamage & part->body.showFlags.bits.noPopup) != 0) &&
             actor->sprite->anim != 0)
             active = 1;

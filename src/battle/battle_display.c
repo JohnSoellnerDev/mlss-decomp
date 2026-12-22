@@ -2271,7 +2271,7 @@ void update_voice_message(struct RasterNode *owner)
 {
     struct VoiceTask *timerObj;
     struct TextPrinter *voice;
-    u8 *buf;
+    u32 *tiles;
     s16 more;
     u16 timerNext;
 
@@ -2281,24 +2281,11 @@ void update_voice_message(struct RasterNode *owner)
     {
         timerNext -= 0x800;
         timerObj->scroll = timerNext;
-        buf = slot_block_ptr(gWorld->tileWindow, 4);
-        MEM_COPY(buf + 0x20, buf, 0x420);
-        *(s32 *)(buf + 0x200) = 0;
-        *(s32 *)(buf + 0x204) = 0;
-        *(s32 *)(buf + 0x208) = 0;
-        *(s32 *)(buf + 0x20C) = 0;
-        *(s32 *)(buf + 0x210) = 0;
-        *(s32 *)(buf + 0x214) = 0;
-        *(s32 *)(buf + 0x218) = 0;
-        *(s32 *)(buf + 0x21C) = 0;
-        *(s32 *)(buf + 0x420) = 0;
-        *(s32 *)(buf + 0x424) = 0;
-        *(s32 *)(buf + 0x428) = 0;
-        *(s32 *)(buf + 0x42C) = 0;
-        *(s32 *)(buf + 0x430) = 0;
-        *(s32 *)(buf + 0x434) = 0;
-        *(s32 *)(buf + 0x438) = 0;
-        *(s32 *)(buf + 0x43C) = 0;
+        /* the text moves one tile to the left, the last column is cleared */
+        tiles = slot_block_ptr(gWorld->tileWindow, 4);
+        MEM_COPY(tiles + 8, tiles, 0x420);
+        CLEAR_TILE(tiles, 0x10);
+        CLEAR_TILE(tiles, 0x21);
         voice = &gWorld->voice;
         if (*voice->text != 0)
         {
