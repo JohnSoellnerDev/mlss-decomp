@@ -180,7 +180,7 @@ u32 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *u
         break;
     case 4: /* turn the flags on as the object's record has them, or all off */
     {
-        u8 *table = *(gRecordPtrTable + SCRIPT_ROOM(owner)->unk126);
+        u8 *table = *(gRecordPtrTable + SCRIPT_ROOM(owner)->recordSet);
         u8 *record = table - ((table[7] << 8) | table[6]) + obj->index * 0x14;
 
         if (obj->index <= 1)
@@ -251,14 +251,14 @@ u32 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *u
     case 17:
         ((struct FieldObjFlagWord *)obj)->alwaysOnScreen = *args;
         break;
-    case 18: /* bit 4 of obj+0x33D */
+    case 18: /* jumping on the enemy hurts */
         if (*args != 0)
         {
-            obj->u.enemy.unk33D_4 |= 1;
+            obj->u.enemy.spiked |= 1;
         }
         else
         {
-            obj->u.enemy.unk33D_4 &= ~1;
+            obj->u.enemy.spiked &= ~1;
         }
         break;
     }
@@ -421,7 +421,7 @@ u32 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
         break;
     case 3:
     {
-        u16 record_set = SCRIPT_ROOM(owner)->unk126;
+        u16 record_set = SCRIPT_ROOM(owner)->recordSet;
         u8 *records = (u8 *)*(u32 *)((u8 *)gRecordPtrTable + (record_set << 2));
         u8 *rec;
 
@@ -448,11 +448,11 @@ u32 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
     case 4:
         if (*args)
         {
-            ent->u.enemy.unk33D_4 |= 1;
+            ent->u.enemy.spiked |= 1;
         }
         else
         {
-            ent->u.enemy.unk33D_4 &= ~1;
+            ent->u.enemy.spiked &= ~1;
         }
         break;
     }
@@ -661,7 +661,7 @@ u32 set_record_from_args(struct ScriptTask *owner, void *unused, u32 *args)
     struct PartySpriteRec **recordsPtr = &gPartySpriteRecs;
     u32 slot = *args++;
     struct PartySpriteRec *rec = &(*recordsPtr)[slot];
-    u16 recordSet = SCRIPT_ROOM(owner)->unk126;
+    u16 recordSet = SCRIPT_ROOM(owner)->recordSet;
     u8 *block = (u8 *)*(u32 *)((u8 *)gRecordPtrTable + (recordSet << 2));
     /* the block's bytes 2-3 hold how far back its sprite id table starts */
     u8 *spriteIds = block - ((block[3] << 8) | block[2]);

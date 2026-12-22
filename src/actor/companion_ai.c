@@ -1286,14 +1286,14 @@ void walk_step_or_restart(struct Room *parent, struct FieldObj *obj)
 }
 
 /* Makes the enemy's current position its home and starts it wandering: sets flag bit 4, resets its
-   record fields, clears unk20D_2, saves x/y/z/dz as home, sets state 0 and picks a random index. */
+   record fields, clears allowsActions, saves x/y/z/dz as home, sets state 0 and picks a random index. */
 void save_home_and_wander(struct Room *parent, struct FieldObj *obj)
 {
     u32 flags;
 
-    obj->u.enemy.unk33E_4 = 1;
+    obj->u.enemy.startsWithBody = 1;
     reset_record_fields(obj);
-    obj->unk20D_2 = 0;
+    obj->allowsActions = 0;
     obj->ai.homeX = obj->posX;
     obj->ai.homeY = obj->posY;
     obj->ai.homeZ = obj->posZ;
@@ -1415,7 +1415,7 @@ void reset_to_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
  * unk33E, and then runs with run_state_handler, its handler at 0x1A0 being reset_to_home (back to that home). */
 void entity_mode_36(struct FieldObj *parent, struct FieldObj *obj)
 {
-    obj->u.enemy.unk33E_4 = 0;
+    obj->u.enemy.startsWithBody = 0;
     obj->ai.homeX = obj->posX;
     obj->ai.homeY = obj->posY;
     obj->ai.homeZ = obj->posZ;
@@ -1501,7 +1501,7 @@ void setup_idle_handlers(struct FieldObj *parent, struct FieldObj *obj)
     struct FieldObj *p = obj;
     s32 flags;
 
-    p->u.enemy.unk33E_4 = 1;
+    p->u.enemy.startsWithBody = 1;
     load_record_fields(obj, 0);
     load_hit_box_words(obj, 0);
     p->sprite->frame = 0;
@@ -1599,7 +1599,7 @@ void reset_phase_handlers(struct FieldObj *parent, struct FieldObj *obj)
     struct FieldObj *bytes = obj;
     s32 flags;
 
-    bytes->u.enemy.unk33E_4 = 1;
+    bytes->u.enemy.startsWithBody = 1;
     reset_record_fields(obj);
     bytes->ai.timer = 0;
     bytes->ai.state = run_state_handler;
@@ -1811,7 +1811,7 @@ void snap_to_linked(struct FieldObj *ent)
     obj_set_or_add_pos(linked, ent->posX, ent->posY, ent->posZ, 0, 0);
     linked->activeOffscreen = 0;
     linked->stoppedByTiles = 1;
-    linked->unk20D_2 = 0;
+    linked->allowsActions = 0;
     linked->airborne = 0;
     linked->followsFloor = 0;
     linked->shadowKind = 1;
@@ -1986,7 +1986,7 @@ void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 }
 
 /* Enemy AI step while walking. If the owner's active entry (a hero) overlaps the enemy's reach box
-   (six s8 values at rec + 0x28, in 16ths), it clears unk20D_2 and turns to face it
+   (six s8 values at rec + 0x28, in 16ths), it clears allowsActions and turns to face it
    (face_entry). Otherwise the collision bits at byte 0x4D (bits 3-6) are latched into unk1D6
    bits 2/3; either one set picks a new random walk. When the walk step is done
    (step_pos_xy_plain returns 0), it aims at the entry if it is inside a zone, else walks again. */
@@ -2014,7 +2014,7 @@ void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, EnemyFn 
         box[5] = (s8)params[0x2D] << 4;
         if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
         {
-            obj->unk20D_2 = 0;
+            obj->allowsActions = 0;
             *slot = face_entry;
             return;
         }
@@ -2232,7 +2232,7 @@ void ai_start_dash(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
     dir = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     pick = rand_below(2, mt19937_next());
     speed = (&((struct Record *)obj->ai.rec)->unk30)[pick];
-    obj->unk20D_2 = 0;
+    obj->allowsActions = 0;
     switch (dir)
     {
     case 0:
@@ -2290,7 +2290,7 @@ void ai_start_dash(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
 /* AI state after ai_start_dash: moves obj's projectile (obj->unk344) by its speed each frame
  * (obj's state bits clear once obj's cell flags the end of its animation). When the projectile is
  * hidden, its hit check (method at +0x68 of its class) reports a hit, it is flagged in unk24 or it
- * leaves the active layers, it is hidden and unlinked, obj's unk20D_2 is set and the AI goes
+ * leaves the active layers, it is hidden and unlinked, obj's allowsActions is set and the AI goes
  * on to the next state (slot[1]). */
 void ai_dash_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
@@ -2315,7 +2315,7 @@ void ai_dash_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
             return;
         }
     }
-    obj->unk20D_2 = 1;
+    obj->allowsActions = 1;
     obj_set_active(shot, 0);
     obj_set_sprite_link(shot, 0);
     *slot = slot[1];
@@ -2338,7 +2338,7 @@ void ai_start_hop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 
     body = &obj->ai;
     shot = obj->u.enemy.body;
-    obj->unk20D_2 = 0;
+    obj->allowsActions = 0;
     obj_set_active(shot, 1);
     obj_set_sprite_link(shot, 1);
     if (obj->sprite->oam.bits.flipX)
@@ -2532,7 +2532,7 @@ void ai_hop_fall(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
         {
             return;
         }
-        obj->unk20D_2 = 1;
+        obj->allowsActions = 1;
         shot->posX = obj->posX;
         shot->posY = obj->posY;
         shot->posZ = obj->posZ;
@@ -2562,7 +2562,7 @@ struct FieldObj;
  * installs ai_seek_target as the per-frame state handler. */
 void obj_enter_ai(void *parent, struct FieldObj *obj)
 {
-    obj->u.enemy.unk33E_4 = 0;
+    obj->u.enemy.startsWithBody = 0;
     obj_load_anim_table(obj);
     obj_load_record(obj->sprite, 9, -1, NULL, 0);
     obj_set_motion_a_08046AA4(obj, 2, 0, 0x10, 1);
@@ -2574,7 +2574,7 @@ void obj_enter_ai(void *parent, struct FieldObj *obj)
     obj->touchable = 0;
     obj->stoppedByBros = 0;
     obj->solidToBros = 0;
-    obj->unk20D_2 = 0;
+    obj->allowsActions = 0;
     obj->ai.state = run_state_handler;
     obj->ai.handler[0] = ai_seek_target;
 }
@@ -2646,7 +2646,7 @@ void ai_check_flags_c0(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
         obj->solidToBros = 1;
         obj->stoppedByBros = 1;
         obj->touchable = 1;
-        obj->unk20D_2 = 1;
+        obj->allowsActions = 1;
         done->b3 = 0;
         done->b2 = 0;
         obj->boxWidth = 0xE00;
@@ -3132,9 +3132,9 @@ void entity_mode_42_noop(void)
    run_state_handler and face_entry. `parent` is not used here. */
 void setup_linked_d3cd(void *parent, struct FieldObj *obj)
 {
-    obj->u.enemy.unk33E_4 = 1;
+    obj->u.enemy.startsWithBody = 1;
     reset_record_fields(obj);
-    obj->u.enemy.unk33D_3 = 1;
+    obj->u.enemy.hidesBodyForBattle = 1;
     snap_to_linked(obj);
     obj->ai.state = run_state_handler;
     obj->ai.handler[0] = face_entry;
@@ -3148,9 +3148,9 @@ void setup_linked_d3cd(void *parent, struct FieldObj *obj)
  * here. */
 void setup_linked_ced5(void *parent, struct FieldObj *obj)
 {
-    obj->u.enemy.unk33E_4 = 1;
+    obj->u.enemy.startsWithBody = 1;
     reset_record_fields(obj);
-    obj->u.enemy.unk33D_3 = 1;
+    obj->u.enemy.hidesBodyForBattle = 1;
     snap_to_linked(obj);
     obj->ai.state = run_state_handler;
     obj->ai.handler[0] = random_cell_walk;
@@ -3186,7 +3186,7 @@ void enter_owner_follow(struct Room *parent, struct FieldObj *obj)
     struct Sprite *spr;
 
     child = obj->u.enemy.body;
-    obj->u.enemy.unk33E_4 = 1;
+    obj->u.enemy.startsWithBody = 1;
     sprp = &obj->sprite;
     if ((*sprp)->anim == 1)
     {
@@ -3196,7 +3196,7 @@ void enter_owner_follow(struct Room *parent, struct FieldObj *obj)
     }
     load_anim_tables(obj);
     obj->state = 1;
-    obj->u.enemy.unk33D_3 = 1;
+    obj->u.enemy.hidesBodyForBattle = 1;
     init_size_and_pose(child);
     spr = obj->sprite;
     facing = (s8)((struct Sensor *)obj->ai.sensor)->unk8;
@@ -3443,7 +3443,7 @@ void enter_idle_wait(struct FieldObj *obj, EnemyFn *handlers)
     s16 *timers;
 
     timers = ((s16 *)&obj->ai.params);
-    obj->unk20D_2 = 1;
+    obj->allowsActions = 1;
     sprp = &obj->sprite;
     (*sprp)->flags.bits.mode = 0;
     obj->state = 1;
@@ -3474,7 +3474,7 @@ void init_size_and_pose(struct FieldObj *obj)
     obj->boxDepth = 0x600;
     obj->stoppedByTiles = 1;
     obj->airborne = 0;
-    obj->unk20D_2 = 0;
+    obj->allowsActions = 0;
     obj->activeOffscreen = 0;
     obj->hasShadow = 1;
 }

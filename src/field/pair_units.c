@@ -24,7 +24,7 @@ extern const u16 gPairUnitSpriteTable[];
  * gPairUnitStepTable. The step's low 7 bits index the (object id, sprite half6) pairs of gPairUnitSpriteTable,
  * moved on one pair for each step of field359's top 3 bits (the variant); the unit takes that id,
  * its sprite reloads its record and gets the half6 value. A step with bit 7 set is the last one:
- * it clears owner->gfxState and sets owner->unk246_0; otherwise field355 counts on. */
+ * it clears owner->gfxState and sets owner->resetsAction; otherwise field355 counts on. */
 void pair_sub_load_record(struct Room *owner, struct FieldObj *unit)
 {
     u8 step = gPairUnitStepTable[unit->u.bro.counter / 4];
@@ -39,7 +39,7 @@ void pair_sub_load_record(struct Room *owner, struct FieldObj *unit)
     if (last != 0)
     {
         owner->gfxState = 0;
-        owner->unk246_0 = 1;
+        owner->resetsAction = 1;
     }
     else
     {
@@ -55,7 +55,7 @@ void setup_sub_unit(struct Room *obj, struct FieldObj *brother)
 {
     update_pair_facing(obj, 1, 1);
     brother->u.bro.underground = 0;
-    brother->unk210_1 = 1;
+    brother->passesHardFloor = 1;
     brother->passesLedges = 1;
     brother->action = 0x3E;
     brother->u.bro.busy = 1;

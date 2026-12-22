@@ -87,7 +87,7 @@ void pair_state_77_start(struct Room *obj)
     }
     (*pb)->airborne = 1;
     (*pb)->followsFloor = 0;
-    (*pb)->u.bro.unk35A_0 = 1;
+    (*pb)->u.bro.insideObj = 1;
     (*pb)->u.bro.onTileCorners = 1;
     obj_setup_aux_sprite(*pb, 2);
 
@@ -198,9 +198,9 @@ void pair_state_7a_7f(struct Room *obj)
         {
             u8 *fa = &FIELD_OBJ_BYTE(obj->subA, 0x353);
 
-            if ((*fa & 0x80) || obj->subB->u.bro.unk353_7)
+            if ((*fa & 0x80) || obj->subB->u.bro.wasInZone)
             {
-                obj->subB->u.bro.unk353_7 = 1;
+                obj->subB->u.bro.wasInZone = 1;
                 ((struct Bits8 *)fa)->b7 = 1;
             }
         }
@@ -431,8 +431,8 @@ void pair_state_7a_7f(struct Room *obj)
                     break;
             }
             if (i == obj->entryCount - 2)
-                obj->subB->u.bro.unk35A_0 = 0;
-            obj->unk20A_3 = 0;
+                obj->subB->u.bro.insideObj = 0;
+            obj->flying = 0;
             break;
         }
         case 0x7A:
@@ -494,7 +494,7 @@ void pair_state_7a_7f(struct Room *obj)
                 (*slotB)->u.bro.onTileCorners = obj_tile_corners_check((*slotB));
                 (*slotB)->airborne = (*slotB)->u.bro.onTileCorners;
             }
-            if ((*slotB)->u.bro.unk35A_0)
+            if ((*slotB)->u.bro.insideObj)
             {
                 struct FieldObj **entry = &obj->entries[2];
                 s32 i;
@@ -505,7 +505,7 @@ void pair_state_7a_7f(struct Room *obj)
                         break;
                 }
                 if (i == obj->entryCount - 2)
-                    obj->subB->u.bro.unk35A_0 = 0;
+                    obj->subB->u.bro.insideObj = 0;
             }
 
             slotA = &obj->subA;
@@ -639,12 +639,12 @@ void pair_state_7a_7f(struct Room *obj)
             }
             (*slotB)->airborne = 0;
             (*slotB)->followsFloor = 1;
-            (*slotB)->u.bro.unk35A_0 = 0;
+            (*slotB)->u.bro.insideObj = 0;
             (*slotB)->u.bro.onTileCorners = 0;
             obj->pairMove = PAIR_MOVE_NONE;
             obj->inAction = 0;
             obj->maySwitch = 1;
-            obj->unk20A_3 = 0;
+            obj->flying = 0;
             pair_turn_and_sample(obj, 0);
         }
     }

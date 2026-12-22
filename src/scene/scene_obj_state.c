@@ -493,6 +493,6 @@ void init_obj_slots(struct Room *obj)
         obj->slots[slot].savedPosB[0] = -1;
         obj->slots[slot].savedPosB[1] = -1;
         obj->slots[slot].action = 0;
-        obj->slots[slot].unk16 = 0;
+        obj->slots[slot].blockReasons = 0;
     }
 }

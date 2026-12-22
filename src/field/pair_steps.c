@@ -98,7 +98,7 @@ void obj_pair_tick(struct Room *obj)
                 break;
             }
         }
-        if (obj->phase <= ROOM_PLAY && (!obj->unkF9_4 && !obj->unkF9_5))
+        if (obj->phase <= ROOM_PLAY && (!obj->suspended && !obj->unkF9_5))
         {
             obj_update_contacts(obj, obj->subA, 0);
             obj_update_contacts(obj, obj->subB, 0);
@@ -209,6 +209,9 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
 extern const s16 gProbeOffsets083a1288[];
 extern const u8 gFrameMaskTable[];
 
+/* Works out what the bro behind cannot do now, from how he stands to the one in front and from the map
+ * cells below that one, and blocks the buttons of both whose action needs it. A button that has just been
+ * blocked gets its grey icon. */
 void update_sub_pair_layers(struct Room *obj)
 {
     s32 probeLevelA;
@@ -216,27 +219,24 @@ void update_sub_pair_layers(struct Room *obj)
     s32 probeLevelC;
     struct MapTile *tile;
     u32 probe;
-    u8 layerMask;
-    u8 dmaBusy;
+    u8 blockedBy;
 
-    /* Decides which sprite layers of the paired sub-object need reloading this frame,
-       from the relative position, direction and the tiles under the first object's probes. */
     if (obj->subA->u.bro.joined)
         return;
     if (obj_compare_depth(obj->subA, obj->subB) != 0 || obj->subA->slopeDir || obj->subB->slopeDir)
-        obj->subB->u.bro.slot->unk16 |= 0x60;
+        obj->subB->u.bro.slot->blockReasons |= 0x60;
     if (obj_compare_depth(obj->subA, obj->subB) != 0 &&
         obj->subA->posZ + obj->subA->zOffset != obj->subB->posZ + obj->subB->zOffset)
-        obj->subB->u.bro.slot->unk16 |= 0x10;
+        obj->subB->u.bro.slot->blockReasons |= 0x10;
     if (obj->subA->index == 1 && obj->subA->standingOn != -1)
-        obj->subB->u.bro.slot->unk16 |= 0x20;
+        obj->subB->u.bro.slot->blockReasons |= 0x20;
     if (obj_on_tile_18(obj->subA))
-        obj->subB->u.bro.slot->unk16 |= 0x20;
+        obj->subB->u.bro.slot->blockReasons |= 0x20;
     if (!obj->subA->u.bro.underground)
     {
         if (obj->subA->dir != obj->subB->dir)
         {
-            obj->subB->u.bro.slot->unk16 |= 0x60;
+            obj->subB->u.bro.slot->blockReasons |= 0x60;
         }
         else
         {
@@ -245,42 +245,42 @@ void update_sub_pair_layers(struct Room *obj)
             case 0:
                 if ((obj->subA->posX & ~0xFF) != (obj->subB->posX & ~0xFF) ||
                     (obj->subA->posY & ~0xFF) + 0x1000 > (obj->subB->posY & ~0xFF))
-                    obj->subB->u.bro.slot->unk16 |= 0x60;
+                    obj->subB->u.bro.slot->blockReasons |= 0x60;
                 break;
             case 1:
                 if ((obj->subA->posX & ~0xFF) - 0xC00 < (obj->subB->posX & ~0xFF) ||
                     (obj->subA->posY & ~0xFF) + 0xC00 > (obj->subB->posY & ~0xFF))
-                    obj->subB->u.bro.slot->unk16 |= 0x60;
+                    obj->subB->u.bro.slot->blockReasons |= 0x60;
                 break;
             case 2:
                 if ((obj->subA->posY & ~0xFF) != (obj->subB->posY & ~0xFF) ||
                     (obj->subA->posX & ~0xFF) - 0x1000 < (obj->subB->posX & ~0xFF))
-                    obj->subB->u.bro.slot->unk16 |= 0x60;
+                    obj->subB->u.bro.slot->blockReasons |= 0x60;
                 break;
             case 3:
                 if ((obj->subA->posX & ~0xFF) - 0xC00 < (obj->subB->posX & ~0xFF) ||
                     (obj->subA->posY & ~0xFF) - 0xC00 < (obj->subB->posY & ~0xFF))
-                    obj->subB->u.bro.slot->unk16 |= 0x60;
+                    obj->subB->u.bro.slot->blockReasons |= 0x60;
                 break;
             case 4:
                 if ((obj->subA->posX & ~0xFF) != (obj->subB->posX & ~0xFF) ||
                     (obj->subA->posY & ~0xFF) - 0x1000 < (obj->subB->posY & ~0xFF))
-                    obj->subB->u.bro.slot->unk16 |= 0x60;
+                    obj->subB->u.bro.slot->blockReasons |= 0x60;
                 break;
             case 5:
                 if ((obj->subA->posX & ~0xFF) + 0xC00 > (obj->subB->posX & ~0xFF) ||
                     (obj->subA->posY & ~0xFF) - 0xC00 < (obj->subB->posY & ~0xFF))
-                    obj->subB->u.bro.slot->unk16 |= 0x60;
+                    obj->subB->u.bro.slot->blockReasons |= 0x60;
                 break;
             case 6:
                 if ((obj->subA->posY & ~0xFF) != (obj->subB->posY & ~0xFF) ||
                     (obj->subA->posX & ~0xFF) + 0x1000 > (obj->subB->posX & ~0xFF))
-                    obj->subB->u.bro.slot->unk16 |= 0x60;
+                    obj->subB->u.bro.slot->blockReasons |= 0x60;
                 break;
             case 7:
                 if ((obj->subA->posX & ~0xFF) + 0xC00 > (obj->subB->posX & ~0xFF) ||
                     (obj->subA->posY & ~0xFF) + 0xC00 > (obj->subB->posY & ~0xFF))
-                    obj->subB->u.bro.slot->unk16 |= 0x60;
+                    obj->subB->u.bro.slot->blockReasons |= 0x60;
                 break;
             }
         }
@@ -294,23 +294,23 @@ void update_sub_pair_layers(struct Room *obj)
         if (obj->subA->posZ == probeLevelA)
         {
             if (MAP_TILE_FLOOR_SLOPE(tile) > 3)
-                obj->subB->u.bro.slot->unk16 |= 0x60;
+                obj->subB->u.bro.slot->blockReasons |= 0x60;
             if (obj->pairMove == PAIR_MOVE_NONE && obj->subA->index == 1 && tile->floorSlope == 1 &&
                 tile->kind == 1)
-                obj->subB->u.bro.slot->unk16 |= 0x20;
+                obj->subB->u.bro.slot->blockReasons |= 0x20;
         }
         else if (obj->subA->posZ == probeLevelC)
         {
             if (MAP_TILE_BLOCK_SHAPE(tile) >= 4 && MAP_TILE_BLOCK_SHAPE(tile) <= 6)
-                obj->subB->u.bro.slot->unk16 |= 0x60;
+                obj->subB->u.bro.slot->blockReasons |= 0x60;
             if (obj->pairMove == PAIR_MOVE_NONE && obj->subA->index == 1 && tile->kind == 1 &&
                 tile->blockShape == 1)
-                obj->subB->u.bro.slot->unk16 |= 0x20;
+                obj->subB->u.bro.slot->blockReasons |= 0x20;
         }
         else
         {
             if (obj->pairMove == PAIR_MOVE_NONE && obj->subA->index == 1)
-                obj->subB->u.bro.slot->unk16 |= 0x20;
+                obj->subB->u.bro.slot->blockReasons |= 0x20;
         }
     }
 
@@ -321,24 +321,22 @@ void update_sub_pair_layers(struct Room *obj)
     }
     else
     {
-        layerMask = gFrameMaskTable[obj->subA->u.bro.slot->action * 2];
+        blockedBy = gFrameMaskTable[obj->subA->u.bro.slot->action * 2];
         obj->subA->u.bro.slot->blocked = 0;
-        if (layerMask & obj->subA->u.bro.slot->unk16)
+        if (blockedBy & obj->subA->u.bro.slot->blockReasons)
         {
-            dmaBusy = ((u8 *)obj->subA->u.bro.slot)[0x17] & 0x80;
-            if (dmaBusy == 0)
+            if (!obj->subA->u.bro.slot->prevBlocked)
                 dma_copy_or_queue(obj->table->src10->tiles + 0x1100,
-                                  (void *)(0x06010FC0 + (obj->subA->index << 10)), 0x80, 0x20, dmaBusy);
+                                  (void *)(0x06010FC0 + (obj->subA->index << 10)), 0x80, 0x20, 0);
             obj->subA->u.bro.slot->blocked = 1;
         }
-        layerMask = gFrameMaskTable[obj->subB->u.bro.slot->action * 2 + (obj->together)];
+        blockedBy = gFrameMaskTable[obj->subB->u.bro.slot->action * 2 + (obj->together)];
         obj->subB->u.bro.slot->blocked = 0;
-        if (layerMask & obj->subB->u.bro.slot->unk16)
+        if (blockedBy & obj->subB->u.bro.slot->blockReasons)
         {
-            dmaBusy = ((u8 *)obj->subB->u.bro.slot)[0x17] & 0x80;
-            if (dmaBusy == 0)
+            if (!obj->subB->u.bro.slot->prevBlocked)
                 dma_copy_or_queue(obj->table->src10->tiles + 0x1100,
-                                  (void *)(0x06010FC0 + (obj->subB->index << 10)), 0x80, 0x20, dmaBusy);
+                                  (void *)(0x06010FC0 + (obj->subB->index << 10)), 0x80, 0x20, 0);
             obj->subB->u.bro.slot->blocked = 1;
         }
     }

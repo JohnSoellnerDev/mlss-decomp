@@ -95,7 +95,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         }
         obj->subA->u.bro.joined = 0;
         obj->subA->u.bro.busy = 0;
-        obj->subA->unk210_1 = 1;
+        obj->subA->passesHardFloor = 1;
         obj->subA->passesLedges = 1;
         obj->subA->airborne = 0;
         obj->subA->followsFloor = 1;
@@ -108,7 +108,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj->subA->u.bro.waterFilled = 0;
         obj->subA->u.bro.inBarrel = 0;
         obj->subA->u.bro.onlyMeetsBoards = 0;
-        obj->subB->u.bro.unk35A_0 = 0;
+        obj->subB->u.bro.insideObj = 0;
         obj->subB->u.bro.onTileCorners = 0;
         if (obj->subA->u.bro.slot->savedPos[0] != -1)
         {
@@ -207,7 +207,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         unit1->u.bro.underground = 1;
         unit1->u.bro.inBarrel = 0;
         unit1->airborne = 1;
-        unit1->unk210_1 = 0;
+        unit1->passesHardFloor = 0;
         unit1->passesLedges = 0;
         unit1->u.bro.drawnBelowAll = 1;
         unit1->u.bro.onlyMeetsBoards = 0;
@@ -261,7 +261,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         }
         break;
     }
-    obj->unk20A_3 = 0;
+    obj->flying = 0;
     obj->subA->action = 0;
     obj->subA->state = 3;
     if ((obj->together) || (s16)obj->subB->action > 12)
@@ -414,13 +414,13 @@ void pair_frame_update(struct Room *room)
 
     if (test_flag(gSaveData->roomFlags, NULL, 0x2A2))
     {
-        room->subA->u.bro.slot->unk16 |= 0x7F;
-        room->subB->u.bro.slot->unk16 |= 0x7F;
+        room->subA->u.bro.slot->blockReasons |= 0x7F;
+        room->subB->u.bro.slot->blockReasons |= 0x7F;
     }
     else
     {
-        room->subA->u.bro.slot->unk16 = 0;
-        room->subB->u.bro.slot->unk16 = 0;
+        room->subA->u.bro.slot->blockReasons = 0;
+        room->subB->u.bro.slot->blockReasons = 0;
     }
     locked = room->entering != 0;
     if (room->phase != ROOM_IDLE)
@@ -689,7 +689,7 @@ void pair_frame_update(struct Room *room)
                 room->catchUp = 1;
             scan_ledge_contact(room, room->subA);
         }
-        if (!((room->unkF9_4 || room->unkF9_5)))
+        if (!((room->suspended || room->unkF9_5)))
         {
             obj_update_contacts(room, room->subA, room->changingPlaces != 0);
             obj_update_contacts(room, room->subB, room->changingPlaces != 0);

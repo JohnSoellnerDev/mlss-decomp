@@ -45,7 +45,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->type = 1;
     obj->visible = 1;
     obj->climbsInAir = 0;
-    obj->unk210_1 = 1;
+    obj->passesHardFloor = 1;
     obj->passesLedges = 1;
     obj->unk210_3 = 1;
     obj->usesUpperFloor = 1;
@@ -328,7 +328,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     special = 0;
     if ((u16)(obj->spriteKind - 0x1001) <= 1 || obj->spriteKind == 0x1028)
         special = 1;
-    obj->unk216_7 = special;
+    obj->defaultSprite = special;
     obj->entryAllocated = 0;
     entry = (u32 *)(gTableEntryRows[sub->banks.bits.bank] + (sub->spriteId << 2));
     obj->dirMode = (*entry << 1) >> 30;
@@ -400,7 +400,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     }
 }
 
-/* Sets unk216_7 when the object's sprite id is one of the default sprites (0x1001, 0x1002,
+/* Sets defaultSprite when the object's sprite id is one of the default sprites (0x1001, 0x1002,
  * 0x1028), then reloads the object's sub-sprite with that id, unk216_1 and its extra value. */
 void obj_update_special_flag(struct FieldObj *obj)
 {
@@ -1533,7 +1533,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             else if (tile->layers & obj->layers)
                                 sub = 0x1000;
                             if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
-                                (!obj->unk210_1 && hBase == obj->prev.posZ && tile->floorSlope == 1 &&
+                                (!obj->passesHardFloor && hBase == obj->prev.posZ && tile->floorSlope == 1 &&
                                  tile->kind == 1))
                             {
                                 s32 edge;
@@ -1576,7 +1576,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             if ((pass != 0 || tile->blockShape > 7) &&
                                 ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
                                   hHigh - sub > obj->prev.posZ) ||
-                                 (!obj->unk210_1 && hHigh == obj->prev.posZ && tile->kind == 1 &&
+                                 (!obj->passesHardFloor && hHigh == obj->prev.posZ && tile->kind == 1 &&
                                   tile->blockShape == 1)))
                             {
                                 x0 = i << 12;
@@ -1779,7 +1779,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             else if (tile->layers & obj->layers)
                                 sub = 0x1000;
                             if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
-                                (!obj->unk210_1 && hBase == obj->prev.posZ && tile->floorSlope == 1 &&
+                                (!obj->passesHardFloor && hBase == obj->prev.posZ && tile->floorSlope == 1 &&
                                  tile->kind == 1))
                             {
                                 s32 edge;
@@ -1822,7 +1822,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             if ((pass != 0 || tile->blockShape > 7) &&
                                 ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
                                   hHigh - sub > obj->prev.posZ) ||
-                                 (!obj->unk210_1 && hHigh == obj->prev.posZ && tile->kind == 1 &&
+                                 (!obj->passesHardFloor && hHigh == obj->prev.posZ && tile->kind == 1 &&
                                   tile->blockShape == 1)))
                             {
                                 x0 = i << 12;
@@ -2017,7 +2017,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             else if (tile->layers & obj->layers)
                                 sub = 0x1000;
                             if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
-                                (!obj->unk210_1 && hBase == obj->prev.posZ && tile->floorSlope == 1 &&
+                                (!obj->passesHardFloor && hBase == obj->prev.posZ && tile->floorSlope == 1 &&
                                  tile->kind == 1))
                             {
                                 s32 edge;
@@ -2060,7 +2060,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             if ((pass != 0 || tile->blockShape > 7) &&
                                 ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
                                   hHigh - sub > obj->prev.posZ) ||
-                                 (!obj->unk210_1 && hHigh == obj->prev.posZ && tile->kind == 1 &&
+                                 (!obj->passesHardFloor && hHigh == obj->prev.posZ && tile->kind == 1 &&
                                   tile->blockShape == 1)))
                             {
                                 y0 = i << 12;
@@ -2263,7 +2263,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             else if (tile->layers & obj->layers)
                                 sub = 0x1000;
                             if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
-                                (!obj->unk210_1 && hBase == obj->prev.posZ && tile->floorSlope == 1 &&
+                                (!obj->passesHardFloor && hBase == obj->prev.posZ && tile->floorSlope == 1 &&
                                  tile->kind == 1))
                             {
                                 s32 edge;
@@ -2306,7 +2306,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             if ((pass != 0 || tile->blockShape > 7) &&
                                 ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
                                   hHigh - sub > obj->prev.posZ) ||
-                                 (!obj->unk210_1 && hHigh == obj->prev.posZ && tile->kind == 1 &&
+                                 (!obj->passesHardFloor && hHigh == obj->prev.posZ && tile->kind == 1 &&
                                   tile->blockShape == 1)))
                             {
                                 y0 = i << 12;

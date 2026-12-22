@@ -88,7 +88,7 @@ struct FieldObj *obj_init_from_entry(struct FieldObj *obj, u8 *entry, u16 blockI
     obj->shadowKind = 3;
     obj->activeOffscreen = 1;
     obj->type = FIELD_OBJ_BLOCK;
-    obj->unk20E_7 = 0;
+    obj->standable = 0;
     obj->spriteKindIndex = 0;
     obj->spriteExtraIndex = 0;
     obj->unk216_1 = 0;

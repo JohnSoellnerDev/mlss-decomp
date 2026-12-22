@@ -201,7 +201,7 @@ struct FieldObjFlagWord
     u32 touchable : 1;
     u32 stoppedByObjs : 1;
     u32 solidToObjs : 1;
-    u32 unk20D_2 : 1;
+    u32 allowsActions : 1;
     u32 stoppedByTiles : 1;
     u32 autoPriority : 1;
     u32 airborne : 1;
@@ -210,13 +210,13 @@ struct FieldObjFlagWord
     u32 activeOffscreen : 1;
     u32 type : 3;
     u32 ownEntry : 1;
-    u32 unk20E_7 : 1;
+    u32 standable : 1;
     u32 interacts : 1;
     u32 visible : 1;
     u32 hasShadow : 1;
     u32 unk20F_3 : 5;
     u32 climbsInAir : 1;
-    u32 unk210_1 : 1;
+    u32 passesHardFloor : 1;
     u32 passesLedges : 1;
     u32 unk210_3 : 1;
     u32 savedSolidToBros : 1;
@@ -296,7 +296,7 @@ struct FieldObjBro
     /* 0x350 */
     u16 sides : 4; /* sides the contact is on */
     u8 kind : 2; /* 0 beside, 1 below, 2 on top of it */
-    u8 unk350_6 : 1;
+    u8 contactByShot : 1; /* the contact is that of the water he spat */
     u8 unk350_7 : 1;
     /* 0x351 */
     u8 prevSides : 4;
@@ -315,11 +315,11 @@ struct FieldObjBro
     /* 0x353 */
     u8 attachedFollows : 1; /* attached is placed at him */
     u8 offMap : 1; /* outside the map */
-    u8 unk353_2 : 1;
+    u8 hasStruck : 1; /* the hammer has hit something */
     u8 canTurn : 1; /* turns to where the pad points */
     u8 slowdown : 2; /* walks at moveSpeed >> slowdown */
-    u8 unk353_6 : 1;
-    u8 unk353_7 : 1;
+    u8 inZone : 1;
+    u8 wasInZone : 1;
     s8 prevLinkIndex;
     s8 counter; /* 0x355 */
     u16 savedSpriteKind; /* 0x356 */
@@ -331,7 +331,7 @@ struct FieldObjBro
     u8 queueing : 1; /* walked on this frame: the queue grew */
     u8 statusIndex : 3;
     /* 0x35A */
-    u8 unk35A_0 : 1;
+    u8 insideObj : 1; /* came out inside an object and has not left it yet */
     u32 onTileCorners : 1; /* obj_tile_corners_check */
     u8 exhausted : 1; /* stands bent over with 1 HP or less */
     u8 unk35A_3 : 5;
@@ -362,20 +362,20 @@ struct FieldObjBro
 struct FieldObjEnemy
 {
     /* 0x33C */
-    u8 unk33C_0 : 1;
+    u8 behaves : 1;
     u8 linkMode : 2; /* 1, 2: its body is active in its place */
     u8 stateSaved : 1; /* savedState holds the state from before the spin */
     u8 savedState : 3;
     u8 statePending : 1;
     /* 0x33D */
     u8 pendingState : 3; /* the state to take when linkMode ends */
-    u8 unk33D_3 : 1;
-    u32 unk33D_4 : 4;
+    u8 hidesBodyForBattle : 1; /* its body is gone after a battle */
+    u32 spiked : 4; /* 1: jumping on it hurts */
     /* 0x33E */
     u8 spinStep : 2; /* step of the spin-and-recover sequence (obj_update_mode), 0: none */
     u8 savedAirborne : 1; /* airborne from before the spin */
     u8 unk33E_3 : 1;
-    u8 unk33E_4 : 1;
+    u8 startsWithBody : 1; /* its body is active when it comes back */
     u8 unk33E_5 : 3;
     u8 savedHeading; /* 0x33F: from before the spin */
     u8 spinTimer; /* 0x340 */
@@ -387,7 +387,7 @@ struct FieldObjEnemy
 /* The second object an enemy is made of (FieldObjEnemy.body) */
 struct FieldObjBody
 {
-    u8 unk33C_0 : 1;
+    u8 behaves : 1;
     u8 statePending : 1;
     u8 pendingState : 3; /* the state to take when the enemy's linkMode ends */
     u8 unk33C_5 : 3;
@@ -474,7 +474,7 @@ struct FieldObj
     /* 0x20D */
     u8 stoppedByObjs : 1;
     u8 solidToObjs : 1;
-    u8 unk20D_2 : 1;
+    u8 allowsActions : 1; /* a bro who touches it can still use his actions */
     u8 stoppedByTiles : 1; /* map cells block it (obj_step_toward_goal) */
     u8 autoPriority : 1; /* the sprite priority follows the map cell (obj_update_cell_levels) */
     u8 airborne : 1; /* keeps its height when the floor below it changes */
@@ -484,7 +484,7 @@ struct FieldObj
     u8 activeOffscreen : 1; /* goes on moving when it is off the screen */
     u8 type : 3; /* enum FieldObjType */
     u8 ownEntry : 1; /* has a sprite entry of its own (obj_request_entry) */
-    u8 unk20E_7 : 1;
+    u8 standable : 1; /* others can stand on it */
     /* 0x20F */
     u8 interacts : 1; /* touching it can start something */
     u8 visible : 1; /* its sprite is in the draw list */
@@ -492,7 +492,7 @@ struct FieldObj
     u8 unk20F_3 : 5;
     /* 0x210 */
     u8 climbsInAir : 1; /* treated as if on the ground while airborne */
-    u8 unk210_1 : 1;
+    u8 passesHardFloor : 1; /* floors that cannot be dug through do not stop it */
     u8 passesLedges : 1;
     u8 unk210_3 : 1;
     u8 savedSolidToBros : 1; /* solidToBros as defined */
@@ -529,7 +529,7 @@ struct FieldObj
     u8 allDirsDrawn : 1; /* no mirrored directions */
     u8 disabled : 1; /* no moves, no contacts */
     u8 entryAllocated : 1;
-    u8 unk216_7 : 1;
+    u8 defaultSprite : 1; /* spriteKind is one of the bros' normal sprites */
     /* 0x217 */
     u8 updateLevels : 1; /* look at the map cell even when not moving */
     u8 unk217_1 : 7;

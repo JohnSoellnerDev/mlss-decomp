@@ -571,7 +571,7 @@ void pair_start_state_3b(struct Room *obj)
     /* A's flags */
     obj->subA->u.bro.underground = 1;
     obj->subA->airborne = 1;
-    obj->subA->unk210_1 = 0;
+    obj->subA->passesHardFloor = 0;
     obj->subA->passesLedges = 0;
     /* B's flags */
     obj->subB->shadowOnGround = 1;

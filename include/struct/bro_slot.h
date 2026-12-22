@@ -17,9 +17,10 @@ struct BroSlot
     s8 listPos[2]; /* per list */
     s8 savedPos[2]; /* listPos to go back to, -1: none */
     s8 savedPosB[2]; /* the same, one level further back */
-    u8 unk16 : 7;
+    u8 blockReasons
+        : 7; /* why actions are impossible now; each action has its mask of them (gFrameMaskTable) */
     u8 blocked : 1; /* the button does nothing now; its icon shows that */
-    u8 prevUnk16 : 7; /* the same two on the frame before */
+    u8 prevBlockReasons : 7; /* the same two on the frame before */
     u8 prevBlocked : 1;
 };
 

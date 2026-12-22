@@ -594,7 +594,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                 (*slotB)->u.bro.onTileCorners = 0;
                 (*slotA)->u.bro.mini = 1;
                 obj->inAction = 0;
-                obj->unk20A_3 = 0;
+                obj->flying = 0;
                 update_linked_pos(*slotB, obj->entries, 0, 0);
                 pair_turn_and_sample(obj, 0);
             }
@@ -749,7 +749,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                 mover->followsFloor = 1;
                 mover->u.bro.onTileCorners = 0;
                 partner->u.bro.mini = 0;
-                obj->unk20A_3 = 0;
+                obj->flying = 0;
                 obj->inAction = 0;
                 obj->maySwitch = 1;
                 obj->pairMove = PAIR_MOVE_NONE;

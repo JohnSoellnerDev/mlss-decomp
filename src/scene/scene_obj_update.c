@@ -126,12 +126,12 @@ void scene_obj_update(struct Room *obj)
         if (obj->phase >= ROOM_ENTER && obj->phase <= ROOM_FILL_WATER && obj->byte10A == 0)
             obj->unkFC_2 = 1;
     }
-    /* copy unk20A_3 into bit 4, through the word-typed view */
-    obj->prevUnk20A_3 = obj->unk20A_3;
-    if (!obj->unk291_0 && (obj->unk2A9_6))
+    /* copy flying into bit 4, through the word-typed view */
+    obj->prevFlying = obj->flying;
+    if (!obj->inTransition && (obj->battleScrolling))
     {
         sprites_obj_step_move(obj);
-        obj->unk2A9_6 = obj_has_pending_bits(obj);
+        obj->battleScrolling = obj_has_pending_bits(obj);
     }
 
     switch (obj->phase)
@@ -144,7 +144,7 @@ void scene_obj_update(struct Room *obj)
         if (obj->entering)
             break;
         obj->phase = ROOM_PLAY;
-        obj->unkF9_4 = 0;
+        obj->suspended = 0;
         obj->unkF9_5 = 0;
         break;
     case ROOM_PLAY:
@@ -200,7 +200,7 @@ void scene_obj_update(struct Room *obj)
             break;
         }
         obj->phase = ROOM_PLAY;
-        obj->unkF9_4 = 0;
+        obj->suspended = 0;
         break;
     case ROOM_SWITCH_LEADER:
         sprites_obj_step_move(obj);
@@ -235,12 +235,12 @@ void scene_obj_update(struct Room *obj)
         advance_anim_frame(obj, obj->subA, 0, 0);
         advance_anim_frame(obj, obj->subB, 0, 0);
         {
-            u32 t = obj->unkE8;
-            obj->unkE8 = obj->unkEC;
-            obj->unkEC = t;
+            u8 *zone = obj->zones[0];
+            obj->zones[0] = obj->zones[1];
+            obj->zones[1] = zone;
         }
         obj->phase = ROOM_PLAY;
-        obj->unkF9_4 = 0;
+        obj->suspended = 0;
         break;
     case ROOM_FILL_WATER:
         if (--obj->timer26E > 0)
@@ -286,27 +286,27 @@ void scene_obj_update(struct Room *obj)
         case ROOM_UNLOAD:
             set_scene_slot(obj, 0);
             unload_scene(obj);
-            obj->unkF9_4 = 1;
+            obj->suspended = 1;
             break;
         case ROOM_MENU:
             set_obj_12c_field(obj, -1);
             object_start_kind(obj);
-            obj->unkF9_4 = 1;
+            obj->suspended = 1;
             break;
         case ROOM_FLAG:
             set_obj_flags_12c_bit0(obj);
             object_start_flag(obj);
-            obj->unkF9_4 = 1;
+            obj->suspended = 1;
             break;
         case ROOM_SIGN:
             set_obj_flags_12c_bit1(obj);
             object_start_sign(obj);
-            obj->unkF9_4 = 1;
+            obj->suspended = 1;
             break;
         case ROOM_SCENE_MODE2:
             set_scene_state(obj, 0, 0);
             obj_start_scene_mode2(obj);
-            obj->unkF9_4 = 1;
+            obj->suspended = 1;
             break;
         case ROOM_GAME_OVER:
             set_scene_loaded(obj);
@@ -359,10 +359,10 @@ void scene_obj_update(struct Room *obj)
         if (obj_flag_291_bit0(obj))
             break;
         obj->fadedOut = 1;
-        if (!(obj->unk291_2))
+        if (!(obj->transitionToBattle))
             break;
-        obj_set_draw_attrs(obj, obj->half2AA, obj->unk2A8_0, obj->unk2A8_5 != 0, obj->unk2A9_2, -1, -1, 0, 0,
-                           0, obj->unk2A9_5);
+        obj_set_draw_attrs(obj, obj->touchedBattleId, obj->battleEntry, obj->battleBody != 0,
+                           obj->battleStart, -1, -1, 0, 0, 0, obj->battleBro);
         obj_start_battle(obj);
         obj->phase = ROOM_IDLE;
         return;
@@ -418,7 +418,7 @@ void scene_obj_update(struct Room *obj)
         }
     }
 
-    if (!(obj->unk291_0) || (s8)obj->gfxState < 0)
+    if (!(obj->inTransition) || (s8)obj->gfxState < 0)
     {
         parts = obj->entries;
         {
@@ -458,9 +458,9 @@ void scene_obj_update(struct Room *obj)
         }
         if (obj->changingPlaces)
             refresh_sub_pair_lists(obj);
-        if (!(obj->unk2A9_6))
+        if (!(obj->battleScrolling))
         {
-            if (obj->unk291_0)
+            if (obj->inTransition)
                 step_sub_pair(obj);
             else if (obj->subA->u.bro.joined)
                 obj_pair_tick(obj);
@@ -487,7 +487,7 @@ void scene_obj_update(struct Room *obj)
         }
     }
 
-    if (!(obj->unk291_0) || (s8)obj->gfxState <= 0)
+    if (!(obj->inTransition) || (s8)obj->gfxState <= 0)
     {
         if (obj->phase != ROOM_CHANGE_ROOM && obj->phase != ROOM_CHANGE_ROOM_8 && obj->cameraFollows &&
             !obj->cameraAxes)
@@ -503,7 +503,7 @@ void scene_obj_update(struct Room *obj)
         else if (obj->camY > obj->mapHeight - 0xA0)
             obj->camY = obj->mapHeight - 0xA0;
         parts = obj->entries;
-        if (!(obj->unk291_0))
+        if (!(obj->inTransition))
         {
             s32 j = obj->entryCount;
 
@@ -537,7 +537,7 @@ void scene_obj_update(struct Room *obj)
         }
     }
 
-    if (!(obj->unk291_0) || (s8)obj->gfxState < 0)
+    if (!(obj->inTransition) || (s8)obj->gfxState < 0)
     {
         if ((obj->together) && obj->subA->posY == obj->subB->posY)
         {
@@ -604,7 +604,7 @@ void scene_obj_update(struct Room *obj)
         update_entry_sprites(obj);
         update_obj_list();
         if (obj->subA->u.bro.sides || obj->subA->u.bro.kind)
-            obj->half11E = *obj->keys;
+            obj->contactKeys = *obj->keys;
     }
 
     clamp_camera_to_map(obj->map, obj->camX, obj->camY);

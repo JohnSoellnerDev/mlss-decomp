@@ -384,7 +384,7 @@ void pair_state_6c_76_step(struct Room *obj)
         obj_load_record((*slotB)->u.bro.attached, 7, 0, NULL, 0);
         obj_set_id(*slotA, 0x104E);
         obj_set_id(*slotB, 0x1033);
-        obj->unk20A_3 = 0;
+        obj->flying = 0;
         {
             struct FieldObj *a4 = *slotA;
 
@@ -814,7 +814,7 @@ void pair_state_6c_76_step(struct Room *obj)
                 obj->pairMove = PAIR_MOVE_NONE;
                 obj->maySwitch = 1;
                 obj->inAction = 0;
-                obj->unk20A_3 = 0;
+                obj->flying = 0;
                 if (obj->unk20B_6)
                 {
                     obj->unk20B_6 = 0;

@@ -738,7 +738,7 @@ void obj_store_attrs(struct FieldObj *obj)
 {
     obj_refresh_dirty(obj);
     store_low7(&FIELD_OBJ_BYTE(obj, 0x33D), obj->u.bro.contactIndex);
-    store_bit5(&FIELD_OBJ_BYTE(obj, 0x351), obj->u.bro.unk350_6);
+    store_bit5(&FIELD_OBJ_BYTE(obj, 0x351), obj->u.bro.contactByShot);
     merge_hi(&FIELD_OBJ_BYTE(obj, 0x33D), (FIELD_OBJ_BYTE(obj, 0x33C) >> 7) << 7);
     obj->u.bro.prevBlockIndex = obj->u.bro.blockIndex;
     obj->u.bro.prevContactKind = obj->u.bro.contactKind;
@@ -749,10 +749,10 @@ void obj_store_attrs(struct FieldObj *obj)
     obj->u.bro.prevLinkIndex = obj->linkIndex;
     obj->u.bro.prevSpeedX = obj->speedX;
     obj->u.bro.prevSpeedY = obj->speedY;
-    obj->u.bro.unk353_7 = obj->u.bro.unk353_6;
-    obj->u.bro.slot->prevUnk16 = obj->u.bro.slot->unk16;
+    obj->u.bro.wasInZone = obj->u.bro.inZone;
+    obj->u.bro.slot->prevBlockReasons = obj->u.bro.slot->blockReasons;
     obj->u.bro.slot->prevBlocked = obj->u.bro.slot->blocked;
-    obj->u.bro.slot->unk16 = 0;
+    obj->u.bro.slot->blockReasons = 0;
 }
 
 /* Places the object's sprites for a camera at (camX, camY). Objects flagged for simple placement
@@ -946,7 +946,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
             case 72:
             case 88:
             case 101:
-                if (obj->unk216_7 && obj->jumpFrame >= 0)
+                if (obj->defaultSprite && obj->jumpFrame >= 0)
                 {
                     if (obj->speedZ > 0)
                         frameIndex += 5;
@@ -1050,7 +1050,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
                 break;
             case 101:
             case 160:
-                if (obj->unk216_7 && obj->jumpFrame >= 0)
+                if (obj->defaultSprite && obj->jumpFrame >= 0)
                 {
                     if (obj->speedZ > 0)
                         frameIndex += 5;
@@ -1121,7 +1121,7 @@ extern u8 gAuxOffsetTable[];
 
 /* Switches the unit's body sprite to `spriteId` (nothing to do when it already has it): gives back
    the palette slot the old sprite held, flags the default sprites (0x1001, 0x1002, 0x1028) in
-   unk216_7, loads the sprite into obj->sub, packs its unk1E/unk1C into pos21E and refreshes
+   defaultSprite, loads the sprite into obj->sub, packs its unk1E/unk1C into pos21E and refreshes
    the animation state. */
 void obj_set_id(struct FieldObj *obj, u16 spriteId)
 {
@@ -1137,7 +1137,7 @@ void obj_set_id(struct FieldObj *obj, u16 spriteId)
             obj->entry = 0xFF;
         }
         isDefault = (u16)(obj->spriteKind - 0x1001) <= 1 || obj->spriteKind == 0x1028;
-        obj->unk216_7 = isDefault;
+        obj->defaultSprite = isDefault;
         setup_obj_10bc(obj->sprite, 0, obj->spriteKind, 1, -1, -1, -1, -1);
         obj->spriteExtra = ((obj->sprite->banks.byte >> 4) + 1) << 12 | obj->sprite->paletteId;
         obj_refresh_anim_state(obj, 1, -1, -1);
@@ -1259,7 +1259,7 @@ done:
 // Puts the bro in stage 4 and state 5 (UNIT_STATE_5): body sprite 0x1025 for Mario (variant54 0;
 // 0x1029 with mini) or 0x103F for Luigi, sprite mode 1, sound 0x3C (set_slot_value
 // queues the song; both branches of `flag` play the same one), then sets shadowOnGround and
-// clears queueing and unk353_2.
+// clears queueing and hasStruck.
 void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
 {
     u32 spriteId;
@@ -1280,7 +1280,7 @@ void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
     obj->action = UNIT_STATE_5;
     obj->shadowOnGround = 1;
     obj->u.bro.queueing = 0;
-    obj->u.bro.unk353_2 = 0;
+    obj->u.bro.hasStruck = 0;
 }
 
 // Puts the bro in stage 4 and state UNIT_STATE_A: body sprite 0x1026 for Mario (variant54 0;

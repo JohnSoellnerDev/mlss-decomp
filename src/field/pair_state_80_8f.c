@@ -390,7 +390,7 @@ void pair_b_state_80_8f(struct Room *obj)
             (*slotB2)->followsFloor = 1;
             (*slotB2)->u.bro.onTileCorners = 0;
             obj->inAction = 0;
-            obj->unk20A_3 = 0;
+            obj->flying = 0;
             pair_turn_and_sample(obj, 0);
         }
         else

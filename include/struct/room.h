@@ -23,6 +23,17 @@ enum PairMove
     PAIR_MOVE_7 /* pair actions 0xA1-0xB2 */
 };
 
+/* How the bro met the enemy a battle starts with (Room.battleStart) */
+enum BattleStart
+{
+    BATTLE_START_TOUCH,
+    BATTLE_START_STOMP, /* he jumped on it */
+    BATTLE_START_HAMMER, /* he hit it with the hammer */
+    BATTLE_START_SPIKED, /* he jumped on an enemy with spikes */
+    BATTLE_START_CAUGHT, /* it ran into the bro behind, or attacked */
+    BATTLE_START_SPIKE_GEAR /* he jumped on an enemy with spikes but wears the gear for it */
+};
+
 /* What goes on in the room (Room.phase). From ROOM_LEAVE_6 on the room is left: scene_obj_update waits for
  * the fade and then starts what comes next. */
 enum RoomPhase
@@ -66,17 +77,16 @@ struct Room
     u8 *blockTable; /* count, first block id (u16), offset back to its 8-byte entries (u16) */
     struct ZoneEntry *e0; /* zone table find_zone_offset searches */
     struct ZoneEntry *e4; /* zone the sub was found in */
-    s32 unkE8;
-    s32 unkEC;
+    u8 *zones[2]; /* the entry of dataD8 each bro (subA, subB) stands in */
     u32 dirtyMask;
     u16 unkF4;
     u16 unkF6;
     /* 0xF8 */
     u8 callbacksPending : 1; /* see run_pending_obj_callbacks */
-    u8 unkF8_1 : 1;
+    u8 fromSave : 1; /* made from the save image */
     u8 unkF8_2 : 1;
     u8 unkF8_3 : 1;
-    u8 unkF8_4 : 1;
+    u8 firstLoad : 1; /* not left since it was made */
     u8 unkF8_5 : 1;
     u8 cameraFollows : 1; /* the camera follows entries[cameraTarget] */
     u8 savedCameraFollows : 1;
@@ -84,7 +94,7 @@ struct Room
     u8 cameraAxes : 2; /* the axes the camera still moves on (camera_update) */
     u8 cameraCentered : 1; /* no dead zone around the bro the camera follows */
     u8 unkF9_3 : 1;
-    u8 unkF9_4 : 1;
+    u8 suspended : 1; /* left for a menu or battle until the bros play again: no contacts */
     u8 unkF9_5 : 1;
     u8 fadedOut : 1; /* the fade before the room is left is over */
     u8 unkF9_7 : 1;
@@ -95,7 +105,7 @@ struct Room
     u16 underwater : 1; /* everything runs at half speed and with half the gravity */
     u16 animSpeed : 5; /* speed of the sprites here: 0x10, underwater 8 */
     /* 0xFC */
-    u16 unkFC_0 : 1;
+    u16 restoresVolume : 1; /* the music was turned down for a menu */
     u16 unkFC_1 : 1;
     u16 unkFC_2 : 1;
     u16 fadeMode : 4; /* object_mode_check */
@@ -129,7 +139,7 @@ struct Room
     u8 blockCount;
     u8 walkerStart; /* characters, boards and enemies together */
     u8 walkerCount;
-    u16 half11E;
+    u16 contactKeys; /* the keys held when a bro last touched something */
     /* 0x120: gSys.keyMask and the rest of its word, kept while the room is torn down */
     u16 savedKeyMask : 10;
     u16 savedDpadTurns : 2;
@@ -137,7 +147,7 @@ struct Room
     u16 savedSwapRightLeft : 1;
     u16 unk122;
     u16 room; /* room id (enemy_motion picks per-room edge rules by it: 0x81, 0x83, 0x157, ...) */
-    u16 unk126;
+    u16 recordSet; /* of AreaEntry */
     u16 half128;
     u8 phase; /* enum RoomPhase */
     s8 slot;
@@ -183,8 +193,9 @@ struct Room
     /* 0x20A */
     u8 fastMoves : 1; /* the actions run at double speed */
     u8 unk20A_2 : 1;
-    u16 unk20A_3 : 1;
-    u16 prevUnk20A_3 : 1;
+    u16 flying
+        : 1; /* the bros are carried through the air (pair_state_4d_64): zones on the ground do not count */
+    u16 prevFlying : 1;
     u8 pendingZone : 2; /* 1, 2: the script of the zone the bro stands in runs once the action is over */
     u16 iconsForce : 2; /* the action icons: 1 stay on the screen, 2 stay away */
     u8 unk20B_1 : 1;
@@ -200,7 +211,7 @@ struct Room
     s16 iconsX; /* place of the action icons */
     s16 iconsY; /* 0, or up to 0x38 above the screen */
     /* 0x246 */
-    u8 unk246_0 : 1;
+    u8 resetsAction : 1; /* the bros stand without an action when the room is back */
     u8 orderSwitched : 1; /* in this action the second bro has come in front of the first one */
     u8 pairMove : 3; /* enum PairMove */
     u8 savedDir : 3;
@@ -237,9 +248,9 @@ struct Room
     s16 timer26E;
     s16 count270;
     u16 timer272;
-    s16 unk274;
-    s16 unk276;
-    s16 unk278;
+    s16 focusX; /* 0x274: the point the camera follows, in map pixels */
+    s16 focusY;
+    s16 focusFloorY; /* focusY of the floor below it */
     u16 scrollX;
     u16 scrollY;
     s16 camX;
@@ -255,41 +266,41 @@ struct Room
     u8 byte28F;
     u8 gfxState; /* step of update_obj_gfx_state */
     /* 0x291 */
-    u8 unk291_0 : 1;
+    u8 inTransition : 1; /* the room fades out or in (update_obj_gfx_state) */
     u8 unk291_1 : 1;
-    u8 unk291_2 : 1;
+    u8 transitionToBattle : 1;
     u8 unk291_3 : 3;
     u8 unk291_6 : 2;
     u16 half292;
     u16 half294;
     u8 filler296[0x2A8 - 0x296];
     /* 0x2A8 */
-    u8 unk2A8_0 : 5;
-    u8 unk2A8_5 : 1;
+    u8 battleEntry : 5; /* entries[] index of the enemy the battle is with */
+    u8 battleBody : 1; /* its body was touched */
     u8 startsBattle : 1;
-    u8 unk2A8_7 : 1;
+    u8 staysAfterWin : 1; /* the enemy is not removed when it is beaten */
     /* 0x2A9 */
-    u8 unk2A9_0 : 1;
-    u8 unk2A9_1 : 1;
-    u8 unk2A9_2 : 3;
-    u8 unk2A9_5 : 1;
-    u8 unk2A9_6 : 1;
+    u8 mayLose : 1; /* a lost battle does not end the game */
+    u8 staysAfterFlight : 1; /* the enemy is not stopped when the bros fled */
+    u8 battleStart : 3; /* enum BattleStart */
+    u8 battleBro : 1; /* index of the bro who met the enemy */
+    u8 battleScrolling : 1; /* the camera moves to the bros */
     u8 unk2A9_7 : 1;
-    u16 half2AA;
-    u16 saved2AC;
+    u16 touchedBattleId; /* the battle of the enemy that was touched */
+    u16 battleId; /* 0x2AC: what the battle gets, up to 0x2B1 */
     u8 byte2AE;
     u8 byte2AF;
     u8 byte2B0;
     /* 0x2B1 */
-    u8 unk2B1_0 : 2;
+    u8 battleResult : 2; /* 0 won, 1 fled, 2 lost */
     u8 unk2B1_2 : 2;
     u8 unk2B1_4 : 1;
     u8 unk2B1_5 : 3;
     s16 pendingMenu; /* menu to open once the room runs, -2: none */
-    u16 half2B4;
+    u16 pendingBattleId; /* battle to start once the room runs, -1: none */
     u16 half2B6;
     /* 0x2B8 */
-    u8 unk2B8_0 : 1;
+    u8 newRoom : 1; /* the bros have just come in from another room */
     u8 enterDir : 3; /* the direction the bros come in */
     u8 entering : 1; /* they walk in from the edge of the map */
     u8 unk2B8_5 : 1;

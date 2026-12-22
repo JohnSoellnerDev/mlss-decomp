@@ -1535,7 +1535,7 @@ void update_owner_objects(struct ScriptTask *owner)
             if (actor->active &&
                 (!actor->disabled || (actor->type == FIELD_OBJ_ENEMY && actor->u.enemy.body != NULL &&
                                       actor->u.enemy.body->active)) &&
-                (actor->type != FIELD_OBJ_ENEMY || (actor->u.enemy.unk33C_0 && actor->u.enemy.linkMode == 0)))
+                (actor->type != FIELD_OBJ_ENEMY || (actor->u.enemy.behaves && actor->u.enemy.linkMode == 0)))
             {
                 actor->ai.state(SCRIPT_ROOM(owner), actor);
             }

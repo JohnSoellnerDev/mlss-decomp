@@ -162,11 +162,11 @@ void update_obj_gfx_state(struct Room *obj)
         gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr->bg0On = 1;
         if ((obj->together || obj->switching))
-            set_slot_value(gSlotValueTable[obj->unk2A9_2], -1);
-        else if (obj->unk291_2)
-            set_slot_value(gSlotValueTable[(obj->unk2A9_5 + 1) * 6 + obj->unk2A9_2], -1);
+            set_slot_value(gSlotValueTable[obj->battleStart], -1);
+        else if (obj->transitionToBattle)
+            set_slot_value(gSlotValueTable[(obj->battleBro + 1) * 6 + obj->battleStart], -1);
         else
-            set_slot_value(gSlotValueTable[(obj->leader + 1) * 6 + obj->unk2A9_2], -1);
+            set_slot_value(gSlotValueTable[(obj->leader + 1) * 6 + obj->battleStart], -1);
         obj->gfxState++;
         break;
     case 3:
@@ -286,19 +286,19 @@ void update_obj_gfx_state(struct Room *obj)
         heap_free_b(gPointModelVerts);
         if (gPointModelGfx != NULL)
             obj_dma_cancel_and_free((struct DmaObj *)gPointModelGfx, 3);
-        obj->unk291_0 = 0;
+        obj->inTransition = 0;
         gSys.oamHold = 0;
         obj->half2B6 = 0x3DE;
-        if (!(obj->unk291_2))
+        if (!(obj->transitionToBattle))
             set_flags_2_3(&obj->effect31C->base->task);
         break;
     }
 }
 
-/* Returns unk291_0 byte. */
+/* Returns inTransition byte. */
 u8 obj_flag_291_bit0(struct Room *obj)
 {
-    return obj->unk291_0 != 0;
+    return obj->inTransition != 0;
 }
 
 /* The unaligned script word at +7 of an effect table entry. */
@@ -349,7 +349,7 @@ void obj_update_entry(struct Task *task)
     struct WaterShot **shots;
 
     obj = (struct Room *)task->parent;
-    if (obj->unk291_0)
+    if (obj->inTransition)
         goto tail;
     if (obj->fadeMode != 0 && !object_mode_check(obj))
     {
@@ -390,22 +390,22 @@ void obj_update_entry(struct Task *task)
     if ((ROOM_BYTE(obj, 0x208) & 2) && !stopped && !(obj->changingPlaces) && !(subA->moveMode) &&
         !(subB->moveMode))
     {
-        u8 **slots;
+        u8 **zones;
 
-        for (i = 0, slots = (u8 **)&obj->unkE8; i < 2; i++)
+        for (i = 0, zones = obj->zones; i < 2; i++)
         {
             if (i == 0)
                 sub = obj->subA;
             else
                 sub = obj->subB;
             slot = sub->u.bro.slot;
-            if (obj->unk20A_3)
+            if (obj->flying)
             {
                 saved = sub->zOffset;
                 sub->zOffset = 0;
             }
             e = find_table_entry(sub, (obj->dataD8));
-            if (obj->unk20A_3)
+            if (obj->flying)
                 sub->zOffset = saved;
             if (e == NULL)
             {
@@ -418,9 +418,9 @@ void obj_update_entry(struct Task *task)
             if (type > 1 && !obj_test_mode(obj, i))
                 goto clear;
             if (hi != 1 && sub->u.bro.pose == sub->u.bro.prevPose &&
-                (*(u8 **)(((u8 *)obj) + 0xE8) == e || *(u8 **)(((u8 *)obj) + 0xEC) == e))
+                (obj->zones[0] == e || obj->zones[1] == e))
                 goto clear;
-            if (!(obj->entering) && !(obj->unk209_5) && (hi == 1 || !((obj->unk20A_3 || obj->prevUnk20A_3))))
+            if (!(obj->entering) && !(obj->unk209_5) && (hi == 1 || !((obj->flying || obj->prevFlying))))
             {
                 hi = e[5] >> 7;
                 if (slot->actionSet > 2 && slot->actionSet != 0xB && hi == 1)
@@ -433,14 +433,14 @@ void obj_update_entry(struct Task *task)
                     start_effect_slot(obj->effect31C, effect_entry_script(e), sub->index, sub->u.bro.pose);
                 }
             }
-            slots[i] = e;
+            zones[i] = e;
             break;
         clear:
-            if (slots[i] != e)
-                slots[i] = NULL;
+            if (zones[i] != e)
+                zones[i] = NULL;
             goto next;
         notfound:
-            slots[i] = e;
+            zones[i] = e;
         next:
             if (stopped)
                 break;
@@ -545,25 +545,23 @@ void obj_update_entry(struct Task *task)
                 if ((((u32)FIELD_OBJ_BYTE(unit, 0x350) << 26) >> 30) & 2)
                 {
                     if (i == 0 && (unit->u.bro.inBarrel))
-                        mode = 0;
-                    else if ((FIELD_OBJ_BYTE(ent, 0x33D) & 0xF0) == 0x10)
+                        mode = BATTLE_START_TOUCH;
+                    else if ((FIELD_OBJ_BYTE(ent, 0x33D) & 0xF0) == 0x10) /* spiked == 1 */
                     {
-                        u8 *party = (u8 *)gParty;
-
-                        party += unit->index * 0x3C;
-                        mode = party[0x35] == 1 ? 5 : 3;
+                        mode = gParty->bros[unit->index].gearStat[1] == 1 ? BATTLE_START_SPIKE_GEAR
+                                                                          : BATTLE_START_SPIKED;
                     }
                     else
-                        mode = 1;
+                        mode = BATTLE_START_STOMP;
                 }
                 else if ((u16)(unit->action - 8) <= 1)
-                    mode = 2;
+                    mode = BATTLE_START_HAMMER;
                 else
                 {
-                    if ((obj->together && unit->index != obj->leader) || (ent->u.bro.blockIndex & 3) == 1)
-                        mode = 4;
+                    if ((obj->together && unit->index != obj->leader) || ent->u.enemy.spinStep == 1)
+                        mode = BATTLE_START_CAUGHT;
                     else
-                        mode = 0;
+                        mode = BATTLE_START_TOUCH;
                 }
                 {
                     u8 flag = 0;

@@ -73,7 +73,7 @@ void init_sub_pair(struct Room *obj)
     obj_setup_aux_sprite(*partB, 2);
     obj->timer26E = zero;
     obj->inAction = 1;
-    obj->unk20A_3 = 1;
+    obj->flying = 1;
 
     (*partA)->dir = (*partB)->dir;
     (*partB)->state = 4;
@@ -233,7 +233,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
             (*slotB)->followsFloor = 1;
             (*slotB)->u.bro.onTileCorners = 0;
             pair->inAction = 0;
-            pair->unk20A_3 = 0;
+            pair->flying = 0;
             pair_turn_and_sample(pair, 0);
         }
         else

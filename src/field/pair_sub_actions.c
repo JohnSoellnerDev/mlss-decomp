@@ -307,7 +307,7 @@ void scan_ledge_contact(struct Room *pair, struct FieldObj *sub)
             struct BroSlot *frames = sub->u.bro.slot;
             if (frames->actionSet != 7)
             {
-                frames->unk16 |= 1;
+                frames->blockReasons |= 1;
             }
         }
     }
@@ -346,11 +346,11 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     u8 *ofs;
 
     active = flag;
-    obj->unk291_0 = 1;
+    obj->inTransition = 1;
     obj->half292 = 0;
     obj->gfxState = 0xFE;
     obj->unk291_3 = 2;
-    obj->unk291_2 = active;
+    obj->transitionToBattle = active;
     a = obj->subA;
     b = obj->subB;
     b->u.bro.busy = 1;
@@ -359,20 +359,20 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     if (active != 0)
     {
         set_flag_2_2(&obj->effect31C->base->task);
-        if (obj->unk2A9_2 != 0)
+        if (obj->battleStart != BATTLE_START_TOUCH)
         {
-            unit = obj->entries[obj->unk2A9_5];
-            src = obj->entries[obj->unk2A8_0];
-            if (obj->unk2A8_5)
+            unit = obj->entries[obj->battleBro];
+            src = obj->entries[obj->battleEntry];
+            if (obj->battleBody)
             {
                 src = src->u.enemy.body;
             }
             srcX = src->sprite->x;
             srcY = src->sprite->y;
-            switch (obj->unk2A9_2)
+            switch (obj->battleStart)
             {
-            case 1:
-            case 5:
+            case BATTLE_START_STOMP:
+            case BATTLE_START_SPIKE_GEAR:
                 motion_obj_set_move_target(unit, 0x10, -1, -1);
                 attach_sprite_mode(unit, 0, 0);
                 ctl = unit->u.bro.attached;
@@ -385,23 +385,23 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
                     obj_load_record(sprite, (u8)phase + 5, 0, NULL, 0);
                 }
                 goto offs;
-            case 2:
+            case BATTLE_START_HAMMER:
                 attach_sprite_mode(unit, 0, 1);
             offs:
                 unit->u.bro.attached->x = srcX + 1;
                 unit->u.bro.attached->y = srcY - src->spriteHeight + 2;
                 break;
-            case 4:
+            case BATTLE_START_CAUGHT:
                 attach_sprite_mode(unit, 1, 0);
                 break;
-            case 3:
+            case BATTLE_START_SPIKED:
                 obj_stop_motion(unit);
                 motion_obj_set_move_target(unit, 0x10, -1, -1);
                 attach_sprite_mode(unit, 1, 0);
                 break;
             }
         }
-        if (obj->unk2A9_6)
+        if (obj->battleScrolling)
         {
             if (obj->subB->linkIndex != -1)
             {
@@ -437,7 +437,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     }
     else
     {
-        obj->unk2A9_2 = 0;
+        obj->battleStart = BATTLE_START_TOUCH;
     }
     obj->phase = ROOM_BATTLE;
 }
@@ -464,27 +464,27 @@ void update_obj_pair_anim(struct Room *obj)
     s32 srcX;
     s32 srcY;
 
-    if (obj->unk291_0 == 0)
+    if (obj->inTransition == 0)
         return;
-    if (obj->unk2A9_6)
+    if (obj->battleScrolling)
     {
         sprites_obj_step_move(obj);
-        obj->unk2A9_6 = obj_has_pending_bits(obj);
+        obj->battleScrolling = obj_has_pending_bits(obj);
     }
-    unit = obj->entries[obj->unk2A9_5];
+    unit = obj->entries[obj->battleBro];
     if ((s8)obj->gfxState == -2)
     {
-        src = obj->entries[obj->unk2A8_0];
-        if (obj->unk2A8_5)
+        src = obj->entries[obj->battleEntry];
+        if (obj->battleBody)
         {
             src = src->u.enemy.body;
         }
         srcX = src->sprite->x;
         srcY = src->sprite->y;
-        switch (obj->unk2A9_2)
+        switch (obj->battleStart)
         {
-        case 1:
-        case 5:
+        case BATTLE_START_STOMP:
+        case BATTLE_START_SPIKE_GEAR:
             if (unit->speedZ < 0)
             {
                 obj_reset_move_state(unit);
@@ -497,10 +497,10 @@ void update_obj_pair_anim(struct Room *obj)
             else
             {
                 unit->u.bro.attached->x = srcX + 1;
-                unit->u.bro.attached->y = srcY - obj->entries[obj->unk2A8_0]->spriteHeight + 2;
+                unit->u.bro.attached->y = srcY - obj->entries[obj->battleEntry]->spriteHeight + 2;
             }
             break;
-        case 2:
+        case BATTLE_START_HAMMER:
             if ((s16)++obj->half292 == 30)
             {
                 obj->half292 = 0;
@@ -509,17 +509,17 @@ void update_obj_pair_anim(struct Room *obj)
             else
             {
                 unit->u.bro.attached->x = srcX + 1;
-                unit->u.bro.attached->y = srcY - obj->entries[obj->unk2A8_0]->spriteHeight + 2;
+                unit->u.bro.attached->y = srcY - obj->entries[obj->battleEntry]->spriteHeight + 2;
             }
             break;
-        case 4:
+        case BATTLE_START_CAUGHT:
             if ((s16)++obj->half292 == 15)
             {
                 obj->half292 = 0;
                 obj->gfxState = 0xFF;
             }
             break;
-        case 3:
+        case BATTLE_START_SPIKED:
             if (unit->speedZ < 0)
             {
                 obj_reset_move_state(unit);
@@ -608,7 +608,7 @@ void update_obj_pair_anim(struct Room *obj)
             case 16:
             case 17:
                 obj->gfxState = 0;
-                obj->unk246_0 = 1;
+                obj->resetsAction = 1;
                 break;
             default:
                 obj->gfxState = 0;
@@ -616,10 +616,10 @@ void update_obj_pair_anim(struct Room *obj)
             }
         }
     }
-    else if ((s8)obj->gfxState != -1 && !obj->unk2A9_6)
+    else if ((s8)obj->gfxState != -1 && !obj->battleScrolling)
     {
         update_obj_gfx_state(obj);
-        if (obj->unk291_0)
+        if (obj->inTransition)
         {
             obj->half292++;
         }
@@ -775,7 +775,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             obj_set_id(sub, 0x1001);
             obj_release_oam(obj->shots[0]);
             obj->gfxState = 0;
-            obj->unk246_0 = 1;
+            obj->resetsAction = 1;
         }
         break;
     case 0x3E:
@@ -803,7 +803,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             if (dir == (sub->heading >> 5))
             {
                 obj->gfxState = 0;
-                obj->unk246_0 = 1;
+                obj->resetsAction = 1;
             }
         }
         break;
@@ -819,7 +819,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             sub->zOffset = sub->prev.zOffset;
             sub->u.bro.onlyMeetsBoards = 0;
             obj->gfxState = 0;
-            obj->unk246_0 = 1;
+            obj->resetsAction = 1;
         }
         break;
     case 0x6B:
@@ -835,7 +835,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         if (last != 0)
         {
             obj->gfxState = 0;
-            obj->unk246_0 = 1;
+            obj->resetsAction = 1;
         }
         else
         {
@@ -846,7 +846,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         if (((s8)sub->blinkTimer) == 0)
         {
             obj->gfxState = 0;
-            obj->unk246_0 = 1;
+            obj->resetsAction = 1;
         }
         break;
     }
@@ -857,7 +857,7 @@ extern const u16 gPairSpriteIdTable[];
 
 /* Moves a pair together (the "moves together" branch of step_sub_pair) for the current
  * state of subB: the states of subB alone, the states where subB follows subA, the
- * sprite-frame states of subA, and the states that end the pair's action (unk246_0). */
+ * sprite-frame states of subA, and the states that end the pair's action (resetsAction). */
 void update_sub_pair_d6ec(struct Room *pair)
 {
     u8 frameCode;
@@ -945,7 +945,7 @@ void update_sub_pair_d6ec(struct Room *pair)
         if (lastFrame != 0)
         {
             pair->gfxState = 0;
-            pair->unk246_0 = 1;
+            pair->resetsAction = 1;
         }
         else
         {
@@ -961,7 +961,7 @@ void update_sub_pair_d6ec(struct Room *pair)
         {
             sub->zOffset = sub->prev.zOffset;
             pair->gfxState = 0;
-            pair->unk246_0 = 1;
+            pair->resetsAction = 1;
         }
         break;
     case 0xF:
@@ -972,7 +972,7 @@ void update_sub_pair_d6ec(struct Room *pair)
             pair->subB->airborne = 0;
             pair->subB->followsFloor = 1;
             pair->gfxState = 0;
-            pair->unk246_0 = 1;
+            pair->resetsAction = 1;
         }
         break;
     default:

@@ -741,13 +741,13 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         struct Sprite *sprite;
 
         contact = 0;
-        if (!(sub->u.bro.unk353_2))
+        if (!(sub->u.bro.hasStruck))
             contact = find_obj_contact(sub, 0, obj->entries, obj->entryCount);
-        if ((sub->u.bro.unk353_2) || contact != 0 || probe_obj_cells(sub, 0) != 0)
+        if ((sub->u.bro.hasStruck) || contact != 0 || probe_obj_cells(sub, 0) != 0)
         {
             if (sub->u.bro.mini)
             {
-                if (sub->u.bro.unk353_2)
+                if (sub->u.bro.hasStruck)
                 {
                     if (sub->sprite->frame == 4)
                         sub->action = 9;
@@ -758,7 +758,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                     if (entry->type == 4 ||
                         (entry->type == 5 && test_flag_stage(obj) > (entry->defWord1.word & 3)))
                     {
-                        sub->u.bro.unk353_2 = 1;
+                        sub->u.bro.hasStruck = 1;
                         if (entry->type == 5)
                         {
                             serial_schedule(0, 0xF, 0);
@@ -773,7 +773,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             }
             else
             {
-                if (sub->u.bro.unk353_2)
+                if (sub->u.bro.hasStruck)
                 {
                     if (sub->sprite->frame == 4)
                         sub->action = 9;
@@ -784,7 +784,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                     if (entry->type == 4 ||
                         (entry->type == 5 && test_flag_stage(obj) > (entry->defWord1.word & 3)))
                     {
-                        sub->u.bro.unk353_2 = 1;
+                        sub->u.bro.hasStruck = 1;
                         if (entry->type == 5)
                         {
                             serial_schedule(0, 0xF, 0);
@@ -1059,7 +1059,7 @@ void obj_step_if_ready(struct Room *obj, u32 animFlag)
 
     if (obj->entering)
         goto advance;
-    if (obj->unk291_0)
+    if (obj->inTransition)
         goto advance;
     lead = obj->subA;
     if (lead->moveHeld)
@@ -1147,7 +1147,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
     struct BroSlot *frames;
     u32 spriteId;
 
-    if (!(obj->entering) && !(obj->unk291_0) && !obj->subB->moveHeld && active != 0 &&
+    if (!(obj->entering) && !(obj->inTransition) && !obj->subB->moveHeld && active != 0 &&
         (((obj->underwater) && obj->subB->u.bro.slot->action == 0 && (s16)obj->subB->action <= 4) ||
          (s16)obj->subB->action <= 1) &&
         obj_test_mode(obj, 1))
@@ -1885,7 +1885,7 @@ void select_sub_pair(struct Room *obj)
     obj->subB->u.bro.busy = 0;
     advance_anim_frame(obj, obj->subA, 0, 0);
     advance_anim_frame(obj, obj->subB, 1, 0);
-    obj->unkE8 = obj->unkEC = 0;
+    obj->zones[0] = obj->zones[1] = NULL;
 }
 
 // Steps A's state slots and animation and marks both members (busy). Once all of
@@ -1974,8 +1974,8 @@ static inline void pair_sub_set_land_id(struct FieldObj *sub)
 
 /*
  * While the pair is in mode 1 or 2 (byte12A), not busy (flagF9 bits 4-5) and `other` isn't moving
- * (flags2B5 bits 0-2), looks up other's zone (kept in e4) and marks other as touched (unk353_6).
- * If other isn't locked (unk353_7), `engage` is set and the pair is in mode 2, the pair
+ * (flags2B5 bits 0-2), looks up other's zone (kept in e4) and marks other as touched (inZone).
+ * If other isn't locked (wasInZone), `engage` is set and the pair is in mode 2, the pair
  * engages: both subs shift their state slots, B is held back 60 frames (unk2B8_5) when it is
  * along and other lies in front, the object enters mode 2 (step 0x10), both subs' busy
  * are set and the pair goes to mode 7. Returns 1 when it engaged, else 0.
@@ -1987,7 +1987,7 @@ u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zone
     u8 zoneFlag2;
     zoneFlag2 = zoneFlag2Arg.value;
 
-    if ((u8)(obj->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER && (!obj->unkF9_4 && !obj->unkF9_5) &&
+    if ((u8)(obj->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER && (!obj->suspended && !obj->unkF9_5) &&
         other->moveMode == 0)
     {
         zone = find_zone_offset(other, obj->e0, &obj->zoneOffX, &obj->zoneOffY, zoneFlag, zoneFlag2);

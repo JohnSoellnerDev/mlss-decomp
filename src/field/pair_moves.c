@@ -63,7 +63,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
 
     update_pair_facing(obj, 1, 1);
     sub->u.bro.underground = 0;
-    sub->unk210_1 = 1;
+    sub->passesHardFloor = 1;
     sub->passesLedges = 1;
     sub->action = 0x3E;
     sub->u.bro.busy = 1;
@@ -313,7 +313,7 @@ void pair_state_step(struct Room *obj)
             (*slotB)->airborne = 0;
             (*slotB)->followsFloor = 1;
             (*slotB)->u.bro.onTileCorners = 0;
-            obj->unk20A_3 = 0;
+            obj->flying = 0;
             obj->inAction = 0;
             subB4 = *slotB;
             subA4 = *slotA;
@@ -355,7 +355,7 @@ void pair_state_step(struct Room *obj)
                 struct BroSlot *frames = ledger->u.bro.slot;
 
                 if (frames->actionSet != 7)
-                    frames->unk16 |= 1;
+                    frames->blockReasons |= 1;
             }
         }
         slot = &obj->subB;
@@ -519,7 +519,7 @@ void pair_switch_active_part(struct Room *obj, struct FieldObj *sub)
     sub->u.bro.underground = 0;
     sub->u.bro.inBarrel = 1;
     sub->airborne = 0;
-    sub->unk210_1 = 1;
+    sub->passesHardFloor = 1;
     sub->passesLedges = 1;
     sub->u.bro.onlyMeetsBoards = 1;
     obj->inAction = 1;

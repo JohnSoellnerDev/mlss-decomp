@@ -595,8 +595,8 @@ void obj_run_step(struct Room *owner, struct FieldObj *obj, EnemyFn *handler_slo
         cell = obj->sprite;
         if (cell->animTime > 95)
         {
-            obj->unk20D_2 = 0;
-            obj->u.enemy.body->unk20D_2 = 0;
+            obj->allowsActions = 0;
+            obj->u.enemy.body->allowsActions = 0;
             obj->state = 0;
             *handler_slot = obj_after_run;
         }
@@ -785,7 +785,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         }
         if (!obj->u.enemy.body->active || obj->u.enemy.body->disabled || (obj->ai.bit2 && obj->ai.bit3))
         {
-            obj->unk20D_2 = 1;
+            obj->allowsActions = 1;
             ai->bit3 = 0;
             ai->bit2 = 0;
             obj_set_or_add_pos(obj->u.enemy.body, obj->posX, obj->posY, obj->posZ + obj->zOffset, 1, 0);
@@ -1103,19 +1103,19 @@ u32 obj_near(struct FieldObj *self, struct FieldObj *other)
     return hit;
 }
 
-/* Sets an object up as an AI-driven walker: flags33E bit 4 on, its linked object's unk20D_2 off,
+/* Sets an object up as an AI-driven walker: flags33E bit 4 on, its linked object's allowsActions off,
  * its record fields reset and the linked object initialised, then flags33D bit 3 on and its index and
  * flags1D6 bit 0 cleared; its handlers become run_state_handler, start_wander_b and obj_seek_entry. */
 void obj_init_ai(s32 unused, struct FieldObj *obj)
 {
     struct FieldObj **linkSlot;
 
-    obj->u.enemy.unk33E_4 = 1;
+    obj->u.enemy.startsWithBody = 1;
     linkSlot = &obj->u.enemy.body;
-    (*linkSlot)->unk20D_2 = 0;
+    (*linkSlot)->allowsActions = 0;
     reset_record_fields(obj);
     obj_init_from_link(*linkSlot);
-    obj->u.enemy.unk33D_3 = 1;
+    obj->u.enemy.hidesBodyForBattle = 1;
     obj->ai.index = 0;
     obj->ai.ready = 0;
     obj->ai.state = run_state_handler;
@@ -1227,7 +1227,7 @@ void zone_target_check(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
  * and zone_entry_handler installed as the state handler. */
 void obj_reset_home(void *parent, struct FieldObj *obj)
 {
-    obj->u.enemy.unk33E_4 = 0;
+    obj->u.enemy.startsWithBody = 0;
     load_anim_tables_plain(obj);
     obj_set_motion_a_08046AA4(obj, 2, 0, 0x10, 1);
     obj_advance_axes(obj);
@@ -1280,7 +1280,7 @@ void obj_roll_spawn(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
     if (obj->sprite->animTime > 0xDF)
     {
         obj->state = 0;
-        obj->unk20D_2 = 0;
+        obj->allowsActions = 0;
         linked->disabled = 0;
         rnd = mt19937_next();
         if ((u32)rand_below(1000, rnd) > 249)

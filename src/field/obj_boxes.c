@@ -350,14 +350,14 @@ void obj_reset_anim_code(struct FieldObj *unit)
 
     obj_reset_link_fields(unit);
     unit->u.bro.contactIndex = 0x7F;
-    unit->u.bro.unk350_6 = 0;
+    unit->u.bro.contactByShot = 0;
     unit->u.enemy.statePending = 0;
     unit->u.bro.sides = 0;
     unit->u.bro.kind = 0;
     unit->u.bro.blockIndex = 0xFF;
     unit->u.bro.contactKind = 0;
     unit->u.bro.contactTool = 0xFF;
-    unit->u.bro.unk353_6 = 0;
+    unit->u.bro.inZone = 0;
     if (unit->u.bro.onlyMeetsBoards)
         code = 2;
     else
@@ -500,7 +500,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                 vert = 2;
                                 evert = 1;
                             }
-                            if (e->unk20E_7 && vert == 2)
+                            if (e->standable && vert == 2)
                             {
                                 if (obj->prev.standingOn != e->index)
                                     obj->zOffset = (obj->zOffset + dz) & ~0xFF;
@@ -524,7 +524,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                             else
                             {
                                 kind = 0;
-                                if (!e->unk20E_7)
+                                if (!e->standable)
                                 {
                                     if (ez <= oz && obj->prev.zOffset > 0)
                                     {

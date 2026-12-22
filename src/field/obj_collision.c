@@ -368,8 +368,8 @@ void obj_scan_contacts(struct FieldObj *obj, struct FieldObj **list, s32 count)
         }
     }
     bro_shift_slots(obj);
-    if (found != NULL && !found->unk20D_2)
-        obj->u.bro.slot->unk16 |= 1;
+    if (found != NULL && !found->allowsActions)
+        obj->u.bro.slot->blockReasons |= 1;
 }
 
 /* Gives the shot a new sprite after a menu or battle, an empty one while it is not active. The sprite's
@@ -828,9 +828,9 @@ void resolve_obj_overlap(struct WaterShot *obj, struct FieldObj **list, s32 coun
                             obj->objSides |= hit;
                             other->objSides |= push;
                         }
-                        if ((obj->owner->u.bro.sides == 0) || (!obj->owner->u.bro.unk350_6))
+                        if ((obj->owner->u.bro.sides == 0) || (!obj->owner->u.bro.contactByShot))
                         {
-                            obj->owner->u.bro.unk350_6 = 1;
+                            obj->owner->u.bro.contactByShot = 1;
                             obj->owner->u.bro.contactIndex = other->index;
                             obj->owner->u.bro.contactChild = depth;
                             obj->owner->u.bro.sides |= hit;

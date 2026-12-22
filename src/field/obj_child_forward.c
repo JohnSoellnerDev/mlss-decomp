@@ -262,7 +262,7 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
 
         *childSlot = obj_attach_child(block, -1, childArg, defIndex, obj);
     }
-    obj->u.enemy.unk33C_0 = 1;
+    obj->u.enemy.behaves = 1;
     obj->u.enemy.linkMode = 0;
     if (test_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960) == 1)
     {
@@ -286,7 +286,7 @@ void obj_reset_movement(struct FieldObj *obj)
     obj->u.enemy.spinStep = 1;
     obj->u.enemy.savedAirborne = obj->airborne & 1;
     obj->airborne = 0;
-    obj->u.enemy.unk33C_0 = 0;
+    obj->u.enemy.behaves = 0;
     obj->u.enemy.savedHeading = obj->heading;
     if (obj->u.enemy.stateSaved == 0)
     {
@@ -354,7 +354,7 @@ void obj_update_mode(struct FieldObj *obj)
                 obj->airborne = savedBit5;
                 obj->heading = obj->u.enemy.savedHeading;
                 obj->spriteOfsX = 0;
-                obj->u.enemy.unk33C_0 = 1;
+                obj->u.enemy.behaves = 1;
                 if (obj->u.enemy.statePending)
                 {
                     obj->u.enemy.pendingState = obj->u.enemy.savedState;
@@ -472,7 +472,7 @@ void obj_update_flags_from_child(struct FieldObj *obj)
                 obj->state = obj->u.enemy.pendingState;
                 obj->u.enemy.statePending = 0;
             }
-            obj->u.enemy.unk33C_0 = 1;
+            obj->u.enemy.behaves = 1;
         }
         obj->u.enemy.linkMode = 0;
     }
@@ -676,7 +676,7 @@ void forward_child_10(struct FieldObj *obj, const u16 *ids, const u16 *extras, v
 void obj_update_child(struct FieldObj *obj)
 {
     set_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960, 0);
-    if (obj->u.enemy.unk33E_4)
+    if (obj->u.enemy.startsWithBody)
     {
         obj->u.enemy.body->active = 1;
         OBJ_CALL(obj, syncSpriteLink);

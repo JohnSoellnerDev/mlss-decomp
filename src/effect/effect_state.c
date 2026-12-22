@@ -1172,7 +1172,7 @@ void update_object_states(struct FieldScript *script)
             watch = next;
             obj = watch->obj;
             if (obj == NULL || obj->type != FIELD_OBJ_ENEMY ||
-                (obj->u.enemy.unk33C_0 && obj->u.enemy.linkMode == 0))
+                (obj->u.enemy.behaves && obj->u.enemy.linkMode == 0))
             {
                 if (watch->delay != 0)
                 {
@@ -1647,12 +1647,12 @@ u32 setup_effect_record(struct ScriptTask *owner, void *unused, s32 *args)
     return 1;
 }
 
-/* Script command: stores the room's half11E in script variable args[0]. Returns 1. */
+/* Script command: stores the room's contactKeys in script variable args[0]. Returns 1. */
 u32 set_var_from_halfwords(struct ScriptTask *owner, struct ScriptThread *thread, s16 *args, u32 *vars)
 {
     u32 *threadVars = thread->vars;
     u32 *flags = gSaveData->roomFlags;
-    set_var(vars, threadVars, flags, NULL, args[0], SCRIPT_ROOM(owner)->half11E);
+    set_var(vars, threadVars, flags, NULL, args[0], SCRIPT_ROOM(owner)->contactKeys);
     return 1;
 }
 

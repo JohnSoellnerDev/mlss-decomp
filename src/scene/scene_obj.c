@@ -90,7 +90,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     task = (void *)0xFFFFFFFF;
     if (speed == (u32)task)
         noSpeed = 1;
-    o->unkF8_1 = noSpeed;
+    o->fromSave = noSpeed;
 
     slot = &obj->taskSlot;
     task = heap_alloc2(0x24, 0, gTagTask, 0);
@@ -127,11 +127,11 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->cameraCentered = 0;
     o->dirtyMask = 0;
     o->e4 = 0;
-    o->unk2B8_0 = 0;
+    o->newRoom = 0;
     o->entering = 0;
     o->unk2B8_5 = 0;
     o->unk2CC = 0;
-    o->half11E = 0;
+    o->contactKeys = 0;
     o->savedKeyMask = 0;
     o->savedDpadTurns = 0;
     o->savedSwapUpDown = 0;
@@ -141,8 +141,8 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->half128 = 0;
     o->unkFC_7 = 0xF;
     o->unkFD_3 = 0;
-    o->unk246_0 = 0;
-    o->unk291_0 = 0;
+    o->resetsAction = 0;
+    o->inTransition = 0;
     o->unk291_1 = 0;
     o->startsBattle = 0;
     *(((u8 *)o) + 0x2B9) = 0xFF;
@@ -157,14 +157,14 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->unk12D_5 = 0;
     o->unkFC_2 = 0;
     *(((u8 *)o) + 0x10A) = 0;
-    o->unkFC_0 = 0;
+    o->restoresVolume = 0;
     o->shakeX = 0;
     o->shakeY = 0;
     o->unkF9_5 = 0;
     {
         u32 lo = (u8)a5;
 
-        o->unkF9_4 = lo ^ 1;
+        o->suspended = lo ^ 1;
     }
     o->scrollX = 0;
     o->scrollY = 0;
@@ -185,13 +185,13 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->catchUp = 0;
     o->switching = 0;
     o->unk208_7 = 0;
-    o->unkF8_4 = 1;
+    o->firstLoad = 1;
     o->changingPlaces = 0;
     o->unk209_7 = 1;
     o->fastMoves = 0;
     o->unk20A_2 = 0;
-    o->unk20A_3 = 0;
-    o->prevUnk20A_3 = 0;
+    o->flying = 0;
+    o->prevFlying = 0;
     o->pendingZone = 0;
     o->leftBro = 0x1F;
     o->speed240 = 0x1000;
@@ -210,7 +210,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->unkFA_4 = 1;
     *(((u8 *)o) + 0x26C) = 0;
     o->pairMove = PAIR_MOVE_NONE;
-    o->unk2A9_6 = 0;
+    o->battleScrolling = 0;
     o->unk2A9_7 = 0;
     o->unkF8_3 = a6;
     half = &o->timer1FA;
@@ -329,7 +329,7 @@ void scene_obj_state_dispatch(struct Room *obj)
 
     if (obj->startsBattle && obj->task.state == 2)
     {
-        if ((s16)obj->half2B4 >= 0)
+        if ((s16)obj->pendingBattleId >= 0)
         {
             start_battle_block(obj);
         }
@@ -341,7 +341,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             obj->pendingMenu = noMode;
             return;
         }
-        else if (obj->unk2B1_0 == 2 && !obj->unk2A9_0)
+        else if (obj->battleResult == 2 && !obj->mayLose)
         {
             scene_transition_step(obj);
             return;
@@ -368,11 +368,11 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->playerSteers = 1;
         obj->cameraFollows = 1;
         obj->cameraTarget = obj->leader;
-        obj->unkE8 = 0;
-        obj->unkEC = 0;
+        obj->zones[0] = NULL;
+        obj->zones[1] = NULL;
         obj->unk20A_2 = 0;
         obj->forceQueue = 0;
-        if (obj->unkF8_1)
+        if (obj->fromSave)
         {
             struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].room;
             struct SaveBro *bro;
@@ -403,14 +403,14 @@ void scene_obj_state_dispatch(struct Room *obj)
 
             obj->underwater = bit;
         }
-        obj->unk126 = obj->area->recordSet;
+        obj->recordSet = obj->area->recordSet;
         obj->dataD8 = (u8 *)table_083d8e28(obj->area->unkE);
         obj->blockTable = (void *)table_085213d0(obj->area->unk16);
         obj->e0 = table_083b0dac(obj->room);
         reset_effect_state(obj->effect31C);
         MEM_FILL(0, obj->entries, 0x80);
-        build_scene_children(obj, obj->unk126);
-        if (obj->unkF8_1)
+        build_scene_children(obj, obj->recordSet);
+        if (obj->fromSave)
         {
             struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].room;
             struct SaveBro *bro = &saved->bros[obj->leader];
@@ -560,7 +560,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->task.state = 7;
         break;
     case 7:
-        load_id_table_13b4(obj, obj->unk126);
+        load_id_table_13b4(obj, obj->recordSet);
         obj->task.state = 8;
         break;
     case 8:
@@ -570,11 +570,11 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->task.state = 9;
         break;
     case 9:
-        obj_load_resources(obj, obj->unk126);
+        obj_load_resources(obj, obj->recordSet);
         obj->task.state = 10;
         break;
     case 10:
-        sprites_obj_setup_sprites(obj, obj->unk126);
+        sprites_obj_setup_sprites(obj, obj->recordSet);
         obj_list_pass_0a8c();
         obj->task.state = 11;
         break;
@@ -609,35 +609,35 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             struct FieldObj *e;
 
-            if (obj->entries[obj->unk2A8_0]->type == 3)
+            if (obj->entries[obj->battleEntry]->type == 3)
             {
-                e = obj->entries[obj->unk2A8_0];
-                if (e->u.enemy.unk33D_3)
+                e = obj->entries[obj->battleEntry];
+                if (e->u.enemy.hidesBodyForBattle)
                 {
                     e->u.enemy.body->active = 0;
                     e->u.enemy.body->visible = 0;
                 }
             }
-            e = obj->entries[obj->unk2A8_0];
-            switch (obj->unk2B1_0)
+            e = obj->entries[obj->battleEntry];
+            switch (obj->battleResult)
             {
             case 0:
-                if (!obj->unk2A8_7)
+                if (!obj->staysAfterWin)
                 {
                     obj_refresh_child_sprite(e);
-                    obj->unkF9_4 = 1;
+                    obj->suspended = 1;
                 }
                 break;
             case 1:
-                if (!obj->unk2A9_1 && obj->unk2A8_0 != 0)
+                if (!obj->staysAfterFlight && obj->battleEntry != 0)
                 {
                     obj_set_mode_4(e);
-                    obj->unkF9_4 = 1;
+                    obj->suspended = 1;
                 }
                 break;
             case 2:
-                if (!obj->unk2A9_0)
-                    obj->unkF9_4 = 1;
+                if (!obj->mayLose)
+                    obj->suspended = 1;
                 break;
             }
         }
@@ -668,7 +668,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->subB = obj->entries[obj->leader ^ 1];
         obj->subA->u.bro.partner = obj->subB;
         obj->subB->u.bro.partner = obj->subA;
-        if (obj->unk2B8_0)
+        if (obj->newRoom)
         {
             if (obj->subA->u.bro.slot->actionSet == 3 || obj->subA->u.bro.slot->actionSet == 4 ||
                 obj->subA->u.bro.slot->actionSet == 14 || obj->subA->u.bro.slot->actionSet == 15 ||
@@ -679,31 +679,31 @@ void scene_obj_state_dispatch(struct Room *obj)
                 pair_set_mode(obj, PAIR_MOVE_NONE, 0);
             }
         }
-        if (obj->unkF8_1)
+        if (obj->fromSave)
         {
             if (obj->together)
                 pair_turn_and_sample(obj, 0);
         }
-        else if (obj->unk2B8_0)
+        else if (obj->newRoom)
         {
             update_entity_render(obj);
         }
-        else if (obj->unkF8_4 && obj->unkF9_3)
+        else if (obj->firstLoad && obj->unkF9_3)
         {
             obj->subB->posX = obj->subA->posX;
             obj->subB->posY = obj->subA->posY;
             obj->subB->posZ = obj->subA->posZ;
             follow_anchor(obj, 1);
         }
-        if ((obj->unk2B8_0 || obj->unkF8_1) && obj->cameraFollows)
+        if ((obj->newRoom || obj->fromSave) && obj->cameraFollows)
             camera_track_entity(obj, obj->cameraTarget, 1);
         else
             obj_set_scroll_target(obj->map, obj->scrollX, obj->scrollY);
         obj->iconsX = 0xAE;
         obj->iconsY = 0;
-        if (obj->unk2B8_0 || obj->unkF8_1)
+        if (obj->newRoom || obj->fromSave)
         {
-            if (obj->unk2B8_0)
+            if (obj->newRoom)
             {
                 animA = *obj->entries[0]->u.bro.slot;
                 animB = *obj->entries[1]->u.bro.slot;
@@ -755,13 +755,13 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->unk209_7 = 2;
                 break;
             }
-            if (obj->unk2B8_0)
+            if (obj->newRoom)
             {
                 *obj->entries[0]->u.bro.slot = animA;
                 *obj->entries[1]->u.bro.slot = animB;
             }
         }
-        else if (obj->unk246_0)
+        else if (obj->resetsAction)
         {
             obj->pairMove = PAIR_MOVE_NONE;
             obj_reset_move_state(obj->subA);
@@ -797,7 +797,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->subB->prev.zOffset = obj->subB->zOffset;
                 OBJ_CALL(obj->subB, syncFacing, 1);
             }
-            obj->unk246_0 = 0;
+            obj->resetsAction = 0;
         }
         reset_0d80_table();
         set_flags_2_3(&obj->map->task);
@@ -831,7 +831,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             e->map = obj->map;
             if (e->type == 3 && e->u.enemy.body != NULL)
                 e->u.enemy.body->map = obj->map;
-            if (obj->unk2B8_0 || obj->unkF8_1 || obj->unkF8_4)
+            if (obj->newRoom || obj->fromSave || obj->firstLoad)
             {
                 OBJ_CALL(obj->entries[i], settleOnTiles, 1);
             }
@@ -848,7 +848,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             slot_set_mode(0, -1, 0x10);
         }
-        else if (obj->unk2B8_0 || obj->unkF8_1 || obj->unkF8_4)
+        else if (obj->newRoom || obj->fromSave || obj->firstLoad)
         {
             switch (obj->byte2B9)
             {
@@ -870,7 +870,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             if (obj->byte2B9 != 0)
                 set_slot_fields(0, 0xFF, 0x10);
         }
-        obj->unkF8_4 = 0;
+        obj->firstLoad = 0;
         obj->unkF9_3 = 0;
         obj->fadedOut = 0;
         obj->slots[0].button = !ROOM_LUIGI_LEADS(obj) ? 1 : 2;
@@ -891,7 +891,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         if (obj->startsBattle && obj->together)
             pair_turn_and_sample(obj, 0);
         apply_test_level(obj);
-        if (obj->unkF9_4)
+        if (obj->suspended)
         {
             if (obj->menuId != -2)
                 set_slot_fields(0, 0xFF, 8);
@@ -930,7 +930,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                                         (obj->subA->posY - top) / 256 -
                                             (obj->subA->jumpFrame != -1 ? obj->byte28D : obj->byte28F),
                                         0xC00);
-            obj->unk2A9_6 = 1;
+            obj->battleScrolling = 1;
         }
         obj->task.state = 15;
     case 15:

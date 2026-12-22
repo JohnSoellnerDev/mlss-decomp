@@ -93,7 +93,7 @@ void apply_display_state(struct Room *obj)
     }
     // DISPCNT bit 13 (window 0 on) in the buffered I/O copy
     gBgRequestPtr->win0On = 0;
-    if (obj->unk2B8_0)
+    if (obj->newRoom)
     {
         if (obj->entering)
         {
@@ -107,7 +107,7 @@ void apply_display_state(struct Room *obj)
                 pair_set_mode(obj, PAIR_MOVE_NONE, 0);
             }
         }
-        obj->unk2B8_0 = 0;
+        obj->newRoom = 0;
     }
     if (obj->iconsForce == 2 || (obj->iconsForce == 0 && (gSys.keyMask & 0x33) == 0))
     {
@@ -116,13 +116,13 @@ void apply_display_state(struct Room *obj)
     if (obj->phase == ROOM_IDLE)
     {
         obj->phase = ROOM_ENTER;
-        obj->unkF8_1 = 0;
+        obj->fromSave = 0;
         obj->unkF8_2 = 0;
     }
-    if (obj->unkFC_0)
+    if (obj->restoresVolume)
     {
         set_slot_fields(0, obj->timer1FA >> 8, 8);
-        obj->unkFC_0 = 0;
+        obj->restoresVolume = 0;
     }
     if (((struct ObjFlags28 *)gCurObj)->bit0)
     {
@@ -335,7 +335,7 @@ void object_teardown(struct Room *obj)
 
 /* Leaves the scene for the party menu: pauses the current task, stops the serial link, saves the
  * music volume (sound slot 0) in timer1FA and fades it to half over 8 frames
- * (unkFC_0: restore it on return), tears the scene down, clears and pauses its parts (sub304),
+ * (restoresVolume: restore it on return), tears the scene down, clears and pauses its parts (sub304),
  * removes the IRQ callback, switches decompression to queued jobs and opens the party menu window
  * with the signed field in state12C bits 2-7. */
 void object_start_kind(struct Room *obj)
@@ -347,7 +347,7 @@ void object_start_kind(struct Room *obj)
     sys = &gSys;
     obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
-    obj->unkFC_0 = 1;
+    obj->restoresVolume = 1;
     object_teardown(obj);
     obj_clear_vram(obj->map);
     set_flag_2_2(&obj->map->task);
@@ -360,7 +360,7 @@ void object_start_kind(struct Room *obj)
 }
 
 /* Leaves the scene for the flag window: saves the music volume (sound slot 0) in
- * timer1FA, sets unkFC_0 (the volume is restored on return), tears the scene down and starts
+ * timer1FA, sets restoresVolume (the volume is restored on return), tears the scene down and starts
  * the flag's menu object. */
 void object_start_flag(struct Room *obj)
 {
@@ -371,7 +371,7 @@ void object_start_flag(struct Room *obj)
     sys = &gSys;
     obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
-    obj->unkFC_0 = 1;
+    obj->restoresVolume = 1;
     object_teardown(obj);
     obj_clear_vram(obj->map);
     set_flag_2_2(&obj->map->task);
@@ -384,7 +384,7 @@ void object_start_flag(struct Room *obj)
 }
 
 /* Leaves the scene for the sign window: saves the music volume (sound slot 0) in
- * timer1FA and fades it to half over 8 frames (unkFC_0: restore it on return), tears the scene
+ * timer1FA and fades it to half over 8 frames (restoresVolume: restore it on return), tears the scene
  * down and releases its parts, removes the IRQ callback, switches decompression to queued jobs and
  * opens the window (window_create, tag gTagSign) for sign half124. */
 void object_start_sign(struct Room *obj)
@@ -396,7 +396,7 @@ void object_start_sign(struct Room *obj)
     sys = &gSys;
     obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
-    obj->unkFC_0 = 1;
+    obj->restoresVolume = 1;
     object_teardown(obj);
     if (obj->map != NULL)
     {
@@ -413,7 +413,7 @@ void object_start_sign(struct Room *obj)
 }
 
 /* Leaves the scene for the menu screen: stops the serial link, saves the music volume (sound slot 0,
- * gSys.slotVol[0]) in timer1FA and fades it to half over 8 frames (unkFC_0: restore it on return),
+ * gSys.slotVol[0]) in timer1FA and fades it to half over 8 frames (restoresVolume: restore it on return),
  * tears the scene down and releases its parts, removes the IRQ callback, switches decompression to
  * queued jobs and opens the menu screen with the flag and mode set_scene_state left in flags12D
  * (bit 1 and bits 2-3). */
@@ -426,7 +426,7 @@ void obj_start_scene_mode2(struct Room *obj)
     sys = &gSys;
     obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
-    obj->unkFC_0 = 1;
+    obj->restoresVolume = 1;
     object_teardown(obj);
     if (obj->map != NULL)
     {
@@ -468,11 +468,11 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
     }
     obj->byte10A = 0;
     obj->unkFC_2 = 0;
-    obj->unk2A9_2 = mode;
+    obj->battleStart = mode;
     ((struct SceneFlagBits2A8 *)obj)->idx = other->index;
     ((struct SceneFlagBits2A8 *)obj)->bit5 = lead->u.bro.contactChild;
     bit5 = lead->index;
-    obj->unk2A9_5 = bit5;
+    obj->battleBro = bit5;
     if (!other->u.enemy.statePending)
     {
         u32 saved = other->state;
@@ -481,7 +481,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
         other->u.enemy.statePending = 1;
     }
     other->state = 0;
-    other->u.enemy.unk33C_0 = 0;
+    other->u.enemy.behaves = 0;
     if (other->u.enemy.body != NULL && other->u.enemy.body->active)
     {
         if (!other->u.enemy.body->u.body.statePending)
@@ -493,8 +493,8 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
         }
         other->u.enemy.body->state = 0;
     }
-    obj->half2AA = other->defWord1.word & 0x3FF;
-    set_slot_value(gSlotValueByMode[(obj->unk2A9_2) * 2 + lead->index], -1);
+    obj->touchedBattleId = other->defWord1.word & 0x3FF;
+    set_slot_value(gSlotValueByMode[(obj->battleStart) * 2 + lead->index], -1);
     set_flags2a9_bits67(&ROOM_BYTE(obj, 0x2A9), f);
     set_sub_pair_action(obj, 0, 1);
 }
@@ -504,32 +504,31 @@ static inline void set_flags2a8_bit5(u8 *flags, u32 v)
     ((struct Bits2A8 *)flags)->bit5 = v;
 }
 
-/* Stores the setup of the next battle in the scene object: the id and two bytes at 0x2AC (the block
- * obj_start_battle hands to the battle), and the bit fields of flags2A8/2A9 (obj_start_battle copies
- * flags2A9's 3-bit field to 0x2B0). Then sets startsBattle. */
-void obj_set_draw_attrs(obj, id, index, bit5, field2, byte2AE, byte2AF, bit7, bit1, bit0,
-                        bit5Of2A9) struct Room *obj;
+/* Sets up the next battle, against entries[index] (its body when `body` is set): obj_start_battle starts it.
+ * start is an enum BattleStart, bro the index of the one who met the enemy. */
+void obj_set_draw_attrs(obj, id, index, body, start, byte2AE, byte2AF, staysAfterWin, staysAfterFlight,
+                        mayLose, bro) struct Room *obj;
 u16 id;
 u8 index;
-u8 bit5;
-u32 field2;
+u8 body;
+u32 start;
 u32 byte2AE;
 u32 byte2AF;
-u32 bit7;
-u32 bit1;
-u32 bit0;
-u32 bit5Of2A9;
+u32 staysAfterWin;
+u32 staysAfterFlight;
+u32 mayLose;
+u32 bro;
 {
-    obj->saved2AC = id;
+    obj->battleId = id;
     obj->byte2AE = byte2AE;
     obj->byte2AF = byte2AF;
-    obj->unk2A8_7 = bit7;
-    obj->unk2A9_1 = bit1;
-    obj->unk2A9_0 = bit0;
-    obj->unk2A8_0 = index;
-    set_flags2a8_bit5(&ROOM_BYTE(obj, 0x2A8), bit5);
-    obj->unk2A9_2 = field2;
-    obj->unk2A9_5 = bit5Of2A9;
+    obj->staysAfterWin = staysAfterWin;
+    obj->staysAfterFlight = staysAfterFlight;
+    obj->mayLose = mayLose;
+    obj->battleEntry = index;
+    set_flags2a8_bit5(&ROOM_BYTE(obj, 0x2A8), body);
+    obj->battleStart = start;
+    obj->battleBro = bro;
     obj->startsBattle = 1;
 }
 
@@ -539,15 +538,15 @@ void obj_start_battle(struct Room *obj)
     s32 i;
 
     serial_link_disable();
-    obj->byte2B0 = obj->unk2A9_2;
+    obj->byte2B0 = obj->battleStart;
     if (obj->together)
         obj->unk2B1_2 = obj->leader;
     else if (obj->switching)
         obj->unk2B1_2 = 0;
     else
-        obj->unk2B1_2 = (obj->unk2A9_5) + 2;
-    obj->unk2B1_4 = obj->unk2A9_5;
-    obj->half2B4 = 0xFFFF;
+        obj->unk2B1_2 = (obj->battleBro) + 2;
+    obj->unk2B1_4 = obj->battleBro;
+    obj->pendingBattleId = 0xFFFF;
     slot_reset(0);
     for (i = 0; i < 2; i++)
     {
@@ -585,7 +584,7 @@ void obj_start_battle(struct Room *obj)
     gFlowState = 1;
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail;
-    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (void *)gTagBtl, (u8 *)(&obj->saved2AC));
+    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (void *)gTagBtl, (u8 *)(&obj->battleId));
 }
 
 /* Calls each child entity's destroy method with code 3 (the loop destroy_obj_children has, inlined). */
@@ -753,11 +752,11 @@ ByteArg f;
         run_pending_obj_callbacks();
         obj->callbacksPending = 0;
     }
-    obj->unk2B8_0 = 1;
+    obj->newRoom = 1;
     obj->unk2B8_6 = 0;
     obj->room = id;
     obj->unkF9_3 = 1;
-    obj->unkF8_1 = 0;
+    obj->fromSave = 0;
     obj->task.state = 0;
 }
 
@@ -960,7 +959,7 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
                 }
             }
         }
-        obj->unk274 = relX;
+        obj->focusX = relX;
         if (ent->jumpFrame >= 0)
         {
             base = ent->jumpStartZ;
@@ -974,8 +973,8 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
             base += ent->zOffset;
         }
         h = (ent->posY - base) / 0x100;
-        obj->unk278 = h;
-        obj->unk276 = h - (((ent->posZ + ent->zOffset) - base) / 0x100);
+        obj->focusFloorY = h;
+        obj->focusY = h - (((ent->posZ + ent->zOffset) - base) / 0x100);
     }
     obj->camX = obj->scrollX + obj->shakeX;
     obj->camY = obj->scrollY + obj->shakeY;
@@ -1005,31 +1004,31 @@ void camera_update(struct Room *obj, s32 focus_idx)
     if (focus_idx >= 0)
     {
         focus = obj->entries[focus_idx];
-        prev_cell_x = obj->unk274;
-        obj->unk274 = focus->posX / 256;
-        rel_x = obj->unk274 - obj->scrollX - focus->spriteWidth / 2;
+        prev_cell_x = obj->focusX;
+        obj->focusX = focus->posX / 256;
+        rel_x = obj->focusX - obj->scrollX - focus->spriteWidth / 2;
         rel_right = focus->spriteWidth;
         rel_right += rel_x;
         dead_left = !obj->cameraCentered ? obj->byte28A : 0x78;
         dead_right = !obj->cameraCentered ? obj->byte28B : 0x78;
         if ((s16)rel_x < dead_left)
         {
-            if (obj->unk274 < prev_cell_x)
-                obj->scrollX -= prev_cell_x - obj->unk274;
+            if (obj->focusX < prev_cell_x)
+                obj->scrollX -= prev_cell_x - obj->focusX;
         }
         else if ((s16)rel_right > dead_right)
         {
-            if (obj->unk274 > prev_cell_x)
-                obj->scrollX += obj->unk274 - prev_cell_x;
+            if (obj->focusX > prev_cell_x)
+                obj->scrollX += obj->focusX - prev_cell_x;
         }
 
-        prev_y = obj->unk276;
+        prev_y = obj->focusY;
         top_y = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->posZ + focus->zOffset;
         base_y = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->prev.posZ + focus->prev.zOffset;
         low_y = (focus->prev.posY - base_y) / 256;
-        obj->unk278 = (focus->posY - top_y) / 256;
-        obj->unk276 = obj->unk278 - (focus->posZ + focus->zOffset - top_y) / 256;
-        rel_y = obj->unk276 - obj->scrollY;
+        obj->focusFloorY = (focus->posY - top_y) / 256;
+        obj->focusY = obj->focusFloorY - (focus->posZ + focus->zOffset - top_y) / 256;
+        rel_y = obj->focusY - obj->scrollY;
         if (focus->jumpFrame >= 0)
         {
             dead_top = obj->byte28E;
@@ -1042,34 +1041,34 @@ void camera_update(struct Room *obj, s32 focus_idx)
             dead_bottom = !obj->cameraCentered ? obj->byte28D : 100;
         }
         scrolled_y = 0;
-        if ((s16)rel_y < (s16)dead_top && obj->unk276 < prev_y)
+        if ((s16)rel_y < (s16)dead_top && obj->focusY < prev_y)
         {
-            obj->scrollY -= prev_y - obj->unk276;
+            obj->scrollY -= prev_y - obj->focusY;
             scrolled_y = 1;
         }
         if (!scrolled_y)
         {
             if (focus->posY > focus->prev.posY)
             {
-                rel_y = obj->unk276 - obj->scrollY;
+                rel_y = obj->focusY - obj->scrollY;
                 if ((s16)rel_y > (s16)dead_bottom)
                 {
                     if (focus->zOffset > 0)
-                        obj->scrollY += obj->unk276 - prev_y;
+                        obj->scrollY += obj->focusY - prev_y;
                     else
-                        obj->scrollY += obj->unk278 - low_y;
+                        obj->scrollY += obj->focusFloorY - low_y;
                 }
                 else if (focus->jumpFrame >= 0 && focus->posZ == focus->jumpStartZ)
                 {
-                    if ((s16)(obj->unk278 - obj->scrollY) > (s16)dead_bottom)
-                        obj->scrollY += obj->unk278 - low_y;
+                    if ((s16)(obj->focusFloorY - obj->scrollY) > (s16)dead_bottom)
+                        obj->scrollY += obj->focusFloorY - low_y;
                 }
             }
             else if (focus->posZ + focus->zOffset < focus->prev.posZ + focus->prev.zOffset)
             {
-                rel_y = obj->unk276 - obj->scrollY;
+                rel_y = obj->focusY - obj->scrollY;
                 if ((s16)rel_y > (s16)dead_bottom)
-                    obj->scrollY += obj->unk276 - prev_y;
+                    obj->scrollY += obj->focusY - prev_y;
             }
         }
     }
@@ -1366,13 +1365,13 @@ void set_scene_loaded(struct Room *obj)
     obj->unk12D_4 = 1;
 }
 
-/* Starts a battle block: saves the scene's pending value (half2B4) into saved2AC and clears half2B4, sets
+/* Starts a battle block: saves the scene's pending value (pendingBattleId) into battleId and clears pendingBattleId, sets
  * up the scene's 2-2 flag, switches the scene to state 2 and the flow to battle (gFlowState 1), makes sure
  * block loads are queued, and starts the battle tag's effect with the saved value. */
 void start_battle_block(struct Room *obj)
 {
-    obj->saved2AC = obj->half2B4;
-    obj->half2B4 = 0xFFFF;
+    obj->battleId = obj->pendingBattleId;
+    obj->pendingBattleId = 0xFFFF;
     set_flag_2_2(&obj->task);
     obj->task.state = 2;
     gFlowState = 1;
@@ -1380,6 +1379,6 @@ void start_battle_block(struct Room *obj)
         gUnpackTailRoutine = decompress_routine_tail;
     {
         void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
-        effect_start(effect, 8, (void *)gTagBtl, (u8 *)(&obj->saved2AC));
+        effect_start(effect, 8, (void *)gTagBtl, (u8 *)(&obj->battleId));
     }
 }
