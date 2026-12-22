@@ -194,7 +194,7 @@ void build_object_table(struct Room *room)
             break;
         case 0xA0:
         case 0xC0:
-            room->hits[room->hitCount].solid = (type != 0xA0);
+            room->hits[room->hitCount].solid = type != 0xA0;
             room->hits[room->hitCount].hit = test_flag(gSaveData->roomFlags, NULL, blockId + 0x1360);
             room->hits[room->hitCount].tileX = block[1];
             room->hits[room->hitCount].tileY = block[2];

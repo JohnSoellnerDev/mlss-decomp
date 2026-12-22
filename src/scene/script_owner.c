@@ -171,7 +171,7 @@ void owner_step(struct MenuScript *owner)
 
 void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 arg)
 {
-    u16 sx16;
+    s16 sx16;
     u32 attr;
     u32 idx;
     struct FieldObj *ent;
@@ -269,15 +269,15 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 arg)
         attr |= 0xC0;
     }
     x = x - ((w << 2) + 0x10);
-    if ((x + 0x18) > ((s16)sx16))
+    if ((x + 0x18) > sx16)
     {
-        x = ((s16)sx16) - 0x18;
+        x = sx16 - 0x18;
     }
-    else if (((x + (w << 3)) + 8) < ((s16)sx16))
+    else if (((x + (w << 3)) + 8) < sx16)
     {
-        x = ((s16)sx16) - ((w << 3) + 8);
+        x = sx16 - ((w << 3) + 8);
     }
-    lim = (s16)sx16;
+    lim = sx16;
     if (lim <= 0x17)
     {
         register u32 side asm("r1") = 0xC0;
@@ -291,7 +291,7 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 arg)
         }
         x = 0;
         attr = (attr & 0xFF7F) | 0x40;
-        tail = (((s16)sx16) - (w << 1)) - 0x18;
+        tail = (sx16 - (w << 1)) - 0x18;
         if (x < tail)
         {
             x = tail;
@@ -310,7 +310,7 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 arg)
         }
         x = 0xD0 - (w << 3);
         attr |= 0xC0;
-        tail = ((s16)sx16) - 0x18;
+        tail = sx16 - 0x18;
         if (x > tail)
         {
             x = tail;
@@ -324,7 +324,7 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 arg)
     {
         x = 0xD0 - (w << 3);
     }
-    len = ((s16)sx16) - x;
+    len = sx16 - x;
     attr = (u16)(attr - 0x100);
     draw_text_prim(owner->text, 4, (s16)x, (s16)y, w, 3, (u16)len, attr, 0, (u8 **)arg);
 }
@@ -1094,7 +1094,7 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
     s32 x;
     s32 y;
     s32 slotOfs;
-    u16 boxX;
+    s16 boxX;
     u8 tileH;
     u32 attr;
     u32 mode;
@@ -1134,7 +1134,7 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
         s32 v;
 
         shift = (attr & 0x80) ? -0x18 : 0x18;
-        v = (s16)boxX;
+        v = boxX;
         v += shift;
         boxX = v;
     }
@@ -1187,11 +1187,11 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
         attr |= 0xC0;
     }
     x = x - ((width << 2) + 0x10);
-    if (x + 0x18 > (s16)boxX)
-        x = (s16)boxX - 0x18;
-    else if (x + (width << 3) + 8 < (s16)boxX)
-        x = (s16)boxX - ((width << 3) + 8);
-    limX = (s16)boxX;
+    if (x + 0x18 > boxX)
+        x = boxX - 0x18;
+    else if (x + (width << 3) + 8 < boxX)
+        x = boxX - ((width << 3) + 8);
+    limX = boxX;
     if (limX <= 0x17)
     {
         if ((u16)(attr & 0xC0) == 0xC0)
@@ -1201,8 +1201,8 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
         x = 0;
         attr &= 0xFF7F;
         attr |= 0x40;
-        if (x < (s16)boxX - (width << 1) - 0x18)
-            x = (s16)boxX - (width << 1) - 0x18;
+        if (x < boxX - (width << 1) - 0x18)
+            x = boxX - (width << 1) - 0x18;
     }
     else if (limX > 0xD7)
     {
@@ -1212,13 +1212,13 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
             boxX = 0xD8;
         x = 0xD0 - (width << 3);
         attr |= 0xC0;
-        if (x > (s16)boxX - 0x18)
-            x = (s16)boxX - 0x18;
+        if (x > boxX - 0x18)
+            x = boxX - 0x18;
     }
     if (x < 0)
     {
         if ((attr & 3) == 2)
-            x = ((s16)boxX % 8);
+            x = boxX % 8;
         else
             x = 0;
     }
@@ -1229,13 +1229,13 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
         {
             t = 0xD0 - t;
             if ((attr & 3) == 2)
-                x2 = t + (((s16)boxX % 8) - 8);
+                x2 = t + ((boxX % 8) - 8);
             else
                 x2 = t;
             x = x2;
         }
     }
-    drawW = (s16)boxX - x;
+    drawW = boxX - x;
     attr = (u16)(attr - 0x100);
     draw_text_prim(owner->text, (u8)args[0], (s16)x, (s16)y, tileW, tileH, (u16)drawW, attr, (u8)args[4],
                    (u8 **)args[5]);

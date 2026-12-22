@@ -52,26 +52,26 @@ void init_sub_pair(struct Room *obj)
 
     {
         struct FieldObj *b = obj->subB;
-        (obj->subA)->u.bro.busy = 1;
+        obj->subA->u.bro.busy = 1;
         b->u.bro.busy = 1;
     }
     {
         struct FieldObj *b = obj->subB;
-        (obj->subA)->u.bro.joined = 1;
+        obj->subA->u.bro.joined = 1;
         b->u.bro.joined = 1;
     }
-    (obj->subB)->airborne = 1;
-    (obj->subB)->u.bro.onTileCorners = 1;
+    obj->subB->airborne = 1;
+    obj->subB->u.bro.onTileCorners = 1;
     obj_setup_aux_sprite(obj->subB, 2);
     obj->timer26E = 0;
     obj->inAction = 1;
     obj->flying = 1;
 
-    (obj->subA)->dir = (obj->subB)->dir;
-    (obj->subB)->state = 4;
+    obj->subA->dir = obj->subB->dir;
+    obj->subB->state = 4;
 
-    obj_set_id(obj->subB, (obj->subA)->index == 0 ? 0x1040 : 0x1026);
-    set_slot_value((obj->subB)->index == 0 ? 0x157 : 0x87, -1); /* plays a sound */
+    obj_set_id(obj->subB, obj->subA->index == 0 ? 0x1040 : 0x1026);
+    set_slot_value(obj->subB->index == 0 ? 0x157 : 0x87, -1); /* plays a sound */
 }
 
 extern const u16 gTableEntriesOther4d[];
@@ -167,7 +167,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
         struct Sprite *rec = pair->subB->u.bro.attached;
         struct FieldObj **slotB;
 
-        if (rec->anim == 5 && (rec->flags.bits.animDone))
+        if (rec->anim == 5 && rec->flags.bits.animDone)
             obj_load_record(rec, 6, 0, NULL, 0);
         if (pair->timer26E != 0 && --pair->timer26E == 0)
         {

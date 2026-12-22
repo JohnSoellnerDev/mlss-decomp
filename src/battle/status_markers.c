@@ -408,7 +408,7 @@ void marker_flag400_update(struct ActorPart *obj)
         while (bank < 16 && !((sprite->palMask >> bank) & 1))
             bank++;
         partA = gModelCtx->oamCur;
-        unitX = (s16)sprite->x;
+        unitX = sprite->x;
         screenY = sprite->y + gTable400Y[obj->markFrame];
         partB = partA->next;
         gModelCtx->oamCur = partB->next;
@@ -488,7 +488,7 @@ void marker_flag800_update(struct ActorPart *obj)
         }
         head = gModelCtx->oamCur;
         cur = head;
-        linkX = (s16)sprite->x;
+        linkX = sprite->x;
         linkY = sprite->y;
         for (ringIndex = 0; ringIndex <= 4; ringIndex++)
         {

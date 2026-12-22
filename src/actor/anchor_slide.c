@@ -105,7 +105,7 @@ void prepare_slide_timing(struct Actor *obj)
     obj->dh = obj->baseZ / 0x100;
     distX = obj->targetX - (obj->u.dx << 8);
     distY = obj->targetY - (obj->dy << 8);
-    steps = (SQRT(distX * distX + distY * distY)) / 0x400; /* 4 px (0x400 in 1/256 px) per step */
+    steps = SQRT(distX * distX + distY * distY) / 0x400; /* 4 px (0x400 in 1/256 px) per step */
     halfSteps = steps / 2;
     arcFactor = 0x3000 / (halfSteps * halfSteps);
     if (arcFactor == 1)

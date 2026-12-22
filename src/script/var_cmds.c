@@ -147,7 +147,7 @@ u32 set_obj_flag(void *ctx, void *unused, u32 *args)
     u16 clear;
     s32 index;
     s16 flag;
-    u16 bitInSet;
+    s16 bitInSet;
     u32 bits;
     if ((*(args++)) == 0)
     {
@@ -178,17 +178,17 @@ u32 set_obj_flag(void *ctx, void *unused, u32 *args)
         {
             bitInSet = flag - 3;
             if (clear)
-                hero->brosHammer &= ~(1 << ((s16)bitInSet));
+                hero->brosHammer &= ~(1 << bitInSet);
             else
-                hero->brosHammer |= 1 << ((s16)bitInSet);
+                hero->brosHammer |= 1 << bitInSet;
         }
         else
         {
             bitInSet = flag - 6;
             if (clear)
-                hero->brosHand &= ~(1 << ((s16)bitInSet));
+                hero->brosHand &= ~(1 << bitInSet);
             else
-                hero->brosHand |= 1 << ((s16)bitInSet);
+                hero->brosHand |= 1 << bitInSet;
         }
     }
     return 1;
@@ -372,11 +372,11 @@ u32 cmd_read_store(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
         case 4:
         {
             s32 item = *args;
-            u32 flagByte;
+            s32 flagByte;
 
             /* bit (item % 8) of byte (item & 0x7F) / 8 */
             flagByte = *(gParty->flagBits + ((item & 0x7F) >> 3));
-            value = ((s32)flagByte >> (item - (item / 8 << 3))) & 1;
+            value = (flagByte >> (item - (item / 8 << 3))) & 1;
             break;
         }
         }
@@ -1353,10 +1353,10 @@ u32 branch_if_state_bit(void *ctx, struct TextHolder *text, struct ScriptThread 
 /* Script command: draws a text, with the draw flags made from rec->style and the height looked up. */
 u32 draw_text_item_raw(void *ctx, struct TextHolder *text, void *unused, struct TextItemRec *rec)
 {
-    u32 size = rec->size;
+    s32 size = rec->size;
     u32 style = rec->style;
-    u32 width = (u8)((s32)size >> 8);
-    u32 height = (u8)gTextWidthTable[size & 0xFF];
+    u8 width = size >> 8;
+    u8 height = gTextWidthTable[size & 0xFF];
     u16 flags;
 
     flags = ((style << 2) & 0x800) | (((style - 0x80) << 1) & 0x300) | ((style << 1) & 0xC0) | (style & 0x1F);

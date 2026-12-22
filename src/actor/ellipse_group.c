@@ -182,7 +182,7 @@ void orbit_parts_sway(struct Actor *body)
     u16 angle;
     s32 velocity;
     s16 offset;
-    u16 oldOffset;
+    s16 oldOffset;
 
     group = sway_group(body);
     velocity = body->targetY * 31;
@@ -193,7 +193,7 @@ void orbit_parts_sway(struct Actor *body)
     body->targetX += body->targetY;
     offset = body->targetX - 0x2000;
     oldOffset = angle - 0x2000;
-    if ((offset < 0 && (s16)oldOffset > 0) || (offset > 0 && (s16)oldOffset < 0))
+    if ((offset < 0 && oldOffset > 0) || (offset > 0 && oldOffset < 0))
         set_slot_value(0x47, -1);
 
     member = body->part;

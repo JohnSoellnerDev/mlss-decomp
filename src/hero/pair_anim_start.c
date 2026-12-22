@@ -82,7 +82,7 @@ void hero_a_rate_wait(struct Actor *body)
 {
     struct Actor *bodyA = &gWorld->slots[HERO_SLOT_A]->body;
 
-    if ((u32)gWorld->slots[HERO_SLOT_B]->body.state == 0)
+    if (gWorld->slots[HERO_SLOT_B]->body.state == 0)
     {
         if (ACTOR_ACTIVE(bodyA))
         {

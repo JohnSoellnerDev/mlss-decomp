@@ -192,7 +192,7 @@ void seek_hero(struct Actor *body)
         s32 dx16;
         s32 dy8;
 
-        heroBody = &(gWorld->slots[HERO_SLOT_A + i])->body;
+        heroBody = &gWorld->slots[HERO_SLOT_A + i]->body;
         if (heroBody->mode.bits.side != SIDE_HERO)
             continue;
         if (heroBody->baseZ < 0)
@@ -303,7 +303,7 @@ void place_at_focus_y(struct Actor *body)
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
         sprite_set_action(body, 0, gActionCodes[world->brosFlags.bits.carrying][0][0] + ~body->part->id, 0);
         body->sprite->flags.bits.hold = 1;
-        body->baseZ = body->posZ = (obj_last_y((gWorld)->battleMap) << 8) + body->part->homeY;
+        body->baseZ = body->posZ = (obj_last_y(gWorld->battleMap) << 8) + body->part->homeY;
         if (body->part->hp != 0)
         {
             place_targets(body, body->baseX / 0x100, body->baseY / 0x100, 0, -1);

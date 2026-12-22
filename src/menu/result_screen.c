@@ -175,8 +175,7 @@ void state_draw_rows(struct TaskNode *owner)
         if (gWorld->status.bits.count != 0)
         {
             icon = gWorkBuf->rewards[row];
-            vram_slots_draw_number(tiles, 0xF, 0x68, (row * 0xB + 1), gWorkBuf->rewardCounts[row], 1, 0,
-                                   NULL);
+            vram_slots_draw_number(tiles, 0xF, 0x68, row * 0xB + 1, gWorkBuf->rewardCounts[row], 1, 0, NULL);
         }
         switch (icon >> 7)
         {
@@ -196,7 +195,7 @@ void state_draw_rows(struct TaskNode *owner)
             text = *gStatusDefaultTextTable[gSysLang];
             break;
         }
-        draw_text(tiles, 0xF, 8, (row * 0xB + 1), text, 1);
+        draw_text(tiles, 0xF, 8, row * 0xB + 1, text, 1);
         row++;
         if (rowCount <= row || (vcount_store((u8 *)&vcount) & 0xFF) > 0x8C)
         {
@@ -221,7 +220,7 @@ struct ResultCount *create_display_entry(struct TaskNode *owner, u32 gain, u32 t
 {
     struct ResultCount *count;
     struct ResultGain *info;
-    u32 gainBcd;
+    s32 gainBcd;
     u32 totalBcd;
 
     count = list_add_task(&gWorld->drawTasks, state_display_entry_draw);
@@ -248,7 +247,7 @@ struct ResultCount *create_display_entry(struct TaskNode *owner, u32 gain, u32 t
         arrowX = gainX - 8;
         do
         {
-            gainBcd = (s32)gainBcd >> 4;
+            gainBcd = gainBcd >> 4;
             arrowX -= 8;
         } while (gainBcd != 0);
     }
@@ -272,8 +271,8 @@ void state_display_entry_draw(struct ResultCount *count)
     s32 added;
     u32 gainBcd;
     u32 total;
-    u32 gainUntil;
-    u32 totalUntil;
+    s32 gainUntil;
+    s32 totalUntil;
     u32 gainX;
     u32 gainY;
     u32 totalX;
@@ -326,15 +325,15 @@ void state_display_entry_draw(struct ResultCount *count)
                 gWorld->tally = added;
             }
         }
-        if (now < (s32)gainUntil)
+        if (now < gainUntil)
             draw_digits_c0_p12(gainBcd, gainX, gainY, (info->until >> 12) & 1);
         else
             draw_digits_c0_p11(gainBcd, gainX, gainY, (info->until >> 12) & 1);
-        if (now < (s32)totalUntil)
+        if (now < totalUntil)
             draw_digits_49_p12(totalBcd, totalX, totalY, (count->until >> 12) & 1);
         else
             draw_digits_49_p11(totalBcd, totalX, totalY, (count->until >> 12) & 1);
-        if (now < (s32)gainUntil)
+        if (now < gainUntil)
         {
             u16 *oam;
 
@@ -1476,8 +1475,8 @@ void hero_panel_digits(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
 
     st = stats;
     fGain = gain;
-    acc = (fGain * 0.75 * 256.0);
-    fScale = (classScale * ((s32)level + gain));
+    acc = fGain * 0.75 * 256.0;
+    fScale = classScale * ((s32)level + gain);
     st[0] = acc + (s32)(fScale * 0.25);
     st[1] = (s32)(fGain * 0.5 * 256.0) + (s32)(fScale * 0.5);
     st[2] = (s32)(fGain * 0.25 * 256.0) + (s32)(fScale * 0.75);

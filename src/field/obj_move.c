@@ -43,11 +43,11 @@ u8 contacts_obj_start_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
     s32 dyPixels;
     s32 dzPixels;
     s32 angle;
-    u16 speed;
+    s16 speed;
     s32 flatX;
     s32 flatY;
     s32 tmp;
-    s32 stepLen;
+    s16 stepLen;
 
     x <<= 8;
     y <<= 8;
@@ -109,7 +109,7 @@ u8 contacts_obj_start_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
 
         if (obj->followsFloor)
         {
-            s32 sv = (s16)speed;
+            s32 sv = speed;
             obj->moveStepX = DIV_ROUND(gSineTable[obj->heading] * sv, 0x4000);
             obj->moveStepY = -DIV_ROUND(gCosineTable[obj->heading] * sv, 0x4000);
             obj->moveStepZ = 0;
@@ -118,7 +118,7 @@ u8 contacts_obj_start_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
         else
         {
             /* split the speed into ground and height parts by the pitch */
-            s32 sv = (s16)speed;
+            s32 sv = speed;
             tmp = gSineTable[obj->heading] * sv;
             flatX = DIV_ROUND(tmp, 0x4000);
             obj->moveStepX = DIV_ROUND(gCosineTable[obj->pitch] * flatX, 0x4000);
@@ -137,7 +137,7 @@ u8 contacts_obj_start_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
         obj->moveDuration = speedOrFrames;
         tmp = SQRT(dxPixels * dxPixels + dyPixels * dyPixels + dzPixels * dzPixels);
         tmp = (tmp << 8) / obj->moveDuration;
-        stepLen = (s16)tmp;
+        stepLen = tmp;
         obj->speedX = (stepLen * gSineTable[obj->heading]) / 0x4000;
         obj->speedY = -((stepLen * gCosineTable[obj->heading]) / 0x4000);
     }
@@ -277,7 +277,7 @@ void advance_obj_motion(struct FieldObj *obj, struct FieldObj **entries)
                     if (obj->arcPos < obj->arcAngle)
                         obj->arcPos = obj->arcAngle;
                 }
-                rotate_vec(obj->ai.pivotVec, (obj->arcPos / 0x100), &vx, &vy, &vz);
+                rotate_vec(obj->ai.pivotVec, obj->arcPos / 0x100, &vx, &vy, &vz);
                 if (obj->pivotEntry >= 0)
                 {
                     obj->pivotX = entries[obj->pivotEntry]->posX;
@@ -351,7 +351,7 @@ void obj_advance_motion(struct FieldObj *obj)
         switch (obj->moveMode)
         {
         case 1:
-            if (((u8)(obj->moveLock ^ 1) & 1))
+            if ((u8)(obj->moveLock ^ 1) & 1)
             {
                 if ((obj->moveDestX >= obj->moveStartX && obj->moveDestX <= obj->posX) ||
                     (obj->moveDestX <= obj->moveStartX && obj->moveDestX >= obj->posX))

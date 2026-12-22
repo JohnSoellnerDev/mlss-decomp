@@ -381,55 +381,55 @@ u8 point_in_box(s16 *bounds, struct FieldObj *obj, s32 zMaxIn, s32 zMinIn)
 {
     /* Tests whether an object's point (its x, y and z + dz in 24.8 fixed point, taken to whole pixels) lies
        inside the box: bounds holds x min, x max, y max, y min; zMaxIn and zMinIn bound z. Returns 1 if inside. */
-    u32 raw;
-    u32 px;
-    u32 py;
-    u32 pz;
-    u32 z;
-    u16 zMax;
-    u16 zMin;
+    s32 raw;
+    s16 px;
+    s16 py;
+    s16 pz;
+    s32 z;
+    s16 zMax;
+    s16 zMin;
 
     zMax = zMaxIn;
     zMin = zMinIn;
     raw = obj->posX;
-    if ((s32)raw < 0)
+    if (raw < 0)
     {
         raw += 0xFF;
     }
     px = (raw << 8) >> 16;
     raw = obj->posY;
-    if ((s32)raw < 0)
+    if (raw < 0)
     {
         raw += 0xFF;
     }
     py = (raw << 8) >> 16;
     z = obj->posZ + obj->zOffset;
-    if ((s32)z < 0)
+    if (z < 0)
     {
         z += 0xFF;
     }
     pz = (z << 8) >> 16;
-    if ((s16)px < bounds[0])
+    if (px < bounds[0])
     {
         return 0;
     }
-    if ((s16)px > bounds[1])
+    if (px > bounds[1])
     {
         return 0;
     }
-    if ((s16)py < bounds[3])
+    if (py < bounds[3])
     {
         return 0;
     }
-    if ((s16)py > bounds[2])
+    if (py > bounds[2])
     {
         return 0;
     }
-    if ((s16)pz < (s16)zMin)
+    if (pz < zMin)
     {
         return 0;
     }
-    if ((s16)pz > (s16)zMax)
+    if (pz > zMax)
     {
         return 0;
     }

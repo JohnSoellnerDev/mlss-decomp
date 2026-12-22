@@ -103,8 +103,8 @@ u32 obj_behavior_e060(struct TransObj *obj, u32 ctx, u16 gravity, u32 unused3, u
             dv = (s16)gravity + obj->accelY;
             obj->speedY += dv;
             obj->pos.x += obj->speedX;
-            obj->pos.y += (s16)obj->speedY;
-            if ((s16)obj->speedY > 0)
+            obj->pos.y += obj->speedY;
+            if (obj->speedY > 0)
             {
                 obj_get_sprite(obj)->priority.bits.prio0 = 2;
                 obj_get_sprite(obj)->priority.bits.prio1 = 2;
@@ -173,8 +173,8 @@ u32 obj_behavior_dfe0(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused
             obj->speedX += obj->accelX;
             dv = (s16)gravity + obj->accelY;
             obj->speedY += dv;
-            obj->pos.x += (s16)obj->speedX;
-            y = obj->pos.y + (s16)obj->speedY;
+            obj->pos.x += obj->speedX;
+            y = obj->pos.y + obj->speedY;
             obj->pos.y = y;
             if (y > obj->u.hopper.home.y)
             {

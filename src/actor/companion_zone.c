@@ -239,7 +239,7 @@ void enter_zone_move(struct Room *unused, struct FieldObj *obj, EnemyFn *handler
     if (!obj->ai.bit2) /* stretch not started yet */
     {
         obj_set_sprite_link(obj, 1);
-        obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, (params[(rand_below(4, mt19937_next())) + 20]));
+        obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, params[(rand_below(4, mt19937_next())) + 20]);
         obj_advance_axes(obj);
         obj->ai.bit2 = 1;
     }
@@ -267,7 +267,7 @@ void enter_zone_entry(struct Room *unused, struct FieldObj *obj, EnemyFn *handle
     if (!obj->ai.bit2) /* squash not started yet */
     {
         obj_set_motion_a_08046AA4(obj, TWEEN_TIMED, 0, 0x10,
-                                  (params[(rand_below(4, mt19937_next())) + WANDER_WAIT]));
+                                  params[(rand_below(4, mt19937_next())) + WANDER_WAIT]);
         obj_advance_axes(obj);
         obj->ai.bit2 = 1;
     }
@@ -539,7 +539,7 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     if (step_pos_xy_c(obj) == 0)
     {
         wanderA = table[(rand_below(2, mt19937_next())) + WANDER_LENGTH];
-        wanderB = table[(rand_below(4, mt19937_next()))];
+        wanderB = table[rand_below(4, mt19937_next())];
         wander_to_edge(obj, wanderA, wanderB);
     }
 }
@@ -663,8 +663,8 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         body->moveStepZ -= body->gravity;
         if (obj->u.enemy.body->moveStepZ <= 0)
         {
-            obj_set_motion_a_08046AA4(obj->u.enemy.body, 2, 0, 5, (u16)(kind_value(3) / 2));
-            obj_set_motion_b(obj->u.enemy.body, 2, 0, 5, (u16)(kind_value(3) / 2));
+            obj_set_motion_a_08046AA4(obj->u.enemy.body, 2, 0, 5, kind_value(3) / 2);
+            obj_set_motion_b(obj->u.enemy.body, 2, 0, 5, kind_value(3) / 2);
             obj->ai.index = 30;
             obj->u.enemy.body->state = 4;
             obj->u.enemy.body->sprite->animSpeed = table[rand_below(4, mt19937_next()) + WANDER_ANIM_SPEED];
@@ -1087,7 +1087,7 @@ u32 obj_near(struct FieldObj *self, struct FieldObj *other)
 void obj_init_ai(s32 unused, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 1;
-    (obj->u.enemy.body)->allowsActions = 0;
+    obj->u.enemy.body->allowsActions = 0;
     reset_record_fields(obj);
     obj_init_from_link(obj->u.enemy.body);
     obj->u.enemy.hidesBodyForBattle = 1;

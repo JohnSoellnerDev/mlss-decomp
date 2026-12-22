@@ -1780,7 +1780,7 @@ s32 sprite_objects_obj_show_at(void *attacker, struct Actor *victim, u32 damage)
         return 0;
     if (owner->hp != 0)
         return 0;
-    obj_stop((&owner->body));
+    obj_stop(&owner->body);
     return -1;
 }
 
@@ -1909,7 +1909,7 @@ void obj_timer_task(struct TaskNode *task)
     struct Actor *obj = task->obj;
     u16 timer = task->timer;
 
-    if ((s16)task->timer > 0)
+    if (task->timer > 0)
     {
         s32 t = timer - 1;
 
@@ -2702,7 +2702,7 @@ void task_slide_back(struct TaskNode *task)
     {
         data->step = 0;
         data->count = 0x16;
-        task->fn = (void *)popup_wave_step;
+        task->fn = popup_wave_step;
     }
 }
 
@@ -2719,8 +2719,7 @@ void task_init_sprites(struct TaskNode *task)
         sys->palMask = 0;
     }
     slot = &gWorld->fader;
-    *slot =
-        (struct PaletteFader *)menu_obj_init(heap_alloc2(0x5C, 0, gSpriteInitTag, 0), 8, gSpriteInitTag, 8);
+    *slot = menu_obj_init(heap_alloc2(0x5C, 0, gSpriteInitTag, 0), 8, gSpriteInitTag, 8);
     gWorld->tally = 0;
     gWorld->uploadState = 0x10;
 
@@ -2974,7 +2973,7 @@ void task_run_parts(struct TaskNode *task)
     s32 index;
     struct ActorPart *part;
 
-    for (index = (s16)task->timer; index < 6; index++)
+    for (index = task->timer; index < 6; index++)
     {
         part = gWorld->slots[index];
         if (part->template != NULL && part->template->init != NULL)
@@ -3185,13 +3184,13 @@ void task_free_blocks(struct TaskNode *task)
 
     if (busy == 0)
     {
-        release_block((gWorld)->screen.sprite->tileJob->dst);
+        release_block(gWorld->screen.sprite->tileJob->dst);
         set_flags_2_3((struct Task *)(gWorld)->cur);
-        (gWorld)->tileWindow->tileHeaps[0] = create_text_entry((gWorld)->cur, 0, 0x06004020, 0x3FE0, 0xC);
-        (gWorld)->tileWindow->tileHeaps[1] = create_text_entry((gWorld)->cur, 1, 0x060082C0, 0x3D40, 0xC);
-        setup_bg_entry((gWorld)->cur, 0, 2, 0xF, (gWorld)->tileWindow->tilemap, 0, 0x7000, 0xF);
-        (gWorld)->turnFlags.bits.menuOpen = 0;
-        reset_root_params((gWorld)->cur, gTaskPickTable[(gWorld)->battle].script);
+        gWorld->tileWindow->tileHeaps[0] = create_text_entry(gWorld->cur, 0, 0x06004020, 0x3FE0, 0xC);
+        gWorld->tileWindow->tileHeaps[1] = create_text_entry(gWorld->cur, 1, 0x060082C0, 0x3D40, 0xC);
+        setup_bg_entry(gWorld->cur, 0, 2, 0xF, gWorld->tileWindow->tilemap, 0, 0x7000, 0xF);
+        gWorld->turnFlags.bits.menuOpen = 0;
+        reset_root_params(gWorld->cur, gTaskPickTable[gWorld->battle].script);
         task->fn = (void *)state_clear_mode_bit;
     }
 }
@@ -3214,7 +3213,7 @@ void task_state_machine(struct TaskNode *task)
 
         gWorld->mode.bits.phase = 1;
         task->obj = (void *)(u32)busy; /* NULL */
-        part = (!gWorld->status.bits.luigiLeads ? gWorld->slots[HERO_SLOT_A] : gWorld->slots[HERO_SLOT_B]);
+        part = !gWorld->status.bits.luigiLeads ? gWorld->slots[HERO_SLOT_A] : gWorld->slots[HERO_SLOT_B];
         partObj = &part->body;
         if (part->body.mode.bits.side == SIDE_HERO)
         {
@@ -3998,7 +3997,7 @@ void state_clear_mode_bit(struct SpriteTask *task)
  * place and ends the task. */
 void state_spawn_object(struct SpriteTask *task)
 {
-    u32 busy = (u8)is_state_busy();
+    u8 busy = is_state_busy();
 
     if (busy == 0)
     {
@@ -4690,7 +4689,7 @@ void sync_obj_impulse(struct BattleMap *obj)
     if (target != *(u32 *)&obj->cameraX)
     {
         s32 dx = (s16)(obj->targetX - obj->cameraX);
-        s32 dy = (s16)(obj->targetY - obj->cameraY);
+        s16 dy = obj->targetY - obj->cameraY;
 
         map_obj_set_impulse(obj, dx, dy);
         obj->cameraX = obj->targetX;
@@ -4725,7 +4724,7 @@ void write_screen_entry(struct BattleMap *camera, struct Actor *obj)
     if (!obj->flags.bits.ownDepth)
     {
         base = 0x1F0;
-        order = (s8)obj->drawGroup + base - py + (s8)obj->drawDepth;
+        order = obj->drawGroup + base - py + (s8)obj->drawDepth;
         if (order < 0)
         {
             entry->depth = 0;
@@ -4772,8 +4771,8 @@ void offset_three_words(struct BattleMap *camera, s32 *a, s32 *b, s32 *d, u32 hi
  * and entry[7] gets z + 0x1F0. */
 void write_entry_offsets_fixed(struct BattleMap *camera, u16 *entry, s32 x, s32 y, s32 z)
 {
-    entry[0] = x - (u16)camera->cameraX;
-    entry[1] = y - (u16)camera->cameraY;
+    entry[0] = x - camera->cameraX;
+    entry[1] = y - camera->cameraY;
     entry[7] = z + 0x1F0;
 }
 
@@ -4783,8 +4782,8 @@ void write_entry_offsets(struct BattleMap *camera, u16 *entry, u32 x, u32 y, u32
 {
     s32 relY = y - z;
 
-    entry[0] = x - (u16)camera->cameraX;
-    entry[1] = relY - (u16)camera->cameraY;
+    entry[0] = x - camera->cameraX;
+    entry[1] = relY - camera->cameraY;
     entry[7] = 0x1F0 - y;
 }
 

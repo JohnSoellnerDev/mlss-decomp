@@ -111,7 +111,7 @@ u32 cmd_wait_flag_copy(struct BattleScript *script, struct BattleThread *thread,
  * doesn't count) is what args[2] says, jumps to args[3]. */
 u32 cmd_owner_flag_copy(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
-    u32 id = (u8)(*args++ + 1);
+    u8 id = *args++ + 1;
     u32 mode = *args++;
     u32 busy;
 

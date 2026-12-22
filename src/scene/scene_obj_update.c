@@ -94,7 +94,7 @@ void scene_obj_update(struct Room *obj)
             obj->messageDue = 1;
     }
     obj->prevFlying = obj->flying;
-    if (!obj->inTransition && (obj->battleScrolling))
+    if (!obj->inTransition && obj->battleScrolling)
     {
         sprites_obj_step_move(obj);
         obj->battleScrolling = obj_has_pending_bits(obj);
@@ -114,7 +114,7 @@ void scene_obj_update(struct Room *obj)
         obj->noContacts = 0;
         break;
     case ROOM_PLAY:
-        if ((obj->restoresColour9) && !(u8)object_mode_check(obj))
+        if (obj->restoresColour9 && !(u8)object_mode_check(obj))
         {
             BG_PALETTE(15)[9] = obj->savedColour9;
             obj->restoresColour9 = 0;
@@ -124,7 +124,7 @@ void scene_obj_update(struct Room *obj)
         obj_sequence_step(obj);
         if (!obj->subA->u.bro.joined && obj_test_mode(obj, 6))
             advance_pair_frames(obj, 3);
-        if ((obj->changingPlaces || obj->resumesPairMove))
+        if (obj->changingPlaces || obj->resumesPairMove)
             break;
         entity_update_obj_update_stage(obj, (u32)obj->keys);
         obj_step_if_ready(obj, (u32)obj->keys);
@@ -225,7 +225,7 @@ void scene_obj_update(struct Room *obj)
     case ROOM_GAME_OVER:
     case ROOM_ENDING:
     case ROOM_SWITCH_ROOM:
-        if (!(obj->fadedOut))
+        if (!obj->fadedOut)
         {
             if ((u8)object_mode_check(obj))
                 break;
@@ -245,7 +245,7 @@ void scene_obj_update(struct Room *obj)
             }
             obj->subA->u.bro.busy = 0;
             draw_entity_sprite(obj);
-            obj->unk2B8_6 = (obj->phase == ROOM_CHANGE_ROOM_8);
+            obj->unk2B8_6 = obj->phase == ROOM_CHANGE_ROOM_8;
             break;
         case ROOM_UNLOAD:
             set_scene_slot(obj, 0);
@@ -323,7 +323,7 @@ void scene_obj_update(struct Room *obj)
         if (obj_flag_291_bit0(obj))
             break;
         obj->fadedOut = 1;
-        if (!(obj->transitionToBattle))
+        if (!obj->transitionToBattle)
             break;
         obj_set_draw_attrs(obj, obj->touchedBattleId, obj->battleEntry, obj->battleBody != 0,
                            obj->battleStart, -1, -1, 0, 0, 0, obj->battleBro);
@@ -336,7 +336,7 @@ void scene_obj_update(struct Room *obj)
     step_offset_244(obj);
     if (obj->phase == ROOM_PLAY)
     {
-        if (obj_test_mode(obj, 4) && !(obj->changingPlaces) && obj->subA->jumpFrame == -1 &&
+        if (obj_test_mode(obj, 4) && !obj->changingPlaces && obj->subA->jumpFrame == -1 &&
             obj->subB->jumpFrame == -1 && ((s16)obj->subA->action) <= 1 && ((s16)obj->subB->action) <= 1)
         {
             if (obj->maySwitch)
@@ -371,7 +371,7 @@ void scene_obj_update(struct Room *obj)
         }
         if (obj_test_mode(obj, 5) && test_flag(gSaveData->roomFlags, NULL, 0x224))
         {
-            if (!(obj->inAction))
+            if (!obj->inAction)
             {
                 set_object_mode(obj, 2, 8, 0, 0xFFFF, 0xFFFF);
                 set_slot_value(0x54, -1);
@@ -382,7 +382,7 @@ void scene_obj_update(struct Room *obj)
         }
     }
 
-    if (!(obj->inTransition) || (s8)obj->gfxState < 0)
+    if (!obj->inTransition || (s8)obj->gfxState < 0)
     {
         parts = obj->entries;
         {
@@ -422,7 +422,7 @@ void scene_obj_update(struct Room *obj)
         }
         if (obj->changingPlaces)
             refresh_sub_pair_lists(obj);
-        if (!(obj->battleScrolling))
+        if (!obj->battleScrolling)
         {
             if (obj->inTransition)
                 step_sub_pair(obj);
@@ -447,11 +447,11 @@ void scene_obj_update(struct Room *obj)
 
             p = obj->shots;
             for (i = 0; i < 8; i++, p++)
-                obj_advance_step((*p), obj->entries, obj->entryCount);
+                obj_advance_step(*p, obj->entries, obj->entryCount);
         }
     }
 
-    if (!(obj->inTransition) || (s8)obj->gfxState <= 0)
+    if (!obj->inTransition || (s8)obj->gfxState <= 0)
     {
         if (obj->phase != ROOM_CHANGE_ROOM && obj->phase != ROOM_CHANGE_ROOM_8 && obj->cameraFollows &&
             !obj->cameraAxes)
@@ -467,7 +467,7 @@ void scene_obj_update(struct Room *obj)
         else if (obj->camY > obj->mapHeight - 0xA0)
             obj->camY = obj->mapHeight - 0xA0;
         parts = obj->entries;
-        if (!(obj->inTransition))
+        if (!obj->inTransition)
         {
             s32 j = obj->entryCount;
 
@@ -496,14 +496,14 @@ void scene_obj_update(struct Room *obj)
             for (; j != 0; j--, p++)
             {
                 write_oam_entry(*p, obj->camX, obj->camY);
-                update_footprint_level((*p));
+                update_footprint_level(*p);
             }
         }
     }
 
-    if (!(obj->inTransition) || (s8)obj->gfxState < 0)
+    if (!obj->inTransition || (s8)obj->gfxState < 0)
     {
-        if ((obj->together) && obj->subA->posY == obj->subB->posY)
+        if (obj->together && obj->subA->posY == obj->subB->posY)
         {
             if (obj->frontBro == 1)
                 obj->subA->sprite->depth--;
@@ -560,7 +560,7 @@ void scene_obj_update(struct Room *obj)
             {
                 struct FieldObj **list = obj->entries;
 
-                sync_levels_with_list(obj->subA, (obj->pairMove == PAIR_MOVE_UNDERGROUND ? list + 1 : list),
+                sync_levels_with_list(obj->subA, obj->pairMove == PAIR_MOVE_UNDERGROUND ? list + 1 : list,
                                       obj->pairMove == PAIR_MOVE_UNDERGROUND ? obj->entryCount - 1
                                                                              : obj->entryCount);
             }
@@ -576,7 +576,7 @@ void scene_obj_update(struct Room *obj)
     {
         u8 *text = obj->gfx->message;
 
-        show_text_window((u32)obj->script, !(obj->messageAtBottom) ? 4 : 0x74, text, 0);
+        show_text_window((u32)obj->script, !obj->messageAtBottom ? 4 : 0x74, text, 0);
         obj->messageDue = 0;
     }
 }

@@ -234,11 +234,11 @@ void pair_frame4_step(struct Room *obj)
         }
         break;
     case 0x21:
-        if ((obj->fastMoves) || obj_test_mode(obj, 0))
+        if (obj->fastMoves || obj_test_mode(obj, 0))
         {
-            motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> (obj->underwater), obj->move100);
+            motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
             contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
-                                    (obj->underwater) ? 0xE : 8);
+                                    obj->underwater ? 0xE : 8);
             sub_bits20c(obj->subB)->mode = 1;
             obj->subB->state = 2;
             obj->subA->heading = obj->subA->dir << 5;
@@ -254,7 +254,7 @@ void pair_frame4_step(struct Room *obj)
         }
         else if (obj_test_mode(obj, 1))
         {
-            obj->spinTimer = 2 << (obj->underwater);
+            obj->spinTimer = 2 << obj->underwater;
             obj->spinZ = obj->subA->posZ + obj->subA->zOffset + 0xC00;
             obj->subA->followsFloor = 0;
             {
@@ -369,8 +369,8 @@ void pair_frame4_step(struct Room *obj)
             y = baseY + vy / 32;
         else
             y = baseY + vy / 16;
-        motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> (obj->underwater), obj->move100);
-        contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, x, y, 0, (obj->underwater) ? 0xE : 8);
+        motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
+        contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, x, y, 0, obj->underwater ? 0xE : 8);
         sub_bits20c(obj->subB)->mode = 1;
         {
             struct FieldObj *subB = obj->subB;
@@ -399,7 +399,7 @@ void pair_frame4_step(struct Room *obj)
         {
             obj_finish_move_step(obj->subB);
             contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
-                                    (obj->underwater) ? 0xE : 8);
+                                    obj->underwater ? 0xE : 8);
             obj->subB->state = 2;
         }
     case 0x25:
@@ -474,7 +474,7 @@ void pair_frame4_step(struct Room *obj)
             obj->subA->action = 0x29;
             subB->action = 0x29;
         }
-        obj->subA->moveSpeed = 0x300 >> (obj->underwater);
+        obj->subA->moveSpeed = 0x300 >> obj->underwater;
         obj->count251 = 0x40;
         sound_stop_song(0x8E);
         set_slot_value(0x5D, -1);
@@ -578,7 +578,7 @@ void pair_start_state_3b(struct Room *obj)
     /* B starts its move */
     obj->subB->state = 4;
     obj_set_id(obj->subB, 0x1025);
-    motion_obj_set_move_target(obj->subB, 0x10, 0xEE >> (obj->underwater), obj->move100);
+    motion_obj_set_move_target(obj->subB, 0x10, 0xEE >> obj->underwater, obj->move100);
     obj->subB->sprite->flags.bits.mode = 1;
     obj->subA->u.bro.slot->savedPos[0] = obj->subA->u.bro.slot->listPos[0];
     obj->subA->u.bro.slot->listPos[0] = 0;

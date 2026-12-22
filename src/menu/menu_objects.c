@@ -130,7 +130,7 @@ static inline void menu_obj_release(struct DebugMenu *obj)
 void menu_obj_step(struct DebugMenu *obj)
 {
     u16 pressed;
-    s32 choice;
+    s8 choice;
     s32 moved;
     void *screen;
     s32 select;
@@ -141,7 +141,7 @@ void menu_obj_step(struct DebugMenu *obj)
         pressed = gSys.keys[0].pressed;
         if ((pressed & A_BUTTON) != 0)
         {
-            choice = (s8)obj->cursor;
+            choice = obj->cursor;
             switch (choice)
             {
             case 0:
@@ -617,7 +617,7 @@ u16 find_entry_code(u32 unused, u16 key)
     {
         if (entries[i]->id == id)
         {
-            return ((table << 12) | i);
+            return (table << 12) | i;
         }
     }
     return 0xFFFF;

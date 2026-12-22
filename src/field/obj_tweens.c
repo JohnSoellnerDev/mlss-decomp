@@ -32,13 +32,13 @@ u32 obj_set_motion_a_08046AA4(struct FieldObj *obj, u32 mode, u32 relative, s16 
     if (relative == 1)
     {
         sub = obj->sprite;
-        offset = (s16)value;
-        value = (offset + sub->scaleX);
+        offset = value;
+        value = offset + sub->scaleX;
     }
     obj->scaleXStart = obj->sprite->scaleX;
     obj->scaleXTarget = value;
     now = (s16)obj->scaleXStart;
-    goal = (s16)value;
+    goal = value;
     if (now == goal)
         return 0;
     if (mode == TWEEN_STEP)
@@ -71,13 +71,13 @@ u32 obj_set_motion_b(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u1
     if (relative == 1)
     {
         sub = obj->sprite;
-        offset = (s16)value;
-        value = (offset + sub->scaleY);
+        offset = value;
+        value = offset + sub->scaleY;
     }
     obj->scaleYStart = obj->sprite->scaleY;
     obj->scaleYTarget = value;
     now = (s16)obj->scaleYStart;
-    goal = (s16)value;
+    goal = value;
     if (now == goal)
         return 0;
     if (mode == TWEEN_STEP)
@@ -106,15 +106,15 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
     s32 goal;
     s32 step;
     struct Sprite *sub;
-    s32 offset;
+    s16 offset;
     s16 *cur;
     s16 *target;
 
     if (relative == 1)
     {
         sub = obj->sprite;
-        offset = (s16)value;
-        value = (offset + sub->stretchX);
+        offset = value;
+        value = offset + sub->stretchX;
     }
     obj->scaleXStart = obj->sprite->stretchX;
     obj->scaleXTarget = value;
@@ -145,22 +145,22 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
  * scale is already there, else 1. */
 u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed)
 {
-    s32 now;
-    s32 goal;
+    s16 now;
+    s16 goal;
     s32 step;
     struct Sprite *sub;
-    s32 offset;
+    s16 offset;
 
     if (relative == 1)
     {
         sub = obj->sprite;
-        offset = (s16)value;
-        value = (offset + sub->stretchY);
+        offset = value;
+        value = offset + sub->stretchY;
     }
     obj->stretchYStart = obj->sprite->stretchY;
     obj->stretchYTarget = value;
-    now = (s16)obj->stretchYStart;
-    goal = (s16)value;
+    now = obj->stretchYStart;
+    goal = value;
     if (now == goal)
         return 0;
     if (mode == TWEEN_STEP)

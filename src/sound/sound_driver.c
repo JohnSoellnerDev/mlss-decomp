@@ -241,14 +241,14 @@ s32 lfo_pitch_value(struct SndTrack *ch)
    unkF * 2) and the fine tune, plus the pitch LFO when it is on. */
 void voice_set_pitch(struct SndTrack *ch)
 {
-    u32 pitch = ch->key << 8;
+    u16 pitch = ch->key << 8;
     s32 fine;
 
-    pitch = (u16)(pitch + ch->bend * (ch->unkF << 1));
+    pitch = pitch + ch->bend * (ch->unkF << 1);
     fine = ch->fine;
-    pitch = (u16)(pitch + fine);
+    pitch = pitch + fine;
     if (ch->status & 0x100)
-        pitch = (u16)(pitch + lfo_pitch_value(ch));
+        pitch = pitch + lfo_pitch_value(ch);
     *(u16 *)(gSndVoicePitchBase + (ch->voice << 4)) = pitch;
 }
 
@@ -281,7 +281,7 @@ void track_note_on(struct SndTrack *ch)
  */
 void voice_set_volume(struct SndTrack *ch)
 {
-    s32 panL;
+    u8 panL;
     s32 panR;
     s32 vol;
     s32 scale;
@@ -296,7 +296,7 @@ void voice_set_volume(struct SndTrack *ch)
     }
     else
     {
-        panL = (u8)(0xFF - ch->unkE);
+        panL = 0xFF - ch->unkE;
         panR = 0x7F;
     }
     vol = ch->unkD;
@@ -417,16 +417,16 @@ void psg_wave_load(u32 waveIndex)
  * The result goes to the channel's CgbChannel record. */
 void cgb_set_freq(struct SndTrack *ch)
 {
-    u32 pitch = ch->key << 8;
+    u16 pitch = ch->key << 8;
     u32 freq;
     u8 *chan;
     s32 fine;
 
-    pitch = (u16)(pitch + ch->bend * ch->unkF);
+    pitch = pitch + ch->bend * ch->unkF;
     fine = ch->fine;
-    pitch = (u16)(pitch + fine);
+    pitch = pitch + fine;
     if (ch->status & 0x100)
-        pitch = (u16)(pitch + lfo_pitch_value(ch));
+        pitch = pitch + lfo_pitch_value(ch);
     freq = pitch_to_psg_freq(pitch);
     chan = (u8 *)sound_info();
     chan += (ch->voice & 3) * 12;
@@ -496,7 +496,7 @@ void cgb_update_pan(struct SndTrack *ch)
     u32 rightBit = (0x1000000u << (ch->voice & 3)) >> 24;
     u32 nr51 = *(vu8 *)(REG_ADDR_SOUNDCNT_L + 1);
     u32 leftBit = rightBit << 4;
-    u32 v = nr51 & ~(rightBit | leftBit);
+    u8 v = nr51 & ~(rightBit | leftBit);
     u32 pan = ch->unkE;
 
     if (pan <= 0x80)
@@ -504,7 +504,6 @@ void cgb_update_pan(struct SndTrack *ch)
     if (pan > 0x7E)
     {
         v |= leftBit;
-        v = (u8)v;
     }
     *(vu8 *)(REG_ADDR_SOUNDCNT_L + 1) = v;
 }

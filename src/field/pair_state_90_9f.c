@@ -43,36 +43,36 @@ void pair_state_90_start(struct Room *obj)
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
-    fb = ((u8 *)(obj->subB)->u.bro.slot);
-    fa = ((u8 *)(obj->subA)->u.bro.slot);
+    fb = (u8 *)(obj->subB)->u.bro.slot;
+    fa = (u8 *)(obj->subA)->u.bro.slot;
     zero = 0;
     fa[0] = 0x10;
     fb[0] = 0x10;
     {
         struct FieldObj *b = obj->subB;
-        (obj->subA)->action = 0x90;
+        obj->subA->action = 0x90;
         b->action = 0x90;
     }
     {
         struct FieldObj *b = obj->subB;
-        (obj->subA)->u.bro.busy = 1;
+        obj->subA->u.bro.busy = 1;
         b->u.bro.busy = 1;
     }
     {
         struct FieldObj *b = obj->subB;
-        (obj->subA)->u.bro.joined = 1;
+        obj->subA->u.bro.joined = 1;
         b->u.bro.joined = 1;
     }
-    (obj->subB)->airborne = 1;
-    (obj->subB)->u.bro.onTileCorners = 1;
+    obj->subB->airborne = 1;
+    obj->subB->u.bro.onTileCorners = 1;
     obj_setup_aux_sprite(obj->subB, 2);
 
     obj->timer26E = zero;
     obj->maySwitch = 0;
     obj->inAction = 1;
-    (obj->subA)->state = 4;
+    obj->subA->state = 4;
     obj_set_id(obj->subA, 0x104D);
-    (obj->subB)->state = 4;
+    obj->subB->state = 4;
     obj_set_id(obj->subB, 0x1026);
     a = obj->subA;
     spr = &a->sprite->animSpeed;
@@ -97,36 +97,36 @@ void pair_start_linked_parts(struct Room *obj)
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
-    rightFrames = ((u8 *)(obj->subB)->u.bro.slot);
-    leftFrames = ((u8 *)(obj->subA)->u.bro.slot);
+    rightFrames = (u8 *)(obj->subB)->u.bro.slot;
+    leftFrames = (u8 *)(obj->subA)->u.bro.slot;
     zero = 0;
     leftFrames[0] = 0x11;
     rightFrames[0] = 0x11;
     {
         struct FieldObj *b = obj->subB;
-        (obj->subA)->action = 0x98;
+        obj->subA->action = 0x98;
         b->action = 0x98;
     }
     {
         struct FieldObj *b = obj->subB;
-        (obj->subA)->u.bro.busy = 1;
+        obj->subA->u.bro.busy = 1;
         b->u.bro.busy = 1;
     }
     {
         struct FieldObj *b = obj->subB;
-        (obj->subA)->u.bro.joined = 1;
+        obj->subA->u.bro.joined = 1;
         b->u.bro.joined = 1;
     }
-    (obj->subB)->airborne = 1;
-    (obj->subB)->u.bro.onTileCorners = 1;
+    obj->subB->airborne = 1;
+    obj->subB->u.bro.onTileCorners = 1;
     obj_setup_aux_sprite(obj->subB, 2);
 
     obj->timer26E = zero;
     obj->maySwitch = 0;
     obj->inAction = 1;
-    (obj->subA)->state = 4;
+    obj->subA->state = 4;
     obj_set_id(obj->subA, 0x1034);
-    (obj->subB)->state = 4;
+    obj->subB->state = 4;
     obj_set_id(obj->subB, 0x1040);
     set_slot_value(0x87, -1);
 }
@@ -168,13 +168,13 @@ void pair_b_state_90_9f_step(struct Room *obj)
                 {
                     struct FieldObj *partA;
 
-                    obj_load_record((obj->subB)->u.bro.attached, entry[1], 0, NULL, 0);
+                    obj_load_record(obj->subB->u.bro.attached, entry[1], 0, NULL, 0);
                     partA = obj->subA;
                     partA->animSpeed = partA->sprite->animSpeed = entry[2];
                     if (obj->timer26E == 0x3B)
                     {
-                        sound_stop_song((obj->subB)->index == 0 ? 0x157 : 0x87);
-                        set_slot_value((obj->subB)->index == 0 ? 0x158 : 0x156, -1);
+                        sound_stop_song(obj->subB->index == 0 ? 0x157 : 0x87);
+                        set_slot_value(obj->subB->index == 0 ? 0x158 : 0x156, -1);
                     }
                 }
             }
@@ -333,7 +333,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
                 obj->subB->posY &= ~0xFF;
             }
             obj_finish_move_step(obj->subB);
-            framesB = (obj->subB)->u.bro.slot;
+            framesB = obj->subB->u.bro.slot;
             slotA = &obj->subA;
             framesA = (*slotA)->u.bro.slot;
             framesA->actionSet = 0;
@@ -350,9 +350,9 @@ void pair_b_state_90_9f_step(struct Room *obj)
             subA3 = *slotA;
             subA3->u.bro.busy = 0;
             subB3->u.bro.busy = 0;
-            (obj->subB)->airborne = 0;
-            (obj->subB)->followsFloor = 1;
-            (obj->subB)->u.bro.onTileCorners = 0;
+            obj->subB->airborne = 0;
+            obj->subB->followsFloor = 1;
+            obj->subB->u.bro.onTileCorners = 0;
             obj->flying = 0;
             pair_turn_and_sample(obj, 0);
         }
@@ -396,7 +396,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         subA3 = obj->subA;
         subA3->animSpeed = subA3->sprite->animSpeed = obj->animSpeed;
         obj->subB->followsFloor = 0;
-        if (!(obj->noCombos))
+        if (!obj->noCombos)
             contacts_obj_start_move(obj->subB, 1, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100,
                                     obj->subA->posZ / 0x100, obj->move100);
     }

@@ -140,7 +140,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
     obj->style = style;
     obj->firstChoice = !obj->flags.bits.hasSave;
     obj->lastChoice = 1;
-    while (!(choice[obj->lastChoice - 1].exit.last))
+    while (!choice[obj->lastChoice - 1].exit.last)
         obj->lastChoice++;
     obj->cursor = obj->firstChoice;
     obj->timer = 0x10;
@@ -579,7 +579,7 @@ void overlay_update(struct GameOver *obj)
             {
                 obj_pack_attrs(owner);
             }
-            if ((!owner->together && owner->unk208_7))
+            if (!owner->together && owner->unk208_7)
             {
                 follow_anchor(owner, 1);
             }
@@ -731,11 +731,11 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const u8 *tag)
     obj->luigiY = 0xFFFFDD00;
     block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
     gRamDecompressRoutine(gNintendoLogo, block);
-    CpuFastCopy(block, (void *)0x06008000, (u32)read_varlen_plus1(gNintendoLogo));
+    CpuFastCopy(block, (void *)0x06008000, read_varlen_plus1(gNintendoLogo));
     CpuFastCopy(gSceneBgMapA, (void *)0x0600E000, 0x500);
     CpuFastFill(0, (void *)0x0600E500, 0x300);
     gRamDecompressRoutine(gDeveloperLogoCorporationMap, block);
-    CpuFastCopy(block, (void *)0x0600C000, (u32)read_varlen_plus1(gDeveloperLogoCorporationMap));
+    CpuFastCopy(block, (void *)0x0600C000, read_varlen_plus1(gDeveloperLogoCorporationMap));
     CpuFastCopy(gSceneBgMapB, (void *)0x0600E800, 0x500);
     heap_free_b(block);
     gUnpackTailRoutine = decompress_routine_tail;
@@ -840,7 +840,7 @@ void scene_step(struct LogoScene *obj)
         REG_BUF_BLDY = obj->timer;
         if (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
         {
-            u32 level = (u8)obj->timer;
+            u8 level = obj->timer;
 
             obj->timer = 0x10 - level;
             obj->task.state = DEVELOPER_FADE_OUT;
@@ -1072,9 +1072,9 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
     gUnpackTailRoutine = NULL;
     block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
     gRamDecompressRoutine(gTitleSkyCopyright, block);
-    CpuFastCopy(block, (void *)0x06000000, (u32)read_varlen_plus1(gTitleSkyCopyright));
+    CpuFastCopy(block, (void *)0x06000000, read_varlen_plus1(gTitleSkyCopyright));
     gRamDecompressRoutine(gSharedBg083a61ec, block);
-    CpuFastCopy(block, (void *)0x06004000, (u32)read_varlen_plus1(gSharedBg083a61ec));
+    CpuFastCopy(block, (void *)0x06004000, read_varlen_plus1(gSharedBg083a61ec));
     CpuFastCopy(gMapStartBg0Map, (void *)0x0600C000, 0x500);
     CpuFastCopy(gMapStartBg1Map, (void *)0x0600D000, 0x1000);
     CpuFastCopy(gMapStartBg2Map, (void *)0x0600C800, 0x4E0);
@@ -1203,8 +1203,8 @@ void map_obj_draw_obj_setup_sprites(struct TitleScreen *obj, u32 count)
     for (y = 0x64; y < 0xA0; i++, j++, y += 20)
     {
         obj_load_record(obj->sprites[i], table[((*lang) * 3) + j], 0, NULL, 0);
-        (obj->sprites[i])->x = 0xB4;
-        (obj->sprites[i])->y = y;
+        obj->sprites[i]->x = 0xB4;
+        obj->sprites[i]->y = y;
         sprite_update_cd0(obj->sprites[i]);
     }
 

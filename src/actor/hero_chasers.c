@@ -69,8 +69,8 @@ u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused,
             obj->speedX += obj->accelX;
             fall = (s16)grav + obj->accelY;
             obj->speedY += fall;
-            obj->pos.x += (s16)obj->speedX;
-            obj->pos.y = y + (s16)obj->speedY;
+            obj->pos.x += obj->speedX;
+            obj->pos.y = y + obj->speedY;
             if ((obj->flags & 1) == 0)
             {
                 obj->pos.x = 0;
@@ -99,8 +99,8 @@ u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused,
                 obj->speedX += obj->accelX;
                 fall = (s16)grav + obj->accelY;
                 obj->speedY += fall;
-                obj->pos.x += (s16)obj->speedX;
-                obj->pos.y += (s16)obj->speedY;
+                obj->pos.x += obj->speedX;
+                obj->pos.y += obj->speedY;
                 if (obj->pos.y >= (view_coord(view, obj->pos.x) << 8) - 0x1000)
                 {
                     if (obj->pos.x > gGamePtr->heroA->pos.x)
@@ -130,8 +130,8 @@ u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused,
                 obj->speedX += obj->accelX;
                 fall = (s16)grav + obj->accelY;
                 obj->speedY += fall;
-                obj->pos.x += (s16)obj->speedX;
-                obj->pos.y = y + (s16)obj->speedY;
+                obj->pos.x += obj->speedX;
+                obj->pos.y = y + obj->speedY;
                 if ((obj->flags & 1) == 0)
                 {
                     obj->pos.x = 0;
@@ -220,8 +220,8 @@ u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 
             s32 dx;
             s32 bobY;
 
-            obj->pos.x += (s16)obj->speedX;
-            obj->pos.y += (s16)obj->speedY;
+            obj->pos.x += obj->speedX;
+            obj->pos.y += obj->speedY;
             obj->u.mover.phase += 2;
             bobY = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
             obj->pos.y = bobY;
@@ -281,8 +281,8 @@ u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 
             fall = (s16)gravity;
             fall += obj->accelY;
             obj->speedY += fall;
-            obj->pos.x += (s16)obj->speedX;
-            y = obj->pos.y + (s16)obj->speedY;
+            obj->pos.x += obj->speedX;
+            y = obj->pos.y + obj->speedY;
             obj->pos.y = y;
             /* gone once it is more than 256 px left of the view or 300 px right of it */
             if (obj->pos.x - *view < -0x10000 || obj->pos.x - *view > 0x12C00)

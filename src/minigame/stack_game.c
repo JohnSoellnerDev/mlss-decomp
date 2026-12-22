@@ -882,7 +882,7 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     game->bestScore = 200;
     tween_groups_set_flag_bit(0x1ED, 0);
     write_var(0x1CDD, 0);
-    best = (u16)read_var(0x1CE3);
+    best = read_var(0x1CE3);
     if (best < 200)
     {
         best = 200;
@@ -1616,7 +1616,6 @@ void obj_tween_state(struct StackGame *game)
  * gSys.oamCur. */
 void obj_frame_callback(void)
 {
-
     obj_list_pass_0a8c();
     WRITE_OAM_NODES(gSys.oamCur);
 }

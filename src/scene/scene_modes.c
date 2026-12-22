@@ -166,8 +166,8 @@ extern const u8 gTagWipe[];
 void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
 {
     s16 pos;
-    u16 dist_x;
-    u16 dist_y;
+    s16 dist_x;
+    s16 dist_y;
 
     refresh_bg_layer(obj->script);
     obj->messageDelay = 0;
@@ -202,7 +202,7 @@ void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
         dist_x = pos < 0x78 ? 0xF0 - pos : pos;
         pos = y;
         dist_y = pos < 0x50 ? 0xA0 - pos : pos;
-        obj->circleWipe.radius = SQRT((s16)dist_x * (s16)dist_x + (s16)dist_y * (s16)dist_y);
+        obj->circleWipe.radius = SQRT(dist_x * dist_x + dist_y * dist_y);
         STORE_NEW(obj->wipe, spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, gTagWipe, mode + 8,
                                                duration, &obj->circleWipe, 3, 0x3E, clear_bd4_bit6));
         obj->fadeColour = 0;
@@ -447,7 +447,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
         other->u.enemy.body->state = 0;
     }
     obj->touchedBattleId = other->defWord1.word & 0x3FF;
-    set_slot_value(gSlotValueByMode[(obj->battleStart) * 2 + lead->index], -1);
+    set_slot_value(gSlotValueByMode[obj->battleStart * 2 + lead->index], -1);
     {
         u32 scrolls = f;
 
@@ -496,7 +496,7 @@ void obj_start_battle(struct Room *obj)
     else if (obj->switching)
         obj->battle.party = 0;
     else
-        obj->battle.party = (obj->battleBro) + 2;
+        obj->battle.party = obj->battleBro + 2;
     obj->battle.luigiLeads = obj->battleBro;
     obj->battle.nextBattle = 0xFFFF;
     slot_reset(0);
@@ -792,12 +792,12 @@ void update_entity_render(struct Room *obj)
     entity->prev.posZ = entity->posZ;
     entity->prev.zOffset = entity->zOffset;
     FIELD_OBJ_SET(entity, dir, obj->enterDir);
-    entity->heading = (obj->enterDir) << 5;
+    entity->heading = obj->enterDir << 5;
     OBJ_CALL(entity, refreshMotion, 1);
     if (partner != NULL)
     {
         partner->zOffset = entity->zOffset;
-        if ((obj->together || obj->switching))
+        if (obj->together || obj->switching)
         {
             FIELD_OBJ_SET(partner, dir, entity->dir);
             obj->together = 0;
@@ -922,16 +922,16 @@ void camera_update(struct Room *obj, s32 focus_idx)
     struct FieldObj *focus;
     s16 prev_cell_x;
     s32 prev_y;
-    u16 rel_x;
+    s16 rel_x;
     u16 rel_right;
     u8 dead_left;
     u8 dead_right;
     s32 top_y;
     s32 base_y;
     s32 low_y;
-    u16 rel_y;
-    u16 dead_top;
-    u16 dead_bottom;
+    s16 rel_y;
+    s16 dead_top;
+    s16 dead_bottom;
     s32 scrolled_y;
 
     if (focus_idx >= 0)
@@ -944,7 +944,7 @@ void camera_update(struct Room *obj, s32 focus_idx)
         rel_right += rel_x;
         dead_left = !obj->cameraCentered ? obj->followLeft : 0x78;
         dead_right = !obj->cameraCentered ? obj->followRight : 0x78;
-        if ((s16)rel_x < dead_left)
+        if (rel_x < dead_left)
         {
             if (obj->focusX < prev_cell_x)
                 obj->scrollX -= prev_cell_x - obj->focusX;
@@ -974,7 +974,7 @@ void camera_update(struct Room *obj, s32 focus_idx)
             dead_bottom = !obj->cameraCentered ? obj->followBottom : 100;
         }
         scrolled_y = 0;
-        if ((s16)rel_y < (s16)dead_top && obj->focusY < prev_y)
+        if (rel_y < dead_top && obj->focusY < prev_y)
         {
             obj->scrollY -= prev_y - obj->focusY;
             scrolled_y = 1;
@@ -984,7 +984,7 @@ void camera_update(struct Room *obj, s32 focus_idx)
             if (focus->posY > focus->prev.posY)
             {
                 rel_y = obj->focusY - obj->scrollY;
-                if ((s16)rel_y > (s16)dead_bottom)
+                if (rel_y > dead_bottom)
                 {
                     if (focus->zOffset > 0)
                         obj->scrollY += obj->focusY - prev_y;
@@ -993,14 +993,14 @@ void camera_update(struct Room *obj, s32 focus_idx)
                 }
                 else if (focus->jumpFrame >= 0 && focus->posZ == focus->jumpStartZ)
                 {
-                    if ((s16)(obj->focusFloorY - obj->scrollY) > (s16)dead_bottom)
+                    if ((s16)(obj->focusFloorY - obj->scrollY) > dead_bottom)
                         obj->scrollY += obj->focusFloorY - low_y;
                 }
             }
             else if (focus->posZ + focus->zOffset < focus->prev.posZ + focus->prev.zOffset)
             {
                 rel_y = obj->focusY - obj->scrollY;
-                if ((s16)rel_y > (s16)dead_bottom)
+                if (rel_y > dead_bottom)
                     obj->scrollY += obj->focusY - prev_y;
             }
         }
@@ -1080,7 +1080,7 @@ void apply_anim_state(struct Room *room, struct FieldObj *bro, struct FieldObj *
 void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 targetX, s32 targetY,
                                  s32 speed)
 {
-    u16 spd = speed;
+    s16 spd = speed;
 
     if (relative == 1)
     {
@@ -1115,9 +1115,9 @@ void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 t
         s32 frames;
         u16 *duration;
 
-        frames = (dist << 8) / (s16)spd;
+        frames = (dist << 8) / spd;
         duration = &obj->scrollDuration;
-        *duration = (frames + 1);
+        *duration = frames + 1;
     }
     else
     {
@@ -1215,7 +1215,7 @@ void clear_obj_state_2f8(struct Room *obj)
 u16 obj_has_pending_bits(struct Room *obj)
 {
     u32 pendingAxes = ROOM_BYTE(obj, 0xF9) & 0x3;
-    s32 result = (u8)pendingAxes;
+    u8 result = pendingAxes;
     while (pendingAxes != 0)
     {
         result = 1;

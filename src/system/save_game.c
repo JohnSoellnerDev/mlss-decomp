@@ -790,7 +790,7 @@ u32 save_to_eeprom(void)
         {
             for (tries = 0; tries < 5; tries++)
             {
-                if ((u16)eeprom_verify(i + firstBlock, (u16 *)block) == 0)
+                if (eeprom_verify(i + firstBlock, (u16 *)block) == 0)
                     break;
             }
             if (tries == 5)
@@ -853,7 +853,7 @@ u32 eeprom_save_slots(struct ScoreRecord *record, u8 keepSound)
         {
             for (tries = 0; tries < 5; tries++)
             {
-                if ((u16)eeprom_verify(i + eepromBlock, (u16 *)blockPtr) == 0)
+                if (eeprom_verify(i + eepromBlock, (u16 *)blockPtr) == 0)
                     break;
             }
             if (tries == 5)
@@ -952,7 +952,7 @@ u32 save_game_flush_dma_off(u32 mode, u8 fill)
     }
     if (tries != 5)
     {
-        CpuFill32(0, (void *)gSaveImageBuf, 0x2000);
+        CpuFill32(0, gSaveImageBuf, 0x2000);
     }
     if (mask != 0)
     {
@@ -995,7 +995,7 @@ void save_game_flush_sound_off(u8 *buf, u16 offset)
     if ((offset & 7) != 0)
         first = first - ((offset >> 3) + 1);
     else
-        first -= (offset >> 3);
+        first -= offset >> 3;
     p = buf;
     for (blk = first; blk < gSaveLayoutCurrent->blocks; blk++)
     {
@@ -1233,7 +1233,6 @@ u32 stash_sound_slots(u8 *dst, u32 value)
     if ((u8)slot_bit_test(0) == 1)
         active = 1;
     dst[0] = gSys.songSlot[0];
-    value = value;
     set_slot_fields(0, 0, value);
     if ((u8)slot_bit_test(1) == 1)
         active |= 2;
@@ -2212,12 +2211,12 @@ u16 *draw_list_rows(struct SaveScreen *obj, u16 *oam)
         }
         if (((obj->slotsUsed >> i) & 1) == 0)
         {
-            oam = draw_sprite(oam, (i * 0x20 + 0x18), y, 0, shape, 2, (tile + 0x20), 2, 3, 0, 0);
+            oam = draw_sprite(oam, i * 0x20 + 0x18, y, 0, shape, 2, tile + 0x20, 2, 3, 0, 0);
         }
         else
         {
-            oam = draw_sprite(oam, (i * 0x20 + 0x20), rowY, 0, 1, 0, (u16)(0x92 + i * 2), 2, 3, 0, 0);
-            oam = draw_sprite(oam, (i * 0x20 + 0x18), y, 0, shape, 2, (u16)(tile + 0x38), 2, 3, 0, 0);
+            oam = draw_sprite(oam, i * 0x20 + 0x20, rowY, 0, 1, 0, (u16)(0x92 + i * 2), 2, 3, 0, 0);
+            oam = draw_sprite(oam, i * 0x20 + 0x18, y, 0, shape, 2, (u16)(tile + 0x38), 2, 3, 0, 0);
         }
     }
     return oam;
@@ -2340,7 +2339,7 @@ void obj_redraw_box(struct SaveScreen *obj)
                 for (row = 0; row <= 3; row++)
                 {
                     if (((obj->slotsUsed >> obj->slot) & 1) != 0 || row == 0 || row == 3)
-                        draw_text(obj->boxTiles, 0xB, 0, (row * 12 + 4), tbl[SAVE_TEXT_ROWS + row], 5);
+                        draw_text(obj->boxTiles, 0xB, 0, row * 12 + 4, tbl[SAVE_TEXT_ROWS + row], 5);
                 }
             }
         }
@@ -2387,11 +2386,11 @@ void obj_redraw_box(struct SaveScreen *obj)
         obj->boxTiles = (u8 *)free_list_alloc(obj->tileHeap, 0xF20) + TEXT_VRAM_BASE(obj);
         MEM_FILL(0, obj->boxTiles, 0xF20);
         fill_tile_rect(obj->textMap, 0x20, 0x20, 0xB, 0xB,
-                       (vram_tile_index((u32)(obj->boxTiles - TEXT_VRAM_BASE(obj))) | 0xE000), 1);
+                       vram_tile_index((u32)(obj->boxTiles - TEXT_VRAM_BASE(obj))) | 0xE000, 1);
         obj->areaTiles = (u8 *)free_list_alloc(obj->tileHeap, 0x8A0) + TEXT_VRAM_BASE(obj);
         MEM_FILL(0, obj->areaTiles, 0x8A0);
         fill_tile_rect(obj->textMap, 0x20, 0x78, 0x17, mode,
-                       (vram_tile_index((u32)(obj->areaTiles - TEXT_VRAM_BASE(obj))) | 0xE000), 1);
+                       vram_tile_index((u32)(obj->areaTiles - TEXT_VRAM_BASE(obj))) | 0xE000, 1);
     }
 
     obj->redraw = 0;
@@ -3928,10 +3927,9 @@ void status_view_redraw(struct SaveMenu *view)
                 text_set_string(
                     &view->printers[0], 0, 0xB,
                     *(u8 **)((u32)tbl + (((view->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2)));
-                for (i = 0;
-                     TRACK_MORE(*(u8 **)((u32)tbl +
-                                         ((u8)((view->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2)),
-                                i);
+                for (i = 0; TRACK_MORE(
+                         *(u8 **)((u32)tbl + (((view->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2)),
+                         i);
                      i++)
                     text_print_char(&view->printers[0]);
                 draw_text(view->boxTiles, 0xB, 0, 0x32, tbl[SAVE_MENU_TEXT_YES], 5);
@@ -4062,10 +4060,10 @@ void window_state_update(struct SaveMenu *view)
     switch (view->windowStep)
     {
     case 1:
-        if ((view->writer->y) > 0x88)
+        if (view->writer->y > 0x88)
         {
             view->writer->y -= 4;
-            if ((view->writer->y) > 0x88)
+            if (view->writer->y > 0x88)
             {
                 break;
             }
@@ -4089,10 +4087,10 @@ void window_state_update(struct SaveMenu *view)
         break;
 
     case 2:
-        if ((view->writer->x) < (view->newNameWidth + 0x28))
+        if (view->writer->x < (view->newNameWidth + 0x28))
         {
             view->writer->x += 1;
-            if ((view->writer->x) < (view->newNameWidth + 0x20))
+            if (view->writer->x < (view->newNameWidth + 0x20))
             {
                 REG_BUF_WIN0H = (view->writer->x << 8) | (view->newNameWidth + 0x20);
             }
@@ -4133,7 +4131,7 @@ void window_state_update(struct SaveMenu *view)
         break;
 
     case 4:
-        if ((view->writerDone->y) < 0xC0)
+        if (view->writerDone->y < 0xC0)
         {
             view->writerDone->y += 4;
         }
@@ -4145,10 +4143,10 @@ void window_state_update(struct SaveMenu *view)
         break;
 
     case 5:
-        if ((view->eraser->y) > 0x88)
+        if (view->eraser->y > 0x88)
         {
             view->eraser->y -= 4;
-            if ((view->eraser->y) > 0x88)
+            if (view->eraser->y > 0x88)
             {
                 break;
             }
@@ -4164,12 +4162,12 @@ void window_state_update(struct SaveMenu *view)
             pos = 0;
         if (view->slotFlags & SLOT_SAME_NAME)
         {
-            if ((view->newNameStart + 0x20) < (view->eraser->x))
+            if ((view->newNameStart + 0x20) < view->eraser->x)
             {
                 view->eraser->x--;
                 REG_BUF_WIN0H = (view->eraser->x << 8) | (view->oldNameWidth + 0x20);
             }
-            else if ((view->eraser->x) <= (view->newNameStart + 0x20))
+            else if (view->eraser->x <= (view->newNameStart + 0x20))
             {
                 view->windowStep = 7;
                 view->eraser->x = view->newNameStart + 0x20;
@@ -4178,7 +4176,7 @@ void window_state_update(struct SaveMenu *view)
         }
         else if (view->slotFlags & SLOT_OTHER_NAME)
         {
-            if ((view->eraser->x) > 0x20)
+            if (view->eraser->x > 0x20)
             {
                 view->eraser->x--;
                 REG_BUF_WIN0H = (view->eraser->x << 8) | (view->oldNameWidth + 0x20);
@@ -4193,10 +4191,10 @@ void window_state_update(struct SaveMenu *view)
         break;
 
     case 7:
-        if ((view->eraser->y) < 0xC0)
+        if (view->eraser->y < 0xC0)
         {
             view->eraser->y += 4;
-            if ((view->eraser->y) < 0xC0)
+            if (view->eraser->y < 0xC0)
             {
                 break;
             }

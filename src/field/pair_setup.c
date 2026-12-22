@@ -107,24 +107,24 @@ void shift_sub_pair_frames(struct Room *obj)
     obj->together = 1;
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 3);
-    framesB = ((u8 *)(obj->subB)->u.bro.slot);
-    framesA = ((u8 *)(obj->subA)->u.bro.slot);
+    framesB = (u8 *)(obj->subB)->u.bro.slot;
+    framesA = (u8 *)(obj->subA)->u.bro.slot;
     framesA[0] = 0x12;
     framesB[0] = 0x12;
     {
         struct FieldObj *part = obj->subB;
-        (obj->subA)->action = 0xA0;
+        obj->subA->action = 0xA0;
         part->action = 0xA0;
     }
     {
         struct FieldObj *part = obj->subB;
-        (obj->subA)->u.bro.joined = 1;
+        obj->subA->u.bro.joined = 1;
         part->u.bro.joined = 1;
     }
-    (obj->subA)->u.bro.slot->savedPos[0] = (obj->subA)->u.bro.slot->listPos[0];
-    (obj->subA)->u.bro.slot->listPos[0] = 0;
-    (obj->subB)->u.bro.slot->savedPosB[1] = (obj->subB)->u.bro.slot->listPos[1];
-    (obj->subB)->u.bro.slot->listPos[1] = 0;
+    obj->subA->u.bro.slot->savedPos[0] = obj->subA->u.bro.slot->listPos[0];
+    obj->subA->u.bro.slot->listPos[0] = 0;
+    obj->subB->u.bro.slot->savedPosB[1] = obj->subB->u.bro.slot->listPos[1];
+    obj->subB->u.bro.slot->listPos[1] = 0;
 
     obj->maySwitch = 0;
     obj->frontBro = 2;
@@ -166,49 +166,49 @@ void clear_sub_pair(struct Room *obj)
     u16 zero;
 
     obj->together = 0;
-    frameB = ((u8 *)(obj->subB)->u.bro.slot);
-    frameA = ((u8 *)(obj->subA)->u.bro.slot);
+    frameB = (u8 *)(obj->subB)->u.bro.slot;
+    frameA = (u8 *)(obj->subA)->u.bro.slot;
     zero = 0;
     frameA[0] = zero;
     frameB[0] = zero;
     {
         struct FieldObj *partB = obj->subB;
-        (obj->subA)->action = zero;
+        obj->subA->action = zero;
         partB->action = zero;
     }
     {
         struct FieldObj *partB = obj->subB;
-        (obj->subA)->u.bro.busy = 0;
+        obj->subA->u.bro.busy = 0;
         partB->u.bro.busy = 0;
     }
     {
         struct FieldObj *partB = obj->subB;
-        (obj->subA)->u.bro.joined = 0;
+        obj->subA->u.bro.joined = 0;
         partB->u.bro.joined = 0;
     }
     {
         struct FieldObj *partB = obj->subB;
-        (obj->subA)->blockedByOpenTop = 1;
+        obj->subA->blockedByOpenTop = 1;
         partB->blockedByOpenTop = 1;
     }
     {
         struct FieldObj *partB = obj->subB;
-        (obj->subA)->airborne = 0;
+        obj->subA->airborne = 0;
         partB->airborne = 0;
     }
     partA = obj->subA;
     partA->moveSpeed = obj->move100;
     partA->walkSpeed = obj->move100;
     obj->maySwitch = 1;
-    (obj->subB)->state = 3;
-    (obj->subA)->state = 3;
+    obj->subB->state = 3;
+    obj->subA->state = 3;
     obj->frontBro = 0;
     obj->pairMove = PAIR_MOVE_NONE;
 
-    (obj->subA)->u.bro.slot->listPos[0] = (obj->subA)->u.bro.slot->savedPos[0];
-    (obj->subA)->u.bro.slot->savedPos[0] = 0xFF;
-    (obj->subB)->u.bro.slot->listPos[1] = (obj->subB)->u.bro.slot->savedPosB[1];
-    (obj->subB)->u.bro.slot->savedPosB[1] = zero - 1;
+    obj->subA->u.bro.slot->listPos[0] = obj->subA->u.bro.slot->savedPos[0];
+    obj->subA->u.bro.slot->savedPos[0] = 0xFF;
+    obj->subB->u.bro.slot->listPos[1] = obj->subB->u.bro.slot->savedPosB[1];
+    obj->subB->u.bro.slot->savedPosB[1] = zero - 1;
     obj_set_id(obj->subB, 0x1001);
     obj_set_id(obj->subA, 0x1002);
     follow_anchor(obj, 1);

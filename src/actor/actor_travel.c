@@ -592,16 +592,16 @@ void settle_aim_then_finish(struct Actor *obj)
 
     travel_aim_at_target(obj);
     obj->timer = obj->timer - 1;
-    if ((s16)obj->timer <= 0x12)
+    if (obj->timer <= 0x12)
     {
-        cosScaled = DIV(obj->part->body.u.dx * 18, (s16)obj->timer);
-        sinScaled = DIV(obj->part->body.dy * 18, (s16)obj->timer);
+        cosScaled = DIV(obj->part->body.u.dx * 18, obj->timer);
+        sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
         group = OAM_AFFINE(obj->node->layer);
         group->pa = cosScaled;
         group->pb = sinScaled;
         group->pc = -sinScaled;
         group->pd = cosScaled;
-        if ((s16)obj->timer == 1)
+        if (obj->timer == 1)
         {
             obj->part->body.timer = 0;
             sound_stop_song(0x5E);
@@ -729,24 +729,24 @@ void walk_then_spawn_home(struct Actor *obj)
 // At step 1 it stops sound 0x5E, clears data->mark and removes the object it spawned and itself.
 void settle_aim_then_remove(struct Actor *obj)
 {
-    u16 *step;
+    s16 *step;
     s32 cosScaled;
     s32 sinScaled;
     struct OamAffineParams *group;
 
     travel_aim_at_target(obj);
     step = &obj->timer;
-    if (*(s16 *)step != 0)
+    if (*step != 0)
     {
         *step = *step - 1;
-        cosScaled = DIV(obj->part->body.u.dx << 4, (s16)*step);
-        sinScaled = DIV(obj->part->body.dy << 4, (s16)*step);
+        cosScaled = DIV(obj->part->body.u.dx << 4, *step);
+        sinScaled = DIV(obj->part->body.dy << 4, *step);
         group = OAM_AFFINE(obj->node->layer);
         group->pa = cosScaled;
         group->pb = sinScaled;
         group->pc = -sinScaled;
         group->pd = cosScaled;
-        if ((s16)*step <= 1)
+        if (*step <= 1)
         {
             sound_stop_song(0x5E);
             obj->part->body.timer = 0;

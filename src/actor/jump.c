@@ -198,7 +198,7 @@ void actor_jump_to_target_a(struct Actor *obj)
 {
     struct Actor *child = obj->child;
 
-    if ((child->work.vars[0]) != 0)
+    if (child->work.vars[0] != 0)
     {
         obj->work.fall.speed = 0x300;
         obj->work.fall.gravity = 0x66;
@@ -252,7 +252,7 @@ void actor_jump_to_target_b(struct Actor *obj)
 {
     struct Actor *child = obj->child;
 
-    if ((child->work.vars[0]) != 0)
+    if (child->work.vars[0] != 0)
     {
         obj->work.fall.speed = 0x300;
         obj->work.fall.gravity = 0x66;

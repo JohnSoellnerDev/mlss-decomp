@@ -326,8 +326,8 @@ void obj_circle_step(struct Actor *obj)
     }
     index = angle >> 8;
     mask = 0xFF;
-    obj->posX = ((gCosineTable[index & mask]) / 0x40) * 0x18 + 0x5000;
-    obj->posY = ((gSineTable[index & mask]) / 0x40) * 0x10 + 0x6C00;
+    obj->posX = (gCosineTable[index & mask] / 0x40) * 0x18 + 0x5000;
+    obj->posY = (gSineTable[index & mask] / 0x40) * 0x10 + 0x6C00;
     angleOut = &obj->ground;
     cur = obj->ground;
     if (obj->part->enemyState != 0)

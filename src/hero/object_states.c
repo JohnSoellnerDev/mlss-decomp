@@ -64,7 +64,7 @@ void hero_b_start_step32_then_next(struct Actor *body)
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
-    if ((u32)body_a->state == 0)
+    if (body_a->state == 0)
     {
         set_slot_value(0x2E, -1);
         if (ACTOR_ACTIVE(body_b))

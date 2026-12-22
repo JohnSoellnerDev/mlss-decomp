@@ -959,7 +959,7 @@ s32 anim_roll_bit8000(struct ActorPart *obj, s32 chance)
     {
         return 0;
     }
-    obj->status = (s16)(obj->status & ~STATUS_SEALED) | STATUS_NO_ITEMS;
+    obj->status = (obj->status & ~STATUS_SEALED) | STATUS_NO_ITEMS;
     obj->turns.bits.sealed = 3;
     return 1;
 }
@@ -1836,7 +1836,7 @@ s32 slot_marker_step(u32 slot)
         return 0;
     }
     bro->posZ = topZ;
-    bro->dh = (s32)(-bro->dh) / 2;
+    bro->dh = -bro->dh / 2;
     if (block->work.icon.state == CMD_BLOCK_STATE_DISABLED)
     {
         return 0;
@@ -2150,11 +2150,11 @@ void refresh_world_object(struct ActorPart *fig, s32 action)
  * list's column, 11 px per row, with mode 9 past modeBase when highlighted and mode 11 otherwise. */
 void update_slot_marker(s32 index, s32 list, s32 highlighted, s32 modeBase)
 {
-    s32 count;
+    s16 count;
     s32 top;
-    u16 mode;
+    s16 mode;
     s32 x;
-    s32 y;
+    s16 y;
     s32 rowOffset;
 
     switch (list)
@@ -2171,7 +2171,6 @@ void update_slot_marker(s32 index, s32 list, s32 highlighted, s32 modeBase)
     default:
         break;
     }
-    count = (s16)count;
     if (count > 5)
     {
         top = gWorld->listRow[list];
@@ -2201,7 +2200,7 @@ void update_slot_marker(s32 index, s32 list, s32 highlighted, s32 modeBase)
     x = (gSlotTableX[list] << 3) + 4 + obj_last_x(gWorld->battleMap);
     y = obj_last_y(gWorld->battleMap);
     rowOffset = index * 0xB + (gSlotTableZ[list] << 3);
-    place_world_object(x, 0, (s16)y - rowOffset - 0x18, (s16)mode, 0x7001);
+    place_world_object(x, 0, y - rowOffset - 0x18, mode, 0x7001);
 }
 
 /* A 2-frame OBJ tile animation: each frame is 8 tiles (0x100 bytes) of a 16-tile block in gWorkBuf,
@@ -2427,7 +2426,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
     void *bank;
     s32 count;
     u8 *items;
-    u16 scroll;
+    s16 scroll;
     s32 kind;
     s32 row;
     s32 idx;
@@ -2461,7 +2460,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
 
     do
     {
-        idx = (s16)scroll + row;
+        idx = scroll + row;
         if (idx >= count)
         {
             idx -= count;
@@ -2494,7 +2493,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
             struct BrosAttack *attack = &gWorld->brosAttackRows[item];
             u32 pal;
             u32 y;
-            u32 frame;
+            s32 frame;
 
             if ((gWorld->brosLevels >> (item << 1)) & 2)
             {
@@ -2504,7 +2503,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
             {
                 frame = attack->costEarly;
             }
-            if ((s32)frame > active->bp ||
+            if (frame > active->bp ||
                 (((active->status & STATUS_SEALED) >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
             {
                 pal = 3;
@@ -2793,7 +2792,7 @@ void slide_window_panel(struct RasterNode *obj)
     s32 height;
     s32 panelY;
     s32 h;
-    s32 slide;
+    s16 slide;
     s32 bottomOfs;
     s32 topOfs;
     s32 scrollA;
@@ -2825,7 +2824,7 @@ void slide_window_panel(struct RasterNode *obj)
     /* WIN0V and WIN1V in one write: bottom edge in the low byte, top edge in the high byte. */
     win0v = (vu32 *)REG_ADDR_WIN0V;
     scrollA = REG_BUF_BG2VOFS;
-    slide = (s16)obj->slide;
+    slide = obj->slide;
     bottomOfs = slide - 0x99;
     win = scrollA - bottomOfs;
     scrollB = REG_BUF_BG2VOFS;
@@ -2889,7 +2888,7 @@ void retract_window_panel(struct RasterNode *obj)
     s32 bgBase;
     s32 prevPlus3;
     s32 height;
-    s32 y;
+    s16 y;
     s32 winTop;
     s32 winBottom;
     s32 leftEdge;
@@ -2911,7 +2910,7 @@ void retract_window_panel(struct RasterNode *obj)
         REG_BG3VOFS = REG_BUF_BG3VOFS - obj->slide;
         win0 = (vu32 *)REG_ADDR_WIN0V;
         leftEdge = REG_BUF_BG2VOFS;
-        y = (s16)obj->slide;
+        y = obj->slide;
         winTop = y - 0x99;
         winV = leftEdge - winTop;
         rightEdge = REG_BUF_BG2VOFS;
@@ -3000,7 +2999,7 @@ void draw_panel_values(struct TaskNode *obj)
     s32 nx;
     u16 *oam;
     u16 bits;
-    u32 timer;
+    u16 timer;
 
     if (fig->id == PART_ID_MARIO)
         pal = 11;
@@ -3054,7 +3053,7 @@ void draw_panel_values(struct TaskNode *obj)
         }
         draw_digits_49(bcd, nx, y + 6);
     }
-    timer = (u16)obj->timer;
+    timer = obj->timer;
     if (obj->timer > 0)
     {
         obj->timer = timer - 6;
@@ -3075,7 +3074,7 @@ void draw_panel_values(struct TaskNode *obj)
     bits = fig->status & STATUS_STATS;
     if (bits != 0)
     {
-        u16 idx;
+        s16 idx;
         s32 sel;
 
         if ((gWorld->frameCount & 0x3F) == 0x20)
@@ -3105,7 +3104,7 @@ void draw_panel_values(struct TaskNode *obj)
             bobAttr = ((y - 8 + (s8)((sel & 1) ? bob << 1 : -(bob << 1))) & 0xFF) | 0x8000;
             *p = bobAttr;
             *oam++ = (x + 0x27) & 0x1FF;
-            frame = (s16)idx;
+            frame = idx;
             *oam = ((frame & 1) * 2 + 0x95) | 0xC000;
             oam += 2;
             *oam++ = (y - 8) & 0xFF;
@@ -4030,7 +4029,7 @@ void copy_gauge_tiles(struct WorldEffect *obj)
     }
     slot = gWorld->tileWindow;
     height = (rows * 11 + 8) / 8;
-    copy_slot_tiles(slot, 2, bank, 0, (gGaugeTableC[obj->kind & 0xF] * height));
+    copy_slot_tiles(slot, 2, bank, 0, gGaugeTableC[obj->kind & 0xF] * height);
     obj->fn = draw_obj_display;
 }
 

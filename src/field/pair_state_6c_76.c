@@ -163,7 +163,7 @@ void pair_state_6c_76_step(struct Room *obj)
         {
             s32 idx;
 
-            snap_to_tile_edge((*slotA));
+            snap_to_tile_edge(*slotA);
             update_linked_pos(*slotA, obj->entries, 0, 0);
             idx = obj_link_index(*slotA);
             if (idx >= 0)
@@ -412,7 +412,7 @@ void pair_state_6c_76_step(struct Room *obj)
             else if (--obj->timer26E == 0)
             {
                 a = *slotA;
-                a->moveSpeed += ((s16)obj->subB->action == 0x6F ? 0x100 : -0x100) >> (obj->underwater);
+                a->moveSpeed += ((s16)obj->subB->action == 0x6F ? 0x100 : -0x100) >> obj->underwater;
                 {
                     struct FieldObj **slotB = &obj->subB;
 
@@ -439,7 +439,7 @@ void pair_state_6c_76_step(struct Room *obj)
                         b2->walkSpeed = 0;
                         mode = 3;
                     }
-                    else if (a3->moveSpeed == (0x400 >> (obj->underwater)))
+                    else if (a3->moveSpeed == (0x400 >> obj->underwater))
                     {
                         struct FieldObj *b2 = *slotB;
 
@@ -755,7 +755,7 @@ void pair_state_6c_76_step(struct Room *obj)
             }
             sound_stop_song(0x158);
             sound_stop_song(0xDB);
-            if (!(obj->entering) && mode == 2)
+            if (!obj->entering && mode == 2)
             {
                 (*slotB)->followsFloor = 0;
                 {

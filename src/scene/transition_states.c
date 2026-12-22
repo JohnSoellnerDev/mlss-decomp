@@ -46,7 +46,7 @@ struct SlideSprite
 
 u32 obj_anim_fall_step(struct SlideSprite *title)
 {
-    s32 state = (s16)title->state;
+    s16 state = title->state;
 
     if (state != 1)
     {
@@ -1856,7 +1856,7 @@ void obj_release_all(struct DigitCounter *counter, u32 flags)
 s32 transition_states_obj_move_step(struct TransObj *obj, struct TileRing *view, u16 speed, u32 unused,
                                     u8 msg)
 {
-    s32 step;
+    s16 step;
 
     if (msg == TRANS_MSG_ENTER)
     {
@@ -1869,7 +1869,7 @@ s32 transition_states_obj_move_step(struct TransObj *obj, struct TileRing *view,
     obj_state_load_step(obj);
     obj_track_char_a(obj);
     obj->speedX = obj->speedX + obj->accelX;
-    step = (s16)speed;
+    step = speed;
     obj->speedY = step + obj->speedY;
     obj->pos.x += obj->speedX;
     obj->pos.y += obj->speedY;

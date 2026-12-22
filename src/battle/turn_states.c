@@ -370,16 +370,16 @@ void state_move(struct TaskNode *owner)
     switch (kind)
     {
     case 1:
-        popup_digit_spawn((s16)owner->x, body->baseX / 0x100, body->baseY / 0x100, signed_byte_e4(bro), kind);
+        popup_digit_spawn(owner->x, body->baseX / 0x100, body->baseY / 0x100, signed_byte_e4(bro), kind);
         break;
     case 2:
-        popup_digit_spawn((s16)owner->y, body->baseX / 0x100, body->baseY / 0x100, signed_byte_e4(bro), 1);
+        popup_digit_spawn(owner->y, body->baseX / 0x100, body->baseY / 0x100, signed_byte_e4(bro), 1);
         break;
     case 3:
-        popup_digit_spawn((s16)owner->x, body->baseX / 0x100 + 0xC, body->baseY / 0x100 + 4,
-                          signed_byte_e4(bro), 1);
-        popup_digit_spawn((s16)owner->y, body->baseX / 0x100 - 0xC, body->baseY / 0x100 - 4,
-                          signed_byte_e4(bro), 1);
+        popup_digit_spawn(owner->x, body->baseX / 0x100 + 0xC, body->baseY / 0x100 + 4, signed_byte_e4(bro),
+                          1);
+        popup_digit_spawn(owner->y, body->baseX / 0x100 - 0xC, body->baseY / 0x100 - 4, signed_byte_e4(bro),
+                          1);
         break;
     }
     if (owner->step & 1)
@@ -436,7 +436,7 @@ void state_update_bits(struct TaskNode *owner)
     struct ActorPart *battler;
 
     battler = gWorld->active;
-    if ((gWorld->ko.bits.state) != 1 || gWorld->brosFlags.bits.carrying ||
+    if (gWorld->ko.bits.state != 1 || gWorld->brosFlags.bits.carrying ||
         ((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_NO_TURN))
         owner->fn = state_camera;
     else
@@ -588,8 +588,8 @@ void state_message(struct TaskNode *owner)
     if (gWorld->displayFlags.bits.heroJumps)
         return;
     set_slot_value(gWorld->ko.bits.hero ? 3 : 0x15, -1);
-    sprite_set_action(&gWorld->fig[1 ^ gWorld->ko.bits.hero]->body, 2,
-                      (gWorld->ko.bits.hero) ? 0x2039 : 0x2068, 0);
+    sprite_set_action(&gWorld->fig[1 ^ gWorld->ko.bits.hero]->body, 2, gWorld->ko.bits.hero ? 0x2039 : 0x2068,
+                      0);
     gWorld->ko.bits.state = KO_CARRIED;
     owner->fn = state_fig_active_call;
 }
@@ -1173,7 +1173,7 @@ void hero_select_target(void)
     u32 animRow;
     u8 *flags110;
     u32 oldFlags;
-    s32 newFlags;
+    u32 newFlags;
     const struct Attack *attack;
 
     hero = gWorld->active;
@@ -1216,9 +1216,9 @@ void hero_select_target(void)
         newFlags |= animRow;
         *flags110 = newFlags;
         if (hero == gWorld->slots[HERO_SLOT_A])
-            attack = gAnim278 + (((u32)newFlags << 27) >> 27);
+            attack = gAnim278 + ((newFlags << 27) >> 27);
         else
-            attack = gAnim374 + (((u32)newFlags << 27) >> 27);
+            attack = gAnim374 + ((newFlags << 27) >> 27);
         hero->body.attack = attack;
         gWorld->targetMode = SIDE_ENEMY;
         set_slot_value(0x77, -1);

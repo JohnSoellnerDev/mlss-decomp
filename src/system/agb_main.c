@@ -345,7 +345,7 @@ void vblank_irq_callback(void)
     }
     else
     {
-        MEM_COPY((u8 *)gSys.oam[gSys.oamBank ^ gSys.oamSwap], (u8 *)OAM, 0x400);
+        MEM_COPY(gSys.oam[gSys.oamBank ^ gSys.oamSwap], (u8 *)OAM, 0x400);
     }
     flush_palette_blocks();
     dma_queue_drain();
@@ -738,7 +738,7 @@ void poll_keys(void)
     s32 turn;
     u8 prev;
 
-    keys = (gSys.keys[0].held & gSys.keyMask);
+    keys = gSys.keys[0].held & gSys.keyMask;
     dpad[0] = (keys >> 6) & 1;
     dpad[1] = (keys >> 4) & 1;
     dpad[2] = (keys >> 7) & 1;
@@ -1453,8 +1453,8 @@ void set_ramp0_target(u8 level, u8 period)
  * is non-zero), else 0. */
 u8 sound_is_playing(u32 kind)
 {
-    s32 trackMask = sound_player0_tracks_on_song(kind);
-    return ((-trackMask) | (u32)trackMask) >> 31;
+    u32 trackMask = sound_player0_tracks_on_song(kind);
+    return ((-trackMask) | trackMask) >> 31;
 }
 
 /* Stops every sound: queues the stop-all command for the sound driver (see queue_stop_all). */

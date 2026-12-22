@@ -843,8 +843,8 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
 
     if (obj->shadow != 0)
     {
-        x = (gOamEntryTemplateTable[obj->shadow - 1].dx + obj->screenX);
-        y = (obj->screenY - obj->screenZ + (s8)gOamEntryTemplateTable[obj->shadow - 1].dy);
+        x = gOamEntryTemplateTable[obj->shadow - 1].dx + obj->screenX;
+        y = obj->screenY - obj->screenZ + (s8)gOamEntryTemplateTable[obj->shadow - 1].dy;
         if (x >= -16 && x <= 256 && y >= -16 && y <= 0xB0)
         {
             if (obj->linkIndex >= 0)

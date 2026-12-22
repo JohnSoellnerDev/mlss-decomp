@@ -227,7 +227,7 @@ void actor_slide_left_to_target(struct Actor *obj)
  * start point (dx, dy, baseH, in 8.8 fixed point) and starts the motion; then waits for the part to finish. */
 void actor_wait_child_then_move(struct Actor *obj)
 {
-    if ((u32)obj->child->child == 0)
+    if (obj->child->child == 0)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->child->posX = 0x10000;

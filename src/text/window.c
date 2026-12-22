@@ -620,7 +620,7 @@ void window_anim_step(struct WindowAnim *win)
 struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *tag, u32 mode)
 {
     struct Task *child;
-    u8 *buf;
+    u16 *buf;
     u16 *map;
     vu16 *bg;
     u32 aligned;
@@ -647,15 +647,15 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *ta
     MEM_FILL(0, &menu->window, 8);
     buf = heap_alloc(0x8000, 1, gTagDecomp, 0);
     gRamDecompressRoutine(gSharedBg083a26d4, buf);
-    CpuFastCopy(buf, (void *)0x06000000, (u32)read_varlen_plus1(gSharedBg083a26d4));
+    CpuFastCopy(buf, (void *)0x06000000, read_varlen_plus1(gSharedBg083a26d4));
     gRamDecompressRoutine(gOptionsMenuSheet, buf);
-    CpuFastCopy(buf, (void *)0x06010000, (u32)read_varlen_plus1(gOptionsMenuSheet));
+    CpuFastCopy(buf, (void *)0x06010000, read_varlen_plus1(gOptionsMenuSheet));
     if (mode == 0)
     {
         u16 *row;
         s32 count;
         CpuFastCopy(gTextboxFrameTilemap, buf, 0x800);
-        for (row = ((u16 *)buf) + 0xA0, count = 4; count != 0; count--, row += 0x60)
+        for (row = buf + 0xA0, count = 4; count != 0; count--, row += 0x60)
         {
             u16 *a;
             u16 *b;
@@ -1214,7 +1214,7 @@ void load_tiles_and_voice(struct OptionsMenu *menu, u32 queue)
             text_printer_setup(menu->printer, menu->itemTiles, 0x20, 4, 0, 0, 1, 2, 5, 0);
         }
         /* x 0, y = item * 16 + 2; the string's 2-byte header is skipped */
-        text_set_string(menu->printer, 0, ((item << 4) + 2), gVoiceListTable[item][menu->lang] + 2);
+        text_set_string(menu->printer, 0, (item << 4) + 2, gVoiceListTable[item][menu->lang] + 2);
         item++;
         do
         {
@@ -1255,7 +1255,7 @@ void textbox_draw_rows(struct OptionsMenu *menu, s32 stage)
     u16 bottom_tile;
     u16 y_off;
     u32 margin;
-    u32 is_top;
+    u8 is_top;
     u16 *map_dst;
     u16 tile_num;
     s32 y;
@@ -1280,12 +1280,12 @@ void textbox_draw_rows(struct OptionsMenu *menu, s32 stage)
         bottom_tile = gBoxTileTable[lang * 6 + page * 2 + 1];
         y_off = 0x50 - height * 4;
         margin = ((u8)width & 1) ? 4 : 0;
-        is_top = (u8)(line ^ 1) & 1;
+        is_top = (line ^ 1) & 1;
         if (is_top)
         {
             text_printer_setup(menu->printer, menu->pageTiles + page * OPTION_PAGE_TILES, (s16)width, margin,
                                0, 0, 1, 2, 5, 0);
-            text_set_string(menu->printer, 0, (top_tile + y_off), top_text + 2);
+            text_set_string(menu->printer, 0, top_tile + y_off, top_text + 2);
             do
             {
                 struct TextPrinter *printer = menu->printer;
@@ -1308,7 +1308,7 @@ void textbox_draw_rows(struct OptionsMenu *menu, s32 stage)
         {
             text_printer_setup(menu->printer, menu->pageTiles + page * OPTION_PAGE_TILES, (s16)width, margin,
                                0, 0, 1, 2, 5, 0);
-            text_set_string(menu->printer, 0, (y_off + bottom_tile), bottom_text + 2);
+            text_set_string(menu->printer, 0, y_off + bottom_tile, bottom_text + 2);
             do
             {
                 struct TextPrinter *printer = menu->printer;
@@ -1341,7 +1341,7 @@ void textbox_setup_tiles(struct OptionsMenu *menu)
 {
     u32 lang;
     u16 yOffset;
-    u16 boxWidth;
+    s16 boxWidth;
     const u8 *margin;
     u16 y;
     u8 *text;
@@ -1358,8 +1358,8 @@ void textbox_setup_tiles(struct OptionsMenu *menu)
     margin = &gBoxStyleVoice[lang * 4];
     y = *(u16 *)(gBoxStyleVoice + yOffset);
     text = ((u8 **)(gText + 0x110EC0))[lang];
-    text_printer_setup(menu->printer, menu->pageTiles, (s16)boxWidth, *margin, 0, 0, 1, 2, 5, 3);
-    text_set_string(menu->printer, 0, (y + 1), text + 2);
+    text_printer_setup(menu->printer, menu->pageTiles, boxWidth, *margin, 0, 0, 1, 2, 5, 3);
+    text_set_string(menu->printer, 0, y + 1, text + 2);
     do
     {
         struct TextPrinter *printer = menu->printer;
@@ -1373,10 +1373,10 @@ void textbox_setup_tiles(struct OptionsMenu *menu)
     tile = 0xE001;
     for (row = 0; row < 16; row++)
     {
-        map += (0x1E - (s16)boxWidth) / 2;
-        for (col = 0; col < (s16)boxWidth; col++)
+        map += (0x1E - boxWidth) / 2;
+        for (col = 0; col < boxWidth; col++)
             *map++ = tile++;
-        map += (0x1E - (s16)boxWidth) / 2 + 2;
+        map += (0x1E - boxWidth) / 2 + 2;
     }
 }
 
@@ -1444,11 +1444,11 @@ void textbox_emit_oam(struct Task *task)
     {
         oam[0] = 0x4028;
         oam[1] = gOamStyleBytes[menu->lang] | 0x8000;
-        oam[2] = (((menu->lang) * 16) + 0x28) | 0xC00;
+        oam[2] = ((menu->lang * 16) + 0x28) | 0xC00;
         oam += 4;
         oam[0] = 0x4028;
         oam[1] = ((u16)(gOamStyleBytes[menu->lang] + 0x20)) | 0x8000;
-        oam[2] = (((menu->lang) * 16) + 0x30) | 0xC00;
+        oam[2] = ((menu->lang * 16) + 0x30) | 0xC00;
         oam += 4;
         for (i = 0; i < 3; i++, x += 0x18)
         {
@@ -1519,7 +1519,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     u32 trackSrc;
     u32 offset;
     u16 voiceId;
-    u16 boxW;
+    s16 boxW;
     u16 tile;
     s32 row;
     s32 x;
@@ -1597,8 +1597,8 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
         track[0] = 0xFF;
         track[1] = 0x35;
         CpuCopy16(((u8 *)trackSrc) + 2, track + 2, 0xFE);
-        text_printer_setup(screen->printer, screen->pageTiles + (channel * FORMAT_PAGE_TILES), (s16)boxW, 0,
-                           0, 0, 1, 2, 5, 3);
+        text_printer_setup(screen->printer, screen->pageTiles + (channel * FORMAT_PAGE_TILES), boxW, 0, 0, 0,
+                           1, 2, 5, 3);
         text_set_string(screen->printer, 0, voiceId, track);
         offset = channel * 0x800;
         next = channel + 1;
@@ -1615,13 +1615,13 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
         tile = 0xE001;
         for (row = 0; row < 16; row++)
         {
-            row8 += ((0x1E - (s16)boxW) / 2) * 2;
-            for (x = 0; x < (s16)boxW; x++)
+            row8 += ((0x1E - boxW) / 2) * 2;
+            for (x = 0; x < boxW; x++)
             {
                 *((u16 *)row8) = tile++;
                 row8 += 2;
             }
-            rowAdd = ((0x1E - (s16)boxW) / 2) * 2 + 4;
+            rowAdd = ((0x1E - boxW) / 2) * 2 + 4;
             row8 += rowAdd;
         }
     }
@@ -2065,14 +2065,14 @@ void textbox_place_rect(struct FormatScreen *screen, s32 width, s32 height)
  * bottom edge. */
 void textbox_place_anchor(struct OptionsMenu *menu, s32 w, s32 h)
 {
-    u32 left;
-    u32 top;
+    u8 left;
+    u8 top;
 
-    left = (u8)(0xF - w / 2);
-    top = (u8)(0xA - h / 2);
+    left = 0xF - w / 2;
+    top = 0xA - h / 2;
     window_place(&menu->window, menu->windowMap, left, top, (u8)w, (u8)h, 0xC800);
-    menu->promptX = ((left << 3) + (w << 2) - 0x10);
-    menu->promptY = (((top + h) << 3) - 0x16);
+    menu->promptX = (left << 3) + (w << 2) - 0x10;
+    menu->promptY = ((top + h) << 3) - 0x16;
 }
 
 /* Frees the options menu. */

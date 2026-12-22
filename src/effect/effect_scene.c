@@ -75,9 +75,9 @@ void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s16 mapW, s16
 
     ring->srcMap = (u16 *)packedMap;
     pMapBuf = &ring->mapBuf;
-    *pMapBuf = heap_alloc((s16)mapH * (s16)mapW * 2, 1, gTileBufferTag, 0);
+    *pMapBuf = heap_alloc(mapH * mapW * 2, 1, gTileBufferTag, 0);
     pColTable = &ring->surfaces;
-    *pColTable = heap_alloc((s16)mapW * 4, 1, gTileBufferTag, 0);
+    *pColTable = heap_alloc(mapW * 4, 1, gTileBufferTag, 0);
     gRamDecompressRoutine(packedMap, ring->mapBuf);
     ring->srcMap = ring->mapBuf;
     ring->vramDest = vramDest;
@@ -456,39 +456,39 @@ s16 view_coord(struct TileRing *obj, s32 pos)
     {
         s32 top = SURFACE_ROW(surface) * 8;
 
-        return (top + x % 8);
+        return top + x % 8;
     }
     case SURFACE_SLOPE_FLIPPED: /* 8 to 1 */
     {
         s32 top = SURFACE_ROW(surface) * 8 + 8;
 
-        return (top - x % 8);
+        return top - x % 8;
     }
     case SURFACE_SLOPE2_B_FLIPPED: /* 8 to 5 */
     {
         s32 top = SURFACE_ROW(surface) * 8;
         s32 rise = x % 8 / 2 - 8;
 
-        return (top - rise);
+        return top - rise;
     }
     case SURFACE_SLOPE2_A_FLIPPED: /* 4 to 1 */
     {
         s32 top = SURFACE_ROW(surface) * 8 + 4;
 
-        return (top - x % 8 / 2);
+        return top - x % 8 / 2;
     }
     case SURFACE_SLOPE2_A: /* 0 to 3 */
     {
         s32 top = SURFACE_ROW(surface) * 8;
 
-        return (top + x % 8 / 2);
+        return top + x % 8 / 2;
     }
     case SURFACE_SLOPE2_B: /* 4 to 7 */
     {
         s32 top = SURFACE_ROW(surface) * 8;
         s32 drop = x % 8 / 2 + 4;
 
-        return (top + drop);
+        return top + drop;
     }
     }
     return SURFACE_ROW(surface) * 8;
@@ -528,39 +528,39 @@ s16 scan_special_run(struct TileRing *obj, s32 xpos, s32 ypos)
     {
         s32 top = SURFACE_ROW(surface) * 8;
 
-        return (top + x % 8);
+        return top + x % 8;
     }
     case SURFACE_SLOPE_FLIPPED: /* 8 to 1 */
     {
         s32 top = SURFACE_ROW(surface) * 8 + 8;
 
-        return (top - x % 8);
+        return top - x % 8;
     }
     case SURFACE_SLOPE2_B_FLIPPED: /* 8 to 5 */
     {
         s32 top = SURFACE_ROW(surface) * 8;
         s32 rise = x % 8 / 2 - 8;
 
-        return (top - rise);
+        return top - rise;
     }
     case SURFACE_SLOPE2_A_FLIPPED: /* 4 to 1 */
     {
         s32 top = SURFACE_ROW(surface) * 8 + 4;
 
-        return (top - x % 8 / 2);
+        return top - x % 8 / 2;
     }
     case SURFACE_SLOPE2_A: /* 0 to 3 */
     {
         s32 top = SURFACE_ROW(surface) * 8;
 
-        return (top + x % 8 / 2);
+        return top + x % 8 / 2;
     }
     case SURFACE_SLOPE2_B: /* 4 to 7 */
     {
         s32 top = SURFACE_ROW(surface) * 8;
         s32 drop = x % 8 / 2 + 4;
 
-        return (top + drop);
+        return top + drop;
     }
     }
     return SURFACE_ROW(surface) * 8;
@@ -597,12 +597,12 @@ s32 tile_step_by_mode(struct TileRing *obj, s32 pos)
  * are projected with view_coord, and arc_tan2 turns their offset and the horizontal span (y - x) into an angle. */
 s32 view_angle(struct TileRing *obj, s32 x, s32 y)
 {
-    u16 rowX = view_coord(obj, x);
+    s16 rowX = view_coord(obj, x);
     s16 rowY = view_coord(obj, y);
     s32 dx = ((y - x) << 8) >> 16;
-    s32 dy = rowY - (s16)rowX;
+    s16 dy = rowY - rowX;
 
-    return (arc_tan2(dx, (s16)dy) << 16) >> 24;
+    return (arc_tan2(dx, dy) << 16) >> 24;
 }
 
 /* Fills the per-column surface table (surfaces) with obj_classify_row's entry

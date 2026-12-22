@@ -313,7 +313,7 @@ void slot_tile_upload_draw_obj_tiles(struct TextHolder *holder, struct TextSlot 
                       (slot->width + 1) * ((slot->height + 1) << 2) << 3, 0x20, 0);
     printed = slot;
     printed->printer.x = 0;
-    yInTile = (printed->y % 8);
+    yInTile = printed->y % 8;
     printed->printer.y = yInTile + 9 + (printed->height - 4 <= 5 ? gHeightTable[printed->height - 4] : 3);
     printed->printer.inLine = 0;
     printed->printer.text++;
@@ -341,7 +341,7 @@ void *init_slot_table(struct SlotTable *table)
     int next;
     u32 slotMask;
     u16 count;
-    u32 v;
+    s32 v;
     struct Sprite *obj;
 
     entry = (table->entries = heap_alloc_raw(1, 0x40, gTagSlots));
@@ -360,7 +360,7 @@ void *init_slot_table(struct SlotTable *table)
         v = next;
         entry++;
         count = v >> 16;
-    } while ((s32)v > 0);
+    } while (v > 0);
     return table;
 }
 
@@ -1216,7 +1216,7 @@ u16 angle_of_vector16(s32 x, s32 y)
     {
         absY = -absY;
     }
-    return (arc_tan2((s16)absX, (s16)absY) + 0x5000);
+    return arc_tan2((s16)absX, (s16)absY) + 0x5000;
 }
 
 /* Sets bit `bitIndex` in one of party member `slot`'s bit fields: `field` 0 is the 6-bit field in its
@@ -1755,7 +1755,7 @@ u32 update_obj_counters(void *unused0, void *unused1, u32 *cmd)
     u32 op;
     s16 n;
     s32 sum;
-    u16 value;
+    s16 value;
 
     if ((*cmd & 2) == 0)
     {
@@ -1771,14 +1771,14 @@ u32 update_obj_counters(void *unused0, void *unused1, u32 *cmd)
             {
             case 0:
                 amount = *cmd;
-                sum = (s16)value + amount;
+                sum = value + amount;
                 value = sum;
                 if ((s16)sum > hero->maxHp)
                     value = hero->maxHp;
                 break;
             case 1:
                 amount = *cmd;
-                sum = (s16)value - amount;
+                sum = value - amount;
                 value = sum;
                 if ((s16)sum <= 0)
                     value = 1;
@@ -1793,14 +1793,14 @@ u32 update_obj_counters(void *unused0, void *unused1, u32 *cmd)
             {
             case 0:
                 amount = *cmd;
-                sum = (s16)value + amount;
+                sum = value + amount;
                 value = sum;
                 if ((s16)sum > hero->maxBp)
                     value = hero->maxBp;
                 break;
             case 1:
                 amount = *cmd;
-                sum = (s16)value - amount;
+                sum = value - amount;
                 value = sum;
                 if ((s16)sum < 0)
                     value = 0;

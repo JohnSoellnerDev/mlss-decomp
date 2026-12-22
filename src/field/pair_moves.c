@@ -74,7 +74,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
     sub->state = 4;
     obj_set_id(sub, 0x1044);
     sub->sprite->flags.bits.mode = 1;
-    sub->sprite->animSpeed = obj->animSpeed << (obj->fastMoves);
+    sub->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->inAction = 1;
     set_slot_value(0x38, -1);
     if (obj->fastMoves)
@@ -97,7 +97,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
         if (dropGiven)
         {
             set_flag(gSaveData->roomFlags, NULL, block->half4 + 0x1360, 1);
-            if (!(block->solid))
+            if (!block->solid)
             {
                 struct MapTile *tile = tile_ptr_at(obj->map, block->tileX, block->tileY);
                 layer3_entries_by_group(obj->map, tile->layers);
@@ -141,8 +141,8 @@ void pair_b_jump_onto_a_40(struct Room *obj)
     u32 gravity;
 
     update_pair_facing(obj, 1, 1);
-    obj->pixX = (obj->subB)->posX / 0x100;
-    obj->pixY = (obj->subB)->posY / 0x100;
+    obj->pixX = obj->subB->posX / 0x100;
+    obj->pixY = obj->subB->posY / 0x100;
     subB = obj->subB;
     obj->subA->action = 0x40;
     subB->action = 0x40;
@@ -153,11 +153,11 @@ void pair_b_jump_onto_a_40(struct Room *obj)
     obj->subA->u.bro.joined = 1;
     subB3->u.bro.joined = 1;
     jumper = obj->subB;
-    jumpHeight = ((obj->subA)->posZ - jumper->posZ) / 0x100 + 20;
-    gravity = PAIR_JUMP_GRAVITY >> (obj->underwater);
+    jumpHeight = (obj->subA->posZ - jumper->posZ) / 0x100 + 20;
+    gravity = PAIR_JUMP_GRAVITY >> obj->underwater;
     motion_obj_set_move_target(jumper, jumpHeight, gravity, obj->move100);
-    contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, (obj->subA)->posX / 0x100,
-                            (obj->subA)->posY / 0x100, 0, (obj->underwater) ? 18 : 12);
+    contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
+                            obj->underwater ? 18 : 12);
     obj->inAction = 1;
     set_slot_value(0x2B, -1);
 }
@@ -183,7 +183,7 @@ void pair_state_step(struct Room *obj)
 
         slot = &obj->subB;
         motion_obj_step_motion(*slot);
-        if (!(obj->noCombos))
+        if (!obj->noCombos)
         {
             struct FieldObj *jumper = *slot;
 
@@ -240,7 +240,7 @@ void pair_state_step(struct Room *obj)
         subB = *slotB;
         slotA = &obj->subA;
         subA = *slotA;
-        move = obj->move100 >> (obj->underwater);
+        move = obj->move100 >> obj->underwater;
         subA->moveSpeed = move;
         subB->moveSpeed = move;
         subA->walkSpeed = move;
@@ -248,7 +248,7 @@ void pair_state_step(struct Room *obj)
         (*slotB)->shadowOnGround = 0;
         (*slotA)->sprite->scaleY = 0x100;
         (*slotB)->followsFloor = 0;
-        if (!(obj->noCombos))
+        if (!obj->noCombos)
             contacts_obj_start_move(*slotB, MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100, (*slotA)->posY / 0x100,
                                     (*slotA)->posZ / 0x100, obj->move100);
         subB2 = obj->subB;
@@ -304,7 +304,7 @@ void pair_state_step(struct Room *obj)
             obj->inAction = 0;
             subB4 = *slotB;
             subA4 = *slotA;
-            move = 0x100 >> (obj->underwater);
+            move = 0x100 >> obj->underwater;
             subA4->moveSpeed = move;
             subB4->moveSpeed = move;
             subA4->walkSpeed = move;
@@ -398,13 +398,13 @@ void pair_state_step(struct Room *obj)
             stuck = obj_flags_2b5_07_set(*slotB);
             if (stuck != 0)
                 break;
-            motion_obj_set_move_target(*slotB, 0x14, PAIR_JUMP_GRAVITY >> (obj->underwater), obj->move100);
+            motion_obj_set_move_target(*slotB, 0x14, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
             contacts_obj_start_move(*slotB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
-                                    (obj->underwater) ? 18 : 12);
+                                    obj->underwater ? 18 : 12);
             slotA = &obj->subA;
             (*slotA)->spriteOfsY = 0;
-            (obj->subB)->shadowKind = 1;
-            (obj->subB)->state = 2;
+            obj->subB->shadowKind = 1;
+            obj->subB->state = 2;
             subB = obj->subB;
             subA = *slotA;
             subA->action = 0x44;
@@ -457,7 +457,7 @@ void pair_state_step(struct Room *obj)
             obj_finish_move_step(*slotB);
             subB4 = *slotB;
             subA4 = *slotA;
-            move = 0x100 >> (obj->underwater);
+            move = 0x100 >> obj->underwater;
             subA4->moveSpeed = move;
             subB4->moveSpeed = move;
             subA4->walkSpeed = move;
@@ -536,7 +536,7 @@ void pair_part_start_move(struct Room *pair, struct FieldObj *part)
     obj_set_id(part, 0x1002);
     motion_obj_set_move_target(part, 0x18, 0x75, pair->move100);
     obj_setup_aux_1045(part);
-    part->u.bro.attached->animSpeed = pair->animSpeed << (pair->fastMoves);
+    part->u.bro.attached->animSpeed = pair->animSpeed << pair->fastMoves;
     pair->inAction = 1;
     set_slot_value(0x46, -1);
 }
@@ -571,12 +571,12 @@ void set_sub_pair_state_49(struct Room *obj)
     subB3 = obj->subB;
     obj->subA->u.bro.joined = 1;
     subB3->u.bro.joined = 1;
-    (obj->subB)->airborne = 1;
-    (obj->subB)->state = 4;
-    obj_set_id((obj->subB), 0x1025);
-    (obj->subB)->sprite->flags.bits.mode = 1;
-    (obj->subB)->shadowOnGround = 1;
-    (obj->subB)->sprite->animSpeed = obj->animSpeed << (obj->fastMoves);
+    obj->subB->airborne = 1;
+    obj->subB->state = 4;
+    obj_set_id(obj->subB, 0x1025);
+    obj->subB->sprite->flags.bits.mode = 1;
+    obj->subB->shadowOnGround = 1;
+    obj->subB->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->inAction = 1;
     set_slot_value(0x3C, -1);
 }
@@ -600,12 +600,12 @@ void pair_b_jump_onto_a_51(struct Room *obj)
     update_pair_facing(obj, 1, 1);
     obj_set_id(obj->subA, 0x1045);
     obj->orderSwitched = 0;
-    obj->pixX = (obj->subB)->posX / 0x100;
-    obj->pixY = (obj->subB)->posY / 0x100;
-    obj->relX = obj->pixX - (obj->subA)->posX / 0x100;
-    obj->relY = obj->pixY - (obj->subA)->posY / 0x100;
-    framesB = (obj->subB)->u.bro.slot;
-    framesA = (obj->subA)->u.bro.slot;
+    obj->pixX = obj->subB->posX / 0x100;
+    obj->pixY = obj->subB->posY / 0x100;
+    obj->relX = obj->pixX - obj->subA->posX / 0x100;
+    obj->relY = obj->pixY - obj->subA->posY / 0x100;
+    framesB = obj->subB->u.bro.slot;
+    framesA = obj->subA->u.bro.slot;
     framesA->actionSet = 10;
     framesB->actionSet = 10;
     subB = obj->subB;
@@ -618,11 +618,11 @@ void pair_b_jump_onto_a_51(struct Room *obj)
     obj->subA->u.bro.joined = 1;
     subB3->u.bro.joined = 1;
     jumper = obj->subB;
-    jumpHeight = ((obj->subA)->posZ - jumper->posZ) / 0x100 + 26;
-    gravity = PAIR_JUMP_GRAVITY >> (obj->underwater);
+    jumpHeight = (obj->subA->posZ - jumper->posZ) / 0x100 + 26;
+    gravity = PAIR_JUMP_GRAVITY >> obj->underwater;
     motion_obj_set_move_target(jumper, jumpHeight, gravity, obj->move100);
-    contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, (obj->subA)->posX / 0x100,
-                            (obj->subA)->posY / 0x100, 0, (obj->underwater) ? 16 : 10);
+    contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
+                            obj->underwater ? 16 : 10);
     obj->inAction = 1;
     set_slot_value(0x2B, -1);
 }
@@ -647,7 +647,7 @@ void pair_state_a_49_4c(struct Room *obj)
         motion_obj_step_motion(obj->subB);
         if (obj->fastMoves)
             motion_obj_step_motion(obj->subB);
-        if (!(obj->noCombos))
+        if (!obj->noCombos)
         {
             struct FieldObj *jumper = obj->subB;
 
@@ -702,7 +702,7 @@ void pair_state_a_49_4c(struct Room *obj)
         subB->moveSpeed = obj->move100;
         subA->walkSpeed = obj->move100;
         subB->walkSpeed = obj->move100;
-        if (!(obj->noCombos))
+        if (!obj->noCombos)
             contacts_obj_start_move(*slotB, MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100, (*slotA)->posY / 0x100,
                                     (*slotA)->posZ / 0x100, obj->move100);
         subB2 = obj->subB;
@@ -713,7 +713,7 @@ void pair_state_a_49_4c(struct Room *obj)
     }
     case 0x4B:
     {
-        if ((overlaps_entry_lists(obj, obj->subB) == 0 && (obj->subB)->zOffset == 0) ||
+        if ((overlaps_entry_lists(obj, obj->subB) == 0 && obj->subB->zOffset == 0) ||
             obj_flags_2b5_07_set(obj->subB) == 0)
         {
             struct FieldObj **slotA;
@@ -789,12 +789,11 @@ void pair_b_hop_off_a_56(struct Room *obj)
 {
     struct FieldObj *jumper = obj->subB;
     struct FieldObj *subB;
-    u32 gravity = PAIR_JUMP_GRAVITY >> (obj->underwater);
+    u32 gravity = PAIR_JUMP_GRAVITY >> obj->underwater;
     motion_obj_set_move_target(jumper, 4, gravity, obj->move100);
-    contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 1, obj->relX, obj->relY, 0,
-                            (obj->underwater) ? 16 : 10);
-    (obj->subA)->spriteOfsY = 0;
-    (obj->subB)->hasShadow = 1;
+    contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 1, obj->relX, obj->relY, 0, obj->underwater ? 16 : 10);
+    obj->subA->spriteOfsY = 0;
+    obj->subB->hasShadow = 1;
     subB = obj->subB;
     obj->subA->action = 0x56;
     subB->action = 0x56;
@@ -862,9 +861,9 @@ void pair_b_state_step(struct Room *obj)
         u32 record;
 
         slotB2 = &obj->subB;
-        if (find_obj_contact((*slotB2), 0, obj->entries, obj->entryCount) == 0)
+        if (find_obj_contact(*slotB2, 0, obj->entries, obj->entryCount) == 0)
         {
-            if (probe_obj_cells((*slotB2), 0) != 0)
+            if (probe_obj_cells(*slotB2, 0) != 0)
                 (*slotB2)->action = ((*slotB2)->sprite->frame == 3) ? 6 : 7;
         }
         else
@@ -965,8 +964,7 @@ void pair_b_state_step(struct Room *obj)
         subB = *slotB;
         if (!subB->sprite->flags.bits.animDone)
             break;
-        if (find_obj_contact(subB, 1, obj->entries, obj->entryCount) != 0 ||
-            probe_obj_cells((*slotB), 1) != 0)
+        if (find_obj_contact(subB, 1, obj->entries, obj->entryCount) != 0 || probe_obj_cells(*slotB, 1) != 0)
             (*slotB)->u.bro.counter = 5;
         else
             (*slotB)->u.bro.counter = 0x28;
@@ -1113,7 +1111,7 @@ void pair_b_state_step(struct Room *obj)
             struct FieldObj *subB2;
             struct FieldObj *subB3;
 
-            if (!(obj->orderSwitched))
+            if (!obj->orderSwitched)
             {
                 if (obj_compare_depth(obj->subB, obj->subA) != 0)
                 {
@@ -1130,8 +1128,8 @@ void pair_b_state_step(struct Room *obj)
                 break;
             obj_finish_move_step(part);
             obj_reset_move_state(obj->subB);
-            framesB = (obj->subB)->u.bro.slot;
-            framesA = (obj->subA)->u.bro.slot;
+            framesB = obj->subB->u.bro.slot;
+            framesA = obj->subA->u.bro.slot;
             framesA->actionSet = 9;
             framesB->actionSet = 9;
             subB1 = obj->subB;
@@ -1144,7 +1142,7 @@ void pair_b_state_step(struct Room *obj)
             subB3 = obj->subB;
             obj->subA->u.bro.busy = 0;
             subB3->u.bro.busy = 0;
-            (obj->subB)->state = 3;
+            obj->subB->state = 3;
             obj_set_id(obj->subA, 0x1046);
             obj->inAction = 0;
             pair_turn_and_sample(obj, 0);

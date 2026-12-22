@@ -50,7 +50,7 @@ void sprite_update_cd0(struct Sprite *obj)
                 obj->flags13.bits.palReady = 0;
             else
             {
-                obj->flags13.bits.palReady = (gSys.oamSwap + 1);
+                obj->flags13.bits.palReady = gSys.oamSwap + 1;
             }
         }
     }
@@ -394,7 +394,7 @@ struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
     u32 entryWord;
     u32 recIndex;
     u32 dataIndex;
-    u32 minTiles;
+    s32 minTiles;
     u8 bank8;
     u8 *rec;
     u8 *dataTbl;
@@ -418,7 +418,7 @@ struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
         {
             minTiles = (rec[4] | ((rec[5] & 1) << 8)) + 1;
             tiles = read_varlen_plus1(src) >> 5;
-            if (tiles < (s32)minTiles)
+            if (tiles < minTiles)
                 tiles = minTiles;
         }
         // 32 bytes per 4bpp tile.
@@ -804,7 +804,7 @@ void *alloc_list_entry(s32 kind, u32 payloadSize, u8 sub, u16 id)
     struct BlockRec *freeBlk;
     struct BlockRec *nextBlk;
     u8 *payload;
-    u32 blockSize;
+    s32 blockSize;
 
     payloadSize += 0xF;
     payloadSize &= ~0xF;
@@ -812,7 +812,7 @@ void *alloc_list_entry(s32 kind, u32 payloadSize, u8 sub, u16 id)
     do
     {
         blockSize = block->size;
-        if (block->kind == 0 && (s32)blockSize >= (s32)payloadSize)
+        if (block->kind == 0 && blockSize >= (s32)payloadSize)
         {
             if (blockSize >= payloadSize + 0x10)
             {

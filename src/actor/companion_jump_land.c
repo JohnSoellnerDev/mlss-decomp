@@ -310,7 +310,7 @@ void start_pair_motion(struct Actor *body)
         sprite_set_action(child, 1, 0, 0);
         child->sprite->flags.bits.mode = 0;
         body->state = countdown_then_next_state;
-        body->timer = gPairCountTable[(s16)body->dh];
+        body->timer = gPairCountTable[body->dh];
         countdown_then_next_state(body);
     }
 }

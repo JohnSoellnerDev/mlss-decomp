@@ -49,8 +49,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
     s32 bestAY;
     s32 bestCX;
     s32 bestCY;
-    s32 kindA;
-    s32 kindC;
+    u8 kindA;
+    u8 kindC;
     s32 topTgt;
     s32 topTgtExt;
     s32 topCur;
@@ -442,7 +442,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                     else if (bestTile->blockShape == 6)
                     {
                         tile_query(obj->map, obj->posX - (obj->floorBoxWidth >> 1), obj->posY, &outA, &outB,
-                                   &outC, (u8)kindC, (u8)(obj->stoppedByTiles != 0));
+                                   &outC, kindC, (u8)(obj->stoppedByTiles != 0));
                         bestC = outC;
                     }
                     break;
@@ -574,7 +574,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                     else if (bestATile->floorSlope == 6)
                     {
                         tile_query(obj->map, obj->posX - (obj->floorBoxWidth >> 1), obj->posY, &outA, &outB,
-                                   &outC, (u8)kindA, (u8)(obj->stoppedByTiles != 0));
+                                   &outC, kindA, (u8)(obj->stoppedByTiles != 0));
                         bestA = outA;
                     }
                     break;

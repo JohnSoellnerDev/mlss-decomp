@@ -89,7 +89,7 @@ void hero_b_begin_step_16(struct Actor *body)
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
-    if ((s32)body_a->state == 0)
+    if (body_a->state == 0)
     {
         if (ACTOR_ACTIVE(body_b))
         {

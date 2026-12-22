@@ -80,7 +80,7 @@ void slide_in_step(struct Actor *obj)
     s32 camY;
     s32 camH;
 
-    if ((s16)obj->sprite->scaleX <= 0x13F)
+    if (obj->sprite->scaleX <= 0x13F)
     {
         obj->sprite->scaleX += 0xC;
         obj->sprite->scaleY += 0xC;
@@ -411,7 +411,7 @@ void map_obj_orbit_out(struct Actor *obj)
 void map_obj_aim_down(struct Actor *obj)
 {
     s32 toX;
-    s32 toY;
+    s16 toY;
 
     obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
@@ -424,7 +424,7 @@ void map_obj_aim_down(struct Actor *obj)
     {
         obj->state = map_obj_orbit_wait;
         toX = (s16)((0 - obj->targetX) / 0x100);
-        toY = (s16)((0xF000 - obj->targetY) / 0x100);
+        toY = (0xF000 - obj->targetY) / 0x100;
         {
             obj->work.coil.angle = (arc_tan2(toX, toY) << 16) >> 24;
         }

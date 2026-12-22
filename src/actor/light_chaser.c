@@ -89,7 +89,7 @@ u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity
     {
         s32 t;
 
-        obj->pos.y += (s16)obj->speedY;
+        obj->pos.y += obj->speedY;
         t = (s16)gravity + obj->accelY;
         obj->speedY += t;
         obj->accelY = 0;
@@ -107,7 +107,7 @@ u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity
         {
             obj->sprite->scaleX -= 4;
             obj->sprite->scaleY -= 4;
-            if ((s16)obj->sprite->scaleX <= 0x20)
+            if (obj->sprite->scaleX <= 0x20)
             {
                 obj->u.chaser.puff->x = obj->sprite->x;
                 obj->u.chaser.puff->y = obj->sprite->y;
@@ -137,9 +137,9 @@ u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity
         }
         if (hitboxes_overlap(obj, gGamePtr->heroA) != 0)
         {
-            OBJ_CALL(gGamePtr->heroA, update, ground, (s16)gravity, scroll, TRANS_MSG_HURT);
+            OBJ_CALL(gGamePtr->heroA, update, ground, gravity, scroll, TRANS_MSG_HURT);
         }
-        if ((s16)obj->sprite->scaleX > 0xFF)
+        if (obj->sprite->scaleX > 0xFF)
         {
             /* full size: move half a pixel a frame towards hero A */
             obj->sprite->scaleX = 0x100;
@@ -152,7 +152,7 @@ u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity
             obj->speedX = dx;
             obj->speedY = dy;
             obj->pos.x += obj->speedX;
-            t = obj->pos.y + (s16)obj->speedY;
+            t = obj->pos.y + obj->speedY;
             obj->pos.y = t;
             obj->pos.y = t + (gSineTable[obj->u.chaser.phase & 0xFF] / 0x40 << 1);
             obj->u.chaser.phase += 2;

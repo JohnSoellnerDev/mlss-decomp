@@ -803,7 +803,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
     }
 
     /* L and R: the previous or next place */
-    if ((obj->keySettings->pressed & 0x200))
+    if (obj->keySettings->pressed & 0x200)
     {
         if (obj->itemList == 1)
             obj_release_slots(obj->item);
@@ -926,7 +926,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                     set_slot_value(0x50, -1);
                 }
             }
-            else if ((obj->keySettings->pressed & 2))
+            else if (obj->keySettings->pressed & 2)
             {
                 obj->gearList = obj->gearList & 0x7F;
                 REG_BUF_BG1CNT = ((obj->bgBase[6] >> 11) << 8) | 2;
@@ -990,7 +990,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
             }
             else
             {
-                if ((obj->keySettings->fired & 0x40))
+                if (obj->keySettings->fired & 0x40)
                 {
                     u8 before = obj->gearList;
                     if (menu_flag(0x220))

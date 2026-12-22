@@ -1153,7 +1153,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
 void fx_script_step(struct EffectTask *fx)
 {
     s16 *args;
-    u32 op;
+    u16 op;
 
     for (;;)
     {
@@ -1182,7 +1182,7 @@ void fx_script_step(struct EffectTask *fx)
             break;
         }
         args = fx->script;
-        op = (u16)*args++;
+        op = *args++;
         switch (op)
         {
         case FX_OP_OWNER_DONE:
@@ -1316,7 +1316,7 @@ void fx_spawn_list_step(struct EffectTask *fx)
     while (fx->timer == 0)
     {
         s16 *rec = fx->script;
-        u32 type = (u16)rec[0];
+        u16 type = rec[0];
 
         if (type == 0xFFFD)
         {
@@ -1623,8 +1623,8 @@ void effect_obj_frame(struct EffectTask *task)
 {
     u16 *oam;
     u16 *script;
-    u32 kind;
-    u32 mode;
+    s16 kind;
+    s16 mode;
     s32 pos[3];
     s32 ret;
     struct SpriteNode *node;
@@ -1636,7 +1636,7 @@ void effect_obj_frame(struct EffectTask *task)
     s16 duration;
 
     oam = gSys.oamCur;
-    script = (u16 *)task->script;
+    script = task->script;
     kind = script[0];
     duration = ((struct NodeEffectScript *)script)->duration;
     if (duration != 0 && duration < ++task->frame)
@@ -1699,7 +1699,7 @@ void effect_obj_frame(struct EffectTask *task)
         if (node->life != 0)
         {
             prev = node;
-            gNodeUpdateFns[(s16)kind](node, script, task);
+            gNodeUpdateFns[kind](node, script, task);
             depth = node->z + 0x8000;
         }
         else
@@ -1719,10 +1719,10 @@ void effect_obj_frame(struct EffectTask *task)
             continue;
         x = node->x;
         y = node->y;
-        if ((s16)mode != 0)
+        if (mode != 0)
         {
             x = DIV(x << 8, depth) + pos[0];
-            if ((s16)mode == 0x40)
+            if (mode == 0x40)
                 y = DIV(y << 8, depth) + pos[1];
             else
                 y = DIV((y + 0x3000) << 8, depth) + pos[1] - 0x60;
@@ -1737,7 +1737,7 @@ void effect_obj_frame(struct EffectTask *task)
             oam[0] = y & 0xFF;
             oam[1] = x & 0x1FF;
             oam[2] = 0xF340;
-            if ((s16)mode != 0)
+            if (mode != 0)
             {
                 if (depth > 0x15555)
                     oam[2] += 7;
@@ -1858,7 +1858,7 @@ void enter_special_mode(u32 mode)
         REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
         REG_BUF_WIN0H = 0;
         set_irq_callback(2, reset_display_step);
-        MEM_FILL(0, (u8 *)gWorkBuf->lines.windows, 4);
+        MEM_FILL(0, gWorkBuf->lines.windows, 4);
         *(u32 *)0x06007FFC = 0xEEEEEEEE;
         *(u32 *)0x06007FF8 = 0xEEEEEEEE;
         *(u32 *)0x06007FF4 = 0xEEEEEEEE;
@@ -2114,7 +2114,7 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
     s32 dy;
     s32 step;
     s32 err;
-    u32 v;
+    u8 v;
     u32 old;
     u8 left;
 
@@ -2194,7 +2194,7 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
                 if (x0 < 0)
                     v = 0;
                 else if (x0 < 0xF0)
-                    v = (u8)x0;
+                    v = x0;
                 else
                     v = 0xF0;
                 old = out[0];
@@ -2463,7 +2463,7 @@ void copy_bg_block_flipped(struct TaskNode *task)
 {
     s32 i;
     u32 tile = gWorld->effectState.picture;
-    u32 *src = (u32 *)picture_entry(gTileHalfTable[tile + 1]);
+    u32 *src = picture_entry(gTileHalfTable[tile + 1]);
     u32 *dst = (u32 *)0x0600F000;
 
     for (i = 0; i < 0x200; i++)
@@ -2696,7 +2696,7 @@ void move_record_by_table(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
  * sprite, keeps it in obj->owner, and hands obj to release_or_update_rec, which it runs at once. */
 void start_obj_from_stream(struct EffectTask *task)
 {
-    struct Sprite *sprite = spawn_obj_by_id(task->script[0], (s16)task->script[1], 2, 1);
+    struct Sprite *sprite = spawn_obj_by_id(task->script[0], task->script[1], 2, 1);
 
     sprite_entry_update(sprite);
     task->u.sprite = sprite;
@@ -3760,7 +3760,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
     bgcnt = ((u16 *)&REG_BUF_BG0CNT)[layer];
     {
-        s32 scrollX = ((u16 *)&REG_BUF_BG0HOFS)[layer * 2] + 4;
+        s32 scrollX = (&REG_BUF_BG0HOFS)[layer * 2] + 4;
         s32 px = x + scrollX;
 
         /* Rounds toward zero like a division by 8. */
@@ -3769,7 +3769,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
         col = px >> 3;
     }
     {
-        s32 scrollY = ((u16 *)&REG_BUF_BG0VOFS)[layer * 2] + 4;
+        s32 scrollY = (&REG_BUF_BG0VOFS)[layer * 2] + 4;
 
         row = (y + scrollY) / 8;
     }
@@ -4708,7 +4708,7 @@ void clip_edges_to_lines(struct Vec2 *pts, s32 count)
     s32 step;
     u8 *p;
     u32 old;
-    u32 v;
+    u8 v;
 
     line = gWindowLineTable + ((gWindowLineBank * 5) << 7);
     MEM_FILL(0xFFFFFFFF, line, 0x280);
@@ -4777,7 +4777,7 @@ void clip_edges_to_lines(struct Vec2 *pts, s32 count)
                 if (x < 0)
                     v = 0;
                 else if (x < 240)
-                    v = (u8)x;
+                    v = x;
                 else
                     v = 240;
                 old = *p;
@@ -4858,7 +4858,7 @@ u8 start_window_buffer(s32 dmaChannel, u32 layers)
         REG_BUF_WIN1V = 0xA0;
         gWindowLineTable = heap_alloc_raw(1, 0xA0 << 3, gWindowBufTag);
         gWindowLineBank = 0;
-        gPrevVBlankCallback = (void *)gSys.irqCallback;
+        gPrevVBlankCallback = gSys.irqCallback;
         set_irq_callback(2, start_dma_window);
         if (dmaChannel > 3)
         {

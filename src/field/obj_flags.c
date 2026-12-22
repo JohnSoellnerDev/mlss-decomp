@@ -208,7 +208,7 @@ void obj_clear_flags_2b5_30(struct FieldObj *obj)
 u8 obj_flags_2b6_30_set(struct FieldObj *obj)
 {
     u32 v = MOVE_BYTE(obj, 1) & 0x30;
-    s32 r = (u8)v;
+    u8 r = v;
 
     while (v != 0)
     {
@@ -222,7 +222,7 @@ u8 obj_flags_2b6_30_set(struct FieldObj *obj)
 s32 obj_flags_2b6_0c_set(struct FieldObj *obj)
 {
     u32 modeBits = MOVE_BYTE(obj, 1) & 0xC;
-    s32 result = (u8)modeBits;
+    u8 result = modeBits;
 
     while (modeBits != 0)
     {
@@ -236,7 +236,7 @@ s32 obj_flags_2b6_0c_set(struct FieldObj *obj)
 s32 obj_flags_2b6_03_set(struct FieldObj *obj)
 {
     u32 mode = MOVE_BYTE(obj, 1) & 0x3;
-    s32 active = (u8)mode;
+    u8 active = mode;
 
     while (mode != 0)
     {
@@ -250,7 +250,7 @@ s32 obj_flags_2b6_03_set(struct FieldObj *obj)
 u8 obj_flags_2b5_c0_set(struct FieldObj *obj)
 {
     u32 bits = MOVE_BYTE(obj, 0) & 0xC0;
-    s32 anySet = (u8)bits;
+    u8 anySet = bits;
 
     while (bits != 0)
     {
@@ -264,7 +264,7 @@ u8 obj_flags_2b5_c0_set(struct FieldObj *obj)
 u8 obj_flags_2b5_30_set(struct FieldObj *obj)
 {
     u32 mode = MOVE_BYTE(obj, 0) & 0x30;
-    s32 active = (u8)mode;
+    u8 active = mode;
     while (mode != 0)
     {
         active = 1;
@@ -332,7 +332,7 @@ void obj_set_limit(struct FieldObj *obj, s32 limit)
 u8 obj_flags_2b5_07_set(struct FieldObj *obj)
 {
     u32 bits = MOVE_BYTE(obj, 0) & 0x7;
-    s32 anySet = (u8)bits;
+    u8 anySet = bits;
 
     while (bits != 0)
     {
@@ -1468,15 +1468,15 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
    */
 void obj_set_slot_value(struct FieldObj *unit, u32 value)
 {
-    u8 old = (unit->u.bro.slot)->actionSet;
+    u8 old = unit->u.bro.slot->actionSet;
     if (old != value)
     {
-        if ((unit->u.bro.slot)->savedPos[1] == -1)
+        if (unit->u.bro.slot->savedPos[1] == -1)
         {
-            (unit->u.bro.slot)->nextActionSet = old;
-            (unit->u.bro.slot)->savedPos[1] = (unit->u.bro.slot)->listPos[!unit->u.bro.leads];
+            unit->u.bro.slot->nextActionSet = old;
+            unit->u.bro.slot->savedPos[1] = unit->u.bro.slot->listPos[!unit->u.bro.leads];
         }
-        (unit->u.bro.slot)->actionSet = value;
-        (unit->u.bro.slot)->listPos[!unit->u.bro.leads] = 0;
+        unit->u.bro.slot->actionSet = value;
+        unit->u.bro.slot->listPos[!unit->u.bro.leads] = 0;
     }
 }

@@ -229,8 +229,8 @@ u32 world_frame_index_b(struct BattleScript *owner)
 u32 apply_slot_reward(u16 id, u16 amount)
 {
     u8 *addr;
-    u16 count;
-    s32 delta;
+    s16 count;
+    s16 delta;
     u32 result;
 
     switch (id >> 7)
@@ -254,15 +254,15 @@ u32 apply_slot_reward(u16 id, u16 amount)
         return 0;
     }
     count = (*addr == 0xFF) ? 0 : *addr;
-    delta = (s16)amount;
+    delta = amount;
     if (delta > 0)
     {
         count += delta;
         give_reward(id >> 7, id & 0x7F, amount);
-        return *addr == (s16)count;
+        return *addr == count;
     }
     {
-        s32 diff = ((s16)count + delta) << 16;
+        s32 diff = (count + delta) << 16;
         count = diff >> 16;
         if (diff < 0)
         {
@@ -360,7 +360,7 @@ u32 change_item_count(u8 index, s16 amount)
     }
     if (left != 0)
     {
-        if ((counters[index] + ((s16)amount)) > 0)
+        if ((counters[index] + amount) > 0)
         {
             counters[index] += amount;
         }
@@ -764,7 +764,7 @@ u32 ring_release_key(struct BattleScript *script, void *unused1, u32 *key)
     {
         if (entry->inUse != 0 && entry->objIndex == *key)
         {
-            u32 off = (u8)count;
+            u8 off = count;
             struct SlotEntry *hit = script->slotTable->entries + off;
             obj_detach_active(hit->obj);
             hit->inUse = 0;
@@ -1186,7 +1186,7 @@ u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
         set_world_flag0(args[0]);
         break;
     case 2:
-        gWorld->displayFlags.bits.hidePanels = (args[0] == 0);
+        gWorld->displayFlags.bits.hidePanels = args[0] == 0;
         if (args[0] != 0)
         {
             update_slot_markers();

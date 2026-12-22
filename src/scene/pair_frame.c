@@ -165,7 +165,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj_set_id(unit0, 0x102E);
         if (obj->waterShots == 0)
             obj->waterShots = 3;
-        if (!(obj->together) && obj->leftBro == 31)
+        if (!obj->together && obj->leftBro == 31)
             follow_anchor(obj, 0);
         if (unit0->u.bro.slot->savedPos[0] == -1)
             unit0->u.bro.slot->savedPos[0] = unit0->u.bro.slot->listPos[0];
@@ -209,7 +209,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         unit1->passesLedges = 0;
         unit1->u.bro.drawnBelowAll = 1;
         unit1->u.bro.onlyMeetsBoards = 0;
-        if ((obj->together) || unit1->u.bro.leads)
+        if (obj->together || unit1->u.bro.leads)
         {
             if (unit1->u.bro.slot->savedPos[0] == -1)
                 unit1->u.bro.slot->savedPos[0] = unit1->u.bro.slot->listPos[0];
@@ -238,7 +238,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         unit1->u.bro.inBarrel = 1;
         unit1->u.bro.onlyMeetsBoards = 1;
         obj_set_id(unit1, 0x1046);
-        if ((obj->together) || unit1->u.bro.leads)
+        if (obj->together || unit1->u.bro.leads)
         {
             if (unit1->u.bro.slot->savedPos[0] == -1)
                 unit1->u.bro.slot->savedPos[0] = unit1->u.bro.slot->listPos[0];
@@ -262,7 +262,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     obj->flying = 0;
     obj->subA->action = 0;
     obj->subA->state = 3;
-    if ((obj->together) || (s16)obj->subB->action > 12)
+    if (obj->together || (s16)obj->subB->action > 12)
     {
         obj->subB->action = 0;
         obj->subB->state = 3;
@@ -421,7 +421,7 @@ void pair_frame_update(struct Room *room)
             update_sub_pair(room);
             if (!room->subA->u.bro.offMap)
                 update_linked_pos(room->subA, room->entries, 0, ((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1);
-            if ((room->together) && !room->subB->u.bro.offMap)
+            if (room->together && !room->subB->u.bro.offMap)
                 update_linked_pos(room->subB, room->entries, 0, ((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1);
             if (room->subB->prev.zOffset < 0 && room->subB->zOffset == 0)
                 room->subB->zOffset = room->subA->zOffset;
@@ -496,7 +496,7 @@ void pair_frame_update(struct Room *room)
 
                 if (s->action == 3 || s->action == 4)
                 {
-                    s32 floor = (room->underwater) ? -0x200 : 0;
+                    s32 floor = room->underwater ? -0x200 : 0;
 
                     if (floor != 0 && s->speedZ < floor)
                         s->speedZ = floor;
@@ -513,7 +513,7 @@ void pair_frame_update(struct Room *room)
             }
             break;
         }
-        if (!(room->entering))
+        if (!room->entering)
             update_sub_frame(room, room->subA);
         if (room->subA->u.bro.mini && ((s16)room->subA->action) <= 4)
         {
@@ -549,11 +549,11 @@ void pair_frame_update(struct Room *room)
             }
         }
         mark_link_entry(room, room->subA);
-        if (!(room->entering))
+        if (!room->entering)
         {
             if (!locked)
                 queue_sub_motion(room);
-            if (!(room->entering) && room->subA->u.bro.canTurn && room->subA->jumpFrame == -1 &&
+            if (!room->entering && room->subA->u.bro.canTurn && room->subA->jumpFrame == -1 &&
                 !room->subA->moveMode)
                 update_facing_bits(room->subA);
         }
@@ -592,7 +592,7 @@ void pair_frame_update(struct Room *room)
 
                 if (s->action == 3 || s->action == 4)
                 {
-                    s32 floor = (room->underwater) ? -0x200 : 0;
+                    s32 floor = room->underwater ? -0x200 : 0;
 
                     if (floor != 0 && s->speedZ < floor)
                         s->speedZ = floor;
@@ -609,15 +609,15 @@ void pair_frame_update(struct Room *room)
             }
             break;
         }
-        if (!(room->together))
+        if (!room->together)
         {
             update_sub_frame(room, room->subB);
-            if (!(room->entering) && room->subB->u.bro.canTurn)
+            if (!room->entering && room->subB->u.bro.canTurn)
                 update_facing_bits(room->subB);
             scan_ledge_contact(room, room->subA);
             scan_ledge_contact(room, room->subB);
         }
-        else if (!(room->entering))
+        else if (!room->entering)
         {
             if (room->subB->solidToBros || room->subB->stoppedByBros)
             {
@@ -668,17 +668,17 @@ void pair_frame_update(struct Room *room)
             sync_mode_353(room);
             if (fell)
                 room->subB->zOffset = 0;
-            if ((room->catchUp) && ((room->subB->prev.zOffset == 0 && room->subB->zOffset > 0 &&
-                                     room->subB->posZ + room->subB->zOffset <= room->subB->prev.posZ) ||
-                                    room->subA->posZ == room->subB->posZ))
+            if (room->catchUp && ((room->subB->prev.zOffset == 0 && room->subB->zOffset > 0 &&
+                                   room->subB->posZ + room->subB->zOffset <= room->subB->prev.posZ) ||
+                                  room->subA->posZ == room->subB->posZ))
                 room->catchUp = 0;
-            if ((room->together) && !room->subA->u.bro.queueing && room->subB->jumpFrame == -1 &&
+            if (room->together && !room->subA->u.bro.queueing && room->subB->jumpFrame == -1 &&
                 room->subA->posZ + room->subA->zOffset < room->subB->posZ + room->subB->zOffset &&
                 obj_compare_depth(room->subA, room->subB))
                 room->catchUp = 1;
             scan_ledge_contact(room, room->subA);
         }
-        if (!((room->suspended || room->noContacts)))
+        if (!(room->suspended || room->noContacts))
         {
             obj_update_contacts(room, room->subA, room->changingPlaces != 0);
             obj_update_contacts(room, room->subB, room->changingPlaces != 0);
@@ -710,7 +710,7 @@ void pair_frame_update(struct Room *room)
                 follow_anchor(room, 0);
             }
         }
-        if (!(room->changingPlaces) &&
+        if (!room->changingPlaces &&
             try_engage_pair(room, room->subA, (u8)1, ((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1, (u8)0))
         {
             struct FieldObj *a = room->subA;
@@ -733,7 +733,7 @@ void pair_frame_update(struct Room *room)
         flags_obj_update_stage(room->subA, room->underwater != 0);
     if (((s16)room->subB->action) <= 4)
         flags_obj_update_stage(room->subB, room->underwater != 0);
-    if ((room->underwater) && (room->together) && !(room->subA->moveMode || room->subA->moveHeld) &&
+    if (room->underwater && room->together && !(room->subA->moveMode || room->subA->moveHeld) &&
         !(room->subB->moveMode || room->subB->moveHeld) && ((s16)room->subA->action) <= 1 &&
         ((s16)room->subB->action) <= 1 && (room->subA->prev.action == 4 || room->subB->prev.action == 4))
         pair_turn_and_sample(room, 0);
@@ -756,7 +756,7 @@ void update_sub_frame(struct Room *room, struct FieldObj *bro)
     }
     else
     {
-        if (!(room->changingPlaces) && room->charStart != 0)
+        if (!room->changingPlaces && room->charStart != 0)
         {
             OBJ_CALL(bro, resolveContacts, &room->entries[room->charStart], room->charCount, 0);
         }

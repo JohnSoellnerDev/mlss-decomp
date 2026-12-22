@@ -413,7 +413,7 @@ void anim_update_frame(struct AnimSub *sub)
 
         if (frames != NULL && ((s8)sub->unk1C != (s8)sub->unk1D || (sub->unk1E >> 8) != (sub->unk20 >> 8)))
         {
-            s32 mode = (s8)sub->unk1C;
+            s8 mode = sub->unk1C;
 
             if (mode <= 3)
             {

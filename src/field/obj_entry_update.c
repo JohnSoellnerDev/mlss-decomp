@@ -158,7 +158,7 @@ void update_obj_gfx_state(struct Room *obj)
         CpuCopy32(gGradientPaletteTable, BG_PALETTE(15), 0x20);
         gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr->bg0On = 1;
-        if ((obj->together || obj->switching))
+        if (obj->together || obj->switching)
             set_slot_value(gSlotValueTable[obj->battleStart], -1);
         else if (obj->transitionToBattle)
             set_slot_value(gSlotValueTable[(obj->battleBro + 1) * 6 + obj->battleStart], -1);
@@ -286,7 +286,7 @@ void update_obj_gfx_state(struct Room *obj)
         obj->inTransition = 0;
         gSys.oamHold = 0;
         obj->battle.fadeColour = 0x3DE;
-        if (!(obj->transitionToBattle))
+        if (!obj->transitionToBattle)
             set_flags_2_3(&obj->script->base->task);
         break;
     }
@@ -352,15 +352,14 @@ void obj_update_entry(struct Task *task)
             if (obj->subB != NULL)
                 obj->subB->u.bro.busy = 0;
         }
-        if (obj->pendingZone != 0 && !(obj->fastMoves))
+        if (obj->pendingZone != 0 && !obj->fastMoves)
         {
             start_effect_slot(obj->script, zone_script(obj->zones[obj->pendingZone != 1]), subA->index,
                               subA->u.bro.pose);
             obj->pendingZone = 0;
         }
     }
-    if ((ROOM_BYTE(obj, 0x208) & 2) && !stopped && !(obj->changingPlaces) && !(subA->moveMode) &&
-        !(subB->moveMode))
+    if ((ROOM_BYTE(obj, 0x208) & 2) && !stopped && !obj->changingPlaces && !subA->moveMode && !subB->moveMode)
     {
         struct RoomZone **zones;
 
@@ -392,8 +391,7 @@ void obj_update_entry(struct Task *task)
             if (hi != 1 && sub->u.bro.pose == sub->u.bro.prevPose &&
                 (obj->zones[0] == zone || obj->zones[1] == zone))
                 goto clear;
-            if (!(obj->entering) && !(obj->subBApproaches) &&
-                (hi == 1 || !((obj->flying || obj->prevFlying))))
+            if (!obj->entering && !obj->subBApproaches && (hi == 1 || !(obj->flying || obj->prevFlying)))
             {
                 hi = ZONE_ENDS_ACTION(zone);
                 if (slot->actionSet > 2 && slot->actionSet != 0xB && hi == 1)
@@ -438,7 +436,7 @@ void obj_update_entry(struct Task *task)
                 if (obj->unk208_3)
                     break;
             case 1:
-                if (ent->defWord1.word != 0 && (ent->interacts) && (unit->u.bro.meetsChars) &&
+                if (ent->defWord1.word != 0 && ent->interacts && unit->u.bro.meetsChars &&
                     ((ent->contactKind == 0 && (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
                                                 (unit->u.bro.contactTool != -1 &&
                                                  unit->u.bro.contactTool != unit->u.bro.prevContactTool))) ||
@@ -454,7 +452,7 @@ void obj_update_entry(struct Task *task)
                 }
                 break;
             case 2:
-                if (ent->defWord1.word != 0 && (ent->interacts) && (unit->u.bro.meetsBoards) &&
+                if (ent->defWord1.word != 0 && ent->interacts && unit->u.bro.meetsBoards &&
                     ((ent->contactKind == 0 && (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
                                                 (unit->u.bro.contactTool != -1 &&
                                                  unit->u.bro.contactTool != unit->u.bro.prevContactTool))) ||
@@ -472,15 +470,15 @@ void obj_update_entry(struct Task *task)
             case 7:
                 if (!ent->u.block.hittable || ent->u.block.bumpStep != -1)
                     break;
-                if (!(unit->u.bro.meetsBlocks))
+                if (!unit->u.bro.meetsBlocks)
                     break;
-                if ((FIELD_OBJ_CONTACT(unit) & 1))
+                if (FIELD_OBJ_CONTACT(unit) & 1)
                     obj_clear_mask_if_timer(ent);
                 if (ent->u.block.fromMap)
                 {
                     if (ent->u.block.hitsLeft <= 0)
                         break;
-                    if (!((FIELD_OBJ_CONTACT(unit) & 1)))
+                    if (!(FIELD_OBJ_CONTACT(unit) & 1))
                         break;
                     if (ent->visible)
                     {
@@ -496,7 +494,7 @@ void obj_update_entry(struct Task *task)
                         set_slot_value(0x95, -1);
                     }
                 }
-                else if ((FIELD_OBJ_CONTACT(unit) & 1))
+                else if (FIELD_OBJ_CONTACT(unit) & 1)
                 {
                     apply_anim_state(obj, unit, ent);
                 }
@@ -504,7 +502,7 @@ void obj_update_entry(struct Task *task)
             case 3:
                 if (obj->phase != ROOM_PLAY)
                     break;
-                if (!(unit->u.bro.meetsEnemies))
+                if (!unit->u.bro.meetsEnemies)
                 {
                     if (i != 0)
                         break;
@@ -517,7 +515,7 @@ void obj_update_entry(struct Task *task)
                     break;
                 if (unit->u.bro.kind & 2)
                 {
-                    if (i == 0 && (unit->u.bro.inBarrel))
+                    if (i == 0 && unit->u.bro.inBarrel)
                         mode = BATTLE_START_TOUCH;
                     else if ((FIELD_OBJ_BYTE(ent, 0x33D) & 0xF0) == 0x10) /* spiked == 1 */
                     {
@@ -558,7 +556,7 @@ void obj_update_entry(struct Task *task)
                     break;
                 ent->state = 1;
                 obj_load_record(ent->sprite, 1, 0, NULL, 0);
-                (ent->sprite)->flags.bits.mode = 2;
+                ent->sprite->flags.bits.mode = 2;
                 obj_set_active(ent, 0);
                 set_flag(gSaveData->roomFlags, NULL, ent->defWord1.bits.flagId + 0x1160, 1);
                 break;
@@ -567,7 +565,7 @@ void obj_update_entry(struct Task *task)
                     break;
                 ent->state = 1;
                 obj_load_record(ent->sprite, 1, 0, NULL, 0);
-                (ent->sprite)->flags.bits.mode = 1;
+                ent->sprite->flags.bits.mode = 1;
                 obj_set_active(ent, 0);
                 break;
             }

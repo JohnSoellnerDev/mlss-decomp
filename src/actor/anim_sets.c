@@ -254,7 +254,7 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
 {
     u8 kind;
     u8 roll;
-    u16 lastKind;
+    s16 lastKind;
     struct Actor *child;
 
     lastKind = lastKindArg;
@@ -271,7 +271,7 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     {
         kind = mt19937_next() % 6 + 2;
     }
-    if (kind == (s16)lastKind && kind <= 1)
+    if (kind == lastKind && kind <= 1)
     {
         kind += 2;
     }

@@ -49,7 +49,7 @@ void destroy_map_obj(struct BattleMap *obj, u32 kind);
  * gEffectIndexTable when that is unset too. */
 struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, struct BattleParams *params)
 {
-    u8 value;
+    s8 value;
 
     task_insert(owner, kind, tag);
     owner->vtable = gTypeB;
@@ -66,7 +66,7 @@ struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, struct Ba
     {
         value = gTaskPickTable[params->battle].background;
         params->background = value;
-        if ((s8)value <= 0)
+        if (value <= 0)
         {
             value = gEffectIndexTable[((struct Room *)owner->parent)->room];
             params->background = value;

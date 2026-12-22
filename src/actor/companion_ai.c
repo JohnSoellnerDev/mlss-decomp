@@ -213,7 +213,7 @@ void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *state
     s16 *sensor;
     u8 activeIdx;
     u8 broIdx;
-    u32 aboveBro;
+    u16 aboveBro;
     struct FieldObj *bro;
 
     ai = &ent->ai;
@@ -230,7 +230,7 @@ void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *state
     /* owner->party[broIdx] */
     bro = *(owner->entries + broIdx);
     ent->moveStartZ = ent->posZ + ent->zOffset;
-    aboveBro = (u16)sensor[4];
+    aboveBro = sensor[4];
     ent->moveDestZ = bro->posZ + (aboveBro << 8);
     ent->moveStepZ = *(u16 *)((u8 *)rec + ai->index * 2 + 0x14);
     ent->state = 4;
@@ -655,7 +655,7 @@ void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
  * +0x100). */
 void idle_wander(struct Room *parent, struct FieldObj *obj)
 {
-    u16 *wanderTab = obj->ai.params.table;
+    s16 *wanderTab = obj->ai.params.table;
     u16 *timer = &obj->ai.waitTimer;
     u16 speed;
 
@@ -675,7 +675,7 @@ void idle_wander(struct Room *parent, struct FieldObj *obj)
     if (!step_pos_xy_c(obj))
     {
         speed = wanderTab[rand_below(2, mt19937_next()) + WANDER_LENGTH];
-        wander_to_edge(obj, speed, ((s16 *)wanderTab)[rand_below(4, mt19937_next())]);
+        wander_to_edge(obj, speed, wanderTab[rand_below(4, mt19937_next())]);
     }
 }
 
@@ -1724,8 +1724,8 @@ void entry_overlap_or_zone(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
         target = *(owner->entries + idx);
         params = (u8 *)*paramsPtr;
         {
-            s32 v = params[0x28];
-            box[0] = (s8)v << 4;
+            s8 v = params[0x28];
+            box[0] = v << 4;
         }
         box[2] = (s8)params[0x29] << 4;
         box[4] = (s8)params[0x2A] << 4;
@@ -1775,7 +1775,7 @@ void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     table = obj->ai.params.table;
     entryIdx = find_active_entry(owner, &entryIdx) ? entryIdx : owner->playerSteers;
     target = *(owner->entries + entryIdx);
-    if ((motion->bit2 || motion->bit3))
+    if (motion->bit2 || motion->bit3)
     {
         seed = mt19937_next();
         if (rand_below(10000, seed) & 1)
@@ -1846,8 +1846,8 @@ void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, EnemyFn 
         target = *(owner->entries + idx);
         params = obj->ai.rec;
         {
-            s32 v = params[0x28];
-            box[0] = (s8)v << 4;
+            s8 v = params[0x28];
+            box[0] = v << 4;
         }
         box[2] = (s8)params[0x29] << 4;
         box[4] = (s8)params[0x2A] << 4;
@@ -1869,7 +1869,7 @@ void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, EnemyFn 
     {
         base->bit3 = 1;
     }
-    if ((base->bit2 || base->bit3))
+    if (base->bit2 || base->bit3)
     {
         *slot = random_cell_walk;
         return;
@@ -1966,7 +1966,7 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
     u8 *facingBits;
     u8 *aiParams;
     u32 roll;
-    s32 wait;
+    s8 wait;
 
     ai = &obj->ai;
     targetIdx = find_active_entry(leader, &targetIdx) ? targetIdx : leader->playerSteers;
@@ -2009,13 +2009,13 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
         aiParams = ai->rec;
         if (roll < (s8)aiParams[0x34])
         {
-            wait = (s8)aiParams[0x37];
+            wait = aiParams[0x37];
             ai->waitTimer = wait;
             ai->index = wait;
         }
         else
         {
-            wait = (s8)aiParams[0x36];
+            wait = aiParams[0x36];
             ai->waitTimer = wait;
             ai->index = wait;
         }
@@ -2027,7 +2027,7 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
     {
         if (--ai->waitTimer == 0)
         {
-            if (ai->index == (s8)(((u8 *)ai->rec))[0x37])
+            if (ai->index == (s8)((u8 *)ai->rec)[0x37])
             {
                 obj->sprite->anim = 0xC;
                 obj_load_record(obj->sprite, obj->sprite->anim, -1, NULL, 0);
@@ -2405,7 +2405,7 @@ void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     u8 box[0x10];
     u8 activeIdx;
     struct FieldObj *partner;
-    u8 *speedPtr;
+    s8 *speedPtr;
     u16 speed;
 
     if (find_active_entry(owner, &activeIdx) != 0)
@@ -2422,7 +2422,7 @@ void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             roll = rand_below(4, mt19937_next());
             speedPtr = (u8 *)(roll + (u32)obj->ai.rec) + 0x20;
             goal = 0x100;
-            speed = *(s8 *)speedPtr;
+            speed = *speedPtr;
             obj_set_motion_a_08046AA4(obj, 2, 0, goal, speed);
             obj_set_motion_b(obj, 2, 0, goal, speed);
             obj_advance_axes(obj);
@@ -2471,7 +2471,7 @@ void ai_check_flags_c0(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *ai = &obj->ai;
-    s16 *tbl = ((s16 *)&obj->ai.params);
+    s16 *tbl = (s16 *)&obj->ai.params;
     struct FieldObj *target;
     s16 box[8];
     u8 chance;
@@ -2553,7 +2553,7 @@ void ai_move_or_return(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     u32 roll;
 
     ai = &obj->ai;
-    tbl = ((s16 *)&obj->ai.params);
+    tbl = (s16 *)&obj->ai.params;
     savedSizeX = obj->boxWidth;
     savedSizeY = obj->boxHeight;
     savedSizeZ = obj->boxDepth;
@@ -2608,7 +2608,7 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
     u32 angle;
 
     ai_set_facing_from_velocity(owner, obj);
-    animTable = ((s16 *)&obj->ai.params);
+    animTable = (s16 *)&obj->ai.params;
     targetIdxp = &targetIdx;
     if (find_active_entry(owner, targetIdxp) == 0)
         pick = owner->playerSteers;
@@ -2674,7 +2674,7 @@ void ai_hold_at_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     u32 roll;
 
     ai = &obj->ai;
-    tbl = ((s16 *)&obj->ai.params);
+    tbl = (s16 *)&obj->ai.params;
     if (obj->sprite->frame == 0)
     {
         obj->boxWidth = 0xC00;
@@ -2689,10 +2689,10 @@ void ai_hold_at_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
         obj->boxHeight = 0x800;
         obj->boxDepth = 0x800;
     }
-    if ((obj->sprite)->frame > 1)
+    if (obj->sprite->frame > 1)
         return;
-    timer = (obj->sprite)->frameTime;
-    step = (obj->sprite)->animSpeed;
+    timer = obj->sprite->frameTime;
+    step = obj->sprite->animSpeed;
     if (step < 0)
         step = -step;
     if (timer > step)
@@ -2724,7 +2724,7 @@ void obj_load_anim_table(struct FieldObj *obj)
     s16 *params;
     s8 *src;
 
-    params = ((s16 *)&obj->ai.params);
+    params = (s16 *)&obj->ai.params;
     src = obj->ai.rec;
     CpuCopy16(src, params, 8); /* 4 halfwords */
     src += 8;
@@ -2777,7 +2777,7 @@ void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
     u32 roll;
     u32 angle;
 
-    params = ((s16 *)&obj->ai.params);
+    params = (s16 *)&obj->ai.params;
     targetIdxp = &targetIdx;
     if (find_active_entry(owner, targetIdxp) == 0)
         pick = owner->playerSteers;
@@ -2820,7 +2820,7 @@ void ai_set_anim_by_mode(struct FieldObj *obj, u8 mode)
     u16 *params;
     u32 roll;
 
-    params = ((s16 *)&obj->ai.params);
+    params = (s16 *)&obj->ai.params;
     obj_load_record(obj->sprite, 9, -1, NULL, 0);
     sprite_step_e6a0(obj->sprite);
     obj->state = 4;
@@ -2950,7 +2950,7 @@ void enter_owner_follow(struct Room *parent, struct FieldObj *obj)
 
     child = obj->u.enemy.body;
     obj->u.enemy.startsWithBody = 1;
-    if ((obj->sprite)->anim == 1)
+    if (obj->sprite->anim == 1)
     {
         obj->boxWidth = 0xA00;
         obj->boxHeight = 0x1000;
@@ -2963,7 +2963,7 @@ void enter_owner_follow(struct Room *parent, struct FieldObj *obj)
     spr = obj->sprite;
     facing = (s8)((struct Sensor *)obj->ai.sensor)->unk8;
     spr->oam.bits.flipX = facing;
-    obj->ai.hopHeight = (obj->sprite)->anim;
+    obj->ai.hopHeight = obj->sprite->anim;
     obj->ai.homeX = obj->posX;
     obj->ai.homeY = obj->posY;
     obj->ai.index = rand_below(4, mt19937_next());
@@ -3055,9 +3055,9 @@ void random_pose(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     s16 *tbl;
 
     ai = &obj->ai;
-    tbl = ((s16 *)&obj->ai.params);
-    (obj->sprite)->flags.bits.mode = 1;
-    (obj->sprite)->animSpeed = tbl[rand_below(4, mt19937_next()) + 4];
+    tbl = (s16 *)&obj->ai.params;
+    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->animSpeed = tbl[rand_below(4, mt19937_next()) + 4];
     switch (obj->ai.hopHeight)
     {
     case 0:
@@ -3086,7 +3086,7 @@ void follow_entry_axis(struct Room *owner, struct FieldObj *obj, EnemyFn *handle
     struct FieldObj *partner;
 
     behavior = &obj->ai;
-    speeds = ((s16 *)&obj->ai.params);
+    speeds = (s16 *)&obj->ai.params;
     idxp = &partnerIdx;
     if (find_active_entry(owner, idxp) == 0)
     {
@@ -3166,11 +3166,11 @@ void load_anim_tables(struct FieldObj *obj)
 
     if (obj == arg1)
         childTbl = NULL;
-    objTbl = ((s16 *)&obj->ai.params);
+    objTbl = (s16 *)&obj->ai.params;
     child = obj->u.enemy.body;
     if (child == NULL && obj == NULL)
         childTbl = NULL;
-    childTbl = ((s16 *)&child->ai.params);
+    childTbl = (s16 *)&child->ai.params;
     rec = obj->ai.rec;
     CpuCopy16(rec, objTbl, 8);
     rec += 8;
@@ -3201,9 +3201,9 @@ void enter_idle_wait(struct FieldObj *obj, EnemyFn *handlers)
 {
     s16 *timers;
 
-    timers = ((s16 *)&obj->ai.params);
+    timers = (s16 *)&obj->ai.params;
     obj->allowsActions = 1;
-    (obj->sprite)->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     obj->state = 1;
     obj_load_record(obj->sprite, obj->ai.hopHeight, -1, NULL, 0);
     sprite_step_e6a0(obj->sprite);
@@ -3218,7 +3218,7 @@ void enter_idle_wait(struct FieldObj *obj, EnemyFn *handlers)
 void init_size_and_pose(struct FieldObj *obj)
 {
     obj->state = 4;
-    (obj->sprite)->animSpeed = 0x10;
+    obj->sprite->animSpeed = 0x10;
     obj_load_record(obj->sprite, 8, -1, NULL, 0);
     sprite_step_e6a0(obj->sprite);
     obj->tileBoxWidth = 0x800;
@@ -3252,7 +3252,7 @@ void spawn_random_offset(struct FieldObj *obj, u8 kind)
     s32 zOff;
 
     parentBody = &obj->u.enemy.body->ai;
-    tbl = ((s16 *)&obj->ai.params);
+    tbl = (s16 *)&obj->ai.params;
     if (kind == 0)
     {
         pick = rand_below(4, mt19937_next());

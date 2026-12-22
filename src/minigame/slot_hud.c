@@ -471,7 +471,6 @@ void obj_phase_count_b(struct SlotGame *game)
  * the OAM write cursor in gSys.oamCur for the next vblank DMA. */
 void slot_hud_obj_list_pass_store(void)
 {
-
     obj_list_pass_0a8c();
     WRITE_OAM_NODES(gSys.oamCur);
 }

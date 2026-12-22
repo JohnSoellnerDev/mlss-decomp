@@ -535,7 +535,7 @@ u32 obj_overlap_box(struct TransObj *a, struct TransObj *b)
     s16 topA;
     s16 topB;
     s32 dx;
-    s32 dy;
+    s16 dy;
 
     halfWidthA = a->width >> 1;
     halfHeightA = a->height >> 1;
@@ -548,12 +548,12 @@ u32 obj_overlap_box(struct TransObj *a, struct TransObj *b)
          16;
     topA = (a->pos.y >> 8) - halfHeightA;
     topB = (b->pos.y >> 8) - halfHeightB;
-    dy = (u16)((topA > topB) ? topA - topB : (topA < topB) ? topB - topA : 0);
+    dy = (topA > topB) ? topA - topB : (topA < topB) ? topB - topA : 0;
     if ((s16)dx > halfWidthA + halfWidthB)
     {
         return 0;
     }
-    if ((s16)dy > halfHeightA + halfHeightB)
+    if (dy > halfHeightA + halfHeightB)
     {
         return 0;
     }
@@ -639,12 +639,12 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const
     game->jumpSpeed = 0x28A;
     game->unk1CB2 = 0;
     game->unk1CB3 = 0;
-    game->cam = (void *)0;
+    game->cam = NULL;
     game->unk1CC0 = 0;
-    game->heroA = (void *)0;
-    game->heroB = (void *)0;
-    game->banner = (void *)0;
-    game->endBanner = (void *)0;
+    game->heroA = NULL;
+    game->heroB = NULL;
+    game->banner = NULL;
+    game->endBanner = NULL;
     game->flags = 0;
     transition_task_create(&game->drawTask, &game->task);
     gHblankFxState = game;
@@ -813,10 +813,10 @@ void scene_init_objects(struct TransScene *scene)
     scene->heroB = scene->objects[1];
 
     obj_setup_tiles(&scene->tileBufs[0], gSceneLayerSetupTable[scene->level].mapA,
-                    (gSceneLayerSetupTable[scene->level].width << 5), 0x20, 0, 0, 0x0600A000,
+                    gSceneLayerSetupTable[scene->level].width << 5, 0x20, 0, 0, 0x0600A000,
                     gSceneLayerSetupTable[scene->level].surfacesA);
     obj_setup_tiles(&scene->tileBufs[1], gSceneLayerSetupTable[scene->level].mapB,
-                    (gSceneLayerSetupTable[scene->level].width << 5), 0x20, 0, 0, 0x06008800,
+                    gSceneLayerSetupTable[scene->level].width << 5, 0x20, 0, 0, 0x06008800,
                     gSceneLayerSetupTable[scene->level].surfacesB);
     obj_setup_tiles(&scene->tileBufs[2], gSceneLayerSetupTable[scene->level].mapBack, 0x60, 0x20, 0, 0,
                     0x0600F000, NULL);
@@ -1522,7 +1522,7 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileRing *ground, u16 gravity,
         break;
     default:
         /* obj->u.drop.groundY holds the ground height under the object here (24.8 fixed point) */
-        obj->u.drop.groundY = (view_coord(ground, obj->pos.x) << 8);
+        obj->u.drop.groundY = view_coord(ground, obj->pos.x) << 8;
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
@@ -2372,7 +2372,7 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileRing *ground, u16 gravity, str
         }
         if (obj_overlap_box(obj, gHblankFxState->heroA) != 0)
         {
-            OBJ_CALL(gHblankFxState->heroA, update, ground, (s16)gravity, scroll, TRANS_MSG_HURT);
+            OBJ_CALL(gHblankFxState->heroA, update, ground, gravity, scroll, TRANS_MSG_HURT);
         }
         if (obj->sprite->scaleX > 0xFF)
         {

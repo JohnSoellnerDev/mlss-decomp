@@ -149,7 +149,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     obj->shakeY = 0;
     obj->noContacts = 0;
     {
-        u32 runs = (u8)a5;
+        u8 runs = a5;
 
         obj->suspended = runs ^ 1;
     }

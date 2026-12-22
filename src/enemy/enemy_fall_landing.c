@@ -37,7 +37,7 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     s16 *sensor;
     u32 speed;
     u32 kick;
-    u32 rise;
+    u16 rise;
     u8 activeIdx;
     u8 broIdx;
     struct FieldObj *bro;
@@ -48,7 +48,7 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     ent->ai.index = rand_below(4, mt19937_next());
     speed = table[ent->ai.index];
     kick = table[rand_below(2, mt19937_next()) + WANDER_LENGTH];
-    rise = (u16)sensor[5];
+    rise = sensor[5];
     if (find_active_entry(owner, &activeIdx) != 0)
     {
         broIdx = activeIdx;
@@ -130,7 +130,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     s16 *sensor;
     u32 speed;
     u32 scale;
-    u32 rise;
+    u16 rise;
     u8 activeIdx;
     struct FieldObj *bro;
     s32 dx;
@@ -145,7 +145,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     ent->ai.index = rand_below(4, mt19937_next());
     speed = *(u16 *)(ent->ai.index * 2 + (u32)rec + 0x26);
     scale = *(u8 *)(ent->ai.index + (u32)rec + 0x2E);
-    rise = (u16)sensor[5];
+    rise = sensor[5];
     /* owner->party[...] */
     if (find_active_entry(owner, &activeIdx) != 0)
         bro = *(owner->entries + activeIdx);
@@ -296,7 +296,7 @@ void enemy_start_fall(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOu
 {
     struct FieldObjAi *ai = &ent->ai;
     u8 chance[2];
-    u8 *roll;
+    volatile u8 *roll;
     s32 percent;
 
     ent->moveStartZ = ent->posZ + ent->zOffset;
@@ -304,7 +304,7 @@ void enemy_start_fall(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOu
     roll = &chance[1];
     *roll = rand_below(100, mt19937_next());
     percent = (s8) * (volatile u8 *)chance;
-    if ((s8) * (volatile u8 *)roll - percent < 0)
+    if ((s8)*roll - percent < 0)
         ent->moveDestZ = 0x1800;
     else
         ent->moveDestZ = ent->posZ + ent->zOffset - 0x2400;
@@ -435,7 +435,7 @@ void enemy_check_owner_box(struct Room *owner, struct FieldObj *ent)
     EnemyFn *handler;
 
     ai = &ent->ai;
-    sensor = (ent->ai.sensor + 8);
+    sensor = ent->ai.sensor + 8;
     sprite = ent->sprite;
     flags = &FIELD_OBJ_BYTE(ent, 0x1D8);
     sprite->animSpeed = (*flags << 30) < 0 ? 0x40 : 0x20;
@@ -476,7 +476,7 @@ void enemy_start_fall_alt(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
 {
     struct FieldObjAi *ai = &ent->ai;
     u8 chance[2];
-    u8 *roll;
+    volatile u8 *roll;
     s32 percent;
 
     ent->moveStartZ = ent->posZ + ent->zOffset;
@@ -484,7 +484,7 @@ void enemy_start_fall_alt(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     roll = &chance[1];
     *roll = rand_below(100, mt19937_next());
     percent = (s8) * (volatile u8 *)chance;
-    if ((s8) * (volatile u8 *)roll - percent < 0)
+    if ((s8)*roll - percent < 0)
         ent->moveDestZ = 0x1800;
     else
         ent->moveDestZ = ent->posZ + ent->zOffset - 0x2400;

@@ -575,7 +575,7 @@ u32 cmd_slot_reload_object(struct BattleScript *owner, void *unused, struct Slot
     if (cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR((s32)cmd->slot);
+        entry = WORK_SLOT_ACTOR(cmd->slot);
     obj = entry->sprite;
     if (obj != NULL)
         savedUnk20 = obj->animSpeed;
@@ -584,14 +584,14 @@ u32 cmd_slot_reload_object(struct BattleScript *owner, void *unused, struct Slot
     if (cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR((s32)cmd->slot);
+        entry = WORK_SLOT_ACTOR(cmd->slot);
     sprite_set_action(entry, cmd->action, cmd->anim, 0);
     slot_reload_record(owner, (s16)cmd->slot, cmd->record);
     slot_set_flag6(owner, cmd->slot, cmd->flag6);
     if (cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR((s32)cmd->slot);
+        entry = WORK_SLOT_ACTOR(cmd->slot);
     obj = entry->sprite;
     obj->animSpeed = savedUnk20;
     obj->flags.bits.hold = 1;
@@ -616,13 +616,13 @@ u32 cmd_slot_set_cmd_state(struct BattleScript *owner, struct BattleThread *thre
     if ((s32)cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR((s32)cmd->slot);
+        entry = WORK_SLOT_ACTOR(cmd->slot);
     sprite_set_action(entry, cmd->action, 0, 0);
     slot_set_flag6(owner, *&cmd->slot, cmd->flag6);
     if ((s32)cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR((s32)cmd->slot);
+        entry = WORK_SLOT_ACTOR(cmd->slot);
     obj = entry->sprite;
     obj->flags.bits.hold = 0;
     return flags_vars_set_obj_state(owner->ctx, &thread->thread, obj, cmd->state, 0);
@@ -638,14 +638,14 @@ u32 cmd_slot_reload_flagged(struct BattleScript *owner, void *unused, struct Slo
     if ((s32)cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR((s32)cmd->slot);
+        entry = WORK_SLOT_ACTOR(cmd->slot);
     sprite_set_action(entry, cmd->action, 0, 0);
     slot_reload_record(owner, *(s16 *)&cmd->slot, cmd->record);
     slot_set_flag6(owner, *&cmd->slot, cmd->flag6);
     if ((s32)cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR((s32)cmd->slot);
+        entry = WORK_SLOT_ACTOR(cmd->slot);
     entry->sprite->flags.bits.hold = 1;
     return 1;
 }
@@ -985,7 +985,7 @@ static inline struct Actor *slot_entity(s32 idx)
  */
 u32 cmd_set_var_from_slot_field(struct BattleScript *owner, struct BattleThread *thread, s32 *cmd, u32 *vars)
 {
-    u16 value;
+    s16 value;
     struct Actor *entity;
 
     switch (cmd[1])
@@ -1033,7 +1033,7 @@ u32 cmd_set_var_from_slot_field(struct BattleScript *owner, struct BattleThread 
         value = gRomMotionTable[gWorld->pickedBattle->layout][cmd[2]].z + gWorld->slots[cmd[2]]->setup->ofsZ;
         break;
     }
-    set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, *cmd, (s16)value);
+    set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, *cmd, value);
     return 1;
 }
 
@@ -1587,7 +1587,7 @@ u32 cmd_world_slot(void *unused0, void *unused1, u32 *cmd)
         home = gWorld->slots[args[1]];
         /* value: the place flag */
         place_part_in_slot(args[1], args[0], home->homeX / 0x100, home->homeY / 0x100, home->homeZ / 0x100, 1,
-                           value = (args[2] == 0));
+                           value = args[2] == 0);
         run_slot_script(args[1]);
         break;
     }
@@ -1925,7 +1925,7 @@ u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void 
     s32 left;
     s32 top;
     s16 slotOfs;
-    u16 boxX;
+    s16 boxX;
     u8 tileW;
     u32 flags;
     u32 align;
@@ -1965,7 +1965,7 @@ u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void 
         s32 tmp;
 
         nudge = (flags & 0x80) ? -0x18 : 0x18;
-        tmp = (s16)boxX;
+        tmp = boxX;
         tmp += nudge;
         boxX = tmp;
     }
@@ -2018,11 +2018,11 @@ u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void 
         flags |= 0xC0;
     }
     left = left - ((cols << 2) + 0x10);
-    if (left + 0x18 > (s16)boxX)
-        left = (s16)boxX - 0x18;
-    else if (left + (cols << 3) + 8 < (s16)boxX)
-        left = (s16)boxX - ((cols << 3) + 8);
-    lim = (s16)boxX;
+    if (left + 0x18 > boxX)
+        left = boxX - 0x18;
+    else if (left + (cols << 3) + 8 < boxX)
+        left = boxX - ((cols << 3) + 8);
+    lim = boxX;
     if (lim <= 0x17)
     {
         if ((u16)(flags & 0xC0) == 0xC0)
@@ -2032,8 +2032,8 @@ u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void 
         left = 0;
         flags &= 0xFF7F;
         flags |= 0x40;
-        if (left < (s16)boxX - (cols << 1) - 0x18)
-            left = (s16)boxX - (cols << 1) - 0x18;
+        if (left < boxX - (cols << 1) - 0x18)
+            left = boxX - (cols << 1) - 0x18;
     }
     else if (lim > 0xD7)
     {
@@ -2043,13 +2043,13 @@ u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void 
             boxX = 0xD8;
         left = 0xD0 - (cols << 3);
         flags |= 0xC0;
-        if (left > (s16)boxX - 0x18)
-            left = (s16)boxX - 0x18;
+        if (left > boxX - 0x18)
+            left = boxX - 0x18;
     }
     if (left < 0)
     {
         if ((flags & 3) == 2)
-            left = ((s16)boxX % 8);
+            left = boxX % 8;
         else
             left = 0;
     }
@@ -2060,14 +2060,14 @@ u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void 
         {
             span = 0xD0 - span;
             if ((flags & 3) == 2)
-                alt = span + (((s16)boxX % 8) - 8);
+                alt = span + ((boxX % 8) - 8);
             else
                 alt = span;
             left = alt;
         }
     }
     drawX = left;
-    boxW = (s16)boxX - drawX;
+    boxW = boxX - drawX;
     flags = (u16)(flags - 0x100);
     draw_text_prim(owner->bgText, (u8)data[0], (s16)drawX, (s16)top, colsByte, tileW, (u16)boxW, flags,
                    (u8)data[4], (u8 **)data[5]);

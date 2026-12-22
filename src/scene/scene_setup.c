@@ -168,7 +168,7 @@ void cam_update(struct IrisObj *iris, u32 mode)
         iris->offset.y -= 0x400;
     if ((iris->flags & 1) && (iris->flags & 8))
     {
-        if (((s16)iris->flags & IRIS_FLAG_GROWING))
+        if ((s16)iris->flags & IRIS_FLAG_GROWING)
         {
             iris->scale += iris->scaleStep;
             if (iris->scale >= iris->targetScale)
@@ -303,7 +303,7 @@ void obj_build_iris_rows(struct IrisObj *iris, struct Vec2 *hero)
                 {
                     right = 0xEF;
                 }
-                iris->rows[line] = ((left << 8) | right);
+                iris->rows[line] = (left << 8) | right;
             }
         }
     }
@@ -507,7 +507,7 @@ void sync_script_vars(void)
 // sets the backdrop colour from the per-line gradient.
 void hblank_iris_window(void)
 {
-    s32 line = (u8)REG_VCOUNT;
+    u8 line = REG_VCOUNT;
 
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0x80 - line;
@@ -550,7 +550,7 @@ u32 hitboxes_overlap(struct TransObj *a, struct TransObj *b)
     s16 aTop;
     s16 bTop;
     s32 dx;
-    s32 dy;
+    s16 dy;
 
     aHalfW = a->width >> 1;
     aHalfH = a->height >> 1;
@@ -563,12 +563,12 @@ u32 hitboxes_overlap(struct TransObj *a, struct TransObj *b)
          16;
     aTop = (a->pos.y >> 8) - aHalfH;
     bTop = (b->pos.y >> 8) - bHalfH;
-    dy = (u16)((aTop > bTop) ? aTop - bTop : (aTop < bTop) ? bTop - aTop : 0);
+    dy = (aTop > bTop) ? aTop - bTop : (aTop < bTop) ? bTop - aTop : 0;
     if ((s16)dx > aHalfW + bHalfW)
     {
         return 0;
     }
-    if ((s16)dy > aHalfH + bHalfH)
+    if (dy > aHalfH + bHalfH)
     {
         return 0;
     }
@@ -847,7 +847,7 @@ void scene_build_state(struct GameState *scene)
 
     scene->waterLine = gSceneStateTable_083CCAC0[scene->level].waterLine;
     obj_setup_tiles(bg0Tiles, gSceneStateTable_083CCAC0[scene->level].mapA,
-                    ((gSceneStateTable_083CCAC0[scene->level].width << 21)) >> 16, 0x20, 0, 0, 0x0600B800,
+                    (gSceneStateTable_083CCAC0[scene->level].width << 21) >> 16, 0x20, 0, 0, 0x0600B800,
                     gSceneStateTable_083CCAC0[scene->level].surfacesA);
     obj_setup_tiles(&scene->tileBufs[1], gSceneStateTable_083CCAC0[scene->level].mapB,
                     (gSceneStateTable_083CCAC0[scene->level].width << 21) >> 16, 0x20, 0, 0, 0x0600E800,
@@ -996,14 +996,14 @@ s32 transition_scene_update(struct GameState *game)
         if (OBJ_CALL(*hero, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME))
             result = 3;
         game_update_camera(game);
-        obj_update_view_pos((*hero), &game->tileBufs[0]);
+        obj_update_view_pos(*hero, &game->tileBufs[0]);
     }
     {
         struct TransObj **hero = &game->heroB;
 
         if (OBJ_CALL(*hero, update, &game->tileBufs[1], game->gravity, &game->scroll, TRANS_MSG_FRAME))
             result = 3;
-        obj_update_view_pos((*hero), &game->tileBufs[1]);
+        obj_update_view_pos(*hero, &game->tileBufs[1]);
     }
 
     for (i = 2; i < 0x100; i++)
@@ -1059,7 +1059,7 @@ s32 transition_scene_update(struct GameState *game)
             {
                 struct TransObj **hero = &game->heroA;
 
-                if (hitboxes_overlap(obj, (*hero)) && !(game->flags & GAME_FLAG_STOPPED))
+                if (hitboxes_overlap(obj, *hero) && !(game->flags & GAME_FLAG_STOPPED))
                 {
                     game_set_1f28(game, 0x46);
                     OBJ_CALL(*hero, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_HURT);
@@ -1072,7 +1072,7 @@ s32 transition_scene_update(struct GameState *game)
             {
                 struct TransObj **hero = &game->heroB;
 
-                if (hitboxes_overlap(obj, (*hero)) && !(game->flags & GAME_FLAG_STOPPED))
+                if (hitboxes_overlap(obj, *hero) && !(game->flags & GAME_FLAG_STOPPED))
                 {
                     game_set_1f28(game, 0x46);
                     OBJ_CALL(*hero, update, &game->tileBufs[1], game->gravity, &game->scroll, TRANS_MSG_HURT);
@@ -1190,7 +1190,7 @@ s32 transition_scene_update(struct GameState *game)
             {
                 struct TransObj **hero = &game->heroA;
 
-                if (hitboxes_overlap(obj, (*hero)))
+                if (hitboxes_overlap(obj, *hero))
                     OBJ_CALL(*hero, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_HURT);
                 OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, TRANS_MSG_FRAME);
             }

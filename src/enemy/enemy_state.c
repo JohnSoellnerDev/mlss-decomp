@@ -467,7 +467,7 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
     struct FieldObjWander *wander;
     s32 x;
     s32 y;
-    u16 moveLen;
+    s16 moveLen;
     s16 margin;
     u32 openSides[4];
     u32 pick;
@@ -481,7 +481,7 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
     moveLen = obj->ai.params.wander.length[rand_below(2, mt19937_next())];
     if (side > SIDE_RIGHT)
     {
-        margin = (obj->ai.params.wander.edgeMargin & 1) * (s16)moveLen;
+        margin = (obj->ai.params.wander.edgeMargin & 1) * moveLen;
         side = 0;
         if (y - margin > wander->areaTop)
             openSides[side++] = SIDE_UP;
@@ -502,28 +502,28 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
     switch (side)
     {
     case SIDE_UP:
-        if (y - (s16)moveLen < wander->areaTop)
+        if (y - moveLen < wander->areaTop)
             y = wander->areaTop - y;
         else
-            y = -(s16)moveLen;
+            y = -moveLen;
         break;
     case SIDE_DOWN:
-        if (y + (s16)moveLen > wander->areaBottom)
+        if (y + moveLen > wander->areaBottom)
             y = wander->areaBottom - y;
         else
-            y = (s16)moveLen;
+            y = moveLen;
         break;
     case SIDE_LEFT:
-        if (x - (s16)moveLen < wander->areaLeft)
+        if (x - moveLen < wander->areaLeft)
             x = wander->areaLeft - x;
         else
-            x = -(s16)moveLen;
+            x = -moveLen;
         break;
     case SIDE_RIGHT:
-        if (x + (s16)moveLen > wander->areaRight)
+        if (x + moveLen > wander->areaRight)
             x = wander->areaRight - x;
         else
-            x = (s16)moveLen;
+            x = moveLen;
         break;
     }
     pick = rand_below(4, mt19937_next());
@@ -677,11 +677,11 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
     s32 x;
     s32 y;
     s32 seed;
-    u16 top;
-    u16 bottom;
-    u16 left;
-    u16 right;
-    u16 len;
+    s16 top;
+    s16 bottom;
+    s16 left;
+    s16 right;
+    s16 len;
     s32 margin;
     u16 dir;
     u32 dirs[4];
@@ -699,15 +699,15 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
     right = wander->areaRight + center->posX / 0x100;
     seed = mt19937_next();
     len = obj->ai.params.wander.length[rand_below(2, seed)];
-    margin = (obj->ai.params.wander.edgeMargin & 1) * (s16)len;
+    margin = (obj->ai.params.wander.edgeMargin & 1) * len;
     dir = 0;
-    if (y - (s16)margin > (s16)top)
+    if (y - (s16)margin > top)
         dirs[dir++] = 0;
-    if (y + (s16)margin < (s16)bottom)
+    if (y + (s16)margin < bottom)
         dirs[dir++] = 1;
-    if (x - (s16)margin > (s16)left)
+    if (x - (s16)margin > left)
         dirs[dir++] = 2;
-    if (x + (s16)margin < (s16)right)
+    if (x + (s16)margin < right)
         dirs[dir++] = 3;
     if (dir == 0)
         return;
@@ -718,28 +718,28 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
     switch (dir)
     {
     case 0:
-        if (y - (s16)len < (s16)top)
-            y = (s16)top - y;
+        if (y - len < top)
+            y = top - y;
         else
-            y = -(s16)len;
+            y = -len;
         break;
     case 1:
-        if (y + (s16)len > (s16)bottom)
-            y = (s16)bottom - y;
+        if (y + len > bottom)
+            y = bottom - y;
         else
-            y = (s16)len;
+            y = len;
         break;
     case 2:
-        if (x - (s16)len < (s16)left)
-            x = (s16)left - x;
+        if (x - len < left)
+            x = left - x;
         else
-            x = -(s16)len;
+            x = -len;
         break;
     case 3:
-        if (x + (s16)len > (s16)right)
-            x = (s16)right - x;
+        if (x + len > right)
+            x = right - x;
         else
-            x = (s16)len;
+            x = len;
         break;
     }
     r = rand_below(4, mt19937_next());
@@ -839,7 +839,7 @@ void obj_start_move_to_target(struct FieldObj *obj, u8 mode, s32 targetX, s32 ta
 
     if (targetX > obj->posX)
     {
-        vx = ((u16)obj->moveSpeed);
+        vx = (u16)obj->moveSpeed;
     }
     else if (targetX < obj->posX)
     {
@@ -854,7 +854,7 @@ void obj_start_move_to_target(struct FieldObj *obj, u8 mode, s32 targetX, s32 ta
 
     if (targetY > obj->posY)
     {
-        vy = ((u16)obj->moveSpeed);
+        vy = (u16)obj->moveSpeed;
     }
     else if (targetY < obj->posY)
     {

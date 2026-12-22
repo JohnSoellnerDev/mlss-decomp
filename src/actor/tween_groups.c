@@ -1523,10 +1523,10 @@ void obj_set_class_38fa(struct MiniObj *obj, u32 mode, u32 offset)
 void obj_setup_move(struct MiniObj *obj, u32 homeX, u32 homeY, u32 homeZ, u32 dist, u32 target,
                     ByteArg homeFlag, ByteArg oneWay)
 {
-    u32 f = homeFlag.value;
+    u8 f = homeFlag.value;
     u32 ram = oneWay.value;
 
-    obj_set_home_params(obj, homeX, homeY, homeZ, (u8)f);
+    obj_set_home_params(obj, homeX, homeY, homeZ, f);
     tween_groups_obj_start_move(obj, dist, target, ram);
     obj_set_class_38fa(obj, 4, target);
 }

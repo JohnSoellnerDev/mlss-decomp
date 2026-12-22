@@ -148,7 +148,7 @@ u16 speed;
     s32 dxPixels;
     s32 dyPixels;
     s32 angle;
-    u32 spd = speed;
+    s16 spd = speed;
 
     x <<= 8;
     y <<= 8;
@@ -174,15 +174,15 @@ u16 speed;
     screen->tweens[index].angle = angle / 0x100 + ((angle / 0x80) & 1);
     if (mode == 1)
     {
-        u16 s;
+        s16 s;
         s32 vel;
         s16 v;
 
-        if ((s16)spd == 0)
+        if (spd == 0)
             s = screen->tweens[index].speed;
         else
             s = spd;
-        vel = (s16)s;
+        vel = s;
         v = (gSineTable[screen->tweens[index].angle] * vel) / 0x4000 +
             (((gSineTable[screen->tweens[index].angle] * vel) / 0x2000) & 1);
         screen->tweens[index].velX = v;
@@ -744,7 +744,7 @@ u16 *draw_decimal_sprites(u32 flags, u32 value, u16 *oam, u32 x, u32 y, u32 widt
             u16 px = left + i * step;
             s32 j;
             u16 tile;
-            u32 pal;
+            u8 pal;
             u32 attr2;
 
             if (w != count)
@@ -764,7 +764,7 @@ u16 *draw_decimal_sprites(u32 flags, u32 value, u16 *oam, u32 x, u32 y, u32 widt
             tile = bases.tile[fl & 3] + DIV(value, place) * 2 + 0x20;
             value -= DIV(value, place) * place;
             if (palette != -1)
-                pal = (u8)palette;
+                pal = palette;
             else if (fl & 4)
                 pal = 4;
             else

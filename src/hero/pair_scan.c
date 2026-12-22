@@ -34,7 +34,7 @@ void hero_b_step_rate_16_when_a_idle(struct Actor *body)
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
 
-    if ((u32)hero_a->body.state == 0)
+    if (hero_a->body.state == 0)
     {
         if (ACTOR_ACTIVE(&hero_b->body))
         {

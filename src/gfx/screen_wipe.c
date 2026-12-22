@@ -196,7 +196,7 @@ void iris_timer_step(struct ShapeTask *task)
             WIPE_VERTS(task)[i].x = px;
             WIPE_VERTS(task)[i].y = py;
         }
-        clip_edges_to_lines((struct Vec2 *)WIPE_VERTS(task), task->vertexCount);
+        clip_edges_to_lines(WIPE_VERTS(task), task->vertexCount);
         break;
     }
     case 2:
@@ -221,7 +221,7 @@ void iris_timer_step(struct ShapeTask *task)
         v[4].y = FX8(SCREEN_HEIGHT) - y;
         v[6].x = x;
         v[6].y = FX8(SCREEN_HEIGHT) - y;
-        clip_edges_to_lines((struct Vec2 *)v, task->vertexCount);
+        clip_edges_to_lines(v, task->vertexCount);
         break;
     }
     case 4:
@@ -242,7 +242,7 @@ void iris_timer_step(struct ShapeTask *task)
         v[3].x = FX8(SCREEN_WIDTH) - x;
         v[5].y = FX8(SCREEN_HEIGHT) - y;
         v[7].x = x;
-        clip_edges_to_lines((struct Vec2 *)v, task->vertexCount);
+        clip_edges_to_lines(v, task->vertexCount);
         break;
     }
     case 6:
@@ -260,7 +260,7 @@ void iris_timer_step(struct ShapeTask *task)
         v = WIPE_VERTS(task);
         v[1].x = gCosineTable[angle & 0xFF] / 64 * 0x122;
         v[1].y = gSineTable[angle & 0xFF] / 64 * 0x122;
-        clip_edges_to_lines((struct Vec2 *)v, task->vertexCount);
+        clip_edges_to_lines(v, task->vertexCount);
         break;
     }
     case 8:
@@ -290,7 +290,7 @@ void iris_timer_step(struct ShapeTask *task)
         a = -a;
         WIPE_VERTS(task)[3].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
         WIPE_VERTS(task)[3].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
-        clip_edges_to_lines((struct Vec2 *)WIPE_VERTS(task), task->vertexCount);
+        clip_edges_to_lines(WIPE_VERTS(task), task->vertexCount);
         break;
     }
     case 10:
@@ -366,7 +366,7 @@ void iris_timer_step(struct ShapeTask *task)
             v->x = *++pts << 8;
             v->y = *++pts << 8;
         }
-        clip_edges_to_lines((struct Vec2 *)WIPE_VERTS(task), task->vertexCount);
+        clip_edges_to_lines(WIPE_VERTS(task), task->vertexCount);
         break;
     }
     }

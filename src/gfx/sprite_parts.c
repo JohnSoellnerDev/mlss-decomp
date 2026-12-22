@@ -463,7 +463,7 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
 
             if (rest > 0)
             {
-                CpuFastFill(0, obj->tiles + used, (u32)rest);
+                CpuFastFill(0, obj->tiles + used, rest);
                 obj->gfx.bits.tileCount = used / 32;
             }
             table_register(obj->tileJob);
@@ -522,13 +522,13 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
                 n &= 0x7F;
                 if (!obj->gfx.bits.sharesAffine)
                 {
-                    s16 *oam = (s16 *)&gSys.oam[gSys.oamBank][slot * 4].attr3;
+                    s16 *oam = &gSys.oam[gSys.oamBank][slot * 4].attr3;
 
                     for (i = 0; i < n; i++, cur += 6)
                     {
                         s16 v;
                         s16 q;
-                        s32 a;
+                        u16 a;
 
                         v = cur[2] | (cur[3] << 8);
                         q = DIV(0x01000000, obj->scaleX * v);
@@ -545,7 +545,7 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
                             v = -v;
                         if (obj->oam.bits.flipY)
                             v = -v;
-                        a = (u16)obj->rotation - v;
+                        a = obj->rotation - v;
                         affA.theta = a;
                         affine_write(&affA, oam, obj);
                         oam += 16;
@@ -1165,7 +1165,7 @@ u32 draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
     s32 prio;
     struct OamPart *part;
     s32 partIndex;
-    s32 partFlags;
+    u32 partFlags;
     s32 slotIdx;
     s32 w, h, dx, dy;
 
@@ -1215,7 +1215,7 @@ u32 draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
         {
             partFlags = part->flags;
             {
-                const u8 *sz = gOamSizeTable + (((u32)partFlags >> 4) << 1);
+                const u8 *sz = gOamSizeTable + ((partFlags >> 4) << 1);
                 w = sz[0];
                 h = sz[1];
             }
@@ -1368,7 +1368,7 @@ u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s
     s32 prio;
     struct OamPart *part;
     s32 index;
-    s32 flags;
+    u32 flags;
     s32 slotIdx;
     s32 w, h, dx, dy;
 
@@ -1409,7 +1409,7 @@ u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s
         {
             flags = part->flags;
             {
-                const u8 *sz = gOamSizeTable + (((u32)flags >> 4) << 1);
+                const u8 *sz = gOamSizeTable + ((flags >> 4) << 1);
                 w = sz[0];
                 h = sz[1];
             }
@@ -1483,7 +1483,7 @@ u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s
                 struct OamNode *oam;
                 s32 key;
 
-                if (((u32)flags >> 1) & 1)
+                if ((flags >> 1) & 1)
                 {
                     prio = obj->priority.bits.prio1 << 10;
                 }
@@ -1499,7 +1499,7 @@ u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s
 
                 if (mode != 0)
                 {
-                    slotIdx = (u32)flags >> 2;
+                    slotIdx = flags >> 2;
                     slotIdx &= 3;
                     slotIdx ^= obj->oam.bits.flipX | (obj->oam.bits.flipY << 1);
                     if (slotTable[slotIdx] == -1)
@@ -1576,9 +1576,9 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
     s32 prio;
     struct OamPart3 *part;
     s32 index;
-    s32 b0;
-    s32 b1;
-    s32 b2;
+    u32 b0;
+    u32 b1;
+    u32 b2;
     s32 w;
     s32 h;
     s32 x;
@@ -1623,7 +1623,7 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
             b1 = part->y;
             b2 = part->tile;
             {
-                const u8 *sz = gOamSizeTable + (((((u32)b0) >> 6) << 3) + ((((u32)b1) >> 6) << 1));
+                const u8 *sz = gOamSizeTable + (((b0 >> 6) << 3) + ((b1 >> 6) << 1));
                 w = sz[0];
                 h = sz[1];
             }
@@ -1699,7 +1699,7 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
                 key = key | index;
                 node->key = key;
                 (*ctr)++;
-                slotKey = (((u32)b2) >> 7) ^ (obj->oam.bits.flipX | ((obj->oam.bytes[1] >> 7) << 1));
+                slotKey = (b2 >> 7) ^ (obj->oam.bits.flipX | ((obj->oam.bytes[1] >> 7) << 1));
                 if (mode != 0)
                 {
                     if (slotTable[slotKey] == (-1))
@@ -1766,7 +1766,6 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
     s32 angle;
     s32 offMask;
     s32 offSign;
-    nodeIn = nodeIn;
     stream = streamIn;
     count = countIn;
     pal = 0;

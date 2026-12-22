@@ -134,7 +134,7 @@ void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *
     struct Sprite *spr;
     u32 sel;
     u32 anim;
-    u32 width;
+    s32 width;
 
     fromMap = (bits = FIELD_OBJ_BYTE(obj, 0x33C)) & 4;
     if (fromMap == 0)
@@ -174,7 +174,7 @@ void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *
     if (spr->tileJob != NULL)
     {
         width = read_varlen_plus1(spr->tileJob->src) >> 5;
-        if ((s32)width > spr->gfx.bits.tileCount)
+        if (width > spr->gfx.bits.tileCount)
         {
             spr->gfx.bits.tileCount = width;
         }

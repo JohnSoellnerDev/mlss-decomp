@@ -54,7 +54,7 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
     case TRANS_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return TRANS_KEEP;
-        obj->speedX = (gGamePtr->heroA->pos.x + (s16)gGamePtr->heroA->speedX * 90 - obj->pos.x) / 90;
+        obj->speedX = (gGamePtr->heroA->pos.x + gGamePtr->heroA->speedX * 90 - obj->pos.x) / 90;
         obj->speedY = 0xFE70;
         obj->state = PICKUP_LANDING;
         return TRANS_KEEP;
@@ -73,7 +73,7 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         fall += obj->accelY;
         obj->speedY += fall;
         obj->pos.x += obj->speedX;
-        obj->pos.y += (s16)obj->speedY;
+        obj->pos.y += obj->speedY;
         // Done at the top of the jump (velY's high byte reaches 0).
         if (*(s8 *)((u8 *)obj + 0x19) == 0)
         {
@@ -135,7 +135,7 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         fall += obj->accelY;
         obj->speedY += fall;
         obj->pos.x += obj->speedX;
-        obj->pos.y += (s16)obj->speedY;
+        obj->pos.y += obj->speedY;
         if (obj->pos.y > 0x10000)
             return TRANS_DONE;
         return TRANS_KEEP;
@@ -149,7 +149,7 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         fall += obj->accelY;
         obj->speedY += fall;
         obj->pos.x += obj->speedX;
-        obj->pos.y += (s16)obj->speedY;
+        obj->pos.y += obj->speedY;
         if (obj->pos.y > view_coord(ctx, obj->pos.x) << 8)
         {
             obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
@@ -186,7 +186,7 @@ u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
     case TRANS_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return TRANS_KEEP;
-        obj->speedX = (gGamePtr->heroA->pos.x + (s16)gGamePtr->heroA->speedX * 90 - obj->pos.x) / 90;
+        obj->speedX = (gGamePtr->heroA->pos.x + gGamePtr->heroA->speedX * 90 - obj->pos.x) / 90;
         obj->speedY = PICKUP_JUMP_SPEED;
         obj->state = PICKUP_LANDING;
         return TRANS_KEEP;
@@ -205,7 +205,7 @@ u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         fall += obj->accelY;
         obj->speedY += fall;
         obj->pos.x += obj->speedX;
-        obj->pos.y += (s16)obj->speedY;
+        obj->pos.y += obj->speedY;
         // Done at the top of the jump (velY's high byte reaches 0).
         if (*(s8 *)((u8 *)obj + 0x19) == 0)
         {
@@ -251,7 +251,7 @@ u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         fall += obj->accelY;
         obj->speedY += fall;
         obj->pos.x += obj->speedX;
-        obj->pos.y += (s16)obj->speedY;
+        obj->pos.y += obj->speedY;
         // Gone once it has fallen below the screen.
         if (obj->pos.y > 0x10000)
             return TRANS_DONE;
@@ -266,7 +266,7 @@ u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         fall += obj->accelY;
         obj->speedY += fall;
         obj->pos.x += obj->speedX;
-        obj->pos.y += (s16)obj->speedY;
+        obj->pos.y += obj->speedY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
         if (obj->pos.y > view_coord(ctx, obj->pos.x) << 8)
         {

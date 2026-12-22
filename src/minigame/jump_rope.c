@@ -990,9 +990,9 @@ void window_destroy(struct DialogWindow *win, u32 flags)
 void rom_offset_call_a(struct TileCanvas *canvas, u32 color)
 {
     void (*draw)(u32 *, u32 *, u32);
-    u32 colorIndex;
+    u16 colorIndex;
 
-    colorIndex = (u16)color;
+    colorIndex = color;
     if (canvas->hasSpans)
     {
         draw = CANVAS_ROUTINE(void (*)(u32 *, u32 *, u32), canvas, span_fill_rows);
@@ -1050,10 +1050,10 @@ void tilemap_write_entry(struct TileCanvas *canvas, u32 index, u32 red, u32 gree
 void palette_fade16(struct TileCanvas *canvas, u32 red, u32 green, u32 blue)
 {
     u16 colors[16];
-    u32 red_end;
-    u32 green_end;
-    u32 blue_end;
-    u32 step;
+    u16 red_end;
+    u16 green_end;
+    u16 blue_end;
+    s32 step;
     u32 next;
     u16 *out;
     u32 r_even;
@@ -1063,9 +1063,9 @@ void palette_fade16(struct TileCanvas *canvas, u32 red, u32 green, u32 blue)
     u32 g_odd;
     u32 b_odd;
 
-    red_end = (u16)red;
-    green_end = (u16)green;
-    blue_end = (u16)blue;
+    red_end = red;
+    green_end = green;
+    blue_end = blue;
     step = 0;
     out = colors;
     do
@@ -1085,7 +1085,7 @@ void palette_fade16(struct TileCanvas *canvas, u32 red, u32 green, u32 blue)
         out[1] = (b_odd << 10) | g_odd;
         out += 2;
         step += 2;
-    } while ((s32)step <= 15);
+    } while (step <= 15);
     CpuFastCopy(colors, canvas->palette, 0x20);
 }
 
@@ -1187,16 +1187,16 @@ void obj_refresh_flags(struct RopeBrother *obj, s32 value)
     if (flags != 0)
     {
         if (((flags >> 17) & 1) != 0)
-            obj_release_sprites(&(obj)->base);
+            obj_release_sprites(&obj->base);
         else
-            obj_update_sprites(&(obj)->base);
+            obj_update_sprites(&obj->base);
     }
     else
     {
-        obj_update_sprites(&(obj)->base);
+        obj_update_sprites(&obj->base);
     }
     obj_update_frame_flags(&obj->base);
-    if (value < (obj)->base.jumpY - 0x800)
+    if (value < obj->base.jumpY - 0x800)
     {
         sprite = obj->base.sprite;
         sprite->priority.bits.prio3 = 3;
@@ -3162,7 +3162,7 @@ void obj_place_child(struct PairPart *obj, u32 mode, u32 angle, struct Vec3 *cen
     obj->base.pos.z = center->z + distance * obj->sine;
     angle_byte = angle & 0xFF;
     obj->base.sprite->rotation = angle_byte << 8;
-    if ((s16)obj->hitTime != 0)
+    if (obj->hitTime != 0)
     {
         if (obj->base.anim != 4)
         {

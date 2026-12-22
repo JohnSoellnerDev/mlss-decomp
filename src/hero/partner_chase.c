@@ -628,12 +628,12 @@ void partner_step_wait(struct Actor *body)
     struct Actor *target;
     s32 action;
 
-    hero_a = &(gWorld)->slots[6]->body;
+    hero_a = &gWorld->slots[6]->body;
     target = body->owner;
     step_motion(body);
     if (body->flags.motion.done)
     {
-        switch ((gWorld)->usedItem->icon)
+        switch (gWorld->usedItem->icon)
         {
         case 0xD:
         case 0xE:
@@ -738,7 +738,7 @@ void state_partner_action8(struct Actor *body)
 
         effects = gEffectCodeTable;
         index = ~gWorld->active->id;
-        effect_spawn_at(effects[(gWorld->lastPick[LIST_ITEMS])[index]], target->posX / 0x100,
+        effect_spawn_at(effects[gWorld->lastPick[LIST_ITEMS][index]], target->posX / 0x100,
                         target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
 
         switch (gWorld->usedItem->kind)
@@ -925,7 +925,7 @@ void child_launch(struct Actor *item)
 
     if (item->sprite->flags.bits.animDone)
     {
-        effect_spawn_at(gEffectCodeTable[gWorld->lastPick[2][(~gWorld->active->id)]], target->posX / 0x100,
+        effect_spawn_at(gEffectCodeTable[gWorld->lastPick[2][~gWorld->active->id]], target->posX / 0x100,
                         target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
         action = 0x2052;
         if (target == hero_a)

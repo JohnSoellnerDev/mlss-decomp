@@ -341,10 +341,10 @@ void obj_update_mode(struct FieldObj *obj)
         case 3:
         {
             u32 timer = obj->u.enemy.spinTimer - 1;
-            s32 left;
+            s8 left;
 
             obj->u.enemy.spinTimer = timer;
-            left = (s8)timer;
+            left = timer;
             if (left == 0)
             {
                 obj->airborne = obj->u.enemy.savedAirborne;
@@ -446,13 +446,13 @@ void obj_update_flags_from_child(struct FieldObj *obj)
         if (obj->u.enemy.linkMode == 2)
         {
             obj->active = 1;
-            if (obj->u.enemy.body != NULL && (obj->u.enemy.body)->visible)
+            if (obj->u.enemy.body != NULL && obj->u.enemy.body->visible)
             {
-                (obj->u.enemy.body)->active = 1;
-                if ((obj->u.enemy.body)->u.body.statePending)
+                obj->u.enemy.body->active = 1;
+                if (obj->u.enemy.body->u.body.statePending)
                 {
-                    (obj->u.enemy.body)->state = (obj->u.enemy.body)->u.body.pendingState;
-                    (obj->u.enemy.body)->u.body.statePending = 0;
+                    obj->u.enemy.body->state = obj->u.enemy.body->u.body.pendingState;
+                    obj->u.enemy.body->u.body.statePending = 0;
                 }
             }
             if (obj->u.enemy.statePending)

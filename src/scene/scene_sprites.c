@@ -88,8 +88,8 @@ u32 obj_find_hit_entry(struct Room *obj, struct FieldObj *entry)
 {
     struct HitEntry *e;
     s32 i;
-    u16 px;
-    u16 py;
+    s16 px;
+    s16 py;
     s16 tag;
     s32 left;
     s32 right;
@@ -119,13 +119,13 @@ u32 obj_find_hit_entry(struct Room *obj, struct FieldObj *entry)
             left += 4;
             right -= 4;
             top += 7;
-            if ((s16)px >= left && (s16)px <= right && (s16)py >= top && (s16)py <= bottom)
+            if (px >= left && px <= right && py >= top && py <= bottom)
                 return i;
             left -= 8;
             right += 8;
             top -= 8;
             bottom += 8;
-            if ((s16)px >= left && (s16)px <= right && (s16)py >= top && (s16)py <= bottom)
+            if (px >= left && px <= right && py >= top && py <= bottom)
                 return i | 0x80;
         }
     }

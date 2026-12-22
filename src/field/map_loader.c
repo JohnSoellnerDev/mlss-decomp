@@ -1082,7 +1082,7 @@ void redraw_map_row(struct FieldMap *obj, u16 slot, u16 col, u16 row, u16 dstCol
     u16 stride;
     u16 i;
     u16 n;
-    u16 y;
+    s16 y;
 
     obj->bgDirty = 1;
     if (gColumnTable[obj->selector].layers[2 - slot] == NO_LAYOUT)
@@ -1109,7 +1109,7 @@ void redraw_map_row(struct FieldMap *obj, u16 slot, u16 col, u16 row, u16 dstCol
     for (i = 0; i < 18; i++)
     {
         s32 dy = dstRow << 16;
-        s32 off = stride * (s16)y;
+        s32 off = stride * y;
         s16 x = (s16)(i + col) % obj->mapCols[slot];
         /* This call passes the screen position as full words. */
         ((void (*)(struct FieldMap *, u32, s32, s32, u16))draw_metatile_2x2)(
@@ -2664,7 +2664,7 @@ void map_entry_step(struct FieldMap *obj)
 
             obj->blendTimer = obj->blendKeys[obj->blendFrame].duration;
             REG_BUF_BLDALPHA =
-                ((obj->blendKeys[obj->blendFrame].evb << 8) + obj->blendKeys[obj->blendFrame].eva);
+                (obj->blendKeys[obj->blendFrame].evb << 8) + obj->blendKeys[obj->blendFrame].eva;
         }
         REG_BUF_BLDCNT = obj->blendBldCnt;
     }
@@ -2724,7 +2724,7 @@ struct GradientTask *init_bg3_scroll_obj(struct GradientTask *obj, u8 kind, cons
     s32 r0c;
     s32 g0c;
     s32 b0c;
-    u16 gradStart;
+    s16 gradStart;
     u16 seg1Len;
     s32 r1c;
     s32 g1c;
@@ -2771,21 +2771,21 @@ struct GradientTask *init_bg3_scroll_obj(struct GradientTask *obj, u8 kind, cons
         gradStart = gMapGradientLineTable[tableIdx];
         seg1Len = gMapGradientLineTable[tableIdx + 1] - gradStart;
         seg2Len = gMapGradientLineTable[tableIdx + 2] - seg1Len;
-        for (i = 0; i < (s16)gradStart; i++)
+        for (i = 0; i < gradStart; i++)
             gBg3GradientColors[i] = palette[0];
         for (i = 0; i < (s16)seg1Len; i++)
         {
             r = gradient_step(r0c, r1c, i, seg1Len) & 0x1F;
             g = gradient_step(g0c, g1c, i, seg1Len) & 0x3E0;
             b = gradient_step(b0c, b1c, i, seg1Len) & 0x7C00;
-            gBg3GradientColors[i + (s16)gradStart] = r | g | b;
+            gBg3GradientColors[i + gradStart] = r | g | b;
         }
         for (i = 0; i < (s16)seg2Len; i++)
         {
             r = gradient_step(r1c, r2c, i, seg2Len) & 0x1F;
             g = gradient_step(g1c, g2c, i, seg2Len) & 0x3E0;
             b = gradient_step(b1c, b2c, i, seg2Len) & 0x7C00;
-            gBg3GradientColors[i + (s16)seg1Len + (s16)gradStart] = r | g | b;
+            gBg3GradientColors[i + (s16)seg1Len + gradStart] = r | g | b;
         }
         if ((s16)seg1Len + i < 0xA0)
         {
@@ -3108,7 +3108,7 @@ void put_layer3_rect(struct FieldMap *obj, u8 *rect)
 
     for (row = 0; row < height; row++)
     {
-        u16 rowStart = (left + (top + row) * obj->gridCols);
+        u16 rowStart = left + (top + row) * obj->gridCols;
 
         for (col = 0; col < width; col++)
             *(obj->grid + (rowStart + col)) = rect[srcPos++];

@@ -241,7 +241,7 @@ void chain_link_end(struct Actor *obj)
         matrix->pb = sinScaled;
         matrix->pc = -sinScaled;
         matrix->pd = cosScaled;
-        if ((s16)obj->timer == 1)
+        if (obj->timer == 1)
         {
             obj->part->body.timer = 0;
             obj_release(obj);

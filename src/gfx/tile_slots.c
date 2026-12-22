@@ -21,13 +21,13 @@ extern const u8 gSpriteObjectTag[];
 struct TileWindow *init_sprite_object(struct TileWindow *win)
 {
     s32 i;
-    u8 *tilemap;
+    u16 *tilemap;
     struct SpanNode *spans;
 
     tilemap = heap_alloc_raw(1, TILE_WINDOW_MAP_SIZE, gSpriteObjectTag);
-    win->tilemap = (u16 *)tilemap;
+    win->tilemap = tilemap;
     MEM_FILL(0, tilemap, TILE_WINDOW_MAP_SIZE);
-    MEM_FILL(0, (u8 *)win, sizeof win->slots);
+    MEM_FILL(0, win, sizeof win->slots);
     win->dirtySpans = NULL;
     spans = win->freeSpans = win->spanPool;
     for (i = TILE_WINDOW_SPAN_COUNT - 2; i >= 0; i--)
@@ -414,11 +414,11 @@ void fill_map_rect(struct TileWindow *win, u32 map, u16 *src, u32 rows, u32 valu
     dst = (u16 *)((u8 *)win->tilemap + map * 0x500);
     if (src != NULL)
     {
-        MEM_COPY((u8 *)src, (u8 *)dst, rows << 6);
+        MEM_COPY(src, dst, rows << 6);
     }
     else
     {
-        MEM_FILL((value << 16) | value, (u8 *)dst, rows << 6);
+        MEM_FILL((value << 16) | value, dst, rows << 6);
     }
     insert_span(win, map * 0x280, rows << 5);
     if (value != 0 && src != NULL)
@@ -465,7 +465,7 @@ void fill_slot(struct TileWindow *win, u8 idx, u32 colors)
     u32 nibble;
     u32 pattern;
 
-    alloc_tile_slot(win, idx, (colors >> 4));
+    alloc_tile_slot(win, idx, colors >> 4);
     nibble = colors & 0xF;
     pattern = nibble * 17;
     pattern += pattern << 8;

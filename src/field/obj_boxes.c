@@ -338,7 +338,7 @@ void obj_reset_anim_code(struct FieldObj *unit)
     if (unit->u.bro.onlyMeetsBoards)
         code = 2;
     else
-        code = gAttachedSpriteCodePtrTable[(FIELD_OBJ_BYTE(unit, 0x352) >> 7) ^ 1][((s16)unit->action)];
+        code = gAttachedSpriteCodePtrTable[(FIELD_OBJ_BYTE(unit, 0x352) >> 7) ^ 1][(s16)unit->action];
     one = 1;
     ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b0 = code & one;
     code >>= 1;
@@ -358,7 +358,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
     s32 left;
     s32 top;
     s32 z;
-    u16 best;
+    s16 best;
 
     if (!obj->active)
         return;
@@ -446,7 +446,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                         {
                             dz = ez + e->boxHeight - oz;
                             if (dz <= 0 && ez + e->boxHeight >= obj->posZ &&
-                                (obj->linkIndex == -1 || -dz < (s16)best))
+                                (obj->linkIndex == -1 || -dz < best))
                             {
                                 best = -dz;
                                 obj->linkIndex = e->index;

@@ -934,11 +934,11 @@ u32 cmd_copy_if_active(struct BattleScript *owner, struct ScriptThread *thread, 
 u32 entry_flag_command(struct BattleScript *owner, void *unused, s32 *args)
 {
     u8 idx;
-    u32 arg;
+    s32 arg;
 
     idx = owner->state->curThread <= 6 ? owner->state->curThread - 1 : owner->state->curThread - 7;
     arg = args[0];
-    switch ((s32)arg >> 1)
+    switch (arg >> 1)
     {
     case 0:
         if ((arg & 1) != 0)
@@ -1103,11 +1103,11 @@ u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args)
  * the entry's flag bit at +0x79; 2: the slot's flag bit 7 at +0x110. */
 u32 entry_mode_command(void *unused0, void *unused1, s32 *args)
 {
-    u32 arg;
+    s32 arg;
     s32 what;
 
     arg = args[0];
-    what = (s32)arg >> 1;
+    what = arg >> 1;
     switch (what)
     {
     case 0:

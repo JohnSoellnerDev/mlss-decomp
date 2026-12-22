@@ -227,13 +227,13 @@ void sprite_frame_update(void)
         if (hero->status & STATUS_DOWN)
         {
             const s16 *step;
-            u32 frame;
+            s32 frame;
             struct Actor *child;
             struct ActorPart *ring;
 
             step = gAnimStepTable;
             frame = hero->shakeFrame++;
-            while (step[2] < (s32)frame)
+            while (step[2] < frame)
             {
                 step += 3;
                 if (step[2] == -1)
@@ -787,7 +787,7 @@ void alloc_slot_for_node(struct TaskNode *task)
     while ((gWorld->spriteSlots >> freeSlot) & 1)
         freeSlot++;
     gWorld->spriteSlots |= 1 << freeSlot;
-    sprite_alloc(gWorld->fader, freeSlot, entryKey, (palIndex + 0x10), 0xFFFF, 0xFFFF);
+    sprite_alloc(gWorld->fader, freeSlot, entryKey, palIndex + 0x10, 0xFFFF, 0xFFFF);
     task->fn = NULL;
 }
 
@@ -831,7 +831,7 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
                 gWorld->fader->slots[i].kind.bits.state != 0)
             {
                 menu_entry_refresh(gWorld->fader, i, 0);
-                sprite_alloc(gWorld->fader, i, key, (palIndex + 0x10), 0xFFFF, 0xFFFF);
+                sprite_alloc(gWorld->fader, i, key, palIndex + 0x10, 0xFFFF, 0xFFFF);
                 task->fn = NULL;
                 return;
             }
@@ -841,7 +841,7 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
     while ((gWorld->spriteSlots >> freeSlot) & 1)
         freeSlot++;
     gWorld->spriteSlots |= 1 << freeSlot;
-    sprite_alloc(gWorld->fader, freeSlot, key, (palIndex + 0x10), 0xFFFF, 0xFFFF);
+    sprite_alloc(gWorld->fader, freeSlot, key, palIndex + 0x10, 0xFFFF, 0xFFFF);
     task->fn = NULL;
 }
 
@@ -930,7 +930,7 @@ void sprite_entry_update(struct Sprite *ent)
         }
         else
         {
-            found = find_entry_code((u32)gWorld->fader, ((((bankBits >> 28) + 1) << 12) | ent->spriteId));
+            found = find_entry_code((u32)gWorld->fader, (((bankBits >> 28) + 1) << 12) | ent->spriteId);
             if ((found << 16) == 0xFFFF0000)
             {
                 return;
@@ -1370,7 +1370,7 @@ void draw_sprite_nodes(void)
         }
         for (child = node->chain; child != NULL; child = child->next)
         {
-            hidden = (child->flags.byte & 0x80);
+            hidden = child->flags.byte & 0x80;
             if (hidden != 0)
                 continue;
             x = child->x / 256;

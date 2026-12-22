@@ -55,11 +55,11 @@ u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step)
     }
     divOff = iwram_div - iwram_sqrt;
     divide = (s32 (*)(s32, s32))gMathRoutines;
-    divide = (divide + divOff);
+    divide = divide + divOff;
     start3 = start * 3;
     first = divide(divide((end * 3 - start3) * step, steps) * step, steps);
     divide2 = (s32 (*)(s32, s32))gMathRoutines;
-    divide2 = (divide2 + divOff);
+    divide2 = divide2 + divOff;
     second = divide2(divide2(divide2((start - end) * 2 * step, steps) * step, steps) * step, steps);
     return second + first + start;
 }

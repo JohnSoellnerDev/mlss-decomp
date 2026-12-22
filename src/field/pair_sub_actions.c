@@ -239,7 +239,7 @@ void dma_tile_frame(struct Room *room, struct FieldObj *sub)
     struct UnpackJob *tiles = room->gfx->tiles[4];
     const u8 *firstTileOfs = gRomTileOfsA;
     u32 frame = sub->u.bro.slot->action;
-    u8 *src = (u8 *)tiles->dst + (firstTileOfs[frame] << 5);
+    u8 *src = tiles->dst + (firstTileOfs[frame] << 5);
     u32 dst = 0x06010DC0 + (sub->index << 10);
     dma_copy_or_queue(src, (void *)dst, gRomTileOfsB[frame] << 5, 0x20, 0);
 }
@@ -351,7 +351,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
                 {
                     sprite = unit->sprite;
                     phase = sprite->anim % 5;
-                    obj_load_record(sprite, (u8)phase + 5, 0, NULL, 0);
+                    obj_load_record(sprite, phase + 5, 0, NULL, 0);
                 }
                 goto offs;
             case BATTLE_START_HAMMER:
@@ -731,7 +731,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             break;
         sub->state = 2;
         sub->dir = 5;
-        motion_obj_set_move_target(sub, 0xC, 0x75 >> (obj->underwater), -1);
+        motion_obj_set_move_target(sub, 0xC, 0x75 >> obj->underwater, -1);
         obj_set_id(sub, 0x1002);
         sub->airborne = 0;
         sub->u.bro.counter = 0;
@@ -739,7 +739,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         break;
     case 0x3F:
         sub->u.bro.counter++;
-        if (sub->u.bro.counter & ((2 << (obj->underwater)) >> obj->fastMoves))
+        if (sub->u.bro.counter & ((2 << obj->underwater) >> obj->fastMoves))
             sub->dir++;
         motion_obj_step_motion(sub);
         update_linked_pos(sub, obj->entries, 0, 0);

@@ -48,7 +48,7 @@ s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
     s32 boxY;
     s32 leadX;
     s32 leadY;
-    u16 tailX;
+    s16 tailX;
     u8 boxH;
     u32 flags;
     u16 tiles;
@@ -110,7 +110,7 @@ s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
                     s32 v;
 
                     flags |= 0xC0;
-                    v = (s16)tailX;
+                    v = tailX;
                     v -= 0x18;
                     tailX = v;
                 }
@@ -120,7 +120,7 @@ s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
                 s32 v;
 
                 flags = (u16)(flags | 0x40);
-                v = (s16)tailX;
+                v = tailX;
                 v += 0x18;
                 tailX = v;
             }
@@ -132,7 +132,7 @@ s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
         s32 v;
 
         shift = (flags & 0x80) ? -0x18 : 0x18;
-        v = (s16)tailX;
+        v = tailX;
         v += shift;
         tailX = v;
     }
@@ -185,11 +185,11 @@ s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
         flags |= 0xC0;
     }
     boxX = boxX - ((tiles << 2) + 0x10);
-    if (boxX + 0x18 > (s16)tailX)
-        boxX = (s16)tailX - 0x18;
-    else if (boxX + (tiles << 3) + 8 < (s16)tailX)
-        boxX = (s16)tailX - ((tiles << 3) + 8);
-    tailPos = (s16)tailX;
+    if (boxX + 0x18 > tailX)
+        boxX = tailX - 0x18;
+    else if (boxX + (tiles << 3) + 8 < tailX)
+        boxX = tailX - ((tiles << 3) + 8);
+    tailPos = tailX;
     if (tailPos <= 0x17)
     {
         if ((u16)(flags & 0xC0) == 0xC0)
@@ -199,8 +199,8 @@ s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
         boxX = 0;
         flags &= 0xFF7F;
         flags |= 0x40;
-        if (boxX < (s16)tailX - (tiles << 1) - 0x18)
-            boxX = (s16)tailX - (tiles << 1) - 0x18;
+        if (boxX < tailX - (tiles << 1) - 0x18)
+            boxX = tailX - (tiles << 1) - 0x18;
     }
     else if (tailPos > 0xD7)
     {
@@ -210,13 +210,13 @@ s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
             tailX = 0xC8;
         boxX = 0xD0 - (tiles << 3);
         flags |= 0xC0;
-        if (boxX > (s16)tailX - 0x18)
-            boxX = (s16)tailX - 0x18;
+        if (boxX > tailX - 0x18)
+            boxX = tailX - 0x18;
     }
     if (boxX < 0)
     {
         if ((flags & 3) == 2)
-            boxX = ((s16)tailX % 8);
+            boxX = tailX % 8;
         else
             boxX = 0;
     }
@@ -227,14 +227,14 @@ s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
         {
             tmp = 0xD0 - tmp;
             if ((flags & 3) == 2)
-                wrapX = tmp + (((s16)tailX % 8) - 8);
+                wrapX = tmp + ((tailX % 8) - 8);
             else
                 wrapX = tmp;
             boxX = wrapX;
         }
     }
     left = boxX;
-    span = (s16)tailX - left;
+    span = tailX - left;
     flags = (u16)(flags - 0x100);
     draw_text_prim(gEffectTextHolder, (u8)args[0], (s16)left, (s16)boxY, width, boxH, (u16)span, flags,
                    (u8)args[4], (u8 **)args[5]);
@@ -450,7 +450,7 @@ s8 apply_record_setting(void *unused0, void *unused1, u32 *cmds)
             u32 id =
                 (((u32)record[0xF] << 24) | (record[0xE] << 16) | (record[0xD] << 8) | record[0xC]) >> 10;
 
-            set_flag(NULL, NULL, (id + 0x960), *cmds);
+            set_flag(NULL, NULL, id + 0x960, *cmds);
         }
     }
     else
@@ -784,7 +784,7 @@ struct FieldScript *init_effect_state(struct FieldScript *script, u32 inCharge, 
         script->base->task.vtable = &vtblCopy;
         copy = (u8 *)&vtblCopy;
         taskStart = (u8 *)&script->base->task - 4;
-        *(u16 *)(copy + 8) = ((u32)script - (u32)taskStart + gTaskTemplate.thisOffset);
+        *(u16 *)(copy + 8) = (u32)script - (u32)taskStart + gTaskTemplate.thisOffset;
     }
 
     gEffectState = heap_alloc_raw(1, sizeof(struct FieldScriptState), gEffectStateTag);
@@ -1159,7 +1159,7 @@ void update_object_states(struct FieldScript *script)
 void step_bobbing_offset(struct FieldScript *script)
 {
     u16 edge;
-    u16 magnitude;
+    s16 magnitude;
     s16 *offset;
     s16 value;
 
@@ -1180,7 +1180,7 @@ void step_bobbing_offset(struct FieldScript *script)
         magnitude = -*offset;
         edge = -gEffectState->shakeAmp;
     }
-    if ((s16)magnitude >= gEffectState->shakeAmp)
+    if (magnitude >= gEffectState->shakeAmp)
     {
         if (gEffectState->shakeCount != 0)
         {
@@ -1206,7 +1206,7 @@ void step_bobbing_offset(struct FieldScript *script)
             magnitude = value * -1;
         if ((s16)edge < 0)
             edge = (s16)edge * -1;
-        if ((s16)magnitude - (s16)edge <= 0)
+        if (magnitude - (s16)edge <= 0)
         {
             SCRIPT_ROOM(script->base)->shakeY = 0;
             SCRIPT_ROOM(script->base)->shakeX = 0;
@@ -1269,7 +1269,7 @@ void advance_motion_slots(struct FieldScript *script)
                 if ((slot->yLim << 8) <= slot->y)
                 {
                     slot->y = slot->yLim << 8;
-                    arrived = (arrived | 2);
+                    arrived = arrived | 2;
                 }
             }
             else
@@ -1282,7 +1282,7 @@ void advance_motion_slots(struct FieldScript *script)
                 if ((slot->yLim << 8) >= slot->y)
                 {
                     slot->y = slot->yLim << 8;
-                    arrived = (arrived | 2);
+                    arrived = arrived | 2;
                 }
             }
             switch (i)
@@ -1388,8 +1388,8 @@ void start_effect_slot(struct FieldScript *script, u32 pc, u8 arg, u16 scriptId)
     startArgs[0] = START_THREAD_1_OR_2;
     startArgs[1] = pc;
     set_var(gEffectState->vars, NULL, gSaveData->roomFlags, NULL, FIELD_VAR_START_ARG, arg);
-    register_effect_slot(script->base, &(gEffectState)->threads[FIELD_THREAD_EVENT_1], startArgs);
-    (gEffectState)->scriptId = scriptId;
+    register_effect_slot(script->base, &gEffectState->threads[FIELD_THREAD_EVENT_1], startArgs);
+    gEffectState->scriptId = scriptId;
 }
 
 /* Clears text box 4 and copies its part of the tile map to VRAM. */
@@ -1415,7 +1415,7 @@ void teardown_effect_task(struct FieldScript *script, u32 flags)
         script->base->task.vtable = &vtblCopy;
         copy = (u8 *)&vtblCopy;
         taskStart = (u8 *)&script->base->task - 4;
-        *(u16 *)(copy + 8) = ((u8 *)script - taskStart + gTaskTemplate.thisOffset);
+        *(u16 *)(copy + 8) = (u8 *)script - taskStart + gTaskTemplate.thisOffset;
     }
 
     text_window_close();
@@ -1489,7 +1489,7 @@ void task_slot_release(struct FieldScript *script, u32 flags)
         task->vtable = &vtblCopy;
         copy = (u8 *)&vtblCopy;
         taskStart = (u8 *)task - 4;
-        *(u16 *)(copy + 8) = ((u8 *)script - taskStart + gTaskDescA.thisOffset);
+        *(u16 *)(copy + 8) = (u8 *)script - taskStart + gTaskDescA.thisOffset;
     }
     if (flags & 2)
     {
@@ -1523,7 +1523,7 @@ struct FieldScript *task_slot_attach(struct FieldScript *script, u32 inCharge, u
         script->base->task.vtable = &vtblCopy;
         copy = (u8 *)&vtblCopy;
         taskStart = (u8 *)&script->base->task - 4;
-        *(u16 *)(copy + 8) = ((u8 *)script - taskStart + gTaskDescA.thisOffset);
+        *(u16 *)(copy + 8) = (u8 *)script - taskStart + gTaskDescA.thisOffset;
     }
     gLastTaskSlot = script;
     return script;
@@ -1542,12 +1542,12 @@ s8 dispatch_kind_handler(struct ScriptTask *owner, struct FieldObj *obj, struct 
 {
     struct ScriptWatch *watch = &gEffectState->query;
     KindHandler *table;
-    u32 result;
+    u8 result;
     if (obj != NULL)
         watch->obj = obj;
     table = (KindHandler *)gKindHandlerTable;
     result = table[block[0]](SCRIPT_ROOM(owner), watch);
-    if ((u8)result == block[1])
+    if (result == block[1])
         thread->pc = block[2];
     return 1;
 }
@@ -1615,7 +1615,7 @@ s8 set_var_from_point(struct ScriptTask *owner, struct ScriptThread *thread, s32
         args[2] >>= 4;
         args[3] >>= 4;
     }
-    tile = (void *)tile_ptr_at(SCRIPT_ROOM(owner)->map, ((s16 *)args)[4], ((s16 *)args)[6]);
+    tile = tile_ptr_at(SCRIPT_ROOM(owner)->map, ((s16 *)args)[4], ((s16 *)args)[6]);
     set_var(vars, thread->vars, gSaveData->roomFlags, NULL, args[0], (u32)tile);
     return 1;
 }
@@ -1989,7 +1989,7 @@ s8 obj_display_command(struct ScriptTask *owner, void *unused, u32 *args)
         mode = 1;
     case 4:
         entity_camera_offset(SCRIPT_ROOM(owner), SCRIPT_ROOM(owner)->subA->index, &x, &y);
-        object_setup_wipe(SCRIPT_ROOM(owner), mode + 6, *args, (s16)x, (s16)(y - 16));
+        object_setup_wipe(SCRIPT_ROOM(owner), mode + 6, *args, x, y - 16);
         return 1;
     default:
         mode = *args;

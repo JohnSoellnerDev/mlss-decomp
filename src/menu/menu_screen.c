@@ -866,7 +866,7 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     STORE_NEW(obj->banks[1], obj->banks[0] + 0x2000);
     STORE_NEW(obj->banks[2], obj->banks[1] + 0x2000);
     STORE_NEW(obj->banks[3], obj->banks[2] + 0x2000);
-    STORE_NEW(obj->langMap, (u16 *)(obj->banks[3] + 0x2000));
+    STORE_NEW(obj->langMap, obj->banks[3] + 0x2000);
     MEM_COPY(gRomGfxBank0, obj->banks[0], 0x400);
     MEM_COPY(gRomGfxBank1, obj->banks[1], 0x1000);
     MEM_COPY(gRomGfxBank2, obj->banks[2], 0xD80);
@@ -1377,7 +1377,7 @@ void status_obj_step_0a54(struct Credits *obj)
                             u16 a = obj->cue->a;
                             struct Sys *sys;
                             s32 bit;
-                            u32 bank;
+                            u8 bank;
                             u32 n;
 
                             for (bit = 0; bit < 16; bit++)
@@ -1389,7 +1389,7 @@ void status_obj_step_0a54(struct Credits *obj)
                                 }
                             }
                             sys = &gSys;
-                            bank = (u8)((obj->cue->b >> 12) - 1);
+                            bank = (obj->cue->b >> 12) - 1;
                             n = obj->cue->b & 0xFFF;
                             obj->fadeTo[k] = (sys->gbPlayer == 1 && gPartListsA[bank] != NULL)
                                                  ? gPartListsB[bank][n]

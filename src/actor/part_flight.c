@@ -222,7 +222,7 @@ void part_fall(struct Actor *shot)
     shot->dh += shot->dhStep;
     shot->posX += shot->u.dx;
     shot->posY += shot->dy;
-    shot->posZ += (s16)shot->dh;
+    shot->posZ += shot->dh;
     if (shot->posX < -0x1000)
     {
         set_slot_value(0x62, -1);

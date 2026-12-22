@@ -751,7 +751,7 @@ void timed_effect_then_step(struct Actor *obj)
 
     /* x, y move linearly with progress; height is level * (progress - apex)^2 */
     obj->posX = (obj->u.dx * *(progress = &obj->dhStep)) / *(apex = &obj->dh) + obj->vx;
-    obj->posY = (obj->dy * *progress) / *apex + (s16)obj->vy;
+    obj->posY = (obj->dy * *progress) / *apex + obj->vy;
     fromApex = *progress / 0x100 - *apex;
     dist = fromApex * fromApex;
     obj->posZ = obj->work.entrance.curve * dist;

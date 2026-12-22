@@ -594,7 +594,7 @@ void state_fig_flags_reset(struct TaskNode *owner)
     }
     else
     {
-        state_apply_hero_stats((struct TaskNode *)owner);
+        state_apply_hero_stats(owner);
     }
 }
 

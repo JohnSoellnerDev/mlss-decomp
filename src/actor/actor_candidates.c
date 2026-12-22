@@ -696,8 +696,8 @@ void arbitrate_candidates(struct Actor *owner)
     {
         if (actorB->mode.bits.side == SIDE_HERO)
         {
-            scoreA = (s8)candA->body.drawGroup + (s8)candA->body.drawDepth;
-            scoreB = (s8)candB->body.drawGroup + (s8)candB->body.drawDepth;
+            scoreA = candA->body.drawGroup + (s8)candA->body.drawDepth;
+            scoreB = candB->body.drawGroup + (s8)candB->body.drawDepth;
             if (scoreA < scoreB)
                 actorB->sprite->depth++;
             else if (scoreB < scoreA)

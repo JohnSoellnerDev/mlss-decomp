@@ -534,7 +534,7 @@ s8 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args)
             room->cameraFollows = follow;
         }
     }
-    if ((SCRIPT_ROOM(owner)->cameraFollows))
+    if (SCRIPT_ROOM(owner)->cameraFollows)
         camera_track_entity(SCRIPT_ROOM(owner), SCRIPT_ROOM(owner)->cameraTarget, 0);
     gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = SCRIPT_ROOM(owner)->cameraTarget;
     return 1;
@@ -662,7 +662,7 @@ s8 set_effect_key(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptT
                 gEffectState->keysThread = gEffectState->curThread;
             }
         }
-        gEffectState->keysForAll = (slot == 0);
+        gEffectState->keysForAll = slot == 0;
         gEffectState->keysSet = 1;
     }
     else
@@ -893,7 +893,7 @@ s8 cmd_move_slot(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptTh
  * Always returns 1. */
 s8 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
 {
-    u32 dir;
+    u8 dir;
     struct FieldObj *target;
     if ((thread->flags & REC_MOVE_RUNNING) != 0)
     {
@@ -908,7 +908,7 @@ s8 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct Sc
     switch ((s32)*args++)
     {
     case 0:
-        dir = *(u8 *)args;
+        dir = *args;
         break;
     case 1:
         dir = (obj->dir + *args) & 7; /* unk24 bits 0-2: current direction */
@@ -920,7 +920,7 @@ s8 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct Sc
         dir = direction_octant(owner->ctx, obj->posX, obj->posY, target->posX, target->posY);
         break;
     case 3:
-        dir = (u8)rand_below(8, mt19937_next());
+        dir = rand_below(8, mt19937_next());
         break;
     }
     obj_set_stage(obj, dir);

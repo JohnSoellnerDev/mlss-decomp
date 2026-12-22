@@ -788,7 +788,7 @@ void prepare_follow_focus(struct Actor *body)
     {
         s32 frames = body->part->stache + 100;
 
-        body->motionStart = (frames != body->vy) ? DIV(PATH_END, frames - (s16)body->vy) : 0x4000;
+        body->motionStart = (frames != body->vy) ? DIV(PATH_END, frames - body->vy) : 0x4000;
         body->progress = 0;
         body->flags.bits.absTarget = 0;
     }
@@ -870,7 +870,7 @@ void set_follow_handle(struct Actor *body)
     {
         s32 target = body->part->stache + 0x64;
 
-        body->motionStart = (target != body->vy) ? DIV(PATH_END, target - (s16)body->vy) : 0x4000;
+        body->motionStart = (target != body->vy) ? DIV(PATH_END, target - body->vy) : 0x4000;
         body->progress = 0;
         body->flags.bits.absTarget = 0;
     }
@@ -1001,7 +1001,7 @@ void drop_child_when_empty(struct Actor *body)
 {
     struct Actor *child = body->child;
 
-    if ((child->node->chain)->next == NULL)
+    if (child->node->chain->next == NULL)
     {
         obj_release(child);
         body->child = NULL;

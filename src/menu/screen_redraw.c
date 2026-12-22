@@ -35,8 +35,8 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
     u8 statA;
     u8 statB;
     s32 row;
-    u32 rowTile;
-    u32 iconTile;
+    u16 rowTile;
+    u16 iconTile;
     s32 slot;
     s32 mark;
     s32 i;
@@ -45,12 +45,12 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
     {
         /* kinds 3 and up leave the tile unset */
         if ((obj->gearList & 0x7F) == 0)
-            iconTile = (u16)(0x1DA + gRowTable[obj->gear[obj->gearCursor]].wearers11);
+            iconTile = 0x1DA + gRowTable[obj->gear[obj->gearCursor]].wearers11;
         else if ((obj->gearList & 0x7F) == 1)
             iconTile = 0x1DA;
         else if ((obj->gearList & 0x7F) == 2)
             iconTile = 0x1DE;
-        oam = draw_sprite(oam, (obj->iconX >> 8), (obj->iconY >> 8), 0, 0, 0, iconTile, 2, 2, 0, 0);
+        oam = draw_sprite(oam, obj->iconX >> 8, obj->iconY >> 8, 0, 0, 0, iconTile, 2, 2, 0, 0);
     }
 
     switch (obj->gearList & 0x7F)
@@ -125,7 +125,7 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
             mark = 0;
             if ((obj->gearList & 0x7F) == 0)
             {
-                rowTile = (u16)(0x1DA + gRowTable[obj->gear[slot]].wearers11);
+                rowTile = 0x1DA + gRowTable[obj->gear[slot]].wearers11;
                 if (obj->gear[slot] == gParty->bros[0].gear[1] && obj->gear[slot] == gParty->bros[1].gear[1])
                     mark = 3;
                 else if (obj->gear[slot] == gParty->bros[0].gear[1])
@@ -155,19 +155,19 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
                 else if (obj->gear8[slot] == gParty->bros[1].gear[2])
                     mark = 2;
             }
-            oam = draw_sprite(oam, 0x64, (row * 11 + 0x18), 0, 0, 0, rowTile, 2, 2, 0, 0);
+            oam = draw_sprite(oam, 0x64, row * 11 + 0x18, 0, 0, 0, rowTile, 2, 2, 0, 0);
             if (mark == 3)
             {
                 slot--;
                 /* Mario's marker at x 0x56, Luigi's at 0x5C */
                 for (i = 0; i < 2; i++)
-                    oam = draw_sprite(oam, 0x56 + i * 6, (row * 11 + 0x18), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 0x56 + i * 6, row * 11 + 0x18, 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
             }
             else
             {
                 slot--;
                 if (mark != 0)
-                    oam = draw_sprite(oam, 0x5C, (row * 11 + 0x18), 0, 0, 0, mark + 0xEF, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 0x5C, row * 11 + 0x18, 0, 0, 0, mark + 0xEF, 2, 2, 0, 0);
             }
             if (slot < 0)
                 slot = obj->gearCount[obj->gearList & 0x7F] - 1;
@@ -317,9 +317,8 @@ u16 *screen_helpers_obj_draw_grid(struct PauseMenu *obj, u16 *oam)
             {
                 for (col = 0; col < obj->labelWidth[block] >> 3; col++)
                 {
-                    oam =
-                        draw_sprite(oam, (col * 8 + obj->labelX[block]), (obj->labelY[block] + row * 8), 0, 0,
-                                    0, (u16)(base + row * (obj->labelWidth[block] >> 3) + col), 0, 0, 0, 0);
+                    oam = draw_sprite(oam, col * 8 + obj->labelX[block], obj->labelY[block] + row * 8, 0, 0,
+                                      0, (u16)(base + row * (obj->labelWidth[block] >> 3) + col), 0, 0, 0, 0);
                 }
             }
         }

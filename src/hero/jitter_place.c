@@ -37,7 +37,7 @@ void hero_b_set_rate_if_idle(struct Actor *body)
 
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     bodyB = &gWorld->slots[HERO_SLOT_B]->body;
-    if ((s32)bodyA->state == 0)
+    if (bodyA->state == 0)
     {
         if (ACTOR_ACTIVE(bodyB))
         {
