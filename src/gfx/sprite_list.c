@@ -86,7 +86,7 @@ void sprite_frame_update(void)
         struct ActorPart *grp = gWorld->slots[i];
         struct ActorPart *ring = grp->link;
 
-        if (ring != NULL && grp->template != NULL && (grp->template->flags1C & 0x80))
+        if (ring != NULL && grp->template != NULL && (grp->template->flags1C & PART_MAIN))
         {
             s32 dx = grp->body.posX - grp->body.baseX;
             s32 dy = grp->body.posY - grp->body.baseY;

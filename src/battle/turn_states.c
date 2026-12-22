@@ -105,9 +105,9 @@ void state_prepare_world(struct TaskNode *task)
         set_text_ptrs(0);
         for (bro = 0; bro < 2; bro++)
         {
-            gWorld->lastPick[0][bro] = 0xFF;
-            gWorld->lastPick[1][bro] = 0xFF;
-            gWorld->lastPick[2][bro] = 0xFF;
+            gWorld->lastPick[LIST_SOLO][bro] = 0xFF;
+            gWorld->lastPick[LIST_BROS][bro] = 0xFF;
+            gWorld->lastPick[LIST_ITEMS][bro] = 0xFF;
             gWorld->lastTarget[bro] = 0x80;
         }
         MEM_FILL(0x33333333, (void *)0x06017600, 0x200);
@@ -777,13 +777,13 @@ void state_select_targets(struct TaskNode *obj)
     }
     gWorld->ko.bits.marksHeld = 0;
     i = 0;
-    gWorld->commands[i++] = 0;
+    gWorld->commands[i++] = COMMAND_SOLO;
     if (gWorld->fig[0] != NULL && gWorld->fig[1] != NULL && test_flag(gSaveData->roomFlags, NULL, 0x232))
-        gWorld->commands[i++] = 1;
+        gWorld->commands[i++] = COMMAND_BROS;
     if (test_flag(gSaveData->roomFlags, NULL, 0x234))
-        gWorld->commands[i++] = 3;
+        gWorld->commands[i++] = COMMAND_FLEE;
     if (test_flag(gSaveData->roomFlags, NULL, 0x233))
-        gWorld->commands[i++] = 2;
+        gWorld->commands[i++] = COMMAND_ITEM;
     gWorld->commandCount = i;
     i = 0;
     gWorld->soloAttacks[i++] = 0;
@@ -984,20 +984,20 @@ void hero_select_begin(struct TaskNode *owner)
     s32 hero;
     s32 k;
     u32 pick;
-    place_at_active((struct TaskNode *)0xF);
+    place_at_active(0xF);
     hero = ~gWorld->active->id;
-    gWorld->commandCursor = 0x80;
+    gWorld->commandCursor = CURSOR_AWAY;
     {
         s32 i;
-        pick = gWorld->lastPick[0][hero];
-        gWorld->soloCursor = 0x80;
+        pick = gWorld->lastPick[LIST_SOLO][hero];
+        gWorld->soloCursor = CURSOR_AWAY;
         if (pick != 0xFF)
         {
             for (i = 0; i < gWorld->soloCount; i++)
             {
                 if (gWorld->soloAttacks[i] == pick)
                 {
-                    gWorld->soloCursor = i | 0x80;
+                    gWorld->soloCursor = i | CURSOR_AWAY;
                     break;
                 }
             }
@@ -1005,15 +1005,15 @@ void hero_select_begin(struct TaskNode *owner)
     }
     {
         s32 i;
-        pick = gWorld->lastPick[1][hero];
-        gWorld->brosCursor = 0x80;
+        pick = gWorld->lastPick[LIST_BROS][hero];
+        gWorld->brosCursor = CURSOR_AWAY;
         if (pick != 0xFF)
         {
             for (i = 0; i < gWorld->brosCount; i++)
             {
                 if (gWorld->brosAttacks[i] == pick)
                 {
-                    gWorld->brosCursor = i | 0x80;
+                    gWorld->brosCursor = i | CURSOR_AWAY;
                     break;
                 }
             }
@@ -1022,8 +1022,8 @@ void hero_select_begin(struct TaskNode *owner)
     gWorld->brosLevels = gParty->bros[hero].brosLevels;
     {
         s32 i;
-        pick = gWorld->lastPick[2][hero];
-        gWorld->itemCursor = 0x80;
+        pick = gWorld->lastPick[LIST_ITEMS][hero];
+        gWorld->itemCursor = CURSOR_AWAY;
         if (pick != 0xFF)
         {
             s32 sel;
@@ -1032,13 +1032,13 @@ void hero_select_begin(struct TaskNode *owner)
             {
                 if (gWorld->items[i] >= pick)
                 {
-                    gWorld->itemCursor = i | 0x80;
+                    gWorld->itemCursor = i | CURSOR_AWAY;
                     break;
                 }
             }
 
-            sel = gWorld->itemCursor & 0x7F;
-            row = gWorld->savedRow[hero][2];
+            sel = gWorld->itemCursor & CURSOR_ENTRY;
+            row = gWorld->savedRow[hero][LIST_ITEMS];
             if ((sel - row) < 0)
             {
                 sel += gWorld->itemCount;
@@ -1052,8 +1052,8 @@ void hero_select_begin(struct TaskNode *owner)
                 row = sel;
                 sel = 0;
             }
-            gWorld->savedScroll[hero][2] = sel;
-            gWorld->savedRow[hero][2] = row;
+            gWorld->savedScroll[hero][LIST_ITEMS] = sel;
+            gWorld->savedRow[hero][LIST_ITEMS] = row;
             gWorld->item = 0xFF;
         }
     }
@@ -1126,12 +1126,12 @@ void hero_select_step(struct TaskNode *owner)
     }
     switch (command)
     {
-    case 0:
+    case COMMAND_SOLO:
         if (gWorld->soloCount > 1)
         {
             gWorld->active->body.touchFlags.bits.hitMario = 1;
             set_world_mode_byte(1);
-            set_world_effect(0);
+            set_world_effect(LIST_SOLO);
             owner->fn = hero_select_cursor;
             release_slot4_tiles();
         }
@@ -1141,27 +1141,23 @@ void hero_select_step(struct TaskNode *owner)
             hero_select_target();
         }
         break;
-    case 1:
+    case COMMAND_BROS:
         gWorld->active->body.touchFlags.bits.hitMario = 1;
         set_world_mode_byte(3);
-        set_world_effect(1);
+        set_world_effect(LIST_BROS);
         gWorld->brosAttackRows = (gWorld->active == gWorld->slots[HERO_SLOT_A]) ? gStatusRowA : gStatusRowB;
         queue_obj_upload_entry();
         owner->fn = hero_select_pick_step;
         break;
-    case 2:
+    case COMMAND_ITEM:
         gWorld->active->body.touchFlags.bits.hitMario = 1;
-        ((struct {
-             u8 low7 : 7;
-             u8 bit7 : 1;
-         } *)&gWorld->itemCursor)
-            ->bit7 = 1;
+        gWorld->itemCursor |= CURSOR_AWAY;
         set_world_mode_byte(6);
         owner->fn = hero_select_frame;
-        set_world_effect(2);
+        set_world_effect(LIST_ITEMS);
         queue_mark_display();
         break;
-    case 3:
+    case COMMAND_FLEE:
         state_status_release(gWorld->statusObj);
         release_marker_object();
         command &= gWorld->ko.byte;
@@ -1242,7 +1238,7 @@ void hero_select_target(void)
         else
             attack = gAnim374 + (((u32)newFlags << 27) >> 27);
         hero->body.attack = attack;
-        gWorld->mode2BD = 2;
+        gWorld->targetMode = SIDE_ENEMY;
         set_slot_value(0x77, -1);
         gWorld->stateTask.fn = hero_marker_create;
     }
@@ -1264,7 +1260,7 @@ void hero_select_cursor(struct TaskNode *owner)
     active = gWorld->active;
     hero_select_input();
     cursor = status_cursor_step(gWorld->commandCursor, gWorld->commandCount);
-    if (cursor != (gWorld->commandCursor & 0x7F))
+    if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
         struct Actor *body = &active->body;
 
@@ -1276,16 +1272,16 @@ void hero_select_cursor(struct TaskNode *owner)
         active->body.touchFlags.bits.hitMario = 0;
         body->owner = NULL;
         clear_world_effect();
-        place_at_active((struct TaskNode *)0xF);
+        place_at_active(0xF);
         gWorld->soloAttack = 0xFF;
-        gWorld->soloCursor |= 0x80;
-        gWorld->commandCursor = cursor | 0x80;
+        gWorld->soloCursor |= CURSOR_AWAY;
+        gWorld->commandCursor = cursor | CURSOR_AWAY;
         set_world_mode_byte(0);
         owner->fn = hero_select_step;
     }
     else
     {
-        cursor = gWorld->soloCursor & 0x7F;
+        cursor = gWorld->soloCursor & CURSOR_ENTRY;
         last = gWorld->soloCount - 1;
         if (gSys.keys[1].fired & 0x40)
         {
@@ -1307,11 +1303,11 @@ void hero_select_cursor(struct TaskNode *owner)
         if (cursor != gWorld->soloCursor)
         {
             gWorld->soloCursor = cursor;
-            update_slot_marker(cursor, 0,
+            update_slot_marker(cursor, LIST_SOLO,
                                ((u8)((gWorld->active->status >> 12) >> gWorld->soloAttack) ^ 1) & 1, 0);
             gWorld->cursorObj->sprite->priority.byte = 0;
         }
-        if (slot_marker_step(gWorld->commandCursor & 0x7F) > 0)
+        if (slot_marker_step(gWorld->commandCursor & CURSOR_ENTRY) > 0)
         {
             if (((u8)((gWorld->active->status >> 12) >> gWorld->soloAttack) ^ 1) & 1)
                 hero_select_target();
@@ -1338,7 +1334,7 @@ void hero_select_pick_step(struct TaskNode *owner)
     active = gWorld->active;
     hero_select_input();
     cursor = status_cursor_step(gWorld->commandCursor, gWorld->commandCount);
-    if (cursor != (gWorld->commandCursor & 0x7F))
+    if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
         struct Actor *body = &active->body;
 
@@ -1349,16 +1345,16 @@ void hero_select_pick_step(struct TaskNode *owner)
             sprite_set_action(body, 1, 0, 0);
         body->owner = NULL;
         clear_world_effect();
-        place_at_active((struct TaskNode *)0xF);
+        place_at_active(0xF);
         gWorld->brosAttack = 0xFF;
-        gWorld->brosCursor |= 0x80;
-        gWorld->commandCursor = cursor | 0x80;
+        gWorld->brosCursor |= CURSOR_AWAY;
+        gWorld->commandCursor = cursor | CURSOR_AWAY;
         set_world_mode_byte(0);
         owner->fn = hero_select_step;
         return;
     }
 
-    cursor = gWorld->brosCursor & 0x7F;
+    cursor = gWorld->brosCursor & CURSOR_ENTRY;
     last = gWorld->brosCount - 1;
     if (gSys.keys[1].fired & 0x40)
     {
@@ -1420,7 +1416,7 @@ void hero_select_pick_step(struct TaskNode *owner)
         }
         if (cost != 0)
             cost = scaled_cost(cost);
-        update_slot_marker(cursor, 1, ((u8)((gWorld->active->status >> 12) >> kind) ^ 1) & 1, cost);
+        update_slot_marker(cursor, LIST_BROS, ((u8)((gWorld->active->status >> 12) >> kind) ^ 1) & 1, cost);
         gWorld->cursorObj->sprite->priority.byte = 0;
         show_slot4_text_left((void *)row->text[gSys.lang][1]);
         upload_obj_tiles((u16)level);
@@ -1429,11 +1425,11 @@ void hero_select_pick_step(struct TaskNode *owner)
     {
         gWorld->turnFlags.bits.brosLevel = level;
         gWorld->brosLevels = (gWorld->brosLevels & ~(3 << (sel * 2))) | (level << (sel * 2));
-        set_world_effect(1);
+        set_world_effect(LIST_BROS);
         upload_obj_tiles((u16)level);
     }
     tile_upload_step(level);
-    if (slot_marker_step(gWorld->commandCursor & 0x7F) <= 0)
+    if (slot_marker_step(gWorld->commandCursor & CURSOR_ENTRY) <= 0)
         return;
 
     need = level <= 1 ? row->costEarly : row->cost;
@@ -1477,7 +1473,7 @@ void hero_select_pick_step(struct TaskNode *owner)
                 set_status_entry(1, NULL, 0);
                 set_world_mode_byte(5);
                 active->attackFlags.bits.attack = sel + 3;
-                gWorld->mode2BD = 2;
+                gWorld->targetMode = SIDE_ENEMY;
                 owner->fn = hero_marker_create;
             }
             set_slot_value(0x77, -1);
@@ -1539,7 +1535,7 @@ void hero_select_frame(struct TaskNode *owner)
     active = gWorld->active;
     hero_select_input();
     cursor = status_cursor_step(gWorld->commandCursor, gWorld->commandCount);
-    if (cursor != (gWorld->commandCursor & 0x7F))
+    if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
         struct Actor *body = &active->body;
 
@@ -1550,17 +1546,17 @@ void hero_select_frame(struct TaskNode *owner)
             sprite_set_action(body, 1, 0, 0);
         body->owner = NULL;
         clear_world_effect();
-        place_at_active((struct TaskNode *)0xF);
+        place_at_active(0xF);
         set_mark_state(0, 0);
         set_mark_state(1, 0);
         gWorld->item = 0xFF;
-        gWorld->commandCursor = cursor | 0x80;
+        gWorld->commandCursor = cursor | CURSOR_AWAY;
         set_world_mode_byte(0);
         owner->fn = hero_select_step;
         return;
     }
 
-    cursor = gWorld->itemCursor & 0x7F;
+    cursor = gWorld->itemCursor & CURSOR_ENTRY;
     lastIndex = gWorld->itemCount - 1;
     if (gSys.keys[1].fired & 0x40)
     {
@@ -1604,11 +1600,11 @@ void hero_select_frame(struct TaskNode *owner)
         register u8 zero asm("r0");
 
         gWorld->itemCursor = cursor;
-        update_slot_marker(cursor, 2, 1, 0);
+        update_slot_marker(cursor, LIST_ITEMS, 1, 0);
         gWorld->cursorObj->sprite->priority.byte = zero = 0;
         show_slot4_text_left(gItemTable[item].names[gSys.lang][1]);
     }
-    markStep = slot_marker_step(gWorld->commandCursor & 0x7F);
+    markStep = slot_marker_step(gWorld->commandCursor & CURSOR_ENTRY);
     if (gParty->items[item] == 0 || markStep <= 0)
         return;
 
@@ -1620,23 +1616,23 @@ void hero_select_frame(struct TaskNode *owner)
             continue;
         switch (gItemTable[item].kind)
         {
-        case 1:
+        case ITEM_KIND_HEAL_HP:
             if (fig->body.mode.bits.side == SIDE_HERO && fig->hp < fig->maxHp)
                 canUse = 1;
             break;
-        case 3:
+        case ITEM_KIND_REVIVE:
             if (fig->body.mode.bits.side == SIDE_OUT)
                 canUse = 1;
             break;
-        case 11:
+        case ITEM_KIND_HEAL_BP:
             if (fig->body.mode.bits.side == SIDE_HERO && fig->bp < fig->maxBp)
                 canUse = 1;
             break;
-        case 12:
+        case ITEM_KIND_HEAL_HP_BP:
             if (fig->body.mode.bits.side == SIDE_HERO && (fig->hp < fig->maxHp || fig->bp < fig->maxBp))
                 canUse = 1;
             break;
-        case 2:
+        case ITEM_KIND_CURE:
             if (fig->body.mode.bits.side != SIDE_HERO)
                 break;
             switch (fig->gearEffect[1])
@@ -1657,8 +1653,8 @@ void hero_select_frame(struct TaskNode *owner)
             if (fig->status & 0xF1AB)
                 canUse = 1;
             break;
-        case 13:
-        case 14:
+        case ITEM_KIND_BOOST_A:
+        case ITEM_KIND_BOOST_B:
             canUse = 1;
             break;
         }
@@ -1672,7 +1668,7 @@ void hero_select_frame(struct TaskNode *owner)
             if (gWorld->usedItem->forBoth)
             {
                 target = active;
-                gWorld->mode2BD = 0x81;
+                gWorld->targetMode = TARGET_BOTH | SIDE_HERO;
             }
             else
             {
@@ -1681,7 +1677,7 @@ void hero_select_frame(struct TaskNode *owner)
                     target = active;
                 else
                     target = fig;
-                gWorld->mode2BD = 1;
+                gWorld->targetMode = SIDE_HERO;
             }
             active->body.owner = &target->body;
             owner->fn = hero_marker_create;
@@ -1689,7 +1685,7 @@ void hero_select_frame(struct TaskNode *owner)
         case ITEM_KIND_REVIVE:
             target = candidate_for_slot(active);
             active->body.owner = &target->body;
-            gWorld->mode2BD = 3;
+            gWorld->targetMode = SIDE_OUT;
             owner->fn = hero_marker_create;
             break;
         case ITEM_KIND_HEAL_BP:
@@ -1701,7 +1697,7 @@ void hero_select_frame(struct TaskNode *owner)
             else
                 target = cand;
             active->body.owner = &target->body;
-            gWorld->mode2BD = 1;
+            gWorld->targetMode = SIDE_HERO;
             owner->fn = hero_marker_create;
             break;
         }
@@ -1714,7 +1710,7 @@ void hero_select_frame(struct TaskNode *owner)
                 target = active;
             else
                 target = cand;
-            gWorld->mode2BD = 1;
+            gWorld->targetMode = SIDE_HERO;
             active->body.owner = &target->body;
             owner->fn = hero_marker_create;
             break;
@@ -1740,7 +1736,7 @@ void hero_select_frame(struct TaskNode *owner)
                     target = active;
                 break;
             }
-            gWorld->mode2BD = 1;
+            gWorld->targetMode = SIDE_HERO;
             active->body.owner = &target->body;
             owner->fn = hero_marker_create;
             break;
@@ -1749,7 +1745,7 @@ void hero_select_frame(struct TaskNode *owner)
             candidate_for_slot(active);
             target = active;
             active->body.owner = &active->body;
-            gWorld->mode2BD = 1;
+            gWorld->targetMode = SIDE_HERO;
             owner->fn = hero_marker_create;
             break;
         default:
@@ -1762,7 +1758,7 @@ void hero_select_frame(struct TaskNode *owner)
         clear_world_effect();
         if (target != NULL)
         {
-            if (gWorld->mode2BD & 0x80)
+            if (gWorld->targetMode & TARGET_BOTH)
                 show_slot4_text_centered(gStatusTextTable[gSys.lang][2]);
             else if (target->id < 0)
                 show_slot4_text_centered(gStatusTextTable[gSys.lang][~target->id]);
@@ -1786,7 +1782,7 @@ void hero_marker_sync(void)
 {
     struct ActorPart *active = gWorld->active;
     struct Actor *target = active->body.owner;
-    struct SpriteNode *m = gWorld->node364->chain;
+    struct SpriteNode *m = gWorld->targetMarks->chain;
     u8 mode;
 
     if (target != NULL)
@@ -1796,17 +1792,17 @@ void hero_marker_sync(void)
         m->z = active->homeZ + 0x3000;
         m->flags.bits.flip = 1;
         m = m->next;
-        if (gWorld->mode2BD & 0x80)
+        if (gWorld->targetMode & TARGET_BOTH)
         {
             for (; m != NULL; m = m->next)
                 m->x = 0x80000000;
             return;
         }
     }
-    mode = gWorld->mode2BD;
-    if (mode != 3)
+    mode = gWorld->targetMode;
+    if (mode != SIDE_OUT)
     {
-        u32 side = mode & 0x7F;
+        u32 side = mode & TARGET_SIDE;
         struct ActorPart **figSlot = gWorld->slots;
         u16 n = 8;
         u32 next;
@@ -1846,7 +1842,7 @@ void hero_marker_sync(void)
         if (m == NULL)
             return;
         figp = &gWorld->slots[HERO_SLOT_A];
-        if (FIG_SIDE(*figp) != 3 || (*figp)->attackFlags.bits.untargetable)
+        if (FIG_SIDE(*figp) != SIDE_OUT || (*figp)->attackFlags.bits.untargetable)
             figp = &gWorld->slots[HERO_SLOT_B];
         m->x = (*figp)->body.baseX + ((*figp)->setup->ofsX << 8);
         m->y = (*figp)->body.baseY + ((*figp)->setup->ofsY << 8);
@@ -1859,8 +1855,8 @@ void hero_marker_sync(void)
 }
 
 /* Builds the target markers once the hero has none (marker80): a marker sprite (0x7001, frame 0x16)
-   in gWorld->node364 with one sprite node per figure on side (mode2BD & 0x7F) that can be targeted,
-   or a single node in mode 3, which hero_marker_sync then places. With mode2BD bit 7 set it also
+   in gWorld->targetMarks with one sprite node per figure on side (targetMode & 0x7F) that can be targeted,
+   or a single node in mode 3, which hero_marker_sync then places. With targetMode bit 7 set it also
    puts a second marker (frame, b23 and h2A + 1 taken from the hero's sprite) next to the active
    figure's candidate (markerSprite), and the menu goes on in state_hero_menu_marker, else in
    state_hero_menu_plain. */
@@ -1879,15 +1875,15 @@ void hero_marker_create(struct TaskNode *owner)
     if (gWorld->cursorObj->motionLeft != 0)
         return;
     figSlot = gWorld->slots;
-    gWorld->node364 = sprite_node_take();
-    gWorld->node364->sprite = spawn_obj_by_id(0x7001, 0x16, 1, 1);
-    sprite_entry_update(gWorld->node364->sprite);
-    mode = gWorld->mode2BD;
-    if (mode != 3)
+    gWorld->targetMarks = sprite_node_take();
+    gWorld->targetMarks->sprite = spawn_obj_by_id(0x7001, 0x16, 1, 1);
+    sprite_entry_update(gWorld->targetMarks->sprite);
+    mode = gWorld->targetMode;
+    if (mode != SIDE_OUT)
     {
         /* a node for each targetable figure on that side, two figures per pass */
-        side = mode & 0x7F;
-        gWorld->node364->chain = NULL;
+        side = mode & TARGET_SIDE;
+        gWorld->targetMarks->chain = NULL;
         for (i = 7; i >= 0; i -= 2)
         {
             fig = figSlot[0];
@@ -1896,8 +1892,8 @@ void hero_marker_create(struct TaskNode *owner)
                 if (!fig->attackFlags.bits.untargetable)
                 {
                     node = sprite_node_alloc(0x80000000, 0, 0);
-                    node->next = gWorld->node364->chain;
-                    gWorld->node364->chain = node;
+                    node->next = gWorld->targetMarks->chain;
+                    gWorld->targetMarks->chain = node;
                 }
             }
             fig = figSlot[1];
@@ -1906,8 +1902,8 @@ void hero_marker_create(struct TaskNode *owner)
                 if (!fig->attackFlags.bits.untargetable)
                 {
                     node = sprite_node_alloc(0x80000000, 0, 0);
-                    node->next = gWorld->node364->chain;
-                    gWorld->node364->chain = node;
+                    node->next = gWorld->targetMarks->chain;
+                    gWorld->targetMarks->chain = node;
                 }
             }
             figSlot += 2;
@@ -1917,13 +1913,13 @@ void hero_marker_create(struct TaskNode *owner)
     {
         node = sprite_node_alloc(0x80000000, 0, 0);
         node->next = NULL;
-        gWorld->node364->chain = node;
+        gWorld->targetMarks->chain = node;
     }
     hero_marker_sync();
     panel = gWorld->statusObj;
     panel->index = 0;
     panel->hopSpeed = 0;
-    if (gWorld->mode2BD & 0x80)
+    if (gWorld->targetMode & TARGET_BOTH)
     {
         cand = active_candidate(gWorld->active);
         if (cand != NULL)
@@ -1956,14 +1952,14 @@ void state_hero_menu_plain(struct TaskNode *owner)
 
     fig = gWorld->active;
     target = fig->body.owner;
-    pick_target_by_input(fig, gWorld->mode2BD);
+    pick_target_by_input(fig, gWorld->targetMode);
     if (target != fig->body.owner)
     {
         target = fig->body.owner;
         if (target == NULL)
         {
             show_slot4_text_centered(gHeroMenuTextA[gSys.lang][0]);
-            place_at_active((struct TaskNode *)0xF);
+            place_at_active(0xF);
             gWorld->active->body.touchFlags.bits.hitMario = 0;
         }
         else
@@ -2002,20 +1998,20 @@ void state_hero_menu_plain(struct TaskNode *owner)
         idx = ~gWorld->active->id;
         switch (gWorld->command)
         {
-        case 0:
-            gWorld->lastPick[0][idx] = gWorld->soloAttack;
-            gWorld->savedScroll[idx][0] = gWorld->listScroll[0];
-            gWorld->savedRow[idx][0] = gWorld->listRow[0];
+        case COMMAND_SOLO:
+            gWorld->lastPick[LIST_SOLO][idx] = gWorld->soloAttack;
+            gWorld->savedScroll[idx][LIST_SOLO] = gWorld->listScroll[LIST_SOLO];
+            gWorld->savedRow[idx][LIST_SOLO] = gWorld->listRow[LIST_SOLO];
             break;
-        case 1:
+        case COMMAND_BROS:
         {
             u32 sel = gWorld->brosAttack;
             s16 mask = 3 << (sel * 2);
-            gWorld->lastPick[1][idx] = sel;
+            gWorld->lastPick[LIST_BROS][idx] = sel;
             gParty->bros[idx].brosLevels =
                 (gParty->bros[idx].brosLevels & ~mask) | (gWorld->brosLevels & mask);
-            gWorld->savedScroll[idx][1] = gWorld->listScroll[1];
-            gWorld->savedRow[idx][1] = gWorld->listRow[1];
+            gWorld->savedScroll[idx][LIST_BROS] = gWorld->listScroll[LIST_BROS];
+            gWorld->savedRow[idx][LIST_BROS] = gWorld->listRow[LIST_BROS];
             switch (gWorld->turnFlags.bits.brosLevel)
             {
             case 0:
@@ -2091,15 +2087,15 @@ void state_hero_menu_plain(struct TaskNode *owner)
                 set_slot_value(0x47, -1);
                 return;
             }
-            gWorld->lastPick[2][idx] = gWorld->item;
-            gWorld->savedScroll[idx][2] = gWorld->listScroll[2];
-            gWorld->savedRow[idx][2] = gWorld->listRow[2];
+            gWorld->lastPick[LIST_ITEMS][idx] = gWorld->item;
+            gWorld->savedScroll[idx][LIST_ITEMS] = gWorld->listScroll[LIST_ITEMS];
+            gWorld->savedRow[idx][LIST_ITEMS] = gWorld->listRow[LIST_ITEMS];
             break;
         }
         }
         if (target->mode.bits.side == SIDE_ENEMY)
             gWorld->lastTarget[idx] = target->part->slot;
-        if (gWorld->command == 2)
+        if (gWorld->command == COMMAND_ITEM)
         {
             gWorkBuf->savedState = state_stop_menu_obj;
             owner->fn = state_free_saved_list;
@@ -2134,12 +2130,12 @@ void state_hero_menu_plain(struct TaskNode *owner)
     hero_actor_cancel(actor);
     switch (gWorld->command)
     {
-    case 0:
+    case COMMAND_SOLO:
         if (gWorld->soloCount > 1)
         {
-            gWorld->soloCursor |= 0x80;
+            gWorld->soloCursor |= CURSOR_AWAY;
             set_world_mode_byte(1);
-            set_world_effect(0);
+            set_world_effect(LIST_SOLO);
             release_slot4_tiles();
             status_anim_wait();
             set_status_entry(gWorld->commandCount, gWorld->commands, 0);
@@ -2150,9 +2146,9 @@ void state_hero_menu_plain(struct TaskNode *owner)
         {
             actor->touchFlags.bits.hitMario = 0;
             fig->body.owner = NULL;
-            place_at_active((struct TaskNode *)0xF);
+            place_at_active(0xF);
             gWorld->soloAttack = 0xFF;
-            gWorld->commandCursor |= 0x80;
+            gWorld->commandCursor |= CURSOR_AWAY;
             set_world_mode_byte(0);
             status_anim_wait();
             set_status_entry(gWorld->commandCount, gWorld->commands, 0);
@@ -2160,27 +2156,27 @@ void state_hero_menu_plain(struct TaskNode *owner)
             owner->fn = state_free_saved_list;
         }
         break;
-    case 1:
-        gWorld->brosCursor |= 0x80;
+    case COMMAND_BROS:
+        gWorld->brosCursor |= CURSOR_AWAY;
         set_world_mode_byte(3);
-        set_world_effect(1);
+        set_world_effect(LIST_BROS);
         status_anim_wait();
         set_status_entry(gWorld->commandCount, gWorld->commands, 0);
         queue_obj_upload_entry();
         gWorkBuf->savedState = hero_select_pick_step;
         owner->fn = state_free_saved_list;
         break;
-    case 2:
-        gWorld->itemCursor |= 0x80;
+    case COMMAND_ITEM:
+        gWorld->itemCursor |= CURSOR_AWAY;
         set_world_mode_byte(6);
-        set_world_effect(2);
+        set_world_effect(LIST_ITEMS);
         status_anim_wait();
         set_status_entry(gWorld->commandCount, gWorld->commands, 0);
         gWorkBuf->savedState = hero_select_frame;
         owner->fn = state_free_saved_list;
         break;
     }
-    if (gWorld->commandCursor & 0x80)
+    if (gWorld->commandCursor & CURSOR_AWAY)
         setup_status_panel();
     set_slot_value(0x61, -1);
 }
@@ -2205,7 +2201,7 @@ void state_hero_menu_marker(struct TaskNode *owner)
 
     bro = gWorld->active;
     target = bro->body.owner;
-    pick_target_by_input(bro, gWorld->mode2BD);
+    pick_target_by_input(bro, gWorld->targetMode);
     if (target != bro->body.owner)
     {
         /* the target changed: update the help text, the cursor and the marker */
@@ -2213,7 +2209,7 @@ void state_hero_menu_marker(struct TaskNode *owner)
         if (target == NULL)
         {
             show_slot4_text_centered(gHeroMenuTextA[gSys.lang][0]);
-            place_at_active((struct TaskNode *)0xF);
+            place_at_active(0xF);
             gWorld->active->body.touchFlags.bits.hitMario = 0;
             if (gWorld->markerSprite != NULL)
                 obj_detach_active(gWorld->markerSprite);
@@ -2243,9 +2239,9 @@ void state_hero_menu_marker(struct TaskNode *owner)
     {
         /* confirmed: remember the chosen command for this bro */
         broIndex = ~gWorld->active->id;
-        gWorld->lastPick[2][broIndex] = gWorld->item;
-        gWorld->savedScroll[broIndex][2] = gWorld->listScroll[2];
-        gWorld->savedRow[broIndex][2] = gWorld->listRow[2];
+        gWorld->lastPick[LIST_ITEMS][broIndex] = gWorld->item;
+        gWorld->savedScroll[broIndex][LIST_ITEMS] = gWorld->listScroll[LIST_ITEMS];
+        gWorld->savedRow[broIndex][LIST_ITEMS] = gWorld->listRow[LIST_ITEMS];
         if (gWorld->markerSprite != NULL)
         {
             obj_release_node(gWorld->markerSprite);
@@ -2289,14 +2285,14 @@ void state_hero_menu_marker(struct TaskNode *owner)
             hero_actor_stand(broActor);
             broActor->owner = NULL;
             broActor->touchFlags.bits.hitMario = 1;
-            gWorld->itemCursor |= 0x80;
+            gWorld->itemCursor |= CURSOR_AWAY;
             set_world_mode_byte(6);
-            set_world_effect(2);
+            set_world_effect(LIST_ITEMS);
             status_anim_wait();
             set_status_entry(gWorld->commandCount, gWorld->commands, 0);
             gWorkBuf->savedState = hero_select_frame;
             owner->fn = state_free_saved_list;
-            if (gWorld->commandCursor & 0x80)
+            if (gWorld->commandCursor & CURSOR_AWAY)
                 setup_status_panel();
             set_slot_value(0x61, -1);
         }

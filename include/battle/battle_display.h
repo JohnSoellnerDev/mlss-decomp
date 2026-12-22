@@ -39,7 +39,7 @@ struct MotionTask
     s16 startY;
 };
 
-/* The voice message window (World.timerObj). */
+/* The voice message window (World.voiceTask). */
 struct VoiceTask
 {
     struct TaskNode *next;
@@ -116,7 +116,7 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
 void battle_draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight);
 void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind);
 void refresh_world_object(struct ActorPart *fig, s32 action);
-void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase);
+void update_slot_marker(s32 index, s32 list, s32 highlighted, s32 modeBase);
 void tile_upload_step(u16 block);
 void start_voice_message(struct VoiceTask *owner);
 void update_voice_message(struct RasterNode *owner);
@@ -168,7 +168,7 @@ void upload_obj_tiles(u32 block);
 void queue_obj_upload_entry(void);
 void release_marker_object(void);
 void release_sprite_state(struct TaskNode *obj);
-void place_at_active(struct TaskNode *obj);
+void place_at_active(s32 frame);
 void set_marker_position(s32 x, s32 y, s32 z);
 s32 number_right_edge(u32 value, s32 x);
 void draw_digits_c0_p12(u32 value, u32 x, s32 y, s32 right);

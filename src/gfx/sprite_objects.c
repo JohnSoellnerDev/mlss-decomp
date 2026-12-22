@@ -2755,7 +2755,7 @@ void task_init_sprites(struct TaskNode *task)
     slot = &gWorld->fader;
     *slot =
         (struct PaletteFader *)menu_obj_init(heap_alloc2(0x5C, 0, gSpriteInitTag, 0), 8, gSpriteInitTag, 8);
-    gWorld->timer2D4 = 0;
+    gWorld->tally = 0;
     gWorld->uploadState = 0x10;
 
     gWorld->taskFree = gWorkBuf->tasks;
@@ -2965,7 +2965,7 @@ void sprite_update_parts(struct TaskNode *task)
     for (i = 0; i < 6; i++)
     {
         parts = gWorld->slots;
-        if (slots[i].ring != 0 && (parts[i]->template->flags1C & 0x80) != 0)
+        if (slots[i].ring != 0 && (parts[i]->template->flags1C & PART_MAIN) != 0)
         {
             for (j = 0; j < 6; j++)
             {
@@ -3323,7 +3323,7 @@ void sprite_load_active_tables(void)
     load_table_entries(0x17B);
     for (partIndex = 0; partIndex <= 7; partIndex += 2)
     {
-        if (gWorld->list1F4 != NULL && partIndex >= 0 && partIndex <= 5)
+        if (gWorld->loadedBlocks != NULL && partIndex >= 0 && partIndex <= 5)
         {
             struct ActorPart *part = gWorld->slots[partIndex];
 
@@ -3338,7 +3338,7 @@ void sprite_load_active_tables(void)
         {
             s32 nextIndex = partIndex + 1;
 
-            if (gWorld->list1F4 != NULL && nextIndex >= 0 && nextIndex <= 5)
+            if (gWorld->loadedBlocks != NULL && nextIndex >= 0 && nextIndex <= 5)
             {
                 struct ActorPart *part = gWorld->slots[nextIndex];
 
@@ -3985,7 +3985,7 @@ void run_slot_script(s32 slot)
 {
     struct ActorPart *part;
 
-    if (gWorld->list1F4 == NULL)
+    if (gWorld->loadedBlocks == NULL)
     {
         return;
     }
@@ -4597,11 +4597,11 @@ void load_table_entries_typed(u16 code)
     }
 }
 
-/* Releases every loaded block in the list at gWorld->list1F4 and clears its entries. The list grows
+/* Releases every loaded block in the list at gWorld->loadedBlocks and clears its entries. The list grows
    downwards in memory and ends at the first entry with a 0 code, which is left alone. */
 void clear_list_entries(void)
 {
-    struct BlockListEntry *entry = gWorld->list1F4;
+    struct BlockListEntry *entry = gWorld->loadedBlocks;
 
     if (entry != NULL && entry->unk0 != 0)
     {
@@ -4624,13 +4624,13 @@ s32 always_true_callback(void)
     return 1;
 }
 
-/* Releases the loaded block of code id `code` and removes its entry from the list at gWorld->list1F4
+/* Releases the loaded block of code id `code` and removes its entry from the list at gWorld->loadedBlocks
    (see set_free_list_head), moving the entries after it down to close the gap. Returns 1 if the code
    was in the list, else 0. */
 s32 list_remove_key(u32 code)
 {
     struct BlockListEntry *entry;
-    struct BlockListEntry *head = gWorld->list1F4;
+    struct BlockListEntry *head = gWorld->loadedBlocks;
 
     if (head != NULL)
     {
@@ -4657,7 +4657,7 @@ s32 list_remove_key(u32 code)
     return 0;
 }
 
-/* Points gWorld->list1F4 at the first free entry (unk0 == 0) of the loaded-block list, which grows
+/* Points gWorld->loadedBlocks at the first free entry (unk0 == 0) of the loaded-block list, which grows
    down in BattleWork.blocks. Returns 1 and leaves the head alone when gWorld->unkB has bit 0x10. */
 s32 set_free_list_head(void)
 {
@@ -4672,7 +4672,7 @@ s32 set_free_list_head(void)
     {
         freeEntry--;
     }
-    gWorld->list1F4 = freeEntry;
+    gWorld->loadedBlocks = freeEntry;
     return 0;
 }
 
@@ -4958,7 +4958,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         if (headImage == 0)
         {
             scan = obj->part->link;
-            while (!(scan->template->flags1C & 0x80))
+            while (!(scan->template->flags1C & PART_MAIN))
             {
                 scan = scan->link;
             }

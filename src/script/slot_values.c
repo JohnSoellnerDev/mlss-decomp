@@ -195,13 +195,13 @@ u32 world_frame_index(struct BattleScript *owner)
     }
     if (entry->work.icon.kind == 5)
         return 0x10;
-    if ((gWorld->soloCursor & 0x80) == 0)
+    if ((gWorld->soloCursor & CURSOR_AWAY) == 0)
         return gWorld->soloCursor + 4;
-    if ((gWorld->brosCursor & 0x80) == 0)
+    if ((gWorld->brosCursor & CURSOR_AWAY) == 0)
         return gWorld->brosCursor + 7;
-    if ((gWorld->itemCursor & 0x80) == 0)
+    if ((gWorld->itemCursor & CURSOR_AWAY) == 0)
         return gWorld->itemCursor + 0x19;
-    if ((gWorld->commandCursor & 0x80) == 0)
+    if ((gWorld->commandCursor & CURSOR_AWAY) == 0)
         return gWorld->commandCursor;
     return -1;
 }
@@ -227,7 +227,7 @@ u32 world_frame_index_b(struct BattleScript *owner)
     }
     if (entry->work.icon.kind == 5)
         return 0x10;
-    if ((gWorld->brosCursor & 0x80) == 0)
+    if ((gWorld->brosCursor & CURSOR_AWAY) == 0)
         return gWorld->turnFlags.bits.brosLevel;
     return -1;
 }
@@ -432,9 +432,9 @@ void set_cur_flags_pending(u32 bits)
     struct BattleScriptState *state = gWorld->cur->state;
     state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= bits;
     state->flagsToClear |= bits;
-    if ((gWorld->pending2F4 & bits) != 0)
+    if ((gWorld->pendingFlags & bits) != 0)
     {
-        gWorld->pending2F4 ^= bits;
+        gWorld->pendingFlags ^= bits;
         gWorld->paused = 1;
     }
 }
@@ -1336,7 +1336,7 @@ u32 cmd_flag_op(struct BattleScript *obj, struct ScriptThread *thread, u32 *p)
     case 0:
     {
         if (gWorld->paused == 0)
-            gWorld->pending2F4 |= p[0];
+            gWorld->pendingFlags |= p[0];
         break;
     }
     case 1:
@@ -1348,9 +1348,9 @@ u32 cmd_flag_op(struct BattleScript *obj, struct ScriptThread *thread, u32 *p)
         break;
     case 2:
         set_text_ptrs(p[0]);
-        if (gWorld->timerObj != NULL)
+        if (gWorld->voiceTask != NULL)
         {
-            voice_message_step(gWorld->timerObj);
+            voice_message_step(gWorld->voiceTask);
         }
         else
         {

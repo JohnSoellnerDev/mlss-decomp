@@ -203,12 +203,12 @@ void orbit_parts_sway(struct Actor *body)
         set_slot_value(0x47, -1);
 
     member = body->part;
-    if ((member->template->flags1C & 0x80) == 0)
+    if ((member->template->flags1C & PART_MAIN) == 0)
     {
         do
         {
             member = member->link;
-        } while ((member->template->flags1C & 0x80) == 0);
+        } while ((member->template->flags1C & PART_MAIN) == 0);
     }
 
     angle = body->targetX;

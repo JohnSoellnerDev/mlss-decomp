@@ -1933,7 +1933,6 @@ void orbit_point(struct Particle *obj)
 void start_obj_frame(struct FrameObj *obj)
 {
     struct FrameRec *rec = obj->rec;
-    const u16 *entries = gTileHalfTable; /* archive entry numbers */
 
     queue_display_entry(2, picture_entry(gTileHalfTable[rec->index]), (void *)0x06016800, 0x100, 0, 0);
     MEM_COPY(picture_palette(rec->index + 1), gObjPalette15Shadow, 0x20);
@@ -2175,7 +2174,7 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
 /*
  * Turns the iris (circle window) effect on, unless it already is (savedIrq holds the replaced IRQ
  * callback while it's on): saves the BLDCNT (gBldCntShadow) and WINOUT (gWinOutShadow) shadows
- * in tile26C/tile26E and the type-2 callback (gSys.irqCallback) in savedIrq, sets BLDCNT 0x3744,
+ * in effectState.bldCnt and savedWinOut and the type-2 callback (gSys.irqCallback) in savedIrq, sets BLDCNT 0x3744,
  * WINOUT 0x3F3B and WIN0H (gWin0HShadow) 0, installs reset_display_step, clears the start of the
  * window table (BattleWork.lines), fills BG tile 0x3FF at 0x06007FE0 with colour 0xE, stores
  * `mode` in gBgPalette14Color14Shadow, sets bit 0x4000 of gSys's halfword 2 and selects table half 0
@@ -2189,8 +2188,8 @@ void enter_special_mode(u32 mode)
 
     if (savedIrq == NULL)
     {
-        gWorld->tile26C = gBldCntShadow;
-        gWorld->tile26E = gWinOutShadow;
+        gWorld->effectState.bldCnt = gBldCntShadow;
+        gWorld->savedWinOut = gWinOutShadow;
         sys = &gSys;
         gWorld->savedIrq = sys->irqCallback;
         gBldCntShadow = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 |
@@ -2222,12 +2221,12 @@ void leave_special_mode(void)
     struct DmaChannel *dma;
     if (savedIrq != NULL)
     {
-        REG_BUF_BLDCNT = gWorld->tile26C;
-        REG_BUF_WINOUT = gWorld->tile26E;
+        REG_BUF_BLDCNT = gWorld->effectState.bldCnt;
+        REG_BUF_WINOUT = gWorld->savedWinOut;
         REG_BUF_WIN0H = WIN_RANGE(0, 240);
         set_irq_callback(2, savedIrq);
-        gWorld->tile26C = 0;
-        gWorld->tile26E = 0;
+        gWorld->effectState.bldCnt = 0;
+        gWorld->savedWinOut = 0;
         gWorld->savedIrq = NULL;
         MEM_FILL(0, (u8 *)0x0600F000, 0x500);
         dma = (struct DmaChannel *)0x040000B0;
@@ -2301,7 +2300,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
     }
 }
 
-/* Scales the world's point list (count270 points in BattleWork.points, 24.8 fixed point) by
+/* Scales the world's point list (pointCount points in BattleWork.points, 24.8 fixed point) by
  * scaleX, scaleY and scaleZ, then reverses its order when the X and Z scales have opposite signs.
  * Does nothing unless savedIrq is set. */
 void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
@@ -2315,7 +2314,7 @@ void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
     if (gWorld->savedIrq != NULL)
     {
         points = gWorkBuf->points;
-        count = gWorld->count270;
+        count = gWorld->pointCount;
         reverseOrder = scaleX * scaleZ;
         for (i = 0; i < count; i++)
         {
@@ -2352,7 +2351,7 @@ void rotate_point_list_shifted(s32 angle)
     if (gWorld->savedIrq != NULL)
     {
         points = gWorkBuf->points;
-        count = gWorld->count270;
+        count = gWorld->pointCount;
         cosine = gCosineTable[angle & 0xFF] / 64;
         sine = gSineTable[angle & 0xFF] / 64;
         for (i = 0; i < count; i++)
@@ -2388,7 +2387,7 @@ void rotate_point_list_y(s32 angle)
     if (gWorld->savedIrq != NULL)
     {
         points = gWorkBuf->points;
-        count = gWorld->count270;
+        count = gWorld->pointCount;
         cosine = gCosineTable[angle & 0xFF] / 64;
         sine = gSineTable[angle & 0xFF] / 64;
         for (i = 0; i < count; i++)
@@ -2418,7 +2417,7 @@ void rotate_point_list(s32 angle)
     if (gWorld->savedIrq != NULL)
     {
         points = gWorkBuf->points;
-        count = gWorld->count270;
+        count = gWorld->pointCount;
         cosine = gCosineTable[angle & 0xFF] / 64;
         sine = gSineTable[angle & 0xFF] / 64;
         for (i = 0; i < count; i++)
@@ -2467,7 +2466,7 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
     gWorld->displayFlags.bits.lineBuffer ^= 1;
     rows = (u8 *)gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
     pts = gWorkBuf->points;
-    n = gWorld->count270;
+    n = gWorld->pointCount;
     MEM_FILL(-1, rows, 0x280);
     p = pts + n - 1;
     cur.x = p->x / 0x100 + x;
@@ -2603,7 +2602,7 @@ void show_frame_pair(u32 index)
 {
     s32 palSize;
 
-    gWorld->tile26C = index;
+    gWorld->effectState.picture = index;
     queue_display_entry(2, picture_entry(gTileHalfTable[index]), (void *)0x06004000, -1, 0, 0);
     palSize = picture_palette_size(index);
     MEM_COPY(gBgPalette8Shadow, gWorkBuf->savedPalettes + 0x300, palSize);
@@ -2613,7 +2612,7 @@ void show_frame_pair(u32 index)
     task_push_list_50(copy_bg_block_flipped, NULL);
 }
 
-/* Takes down the picture show_frame_pair put up (gWorld->tile26C): copies the colours it saved at
+/* Takes down the picture show_frame_pair put up (gWorld->effectState.picture): copies the colours it saved at
    gWorkBuf->savedPalettes + 0x300 back into BG palette banks 8 and up (gBgPalette8Shadow), marks those banks for
    upload, stops the scroll task and zeroes the scroll offsets (gBg2HOfsShadow/1A), and clears the
    picture's tilemap at 0x0600F000. */
@@ -2625,7 +2624,7 @@ void frame_copy_fade_clear(void)
     struct TaskNode *scroll;
     vu16 *scrollOfs;
 
-    index = gWorld->tile26C;
+    index = gWorld->effectState.picture;
     palSize = picture_palette_size(index);
     bgPal = gBgPalette8Shadow;
     MEM_COPY(gWorkBuf->savedPalettes + 0x300, bgPal, palSize);
@@ -2809,13 +2808,13 @@ void set_scroll_slot(s32 x, s32 y)
     gWorld->scrollBlock = block;
 }
 
-/* Copies 0x200 words (one 2 KiB block) from the picture archive entry that follows gWorld->tile26C
+/* Copies 0x200 words (one 2 KiB block) from the picture archive entry that follows gWorld->effectState.picture
    into VRAM at 0x0600F000, adding 0x8000 to each 16-bit half (the top bit of every pixel is flipped).
    Then clears obj->state. */
 void copy_bg_block_flipped(struct StreamObj *obj)
 {
     s32 i;
-    u32 tile = gWorld->tile26C;
+    u32 tile = gWorld->effectState.picture;
     u32 *src = (u32 *)picture_entry(gTileHalfTable[tile + 1]);
     u32 *dst = (u32 *)0x0600F000;
 
@@ -2876,7 +2875,7 @@ void add_offset_to_records(s32 dx, s32 dy, s32 dz)
     if (gWorld->savedIrq != NULL)
     {
         points = gWorkBuf->points;
-        count = gWorld->count270;
+        count = gWorld->pointCount;
         for (i = 0; i < count; i++)
         {
             points[i].x += dx << 8;
@@ -2898,7 +2897,7 @@ void load_records_from_stream(s16 *stream)
     {
         points = gWorkBuf->points;
         count = *stream++;
-        gWorld->count270 = count;
+        gWorld->pointCount = count;
         for (i = 0; i < count; i++)
         {
             points[i].x = *stream++ << 8;

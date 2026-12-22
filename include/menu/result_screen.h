@@ -4,7 +4,7 @@
 #include "global.h"
 #include "stack_arg.h"
 
-struct Chance;
+struct PartTemplate;
 struct DisplayEntry;
 struct TaskNode;
 struct TaskNode;
@@ -49,7 +49,7 @@ void state_orbit_sprites(struct TaskNode *owner);
 void state_apply_hero_stats(struct TaskNode *owner);
 void state_menu_open_wait(struct TaskNode *owner);
 void set_text_ptrs(u32 entry);
-u32 next_text_id(void);
+u8 *next_text_id(void);
 u8 world_list_idle(void);
 void symbol_add(s32 icon, s32 amount);
 void oam_add_status_icons(void);
@@ -78,7 +78,7 @@ void state_marker_reset_then_anim(struct TaskNode *owner);
 void state_marker_reset_then_text(struct TaskNode *owner);
 void state_queue_texts(struct TaskNode *owner);
 void add_random_symbol_200(void);
-void chance_add_symbol(struct Chance *chance, s32 bonus, s32 sure);
+void chance_add_symbol(const struct PartTemplate *template, s32 bonus, s32 sure);
 void copy_obj_mode_to_world(struct Actor *obj);
 void set_world_mode_byte(u8 mode);
 void state_sprite_park(struct TaskNode *owner);

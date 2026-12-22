@@ -286,7 +286,7 @@ struct DisplayEntry *create_display_entry(void *data, u32 value, u32 stat, u32 m
         } while (valueBcd != 0);
     }
     entry->unk16 = width & 0x1FF;
-    gWorld->timer2D4 = 0;
+    gWorld->tally = 0;
     return entry;
 }
 
@@ -360,9 +360,9 @@ void state_display_entry_draw(struct DisplayEntry *entry)
             {
                 drawW = limit;
             }
-            if (gWorld->timer2D4 != pos)
+            if (gWorld->tally != pos)
             {
-                gWorld->timer2D4 = pos;
+                gWorld->tally = pos;
             }
         }
         if (dataY < (s32)splitTop)
@@ -446,40 +446,42 @@ void state_create_display_entries(struct TaskNode *owner)
     if (gWorld->fig[1] != NULL && gWorld->fig[0]->body.mode.bits.side == 1 &&
         gWorld->fig[1]->body.mode.bits.side == 1)
     {
-        gWorld->entry380[n] = create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1,
-                                                   0, 0x5A, 0x5A, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
+        gWorld->resultEntries[n] =
+            create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1, 0, 0x5A, 0x5A,
+                                 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
         n++;
-        gWorld->entry380[n] = create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[1]), -1,
-                                                   0, 0x5A, 0x5A, 0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
+        gWorld->resultEntries[n] =
+            create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[1]), -1, 0, 0x5A, 0x5A,
+                                 0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
         n++;
-        gWorld->entry380[n] = create_display_entry(owner, gWorld->coinGain, gParty->coins, -2, 0, 0x5A, 0x5A,
-                                                   0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
+        gWorld->resultEntries[n] = create_display_entry(owner, gWorld->coinGain, gParty->coins, -2, 0, 0x5A,
+                                                        0x5A, 0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
     }
     else
     {
         if (gWorld->fig[1] == NULL)
         {
-            gWorld->entry380[n] =
+            gWorld->resultEntries[n] =
                 create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1, 0, 0x28, 0x28,
                                      0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
             n++;
         }
         else if (gWorld->fig[0]->body.mode.bits.side == 1)
         {
-            gWorld->entry380[n] =
+            gWorld->resultEntries[n] =
                 create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1, 0, 0x5A, 0x5A,
                                      0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
             n++;
         }
         else
         {
-            gWorld->entry380[n] =
+            gWorld->resultEntries[n] =
                 create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[1]), -1, 0, 0x5A, 0x5A,
                                      0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
             n++;
         }
-        gWorld->entry380[n] = create_display_entry(owner, gWorld->coinGain, gParty->coins, -2, 0, 0x3C, 0x3C,
-                                                   0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
+        gWorld->resultEntries[n] = create_display_entry(owner, gWorld->coinGain, gParty->coins, -2, 0, 0x3C,
+                                                        0x3C, 0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
     }
     owner->timer = 0;
     owner->fn = state_result_wait_confirm;
@@ -707,10 +709,10 @@ void state_assign_figure(struct TaskNode *owner)
         }
         for (j = 0; j < 6; j++)
         {
-            if (gWorld->entry380[j] != NULL)
+            if (gWorld->resultEntries[j] != NULL)
             {
-                gWorld->entry380[j]->state = NULL;
-                gWorld->entry380[j] = NULL;
+                gWorld->resultEntries[j]->state = NULL;
+                gWorld->resultEntries[j] = NULL;
             }
         }
         fig->body.sprite->flags.bits.hold = 0;
@@ -1206,7 +1208,7 @@ void state_create_result_entries(struct TaskNode *owner)
     row_y2 = 0x20;
     for (; i < 6; i++)
     {
-        gWorld->entry380[i] = create_display_entry(
+        gWorld->resultEntries[i] = create_display_entry(
             owner, gWorkBuf->after.list[i] - gWorkBuf->before.stats.list[i], gWorkBuf->before.stats.list[i],
             0x999, row_y2, row_y, row_y, 0xC, 0xC0, stat_x, width, gain_x, width);
         gain_x += 0x10;
@@ -1272,7 +1274,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
     map = gMapTable;
     for (; i < 6; i++)
     {
-        if ((s16)gWorld->entry380[i]->sub->unk10 == owner->timer + 1)
+        if ((s16)gWorld->resultEntries[i]->sub->unk10 == owner->timer + 1)
             copy_map_rect_add(gWorld->tileWindow, 0, 0xC, layer, 6, 2, (void *)(map[*cell] + row), 0x8200);
         layer += 2;
         next = row + 0x80;
@@ -1407,7 +1409,7 @@ void state_select_pose(struct TaskNode *owner)
 {
     struct Actor *cursor = gWorld->cursorObj;
     struct Actor *arrows = gWorld->arrowsObj;
-    s32 row = gWorld->commandCursor & 0x7F;
+    s32 row = gWorld->commandCursor & CURSOR_ENTRY;
     struct Sys *sys;
     u16 *repeatKeys;
 
@@ -1779,13 +1781,13 @@ void state_add_points_to_hero(struct TaskNode *owner)
         s32 decimal;
 
         owner->index = (bcd & 0xF) + ((s16)bcd >> 4) * 10;
-        gWorld->entry380[statRow]->state = NULL;
+        gWorld->resultEntries[statRow]->state = NULL;
         decimal = owner->index;
         statValue = gWorkBuf->after.list[statRow];
         entry = create_display_entry(owner, decimal, statValue, 0x999, 0, 0, 0x20, 0xC,
                                      (owner->index <= 9) ? 0xBC : 0xC0, rowSlot, 0xA8, (statRow << 4) + 0x2A,
                                      0xA8);
-        gWorld->entry380[statRow] = entry;
+        gWorld->resultEntries[statRow] = entry;
         hero = &gParty->bros[owner->x];
         switch (gWorld->commandCursor)
         {
@@ -1863,9 +1865,9 @@ void state_entry_countdown(struct TaskNode *owner)
 }
 
 struct Scene;
-extern const u32 gLangTextA[];
-extern const u32 gLangTextB[];
-extern const u32 *gHeroEntryTextTable[][3];
+extern void *const gLangTextA[];
+extern void *const gLangTextB[];
+extern void *const *gHeroEntryTextTable[][3];
 
 struct Actor;
 extern u8 gSceneTable0820218c[];
@@ -2218,30 +2220,30 @@ void state_menu_open_wait(struct TaskNode *owner)
     }
 }
 
-/* Loads the three texts next_text_id cycles through (unk398) from entry `entry` of
+/* Loads the three texts next_text_id cycles through (heroTexts) from entry `entry` of
  * gHeroEntryTextTable in the current language (0 where the entry has none), restarting the
- * cycle (state3A4) first when unk290 is set. */
+ * cycle (heroTextIndex) first when the voice window is open. */
 void set_text_ptrs(u32 entry)
 {
-    if (gWorld->timerObj != NULL)
+    if (gWorld->voiceTask != NULL)
     {
         gWorld->heroTextIndex = 0;
     }
     gWorld->heroTexts[0] =
-        gHeroEntryTextTable[entry][0] != NULL ? gHeroEntryTextTable[entry][0][gSys.lang] : 0;
+        gHeroEntryTextTable[entry][0] != NULL ? gHeroEntryTextTable[entry][0][gSys.lang] : NULL;
     gWorld->heroTexts[1] =
-        gHeroEntryTextTable[entry][1] != NULL ? gHeroEntryTextTable[entry][1][gSys.lang] : 0;
+        gHeroEntryTextTable[entry][1] != NULL ? gHeroEntryTextTable[entry][1][gSys.lang] : NULL;
     gWorld->heroTexts[2] =
-        gHeroEntryTextTable[entry][2] != NULL ? gHeroEntryTextTable[entry][2][gSys.lang] : 0;
+        gHeroEntryTextTable[entry][2] != NULL ? gHeroEntryTextTable[entry][2][gSys.lang] : NULL;
 }
 
-/* Returns the next non-zero text of the three set_text_ptrs loaded, cycling state3A4 through
+/* Returns the next non-zero text of the three set_text_ptrs loaded, cycling heroTextIndex through
  * 0, 1, 2. The second text is a table of 8 texts per hero: it is resolved with unk3A5, taking
  * hero 1's half when the current object is party member 1 (notPartyIndex ~1), and is first swapped
- * for gLangTextB when it is gLangTextA and unk33E is at most 1. */
-u32 next_text_id(void)
+ * for gLangTextB when it is gLangTextA and commandCount is at most 1. */
+u8 *next_text_id(void)
 {
-    u32 text;
+    void *text;
     u8 index;
 
     do
@@ -2256,7 +2258,7 @@ u32 next_text_id(void)
         {
             gWorld->heroTextIndex = index + 1;
         }
-    } while (text == 0);
+    } while (text == NULL);
 
     /* the text just taken was the second one */
     if (gWorld->heroTextIndex == 2)
@@ -2270,11 +2272,11 @@ u32 next_text_id(void)
         }
         if (gWorld->active->id == ~1)
         {
-            text = ((u32 *)text)[gWorld->menuMode + 8];
+            text = ((void **)text)[gWorld->menuMode + 8];
         }
         else
         {
-            text = ((u32 *)text)[gWorld->menuMode];
+            text = ((void **)text)[gWorld->menuMode];
         }
     }
     return text;
@@ -2851,13 +2853,6 @@ struct SavedList
     void *unk8;
 };
 
-struct Chance
-{
-    u8 filler0[0x28];
-    u16 unk28;
-    u16 unk2A;
-};
-
 /* Menu scroll, middle phase: the scene keeps scrolling, each frame faster (scrollStep grows by 0x19),
  * until the timer runs out; then it plays the scroll sound and moves on to state_menu_scroll_begin. */
 void state_menu_scroll_wait(struct TaskNode *owner)
@@ -3114,36 +3109,31 @@ void add_random_symbol_200(void)
     symbol_add(0x200, tier);
 }
 
-/* Adds the symbol of a battle part to the player's symbols, with a chance: a sure drop (sure != 0) always
- * adds the symbol in part, otherwise the symbol in unk2A is added when a roll of 0-30 falls under its
- * 5-bit chance plus bonus. The symbol id is the value's top 11 bits. */
-void chance_add_symbol(struct Chance *chance, s32 bonus, s32 sure)
+/* Gives the player one of the two items an enemy may drop: the first for certain (sure != 0), else the second
+ * when a roll of 0-30 is below its weight plus bonus. */
+void chance_add_symbol(const struct PartTemplate *template, s32 bonus, s32 sure)
 {
-    u32 value;
+    u32 item;
 
-    if (chance == NULL)
+    if (template == NULL)
     {
         return;
     }
     if (sure == 0)
     {
-        u32 bits = ((u8 *)chance)[0x2A];
-        s32 chanceRoll = ((bits << 27) >> 27) + bonus;
-
-        if (chanceRoll <= rand_below(0x1F, mt19937_next()))
+        if (template->dropWeight1 + bonus <= rand_below(0x1F, mt19937_next()))
         {
             return;
         }
-        value = chance->unk2A;
+        item = template->dropItem1;
     }
     else
     {
-        value = chance->unk28;
+        item = template->dropItem0;
     }
-    value >>= 5;
-    if (value != 0)
+    if (item != 0)
     {
-        symbol_add(value, 1);
+        symbol_add(item, 1);
     }
 }
 
@@ -3446,7 +3436,7 @@ void state_stop_menu_obj(struct TaskNode *owner)
    then goes back to the state saved in gWorkBuf. */
 void state_free_saved_list(struct TaskNode *owner)
 {
-    void **slot = (void **)&gWorld->node364;
+    void **slot = (void **)&gWorld->targetMarks;
     struct SpriteNode *node = ((struct SavedList *)*slot)->unk8;
 
     while (node != NULL)

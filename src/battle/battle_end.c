@@ -251,7 +251,7 @@ void state_update_hero_markers(struct TaskNode *owner)
     if (modes == 0)
     {
         gWorld->turnFlags.bits.canDodge = 0;
-        if (gWorld->timer2D6 != 0)
+        if (gWorld->drainDamage != 0)
             state_hero_anim_begin(owner);
         else
             state_choose_hero(owner);
@@ -259,7 +259,7 @@ void state_update_hero_markers(struct TaskNode *owner)
 }
 
 /* Battle turn state: waits (re-arming itself) until the world's object list is idle. Then sets the
-   owner's speed: for an acting object in mode 4-6 it is timer2D6 / 10, at least 1. Clears timer2D6,
+   owner's speed: for an acting object in mode 4-6 it is drainDamage / 10, at least 1. Clears drainDamage,
    makes state_choose_hero the state to come back to (Work.savedState), picks the effect index for
    the owner's kind (1: 0, 2: 8, else 0xE), loads that effect's table entries and goes on to
    state_place_sprite_at_obj. */
@@ -278,19 +278,19 @@ void state_hero_anim_begin(struct TaskNode *owner)
     switch (curObj->gearEffect[0])
     {
     case 4:
-        owner->x = gWorld->timer2D6 / 10;
+        owner->x = gWorld->drainDamage / 10;
         break;
     case 5:
-        owner->x = gWorld->timer2D6 / 10;
+        owner->x = gWorld->drainDamage / 10;
         break;
     case 6:
-        owner->x = gWorld->timer2D6 / 10;
+        owner->x = gWorld->drainDamage / 10;
         break;
     }
     if (owner->x <= 0)
         owner->x = 1;
     owner->step = 1;
-    gWorld->timer2D6 = 0;
+    gWorld->drainDamage = 0;
     gWorkBuf->savedState = state_choose_hero;
     if (owner->step != 1)
     {
@@ -538,7 +538,7 @@ void state_play_result_effects(struct TaskNode *owner)
     {
         template = &gPartTemplates[gWorkBuf->beatenIds[i]];
         for (count = gWorkBuf->beatenCounts[i]; count > 0; count--)
-            chance_add_symbol((struct Chance *)template, bonus, sure);
+            chance_add_symbol(template, bonus, sure);
     }
 
     for (i = 0; i < 6; i++)
@@ -549,7 +549,7 @@ void state_play_result_effects(struct TaskNode *owner)
             gWorld->expGain += enemy->template->exp;
             gWorld->coinGain += enemy->template->coins;
             if (!(enemy->turns.half.hi & 0x180))
-                chance_add_symbol((struct Chance *)enemy->template, bonus, sure);
+                chance_add_symbol(enemy->template, bonus, sure);
         }
     }
 

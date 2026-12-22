@@ -214,11 +214,4 @@ struct SlotSource
     u16 unk10;
 };
 
-/* The byte of gSys with oamBank in bit 3 */
-struct SysFlags888View
-{
-    u8 filler0[0x888];
-    u8 flags888;
-};
-
 #endif // GUARD_STRUCTS_H

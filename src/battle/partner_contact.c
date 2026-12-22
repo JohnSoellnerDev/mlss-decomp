@@ -50,7 +50,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
     s32 effect;
     s32 mode;
     s32 roll;
-    void *data;
+    const struct PartTemplate *template;
     s32 code;
     s32 val;
     s32 power;
@@ -169,7 +169,7 @@ l_e68a:
     }
 
 strength:
-    data = tPart->template;
+    template = tPart->template;
     mode = 0;
     if (power > 0)
     {
@@ -202,17 +202,16 @@ strength:
     case 0x2000000:
         if ((target->part->turns.half.hi & 0x180) == 0)
         {
-            struct PartTemplate *drops = data;
-
-            if (drops->dropWeight0 <= rand_below(drops->dropWeight0 + drops->dropWeight1, mt19937_next()))
+            if (template->dropWeight0 <=
+                rand_below(template->dropWeight0 + template->dropWeight1, mt19937_next()))
             {
                 target->part->turns.half.hi = (target->part->turns.half.hi & ~0x180) | 0x100;
-                apply_slot_reward(drops->dropItem0, 1);
+                apply_slot_reward(template->dropItem0, 1);
             }
             else
             {
                 target->part->turns.half.hi = (target->part->turns.half.hi & ~0x180) | 0x80;
-                apply_slot_reward(drops->dropItem1, 1);
+                apply_slot_reward(template->dropItem1, 1);
             }
         }
         break;
@@ -233,13 +232,13 @@ strength:
         break;
     }
 
-    if (((flags & 0x4000) != 0 && (((struct PartTemplate *)data)->flags1E & 0xC0) == 0x40) ||
-        ((flags & 0x8000) != 0 && (((struct PartTemplate *)data)->flags1E & 0x30) == 0x10))
+    if (((flags & 0x4000) != 0 && (template->flags1E & 0xC0) == 0x40) ||
+        ((flags & 0x8000) != 0 && (template->flags1E & 0x30) == 0x10))
     {
         mode = 2;
     }
-    else if (((flags & 0x4000) != 0 && (((struct PartTemplate *)data)->flags1E & 0xC0) == 0x80) ||
-             ((flags & 0x8000) != 0 && (((struct PartTemplate *)data)->flags1E & 0x30) == 0x20))
+    else if (((flags & 0x4000) != 0 && (template->flags1E & 0xC0) == 0x80) ||
+             ((flags & 0x8000) != 0 && (template->flags1E & 0x30) == 0x20))
     {
         mode = 3;
     }
@@ -264,8 +263,8 @@ strength:
 
             val = aPart->level << 8;
             targetLevel = tPart->level << 8;
-            data = &tPart->stache;
-            targetStrength = *(s16 *)data << 8;
+            template = (void *)&tPart->stache; /* in the variable of the template, or the registers differ */
+            targetStrength = *(s16 *)template << 8;
             actorStrength = strength_8_8(aPart);
             if (targetLevel == 0x6300)
             {
@@ -388,7 +387,7 @@ l_e9ea:
         if ((kind == 4 && (flags & 6) == 0) || (kind == 5 && (flags & 6) == 2) ||
             (kind == 6 && (flags &= 6) == 4))
         {
-            gWorld->timer2D6 = target->damage;
+            gWorld->drainDamage = target->damage;
         }
     }
 

@@ -7,7 +7,6 @@
 #include "struct/bros_attack.h"
 #include "struct/world.h"
 #include "struct/anim_obj.h"
-#include "struct/dialog_voice.h"
 #include "struct/oam_node.h"
 #include "struct/status_obj.h"
 #include "struct/sys.h"
@@ -1940,6 +1939,17 @@ s32 slot_marker_step(u32 slot)
     return 1;
 }
 
+/* Squeezes the sprites of OAM affine slot `slot` to height / 0x100 of their height */
+static inline void set_affine_height(s32 slot, s32 height)
+{
+    struct OamAffineParams *affine = OAM_AFFINE(slot);
+
+    affine->pa = 0x100;
+    affine->pb = 0;
+    affine->pc = 0;
+    affine->pd = DIV(0x10000, height);
+}
+
 /* Draws the two digit words hiDigits and loDigits as rows of big digit sprites at x, y. A nonzero
    angle (256 steps a turn) rotates each row with its own affine matrix, and the two rows are offset
    across the rotated line. An angle of 0 draws the upright number directly. */
@@ -1957,7 +1967,6 @@ void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
         s32 sine;
         s32 cosine;
         s32 affineSlot;
-        u32 affine;
 
         oam = gSys.oamCur;
         startX = x;
@@ -1965,20 +1974,7 @@ void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
         sine = gSineTable[angle & 0xFF] / 64;
         cosine = gCosineTable[angle & 0xFF] / 64;
         affineSlot = gWorld->affine.bits.affineNext;
-        affine = ((struct SysFlags888View *)&gSys)->flags888; /* oamBank is bit 3 */
-        affine <<= 28;
-        affine >>= 31;
-        affine <<= 10;
-        {
-            u32 off = affineSlot << 5;
-
-            off += (u32)&gSys.oam;
-            affine += off;
-        }
-        ((struct OamAffineParams *)affine)->pa = 0x100;
-        ((struct OamAffineParams *)affine)->pb = 0;
-        ((struct OamAffineParams *)affine)->pc = 0;
-        ((struct OamAffineParams *)affine)->pd = DIV(0x10000, sine);
+        set_affine_height(affineSlot, sine);
         y = (y - cosine * 5 / 256) & 0xFF;
         do
         {
@@ -1992,20 +1988,7 @@ void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
             hiDigits >>= 4;
         } while (hiDigits != 0);
         affineSlot--;
-        affine = ((struct SysFlags888View *)&gSys)->flags888; /* oamBank is bit 3 */
-        affine <<= 28;
-        affine >>= 31;
-        affine <<= 10;
-        {
-            u32 off = affineSlot << 5;
-
-            off += (u32)&gSys.oam;
-            affine += off;
-        }
-        ((struct OamAffineParams *)affine)->pa = 0x100;
-        ((struct OamAffineParams *)affine)->pb = 0;
-        ((struct OamAffineParams *)affine)->pc = 0;
-        ((struct OamAffineParams *)affine)->pd = DIV(0x10000, cosine);
+        set_affine_height(affineSlot, cosine);
         y = (startY + sine * 5 / 256) & 0xFF;
         x = startX;
         do
@@ -2043,7 +2026,6 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
         s32 sine;
         s32 cosine;
         s32 affineSlot;
-        u32 affine;
         s32 attr0;
         s32 hiRest;
         s32 loRest;
@@ -2054,20 +2036,7 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
         sine = gSineTable[angle & 0xFF] / 64;
         cosine = gCosineTable[angle & 0xFF] / 64;
         affineSlot = gWorld->affine.bits.affineNext;
-        affine = ((struct SysFlags888View *)&gSys)->flags888; /* oamBank is bit 3 */
-        affine <<= 28;
-        affine >>= 31;
-        affine <<= 10;
-        {
-            u32 off = affineSlot << 5;
-
-            off += (u32)&gSys.oam;
-            affine += off;
-        }
-        ((struct OamAffineParams *)affine)->pa = 0x100;
-        ((struct OamAffineParams *)affine)->pb = 0;
-        ((struct OamAffineParams *)affine)->pc = 0;
-        ((struct OamAffineParams *)affine)->pd = DIV(0x10000, sine);
+        set_affine_height(affineSlot, sine);
         attr0 = (y - cosine * 7 / 256) & 0xFF;
         hiRest = hiDigits;
         loRest = loDigits;
@@ -2087,20 +2056,7 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
             loRest >>= 4;
         } while (hiRest != 0);
         affineSlot--;
-        affine = ((struct SysFlags888View *)&gSys)->flags888; /* oamBank is bit 3 */
-        affine <<= 28;
-        affine >>= 31;
-        affine <<= 10;
-        {
-            u32 off = affineSlot << 5;
-
-            off += (u32)&gSys.oam;
-            affine += off;
-        }
-        ((struct OamAffineParams *)affine)->pa = 0x100;
-        ((struct OamAffineParams *)affine)->pb = 0;
-        ((struct OamAffineParams *)affine)->pc = 0;
-        ((struct OamAffineParams *)affine)->pd = DIV(0x10000, cosine);
+        set_affine_height(affineSlot, cosine);
         attr0 = (y0 + sine * 7 / 256) & 0xFF;
         x = x0;
         do
@@ -2308,11 +2264,10 @@ void refresh_world_object(struct ActorPart *fig, s32 action)
     place_world_object(x, y, z, action, 0x7001);
 }
 
-/* Moves a slot's marker to entry `index` of its list and draws it. The list has `count` entries (at gWorld + 0x33F
- * + slot); the index wraps around when it's below the stored lo, and it's capped to the stored top when it's out
- * of range (lists of 5 or fewer entries are not checked). The marker is drawn at the slot's column and row,
- * stepping 11 px per entry, with mode 9 past mode_base when highlighted and mode 11 otherwise. */
-void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
+/* Moves the marker of a list (enum BattleList) to entry `index` and draws it. In a list of more than 5
+ * entries the index wraps around, and the marker stays in the visible rows. The marker is drawn at the
+ * list's column, 11 px per row, with mode 9 past modeBase when highlighted and mode 11 otherwise. */
+void update_slot_marker(s32 index, s32 list, s32 highlighted, s32 modeBase)
 {
     s32 count;
     s32 top;
@@ -2321,15 +2276,15 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
     s32 y;
     s32 rowOffset;
 
-    switch (slot)
+    switch (list)
     {
-    case 0:
+    case LIST_SOLO:
         count = gWorld->soloCount;
         break;
-    case 1:
+    case LIST_BROS:
         count = gWorld->brosCount;
         break;
-    case 2:
+    case LIST_ITEMS:
         count = gWorld->itemCount;
         break;
     default:
@@ -2338,8 +2293,8 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
     count = (s16)count;
     if (count > 5)
     {
-        top = gWorld->listRow[slot];
-        index = index - gWorld->listScroll[slot];
+        top = gWorld->listRow[list];
+        index = index - gWorld->listScroll[list];
         if (index < 0)
         {
             index += count;
@@ -2353,7 +2308,7 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
             index = top;
         }
     }
-    gWorld->listRow[slot] = index;
+    gWorld->listRow[list] = index;
     if (highlighted != 0)
     {
         mode = modeBase + 9;
@@ -2362,9 +2317,9 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
     {
         mode = 0xB;
     }
-    x = (gSlotTableX[slot] << 3) + 4 + (s16)obj_last_x(gWorld->battleMap);
+    x = (gSlotTableX[list] << 3) + 4 + (s16)obj_last_x(gWorld->battleMap);
     y = obj_last_y(gWorld->battleMap);
-    rowOffset = index * 0xB + (gSlotTableZ[slot] << 3);
+    rowOffset = index * 0xB + (gSlotTableZ[list] << 3);
     place_world_object(x, 0, (s16)y - rowOffset - 0x18, (s16)mode, 0x7001);
 }
 
@@ -2404,8 +2359,8 @@ void tile_upload_step(u16 block)
 void start_voice_message(struct VoiceTask *owner)
 {
     void *tiles;
-    struct DialogVoice *voice;
-    u32 text;
+    struct TextPrinter *voice;
+    u8 *text;
     s16 more;
 
     owner->scroll = 0x40;
@@ -2414,21 +2369,21 @@ void start_voice_message(struct VoiceTask *owner)
     draw_slot_frame(gWorld->tileWindow, 5, 4, 4);
     fill_slot(gWorld->tileWindow, 4, 0x90);
     tiles = slot_block_ptr(gWorld->tileWindow, 4);
-    voice = &gWorld->voice29C;
-    text_printer_setup((struct TextPrinter *)voice, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
+    voice = &gWorld->voice;
+    text_printer_setup(voice, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
     text = next_text_id();
-    owner->fits = measure_text(3, (void *)text, 0) < 0x68;
+    owner->fits = measure_text(3, text, 0) < 0x68;
     /* gMemRoutines + 0: the IWRAM fill routine (value, dst, bytes) */
     MEM_FILL(0, tiles, 0x440);
-    voice->textId = text;
-    voice->unkC = 0;
-    voice->unkD = 0xd;
-    *((u8 *)voice + 0x12) |= 0x20; /* flags12 */
+    voice->text = text;
+    voice->x = 0;
+    voice->y = 0xd;
+    TEXT_FLAGS(voice)->bit5 = 1;
     do
     {
-        if (voice->unkC < 0)
+        if ((s8)voice->x < 0)
             break;
-        more = text_print_char((struct TextPrinter *)voice);
+        more = text_print_char(voice);
     } while (more != 0);
     gWorld->displayFlags.bits.textChanged = 0;
     owner->fn = scroll_text_step;
@@ -2442,12 +2397,12 @@ void start_voice_message(struct VoiceTask *owner)
 void update_voice_message(struct RasterNode *owner)
 {
     struct VoiceTask *timerObj;
-    struct DialogVoice *voice;
+    struct TextPrinter *voice;
     u8 *buf;
     s16 more;
     u16 timerNext;
 
-    timerObj = gWorld->timerObj;
+    timerObj = gWorld->voiceTask;
     timerNext = timerObj->scroll;
     if (timerObj->scroll > 0x7FF)
     {
@@ -2471,17 +2426,17 @@ void update_voice_message(struct RasterNode *owner)
         *(s32 *)(buf + 0x434) = 0;
         *(s32 *)(buf + 0x438) = 0;
         *(s32 *)(buf + 0x43C) = 0;
-        voice = &gWorld->voice29C;
-        if (*(u8 *)voice->textId != 0)
+        voice = &gWorld->voice;
+        if (*voice->text != 0)
         {
-            voice->unkC -= 8;
+            voice->x -= 8;
             do
             {
-                if (voice->unkC < 0)
+                if ((s8)voice->x < 0)
                 {
                     break;
                 }
-                more = text_print_char((struct TextPrinter *)voice);
+                more = text_print_char(voice);
             } while (more != 0);
             owner->ticks = 0;
         }
@@ -2489,7 +2444,7 @@ void update_voice_message(struct RasterNode *owner)
         {
             if (++owner->ticks > 10)
             {
-                voice->textId = next_text_id();
+                voice->text = next_text_id();
             }
         }
     }
@@ -2519,13 +2474,13 @@ void set_world_effect(s32 kind)
     {
         switch (kind)
         {
-        case 0:
+        case LIST_SOLO:
             effect->items = gWorld->soloAttacks;
             break;
-        case 1:
+        case LIST_BROS:
             effect->items = gWorld->brosAttacks;
             break;
-        case 2:
+        case LIST_ITEMS:
             effect->items = gWorld->items;
             break;
         }
@@ -2604,15 +2559,15 @@ void draw_world_effect_rows(struct WorldEffect *obj)
     items = obj->items;
     switch (kind)
     {
-    case 0:
+    case LIST_SOLO:
         count = gWorld->soloCount;
         obj->count = count;
         break;
-    case 1:
+    case LIST_BROS:
         count = gWorld->brosCount;
         obj->count = count;
         break;
-    case 2:
+    case LIST_ITEMS:
         count = gWorld->itemCount;
         obj->count = count;
         break;
@@ -2634,7 +2589,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
 
         switch (kind)
         {
-        case 0:
+        case LIST_SOLO:
         {
             struct ActorPart *active = gWorld->active;
             u32 pal;
@@ -2706,32 +2661,32 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                 }
                 switch (gItemTable[item].kind)
                 {
-                case 1:
+                case ITEM_KIND_HEAL_HP:
                     if (fig->body.mode.bits.side == SIDE_HERO && fig->hp < fig->maxHp)
                     {
                         marked = 1;
                     }
                     break;
-                case 3:
+                case ITEM_KIND_REVIVE:
                     if (fig->body.mode.bits.side == SIDE_OUT)
                     {
                         marked = 1;
                     }
                     break;
-                case 11:
+                case ITEM_KIND_HEAL_BP:
                     if (fig->body.mode.bits.side == SIDE_HERO && fig->bp < fig->maxBp)
                     {
                         marked = 1;
                     }
                     break;
-                case 12:
+                case ITEM_KIND_HEAL_HP_BP:
                     if (fig->body.mode.bits.side == SIDE_HERO &&
                         (fig->hp < fig->maxHp || fig->bp < fig->maxBp))
                     {
                         marked = 1;
                     }
                     break;
-                case 2:
+                case ITEM_KIND_CURE:
                     if (fig->body.mode.bits.side == SIDE_HERO)
                     {
                         switch (fig->gearEffect[1])
@@ -2761,8 +2716,8 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                         }
                     }
                     break;
-                case 13:
-                case 14:
+                case ITEM_KIND_BOOST_A:
+                case ITEM_KIND_BOOST_B:
                     marked = 1;
                     break;
                 }
@@ -2790,7 +2745,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                 obj->row = 0;
                 switch (kind)
                 {
-                case 0:
+                case LIST_SOLO:
                 {
                     u32 pixels;
 
@@ -2848,18 +2803,18 @@ void draw_obj_display(struct WorldEffect *list)
     scroll = &gWorld->listScroll[kind];
     switch (kind)
     {
-    case 0:
-        sel = gWorld->soloCursor & 0x7F;
+    case LIST_SOLO:
+        sel = gWorld->soloCursor & CURSOR_ENTRY;
         break;
-    case 1:
+    case LIST_BROS:
     {
         u16 *oam;
         s32 top;
 
-        sel = gWorld->brosCursor & 0x7F;
+        sel = gWorld->brosCursor & CURSOR_ENTRY;
         oam = gSys.oamCur;
         top = gSlotTableZ[1] * 8;
-        *oam++ = ((gWorld->listRow[1] * 11 + top + 6) & 0xFF) | 0x4000;
+        *oam++ = ((gWorld->listRow[LIST_BROS] * 11 + top + 6) & 0xFF) | 0x4000;
         *oam++ = ((gSlotTableX[1] * 8 + 0x68) & 0x1FF) | 0x8000;
         *oam++ = 0xD09D;
         oam++;
@@ -2891,7 +2846,7 @@ void draw_obj_display(struct WorldEffect *list)
             oam += 2;
         }
         gSys.oamCur = oam;
-        sel = gWorld->itemCursor & 0x7F;
+        sel = gWorld->itemCursor & CURSOR_ENTRY;
         break;
     }
     }
@@ -2974,15 +2929,15 @@ void slide_window_panel(struct RasterNode *obj)
     else if ((s16)height > 0x18)
     {
         obj->slide = 0x20;
-        if (gWorld->timerObj != NULL)
+        if (gWorld->voiceTask != NULL)
         {
             release_tile_slot(world_slot4(), 4);
             release_tile_slot(world_slot4(), 5);
-            gWorld->timerObj->fn = timer_object_state_db08;
+            gWorld->voiceTask->fn = timer_object_state_db08;
         }
         obj->handler = battle_bg_scroll_callback;
     }
-    panelY = (s16)gWorld->timerObj->windowLine->scroll;
+    panelY = (s16)gWorld->voiceTask->windowLine->scroll;
     REG_BG2VOFS = panelY - ((h = obj->slide) + 6);
     REG_BG3VOFS = gBg3VOfsShadow - obj->slide;
 
@@ -3018,26 +2973,26 @@ void setup_status_panel(void)
     raster_line_add(bg_restore_while_busy, 0x18, NULL)->link = slideOut;
 }
 
-static inline struct VoiceTask *get_world_timerObj(void)
+static inline struct VoiceTask *get_voice_task(void)
 {
-    return gWorld->timerObj;
+    return gWorld->voiceTask;
 }
 
-/* Starts the timer's status panel when no timer task exists yet: the timer task (kept in gWorld->timerObj,
+/* Starts the timer's status panel when no timer task exists yet: the timer task (kept in gWorld->voiceTask,
    textChanged set), the raster line that slides the timer window in, and the window's WININ/WINOUT
    shadow values. Then a retract_window_panel raster line starting at 0x18. */
 void create_status_objects(void)
 {
     struct RasterNode *windowLine;
 
-    if (get_world_timerObj() == NULL)
+    if (get_voice_task() == NULL)
     {
-        if (gWorld->timerObj == NULL)
+        if (gWorld->voiceTask == NULL)
         {
-            gWorld->timerObj = task_create_list_4c(scroll_text_step, NULL);
+            gWorld->voiceTask = task_create_list_4c(scroll_text_step, NULL);
             gWorld->displayFlags.bits.textChanged = 1;
             windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
-            gWorld->timerObj->windowLine = windowLine;
+            gWorld->voiceTask->windowLine = windowLine;
             windowLine->scroll = gBg2VOfsShadow;
             REG_BUF_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
             REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
@@ -3072,7 +3027,7 @@ void retract_window_panel(struct RasterNode *obj)
     }
     else
     {
-        bgBase = (s16)gWorld->timerObj->windowLine->scroll;
+        bgBase = (s16)gWorld->voiceTask->windowLine->scroll;
         REG_BG2VOFS = bgBase - (prevPlus3 = prevHeight + 3);
         REG_BG3VOFS = gBg3VOfsShadow - obj->slide;
         win0 = (vu32 *)REG_ADDR_WIN0V;
@@ -4207,23 +4162,23 @@ void copy_gauge_tiles(struct WorldEffect *obj)
 }
 
 /* Removes the timer task: clears its window line's handler and its own handler, and forgets the task in
- * gWorld->timerObj. */
+ * gWorld->voiceTask. */
 void timer_object_state_db08(struct VoiceTask *obj)
 {
     obj->windowLine->fn = NULL;
     obj->fn = NULL;
-    gWorld->timerObj = NULL;
+    gWorld->voiceTask = NULL;
 }
 
 /* Frees the two tile slots of the timer panel and points the timer task at timer_object_state_db08, so it
  * is removed on its next run. Does nothing when no timer task exists. */
 void release_timer_tiles(void)
 {
-    if (gWorld->timerObj != NULL)
+    if (gWorld->voiceTask != NULL)
     {
         release_tile_slot(gWorld->tileWindow, 4);
         release_tile_slot(gWorld->tileWindow, 5);
-        gWorld->timerObj->fn = timer_object_state_db08;
+        gWorld->voiceTask->fn = timer_object_state_db08;
     }
 }
 
@@ -4235,13 +4190,13 @@ void timer_window_setup(struct RasterNode *obj)
 {
     s32 scroll;
 
-    if (gWorld->timerObj->scroll <= 0x3F)
+    if (gWorld->voiceTask->scroll <= 0x3F)
     {
         scroll = 8;
     }
     else
     {
-        scroll = gWorld->timerObj->scroll / 0x100;
+        scroll = gWorld->voiceTask->scroll / 0x100;
     }
     *((vu32 *)REG_ADDR_BG2HOFS) = ((u16)(scroll - 7)) | (((s16)obj->scroll - 6) << 16);
     *(vu32 *)REG_ADDR_WININ = 0x3F3B3F3F;
@@ -4287,18 +4242,18 @@ void scroll_text_step(struct VoiceTask *obj)
     }
 }
 
-/* Starts the timer's status panel if no timer task exists yet: the task (gWorld->timerObj) scrolls the
+/* Starts the timer's status panel if no timer task exists yet: the task (gWorld->voiceTask) scrolls the
    timer text, and a raster line at line 0x86 runs timer_window_setup and loads the window's WININ shadow. */
 void start_timer_display(void)
 {
     struct RasterNode *windowLine;
 
-    if (gWorld->timerObj == NULL)
+    if (gWorld->voiceTask == NULL)
     {
-        gWorld->timerObj = task_create_list_4c(scroll_text_step, NULL);
+        gWorld->voiceTask = task_create_list_4c(scroll_text_step, NULL);
         gWorld->displayFlags.bits.textChanged = 1;
         windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
-        gWorld->timerObj->windowLine = windowLine;
+        gWorld->voiceTask->windowLine = windowLine;
         windowLine->scroll = gBg2VOfsShadow;
         REG_BUF_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
         REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
@@ -4402,13 +4357,13 @@ void release_sprite_state(struct TaskNode *obj)
 }
 
 /* Puts the target cursor (sprite 0x7001) on the active figure: 4 px left of its x and 0x18 above its
- * height, with obj passed on as the placement argument. */
-void place_at_active(struct TaskNode *obj)
+ * height, showing `frame`. */
+void place_at_active(s32 frame)
 {
     struct ActorPart *active = gWorld->active;
 
     place_world_object(active->body.baseX / 0x100 - 4, active->body.baseY / 0x100,
-                       active->homeZ / 0x100 + 0x18, (s32)obj, 0x7001);
+                       active->homeZ / 0x100 + 0x18, frame, 0x7001);
 }
 
 /* Moves the world's marker to (x, y, z), given in whole pixels. Each axis is stored in 8.8 fixed point
