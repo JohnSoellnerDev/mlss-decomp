@@ -636,6 +636,146 @@ static inline u32 low_byte_bit_clear(s32 v)
     return ((u8)v ^ 1) & 1;
 }
 
+/* Both factors of a pair (scaleX and scaleY, stretchX and stretchY) in one compare */
+#define FACTORS(x) (*(u32 *)&(x))
+#define FACTORS_ONE 0x01000100
+
+/* Affine mode of a part (attribute 0) */
+#define AFFINE_OFF 0
+#define AFFINE_ON 1
+#define AFFINE_DOUBLE 3 /* drawn in a box of twice the size */
+
+/* Scales a part's offset, so that its sprite still ends up around the same centre. */
+#define SCALE_OFFSET(pos, size, scale)              \
+    if ((scale) != 0x100)                           \
+    {                                               \
+        size <<= 8;                                 \
+        pos *= (scale);                             \
+        pos -= (size - size * (scale) / 0x100) / 2; \
+        pos /= 0x100;                               \
+        size /= 0x100;                              \
+    }
+
+/* Turns a part's offset around the origin of its sprite. */
+#define ROTATE_OFFSET(x, y, w, h, angle)                                                       \
+    {                                                                                          \
+        s16 turn = (angle);                                                                    \
+                                                                                               \
+        if (turn != 0)                                                                         \
+        {                                                                                      \
+            s32 halfW = w / 2;                                                                 \
+            s32 halfH = h / 2;                                                                 \
+            u32 step = (u16)turn >> 8;                                                         \
+            s32 centerX = x + halfW;                                                           \
+            s32 centerY = y + halfH;                                                           \
+                                                                                               \
+            x = (centerX * gCosineTable[step] + centerY * gSineTable[step]) / 0x4000 - halfW;  \
+            y = (-centerX * gSineTable[step] + centerY * gCosineTable[step]) / 0x4000 - halfH; \
+        }                                                                                      \
+    }
+
+/* The place of a part on the screen: scaled, mirrored, turned and stretched like its sprite.
+ * w and h become those of the box it is drawn in. */
+#define PLACE_PART(obj, dx, dy, w, h, affine)        \
+    {                                                \
+        SCALE_OFFSET(dx, w, (obj)->scaleX)           \
+        if ((obj)->oam.bits.flipX)                   \
+            dx = -dx - w;                            \
+        SCALE_OFFSET(dy, h, (obj)->scaleY)           \
+        if ((obj)->oam.bits.flipY)                   \
+            dy = -dy - h;                            \
+        ROTATE_OFFSET(dx, dy, w, h, (obj)->rotation) \
+        if (FACTORS((obj)->stretchX) != FACTORS_ONE) \
+        {                                            \
+            s32 stretch = (obj)->stretchX;           \
+            s32 stretchV;                            \
+                                                     \
+            dx = dx * stretch / 0x100;               \
+            dx -= (w - w * stretch / 0x100) / 2;     \
+            stretchV = (obj)->stretchY;              \
+            dy = dy * stretchV / 0x100;              \
+            dy -= (h - h * stretchV / 0x100) / 2;    \
+        }                                            \
+        if ((affine) == AFFINE_DOUBLE)               \
+        {                                            \
+            dx -= w / 2;                             \
+            dy -= h / 2;                             \
+            w <<= 1;                                 \
+            h <<= 1;                                 \
+        }                                            \
+        dx += (obj)->x;                              \
+        dy += (obj)->y;                              \
+    }
+
+#define PART_ON_SCREEN(x, y, w, h) ((x) >= -(w) && (x) <= 0xEF && (y) >= -(h) && (y) <= 0x9F)
+
+/* The affine mode of the parts: AFFINE_DOUBLE as soon as the sprite gets larger or is turned */
+#define NEEDS_DOUBLE(obj)                                                                \
+    (((obj)->rotation != 0 && !(obj)->gfx.bits.noDoubleSize) || (obj)->scaleX > 0x100 || \
+     (obj)->scaleY > 0x100 || (obj)->stretchX > 0x100 || (obj)->stretchY > 0x100)
+
+#define FIND_AFFINE_MODE(mode, obj)                 \
+    if (NEEDS_DOUBLE(obj))                          \
+        mode = AFFINE_DOUBLE;                       \
+    else if (FACTORS((obj)->scaleX) != FACTORS_ONE) \
+        mode = AFFINE_ON;                           \
+    else                                            \
+        mode = FACTORS((obj)->stretchX) != FACTORS((obj)->scaleX);
+
+/* FIND_AFFINE_MODE that also makes the parts of a turned sprite affine */
+#define FIND_AFFINE_MODE_TURNED(mode, obj)                                 \
+    if (NEEDS_DOUBLE(obj))                                                 \
+        mode = AFFINE_DOUBLE;                                              \
+    else                                                                   \
+    {                                                                      \
+        mode = AFFINE_ON;                                                  \
+        if ((obj)->rotation == 0 && FACTORS((obj)->scaleX) == FACTORS_ONE) \
+            mode = FACTORS((obj)->stretchX) != FACTORS((obj)->scaleX);     \
+    }
+
+/* Gives a mirroring (bit 0 left-right, bit 1 upside down) its affine matrix, if it has none yet. */
+#define CLAIM_AFFINE_SLOT(obj, slots, mirror, next) \
+    if ((slots)[mirror] == -1)                      \
+    {                                               \
+        (slots)[mirror] = next;                     \
+        next++;                                     \
+        (obj)->oam.bits.affineCount++;              \
+    }
+
+/* attribute 2 palettes that the parts choose from: the ones in the sprite's palMask */
+static inline void collect_palettes(u16 *slots, struct Sprite *obj)
+{
+    u16 *slot = slots;
+    s32 i = 0;
+    s32 mask = obj->palMask;
+
+    while (mask != 0)
+    {
+        if (mask & 1)
+        {
+            *slot = i << 12;
+            slot++;
+        }
+        i++;
+        mask >>= 1;
+    }
+}
+
+/* The same for sprites with a single palette */
+#define FIND_ONLY_PALETTE(palette, obj)  \
+    {                                    \
+        s32 mask;                        \
+                                         \
+        palette = 0;                     \
+        mask = (obj)->palMask;           \
+        while (low_byte_bit_clear(mask)) \
+        {                                \
+            palette++;                   \
+            mask >>= 1;                  \
+        }                                \
+        palette <<= 12;                  \
+    }
+
 struct OamPart6
 {
     s8 y;
@@ -651,9 +791,6 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
 {
     u16 pal[16];
     u8 prioTab[4];
-    u16 *slot = pal;
-    s32 i = 0;
-    s32 mask = obj->palMask;
     s32 mode;
     s32 prio;
     struct OamPart6 *part;
@@ -663,35 +800,13 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
     s32 slotIdx;
     s32 w, h, dx, dy;
     const u8 *sz;
-    s16 ang;
     s32 a0;
     s32 palIdx;
     s32 tile;
 
-    while (mask != 0)
-    {
-        if (mask & 1)
-        {
-            *slot = i << 12;
-            slot++;
-        }
-        i++;
-        mask >>= 1;
-    }
+    collect_palettes(pal, obj);
 
-    if ((obj->rotation != 0 && !obj->gfx.bits.noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
-        obj->stretchX > 0x100 || obj->stretchY > 0x100)
-    {
-        mode = 3;
-    }
-    else if (*(u32 *)&obj->scaleX != 0x01000100)
-    {
-        mode = 1;
-    }
-    else
-    {
-        mode = *(u32 *)&obj->stretchX != *(u32 *)&obj->scaleX;
-    }
+    FIND_AFFINE_MODE(mode, obj)
 
     prioTab[0] = obj->priority.bits.prio0;
     prioTab[1] = obj->priority.bits.prio1;
@@ -734,66 +849,8 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
             dy += h / 2;
         }
 
-        if (obj->scaleX != 0x100)
-        {
-            w <<= 8;
-            dx *= obj->scaleX;
-            dx -= (w - w * obj->scaleX / 256) / 2;
-            dx /= 256;
-            w /= 256;
-        }
-        if (obj->oam.bits.flipX)
-        {
-            dx = -dx - w;
-        }
-
-        if (obj->scaleY != 0x100)
-        {
-            h <<= 8;
-            dy *= obj->scaleY;
-            dy -= (h - h * obj->scaleY / 256) / 2;
-            dy /= 256;
-            h /= 256;
-        }
-        if (obj->oam.bits.flipY)
-        {
-            dy = -dy - h;
-        }
-
-        ang = obj->rotation;
-        if (ang != 0)
-        {
-            s32 hw = w / 2;
-            s32 hh = h / 2;
-            u32 a = (u16)ang >> 8;
-            s32 cx = dx + hw;
-            s32 cy = dy + hh;
-            dx = (cx * gCosineTable[a] + cy * gSineTable[a]) / 0x4000 - hw;
-            dy = (-cx * gSineTable[a] + cy * gCosineTable[a]) / 0x4000 - hh;
-        }
-
-        if (*(u32 *)&obj->stretchX != 0x01000100)
-        {
-            s32 pa = obj->stretchX;
-            s32 pd;
-            dx = dx * pa / 256;
-            dx -= (w - w * pa / 256) / 2;
-            pd = obj->stretchY;
-            dy = dy * pd / 256;
-            dy -= (h - h * pd / 256) / 2;
-        }
-
-        if (affine == 3)
-        {
-            dx -= w / 2;
-            dy -= h / 2;
-            w <<= 1;
-            h <<= 1;
-        }
-
-        dx += obj->x;
-        dy += obj->y;
-        if (dx >= -w && dx <= 0xEF && dy >= -h && dy <= 0x9F)
+        PLACE_PART(obj, dx, dy, w, h, affine)
+        if (PART_ON_SCREEN(dx, dy, w, h))
         {
             s32 prioBits;
             struct OamNode *oam;
@@ -810,12 +867,7 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
             {
                 slotIdx = (part->byte3 >> 4) & 3;
                 slotIdx ^= obj->oam.bits.flipX | (obj->oam.bits.flipY << 1);
-                if (slotTable[slotIdx] == -1)
-                {
-                    slotTable[slotIdx] = slotNext;
-                    slotNext++;
-                    obj->oam.bits.affineCount++;
-                }
+                CLAIM_AFFINE_SLOT(obj, slotTable, slotIdx, slotNext)
             }
 
             node->attr3 = 0;
@@ -905,42 +957,14 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
     s32 affine;
     s32 slotIdx;
     s32 width, height, posX, posY;
-    u16 *palSlot;
-    s32 bit;
-    s32 mask;
     const u8 *sizeEntry;
-    s16 ang;
     s32 attr0Val;
     s32 palIdx;
     s32 tile;
 
-    palSlot = palSlots;
-    bit = 0;
-    mask = obj->palMask;
-    while (mask != 0)
-    {
-        if (mask & 1)
-        {
-            *palSlot = bit << 12;
-            palSlot++;
-        }
-        bit++;
-        mask >>= 1;
-    }
+    collect_palettes(palSlots, obj);
 
-    if ((obj->rotation != 0 && !obj->gfx.bits.noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
-        obj->stretchX > 0x100 || obj->stretchY > 0x100)
-    {
-        objMode = 3;
-    }
-    else if (*(u32 *)&obj->scaleX != 0x01000100)
-    {
-        objMode = 1;
-    }
-    else
-    {
-        objMode = *(u32 *)&obj->stretchX != *(u32 *)&obj->scaleX;
-    }
+    FIND_AFFINE_MODE(objMode, obj)
 
     part = (struct OamPart5 *)*stream;
     partIndex = 0;
@@ -968,66 +992,8 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
             posY += height / 2;
         }
 
-        if (obj->scaleX != 0x100)
-        {
-            width <<= 8;
-            posX *= obj->scaleX;
-            posX -= (width - width * obj->scaleX / 256) / 2;
-            posX /= 256;
-            width /= 256;
-        }
-        if (obj->oam.bits.flipX)
-        {
-            posX = -posX - width;
-        }
-
-        if (obj->scaleY != 0x100)
-        {
-            height <<= 8;
-            posY *= obj->scaleY;
-            posY -= (height - height * obj->scaleY / 256) / 2;
-            posY /= 256;
-            height /= 256;
-        }
-        if (obj->oam.bits.flipY)
-        {
-            posY = -posY - height;
-        }
-
-        ang = obj->rotation;
-        if (ang != 0)
-        {
-            s32 halfW = width / 2;
-            s32 halfH = height / 2;
-            u32 a = (u16)ang >> 8;
-            s32 cx = posX + halfW;
-            s32 cy = posY + halfH;
-            posX = (cx * gCosineTable[a] + cy * gSineTable[a]) / 0x4000 - halfW;
-            posY = (-cx * gSineTable[a] + cy * gCosineTable[a]) / 0x4000 - halfH;
-        }
-
-        if (*(u32 *)&obj->stretchX != 0x01000100)
-        {
-            s32 pa = obj->stretchX;
-            s32 pd;
-            posX = posX * pa / 256;
-            posX -= (width - width * pa / 256) / 2;
-            pd = obj->stretchY;
-            posY = posY * pd / 256;
-            posY -= (height - height * pd / 256) / 2;
-        }
-
-        if (affine == 3)
-        {
-            posX -= width / 2;
-            posY -= height / 2;
-            width <<= 1;
-            height <<= 1;
-        }
-
-        posX += obj->x;
-        posY += obj->y;
-        if (posX >= -width && posX <= 0xEF && posY >= -height && posY <= 0x9F)
+        PLACE_PART(obj, posX, posY, width, height, affine)
+        if (PART_ON_SCREEN(posX, posY, width, height))
         {
             struct OamNode *oam;
             s32 key;
@@ -1050,12 +1016,7 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 slotIdx = part->form >> 2;
                 slotIdx &= 3;
                 slotIdx ^= obj->oam.bits.flipX | (obj->oam.bits.flipY << 1);
-                if (slotTable[slotIdx] == -1)
-                {
-                    slotTable[slotIdx] = slotNext;
-                    slotNext++;
-                    obj->oam.bits.affineCount++;
-                }
+                CLAIM_AFFINE_SLOT(obj, slotTable, slotIdx, slotNext)
             }
 
             node->attr3 = 0;
@@ -1129,44 +1090,14 @@ u32 draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
     u32 partFlags;
     s32 slotIdx;
     s32 w, h, dx, dy;
-    u16 *palOut;
-    s32 palIndex;
-    s32 bits;
-    s32 angle;
     const u8 *sz;
-    s16 ang;
     s32 attr0;
     s32 palIdx;
     s32 tile;
 
-    palOut = palSlots;
-    palIndex = 0;
-    bits = obj->palMask;
-    while (bits != 0)
-    {
-        if (bits & 1)
-        {
-            *palOut = palIndex << 12;
-            palOut++;
-        }
-        palIndex++;
-        bits >>= 1;
-    }
+    collect_palettes(palSlots, obj);
 
-    angle = obj->rotation;
-    if ((angle != 0 && !obj->gfx.bits.noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
-        obj->stretchX > 0x100 || obj->stretchY > 0x100)
-    {
-        oamMode = 3;
-    }
-    else
-    {
-        oamMode = 1;
-        if (angle == 0 && *(u32 *)&obj->scaleX == 0x01000100)
-        {
-            oamMode = *(u32 *)&obj->stretchX != *(u32 *)&obj->scaleX;
-        }
-    }
+    FIND_AFFINE_MODE_TURNED(oamMode, obj)
 
     prio = ((u32)obj->priority.byte << 30) >> 20;
     part = (struct OamPart *)*stream;
@@ -1181,66 +1112,8 @@ u32 draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
         dx = part->dx;
         dy = part->dy;
 
-        if (obj->scaleX != 0x100)
-        {
-            w <<= 8;
-            dx *= obj->scaleX;
-            dx -= (w - w * obj->scaleX / 256) / 2;
-            dx /= 256;
-            w /= 256;
-        }
-        if (obj->oam.bits.flipX)
-        {
-            dx = -dx - w;
-        }
-
-        if (obj->scaleY != 0x100)
-        {
-            h <<= 8;
-            dy *= obj->scaleY;
-            dy -= (h - h * obj->scaleY / 256) / 2;
-            dy /= 256;
-            h /= 256;
-        }
-        if (obj->oam.bits.flipY)
-        {
-            dy = -dy - h;
-        }
-
-        ang = obj->rotation;
-        if (ang != 0)
-        {
-            s32 hw = w / 2;
-            s32 hh = h / 2;
-            u32 angleIdx = (u16)ang >> 8;
-            s32 cx = dx + hw;
-            s32 cy = dy + hh;
-            dx = (cx * gCosineTable[angleIdx] + cy * gSineTable[angleIdx]) / 0x4000 - hw;
-            dy = (-cx * gSineTable[angleIdx] + cy * gCosineTable[angleIdx]) / 0x4000 - hh;
-        }
-
-        if (*(u32 *)&obj->stretchX != 0x01000100)
-        {
-            s32 pa = obj->stretchX;
-            s32 pd;
-            dx = dx * pa / 256;
-            dx -= (w - w * pa / 256) / 2;
-            pd = obj->stretchY;
-            dy = dy * pd / 256;
-            dy -= (h - h * pd / 256) / 2;
-        }
-
-        if (oamMode == 3)
-        {
-            dx -= w / 2;
-            dy -= h / 2;
-            w <<= 1;
-            h <<= 1;
-        }
-
-        dx += obj->x;
-        dy += obj->y;
-        if (dx >= -w && dx <= 0xEF && dy >= -h && dy <= 0x9F)
+        PLACE_PART(obj, dx, dy, w, h, oamMode)
+        if (PART_ON_SCREEN(dx, dy, w, h))
         {
             struct OamNode *oam;
             s32 key = (prio << 20) | (obj->depth << 14);
@@ -1253,12 +1126,7 @@ u32 draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
             {
                 u8 form = partFlags >> 2;
                 slotIdx = (form & 3) ^ (obj->oam.bits.flipX | (obj->oam.bits.flipY << 1));
-                if (slotTable[slotIdx] == -1)
-                {
-                    slotTable[slotIdx] = slotNext;
-                    slotNext++;
-                    obj->oam.bits.affineCount++;
-                }
+                CLAIM_AFFINE_SLOT(obj, slotTable, slotIdx, slotNext)
             }
 
             node->attr3 = 0;
@@ -1322,36 +1190,13 @@ u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s
     u32 flags;
     s32 slotIdx;
     s32 w, h, dx, dy;
-    s32 mask;
-    s32 angle;
     const u8 *sz;
-    s16 ang;
     s32 attr0;
     s32 tile;
 
-    palBits = 0;
-    mask = obj->palMask;
-    while (low_byte_bit_clear(mask))
-    {
-        palBits++;
-        mask >>= 1;
-    }
-    palBits <<= 12;
+    FIND_ONLY_PALETTE(palBits, obj)
 
-    angle = obj->rotation;
-    if ((angle != 0 && !obj->gfx.bits.noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
-        obj->stretchX > 0x100 || obj->stretchY > 0x100)
-    {
-        mode = 3;
-    }
-    else
-    {
-        mode = 1;
-        if (angle == 0 && *(u32 *)&obj->scaleX == 0x01000100)
-        {
-            mode = *(u32 *)&obj->stretchX != *(u32 *)&obj->scaleX;
-        }
-    }
+    FIND_AFFINE_MODE_TURNED(mode, obj)
 
     part = (struct OamPart *)*stream;
     index = 0;
@@ -1365,67 +1210,8 @@ u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s
         dx = part->dx;
         dy = part->dy;
 
-        if (obj->scaleX != 0x100)
-        {
-            w <<= 8;
-            dx *= obj->scaleX;
-            dx -= (w - w * obj->scaleX / 256) / 2;
-            dx /= 256;
-            w /= 256;
-        }
-
-        if (obj->oam.bits.flipX)
-        {
-            dx = -dx - w;
-        }
-
-        if (obj->scaleY != 0x100)
-        {
-            h <<= 8;
-            dy *= obj->scaleY;
-            dy -= (h - h * obj->scaleY / 256) / 2;
-            dy /= 256;
-            h /= 256;
-        }
-        if (obj->oam.bits.flipY)
-        {
-            dy = -dy - h;
-        }
-
-        ang = obj->rotation;
-        if (ang != 0)
-        {
-            s32 hw = w / 2;
-            s32 hh = h / 2;
-            u32 angleIdx = (u16)ang >> 8;
-            s32 cx = dx + hw;
-            s32 cy = dy + hh;
-            dx = (cx * gCosineTable[angleIdx] + cy * gSineTable[angleIdx]) / 0x4000 - hw;
-            dy = (-cx * gSineTable[angleIdx] + cy * gCosineTable[angleIdx]) / 0x4000 - hh;
-        }
-
-        if (*(u32 *)&obj->stretchX != 0x01000100)
-        {
-            s32 pa = obj->stretchX;
-            s32 pd;
-            dx = dx * pa / 256;
-            dx -= (w - w * pa / 256) / 2;
-            pd = obj->stretchY;
-            dy = dy * pd / 256;
-            dy -= (h - h * pd / 256) / 2;
-        }
-
-        if (mode == 3)
-        {
-            dx -= w / 2;
-            dy -= h / 2;
-            w <<= 1;
-            h <<= 1;
-        }
-
-        dx += obj->x;
-        dy += obj->y;
-        if (dx >= -w && dx <= 0xEF && dy >= -h && dy <= 0x9F)
+        PLACE_PART(obj, dx, dy, w, h, mode)
+        if (PART_ON_SCREEN(dx, dy, w, h))
         {
             struct OamNode *oam;
             s32 key;
@@ -1446,15 +1232,9 @@ u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s
 
             if (mode != 0)
             {
-                slotIdx = flags >> 2;
-                slotIdx &= 3;
-                slotIdx ^= obj->oam.bits.flipX | (obj->oam.bits.flipY << 1);
-                if (slotTable[slotIdx] == -1)
-                {
-                    slotTable[slotIdx] = slotNext;
-                    slotNext++;
-                    obj->oam.bits.affineCount += 1;
-                }
+                u8 form = flags >> 2;
+                slotIdx = (form & 3) ^ (obj->oam.bits.flipX | (obj->oam.bits.flipY << 1));
+                CLAIM_AFFINE_SLOT(obj, slotTable, slotIdx, slotNext)
             }
 
             node->attr3 = 0;
@@ -1523,34 +1303,12 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
     s32 h;
     s32 x;
     s32 y;
-    s32 angle;
     s32 offMask;
     s32 offSign;
-    s32 mask;
     const u8 *sz;
     s32 tile;
-    pal = 0;
-    mask = obj->palMask;
-    while (low_byte_bit_clear(mask))
-    {
-        pal++;
-        mask >>= 1;
-    }
-    pal = pal << 12;
-    angle = obj->rotation;
-    if ((angle != 0 && !obj->gfx.bits.noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
-        obj->stretchX > 0x100 || obj->stretchY > 0x100)
-    {
-        mode = 3;
-    }
-    else
-    {
-        mode = 1;
-        if ((angle == 0) && ((*((u32 *)(&obj->scaleX))) == 0x01000100))
-        {
-            mode = (*((u32 *)(&obj->stretchX))) != (*((u32 *)(&obj->scaleX)));
-        }
-    }
+    FIND_ONLY_PALETTE(pal, obj)
+    FIND_AFFINE_MODE_TURNED(mode, obj)
     prio = (((u32)obj->priority.byte) << 30) >> 20;
     part = (struct OamPart3 *)(*streamIn);
     offMask = 0x3F;
@@ -1574,60 +1332,8 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
         {
             y |= 0xFFFFFFC0;
         }
-        if (obj->scaleX != 0x100)
-        {
-            w <<= 8;
-            x *= obj->scaleX;
-            x -= (w - ((w * obj->scaleX) / 0x100)) / 2;
-            x /= 0x100;
-            w /= 0x100;
-        }
-        if (obj->oam.bits.flipX)
-        {
-            x = (-x) - w;
-        }
-        if (obj->scaleY != 0x100)
-        {
-            h <<= 8;
-            y *= obj->scaleY;
-            y -= (h - ((h * obj->scaleY) / 0x100)) / 2;
-            y /= 0x100;
-            h /= 0x100;
-        }
-        if (obj->oam.bits.flipY)
-        {
-            y = (-y) - h;
-        }
-        if (obj->rotation != 0)
-        {
-            s32 hw = w / 2;
-            s32 hh = h / 2;
-            s32 ang = (obj->rotation >> 8) & 0xFF;
-            s32 cx = x + hw;
-            s32 cy = y + hh;
-            x = (((cx * gCosineTable[ang]) + (cy * gSineTable[ang])) / 0x4000) - hw;
-            y = ((((-cx) * gSineTable[ang]) + (cy * gCosineTable[ang])) / 0x4000) - hh;
-        }
-        if ((*((u32 *)(&obj->stretchX))) != 0x01000100)
-        {
-            s32 pa = obj->stretchX;
-            s32 pd;
-            x = (x * pa) / 0x100;
-            x -= (w - ((w * pa) / 0x100)) / 2;
-            pd = obj->stretchY;
-            y = (y * pd) / 0x100;
-            y -= (h - ((h * pd) / 0x100)) / 2;
-        }
-        if (mode == 3)
-        {
-            x -= w / 2;
-            y -= h / 2;
-            w <<= 1;
-            h <<= 1;
-        }
-        x += obj->x;
-        y += obj->y;
-        if ((((x >= (-w)) && (x <= 0xEF)) && (y >= (-h))) && (y <= 0x9F))
+        PLACE_PART(obj, x, y, w, h, mode)
+        if (PART_ON_SCREEN(x, y, w, h))
         {
             struct OamNode *oam;
             s32 key = (prio << 20) | (obj->depth << 14);
@@ -1693,39 +1399,14 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
     s32 h;
     s32 x;
     s32 y;
-    s32 angle;
     s32 offMask;
     s32 offSign;
-    s32 mask;
     const u8 *sz;
-    s16 ang;
     s32 tile;
     stream = streamIn;
     count = countIn;
-    pal = 0;
-    mask = obj->palMask;
-    while (low_byte_bit_clear(mask))
-    {
-        pal++;
-        mask >>= 1;
-    }
-    pal = pal << 12;
-    angle = obj->rotation;
-    if ((((((angle != 0) && (!obj->gfx.bits.noDoubleSize)) || (obj->scaleX > 0x100)) ||
-          (obj->scaleY > 0x100)) ||
-         (obj->stretchX > 0x100)) ||
-        (obj->stretchY > 0x100))
-    {
-        mode = 3;
-    }
-    else
-    {
-        mode = 1;
-        if ((angle == 0) && ((*((u32 *)(&obj->scaleX))) == 0x01000100))
-        {
-            mode = (*((u32 *)(&obj->stretchX))) != (*((u32 *)(&obj->scaleX)));
-        }
-    }
+    FIND_ONLY_PALETTE(pal, obj)
+    FIND_AFFINE_MODE_TURNED(mode, obj)
     prio = (((u32)obj->priority.byte) << 30) >> 20;
     part = (struct OamPart3 *)(*stream);
     offMask = 0x3F;
@@ -1749,61 +1430,8 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
         {
             y |= 0xFFFFFFC0;
         }
-        if (obj->scaleX != 0x100)
-        {
-            w <<= 8;
-            x *= obj->scaleX;
-            x -= (w - w * obj->scaleX / 256) / 2;
-            x /= 256;
-            w /= 256;
-        }
-        if (obj->oam.bits.flipX)
-        {
-            x = (-x) - w;
-        }
-        if (obj->scaleY != 0x100)
-        {
-            h <<= 8;
-            y *= obj->scaleY;
-            y -= (h - ((h * obj->scaleY) / 0x100)) / 2;
-            y /= 0x100;
-            h /= 0x100;
-        }
-        if (obj->oam.bits.flipY)
-        {
-            y = (-y) - h;
-        }
-        ang = obj->rotation;
-        if (ang != 0)
-        {
-            s32 hw = w / 2;
-            s32 hh = h / 2;
-            u32 angleIdx = (u16)ang >> 8;
-            s32 cx = x + hw;
-            s32 cy = y + hh;
-            x = (cx * gCosineTable[angleIdx] + cy * gSineTable[angleIdx]) / 0x4000 - hw;
-            y = (-cx * gSineTable[angleIdx] + cy * gCosineTable[angleIdx]) / 0x4000 - hh;
-        }
-        if ((*((u32 *)(&obj->stretchX))) != 0x01000100)
-        {
-            s32 pa = obj->stretchX;
-            s32 pd;
-            x = (x * pa) / 0x100;
-            x -= (w - ((w * pa) / 0x100)) / 2;
-            pd = obj->stretchY;
-            y = (y * pd) / 0x100;
-            y -= (h - ((h * pd) / 0x100)) / 2;
-        }
-        if (mode == 3)
-        {
-            x -= w / 2;
-            y -= h / 2;
-            w <<= 1;
-            h <<= 1;
-        }
-        x += obj->x;
-        y += obj->y;
-        if ((((x >= (-w)) && (x <= 0xEF)) && (y >= (-h))) && (y <= 0x9F))
+        PLACE_PART(obj, x, y, w, h, mode)
+        if (PART_ON_SCREEN(x, y, w, h))
         {
             struct OamNode *oam;
             s32 key = (prio << 20) | (obj->depth << 14);
