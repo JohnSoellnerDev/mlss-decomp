@@ -487,20 +487,12 @@ void trunkle_punch_run_home(struct Actor *obj)
 /* The heroes in turn, as long as they are up. */
 void trunkle_punch_next(struct Actor *obj)
 {
-    s32 moveSpeed = 0x180;
     struct Actor *target;
     struct World *world;
-    s32 *targetXPtr;
-    s32 *targetYPtr;
-    s32 *targetHPtr;
-    u8 *flags;
-    s16 *motionStartPtr;
-    s16 *motionSpeedPtr;
-    s32 *candToggle;
-    u16 *waitPtr;
-    s32 candIdx;
-    s32 deadCand;
+    s32 *hero;
     s32 hp;
+    s32 down;
+    u8 flags;
 
     if (--obj->timer <= 0)
     {
@@ -510,36 +502,27 @@ void trunkle_punch_next(struct Actor *obj)
         }
         else
         {
-            waitPtr = &obj->timer;
-            targetXPtr = &obj->targetX;
-            targetYPtr = &obj->targetY;
-            targetHPtr = &obj->targetZ;
-            flags = &obj->flags.byte;
-            motionSpeedPtr = &obj->motionSpeed;
-            motionStartPtr = &obj->motionStart;
-            candToggle = &obj->work.blows.hero;
             do
             {
+                hero = &obj->work.blows.hero;
                 world = gWorld;
-                candIdx = (*candToggle + 1) & 1;
-                *candToggle = candIdx;
-                target = &world->slots[candIdx + SLOT_MARIO]->body;
+                *hero = (*hero + 1) & 1;
+                target = &world->slots[SLOT_MARIO + *hero]->body;
                 hp = target->part->hp;
-                deadCand = 1;
+                down = TRUE;
                 if (hp != 0)
-                {
-                    deadCand = 0;
-                }
-            } while (deadCand != 0);
+                    down = FALSE;
+            } while (down);
             sprite_set_action(obj, 3, 0, 0);
-            *targetXPtr = target->part->homeX + 0x1C00;
-            *targetYPtr = target->part->homeY;
-            *targetHPtr = target->part->homeZ;
-            *flags |= 0x20;
-            *motionSpeedPtr = moveSpeed;
-            *motionStartPtr = 0;
+            obj->targetX = target->part->homeX + 0x1C00;
+            obj->targetY = target->part->homeY;
+            obj->targetZ = target->part->homeZ;
+            flags = obj->flags.byte;
+            obj->flags.byte = flags | 0x20; /* absTarget */
+            obj->motionSpeed = 0x180;
+            obj->motionStart = 0;
             start_motion(obj);
-            *waitPtr = 8;
+            obj->timer = 8;
             obj->state = trunkle_punch_run;
         }
     }

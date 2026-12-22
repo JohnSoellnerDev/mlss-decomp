@@ -666,12 +666,7 @@ void popple_throw_release(struct Actor *obj)
             launched->targetY = 0x400;
             break;
         }
-        if (arc == 1)
-            arc = 2;
-        launched->work.arc.curve = -arc;
-        launched->work.arc.frames = frames;
-        launched->work.arc.dx = deltaX;
-        launched->work.arc.dy = deltaY;
+        SET_ARC(launched, arc, frames, deltaX, deltaY);
         launched->timer = 0;
         launched->targetX = dist;
         launched->targetZ = kind;

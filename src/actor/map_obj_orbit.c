@@ -327,24 +327,17 @@ void magikoopa_cast_release(struct Actor *obj)
 /* Flies to the upper left corner while it leans over. */
 void ring_fall_rise(struct Actor *obj)
 {
-    s32 *angle;
-    const s16 *cosTable;
-    s32 speed;
-    s32 mask;
-
     RING_MOVE(obj, 0x22, obj->work.ringFall.tilt);
-    speed = obj->work.ringFall.speed / 0x100;
-    cosTable = gCosineTable;
-    angle = &obj->work.ringFall.direction;
-    mask = 0xFF;
-    obj->targetX += speed * (cosTable[(u8)*angle] / 0x40);
-    speed = obj->work.ringFall.speed / 0x100;
-    obj->targetY += speed * (gSineTable[*angle & mask] / 0x40);
+    obj->targetX +=
+        obj->work.ringFall.speed / 0x100 * (gCosineTable[obj->work.ringFall.direction & 0xFF] / 0x40);
+    obj->targetY +=
+        obj->work.ringFall.speed / 0x100 * (gSineTable[obj->work.ringFall.direction & 0xFF] / 0x40);
     if (obj->work.ringFall.tilt <= 0x37)
     {
         obj->work.ringFall.tilt++;
     }
-    obj->timer = (obj->timer + 2) & mask;
+    obj->timer += 2;
+    obj->timer &= 0xFF;
     if (obj->targetX <= 0x4000 && obj->targetY <= 0x4000)
     {
         obj->targetX = 0x4000;

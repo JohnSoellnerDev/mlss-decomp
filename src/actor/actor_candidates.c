@@ -1532,16 +1532,8 @@ void path_set_frames(struct Actor *obj, s32 value)
 /* Advances only the progress; returns 0 at the end. */
 u8 path_advance(struct Actor *actor)
 {
-    u16 *progress = &actor->progress;
-    s32 step = actor->motionStart * actor->motionSpeed;
-    s32 value;
-
-    if (step < 0)
-        step += 0xFF;
-    step >>= 8;
-    value = step + *progress;
-    *progress = value;
-    if ((value << 16) <= 0x3FFF0000)
+    actor->progress += actor->motionStart * actor->motionSpeed / 0x100;
+    if (actor->progress <= 0x3FFF)
         return 1;
     return 0;
 }
@@ -1670,96 +1662,59 @@ void hero_finish_walk_wait(struct Actor *obj)
     }
 }
 
+/* Has this frame's step brought obj closer to the home of goal? */
+static inline s32 came_closer(const struct Actor *obj, const struct ActorPart *goal)
+{
+    s32 posDX = (obj->posX - goal->homeX) / 0x10;
+    s32 posDY = (obj->posY - goal->homeY) / 0x10;
+    s32 posDH = (obj->posZ - goal->homeZ) / 0x10;
+    s32 baseDX = (obj->baseX - goal->homeX) / 0x10;
+    s32 baseDY = (obj->baseY - goal->homeY) / 0x10;
+    s32 baseDH = (obj->baseZ - goal->homeZ) / 0x10;
+
+    return posDX * posDX + posDY * posDY + posDH * posDH <
+           baseDX * baseDX + baseDY * baseDY + baseDH * baseDH;
+}
+
 /* Turns back once it no longer comes closer to the target. */
 void attack_ram_fly(struct Actor *obj)
 {
-    struct Actor *target;
-    struct ActorPart *targetPart;
-    s16 *dxPtr;
-    s16 *dyPtr;
-    s16 *dhPtr;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    s32 posDX;
-    s32 posDY;
-    s32 posDH;
-    s32 baseDX;
-    s32 baseDY;
-    s32 baseDH;
-    s32 posDistSq;
-    s32 baseDistSq;
-    s32 closer;
+    struct Actor *target = obj->target;
 
-    target = obj->target;
-    dxPtr = &obj->u.dx;
-    obj->posX = *dxPtr + obj->baseX;
-    dyPtr = &obj->dy;
-    obj->posY = obj->baseY + *dyPtr;
-    dhPtr = &obj->dh;
-    obj->posZ = obj->baseZ + *dhPtr;
-
-    targetPart = target->part;
-    targetX = targetPart->homeX;
-    posDX = (obj->posX - targetX) / 0x10;
-    targetY = targetPart->homeY;
-    posDY = (obj->posY - targetY) / 0x10;
-    targetH = targetPart->homeZ;
-    posDH = (obj->posZ - targetH) / 0x10;
-    baseDX = (obj->baseX - targetX) / 0x10;
-    baseDY = (obj->baseY - targetY) / 0x10;
-    baseDH = (obj->baseZ - targetH) / 0x10;
-
-    closer = 0;
-    posDistSq = posDX * posDX + posDY * posDY + posDH * posDH;
-    baseDistSq = baseDX * baseDX + baseDY * baseDY + baseDH * baseDH;
-    if (posDistSq < baseDistSq)
-        closer = 1;
-    if (!closer)
+    apply_velocity(obj);
+    if (!came_closer(obj, target->part))
     {
         struct ActorPart *rec = obj->part;
 
-        set_velocity_3d(dxPtr, dyPtr, dhPtr, rec->homeX - obj->baseX, rec->homeY - obj->baseY,
+        set_velocity_3d(&obj->u.dx, &obj->dy, &obj->dh, rec->homeX - obj->baseX, rec->homeY - obj->baseY,
                         rec->homeZ - obj->baseZ, 0x500);
         obj->state = attack_ram_return;
     }
 }
 
+static inline s32 part_came_closer(const struct ActorPart *part)
+{
+    s32 posDX = (part->body.posX - part->homeX) / 0x10;
+    s32 posDY = (part->body.posY - part->homeY) / 0x10;
+    s32 posDH = (part->body.posZ - part->homeZ) / 0x10;
+    s32 baseDX = (part->body.baseX - part->homeX) / 0x10;
+    s32 baseDY = (part->body.baseY - part->homeY) / 0x10;
+    s32 baseDH = (part->body.baseZ - part->homeZ) / 0x10;
+
+    return posDX * posDX + posDY * posDY + posDH * posDH <
+           baseDX * baseDX + baseDY * baseDY + baseDH * baseDH;
+}
+
 void attack_ram_return(struct Actor *obj)
 {
-    struct ActorPart *rec;
-    s32 targetX;
-    s32 posDX;
-    s32 posDY;
-    s32 posDH;
-    s32 baseDX;
-    s32 baseDY;
-    s32 baseDH;
-    s32 posDistSq;
-    s32 baseDistSq;
-    s32 closer;
+    struct ActorPart *part = obj->part;
 
-    rec = obj->part;
     apply_velocity(obj);
-
-    posDX = (rec->body.posX - rec->homeX) / 0x10;
-    targetX = rec->homeX;
-    posDY = (rec->body.posY - rec->homeY) / 0x10;
-    posDH = (rec->body.posZ - rec->homeZ) / 0x10;
-    baseDX = (rec->body.baseX - targetX) / 0x10;
-    baseDY = (rec->body.baseY - rec->homeY) / 0x10;
-    baseDH = (rec->body.baseZ - rec->homeZ) / 0x10;
-
-    closer = 0;
-    posDistSq = posDX * posDX + posDY * posDY + posDH * posDH;
-    baseDistSq = baseDX * baseDX + baseDY * baseDY + baseDH * baseDH;
-    if (posDistSq < baseDistSq)
-        closer = 1;
-    if (!closer)
+    if (!part_came_closer(part))
     {
-        obj->posX = targetX;
-        obj->posY = rec->homeY;
-        obj->posZ = rec->homeZ;
+        obj->posX = part->homeX;
+        obj->posY = part->homeY;
+        obj->posZ = part->homeZ;
         actor_end_attack(obj);
     }
 }
@@ -2274,10 +2229,8 @@ s32 rex_charge(struct Actor *obj)
 /* The head lands on the body, which goes on with the attack's end, or falls apart when the hit has defeated it. */
 void dry_bones_head_return(struct Actor *obj)
 {
-    u16 *heightVel = &obj->dh;
-
-    *heightVel += (obj->dy - obj->baseZ) / 8;
-    obj->posZ += (s16)*heightVel;
+    obj->dh += (obj->dy - obj->baseZ) / 8;
+    obj->posZ += (s16)obj->dh;
     if (obj->motionLeft == 0)
     {
         DRY_BONES_CATCH_HEAD(obj, 6, dry_bones_throw_end);

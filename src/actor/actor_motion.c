@@ -220,19 +220,40 @@ u32 glide_step_to_base(struct Actor *mover)
     return 1;
 }
 
+static inline void split_arc(s32 *total, s32 *riseRoot, s32 startZ, s32 endZ, s32 top)
+{
+    s32 rise;
+    s32 fall;
+    s32 flip = 0;
+
+    if (top < startZ)
+    {
+        if (top < endZ)
+        {
+            top = startZ + endZ - top;
+            flip = 1;
+        }
+        else
+            top = startZ;
+    }
+    else if (top < endZ)
+        top = endZ;
+    fall = SQRT((top - endZ) << 8);
+    rise = SQRT((top - startZ) << 8);
+    *total = rise + fall;
+    *riseRoot = rise;
+    if (flip)
+    {
+        *total = -*total;
+        *riseRoot = -*riseRoot;
+    }
+}
+
 /* Starts a jump of 32 frames to (x, y, z), in pixels, over the height peakH; with a lower peakH it is a straight
  * line. The shape of the arc: ground is the square root of the rise, dhStep that of the rise plus that of the fall
  * (0: a straight line). */
 void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
 {
-    s32 *arcTotal;
-    s32 *arcRise;
-    s32 startZ;
-    s32 top;
-    s32 fallRoot;
-    s32 riseRoot;
-    s32 flip;
-
     x <<= 8;
     y *= 0x100;
     z <<= 8;
@@ -251,32 +272,7 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
     {
         obj->targetZ = peakH;
         obj->dh = 0;
-        arcTotal = &obj->dhStep;
-        arcRise = &obj->ground;
-        startZ = obj->posZ;
-        top = obj->targetZ;
-        flip = 0;
-        if (top < startZ)
-        {
-            if (top < z)
-            {
-                top = startZ + z - top;
-                flip = 1;
-            }
-            else
-                top = startZ;
-        }
-        else if (top < z)
-            top = z;
-        fallRoot = SQRT((top - z) << 8);
-        riseRoot = SQRT((top - startZ) << 8);
-        *arcTotal = riseRoot + fallRoot;
-        *arcRise = riseRoot;
-        if (flip)
-        {
-            *arcTotal = -*arcTotal;
-            *arcRise = -*arcRise;
-        }
+        split_arc(&obj->dhStep, &obj->ground, obj->posZ, z, obj->targetZ);
     }
     obj->progress = 0x4000;
     actor_set_glide_frames(obj, 0x20);

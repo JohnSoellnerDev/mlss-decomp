@@ -65,6 +65,17 @@ s32 contact_face(struct Actor *self, struct Actor *other);
         (obj)->dh = (obj)->posZ / 0x100;   \
     }
 
+/* What a jump over the ground needs: its curve (never 1, which would be too flat), frames and length */
+#define SET_ARC(obj, curveVar, frameCount, distX, distY) \
+    {                                                    \
+        if (curveVar == 1)                               \
+            curveVar = 2;                                \
+        (obj)->work.arc.curve = -curveVar;               \
+        (obj)->work.arc.frames = frameCount;             \
+        (obj)->work.arc.dx = distX;                      \
+        (obj)->work.arc.dy = distY;                      \
+    }
+
 /* Sets up a jump from (u.dx, dy) to the target; at half of the frames it is rise (8.8) above both ends. */
 #define START_ARC(obj, rise, speed)                                 \
     {                                                               \
@@ -73,12 +84,7 @@ s32 contact_face(struct Actor *self, struct Actor *other);
         s32 frames = SQRT(distX * distX + distY * distY) / (speed); \
         s32 curve = (rise) / ((frames / 2) * (frames / 2));         \
                                                                     \
-        if (curve == 1)                                             \
-            curve = 2;                                              \
-        (obj)->work.arc.curve = -curve;                             \
-        (obj)->work.arc.frames = frames;                            \
-        (obj)->work.arc.dx = distX;                                 \
-        (obj)->work.arc.dy = distY;                                 \
+        SET_ARC(obj, curve, frames, distX, distY);                  \
     }
 
 /* Moves an object along a jump over the ground: x and y after obj->timer frames */

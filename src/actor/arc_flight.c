@@ -86,12 +86,7 @@ void fuzzbush_throw_release(struct Actor *obj)
     duration = SQRT(dx * dx + dy * dy) / 0x1CC;
     half = duration / 2;
     curve = 0x800 / (half * half);
-    if (curve == 1)
-        curve = 2;
-    child->work.arc.curve = -curve;
-    child->work.arc.frames = duration;
-    child->work.arc.dx = dx;
-    child->work.arc.dy = dy;
+    SET_ARC(child, curve, duration, dx, dy);
     child->timer = 0;
     child->targetZ = 8;
     child->state = burr_fly;
@@ -124,14 +119,7 @@ void burr_fly(struct Actor *obj)
             frames = SQRT(0x400000) / 0x299;
             halfFrames = frames / 2;
             curve = (obj->targetZ << 8) / (halfFrames * halfFrames);
-            if (curve == 1)
-            {
-                curve = 2;
-            }
-            obj->work.arc.curve = -curve;
-            obj->work.arc.frames = frames;
-            obj->work.arc.dx = -0x800;
-            obj->work.arc.dy = 0;
+            SET_ARC(obj, curve, frames, -0x800, 0);
             obj->timer = 0;
         }
     }

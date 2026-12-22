@@ -289,24 +289,70 @@ void fawful_beam_flow_2(struct Actor *obj)
     BEAM_FLOW(obj, gFawfulBeamLinks2);
 }
 
+/* What flashes at an eye of the headgear */
+static inline struct Actor *eye_flash_create(struct Actor *obj, struct Actor *prev, s32 left, s32 up)
+{
+    struct Actor *flash = actor_spawn(obj->part, 0x414D, obj->posX / 0x100 - left, obj->posY / 0x100,
+                                      obj->posZ / 0x100 + up, obj->sprite->oam.bits.flipX, 1);
+
+    prev->child = flash;
+    flash->drawGroup = obj->drawGroup;
+    flash->flags.bits.noShadow = 1;
+    flash->state = NULL;
+    return flash;
+}
+
+/* A beam between an eye and the circle its end moves on, still at its start */
+static inline void eye_beam_init(struct Actor *obj, struct Actor *prev, struct Actor *beam)
+{
+    prev->child = beam;
+    beam->showFlags.bits.shadow = 1;
+    beam->work.ring.angle = 0;
+    beam->targetX = beam->baseX;
+    beam->targetY = beam->baseY;
+    beam->targetZ = beam->baseZ;
+    beam->u.dx = 0;
+    beam->dy = 0;
+    beam->dh = 0;
+    beam->drawGroup = obj->drawGroup;
+    beam->mode.bits.side = SIDE_OUT;
+    beam->target = obj->target;
+}
+
+/* What does the harm where a beam meets the ground */
+static inline struct Actor *beam_mark_create(struct Actor *obj, struct Actor *prev)
+{
+    struct Actor *mark = actor_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
+
+    prev->child = mark;
+    mark->showFlags.bits.shadow = 1;
+    mark->drawGroup = obj->drawGroup;
+    mark->target = obj->target;
+    mark->touchFlags.bits.hitOnce = 0;
+    mark->touchFlags.bits.skipHurt = 0;
+    mark->onEnd = actor_end_attack;
+    mark->attack = obj->attack;
+    return mark;
+}
+
 /* Creates a flash and a beam for each eye of the headgear and the two spots on the ground, which do the harm. A
  * beam's ring is the circle its end moves on. */
 void fawful_beams_shoot(struct Actor *obj)
 {
-    struct Actor *a;
-    struct Actor *b;
-    struct Actor *c;
-    struct Actor *d;
-    struct Actor *e;
-    struct Actor *f;
+    struct Actor *flashA;
+    struct Actor *flashB;
+    struct Actor *beamA;
+    struct Actor *beamB;
+    struct Actor *markA;
+    struct Actor *markB;
     struct SpriteNode *link;
     struct SpriteNode *node;
     s32 i;
     s32 j;
-    s32 *cScale;
-    s32 *cParamA0;
-    s32 *cParamA4;
-    s32 *cCount;
+    s32 *angleA;
+    s32 *radiusA;
+    s32 *centerXA;
+    s32 *centerYA;
 
     if (!obj->sprite->flags.bits.animDone)
         return;
@@ -315,229 +361,190 @@ void fawful_beams_shoot(struct Actor *obj)
     obj->state = fawful_beams_sweep;
     effect_spawn_at(0x22D4, HOME_PX(obj->part), obj);
 
-    a = actor_spawn(obj->part, 0x414D, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
-                    obj->sprite->oam.bits.flipX, 1);
-    obj->child = a;
-    a->drawGroup = obj->drawGroup;
-    a->flags.bits.noShadow = 1;
-    a->state = NULL;
+    flashA = eye_flash_create(obj, obj, 8, 0x24);
+    flashB = eye_flash_create(obj, flashA, 0x1C, 0x28);
 
-    b = actor_spawn(obj->part, 0x414D, obj->posX / 0x100 - 0x1C, obj->posY / 0x100, obj->posZ / 0x100 + 0x28,
-                    obj->sprite->oam.bits.flipX, 1);
-    a->child = b;
-    b->drawGroup = obj->drawGroup;
-    b->flags.bits.noShadow = 1;
-    b->state = NULL;
-
-    c = actor_spawn(obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
-                    obj->sprite->oam.bits.flipX, 1);
-    b->child = c;
-    c->showFlags.bits.shadow = 1;
-    c->work.ring.angle = 0;
-    c->targetX = c->baseX;
-    c->targetY = c->baseY;
-    c->targetZ = c->baseZ;
-    c->u.dx = 0;
-    c->dy = 0;
-    c->dh = 0;
-    c->drawGroup = obj->drawGroup;
-    c->mode.bits.side = SIDE_OUT;
-    c->target = obj->target;
-    link = ACTOR_NODE(c);
-    c->node = draw_node_take();
-    c->node->sprite = c->sprite;
-    c->node->chain = link;
+    beamA = actor_spawn(obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
+                        obj->sprite->oam.bits.flipX, 1);
+    eye_beam_init(obj, flashB, beamA);
+    link = ACTOR_NODE(beamA);
+    beamA->node = draw_node_take();
+    beamA->node->sprite = beamA->sprite;
+    beamA->node->chain = link;
     for (i = 0; i < 11; i++)
     {
-        node = sprite_node_alloc(c->posX, c->posY, c->posZ);
+        node = sprite_node_alloc(beamA->posX, beamA->posY, beamA->posZ);
         link->next = node;
         link = node;
         gFawfulBeamLinks1[i] = 0;
     }
     node->next = NULL;
-    c->state = NULL;
-    c->timer = 0;
+    beamA->state = NULL;
+    beamA->timer = 0;
 
-    d = actor_spawn(obj->part, 0x414B, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8,
-                    obj->posZ / 0x100 + 0x24, obj->sprite->oam.bits.flipX, 1);
-    c->child = d;
-    d->showFlags.bits.shadow = 1;
-    d->work.ring.angle = 0;
-    d->targetX = d->baseX;
-    d->targetY = d->baseY;
-    d->targetZ = d->baseZ;
-    d->u.dx = 0;
-    d->dy = 0;
-    d->dh = 0;
-    d->drawGroup = obj->drawGroup;
-    d->mode.bits.side = SIDE_OUT;
-    d->target = obj->target;
-    link = ACTOR_NODE(d);
-    d->node = draw_node_take();
-    d->node->sprite = d->sprite;
-    d->node->chain = link;
-    cScale = &c->work.ring.angle;
-    cParamA0 = &c->work.ring.radius;
-    cParamA4 = &c->work.ring.centerX;
-    cCount = &c->work.ring.centerY;
+    beamB = actor_spawn(obj->part, 0x414B, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8,
+                        obj->posZ / 0x100 + 0x24, obj->sprite->oam.bits.flipX, 1);
+    eye_beam_init(obj, beamA, beamB);
+    link = ACTOR_NODE(beamB);
+    beamB->node = draw_node_take();
+    beamB->node->sprite = beamB->sprite;
+    beamB->node->chain = link;
+    angleA = &beamA->work.ring.angle;
+    radiusA = &beamA->work.ring.radius;
+    centerXA = &beamA->work.ring.centerX;
+    centerYA = &beamA->work.ring.centerY;
     for (j = 0; j < 11; j++)
     {
-        node = sprite_node_alloc(d->posX, d->posY, d->posZ);
+        node = sprite_node_alloc(beamB->posX, beamB->posY, beamB->posZ);
         link->next = node;
         link = node;
         gFawfulBeamLinks2[j] = 0;
     }
     node->next = NULL;
-    d->state = NULL;
-    d->timer = 0;
+    beamB->state = NULL;
+    beamB->timer = 0;
     obj->timer = 0;
 
-    e = actor_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
-    d->child = e;
-    e->showFlags.bits.shadow = 1;
-    e->drawGroup = obj->drawGroup;
-    e->target = obj->target;
-    e->touchFlags.bits.hitOnce = 0;
-    e->touchFlags.bits.skipHurt = 0;
-    e->onEnd = actor_end_attack;
-    e->attack = obj->attack;
-
-    f = actor_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
-    e->child = f;
-    f->showFlags.bits.shadow = 1;
-    f->drawGroup = obj->drawGroup;
-    f->target = obj->target;
-    f->touchFlags.bits.hitOnce = 0;
-    f->touchFlags.bits.skipHurt = 0;
-    f->onEnd = actor_end_attack;
-    f->attack = obj->attack;
+    markA = beam_mark_create(obj, beamB);
+    markB = beam_mark_create(obj, markA);
 
     switch (obj->work.beams.way)
     {
     case 0:
-        d->work.ring.angle = 0x4000;
-        *cScale = 0xB600;
-        d->work.ring.radius = 0x7C;
-        *cParamA0 = 0x7C;
-        d->work.ring.centerX = 0x84;
-        *cParamA4 = 0xA0;
-        d->work.ring.centerY = 0xCC;
-        *cCount = 0x1E;
+        beamB->work.ring.angle = 0x4000;
+        *angleA = 0xB600;
+        beamB->work.ring.radius = 0x7C;
+        *radiusA = 0x7C;
+        beamB->work.ring.centerX = 0x84;
+        *centerXA = 0xA0;
+        beamB->work.ring.centerY = 0xCC;
+        *centerYA = 0x1E;
         break;
     case 1:
-        d->work.ring.angle = 0x5000;
-        *cScale = 0x8E00;
-        d->work.ring.radius = 0x3C;
-        *cParamA0 = 0x3C;
-        d->work.ring.centerX = 0x61;
-        *cParamA4 = 0x61;
-        d->work.ring.centerY = 0x81;
-        *cCount = 0x81;
+        beamB->work.ring.angle = 0x5000;
+        *angleA = 0x8E00;
+        beamB->work.ring.radius = 0x3C;
+        *radiusA = 0x3C;
+        beamB->work.ring.centerX = 0x61;
+        *centerXA = 0x61;
+        beamB->work.ring.centerY = 0x81;
+        *centerYA = 0x81;
         break;
     case 2:
-        d->work.ring.angle = 0x6E00;
-        *cScale = 0x6E00;
-        d->work.ring.radius = 0x3C;
-        *cParamA0 = 0x3C;
-        d->work.ring.centerX = 0x61;
-        *cParamA4 = 0x61;
-        d->work.ring.centerY = 0x81;
-        *cCount = 0x81;
+        beamB->work.ring.angle = 0x6E00;
+        *angleA = 0x6E00;
+        beamB->work.ring.radius = 0x3C;
+        *radiusA = 0x3C;
+        beamB->work.ring.centerX = 0x61;
+        *centerXA = 0x61;
+        beamB->work.ring.centerY = 0x81;
+        *centerYA = 0x81;
         break;
     default:
-        d->work.ring.angle = 0x6E00;
-        *cScale = 0x6E00;
-        d->work.ring.radius = 0x3C;
-        *cParamA0 = 0x3C;
-        d->work.ring.centerX = 0x61;
-        *cParamA4 = 0x61;
-        d->work.ring.centerY = 0x81;
-        *cCount = 0x81;
+        beamB->work.ring.angle = 0x6E00;
+        *angleA = 0x6E00;
+        beamB->work.ring.radius = 0x3C;
+        *radiusA = 0x3C;
+        beamB->work.ring.centerX = 0x61;
+        *centerXA = 0x61;
+        beamB->work.ring.centerY = 0x81;
+        *centerYA = 0x81;
         break;
     }
     obj->targetX = 0x1E;
     play_sound(0x5E, -1);
 }
 
+/* The end of the beam at its angle on the circle it moves on */
+static inline void beam_end_on_ring(struct Actor *beam)
+{
+    beam->u.dx = beam->work.ring.centerX +
+                 gCosineTable[(beam->work.ring.angle / 0x100) & 0xFF] / 64 * beam->work.ring.radius / 256;
+    beam->dy = beam->work.ring.centerY -
+               gSineTable[(beam->work.ring.angle / 0x100) & 0xFF] / 64 * beam->work.ring.radius / 256;
+}
+
+static inline void fawful_beams_stop(struct Actor *obj, struct Actor *flashA, struct Actor *flashB)
+{
+    actor_release(flashA);
+    actor_release(flashB);
+    sprite_set_action(obj, 0, 0, 0);
+    obj->state = fawful_beams_run_out;
+}
+
 /* Sweep 3 is 2 followed by 1. */
 void fawful_beams_sweep(struct Actor *obj)
 {
-    struct Actor *armA = obj->child->child->child;
-    struct Actor *armB = armA->child;
-    struct Actor *markA = armB->child;
+    struct Actor *beamA = obj->child->child->child;
+    struct Actor *beamB = beamA->child;
+    struct Actor *markA = beamB->child;
     struct Actor *markB = markA->child;
-    struct Actor *first;
-    struct Actor *second;
+    struct Actor *flashA;
+    struct Actor *flashB;
     s32 i;
 
-    armA->u.dx = armA->work.ring.centerX +
-                 gCosineTable[(armA->work.ring.angle / 0x100) & 0xFF] / 64 * armA->work.ring.radius / 256;
-    armA->dy = armA->work.ring.centerY -
-               gSineTable[(armA->work.ring.angle / 0x100) & 0xFF] / 64 * armA->work.ring.radius / 256;
-    armB->u.dx = armB->work.ring.centerX +
-                 gCosineTable[(armB->work.ring.angle / 0x100) & 0xFF] / 64 * armB->work.ring.radius / 256;
-    armB->dy = armB->work.ring.centerY -
-               gSineTable[(armB->work.ring.angle / 0x100) & 0xFF] / 64 * armB->work.ring.radius / 256;
-    if (armB->timer != 0)
+    beam_end_on_ring(beamA);
+    beam_end_on_ring(beamB);
+    if (beamB->timer != 0)
     {
         if (obj->targetX <= 0)
         {
             switch (obj->work.beams.way)
             {
             case 0:
-                armB->work.ring.angle += 0x100;
+                beamB->work.ring.angle += 0x100;
                 break;
             case 1:
-                armB->work.ring.angle += 0x180;
+                beamB->work.ring.angle += 0x180;
                 break;
             case 2:
-                armB->work.ring.angle -= 0x100;
+                beamB->work.ring.angle -= 0x100;
                 break;
             case 3:
-                armB->work.ring.angle -= 0x100;
+                beamB->work.ring.angle -= 0x100;
                 break;
             }
         }
-        markB->posX = armB->u.dx << 8;
-        markB->posY = armB->dy << 8;
-        markB->posZ = armB->dh << 8;
+        markB->posX = beamB->u.dx << 8;
+        markB->posY = beamB->dy << 8;
+        markB->posZ = beamB->dh << 8;
     }
-    if (armA->timer != 0)
+    if (beamA->timer != 0)
     {
         if (obj->targetX <= 0)
         {
             switch (obj->work.beams.way)
             {
             case 0:
-                armA->work.ring.angle -= 0x100;
+                beamA->work.ring.angle -= 0x100;
                 break;
             case 1:
-                armA->work.ring.angle -= 0x180;
+                beamA->work.ring.angle -= 0x180;
                 break;
             case 2:
-                armA->work.ring.angle += 0x100;
+                beamA->work.ring.angle += 0x100;
                 break;
             case 3:
-                armA->work.ring.angle += 0x100;
+                beamA->work.ring.angle += 0x100;
                 break;
             }
         }
-        markA->posX = armA->u.dx << 8;
-        markA->posY = armA->dy << 8;
-        markA->posZ = armA->dh << 8;
+        markA->posX = beamA->u.dx << 8;
+        markA->posY = beamA->dy << 8;
+        markA->posZ = beamA->dh << 8;
         if (obj->targetX > 0)
         {
             if (--obj->targetX == 8)
             {
-                sprite_set_action(armA, 1, 0, 0);
-                sprite_set_action(armB, 1, 0, 0);
+                sprite_set_action(beamA, 1, 0, 0);
+                sprite_set_action(beamB, 1, 0, 0);
             }
             if (obj->targetX <= 0)
             {
                 contact_list_add_enemy(markA);
                 contact_list_add_enemy(markB);
-                sprite_set_action(armA, 0, 0, 0);
-                sprite_set_action(armB, 0, 0, 0);
+                sprite_set_action(beamA, 0, 0, 0);
+                sprite_set_action(beamB, 0, 0, 0);
             }
         }
     }
@@ -553,41 +560,32 @@ void fawful_beams_sweep(struct Actor *obj)
         if (i < 12)
             gFawfulBeamLinks2[i] = 1;
     }
-    fawful_beam_flow(armA);
-    fawful_beam_flow_2(armB);
-    first = obj->child;
-    second = first->child;
+    fawful_beam_flow(beamA);
+    fawful_beam_flow_2(beamB);
+    flashA = obj->child;
+    flashB = flashA->child;
     switch (obj->work.beams.way)
     {
     case 0:
-        if (armB->work.ring.angle > 0x6C00)
+        if (beamB->work.ring.angle > 0x6C00)
         {
-            actor_release(first);
-            actor_release(second);
-            sprite_set_action(obj, 0, 0, 0);
-            obj->state = fawful_beams_run_out;
+            fawful_beams_stop(obj, flashA, flashB);
         }
         break;
     case 1:
-        if (armB->work.ring.angle > 0x8E00)
+        if (beamB->work.ring.angle > 0x8E00)
         {
-            actor_release(first);
-            actor_release(second);
-            sprite_set_action(obj, 0, 0, 0);
-            obj->state = fawful_beams_run_out;
+            fawful_beams_stop(obj, flashA, flashB);
         }
         break;
     case 2:
-        if (armB->work.ring.angle < 0x5000)
+        if (beamB->work.ring.angle < 0x5000)
         {
-            actor_release(first);
-            actor_release(second);
-            sprite_set_action(obj, 0, 0, 0);
-            obj->state = fawful_beams_run_out;
+            fawful_beams_stop(obj, flashA, flashB);
         }
         break;
     case 3:
-        if (armB->work.ring.angle < 0x5000)
+        if (beamB->work.ring.angle < 0x5000)
         {
             obj->work.beams.way = 4;
             obj->u.dx = 0x3C;
@@ -596,26 +594,45 @@ void fawful_beams_sweep(struct Actor *obj)
     default:
         if (--obj->u.dx <= 0)
         {
-            sprite_set_action(armA, 0, 0, 0);
-            sprite_set_action(armB, 0, 0, 0);
-            armB->work.ring.angle = 0x5A00;
-            armA->work.ring.angle = 0x8400;
-            armB->work.ring.radius = 0x3C;
-            armA->work.ring.radius = 0x3C;
-            armB->work.ring.centerX = 0x61;
-            armA->work.ring.centerX = 0x61;
-            armB->work.ring.centerY = 0x81;
-            armA->work.ring.centerY = 0x81;
+            sprite_set_action(beamA, 0, 0, 0);
+            sprite_set_action(beamB, 0, 0, 0);
+            beamB->work.ring.angle = 0x5A00;
+            beamA->work.ring.angle = 0x8400;
+            beamB->work.ring.radius = 0x3C;
+            beamA->work.ring.radius = 0x3C;
+            beamB->work.ring.centerX = 0x61;
+            beamA->work.ring.centerX = 0x61;
+            beamB->work.ring.centerY = 0x81;
+            beamA->work.ring.centerY = 0x81;
             obj->work.beams.way = 1;
         }
         else if (obj->u.dx == 8)
         {
-            sprite_set_action(armA, 1, 0, 0);
-            sprite_set_action(armB, 1, 0, 0);
+            sprite_set_action(beamA, 1, 0, 0);
+            sprite_set_action(beamB, 1, 0, 0);
         }
         break;
     }
 }
+
+/* The ball at place index of the ring */
+#define RING_BALL_INIT(obj, ball, index, place)        \
+    {                                                  \
+        (ball)->showFlags.bits.shadow = 1;             \
+        (ball)->drawGroup = (obj)->drawGroup;          \
+        (ball)->target = (obj)->target;                \
+        (ball)->touchFlags.bits.hitOnce = 0;           \
+        (ball)->touchFlags.bits.skipHurt = 0;          \
+        (ball)->onEnd = actor_end_attack;              \
+        (ball)->attack = (obj)->attack;                \
+        (ball)->work.orbs.count = index;               \
+        (ball)->work.orbs.angle = place;               \
+        contact_list_add_enemy(ball);                  \
+        (ball)->state = ring_ball_appear;              \
+        (ball)->handlers[2] = ring_ball_hit_by_hammer; \
+        (ball)->targetX = (obj)->baseX;                \
+        (ball)->targetY = (obj)->baseY - 0xA00;        \
+    }
 
 void fawful_ring_create(struct Actor *obj)
 {
@@ -634,40 +651,13 @@ void fawful_ring_create(struct Actor *obj)
         link = actor_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
                            obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
         obj->child = link;
-        link->showFlags.bits.shadow = 1;
-        link->drawGroup = obj->drawGroup;
-        link->target = obj->target;
-        link->touchFlags.bits.hitOnce = 0;
-        link->touchFlags.bits.skipHurt = 0;
-        link->onEnd = actor_end_attack;
-        link->attack = obj->attack;
-        link->work.orbs.count = 0;
-        link->work.orbs.angle = 0;
-        contact_list_add_enemy(link);
-        link->state = ring_ball_appear;
-        link->handlers[2] = ring_ball_hit_by_hammer;
-        link->targetX = obj->baseX;
-        link->targetY = obj->baseY - 0xA00;
-
+        RING_BALL_INIT(obj, link, 0, 0);
         for (i = 1; i < *chainLen; i++)
         {
             link->child = actor_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
                                       obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
             link = link->child;
-            link->showFlags.bits.shadow = 1;
-            link->drawGroup = obj->drawGroup;
-            link->target = obj->target;
-            link->touchFlags.bits.hitOnce = 0;
-            link->touchFlags.bits.skipHurt = 0;
-            link->onEnd = actor_end_attack;
-            link->attack = obj->attack;
-            link->work.orbs.count = i;
-            link->work.orbs.angle = ((i << 8) / *chainLen) << 8;
-            contact_list_add_enemy(link);
-            link->state = ring_ball_appear;
-            link->handlers[2] = ring_ball_hit_by_hammer;
-            link->targetX = obj->baseX;
-            link->targetY = obj->baseY - 0xA00;
+            RING_BALL_INIT(obj, link, i, ((i << 8) / *chainLen) << 8);
         }
         link->child = NULL;
         obj->work.orbs.faster = 0;
@@ -691,37 +681,33 @@ void fawful_ring_wait(struct Actor *obj)
     }
 }
 
-/* A ball of the ring goes on around its middle */
-#define RING_BALL_MOVE(obj)                                                \
-    {                                                                      \
-        struct ActorPart *part = obj->part;                                \
-        s32 radius = part->body.work.orbs.radius;                          \
-        s32 *centerX = &obj->targetX;                                      \
-        s16 *table = gCosineTable;                                         \
-        s32 *angle = &obj->work.orbs.angle;                                \
-        s32 *centerY;                                                      \
-        s32 step;                                                          \
-        s32 nextAngle;                                                     \
-        step = *angle / 0x100;                                             \
-        obj->posX = *centerX + (table[step & 0xFF] / 0x40) * radius;       \
-        centerY = &obj->targetY;                                           \
-        table = gSineTable;                                                \
-        step = *angle / 0x100;                                             \
-        obj->posY = *centerY - (table[step & 0xFF] / 0x40) * (radius / 3); \
-        if (part->body.work.orbs.faster != 0)                              \
-        {                                                                  \
-            nextAngle = *angle + 0x100;                                    \
-        }                                                                  \
-        else                                                               \
-        {                                                                  \
-            nextAngle = *angle + 0xE0;                                     \
-        }                                                                  \
-        *angle = nextAngle;                                                \
-    }
+/* Puts a ball of the ring at its angle on an ellipse that is a third as high as it is wide. */
+static inline void ring_ball_place(struct Actor *obj, s32 radius)
+{
+    obj->posX = obj->targetX + (gCosineTable[(obj->work.orbs.angle / 0x100) & 0xFF] / 0x40) * radius;
+    obj->posY = obj->targetY - (gSineTable[(obj->work.orbs.angle / 0x100) & 0xFF] / 0x40) * (radius / 3);
+}
+
+static inline void ring_ball_turn(struct Actor *obj, s32 faster)
+{
+    if (faster)
+        obj->work.orbs.angle += 0x100;
+    else
+        obj->work.orbs.angle += 0xE0;
+}
+
+/* A ball of the ring goes on around Fawful. */
+static inline void ring_ball_move(struct Actor *obj)
+{
+    struct ActorPart *part = obj->part;
+
+    ring_ball_place(obj, part->body.work.orbs.radius);
+    ring_ball_turn(obj, part->body.work.orbs.faster);
+}
 
 void ring_ball_appear(struct Actor *obj)
 {
-    RING_BALL_MOVE(obj);
+    ring_ball_move(obj);
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 1, 0, 0);
@@ -731,7 +717,7 @@ void ring_ball_appear(struct Actor *obj)
 
 void ring_ball_circle(struct Actor *obj)
 {
-    RING_BALL_MOVE(obj);
+    ring_ball_move(obj);
     if (obj->part->body.work.orbs.radius == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
@@ -741,31 +727,8 @@ void ring_ball_circle(struct Actor *obj)
 
 void ring_ball_vanish(struct Actor *obj)
 {
-    s32 *centerX = &obj->targetX;
-    s16 *table = gCosineTable;
-    s32 *angle = &obj->work.orbs.angle;
-    s32 *centerY;
-    s32 step;
-    s32 radiusX;
-    s32 radiusY;
-    s32 nextAngle;
-    radiusX = 0x90;
-    radiusY = 0x30;
-    step = *angle / 0x100;
-    obj->posX = *centerX + (table[step & 0xFF] / 0x40) * radiusX;
-    centerY = &obj->targetY;
-    table = gSineTable;
-    step = *angle / 0x100;
-    obj->posY = *centerY - (table[step & 0xFF] / 0x40) * radiusY;
-    if (obj->part->body.work.orbs.faster != 0)
-    {
-        nextAngle = *angle + 0x100;
-    }
-    else
-    {
-        nextAngle = *angle + 0xE0;
-    }
-    *angle = nextAngle;
+    ring_ball_place(obj, 0x90);
+    ring_ball_turn(obj, obj->part->body.work.orbs.faster);
     if (obj->sprite->flags.bits.animDone)
     {
         actor_release(obj);
@@ -907,12 +870,8 @@ void fawful_ball_rise(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        s32 *targetX = &obj->targetX;
-        struct ActorPart *part = obj->target->part;
-        *targetX = part->homeX;
-        obj->targetY = part->homeY;
-        obj->targetZ = part->homeZ + 0x8000;
-        START_MOVE(obj, 0x300);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0x8000,
+                0x300);
         obj->state = fawful_ball_above_hero;
     }
 }

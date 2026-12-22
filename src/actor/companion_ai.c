@@ -551,21 +551,20 @@ void buried_fish_dig_in(struct Room *parent, struct FieldObj *obj)
 void buried_fish_wander(struct Room *parent, struct FieldObj *obj)
 {
     struct FieldObjWander *wander = &obj->ai.params.wander;
-    u16 *timer = &obj->ai.waitTimer;
     u16 speed;
 
-    if (*timer == 0)
+    if (obj->ai.waitTimer == 0)
     {
         if ((u8)buried_fish_bro_in_reach(parent, obj))
         {
             buried_fish_set_state(parent, obj, BURIED_FISH_CHASE);
             return;
         }
-        *timer = 0x28;
+        obj->ai.waitTimer = 0x28;
     }
     else
     {
-        (*timer)--;
+        (obj->ai.waitTimer)--;
     }
     if (!enemy_move_step_4(obj))
     {

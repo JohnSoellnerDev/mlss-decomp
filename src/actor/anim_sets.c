@@ -363,8 +363,6 @@ void flaret_fireball_throw(struct Actor *obj)
     s32 startY;
     s32 aimX;
     s32 aimY;
-    s32 *hopX;
-    s32 *hopY;
     s32 dx;
     s32 dy;
     s32 dist;
@@ -386,12 +384,8 @@ void flaret_fireball_throw(struct Actor *obj)
         startY = child->posY;
         aimX = obj->target->part->homeX;
         aimY = obj->target->part->homeY;
-        hopX = &child->targetX;
-        dx = aimX - startX;
-        *hopX = dx;
-        hopY = &child->targetY;
-        dy = aimY - startY;
-        *hopY = dy;
+        child->targetX = dx = aimX - startX;
+        child->targetY = dy = aimY - startY;
         if (obj->work.pick.variant == 0)
         {
             sprite_set_action(obj, 4, 0, 0);
@@ -419,14 +413,7 @@ void flaret_fireball_throw(struct Actor *obj)
         duration = dist / 0x1B3;
         half = duration / 2;
         curve = (child->targetZ << 8) / (half * half);
-        if (curve == 1)
-        {
-            curve = 2;
-        }
-        child->work.arc.curve = -curve;
-        child->work.arc.frames = duration;
-        child->work.arc.dx = dx;
-        child->work.arc.dy = dy;
+        SET_ARC(child, curve, duration, dx, dy);
         child->timer = 0;
         child->state = flaret_fireball_hop;
         play_sound(0x9C, -1);

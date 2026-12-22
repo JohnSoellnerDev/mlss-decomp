@@ -470,18 +470,16 @@ void magikoopa_wander(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 
 void magikoopa_wave_wand(struct Room *owner, struct FieldObj *obj, EnemyFn *handler_slot)
 {
-    u16 *stage;
     struct Sprite *cell;
 
-    stage = &obj->ai.timer;
-    switch (*stage)
+    switch (obj->ai.timer)
     {
     case 0:
         cell = obj->sprite;
         if (cell->flags.bits.animDone)
         {
             magikoopa_play_cast(owner, obj, 1, 1);
-            *stage = *stage + 1;
+            obj->ai.timer = obj->ai.timer + 1;
         }
         break;
     case 1:
@@ -489,7 +487,7 @@ void magikoopa_wave_wand(struct Room *owner, struct FieldObj *obj, EnemyFn *hand
         if (cell->flags.bits.animDone)
         {
             magikoopa_play_cast(owner, obj, 2, 1);
-            *stage = *stage + 1;
+            obj->ai.timer = obj->ai.timer + 1;
         }
         break;
     case 2:

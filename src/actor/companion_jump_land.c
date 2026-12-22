@@ -467,8 +467,6 @@ void dry_bones_toss_head_release(struct Actor *body)
     struct Sprite *spr = body->sprite;
     struct Actor *child;
     struct ActorPart *partnerData;
-    s32 pose;
-    s32 minusOne;
     s32 art;
     s32 dx;
     s32 dy;
@@ -477,13 +475,7 @@ void dry_bones_toss_head_release(struct Actor *body)
 
     if (spr->flags.bits.animDone)
     {
-        pose = body->target->part->id;
-        minusOne = -1;
-        art = 0x4063;
-        if (pose == minusOne)
-        {
-            art--;
-        }
+        art = body->target->part->id == PART_ID_MARIO ? 0x4062 : 0x4063;
         child = actor_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
                             body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
         body->child = child;
@@ -504,7 +496,7 @@ void dry_bones_toss_head_release(struct Actor *body)
         distance = SQRT(dx * dx + dy * dy + dz * dz);
         child->u.dx = body->work.toss.speed;
         child->dy = stop_accel(child->u.dx, distance * 4);
-        play_sound(0x89, minusOne);
+        play_sound(0x89, -1);
         sprite_set_action(body, 0x12, 0, 0);
         body->attack = NULL;
         body->state = NULL;
@@ -516,20 +508,19 @@ void thrown_head_fly(struct Actor *body)
 {
     struct ActorPart *data = body->part;
     struct Actor *partner = body->target;
-    s16 *speed = &body->u.dx;
     s16 offsetX;
     s16 offsetY;
     s16 offsetZ;
     s32 aimHeight = 0x500;
 
-    *speed += body->dy;
+    body->u.dx += body->dy;
     set_velocity_3d(&offsetX, &offsetY, &offsetZ, partner->part->homeX - data->body.baseX,
                     partner->part->homeY - data->body.baseY,
-                    partner->part->homeZ - (data->body.baseZ + aimHeight), *speed);
+                    partner->part->homeZ - (data->body.baseZ + aimHeight), body->u.dx);
     body->posX = body->baseX + offsetX;
     body->posY = body->baseY + offsetY;
     body->posZ = body->baseZ + offsetZ;
-    if (*speed <= -body->work.toss.speed)
+    if (body->u.dx <= -body->work.toss.speed)
     {
         struct Actor *owner = &data->body;
 
@@ -859,11 +850,11 @@ void wand_fireball_turn_back(struct Actor *body)
 
     if (body->part->hp != 0)
     {
-        u16 offset;
+        u16 height;
 
         path_set_end(body, partner->baseX / 0x100, partner->baseY / 0x100, 0x10, -1);
-        offset = 0x10;
-        body->arcHeight = offset;
+        height = 0x10;
+        body->arcHeight = height;
         path_set_jump_speed(body, 0x600);
     }
     body->state = wand_fireball_fly_back;

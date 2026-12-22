@@ -105,10 +105,6 @@ static inline void koopaling_spin_dust(struct Actor *obj)
  * round both, 3 round the whole field) and whether it goes the other way round. */
 u32 koopaling_spin(struct Actor *obj)
 {
-    s32 *centreX;
-    struct ActorPart *first;
-    struct ActorPart *second;
-
     if (obj->work.shellSpin.speed == 0)
     {
         obj->work.shellSpin.speed = 0x200;
@@ -141,11 +137,8 @@ u32 koopaling_spin(struct Actor *obj)
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
         contact_list_add_enemy(obj);
-        centreX = &obj->targetX;
-        first = gWorld->slots[SLOT_MARIO];
-        second = gWorld->slots[SLOT_LUIGI];
-        *centreX = (first->body.baseX + second->body.baseX) / 2;
-        obj->targetY = (first->body.baseY + second->body.baseY) / 2;
+        obj->targetX = (gWorld->slots[SLOT_MARIO]->body.baseX + gWorld->slots[SLOT_LUIGI]->body.baseX) / 2;
+        obj->targetY = (gWorld->slots[SLOT_MARIO]->body.baseY + gWorld->slots[SLOT_LUIGI]->body.baseY) / 2;
         obj->targetZ = (obj->baseX - obj->targetX) / 0x100;
         obj->timer = 8;
         obj->ground = 0;

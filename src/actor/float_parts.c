@@ -33,7 +33,7 @@ static inline void body_push_part(struct Actor *body)
     body->nodes = node;
 }
 
-extern const s8 gChildChainOffsetTable[];
+extern const s8 gChildChainOffsetTable[][3];
 
 /* Adds one of the five parts, which are drawn one behind the other. */
 #define ADD_PART(body, set, order)             \
@@ -57,16 +57,10 @@ void mecha_blooper_add_parts(struct Actor *body)
 void mecha_blooper_launch_part(struct Actor *body)
 {
     struct Actor *child;
-    const s8 *table;
-    const s8 *cursor;
-    const s8 *row1;
-    s32 offset;
-    s32 b1;
-    s32 b2;
-    s32 b3;
-    u32 *srcTime;
-    u32 *srcA0;
-    u32 *srcA4;
+    s32 i;
+    s32 x;
+    s32 y;
+    s32 z;
 
     if (body->sprite->flags.bits.animDone)
     {
@@ -80,33 +74,26 @@ void mecha_blooper_launch_part(struct Actor *body)
             body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             sprite_copy_pose_to_ring(body);
             child = body->child;
-            srcTime = &body->work.args.delay;
-            srcA0 = &body->work.args.speed;
-            srcA4 = &body->work.args.x;
-            table = gChildChainOffsetTable;
-            cursor = table;
-            offset = 0;
-            for (;;)
+            i = 0;
+            while (TRUE)
             {
                 if (child->child == NULL || child->child->state != NULL)
                 {
-                    b1 = cursor[0];
-                    row1 = table + 1;
-                    b2 = *(const s8 *)(offset + (u32)row1);
-                    b3 = cursor[2];
-                    child->posX += (b1 << 8);
-                    child->posY += (b2 << 8);
-                    child->posZ += (b3 << 8);
-                    effect_spawn_at(0xE82, child->posX / 0x100, child->posY / 0x100, child->posZ / 0x100,
-                                    child);
+                    x = gChildChainOffsetTable[i][0];
+                    y = gChildChainOffsetTable[i][1];
+                    z = gChildChainOffsetTable[i][2];
+                    child->posX += x << 8;
+                    child->posY += y << 8;
+                    child->posZ += z << 8;
+                    effect_spawn_at(0xE82, POS_PX(child), child);
                     play_sound(0x86, -1);
                     child->flags.bits.attached = 0;
                     sprite_set_action(child, 0, 0x40EF, 0);
                     child->sprite->flags.bits.mode = ANIM_LOOP;
                     child->target = body->target;
-                    child->work.args.delay = *srcTime;
-                    child->work.args.speed = *srcA0;
-                    child->work.args.x = *srcA4;
+                    child->work.args.delay = body->work.args.delay;
+                    child->work.args.speed = body->work.args.speed;
+                    child->work.args.x = body->work.args.x;
                     child->attack = body->attack;
                     child->flags.bits.noShadow = 0;
                     child->showFlags.bits.shadow = 2;
@@ -114,10 +101,9 @@ void mecha_blooper_launch_part(struct Actor *body)
                     child->state = bullet_bill_rise;
                     child->motionSpeed = 0x100;
                     body->state = mecha_blooper_launch_end;
-                    return;
+                    break;
                 }
-                cursor += 3;
-                offset += 3;
+                i++;
                 child = child->child;
             }
         }

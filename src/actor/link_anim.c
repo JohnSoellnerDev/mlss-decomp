@@ -289,9 +289,7 @@ void soul_lightning_unfreeze(struct Actor *shot)
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *child;
-    u32 zero;
 
-    zero = 0;
     if (--shot->u.dx <= 0)
     {
         play_sound(0x54, -1);
@@ -300,7 +298,7 @@ void soul_lightning_unfreeze(struct Actor *shot)
     if (shot->child != NULL)
         return;
     music_set_volume(1, 0xFF, 0);
-    gWorld->battleMap->animLock = zero;
+    gWorld->battleMap->animLock = 0;
     bodyA = &gWorld->slots[SLOT_MARIO]->body;
     bodyB = &gWorld->slots[SLOT_LUIGI]->body;
     if (bodyA->state == hero_frozen)
@@ -313,8 +311,8 @@ void soul_lightning_unfreeze(struct Actor *shot)
         bodyB->state = gFrozenLuigiState;
         bodyB->sprite->flags.bits.hold = 0;
     }
-    gFrozenMarioChildCount = zero;
-    gFrozenLuigiChildCount = zero;
+    gFrozenMarioChildCount = 0;
+    gFrozenLuigiChildCount = 0;
     for (child = bodyA->child; child != NULL; child = child->child)
     {
         if (child->state == hero_frozen)

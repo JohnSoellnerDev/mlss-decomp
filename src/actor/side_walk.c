@@ -1082,9 +1082,6 @@ void sister_roll_fly_back(struct Actor *obj)
 
 void sister_roll_knocked_back(struct Actor *obj)
 {
-    struct ActorPart *part;
-    s32 *targetX;
-
     effect_spawn_at(0x1FCF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0x30, obj);
     sprite_show(obj->child->sprite);
     obj->child->flags.bits.attached = 1;
@@ -1109,11 +1106,9 @@ void sister_roll_knocked_back(struct Actor *obj)
         obj->posZ = 0;
     }
 
-    targetX = &obj->targetX;
-    part = obj->part;
-    *targetX = part->homeX;
-    obj->targetY = part->homeY;
-    obj->targetZ = part->homeZ;
+    obj->targetX = obj->part->homeX;
+    obj->targetY = obj->part->homeY;
+    obj->targetZ = obj->part->homeZ;
 
     ARC_FROM_POS(obj);
     START_ARC(obj, 0x2800, 0x280);

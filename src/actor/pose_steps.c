@@ -646,14 +646,7 @@ void goomdiver_hop_start(struct Actor *obj)
         distY = obj->targetY - obj->baseY;
         frames = SQRT(distX * distX + distY * distY) / 0x200;
         curve = 0x1000 / ((frames / 2) * (frames / 2));
-        if (curve == 1)
-        {
-            curve = 2;
-        }
-        obj->work.arc.curve = -curve;
-        obj->work.arc.frames = frames;
-        obj->work.arc.dx = distX;
-        obj->work.arc.dy = distY;
+        SET_ARC(obj, curve, frames, distX, distY);
         obj->timer = 0;
         sprite_set_action(obj, 5, 0, 0);
         effect_spawn_at(0x120A, BASE_PX(obj), obj);

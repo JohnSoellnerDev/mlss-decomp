@@ -221,12 +221,7 @@ void tanoomba_mimic_hop_closer(struct Actor *obj)
         distY = landY - (obj->dy << 8);
         SQRT(distX * distX + distY * distY);
         curve = (peak << 8) / 400;
-        if (curve == 1)
-            curve = 2;
-        obj->work.arc.curve = -curve;
-        obj->work.arc.frames = 40;
-        obj->work.arc.dx = distX;
-        obj->work.arc.dy = distY;
+        SET_ARC(obj, curve, 40, distX, distY);
         obj->timer = 0;
         obj->state = tanoomba_mimic_hop_fly;
     }
@@ -337,7 +332,6 @@ void tanoomba_mimic_jump_home(struct Actor *obj)
     s32 half;
     s32 curve;
     s32 apex;
-    s32 sign;
 
     if (--obj->timer <= 0)
     {
@@ -352,22 +346,10 @@ void tanoomba_mimic_jump_home(struct Actor *obj)
         spanX = targetX - (obj->u.dx << 8);
         spanY = targetY - (obj->dy << 8);
         dist = SQRT(spanX * spanX + spanY * spanY);
-        if (dist < 0)
-        {
-            dist += 0x3FF;
-        }
-        duration = dist >> 10;
-        sign = (u32)dist >> 31;
-        half = (duration + sign) >> 1;
+        duration = dist / 0x400;
+        half = duration / 2;
         curve = (apex << 8) / (half * half);
-        if (curve == 1)
-        {
-            curve = 2;
-        }
-        obj->work.arc.curve = -curve;
-        obj->work.arc.frames = duration;
-        obj->work.arc.dx = spanX;
-        obj->work.arc.dy = spanY;
+        SET_ARC(obj, curve, duration, spanX, spanY);
         obj->timer = 0;
         obj->state = tanoomba_mimic_fly_home;
     }

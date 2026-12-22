@@ -479,12 +479,7 @@ void sand_fish_emerge(struct Actor *obj)
             frames = SQRT(deltaX * deltaX + deltaY * deltaY) / 0x133;
             /* height = 0x3000 - curve * (t - frames / 2)^2 (sand_cheep_leap_fly) */
             curve = 0x3000 / ((frames / 2) * (frames / 2));
-            if (curve == 1)
-                curve = 2;
-            child->work.arc.curve = -curve;
-            child->work.arc.frames = frames;
-            child->work.arc.dx = deltaX;
-            child->work.arc.dy = deltaY;
+            SET_ARC(child, curve, frames, deltaX, deltaY);
             child->timer = 0;
             child->state = sand_cheep_leap_fly;
             /* spin speed: a quarter turn over the flight */

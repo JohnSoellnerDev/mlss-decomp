@@ -540,14 +540,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
             curve = 0x5000 / (half * half);
             child->targetZ = 0x50;
         }
-        if (curve == 1)
-        {
-            curve = 2;
-        }
-        child->work.arc.curve = -curve;
-        child->work.arc.frames = duration;
-        child->work.arc.dx = dx;
-        child->work.arc.dy = dy;
+        SET_ARC(child, curve, duration, dx, dy);
         child->timer = 0;
         child->state = piranha_seed_fly;
         obj->state = piranha_plant_sow_wait;

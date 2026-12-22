@@ -388,31 +388,27 @@ s32 ghost_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
     return found;
 }
 
-void ghost_hammer_launch(struct Actor *obj)
+/* Throws the hammer in an arc at the hero's place, aimed from yOfs and hOfs beside it. */
+static inline void hammer_launch(struct Actor *obj, s32 yOfs, s32 hOfs)
 {
-    s32 aimYOfs = -1;
-    s32 aimHOfs = -8;
     struct ActorPart *target;
 
     obj->ground = obj->target->part->homeZ;
     target = obj->target->part;
     obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
-                                target->homeY - (obj->baseY + aimYOfs), obj->ground - (obj->baseZ + aimHOfs),
+                                target->homeY - (obj->baseY + yOfs), obj->ground - (obj->baseZ + hOfs),
                                 0x4800, obj->work.hammer.gravity, 0x100, NULL);
+}
+
+void ghost_hammer_launch(struct Actor *obj)
+{
+    hammer_launch(obj, -1, -8);
     obj->state = ghost_hammer_fly;
 }
 
 void trail_hammer_launch(struct Actor *obj)
 {
-    s32 aimYOfs = 3;
-    s32 aimHOfs = -8;
-    struct ActorPart *target;
-
-    obj->ground = obj->target->part->homeZ;
-    target = obj->target->part;
-    obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
-                                target->homeY - (obj->baseY + aimYOfs), obj->ground - (obj->baseZ + aimHOfs),
-                                0x4800, obj->work.hammer.gravity, 0x100, NULL);
+    hammer_launch(obj, 3, -8);
     obj->state = trail_hammer_spawn_next;
 }
 
