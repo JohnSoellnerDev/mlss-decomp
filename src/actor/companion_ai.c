@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "math/motion.h"
+#include "struct/enemy_params.h"
 #include "struct/field_obj.h"
 #include "struct/record.h"
 #include "struct/script.h"
@@ -647,7 +648,7 @@ void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
  * +0x100). */
 void idle_wander(struct Room *parent, struct FieldObj *obj)
 {
-    s16 *wanderTab = obj->ai.params.table;
+    struct FieldObjWander *wander = &obj->ai.params.wander;
     u16 *timer = &obj->ai.waitTimer;
     u16 speed;
 
@@ -666,8 +667,8 @@ void idle_wander(struct Room *parent, struct FieldObj *obj)
     }
     if (!step_pos_xy_c(obj))
     {
-        speed = wanderTab[rand_below(2, mt19937_next()) + WANDER_LENGTH];
-        wander_to_edge(obj, speed, wanderTab[rand_below(4, mt19937_next())]);
+        speed = *(wander->length + rand_below(2, mt19937_next()));
+        wander_to_edge(obj, speed, (s16) * (wander->speed + rand_below(4, mt19937_next())));
     }
 }
 
@@ -829,7 +830,7 @@ void hop_fall(struct Room *parent, struct FieldObj *obj)
  * function, and for the moves that need it, its timer, speed, and a jump toward the parent's target. */
 void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
 {
-    u16 *speeds;
+    struct FieldObjWander *wander;
     u16 speed;
     s32 z_sum;
     s32 step;
@@ -837,13 +838,13 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
     u32 *target_ptr;
     struct FieldObj *target;
 
-    speeds = obj->ai.params.table;
+    wander = &obj->ai.params.wander;
     if (state == 0)
     {
         obj->unk210_5 = 1;
         obj->ai.waitTimer = 0x50;
-        speed = speeds[rand_below(4, mt19937_next())];
-        wander_to_edge(obj, speeds[rand_below(2, mt19937_next()) + WANDER_LENGTH], speed);
+        speed = *(wander->speed + rand_below(4, mt19937_next()));
+        wander_to_edge(obj, *(wander->length + rand_below(2, mt19937_next())), speed);
         obj->ai.handler[0] = idle_wander;
     }
     else if (state == 1)
@@ -899,14 +900,14 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
     else if (state == 9)
     {
         roll = rand_below(4, mt19937_next());
-        speed = speeds[roll];
+        speed = *(wander->speed + roll);
         start_move_to(obj, obj->ai.homeX, obj->ai.homeY, speed, (u8)0);
         obj->ai.handler[0] = walk_step_or_restart;
     }
     else if (state == 0xA)
     {
         roll = rand_below(4, mt19937_next());
-        obj->ai.waitTimer = speeds[roll + WANDER_WAIT];
+        obj->ai.waitTimer = *(wander->wait + roll);
         obj->ai.handler[0] = tick_store;
         obj->ai.nextHandler = idle_wander;
     }
@@ -933,10 +934,10 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
 
     if (state == 0)
     {
-        u16 *choices = obj->ai.params.table;
+        struct FieldObjWander *wander = &obj->ai.params.wander;
         s32 pick = rand_below(4, mt19937_next());
 
-        obj->sprite->animSpeed = choices[pick + WANDER_ANIM_SPEED];
+        obj->sprite->animSpeed = *(wander->animSpeed + pick);
         obj->sprite->flags.bits.mode = 0;
         obj->state = 4;
     }
@@ -1669,16 +1670,16 @@ void snap_to_linked(struct FieldObj *ent)
    entry_overlap_or_zone. */
 void random_cell_walk(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    u16 *table;
+    struct FieldObjWander *wander;
     u8 frame;
 
-    table = obj->ai.params.table;
+    wander = &obj->ai.params.wander;
     {
-        register u16 distance asm("r4") = table[rand_below(2, mt19937_next()) + WANDER_LENGTH];
+        register u16 distance asm("r4") = *(wander->length + rand_below(2, mt19937_next()));
 
-        wander_to_edge(obj, distance, (s16)table[rand_below(4, mt19937_next())]);
+        wander_to_edge(obj, distance, (s16) * (wander->speed + rand_below(4, mt19937_next())));
     }
-    obj->sprite->animSpeed = table[rand_below(4, mt19937_next()) + WANDER_ANIM_SPEED];
+    obj->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
     /* facing (low 3 bits of unk24) and bits 2-3 of unk216 pick the frame */
     frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     obj_set_cell_coord(obj, frame, 0);
@@ -1740,7 +1741,7 @@ void entry_overlap_or_zone(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
 void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *motion;
-    u16 *table;
+    struct FieldObjWander *wander;
     u8 entryIdx;
     struct FieldObj *target;
     s32 aimX;
@@ -1752,7 +1753,7 @@ void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     u8 one = 1;
 
     motion = &obj->ai;
-    table = obj->ai.params.table;
+    wander = &obj->ai.params.wander;
     entryIdx = find_active_entry(owner, &entryIdx) ? entryIdx : owner->playerSteers;
     target = *(owner->entries + entryIdx);
     if (motion->bit2 || motion->bit3)
@@ -1799,7 +1800,7 @@ void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     motion->bit2 = 0;
     motion->bit3 = 0;
     start_move_to(obj, aimX, aimY, ((u16 *)(motion->rec + 0x22))[rand_below(2, mt19937_next())], one);
-    obj->sprite->animSpeed = table[rand_below(4, mt19937_next()) + WANDER_ANIM_SPEED];
+    obj->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
     frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     obj_set_cell_coord(obj, frame, 0);
     obj->state = 3;

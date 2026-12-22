@@ -2,6 +2,7 @@
  * frame draw flags. */
 
 #include "global.h"
+#include "struct/enemy_params.h"
 #include "struct/field_obj.h"
 #include "struct/room.h"
 #include "struct/record.h"
@@ -33,21 +34,21 @@ s8 collide_react(struct Room *unused, struct FieldObj *obj, struct FieldObj *oth
 void enemy_move_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai;
-    u16 *table;
+    struct FieldObjWander *wander;
     s16 *sensor;
     u32 speed;
-    u32 kick;
+    u16 kick;
     u16 rise;
     u8 activeIdx;
     u8 broIdx;
     struct FieldObj *bro;
 
     ai = &ent->ai;
-    table = ent->ai.params.table;
+    wander = &ent->ai.params.wander;
     sensor = ent->ai.sensor;
     ent->ai.index = rand_below(4, mt19937_next());
-    speed = table[ent->ai.index];
-    kick = table[rand_below(2, mt19937_next()) + WANDER_LENGTH];
+    speed = *(wander->speed + ent->ai.index);
+    kick = *(wander->length + rand_below(2, mt19937_next()));
     rise = sensor[5];
     if (find_active_entry(owner, &activeIdx) != 0)
     {
@@ -59,12 +60,12 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     }
     /* owner->party[broIdx] */
     bro = *(owner->entries + broIdx);
-    collide_react(owner, ent, bro, kick, speed, ((s8 *)table)[0x40], ((s8 *)table)[0x41], 0x22, 0);
+    collide_react(owner, ent, bro, kick, speed, wander->stepXChance, wander->stepYChance, 0x22, 0);
     start_axis_move(ent, ent->posZ + (rise << 8), ent->moveTime, 0);
     obj_set_cell_coord(ent, 0, 2);
     ent->state = 1;
     ent->dir = 0;
-    ent->sprite->animSpeed = table[ai->index + WANDER_ANIM_SPEED];
+    ent->sprite->animSpeed = *(wander->animSpeed + ai->index);
     ai->ready = 0;
     *stateOut = enemy_fall_landing_step;
 }
@@ -77,11 +78,11 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
  */
 void enemy_fall_landing_step(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
-    u16 *table;
+    struct FieldObjWander *wander;
     s16 *sensor;
     u8 moving;
 
-    table = ent->ai.params.table;
+    wander = &ent->ai.params.wander;
     sensor = ent->ai.sensor;
     if (ent->ai.ready == 0)
     {
@@ -94,7 +95,7 @@ void enemy_fall_landing_step(struct Room *owner, struct FieldObj *ent, EnemyFn *
         {
             /* moveDestZ: floor height, 24.8 fixed point */
             ent->moveDestZ = (u16)sensor[4] << 8;
-            ent->moveStepZ = table[ent->ai.index + WANDER_WAIT];
+            ent->moveStepZ = *(wander->wait + ent->ai.index);
             ent->state = 1;
             ent->dir = 0;
             ent->ai.ready = 1;
@@ -125,7 +126,7 @@ void enemy_fall_landing_step(struct Room *owner, struct FieldObj *ent, EnemyFn *
 void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai;
-    u16 *table;
+    struct FieldObjWander *wander;
     struct Record *rec;
     s16 *sensor;
     u32 speed;
@@ -139,7 +140,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     s32 z;
 
     ai = &ent->ai;
-    table = ent->ai.params.table;
+    wander = &ent->ai.params.wander;
     rec = ent->ai.rec;
     sensor = ent->ai.sensor;
     ent->ai.index = rand_below(4, mt19937_next());
@@ -167,7 +168,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     obj_set_cell_coord(ent, 0, 2);
     ent->state = 1;
     ent->dir = 0;
-    ent->sprite->animSpeed = table[ai->index + WANDER_ANIM_SPEED];
+    ent->sprite->animSpeed = *(wander->animSpeed + ai->index);
     ai->ready = 0;
     *stateOut = enemy_move_axis;
 }

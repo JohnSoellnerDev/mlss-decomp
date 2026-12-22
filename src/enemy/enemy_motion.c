@@ -1,6 +1,7 @@
 /* Enemy motion steps, hops and jumps, record and hit-box loading, and enemy helper routines. */
 
 #include "global.h"
+#include "struct/enemy_params.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/script.h"
@@ -2499,22 +2500,22 @@ u8 collide_boxes(struct FieldObj *obj, struct FieldObj *other, u16 margin, s8 ch
  * the facing and sector. */
 void random_cell_setup(struct FieldObj *obj, void (*callback)(struct FieldObj *, u32, u32))
 {
-    u16 *table;
+    struct FieldObjWander *wander;
     u8 *rec;
     u16 frame;
     u8 cell;
     s32 idx;
 
-    table = obj->ai.params.table;
+    wander = &obj->ai.params.wander;
     {
-        register u16 dist asm("r4") = table[rand_below(2, mt19937_next()) + WANDER_LENGTH];
+        register u16 dist asm("r4") = *(wander->length + rand_below(2, mt19937_next()));
 
-        callback(obj, dist, (s16)table[rand_below(4, mt19937_next())]);
+        callback(obj, dist, (s16) * (wander->speed + rand_below(4, mt19937_next())));
     }
     idx = rand_below(4, mt19937_next());
 
     rec = (u8 *)obj->sprite;
-    frame = table[idx + WANDER_ANIM_SPEED];
+    frame = *(wander->animSpeed + idx);
     rec[0x20] = frame;
     cell = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     obj_set_cell_coord(obj, cell, 0);
@@ -4711,7 +4712,7 @@ void enter_hop_phase(void *ctx, struct FieldObj *ent)
  * partner's box leaves free. Next: step_with_box_check. */
 void random_collide(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
-    u16 *moves;
+    struct FieldObjWander *wander;
     u8 activeIdx;
     s32 pick;
     s32 distPick;
@@ -4719,15 +4720,15 @@ void random_collide(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     u16 dist;
     u8 index;
 
-    moves = ent->ai.params.table;
+    wander = &ent->ai.params.wander;
     pick = rand_below(4, mt19937_next());
-    ent->sprite->animSpeed = (moves + pick)[MOVE_ANIM_SPEED];
+    ent->sprite->animSpeed = *(wander->animSpeed + pick);
     ent->state = 4;
     ent->sprite->flags.bits.mode = 0;
     pick = rand_below(4, mt19937_next());
-    speed = (moves + pick)[MOVE_SPEED];
+    speed = *(wander->speed + pick);
     distPick = rand_below(2, mt19937_next());
-    dist = (moves + distPick)[MOVE_DIST];
+    dist = *(wander->length + distPick);
     if (find_active_entry(owner, &activeIdx) != 0)
     {
         index = activeIdx;
@@ -4736,8 +4737,8 @@ void random_collide(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     {
         index = owner->playerSteers;
     }
-    collide_react(owner, ent, *(owner->entries + index), dist, speed, ((s8 *)moves)[0x40],
-                  ((s8 *)moves)[0x41], 0x22, 0);
+    collide_react(owner, ent, *(owner->entries + index), dist, speed, wander->stepXChance,
+                  wander->stepYChance, 0x22, 0);
     *out = step_with_box_check;
 }
 
@@ -4932,7 +4933,7 @@ void enemy_hop_state_runner(struct Room *owner, struct FieldObj *ent)
  * box leaves free. Next: enemy_hop_wait_partner. */
 void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
-    u16 *moves;
+    struct FieldObjWander *wander;
     s32 pick;
     u16 speed;
     u16 dist;
@@ -4940,9 +4941,9 @@ void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     u8 index;
     struct FieldObj *partner;
 
-    moves = ent->ai.params.table;
+    wander = &ent->ai.params.wander;
     pick = rand_below(4, mt19937_next());
-    ent->sprite->animSpeed = (moves + pick)[MOVE_ANIM_SPEED];
+    ent->sprite->animSpeed = *(wander->animSpeed + pick);
     ent->state = 4;
     ent->sprite->flags.bits.mode = 0;
     ent->state = 4;
@@ -4957,10 +4958,10 @@ void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     }
     partner = *(owner->entries + index);
     pick = rand_below(4, mt19937_next());
-    speed = (moves + pick)[MOVE_SPEED];
+    speed = *(wander->speed + pick);
     pick = rand_below(2, mt19937_next());
-    dist = (moves + pick)[MOVE_DIST];
-    collide_react(owner, ent, partner, dist, speed, ((s8 *)moves)[0x40], ((s8 *)moves)[0x41], 0x22, 0);
+    dist = *(wander->length + pick);
+    collide_react(owner, ent, partner, dist, speed, wander->stepXChance, wander->stepYChance, 0x22, 0);
     *out = enemy_hop_wait_partner;
 }
 
@@ -4970,7 +4971,7 @@ void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out
 void enemy_hop_wait_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct FieldObjAi *ai = &ent->ai;
-    u16 *pauses = ent->ai.params.table;
+    struct FieldObjWander *wander = &ent->ai.params.wander;
     struct Record *rec = ent->ai.rec;
     u16 *waitLeft = &ent->ai.timer;
     s32 left = *waitLeft;
@@ -4998,7 +4999,7 @@ void enemy_hop_wait_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     }
     rnd = mt19937_next();
     pick = rand_below(4, rnd);
-    ai->waitTimer = pauses[pick + WANDER_WAIT];
+    ai->waitTimer = *(wander->wait + pick);
     out[0] = tick_store;
     out[3] = enemy_hop_start_kick;
 }
@@ -5816,13 +5817,13 @@ void enemy_kick_after_probe(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     s32 h1;
     s32 h2;
     struct MapTile *tile;
-    u16 *table;
+    struct FieldObjWander *wander;
     struct FieldObj *partner;
     s32 pick;
     u16 strength;
     u16 offset;
 
-    table = ent->ai.params.table;
+    wander = &ent->ai.params.wander;
     tile = obj_probe_tile_heights(ent, ent->posX / 0x1000, ent->posY / 0x1000, &h0, &h1, &h2);
     if (tile->openTop != 0)
     {
@@ -5835,10 +5836,10 @@ void enemy_kick_after_probe(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     else
         partner = *(owner->entries + owner->playerSteers);
     pick = rand_below(4, mt19937_next());
-    strength = table[pick];
+    strength = *(wander->speed + pick);
     pick = rand_below(2, mt19937_next());
-    offset = table[pick + WANDER_LENGTH];
-    collide_react(owner, ent, partner, offset, strength, ((s8 *)table)[0x40], ((s8 *)table)[0x41], 0x22, 0);
+    offset = *(wander->length + pick);
+    collide_react(owner, ent, partner, offset, strength, wander->stepXChance, wander->stepYChance, 0x22, 0);
     *out = enemy_run_until_contact;
 }
 
@@ -5849,7 +5850,7 @@ void enemy_kick_after_probe(struct Room *owner, struct FieldObj *ent, EnemyFn *o
 void enemy_run_until_contact(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct FieldObjAi *wait = &ent->ai;
-    u16 *table = ent->ai.params.table;
+    struct FieldObjWander *wander = &ent->ai.params.wander;
     u8 *rec = ent->ai.rec;
     u16 *sensor = ent->ai.sensor;
     s16 box[8];
@@ -5889,7 +5890,7 @@ void enemy_run_until_contact(struct Room *owner, struct FieldObj *ent, EnemyFn *
             if (sensor[4] != 0 && enemy_sensor_hit(ent, partner) != 0)
             {
                 pick = rand_below(4, mt19937_next());
-                wait->waitTimer = table[pick + WANDER_WAIT];
+                wait->waitTimer = *(wander->wait + pick);
                 out[0] = tick_store;
                 out[3] = enemy_kick_after_probe;
                 return;
@@ -5906,7 +5907,7 @@ void enemy_run_until_contact(struct Room *owner, struct FieldObj *ent, EnemyFn *
     if (step_pos_xy(ent) == 0)
     {
         pick = rand_below(4, mt19937_next());
-        wait->waitTimer = table[pick + WANDER_WAIT];
+        wait->waitTimer = *(wander->wait + pick);
         out[0] = tick_store;
         out[3] = enemy_kick_after_probe;
     }
@@ -5970,7 +5971,7 @@ struct HoverRec
 void enemy_approach_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct FieldObjAi *ai = &ent->ai;
-    u16 *table = ent->ai.params.table;
+    struct FieldObjWander *wander = &ent->ai.params.wander;
     struct EnemyRec *rec = ent->ai.rec;
     u8 *sensor = ent->ai.sensor;
     u8 activeIdx;
@@ -6006,7 +6007,7 @@ void enemy_approach_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
             if (hit != 0)
             {
                 pick = rand_below(4, mt19937_next());
-                wait = table[pick + WANDER_WAIT];
+                wait = *(wander->wait + pick);
                 ai->waitTimer = wait;
                 out[0] = tick_store;
                 out[3] = enemy_kick_after_probe;
