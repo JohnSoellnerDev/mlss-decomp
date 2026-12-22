@@ -111,10 +111,8 @@ void eeker_spawn_drop(struct Actor *obj)
     child = actor_spawn(obj->part, 0x40A4, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                         obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
     /* walks to the end of the child list (the result is unused) */
-    walk = obj->child;
-    while (walk != NULL)
+    for (walk = obj->child; walk != NULL; walk = walk->child)
     {
-        walk = walk->child;
     }
     obj_child_flags(obj, child, 1);
     SEND_SHOT(child, obj);

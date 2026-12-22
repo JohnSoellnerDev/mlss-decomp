@@ -270,13 +270,12 @@ void rookie_breathe_fire(struct Actor *obj)
     s32 y = obj->posY / 0x100 + 1;
     s32 h = obj->posZ / 0x100 + 0x10;
     struct Actor *target = obj->target;
-    struct Actor *child;
     struct Actor *trail;
     struct DrawNode *node;
     struct ActorPart *targetPart;
     s32 dist;
+    struct Actor *child = actor_spawn(obj->part, 0x4152, x, y, h, 1, 1);
 
-    child = actor_spawn(obj->part, 0x4152, x, y, h, 1, 1);
     child->child = obj->child;
     obj->child = child;
     effect_spawn_at(0xCC1, x, y, h, obj);

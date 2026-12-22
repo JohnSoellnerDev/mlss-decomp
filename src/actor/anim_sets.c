@@ -119,9 +119,8 @@ void bowletta_countdown_blow(struct Actor *obj)
 
 void bowletta_countdown_blowing(struct Actor *obj)
 {
-    struct Actor *hero;
+    struct Actor *hero = &gWorld->slots[SLOT_MARIO]->body;
 
-    hero = &gWorld->slots[SLOT_MARIO]->body;
     if (hero->part->hp != 0 && hero->posZ <= 0 && obj->u.dx == 0)
     {
         enemy_attack_hit(obj, hero, 0xFF);
@@ -182,7 +181,7 @@ void bowletta_spit_release(struct Actor *obj)
         aimDx = gSpitSpotX[obj->work.spitBall.spot] + 0x10;
         aimDx -= obj->part->homeX / 0x100;
         aimDy = -8 - obj->part->homeZ / 0x100;
-        child->work.spitBall.rotation = (arc_tan2(aimDx, aimDy) >> 8) + 0xFFFFC000;
+        child->work.spitBall.rotation = (arc_tan2(aimDx, aimDy) >> 8) - 0x4000;
         play_sound(0x86, -1);
         obj->state = bowletta_spit_end;
     }
@@ -214,13 +213,11 @@ void spit_ball_fly(struct Actor *obj)
 /* 35 % for each hero, but not twice in a row for the same one, else one of six other spots. */
 u32 bowletta_add_meteor(struct Actor *obj, u32 lastKindArg)
 {
+    s16 lastKind = lastKindArg;
+    u8 roll = mt19937_next() % 100;
     u8 kind;
-    u8 roll;
-    s16 lastKind;
     struct Actor *child;
 
-    lastKind = lastKindArg;
-    roll = mt19937_next() % 100;
     if (roll <= 34)
     {
         kind = 0;
@@ -271,11 +268,10 @@ u32 bowletta_add_meteor(struct Actor *obj, u32 lastKindArg)
 
 s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result;
+    u32 result = hammer_contact_check(obj, partner, kind);
     s32 dx;
     s32 dy;
 
-    result = hammer_contact_check(obj, partner, kind);
     if (result != 0)
     {
         return result;

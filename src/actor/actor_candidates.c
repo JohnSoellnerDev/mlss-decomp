@@ -37,11 +37,9 @@
 void actor_spring_home(struct Actor *obj)
 {
     struct ActorPart *rec = obj->part;
-    s32 pullX;
-    s32 pullH;
+    s32 pullX = (rec->homeX - obj->baseX) / 0x20;
+    s32 pullH = (rec->homeZ - obj->baseZ) / 0x20;
 
-    pullX = (rec->homeX - obj->baseX) / 0x20;
-    pullH = (rec->homeZ - obj->baseZ) / 0x20;
     obj->u.dx += pullX;
     obj->dh += pullH;
     obj->u.dx = (obj->u.dx * 0xF2) / 0x100;
@@ -364,14 +362,13 @@ struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
  * left. */
 void hitbox_follow(struct Actor *obj)
 {
-    struct Sprite *pose;
+    struct Sprite *pose = obj->child->sprite;
     struct Actor *cur;
     const s16 *offset;
     s32 anchorX;
     s32 x;
     const u8 *row;
 
-    pose = obj->child->sprite;
     if (pose == NULL || pose->anim != obj->motionSpeed || (pose->flags.byte & POSE_FREE) != 0)
     {
         actor_release(obj);
@@ -505,11 +502,10 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
  * attack. */
 s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
+    s32 result = query_contact_inline(obj, partner, kind);
     struct ActorPart *part;
-    s32 result;
     u8 found;
 
-    result = query_contact_inline(obj, partner, kind);
     if (result != 0)
         return result;
     result = bro_attack_hit(partner, obj, 0, 0,
@@ -613,15 +609,12 @@ struct Sprite *enemy_front_sprite(struct Actor *obj)
  * have finished what they do. */
 void heroes_in_front_step(struct TaskNode *task)
 {
-    struct Sprite *sprite;
-    struct Actor *mario;
-    struct Actor *luigi;
+    struct Sprite *sprite = task->obj;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 marioDepth;
     s32 luigiDepth;
 
-    sprite = task->obj;
-    mario = &gWorld->slots[SLOT_MARIO]->body;
-    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (mario->mode.bits.side == SIDE_HERO)
         mario->sprite->depth = sprite->depth - 2;
     if (luigi->mode.bits.side == SIDE_HERO)
@@ -718,11 +711,10 @@ s32 attack_routine_none(struct Actor *obj)
 /* Contact handler of an attack that can be hit back with the hammer. */
 s32 enemy_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
+    s32 result = hammer_contact_check(obj, partner, kind);
     struct ActorPart *part;
-    s32 result;
     u8 found;
 
-    result = hammer_contact_check(obj, partner, kind);
     if (result != 0)
         return result;
     result = bro_attack_hit(partner, obj, 0, 0,
@@ -875,8 +867,7 @@ s32 enemy_defeat_all_parts(struct Actor *obj)
 
     if (head->link != NULL)
     {
-        cur = head->link;
-        while (TRUE)
+        for (cur = head->link;; cur = cur->link)
         {
             if (cur->battleFlags.bits.staysUp)
                 late_task_add(enemy_defeat_when_down, cur);
@@ -884,7 +875,6 @@ s32 enemy_defeat_all_parts(struct Actor *obj)
                 enemy_defeat(&cur->body);
             if (cur->link == head)
                 break;
-            cur = cur->link;
         }
     }
     if (head->battleFlags.bits.staysUp)
@@ -953,11 +943,10 @@ void actor_spring_home_delayed(struct Actor *obj)
 /* The face on which one of self's boxes touches one of other's, 0: none do. */
 u32 actors_touch(struct Actor *self, struct Actor *other)
 {
-    s32 selfIdx;
+    s32 selfIdx = 0;
     s32 otherIdx;
     s32 face;
 
-    selfIdx = 0;
     while (selfIdx >= 0)
     {
         selfIdx = actor_load_touch_box(self, selfIdx);
@@ -1083,34 +1072,16 @@ s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
 {
     if (offset < 0)
     {
-        s32 scaled = span * (0x4000 - fraction);
-        s32 a;
-        s32 b;
-        s32 c;
-        s32 d;
+        s32 rest = span * (0x4000 - fraction) / 0x4000 - offset;
+        s32 top = span - offset;
 
-        a = scaled / 0x4000 - offset;
-        b = span - offset;
-
-        c = baseHeight - (offset * offset) / 0x100;
-        {
-            s32 e = b * b;
-
-            d = c - e / 0x100;
-        }
-        {
-            s32 e = a * a;
-
-            return d + e / 0x100;
-        }
+        return baseHeight - offset * offset / 0x100 - top * top / 0x100 + rest * rest / 0x100;
     }
     else
     {
-        s32 scaled = span * fraction;
-        s32 a;
+        s32 rest = span * fraction / 0x4000 - offset;
 
-        a = scaled / 0x4000 - offset;
-        return baseHeight - (a * a) / 0x100;
+        return baseHeight - rest * rest / 0x100;
     }
 }
 
@@ -1310,10 +1281,9 @@ void hero_jump_wait_landing(struct Actor *obj)
  * Returns 0 at the end. */
 u8 path_step(struct Actor *obj)
 {
-    s32 progress;
+    s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
     s32 height;
 
-    progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
     obj->timer = obj->progress;
     obj->progress = progress;
     if (progress <= 0x3FFF && obj->motionStart != 0)
@@ -1338,9 +1308,8 @@ u8 path_step(struct Actor *obj)
 /* The same for a jump that may end above the ground: past the end of the path the actor goes on falling. */
 u32 path_jump_step(struct Actor *obj)
 {
-    s32 progress;
+    s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
 
-    progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
     obj->timer = obj->progress;
     obj->progress = progress;
     if (progress <= 0x3FFF)
@@ -1369,7 +1338,7 @@ u32 path_jump_step(struct Actor *obj)
 /* The same with a changing speed: the way covered is ground * p^2 + dhStep * p (path_set_accel). */
 u32 path_accel_step(struct Actor *obj)
 {
-    s32 p;
+    s32 p = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
     s32 dist;
     s32 dx;
     s32 dy;
@@ -1377,7 +1346,6 @@ u32 path_accel_step(struct Actor *obj)
     s32 quadWeight;
     s32 linWeight;
 
-    p = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
     obj->timer = obj->progress;
     obj->progress = p;
     if (p <= 0x3FFF && obj->motionStart != 0)
@@ -1403,10 +1371,8 @@ u32 path_accel_step(struct Actor *obj)
 /* A straight path whose end is at progress 0x800. The actor isn't put on the end point. */
 u32 path_coarse_step(struct Actor *obj)
 {
-    s32 progress;
+    s32 progress = obj->progress + ((obj->motionStart * obj->motionSpeed) / 0x800);
 
-    progress = obj->progress;
-    progress += (obj->motionStart * obj->motionSpeed) / 0x800;
     obj->timer = obj->progress;
     obj->progress = progress;
 
@@ -1446,21 +1412,16 @@ void path_set_jump_speed(struct Actor *obj, u32 value)
 {
     s32 outA;
     s32 outB;
-    struct PathEnds *th;
-    s32 lo;
-    s32 hi;
-    u32 clamped;
-    s32 step;
     s32 dx;
     s32 dy;
     s32 sum;
     s32 root;
+    struct PathEnds *th = PATH_ENDS(obj->targetZ);
+    s32 lo = th->from << 8;
+    s32 hi = th->to << 8;
+    s32 step = obj->arcHeight;
+    u32 clamped = arc_through_peak(&outA, &outB, lo, hi, step << 8);
 
-    th = PATH_ENDS(obj->targetZ);
-    lo = th->from << 8;
-    hi = th->to << 8;
-    step = obj->arcHeight;
-    clamped = arc_through_peak(&outA, &outB, lo, hi, step << 8);
     obj->arcHeight = clamped;
     step = (s16)clamped;
     {
@@ -1560,9 +1521,8 @@ void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 /* Advances only the progress; returns 0 and marks the move as done at the end. */
 u32 path_advance_flagged(struct Actor *obj)
 {
-    s32 next;
+    s32 next = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
 
-    next = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
     obj->timer = obj->progress;
     obj->progress = next;
     if (next <= 0x3FFF)
@@ -1578,7 +1538,7 @@ u32 path_advance_flagged(struct Actor *obj)
         {                                                   \
             if (ACTOR_ACTIVE(obj))                          \
             {                                               \
-                sprite_set_action(obj, 0, 0xFFFFFFFF, 0);   \
+                sprite_set_action(obj, 0, -1, 0);           \
                 (obj)->sprite->oam.bits.flipX = 0;          \
                 (obj)->sprite->flags.bits.mode = ANIM_LOOP; \
             }                                               \
@@ -2136,7 +2096,7 @@ s32 rex_charge(struct Actor *obj)
 void dry_bones_head_return(struct Actor *obj)
 {
     obj->dh += (obj->dy - obj->baseZ) / 8;
-    obj->posZ += (s16)obj->dh;
+    obj->posZ += obj->dh;
     if (obj->motionLeft == 0)
     {
         DRY_BONES_CATCH_HEAD(obj, 6, dry_bones_throw_end);

@@ -996,12 +996,11 @@ void sister_roll_toss_hero(struct Actor *obj)
 
 void sister_roll_hero_fly(struct Actor *obj)
 {
-    struct Actor *owner;
+    struct Actor *owner = obj->target;
     s32 fromApex;
     s32 drop;
     s32 apexH;
 
-    owner = obj->target;
     ARC_MOVE(obj, owner);
     fromApex = obj->timer - obj->work.arc.frames / 2;
     drop = (fromApex * fromApex) * obj->work.arc.curve;

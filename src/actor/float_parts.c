@@ -73,9 +73,8 @@ void mecha_blooper_launch_part(struct Actor *body)
             sprite_set_action(body, 3, -1, 0);
             body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             sprite_copy_pose_to_ring(body);
-            child = body->child;
             i = 0;
-            while (TRUE)
+            for (child = body->child; TRUE; child = child->child)
             {
                 if (child->child == NULL || child->child->state != NULL)
                 {
@@ -104,7 +103,6 @@ void mecha_blooper_launch_part(struct Actor *body)
                     break;
                 }
                 i++;
-                child = child->child;
             }
         }
     }
@@ -149,8 +147,7 @@ void bullet_bill_launched(struct Actor *body)
     }
     if (body->flags.motion.done)
     {
-        member = body->part->body.child;
-        while (1)
+        for (member = body->part->body.child;; member = member->child)
         {
             if (member == NULL)
             {
@@ -161,7 +158,6 @@ void bullet_bill_launched(struct Actor *body)
             {
                 break;
             }
-            member = member->child;
         }
         actor_release(body);
     }
@@ -325,7 +321,7 @@ void clumph_quake_hit(struct Actor *body)
     visible = 0;                                                                    \
     for (i = 0; node != NULL; i++, prev = node, node = node->next)                  \
     {                                                                               \
-        s32 angle = DIV((i * 3) << 5, count) + 0x50;                                \
+        s32 angle = DIV(i * 0x60, count) + 0x50;                                    \
         s32 x = (body)->targetX + (gCosineTable[angle & 0xFF] / 0x40) * radius;     \
         s32 y = (body)->targetY + ((gSineTable[angle & 0xFF] / 0x40) * radius) / 2; \
         if ((battle_map_camera_x(gWorld->battleMap) << 8) - 0x1000 < x &&           \
@@ -492,12 +488,10 @@ void clumph_quake_wait(struct Actor *body)
 
 void jojora_breath_walk(struct Actor *body)
 {
-    struct Actor *heroA;
-    struct Actor *heroB;
+    struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
     s32 y;
 
-    heroA = &gWorld->slots[SLOT_MARIO]->body;
-    heroB = &gWorld->slots[SLOT_LUIGI]->body;
     sprite_set_action(body, 8, 0, 0);
     if (heroA->mode.bits.side != SIDE_HERO)
     {
@@ -642,10 +636,9 @@ void ice_block_grow(struct Actor *body)
 
 void ice_block_land(struct Actor *body)
 {
-    s32 height;
+    s32 height = body->posZ - 0xCC;
     struct ActorPart *data;
 
-    height = body->posZ - 0xCC;
     if (height < 0)
         height = 0;
     data = body->part;

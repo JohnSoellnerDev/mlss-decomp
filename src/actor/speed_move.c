@@ -432,9 +432,8 @@ void quake_ripple_run(struct Actor *obj)
 /* A chance of 51 % that the hero stumbles. */
 s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 kind)
 {
-    u8 roll;
+    u8 roll = mt19937_next() % 100;
 
-    roll = mt19937_next() % 100;
     if (roll <= 50 && target->part->hp != 0)
     {
         status_try_tripped(target->part, 200);

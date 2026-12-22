@@ -218,7 +218,7 @@ void tanoomba_mimic_hop_closer(struct Actor *obj)
         distX = obj->baseX - hopX;
         landY = ((mt19937_next() & 0x3F) + 0x50) << 8;
         ARC_FROM_BASE(obj);
-        distX = distX - (obj->u.dx << 8);
+        distX -= (obj->u.dx << 8);
         distY = landY - (obj->dy << 8);
         SQRT(distX * distX + distY * distY);
         curve = (peak << 8) / 400;
@@ -289,9 +289,8 @@ void tanoomba_mimic_hop_fly(struct Actor *obj)
 
 void tanoomba_mimic_stomp(struct Actor *obj)
 {
-    struct Actor *child;
+    struct Actor *child = obj->child;
 
-    child = obj->child;
     if (child->work.aim.hero != 0)
     {
         tanoomba_unmask(obj, child);

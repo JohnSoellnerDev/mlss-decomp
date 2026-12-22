@@ -834,13 +834,11 @@ void cackletta_bats_prepare(struct Actor *body)
 
 void cackletta_bats_send(struct Actor *body)
 {
-    struct Actor *heroA;
-    struct Actor *heroB;
+    struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *shot;
     s32 delay;
 
-    heroA = &gWorld->slots[SLOT_MARIO]->body;
-    heroB = &gWorld->slots[SLOT_LUIGI]->body;
     path_advance_flagged(body);
     if (body->flags.motion.done)
     {
@@ -878,7 +876,7 @@ void cackletta_bats_send(struct Actor *body)
         }
         if (body->vz != 0)
         {
-            body->vz = body->vz - 1;
+            body->vz -= 1;
         }
         else if (body->vx != 0 && body->vy != 0)
         {

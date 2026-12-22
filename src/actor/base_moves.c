@@ -605,8 +605,7 @@ void piranha_ball_fly(struct Actor *obj)
     s32 newX;
 
     obj->sprite->rotation += 0x1600;
-    newX = obj->posX;
-    newX -= 0x280;
+    newX = obj->posX - 0x280;
     obj->posX = newX;
     obj->posY = ((newX - (obj->u.dx << 8)) * obj->targetY) / obj->targetX + (obj->dy << 8);
     if (newX < -0x20)

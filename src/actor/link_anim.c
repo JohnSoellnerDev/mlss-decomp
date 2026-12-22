@@ -394,8 +394,8 @@ void lightning_fade(struct Actor *obj)
     lightning_stretch(obj);
     if (--obj->timer <= 18)
     {
-        pa = DIV(scale_by_18(gLightningCos[obj->work.bolt.index]), obj->timer);
-        pb = DIV(scale_by_18(gLightningSin[obj->work.bolt.index]), obj->timer);
+        pa = DIV(gLightningCos[obj->work.bolt.index] * 18, obj->timer);
+        pb = DIV(gLightningSin[obj->work.bolt.index] * 18, obj->timer);
         beam_set_affine(obj, pa, pb);
         if (obj->timer == 1)
             actor_release(obj);
@@ -444,10 +444,10 @@ void lightning_impact(struct Actor *obj)
 
 s32 lightning_stretch(struct Actor *obj)
 {
+    s32 fromX = obj->targetX / 0x100;
+    s32 fromY = obj->targetY / 0x100;
+    s32 fromH = obj->targetZ / 0x100;
     struct SpriteNode *node;
-    s32 fromX;
-    s32 fromY;
-    s32 fromH;
     s32 toX;
     s32 toY;
     s32 toH;
@@ -468,9 +468,6 @@ s32 lightning_stretch(struct Actor *obj)
     s32 ofsY;
     s32 ofsH;
 
-    fromX = obj->targetX / 0x100;
-    fromY = obj->targetY / 0x100;
-    fromH = obj->targetZ / 0x100;
     if (obj->child != NULL)
     {
         toX = gLightningTargetX[obj->work.bolt.index] / 0x100;
@@ -581,9 +578,8 @@ void dark_ball_sink(struct Actor *shot)
 /* Flies up again and gets smaller; the fourth time it bursts. */
 s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 kind)
 {
-    s32 result;
+    s32 result = hammer_contact_check(shot, hero, kind);
 
-    result = hammer_contact_check(shot, hero, kind);
     if (result != 0)
         return result;
     if (--shot->timer <= 0)
@@ -733,7 +729,7 @@ void phantom_dash_start(struct Actor *obj)
 /* It flies to the soul or one of her other parts, by chance, and hurts it. */
 s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    u32 missed;
+    u32 missed = hammer_contact_check(obj, other, kind);
     s32 i;
     s32 pick;
     s32 slotBase;
@@ -742,7 +738,6 @@ s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
     struct Actor *child;
     struct ActorPart *walk;
 
-    missed = hammer_contact_check(obj, other, kind);
     if (missed != 0)
         return missed;
     gPhantomHitter = other;
@@ -750,12 +745,10 @@ s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
         gPhantomHammerHero = missed;
     else
         gPhantomHammerHero = 1;
-    child = obj->part->body.child;
-    while (child != NULL)
+    for (child = obj->part->body.child; child != NULL; child = child->child)
     {
         if (child->dh == PHANTOM_TRAIL)
             actor_release(child);
-        child = child->child;
     }
     effect_spawn_at(0x2A6E, BASE_PX(obj), obj);
     pick = mt19937_next() & 3;
@@ -771,7 +764,7 @@ s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
         } while (walk->hp == 0 || walkSlot == slotBase + 1);
     }
     gPhantomTarget = &walk->body;
-    idx = (u8)(walkSlot - slotBase);
+    idx = (walkSlot - slotBase);
     MOVE_TO(obj, obj->part->homeX + (gPhantomTargetDx[idx] << 8), obj->part->homeY,
             obj->part->homeZ + (gPhantomTargetDh[idx] << 8), 0x200);
     obj->timer = 8;
@@ -871,14 +864,13 @@ void helper_shoot_change_spot(struct Actor *obj)
 /* Six shots along a line across the heroes' places, from the far end if he hovers at the other spot. */
 void helper_shoot_add_shot(struct Actor *obj)
 {
+    s32 spot = obj->work.helper.shot;
     s32 stepX;
     s32 stepY;
-    s32 spot;
     s32 destX;
     s32 destY;
     struct Actor *child;
 
-    spot = obj->work.helper.shot;
     if (gSoulHelperSpot != 0)
     {
         spot = 5 - spot;
@@ -1223,10 +1215,9 @@ u32 soul_lightning(struct Actor *obj)
 /* That is his end. */
 s32 helper_strike_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
+    u32 result = hammer_contact_check(obj, partner, kind);
     struct ActorPart *part;
-    u32 result;
 
-    result = hammer_contact_check(obj, partner, kind);
     if (result != 0)
     {
         return result;

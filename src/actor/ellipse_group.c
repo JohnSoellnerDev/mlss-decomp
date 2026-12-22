@@ -157,13 +157,12 @@ static inline void chain_ball_place(struct Actor *ball, const struct Actor *owne
 /* The angles settle at the start of the swing. */
 void chain_balls_wind_up(struct Actor *body)
 {
-    struct Actor *group;
+    struct Actor *group = &body->part->body;
     struct Actor *child;
     s32 pos;
     s32 count;
     s16 byte;
 
-    group = &body->part->body;
     body->targetX = (body->targetX * 0xCC + 0x270000) / 0x100;
     chain_ball_place(body, group);
     child = body->child;
@@ -199,15 +198,13 @@ static inline struct Actor *sway_group(struct Actor *body)
  * looks up or down as a warning. */
 void chain_balls_swing(struct Actor *body)
 {
-    struct Actor *group;
+    struct Actor *group = sway_group(body);
+    s32 velocity = body->targetY * 31;
     struct ActorPart *member;
     u16 angle;
-    s32 velocity;
     s16 offset;
     s16 oldOffset;
 
-    group = sway_group(body);
-    velocity = body->targetY * 31;
     velocity = (body->dy + velocity) * 8;
     body->targetY = velocity / 0x100;
 
@@ -218,10 +215,8 @@ void chain_balls_swing(struct Actor *body)
     if ((offset < 0 && oldOffset > 0) || (offset > 0 && oldOffset < 0))
         play_sound(0x47, -1);
 
-    member = body->part;
-    while (!member->template->status.bits.mainPart)
+    for (member = body->part; !member->template->status.bits.mainPart; member = member->link)
     {
-        member = member->link;
     }
 
     angle = body->targetX;
@@ -340,9 +335,9 @@ void chain_balls_draw_in(struct Actor *body)
 /* Five links to each ball. They start 36 pixels from the owner. */
 void chain_links_place(struct Actor *body)
 {
-    struct SpriteNode *node;
-    struct Actor *owner;
-    struct Actor *other;
+    struct SpriteNode *node = ACTOR_NODE(body);
+    struct Actor *owner = &body->part->body;
+    struct Actor *other = owner->child;
     s32 progress;
     s32 dx;
     s32 dy;
@@ -352,9 +347,6 @@ void chain_links_place(struct Actor *body)
     s32 ofsY;
     s32 i;
 
-    node = ACTOR_NODE(body);
-    owner = &body->part->body;
-    other = owner->child;
     other->vx += 6;
     if (other->vx > 0x100)
         other->vx = 0x100;
@@ -440,11 +432,10 @@ void twin_orbs_create(struct Actor *body)
 
 void twin_orbs_start(struct Actor *body)
 {
+    s32 pos = 0;
     s32 rows;
-    s32 pos;
     u8 angle;
 
-    pos = 0;
     for (rows = body->work.script.skip; rows > 0; rows--)
     {
         while (gTwinOrbScript[pos++] != 0)
@@ -557,13 +548,10 @@ void twin_orbs_fly_off(struct Actor *body)
 /* The other orb: half a turn behind. It also moves the trails, of which every fifth sprite blinks. */
 void twin_orbs_follow(struct Actor *body)
 {
-    u32 n;
-    struct Actor *leader;
-    struct SpriteNode *node;
+    struct Actor *leader = body->part->body.child;
+    u32 n = 0;
+    struct SpriteNode *node = ACTOR_NODE(body->child);
 
-    leader = body->part->body.child;
-    n = 0;
-    node = ACTOR_NODE(body->child);
     while (node != NULL)
     {
         if (MOD(n, 5) == 0)

@@ -64,9 +64,9 @@ void drifter_start_chase(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
         partner = room_entry(owner, idx);
         dx = partner->posX - ent->posX;
         dy = partner->posY - ent->posY;
-        scale = SQRT(dx * dx + dy * dy + 0x2D900000) / 0x100;
-        dx = ((dx / scale) * 5) << 5;
-        dy = ((dy / scale) * 5) << 5;
+        scale = SQRT(dx * dx + dy * dy + 0x6C00 * 0x6C00) / 0x100;
+        dx = dx / scale * 0xA0;
+        dy = dy / scale * 0xA0;
         zTarget = partner->posZ + partner->zOffset + 0x2000;
         enemy_start_timed_move(ent, dx, dy, 0x28, relative);
         enemy_start_timed_move_z(ent, zTarget, 0x28, MOVE_RELATIVE);
@@ -110,9 +110,8 @@ u8 drifter_bro_in_reach(struct Room *owner, struct FieldObj *ent)
 
 void hidden_blooper_appear(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
-    const struct DiveParams *rec;
+    const struct DiveParams *rec = ent->ai.rec;
 
-    rec = ent->ai.rec;
     ent->ai.index = RANDOM(4);
     obj_set_visible(ent, 1);
     ent->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -130,9 +129,9 @@ void hidden_blooper_appear(struct Room *owner, struct FieldObj *ent, EnemyFn *st
 
 void hidden_blooper_first_dive(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
-    struct FieldObjAi *ai;
-    const struct DiveParams *rec;
-    const struct DiveSensor *sensor;
+    struct FieldObjAi *ai = &ent->ai;
+    const struct DiveParams *rec = ent->ai.rec;
+    const struct DiveSensor *sensor = ent->ai.sensor;
     struct FieldObj *partner;
     s32 dx;
     s32 dy;
@@ -140,9 +139,6 @@ void hidden_blooper_first_dive(struct Room *owner, struct FieldObj *ent, EnemyFn
     s32 dz;
     u8 speed;
 
-    ai = &ent->ai;
-    rec = ent->ai.rec;
-    sensor = ent->ai.sensor;
     if (ent->ai.bit4)
     {
         if (ent->sprite->flags.bits.animDone)
@@ -207,29 +203,21 @@ void hidden_blooper_first_drop(struct Room *owner, struct FieldObj *ent, EnemyFn
 
 void hidden_blooper_start_chase(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
-    struct FieldObjAi *ai;
-    const struct DiveParams *rec;
-    const struct DiveSensor *sensor;
-    struct FieldObj *partner;
-    s32 dx;
-    s32 dy;
-    s32 dist;
+    struct FieldObjAi *ai = &ent->ai;
+    const struct DiveParams *rec = ent->ai.rec;
+    const struct DiveSensor *sensor = ent->ai.sensor;
+    struct FieldObj *partner = enemy_target_bro(owner);
+    s32 dx = partner->posX - ent->posX;
+    s32 dy = partner->posY - ent->posY;
+    s32 dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
     s32 dz;
-    s32 rise;
     u8 speed;
     u16 frames;
     s32 outA;
     s32 outB;
     s32 outC;
+    s32 rise = sensor->flyHeight << 8;
 
-    ai = &ent->ai;
-    rec = ent->ai.rec;
-    sensor = ent->ai.sensor;
-    partner = enemy_target_bro(owner);
-    dx = partner->posX - ent->posX;
-    dy = partner->posY - ent->posY;
-    dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
-    rise = sensor->flyHeight << 8;
     dz = partner->posZ + rise - (ent->posZ + ent->zOffset);
     speed = *(rec->chaseLength + ai->index);
     dx = DIV(dx, dist) * speed;
@@ -267,27 +255,19 @@ void hidden_blooper_start_drop(struct Room *parent, struct FieldObj *obj, EnemyF
 
 void hidden_blooper_start_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct FieldObjAi *ai;
-    const struct DiveParams *rec;
-    s32 dy;
-    s32 dx;
-    s32 dist;
+    s32 hoverOffset = -0x2000;
+    u8 relative = MOVE_RELATIVE;
+    struct FieldObjAi *ai = &obj->ai;
+    const struct DiveParams *rec = obj->ai.rec;
+    s32 dx = obj->ai.homeX - obj->posX;
+    s32 dy = obj->ai.homeY - obj->posY;
+    s32 dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
+    u8 stepLen = *(rec->homeLength + obj->ai.index);
     s32 curZ;
     s32 homeZ;
     s32 zTarget;
-    u8 stepLen;
     u16 speed;
-    s32 hoverOffset;
-    u8 relative;
 
-    hoverOffset = -0x2000;
-    relative = MOVE_RELATIVE;
-    ai = &obj->ai;
-    rec = obj->ai.rec;
-    dx = obj->ai.homeX - obj->posX;
-    dy = obj->ai.homeY - obj->posY;
-    dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
-    stepLen = *(rec->homeLength + obj->ai.index);
     dx = DIV(dx, dist) * stepLen;
     dy = DIV(dy, dist) * stepLen;
     curZ = obj->posZ + obj->zOffset;
@@ -345,9 +325,8 @@ void hidden_blooper_go_home(struct Room *parent, struct FieldObj *obj, EnemyFn *
 
 void hidden_blooper_leave(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    const struct DiveParams *rec;
+    const struct DiveParams *rec = obj->ai.rec;
 
-    rec = obj->ai.rec;
     if (obj->ai.timer != 0)
     {
         obj->zOffset -= obj->moveStepZ;
@@ -394,13 +373,12 @@ enum BuriedFishState
 
 void buried_fish_chase_unused(struct Room *parent, struct FieldObj *obj)
 {
+    struct FieldObjAi *ai = &obj->ai;
     u8 activeIdx;
     struct FieldObj *bro;
     u16 speed;
-    struct FieldObjAi *ai;
     const struct SandCheepSensor *sensor;
 
-    ai = &obj->ai;
     if (find_active_entry(parent, &activeIdx) == 0 || enemy_bros_in_home(parent, obj, 0) == -1)
     {
         buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
@@ -466,13 +444,12 @@ static inline void buried_fish_land(struct Room *parent, struct FieldObj *obj)
 /* It flies along with a quarter of the bro's own speed. */
 void buried_fish_leap(struct Room *parent, struct FieldObj *obj)
 {
-    s32 dir;
+    s32 dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
     s32 absDir;
     s32 rise;
     struct FieldObj *target;
     s32 vx;
 
-    dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
     if (dir != 0)
     {
         absDir = SQRT(dir * dir);
@@ -622,9 +599,8 @@ void buried_fish_chase(struct Room *parent, struct FieldObj *obj)
 /* On top of buried Luigi it shakes for two seconds at least and until he is gone. */
 void buried_fish_shake(struct Room *parent, struct FieldObj *obj)
 {
-    struct FieldObjAi *behavior;
+    struct FieldObjAi *behavior = &obj->ai;
 
-    behavior = &obj->ai;
     if (++obj->moveTime > 3)
     {
         if (obj->ai.bit2)
@@ -661,7 +637,6 @@ static inline s32 hop_step_len(s32 height, s32 speed, s32 gravity)
 
 void buried_fish_hop_off(struct Room *parent, struct FieldObj *obj)
 {
-    s32 q;
     s32 scale;
     s32 dzPart;
 
@@ -672,8 +647,7 @@ void buried_fish_hop_off(struct Room *parent, struct FieldObj *obj)
         obj->ai.zSpan = obj->moveDestZ - obj->moveStartZ;
         obj->moveStepZ = 0x200;
         obj->moveSpeed = 0x200;
-        q = hop_step_len(obj->ai.zSpan, 0x200, 0x40000);
-        obj->gravity = -q;
+        obj->gravity = -hop_step_len(obj->ai.zSpan, 0x200, 0x40000);
         if (obj->gravity == 0)
         {
             obj->gravity = 1;
@@ -700,7 +674,7 @@ void buried_fish_hop_off(struct Room *parent, struct FieldObj *obj)
 
 void buried_fish_set_handler(struct Room *parent, struct FieldObj *obj, u8 state)
 {
-    struct FieldObjWander *wander;
+    struct FieldObjWander *wander = &obj->ai.params.wander;
     u16 speed;
     s32 z_sum;
     s32 step;
@@ -708,7 +682,6 @@ void buried_fish_set_handler(struct Room *parent, struct FieldObj *obj, u8 state
     u32 *target_ptr;
     struct FieldObj *target;
 
-    wander = &obj->ai.params.wander;
     if (state == BURIED_FISH_WANDER)
     {
         obj->stopsBuried = 1;
@@ -986,10 +959,9 @@ u32 buried_fish_bro_in_reach(struct Room *owner, struct FieldObj *other)
 
 void buried_fish_leap_upright(struct Room *parent, struct FieldObj *obj)
 {
-    s32 dir;
+    s32 dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
     s32 absDir;
 
-    dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
     if (dir != 0)
     {
         absDir = SQRT(dir * dir);
@@ -1038,9 +1010,8 @@ void hidden_blooper_hide(struct Room *parent, struct FieldObj *obj, EnemyFn *han
 
 void hidden_blooper_start_leave(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    const struct DiveParams *rec;
+    const struct DiveParams *rec = obj->ai.rec;
 
-    rec = obj->ai.rec;
     obj->moveStartZ = obj->posZ + obj->zOffset;
     obj->moveDestZ = obj->ai.homeZ + obj->ai.homeZOffset;
     obj->moveStepZ = *(rec->leaveSpeed + obj->ai.index);
@@ -1050,9 +1021,8 @@ void hidden_blooper_start_leave(struct Room *parent, struct FieldObj *obj, Enemy
 
 void hidden_blooper_drop_on_way_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    const struct DiveParams *rec;
+    const struct DiveParams *rec = obj->ai.rec;
 
-    rec = obj->ai.rec;
     obj->moveStartZ = obj->posZ + obj->zOffset;
     obj->moveDestZ = obj->posZ + obj->zOffset - 0x3000;
     obj->moveStepZ = *(rec->leaveSpeed + obj->ai.index);
@@ -1347,7 +1317,7 @@ void drifter_sink_on(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHand
     u8 heroIdx;
     struct FieldObj *hero;
 
-    obj->zOffset = obj->zOffset - obj->moveStepZ;
+    obj->zOffset -= obj->moveStepZ;
     if ((obj->tileContact & 1) || (obj->tileContact & 2))
     {
         if (drifter_bro_in_reach(owner, obj))
@@ -1387,9 +1357,8 @@ void drifter_drop_unused(struct Room *parent, struct FieldObj *ent, EnemyFn *sta
 
 void ice_snifit_shot_init(struct FieldObj *ent)
 {
-    struct FieldObj *linked;
+    struct FieldObj *linked = ent->u.enemy.body;
 
-    linked = ent->u.enemy.body;
     obj_place(linked, ent->posX, ent->posY, ent->posZ, 0, 0);
     linked->activeOffscreen = 0;
     linked->stoppedByTiles = 1;
@@ -1401,26 +1370,23 @@ void ice_snifit_shot_init(struct FieldObj *ent)
 }
 
 /* The picture for the direction of the walk */
-#define ICE_SNIFIT_SHOW_WALK(obj, wander)                                \
-    {                                                                    \
-        u8 frame;                                                        \
-                                                                         \
-        (obj)->sprite->animSpeed = RANDOM_OF((wander)->animSpeed, 4);    \
-        frame = gFrameAttrTable[((obj)->dirMode << 4) + (obj)->dir + 8]; \
-        obj_set_dir_anim(obj, frame, 0);                                 \
-        (obj)->state = 3;                                                \
-        (obj)->heading = speed_heading(&(obj)->speedX, &(obj)->speedY);  \
+#define ICE_SNIFIT_SHOW_WALK(obj, wander)                               \
+    {                                                                   \
+        u8 frame;                                                       \
+                                                                        \
+        (obj)->sprite->animSpeed = RANDOM_OF((wander)->animSpeed, 4);   \
+        frame = OBJ_ANIM_DIR(obj);                                      \
+        obj_set_dir_anim(obj, frame, 0);                                \
+        (obj)->state = 3;                                               \
+        (obj)->heading = speed_heading(&(obj)->speedX, &(obj)->speedY); \
     }
 
 void ice_snifit_start_stroll(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct FieldObjWander *wander;
-    s16 distance;
-    s16 speed;
+    struct FieldObjWander *wander = &obj->ai.params.wander;
+    s16 distance = RANDOM_OF(wander->length, 2);
+    s16 speed = RANDOM_OF(wander->speed, 4);
 
-    wander = &obj->ai.params.wander;
-    distance = RANDOM_OF(wander->length, 2);
-    speed = RANDOM_OF(wander->speed, 4);
     enemy_wander_straight(obj, distance, speed);
     ICE_SNIFIT_SHOW_WALK(obj, wander);
     *slot = ice_snifit_stroll;
@@ -1462,20 +1428,16 @@ void ice_snifit_stroll(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 /* Along one axis only: the one on which the bro is farther away, or after a wall either. */
 void ice_snifit_start_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct FieldObjAi *motion;
-    struct FieldObjWander *wander;
-    u8 entryIdx;
-    struct FieldObj *target;
+    struct FieldObjAi *motion = &obj->ai;
+    struct FieldObjWander *wander = &obj->ai.params.wander;
+    u8 entryIdx = find_active_entry(owner, &entryIdx) ? entryIdx : owner->playerSteers;
+    struct FieldObj *target = room_entry(owner, entryIdx);
     s32 aimX;
     s32 aimY;
     s32 absDx;
     s32 absDy;
     u32 seed;
 
-    motion = &obj->ai;
-    wander = &obj->ai.params.wander;
-    entryIdx = find_active_entry(owner, &entryIdx) ? entryIdx : owner->playerSteers;
-    target = room_entry(owner, entryIdx);
     if (motion->bit2 || motion->bit3)
     {
         seed = mt19937_next();
@@ -1596,9 +1558,9 @@ void ice_snifit_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 
 void ice_snifit_face_bro(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
 {
-    struct FieldObj *target;
-    struct FieldObjAi *beh;
-    u8 targetIdx;
+    struct FieldObjAi *beh = &obj->ai;
+    u8 targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
+    struct FieldObj *target = room_entry(owner, targetIdx);
     s32 dx;
     s32 dy;
     s32 absDx;
@@ -1606,9 +1568,6 @@ void ice_snifit_face_bro(struct Room *owner, struct FieldObj *obj, EnemyFn *next
     s32 dir;
     u32 cell;
 
-    beh = &obj->ai;
-    targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
-    target = room_entry(owner, targetIdx);
     obj_set_anim_speed(obj, 0x28);
     dx = target->posX - obj->posX;
     dy = target->posY - obj->posY;
@@ -1625,9 +1584,9 @@ void ice_snifit_face_bro(struct Room *owner, struct FieldObj *obj, EnemyFn *next
 /* ai.timer is the step: 4 turns to the bro, 8 waits, 12 throws. The longer wait means that the shot goes up. */
 void ice_snifit_aim(struct Room *leader, struct FieldObj *obj, EnemyFn *nextAi)
 {
-    struct FieldObj *target;
-    struct FieldObjAi *ai;
-    u8 targetIdx;
+    struct FieldObjAi *ai = &obj->ai;
+    u8 targetIdx = find_active_entry(leader, &targetIdx) ? targetIdx : leader->playerSteers;
+    struct FieldObj *target = room_entry(leader, targetIdx);
     s32 dx;
     s32 dy;
     s32 adx;
@@ -1637,9 +1596,6 @@ void ice_snifit_aim(struct Room *leader, struct FieldObj *obj, EnemyFn *nextAi)
     u32 roll;
     s8 wait;
 
-    ai = &obj->ai;
-    targetIdx = find_active_entry(leader, &targetIdx) ? targetIdx : leader->playerSteers;
-    target = room_entry(leader, targetIdx);
     if (ai->timer != 0xC)
     {
         dx = target->posX - obj->posX;
@@ -1710,7 +1666,7 @@ void ice_snifit_throw_ahead(struct Room *unused, struct FieldObj *obj, EnemyFn *
     const struct IceSnifitParams *params;
 
     child = obj->u.enemy.body;
-    dir = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
+    dir = OBJ_ANIM_DIR(obj);
     pick = RANDOM(2);
     params = obj->ai.rec;
     speed = *(params->throwSpeed + pick);
@@ -1743,16 +1699,16 @@ void ice_snifit_throw_ahead(struct Room *unused, struct FieldObj *obj, EnemyFn *
     switch (dir)
     {
     case 0:
-        y = y - 0x100;
+        y -= 0x100;
         break;
     case 1:
-        x = x + 0x1500;
+        x += 0x1500;
         break;
     case 2:
-        y = y + 0x800;
+        y += 0x800;
         break;
     case 3:
-        x = x - 0x1500;
+        x -= 0x1500;
         break;
     }
     z = obj->posZ + 0x600;
@@ -1771,10 +1727,9 @@ void ice_snifit_throw_ahead(struct Room *unused, struct FieldObj *obj, EnemyFn *
 
 void ice_snifit_shot_slide(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct FieldObj *shot;
+    struct FieldObj *shot = obj->u.enemy.body;
     u8 hit;
 
-    shot = obj->u.enemy.body;
     DIV(obj->spriteWidth, 2); /* result unused */
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1798,8 +1753,8 @@ void ice_snifit_shot_slide(struct Room *parent, struct FieldObj *obj, EnemyFn *s
 
 void ice_snifit_throw_up(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct FieldObj *shot;
-    struct FieldObjAi *body;
+    struct FieldObjAi *body = &obj->ai;
+    struct FieldObj *shot = obj->u.enemy.body;
     s32 roll;
     s32 offsetX;
     s32 x;
@@ -1807,8 +1762,6 @@ void ice_snifit_throw_up(struct Room *parent, struct FieldObj *obj, EnemyFn *slo
     s32 z;
     const struct IceSnifitParams *params;
 
-    body = &obj->ai;
-    shot = obj->u.enemy.body;
     obj->allowsActions = 0;
     obj_set_active(shot, 1);
     obj_set_visible(shot, 1);
@@ -1843,30 +1796,23 @@ void ice_snifit_throw_up(struct Room *parent, struct FieldObj *obj, EnemyFn *slo
 
 void ice_snifit_shot_rise(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct FieldObj *shot;
-    struct FieldObj *heroA;
-    struct FieldObj *heroB;
-    struct FieldObj *higher;
+    struct FieldObjAi *body = &obj->ai;
+    struct FieldObj *shot = obj->u.enemy.body;
+    struct FieldObj *heroA = parent->front;
+    s32 heroAZ = heroA->posZ + heroA->zOffset;
+    struct FieldObj *heroB = parent->back;
+    s32 heroBZ = heroB->posZ + heroB->zOffset;
+    struct FieldObj *higher = heroB;
     struct Sprite *cell;
-    struct FieldObjAi *body;
     const struct IceSnifitParams *params;
-    s32 heroAZ;
-    s32 heroBZ;
     s32 timer;
     s32 roll;
 
-    body = &obj->ai;
-    shot = obj->u.enemy.body;
-    heroA = parent->front;
-    heroAZ = heroA->posZ + heroA->zOffset;
-    heroB = parent->back;
-    heroBZ = heroB->posZ + heroB->zOffset;
-    higher = heroB;
     if (heroAZ >= heroBZ)
     {
         higher = heroA;
     }
-    shot->zOffset = shot->zOffset + shot->moveStepZ;
+    shot->zOffset += shot->moveStepZ;
     cell = obj->sprite;
     if (cell->frame > 4)
     {
@@ -1895,13 +1841,13 @@ void ice_snifit_shot_rise(struct Room *parent, struct FieldObj *obj, EnemyFn *sl
 /* It comes down where the bro will be in 24 frames, or behind them when there is no floor. */
 void ice_snifit_shot_aim(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct FieldObj *shot;
+    struct FieldObjAi *body = &obj->ai;
+    struct FieldObj *shot = obj->u.enemy.body;
     struct FieldObj *target;
     u8 idx;
     s32 floorZ;
     s32 lowZ;
     s32 highZ;
-    struct FieldObjAi *body;
     const struct IceSnifitParams *params;
     s32 tileX;
     s32 tileY;
@@ -1909,8 +1855,6 @@ void ice_snifit_shot_aim(struct Room *parent, struct FieldObj *obj, EnemyFn *slo
     s32 roll;
     s32 roll2;
 
-    body = &obj->ai;
-    shot = obj->u.enemy.body;
     if (find_active_entry(parent, &idx))
     {
         target = room_entry(parent, idx);
@@ -1949,12 +1893,11 @@ void ice_snifit_shot_aim(struct Room *parent, struct FieldObj *obj, EnemyFn *slo
 
 void ice_snifit_shot_drop(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct FieldObj *shot;
+    struct FieldObj *shot = obj->u.enemy.body;
 
-    shot = obj->u.enemy.body;
     if (shot->active)
     {
-        shot->zOffset = shot->zOffset - shot->gravity;
+        shot->zOffset -= shot->gravity;
         shot->gravity += shot->moveStepZ;
         if (shot->zOffset > 0)
         {
@@ -2031,10 +1974,9 @@ void glurp_lurk(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 
 void glurp_grow(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
+    u8 moving = obj_scale_x_tween_running(obj);
     struct FieldObjAi *ai;
-    u8 moving;
 
-    moving = obj_scale_x_tween_running(obj);
     if (moving == 0)
     {
         obj_stop_scale_x_tween(obj);
@@ -2199,9 +2141,8 @@ void glurp_start_bite(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHan
 
 void glurp_bite(struct Room *parent, struct FieldObj *obj, EnemyFn *nextHandler)
 {
-    u8 spriteState;
+    u8 spriteState = obj->sprite->frame;
 
-    spriteState = obj->sprite->frame;
     if (spriteState > 1)
     {
         obj->boxWidth = 0xC00;
@@ -2223,15 +2164,13 @@ void glurp_bite(struct Room *parent, struct FieldObj *obj, EnemyFn *nextHandler)
 
 void glurp_bite_back_down(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct FieldObjSeek *seek;
-    struct FieldObjAi *ai;
+    struct FieldObjAi *ai = &obj->ai;
+    struct FieldObjSeek *seek = &obj->ai.params.seek;
     s32 timer;
     s32 step;
     s32 speed;
     u32 roll;
 
-    ai = &obj->ai;
-    seek = &obj->ai.params.seek;
     if (obj->sprite->frame == 0)
     {
         obj->boxWidth = 0xC00;
@@ -2301,15 +2240,12 @@ void glurp_load_params(struct FieldObj *obj)
 
 void glurp_face_movement(struct Room *owner, struct FieldObj *obj)
 {
-    struct FieldObjSeek *seek;
-    u8 targetIdx;
-    struct FieldObj *target;
+    struct FieldObjSeek *seek = &obj->ai.params.seek;
+    u8 targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
+    struct FieldObj *target = room_entry(owner, targetIdx);
     u32 cell;
     u32 roll;
 
-    seek = &obj->ai.params.seek;
-    targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
-    target = room_entry(owner, targetIdx);
     obj->state = 1;
     obj->dir = speed_dir8(&obj->speedX, &obj->speedY);
     cell = UDIV(obj->dir, 2);
@@ -2321,11 +2257,9 @@ void glurp_face_movement(struct Room *owner, struct FieldObj *obj)
 
 void glurp_play_bite_backwards(struct Room *parent, struct FieldObj *obj)
 {
-    struct Sprite **sprp;
-    u32 zero;
+    struct Sprite **sprp = &obj->sprite;
+    u32 zero = 0;
 
-    sprp = &obj->sprite;
-    zero = 0;
     sprite_set_anim(*sprp, (*sprp)->anim, 5, NULL, zero);
     obj->state = 1;
     (*sprp)->flags.bits.mode = ANIM_HOLD_LAST;
@@ -2334,10 +2268,9 @@ void glurp_play_bite_backwards(struct Room *parent, struct FieldObj *obj)
 
 void glurp_play_crawl(struct FieldObj *obj, u8 mode)
 {
-    struct FieldObjSeek *seek;
+    struct FieldObjSeek *seek = &obj->ai.params.seek;
     u32 roll;
 
-    seek = &obj->ai.params.seek;
     sprite_set_anim(obj->sprite, 9, -1, NULL, 0);
     sprite_step_anim(obj->sprite);
     obj->state = 4;
@@ -2438,12 +2371,11 @@ static inline void clear_child_handler(struct FieldObj *c)
 
 void gunner_guy_start(struct Room *parent, struct FieldObj *obj)
 {
-    struct FieldObj *child;
+    struct FieldObj *child = obj->u.enemy.body;
     s32 facing;
     struct Sprite *spr;
     const struct GunnerGuySensor *sensor;
 
-    child = obj->u.enemy.body;
     obj->u.enemy.startsWithBody = 1;
     if (obj->sprite->anim == 1)
     {
@@ -2477,14 +2409,11 @@ void gunner_guy_start(struct Room *parent, struct FieldObj *obj)
 /* The Gunner Guy and its shot run at the same time. */
 void gunner_guy_run(struct Room *owner, struct FieldObj *companion)
 {
-    struct FieldObj *body;
-    struct FieldObjAi *bodyAi;
-    struct FieldObjAi *companionAi;
+    struct FieldObj *body = companion->u.enemy.body;
+    struct FieldObjAi *companionAi = &companion->ai;
+    struct FieldObjAi *bodyAi = &body->ai;
     u8 moveResult;
 
-    body = companion->u.enemy.body;
-    companionAi = &companion->ai;
-    bodyAi = &body->ai;
     companionAi->handler[0](owner, companion, companionAi->handler);
     if (bodyAi->handler[0] == NULL)
         return;
@@ -2527,11 +2456,9 @@ void gunner_guy_watch(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 
 void gunner_guy_start_shot(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct FieldObjAi *ai;
-    struct FieldObjWander *wander;
+    struct FieldObjAi *ai = &obj->ai;
+    struct FieldObjWander *wander = &obj->ai.params.wander;
 
-    ai = &obj->ai;
-    wander = &obj->ai.params.wander;
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
     switch (obj->ai.hopHeight)
@@ -2647,9 +2574,8 @@ void gunner_guy_load_params(struct FieldObj *obj)
 
 void gunner_guy_rest(struct FieldObj *obj, EnemyFn *handlers)
 {
-    struct FieldObjWander *wander;
+    struct FieldObjWander *wander = &obj->ai.params.wander;
 
-    wander = &obj->ai.params.wander;
     obj->allowsActions = 1;
     obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->state = 1;
@@ -2681,8 +2607,8 @@ void gunner_shot_init(struct FieldObj *obj)
 
 void gunner_shot_launch(struct FieldObj *obj, u8 kind)
 {
-    struct FieldObjShot *shot;
-    struct FieldObjAi *parentBody;
+    struct FieldObjAi *parentBody = &obj->u.enemy.body->ai;
+    struct FieldObjShot *shot = &obj->ai.params.shot;
     struct FieldObj *parent;
     s32 variant;
     u32 speed;
@@ -2692,8 +2618,6 @@ void gunner_shot_launch(struct FieldObj *obj, u8 kind)
     u32 *lengthLeft;
     s32 zOff;
 
-    parentBody = &obj->u.enemy.body->ai;
-    shot = &obj->ai.params.shot;
     if (kind == 0)
     {
         pick = RANDOM(4);

@@ -189,9 +189,8 @@ s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
 /* A jump on the flying Bill sends it home at once. */
 s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    s32 missed;
+    s32 missed = jump_contact_check(obj);
 
-    missed = jump_contact_check(obj);
     if (missed != 0)
         return missed;
     contact_list_remove(obj);
@@ -805,10 +804,9 @@ void goomdiver_swim_start(struct Actor *obj)
 
 s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 missed;
+    u32 missed = hammer_contact_check(obj, partner, kind);
     struct Actor *target;
 
-    missed = hammer_contact_check(obj, partner, kind);
     if (missed != 0)
     {
         return missed;

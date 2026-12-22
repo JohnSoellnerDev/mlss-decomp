@@ -159,13 +159,12 @@ void laser_block_start(struct Actor *body)
 
 void laser_block_come_down(struct Actor *body)
 {
-    u8 moving;
+    u8 moving = path_step(body);
 
-    moving = path_step(body);
     if (body->work.laserBlock.rise != 0)
     {
-        body->dh = body->dh - 0xA0;
-        body->work.laserBlock.rise = body->work.laserBlock.rise + body->dh;
+        body->dh -= 0xA0;
+        body->work.laserBlock.rise += body->dh;
         if (!(body->work.laserBlock.rise > 0))
         {
             body->work.laserBlock.rise = 0;
@@ -192,7 +191,7 @@ void laser_block_hover(struct Actor *body)
             body->posZ += body->work.laserBlock.rise;
             body->work.laserBlock.rise = 0;
         }
-        body->dh = body->dh - 0xA0;
+        body->dh -= 0xA0;
         body->posZ += body->dh;
         if (body->posZ <= ((body->targetZ >> 16) << 8))
         {
@@ -223,7 +222,7 @@ s32 laser_block_touch(struct Actor *body, struct Actor *hitter, s32 kind)
     hitter->dh = 0;
     if (body->u.dx > 0)
     {
-        body->u.dx = body->u.dx - 1;
+        body->u.dx -= 1;
     }
     if (body->u.dx == 0)
     {
@@ -261,11 +260,11 @@ void sweep_laser_grow(struct Actor *body)
  * close to the line. */
 void sweep_laser_sweep(struct Actor *body)
 {
-    s32 step;
-    s8 *startBytes;
-    s32 nextSpeed;
-    s32 goal;
-    s32 tick;
+    s32 step = gLaserBeamSpeeds[body->dh];
+    s8 *startBytes = &gLaserBeamAngles;
+    s32 nextSpeed = body->dh + 1;
+    s32 goal = startBytes[nextSpeed] << 8;
+    s32 tick = body->work.sweepLaser.angle + step;
     s32 i;
     struct Actor *hero;
     struct Actor *child;
@@ -277,11 +276,6 @@ void sweep_laser_sweep(struct Actor *body)
     s32 toZ;
     s32 dot;
 
-    step = gLaserBeamSpeeds[body->dh];
-    startBytes = &gLaserBeamAngles;
-    nextSpeed = body->dh + 1;
-    goal = startBytes[nextSpeed] << 8;
-    tick = body->work.sweepLaser.angle + step;
     if ((goal - tick) * step <= 0)
     {
         tick = goal;
@@ -336,8 +330,8 @@ void sweep_laser_sweep(struct Actor *body)
 
 void sweep_laser_stretch(struct Actor *body)
 {
-    s32 angle;
-    struct Actor *child;
+    s32 angle = body->work.sweepLaser.angle;
+    struct Actor *child = body->child;
     struct SpriteNode *node;
     s32 baseX;
     s32 baseY;
@@ -347,8 +341,6 @@ void sweep_laser_stretch(struct Actor *body)
     s32 dz;
     s32 step;
 
-    angle = body->work.sweepLaser.angle;
-    child = body->child;
     child->sprite->rotation = angle;
     baseX = body->baseX;
     baseY = body->baseY;
@@ -379,7 +371,7 @@ void sweep_laser_wait(struct Actor *body)
 {
     if (body->timer > 0)
     {
-        body->timer = body->timer - 1;
+        body->timer -= 1;
     }
     else
     {
@@ -500,7 +492,7 @@ void thrown_head_wait(struct Actor *body)
 {
     if (body->timer != 0)
     {
-        body->timer = body->timer - 1;
+        body->timer -= 1;
     }
     else if (body->sprite->anim == 0)
     {

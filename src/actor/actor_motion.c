@@ -68,9 +68,8 @@ s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height
 s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 rise,
                             s32 speed, s32 damping, s32 *outLandFrame)
 {
-    s32 dist;
+    s32 dist = SQRT(dx * dx + dy * dy);
 
-    dist = SQRT(dx * dx + dy * dy);
     if (height > 0)
         rise += height;
     rise = SQRT(rise * ((rise * (rise / 0x100)) / 0x100));
@@ -82,16 +81,13 @@ s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, 
  * *outVelH. */
 s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s32 peak, s32 speed)
 {
-    s32 rise;
-    s32 path;
+    s32 rise = SQRT((peak * (peak / 2)) / 2 - (peak * (height / 2)) / 2);
+    s32 apex = peak + rise * 2;
+    s32 path = SQRT((apex * (apex / 2)) / 2 + (distance * (distance / 4)) / 4);
     s32 frames;
     s32 gravity;
     s32 frameProduct;
-    s32 apex;
 
-    rise = SQRT((peak * (peak / 2)) / 2 - (peak * (height / 2)) / 2);
-    apex = peak + rise * 2;
-    path = SQRT((apex * (apex / 2)) / 2 + (distance * (distance / 4)) / 4);
     *outVelH = DIV(speed * apex * 0x10 + path / 2, path) << 3;
     frames = DIV(path * 4 + speed / 2, speed);
     frameProduct = frames * (frames + 1);

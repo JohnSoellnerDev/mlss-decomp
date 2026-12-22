@@ -284,7 +284,7 @@ u32 trans_flyer_update(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8
                 return 1;
             }
             obj->u.mover.phase += 4;
-            obj->pos.y = obj->pos.y + MOVER_BOB(obj);
+            obj->pos.y += MOVER_BOB(obj);
             break;
         case FLYER_DONE:
             obj->pos.x = 0;

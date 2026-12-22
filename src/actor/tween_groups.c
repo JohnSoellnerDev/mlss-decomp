@@ -102,7 +102,7 @@ struct MiniObj *mini_obj_init(struct MiniObj *obj, u32 kind)
 
 void mini_obj_place_sprites(struct MiniObj *obj, u32 camX, u32 camY)
 {
-    struct Sprite *spriteA;
+    struct Sprite *spriteA = obj->sprite;
     struct Sprite *spriteB;
     struct Sprite *spriteA2;
     struct Sprite *spriteB2;
@@ -111,7 +111,6 @@ void mini_obj_place_sprites(struct MiniObj *obj, u32 camX, u32 camY)
     s32 screenY;
     s32 height;
 
-    spriteA = obj->sprite;
     if (spriteA != NULL)
     {
         spriteB = obj->shadow;
@@ -218,11 +217,10 @@ static inline s32 tween_ease(s32 from, s32 to, s32 n, s32 t)
 
 void mini_obj_update_frame(struct MiniObj *obj)
 {
-    const u8 *recordTable;
+    const u8 *recordTable = obj->records;
     const u8 *frames;
     s32 mode;
 
-    recordTable = obj->records;
     if (recordTable != NULL)
     {
         frames = obj->frames;
@@ -562,36 +560,34 @@ void mini_obj_jump_step(struct MiniObj *obj)
     obj->jumpY = obj->jumpPeak - DIV((fromTop * fromTop) << 16, obj->jumpCurve);
 }
 
+/* The part starts hidden: its slots are given back until a script shows it. */
+static inline void banner_part_init(struct Banner *banner, s32 i)
+{
+    struct MiniObj *obj;
+    struct MiniObj **parts = banner->parts;
+    struct MiniObj **part = &(*&parts)[i];
+
+    *part = obj = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagBannerPart, 0), 0);
+    obj->sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
+    sprite_set_anim(obj->sprite, 0, -1, NULL, 0);
+    sprite_update_cd0(obj->sprite);
+    sprite_set_priorities(obj->sprite, 0);
+    obj->sprite->depth = 0;
+    obj->shadow = NULL;
+    obj_release_slots((*part)->sprite);
+}
+
 struct Banner *banner_init(struct Banner *banner)
 {
     s32 i;
-    s32 n;
-    struct MiniObj **part;
     s32 slot;
-    struct MiniObj *obj;
-    struct MiniObj **parts;
 
     banner->active = FALSE;
     lookup_or_alloc_13b4(4, 0x5005, -1, 1);
     lookup_or_alloc_14b8(4, 0x5005, -1, 1);
     find_or_alloc_obj_slots(4, 0x5005, 0, 0, 0, &slot, -1);
-    n = 0;
-    do
-    {
-        i = n;
-        parts = banner->parts;
-        part = &(*&parts)[i];
-        obj = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagBannerPart, 0), 0);
-        *part = obj;
-        obj->sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
-        sprite_set_anim(obj->sprite, 0, -1, NULL, 0);
-        sprite_update_cd0(obj->sprite);
-        sprite_set_priorities(obj->sprite, 0);
-        obj->sprite->depth = 0;
-        obj->shadow = NULL;
-        obj_release_slots((*part)->sprite);
-        n = i + 1;
-    } while (n <= 2);
+    for (i = 0; i <= 2; i++)
+        banner_part_init(banner, i);
 
     return banner;
 }
@@ -919,7 +915,7 @@ u8 timer_tick(struct Timer *timer)
         return 1;
     }
     timer->counter = counter + 1;
-    if ((u16)timer->counter >= limit)
+    if (timer->counter >= limit)
     {
         return 1;
     }
@@ -997,9 +993,8 @@ void number_label_flash_text(struct NumberLabel *number)
 
 void number_label_set_value(struct NumberLabel *number, u32 value)
 {
-    s32 digit;
+    s32 digit = DIV(MOD(value, 1000), 100);
 
-    digit = DIV(MOD(value, 1000), 100);
     sprite_set_anim(number->parts[2]->sprite, digit, 0, NULL, 0);
     digit = DIV(MOD(value, 100), 10);
     sprite_set_anim(number->parts[1]->sprite, digit, 0, NULL, 0);

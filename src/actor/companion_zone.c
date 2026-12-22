@@ -28,7 +28,7 @@
 struct FieldObj;
 struct Room;
 
-/* gFrameAttrTable[kind * 16 + direction + 8]: the way an object of that kind faces */
+/* OBJ_ANIM_DIR of an object with pictures for four directions: the way it faces */
 enum Facing
 {
     FACING_UP,
@@ -167,7 +167,7 @@ void boo_lurk(struct Room *parent, struct FieldObj *obj)
         (sensor->maxHeight << 8) < bro->posZ + bro->zOffset)
         return;
     pick = RANDOM(4);
-    obj->moveStartX = (s16)(obj->moveSpeed = *(wander->speed + pick));
+    obj->moveStartX = (obj->moveSpeed = *(wander->speed + pick));
     obj->arcStep = *(wander->jumpSpeed + pick);
     obj->gravity = (s16) * (wander->jumpGravity + pick);
     dx = bro->posX - obj->posX;
@@ -204,10 +204,9 @@ void boo_appear(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot
 
 void boo_vanish(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot)
 {
-    struct FieldObjWander *wander;
+    struct FieldObjWander *wander = &obj->ai.params.wander;
     const struct BooParams *params;
 
-    wander = &obj->ai.params.wander;
     if (!obj->ai.bit2)
     {
         obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x10, RANDOM_OF(wander->wait, 4));
@@ -358,9 +357,9 @@ u32 boo_is_seen(struct FieldObj *obj, struct FieldObj *target)
 
 void magikoopa_wander(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
+    struct FieldObjAi *base58 = &obj->ai;
+    struct FieldObjWander *wander = &obj->ai.params.wander;
     struct FieldObj *target;
-    struct FieldObjAi *base58;
-    struct FieldObjWander *wander;
     u8 idx;
     s32 dir;
     s32 aimX;
@@ -370,8 +369,6 @@ void magikoopa_wander(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     u16 wanderA;
     s16 wanderB;
 
-    base58 = &obj->ai;
-    wander = &obj->ai.params.wander;
     if (find_active_entry(owner, &idx) != 0)
     {
         target = *(owner->entries + idx);
@@ -452,7 +449,7 @@ void magikoopa_wave_wand(struct Room *owner, struct FieldObj *obj, EnemyFn *hand
         if (cell->flags.bits.animDone)
         {
             magikoopa_play_cast(owner, obj, 1, 1);
-            obj->ai.timer = obj->ai.timer + 1;
+            obj->ai.timer += 1;
         }
         break;
     case 1:
@@ -460,7 +457,7 @@ void magikoopa_wave_wand(struct Room *owner, struct FieldObj *obj, EnemyFn *hand
         if (cell->flags.bits.animDone)
         {
             magikoopa_play_cast(owner, obj, 2, 1);
-            obj->ai.timer = obj->ai.timer + 1;
+            obj->ai.timer += 1;
         }
         break;
     case 2:
@@ -690,10 +687,9 @@ void magikoopa_run_spell(struct Room *owner, struct FieldObj *obj, EnemyFn *slot
 
 void magikoopa_spell_init(struct FieldObj *obj)
 {
-    struct FieldObjWander *wander;
+    struct FieldObjWander *wander = &obj->ai.params.wander;
     struct MagikoopaParams *rec;
 
-    wander = &obj->ai.params.wander;
     obj_place(obj, obj->u.enemy.body->posX, obj->u.enemy.body->posY,
               obj->u.enemy.body->posZ + obj->u.enemy.body->zOffset, 1, 0);
     obj->state = 4;
@@ -724,8 +720,8 @@ void magikoopa_spell_init(struct FieldObj *obj)
 
 void magikoopa_play_cast(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_target)
 {
+    struct FieldObjWander *wander = &obj->ai.params.wander;
     struct FieldObj *target;
-    struct FieldObjWander *wander;
     s32 dx;
     s32 dy;
     s32 absDx;
@@ -733,7 +729,6 @@ void magikoopa_play_cast(struct Room *owner, struct FieldObj *obj, u16 mode, u8 
     u32 frame;
     s32 down;
 
-    wander = &obj->ai.params.wander;
     obj->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
     obj->state = 1;
     if (face_target != 0)
@@ -746,15 +741,15 @@ void magikoopa_play_cast(struct Room *owner, struct FieldObj *obj, u16 mode, u8 
     switch (mode)
     {
     case 0:
-        frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
+        frame = OBJ_ANIM_DIR(obj);
         frame += 4;
         break;
     case 1:
-        frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
+        frame = OBJ_ANIM_DIR(obj);
         frame += 8;
         break;
     case 2:
-        frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
+        frame = OBJ_ANIM_DIR(obj);
         frame += 0xC;
         break;
     default:
@@ -767,15 +762,14 @@ void magikoopa_play_cast(struct Room *owner, struct FieldObj *obj, u16 mode, u8 
 /* In front of the wand; whole: the spell succeeds. */
 void magikoopa_place_spell(struct FieldObj *obj, u8 alt)
 {
-    struct FieldObj *linked;
+    struct FieldObj *linked = obj->u.enemy.body;
     s32 x;
     s32 y;
     s32 facing;
 
-    linked = obj->u.enemy.body;
     if (alt != 0)
     {
-        facing = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
+        facing = OBJ_ANIM_DIR(obj);
         switch (facing)
         {
         case FACING_RIGHT:
@@ -798,7 +792,7 @@ void magikoopa_place_spell(struct FieldObj *obj, u8 alt)
     }
     else
     {
-        facing = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
+        facing = OBJ_ANIM_DIR(obj);
         switch (facing)
         {
         case FACING_UP:
@@ -929,9 +923,8 @@ void boo_change_visibility(struct FieldObj *obj, u8 entry)
 
 u32 boo_bro_faces_quadrant(struct FieldObj *obj, s32 x, s32 y, u8 dirDiag, u8 dirY, u8 dirX)
 {
-    s32 edge;
+    s32 edge = obj->spriteHeight << 8;
 
-    edge = obj->spriteHeight << 8;
     if (x <= edge)
     {
         if (y <= edge)
@@ -957,13 +950,12 @@ u32 boo_bro_faces_quadrant(struct FieldObj *obj, s32 x, s32 y, u8 dirDiag, u8 di
 
 void boo_play_pose(struct FieldObj *obj, s32 baseKind)
 {
-    struct FieldObjWander *wander;
     u8 kind = baseKind;
+    struct FieldObjWander *wander = &obj->ai.params.wander;
 
-    wander = &obj->ai.params.wander;
     obj->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
     obj->state = 1;
-    obj_set_dir_anim(obj, kind + gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8], 0);
+    obj_set_dir_anim(obj, kind + OBJ_ANIM_DIR(obj), 0);
 }
 
 void boo_hide_face(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
@@ -1005,9 +997,8 @@ void gunner_shot_hide(struct FieldObj *obj)
 
 void gunner_guy_start_follow(struct Room *unused, struct FieldObj *obj, EnemyFn *handler)
 {
-    s32 kind;
+    s32 kind = obj->ai.hopHeight;
 
-    kind = obj->ai.hopHeight;
     switch (kind)
     {
     case 0:

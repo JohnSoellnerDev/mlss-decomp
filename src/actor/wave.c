@@ -71,8 +71,7 @@ void birdo_egg_fly(struct Actor *obj)
 
     ARC_MOVE(obj, obj);
     fromPeak = obj->timer - obj->work.arc.frames / 2;
-    height = fromPeak * fromPeak;
-    height *= obj->work.arc.curve;
+    height = (fromPeak * fromPeak) * obj->work.arc.curve;
     peakHeight = (obj->dh << 8) + 0x4000;
     obj->posZ = height + peakHeight;
     if (obj->posX <= obj->targetX)
@@ -139,8 +138,7 @@ void birdo_inhale_pull(struct Actor *obj)
         defense = targetPart->def;
         defScale = targetPart->defScale;
         damage = power * 0x66;
-        damage = damage * powScale / 0x100;
-        damage -= defScale * 0x33 * defense / 0x100;
+        damage = damage * powScale / 0x100 - (defScale * 0x33 * defense / 0x100);
         damage /= 0x100;
         if (damage <= 0)
         {
@@ -158,12 +156,10 @@ void birdo_inhale_pull(struct Actor *obj)
 /* A mark appears under each hero in the order of the shots. */
 void birdo_volley_show_hero(struct Actor *obj)
 {
-    struct Actor *target;
+    s32 slot = gBirdoVolleyOrders[gBirdoVolleyStep + gBirdoVolleyRow * 6];
+    struct Actor *target = &gWorld->slots[slot + SLOT_MARIO]->body;
     struct Actor *child;
-    s32 slot;
 
-    slot = gBirdoVolleyOrders[gBirdoVolleyStep + gBirdoVolleyRow * 6];
-    target = &gWorld->slots[slot + SLOT_MARIO]->body;
     child = actor_spawn(obj->part, 0x40E8, target->part->homeX / 0x100, target->part->homeY / 0x100 + 4,
                         target->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;

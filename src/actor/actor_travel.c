@@ -912,9 +912,8 @@ void fawful_ram_stop(struct Actor *obj)
 
 void fawful_ram_approach(struct Actor *obj)
 {
-    struct Actor *target;
+    struct Actor *target = obj->target;
 
-    target = obj->target;
     MOVE_TO(obj, target->baseX + 0x3000, target->baseY, target->baseZ, 0x200);
     sprite_set_action(obj, 2, 0, 0);
     play_sound(SE_ENEMY_RUN, -1);
@@ -1082,9 +1081,8 @@ void dragohoho_spit_mario_lean(struct Actor *obj)
 
 void fawful_ram_run(struct Actor *obj)
 {
-    struct Actor *target;
+    struct Actor *target = obj->target;
 
-    target = obj->target;
     MOVE_TO(obj, target->baseX, target->baseY, obj->baseZ, 0x200);
     obj->timer = 0xA;
     PLAY_LOOP(obj, 4);

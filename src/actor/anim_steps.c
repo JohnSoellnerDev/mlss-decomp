@@ -1118,15 +1118,11 @@ void gold_beanie_flee_run(struct Actor *obj)
 
 void gold_beanie_flee_part_way(struct Actor *obj)
 {
-    struct ActorPart *data;
-    s32 screenX;
-    s32 screenY;
-    s32 screenH;
+    struct ActorPart *data = obj->part;
+    s32 screenX = data->homeX / 0x100;
+    s32 screenY = data->homeY / 0x100;
+    s32 screenH = data->homeZ / 0x100;
 
-    data = obj->part;
-    screenX = data->homeX / 0x100;
-    screenY = data->homeY / 0x100;
-    screenH = data->homeZ / 0x100;
     world_to_screen(&screenX, &screenY, &screenH, 0);
     MOVE_TO(obj, obj->part->homeX + RANDOM(0xf0 - screenX) * 0x100, obj->part->homeY, obj->part->homeZ,
             0x400);

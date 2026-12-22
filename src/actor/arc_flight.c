@@ -617,10 +617,8 @@ void ice_snifit_shoot_fire(struct Actor *obj)
         spawned = actor_spawn(obj->part, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                               obj->baseZ / 0x100 + 4, obj->sprite->oam.bits.flipX, 1);
         /* the walk always ends at NULL: a bug of the original, the store goes to address 0x30 */
-        tail = obj->child;
-        while (tail != NULL)
+        for (tail = obj->child; tail != NULL; tail = tail->child)
         {
-            tail = tail->child;
         }
         tail->child = spawned;
         obj_child_flags(obj, spawned, 1);

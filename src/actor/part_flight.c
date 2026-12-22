@@ -371,7 +371,7 @@ void chomp_bro_throw_release(struct Actor *obj)
         shot->timer = 0;
         shot->work.aim.hero = obj->work.aim.hero;
         shot->work.aim.variant = obj->work.aim.variant;
-        shot->work.line.x = obj->baseX + 0xFFFFE000;
+        shot->work.line.x = obj->baseX - 0x2000;
         shot->work.line.y = obj->baseY + 0x500;
         shot->targetX = obj->target->part->homeX;
         shot->targetY = obj->target->part->homeY;
@@ -608,13 +608,12 @@ void roy_quake_fall(struct Actor *obj)
  * ends. */
 void shock_wave_tile_task(struct ShockWaveTask *task)
 {
-    struct Actor *part;
+    struct Actor *part = task->part;
     struct Actor *chain;
     struct SpriteNode *node;
     u32 tile;
     s32 i;
 
-    part = task->part;
     if (part->child != NULL)
     {
         tile = 0x200;
@@ -767,7 +766,7 @@ void roy_quake_spin(struct Actor *obj)
         obj->timer++;
         obj->sprite->rotation = 0;
         obj->work.quake.count = 0;
-        obj->posZ += 0xFFFFF000;
+        obj->posZ -= 0x1000;
         obj->state = roy_quake_next_spin;
         sprite_set_action(obj, 0xD, 0, 0);
     }

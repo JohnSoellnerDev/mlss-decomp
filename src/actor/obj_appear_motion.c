@@ -161,11 +161,9 @@ u32 koopaling_spin(struct Actor *obj)
 
 void koopaling_spin_there_and_back(struct Actor *obj)
 {
-    s32 lineDx;
-    s32 lineDy;
+    s32 lineDx = obj->work.shellSpin.x - obj->targetX;
+    s32 lineDy = obj->work.shellSpin.y - obj->targetY;
 
-    lineDx = obj->work.shellSpin.x - obj->targetX;
-    lineDy = obj->work.shellSpin.y - obj->targetY;
     koopaling_spin_dust(obj);
 
     obj->posX -= obj->work.shellSpin.speed;
@@ -187,9 +185,8 @@ void koopaling_spin_there_and_back(struct Actor *obj)
 
 void koopaling_spin_round_heroes(struct Actor *obj)
 {
-    s32 angle;
+    s32 angle = (obj->ground / 0x100) & 0xFF;
 
-    angle = (obj->ground / 0x100) & 0xFF;
     koopaling_spin_dust(obj);
     obj->posX = (gCosineTable[angle] / 0x40) * obj->targetZ + obj->targetX;
     obj->posY = (gSineTable[angle] / 0x40) * 0x10 + obj->targetY;
@@ -205,9 +202,8 @@ void koopaling_spin_round_heroes(struct Actor *obj)
 
 void koopaling_spin_round_field(struct Actor *obj)
 {
-    s32 angle;
+    s32 angle = (obj->ground / 0x100) & 0xFF;
 
-    angle = (obj->ground / 0x100) & 0xFF;
     koopaling_spin_dust(obj);
     obj->posX = (gCosineTable[angle] / 0x40) * obj->targetX + (84 << 8);
     obj->posY = (gSineTable[angle] / 0x40) * 0x20 + (108 << 8);
@@ -301,9 +297,8 @@ u32 unused_fall_step(struct Actor *obj)
 
 void unused_other_hero_go_home(struct Actor *obj)
 {
-    struct ActorPart *part;
+    struct ActorPart *part = obj->part;
 
-    part = obj->part;
     if (part->id == PART_ID_MARIO)
     {
         if (part[1].hp != 0)
@@ -724,9 +719,8 @@ struct ShadowSprite *shadow_sprite_init(struct ShadowSprite *self)
 /* Returns 1 once the fade is over. */
 s8 screen_fade_step(struct ScreenFade *obj)
 {
-    u16 level;
+    u16 level = 0x10;
 
-    level = 0x10;
     if (screen_fade_is_done(obj) != 0)
     {
         return 1;

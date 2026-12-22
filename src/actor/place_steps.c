@@ -237,9 +237,9 @@ void trunkle_shot_2_pass(struct Actor *obj)
  * of three rows and ends in Trunkle's mouth. */
 void trunkle_inhale_add_item(struct Actor *obj)
 {
+    u8 roll = mt19937_next() % 100;
+    s32 kind = 0;
     struct Actor *child;
-    u8 roll;
-    s32 kind;
     u8 idx;
     s32 dx;
     s32 dy;
@@ -250,8 +250,6 @@ void trunkle_inhale_add_item(struct Actor *obj)
     s32 y;
     s32 xStart;
 
-    roll = mt19937_next() % 100;
-    kind = 0;
     if (roll <= 9)
     {
         kind = 1;
@@ -352,11 +350,9 @@ void inhaled_item_hop(struct Actor *obj)
 /* Something new comes flying every second as long as no hero is on the move. */
 void trunkle_inhale_pull(struct Actor *obj)
 {
-    struct ActorPart *bro1;
-    struct ActorPart *bro2;
+    struct ActorPart *bro1 = gWorld->slots[SLOT_MARIO];
+    struct ActorPart *bro2 = gWorld->slots[SLOT_LUIGI];
 
-    bro1 = gWorld->slots[SLOT_MARIO];
-    bro2 = gWorld->slots[SLOT_LUIGI];
     if (bro1->body.motionLeft == 0 && bro2->body.motionLeft == 0 && --obj->targetZ <= 0)
     {
         trunkle_inhale_add_item(obj);
