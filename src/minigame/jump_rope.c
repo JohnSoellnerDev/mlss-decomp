@@ -3257,7 +3257,7 @@ struct PlayerPair *create_obj_group_main(struct PlayerPair *group, struct MiniOb
  * middle object to the pair's angle, and stores the two end points of the line between them. */
 void obj_place_pair(struct PlayerPair *group, u32 mode)
 {
-    u32 visibleBit = 1;
+    u32 loadedBit = PART_LOADED;
     s32 side;
     s32 offX;
     s32 offZ;
@@ -3268,7 +3268,7 @@ void obj_place_pair(struct PlayerPair *group, u32 mode)
     {
         obj_place_child(group->parts[side], mode, group->angle + 0x80, &group->pos, side * 2 + 1);
         triple_copy(&group->loadedMarks[side]->pos, &group->parts[side]->base.pos);
-        if ((group->parts[side]->flags & visibleBit) != 0)
+        if ((group->parts[side]->flags & loadedBit) != 0)
             obj_update_sprites(group->loadedMarks[side]);
         else
             obj_release_sprites(group->loadedMarks[side]);

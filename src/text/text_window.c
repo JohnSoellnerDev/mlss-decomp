@@ -751,14 +751,10 @@ void update_slot_bounds(struct SlotTable *table, u8 idx)
 {
     struct SlotEntry *entry = &table->entries[idx];
     struct Sprite *obj = entry->obj;
-    u32 y;
 
     obj->x = entry->baseX + entry->offsetX;
-    y = entry->offsetY;
-    entry = (struct SlotEntry *)(u32)entry->baseY;
-    y += (u32)entry;
-    obj->y = y;
-    obj->depth = 0x7FFF - y;
+    obj->y = entry->baseY + entry->offsetY;
+    obj->depth = 0x7FFF - obj->y;
 }
 
 /* Counts down the lifetime of slot idx. Returns 0 if the slot is not in use, 1 while it is still counting down

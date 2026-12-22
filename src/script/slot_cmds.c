@@ -960,14 +960,10 @@ static inline void slot_entry_place_sprite(struct SlotTable *table, u8 idx)
 {
     struct SlotEntry *entry = &table->entries[idx];
     struct Sprite *sprite = entry->obj;
-    u32 y;
 
     sprite->x = entry->baseX + entry->offsetX;
-    y = entry->offsetY;
-    entry = (struct SlotEntry *)(u32)entry->baseY;
-    y += (u32)entry;
-    sprite->y = y;
-    sprite->depth = 0x7FFF - y;
+    sprite->y = entry->baseY + entry->offsetY;
+    sprite->depth = 0x7FFF - sprite->y;
 }
 
 static inline struct Actor *slot_entity(s32 idx)

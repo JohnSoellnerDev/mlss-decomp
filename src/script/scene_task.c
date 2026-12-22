@@ -118,14 +118,10 @@ static inline void update_slot_bounds_inline(struct SlotTable *table, u8 idx)
 {
     struct SlotEntry *entry = &table->entries[idx];
     struct Sprite *obj = entry->obj;
-    u32 y;
 
     obj->x = entry->baseX + entry->offsetX;
-    y = entry->offsetY;
-    entry = (struct SlotEntry *)(u32)entry->baseY;
-    y += (u32)entry;
-    obj->y = y;
-    obj->depth = 0x7FFF - y;
+    obj->y = entry->baseY + entry->offsetY;
+    obj->depth = 0x7FFF - obj->y;
 }
 
 /* One frame of the battle's scripts: the waits of all threads, then the main thread, the parts' and the
