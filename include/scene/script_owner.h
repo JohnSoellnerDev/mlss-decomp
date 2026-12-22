@@ -62,6 +62,6 @@ void owner_reset_commands(struct MenuScript *owner);
 void begin_state_mode(struct MenuScript *owner, u32 pc);
 void owner_clear_entries(struct MenuScript *owner);
 void owner_destroy(struct MenuScript *owner, u32 arg);
-struct MenuScript *owner_create(struct MenuScript *owner, u32 prio, u8 *arg);
+struct MenuScript *owner_create(struct MenuScript *owner, u32 prio, const u8 *tag);
 
 #endif /* GUARD_SCENE_SCRIPT_OWNER_H */

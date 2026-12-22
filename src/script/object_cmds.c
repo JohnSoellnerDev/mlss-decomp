@@ -697,9 +697,9 @@ void task_unlink_reset_desc(u8 *task, u32 flags)
 
 /* Inserts obj into the task list with priority kind and data, then sets its description (+0x18) to the
  * default task desc. */
-u8 *task_insert_default_desc(u8 *obj, u8 kind, u8 *data)
+u8 *task_insert_default_desc(u8 *obj, u8 kind, const u8 *tag)
 {
-    task_insert((struct Task *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, tag);
     *(const struct TaskDesc **)(obj + 0x18) = &gDefaultTaskDesc;
     return obj;
 }

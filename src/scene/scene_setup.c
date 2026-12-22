@@ -75,7 +75,7 @@ void scene_setup(s32 scene)
     case 1:
         init_obj_09a8(0, 0, 0, 0);
         state = heap_alloc2(0x70, 0, gHeapTagSceneKind1, 0);
-        obj_scene_init(state, 8, (u8 *)gHeapTagSceneKind1);
+        obj_scene_init(state, 8, gHeapTagSceneKind1);
         break;
     case 2:
         init_obj_09a8(0, 0, 0, 0);
@@ -85,7 +85,7 @@ void scene_setup(s32 scene)
     case 3:
         init_obj_09a8(0, 0, 0, 0);
         state = heap_alloc2(0x54, 0, gHeapTagSceneKind3, 0);
-        scene_build_hud(state, 8, (u8 *)gHeapTagSceneKind3);
+        scene_build_hud(state, 8, gHeapTagSceneKind3);
         break;
     case 4:
         init_obj_09a8(0, 0, 0, 0);
@@ -605,7 +605,7 @@ extern const u8 gHeapTagSceneObjB[];
 /* Sets up a scene: its state from the game mode, the scene task that runs it, the BG and
    palette registers, the scene's tiles and tilemap, a dimmed copy of the palette, the scroll
    buffer and the transition object. Returns the scene. */
-void *scene_init_display(void *obj, u32 kind, const void *table)
+void *scene_init_display(void *obj, u32 kind, const u8 *tag)
 {
     struct GameState *scene;
     s32 mode;
@@ -617,7 +617,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     const u8 *packedGfx;
 
     scene = obj;
-    task_insert(&scene->task, kind, table);
+    task_insert(&scene->task, kind, tag);
     scene->task.vtable = gSceneTable08cdde80;
     obj_clear_tile_ptrs(&scene->tileBufs[0]);
     obj_clear_tile_ptrs(&scene->tileBufs[1]);

@@ -49,7 +49,7 @@ void thread_toggle_flag02_unless_07(void *unused, struct FieldObj *obj, struct S
 void thread_toggle_flag100_if_idle(struct ScriptTask *owner, void *unused, struct ScriptThread *thread);
 u32 script_thread_run_step(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread);
 void task_unlink_reset_desc(u8 *task, u32 flags);
-u8 *task_insert_default_desc(u8 *obj, u8 kind, u8 *data);
+u8 *task_insert_default_desc(u8 *obj, u8 kind, const u8 *tag);
 struct SlotTable *init_obj_slot_table(struct SlotTable *table);
 u8 cmd_spawn_obj(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 baseY,
                  u8 lifetime);

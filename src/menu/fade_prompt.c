@@ -87,7 +87,7 @@ void obj_callback_18_task_remove(struct TaskObj *obj, u32 flags)
 
 /* Inserts the task object at priority kind and points its cb18 callback at gTaskRemoveClass, so the
  * object's removal runs the cleanup. The tag argument is not used. Returns obj. */
-struct TaskObj *obj_callback_18_task_insert(struct TaskObj *obj, u8 kind, const void *tag)
+struct TaskObj *obj_callback_18_task_insert(struct TaskObj *obj, u8 kind, const u8 *tag)
 {
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gTaskRemoveClass;
@@ -123,11 +123,11 @@ void obj_callback_18_remove_de60(struct TaskObj *obj, u32 kind)
 /* Starts a screen fade-in: saves the current BLDCNT and BLDY values in obj for fade_end to restore,
  * takes the blend registers over for the fade (BLDY starts at 16 and drops each frame), and inserts the
  * fade's task object. */
-struct Fade *fade_start(struct Fade *obj, u8 kind, u8 *data)
+struct Fade *fade_start(struct Fade *obj, u8 kind, const u8 *tag)
 {
     struct TaskObj *task;
 
-    task_insert(&obj->task, kind, data);
+    task_insert(&obj->task, kind, tag);
     obj->task.vtable = gFadeClass;
     obj->unk1C = 0;
     task = obj_callback_18_task_insert(heap_alloc2(0x1C, 0, gHeapTagHdrw, 0), 8, gHeapTagHasd);

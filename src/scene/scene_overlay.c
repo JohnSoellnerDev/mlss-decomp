@@ -107,12 +107,12 @@ extern const u8 gOverlayPalA[];
 extern const u8 gOverlayPalB[];
 extern u16 gObjPalette12Shadow[];
 
-struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const void *tag, u8 style)
+struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 style)
 {
     struct GameOverChoice *choice;
     struct Task *child;
     void *gfx;
-    void *src;
+    const void *src;
     s32 size;
     u16 slots;
     s32 i;
@@ -158,13 +158,13 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const void *tag, u8
     child->parent = &obj->task;
     gfx = heap_alloc(0x8000, 1, gTagDstw, 0);
     slots = 0;
-    src = (void *)rom_table_entry(0x25, NULL);
+    src = rom_table_entry(0x25, NULL);
     gRamDecompressRoutine(src, gfx);
     CpuFastCopy(gfx, (void *)0x06004000, read_varlen_plus1(src));
-    src = (void *)rom_table_entry(0x2D, NULL);
+    src = rom_table_entry(0x2D, NULL);
     gRamDecompressRoutine(src, gfx);
     CpuFastCopy(gfx, (void *)0x0600C800, read_varlen_plus1(src));
-    src = (void *)rom_table_entry(gSys.gbPlayer == 0 ? 0x2B : 0x2C, &size);
+    src = rom_table_entry(gSys.gbPlayer == 0 ? 0x2B : 0x2C, &size);
     {
         u32 n = (size / 4) & 0x1FFFFF;
 
@@ -173,7 +173,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const void *tag, u8
     gSys.bgPalDirty = 0xFFFF;
     gRamDecompressRoutine(gGameOverTextEnEs, gfx);
     CpuFastCopy(gfx, (void *)0x06010000, read_varlen_plus1(gGameOverTextEnEs));
-    src = (void *)rom_table_entry(6, NULL);
+    src = rom_table_entry(6, NULL);
     gRamDecompressRoutine(src, gfx);
     refresh_hud_tiles(gfx);
     CpuFastCopy(gfx, (void *)0x06010400, read_varlen_plus1(src));
@@ -303,7 +303,7 @@ done:
     {
         struct SaveRoom *room = &obj->save->room;
 
-        text = (void *)area_table_lookup_081240AC(room->bros[room->leader].room);
+        text = area_table_lookup_081240AC(room->bros[room->leader].room);
         text_set_string(obj->printer, 0, 0, text);
         do
         {
@@ -323,7 +323,7 @@ done:
     }
     for (k = 0; k < obj->lastChoice;)
     {
-        text = (void *)area_table_lookup_081240AC(gStyleRecordPtrs[obj->style][k].exit.room);
+        text = area_table_lookup_081240AC(gStyleRecordPtrs[obj->style][k].exit.room);
         text_set_string(obj->printer, 0, ++k << 4, text);
         do
         {
@@ -676,9 +676,9 @@ void overlay_free(struct GameOver *obj, u32 flags)
 }
 
 /* Makes obj the task that draws the Game Over screen. */
-struct Task *overlay_child_init(struct Task *obj, u8 kind, u8 *data)
+struct Task *overlay_child_init(struct Task *obj, u8 kind, const u8 *tag)
 {
-    task_insert(obj, kind, data);
+    task_insert(obj, kind, tag);
     obj->vtable = gChildVtable;
     return obj;
 }
@@ -692,7 +692,7 @@ extern const u8 gDeveloperLogoCorporationMap[];
 extern const u8 gScenePalette[];
 
 /* Starts the logos. */
-struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
+struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const u8 *tag)
 {
     struct Task *child;
     u8 *block;
@@ -889,11 +889,11 @@ void scene_step(struct LogoScene *obj)
             if (gSys.lang == LANG_NONE)
             {
                 gSys.lang = 0;
-                textbox_open(heap_alloc2(0x54, 0, gTextboxOpenTag, 0), 8, (u8 *)gTextboxOpenTag, 1);
+                textbox_open(heap_alloc2(0x54, 0, gTextboxOpenTag, 0), 8, gTextboxOpenTag, 1);
             }
             else
             {
-                scene_start_task(heap_alloc2(0xE4, 0, gSceneNextTaskTag, 0), 8, (u8 *)gSceneNextTaskTag, 0);
+                scene_start_task(heap_alloc2(0xE4, 0, gSceneNextTaskTag, 0), 8, gSceneNextTaskTag, 0);
             }
             return;
         }
@@ -1040,7 +1040,7 @@ struct TitleScreen
 };
 
 /* Starts the title screen: with its intro when mode is 0, else at the menu with the cursor on entry mode - 1. */
-struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, u8 *tag, u32 mode)
+struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8 *tag, u32 mode)
 {
     struct Sys *sys;
     struct ScoreRecord *record;
@@ -1844,8 +1844,7 @@ void map_scene_update(struct TitleScreen *obj)
             sio_reset_and_ack();
             serial_alloc_buffers(0);
             REG_BUF_BLDCNT = 0;
-            open_screen(heap_alloc2(0x164, 0, gMapFadeOpenScreenTag, 0), 8, (u8 *)gMapFadeOpenScreenTag,
-                        0xFFFF);
+            open_screen(heap_alloc2(0x164, 0, gMapFadeOpenScreenTag, 0), 8, gMapFadeOpenScreenTag, 0xFFFF);
             break;
         case 1:
             gResetInfo.bootMode = BOOT_MARIO_BROS;
@@ -1854,7 +1853,7 @@ void map_scene_update(struct TitleScreen *obj)
             break;
         case 2:
             sio_reset_and_ack();
-            textbox_open(heap_alloc2(0x54, 0, gTextboxOpenTag, 0), 8, (u8 *)gTextboxOpenTag, 0);
+            textbox_open(heap_alloc2(0x54, 0, gTextboxOpenTag, 0), 8, gTextboxOpenTag, 0);
             break;
         }
         return;
@@ -1930,7 +1929,7 @@ void oam_draw_unit_markers(struct TitleRecord *obj)
 }
 
 /* Makes obj the task that draws the title's sprites and the record: `score` as 6 decimal digits and `phase` as 2 */
-struct TitleRecord *set_obj_digits(struct TitleRecord *obj, u8 kind, u8 *tag, u32 score, u8 phase)
+struct TitleRecord *set_obj_digits(struct TitleRecord *obj, u8 kind, const u8 *tag, u32 score, u8 phase)
 {
     s32 i;
 
@@ -2006,9 +2005,9 @@ void scene_step_free(struct LogoScene *scene, u32 kind)
 }
 
 /* Makes obj the task that draws the sprites of the logos. */
-struct Task *scene_child_init(struct Task *obj, u8 prio, u8 *data)
+struct Task *scene_child_init(struct Task *obj, u8 prio, const u8 *tag)
 {
-    task_insert(obj, prio, data);
+    task_insert(obj, prio, tag);
     obj->vtable = gSceneChildClass;
     return obj;
 }

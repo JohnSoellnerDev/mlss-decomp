@@ -80,7 +80,7 @@ extern const u8 gHeapTagAnimGfxMid[];
 extern const u8 gHeapTagAnimTableA[];
 extern const u8 gHeapTagAnimTableB[];
 
-void init_scene_obj(void *obj, u32 n, const void *tag, s32 arg, SceneByteArg a5, SceneByteArg a6);
+void init_scene_obj(void *obj, u32 n, const u8 *tag, s32 arg, SceneByteArg a5, SceneByteArg a6);
 
 /* Opens the link window: allocates its scene object and starts it. mode 0 passes speed 0x73, other modes
  * -1. */
@@ -147,7 +147,7 @@ void start_scene_or_textbox(void)
     {
         void *scene = heap_alloc2(0x4C, 0, gHeapTagTextboxScene, 0);
 
-        textbox_open_scene(scene, 8, (u8 *)gHeapTagTextboxScene);
+        textbox_open_scene(scene, 8, gHeapTagTextboxScene);
     }
     else
     {
@@ -175,7 +175,7 @@ void set_link_slot_mask(u32 mask)
 
 /* Sets up a 8x8 tile object: adds the task, stores its fields, builds the tile's 32 bytes of 4bpp pixels
  * from the 1bpp mask table gLowBitMasks8 in colour pal & 0xF, and copies them to VRAM at index. */
-struct MovingSprite *init_vt_08cdd758(struct MovingSprite *obj, u8 kind, u8 *data, u16 arg4, u16 index,
+struct MovingSprite *init_vt_08cdd758(struct MovingSprite *obj, u8 kind, const u8 *tag, u16 arg4, u16 index,
                                       u8 pal, u8 arg7)
 {
     u8 *tile;
@@ -186,7 +186,7 @@ struct MovingSprite *init_vt_08cdd758(struct MovingSprite *obj, u8 kind, u8 *dat
     u32 row;
     s32 pair;
 
-    task_insert(&obj->task, kind, data);
+    task_insert(&obj->task, kind, tag);
     obj->task.vtable = gClassD758;
     obj->y = arg4;
     obj->tile = index >> 5;
@@ -514,13 +514,12 @@ void anim_task_stop(struct ScreenFade *fade, u32 prio)
 /* Starts animation task `task` in list `prio`, playing `anim`. Zero duration: set the blend
    value at its end, copy it to the display and stop the task at once. Otherwise store the
    duration and mode and restart the frame counter. */
-struct ScreenFade *anim_task_start(struct ScreenFade *fade, u32 prio, const void *anim, u32 mode,
-                                   u32 duration)
+struct ScreenFade *anim_task_start(struct ScreenFade *fade, u32 prio, const u8 *tag, u32 mode, u32 duration)
 {
     u8 kind = prio;
     u16 dur = duration;
 
-    task_insert(&fade->task, kind, anim);
+    task_insert(&fade->task, kind, tag);
     fade->task.vtable = gAnimDescA;
     if (dur == 0)
     {
@@ -704,9 +703,9 @@ void anim_task_free(struct ScreenTimer *timer, u32 prio)
 
 /* Sets the timer task up in list prio: unpacks the digits' glyphs into a heap block and clears the time.
    It starts hidden. */
-struct ScreenTimer *anim_task_create(struct ScreenTimer *timer, u32 prio, const void *data)
+struct ScreenTimer *anim_task_create(struct ScreenTimer *timer, u32 prio, const u8 *tag)
 {
-    task_insert(&timer->task, prio, data);
+    task_insert(&timer->task, prio, tag);
     timer->task.vtable = gTimerDesc;
     timer->glyphs = heap_alloc(read_varlen_plus1(gFontGlyphParts), 1, gHeapTagAnimTask, 0);
     gRamDecompressRoutine(gFontGlyphParts, timer->glyphs);

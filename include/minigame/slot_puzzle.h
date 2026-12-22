@@ -143,7 +143,7 @@ void obj_update_slot(struct SlotCursor *cursor, struct SlotBoard *board);
 void obj_update_slot_2(struct SlotCursor *cursor, struct SlotBoard *board);
 struct SlotMarks *obj_init_sprite_pair(struct SlotMarks *marks, struct MiniObjList *list);
 void obj_update_sprite_mode(struct SlotMarks *marks, struct SlotBoard *board, u32 x, u32 y);
-struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, u8 *taskArg);
+struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag);
 void slot_hud_obj_run_state(struct SlotGame *game);
 void slot_hud_obj_run_stage(struct SlotGame *game);
 void obj_phase_slide_a(struct SlotGame *game);
@@ -172,6 +172,6 @@ void obj_frame_timer_step(struct SlotClock *clock);
 void obj_destroy_eca8(struct SlotClock *clock, u32 flags);
 struct SlotClock *init_vt_08cdeca8(struct SlotClock *clock);
 void obj_set_ec60_remove(struct MiniDrawTask *drawTask, u32 kind);
-struct MiniDrawTask *init_vt_08cdec60(struct MiniDrawTask *drawTask, u8 kind, u8 *data);
+struct MiniDrawTask *init_vt_08cdec60(struct MiniDrawTask *drawTask, u8 kind, const u8 *tag);
 
 #endif /* GUARD_MINIGAME_SLOT_PUZZLE_H */

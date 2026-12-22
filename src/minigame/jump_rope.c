@@ -1375,7 +1375,7 @@ extern const u8 gObjScript08215318[];
 extern const u8 gObjScript08215346[];
 extern const u8 gObjScript08215352[];
 
-struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const void *tag)
+struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
 {
     s32 i;
     s32 bx;
@@ -2970,9 +2970,9 @@ void obj_remove_task_eb10(struct MiniDrawTask *obj, u32 flags)
 }
 
 /* Inserts obj as a task of the given kind, then sets its class to gClassEb10 and clears its scroll position. */
-struct MiniDrawTask *init_vt_08cdeb10(struct MiniDrawTask *obj, u8 kind, u8 *data)
+struct MiniDrawTask *init_vt_08cdeb10(struct MiniDrawTask *obj, u8 kind, const u8 *tag)
 {
-    task_insert(&obj->task, kind, data);
+    task_insert(&obj->task, kind, tag);
     obj->task.vtable = gClassEb10;
     obj->scrollY = 0;
     obj->scrollX = 0;
@@ -4300,7 +4300,7 @@ extern const u8 gUnidentifiedGlyphStrip08217acd[];
 extern const u8 gUnidentifiedGlyphStrip08217a77[];
 extern void *gHBlankScrollRows;
 
-struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const void *tag)
+struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const u8 *tag)
 {
     u32 slots;
     struct MiniDrawTask *task;
@@ -5492,9 +5492,9 @@ void obj_remove_eb80(struct MiniDrawTask *task, u32 flags)
 
 /* Initialises a freshly allocated object of class gClassEb80: inserts it into the task list with
  * priority `kind`, sets its class pointer (+0x18) and clears the two words at +0x1C and +0x20. */
-struct MiniDrawTask *init_vt_08cdeb80(struct MiniDrawTask *obj, u8 kind, u8 *data)
+struct MiniDrawTask *init_vt_08cdeb80(struct MiniDrawTask *obj, u8 kind, const u8 *tag)
 {
-    task_insert(&obj->task, kind, data);
+    task_insert(&obj->task, kind, tag);
     obj->task.vtable = gClassEb80;
     obj->scrollY = 0;
     obj->scrollX = 0;

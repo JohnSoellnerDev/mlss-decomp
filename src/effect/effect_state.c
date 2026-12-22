@@ -769,7 +769,7 @@ extern const u8 gEffectStateTag[];
  * it installs the class's table, or, when a derived constructor owns the base, a stack copy whose offset is adjusted
  * to this subobject. It allocates and clears gEffectState, selects the field's script commands, and clears the text
  * layer (gEffectTextHolder), the slot table (gEffectSlotTable) and gCurObj bytes 0x26-0x27. */
-struct FieldScript *init_effect_state(struct FieldScript *script, u32 inCharge, u32 kind, u8 *data)
+struct FieldScript *init_effect_state(struct FieldScript *script, u32 inCharge, u32 kind, const u8 *tag)
 {
     struct TaskDesc vtblCopy;
     struct Task *baseTask;
@@ -784,7 +784,7 @@ struct FieldScript *init_effect_state(struct FieldScript *script, u32 inCharge, 
     {
         baseTask = &script->task.task;
         script->base = (struct ScriptTask *)baseTask;
-        task_insert(baseTask, prio, data);
+        task_insert(baseTask, prio, tag);
         baseTask->vtable = &gDefaultTaskDesc;
     }
     task = &script->base->task;
@@ -1540,14 +1540,14 @@ void task_slot_release(u8 *slot, u32 flags)
  * task list with the given kind and data. Either way the node takes descriptor A; without attach it gets a
  * stack copy of that descriptor, with its 16-bit offset field (index 4) rebased to the slot. Remembers the
  * slot in gLastTaskSlot and returns it. */
-void *task_slot_attach(u8 *slot, u32 attach, u32 kind, u8 *data)
+void *task_slot_attach(u8 *slot, u32 attach, u32 kind, const u8 *tag)
 {
     u8 kind_byte = kind;
     if (attach != 0)
     {
         struct Task *node = (struct Task *)(slot + 4);
         *(struct Task **)slot = node;
-        task_insert(node, kind_byte, data);
+        task_insert(node, kind_byte, tag);
         node->vtable = &gDefaultTaskDesc;
     }
     (*(struct Task **)slot)->vtable = &gTaskDescA;

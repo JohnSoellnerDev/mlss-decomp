@@ -1784,11 +1784,11 @@ void owner_destroy(struct MenuScript *owner, u32 arg)
 /* Constructor of the Owner task (the counterpart of owner_destroy): inserts it in the task list,
    allocates and clears its 0x9A8-byte state block and points the var block's text tables at
    set 2. */
-struct MenuScript *owner_create(struct MenuScript *owner, u32 prio, u8 *arg)
+struct MenuScript *owner_create(struct MenuScript *owner, u32 prio, const u8 *tag)
 {
     struct MenuScriptState *state;
 
-    task_insert(&owner->task, prio, arg);
+    task_insert(&owner->task, prio, tag);
     owner->task.vtable = gOwnerTypeCreateDestroy;
     owner->text = NULL;
     owner->slotTable = NULL;

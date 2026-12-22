@@ -166,8 +166,9 @@ void set_obj_target(struct BattleMap *obj, s32 x, s32 y);
 s32 obj_last_y(struct BattleMap *obj);
 s32 obj_last_x(struct BattleMap *obj);
 void destroy_map_obj(struct BattleMap *obj, u32 kind);
-struct BattleMap *create_map_object(struct BattleMap *obj, u8 prio, u32 arg, u8 cfg, s16 x, s16 y, u32 ptr);
-struct BattleMap *map_object_init_default(struct BattleMap *obj, u8 prio, u32 arg, u8 cfg, u32 ptr);
+struct BattleMap *create_map_object(struct BattleMap *obj, u8 prio, const u8 *tag, u8 cfg, s16 x, s16 y,
+                                    u32 ptr);
+struct BattleMap *map_object_init_default(struct BattleMap *obj, u8 prio, const u8 *tag, u8 cfg, u32 ptr);
 void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags);
 void apply_pose_to_parts(struct Actor *obj);
 

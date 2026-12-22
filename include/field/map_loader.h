@@ -13,7 +13,7 @@ struct MapPicture;
 /* Map loader object: tilemap and layer loading, scroll and line-scroll drawing, tile animations, layer-3
  * edits and palette upload. */
 
-struct FieldMap *map_obj_start(struct FieldMap *obj, u8 kind, u8 *data, u16 selector, s16 x, s16 y,
+struct FieldMap *map_obj_start(struct FieldMap *obj, u8 kind, const u8 *tag, u16 selector, s16 x, s16 y,
                                void *extra);
 void obj_release_parts(struct FieldMap *obj, u32 mode);
 void init_obj_bg_layers(struct FieldMap *obj);
@@ -34,7 +34,7 @@ void redraw_map_row(struct FieldMap *obj, u16 slot, u16 col, u16 row, u16 dstCol
 void redraw_map_column(struct FieldMap *map, u16 layer, s16 col, s16 row, s16 dstCol, s16 dstRow);
 void map_state_set_field_by_index(u32 unused, u8 field, u16 value);
 void obj_set_scroll_target(struct FieldMap *obj, u16 x, u16 y);
-struct MapPicture *obj_init_task_and_buffers(struct MapPicture *obj, u8 prio, u8 *arg, u16 areaIndex,
+struct MapPicture *obj_init_task_and_buffers(struct MapPicture *obj, u8 prio, const u8 *tag, u16 areaIndex,
                                              u16 extra);
 void obj_load_step(struct MapPicture *obj);
 void redraw_track_tiles(struct MapPicture *obj);
@@ -62,10 +62,10 @@ void obj_read_track_entry(struct FieldMap *obj, u16 track, u16 *outA, u16 *outB)
 void obj_clear_vram(struct FieldMap *obj);
 void stub_nop_destroy_08cddc68(void);
 void map_obj_task_destroy(u8 *obj, u32 kind);
-u8 *init_vt_08cddc68(u8 *obj, u8 kind, u8 *data);
+u8 *init_vt_08cddc68(u8 *obj, u8 kind, const u8 *tag);
 /* Old-style definition: callers pass the arguments as full words. */
-struct BattleMap *obj_setup_map_object(struct BattleMap *obj, u8 kind, u8 *data, u16 selector, s16 x, s16 y,
-                                       void *spriteCtx);
+struct BattleMap *obj_setup_map_object(struct BattleMap *obj, u8 kind, const u8 *tag, u16 selector, s16 x,
+                                       s16 y, void *spriteCtx);
 void map_obj_update(struct BattleMap *obj);
 void map_obj_draw(struct BattleMap *obj);
 void map_load_chunks(struct BattleMap *loader);
@@ -91,7 +91,7 @@ void map_put_rect(struct FieldMap *obj, u16 layer, u16 *rect);
 void map_refresh_entry(struct FieldMap *obj);
 void map_entry_step(struct FieldMap *obj);
 void map_obj_setup_state_sprites(struct FieldMap *obj);
-u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId);
+u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, const u8 *tag, u16 mapId);
 void line_scroll_init(struct FieldMap *obj);
 void map_obj_init_display(struct FieldMap *obj);
 void map_obj_init_display_b(struct FieldMap *obj);
@@ -114,7 +114,8 @@ u32 map_view_transition_step(u8 *obj);
 void map_obj_free_bufs(u8 *view);
 void free_block_if_bit0(void *block, u32 destroyFlags);
 u8 *clear_byte_0a(u8 *block);
-struct MenuMap *init_map_obj(struct MenuMap *obj, u8 kind, u32 data, u16 selector, u16 y, u16 x, void *extra);
+struct MenuMap *init_map_obj(struct MenuMap *obj, u8 kind, const u8 *tag, u16 selector, u16 y, u16 x,
+                             void *extra);
 void map_obj_loader_step(struct MenuMap *obj);
 void upload_map_palettes(struct MenuMap *obj);
 void load_layer_columns(struct MenuMap *obj);

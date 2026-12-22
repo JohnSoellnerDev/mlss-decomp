@@ -246,11 +246,11 @@ extern const u8 gMenuBufTag[];
 /* Constructor of the window task: inserts it, saves the key input settings (enabled keys, repeat delay
  * and rate) and switches to all keys with repeat 10/8, blanks the display, and creates its child task,
  * menu object and animation record. screen_obj_destroy is its destructor. */
-struct PauseMenu *window_obj_init(struct PauseMenu *obj, u32 prio, u8 *arg, u32 flags, s32 b, u32 flag)
+struct PauseMenu *window_obj_init(struct PauseMenu *obj, u32 prio, const u8 *tag, u32 flags, s32 b, u32 flag)
 {
     struct Task *child;
 
-    task_insert(&obj->task, prio, arg);
+    task_insert(&obj->task, prio, tag);
     obj->task.vtable = gWindowObjClass;
     obj->mode = flags;
     obj->keySettings = &gSys.keys[1];
@@ -344,7 +344,7 @@ static inline u8 menu_items(u8 mode, u8 *out)
 /* Name text of a map layout (gLayoutTable) */
 static inline u8 *layout_text(u16 layout)
 {
-    return (u8 *)area_ptr_lookup(gLayoutTable[layout].text);
+    return area_ptr_lookup(gLayoutTable[layout].text);
 }
 
 /* Steps the menu window object through its states: sets up its buffers, menu lists,
@@ -505,11 +505,11 @@ void window_obj_step(struct PauseMenu *obj)
                             obj->labelGfx[n] = NULL;
                             break;
                         }
-                        text = (u8 *)area_ptr_lookup(gLayoutTable[read_var(0x1BC8)].text);
+                        text = area_ptr_lookup(gLayoutTable[read_var(0x1BC8)].text);
                     }
                     else
                     {
-                        text = (u8 *)area_table_lookup_081240AC(room->room);
+                        text = area_table_lookup_081240AC(room->room);
                     }
                     while (*text != 0)
                     {
@@ -552,7 +552,7 @@ void window_obj_step(struct PauseMenu *obj)
                         if (n != 0)
                             text = layout_text(read_var(0x1BC8));
                         else
-                            text = (u8 *)area_table_lookup_081240AC(room->room);
+                            text = area_table_lookup_081240AC(room->room);
                         draw_text_line((void *)dst, obj->labelWidth[n] >> 3, 0, 0, text, 2);
                     }
                 }
@@ -618,11 +618,11 @@ void window_obj_step(struct PauseMenu *obj)
     case 1:
         gUnpackTailRoutine = NULL;
         gSys.palMask = 0;
-        obj->packed = (void *)rom_table_entry(0, NULL);
+        obj->packed = rom_table_entry(0, NULL);
         obj->gfxSize = read_varlen_plus1(obj->packed);
         obj->work = heap_alloc_raw(1, obj->gfxSize, gTagWork);
         gRamDecompressRoutine(obj->packed, obj->work);
-        obj->packed = (void *)rom_table_entry(gSys.lang + 1, NULL);
+        obj->packed = rom_table_entry(gSys.lang + 1, NULL);
         unpack_to_block(obj->packed, obj->work + 0x1400, 0);
         obj->task.state = 2;
         break;
@@ -641,7 +641,7 @@ void window_obj_step(struct PauseMenu *obj)
         break;
     case 5:
     {
-        struct MenuScript *script = owner_create(heap_alloc2(0x2C, 0, gTagTmev, 0), 7, (u8 *)gTagTmev);
+        struct MenuScript *script = owner_create(heap_alloc2(0x2C, 0, gTagTmev, 0), 7, gTagTmev);
 
         obj->script = script;
         script->task.parent = &obj->task;
@@ -657,17 +657,16 @@ void window_obj_step(struct PauseMenu *obj)
         break;
     }
     case 6:
-        obj->mapPicture =
-            obj_init_task_and_buffers(heap_alloc2(0x80, 0, gTagTmap, 1), 8, (u8 *)gTagTmap, 0x200, 7);
+        obj->mapPicture = obj_init_task_and_buffers(heap_alloc2(0x80, 0, gTagTmap, 1), 8, gTagTmap, 0x200, 7);
         obj->task.state = 7;
         break;
     case 7:
         obj->vramEnd = 0;
-        obj->packed = (void *)rom_table_entry(0xD, NULL);
+        obj->packed = rom_table_entry(0xD, NULL);
         obj->mapSize = read_varlen_plus1(obj->packed);
         obj->work = heap_alloc_raw(1, obj->mapSize, gTagWork);
         gRamDecompressRoutine(obj->packed, obj->work);
-        obj->packed = (void *)rom_table_entry(gSys.lang + 0xE, NULL);
+        obj->packed = rom_table_entry(gSys.lang + 0xE, NULL);
         unpack_to_block(obj->packed, obj->work + 0x3800, 0);
         obj->task.state = 8;
         break;
@@ -688,7 +687,7 @@ void window_obj_step(struct PauseMenu *obj)
         k = 0;
         for (i = 0; i <= 2; i++)
         {
-            obj->packed = (void *)rom_table_entry(ids[i], NULL);
+            obj->packed = rom_table_entry(ids[i], NULL);
             obj->bgBase[i] = obj->vramEnd;
             MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x800);
             obj->mapSize = unpack_to_block(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
@@ -710,7 +709,7 @@ void window_obj_step(struct PauseMenu *obj)
                 if (test_flag(gSaveData->roomFlags, NULL, 0x222))
                     i++;
             }
-            obj->packed = (void *)rom_table_entry(ids[i + 3], NULL);
+            obj->packed = rom_table_entry(ids[i + 3], NULL);
             obj->mapSize = unpack_to_block(obj->packed, obj->pageMaps[k], 0);
         }
         obj->task.state = 10;
@@ -719,9 +718,9 @@ void window_obj_step(struct PauseMenu *obj)
     case 10:
     {
         if (!gSys.gbPlayer)
-            obj->packed = (void *)rom_table_entry(0x13, &size);
+            obj->packed = rom_table_entry(0x13, &size);
         else
-            obj->packed = (void *)rom_table_entry(0x14, &size);
+            obj->packed = rom_table_entry(0x14, &size);
         CpuCopy32(obj->packed, (void *)BG_PLTT_BUF, size);
         gSys.bgPalDirty = 0xFFFF;
         REG_BUF_BG0VOFS = 0xE0;

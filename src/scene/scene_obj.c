@@ -93,14 +93,14 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
 
     slot = &obj->taskSlot;
     task = heap_alloc2(0x24, 0, gTagTask, 0);
-    task = task_slot_attach(task, 1, 7, (u8 *)gTagTask);
+    task = task_slot_attach(task, 1, 7, gTagTask);
     *slot = task;
     *(struct Room **)(*(u8 **)task + 0x14) = obj;
     set_flag_2_2(*(void **)task);
 
     slot = (void **)&obj->effect31C;
     effect = heap_alloc2(0x24, 0, gTagEffect, 0);
-    effect = init_effect_state(effect, 1, 6, (u8 *)gTagEffect);
+    effect = init_effect_state(effect, 1, 6, gTagEffect);
     *slot = effect;
     *(struct Room **)(*(u8 **)effect + 0x14) = obj;
     set_flag_2_2(*(void **)effect);
@@ -521,8 +521,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
         else
         {
-            obj->map = map_obj_start(heap_alloc2(0x59C, 0, gHeapTagMapObj, 0), 8, (u8 *)gHeapTagMapObj,
-                                     obj->room, 0, 0, obj->menu314);
+            obj->map = map_obj_start(heap_alloc2(0x59C, 0, gHeapTagMapObj, 0), 8, gHeapTagMapObj, obj->room,
+                                     0, 0, obj->menu314);
         }
         init_obj_09a8(0x15C0, 0, 1, 0xBE);
         obj->callbacksPending = 1;

@@ -3954,10 +3954,10 @@ void reset_obj_hook(struct CellObj *obj, u32 kind)
 /* Initialises a cell object: inserts it into the task list, sets its vtable and
    clears its counters, then fills its two header bytes (unk24: 0xC0 | low nibble
    of unk24arg, then 5) and sets unk26 = 3, unk28 = 6. Returns obj. */
-struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, u8 *data, u32 unk22arg, u32 unk24arg)
+struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, const u8 *tag, u32 unk22arg, u32 unk24arg)
 {
     u8 *byte;
-    task_insert(&obj->task, kind, data);
+    task_insert(&obj->task, kind, tag);
     obj->task.vtable = gCellVtable;
     obj->unk20 = 0;
     obj->unk1C = NULL;

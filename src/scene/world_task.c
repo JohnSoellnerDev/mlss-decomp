@@ -48,7 +48,7 @@ void destroy_map_obj(struct BattleMap *obj, u32 kind);
  * flags and makes world_init the next frame function. When the parameters' byte 2 isn't set
  * (<= 0), it comes from byte 3 of the battle's 32-byte gTaskPickTable entry, or from
  * gEffectIndexTable when that is unset too. */
-struct Task *effect_start(struct Task *owner, u32 kind, void *tag, u8 *params)
+struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, u8 *params)
 {
     struct Sys *sys;
     u8 value;

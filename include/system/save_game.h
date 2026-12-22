@@ -11,8 +11,8 @@ struct Task;
 
 /* EEPROM save data, save slots, and the save screen and menu with their status views (one large atom). */
 
-u32 area_ptr_lookup(u16 idx);
-u32 area_table_lookup_081240AC(u16 entry);
+u8 *area_ptr_lookup(u16 idx);
+u8 *area_table_lookup_081240AC(u16 entry);
 void state_free(void);
 void state_load(void);
 u8 save_data_verify(void);
@@ -34,7 +34,7 @@ void set_sound_slot_modes(u8 slotMask, u8 *songs, u8 volume);
 u32 sound_slots_save_reset(u8 *saved_songs);
 u32 stash_sound_slots(u8 *dst, u32 value);
 u32 checksum_bytes_sum(u8 *data, u16 len);
-struct SaveScreen *open_screen(struct SaveScreen *obj, u8 kind, u8 *arg, u16 flags);
+struct SaveScreen *open_screen(struct SaveScreen *obj, u8 kind, const u8 *tag, u16 flags);
 void close_screen(struct SaveScreen *screen, u32 kind);
 void save_screen_task(struct SaveScreen *obj);
 u8 obj_anim_step(struct SaveScreen *obj);
@@ -43,7 +43,7 @@ u16 *draw_list_rows(struct SaveScreen *obj, u16 *oam);
 void obj_redraw_box(struct SaveScreen *obj);
 void update_entry_flags(struct SaveScreen *obj);
 void update_screen(struct SaveScreen *obj);
-struct Task *create_child_task(struct Task *task, u8 kind, u8 *data);
+struct Task *create_child_task(struct Task *task, u8 kind, const u8 *tag);
 u8 child_busy(struct SaveScreen *screen);
 void start_child_anim(struct SaveScreen *obj, u16 colour);
 void reset_child_anim(struct SaveScreen *obj);
@@ -53,8 +53,8 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
 void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile, u8 flag);
 u32 vram_tile_index(u32 addr);
 s32 unpack_to_block(const u8 *src, void *dst, u32 direct);
-u32 rom_table_entry(u32 idx, u32 *len_out);
-void *menu_obj_open(struct SaveMenu *obj, u32 kind, void *arg, s32 b);
+const u8 *rom_table_entry(u32 idx, u32 *len_out);
+void *menu_obj_open(struct SaveMenu *obj, u32 kind, const u8 *tag, s32 b);
 void screen_obj_free(struct SaveMenu *screen, u32 taskKind);
 void save_menu_step(struct SaveMenu *obj);
 u32 save_menu_update(struct SaveMenu *menu);
@@ -67,6 +67,6 @@ u8 save_menu_fade_poll(struct SaveMenu *obj);
 void save_menu_fade_out(struct SaveMenu *obj, u16 colour);
 void save_menu_fade_in(struct SaveMenu *obj);
 u16 *draw_two_values_dispatch(struct SaveMenu *view, u16 *oam);
-void *save_menu_task_insert(void *obj, u8 kind, u8 *data);
+void *save_menu_task_insert(struct Task *obj, u8 kind, const u8 *tag);
 
 #endif /* GUARD_SYSTEM_SAVE_GAME_H */

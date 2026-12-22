@@ -576,9 +576,9 @@ void menu_sub_reset_fade(struct ShopMenu *menu)
 
 /* Inserts a menu sub-view into the task list at priority prio, then gives it the sub-view callback class
  * (gSubCallbacks). Returns sub. */
-void *init_menu_sub_view(void *sub, u8 prio, u8 *data)
+void *init_menu_sub_view(void *sub, u8 prio, const u8 *tag)
 {
-    task_insert(sub, prio, data);
+    task_insert(sub, prio, tag);
     ((struct Task *)sub)->vtable = gSubCallbacks;
     return sub;
 }
@@ -801,7 +801,7 @@ static inline struct Task *credits_draw_task_init(struct Task *obj, u8 prio, con
 }
 
 /* Starts the credits: loads their graphics, makes all the sprites and loads the first picture. */
-struct Credits *status_obj_init(struct Credits *obj, u8 kind, u8 *data)
+struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
 {
     struct Sys *sys;
     u16 *tilemap;
@@ -817,7 +817,7 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, u8 *data)
     const u8 *pal;
     void (*copy)(const void *, void *, u32);
 
-    task_insert(&obj->task, kind, data);
+    task_insert(&obj->task, kind, tag);
     obj->task.vtable = gClassStatusObj;
     clear_anim_record(&obj->path);
     REG_BUF_DISPCNT = 0;
@@ -904,8 +904,7 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, u8 *data)
     STORE_NEW(obj->fader, menu_obj_init(heap_alloc2(0x5C, 0, gTagMenu, 0), 8, gTagMenu, 8));
     obj->fader->task.parent = &obj->task;
     set_flag_2_2(&obj->fader->task);
-    STORE_NEW(obj->map,
-              init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, (u32)gTagMap, 0x207, 0, 0, obj->fader));
+    STORE_NEW(obj->map, init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, gTagMap, 0x207, 0, 0, obj->fader));
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     pal = gRomPaletteStatus;
     if (gSys.gbPlayer)
@@ -2134,9 +2133,9 @@ void destroy_status_obj(struct Credits *obj, u32 taskKind)
 }
 
 /* Makes obj the task that draws the credits' sprites. */
-struct Task *init_status_child(struct Task *obj, u8 slot, u8 *data)
+struct Task *init_status_child(struct Task *obj, u8 slot, const u8 *tag)
 {
-    task_insert(obj, slot, data);
+    task_insert(obj, slot, tag);
     obj->vtable = gClassStatusChild;
     return obj;
 }

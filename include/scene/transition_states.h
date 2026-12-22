@@ -131,7 +131,7 @@ void transition_place_camera_obj(struct GameState *game);
 void transition_end_check(struct GameState *game);
 void irq_hblank_line(void);
 void irq_copy_tilemaps(void);
-struct Task *obj_set_class_de90(struct Task *task, u8 kind, u8 *data);
+struct Task *obj_set_class_de90(struct Task *task, u8 kind, const u8 *tag);
 void stub_nop_0815a1b8(void);
 void stub_nop_0815a1bc(void);
 void obj_free_ddec0(struct TransStep *step, u32 flags);

@@ -1435,7 +1435,7 @@ static inline void hud_sprite_setup(struct SlotCursor *sprite, u32 id)
 
 /* Makes the slot puzzle: graphics, backgrounds and palettes, the text window, the two brothers, the bars,
    the clock and the board. On the first visit it greets the player and offers the tutorial first. */
-struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, u8 *taskArg)
+struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
 {
     u32 found;
     u32 zero;
@@ -1444,7 +1444,7 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, u8 *taskArg)
     struct Sys *sys;
     u16 soundId;
 
-    task_insert(&game->task, prio, taskArg);
+    task_insert(&game->task, prio, tag);
     game->task.vtable = gClassScene;
     timer_init_default(&game->timer);
     clear_gate_flags();

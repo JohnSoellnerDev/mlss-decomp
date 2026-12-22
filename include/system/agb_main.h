@@ -84,7 +84,7 @@ void serial_packet_checksum_write(void);
 u8 move_complete_records(u8 *base);
 void serial_link_update(void);
 void serial_flag6_if_active(void);
-struct Task *obj_init_gfx(struct Task *obj, u8 kind, u8 *taskData, void *data);
+struct Task *obj_init_gfx(struct Task *obj, u8 kind, const u8 *tag, void *data);
 void anim_state_step(struct PictureTask *task);
 void serial_link_enable(void);
 void serial_link_disable(void);

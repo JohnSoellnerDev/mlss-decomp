@@ -216,13 +216,12 @@ void agb_main(void)
         }
         else
         {
-            scene_start_task(heap_alloc2(0xE4, 0, gHeapTagBootScene, 0), 8, (u8 *)gHeapTagBootScene, 2);
+            scene_start_task(heap_alloc2(0xE4, 0, gHeapTagBootScene, 0), 8, gHeapTagBootScene, 2);
         }
     }
     else
     {
-        obj_init_gfx(heap_alloc2(0x30, 0, gHeapTagBootGfx, 0), 1, (u8 *)gHeapTagBootGfx,
-                     start_scene_or_textbox);
+        obj_init_gfx(heap_alloc2(0x30, 0, gHeapTagBootGfx, 0), 1, gHeapTagBootGfx, start_scene_or_textbox);
     }
     for (;;)
     {
@@ -2203,14 +2202,14 @@ extern const u8 gScreenMapObjInit[];
  * graphics fields, copies the background palette, tiles and screen map into VRAM,
  * sets the sys flag mask, and writes the BG shadow registers (REG_BUF_BLDCNT/54)
  * for the picture. */
-struct Task *obj_init_gfx(struct Task *obj, u8 kind, u8 *taskData, void *data)
+struct Task *obj_init_gfx(struct Task *obj, u8 kind, const u8 *tag, void *data)
 {
     struct Sys *sys;
     struct GfxObj *gfx;
     u32 mask;
     u32 flags;
     int zero;
-    task_insert(obj, kind, taskData);
+    task_insert(obj, kind, tag);
     gfx = (struct GfxObj *)obj;
     gfx->handler = (void *)gObjHandler;
     sys = &gSys;

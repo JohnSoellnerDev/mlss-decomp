@@ -204,8 +204,8 @@ void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
         dist_y = pos < 0x50 ? 0xA0 - pos : pos;
         obj->wipeRadius = SQRT((s16)dist_x * (s16)dist_x + (s16)dist_y * (s16)dist_y);
         wipe_slot = &obj->sub318;
-        *wipe_slot = spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, (u8 *)gTagWipe, mode + 8,
-                                       duration, (u32)(&obj->wipeX), 3, 0x3E, (void (*)(u32))clear_bd4_bit6);
+        *wipe_slot = spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, gTagWipe, mode + 8, duration,
+                                       (u32)(&obj->wipeX), 3, 0x3E, (void (*)(u32))clear_bd4_bit6);
         obj->fadeColour = 0;
         break;
     }
@@ -380,7 +380,7 @@ void object_start_sign(struct Room *obj)
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail; /* queue decompression jobs */
     window = heap_alloc2(0x4C, 0, gTagSign, 0);
-    window_create(window, 8, (u8 *)gTagSign, obj->room);
+    window_create(window, 8, gTagSign, obj->room);
 }
 
 /* Leaves the scene for the menu screen: stops the serial link, saves the music volume (sound slot 0,
@@ -559,7 +559,7 @@ void obj_start_battle(struct Room *obj)
     gFlowState = 1;
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail;
-    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (void *)gTagBtl, (u8 *)&obj->battle);
+    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, gTagBtl, (u8 *)&obj->battle);
 }
 
 /* Calls each child entity's destroy method with code 3 (the loop destroy_obj_children has, inlined). */
@@ -761,7 +761,7 @@ void scene_transition_step(struct Room *obj)
         else
         {
             block = heap_alloc2(0x164, 0, gTagLoad, 0);
-            open_screen(block, 8, (u8 *)gTagLoad, 0);
+            open_screen(block, 8, gTagLoad, 0);
         }
     }
 }
@@ -1288,7 +1288,7 @@ void scene_end_begin(struct Room *scene)
     if (scene != NULL)
         obj_teardown_subs(scene, 3);
     endObj = heap_alloc2(0x4AC, 0, gTagEndd, 0);
-    status_obj_init(endObj, 8, (u8 *)gTagEndd);
+    status_obj_init(endObj, 8, gTagEndd);
 }
 
 /* Sets bit 5 (0x20) of the scene object's flags12D byte. Other bits of the byte are left as they are. */
@@ -1315,6 +1315,6 @@ void start_battle_block(struct Room *obj)
         gUnpackTailRoutine = decompress_routine_tail;
     {
         void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
-        effect_start(effect, 8, (void *)gTagBtl, (u8 *)&obj->battle);
+        effect_start(effect, 8, gTagBtl, (u8 *)&obj->battle);
     }
 }

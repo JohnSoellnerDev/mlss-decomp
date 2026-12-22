@@ -137,7 +137,7 @@ struct PauseMenu
     u8 waveTimer;
     u8 filler169[0x16C - 0x169];
     s32 gfxSize; /* size of the unpacked graphics in work */
-    void *packed; /* ROM data being unpacked */
+    const void *packed; /* ROM data being unpacked */
     void *work;
     s32 mapSize; /* size of the unpacked tilemap */
     u16 vramEnd; /* VRAM offset after the graphics loaded so far */

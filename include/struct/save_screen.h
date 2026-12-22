@@ -49,7 +49,7 @@ struct SaveScreen
     struct Task task;
     struct Sprite *cursor;
     struct Sprite *heroSprites[6]; /* the bros of each slot; those of the other slots wait below the screen */
-    struct Sprite *unk38[4]; /* records 3-6 of sprite 0x6005, made one per frame by obj_build_sprite_list */
+    struct Sprite *cover[4]; /* records 3-6 of sprite 0x6005, made one per frame by obj_build_sprite_list */
     struct SaveFile *save;
     u32 palMask;
     struct KeyRecord *keys;

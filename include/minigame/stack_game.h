@@ -27,7 +27,7 @@ void obj_move_child_step(struct Catcher *catcher);
 void obj_sync_children_pos(struct Catcher *catcher);
 s32 obj_chase_step(struct Ball *ball, struct MiniObjList *list, struct Bar *bar, struct Catcher *left,
                    struct Catcher *right);
-struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, u8 *data);
+struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag);
 void obj_step_stages(struct StackGame *game);
 void obj_step_children(struct StackGame *game);
 void obj_step_stage2(struct StackGame *game);
@@ -58,6 +58,6 @@ void obj_set_wait_60(struct Countdown *countdown);
 void obj_free_flag_e976(void *p, u32 flags);
 struct Countdown *obj_init_pair_e990(struct Countdown *countdown, struct MiniObjList *list);
 void obj_remove_ebf0(struct MiniDrawTask *drawTask, u32 flags);
-struct MiniDrawTask *init_vt_08cdebf0(struct MiniDrawTask *drawTask, u8 kind, u8 *data);
+struct MiniDrawTask *init_vt_08cdebf0(struct MiniDrawTask *drawTask, u8 kind, const u8 *tag);
 
 #endif /* GUARD_MINIGAME_STACK_GAME_H */

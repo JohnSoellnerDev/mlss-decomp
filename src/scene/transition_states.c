@@ -2976,9 +2976,9 @@ void irq_copy_tilemaps(void)
 
 /* Inserts obj into the task list with the given kind, then gives it the scene display class
  * (gSceneDisplayClass). Returns obj. */
-struct Task *obj_set_class_de90(struct Task *task, u8 kind, u8 *data)
+struct Task *obj_set_class_de90(struct Task *task, u8 kind, const u8 *tag)
 {
-    task_insert(task, kind, data);
+    task_insert(task, kind, tag);
     task->vtable = gSceneDisplayClass;
     return task;
 }

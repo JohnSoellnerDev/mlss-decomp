@@ -103,12 +103,12 @@ static inline void set_map_bg_controls(void)
         obj->driftRate[layer] = speed;     \
     }
 
-struct FieldMap *map_obj_start(struct FieldMap *obj, u8 kind, u8 *data, u16 selector, s16 x, s16 y,
+struct FieldMap *map_obj_start(struct FieldMap *obj, u8 kind, const u8 *tag, u16 selector, s16 x, s16 y,
                                void *extra)
 {
     u32 zero;
     s16 i;
-    task_insert(&obj->task, kind, data);
+    task_insert(&obj->task, kind, tag);
     obj->task.vtable = gMapObjClass;
     obj->spriteCtx = extra;
     obj->phase = 0xFFFB;
@@ -1287,14 +1287,14 @@ void obj_set_scroll_target(struct FieldMap *obj, u16 x, u16 y)
  * the area's gAreaEntryTable entry to gCurAreaEntry (bit 15 of the index is a flag) and zeroes
  * the layers' scroll positions at +0x4E..+0x64.
  */
-struct MapPicture *obj_init_task_and_buffers(struct MapPicture *obj, u8 prio, u8 *arg, u16 areaIndex,
+struct MapPicture *obj_init_task_and_buffers(struct MapPicture *obj, u8 prio, const u8 *tag, u16 areaIndex,
                                              u16 extra)
 {
     u32 zero;
     u32 clear;
     u16 firstPhase;
 
-    task_insert((struct Task *)obj, prio, arg);
+    task_insert((struct Task *)obj, prio, tag);
     obj->task.vtable = gMapObjLoadClass;
     clear = 0;
     firstPhase = -5;
@@ -1806,9 +1806,9 @@ void map_obj_task_destroy(u8 *obj, u32 kind)
 
 /* Sets up a task object of class gClassDc68: inserts it into task list `kind` with `data`, sets its
  * class, and clears the flag byte (+0xA) of the block embedded at obj+0x20. Returns obj. */
-u8 *init_vt_08cddc68(u8 *obj, u8 kind, u8 *data)
+u8 *init_vt_08cddc68(u8 *obj, u8 kind, const u8 *tag)
 {
-    task_insert((struct Task *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, tag);
     *(const u8 **)(obj + 0x18) = gClassDc68;
     clear_byte_0a(obj + 0x20);
     return obj;
@@ -1824,14 +1824,14 @@ extern const u16 gBgShadowBits[];
  * buffers (allocated and cleared), its base position, and its scale and wave step (waveFlags bits
  * 4-5: 0 gives 4, 1 gives 1, 2 gives 2, 3 gives 8; bits 0-1 make Y or X 4 instead). Its two BG
  * control registers get the shadow bits for the screens in bgBits. */
-struct BattleMap *obj_setup_map_object(struct BattleMap *obj, u8 kind, u8 *data, u16 selector, s16 x, s16 y,
-                                       void *spriteCtx)
+struct BattleMap *obj_setup_map_object(struct BattleMap *obj, u8 kind, const u8 *tag, u16 selector, s16 x,
+                                       s16 y, void *spriteCtx)
 {
     u32 zero;
     u8 bgIndex0;
     u8 bgIndex1;
 
-    task_insert(&obj->task, kind, data);
+    task_insert(&obj->task, kind, tag);
     obj->task.vtable = gMapObjDescriptor;
     obj->spriteCtx = spriteCtx;
     obj->bgBuf = heap_alloc(0x2000, 1, gHeapTagMapObjBuf38, 0);
@@ -2900,7 +2900,7 @@ void map_obj_setup_state_sprites(struct FieldMap *obj)
    (gBg3GradientColors, copied to gBg3GradientLines for the HBlank effect): the map's three gradient colours
    (from gMapPalettesA/B, at the scanlines in gMapGradientLineTable) are blended line by line, and the rest of the
    table repeats the last colour. Sets scroll[0x1C] to 1 when the map has a gradient (entry != 0xFF). */
-u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
+u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, const u8 *tag, u16 mapId)
 {
     u16 tableIdx;
     const u8 *paletteSet;
@@ -2924,7 +2924,7 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
     s16 g;
     s16 b;
 
-    task_insert((struct Task *)scroll, kind, arg);
+    task_insert((struct Task *)scroll, kind, tag);
     *(const u8 **)(scroll + 0x18) = gMapBg3ScrollClass;
     scroll[0x1C] = 0;
     tableIdx = mapId * 3;
@@ -3542,12 +3542,13 @@ extern const u8 gHeapTagMapBufA8[];
 extern const u8 gHeapTagMapBufA4[];
 
 /* Creates the map of the map menu and starts loading it. */
-struct MenuMap *init_map_obj(struct MenuMap *obj, u8 kind, u32 data, u16 selector, u16 y, u16 x, void *extra)
+struct MenuMap *init_map_obj(struct MenuMap *obj, u8 kind, const u8 *tag, u16 selector, u16 y, u16 x,
+                             void *extra)
 {
     u32 zero;
     u16 phase;
 
-    task_insert(&obj->task, kind, (u8 *)data);
+    task_insert(&obj->task, kind, tag);
     obj->task.vtable = gMapObjLoaderClass;
     obj->menu = extra;
     STORE_NEW(obj->bgBuf, heap_alloc(0x3000, 1, gHeapTagMapBuf94, 0));

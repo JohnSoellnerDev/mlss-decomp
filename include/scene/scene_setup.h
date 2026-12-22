@@ -39,7 +39,7 @@ void obj_destroy_iris(struct IrisObj *iris, u32 freeFlags);
 void sync_script_vars(void);
 void hblank_iris_window(void);
 u32 hitboxes_overlap(struct TransObj *a, struct TransObj *b);
-void *scene_init_display(void *obj, u32 kind, const void *table);
+void *scene_init_display(void *obj, u32 kind, const u8 *tag);
 void scene_teardown(struct GameState *state, u32 task);
 void scene_build_state(struct GameState *scene);
 void scene_release_objects(struct GameState *state);

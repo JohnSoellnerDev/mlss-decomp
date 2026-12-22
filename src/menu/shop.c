@@ -50,7 +50,7 @@ extern const u8 gScreenTagAnim[];
  * (enabled keys, repeat delay and rate) and switches to all keys with repeat 10/8, stores what
  * the menu is for, and creates its sub-task, menu object and animation record (both children point
  * back at the screen). menu_screen_destroy is its destructor. */
-struct ShopMenu *menu_screen_init(struct ShopMenu *obj, u32 prio, const void *tag, u32 buying, u32 shop,
+struct ShopMenu *menu_screen_init(struct ShopMenu *obj, u32 prio, const u8 *tag, u32 buying, u32 shop,
                                   s32 neg)
 {
     struct Task *subTask;
@@ -352,11 +352,11 @@ void menu_screen_state_step(struct ShopMenu *obj)
     case 1:
         gUnpackTailRoutine = NULL;
         gSys.palMask = 0;
-        obj->packed = (const void *)rom_table_entry(0, NULL);
+        obj->packed = rom_table_entry(0, NULL);
         obj->gfxSize = read_varlen_plus1(obj->packed);
         obj->work = heap_alloc_raw(1, obj->gfxSize, gTagRawBlock);
         gRamDecompressRoutine(obj->packed, obj->work);
-        obj->packed = (const void *)rom_table_entry(gSys.lang + 1, NULL);
+        obj->packed = rom_table_entry(gSys.lang + 1, NULL);
         unpack_to_block(obj->packed, obj->work + 0x1400, 0);
         obj->task.state = 2;
         break;
@@ -374,7 +374,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
         obj->task.state = 5;
         break;
     case 5:
-        obj->script = owner_create(heap_alloc2(0x2C, 0, gMenuOwnerTag, 0), 7, (u8 *)gMenuOwnerTag);
+        obj->script = owner_create(heap_alloc2(0x2C, 0, gMenuOwnerTag, 0), 7, gMenuOwnerTag);
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, (void *)0x06008000, 0x4000);
         obj->textHeap =
@@ -385,7 +385,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
         break;
     case 6:
         obj->vramEnd = 0;
-        obj->packed = (const void *)rom_table_entry(0x31, NULL);
+        obj->packed = rom_table_entry(0x31, NULL);
         obj->mapSize = read_varlen_plus1(obj->packed);
         obj->work = heap_alloc_raw(1, obj->mapSize, gTagRawBlock);
         gRamDecompressRoutine(obj->packed, obj->work);
@@ -409,7 +409,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
             memcpy(ids, gMenuRowIds + 1, 9);
             for (i = 0; i < 9; i++)
             {
-                obj->packed = (const void *)rom_table_entry(ids[i], NULL);
+                obj->packed = rom_table_entry(ids[i], NULL);
                 obj->bgBase[i] = obj->vramEnd;
                 MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x800);
                 obj->mapSize = unpack_to_block(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
@@ -426,9 +426,9 @@ void menu_screen_state_step(struct ShopMenu *obj)
         s32 len;
 
         if (gSys.gbPlayer == 0)
-            obj->packed = (const void *)rom_table_entry(0x32, &len);
+            obj->packed = rom_table_entry(0x32, &len);
         else
-            obj->packed = (const void *)rom_table_entry(0x33, &len);
+            obj->packed = rom_table_entry(0x33, &len);
         CpuCopy32(obj->packed, (void *)BG_PLTT_BUF, len);
         gSys.bgPalDirty = 0xFFFF;
         REG_BUF_BG0VOFS = REG_BUF_BG1HOFS = 0;

@@ -11,7 +11,7 @@ struct BattleScript;
 
 /* Scene task: its setup, per-frame update, object ticking and move-node commands. */
 
-struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, u8 *data);
+struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, const u8 *tag);
 void free_task_state(struct BattleScript *script, u32 kind);
 void task_update(struct BattleScript *script);
 void task_slot_write(struct BattleScript *script, u8 slot, u32 pc);

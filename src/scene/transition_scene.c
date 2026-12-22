@@ -543,7 +543,7 @@ static inline void transition_phaz_create(struct TransStep **slot)
    display shadows, unpacks its tiles into VRAM, loads the palette with every channel doubled, keeps
    a shifted copy of the first 64 colours, creates its camera, score sprites, hblank line table and
    phase object, and fills the hblank lines. */
-struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, u8 *data)
+struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const u8 *tag)
 {
     const u8 *src;
     void *buf;
@@ -552,7 +552,7 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, u8 *d
     s32 k;
     s32 zero;
 
-    task_insert(&game->task, kind, data);
+    task_insert(&game->task, kind, tag);
     game->task.vtable = gClassE420;
     obj_clear_tile_ptrs(&game->tileBufs[0]);
     obj_clear_tile_ptrs(&game->tileBufs[1]);
@@ -4541,9 +4541,9 @@ void game_dma3_scroll(struct TransScene *scene)
 
 /* Inserts a transition child task at priority kind and sets its class to gClassE430 (the scene's child
  * task class). Returns obj. */
-struct Task *init_vt_08cde430(struct Task *task, u8 kind, u8 *data)
+struct Task *init_vt_08cde430(struct Task *task, u8 kind, const u8 *tag)
 {
-    task_insert(task, kind, data);
+    task_insert(task, kind, tag);
     task->vtable = gClassE430;
     return task;
 }

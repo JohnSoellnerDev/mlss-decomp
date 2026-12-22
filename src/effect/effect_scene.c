@@ -271,7 +271,7 @@ extern u32 gEffectStateClass[];
 extern u32 gUnknownEffectStateTable[];
 extern u32 gFrameUpdateClass[];
 extern u32 gHeapTagListB[];
-extern u32 gHeapTagOtkdB[];
+extern const u8 gHeapTagOtkdB[];
 extern u32 gHeapTagMt7p[];
 extern u32 gClassE980[];
 extern struct EffectWorld *gEffectWorld;
@@ -765,14 +765,14 @@ void effect_release_cls980(struct EffectObj *obj, u32 kind)
 /* Constructor for an effect object: links it into the task list with gClassE980, allocates a 0x1C-byte
  * child linked both ways to it (class gFrameUpdateClass), gives it an 8-byte block at unk20, clears its
  * counters, and fades the screen to black (BLDCNT and BLDY). */
-struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
+struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, const u8 *tag)
 {
     struct EffectObj *child;
 
-    task_insert((struct Task *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, tag);
     obj->unk18 = (s32)gClassE980;
-    child = heap_alloc2(0x1c, 1, (const u8 *)gHeapTagOtkdB, 0);
-    task_insert((struct Task *)child, 8, (u8 *)gHeapTagOtkdB);
+    child = heap_alloc2(0x1c, 1, gHeapTagOtkdB, 0);
+    task_insert((struct Task *)child, 8, gHeapTagOtkdB);
     child->unk18 = (s32)gFrameUpdateClass;
     obj->unk1C = (s32)child;
     child->unk14 = (s32)obj;
@@ -839,9 +839,9 @@ u32 pos_in_view_box(struct EffectObj *obj, struct EffectObj *other)
 
 /* Adds a task of the given kind with its data to an effect object, sets the object's class word (unk18) to
  * the frame-update class, and returns the object. */
-void *obj_add_task(struct EffectObj *obj, u8 kind, void *data)
+void *obj_add_task(struct EffectObj *obj, u8 kind, const u8 *tag)
 {
-    task_insert((struct Task *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, tag);
     obj->unk18 = (s32)gFrameUpdateClass;
     return obj;
 }

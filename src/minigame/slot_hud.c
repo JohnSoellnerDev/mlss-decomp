@@ -804,9 +804,9 @@ void obj_set_ec60_remove(struct MiniDrawTask *drawTask, u32 kind)
 }
 
 /* Makes the draw task. */
-struct MiniDrawTask *init_vt_08cdec60(struct MiniDrawTask *drawTask, u8 kind, u8 *data)
+struct MiniDrawTask *init_vt_08cdec60(struct MiniDrawTask *drawTask, u8 kind, const u8 *tag)
 {
-    task_insert(&drawTask->task, kind, data);
+    task_insert(&drawTask->task, kind, tag);
     drawTask->task.vtable = gClassTask;
     drawTask->scrollY = 0;
     drawTask->scrollX = 0;

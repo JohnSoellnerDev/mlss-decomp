@@ -2804,7 +2804,7 @@ void task_wait_poll_flag(struct TaskNode *task)
         slot = &gWorld->battleMap;
         mem = heap_alloc2(0x77C, 0, gMapObjTag, 0);
         mode = gWorld->background;
-        map = create_map_object(mem, 9, (u32)gMapObjTag, mode, 0x10, 0x50, (u32)gWorld->fader);
+        map = create_map_object(mem, 9, gMapObjTag, mode, 0x10, 0x50, (u32)gWorld->fader);
         *slot = map;
         task->fn = task_init_map;
     }
@@ -2842,7 +2842,7 @@ void task_init_map(struct TaskNode *task)
     }
     slot = &gWorld->cur;
     stateMem = heap_alloc2(0x34, 0, gMapTableTag, 0);
-    *slot = owner_init_state(stateMem, 7, (u8 *)gMapTableTag);
+    *slot = owner_init_state(stateMem, 7, gMapTableTag);
     set_flag_2_2((struct Task *)gWorld->cur);
     first = &gTaskPickTable[gWorld->battle];
     gWorld->pickedBattle = first;
@@ -4860,9 +4860,10 @@ void destroy_map_obj(struct BattleMap *obj, u32 kind)
 
 /* Sets up a map object at (x, y) through obj_setup_map_object, points it at the shared map object
  * descriptor, and clears its four 16-bit fields at 0x774..0x77A. */
-struct BattleMap *create_map_object(struct BattleMap *obj, u8 prio, u32 arg, u8 cfg, s16 x, s16 y, u32 ptr)
+struct BattleMap *create_map_object(struct BattleMap *obj, u8 prio, const u8 *tag, u8 cfg, s16 x, s16 y,
+                                    u32 ptr)
 {
-    obj_setup_map_object(obj, prio, (u8 *)arg, cfg, x, y, (void *)ptr);
+    obj_setup_map_object(obj, prio, tag, cfg, x, y, (void *)ptr);
     obj->task.vtable = gMapObjDescriptor;
     obj->targetX = 0;
     obj->cameraX = 0;
@@ -4873,9 +4874,9 @@ struct BattleMap *create_map_object(struct BattleMap *obj, u8 prio, u32 arg, u8 
 
 /* Like create_map_object at (0, 0): sets up a map object, points it at the shared map object
    descriptor and clears its four 16-bit fields at 0x774..0x77A. */
-struct BattleMap *map_object_init_default(struct BattleMap *obj, u8 prio, u32 arg, u8 cfg, u32 ptr)
+struct BattleMap *map_object_init_default(struct BattleMap *obj, u8 prio, const u8 *tag, u8 cfg, u32 ptr)
 {
-    obj_setup_map_object(obj, prio, (u8 *)arg, cfg, 0, 0, (void *)ptr);
+    obj_setup_map_object(obj, prio, tag, cfg, 0, 0, (void *)ptr);
     obj->task.vtable = gMapObjDescriptor;
     obj->targetX = 0;
     obj->cameraX = 0;

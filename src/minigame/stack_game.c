@@ -866,7 +866,7 @@ static inline void copy_lang_tiles(u32 x, u32 y, u32 dstOff)
     map[35] = src[35];
 }
 
-struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, u8 *data)
+struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
 {
     s32 best;
     u32 slots;
@@ -877,7 +877,7 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, u8 *data)
     struct MiniDrawTask *drawTask;
     u16 *reg;
     u16 winPrio;
-    task_insert(&game->task, prio, data);
+    task_insert(&game->task, prio, tag);
     game->task.vtable = gStageClass;
     timer_init_default(&game->timer);
     game->flags = 0;
@@ -1915,9 +1915,9 @@ void obj_remove_ebf0(struct MiniDrawTask *drawTask, u32 flags)
 }
 
 /* Makes the draw task. */
-struct MiniDrawTask *init_vt_08cdebf0(struct MiniDrawTask *drawTask, u8 kind, u8 *data)
+struct MiniDrawTask *init_vt_08cdebf0(struct MiniDrawTask *drawTask, u8 kind, const u8 *tag)
 {
-    task_insert(&drawTask->task, kind, data);
+    task_insert(&drawTask->task, kind, tag);
     drawTask->task.vtable = gPartClass;
     drawTask->scrollY = 0;
     drawTask->scrollX = 0;

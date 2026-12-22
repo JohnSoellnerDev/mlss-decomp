@@ -29,7 +29,7 @@ void start_sub_obj_display(struct PauseMenu *ctx);
 void window_v_shadow_set(void *unused, s16 value, u8 index);
 u16 *draw_bro_levels(struct PauseMenu *screen, u16 *oam);
 void window_irq_callback(void);
-struct PauseMenu *window_child_init(struct PauseMenu *window, u8 kind, u8 *data);
+struct PauseMenu *window_child_init(struct PauseMenu *window, u8 kind, const u8 *tag);
 u16 *draw_decimal_sprites(u32 flags, u32 value, u16 *oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing);
 u8 draw_number_tiles(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width);
 u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value);

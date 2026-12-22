@@ -156,12 +156,12 @@ void menu_obj_step(struct DebugMenu *obj)
             case 1:
                 menu_obj_release(obj);
                 screen = heap_alloc2(0x54, 0, gMenuDescSmall, 0);
-                screen_obj_setup(screen, 8, (u8 *)gMenuDescSmall);
+                screen_obj_setup(screen, 8, gMenuDescSmall);
                 break;
             case 2:
                 menu_obj_release(obj);
                 screen = heap_alloc2(0x164, 0, gMenuDescLarge, 0);
-                open_screen(screen, 8, (u8 *)gMenuDescLarge, 0xFFFF);
+                open_screen(screen, 8, gMenuDescLarge, 0xFFFF);
                 break;
             }
             break;
@@ -228,7 +228,7 @@ void menu_obj_teardown(struct DebugMenu *obj, u32 kind)
 
 /* Sets up a menu object as task `kind` with the menu vtable and cursor at 0, then creates its
    sprite child (task kind 8, vtable gClassDd28, parent = obj) and its fade child (menu_obj_init). */
-struct DebugMenu *menu_obj_init_sprite_fade(struct DebugMenu *obj, u8 kind, const void *tag)
+struct DebugMenu *menu_obj_init_sprite_fade(struct DebugMenu *obj, u8 kind, const u8 *tag)
 {
     struct Task *view;
 
@@ -248,7 +248,7 @@ struct DebugMenu *menu_obj_init_sprite_fade(struct DebugMenu *obj, u8 kind, cons
 
 /* Inserts obj as task `kind` with the sprite class vtable (gClassDd28) and returns it. Unlike
  * menu_obj_init_sprite_fade, it creates no sprite or fade children. */
-struct Task *menu_obj_insert_sprite_class(struct Task *obj, u8 kind, const void *tag)
+struct Task *menu_obj_insert_sprite_class(struct Task *obj, u8 kind, const u8 *tag)
 {
     task_insert(obj, kind, tag);
     obj->vtable = gClassDd28;
@@ -1249,13 +1249,13 @@ void menu_obj_free(struct PaletteFader *menu, u32 taskKind)
  * object) and its sprite (record 4, placed at 0x50,0x78, bit 3 cleared and bit 1 set in its attribute
  * byte), copies the screen's background tiles and palette into VRAM and sets the BG control
  * registers. Returns obj. */
-struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, u8 *arg)
+struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, const u8 *tag)
 {
     struct PalTestToggle *child;
     void *menu;
     struct Sprite *sprite;
 
-    task_insert(&obj->task, prio, arg);
+    task_insert(&obj->task, prio, tag);
     obj->task.vtable = gScreenObjClass;
     obj->loaded = 0;
     obj->cursor = 0;
@@ -1407,9 +1407,9 @@ void screen_obj_release(struct PalTestScreen *obj, u32 kind)
 
 /* Sets up a screen's child object: inserts its task (kind, data), points its class at
  * gScreenChildClass and clears unk1C. Returns obj. */
-struct PalTestToggle *screen_child_init(struct PalTestToggle *obj, u8 kind, u8 *data)
+struct PalTestToggle *screen_child_init(struct PalTestToggle *obj, u8 kind, const u8 *tag)
 {
-    task_insert(&obj->task, kind, data);
+    task_insert(&obj->task, kind, tag);
     obj->task.vtable = gScreenChildClass;
     obj->on = 0;
     return obj;

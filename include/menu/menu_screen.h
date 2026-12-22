@@ -17,13 +17,13 @@ void obj_view_frame(struct Task *task);
 u8 menu_sub_is_running(struct ShopMenu *menu);
 void menu_sub_fade_out(struct ShopMenu *obj);
 void menu_sub_reset_fade(struct ShopMenu *menu);
-void *init_menu_sub_view(void *sub, u8 prio, u8 *data);
+void *init_menu_sub_view(void *sub, u8 prio, const u8 *tag);
 void menu_screen_open(u32 buying, u32 shop);
-struct Credits *status_obj_init(struct Credits *obj, u8 kind, u8 *data);
+struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag);
 void status_obj_step_0a54(struct Credits *obj);
 void gauge_oam_fill(struct Task *task);
 void status_hblank_scroll_irq(void);
 void destroy_status_obj(struct Credits *obj, u32 taskKind);
-struct Task *init_status_child(struct Task *obj, u8 slot, u8 *data);
+struct Task *init_status_child(struct Task *obj, u8 slot, const u8 *tag);
 
 #endif /* GUARD_MENU_MENU_SCREEN_H */

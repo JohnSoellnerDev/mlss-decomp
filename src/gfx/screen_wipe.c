@@ -44,10 +44,10 @@ extern const u8 gHeapTagKindSpriteBuf[];
  * without vertices, and 16-17 a polygon from the callback in releaseArg (called with -1 for
  * its vertex count). If the window buffer can't be had, the task is released at once.
  */
-struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *taskData, u8 kind, u16 duration,
+struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8 *tag, u8 kind, u16 duration,
                                     u32 releaseArg, u32 window, u32 windowArg, void (*release)(u32 arg))
 {
-    task_insert(&obj->task, taskKind, taskData);
+    task_insert(&obj->task, taskKind, tag);
     obj->task.vtable = gShapeTaskClass;
     if ((u8)start_window_buffer(window, windowArg) == 0)
     {

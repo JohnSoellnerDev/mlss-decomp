@@ -986,18 +986,18 @@ void entry_update_task_remove(struct TaskObj *obj, u32 kind)
 }
 
 /* Inserts obj as a task of the given kind, then sets its class to the entry update task class. */
-struct TaskObj *entry_update_task_insert(struct TaskObj *obj, u8 kind, u8 *data)
+struct TaskObj *entry_update_task_insert(struct TaskObj *obj, u8 kind, const u8 *tag)
 {
-    task_insert(&obj->task, kind, data);
+    task_insert(&obj->task, kind, tag);
     obj->task.vtable = gEntryUpdateTaskClass;
     return obj;
 }
 
 /* Puts obj into the task list at kind and gives it the object-update OAM task class, so its callbacks
    run as the OAM update task. */
-struct TaskObj *obj_update_oam_task_insert(struct TaskObj *obj, u8 kind, u8 *data)
+struct TaskObj *obj_update_oam_task_insert(struct TaskObj *obj, u8 kind, const u8 *tag)
 {
-    task_insert(&obj->task, kind, data);
+    task_insert(&obj->task, kind, tag);
     obj->task.vtable = gObjUpdateOamTaskClass;
     return obj;
 }

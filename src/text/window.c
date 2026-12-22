@@ -66,7 +66,7 @@ extern u16 gWindowSizeTable[];
 
 /* Sets up the map screen task: blanks the display, looks up the map layout and marker
    position for this id, then creates its sub-task, the screen fader and the map object. */
-struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData, u16 id)
+struct MapWindow *window_create(struct MapWindow *window, u8 kind, const u8 *tag, u16 id)
 {
     u16 *entry;
     struct Task *block;
@@ -74,7 +74,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
     struct FieldMap *map;
     struct Sys *sys;
 
-    task_insert(&window->task, kind, taskData);
+    task_insert(&window->task, kind, tag);
     window->task.vtable = gWindowStateClass;
     REG_BUF_DISPCNT = 0; /* display control: everything off */
     sys = &gSys;
@@ -495,9 +495,9 @@ void window_sub_block_remove(struct Task *block, u32 kind)
 }
 
 /* Makes the map screen's sub-task. */
-void *window_sub_block_init(void *obj, u8 kind, u8 *data)
+void *window_sub_block_init(void *obj, u8 kind, const u8 *tag)
 {
-    task_insert(obj, kind, data);
+    task_insert(obj, kind, tag);
     *(u32 *)(obj + 0x18) = (u32)gWindowSubBlockClass;
     return obj;
 }
@@ -628,7 +628,7 @@ void window_anim_step(struct WindowAnim *win)
 }
 
 /* Opens the options menu, or only its language window (mode 1: the game starts for the first time). */
-struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32 mode)
+struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *tag, u32 mode)
 {
     struct Task *child;
     u8 *buf;
@@ -1152,7 +1152,7 @@ void textbox_task_step(struct OptionsMenu *menu)
                 REG_BUF_BLDCNT = BLDCNT_TGT1_OBJ;
                 task_remove(&menu->task, 3);
             }
-            scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 3);
+            scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 3);
             return;
         }
         window_anim_step(&menu->window);
@@ -1180,7 +1180,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             REG_BUF_BLDCNT = BLDCNT_TGT1_OBJ;
             task_remove(&menu->task, 3);
         }
-        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 0);
+        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 0);
         return;
     }
     update_obj_list();
@@ -1515,7 +1515,7 @@ void textbox_emit_oam(struct Task *task)
 }
 
 /* Opens the format screen and draws its five pages. */
-struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8 *data)
+struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, const u8 *tag)
 {
     u8 *track;
     s32 rowAdd;
@@ -1536,7 +1536,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8
     u16 tile;
     s32 row;
     s32 x;
-    task_insert(&screen->task, prio, data);
+    task_insert(&screen->task, prio, tag);
     screen->task.vtable = gTaskDescrTextbox;
     p = &REG_BUF_BLDCNT;
     *p = 0xBF;
@@ -2031,7 +2031,7 @@ void textbox_update(struct NoticeScreen *screen)
             REG_BUF_BLDCNT = 0;
             task_remove(&screen->task, 3);
         }
-        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 2);
+        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 2);
         break;
     }
     }
@@ -2135,17 +2135,17 @@ void textbox_free_disable_link(struct OptionsMenu *menu, u32 taskKind)
 }
 
 /* Makes the format screen's task that writes the sprites. */
-struct Task *task_descr_box_init(struct Task *obj, u8 prio, u8 *data)
+struct Task *task_descr_box_init(struct Task *obj, u8 prio, const u8 *tag)
 {
-    task_insert(obj, prio, data);
+    task_insert(obj, prio, tag);
     obj->vtable = gTaskDescrBox;
     return obj;
 }
 
 /* Makes the options menu's task that writes the sprites. */
-struct Task *desc_child_init(struct Task *obj, u8 prio, u8 *data)
+struct Task *desc_child_init(struct Task *obj, u8 prio, const u8 *tag)
 {
-    task_insert(obj, prio, data);
+    task_insert(obj, prio, tag);
     obj->vtable = gDescChild;
     return obj;
 }

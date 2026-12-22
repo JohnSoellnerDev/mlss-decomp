@@ -142,7 +142,7 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1);
 void owner_obj_free_bufs_4_c(struct SpinModel *model, u32 flags);
 void spin_cell_grid(struct CellObj *obj);
 void reset_obj_hook(struct CellObj *obj, u32 kind);
-struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, u8 *data, u32 unk22arg, u32 unk24arg);
+struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, const u8 *tag, u32 unk22arg, u32 unk24arg);
 void bg2_setup_text_layer(s32 n);
 struct TaskNode *zoom_spin_start(s32 n);
 void copy_scroll_and_start_dma(void);

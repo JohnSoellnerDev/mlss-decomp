@@ -30,14 +30,14 @@ extern const u8 gOwnerStateTag[];
 
 /* Sets up a battle script task (the counterpart of free_task_state): puts it into the task list with a
  * cleared state and makes the scripts read their commands with the battle's tables. */
-struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, u8 *data)
+struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, const u8 *tag)
 {
     struct BattleScriptState *state;
     u32 size;
     struct TextHolder **text;
     s16 i;
 
-    task_insert(&script->task, prio, data);
+    task_insert(&script->task, prio, tag);
     script->task.vtable = gObjTaskHandler;
     size = sizeof *state;
     state = heap_alloc_raw(1, size, gOwnerStateTag);

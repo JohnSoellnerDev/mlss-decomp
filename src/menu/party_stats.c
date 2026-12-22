@@ -709,9 +709,9 @@ void window_irq_callback(void)
 }
 
 /* Adds a window child to the task list at priority kind, gives it the window child class and returns it. */
-struct PauseMenu *window_child_init(struct PauseMenu *window, u8 kind, u8 *data)
+struct PauseMenu *window_child_init(struct PauseMenu *window, u8 kind, const u8 *tag)
 {
-    task_insert(&window->task, kind, data);
+    task_insert(&window->task, kind, tag);
     window->task.vtable = gWindowChildClass;
     return window;
 }
@@ -1077,7 +1077,7 @@ u16 *draw_markers(u16 *oam, u8 prev, u8 cur)
    HUD context's tile buffer at +0x840. */
 void refresh_hud_tiles(u8 *ctx)
 {
-    void *tiles = (void *)rom_table_entry(gSys.lang + 7, NULL);
+    const void *tiles = rom_table_entry(gSys.lang + 7, NULL);
     unpack_to_block(tiles, ctx + 0x840, 0);
 }
 /* Writes one OAM entry for a sprite at (x, y) and returns the next entry. Nothing is written when the
@@ -1135,11 +1135,11 @@ void create_menu_object(u32 slot, u32 flag)
     if (flag == 0)
     {
         void *window = heap_alloc2(0x260, 0, gPartyMenuObjTag, 0);
-        window_obj_init(window, 8, (u8 *)gPartyMenuObjTag, slot, -2, flag);
+        window_obj_init(window, 8, gPartyMenuObjTag, slot, -2, flag);
     }
     else
     {
         void *menu = heap_alloc2(0x128, 0, gMenuObjTagFlagged, 0);
-        menu_obj_open(menu, 8, (void *)gMenuObjTagFlagged, -2);
+        menu_obj_open(menu, 8, gMenuObjTagFlagged, -2);
     }
 }

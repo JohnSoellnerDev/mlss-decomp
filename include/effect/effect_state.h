@@ -26,7 +26,7 @@ u32 set_state_rect(void *unused0, void *unused1, u32 *args);
 u32 set_state_rect_ext(void *unused0, void *unused1, u32 *args);
 u32 set_state_slot(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *cmds);
 void step_object_effects(struct FieldScript *script);
-struct FieldScript *init_effect_state(struct FieldScript *script, u32 inCharge, u32 kind, u8 *data);
+struct FieldScript *init_effect_state(struct FieldScript *script, u32 inCharge, u32 kind, const u8 *tag);
 void update_object_effects(struct FieldScript *script);
 void show_text_window(u32 unused, u16 y, u8 *text, u16 width);
 void update_effect_slots(struct FieldScript *script);
@@ -46,7 +46,7 @@ void refresh_bg_layer(struct FieldScript *script);
 void teardown_effect_task(struct FieldScript *script, u32 flags);
 void step_status_1f8(struct FieldScript *script);
 void task_slot_release(u8 *slot, u32 flags);
-void *task_slot_attach(u8 *slot, u32 attach, u32 kind, u8 *data);
+void *task_slot_attach(u8 *slot, u32 attach, u32 kind, const u8 *tag);
 /* Sets bit 1 of the script record's flags at 0xA0: a move is running (apply_stage_command finishes it). */
 void set_flag_a0_2(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread, u32 unused);
 u32 dispatch_kind_handler(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
