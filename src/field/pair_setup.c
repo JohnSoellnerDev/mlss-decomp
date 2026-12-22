@@ -48,9 +48,8 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     }
 }
 
-/* Resets the pair object's two sub-objects (subA and subB) to their starting animations, ids, flags and
- * positions, and clears the pair's own state. */
-void reset_sub_pair(struct Room *obj)
+/* The bros get onto their surfboards. */
+void bros_start_surf(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
     obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_SURF;
@@ -72,14 +71,12 @@ void reset_sub_pair(struct Room *obj)
     obj->turnAngle = 0;
     obj->braking = 0;
     obj->frontBro = 2;
-    obj->pairMove = PAIR_MOVE_7;
+    obj->pairMove = PAIR_MOVE_SURF;
     play_sound(0x59, -1);
 }
 
-/* Sets the pair into its shifted-frame pose: updates facing and advances the pair, sets frame 0x12 and state
- * 0xA0 on both sub-parts, sets flag bit 3 on each, moves their frames 0x10/0x11 up to 0x12/0x15 and clears
- * the old slots, then sets the pair's mode bits. */
-void shift_sub_pair_frames(struct Room *obj)
+/* The bros wait on their boards for the start; the buttons are put away. */
+void bros_ready_surf(struct Room *obj)
 {
     u8 *framesB;
 
@@ -98,13 +95,11 @@ void shift_sub_pair_frames(struct Room *obj)
 
     obj->maySwitch = 0;
     obj->frontBro = 2;
-    obj->pairMove = PAIR_MOVE_7;
+    obj->pairMove = PAIR_MOVE_SURF;
 }
 
-/* Sends the pair's first sub toward the target entry its entryIdx picks: both subs get action 0xA8, the first
- * sub moves to that entry's position (whole pixels, speed 0x200), set_bit1_26A takes flag, and inAction is
- * set. */
-void probe_sub_pair_target(struct Room *obj, u8 flag)
+/* The whirlpool they touch pulls the bros in. */
+void bros_surf_into_whirlpool(struct Room *obj, u8 flag)
 {
     struct FieldObj *entry;
 
@@ -116,10 +111,8 @@ void probe_sub_pair_target(struct Room *obj, u8 flag)
     obj->inAction = 1;
 }
 
-/* Resets a pair of sub-parts (subA and subB) for a new start: clears their frame and state
-   flags, sets their speed and parked positions, and gives them their object ids before the pair
-   is anchored to obj again (follow_anchor). */
-void clear_sub_pair(struct Room *obj)
+/* The bros get off their boards and walk again. */
+void bros_end_surf(struct Room *obj)
 {
     struct FieldObj *partA;
     u8 *frameA;
@@ -161,7 +154,8 @@ extern u16 gCellSpeedKeyTable[];
 extern u16 gCellPatternByKey[];
 u8 try_engage_pair(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
 
-void pair_state_a1_b2_step(struct Room *obj)
+/* One frame of surfing (BRO_SURF and on). */
+void bros_step_surf(struct Room *obj)
 {
     s32 i;
     s32 saved18;
@@ -436,7 +430,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                 while (*p != obj->room)
                     p += 8;
                 *(u8 **)((u8 *)obj + 0xE4) = (u8 *)p + 4;
-                clear_sub_pair(obj);
+                bros_end_surf(obj);
                 set_object_mode(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
                 obj->subA->u.bro.busy = 1;
                 obj->subB->u.bro.busy = 1;
@@ -550,7 +544,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                 if (obj_move_running(obj->subB))
                     break;
                 obj_end_move(obj->subB);
-                clear_sub_pair(obj);
+                bros_end_surf(obj);
                 return;
 
             case BRO_SURF_STOP:

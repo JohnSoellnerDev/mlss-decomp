@@ -125,7 +125,7 @@ void scene_obj_update(struct Room *obj)
         update_link_slot();
         obj_sequence_step(obj);
         if (!obj->subA->u.bro.joined && obj_test_mode(obj, 6))
-            advance_pair_frames(obj, 3);
+            bros_reset_buttons(obj, 3);
         if (obj->changingPlaces || obj->resumesPairMove)
             break;
         entity_update_obj_update_stage(obj, (u32)obj->keys);
@@ -148,21 +148,21 @@ void scene_obj_update(struct Room *obj)
             if (obj->subB->index == 0)
             {
                 obj->resumesPairMove = 1;
-                pair_ab_jump_start(obj);
+                bros_start_resize(obj);
             }
             break;
         case PAIR_MOVE_UNDERGROUND:
             if (obj->subB->index == 1)
             {
                 obj->resumesPairMove = 1;
-                pair_sub_jump_state_3e(obj, obj->subB);
+                bro_dig_out(obj, obj->subB);
             }
             break;
         case PAIR_MOVE_BARREL:
             if (obj->subB->index == 1)
             {
                 obj->resumesPairMove = 1;
-                pair_part_start_move(obj, obj->subB);
+                bro_break_barrel(obj, obj->subB);
                 obj->subA->u.bro.busy = 1;
             }
             break;
@@ -236,7 +236,7 @@ void scene_obj_update(struct Room *obj)
         {
         case ROOM_CHANGE_ROOM:
         case ROOM_CHANGE_ROOM_8:
-            if (obj->pairMove == PAIR_MOVE_7 && obj->phase != ROOM_CHANGE_ROOM_8)
+            if (obj->pairMove == PAIR_MOVE_SURF && obj->phase != ROOM_CHANGE_ROOM_8)
             {
                 obj->exitDir = obj->subA->dir;
                 obj->exitHeading = obj->subA->heading;
@@ -317,7 +317,7 @@ void scene_obj_update(struct Room *obj)
     case ROOM_BATTLE:
         if (obj->fadedOut)
             break;
-        update_obj_pair_anim(obj);
+        room_step_battle_transition(obj);
         if (obj_flag_291_bit0(obj))
             break;
         obj->fadedOut = 1;
@@ -420,17 +420,17 @@ void scene_obj_update(struct Room *obj)
             }
         }
         if (obj->changingPlaces)
-            refresh_sub_pair_lists(obj);
+            bros_step_change_places(obj);
         if (!obj->battleScrolling)
         {
             if (obj->inTransition)
-                step_sub_pair(obj);
+                bros_step_battle_start(obj);
             else if (obj->subA->u.bro.joined)
-                obj_pair_tick(obj);
+                bros_update(obj);
             else
                 pair_frame_update(obj);
         }
-        update_sub_pair_layers(obj);
+        bros_check_buttons(obj);
         bro_select_pose(obj->subA, obj->pairMove);
         bro_select_pose(obj->subB, obj->pairMove);
         if (obj->enemyCount != 0)

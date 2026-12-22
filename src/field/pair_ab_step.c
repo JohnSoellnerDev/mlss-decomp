@@ -38,7 +38,7 @@ extern s8 gPairZoomStepTable[];
 /* the partner's zoom steps while the mover is lifted (17 entries at 0x083A0E89) */
 #define ZOOM_STEPS (gPairZoomStepTable + 1)
 
-/* Facing, slot shift and animation step for A at the start of a pair state. */
+/* The same for the one in front alone. */
 static inline void pair_start_anim(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
@@ -46,14 +46,8 @@ static inline void pair_start_anim(struct Room *obj)
     advance_anim_frame(obj, obj->subA, 0, 0);
 }
 
-/*
- * A and B start state 0x59, or 0x5C when the pair action is 2 (then the other part's helper sprite
- * is unlinked when it still shows kind 0x54). When A belongs to group 0, A stays and B jumps (and
- * the pair takes its facing and animation step first), otherwise B stays and A jumps. The jumping
- * part takes object id 0x103F, turns half around in group 1 and jumps 16 pixels; both frame bytes
- * become 0x0B, +0x272 gets the step delay and the pair action becomes 2.
- */
-void pair_ab_jump_start(struct Room *obj)
+/* Luigi shrinks Mario with the hammer, or a mini Mario grows again. */
+void bros_start_resize(struct Room *obj)
 {
     struct FieldObj *other;
     struct FieldObj *mover;
@@ -103,13 +97,8 @@ void pair_ab_jump_start(struct Room *obj)
     play_sound(0x3C, -1);
 }
 
-/*
- * A and B start state 0x65 (B jumps over to A): the pair keeps B's pixel spot, B's position is
- * rounded down to whole pixels and saved; when B is within 4 pixels of A on both axes it snaps to
- * A's spot. B then jumps 0x30 pixels plus the height A stands above it (at most the overlap of their
- * tops when their layer bits meet) and moves onto A's spot in MOVE_BY_FRAMES.
- */
-void pair_b_jump_to_a_65(struct Room *obj)
+/* Luigi jumps to mini Mario to pick him up. */
+void bros_start_mini_jump(struct Room *obj)
 {
     s32 limit;
     s32 aTop;
@@ -148,17 +137,8 @@ void pair_b_jump_to_a_65(struct Room *obj)
     play_sound(0x2B, -1);
 }
 
-/*
- * Pair states 0x59 to 0x6A of B. Above 100 (0x65 to 0x6A, B jumps onto A): both parts move and run
- * their method 0x68; 0x65 starts the jump or lands B on A (0x68), 0x68 drops B onto A's spot, 0x66
- * and 0x69 count up once the target is reached, and 0x67/0x6A put B back where it was if it sank
- * below A and return both parts to state 0. The lower states (0x59 to 0x60) run with the part of
- * group 0 staying (partner) and the other one moving (mover): 0x59/0x5A load the throw animation and
- * start the throw, 0x5B lands it, 0x5C to 0x5F zoom the partner's sprite and lift the mover, 0x60
- * lands it; 0x61 to 0x64 go to pair_b_state_4d_64_step. The pair's delay +0x272 ends 0x59/0x5A
- * (slot 0) and 0x5C to 0x5F (slot 0xD6).
- */
-void pair_ab_step_59_6a(struct Room *obj)
+/* One frame of shrinking, growing and the jump to mini Mario (BRO_SHRINK and on). */
+void bros_step_mini(struct Room *obj)
 {
     struct BroSlot *fm;
 
@@ -191,7 +171,7 @@ void pair_ab_step_59_6a(struct Room *obj)
         {
             struct FieldObj **slotA = &obj->subA;
 
-            pair_call_entry_routine(obj, *slotA);
+            bro_resolve_contacts(obj, *slotA);
             obj_check_move_end(*slotA);
             OBJ_CALL(*slotA, stepTowardGoal);
             update_linked_pos(*slotA, obj->entries, 0, 0);
@@ -201,7 +181,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             struct FieldObj **slotB = &obj->subB;
 
             obj_check_move_end(*slotB);
-            pair_call_entry_routine(obj, *slotB);
+            bro_resolve_contacts(obj, *slotB);
             OBJ_CALL(*slotB, stepTowardGoal);
             update_linked_pos(*slotB, obj->entries, 0, 0);
 
@@ -331,7 +311,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                 pair_turn_and_sample(obj, 0);
                 obj->inAction = 0;
                 if (obj->fastMoves)
-                    pair_ab_jump_start(obj);
+                    bros_start_resize(obj);
                 break;
             }
             }
@@ -353,7 +333,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             partner = obj->subB;
             mover = obj->subA;
         }
-        pair_call_entry_routine(obj, partner);
+        bro_resolve_contacts(obj, partner);
         state = mover->action;
         if (state == BRO_GROW_STRETCH)
         {
@@ -368,7 +348,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             if (!obj->noCombos && mover->posZ + mover->zOffset < partner->posZ + partner->zOffset)
                 mover->zOffset = partner->posZ + partner->zOffset - mover->posZ;
         }
-        pair_call_entry_routine(obj, mover);
+        bro_resolve_contacts(obj, mover);
 
         switch (obj->subB->action)
         {
@@ -603,7 +583,7 @@ void pair_ab_step_59_6a(struct Room *obj)
         case BRO_MINI_HAND_THROW:
         case BRO_MINI_HAND_FLAME:
         case BRO_MINI_HAND_BACK:
-            pair_b_state_4d_64_step(obj);
+            bros_step_hand_no_effect(obj);
             break;
         }
         if (obj->subB->action >= BRO_SHRINK_SWING && obj->subB->action <= BRO_SHRINK_PAUSE)

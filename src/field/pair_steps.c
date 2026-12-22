@@ -32,10 +32,9 @@
 
 struct FieldObj;
 
-/* Per-frame update of the hero pair: the other entries (2 and up) and then the two heroes
- * (entries 0 and 1) get a chance to ride a platform, then the step for hero A's current
- * action (subA->frames[0]) runs, and the contacts of both heroes are updated. */
-void obj_pair_tick(struct Room *obj)
+/* One frame of the bros while they do something together: the step of what they do, then what they touch,
+ * stand on and look like. */
+void bros_update(struct Room *obj)
 {
     s32 i;
 
@@ -54,44 +53,44 @@ void obj_pair_tick(struct Room *obj)
             switch (obj->subA->u.bro.slot->actionSet)
             {
             case ACTIONS_HIGH_JUMP:
-                pair_b_state_10_1c(obj);
+                bros_step_high_jump(obj);
                 break;
             case ACTIONS_SPIN_JUMP:
-                pair_frame4_step(obj);
+                bros_step_spin_jump(obj);
                 break;
             case ACTIONS_WATER:
-                pair_state_2e_3a(obj);
+                bros_step_water(obj);
                 break;
             case ACTIONS_UNDERGROUND:
             case ACTIONS_UNDERGROUND_TALK:
-                pair_state_step(obj);
+                bros_step_bury(obj);
                 break;
             case ACTIONS_BARREL:
-                pair_state_a_49_4c(obj);
+                bros_step_barrel(obj);
                 break;
             case ACTIONS_BARREL_RIDE:
-                pair_b_state_step(obj);
+                bros_step_barrel_ride(obj);
                 break;
             case ACTIONS_MINI:
-                pair_ab_step_59_6a(obj);
+                bros_step_mini(obj);
                 break;
             case ACTIONS_DASH:
-                pair_state_6c_76_step(obj);
+                bros_step_dash(obj);
                 break;
             case ACTIONS_SYNC:
-                pair_state_7a_7f(obj);
+                bros_step_sync(obj);
                 break;
             case ACTIONS_SQUASH_LUIGI:
             case ACTIONS_SQUASH_MARIO:
-                pair_b_state_80_8f(obj);
+                bros_step_squash(obj);
                 break;
             case ACTIONS_BURN_LUIGI:
             case ACTIONS_ZAP_MARIO:
-                pair_b_state_90_9f_step(obj);
+                bros_step_burn(obj);
                 break;
             case ACTIONS_SURF_READY:
             case ACTIONS_SURF:
-                pair_state_a1_b2_step(obj);
+                bros_step_surf(obj);
                 break;
             }
         }
@@ -108,14 +107,10 @@ void obj_pair_tick(struct Room *obj)
     }
 }
 
-/* Step of the bros pair for one action (pairMove). It marks the pair (fastMoves) and both bros (busy) as
- * busy, then:
- * - phase 1, while action 2 runs: unless subB's state is above 100, snaps subB onto subA when
- * `snapStuck` is set and subB is stuck in a wall or another object, then calls pair_ab_jump_start;
- * - any other phase, once subA's frame number is above 2 and the action isn't 2: runs the action
- * (1: subA's state 3A, 3: snap subB as above and restart the bros' states, 4: subA's step,
- * 5/6: stop the action's sounds). */
-void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
+/* Ends what the bros do together and has them stand up normally. Phase 0 does it for every technique, phase
+ * 1 only for mini Mario. With `unstick` the one behind is put onto the other's spot if he is stuck in
+ * something there. */
+void bros_end_pair_move(struct Room *pair, u32 phase, u32 snapStuck)
 {
     if (phase == 1)
     {
@@ -137,7 +132,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
             pair->subB->prev.posZ = pair->subA->prev.posZ;
             pair->subB->prev.zOffset = pair->subA->prev.zOffset;
         }
-        pair_ab_jump_start(pair);
+        bros_start_resize(pair);
         return;
     }
     if (pair->pairMove == PAIR_MOVE_MINI)
@@ -154,7 +149,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
         break;
     case PAIR_MOVE_WATER:
         if (!pair->subA->u.bro.joined)
-            pair_sub_state_3a(pair, pair->subA);
+            bro_start_spit_out(pair, pair->subA);
         break;
     case PAIR_MOVE_UNDERGROUND:
         if (snapStuck != 0 && overlaps_entry_lists(pair, pair->subB))
@@ -171,7 +166,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
         if (!((pair->entries[1]->action >= BRO_BURIED_JUMP_ON_UP &&
                pair->entries[1]->action <= BRO_BURIED_JUMP_OFF_DOWN) ||
               (pair->entries[1]->action >= BRO_BURY_SWING && pair->entries[1]->action <= BRO_BURY_BACK)))
-            pair_sub_jump_state_3e(pair, pair->entries[1]);
+            bro_dig_out(pair, pair->entries[1]);
         if (pair->entries[0]->active)
         {
             if (pair->entries[0]->action >= BRO_HAMMER_SWING &&
@@ -186,13 +181,13 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
         if (pair->subA->action < BRO_BARREL_SWING || pair->subA->action > BRO_BARREL_BACK)
         {
             if (pair->subA->u.bro.slot->actionSet == ACTIONS_BARREL_RIDE)
-                pair_b_hop_off_a_56(pair);
+                bros_start_barrel_dismount(pair);
             else
-                pair_part_start_move(pair, pair->entries[1]);
+                bro_break_barrel(pair, pair->entries[1]);
         }
         break;
-    case PAIR_MOVE_5:
-    case PAIR_MOVE_6:
+    case PAIR_MOVE_DASH:
+    case PAIR_MOVE_SYNC:
         sound_stop_song(0x157);
         sound_stop_song(0x87);
         sound_stop_song(0xDB);
@@ -205,10 +200,9 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
 extern const s16 gProbeOffsets083a1288[];
 extern const u8 gFrameMaskTable[];
 
-/* Works out what the bro behind cannot do now, from how he stands to the one in front and from the map
- * cells below that one, and blocks the buttons of both whose action needs it. A button that has just been
- * blocked gets its grey icon. */
-void update_sub_pair_layers(struct Room *obj)
+/* Works out what the bros cannot do now, from where the one behind stands and from the tiles there, and
+ * blocks the buttons for it. A button that has just been blocked or freed gets its icon redrawn. */
+void bros_check_buttons(struct Room *obj)
 {
     s32 probeLevelA;
     s32 probeLevelB;
@@ -338,10 +332,9 @@ void update_sub_pair_layers(struct Room *obj)
     }
 }
 
-/* Lets sub scan its contacts with the tail of the pair's entry list, entries[start..] (entryCount - start of
- * them), for up to two start indices. The first is charStart when it's set and sub leads, else boardStart;
- * the second is the first set one of barrelStart, rockStart and blockStart. A start of 0 means no call. */
-void pair_call_entry_routine(struct Room *obj, struct FieldObj *sub)
+/* Lets a bro run into the characters and blocks of the room: the entries from charStart (only the leading
+ * one) and those from boardStart on. */
+void bro_resolve_contacts(struct Room *obj, struct FieldObj *sub)
 {
     s32 start;
     u8 *index;
@@ -386,7 +379,8 @@ void pair_call_entry_routine(struct Room *obj, struct FieldObj *sub)
     }
 }
 
-/* Common start of the pair state starts: facing, slots, animation. */
+/* What every technique starts with: the bro behind looks the way the other does, both lose their buttons for
+ * the time. */
 static inline void pair_start_begin(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
@@ -395,10 +389,8 @@ static inline void pair_start_begin(struct Room *obj)
     obj->orderSwitched = 0;
 }
 
-// Pair state 0x10: B jumps onto A. B's position is snapped to whole pixels (or onto A
-// when within 4 pixels), both enter state 0x10, and B starts a jump to A's position high
-// enough to clear the difference in height.
-void pair_start_state_10(struct Room *obj)
+/* High jump: Mario jumps onto Luigi, who throws him up. */
+void bros_start_high_jump(struct Room *obj)
 {
     s32 maxHeight;
     s32 jumpHeight;
@@ -459,7 +451,8 @@ static inline void pair_start_anim(struct Room *obj)
 
 extern const s8 gHopCurveHeights[];
 
-void pair_b_state_10_1c(struct Room *obj)
+/* One frame of the high jump (BRO_HIGH_JUMP and on). */
+void bros_step_high_jump(struct Room *obj)
 {
     s32 h;
     u16 frames;
@@ -502,7 +495,7 @@ void pair_b_state_10_1c(struct Room *obj)
         child_forward_obj_step_motion(obj->subA, obj->entries);
         break;
     }
-    pair_call_entry_routine(obj, obj->subA);
+    bro_resolve_contacts(obj, obj->subA);
     obj_check_move_end(obj->subA);
     OBJ_CALL(obj->subA, stepTowardGoal);
     update_linked_pos(obj->subA, obj->entries, 0, 0);
@@ -519,7 +512,7 @@ void pair_b_state_10_1c(struct Room *obj)
     }
     else
     {
-        pair_call_entry_routine(obj, obj->subB);
+        bro_resolve_contacts(obj, obj->subB);
         obj_check_move_end(obj->subB);
         OBJ_CALL(obj->subB, stepTowardGoal);
         update_linked_pos(obj->subB, obj->entries, 0, 0);
@@ -747,12 +740,8 @@ void pair_b_state_10_1c(struct Room *obj)
     }
 }
 
-/*
- * A and B start state 0x2E (B jumps onto A): the pair keeps B's pixel spot, B jumps 32 pixels plus the height
- * A stands above it, landing on A's spot in MOVE_BY_FRAMES (10 frames, 16 when slow), and both sprites (and
- * the subs) take the pair's animSpeed.
- */
-void pair_start_state_2e(struct Room *obj)
+/* Luigi jumps onto Mario to press the water out of him. */
+void bros_start_spray(struct Room *obj)
 {
     pair_start_begin(obj);
     obj->pixX = obj->subB->posX / 0x100;
@@ -781,12 +770,8 @@ void pair_start_state_2e(struct Room *obj)
     play_sound(0x2B, -1);
 }
 
-/*
- * A and B start state 0x37 (pair mode 4, B's entry 1): B gets object id 0x103F and jumps 16 pixels
- * (PAIR_JUMP_GRAVITY, halved under water), both sprites (and the subs) take the pair's animSpeed, B's sprite
- * mode becomes 1 and slot 0x3C is set.
- */
-void pair_start_state_37(struct Room *obj)
+/* Luigi hits Mario with the hammer so that he spits the water out. */
+void bros_start_spit(struct Room *obj)
 {
     pair_start_anim(obj);
     obj->subB->shadowOnGround = 1;
@@ -816,12 +801,8 @@ void pair_start_state_37(struct Room *obj)
     play_sound(0x3C, -1);
 }
 
-/*
- * A and B start state 0x3A: both get sprite mode 4, B object id 0x1041 and A 0x1030, both sprites (and the
- * subs) take the pair's animSpeed, A is set up from slot 0's table, timer26E is set to 70 and slot 0x56 is
- * set.
- */
-void pair_start_state_3a(struct Room *obj)
+/* Mario spits everything out because he has had enough, or because something else begins. */
+void bros_start_spit_out(struct Room *obj)
 {
     pair_start_anim(obj);
     obj->subB->action = obj->subA->action = BRO_SPIT_ALL;
@@ -850,12 +831,8 @@ void pair_start_state_3a(struct Room *obj)
     play_sound(0x56, -1);
 }
 
-/*
- * One brother (sub) starts state 0x3A on his own, like pair_start_state_3a does for both: sprite mode 4 and
- * object id 0x1030, he and his sprite take the pair's animSpeed, A is set up from slot 0's table, counter is
- * set to 70 and sound 0x56 plays (play_sound queues it).
- */
-void pair_sub_state_3a(struct Room *pair, struct FieldObj *sub)
+/* The same for one bro on his own. */
+void bro_start_spit_out(struct Room *pair, struct FieldObj *sub)
 {
     update_pair_facing(pair, 1, 1);
     sub->action = BRO_SPIT_ALL;
@@ -870,9 +847,9 @@ void pair_sub_state_3a(struct Room *pair, struct FieldObj *sub)
     play_sound(0x56, -1);
 }
 
-/* Kind of the pair's first active slot (flag 0x40 of its first byte), from the slot's kind bits 3-5:
- * 0x10 gives 2, 0x18 gives 3, anything else 4. With no active slot, 1 if the pair's action is 4, else 0. */
-u32 pair_slot_kind(struct Room *pair)
+/* For the scripts: what comes out of the bros' shot now. 0 nothing, 1 only the action runs, 2-4 by the kind
+ * of the first shot that flies. */
+u32 bros_shot_state(struct Room *pair)
 {
     s32 slot;
 
@@ -887,7 +864,8 @@ u32 pair_slot_kind(struct Room *pair)
 extern const u16 gSpriteAnimTable2e3a[];
 extern const u16 gStepTable2e3a[];
 
-void pair_state_2e_3a(struct Room *obj)
+/* One frame of drinking, spraying and spitting (BRO_SPRAY to BRO_SPIT_OUT). */
+void bros_step_water(struct Room *obj)
 {
     s32 h;
     u32 turn;
@@ -1018,7 +996,7 @@ void pair_state_2e_3a(struct Room *obj)
                     obj->pairMove = PAIR_MOVE_NONE;
                 }
                 else if (obj->fastMoves)
-                    pair_sub_state_3a(obj, obj->subA);
+                    bro_start_spit_out(obj, obj->subA);
             }
             else
             {
@@ -1068,11 +1046,11 @@ void pair_state_2e_3a(struct Room *obj)
         obj->subA->sprite->scaleX = gStepTable2e3a[(8 - obj->step250) * 2 + 1];
         break;
     }
-    pair_call_entry_routine(obj, obj->subA);
+    bro_resolve_contacts(obj, obj->subA);
     obj_check_move_end(obj->subA);
     OBJ_CALL(obj->subA, stepTowardGoal);
     update_linked_pos(obj->subA, obj->entries, 0, 0);
-    pair_call_entry_routine(obj, obj->subB);
+    bro_resolve_contacts(obj, obj->subB);
     obj_check_move_end(obj->subB);
     OBJ_CALL(obj->subB, stepTowardGoal);
     update_linked_pos(obj->subB, obj->entries, 0, 0);
@@ -1206,7 +1184,7 @@ void pair_state_2e_3a(struct Room *obj)
         if (turn)
             pair_turn_and_sample(obj, 0);
         if (obj->fastMoves)
-            pair_sub_state_3a(obj, obj->subA);
+            bro_start_spit_out(obj, obj->subA);
         break;
     }
 }
@@ -1232,12 +1210,8 @@ static inline struct FieldObj *pair_slot_entry(struct Room *obj, struct FieldObj
     return obj->entries[sub->u.bro.contactIndex];
 }
 
-/*
- * A and B start state 0x1D: B jumps over to A's spot in MOVE_BY_FRAMES (8 frames, 14 when slow).
- * The jump is 0x24 pixels plus the height A stands above B, capped at 0x24 unless A is higher
- * on a layer both share.
- */
-void pair_start_state_1d(struct Room *obj)
+/* Spin jump: Luigi jumps over to Mario and whirls him around. */
+void bros_start_spin_jump(struct Room *obj)
 {
     s32 maxHeight;
     s32 jumpHeight;
@@ -1273,12 +1247,8 @@ void pair_start_state_1d(struct Room *obj)
     play_sound(0x2B, -1);
 }
 
-/*
- * A in state 0x23 or 0x29 and within 8 pixels of the height of its slot entry: A and B start
- * state 0x27, A moves onto the entry (keeping its own height), A's sprite takes the entry's base
- * layer (bits 2-3) and B's sprite the layer the entry is drawn on now (bits 0-1).
- */
-void pair_start_state_27(struct Room *obj)
+/* While the bros spin low enough over the peg they touch they go on turning on it. */
+void bros_spin_onto_peg(struct Room *obj)
 {
     struct FieldObj *entry;
     s32 heightA;
@@ -1323,12 +1293,8 @@ void pair_start_state_27(struct Room *obj)
     play_sound(0x8E, -1);
 }
 
-/*
- * A in state 0x21-0x24 or 0x2C: A and B start state 0x2A and A moves onto its slot entry. The
- * pair remembers the slot and a height 0x60 pixels above the entry; A's and B's sprites take the
- * entry's layer, and the entry is drawn one layer below.
- */
-void pair_start_state_2a(struct Room *obj)
+/* A whirlwind takes the spinning bros up; it carries them 0x60 pixels high. */
+void bros_spin_into_whirl(struct Room *obj)
 {
     struct FieldObj *entry;
     s32 slot;

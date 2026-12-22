@@ -69,7 +69,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         unit0 = obj->subB;
     }
     obj->waterShots = 0;
-    reset_pair_slots(obj);
+    bros_stop_hand_sounds(obj);
     switch (mode)
     {
     case 0:
@@ -277,73 +277,65 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
  * if not, it gets 0 for 0-1 and 1 for 2-3. */
 void sync_mode_353(struct Room *pair)
 {
-    struct FieldObj *second;
-    struct FieldObj *first;
-    u16 sel;
     u8 facing;
 
-    second = pair->subB;
-    facing = second->heading >> 5;
-    first = pair->subA;
-    if (first->u.bro.slowdown != 0)
+    facing = pair->subB->heading >> 5;
+    if (pair->subA->u.bro.slowdown != 0)
     {
-        if (first->slopeDir == 3)
+        if (pair->subA->slopeDir == 3)
         {
-            if (first->u.bro.slowdown == 1)
+            if (pair->subA->u.bro.slowdown == 1)
             {
-                if (second->slopeDir == 3)
+                if (pair->subB->slopeDir == 3)
                 {
-                    if (first->jumpFrame == -1)
+                    if (pair->subA->jumpFrame == -1)
                     {
                         if (facing == 6 || facing == 2)
-                            second->u.bro.slowdown = 0;
+                            pair->subB->u.bro.slowdown = 0;
                         else
-                            second->u.bro.slowdown = 1;
+                            pair->subB->u.bro.slowdown = 1;
                     }
                     else if (facing == 6 || facing == 2)
                     {
-                        sel = first->u.bro.slowdown;
-                        second->u.bro.slowdown = sel;
+                        pair->subB->u.bro.slowdown = pair->subA->u.bro.slowdown;
                     }
                     else
-                        second->u.bro.slowdown = first->u.bro.slowdown + 1;
+                        pair->subB->u.bro.slowdown = pair->subA->u.bro.slowdown + 1;
                 }
                 else
                 {
-                    second->u.bro.slowdown = 0;
+                    pair->subB->u.bro.slowdown = 0;
                 }
             }
-            else if (second->slopeDir == 3)
+            else if (pair->subB->slopeDir == 3)
             {
                 if (facing == 6 || facing == 2)
-                    second->u.bro.slowdown = 1;
+                    pair->subB->u.bro.slowdown = 1;
                 else
-                    second->u.bro.slowdown = 2;
+                    pair->subB->u.bro.slowdown = 2;
             }
             else
             {
-                second->u.bro.slowdown = 1;
+                pair->subB->u.bro.slowdown = 1;
             }
         }
         else
         {
-            sel = first->u.bro.slowdown;
-            second->u.bro.slowdown = sel;
+            pair->subB->u.bro.slowdown = pair->subA->u.bro.slowdown;
         }
     }
-    else if (second->slopeDir == 3)
+    else if (pair->subB->slopeDir == 3)
     {
         if (facing == 6 || facing == 2)
         {
-            sel = first->u.bro.slowdown;
-            second->u.bro.slowdown = sel;
+            pair->subB->u.bro.slowdown = pair->subA->u.bro.slowdown;
         }
         else
-            second->u.bro.slowdown = first->u.bro.slowdown + 1;
+            pair->subB->u.bro.slowdown = pair->subA->u.bro.slowdown + 1;
     }
     else
     {
-        second->u.bro.slowdown = 0;
+        pair->subB->u.bro.slowdown = 0;
     }
 }
 
@@ -476,16 +468,13 @@ void pair_frame_update(struct Room *room)
             break;
         default:
             follow_obj_move_step(room, room->keys);
+
+            if (room->subA->action == ACTION_FALL || room->subA->action == BRO_SWIM)
             {
-                struct FieldObj *s = room->subA;
+                s32 floor = room->underwater ? -0x200 : 0;
 
-                if (s->action == ACTION_FALL || s->action == BRO_SWIM)
-                {
-                    s32 floor = room->underwater ? -0x200 : 0;
-
-                    if (floor != 0 && s->speedZ < floor)
-                        s->speedZ = floor;
-                }
+                if (floor != 0 && room->subA->speedZ < floor)
+                    room->subA->speedZ = floor;
             }
             child_forward_obj_step_motion(room->subA, room->entries);
             if (room->subA->action == BRO_SWIM && !(room->subA->moveMode || room->subA->moveHeld))
@@ -524,16 +513,15 @@ void pair_frame_update(struct Room *room)
             }
             else
             {
-                struct Sprite *aux = room->subA->u.bro.attached;
-
-                if (!aux->flags.bits.refresh && aux->spriteId == 0x54)
+                if (!room->subA->u.bro.attached->flags.bits.refresh &&
+                    room->subA->u.bro.attached->spriteId == 0x54)
                 {
-                    unlink_d54(aux);
+                    unlink_d54(room->subA->u.bro.attached);
                     serial_enter_phase_1();
                 }
             }
         }
-        mark_link_entry(room, room->subA);
+        room_mark_link(room, room->subA);
         if (!room->entering)
         {
             if (!locked)
@@ -544,12 +532,10 @@ void pair_frame_update(struct Room *room)
         }
         if (room->together)
         {
-            struct FieldObj *s = room->subB;
-
-            if (!(s->idOverridden || s->prevIdOverridden))
+            if (!(room->subB->idOverridden || room->subB->prevIdOverridden))
             {
-                s->animSpeed = s->sprite->animSpeed =
-                    (s->action == ACTION_WALK) ? (s->moveSpeed / 32) : room->animSpeed;
+                room->subB->animSpeed = room->subB->sprite->animSpeed =
+                    (room->subB->action == ACTION_WALK) ? (room->subB->moveSpeed / 32) : room->animSpeed;
             }
         }
         switch (room->subB->action)
@@ -572,16 +558,13 @@ void pair_frame_update(struct Room *room)
             break;
         default:
             anchor_frame_update(room);
+
+            if (room->subB->action == ACTION_FALL || room->subB->action == BRO_SWIM)
             {
-                struct FieldObj *s = room->subB;
+                s32 floor = room->underwater ? -0x200 : 0;
 
-                if (s->action == ACTION_FALL || s->action == BRO_SWIM)
-                {
-                    s32 floor = room->underwater ? -0x200 : 0;
-
-                    if (floor != 0 && s->speedZ < floor)
-                        s->speedZ = floor;
-                }
+                if (floor != 0 && room->subB->speedZ < floor)
+                    room->subB->speedZ = floor;
             }
             child_forward_obj_step_motion(room->subB, room->entries);
             if (room->subB->action == BRO_SWIM && !(room->subB->moveMode || room->subB->moveHeld))
@@ -599,25 +582,22 @@ void pair_frame_update(struct Room *room)
             update_sub_frame(room, room->subB);
             if (!room->entering && room->subB->u.bro.canTurn)
                 update_facing_bits(room->subB);
-            scan_ledge_contact(room, room->subA);
-            scan_ledge_contact(room, room->subB);
+            bro_check_dig_out(room, room->subA);
+            bro_check_dig_out(room, room->subB);
         }
         else if (!room->entering)
         {
             if (room->subB->solidToBros || room->subB->stoppedByBros)
             {
-                struct FieldObj *s = room->subB;
-                OBJ_CALL(s, resolveContacts, &room->entries[room->leader], 1, 0);
+                OBJ_CALL(room->subB, resolveContacts, &room->entries[room->leader], 1, 0);
             }
             if (room->pairMove == PAIR_MOVE_UNDERGROUND && room->charStart != 0)
             {
-                struct FieldObj *s = room->subB;
-                OBJ_CALL(s, resolveContacts, &room->entries[room->charStart], room->charCount, 0);
+                OBJ_CALL(room->subB, resolveContacts, &room->entries[room->charStart], room->charCount, 0);
             }
             if (room->boardStart != 0)
             {
-                struct FieldObj *s = room->subB;
-                OBJ_CALL(s, resolveContacts, &room->entries[room->boardStart], room->boardCount, 0);
+                OBJ_CALL(room->subB, resolveContacts, &room->entries[room->boardStart], room->boardCount, 0);
             }
             if (room->barrelStart != 0)
                 first = room->barrelStart;
@@ -629,18 +609,14 @@ void pair_frame_update(struct Room *room)
                 first = 0;
             if (first > 0)
             {
-                struct FieldObj *s = room->subB;
-                OBJ_CALL(s, resolveContacts, &room->entries[first], room->entryCount - first, 0);
+                OBJ_CALL(room->subB, resolveContacts, &room->entries[first], room->entryCount - first, 0);
             }
             if (room->subB->moveHeld && room->subB->jumpFrame == -1)
             {
                 obj_end_jump(room->subB);
                 room->subB->moveSpeed = room->subA->moveSpeed;
             }
-            {
-                struct FieldObj *s = room->subB;
-                OBJ_CALL(s, stepTowardGoal);
-            }
+            OBJ_CALL(room->subB, stepTowardGoal);
             fell = obj_follow_step(room);
             update_linked_pos(room->subB, room->entries, 0, 0);
             if (!room->subA->slopeDir && !room->subB->slopeDir &&
@@ -661,7 +637,7 @@ void pair_frame_update(struct Room *room)
                 room->subA->posZ + room->subA->zOffset < room->subB->posZ + room->subB->zOffset &&
                 obj_compare_depth(room->subA, room->subB))
                 room->catchUp = 1;
-            scan_ledge_contact(room, room->subA);
+            bro_check_dig_out(room, room->subA);
         }
         if (!(room->suspended || room->noContacts))
         {

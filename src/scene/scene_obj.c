@@ -640,7 +640,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                              obj->subA->u.bro.slot->actionSet == ACTIONS_SQUASH_MARIO ||
                              obj->subA->u.bro.slot->actionSet == ACTIONS_BURN_LUIGI ||
                              obj->subA->u.bro.slot->actionSet == ACTIONS_ZAP_MARIO ||
-                             obj->pairMove == PAIR_MOVE_5 || obj->pairMove == PAIR_MOVE_6))
+                             obj->pairMove == PAIR_MOVE_DASH || obj->pairMove == PAIR_MOVE_SYNC))
         {
             obj->pairMove = PAIR_MOVE_NONE;
             pair_set_mode(obj, PAIR_MOVE_NONE, 0);
@@ -705,7 +705,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                     obj->subB->hasShadow = 0;
                 }
                 break;
-            case PAIR_MOVE_7:
+            case PAIR_MOVE_SURF:
                 obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_SURF;
                 obj->subB->action = obj->subA->action = BRO_SURF;
                 obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
@@ -804,7 +804,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
         for (j = 0; j < 8; j++)
             obj->shots[j]->map = obj->map;
-        if (obj->pairMove == PAIR_MOVE_7)
+        if (obj->pairMove == PAIR_MOVE_SURF)
             obj->subA->cellX = obj->subA->cellY = obj->subB->cellX = obj->subB->cellY = -1;
         if (obj->startsBattle)
         {
@@ -837,13 +837,13 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->fadedOut = 0;
         obj->slots[0].button = !ROOM_LUIGI_LEADS(obj) ? 1 : 2;
         obj->slots[0].switchButton = !ROOM_LUIGI_LEADS(obj) ? 0x100 : 0x200;
-        dma_tile_frame(obj, obj->subA);
+        bro_load_button_icon(obj, obj->subA);
         if (obj->subA->u.bro.slot->prevBlocked)
             dma_copy_or_queue(obj->gfx->tiles[4]->dst + 0x1100,
                               (void *)(obj->subA->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
         obj->slots[1].button = !ROOM_LUIGI_LEADS(obj) ? 2 : 1;
         obj->slots[1].switchButton = !ROOM_LUIGI_LEADS(obj) ? 0x200 : 0x100;
-        dma_tile_frame(obj, obj->subB);
+        bro_load_button_icon(obj, obj->subB);
         if (obj->subB->u.bro.slot->prevBlocked)
             dma_copy_or_queue(obj->gfx->tiles[4]->dst + 0x1100,
                               (void *)(obj->subB->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);

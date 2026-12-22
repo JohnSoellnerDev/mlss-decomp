@@ -50,12 +50,8 @@ static inline void pair_start_anim(struct Room *obj)
     advance_anim_frame(obj, obj->subA, 0, 0);
 }
 
-/*
- * A and B start state 0x6C: both frame bytes become 0x0C, B gets its aux sprite, A object id
- * 0x104D and B 0x1026 (sprite mode 4), A's sprite +0x20 and +0x239 become 8, the pair action
- * becomes 5 and slot 0x157 is set.
- */
-void pair_begin_state_6c(struct Room *obj)
+/* Dash technique: Luigi burns Mario, who runs off. */
+void bros_start_dash(struct Room *obj)
 {
     pair_start_anim(obj);
     obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_DASH;
@@ -72,7 +68,7 @@ void pair_begin_state_6c(struct Room *obj)
     obj->subB->state = 4;
     bro_set_sprite(obj->subB, 0x1026);
     obj->subA->animSpeed = obj->subA->sprite->animSpeed = 8;
-    obj->pairMove = PAIR_MOVE_5;
+    obj->pairMove = PAIR_MOVE_DASH;
     play_sound(0x157, -1);
 }
 
@@ -82,8 +78,8 @@ static inline void play_pair_sound(u32 id)
     play_sound(id, -1);
 }
 
-/* Pair states 0x6C-0x76: both parts step, then part B's state picks how the step ends (mode). */
-void pair_state_6c_76_step(struct Room *obj)
+/* One frame of the dash (BRO_DASH and on). */
+void bros_step_dash(struct Room *obj)
 {
     u32 moved;
     u32 mode;
@@ -128,7 +124,7 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct FieldObj **slotA = &obj->subA;
 
-        pair_call_entry_routine(obj, *slotA);
+        bro_resolve_contacts(obj, *slotA);
         obj_check_move_end(*slotA);
         OBJ_CALL(*slotA, stepTowardGoal);
         if (moved)
@@ -211,7 +207,7 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct FieldObj **slotB = &obj->subB;
 
-        pair_call_entry_routine(obj, *slotB);
+        bro_resolve_contacts(obj, *slotB);
         obj_check_move_end(*slotB);
         OBJ_CALL(*slotB, stepTowardGoal);
         update_linked_pos(*slotB, obj->entries, 0, 0);

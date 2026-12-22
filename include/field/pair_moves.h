@@ -8,15 +8,15 @@ struct FieldObj;
 
 /* Pair move starts for states 0x3B to 0x51, the pair jump step and the B-part climb states. */
 
-void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub);
-void pair_b_jump_onto_a_40(struct Room *obj);
-void pair_state_step(struct Room *obj);
-void pair_switch_active_part(struct Room *obj, struct FieldObj *sub);
-void pair_part_start_move(struct Room *pair, struct FieldObj *part);
-void set_sub_pair_state_49(struct Room *obj);
-void pair_b_jump_onto_a_51(struct Room *obj);
-void pair_state_a_49_4c(struct Room *obj);
-void pair_b_hop_off_a_56(struct Room *obj);
-void pair_b_state_step(struct Room *obj);
+void bro_dig_out(struct Room *obj, struct FieldObj *sub);
+void bros_start_buried_jump(struct Room *obj);
+void bros_step_bury(struct Room *obj);
+void bro_enter_barrel(struct Room *obj, struct FieldObj *sub);
+void bro_break_barrel(struct Room *pair, struct FieldObj *part);
+void bros_start_barrel_hammer(struct Room *obj);
+void bros_start_barrel_mount(struct Room *obj);
+void bros_step_barrel(struct Room *obj);
+void bros_start_barrel_dismount(struct Room *obj);
+void bros_step_barrel_ride(struct Room *obj);
 
 #endif /* GUARD_FIELD_PAIR_MOVES_H */

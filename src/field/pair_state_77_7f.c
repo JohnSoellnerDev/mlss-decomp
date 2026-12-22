@@ -48,10 +48,8 @@ static inline void pair_shift_advance(struct Room *obj, u8 which)
     }
 }
 
-/* Starts the pair's state 0x77: both parts show frame 0x0D, both get the busy flags, B gets its
-   aux sprite, A and B get the ids 0x1034 and 0x1040, the pair's state bits 2-4 become 6 and
-   slot 0x87 is set. */
-void pair_state_77_start(struct Room *obj)
+/* Sync technique: Mario electrifies Luigi, who then does what Mario does. */
+void bros_start_sync(struct Room *obj)
 {
     u8 *fa;
     u8 *fb;
@@ -82,13 +80,12 @@ void pair_state_77_start(struct Room *obj)
     bro_set_sprite(obj->subA, 0x1034);
     obj->subB->state = 4;
     bro_set_sprite(obj->subB, 0x1040);
-    obj->pairMove = PAIR_MOVE_6;
+    obj->pairMove = PAIR_MOVE_SYNC;
     play_sound(0x87, -1);
 }
 
-/* Marks the link of a part in the pair's link bits (linksReported) the first time the part stands on it: the
- * layer-3 entries with that attribute are updated and slot 0x53 is set. */
-static inline void pair_mark_link(struct Room *obj, struct FieldObj *sub)
+/* The bro steps on a spot that shows something on layer 3 for the first time. */
+static inline void bro_mark_link(struct Room *obj, struct FieldObj *sub)
 {
     s32 idx = obj_link_index(sub);
 
@@ -108,11 +105,8 @@ static inline void pair_mark_link(struct Room *obj, struct FieldObj *sub)
     }
 }
 
-/* One frame of the pair in states 0x77-0x7F (the bros push or carry something together): both parts
-   take the move offset of the tile they stand on, step, run their frame routines and stay linked;
-   B's state then decides the next step. When the move ends (settle != 0) both parts get their
-   speed, ids and flags back; settle == 1 also starts B moving onto A. */
-void pair_state_7a_7f(struct Room *obj)
+/* One frame of walking in step (BRO_SYNC and on). */
+void bros_step_sync(struct Room *obj)
 {
     s32 settle;
 
@@ -186,7 +180,7 @@ void pair_state_7a_7f(struct Room *obj)
             }
             x = lead->posX;
             y = lead->posY;
-            pair_call_entry_routine(obj, lead);
+            bro_resolve_contacts(obj, lead);
             obj_check_move_end(lead);
             obj_check_move_end(follow);
             OBJ_CALL(lead, stepTowardGoal);
@@ -194,7 +188,7 @@ void pair_state_7a_7f(struct Room *obj)
             follow->posY -= y - lead->posY;
             x = follow->posX;
             y = follow->posY;
-            pair_call_entry_routine(obj, follow);
+            bro_resolve_contacts(obj, follow);
             OBJ_CALL(follow, stepTowardGoal);
             if (follow->action == BRO_SYNC_FOLLOW && HIT_TILE(follow))
             {
@@ -209,8 +203,8 @@ void pair_state_7a_7f(struct Room *obj)
         }
         update_linked_pos(obj->subA, obj->entries, 0, 0);
         update_linked_pos(obj->subB, obj->entries, 0, 0);
-        pair_mark_link(obj, obj->subA);
-        pair_mark_link(obj, obj->subB);
+        bro_mark_link(obj, obj->subA);
+        bro_mark_link(obj, obj->subB);
     }
     /* A part in 0x7C whose entry is gone ends its move (0x7E); one in 0x7D that found an entry
        goes back to 0x7C and stops. */

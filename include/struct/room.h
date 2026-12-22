@@ -87,9 +87,9 @@ enum PairMove
     PAIR_MOVE_MINI, /* the bro in front has been hammered small */
     PAIR_MOVE_UNDERGROUND, /* Luigi has been hammered into the ground */
     PAIR_MOVE_BARREL, /* one of them is in a barrel */
-    PAIR_MOVE_5, /* pair actions 0x6C-0x76 */
-    PAIR_MOVE_6, /* pair actions 0x77-0x7F */
-    PAIR_MOVE_7 /* pair actions 0xA1-0xB2 */
+    PAIR_MOVE_DASH, /* Luigi has set Mario on fire, he runs with Luigi behind him */
+    PAIR_MOVE_SYNC, /* Mario has electrified Luigi, both walk in step */
+    PAIR_MOVE_SURF /* on the surfboards */
 };
 
 /* What goes on in the room (Room.phase). From ROOM_LEAVE_6 on the room is left: scene_obj_update waits for
@@ -191,7 +191,7 @@ struct Room
     u8 fadedOut : 1; /* the fade before the room is left is over */
     u8 tornDown : 1; /* its parts are gone while a menu or battle is on */
     /* 0xFA */
-    u16 linksReported : 4; /* entries that have been told a bro stands on them (mark_link_entry) */
+    u16 linksReported : 4; /* entries that have been told a bro stands on them (room_mark_link) */
     u16 unkFA_4 : 1;
     u32 cameraTarget : 5; /* entries[] index */
     u8 underwater : 1; /* everything runs at half speed and with half the gravity */

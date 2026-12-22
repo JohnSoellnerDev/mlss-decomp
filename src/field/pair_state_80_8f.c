@@ -38,9 +38,9 @@ static inline void pair_shift_advance(struct Room *obj, u8 which)
     }
 }
 
-/* Starts the pair's state 0x88 (bro 0 in front) or 0x80: both parts show frame 0x0F or 0x0E and get the busy
- * flags, B gets its id (0x1025 or 0x103F) and jumps onto A, slot 0x3C is set and timer272 starts at 30. */
-void pair_state_80_start(struct Room *obj)
+/* The one behind hits the other with the hammer although he does not know a technique for it: the other is
+ * flat for a while. */
+void bros_start_squash(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
@@ -74,11 +74,8 @@ void pair_state_80_start(struct Room *obj)
     play_sound(0x3C, -1);
 }
 
-/* One frame of B's states 0x80-0x8F (0x80-0x87 and 0x88-0x8F run the same steps): in the first four states
- * A's sprite is scaled from a ramp table while timer26E counts up to 48. Then B lifts onto A, waits, rises,
- * settles on A and both bros get their ids; A jumps off and B follows until the pair stops. timer272 counts
- * down and sets slot 0xD6 when it runs out. */
-void pair_b_state_80_8f(struct Room *obj)
+/* One frame of it, for both bros' variants. */
+void bros_step_squash(struct Room *obj)
 {
     if ((obj->subB->action >= BRO_SQUASH_LUIGI_SWING && obj->subB->action <= BRO_SQUASH_LUIGI_RECOVER) ||
         (obj->subB->action >= BRO_SQUASH_MARIO_SWING && obj->subB->action <= BRO_SQUASH_MARIO_RECOVER))

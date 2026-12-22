@@ -66,7 +66,7 @@ enum EntityProperty
     ENTITY_PROP_SCREEN_X,
     ENTITY_PROP_SCREEN_Y,
     ENTITY_PROP_ANIM_FRAME,
-    ENTITY_PROP_TABLE_VALUE, /* entry_table_value */
+    ENTITY_PROP_TABLE_VALUE, /* bro_button_value */
     ENTITY_PROP_COLLISION_MASK, /* obj_collision_mask */
 };
 
@@ -248,31 +248,31 @@ s8 cmd_branch_if_bros(struct ScriptTask *owner, struct ScriptThread *thread, u32
     switch (cond)
     {
     case 0:
-        if (pair_slot_kind(SCRIPT_ROOM(owner)) != 0)
+        if (bros_shot_state(SCRIPT_ROOM(owner)) != 0)
         {
             thread->pc = *cmds;
         }
         break;
     case 1:
-        if (pair_slot_kind(SCRIPT_ROOM(owner)) > 1)
+        if (bros_shot_state(SCRIPT_ROOM(owner)) > 1)
         {
             thread->pc = *cmds;
         }
         break;
     case 2:
-        if (pair_slot_kind(SCRIPT_ROOM(owner)) == 2)
+        if (bros_shot_state(SCRIPT_ROOM(owner)) == 2)
         {
             thread->pc = *cmds;
         }
         break;
     case 3:
-        if (pair_slot_kind(SCRIPT_ROOM(owner)) == 4)
+        if (bros_shot_state(SCRIPT_ROOM(owner)) == 4)
         {
             thread->pc = *cmds;
         }
         break;
     case 4:
-        if (pair_slot_kind(SCRIPT_ROOM(owner)) == 3)
+        if (bros_shot_state(SCRIPT_ROOM(owner)) == 3)
         {
             thread->pc = *cmds;
         }
@@ -298,13 +298,13 @@ s8 cmd_branch_if_bros(struct ScriptTask *owner, struct ScriptThread *thread, u32
         }
         break;
     case 8:
-        if (test_sub_a_kind_1c_15(SCRIPT_ROOM(owner)) != 0)
+        if (bros_dashing(SCRIPT_ROOM(owner)) != 0)
         {
             thread->pc = *cmds;
         }
         break;
     case 9:
-        if (is_pair_mid_jump(SCRIPT_ROOM(owner)) != 0)
+        if (bros_pair_jumping(SCRIPT_ROOM(owner)) != 0)
         {
             thread->pc = *cmds;
         }
@@ -503,7 +503,7 @@ s8 cmd_set_var_entity_property(struct ScriptTask *owner, struct ScriptThread *th
         value = entity->sprite->frame;
         break;
     case ENTITY_PROP_TABLE_VALUE:
-        value = entry_table_value(SCRIPT_ROOM(owner), cmd->entity);
+        value = bro_button_value(SCRIPT_ROOM(owner), cmd->entity);
         break;
     case ENTITY_PROP_COLLISION_MASK:
         value = obj_collision_mask(SCRIPT_ROOM(owner), cmd->entity);
@@ -1455,7 +1455,7 @@ s8 cmd_update_enemies(struct ScriptTask *owner, void *unused, u32 *flag_ref)
 s8 cmd_wait_bros_action(struct ScriptTask *owner, struct ScriptThread *thread)
 {
     u32 result;
-    if (is_either_sub_above_12(SCRIPT_ROOM(owner)) == 0)
+    if (bros_in_technique(SCRIPT_ROOM(owner)) == 0)
     {
         result = 1;
     }
@@ -1491,7 +1491,7 @@ s8 cmd_room_display(struct ScriptTask *owner, void *unused, u32 *args)
     switch (op)
     {
     case 0:
-        set_sub_pair_action(SCRIPT_ROOM(owner), *args, 0);
+        room_start_battle_transition(SCRIPT_ROOM(owner), *args, 0);
         break;
     case 1:
         reset_obj_fc(SCRIPT_ROOM(owner), 0);
@@ -1508,7 +1508,7 @@ s8 cmd_set_pair_move(struct ScriptTask *owner, void *unused, u32 *cmd)
 {
     u32 mode = *cmd;
     if (mode != 5)
-        call_9a20_pair(SCRIPT_ROOM(owner), mode);
+        bros_set_pair_move(SCRIPT_ROOM(owner), mode);
     return 1;
 }
 
@@ -1520,25 +1520,25 @@ s8 cmd_control_pair(struct ScriptTask *owner, void *unused, u32 *args)
     switch (mode)
     {
     case 5:
-        shift_sub_pair_frames(SCRIPT_ROOM(owner));
+        bros_ready_surf(SCRIPT_ROOM(owner));
         break;
     case 6:
-        reset_sub_pair(SCRIPT_ROOM(owner));
+        bros_start_surf(SCRIPT_ROOM(owner));
         break;
     case 7:
-        clear_sub_pair(SCRIPT_ROOM(owner));
+        bros_end_surf(SCRIPT_ROOM(owner));
         break;
     case 8:
-        probe_sub_pair_target(SCRIPT_ROOM(owner), 1);
+        bros_surf_into_whirlpool(SCRIPT_ROOM(owner), 1);
         break;
     case 9:
         apply_test_level(SCRIPT_ROOM(owner));
         break;
     case 10:
-        advance_sub_a_state(SCRIPT_ROOM(owner));
+        front_bro_end_tool(SCRIPT_ROOM(owner));
         break;
     case 11:
-        set_sub_pair_state_b2(SCRIPT_ROOM(owner));
+        bros_stop_surf(SCRIPT_ROOM(owner));
         break;
     default:
         pair_set_mode(SCRIPT_ROOM(owner), mode, 0);
@@ -1560,11 +1560,11 @@ s8 cmd_pair_land_on_entry(struct ScriptTask *owner, struct ScriptThread *thread,
         switch (cmd_word & 1)
         {
         case 0:
-            pair_start_state_27(SCRIPT_ROOM(owner));
+            bros_spin_onto_peg(SCRIPT_ROOM(owner));
             break;
         case 1:
             /* 1 while the pair is still in state 0x27/0x28 */
-            if (wait_sub_a_state_27_28(SCRIPT_ROOM(owner)) != 0)
+            if (bros_on_peg(SCRIPT_ROOM(owner)) != 0)
             {
                 thread->pc = thread->cmdStart;
                 return 0;
@@ -1576,11 +1576,11 @@ s8 cmd_pair_land_on_entry(struct ScriptTask *owner, struct ScriptThread *thread,
         switch (mode & cmd_word)
         {
         case 0:
-            pair_start_state_2a(SCRIPT_ROOM(owner));
+            bros_spin_into_whirl(SCRIPT_ROOM(owner));
             break;
         case 1:
             /* 1 while the pair is still in state 0x2A/0x2B */
-            if (wait_sub_a_state_2a_2b(SCRIPT_ROOM(owner)) != 0)
+            if (bros_in_whirl(SCRIPT_ROOM(owner)) != 0)
             {
                 thread->pc = thread->cmdStart;
                 return 0;

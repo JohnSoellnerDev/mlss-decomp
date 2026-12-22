@@ -29,10 +29,8 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     }
 }
 
-/* Starts the pair's state 0x61 (bro 0 leads) or 0x4D (bro 1 leads) for both bros: steps A's
-   animation, marks both parts busy, attaches B's aux sprite, copies B's low cell bits to A, then
-   gives B its animation id and plays the leading bro's sound (0x157 or 0x87). */
-void init_sub_pair(struct Room *obj)
+/* A hand technique the bros do not know yet: they touch each other, and nothing happens. */
+void bros_start_hand_no_effect(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
@@ -65,10 +63,8 @@ void init_sub_pair(struct Room *obj)
 extern const u16 gTableEntriesOther4d[];
 extern const u16 gTableEntries904d[];
 
-/* Pair states 0x4D-0x50 (and 0x61-0x64): the timed join of part B onto part A. While the timer (timer26E)
- * runs it plays the table of effects, then moves B onto A and, once B has arrived, finishes the join and
- * hands the pair back to the normal states. */
-void pair_b_state_4d_64_step(struct Room *pair)
+/* One frame of it, for both bros' variants. */
+void bros_step_hand_no_effect(struct Room *pair)
 {
     switch (pair->subB->action)
     {

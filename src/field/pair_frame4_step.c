@@ -42,7 +42,8 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     }
 }
 
-void pair_frame4_step(struct Room *obj)
+/* One frame of the spin jump (BRO_SPIN_JUMP and on), also on a peg and in a whirlwind. */
+void bros_step_spin_jump(struct Room *obj)
 {
     u32 pad;
 
@@ -117,7 +118,7 @@ void pair_frame4_step(struct Room *obj)
         break;
     }
 
-    pair_call_entry_routine(obj, obj->subA);
+    bro_resolve_contacts(obj, obj->subA);
     obj_check_move_end(obj->subA);
 
     OBJ_CALL(obj->subA, stepTowardGoal);
@@ -156,7 +157,7 @@ void pair_frame4_step(struct Room *obj)
     }
     else
     {
-        pair_call_entry_routine(obj, obj->subB);
+        bro_resolve_contacts(obj, obj->subB);
         obj_check_move_end(obj->subB);
 
         OBJ_CALL(obj->subB, stepTowardGoal);
@@ -396,12 +397,8 @@ void pair_frame4_step(struct Room *obj)
     }
 }
 
-/*
- * A and B start state 0x3B: both step their animation, take frame 6 and state 0x3B; B gets object id 0x1025
- * and a move target of height 0x10 (speed 0xEE, halved under water), A's frame byte 0x10 moves to 0x12, slot
- * 0x3C is set and timer272 becomes 10 (20 under water).
- */
-void pair_start_state_3b(struct Room *obj)
+/* Mario hits Luigi into the ground with the hammer. */
+void bros_start_bury(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);

@@ -46,9 +46,9 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     }
 }
 
-/* The sub object jumps into state 0x3E. If it is right under an unhit block, the block is marked hit, its
- * drop is rolled for this brother and shown, and its save flag is set. */
-void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
+/* The buried bro jumps out of the ground. A bean hidden right there is dug up: its spot is marked as emptied
+ * in the save, and it is given to him. */
+void bro_dig_out(struct Room *obj, struct FieldObj *sub)
 {
     u32 blockIndex;
     struct HitEntry *block;
@@ -126,12 +126,8 @@ enum MoveKind
 /* the gravity of a pair jump, halved under water */
 #define PAIR_JUMP_GRAVITY 0xEE
 
-/*
- * A and B start state 0x40 (B jumps onto A): the pair keeps B's pixel spot, and B jumps
- * 20 pixels plus the height A stands above it, landing on A's spot in MOVE_BY_FRAMES
- * (12 frames, 18 when slow).
- */
-void pair_b_jump_onto_a_40(struct Room *obj)
+/* Mario jumps onto the buried Luigi, who comes out of the ground. */
+void bros_start_buried_jump(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
     obj->pixX = obj->subB->posX / 0x100;
@@ -149,12 +145,9 @@ void pair_b_jump_onto_a_40(struct Room *obj)
 
 extern u16 gTableKindHalf[];
 
-/* Pair jump: the two parts of a pair (subA and subB) share their action and step through one jump together.
- * 0x3B waits for the sprite to reach its mark and loads the jump record; 0x3C starts the move; 0x3D waits for
- * the landing and clears the flags of both parts; 0x40 to 0x45 run the jump with the player's input (the 0x41
- * case starts the move, 0x42 to 0x45 finish it and reset the state). The pair's timer ends the jump when it
- * runs out. */
-void pair_state_step(struct Room *obj)
+/* One frame of BRO_BURY to BRO_BURIED_JUMP: the blow, the walk of the one above ground, and coming out
+ * again. */
+void bros_step_bury(struct Room *obj)
 {
     switch (obj->subA->action)
     {
@@ -250,7 +243,7 @@ void pair_state_step(struct Room *obj)
             subB4->walkSpeed = subA4->walkSpeed = move;
             pair_turn_and_sample(obj, 0);
             if (obj->fastMoves)
-                pair_sub_jump_state_3e(obj, obj->subA);
+                bro_dig_out(obj, obj->subA);
         }
         else
         {
@@ -288,7 +281,7 @@ void pair_state_step(struct Room *obj)
             motion_obj_step_motion(*slot);
             obj_step_move(*slot, obj->entries);
         }
-        pair_call_entry_routine(obj, *slot);
+        bro_resolve_contacts(obj, *slot);
         obj_check_move_end(*slot);
         OBJ_CALL(*slot, stepTowardGoal);
         update_linked_pos(*slot, obj->entries, 0, 0);
@@ -363,7 +356,7 @@ void pair_state_step(struct Room *obj)
             obj->inAction = 0;
             pair_turn_and_sample(obj, 0);
             if (obj->fastMoves)
-                pair_sub_jump_state_3e(obj, obj->subA);
+                bro_dig_out(obj, obj->subA);
             break;
         }
         }
@@ -377,14 +370,8 @@ void pair_state_step(struct Room *obj)
     }
 }
 
-/*
- * Switches a pair's active part (entries[sub->blockIndex]) to its next state: the entry is taken off the
- * sprite link and made inactive, the pair faces the other way, and the part is set to animation frame 9 and
- * state 0x46 (its partner too, when the pair flag 0x10 is set). The part is then moved onto the entry's
- * position and given object id 0x1045, the pair's mid state becomes 4, and it turns and samples its facing.
- * The slot value 0x38 is cleared at the end.
- */
-void pair_switch_active_part(struct Room *obj, struct FieldObj *sub)
+/* The bro gets into the barrel he touches; it disappears and he shows it instead. */
+void bro_enter_barrel(struct Room *obj, struct FieldObj *sub)
 {
     obj_set_active(obj->entries[sub->u.bro.blockIndex], 0);
     obj_set_visible(obj->entries[sub->u.bro.blockIndex], 0);
@@ -415,10 +402,8 @@ void pair_switch_active_part(struct Room *obj, struct FieldObj *sub)
     play_sound(0x38, -1);
 }
 
-/* Sets up sub-part `part` of pair `pair` for its state 0x48: faces the pair, marks the part, and when
-   the pair's flag 0x10 is set also marks the part's partner. Then it sets the part's object id and move
-   target, and sets its attached values; the pair's flag 0x80 and slot 0x46 are set last. */
-void pair_part_start_move(struct Room *pair, struct FieldObj *part)
+/* The bro jumps out of his barrel, which breaks. */
+void bro_break_barrel(struct Room *pair, struct FieldObj *part)
 {
     update_pair_facing(pair, 1, 1);
     part->action = BRO_BARREL_BREAK;
@@ -439,11 +424,8 @@ void pair_part_start_move(struct Room *pair, struct FieldObj *part)
     play_sound(0x46, -1);
 }
 
-/*
- * A and B start state 0x49: both get busy and joined; B takes object id 0x1025 (state 4, sprite mode 1) and
- * its sprite gets the pair's animSpeed, doubled with fastMoves. Plays sound 0x3C.
- */
-void set_sub_pair_state_49(struct Room *obj)
+/* The one behind breaks the barrel of the other with the hammer. */
+void bros_start_barrel_hammer(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
     obj->subB->action = obj->subA->action = BRO_BARREL_SWING;
@@ -459,12 +441,8 @@ void set_sub_pair_state_49(struct Room *obj)
     play_sound(0x3C, -1);
 }
 
-/*
- * A and B start state 0x51 (B jumps onto A): A takes object id 0x1045, the pair keeps B's pixel
- * spot and B's offset from A, and B jumps 26 pixels plus the height A stands above it, landing on
- * A's spot in MOVE_BY_FRAMES (10 frames, 16 when slow).
- */
-void pair_b_jump_onto_a_51(struct Room *obj)
+/* The one behind jumps onto the barrel of the other. */
+void bros_start_barrel_mount(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
     bro_set_sprite(obj->subA, 0x1045);
@@ -485,12 +463,8 @@ void pair_b_jump_onto_a_51(struct Room *obj)
     play_sound(0x2B, -1);
 }
 
-/*
- * Pair states 0x49-0x4B, where B climbs onto A: 0x49 waits until B's sprite reaches frame 3
- * and then starts 0x4A; 0x4A counts the timer down and moves B to A's spot; 0x4B waits for
- * that move to land and returns both parts to state 0. 0x4D-0x50 go to pair_b_state_4d_64_step.
- */
-void pair_state_a_49_4c(struct Room *obj)
+/* One frame of breaking the barrel with the hammer (BRO_BARREL_HAMMER and on). */
+void bros_step_barrel(struct Room *obj)
 {
     switch (obj->subA->action)
     {
@@ -587,17 +561,13 @@ void pair_state_a_49_4c(struct Room *obj)
     case BRO_BARREL_HAND_THROW:
     case BRO_BARREL_HAND_FLAME:
     case BRO_BARREL_HAND_BACK:
-        pair_b_state_4d_64_step(obj);
+        bros_step_hand_no_effect(obj);
         break;
     }
 }
 
-/*
- * A and B start state 0x56 (B hops back off A, undoing pair_b_jump_onto_a_51): B jumps 4 pixels and moves by
- * the offset the pair saved (relX, relY) in MOVE_BY_FRAMES (10 frames, 16 when slow). A's spriteOfsY is
- * cleared, B gets hasShadow, the pair clears frontBro. Plays sound 0x2B.
- */
-void pair_b_hop_off_a_56(struct Room *obj)
+/* The one on the barrel jumps back to where he stood before. */
+void bros_start_barrel_dismount(struct Room *obj)
 {
     motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
     obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 1, obj->relX, obj->relY, 0, obj->underwater ? 16 : 10);
@@ -611,11 +581,8 @@ void pair_b_hop_off_a_56(struct Room *obj)
 
 extern const struct CountRecord gCountRecordTable[];
 
-/* Pair jump, the second half: the pair's B part (subB) runs its own states (0x51 to 0x57, and the
-   counts of 5 to 12 for the landing and the timed actions) while subA follows it. 0x55 carries
-   subB along with subA's movement and runs the stage that matches its frame; 0x54 and 0x57
-   end the jump and reset both parts. */
-void pair_b_state_step(struct Room *obj)
+/* One frame of getting onto the barrel, rolling it and getting off (BRO_BARREL_MOUNT and on). */
+void bros_step_barrel_ride(struct Room *obj)
 {
     struct FieldObj **slotB;
 
@@ -645,7 +612,7 @@ void pair_b_state_step(struct Room *obj)
     }
     }
 
-    pair_call_entry_routine(obj, obj->subA);
+    bro_resolve_contacts(obj, obj->subA);
     obj_check_move_end(obj->subA);
     OBJ_CALL(obj->subA, stepTowardGoal);
     update_linked_pos(obj->subA, obj->entries, 0, 0);
@@ -770,7 +737,7 @@ void pair_b_state_step(struct Room *obj)
         break;
     }
 
-    pair_call_entry_routine(obj, obj->subB);
+    bro_resolve_contacts(obj, obj->subB);
     obj_check_move_end(obj->subB);
     OBJ_CALL(obj->subB, stepTowardGoal);
     update_linked_pos(obj->subB, obj->entries, 0, 0);
@@ -838,7 +805,7 @@ void pair_b_state_step(struct Room *obj)
             obj->subA->u.bro.busy = 1;
             break;
         case BUTTON_DISMOUNT_BARREL:
-            pair_b_hop_off_a_56(obj);
+            bros_start_barrel_dismount(obj);
             break;
         }
         break;
@@ -875,7 +842,7 @@ void pair_b_state_step(struct Room *obj)
         obj->inAction = 0;
         pair_turn_and_sample(obj, 0);
         if (obj->fastMoves)
-            pair_part_start_move(obj, obj->subA);
+            bro_break_barrel(obj, obj->subA);
         else
             advance_anim_frame(obj, obj->subB, 1, 0);
         break;

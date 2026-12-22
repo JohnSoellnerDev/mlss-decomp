@@ -377,7 +377,7 @@ void obj_update_entry(struct Task *task)
                             hi = ZONE_ENDS_ACTION(zone);
                             if (slot->actionSet > ACTIONS_LOOK && slot->actionSet != ACTIONS_MINI && hi == 1)
                             {
-                                pair_kind8_step(obj, 0, 0);
+                                bros_end_pair_move(obj, 0, 0);
                                 obj->pendingZone = hi << i;
                             }
                             else
@@ -539,7 +539,7 @@ void obj_update_entry(struct Task *task)
                         case 5:
                             if (unit->u.bro.contactTool != 0)
                                 break;
-                            if (test_flag_stage(obj) <= (ent->defWord1.word & 3))
+                            if (hammer_level(obj) <= (ent->defWord1.word & 3))
                                 break;
                             ent->state = 1;
                             obj_load_record(ent->sprite, 1, 0, NULL, 0);

@@ -77,7 +77,7 @@ void apply_display_state(struct Room *obj)
             {
                 pair_ring_pair_step(obj);
             }
-            else if (obj->pairMove == PAIR_MOVE_5)
+            else if (obj->pairMove == PAIR_MOVE_DASH)
             {
                 obj->pairMove = PAIR_MOVE_NONE;
                 pair_set_mode(obj, PAIR_MOVE_NONE, 0);
@@ -254,7 +254,7 @@ void object_teardown(struct Room *obj)
 {
     s32 i;
 
-    reset_pair_slots(obj);
+    bros_stop_hand_sounds(obj);
     obj_update_entities(obj);
     process_obj_entries(obj);
     obj->savedKeyMask = gSys.keyMask;
@@ -453,7 +453,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
     scrolls = f;
 
     obj->scrollsBack = obj->battleScrolling = scrolls;
-    set_sub_pair_action(obj, 0, 1);
+    room_start_battle_transition(obj, 0, 1);
 }
 
 /* Sets up the next battle, against entries[index] (its body when `body` is set): obj_start_battle starts it.
@@ -610,7 +610,7 @@ ByteArg f;
     u32 keep = f.value;
     s32 i;
 
-    reset_pair_slots(obj);
+    bros_stop_hand_sounds(obj);
     serial_link_disable();
     if (keep == 1 && !obj->together && !obj->switching && obj->leftBro == 31)
     {
@@ -812,7 +812,7 @@ void update_entity_render(struct Room *obj)
             }
         }
     }
-    if (obj->pairMove == PAIR_MOVE_7 && obj->turnAngle != 0)
+    if (obj->pairMove == PAIR_MOVE_SURF && obj->turnAngle != 0)
     {
         u8 pal = obj->exitDir;
 

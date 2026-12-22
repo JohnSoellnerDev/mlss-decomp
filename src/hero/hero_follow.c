@@ -106,7 +106,7 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
             {
                 // the entity list: from list P on, or only list A
                 if ((!room->together || bro->u.bro.leads || room->pairMove == PAIR_MOVE_UNDERGROUND ||
-                     room->pairMove == PAIR_MOVE_6) &&
+                     room->pairMove == PAIR_MOVE_SYNC) &&
                     room->charStart != 0)
                     first = room->charStart;
                 else if (room->boardStart != 0)
@@ -631,13 +631,13 @@ void obj_state_tick(struct Room *obj, struct FieldObj *sub)
     case BUTTON_DIG_OUT:
         sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
         if (sub->u.bro.blockIndex != -1 && obj->entries[sub->u.bro.blockIndex]->type == FIELD_OBJ_BARREL)
-            pair_switch_active_part(obj, sub);
+            bro_enter_barrel(obj, sub);
         else
-            pair_sub_jump_state_3e(obj, sub);
+            bro_dig_out(obj, sub);
         break;
     case BUTTON_BREAK_BARREL:
         sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
-        pair_part_start_move(obj, sub);
+        bro_break_barrel(obj, sub);
         break;
     case BUTTON_NONE:
         reset_slot_50(obj);
@@ -699,7 +699,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                 {
                     entry = obj->entries[sub->u.bro.contactIndex];
                     if (entry->type == 4 ||
-                        (entry->type == 5 && test_flag_stage(obj) > (entry->defWord1.word & 3)))
+                        (entry->type == 5 && hammer_level(obj) > (entry->defWord1.word & 3)))
                     {
                         sub->u.bro.hasStruck = 1;
                         if (entry->type == 5)
@@ -722,8 +722,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             else if (contact != 0)
             {
                 entry = obj->entries[sub->u.bro.contactIndex];
-                if (entry->type == 4 ||
-                    (entry->type == 5 && test_flag_stage(obj) > (entry->defWord1.word & 3)))
+                if (entry->type == 4 || (entry->type == 5 && hammer_level(obj) > (entry->defWord1.word & 3)))
                 {
                     sub->u.bro.hasStruck = 1;
                     if (entry->type == 5)
@@ -1120,22 +1119,22 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                 case BUTTON_HIGH_JUMP:
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
                     if (obj->pairMove == PAIR_MOVE_WATER)
-                        pair_start_state_2e(obj);
+                        bros_start_spray(obj);
                     else if (obj->pairMove == PAIR_MOVE_MINI)
-                        pair_b_jump_to_a_65(obj);
+                        bros_start_mini_jump(obj);
                     else
-                        pair_start_state_10(obj);
+                        bros_start_high_jump(obj);
                     break;
                 case BUTTON_SPIN_JUMP:
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
                     if (obj->pairMove == PAIR_MOVE_UNDERGROUND)
-                        pair_b_jump_onto_a_40(obj);
+                        bros_start_buried_jump(obj);
                     else
-                        pair_start_state_1d(obj);
+                        bros_start_spin_jump(obj);
                     break;
                 case BUTTON_MOUNT_BARREL:
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
-                    pair_b_jump_onto_a_51(obj);
+                    bros_start_barrel_mount(obj);
                     break;
                 }
             }
@@ -1207,21 +1206,21 @@ void dispatch_sub_state(struct Room *obj)
             {
                 if (test_flag(gSaveData->roomFlags, NULL, 0x206))
                 {
-                    pair_start_state_3b(obj);
+                    bros_start_bury(obj);
                     break;
                 }
             }
             else if (test_flag(gSaveData->roomFlags, NULL, 0x207))
             {
-                pair_ab_jump_start(obj);
+                bros_start_resize(obj);
                 break;
             }
-            pair_state_80_start(obj);
+            bros_start_squash(obj);
         }
         else if (obj->pairMove == PAIR_MOVE_WATER)
-            pair_start_state_37(obj);
+            bros_start_spit(obj);
         else if (obj->pairMove == PAIR_MOVE_BARREL)
-            set_sub_pair_state_49(obj);
+            bros_start_barrel_hammer(obj);
         else
             bro_swing_hammer(obj->subB, (ROOM_BYTE(obj, 0xFB) >> 2) & 1);
         break;
@@ -1231,21 +1230,21 @@ void dispatch_sub_state(struct Room *obj)
             if (obj->subB->index == 0)
             {
                 if (test_flag(gSaveData->roomFlags, NULL, 0x20A))
-                    pair_begin_state_6c(obj);
+                    bros_start_dash(obj);
                 else
-                    pair_state_90_start(obj);
+                    bros_start_burn(obj);
             }
             else if (test_flag(gSaveData->roomFlags, NULL, 0x20B))
-                pair_state_77_start(obj);
+                bros_start_sync(obj);
             else
-                pair_start_linked_parts(obj);
+                bros_start_zap(obj);
         }
         else if (obj->pairMove == PAIR_MOVE_MINI)
-            init_sub_pair(obj);
+            bros_start_hand_no_effect(obj);
         else if (obj->pairMove == PAIR_MOVE_WATER)
-            pair_start_state_3a(obj);
+            bros_start_spit_out(obj);
         else if (obj->pairMove == PAIR_MOVE_BARREL)
-            init_sub_pair(obj);
+            bros_start_hand_no_effect(obj);
         else
             bro_charge_hand(obj->subB);
         break;
@@ -1651,7 +1650,8 @@ void set_sub_pair_mode(struct Room *obj, u8 a, u8 b, u8 c)
 {
     if (obj->together)
     {
-        if (obj->pairMove == PAIR_MOVE_5 || obj->pairMove == PAIR_MOVE_6 || obj->pairMove == PAIR_MOVE_7)
+        if (obj->pairMove == PAIR_MOVE_DASH || obj->pairMove == PAIR_MOVE_SYNC ||
+            obj->pairMove == PAIR_MOVE_SURF)
             pair_set_mode(obj, PAIR_MOVE_NONE, 0);
         obj->together = 0;
         obj->switching = a;
@@ -1912,7 +1912,7 @@ void pair_ring_pair_step(struct Room *obj)
     s32 moveX;
     s32 moveY;
     s32 moveZ;
-    if ((obj->pairMove == PAIR_MOVE_7) && room_turned(obj))
+    if ((obj->pairMove == PAIR_MOVE_SURF) && room_turned(obj))
     {
         return;
     }
@@ -1922,7 +1922,7 @@ void pair_ring_pair_step(struct Room *obj)
         obj->subA->hasShadow = 0;
         subB->hasShadow = 0;
     }
-    if (obj->pairMove == PAIR_MOVE_5)
+    if (obj->pairMove == PAIR_MOVE_DASH)
     {
         s32 step = 0x400 >> obj->underwater;
         s32 count;
@@ -2035,7 +2035,7 @@ void pair_ring_pair_step(struct Room *obj)
     obj->subA->posX -= moveX * 0x100;
     obj->subA->posY -= moveY * 0x100;
     obj->subA->posZ -= moveZ * 0x100;
-    if (obj->pairMove != PAIR_MOVE_7)
+    if (obj->pairMove != PAIR_MOVE_SURF)
     {
         obj_step_tile_collide(obj->subA, 1, 0);
     }
@@ -2053,7 +2053,7 @@ void pair_ring_pair_step(struct Room *obj)
     if (ROOM_BYTE(obj, 0x2B8))
     {
     }
-    if (obj->pairMove == PAIR_MOVE_5)
+    if (obj->pairMove == PAIR_MOVE_DASH)
     {
         obj->timer26E = 4;
         {
@@ -2067,7 +2067,7 @@ void pair_ring_pair_step(struct Room *obj)
         obj->subA->followsFloor = 0;
         obj_start_straight_move(obj->subA, 2, 1, moveX, moveY, moveZ, 0x10);
     }
-    if (obj->pairMove != PAIR_MOVE_7)
+    if (obj->pairMove != PAIR_MOVE_SURF)
     {
         if (obj->together)
         {

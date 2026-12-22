@@ -7,7 +7,7 @@ struct Room;
 
 /* Pair starts for states 0x61 and 0x4D and the timed join of B onto A. */
 
-void init_sub_pair(struct Room *obj);
-void pair_b_state_4d_64_step(struct Room *pair);
+void bros_start_hand_no_effect(struct Room *obj);
+void bros_step_hand_no_effect(struct Room *pair);
 
 #endif /* GUARD_FIELD_PAIR_STATE_4D_64_H */

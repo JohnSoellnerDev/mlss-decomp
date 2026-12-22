@@ -2093,10 +2093,10 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
         SCRIPT_ROOM(owner)->iconsForce = args[0];
         break;
     case 171:
-        pair_kind8_step(SCRIPT_ROOM(owner), args[0], 0);
+        bros_end_pair_move(SCRIPT_ROOM(owner), args[0], 0);
         break;
     case 172:
-        call_faf8_pair(SCRIPT_ROOM(owner), args[0]);
+        bros_end_pair_move_unstuck(SCRIPT_ROOM(owner), args[0]);
         break;
     case 173:
         return cmd_wait_bros_action(owner, thread);
