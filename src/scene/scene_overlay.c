@@ -1,19 +1,18 @@
-/* Overlay menu and scene objects: their create, step and free functions, the map scene update,
- * and the serial link setup at its end. */
+/* The Game Over screen, the logos at the start, the title screen, and the set-up of the serial link for
+ * Mario Bros. */
 
 #include "global.h"
 #include "struct/party.h"
 #include "struct/lang_text.h"
-#include "struct/overlay_obj.h"
 #include "struct/sys.h"
 #include "struct/byte_bits.h"
 #include "struct/bro_stats.h"
 #include "struct/save_ctl.h"
 #include "struct/save_file.h"
 #include "struct/reset_info.h"
+#include "struct/room_exit.h"
 #include "struct/sprite.h"
 #include "struct/oam_node.h"
-#include "struct/map_obj.h"
 #include "gfx/sprite_parts.h"
 #include "menu/party_stats.h"
 #include "scene/obj_blocks.h"
@@ -39,23 +38,68 @@
 #include "struct/task.h"
 #include "struct/room.h"
 
-/* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
-/* x and y of the four sprites at OverlayObj.sprites58 */
-struct OverlayXY
+/* One choice of a Game Over screen (gStyleRecordPtrs[style]). */
+struct GameOverChoice
 {
-    u16 x;
-    u16 y;
+    struct RoomExit exit; /* where it goes on */
+    u8 **text; /* one per language */
+};
+
+/* The Game Over screen: the first choice loads the save, the others go on in a room. */
+struct GameOver
+{
+    struct Task task;
+    u16 timer; /* fades */
+    u8 filler1E[0x20 - 0x1E];
+    void *canvasBuf;
+    void *canvas; /* canvasBuf, aligned to 32 bytes */
+    void *textDriver;
+    struct TextPrinter *printer;
+    struct Task *drawTask; /* textbox_draw_oam */
+
+    union
+    {
+        u8 byte;
+
+        struct
+        {
+            u8 hasSave : 1;
+            u8 showsParty : 1; /* the bros as they are, not as they were saved */
+            u8 rest : 6;
+        } __attribute__((packed)) bits;
+    } __attribute__((packed)) flags;
+
+    u8 style;
+    s8 cursor;
+    u8 firstChoice; /* 1 without a save */
+    u8 lastChoice;
+    u8 hud[4]; /* PartySpriteRec.hud of the bros in the save, then of those in the party */
+    u8 filler3D[0x40 - 0x3D];
+    struct SaveData *save; /* of the slot in use, or NULL */
+    struct Sprite *cursorSprite;
+    struct Sprite *broSprites[4]; /* like hud */
+    struct Sprite *signs[4];
+};
+
+/* GameOver.task.state */
+enum GameOverState
+{
+    GAME_OVER_START,
+    GAME_OVER_FADE_IN,
+    GAME_OVER_CHOOSE,
+    GAME_OVER_LOAD_SAVE, /* after a fade out */
+    GAME_OVER_GO_ON
 };
 
 extern const u8 gOverlayVtable[];
 extern const u8 gChildVtable[];
-extern struct OverlayChoice *gStyleRecordPtrs[];
+extern struct GameOverChoice *gStyleRecordPtrs[];
 extern const u8 gTagGodr[];
 extern const u8 gTagDstw[];
 extern const u8 gGameOverTextEnEs[];
-extern const struct OverlayXY gOverlayOamTemplate[];
+extern const u16 gOverlayOamTemplate[]; /* x and y of GameOver.signs */
 extern const u8 gTagBbwf[];
 extern const u8 gTagBbwi[];
 extern const u8 gTagBbww[];
@@ -63,10 +107,10 @@ extern const u8 gOverlayPalA[];
 extern const u8 gOverlayPalB[];
 extern u16 gObjPalette12Shadow[];
 
-struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style)
+struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const void *tag, u8 style)
 {
-    struct OverlayChoice *choice;
-    struct OverlayObj *child;
+    struct GameOverChoice *choice;
+    struct Task *child;
     void *gfx;
     void *src;
     s32 size;
@@ -97,21 +141,21 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     frame_update();
     choice = gStyleRecordPtrs[style];
     gSys.tickOn = 0;
-    obj->flags34.bits.hasSave = save_slot_in_use();
-    obj->save40 = obj->flags34.bits.hasSave ? &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].room : NULL;
-    obj->style35 = style;
-    obj->selMin37 = !obj->flags34.bits.hasSave;
-    obj->selMax38 = 1;
-    while (!(choice[obj->selMax38 - 1].exit.last))
-        obj->selMax38++;
-    obj->sel36 = obj->selMin37;
-    obj->timer1C = 0x10;
-    obj->flags34.bits.notFirst = obj->flags34.bits.hasSave ^ 1;
-    child = heap_alloc2(0x1C, 0, gTagGodr, 0);
-    task_insert(&child->task, 8, gTagGodr);
-    child->task.vtable = gChildVtable;
-    obj->task30 = child;
-    child->task.parent = &obj->task;
+    obj->flags.bits.hasSave = save_slot_in_use();
+    obj->save = obj->flags.bits.hasSave ? &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data : NULL;
+    obj->style = style;
+    obj->firstChoice = !obj->flags.bits.hasSave;
+    obj->lastChoice = 1;
+    while (!(choice[obj->lastChoice - 1].exit.last))
+        obj->lastChoice++;
+    obj->cursor = obj->firstChoice;
+    obj->timer = 0x10;
+    obj->flags.bits.showsParty = obj->flags.bits.hasSave ^ 1;
+    child = heap_alloc2(sizeof(struct Task), 0, gTagGodr, 0);
+    task_insert(child, 8, gTagGodr);
+    child->vtable = gChildVtable;
+    obj->drawTask = child;
+    child->parent = &obj->task;
     gfx = heap_alloc(0x8000, 1, gTagDstw, 0);
     slots = 0;
     src = (void *)rom_table_entry(0x25, NULL);
@@ -139,28 +183,26 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     init_obj_09a8(0x4000, 0, 0, 0);
     find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &slots, -1);
     find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &slots, -1);
-    obj->cursor44 = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-    obj_load_record(obj->cursor44, 0, -1, NULL, 0);
-    sprite_update_cd0(obj->cursor44);
-    obj->cursor44->x = 0x20;
-    obj->cursor44->y = obj->sel36 * 28 + 0x31;
+    obj->cursorSprite = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+    obj_load_record(obj->cursorSprite, 0, -1, NULL, 0);
+    sprite_update_cd0(obj->cursorSprite);
+    obj->cursorSprite->x = 0x20;
+    obj->cursorSprite->y = obj->cursor * 28 + 0x31;
     zero = 0;
-    for (i = obj->flags34.bits.hasSave ? 0 : 2; i < 4; i++)
+    for (i = obj->flags.bits.hasSave ? 0 : 2; i < 4; i++)
     {
-        party = i < 2 ? (struct Party *)(obj->save40 + 1) : gParty;
+        party = i < 2 ? &obj->save->party : gParty;
         hide = 0;
         if (i < 2)
         {
-            struct SaveRoom *room = obj->save40;
-
-            if (!room->together && !room->switching)
-                hide = room->leader != i;
+            if (!obj->save->room.together && !obj->save->room.switching)
+                hide = obj->save->room.leader != i;
         }
         else
         {
-            u8 b = ROOM_BYTE(obj->task.parent, 0x208);
+            struct Room *room = (struct Room *)obj->task.parent;
 
-            if ((b & 0x50) == 0 && (((u32)b << 29) >> 31) != (i & 1))
+            if (!room->together && !room->switching && room->leader != (i & 1))
                 hide = 1;
         }
         if (!hide)
@@ -171,72 +213,72 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         }
         else
             id = 0x6006;
-        obj->sprites48[i] = create_obj_de4(0, id, 1, -1, -1, -1, -1);
-        obj_load_record(obj->sprites48[i], !hide ? party->sprites[i & 1].record : (i & 1), -1, NULL, 0);
-        obj_load_record(obj->sprites48[i], obj->sprites48[i]->anim, !hide ? party->sprites[i & 1].frame : 0,
+        obj->broSprites[i] = create_obj_de4(0, id, 1, -1, -1, -1, -1);
+        obj_load_record(obj->broSprites[i], !hide ? party->sprites[i & 1].record : (i & 1), -1, NULL, 0);
+        obj_load_record(obj->broSprites[i], obj->broSprites[i]->anim, !hide ? party->sprites[i & 1].frame : 0,
                         NULL, 0);
         {
-            struct Sprite *s = obj->sprites48[i];
+            struct Sprite *s = obj->broSprites[i];
             u32 flip = party->sprites[i & 1].flipped;
 
             s->oam.bits.flipX = flip;
         }
-        obj->sprites48[i]->oam.bits.flipY = party->sprites[i & 1].bit1;
+        obj->broSprites[i]->oam.bits.flipY = party->sprites[i & 1].bit1;
         do
         {
-            obj->sprites48[i]->x = (i & 1) ? 0x94 : 0xBC;
+            obj->broSprites[i]->x = (i & 1) ? 0x94 : 0xBC;
         } while (0);
-        obj->sprites48[i]->y = 0x68;
-        obj->sprites48[i]->flags.bits.hold = 1;
+        obj->broSprites[i]->y = 0x68;
+        obj->broSprites[i]->flags.bits.hold = 1;
         {
-            struct Sprite *s = obj->sprites48[i];
+            struct Sprite *s = obj->broSprites[i];
 
             s->priority.bits.prio3 = 3;
             s->priority.bits.prio2 = 3;
             s->priority.bits.prio1 = 3;
             s->priority.bits.prio0 = 3;
         }
-        obj->unk39[i] = party->sprites[i & 1].hud;
+        obj->hud[i] = party->sprites[i & 1].hud;
     }
-    sprite_update_cd0(obj->sprites48[obj->flags34.bits.notFirst * 2]);
-    sprite_update_cd0(obj->sprites48[obj->flags34.bits.notFirst * 2 + 1]);
+    sprite_update_cd0(obj->broSprites[obj->flags.bits.showsParty * 2]);
+    sprite_update_cd0(obj->broSprites[obj->flags.bits.showsParty * 2 + 1]);
     for (j = 0; j < 4; j++)
     {
-        obj->sprites58[j] = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-        obj_load_record(obj->sprites58[j], j + 3, -1, NULL, 0);
-        sprite_update_cd0(obj->sprites58[j]);
-        obj->sprites58[j]->x = ((const u16 *)gOverlayOamTemplate)[j * 2];
-        obj->sprites58[j]->y = ((const u16 *)gOverlayOamTemplate)[j * 2 + 1];
-        obj->sprites58[j]->flags.byte |= 0x10;
+        obj->signs[j] = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+        obj_load_record(obj->signs[j], j + 3, -1, NULL, 0);
+        sprite_update_cd0(obj->signs[j]);
+        obj->signs[j]->x = gOverlayOamTemplate[j * 2];
+        obj->signs[j]->y = gOverlayOamTemplate[j * 2 + 1];
+        obj->signs[j]->flags.byte |= 0x10; /* hold */
     }
-    obj->heap28 = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagBbwf, 1);
-    text_printer_init(obj->heap28, gDriverParams);
-    obj->heap2C = heap_alloc2(0x14, 0, gTagBbwi, 1);
-    obj->heap20 = heap_alloc(0x201F, 1, gTagBbww, 1);
-    obj->tiles24 = (void *)(((u32)obj->heap20 + 0x1F) & 0xFFFFFFE0);
+    obj->textDriver = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagBbwf, 1);
+    text_printer_init(obj->textDriver, gDriverParams);
+    obj->printer = heap_alloc2(0x14, 0, gTagBbwi, 1);
+    obj->canvasBuf = heap_alloc(0x201F, 1, gTagBbww, 1);
+    obj->canvas = (void *)(((u32)obj->canvasBuf + 0x1F) & 0xFFFFFFE0);
     /* This call passes the margins and the spacing as full words. */
     ((void (*)(struct TextPrinter *, void *, u32, u32, u32, u32, u32, u32, u32, u32))text_printer_setup)(
-        obj->heap2C, obj->tiles24, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
-    if (obj->flags34.bits.hasSave)
+        obj->printer, obj->canvas, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
+    if (obj->flags.bits.hasSave)
     {
-        text_set_string(obj->heap2C, 0, 0x2B, LANG_TEXT(0x110DE4) + 2);
+        text_set_string(obj->printer, 0, 0x2B, LANG_TEXT(0x110DE4) + 2);
         do
         {
-            struct TextPrinter *voice = obj->heap2C;
+            struct TextPrinter *voice = obj->printer;
             u8 *d = voice->text;
 
             if (d[0] == 0xFF && d[1] == 0x0B && d[2] == 1)
                 voice->text = d + 3;
-        } while ((text_print_char(obj->heap2C) << 16) != 0);
+        } while ((text_print_char(obj->printer) << 16) != 0);
     }
     voiceId = 0x45;
     choice = gStyleRecordPtrs[style];
     lang = &gSysLang;
 next:
-    text_set_string(obj->heap2C, 0, voiceId, choice->text[*lang] + 2);
+    text_set_string(obj->printer, 0, voiceId, choice->text[*lang] + 2);
     do
     {
-        struct TextPrinter *voice = obj->heap2C;
+        struct TextPrinter *voice = obj->printer;
         u8 *d = voice->text;
         u8 c = d[0];
 
@@ -254,18 +296,18 @@ next:
     voiceId += 0x1A;
     goto next;
 done:
-    CpuFastCopy(obj->tiles24, (void *)0x06000000, 0x2000);
-    MEM_FILL(0, obj->tiles24, 0x1800);
-    text_printer_setup(obj->heap2C, obj->tiles24, 0x20, 0x20, 0, 0, 1, 2, 0xB, 3);
-    if (obj->flags34.bits.hasSave)
+    CpuFastCopy(obj->canvas, (void *)0x06000000, 0x2000);
+    MEM_FILL(0, obj->canvas, 0x1800);
+    text_printer_setup(obj->printer, obj->canvas, 0x20, 0x20, 0, 0, 1, 2, 0xB, 3);
+    if (obj->flags.bits.hasSave)
     {
-        struct SaveRoom *room = obj->save40;
+        struct SaveRoom *room = &obj->save->room;
 
         text = (void *)area_table_lookup_081240AC(room->bros[room->leader].room);
-        text_set_string(obj->heap2C, 0, 0, text);
+        text_set_string(obj->printer, 0, 0, text);
         do
         {
-            struct TextPrinter *voice = obj->heap2C;
+            struct TextPrinter *voice = obj->printer;
             u8 *d = voice->text;
             u8 c = d[0];
 
@@ -279,13 +321,13 @@ done:
             }
         } while ((u16)text_print_char(tr) != 0);
     }
-    for (k = 0; k < obj->selMax38;)
+    for (k = 0; k < obj->lastChoice;)
     {
-        text = (void *)area_table_lookup_081240AC(gStyleRecordPtrs[obj->style35][k].exit.room);
-        text_set_string(obj->heap2C, 0, ++k << 4, text);
+        text = (void *)area_table_lookup_081240AC(gStyleRecordPtrs[obj->style][k].exit.room);
+        text_set_string(obj->printer, 0, ++k << 4, text);
         do
         {
-            struct TextPrinter *voice = obj->heap2C;
+            struct TextPrinter *voice = obj->printer;
             u8 *d = voice->text;
             u8 c = d[0];
 
@@ -299,8 +341,8 @@ done:
             }
         } while ((u16)text_print_char(tr) != 0);
     }
-    CpuFastCopy(obj->tiles24, (void *)0x06002000, 0x1800);
-    map = obj->heap20;
+    CpuFastCopy(obj->canvas, (void *)0x06002000, 0x1800);
+    map = obj->canvasBuf;
     tile = 0xE000;
     MEM_FILL(0, map, 0x400);
     row = 0;
@@ -314,14 +356,14 @@ done:
         map += 16;
         row = nextRow;
     } while (row < 16);
-    CpuFastCopy(obj->heap20, (void *)0x0600C000, 0x400);
-    map = obj->heap20;
+    CpuFastCopy(obj->canvasBuf, (void *)0x0600C000, 0x400);
+    map = obj->canvasBuf;
     tile = 0xE100;
     MEM_FILL(0, map, 0x180);
     for (row = 0; row < 6; row++)
         for (x = 0; x < 32; x++)
             *map++ = tile++;
-    CpuFastCopy(obj->heap20 + obj->sel36 * 0x80, (void *)0x0600C400, 0x80);
+    CpuFastCopy(obj->canvasBuf + obj->cursor * 0x80, (void *)0x0600C400, 0x80);
     gUnpackTailRoutine = decompress_routine_tail;
     CpuFastCopy(gSys.gbPlayer == 0 ? gOverlayPalB : gOverlayPalA, gObjPalette12Shadow, 0x20);
     gSys.objPalDirty = 0xFFFF;
@@ -350,31 +392,38 @@ struct HblankScroll
     u16 lineHofs[160];
 };
 
-/* The boot logo scene (scene_create, gSceneStepClass, 0x4C bytes): the Nintendo and developer
- * logos with two sliding sprites. */
+/* The logos at the start: Mario and Luigi run into Nintendo's logo, which falls down to them, and fly off, then
+ * the developer's logo shows. */
 struct LogoScene
 {
     struct Task task;
-    s8 unk1C;
-    u8 flags1D;
+    s8 timer;
+    u8 brosMove : 1;
+    u8 rest1D : 7;
     u8 filler1E[0x20 - 0x1E];
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2C;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    void *child3C;
-    struct Sprite *sprite40;
-    struct Sprite *sprite44;
-    struct Sprite *sprite48;
+    s32 logoY; /* these are 24.8 */
+    s32 marioX;
+    s32 luigiX;
+    s32 marioY;
+    s32 luigiY;
+    s32 gravity;
+    s32 speedY;
+    struct Task *drawTask; /* flip_oam_buffer */
+    struct Sprite *mario;
+    struct Sprite *luigi;
+    struct Sprite *developer; /* its logo */
 };
 
-struct TextBoxObj
+/* LogoScene.task.state */
+enum LogoState
 {
-    u8 filler0[0x14];
-    u8 *owner14;
+    LOGO_FALL,
+    LOGO_SHAKE,
+    LOGO_HOLD,
+    LOGO_FADE_OUT,
+    DEVELOPER_FADE_IN,
+    DEVELOPER_HOLD,
+    DEVELOPER_FADE_OUT
 };
 
 extern u8 gMapSceneClass[];
@@ -391,98 +440,98 @@ extern u8 gMapStartObjectTable[];
 extern u8 gMapPaletteA[];
 extern u8 gMapPaletteB[];
 
-/* overlay_free, inlined where the overlay deletes itself. */
-static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
+/* overlay_free, inlined where the screen deletes itself. */
+static inline void overlay_delete(struct GameOver *obj, u32 flags)
 {
     obj->task.vtable = gOverlayVtable;
-    if (obj->task30 != 0)
-        task_remove(obj->task30, 3);
-    if (obj->heap20 != 0)
-        heap_free_a(obj->heap20);
-    if (obj->heap28 != 0)
-        heap_free_a(obj->heap28);
-    heap_free_b(obj->heap2C);
+    if (obj->drawTask != 0)
+        task_remove(obj->drawTask, 3);
+    if (obj->canvasBuf != 0)
+        heap_free_a(obj->canvasBuf);
+    if (obj->textDriver != 0)
+        heap_free_a(obj->textDriver);
+    heap_free_b(obj->printer);
     run_pending_obj_callbacks();
     task_remove(&obj->task, flags);
 }
 
-void overlay_update(struct OverlayObj *obj)
+void overlay_update(struct GameOver *obj)
 {
     switch (obj->task.state)
     {
-    case 0:
-        obj->task.state = 1;
+    case GAME_OVER_START:
+        obj->task.state = GAME_OVER_FADE_IN;
         break;
 
-    case 1:
+    case GAME_OVER_FADE_IN:
     {
-        s32 timer = obj->timer1C - 1;
+        s32 timer = obj->timer - 1;
 
-        obj->timer1C = timer;
+        obj->timer = timer;
         gBgRequestPtr->evy = timer;
         if (gBgRequestPtr->evy == 0)
         {
-            obj->timer1C = 60;
+            obj->timer = 60;
             obj->task.state++;
         }
         break;
     }
 
-    case 2:
-        if (gSys.keys[0].pressed & 1)
+    case GAME_OVER_CHOOSE:
+        if (gSys.keys[0].pressed & A_BUTTON)
         {
-            obj->timer1C = 0x10;
+            obj->timer = 0x10;
             set_slot_fields(1, 0, 0x20);
             set_slot_value(10, -1);
-            obj->task.state = (obj->sel36 == 0) ? 3 : 4;
+            obj->task.state = (obj->cursor == 0) ? GAME_OVER_LOAD_SAVE : GAME_OVER_GO_ON;
         }
         else
         {
-            s32 prev = obj->sel36;
+            s32 prev = obj->cursor;
             u32 old;
             s32 idx;
 
-            if (gSys.keys[0].fired & 0x40)
+            if (gSys.keys[0].fired & DPAD_UP)
             {
-                if ((--obj->sel36) < obj->selMin37)
+                if ((--obj->cursor) < obj->firstChoice)
                 {
-                    obj->sel36 = obj->selMax38;
+                    obj->cursor = obj->lastChoice;
                 }
                 set_slot_value(0x5F, -1);
             }
-            else if (gSys.keys[0].fired & 0x80)
+            else if (gSys.keys[0].fired & DPAD_DOWN)
             {
-                if ((++obj->sel36) > obj->selMax38)
+                if ((++obj->cursor) > obj->lastChoice)
                 {
-                    obj->sel36 = obj->selMin37;
+                    obj->cursor = obj->firstChoice;
                 }
                 set_slot_value(0x5F, -1);
             }
-            old = obj->flags34.byte >> 1;
+            old = obj->flags.byte >> 1;
             old = old & 1;
-            obj->flags34.bits.notFirst = obj->sel36 != 0;
-            if (obj->flags34.bits.notFirst != old)
+            obj->flags.bits.showsParty = obj->cursor != 0;
+            if (obj->flags.bits.showsParty != old)
             {
-                idx = obj->flags34.bits.notFirst * 2;
-                sprite_update_cd0(obj->sprites48[idx]);
-                sprite_update_cd0(obj->sprites48[(obj->flags34.bits.notFirst * 2) + 1]);
-                obj_release_slots(obj->sprites48[old * 2]);
-                obj_release_slots(obj->sprites48[(old * 2) + 1]);
+                idx = obj->flags.bits.showsParty * 2;
+                sprite_update_cd0(obj->broSprites[idx]);
+                sprite_update_cd0(obj->broSprites[(obj->flags.bits.showsParty * 2) + 1]);
+                obj_release_slots(obj->broSprites[old * 2]);
+                obj_release_slots(obj->broSprites[(old * 2) + 1]);
             }
-            if (prev != obj->sel36)
+            if (prev != obj->cursor)
             {
-                dma_copy_or_queue(obj->heap20 + (obj->sel36 * 0x80), (void *)0x0600C400, 0x80, 0x20, 0);
+                dma_copy_or_queue(obj->canvasBuf + (obj->cursor * 0x80), (void *)0x0600C400, 0x80, 0x20, 0);
             }
-            obj->cursor44->y = (obj->sel36 * 0x1A) + 0x31;
+            obj->cursorSprite->y = (obj->cursor * 0x1A) + 0x31;
         }
         break;
 
-    case 3:
+    case GAME_OVER_LOAD_SAVE:
     {
-        s32 timer = obj->timer1C - 1;
+        s32 timer = obj->timer - 1;
 
-        obj->timer1C = timer;
-        if (obj->timer1C == 0)
+        obj->timer = timer;
+        if (obj->timer == 0)
         {
             slot_reset(1);
             if (obj != NULL)
@@ -499,7 +548,7 @@ void overlay_update(struct OverlayObj *obj)
             MEM_FILL(0, gSaveData, sizeof(struct GameVars));
             load_save_slot();
             state_load();
-            set_sys24_request(gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].playTime);
+            set_sys24_request(gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.playTime);
             link_window_open(1);
             return;
         }
@@ -507,14 +556,14 @@ void overlay_update(struct OverlayObj *obj)
         break;
     }
 
-    case 4:
+    case GAME_OVER_GO_ON:
     {
-        s32 timer = obj->timer1C - 1;
+        s32 timer = obj->timer - 1;
 
-        obj->timer1C = timer;
-        if (obj->timer1C == 0)
+        obj->timer = timer;
+        if (obj->timer == 0)
         {
-            struct OverlayChoice *rec = &gStyleRecordPtrs[obj->style35][obj->sel36 - 1];
+            struct GameOverChoice *rec = &gStyleRecordPtrs[obj->style][obj->cursor - 1];
             struct Room *owner = (struct Room *)obj->task.parent;
             struct BroStats *bros;
             u16 *wait;
@@ -559,18 +608,16 @@ void overlay_update(struct OverlayObj *obj)
     update_obj_list();
 }
 
-/* Draws the text box's HUD sprites into the OAM buffer: the two corner tiles (mode 4 uses the
- * alternate tiles), the member's value pair, the play time as hours and minutes, and the status
- * line. Owner flag 2 (byte 0x34) selects the party view: the first party member, the global play
- * time and the stats at 0x3B; otherwise the owner's own member, play time and stats at 0x39. */
-void textbox_draw_oam(struct TextBoxObj *obj)
+/* Draws the Game Over screen's sprites, and the bros' levels, the time, the coins and the bros' faces of the
+ * save or of the party, whichever the cursor is on. */
+void textbox_draw_oam(struct Task *task)
 {
-    u8 *owner = obj->owner14;
+    struct GameOver *screen = (struct GameOver *)task->parent;
     u16 *oam = gSys.oamCur;
-    u8 *statBytes;
-    u32 playSeconds;
-    u8 *member;
-    u32 hours;
+    u8 *hud;
+    u32 playTime;
+    struct Party *party;
+    u32 seconds;
 
     oam[0] = 0x4000;
     oam[1] = 0x8080;
@@ -586,54 +633,53 @@ void textbox_draw_oam(struct TextBoxObj *obj)
     else
         oam[2] = 0xC008;
     oam += 4;
-    if (!(owner[0x34] & 2))
-        member = *(u8 **)(owner + 0x40) + 0x1C;
+    if (!screen->flags.bits.showsParty)
+        party = &screen->save->party;
     else
-        member = (u8 *)gParty;
-    if (!(owner[0x34] & 2))
-        playSeconds = *(u32 *)(*(u8 **)(owner + 0x40) + 0x6EC);
+        party = gParty;
+    if (!screen->flags.bits.showsParty)
+        playTime = screen->save->playTime;
     else
-        playSeconds = gSys.playTime;
-    statBytes = owner + 0x39;
-    if (owner[0x34] & 2)
-        statBytes = owner + 0x3B;
-    oam = draw_two_values(oam, member[0x30], member[0x6C], 0);
-    hours = UDIV(playSeconds, 0xE10);
-    oam = text_sprites_b(oam, UDIV(hours, 0x3C), UMOD(hours, 0x3C), *(u16 *)(member + 0x88));
+        playTime = gSys.playTime;
+    hud = screen->hud;
+    if (screen->flags.bits.showsParty)
+        hud = &screen->hud[2];
+    oam = draw_two_values(oam, party->bros[0].level, party->bros[1].level, 0);
+    seconds = UDIV(playTime, 60 * 60);
+    oam = text_sprites_b(oam, UDIV(seconds, 60), UMOD(seconds, 60), party->coins);
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
-    oam = draw_member_status(oam, statBytes[0], statBytes[1]);
+    oam = draw_member_status(oam, hud[0], hud[1]);
     gSys.oamCur = oam;
 }
 
-/* Frees an overlay: clears its vtable, removes its child task and frees its tile and heap buffers,
- * runs the pending object callbacks, then removes the overlay's own task. */
-void overlay_free(struct OverlayObj *obj, u32 flags)
+/* Destructor of the Game Over screen (flags & 1: frees it too) */
+void overlay_free(struct GameOver *obj, u32 flags)
 {
     obj->task.vtable = gOverlayVtable;
-    if (obj->task30 != NULL)
+    if (obj->drawTask != NULL)
     {
-        task_remove(obj->task30, 3);
+        task_remove(obj->drawTask, 3);
     }
-    if (obj->heap20 != NULL)
+    if (obj->canvasBuf != NULL)
     {
-        heap_free_a(obj->heap20);
+        heap_free_a(obj->canvasBuf);
     }
-    if (obj->heap28 != NULL)
+    if (obj->textDriver != NULL)
     {
-        heap_free_a(obj->heap28);
+        heap_free_a(obj->textDriver);
     }
-    heap_free_b(obj->heap2C);
+    heap_free_b(obj->printer);
     run_pending_obj_callbacks();
     task_remove(&obj->task, flags);
 }
 
-/* Inserts obj as a task of the given kind, then sets its vtable to the child overlay vtable. */
-struct OverlayObj *overlay_child_init(struct OverlayObj *obj, u8 kind, u8 *data)
+/* Makes obj the task that draws the Game Over screen. */
+struct Task *overlay_child_init(struct Task *obj, u8 kind, u8 *data)
 {
-    task_insert(&obj->task, kind, data);
-    obj->task.vtable = gChildVtable;
+    task_insert(obj, kind, data);
+    obj->vtable = gChildVtable;
     return obj;
 }
 
@@ -645,9 +691,10 @@ extern const u8 gSceneBgMapB[];
 extern const u8 gDeveloperLogoCorporationMap[];
 extern const u8 gScenePalette[];
 
+/* Starts the logos. */
 struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
 {
-    u8 *child;
+    struct Task *child;
     u8 *block;
     struct ScoreRecord *record;
 
@@ -657,11 +704,11 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     gSys.bgPalDirty = 1;
     REG_BUF_DISPCNT = 0;
     frame_update();
-    child = heap_alloc2(0x1C, 0, gDigitsObjTag, 0);
-    ((void (*)(void *, u32, const void *))task_insert)(child, 8, gDigitsObjTag);
-    *(const u8 **)(child + 0x18) = gSceneChildClass;
-    obj->child3C = child;
-    *(struct LogoScene **)(child + 0x14) = obj;
+    child = heap_alloc2(sizeof(struct Task), 0, gDigitsObjTag, 0);
+    task_insert(child, 8, gDigitsObjTag);
+    child->vtable = gSceneChildClass;
+    obj->drawTask = child;
+    child->parent = &obj->task;
     gUnpackTailRoutine = NULL;
     init_obj_09a8(0, 0, 0, 0x80);
     ((struct {
@@ -670,25 +717,25 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
         u8 rest : 5;
     } *)&gObjLists)
         ->b2 = 1;
-    obj->sprite40 = create_obj_de4(2, 0x1001, 1, -1, -1, -1, -1);
-    obj_load_record(obj->sprite40, 0xC, -1, NULL, 0);
-    obj->sprite40->x = 0x50;
-    obj->sprite40->y = 0xFFDD;
-    obj->sprite40->oam.flip.x = 1;
-    obj->sprite44 = create_obj_de4(2, 0x1002, 1, -1, -1, -1, -1);
-    obj_load_record(obj->sprite44, 0xC, -1, NULL, 0);
-    obj->sprite44->x = 0xA0;
-    obj->sprite44->y = 0xFFDD;
-    obj->sprite48 = create_obj_de4(7, 0x814F, 1, -1, -1, -1, -1);
-    obj_load_record(obj->sprite48, 0, -1, NULL, 0);
-    obj->sprite48->x = 0x78;
-    obj->sprite48->y = 0x4A;
+    obj->mario = create_obj_de4(2, 0x1001, 1, -1, -1, -1, -1);
+    obj_load_record(obj->mario, 0xC, -1, NULL, 0);
+    obj->mario->x = 0x50;
+    obj->mario->y = 0xFFDD;
+    obj->mario->oam.flip.x = 1;
+    obj->luigi = create_obj_de4(2, 0x1002, 1, -1, -1, -1, -1);
+    obj_load_record(obj->luigi, 0xC, -1, NULL, 0);
+    obj->luigi->x = 0xA0;
+    obj->luigi->y = 0xFFDD;
+    obj->developer = create_obj_de4(7, 0x814F, 1, -1, -1, -1, -1);
+    obj_load_record(obj->developer, 0, -1, NULL, 0);
+    obj->developer->x = 0x78;
+    obj->developer->y = 0x4A;
     lookup_or_alloc_13b4(0, 0x100D, -1, 1);
     lookup_or_alloc_13b4(0, 0x100E, -1, 1);
-    obj->unk24 = 0x5000;
-    obj->unk2C = 0xFFFFDD00;
-    obj->unk28 = 0xA000;
-    obj->unk30 = 0xFFFFDD00;
+    obj->marioX = 0x5000;
+    obj->marioY = 0xFFFFDD00;
+    obj->luigiX = 0xA000;
+    obj->luigiY = 0xFFFFDD00;
     block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
     gRamDecompressRoutine(gNintendoLogo, block);
     CpuFastCopy(block, (void *)0x06008000, (u32)read_varlen_plus1(gNintendoLogo));
@@ -701,7 +748,7 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     gUnpackTailRoutine = decompress_routine_tail;
     record = ptr_03000ffc_plus_1ff8();
     gResetInfo.score = record->score;
-    gResetInfo.unk4 = record->unk4;
+    gResetInfo.phase = record->phase;
     gResetInfo.bootMode = BOOT_NORMAL;
     gResetInfo.easySleep = gSaveImageBuf->opts.easySleep;
     gResetInfo.autoSleep = gSaveImageBuf->opts.autoSleep;
@@ -710,20 +757,16 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(28);
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 99;
-    obj->unk20 = 0x6300;
+    obj->logoY = 0x6300;
     CpuFastCopy(gScenePalette, (void *)BG_PLTT_BUF, 0x20);
     *(u16 *)BG_PLTT_BUF = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
-    sprite_update_cd0(obj->sprite40);
-    sprite_update_cd0(obj->sprite44);
-    obj->unk38 = 0;
-    obj->unk34 = 0x75;
-    ((struct {
-         u8 b0 : 1;
-         u8 rest : 7;
-     } *)&obj->flags1D)
-        ->b0 = 1;
-    obj->task.state = 0;
+    sprite_update_cd0(obj->mario);
+    sprite_update_cd0(obj->luigi);
+    obj->speedY = 0;
+    obj->gravity = 0x75;
+    obj->brosMove = 1;
+    obj->task.state = LOGO_FALL;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
     return obj;
 }
@@ -732,117 +775,115 @@ extern const u8 gTextboxScenePalette[];
 extern const u8 gSceneNextTaskTag[];
 extern const u8 gTextboxOpenTag[];
 
-/* One frame of a scene object. flags0 is its stage: 0-2 slide the two sprites in with a flicker and
- * the 0x86/0xDD sound cues, 3-4 fade the palette and show the textbox scene's graphics, 5-6 wait
- * (a key press skips it) and then remove the object and open the next textbox or scene task. While
- * stages 0-2 run and flags1D bit 0 is set, the sprites also scroll; the BG y offset follows unk20. */
+/* Runs the logos: moves the bros and Nintendo's logo, fades to the developer's, which a key skips, and goes on to
+ * the title screen, or to the choice of the language when there is none yet. */
 void scene_step(struct LogoScene *obj)
 {
     switch (obj->task.state)
     {
-    case 0:
-        obj->unk2C += obj->unk38;
-        obj->unk30 += obj->unk38;
-        obj->unk20 -= obj->unk38;
-        obj->unk38 += obj->unk34;
-        if (obj->unk20 <= 0)
+    case LOGO_FALL:
+        obj->marioY += obj->speedY;
+        obj->luigiY += obj->speedY;
+        obj->logoY -= obj->speedY;
+        obj->speedY += obj->gravity;
+        if (obj->logoY <= 0)
         {
-            obj->unk1C = 0x10;
-            obj->unk20 = 0;
-            obj->unk38 = -0x52C;
+            obj->timer = 0x10;
+            obj->logoY = 0;
+            obj->speedY = -0x52C;
             set_slot_value(0x86, -1);
-            obj->task.state = 1;
+            obj->task.state = LOGO_SHAKE;
         }
         break;
-    case 1:
-        if (obj->unk1C > 10)
-            obj->unk20 ^= 0x200;
+    case LOGO_SHAKE:
+        if (obj->timer > 10)
+            obj->logoY ^= 0x200;
         else
-            obj->unk20 ^= 0x100;
-        if (--obj->unk1C == 0)
+            obj->logoY ^= 0x100;
+        if (--obj->timer == 0)
         {
-            obj->unk1C = 100;
+            obj->timer = 100;
             REG_BUF_BG0VOFS = 0;
-            obj->task.state = 2;
+            obj->task.state = LOGO_HOLD;
         }
         break;
-    case 2:
-        if (obj->unk1C == 0x50)
+    case LOGO_HOLD:
+        if (obj->timer == 0x50)
             set_slot_value(0xDD, -1);
-        if (--obj->unk1C == 0)
+        if (--obj->timer == 0)
         {
-            obj->unk1C = 0x10;
+            obj->timer = 0x10;
             REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
             REG_BUF_BLDY = 0;
-            obj->task.state = 3;
+            obj->task.state = LOGO_FADE_OUT;
         }
         break;
-    case 3:
+    case LOGO_FADE_OUT:
     {
         s32 timer;
 
-        obj->unk1C--;
-        REG_BUF_BLDY = 0x10 - obj->unk1C;
-        timer = obj->unk1C;
+        obj->timer--;
+        REG_BUF_BLDY = 0x10 - obj->timer;
+        timer = obj->timer;
         if (timer == 0)
         {
-            obj_release_slots(obj->sprite40);
-            obj_release_slots(obj->sprite44);
+            obj_release_slots(obj->mario);
+            obj_release_slots(obj->luigi);
             CpuFastCopy(gTextboxScenePalette, gBgPaletteShadow, 0x20);
             gSys.bgPalDirty = 0xFFFF;
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(29);
-            sprite_update_cd0(obj->sprite48);
-            obj->sprite48->flags.bits.hold = 1;
-            obj->unk1C = 0x10;
-            obj->task.state = 4;
+            sprite_update_cd0(obj->developer);
+            obj->developer->flags.bits.hold = 1;
+            obj->timer = 0x10;
+            obj->task.state = DEVELOPER_FADE_IN;
         }
         break;
     }
-    case 4:
+    case DEVELOPER_FADE_IN:
     {
         s32 timer;
 
-        obj->unk1C--;
-        REG_BUF_BLDY = obj->unk1C;
-        if (gSys.keys[0].pressed & 0xB)
+        obj->timer--;
+        REG_BUF_BLDY = obj->timer;
+        if (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
         {
-            u32 level = (u8)obj->unk1C;
+            u32 level = (u8)obj->timer;
 
-            obj->unk1C = 0x10 - level;
-            obj->task.state = 6;
+            obj->timer = 0x10 - level;
+            obj->task.state = DEVELOPER_FADE_OUT;
             break;
         }
-        timer = obj->unk1C;
+        timer = obj->timer;
         if (timer == 0)
         {
-            obj->unk1C = 0x78;
-            obj->sprite48->flags.bits.hold = 0;
-            obj->sprite48->flags.bits.mode = 1;
-            obj->task.state = 5;
+            obj->timer = 0x78;
+            obj->developer->flags.bits.hold = 0;
+            obj->developer->flags.bits.mode = 1;
+            obj->task.state = DEVELOPER_HOLD;
         }
         break;
     }
-    case 5:
-        if (!(gSys.keys[0].pressed & 0xB) && --obj->unk1C != 0)
+    case DEVELOPER_HOLD:
+        if (!(gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)) && --obj->timer != 0)
             break;
-        obj->unk1C = 0x10;
-        obj->task.state = 6;
+        obj->timer = 0x10;
+        obj->task.state = DEVELOPER_FADE_OUT;
         break;
-    case 6:
+    case DEVELOPER_FADE_OUT:
     {
         s32 timer;
 
-        obj->unk1C--;
-        REG_BUF_BLDY = 0x10 - obj->unk1C;
-        timer = obj->unk1C;
+        obj->timer--;
+        REG_BUF_BLDY = 0x10 - obj->timer;
+        timer = obj->timer;
         if (timer == 0)
         {
             if (obj != NULL)
             {
                 obj->task.vtable = gSceneStepClass;
                 run_pending_obj_callbacks();
-                if (obj->child3C != NULL)
-                    task_remove(obj->child3C, 3);
+                if (obj->drawTask != NULL)
+                    task_remove(obj->drawTask, 3);
                 task_remove(&obj->task, 3);
             }
             if (gSys.lang == LANG_NONE)
@@ -859,43 +900,39 @@ void scene_step(struct LogoScene *obj)
         break;
     }
     }
-    if (obj->task.state <= 2)
+    if (obj->task.state <= LOGO_HOLD)
     {
         s32 bgY;
 
-        if (obj->task.state != 0 && (obj->flags1D & 1))
+        if (obj->task.state != LOGO_FALL && obj->brosMove)
         {
-            obj->unk24 -= 0x180;
-            obj->unk28 += 0x180;
-            obj->unk2C += obj->unk38;
-            obj->unk30 += obj->unk38;
-            obj->unk38 += obj->unk34;
-            if (obj->unk2C > 0x5DFF)
+            obj->marioX -= 0x180;
+            obj->luigiX += 0x180;
+            obj->marioY += obj->speedY;
+            obj->luigiY += obj->speedY;
+            obj->speedY += obj->gravity;
+            if (obj->marioY > 0x5DFF)
             {
-                obj->unk2C = 0x5E00;
-                obj->unk30 = 0x5E00;
-                setup_obj_10bc(obj->sprite40, 2, 0x100D, 1, -1, -1, -1, -1);
-                obj_load_record(obj->sprite40, 0, -1, NULL, 0);
-                sprite_update_cd0(obj->sprite40);
-                obj->sprite40->oam.flip.x ^= 1;
-                obj->sprite40->flags.bits.mode = 1;
-                setup_obj_10bc(obj->sprite44, 2, 0x100E, 1, -1, -1, -1, -1);
-                obj_load_record(obj->sprite44, 0, -1, NULL, 0);
-                sprite_update_cd0(obj->sprite44);
-                obj->sprite44->flags.bits.mode = 1;
-                ((struct {
-                     u8 b0 : 1;
-                     u8 rest : 7;
-                 } *)&obj->flags1D)
-                    ->b0 = 0;
+                obj->marioY = 0x5E00;
+                obj->luigiY = 0x5E00;
+                setup_obj_10bc(obj->mario, 2, 0x100D, 1, -1, -1, -1, -1);
+                obj_load_record(obj->mario, 0, -1, NULL, 0);
+                sprite_update_cd0(obj->mario);
+                obj->mario->oam.flip.x ^= 1;
+                obj->mario->flags.bits.mode = 1;
+                setup_obj_10bc(obj->luigi, 2, 0x100E, 1, -1, -1, -1, -1);
+                obj_load_record(obj->luigi, 0, -1, NULL, 0);
+                sprite_update_cd0(obj->luigi);
+                obj->luigi->flags.bits.mode = 1;
+                obj->brosMove = 0;
             }
         }
-        bgY = obj->unk20 / 256;
+        bgY = obj->logoY / 256;
         REG_BUF_BG0VOFS = bgY;
-        obj->sprite40->x = obj->unk24 / 256;
-        obj->sprite40->y = obj->unk2C / 256;
-        obj->sprite44->x = obj->unk28 / 256;
-        obj->sprite44->y = obj->unk30 / 256;
+        obj->mario->x = obj->marioX / 256;
+        obj->mario->y = obj->marioY / 256;
+        obj->luigi->x = obj->luigiX / 256;
+        obj->luigi->y = obj->luigiY / 256;
     }
     update_obj_list();
 }
@@ -923,52 +960,87 @@ struct BgAffineDst
     s32 dy;
 };
 
-/* A zooming logo part of the map scene: velocity, y position and scale (0x100 = 1:1). */
-struct MapTween
+/* Task that draws the title screen's sprites and the record of Mario Bros. */
+struct TitleRecord
 {
-    s16 t;                          /* velocity, then the frame in its tween table */
+    struct Task task;
+    u8 score[6]; /* decimal digits, the first is the highest */
+    u8 phase[2];
+};
+
+/* A part of the title that flies in and grows; then a table makes it wobble. */
+struct TitleZoom
+{
+    s16 t; /* speed, then the row of the table */
     u8 filler2[2];
     s32 y;
-    s32 scaleX;
+    s32 scaleX; /* 0x100: normal */
     s32 scaleY;
 };
 
-/* The map scene (scene_start_task, gMapSceneClass, 0xE4 bytes). */
-struct MapScene
+#define TITLE_PARTS 6
+
+/* TitleScreen.sprites */
+enum TitleSprite
 {
-    struct Task task;
-    s8 timer;                       /* 0x1C */
-    u8 menuAnim : 2;                /* 0x1D */
-    u8 fadeNext : 2;
-    u8 closing : 1;
-    u8 canSkip : 1;
-    u8 row : 2;
-    u8 filler1E[2];
-    s32 x;                          /* 0x20 */
-    s32 y;                          /* 0x24 */
-    s16 velX;                       /* 0x28 */
-    s16 velY;                       /* 0x2A */
-    struct MapTween tweens[3];      /* 0x2C */
-    s16 vel5C;                      /* 0x5C */
-    u8 filler5E[2];
-    s32 y60;                        /* 0x60 */
-    s32 x64;                        /* 0x64 */
-    s32 y68;                        /* 0x68 */
-    s16 velX6C;                     /* 0x6C */
-    s16 velY6E;                     /* 0x6E */
-    u8 filler70[0x80 - 0x70];
-    s8 parts[6];                    /* 0x80: state of each part, < 0 when done */
-    u16 frame86;                    /* 0x86 */
-    u8 filler88[0x94 - 0x88];
-    struct BgAffineSrc affSrc;      /* 0x94 */
-    struct BgAffineDst affDst;      /* 0xA8 */
-    void *digits;                   /* 0xB8 */
-    s8 cursor;                      /* 0xBC */
-    u8 fillerBD[3];
-    struct Sprite *sprites[9];   /* 0xC0 */
+    TITLE_PROMPT, /* "press start" */
+    TITLE_CURSOR,
+    TITLE_ENTRIES, /* three of them */
+    TITLE_HERO = 5, /* falls in and throws the title up */
+    TITLE_ZOOM2,
+    TITLE_ICON, /* of the entry under the cursor */
+    TITLE_ZOOM1
 };
 
-struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 mode)
+/* TitleScreen.task.state */
+enum TitleState
+{
+    TITLE_FADE_IN,
+    TITLE_INTRO,
+    TITLE_WAIT,
+    TITLE_PRESS_START,
+    TITLE_OPEN_MENU,
+    TITLE_MENU,
+    TITLE_LEAVE
+};
+
+/* The title screen with the main menu: the game, Mario Bros. and the options (scene_start_task). */
+struct TitleScreen
+{
+    struct Task task;
+    s8 timer;
+    u8 iconAnim : 2; /* 0: comes, 1: rests, 2: goes */
+    u8 fadeNext : 2; /* index of the state after TITLE_FADE_IN */
+    u8 skipping : 1; /* fades out of the intro */
+    u8 canSkip : 1;
+    u8 row : 2; /* the cursor jumps up to it */
+    u8 filler1E[2];
+    s32 heroX; /* 24.8, like the others */
+    s32 heroY;
+    s16 heroSpeedX;
+    s16 heroSpeedY;
+    struct TitleZoom zooms[3]; /* BG2, TITLE_ZOOM1 and TITLE_ZOOM2 */
+    s16 promptSpeed;
+    u8 filler5E[2];
+    s32 promptY;
+    s32 cursorX;
+    s32 cursorY;
+    s16 cursorSpeedX;
+    s16 cursorSpeedY;
+    u8 filler70[0x80 - 0x70];
+    s8 parts[TITLE_PARTS]; /* step of the hero, the zooms, the prompt and the cursor; < 0: does not move */
+    u16 frame; /* since the hero's last step began */
+    u8 filler88[0x94 - 0x88];
+    struct BgAffineSrc affSrc; /* BG2 */
+    struct BgAffineDst affDst;
+    struct TitleRecord *record;
+    s8 cursor;
+    u8 fillerBD[3];
+    struct Sprite *sprites[9]; /* enum TitleSprite */
+};
+
+/* Starts the title screen: with its intro when mode is 0, else at the menu with the cursor on entry mode - 1. */
+struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, u8 *tag, u32 mode)
 {
     struct Sys *sys;
     struct ScoreRecord *record;
@@ -988,20 +1060,20 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     sys->keys[0].interval = 8;
     record = ptr_03000ffc_plus_1ff8();
     gResetInfo.score = record->score;
-    gResetInfo.unk4 = record->unk4;
+    gResetInfo.phase = record->phase;
     gResetInfo.bootMode = BOOT_NORMAL;
     gResetInfo.easySleep = gSaveImageBuf->opts.easySleep;
     gResetInfo.autoSleep = gSaveImageBuf->opts.autoSleep;
     gResetInfo.lang = gSaveImageBuf->opts.lang;
     gResetInfo.gbPlayer = sys->gbPlayer;
     gMapScrollBuf = (u8 *)heap_alloc2(0x154, 0, gMapScrollTag, 1);
-    STORE_NEW(obj->digits, set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag,
-                                          gResetInfo.score, gResetInfo.unk4));
-    ((struct TextBoxObj *)obj->digits)->owner14 = (u8 *)obj;
+    STORE_NEW(obj->record, set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag,
+                                          gResetInfo.score, gResetInfo.phase));
+    obj->record->task.parent = &obj->task;
     obj->cursor = (mode != 0) ? (mode - 1) : 0;
-    obj->menuAnim = 0;
+    obj->iconAnim = 0;
     obj->timer = 0x10;
-    obj->closing = 0;
+    obj->skipping = 0;
     obj->canSkip = 1;
     obj->parts[0] = 0;
     for (i = 1; i < 6; i++)
@@ -1020,8 +1092,8 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     first = (u16 *)gMapStartFirstObjectByLang;
     code = first[gSys.lang];
     tbl = (u16 *)gMapStartObjectTable;
-    obj->sprites[0] = create_obj_de4(0, code, tbl[1], -1, -1, -1, -1);
-    obj_load_record(obj->sprites[0], 0, -1, NULL, 0);
+    obj->sprites[TITLE_PROMPT] = create_obj_de4(0, code, tbl[1], -1, -1, -1, -1);
+    obj_load_record(obj->sprites[TITLE_PROMPT], 0, -1, NULL, 0);
     for (i = 1; i < 9; i++)
     {
         *(obj->sprites + i) = create_obj_de4(0, tbl[i * 2], tbl[(i * 2) + 1], -1, -1, -1, -1);
@@ -1030,19 +1102,19 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
 
     if (mode == 0)
     {
-        obj->x = 0x7800;
-        obj->y = 0;
+        obj->heroX = 0x7800;
+        obj->heroY = 0;
         {
             u32 scale = 0x200;
-            obj->velY = scale;
+            obj->heroSpeedY = scale;
         }
-        obj_load_record(obj->sprites[5], 0, 0, NULL, 0);
-        obj->sprites[5]->x = 0x78;
-        obj->sprites[5]->y = 0;
-        obj->sprites[5]->priority.bits.prio0 = 0;
-        obj->sprites[5]->priority.bits.prio1 = 1;
-        obj->sprites[5]->depth = 2;
-        sprite_update_cd0(obj->sprites[5]);
+        obj_load_record(obj->sprites[TITLE_HERO], 0, 0, NULL, 0);
+        obj->sprites[TITLE_HERO]->x = 0x78;
+        obj->sprites[TITLE_HERO]->y = 0;
+        obj->sprites[TITLE_HERO]->priority.bits.prio0 = 0;
+        obj->sprites[TITLE_HERO]->priority.bits.prio1 = 1;
+        obj->sprites[TITLE_HERO]->depth = 2;
+        sprite_update_cd0(obj->sprites[TITLE_HERO]);
     }
     else
         map_obj_draw_obj_setup_sprites(obj, mode);
@@ -1081,28 +1153,28 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     return obj;
 }
 
-void scene_reset_sprites(struct MapScene *obj)
+void scene_reset_sprites(struct TitleScreen *obj)
 {
-    obj_release_slots(obj->sprites[6]);
-    obj_load_record(obj->sprites[8], 0, 0, NULL, 0);
-    obj->sprites[8]->x = 0x79;
-    obj->sprites[8]->y = 0x50;
-    obj->sprites[8]->scaleX = 0x100;
-    obj->sprites[8]->scaleY = 0x100;
-    obj->sprites[8]->priority.bits.prio0 = 0;
-    obj->sprites[8]->priority.bits.prio1 = 0;
-    obj->sprites[8]->depth = 2;
-    sprite_update_cd0(obj->sprites[8]);
-    obj_load_record(obj->sprites[5], 2, 0, NULL, 0);
-    obj->sprites[5]->x = 0x78;
-    obj->sprites[5]->y = 0x8C;
-    obj->sprites[5]->priority.bits.prio0 = 0;
-    obj->sprites[5]->priority.bits.prio1 = 1;
-    obj->sprites[5]->depth = 2;
-    obj->sprites[5]->flags.bits.hold = 1;
-    sprite_update_cd0(obj->sprites[5]);
-    obj->x = 0x7800;
-    obj->y = 0x8C00;
+    obj_release_slots(obj->sprites[TITLE_ZOOM2]);
+    obj_load_record(obj->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
+    obj->sprites[TITLE_ZOOM1]->x = 0x79;
+    obj->sprites[TITLE_ZOOM1]->y = 0x50;
+    obj->sprites[TITLE_ZOOM1]->scaleX = 0x100;
+    obj->sprites[TITLE_ZOOM1]->scaleY = 0x100;
+    obj->sprites[TITLE_ZOOM1]->priority.bits.prio0 = 0;
+    obj->sprites[TITLE_ZOOM1]->priority.bits.prio1 = 0;
+    obj->sprites[TITLE_ZOOM1]->depth = 2;
+    sprite_update_cd0(obj->sprites[TITLE_ZOOM1]);
+    obj_load_record(obj->sprites[TITLE_HERO], 2, 0, NULL, 0);
+    obj->sprites[TITLE_HERO]->x = 0x78;
+    obj->sprites[TITLE_HERO]->y = 0x8C;
+    obj->sprites[TITLE_HERO]->priority.bits.prio0 = 0;
+    obj->sprites[TITLE_HERO]->priority.bits.prio1 = 1;
+    obj->sprites[TITLE_HERO]->depth = 2;
+    obj->sprites[TITLE_HERO]->flags.bits.hold = 1;
+    sprite_update_cd0(obj->sprites[TITLE_HERO]);
+    obj->heroX = 0x7800;
+    obj->heroY = 0x8C00;
     obj->canSkip = 0;
     /* plain addresses: reload turns each address load into `adds rX, #d` of the previous one */
     REG_BUF_BG2HOFS = 0;
@@ -1117,15 +1189,15 @@ void scene_reset_sprites(struct MapScene *obj)
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 0;
     REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
-    obj->tweens[0].y = 0;
-    obj->tweens[0].scaleX = 0x100;
-    obj->tweens[0].scaleY = 0x100;
+    obj->zooms[0].y = 0;
+    obj->zooms[0].scaleX = 0x100;
+    obj->zooms[0].scaleY = 0x100;
     obj->parts[0] = 0xFF;
 }
 
 extern const u8 gAnimTable083a8e38[];
 
-void map_obj_draw_obj_setup_sprites(struct MapScene *obj, u32 count)
+void map_obj_draw_obj_setup_sprites(struct TitleScreen *obj, u32 count)
 {
     u8 i;
     s32 j;
@@ -1133,8 +1205,8 @@ void map_obj_draw_obj_setup_sprites(struct MapScene *obj, u32 count)
     struct Sprite **slot;
     const u8 *table;
     u8 *lang;
-    obj_release_slots(obj->sprites[6]);
-    obj_release_slots(obj->sprites[0]);
+    obj_release_slots(obj->sprites[TITLE_ZOOM2]);
+    obj_release_slots(obj->sprites[TITLE_PROMPT]);
     i = 2;
     j = 0;
     table = gAnimTable083a8e38;
@@ -1148,33 +1220,33 @@ void map_obj_draw_obj_setup_sprites(struct MapScene *obj, u32 count)
         sprite_update_cd0(*slot);
     }
 
-    obj_load_record(obj->sprites[1], 0xD, 0, NULL, 0);
-    obj->sprites[1]->x = 0x70;
-    obj->sprites[1]->y = (obj->cursor * 20) + 0x5C;
-    sprite_update_cd0(obj->sprites[1]);
-    obj_load_record(obj->sprites[8], 0, 0, NULL, 0);
-    obj->sprites[8]->x = 0x79;
-    obj->sprites[8]->y = 0x50;
-    obj->sprites[8]->scaleX = 0x100;
-    obj->sprites[8]->scaleY = 0x100;
-    obj->sprites[8]->priority.bits.prio0 = 0;
-    obj->sprites[8]->priority.bits.prio1 = 0;
-    obj->sprites[8]->depth = 2;
-    sprite_update_cd0(obj->sprites[8]);
-    obj_load_record(obj->sprites[5], 4, 0, NULL, 0);
-    obj->sprites[5]->x = 0x40;
-    obj->sprites[5]->y = 0x8C;
-    obj->sprites[5]->priority.bits.prio0 = 0;
-    obj->sprites[5]->priority.bits.prio1 = 1;
-    obj->sprites[5]->depth = 2;
-    sprite_update_cd0(obj->sprites[5]);
-    obj_load_record(obj->sprites[7], ((count - 1) * 3) + 1, 0, NULL, 0);
-    obj->sprites[7]->x = 0x40;
-    obj->sprites[7]->y = 0x8C;
-    obj->sprites[7]->priority.bits.prio0 = 1;
-    obj->sprites[7]->depth = 1;
-    sprite_update_cd0(obj->sprites[7]);
-    obj->menuAnim = 1;
+    obj_load_record(obj->sprites[TITLE_CURSOR], 0xD, 0, NULL, 0);
+    obj->sprites[TITLE_CURSOR]->x = 0x70;
+    obj->sprites[TITLE_CURSOR]->y = (obj->cursor * 20) + 0x5C;
+    sprite_update_cd0(obj->sprites[TITLE_CURSOR]);
+    obj_load_record(obj->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
+    obj->sprites[TITLE_ZOOM1]->x = 0x79;
+    obj->sprites[TITLE_ZOOM1]->y = 0x50;
+    obj->sprites[TITLE_ZOOM1]->scaleX = 0x100;
+    obj->sprites[TITLE_ZOOM1]->scaleY = 0x100;
+    obj->sprites[TITLE_ZOOM1]->priority.bits.prio0 = 0;
+    obj->sprites[TITLE_ZOOM1]->priority.bits.prio1 = 0;
+    obj->sprites[TITLE_ZOOM1]->depth = 2;
+    sprite_update_cd0(obj->sprites[TITLE_ZOOM1]);
+    obj_load_record(obj->sprites[TITLE_HERO], 4, 0, NULL, 0);
+    obj->sprites[TITLE_HERO]->x = 0x40;
+    obj->sprites[TITLE_HERO]->y = 0x8C;
+    obj->sprites[TITLE_HERO]->priority.bits.prio0 = 0;
+    obj->sprites[TITLE_HERO]->priority.bits.prio1 = 1;
+    obj->sprites[TITLE_HERO]->depth = 2;
+    sprite_update_cd0(obj->sprites[TITLE_HERO]);
+    obj_load_record(obj->sprites[TITLE_ICON], ((count - 1) * 3) + 1, 0, NULL, 0);
+    obj->sprites[TITLE_ICON]->x = 0x40;
+    obj->sprites[TITLE_ICON]->y = 0x8C;
+    obj->sprites[TITLE_ICON]->priority.bits.prio0 = 1;
+    obj->sprites[TITLE_ICON]->depth = 1;
+    sprite_update_cd0(obj->sprites[TITLE_ICON]);
+    obj->iconAnim = 1;
     gBgRequestPtr->win0On = 1;
     gBgRequestPtr->win0Right = 0xF0;
     gBgRequestPtr->win0Left = 0;
@@ -1200,9 +1272,9 @@ void map_obj_draw_obj_setup_sprites(struct MapScene *obj, u32 count)
     REG_BUF_BG2PD = 0x100;
     REG_BUF_BG2X = 0;
     REG_BUF_BG2Y = 0;
-    obj->tweens[0].y = 0;
-    obj->tweens[0].scaleX = 0x100;
-    obj->tweens[0].scaleY = 0x100;
+    obj->zooms[0].y = 0;
+    obj->zooms[0].scaleX = 0x100;
+    obj->zooms[0].scaleY = 0x100;
     sio_multi_setup();
 }
 
@@ -1264,12 +1336,12 @@ extern const s16 gObjTweenSlot2[];
 extern const s16 gObjTweenSlot3[];
 extern const u8 gMapFadeOpenScreenTag[];
 
-void map_scene_update(struct MapScene *obj)
+void map_scene_update(struct TitleScreen *obj)
 {
     update_obj_list();
     switch (obj->task.state)
     {
-    case 0:
+    case TITLE_FADE_IN:
     {
         s32 t;
 
@@ -1279,16 +1351,16 @@ void map_scene_update(struct MapScene *obj)
         if (t == 0)
         {
             obj->task.state = gFadeNextStateTable[obj->fadeNext];
-            if (obj->task.state == 2)
+            if (obj->task.state == TITLE_WAIT)
                 obj->timer = 60;
         }
         break;
     }
-    case 1:
+    case TITLE_INTRO:
     {
         s32 i;
 
-        for (i = 0; i < 6; i++)
+        for (i = 0; i < TITLE_PARTS; i++)
         {
             if (obj->parts[i] < 0)
                 continue;
@@ -1298,41 +1370,41 @@ void map_scene_update(struct MapScene *obj)
                 switch (obj->parts[0])
                 {
                 case 0:
-                    obj->y += obj->velY;
-                    obj->velY += 0x20;
-                    if (obj->y > 0x8BFF)
+                    obj->heroY += obj->heroSpeedY;
+                    obj->heroSpeedY += 0x20;
+                    if (obj->heroY > 0x8BFF)
                     {
-                        obj->y = 0x8C00;
-                        obj_load_record(obj->sprites[5], 1, 0, NULL, 0);
-                        obj->sprites[5]->flags.bits.mode = 1;
+                        obj->heroY = 0x8C00;
+                        obj_load_record(obj->sprites[TITLE_HERO], 1, 0, NULL, 0);
+                        obj->sprites[TITLE_HERO]->flags.bits.mode = 1;
                         obj->parts[0] = 1;
                     }
                     break;
                 case 1:
-                    if (obj->sprites[5]->flags.bits.animDone)
+                    if (obj->sprites[TITLE_HERO]->flags.bits.animDone)
                     {
-                        obj_load_record(obj->sprites[5], 2, 0, NULL, 0);
-                        obj->sprites[5]->flags.bits.mode = 1;
+                        obj_load_record(obj->sprites[TITLE_HERO], 2, 0, NULL, 0);
+                        obj->sprites[TITLE_HERO]->flags.bits.mode = 1;
                         obj->parts[0] = 2;
                     }
                     break;
                 case 2:
-                    if (obj->sprites[5]->flags.bits.animDone)
+                    if (obj->sprites[TITLE_HERO]->flags.bits.animDone)
                     {
-                        obj_load_record(obj->sprites[5], 3, 0, NULL, 0);
-                        obj->sprites[5]->flags.bits.mode = 1;
+                        obj_load_record(obj->sprites[TITLE_HERO], 3, 0, NULL, 0);
+                        obj->sprites[TITLE_HERO]->flags.bits.mode = 1;
                         obj->parts[0] = 3;
                     }
                     break;
                 case 3:
-                    if (obj->sprites[5]->flags.bits.animDone)
+                    if (obj->sprites[TITLE_HERO]->flags.bits.animDone)
                     {
-                        obj_load_record(obj->sprites[5], 4, 0, NULL, 0);
+                        obj_load_record(obj->sprites[TITLE_HERO], 4, 0, NULL, 0);
                         REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
-                        obj->tweens[0].t = 0xA00;
-                        obj->tweens[0].y = 0x9100;
-                        obj->tweens[0].scaleX = 0x33;
-                        obj->tweens[0].scaleY = 0x33;
+                        obj->zooms[0].t = 0xA00;
+                        obj->zooms[0].y = 0x9100;
+                        obj->zooms[0].scaleX = 0x33;
+                        obj->zooms[0].scaleY = 0x33;
                         obj->affSrc.texX = 0x7800;
                         obj->affSrc.texY = 0x4000;
                         obj->affSrc.scrX = 0x78;
@@ -1342,100 +1414,100 @@ void map_scene_update(struct MapScene *obj)
                         obj->affSrc.alpha = 0;
                         obj->parts[0] = 4;
                         obj->parts[1] = 0;
-                        obj->frame86 = 0;
+                        obj->frame = 0;
                     }
                     break;
                 case 4:
-                    if (obj->frame86 < 0xFFFF)
+                    if (obj->frame < 0xFFFF)
                     {
-                        switch (obj->frame86)
+                        switch (obj->frame)
                         {
                         case 0x20:
-                            obj->tweens[1].t = 0x9A6;
-                            obj->tweens[1].y = 0x9200;
-                            obj->tweens[1].scaleX = 0x33;
-                            obj->tweens[1].scaleY = 0x33;
-                            obj_load_record(obj->sprites[8], 0, 0, NULL, 0);
-                            obj->sprites[8]->x = 0x79;
-                            obj->sprites[8]->y = 0x92;
-                            obj->sprites[8]->scaleX = 0x33;
-                            obj->sprites[8]->scaleY = 0x33;
-                            obj->sprites[8]->priority.bits.prio0 = 1;
-                            obj->sprites[8]->priority.bits.prio1 = 1;
-                            obj->sprites[8]->depth = 0;
-                            sprite_update_cd0(obj->sprites[8]);
+                            obj->zooms[1].t = 0x9A6;
+                            obj->zooms[1].y = 0x9200;
+                            obj->zooms[1].scaleX = 0x33;
+                            obj->zooms[1].scaleY = 0x33;
+                            obj_load_record(obj->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
+                            obj->sprites[TITLE_ZOOM1]->x = 0x79;
+                            obj->sprites[TITLE_ZOOM1]->y = 0x92;
+                            obj->sprites[TITLE_ZOOM1]->scaleX = 0x33;
+                            obj->sprites[TITLE_ZOOM1]->scaleY = 0x33;
+                            obj->sprites[TITLE_ZOOM1]->priority.bits.prio0 = 1;
+                            obj->sprites[TITLE_ZOOM1]->priority.bits.prio1 = 1;
+                            obj->sprites[TITLE_ZOOM1]->depth = 0;
+                            sprite_update_cd0(obj->sprites[TITLE_ZOOM1]);
                             obj->parts[2] = 0;
                             break;
                         case 0x40:
-                            obj->tweens[2].t = 0x799;
-                            obj->tweens[2].y = 0x8F00;
-                            obj->tweens[2].scaleX = 0x33;
-                            obj->tweens[2].scaleY = 0x33;
-                            obj_load_record(obj->sprites[6], 0, 0, NULL, 0);
-                            obj->sprites[6]->x = 0x76;
-                            obj->sprites[6]->y = 0x8F;
-                            obj->sprites[6]->scaleX = 0x33;
-                            obj->sprites[6]->scaleY = 0x33;
-                            obj->sprites[6]->priority.bits.prio0 = 1;
-                            obj->sprites[6]->priority.bits.prio1 = 1;
-                            obj->sprites[6]->depth = 0;
-                            sprite_update_cd0(obj->sprites[6]);
+                            obj->zooms[2].t = 0x799;
+                            obj->zooms[2].y = 0x8F00;
+                            obj->zooms[2].scaleX = 0x33;
+                            obj->zooms[2].scaleY = 0x33;
+                            obj_load_record(obj->sprites[TITLE_ZOOM2], 0, 0, NULL, 0);
+                            obj->sprites[TITLE_ZOOM2]->x = 0x76;
+                            obj->sprites[TITLE_ZOOM2]->y = 0x8F;
+                            obj->sprites[TITLE_ZOOM2]->scaleX = 0x33;
+                            obj->sprites[TITLE_ZOOM2]->scaleY = 0x33;
+                            obj->sprites[TITLE_ZOOM2]->priority.bits.prio0 = 1;
+                            obj->sprites[TITLE_ZOOM2]->priority.bits.prio1 = 1;
+                            obj->sprites[TITLE_ZOOM2]->depth = 0;
+                            sprite_update_cd0(obj->sprites[TITLE_ZOOM2]);
                             obj->parts[3] = 0;
                             break;
                         }
-                        obj->frame86++;
+                        obj->frame++;
                     }
                     break;
                 case 5:
-                    if (obj->sprites[5]->flags.bits.animDone)
+                    if (obj->sprites[TITLE_HERO]->flags.bits.animDone)
                     {
-                        obj_load_record(obj->sprites[5], 2, 0, NULL, 0);
-                        obj->sprites[5]->flags.bits.hold = 1;
-                        obj_release_slots(obj->sprites[6]);
+                        obj_load_record(obj->sprites[TITLE_HERO], 2, 0, NULL, 0);
+                        obj->sprites[TITLE_HERO]->flags.bits.hold = 1;
+                        obj_release_slots(obj->sprites[TITLE_ZOOM2]);
                         obj->parts[0] = -1;
                         REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
                         REG_BUF_BG0HOFS = 0;
                         REG_BUF_BG0VOFS = 0;
                         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
-                        if (!obj->closing)
+                        if (!obj->skipping)
                         {
                             obj->timer = 60;
-                            obj->task.state = 2;
+                            obj->task.state = TITLE_WAIT;
                         }
                     }
                     break;
                 }
-                obj->sprites[5]->x = obj->x / 256;
-                obj->sprites[5]->y = obj->y / 256;
+                obj->sprites[TITLE_HERO]->x = obj->heroX / 256;
+                obj->sprites[TITLE_HERO]->y = obj->heroY / 256;
                 break;
             case 1:
             {
                 switch (obj->parts[1])
                 {
                 case 0:
-                    obj->tweens[0].t -= 0x62;
-                    obj->tweens[0].y -= obj->tweens[0].t;
-                    obj->tweens[0].scaleX += 5;
-                    obj->tweens[0].scaleY = obj->tweens[0].scaleX;
-                    if (obj->tweens[0].scaleX > 0xFF)
+                    obj->zooms[0].t -= 0x62;
+                    obj->zooms[0].y -= obj->zooms[0].t;
+                    obj->zooms[0].scaleX += 5;
+                    obj->zooms[0].scaleY = obj->zooms[0].scaleX;
+                    if (obj->zooms[0].scaleX > 0xFF)
                     {
                         REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_256COLOR |
                                          BGCNT_SCREENBASE(25) | BGCNT_TXT512x256;
-                        obj->tweens[0].scaleX = 0x100;
+                        obj->zooms[0].scaleX = 0x100;
                         obj->parts[1] = 1;
-                        obj->tweens[0].t = 0;
+                        obj->zooms[0].t = 0;
                     }
                     break;
                 case 1:
-                    obj->tweens[0].scaleX = gMapZoomTweenTable[obj->tweens[0].t * 2];
-                    obj->tweens[0].scaleY = gMapZoomTweenTable[obj->tweens[0].t * 2 + 1];
-                    if ((u16)++obj->tweens[0].t == 0x11)
+                    obj->zooms[0].scaleX = gMapZoomTweenTable[obj->zooms[0].t * 2];
+                    obj->zooms[0].scaleY = gMapZoomTweenTable[obj->zooms[0].t * 2 + 1];
+                    if ((u16)++obj->zooms[0].t == 0x11)
                         obj->parts[1] = -1;
                     break;
                 }
-                obj->affSrc.sx = DIV(0x10000, obj->tweens[0].scaleX);
-                obj->affSrc.sy = DIV(0x10000, obj->tweens[0].scaleY);
-                obj->affSrc.scrY = obj->tweens[0].y / 256;
+                obj->affSrc.sx = DIV(0x10000, obj->zooms[0].scaleX);
+                obj->affSrc.sy = DIV(0x10000, obj->zooms[0].scaleY);
+                obj->affSrc.scrY = obj->zooms[0].y / 256;
                 bg_affine_set(&obj->affSrc, &obj->affDst, 1);
                 REG_BUF_BG2PA = obj->affDst.pa;
                 REG_BUF_BG2PB = obj->affDst.pb;
@@ -1449,73 +1521,73 @@ void map_scene_update(struct MapScene *obj)
                 switch (obj->parts[2])
                 {
                 case 0:
-                    obj->tweens[1].t -= 0x62;
-                    obj->tweens[1].y -= obj->tweens[1].t;
-                    obj->tweens[1].scaleX += 5;
-                    obj->tweens[1].scaleY = obj->tweens[1].scaleX;
-                    if (obj->tweens[1].scaleX > 0xFF)
+                    obj->zooms[1].t -= 0x62;
+                    obj->zooms[1].y -= obj->zooms[1].t;
+                    obj->zooms[1].scaleX += 5;
+                    obj->zooms[1].scaleY = obj->zooms[1].scaleX;
+                    if (obj->zooms[1].scaleX > 0xFF)
                     {
-                        obj->tweens[1].scaleX = 0x100;
+                        obj->zooms[1].scaleX = 0x100;
                         obj->parts[2] = 1;
-                        obj->tweens[1].t = 0;
+                        obj->zooms[1].t = 0;
                     }
                     break;
                 case 1:
-                    obj->tweens[1].scaleX = gObjTweenSlot2[obj->tweens[1].t * 2];
-                    obj->tweens[1].scaleY = gObjTweenSlot2[obj->tweens[1].t * 2 + 1];
-                    if ((u16)++obj->tweens[1].t == 0x11)
+                    obj->zooms[1].scaleX = gObjTweenSlot2[obj->zooms[1].t * 2];
+                    obj->zooms[1].scaleY = gObjTweenSlot2[obj->zooms[1].t * 2 + 1];
+                    if ((u16)++obj->zooms[1].t == 0x11)
                         obj->parts[2] = -1;
                     break;
                 }
-                obj->sprites[8]->y = obj->tweens[1].y / 256;
-                obj->sprites[8]->scaleX = obj->tweens[1].scaleX;
-                obj->sprites[8]->scaleY = obj->tweens[1].scaleY;
+                obj->sprites[TITLE_ZOOM1]->y = obj->zooms[1].y / 256;
+                obj->sprites[TITLE_ZOOM1]->scaleX = obj->zooms[1].scaleX;
+                obj->sprites[TITLE_ZOOM1]->scaleY = obj->zooms[1].scaleY;
                 break;
             case 3:
                 switch (obj->parts[3])
                 {
                 case 0:
-                    obj->tweens[2].t -= 0x62;
-                    if (obj->tweens[2].t < 0)
+                    obj->zooms[2].t -= 0x62;
+                    if (obj->zooms[2].t < 0)
                     {
-                        struct Sprite *sprite = obj->sprites[6];
+                        struct Sprite *sprite = obj->sprites[TITLE_ZOOM2];
 
                         sprite->priority.bits.prio1 = 0;
                         sprite->priority.bits.prio0 = 0;
                     }
-                    obj->tweens[2].y -= obj->tweens[2].t;
-                    obj->tweens[2].scaleX += 5;
-                    obj->tweens[2].scaleY = obj->tweens[2].scaleX;
-                    if (obj->tweens[2].scaleX > 0xFF)
+                    obj->zooms[2].y -= obj->zooms[2].t;
+                    obj->zooms[2].scaleX += 5;
+                    obj->zooms[2].scaleY = obj->zooms[2].scaleX;
+                    if (obj->zooms[2].scaleX > 0xFF)
                     {
-                        obj->tweens[2].scaleX = 0x100;
+                        obj->zooms[2].scaleX = 0x100;
                         obj->parts[3] = 1;
-                        obj->tweens[2].t = 0;
+                        obj->zooms[2].t = 0;
                     }
                     break;
                 case 1:
-                    obj->tweens[2].scaleX = gObjTweenSlot3[obj->tweens[2].t * 2];
-                    obj->tweens[2].scaleY = gObjTweenSlot3[obj->tweens[2].t * 2 + 1];
-                    if ((u16)++obj->tweens[2].t == 0x11)
+                    obj->zooms[2].scaleX = gObjTweenSlot3[obj->zooms[2].t * 2];
+                    obj->zooms[2].scaleY = gObjTweenSlot3[obj->zooms[2].t * 2 + 1];
+                    if ((u16)++obj->zooms[2].t == 0x11)
                     {
-                        obj_load_record(obj->sprites[5], 5, 0, NULL, 0);
+                        obj_load_record(obj->sprites[TITLE_HERO], 5, 0, NULL, 0);
                         obj->parts[0] = 5;
                         obj->canSkip = 0;
                         obj->parts[3] = -1;
                     }
                     break;
                 }
-                obj->sprites[6]->y = obj->tweens[2].y / 256;
-                obj->sprites[6]->scaleX = obj->tweens[2].scaleX;
-                obj->sprites[6]->scaleY = obj->tweens[2].scaleY;
+                obj->sprites[TITLE_ZOOM2]->y = obj->zooms[2].y / 256;
+                obj->sprites[TITLE_ZOOM2]->scaleX = obj->zooms[2].scaleX;
+                obj->sprites[TITLE_ZOOM2]->scaleY = obj->zooms[2].scaleY;
                 break;
             }
         }
-        if (!obj->closing)
+        if (!obj->skipping)
         {
-            if (obj->canSkip && (gSys.keys[0].pressed & 0xF))
+            if (obj->canSkip && (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON)))
             {
-                obj->closing = 1;
+                obj->skipping = 1;
                 obj->timer = 0x10;
             }
         }
@@ -1529,7 +1601,7 @@ void map_scene_update(struct MapScene *obj)
             t = obj->timer;
             if (t == 0)
             {
-                obj->task.state = 0;
+                obj->task.state = TITLE_FADE_IN;
                 obj->fadeNext = 1;
                 obj->timer = 0x10;
                 scene_reset_sprites(obj);
@@ -1539,36 +1611,36 @@ void map_scene_update(struct MapScene *obj)
         }
         break;
     }
-    case 2:
+    case TITLE_WAIT:
         if (--obj->timer == 0)
         {
-            obj->y60 = 0x7800;
-            obj_load_record(obj->sprites[0], 0, 0, NULL, 0);
-            obj->sprites[0]->x = 0x78;
-            obj->sprites[0]->y = 0x78;
-            obj->sprites[0]->priority.bits.prio0 = 0;
-            obj->sprites[0]->priority.bits.prio1 = 0;
-            obj->sprites[0]->depth = 0;
-            sprite_update_cd0(obj->sprites[0]);
-            obj->task.state = 3;
+            obj->promptY = 0x7800;
+            obj_load_record(obj->sprites[TITLE_PROMPT], 0, 0, NULL, 0);
+            obj->sprites[TITLE_PROMPT]->x = 0x78;
+            obj->sprites[TITLE_PROMPT]->y = 0x78;
+            obj->sprites[TITLE_PROMPT]->priority.bits.prio0 = 0;
+            obj->sprites[TITLE_PROMPT]->priority.bits.prio1 = 0;
+            obj->sprites[TITLE_PROMPT]->depth = 0;
+            sprite_update_cd0(obj->sprites[TITLE_PROMPT]);
+            obj->task.state = TITLE_PRESS_START;
         }
         break;
-    case 3:
-        if (gSys.keys[0].pressed & 9)
+    case TITLE_PRESS_START:
+        if (gSys.keys[0].pressed & (A_BUTTON | START_BUTTON))
         {
-            obj->vel5C = 0;
+            obj->promptSpeed = 0;
             obj->parts[4] = 2;
-            obj->velX = 0;
+            obj->heroSpeedX = 0;
             obj->parts[0] = 6;
             set_slot_value(0x60, -1);
-            obj->task.state = 4;
+            obj->task.state = TITLE_OPEN_MENU;
         }
         break;
-    case 4:
+    case TITLE_OPEN_MENU:
     {
         s32 i;
 
-        for (i = 0; i < 6; i++)
+        for (i = 0; i < TITLE_PARTS; i++)
         {
             if (obj->parts[i] < 0)
                 continue;
@@ -1578,84 +1650,84 @@ void map_scene_update(struct MapScene *obj)
                 switch (obj->parts[0])
                 {
                 case 6:
-                    obj->velX -= 0x66;
-                    obj->x += obj->velX;
-                    if (obj->x <= 0x2000)
+                    obj->heroSpeedX -= 0x66;
+                    obj->heroX += obj->heroSpeedX;
+                    if (obj->heroX <= 0x2000)
                     {
-                        obj->x = 0x4000;
-                        obj_load_record(obj->sprites[5], 6, 0, NULL, 0);
-                        obj->frame86 = 0;
+                        obj->heroX = 0x4000;
+                        obj_load_record(obj->sprites[TITLE_HERO], 6, 0, NULL, 0);
+                        obj->frame = 0;
                         obj->parts[0] = 7;
                     }
                     break;
                 case 7:
-                    if (obj->sprites[5]->flags.bits.animDone)
+                    if (obj->sprites[TITLE_HERO]->flags.bits.animDone)
                     {
-                        obj_load_record(obj->sprites[5], 4, 0, NULL, 0);
+                        obj_load_record(obj->sprites[TITLE_HERO], 4, 0, NULL, 0);
                         obj->parts[0] = -1;
                     }
-                    if (obj->frame86 < 0xFFFF)
+                    if (obj->frame < 0xFFFF)
                     {
-                        if (obj->frame86 == 0xF)
+                        if (obj->frame == 0xF)
                         {
-                            obj->x64 = 0x4000;
-                            obj->y68 = 0x8200;
-                            obj->velX6C = 0x180;
-                            obj->velY6E = 0x600;
-                            obj_load_record(obj->sprites[1], 0xB, 0, NULL, 0);
-                            obj->sprites[1]->x = 0x40;
-                            obj->sprites[1]->y = 0x82;
-                            obj->sprites[1]->priority.bits.prio0 = 0;
-                            obj->sprites[1]->priority.bits.prio1 = 0;
-                            obj->sprites[1]->depth = 0;
-                            sprite_update_cd0(obj->sprites[1]);
+                            obj->cursorX = 0x4000;
+                            obj->cursorY = 0x8200;
+                            obj->cursorSpeedX = 0x180;
+                            obj->cursorSpeedY = 0x600;
+                            obj_load_record(obj->sprites[TITLE_CURSOR], 0xB, 0, NULL, 0);
+                            obj->sprites[TITLE_CURSOR]->x = 0x40;
+                            obj->sprites[TITLE_CURSOR]->y = 0x82;
+                            obj->sprites[TITLE_CURSOR]->priority.bits.prio0 = 0;
+                            obj->sprites[TITLE_CURSOR]->priority.bits.prio1 = 0;
+                            obj->sprites[TITLE_CURSOR]->depth = 0;
+                            sprite_update_cd0(obj->sprites[TITLE_CURSOR]);
                             obj->parts[5] = 0;
                         }
-                        obj->frame86++;
+                        obj->frame++;
                     }
                     break;
                 }
-                obj->sprites[5]->x = obj->x / 256;
-                obj->sprites[5]->y = obj->y / 256;
+                obj->sprites[TITLE_HERO]->x = obj->heroX / 256;
+                obj->sprites[TITLE_HERO]->y = obj->heroY / 256;
                 break;
             case 4:
                 if (obj->parts[4] == 2)
                 {
-                    obj->vel5C -= 0x62;
-                    obj->y60 -= obj->vel5C;
-                    if (obj->y60 > 0xAFFF)
+                    obj->promptSpeed -= 0x62;
+                    obj->promptY -= obj->promptSpeed;
+                    if (obj->promptY > 0xAFFF)
                     {
-                        obj_release_slots(obj->sprites[0]);
+                        obj_release_slots(obj->sprites[TITLE_PROMPT]);
                         obj->parts[4] = -1;
                     }
                 }
-                obj->sprites[0]->y = obj->y60 / 256;
+                obj->sprites[TITLE_PROMPT]->y = obj->promptY / 256;
                 break;
             case 5:
                 switch (obj->parts[5])
                 {
                 case 0:
-                    obj->velY6E -= 0x62;
-                    obj->y68 -= obj->velY6E;
-                    obj->x64 += obj->velX6C;
-                    if (obj->velY6E < 0 && obj->y68 > 0x8BFF)
+                    obj->cursorSpeedY -= 0x62;
+                    obj->cursorY -= obj->cursorSpeedY;
+                    obj->cursorX += obj->cursorSpeedX;
+                    if (obj->cursorSpeedY < 0 && obj->cursorY > 0x8BFF)
                     {
-                        obj->y68 = 0x8C00;
+                        obj->cursorY = 0x8C00;
                         obj->row = 2;
                         obj->parts[5] = 1;
                     }
                     break;
                 case 1:
-                    if (obj->y68 / 256 <= obj->row * 20 + 0x5C)
+                    if (obj->cursorY / 256 <= obj->row * 20 + 0x5C)
                     {
-                        obj_load_record(obj->sprites[obj->row + 2],
+                        obj_load_record(obj->sprites[TITLE_ENTRIES + obj->row],
                                         gAnimTable083a8e38[gSys.lang * 3 + obj->row], 0, NULL, 0);
-                        obj->sprites[obj->row + 2]->x = 0xB4;
-                        obj->sprites[obj->row + 2]->y = obj->row * 20 + 0x64;
-                        sprite_update_cd0(obj->sprites[obj->row + 2]);
+                        obj->sprites[TITLE_ENTRIES + obj->row]->x = 0xB4;
+                        obj->sprites[TITLE_ENTRIES + obj->row]->y = obj->row * 20 + 0x64;
+                        sprite_update_cd0(obj->sprites[TITLE_ENTRIES + obj->row]);
                         if (obj->row == 0)
                         {
-                            obj_load_record(obj->sprites[1], 0xC, 0, NULL, 0);
+                            obj_load_record(obj->sprites[TITLE_CURSOR], 0xC, 0, NULL, 0);
                             obj->parts[5] = 2;
                         }
                         else
@@ -1664,19 +1736,19 @@ void map_scene_update(struct MapScene *obj)
                         }
                     }
                     if (obj->parts[5] == 1)
-                        obj->y68 -= 0x600;
+                        obj->cursorY -= 0x600;
                     break;
                 case 2:
-                    if (obj->sprites[1]->flags.bits.animDone)
+                    if (obj->sprites[TITLE_CURSOR]->flags.bits.animDone)
                     {
-                        obj_load_record(obj->sprites[1], 0xD, 0, NULL, 0);
-                        obj_load_record(obj->sprites[7], 0, 0, NULL, 0);
-                        obj->sprites[7]->x = 0x40;
-                        obj->sprites[7]->y = 0x8C;
-                        obj->sprites[7]->priority.bits.prio0 = 1;
-                        obj->sprites[7]->depth = 1;
-                        sprite_update_cd0(obj->sprites[7]);
-                        obj->menuAnim = 0;
+                        obj_load_record(obj->sprites[TITLE_CURSOR], 0xD, 0, NULL, 0);
+                        obj_load_record(obj->sprites[TITLE_ICON], 0, 0, NULL, 0);
+                        obj->sprites[TITLE_ICON]->x = 0x40;
+                        obj->sprites[TITLE_ICON]->y = 0x8C;
+                        obj->sprites[TITLE_ICON]->priority.bits.prio0 = 1;
+                        obj->sprites[TITLE_ICON]->depth = 1;
+                        sprite_update_cd0(obj->sprites[TITLE_ICON]);
+                        obj->iconAnim = 0;
                         gBgRequestPtr->win0On = 1;
                         gBgRequestPtr->win0Right = 0xF0;
                         gBgRequestPtr->win0Left = 0;
@@ -1695,38 +1767,38 @@ void map_scene_update(struct MapScene *obj)
                         gBgRequestPtr->outObj = 1;
                         gBgRequestPtr->outEff = 1;
                         sio_multi_setup();
-                        obj->task.state = 5;
+                        obj->task.state = TITLE_MENU;
                     }
                     break;
                 }
-                obj->sprites[1]->x = obj->x64 / 256;
-                obj->sprites[1]->y = obj->y68 / 256;
+                obj->sprites[TITLE_CURSOR]->x = obj->cursorX / 256;
+                obj->sprites[TITLE_CURSOR]->y = obj->cursorY / 256;
                 break;
             }
         }
         break;
     }
-    case 5:
-        if (gSys.keys[0].pressed & 9)
+    case TITLE_MENU:
+        if (gSys.keys[0].pressed & (A_BUTTON | START_BUTTON))
         {
             REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
             REG_BUF_BLDY = 0;
             obj->timer = 0x10;
             set_slot_value(0x60, -1);
             set_slot_fields(0, 0, 0x10);
-            obj->task.state = 6;
+            obj->task.state = TITLE_LEAVE;
         }
         else
         {
             s8 prev = obj->cursor;
 
-            if (gSys.keys[0].fired & 0x40)
+            if (gSys.keys[0].fired & DPAD_UP)
             {
                 if (--obj->cursor < 0)
                     obj->cursor = 2;
                 set_slot_value(0x5F, -1);
             }
-            else if (gSys.keys[0].fired & 0x80)
+            else if (gSys.keys[0].fired & DPAD_DOWN)
             {
                 if (++obj->cursor > 2)
                     obj->cursor = 0;
@@ -1734,14 +1806,14 @@ void map_scene_update(struct MapScene *obj)
             }
             if (obj->cursor != prev)
             {
-                if (obj->menuAnim != 2)
-                    obj_load_record(obj->sprites[7], prev * 3 + 2, 0, NULL, 0);
-                obj->menuAnim = 2;
-                obj->sprites[1]->y = obj->cursor * 20 + 0x5C;
+                if (obj->iconAnim != 2)
+                    obj_load_record(obj->sprites[TITLE_ICON], prev * 3 + 2, 0, NULL, 0);
+                obj->iconAnim = 2;
+                obj->sprites[TITLE_CURSOR]->y = obj->cursor * 20 + 0x5C;
             }
         }
         break;
-    case 6:
+    case TITLE_LEAVE:
     {
         s32 t;
 
@@ -1755,8 +1827,8 @@ void map_scene_update(struct MapScene *obj)
             obj->task.vtable = gMapSceneClass;
             DmaStop(0);
             set_irq_callback(2, NULL);
-            if (obj->digits != NULL)
-                task_remove(obj->digits, 3);
+            if (obj->record != NULL)
+                task_remove(&obj->record->task, 3);
             heap_free_b(gMapScrollBuf);
             run_pending_obj_callbacks();
             *(u16 *)gBgPaletteShadow = 0x7FFF;
@@ -1788,42 +1860,33 @@ void map_scene_update(struct MapScene *obj)
         return;
     }
     }
-    switch (obj->menuAnim)
+    switch (obj->iconAnim)
     {
     case 0:
-        if (obj->sprites[7]->flags.bits.animDone)
+        if (obj->sprites[TITLE_ICON]->flags.bits.animDone)
         {
-            obj_load_record(obj->sprites[7], obj->cursor * 3 + 1, 0, NULL, 0);
-            obj->menuAnim = 1;
+            obj_load_record(obj->sprites[TITLE_ICON], obj->cursor * 3 + 1, 0, NULL, 0);
+            obj->iconAnim = 1;
         }
         break;
     case 2:
-        if (obj->sprites[7]->flags.bits.animDone)
+        if (obj->sprites[TITLE_ICON]->flags.bits.animDone)
         {
-            obj_load_record(obj->sprites[7], obj->cursor * 3, 0, NULL, 0);
-            obj->menuAnim = 0;
+            obj_load_record(obj->sprites[TITLE_ICON], obj->cursor * 3, 0, NULL, 0);
+            obj->iconAnim = 0;
         }
         break;
     }
 }
 
-/* Task holding a number as decimal digits (set_obj_digits), most significant digit first. */
-struct DigitsObj
-{
-    u8 filler0[0x14];
-    u8 *parent;
-    u8 *vtable;        /* gObjDigitsClass */
-    u8 digits[6];      /* a 6-digit number */
-    u8 smallDigits[2]; /* a 2-digit number */
-};
-
 extern const s16 gUnitMarkerTopY[];
 extern const s16 gUnitMarkerBottomY[];
 extern u8 gObjDigitsClass[];
 
-void oam_draw_unit_markers(struct DigitsObj *obj)
+/* Draws the title's sprites, and the record on the picture of Mario Bros. while the cursor is on it. */
+void oam_draw_unit_markers(struct TitleRecord *obj)
 {
-    u8 *parent = obj->parent;
+    struct TitleScreen *title = (struct TitleScreen *)obj->task.parent;
     u16 *oam;
     struct ObjListHead *lists;
     struct OamNode *node;
@@ -1834,26 +1897,26 @@ void oam_draw_unit_markers(struct DigitsObj *obj)
     obj_list_pass_0a8c();
     oam = gSys.oamCur;
     lists = &gObjLists;
-    if (((u8)((*((u8 **)(parent + 0xDC)))[0x21] - 3)) <= 2)
+    if ((u8)(title->sprites[TITLE_ICON]->anim - 3) <= 2)
     {
         node = lists->oamCur;
-        top = gUnitMarkerTopY[(*(u8 **)(parent + 0xDC))[0x22] - 10];
+        top = gUnitMarkerTopY[title->sprites[TITLE_ICON]->cell - 10];
         for (i = 0; i < 6; i++)
         {
             node->attr0 = top - 0x22;
             node->attr1 = (i * 7) + 0x2B;
-            node->attr2 = (obj->digits[i] + 0x2C) | 0x2400;
+            node->attr2 = (obj->score[i] + 0x2C) | 0x2400;
             node->attr3 = 0;
             node->key = 0x40000000;
             node = node->next;
         }
 
-        bottom = gUnitMarkerBottomY[(*(u8 **)(parent + 0xDC))[0x22] - 10];
+        bottom = gUnitMarkerBottomY[title->sprites[TITLE_ICON]->cell - 10];
         for (j = 0; j < 2; j++)
         {
             node->attr0 = bottom - 0x15;
             node->attr1 = (j * 7) + 0x40;
-            node->attr2 = (obj->smallDigits[j] + 0x2C) | 0x2400;
+            node->attr2 = (obj->phase[j] + 0x2C) | 0x2400;
             node->attr3 = 0;
             node->key = 0x40000000;
             node = node->next;
@@ -1866,44 +1929,40 @@ void oam_draw_unit_markers(struct DigitsObj *obj)
     gSys.oamCur = oam;
 }
 
-/* Starts a digits task (struct DigitsObj, priority kind) showing `value` as 6 decimal digits and
-   `small` as 2, most significant digit first; higher digits are dropped. The map scene fills one
-   from the save. The digits are written by byte offset: field access changes the code. */
-u8 *set_obj_digits(u8 *obj, u8 kind, u8 *unusedTag, u32 value, u8 small)
+/* Makes obj the task that draws the title's sprites and the record: `score` as 6 decimal digits and `phase` as 2 */
+struct TitleRecord *set_obj_digits(struct TitleRecord *obj, u8 kind, u8 *tag, u32 score, u8 phase)
 {
     s32 i;
-    u8 *tens;
 
-    task_insert((struct Task *)obj, kind, unusedTag);
-    ((struct DigitsObj *)obj)->vtable = gObjDigitsClass;
+    task_insert(&obj->task, kind, tag);
+    obj->task.vtable = gObjDigitsClass;
     for (i = 0; i < 6; i++)
     {
-        obj[0x21 - i] = value % 10; /* digits[5 - i], from the last digit up */
-        value /= 10;
+        ((u8 *)obj)[0x21 - i] = score % 10;
+        score /= 10;
     }
-    tens = obj + 0x22;              /* smallDigits[0] */
-    obj[0x23] = small % 10;         /* smallDigits[1] */
-    *tens = (small / 10) % 10;
+    for (i = 0; i < 2; i++)
+    {
+        obj->phase[1 - i] = phase % 10;
+        phase /= 10;
+    }
     return obj;
 }
 
-/* Tears the map scene down: stops DMA0 and the line IRQ callback, removes the scene's child task
- * (unkB8), frees the scene's buffer (gMapScrollBuf), resets the backdrop colour to white, sets the
- * system flag bit that asks for a palette update, marks the system state, and removes the object
- * from its task list. */
-void map_scene_free(struct MapObj *obj, u32 kind)
+/* Destructor of the title screen (kind & 1: frees it too) */
+void map_scene_free(struct TitleScreen *obj, u32 kind)
 {
     struct Sys *sys;
     u32 bits;
     u16 zero;
     u16 oldFlags;
 
-    obj->posH = (s32)gMapSceneClass;
+    obj->task.vtable = gMapSceneClass;
     DmaStop(0);
     set_irq_callback(2, NULL);
-    if (obj->unkB8 != NULL)
+    if (obj->record != NULL)
     {
-        task_remove(obj->unkB8, 3);
+        task_remove(&obj->record->task, 3);
     }
     heap_free_b(gMapScrollBuf);
     run_pending_obj_callbacks();
@@ -1917,7 +1976,7 @@ void map_scene_free(struct MapObj *obj, u32 kind)
     REG_BUF_DISPCNT = zero;
     sys->keys[0].interval = 2;
     frame_update();
-    task_remove((struct Task *)obj, kind);
+    task_remove(&obj->task, kind);
 }
 
 /* Builds this frame's OAM entries from the object list and stores the end of the list in the
@@ -1934,24 +1993,23 @@ void flip_oam_buffer(void)
     *oamWritePtr = oam;
 }
 
-/* Frees a scene step object: switches its class to gSceneStepClass, runs the pending object
- * callbacks, removes the child task if it has one, then removes the object's own task. */
+/* Destructor of the logos (kind & 1: frees them too) */
 void scene_step_free(struct LogoScene *scene, u32 kind)
 {
     scene->task.vtable = gSceneStepClass;
     run_pending_obj_callbacks();
-    if (scene->child3C != NULL)
+    if (scene->drawTask != NULL)
     {
-        task_remove(scene->child3C, 3);
+        task_remove(scene->drawTask, 3);
     }
     task_remove(&scene->task, kind);
 }
 
-/* Inserts a scene child task at the given priority and sets its class pointer to gSceneChildClass. */
-struct LogoScene *scene_child_init(struct LogoScene *obj, u8 prio, u8 *data)
+/* Makes obj the task that draws the sprites of the logos. */
+struct Task *scene_child_init(struct Task *obj, u8 prio, u8 *data)
 {
-    task_insert(&obj->task, prio, data);
-    obj->task.vtable = gSceneChildClass;
+    task_insert(obj, prio, data);
+    obj->vtable = gSceneChildClass;
     return obj;
 }
 
@@ -1992,31 +2050,30 @@ void sio_multi_setup(void)
     REG_IME = 1;
 }
 
-/* Copies the reset-surviving counter (gResetInfo, 20000 and 3 at start-up) into the EEPROM reset record when
-   it is higher, and saves the EEPROM if anything changed. On a successful save the record is reset to 20000 and 3
-   in both places. Returns 1 when nothing changed, else the save result. */
+/* Copies the record that Mario Bros. left in gResetInfo into the save data where it is higher, and saves if
+   anything changed. On a successful save the record is reset to its default in both places. Returns 1 when nothing changed, else the save result. */
 u32 check_warm_reset_counter(void)
 {
     struct ScoreRecord *record;
     struct ScoreRecord *fresh;
     u32 score;
-    u8 unk4;
+    u8 phase;
     u32 changed;
     u8 result;
 
     record = ptr_03000ffc_plus_1ff8();
     score = record->score;
-    unk4 = record->unk4;
+    phase = record->phase;
     changed = 0;
     if (gResetInfo.score > score)
     {
         changed = 1;
         record->score = gResetInfo.score;
     }
-    if (gResetInfo.unk4 > unk4)
+    if (gResetInfo.phase > phase)
     {
         changed = 1;
-        record->unk4 = gResetInfo.unk4;
+        record->phase = gResetInfo.phase;
     }
     if (changed != 0)
     {
@@ -2025,9 +2082,9 @@ u32 check_warm_reset_counter(void)
         {
             fresh = ptr_03000ffc_plus_1ff8();
             fresh->score = DEFAULT_RECORD_SCORE;
-            fresh->unk4 = 3;
+            fresh->phase = DEFAULT_RECORD_PHASE;
             gResetInfo.score = DEFAULT_RECORD_SCORE;
-            gResetInfo.unk4 = fresh->unk4;
+            gResetInfo.phase = fresh->phase;
         }
         return result;
     }

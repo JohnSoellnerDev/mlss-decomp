@@ -7,7 +7,6 @@
 #include "struct/bros_attack.h"
 #include "struct/world.h"
 #include "struct/oam_node.h"
-#include "struct/status_obj.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
 #include "actor/actor_candidates.h"

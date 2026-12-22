@@ -95,14 +95,14 @@ void state_free(void)
     gParty = NULL;
 }
 
-/* Loads the party for the selected save slot: allocates gParty (0x1BC bytes) and copies the
+/* Loads the party for the selected save slot: allocates gParty and copies the
    slot's party block into it, then points gPartySpriteRecs at gParty's unk78 table. */
 void state_load(void)
 {
     struct SaveFile *save = gSaveImageBuf;
 
-    gParty = heap_alloc2(0x1BC, 1, gPartyStateTag, 0);
-    CpuCopy16(&save->slots[CUR_SAVE_SLOT].party, gParty, 0x1BC);
+    gParty = heap_alloc2(sizeof(struct Party), 1, gPartyStateTag, 0);
+    CpuCopy16(&save->slots[CUR_SAVE_SLOT].data.party, gParty, sizeof(struct Party));
     gPartySpriteRecs = gParty->sprites;
 }
 
@@ -165,7 +165,8 @@ u8 save_data_verify(void)
         {
             if (save->slots[i].index == i && save->slots[i].tag[0] == 'A' && save->slots[i].tag[1] == 'D')
             {
-                if (save->slots[i].sum == (u8)save_checksum((u8 *)&save->slots[i].room, SAVE_DATA_SIZE))
+                if (save->slots[i].sum ==
+                    (u8)save_checksum((u8 *)&save->slots[i].data, sizeof(struct SaveData)))
                 {
                     continue;
                 }
@@ -199,7 +200,7 @@ u8 save_data_verify(void)
         }
         record = ptr_03000ffc_plus_1ff8();
         record->score = DEFAULT_RECORD_SCORE;
-        *(u32 *)&record->unk4 = 3;
+        *(u32 *)&record->phase = DEFAULT_RECORD_PHASE; /* clears the rest */
         if (tries == 5)
         {
             eeprom_save_slots(record, 1);
@@ -228,7 +229,7 @@ u8 save_data_verify(void)
         if (record->sum != ((u8)save_checksum((u8 *)record, 7)))
         {
             record->score = DEFAULT_RECORD_SCORE;
-            *(u32 *)&record->unk4 = 3;
+            *(u32 *)&record->phase = DEFAULT_RECORD_PHASE; /* clears the rest */
         }
         if (save->opts.sum == ((u8)save_checksum((u8 *)&save->opts, 7)))
         {
@@ -301,13 +302,13 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
         if (mode == 0)
         {
             save_slot_store();
-            save->slots[CUR_SAVE_SLOT].playTime = gSys.playTime;
-            MEM_COPY(gParty, &save->slots[CUR_SAVE_SLOT].party, 0x1BC);
+            save->slots[CUR_SAVE_SLOT].data.playTime = gSys.playTime;
+            MEM_COPY(gParty, &save->slots[CUR_SAVE_SLOT].data.party, sizeof(struct Party));
         }
         save->slotsUsed |= 1 << CUR_SAVE_SLOT;
         save->slots[CUR_SAVE_SLOT].index = CUR_SAVE_SLOT & 3;
         save->slots[CUR_SAVE_SLOT].sum =
-            save_checksum((u8 *)&save->slots[CUR_SAVE_SLOT].room, SAVE_DATA_SIZE);
+            save_checksum((u8 *)&save->slots[CUR_SAVE_SLOT].data, sizeof(struct SaveData));
         save->slots[CUR_SAVE_SLOT].tag[0] = 'A';
         save->slots[CUR_SAVE_SLOT].tag[1] = 'D';
         for (i = 0; i < 4; i++)
@@ -393,14 +394,13 @@ void save_slot(u32 mode)
         if (mode == 0)
         {
             save_slot_store();
-            save->slots[CUR_SAVE_SLOT].playTime = gSys.playTime;
-            /* 0xDE halfwords: the whole 0x1BC-byte party block */
-            CpuCopy16(gParty, &save->slots[CUR_SAVE_SLOT].party, 0x1BC);
+            save->slots[CUR_SAVE_SLOT].data.playTime = gSys.playTime;
+            CpuCopy16(gParty, &save->slots[CUR_SAVE_SLOT].data.party, sizeof(struct Party));
         }
         save->slotsUsed |= 1 << CUR_SAVE_SLOT;
         save->slots[CUR_SAVE_SLOT].index = CUR_SAVE_SLOT;
         save->slots[CUR_SAVE_SLOT].sum =
-            save_checksum((u8 *)&save->slots[CUR_SAVE_SLOT].room, SAVE_DATA_SIZE);
+            save_checksum((u8 *)&save->slots[CUR_SAVE_SLOT].data, sizeof(struct SaveData));
         save->slots[CUR_SAVE_SLOT].tag[0] = 'A';
         save->slots[CUR_SAVE_SLOT].tag[1] = 'D';
         for (i = 0; i < 4; i++)
@@ -573,7 +573,7 @@ void init_save_buffer(void)
     save->opts.sum = headerSum;
     record = ptr_03000ffc_plus_1ff8();
     record->score = DEFAULT_RECORD_SCORE;
-    *(u32 *)&record->unk4 = 3;
+    *(u32 *)&record->phase = DEFAULT_RECORD_PHASE; /* clears the rest */
     trailerSum = 0;
     for (i = 0; i <= 6; i++)
         trailerSum += ((u8 *)record)[i];
@@ -1577,8 +1577,8 @@ void save_screen_task(struct SaveScreen *obj)
             {
                 obj->timer |= 0xFFFF;
                 gSaveSlotCtl.bits.slot = obj->freeSlots[obj->choice - 1];
-                CpuCopy16(&obj->save->slots[obj->slot].room,
-                          &obj->save->slots[obj->freeSlots[obj->choice - 1]].room, 0x6F0);
+                CpuCopy16(&obj->save->slots[obj->slot].data,
+                          &obj->save->slots[obj->freeSlots[obj->choice - 1]].data, sizeof(struct SaveData));
                 save_slot(2);
                 obj->nextBlock = 0;
                 sound_dma_reset();
@@ -1620,7 +1620,6 @@ void save_screen_task(struct SaveScreen *obj)
         break;
     case 20:
     {
-        u32 zero;
         struct Sys *sys;
         s32 dirty;
 
@@ -1653,14 +1652,13 @@ void save_screen_task(struct SaveScreen *obj)
                 close_screen(obj, 3);
             load_save_slot();
             state_load();
-            set_sys24_request(obj->save->slots[gSaveSlotCtl.bits.slot].playTime);
+            set_sys24_request(obj->save->slots[gSaveSlotCtl.bits.slot].data.playTime);
             link_window_open(1);
             break;
         }
         gSaveSlotCtl.bits.slot = obj->slot;
         gSaveSlotCtl.bits.bit1 = 0;
-        zero = 0;
-        DmaSet(3, &zero, &obj->save->slots[obj->slot].room, 0x850001BC);
+        DmaFill32(3, 0, &obj->save->slots[obj->slot].data, sizeof(struct SaveData));
         if (obj != NULL)
             close_screen(obj, 3);
         state_load();
@@ -2423,12 +2421,12 @@ void save_slot_info(struct SaveSlotInfo *info, u8 slotIndex)
     struct SaveFile *save = gSaveImageBuf;
     u32 t;
 
-    info->level[0] = save->slots[slotIndex].party.bros[0].level;
-    info->level[1] = save->slots[slotIndex].party.bros[1].level;
-    info->sprites[0] = *save->slots[slotIndex].party.sprites;
-    info->sprites[1] = *(save->slots[slotIndex].party.sprites + 1);
-    info->coins = save->slots[slotIndex].party.coins;
-    t = UDIV(save->slots[slotIndex].playTime, 60 * 60 * 60);
+    info->level[0] = save->slots[slotIndex].data.party.bros[0].level;
+    info->level[1] = save->slots[slotIndex].data.party.bros[1].level;
+    info->sprites[0] = *save->slots[slotIndex].data.party.sprites;
+    info->sprites[1] = *(save->slots[slotIndex].data.party.sprites + 1);
+    info->coins = save->slots[slotIndex].data.party.coins;
+    t = UDIV(save->slots[slotIndex].data.playTime, 60 * 60 * 60);
     if (t > 99)
     {
         info->minutes = 59;
@@ -2437,14 +2435,14 @@ void save_slot_info(struct SaveSlotInfo *info, u8 slotIndex)
     else
     {
         info->hours = t;
-        t = UDIV(save->slots[slotIndex].playTime, 60 * 60);
+        t = UDIV(save->slots[slotIndex].data.playTime, 60 * 60);
         info->minutes = UMOD(t, 60);
     }
-    t = save->slots[slotIndex].room.leader;
-    info->area = save->slots[slotIndex].room.bros[t].room;
-    info->bros = (save->slots[slotIndex].room.together || save->slots[slotIndex].room.switching)
+    t = save->slots[slotIndex].data.room.leader;
+    info->area = save->slots[slotIndex].data.room.bros[t].room;
+    info->bros = (save->slots[slotIndex].data.room.together || save->slots[slotIndex].data.room.switching)
                      ? 2
-                     : save->slots[slotIndex].room.leader;
+                     : save->slots[slotIndex].data.room.leader;
 }
 
 /* Draws a 0-terminated string into the tile buffer base at (x, y), moving right by each glyph's
@@ -2568,9 +2566,9 @@ struct MenuVtbl
 /* The area entry the selected save slot was written in. */
 static inline u32 save_area_entry(struct SaveFile *file)
 {
-    u8 leader = file->slots[CUR_SAVE_SLOT].room.leader;
+    u8 leader = file->slots[CUR_SAVE_SLOT].data.room.leader;
 
-    return file->slots[CUR_SAVE_SLOT].room.bros[leader].room;
+    return file->slots[CUR_SAVE_SLOT].data.room.bros[leader].room;
 }
 
 /* Byte i of language track n. */
@@ -3717,7 +3715,7 @@ u16 *member_panel_draw(struct SaveMenu *view, u16 *oam)
     {
         u32 t;
 
-        t = UDIV(view->saveFile->slots[gSaveSlotCtl.bits.slot].playTime, 216000);
+        t = UDIV(view->saveFile->slots[gSaveSlotCtl.bits.slot].data.playTime, 216000);
         if (t > 0x63)
         {
             minutes = 0x3B;
@@ -3726,14 +3724,14 @@ u16 *member_panel_draw(struct SaveMenu *view, u16 *oam)
         else
         {
             hoursCl = t;
-            t = UDIV(view->saveFile->slots[gSaveSlotCtl.bits.slot].playTime, 0xE10);
+            t = UDIV(view->saveFile->slots[gSaveSlotCtl.bits.slot].data.playTime, 0xE10);
             minutes = UMOD(t, 0x3C);
         }
-        oam =
-            text_sprites_b(oam, hoursCl, minutes, view->saveFile->slots[gSaveSlotCtl.bits.slot].party.coins);
+        oam = text_sprites_b(oam, hoursCl, minutes,
+                             view->saveFile->slots[gSaveSlotCtl.bits.slot].data.party.coins);
         oam = draw_member_status(
-            oam, ((struct SaveFile *)view->saveFile)->slots[gSaveSlotCtl.bits.slot].party.sprites[0].hud,
-            ((struct SaveFile *)view->saveFile)->slots[gSaveSlotCtl.bits.slot].party.sprites[1].hud);
+            oam, ((struct SaveFile *)view->saveFile)->slots[gSaveSlotCtl.bits.slot].data.party.sprites[0].hud,
+            ((struct SaveFile *)view->saveFile)->slots[gSaveSlotCtl.bits.slot].data.party.sprites[1].hud);
     }
     else
     {

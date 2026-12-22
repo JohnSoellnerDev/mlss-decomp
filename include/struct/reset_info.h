@@ -15,7 +15,7 @@ enum BootMode
 struct ResetInfo
 {
     u32 score; /* struct ScoreRecord */
-    u8 unk4;
+    u8 phase;
     u8 unk5;
     u8 unk6_0 : 7;
     u8 recordSaved : 1; /* check_warm_reset_counter could save the record */

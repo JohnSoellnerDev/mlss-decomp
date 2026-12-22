@@ -370,7 +370,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->forceQueue = 0;
         if (obj->fromSave)
         {
-            struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].room;
+            struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.room;
             struct SaveBro *bro;
 
             obj->cameraFollows = saved->cameraFollows;
@@ -408,7 +408,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         build_scene_children(obj, obj->recordSet);
         if (obj->fromSave)
         {
-            struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].room;
+            struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.room;
             struct SaveBro *bro = &saved->bros[obj->leader];
             struct SaveBro *partner;
 

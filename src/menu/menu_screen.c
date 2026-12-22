@@ -1,5 +1,5 @@
 /* agbcc: -fno-builtin */
-/* Main menu screen (list, views and values) and the status screen opened from it. */
+/* The shop screen (list, views and values) and the credits. */
 
 #include "global.h"
 #include "struct/palette_fader.h"
@@ -9,14 +9,10 @@
 #include "struct/text_obj.h"
 #include "struct/pause_menu.h"
 #include "struct/tile_info.h"
-#include "struct/status_scroll.h"
-#include "struct/status_obj_rec.h"
 #include "struct/party.h"
 #include "struct/sys.h"
-#include "struct/status_obj.h"
 #include "struct/bro_stats.h"
 #include "struct/spline_path.h"
-#include "struct/status_group.h"
 #include "struct/oam_node.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_parts.h"
@@ -597,9 +593,180 @@ void menu_screen_open(u32 buying, u32 shop)
     menu_screen_init(block, 8, gScreenTagOpen, buying, shop, -2);
 }
 
+/* A command of the credits' script: at tick `time`, run `cmd` with as many of the arguments as it takes. */
+struct CreditsCue
+{
+    u16 time; /* 0xFFFF: the end */
+    u16 cmd;  /* enum CreditsCommand */
+    u16 a;
+    u16 b;
+    u16 c;
+};
+
+enum CreditsCommand
+{
+    CREDITS_SHOW_SPRITE, /* a: sprite */
+    CREDITS_HIDE_SPRITE, /* a: sprite */
+    CREDITS_START_MUSIC,
+    CREDITS_STOP_MUSIC,
+    CREDITS_FADE_MUSIC, /* a: frames */
+    CREDITS_FADE_IN, /* a: frames */
+    CREDITS_FADE_OUT, /* a: frames */
+    CREDITS_NEXT_PICTURE, /* a: frames of the cross-fade between BG1 and BG2 */
+    CREDITS_FADE_PALETTES, /* a: frames, b: OBJ rows, c: BG rows */
+    CREDITS_START_TEXT,
+    CREDITS_STOP_TEXT,
+    CREDITS_START_BANDS,
+    CREDITS_SWITCH_BANDS, /* between slow and fast */
+    CREDITS_STOP_BANDS,
+    CREDITS_START_SCROLL,
+    CREDITS_STOP_SCROLL,
+    CREDITS_LOAD_PICTURE,
+    CREDITS_COPY_TILES,
+    CREDITS_COPY_BANK, /* a: bank */
+    CREDITS_SHOW_BG, /* a: row of gStatusBgSetupTable */
+    CREDITS_HIDE_BG, /* a: the same */
+    CREDITS_WINDOWS_ON,
+    CREDITS_WINDOWS_OFF,
+    CREDITS_SPRITE_ACTION, /* a: sprite, b: what it does from now on */
+    CREDITS_FADE_SPRITE, /* a: sprite, b: bank + 1 and number of the palette it fades to, c: frames */
+    CREDITS_FADE_ROW, /* a: palette row, b: palette it fades to, c: frames */
+    CREDITS_WAIT_FOR_KEY,
+    CREDITS_WINDOW_FOLLOWS_X,
+    CREDITS_WINDOWS_FOLLOW_Y,
+    CREDITS_BG_PRIORITY, /* a: background, b: priority */
+    CREDITS_SPRITE_ANIM, /* a: sprite, b: animation */
+    CREDITS_HOLD_SPRITE, /* a: sprite */
+    CREDITS_MOVE_SPRITE, /* a: sprite */
+    CREDITS_PLAY_SOUND, /* a: sound */
+    CREDITS_STOP_SOUND /* a: sound */
+};
+
+/* Credits.blend: the blend that is running */
+enum CreditsBlend
+{
+    CREDITS_BLEND_FADE_IN = 1,
+    CREDITS_BLEND_BG1_OUT, /* BG2 shows instead */
+    CREDITS_BLEND_BG2_OUT, /* BG1 shows instead */
+    CREDITS_BLEND_FADE_OUT,
+    CREDITS_BLEND_END, /* to white, then the game restarts */
+    CREDITS_BLEND_BG0_OUT,
+    CREDITS_BLEND_SPRITE_IN,
+    CREDITS_BLEND_SPRITE_OUT
+};
+
+/* Credits.task.state */
+enum CreditsState
+{
+    CREDITS_LOADING, /* the first picture */
+    CREDITS_RUNNING,
+    CREDITS_WAITING, /* for a key */
+    CREDITS_LEAVING
+};
+
+/* One sprite of the credits (gRomObjRecords). */
+struct CreditsSpriteDef
+{
+    u16 id;
+    u16 withSize;
+    u16 anim;
+    u8 prio;
+    u8 filler7;
+    u16 depth;
+    u16 paletteShift; /* its palettes are moved up by so many rows */
+};
+
+/* A spark of the trail behind sprite 1 */
+struct CreditsSpark
+{
+    u8 x;
+    u8 y;
+    u8 frames; /* left */
+    u8 filler3;
+};
+
+struct CreditsBandFlags
+{
+    u8 on : 1; /* the bands scroll each frame */
+    u8 fast : 1;
+    u8 onBg1 : 1; /* they are on this layer */
+    u8 onBg2 : 2;
+    u8 rest : 3;
+} __attribute__((packed));
+
+/* Four bands of the picture that scroll at their own speed: BG1's and BG2's offsets of each scanline, which
+ * HBlank DMA feeds to the registers */
+struct CreditsBands
+{
+    struct CreditsBandFlags flags;
+    u8 filler1;
+    u16 top; /* how far the picture has scrolled up */
+    s32 scroll[4]; /* per band, 24.8 */
+    u16 lines[160][4]; /* BG1HOFS, BG1VOFS, BG2HOFS, BG2VOFS */
+};
+
+#define CREDITS_SPRITE_DEFS ((const struct CreditsSpriteDef *)gRomObjRecords)
+#define CREDITS_SPRITES 56
+#define CREDITS_SPARKS 48
+
+/* The credits after the end of the game: pictures with moving sprites, run by a script (gRomObjCurRec), and
+ * the names that scroll over them */
+struct Credits
+{
+    struct Task task;
+    u16 scrolls : 1; /* the picture moves up */
+    u16 printsText : 1;
+    u16 secondFlight : 1; /* sprite 1 has flown its first path */
+    u16 windowFollowsX : 1; /* window 0 opens behind sprite 1 */
+    u16 windowsFollowY : 1; /* the windows' edges follow sprite 1 */
+    u16 trailPaletteLoaded : 1;
+    u16 nextSpark : 6;
+    u16 rest12 : 4;
+    u16 picture; /* its map */
+    u8 filler20[0x22 - 0x20];
+    u8 pictureCount; /* odd: the picture is on BG1 */
+    u8 blend; /* enum CreditsBlend, 0: none */
+    s16 blendLeft; /* frames */
+    u16 blendFrames;
+    u16 trailPalette; /* code of the moving palette of sprite 1 (find_entry_code) */
+    u16 spriteAction[CREDITS_SPRITES]; /* what it does now; a number of its own for each sprite */
+    u8 filler9A[0x9C - 0x9A];
+    s32 spriteX[CREDITS_SPRITES]; /* 24.8 */
+    s32 spriteY[CREDITS_SPRITES];
+    s32 scrollY; /* 24.8 */
+    s32 skyX; /* BG3's scroll, 24.8 */
+    u16 textLine; /* the next one to print */
+    u16 textWait; /* frames until then */
+    u16 tilesSize;
+    u8 filler26A[0x26C - 0x26A];
+    u8 *tiles; /* of the last picture's text, in the language */
+    u8 *banks[4]; /* graphics that the script copies to VRAM */
+    u16 *langMap; /* a fifth one: the text's tilemap */
+    void *textDriver;
+    u8 *textBuf;
+    u8 *textTiles; /* textBuf, aligned to 32 bytes */
+    struct TextPrinter *printer;
+    /* two palettes that fade to other colours */
+    u8 fadeRow[2]; /* BG rows, then OBJ rows */
+    u16 fadeLeft[2]; /* frames, 0: not in use */
+    u16 fadeFrames[2];
+    u8 filler29E[0x2A0 - 0x29E];
+    u16 *fadeTo[2];
+    struct SplinePath path; /* the flight of sprite 1 */
+    struct PaletteFader *fader;
+    struct MenuMap *map;
+    struct Task *drawTask; /* draws the sparks and the sprites (gauge_oam_fill) */
+    u16 fadeFrom[2][16];
+    u16 tick;
+    u8 filler306[0x308 - 0x306];
+    struct CreditsCue *cue;
+    struct CreditsSpark sparks[CREDITS_SPARKS];
+    struct Sprite *sprites[CREDITS_SPRITES];
+};
+
 extern const u8 gClassStatusObj[];
 
-extern struct StatusScroll *gStatusScrollObj;
+extern struct CreditsBands *gStatusScrollObj;
 extern const u8 gTagIwramPtr[];
 extern const u8 gTagDriver082135c4[];
 extern const u8 gTagSmall[];
@@ -617,7 +784,7 @@ extern u16 gLangTileBytes[];
 extern u16 gLangEntryIds[];
 extern u16 gStatusLookupGroups[];
 extern u16 gRomObjSlotIds[];
-extern const u16 gRomObjRecords[];
+extern const u16 gRomObjRecords[]; /* CREDITS_SPRITES times struct CreditsSpriteDef */
 extern const u8 gTagChild[];
 extern const u8 gClassStatusChild[];
 extern const u8 gTagMenu[];
@@ -626,7 +793,15 @@ extern u16 gBandSlideCounter;
 extern const u8 gRomObjCurRec[];
 extern const s16 gRomObjPairs[];
 
-struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
+static inline struct Task *credits_draw_task_init(struct Task *obj, u8 prio, const u8 *tag)
+{
+    task_insert(obj, prio, tag);
+    obj->vtable = gClassStatusChild;
+    return obj;
+}
+
+/* Starts the credits: loads their graphics, makes all the sprites and loads the first picture. */
+struct Credits *status_obj_init(struct Credits *obj, u8 kind, u8 *data)
 {
     struct Sys *sys;
     u16 *tilemap;
@@ -639,14 +814,12 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     u32 k;
     u32 i;
     u16 mask;
-    u8 *child;
-    void **slot;
     const u8 *pal;
     void (*copy)(const void *, void *, u32);
 
     task_insert(&obj->task, kind, data);
     obj->task.vtable = gClassStatusObj;
-    clear_anim_record(&obj->animRecord);
+    clear_anim_record(&obj->path);
     REG_BUF_DISPCNT = 0;
     *(u16 *)BG_PLTT_BUF = 0;
     sys = &gSys;
@@ -654,23 +827,14 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     sys->maySleep = 1;
     slot_reset(0);
     frame_update();
-    MEM_FILL(0, obj->groups, 0xC0);
+    MEM_FILL(0, obj->sparks, 0xC0);
     gStatusScrollObj = heap_alloc2(0x514, 0, gTagIwramPtr, 1);
-    gStatusScrollObj->flags.bits.on = 1;
-    {
-        void **dst = &obj->driver;
-        *dst = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver082135c4, 1);
-    }
-    text_printer_init(obj->driver, gDriverParams);
-    {
-        void **dst = &obj->small;
-        *dst = heap_alloc2(0x14, 0, gTagSmall, 1);
-    }
-    {
-        void **dst = (void **)&obj->gfx;
-        *dst = heap_alloc(0xF1F, 0, gTagGfx288, 1);
-    }
-    obj->gfxAligned = (u8 *)(((u32)obj->gfx + 0x1F) & ~0x1F);
+    gStatusScrollObj->flags.on = 1;
+    STORE_NEW(obj->textDriver, heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
+    text_printer_init(obj->textDriver, gDriverParams);
+    STORE_NEW(obj->printer, heap_alloc2(0x14, 0, gTagSmall, 1));
+    STORE_NEW(obj->textBuf, heap_alloc(0xF1F, 0, gTagGfx288, 1));
+    obj->textTiles = (u8 *)(((u32)obj->textBuf + 0x1F) & ~0x1F);
 
     tilemap = heap_alloc(0x800, 1, gTagTilemap, 1);
     p = tilemap;
@@ -688,42 +852,24 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     init_obj_09a8(0, 0, 0, 0x80);
     gUnpackTailRoutine = NULL;
 
-    obj->packedSize = read_varlen_plus1(gLangPackedPtrs[gSysLang]);
-    {
-        void **dst = (void **)&obj->packed;
-        *dst = heap_alloc(obj->packedSize, 1, gTagUnpack, 1);
-    }
-    gRamDecompressRoutine(gLangPackedPtrs[gSysLang], obj->packed);
+    obj->tilesSize = read_varlen_plus1(gLangPackedPtrs[gSysLang]);
+    STORE_NEW(obj->tiles, heap_alloc(obj->tilesSize, 1, gTagUnpack, 1));
+    gRamDecompressRoutine(gLangPackedPtrs[gSysLang], obj->tiles);
 
-    {
-        void **dst = (void **)&obj->banks[0];
-        *dst = heap_alloc(0xA000, 1, gTagBanks, 1);
-    }
-    {
-        void **dst = (void **)&obj->banks[1];
-        *dst = obj->banks[0] + 0x2000;
-    }
-    {
-        void **dst = (void **)&obj->banks[2];
-        *dst = obj->banks[1] + 0x2000;
-    }
-    {
-        void **dst = (void **)&obj->banks[3];
-        *dst = obj->banks[2] + 0x2000;
-    }
-    {
-        void **dst = (void **)&obj->langTiles;
-        *dst = obj->banks[3] + 0x2000;
-    }
+    STORE_NEW(obj->banks[0], heap_alloc(0xA000, 1, gTagBanks, 1));
+    STORE_NEW(obj->banks[1], obj->banks[0] + 0x2000);
+    STORE_NEW(obj->banks[2], obj->banks[1] + 0x2000);
+    STORE_NEW(obj->banks[3], obj->banks[2] + 0x2000);
+    STORE_NEW(obj->langMap, (u16 *)(obj->banks[3] + 0x2000));
     MEM_COPY(gRomGfxBank0, obj->banks[0], 0x400);
     MEM_COPY(gRomGfxBank1, obj->banks[1], 0x1000);
     MEM_COPY(gRomGfxBank2, obj->banks[2], 0xD80);
     MEM_FILL(0x10001, obj->banks[3], 0x800);
-    MEM_COPY(gLangTilePtrs[gSysLang], obj->langTiles, gLangTileBytes[gSysLang]);
+    MEM_COPY(gLangTilePtrs[gSysLang], obj->langMap, gLangTileBytes[gSysLang]);
     for (t = 0; t < (gLangTileBytes[gSysLang] >> 1); t++)
     {
-        obj->langTiles[t] &= 0xFFF;
-        obj->langTiles[t] |= 0x1000;
+        obj->langMap[t] &= 0xFFF;
+        obj->langMap[t] |= 0x1000;
     }
 
     lookup_or_alloc_13b4(9, gLangEntryIds[gSys.lang], -1, 1);
@@ -733,90 +879,63 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     for (k = 0; k < 2; k++)
         find_or_alloc_obj_slots(9, gRomObjSlotIds[k], 0, 0, 0, &mask, -1);
 
-    for (i = 0; i < 0x38; i++)
+    for (i = 0; i < CREDITS_SPRITES; i++)
     {
         if (i == 0)
-            obj->objs[0] =
-                create_obj_de4(9, gLangEntryIds[gSys.lang],
-                               ((const struct StatusObjRec *)gRomObjRecords)[0].withSize, -1, -1, -1, -1);
+            obj->sprites[0] =
+                create_obj_de4(9, gLangEntryIds[gSys.lang], CREDITS_SPRITE_DEFS[0].withSize, -1, -1, -1, -1);
         else
-            obj->objs[i] =
-                create_obj_de4(9, ((const struct StatusObjRec *)gRomObjRecords)[i].id,
-                               ((const struct StatusObjRec *)gRomObjRecords)[i].withSize, -1, -1, -1, -1);
-        obj_load_record(obj->objs[i], ((const struct StatusObjRec *)gRomObjRecords)[i].record, -1, NULL, 0);
-        obj->objs[i]->priority.bits.prio0 = ((const struct StatusObjRec *)gRomObjRecords)[i].prio;
-        obj->objs[i]->depth = ((const struct StatusObjRec *)gRomObjRecords)[i].attrE;
-        obj->objs[i]->x = gRomObjPairs[i * 2];
-        obj->objs[i]->y = gRomObjPairs[i * 2 + 1];
-        obj->objX[i] = gRomObjPairs[i * 2] << 8;
-        obj->objY[i] = gRomObjPairs[i * 2 + 1] << 8;
-        obj->objBusy[i] = 0;
+            obj->sprites[i] =
+                create_obj_de4(9, CREDITS_SPRITE_DEFS[i].id, CREDITS_SPRITE_DEFS[i].withSize, -1, -1, -1, -1);
+        obj_load_record(obj->sprites[i], CREDITS_SPRITE_DEFS[i].anim, -1, NULL, 0);
+        obj->sprites[i]->priority.bits.prio0 = CREDITS_SPRITE_DEFS[i].prio;
+        obj->sprites[i]->depth = CREDITS_SPRITE_DEFS[i].depth;
+        obj->sprites[i]->x = gRomObjPairs[i * 2];
+        obj->sprites[i]->y = gRomObjPairs[i * 2 + 1];
+        obj->spriteX[i] = gRomObjPairs[i * 2] << 8;
+        obj->spriteY[i] = gRomObjPairs[i * 2 + 1] << 8;
+        obj->spriteAction[i] = 0;
     }
     gUnpackTailRoutine = decompress_routine_tail;
 
-    slot = &obj->ptr2C0;
-    child = heap_alloc2(0x1C, 0, gTagChild, 0);
-    task_insert((struct Task *)child, 8, gTagChild);
-    *(const u8 **)(child + 0x18) = gClassStatusChild;
-    *slot = child;
-    *(struct StatusObj **)(child + 0x14) = obj;
-    {
-        void **dst = &obj->menu;
-        *dst = menu_obj_init(heap_alloc2(0x5C, 0, gTagMenu, 0), 8, gTagMenu, 8);
-    }
-    *(struct StatusObj **)(obj->menu + 0x14) = obj;
-    set_flag_2_2(obj->menu);
-    {
-        struct MenuMap **dst = &obj->map;
-        *dst = init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, (u32)gTagMap, 0x207, 0, 0, obj->menu);
-    }
+    STORE_NEW(obj->drawTask,
+              credits_draw_task_init(heap_alloc2(sizeof(struct Task), 0, gTagChild, 0), 8, gTagChild));
+    obj->drawTask->parent = &obj->task;
+    STORE_NEW(obj->fader, menu_obj_init(heap_alloc2(0x5C, 0, gTagMenu, 0), 8, gTagMenu, 8));
+    obj->fader->task.parent = &obj->task;
+    set_flag_2_2(&obj->fader->task);
+    STORE_NEW(obj->map,
+              init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, (u32)gTagMap, 0x207, 0, 0, obj->fader));
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     pal = gRomPaletteStatus;
     if (gSys.gbPlayer)
         pal += 0x20;
     copy(pal, gBgPalette15Shadow, 0x20);
     gSys.bgPalDirty |= 0x8000;
-    obj->flag0 = 0;
-    obj->flag1 = 0;
-    obj->flag3 = 0;
-    obj->flag4 = 0;
-    obj->flag2 = 0;
-    obj->flag5 = 0;
-    obj->group6 = 0;
-    obj->mapLayout = 0x207;
-    obj->unk22 = 0;
-    obj->mode23 = 0;
-    obj->timer24 = 0;
+    obj->scrolls = 0;
+    obj->printsText = 0;
+    obj->windowFollowsX = 0;
+    obj->windowsFollowY = 0;
+    obj->secondFlight = 0;
+    obj->trailPaletteLoaded = 0;
+    obj->nextSpark = 0;
+    obj->picture = 0x207;
+    obj->pictureCount = 0;
+    obj->blend = 0;
+    obj->blendLeft = 0;
     gBandSlideCounter = 0;
-    obj->trackIdx = 0;
-    obj->trackWait = 0;
+    obj->textLine = 0;
+    obj->textWait = 0;
     obj->tick = 0;
-    obj->curRec = (struct StatusRec *)gRomObjCurRec;
-    obj->unk25C = 0;
-    obj->palCount[1] = 0;
-    obj->palCount[0] = 0;
-    obj->palLen[1] = 0;
-    obj->palLen[0] = 0;
+    obj->cue = (struct CreditsCue *)gRomObjCurRec;
+    obj->scrollY = 0;
+    obj->fadeLeft[1] = 0;
+    obj->fadeLeft[0] = 0;
+    obj->fadeFrames[1] = 0;
+    obj->fadeFrames[0] = 0;
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(31);
     return obj;
 }
-
-/* Per-scanline scroll of the status screen (fed to the registers by HBlank DMA). */
-/* One command of the status screen's script: at tick `time`, run `cmd` with its arguments. */
-struct StatusRec
-{
-    u16 time;
-    u16 cmd;
-    u16 a;
-    u16 b;
-    u16 c;
-};
-
-struct TextTrack
-{
-    u8 filler0[8];
-    u8 *text;
-};
 
 extern u16 gBandSlideState;
 extern u16 gBgPalette1Shadow[];
@@ -832,76 +951,75 @@ extern u16 *gItemPalettePtrsAlt[];
 extern u8 *gTrackDataPtrs[];
 extern const u8 gSlotBankTable[];
 
-/* Frame step of the status screen: the blend fade of the current mode, the two palette fades,
- * the screen's state (0: start the map, 1: run the script, 2: wait for a key), the text track,
- * the scrolling and finally the movement of every sprite. */
-void status_obj_step_0a54(struct StatusObj *obj)
+/* Frame step of the credits: the blend, the two palette fades, the script, the names, the scrolling and
+ * the movement of every sprite. */
+void status_obj_step_0a54(struct Credits *obj)
 {
     s32 i;
     s32 j;
     s32 k;
     u32 tick;
 
-    if (obj->mode23 != 0)
+    if (obj->blend != 0)
     {
         u32 frac;
 
-        obj->timer24--;
-        frac = (u8)UDIV(obj->timer24 << 4, obj->timerLen26);
-        switch (obj->mode23)
+        obj->blendLeft--;
+        frac = (u8)UDIV(obj->blendLeft << 4, obj->blendFrames);
+        switch (obj->blend)
         {
-        case 1:
+        case CREDITS_BLEND_FADE_IN:
             gBgRequestPtr->evy = frac;
             break;
-        case 2:
+        case CREDITS_BLEND_BG1_OUT:
             gBgRequestPtr->eva = frac;
             gBgRequestPtr->evb = 16 - frac;
             break;
-        case 3:
-        case 7:
+        case CREDITS_BLEND_BG2_OUT:
+        case CREDITS_BLEND_SPRITE_IN:
             gBgRequestPtr->eva = 16 - frac;
             gBgRequestPtr->evb = frac;
             break;
-        case 4:
+        case CREDITS_BLEND_FADE_OUT:
             gBgRequestPtr->evy = 16 - frac;
             break;
-        case 5:
+        case CREDITS_BLEND_END:
             gBgRequestPtr->evy = 16 - frac;
             break;
-        case 6:
+        case CREDITS_BLEND_BG0_OUT:
             gBgRequestPtr->eva = frac;
             gBgRequestPtr->evb = 16 - frac;
-        case 8:
+        case CREDITS_BLEND_SPRITE_OUT:
             gBgRequestPtr->eva = frac;
             gBgRequestPtr->evb = 16 - frac;
             break;
         }
-        if (obj->timer24 == 0)
+        if (obj->blendLeft == 0)
         {
-            switch (obj->mode23)
+            switch (obj->blend)
             {
-            case 1:
+            case CREDITS_BLEND_FADE_IN:
                 break;
-            case 2:
+            case CREDITS_BLEND_BG1_OUT:
                 REG_BUF_DISPCNT &= ~DISPCNT_BG1_ON;
                 break;
-            case 3:
+            case CREDITS_BLEND_BG2_OUT:
                 REG_BUF_DISPCNT &= ~DISPCNT_BG2_ON;
                 break;
-            case 4:
+            case CREDITS_BLEND_FADE_OUT:
                 REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON;
                 break;
-            case 5:
+            case CREDITS_BLEND_END:
                 dma_stop_and_reset();
                 break;
-            case 6:
+            case CREDITS_BLEND_BG0_OUT:
                 REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
                 break;
-            case 7:
-                obj->objs[0]->oam.bits.objMode = 0;
+            case CREDITS_BLEND_SPRITE_IN:
+                obj->sprites[0]->oam.bits.objMode = 0;
                 break;
             }
-            obj->mode23 = 0;
+            obj->blend = 0;
             gBgRequestPtr->effect = 0;
         }
     }
@@ -909,7 +1027,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
     /* the two palette fades: each step mixes the start colours towards the target colours */
     for (j = 0; j < 2; j++)
     {
-        if (obj->palCount[j] != 0)
+        if (obj->fadeLeft[j] != 0)
         {
             u32 slot;
             u16 *src;
@@ -918,12 +1036,12 @@ void status_obj_step_0a54(struct StatusObj *obj)
             s32 k;
             u32 len;
 
-            obj->palCount[j]--;
-            slot = obj->palSlot[j];
-            src = obj->palSrc[j];
-            cur = obj->palCur[j];
-            steps = obj->palCount[j];
-            len = obj->palLen[j];
+            obj->fadeLeft[j]--;
+            slot = obj->fadeRow[j];
+            src = obj->fadeTo[j];
+            cur = obj->fadeFrom[j];
+            steps = obj->fadeLeft[j];
+            len = obj->fadeFrames[j];
             for (k = 0; k < 16; k++, src++, cur++)
             {
                 u32 r1 = *cur & 0x1F;
@@ -956,15 +1074,15 @@ void status_obj_step_0a54(struct StatusObj *obj)
 
     switch (obj->task.state)
     {
-    case 0:
+    case CREDITS_LOADING:
         if (obj->map->phase == 0)
         {
             struct Sys *sys = &gSys;
 
             sys->palMask = -1;
-            obj->mapLayout++;
-            begin_map_load(obj->map, obj->mapLayout);
-            obj->unk22++;
+            obj->picture++;
+            begin_map_load(obj->map, obj->picture);
+            obj->pictureCount++;
             gBgRequestPtr->effect = 0;
             gBgRequestPtr->win0On = 1;
             gBgRequestPtr->win0Right = 0xF0;
@@ -994,46 +1112,46 @@ void status_obj_step_0a54(struct StatusObj *obj)
             gBgRequestPtr->outBg3 = 1;
             gBgRequestPtr->outObj = 1;
             gBgRequestPtr->outEff = 1;
-            set_flags_2_3(obj->menu);
+            set_flags_2_3(&obj->fader->task);
             REG_BUF_DISPCNT |=
                 DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
-            obj->task.state = 1;
+            obj->task.state = CREDITS_RUNNING;
         }
         break;
-    case 1:
-        if (obj->curRec->time != 0xFFFF)
+    case CREDITS_RUNNING:
+        if (obj->cue->time != 0xFFFF)
         {
-            while (obj->tick == obj->curRec->time)
+            while (obj->tick == obj->cue->time)
             {
-                u32 cmd = obj->curRec->cmd;
+                u32 cmd = obj->cue->cmd;
 
                 switch (cmd)
                 {
-                case 0:
+                case CREDITS_SHOW_SPRITE:
                 {
-                    u32 idx = obj->curRec->a;
+                    u32 idx = obj->cue->a;
 
                     if (idx == 0x11)
-                        obj_load_record(obj->objs[0x11],
+                        obj_load_record(obj->sprites[0x11],
                                         (1 - test_flag(gSaveData->roomFlags, NULL, 0x297)) * 3, 0, NULL, 0);
-                    sprite_update_cd0(obj->objs[idx]);
-                    obj->objs[idx]->palMask <<= gRomObjRecords[idx * 6 + 5];
+                    sprite_update_cd0(obj->sprites[idx]);
+                    obj->sprites[idx]->palMask <<= gRomObjRecords[idx * 6 + 5]; /* paletteShift */
                     switch (idx)
                     {
                     case 1:
-                        if (!obj->flag2)
+                        if (!obj->secondFlight)
                         {
-                            init_anim_record(&obj->animRecord, gStatusAnimPathA, 0x12, 0x100);
-                            obj->objs[idx]->y = gStatusAnimPathA[1];
-                            obj->objY[idx] = gStatusAnimPathA[1] << 8;
-                            obj->unk28 = find_entry_code((u32)obj->menu, 0xA012);
+                            init_anim_record(&obj->path, gStatusAnimPathA, 0x12, 0x100);
+                            obj->sprites[idx]->y = gStatusAnimPathA[1];
+                            obj->spriteY[idx] = gStatusAnimPathA[1] << 8;
+                            obj->trailPalette = find_entry_code((u32)obj->fader, 0xA012);
                         }
                         else
                         {
-                            init_anim_record(&obj->animRecord, gStatusAnimPathB, 0xF, 0x100);
-                            obj->objs[idx]->y = gStatusAnimPathB[1];
-                            obj->objY[idx] = gStatusAnimPathB[1] << 8;
-                            menu_entry_mark_1(obj->menu, 0);
+                            init_anim_record(&obj->path, gStatusAnimPathB, 0xF, 0x100);
+                            obj->sprites[idx]->y = gStatusAnimPathB[1];
+                            obj->spriteY[idx] = gStatusAnimPathB[1] << 8;
+                            menu_entry_mark_1(obj->fader, 0);
                         }
                         break;
                     case 6:
@@ -1042,7 +1160,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         gBgRequestPtr->effect = 1;
                         gBgRequestPtr->eva = 6;
                         gBgRequestPtr->evb = 0xB;
-                        obj->objs[idx]->oam.bits.objMode = 1;
+                        obj->sprites[idx]->oam.bits.objMode = 1;
                         break;
                     case 0:
                         gBgRequestPtr->aBg0 = 0;
@@ -1060,9 +1178,9 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         gBgRequestPtr->bBd = 0;
                         gBgRequestPtr->eva = 0;
                         gBgRequestPtr->evb = 0x10;
-                        obj->objs[idx]->oam.bits.objMode = 1;
-                        obj->mode23 = 7;
-                        obj->timer24 = obj->timerLen26 = 0x3C;
+                        obj->sprites[idx]->oam.bits.objMode = 1;
+                        obj->blend = CREDITS_BLEND_SPRITE_IN;
+                        obj->blendLeft = obj->blendFrames = 0x3C;
                         break;
                     case 0x1E:
                     case 0x20:
@@ -1072,30 +1190,30 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         gBgRequestPtr->effect = 1;
                         gBgRequestPtr->eva = 0xC;
                         gBgRequestPtr->evb = 0xA;
-                        obj->objs[idx]->oam.bits.objMode = 1;
+                        obj->sprites[idx]->oam.bits.objMode = 1;
                         break;
                     }
                     break;
                 }
-                case 1:
-                    obj_release_slots(obj->objs[obj->curRec->a]);
+                case CREDITS_HIDE_SPRITE:
+                    obj_release_slots(obj->sprites[obj->cue->a]);
                     break;
-                case 2:
+                case CREDITS_START_MUSIC:
                     set_slot_target(0, 0x28, -1);
                     break;
-                case 3:
+                case CREDITS_STOP_MUSIC:
                     slot_reset(0);
                     break;
-                case 4:
-                    set_slot_fields(0, 0, obj->curRec->a);
+                case CREDITS_FADE_MUSIC:
+                    set_slot_fields(0, 0, obj->cue->a);
                     break;
-                case 5:
-                    obj->mode23 = 1;
-                    obj->timer24 = obj->timerLen26 = obj->curRec->a;
+                case CREDITS_FADE_IN:
+                    obj->blend = CREDITS_BLEND_FADE_IN;
+                    obj->blendLeft = obj->blendFrames = obj->cue->a;
                     break;
-                case 6:
-                    obj->mode23 = 4;
-                    obj->timer24 = obj->timerLen26 = obj->curRec->a;
+                case CREDITS_FADE_OUT:
+                    obj->blend = CREDITS_BLEND_FADE_OUT;
+                    obj->blendLeft = obj->blendFrames = obj->cue->a;
                     gBgRequestPtr->aBg0 = 1;
                     gBgRequestPtr->aBg1 = 1;
                     gBgRequestPtr->aBg2 = 1;
@@ -1105,7 +1223,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     gBgRequestPtr->effect = 3;
                     gBgRequestPtr->evy = 0;
                     break;
-                case 7:
+                case CREDITS_NEXT_PICTURE:
                     gBgRequestPtr->aBg0 = 0;
                     gBgRequestPtr->aBg1 = 1;
                     gBgRequestPtr->aBg2 = 0;
@@ -1119,78 +1237,78 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     gBgRequestPtr->bBg3 = 0;
                     gBgRequestPtr->bObj = 0;
                     gBgRequestPtr->bBd = 0;
-                    if (obj->unk22 & 1)
+                    if (obj->pictureCount & 1)
                     {
                         gBgRequestPtr->eva = 0x10;
                         gBgRequestPtr->evb = 0;
                         REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
-                        obj->mode23 = 2;
+                        obj->blend = CREDITS_BLEND_BG1_OUT;
                     }
                     else
                     {
                         gBgRequestPtr->eva = 0;
                         gBgRequestPtr->evb = 0x10;
                         REG_BUF_DISPCNT |= DISPCNT_BG1_ON;
-                        obj->mode23 = 3;
+                        obj->blend = CREDITS_BLEND_BG2_OUT;
                     }
-                    obj->timer24 = obj->timerLen26 = obj->curRec->a;
-                    obj->unk22++;
+                    obj->blendLeft = obj->blendFrames = obj->cue->a;
+                    obj->pictureCount++;
                     break;
-                case 8:
-                    display_start_fade(obj->menu, PALETTE_FADE_OUT, 0, obj->curRec->a, obj->curRec->c,
-                                       obj->curRec->b, NULL, NULL);
+                case CREDITS_FADE_PALETTES:
+                    display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, obj->cue->a, obj->cue->c, obj->cue->b,
+                                       NULL, NULL);
                     break;
-                case 9:
-                    obj->flag1 = 1;
+                case CREDITS_START_TEXT:
+                    obj->printsText = 1;
                     gBandSlideState = 0;
                     break;
-                case 10:
-                    obj->flag1 = 0;
+                case CREDITS_STOP_TEXT:
+                    obj->printsText = 0;
                     break;
-                case 11:
-                    gStatusScrollObj->flags.bits.on = 1;
-                    gStatusScrollObj->flags.bits.b1 = 0;
-                    gStatusScrollObj->flags.bits.b2 = 1;
-                    gStatusScrollObj->flags.bits.mode3 = 1;
+                case CREDITS_START_BANDS:
+                    gStatusScrollObj->flags.on = 1;
+                    gStatusScrollObj->flags.fast = 0;
+                    gStatusScrollObj->flags.onBg1 = 1;
+                    gStatusScrollObj->flags.onBg2 = 1;
                     set_irq_callback(2, status_hblank_scroll_irq);
                     break;
-                case 12:
-                    gStatusScrollObj->flags.bits.b1 ^= 1;
+                case CREDITS_SWITCH_BANDS:
+                    gStatusScrollObj->flags.fast ^= 1;
                     break;
-                case 13:
-                    gStatusScrollObj->flags.bits.on = 0;
+                case CREDITS_STOP_BANDS:
+                    gStatusScrollObj->flags.on = 0;
                     break;
-                case 14:
-                    obj->flag0 = 1;
+                case CREDITS_START_SCROLL:
+                    obj->scrolls = 1;
                     break;
-                case 15:
-                    obj->flag0 = 0;
+                case CREDITS_STOP_SCROLL:
+                    obj->scrolls = 0;
                     break;
-                case 16:
-                    obj->mapLayout++;
-                    begin_map_load(obj->map, obj->mapLayout);
+                case CREDITS_LOAD_PICTURE:
+                    obj->picture++;
+                    begin_map_load(obj->map, obj->picture);
                     break;
-                case 17:
-                    dma_copy_or_queue(obj->packed, (void *)0x06008000, 0x2000, 0x20, 0);
+                case CREDITS_COPY_TILES:
+                    dma_copy_or_queue(obj->tiles, (void *)0x06008000, 0x2000, 0x20, 0);
                     break;
-                case 18:
+                case CREDITS_COPY_BANK:
                 {
-                    u32 idx = obj->curRec->a;
+                    u32 idx = obj->cue->a;
 
                     dma_copy_or_queue(obj->banks[idx], (void *)(gStatusVramDstTable[idx] + 0x06000000),
                                       0x1000, 0x20, 0);
                     break;
                 }
-                case 19:
+                case CREDITS_SHOW_BG:
                 {
-                    u32 bg = gStatusBgSetupTable[obj->curRec->a * 4];
+                    u32 bg = gStatusBgSetupTable[obj->cue->a * 4];
 
-                    (&REG_BUF_BG0HOFS)[bg * 2] = gStatusBgSetupTable[obj->curRec->a * 4 + 1];
-                    (&REG_BUF_BG0VOFS)[bg * 2] = gStatusBgSetupTable[obj->curRec->a * 4 + 2];
-                    switch (obj->curRec->a)
+                    (&REG_BUF_BG0HOFS)[bg * 2] = gStatusBgSetupTable[obj->cue->a * 4 + 1];
+                    (&REG_BUF_BG0VOFS)[bg * 2] = gStatusBgSetupTable[obj->cue->a * 4 + 2];
+                    switch (obj->cue->a)
                     {
                     case 0:
-                        obj->unk260 = gStatusBgSetupTable[1] << 8;
+                        obj->skyX = gStatusBgSetupTable[1] << 8;
                         break;
                     case 3:
                         gBgRequestPtr->in0Bg3 = 1;
@@ -1224,35 +1342,35 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     }
                     }
                     if (bg == 1)
-                        gStatusScrollObj->flags.bits.b2 = 0;
+                        gStatusScrollObj->flags.onBg1 = 0;
                     else if (bg == 2)
-                        gStatusScrollObj->flags.bits.mode3 = 0;
-                    (&REG_BUF_BG0CNT)[bg] = gStatusBgSetupTable[obj->curRec->a * 4 + 3];
+                        gStatusScrollObj->flags.onBg2 = 0;
+                    (&REG_BUF_BG0CNT)[bg] = gStatusBgSetupTable[obj->cue->a * 4 + 3];
                     REG_BUF_DISPCNT |= 0x100 << bg;
                     break;
                 }
-                case 20:
-                    REG_BUF_DISPCNT &= ~(0x100 << gStatusBgSetupTable[obj->curRec->a * 4]);
+                case CREDITS_HIDE_BG:
+                    REG_BUF_DISPCNT &= ~(0x100 << gStatusBgSetupTable[obj->cue->a * 4]);
                     break;
-                case 21:
+                case CREDITS_WINDOWS_ON:
                     gBgRequestPtr->win0On = 1;
                     gBgRequestPtr->win1On = 1;
                     break;
-                case 22:
+                case CREDITS_WINDOWS_OFF:
                     gBgRequestPtr->win0On = 0;
                     gBgRequestPtr->win1On = 0;
                     gBgRequestPtr->win0Bottom = 0;
                     gBgRequestPtr->win1Top = 0xA0;
                     break;
-                case 23:
-                    obj->objBusy[obj->curRec->a] = obj->curRec->b;
+                case CREDITS_SPRITE_ACTION:
+                    obj->spriteAction[obj->cue->a] = obj->cue->b;
                     break;
-                case 24:
+                case CREDITS_FADE_SPRITE:
                     for (k = 0; k < 2; k++)
                     {
-                        if (obj->palCount[k] == 0)
+                        if (obj->fadeLeft[k] == 0)
                         {
-                            u16 a = obj->curRec->a;
+                            u16 a = obj->cue->a;
                             struct Sys *sys;
                             s32 bit;
                             u32 bank;
@@ -1260,96 +1378,96 @@ void status_obj_step_0a54(struct StatusObj *obj)
 
                             for (bit = 0; bit < 16; bit++)
                             {
-                                if ((obj->objs[a]->palMask >> bit) & 1)
+                                if ((obj->sprites[a]->palMask >> bit) & 1)
                                 {
-                                    obj->palSlot[k] = bit + 0x10;
+                                    obj->fadeRow[k] = bit + 0x10;
                                     break;
                                 }
                             }
                             sys = &gSys;
-                            bank = (u8)((obj->curRec->b >> 12) - 1);
-                            n = obj->curRec->b & 0xFFF;
-                            obj->palSrc[k] = (sys->gbPlayer == 1 && gPartListsA[bank] != NULL)
+                            bank = (u8)((obj->cue->b >> 12) - 1);
+                            n = obj->cue->b & 0xFFF;
+                            obj->fadeTo[k] = (sys->gbPlayer == 1 && gPartListsA[bank] != NULL)
                                                  ? gPartListsB[bank][n]
                                                  : gPartListsA[bank][n];
-                            obj->palCount[k] = obj->palLen[k] = obj->curRec->c;
-                            MEM_COPY(gObjPaletteShadow + bit * 32, obj->palCur[k], 0x20);
+                            obj->fadeLeft[k] = obj->fadeFrames[k] = obj->cue->c;
+                            MEM_COPY(gObjPaletteShadow + bit * 32, obj->fadeFrom[k], 0x20);
                             break;
                         }
                     }
                     break;
-                case 25:
+                case CREDITS_FADE_ROW:
                     for (j = 0; j < 2; j++)
                     {
-                        if (obj->palCount[j] == 0)
+                        if (obj->fadeLeft[j] == 0)
                         {
                             struct Sys *sys;
 
-                            obj->palSlot[j] = obj->curRec->a;
-                            obj->palSrc[j] = (sys = &gSys, sys->gbPlayer == 1)
-                                                 ? gItemPalettePtrsAlt[obj->curRec->b]
-                                                 : gItemPalettePtrs[obj->curRec->b];
-                            obj->palCount[j] = obj->palLen[j] = obj->curRec->c;
-                            MEM_COPY((u16 *)BG_PLTT_BUF + obj->curRec->a * 16, obj->palCur[j], 0x20);
+                            obj->fadeRow[j] = obj->cue->a;
+                            obj->fadeTo[j] = (sys = &gSys, sys->gbPlayer == 1)
+                                                 ? gItemPalettePtrsAlt[obj->cue->b]
+                                                 : gItemPalettePtrs[obj->cue->b];
+                            obj->fadeLeft[j] = obj->fadeFrames[j] = obj->cue->c;
+                            MEM_COPY((u16 *)BG_PLTT_BUF + obj->cue->a * 16, obj->fadeFrom[j], 0x20);
                             break;
                         }
                     }
                     break;
-                case 26:
-                    obj->task.state = 2;
+                case CREDITS_WAIT_FOR_KEY:
+                    obj->task.state = CREDITS_WAITING;
                     break;
-                case 27:
-                    obj->flag3 = 1;
+                case CREDITS_WINDOW_FOLLOWS_X:
+                    obj->windowFollowsX = 1;
                     break;
-                case 28:
-                    obj->flag4 = 1;
+                case CREDITS_WINDOWS_FOLLOW_Y:
+                    obj->windowsFollowY = 1;
                     break;
-                case 29:
-                    switch (obj->curRec->a)
+                case CREDITS_BG_PRIORITY:
+                    switch (obj->cue->a)
                     {
                     case 0:
-                        gBgRequestPtr->bg0Prio = obj->curRec->b;
+                        gBgRequestPtr->bg0Prio = obj->cue->b;
                         break;
                     case 1:
-                        gBgRequestPtr->bg1Prio = obj->curRec->b;
+                        gBgRequestPtr->bg1Prio = obj->cue->b;
                         break;
                     case 2:
-                        gBgRequestPtr->bg2Prio = obj->curRec->b;
+                        gBgRequestPtr->bg2Prio = obj->cue->b;
                         break;
                     case 3:
-                        gBgRequestPtr->bg3Prio = obj->curRec->b;
+                        gBgRequestPtr->bg3Prio = obj->cue->b;
                         break;
                     }
                     break;
-                case 30:
-                    obj_load_record(obj->objs[obj->curRec->a], obj->curRec->b, 0, NULL, 0);
+                case CREDITS_SPRITE_ANIM:
+                    obj_load_record(obj->sprites[obj->cue->a], obj->cue->b, 0, NULL, 0);
                     break;
-                case 31:
-                    obj->objs[obj->curRec->a]->flags.bits.hold = 1;
+                case CREDITS_HOLD_SPRITE:
+                    obj->sprites[obj->cue->a]->flags.bits.hold = 1;
                     break;
-                case 32:
-                    obj->objs[obj->curRec->a]->flags.bits.hold = 0;
+                case CREDITS_MOVE_SPRITE:
+                    obj->sprites[obj->cue->a]->flags.bits.hold = 0;
                     break;
-                case 33:
-                    set_slot_value(obj->curRec->a, -1);
+                case CREDITS_PLAY_SOUND:
+                    set_slot_value(obj->cue->a, -1);
                     break;
-                case 34:
-                    sound_stop_song(obj->curRec->a);
+                case CREDITS_STOP_SOUND:
+                    sound_stop_song(obj->cue->a);
                     break;
                 }
-                obj->curRec = (struct StatusRec *)((u16 *)obj->curRec + gRecordStepTable[cmd]);
+                obj->cue = (struct CreditsCue *)((u16 *)obj->cue + gRecordStepTable[cmd]);
             }
             obj->tick++;
         }
         break;
-    case 2:
+    case CREDITS_WAITING:
     {
         struct Sys *sys = &gSys;
 
-        if (sys->keys[0].pressed & 0xB)
+        if (sys->keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
         {
-            obj->mode23 = 5;
-            obj->timer24 = obj->timerLen26 = 0x78;
+            obj->blend = CREDITS_BLEND_END;
+            obj->blendLeft = obj->blendFrames = 0x78;
             gBgRequestPtr->aBg0 = 1;
             gBgRequestPtr->aBg1 = 1;
             gBgRequestPtr->aBg2 = 1;
@@ -1358,7 +1476,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
             gBgRequestPtr->aBd = 1;
             gBgRequestPtr->effect = 2;
             gBgRequestPtr->evy = 0;
-            obj->task.state = 3;
+            obj->task.state = CREDITS_LEAVING;
         }
         break;
     }
@@ -1369,18 +1487,18 @@ void status_obj_step_0a54(struct StatusObj *obj)
     tick = (gBandSlideCounter & 0x7FF) == 0;
     if (tick)
     {
-        MEM_COPY(obj->gfxAligned + 0x3C0, obj->gfxAligned, 0x3C0);
-        MEM_COPY(obj->gfxAligned + 0x780, obj->gfxAligned + 0x3C0, 0x3C0);
-        MEM_COPY(obj->gfxAligned + 0xB40, obj->gfxAligned + 0x780, 0x3C0);
-        MEM_FILL(0, obj->gfxAligned + 0xB40, 0x3C0);
-        MEM_COPY(obj->gfxAligned, (void *)((gBandSlideCounter >> 11) * 0x3C0 + 0x06008000), 0x3C0);
+        MEM_COPY(obj->textTiles + 0x3C0, obj->textTiles, 0x3C0);
+        MEM_COPY(obj->textTiles + 0x780, obj->textTiles + 0x3C0, 0x3C0);
+        MEM_COPY(obj->textTiles + 0xB40, obj->textTiles + 0x780, 0x3C0);
+        MEM_FILL(0, obj->textTiles + 0xB40, 0x3C0);
+        MEM_COPY(obj->textTiles, (void *)((gBandSlideCounter >> 11) * 0x3C0 + 0x06008000), 0x3C0);
     }
 
-    if (obj->flag1 && obj->trackIdx <= 0x21B)
+    if (obj->printsText && obj->textLine <= 0x21B)
     {
-        if (obj->trackWait == 0)
+        if (obj->textWait == 0)
         {
-            u8 *p = gTrackDataPtrs[obj->trackIdx];
+            u8 *p = gTrackDataPtrs[obj->textLine];
 
             if (p[0] == 0xFF && p[1] != 0)
             {
@@ -1388,15 +1506,15 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 {
                 case 1:
                     gBandSlideState = 1;
-                    obj->trackWait = p[2] | (p[3] << 8);
+                    obj->textWait = p[2] | (p[3] << 8);
                     break;
                 case 2:
                 {
                     u8 *q;
 
-                    obj->mode23 = 6;
-                    q = gTrackDataPtrs[obj->trackIdx];
-                    obj->timer24 = obj->timerLen26 = q[2] | (q[3] << 8);
+                    obj->blend = CREDITS_BLEND_BG0_OUT;
+                    q = gTrackDataPtrs[obj->textLine];
+                    obj->blendLeft = obj->blendFrames = q[2] | (q[3] << 8);
                     gBgRequestPtr->aBg0 = 1;
                     gBgRequestPtr->aBg1 = 0;
                     gBgRequestPtr->aBg2 = 0;
@@ -1415,7 +1533,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     break;
                 }
                 }
-                obj->trackIdx++;
+                obj->textLine++;
             }
             else
             {
@@ -1424,56 +1542,56 @@ void status_obj_step_0a54(struct StatusObj *obj)
 
                 do
                 {
-                    text_printer_setup(obj->small, obj->gfxAligned, 0x1E, 8, 0, 0, 1, 4, 6, 5);
-                    text_set_string(obj->small, 0, line + 7, gTrackDataPtrs[obj->trackIdx]);
+                    text_printer_setup(obj->printer, obj->textTiles, 0x1E, 8, 0, 0, 1, 4, 6, 5);
+                    text_set_string(obj->printer, 0, line + 7, gTrackDataPtrs[obj->textLine]);
                     do
                     {
-                        struct TextTrack *track = obj->small;
-                        u8 *text = track->text;
+                        struct TextPrinter *printer = obj->printer;
+                        u8 *text = printer->text;
 
                         if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
-                            track->text = text + 3;
-                    } while ((u16)text_print_char(obj->small) != 0);
-                    obj->trackIdx++;
+                            printer->text = text + 3;
+                    } while ((u16)text_print_char(obj->printer) != 0);
+                    obj->textLine++;
                     rows++;
                     line += 7;
                 } while ((line & 7) + 7 <= 7);
-                obj->trackWait = rows * 14;
+                obj->textWait = rows * 14;
             }
         }
-        obj->trackWait--;
+        obj->textWait--;
     }
 
-    if (gStatusScrollObj->flags.bits.on && (REG_BUF_DISPCNT & 0x800))
+    if (gStatusScrollObj->flags.on && (REG_BUF_DISPCNT & 0x800))
     {
-        s32 v = obj->unk260;
+        s32 v = obj->skyX;
 
         REG_BUF_BG3HOFS = v / 256;
-        obj->unk260 = v - 0x80;
+        obj->skyX = v - 0x80;
     }
 
-    if (obj->flag0)
+    if (obj->scrolls)
     {
         /* Scroll the layers one pixel up a frame. */
-        obj->unk25C += 0x100;
-        REG_BUF_BG0VOFS = obj->unk25C / 256;
-        REG_BUF_BG1VOFS = obj->unk25C / 256;
-        REG_BUF_BG2VOFS = obj->unk25C / 256;
-        REG_BUF_BG3VOFS = obj->unk25C / 256;
-        gStatusScrollObj->top = obj->unk25C / 256;
-        if (obj->unk25C == 0xA000)
+        obj->scrollY += 0x100;
+        REG_BUF_BG0VOFS = obj->scrollY / 256;
+        REG_BUF_BG1VOFS = obj->scrollY / 256;
+        REG_BUF_BG2VOFS = obj->scrollY / 256;
+        REG_BUF_BG3VOFS = obj->scrollY / 256;
+        gStatusScrollObj->top = obj->scrollY / 256;
+        if (obj->scrollY == 0xA000)
         {
-            *(u16 *)0x040000BA = 0;
+            REG_DMA0CNT_H = 0;
             set_irq_callback(2, NULL);
         }
     }
 
-    for (i = 0; i < 0x38; i++)
+    for (i = 0; i < CREDITS_SPRITES; i++)
     {
         s32 dx;
         s32 dy;
 
-        if (obj->objs[i]->flags.bits.refresh)
+        if (obj->sprites[i]->flags.bits.refresh)
             continue;
         dx = 0;
         dy = 0;
@@ -1485,244 +1603,244 @@ void status_obj_step_0a54(struct StatusObj *obj)
         {
             s32 k;
 
-            if (!obj->flag5 && obj->objs[i]->flags13.bits.palReady == 0)
+            if (!obj->trailPaletteLoaded && obj->sprites[i]->flags13.bits.palReady == 0)
             {
-                sprite_alloc(obj->menu, 0, obj->unk28, 0x11, 0xFFFF, 0xFFFF);
-                obj->flag5 = 1;
+                sprite_alloc(obj->fader, 0, obj->trailPalette, 0x11, 0xFFFF, 0xFFFF);
+                obj->trailPaletteLoaded = 1;
             }
-            if (poll_spline_path(&obj->animRecord, &obj->objX[1], &obj->objY[1]) == 0)
+            if (poll_spline_path(&obj->path, &obj->spriteX[1], &obj->spriteY[1]) == 0)
             {
-                menu_entry_mark_2(obj->menu, 0);
-                obj_release_slots(obj->objs[1]);
-                obj->flag2 = 1;
+                menu_entry_mark_2(obj->fader, 0);
+                obj_release_slots(obj->sprites[1]);
+                obj->secondFlight = 1;
             }
-            if (obj->flag3 && obj->objX[1] >= 0)
+            if (obj->windowFollowsX && obj->spriteX[1] >= 0)
             {
-                gBgRequestPtr->win0Left = obj->objX[1] >> 8;
+                gBgRequestPtr->win0Left = obj->spriteX[1] >> 8;
                 if (gBgRequestPtr->win0Left > 0xE5)
                 {
                     gBgRequestPtr->win0Left = 0xF0;
-                    obj->flag3 = 0;
+                    obj->windowFollowsX = 0;
                 }
             }
-            if (obj->flag4)
+            if (obj->windowsFollowY)
             {
-                if (!obj->flag2)
+                if (!obj->secondFlight)
                 {
-                    if (obj->objY[1] <= 0x5C00)
+                    if (obj->spriteY[1] <= 0x5C00)
                     {
-                        gBgRequestPtr->win0Bottom = obj->objY[1] / 256 - 12;
+                        gBgRequestPtr->win0Bottom = obj->spriteY[1] / 256 - 12;
                         if (gBgRequestPtr->win0Bottom <= 0x10)
                         {
                             gBgRequestPtr->win0Bottom = 0x10;
-                            obj->flag4 = 0;
+                            obj->windowsFollowY = 0;
                         }
                         gBgRequestPtr->win1Top = 0xA0 - gBgRequestPtr->win0Bottom;
                     }
                 }
                 else
                 {
-                    if (obj->objY[1] > 0xBFF)
+                    if (obj->spriteY[1] > 0xBFF)
                     {
-                        gBgRequestPtr->win0Bottom = obj->objY[1] / 256 - 12;
+                        gBgRequestPtr->win0Bottom = obj->spriteY[1] / 256 - 12;
                         if (gBgRequestPtr->win0Bottom > 0x4F)
                         {
                             gBgRequestPtr->win0Bottom = 0x50;
-                            obj->flag4 = 0;
+                            obj->windowsFollowY = 0;
                         }
                         gBgRequestPtr->win1Top = 0xA0 - gBgRequestPtr->win0Bottom;
                     }
                 }
             }
-            if (obj->objs[i]->flags.bits.refresh)
+            if (obj->sprites[i]->flags.bits.refresh)
                 break;
             for (k = 1; k >= 0; k--)
             {
-                s16 gx = obj->objX[1] / 256 - 12 + (u32)rand_below(16, mt19937_next());
-                s16 gy = obj->objY[1] / 256 - 28 + (u32)rand_below(16, mt19937_next());
+                s16 gx = obj->spriteX[1] / 256 - 12 + (u32)rand_below(16, mt19937_next());
+                s16 gy = obj->spriteY[1] / 256 - 28 + (u32)rand_below(16, mt19937_next());
 
                 if (gx >= -7 && gx < 0xF0 && gy > -8 && gy < 0xA0)
                 {
-                    obj->groups[obj->group6].x = gx;
-                    obj->groups[obj->group6].y = gy;
-                    obj->groups[obj->group6].count = 0x18;
-                    if (++obj->group6 >= 48)
-                        obj->group6 = 0;
+                    obj->sparks[obj->nextSpark].x = gx;
+                    obj->sparks[obj->nextSpark].y = gy;
+                    obj->sparks[obj->nextSpark].frames = 0x18;
+                    if (++obj->nextSpark >= CREDITS_SPARKS)
+                        obj->nextSpark = 0;
                 }
             }
             break;
         }
         case 2:
-            switch (obj->objBusy[i])
+            switch (obj->spriteAction[i])
             {
             case 0:
-                obj->objX[i] -= 0x40;
+                obj->spriteX[i] -= 0x40;
                 break;
             case 1:
-                if (obj->objs[i]->anim == 3 && obj->objs[i]->flags.bits.animDone)
-                    obj_load_record(obj->objs[i], 0, 0, NULL, 0);
+                if (obj->sprites[i]->anim == 3 && obj->sprites[i]->flags.bits.animDone)
+                    obj_load_record(obj->sprites[i], 0, 0, NULL, 0);
                 break;
             case 2:
-                if (obj->objs[i]->anim == 0)
-                    obj_load_record(obj->objs[i], 3, 0, NULL, 0);
+                if (obj->sprites[i]->anim == 0)
+                    obj_load_record(obj->sprites[i], 3, 0, NULL, 0);
                 break;
             case 3:
-                obj->objX[i] -= 0x40;
-                obj->objY[i] += 0x19;
+                obj->spriteX[i] -= 0x40;
+                obj->spriteY[i] += 0x19;
                 break;
             case 4:
-                obj->objX[i] += 0x80;
-                obj->objY[i] -= 0x33;
+                obj->spriteX[i] += 0x80;
+                obj->spriteY[i] -= 0x33;
                 break;
             case 5:
                 break;
             case 6:
-                switch (obj->objs[i]->anim)
+                switch (obj->sprites[i]->anim)
                 {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
-                    obj_load_record(obj->objs[i], 4, 0, NULL, 0);
-                    obj->objs[i]->flags.bits.mode = 1;
+                    obj_load_record(obj->sprites[i], 4, 0, NULL, 0);
+                    obj->sprites[i]->flags.bits.mode = 1;
                     break;
                 case 4:
-                    if (!gStatusScrollObj->flags.bits.on)
-                        obj->objX[i] -= 0x80;
-                    obj->objY[i] += 0x40;
-                    if (obj->objY[i] > 0x77FF)
-                        obj_release_slots(obj->objs[i]);
+                    if (!gStatusScrollObj->flags.on)
+                        obj->spriteX[i] -= 0x80;
+                    obj->spriteY[i] += 0x40;
+                    if (obj->spriteY[i] > 0x77FF)
+                        obj_release_slots(obj->sprites[i]);
                     break;
                 }
                 break;
             }
             break;
         case 3:
-            switch (obj->objBusy[i])
+            switch (obj->spriteAction[i])
             {
             case 0:
-                obj->objX[i] -= 0x40;
+                obj->spriteX[i] -= 0x40;
                 break;
             case 1:
-                if (obj->objs[i]->anim == 3 && obj->objs[i]->flags.bits.animDone)
-                    obj_load_record(obj->objs[i], 0, 0, NULL, 0);
+                if (obj->sprites[i]->anim == 3 && obj->sprites[i]->flags.bits.animDone)
+                    obj_load_record(obj->sprites[i], 0, 0, NULL, 0);
                 break;
             case 2:
-                if (obj->objs[i]->anim == 0)
-                    obj_load_record(obj->objs[i], 3, 0, NULL, 0);
+                if (obj->sprites[i]->anim == 0)
+                    obj_load_record(obj->sprites[i], 3, 0, NULL, 0);
                 break;
             case 3:
-                obj->objX[i] -= 0x40;
-                obj->objY[i] += 0x19;
+                obj->spriteX[i] -= 0x40;
+                obj->spriteY[i] += 0x19;
                 break;
             case 4:
-                obj->objX[i] += 0x80;
-                obj->objY[i] -= 0x33;
+                obj->spriteX[i] += 0x80;
+                obj->spriteY[i] -= 0x33;
                 break;
             case 5:
-                switch (obj->objs[i]->anim)
+                switch (obj->sprites[i]->anim)
                 {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
-                    obj_load_record(obj->objs[i], 4, 0, NULL, 0);
-                    obj->objX[i] += 0x2F00;
+                    obj_load_record(obj->sprites[i], 4, 0, NULL, 0);
+                    obj->spriteX[i] += 0x2F00;
                     break;
                 case 4:
-                    if (obj->objs[i]->flags.bits.animDone)
-                        obj_load_record(obj->objs[i], 5, 0, NULL, 0);
+                    if (obj->sprites[i]->flags.bits.animDone)
+                        obj_load_record(obj->sprites[i], 5, 0, NULL, 0);
                     break;
                 case 5:
-                    obj->objY[i] += 0x100;
-                    if (obj->objY[i] > 0x77FF)
+                    obj->spriteY[i] += 0x100;
+                    if (obj->spriteY[i] > 0x77FF)
                     {
-                        obj_load_record(obj->objs[i], 6, 0, NULL, 0);
-                        obj->objs[i]->flags.bits.mode = 2;
+                        obj_load_record(obj->sprites[i], 6, 0, NULL, 0);
+                        obj->sprites[i]->flags.bits.mode = 2;
                     }
                     break;
                 case 6:
-                    obj->objX[i] += 0x80;
-                    if (obj->objX[i] > 0xF7FF)
-                        obj_release_slots(obj->objs[i]);
+                    obj->spriteX[i] += 0x80;
+                    if (obj->spriteX[i] > 0xF7FF)
+                        obj_release_slots(obj->sprites[i]);
                     break;
                 }
                 break;
             }
             break;
         case 4:
-            obj->objX[i] += 0x80;
+            obj->spriteX[i] += 0x80;
             break;
         case 5:
-            obj->objX[i] += 0x80;
+            obj->spriteX[i] += 0x80;
             break;
         case 6:
-            obj->objX[i] += 0x80;
+            obj->spriteX[i] += 0x80;
             break;
         case 7:
-            obj->objX[i] += 0x80;
+            obj->spriteX[i] += 0x80;
             break;
         case 8:
-            if (obj->objY[i] <= 0x17FF)
-                obj->objY[i] += 0x40;
-            dy = -obj->unk25C;
+            if (obj->spriteY[i] <= 0x17FF)
+                obj->spriteY[i] += 0x40;
+            dy = -obj->scrollY;
             break;
         case 9:
         case 10:
-            if (obj->objX[i] <= 0x7FF)
-                obj->objX[i] += 0x40;
-            dy = -obj->unk25C;
+            if (obj->spriteX[i] <= 0x7FF)
+                obj->spriteX[i] += 0x40;
+            dy = -obj->scrollY;
             break;
         case 11:
         case 12:
-            if (obj->objX[i] > 0xE800)
-                obj->objX[i] -= 0x40;
-            dy = -obj->unk25C;
+            if (obj->spriteX[i] > 0xE800)
+                obj->spriteX[i] -= 0x40;
+            dy = -obj->scrollY;
             break;
         case 15:
-            obj->objX[i] += 0x80;
-            if (obj->objBusy[i] == 1)
-                obj->objX[i] += 0x100;
+            obj->spriteX[i] += 0x80;
+            if (obj->spriteAction[i] == 1)
+                obj->spriteX[i] += 0x100;
             break;
         case 16:
-            obj->objX[i] += 0x80;
+            obj->spriteX[i] += 0x80;
             break;
         case 21:
         case 22:
         case 23:
         case 24:
         case 25:
-            obj->objX[i] += 0x80;
+            obj->spriteX[i] += 0x80;
             break;
         case 26:
         case 27:
-            obj->objX[i] += 0x80;
+            obj->spriteX[i] += 0x80;
             break;
         case 28:
-            switch (obj->objBusy[i])
+            switch (obj->spriteAction[i])
             {
             case 0:
-                obj->objX[i] += 0x80;
+                obj->spriteX[i] += 0x80;
                 break;
             case 1:
-                obj->objX[i] += 0x80;
-                if (obj->objs[i]->anim == 0)
-                    obj_load_record(obj->objs[i], 1, 0, NULL, 0);
-                else if (obj->objs[i]->anim == 1)
+                obj->spriteX[i] += 0x80;
+                if (obj->sprites[i]->anim == 0)
+                    obj_load_record(obj->sprites[i], 1, 0, NULL, 0);
+                else if (obj->sprites[i]->anim == 1)
                 {
-                    if (obj->objs[i]->flags.bits.animDone)
-                        obj_load_record(obj->objs[i], 2, 0, NULL, 0);
+                    if (obj->sprites[i]->flags.bits.animDone)
+                        obj_load_record(obj->sprites[i], 2, 0, NULL, 0);
                 }
-                else if (obj->objs[i]->anim == 2)
-                    obj->objX[i] += 0x80;
+                else if (obj->sprites[i]->anim == 2)
+                    obj->spriteX[i] += 0x80;
                 break;
             case 2:
-                if (obj->objs[i]->anim == 2)
-                    obj_load_record(obj->objs[i], 3, 0, NULL, 0);
-                else if (obj->objs[i]->anim == 3 && obj->objs[i]->flags.bits.animDone)
+                if (obj->sprites[i]->anim == 2)
+                    obj_load_record(obj->sprites[i], 3, 0, NULL, 0);
+                else if (obj->sprites[i]->anim == 3 && obj->sprites[i]->flags.bits.animDone)
                 {
-                    obj_load_record(obj->objs[i], 4, 0, NULL, 0);
-                    obj->objs[i]->oam.bits.objMode = 1;
+                    obj_load_record(obj->sprites[i], 4, 0, NULL, 0);
+                    obj->sprites[i]->oam.bits.objMode = 1;
                     gBgRequestPtr->aBg0 = 0;
                     gBgRequestPtr->aBg1 = 0;
                     gBgRequestPtr->aBg2 = 0;
@@ -1738,8 +1856,8 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     gBgRequestPtr->bBd = 0;
                     gBgRequestPtr->eva = 0x10;
                     gBgRequestPtr->evb = 0;
-                    obj->mode23 = 8;
-                    obj->timer24 = obj->timerLen26 = 0x3C;
+                    obj->blend = CREDITS_BLEND_SPRITE_OUT;
+                    obj->blendLeft = obj->blendFrames = 0x3C;
                 }
                 break;
             }
@@ -1760,40 +1878,40 @@ void status_obj_step_0a54(struct StatusObj *obj)
         case 52:
         case 53:
         case 54:
-            dy = -obj->unk25C;
+            dy = -obj->scrollY;
             break;
         case 55:
             break;
         case 29:
         case 31:
         case 33:
-            obj->objX[i] += 0x100;
+            obj->spriteX[i] += 0x100;
             break;
         case 30:
         case 32:
         case 34:
-            obj->objX[i] += 0x100;
+            obj->spriteX[i] += 0x100;
             break;
         case 35:
         case 36:
         case 37:
         case 38:
-            if (obj->objs[i]->anim != 0)
+            if (obj->sprites[i]->anim != 0)
             {
-                if (obj->objs[i]->animTime / 16 == 1)
+                if (obj->sprites[i]->animTime / 16 == 1)
                     set_slot_value(0xC6, -1);
-                else if (obj->objs[i]->animTime / 16 == gSlotBankTable[obj->objs[i]->anim - 1])
+                else if (obj->sprites[i]->animTime / 16 == gSlotBankTable[obj->sprites[i]->anim - 1])
                     set_slot_value(0xC7, -1);
-                if (obj->objs[i]->flags.bits.animDone)
-                    obj_load_record(obj->objs[i], 0, 0, NULL, 0);
+                if (obj->sprites[i]->flags.bits.animDone)
+                    obj_load_record(obj->sprites[i], 0, 0, NULL, 0);
             }
-            dy = -obj->unk25C;
+            dy = -obj->scrollY;
             break;
         case 17:
-            obj->objX[i] += 0x80;
-            if (obj->objBusy[i] == 1)
+            obj->spriteX[i] += 0x80;
+            if (obj->spriteAction[i] == 1)
             {
-                struct Sprite *s = obj->objs[i];
+                struct Sprite *s = obj->sprites[i];
 
                 if (s->anim == 0 || s->anim == 3)
                     obj_load_record(s, s->anim + 1, 0, NULL, 0);
@@ -1804,119 +1922,109 @@ void status_obj_step_0a54(struct StatusObj *obj)
         case 18:
         case 19:
         case 20:
-            obj->objX[i] += 0x80;
-            switch (obj->objBusy[i])
+            obj->spriteX[i] += 0x80;
+            switch (obj->spriteAction[i])
             {
             case 0:
-                obj->objX[i] -= 0x100;
+                obj->spriteX[i] -= 0x100;
                 break;
             case 1:
             {
-                struct Sprite *s = obj->objs[i];
+                struct Sprite *s = obj->sprites[i];
                 u8 m = s->anim % 3u;
 
                 if (m == 0)
                     obj_load_record(s, s->anim + 1, 0, NULL, 0);
                 else if (m == 1)
                 {
-                    obj->objY[i] += 0x40;
+                    obj->spriteY[i] += 0x40;
                     if (s->flags.bits.animDone)
                     {
                         obj_load_record(s, s->anim + 1, 0, NULL, 0);
-                        obj->objs[i]->depth = 0;
+                        obj->sprites[i]->depth = 0;
                     }
                 }
                 else if (m == 2)
-                    obj->objX[i] += 0x100;
+                    obj->spriteX[i] += 0x100;
                 break;
             }
             }
             break;
         case 13:
-            switch (obj->objBusy[i])
+            switch (obj->spriteAction[i])
             {
             case 1:
                 break;
             case 0:
-                obj->objX[i] -= 0x40;
+                obj->spriteX[i] -= 0x40;
                 break;
             case 2:
-                obj->objX[i] += 0x80;
-                if (obj->objs[i]->anim == 0)
-                    obj_load_record(obj->objs[i], 1, 0, NULL, 0);
-                else if (obj->objs[i]->anim == 1 && obj->objs[i]->flags.bits.animDone)
-                    obj_load_record(obj->objs[i], 2, 0, NULL, 0);
+                obj->spriteX[i] += 0x80;
+                if (obj->sprites[i]->anim == 0)
+                    obj_load_record(obj->sprites[i], 1, 0, NULL, 0);
+                else if (obj->sprites[i]->anim == 1 && obj->sprites[i]->flags.bits.animDone)
+                    obj_load_record(obj->sprites[i], 2, 0, NULL, 0);
                 break;
             }
             break;
         case 14:
-            switch (obj->objBusy[i])
+            switch (obj->spriteAction[i])
             {
             case 0:
-                obj->objX[i] += 0xC0;
+                obj->spriteX[i] += 0xC0;
                 break;
             case 1:
-                if (obj->objs[i]->anim == 0)
-                    obj_load_record(obj->objs[i], 1, 0, NULL, 0);
-                if (obj->objs[i]->anim == 1 && obj->objs[i]->flags.bits.animDone)
-                    obj_load_record(obj->objs[i], 2, 0, NULL, 0);
+                if (obj->sprites[i]->anim == 0)
+                    obj_load_record(obj->sprites[i], 1, 0, NULL, 0);
+                if (obj->sprites[i]->anim == 1 && obj->sprites[i]->flags.bits.animDone)
+                    obj_load_record(obj->sprites[i], 2, 0, NULL, 0);
                 break;
             case 2:
-                if (obj->objs[i]->anim == 2)
-                    obj_load_record(obj->objs[i], 3, 0, NULL, 0);
-                if (obj->objs[i]->anim == 3 && obj->objs[i]->flags.bits.animDone)
-                    obj_load_record(obj->objs[i], 0, 0, NULL, 0);
+                if (obj->sprites[i]->anim == 2)
+                    obj_load_record(obj->sprites[i], 3, 0, NULL, 0);
+                if (obj->sprites[i]->anim == 3 && obj->sprites[i]->flags.bits.animDone)
+                    obj_load_record(obj->sprites[i], 0, 0, NULL, 0);
                 break;
             case 3:
-                obj->objX[i] += 0x80;
-                if (obj->objs[i]->anim == 0)
-                    obj_load_record(obj->objs[i], 4, 0, NULL, 0);
+                obj->spriteX[i] += 0x80;
+                if (obj->sprites[i]->anim == 0)
+                    obj_load_record(obj->sprites[i], 4, 0, NULL, 0);
                 break;
             }
             break;
         }
-        obj->objs[i]->x = (obj->objX[i] + dx) / 256;
-        obj->objs[i]->y = (obj->objY[i] + dy) / 256;
+        obj->sprites[i]->x = (obj->spriteX[i] + dx) / 256;
+        obj->sprites[i]->y = (obj->spriteY[i] + dy) / 256;
     }
 }
 
-struct GaugeGroup
-{
-    u8 y;
-    u8 x;
-    u8 count;
-    u8 filler3;
-};
-
 extern u8 gMenuGaugeBandTable[];
 
-/* Turns the gauge bars into sprites for this frame: every gauge slot with frames left gets one
- * sprite (position from the slot, frame from the countdown), the list is sorted and emitted to OAM,
- * and the OAM position is kept in gSys. */
+/* Draws the credits' sprites, and one for each spark that has frames left. */
 void gauge_oam_fill(struct Task *task)
 {
-    u8 *view = (u8 *)task->parent;
+    struct Credits *credits = (struct Credits *)task->parent;
     struct Sys *sys;
     u16 *oamPos;
     struct ObjListHead *list;
-    struct GaugeGroup *group;
+    struct CreditsSpark *spark;
     struct OamNode *sprite;
     s32 i;
 
     obj_list_pass_0a8c();
     sys = &gSys;
     oamPos = sys->oamCur;
-    group = (struct GaugeGroup *)(view + 0x30C);
+    spark = credits->sparks;
     list = &gObjLists;
     sprite = list->oamCur;
-    for (i = 0; i < 48; i++, group++)
+    for (i = 0; i < CREDITS_SPARKS; i++, spark++)
     {
-        if (group->count != 0)
+        if (spark->frames != 0)
         {
-            group->count--;
-            sprite->attr0 = group->x;
-            sprite->attr1 = group->y;
-            sprite->attr2 = (0x16 - (group->count / 6)) | 0x1000;
+            spark->frames--;
+            sprite->attr0 = spark->y;
+            sprite->attr1 = spark->x;
+            sprite->attr2 = (0x16 - (spark->frames / 6)) | 0x1000;
             sprite->attr3 = 0;
             sprite->key = 1;
             sprite = sprite->next;
@@ -1929,9 +2037,8 @@ void gauge_oam_fill(struct Task *task)
     sys->oamCur = oamPos;
 }
 
-/* HBlank interrupt of the status screen: advances the screen's scroll bands (when its flags say so),
-   fills the per-scanline BG1/BG2 offsets for all 160 lines in gStatusScrollObj->lines, and starts the
-   HBlank DMA that writes them to the BG registers. */
+/* Interrupt of the credits: moves the names and the bands, and starts the HBlank DMA that gives BG1 and
+ * BG2 their offsets on each scanline. */
 void status_hblank_scroll_irq(void)
 {
     u8 scanline;
@@ -1951,9 +2058,9 @@ void status_hblank_scroll_irq(void)
         REG_BUF_BG0VOFS = (*(vu16 *)&gBandSlideCounter >> 8) - 0x90;
     }
     REG_DMA0CNT_H = 0;
-    if (gStatusScrollObj->flags.bits.on)
+    if (gStatusScrollObj->flags.on)
     {
-        if (!gStatusScrollObj->flags.bits.b1)
+        if (!gStatusScrollObj->flags.fast)
         {
             gStatusScrollObj->scroll[0] -= 0x40;
             gStatusScrollObj->scroll[1] -= 0x20;
@@ -1971,8 +2078,8 @@ void status_hblank_scroll_irq(void)
     for (band = 0; band < 4; band++)
     {
         bandScroll = gStatusScrollObj->scroll[band] / 256;
-        bg1Hofs = !gStatusScrollObj->flags.bits.b2 ? REG_BUF_BG1HOFS : bandScroll;
-        bg2Hofs = !gStatusScrollObj->flags.bits.mode3 ? REG_BUF_BG2HOFS : bandScroll;
+        bg1Hofs = !gStatusScrollObj->flags.onBg1 ? REG_BUF_BG1HOFS : bandScroll;
+        bg2Hofs = !gStatusScrollObj->flags.onBg2 ? REG_BUF_BG2HOFS : bandScroll;
         bandEnd = (gMenuGaugeBandTable + 1)[band] - gStatusScrollObj->top;
         for (; scanline <= bandEnd; scanline++, row += 4)
         {
@@ -1999,37 +2106,34 @@ void status_hblank_scroll_irq(void)
     dma[2] = 0xA6600002;
 }
 
-/* Destructor of the status screen task: clears its class, runs the pending callbacks, frees the
- * buffers and child objects it owns (the menu, map loader and child task when set), then removes
- * the task itself with taskKind. */
-void destroy_status_obj(struct StatusObj *obj, u32 taskKind)
+/* Destructor of the credits (taskKind & 1: frees them too) */
+void destroy_status_obj(struct Credits *obj, u32 taskKind)
 {
     obj->task.vtable = gClassStatusObj;
     run_pending_obj_callbacks();
-    heap_free_b(obj->driver);
-    heap_free_b(obj->small);
-    if (obj->gfx != NULL)
+    heap_free_b(obj->textDriver);
+    heap_free_b(obj->printer);
+    if (obj->textBuf != NULL)
     {
-        heap_free_a(obj->gfx);
+        heap_free_a(obj->textBuf);
     }
     heap_free_b(gStatusScrollObj);
-    if (obj->menu != NULL)
+    if (obj->fader != NULL)
     {
-        menu_obj_free(obj->menu, 3);
+        menu_obj_free(obj->fader, 3);
     }
     if (obj->map != NULL)
     {
         destroy_map_obj_loader(obj->map, 3);
     }
-    if (obj->ptr2C0 != NULL)
+    if (obj->drawTask != NULL)
     {
-        task_remove(obj->ptr2C0, 3);
+        task_remove(obj->drawTask, 3);
     }
     task_remove(&obj->task, taskKind);
 }
 
-/* Inserts obj as a task in slot `slot`, sets its class to the status-child class (gClassStatusChild) and
- * returns it. */
+/* Makes obj the task that draws the credits' sprites. */
 struct Task *init_status_child(struct Task *obj, u8 slot, u8 *data)
 {
     task_insert(obj, slot, data);

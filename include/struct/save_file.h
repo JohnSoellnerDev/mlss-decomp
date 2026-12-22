@@ -48,31 +48,36 @@ struct SaveRoom
     struct SaveBro bros[2];
 };
 
-struct SaveSlot
+/* What a save slot keeps of the game */
+struct SaveData
 {
-    u8 index;            /* 0-2, 0xFF: its write was broken off */
-    u8 sum;              /* checksum of SAVE_DATA_SIZE bytes from room on */
-    u8 tag[2];           /* "AD" */
     struct SaveRoom room;
     struct Party party;  /* gParty */
     u32 flags[0xDB];     /* GameVars.flags */
     u16 vars[0xD4];      /* GameVars.vars16 and vars8 */
     u32 playTime;        /* Sys.playTime */
-    u8 tail[4];
 };
 
-#define SAVE_DATA_SIZE 0x6F0
+struct SaveSlot
+{
+    u8 index;            /* 0-2, 0xFF: its write was broken off */
+    u8 sum;              /* checksum of data */
+    u8 tag[2];           /* "AD" */
+    struct SaveData data;
+    u8 tail[4];
+};
 
 /* The record of Mario Bros., which survives a reset in struct ResetInfo and is saved after it */
 struct ScoreRecord
 {
     u32 score;
-    u8 unk4; /* shown as two digits next to the score */
+    u8 phase; /* reached; the title shows it below the score */
     u8 unused[2];
     u8 sum; /* checksum of the bytes before it */
 };
 
 #define DEFAULT_RECORD_SCORE 20000
+#define DEFAULT_RECORD_PHASE 3
 
 /* The contents of the 8 KiB EEPROM (gSaveImageBuf). A checksum is the low byte of the sum of the bytes. */
 struct SaveFile

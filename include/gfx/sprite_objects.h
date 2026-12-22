@@ -6,7 +6,6 @@
 
 struct BattleMap;
 
-struct MapObj;
 struct DrawNode;
 struct OamNode;
 struct RasterNode;

@@ -393,7 +393,7 @@ struct World
     struct TaskNode *listOut;
     struct Actor *ringObj; /* level-up screen: twelve sprites on a growing circle */
     struct Actor *arrowsObj; /* level-up screen: the arrows beside the rows */
-    struct DisplayEntry *resultEntries[6];
+    struct ResultCount *resultEntries[6];
     void *heroTexts[3]; /* the texts about the active hero the voice window shows in turn (set_text_ptrs) */
     u8 heroTextIndex;
     u8 menuMode;

@@ -19,7 +19,6 @@
 #include "struct/obj_list_head.h"
 #include "struct/part_template.h"
 #include "struct/task_node.h"
-#include "struct/map_obj.h"
 #include "struct/battle_map.h"
 #include "gfx/archive.h"
 #include "system/ram_routines.h"

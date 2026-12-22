@@ -30,7 +30,7 @@ typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
 
 void obj_fill_sprite_entry(struct Room *obj)
 {
-    struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].room;
+    struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.room;
     struct SaveBro *lead;
     struct SaveBro *partner;
 

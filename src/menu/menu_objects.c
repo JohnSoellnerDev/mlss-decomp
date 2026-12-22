@@ -3,8 +3,6 @@
  * screen. */
 
 #include "global.h"
-#include "struct/task_node.h"
-#include "struct/menu_entry.h"
 #include "struct/palette_fader.h"
 #include "struct/palette_slot.h"
 #include "struct/sys.h"
@@ -20,9 +18,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-#include "struct/menu_task.h"
-#include "struct/menu_scene.h"
-#include "struct/menu_sprite_obj.h"
+#include "struct/sprite.h"
 #include "struct/task.h"
 
 extern const u8 gMenuVtable[];
@@ -64,31 +60,79 @@ extern const struct PaletteAnim *const gEntryLookup8[];
 extern const struct PaletteAnim *const gEntryLookup9[];
 extern const struct PaletteAnim *const gEntryLookupA[];
 
-static inline void menu_obj_release(struct MenuSpriteObj *obj)
+/* The debug menu: a cursor over three entries (menu_obj_step). */
+struct DebugMenu
+{
+    struct Task task;
+    u8 cursor; /* enum DebugMenuEntry */
+    u8 state;  /* enum DebugMenuState */
+    struct Task *view; /* a task without a job of its own */
+    struct PaletteFader *fader;
+};
+
+enum DebugMenuEntry
+{
+    DEBUG_MENU_START, /* fade out, then create_menu_object */
+    DEBUG_MENU_PALETTES, /* the palette test screen */
+    DEBUG_MENU_SAVE, /* the save screen */
+    DEBUG_MENU_ENTRIES
+};
+
+enum DebugMenuState
+{
+    DEBUG_MENU_CHOOSE,
+    DEBUG_MENU_FADE_OUT, /* DEBUG_MENU_START was chosen */
+    DEBUG_MENU_LEAVE
+};
+
+/* What B switches on and off in the palette test screen (screen_child_init) */
+struct PalTestToggle
+{
+    struct Task task;
+    u8 on;
+};
+
+/* A test screen for palette animations (screen_obj_setup, screen_obj_update). */
+struct PalTestScreen
+{
+    struct Task task;
+    struct Sprite *sprite;
+    u16 loaded; /* 1 while the palette `shown` is loaded into slot 0 of the fader */
+    u16 unk22;
+    u16 unk24;
+    u8 filler26[0x46 - 0x26];
+    u8 cursor; /* palette 0-7 to load */
+    u8 shown; /* the palette that was loaded */
+    u8 filler48[0x4C - 0x48];
+    struct PalTestToggle *toggle;
+    struct PaletteFader *fader;
+};
+
+static inline void menu_obj_release(struct DebugMenu *obj)
 {
     if (obj != 0)
     {
-        obj->vtable = gMenuVtable;
-        if (obj->child20 != 0)
+        obj->task.vtable = gMenuVtable;
+        if (obj->view != 0)
         {
-            task_remove((struct Task *)obj->child20, 3);
+            task_remove(obj->view, 3);
         }
-        if (obj->child24 != 0)
+        if (obj->fader != 0)
         {
-            menu_obj_free(obj->child24, 3);
+            menu_obj_free(obj->fader, 3);
         }
-        task_remove((struct Task *)obj, 3);
+        task_remove(&obj->task, 3);
     }
 }
 
 /*
- * Per-frame update of a three-entry menu. state1D: 0 = choosing, 1 = waiting for the fade-out
+ * Per-frame update of a three-entry menu. state: 0 = choosing, 1 = waiting for the fade-out
  * started by entry 0, 2 = closing and opening the menu object. In state 0, A picks the entry under
- * cursor1C (0: fade out first, 1: open the small screen, 2: open the large screen), SELECT closes the
+ * cursor (0: fade out first, 1: open the small screen, 2: open the large screen), SELECT closes the
  * menu, and up/down move the cursor with wrap-around. display_start_fade starts a palette fade (mode 4 =
  * fade out) on the fader in child24; display_fade_running returns 0 once it has finished.
  */
-void menu_obj_step(struct MenuSpriteObj *obj)
+void menu_obj_step(struct DebugMenu *obj)
 {
     u16 pressed;
     s32 choice;
@@ -96,18 +140,18 @@ void menu_obj_step(struct MenuSpriteObj *obj)
     void *screen;
     s32 select;
 
-    switch (obj->state1D)
+    switch (obj->state)
     {
     case 0:
         pressed = gSys.keys[0].pressed;
         if ((pressed & A_BUTTON) != 0)
         {
-            choice = (s8)obj->cursor1C;
+            choice = (s8)obj->cursor;
             switch (choice)
             {
             case 0:
-                obj->state1D = 1;
-                display_start_fade(obj->child24, PALETTE_FADE_OUT, 0, 0x10, 0x7FFF, 0xFFFF, NULL, NULL);
+                obj->state = 1;
+                display_start_fade(obj->fader, PALETTE_FADE_OUT, 0, 0x10, 0x7FFF, 0xFFFF, NULL, NULL);
                 break;
             case 1:
                 menu_obj_release(obj);
@@ -131,27 +175,27 @@ void menu_obj_step(struct MenuSpriteObj *obj)
         }
         if ((gSys.keys[0].fired & DPAD_UP) != 0)
         {
-            moved = obj->cursor1C - 1;
-            obj->cursor1C = moved;
+            moved = obj->cursor - 1;
+            obj->cursor = moved;
             if ((moved << 24) < 0)
             {
-                obj->cursor1C = 2;
+                obj->cursor = DEBUG_MENU_ENTRIES - 1;
             }
         }
         if ((gSys.keys[0].fired & DPAD_DOWN) != 0)
         {
-            moved = obj->cursor1C + 1;
-            obj->cursor1C = moved;
-            if ((s8)moved > 2)
+            moved = obj->cursor + 1;
+            obj->cursor = moved;
+            if ((s8)moved > DEBUG_MENU_ENTRIES - 1)
             {
-                obj->cursor1C = 0;
+                obj->cursor = 0;
             }
         }
         break;
     case 1:
-        if ((u8)display_fade_running(obj->child24) == 0)
+        if ((u8)display_fade_running(obj->fader) == 0)
         {
-            obj->state1D = 2;
+            obj->state = 2;
         }
         break;
     case 2:
@@ -168,45 +212,45 @@ void owner_method_noop(void)
 
 /* Releases a menu object: points its vtable at gMenuVtable, frees the child task at +0x20 and the
  * child at +0x24 if they exist, then removes the object's own task with the given kind. */
-void menu_obj_teardown(struct MenuSpriteObj *obj, u32 kind)
+void menu_obj_teardown(struct DebugMenu *obj, u32 kind)
 {
-    obj->vtable = gMenuVtable;
-    if (obj->child20 != NULL)
+    obj->task.vtable = gMenuVtable;
+    if (obj->view != NULL)
     {
-        task_remove((struct Task *)obj->child20, 3);
+        task_remove(obj->view, 3);
     }
-    if (obj->child24 != NULL)
+    if (obj->fader != NULL)
     {
-        menu_obj_free(obj->child24, 3);
+        menu_obj_free(obj->fader, 3);
     }
-    task_remove((struct Task *)obj, kind);
+    task_remove(&obj->task, kind);
 }
 
 /* Sets up a menu object as task `kind` with the menu vtable and cursor at 0, then creates its
    sprite child (task kind 8, vtable gClassDd28, parent = obj) and its fade child (menu_obj_init). */
-struct MenuSpriteObj *menu_obj_init_sprite_fade(struct MenuSpriteObj *obj, u8 kind, const void *tag)
+struct DebugMenu *menu_obj_init_sprite_fade(struct DebugMenu *obj, u8 kind, const void *tag)
 {
-    struct MenuSpriteObj *sprite;
+    struct Task *view;
 
-    task_insert((struct Task *)obj, kind, tag);
-    obj->vtable = gMenuVtable;
-    obj->cursor1C = 0;
-    obj->state1D = 0;
-    sprite = heap_alloc2(0x1C, 0, gTagSdrw, 0);
-    task_insert((struct Task *)sprite, 8, gTagSdrw);
-    sprite->vtable = gClassDd28;
-    obj->child20 = sprite;
-    obj->child24 = menu_obj_init(heap_alloc2(0x5C, 0, gTagFade, 0), 8, gTagFade, 1);
-    obj->child20->parent14 = obj;
+    task_insert(&obj->task, kind, tag);
+    obj->task.vtable = gMenuVtable;
+    obj->cursor = 0;
+    obj->state = 0;
+    view = heap_alloc2(sizeof(struct Task), 0, gTagSdrw, 0);
+    task_insert(view, 8, gTagSdrw);
+    view->vtable = gClassDd28;
+    obj->view = view;
+    obj->fader = menu_obj_init(heap_alloc2(0x5C, 0, gTagFade, 0), 8, gTagFade, 1);
+    obj->view->parent = &obj->task;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
     return obj;
 }
 
 /* Inserts obj as task `kind` with the sprite class vtable (gClassDd28) and returns it. Unlike
  * menu_obj_init_sprite_fade, it creates no sprite or fade children. */
-struct MenuSpriteObj *menu_obj_insert_sprite_class(struct MenuSpriteObj *obj, u8 kind, const void *tag)
+struct Task *menu_obj_insert_sprite_class(struct Task *obj, u8 kind, const void *tag)
 {
-    task_insert((struct Task *)obj, kind, tag);
+    task_insert(obj, kind, tag);
     obj->vtable = gClassDd28;
     return obj;
 }
@@ -1063,29 +1107,6 @@ extern const u8 gScreenBgTilesBlock0[];
 extern const u8 gScreenBgTilesBlock1[];
 extern const u8 gScreenBgPalette[];
 
-/* A palette test screen (a task; screen_obj_setup, screen_obj_update). */
-struct PalTestScreen
-{
-    struct Task task;
-    void *unk1C;                /* its sprite object */
-    u16 unk20;                  /* 1 while palette unk47 is loaded into slot 0 */
-    u16 unk22;
-    u16 unk24;
-    u8 filler26[0x46 - 0x26];
-    u8 unk46;                   /* cursor: palette 0-7 to load */
-    u8 unk47;                   /* the palette that was loaded */
-    u8 filler48[0x4C - 0x48];
-    struct ScreenChild *unk4C;  /* child task, toggled by B */
-    void *unk50;                /* its struct PaletteFader (sprite / palette slots) */
-};
-
-struct ScreenChild
-{
-    struct Task task;
-    u8 unk1C;
-};
-
-/* A menu object's palette fade, as obj_draw_tile_rows sees it (the PaletteFader of scene/link_objects.c). */
 // Draws a menu object's palette fade into its two tile buffers: each run of consecutive set bits in
 // rows (one per 8-pixel tile row, 16 in all) is blended from src to dst towards colour by level, or
 // filled with colour when fill is set. Then the extra 0xA0 colours, if both pointers are set.
@@ -1224,47 +1245,38 @@ void menu_obj_free(struct PaletteFader *menu, u32 taskKind)
     fader_free(menu, taskKind);
 }
 
-struct SprHead
-{
-    u16 w0;
-    u16 w2;
-};
-
 /* Sets up a screen object: links it into the task list at prio, creates its child (with its menu
  * object) and its sprite (record 4, placed at 0x50,0x78, bit 3 cleared and bit 1 set in its attribute
  * byte), copies the screen's background tiles and palette into VRAM and sets the BG control
  * registers. Returns obj. */
 struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, u8 *arg)
 {
-    struct ScreenChild *child;
+    struct PalTestToggle *child;
     void *menu;
-    void *sprite;
-    s32 spriteAttr;
+    struct Sprite *sprite;
 
     task_insert(&obj->task, prio, arg);
     obj->task.vtable = gScreenObjClass;
-    obj->unk20 = 0;
-    obj->unk46 = 0;
+    obj->loaded = 0;
+    obj->cursor = 0;
     obj->unk24 = 0;
     obj->unk22 = 0;
     child = heap_alloc2(0x20, 0, gScreenChildTag, 0);
     task_insert(&child->task, 8, gScreenChildTaskTag);
     child->task.vtable = gScreenChildClass;
-    child->unk1C = 0;
-    obj->unk4C = child;
+    child->on = 0;
+    obj->toggle = child;
     menu = heap_alloc2(0x5C, 0, gScreenMenuTag, 0);
-    obj->unk50 = menu_obj_init(menu, 8, gScreenMenuTag, 0x10);
-    obj->unk4C->task.parent = &obj->task;
+    obj->fader = menu_obj_init(menu, 8, gScreenMenuTag, 0x10);
+    obj->toggle->task.parent = &obj->task;
     init_obj_09a8(0, 0, 0, 0);
     sprite = create_obj_de4(0, 0x1001, 0, -1, -1, -1, -1);
-    obj->unk1C = sprite;
+    obj->sprite = sprite;
     obj_load_record(sprite, 4, -1, NULL, 0);
-    sprite_update_cd0(obj->unk1C);
-    spriteAttr = ((u8 *)obj->unk1C)[0x12];
-    spriteAttr = (spriteAttr & -7) | 2;
-    ((u8 *)obj->unk1C)[0x12] = spriteAttr;
-    ((struct SprHead *)obj->unk1C)->w0 = 0x50;
-    ((struct SprHead *)obj->unk1C)->w2 = 0x78;
+    sprite_update_cd0(obj->sprite);
+    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->x = 80;
+    obj->sprite->y = 120;
     CpuFastCopy(gScreenBgTilesBlock0, (void *)0x06000000, 0x780);
     CpuFastCopy(gScreenBgTilesBlock1, (void *)0x06001000, 0x580);
     CpuCopy32(gScreenBgPalette, gBgPaletteShadow, 0x20);
@@ -1285,7 +1297,7 @@ void screen_obj_update(struct PalTestScreen *screen)
 
     if (gSys.keys[0].pressed & DPAD_UP)
     {
-        cursor = &screen->unk46;
+        cursor = &screen->cursor;
         index = *cursor;
         if (index == 7)
         {
@@ -1296,7 +1308,7 @@ void screen_obj_update(struct PalTestScreen *screen)
     }
     if (gSys.keys[0].pressed & DPAD_DOWN)
     {
-        cursor = &screen->unk46;
+        cursor = &screen->cursor;
         index = *cursor;
         if (index == 0)
         {
@@ -1313,24 +1325,24 @@ cursor_store:
 cursor_done:
     if (gSys.keys[0].pressed & A_BUTTON)
     {
-        if (screen->unk20 == 0)
+        if (screen->loaded == 0)
         {
-            sprite_alloc(screen->unk50, 0, screen->unk46, 0xFF, 0xFFFF, 0xFFFF);
-            screen->unk47 = screen->unk46;
+            sprite_alloc(screen->fader, 0, screen->cursor, 0xFF, 0xFFFF, 0xFFFF);
+            screen->shown = screen->cursor;
         }
         else
         {
-            menu_entry_refresh(screen->unk50, 0, 1);
+            menu_entry_refresh(screen->fader, 0, 1);
         }
-        screen->unk20 ^= 1;
+        screen->loaded ^= 1;
     }
     if (gSys.keys[0].pressed & R_BUTTON)
     {
-        display_start_fade(screen->unk50, PALETTE_FADE_OUT, 0, 8, 0x7FFF, 0xFFFF, NULL, NULL);
+        display_start_fade(screen->fader, PALETTE_FADE_OUT, 0, 8, 0x7FFF, 0xFFFF, NULL, NULL);
     }
     if (gSys.keys[0].pressed & B_BUTTON)
     {
-        obj_toggle_1c((struct MenuSpriteObj *)screen->unk4C);
+        obj_toggle_1c(screen->toggle);
     }
     if (gSys.keys[0].pressed & START_BUTTON)
     {
@@ -1338,13 +1350,13 @@ cursor_done:
         {
             screen->task.vtable = gScreenObjClass;
             run_pending_obj_callbacks();
-            if (screen->unk50 != NULL)
+            if (screen->fader != NULL)
             {
-                menu_obj_free(screen->unk50, 3);
+                menu_obj_free(screen->fader, 3);
             }
-            if (screen->unk4C != NULL)
+            if (screen->toggle != NULL)
             {
-                task_remove(&screen->unk4C->task, 3);
+                task_remove(&screen->toggle->task, 3);
             }
             task_remove(&screen->task, 3);
         }
@@ -1371,9 +1383,9 @@ void run_frame_hooks(void)
 }
 
 /* Flips bit 0 of the flag byte at 0x1C; the B-button handler uses it to toggle the child menu object. */
-void obj_toggle_1c(struct MenuSpriteObj *obj)
+void obj_toggle_1c(struct PalTestToggle *obj)
 {
-    obj->cursor1C ^= 1;
+    obj->on ^= 1;
 }
 
 /* Releases a palette test screen: resets its class, runs the pending object callbacks, then frees its
@@ -1382,23 +1394,23 @@ void screen_obj_release(struct PalTestScreen *obj, u32 kind)
 {
     obj->task.vtable = gScreenObjClass;
     run_pending_obj_callbacks();
-    if (obj->unk50 != NULL)
+    if (obj->fader != NULL)
     {
-        menu_obj_free(obj->unk50, 3);
+        menu_obj_free(obj->fader, 3);
     }
-    if (obj->unk4C != NULL)
+    if (obj->toggle != NULL)
     {
-        task_remove(&obj->unk4C->task, 3);
+        task_remove(&obj->toggle->task, 3);
     }
     task_remove(&obj->task, kind);
 }
 
 /* Sets up a screen's child object: inserts its task (kind, data), points its class at
  * gScreenChildClass and clears unk1C. Returns obj. */
-struct MenuSpriteObj *screen_child_init(struct MenuSpriteObj *obj, u8 kind, u8 *data)
+struct PalTestToggle *screen_child_init(struct PalTestToggle *obj, u8 kind, u8 *data)
 {
-    task_insert((struct Task *)obj, kind, data);
-    obj->vtable = gScreenChildClass;
-    obj->cursor1C = 0;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gScreenChildClass;
+    obj->on = 0;
     return obj;
 }

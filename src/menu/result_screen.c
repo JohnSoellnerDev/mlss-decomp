@@ -13,7 +13,6 @@
 #include "struct/world.h"
 #include "struct/figure.h"
 #include "struct/item_entry.h"
-#include "struct/display_entry.h"
 #include "struct/text_row12.h"
 #include "struct/sprite.h"
 #include "struct/shape_task.h"
@@ -150,24 +149,6 @@ void state_heroes_walk_to_end(struct TaskNode *owner)
     owner->fn = state_draw_rows;
 }
 
-struct DisplaySub
-{
-    u8 filler0[0x4];
-    u32 unk4;
-    u32 unk8;
-    u32 unkC;
-    u16 unk10;
-    u16 unk12;
-    u16 unk14;
-    u16 unk16;
-    u16 unk18;
-    u16 unk1A;
-};
-
-/* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
- * cursor of the OAM queue (a u8 * to the next free entry). */
-#define SYS_OAM_BUFFER 0x80
-
 /* Table records that start with (or hold) a per-language list of text pointers. */
 extern u8 **gStatusDefaultTextTable[];
 
@@ -237,100 +218,90 @@ void state_draw_rows(struct TaskNode *owner)
     }
 }
 
-/* DisplaySub.unk1A: a 12-bit value under 4 other bits. */
-struct Low12
+/* Makes a task of gWorld->drawTasks that shows `gain` and `total` and counts the one down and the other up,
+ * from owner->timer == start for `frames` frames. The limit of the total is -1 (999999), -2 (9999) or the
+ * number itself. Both numbers are drawn in palette 12 until their "until" time and in palette 11 from then on;
+ * width -1234 puts the arrow between them left of the gain's digits. */
+struct ResultCount *create_display_entry(struct TaskNode *owner, u32 gain, u32 total, u32 limit,
+                                         HalfArg gainUntil, HalfArg totalUntil, HalfArg start, HalfArg frames,
+                                         u32 gainX, u32 gainY, u32 totalX, u32 totalY, s32 arrowX)
 {
-    u16 value : 12;
-    u16 hi : 4;
-};
+    struct ResultCount *count;
+    struct ResultGain *info;
+    u32 gainBcd;
+    u32 totalBcd;
 
-/* Adds a display entry to gWorld->drawTasks that shows two numbers (value and stat)
- * in BCD, with its own draw task. Pass width 0xFFFFFB2E to size the entry from the
- * digits of value, otherwise width is used as given. */
-struct DisplayEntry *create_display_entry(void *data, u32 value, u32 stat, u32 mode, HalfArg s0, HalfArg s1,
-                                          HalfArg s2, HalfArg s3, u32 s4, u32 s5, u32 s6, u32 s7, s32 width)
-{
-    struct DisplayEntry *entry;
-    struct DisplaySub *sub;
-    u32 valueBcd;
-    u32 statBcd;
-
-    entry = list_add_task(&gWorld->drawTasks, state_display_entry_draw);
-    sub = (struct DisplaySub *)sprite_node_alloc_default();
-    valueBcd = to_bcd(value);
-    statBcd = to_bcd(stat);
-    entry->data = data;
-    entry->sub = sub;
-    entry->mode18 = mode;
-    sub->unk16 = value;
-    sub->unk4 = valueBcd;
-    sub->unk8 = stat;
-    sub->unkC = statBcd;
-    sub->unk10 = s0.value;
-    entry->unk10 = s1.value;
-    sub->unk12 = s2.value;
-    sub->unk14 = s3.value;
-    ((struct Low12 *)&sub->unk1A)->value = s4 & 0x1FF;
-    sub->unk18 = s5 & 0xFF;
-    entry->unk12 = s6 & 0x1FF;
-    entry->unk14 = s7 & 0xFF;
-    if (width == 0xFFFFFB2E)
+    count = list_add_task(&gWorld->drawTasks, state_display_entry_draw);
+    info = (struct ResultGain *)sprite_node_alloc_default();
+    gainBcd = to_bcd(gain);
+    totalBcd = to_bcd(total);
+    count->owner = owner;
+    count->u.gain = info;
+    count->limit = limit;
+    info->gain = gain;
+    info->gainBcd = gainBcd;
+    info->total = total;
+    info->totalBcd = totalBcd;
+    info->until = gainUntil.value;
+    count->until = totalUntil.value;
+    info->start = start.value;
+    info->frames = frames.value;
+    info->x = gainX & 0x1FF;
+    info->y = gainY & 0xFF;
+    count->x = totalX & 0x1FF;
+    count->y = totalY & 0xFF;
+    if (arrowX == -1234)
     {
-        width = s4 - 8;
+        arrowX = gainX - 8;
         do
         {
-            valueBcd = (s32)valueBcd >> 4;
-            width -= 8;
-        } while (valueBcd != 0);
+            gainBcd = (s32)gainBcd >> 4;
+            arrowX -= 8;
+        } while (gainBcd != 0);
     }
-    entry->unk16 = width & 0x1FF;
+    count->arrowX = arrowX & 0x1FF;
     gWorld->tally = 0;
-    return entry;
+    return count;
 }
 
-/* Draws one state display entry. While the data is inside the sub-display's range, the counter is split
- * between the left and right digit groups in proportion to the data's position (BCD), both groups are
- * drawn, and a sprite command is queued for the label; once the data is past the range, the sub-display is
- * released and the entry moves on to draw_entry_flags. */
-void state_display_entry_draw(struct DisplayEntry *entry)
+/* Draws a gain, an arrow and the total. Once all of the gain has been added, only the total stays
+ * (draw_entry_flags). */
+void state_display_entry_draw(struct ResultCount *count)
 {
-    struct DisplaySub *sub;
-    void *data;
-    s32 srcVal;
+    struct ResultGain *info;
+    struct TaskNode *owner;
+    s32 gain;
     s32 limit;
-    s32 subX;
-    s32 subH;
-    s32 dataY;
-    s32 drawW;
-    s32 pos;
-    s32 w;
-    s32 bit;
-    u32 leftDigits;
-    u32 leftBase;
-    u32 splitTop;
-    u32 splitBottom;
-    u32 tileA;
-    u32 palette;
-    u32 x2;
-    u32 y2;
-    u32 tile2;
-    u8 *queue;
-    struct Sys *sysb;
-    s32 val;
+    s32 start;
+    s32 frames;
+    s32 now;
+    s32 totalBcd;
+    s32 added;
+    u32 gainBcd;
+    u32 total;
+    u32 gainUntil;
+    u32 totalUntil;
+    u32 gainX;
+    u32 gainY;
+    u32 totalX;
+    u32 totalY;
+    u32 arrowX;
+    struct Sys *sys;
+    s32 y;
 
-    data = entry->data;
-    sub = entry->sub;
-    srcVal = (s16)sub->unk16;
-    leftDigits = sub->unk4;
-    leftBase = sub->unk8;
-    drawW = sub->unkC;
-    splitTop = sub->unk10 & 0xFFF;
-    splitBottom = entry->unk10 & 0xFFF;
-    if ((s16)entry->mode18 > 0)
+    owner = count->owner;
+    info = count->u.gain;
+    gain = info->gain;
+    gainBcd = info->gainBcd;
+    total = info->total;
+    totalBcd = info->totalBcd;
+    gainUntil = info->until & 0xFFF;
+    totalUntil = count->until & 0xFFF;
+    if (count->limit > 0)
     {
-        limit = (s16)entry->mode18;
+        limit = count->limit;
     }
-    else if ((s16)entry->mode18 == -2)
+    else if (count->limit == -2)
     {
         limit = 0x9999;
     }
@@ -338,90 +309,74 @@ void state_display_entry_draw(struct DisplayEntry *entry)
     {
         limit = 0x999999;
     }
-    subX = (s16)sub->unk12;
-    subH = (s16)sub->unk14;
-    tileA = ((u32)sub->unk1A << 20) >> 20;
-    palette = (s16)sub->unk18;
-    x2 = (s16)entry->unk12;
-    y2 = (s16)entry->unk14;
-    tile2 = (s16)entry->unk16;
-    dataY = *(s16 *)(data + 0x10);
-    if (dataY < subX + subH)
+    start = info->start;
+    frames = info->frames;
+    gainX = info->x;
+    gainY = info->y;
+    totalX = count->x;
+    totalY = count->y;
+    arrowX = count->arrowX;
+    now = owner->timer;
+    if (now < start + frames)
     {
-        if (subX < dataY)
+        if (start < now)
         {
-            pos = DIV((dataY - subX) * srcVal, subH);
-            leftDigits = to_bcd(srcVal - pos);
-            w = to_bcd(leftBase + pos);
-            drawW = w;
-            if (drawW > limit)
+            added = DIV((now - start) * gain, frames);
+            gainBcd = to_bcd(gain - added);
+            totalBcd = to_bcd(total + added);
+            if (totalBcd > limit)
             {
-                drawW = limit;
+                totalBcd = limit;
             }
-            if (gWorld->tally != pos)
+            if (gWorld->tally != added)
             {
-                gWorld->tally = pos;
+                gWorld->tally = added;
             }
         }
-        if (dataY < (s32)splitTop)
-        {
-            bit = ((sub->unk10 << 16) >> 28) & 1;
-            draw_digits_c0_p12(leftDigits, tileA, palette, bit);
-        }
+        if (now < (s32)gainUntil)
+            draw_digits_c0_p12(gainBcd, gainX, gainY, (info->until >> 12) & 1);
         else
-        {
-            bit = ((sub->unk10 << 16) >> 28) & 1;
-            draw_digits_c0_p11(leftDigits, tileA, palette, bit);
-        }
-        if (dataY < (s32)splitBottom)
-        {
-            bit = ((entry->unk10 << 16) >> 28) & 1;
-            draw_digits_49_p12(drawW, x2, y2, bit);
-        }
+            draw_digits_c0_p11(gainBcd, gainX, gainY, (info->until >> 12) & 1);
+        if (now < (s32)totalUntil)
+            draw_digits_49_p12(totalBcd, totalX, totalY, (count->until >> 12) & 1);
         else
+            draw_digits_49_p11(totalBcd, totalX, totalY, (count->until >> 12) & 1);
+        if (now < (s32)gainUntil)
         {
-            bit = ((entry->unk10 << 16) >> 28) & 1;
-            draw_digits_49_p11(drawW, x2, y2, bit);
-        }
-        if (dataY < (s32)splitTop)
-        {
-            register u16 k asm("r1");
+            u16 *oam;
 
-            val = (palette + 6) & 0xFF;
-            sysb = &gSys;
-            queue = *(u8 **)&sysb->oamCur;
-            *(u16 *)queue = val;
-            *(u16 *)(queue + 2) = tile2;
-            k = 0xC0D4;
-            *(u16 *)(queue + 4) = k;
-            *(u8 **)&sysb->oamCur = queue + 8;
+            y = (gainY + 6) & 0xFF;
+            sys = &gSys;
+            oam = sys->oamCur;
+            oam[0] = y;
+            oam[1] = arrowX;
+            oam[2] = 0xC0D4;
+            sys->oamCur = oam + 4;
         }
         else
         {
-            register u16 k asm("r1");
+            u16 *oam;
 
-            val = (palette + 6) & 0xFF;
-            sysb = &gSys;
-            queue = *(u8 **)&sysb->oamCur;
-            *(u16 *)queue = val;
-            *(u16 *)(queue + 2) = tile2;
-            k = 0xB0D4;
-            *(u16 *)(queue + 4) = k;
-            *(u8 **)&sysb->oamCur = queue + 8;
+            y = (gainY + 6) & 0xFF;
+            sys = &gSys;
+            oam = sys->oamCur;
+            oam[0] = y;
+            oam[1] = arrowX;
+            oam[2] = 0xB0D4;
+            sys->oamCur = oam + 4;
         }
     }
     else
     {
-        sprite_node_release((struct SpriteNode *)sub);
-        w = to_bcd(leftBase + srcVal);
-        drawW = w;
-        if (drawW > limit)
+        sprite_node_release((struct SpriteNode *)info);
+        totalBcd = to_bcd(total + gain);
+        if (totalBcd > limit)
         {
-            drawW = limit;
+            totalBcd = limit;
         }
-        entry->sub = (struct DisplaySub *)drawW;
-        entry->state = (void (*)(struct DisplayEntry *))draw_entry_flags;
-        entry->state(entry);
+        count->u.total = totalBcd;
+        count->fn = draw_entry_flags;
+        count->fn(count);
     }
 }
 
@@ -697,7 +652,7 @@ void state_assign_figure(struct TaskNode *owner)
         {
             if (gWorld->resultEntries[j] != NULL)
             {
-                gWorld->resultEntries[j]->state = NULL;
+                gWorld->resultEntries[j]->fn = NULL;
                 gWorld->resultEntries[j] = NULL;
             }
         }
@@ -845,7 +800,7 @@ void task_countdown_digits(struct TaskNode *obj)
 {
     s32 affineIndex;
     struct OamAffineParams *affine;
-    u8 *queue;
+    u16 *oam;
     struct Sys *sys;
 
     if (obj->timer == 0)
@@ -866,22 +821,22 @@ void task_countdown_digits(struct TaskNode *obj)
 
             /* two affine, double-size 32x32 objects sharing the affine slot */
             sys = &gSys;
-            queue = *(u8 **)&sys->oamCur;
-            *(u16 *)(queue + 8) = (0x44 - 0x20) | 0x300;
-            *(u16 *)queue = (0x44 - 0x20) | 0x300;
+            oam = sys->oamCur;
+            oam[4] = (0x44 - 0x20) | 0x300;
+            oam[0] = (0x44 - 0x20) | 0x300;
             if (obj->index <= 8)
             {
-                *(u16 *)(queue + 0xA) = (affineIndex << 9) | (0x8000 | (0x68 - 0x20));
-                *(u16 *)(queue + 2) = (affineIndex << 9) | (0x8000 | (0x68 - 0x20));
+                oam[5] = (affineIndex << 9) | (0x8000 | (0x68 - 0x20));
+                oam[1] = (affineIndex << 9) | (0x8000 | (0x68 - 0x20));
             }
             else
             {
-                *(u16 *)(queue + 0xA) = (affineIndex << 9) | (0x8000 | (0x78 - 0x20));
-                *(u16 *)(queue + 2) = (affineIndex << 9) | (0x8000 | (0x78 - 0x20));
+                oam[5] = (affineIndex << 9) | (0x8000 | (0x78 - 0x20));
+                oam[1] = (affineIndex << 9) | (0x8000 | (0x78 - 0x20));
             }
-            *(u16 *)(queue + 4) = 0xB390;
-            *(u16 *)(queue + 0xC) = 0xB3A0;
-            *(u8 **)&sys->oamCur = queue + 0x10;
+            oam[2] = 0xB390;
+            oam[6] = 0xB3A0;
+            sys->oamCur = oam + 8;
             draw_digits_49_p11(obj->index, obj->x + 8, obj->y - 8, 0);
         }
         else
@@ -900,7 +855,7 @@ void state_digits_slide(struct TaskNode *obj)
     struct OamAffineParams *affine;
     s32 x;
     s32 y;
-    u8 *queue;
+    u16 *oam;
     struct Sys *sys;
 
     obj->timer -= 0x13;
@@ -940,12 +895,12 @@ void state_digits_slide(struct TaskNode *obj)
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
         sys = &gSys;
-        queue = *(u8 **)&sys->oamCur;
-        *(u16 *)queue = *(u16 *)(queue + 8) = ((y - 0x20) & 0xFF) | 0x300;
-        *(u16 *)(queue + 2) = *(u16 *)(queue + 0xA) = ((x - 0x20) & 0x1FF) | (affineIndex << 9) | 0x8000;
-        *(u16 *)(queue + 4) = 0xB390;
-        *(u16 *)(queue + 0xC) = 0xB3A0;
-        *(u8 **)&sys->oamCur = queue + 0x10;
+        oam = sys->oamCur;
+        oam[0] = oam[4] = ((y - 0x20) & 0xFF) | 0x300;
+        oam[1] = oam[5] = ((x - 0x20) & 0x1FF) | (affineIndex << 9) | 0x8000;
+        oam[2] = 0xB390;
+        oam[6] = 0xB3A0;
+        sys->oamCur = oam + 8;
         draw_digits_49_p11(obj->index, obj->x + 8, obj->y - 8, 0);
     }
 }
@@ -1135,8 +1090,11 @@ void state_slide_back(struct TaskNode *owner)
     }
     else
     {
+        struct ActorPart *fig;
+
         owner->timer = 0x40;
-        ((struct ActorPart *)owner->data)->body.posX -= 0x300;
+        fig = owner->data;
+        fig->body.posX -= 0x300;
         gWorld->markerSprite->x -= 3;
         gWorld->digitObj->x -= 3;
         gWorld->panelSprite->x -= 3;
@@ -1260,7 +1218,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
     map = gMapTable;
     for (; i < 6; i++)
     {
-        if ((s16)gWorld->resultEntries[i]->sub->unk10 == owner->timer + 1)
+        if (gWorld->resultEntries[i]->u.gain->until == owner->timer + 1)
             copy_map_rect_add(gWorld->tileWindow, 0, 0xC, layer, 6, 2, (void *)(map[*cell] + row), 0x8200);
         layer += 2;
         next = row + 0x80;
@@ -1761,13 +1719,13 @@ void state_add_points_to_hero(struct TaskNode *owner)
     if ((s16)timer > 9)
     {
         u16 bcd = owner->index;
-        struct DisplayEntry *entry;
+        struct ResultCount *entry;
         struct BroStats *hero;
         u16 statValue;
         s32 decimal;
 
         owner->index = (bcd & 0xF) + ((s16)bcd >> 4) * 10;
-        gWorld->resultEntries[statRow]->state = NULL;
+        gWorld->resultEntries[statRow]->fn = NULL;
         decimal = owner->index;
         statValue = gWorkBuf->after.list[statRow];
         entry = create_display_entry(owner, decimal, statValue, 0x999, 0, 0, 0x20, 0xC,
@@ -1935,8 +1893,6 @@ void state_toggle_map_tiles(struct TaskNode *owner)
 void state_move_to_target(struct TaskNode *owner)
 {
     struct ActorPart *obj;
-    s8 *flags;
-    u8 *ufl;
     s16 stepX;
     s16 stepY;
     s16 stepH;
@@ -1951,14 +1907,10 @@ void state_move_to_target(struct TaskNode *owner)
     }
     else
     {
-        flags = (s8 *)&obj->body.sprite->priority;
-        *flags = (*flags & ~0x03) | 0x02;
-        flags = (s8 *)&obj->body.sprite->priority;
-        *flags = (*flags & ~0x0C) | 0x08;
-        flags = (s8 *)&obj->body.sprite->priority;
-        *flags = (*flags & ~0x30) | 0x20;
-        ufl = &obj->body.sprite->priority.byte;
-        *ufl = (*ufl & 0x3F) | 0x80;
+        obj->body.sprite->priority.bits.prio0 = 2;
+        obj->body.sprite->priority.bits.prio1 = 2;
+        obj->body.sprite->priority.bits.prio2 = 2;
+        obj->body.sprite->priority.bits.prio3 = 2;
         obj->body.posX = obj->homeX;
         obj->body.posY = obj->homeY;
         obj->body.posZ = obj->homeZ;
@@ -1977,7 +1929,7 @@ void state_draw_pose_digits(struct TaskNode *owner)
     u32 vramBase;
     u8 **memRoutines;
     s32 heroIdx;
-    u8 *hero;
+    struct BroStats *hero;
 
     if (signedTimer > 0)
     {
@@ -1986,8 +1938,8 @@ void state_draw_pose_digits(struct TaskNode *owner)
     else
     {
         heroIdx = owner->x;
-        hero = (u8 *)gParty + heroIdx * 0x3C;
-        digits = to_bcd(hero[0x30]);
+        hero = &gParty->bros[heroIdx];
+        digits = to_bcd(hero->level);
         gWorld->digitObj->obj = (void *)digits;
         gWorld->digitObj->timer = 0x1E;
         memRoutines = &gMemRoutines;
@@ -2011,10 +1963,10 @@ void state_draw_pose_digits(struct TaskNode *owner)
  * hands over to state_orbit_sprites. */
 void state_build_hero_sprites(struct TaskNode *owner)
 {
+    struct ActorPart *fig;
     struct Actor *orbit;
     struct DrawNode *orbitLink;
     struct SpriteNode *node;
-    s8 *flags;
     s32 i;
     u32 angle;
     s32 x;
@@ -2024,7 +1976,8 @@ void state_build_hero_sprites(struct TaskNode *owner)
     {
         return;
     }
-    if (((struct ActorPart *)owner->data)->id == PART_ID_MARIO)
+    fig = owner->data;
+    if (fig->id == PART_ID_MARIO)
     {
         copy_map_rect_add(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]),
                           0x8000);
@@ -2038,12 +1991,9 @@ void state_build_hero_sprites(struct TaskNode *owner)
     y = (s16)obj_last_y(gWorld->battleMap) + 0xA0;
     orbit = obj_spawn(NULL, 0x7003, x, y, 0x50, 0, 1);
     sprite_set_action(orbit, 2, 0, 0);
-    flags = (s8 *)&orbit->sprite->priority;
-    *flags &= ~0x03;
-    flags = (s8 *)&orbit->sprite->priority;
-    *flags &= ~0x0C;
-    flags = (s8 *)&orbit->sprite->priority;
-    *flags &= ~0x30;
+    orbit->sprite->priority.bits.prio0 = 0;
+    orbit->sprite->priority.bits.prio1 = 0;
+    orbit->sprite->priority.bits.prio2 = 0;
     orbit->sprite->priority.bits.prio3 = 0;
     orbit->work.circle.radius = 0x30;
     orbit->posX += (gCosineTable[0] / 0x40) * orbit->work.circle.radius;
@@ -2726,22 +2676,8 @@ void state_menu_build(struct TaskNode *owner)
     }
     else if (!(u8)is_state_busy())
     {
-        i = 0;
-        do
-        {
-            menu_entry_refresh((struct PaletteFader *)menu_root(), i, 0);
-            entry = i + 1;
-            menu_entry_refresh((struct PaletteFader *)menu_root(), entry, 0);
-            entry = i + 2;
-            menu_entry_refresh((struct PaletteFader *)menu_root(), entry, 0);
-            entry = i + 3;
-            menu_entry_refresh((struct PaletteFader *)menu_root(), entry, 0);
-            i += 4;
-            if (i > 7)
-            {
-                break;
-            }
-        } while (1);
+        for (i = 0; i < 8; i++)
+            menu_entry_refresh(gWorld->fader, i, 0);
 
         menu = spawn_obj_by_id(0x7009, gSys.lang, 0, 1);
         gWorld->markerSprite = menu;
@@ -3123,14 +3059,10 @@ void state_sprite_park(struct TaskNode *owner)
     }
     else
     {
-        s32 spriteFlags = sprite->flags.byte;
-        s32 mask = ~0x10;
-
-        mask &= spriteFlags;
+        sprite->flags.bits.hold = 0;
         sprite->x = 0x78;
         sprite->y = 0x40;
-        mask &= ~6;
-        sprite->flags.byte = mask | 2;
+        sprite->flags.bits.mode = 1;
         owner->fn = NULL;
     }
 }
@@ -3139,7 +3071,9 @@ void state_sprite_park(struct TaskNode *owner)
    to state_hero_select_confirm. */
 void state_wait_obj_active(struct TaskNode *owner)
 {
-    if (((struct ActorPart *)owner->data)->body.sprite->flags.bits.animDone)
+    struct ActorPart *fig = owner->data;
+
+    if (fig->body.sprite->flags.bits.animDone)
     {
         owner->fn = state_hero_select_confirm;
     }
@@ -3153,11 +3087,13 @@ void state_pose_draw_free(struct TaskNode *owner)
     s32 rowY = (gWorld->commandCursor << 4) + 0x28;
     s32 number = owner->index;
     s32 rightX = number_right_edge(number, 0xB8);
+    struct Sprite *sprite;
 
     draw_digits_c0_p11(number, rightX, rowY, 0);
-    if (((struct Sprite *)owner->obj)->flags.bits.animDone)
+    sprite = owner->obj;
+    if (sprite->flags.bits.animDone)
     {
-        obj_release_node(owner->obj);
+        obj_release_node(sprite);
         owner->timer = 0;
         owner->fn = state_cursor_anim_step;
     }
@@ -3235,16 +3171,15 @@ void state_spawn_list_entry(struct TaskNode *owner)
     }
 }
 
-/* Draws the owner's target value as hex digits at its position. Bit 12 of the timer (set) right-aligns the
- * digits to the number's right edge. */
-void draw_entry_flags(struct TaskNode *owner)
+/* Draws the total of a count that is done. */
+void draw_entry_flags(struct ResultCount *count)
 {
-    void *value = owner->data;
-    s32 x = owner->x;
-    s32 y = owner->y;
-    u16 timer = owner->timer;
+    s32 total = count->u.total;
+    s32 x = count->x;
+    s32 y = count->y;
+    s16 until = count->until;
 
-    draw_digits_49_p11((s32)value, x, y, ((s16)timer >> 12) & 1);
+    draw_digits_49_p11(total, x, y, (until >> 12) & 1);
 }
 
 /* Counts the owner's timer down. When it runs out and the world is free ((u8)is_state_busy() is 0), spawns the

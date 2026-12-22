@@ -5,9 +5,9 @@
 
 struct ShopMenu;
 struct Task;
-struct StatusObj;
+struct Credits;
 
-/* Main menu screen (list, views and values) and the status screen opened from it. */
+/* The shop screen (list, views and values) and the credits. */
 
 void menu_redraw_step(struct ShopMenu *menu);
 u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode);
@@ -19,11 +19,11 @@ void menu_sub_fade_out(struct ShopMenu *obj);
 void menu_sub_reset_fade(struct ShopMenu *menu);
 void *init_menu_sub_view(void *sub, u8 prio, u8 *data);
 void menu_screen_open(u32 buying, u32 shop);
-struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data);
-void status_obj_step_0a54(struct StatusObj *obj);
+struct Credits *status_obj_init(struct Credits *obj, u8 kind, u8 *data);
+void status_obj_step_0a54(struct Credits *obj);
 void gauge_oam_fill(struct Task *task);
 void status_hblank_scroll_irq(void);
-void destroy_status_obj(struct StatusObj *obj, u32 taskKind);
+void destroy_status_obj(struct Credits *obj, u32 taskKind);
 struct Task *init_status_child(struct Task *obj, u8 slot, u8 *data);
 
 #endif /* GUARD_MENU_MENU_SCREEN_H */

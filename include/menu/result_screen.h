@@ -5,17 +5,55 @@
 #include "stack_arg.h"
 
 struct PartTemplate;
-struct DisplayEntry;
 struct TaskNode;
 struct TaskNode;
+
+/* The first half of a ResultCount: the number that is added */
+struct ResultGain
+{
+    u8 filler0[4];
+    u32 gainBcd;
+    u32 total; /* without the gain */
+    u32 totalBcd;
+    s16 until; /* ResultCount.until for this number */
+    s16 start; /* of the count, by the owner's timer */
+    s16 frames;
+    s16 gain;
+    s16 y;
+    u16 x : 12;
+    u16 restX : 4;
+};
+
+/* A number of the result screen that counts up by a gain (create_display_entry), a task of
+ * World.drawTasks. */
+struct ResultCount
+{
+    struct ResultCount *next;
+    void (*fn)(struct ResultCount *);
+    struct TaskNode *owner; /* its timer is the clock */
+
+    union
+    {
+        struct ResultGain *gain; /* a node of the sprite nodes' pool */
+        s32 total; /* with the gain, once it has been added */
+    } u;
+
+    s16 until; /* bits 0-11: it is drawn in palette 12 until then; bit 12: x is its left edge */
+    s16 x;
+    s16 y;
+    s16 arrowX;
+    s16 limit; /* -1: 999999, -2: 9999, else the number itself */
+    u8 filler1A[2];
+};
 
 /* Battle result screen: EXP and coin tally, level-up stat screen and the hero entry panel. */
 
 void state_heroes_walk_to_end(struct TaskNode *owner);
 void state_draw_rows(struct TaskNode *owner);
-struct DisplayEntry *create_display_entry(void *data, u32 value, u32 stat, u32 mode, HalfArg s0, HalfArg s1,
-                                          HalfArg s2, HalfArg s3, u32 s4, u32 s5, u32 s6, u32 s7, s32 width);
-void state_display_entry_draw(struct DisplayEntry *entry);
+struct ResultCount *create_display_entry(struct TaskNode *owner, u32 gain, u32 total, u32 limit,
+                                         HalfArg gainUntil, HalfArg totalUntil, HalfArg start, HalfArg frames,
+                                         u32 gainX, u32 gainY, u32 totalX, u32 totalY, s32 arrowX);
+void state_display_entry_draw(struct ResultCount *count);
 void state_create_display_entries(struct TaskNode *owner);
 void obj_apply_world_mode(struct ActorPart *fig);
 void state_result_wait_confirm(struct TaskNode *owner);
@@ -89,7 +127,7 @@ void state_obj_anim_5_when_active(struct TaskNode *owner);
 void state_map_copy_and_list(struct TaskNode *owner);
 void draw_obj_at_xy(struct TaskNode *owner);
 void state_spawn_list_entry(struct TaskNode *owner);
-void draw_entry_flags(struct TaskNode *owner);
+void draw_entry_flags(struct ResultCount *count);
 void state_load_record_when_free(struct TaskNode *owner);
 void state_clear_hero_flags(struct TaskNode *owner);
 void state_effect_mode_2(struct TaskNode *owner);
