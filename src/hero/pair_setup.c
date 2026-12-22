@@ -23,6 +23,7 @@
 #include "hero/timed_press.h"
 #include "globals.h"
 #include "struct/sprite_node.h"
+#include "struct/battle_sound.h"
 #include "hero/hero_moves.h"
 
 /* The actions of both: the hop backwards is the first step of ACTION_RUN. */
@@ -220,7 +221,7 @@ void flee_hop_back(struct Actor *self)
     FLEE_PLAY_RUN(self, mario, luigi);
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     FLEE_HOP_BACK(self);
-    play_sound(0x2B, -1);
+    play_sound(SE_BRO_JUMP, -1);
     self->state = flee_hop_land;
 }
 
@@ -312,7 +313,7 @@ void flee_stumble(struct Actor *self)
         sprite_set_action(self, 3, 0, 0);
     }
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    play_sound(0x2e, -1);
+    play_sound(SE_BRO_FALL, -1);
     if (ACTOR_ACTIVE(self))
     {
         self->motionStart =
@@ -337,7 +338,7 @@ static inline void flee_begin_run(struct Actor *self)
     self->work.flee.frames = 0;
     self->motionStart = 0;
     self->state = flee_run;
-    play_sound(0x3F, -1);
+    play_sound(SE_BRO_RUN, -1);
 }
 
 void flee_stumble_wait(struct Actor *self)
@@ -455,7 +456,7 @@ void flee_run_again(struct Actor *self)
     self->work.flee.frames = 0;
     self->motionStart = 0;
     self->state = flee_run;
-    play_sound(0x3F, -1);
+    play_sound(SE_BRO_RUN, -1);
 }
 
 void flee_leave(struct Actor *self)

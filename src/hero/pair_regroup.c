@@ -8,6 +8,7 @@
 #include "struct/sys.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
@@ -196,7 +197,7 @@ void swing_bros_missed_hop(struct Actor *self)
         }
         else
         {
-            play_sound(0x63, -1);
+            play_sound(SE_HIT, -1);
             SET_HIT_STATUS(luigi, 0, 0x100);
             result = bro_attack_hit(luigi, target, 0, 0,
                                     HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(0) |
@@ -245,7 +246,7 @@ void swing_bros_missed_return(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         luigi->posZ = 0;
-        play_sound(0x53, -1);
+        play_sound(SE_BRO_HURRY, -1);
 
         HERO_RETURN_HOME(luigi, 0x400);
 
@@ -528,7 +529,7 @@ void swing_bros_slip_hit(struct Actor *self)
     }
     if (!luigi->flags.motion.done)
         return;
-    play_sound(0x55, -1);
+    play_sound(SE_BRO_BUMP, -1);
     actor_release(mario->child);
     SET_HIT_STATUS(luigi, 0, 0x100);
     linked = bro_attack_hit(luigi, target, 0, 0,
@@ -541,7 +542,7 @@ void swing_bros_slip_hit(struct Actor *self)
         return;
     }
     SPAWN_HIT_EFFECT(0x6E3, target);
-    play_sound(0x53, -1);
+    play_sound(SE_BRO_HURRY, -1);
     HERO_RETURN_HOME(luigi, 0x400);
     HERO_RETURN_HOME(mario, 0x400);
 }
@@ -628,7 +629,7 @@ void swing_bros_slip_hit(struct Actor *self)
         }                                                                                                   \
         if (!luigi->flags.motion.done)                                                                      \
             return;                                                                                         \
-        play_sound(0x63, -1);                                                                               \
+        play_sound(SE_HIT, -1);                                                                             \
         actor_release(mario->child);                                                                        \
         HERO_PLAY_ONCE(luigi, 6, SPRITE_LUIGI_SWING);                                                       \
         SET_HIT_STATUS(luigi, 0, 0x100);                                                                    \

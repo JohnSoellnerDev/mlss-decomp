@@ -8,6 +8,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/sys.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "actor/owner_moves.h"
 #include "gfx/sprite_objects.h"
@@ -50,7 +51,7 @@ void thunder_adv_wait_mario(struct Actor *self)
 
     if (mario->state == 0)
     {
-        play_sound(0x2E, -1);
+        play_sound(SE_BRO_FALL, -1);
         if (ACTOR_ACTIVE(luigi))
         {
             luigi->motionStart = DIV(PATH_END, 0x20);
@@ -114,7 +115,7 @@ void thunder_adv_swing(struct Actor *self)
     if (!luigi->flags.motion.done)
         return;
 
-    play_sound(0xAF, -1);
+    play_sound(SE_BRO_SWING, -1);
     HERO_PLAY_ONCE(mario, 3, SPRITE_MARIO_HAMMER);
     HERO_START_PATH(luigi, 6);
     self->state = thunder_adv_weak_start;
@@ -148,7 +149,7 @@ void thunder_adv_weak_hit(struct Actor *self)
     PUT_AT_ACTOR(luigi->child, luigi);
     if (luigi->flags.motion.done)
     {
-        play_sound(0x55, -1);
+        play_sound(SE_BRO_BUMP, -1);
         actor_release(luigi->child);
         SET_HIT_STATUS(luigi, 0, 0xE6);
         bro_attack_hit(luigi, target, 0, 0,
@@ -180,7 +181,7 @@ void thunder_adv_weak_return(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        play_sound(0x53, -1);
+        play_sound(SE_BRO_HURRY, -1);
         BROS_RETURN_HOME(mario, luigi, 0x400);
     }
 }
@@ -335,7 +336,7 @@ void thunder_adv_toss_return(struct Actor *self)
     if (luigi->sprite->flags.bits.animDone)
     {
         actor_release(luigi->child);
-        play_sound(0x53, -1);
+        play_sound(SE_BRO_HURRY, -1);
 
         HERO_GO_HOME(mario, 0x400);
         if (ACTOR_ACTIVE(mario))
@@ -444,7 +445,7 @@ void thunder_adv_blast_land(struct Actor *self)
     path_step(luigi);
     if (luigi->flags.motion.done)
     {
-        play_sound(0x2E, -1);
+        play_sound(SE_BRO_FALL, -1);
         effect_spawn_at(0x1E, POS_PX(luigi), luigi);
         HERO_ACT_ONCE(luigi, HERO_LAND);
         luigi->sprite->oam.bits.flipX = 1;
@@ -462,7 +463,7 @@ void thunder_adv_blast_return(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->flags.bits.animDone)
     {
-        play_sound(0x53, -1);
+        play_sound(SE_BRO_HURRY, -1);
 
         HERO_GO_HOME(mario, 0x400);
         if (ACTOR_ACTIVE(mario))
@@ -537,7 +538,7 @@ void thunder_adv_blasted_land(struct Actor *self)
     path_step(self);
     if (self->flags.motion.done)
     {
-        play_sound(0x2E, -1);
+        play_sound(SE_BRO_FALL, -1);
         self->state = NULL;
         target->part->battleFlags.bits.staysUp = 0;
         if (target->part->hp == 0)
@@ -558,7 +559,7 @@ void thunder_adv_tossed_land(struct Actor *self)
     path_step(self);
     if (self->flags.motion.done)
     {
-        play_sound(0x2E, -1);
+        play_sound(SE_BRO_FALL, -1);
         self->state = NULL;
         target->part->battleFlags.bits.staysUp = 0;
         if (target->part->hp == 0)

@@ -8,6 +8,7 @@
 #include "struct/actor.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_candidates.h"
 #include "hero/bros_timing.h"
 #include "system/ram_routines.h"
@@ -43,7 +44,7 @@ void splash_bros_line_up(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    play_sound(0x53, -1);
+    play_sound(SE_BRO_HURRY, -1);
 
     if (ACTOR_ACTIVE(luigi))
     {
@@ -99,7 +100,7 @@ void splash_bros_leap(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (mario->sprite->flags.bits.animDone)
     {
-        play_sound(0x2B, -1);
+        play_sound(SE_BRO_JUMP, -1);
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_PX(luigi) - 12, -1);
@@ -192,7 +193,7 @@ void splash_bros_spring(struct Actor *self)
     mario->sprite->flags.bits.hold = 0;
     mario->sprite->animSpeed = 8;
     mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    play_sound(0x2B, -1);
+    play_sound(SE_BRO_JUMP, -1);
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_PX(target), -1);
@@ -233,7 +234,7 @@ void splash_bros_low_drop(struct Actor *self)
 
     if (step_reached(mario, PATH_END))
     {
-        play_sound(0x63, -1);
+        play_sound(SE_HIT, -1);
         HERO_PLAY_LOOP(mario, 2, SPRITE_MARIO_SPLASH);
     }
 
@@ -249,7 +250,7 @@ void splash_bros_low_return(struct Actor *self)
     if (mario->sprite->flags.bits.animDone)
     {
         HERO_RETURN_HOME(luigi, 0x300);
-        play_sound(0x2B, -1);
+        play_sound(SE_BRO_JUMP, -1);
         HERO_JUMP_HOME(mario);
     }
 }
@@ -263,7 +264,7 @@ void splash_bros_soar(struct Actor *self)
     {
         luigi->state = splash_bros_luigi_walk;
     }
-    play_sound(0x2B, -1);
+    play_sound(SE_BRO_JUMP, -1);
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(mario), AIM_Y(mario), 0, -1);
@@ -281,7 +282,7 @@ void splash_bros_reach_top(struct Actor *self)
     path_step(mario);
     if (arc_mark_reached(mario))
     {
-        play_sound(0x62, -1); /* plays sound 0x62 */
+        play_sound(0x62, -1);
         HERO_START_PATH(mario, 12);
         self->state = splash_bros_glide;
     }
@@ -413,7 +414,7 @@ void splash_bros_solo_dive(struct Actor *self)
 
     if (step_reached(mario, PATH_END))
     {
-        play_sound(0x55, -1);
+        play_sound(SE_BRO_BUMP, -1);
         HERO_PLAY_LOOP(mario, 4, SPRITE_MARIO_SPLASH);
     }
 
@@ -429,7 +430,7 @@ void splash_bros_solo_return(struct Actor *self)
     if (mario->sprite->flags.bits.animDone)
     {
         HERO_RETURN_HOME(luigi, 0x300);
-        play_sound(0x2B, -1);
+        play_sound(SE_BRO_JUMP, -1);
         HERO_JUMP_HOME(mario);
     }
 }

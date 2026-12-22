@@ -584,7 +584,7 @@ void wiggler_stamp_wave(struct Actor *self)
         }
         trail->state = wiggler_wave_spread;
         self->state = wiggler_wave_start_draw;
-        play_sound(0x8C, -1); /* plays sound 0x8C */
+        play_sound(0x8C, -1);
     }
 }
 

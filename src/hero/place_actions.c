@@ -7,6 +7,7 @@
 #include "struct/sys.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
@@ -36,7 +37,7 @@ void bounce_adv_mario_jump(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     actor_load_touch_box(mario, 0);
-    play_sound(0x2B, -1);
+    play_sound(SE_BRO_JUMP, -1);
     if (ACTOR_ACTIVE(mario))
     {
         ofsZ = -mario->boxMaxZ;
@@ -154,7 +155,7 @@ void bounce_adv_land(struct Actor *self)
 
     if (step_reached(luigi, PATH_END))
     {
-        play_sound(0x2E, -1);
+        play_sound(SE_BRO_FALL, -1);
         HERO_PLAY_ONCE(mario, 3, SPRITE_MARIO_BOUNCE);
         HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_BOUNCE);
     }
@@ -193,7 +194,7 @@ void bounce_adv_joint_fly(struct Actor *self)
     PUT_AT_ACTOR(mario, luigi);
     if (luigi->flags.motion.done)
     {
-        play_sound(0x55, -1);
+        play_sound(SE_BRO_BUMP, -1);
         HERO_PLAY_ONCE(mario, 5, SPRITE_MARIO_BOUNCE);
         HERO_PLAY_ONCE(luigi, 5, SPRITE_LUIGI_BOUNCE);
         self->state = bounce_adv_joint_hit;
@@ -222,7 +223,7 @@ void bounce_adv_joint_hit(struct Actor *self)
         }
         SPAWN_HIT_EFFECT(0x2E47, target);
         gWorld->brosFlags.bits.bothReturn = 0;
-        play_sound(0x2B, -1);
+        play_sound(SE_BRO_JUMP, -1);
 
         HERO_JUMP_HOME_BY(mario, mario->baseZ / 0x100 + 0x10, 0x700, hero_crouch_and_jump);
         HERO_JUMP_HOME_BY(luigi, luigi->baseZ / 0x100 + 0x10, 0x700, hero_crouch_and_jump);
@@ -239,7 +240,7 @@ void bounce_adv_split(struct Actor *self)
     {
         mario->state = bounce_adv_mario_aim;
     }
-    play_sound(0x2B, -1);
+    play_sound(SE_BRO_JUMP, -1);
     gWorld->mode.bits.pressOpen = 3;
     HERO_PLAY_LOOP(luigi, 0xC, SPRITE_LUIGI);
     if (ACTOR_ACTIVE(luigi))
@@ -293,7 +294,7 @@ void bounce_adv_luigi_fly(struct Actor *self)
 
     if (luigi->flags.motion.done)
     {
-        play_sound(0x55, -1);
+        play_sound(SE_BRO_BUMP, -1);
         HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI);
         self->state = bounce_adv_luigi_return;
     }
@@ -325,7 +326,7 @@ void bounce_adv_luigi_drop(struct Actor *self)
     path_jump_step(luigi);
     if (luigi->flags.motion.done)
     {
-        play_sound(0x53, -1);
+        play_sound(SE_BRO_HURRY, -1);
         HERO_GO_HOME(luigi, 0x400);
         if (ACTOR_ACTIVE(luigi))
         {
@@ -363,7 +364,7 @@ void bounce_adv_mario_aim(struct Actor *self)
         }
     }
     self->target = target;
-    play_sound(0x2B, -1);
+    play_sound(SE_BRO_JUMP, -1);
     HERO_PLAY_LOOP(mario, 0xC, SPRITE_MARIO);
     if (ACTOR_ACTIVE(mario))
     {
@@ -414,7 +415,7 @@ void bounce_adv_mario_fly(struct Actor *self)
 
     if (mario->flags.bits.absTarget == 0)
         return;
-    play_sound(0x55, -1);
+    play_sound(SE_BRO_BUMP, -1);
     HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO);
     self->state = bounce_adv_mario_return;
 }
@@ -444,7 +445,7 @@ void bounce_adv_mario_drop(struct Actor *self)
     path_jump_step(mario);
     if (mario->flags.motion.done)
     {
-        play_sound(0x53, -1);
+        play_sound(SE_BRO_HURRY, -1);
         if (ACTOR_ACTIVE(mario))
         {
             HERO_WALK_HOME(mario, 0x400);
@@ -460,7 +461,7 @@ void bounce_adv_mario_land(struct Actor *self)
     path_step(mario);
     if (mario->flags.motion.done)
     {
-        play_sound(0x2E, -1);
+        play_sound(SE_BRO_FALL, -1);
         HERO_PLAY_ONCE(mario, 0xD, SPRITE_MARIO);
         self->state = bounce_adv_mario_end;
     }
@@ -473,7 +474,7 @@ void bounce_adv_luigi_land(struct Actor *self)
     path_step(luigi);
     if (luigi->flags.motion.done)
     {
-        play_sound(0x2E, -1);
+        play_sound(SE_BRO_FALL, -1);
         HERO_PLAY_ONCE(luigi, HERO_LAND, SPRITE_LUIGI);
         self->state = bounce_adv_luigi_end;
     }

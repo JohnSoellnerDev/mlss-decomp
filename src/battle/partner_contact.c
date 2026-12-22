@@ -35,7 +35,9 @@ static inline s32 strength_8_8(struct ActorPart *p)
     if (q < lowest)                          \
         q = lowest;                          \
     if (q > highest)                         \
-    q = cap
+    {                                        \
+        q = cap;                             \
+    }
 
 /* A bro's attack hits a battler: takes the damage off its HP, shows the number and gives it the statuses of the
  * hit (the HIT_ bits). Returns 0 when it was hit, -1 when that beat it, and 1 or 2 when it avoided or blocked

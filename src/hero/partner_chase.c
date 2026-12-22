@@ -9,6 +9,7 @@
 #include "struct/world.h"
 #include "struct/sprite.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "battle/battle_display.h"
 #include "battle/partner_contact.h"
@@ -301,12 +302,12 @@ void shell_spin_wait(struct Actor *self)
 }
 
 /* A bro says thanks for something that heals. */
-#define BRO_SAY_THANKS(bro)             \
-    if (bro->part->id == PART_ID_MARIO) \
-        play_sound(0xEB, -1);           \
-    if (bro->part->id == PART_ID_LUIGI) \
-    {                                   \
-        play_sound(0xFD, -1);           \
+#define BRO_SAY_THANKS(bro)              \
+    if (bro->part->id == PART_ID_MARIO)  \
+        play_sound(SE_MARIO_THANKS, -1); \
+    if (bro->part->id == PART_ID_LUIGI)  \
+    {                                    \
+        play_sound(SE_LUIGI_THANKS, -1); \
     }
 
 /* A helping for the target, and one for the other bro, too, if the item is for both. The one who is served first
@@ -460,10 +461,10 @@ void item_throw_food(struct Actor *self)
         {
         case 0xD:
         case 0xE:
-            play_sound(0x128, -1);
+            play_sound(SE_ITEM_THROWN, -1);
             break;
         default:
-            play_sound(0x128, -1);
+            play_sound(SE_ITEM_THROWN, -1);
             break;
         }
 
@@ -527,10 +528,10 @@ void item_food_arrive(struct Actor *self)
         {
         case 0xD:
         case 0xE:
-            play_sound(0x9F, -1);
+            play_sound(SE_ITEM_CAUGHT, -1);
             break;
         default:
-            play_sound(0x9F, -1);
+            play_sound(SE_ITEM_CAUGHT, -1);
             break;
         }
         sprite_hide(self->sprite);
@@ -567,7 +568,7 @@ void item_take_effect(struct Actor *self)
                 break;
             case ITEM_KIND_BATTLE_POW:
             case ITEM_KIND_BATTLE_DEF:
-                play_sound(0x9C, -1);
+                play_sound(SE_FIRE_BALL, -1);
                 BRO_PLAY(target, 0xA, SPRITE_LUIGI_ITEM);
                 break;
             default:
@@ -637,7 +638,7 @@ void revive_jump_to_bro(struct Actor *self)
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     path_set_end(self, BRO_PLACE_X(target == mario), BRO_PLACE_Y(target == mario), 0, 0x100);
     path_set_jump(self, 0x400, 0x28);
-    play_sound(0x2B, -1);
+    play_sound(SE_BRO_JUMP, -1);
     self->state = revive_land;
 }
 
@@ -662,7 +663,7 @@ void revive_give_mushroom(struct Actor *self)
 
     if (self->child->sprite->flags.bits.animDone)
     {
-        play_sound(0x9F, -1);
+        play_sound(SE_ITEM_CAUGHT, -1);
         BRO_PLAY(self, 5, SPRITE_LUIGI_REVIVE);
         sprite_set_action(self->target, 1, self == mario ? SPRITE_LUIGI_REVIVE : SPRITE_MARIO_REVIVE, 0);
         self->target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -678,7 +679,7 @@ void revive_jump_home(struct Actor *self)
 
     if (self->sprite->flags.bits.animDone)
     {
-        play_sound(0x2B, -1);
+        play_sound(SE_BRO_JUMP, -1);
         BRO_PLAY(self, 6, SPRITE_LUIGI_KO);
         self->posX = (self == mario) ? BRO_PLACE_X(0) << 8 : BRO_PLACE_X(1) << 8;
         self->baseX = self->posX;
@@ -744,7 +745,7 @@ void revive_stand_up(struct Actor *self)
     part->attackFlags.bits.hadTurn = hadTurn;
 
     gWorld->ko.bits.state = KO_NONE;
-    play_sound(0x2B, -1);
+    play_sound(SE_BRO_JUMP, -1);
     ACTOR_PLAY_ONCE(self, 5, -1);
     path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, 0x100);
     path_set_jump(self, 0x300, 0x20);
@@ -827,7 +828,7 @@ void item_drink_arrive(struct Actor *self)
     {
         struct Actor *dataBody;
 
-        play_sound(0x9F, -1);
+        play_sound(SE_ITEM_CAUGHT, -1);
         sprite_hide(self->sprite);
         dataBody = &self->part->body;
         HERO_PLAY_LOOP(dataBody, -1, -1);

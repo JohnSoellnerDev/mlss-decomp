@@ -8,6 +8,7 @@
 #include "struct/actor.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "hero/bros_pair_meet.h"
@@ -37,7 +38,7 @@ void mario_hammer_walk(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
     SET_SPEED_BY_WEIGHT(self, 80, 160);
-    play_sound(0x3F, -1);
+    play_sound(SE_BRO_RUN, -1);
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
@@ -78,7 +79,7 @@ void mario_hammer_hold(struct Actor *self)
     if (mario->flags.motion.done)
     {
         set_cur_flags_both(0x40000000);
-        play_sound(0x7C, -1); /* plays sound 0x7C */
+        play_sound(0x7C, -1);
         HERO_PLAY_LOOP(mario, 1, SPRITE_MARIO_HAMMER);
         HERO_START_PATH(mario, 20);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -116,7 +117,7 @@ void mario_hammer_weak_hit(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        play_sound(0x7E, -1);
+        play_sound(SE_HAMMER_WEAK_HIT, -1);
         HIT_TARGET(mario, target,
                    HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
                        HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
@@ -177,7 +178,7 @@ void mario_hammer_good_hit(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        play_sound(0x7D, -1);
+        play_sound(SE_HAMMER_HIT, -1);
         HIT_TARGET(mario, target,
                    HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_STEP(1) | HIT_AS_HAMMER | HIT_PIERCES |
                        HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
@@ -257,7 +258,7 @@ void luigi_hammer_walk(struct Actor *self)
     struct Actor *target = self->target;
 
     SET_SPEED_BY_WEIGHT(self, 80, 160);
-    play_sound(0x3F, -1);
+    play_sound(SE_BRO_RUN, -1);
     if (ACTOR_ACTIVE(luigi))
     {
         path_set_end(luigi, AIM_X(target) - 0x28, AIM_Y(target), 0, -1);
@@ -335,7 +336,7 @@ void luigi_hammer_weak_hit(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        play_sound(0x7E, -1);
+        play_sound(SE_HAMMER_WEAK_HIT, -1);
         HIT_TARGET(luigi, target,
                    HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
                        HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
@@ -396,7 +397,7 @@ void luigi_hammer_good_hit(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        play_sound(0x7D, -1);
+        play_sound(SE_HAMMER_HIT, -1);
         HIT_TARGET(luigi, target,
                    HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_STEP(1) | HIT_AS_HAMMER | HIT_PIERCES |
                        HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);

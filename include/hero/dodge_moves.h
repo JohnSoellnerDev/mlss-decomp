@@ -5,6 +5,7 @@
 #include "hero/bros_orbit.h"
 #include "hero/hero_moves.h"
 #include "math/motion.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 
 /* The steps of the dodges (bros_orbit.c), shared by all their forms. `bro` is the actor of the bro; PLAY is
@@ -67,7 +68,7 @@ enum HammerPose
 /* Jumps off with the speed `dh`. */
 #define DODGE_TAKE_OFF(bro, gravity, picture, riseState) \
     {                                                    \
-        play_sound(0x2B, -1);                            \
+        play_sound(SE_BRO_JUMP, -1);                     \
         bro->dhStep = -(gravity);                        \
         ACTOR_PLAY_ONCE(bro, HERO_JUMP, picture);        \
         bro->state = riseState;                          \
@@ -76,7 +77,7 @@ enum HammerPose
 /* Jumps off so that the bro rises to `height` pixels */
 #define DODGE_TAKE_OFF_TO(bro, height, gravity, picture, riseState) \
     {                                                               \
-        play_sound(0x2B, -1);                                       \
+        play_sound(SE_BRO_JUMP, -1);                                \
         bro->dh = jump_speed((height) << 8, gravity);               \
         bro->dhStep = -(gravity);                                   \
         ACTOR_PLAY_ONCE(bro, HERO_JUMP, picture);                   \

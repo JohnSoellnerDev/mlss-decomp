@@ -9,6 +9,7 @@
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/sys.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/model_parts.h"
@@ -51,7 +52,7 @@ void mario_hand_walk(struct Actor *self)
         self->motionSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 1.5) * 0x100;
         self->sprite->animSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 1.5) * 0x10;
     }
-    play_sound(0x3F, -1);
+    play_sound(SE_BRO_RUN, -1);
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
@@ -68,7 +69,7 @@ void mario_hand_raise(struct Actor *self)
     path_step(mario);
     if (mario->flags.motion.done)
     {
-        play_sound(0x157, -1);
+        play_sound(SE_HAND_CHARGE, -1);
         HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_HAND);
         mario->link.heroNode = sprite_create(SPRITE_FLAME, 0, 2, 1);
         HERO_START_PATH(mario, 70);
@@ -101,7 +102,7 @@ void mario_hand_charge(struct Actor *self)
     ON_GOOD_PRESS(mario, pressStart, pressEnd, mario_hand_weak_throw)
     if (!mario->flags.motion.done)
         return;
-    play_sound(0x158, -1);
+    play_sound(SE_HAND_FULL, -1);
     spr = mario->link.heroNode;
     sprite_set_anim(spr, 1, -1, NULL, 0);
     spr->flags.bits.mode = ANIM_LOOP;
@@ -141,7 +142,7 @@ void mario_hand_weak_throw(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    play_sound(0xAD, -1); /* plays sound 0xAD */
+    play_sound(0xAD, -1);
     hidden_sprite_release(mario->link.heroNode);
     mario->link.heroNode = NULL;
     HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_HAND);
@@ -189,7 +190,7 @@ void mario_hand_good_throw(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    play_sound(0x9C, -1);
+    play_sound(SE_FIRE_BALL, -1);
     hidden_sprite_release(mario->link.heroNode);
     mario->link.heroNode = NULL;
     HERO_PLAY_ONCE(mario, 1, SPRITE_MARIO_HAND);
@@ -286,7 +287,7 @@ void luigi_hand_walk(struct Actor *self)
         self->motionSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 1.5) * 0x100;
         self->sprite->animSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 1.5) * 0x10;
     }
-    play_sound(0x3F, -1);
+    play_sound(SE_BRO_RUN, -1);
     if (ACTOR_ACTIVE(luigi))
     {
         path_set_end(luigi, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);

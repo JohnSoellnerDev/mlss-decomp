@@ -8,6 +8,7 @@
 #include "struct/actor.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_candidates.h"
 #include "hero/pair_anim_start.h"
 #include "system/ram_routines.h"
@@ -41,7 +42,7 @@ void chopper_bros_line_up(struct Actor *self)
     gWorld->mode.bits.advance = (gParty->bros[0].hintHammer & 1) + (gParty->bros[0].advancedHammer & 1) * 2;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    play_sound(0x53, -1);
+    play_sound(SE_BRO_HURRY, -1);
 
     if (ACTOR_ACTIVE(luigi))
     {
@@ -105,7 +106,7 @@ void chopper_bros_hammer_luigi(struct Actor *self)
     if (!mario->flags.motion.done)
         return;
 
-    play_sound(0x7E, -1);
+    play_sound(SE_HAMMER_WEAK_HIT, -1);
     HERO_PLAY_ONCE(mario, 9, SPRITE_MARIO_HAMMER);
     HERO_PLAY_ONCE(luigi, 6, SPRITE_LUIGI_CHOPPER);
     effect_spawn_at(0, POS_PX(mario), luigi);
@@ -120,7 +121,7 @@ void chopper_bros_missed_start(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        play_sound(0xAF, -1);
+        play_sound(SE_BRO_SWING, -1);
         HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_CHOPPER);
         HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI_CHOPPER);
         self->state = chopper_bros_missed_dash;
@@ -134,7 +135,7 @@ void chopper_bros_missed_dash(struct Actor *self)
 
     if (luigi->sprite->flags.bits.animDone)
     {
-        play_sound(0x7E, -1);
+        play_sound(SE_HAMMER_WEAK_HIT, -1);
         effect_spawn_at(0, POS_PX(luigi), luigi);
         HERO_PLAY_LOOP(luigi, 8, SPRITE_LUIGI_CHOPPER);
         if (ACTOR_ACTIVE(luigi))
@@ -154,7 +155,7 @@ void chopper_bros_missed_hit(struct Actor *self)
     path_step(luigi);
     if (luigi->flags.motion.done)
     {
-        play_sound(0x63, -1);
+        play_sound(SE_HIT, -1);
         HIT_TARGET(luigi, target,
                    HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
                        HIT_REACHES | HIT_POPUP_ON_BODY);

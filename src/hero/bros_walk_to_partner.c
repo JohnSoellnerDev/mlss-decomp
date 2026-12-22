@@ -8,6 +8,7 @@
 #include "struct/world.h"
 #include "struct/sys.h"
 #include "struct/actor.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
@@ -85,7 +86,7 @@ void mario_jump_leap(struct Actor *self)
     target = self->target;
     if (mario->sprite->flags.bits.animDone)
     {
-        play_sound(0x2B, -1);
+        play_sound(SE_BRO_JUMP, -1);
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_PX(target), -1);
@@ -211,7 +212,7 @@ void mario_jump_weak_land(struct Actor *self)
     }
     if (mario->flags.motion.done)
     {
-        play_sound(0x2E, -1); /* plays sound 0x2E */
+        play_sound(SE_BRO_FALL, -1);
         HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_STUMBLE);
         effect_spawn_at(0x33, POS_PX(mario), mario);
         self->state = mario_jump_weak_return;
@@ -250,7 +251,7 @@ void mario_jump_good_hit(struct Actor *self)
             target->state = mario_jump_target_hit;
         }
     }
-    play_sound(0x63, -1);
+    play_sound(SE_HIT, -1);
     SET_HIT_STATUS(mario, 0, 0x100);
     result = bro_attack_hit(mario, target, 0, 0,
                             HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_STEP(1) | HIT_AS_JUMP | HIT_REACHES |
@@ -426,7 +427,7 @@ void luigi_jump_leap(struct Actor *self)
 
     if (luigi->sprite->flags.bits.animDone)
     {
-        play_sound(0x2B, -1);
+        play_sound(SE_BRO_JUMP, -1);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);
@@ -539,7 +540,7 @@ void luigi_jump_weak_land(struct Actor *self)
     }
     if (luigi->flags.motion.done)
     {
-        play_sound(0x2E, -1);
+        play_sound(SE_BRO_FALL, -1);
         HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_STUMBLE);
         effect_spawn_at(0x33, POS_PX(luigi), luigi);
         self->state = luigi_jump_weak_return;
@@ -575,7 +576,7 @@ void luigi_jump_good_hit(struct Actor *self)
             target->state = luigi_jump_target_hit;
         }
     }
-    play_sound(0x63, -1);
+    play_sound(SE_HIT, -1);
     SET_HIT_STATUS(luigi, 0, 0x100);
     result = bro_attack_hit(luigi, target, 0, 0,
                             HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_STEP(1) | HIT_AS_JUMP | HIT_REACHES |

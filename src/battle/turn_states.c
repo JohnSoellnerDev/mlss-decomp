@@ -35,6 +35,7 @@
 #include "struct/battle_params.h"
 #include "struct/actor.h"
 #include "struct/sprite_node.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_inline.h"
 
 /* What the bros have learned (test_flag) */
@@ -553,7 +554,7 @@ void ko_pick_up_start(struct TaskNode *owner)
     path_set_end(body, dest_x, dest_y, 0, 0x100);
     path_set_jump(body, 0x400, 0x20);
     enter_task_state(owner, ko_pick_up_land);
-    play_sound(0x2B, -1);
+    play_sound(SE_BRO_JUMP, -1);
 }
 
 /* Once the other bro is on his back, both are drawn by one bro's place, which becomes his home. */
@@ -620,7 +621,7 @@ void ko_put_down_jump(struct TaskNode *owner)
                      0x100);
         path_set_jump(part_other, 0x400, 0x20);
         enter_task_state(owner, ko_put_down_land);
-        play_sound(0x2B, -1);
+        play_sound(SE_BRO_JUMP, -1);
     }
 }
 

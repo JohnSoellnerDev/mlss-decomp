@@ -33,6 +33,7 @@
 #include "struct/obj_list_head.h"
 #include "struct/task.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_inline.h"
 
 extern s8 gPoisonChancePct[];
@@ -758,7 +759,7 @@ void bro_jump_start(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    play_sound(0x2B, -1);
+    play_sound(SE_BRO_JUMP, -1);
     bro->dh = jump_speed(32 << 8, FIGURE_JUMP_GRAVITY);
     if (bro == &gWorld->active->body)
     {
