@@ -173,7 +173,7 @@ void world_link_a_setup(struct Actor *obj, u16 moveToTarget)
     spriteNode = sprite_node_take();
     chainObj->node = spriteNode;
     spriteNode->sprite = chainObj->sprite;
-    spriteNode->chain = &tail->next;
+    spriteNode->chain = tail;
     for (i = 0; i < 4; i++)
     {
         node = sprite_node_alloc(chainObj->posX, chainObj->posY, chainObj->posZ);
@@ -234,7 +234,7 @@ void world_link_b_setup(struct Actor *obj, u16 moveToTarget)
     spriteNode = sprite_node_take();
     chainObj->node = spriteNode;
     spriteNode->sprite = chainObj->sprite;
-    spriteNode->chain = &tail->next;
+    spriteNode->chain = tail;
     for (i = 0; i < 4; i++)
     {
         node = sprite_node_alloc(chainObj->posX, chainObj->posY, chainObj->posZ);

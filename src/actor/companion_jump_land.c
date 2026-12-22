@@ -155,11 +155,11 @@ void spawn_twelve_parts(struct Actor *body)
         child->flags.bits.noShadow = 1;
         sprite_set_action(child, 0, 0, 0);
         child->sprite->flags.bits.mode = 1;
-        prev = (struct SpriteNode *)&child->nodes;
+        prev = ACTOR_NODE(child);
         headNode = sprite_node_take();
         child->node = headNode;
         headNode->sprite = child->sprite;
-        headNode->chain = &child->nodes;
+        headNode->chain = ACTOR_NODE(child);
         for (i = 0; i < 12; i++)
         {
             node = sprite_node_alloc(child->posX, child->posY, child->posZ);
@@ -431,7 +431,7 @@ void arrange_child_nodes(struct Actor *body)
     dx = -(cosTable[(angle / 0x100) & 0xFF] / 0x40) * 320;
     dy = (gSineTable[(angle / 0x100) & 0xFF] / 0x40) * 320;
     dz = 0;
-    for (node = (struct SpriteNode *)&child->nodes, step = 1; node != NULL; node = node->next, step += 2)
+    for (node = ACTOR_NODE(child), step = 1; node != NULL; node = node->next, step += 2)
     {
         node->x = baseX + DIV(dx * step, 0x18);
         node->y = baseY + DIV(dy * step, 0x18);

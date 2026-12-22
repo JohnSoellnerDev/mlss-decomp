@@ -353,7 +353,7 @@ void settle_to_data_target(struct Actor *obj)
    progress are parked off screen (0x100 px). */
 void step_child_chain(struct Actor *obj)
 {
-    struct SpriteNode *node = (struct SpriteNode *)&obj->nodes;
+    struct SpriteNode *node = ACTOR_NODE(obj);
     s32 dX = (obj->u.dx << 8) - obj->targetX;
     s32 dY = (obj->dy << 8) - obj->targetY;
     s32 dH = ((obj->dh + 8) << 8) - obj->targetZ;
@@ -394,7 +394,7 @@ void step_child_chain(struct Actor *obj)
    back to 0 and obj->timer is set to 1. Nodes with no progress are parked off screen (0x100 px). */
 void step_child_chain_b(struct Actor *obj)
 {
-    struct SpriteNode *node = (struct SpriteNode *)&obj->nodes;
+    struct SpriteNode *node = ACTOR_NODE(obj);
     s32 dX = (obj->u.dx << 8) - obj->targetX;
     s32 dY = (obj->dy << 8) - obj->targetY;
     s32 dH = ((obj->dh + 8) << 8) - obj->targetZ;
@@ -437,7 +437,7 @@ void spawn_orbit_chain(struct Actor *obj)
     struct Actor *d;
     struct Actor *e;
     struct Actor *f;
-    struct SpriteNode **link;
+    struct SpriteNode *link;
     struct SpriteNode *node;
     s32 i;
     s32 j;
@@ -489,15 +489,15 @@ void spawn_orbit_chain(struct Actor *obj)
     c->drawGroup = obj->drawGroup;
     c->mode.bits.side = SIDE_OUT;
     c->owner = obj->owner;
-    link = &c->nodes;
+    link = ACTOR_NODE(c);
     c->node = sprite_node_take();
     c->node->sprite = c->sprite;
     c->node->chain = link;
     for (i = 0; i < 11; i++)
     {
         node = sprite_node_alloc(c->posX, c->posY, c->posZ);
-        *link = node;
-        link = &node->next;
+        link->next = node;
+        link = node;
         gChainNodeProgressA[i] = 0;
     }
     node->next = NULL;
@@ -518,7 +518,7 @@ void spawn_orbit_chain(struct Actor *obj)
     d->drawGroup = obj->drawGroup;
     d->mode.bits.side = SIDE_OUT;
     d->owner = obj->owner;
-    link = &d->nodes;
+    link = ACTOR_NODE(d);
     d->node = sprite_node_take();
     d->node->sprite = d->sprite;
     d->node->chain = link;
@@ -529,8 +529,8 @@ void spawn_orbit_chain(struct Actor *obj)
     for (j = 0; j < 11; j++)
     {
         node = sprite_node_alloc(d->posX, d->posY, d->posZ);
-        *link = node;
-        link = &node->next;
+        link->next = node;
+        link = node;
         gChainNodeProgressB[j] = 0;
     }
     node->next = NULL;

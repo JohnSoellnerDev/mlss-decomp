@@ -25,6 +25,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/pair_start.h"
+#include "actor/actor_inline.h"
 
 /* Starts a bros move with hero_a_go_to_partner_random. */
 s32 hero_pair_start_pose_done(struct Actor *body)
@@ -144,7 +145,6 @@ void hero_a_node_step_with_input(struct Actor *body)
     s32 progress_end;
     s32 progress_start;
     s32 timer_action;
-    void (*next_state)(struct Actor *);
 
     hero = gWorld->slots[HERO_SLOT_A];
     body_a = &hero->body;
@@ -184,9 +184,7 @@ after_zero:
         timer_action > TIMING_MISSED)
     {
         SET_TIMING_RESULT(body_a, TIMING_PENDING);
-        next_state = hero_a_release_node;
-        body->state = next_state;
-        next_state(body);
+        enter_state(body, hero_a_release_node);
         return;
     }
     if (!body_a->flags.motion.done)
@@ -217,7 +215,6 @@ void hero_a_node_step_with_input_b(struct Actor *body)
     s32 windowEnd;
     s32 windowStart;
     s32 timerMode;
-    void (*fn)(struct Actor *);
 
     hero = gWorld->slots[HERO_SLOT_A];
     heroBody = &hero->body;
@@ -257,9 +254,7 @@ after_zero:
         timerMode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(heroBody, TIMING_PENDING);
-        fn = hero_a_drop_node_5f18;
-        body->state = fn;
-        fn(body);
+        enter_state(body, hero_a_drop_node_5f18);
         return;
     }
     if (heroBody->flags.motion.done)
@@ -652,7 +647,6 @@ void hero_b_node_input_step_67a8(struct Actor *body)
     s32 progressEnd;
     s32 progressStart;
     s32 timerMode;
-    void (*nextState)(struct Actor *);
 
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
@@ -692,9 +686,7 @@ after_zero:
         timerMode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(heroBody, TIMING_PENDING);
-        nextState = hero_b_drop_node_6c40;
-        body->state = nextState;
-        nextState(body);
+        enter_state(body, hero_b_drop_node_6c40);
         return;
     }
     if (!heroBody->flags.motion.done)
@@ -729,7 +721,6 @@ void hero_b_node_input_step_b_6a3c(struct Actor *body)
     s32 progressEnd;
     s32 progressStart;
     s32 timerMode;
-    void (*fn)(struct Actor *);
 
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
@@ -769,9 +760,7 @@ after_zero:
         timerMode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(heroBody, TIMING_PENDING);
-        fn = hero_b_drop_node_702c;
-        body->state = fn;
-        fn(body);
+        enter_state(body, hero_b_drop_node_702c);
         return;
     }
     if (heroBody->flags.motion.done)

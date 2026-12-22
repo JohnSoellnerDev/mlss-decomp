@@ -30,6 +30,7 @@
 #include "struct/item_entry.h"
 #include "globals.h"
 #include "hero/hero_moves.h"
+#include "actor/actor_inline.h"
 
 /* Body state: once hero B's animation ends, plays sound 0x2B and (if B is active, mode 2 or 4)
  * sends B in an arc 0x10 above its target to 0x3C px left of its target plus offsets, on the
@@ -286,12 +287,8 @@ void hero_b_step_reach_13a4(struct Actor *body)
             if (timing_mode != TIMING_PENDING && step_in_window(body_b, window_lo2, step_end) &&
                 timing_mode > TIMING_MISSED)
             {
-                void (*fn)(struct Actor *);
-
                 SET_TIMING_RESULT(body_b, TIMING_PENDING);
-                fn = hero_a_start_anim_2032;
-                body->state = fn;
-                fn(body);
+                enter_state(body, hero_a_start_anim_2032);
                 return;
             }
         }
@@ -486,7 +483,6 @@ void hero_a_fall_settle_211c(struct Actor *body)
     s32 full;
     s32 vel;
     s32 newVel;
-    void (*fn)(struct Actor *);
 
     heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
@@ -569,9 +565,7 @@ after_zero:
         if (tmode != TIMING_PENDING && step_in_window(bodyB, full, end) && tmode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(bodyB, TIMING_PENDING);
-            fn = hero_a_key_toggle_step;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_key_toggle_step);
             return;
         }
     }

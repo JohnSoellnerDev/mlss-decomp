@@ -23,6 +23,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
+#include "actor/actor_inline.h"
 
 /* Idle step: once hero B is idle, hero A (if on the field) restarts its rate and progress and loses its
  * active flag, then hands the body to hero_a_spawn_child. */
@@ -1696,7 +1697,6 @@ void hero_a_step_window_20e8(struct Actor *body)
     s32 rate;
     s32 start;
     s32 end;
-    void (*fn)(struct Actor *);
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1794,9 +1794,7 @@ after_zero:
         if (tmode != 0 && step_in_window(heroA, full, end) && tmode > 1)
         {
             heroA->u.dx &= 0xFFF;
-            fn = hero_a_child_next_state_anim;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_child_next_state_anim);
             return;
         }
     }

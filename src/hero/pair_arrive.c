@@ -25,6 +25,7 @@
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "hero/pair_start.h"
+#include "actor/actor_inline.h"
 
 /* Where on the jump's arc (in progress units, 0x4000 = landing) the mark at total out of dist is. */
 static inline s32 arc_mark(s32 dist, s32 total)
@@ -293,22 +294,14 @@ after_zero:
         {
             if (tmode == TIMING_HIT)
             {
-                void (*fn)(struct Actor *);
-
                 SET_TIMING_RESULT(b_body, TIMING_PENDING);
-                fn = hero_b_go_to_a_speed;
-                owner->state = fn;
-                fn(owner);
+                enter_state(owner, hero_b_go_to_a_speed);
                 return;
             }
             if (tmode == TIMING_OTHER_BUTTON)
             {
-                void (*fn)(struct Actor *);
-
                 SET_TIMING_RESULT(b_body, TIMING_PENDING);
-                fn = hero_a_place_at_b;
-                owner->state = fn;
-                fn(owner);
+                enter_state(owner, hero_a_place_at_b);
                 return;
             }
         }
@@ -768,12 +761,8 @@ void hero_b_arrive_59a8(struct Actor *body)
 
         if (tmode != TIMING_PENDING && step_in_window(b, lead2, end) && tmode > TIMING_MISSED)
         {
-            void (*fn)(struct Actor *);
-
             SET_TIMING_RESULT(b, TIMING_PENDING);
-            fn = hero_a_anim_by_pose;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_anim_by_pose);
             return;
         }
     }

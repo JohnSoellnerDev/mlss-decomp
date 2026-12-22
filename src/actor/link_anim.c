@@ -153,8 +153,8 @@ void countdown_phase_then_wait(struct Actor *obj)
     }
 }
 
-// Takes a draw node from the pool for `child` and gives it the next OAM layer.
-static inline void attach_sprite(struct Actor *child, struct SpriteNode **list)
+// Draws the sprite of `child` at every point of `list`, on the next OAM layer.
+static inline void attach_sprite(struct Actor *child, struct SpriteNode *list)
 {
     struct DrawNode *draw = sprite_node_take();
 
@@ -265,8 +265,8 @@ void countdown_spawn_pair_link(struct Actor *obj)
         shotA->drawGroup = 0;
         shotA->mode.bits.side = SIDE_OUT;
         shotA->owner = obj->owner;
-        attach_sprite(shotA, &shotA->nodes);
-        prev = (struct SpriteNode *)&shotA->nodes;
+        attach_sprite(shotA, ACTOR_NODE(shotA));
+        prev = ACTOR_NODE(shotA);
         for (i = 0; i < 11; i++)
         {
             node = alloc_node_at(shotA);
@@ -289,8 +289,8 @@ void countdown_spawn_pair_link(struct Actor *obj)
         shotB->drawGroup = 0;
         shotB->mode.bits.side = SIDE_OUT;
         shotB->owner = obj->owner;
-        attach_sprite(shotB, &shotB->nodes);
-        prev = (struct SpriteNode *)&shotB->nodes;
+        attach_sprite(shotB, ACTOR_NODE(shotB));
+        prev = ACTOR_NODE(shotB);
         for (i = 0; i < 11; i++)
         {
             node = alloc_node_at(shotB);
@@ -824,7 +824,7 @@ void spawn_child_4030_with_nodes(struct Actor *obj)
     u16 *wait;
     struct Actor *child;
     struct DrawNode *node;
-    struct SpriteNode **slot;
+    struct SpriteNode *slot;
     s32 i;
 
     wait = &obj->timer;
@@ -844,7 +844,7 @@ void spawn_child_4030_with_nodes(struct Actor *obj)
         child->drawGroup = obj->drawGroup;
         child->state = scroll_queue_and_cull;
         child->dh = 0x2222;
-        slot = &child->nodes;
+        slot = ACTOR_NODE(child);
         node = sprite_node_take();
         child->node = node;
         node->sprite = child->sprite;
@@ -852,10 +852,10 @@ void spawn_child_4030_with_nodes(struct Actor *obj)
         node->layer = gWorld->affine.bits.affineNext--;
         for (i = 0; i < 3; i++)
         {
-            *slot = sprite_node_alloc(child->posX, child->posY, child->posZ);
-            slot = &(*slot)->next;
+            slot->next = sprite_node_alloc(child->posX, child->posY, child->posZ);
+            slot = slot->next;
         }
-        *slot = NULL;
+        slot->next = NULL;
         obj->state = scroll_and_cull;
     }
 }

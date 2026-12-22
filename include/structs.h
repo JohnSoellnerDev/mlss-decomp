@@ -31,18 +31,6 @@ struct AvgSample
     s32 pad[2];
 };
 
-struct Bits8
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
 /* a count355 value and the record to load when the counter reaches it */
 struct CountRecord
 {
@@ -63,31 +51,6 @@ struct Frame
     u16 count;
     u8 filler4[0x6 - 0x4];
     s8 k6;
-};
-
-struct FxBit12
-{
-    u8 filler0[0x12];
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
-};
-
-struct FxBits1F
-{
-    u8 filler0[0x1F];
-    u8 a : 2;
-    u8 b : 2;
-    u8 c : 2;
-    u8 d : 2;
-};
-
-struct FxRec
-{
-    u16 unk0;
-    u16 unk2;
-    u8 filler4[0xE - 0x4];
-    u16 unkE;
 };
 
 /* PairSub.dir24 and the byte after it read as a halfword: a two-bit field at bit 7 */

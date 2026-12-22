@@ -751,7 +751,7 @@ void part_refresh_tiles(struct PartTileTask *task)
         for (chain = part->child; chain != NULL; chain = chain->child)
         {
             /* the chain itself starts like a node (nodes, then its position) */
-            for (node = (struct SpriteNode *)&chain->nodes; node != NULL; node = node->next)
+            for (node = ACTOR_NODE(chain); node != NULL; node = node->next)
             {
                 place_layer_tile(node->x / 0x100, node->y / 0x100, node->z / 0x100, 1, tile);
                 tile += 2;
@@ -840,7 +840,7 @@ void part_update_nodes(struct Actor *obj)
     obj->u.dx += 0x14;
     obj->work.circle.radius += obj->u.dx;
     radius = obj->work.circle.radius / 0x100;
-    node = (struct SpriteNode *)&obj->nodes;
+    node = ACTOR_NODE(obj);
     prev = node;
     if (radius == 10)
     {

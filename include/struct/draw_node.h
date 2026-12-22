@@ -10,8 +10,7 @@ struct DrawNode
 {
     struct DrawNode *next;
     struct Sprite *sprite;
-    struct SpriteNode **chain; /* the owner's chain head (Actor.nodes); the owner's own position follows
-                                * it in the layout of a node, so the owner is the chain's first point */
+    struct SpriteNode *chain; /* the first point is mostly the owner itself (ACTOR_NODE) */
     u8 layer : 5; /* nonzero: drawn on an OAM layer of its own (set from gWorld->affine.bits.affineNext,
                    * then the layer it got each frame); 0: drawn on the shared rows */
     u8 rest : 3;

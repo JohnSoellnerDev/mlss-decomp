@@ -25,6 +25,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
+#include "actor/actor_inline.h"
 
 /* Starts hero A's move onto hero B: sets the top two bits of gWorld->mode.byte, plays sound
    0x2B and, if A is active, sends it to B's position plus B's offset (A's height offset
@@ -110,7 +111,6 @@ void hero_b_step_frames_7954(struct Actor *body)
     s32 rate;
     s32 lead10;
     s32 lead6;
-    void (*fn)(struct Actor *);
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -195,9 +195,7 @@ after_zero:
         if (tmode != TIMING_PENDING && step_in_window(heroB, full, end) && tmode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(heroB, TIMING_PENDING);
-            fn = hero_pair_settle_b;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_pair_settle_b);
             return;
         }
     }

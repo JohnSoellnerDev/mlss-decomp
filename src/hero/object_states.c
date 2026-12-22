@@ -23,6 +23,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
+#include "actor/actor_inline.h"
 
 // Sets the top two bits of the world's mode byte, then (when hero A is in mode 2 or 4) sends
 // hero A 30 px back from its target point at speed 0x300 in its idle pose, facing right, and
@@ -97,7 +98,6 @@ void hero_b_step_window_d72e4(struct Actor *body)
     s32 lead14;
     s32 lead12;
     s32 tmode;
-    void (*fn)(struct Actor *);
 
     a = &gWorld->slots[HERO_SLOT_A]->body;
     b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -185,9 +185,7 @@ finish:
     if (tmode != TIMING_PENDING && step_in_window(b, lead12, full) && tmode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(b, TIMING_PENDING);
-        fn = hero_pair_spawn_fx_anim_next;
-        body->state = fn;
-        fn(body);
+        enter_state(body, hero_pair_spawn_fx_anim_next);
         return;
     }
 
@@ -462,7 +460,6 @@ void hero_b_step_d8164(struct Actor *body)
     s32 stepStart;
     s32 rate;
     s32 lead;
-    void (*nextState)(struct Actor *);
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -498,9 +495,7 @@ void hero_b_step_d8164(struct Actor *body)
             timerMode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(heroB, TIMING_PENDING);
-            nextState = hero_b_unlink_a;
-            body->state = nextState;
-            nextState(body);
+            enter_state(body, hero_b_unlink_a);
             return;
         }
     }

@@ -1389,7 +1389,7 @@ void draw_sprite_nodes(void)
         {
             oam_list_rows_b(oamCursor, oamCount);
         }
-        for (child = (struct SpriteNode *)node->chain; child != NULL; child = child->next)
+        for (child = node->chain; child != NULL; child = child->next)
         {
             hidden = (child->flags.byte & 0x80);
             if (hidden != 0)

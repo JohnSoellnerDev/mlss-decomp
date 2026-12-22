@@ -28,6 +28,7 @@
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "hero/pair_start.h"
+#include "actor/actor_inline.h"
 
 /* Starts a bros move with hero_pair_place_both_tracked. */
 u32 hero_pair_start_with_pose(struct Actor *body)
@@ -162,7 +163,6 @@ void hero_b_step_window_d3c38(struct Actor *body)
     s32 leadStep;
     s32 windowLo;
     s32 timerMode;
-    void (*fn)(struct Actor *);
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -243,9 +243,7 @@ finish:
     if (timerMode != TIMING_PENDING && step_in_window(body_b, windowLo, stepEnd) && timerMode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(body_b, TIMING_PENDING);
-        fn = hero_b_child_align_finish;
-        body->state = fn;
-        fn(body);
+        enter_state(body, hero_b_child_align_finish);
         return;
     }
 
@@ -505,7 +503,6 @@ void hero_b_step_keys_d4a18(struct Actor *body)
     s32 rate;
     s32 lead_part;
     s32 lead;
-    void (*fn)(struct Actor *);
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -599,9 +596,7 @@ after_zero:
         if (timer_mode != TIMING_PENDING && step_in_window(body_b, lead, end) && timer_mode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(body_b, TIMING_PENDING);
-            fn = hero_a_mode_place_finish;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_mode_place_finish);
             return;
         }
     }
@@ -631,7 +626,6 @@ void hero_b_window_d5114(struct Actor *body)
     s32 windowLo;
     s32 windowMid;
     s32 height;
-    void (*fn)(struct Actor *);
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -669,9 +663,7 @@ void hero_b_window_d5114(struct Actor *body)
             timerMode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(body_b, TIMING_PENDING);
-            fn = hero_b_fx_place_tracked;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_b_fx_place_tracked);
             return;
         }
     }
@@ -958,12 +950,8 @@ void hero_pair_b_window_5f5c(struct Actor *owner)
         s32 tmode = TIMING_RESULT(b_body);
         if (tmode != TIMING_PENDING && step_in_window(b_body, lead_near, end) && tmode > TIMING_MISSED)
         {
-            void (*fn)(struct Actor *);
-
             SET_TIMING_RESULT(b_body, TIMING_PENDING);
-            fn = hero_b_remove_child_fx;
-            owner->state = fn;
-            fn(owner);
+            enter_state(owner, hero_b_remove_child_fx);
             return;
         }
     }

@@ -2131,7 +2131,7 @@ struct DrawNode *sprite_node_take_link(struct Actor *actor)
     node->layer = 0;
     actor->node = node;
     node->sprite = actor->sprite;
-    node->chain = &actor->nodes;
+    node->chain = ACTOR_NODE(actor);
     return node;
 }
 

@@ -35,6 +35,7 @@
 #include "struct/actor.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
+#include "actor/actor_inline.h"
 
 /* Starts a scene: turns on the serial link, puts every world part back at its home position,
    sets the two brothers' motions for their current poses, lists the party slots that are in use
@@ -538,7 +539,6 @@ void state_camera(struct TaskNode *owner)
     struct ActorPart *bro2;
     s32 mask;
     s32 off;
-    void (*next)(struct TaskNode *);
 
     battler = gWorld->active;
     if (((u8)is_state_busy()) != 0)
@@ -579,9 +579,7 @@ void state_camera(struct TaskNode *owner)
     else
     {
         refresh_sprite_state();
-        next = state_select_targets;
-        owner->fn = next;
-        next(owner);
+        enter_task_state(owner, state_select_targets);
     }
 }
 
@@ -612,7 +610,6 @@ void state_setup_menu(struct TaskNode *owner)
     u32 dest_x;
     u32 dest_y;
     u32 images;
-    void (*next)(struct TaskNode *);
 
     if (gWorld->displayFlags.bits.heroJumps)
         return;
@@ -634,9 +631,7 @@ void state_setup_menu(struct TaskNode *owner)
     sprite_set_action(body, 3, images, 0);
     place_targets(body, dest_x, dest_y, 0, 0x100);
     set_step_and_offsets(body, 0x400, 0x20);
-    next = state_show_figs;
-    owner->fn = next;
-    next(owner);
+    enter_task_state(owner, state_show_figs);
     set_slot_value(0x2B, -1);
 }
 
@@ -702,7 +697,6 @@ void figure_pair_place(struct TaskNode *owner)
 {
     struct Actor *part_other;
     struct Actor *part_active;
-    void (*next)(struct TaskNode *);
 
     part_other = &gWorld->fig[1 ^ gWorld->ko.bits.hero]->body;
     if (part_other->sprite->flags.bits.animDone)
@@ -713,9 +707,7 @@ void figure_pair_place(struct TaskNode *owner)
         place_targets(part_other, gWorld->ko.bits.hero ? 0x36 : 0x28, gWorld->ko.bits.hero ? 0x5C : 0x7C, 0,
                       0x100);
         set_step_and_offsets(part_other, 0x400, 0x20);
-        next = figure_pair_step;
-        owner->fn = next;
-        next(owner);
+        enter_task_state(owner, figure_pair_step);
         set_slot_value(0x2B, -1); /* plays sound 0x2B */
     }
 }
@@ -1794,7 +1786,7 @@ void hero_marker_sync(void)
 {
     struct ActorPart *active = gWorld->active;
     struct Actor *target = active->body.owner;
-    struct SpriteNode *m = (struct SpriteNode *)gWorld->node364->chain;
+    struct SpriteNode *m = gWorld->node364->chain;
     u8 mode;
 
     if (target != NULL)
@@ -1880,13 +1872,11 @@ void hero_marker_create(struct TaskNode *owner)
     struct ActorPart *fig;
     struct ActorPart *cand;
     struct Sprite *sprite;
-    u32 marker;
     u32 side;
     u32 mode;
     s32 i;
 
-    marker = gWorld->cursorObj->motionLeft;
-    if (marker != 0)
+    if (gWorld->cursorObj->motionLeft != 0)
         return;
     figSlot = gWorld->slots;
     gWorld->node364 = sprite_node_take();
@@ -1897,7 +1887,7 @@ void hero_marker_create(struct TaskNode *owner)
     {
         /* a node for each targetable figure on that side, two figures per pass */
         side = mode & 0x7F;
-        gWorld->node364->chain = (struct SpriteNode **)marker;
+        gWorld->node364->chain = NULL;
         for (i = 7; i >= 0; i -= 2)
         {
             fig = figSlot[0];
@@ -1906,8 +1896,8 @@ void hero_marker_create(struct TaskNode *owner)
                 if (!fig->attackFlags.bits.untargetable)
                 {
                     node = sprite_node_alloc(0x80000000, 0, 0);
-                    node->next = (struct SpriteNode *)gWorld->node364->chain;
-                    gWorld->node364->chain = (struct SpriteNode **)node;
+                    node->next = gWorld->node364->chain;
+                    gWorld->node364->chain = node;
                 }
             }
             fig = figSlot[1];
@@ -1916,8 +1906,8 @@ void hero_marker_create(struct TaskNode *owner)
                 if (!fig->attackFlags.bits.untargetable)
                 {
                     node = sprite_node_alloc(0x80000000, 0, 0);
-                    node->next = (struct SpriteNode *)gWorld->node364->chain;
-                    gWorld->node364->chain = (struct SpriteNode **)node;
+                    node->next = gWorld->node364->chain;
+                    gWorld->node364->chain = node;
                 }
             }
             figSlot += 2;
@@ -1926,8 +1916,8 @@ void hero_marker_create(struct TaskNode *owner)
     else
     {
         node = sprite_node_alloc(0x80000000, 0, 0);
-        node->next = (struct SpriteNode *)marker;
-        gWorld->node364->chain = (struct SpriteNode **)node;
+        node->next = NULL;
+        gWorld->node364->chain = node;
     }
     hero_marker_sync();
     panel = gWorld->statusObj;

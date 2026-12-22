@@ -43,7 +43,7 @@ void obj_begin_chain(struct Actor *obj)
 {
     struct Actor *child;
     struct SpriteNode *node;
-    struct SpriteNode **nextLink;
+    struct SpriteNode *nextLink;
     struct ActorPart *ownerPart;
     s32 i;
 
@@ -62,7 +62,7 @@ void obj_begin_chain(struct Actor *obj)
         child->mode.bits.side = SIDE_OUT;
         child->owner = obj->owner;
         pass_work(child, obj);
-        nextLink = &child->nodes;
+        nextLink = ACTOR_NODE(child);
         child->node = sprite_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = nextLink;
@@ -70,10 +70,10 @@ void obj_begin_chain(struct Actor *obj)
         for (i = 0; i < 11; i++)
         {
             node = sprite_node_alloc(child->posX, child->posY, child->posZ);
-            *nextLink = node;
-            nextLink = &node->next;
+            nextLink->next = node;
+            nextLink = node;
         }
-        *nextLink = NULL;
+        nextLink->next = NULL;
         child->state = chain_link_step;
         ownerPart = obj->owner->part;
         obj->targetX = ownerPart->homeX;
@@ -153,8 +153,7 @@ s32 chain_metric(struct Actor *obj)
         s32 ofsY = endY - startY;
         s32 ofsH = endH - startH;
 
-        for (node = (struct SpriteNode *)&obj->nodes, weight = 1; node != NULL;
-             node = node->next, weight += 2)
+        for (node = ACTOR_NODE(obj), weight = 1; node != NULL; node = node->next, weight += 2)
         {
             node->x = startX + DIV(ofsX * weight, 0x1A);
             node->y = startY + DIV(ofsY * weight, 0x1A);
@@ -179,8 +178,7 @@ s32 chain_metric(struct Actor *obj)
         stepY *= grow;
         stepH *= grow;
         chainLen *= 13;
-        for (node = (struct SpriteNode *)&obj->nodes, weight = 1; node != NULL;
-             node = node->next, weight += 2)
+        for (node = ACTOR_NODE(obj), weight = 1; node != NULL; node = node->next, weight += 2)
         {
             node->x = startX + DIV(stepX * weight, chainLen);
             node->y = startY + DIV(stepY * weight, chainLen);

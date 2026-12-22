@@ -26,6 +26,7 @@
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "hero/pair_start.h"
+#include "actor/actor_inline.h"
 
 /* Once hero A has no state function (idle), gives an active hero B rate 0x400 and clears its
    active flag, then sends this body on to hero_pair_b_active_slot_anim_next. */
@@ -114,7 +115,6 @@ void hero_b_step_c94a0(struct Actor *body)
     struct Actor *partner;
     s32 step_end;
     s32 step_start;
-    void (*fn)(struct Actor *);
 
     a_body = &gWorld->slots[HERO_SLOT_A]->body;
     b_body = &gWorld->slots[HERO_SLOT_B]->body;
@@ -145,9 +145,7 @@ void hero_b_step_c94a0(struct Actor *body)
             timer_mode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(b_body, TIMING_PENDING);
-            fn = hero_b_anim_start_step2;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_b_anim_start_step2);
             return;
         }
     }
@@ -907,7 +905,6 @@ void hero_b_step_window_cb508(struct Actor *body)
     struct Actor *partner;
     s32 windowStart;
     s32 windowEnd;
-    void (*nextState)(struct Actor *);
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -989,9 +986,7 @@ void hero_b_step_window_cb508(struct Actor *body)
                 tmode > TIMING_MISSED)
             {
                 SET_TIMING_RESULT(body_b, TIMING_PENDING);
-                nextState = hero_pair_prepare_anim;
-                body->state = nextState;
-                nextState(body);
+                enter_state(body, hero_pair_prepare_anim);
                 return;
             }
         }
@@ -1487,7 +1482,6 @@ void hero_pair_b_step_cc7a0(struct Actor *body)
     struct Actor *partner;
     s32 step_start;
     s32 step_full;
-    void (*fn)(struct Actor *);
 
     a_body = &gWorld->slots[HERO_SLOT_A]->body;
     b_body = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1516,9 +1510,7 @@ void hero_pair_b_step_cc7a0(struct Actor *body)
             timer_mode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(b_body, TIMING_PENDING);
-            fn = hero_pair_anim7_b_rate8;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_pair_anim7_b_rate8);
             return;
         }
     }

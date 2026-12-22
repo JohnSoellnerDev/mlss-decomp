@@ -25,6 +25,7 @@
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "hero/pair_start.h"
+#include "actor/actor_inline.h"
 
 /* Starts a bros move with hero_pair_place_then_a_clear. */
 s32 pair_start_pose_then_place(struct Actor *body)
@@ -670,22 +671,14 @@ after_zero:
         {
             if (timing_mode == TIMING_HIT)
             {
-                void (*fn)(struct Actor *);
-
                 SET_TIMING_RESULT(body_a, TIMING_PENDING);
-                fn = hero_b_ready_chain;
-                body->state = fn;
-                fn(body);
+                enter_state(body, hero_b_ready_chain);
                 return;
             }
             if (timing_mode == TIMING_OTHER_BUTTON)
             {
-                void (*fn)(struct Actor *);
-
                 SET_TIMING_RESULT(body_a, TIMING_PENDING);
-                fn = hero_a_snap_to_b_target;
-                body->state = fn;
-                fn(body);
+                enter_state(body, hero_a_snap_to_b_target);
                 return;
             }
         }

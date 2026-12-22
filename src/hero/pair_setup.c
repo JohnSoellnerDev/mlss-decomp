@@ -396,7 +396,7 @@ void start_random_handle(struct Actor *obj)
 void sprite_nodes_fall(struct Actor *actor)
 {
     s32 height;
-    struct SpriteNode *prev = (struct SpriteNode *)actor->node->chain;
+    struct SpriteNode *prev = actor->node->chain;
     struct SpriteNode *particle;
 next:
     particle = prev->next;
@@ -451,7 +451,7 @@ void spawn_fall_particle(struct Actor *obj)
         coin->vy = 0x4C - rand_below(0x99, mt19937_next());
         coin->vz = rand_below(speedBase, mt19937_next());
         coin->vz += 0x280;
-        head = (struct SpriteNode *)obj->child->node->chain;
+        head = obj->child->node->chain;
         coin->next = head->next;
         head->next = coin;
         set_slot_value(0x2C, -1);
@@ -569,7 +569,7 @@ void hero_motion_done(struct Actor *body)
  * clears obj->child and ends this state (state 0). Otherwise waits. */
 void child_release_when_empty(struct Actor *obj)
 {
-    if (*obj->child->node->chain == NULL)
+    if (obj->child->node->chain->next == NULL)
     {
         obj_release(obj->child);
         obj->child = NULL;
@@ -1004,7 +1004,7 @@ void drop_child_when_empty(struct Actor *body)
 {
     struct Actor *child = body->child;
 
-    if (((struct SpriteNode *)child->node->chain)->next == NULL)
+    if ((child->node->chain)->next == NULL)
     {
         obj_release(child);
         body->child = NULL;

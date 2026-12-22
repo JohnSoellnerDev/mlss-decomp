@@ -26,6 +26,7 @@
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "hero/pair_start.h"
+#include "actor/actor_inline.h"
 
 /* Once hero A is idle (state 0), give hero B its default rate and clear its
    active flag if B is on the field, then switch this body to hero B's
@@ -114,7 +115,6 @@ void hero_b_pair_step_1948(struct Actor *body)
     struct Actor *partner;
     s32 step_end;
     s32 step_start;
-    void (*next_state)(struct Actor *);
 
     hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -143,9 +143,7 @@ void hero_b_pair_step_1948(struct Actor *body)
         if (tmode != TIMING_PENDING && step_in_window(hero_b, step_start, step_end) && tmode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(hero_b, TIMING_PENDING);
-            next_state = hero_b_set_step_rate_and_release;
-            body->state = next_state;
-            next_state(body);
+            enter_state(body, hero_b_set_step_rate_and_release);
             return;
         }
     }
@@ -456,7 +454,6 @@ void hero_a_step_c2850(struct Actor *body)
     s32 end;
     s32 zero;
     s32 full;
-    void (*fn)(struct Actor *);
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -542,9 +539,7 @@ after_zero:
         if (tmode != TIMING_PENDING && step_in_window(heroA, zero, full) && tmode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(heroA, TIMING_PENDING);
-            fn = hero_pair_mode_and_ready_anims;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_pair_mode_and_ready_anims);
             return;
         }
     }
@@ -605,7 +600,6 @@ void hero_a_step_window_2fec(struct Actor *body)
     s32 leadStep;
     s32 stepLo;
     s32 height;
-    void (*fn)(struct Actor *);
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -638,9 +632,7 @@ void hero_a_step_window_2fec(struct Actor *body)
             timerMode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(heroA, TIMING_PENDING);
-            fn = hero_a_place_on_partner_offset;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_place_on_partner_offset);
             return;
         }
     }
@@ -848,7 +840,6 @@ void hero_a_walk_to_partner_3cb8(struct Actor *body)
     s32 rate;
     s32 lead10;
     s32 lead8;
-    void (*next_state)(struct Actor *);
 
     hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -882,9 +873,7 @@ void hero_a_walk_to_partner_3cb8(struct Actor *body)
             timer_mode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(hero_a, TIMING_PENDING);
-            next_state = hero_a_jitter_place_near_partner;
-            body->state = next_state;
-            next_state(body);
+            enter_state(body, hero_a_jitter_place_near_partner);
             return;
         }
     }
@@ -1360,7 +1349,6 @@ void hero_a_jitter_step_5ca4(struct Actor *body)
     s32 rate;
     s32 leadStep;
     s32 stepLo;
-    void (*fn)(struct Actor *);
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1392,9 +1380,7 @@ void hero_a_jitter_step_5ca4(struct Actor *body)
             timerMode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(body_a, TIMING_PENDING);
-            fn = hero_a_jitter_link_partner;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_jitter_link_partner);
             return;
         }
     }
@@ -1433,7 +1419,6 @@ void hero_pair_timer_pose_6344(struct Actor *body)
     s32 lo;
     s32 x;
     s32 y;
-    void (*next_state)(struct Actor *);
 
     hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1465,9 +1450,7 @@ void hero_pair_timer_pose_6344(struct Actor *body)
             timer_mode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(hero_a, TIMING_PENDING);
-            next_state = hero_a_jitter_link_partner;
-            body->state = next_state;
-            next_state(body);
+            enter_state(body, hero_a_jitter_link_partner);
             return;
         }
     }
@@ -1765,7 +1748,6 @@ void hero_pair_timer_step_080c7104(struct Actor *body)
     s32 lead20;
     s32 stepLo;
     s32 oldMode;
-    void (*fn)(struct Actor *);
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1846,9 +1828,7 @@ after_zero:
         if (tmode != TIMING_PENDING && step_in_window(heroA, stepStart, stepEnd) && tmode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(heroA, TIMING_PENDING);
-            fn = hero_a_jitter_fx_b_step_start;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_jitter_fx_b_step_start);
             return;
         }
     }
@@ -2025,7 +2005,6 @@ void hero_a_jitter_step_alt_7d58(struct Actor *body)
     s32 rate;
     s32 lead_step;
     s32 step_lo;
-    void (*fn)(struct Actor *);
 
     a_body = &gWorld->slots[HERO_SLOT_A]->body;
     b_body = &gWorld->slots[HERO_SLOT_B]->body;
@@ -2058,9 +2037,7 @@ void hero_a_jitter_step_alt_7d58(struct Actor *body)
             timer_mode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(a_body, TIMING_PENDING);
-            fn = hero_a_jitter_link_partner;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_jitter_link_partner);
             return;
         }
     }
@@ -2093,7 +2070,6 @@ void hero_a_pair_step_83f8(struct Actor *body)
     s32 step_lo;
     s32 fx_x;
     s32 fx_y;
-    void (*fn)(struct Actor *);
 
     a_body = &gWorld->slots[HERO_SLOT_A]->body;
     b_body = &gWorld->slots[HERO_SLOT_B]->body;
@@ -2126,9 +2102,7 @@ void hero_a_pair_step_83f8(struct Actor *body)
             timer_mode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(a_body, TIMING_PENDING);
-            fn = hero_a_jitter_link_partner;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_jitter_link_partner);
             return;
         }
     }

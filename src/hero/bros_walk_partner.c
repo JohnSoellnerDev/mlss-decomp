@@ -28,6 +28,7 @@
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "hero/pair_start.h"
+#include "actor/actor_inline.h"
 
 /* Moves hero A along its motion with hero B carried 0x1E pixels below it. When A arrives: plays
  * sound 0x8E, puts B at A's position, plays action 5 on A and action 3 on B (each if active),
@@ -501,12 +502,8 @@ void hero_pair_follow_step(struct Actor *body)
         if (timerMode != TIMING_PENDING && step_in_window(body_a, nearMark, stepEnd) &&
             timerMode > TIMING_MISSED)
         {
-            void (*fn)(struct Actor *);
-
             SET_TIMING_RESULT(body_a, TIMING_PENDING);
-            fn = hero_a_on_partner;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_on_partner);
             return;
         }
     }

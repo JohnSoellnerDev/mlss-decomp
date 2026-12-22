@@ -21,6 +21,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/pair_start.h"
+#include "actor/actor_inline.h"
 
 /* Starts a bros move with hero_a_go_to_partner. */
 u32 hero_pair_start(struct Actor *body)
@@ -151,7 +152,6 @@ void hero_a_step_with_input(struct Actor *body)
     s32 step_end;
     s32 step_start;
     s32 timer_mode;
-    void (*fn)(struct Actor *);
 
     hero = gWorld->slots[HERO_SLOT_A];
     hero_body = &hero->body;
@@ -186,9 +186,7 @@ after_zero:
         timer_mode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(hero_body, TIMING_PENDING);
-        fn = hero_a_step_once;
-        body->state = fn;
-        fn(body);
+        enter_state(body, hero_a_step_once);
         return;
     }
     if (!hero_body->flags.motion.done)
@@ -571,7 +569,6 @@ void hero_b_step_with_input(struct Actor *body)
     struct Actor *heroBody;
     s32 stepEnd;
     s32 stepStart;
-    void (*fn)(struct Actor *);
 
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
@@ -606,9 +603,7 @@ after_zero:
         if (tmode != TIMING_PENDING && step_in_window(heroBody, stepStart, stepEnd) && tmode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(heroBody, TIMING_PENDING);
-            fn = hero_b_step_once;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_b_step_once);
             return;
         }
     }

@@ -29,6 +29,7 @@
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "hero/pair_start.h"
+#include "actor/actor_inline.h"
 
 /*
  * Once hero A's animation has finished: plays sound 0x2B, puts hero B in action 2 (0x2062), and
@@ -216,15 +217,13 @@ after_zero:
             if (tmode == TIMING_HIT)
             {
                 SET_TIMING_RESULT(a_body, TIMING_PENDING);
-                owner->state = hero_a_place_jump_arc;
-                owner->state(owner);
+                enter_state(owner, hero_a_place_jump_arc);
                 return;
             }
             if (tmode == TIMING_OTHER_BUTTON)
             {
                 SET_TIMING_RESULT(a_body, TIMING_PENDING);
-                owner->state = hero_a_ready_place_mode;
-                owner->state(owner);
+                enter_state(owner, hero_a_ready_place_mode);
                 return;
             }
         }
@@ -834,7 +833,6 @@ void hero_b_step_window_bcd28(struct Actor *body)
     s32 lead_far;
     s32 lead_near;
     s32 step_full;
-    void (*fn)(struct Actor *);
 
     a_body = &gWorld->slots[HERO_SLOT_A]->body;
     b_body = &gWorld->slots[HERO_SLOT_B]->body;
@@ -913,9 +911,7 @@ after_zero:
             timer_mode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(b_body, TIMING_PENDING);
-            fn = hero_b_link_partner_fx_rate;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_b_link_partner_fx_rate);
             return;
         }
     }
@@ -1529,7 +1525,6 @@ void hero_a_timer_step_080be698(struct Actor *body)
     struct Actor *partner;
     s32 end;
     s32 start;
-    void (*fn)(struct Actor *);
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1608,9 +1603,7 @@ after_zero:
         if (timer_mode != TIMING_PENDING && step_in_window(body_a, start, end) && timer_mode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(body_a, TIMING_PENDING);
-            fn = hero_a_effect_link_rate_next;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_effect_link_rate_next);
             return;
         }
     }
@@ -1925,7 +1918,6 @@ void hero_a_step_wait_f5c8(struct Actor *body)
     struct Actor *partner;
     s32 stepEnd;
     s32 stepStart;
-    void (*handler)(struct Actor *);
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -2002,9 +1994,7 @@ after_zero:
             timerMode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(heroA, TIMING_PENDING);
-            handler = link_partner_and_hero_b;
-            body->state = handler;
-            handler(body);
+            enter_state(body, link_partner_and_hero_b);
             return;
         }
     }
@@ -2408,7 +2398,6 @@ void hero_pair_timer_step_06f0(struct Actor *body)
     s32 markB;
     s32 rate;
     s32 lower;
-    void (*fn)(struct Actor *);
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -2441,9 +2430,7 @@ void hero_pair_timer_step_06f0(struct Actor *body)
         if (tmode != TIMING_PENDING && step_in_window(heroA, markA2, markB) && tmode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(heroA, TIMING_PENDING);
-            fn = hero_a_effect_link_rate_next;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_effect_link_rate_next);
             return;
         }
     }

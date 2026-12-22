@@ -24,6 +24,7 @@
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "hero/pair_start.h"
+#include "actor/actor_inline.h"
 
 /* Starts a bros move with hero_pair_place_mirror. */
 s32 hero_pair_start_c(struct Actor *body)
@@ -131,7 +132,6 @@ void hero_a_move_ba294(struct Actor *body)
     struct Actor *partner;
     s32 stepStart;
     s32 stepEnd;
-    void (*nextState)(struct Actor *);
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -160,9 +160,7 @@ void hero_a_move_ba294(struct Actor *body)
             timerMode > TIMING_MISSED)
         {
             SET_TIMING_RESULT(heroA, TIMING_PENDING);
-            nextState = hero_pair_fx_anim_a_b;
-            body->state = nextState;
-            nextState(body);
+            enter_state(body, hero_pair_fx_anim_a_b);
             return;
         }
     }

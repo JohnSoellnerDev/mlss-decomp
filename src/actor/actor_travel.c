@@ -500,7 +500,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
     struct Actor *traveler;
     struct ActorPart *ownerData;
     struct SpriteNode *node;
-    struct SpriteNode **link;
+    struct SpriteNode *link;
     s32 i;
 
     stepLeft = &obj->timer;
@@ -523,14 +523,14 @@ void wait_then_spawn_traveler(struct Actor *obj)
         sprite_node_take_link(traveler);
         traveler->node->layer = gWorld->affine.bits.affineNext--;
 
-        link = &traveler->nodes;
+        link = ACTOR_NODE(traveler);
         for (i = 0; i < 11; i++)
         {
             node = sprite_node_alloc(traveler->posX, traveler->posY, traveler->posZ);
-            *link = node;
-            link = &node->next;
+            link->next = node;
+            link = node;
         }
-        *link = NULL;
+        link->next = NULL;
         traveler->state = travel_then_spawn_home;
 
         ownerData = obj->owner->part;
@@ -625,7 +625,7 @@ void wait_then_spawn_walker(struct Actor *obj)
     struct Actor *walker;
     struct DrawNode *head;
     struct SpriteNode *node;
-    struct SpriteNode **link;
+    struct SpriteNode *link;
     struct ActorPart *firstData;
     struct ActorPart *secondData;
     struct ActorPart *ownerData;
@@ -652,21 +652,21 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker->mode.bits.side = SIDE_OUT;
         walker->owner = obj->owner;
         pass_work(walker, obj);
-        link = &walker->nodes;
+        link = ACTOR_NODE(walker);
         head = sprite_node_take();
         walker->node = head;
         head->sprite = walker->sprite;
         head->chain = link;
         head->layer = gWorld->affine.bits.affineNext--;
 
-        link = &walker->nodes;
+        link = ACTOR_NODE(walker);
         for (i = 0; i < 11; i++)
         {
             node = sprite_node_alloc(walker->posX, walker->posY, walker->posZ);
-            *link = node;
-            link = &node->next;
+            link->next = node;
+            link = node;
         }
-        *link = NULL;
+        link->next = NULL;
         walker->state = walk_then_spawn_home;
 
         firstData = obj->owner->part;

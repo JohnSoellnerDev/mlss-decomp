@@ -315,7 +315,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         node = sprite_node_take();
         head->node = node;
         node->sprite = head->sprite;
-        node->chain = &head->nodes;
+        node->chain = ACTOR_NODE(head);
         for (i = 0; i < 11; i++)
         {
             tail->next = sprite_node_alloc(head->posX, head->posY, head->posZ);

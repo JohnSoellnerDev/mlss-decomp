@@ -615,7 +615,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     struct Actor *child;
     struct Actor *tail;
     struct DrawNode *node;
-    struct SpriteNode **chainLink;
+    struct SpriteNode *chainLink;
     struct SpriteNode *nextLink;
     s32 i;
 
@@ -655,7 +655,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     tail->owner = child;
     tail->drawGroup = obj->drawGroup;
     tail->state = obj_fan_out_children;
-    chainLink = &tail->nodes;
+    chainLink = ACTOR_NODE(tail);
     node = sprite_node_take();
     tail->node = node;
     node->sprite = tail->sprite;
@@ -663,10 +663,10 @@ void obj_spawn_pair_child(struct Actor *obj)
     for (i = 0; i < 5; i++)
     {
         nextLink = sprite_node_alloc(tail->posX, tail->posY, tail->posZ);
-        *chainLink = nextLink;
-        chainLink = &nextLink->next;
+        chainLink->next = nextLink;
+        chainLink = nextLink;
     }
-    *chainLink = NULL;
+    chainLink->next = NULL;
     tail->u.dx = tail->baseX / 0x100;
     tail->dy = tail->baseY / 0x100;
     tail->dh = tail->baseZ / 0x100;

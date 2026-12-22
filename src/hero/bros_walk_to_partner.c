@@ -23,6 +23,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/pair_start.h"
+#include "actor/actor_inline.h"
 
 /* An orbiting body keeps its angle in targetX (8.8 fixed point, 256 = a full turn), its angular
    speed in targetY and its radius in targetZ. */
@@ -211,12 +212,8 @@ after:
 
         if (tmode != 0 && step_in_window(a, end, hi) && tmode > 1)
         {
-            void (*fn)(struct Actor *);
-
             a->u.dx &= 0xFFF;
-            fn = hero_a_link_when_ready;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_a_link_when_ready);
             return;
         }
     }
@@ -824,12 +821,8 @@ after:
 
         if (tmode != 0 && step_in_window(heroBody, mid, hi) && tmode > 1)
         {
-            void (*fn)(struct Actor *);
-
             heroBody->u.dx &= 0xFFF;
-            fn = hero_b_link_when_ready;
-            body->state = fn;
-            fn(body);
+            enter_state(body, hero_b_link_when_ready);
             return;
         }
     }

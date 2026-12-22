@@ -34,6 +34,7 @@
 #include "struct/obj_list_head.h"
 #include "struct/task_node.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 /* AnimObj.bits: the battle statuses a figure has, set by the anim_* functions anim_dispatch picks. */
 enum AnimStatusBits
@@ -1157,8 +1158,7 @@ void state_figure_wait(struct TaskNode *owner)
     }
     else
     {
-        owner->fn = state_figure_begin;
-        owner->fn(owner);
+        enter_task_state(owner, state_figure_begin);
     }
 }
 

@@ -72,7 +72,7 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
         orbit->work.circle.radius = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
-        orbit->node->chain = &orbit->nodes;
+        orbit->node->chain = ACTOR_NODE(orbit);
         orbit->attack = body->attack;
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
@@ -113,7 +113,7 @@ void orbit_nodes_a(struct Actor *body)
     body->u.dx += 0xC;
     body->work.circle.radius += body->u.dx;
     radius = body->work.circle.radius / 0x100;
-    node = (struct SpriteNode *)&body->nodes;
+    node = ACTOR_NODE(body);
     prev = node;
     i = 0;
     while (node != NULL)
@@ -230,7 +230,7 @@ void focus_follow_spawn_orbit_child_b(struct Actor *body)
         orbit->work.circle.radius = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
-        orbit->node->chain = &orbit->nodes;
+        orbit->node->chain = ACTOR_NODE(orbit);
         orbit->attack = body->attack;
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
@@ -263,7 +263,7 @@ void orbit_nodes_b(struct Actor *body)
     body->u.dx += 0x19;
     body->work.circle.radius += body->u.dx;
     radius = body->work.circle.radius / 0x100;
-    node = (struct SpriteNode *)&body->nodes;
+    node = ACTOR_NODE(body);
     prev = node;
     i = 0;
     while (node != NULL)
@@ -375,7 +375,7 @@ void focus_follow_spawn_orbit_child_c(struct Actor *body)
         orbit->work.circle.radius = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
-        orbit->node->chain = &orbit->nodes;
+        orbit->node->chain = ACTOR_NODE(orbit);
         orbit->attack = body->attack;
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
@@ -408,7 +408,7 @@ void orbit_nodes_c(struct Actor *body)
     body->u.dx += 0x19;
     body->work.circle.radius += body->u.dx;
     radius = body->work.circle.radius / 0x100;
-    node = (struct SpriteNode *)&body->nodes;
+    node = ACTOR_NODE(body);
     prev = node;
     i = 0;
     while (node != NULL)
@@ -868,7 +868,7 @@ void trail_follow_partner(struct Actor *body)
     body->u.dx += 0x14;
     body->work.circle.radius += body->u.dx;
     radius = body->work.circle.radius / 0x100;
-    node = (struct SpriteNode *)&body->nodes;
+    node = ACTOR_NODE(body);
     prev = node;
     i = 0;
     while (node != NULL)

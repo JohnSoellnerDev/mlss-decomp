@@ -59,11 +59,11 @@ void obj_spawn_part_chain(struct Actor *obj)
         chainObj->state = obj_layout_node_chain;
         chainObj->showFlags.bits.shadow = 0;
         /* obj->nodes is the list head: treat its address as a node whose next is the head */
-        tail = (struct SpriteNode *)&chainObj->nodes;
+        tail = ACTOR_NODE(chainObj);
         take = sprite_node_take();
         chainObj->node = take;
         take->sprite = chainObj->sprite;
-        take->chain = &tail->next;
+        take->chain = tail;
         for (i = 0; i < 5; i++)
         {
             node = sprite_node_alloc(chainObj->posX, chainObj->posY, chainObj->posZ);
@@ -94,7 +94,7 @@ void obj_layout_node_chain(struct Actor *obj)
     s32 accZ;
 
     part = obj->part;
-    node = (struct SpriteNode *)&part->body.nodes;
+    node = ACTOR_NODE(&part->body);
     anchor = (struct LayoutOffsets *)((u8 *)part->body.child + 0xC);
     baseX = node->x - 0xE00;
     targetY = node->y;
@@ -104,7 +104,7 @@ void obj_layout_node_chain(struct Actor *obj)
     targetY += 0x100;
     stepY = anchor->unk8 - targetY;
     stepZ = anchor->unkC - baseZ;
-    node = (struct SpriteNode *)&obj->nodes;
+    node = ACTOR_NODE(obj);
     if (node != NULL)
     {
         accZ = stepZ;

@@ -343,7 +343,7 @@ void float_parts_spawn_part_child(struct Actor *body)
         child->work.circle.radius = 0;
         child->node = sprite_node_take();
         child->node->sprite = child->sprite;
-        child->node->chain = &child->nodes;
+        child->node->chain = ACTOR_NODE(child);
         child->attack = body->attack;
         child->owner = body->owner;
         child->targetX = child->posX;
@@ -390,7 +390,7 @@ void orbit_parts_falling(struct Actor *body)
     body->u.dx += 0x23;
     body->work.circle.radius += body->u.dx;
     height_px = body->work.circle.radius / 0x100;
-    part = (struct SpriteNode *)&body->nodes;
+    part = ACTOR_NODE(body);
     prev = part;
     on_screen = 0;
     part_index = 0;
@@ -489,7 +489,7 @@ void spawn_small_child(struct Actor *body)
         orbit->work.circle.radius = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
-        orbit->node->chain = &orbit->nodes;
+        orbit->node->chain = ACTOR_NODE(orbit);
         orbit->attack = body->attack;
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
@@ -526,7 +526,7 @@ void orbit_parts_gentle(struct Actor *body)
     body->u.dx += 5;
     body->work.circle.radius += body->u.dx;
     height_px = body->work.circle.radius / 0x100;
-    node = (struct SpriteNode *)&body->nodes;
+    node = ACTOR_NODE(body);
     prev = node;
     on_screen = 0;
     part_index = 0;

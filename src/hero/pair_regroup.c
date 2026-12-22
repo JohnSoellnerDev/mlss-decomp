@@ -26,6 +26,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
+#include "actor/actor_inline.h"
 
 // World.flags: slow everything down while a timed press is due.
 #define WORLD_SLOW_TIMING 8
@@ -113,7 +114,6 @@ void hero_b_step_end_d354(struct Actor *body)
     s32 rate;
     s32 promptStart;
     s32 windowStart;
-    void (*next)(struct Actor *);
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -197,9 +197,7 @@ judged:
         if (result != TIMING_PENDING && step_in_window(body_b, landing, windowEnd) && result > TIMING_MISSED)
         {
             SET_TIMING_RESULT(body_b, TIMING_PENDING);
-            next = pair_regroup;
-            body->state = next;
-            next(body);
+            enter_state(body, pair_regroup);
             return;
         }
     }

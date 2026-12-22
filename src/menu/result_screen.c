@@ -51,6 +51,7 @@
 #include "struct/bro_stats.h"
 #include "menu/menu_objects.h"
 #include "struct/party.h"
+#include "actor/actor_inline.h"
 
 /* sprite resources of the heroes' figures (SPRITE_MARIO + 3, SPRITE_LUIGI + 3) */
 #define MARIO_FIG_SPRITE 0x2003
@@ -898,8 +899,7 @@ void task_countdown_digits(struct TaskNode *obj)
         else
         {
             obj->timer = 0xC0;
-            obj->fn = state_digits_slide;
-            obj->fn(obj);
+            enter_task_state(obj, state_digits_slide);
         }
     }
 }
@@ -924,8 +924,7 @@ void state_digits_slide(struct TaskNode *obj)
             obj->x += 4;
         }
         obj->timer = 0;
-        obj->fn = draw_obj_at_xy;
-        obj->fn(obj);
+        enter_task_state(obj, draw_obj_at_xy);
     }
     else
     {
@@ -2065,7 +2064,7 @@ void state_build_hero_sprites(struct TaskNode *owner)
     orbitLink = sprite_node_take();
     orbit->node = orbitLink;
     orbitLink->sprite = orbit->sprite;
-    orbitLink->chain = &orbit->nodes;
+    orbitLink->chain = ACTOR_NODE(orbit);
     for (i = 1; i < 12; i++)
     {
         angle = UDIV(i << 8, 0xC);
@@ -2488,8 +2487,7 @@ void state_marker_reset(struct TaskNode *owner)
         sprite_set_action(&gWorld->slots[gWorld->brosCount + HERO_SLOT_A]->body, gWorld->brosCount ? 1 : 4,
                           gWorld->brosCount ? 0x204E : 0x2001, 0);
         owner->timer = 0x10;
-        owner->fn = state_marker_place_hero;
-        owner->fn(owner);
+        enter_task_state(owner, state_marker_place_hero);
     }
 }
 
@@ -2598,8 +2596,7 @@ void state_marker_text_place(struct TaskNode *owner)
         marker->flags.bits.mode = 1;
         set_slot_value(0x155, keep);
         owner->timer = 0x40;
-        owner->fn = state_marker_reset_then_anim;
-        owner->fn(owner);
+        enter_task_state(owner, state_marker_reset_then_anim);
     }
 }
 
@@ -3021,8 +3018,7 @@ void state_hero_sprite_check(struct TaskNode *owner)
     if (hero->body.sprite->flags.bits.animDone)
     {
         owner->timer = 8;
-        owner->fn = state_heroes_anim_stop;
-        owner->fn(owner);
+        enter_task_state(owner, state_heroes_anim_stop);
     }
 }
 
@@ -3041,8 +3037,7 @@ void state_hero_anim_then_notify(struct TaskNode *owner)
     {
         sprite_set_action(&gWorld->slots[gWorld->soloCount + HERO_SLOT_A]->body, 2, 0, 0);
         owner->timer = 0x20;
-        owner->fn = state_marker_gfx_place;
-        owner->fn(owner);
+        enter_task_state(owner, state_marker_gfx_place);
         set_slot_value(gWorld->soloCount ? 0x103 : 0xF3, -1);
     }
 }
@@ -3061,8 +3056,7 @@ void state_marker_reset_then_anim(struct TaskNode *owner)
     {
         obj_detach_active(owner->obj);
         owner->timer = 0x20;
-        owner->fn = state_hero_anim_then_notify;
-        owner->fn(owner);
+        enter_task_state(owner, state_hero_anim_then_notify);
     }
 }
 
@@ -3080,8 +3074,7 @@ void state_marker_reset_then_text(struct TaskNode *owner)
     {
         obj_detach_active(owner->obj);
         owner->timer = 0x10;
-        owner->fn = state_marker_text_place;
-        owner->fn(owner);
+        enter_task_state(owner, state_marker_text_place);
     }
 }
 
@@ -3099,8 +3092,7 @@ void state_queue_texts(struct TaskNode *owner)
     alloc_code_entry(0x2067);
     alloc_code_entry(gWorld->brosCount ? 0x204E : 0x2001);
     owner->timer = 4;
-    owner->fn = state_marker_show;
-    owner->fn(owner);
+    enter_task_state(owner, state_marker_show);
 }
 
 /* Adds one symbol 0x200 to the player. A random roll out of 100 picks its rarity: kind 1 for most rolls,
@@ -3511,8 +3503,7 @@ void state_fig_active_call(struct TaskNode *owner)
     fig = gWorld->fig[figIndex];
     if (fig->body.sprite->flags.bits.animDone)
     {
-        owner->fn = state_camera;
-        owner->fn(owner);
+        enter_task_state(owner, state_camera);
     }
 }
 

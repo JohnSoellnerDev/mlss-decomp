@@ -276,6 +276,28 @@ void obj_settle_step_land_slot69(struct Actor *obj)
     on_arrive(obj);
 }
 
+/* Lets `ghost` show the object's current frame where the object is; fx_task_tick_release frees it after 10
+ * frames. */
+static inline void show_afterimage(struct Actor *obj, struct Sprite *ghost)
+{
+    struct TaskNode *task;
+
+    obj_load_record(ghost, 0, -1, NULL, 0);
+    sprite_update_cd0(ghost);
+    obj_load_record(ghost, 0, obj->sprite->frame, NULL, 0);
+    ghost->x = obj->sprite->x;
+    ghost->y = obj->sprite->y;
+    ghost->depth = obj->sprite->depth;
+    ghost->flags.bits.hold = 1;
+    ghost->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
+    ghost->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
+    ghost->priority.bits.prio2 = obj->sprite->priority.bits.prio2;
+    ghost->priority.bits.prio3 = obj->sprite->priority.bits.prio3;
+    task = task_create_list_4c(fx_task_tick_release, ghost);
+    task->timer = 0;
+    task->step = 0;
+}
+
 /* Falling state set by obj_begin_fall_to_owner: adds dhStep to the height offset and places obj at
    its base point plus the offsets, leaving an afterimage every third frame (a copy of its sprite,
    effect 0x417E, that fx_task_tick_release frees after 10 frames). Once it is no longer rising and
@@ -286,7 +308,7 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
     s32 zero = 0;
     s16 *dy = &obj->dy;
     register s16 *dh asm("r4") = &obj->dh;
-    void *ghost;
+    struct Sprite *ghost;
     struct TaskNode *task;
 
     *dh += obj->dhStep;
@@ -305,14 +327,14 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
         obj_load_record(ghost, 0, -1, NULL, zero);
         sprite_update_cd0(ghost);
         obj_load_record(ghost, 0, obj->sprite->frame, NULL, zero);
-        ((struct FxRec *)ghost)->unk0 = obj->sprite->x;
-        ((struct FxRec *)ghost)->unk2 = obj->sprite->y;
-        ((struct FxRec *)ghost)->unkE = obj->sprite->depth;
-        ((struct FxBit12 *)ghost)->bit4 = 1;
-        ((struct FxBits1F *)ghost)->a = obj->sprite->priority.bits.prio0;
-        ((struct FxBits1F *)ghost)->b = obj->sprite->priority.bits.prio1;
-        ((struct FxBits1F *)ghost)->c = obj->sprite->priority.bits.prio2;
-        ((struct FxBits1F *)ghost)->d = obj->sprite->priority.bits.prio3;
+        ghost->x = obj->sprite->x;
+        ghost->y = obj->sprite->y;
+        ghost->depth = obj->sprite->depth;
+        ghost->flags.bits.hold = 1;
+        ghost->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
+        ghost->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
+        ghost->priority.bits.prio2 = obj->sprite->priority.bits.prio2;
+        ghost->priority.bits.prio3 = obj->sprite->priority.bits.prio3;
         task = task_create_list_4c(fx_task_tick_release, ghost);
         task->timer = zero;
         task->step = zero;
@@ -339,8 +361,6 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
     s32 screenX;
     s32 screenY;
     s32 screenH;
-    void *ghost;
-    struct TaskNode *task;
 
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
@@ -356,23 +376,7 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
     else
     {
         obj->timer = 2;
-        // Afterimage: a sprite showing the object's current frame where the object is.
-        ghost = create_obj_de4(0, 0x417E, 1, -1, -1, -1, -1);
-        obj_load_record(ghost, 0, -1, NULL, 0);
-        sprite_update_cd0(ghost);
-        obj_load_record(ghost, 0, obj->sprite->frame, NULL, 0);
-        ((struct FxRec *)ghost)->unk0 = obj->sprite->x;
-        ((struct FxRec *)ghost)->unk2 = obj->sprite->y;
-        ((struct FxRec *)ghost)->unkE = obj->sprite->depth;
-        ((struct FxBit12 *)ghost)->bit4 = 1;
-        ((struct FxBits1F *)ghost)->a = obj->sprite->priority.bits.prio0;
-        ((struct FxBits1F *)ghost)->b = obj->sprite->priority.bits.prio1;
-        ((struct FxBits1F *)ghost)->c = obj->sprite->priority.bits.prio2;
-        ((struct FxBits1F *)ghost)->d = obj->sprite->priority.bits.prio3;
-        // fx_task_tick_release frees it after 10 frames.
-        task = task_create_list_4c(fx_task_tick_release, ghost);
-        task->timer = 0;
-        task->step = 0;
+        show_afterimage(obj, create_obj_de4(0, 0x417E, 1, -1, -1, -1, -1));
     }
     if (screenX < -0x10 || screenY > 0x110)
     {
@@ -407,7 +411,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     node = sprite_node_take();
     trail->node = node;
     node->sprite = trail->sprite;
-    node->chain = &trail->nodes;
+    node->chain = ACTOR_NODE(trail);
     trail->life = 20;
     trail->timer = 1;
     trail->work.vars[3] = 5;
@@ -448,7 +452,7 @@ void obj_child_trail_update(struct Actor *obj)
     obj->posY += (obj->u.dx * obj->targetY) / 0x4000;
     obj->posZ = obj->posZ * 240 / 256;
     child = obj->child;
-    for (node = (struct SpriteNode *)child->node->chain; node != NULL; node = node->next)
+    for (node = child->node->chain; node != NULL; node = node->next)
     {
         if (node->life > 0)
         {
@@ -483,7 +487,7 @@ void obj_child_trail_update(struct Actor *obj)
     {
         child->timer--;
         head = child->nodes;
-        *(struct SpriteNode *)&child->nodes = *head;
+        *ACTOR_NODE(child) = *head;
         sprite_node_release(head);
     }
     if (child->life == 0)

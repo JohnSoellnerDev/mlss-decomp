@@ -41,7 +41,7 @@ void build_part_chain(struct Actor *body)
     struct Actor *part;
     struct DrawNode *chainHead;
     struct SpriteNode *node;
-    struct SpriteNode **link;
+    struct SpriteNode *link;
     s32 i;
 
     if (body->sprite->flags.bits.animDone)
@@ -59,7 +59,7 @@ void build_part_chain(struct Actor *body)
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
         obj_list_push_default(part);
-        link = &part->nodes;
+        link = ACTOR_NODE(part);
         chainHead = sprite_node_take();
         part->node = chainHead;
         chainHead->sprite = part->sprite;
@@ -67,8 +67,8 @@ void build_part_chain(struct Actor *body)
         for (i = 0; i < 8; i++)
         {
             node = sprite_node_alloc(part->posX, part->posY, part->posZ);
-            *link = node;
-            link = &node->next;
+            link->next = node;
+            link = node;
         }
         node->next = NULL;
         part->state = place_chain_nodes;
@@ -390,7 +390,7 @@ void place_chain_nodes(struct Actor *body)
     s32 step;
     register s32 i asm("r5");
 
-    node = (struct SpriteNode *)&body->nodes;
+    node = ACTOR_NODE(body);
     owner = &body->part->body;
     other = owner->child;
     other->vx += 6;
@@ -496,11 +496,11 @@ void build_twin_part_chain(struct Actor *body)
         sprite = trail->sprite;
         sprite->scaleY = 4;
         sprite->scaleX = 4;
-        node = (struct SpriteNode *)&trail->nodes;
+        node = ACTOR_NODE(trail);
         list = sprite_node_take();
         trail->node = list;
         list->sprite = trail->sprite;
-        list->chain = &trail->nodes;
+        list->chain = ACTOR_NODE(trail);
         for (i = 1; i < 20; i++)
         {
             /* flag every node whose index is not a multiple of 10 (% through the IWRAM routine) */
@@ -754,7 +754,7 @@ void place_members_on_orbit(struct Actor *body)
 
     leader = body->part->body.child;
     n = 0;
-    node = (struct SpriteNode *)&body->child->nodes;
+    node = ACTOR_NODE(body->child);
     while (node != NULL)
     {
         /* n % 5 */

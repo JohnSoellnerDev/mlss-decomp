@@ -6,7 +6,6 @@
 #include "struct/field_obj.h"
 #include "struct/field_bits24.h"
 #include "struct/sprite.h"
-#include "struct/flags216_bits.h"
 #include "struct/oam_node.h"
 #include "struct/contact_bits.h"
 #include "structs.h"
