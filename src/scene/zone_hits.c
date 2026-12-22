@@ -8,6 +8,35 @@
 #include "struct/room.h"
 #include "globals.h"
 
+/* Finds the map object a watch's box belongs to: entry box->entry of the room, or for a negative one the
+ * hero that is active (the leader when useLeader is set). Leaves the function with 0 when none is. */
+#define FIND_BOX_TARGET(target, room, watch, box)          \
+    {                                                      \
+        u8 active;                                         \
+        s32 index;                                         \
+                                                           \
+        if (box->entry < 0)                                \
+        {                                                  \
+            if (!watch->useLeader)                         \
+            {                                              \
+                if (find_active_entry(room, &active) == 0) \
+                    return 0;                              \
+            }                                              \
+            else                                           \
+            {                                              \
+                u32 leader = room->leader;                 \
+                                                           \
+                active = leader;                           \
+            }                                              \
+            index = active;                                \
+        }                                                  \
+        else                                               \
+        {                                                  \
+            index = box->entry;                            \
+        }                                                  \
+        target = *(room->entries + index);                 \
+    }
+
 // Tests whether obj is inside the slot's zone box, then whether it overlaps the oriented
 // box against the list entry the slot points at. A negative index means the list's active
 // entry: the lead entry when useLeader is set, else find_active_entry's pick.
@@ -15,37 +44,12 @@ u8 zone_hit_sub_full(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
-    u8 activeIdx;
-    s32 index;
     struct FieldObj *entry;
 
     if (point_in_box(box->box, obj, 0x7FFF, 0) == 0)
-    {
         return 0;
-    }
     box = &watch->boxes[1];
-    if (box->entry < 0)
-    {
-        if (!watch->useLeader)
-        {
-            if (find_active_entry(room, &activeIdx) == 0)
-            {
-                return 0;
-            }
-        }
-        else
-        {
-            u32 leadIdx = room->leader;
-
-            activeIdx = leadIdx;
-        }
-        index = activeIdx;
-    }
-    else
-    {
-        index = box->entry;
-    }
-    entry = *(room->entries + index);
+    FIND_BOX_TARGET(entry, room, watch, box);
     return boxes_overlap_oriented(box->box, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
 }
 
@@ -57,37 +61,12 @@ u8 zone_hit_sub_offsets(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
-    u8 partIndex;
-    s32 index;
     struct FieldObj *entry;
 
     if (point_in_box(box->box, obj, 0x7FFF, 0) == 0)
-    {
         return 0;
-    }
     box = &watch->boxes[1];
-    if (box->entry < 0)
-    {
-        if (!watch->useLeader)
-        {
-            if (find_active_entry(room, &partIndex) == 0)
-            {
-                return 0;
-            }
-        }
-        else
-        {
-            u32 sel = room->leader;
-
-            partIndex = sel;
-        }
-        index = partIndex;
-    }
-    else
-    {
-        index = box->entry;
-    }
-    entry = *(room->entries + index);
+    FIND_BOX_TARGET(entry, room, watch, box);
     return boxes_overlap_oriented(box->box, obj, entry, box->box[4], box->box[5]) & 0xFF;
 }
 
@@ -139,36 +118,11 @@ u8 zone_hit_box_offsets(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *slotObj = watch->obj;
-    u8 activeIdx;
-    s32 entryIdx;
     struct FieldObj *target;
 
-    if (box->entry < 0)
-    {
-        if (!watch->useLeader)
-        {
-            if (find_active_entry(room, &activeIdx) == 0)
-            {
-                return 0;
-            }
-        }
-        else
-        {
-            u32 activeSel = room->leader;
-
-            activeIdx = activeSel;
-        }
-        entryIdx = activeIdx;
-    }
-    else
-    {
-        entryIdx = box->entry;
-    }
-    target = *(room->entries + entryIdx);
+    FIND_BOX_TARGET(target, room, watch, box);
     if (point_in_box(box->box, target, 0x7FFF, 0) == 0)
-    {
         return 0;
-    }
     box++;
     return boxes_overlap_oriented(box->box, slotObj, target, box->box[4], box->box[5]) & 0xFF;
 }
@@ -180,93 +134,51 @@ u32 zone_facing_entry(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
-    u8 found;
-    s32 index;
     struct FieldObj *member;
     u16 angle;
     u32 octant;
     u32 dir;
-    u8 bits;
-    s32 low;
 
-    if (box->entry < 0)
-    {
-        if (!watch->useLeader)
-        {
-            if (find_active_entry(room, &found) == 0)
-            {
-                return 0;
-            }
-        }
-        else
-        {
-            u32 sel = room->leader;
-
-            found = sel;
-        }
-        index = found;
-    }
-    else
-    {
-        index = box->entry;
-    }
-    member = *(room->entries + index);
+    FIND_BOX_TARGET(member, room, watch, box);
     angle = angle_of_vector16(obj->posX - member->posX, obj->posY - member->posY);
-    octant = ((u32)angle << 16) >> 29;
+    octant = angle >> 13;
     switch (octant)
     {
     case 0: /* facing 7, 0 or 1 */
-        dir = member->dir - 2;
-        goto above4;
+        dir = member->dir;
+        if (dir < 2 || dir > 6)
+            return 1;
+        break;
     case 1: /* facing 0-2 */
-        dir = member->dir;
-        goto atmost2;
+        if (member->dir <= 2)
+            return 1;
+        break;
     case 2: /* facing 1-3 */
-        bits = FIELD_OBJ_BYTE(member, 0x24);
-        low = 7;
-        low &= bits;
-        if (low == 0 || (((u32)bits << 29) >> 29) > 3)
-        {
-            return 0;
-        }
-    ok:
-        return 1;
+        if (member->dir != 0 && member->dir <= 3)
+            return 1;
+        break;
     case 3: /* facing 2-4 */
-        dir = member->dir - 2;
-        goto atmost2;
-    case 4: /* facing 3-5 */
-        dir = member->dir - 3;
-        goto atmost2;
-    case 5: /* facing 4-6 */
-        dir = member->dir - 4;
-    atmost2:
-        if (dir > 2)
-        {
-            break;
-        }
-        goto ok;
-    case 6: /* facing 5-7 */
         dir = member->dir;
-    above4:
-        if (dir <= 4)
-        {
-            break;
-        }
-        goto ok;
+        if (dir >= 2 && dir <= 4)
+            return 1;
+        break;
+    case 4: /* facing 3-5 */
+        dir = member->dir;
+        if (dir >= 3 && dir <= 5)
+            return 1;
+        break;
+    case 5: /* facing 4-6 */
+        dir = member->dir;
+        if (dir >= 4 && dir <= 6)
+            return 1;
+        break;
+    case 6: /* facing 5-7 */
+        if (member->dir >= 5)
+            return 1;
+        break;
     case 7: /* facing 6, 7 or 0 */
-        bits = FIELD_OBJ_BYTE(member, 0x24);
-        if ((((u32)bits << 29) >> 29) > 5)
-        {
-            goto ok;
-        }
-        low = 7;
-        low &= bits;
-        if (low == 0)
-        {
-            goto ok;
-        }
-        return 0;
-    default:
+        if (member->dir >= 6 || member->dir == 0)
+            return 1;
         break;
     }
     return 0;
@@ -464,32 +376,9 @@ u8 zone_oriented_offsets(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *slotObj = watch->obj;
-    u8 activeIdx;
-    s32 index;
     struct FieldObj *entry;
 
-    if (box->entry < 0)
-    {
-        if (!watch->useLeader)
-        {
-            if (find_active_entry(room, &activeIdx) == 0)
-            {
-                return 0;
-            }
-        }
-        else
-        {
-            u32 leadIdx = room->leader;
-
-            activeIdx = leadIdx;
-        }
-        index = activeIdx;
-    }
-    else
-    {
-        index = box->entry;
-    }
-    entry = *(room->entries + index);
+    FIND_BOX_TARGET(entry, room, watch, box);
     return boxes_overlap_oriented(box->box, slotObj, entry, box->box[4], box->box[5]) & 0xFF;
 }
 
@@ -500,32 +389,9 @@ u8 zone_oriented_full(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
-    u8 found;
-    s32 index;
     struct FieldObj *entry;
 
-    if (box->entry < 0)
-    {
-        if (!watch->useLeader)
-        {
-            if (find_active_entry(room, &found) == 0)
-            {
-                return 0;
-            }
-        }
-        else
-        {
-            u32 lead = room->leader;
-
-            found = lead;
-        }
-        index = found;
-    }
-    else
-    {
-        index = box->entry;
-    }
-    entry = *(room->entries + index);
+    FIND_BOX_TARGET(entry, room, watch, box);
     return boxes_overlap_oriented(box->box, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
 }
 
@@ -536,32 +402,9 @@ u8 zone_overlap_offsets(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
-    u8 activeIdx;
-    s32 entryIdx;
     struct FieldObj *entry;
 
-    if (box->entry < 0)
-    {
-        if (!watch->useLeader)
-        {
-            if (find_active_entry(room, &activeIdx) == 0)
-            {
-                return 0;
-            }
-        }
-        else
-        {
-            u32 leadIdx = room->leader;
-
-            activeIdx = leadIdx;
-        }
-        entryIdx = activeIdx;
-    }
-    else
-    {
-        entryIdx = box->entry;
-    }
-    entry = *(room->entries + entryIdx);
+    FIND_BOX_TARGET(entry, room, watch, box);
     return boxes_overlap(box->box, obj, entry, box->box[4], box->box[5]) & 0xFF;
 }
 
@@ -572,32 +415,9 @@ u8 zone_overlap_full(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
-    u8 found;
-    s32 index;
     struct FieldObj *entry;
 
-    if (box->entry < 0)
-    {
-        if (!watch->useLeader)
-        {
-            if (find_active_entry(room, &found) == 0)
-            {
-                return 0;
-            }
-        }
-        else
-        {
-            u32 sel = room->leader;
-
-            found = sel;
-        }
-        index = found;
-    }
-    else
-    {
-        index = box->entry;
-    }
-    entry = *(room->entries + index);
+    FIND_BOX_TARGET(entry, room, watch, box);
     return boxes_overlap(box->box, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
 }
 
@@ -607,32 +427,9 @@ u8 zone_overlap_full(struct Room *room, struct ScriptWatch *watch)
 u8 zone_point_offsets(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
-    u8 found;
-    s32 index;
     struct FieldObj *entry;
 
-    if (box->entry < 0)
-    {
-        if (!watch->useLeader)
-        {
-            if (find_active_entry(room, &found) == 0)
-            {
-                return 0;
-            }
-        }
-        else
-        {
-            u32 sel = room->leader;
-
-            found = sel;
-        }
-        index = found;
-    }
-    else
-    {
-        index = box->entry;
-    }
-    entry = *(room->entries + index);
+    FIND_BOX_TARGET(entry, room, watch, box);
     return point_in_box(box->box, entry, box->box[4], box->box[5]) & 0xFF;
 }
 
@@ -642,32 +439,9 @@ u8 zone_point_offsets(struct Room *room, struct ScriptWatch *watch)
 u8 zone_point_full(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
-    u8 activeIdx;
-    s32 entryIdx;
     struct FieldObj *obj;
 
-    if (box->entry < 0)
-    {
-        if (!watch->useLeader)
-        {
-            if (find_active_entry(room, &activeIdx) == 0)
-            {
-                return 0;
-            }
-        }
-        else
-        {
-            u32 leadIdx = room->leader;
-
-            activeIdx = leadIdx;
-        }
-        entryIdx = activeIdx;
-    }
-    else
-    {
-        entryIdx = box->entry;
-    }
-    obj = *(room->entries + entryIdx);
+    FIND_BOX_TARGET(obj, room, watch, box);
     return point_in_box(box->box, obj, 0x7FFF, 0) & 0xFF;
 }
 
