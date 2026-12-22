@@ -6,7 +6,7 @@
 /* One sprite slot of the owner's aux slot table (claim_table_slot, update_slot_bounds). */
 struct SlotEntry
 {
-    struct SlotSprite *obj;
+    struct Sprite *obj;
     u16 baseX; /* screen position the script asked for */
     u16 baseY;
     u16 offsetX; /* added to it: the followed entity's position, or 0 */

@@ -473,7 +473,7 @@ void enemy_axis_limit_step(struct Room *parent, struct FieldObj *obj, u32 *slot)
 void enemy_hop_phase(struct Room *parent, struct FieldObj *obj, u32 *slot)
 {
     u8 *rec;
-    struct Cell *sprite;
+    struct Sprite *sprite;
     StateFn next;
     s32 dz;
 
@@ -486,8 +486,8 @@ void enemy_hop_phase(struct Room *parent, struct FieldObj *obj, u32 *slot)
         {
             /* mode bits 0-2 = 1, animation end mode = 1 (hold the last frame) */
             obj->flags.bits.state = 1;
-            sprite = (struct Cell *)obj->sprite;
-            *&sprite->unk12 = (*(s8 *)&sprite->unk12 & -7) | 2;
+            sprite = (struct Sprite *)obj->sprite;
+            *&sprite->flags.byte = (*(s8 *)&sprite->flags.byte & -7) | 2;
             obj_load_record(obj->sprite, 2, -1, NULL, 0);
             sprite_step_e6a0(obj->sprite);
             obj->sprite->animSpeed = rec[obj->ai.index + 0x4C];
@@ -568,13 +568,13 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
  * goes to state 4 (the hop toward subA). */
 void enemy_land_wait_sprite(struct Room *parent, struct FieldObj *obj)
 {
-    struct Cell *cell = (struct Cell *)obj->sprite;
+    struct Sprite *cell = (struct Sprite *)obj->sprite;
     s8 *clearFlags;
     u8 *setFlags;
 
     if (obj->ai.timer != 0)
     {
-        if (cell->unk23 > 8)
+        if (cell->frame > 8)
         {
             clearFlags = &obj->flags.bytes.b20C;
             *clearFlags &= ~0x20;
@@ -582,7 +582,7 @@ void enemy_land_wait_sprite(struct Room *parent, struct FieldObj *obj)
             *clearFlags &= ~0x40;
         }
         /* the frame ends this step */
-        if (cell->unk23 > 13 && cell->unk2A - cell->unk20 <= 0)
+        if (cell->frame > 13 && cell->frameTime - cell->animSpeed <= 0)
         {
             setFlags = &obj->flags.bytes.b20C;
             *setFlags |= 0x20;
@@ -594,7 +594,7 @@ void enemy_land_wait_sprite(struct Room *parent, struct FieldObj *obj)
     }
     else
     {
-        if (cell->unk23 > 1 && cell->unk2A - cell->unk20 <= 0)
+        if (cell->frame > 1 && cell->frameTime - cell->animSpeed <= 0)
         {
             set_state(parent, obj, 4);
         }
@@ -673,13 +673,13 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
 void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
 {
     s16 box[8];
-    struct Cell *cell = (struct Cell *)obj->sprite;
+    struct Sprite *cell = (struct Sprite *)obj->sprite;
     s8 *flags;
     s8 *mode;
 
     if (obj->ai.timer != 0)
     {
-        if (cell->unk23 > 2)
+        if (cell->frame > 2)
         {
             flags = &obj->flags.bytes.b20C;
             *flags &= ~0x20;
@@ -687,7 +687,7 @@ void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
             *flags &= ~0x40;
         }
         /* the frame ends this step */
-        if (cell->unk23 > 3 && cell->unk2A - cell->unk20 <= 0)
+        if (cell->frame > 3 && cell->frameTime - cell->animSpeed <= 0)
         {
             state_change_hook(parent, obj, 8);
             obj->ai.timer = 0;
@@ -695,14 +695,14 @@ void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
     }
     else
     {
-        if (cell->unk23 != 0)
+        if (cell->frame != 0)
         {
             u8 *setFlags = &obj->flags.bytes.b20C;
             *setFlags |= 0x20;
             *setFlags |= 0x80;
             *setFlags |= 0x40;
         }
-        if (cell->unk23 > 2 && cell->unk2A - cell->unk20 <= 0)
+        if (cell->frame > 2 && cell->frameTime - cell->animSpeed <= 0)
         {
             mode = &obj->flags.bytes.b214;
             *mode &= ~7;
@@ -2456,7 +2456,7 @@ void ai_airborne(struct Room *parent, struct FieldObj *obj, u32 *slot)
     struct FieldObj *heroA;
     struct FieldObj *heroB;
     struct FieldObj *higher;
-    struct Cell *cell;
+    struct Sprite *cell;
     u8 *body;
     u8 *params;
     s32 heroAZ;
@@ -2476,13 +2476,13 @@ void ai_airborne(struct Room *parent, struct FieldObj *obj, u32 *slot)
         higher = heroA;
     }
     shot->zOffset = shot->zOffset + shot->moveStepZ;
-    cell = (struct Cell *)obj->sprite;
-    if (cell->unk23 > 4)
+    cell = (struct Sprite *)obj->sprite;
+    if (cell->frame > 4)
     {
-        timer = cell->unk2A - cell->unk20;
+        timer = cell->frameTime - cell->animSpeed;
         if (timer <= 0)
         {
-            cell->unk23 = 6;
+            cell->frame = 6;
             obj->flags.bits.state = 0;
         }
     }

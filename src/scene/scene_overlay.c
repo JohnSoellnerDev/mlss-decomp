@@ -179,7 +179,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     init_obj_09a8(0x4000, 0, 0, 0);
     find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &slots, -1);
     find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &slots, -1);
-    obj->cursor44 = (struct OverlaySprite *)create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+    obj->cursor44 = (struct Sprite *)create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
     obj_load_record((struct Sprite *)obj->cursor44, 0, -1, NULL, 0);
     sprite_update_cd0((struct Sprite *)obj->cursor44);
     obj->cursor44->x = 0x20;
@@ -211,31 +211,31 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         }
         else
             id = 0x6006;
-        obj->sprites48[i] = (struct OverlaySprite *)create_obj_de4(0, id, 1, -1, -1, -1, -1);
+        obj->sprites48[i] = (struct Sprite *)create_obj_de4(0, id, 1, -1, -1, -1, -1);
         obj_load_record((struct Sprite *)obj->sprites48[i], !hide ? member->looks[i & 1].anim : (i & 1), -1,
                         NULL, 0);
-        obj_load_record((struct Sprite *)obj->sprites48[i], obj->sprites48[i]->anim21,
+        obj_load_record((struct Sprite *)obj->sprites48[i], obj->sprites48[i]->anim,
                         !hide ? member->looks[i & 1].frame : 0, NULL, 0);
         {
-            struct OverlaySprite *s = obj->sprites48[i];
+            struct Sprite *s = obj->sprites48[i];
             u32 flip = member->looks[i & 1].flipH;
 
-            s->flipH = flip;
+            s->oam.bits.flipX = flip;
         }
-        obj->sprites48[i]->flipV = member->looks[i & 1].flipV;
+        obj->sprites48[i]->oam.bits.flipY = member->looks[i & 1].flipV;
         do
         {
             obj->sprites48[i]->x = (i & 1) ? 0x94 : 0xBC;
         } while (0);
         obj->sprites48[i]->y = 0x68;
-        obj->sprites48[i]->flags12.bits.b4 = 1;
+        obj->sprites48[i]->flags.bits.hold = 1;
         {
-            struct OverlaySprite *s = obj->sprites48[i];
+            struct Sprite *s = obj->sprites48[i];
 
-            s->q3 = 3;
-            s->q2 = 3;
-            s->q1 = 3;
-            s->q0 = 3;
+            s->priority.bits.prio3 = 3;
+            s->priority.bits.prio2 = 3;
+            s->priority.bits.prio1 = 3;
+            s->priority.bits.prio0 = 3;
         }
         obj->unk39[i] = member->looks[i & 1].unk7C;
     }
@@ -243,12 +243,12 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     sprite_update_cd0((struct Sprite *)obj->sprites48[obj->flags34.bits.notFirst * 2 + 1]);
     for (j = 0; j < 4; j++)
     {
-        obj->sprites58[j] = (struct OverlaySprite *)create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+        obj->sprites58[j] = (struct Sprite *)create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
         obj_load_record((struct Sprite *)obj->sprites58[j], j + 3, -1, NULL, 0);
         sprite_update_cd0((struct Sprite *)obj->sprites58[j]);
         obj->sprites58[j]->x = ((const u16 *)gOverlayOamTemplate)[j * 2];
         obj->sprites58[j]->y = ((const u16 *)gOverlayOamTemplate)[j * 2 + 1];
-        obj->sprites58[j]->flags12.byte |= 0x10;
+        obj->sprites58[j]->flags.byte |= 0x10;
     }
     obj->heap28 = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagBbwf, 1);
     text_printer_init(obj->heap28, gDriverParams);

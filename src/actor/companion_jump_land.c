@@ -946,7 +946,7 @@ void anim_by_sprite_key(struct Actor *body)
 {
     struct Sprite *sprite = body->sprite;
     /* object type: key16 with bank (b1E & 0xF) + 1 in bits 12-15 */
-    u32 type = sprite->spriteId | ((((u32)sprite->banks.byte << 28) >> 16) + 0x1000);
+    u32 type = SPRITE_ID(sprite);
     struct Sprite *spr;
 
     if (type == 0x4018)

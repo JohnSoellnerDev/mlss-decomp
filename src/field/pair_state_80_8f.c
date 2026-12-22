@@ -14,6 +14,7 @@
 #include "field/pair_state_80_8f.h"
 #include "struct/pair_vtbl.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 /* Per tick of timer26E: A's sprite scale (half4 = entry << 4, half6 = (entry << 8) / divisor). */
 struct RampEntry
@@ -104,7 +105,7 @@ void pair_state_80_start(struct Room *obj)
     motion_obj_set_move_target((*pb),
                                ((*pa)->posZ + (*pa)->zOffset - ((*pb)->posZ + (*pb)->zOffset)) / 0x100 + 0x10,
                                0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
-    ((struct PairSprite *)(*pb)->sprite)->flags12.bits.mode = 1;
+    ((struct Sprite *)(*pb)->sprite)->flags.bits.mode = 1;
     obj->timer26E = 0;
     obj->timer272 = 0x1E;
     set_slot_value(0x3C, -1);
@@ -125,7 +126,7 @@ void pair_b_state_80_8f(struct Room *obj)
         u8 group = a->index;
         struct RampEntry *table;
         s32 divisor;
-        struct PairSprite *spr;
+        struct Sprite *spr;
         s32 t;
         s32 rampEnd = 0x30;
 
@@ -135,11 +136,11 @@ void pair_b_state_80_8f(struct Room *obj)
         divisor = 0x24;
         if (group == 0)
             divisor = 0x20;
-        ((struct PairSprite *)a->sprite)->half4 = table[obj->timer26E].scale4 << 4;
-        spr = ((struct PairSprite *)(*slotA)->sprite);
-        spr->half6 = (table[obj->timer26E].scale6 << 8) / divisor;
+        ((struct Sprite *)a->sprite)->scaleX = table[obj->timer26E].scale4 << 4;
+        spr = ((struct Sprite *)(*slotA)->sprite);
+        spr->scaleY = (table[obj->timer26E].scale6 << 8) / divisor;
         a = *slotA;
-        a->spriteOfsY = ((struct PairSprite *)a->sprite)->half6 > 0xFF ? 0 : -1;
+        a->spriteOfsY = ((struct Sprite *)a->sprite)->scaleY > 0xFF ? 0 : -1;
         t = obj->timer26E;
         if (t < rampEnd)
             obj->timer26E++;
@@ -165,13 +166,13 @@ void pair_b_state_80_8f(struct Room *obj)
         {
             struct FieldObj **slot = &obj->subB;
 
-            if (!(((struct PairSprite *)(*slot)->sprite)->flags12.byte & 8))
+            if (!(((struct Sprite *)(*slot)->sprite)->flags.byte & 8))
                 break;
             obj->subA->action++;
             (*slot)->action++;
             obj->count270 = 0x10;
             (*slot)->flags.bits.state = 0;
-            ((struct PairSprite *)(*slot)->sprite)->flags12.bits.mode = 1;
+            ((struct Sprite *)(*slot)->sprite)->flags.bits.mode = 1;
         }
         break;
     }
@@ -198,7 +199,7 @@ void pair_b_state_80_8f(struct Room *obj)
             obj->subA->action++;
             (*slotB)->action++;
             (*slotB)->flags.bits.state = 1;
-            ((struct PairSprite *)(*slotB)->sprite)->prio20 = 0xF0;
+            ((struct Sprite *)(*slotB)->sprite)->animSpeed = 0xF0;
         }
         break;
     }
@@ -226,7 +227,7 @@ void pair_b_state_80_8f(struct Room *obj)
                 }
             }
         }
-        else if (((struct PairSprite *)b->sprite)->unk23 == 0)
+        else if (((struct Sprite *)b->sprite)->frame == 0)
         {
             ((struct Lo3Bits *)st)->lo3 = 0;
             obj_set_id((*slotB), (*slotB)->index == 0 ? 0x1001 : 0x1002);
@@ -245,8 +246,8 @@ void pair_b_state_80_8f(struct Room *obj)
         (*slotB2)->action++;
         (*slotB2)->flags.bits.unk212_6 = 0;
         ((struct Bits8 *)&obj->flags208)->b0 = 1;
-        ((struct PairSprite *)(*slotA)->sprite)->half4 = 0x100;
-        ((struct PairSprite *)(*slotA)->sprite)->half6 = 0x100;
+        ((struct Sprite *)(*slotA)->sprite)->scaleX = 0x100;
+        ((struct Sprite *)(*slotA)->sprite)->scaleY = 0x100;
         (*slotA)->spriteOfsY = 0;
         (*slotB2)->flags.bits.state = 3;
         (*slotA)->flags.bits.state = 3;

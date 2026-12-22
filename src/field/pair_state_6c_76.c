@@ -31,6 +31,7 @@
 #include "struct/cell_attr.h"
 #include "globals.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 /* A row of gRomCellRecord: at `tick` load record `rec` and show `value`. */
 struct CellRecord
@@ -97,7 +98,7 @@ void pair_begin_state_6c(struct Room *obj)
     obj_set_id(obj->subB, 0x1026);
     {
         struct FieldObj *a = obj->subA;
-        ((struct PairSprite *)a->sprite)->prio20 = 8;
+        ((struct Sprite *)a->sprite)->animSpeed = 8;
         a->animSpeed = 8;
     }
     obj->state246.bits.mode = 5;
@@ -297,7 +298,7 @@ void pair_state_6c_76_step(struct Room *obj)
 
                     obj_load_record((struct Sprite *)obj->subB->u.bro.attached, row->rec, 0, NULL, 0);
                     a = obj->subA;
-                    a->animSpeed = ((struct PairSprite *)a->sprite)->prio20 = row->value;
+                    a->animSpeed = ((struct Sprite *)a->sprite)->animSpeed = row->value;
                     if (obj->timer26E == 59)
                     {
                         sound_stop_song(0x157);
@@ -332,7 +333,7 @@ void pair_state_6c_76_step(struct Room *obj)
             }
             ((struct PairVtbl *)(*slotB)->klass)
                 ->step38.fn((u8 *)*slotB + ((struct PairVtbl *)(*slotB)->klass)->step38.offset, 1);
-            ((struct PairSprite *)(*slotB)->sprite)->flags12.bits.mode = 1;
+            ((struct Sprite *)(*slotB)->sprite)->flags.bits.mode = 1;
             set_slot_value(0x9C, -1);
         }
         break;
@@ -342,7 +343,7 @@ void pair_state_6c_76_step(struct Room *obj)
         struct FieldObj **slotB = &obj->subB;
         struct FieldObj *b = *slotB;
 
-        if (!(((struct PairSprite *)b->sprite)->flags12.byte & 8))
+        if (!(((struct Sprite *)b->sprite)->flags.byte & 8))
             break;
         b->flags.bits.state = 0;
         {
@@ -352,7 +353,7 @@ void pair_state_6c_76_step(struct Room *obj)
             b2->action = 0x6E;
         }
         obj_load_record((*slotB)->u.bro.attached, 5, 0, NULL, 0);
-        ((struct PairSprite *)(*slotB)->u.bro.attached)->flags12.bits.mode = 1;
+        ((struct Sprite *)(*slotB)->u.bro.attached)->flags.bits.mode = 1;
         break;
     }
 
@@ -398,7 +399,7 @@ void pair_state_6c_76_step(struct Room *obj)
         {
             struct FieldObj *a4 = *slotA;
 
-            a4->animSpeed = ((struct PairSprite *)a4->sprite)->prio20 = obj->flagsFB >> 3;
+            a4->animSpeed = ((struct Sprite *)a4->sprite)->animSpeed = obj->flagsFB >> 3;
         }
         set_slot_value(0xDB, -1);
         break;
@@ -773,7 +774,7 @@ void pair_state_6c_76_step(struct Room *obj)
             {
                 struct FieldObj *a = *slotA;
 
-                a->animSpeed = ((struct PairSprite *)a->sprite)->prio20 = obj->flagsFB >> 3;
+                a->animSpeed = ((struct Sprite *)a->sprite)->animSpeed = obj->flagsFB >> 3;
             }
             sound_stop_song(0x158);
             sound_stop_song(0xDB);
@@ -853,8 +854,8 @@ void pair_state_6c_76_step(struct Room *obj)
         struct FieldObj *b = obj->subB;
 
         if ((u16)(b->action - 0x6F) <= 2)
-            ((struct PairSprite *)b->sprite)->prio20 = b->moveSpeed / 16;
+            ((struct Sprite *)b->sprite)->animSpeed = b->moveSpeed / 16;
         else
-            ((struct PairSprite *)b->sprite)->prio20 = obj->flagsFB >> 3;
+            ((struct Sprite *)b->sprite)->animSpeed = obj->flagsFB >> 3;
     }
 }

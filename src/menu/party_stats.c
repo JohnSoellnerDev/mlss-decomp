@@ -412,9 +412,7 @@ void tween_save_sprite_state(struct ScreenView *screen)
         {
             screen->tweens[i].savedX = screen->tweens[i].sprite->x;
             screen->tweens[i].savedY = screen->tweens[i].sprite->y;
-            screen->tweens[i].savedAttr2 =
-                ((((u32)screen->tweens[i].sprite->banks.byte << 28) >> 16) + 0x1000) |
-                screen->tweens[i].sprite->spriteId;
+            screen->tweens[i].savedAttr2 = SPRITE_ID(screen->tweens[i].sprite);
             screen->tweens[i].savedUnkA = screen->tweens[i].unk3A;
             screen->tweens[i].savedUnk24 = screen->tweens[i].sprite->animCount;
             screen->tweens[i].savedUnk25 = screen->tweens[i].sprite->frameCount;

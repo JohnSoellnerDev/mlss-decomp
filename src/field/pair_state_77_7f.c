@@ -23,6 +23,7 @@
 #include "globals.h"
 #include "struct/pair_vtbl.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 /* A key tick of timer26E and the record B loads at that tick. */
 struct TimerEntry
@@ -382,7 +383,7 @@ void pair_state_7a_7f(struct Room *obj)
                     ((struct PairVtbl *)b->klass)
                         ->step38.fn((u8 *)b + ((struct PairVtbl *)b->klass)->step38.offset, 1);
                 }
-                ((struct PairSprite *)(*slotB)->sprite)->flags12.bits.mode = 1;
+                ((struct Sprite *)(*slotB)->sprite)->flags.bits.mode = 1;
                 set_slot_value(0xDA, -1);
             }
             break;
@@ -391,7 +392,7 @@ void pair_state_7a_7f(struct Room *obj)
             struct FieldObj **slotB = &obj->subB;
             struct FieldObj *b = *slotB;
 
-            if (!(((struct PairSprite *)b->sprite)->flags12.byte & 8))
+            if (!(((struct Sprite *)b->sprite)->flags.byte & 8))
                 break;
             b->flags.bits.state = 0;
             {
@@ -400,21 +401,21 @@ void pair_state_7a_7f(struct Room *obj)
                 b2->action = 0x79;
             }
             obj_load_record((struct Sprite *)(*slotB)->u.bro.attached, 5, 0, NULL, 0);
-            ((struct PairSprite *)(*slotB)->u.bro.attached)->flags12.bits.mode = 1;
+            ((struct Sprite *)(*slotB)->u.bro.attached)->flags.bits.mode = 1;
             break;
         }
         case 0x79:
         {
             struct FieldObj **slotB = &obj->subB;
             struct FieldObj *b = *slotB;
-            struct PairSprite *rec = (struct PairSprite *)b->u.bro.attached;
+            struct Sprite *rec = (struct Sprite *)b->u.bro.attached;
             struct FieldObj **slotA;
             void **entry;
             s32 i;
 
-            if (rec->byte21 != 5)
+            if (rec->anim != 5)
                 break;
-            if (!(rec->flags12.byte & 8))
+            if (!(rec->flags.byte & 8))
                 break;
             slotA = &obj->subA;
             (*slotA)->u.bro.touch.bits.unk351_6 = 0;

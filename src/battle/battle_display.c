@@ -751,9 +751,6 @@ void anim_bit100_release(struct ActorPart *obj)
     }
 }
 
-/* the sprite id a pose's animation was loaded from, like the 0x2xxx ids sprite_set_action takes */
-#define POSE_ANIM_ID(pose) ((pose)->spriteId | ((((u32)(pose)->banks.byte << 28) >> 16) + 0x1000))
-
 /* AnimObj.index of the two heroes: the bitwise NOT of their gParty index */
 #define HERO_INDEX_MARIO -1
 #define HERO_INDEX_LUIGI -2
@@ -1146,8 +1143,6 @@ void figure_select_action(s32 slot)
 {
     struct ActorPart *hero = gWorld->fig[slot];
     struct Sprite *pose;
-    u8 kind;
-    s16 heroIndex;
 
     if (hero == NULL)
     {
@@ -1163,10 +1158,9 @@ void figure_select_action(s32 slot)
         return;
     }
     pose = hero->body.sprite;
-    kind = pose->anim;
-    if ((kind == 0 || kind == 0xE || kind == 1) &&
-        ((heroIndex = hero->id) != HERO_INDEX_MARIO || POSE_ANIM_ID(pose) == MARIO_ANIM_BASE) &&
-        (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(pose) == LUIGI_ANIM_BASE))
+    if ((pose->anim == 0 || pose->anim == 0xE || pose->anim == 1) &&
+        (hero->id != HERO_INDEX_MARIO || SPRITE_ID(pose) == MARIO_ANIM_BASE) &&
+        (hero->id != HERO_INDEX_LUIGI || SPRITE_ID(pose) == LUIGI_ANIM_BASE))
     {
         gWorld->flags0B.bits.bit2 = 1;
         task_create_list_4c(state_figure_wait, &hero->body);
@@ -1174,21 +1168,18 @@ void figure_select_action(s32 slot)
 }
 
 /* Task state after figure_select_action: sets flags0B bit 2 and checks that the hero is still in his
- * base animation (kind 0, 1 or 0xE, and POSE_ANIM_ID of MARIO_ANIM_BASE or LUIGI_ANIM_BASE). If so, the
+ * base animation (kind 0, 1 or 0xE, and SPRITE_ID of MARIO_ANIM_BASE or LUIGI_ANIM_BASE). If so, the
  * jump starts (state_figure_begin). Otherwise the task ends and bit 2 is cleared. */
 void state_figure_wait(struct AnimTask *owner)
 {
     struct Actor *obj = owner->obj;
     struct Sprite *sprite;
-    u8 kind;
-    s16 heroIndex;
 
     gWorld->flags0B.bits.bit2 = 1;
     sprite = obj->sprite;
-    kind = sprite->anim;
-    if (!((kind == 0 || kind == 0xE || kind == 1) &&
-          ((heroIndex = obj->part->id) != HERO_INDEX_MARIO || POSE_ANIM_ID(sprite) == MARIO_ANIM_BASE) &&
-          (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(sprite) == LUIGI_ANIM_BASE)))
+    if (!((sprite->anim == 0 || sprite->anim == 0xE || sprite->anim == 1) &&
+          (obj->part->id != HERO_INDEX_MARIO || SPRITE_ID(sprite) == MARIO_ANIM_BASE) &&
+          (obj->part->id != HERO_INDEX_LUIGI || SPRITE_ID(sprite) == LUIGI_ANIM_BASE)))
     {
         owner->state = NULL;
         gWorld->flags0B.bits.bit2 = 0;

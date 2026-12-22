@@ -30,6 +30,7 @@
 #include "struct/item_entry.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
+#include "struct/sprite.h"
 
 #define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 
@@ -528,7 +529,7 @@ void menu_screen_state_step(struct MenuObj *obj)
 
                 obj_load_record((struct Sprite *)obj->hand30, 6, -1, NULL, 0);
                 sprite_update_cd0((struct Sprite *)obj->hand30);
-                obj->hand30->flags12.bits.prio = 2;
+                obj->hand30->flags.bits.mode = 2;
                 obj->flagB8 = 1;
                 obj->modeBB = 2;
                 party = (u8 *)gParty;
@@ -547,7 +548,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         }
         else if (obj->modeBB == 2)
         {
-            if (obj->hand30->flags12.byte & 8)
+            if (obj->hand30->flags.byte & 8)
             {
                 obj->modeBB = 0;
                 sprite_update_cd0((struct Sprite *)obj->cursor2C);
@@ -596,7 +597,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                     obj->hand30->x = 0xC0;
                     obj->hand30->y = 0x2C;
                 }
-                obj->hand30->flags12.bits.prio = 2;
+                obj->hand30->flags.bits.mode = 2;
                 obj->flagB8 = 1;
                 obj->stepB9 = 1;
                 obj->modeBB = 2;
@@ -628,7 +629,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         }
         else if (obj->modeBB == 2)
         {
-            if (obj->hand30->flags12.byte & 8)
+            if (obj->hand30->flags.byte & 8)
             {
                 obj->unkC6 = 0;
                 obj->cursorC4 &= 0x7F;
@@ -1440,7 +1441,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
  * 0xC0, 0x2C. Then runs the object list passes once. */
 void menu_sprites_init(struct MenuObj *obj)
 {
-    obj->cursor2C = (struct MenuSprite *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj->cursor2C = (struct Sprite *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
     obj_load_record((struct Sprite *)obj->cursor2C, 0, -1, NULL, 0);
     sprite_update_cd0((struct Sprite *)obj->cursor2C);
     if (obj->flagsBD == 0 || !(obj->flagsBE & 1))
@@ -1453,28 +1454,28 @@ void menu_sprites_init(struct MenuObj *obj)
         obj->cursor2C->x = 0x24;
         obj->cursor2C->y = obj->unkC0 * 24 + 0x2B;
     }
-    obj->cursor2C->lo1F = 0;
-    obj->cursor2C->b2_1F = 0;
-    obj->cursor2C->b4_1F = 0;
-    obj->cursor2C->b6_1F = 0;
-    obj->cursor2C->attrE = 0xEFFF;
-    obj->cursor2C->pal10 = 0;
-    obj->cursor2C->b1_29 = 0;
-    obj->cursor2C->b5_29 = 0;
+    obj->cursor2C->priority.bits.prio0 = 0;
+    obj->cursor2C->priority.bits.prio1 = 0;
+    obj->cursor2C->priority.bits.prio2 = 0;
+    obj->cursor2C->priority.bits.prio3 = 0;
+    obj->cursor2C->depth = 0xEFFF;
+    obj->cursor2C->oam.bits.affineSlot = 0;
+    obj->cursor2C->gfx.bits.callAlways = 0;
+    obj->cursor2C->gfx.bits.unpackNow = 0;
 
-    obj->hand30 = (struct MenuSprite *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj->hand30 = (struct Sprite *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
     obj_load_record((struct Sprite *)obj->hand30, 6, -1, NULL, 0);
     obj->hand30->x = 0xC0;
     obj->hand30->y = 0x2C;
-    obj->hand30->attrE = 0xEFFF;
-    obj->hand30->lo1F = 0;
-    obj->hand30->b2_1F = 0;
-    obj->hand30->b4_1F = 0;
-    obj->hand30->b6_1F = 0;
-    obj->hand30->pal10 = 0;
-    obj->hand30->b1_29 = 0;
-    obj->hand30->b5_29 = 0;
-    obj->hand30->flags12.bits.prio = 2;
+    obj->hand30->depth = 0xEFFF;
+    obj->hand30->priority.bits.prio0 = 0;
+    obj->hand30->priority.bits.prio1 = 0;
+    obj->hand30->priority.bits.prio2 = 0;
+    obj->hand30->priority.bits.prio3 = 0;
+    obj->hand30->oam.bits.affineSlot = 0;
+    obj->hand30->gfx.bits.callAlways = 0;
+    obj->hand30->gfx.bits.unpackNow = 0;
+    obj->hand30->flags.bits.mode = 2;
     update_obj_list();
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);

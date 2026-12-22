@@ -22,11 +22,11 @@
  * Plays action 5, sets the record's display and plays sound 0x112. */
 void start_part_place(struct Actor *obj)
 {
-    struct ActionRecord *rec = (struct ActionRecord *)obj->sprite;
-    if (rec->flags & 8)
+    struct Sprite *rec = (struct Sprite *)obj->sprite;
+    if (rec->flags.byte & 8)
     {
         struct ActorPart *ownerPart = obj->owner->part;
-        struct ActionRecord *record;
+        struct Sprite *record;
 
         obj->drawDepth = obj->owner->drawDepth - 1;
         if (obj->param9C != 0)
@@ -43,8 +43,8 @@ void start_part_place(struct Actor *obj)
         }
         set_motion_start(obj, obj->paramA0);
         sprite_set_action(obj, 5, 0, 0);
-        record = (struct ActionRecord *)obj->sprite;
-        record->display = obj->paramA4;
+        record = (struct Sprite *)obj->sprite;
+        record->animSpeed = obj->paramA4;
         set_slot_value(0x112, -1);
     }
 }
@@ -54,15 +54,15 @@ void start_part_place(struct Actor *obj)
  * sound 0x112 and waits in wait_move_then_action_15. */
 void start_part_place_b(struct Actor *obj)
 {
-    struct ActionRecord *rec = (struct ActionRecord *)obj->sprite;
-    if (rec->flags & 8)
+    struct Sprite *rec = (struct Sprite *)obj->sprite;
+    if (rec->flags.byte & 8)
     {
         struct ActorPart *part = obj->owner->part;
         s32 fixed;
         s32 placeX;
         s32 placeY;
         s32 placeZ;
-        struct ActionRecord *record;
+        struct Sprite *record;
 
         fixed = part->homeX;
         if (fixed < 0)
@@ -79,8 +79,8 @@ void start_part_place_b(struct Actor *obj)
         place_targets(obj, placeX, placeY, placeZ, 0x100);
         set_motion_start(obj, obj->paramA0);
         sprite_set_action(obj, 5, 0, 0);
-        record = (struct ActionRecord *)obj->sprite;
-        record->display = obj->paramA4;
+        record = (struct Sprite *)obj->sprite;
+        record->animSpeed = obj->paramA4;
         set_slot_value(0x112, -1);
         obj->state = wait_move_then_action_15;
     }
@@ -92,8 +92,8 @@ void start_part_place_b(struct Actor *obj)
  * object then waits in wait_child_then_progress. */
 void action_part_states_spawn_part_child(struct Actor *obj)
 {
-    struct ActionRecord *rec = (struct ActionRecord *)obj->sprite;
-    if (rec->flags & 8)
+    struct Sprite *rec = (struct Sprite *)obj->sprite;
+    if (rec->flags.byte & 8)
     {
         struct Actor *owner;
         struct Actor *child;
@@ -191,11 +191,11 @@ void wait_child_then_place(struct Actor *obj)
  * display, plays sound 0x112, joins the update list and runs link_to_slot as its handler. */
 void start_part_place_list(struct Actor *obj)
 {
-    struct ActionRecord *rec = (struct ActionRecord *)obj->sprite;
-    if (rec->flags & 8)
+    struct Sprite *rec = (struct Sprite *)obj->sprite;
+    if (rec->flags.byte & 8)
     {
         struct ActorPart *ownerPart = obj->owner->part;
-        struct ActionRecord *record;
+        struct Sprite *record;
 
         obj->drawDepth = obj->owner->drawDepth - 1;
         if (obj->param9C != 0)
@@ -212,8 +212,8 @@ void start_part_place_list(struct Actor *obj)
         }
         set_motion_start(obj, obj->paramA0);
         sprite_set_action(obj, 5, 0, 0);
-        record = (struct ActionRecord *)obj->sprite;
-        record->display = obj->paramA4;
+        record = (struct Sprite *)obj->sprite;
+        record->animSpeed = obj->paramA4;
         set_slot_value(0x112, -1);
         obj_list_push_default(obj);
         obj->handlers[2] = link_to_slot;
@@ -224,16 +224,16 @@ void start_part_place_list(struct Actor *obj)
  * target position (x shifted by 0x22), and once it has arrived the progress starts. */
 void start_part_place_c(struct Actor *obj)
 {
-    struct ActionRecord *rec = (struct ActionRecord *)obj->sprite;
+    struct Sprite *rec = (struct Sprite *)obj->sprite;
 
-    if (rec->flags & 8)
+    if (rec->flags.byte & 8)
     {
         struct ActorPart *ownerPart = obj->owner->part;
         s32 t;
         s32 x;
         s32 y;
         s32 z;
-        struct ActionRecord *record;
+        struct Sprite *record;
 
         t = ownerPart->homeX;
         if (t < 0)
@@ -250,8 +250,8 @@ void start_part_place_c(struct Actor *obj)
         place_targets(obj, x, y, z, 0x100);
         set_motion_start(obj, obj->paramA0);
         sprite_set_action(obj, 5, 0, 0);
-        record = (struct ActionRecord *)obj->sprite;
-        record->display = obj->paramA4;
+        record = (struct Sprite *)obj->sprite;
+        record->animSpeed = obj->paramA4;
         set_slot_value(0x112, -1);
         obj->state = wait_move_then_start_progress;
     }
@@ -270,8 +270,8 @@ static inline void place_left_targets(struct Actor *obj, s32 y, s32 z)
  */
 void start_part_offset_effect(struct Actor *obj)
 {
-    struct ActionRecord *rec = (struct ActionRecord *)obj->sprite;
-    if (rec->flags & 8)
+    struct Sprite *rec = (struct Sprite *)obj->sprite;
+    if (rec->flags.byte & 8)
     {
         struct ActorPart *part = obj->owner->part;
         s32 pos;
@@ -309,7 +309,7 @@ void wait_move_then_place(struct Actor *obj)
         s32 x;
         s32 y;
         s32 z;
-        struct ActionRecord *record;
+        struct Sprite *record;
 
         obj_list_remove(obj);
         sound_stop_song(0x86);
@@ -338,8 +338,8 @@ void wait_move_then_place(struct Actor *obj)
         place_targets(obj, x, y, z, 0x100);
         set_motion_start(obj, 0x200);
         sprite_set_action(obj, 5, 0, 0);
-        record = (struct ActionRecord *)obj->sprite;
-        record->display = obj->paramA4;
+        record = (struct Sprite *)obj->sprite;
+        record->animSpeed = obj->paramA4;
         obj->state = wait_move_then_action_8;
     }
 }
@@ -799,8 +799,6 @@ void ease_step(struct Actor *obj)
     }
 }
 
-/* sprite id an ActionRecord shows: unk16 | (low nibble of unk1E) << 12, plus 0x1000 */
-#define RECORD_SPRITE_ID(rec) ((rec)->unk16 | ((((u32)(rec)->unk1E << 28) >> 16) + 0x1000))
 #define SPRITE_FLYER 0x4136       /* the object thrown in timed_effect_then_step */
 #define SPRITE_FLYER_TRAIL 0x4137 /* the afterimages it leaves */
 #define FLYER_TRAIL_INTERVAL 3    /* frames between afterimages */
@@ -814,7 +812,7 @@ void ease_step(struct Actor *obj)
 void timed_effect_then_step(struct Actor *obj)
 {
     struct Actor *trail;
-    struct ActionRecord *rec;
+    struct Sprite *rec;
     s32 left;
     s32 dist;
     s32 fromApex;
@@ -834,11 +832,11 @@ void timed_effect_then_step(struct Actor *obj)
             trail->paramA8 = left;
             trail->drawDepth = obj->drawDepth + 1;
             /* the afterimage copies the pose the flyer is showing */
-            rec = (struct ActionRecord *)obj->sprite;
-            sprite = RECORD_SPRITE_ID(rec);
+            rec = (struct Sprite *)obj->sprite;
+            sprite = SPRITE_ID(rec);
             if (sprite == SPRITE_FLYER)
             {
-                anim = rec->unk21 + 2;
+                anim = rec->anim + 2;
             }
             else
             {
@@ -998,7 +996,7 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
             obj->posZ = z;
             obj->drawDepth = obj->part->body.drawDepth + 1; /* the flyer's timer + 1 */
             /* copy the pose the flyer is showing */
-            sprite = RECORD_SPRITE_ID(((struct ActionRecord *)flyer->sprite));
+            sprite = SPRITE_ID(flyer->sprite);
             if (sprite == SPRITE_FLYER)
             {
                 anim = flyer->sprite->anim + 2;

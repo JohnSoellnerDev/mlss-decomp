@@ -324,7 +324,7 @@ void obj_list_pass_0a8c(void)
                         obj->gfx.bits.sharesTiles = 0;
                     }
                 }
-                oamPos = obj_gfx_step((struct GfxSprite *)obj, oamPos, (u32)(&list->oamUsed));
+                oamPos = obj_gfx_step((struct Sprite *)obj, oamPos, (u32)(&list->oamUsed));
                 palNext += obj->oam.bits.affineCount;
                 if (obj->tileMap != NULL && !rangeShared)
                     rangeNext += obj->vramSize;

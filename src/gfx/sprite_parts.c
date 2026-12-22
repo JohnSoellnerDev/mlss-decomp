@@ -93,7 +93,7 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s3
     base = tab - (tab[0] | (tab[1] << 8));
     w = tab[4] | (tab[5] << 8);
     obj->byte27 = (w >> 9) + 1;
-    obj->gfx.bits.tileCount = (w & 0x1FF) + 1;
+    obj->gfx.bits.tileCount = (u16)(w & 0x1FF) + 1;
     obj->oam.bits.colors256 = tab[6] >> 7;
     obj->maxParts = (tab[6] & 0x7F) + 1;
     obj->animCount = tab[7];
@@ -393,54 +393,6 @@ tail:
     }
 }
 
-/* The sprite object obj_gfx_step steps (a RecObj), with its bitfields. */
-struct GfxSprite
-{
-    u8 filler0[4];
-    s16 scaleX;
-    s16 scaleY;
-    s16 shrinkX;
-    s16 shrinkY;
-    u16 angle;
-    u8 filler0E[2];
-    u16 lenFromH30 : 1; /* 0x10 bit 0: the graphics are len30 bytes, not tiles * 32 */
-    u32 affSlot : 5;    /* bits 1-5: first affine slot this frame */
-    u32 affUsed : 4;    /* bits 6-9: affine slots filled this frame */
-    u16 bits10 : 4;
-    u16 flipX : 1;      /* bit 14 */
-    u16 flipY : 1;      /* bit 15 */
-    u8 lo12 : 5;
-    u8 hidden : 1;      /* 0x12 bit 5 */
-    u8 upload : 2;      /* bits 6-7: frames the graphics still need to be uploaded */
-    u8 palMode : 2;     /* 0x13 bits 0-1 */
-    u8 bits13 : 2;
-    u8 palCount : 4;    /* bits 4-7 */
-    u16 palMask;
-    u8 filler16[0x22 - 0x16];
-    u8 cols22;
-    u8 filler23[3];
-    u8 rows26;
-    u8 filler27;
-    u16 tiles : 9;      /* 0x28 bits 0-8: the graphics' size in tiles */
-    u16 bit9_28 : 1;
-    u32 noDma : 1;      /* bit 10 */
-    u16 noAffine : 1;   /* bit 11 */
-    u16 hi28 : 4;
-    u8 filler2A[0x2E - 0x2A];
-    u16 vram2E;
-    u16 len30;
-    u8 filler32[2];
-    u32 value34;
-    u8 filler38[0x40 - 0x38];
-    u8 *cmds;
-    u8 *cells44;
-    u32 *job48;
-    u8 *gfx4C;
-    u8 *packed50;
-    u8 *pal54;
-    u8 *dmaList58;
-};
-
 /* obj_affine_set's source parameters (scale x, scale y, angle), filled as bitfields */
 struct GfxAffineSrc
 {
@@ -450,24 +402,24 @@ struct GfxAffineSrc
     u16 pad;
 };
 
-typedef u32 (*GfxSpriteCmdFn)(u32 value, struct GfxSprite *obj, u8 **cur, s32 arg, u8 *endp, s32 *slots,
+typedef u32 (*GfxSpriteCmdFn)(u32 value, struct Sprite *obj, u8 **cur, s32 arg, u8 *endp, s32 *slots,
                               s32 slot, u32 ctr);
 typedef s32 (*MathDivFn)(s32 num, s32 den);
 
 /* Writes the affine matrix of `aff` to `oam` and divides its entries by the object's shrink
    factors (1.0 = 0x100). */
-static inline void affine_write(struct GfxAffineSrc *aff, s16 *oam, struct GfxSprite *obj)
+static inline void affine_write(struct GfxAffineSrc *aff, s16 *oam, struct Sprite *obj)
 {
     s16 shrink;
 
     obj_affine_set(aff, oam, 1, 8);
-    shrink = obj->shrinkX;
+    shrink = obj->stretchX;
     if (shrink != 0x100)
     {
         oam[0] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[0] << 8, shrink);
         oam[8] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[8] << 8, shrink);
     }
-    shrink = obj->shrinkY;
+    shrink = obj->stretchY;
     if (shrink != 0x100)
     {
         oam[4] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[4] << 8, shrink);
@@ -475,29 +427,29 @@ static inline void affine_write(struct GfxAffineSrc *aff, s16 *oam, struct GfxSp
     }
 }
 
-/* Copies the object's palettes (+0x54, 32 bytes each) to the OBJ palette shadow slots named
+/* Copies the object's palettes (16 colours each) to the OBJ palette shadow slots named
    by the set bits of palMask and marks those slots in the dirty mask at gSys. */
-static inline void load_palettes(struct GfxSprite *obj)
+static inline void load_palettes(struct Sprite *obj)
 {
     s32 bit = 0;
     s32 mask = obj->palMask;
     u32 j;
 
-    for (j = 0; j < obj->palCount; j++)
+    for (j = 0; j < obj->flags13.bits.paletteCount; j++)
     {
         while ((u8)(mask ^ 1) & 1)
         {
             bit++;
             mask >>= 1;
         }
-        cpu_set(obj->pal54 + j * 32, (u8 *)0x02000280 + bit * 32, 0x04000008);
+        cpu_set(obj->palettes + j * 16, (u8 *)0x02000280 + bit * 32, 0x04000008);
         gSys.objPalDirty |= 1 << bit;
         bit++;
         mask >>= 1;
     }
 }
 
-u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
+u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
 {
     struct GfxAffineSrc affA;
     u8 *cmd;
@@ -508,75 +460,76 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
     u8 *endp;
     s32 i;
 
-    if (obj->packed50 != NULL)
+    if (obj->packedTiles != NULL)
     {
-        if (*obj->job48 == 1)
+        if (*obj->tileJob == 1)
         {
-            s32 size = obj->tiles * 32;
-            s32 used = read_varlen_plus1(obj->packed50);
+            s32 size = obj->gfx.bits.tileCount * 32;
+            s32 used = read_varlen_plus1(obj->packedTiles);
             s32 rest = size - used;
 
             if (rest > 0)
             {
                 vu32 zero = 0;
 
-                cpu_fast_set((void *)&zero, obj->gfx4C + used, (((u32)rest << 9) >> 11) | 0x01000000);
-                obj->tiles = used / 32;
+                cpu_fast_set((void *)&zero, obj->tiles + used, (((u32)rest << 9) >> 11) | 0x01000000);
+                obj->gfx.bits.tileCount = used / 32;
             }
-            table_register((struct UnpackJob *)obj->job48);
+            table_register((struct UnpackJob *)obj->tileJob);
         }
-        else if (*obj->job48 == 0)
+        else if (*obj->tileJob == 0)
         {
-            obj->packed50 = NULL;
-            obj->upload = gSys.oamSwap + 1;
+            obj->packedTiles = NULL;
+            obj->flags.bits.tilesReady = gSys.oamSwap + 1;
         }
     }
 
-    if (obj->job48 == NULL || *obj->job48 == 0)
+    if (obj->tileJob == NULL || *obj->tileJob == 0)
     {
-        if (obj->cells44 != NULL)
+        if (obj->tileMap != NULL)
         {
-            if (*obj->cells44 != 1)
+            if (*obj->tileMap != 1)
                 return value;
-            obj->len30 = 0;
+            obj->vramSize = 0;
         }
         else
         {
-            if (obj->upload != 0)
+            if (obj->flags.bits.tilesReady != 0)
             {
-                if (obj->upload == 1)
-                    dma_copy_or_queue(obj->gfx4C, (void *)(0x06010000 + obj->vram2E),
-                                      obj->lenFromH30 ? obj->len30 : obj->tiles * 32, 0x20, 0);
-                obj->upload--;
+                if (obj->flags.bits.tilesReady == 1)
+                    dma_copy_or_queue(obj->tiles, (void *)(0x06010000 + obj->vramOffset),
+                                      obj->oam.bits.sizeFixed ? obj->vramSize : obj->gfx.bits.tileCount * 32,
+                                      0x20, 0);
+                obj->flags.bits.tilesReady--;
             }
-            if (obj->cells44 != NULL)
-                obj->len30 = 0;
+            if (obj->tileMap != NULL)
+                obj->vramSize = 0;
         }
-        if (!obj->hidden)
+        if (!obj->flags.bits.refresh)
         {
             /* filled by the frame command: up to 4 affine slots (-1 = unused) */
             s8 slots[4];
 
-            if (obj->palMode != 0)
+            if (obj->flags13.bits.palReady != 0)
             {
-                if (obj->palMode == 1)
+                if (obj->flags13.bits.palReady == 1)
                     load_palettes(obj);
-                obj->palMode--;
+                obj->flags13.bits.palReady--;
             }
 
-            slot = obj->affSlot;
-            obj->affUsed = 0;
-            if (obj->cells44 != NULL)
-                endp = obj->cells44 + (obj->cols22 * obj->rows26 + 1);
+            slot = obj->oam.bits.affineSlot;
+            obj->oam.bits.affineCount = 0;
+            if (obj->tileMap != NULL)
+                endp = obj->tileMap + (obj->cell * obj->maxParts + 1);
             else
                 endp = NULL;
 
-            cur = obj->cmds;
+            cur = obj->cellData;
             n = *cur++;
             if (n & 0x80)
             {
                 n &= 0x7F;
-                if (!obj->noAffine)
+                if (!obj->gfx.bits.sharesAffine)
                 {
                     s16 *oam = (s16 *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + slot * 32 + 6);
 
@@ -588,32 +541,32 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
 
                         v = cur[2] | (cur[3] << 8);
                         q = MATH_ROUTINE(MathDivFn, iwram_div)(0x01000000, obj->scaleX * v);
-                        if (obj->flipX)
+                        if (obj->oam.bits.flipX)
                             q = -q;
                         affA.sx = q;
                         v = cur[4] | (cur[5] << 8);
                         q = MATH_ROUTINE(MathDivFn, iwram_div)(0x01000000, obj->scaleY * v);
-                        if (obj->flipY)
+                        if (obj->oam.bits.flipY)
                             q = -q;
                         affA.sy = q;
                         v = cur[0] | (cur[1] << 8);
-                        if (obj->flipX)
+                        if (obj->oam.bits.flipX)
                             v = -v;
-                        if (obj->flipY)
+                        if (obj->oam.bits.flipY)
                             v = -v;
-                        a = obj->angle - v;
+                        a = (u16)obj->rotation - v;
                         affA.theta = a;
                         affine_write(&affA, oam, obj);
                         oam += 16;
                         slot++;
-                        obj->affUsed++;
+                        obj->oam.bits.affineCount++;
                     }
                 }
                 else
                 {
                     cur += n * 6;
                     slot += n;
-                    obj->affUsed += n;
+                    obj->oam.bits.affineCount += n;
                 }
                 n = *cur++;
             }
@@ -623,13 +576,13 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
 
                 cmd = cur;
                 *(s32 *)slots = -1;
-                obj->value34 = value;
+                obj->oamNodes = (struct OamNode *)value;
                 value = ((GfxSpriteCmdFn)gSpriteCmdHandlers[op])(value, obj, &cmd, n, endp, (s32 *)slots,
                                                                  slot, ctr);
                 cur = cmd;
             }
 
-            if (!obj->noAffine)
+            if (!obj->gfx.bits.sharesAffine)
             {
                 u8 *oamBase = ((u8 *)&gSys) + 0x86 + (((struct SysBits888 *)&gSys)->oamBank << 10);
 
@@ -654,21 +607,21 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
                     if (i & 2)
                         pd = -pd;
                     affB.sy = pd;
-                    affB.theta = obj->angle;
+                    affB.theta = obj->rotation;
                     affine_write(&affB, oam, obj);
                 }
             }
 
             if (endp != NULL)
             {
-                u8 *list = ((struct SysBits888 *)&gSys)->bit5_2 ? obj->dmaList58 : cur;
+                u8 *list = ((struct SysBits888 *)&gSys)->bit5_2 ? obj->dmaList : cur;
                 u32 acc = 0;
-                u32 noDma = obj->noDma;
+                u32 noDma = obj->gfx.bits.sharesTiles;
 
                 if (list != NULL)
                 {
                     s32 cnt = *list++;
-                    u32 vram = obj->vram2E;
+                    u32 vram = obj->vramOffset;
 
                     for (i = 0; i < cnt; i++, list += 3)
                     {
@@ -676,14 +629,14 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
                         s32 len = list[2] * 0x20;
 
                         if (!noDma)
-                            dma_copy_or_queue(obj->gfx4C + tile * 0x20, (void *)(0x06010000 + vram), len,
+                            dma_copy_or_queue(obj->tiles + tile * 0x20, (void *)(0x06010000 + vram), len,
                                               0x20, 0);
                         vram += len;
                         acc += len;
                     }
                 }
-                obj->len30 = acc;
-                obj->dmaList58 = ((struct SysBits888 *)&gSys)->bit5_2 ? cur : NULL;
+                obj->vramSize = acc;
+                obj->dmaList = ((struct SysBits888 *)&gSys)->bit5_2 ? cur : NULL;
             }
         }
     }

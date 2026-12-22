@@ -238,11 +238,9 @@ void obj_track_target(struct Actor *obj)
     }
     else
     {
-        if (obj->part->id == -1 &&
-            (obj->sprite->spriteId | ((((u32)obj->sprite->banks.byte << 28) >> 16) + 0x1000)) != 0x2002)
+        if (obj->part->id == -1 && SPRITE_ID(obj->sprite) != 0x2002)
             sprite_set_action(obj, 0, 0x2002, 0);
-        if (obj->part->id == -2 &&
-            (obj->sprite->spriteId | ((((u32)obj->sprite->banks.byte << 28) >> 16) + 0x1000)) != 0x204F)
+        if (obj->part->id == -2 && SPRITE_ID(obj->sprite) != 0x204F)
             sprite_set_action(obj, 0, 0x204F, 0);
         /* walking left: draw the pose mirrored */
         if (obj->u.dx < 0)

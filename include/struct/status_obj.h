@@ -56,7 +56,7 @@ struct StatusObj
     u8 filler306[0x308 - 0x306];
     struct StatusRec *curRec;
     struct StatusGroup groups[48];
-    struct StatusSprite *objs[56];
+    struct Sprite *objs[56];
 };
 
 #endif // GUARD_STRUCT_STATUS_OBJ_H

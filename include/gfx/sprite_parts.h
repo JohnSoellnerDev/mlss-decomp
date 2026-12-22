@@ -3,9 +3,8 @@
 
 #include "global.h"
 
-struct GfxSprite;
-struct OamNode;
 struct Sprite;
+struct OamNode;
 
 /* Sprite object-list setup, E400 record decoding, sprite stepping and the OAM writers for sprite parts. */
 
@@ -13,7 +12,7 @@ void setup_sprite_buffers(u8 mask);
 void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s32), s32 cbArg);
 void decode_e400(u8 *out, u8 *src);
 void sprite_step_e6a0(void *spr);
-u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr);
+u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr);
 u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 count, u8 *tilePtr,
                     s8 *slotTable, u32 slotNext, u8 *ctr);
 u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 count, u8 *tilePtr,

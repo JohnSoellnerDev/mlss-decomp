@@ -44,7 +44,7 @@ struct SlotWorld
     struct ActorPart *heroA;
     struct ActorPart *heroB;
     u8 filler78[0x220 - 0x78];
-    struct SlotSprite *slots[2];
+    struct Sprite *slots[2];
 };
 
 struct FrameRecTable
@@ -85,7 +85,7 @@ void sprite_frame_update(void)
         if (!sprite->flags.bits.refresh)
         {
             if (sprite->flags.bits.animDone)
-                obj_bind_slots((struct PoolRecord *)sprite);
+                obj_bind_slots((struct Sprite *)sprite);
         }
     }
 
@@ -143,23 +143,23 @@ void sprite_frame_update(void)
             followHero = gWorld->slots[HERO_SLOT_B];
             dst = &followHero->body;
             spr = dst->sprite;
-            if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) == 0x206D)
+            if (SPRITE_ID(spr) == 0x206D)
                 followHero->body.drawDepth = leadHero->body.drawDepth + 1;
-            else if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) == 0x206E)
+            else if (SPRITE_ID(spr) == 0x206E)
             {
                 if (spr->anim == 1 && spr->frame <= 9)
                     followHero->body.drawDepth = leadHero->body.drawDepth + 1;
                 else
                     dst->drawDepth = src->drawDepth - 1;
             }
-            else if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) == 0x2075)
+            else if (SPRITE_ID(spr) == 0x2075)
             {
                 if (spr->anim == 0)
                     followHero->body.drawDepth = leadHero->body.drawDepth + 1;
                 else
                     followHero->body.drawDepth = leadHero->body.drawDepth - 1;
             }
-            else if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) != 0x206C)
+            else if (SPRITE_ID(spr) != 0x206C)
                 followHero->body.drawDepth = leadHero->body.drawDepth - 1;
             else if ((spr->anim == 2 && spr->frame > 3) || spr->anim == 3 ||
                      (spr->anim == 5 && spr->frame > 1))
@@ -175,23 +175,23 @@ void sprite_frame_update(void)
             src = &followHero->body;
             dst = &leadHero->body;
             spr = dst->sprite;
-            if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) == 0x203E)
+            if (SPRITE_ID(spr) == 0x203E)
                 leadHero->body.drawDepth = followHero->body.drawDepth + 1;
-            else if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) == 0x203F)
+            else if (SPRITE_ID(spr) == 0x203F)
             {
                 if (spr->anim == 1 && spr->frame <= 9)
                     leadHero->body.drawDepth = followHero->body.drawDepth + 1;
                 else
                     dst->drawDepth = src->drawDepth - 1;
             }
-            else if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) == 0x2046)
+            else if (SPRITE_ID(spr) == 0x2046)
             {
                 if (spr->anim == 0)
                     leadHero->body.drawDepth = followHero->body.drawDepth + 1;
                 else
                     leadHero->body.drawDepth = followHero->body.drawDepth - 1;
             }
-            else if ((spr->spriteId | ((spr->banks.bits.bank + 1) << 12)) != 0x203D)
+            else if (SPRITE_ID(spr) != 0x203D)
                 leadHero->body.drawDepth = followHero->body.drawDepth - 1;
             else if ((spr->anim == 2 && spr->frame > 3) || spr->anim == 3 ||
                      (spr->anim == 5 && spr->frame > 1))
@@ -303,7 +303,7 @@ void update_slot_sprites(void)
     u32 palBase = (u32)gObjPaletteShadow;
     u32 level;
     s32 i;
-    struct SlotSprite *obj;
+    struct Sprite *obj;
     u32 bit;
     s32 mask;
     u8 *pal;
@@ -333,7 +333,7 @@ void update_slot_sprites(void)
     for (i = 0; i < 2; i++)
     {
         obj = ((struct SlotWorld *)gWorld)->slots[i];
-        if (obj == NULL || (obj->unk13 & 3) != 0)
+        if (obj == NULL || (obj->flags13.byte & 3) != 0)
         {
             continue;
         }
@@ -346,7 +346,7 @@ void update_slot_sprites(void)
         }
         pal = (u8 *)((bit << 5) + palBase);
         hero = gWorld->slots[HERO_SLOT_A];
-        if ((struct SlotSprite *)hero->body.sprite != obj)
+        if ((struct Sprite *)hero->body.sprite != obj)
         {
             hero = gWorld->slots[HERO_SLOT_B];
             if (hero->status & 2)
@@ -414,31 +414,6 @@ struct SpriteInfo
 {
     u8 unk0;
     u8 unk1;
-};
-
-struct PoolRecord
-{
-    u8 filler0[4];
-    u16 unk4;
-    u16 unk6;
-    u16 unk8;
-    u16 unkA;
-    u16 unkC;
-    u8 filler0E[0x11 - 0x0E];
-    u8 flags11;
-    u8 flags12;
-    u8 flags13;
-    u16 mask14;
-    u8 filler16[0x1C - 0x16];
-    u16 half1C;
-    u8 filler1E;
-    u8 flags1F;
-    u8 unk20;
-    u8 filler21[0x29 - 0x21];
-    u8 flags29;
-    u8 filler2A[0x5C - 0x2A];
-    u32 unk5C;
-    u32 unk60;
 };
 
 struct ChildBits
@@ -939,8 +914,7 @@ void alloc_slot_for_node(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    entryKey = (u16)find_entry_code((u32)gWorld->menu248,
-                                    (u16)(((((u32)ent->banks.byte << 28) >> 16) + 0x1000) | ent->spriteId));
+    entryKey = (u16)find_entry_code((u32)gWorld->menu248, (u16)SPRITE_ID(ent));
     palIndex = 0;
     while (((((u16)(ent->palMask >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
@@ -1155,7 +1129,7 @@ void sprite_entry_update(struct Sprite *ent)
 // live record shares the first one). A record of kind 0x600000 (half1C 0, byte1E high nibble 6)
 // is only marked free. Otherwise the table248 entry loaded into its first slot is refreshed
 // when no other live record uses that slot, and obj_release_slots releases the record.
-void obj_bind_slots(struct PoolRecord *rec)
+void obj_bind_slots(struct Sprite *rec)
 {
     u16 mask;
     s32 firstSlot;
@@ -1166,11 +1140,11 @@ void obj_bind_slots(struct PoolRecord *rec)
     {
         return;
     }
-    if (rec->flags12 & 0x20)
+    if (rec->flags.byte & 0x20)
     {
         return;
     }
-    mask = rec->mask14;
+    mask = rec->palMask;
     if (mask == 0)
     {
         return;
@@ -1182,7 +1156,7 @@ void obj_bind_slots(struct PoolRecord *rec)
         firstSlot++;
     }
 
-    if (rec->flags29 & 0x10)
+    if (rec->gfx.bytes[1] & 0x10)
     {
         for (other = gModelCtx->first; other != NULL; other = other->next)
         {
@@ -1202,12 +1176,12 @@ void obj_bind_slots(struct PoolRecord *rec)
                 gModelCtx->palSlots[i] |= 0xFFFF;
             }
         }
-        rec->mask14 = 0;
+        rec->palMask = 0;
     }
 
-    if ((*(u32 *)&rec->half1C & 0x00F0FFFF) == 0x600000)
+    if ((*(u32 *)&rec->paletteId & 0x00F0FFFF) == 0x600000)
     {
-        ((struct SpriteFlags12 *)&rec->flags12)->bit5 = 1;
+        ((struct SpriteFlags12 *)&rec->flags.byte)->bit5 = 1;
         return;
     }
 
@@ -1243,7 +1217,7 @@ void obj_bind_slots(struct PoolRecord *rec)
    it is spawned from, or NULL. A nonzero groupFlags also sets up the object's sprite record. */
 struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible, u32 extra)
 {
-    struct PoolRecord *record;
+    struct Sprite *record;
     struct Actor *obj;
     u16 group;
 
@@ -1256,7 +1230,7 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
             obj = (struct Actor *)((u8 *)obj + 0xD0);
         } while (obj->mode.byte & 6);
     }
-    record = (struct PoolRecord *)obj->sprite;
+    record = (struct Sprite *)obj->sprite;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0xD0);
     obj->sprite = (struct Sprite *)record;
     obj->part = parent;
@@ -1265,24 +1239,24 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
     if (group != 0)
     {
         obj_bind_slots(record);
-        ((struct RecFlags13 *)&record->flags13)->b2 = 0;
-        ((struct RecFlags13 *)&record->flags13)->b3 = 0;
+        ((struct RecFlags13 *)&record->flags13.byte)->b2 = 0;
+        ((struct RecFlags13 *)&record->flags13.byte)->b3 = 0;
         setup_obj_10bc((struct Sprite *)record, 0, group, 1, -1, -1, -1, -1);
-        ((struct RecFlags13 *)&record->flags13)->b2 = 1;
-        ((struct RecFlags13 *)&record->flags13)->b3 = 1;
+        ((struct RecFlags13 *)&record->flags13.byte)->b2 = 1;
+        ((struct RecFlags13 *)&record->flags13.byte)->b3 = 1;
         obj_load_record((struct Sprite *)record, 0, -1, NULL, 0);
         list_remove_active((struct Sprite *)record);
         obj_load_record((struct Sprite *)record, 0, -1, NULL, 0);
         sprite_entry_update((struct Sprite *)record);
         {
-            struct ChildBits *bits = (struct ChildBits *)&record->flags1F;
+            struct ChildBits *bits = (struct ChildBits *)&record->priority.byte;
 
             bits->f0 = 2;
             bits->f2 = 2;
             bits->f4 = 2;
             bits->f6 = 2;
         }
-        ((struct RecFlags11 *)&record->flags11)->b6 = visible & 1;
+        ((struct RecFlags11 *)&record->oam.bytes[1])->b6 = visible & 1;
     }
     obj->mode.bits.side = 2;
     obj->posX = x << 8;
@@ -1345,7 +1319,7 @@ struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
 struct Actor *pool_slot_init(s32 slot, u32 height)
 {
     struct Actor *obj;
-    struct PoolRecord *rec;
+    struct Sprite *rec;
 
     if (slot <= OBJ_FIXED_FIRST - 1)
     {
@@ -1364,16 +1338,16 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
     none:
         return NULL;
     }
-    rec = (struct PoolRecord *)obj->sprite;
+    rec = (struct Sprite *)obj->sprite;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, sizeof(struct Actor));
     obj->sprite = (struct Sprite *)rec;
     obj->next = gWorld->layers;
     gWorld->layers = obj;
     obj->mode.bits.side = OBJ_MODE_FIXED;
     obj->unk90 = 0x100;
-    rec->unk20 = 0x10;
+    rec->animSpeed = 0x10;
     {
-        struct ChildBits *bits = (struct ChildBits *)&rec->flags1F;
+        struct ChildBits *bits = (struct ChildBits *)&rec->priority.byte;
         bits->f0 = 2;
         bits->f2 = 2;
         bits->f4 = 2;
@@ -1460,23 +1434,23 @@ void obj_release(struct Actor *obj)
             obj->node = NULL;
         }
         {
-            struct PoolRecord *rec = (struct PoolRecord *)obj->sprite;
+            struct Sprite *rec = (struct Sprite *)obj->sprite;
 
-            rec->unk20 = 0x10;
-            rec->unk4 = 0x100;
-            rec->unk6 = 0x100;
-            rec->unk8 = 0x100;
-            rec->unkA = 0x100;
-            rec->unkC = 0;
-            ((struct RecFlags11 *)&rec->flags11)->mid2 = 0;
-            ((struct RecFlags11 *)&rec->flags11)->b4 = 0;
-            ((struct RecFlags11 *)&rec->flags11)->b5 = 0;
-            ((struct RecFlags11 *)&rec->flags11)->b6 = 0;
-            ((struct RecFlags11 *)&rec->flags11)->b7 = 0;
-            ((struct RecFlags12 *)&rec->flags12)->b4 = 0;
-            ((struct RecFlags29 *)&rec->flags29)->b1 = 0;
-            rec->unk5C = 0;
-            rec->unk60 = 0;
+            rec->animSpeed = 0x10;
+            rec->scaleX = 0x100;
+            rec->scaleY = 0x100;
+            rec->stretchX = 0x100;
+            rec->stretchY = 0x100;
+            rec->rotation = 0;
+            ((struct RecFlags11 *)&rec->oam.bytes[1])->mid2 = 0;
+            ((struct RecFlags11 *)&rec->oam.bytes[1])->b4 = 0;
+            ((struct RecFlags11 *)&rec->oam.bytes[1])->b5 = 0;
+            ((struct RecFlags11 *)&rec->oam.bytes[1])->b6 = 0;
+            ((struct RecFlags11 *)&rec->oam.bytes[1])->b7 = 0;
+            ((struct RecFlags12 *)&rec->flags.byte)->b4 = 0;
+            ((struct RecFlags29 *)&rec->gfx.bytes[1])->b1 = 0;
+            rec->callback = 0;
+            rec->callbackArg = 0;
             obj_bind_slots(rec);
             list_remove_active((struct Sprite *)rec);
         }

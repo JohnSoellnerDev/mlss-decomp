@@ -25,6 +25,7 @@
 #include "struct/sys.h"
 #include "globals.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 /* bits 15-17 of the word at +0x20C of a sub object: its move mode */
 struct Sub20CBits
@@ -597,7 +598,7 @@ void pair_start_state_3b(struct Room *obj)
     obj->subB->flags.bits.state = 4;
     obj_set_id(obj->subB, 0x1025);
     motion_obj_set_move_target(obj->subB, 0x10, 0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
-    ((struct PairSprite *)obj->subB->sprite)->flags12.bits.mode = 1;
+    ((struct Sprite *)obj->subB->sprite)->flags.bits.mode = 1;
     ((u8 *)obj->subA->u.bro.slot)[0x12] = ((u8 *)obj->subA->u.bro.slot)[0x10];
     ((u8 *)obj->subA->u.bro.slot)[0x10] = 0;
     obj->state246.bits.mode = 3;

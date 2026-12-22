@@ -956,7 +956,7 @@ static inline void slot_entry_place_sprite(u8 **table, u8 idx)
 {
     u32 off = (u8)idx << 4;
     u8 *base = *table;
-    struct SlotSprite *sprite;
+    struct Sprite *sprite;
     struct SlotEntry *entry;
     u32 y;
 
@@ -2233,7 +2233,7 @@ void refresh_slot_view(void *unused0, s16 idx)
 {
     s32 index = idx;
     struct Actor *obj;
-    struct SlotSprite *sprite;
+    struct Sprite *sprite;
     if (index <= WORLD_SLOT_COUNT - 1)
     {
         struct World *world = gWorld;
@@ -2250,10 +2250,10 @@ void refresh_slot_view(void *unused0, s16 idx)
         offset += (u32)*work;
         obj = (struct Actor *)(offset + WORK_SLOT_OBJS);
     }
-    sprite = (struct SlotSprite *)obj->sprite;
+    sprite = (struct Sprite *)obj->sprite;
     if (sprite != NULL)
     {
-        obj->unk70 = ((sprite->animBank << 12) + 0x1000) | sprite->animId;
+        obj->unk70 = SPRITE_ID(sprite);
         obj->unk72 = obj->sprite->anim;
         if (idx <= WORLD_SLOT_COUNT - 1)
             ((struct SlotState76 *)obj)->savedFlip = ((struct SlotFlag110 *)gWorld->slots[idx])->flip;
@@ -2302,7 +2302,7 @@ u16 record;
 {
     s32 slot = idx;
     struct Actor *obj;
-    struct SlotSprite *sprite;
+    struct Sprite *sprite;
     if (slot <= 7)
     {
         struct World *world = gWorld;
@@ -2319,19 +2319,19 @@ u16 record;
         offset += (u32)*pool;
         obj = (struct Actor *)(offset + 0x300);
     }
-    sprite = (struct SlotSprite *)obj->sprite;
+    sprite = (struct Sprite *)obj->sprite;
     if (sprite != NULL)
     {
-        u8 flip = sprite->flip;
+        u8 flip = sprite->oam.flip.x;
         u16 savedE = sprite->depth;
-        u32 saved5C = sprite->unk5C;
-        u32 saved60 = sprite->unk60;
-        u8 bit29 = sprite->bit1_29;
-        obj_load_record((struct Sprite *)sprite, sprite->action, (s16)record, NULL, 0);
-        sprite->flip = flip;
+        void (*callback)(void *obj, s32 arg) = sprite->callback;
+        s32 callbackArg = sprite->callbackArg;
+        u8 bit29 = sprite->gfx.bits.callAlways;
+        obj_load_record((struct Sprite *)sprite, sprite->anim, (s16)record, NULL, 0);
+        sprite->oam.flip.x = flip;
         sprite->depth = savedE;
-        sprite->unk5C = saved5C;
-        sprite->unk60 = saved60;
-        sprite->bit1_29 = bit29;
+        sprite->callback = callback;
+        sprite->callbackArg = callbackArg;
+        sprite->gfx.bits.callAlways = bit29;
     }
 }

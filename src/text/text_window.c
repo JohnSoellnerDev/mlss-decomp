@@ -458,7 +458,7 @@ u16 y;
 u8 lifetime;
 {
     struct SlotEntry *entry;
-    struct SlotSprite *obj;
+    struct Sprite *obj;
     s16 i;
 
     i = 0;
@@ -862,7 +862,7 @@ void update_slot_bounds(u8 **table, u8 idx)
 {
     u32 off = idx << 4;
     u8 *base = *table;
-    struct SlotSprite *obj;
+    struct Sprite *obj;
     struct SlotEntry *entry;
     u32 y;
 

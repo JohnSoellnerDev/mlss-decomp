@@ -18,6 +18,7 @@
 #include "struct/world_slot_table.h"
 #include "struct/work_rec.h"
 #include "struct/slot_entry.h"
+#include "struct/sprite.h"
 
 struct PartCtl
 {
@@ -645,7 +646,7 @@ void slot_place_sprite(struct SlotTable *table, u8 idx)
 {
     u32 off = idx << 4;
     u8 *base = table->entries;
-    struct SlotSprite *sprite;
+    struct Sprite *sprite;
     struct SlotEntry *entry;
     u32 pos;
 

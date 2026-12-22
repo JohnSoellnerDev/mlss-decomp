@@ -27,6 +27,7 @@
 #include "script/object_cmds.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 typedef void (*ObjMethod)(void *self, u32 arg);
 
@@ -788,7 +789,7 @@ void *init_obj_slot_table(u8 **out)
 u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 baseY, u8 lifetime)
 {
     struct SlotEntry *entry;
-    struct SlotSprite *sprite;
+    struct Sprite *sprite;
     s16 slot;
 
     slot = 0;
@@ -798,7 +799,7 @@ u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 
         if (entry->inUse == 0)
         {
             sprite = entry->obj;
-            if ((sprite->animId | ((sprite->animBank << 12) + 0x1000)) != 0x8004)
+            if (SPRITE_ID(sprite) != 0x8004)
             {
                 obj_setup_load((struct Sprite *)sprite, 0x8004);
             }
@@ -811,10 +812,10 @@ u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 
             entry->offsetY = 0;
             entry->lifetime = lifetime;
             entry->inUse = 1;
-            ((struct FlagPairs *)&sprite->flags1F)->b67 = 1;
-            ((struct FlagPairs *)&sprite->flags1F)->b45 = 1;
-            ((struct FlagPairs *)&sprite->flags1F)->b23 = 1;
-            ((struct FlagPairs *)&sprite->flags1F)->b01 = 1;
+            ((struct FlagPairs *)&sprite->priority.byte)->b67 = 1;
+            ((struct FlagPairs *)&sprite->priority.byte)->b45 = 1;
+            ((struct FlagPairs *)&sprite->priority.byte)->b23 = 1;
+            ((struct FlagPairs *)&sprite->priority.byte)->b01 = 1;
             sprite->depth = 0;
             sprite_entry_update((struct Sprite *)sprite);
             return slot;

@@ -1363,7 +1363,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         case 8:
             if (owner->part->id == -2)
                 cursor += 2;
-            tile = owner->sprite->spriteId | ((owner->sprite->banks.bits.bank << 12) + 0x1000);
+            tile = SPRITE_ID(owner->sprite);
             attr = owner->sprite->anim;
             owner->unk70 = 0;
             owner->unk72 = 0;

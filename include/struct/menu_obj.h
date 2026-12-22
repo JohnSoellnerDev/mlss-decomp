@@ -15,8 +15,8 @@ struct MenuObj
     struct SubObj *sub20;
     void *owner24;
     void *anim28;
-    struct MenuSprite *cursor2C;
-    struct MenuSprite *hand30;
+    struct Sprite *cursor2C;
+    struct Sprite *hand30;
     u32 entry34;
     void *block38;
     struct MenuKeys *keys3C;

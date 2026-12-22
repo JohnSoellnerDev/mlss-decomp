@@ -620,30 +620,30 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, void **slot)
 void obj_run_step(void *owner, struct FieldObj *obj, void **handler_slot)
 {
     u16 *stage;
-    struct Cell *cell;
+    struct Sprite *cell;
 
     stage = &obj->ai.timer;
     switch (*stage)
     {
     case 0:
-        cell = (struct Cell *)obj->sprite;
-        if ((cell->unk12 & SPRITE_ANIM_DONE) != 0)
+        cell = (struct Sprite *)obj->sprite;
+        if ((cell->flags.byte & SPRITE_ANIM_DONE) != 0)
         {
             obj_start_walk(owner, obj, 1, 1);
             *stage = *stage + 1;
         }
         break;
     case 1:
-        cell = (struct Cell *)obj->sprite;
-        if ((cell->unk12 & SPRITE_ANIM_DONE) != 0)
+        cell = (struct Sprite *)obj->sprite;
+        if ((cell->flags.byte & SPRITE_ANIM_DONE) != 0)
         {
             obj_start_walk(owner, obj, 2, 1);
             *stage = *stage + 1;
         }
         break;
     case 2:
-        cell = (struct Cell *)obj->sprite;
-        if (cell->unk2C > 95)
+        cell = (struct Sprite *)obj->sprite;
+        if (cell->animTime > 95)
         {
             obj->flags.bits.unk20D_2 = 0;
             obj->u.enemy.body->flags.bits.unk20D_2 = 0;

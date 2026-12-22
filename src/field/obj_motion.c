@@ -460,9 +460,7 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 
     if (mode == 0)
     {
-        obj->entrySprite = find_entry_code(
-            (u32)obj->spriteTable,
-            (u16)(((((u32)obj->sprite->banks.byte << 28) >> 16) + 0x1000) | obj->sprite->spriteId));
+        obj->entrySprite = find_entry_code((u32)obj->spriteTable, (u16)SPRITE_ID(obj->sprite));
         obj->flags.bits.entryAllocated = 0;
     }
     {

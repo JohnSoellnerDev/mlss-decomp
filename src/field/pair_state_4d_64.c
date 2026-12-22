@@ -16,6 +16,7 @@
 #include "field/pair_state_4d_64.h"
 #include "struct/pair_vtbl.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
 static inline void pair_shift_advance(struct Room *obj, u32 which)
@@ -119,7 +120,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
 
                     obj_load_record((*slot)->u.bro.attached, entry[1], 0, NULL, 0);
                     partA = pair->subA;
-                    partA->animSpeed = ((struct PairSprite *)partA->sprite)->prio20 = entry[2];
+                    partA->animSpeed = ((struct Sprite *)partA->sprite)->animSpeed = entry[2];
                     if (pair->timer26E == 0x3B)
                     {
                         sound_stop_song((*slot)->index == 0 ? 0x157 : 0x87);

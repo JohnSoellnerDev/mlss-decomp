@@ -31,25 +31,6 @@ union OverlaySpriteFlags12Byte
     struct OverlaySpriteFlags12Bits bits;
 } __attribute__((packed));
 
-/* A sprite of the Game Over screen (create_obj_de4). */
-struct OverlaySprite
-{
-    u16 x;                          /* 0x00 */
-    u16 y;                          /* 0x02 */
-    u8 filler4[0x11 - 4];
-    u8 lo11 : 6;                    /* 0x11 */
-    u8 flipH : 1;
-    u8 flipV : 1;
-    union OverlaySpriteFlags12Byte flags12;                     /* 0x12 */
-    u8 filler13[0x1F - 0x13];
-    u8 q0 : 2;                      /* 0x1F */
-    u8 q1 : 2;
-    u8 q2 : 2;
-    u8 q3 : 2;
-    u8 filler20;
-    u8 anim21;                      /* 0x21 */
-};
-
 /* The Game Over screen; overlay_update and overlay_free are in scene/scene_overlay.c. */
 struct OverlayObj
 {
@@ -81,9 +62,9 @@ struct OverlayObj
     u8 unk39[4]; /* 0x39 */
     u8 filler3D[0x40 - 0x3D];
     u8 *save40; /* 0x40: the save slot in use, or NULL */
-    struct OverlaySprite *cursor44; /* 0x44 */
-    struct OverlaySprite *sprites48[4];
-    struct OverlaySprite *sprites58[4];
+    struct Sprite *cursor44; /* 0x44 */
+    struct Sprite *sprites48[4];
+    struct Sprite *sprites58[4];
 };
 
 #endif // GUARD_STRUCT_OVERLAY_OBJ_H

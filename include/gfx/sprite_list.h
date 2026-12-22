@@ -7,7 +7,6 @@ struct ActorPart;
 struct OamNode;
 struct Actor;
 struct ActorPart;
-struct PoolRecord;
 struct Sprite;
 struct SpriteNode;
 struct TaskNode;
@@ -25,7 +24,7 @@ void alloc_slot_for_node(struct TaskNode *task);
 void alloc_slot_refresh_for_node(struct TaskNode *task);
 void refresh_slots_for_mask(struct Sprite *ent, s32 mode);
 void sprite_entry_update(struct Sprite *ent);
-void obj_bind_slots(struct PoolRecord *rec);
+void obj_bind_slots(struct Sprite *rec);
 struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible,
                         u32 extra);
 struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at);

@@ -30,6 +30,7 @@
 #include "struct/party.h"
 #include "globals.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 enum MoveKind
 {
@@ -119,8 +120,8 @@ void pair_ab_jump_start(struct Room *obj)
     obj_set_id(mover, 0x103F);
     motion_obj_set_move_target(mover, 16, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31),
                                obj->move100);
-    ((struct PairSprite *)mover->sprite)->flags12.bits.mode = 1;
-    ((struct PairSprite *)mover->sprite)->prio20 = (obj->flagsFB >> 3) << (((u32)obj->flags20A << 30) >> 31);
+    ((struct Sprite *)mover->sprite)->flags.bits.mode = 1;
+    ((struct Sprite *)mover->sprite)->animSpeed = (obj->flagsFB >> 3) << (((u32)obj->flags20A << 30) >> 31);
     obj->state246.bits.mode = 2;
     set_slot_value(0x3C, -1);
 }
@@ -505,7 +506,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             struct FieldObj **slotA;
             struct FieldObj *subB;
             struct FieldObj *subA;
-            struct PairSprite *sprite;
+            struct Sprite *sprite;
             s8 *link;
 
             slotB = &obj->subB;
@@ -513,18 +514,17 @@ void pair_ab_step_59_6a(struct Room *obj)
             link = &subB->linkIndex;
             if (*link == -1)
                 *link = subB->u.bro.prevLinkIndex;
-            sprite = ((struct PairSprite *)(*slotB)->sprite);
-            if (sprite->unk2A == obj->flagsFB >> 3)
-                ((struct PairSprite *)obj->subA->sprite)->half6 = gScaleTable130c[sprite->unk23];
+            sprite = ((struct Sprite *)(*slotB)->sprite);
+            if (sprite->frameTime == obj->flagsFB >> 3)
+                ((struct Sprite *)obj->subA->sprite)->scaleY = gScaleTable130c[sprite->frame];
             slotA = &obj->subA;
             subA = *slotA;
-            if (((struct PairSprite *)subA->sprite)->half6 <= 0xFF)
+            if (((struct Sprite *)subA->sprite)->scaleY <= 0xFF)
                 subA->spriteOfsY = 0xFF;
-            if (!(((struct PairSprite *)(*slotB)->sprite)->flags12.byte & 8))
+            if (!(((struct Sprite *)(*slotB)->sprite)->flags.byte & 8))
                 break;
             obj->timer26E = 0x14;
-            obj_load_record((*slotB)->sprite, ((struct PairSprite *)(*slotB)->sprite)->byte21 + 5, 0, NULL,
-                            0);
+            obj_load_record((*slotB)->sprite, ((struct Sprite *)(*slotB)->sprite)->anim + 5, 0, NULL, 0);
             subB = *slotB;
             subA = *slotA;
             subA->action = 0x5A;
@@ -555,7 +555,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             subB->moveSpeed = move;
             subA->walkSpeed = move;
             subB->walkSpeed = move;
-            ((struct PairSprite *)(*slotA)->sprite)->half6 = 0x100;
+            ((struct Sprite *)(*slotA)->sprite)->scaleY = 0x100;
             (*slotA)->spriteOfsY = 0;
             (*slotB)->flags.bits.unk212_6 = 0;
             (*slotB)->flags.bits.unk20D_6 = 0;
@@ -631,34 +631,34 @@ void pair_ab_step_59_6a(struct Room *obj)
             link = &mover->linkIndex;
             if (*link == -1)
                 *link = mover->u.bro.prevLinkIndex;
-            if (((struct PairSprite *)mover->sprite)->unk2A == (obj->flagsFB >> 3)
+            if (((struct Sprite *)mover->sprite)->frameTime == (obj->flagsFB >> 3)
                                                                    << (((u32)obj->flags20A << 30) >> 31))
-                ((struct PairSprite *)partner->sprite)->half6 =
-                    gScaleTable132c[((struct PairSprite *)obj->subB->sprite)->unk23];
-            if (((struct PairSprite *)partner->sprite)->half6 <= 0xFF)
+                ((struct Sprite *)partner->sprite)->scaleY =
+                    gScaleTable132c[((struct Sprite *)obj->subB->sprite)->frame];
+            if (((struct Sprite *)partner->sprite)->scaleY <= 0xFF)
                 partner->spriteOfsY = 0xFF;
-            if (!(((struct PairSprite *)mover->sprite)->flags12.byte & 8))
+            if (!(((struct Sprite *)mover->sprite)->flags.byte & 8))
                 break;
             partner->action = 0x5D;
             mover->action = 0x5D;
             mover->flags.bits.state = 0;
-            ((struct PairSprite *)mover->sprite)->flags12.bits.mode = 1;
-            ((struct PairSprite *)partner->sprite)->flags12.bits.mode = 1;
+            ((struct Sprite *)mover->sprite)->flags.bits.mode = 1;
+            ((struct Sprite *)partner->sprite)->flags.bits.mode = 1;
             partner->flags.bits.state = 3;
             obj_set_id(partner, 0x1001);
-            ((struct PairSprite *)partner->sprite)->half6 = gSprite06Offsets[0] << 4;
-            ((struct PairSprite *)partner->sprite)->half4 = ZOOM_STEPS[0] << 4;
+            ((struct Sprite *)partner->sprite)->scaleY = gSprite06Offsets[0] << 4;
+            ((struct Sprite *)partner->sprite)->scaleX = ZOOM_STEPS[0] << 4;
             obj->timer26E = 0;
             break;
         }
         case 0x5D:
         {
-            struct PairSprite *sprite;
+            struct Sprite *sprite;
             s8 *steps;
 
-            sprite = ((struct PairSprite *)partner->sprite);
+            sprite = ((struct Sprite *)partner->sprite);
             steps = ZOOM_STEPS;
-            sprite->half4 = steps[obj->timer26E] << 4;
+            sprite->scaleX = steps[obj->timer26E] << 4;
         }
             obj->timer26E += 1 << (((u32)obj->flags20A << 30) >> 31);
             if ((u16)obj->timer26E <= 0x10)
@@ -671,8 +671,8 @@ void pair_ab_step_59_6a(struct Room *obj)
             mover->flags.bits.unk20D_6 = 0;
             break;
         case 0x5E:
-            ((struct PairSprite *)partner->sprite)->half6 = gSprite06Offsets[obj->timer26E] << 4;
-            if (((struct PairSprite *)partner->sprite)->half6 > 0xFF)
+            ((struct Sprite *)partner->sprite)->scaleY = gSprite06Offsets[obj->timer26E] << 4;
+            if (((struct Sprite *)partner->sprite)->scaleY > 0xFF)
                 partner->spriteOfsY = 0;
             if ((u16)obj->timer26E <= 0x10)
                 obj->timer26E += 1 << (((u32)obj->flags20A << 30) >> 31);
@@ -682,13 +682,13 @@ void pair_ab_step_59_6a(struct Room *obj)
             partner->action = 0x5F;
             mover->action = 0x5F;
             mover->flags.bits.state = 1;
-            ((struct PairSprite *)mover->sprite)->prio20 =
+            ((struct Sprite *)mover->sprite)->animSpeed =
                 -((obj->flagsFB >> 3) << (((u32)obj->flags20A << 30) >> 31));
             mover->flags.bits.unk20D_6 = 1;
             break;
         case 0x5F:
-            ((struct PairSprite *)partner->sprite)->half6 = gSprite06Offsets[obj->timer26E] << 4;
-            if (((struct PairSprite *)partner->sprite)->half6 > 0xFF)
+            ((struct Sprite *)partner->sprite)->scaleY = gSprite06Offsets[obj->timer26E] << 4;
+            if (((struct Sprite *)partner->sprite)->scaleY > 0xFF)
                 partner->spriteOfsY = 0;
             if (!(mover->flags.bits.state))
             {
@@ -732,7 +732,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                 subB->moveSpeed = obj->move100;
                 subA->walkSpeed = obj->move100;
                 subB->walkSpeed = obj->move100;
-                ((struct PairSprite *)partner->sprite)->half6 = 0x100;
+                ((struct Sprite *)partner->sprite)->scaleY = 0x100;
                 partner->spriteOfsY = 0;
                 if ((*slotA)->index == 0 && !(obj->flags209 & 0x40))
                 {

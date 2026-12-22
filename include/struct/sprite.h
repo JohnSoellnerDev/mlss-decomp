@@ -95,7 +95,7 @@ union SpriteBankByte
 
 struct SpriteGfxBits
 {
-    u16 tileCount : 9;
+    u32 tileCount : 9;
     u16 callAlways : 1; /* run callback every step, not only at the animation's end */
     u16 sharesTiles : 1; /* uses the VRAM tiles of another sprite with the same cell */
     u16 sharesAffine : 1; /* uses the affine matrices of another sprite */
@@ -163,5 +163,8 @@ struct Sprite
     struct Sprite *prev;
     struct Sprite *next;
 };
+
+/* The id that create_obj_de4 takes: the bank + 1 in the top 4 bits, then the entry of its sprite table */
+#define SPRITE_ID(sprite) ((sprite)->spriteId | (((sprite)->banks.bits.bank + 1) << 12))
 
 #endif // GUARD_STRUCT_SPRITE_H

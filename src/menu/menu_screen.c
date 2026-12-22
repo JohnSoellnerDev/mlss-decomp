@@ -42,6 +42,7 @@
 #include "globals.h"
 #include "struct/io_shadow.h"
 #include "struct/task.h"
+#include "struct/sprite.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 
@@ -808,17 +809,17 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     for (i = 0; i < 0x38; i++)
     {
         if (i == 0)
-            obj->objs[0] = (struct StatusSprite *)create_obj_de4(
+            obj->objs[0] = (struct Sprite *)create_obj_de4(
                 9, gLangEntryIds[gSys.lang], ((const struct StatusObjRec *)gRomObjRecords)[0].withSize, -1,
                 -1, -1, -1);
         else
-            obj->objs[i] = (struct StatusSprite *)create_obj_de4(
+            obj->objs[i] = (struct Sprite *)create_obj_de4(
                 9, ((const struct StatusObjRec *)gRomObjRecords)[i].id,
                 ((const struct StatusObjRec *)gRomObjRecords)[i].withSize, -1, -1, -1, -1);
         obj_load_record((struct Sprite *)obj->objs[i],
                         ((const struct StatusObjRec *)gRomObjRecords)[i].record, -1, NULL, 0);
-        obj->objs[i]->prio = ((const struct StatusObjRec *)gRomObjRecords)[i].prio;
-        obj->objs[i]->attrE = ((const struct StatusObjRec *)gRomObjRecords)[i].attrE;
+        obj->objs[i]->priority.bits.prio0 = ((const struct StatusObjRec *)gRomObjRecords)[i].prio;
+        obj->objs[i]->depth = ((const struct StatusObjRec *)gRomObjRecords)[i].attrE;
         obj->objs[i]->x = gRomObjPairs[i * 2];
         obj->objs[i]->y = gRomObjPairs[i * 2 + 1];
         obj->objX[i] = gRomObjPairs[i * 2] << 8;
@@ -985,7 +986,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 *(u16 *)0x02000000 &= 0xFEFF;
                 break;
             case 7:
-                obj->objs[0]->blend11 = 0;
+                obj->objs[0]->oam.bits.objMode = 0;
                 break;
             }
             obj->mode23 = 0;
@@ -1103,7 +1104,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         obj_load_record((struct Sprite *)obj->objs[0x11],
                                         (1 - test_flag(gSaveData + 0x38C, NULL, 0x297)) * 3, 0, NULL, 0);
                     sprite_update_cd0((struct Sprite *)obj->objs[idx]);
-                    obj->objs[idx]->shift14 <<= gRomObjRecords[idx * 6 + 5];
+                    obj->objs[idx]->palMask <<= gRomObjRecords[idx * 6 + 5];
                     switch (idx)
                     {
                     case 1:
@@ -1128,7 +1129,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         gBgRequestPtr->effect = 1;
                         gBgRequestPtr->eva = 6;
                         gBgRequestPtr->evb = 0xB;
-                        obj->objs[idx]->blend11 = 1;
+                        obj->objs[idx]->oam.bits.objMode = 1;
                         break;
                     case 0:
                         gBgRequestPtr->aBg0 = 0;
@@ -1146,7 +1147,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         gBgRequestPtr->bBd = 0;
                         gBgRequestPtr->eva = 0;
                         gBgRequestPtr->evb = 0x10;
-                        obj->objs[idx]->blend11 = 1;
+                        obj->objs[idx]->oam.bits.objMode = 1;
                         obj->mode23 = 7;
                         obj->timer24 = obj->timerLen26 = 0x3C;
                         break;
@@ -1158,7 +1159,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         gBgRequestPtr->effect = 1;
                         gBgRequestPtr->eva = 0xC;
                         gBgRequestPtr->evb = 0xA;
-                        obj->objs[idx]->blend11 = 1;
+                        obj->objs[idx]->oam.bits.objMode = 1;
                         break;
                     }
                     break;
@@ -1349,7 +1350,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
 
                             for (bit = 0; bit < 16; bit++)
                             {
-                                if ((obj->objs[a]->shift14 >> bit) & 1)
+                                if ((obj->objs[a]->palMask >> bit) & 1)
                                 {
                                     obj->palSlot[k] = bit + 0x10;
                                     break;
@@ -1419,10 +1420,10 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     obj_load_record((struct Sprite *)obj->objs[obj->curRec->a], obj->curRec->b, 0, NULL, 0);
                     break;
                 case 31:
-                    obj->objs[obj->curRec->a]->b4_12 = 1;
+                    obj->objs[obj->curRec->a]->flags.bits.hold = 1;
                     break;
                 case 32:
-                    obj->objs[obj->curRec->a]->b4_12 = 0;
+                    obj->objs[obj->curRec->a]->flags.bits.hold = 0;
                     break;
                 case 33:
                     set_slot_value(obj->curRec->a, -1);
@@ -1576,7 +1577,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
         s32 dx;
         s32 dy;
 
-        if (obj->objs[i]->hidden12)
+        if (obj->objs[i]->flags.bits.refresh)
             continue;
         dx = 0;
         dy = 0;
@@ -1588,7 +1589,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
         {
             s32 k;
 
-            if (!obj->flag5 && obj->objs[i]->lo13 == 0)
+            if (!obj->flag5 && obj->objs[i]->flags13.bits.palReady == 0)
             {
                 sprite_alloc(obj->menu, 0, obj->unk28, 0x11, 0xFFFF, 0xFFFF);
                 obj->flag5 = 1;
@@ -1637,7 +1638,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     }
                 }
             }
-            if (obj->objs[i]->hidden12)
+            if (obj->objs[i]->flags.bits.refresh)
                 break;
             for (k = 1; k >= 0; k--)
             {
@@ -1662,11 +1663,11 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 obj->objX[i] -= 0x40;
                 break;
             case 1:
-                if (obj->objs[i]->anim21 == 3 && obj->objs[i]->done12)
+                if (obj->objs[i]->anim == 3 && obj->objs[i]->flags.bits.animDone)
                     obj_load_record((struct Sprite *)obj->objs[i], 0, 0, NULL, 0);
                 break;
             case 2:
-                if (obj->objs[i]->anim21 == 0)
+                if (obj->objs[i]->anim == 0)
                     obj_load_record((struct Sprite *)obj->objs[i], 3, 0, NULL, 0);
                 break;
             case 3:
@@ -1680,14 +1681,14 @@ void status_obj_step_0a54(struct StatusObj *obj)
             case 5:
                 break;
             case 6:
-                switch (obj->objs[i]->anim21)
+                switch (obj->objs[i]->anim)
                 {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
                     obj_load_record((struct Sprite *)obj->objs[i], 4, 0, NULL, 0);
-                    obj->objs[i]->mode12 = 1;
+                    obj->objs[i]->flags.bits.mode = 1;
                     break;
                 case 4:
                     if (!gStatusScrollObj->flags.bits.on)
@@ -1707,11 +1708,11 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 obj->objX[i] -= 0x40;
                 break;
             case 1:
-                if (obj->objs[i]->anim21 == 3 && obj->objs[i]->done12)
+                if (obj->objs[i]->anim == 3 && obj->objs[i]->flags.bits.animDone)
                     obj_load_record((struct Sprite *)obj->objs[i], 0, 0, NULL, 0);
                 break;
             case 2:
-                if (obj->objs[i]->anim21 == 0)
+                if (obj->objs[i]->anim == 0)
                     obj_load_record((struct Sprite *)obj->objs[i], 3, 0, NULL, 0);
                 break;
             case 3:
@@ -1723,7 +1724,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 obj->objY[i] -= 0x33;
                 break;
             case 5:
-                switch (obj->objs[i]->anim21)
+                switch (obj->objs[i]->anim)
                 {
                 case 0:
                 case 1:
@@ -1733,7 +1734,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     obj->objX[i] += 0x2F00;
                     break;
                 case 4:
-                    if (obj->objs[i]->done12)
+                    if (obj->objs[i]->flags.bits.animDone)
                         obj_load_record((struct Sprite *)obj->objs[i], 5, 0, NULL, 0);
                     break;
                 case 5:
@@ -1741,7 +1742,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     if (obj->objY[i] > 0x77FF)
                     {
                         obj_load_record((struct Sprite *)obj->objs[i], 6, 0, NULL, 0);
-                        obj->objs[i]->mode12 = 2;
+                        obj->objs[i]->flags.bits.mode = 2;
                     }
                     break;
                 case 6:
@@ -1809,23 +1810,23 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 break;
             case 1:
                 obj->objX[i] += 0x80;
-                if (obj->objs[i]->anim21 == 0)
+                if (obj->objs[i]->anim == 0)
                     obj_load_record((struct Sprite *)obj->objs[i], 1, 0, NULL, 0);
-                else if (obj->objs[i]->anim21 == 1)
+                else if (obj->objs[i]->anim == 1)
                 {
-                    if (obj->objs[i]->done12)
+                    if (obj->objs[i]->flags.bits.animDone)
                         obj_load_record((struct Sprite *)obj->objs[i], 2, 0, NULL, 0);
                 }
-                else if (obj->objs[i]->anim21 == 2)
+                else if (obj->objs[i]->anim == 2)
                     obj->objX[i] += 0x80;
                 break;
             case 2:
-                if (obj->objs[i]->anim21 == 2)
+                if (obj->objs[i]->anim == 2)
                     obj_load_record((struct Sprite *)obj->objs[i], 3, 0, NULL, 0);
-                else if (obj->objs[i]->anim21 == 3 && obj->objs[i]->done12)
+                else if (obj->objs[i]->anim == 3 && obj->objs[i]->flags.bits.animDone)
                 {
                     obj_load_record((struct Sprite *)obj->objs[i], 4, 0, NULL, 0);
-                    obj->objs[i]->blend11 = 1;
+                    obj->objs[i]->oam.bits.objMode = 1;
                     gBgRequestPtr->aBg0 = 0;
                     gBgRequestPtr->aBg1 = 0;
                     gBgRequestPtr->aBg2 = 0;
@@ -1881,13 +1882,13 @@ void status_obj_step_0a54(struct StatusObj *obj)
         case 36:
         case 37:
         case 38:
-            if (obj->objs[i]->anim21 != 0)
+            if (obj->objs[i]->anim != 0)
             {
-                if (obj->objs[i]->unk2C / 16 == 1)
+                if (obj->objs[i]->animTime / 16 == 1)
                     set_slot_value(0xC6, -1);
-                else if (obj->objs[i]->unk2C / 16 == gSlotBankTable[obj->objs[i]->anim21 - 1])
+                else if (obj->objs[i]->animTime / 16 == gSlotBankTable[obj->objs[i]->anim - 1])
                     set_slot_value(0xC7, -1);
-                if (obj->objs[i]->done12)
+                if (obj->objs[i]->flags.bits.animDone)
                     obj_load_record((struct Sprite *)obj->objs[i], 0, 0, NULL, 0);
             }
             dy = -obj->unk25C;
@@ -1896,12 +1897,12 @@ void status_obj_step_0a54(struct StatusObj *obj)
             obj->objX[i] += 0x80;
             if (obj->objBusy[i] == 1)
             {
-                struct StatusSprite *s = obj->objs[i];
+                struct Sprite *s = obj->objs[i];
 
-                if (s->anim21 == 0 || s->anim21 == 3)
-                    obj_load_record((struct Sprite *)s, s->anim21 + 1, 0, NULL, 0);
-                else if ((s->anim21 == 1 || s->anim21 == 4) && s->done12)
-                    obj_load_record((struct Sprite *)s, s->anim21 + 1, 0, NULL, 0);
+                if (s->anim == 0 || s->anim == 3)
+                    obj_load_record((struct Sprite *)s, s->anim + 1, 0, NULL, 0);
+                else if ((s->anim == 1 || s->anim == 4) && s->flags.bits.animDone)
+                    obj_load_record((struct Sprite *)s, s->anim + 1, 0, NULL, 0);
             }
             break;
         case 18:
@@ -1915,18 +1916,18 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 break;
             case 1:
             {
-                struct StatusSprite *s = obj->objs[i];
-                u8 m = s->anim21 % 3u;
+                struct Sprite *s = obj->objs[i];
+                u8 m = s->anim % 3u;
 
                 if (m == 0)
-                    obj_load_record((struct Sprite *)s, s->anim21 + 1, 0, NULL, 0);
+                    obj_load_record((struct Sprite *)s, s->anim + 1, 0, NULL, 0);
                 else if (m == 1)
                 {
                     obj->objY[i] += 0x40;
-                    if (s->done12)
+                    if (s->flags.bits.animDone)
                     {
-                        obj_load_record((struct Sprite *)s, s->anim21 + 1, 0, NULL, 0);
-                        obj->objs[i]->attrE = 0;
+                        obj_load_record((struct Sprite *)s, s->anim + 1, 0, NULL, 0);
+                        obj->objs[i]->depth = 0;
                     }
                 }
                 else if (m == 2)
@@ -1945,9 +1946,9 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 break;
             case 2:
                 obj->objX[i] += 0x80;
-                if (obj->objs[i]->anim21 == 0)
+                if (obj->objs[i]->anim == 0)
                     obj_load_record((struct Sprite *)obj->objs[i], 1, 0, NULL, 0);
-                else if (obj->objs[i]->anim21 == 1 && obj->objs[i]->done12)
+                else if (obj->objs[i]->anim == 1 && obj->objs[i]->flags.bits.animDone)
                     obj_load_record((struct Sprite *)obj->objs[i], 2, 0, NULL, 0);
                 break;
             }
@@ -1959,20 +1960,20 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 obj->objX[i] += 0xC0;
                 break;
             case 1:
-                if (obj->objs[i]->anim21 == 0)
+                if (obj->objs[i]->anim == 0)
                     obj_load_record((struct Sprite *)obj->objs[i], 1, 0, NULL, 0);
-                if (obj->objs[i]->anim21 == 1 && obj->objs[i]->done12)
+                if (obj->objs[i]->anim == 1 && obj->objs[i]->flags.bits.animDone)
                     obj_load_record((struct Sprite *)obj->objs[i], 2, 0, NULL, 0);
                 break;
             case 2:
-                if (obj->objs[i]->anim21 == 2)
+                if (obj->objs[i]->anim == 2)
                     obj_load_record((struct Sprite *)obj->objs[i], 3, 0, NULL, 0);
-                if (obj->objs[i]->anim21 == 3 && obj->objs[i]->done12)
+                if (obj->objs[i]->anim == 3 && obj->objs[i]->flags.bits.animDone)
                     obj_load_record((struct Sprite *)obj->objs[i], 0, 0, NULL, 0);
                 break;
             case 3:
                 obj->objX[i] += 0x80;
-                if (obj->objs[i]->anim21 == 0)
+                if (obj->objs[i]->anim == 0)
                     obj_load_record((struct Sprite *)obj->objs[i], 4, 0, NULL, 0);
                 break;
             }

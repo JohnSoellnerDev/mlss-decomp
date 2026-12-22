@@ -20,6 +20,7 @@
 #include "field/pair_state_90_9f.h"
 #include "struct/pair_vtbl.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
 static inline void pair_shift_advance(struct Room *obj, u32 which)
@@ -183,7 +184,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
 
                     obj_load_record((struct Sprite *)(*slot)->u.bro.attached, entry[1], 0, NULL, 0);
                     partA = obj->subA;
-                    partA->animSpeed = ((struct PairSprite *)partA->sprite)->prio20 = entry[2];
+                    partA->animSpeed = ((struct Sprite *)partA->sprite)->animSpeed = entry[2];
                     if (obj->timer26E == 0x3B)
                     {
                         sound_stop_song((*slot)->index == 0 ? 0x157 : 0x87);
@@ -243,7 +244,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         obj_set_id((*slotA), (*slotA)->index == 0 ? 0x1035 : 0x104E);
         unlink_d54((*slotB)->u.bro.attached);
         partA = *slotA;
-        partA->animSpeed = ((struct PairSprite *)partA->sprite)->prio20 = obj->flagsFB >> 3;
+        partA->animSpeed = ((struct Sprite *)partA->sprite)->animSpeed = obj->flagsFB >> 3;
         obj_init_motion((*slotA), 0x52C, 0x75, -1);
         set_slot_value((*slotA)->index == 0 ? 0x11 : 0x23, -1);
         break;
@@ -410,7 +411,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         }
         unlink_d54(obj->subB->u.bro.attached);
         subA3 = obj->subA;
-        subA3->animSpeed = ((struct PairSprite *)subA3->sprite)->prio20 = obj->flagsFB >> 3;
+        subA3->animSpeed = ((struct Sprite *)subA3->sprite)->animSpeed = obj->flagsFB >> 3;
         obj->subB->flags.bits.unk20D_6 = 0;
         if (!(obj->flags209 & 0x40))
             contacts_obj_start_move(obj->subB, 1, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100,
