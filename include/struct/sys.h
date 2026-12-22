@@ -35,8 +35,20 @@ enum Language
 struct OamSlot
 {
     u32 attr01;
-    u16 attr2;
-    u16 attr3;
+
+    union
+    {
+        u16 half;
+
+        struct
+        {
+            u16 tile : 10;
+            u16 priority : 2;
+            u16 palette : 4;
+        } __attribute__((packed)) bits;
+    } __attribute__((packed)) attr2;
+
+    u16 attr3; /* one affine parameter */
 };
 
 /* One affine matrix of the shadow OAM: its parameters sit in attr3 of four entries. */
@@ -80,7 +92,7 @@ struct Sys
     u16 keysForced;            /* keys reported held at every poll */
     u16 keysOnce;              /* keys reported pressed at the next poll only */
     u8 filler7E[0x80 - 0x7E];
-    struct OamSlot oam[2][0x80];
+    volatile struct OamSlot oam[2][0x80];
     u16 *oamCur;               /* next free entry of the OAM buffer being filled */
     u32 palMask;               /* palettes flush_palette_blocks may copy: BG in bits 0-15, OBJ in 16-31 */
     u8 resetting : 1;

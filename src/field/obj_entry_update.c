@@ -38,25 +38,6 @@
 #include "struct/field_obj.h"
 #include "struct/map_tile.h"
 
-/* One entry of gSys.oam (only the byte holding the priority is named). */
-struct OamShadow
-{
-    u8 filler0[0x5 - 0x0];
-    u8 tileHi : 2;
-    u8 priority : 2;
-    u8 palette : 4;
-    u8 filler6[0x8 - 0x6];
-};
-
-struct FieldMap;
-
-/* The parts of gSys used by update_obj_gfx_state. */
-struct SysRam
-{
-    u8 filler0[0x80 - 0x0];
-    volatile struct OamShadow oam[128]; /* the OAM shadow (first bank) */
-};
-
 extern struct AnimGfx *gPointModelGfx; /* the point model's bitmap */
 extern s16 (*gPointModelVerts)[3];   /* its 20 vertices, x y z */
 extern u8 *gPointModelFaceOrder;         /* its 26 faces, sorted by depth */
@@ -130,8 +111,8 @@ void update_obj_gfx_state(struct Room *obj)
         obj->oamTask = NULL;
         for (n = 0; n < 128; n++)
         {
-            if (((struct SysRam *)&gSys)->oam[n].priority == 0)
-                ((struct SysRam *)&gSys)->oam[n].priority = 1;
+            if (gSys.oam[0][n].attr2.bits.priority == 0)
+                gSys.oam[0][n].attr2.bits.priority = 1;
         }
         if (obj->callbacksPending)
         {
@@ -713,22 +694,6 @@ void obj_update_oam(struct Task *task)
     gSys.oamCur = oam;
 }
 
-/* An entry of the shadow OAM (gSys.oam). The fourth halfword of each entry holds one affine parameter. */
-struct ShadowOamEntry
-{
-    u16 attr0;
-    u16 attr1;
-    u32 attr2 : 16;
-    u32 affine : 16;
-};
-
-/* gSys seen from the start of a shadow OAM bank: gSys + bank * 0x400 */
-struct SysOamBank
-{
-    u8 filler0[0x80];
-    struct ShadowOamEntry entries[128];
-};
-
 extern const s16 gOamPartBaseOffsetTable[];
 extern const s16 gOamPartRingOffsetTable[];
 extern const s8 gOamPartOffsetTable[];
@@ -790,11 +755,11 @@ u16 *build_sprite_oam(struct Task *task, u16 *oam, u32 part_index, u32 flip)
     oam += 4;
     if (flip)
     {
-        /* affine matrix 0 of the bank being built (in entries 0-3) */
-        ((volatile struct SysOamBank *)(((u8 *)&gSys) + (gSys.oamBank << 10)))->entries[0].affine = 0x180;
-        ((volatile struct SysOamBank *)(((u8 *)&gSys) + (gSys.oamBank << 10)))->entries[1].affine = 0;
-        ((volatile struct SysOamBank *)(((u8 *)&gSys) + (gSys.oamBank << 10)))->entries[2].affine = 0;
-        ((volatile struct SysOamBank *)(((u8 *)&gSys) + (gSys.oamBank << 10)))->entries[3].affine = 0x180;
+        /* affine matrix 0 of the bank being built */
+        gSys.oam[gSys.oamBank][0].attr3 = 0x180;
+        gSys.oam[gSys.oamBank][1].attr3 = 0;
+        gSys.oam[gSys.oamBank][2].attr3 = 0;
+        gSys.oam[gSys.oamBank][3].attr3 = 0x180;
     }
     return oam;
 }

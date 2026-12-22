@@ -38,7 +38,7 @@ struct OamSlot *iwram_routine_03006c53(struct OamNode *head, struct OamSlot *dst
             u16 attr2 = head->attr2;
 
             out->attr01 = attr01;
-            out->attr2 = attr2;
+            out->attr2.half = attr2;
             out++;
         }
     }

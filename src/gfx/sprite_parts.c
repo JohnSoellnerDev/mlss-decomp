@@ -488,7 +488,7 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
                 n &= 0x7F;
                 if (!obj->gfx.bits.sharesAffine)
                 {
-                    s16 *oam = &gSys.oam[gSys.oamBank][slot * 4].attr3;
+                    s16 *oam = (s16 *)&gSys.oam[gSys.oamBank][slot * 4].attr3;
 
                     for (i = 0; i < n; i++, cur += 6)
                     {

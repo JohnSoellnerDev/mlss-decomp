@@ -106,16 +106,6 @@ struct PictureTask
 #define SOFT_RESET_KEYS (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON)
 #define SLEEP_KEYS (L_BUTTON | R_BUTTON | SELECT_BUTTON)
 
-/* agb_main stores Sys.gbPlayer through a word-sized bitfield (struct Sys has it in a byte) */
-struct SysInitFlags
-{
-    u8 filler0[0x888];
-    u32 unk888_0 : 1;
-    u32 gbPlayer : 2;
-};
-
-#define SYS_INIT ((struct SysInitFlags *)&gSys)
-
 void agb_main(void)
 {
     u32 tmp;
@@ -138,7 +128,7 @@ void agb_main(void)
                 ((((const u32 *)gRomBootWords)[1] - 0x03000200) / 4 & 0x1FFFFF));
     tmp = 0;
     cpu_set(&tmp, (void *)0x02000000, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x3FFF8 / 4);
-    SYS_INIT->gbPlayer = gResetInfo.gbPlayer;
+    gSys.gbPlayer = gResetInfo.gbPlayer;
     gSys.maySleep = 0;
     REG_IME = 0;
     REG_IE = IRQ_GAMEPAK;
@@ -317,11 +307,11 @@ void frame_update(void)
         gSys.oamBank ^= gSys.oamSwap;
         gSys.oamCur = (u16 *)gSys.oam[gSys.oamBank];
         dst = (struct OamSlot *)gSys.oamCur;
-        src = gSys.oam[gSys.oamBank ^ gSys.oamSwap];
+        src = (struct OamSlot *)gSys.oam[gSys.oamBank ^ gSys.oamSwap];
         for (i = 0x80; i != 0; i--, dst++, src++)
         {
             dst->attr01 = 0x200;
-            dst->attr2 = 0;
+            dst->attr2.half = 0;
             dst->attr3 = src->attr3;
         }
     }
@@ -345,7 +335,7 @@ void vblank_irq_callback(void)
     }
     else
     {
-        MEM_COPY(gSys.oam[gSys.oamBank ^ gSys.oamSwap], (u8 *)OAM, 0x400);
+        MEM_COPY((void *)gSys.oam[gSys.oamBank ^ gSys.oamSwap], (u8 *)OAM, 0x400);
     }
     flush_palette_blocks();
     dma_queue_drain();

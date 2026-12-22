@@ -5,7 +5,6 @@
 #include "struct/vtable.h"
 
 struct FieldObj;
-struct FieldObj;
 struct Room;
 
 /* Companion AI and the object behaviour state machine (set_state, timers, hops and falls), with the

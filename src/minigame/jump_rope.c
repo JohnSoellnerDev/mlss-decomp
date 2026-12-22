@@ -1524,7 +1524,7 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
         obj_list_update_pos(list, 0, cam->pixelY);
     }
     BG_PALETTE(0)[0] = 0;
-    ((struct Sys *)&gSys.objPalDirty)->bgPalDirty = 0xFFFF;
+    gSys.bgPalDirty = 0xFFFF;
     return obj;
 }
 
