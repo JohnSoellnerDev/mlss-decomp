@@ -827,7 +827,7 @@ s8 run_node_command(struct BattleScript *script, struct BattleThread *thread, u3
     case 0x8C:
         return slot_follow_source(script, thread, args);
     case 0x8D:
-        gWorld->params->scriptValue = args[0];
+        gWorld->params->menu = args[0];
         return 1;
     case 0x8E:
         return cmd_set_ctx_fields(script, &thread->thread, args);

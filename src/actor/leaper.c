@@ -1,6 +1,7 @@
 /* Leaper that sways and then leaps at hero A, and the object that keeps hopping on its home spot. */
 
 #include "global.h"
+#include "struct/iris_buf.h"
 #include "struct/sprite.h"
 #include "struct/game_state.h"
 #include "structs.h"
@@ -112,7 +113,7 @@ u32 obj_behavior_e060(struct TransObj *obj, u32 ctx, u16 gravity, u32 unused3, u
                 obj_get_sprite(obj)->priority.bits.prio2 = 2;
                 obj_get_sprite(obj)->priority.bits.prio3 = 2;
             }
-            else if ((obj->pos.y >> 8) < *(s16 *)gIrisHblankBuf)
+            else if ((obj->pos.y >> 8) < gIrisHblankBuf->surfaceY)
             {
                 if ((((u8)obj->u.overlay.value ^ 1) & 1) != 0)
                 {

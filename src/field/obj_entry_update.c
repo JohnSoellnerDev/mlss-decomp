@@ -288,7 +288,7 @@ void update_obj_gfx_state(struct Room *obj)
             obj_dma_cancel_and_free((struct DmaObj *)gPointModelGfx, 3);
         obj->inTransition = 0;
         gSys.oamHold = 0;
-        obj->half2B6 = 0x3DE;
+        obj->battle.fadeColour = 0x3DE;
         if (!(obj->transitionToBattle))
             set_flags_2_3(&obj->effect31C->base->task);
         break;
@@ -420,7 +420,7 @@ void obj_update_entry(struct Task *task)
             if (hi != 1 && sub->u.bro.pose == sub->u.bro.prevPose &&
                 (obj->zones[0] == e || obj->zones[1] == e))
                 goto clear;
-            if (!(obj->entering) && !(obj->unk209_5) && (hi == 1 || !((obj->flying || obj->prevFlying))))
+            if (!(obj->entering) && !(obj->subBApproaches) && (hi == 1 || !((obj->flying || obj->prevFlying))))
             {
                 hi = e[5] >> 7;
                 if (slot->actionSet > 2 && slot->actionSet != 0xB && hi == 1)

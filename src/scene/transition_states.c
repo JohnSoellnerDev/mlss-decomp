@@ -2,6 +2,8 @@
  * sprites and state changes. */
 
 #include "global.h"
+#include "struct/iris_buf.h"
+#include "struct/game_mode.h"
 #include "struct/vec2.h"
 #include "struct/sprite.h"
 #include "struct/game_state.h"
@@ -351,13 +353,6 @@ s32 transition_step_a(struct TransIrisStep *step, struct GameState *game)
 
 extern const struct TransLevel gSceneStateTable_083CCAC0[];
 
-/* gIrisHblankBuf: the iris window hblank_iris_window draws */
-struct IrisWindow
-{
-    u32 unk0 : 16;
-    u32 size : 16; /* radius, pixels */
-};
-
 /* the transition's window object (window_obj_setup) */
 struct TransWindow
 {
@@ -365,8 +360,6 @@ struct TransWindow
     u16 unkA2;
 };
 
-/* gGameMode's low 5 bits, signed */
-#define GAME_MODE_S5 ((s32)((u32)gGameMode[0] << 27) >> 27)
 extern const u8 gHeapTagTransitionObjDec0[];
 extern const u8 gHeapTagTransitionObjDea0[];
 extern const u8 gHeapTagScanPoolObj[];
@@ -377,7 +370,6 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
 {
     s32 status;
     void **win;
-    u8 skip;
     vu16 *reg; /* DISPCNT shadow, then the blend shadows (one variable, as in transition_step_d) */
 
     switch (step->base.state)
@@ -388,7 +380,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
             sync_script_vars();
         if (status == 1)
         {
-            if (GAME_MODE_S5 > 5 && gGamePtr->level > 4)
+            if (gGameMode.level > 5 && gGamePtr->level > 4)
             {
                 struct TransClearStep *next;
 
@@ -423,7 +415,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         }
         else if (status == 3)
         {
-            if (GAME_MODE_S5 > 5)
+            if (gGameMode.level > 5)
             {
                 if ((s16)gGamePtr->counter->value == 0)
                     game_var_write(0x1D, 0);
@@ -502,7 +494,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
             window_destroy(game->window, 3);
         game->window = NULL;
         step->irisRadius = 0;
-        ((struct IrisWindow *)gIrisHblankBuf)->size = 0;
+        gIrisHblankBuf->barLines = 0;
         REG_IME = 0;
         gDispStatShadow &= 0xFFEF;
         REG_IE &= 0xFFFD;
@@ -518,13 +510,12 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         break;
 
     case 11:
-        ((struct IrisWindow *)gIrisHblankBuf)->size = step->irisRadius >> 8;
+        gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius += 0x200;
         if (step->irisRadius <= 0x5000)
             break;
         game_var_write(0x1D, 0);
-        skip = gGameMode[1] & 0x80;
-        if (skip)
+        if (gGameMode.keepBlend)
         {
             vu16 *bld = &gBldCntShadow;
 
@@ -540,7 +531,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
             reg += 2;
             *reg = 0x1F;
             REG_BLDY = *reg;
-            *(u16 *)gBgPaletteShadow = skip;
+            *(u16 *)gBgPaletteShadow = 0;
         }
         OBJ_CALL(&step->base, destroy, 3);
         return 0;
@@ -930,12 +921,12 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         if (obj_is_ready(step) != 0)
             break;
         step->irisRadius = 0;
-        ((struct IrisWindow *)gIrisHblankBuf)->size = 0;
+        gIrisHblankBuf->barLines = 0;
         ddf_hblank_iris();
         step->base.state = 0x72;
         break;
     case 0x72:
-        ((struct IrisWindow *)gIrisHblankBuf)->size = step->irisRadius >> 8;
+        gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius += 0x200;
         if (step->irisRadius <= 0x5000)
             break;
@@ -949,7 +940,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         step->base.state = 0x73;
         break;
     case 0x73:
-        ((struct IrisWindow *)gIrisHblankBuf)->size = step->irisRadius >> 8;
+        gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius -= 0x200;
         if (step->irisRadius >= 0)
             break;
@@ -998,12 +989,12 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         if (obj_is_ready(step) != 0)
             break;
         step->irisRadius = 0;
-        ((struct IrisWindow *)gIrisHblankBuf)->size = 0;
+        gIrisHblankBuf->barLines = 0;
         ddf_hblank_iris();
         step->base.state++;
         break;
     case 0x7D:
-        ((struct IrisWindow *)gIrisHblankBuf)->size = step->irisRadius >> 8;
+        gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius += 0x200;
         if (step->irisRadius <= 0x5000)
             break;
@@ -1017,7 +1008,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         step->base.state++;
         break;
     case 0x7E:
-        ((struct IrisWindow *)gIrisHblankBuf)->size = step->irisRadius >> 8;
+        gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius -= 0x200;
         if (step->irisRadius >= 0)
             break;
@@ -1068,12 +1059,12 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         if (obj_is_ready(step) != 0)
             break;
         step->irisRadius = 0;
-        ((struct IrisWindow *)gIrisHblankBuf)->size = 0;
+        gIrisHblankBuf->barLines = 0;
         ddf_hblank_iris();
         step->base.state++;
         break;
     case 0x87:
-        ((struct IrisWindow *)gIrisHblankBuf)->size = step->irisRadius >> 8;
+        gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius += 0x200;
         if (step->irisRadius <= 0x5000)
             break;
@@ -1100,7 +1091,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         step->base.state++;
         break;
     case 0x88:
-        ((struct IrisWindow *)gIrisHblankBuf)->size = step->irisRadius >> 8;
+        gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius -= 0x200;
         if (step->irisRadius >= 0)
             break;
@@ -1146,12 +1137,12 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         if (obj_flush_anim(game->window) != 0)
             break;
         step->irisRadius = 0;
-        ((struct IrisWindow *)gIrisHblankBuf)->size = 0;
+        gIrisHblankBuf->barLines = 0;
         ddf_hblank_iris();
         step->base.state++;
         break;
     case 0x90:
-        ((struct IrisWindow *)gIrisHblankBuf)->size = step->irisRadius >> 8;
+        gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius += 0x200;
         if (step->irisRadius <= 0x5000)
             break;
@@ -1166,7 +1157,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         step->base.state = 0x91;
         break;
     case 0x91:
-        ((struct IrisWindow *)gIrisHblankBuf)->size = step->irisRadius >> 8;
+        gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius -= 0x200;
         if (step->irisRadius >= 0)
             break;
@@ -1229,11 +1220,6 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
 extern const u8 gHeapTagObjInitBuf[];
 
 extern const u8 gHeapTagTransitionAux[];
-
-struct GameModeSigned
-{
-    s8 mode : 5;
-};
 
 #define BLDCNT_DARKEN_ALL 0xDF // darken BG0-3 and sprites
 #define BLDY_BLACK 0x1F // as dark as it goes
@@ -1363,7 +1349,7 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         reg += 2;
         *reg = BLDY_BLACK;
         step->fade = 0;
-        ((struct LineScroll *)gIrisHblankBuf)->x = 0;
+        gIrisHblankBuf->barLines = 0;
         /* swap in the iris window's HBlank handler with interrupts off */
         REG_IME = 0;
         gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
@@ -1379,7 +1365,7 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         step->base.state++;
         goto move;
     case 5:
-        ((struct LineScroll *)gIrisHblankBuf)->x = step->fade >> 8;
+        gIrisHblankBuf->barLines = step->fade >> 8;
         step->fade += 0x200;
         if (step->fade <= 0x5000)
             goto move;
@@ -1441,12 +1427,6 @@ static inline void trans_place_cam_obj(struct GameState *game)
     obj_place_on_screen(game->light, (struct Vec2 *)p);
 }
 
-struct GameModeBytes
-{
-    u8 flags0;
-    u8 flags1;
-};
-
 /* One frame of a scene transition, like transition_state_step but with a camera object that
  * slides in from the left (state 2) before the effect runs: 0-1 reset both characters and wait
  * 45 frames, 2 slides the camera object across the screen and then sets both characters' closing
@@ -1456,9 +1436,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
 {
     vu16 *reg;
     vu16 *shadow;
-    u32 mode;
     u32 done;
-    u8 keepBlend;
 
     switch (step->base.state)
     {
@@ -1492,16 +1470,14 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
             obj_set_sprite_kind(scene->heroB, 0xB);
         else
             obj_set_sprite_kind(scene->heroB, 0xC);
-        mode = gGameMode[0] & 0x1F;
-        if (mode == 1 || mode == 6)
+        if (GAME_LEVEL == 1 || GAME_LEVEL == 6)
             step->banner = effect_create_sprites(heap_alloc2(0x10, 1, gHeapTagTransitionAux, 0));
         else
             effect_init_sprite_pair(scene->endEffect);
         step->base.state++;
         goto move;
     case 3:
-        mode = gGameMode[0] & 0x1F;
-        if (mode == 1 || mode == 6)
+        if (GAME_LEVEL == 1 || GAME_LEVEL == 6)
             done = effect_step_c(step->banner);
         else
             done = effect_step_b(scene->endEffect);
@@ -1512,7 +1488,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
         reg += 2;
         *reg = BLDY_BLACK;
         step->irisRadius = 0;
-        ((struct LineScroll *)gIrisHblankBuf)->x = 0;
+        gIrisHblankBuf->barLines = 0;
         /* swap in the iris window's HBlank handler with interrupts off */
         REG_IME = 0;
         gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
@@ -1528,7 +1504,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
         step->base.state++;
         goto move;
     case 4:
-        ((struct LineScroll *)gIrisHblankBuf)->x = step->irisRadius >> 8;
+        gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius += 0x400;
         if (step->irisRadius <= 0x5000)
             goto move;
@@ -1538,8 +1514,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
     case 5:
         if (--step->timer > 0)
             goto move;
-        keepBlend = ((struct GameModeBytes *)gGameMode)->flags1 & 0x80;
-        if (keepBlend)
+        if (gGameMode.keepBlend)
         {
             vu16 *blend = &gBldCntShadow;
 
@@ -1558,7 +1533,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
             *shadow = BLDY_BLACK;
             reg += 2;
             *reg = *shadow;
-            *(u16 *)gBgPaletteShadow = keepBlend;
+            *(u16 *)gBgPaletteShadow = 0;
         }
         if (step->banner != NULL)
             obj_release_child_free_b(step->banner, 3);
@@ -1593,7 +1568,6 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
 {
     vu16 *reg;
     u32 done;
-    u8 keepBlend;
 
     switch (step->base.state)
     {
@@ -1625,14 +1599,14 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
         step->base.state++;
         /* fall through */
     case 3:
-        if (((struct GameModeSigned *)gGameMode)->mode <= 5)
+        if (gGameMode.level <= 5)
             done = effect_step_d(step->effectD);
         else
             done = effect_step_a(step->effectA);
         if (done == 0)
             goto move;
         step->irisRadius = 0;
-        ((struct LineScroll *)gIrisHblankBuf)->x = 0;
+        gIrisHblankBuf->barLines = 0;
         /* swap in the iris window's HBlank handler with interrupts off */
         REG_IME = 0;
         gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
@@ -1648,7 +1622,7 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
         step->base.state++;
         /* fall through */
     case 4:
-        ((struct LineScroll *)gIrisHblankBuf)->x = step->irisRadius >> 8;
+        gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius += 0x400;
         if (step->irisRadius <= 0x5000)
             goto move;
@@ -1669,8 +1643,7 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
-        keepBlend = ((struct GameModeBytes *)gGameMode)->flags1 & 0x80;
-        if (keepBlend)
+        if (gGameMode.keepBlend)
         {
             vu16 *blend = &gBldCntShadow;
 
@@ -1687,7 +1660,7 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
             reg += 2;
             *reg = BLDY_BLACK;
             REG_BLDY = *reg;
-            *(u16 *)gBgPaletteShadow = keepBlend;
+            *(u16 *)gBgPaletteShadow = 0;
         }
         OBJ_CALL(&step->base, destroy, 3);
         return 0;
@@ -1742,7 +1715,7 @@ struct TransStep *obj_init_alloc(struct TransGameOverStep *step)
     step->timer = 0;
     step->effectA = NULL;
     step->effectD = NULL;
-    mode = (gGameMode[0] << 27) >> 27;
+    mode = gGameMode.level;
     if (mode <= 5)
     {
         buf = heap_alloc2(0x34, 1, gHeapTagObjInitBuf, 0);
@@ -2166,7 +2139,7 @@ void obj_sync_sprite_scroll(struct TransObj *obj, struct Vec2 *cam)
         {
             s32 camY = cam->y;
 
-            sprite->y = ((*(s16 *)gIrisHblankBuf << 8) - camY) >> 8;
+            sprite->y = ((gIrisHblankBuf->surfaceY << 8) - camY) >> 8;
         }
     }
 }
@@ -2566,13 +2539,6 @@ void obj_update_sub_pos_e280(struct TransObj *obj, struct Vec2 *cam)
         obj->u.drop.dust->y = obj_get_sprite(obj)->y;
     }
 }
-
-struct LineTables
-{
-    u32 unk0;
-    u16 unk4[0xE4];    /* per scanline: REG_WIN0H */
-    u16 unk1CC[0xE4];  /* per scanline: backdrop colour (BG palette entry 0) */
-};
 
 /* Creates the object's sprite, then sets the sprite's u16 fields at +0x04 and +0x06 to 0xC0. */
 void obj_create_sprite_c0(struct TransObj *obj)
@@ -3031,10 +2997,10 @@ void irq_hblank_line(void)
     u16 scanline = REG_VCOUNT;
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0x80 - scanline;
-    REG_WIN0H = ((struct LineTables *)gIrisHblankBuf)->unk4[scanline];
+    REG_WIN0H = gIrisHblankBuf->win0h[scanline];
     if ((gGamePtr->flags & GAME_FLAG_BG0) == 0)
     {
-        *(vu16 *)BG_PLTT = ((struct LineTables *)gIrisHblankBuf)->unk1CC[scanline];
+        *(vu16 *)BG_PLTT = gIrisHblankBuf->color[scanline];
     }
 }
 
@@ -3042,7 +3008,7 @@ void irq_hblank_line(void)
  * a layer) and marks the palettes dirty. */
 void irq_copy_tilemaps(void)
 {
-    *(u16 *)0x04000040 = *(u16 *)(gIrisHblankBuf + 4);
+    *(u16 *)0x04000040 = gIrisHblankBuf->win0h[0];
     dma3_copy_tilemap(&gGamePtr->tileBufs[0]);
     dma3_copy_tilemap(&gGamePtr->tileBufs[1]);
     if ((gGamePtr->flags & GAME_FLAG_BG0) != 0)

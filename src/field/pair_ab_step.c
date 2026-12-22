@@ -753,7 +753,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                 obj->inAction = 0;
                 obj->maySwitch = 1;
                 obj->pairMove = PAIR_MOVE_NONE;
-                obj->unk20B_4 = 0;
+                obj->resumesPairMove = 0;
                 update_linked_pos(mover, obj->entries, 0, 0);
                 pair_turn_and_sample(obj, 0);
                 if (mover->zOffset < 0)

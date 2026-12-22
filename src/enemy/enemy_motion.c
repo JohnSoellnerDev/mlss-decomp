@@ -4072,7 +4072,7 @@ void place_child_by_stage(struct Room *arg, struct FieldObj *ent, EnemyFn *out)
     obj_set_active(child, 1);
     obj_set_sprite_link(child, 1);
     child->state = 1;
-    child->unk210_3 = 0;
+    child->blockedByOpenTop = 0;
     child->stoppedByTiles = 0;
     child->airborne = 0;
     child->followsFloor = 0;

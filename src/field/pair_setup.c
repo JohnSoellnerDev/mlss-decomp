@@ -108,10 +108,10 @@ void reset_sub_pair(struct Room *obj)
     obj->subA->cellX = obj->subA->cellY = obj->subB->cellX = obj->subB->cellY = -1;
     obj->subB->depthLayer = 0xe;
     obj->timer26E = 0;
-    obj->field264 = 0;
-    obj->field268 = 0;
-    obj->field261 = 0;
-    obj->unk26A_2 = 0;
+    obj->turned = 0;
+    obj->turnSpeed = 0;
+    obj->turnAngle = 0;
+    obj->braking = 0;
     obj->unk209_7 = 2;
     obj->pairMove = PAIR_MOVE_7;
     set_slot_value(0x59, -1);
@@ -224,8 +224,8 @@ void clear_sub_pair(struct Room *obj)
     }
     {
         struct FieldObj *partB = *subB;
-        (*subA)->unk210_3 = 1;
-        partB->unk210_3 = 1;
+        (*subA)->blockedByOpenTop = 1;
+        partB->blockedByOpenTop = 1;
     }
     {
         struct FieldObj *partB = *subB;
@@ -329,15 +329,15 @@ void pair_state_a1_b2_step(struct Room *obj)
         {
             if (obj->subA->zOffset == 0 && obj_test_mode(obj, 0))
             {
-                if (obj->unk26A_2)
+                if (obj->braking)
                 {
                     obj_init_motion(obj->subA, 0x200, 0x3F, obj->subA->moveSpeed);
-                    obj->unk26A_3 = 1;
+                    obj->lowJump = 1;
                 }
                 else
                 {
                     obj_init_motion(obj->subA, 0x3F8, 0x3F, obj->subA->moveSpeed);
-                    obj->unk26A_3 = 0;
+                    obj->lowJump = 0;
                 }
                 set_slot_value(0x2B, -1);
             }
@@ -396,10 +396,10 @@ void pair_state_a1_b2_step(struct Room *obj)
                 obj->subA->dir = dirv >> 5;
         }
     L_54e:
-        if ((s16)obj->subA->action == 0xA4 && (s8)obj->field261 == 0)
+        if ((s16)obj->subA->action == 0xA4 && obj->turnAngle == 0)
             obj->subA->heading = obj->subA->dir << 5;
-        obj->unk26A_2 = 0;
-        if (obj->subA->moveSpeed > 0xFF && (s8)obj->field261 == 0)
+        obj->braking = 0;
+        if (obj->subA->moveSpeed > 0xFF && obj->turnAngle == 0)
         {
             u16 *row = &gCellSpeedKeyTable[obj->subA->dir * 3];
             s32 j;
@@ -408,7 +408,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             {
                 if ((*obj->keys & 0xF0) == *row)
                 {
-                    obj->unk26A_2 = 1;
+                    obj->braking = 1;
                     obj->subA->moveSpeed -= 12;
                     if (obj->subA->moveSpeed <= 0xFF)
                         obj->subA->moveSpeed = 0x100;
@@ -418,51 +418,51 @@ void pair_state_a1_b2_step(struct Room *obj)
         }
         if ((s16)obj->subA->action != 0xA4)
             goto L_668;
-        if (obj->unk26A_2)
+        if (obj->braking)
             goto L_668;
         obj->subA->moveSpeed += 0x19;
         if (obj->subA->moveSpeed > 0x300)
             obj->subA->moveSpeed = 0x300;
     L_668:
-        if ((s8)obj->field261 == 0)
+        if (obj->turnAngle == 0)
             goto L_7ca;
-        obj->field268 = arc_tan2(obj->subA->moveSpeed, 0x1D);
-        if ((s8)obj->field261 < 0)
-            obj->field268 = -obj->field268;
-        oldTurn = obj->field264;
-        obj->field264 = oldTurn + (s16)obj->field268;
-        obj->subA->heading = obj->field260 + (s32)obj->field264 / 256;
-        if ((s8)obj->field261 > 0)
+        obj->turnSpeed = arc_tan2(obj->subA->moveSpeed, 0x1D);
+        if (obj->turnAngle < 0)
+            obj->turnSpeed = -obj->turnSpeed;
+        oldTurn = obj->turned;
+        obj->turned = oldTurn + obj->turnSpeed;
+        obj->subA->heading = obj->turnFrom + obj->turned / 256;
+        if (obj->turnAngle > 0)
         {
             if (oldTurn <= 0x1554)
             {
-                if ((s32)obj->field264 > 0x1554)
-                    PART_BITS(obj->subA)->cell24.lo3 = obj->field260 / 32 + 1;
+                if (obj->turned > 0x1554)
+                    PART_BITS(obj->subA)->cell24.lo3 = obj->turnFrom / 32 + 1;
             }
-            else if (oldTurn <= 0x3554 && (s32)obj->field264 > 0x3554)
-                PART_BITS(obj->subA)->cell24.lo3 = obj->field260 / 32 + 2;
+            else if (oldTurn <= 0x3554 && obj->turned > 0x3554)
+                PART_BITS(obj->subA)->cell24.lo3 = obj->turnFrom / 32 + 2;
         }
         else
         {
             if (oldTurn > -0x1555)
             {
-                if ((s32)obj->field264 <= -0x1555)
-                    PART_BITS(obj->subA)->cell24.lo3 = obj->field260 / 32 - 1;
+                if (obj->turned <= -0x1555)
+                    PART_BITS(obj->subA)->cell24.lo3 = obj->turnFrom / 32 - 1;
             }
-            else if (oldTurn > -0x3555 && (s32)obj->field264 <= -0x3555)
-                PART_BITS(obj->subA)->cell24.lo3 = obj->field260 / 32 - 2;
+            else if (oldTurn > -0x3555 && obj->turned <= -0x3555)
+                PART_BITS(obj->subA)->cell24.lo3 = obj->turnFrom / 32 - 2;
         }
-        if ((s8)obj->field261 > 0 && ((s8)obj->field261 << 8) <= (s32)obj->field264)
+        if (obj->turnAngle > 0 && (obj->turnAngle << 8) <= obj->turned)
             goto L_788;
-        if ((s8)obj->field261 < 0 && ((s8)obj->field261 << 8) >= (s32)obj->field264)
+        if (obj->turnAngle < 0 && (obj->turnAngle << 8) >= obj->turned)
             goto L_788;
         goto L_7ca;
     L_788:
-        obj->subA->heading = obj->field260 + obj->field261;
+        obj->subA->heading = obj->turnFrom + obj->turnAngle;
         PART_BITS(obj->subA)->cell24.lo3 = obj->subA->heading >> 5;
-        obj->field261 = 0;
-        obj->field268 = 0;
-        obj->field264 = 0;
+        obj->turnAngle = 0;
+        obj->turnSpeed = 0;
+        obj->turned = 0;
     L_7ca:
         obj->subA->speedX = obj->subA->moveSpeed * gSineTable[obj->subA->heading] / 0x4000;
         obj->subA->speedY = -obj->subA->moveSpeed * gCosineTable[obj->subA->heading] / 0x4000;

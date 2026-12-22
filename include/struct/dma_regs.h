@@ -10,4 +10,6 @@ struct DmaRegs
     vu32 ctl;
 };
 
+#define DMA3_REGS ((struct DmaRegs *)REG_ADDR_DMA3SAD)
+
 #endif // GUARD_STRUCT_DMA_REGS_H

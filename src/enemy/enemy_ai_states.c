@@ -1706,7 +1706,7 @@ void enemy_chase_owner_step(struct Room *owner, struct FieldObj *ent)
 
 /* Puts the enemy to rest: marks it (unk33E bit 4, unk33D bit 3), clears its record fields and its
  * timer, resets its body's state bits (allowsActions off, bit 3 on, bits 5-6 off; mode unk214 = 0;
- * unk210_3 off; the 3-bit field at bits 15-17 of the word at +0x20C = 1; hasShadow on),
+ * blockedByOpenTop off; the 3-bit field at bits 15-17 of the word at +0x20C = 1; hasShadow on),
  * unlinks the body's sprite and deactivates it. The AI then runs run_state_handler with
  * enemy_start_move as its movement handler. */
 void enemy_go_dormant(struct Room *owner, struct FieldObj *ent)
@@ -1720,7 +1720,7 @@ void enemy_go_dormant(struct Room *owner, struct FieldObj *ent)
     ent->u.enemy.hidesBodyForBattle = 1;
     body->allowsActions = 0;
     body->state = 0;
-    body->unk210_3 = 0;
+    body->blockedByOpenTop = 0;
     body->stoppedByTiles = 1;
     body->airborne = 0;
     body->followsFloor = 0;
@@ -2149,7 +2149,7 @@ void enemy_check_flags(struct Room *owner, struct FieldObj *enemy)
         enemy->ai.ready = 1;
         enemy->ai.busy = 0;
         enemy->stoppedByTiles = 1;
-        enemy->unk210_3 = 1;
+        enemy->blockedByOpenTop = 1;
         enemy->usesUpperFloor = 1;
     }
 }
@@ -2177,7 +2177,7 @@ void enemy_stop_tracking(struct Room *owner, struct FieldObj *ent)
     ent->u.enemy.startsWithBody = 1;
     obj_set_cell_coord(ent, 5, 0);
     ent->state = 0;
-    ent->unk210_3 = 0;
+    ent->blockedByOpenTop = 0;
     ent->usesUpperFloor = 0;
     ent->moveStopsAtObjs = 1;
     enemy_contact_engage(owner, ent);
@@ -2454,7 +2454,7 @@ void enemy_timer_step(struct Room *owner, struct FieldObj *ent)
     obj_set_active(body, 1);
     obj_set_sprite_link(body, 1);
     body->state = 1;
-    body->unk210_3 = 0;
+    body->blockedByOpenTop = 0;
     body->stoppedByTiles = 0;
     body->airborne = 0;
     body->followsFloor = 0;

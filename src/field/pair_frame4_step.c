@@ -114,15 +114,15 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *subB;
 
-            obj->field258 = pad;
+            obj->spinPad = pad;
             subB = obj->subB;
             obj->subA->u.bro.busy = 0;
             subB->u.bro.busy = 0;
         }
         if ((s16)obj->subB->action == 0x29)
         {
-            obj->subA->speedX = obj->subA->moveSpeed * gTileCodeOffsets[obj->field258 * 2] / 256;
-            obj->subA->speedY = obj->subA->moveSpeed * gTileCodeOffsets[obj->field258 * 2 + 1] / 256;
+            obj->subA->speedX = obj->subA->moveSpeed * gTileCodeOffsets[obj->spinPad * 2] / 256;
+            obj->subA->speedY = obj->subA->moveSpeed * gTileCodeOffsets[obj->spinPad * 2 + 1] / 256;
             child_forward_obj_step_motion(obj->subA, obj->entries);
         }
         break;
@@ -153,17 +153,17 @@ void pair_frame4_step(struct Room *obj)
     {
         if ((s16)obj->subB->action > 0x21)
         {
-            if (--obj->field252 == 0)
+            if (--obj->spinTimer == 0)
             {
                 obj->subA->dir++;
                 if ((s16)obj->subB->action > 0x29)
                 {
-                    obj->field252 = 2;
+                    obj->spinTimer = 2;
                 }
                 else
                 {
-                    obj->field252 = (s16)obj->subA->action > 0x27 ? 1 : 2;
-                    obj->field252 <<= obj->underwater;
+                    obj->spinTimer = (s16)obj->subA->action > 0x27 ? 1 : 2;
+                    obj->spinTimer <<= obj->underwater;
                 }
             }
         }
@@ -257,8 +257,8 @@ void pair_frame4_step(struct Room *obj)
         }
         else if (obj_test_mode(obj, 1))
         {
-            obj->field252 = 2 << (obj->underwater);
-            obj->field254 = obj->subA->posZ + obj->subA->zOffset + 0xC00;
+            obj->spinTimer = 2 << (obj->underwater);
+            obj->spinZ = obj->subA->posZ + obj->subA->zOffset + 0xC00;
             obj->subA->followsFloor = 0;
             {
                 struct FieldObj *subB = obj->subB;
@@ -292,9 +292,9 @@ void pair_frame4_step(struct Room *obj)
         struct FieldObj *subA = obj->subA;
         s32 z = subA->posZ;
 
-        if (z + subA->zOffset < obj->field254)
+        if (z + subA->zOffset < obj->spinZ)
             break;
-        subA->zOffset = obj->field254 - z;
+        subA->zOffset = obj->spinZ - z;
         obj->count251 = 0x30 << (((u32)ROOM_BYTE(obj, 0xFB) << 29) >> 31);
         {
             struct FieldObj *subB = obj->subB;
@@ -465,7 +465,7 @@ void pair_frame4_step(struct Room *obj)
             subB->action = 0x28;
         }
         obj->count251 = 0x14;
-        obj->field252 = 1;
+        obj->spinTimer = 1;
         break;
     case 0x28:
     {
@@ -499,7 +499,7 @@ void pair_frame4_step(struct Room *obj)
         break;
     case 0x2B:
         obj->subA->zOffset += obj->speed25A;
-        if (obj->subA->posZ + obj->subA->zOffset >= obj->field254)
+        if (obj->subA->posZ + obj->subA->zOffset >= obj->spinZ)
         {
             {
                 struct FieldObj *subB = obj->subB;
@@ -508,8 +508,8 @@ void pair_frame4_step(struct Room *obj)
                 subB->action = 0x2C;
             }
             obj->subA->followsFloor = 1;
-            obj->entries[obj->field25C]->autoPriority = 1;
-            obj->entries[obj->field25C]->updateLevels = 1;
+            obj->entries[obj->spinEntry]->autoPriority = 1;
+            obj->entries[obj->spinEntry]->updateLevels = 1;
             obj->subB->autoPriority = 1;
             obj->subA->autoPriority = 1;
             obj_init_motion(obj->subA, 0x11A, 10, -1);

@@ -25,9 +25,9 @@
 
 extern u32 gIrqHandlerTable[];
 extern u8 gSoundInfo[];
-extern u8 gHeapBase[];
+extern struct HeapBlock gHeapBase;
 extern u8 gHeapInitTags[];
-extern u8 end[];
+extern struct HeapBlock end;
 extern const u16 gKeyRepeatMaskPairs[];
 extern const u8 gHeapTags[];
 extern const u8 gHeapTagBootTextbox[];
@@ -331,7 +331,7 @@ void vblank_irq_callback(void)
     copy_shadow_to_io();
     if (!gSys.cpuCopy)
     {
-        struct DmaRegs *dma3 = (struct DmaRegs *)REG_ADDR_DMA3SAD;
+        struct DmaRegs *dma3 = DMA3_REGS;
         dma3->src = (u32)gSys.oam[gSys.oamBank ^ gSys.oamSwap];
         dma3->dst = OAM;
         dma3->ctl = 0x84000100; /* enable, 32-bit, 0x100 words */
@@ -376,7 +376,7 @@ void flush_palette_blocks(void)
             {
                 if ((dirty & 1) != 0)
                 {
-                    dma3 = (struct DmaRegs *)REG_ADDR_DMA3SAD;
+                    dma3 = DMA3_REGS;
                     dma3->src = (u32)src;
                     dma3->dst = (u32)dst;
                     dma3->ctl = 0x84000008; /* enable, 32-bit, 8 words: one palette */
@@ -422,7 +422,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
             {
                 struct DmaRegs *dma3;
 
-                dma3 = (struct DmaRegs *)REG_ADDR_DMA3SAD;
+                dma3 = DMA3_REGS;
                 dma3->src = (u32)src;
                 dma3->dst = (u32)dst;
                 dma3->ctl = (len >> 2) | 0x84000000;
@@ -437,7 +437,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
         {
             struct DmaRegs *dma3;
 
-            dma3 = (struct DmaRegs *)REG_ADDR_DMA3SAD;
+            dma3 = DMA3_REGS;
             dma3->src = (u32)src;
             dma3->dst = (u32)dst;
             dma3->ctl = (len >> 1) | 0x80000000;
@@ -518,7 +518,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
             struct DmaRegs *dma3;
 
             fill = value;
-            dma3 = (struct DmaRegs *)REG_ADDR_DMA3SAD;
+            dma3 = DMA3_REGS;
             dma3->src = (u32)&fill;
             dma3->dst = (u32)dst;
             dma3->ctl = (len >> 1) | 0x81000000;
@@ -625,7 +625,7 @@ void dma_queue_drain(void)
         e = gSys.dmaQueue;
         for (n = gSys.dmaCount; n != 0 && !((REG_DISPSTAT ^ 1) & 1); n--, e++)
         {
-            dma3 = (struct DmaRegs *)REG_ADDR_DMA3SAD;
+            dma3 = DMA3_REGS;
             if (e->queued == 0)
             {
                 dma3->src = e->unk0;
@@ -979,42 +979,28 @@ void init_heaps(void)
     struct HeapBlock *heap2;
     u32 *top;
     u32 start;
-    u32 t0;
-    u32 t1;
-    u32 t2;
-    u32 t3;
     u8 tag0;
     u8 tag1;
     u8 tag2;
     u8 tag3;
-    u32 zero;
 
-    zero = 0;
-    fill = zero;
-    heap = (struct HeapBlock *)end;
+    fill = 0;
+    heap = &end;
     top = (u32 *)&gRomBootWords[1];
     start = (u32)heap + 0x200;
     cpu_set(&fill, heap, (((*top - start) << 9) >> 11) | 0x05000000);
-    heap->prev = (struct HeapBlock *)zero;
-    heap->next = (struct HeapBlock *)zero;
+    heap->prev = NULL;
+    heap->next = NULL;
     heap->size = (*top - start) | HEAP_BLOCK_FREE;
-    t0 = HEAP_FREE_TAG[0];
-    heap->tag[0] = t0;
-    tag0 = t0;
-    t1 = HEAP_FREE_TAG[1];
-    heap->tag[1] = t1;
-    tag1 = t1;
-    t2 = HEAP_FREE_TAG[2];
-    heap->tag[2] = t2;
-    tag2 = t2;
-    t3 = HEAP_FREE_TAG[3];
-    heap->tag[3] = t3;
-    tag3 = t3;
-    fill = zero;
-    heap2 = (struct HeapBlock *)gHeapBase;
+    tag0 = heap->tag[0] = HEAP_FREE_TAG[0];
+    tag1 = heap->tag[1] = HEAP_FREE_TAG[1];
+    tag2 = heap->tag[2] = HEAP_FREE_TAG[2];
+    tag3 = heap->tag[3] = HEAP_FREE_TAG[3];
+    fill = 0;
+    heap2 = &gHeapBase;
     cpu_set(&fill, heap2, 0x0500FCDE);
-    heap2->prev = (struct HeapBlock *)zero;
-    heap2->next = (struct HeapBlock *)zero;
+    heap2->prev = NULL;
+    heap2->next = NULL;
     heap2->size = 0x3F378 | HEAP_BLOCK_FREE;
     gHeapInitTags[0] = tag0;
     gHeapInitTags[1] = tag1;
@@ -1077,9 +1063,9 @@ void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag)
 
     if (size == 0)
         return NULL;
-    block = (struct HeapBlock *)gHeapBase;
+    block = &gHeapBase;
     if (pool == 0)
-        block = (struct HeapBlock *)end;
+        block = &end;
     size = (size + 3) & ~3;
     do
     {
@@ -1275,78 +1261,118 @@ struct BitB0
     u8 rest : 7;
 };
 
-struct LinkStateBits
+/* GbPlayerLink.phase */
+enum GbPlayerPhase
 {
-    u8 b0 : 1;
-    u8 b1_3 : 3;
-    u8 b4_5 : 2;
-    u8 rest : 2;
+    GBPLAYER_IDLE,
+    GBPLAYER_HANDSHAKE,
+    GBPLAYER_PACKET_1, /* the three packets that start the rumble service */
+    GBPLAYER_PACKET_2,
+    GBPLAYER_PACKET_3, /* repeated: carries the rumble state */
+    GBPLAYER_STOPPING,
+    GBPLAYER_TIMED_OUT
 };
 
-/* The 32-bit serial link state at gSerialLinkBits (bits: struct LinkStateBits, b1_3 the phase) */
-struct SerialLink32
+/* GbPlayerLink.rumble */
+enum RumbleState
 {
-    u8 b0 : 1;    /* the link is on (serial_link_enable) */
-    u8 phase : 3; /* 1 handshake, 2-4 the packet exchanges, 5 stopping, 6 timed out */
-    u8 b4_5 : 2;
-    u8 rest : 2;
-    u8 filler1[3];
+    RUMBLE_OFF,
+    RUMBLE_BRAKE,
+    RUMBLE_ON
+};
+
+/* The link to the Game Boy Player, which makes its controller rumble: 32-bit words over the serial
+ * port, clocked by the player */
+struct GbPlayerLink
+{
+    u8 on : 1; /* serial_link_enable */
+    u8 phase : 3; /* enum GbPlayerPhase */
+    u8 rumble : 2; /* enum RumbleState */
+    u8 port : 2; /* the rumble state's place in the packet, see serial_slot_bits */
     u32 tx; /* the word being sent */
     u32 rx; /* the word last received */
+    u32 rxData; /* data of the first packet, sent back in the second one */
 };
 
-/* The handshake of serial phase 1 at gSerialHandshake (cleared as 3 words) */
+/* The handshake with the Game Boy Player */
 struct SerialHandshake
 {
-    u8 side;    /* which half of the 32-bit word is ours */
-    u8 filler1;
-    u16 count;  /* matched exchanges so far */
-    u16 sendA;  /* our half of the next word */
-    u16 sendB;  /* the other half: ~ what we got */
+    u8 side; /* which half of the 32-bit word is ours */
+    u16 count; /* matched exchanges so far */
+    u16 sendA; /* our half of the next word */
+    u16 sendB; /* the other half: ~ what we got */
     u16 unk8;
-    u16 reply;  /* the partner's answer once the count is reached */
+    u16 reply; /* the player's answer once the count is reached */
+};
+
+/* The rumble that is running (serial_schedule) */
+struct RumbleTimer
+{
+    u8 phase : 2; /* 0 none, 1 waiting for it to start, 2 rumbling */
+    u8 brake : 1; /* ends with RUMBLE_BRAKE */
+    u16 length; /* frames it rumbles */
+    u16 count; /* frames left in this phase */
 };
 
 /* Size of the decompression queue gUnpackQueue (a ring) */
 #define UNPACK_QUEUE_SIZE 32
 
-/* The multiplayer serial link (gSerialLinkState), set up by serial_link_init. */
+/* A packet of the multiplayer link */
+struct LinkPacket
+{
+    u8 counter;
+    u8 missing; /* the GBAs that are connected, but sent nothing (bit per ID) */
+    u16 checksum; /* makes the ten halfwords sum to 0xFFF3 */
+    u8 data[0x10];
+    u8 filler14[4];
+};
+
+/* LinkState.phase */
+enum LinkPhase
+{
+    LINK_HANDSHAKE,
+    LINK_SETTLING,
+    LINK_READY
+};
+
+/* The multiplayer link between several GBAs (gSerialLinkState), set up by serial_link_init. */
 struct LinkState
 {
-    u8 unk0;               /* SIO_MULTI_SD (8) on the parent GBA, 0 on a child */
-    u8 unk1; /* phase (serial_frame): 0 handshake, 1 settling (unk8 counts up to 8), 2 linked */
-    u8 unk2;
-    u8 unk3;
-    u8 unk4; /* buf1C holds a finished packet (serial_packet_checksum_write) */
+    u8 parent; /* SIO_MULTI_SD (8) on the parent GBA, 0 on a child */
+    u8 phase; /* enum LinkPhase */
+    u8 connected; /* bit per GBA that ever sent a packet */
+    u8 received; /* bit per GBA whose packet came this frame */
+    u8 packetReady; /* packet is finished */
     u8 filler5;
-    u8 unk6; /* parent: a transfer was requested (serial_flag6_if_active) */
-    u8 unk7; /* SIOCNT's error bit when the last transfer started */
-    u8 unk8;
+    u8 sendRequested; /* parent: serial_flag6_if_active */
+    u8 error; /* SIOCNT's error bit when the last transfer started */
+    u8 settled; /* frames since the first GBA connected, up to 8 */
     u8 unk9;
     u8 unkA;
-    u8 unkB; /* packet counter, written as each packet's first byte */
-    u8 filler0C[0x14 - 0x0C];
-    u32 unk14; /* position in buf20, reset when the packets swap */
-    u32 unk18;
-    u8 *buf1C; /* packet being built */
-    u8 *buf20; /* packet being sent */
-    u32 unk24;
-    u32 unk28;
-    u8 *recs2C;
-    u8 filler30[0x180 - 0x30];
+    u8 counter; /* LinkPacket.counter of the next packet */
+    u8 fillerC[0x14 - 0xC];
+    u32 sendPos; /* halfword of sending that is next */
+    u32 recvPos;
+    struct LinkPacket *packet; /* being built */
+    struct LinkPacket *sending;
+    struct LinkPacket *receiving; /* one per GBA, as the next two */
+    struct LinkPacket *arrived;
+    struct LinkPacket *records; /* being read */
+    struct LinkPacket sendBufs[2];
+    struct LinkPacket recvBufs[3][4];
     u32 *code; /* heap copy of the serial IRQ handlers irq_handler_2 and irq_handler_3 */
     u32 *code2; /* irq_handler_3's copy inside it: the serial IRQ callback */
 };
 
 extern u32 gUnpackBootWord;
-extern u8 *gLinkTransferBuf;
 extern const u8 decompress_routine[];
 extern const u8 decompress_routine_end[]; /* = decompress_routine_tail, the end of the routine block */
 /* decompress function: the RAM copy of decompress_routine, (src, dst) */
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern u8 gUnpackQueueHead; /* unpack queue head: the slot the search for a free one starts at */
-extern u8 gSerialLinkBits[];
-extern u8 gSerialHandshake[];
+extern struct GbPlayerLink gSerialLinkBits;
+extern struct SerialHandshake gSerialHandshake;
+extern struct RumbleTimer gLinkTimerSchedule;
 
 /* gLinkTransferBuf, the link's transfer buffer (0x54 bytes); serial_frame fills in the status bits
    at its start once a frame */
@@ -1354,19 +1380,21 @@ struct LinkBuf
 {
     u16 id : 2; /* SIOCNT's multiplayer ID */
     u16 idValid : 1; /* id was read */
-    u32 recvd : 4; /* gSerialLinkState->unk3 */
-    u16 isParent : 1; /* gSerialLinkState->unk0 is SIO_MULTI_SD */
-    u32 connected : 4; /* gSerialLinkState->unk2 */
-    u8 error : 1; /* gSerialLinkState->unk7 */
+    u32 recvd : 4; /* LinkState.received */
+    u16 isParent : 1; /* LinkState.parent */
+    u32 connected : 4; /* LinkState.connected */
+    u8 error : 1; /* LinkState.error */
     u32 badId : 1;
-    u16 settled : 1; /* gSerialLinkState->unk8 reached 8 */
+    u16 settled : 1; /* LinkState.settled reached 8 */
     u16 rest : 1;
     u8 send[0x10]; /* copied into each packet */
     u8 recv[4][0x10]; /* the packets received from each GBA (move_complete_records) */
     u8 filler52[2];
 };
 
-#define LINK_BUF ((struct LinkBuf *)gLinkTransferBuf)
+extern struct LinkBuf *gLinkTransferBuf;
+
+#define SIO_MULTI_SD 8 /* SioMultiCnt.sd */
 
 /* REG_SIOCNT in multiplayer mode, with REG_SIOMLT_SEND after it */
 struct SioMultiCnt
@@ -1987,10 +2015,12 @@ void serial_link_init(void)
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT = REG_SIOCNT | SIO_IRQ_ENABLE | SIO_115200_BPS;
-    gSerialLinkState = heap_alloc2(0x188, 0, (const u8 *)0x081DE8A8, 0); /* gHeapTags + 0x50 */
+    gSerialLinkState =
+        heap_alloc2(sizeof(struct LinkState), 0, (const u8 *)0x081DE8A8, 0); /* gHeapTags + 0x50 */
     zero = 0;
     cpu_set(&zero, gSerialLinkState, 0x05000062);
-    gLinkTransferBuf = heap_alloc2(0x54, 0, (const u8 *)0x081DE8AC, 0); /* gHeapTags + 0x54 */
+    gLinkTransferBuf =
+        heap_alloc2(sizeof(struct LinkBuf), 0, (const u8 *)0x081DE8AC, 0); /* gHeapTags + 0x54 */
     zero = 0;
     cpu_set(&zero, gLinkTransferBuf, 0x05000015);
     code = &gSerialLinkState->code;
@@ -2000,13 +2030,13 @@ void serial_link_init(void)
     gSerialLinkState->code2 = gSerialLinkState->code + size1 / 4;
     cpu_set(irq_handler_2, gSerialLinkState->code, ((size1 / 4) & 0x1FFFFF) | 0x4000000);
     cpu_set(irq_handler_3, gSerialLinkState->code2, ((size2 / 4) & 0x1FFFFF) | 0x4000000);
-    gSerialLinkState->unk14 = 0x17;
-    gSerialLinkState->unk18 = 0x17;
-    gSerialLinkState->buf1C = (u8 *)gSerialLinkState + 0x30;
-    gSerialLinkState->buf20 = (u8 *)gSerialLinkState + 0x48;
-    gSerialLinkState->unk24 = (u32)gSerialLinkState + 0x60;
-    gSerialLinkState->unk28 = (u32)gSerialLinkState + 0xC0;
-    gSerialLinkState->recs2C = (u8 *)gSerialLinkState + 0x120;
+    gSerialLinkState->sendPos = 0x17;
+    gSerialLinkState->recvPos = 0x17;
+    gSerialLinkState->packet = &gSerialLinkState->sendBufs[0];
+    gSerialLinkState->sending = &gSerialLinkState->sendBufs[1];
+    gSerialLinkState->receiving = gSerialLinkState->recvBufs[0];
+    gSerialLinkState->arrived = gSerialLinkState->recvBufs[1];
+    gSerialLinkState->records = gSerialLinkState->recvBufs[2];
     set_irq_callback(1, gSerialLinkState->code2);
     REG_IME = 0;
     REG_IE = REG_IE | IRQ_SERIAL;
@@ -2016,7 +2046,7 @@ void serial_link_init(void)
 
 /* Tears down the serial link serial_link_init set up: masks and acknowledges the timer 3 and serial
    IRQs, leaves SIO idle in multiplayer mode at 115200 bps, stops timer 3 (reload 0xABFB), frees the
-   link state (and its buffer at +0x180) and the transfer buffer, and clears gSys.waitIntr. */
+   link state (and its code) and the transfer buffer, and clears gSys.waitIntr. */
 void serial_link_shutdown(void)
 {
     REG_IME = 0;
@@ -2044,8 +2074,8 @@ void serial_link_shutdown(void)
 /*
  * Runs the multiplayer link once a frame. Phase 0 is the handshake (on the parent, once every GBA is
  * ready, it switches to the serial IRQ and timer 3 and marks itself parent); phase 1 counts the link
- * settling (unk8 up to 8) before phase 2, where packets are exchanged. Then it publishes the link's
- * status into the transfer buffer (LINK_BUF) and keeps gSys.waitIntr up to date.
+ * settling before phase 2, where packets are exchanged. Then it publishes the link's
+ * status into the transfer buffer (gLinkTransferBuf) and keeps gSys.waitIntr up to date.
  */
 void serial_frame(void)
 {
@@ -2055,10 +2085,10 @@ void serial_frame(void)
     if (link == NULL)
         return;
     sio = *(struct SioMultiCnt *)REG_ADDR_SIOCNT;
-    switch (link->unk1)
+    switch (link->phase)
     {
-    case 0:
-        if (link->unk18 == 0x17)
+    case LINK_HANDSHAKE:
+        if (link->recvPos == 0x17)
         {
             if (!sio.sd || sio.busy)
                 break;
@@ -2074,75 +2104,73 @@ void serial_frame(void)
                 REG_IE = REG_IE | IRQ_TIMER3;
                 REG_IF = REG_IF | IRQ_TIMER3;
                 REG_IME = 1;
-                gSerialLinkState->unk0 = 8;
+                gSerialLinkState->parent = SIO_MULTI_SD;
             }
         }
-        gSerialLinkState->unk1 = 1;
-    case 1:
-        if (gSerialLinkState->unk2 != 0)
+        gSerialLinkState->phase = LINK_SETTLING;
+    case LINK_SETTLING:
+        if (gSerialLinkState->connected != 0)
         {
-            if (gSerialLinkState->unk8 < 8)
-                gSerialLinkState->unk8++;
+            if (gSerialLinkState->settled < 8)
+                gSerialLinkState->settled++;
             else
-                gSerialLinkState->unk1 = 2;
+                gSerialLinkState->phase = LINK_READY;
         }
-    case 2:
-        move_complete_records(gLinkTransferBuf + 0x12);
+    case LINK_READY:
+        move_complete_records(gLinkTransferBuf->recv[0]);
         break;
     }
-    gSerialLinkState->unkB++;
-    LINK_BUF->recvd = gSerialLinkState->unk3;
-    LINK_BUF->isParent = gSerialLinkState->unk0 == 8;
-    LINK_BUF->connected = gSerialLinkState->unk2;
-    LINK_BUF->error = gSerialLinkState->unk7 != 0;
-    LINK_BUF->badId = sio.id > 3;
-    LINK_BUF->settled = gSerialLinkState->unk8 >> 3;
-    if ((((u8)LINK_BUF->connected ^ 1) & 1) || LINK_BUF->isParent)
+    gSerialLinkState->counter++;
+    gLinkTransferBuf->recvd = gSerialLinkState->received;
+    gLinkTransferBuf->isParent = gSerialLinkState->parent == SIO_MULTI_SD;
+    gLinkTransferBuf->connected = gSerialLinkState->connected;
+    gLinkTransferBuf->error = gSerialLinkState->error != 0;
+    gLinkTransferBuf->badId = sio.id > 3;
+    gLinkTransferBuf->settled = gSerialLinkState->settled >> 3;
+    if ((((u8)gLinkTransferBuf->connected ^ 1) & 1) || gLinkTransferBuf->isParent)
         gSys.waitIntr = 0;
     else
         gSys.waitIntr = 1;
-    if (!LINK_BUF->idValid && ((u8)LINK_BUF->connected & 1))
+    if (!gLinkTransferBuf->idValid && ((u8)gLinkTransferBuf->connected & 1))
     {
-        LINK_BUF->id = ((*(vu32 *)REG_ADDR_SIOCNT) << 26) >> 30;
-        LINK_BUF->idValid = 1;
+        gLinkTransferBuf->id = ((*(vu32 *)REG_ADDR_SIOCNT) << 26) >> 30;
+        gLinkTransferBuf->idValid = 1;
     }
 }
 
-/* Builds the outgoing packet in buf1C: the packet counter, the link status byte (connected ^ received
- * bits), the transfer buffer copied in behind them, and a checksum halfword that makes the packet's ten
- * halfwords sum to 0xFFF3, which is what move_complete_records checks. Then marks the packet finished (unk4). */
+/* Builds the next packet from the transfer buffer and marks it finished. */
 void serial_packet_checksum_write(void)
 {
-    u8 *packet;
+    struct LinkPacket *packet;
     u8 counter;
     u16 *words;
     u32 sum;
     s32 i;
     u16 zero;
 
-    packet = gSerialLinkState->buf1C;
-    counter = gSerialLinkState->unkB;
+    packet = gSerialLinkState->packet;
+    counter = gSerialLinkState->counter;
     zero = 0;
-    packet[0] = counter;
-    gSerialLinkState->buf1C[1] = gSerialLinkState->unk2 ^ gSerialLinkState->unk3;
+    packet->counter = counter;
+    gSerialLinkState->packet->missing = gSerialLinkState->connected ^ gSerialLinkState->received;
     {
         struct LinkState *state = gSerialLinkState;
-        ((u16 *)state->buf1C)[1] = zero;
-        cpu_set(gLinkTransferBuf + 2, *(u8 *volatile *)&state->buf1C + 4, 0x04000004);
+        state->packet->checksum = zero;
+        cpu_set(gLinkTransferBuf->send, state->packet->data, 0x04000004);
     }
-    words = (u16 *)gSerialLinkState->buf1C;
+    words = (u16 *)gSerialLinkState->packet;
     sum = 0;
     for (i = 0; i < 10; i++)
         sum += words[i];
     words[1] = ~sum - 12;
-    gSerialLinkState->unk4 = 1;
+    gSerialLinkState->packetReady = 1;
 }
 
 /*
- * Once per frame while the serial link is open: if the link reports ready (the call at +0x180), looks at its 4
+ * Once per frame while the serial link is open: if the link reports ready (irq_handler_2), looks at its 4
  * receive records (24 bytes each). A record whose 10 halfwords sum to 0xFFF3 is complete: its 16 data bytes are
- * copied to base + i * 16 and its bit is set in unk3. Every record's data is then cleared, and unk3 is also
- * OR-ed into unk2. Returns unk3, the records that arrived this round.
+ * copied to base + i * 16 and its bit is set in received. Every record's data is then cleared, and received is also
+ * OR-ed into connected. Returns received, the records that arrived this round.
  */
 u8 move_complete_records(u8 *base)
 {
@@ -2153,27 +2181,27 @@ u8 move_complete_records(u8 *base)
     u32 zeroWord;
     u8 ready;
 
-    ready = (*(u8(**)(void))((u8 *)gSerialLinkState + 0x180))();
-    gSerialLinkState->unk3 = 0;
+    ready = ((u8 (*)(void))gSerialLinkState->code)();
+    gSerialLinkState->received = 0;
     if (ready)
     {
         for (recIdx = 0; recIdx < 4; recIdx++)
         {
-            rec = (u16 *)(gSerialLinkState->recs2C + recIdx * 24);
+            rec = (u16 *)(gSerialLinkState->records + recIdx);
             sum = 0;
             for (word = 0; word < 10; word++)
                 sum += rec[word];
             if ((s16)sum == -13)
             {
                 cpu_set(rec + 2, base + recIdx * 16, 0x04000004);
-                gSerialLinkState->unk3 |= 1 << recIdx;
+                gSerialLinkState->received |= 1 << recIdx;
             }
             zeroWord = 0;
             cpu_set(&zeroWord, rec + 2, 0x05000004);
         }
     }
-    gSerialLinkState->unk2 |= gSerialLinkState->unk3;
-    return gSerialLinkState->unk3;
+    gSerialLinkState->connected |= gSerialLinkState->received;
+    return gSerialLinkState->received;
 }
 
 /* Once a frame, while a serial link is open. The parent, once past the handshake and asked to send,
@@ -2185,28 +2213,28 @@ void serial_link_update(void)
     struct LinkState *link = gSerialLinkState;
     if (link != NULL)
     {
-        u32 isParent = link->unk0;
+        u32 isParent = link->parent;
         if (isParent != 0)
         {
-            if (link->unk1 != 0 && link->unk6 != 0)
+            if (link->phase != 0 && link->sendRequested != 0)
             {
-                u32 recv;
-                u8 *packet;
+                struct LinkPacket *recv;
+                struct LinkPacket *packet;
                 vu16 *sio;
                 u32 sync;
-                link->unk18 = 0xFFFFFFFE;
-                recv = link->unk28;
-                link->unk28 = link->unk24;
-                link->unk24 = recv;
-                if (link->unk4 != 0)
+                link->recvPos = 0xFFFFFFFE;
+                recv = link->arrived;
+                link->arrived = link->receiving;
+                link->receiving = recv;
+                if (link->packetReady != 0)
                 {
-                    packet = link->buf20;
-                    link->buf20 = link->buf1C;
-                    link->buf1C = packet;
-                    link->unk4 = 0;
-                    gSerialLinkState->unk14 = 0;
+                    packet = link->sending;
+                    link->sending = link->packet;
+                    link->packet = packet;
+                    link->packetReady = 0;
+                    gSerialLinkState->sendPos = 0;
                 }
-                gSerialLinkState->unk7 = ((*(vu32 *)REG_ADDR_SIOCNT) << 25) >> 31; /* SIOCNT bit 6: error */
+                gSerialLinkState->error = ((*(vu32 *)REG_ADDR_SIOCNT) << 25) >> 31; /* SIOCNT bit 6: error */
                 sio = (vu16 *)REG_ADDR_SIOCNT;
                 sync = 0xFEFE;
                 sio[1] = sync; /* REG_SIOMLT_SEND */
@@ -2227,12 +2255,12 @@ void serial_link_update(void)
     }
 }
 
-/* On the parent GBA (unk0 is SIO_MULTI_SD), asks for a serial transfer by setting unk6 of the link state. */
+/* On the parent GBA, asks for a serial transfer. */
 void serial_flag6_if_active(void)
 {
-    if (gSerialLinkState->unk0)
+    if (gSerialLinkState->parent)
     {
-        gSerialLinkState->unk6 = 1;
+        gSerialLinkState->sendRequested = 1;
     }
 }
 
@@ -2379,15 +2407,15 @@ void anim_state_step(struct PictureTask *task)
         {
             struct Sys *sys = &gSys;
             sys->gbPlayer = 1;
-            ((struct LinkStateBits *)gSerialLinkBits)->b1_3 = 0;
+            gSerialLinkBits.phase = GBPLAYER_IDLE;
         }
     }
 }
 
 /* Starts the serial link to the Game Boy Player, if the game runs on one: resets the
-   link state (gSerialLinkBits), puts SIO in 32-bit normal mode with its IRQ on and an external
+   link state, puts SIO in 32-bit normal mode with its IRQ on and an external
    clock, installs serial_irq_handler and serial_timeout as the serial and timer 3 handlers,
-   clears the 3-word buffer at gSerialHandshake, starts a transfer and runs timer 3 as the timeout
+   clears the handshake, starts a transfer and runs timer 3 as the timeout
    (reload 0x8000, 64-cycle ticks, IRQ on). */
 void serial_link_enable(void)
 {
@@ -2397,9 +2425,9 @@ void serial_link_enable(void)
     if (base->gbPlayer == 1)
     {
         serial_clear_timer();
-        ((struct LinkStateBits *)gSerialLinkBits)->b4_5 = 0;
-        ((struct LinkStateBits *)gSerialLinkBits)->rest = 0;
-        ((struct LinkStateBits *)gSerialLinkBits)->b0 = 1;
+        gSerialLinkBits.rumble = RUMBLE_OFF;
+        gSerialLinkBits.port = 0;
+        gSerialLinkBits.on = 1;
         // both IRQs off and acknowledged while the link is set up
         REG_IME = 0;
         REG_IE = REG_IE & ~IRQ_TIMER3;
@@ -2424,9 +2452,9 @@ void serial_link_enable(void)
         REG_IME = 1;
         // external shift clock
         ((struct BitB0 *)REG_ADDR_SIOCNT)->b0 = 0;
-        ((struct LinkStateBits *)gSerialLinkBits)->b1_3 = 1;
+        gSerialLinkBits.phase = GBPLAYER_HANDSHAKE;
         zero = 0;
-        cpu_set(&zero, gSerialHandshake, 0x05000003); // fill 3 words with 0
+        cpu_set(&zero, &gSerialHandshake, 0x05000003); // fill 3 words with 0
         REG_IME = 0;
         REG_SIOCNT = REG_SIOCNT | SIO_START;
         REG_IME = 1;
@@ -2444,9 +2472,9 @@ void serial_link_disable(void)
 
     if (base->gbPlayer == 1)
     {
-        ((struct LinkStateBits *)gSerialLinkBits)->b0 = 0;
-        ((struct LinkStateBits *)gSerialLinkBits)->b1_3 = 0;
-        ((struct LinkStateBits *)gSerialLinkBits)->b4_5 = 0;
+        gSerialLinkBits.on = 0;
+        gSerialLinkBits.phase = GBPLAYER_IDLE;
+        gSerialLinkBits.rumble = RUMBLE_OFF;
         REG_IME = 0;
         REG_IE = REG_IE & ~IRQ_TIMER3;
         REG_IF = REG_IF | IRQ_TIMER3;
@@ -2470,113 +2498,106 @@ void serial_irq_handler(void)
     u32 zero;
     u16 send;
 
-    ((struct SerialLink32 *)gSerialLinkBits)->rx = REG_SIODATA32;
+    gSerialLinkBits.rx = REG_SIODATA32;
     REG_TM3CNT_H = 0;
     REG_TM3CNT_L = 0x8000;
-    switch (((struct SerialLink32 *)gSerialLinkBits)->phase)
+    switch (gSerialLinkBits.phase)
     {
-    case 1:
+    case GBPLAYER_HANDSHAKE:
         other = REG_SIODATA32;
         do
         {
-            mine = (other << (((struct SerialHandshake *)gSerialHandshake)->side * 16)) >> 16;
+            mine = (other << (gSerialHandshake.side * 16)) >> 16;
         } while (0);
-        other = (other << ((1 - ((struct SerialHandshake *)gSerialHandshake)->side) * 16)) >> 16;
-        if (((struct SerialHandshake *)gSerialHandshake)->reply == 0)
+        other = (other << ((1 - gSerialHandshake.side) * 16)) >> 16;
+        if (gSerialHandshake.reply == 0)
         {
-            last = ((struct SerialHandshake *)gSerialHandshake)->sendB;
+            last = gSerialHandshake.sendB;
             if (mine == (u16)last)
             {
-                if (((struct SerialHandshake *)gSerialHandshake)->count <= 3)
+                if (gSerialHandshake.count <= 3)
                 {
-                    if (mine == (u16) ~((struct SerialHandshake *)gSerialHandshake)->sendA &&
-                        other == (u16)~last)
-                        ((struct SerialHandshake *)gSerialHandshake)->count++;
+                    if (mine == (u16)~gSerialHandshake.sendA && other == (u16)~last)
+                        gSerialHandshake.count++;
                 }
                 else
                 {
-                    ((struct SerialHandshake *)gSerialHandshake)->reply = other;
+                    gSerialHandshake.reply = other;
                     if (other == 0x8002)
                     {
-                        ((struct SerialLink32 *)gSerialLinkBits)->phase = 2;
-                        ((struct SerialLink32 *)gSerialLinkBits)->tx = ((u32 (*)(u8))serial_make_packet)(
-                            ((struct SerialLink32 *)gSerialLinkBits)->phase);
-                        REG_SIODATA32 = ((struct SerialLink32 *)gSerialLinkBits)->tx;
-                        ((struct SerialHandshake *)gSerialHandshake)->count = 0;
+                        gSerialLinkBits.phase = GBPLAYER_PACKET_1;
+                        gSerialLinkBits.tx = serial_make_packet(gSerialLinkBits.phase);
+                        REG_SIODATA32 = gSerialLinkBits.tx;
+                        gSerialHandshake.count = 0;
                         break;
                     }
-                    ((struct SerialHandshake *)gSerialHandshake)->reply = 0;
-                    ((struct SerialHandshake *)gSerialHandshake)->count = 0;
+                    gSerialHandshake.reply = 0;
+                    gSerialHandshake.count = 0;
                 }
             }
             else
             {
-                ((struct SerialHandshake *)gSerialHandshake)->count = 0;
+                gSerialHandshake.count = 0;
             }
         }
-        if (((struct SerialHandshake *)gSerialHandshake)->count <= 3)
-            send = ((const u16 *)(gHeapTags + 0x64))[((struct SerialHandshake *)gSerialHandshake)->count];
+        if (gSerialHandshake.count <= 3)
+            send = ((const u16 *)(gHeapTags + 0x64))[gSerialHandshake.count];
         else
             send = 0x8000;
-        ((struct SerialHandshake *)gSerialHandshake)->sendA = send;
-        ((struct SerialHandshake *)gSerialHandshake)->sendB = ~other;
-        REG_SIODATA32 = (((struct SerialHandshake *)gSerialHandshake)->sendA
-                         << ((1 - ((struct SerialHandshake *)gSerialHandshake)->side) * 16)) +
-                        (((struct SerialHandshake *)gSerialHandshake)->sendB
-                         << (((struct SerialHandshake *)gSerialHandshake)->side * 16));
+        gSerialHandshake.sendA = send;
+        gSerialHandshake.sendB = ~other;
+        REG_SIODATA32 = (gSerialHandshake.sendA << ((1 - gSerialHandshake.side) * 16)) +
+                        (gSerialHandshake.sendB << (gSerialHandshake.side * 16));
         break;
-    case 2:
-        if (serial_check_packet(((struct SerialLink32 *)gSerialLinkBits)->phase))
+    case GBPLAYER_PACKET_1:
+        if (serial_check_packet(gSerialLinkBits.phase))
         {
-            ((struct SerialHandshake *)gSerialHandshake)->count = 0;
+            gSerialHandshake.count = 0;
             zero = 0;
-            cpu_set(&zero, gSerialHandshake, 0x05000003);
-            ((struct SerialLink32 *)gSerialLinkBits)->phase = 1;
+            cpu_set(&zero, &gSerialHandshake, 0x05000003);
+            gSerialLinkBits.phase = GBPLAYER_HANDSHAKE;
         }
         else
         {
-            ((struct SerialLink32 *)gSerialLinkBits)->phase = 3;
+            gSerialLinkBits.phase = GBPLAYER_PACKET_2;
         }
-        if (!((struct SerialLink32 *)gSerialLinkBits)->b0)
-            ((struct SerialLink32 *)gSerialLinkBits)->phase = 5;
-        ((struct SerialLink32 *)gSerialLinkBits)->tx =
-            ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gSerialLinkBits)->phase);
-        REG_SIODATA32 = ((struct SerialLink32 *)gSerialLinkBits)->tx;
+        if (!gSerialLinkBits.on)
+            gSerialLinkBits.phase = GBPLAYER_STOPPING;
+        gSerialLinkBits.tx = serial_make_packet(gSerialLinkBits.phase);
+        REG_SIODATA32 = gSerialLinkBits.tx;
         break;
-    case 3:
-        if (serial_check_packet(((struct SerialLink32 *)gSerialLinkBits)->phase))
+    case GBPLAYER_PACKET_2:
+        if (serial_check_packet(gSerialLinkBits.phase))
         {
-            ((struct SerialHandshake *)gSerialHandshake)->count = 0;
+            gSerialHandshake.count = 0;
             zero = 0;
-            cpu_set(&zero, gSerialHandshake, 0x05000003);
-            ((struct SerialLink32 *)gSerialLinkBits)->phase = 1;
+            cpu_set(&zero, &gSerialHandshake, 0x05000003);
+            gSerialLinkBits.phase = GBPLAYER_HANDSHAKE;
         }
         else
         {
-            ((struct SerialLink32 *)gSerialLinkBits)->phase = 4;
+            gSerialLinkBits.phase = GBPLAYER_PACKET_3;
         }
-        if (!((struct SerialLink32 *)gSerialLinkBits)->b0)
-            ((struct SerialLink32 *)gSerialLinkBits)->phase = 5;
-        ((struct SerialLink32 *)gSerialLinkBits)->tx =
-            ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gSerialLinkBits)->phase);
-        REG_SIODATA32 = ((struct SerialLink32 *)gSerialLinkBits)->tx;
+        if (!gSerialLinkBits.on)
+            gSerialLinkBits.phase = GBPLAYER_STOPPING;
+        gSerialLinkBits.tx = serial_make_packet(gSerialLinkBits.phase);
+        REG_SIODATA32 = gSerialLinkBits.tx;
         break;
-    case 4:
-        if (serial_check_packet(((struct SerialLink32 *)gSerialLinkBits)->phase))
+    case GBPLAYER_PACKET_3:
+        if (serial_check_packet(gSerialLinkBits.phase))
         {
-            ((struct SerialHandshake *)gSerialHandshake)->count = 0;
+            gSerialHandshake.count = 0;
             zero = 0;
-            cpu_set(&zero, gSerialHandshake, 0x05000003);
-            ((struct SerialLink32 *)gSerialLinkBits)->phase = 1;
+            cpu_set(&zero, &gSerialHandshake, 0x05000003);
+            gSerialLinkBits.phase = GBPLAYER_HANDSHAKE;
         }
-        if (!((struct SerialLink32 *)gSerialLinkBits)->b0)
-            ((struct SerialLink32 *)gSerialLinkBits)->phase = 5;
-        ((struct SerialLink32 *)gSerialLinkBits)->tx =
-            ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gSerialLinkBits)->phase);
-        REG_SIODATA32 = ((struct SerialLink32 *)gSerialLinkBits)->tx;
+        if (!gSerialLinkBits.on)
+            gSerialLinkBits.phase = GBPLAYER_STOPPING;
+        gSerialLinkBits.tx = serial_make_packet(gSerialLinkBits.phase);
+        REG_SIODATA32 = gSerialLinkBits.tx;
         break;
-    case 5:
-    case 6:
+    case GBPLAYER_STOPPING:
+    case GBPLAYER_TIMED_OUT:
     default:
         REG_IME = 0;
         REG_IE &= 0xFF7F;
@@ -2588,28 +2609,28 @@ void serial_irq_handler(void)
 }
 
 /* Checks the packet just received in link phase `phase` (2-4). It must pass serial_rx_error and
- * carry the type that phase expects: type 1 in phase 2 (which keeps the packet's bit 0 in regs[3]),
+ * carry the type that phase expects: type 1 in phase 2 (which keeps the packet's bit 0 in link->rxData),
  * type 2 in phase 3 with that same bit, type 3 in phase 4. Returns 0 when it is good, else 1. */
 u32 serial_check_packet(u8 phase)
 {
-    u32 *regs = (u32 *)&gSerialLinkBits;
-    u32 rxType = regs[2] >> 28;
+    struct GbPlayerLink *link = &gSerialLinkBits;
+    u32 rxType = link->rx >> 28;
 
     if (serial_rx_error() != 0)
         return 1;
 
     switch (phase)
     {
-    case 2:
-        regs[3] = ((regs[2] & 0xFFFFFFF) >> 4) & 1;
+    case GBPLAYER_PACKET_1:
+        link->rxData = ((link->rx & 0xFFFFFFF) >> 4) & 1;
         if (rxType == 1)
             goto ok;
         return 1;
-    case 3:
-        if (rxType == 2 && regs[3] == ((regs[2] & 0xFFFFFFF) >> 4))
+    case GBPLAYER_PACKET_2:
+        if (rxType == 2 && link->rxData == ((link->rx & 0xFFFFFFF) >> 4))
             goto ok;
         return 1;
-    case 4:
+    case GBPLAYER_PACKET_3:
         if (rxType == 3)
             goto ok;
         return 1;
@@ -2620,112 +2641,50 @@ ok:
     return 0;
 }
 
-struct LinkRam
+/* Puts the checksum into the low four bits of a packet: the XOR of its other seven nibbles. */
+static inline u32 packet_with_checksum(u32 word)
 {
-    u8 phase;
-    u8 filler1[0xB];
-    u32 rx2;
-};
-
-/*
- * Builds the link cable packet for a message kind (kind - 2 selects it): a 28-bit payload word with its
- * type tag in the top nibble, and in the low nibble a checksum, the XOR of the word's other seven nibbles.
- * Kind 2 sends the slot bits for the link phase (0, 1 or 2); kinds 3 and 4 send the fixed idle packet.
- * Returns the packet (the input when kind is not one of these).
- */
-u32 serial_make_packet(u8 kind, u32 unused1, u32 unused2, u32 packet)
-{
-    u32 word;
-    u32 acc;
+    u32 acc = (word & 0xF0000000) >> 28;
     u8 i;
 
-    switch (kind - 2)
+    for (i = 6; i != 0; i--)
+        acc ^= (word >> (i << 2)) & 0xF;
+    return (acc & 0xF) | word;
+}
+
+/* Returns the packet for a phase of the link: its type in the top nibble, 24 bits of data and the
+ * checksum. GBPLAYER_PACKET_3 carries the rumble state. */
+u32 serial_make_packet(u8 phase)
+{
+    u32 packet;
+
+    switch (phase)
     {
-    case 0:
-        word = 0x10000010;
-        acc = (word & 0xF0000000) >> 28;
-        for (i = 6; i != 0; i--)
-            acc ^= (word >> (i << 2)) & 0xF;
-        packet = (acc & 0xF) | word;
+    case GBPLAYER_PACKET_1:
+        packet = packet_with_checksum(0x10000010);
         break;
-    case 1:
-        word = ((((struct LinkRam *)gSerialLinkBits)->rx2 & 0xFFFFFF) << 4) | 0x20000000;
-        acc = (word & 0xF0000000) >> 28;
-        for (i = 6; i != 0; i--)
-            acc ^= (word >> (i << 2)) & 0xF;
-        packet = (acc & 0xF) | word;
+    case GBPLAYER_PACKET_2:
+        packet = packet_with_checksum(((gSerialLinkBits.rxData & 0xFFFFFF) << 4) | 0x20000000);
         break;
-    case 2:
-        if ((((struct LinkRam *)gSerialLinkBits)->phase & 0x30) == 0)
-        {
-            word = ((serial_slot_bits(0) & 0xFFFFFF) << 4) | 0x40000000;
-            acc = (word & 0xF0000000) >> 28;
-            for (i = 6; i != 0; i--)
-                acc ^= (word >> (i << 2)) & 0xF;
-            packet = (acc & 0xF) | word;
-        }
-        if ((((struct LinkRam *)gSerialLinkBits)->phase & 0x30) == 0x10)
-        {
-            word = ((serial_slot_bits(1) & 0xFFFFFF) << 4) | 0x40000000;
-            acc = (word & 0xF0000000) >> 28;
-            for (i = 6; i != 0; i--)
-                acc ^= (word >> (i << 2)) & 0xF;
-            packet = (acc & 0xF) | word;
-        }
-        if ((((struct LinkRam *)gSerialLinkBits)->phase & 0x30) == 0x20)
-        {
-            word = ((serial_slot_bits(2) & 0xFFFFFF) << 4) | 0x40000000;
-            acc = (word & 0xF0000000) >> 28;
-            for (i = 6; i != 0; i--)
-                acc ^= (word >> (i << 2)) & 0xF;
-            packet = (acc & 0xF) | word;
-        }
+    case GBPLAYER_PACKET_3:
+        if (gSerialLinkBits.rumble == RUMBLE_OFF)
+            packet = packet_with_checksum(((serial_slot_bits(RUMBLE_OFF) & 0xFFFFFF) << 4) | 0x40000000);
+        if (gSerialLinkBits.rumble == RUMBLE_BRAKE)
+            packet = packet_with_checksum(((serial_slot_bits(RUMBLE_BRAKE) & 0xFFFFFF) << 4) | 0x40000000);
+        if (gSerialLinkBits.rumble == RUMBLE_ON)
+            packet = packet_with_checksum(((serial_slot_bits(RUMBLE_ON) & 0xFFFFFF) << 4) | 0x40000000);
         break;
-    case 3:
-    case 4:
-        word = 0x10000010;
-        acc = (word & 0xF0000000) >> 28;
-        for (i = 6; i != 0; i--)
-            acc ^= (word >> (i << 2)) & 0xF;
-        packet = (acc & 0xF) | word;
+    case GBPLAYER_STOPPING:
+    case GBPLAYER_TIMED_OUT:
+        packet = packet_with_checksum(0x10000010);
         break;
     }
     return packet;
 }
 
-struct Bits18
-{
-    u8 lo4 : 4;
-    u8 field45 : 2;
-    u8 hi2 : 2;
-};
-
-struct Bits28
-{
-    u8 lo2 : 2;
-    u8 hi6 : 6;
-};
-
-struct Bits18b
-{
-    u8 lo1 : 1;
-    u8 mid3 : 3;
-    u8 hi4 : 4;
-};
-
-struct SchedBits
-{
-    u8 lo2 : 2;
-    u8 bit2 : 1;
-    u8 hi5 : 5;
-};
-
-extern u8 gLinkTimerSchedule[];
-
-/* On a Game Boy Player, schedules the rumble in gLinkTimerSchedule (see the tick below): with a nonzero delay it starts the two-phase timer (delay, then `frames` frames ending in the
- * final state `finalState` & 1); with a zero delay it starts the last phase at once, and with the
- * option Rumble on also moves the link state to 2. */
-void serial_schedule(u16 delay, u16 frames, u32 finalState)
+/* Makes the controller of a Game Boy Player rumble for `frames` frames, after `delay` frames, if the
+ * option Rumble is on. brake: stop it at the end instead of letting it run down (not with delay 0). */
+void serial_schedule(u16 delay, u16 frames, u32 brake)
 {
     u32 value = frames;
 
@@ -2733,70 +2692,59 @@ void serial_schedule(u16 delay, u16 frames, u32 finalState)
     {
         if (delay != 0)
         {
-            ((struct SchedBits *)gLinkTimerSchedule)->lo2 = 1;
-            ((struct SchedBits *)gLinkTimerSchedule)->bit2 = finalState & 1;
-            *(u16 *)(gLinkTimerSchedule + 2) = value;
-            *(u16 *)(gLinkTimerSchedule + 4) = delay;
+            gLinkTimerSchedule.phase = 1;
+            gLinkTimerSchedule.brake = brake & 1;
+            gLinkTimerSchedule.length = value;
+            gLinkTimerSchedule.count = delay;
         }
         else
         {
             if (gSys.rumble != 0)
             {
-                ((struct Bits18 *)gSerialLinkBits)->field45 = 2;
+                gSerialLinkBits.rumble = RUMBLE_ON;
             }
-            ((struct Bits28 *)gLinkTimerSchedule)->lo2 = 2;
-            *(u16 *)(gLinkTimerSchedule + 4) = value;
+            gLinkTimerSchedule.phase = 2;
+            gLinkTimerSchedule.count = value;
         }
     }
 }
 
-/* Per-frame tick of the timer serial_schedule sets up, on a Game Boy Player.
-   gLinkTimerSchedule holds the phase in bits 0-1 of byte 0 and the final state in bit 2, the second
-   phase's length at +2 and the frame count at +4. Phase 1 counts down the delay, then (if the
-   option Rumble is on) puts gSerialLinkBits bits 4-5 into state 2 and starts phase 2; phase 2 counts down
-   its length and then sets that state to the final state (0 or 1) and ends. */
+/* Per-frame tick of the rumble serial_schedule sets up. */
 void serial_timer_tick(void)
 {
     struct Sys *sys = &gSys;
 
     if (sys->gbPlayer == 1)
     {
-        u32 bits;
-        u8 *timer = gLinkTimerSchedule;
-        u32 phase, count;
+        u32 bits; /* phase and brake */
+        struct RumbleTimer *timer = &gLinkTimerSchedule;
 
-        bits = timer[0];
-        phase = (bits << 30) >> 30;
-        switch (phase)
+        bits = *(u8 *)timer;
+        switch (timer->phase)
         {
         case 1:
-            count = *(u16 *)(timer + 4) - 1;
-            *(u16 *)(timer + 4) = count;
-            if ((u16)count == 0)
+            if (--timer->count == 0)
             {
                 if (sys->rumble)
-                    ((struct Bits18 *)gSerialLinkBits)->field45 = 2;
-                ((struct SchedBits *)timer)->lo2 = 2;
-                *(u16 *)(timer + 4) = *(u16 *)(timer + 2);
+                    gSerialLinkBits.rumble = RUMBLE_ON;
+                timer->phase = 2;
+                timer->count = timer->length;
             }
             break;
         case 2:
-            count = *(u16 *)(timer + 4);
-            if (count != 0)
+            if (timer->count != 0)
             {
-                count--;
-                *(u16 *)(timer + 4) = count;
-                if ((u16)count == 0)
+                if (--timer->count == 0)
                 {
                     u32 cleared;
 
                     if ((4 & bits) == 0)
-                        ((struct Bits18 *)gSerialLinkBits)->field45 = 0;
+                        gSerialLinkBits.rumble = RUMBLE_OFF;
                     else
-                        ((struct Bits18 *)gSerialLinkBits)->field45 = 1;
+                        gSerialLinkBits.rumble = RUMBLE_BRAKE;
                     cleared = ~3;
                     cleared &= bits;
-                    timer[0] = cleared;
+                    *(u8 *)timer = cleared;
                 }
             }
             break;
@@ -2804,57 +2752,54 @@ void serial_timer_tick(void)
     }
 }
 
-/* On a Game Boy Player, enters phase 1 of the link timer: sets the link
- * state (gSerialLinkBits bits 4-5) to 1 and clears the timer's phase (gLinkTimerSchedule bits 0-1). */
+/* Stops the rumble at once. */
 void serial_enter_phase_1(void)
 {
     if (gSys.gbPlayer == 1)
     {
-        ((struct Bits18 *)gSerialLinkBits)->field45 = 1;
-        ((struct Bits28 *)gLinkTimerSchedule)->lo2 = 0;
+        gSerialLinkBits.rumble = RUMBLE_BRAKE;
+        gLinkTimerSchedule.phase = 0;
     }
 }
 
-/* On a Game Boy Player, goes back to phase 0 of the link timer: clears the link state
- * (gSerialLinkBits bits 4-5) and the timer's phase (gLinkTimerSchedule bits 0-1). */
+/* Ends the rumble, letting the motor run down. */
 void serial_clear_phase(void)
 {
     if (gSys.gbPlayer == 1)
     {
-        ((struct Bits18 *)gSerialLinkBits)->field45 = 0;
-        ((struct Bits28 *)gLinkTimerSchedule)->lo2 = 0;
+        gSerialLinkBits.rumble = RUMBLE_OFF;
+        gLinkTimerSchedule.phase = 0;
     }
 }
 
-/* Starts the last phase of the link timer in gLinkTimerSchedule (the serial_schedule tick), and with the
-   option Rumble on also moves the link state to 2. */
+/* Starts a rumble without an end (if the option Rumble is on). */
 void serial_start_phase_2(void)
 {
     if (gSys.gbPlayer == 1)
     {
         if (gSys.rumble != 0)
         {
-            ((struct Bits18 *)gSerialLinkBits)->field45 = 2;
+            gSerialLinkBits.rumble = RUMBLE_ON;
         }
         {
-            u8 *timer = gLinkTimerSchedule;
+            struct RumbleTimer *timer = &gLinkTimerSchedule;
             u16 zero = 0;
 
-            *(u16 *)(timer + 4) = zero;
-            ((struct Bits28 *)timer)->lo2 = 2;
+            timer->count = zero;
+            timer->phase = 2;
         }
     }
 }
 
-/* Clears the link timer block gLinkTimerSchedule: two words filled with zero (cpu_set, 32-bit fill). */
+/* Forgets the running rumble. */
 void serial_clear_timer(void)
 {
     u32 zero = 0;
-    cpu_set(&zero, gLinkTimerSchedule, 0x05000002);
+    cpu_set(&zero, &gLinkTimerSchedule, 0x05000002);
 }
 
 /* Serial timeout (timer 3 IRQ): with interrupts held off, turns off the timer 3 and serial interrupts and ends the
-   transfer, then stops timer 3 and reloads it to 0x8000. The link phase (bits 1-3 of gSerialLinkBits) is set to 6. */
+   transfer, then stops timer 3 and reloads it to 0x8000. */
 void serial_timeout(void)
 {
     REG_IME = 0;
@@ -2865,45 +2810,38 @@ void serial_timeout(void)
     REG_IME = 1;
     REG_TM3CNT_H = 0;
     REG_TM3CNT_L = 0x8000;
-    ((struct Bits18b *)gSerialLinkBits)->mid3 = 6;
+    gSerialLinkBits.phase = GBPLAYER_TIMED_OUT;
 }
 
-/* Returns serial slot `slot` placed at its bit position for the link mode in bits 6-7 of gSerialLinkBits:
- * slot << (2 * mode). The slot words of the serial packets are built from this. */
-u32 serial_slot_bits(u32 slot)
+/* Returns the rumble state `state` at the place of the link's port in a packet's data. */
+u32 serial_slot_bits(u32 state)
 {
     u32 result;
 
-    switch (gSerialLinkBits[0] >> 6)
+    switch (gSerialLinkBits.port)
     {
     case 0:
-        result = slot;
+        result = state;
         break;
     case 1:
-        result = slot << 2;
+        result = state << 2;
         break;
     case 2:
-        result = slot << 4;
+        result = state << 4;
         break;
     case 3:
-        result = slot << 6;
+        result = state << 6;
         break;
     }
     return result;
 }
-
-struct SerialRx
-{
-    u8 filler0[8];
-    u32 word8;
-};
 
 // Checks the 32-bit link word in the receive buffer. Its low nibble is a checksum: the XOR of
 // the payload's seven nibbles (the top four bits, then the six below) must equal it.
 // Returns 1 if the checksum fails, 0 if the word is good.
 u8 serial_rx_error(void)
 {
-    u32 word = ((struct SerialRx *)gSerialLinkBits)->word8;
+    u32 word = gSerialLinkBits.rx;
     register u32 payload asm("r4") = word >> 4;
     u32 check = word & 15;
     u32 sum = payload >> 24;

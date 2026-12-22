@@ -111,8 +111,8 @@ extern struct Party *gParty; /* the party block: the bros' records, money, items
 /* the two sprite records in the party block (gParty->sprites) */
 extern struct PartySpriteRec *gPartySpriteRecs;
 extern struct SaveFile *gSaveImageBuf;
-extern u8 gGameMode[];
-extern u8 *gIrisHblankBuf;
+extern struct GameMode gGameMode;
+extern struct IrisBuf *gIrisHblankBuf;
 extern struct GameState *gGamePtr;
 extern const struct EepromType *gSaveLayoutCurrent;
 

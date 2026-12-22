@@ -218,7 +218,7 @@ struct FieldObjFlagWord
     u32 climbsInAir : 1;
     u32 passesHardFloor : 1;
     u32 passesLedges : 1;
-    u32 unk210_3 : 1;
+    u32 blockedByOpenTop : 1;
     u32 savedSolidToBros : 1;
     u32 unk210_5 : 3;
     u32 alwaysOnScreen : 1;
@@ -494,7 +494,7 @@ struct FieldObj
     u8 climbsInAir : 1; /* treated as if on the ground while airborne */
     u8 passesHardFloor : 1; /* floors that cannot be dug through do not stop it */
     u8 passesLedges : 1;
-    u8 unk210_3 : 1;
+    u8 blockedByOpenTop : 1;
     u8 savedSolidToBros : 1; /* solidToBros as defined */
     u8 unk210_5 : 1;
     u8 usesUpperFloor : 1; /* sees the upper floor of cells that have one */

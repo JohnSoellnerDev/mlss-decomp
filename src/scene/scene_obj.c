@@ -121,7 +121,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
 
     o->unkF8_2 = 0;
     o->callbacksPending = 0;
-    o->unkF9_3 = a5;
+    o->runsEnterScript = a5;
     o->maySwitch = 1;
     o->cameraAxes = 0;
     o->cameraCentered = 0;
@@ -129,8 +129,8 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->e4 = 0;
     o->newRoom = 0;
     o->entering = 0;
-    o->unk2B8_5 = 0;
-    o->unk2CC = 0;
+    o->subBHeldBack = 0;
+    o->enterScript = 0;
     o->contactKeys = 0;
     o->savedKeyMask = 0;
     o->savedDpadTurns = 0;
@@ -138,12 +138,12 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->savedSwapRightLeft = 0;
     o->unk122 = 0;
     o->room = speed;
-    o->half128 = 0;
+    o->fadeColour = 0;
     o->unkFC_7 = 0xF;
-    o->unkFD_3 = 0;
+    o->restoresColour9 = 0;
     o->resetsAction = 0;
     o->inTransition = 0;
-    o->unk291_1 = 0;
+    o->restoresBg0 = 0;
     o->startsBattle = 0;
     *(((u8 *)o) + 0x2B9) = 0xFF;
     o->unk2B8_6 = 0;
@@ -153,14 +153,14 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->menuId = 0x3E;
     o->unk12C_1 = 0;
     o->unk12D_0 = 0;
-    o->unk12D_4 = 0;
+    o->gameOver = 0;
     o->unk12D_5 = 0;
-    o->unkFC_2 = 0;
+    o->messageDue = 0;
     *(((u8 *)o) + 0x10A) = 0;
     o->restoresVolume = 0;
     o->shakeX = 0;
     o->shakeY = 0;
-    o->unkF9_5 = 0;
+    o->noContacts = 0;
     {
         u32 lo = (u8)a5;
 
@@ -198,15 +198,15 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->iconsForce = 0;
     o->iconsX = 0;
     o->iconsY = 0;
-    o->unk20B_4 = 0;
+    o->resumesPairMove = 0;
     o->unk20B_5 = 0;
     o->unk20B_6 = 0;
     o->inAction = 0;
     o->unk20B_1 = 1;
     o->iconSwap = 0;
-    o->unk209_5 = 0;
+    o->subBApproaches = 0;
     o->noCombos = 0;
-    o->unkF9_7 = 0;
+    o->tornDown = 0;
     o->unkFA_4 = 1;
     *(((u8 *)o) + 0x26C) = 0;
     o->pairMove = PAIR_MOVE_NONE;
@@ -228,7 +228,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
         *p = v;
     }
     *(((u8 *)o) + 0x1F8) = 0;
-    o->pendingMenu = -2;
+    o->battle.menu = -2;
     o->sub318 = 0;
     init_obj_slots(obj);
 
@@ -329,19 +329,19 @@ void scene_obj_state_dispatch(struct Room *obj)
 
     if (obj->startsBattle && obj->task.state == 2)
     {
-        if ((s16)obj->pendingBattleId >= 0)
+        if ((s16)obj->battle.nextBattle >= 0)
         {
             start_battle_block(obj);
         }
-        else if (obj->pendingMenu >= -1)
+        else if (obj->battle.menu >= -1)
         {
-            set_obj_12c_field(obj, obj->pendingMenu);
+            set_obj_12c_field(obj, obj->battle.menu);
             enter_scene_mode2(obj);
             noMode = 0xFFFE;
-            obj->pendingMenu = noMode;
+            obj->battle.menu = noMode;
             return;
         }
-        else if (obj->battleResult == 2 && !obj->mayLose)
+        else if (obj->battle.result == BATTLE_LOST && !obj->mayLose)
         {
             scene_transition_step(obj);
             return;
@@ -354,7 +354,7 @@ void scene_obj_state_dispatch(struct Room *obj)
     {
         struct Sys *sys;
 
-        *(u16 *)gBgPaletteShadow = obj->half128;
+        *(u16 *)gBgPaletteShadow = obj->fadeColour;
         *(u16 *)0x05000000 = *(volatile u16 *)((u8 *)obj + 0x128);
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
@@ -619,23 +619,23 @@ void scene_obj_state_dispatch(struct Room *obj)
                 }
             }
             e = obj->entries[obj->battleEntry];
-            switch (obj->battleResult)
+            switch (obj->battle.result)
             {
-            case 0:
+            case BATTLE_WON:
                 if (!obj->staysAfterWin)
                 {
                     obj_refresh_child_sprite(e);
                     obj->suspended = 1;
                 }
                 break;
-            case 1:
+            case BATTLE_FLED:
                 if (!obj->staysAfterFlight && obj->battleEntry != 0)
                 {
                     obj_set_mode_4(e);
                     obj->suspended = 1;
                 }
                 break;
-            case 2:
+            case BATTLE_LOST:
                 if (!obj->mayLose)
                     obj->suspended = 1;
                 break;
@@ -688,7 +688,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             update_entity_render(obj);
         }
-        else if (obj->firstLoad && obj->unkF9_3)
+        else if (obj->firstLoad && obj->runsEnterScript)
         {
             obj->subB->posX = obj->subA->posX;
             obj->subB->posY = obj->subA->posY;
@@ -744,9 +744,9 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->subB->action = obj->subA->action = 0xA4;
                 obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
                 obj->subB->airborne = obj->subA->airborne = 1;
-                obj->subB->unk210_3 = obj->subA->unk210_3 = 0;
+                obj->subB->blockedByOpenTop = obj->subA->blockedByOpenTop = 0;
                 obj->subB->state = obj->subA->state = 1;
-                obj->field268 = 0;
+                obj->turnSpeed = 0;
                 obj->subB->heading = obj->subA->heading;
                 obj->subB->dir = obj->subA->dir;
                 obj_set_id(obj->subB, 0x1038);
@@ -802,14 +802,14 @@ void scene_obj_state_dispatch(struct Room *obj)
         reset_0d80_table();
         set_flags_2_3(&obj->map->task);
         set_flags_2_3(obj->menu314);
-        if (!obj->unkF9_7)
+        if (!obj->tornDown)
         {
             void *effect = obj->effect31C;
             u32 script;
 
-            if (obj->unkF9_3)
+            if (obj->runsEnterScript)
             {
-                script = obj->unk2CC;
+                script = obj->enterScript;
                 if (script == 0)
                     script = (obj->dataD8[3] << 24) | (obj->dataD8[2] << 16) | (obj->dataD8[1] << 8) |
                              obj->dataD8[0];
@@ -822,7 +822,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
         else
         {
-            obj->unkF9_7 = 0;
+            obj->tornDown = 0;
         }
         for (i = 0; i < obj->entryCount; i++)
         {
@@ -850,7 +850,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
         else if (obj->newRoom || obj->fromSave || obj->firstLoad)
         {
-            switch (obj->byte2B9)
+            switch (obj->enterMusic)
             {
             case 0:
                 slot_reset(0);
@@ -862,16 +862,16 @@ void scene_obj_state_dispatch(struct Room *obj)
                 set_slot_target(0, obj->area->unk14, 0);
                 break;
             default:
-                set_slot_target(0, obj->byte2B9, -1);
+                set_slot_target(0, obj->enterMusic, -1);
                 break;
             case -2:
                 break;
             }
-            if (obj->byte2B9 != 0)
+            if (obj->enterMusic != 0)
                 set_slot_fields(0, 0xFF, 0x10);
         }
         obj->firstLoad = 0;
-        obj->unkF9_3 = 0;
+        obj->runsEnterScript = 0;
         obj->fadedOut = 0;
         obj->slots[0].button = !ROOM_LUIGI_LEADS(obj) ? 1 : 2;
         obj->slots[0].switchButton = !ROOM_LUIGI_LEADS(obj) ? 0x100 : 0x200;
@@ -907,7 +907,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->unk12C_0 = 0;
         obj->unk12C_1 = 0;
         obj->unk12D_0 = 0;
-        obj->unk12D_4 = 0;
+        obj->gameOver = 0;
         obj->menuId = 0x3E;
         release_obj_resource_if_idle(obj);
         serial_link_enable();
@@ -928,7 +928,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 top = obj->subA->posZ;
             sprites_obj_set_move_target(obj, 1, 0, obj->subA->posX / 256 - 0x78,
                                         (obj->subA->posY - top) / 256 -
-                                            (obj->subA->jumpFrame != -1 ? obj->byte28D : obj->byte28F),
+                                            (obj->subA->jumpFrame != -1 ? obj->followBottom : obj->jumpFollowBottom),
                                         0xC00);
             obj->battleScrolling = 1;
         }

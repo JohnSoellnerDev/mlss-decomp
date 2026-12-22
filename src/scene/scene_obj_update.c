@@ -109,7 +109,7 @@ void scene_obj_update(struct Room *obj)
         obj_start_scene_mode2(obj);
         return;
     }
-    if (obj->unk12D_4)
+    if (obj->gameOver)
     {
         scene_transition_step(obj);
         return;
@@ -120,11 +120,11 @@ void scene_obj_update(struct Room *obj)
         return;
     }
 
-    if ((s8)obj->byte10A > 0)
+    if (obj->messageDelay > 0)
     {
-        obj->byte10A--;
-        if (obj->phase >= ROOM_ENTER && obj->phase <= ROOM_FILL_WATER && obj->byte10A == 0)
-            obj->unkFC_2 = 1;
+        obj->messageDelay--;
+        if (obj->phase >= ROOM_ENTER && obj->phase <= ROOM_FILL_WATER && obj->messageDelay == 0)
+            obj->messageDue = 1;
     }
     /* copy flying into bit 4, through the word-typed view */
     obj->prevFlying = obj->flying;
@@ -145,20 +145,20 @@ void scene_obj_update(struct Room *obj)
             break;
         obj->phase = ROOM_PLAY;
         obj->suspended = 0;
-        obj->unkF9_5 = 0;
+        obj->noContacts = 0;
         break;
     case ROOM_PLAY:
-        if ((obj->unkFD_3) && !(u8)object_mode_check(obj))
+        if ((obj->restoresColour9) && !(u8)object_mode_check(obj))
         {
-            gBgPalette15Color9Shadow = obj->half0FE;
-            obj->unkFD_3 = 0;
+            gBgPalette15Color9Shadow = obj->savedColour9;
+            obj->restoresColour9 = 0;
             gSys.bgPalDirty |= 0x8000;
         }
         update_link_slot();
         obj_sequence_step(obj);
         if (!obj->subA->u.bro.joined && obj_test_mode(obj, 6))
             advance_pair_frames(obj, 3);
-        if ((obj->changingPlaces || obj->unk20B_4))
+        if ((obj->changingPlaces || obj->resumesPairMove))
             break;
         entity_update_obj_update_stage(obj, (u32)obj->keys);
         obj_step_if_ready(obj, (u32)obj->keys);
@@ -179,21 +179,21 @@ void scene_obj_update(struct Room *obj)
         case PAIR_MOVE_MINI:
             if (obj->subB->index == 0)
             {
-                obj->unk20B_4 = 1;
+                obj->resumesPairMove = 1;
                 pair_ab_jump_start(obj);
             }
             break;
         case PAIR_MOVE_UNDERGROUND:
             if (obj->subB->index == 1)
             {
-                obj->unk20B_4 = 1;
+                obj->resumesPairMove = 1;
                 pair_sub_jump_state_3e(obj, obj->subB);
             }
             break;
         case PAIR_MOVE_BARREL:
             if (obj->subB->index == 1)
             {
-                obj->unk20B_4 = 1;
+                obj->resumesPairMove = 1;
                 pair_part_start_move(obj, obj->subB);
                 obj->subA->u.bro.busy = 1;
             }
@@ -276,8 +276,8 @@ void scene_obj_update(struct Room *obj)
         case ROOM_CHANGE_ROOM_8:
             if (obj->pairMove == PAIR_MOVE_7 && obj->phase != ROOM_CHANGE_ROOM_8)
             {
-                obj->byte2BB = obj->subA->dir;
-                obj->byte2BA = obj->subA->heading;
+                obj->exitDir = obj->subA->dir;
+                obj->exitHeading = obj->subA->heading;
             }
             obj->subA->u.bro.busy = 0;
             draw_entity_sprite(obj);
@@ -608,12 +608,12 @@ void scene_obj_update(struct Room *obj)
     }
 
     clamp_camera_to_map(obj->map, obj->camX, obj->camY);
-    if (obj->unkFC_2)
+    if (obj->messageDue)
     {
         u8 *text = (u8 *)obj->table + 0x27C;
 
-        show_text_window((u32)obj->effect31C, !(obj->unkFC_1) ? 4 : 0x74, text, 0);
-        obj->unkFC_2 = 0;
+        show_text_window((u32)obj->effect31C, !(obj->messageAtBottom) ? 4 : 0x74, text, 0);
+        obj->messageDue = 0;
     }
 }
 

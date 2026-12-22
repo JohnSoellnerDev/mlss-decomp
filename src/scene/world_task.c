@@ -158,7 +158,7 @@ void world_init(void)
     gWorld->params = (struct BattleParams *)gWorkBuf;
     gWorkBuf = heap_alloc_raw(1, sizeof(struct BattleWork), gEffectTag);
     MEM_FILL(0, gWorkBuf, sizeof(struct BattleWork));
-    gWorld->params->scriptValue = 0xFFFE;
+    gWorld->params->menu = 0xFFFE;
     gWorld->tileBank = (u8 *)((u32)(WORK_TILES + 0x1F) & ~0x1F);
     for (i = 0; i < 8; i++)
         gWorld->slots[i] = &gWorkBuf->parts[i];

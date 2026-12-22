@@ -127,12 +127,6 @@ struct LayoutPos
     u8 filler3;
 };
 
-struct LineScroll
-{
-    s16 y;
-    s16 x;
-};
-
 struct Lo3BitsP
 {
     u8 lo3 : 3;

@@ -7,7 +7,7 @@
 #include "struct/cam_obj.h"
 #include "struct/task_obj.h"
 #include "struct/trans_step.h"
-#include "struct/game_mode_flags.h"
+#include "struct/game_mode.h"
 #include "struct/vt_slot.h"
 #include "struct/sprite.h"
 #include "structs.h"
@@ -35,24 +35,13 @@
 
 struct HblankTable
 {
-    s16 unk0;               /* first scanline of the water effect (water line plus its bob) */
-    u16 unk2;               /* height of the black bars at the top and bottom of the screen, scanlines */
+    s16 waterLine;               /* first scanline of the water effect (water line plus its bob) */
+    u16 barLines; /* height of the black bars at the top and bottom of the screen, scanlines */
     struct HblankLine lines[0xA0]; /* per scanline: BG2HOFS, BG2VOFS, BLDALPHA */
 };
 
-extern u16 *gHblankTablePtr;
+extern struct HblankTable *gHblankTablePtr;
 extern const u8 gClassE420[];
-
-/* gGameMode's bits 7-9 and 10-14, read as signed */
-struct GameModeFade
-{
-    u16 mode : 5;
-    u16 bit5 : 1;
-    u16 bit6 : 1;
-    s16 sub7 : 3;
-    s16 sub10 : 5;
-    u16 bit15 : 1;
-};
 
 extern const u8 gClassE430[];
 extern const u8 gHeapTagOtkd[];
@@ -92,9 +81,9 @@ void *obj_init_ext_fields(void *obj)
     lines = cam->lines;
     for (i = 0; i < 0xA0; i++)
     {
-        lines[i].unk0 = 0;
-        lines[i].unk2 = i;
-        if (((struct GameModeFade *)gGameMode)->sub7 > 1)
+        lines[i].scrollX = 0;
+        lines[i].scrollY = i;
+        if (gGameMode.shade > 1)
         {
             /* fade-in: alpha falls off with the distance from the middle line (0x50) */
             s32 dist = i - 0x50;
@@ -103,17 +92,17 @@ void *obj_init_ext_fields(void *obj)
             {
                 dist = -dist;
             }
-            lines[i].unk4 = ((0x10 - dist / 5) << 8) | 0x10;
+            lines[i].blend = ((0x10 - dist / 5) << 8) | 0x10;
         }
-        else if (((struct GameModeFade *)gGameMode)->sub7 == 1)
+        else if (gGameMode.shade == 1)
         {
-            s32 fade = ((struct GameModeFade *)gGameMode)->sub10;
+            s32 fade = gGameMode.alpha;
 
-            lines[i].unk4 = fade | ((0x10 - fade) << 8);
+            lines[i].blend = fade | ((0x10 - fade) << 8);
         }
         else
         {
-            lines[i].unk4 = 0;
+            lines[i].blend = 0;
         }
     }
     return cam;
@@ -234,15 +223,15 @@ void cam_build_line_table(struct CamObj *cam, struct Vec2 *pos)
     {
         if (i < cy - r || i > cy + r)
         {
-            lines[i].unk0 = 0;
-            lines[i].unk2 = 0x80 - i;
+            lines[i].scrollX = 0;
+            lines[i].scrollY = 0x80 - i;
         }
         else
         {
             s32 dy = i - cy;
             s32 halfWidth = SQRT(r * r - dy * dy);
-            lines[i].unk0 = 0x80 - cx;
-            lines[i].unk2 = halfWidth - i;
+            lines[i].scrollX = 0x80 - cx;
+            lines[i].scrollY = halfWidth - i;
         }
     }
 }
@@ -378,10 +367,10 @@ void bg_update_wave(void)
     if (fx->waterLine != 0)
     {
         fx->wavePhase += 2;
-        table = (struct HblankTable *)gHblankTablePtr;
-        table->unk0 = ((gSineTable[(fx->wavePhase / 2) & 0xFF] / 64) * 2 + (fx->waterLine << 8)) >> 8;
+        table = gHblankTablePtr;
+        table->waterLine = ((gSineTable[(fx->wavePhase / 2) & 0xFF] / 64) * 2 + (fx->waterLine << 8)) >> 8;
         phase = fx->wavePhase;
-        for (line = table->unk0; line < 0xA0; line++)
+        for (line = table->waterLine; line < 0xA0; line++)
         {
             gHblankFxState->waveOffsets[line] = (gCosineTable[phase & 0xFF] / 64) >> 8;
             phase++;
@@ -401,7 +390,7 @@ void irq_hblank_fx_bg(void)
     {
         struct TransScene *fx = gHblankFxState;
 
-        if (fx->waterLine != 0 && scanline >= ((struct HblankTable *)gHblankTablePtr)->unk0)
+        if (fx->waterLine != 0 && scanline >= gHblankTablePtr->waterLine)
         {
             vu32 *dma = &REG_DMA0SAD;
             vu16 *hofs;
@@ -420,14 +409,14 @@ void irq_hblank_fx_bg(void)
         }
         else
         {
-            REG_BG2HOFS = ((struct HblankTable *)gHblankTablePtr)->lines[scanline].unk0;
-            REG_BG2VOFS = ((struct HblankTable *)gHblankTablePtr)->lines[scanline].unk2;
-            REG_BLDALPHA = ((struct HblankTable *)gHblankTablePtr)->lines[scanline].unk4;
+            REG_BG2HOFS = gHblankTablePtr->lines[scanline].scrollX;
+            REG_BG2VOFS = gHblankTablePtr->lines[scanline].scrollY;
+            REG_BLDALPHA = gHblankTablePtr->lines[scanline].blend;
         }
     }
 }
 
-/* irq_hblank_fx_bg with black bars: the top and bottom lines (gHblankTablePtr->unk2 each) are darkened
+/* irq_hblank_fx_bg with black bars: the top and bottom lines (gHblankTablePtr->barLines each) are darkened
  * to black, the lines in between blend BG2 over the rest. */
 void irq_hblank_fx_blend(void)
 {
@@ -437,7 +426,7 @@ void irq_hblank_fx_blend(void)
     {
         struct TransScene *fx = gHblankFxState;
 
-        if (fx->waterLine != 0 && scanline >= ((struct HblankTable *)gHblankTablePtr)->unk0)
+        if (fx->waterLine != 0 && scanline >= gHblankTablePtr->waterLine)
         {
             vu32 *dma = &REG_DMA0SAD;
             vu16 *hofs;
@@ -449,12 +438,12 @@ void irq_hblank_fx_blend(void)
             hofs = &REG_BG1HOFS;
             *hofs = (fx->scroll.x >> 8) + fx->waveOffsets[scanline];
         }
-        if (scanline <= (s16)((struct HblankTable *)gHblankTablePtr)->unk2)
+        if (scanline <= (s16)gHblankTablePtr->barLines)
         {
             REG_BLDCNT = 0xDF; /* everything, brightness decrease */
             REG_BLDY = 0x1F;
         }
-        else if (scanline > 0xA0 - (s16)((struct HblankTable *)gHblankTablePtr)->unk2)
+        else if (scanline > 0xA0 - (s16)gHblankTablePtr->barLines)
         {
             REG_BLDCNT = 0xDF;
             REG_BLDY = 0x1F;
@@ -466,9 +455,9 @@ void irq_hblank_fx_blend(void)
         }
         else
         {
-            REG_BG2HOFS = ((struct HblankTable *)gHblankTablePtr)->lines[scanline].unk0;
-            REG_BG2VOFS = ((struct HblankTable *)gHblankTablePtr)->lines[scanline].unk2;
-            REG_BLDALPHA = ((struct HblankTable *)gHblankTablePtr)->lines[scanline].unk4;
+            REG_BG2HOFS = gHblankTablePtr->lines[scanline].scrollX;
+            REG_BG2VOFS = gHblankTablePtr->lines[scanline].scrollY;
+            REG_BLDALPHA = gHblankTablePtr->lines[scanline].blend;
             REG_BLDCNT = 0x1F44; /* BG2 alpha-blended over BG0-3 and OBJ */
         }
     }
@@ -582,7 +571,7 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, u8 *d
     obj_clear_tile_ptrs(&game->tileBufs[0]);
     obj_clear_tile_ptrs(&game->tileBufs[1]);
     obj_clear_tile_ptrs(&game->tileBufs[2]);
-    game->level = (gGameMode[0] << 27) >> 27;
+    game->level = gGameMode.level;
     zero = 0;
     game->heroSpeed = gSceneLayerSetupTable[game->level].walkSpeed;
     game->heroSlowSpeed = gSceneLayerSetupTable[game->level].walkSpeed - 0x64;
@@ -646,13 +635,13 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, u8 *d
     }
     gSys.oamSwap = 1;
     transition_score_create(&game->score);
-    gHblankTablePtr = heap_alloc_raw(1, 0x504, gHeapTagHbwk);
+    gHblankTablePtr = heap_alloc_raw(1, sizeof(struct HblankTable), gHeapTagHbwk);
     transition_phaz_create(&game->step);
     for (k = 0; k < 0xA0; k++)
     {
-        ((struct HblankTable *)gHblankTablePtr)->lines[k].unk0 = 0;
-        ((struct HblankTable *)gHblankTablePtr)->lines[k].unk2 = 0x80;
-        ((struct HblankTable *)gHblankTablePtr)->lines[k].unk4 = 0;
+        gHblankTablePtr->lines[k].scrollX = 0;
+        gHblankTablePtr->lines[k].scrollY = 0x80;
+        gHblankTablePtr->lines[k].blend = 0;
     }
     return game;
 }
@@ -724,11 +713,11 @@ extern const u8 gSpawnTagFlam[];
 /* States of the class-E7e0 dropping object (obj_cmd_follow_a). */
 enum DropState
 {
-    DROP_STATE_IDLE,    /* inactive, nothing to do */
-    DROP_STATE_WAIT,    /* hangs until the lead character comes near */
-    DROP_STATE_FALL,    /* short wind-up, then falls under gravity */
-    DROP_STATE_LANDED,  /* landing sprite shown for a moment */
-    DROP_STATE_DONE     /* landed and settled */
+    DROP_STATE_IDLE, /* inactive, nothing to do */
+    DROP_STATE_WAIT, /* hangs until the lead character comes near */
+    DROP_STATE_FALL, /* short wind-up, then falls under gravity */
+    DROP_STATE_LANDED, /* landing sprite shown for a moment */
+    DROP_STATE_DONE /* landed and settled */
 };
 
 extern const u8 gHeapTagGroupA[];
@@ -783,16 +772,8 @@ void scene_init_objects(struct TransScene *scene)
     scene->window = NULL;
 
     if (scene->level > 3)
-        ((struct GameModeFlags *)gGameMode)->bit5 = 0;
+        gGameMode.bg2On = 0;
 }
-
-/* gGameMode bit 6, read as a signed bit */
-struct GameModeBit6
-{
-    s8 lo6 : 6;
-    s8 bit6 : 1;
-    s8 bit7 : 1;
-};
 
 /* Frees everything the transition scene owns: each pooled object through its class's
    destructor, then the banner, the nine-sprite group, the text window and the three tile
@@ -874,7 +855,7 @@ s32 transition_scene_step(struct TransScene *game)
         follow &= mode;
         if (follow)
         {
-            cam_scroll_anim(game->cam, ((struct GameModeBit6 *)gGameMode)->bit6);
+            cam_scroll_anim(game->cam, gGameMode.lightMoves);
             if (((*hero)->u.hero.flags ^ CHAR_FLAG_HURT) & 1)
             {
                 s32 v = game->cam->offset.x >> 8;
@@ -1620,14 +1601,14 @@ struct TransObj *set_class_e7a0_ex(struct TransObj *obj, const struct TransSpawn
 struct ScoreDisplay
 {
     struct Sprite *digits[3]; /* hundreds, tens and ones */
-    struct Sprite *marker;    /* record 0x26, parked at SPRITE_OFFSCREEN when unused */
-    s32 markerX;              /* 8.8, the middle of its swing */
+    struct Sprite *marker; /* record 0x26, parked at SPRITE_OFFSCREEN when unused */
+    s32 markerX; /* 8.8, the middle of its swing */
     s32 markerY;
     s16 value;
-    u8 effect;                /* enum ScoreEffect */
-    u8 effectTimer;           /* frames left of it */
-    u8 shake;                 /* SCORE_EFFECT_SHAKE: 0 or 4, the digits move by it - 2 each frame */
-    u8 swingPhase;            /* SCORE_EFFECT_SWING: gCosineTable index */
+    u8 effect; /* enum ScoreEffect */
+    u8 effectTimer; /* frames left of it */
+    u8 shake; /* SCORE_EFFECT_SHAKE: 0 or 4, the digits move by it - 2 each frame */
+    u8 swingPhase; /* SCORE_EFFECT_SWING: gCosineTable index */
 };
 
 /* Record of digit 0 in the digit sprites; digit n is SCORE_DIGIT_RECORD + n. */
@@ -1654,9 +1635,9 @@ enum HomingState
 enum FallState
 {
     FALL_IDLE,
-    FALL_ARMED,   /* waits for hero B to come within 0x82 px */
+    FALL_ARMED, /* waits for hero B to come within 0x82 px */
     FALL_SHAKING, /* shakes for 15 frames, then falls */
-    FALL_LANDED,  /* landed: 20 frames before it settles */
+    FALL_LANDED, /* landed: 20 frames before it settles */
     FALL_DONE,
 };
 
@@ -1737,9 +1718,9 @@ u32 obj_cmd_follow_b(struct TransObj *obj, struct TileRing *groundCoord, u16 gra
 enum ApproachState
 {
     APPROACH_IDLE,
-    APPROACH_FALL,   /* drops with gravity until its gone flag (flags2E bit 0) clears */
-    APPROACH_BOB,    /* bobs in place until the lead character comes near */
-    APPROACH_CHASE,  /* walks at the lead character, falls to the ground, then bounces */
+    APPROACH_FALL, /* drops with gravity until its gone flag (flags2E bit 0) clears */
+    APPROACH_BOB, /* bobs in place until the lead character comes near */
+    APPROACH_CHASE, /* walks at the lead character, falls to the ground, then bounces */
     APPROACH_BOUNCE, /* lands and bounces on the ground */
     APPROACH_GONE,
 };
@@ -2007,8 +1988,8 @@ u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view,
 enum
 {
     FOLLOW_IDLE = 0,
-    FOLLOW_WATCH = 1,   /* sends message 0xD to each hero past it and on the ground */
-    FOLLOW_WAIT = 2,    /* both are past it: done once both heroes are in state 8 */
+    FOLLOW_WATCH = 1, /* sends message 0xD to each hero past it and on the ground */
+    FOLLOW_WAIT = 2, /* both are past it: done once both heroes are in state 8 */
     FOLLOW_TRIGGERED = 3,
 };
 
@@ -2018,16 +1999,16 @@ enum
     PICKUP_MSG_START = 3,
     PICKUP_MSG_FREE = 4,
     PICKUP_MSG_JUMP_TO_HERO_A = 6, // jump so it comes down where hero A will be in 90 frames
-    PICKUP_MSG_JUMP_AWAY = 0x12,   // jump and fall out of the screen
+    PICKUP_MSG_JUMP_AWAY = 0x12, // jump and fall out of the screen
 };
 
 enum
 {
     PICKUP_IDLE = 0,
     PICKUP_COLLECTED = 1, // pops up out of the hero that took it
-    PICKUP_WAITING = 2,   // lies on the ground until its hero touches it
-    PICKUP_LANDING = 3,   // falls until it reaches the ground
-    PICKUP_LEAVING = 4,   // falls out of the screen
+    PICKUP_WAITING = 2, // lies on the ground until its hero touches it
+    PICKUP_LANDING = 3, // falls until it reaches the ground
+    PICKUP_LEAVING = 4, // falls out of the screen
 };
 
 // Sound a pickup plays when it is collected.
@@ -2789,16 +2770,16 @@ void obj_update_sprites_e130(struct ScoreDisplay *obj)
    left, wait and slide out to the right (obj_anim_e620). */
 struct SlideBanner
 {
-    u16 timer;               /* frames it has waited on screen */
+    u16 timer; /* frames it has waited on screen */
     u8 filler02[2];
     struct Sprite *parts[5]; /* left to right */
     u16 delay[5];
     s16 shown[5];
     s16 phase[5];
-    s16 state;               /* 0 sliding in, 1 waiting, 2 sliding out */
-    s32 x;                   /* of the leftmost part, 8.8 */
+    s16 state; /* 0 sliding in, 1 waiting, 2 sliding out */
+    s32 x; /* of the leftmost part, 8.8 */
     s32 y;
-    s32 speed;               /* 8.8 px a frame */
+    s32 speed; /* 8.8 px a frame */
     s32 unk44;
     s32 accel;
 };
@@ -2807,7 +2788,7 @@ struct SlideBanner
 enum BannerResult
 {
     BANNER_BUSY = 0,
-    BANNER_GONE = 2,    /* it has left the screen and its parts are released */
+    BANNER_GONE = 2, /* it has left the screen and its parts are released */
     BANNER_LEAVING = 3, /* the wait is over, it starts to slide out (returned once) */
 };
 
@@ -2815,12 +2796,12 @@ enum BannerResult
    after the other, growing to full size (obj_timer_e7c8). */
 struct EndBanner
 {
-    u16 timer;               /* frames left, from 1000 */
+    u16 timer; /* frames left, from 1000 */
     u8 filler02[2];
     struct Sprite *parts[9]; /* left to right */
-    u16 shown[9];            /* the part has reached full size */
-    u16 delay[9];            /* frames before the part starts to grow */
-    u16 phase[9];            /* its growth (gCosineTable index, +4 a frame) */
+    u16 shown[9]; /* the part has reached full size */
+    u16 delay[9]; /* frames before the part starts to grow */
+    u16 phase[9]; /* its growth (gCosineTable index, +4 a frame) */
 };
 
 /* Five sprites that pop up the same way (sprite_group5_update). */
@@ -2844,7 +2825,7 @@ struct FinalBanner
     u16 phase[5];
     u16 delay[5];
     u8 filler32[0x3A - 0x32];
-    s16 state;               /* 0 waiting, 1 growing */
+    s16 state; /* 0 waiting, 1 growing */
     u16 timer;
 };
 
@@ -3255,10 +3236,10 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
             break;
         trans_char_start(scene->heroA);
         trans_char_start(scene->heroB);
-        if (((struct GameModeFlags *)gGameMode)->bit5)
+        if (gGameMode.bg2On)
             DISPCNT_SHADOW |= DISPCNT_BG2_ON;
         step->bg2Priority = gBg2CntShadow & BGCNT_PRIORITY_MASK;
-        if (((struct GameModeFlags *)gGameMode)->sub7 == 3)
+        if (gGameMode.shade == 3)
             gBg2CntShadow &= ~BGCNT_PRIORITY_MASK;
         step->stepX = (gHblankFxState->heroB->pos.x - 0x7800) / 30;
         step->stepY = (gHblankFxState->heroB->pos.y - 0x5000) / 30;
@@ -3413,7 +3394,7 @@ struct TransEndStep
 {
     struct TransStep base;
     s32 unk08;
-    s32 fade;                   /* 8.8 */
+    s32 fade; /* 8.8 */
     s32 timer;
     struct FinalBanner *group;
 };
@@ -3471,7 +3452,7 @@ s32 transition_children_transition_step_d(struct TransLevelEndStep *step, struct
         bldReg += 2;
         *bldReg = 0x1F;
         step->fade = 0;
-        ((struct LineScroll *)gHblankTablePtr)->x = 0;
+        gHblankTablePtr->barLines = 0;
         REG_IME = 0;
         gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
@@ -3486,7 +3467,7 @@ s32 transition_children_transition_step_d(struct TransLevelEndStep *step, struct
         step->base.state++;
         break;
     case 2:
-        ((struct LineScroll *)gHblankTablePtr)->x = step->fade >> 8;
+        gHblankTablePtr->barLines = step->fade >> 8;
         step->fade += 0x200;
         if (step->fade <= 0x5000)
             break;
@@ -3548,7 +3529,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         *(vu16 *)0x02000050 = 0xDF;
         *(vu16 *)0x02000054 = 0x1F;
         step->fade = 0;
-        ((struct LineScroll *)gHblankTablePtr)->x = 0;
+        gHblankTablePtr->barLines = 0;
         REG_IME = 0;
         gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
@@ -3563,7 +3544,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         step->base.state++;
         break;
     case 1:
-        ((struct LineScroll *)gHblankTablePtr)->x = step->fade >> 8;
+        gHblankTablePtr->barLines = step->fade >> 8;
         step->fade += 0x400;
         if (step->fade <= 0x5000)
             break;
@@ -3572,7 +3553,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
     case 2:
         if (--step->timer > 0)
             break;
-        if (((struct GameModeFlags *)gGameMode)->bit15)
+        if (gGameMode.keepBlend)
         {
             *(vu16 *)0x02000050 = 0;
             *(vu16 *)0x02000054 = 0;
@@ -3593,7 +3574,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         *(vu16 *)0x02000050 = 0xDF;
         *(vu16 *)0x02000054 = 0x1F;
         step->fade = 0;
-        ((struct LineScroll *)gHblankTablePtr)->x = 0;
+        gHblankTablePtr->barLines = 0;
         REG_IME = 0;
         gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
@@ -3609,7 +3590,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         break;
     case 4:
         transition_scene_step(scene);
-        ((struct LineScroll *)gHblankTablePtr)->x = step->fade >> 8;
+        gHblankTablePtr->barLines = step->fade >> 8;
         step->fade += 0x400;
         if (step->fade > 0x5000)
         {
@@ -4610,7 +4591,7 @@ void game_dma3_scroll(struct TransScene *scene)
 
     dma3 = (vu32 *)0x040000D4;
     dma3[0] = (u32)scene->cam;
-    dma3[1] = (u32)gHblankTablePtr + 4;
+    dma3[1] = (u32)gHblankTablePtr->lines;
     dma3[2] = 0x84000140;
     dma3[2];
     if (OBJ_CALL(scene->step, run, scene) == 0 && scene != NULL)

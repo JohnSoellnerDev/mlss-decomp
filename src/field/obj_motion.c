@@ -47,7 +47,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->climbsInAir = 0;
     obj->passesHardFloor = 1;
     obj->passesLedges = 1;
-    obj->unk210_3 = 1;
+    obj->blockedByOpenTop = 1;
     obj->usesUpperFloor = 1;
     obj->moveMode = 0;
     obj->pivotEntry = -1;

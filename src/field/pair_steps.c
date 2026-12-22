@@ -50,7 +50,7 @@ void obj_pair_tick(struct Room *obj)
         process_obj_entries(obj);
         for (i = 0; i < 2; i++)
             obj_try_ride_platform(obj->entries[i], obj->entries);
-        if (obj->unk209_5)
+        if (obj->subBApproaches)
             dispatch_sub_state(obj);
         else
         {
@@ -98,7 +98,7 @@ void obj_pair_tick(struct Room *obj)
                 break;
             }
         }
-        if (obj->phase <= ROOM_PLAY && (!obj->suspended && !obj->unkF9_5))
+        if (obj->phase <= ROOM_PLAY && (!obj->suspended && !obj->noContacts))
         {
             obj_update_contacts(obj, obj->subA, 0);
             obj_update_contacts(obj, obj->subB, 0);
@@ -1512,7 +1512,7 @@ void pair_start_state_1d(struct Room *obj)
         obj->subA->u.bro.joined = 1;
         subB->u.bro.joined = 1;
     }
-    obj->field258 = 0;
+    obj->spinPad = 0;
     obj->savedDir = obj->subA->dir;
 
     maxHeight = 0x24;
@@ -1609,8 +1609,8 @@ void pair_start_state_2a(struct Room *obj)
         return;
     slot = obj->subA->u.bro.contactIndex;
     entry = obj->entries[slot];
-    obj->field25C = slot;
-    obj->field254 = entry->posZ + entry->zOffset + 0x6000;
+    obj->spinEntry = slot;
+    obj->spinZ = entry->posZ + entry->zOffset + 0x6000;
     {
         struct FieldObj *subB = obj->subB;
         obj->subA->action = 0x2A;
@@ -1625,7 +1625,7 @@ void pair_start_state_2a(struct Room *obj)
     contacts_obj_start_move(obj->subA, 1, 0, entry->posX / 0x100, entry->posY / 0x100,
                             (obj->subA->posZ + obj->subA->zOffset) / 0x100, 0);
     obj->iconsForce = 1;
-    obj->field252 = 2;
+    obj->spinTimer = 2;
     obj->subA->stoppedByObjs = 1;
     obj->subA->autoPriority = 0;
     /* A and B are drawn on the entry's layer */

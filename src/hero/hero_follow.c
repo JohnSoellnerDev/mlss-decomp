@@ -939,7 +939,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         if (obj->together)
             pair_turn_and_sample(obj, 0);
         sub->dir = sub->heading >> 5;
-        obj->unk20B_4 = 0;
+        obj->resumesPairMove = 0;
         sub->u.bro.slot->listPos[0] = sub->u.bro.slot->savedPos[0];
         sub->u.bro.slot->savedPos[0] = -1;
         advance_anim_frame(obj, sub, 0, 0);
@@ -993,7 +993,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             if (sub->u.bro.partner->jumpFrame == -1)
             {
                 reset_sub_object(obj, sub);
-                obj->unk20B_4 = 0;
+                obj->resumesPairMove = 0;
             }
         }
         break;
@@ -1241,7 +1241,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
 
 /* Puts the pair into follow mode: unless noCombos is set, with B on frame entry 1 the pair's
  * offset becomes B's target in pixels (the speed along A's direction is worked out but unused).
- * Then sets inAction, unk209_5, both parts' joined and both parts' mode
+ * Then sets inAction, subBApproaches, both parts' joined and both parts' mode
  * to SUB_MODE_FOLLOW. */
 void setup_obj_rates(struct Room *obj)
 {
@@ -1265,13 +1265,13 @@ void setup_obj_rates(struct Room *obj)
             vy = -vy;
     }
     obj->inAction = 1;
-    obj->unk209_5 = 1;
+    obj->subBApproaches = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subB->action = obj->subA->action = SUB_MODE_FOLLOW;
 }
 
 /* Picks the pair's next state. While B is in mode 0xD it moves along with the pair's entries and
-   keeps its unk14 + unk18 level equal to A's. Once unk209_5 is clear, B's current frame
+   keeps its unk14 + unk18 level equal to A's. Once subBApproaches is clear, B's current frame
    entry (1 or 2) and the pair's mode (flags246 bits 2-4) choose the next state; in modes 0 and 8
    it also depends on which hero leads (B's unk54) and on that hero's story flag (0x206/0x207 for
    entry 1, 0x20A/0x20B for entry 2). Any state picked sets A's busy. */
@@ -1283,14 +1283,14 @@ void dispatch_sub_state(struct Room *obj)
     {
         advance_obj_motion(obj->subB, obj->entries);
         if (!obj_flags_2b5_07_set(obj->subB))
-            obj->unk209_5 = 0;
+            obj->subBApproaches = 0;
         obj_advance_motion(obj->subB);
         update_linked_pos(obj->subB, obj->entries, 0, 0);
         follower = obj->subB;
         if (follower->posZ + follower->zOffset != obj->subA->posZ + obj->subA->zOffset)
             follower->zOffset = obj->subA->posZ + obj->subA->zOffset - follower->posZ;
     }
-    if (obj->unk209_5)
+    if (obj->subBApproaches)
         return;
     switch (obj->subB->u.bro.slot->action)
     {
@@ -1893,7 +1893,7 @@ void select_sub_pair(struct Room *obj)
 // with mode 0 it pans the camera to centre on B, above the floor B stands on (entry
 // B->field238, or B's own unk14) less the sel28D/sel28F margin; otherwise the camera follows the
 // other member (unkFA bits 5-9, ^ 1). Until then it sets object mode 2 (step 0x10 with mode 0,
-// else 1), clears A's flags20D bits 3 and 6, sets unkF9_5 and goes to action 0x11.
+// else 1), clears A's flags20D bits 3 and 6, sets noContacts and goes to action 0x11.
 void start_sub_pair_step(struct Room *obj, s32 mode)
 {
     s32 camX;
@@ -1922,9 +1922,9 @@ void start_sub_pair_step(struct Room *obj, s32 mode)
             camX = obj->subB->posX / 256 - SCREEN_WIDTH / 2;
             camY = (obj->subB->posY - floor) / 256;
             if (obj->subB->jumpFrame != -1)
-                margin = &obj->byte28D;
+                margin = &obj->followBottom;
             else
-                margin = &obj->byte28F;
+                margin = &obj->jumpFollowBottom;
             sprites_obj_set_move_target(obj, 1, 0, camX, camY - *margin, 0xC00);
         }
         else
@@ -1942,7 +1942,7 @@ void start_sub_pair_step(struct Room *obj, s32 mode)
         set_object_mode(obj, 2, step, 0, 0xFFFF, 0xFFFF);
         obj->subA->stoppedByTiles = 0;
         obj->subA->followsFloor = 0;
-        obj->unkF9_5 = 1;
+        obj->noContacts = 1;
         obj->phase = ROOM_SWITCH_ROOM;
     }
 }
@@ -1976,7 +1976,7 @@ static inline void pair_sub_set_land_id(struct FieldObj *sub)
  * While the pair is in mode 1 or 2 (byte12A), not busy (flagF9 bits 4-5) and `other` isn't moving
  * (flags2B5 bits 0-2), looks up other's zone (kept in e4) and marks other as touched (inZone).
  * If other isn't locked (wasInZone), `engage` is set and the pair is in mode 2, the pair
- * engages: both subs shift their state slots, B is held back 60 frames (unk2B8_5) when it is
+ * engages: both subs shift their state slots, B is held back 60 frames (subBHeldBack) when it is
  * along and other lies in front, the object enters mode 2 (step 0x10), both subs' busy
  * are set and the pair goes to mode 7. Returns 1 when it engaged, else 0.
  */
@@ -1987,7 +1987,7 @@ u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zone
     u8 zoneFlag2;
     zoneFlag2 = zoneFlag2Arg.value;
 
-    if ((u8)(obj->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER && (!obj->suspended && !obj->unkF9_5) &&
+    if ((u8)(obj->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER && (!obj->suspended && !obj->noContacts) &&
         other->moveMode == 0)
     {
         zone = find_zone_offset(other, obj->e0, &obj->zoneOffX, &obj->zoneOffY, zoneFlag, zoneFlag2);
@@ -2005,7 +2005,7 @@ u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zone
                 {
                     if (obj_compare_depth(other, other->u.bro.partner) != 0)
                     {
-                        obj->unk2B8_5 = 1;
+                        obj->subBHeldBack = 1;
                         obj->timer26E = 60;
                     }
                 }
@@ -2021,7 +2021,7 @@ u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zone
     return 0;
 }
 
-/* One frame of a paired object's movement: mode 7 is frozen while obj->field264 is set. Mode 5 ramps the
+/* One frame of a paired object's movement: mode 7 is frozen while obj->turned is set. Mode 5 ramps the
  * speed up over 16 steps and sets both halves' timers; any other mode takes the speed from the terrain
  * under the lead half or from the mode's table. The move is applied to the lead half (and to the partner
  * too when it is linked), then the landing and slope checks run. */
@@ -2031,7 +2031,7 @@ void pair_ring_pair_step(struct Room *obj)
     s32 moveX;
     s32 moveY;
     s32 moveZ;
-    if ((obj->pairMove == PAIR_MOVE_7) && (obj->field264 != 0))
+    if ((obj->pairMove == PAIR_MOVE_7) && (obj->turned != 0))
     {
         return;
     }
@@ -2243,14 +2243,14 @@ void pair_ring_pair_step(struct Room *obj)
             }
         }
     }
-    if (obj->unk2B8_5)
+    if (obj->subBHeldBack)
     {
         obj->iconsForce = 2;
     }
 }
 
 /* Per-frame motion of a moving pair (entering): advances sub A along the pair's entries,
-   and sub B too while it has one (together) and B isn't held back (unk2B8_5, which
+   and sub B too while it has one (together) and B isn't held back (subBHeldBack, which
    half26E counts down). Bit 4 stays set while the leading sub is still busy. When the motion
    ends, each sub's pending offsets (unk18, unk40) are folded into unk14/unk3C unless flagFB
    bit 2 keeps them, its flags are reset, and the pair turns to face (pair_turn_and_sample);
@@ -2263,7 +2263,7 @@ void update_sub_pair(struct Room *obj)
     advance_obj_motion(obj->subA, obj->entries);
     obj_advance_motion(obj->subA);
 
-    if (!(obj->unk2B8_5) && (obj->together))
+    if (!(obj->subBHeldBack) && (obj->together))
     {
         obj->subB->stoppedByTiles = 0;
         advance_obj_motion(obj->subB, obj->entries);
@@ -2274,11 +2274,11 @@ void update_sub_pair(struct Room *obj)
     if (obj->together)
     {
         obj->entering = obj_flags_2b5_07_set(obj->subB);
-        if (obj->unk2B8_5)
+        if (obj->subBHeldBack)
         {
             obj->timer26E--;
             if (obj->timer26E == 0)
-                obj->unk2B8_5 = 0;
+                obj->subBHeldBack = 0;
         }
     }
     else

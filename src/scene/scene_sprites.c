@@ -214,7 +214,7 @@ extern u8 *gPrefixPtr;
 // the prefix string, then the drop's name in the current language (kinds 4-11: the item's name
 // from gItemTable; kinds 12 and up: an entry of gStringTable12; kinds 0-3 have no message), then
 // the control codes FF 0C 1E FF 0A. The name's first string is skipped; its second is copied.
-// Sets unkFC_1 to flag and starts the message timer (unk10A) at 20.
+// Sets messageAtBottom to flag and starts the message timer (unk10A) at 20.
 void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
 {
     u8 *name = NULL;
@@ -280,8 +280,8 @@ check:
         *dst++ = 0xFF;
         *dst = 0xA;
         dst[1] = 0;
-        obj->unkFC_1 = flag;
-        obj->byte10A = 0x14;
+        obj->messageAtBottom = flag;
+        obj->messageDelay = 0x14;
     }
 }
 

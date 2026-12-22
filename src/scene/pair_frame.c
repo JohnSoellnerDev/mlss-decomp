@@ -58,7 +58,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     b4 = obj->together;
     obj->maySwitch = b4 ^ 1;
     obj->inAction = 0;
-    obj->unk209_5 = 0;
+    obj->subBApproaches = 0;
     obj->subA->u.bro.drawnBelowAll = 0;
     if (obj->subA->index == 0)
     {
@@ -116,7 +116,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
             obj->subA->u.bro.slot->savedPos[0] = -1;
         }
         obj->maySwitch = 1;
-        obj->unk20B_4 = 0;
+        obj->resumesPairMove = 0;
         BRO_SLOT_SET_ACTIONS(obj->subB->u.bro.slot, 0);
         obj->subB->u.bro.joined = 0;
         obj->subB->u.bro.busy = 0;
@@ -689,7 +689,7 @@ void pair_frame_update(struct Room *room)
                 room->catchUp = 1;
             scan_ledge_contact(room, room->subA);
         }
-        if (!((room->suspended || room->unkF9_5)))
+        if (!((room->suspended || room->noContacts)))
         {
             obj_update_contacts(room, room->subA, room->changingPlaces != 0);
             obj_update_contacts(room, room->subB, room->changingPlaces != 0);

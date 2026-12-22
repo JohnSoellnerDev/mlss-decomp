@@ -85,15 +85,15 @@ void serial_link_enable(void);
 void serial_link_disable(void);
 void serial_irq_handler(void);
 u32 serial_check_packet(u8 phase);
-u32 serial_make_packet(u8 kind, u32 unused1, u32 unused2, u32 packet);
-void serial_schedule(u16 delay, u16 frames, u32 finalState);
+u32 serial_make_packet(u8 phase);
+void serial_schedule(u16 delay, u16 frames, u32 brake);
 void serial_timer_tick(void);
 void serial_enter_phase_1(void);
 void serial_clear_phase(void);
 void serial_start_phase_2(void);
 void serial_clear_timer(void);
 void serial_timeout(void);
-u32 serial_slot_bits(u32 slot);
+u32 serial_slot_bits(u32 state);
 u8 serial_rx_error(void);
 void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind);
 

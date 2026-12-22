@@ -8,9 +8,9 @@ struct Sprite;
 
 struct HblankLine
 {
-    u16 unk0;               /* BG2HOFS */
-    u16 unk2;               /* BG2VOFS */
-    u16 unk4;               /* BLDALPHA: EVA | EVB << 8 */
+    u16 scrollX;               /* BG2HOFS */
+    u16 scrollY;               /* BG2VOFS */
+    u16 blend;               /* BLDALPHA: EVA | EVB << 8 */
     u16 unk6;
 };
 

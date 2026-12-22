@@ -246,7 +246,7 @@ u32 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *u
         ((struct FieldObjFlagWord *)obj)->unk20C_4 = *args;
         break;
     case 16:
-        ((struct FieldObjFlagWord *)obj)->unk210_3 = *args;
+        ((struct FieldObjFlagWord *)obj)->blockedByOpenTop = *args;
         break;
     case 17:
         ((struct FieldObjFlagWord *)obj)->alwaysOnScreen = *args;

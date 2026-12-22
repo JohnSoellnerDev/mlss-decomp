@@ -27,8 +27,8 @@ void object_start_sign(struct Room *obj);
 void obj_start_scene_mode2(struct Room *obj);
 void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *lead, struct FieldObj *other,
                                  ByteArg flag);
-void obj_set_draw_attrs(struct Room *obj, s32 id, s32 index, s32 bit5, u32 field2, u32 byte2AE, u32 byte2AF,
-                        u32 bit7, u32 bit1, u32 bit0, u32 bit5Of2A9);
+void obj_set_draw_attrs(struct Room *obj, s32 id, s32 index, s32 body, u32 start, u32 background, u32 music,
+                        u32 staysAfterWin, u32 staysAfterFlight, u32 mayLose, u32 bro);
 void obj_start_battle(struct Room *obj);
 void draw_entity_sprite(struct Room *obj);
 void obj_reinit(struct Room *obj, u16 id, s32 flag, u8 dir, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v,

@@ -347,7 +347,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
 
     active = flag;
     obj->inTransition = 1;
-    obj->half292 = 0;
+    obj->transitionTimer = 0;
     obj->gfxState = 0xFE;
     obj->unk291_3 = 2;
     obj->transitionToBattle = active;
@@ -426,11 +426,11 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
             offY = yfix >> 8;
             if (obj->subB->jumpFrame != -1)
             {
-                ofs = &obj->byte28D;
+                ofs = &obj->followBottom;
             }
             else
             {
-                ofs = &obj->byte28F;
+                ofs = &obj->jumpFollowBottom;
             }
             sprites_obj_set_move_target(obj, 1, 0, offX, offY - *ofs, 0xC00);
         }
@@ -491,7 +491,7 @@ void update_obj_pair_anim(struct Room *obj)
             }
             if (unit->u.bro.attached->flags.bits.refresh)
             {
-                obj->half292 = 0;
+                obj->transitionTimer = 0;
                 obj->gfxState = 0xFF;
             }
             else
@@ -501,9 +501,9 @@ void update_obj_pair_anim(struct Room *obj)
             }
             break;
         case BATTLE_START_HAMMER:
-            if ((s16)++obj->half292 == 30)
+            if ((s16)++obj->transitionTimer == 30)
             {
-                obj->half292 = 0;
+                obj->transitionTimer = 0;
                 obj->gfxState = 0xFF;
             }
             else
@@ -513,9 +513,9 @@ void update_obj_pair_anim(struct Room *obj)
             }
             break;
         case BATTLE_START_CAUGHT:
-            if ((s16)++obj->half292 == 15)
+            if ((s16)++obj->transitionTimer == 15)
             {
-                obj->half292 = 0;
+                obj->transitionTimer = 0;
                 obj->gfxState = 0xFF;
             }
             break;
@@ -523,7 +523,7 @@ void update_obj_pair_anim(struct Room *obj)
             if (unit->speedZ < 0)
             {
                 obj_reset_move_state(unit);
-                obj->half292 = 0;
+                obj->transitionTimer = 0;
                 obj->gfxState = 0xFF;
             }
             break;
@@ -621,7 +621,7 @@ void update_obj_pair_anim(struct Room *obj)
         update_obj_gfx_state(obj);
         if (obj->inTransition)
         {
-            obj->half292++;
+            obj->transitionTimer++;
         }
         else
         {

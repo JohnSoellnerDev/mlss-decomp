@@ -2,11 +2,12 @@
  * and dropping-object message handlers. */
 
 #include "global.h"
+#include "struct/iris_buf.h"
 #include "struct/vec2.h"
 #include "struct/sprite.h"
 #include "struct/game_state.h"
 #include "struct/iris_obj.h"
-#include "struct/game_mode_flags.h"
+#include "struct/game_mode.h"
 #include "struct/sys.h"
 #include "structs.h"
 #include "system/ram_routines.h"
@@ -55,19 +56,19 @@ void scene_setup(s32 scene)
     {
     case 0:
         init_obj_09a8(0, 0, 0, 0xBF);
-        ((struct GameModeFlags *)gGameMode)->mode = game_var_read(0x1E);
-        if ((gGameMode[0] & 0x1F) != 0)
+        gGameMode.level = game_var_read(0x1E);
+        if (GAME_LEVEL != 0)
         {
             if (read_var(0x1CD9) == 0)
-                ((struct GameModeFlags *)gGameMode)->mode = 1;
+                gGameMode.level = 1;
             else
-                ((struct GameModeFlags *)gGameMode)->mode = read_var(0x1CD9);
+                gGameMode.level = read_var(0x1CD9);
         }
-        ((struct GameModeFlags *)gGameMode)->bit5 = 1;
-        ((struct GameModeFlags *)gGameMode)->bit6 = 1;
-        ((struct GameModeFlags *)gGameMode)->sub7 = 0;
-        ((struct GameModeFlags *)gGameMode)->sub10 = 8;
-        ((struct GameModeFlags *)gGameMode)->bit15 = 0;
+        gGameMode.bg2On = 1;
+        gGameMode.lightMoves = 1;
+        gGameMode.shade = 0;
+        gGameMode.alpha = 8;
+        gGameMode.keepBlend = 0;
         state = heap_alloc2(0x1F34, 1, gHeapTagSceneKind0, 0);
         scene_init_display(state, 8, gHeapTagSceneKind0);
         break;
@@ -258,7 +259,7 @@ void obj_place_on_screen(struct IrisObj *iris, struct Vec2 *hero)
     iris->scroll.x = -(hero->x + iris->offset.x);
     iris->scroll.y = -(heroY + iris->offset.y);
     obj_build_iris_rows(iris, hero);
-    dma_copy_or_queue(iris->rows, gIrisHblankBuf + 4, 228 * sizeof(u16), 0x10, 1);
+    dma_copy_or_queue(iris->rows, gIrisHblankBuf->win0h, 228 * sizeof(u16), 0x10, 1);
 }
 
 /* Builds the window table of an iris (circle) wipe, one u16 per screen line (228 lines): the left
@@ -497,7 +498,7 @@ void sync_script_vars(void)
 {
     u16 level;
 
-    if (((gGameMode[0] << 27) >> 27) > 5)
+    if (gGameMode.level > 5)
     {
         write_var(0x1CD9, 6);
     }
@@ -518,16 +519,6 @@ void sync_script_vars(void)
     game_var_write(0x1C, gGamePtr->level);
 }
 
-/* One entry per screen line of the iris window, in the HBlank buffer (gIrisHblankBuf) that
- * hblank_iris_window reads. */
-struct IrisBuf
-{
-    s16 surfaceY;      /* the surface's world y in pixels (actor/hero_chasers.c) */
-    s16 barLines;      /* lines blacked out at the top and at the bottom */
-    u16 win0h[0xE4];   /* REG_WIN0H for each line */
-    u16 color[0xE4];   /* backdrop colour for each line */
-};
-
 // HBlank handler of the shutter effect: every line shows BG2's row 0x80. The top and bottom
 // barLines lines are darkened to black with window 0 off. The lines between them show window 0's
 // span for that line, with BG2 alpha-blended over everything. Unless game flag 4 is set, it also
@@ -539,7 +530,7 @@ void hblank_iris_window(void)
 
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0x80 - line;
-    buf = (struct IrisBuf *)gIrisHblankBuf;
+    buf = gIrisHblankBuf;
     if (line <= buf->barLines)
     {
         REG_BLDCNT = BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BG3 | BLDCNT_TGT1_BG2 |
@@ -564,7 +555,7 @@ void hblank_iris_window(void)
     }
     if ((gGamePtr->flags & GAME_FLAG_BG0) == 0)
     {
-        *(u16 *)BG_PLTT = ((struct IrisBuf *)gIrisHblankBuf)->color[line];
+        *(u16 *)BG_PLTT = gIrisHblankBuf->color[line];
     }
 }
 
@@ -637,7 +628,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     REG_BUF_DISPCNT = 0;
     scene->flags = 0;
 
-    mode = (gGameMode[0] << 27) >> 27;
+    mode = gGameMode.level;
     if (mode > 5)
     {
         scene->level = 1;
@@ -770,7 +761,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         }
     }
 
-    gIrisHblankBuf = heap_alloc_raw(0, 0x560, gHeapTagScrollBuf);
+    gIrisHblankBuf = heap_alloc_raw(0, sizeof(struct IrisBuf), gHeapTagScrollBuf);
     {
         struct IrisObj **slot = &scene->light;
 
@@ -809,7 +800,7 @@ void scene_teardown(struct GameState *state, u32 flags)
     {
         task_remove(state->drawTask, 3);
     }
-    dma_cancel_request((u32)(gIrisHblankBuf + 4));
+    dma_cancel_request((u32)(gIrisHblankBuf->win0h));
     if (state->light != NULL)
     {
         obj_destroy_iris(state->light, 3);
@@ -863,12 +854,12 @@ void scene_build_state(struct GameState *scene)
     irisGreenStep = 0x1A;
     for (i = 0, bg0Tiles = &scene->tileBufs[0]; i < 228; i++)
     {
-        ((struct IrisBuf *)gIrisHblankBuf)->color[i] = (irisRed >> 8) | ((irisGreen >> 8) << 5);
+        gIrisHblankBuf->color[i] = (irisRed >> 8) | ((irisGreen >> 8) << 5);
         irisRed -= irisRedStep;
         irisGreen -= irisGreenStep;
     }
     for (j = 0; j < 228; j++)
-        ((struct IrisBuf *)gIrisHblankBuf)->win0h[j] = 0;
+        gIrisHblankBuf->win0h[j] = 0;
 
     scene->bg1OffsetX = 0;
     scene->bg1OffsetY = 0;
@@ -893,7 +884,7 @@ void scene_build_state(struct GameState *scene)
     *dst = obj_clear_bounds(heap_alloc2(0x18, 1, gHeapTagBounds, 0));
     dst = (void **)&scene->counter;
     *dst = obj_create_digits(heap_alloc2(0x38, 1, gHeapTagDigits, 0));
-    if (((gGameMode[0] << 27) >> 27) > 5)
+    if (gGameMode.level > 5)
         obj_set_value(scene->counter, scene->score);
 
     dst = &scene->window;
@@ -910,7 +901,7 @@ void scene_build_state(struct GameState *scene)
                         0, 0x0600E000, 0);
     }
 
-    if (gGameMode[0] & 0x20)
+    if (gGameMode.bg2On)
         scene->flags |= GAME_FLAG_BLEND;
 
     spawn = gSceneStateTable_083CCAC0[scene->level].spawns;
@@ -927,15 +918,6 @@ void scene_build_state(struct GameState *scene)
     scene->heroA = scene->objects[0];
     scene->heroB = scene->objects[1];
 }
-
-/* Per-scanline horizontal scroll of the heat-wave effect (gIrisHblankBuf). */
-struct WaveRows
-{
-    s16 start; /* first wavy scanline */
-    u8 filler2[0x394 - 2];
-    s16 rows[0xE4];
-    u16 phase;
-};
 
 extern const u8 gHeapTagObjKind0[];
 extern const u8 gHeapTagObjKind1[];
@@ -1464,9 +1446,6 @@ void game_set_chars_active(struct GameState *game, u32 active)
     }
 }
 
-/* the heat-wave view of the scanline buffer */
-#define WAVE_ROWS ((struct WaveRows *)gIrisHblankBuf)
-
 /* Per-frame screen update of the scene: refreshes the object lists and the OAM, scrolls the background
    tile rings to the camera (BG1, BG3, and BG3 at quarter speed when flag 4 is set), writes the BG scroll
    registers, and builds the wave table for the horizontal wobble when the game has a wave amplitude. */
@@ -1522,13 +1501,13 @@ void scene_update_screen(struct Task *task)
     scroll_x = game->scroll.x >> 8;
     if (wave_amp != 0)
     {
-        WAVE_ROWS->phase += 4;
-        phase = WAVE_ROWS->phase;
-        WAVE_ROWS->start = ((gSineTable[(phase >> 1) & 0xFF] / 0x40) * 2 + (wave_amp << 8)) >> 8;
-        MEM_FILL(0, (void *)(u32)WAVE_ROWS->start, 0x1C8);
-        for (row = WAVE_ROWS->start; row < 0xA0; row++)
+        gIrisHblankBuf->wavePhase += 4;
+        phase = gIrisHblankBuf->wavePhase;
+        gIrisHblankBuf->surfaceY = ((gSineTable[(phase >> 1) & 0xFF] / 0x40) * 2 + (wave_amp << 8)) >> 8;
+        MEM_FILL(0, (void *)(u32)gIrisHblankBuf->surfaceY, 0x1C8);
+        for (row = gIrisHblankBuf->surfaceY; row < 0xA0; row++)
         {
-            WAVE_ROWS->rows[row] = scroll_x + (gCosineTable[phase & 0xFF] / 0x40 >> 7);
+            gIrisHblankBuf->waveScroll[row] = scroll_x + (gCosineTable[phase & 0xFF] / 0x40 >> 7);
             phase += 4;
         }
     }

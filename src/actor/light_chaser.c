@@ -1,6 +1,7 @@
 /* Light chaser that floats towards hero A, and the marker on the bros' path. */
 
 #include "global.h"
+#include "struct/game_mode.h"
 #include "struct/sprite.h"
 #include "struct/game_state.h"
 #include "structs.h"
@@ -181,12 +182,6 @@ u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity
     return 0;
 }
 
-/* gGameMode read as the signed level in its low 5 bits */
-struct GameModeLevel
-{
-    s8 mode : 5;
-};
-
 /* Sets up a class E100 object of the given kind. In game modes above 5 it only gets sprite kind
    0x3B. Otherwise it gets an overlay sprite, hidden, at the sprite's position with the sprite's
    2-bit fields at +0x1F; the overlay's record is 0x30-0x33 for scene states 1-4, 0xA for
@@ -200,7 +195,7 @@ struct TransObj *obj_init_e100(struct TransObj *obj, const struct TransSpawn *sp
     obj->u.overlay.value = kind;
     obj_create_sprite(obj, 0);
     obj->u.overlay.sprite = NULL;
-    if (((struct GameModeLevel *)gGameMode)->mode > 5)
+    if (gGameMode.level > 5)
     {
         obj_set_sprite_kind(obj, 0x3B);
         return obj;
