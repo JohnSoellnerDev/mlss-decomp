@@ -3045,7 +3045,7 @@ void task_spawn_objects(struct TaskNode *task)
             obj->x = 0x78;
             obj->y = 0x50;
             frameCount = 0;
-            obj_gfx_step(obj, (u32)gModelCtx->buf3C, (u32)(&frameCount));
+            obj_gfx_step(obj, gModelCtx->oamNodes, &frameCount);
             span = obj->vramSize;
             obj->flags13.bits.ownsTiles = 0;
             release_obj_131c(obj);
@@ -3053,7 +3053,7 @@ void task_spawn_objects(struct TaskNode *task)
             *out = frameCount;
             out++;
             {
-                u8 *frameRec = gModelCtx->buf3C;
+                struct OamNode *node = gModelCtx->oamNodes;
 
                 frameCount--;
                 if (frameCount != 0xFF)
@@ -3063,19 +3063,19 @@ void task_spawn_objects(struct TaskNode *task)
 
                     do
                     {
-                        attr = *(u16 *)frameRec;
-                        *out = *frameRec - 0x50;
+                        attr = node->attr0;
+                        *out = (u8)node->attr0 - 0x50;
                         out++;
                         *out = (attr & 0xFF00) | 0x400;
                         out++;
-                        pos = *(u16 *)(frameRec + 2);
+                        pos = node->attr1;
                         *out = (pos & 0x1FF) - 0x78;
                         out++;
                         *out = pos & 0xFE00;
                         out++;
-                        *out = (*(s16 *)(frameRec + 4) & 0xFFF) | -0x4800;
+                        *out = ((s16)node->attr2 & 0xFFF) | -0x4800;
                         out++;
-                        frameRec = *(u8 **)(frameRec + 0x10);
+                        node = node->next;
                         frameCount--;
                     } while (frameCount != 0xFF);
                 }

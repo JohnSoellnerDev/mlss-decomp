@@ -2677,19 +2677,15 @@ void grid_lines_obj_draw_grid(struct RopeJump *obj)
     }
 }
 
-/* Per-frame update of the object lists: runs the list pass, then the update routine on the root list
- * (its second part at +0xA14), builds the OAM entries, and draws the grid lines of obj's child. */
+/* Per-frame update of the object lists: runs the list pass, sorts the OAM nodes, builds the OAM entries, and
+ * draws the grid lines of obj's child. */
 void obj_frame_update(struct MiniDrawTask *obj)
 {
     struct RopeJump *game = (struct RopeJump *)obj->task.parent;
-    u8 *root;
-    void (**listFn)();
+    void (**listFn)(struct OamNode *, struct OamNode *);
 
     obj_list_pass_0a8c();
-    listFn = &gSpriteSortRoutine;
-    root = gObjLists.buf3C;
-    (*listFn)(root, root + 0xA14);
-    gSys.oamCur = gSpriteEmitRoutine(gObjLists.buf3C, gSys.oamCur);
+    WRITE_OAM_NODES(gSys.oamCur);
     grid_lines_obj_draw_grid(game);
 }
 
@@ -5200,18 +5196,10 @@ void obj_update_children(struct RingGame *obj)
  * routine (gSpriteEmitRoutine) write its sprites into the OAM buffer, and keeps its result in gSys.oamCur. */
 void child_states_obj_list_pass_store(void)
 {
-    struct ObjListHead *objList;
-    u16 *(**emitFn)(void *, u16 *);
-    struct Sys *sys;
-    void *listHead;
+    u16 *(**emitFn)(struct OamNode *, u16 *);
 
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-    objList = &gObjLists;
-    emitFn = &gSpriteEmitRoutine;
-    listHead = objList->buf3C;
-    sys = &gSys;
-    sys->oamCur = (*emitFn)(listHead, sys->oamCur);
+    WRITE_OAM_NODES(gSys.oamCur);
 }
 
 /* Clears bit 3 (value 8) of the object's flag word at 0x490. */

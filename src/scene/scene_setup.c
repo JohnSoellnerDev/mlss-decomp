@@ -1433,7 +1433,6 @@ void game_set_chars_active(struct GameState *game, u32 active)
 void scene_update_screen(struct Task *task)
 {
     struct GameState *game = (struct GameState *)task->parent;
-    struct Sys *base;
     u16 *oam;
     s32 x;
     s32 y;
@@ -1444,11 +1443,9 @@ void scene_update_screen(struct Task *task)
 
     update_obj_list();
     obj_list_pass_0a8c();
-    base = &gSys;
-    oam = base->oamCur;
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
-    base->oamCur = oam;
+    oam = gSys.oamCur;
+    WRITE_OAM_NODES(oam);
+    gSys.oamCur = oam;
 
     obj_scroll_tile_ring(&game->tileBufs[0], (game->bg1OffsetX + game->scroll.x) >> 8,
                          (game->bg1OffsetY + game->scroll.y) >> 8);

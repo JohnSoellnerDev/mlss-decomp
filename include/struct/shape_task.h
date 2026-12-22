@@ -4,6 +4,15 @@
 #include "global.h"
 #include "struct/task.h"
 
+/* Where a round wipe closes */
+struct WipeCircle
+{
+    s16 x;
+    s16 y;
+    s16 radius; /* when it is wide open */
+    s16 mode; /* the fade mode of the room (6, 7), for clear_bd4_bit6 */
+} __attribute__((packed, aligned(2)));
+
 struct WipeTime
 {
     s16 left; /* in frames */
@@ -12,17 +21,17 @@ struct WipeTime
 
 /*
  * A screen wipe (iris) task: iris_timer_step redraws the window shape each frame from
- * time, and the task ends (calling release) when it runs out.
+ * time, and the task ends (calling release with shape) when it runs out.
  */
 struct ShapeTask
 {
     struct Task task;
     void *buffer;           /* the shape's vertices (struct Vec2), or -1 when it failed */
-    void (*release)(u32 arg);
-    u32 releaseArg;         /* also the shape's own data: (x, y, radius) or a vertex callback */
+    void (*release)(void *shape);
+    void *shape; /* the struct WipeCircle (kinds 14, 15), or the function that gives the vertices (16, 17) */
     u8 filler28[0x32 - 0x28];
     u8 vertexCount;
-    u8 kind;                /* the shape; each comes in a pair that runs in opposite directions */
+    u8 kind; /* the shape; each comes in a pair that runs in opposite directions */
     u8 filler34[0x40 - 0x34];
     struct WipeTime time;
 };

@@ -643,8 +643,7 @@ void textbox_draw_oam(struct Task *task)
     seconds = UDIV(playTime, 60 * 60);
     oam = text_sprites_b(oam, UDIV(seconds, 60), UMOD(seconds, 60), party->coins);
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
+    WRITE_OAM_NODES(oam);
     oam = draw_member_status(oam, hud[0], hud[1]);
     gSys.oamCur = oam;
 }
@@ -1918,8 +1917,7 @@ void oam_draw_unit_markers(struct TitleRecord *obj)
 
         lists->oamCur = node;
     }
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
+    WRITE_OAM_NODES(oam);
     gSys.oamCur = oam;
 }
 
@@ -1981,10 +1979,10 @@ void flip_oam_buffer(void)
     u16 **oamWritePtr = &sys->oamCur;
     u16 *oam = *oamWritePtr;
 
+    oam = gSys.oamCur;
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
-    *oamWritePtr = oam;
+    WRITE_OAM_NODES(oam);
+    gSys.oamCur = oam;
 }
 
 /* Destructor of the logos (kind & 1: frees them too) */

@@ -1424,7 +1424,7 @@ void menu_sprites_init(struct ShopMenu *obj)
     obj->hand->flags.bits.mode = 2;
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
+    SORT_OAM_NODES();
 }
 
 /* Draws the shop panel's sprites and numbers: the hand with the icon of the entry it carries,

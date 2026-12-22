@@ -2199,7 +2199,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
         zero = 0;
         update_obj_list();
         obj_list_pass_0a8c();
-        gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
+        SORT_OAM_NODES();
         obj->step = zero;
         obj->timer = zero;
     }
@@ -2471,8 +2471,7 @@ void update_screen(struct SaveScreen *obj)
         }
         update_obj_list();
         obj_list_pass_0a8c();
-        gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-        oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
+        WRITE_OAM_NODES(oam);
         oam = draw_list_rows(menu, oam);
         gSys.oamCur = oam;
     }
@@ -3857,7 +3856,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
     }
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
+    SORT_OAM_NODES();
 }
 
 /* Draws the member panel: when view->showNew is set, the selected save slot's play time as hours
@@ -4310,8 +4309,7 @@ void status_screen_update(struct Task *task)
             }
             update_obj_list();
             obj_list_pass_0a8c();
-            gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-            oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
+            WRITE_OAM_NODES(oam);
             oam = member_panel_draw(view, oam);
             gSys.oamCur = oam;
         }

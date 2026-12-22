@@ -535,8 +535,7 @@ void obj_view_frame(struct Task *task)
         }
         update_obj_list();
         obj_list_pass_0a8c();
-        gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-        oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
+        WRITE_OAM_NODES(oam);
         oam = draw_party_panel(view, oam);
         gSys.oamCur = oam;
     }
@@ -2000,7 +1999,6 @@ extern u8 gMenuGaugeBandTable[];
 void gauge_oam_fill(struct Task *task)
 {
     struct Credits *credits = (struct Credits *)task->parent;
-    struct Sys *sys;
     u16 *oamPos;
     struct ObjListHead *list;
     struct CreditsSpark *spark;
@@ -2008,8 +2006,7 @@ void gauge_oam_fill(struct Task *task)
     s32 i;
 
     obj_list_pass_0a8c();
-    sys = &gSys;
-    oamPos = sys->oamCur;
+    oamPos = gSys.oamCur;
     spark = credits->sparks;
     list = &gObjLists;
     sprite = list->oamCur;
@@ -2027,10 +2024,8 @@ void gauge_oam_fill(struct Task *task)
         }
     }
     list->oamCur = sprite;
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-    oamPos = gSpriteEmitRoutine(gObjLists.buf3C, oamPos);
-    sys = &gSys;
-    sys->oamCur = oamPos;
+    WRITE_OAM_NODES(oamPos);
+    gSys.oamCur = oamPos;
 }
 
 /* Interrupt of the credits: moves the names and the bands, and starts the HBlank DMA that gives BG1 and

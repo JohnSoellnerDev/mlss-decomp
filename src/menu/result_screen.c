@@ -2696,13 +2696,12 @@ void state_menu_alloc_scene(struct TaskNode *owner)
         void *task;
 
         pose = &world->fig[world->fig[1] != NULL && world->ko.bits.hero]->body;
-        gWorkBuf->before.wipeCentre[0] = pose->baseX / 0x100;
-        gWorkBuf->before.wipeCentre[1] = (pose->baseY - pose->baseZ) / 0x100 - 8;
-        gWorkBuf->before.wipeCentre[2] = 0xF0;
+        gWorkBuf->before.wipeCircle.x = pose->baseX / 0x100;
+        gWorkBuf->before.wipeCircle.y = (pose->baseY - pose->baseZ) / 0x100 - 8;
+        gWorkBuf->before.wipeCircle.radius = 0xF0;
         task = heap_alloc2(0x44, 0, gSceneTable0820218c, 0);
-        world->screen.wipe =
-            spawn_kind_sprite(task, 7, gSceneTable0820218c, 15, 360, (u32)gWorkBuf->before.wipeCentre, 0,
-                              0x37, (void (*)(u32))menu_init_clear);
+        world->screen.wipe = spawn_kind_sprite(task, 7, gSceneTable0820218c, 15, 360,
+                                               &gWorkBuf->before.wipeCircle, 0, 0x37, menu_init_clear);
         owner->fn = state_menu_clear_vram;
     }
 }
@@ -2730,7 +2729,7 @@ void state_menu_scroll_wait(struct TaskNode *owner)
 }
 
 /* The game over wipe has closed: makes all palettes black and lets a task end the scene 0x20 frames later. */
-void menu_init_clear(void)
+void menu_init_clear(void *shape)
 {
     gWorld->fader->savedFrames = 0;
     MEM_FILL(0, gBgPaletteShadow, 0x200);

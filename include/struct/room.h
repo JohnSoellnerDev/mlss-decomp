@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/vec.h"
 #include "struct/hit_entry.h"
+#include "struct/shape_task.h"
 #include "struct/battle_params.h"
 #include "struct/bro_slot.h"
 #include "struct/sys.h"
@@ -205,10 +206,7 @@ struct Room
     u16 unkFD_4 : 4;
     u16 savedColour9; /* colour 9 of BG palette 15 while a fade uses it */
     s16 move100;
-    u16 wipeX; /* the circle wipe (object_setup_wipe) */
-    u16 wipeY;
-    u16 wipeRadius;
-    u16 wipeMode;
+    struct WipeCircle circleWipe; /* the fade modes 6 and 7 (object_setup_wipe) */
     s8 messageDelay; /* frames until the message window opens */
     u8 entryCount;
     u8 idCount;

@@ -704,7 +704,7 @@ void obj_update_oam(struct Task *task)
     }
     {
         register struct ObjListHead *head asm("r10") = &gObjLists;
-        register u32 list asm("r5") = (u32)head->oamCur;
+        register struct OamNode *list asm("r5") = head->oamCur;
         struct FieldObj **slot = obj->entries;
         s32 j;
 
@@ -713,12 +713,11 @@ void obj_update_oam(struct Task *task)
             struct FieldObj *child = *slot;
 
             if (child)
-                list = (u32)OBJ_CALL(child, emitShadow, (struct OamNode *)list, obj->entries);
+                list = OBJ_CALL(child, emitShadow, list, obj->entries);
         }
-        head->oamCur = (struct OamNode *)list;
+        head->oamCur = list;
     }
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
+    WRITE_OAM_NODES(oam);
     gSys.oamCur = oam;
 }
 

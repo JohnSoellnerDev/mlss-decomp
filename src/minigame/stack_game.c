@@ -1620,21 +1620,14 @@ void obj_tween_state(struct StackGame *game)
 }
 
 /* Draws the frame object list into OAM: sorts it with the copied routine gSpriteSortRoutine (called with the list head
- * and head + 0xA14), then writes its sprites with gSpriteEmitRoutine from the next free OAM entry, which is kept in
+ * and the last node), then writes its sprites with gSpriteEmitRoutine from the next free OAM entry, which is kept in
  * gSys.oamCur. */
 void obj_frame_callback(void)
 {
-    struct ObjListHead *list;
-    u16 *(**hook)(void *, u16 *);
-    struct Sys *base;
-    void *head;
+    u16 *(**hook)(struct OamNode *, u16 *);
 
     obj_list_pass_0a8c();
-    gSpriteSortRoutine((list = &gObjLists)->buf3C, list->buf3C + 0xA14);
-    hook = &gSpriteEmitRoutine;
-    head = list->buf3C;
-    base = &gSys;
-    base->oamCur = (*hook)(head, base->oamCur);
+    WRITE_OAM_NODES(gSys.oamCur);
 }
 
 /* Destroys the minigame and frees everything it made. */

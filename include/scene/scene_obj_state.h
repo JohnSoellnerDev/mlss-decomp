@@ -4,7 +4,6 @@
 #include "global.h"
 #include "stack_arg.h"
 
-struct BdObj;
 struct FieldObj;
 struct Room;
 
@@ -23,7 +22,7 @@ void load_dirty_blocks(struct Room *obj, u32 maskHi, u16 maskLo);
 void set_obj_fc_state(struct Room *obj, s32 value);
 void call_7380_for_state(struct Room *obj);
 void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5, u16 p6);
-void clear_bd4_bit6(struct BdObj *obj);
+void clear_bd4_bit6(void *shape);
 void destroy_obj_children(struct Room *obj);
 void process_obj_item_list(struct Room *obj);
 void resolve_ids_14b8(struct Room *obj);

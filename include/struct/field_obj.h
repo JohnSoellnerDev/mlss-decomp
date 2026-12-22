@@ -261,10 +261,10 @@ struct FieldObjBro
     u16 sides : 4; /* sides the contact is on */
     u8 kind : 2; /* 0 beside, 1 below, 2 on top of it */
     u8 contactByShot : 1; /* the contact is that of the water he spat */
-    u8 unk350_7 : 1;
-    /* 0x351 */
-    u8 prevSides : 4;
+    u16 prevSides : 4;
+    /* 0x351, bit 3 */
     u8 prevKind : 2;
+    u8 prevContactByShot : 1;
     u8 busy : 1; /* an action runs: the player does not steer him */
     u8 onlyMeetsBoards : 1; /* overrules the bits below */
     /* 0x352: the kinds of objects something happens with when he touches them now */

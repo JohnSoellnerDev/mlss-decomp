@@ -507,8 +507,7 @@ void screen_view_update(struct Task *task)
 
         update_obj_list();
         obj_list_pass_0a8c();
-        gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-        oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
+        WRITE_OAM_NODES(oam);
         if (!(screen->layers->state % 2))
         {
             switch (screen->page)

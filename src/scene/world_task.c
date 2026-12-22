@@ -209,7 +209,7 @@ void world_main_frame(void)
     run_task_list(&gWorld->drawTasks);
     draw_sprite_nodes();
     if (gModelCtx->oamUsed != 0)
-        gSpriteSortRoutine(gModelCtx->buf3C, gModelCtx->oamCur);
+        gSpriteSortRoutine(gModelCtx->oamNodes, gModelCtx->oamCur);
     oam_link_slot_entries();
     update_world_objects();
     if (gModelCtx->oamUsed != 0)
@@ -217,7 +217,7 @@ void world_main_frame(void)
         // Unlink the model while its parts are emitted, then link it back.
         node = gModelCtx->oamCur->prev;
         node->next = NULL;
-        gSys.oamCur = gSpriteEmitRoutine(gObjLists.buf3C, gSys.oamCur);
+        gSys.oamCur = gSpriteEmitRoutine(gObjLists.oamNodes, gSys.oamCur);
         node->next = gModelCtx->oamCur;
     }
     gSys.oamCur = emit_active_parts_oam(gSys.oamCur);

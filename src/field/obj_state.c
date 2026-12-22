@@ -100,43 +100,41 @@ void obj_sync_sub_slot(struct FieldObj *obj, s32 slot)
     }
 }
 
-/* 4-bit step index in bits 13-16 of the word at +0x214 */
-struct IdxWord214
+/* FieldObj.depthLayer as a field of a whole word */
+struct FieldObjDepthWord
 {
     u8 filler0[0x214];
-    u32 lo13 : 13;
-    u32 idx : 4;
-    u32 hi15 : 15;
+    u32 state : 13;
+    u32 layer : 4;
+    u32 rest : 15;
 };
 
-/* Sets the object's 4-bit step index (bits 13-16 of +0x214). With a source object, copies its index and moves
-   it one step up when advance is set (up to 15) or one step down otherwise. Without one, goes to the top (15)
-   or the bottom (0). */
+/* Sets how far above its y position the object is drawn (depthLayer, 0-15): one step above that of `src` when
+ * advance is set, or one step below it otherwise. Without a source object: at the top (15) or the bottom (0). */
 void obj_step_index(struct FieldObj *obj, struct FieldObj *src, u32 advance)
 {
-    struct IdxWord214 *step = (struct IdxWord214 *)obj;
+    struct FieldObjDepthWord *depth = (struct FieldObjDepthWord *)obj;
 
     if (src != NULL)
     {
-        step->idx = src->depthLayer;
+        depth->layer = src->depthLayer;
         if (advance)
         {
-            if ((u32)step->idx < 15)
-                step->idx++;
+            if ((u32)depth->layer < 15)
+                depth->layer++;
         }
         else
         {
-            /* index bits tested on the whole word */
-            if (*(u32 *)&FIELD_OBJ_BYTE(obj, 0x214) & 0x1E000)
-                step->idx--;
+            if (obj->depthLayer != 0)
+                depth->layer--;
         }
     }
     else
     {
         if (advance)
-            step->idx = 15;
+            depth->layer = 15;
         else
-            step->idx = 0;
+            depth->layer = 0;
     }
 }
 

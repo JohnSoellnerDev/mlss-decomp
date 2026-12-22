@@ -14,13 +14,6 @@
 #include "globals.h"
 #include "struct/map_tile.h"
 
-/* The word that starts with FieldObj.dir, written as a whole */
-struct FieldObjDirWord
-{
-    u32 dir : 3;
-    u32 rest : 29;
-};
-
 static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
 {
     if (obj->entrySprite != 0xFFFF)
@@ -69,24 +62,11 @@ void obj_set_sprite_link(struct FieldObj *obj, u32 linked)
     }
 }
 
-struct FieldBit7
-{
-    u8 low : 7;
-    u8 b7 : 1;
-};
-
 struct FieldTail
 {
     s16 off;
     u16 pad;
     void (*callback)(u8 *, u32);
-};
-
-struct FieldBit5
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high2 : 2;
 };
 
 struct FieldBits378
@@ -172,9 +152,9 @@ void obj_set_table_id_flag7(struct FieldObj *obj, u8 idx)
  * get the angle (stage * 32), unk4C gets the facing again, and the object's data callback runs with 0. */
 void obj_set_stage(struct FieldObj *obj, u8 stage)
 {
-    ((struct FieldObjDirWord *)&FIELD_OBJ_BYTE(obj, 0x24))->dir = stage;
+    FIELD_OBJ_SET(obj, dir, stage);
     obj->heading = stage << 5;
-    ((struct FieldObjDirWord *)&FIELD_OBJ_BYTE(obj, 0x4C))->dir = obj->dir;
+    FIELD_OBJ_SET(obj, prev.dir, obj->dir);
     obj->prev.heading = obj->heading;
     OBJ_CALL(obj, syncFacing, 0);
 }
@@ -698,58 +678,19 @@ void obj_select_state_code(struct FieldObj *obj, u32 mode)
     obj->u.bro.pose = code;
 }
 
-struct FieldHalf350
-{
-    u16 lo7 : 7;
-    u16 mid4 : 4;
-    u16 hi5 : 5;
-};
-
-struct FieldBits34
-{
-    u8 low3 : 3;
-    u8 mid2 : 2;
-    u8 high3 : 3;
-};
-
-static inline void store_low7(u8 *p, u32 v)
-{
-    ((struct FieldBit7 *)p)->low = v;
-}
-
-static inline void merge_hi(u8 *p, u32 v)
-{
-    *p = (*p & 0x7F) | v;
-}
-
-static inline void store_bit5(u8 *p, u32 v)
-{
-    ((struct FieldBit5 *)p)->bit5 = v;
-}
-
-static inline void store_mid2(u8 *p, u32 v)
-{
-    ((struct FieldBits34 *)p)->mid2 = v;
-}
-
-static inline void store_mid4(u8 *p, u32 v)
-{
-    ((struct FieldHalf350 *)p)->mid4 = v;
-}
-
-/* Refreshes the object's dirty data, then copies its packed attribute bytes into the mirror fields
-   (0x33D-0x364) and the attr sprite's bits (0x368), packing the bitfields as it goes. */
+/* Refreshes the object's dirty data, then keeps what this frame found out about the bro in the prev fields
+ * for the next one. */
 void obj_store_attrs(struct FieldObj *obj)
 {
     obj_refresh_dirty(obj);
-    store_low7(&FIELD_OBJ_BYTE(obj, 0x33D), obj->u.bro.contactIndex);
-    store_bit5(&FIELD_OBJ_BYTE(obj, 0x351), obj->u.bro.contactByShot);
-    merge_hi(&FIELD_OBJ_BYTE(obj, 0x33D), (FIELD_OBJ_BYTE(obj, 0x33C) >> 7) << 7);
+    FIELD_OBJ_SET(obj, u.bro.prevContactIndex, obj->u.bro.contactIndex);
+    FIELD_OBJ_SET(obj, u.bro.prevContactByShot, obj->u.bro.contactByShot);
+    obj->u.bro.prevContactChild = obj->u.bro.contactChild;
     obj->u.bro.prevBlockIndex = obj->u.bro.blockIndex;
     obj->u.bro.prevContactKind = obj->u.bro.contactKind;
     obj->u.bro.prevContactTool = obj->u.bro.contactTool;
-    store_mid4(&FIELD_OBJ_BYTE(obj, 0x350), obj->u.bro.sides);
-    store_mid2(&FIELD_OBJ_BYTE(obj, 0x351), obj->u.bro.kind);
+    FIELD_OBJ_SET(obj, u.bro.prevSides, obj->u.bro.sides);
+    FIELD_OBJ_SET(obj, u.bro.prevKind, obj->u.bro.kind);
     obj->u.bro.prevPose = obj->u.bro.pose;
     obj->u.bro.prevLinkIndex = obj->linkIndex;
     obj->u.bro.prevSpeedX = obj->speedX;

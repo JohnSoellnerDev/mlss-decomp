@@ -274,12 +274,6 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     pair_turn_and_sample(obj, 0);
 }
 
-struct SyncMode
-{
-    u8 lo5 : 5;
-    u8 mode : 3;
-} __attribute__((packed));
-
 /* Sets the second sub-object's sel (+0x353 bits 4-5) from the first one's. A first with sel 1-3
  * that isn't in pose 3 (+0x26 bits 2-3) passes its sel on unchanged. Otherwise, if the second is
  * in pose 3, it gets a base (0 for sel 0, or sel 1 with unk25C == -1; 1 for the rest) plus 1
@@ -293,7 +287,7 @@ void sync_mode_353(struct Room *pair)
     u8 facing;
 
     second = pair->subB;
-    facing = ((struct SyncMode *)&second->heading)->mode;
+    facing = second->heading >> 5;
     first = pair->subA;
     if (first->u.bro.slowdown != 0)
     {

@@ -207,18 +207,14 @@ void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5,
                        (p5 & 1) ? gBg3GradientLines : NULL);
 }
 
-struct BdObj
+/* Copies OAM and palettes with DMA again (gSys.cpuCopy). After the closing wipe, clears the first
+ * BG0 tile and shows BG0 in front. */
+void clear_bd4_bit6(void *shape)
 {
-    u8 filler0[6];
-    s16 unk6;
-};
+    struct WipeCircle *wipe = shape;
 
-/* Copies OAM and palettes with DMA again (gSys.cpuCopy). For an object in state 6 it also blanks the
- * 32-byte tile at VRAM 0x0600C000 and sets the BG0CNT shadow to 0x1508. */
-void clear_bd4_bit6(struct BdObj *obj)
-{
     gSys.cpuCopy = 0;
-    if (obj->unk6 == 6)
+    if (wipe->mode == 6)
     {
         MEM_FILL(0, (void *)0x0600C000, 0x20);
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);

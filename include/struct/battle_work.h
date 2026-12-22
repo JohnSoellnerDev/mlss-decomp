@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/actor_part.h"
 #include "struct/part_template.h"
+#include "struct/shape_task.h"
 #include "struct/sprite_node.h"
 #include "struct/task.h"
 #include "struct/vec.h"
@@ -104,7 +105,7 @@ struct BattleWork
     union
     {
         union LevelUpStatList stats;
-        s16 wipeCentre[3]; /* x, y, size */
+        struct WipeCircle wipeCircle; /* of the game over wipe */
     } before; /* the level-up */
 
     union LevelUpStatList after;

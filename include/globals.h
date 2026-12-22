@@ -21,6 +21,7 @@ struct BattleWork;
 struct EepromType;
 struct GameState;
 struct IoShadow;
+struct OamNode;
 struct ObjListHead;
 struct PartySpriteRec;
 struct Party;
@@ -60,11 +61,11 @@ extern u16 gLinkKeyMask;
 extern union SaveSlotCtl gSaveSlotCtl; /* save/session state bits */
 extern struct ScreenTimer *gCurObj;
 /* The object-list routines copied into a heap block: gSpriteSortRoutine is the block itself and its
- * first routine (sorts the object list, called with (head, head + 0xA14)), gSpriteEmitRoutine writes
+ * first routine (sorts the OAM nodes between the first and the last), gSpriteEmitRoutine writes
  * the objects to OAM and returns the next OAM entry, gSpriteThirdRoutine a third routine. */
-extern void (*gSpriteSortRoutine)();
-extern u16 *(*gSpriteEmitRoutine)(void *list, u16 *oam);
-extern void (*gSpriteThirdRoutine)();
+extern void (*gSpriteSortRoutine)(struct OamNode *first, struct OamNode *last);
+extern u16 *(*gSpriteEmitRoutine)(struct OamNode *list, u16 *oam);
+extern void (*gSpriteThirdRoutine)(struct OamNode *nodes, u32 count);
 /* SPRITE_CMD_HANDLER_COUNT sprite-command handlers, Thumb addresses (block + 1), called by
  * the sprite script interpreter in gfx/line_draw.c. */
 extern u32 gSpriteCmdHandlers[];

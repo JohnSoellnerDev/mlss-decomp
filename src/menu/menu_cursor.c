@@ -1600,5 +1600,5 @@ void window_obj_create_sprites(struct PauseMenu *obj)
     obj->pageTitle->flags.bits.hold = 1;
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
+    SORT_OAM_NODES();
 }

@@ -196,17 +196,16 @@ void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
         /* fall through */
     case 7:
         gSys.cpuCopy = 1;
-        obj->wipeX = x;
-        obj->wipeY = y;
-        obj->wipeMode = mode;
+        obj->circleWipe.x = x;
+        obj->circleWipe.y = y;
+        obj->circleWipe.mode = mode;
         pos = x;
         dist_x = pos < 0x78 ? 0xF0 - pos : pos;
         pos = y;
         dist_y = pos < 0x50 ? 0xA0 - pos : pos;
-        obj->wipeRadius = SQRT((s16)dist_x * (s16)dist_x + (s16)dist_y * (s16)dist_y);
-        STORE_NEW(obj->wipe,
-                  spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, gTagWipe, mode + 8, duration,
-                                    (u32)(&obj->wipeX), 3, 0x3E, (void (*)(u32))clear_bd4_bit6));
+        obj->circleWipe.radius = SQRT((s16)dist_x * (s16)dist_x + (s16)dist_y * (s16)dist_y);
+        STORE_NEW(obj->wipe, spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, gTagWipe, mode + 8,
+                                               duration, &obj->circleWipe, 3, 0x3E, clear_bd4_bit6));
         obj->fadeColour = 0;
         break;
     }
@@ -414,19 +413,6 @@ void obj_start_scene_mode2(struct Room *obj)
 
 extern const u16 gSlotValueByMode[];
 
-/* Sets battleScrolling and scrollsBack in the room's byte 0x2A9. */
-static inline void set_battle_scrolling(u8 *flags, u32 on)
-{
-    struct ScrollBits
-    {
-        u8 filler0 : 6;
-        u8 scrolling : 1;
-        u8 scrollsBack : 1;
-    } *bits = (struct ScrollBits *)flags;
-
-    bits->scrollsBack = bits->scrolling = on;
-}
-
 /* A battle begins because `lead` met the enemy `other` (mode: enum BattleStart): stops the enemy and the
  * bros, plays the sound for it and starts the transition. flag: the camera first moves to the bros. */
 void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *lead, struct FieldObj *other,
@@ -475,7 +461,11 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
     }
     obj->touchedBattleId = other->defWord1.word & 0x3FF;
     set_slot_value(gSlotValueByMode[(obj->battleStart) * 2 + lead->index], -1);
-    set_battle_scrolling(&ROOM_BYTE(obj, 0x2A9), f);
+    {
+        u32 scrolls = f;
+
+        obj->scrollsBack = obj->battleScrolling = scrolls;
+    }
     set_sub_pair_action(obj, 0, 1);
 }
 

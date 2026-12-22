@@ -3,14 +3,17 @@
 
 #include "global.h"
 
-/* One entry of the OAM list built each frame (the 0x82 nodes of the object list's buffer, next free
+#define OAM_NODE_UNUSED 1 /* OamNode.attr3 */
+#define OAM_NODE_COUNT 130 /* a head, the 128 entries of the OAM and an end */
+
+/* One entry of the OAM list built each frame (the nodes of the object list's buffer, next free
  * one at gModelCtx->oamCur): the OBJ attributes, a sort key, and the neighbours in its ring. */
 struct OamNode
 {
     u16 attr0; /* OBJ attribute 0: screen y (low 8 bits), shape and modes */
     u16 attr1; /* OBJ attribute 1: screen x (low 9 bits), flips or matrix, size */
     u16 attr2; /* OBJ attribute 2: palette, priority and tile */
-    u16 attr3; /* the affine parameter slot of the OAM entry */
+    u16 attr3; /* 0: the node goes to the OAM, OAM_NODE_UNUSED: it does not */
     u32 key;   /* sort key (depth) */
     struct OamNode *prev;
     struct OamNode *next;
@@ -48,7 +51,7 @@ struct ObjListHead
     struct Sprite *first;
     struct Sprite *last;
     struct OamNode *oamCur; /* the next OAM node to fill this frame */
-    void *buf3C;            /* 130 sprite nodes (0xA28 bytes), sorted with (buf3C, buf3C + 0xA14) */
+    struct OamNode *oamNodes; /* OAM_NODE_COUNT of them; the first stays the head, the last the end */
 };
 
 #endif // GUARD_STRUCT_OBJ_LIST_HEAD_H

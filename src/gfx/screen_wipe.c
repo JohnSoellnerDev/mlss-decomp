@@ -27,7 +27,7 @@ static inline void shape_task_release(struct ShapeTask *obj, u32 freeMem)
         }
         if (obj->release != NULL)
         {
-            obj->release(obj->releaseArg);
+            obj->release(obj->shape);
         }
     }
     task_remove(&obj->task, freeMem);
@@ -41,11 +41,11 @@ extern const u8 gHeapTagKindSpriteBuf[];
  * window buffer, allocates the shape's vertex buffer (filling in the vertices that never move:
  * screen corners and edge midpoints) and draws the first frame. Kinds 0-1 are a 10-point
  * shape, 2-3 a diamond, 4-5 a rectangle, 6-7 and 8-9 4-point shapes, 10-15 shapes drawn
- * without vertices, and 16-17 a polygon from the callback in releaseArg (called with -1 for
+ * without vertices, and 16-17 a polygon from the function shape (called with -1 for
  * its vertex count). If the window buffer can't be had, the task is released at once.
  */
 struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8 *tag, u8 kind, u16 duration,
-                                    u32 releaseArg, u32 window, u32 windowArg, void (*release)(u32 arg))
+                                    void *shape, u32 window, u32 windowArg, void (*release)(void *shape))
 {
     task_insert(&obj->task, taskKind, tag);
     obj->task.vtable = gShapeTaskClass;
@@ -62,7 +62,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8
     obj->kind = kind;
     obj->time.duration = duration;
     obj->release = release;
-    obj->releaseArg = releaseArg;
+    obj->shape = shape;
     switch (kind)
     {
     case 0:
@@ -137,7 +137,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8
         break;
     case 16:
     case 17:
-        obj->vertexCount = ((u8 (*)(s32))obj->releaseArg)(-1);
+        obj->vertexCount = ((u8 (*)(s32))obj->shape)(-1);
         obj->buffer = heap_alloc_raw(1, obj->vertexCount << 3, gHeapTagKindSpriteBuf);
         obj->time.left = duration;
         ((u32 (*)(struct ShapeTask *))iris_timer_step)(obj);
@@ -329,15 +329,15 @@ void iris_timer_step(struct ShapeTask *task)
         s32 cx = SCREEN_WIDTH / 2;
         s32 cy = SCREEN_HEIGHT / 2;
         s32 size = 0x96;
-        s16 *data = (s16 *)task->releaseArg;
+        struct WipeCircle *circle = task->shape;
         s32 t;
         s32 scale, radius;
 
-        if (data != NULL)
+        if (circle != NULL)
         {
-            cx = data[0];
-            cy = data[1];
-            size = data[2];
+            cx = circle->x;
+            cy = circle->y;
+            size = circle->radius;
         }
         if (task->kind == 15)
             t = task->time.left;
@@ -359,7 +359,7 @@ void iris_timer_step(struct ShapeTask *task)
             t = task->time.left;
         else
             t = task->time.duration - task->time.left;
-        pts = ((s16 * (*)(s32)) task->releaseArg)(t);
+        pts = ((s16 * (*)(s32)) task->shape)(t);
         for (i = 0; i < task->vertexCount; i++)
         {
             v = &WIPE_VERTS(task)[i];
@@ -386,7 +386,7 @@ void sprite_release(struct ShapeTask *task, u32 freeMem)
         }
         if (task->release != NULL)
         {
-            task->release(task->releaseArg);
+            task->release(task->shape);
         }
     }
     task_remove(&task->task, freeMem);

@@ -765,18 +765,13 @@ void obj_task_update(struct EffectObj *obj)
  * and keeps the OAM write position (gSys.oamCur) for the next frame. */
 void update_objects_frame(void)
 {
-    struct Sys *sys;
-    struct ObjListHead *list;
     u16 *oam;
 
-    sys = &gSys;
-    oam = sys->oamCur;
+    oam = gSys.oamCur;
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-    list = &gObjLists;
-    oam = gSpriteEmitRoutine(list->buf3C, oam);
-    sys->oamCur = oam;
+    WRITE_OAM_NODES(oam);
+    gSys.oamCur = oam;
 }
 
 /* Releases a gClassE980 effect: switches its class to gClassE980, removes the task linked at unk1C (mode 3),

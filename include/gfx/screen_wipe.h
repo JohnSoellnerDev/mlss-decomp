@@ -9,7 +9,7 @@ struct ShapeTask;
 
 /* starts a screen wipe task of shape `shape` lasting `duration` frames (see actor/link_anim.c) */
 struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8 *tag, u8 kind, u16 duration,
-                                    u32 releaseArg, u32 window, u32 windowArg, void (*release)(u32 arg));
+                                    void *shape, u32 window, u32 windowArg, void (*release)(void *shape));
 void iris_timer_step(struct ShapeTask *task);
 void sprite_release(struct ShapeTask *task, u32 freeMem);
 

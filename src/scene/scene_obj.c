@@ -49,11 +49,11 @@ extern const u8 gHeapTagObjBuf24[];
 extern void *gSpawnedSceneObj;
 extern void *gSpawnedEffect;
 
-/* Frees the object list's buffer (buf3C), frees the RAM-copied sprite routines (release_timers_0908), and
+/* Frees the object list's buffer (oamNodes), frees the RAM-copied sprite routines (release_timers_0908), and
  * clears the model context. */
 void run_pending_obj_callbacks(void)
 {
-    void *buf = gObjLists.buf3C;
+    void *buf = gObjLists.oamNodes;
 
     if (buf != NULL)
     {

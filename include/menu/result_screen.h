@@ -103,7 +103,7 @@ void state_menu_build(struct TaskNode *owner);
 void state_menu_slide_in(struct TaskNode *owner);
 void state_menu_alloc_scene(struct TaskNode *owner);
 void state_menu_scroll_wait(struct TaskNode *owner);
-void menu_init_clear(void);
+void menu_init_clear(void *shape);
 void state_clear_menu_flag_and_end(struct TaskNode *owner);
 void state_menu_scroll_stop(struct TaskNode *owner);
 void state_menu_scroll_begin(struct TaskNode *owner);

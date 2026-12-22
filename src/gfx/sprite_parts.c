@@ -395,8 +395,8 @@ struct GfxAffineSrc
     u16 pad;
 };
 
-typedef u32 (*GfxSpriteCmdFn)(u32 value, struct Sprite *obj, u8 **cur, s32 arg, u8 *endp, s32 *slots,
-                              s32 slot, u32 ctr);
+typedef struct OamNode *(*GfxSpriteCmdFn)(struct OamNode *node, struct Sprite *obj, u8 **cur, s32 arg,
+                                          u8 *endp, s32 *slots, s32 slot, u8 *count);
 typedef s32 (*MathDivFn)(s32 num, s32 den);
 
 /* Writes the affine matrix of `aff` to `oam` and divides its entries by the object's shrink
@@ -442,7 +442,7 @@ static inline void load_palettes(struct Sprite *obj)
     }
 }
 
-u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
+struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count)
 {
     struct GfxAffineSrc affA;
     u8 *cmd;
@@ -480,7 +480,7 @@ u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
         if (obj->tileMap != NULL)
         {
             if (*obj->tileMap != 1)
-                return value;
+                return node;
             obj->vramSize = 0;
         }
         else
@@ -567,9 +567,9 @@ u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
 
                 cmd = cur;
                 *(s32 *)slots = -1;
-                obj->oamNodes = (struct OamNode *)value;
-                value = ((GfxSpriteCmdFn)gSpriteCmdHandlers[op])(value, obj, &cmd, n, endp, (s32 *)slots,
-                                                                 slot, ctr);
+                obj->oamNodes = node;
+                node = ((GfxSpriteCmdFn)gSpriteCmdHandlers[op])(node, obj, &cmd, n, endp, (s32 *)slots, slot,
+                                                                count);
                 cur = cmd;
             }
 
@@ -631,7 +631,7 @@ u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
             }
         }
     }
-    return value;
+    return node;
 }
 
 extern const u8 gOamSizeTable[];

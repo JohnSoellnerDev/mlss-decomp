@@ -1262,20 +1262,15 @@ struct TransObj *obj_spawn_by_kind(struct TransScene *scene, const struct TransS
 void update_bg_scroll_shadows(struct Task *task)
 {
     struct TransScene *game = (struct TransScene *)task->parent;
-    struct Sys *sys;
-    struct ObjListHead *list;
     u16 *oamCur;
     s32 bg0ScrollX;
     s32 bg0ScrollY;
 
     update_obj_list();
     obj_list_pass_0a8c();
-    sys = &gSys;
-    oamCur = sys->oamCur;
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-    list = &gObjLists;
-    oamCur = gSpriteEmitRoutine(list->buf3C, oamCur);
-    sys->oamCur = oamCur;
+    oamCur = gSys.oamCur;
+    WRITE_OAM_NODES(oamCur);
+    gSys.oamCur = oamCur;
 
     obj_scroll_tile_ring(&game->tileBufs[0], (game->bg1OffsetX + game->scroll.x) >> 8,
                          (game->bg1OffsetY + game->scroll.y) >> 8);

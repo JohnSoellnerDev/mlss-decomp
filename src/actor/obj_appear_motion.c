@@ -460,10 +460,7 @@ void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y)
 void scene_obj_list_pass(struct ObjList *head)
 {
     struct ListObj *obj;
-    struct ObjListHead *list;
-    u16 *(**emitHook)(void *, u16 *);
-    struct Sys *sys;
-    void *owner;
+    u16 *(**emitHook)(struct OamNode *, u16 *);
 
     for (obj = (struct ListObj *)head->head; obj != NULL; obj = (struct ListObj *)obj->next)
     {
@@ -471,11 +468,7 @@ void scene_obj_list_pass(struct ObjList *head)
     }
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine((list = &gObjLists)->buf3C, list->buf3C + 0xA14);
-    emitHook = &gSpriteEmitRoutine;
-    owner = list->buf3C;
-    sys = &gSys;
-    sys->oamCur = (*emitHook)(owner, sys->oamCur);
+    WRITE_OAM_NODES(gSys.oamCur);
 }
 
 /* Returns how many entries the object list holds (its count field). */

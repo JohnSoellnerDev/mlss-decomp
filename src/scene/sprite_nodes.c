@@ -6,36 +6,13 @@
 #include "system/agb_main.h"
 #include "system/ram_routines.h"
 #include "struct/obj_list_head.h"
+#include "struct/sys.h"
 #include "globals.h"
 #include "struct/sprite.h"
 
 /* ObjListHead.palSlots: 16 slot words, OBJ_SLOT_FREE when unused, otherwise the owner's kind
    (bits 10-13) and id (bits 0-9). */
 #define OBJ_SLOT_FREE 0xFFFF
-
-/* One entry of the sprite node buffer (ObjListHead.buf3C, 130 of them): a doubly linked list kept
-   sorted by key; iwram_routine_03006c53 copies out the nodes in use (unused == 0), 8 bytes apart. */
-struct NodeRec
-{
-    u32 unk0;
-    u16 unk4;
-    u16 unused;
-    u32 key;
-    struct NodeRec *prev;
-    struct NodeRec *next;
-};
-
-struct NodeListHead
-{
-    u8 filler0[0x10];
-    struct NodeRec *first;
-};
-
-struct NodeCopy
-{
-    u32 unk0;
-    u16 unk4;
-};
 
 extern struct BlockRec gSpriteBlockRecs;
 extern const u8 gHeapTagSpriteNodes[];
@@ -47,21 +24,21 @@ struct ObjId1A
     u8 hi;
 };
 
-/* Copies the in-use nodes (unused == 0) after head out to dst as 8-byte { u32, u16 } records, in list
-   order. Returns the position just past the last copy. */
-struct NodeCopy *iwram_routine_03006c53(struct NodeRec *head, struct NodeCopy *dst)
+/* Copies the attributes of the nodes in use after head to the OAM entries from dst on. Returns the entry after
+ * the last one written. */
+struct OamSlot *iwram_routine_03006c53(struct OamNode *head, struct OamSlot *dst)
 {
-    struct NodeCopy *out = dst;
+    struct OamSlot *out = dst;
 
     while ((head = head->next) != NULL)
     {
-        if (head->unused == 0)
+        if (head->attr3 == 0)
         {
-            u32 value = head->unk0;
-            u16 flags = head->unk4;
+            u32 attr01 = *(u32 *)&head->attr0;
+            u16 attr2 = head->attr2;
 
-            out->unk0 = value;
-            out->unk4 = flags;
+            out->attr01 = attr01;
+            out->attr2 = attr2;
             out++;
         }
     }
@@ -70,13 +47,13 @@ struct NodeCopy *iwram_routine_03006c53(struct NodeRec *head, struct NodeCopy *d
 
 /* Insertion sort of the sprite node list by key, up to stop: each node is linked back in front of
    the nodes before it whose key is larger, so the list comes out in ascending key order. */
-void sort_node_list(struct NodeListHead *list, struct NodeRec *stop)
+void sort_node_list(struct OamNode *list, struct OamNode *stop)
 {
-    struct NodeRec *node = list->first;
-    struct NodeRec *left;
-    struct NodeRec *lastMoved;
-    struct NodeRec *before;
-    struct NodeRec *after;
+    struct OamNode *node = list->next;
+    struct OamNode *left;
+    struct OamNode *lastMoved;
+    struct OamNode *before;
+    struct OamNode *after;
 
     do
     {
@@ -103,7 +80,7 @@ void sort_node_list(struct NodeListHead *list, struct NodeRec *stop)
 }
 
 /* Sets the key of the first of `nodeCount` sprite nodes to 0 and marks the rest as unused. */
-void init_node_flags(struct NodeRec *first, s32 nodeCount)
+void init_node_flags(struct OamNode *first, s32 nodeCount)
 {
     s32 remaining;
 
@@ -113,21 +90,21 @@ void init_node_flags(struct NodeRec *first, s32 nodeCount)
     first++;
     while (remaining != 0)
     {
-        first->unused = 1;
+        first->attr3 = OAM_NODE_UNUSED;
         remaining--;
         first++;
     }
 }
 
 /* Links `count` nodes of a buffer into a doubly linked list, each marked unused with key -1. */
-void init_node_list(struct NodeRec *node, u32 count)
+void init_node_list(struct OamNode *node, u32 count)
 {
-    struct NodeRec *prev = NULL;
-    struct NodeRec *next;
+    struct OamNode *prev = NULL;
+    struct OamNode *next;
 
     while (count != 0)
     {
-        node->unused = 1;
+        node->attr3 = OAM_NODE_UNUSED;
         node->key = -1;
         node->prev = prev;
         next = node + 1;
@@ -194,8 +171,8 @@ void release_timers_0908(void)
 /* Sets up the object list and the heap: gModelCtx points at the list head, the heap's first block
    record becomes one free block covering EWRAM up to the list, the head is cleared and gets its
    tile range end (a0), slot start (a1) and palette start (a2), all 16 slots are marked free, and
-   a 0xA28-byte node buffer is allocated (from heap pool 0 when bit 7 of a3 is set, else pool 1)
-   and filled with 0x82 free nodes after the sprite buffers are set up from a3. */
+   the buffer for the OAM nodes is allocated (from heap pool 0 when bit 7 of a3 is set, else pool 1)
+   and filled with free nodes after the sprite buffers are set up from a3. */
 void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
 {
     struct ObjListHead *obj = &gObjLists;
@@ -214,9 +191,10 @@ void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
     obj->firstBlock = aux;
     for (i = 0; i < 16; i++)
         obj->palSlots[i] |= OBJ_SLOT_FREE;
-    obj->buf3C = heap_alloc(0xA28, (a3 >> 7) ^ 1, gHeapTagSpriteNodes, 0);
+    obj->oamNodes =
+        heap_alloc(OAM_NODE_COUNT * sizeof(struct OamNode), (a3 >> 7) ^ 1, gHeapTagSpriteNodes, 0);
     setup_sprite_buffers(a3);
-    init_node_list(obj->buf3C, 0x82);
+    init_node_list(obj->oamNodes, OAM_NODE_COUNT);
 }
 
 /* One pass over the list's objects that have flag 0x40: each gets a palette and a tile range, shared
@@ -229,17 +207,17 @@ void obj_list_pass_0a8c(void)
     struct Sprite *earlier;
     u16 rangeNext;
     u8 palNext;
-    u32 oamPos;
+    struct OamNode *node;
     s32 palShared;
     s32 rangeShared;
 
     list->oamUsed = 0;
-    gSpriteThirdRoutine(list->buf3C, 0x82);
+    gSpriteThirdRoutine(list->oamNodes, OAM_NODE_COUNT);
     if (obj != NULL)
     {
         rangeNext = list->rangeEnd;
         palNext = list->unk06;
-        oamPos = *(u32 *)(list->buf3C + 0x10);
+        node = list->oamNodes->next;
         do
         {
             if (obj->gfx.bits.loaded)
@@ -256,10 +234,11 @@ void obj_list_pass_0a8c(void)
                                 ((struct ObjId1A *)&obj->animSetId)->lo &&
                             ((struct ObjId1A *)&earlier->animSetId)->hi ==
                                 ((struct ObjId1A *)&obj->animSetId)->hi &&
-                            earlier->cell == obj->cell && *(u32 *)&earlier->scaleX == *(u32 *)&obj->scaleX &&
-                            *(u32 *)&earlier->stretchX == *(u32 *)&obj->stretchX &&
-                            earlier->rotation == obj->rotation &&
-                            (earlier->oam.bytes[1] & 0xC0) == (obj->oam.bytes[1] & 0xC0))
+                            earlier->cell == obj->cell && earlier->scaleX == obj->scaleX &&
+                            earlier->scaleY == obj->scaleY && earlier->stretchX == obj->stretchX &&
+                            earlier->stretchY == obj->stretchY && earlier->rotation == obj->rotation &&
+                            earlier->oam.bits.flipX == obj->oam.bits.flipX &&
+                            earlier->oam.bits.flipY == obj->oam.bits.flipY)
                         {
                             palShared = 1;
                             break;
@@ -270,7 +249,7 @@ void obj_list_pass_0a8c(void)
                     }
                     if (palShared)
                     {
-                        obj->oam.bits.affineSlot = (earlier->oam.bytes[0] & 0x3E) >> 1;
+                        obj->oam.bits.affineSlot = earlier->oam.bits.affineSlot;
                         obj->gfx.bits.sharesAffine = 1;
                     }
                     else
@@ -321,13 +300,13 @@ void obj_list_pass_0a8c(void)
                         obj->gfx.bits.sharesTiles = 0;
                     }
                 }
-                oamPos = obj_gfx_step(obj, oamPos, (u32)(&list->oamUsed));
+                node = obj_gfx_step(obj, node, &list->oamUsed);
                 palNext += obj->oam.bits.affineCount;
                 if (obj->tileMap != NULL && !rangeShared)
                     rangeNext += obj->vramSize;
             }
             obj = obj->next;
         } while (obj != NULL);
-        list->oamCur = (struct OamNode *)oamPos;
+        list->oamCur = node;
     }
 }

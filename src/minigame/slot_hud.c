@@ -471,18 +471,10 @@ void obj_phase_count_b(struct SlotGame *game)
  * the OAM write cursor in gSys.oamCur for the next vblank DMA. */
 void slot_hud_obj_list_pass_store(void)
 {
-    struct ObjListHead *list;
-    u16 *(**emitHook)(void *, u16 *);
-    struct Sys *sys;
-    void *listBuf;
+    u16 *(**emitHook)(struct OamNode *, u16 *);
 
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-    list = &gObjLists;
-    emitHook = &gSpriteEmitRoutine;
-    listBuf = list->buf3C;
-    sys = &gSys;
-    sys->oamCur = (*emitHook)(listBuf, sys->oamCur);
+    WRITE_OAM_NODES(gSys.oamCur);
 }
 
 /* Paused: START goes back to the game. */
