@@ -5,50 +5,50 @@
 
 struct Actor;
 
-/* Hero jump arcs for the held-object fall, hold jumps and random jumps: rise, landing and finish
- * checks. */
+/* The jumps of bros_orbit.c as they are while the shell of a Troopea bounces between the bros and the enemies
+ * (shell_* in partner_chase.c) */
 
-void enter_fall_a(struct Actor *self);
-void fall_a(struct Actor *self);
-void enter_fall_b(struct Actor *self);
-void fall_b(struct Actor *self);
-void hold_orbit_finish_if_pose_visible_c(struct Actor *self);
-void hold_orbit_finish_if_pose_visible_d(struct Actor *self);
-s32 dispatch_slot_jump(struct Actor *self);
-s32 slot_begin_c(struct Actor *self);
-s32 slot_begin_d(struct Actor *self);
-void hold_orbit_start_jump_arc_c(struct Actor *self);
-void hold_orbit_start_jump_arc_d(struct Actor *self);
-void hold_orbit_arc_rise_c(struct Actor *self);
-void hold_orbit_arc_rise_d(struct Actor *self);
-void hold_orbit_arc_land_c(struct Actor *self);
-void hold_orbit_arc_land_d(struct Actor *self);
-void hold_orbit_finish_if_pose_visible_e(struct Actor *self);
-void finish_if_pose_visible_f(struct Actor *self);
-s32 dispatch_slot_list(struct Actor *self);
+void shell_float_mario_rise(struct Actor *self);
+void shell_float_mario_fall(struct Actor *self);
+void shell_float_luigi_rise(struct Actor *self);
+void shell_float_luigi_fall(struct Actor *self);
+void shell_float_luigi_land(struct Actor *self);
+void shell_float_mario_land(struct Actor *self);
+s32 shell_jump_start(struct Actor *self);
+s32 shell_jump_luigi_start(struct Actor *self);
+s32 shell_jump_mario_start(struct Actor *self);
+void shell_jump_luigi_take_off(struct Actor *self);
+void shell_jump_mario_take_off(struct Actor *self);
+void shell_jump_luigi_rise(struct Actor *self);
+void shell_jump_mario_rise(struct Actor *self);
+void shell_jump_luigi_fall(struct Actor *self);
+void shell_jump_mario_fall(struct Actor *self);
+void shell_jump_luigi_land(struct Actor *self);
+void shell_jump_mario_land(struct Actor *self);
+s32 shell_heavy_start(struct Actor *self);
 /* prototypes */
-u32 random_jump_setup_list_slot_a(struct Actor *self);
-u32 random_jump_setup_list_slot_b(struct Actor *self);
-void random_jump_start_jump_arc_a(struct Actor *self);
-void random_jump_start_jump_arc_b(struct Actor *self);
-void random_jump_arc_rise_a(struct Actor *self);
-void random_jump_arc_rise_b(struct Actor *self);
-void random_jump_arc_land_a(struct Actor *self);
-void random_jump_arc_land_b(struct Actor *self);
-void random_jump_finish_if_pose_visible_a(struct Actor *self);
-void random_jump_finish_if_pose_visible_b(struct Actor *self);
-u32 dispatch_slot_begin_hold(struct Actor *self);
-u32 begin_hold_a(struct Actor *self);
-u32 begin_hold_b(struct Actor *self);
-void random_jump_timer_arc_c(struct Actor *self);
-void random_jump_timer_arc_d(struct Actor *self);
-void random_jump_start_jump_arc_c(struct Actor *self);
-void random_jump_start_jump_arc_d(struct Actor *self);
-void random_jump_arc_rise_c(struct Actor *self);
-void random_jump_arc_rise_d(struct Actor *self);
-void random_jump_arc_land_c(struct Actor *self);
-void random_jump_arc_land_d(struct Actor *self);
-void random_jump_finish_if_pose_visible_c(struct Actor *self);
-void random_jump_finish_if_pose_visible_d(struct Actor *self);
+u32 shell_heavy_luigi_start(struct Actor *self);
+u32 shell_heavy_mario_start(struct Actor *self);
+void shell_heavy_luigi_take_off(struct Actor *self);
+void shell_heavy_mario_take_off(struct Actor *self);
+void shell_heavy_luigi_rise(struct Actor *self);
+void shell_heavy_mario_rise(struct Actor *self);
+void shell_heavy_luigi_fall(struct Actor *self);
+void shell_heavy_mario_fall(struct Actor *self);
+void shell_heavy_luigi_land(struct Actor *self);
+void shell_heavy_mario_land(struct Actor *self);
+u32 shell_light_start(struct Actor *self);
+u32 shell_light_luigi_start(struct Actor *self);
+u32 shell_light_mario_start(struct Actor *self);
+void shell_light_luigi_wind_up(struct Actor *self);
+void shell_light_mario_wind_up(struct Actor *self);
+void shell_light_luigi_take_off(struct Actor *self);
+void shell_light_mario_take_off(struct Actor *self);
+void shell_light_luigi_rise(struct Actor *self);
+void shell_light_mario_rise(struct Actor *self);
+void shell_light_luigi_fall(struct Actor *self);
+void shell_light_mario_fall(struct Actor *self);
+void shell_light_luigi_land(struct Actor *self);
+void shell_light_mario_land(struct Actor *self);
 
 #endif /* GUARD_HERO_BROS_JUMP_ARC_H */

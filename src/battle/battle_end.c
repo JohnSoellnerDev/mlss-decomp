@@ -190,7 +190,7 @@ void state_update_hero_markers(struct TaskNode *owner)
                 {
                     if (gWorld->attackKinds == 0)
                         gWorld->attackKinds = 1;
-                    dispatch_slot_by_flags(&hero->body);
+                    hero_dodge_by_jump(&hero->body);
                 }
                 break;
             case 2:
@@ -199,7 +199,7 @@ void state_update_hero_markers(struct TaskNode *owner)
                     if (gWorld->attackKinds == 0)
                         gWorld->attackKinds = 2;
                     hero->body.work.vars[3] = 1;
-                    setup_slot_by_flags(&hero->body);
+                    hero_dodge_by_hammer(&hero->body);
                 }
                 break;
             }
@@ -222,7 +222,7 @@ void state_update_hero_markers(struct TaskNode *owner)
                 {
                     if (gWorld->attackKinds == 0)
                         gWorld->attackKinds = 4;
-                    dispatch_slot_by_flags(&hero->body);
+                    hero_dodge_by_jump(&hero->body);
                 }
                 break;
             case 2:
@@ -231,7 +231,7 @@ void state_update_hero_markers(struct TaskNode *owner)
                     if (gWorld->attackKinds == 0)
                         gWorld->attackKinds = 8;
                     hero->body.work.vars[3] = 2;
-                    setup_slot_by_flags(&hero->body);
+                    hero_dodge_by_hammer(&hero->body);
                 }
                 break;
             }

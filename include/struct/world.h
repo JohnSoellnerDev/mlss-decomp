@@ -308,7 +308,7 @@ struct World
     void (*frameHook)(void);
     void (*savedIrq)(
         void); /* the IRQ 2 callback before light_shape_start or zoom_spin_start, NULL when both are off */
-    /* each hero's state while it is parked (try_park_in_slot), by ~Data.slot */
+    /* each hero's state while it is parked (dodge_jump_try_float), by ~Data.slot */
     void (*savedState[2])(struct Actor *);
 
     union
