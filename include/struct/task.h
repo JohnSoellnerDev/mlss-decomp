@@ -3,6 +3,10 @@
 
 #include "global.h"
 
+struct Actor;
+struct Sprite;
+struct SpriteNode;
+
 /* A task of the main loop's scheduler: every object that run_tasks runs once a frame starts with one.
  * task_insert fills it in and links it into the list at gSys.listHead, task_remove takes it out. */
 struct Task
@@ -64,6 +68,28 @@ struct TaskNode
     s16 y;
     s16 index;
     s16 step;
+    u8 filler1A[2];
+};
+
+/* An effect run by a script of halfwords (effect_spawn_at), on a node of the same pool */
+struct EffectTask
+{
+    struct EffectTask *next;
+    void (*fn)(struct EffectTask *); /* NULL ends the effect */
+
+    union
+    {
+        struct Actor *owner;
+        struct Sprite *sprite;    /* one the effect made itself */
+        struct SpriteNode *nodes; /* the points of a node effect */
+    } u;
+
+    s16 *script;
+    s16 timer; /* frames until the next command; a node effect's points still to spawn */
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 frame;
     u8 filler1A[2];
 };
 

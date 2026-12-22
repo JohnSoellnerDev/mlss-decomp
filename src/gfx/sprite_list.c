@@ -33,12 +33,6 @@
 #include "struct/obj_list_head.h"
 #include "actor/actor_inline.h"
 
-struct FrameRecTable
-{
-    u8 filler0[0x2C];
-    struct FrameRec *recs;
-};
-
 /* gAnimStepTable: (dx, dy, until) triples, the step to add until the frame counter passes `until`;
    until == -1 ends the table. */
 extern const s16 gAnimStepTable[];
@@ -58,7 +52,7 @@ void sprite_frame_update(void)
     {
         u32 bit = 1 << i;
 
-        if (!(((struct FrameRecTable *)gWorld->fader)->recs[i].flags & 3))
+        if (gWorld->fader->slots[i].kind.bits.state == 0)
             gWorld->spriteSlots &= ~bit;
         else
             gWorld->spriteSlots |= bit;

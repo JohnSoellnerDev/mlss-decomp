@@ -22,20 +22,6 @@ extern u8 gObjPalette13Shadow[];
 extern const u8 gModelPartWidthTable[];
 extern const u8 gModelPartHeightTable[];
 
-/* The pose an actor shows (obj->pose): its frame-box scale and which frame table it uses. */
-struct FramePose
-{
-    u8 filler0[4];
-    s16 scaleX;
-    s16 scaleY;
-    u8 filler8[0x16 - 0x8];
-    u16 anim;       /* row block in gAnimIndexMode3 */
-    u8 filler18[0x1E - 0x18];
-    u8 mode1E;      /* low 4 bits: frame table mode (1 or 3) */
-    u8 filler1F[0x23 - 0x1F];
-    u8 key;         /* the row key to look for */
-};
-
 /* Frame rows: 9 bytes each (key, 6 box values, -, end flag); a key of -1 ends a block. */
 extern const s16 gAnimIndexMode1[];
 extern const s8 gRowsMode1[];

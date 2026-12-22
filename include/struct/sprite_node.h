@@ -28,8 +28,9 @@ struct SpriteNode
     s16 vx;
     s16 vy;
     s16 vz;
-    s16 life;
-    u8 filler18[0x1B - 0x18];
+    s16 life; /* frames left; 0: gone */
+    s16 turn; /* for the movement routine's own use: outward speed or random factor */
+    u8 filler1A;
     union SpriteNodeFlagsByte flags;
 };
 

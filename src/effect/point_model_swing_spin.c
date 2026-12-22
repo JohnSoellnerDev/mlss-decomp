@@ -90,20 +90,12 @@ void obj_swing_point(struct PointModel *obj)
     MODEL_END(oam, oamTaken);
     /* speedX -= swingX / 64 */
     t = swingX;
-    if (t < 0)
-    {
-        t += 0x3F;
-    }
-    t >>= 6;
+    t /= 0x40;
     speedX -= t;
     swingX += speedX;
     /* speedY -= swingX / 256 */
     t = swingX;
-    if (t < 0)
-    {
-        t += 0xFF;
-    }
-    t >>= 8;
+    t /= 0x100;
     speedY -= t;
     swingY += speedY;
     data = obj->data;

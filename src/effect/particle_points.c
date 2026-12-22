@@ -46,52 +46,6 @@
 #include "struct/obj_list_head.h"
 #include "struct/task.h"
 
-struct StreamObj
-{
-    u8 filler0[0x4 - 0x0];
-    void (*state)();
-    void *owner; /* the sprite it made, or the actor its effects belong to */
-    u16 *stream;
-    s16 unk10;
-    u16 unk12;
-    u16 unk14;
-    s16 unk16;
-    u8 filler18[0x5C - 0x18];
-    u32 unk5C;
-    u32 unk60;
-};
-
-/* The map object's scroll state for its 3 BG layers (index 2 is the main layer). */
-struct ScrollObj
-{
-    u8 filler0[0x10 - 0x0];
-    u16 posX;
-    u16 speedX;
-    u16 speedY;
-    u8 filler16[0x18 - 0x16];
-    u16 posY;
-    u8 filler1A[0x22 - 0x1A];
-    u16 targetX;
-    u16 targetY;
-    u8 filler26[0x36 - 0x26];
-    u16 width[3];
-    u16 height[3];
-    u8 filler42[0x4E - 0x42];
-    s16 camX[3];
-    s16 camY[3];
-    s16 scrollX[3];
-    s16 scrollY[3];
-    s16 unk66[3];
-    s16 unk6C[3];
-    u16 baseX[3];
-    u16 baseY[3];
-    s16 rateX[3];
-    s16 rateY[3];
-    u8 flags[3];
-    u8 filler8D[0x579 - 0x8D];
-    u8 bgDirty;
-};
-
 /* The shading state of the 3D point models (gLightShadeCtx, 0x60 bytes): the light and the OBJ
  * palettes start..end-1 that light_obj_palette_for_shade hands out, with the source palette (0 when free) and
  * the shade each was loaded with. */
@@ -110,44 +64,58 @@ struct LightCtx
 
 extern struct LightCtx *gLightShadeCtx;
 
-struct FrameObj
-{
-    u8 filler0[0x4 - 0x0];
-    u32 callback;
-    struct FramePose *pose;
-    struct FrameRec *rec;
-    u16 delay;
-    u8 filler12[0x18 - 0x12];
-    u16 zero18;
-    u8 filler1A[0x28 - 0x1A];
-    u8 *data;
-    u8 filler2C[0x44 - 0x2C];
-    s8 unk44; /* frame box, scaled from the row */
-    s8 unk45;
-    s8 unk46;
-    s8 unk47;
-    s8 unk48;
-    s8 unk49;
-    u8 filler4A[0x76 - 0x4A];
-    u8 flags76;
-    u8 filler77;
-};
-
-/* One link of a chain (0x28 bytes): chain_links_step moves the active ones and keeps neighbours
- *    within `len` of each other. Positions and velocities are 24.8 fixed point. */
-struct ChainNode
-{
-    struct ChainNode *next;
-    s32 x;
-    s32 y;
-    s32 h;
-    s32 unk10;
-    s32 unk14;
-    s32 z;
-    u8 filler1C[0x28 - 0x1C];
-};
-
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
+
+/* Aims 0x40 px past the point between the bros, or past the one that is still there. */
+static inline void aim_past_bros(struct Actor *obj)
+{
+    struct ActorPart *part = obj->owner->part;
+    struct ActorPart *mario;
+    struct ActorPart *luigi;
+    register s32 *targetX asm("r3");
+    s32 *last;
+    s32 *targetZ;
+
+    if (part->id == PART_ID_MARIO)
+    {
+        mario = part;
+        luigi = part + 1;
+    }
+    else
+    {
+        mario = part - 1;
+        luigi = part;
+    }
+    if (mario->id != 0)
+    {
+        if (luigi->id != 0)
+        {
+            targetX = &obj->targetX;
+            *targetX = (mario->homeX + luigi->homeX) / 2;
+            last = &obj->targetY;
+            *last = (mario->homeY + luigi->homeY) / 2;
+        }
+        else
+        {
+            last = &obj->targetX;
+            *last = mario->homeX;
+            obj->targetY = mario->homeY;
+            targetX = last;
+        }
+    }
+    else
+    {
+        last = &obj->targetX;
+        *last = luigi->homeX;
+        obj->targetY = luigi->homeY;
+        targetX = last;
+    }
+    targetZ = &obj->targetZ;
+    *targetZ = obj->owner->part->homeZ;
+    *targetX += 0x4000;
+    if (targetZ == last)
+        targetZ = NULL;
+}
 
 /*
  * Moves the object to the two heroes: its target is the midpoint of both heroes' targets (or the one
@@ -157,55 +125,7 @@ struct ChainNode
  */
 void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
 {
-    struct ActorPart *heroB;
-    struct ActorPart *heroA;
-    struct ActorPart *part;
-    /* register variables (and the dead `if` below) keep the original's register use */
-    register s32 *pTargetX asm("r3");
-    s32 *pLast;
-    s32 *pTargetH;
-
-    part = obj->owner->part;
-    /* the hero parts sit side by side; the first one's partner field is -1 */
-    if (part->id == PART_ID_MARIO)
-    {
-        heroA = part;
-        heroB = part + 1;
-    }
-    else
-    {
-        heroA = part - 1;
-        heroB = part;
-    }
-    if (heroA->id != 0)
-    {
-        if (heroB->id != 0)
-        {
-            pTargetX = &obj->targetX;
-            *pTargetX = (heroA->homeX + heroB->homeX) / 2;
-            pLast = &obj->targetY;
-            *pLast = (heroA->homeY + heroB->homeY) / 2;
-        }
-        else
-        {
-            pLast = &obj->targetX;
-            *pLast = heroA->homeX;
-            obj->targetY = heroA->homeY;
-            pTargetX = pLast;
-        }
-    }
-    else
-    {
-        pLast = &obj->targetX;
-        *pLast = heroB->homeX;
-        obj->targetY = heroB->homeY;
-        pTargetX = pLast;
-    }
-    pTargetH = &obj->targetZ;
-    *pTargetH = obj->owner->part->homeZ;
-    *pTargetX += 0x4000;
-    if (pTargetH == pLast)
-        pTargetH = NULL;
+    aim_past_bros(obj);
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = obj->work.args.speed << 8;
     obj->motionStart = 0;
@@ -245,82 +165,25 @@ void obj_timer_move_to_owner_then_f358(struct Actor *obj)
 /* Counts the timer down; when it runs out: stops song 0x126, clears the owner's state and moves to
  * 0x40 px right of the owner's pair of parts (their midpoint, or the one that has a partner) at speed
  * 0x200, playing action 2 with the pose mirrored, and goes on to obj_slot_spawn_child_anim9. If an item
- * slot was taken (unk113 = 0x80 | slot), spawnLeft gets the object id for that item's kind. */
+ * slot was taken (part->enemyState = 0x80 | slot), spawnLeft gets the object id for that item's kind. */
 void obj_timer_pair_move_then_e640(struct Actor *obj)
 {
-    struct ActorPart *partB;
-    struct ActorPart *partA;
-    struct ActorPart *data;
     struct Sprite *pose;
     u8 *itemCode;
-    s32 poseByte;
-    s32 mirror;
-    s32 value;
     u32 code;
-    register s32 *targetX asm("r3");
-    s32 *dst;
-    s32 *targetH;
 
     if (--obj->timer < 0)
     {
         sound_stop_song(0x126);
         obj->owner->state = NULL;
-        data = obj->owner->part;
-        if (data->id == PART_ID_MARIO)
-        {
-            partA = data;
-            partB = data + 1;
-        }
-        else
-        {
-            partA = data - 1;
-            partB = data;
-        }
-        if (partA->id != 0)
-        {
-            if (partB->id != 0)
-            {
-                targetX = &obj->targetX;
-                *targetX = (partA->homeX + partB->homeX) / 2;
-                dst = &obj->targetY;
-                *dst = (partA->homeY + partB->homeY) / 2;
-            }
-            else
-            {
-                dst = &obj->targetX;
-                *dst = partA->homeX;
-                obj->targetY = partA->homeY;
-                targetX = dst;
-            }
-        }
-        else
-        {
-            dst = &obj->targetX;
-            *dst = partB->homeX;
-            obj->targetY = partB->homeY;
-            targetX = dst;
-        }
-        targetH = &obj->targetZ;
-        *targetH = obj->owner->part->homeZ;
-        *targetX += 0x4000;
-        /* never true: keeps the register vars live as the original's */
-        if (targetH == dst)
-            targetH = NULL;
+        aim_past_bros(obj);
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 2, 0, 0);
-        /* flip the pose's mirror bit (byte11 bit 6) */
         pose = obj->sprite;
-        poseByte = pose->oam.bytes[1];
-        mirror = ((u32)poseByte << 25) >> 31;
-        mirror = mirror ^ 1;
-        mirror <<= 6;
-        value = -0x41;
-        value &= poseByte;
-        value |= mirror;
-        pose->oam.bytes[1] = value;
+        pose->oam.flip.x ^= 1;
         obj->state = obj_slot_spawn_child_anim9;
         itemCode = &obj->part->enemyState;
         code = *itemCode;
@@ -567,18 +430,20 @@ void obj_rebuild_after_motion(struct Actor *item)
     }
 }
 
-/* An effect script run by fx_script_step: a list of u16 commands, each followed by its
- * arguments and then the frames to wait (or one of the FX_WAIT_ codes) before the next. */
-struct FxSpawnList
+/* A link of a chain moved by chain_links_step: each link is pulled back to within len of its neighbours.
+ * 24.8 fixed point. */
+struct ChainLink
 {
-    s32 pad0;
-    s32 active;
-    struct Actor *owner;
-    u16 *cursor;
-    s16 delay;
-    s16 baseX;
-    s16 baseY;
-    s16 baseH;
+    s16 len;
+    u8 moves; /* bit 0 */
+    u8 filler3;
+    s32 vx;
+    s32 vy;
+    s32 vz;
+    s32 x;
+    s32 y;
+    s32 z;
+    u8 filler1C[0x28 - 0x1C];
 };
 
 /* fx->delay values below 0: what to wait for before the next command */
@@ -618,81 +483,8 @@ enum FxOp
     FX_OP_OWNER_ACTION = 0xFFE9,         /* arg, action */
 };
 
-struct Particle
-{
-    u8 filler0[0x4];
-    s32 posX;
-    s32 posH;
-    s32 posY;
-    s16 x;
-    s16 dh;
-    s16 y;
-    s16 timer;
-    s16 dx;
-};
-
-/* The script effect_obj_frame runs: a header, then the data its node functions read. */
-struct NodeFxHeader
-{
-    u16 flags; /* bits 0-5: the node kind (gNodeSpawnFns/gNodeUpdateFns), bits 6-7: projection */
-    u8 filler2[4];
-    s16 duration; /* frames to run, 0: until the nodes are gone */
-};
-
-/* A node effect (effect_obj_frame): spawns its nodes, moves them and draws them around (x, y, h). */
-struct NodeFxObj
-{
-    u8 filler0[4];
-    u32 callback;
-    struct SpriteNode *nodes; /* its points, each drawn as an 8x8 OAM entry */
-    struct NodeFxHeader *script;
-    s16 toSpawn;
-    s16 x;
-    s16 y;
-    s16 h;
-    s16 frame;
-};
-
-/* Plays three keyframe tracks from gDeltaTable on its owner (see fx_tick_move_records). Each track is an
- * index into gDeltaTable, 0 once the track is over; script holds their first indices minus 1. */
-struct FxMove
-{
-    u8 filler0[0x4];
-    s32 active;
-    struct Actor *owner;
-    u16 *script;
-    u16 timer;
-    s16 x; /* offset track: (dx, dy, last frame) per key */
-    s16 y; /* size track: (w, h, last frame) per key */
-    s16 h; /* action track: (frame, action) per key */
-};
-
-struct FxScriptTask
-{
-    u8 filler0[0xC];
-    s32 valueC;
-    u16 delay10;
-};
-
-/* What effect_spawn_at builds on the stack for an effect run by a routine: the routine is called
- * on it once, and if it left a state to run, the block is copied into a list-40 task. */
-struct FxTaskData
-{
-    u32 link;
-    void (*state)();
-    struct Actor *owner;
-    s16 *cursor;
-    s16 delay;
-    s16 x;
-    s16 y;
-    s16 h;
-    u32 unk18;
-};
-
 extern const s16 gDeltaTable[];
 extern const u8 gPairFxTag[];
-
-struct Actor;
 
 /* Waits for the current sprite action to end. Then, if the actor holds an item, spawns the item's
  * object (kind codeId, facing the same way as the actor) 20 px behind and 20 px above its base,
@@ -742,22 +534,11 @@ void obj_state_spawn_child(struct Actor *obj)
  * no longer positive and it has reached its ground height, it lands there and is released. */
 void obj_fall_settle_step(struct Actor *obj)
 {
-    s32 scaled;
     s32 height;
 
-    scaled = obj->u.dx * 253;
-    if (scaled < 0)
-    {
-        scaled += 0xFF;
-    }
-    obj->u.dx = scaled >> 8;
+    obj->u.dx = (obj->u.dx * 253) / 0x100;
 
-    scaled = obj->dy * 253;
-    if (scaled < 0)
-    {
-        scaled += 0xFF;
-    }
-    obj->dy = scaled >> 8;
+    obj->dy = (obj->dy * 253) / 0x100;
 
     obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->u.dx;
@@ -779,53 +560,7 @@ void obj_fall_settle_step(struct Actor *obj)
  * and action 0xD, then waits in obj_wait_link_then_timer. */
 void obj_begin_move_pair(struct Actor *obj)
 {
-    struct ActorPart *owner_data = obj->owner->part;
-    struct ActorPart *first;
-    struct ActorPart *second;
-    register s32 *pTargetX asm("r3");
-    s32 *pLast;
-    s32 *pTargetH;
-
-    if (owner_data->id == PART_ID_MARIO)
-    {
-        first = owner_data;
-        second = owner_data + 1;
-    }
-    else
-    {
-        first = owner_data - 1;
-        second = owner_data;
-    }
-    if (first->id != 0)
-    {
-        if (second->id != 0)
-        {
-            pTargetX = &obj->targetX;
-            *pTargetX = (first->homeX + second->homeX) / 2;
-            pLast = &obj->targetY;
-            *pLast = (first->homeY + second->homeY) / 2;
-        }
-        else
-        {
-            pLast = &obj->targetX;
-            *pLast = first->homeX;
-            obj->targetY = first->homeY;
-            pTargetX = pLast;
-        }
-    }
-    else
-    {
-        pLast = &obj->targetX;
-        *pLast = second->homeX;
-        obj->targetY = second->homeY;
-        pTargetX = pLast;
-    }
-    pTargetH = &obj->targetZ;
-    *pTargetH = obj->owner->part->homeZ;
-    *pTargetX += 0x4000;
-    /* never true: only keeps the pointers in r1-r3 */
-    if (pTargetH == pLast)
-        pTargetH = NULL;
+    aim_past_bros(obj);
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = obj->work.args.speed << 8;
     obj->motionStart = 0;
@@ -869,55 +604,9 @@ void obj_timer_release_move_pair(struct Actor *obj)
     {
         if (--obj->timer < 0)
         {
-            struct ActorPart *data;
-            struct ActorPart *first;
-            struct ActorPart *second;
-            register s32 *targetX asm("r3");
-            s32 *lastSet;
-            s32 *targetH;
-
             sound_stop_song(0x11A);
             obj_list_remove(obj);
-            data = obj->owner->part;
-            if (data->id == PART_ID_MARIO)
-            {
-                first = data;
-                second = data + 1;
-            }
-            else
-            {
-                first = data - 1;
-                second = data;
-            }
-            if (first->id != 0)
-            {
-                if (second->id != 0)
-                {
-                    targetX = &obj->targetX;
-                    *targetX = (first->homeX + second->homeX) / 2;
-                    lastSet = &obj->targetY;
-                    *lastSet = (first->homeY + second->homeY) / 2;
-                }
-                else
-                {
-                    lastSet = &obj->targetX;
-                    *lastSet = first->homeX;
-                    obj->targetY = first->homeY;
-                    targetX = lastSet;
-                }
-            }
-            else
-            {
-                lastSet = &obj->targetX;
-                *lastSet = second->homeX;
-                obj->targetY = second->homeY;
-                targetX = lastSet;
-            }
-            targetH = &obj->targetZ;
-            *targetH = obj->owner->part->homeZ;
-            *targetX += 0x4000;
-            if (targetH == lastSet)
-                targetH = NULL;
+            aim_past_bros(obj);
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x200;
             obj->motionStart = 0;
@@ -1017,26 +706,16 @@ void obj_lower_height_512(struct Actor *obj)
     }
 }
 
-/* Once obj's link is 0, plays action 0, flips bit 0x40 of pose->byte11 (set if it was clear, cleared if it was set),
- * then calls on_arrive. */
+/* Once obj's motion is over, plays action 0 with the sprite turned round, then calls on_arrive. */
 void obj_arrive_toggle_pose(struct Actor *obj)
 {
     struct Sprite *pose;
-    s32 flags;
-    s32 bit;
-    s32 cleared;
 
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
         pose = obj->sprite;
-        flags = pose->oam.bytes[1];
-        bit = ((u32)flags << 25) >> 31;
-        bit = bit ^ 1;
-        bit <<= 6;
-        cleared = -0x41 & flags;
-        cleared |= bit;
-        pose->oam.bytes[1] = cleared;
+        pose->oam.flip.x ^= 1;
         on_arrive(obj);
     }
 }
@@ -1345,7 +1024,7 @@ extern const s16 gEffectScriptTable[];
    change the owner's sprite, or hand off to another effect. Returns the task started, or 0. */
 void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
 {
-    struct FxScriptTask *countdown;
+    struct TaskNode *countdown;
     struct ActorPart *data;
     void (*routine)();
     s16 *cursor;
@@ -1384,7 +1063,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
     case FX_OP_TIMED_SPRITE:
         draw_sprite_small(4, (u16)x, y);
         countdown = task_create_list_40(count_down_then_stop);
-        countdown->delay10 = h;
+        countdown->timer = h;
         return countdown;
     case FX_OP_DISPLAY_FINISH:
         display_finish(1, -1);
@@ -1408,19 +1087,19 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
                                    h + cursor[3], owner);
         case 2:
             routine = start_stream_state_faed;
-            goto start;
+            break;
         case 3:
             routine = start_stream_state_232d;
-            goto start;
+            break;
         case 4:
             routine = start_stream_state_fe29;
-            goto start;
+            break;
         case 6:
             routine = start_obj_from_stream;
-            goto start;
+            break;
         case 7:
             routine = fx_tick_move_records;
-            goto start;
+            break;
         case 8:
             if (owner->part->id == PART_ID_LUIGI)
                 cursor += 2;
@@ -1437,10 +1116,10 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             return NULL;
         case 9:
             routine = start_obj_frame;
-            goto start;
+            break;
         case 10:
             routine = stream_next_halfword;
-            goto start;
+            break;
         case 11:
             if (owner != NULL)
                 upload_strip_from_rec(owner->sprite, (struct StripRec *)cursor);
@@ -1448,29 +1127,27 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         default:
             for (;;)
                 ;
-        start:
-            {
-                struct FxTaskData local;
-                struct FxTaskData *task;
-                u32 link;
+        }
+        {
+            struct EffectTask local;
+            struct EffectTask *task;
+            struct EffectTask *next;
 
-                local.x = x;
-                local.y = y;
-                local.h = h;
-                local.cursor = cursor;
-                local.owner = owner;
-                local.delay = 0;
-                local.state = routine;
-                routine(&local);
-                if (local.state != NULL)
-                {
-                    task = task_create_list_40(local.state);
-                    link = task->link;
-                    *task = local;
-                    task->link = link;
-                    return task;
-                }
-                break;
+            local.x = x;
+            local.y = y;
+            local.z = h;
+            local.script = cursor;
+            local.u.owner = owner;
+            local.timer = 0;
+            local.fn = routine;
+            routine(&local);
+            if (local.fn != NULL)
+            {
+                task = task_create_list_40(local.fn);
+                next = task->next;
+                *task = local;
+                task->next = next;
+                return task;
             }
         }
         break;
@@ -1482,25 +1159,25 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
  * Runs an effect script for one frame: counts down the current wait (or checks its FX_WAIT_
  * condition), then executes commands until one is followed by a wait. See enum FxOp.
  */
-void fx_script_step(struct FxSpawnList *fx)
+void fx_script_step(struct EffectTask *fx)
 {
-    u16 *args;
+    s16 *args;
     u32 op;
 
     for (;;)
     {
-        if (fx->delay > 0)
+        if (fx->timer > 0)
         {
-            fx->delay--;
+            fx->timer--;
             return;
         }
-        switch (fx->delay)
+        switch (fx->timer)
         {
         case FX_WAIT_END:
-            fx->active = 0;
+            fx->fn = NULL;
             return;
         case FX_WAIT_OWNER_IDLE:
-            if (fx->owner != NULL && fx->owner->state != NULL && fx->owner->mode.bits.side != SIDE_OUT)
+            if (fx->u.owner != NULL && fx->u.owner->state != NULL && fx->u.owner->mode.bits.side != SIDE_OUT)
                 return;
             break;
         case FX_WAIT_NOT_BUSY:
@@ -1508,19 +1185,19 @@ void fx_script_step(struct FxSpawnList *fx)
                 return;
             break;
         case FX_WAIT_OWNER_LANDED:
-            if (fx->owner != NULL && fx->owner->mode.bits.side != SIDE_OUT &&
-                fx->owner->posZ != fx->owner->part->homeZ)
+            if (fx->u.owner != NULL && fx->u.owner->mode.bits.side != SIDE_OUT &&
+                fx->u.owner->posZ != fx->u.owner->part->homeZ)
                 return;
             break;
         }
-        args = fx->cursor;
-        op = *args++;
+        args = fx->script;
+        op = (u16)*args++;
         switch (op)
         {
         case FX_OP_OWNER_DONE:
-            if (fx->owner != NULL)
+            if (fx->u.owner != NULL)
             {
-                struct ActorPart *data = fx->owner->part;
+                struct ActorPart *data = fx->u.owner->part;
 
                 if (data != NULL)
                 {
@@ -1531,14 +1208,14 @@ void fx_script_step(struct FxSpawnList *fx)
             }
             break;
         case FX_OP_OWNER_DETACH:
-            if (fx->owner != NULL && fx->owner->part != NULL)
-                obj_detach_active(fx->owner->sprite);
+            if (fx->u.owner != NULL && fx->u.owner->part != NULL)
+                obj_detach_active(fx->u.owner->sprite);
             break;
         case FX_OP_TIMED_SPRITE:
             /* only one at a time: gWorld[0xC] bit 1 is cleared by FX_OP_DISPLAY_FINISH */
             if (!gWorld->brosFlags.bits.dimmed)
             {
-                draw_sprite_small(4, args[0], (s16)args[1]);
+                draw_sprite_small(4, (u16)args[0], args[1]);
                 ((struct TaskNode *)task_create_list_40(count_down_then_stop))->timer = args[2];
                 gWorld->brosFlags.bits.dimmed = 1;
             }
@@ -1549,55 +1226,53 @@ void fx_script_step(struct FxSpawnList *fx)
             gWorld->brosFlags.bits.dimmed = 0;
             break;
         case FX_OP_SPECIAL_MODE_ENTER:
-            enter_special_mode(args[0]);
+            enter_special_mode((u16)args[0]);
             args++;
             break;
         case FX_OP_IRIS_ROWS:
-            build_iris_rows(fx->baseX + (s16)args[0], fx->baseY + (s16)args[1], fx->baseH + (s16)args[2],
-                            (s16)args[3]);
+            build_iris_rows(fx->x + args[0], fx->y + args[1], fx->z + args[2], args[3]);
             args += 4;
             break;
         case FX_OP_POINTS_LOAD:
-            load_records_from_stream(&gOffsetRows[args[0]]);
+            load_records_from_stream(&gOffsetRows[(u16)args[0]]);
             args++;
             break;
         case FX_OP_POINTS_SCALE:
-            scale_point_list((s16)args[0], (s16)args[1], (s16)args[2]);
+            scale_point_list(args[0], args[1], args[2]);
             args += 3;
             break;
         case FX_OP_POINTS_ROTATE_SHIFTED:
-            rotate_point_list_shifted((s16)args[0]);
+            rotate_point_list_shifted(args[0]);
             args++;
             break;
         case FX_OP_POINTS_ROTATE_Y:
-            rotate_point_list_y((s16)args[0]);
+            rotate_point_list_y(args[0]);
             args++;
             break;
         case FX_OP_POINTS_ROTATE:
-            rotate_point_list((s16)args[0]);
+            rotate_point_list(args[0]);
             args++;
             break;
         case FX_OP_POINTS_OFFSET:
-            add_offset_to_records((s16)args[0], (s16)args[1], (s16)args[2]);
+            add_offset_to_records(args[0], args[1], args[2]);
             args += 3;
             break;
         case FX_OP_OUTLINE_ROWS:
-            rasterize_outline_rows(fx->baseX + (s16)args[0], fx->baseY + (s16)args[1],
-                                   fx->baseH + (s16)args[2]);
+            rasterize_outline_rows(fx->x + args[0], fx->y + args[1], fx->z + args[2]);
             args += 3;
             break;
         case FX_OP_SPECIAL_MODE_LEAVE:
             leave_special_mode();
             break;
         case FX_OP_FRAME_PAIR:
-            show_frame_pair((s16)args[0]);
+            show_frame_pair(args[0]);
             args++;
             break;
         case FX_OP_FADE_CLEAR:
             frame_copy_fade_clear();
             break;
         case FX_OP_SCROLL:
-            set_scroll_slot((s16)args[0], (s16)args[1]);
+            set_scroll_slot(args[0], args[1]);
             args += 2;
             break;
         case FX_OP_STRIP_UPLOAD_TASK:
@@ -1605,84 +1280,82 @@ void fx_script_step(struct FxSpawnList *fx)
             args += 3;
             break;
         case FX_OP_STRIP_UPLOAD_OWNER:
-            if (fx->owner != NULL)
-                upload_strip_from_rec(fx->owner->sprite, (struct StripRec *)args);
+            if (fx->u.owner != NULL)
+                upload_strip_from_rec(fx->u.owner->sprite, (struct StripRec *)args);
             args += 3;
             break;
         case FX_OP_SOUND:
-            set_slot_value((s16)args[0], -1);
+            set_slot_value(args[0], -1);
             args++;
             break;
         case FX_OP_SLOTS_REFRESH_TASK:
         {
-            struct Actor *owner = fx->owner;
+            struct Actor *owner = fx->u.owner;
 
-            ((struct FxScriptTask *)task_create_list_4c(alloc_slot_refresh_for_node, owner->sprite))->valueC =
-                (s16)args[0];
+            ((struct TaskNode *)task_create_list_4c(alloc_slot_refresh_for_node, owner->sprite))->data =
+                (void *)(s32)args[0];
             args++;
             break;
         }
         case FX_OP_SLOTS_REFRESH:
-            refresh_slots_for_mask(fx->owner->sprite, (s16)args[0]);
+            refresh_slots_for_mask(fx->u.owner->sprite, args[0]);
             args++;
             break;
         case FX_OP_OWNER_ACTION:
-            sprite_set_action(fx->owner, (s16)args[1], (s16)args[0], 0);
+            sprite_set_action(fx->u.owner, args[1], args[0], 0);
             args += 2;
             break;
         default:
             /* any other value is an effect to spawn */
-            effect_spawn_at(op, fx->baseX + (s16)args[0], fx->baseY + (s16)args[1], fx->baseH + (s16)args[2],
-                            fx->owner);
+            effect_spawn_at(op, fx->x + args[0], fx->y + args[1], fx->z + args[2], fx->u.owner);
             args += 3;
             break;
         }
-        fx->delay = *args++;
-        fx->cursor = args;
+        fx->timer = *args++;
+        fx->script = args;
     }
 }
 
 /* Runs an effect spawn list for one frame. Each record is 5 u16s: effect type, x, y, h, frames to
  * wait before the next record. Records whose wait has run out spawn their effect at the list's
- * base point plus (x, y, h) for the owner, with x mirrored when the owner's pose is flipped
- * (byte11 bit 6); type 0xFFFD is spawned at (x, y, h) as given, without an owner. A negative wait
+ * base point plus (x, y, h) for the owner, with x mirrored when the owner's sprite is flipped; type 0xFFFD is spawned at (x, y, h) as given, without an owner. A negative wait
  * ends the list (active = 0). */
-void fx_spawn_list_step(struct FxSpawnList *fx)
+void fx_spawn_list_step(struct EffectTask *fx)
 {
-    while (fx->delay == 0)
+    while (fx->timer == 0)
     {
-        u16 *rec = fx->cursor;
-        u32 type = rec[0];
+        s16 *rec = fx->script;
+        u32 type = (u16)rec[0];
 
         if (type == 0xFFFD)
         {
-            effect_spawn_at(type, (s16)rec[1], (s16)rec[2], (s16)rec[3], NULL);
+            effect_spawn_at(type, rec[1], rec[2], rec[3], NULL);
         }
         else
         {
-            s32 x = fx->baseX;
-            struct Actor *owner = fx->owner;
+            s32 x = fx->x;
+            struct Actor *owner = fx->u.owner;
 
             if (owner != NULL && owner->sprite->oam.bits.flipX)
             {
-                x -= (s16)rec[1];
+                x -= rec[1];
             }
             else
             {
-                x += (s16)rec[1];
+                x += rec[1];
             }
-            effect_spawn_at(type, x, fx->baseY + (s16)rec[2], fx->baseH + (s16)rec[3], owner);
+            effect_spawn_at(type, x, fx->y + rec[2], fx->z + rec[3], owner);
         }
-        fx->delay = rec[4];
-        fx->cursor = rec + 5;
+        fx->timer = rec[4];
+        fx->script = rec + 5;
     }
-    if (fx->delay < 0)
+    if (fx->timer < 0)
     {
-        fx->active = 0;
+        fx->fn = NULL;
     }
     else
     {
-        fx->delay--;
+        fx->timer--;
     }
 }
 
@@ -1690,7 +1363,7 @@ void fx_spawn_list_step(struct FxSpawnList *fx)
  * children and its data's other records) by the current offset and size keys from gDeltaTable, plays
  * the action track's sprite actions on their frames, steps each track on to its next key once its
  * last frame is past, and stops when the offset and the other two tracks are all over. */
-void fx_tick_move_records(struct FxMove *fx)
+void fx_tick_move_records(struct EffectTask *fx)
 {
     struct Actor *owner;
     struct Actor *child;
@@ -1702,19 +1375,19 @@ void fx_tick_move_records(struct FxMove *fx)
     s32 sizeTrack;
     s32 actionTrack;
 
-    if (((s16)(fx->timer = fx->timer + 1)) == 1)
+    if (++fx->timer == 1)
     {
-        u16 *script = fx->script;
+        s16 *script = fx->script;
 
         fx->x = script[0] + 1;
         fx->y = script[1] + 1;
-        fx->h = script[2] + 1;
+        fx->z = script[2] + 1;
     }
-    owner = fx->owner;
-    timer = (s16)fx->timer;
+    owner = fx->u.owner;
+    timer = fx->timer;
     offsetTrack = fx->x;
     sizeTrack = fx->y;
-    actionTrack = fx->h;
+    actionTrack = fx->z;
     move_record_by_table(owner, offsetTrack, sizeTrack);
     /* an owner that is its data's own object also moves its children and the data's record list */
     if (owner->part != NULL && &owner->part->body == owner)
@@ -1784,11 +1457,11 @@ void fx_tick_move_records(struct FxMove *fx)
             /* key[2] is the next key's frame */
             if (key[2] < 0)
             {
-                fx->h = 0;
+                fx->z = 0;
             }
             else
             {
-                fx->h += 2;
+                fx->z += 2;
             }
         }
         else if (key[0] == timer)
@@ -1799,10 +1472,9 @@ void fx_tick_move_records(struct FxMove *fx)
             }
         }
     }
-    /* y and h read as one word: both tracks over */
-    if (fx->x == 0 && *(s32 *)&fx->y == 0)
+    if (fx->x == 0 && fx->y == 0 && fx->z == 0)
     {
-        fx->active = 0;
+        fx->fn = NULL;
     }
 }
 
@@ -1811,14 +1483,13 @@ void fx_tick_move_records(struct FxMove *fx)
    radius 0x10000; byte 1 is the heading around it; byte 2 plus src[0] is the distance; bit 24
    flips the vertical part downwards. The offset (distance * direction >> 13) goes into posX, posH
    and posY (plus src[1] px). The spin x and dh start at 0 and y at src[2] px; timer 1. */
-u32 spawn_random_particle(struct Particle *obj, s16 *src)
+u32 spawn_random_particle(struct SpriteNode *node, s16 *src)
 {
     u32 rnd;
     u32 elev;
     u32 vert;
     s32 horiz;
     u32 heading;
-    s32 v;
     s32 t;
     s32 dirX;
     s32 dirY;
@@ -1831,57 +1502,22 @@ u32 spawn_random_particle(struct Particle *obj, s16 *src)
     horiz = SQRT(~(vert * vert));
     heading = rnd & 0xFF;
     rnd >>= 8;
-    v = gCosineTable[heading & 0xFF];
-    if (v < 0)
-    {
-        v += 0x3F;
-    }
-    t = horiz * (v >> 6);
-    if (t < 0)
-    {
-        t += 0xFF;
-    }
-    dirX = t >> 8;
-    v = gSineTable[heading & 0xFF];
-    if (v < 0)
-    {
-        v += 0x3F;
-    }
-    t = horiz * (v >> 6);
-    if (t < 0)
-    {
-        t += 0xFF;
-    }
-    dirY = t >> 8;
+    dirX = (horiz * (gCosineTable[heading & 0xFF] / 0x40)) / 0x100;
+    dirY = (horiz * (gSineTable[heading & 0xFF] / 0x40)) / 0x100;
     dist = (rnd & 0xFF) + src[0];
     rnd >>= 8;
     if ((rnd & 1) != 0)
     {
         vert = -vert;
     }
-    t = dirX * dist;
-    if (t < 0)
-    {
-        t += 0x1FFF;
-    }
-    obj->posX = t >> 13;
-    t = vert * dist;
-    if (t < 0)
-    {
-        t += 0x1FFF;
-    }
-    obj->posH = t >> 13;
-    t = dirY * dist;
-    if (t < 0)
-    {
-        t += 0x1FFF;
-    }
-    obj->posY = (t >> 13) + (src[1] << 8);
-    obj->x = 0;
-    obj->dh = 0;
+    node->x = (dirX * dist) / 0x2000;
+    node->y = (s32)(vert * dist) / 0x2000;
+    node->z = (dirY * dist) / 0x2000 + (src[1] << 8);
+    node->vx = 0;
+    node->vy = 0;
     t = src[2];
-    obj->y = t << 8;
-    obj->timer = 1;
+    node->vz = t << 8;
+    node->life = 1;
     return 1;
 }
 
@@ -1889,42 +1525,28 @@ u32 spawn_random_particle(struct Particle *obj, s16 *src)
    mt19937 word byte by byte. Byte 0 scales src[0] by 0.75-1.0 into dh (negated); byte 1 is the
    heading; byte 2 scales src[1] by 0.75-1.0 into the drift speed, split by the heading's cos/sin
    (tables hold 1.0 as 0x4000) into x and y. timer 1; returns 5. */
-u32 init_drift_particle(struct Particle *obj, s16 *src)
+u32 init_drift_particle(struct SpriteNode *node, s16 *src)
 {
     u32 rnd;
     u32 riseScale;
     u32 speedScale;
-    u32 speed;
+    s32 speed;
     u32 heading;
-    s32 t;
-    s32 v;
 
-    obj->posX = 0;
-    obj->posY = 0;
-    obj->posH = -0x400;
+    node->x = 0;
+    node->z = 0;
+    node->y = -0x400;
     rnd = mt19937_next();
-    riseScale = (0 - ((rnd & 0xFF) + 0x300)) >> 2;
-    obj->dh = (src[0] * riseScale) >> 8;
+    riseScale = -((rnd & 0xFF) + 0x300) >> 2;
+    node->vy = (src[0] * riseScale) >> 8;
     rnd >>= 8;
     heading = rnd & 0xFF;
     rnd >>= 8;
     speedScale = ((rnd & 0xFF) + 0x300) >> 2;
     speed = (src[1] * speedScale) >> 8;
-    v = gCosineTable[heading & 0xFF];
-    if (v < 0)
-        v += 0x3F;
-    t = speed * (v >> 6);
-    if (t < 0)
-        t += 0xFF;
-    obj->x = t >> 8;
-    v = gSineTable[heading & 0xFF];
-    if (v < 0)
-        v += 0x3F;
-    t = speed * (v >> 6);
-    if (t < 0)
-        t += 0xFF;
-    obj->y = t >> 8;
-    obj->timer = 1;
+    node->vx = speed * (gCosineTable[heading & 0xFF] / 0x40) / 0x100;
+    node->vz = speed * (gSineTable[heading & 0xFF] / 0x40) / 0x100;
+    node->life = 1;
     return 5;
 }
 
@@ -1932,56 +1554,24 @@ u32 init_drift_particle(struct Particle *obj, s16 *src)
    the low byte of `y` the angle and `dx` the radial speed. Rises by `dh`, turns by params[3]
    per frame, damps dh by params[4] / 256 and dx by params[5] / 256, then places it at
    (radius * cos, radius * sin) and counts its timer down. */
-void step_particle(struct Particle *obj, s16 *params)
+void step_particle(struct SpriteNode *node, s16 *params)
 {
-    s32 scaled;
-    s32 trig;
     s32 radius;
 
-    obj->posH -= obj->dh;
-    obj->x += obj->dx;
-    obj->y += params[3];
+    node->y -= node->vy;
+    node->vx += node->turn;
+    node->vz += params[3];
 
-    scaled = obj->dh * params[4];
-    if (scaled < 0)
-    {
-        scaled += 0xFF;
-    }
-    obj->dh = scaled >> 8;
+    node->vy = (node->vy * params[4]) / 0x100;
 
-    scaled = obj->dx * params[5];
-    if (scaled < 0)
-    {
-        scaled += 0xFF;
-    }
-    obj->dx = scaled >> 8;
+    node->turn = (node->turn * params[5]) / 0x100;
 
     /* the tables hold 1.0 as 0x4000; >> 6 makes it 0x100 */
-    radius = obj->x;
-    trig = gCosineTable[*(u8 *)&obj->y];
-    if (trig < 0)
-    {
-        trig += 0x3F;
-    }
-    scaled = radius * (trig >> 6);
-    if (scaled < 0)
-    {
-        scaled += 0xFF;
-    }
-    obj->posX = scaled >> 8;
+    radius = node->vx;
+    node->x = (radius * (gCosineTable[*(u8 *)&node->vz] / 0x40)) / 0x100;
 
-    trig = gSineTable[*(u8 *)&obj->y];
-    if (trig < 0)
-    {
-        trig += 0x3F;
-    }
-    scaled = radius * (trig >> 6);
-    if (scaled < 0)
-    {
-        scaled += 0xFF;
-    }
-    obj->posY = scaled >> 8;
-    obj->timer--;
+    node->z = (radius * (gSineTable[*(u8 *)&node->vz] / 0x40)) / 0x100;
+    node->life--;
 }
 
 /* Rotates the pair (*a, *b) by the table angle; cos/sin are scaled down to 1.0 = 0x100. */
@@ -1993,15 +1583,15 @@ static inline void rotate_pair(s32 *a, s32 *b, s32 angle)
     *b = ((*b * (gCosineTable[angle] / 64)) + (t * (gSineTable[angle] / 64))) / 256;
 }
 
-void orbit_point(struct Particle *obj)
+void orbit_point(struct SpriteNode *node)
 {
     s32 radius;
     s32 angle;
     s32 x;
     s32 y;
     s32 z;
-    radius = obj->x;
-    angle = obj->dh;
+    radius = node->vx;
+    angle = node->vy;
     radius = (radius * 254) / 256;
     angle += 4;
     x = radius * (gCosineTable[angle & 0xFF] / 64);
@@ -2009,36 +1599,36 @@ void orbit_point(struct Particle *obj)
     z = 0;
     rotate_pair(&y, &z, 20);
     rotate_pair(&z, &x, 20);
-    obj->posX = x;
-    obj->posH = y;
-    obj->posY = z;
-    obj->x = radius;
-    obj->dh = angle;
-    obj->timer--;
+    node->x = x;
+    node->y = y;
+    node->z = z;
+    node->vx = radius;
+    node->vy = angle;
+    node->life--;
 }
 
 /* Shows frame obj->rec of a picture-archive animation on a sprite: queues the 0x100 bytes of tiles
  * of archive entry rec->index to OBJ VRAM 0x06016800 and copies the entry after it (the one after
  * that while linked) as sprite palette 15, marking that palette changed. Then waits rec->delay
  * frames in effect_obj_frame. */
-void start_obj_frame(struct FrameObj *obj)
+void start_obj_frame(struct EffectTask *task)
 {
-    struct FrameRec *rec = obj->rec;
+    struct NodeEffectScript *script = (struct NodeEffectScript *)task->script;
 
-    queue_display_entry(2, picture_entry(gTileHalfTable[rec->index]), (void *)0x06016800, 0x100, 0, 0);
-    MEM_COPY(picture_palette(rec->index + 1), gObjPalette15Shadow, 0x20);
+    queue_display_entry(2, picture_entry(gTileHalfTable[script->picture]), (void *)0x06016800, 0x100, 0, 0);
+    MEM_COPY(picture_palette(script->picture + 1), gObjPalette15Shadow, 0x20);
     gSys.objPalDirty |= 1 << 15;
     gWorld->palette15Users++;
-    obj->pose = (struct FramePose *)0;
-    obj->delay = rec->delay;
-    obj->zero18 = 0;
-    obj->callback = (u32)effect_obj_frame;
+    task->u.nodes = NULL;
+    task->timer = script->count;
+    task->frame = 0;
+    task->fn = effect_obj_frame;
 }
 
-extern s32 (*gNodeSpawnFns[])(struct SpriteNode *node, u16 *data, struct NodeFxObj *obj);
-extern void (*gNodeUpdateFns[])(struct SpriteNode *node, u16 *data, struct NodeFxObj *obj);
+extern s32 (*gNodeSpawnFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
+extern void (*gNodeUpdateFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
 
-void effect_obj_frame(struct NodeFxObj *obj)
+void effect_obj_frame(struct EffectTask *task)
 {
     u16 *oam;
     u16 *script;
@@ -2055,12 +1645,12 @@ void effect_obj_frame(struct NodeFxObj *obj)
     s16 duration;
 
     oam = gSys.oamCur;
-    script = (u16 *)obj->script;
+    script = (u16 *)task->script;
     kind = script[0];
-    duration = ((struct NodeFxHeader *)script)->duration;
-    if (duration != 0 && duration < ++obj->frame)
+    duration = ((struct NodeEffectScript *)script)->duration;
+    if (duration != 0 && duration < ++task->frame)
     {
-        node = obj->nodes;
+        node = task->u.nodes;
         while (node != NULL)
         {
             struct SpriteNode *nx = node->next;
@@ -2081,7 +1671,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
             if ((u8)display_fade_running(gWorld->fader))
                 MEM_COPY(pal, (u8 *)gWorld->fader->palettes + 0x3E0, 0x20);
         }
-        obj->callback = 0;
+        task->fn = NULL;
         return;
     }
     script += 4;
@@ -2091,34 +1681,34 @@ void effect_obj_frame(struct NodeFxObj *obj)
         mode = k & 0xC0;
         kind = k & 0x3F;
     }
-    pos[0] = obj->x;
-    pos[1] = obj->y;
-    pos[2] = obj->h;
+    pos[0] = task->x;
+    pos[1] = task->y;
+    pos[2] = task->z;
     offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
     ret = -1;
-    while (obj->toSpawn != 0)
+    while (task->timer != 0)
     {
         struct SpriteNode *added;
 
-        obj->toSpawn--;
+        task->timer--;
         added = sprite_node_alloc_default();
-        added->next = obj->nodes;
-        obj->nodes = added;
+        added->next = task->u.nodes;
+        task->u.nodes = added;
         if (ret < 0)
-            ret = gNodeSpawnFns[kind](added, script, obj);
+            ret = gNodeSpawnFns[kind](added, script, task);
         else
-            gNodeSpawnFns[kind](added, script, obj);
+            gNodeSpawnFns[kind](added, script, task);
         if (--ret <= 0)
             break;
     }
     prev = NULL;
-    for (node = obj->nodes; node != NULL; node = next)
+    for (node = task->u.nodes; node != NULL; node = next)
     {
         next = node->next;
         if (node->life != 0)
         {
             prev = node;
-            gNodeUpdateFns[(s16)kind](node, script, obj);
+            gNodeUpdateFns[(s16)kind](node, script, task);
             depth = node->z + 0x8000;
         }
         else
@@ -2127,7 +1717,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
             if (prev != NULL)
                 prev->next = next;
             else
-                obj->nodes = next;
+                task->u.nodes = next;
             sprite_node_release(node);
             continue;
         }
@@ -2177,7 +1767,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
         }
     }
     gSys.oamCur = oam;
-    if (obj->nodes != NULL)
+    if (task->u.nodes != NULL)
         return;
     if (--gWorld->palette15Users == 0)
     {
@@ -2192,15 +1782,8 @@ void effect_obj_frame(struct NodeFxObj *obj)
         if ((u8)display_fade_running(gWorld->fader))
             MEM_COPY(pal, (u8 *)gWorld->fader->palettes + 0x3E0, 0x20);
     }
-    obj->callback = 0;
+    task->fn = NULL;
 }
-
-struct ObjStripRec
-{
-    u8 filler0[4];
-    u32 unk4;
-    struct StripRec *rec;
-};
 
 struct StripRec
 {
@@ -2211,7 +1794,7 @@ struct StripRec
 
 extern u16 gBgPalette14Color14Shadow;
 
-void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
+void chain_nodes_spawn_sprites(struct ChainLink *links, s32 count)
 {
     struct OamNode *spr;
     s32 pos[3];
@@ -2221,16 +1804,16 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
 
     for (i = 0; i < count; i++)
     {
-        nodes[i].h -= 0x56;
-        if (nodes[i].z < 0 && nodes[i].h < 0)
+        links[i].vz -= 0x56;
+        if (links[i].z < 0 && links[i].vz < 0)
         {
-            nodes[i].x = 0;
-            nodes[i].y = 0;
-            nodes[i].h = 0;
-            nodes[i].z = 0;
+            links[i].vx = 0;
+            links[i].vy = 0;
+            links[i].vz = 0;
+            links[i].z = 0;
         }
     }
-    chain_links_step((struct ChainLink *)nodes, count);
+    chain_links_step(links, count);
     spr = gModelCtx->oamCur;
     flags = 0;
     for (i = 0; i < count; i++)
@@ -2238,9 +1821,9 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
         u32 bits = flags & 0x3FF;
         u16 zero = 0;
 
-        pos[0] = nodes[i].unk10 / 256;
-        pos[1] = nodes[i].unk14 / 256;
-        pos[2] = nodes[i].z / 256;
+        pos[0] = links[i].x / 256;
+        pos[1] = links[i].y / 256;
+        pos[2] = links[i].z / 256;
         offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
         pos[0] -= 4;
         pos[1] -= 4;
@@ -2275,18 +1858,16 @@ void enter_special_mode(u32 mode)
 {
     u16 irisMode = mode;
     void (*savedIrq)(void) = gWorld->savedIrq;
-    struct Sys *sys;
 
     if (savedIrq == NULL)
     {
         gWorld->effectState.bldCnt = REG_BUF_BLDCNT;
         gWorld->savedWinOut = REG_BUF_WINOUT;
-        sys = &gSys;
-        gWorld->savedIrq = sys->irqCallback;
+        gWorld->savedIrq = gSys.irqCallback;
         REG_BUF_BLDCNT = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 |
                          BLDCNT_TGT2_BG2 | BLDCNT_TGT2_OBJ | BLDCNT_TGT2_BD;
         REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
-        REG_BUF_WIN0H = (u32)savedIrq; /* 0 */
+        REG_BUF_WIN0H = 0;
         set_irq_callback(2, reset_display_step);
         MEM_FILL(0, (u8 *)gWorkBuf->lines.windows, 4);
         *(u32 *)0x06007FFC = 0xEEEEEEEE;
@@ -2298,7 +1879,7 @@ void enter_special_mode(u32 mode)
         *(u32 *)0x06007FE4 = 0xEEEEEEEE;
         *(u32 *)0x06007FE0 = 0xEEEEEEEE;
         gBgPalette14Color14Shadow = irisMode;
-        sys->bgPalDirty |= 0x4000;
+        gSys.bgPalDirty |= 0x4000;
         gWorld->displayFlags.bits.lineBuffer = 0;
     }
 }
@@ -2648,34 +2229,27 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
    when the frame count runs out, the next triple shifts the world's item offset by the change from
    the last point and sets the new frame count. A negative count ends the path: it undoes the
    offset, clears the world's bit 1 and returns the object to state 0. */
-void advance_path(struct StreamObj *obj)
+void advance_path(struct EffectTask *task)
 {
-    u16 *stream;
-    u16 frames;
+    while (task->timer == 0)
+    {
+        s16 *path = task->script;
 
-    if (obj->unk10 == 0)
-    {
-        do
-        {
-            stream = obj->stream;
-            add_obj_target_offset(gWorld->battleMap, (s16)stream[0] - (s16)obj->unk12,
-                                  (s16)stream[1] - (s16)obj->unk14);
-            obj->unk12 = stream[0];
-            obj->unk14 = stream[1];
-            obj->unk10 = stream[2];
-            obj->stream = stream + 3;
-        } while (obj->unk10 == 0);
+        add_obj_target_offset(gWorld->battleMap, path[0] - task->x, path[1] - task->y);
+        task->x = path[0];
+        task->y = path[1];
+        task->timer = path[2];
+        task->script = path + 3;
     }
-    frames = obj->unk10;
-    if (obj->unk10 < 0)
+    if (task->timer < 0)
     {
-        add_obj_target_offset(gWorld->battleMap, -(s16)obj->unk12, -(s16)obj->unk14);
+        add_obj_target_offset(gWorld->battleMap, -task->x, -task->y);
         gWorld->flags.bits.mapMoves = 0;
-        obj->state = NULL;
+        task->fn = NULL;
     }
     else
     {
-        obj->unk10 = frames - 1;
+        task->timer--;
     }
 }
 
@@ -2856,9 +2430,9 @@ void upload_strip_from_rec(struct Sprite *obj, struct StripRec *rec)
 
 /* Uploads a strip record's block to VRAM at 0x06004000: the block at `second` (counts in 32-byte units) is
  * copied to `first`, or cleared when `first` is negative. Then marks the record done (unk4 = 0). */
-void upload_obj_strip(struct ObjStripRec *obj)
+void upload_obj_strip(struct TaskNode *task)
 {
-    struct StripRec *rec = obj->rec;
+    struct StripRec *rec = task->obj;
     s32 count;
     s32 first;
     s32 second;
@@ -2874,7 +2448,7 @@ void upload_obj_strip(struct ObjStripRec *obj)
     {
         MEM_COPY((u8 *)(first + 0x06004000), (u8 *)(second + 0x06004000), count);
     }
-    obj->unk4 = 0;
+    task->fn = NULL;
 }
 
 /* Stores the scroll position x, y in the world's scroll block, creating the block and its update task on
@@ -2896,7 +2470,7 @@ void set_scroll_slot(s32 x, s32 y)
 /* Copies 0x200 words (one 2 KiB block) from the picture archive entry that follows gWorld->effectState.picture
    into VRAM at 0x0600F000, adding 0x8000 to each 16-bit half (the top bit of every pixel is flipped).
    Then clears obj->state. */
-void copy_bg_block_flipped(struct StreamObj *obj)
+void copy_bg_block_flipped(struct TaskNode *task)
 {
     s32 i;
     u32 tile = gWorld->effectState.picture;
@@ -2905,20 +2479,8 @@ void copy_bg_block_flipped(struct StreamObj *obj)
 
     for (i = 0; i < 0x200; i++)
         dst[i] = src[i] + 0x80008000;
-    obj->state = NULL;
+    task->fn = NULL;
 }
-
-/* One node of the array effect_node_spawn_type3 allocates (0x28 bytes). */
-struct EffectNode
-{
-    u16 kind;       /* 0x900 for every node */
-    u8 linked;      /* 1 for every node but the first */
-    u8 filler03[0x10 - 0x03];
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler1C[0x28 - 0x1C];
-};
 
 /* Offset in gWorkBuf of the special mode's point list (World.pointCount entries). */
 #define WORKBUF_SPECIAL_POINTS 0x52F0
@@ -2927,26 +2489,25 @@ struct EffectNode
 #define IRQ_SLOT_SPECIAL_MODE 2
 extern const u8 gTagYbtb[];
 
-/* Starts reading a halfword stream. If the world's flag 0x2 is already set, the object's state is cleared.
-   Otherwise it sets that flag, takes the stream's first halfword as obj->unk10, clears unk12 and unk14, and
-   moves on to advance_path. */
-void stream_next_halfword(struct StreamObj *obj)
+/* Starts scrolling the map along a path, unless something else moves it already (then the task ends): reads the
+   path's first halfword as the timer, clears the offsets, and moves on to advance_path. */
+void stream_next_halfword(struct EffectTask *task)
 {
-    u16 *stream;
+    s16 *path;
 
     if (gWorld->flags.bits.mapMoves)
     {
-        obj->state = NULL;
+        task->fn = NULL;
     }
     else
     {
         gWorld->flags.bits.mapMoves = 1;
-        stream = obj->stream;
-        obj->unk12 = 0;
-        obj->unk14 = 0;
-        obj->unk10 = *stream++;
-        obj->stream = stream;
-        obj->state = advance_path;
+        path = task->script;
+        task->x = 0;
+        task->y = 0;
+        task->timer = *path++;
+        task->script = path;
+        task->fn = advance_path;
     }
 }
 
@@ -3005,119 +2566,68 @@ void reset_display_step(void)
 
 /* Allocates an array of `count` effect nodes, all of kind 0x900 at (x, y, z); every node but the
  * first is marked linked. */
-struct EffectNode *effect_node_spawn_type3(s32 count, s32 x, s32 y, s32 z)
+struct ChainLink *effect_node_spawn_type3(s32 count, s32 x, s32 y, s32 z)
 {
-    struct EffectNode *nodes;
-    struct EffectNode *node;
+    struct ChainLink *links;
+    struct ChainLink *link;
     s32 i;
 
-    nodes = heap_alloc_raw(1, count * sizeof(struct EffectNode), gTagYbtb);
+    links = heap_alloc_raw(1, count * sizeof(struct ChainLink), gTagYbtb);
     for (i = 0; i < count; i++)
     {
-        node = &nodes[i];
-        node->x = x;
-        node->y = y;
-        node->z = z;
-        node->kind = 0x900;
-        node->linked = 1;
+        link = &links[i];
+        link->x = x;
+        link->y = y;
+        link->z = z;
+        link->len = 0x900;
+        link->moves = 1;
     }
-    nodes->linked = 0;
-    return nodes;
+    links->moves = 0;
+    return links;
 }
-
-struct ScrollSlot
-{
-    u8 filler0[0x10];
-    u16 unk10;
-    s16 unk12;
-    u8 filler14[2];
-    u16 unk16;
-};
-
-struct SlotSource
-{
-    u8 filler0[0x10];
-    u16 unk10;
-};
 
 /* Fills a scroll slot's fields: fixed 400 at +0x10, the source's +0x10 value negated into +0x12, fixed 500 at +0x16.
    Returns 1. The second argument is unused. */
-s32 scroll_slot_fill_fixed(struct ScrollSlot *dst, s32 unused, struct SlotSource *src)
+s32 scroll_slot_fill_fixed(struct SpriteNode *node, s16 *params, struct EffectTask *task)
 {
-    dst->unk10 = 0x190;
-    dst->unk12 = -src->unk10;
-    dst->unk16 = 0x1F4;
+    node->vx = 0x190;
+    node->vy = -task->timer;
+    node->life = 0x1F4;
     return 1;
 }
 
-struct ObjParamSrc
-{
-    s16 a;
-    s16 b;
-    s16 c;
-};
-
-struct ObjParams
-{
-    u8 filler0[8];
-    u32 unk8;
-    u8 filler0C[4];
-    u16 unk10;
-    u16 unk12;
-    u16 unk14;
-    u16 unk16;
-    u16 unk18;
-};
-
-/* Fills p's three random fields from one mt19937 word: each is scaled by the matching src value
-   (a, b, c) with a random 0x100..0x1FF factor, and the leftover byte goes to unk14. Returns 1 or 2
-   from the low bit of that byte. */
-s32 randomize_obj_params(struct ObjParams *p, struct ObjParamSrc *src)
+/* Sets the node's life, rise and turn speed from the three params, each times a random factor from 1 to 2.
+   Returns 1 or 2 at random. */
+s32 randomize_obj_params(struct SpriteNode *node, s16 *params)
 {
     u32 rnd;
 
-    p->unk8 = 0;
+    node->y = 0;
     rnd = mt19937_next();
-    p->unk16 = (((rnd & 0xFF) + 0x100) * src->a) >> 8;
+    node->life = (((rnd & 0xFF) + 0x100) * params[0]) >> 8;
     rnd >>= 8;
-    p->unk12 = (((rnd & 0xFF) + 0x100) * src->b) >> 8;
+    node->vy = (((rnd & 0xFF) + 0x100) * params[1]) >> 8;
     rnd >>= 8;
-    p->unk18 = (((rnd & 0xFF) + 0x100) * src->c) >> 8;
-    p->unk10 = 0;
+    node->turn = (((rnd & 0xFF) + 0x100) * params[2]) >> 8;
+    node->vx = 0;
     rnd >>= 8;
-    p->unk14 = rnd;
+    node->vz = rnd;
     return (rnd & 1) + 1;
 }
 
-struct PosObj
-{
-    u8 filler0[4];
-    s32 x;
-    s32 y;
-    s32 z;
-    s16 vx;
-    s16 vy;
-    s16 vz;
-    u16 bounce;
-};
-
-struct FallParams
-{
-    u8 filler0[4];
-    u16 gravity;
-    s16 limit;
-};
-
+/* The task that closes the screen with a grid of turning squares (spin_cell_grid) */
 struct CellObj
 {
     struct Task task;
-    u32 *unk1C;
-    u16 unk20;
-    u16 unk22;
-    u8 unk24;
-    u8 unk25;
-    u16 unk26;
-    u16 unk28;
+    u32 *flag; /* cleared when it is over */
+    u16 frame;
+    u16 tile;
+    u32 palette : 4;
+    u8 cols : 4;
+    u32 rows : 4;
+    u8 unk25_4 : 4;
+    s16 speed;   /* of the turn */
+    s16 stagger; /* by how much a diagonal lags behind the one before */
 };
 
 extern const u8 gCellVtable[];
@@ -3127,39 +2637,39 @@ extern const u32 gTileBlock5x2Table[];
 /* One frame of a falling object: moves it by its velocity and adds gravity to its fall speed vy. Once it
  * reaches the ground (y >= 0), a fall slower than params->limit ends the bounce (bounce = 0); a faster
  * one bounces back up at 3/4 of its speed, plus the limit, and y is set back to the ground. */
-void fall_and_bounce(struct PosObj *obj, struct FallParams *params)
+void fall_and_bounce(struct SpriteNode *node, s16 *params)
 {
-    obj->x += obj->vx;
-    obj->y += obj->vy;
-    obj->z += obj->vz;
-    obj->vy += params->gravity;
-    if (obj->y >= 0)
+    node->x += node->vx;
+    node->y += node->vy;
+    node->z += node->vz;
+    node->vy += params[2];
+    if (node->y >= 0)
     {
-        if (obj->vy < params->limit)
+        if (node->vy < params[3])
         {
-            obj->bounce = 0;
+            node->life = 0;
         }
         else
         {
-            obj->vy = params->limit + (-obj->vy * 3) / 4;
-            obj->y = 0;
+            node->vy = params[3] + (-node->vy * 3) / 4;
+            node->y = 0;
         }
     }
 }
 
 /* Z-axis step of a falling object: moves z by vz. The bounce ends (bounce = 0) when z goes
  * past -32768 while rising (vz < 0), or past params->limit << 8 while falling. */
-void advance_z(struct PosObj *obj, struct FallParams *params)
+void advance_z(struct SpriteNode *node, s16 *params)
 {
-    obj->z += obj->vz;
-    if (obj->vz < 0)
+    node->z += node->vz;
+    if (node->vz < 0)
     {
-        if (obj->z < -32768)
-            obj->bounce = 0;
+        if (node->z < -32768)
+            node->life = 0;
     }
-    else if ((params->limit << 8) < obj->z)
+    else if ((params[3] << 8) < node->z)
     {
-        obj->bounce = 0;
+        node->life = 0;
     }
 }
 
@@ -3177,7 +2687,7 @@ void move_record_by_table(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
     if (offsetTrack != 0)
     {
         const s16 *offset = &gDeltaTable[offsetTrack];
-        if (sprite->oam.bytes[1] & 0x40)
+        if (sprite->oam.bits.flipX)
         {
             sprite->x -= offset[0];
         }
@@ -3197,46 +2707,38 @@ void move_record_by_table(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
 
 /* Spawns the object named by the stream (stream[0] = id, stream[1] = signed argument), updates its
  * sprite, keeps it in obj->owner, and hands obj to release_or_update_rec, which it runs at once. */
-void start_obj_from_stream(struct StreamObj *obj)
+void start_obj_from_stream(struct EffectTask *task)
 {
-    struct Sprite *handle = spawn_obj_by_id(obj->stream[0], (s16)obj->stream[1], 2, 1);
-    sprite_entry_update(handle);
-    obj->owner = handle;
-    obj->state = release_or_update_rec;
-    release_or_update_rec(obj);
+    struct Sprite *sprite = spawn_obj_by_id(task->script[0], (s16)task->script[1], 2, 1);
+
+    sprite_entry_update(sprite);
+    task->u.sprite = sprite;
+    task->fn = release_or_update_rec;
+    release_or_update_rec(task);
 }
 
-/* Reads the next word of the object's stream into unk10, moves the stream past it, and switches to
- * fx_spawn_list_step, which it runs at once. */
-void start_stream_state_fe29(struct StreamObj *obj)
+/* Reads the next word of the object's stream as the timer and switches to fx_spawn_list_step, which it runs at once. */
+void start_stream_state_fe29(struct EffectTask *task)
 {
-    u16 *stream = obj->stream;
-    obj->unk10 = *stream;
-    obj->stream = stream + 1;
-    obj->state = fx_spawn_list_step;
-    obj->state(obj);
+    task->timer = *task->script++;
+    task->fn = fx_spawn_list_step;
+    task->fn(task);
 }
 
-/* Reads the first word of the object's stream as its wait timer (unk10), steps the stream past it, and
- * switches to run_command_stream, which it runs at once. */
-void start_stream_state_232d(struct StreamObj *obj)
+/* Reads the first word of the object's stream as its wait timer and switches to run_command_stream, which it runs at once. */
+void start_stream_state_232d(struct EffectTask *task)
 {
-    u16 *stream = obj->stream;
-    obj->unk10 = *stream;
-    obj->stream = stream + 1;
-    obj->state = run_command_stream;
-    obj->state(obj);
+    task->timer = *task->script++;
+    task->fn = run_command_stream;
+    task->fn(task);
 }
 
-/* Reads the next halfword of the object's script stream into unk10, advances the stream, and switches
- * the object to fx_script_step, which runs at once. */
-void start_stream_state_faed(struct StreamObj *obj)
+/* Reads the next halfword of the object's script stream as the timer and switches to fx_script_step, which runs at once. */
+void start_stream_state_faed(struct EffectTask *task)
 {
-    u16 *stream = obj->stream;
-    obj->unk10 = *stream;
-    obj->stream = stream + 1;
-    obj->state = fx_script_step;
-    obj->state(obj);
+    task->timer = *task->script++;
+    task->fn = fx_script_step;
+    task->fn(task);
 }
 
 /* Takes the record's pending sprite change (its image in count78 and action in extra7A) and clears
@@ -3258,19 +2760,17 @@ void flush_pending_count(struct Sprite *sprite, struct ActorPart *part)
     }
 }
 
-/* Counts obj->unk10 down one per call while it is above 0. When it reaches 0, pauses the display
- * and clears the state (obj->state = 0). */
-void count_down_then_stop(struct StreamObj *obj)
+/* Counts the timer down; when it has run out, pauses the display and ends the task. */
+void count_down_then_stop(struct TaskNode *task)
 {
-    u16 timer = obj->unk10;
-    if (obj->unk10 > 0)
+    if (task->timer > 0)
     {
-        obj->unk10 = timer - 1;
+        task->timer--;
     }
     else
     {
         display_pause();
-        obj->state = NULL;
+        task->fn = NULL;
     }
 }
 
@@ -3287,28 +2787,12 @@ u32 load_table_value(s32 *value, u32 index)
 
 /* Moves the scroll by its speed (8.8 fixed point), then copies the whole-pixel part of the position
  * into the BG2 scroll shadows: REG_BUF_BG2HOFS (BG2HOFS) and REG_BUF_BG2VOFS (BG2VOFS). */
-void update_scroll_shadows(struct ScrollObj *obj)
+void update_scroll_shadows(struct TaskNode *task)
 {
-    s32 px;
-    s32 py;
-    s32 hofs;
-    s32 vofs;
-    obj->posX += obj->speedX;
-    obj->posY += obj->speedY;
-    px = (s16)obj->posX;
-    if (px < 0)
-    {
-        px += 0xFF;
-    }
-    hofs = px >> 8;
-    REG_BUF_BG2HOFS = hofs;
-    py = (s16)obj->posY;
-    if (py < 0)
-    {
-        py += 0xFF;
-    }
-    vofs = py >> 8;
-    REG_BUF_BG2VOFS = vofs;
+    task->timer += task->x;
+    task->step += task->y;
+    REG_BUF_BG2HOFS = task->timer / 0x100;
+    REG_BUF_BG2VOFS = task->step / 0x100;
 }
 
 /* Loads the window 0 registers (WIN0H/WIN0V) from the work buffer: the world's bank bit picks one of the
@@ -3325,118 +2809,124 @@ void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 
 /* Each frame, a stream object writes its record's entry offsets from its stream values. Once the record's
    flags12 bit 3 is set, it releases the record's node and stops the stream object (state 0). */
-void release_or_update_rec(struct StreamObj *obj)
+void release_or_update_rec(struct EffectTask *task)
 {
-    struct Sprite *sprite = obj->owner;
-    u32 doneFlag = sprite->flags.byte & SPRITE_ANIM_DONE;
-    if (doneFlag == 0)
+    struct Sprite *sprite = task->u.sprite;
+
+    if (!sprite->flags.bits.animDone)
     {
-        write_entry_offsets_camera((u16 *)sprite, (s16)obj->unk12, (s16)obj->unk14, obj->unk16, 0);
+        write_entry_offsets_camera((u16 *)sprite, task->x, task->y, task->z, 0);
     }
     else
     {
         obj_release_node(sprite);
-        obj->state = NULL;
+        task->fn = NULL;
     }
 }
 
 /* Plays the effect command stream: while the wait counter is 0, spawns the effect of the next (effect id,
  * wait) pair at the object's position and loads its wait. A negative wait ends the stream (state 0);
  * otherwise the wait counts down one frame. */
-void run_command_stream(struct StreamObj *obj)
+void run_command_stream(struct EffectTask *task)
 {
-    if (obj->unk10 == 0)
+    while (task->timer == 0)
     {
-        u16 *cmd;
-        do
-        {
-            cmd = obj->stream;
-            effect_spawn_at(cmd[0], (s16)obj->unk12, (s16)obj->unk14, obj->unk16, obj->owner);
-            obj->unk10 = cmd[1];
-            obj->stream = cmd + 2;
-        } while (obj->unk10 == 0);
+        s16 *cmd = task->script;
+
+        effect_spawn_at((u16)cmd[0], task->x, task->y, task->z, task->u.owner);
+        task->timer = cmd[1];
+        task->script = cmd + 2;
     }
+    if (task->timer < 0)
     {
-        u16 timer = obj->unk10;
-        if (obj->unk10 < 0)
-        {
-            obj->state = NULL;
-        }
-        else
-        {
-            obj->unk10 = timer - 1;
-        }
+        task->fn = NULL;
+    }
+    else
+    {
+        task->timer--;
     }
 }
 
-/* A model vertex: its source position (src) and the position spin_model_draw works out from it */
-struct ModelEntryA
+/* Rotates the pair (*pa, *pb) by the angle's high byte (gCosineTable/gSineTable at 1/64, 8.8 result). */
+static inline void spin_rotate(s32 *pa, s32 *pb, s32 angle)
 {
-    s32 e0;
-    s32 e1;
-    s32 e2;
-    s32 *src;
+    u8 a = angle / 256;
+
+    if (a != 0)
+    {
+        s32 a0 = *pa;
+
+        *pa = (a0 * (gCosineTable[a] / 64) - (gSineTable[a] / 64) * *pb) / 256;
+        *pb = (*pb * (gCosineTable[a] / 64) + (gSineTable[a] / 64) * a0) / 256;
+    }
+}
+
+/* A vertex of a model: its position as drawn, worked out from the one of the source triangles */
+struct ModelVertex
+{
+    struct Vec3 pos;
+    const struct Vec3 *src;
 };
 
-/* A model triangle: its three vertices and its tile */
-struct ModelEntryB
+/* A triangle of a model: its corners (in the source triangles the positions, in the built model the pos of
+ * its vertices) and the tile or colour it is drawn with */
+struct ModelFace
 {
-    s32 *p0;
-    s32 *p1;
-    s32 *p2;
+    const struct Vec3 *v[3];
     u16 tile;
-    u16 pad;
+    u16 filler;
 };
 
+/* A model turned and drawn as affine sprites, one for each triangle (spin_model_build_from_tris) */
 struct SpinModel
 {
-    u16 countA;                 /* vertices in tableA */
-    u16 countB;                 /* triangles in tableB */
-    struct ModelEntryA *tableA;
-    u8 b8;
-    u8 b9;
-    u8 filler0A[2];
-    struct ModelEntryB *tableB;
-    s32 k16;
-    s32 k14;
-    s32 k18;
-    s32 scale1c;
-    s32 scale20;
-    s32 off24;
-    s32 off28;
-    s32 off2c;
+    u16 vertexCount;
+    u16 faceCount;
+    struct ModelVertex *vertices;
+    u8 palette;
+    u8 affine; /* its first OAM matrix */
+    u8 fillerA[2];
+    struct ModelFace *faces;
+    s32 angleX;
+    s32 angleY;
+    s32 angleZ;
+    s32 scale;
+    s32 scaleZ;
+    s32 x;
+    s32 y;
+    s32 z;
 };
 
-/* The model view_model_init_from_tris builds: SpinModel's two tables with more view parameters */
+/* The same with every face in a colour of its own, shaded by a light (view_model_init_from_tris) */
 struct ViewModel
 {
-    u16 countA;                 /* vertices in tableA */
-    u16 countB;                 /* triangles in tableB */
-    struct ModelEntryA *tableA;
-    struct ModelEntryB *tableB;
-    u16 unkC;
-    u8 unkE;
-    u8 unkF;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    s32 scale1c;
-    s32 scale20;
-    s32 off24;
-    s32 off28;
-    s32 unk2C;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    u8 unk3C;
-    u8 unk3D;
+    u16 vertexCount;
+    u16 faceCount;
+    struct ModelVertex *vertices;
+    struct ModelFace *faces;
+    u16 tile;
+    u8 palette;
+    u8 affine;
+    s32 angleX;
+    s32 angleY;
+    s32 angleZ;
+    s32 scale;
+    s32 scaleZ;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 lightX;
+    s32 lightY;
+    s32 lightZ;
+    s8 shadeLit;  /* shade of a face turned toward the light */
+    s8 shadeDark; /* and of one turned away */
 };
 
 extern const u8 gTagObj3A[];
 extern const u8 gTagObj3B[];
 
 /* Adds v to the list of distinct vertices (*count of them so far) unless it is in it already. */
-static inline void model_add_vertex(s32 **verts, s32 *v, s32 *count)
+static inline void model_add_vertex(const struct Vec3 **verts, const struct Vec3 *v, s32 *count)
 {
     s32 i;
 
@@ -3453,10 +2943,10 @@ static inline void model_add_vertex(s32 **verts, s32 *v, s32 *count)
     }
 }
 
-struct ViewModel *view_model_init_from_tris(struct ViewModel *model, struct ModelEntryB *tris, s32 count,
-                                            u32 unkC, u32 unkE, u32 unkF)
+struct ViewModel *view_model_init_from_tris(struct ViewModel *model, struct ModelFace *tris, s32 count,
+                                            u32 tile, u32 palette, u32 affine)
 {
-    s32 *verts[32];
+    const struct Vec3 *verts[32];
     s32 n;
     s32 i;
     s32 j;
@@ -3464,38 +2954,38 @@ struct ViewModel *view_model_init_from_tris(struct ViewModel *model, struct Mode
     n = 0;
     for (i = 0; i < count; i++)
     {
-        model_add_vertex(verts, tris[i].p0, &n);
-        model_add_vertex(verts, tris[i].p1, &n);
-        model_add_vertex(verts, tris[i].p2, &n);
+        model_add_vertex(verts, tris[i].v[0], &n);
+        model_add_vertex(verts, tris[i].v[1], &n);
+        model_add_vertex(verts, tris[i].v[2], &n);
     }
-    model->tableA = heap_alloc_raw(1, n << 4, gTagObj3A);
-    model->tableB = heap_alloc_raw(1, count << 4, gTagObj3A);
-    model->countB = count;
-    model->countA = n;
-    model->unkC = unkC;
-    model->unkE = unkE;
-    model->unkF = unkF;
-    model->unk10 = 0;
-    model->unk14 = 0;
-    model->unk18 = 0;
-    model->scale1c = 0x100;
-    model->scale20 = 0x100;
-    model->off24 = 0x7800;
-    model->off28 = 0x5000;
-    model->unk2C = 0;
-    model->unk30 = 0;
-    model->unk34 = 0xA000;
-    model->unk38 = 0xA000;
-    model->unk3C = 0x10;
-    model->unk3D = 0xF0;
+    model->vertices = heap_alloc_raw(1, n << 4, gTagObj3A);
+    model->faces = heap_alloc_raw(1, count << 4, gTagObj3A);
+    model->faceCount = count;
+    model->vertexCount = n;
+    model->tile = tile;
+    model->palette = palette;
+    model->affine = affine;
+    model->angleX = 0;
+    model->angleY = 0;
+    model->angleZ = 0;
+    model->scale = 0x100;
+    model->scaleZ = 0x100;
+    model->x = 0x7800;
+    model->y = 0x5000;
+    model->z = 0;
+    model->lightX = 0;
+    model->lightY = 0xA000;
+    model->lightZ = 0xA000;
+    model->shadeLit = 0x10;
+    model->shadeDark = -0x10;
     for (j = 0; j < n; j++)
-        model->tableA[j].src = verts[j];
+        model->vertices[j].src = verts[j];
     for (j = 0; j < count; j++)
     {
-        model->tableB[j].p0 = (s32 *)&model->tableA[model_find_vertex(verts, tris[j].p0)];
-        model->tableB[j].p1 = (s32 *)&model->tableA[model_find_vertex(verts, tris[j].p1)];
-        model->tableB[j].p2 = (s32 *)&model->tableA[model_find_vertex(verts, tris[j].p2)];
-        model->tableB[j].tile = tris->tile;
+        model->faces[j].v[0] = &model->vertices[model_find_vertex(verts, tris[j].v[0])].pos;
+        model->faces[j].v[1] = &model->vertices[model_find_vertex(verts, tris[j].v[1])].pos;
+        model->faces[j].v[2] = &model->vertices[model_find_vertex(verts, tris[j].v[2])].pos;
+        model->faces[j].tile = tris->tile;
     }
     return model;
 }
@@ -3507,15 +2997,14 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
 {
     struct OamNode *oam;
     s32 i;
-    struct ModelEntryA *entry;
-    s32 angle;
+    struct ModelVertex *entry;
     u32 slot;
     s32 affIndex;
     s32 tileAttr;
-    struct ModelEntryB *face;
-    s32 *v0;
-    s32 *v1;
-    s32 *v2;
+    struct ModelFace *face;
+    const struct Vec3 *v0;
+    const struct Vec3 *v1;
+    const struct Vec3 *v2;
     s32 v1x;
     s32 v1y;
     s32 v2x;
@@ -3550,57 +3039,36 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
 
     paletteBuf = (u16 *)gObjPaletteShadow;
     oam = gModelCtx->oamCur;
-    for (i = 0; i < model->countA; i++)
+    for (i = 0; i < model->vertexCount; i++)
     {
-        entry = &model->tableA[i];
-        entry->e0 = entry->src[0];
-        entry->e1 = entry->src[1];
-        entry->e2 = entry->src[2];
-        angle = (u8)(model->unk10 / 0x100);
-        if (angle != 0)
-        {
-            s32 t = entry->e1;
-
-            entry->e1 = (t * (gCosineTable[angle] / 0x40) - (gSineTable[angle] / 0x40) * entry->e2) / 0x100;
-            entry->e2 = (entry->e2 * (gCosineTable[angle] / 0x40) + t * (gSineTable[angle] / 0x40)) / 0x100;
-        }
-        angle = (u8)(model->unk14 / 0x100);
-        if (angle != 0)
-        {
-            s32 t = entry->e2;
-
-            entry->e2 = (t * (gCosineTable[angle] / 0x40) - (gSineTable[angle] / 0x40) * entry->e0) / 0x100;
-            entry->e0 = (entry->e0 * (gCosineTable[angle] / 0x40) + t * (gSineTable[angle] / 0x40)) / 0x100;
-        }
-        angle = (u8)(model->unk18 / 0x100);
-        if (angle != 0)
-        {
-            s32 t = entry->e0;
-
-            entry->e0 = (t * (gCosineTable[angle] / 0x40) - (gSineTable[angle] / 0x40) * entry->e1) / 0x100;
-            entry->e1 = (entry->e1 * (gCosineTable[angle] / 0x40) + t * (gSineTable[angle] / 0x40)) / 0x100;
-        }
-        entry->e0 = entry->e0 * model->scale1c / 0x100;
-        entry->e1 = entry->e1 * model->scale1c / 0x100;
-        entry->e2 = entry->e2 * model->scale20 / 0x100;
+        entry = &model->vertices[i];
+        entry->pos.x = entry->src->x;
+        entry->pos.y = entry->src->y;
+        entry->pos.z = entry->src->z;
+        spin_rotate(&entry->pos.y, &entry->pos.z, model->angleX);
+        spin_rotate(&entry->pos.z, &entry->pos.x, model->angleY);
+        spin_rotate(&entry->pos.x, &entry->pos.y, model->angleZ);
+        entry->pos.x = entry->pos.x * model->scale / 0x100;
+        entry->pos.y = entry->pos.y * model->scale / 0x100;
+        entry->pos.z = entry->pos.z * model->scaleZ / 0x100;
     }
 
     slot = *slotCounter;
-    affIndex = slot + model->unkF;
-    tileAttr = slot * 16 + model->unkC + (model->unkE << 12) + 0x800;
-    for (i = 0; i < model->countB; i++)
+    affIndex = slot + model->affine;
+    tileAttr = slot * 16 + model->tile + (model->palette << 12) + 0x800;
+    for (i = 0; i < model->faceCount; i++)
     {
-        face = &model->tableB[i];
-        v0 = face->p0;
-        v1 = face->p1;
-        v2 = face->p2;
-        pos[0] = v0[0];
-        pos[1] = -v0[2];
-        pos[2] = v0[1];
-        v1x = v1[0];
-        v1y = -v1[2];
-        v2x = v2[0];
-        v2y = -v2[2];
+        face = &model->faces[i];
+        v0 = face->v[0];
+        v1 = face->v[1];
+        v2 = face->v[2];
+        pos[0] = v0->x;
+        pos[1] = -v0->z;
+        pos[2] = v0->y;
+        v1x = v1->x;
+        v1y = -v1->z;
+        v2x = v2->x;
+        v2y = -v2->z;
         e1x = v1x - pos[0];
         e1y = v1y - pos[1];
         e2x = v2x - pos[0];
@@ -3610,9 +3078,9 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
             continue;
         pos[0] = (v1x + v2x) / 0x200 - 0x10;
         pos[1] = (v1y + v2y) / 0x200 - 0x10;
-        pos[0] += model->off24 / 0x100;
-        pos[1] += model->off28 / 0x100;
-        pos[2] = model->unk2C / 0x100;
+        pos[0] += model->x / 0x100;
+        pos[1] += model->y / 0x100;
+        pos[2] = model->z / 0x100;
         offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -0x20 || pos[1] < -0x20 || pos[0] > 0x110 || pos[1] > 0xC0)
             continue;
@@ -3645,23 +3113,23 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
             affine->pd = invD;
         }
 
-        e1x = v1[0] - v0[0];
-        e2x = v2[0] - v0[0];
-        e1y = v1[1] - v0[1];
-        e2y = v2[1] - v0[1];
-        z1 = v1[2] + v0[2];
-        z2 = v2[2] + v0[2];
+        e1x = v1->x - v0->x;
+        e2x = v2->x - v0->x;
+        e1y = v1->y - v0->y;
+        e2y = v2->y - v0->y;
+        z1 = v1->z + v0->z;
+        z2 = v2->z + v0->z;
         nx = (e1y * z2 - e2y * z1) / 0x8000;
         ny = (z1 * e2x - z2 * e1x) / 0x8000;
         nz = (e1x * e2y - e2x * e1y) / 0x8000;
-        lx = (0x7800 - model->unk30) / 0x80;
-        ly = (0x5000 - model->unk34) / 0x80;
-        lz = (-model->unk38) / 0x80;
+        lx = (0x7800 - model->lightX) / 0x80;
+        ly = (0x5000 - model->lightY) / 0x80;
+        lz = (-model->lightZ) / 0x80;
         len = (nx * nx + ny * ny + nz * nz) / 0x100;
         len *= (lx * lx + ly * ly + lz * lz) / 0x100;
         dot = nx * lx + ny * ly + nz * lz;
         light = DIV(dot, SQRT(len));
-        light = ((light + 0x100) * ((s8)model->unk3C - (s8)model->unk3D)) / 0x200 + (s8)model->unk3D;
+        light = ((light + 0x100) * (model->shadeLit - model->shadeDark)) / 0x200 + model->shadeDark;
         color = face->tile;
         if (light != 0)
         {
@@ -3681,7 +3149,7 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
             color &= 0x3E0;
             color = (((rb * f + addRB) >> 5) & 0x7C1F) | (((color * f + addG) >> 5) & 0x3E0);
         }
-        paletteBuf[model->unkE * 16 + ++slot] = color;
+        paletteBuf[model->palette * 16 + ++slot] = color;
         oam->attr0 = (pos[1] & 0xFF) | 0x100;
         oam->attr1 = (pos[0] & 0x1FF) | 0x8000 | (affIndex << 9);
         affIndex++;
@@ -3692,15 +3160,15 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
         oam = oam->next;
     }
     *slotCounter = slot;
-    gSys.objPalDirty |= 1 << model->unkE;
+    gSys.objPalDirty |= 1 << model->palette;
     gModelCtx->oamCur = oam;
 }
 
 /* Frees the model's tables; flags bit 0 also frees the model itself. */
 void owner_obj_free_bufs_4_8(struct ViewModel *model, u32 flags)
 {
-    heap_free(model->tableA);
-    heap_free(model->tableB);
+    heap_free(model->vertices);
+    heap_free(model->faces);
     if (flags & 1)
     {
         heap_free_b(model);
@@ -3712,10 +3180,10 @@ void owner_obj_free_bufs_4_8(struct ViewModel *model, u32 flags)
  * into a vertex table (tableA) and makes the triangle table (tableB) point at them, so each triangle
  * keeps its tile. Sets the scale to 1.0 (0x100) and the offsets to their defaults. Returns the model.
  */
-struct SpinModel *spin_model_build_from_tris(struct SpinModel *model, struct ModelEntryB *tris, s32 count,
-                                             u32 b8, u32 b9)
+struct SpinModel *spin_model_build_from_tris(struct SpinModel *model, struct ModelFace *tris, s32 count,
+                                             u32 palette, u32 affine)
 {
-    s32 *vertList[32];
+    const struct Vec3 *vertList[32];
     s32 vertCount;
     s32 i;
     s32 j;
@@ -3723,54 +3191,53 @@ struct SpinModel *spin_model_build_from_tris(struct SpinModel *model, struct Mod
     vertCount = 0;
     for (i = 0; i < count; i++)
     {
-        model_add_vertex(vertList, tris[i].p0, &vertCount);
-        model_add_vertex(vertList, tris[i].p1, &vertCount);
-        model_add_vertex(vertList, tris[i].p2, &vertCount);
+        model_add_vertex(vertList, tris[i].v[0], &vertCount);
+        model_add_vertex(vertList, tris[i].v[1], &vertCount);
+        model_add_vertex(vertList, tris[i].v[2], &vertCount);
     }
-    model->tableA = heap_alloc_raw(1, vertCount << 4, gTagObj3B);
-    model->tableB = heap_alloc_raw(1, count << 4, gTagObj3B);
-    model->countB = count;
-    model->countA = vertCount;
-    model->b8 = b8;
-    model->b9 = b9;
-    model->k16 = 0;
-    model->k14 = 0;
-    model->k18 = 0;
-    model->scale1c = 0x100;
-    model->scale20 = 0x100;
-    model->off24 = 0x7800;
-    model->off28 = 0x5000;
-    model->off2c = 0;
+    model->vertices = heap_alloc_raw(1, vertCount << 4, gTagObj3B);
+    model->faces = heap_alloc_raw(1, count << 4, gTagObj3B);
+    model->faceCount = count;
+    model->vertexCount = vertCount;
+    model->palette = palette;
+    model->affine = affine;
+    model->angleX = 0;
+    model->angleY = 0;
+    model->angleZ = 0;
+    model->scale = 0x100;
+    model->scaleZ = 0x100;
+    model->x = 0x7800;
+    model->y = 0x5000;
+    model->z = 0;
     for (j = 0; j < vertCount; j++)
-        model->tableA[j].src = vertList[j];
+        model->vertices[j].src = vertList[j];
     for (j = 0; j < count; j++)
     {
-        model->tableB[j].p0 = (s32 *)&model->tableA[model_find_vertex(vertList, tris[j].p0)];
-        model->tableB[j].p1 = (s32 *)&model->tableA[model_find_vertex(vertList, tris[j].p1)];
-        model->tableB[j].p2 = (s32 *)&model->tableA[model_find_vertex(vertList, tris[j].p2)];
-        model->tableB[j].tile = tris[j].tile;
+        model->faces[j].v[0] = &model->vertices[model_find_vertex(vertList, tris[j].v[0])].pos;
+        model->faces[j].v[1] = &model->vertices[model_find_vertex(vertList, tris[j].v[1])].pos;
+        model->faces[j].v[2] = &model->vertices[model_find_vertex(vertList, tris[j].v[2])].pos;
+        model->faces[j].tile = tris[j].tile;
     }
     return model;
 }
 
-void spin_model_draw(struct SpinModel *arg, u32 *arg1)
+void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
 {
-    struct OamNode *out;
+    struct OamNode *oam;
     s32 i;
     u32 base;
     s32 rotIndex;
     s32 attr2;
-    struct ModelEntryB *eb;
+    struct ModelFace *face;
     s32 a1;
     s32 b1;
     s32 a2;
     s32 b2;
     s32 det;
-    struct ModelEntryA *ea;
-    s32 k;
-    s32 *p0;
-    s32 *p1;
-    s32 *p2;
+    struct ModelVertex *vertex;
+    const struct Vec3 *p0;
+    const struct Vec3 *p1;
+    const struct Vec3 *p2;
     s32 x1;
     s32 y1;
     s32 x2;
@@ -3782,58 +3249,37 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1)
     vu16 *cell;
     s32 pos[3];
 
-    out = gModelCtx->oamCur;
-    for (i = 0; i < arg->countA; i++)
+    oam = gModelCtx->oamCur;
+    for (i = 0; i < model->vertexCount; i++)
     {
-        ea = &arg->tableA[i];
-        ea->e0 = ea->src[0];
-        ea->e1 = ea->src[1];
-        ea->e2 = ea->src[2];
-        k = (u8)(arg->k14 / 0x100);
-        if (k != 0)
-        {
-            s32 t = ea->e2;
-
-            ea->e2 = (t * (gCosineTable[k] / 0x40) - (gSineTable[k] / 0x40) * ea->e0) / 0x100;
-            ea->e0 = (ea->e0 * (gCosineTable[k] / 0x40) + t * (gSineTable[k] / 0x40)) / 0x100;
-        }
-        k = (u8)(arg->k16 / 0x100);
-        if (k != 0)
-        {
-            s32 t = ea->e1;
-
-            ea->e1 = (t * (gCosineTable[k] / 0x40) - ea->e2 * (gSineTable[k] / 0x40)) / 0x100;
-            ea->e2 = (ea->e2 * (gCosineTable[k] / 0x40) + t * (gSineTable[k] / 0x40)) / 0x100;
-        }
-        k = (u8)(arg->k18 / 0x100);
-        if (k != 0)
-        {
-            s32 t = ea->e0;
-
-            ea->e0 = (t * (gCosineTable[k] / 0x40) - ea->e1 * (gSineTable[k] / 0x40)) / 0x100;
-            ea->e1 = (ea->e1 * (gCosineTable[k] / 0x40) + t * (gSineTable[k] / 0x40)) / 0x100;
-        }
-        ea->e0 = ea->e0 * arg->scale1c / 0x100;
-        ea->e1 = ea->e1 * arg->scale1c / 0x100;
-        ea->e2 = ea->e2 * arg->scale20 / 0x100;
+        vertex = &model->vertices[i];
+        vertex->pos.x = vertex->src->x;
+        vertex->pos.y = vertex->src->y;
+        vertex->pos.z = vertex->src->z;
+        spin_rotate(&vertex->pos.z, &vertex->pos.x, model->angleY);
+        spin_rotate(&vertex->pos.y, &vertex->pos.z, model->angleX);
+        spin_rotate(&vertex->pos.x, &vertex->pos.y, model->angleZ);
+        vertex->pos.x = vertex->pos.x * model->scale / 0x100;
+        vertex->pos.y = vertex->pos.y * model->scale / 0x100;
+        vertex->pos.z = vertex->pos.z * model->scaleZ / 0x100;
     }
 
-    base = *arg1;
-    rotIndex = base + arg->b9;
-    attr2 = (arg->b8 << 12) + 0x800;
-    for (i = 0; i < arg->countB; i++)
+    base = *matrixCount;
+    rotIndex = base + model->affine;
+    attr2 = (model->palette << 12) + 0x800;
+    for (i = 0; i < model->faceCount; i++)
     {
-        eb = &arg->tableB[i];
-        p0 = eb->p0;
-        p1 = eb->p1;
-        p2 = eb->p2;
-        pos[0] = p0[0];
-        pos[1] = -p0[1];
-        pos[2] = p0[2];
-        x1 = p1[0];
-        y1 = -p1[1];
-        x2 = p2[0];
-        y2 = -p2[1];
+        face = &model->faces[i];
+        p0 = face->v[0];
+        p1 = face->v[1];
+        p2 = face->v[2];
+        pos[0] = p0->x;
+        pos[1] = -p0->y;
+        pos[2] = p0->z;
+        x1 = p1->x;
+        y1 = -p1->y;
+        x2 = p2->x;
+        y2 = -p2->y;
         a1 = (((x1 - pos[0]) * 31) << 3) / 0x100;
         b1 = (((y1 - pos[1]) * 31) << 3) / 0x100;
         a2 = (((x2 - pos[0]) * 31) << 3) / 0x100;
@@ -3843,9 +3289,9 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1)
             continue;
         pos[0] = ((x1 + x2 + 0x100) / 0x200) - 0x10;
         pos[1] = ((y1 + y2 + 0x100) / 0x200) - 0x10;
-        pos[0] += (arg->off24 + 0x80) / 0x100;
-        pos[1] += (arg->off28 + 0x80) / 0x100;
-        pos[2] = (arg->off2c + 0x80) / 0x100;
+        pos[0] += (model->x + 0x80) / 0x100;
+        pos[1] += (model->y + 0x80) / 0x100;
+        pos[2] = (model->z + 0x80) / 0x100;
         offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -0x10 || pos[1] < -0x10 || pos[0] > 0x100 || pos[1] > 0xB0)
             continue;
@@ -3878,25 +3324,25 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1)
         cell[11] = pc;
         cell[15];
         cell[15] = pd;
-        out->attr0 = (pos[1] & 0xFF) | 0x300;
-        out->attr1 = (pos[0] & 0x1FF) | 0x4000;
-        out->attr1 |= rotIndex << 9;
+        oam->attr0 = (pos[1] & 0xFF) | 0x300;
+        oam->attr1 = (pos[0] & 0x1FF) | 0x4000;
+        oam->attr1 |= rotIndex << 9;
         rotIndex++;
-        out->attr2 = attr2 | eb->tile;
-        out->key = (pos[2] << 14) | 0x80000000;
-        out->attr3 = 0;
-        out = out->next;
+        oam->attr2 = attr2 | face->tile;
+        oam->key = (pos[2] << 14) | 0x80000000;
+        oam->attr3 = 0;
+        oam = oam->next;
     }
-    *arg1 = base;
-    gSys.objPalDirty |= 1 << arg->b8;
-    gModelCtx->oamCur = out;
+    *matrixCount = base;
+    gSys.objPalDirty |= 1 << model->palette;
+    gModelCtx->oamCur = oam;
 }
 
 /* Frees the model's tables; flags bit 0 also frees the model itself. */
 void owner_obj_free_bufs_4_c(struct SpinModel *model, u32 flags)
 {
-    heap_free(model->tableA);
-    heap_free(model->tableB);
+    heap_free(model->vertices);
+    heap_free(model->faces);
     if (flags & 1)
     {
         heap_free_b(model);
@@ -3907,159 +3353,122 @@ void owner_obj_free_bufs_4_c(struct SpinModel *model, u32 flags)
    affine matrix. Once no diagonals remain, clear the completion flag. */
 void spin_cell_grid(struct CellObj *obj)
 {
-    s32 frame;
-    s32 base;
-    u32 palette;
-    s32 cols;
-    s32 rows;
-    s32 speed;
-    s32 step;
-    u8 grid;
-    s32 cellW;
-    s32 cellH;
-    s32 mask;
+    s32 frame = obj->frame;
+    s32 tile = obj->tile;
+    u32 palette = obj->palette;
+    s32 cols = obj->cols;
+    s32 rows = obj->rows;
+    s32 speed = obj->speed;
+    s32 stagger = obj->stagger;
+    s32 cellW = (cols + 0xEF) / cols;
+    s32 cellH = (rows + 0x9F) / rows;
+    s32 visible = 0;
     s32 k;
-    s32 c;
-    s32 b;
-    s32 i;
-    s32 tmp;
 
-    frame = obj->unk20;
-    base = obj->unk22;
-    grid = obj->unk24;
-    palette = ((u32)grid << 28) >> 28;
-    cols = grid >> 4;
-    rows = ((u32)obj->unk25 << 28) >> 28;
-    speed = (s16)obj->unk26;
-    step = (s16)obj->unk28;
-    cellW = (cols + 0xEF) / cols;
-    cellH = (rows + 0x9F) / rows;
-    mask = 0;
-    if (speed)
-    {
-        obj->unk20 = frame + 1;
-    }
+    if (speed != 0)
+        obj->frame = frame + 1;
     for (k = 0x21 - (cols + rows); k <= 0x1F; k++)
     {
-        s32 t = frame * speed + k * step - (step << 5);
+        s32 angle = frame * speed + k * stagger - stagger * 0x20;
 
-        if (t <= 0)
+        if (angle <= 0)
         {
             struct OamAffineParams *affine = OAM_AFFINE(k);
-            s32 pa;
-            s32 pd;
 
-            tmp = (s32)gMathRoutines;
-            pa = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)(0x2000, cellW);
-            affine->pa = pa;
+            affine->pa = DIV(0x2000, cellW);
             affine->pb = 0;
             affine->pc = 0;
-            tmp = (s32)gMathRoutines;
-            pd = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)(0x2000, cellH);
-            affine->pd = pd;
-            mask |= 1 << k;
+            affine->pd = DIV(0x2000, cellH);
+            visible |= 1 << k;
         }
-        else if (t <= 0x3F)
+        else if (angle <= 0x3F)
         {
             struct OamAffineParams *affine;
-            s32 q, a, cc, d;
+            s32 t = gCosineTable[angle & 0xFF] / 0x40;
+            s32 a = cellW * (t + 0x100) / 2;
+            s32 c = (t - 0x100) * cellH / 2;
+            s32 b = cellW * (t - 0x100) / 2;
+            s32 d = (t + 0x100) * cellH / 2;
 
-            c = gCosineTable[t & 0xFF] / 0x40;
-            i = c + 0x100;
-            a = (cellW * i) / 2;
-            q = c - 0x100;
-            cc = (q * cellH) / 2;
-            d = (cellW * q) / 2;
-            b = (i * cellH) / 2;
-            /* Invert the transform using its 8.8 determinant. */
-            c = (a * b - cc * d) / 0x100;
-            tmp = (s32)gMathRoutines;
-            b = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)((b * 31) << 8, c);
-            tmp = (s32)gMathRoutines;
-            d = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)((d * -31) << 8, c);
-            tmp = (s32)gMathRoutines;
-            cc = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)((cc * -31) << 8, c);
-            tmp = (s32)gMathRoutines;
-            a = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)((a * 31) << 8, c);
+            t = (a * d - c * b) / 0x100; /* the determinant */
+
+            d = DIV((d * 31) << 8, t);
+            b = DIV((b * -31) << 8, t);
+            c = DIV((c * -31) << 8, t);
+            a = DIV((a * 31) << 8, t);
             affine = OAM_AFFINE(k);
-            affine->pa = b;
-            affine->pb = d;
-            affine->pc = cc;
+            affine->pa = d;
+            affine->pb = b;
+            affine->pc = c;
             affine->pd = a;
-            mask |= 1 << k;
+            visible |= 1 << k;
         }
     }
-    if (!mask)
+    if (visible == 0)
     {
-        if (obj)
+        if (obj != NULL)
         {
             obj->task.vtable = gCellVtable;
-            if (obj->unk1C != NULL)
-            {
-                *obj->unk1C = 0;
-            }
+            if (obj->flag != NULL)
+                *obj->flag = 0;
             task_remove(&obj->task, 3);
         }
     }
     else
     {
-        u32 attr2;
-        s32 yacc;
-        s32 n;
+        u16 *oam = gSys.oamCur;
+        u32 attr2 = (palette << 12) | tile;
+        s32 row;
+        s32 col;
+        s32 x;
+        s32 y;
 
-        b = (s32)gSys.oamCur;
-        attr2 = palette << 12;
-        attr2 |= base;
-        for (i = 0, yacc = (cellH - 0x20) / 2; i < rows; i++, yacc += cellH)
+        for (row = 0, y = (cellH - 0x20) / 2; row < rows; row++, y += cellH)
         {
-            yacc &= 0xFF;
-            for (tmp = 0, c = (cellW - 0x20) / 2; tmp < cols; tmp++, c += cellW)
+            y &= 0xFF;
+            for (col = 0, x = (cellW - 0x20) / 2; col < cols; col++, x += cellW)
             {
-                n = 0x1F - (i + tmp);
-                if ((1 << n) & mask)
+                s32 diagonal = 0x1F - (row + col);
+
+                if ((1 << diagonal) & visible)
                 {
-                    c &= 0x1FF;
-                    ((u16 *)b)[0] = yacc | 0x100;
-                    ((u16 *)b)[1] = c | 0x8000 | (n << 9);
-                    ((u16 *)b)[2] = attr2;
-                    b += 8;
+                    x &= 0x1FF;
+                    oam[0] = y | 0x100;
+                    oam[1] = x | 0x8000 | (diagonal << 9);
+                    oam[2] = attr2;
+                    oam += 4;
                 }
             }
         }
-        tmp = (s32)(&gSys);
-        *(s32 *)(tmp + 0x880) = b;
+        gSys.oamCur = oam;
     }
 }
 
-/* Resets a cell object to the cell vtable, clears the flag word at unk1C if it has one, and removes the
- * object from task list `kind`. */
+/* Destructor of the cell grid: clears the flag that says it runs, and removes the task. */
 void reset_obj_hook(struct CellObj *obj, u32 kind)
 {
     obj->task.vtable = gCellVtable;
-    if (obj->unk1C != NULL)
+    if (obj->flag != NULL)
     {
-        *obj->unk1C = 0;
+        *obj->flag = 0;
     }
     task_remove(&obj->task, kind);
 }
 
-/* Initialises a cell object: inserts it into the task list, sets its vtable and
-   clears its counters, then fills its two header bytes (unk24: 0xC0 | low nibble
-   of unk24arg, then 5) and sets unk26 = 3, unk28 = 6. Returns obj. */
-struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, const u8 *tag, u32 unk22arg, u32 unk24arg)
+/* Constructor of the cell grid: 12 x 5 cells of 5 x 2 tiles from `tile` on. Returns obj. */
+struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, const u8 *tag, u32 tile, u32 palette)
 {
-    u8 *byte;
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gCellVtable;
-    obj->unk20 = 0;
-    obj->unk1C = NULL;
-    obj->unk22 = unk22arg;
-    byte = &obj->unk24;
-    *byte = (unk24arg & 0xF) | 0xC0;
-    byte++;
-    *byte = 5;
-    obj->unk26 = 3;
-    obj->unk28 = 6;
+    obj->frame = 0;
+    obj->flag = NULL;
+    obj->tile = tile;
+    obj->palette = palette;
+    obj->cols = 12;
+    obj->rows = 5;
+    obj->unk25_4 = 0;
+    obj->speed = 3;
+    obj->stagger = 6;
     return obj;
 }
 
@@ -4105,7 +3514,7 @@ extern u8 rect_fill_routine[];
 extern void *gRectFillRoutinePtr;
 /* RAM copy of the var-block routines (base of the block starting at var_block_routines) */
 extern void *gVarBlockRoutineBase;
-extern u8 gObjPaletteOwners[];
+extern s8 gObjPaletteOwners[];
 extern const u8 gSpriteHalfSizes[];
 
 /* Starts a zoom spin with direction n (positive or negative): hooks copy_scroll_and_start_dma into the
@@ -4168,9 +3577,83 @@ void apply_bg_scroll_shadows(void)
     REG_BG3VOFS = REG_BUF_BG3VOFS;
 }
 
+#define SET_SCALE(matrix, scaleX, scaleY)        \
+    {                                            \
+        struct OamAffineParams *affine = matrix; \
+                                                 \
+        affine->pa = scaleX;                     \
+        affine->pb = 0;                          \
+        affine->pc = 0;                          \
+        affine->pd = scaleY;                     \
+    }
+
+/* Turns and squeezes the sprites of the OAM buffer with the background: `centre` is where line 80 goes, `slope`
+ * the height of a line there. */
+#define ZOOM_SPRITES(lineStep, centre, slope)                                             \
+    {                                                                                     \
+        s32 k;                                                                            \
+        u16 scale;                                                                        \
+        u16 oldY; /* old Y of the sprite, not used */                                     \
+        struct OamHalf a1;                                                                \
+        u32 bits;                                                                         \
+        s32 dy;                                                                           \
+        s32 y;                                                                            \
+                                                                                          \
+        scale = (lineStep) + 0x100;                                                       \
+        SET_SCALE(OAM_AFFINE(28), 0x100, scale);                                          \
+        SET_SCALE(OAM_AFFINE(29), -0x100, scale);                                         \
+        SET_SCALE(OAM_AFFINE(30), 0x100, -scale);                                         \
+        SET_SCALE(OAM_AFFINE(31), -0x100, -scale);                                        \
+        for (k = 127; k >= 0; k--)                                                        \
+        {                                                                                 \
+            memcpy(halfSizes, gSpriteHalfSizes, sizeof halfSizes);                        \
+            a1 = *(struct OamHalf *)&oam[1]; /* attr1, kept as a halfword */              \
+            bits = a1.v << 16;                                                            \
+            half = halfSizes[(bits >> 30) | ((oam[0] >> 14) << 2)];                       \
+            a0 = oam[0];                                                                  \
+            mode = oam[0] & 0x300;                                                        \
+            if (mode != 0x200)                                                            \
+            {                                                                             \
+                if (mode == 0x300)                                                        \
+                    half <<= 1;                                                           \
+                oldY = a0 & 0xFF;                                                         \
+                dy = 0x50 - ((a0 & 0xFF) + half);                                         \
+                y = (centre) - (dy * (slope)) / 0x100 - half;                             \
+                if (mode != 0)                                                            \
+                {                                                                         \
+                    oam[0] = (a0 & 0xFF00) | (y & 0xFF);                                  \
+                    mat = oamBase + ((a1.v >> 9) & 0x1F) * 16;                            \
+                    mat[15] = (mat[15] * scale) / 0x100;                                  \
+                }                                                                         \
+                else                                                                      \
+                {                                                                         \
+                    oam[0] = (a0 & 0xFF00) | (y & 0xFF) | 0x100;                          \
+                    size = a1.v & 0x3000;                                                 \
+                    oam[1] = (a1.v & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1); \
+                }                                                                         \
+            }                                                                             \
+            oam += 4;                                                                     \
+        }                                                                                 \
+    }
+
+/* One line of the scroll table: the layers whose bit is set in `flags` are moved by t, the others are off the
+ * map. */
+#define SCROLL_LINE(flags)                                      \
+    {                                                           \
+        vofs = (flags & 1) ? (t + v0) & 0xFFFF : 0x1000 - line; \
+        dst[0] = (vofs << 16) | h0;                             \
+        vofs = (flags & 2) ? (t + v1) & 0xFFFF : 0x1000 - line; \
+        dst[1] = (vofs << 16) | h1;                             \
+        vofs = (flags & 4) ? (t + v2) & 0xFFFF : 0x1000 - line; \
+        dst[2] = (vofs << 16) | h2;                             \
+        vofs = (flags & 8) ? (t + v3) & 0xFFFF : 0x1000 - line; \
+        dst[3] = (vofs << 16) | h3;                             \
+        dst += 4;                                               \
+    }
+
 /* Per-frame task of the zoom spin: advances the angle by the speed and ends the effect once it passes
  * frame 63 (or 0 going backwards). Otherwise flips the scroll table half, fills its 160 scanlines (each
- * BG either waved by the flag bits in unk16 or a plain 0x1000 - line gradient), sets the four affine
+ * layer in task->index is stretched, the others are off the map), sets the four affine
  * groups to the new scale and moves the sprites of the OAM bank to match. */
 void zoom_spin_task(struct TaskNode *task)
 {
@@ -4195,6 +3678,7 @@ void zoom_spin_task(struct TaskNode *task)
     u32 v2;
     u32 v3;
     s32 t;
+    s32 line;
     u32 vofs;
     u16 *oamBase;
     u16 *oam;
@@ -4230,188 +3714,36 @@ void zoom_spin_task(struct TaskNode *task)
     v1 = REG_BUF_BG1VOFS;
     v2 = REG_BUF_BG2VOFS;
     v3 = REG_BUF_BG3VOFS;
-    /* The line counter reuses the task variable: the task is not needed any more. */
-    for (task = NULL; (s32)task < rows; task = (struct TaskNode *)((s32)task + 1))
+    for (line = 0; line < rows; line++)
     {
-        t = (((s32)task - top) * step) / 0x100 - top;
-        vofs = (flags & 1) ? (t + v0) & 0xFFFF : 0x1000 - (s32)task;
-        dst[0] = (vofs << 16) | h0;
-        vofs = (flags & 2) ? (t + v1) & 0xFFFF : 0x1000 - (s32)task;
-        dst[1] = (vofs << 16) | h1;
-        vofs = (flags & 4) ? (t + v2) & 0xFFFF : 0x1000 - (s32)task;
-        dst[2] = (vofs << 16) | h2;
-        vofs = (flags & 8) ? (t + v3) & 0xFFFF : 0x1000 - (s32)task;
-        dst[3] = (vofs << 16) | h3;
-        dst += 4;
+        t = ((line - top) * step) / 0x100 - top;
+        SCROLL_LINE(flags);
     }
     step2 = DIV(0x10000, sinv) - 0x100;
-    for (; (s32)task < 160; task = (struct TaskNode *)((s32)task + 1))
+    for (; line < 160; line++)
     {
-        t = (((s32)task - rows) * step2) / 0x100 - rows;
-        vofs = (flags2 & 1) ? (t + v0) & 0xFFFF : 0x1000 - (s32)task;
-        dst[0] = (vofs << 16) | h0;
-        vofs = (flags2 & 2) ? (t + v1) & 0xFFFF : 0x1000 - (s32)task;
-        dst[1] = (vofs << 16) | h1;
-        vofs = (flags2 & 4) ? (t + v2) & 0xFFFF : 0x1000 - (s32)task;
-        dst[2] = (vofs << 16) | h2;
-        vofs = (flags2 & 8) ? (t + v3) & 0xFFFF : 0x1000 - (s32)task;
-        dst[3] = (vofs << 16) | h3;
-        dst += 4;
+        t = ((line - rows) * step2) / 0x100 - rows;
+        SCROLL_LINE(flags2);
     }
     oamBase = (u16 *)((gSys.oamBank << 10) + (u32)&gSys.oam);
     oam = oamBase;
     if (speed > 0)
-    {
-        s32 k;
-        u16 scale;
-        u16 oldY; /* old Y of the sprite, not used */
-        struct OamHalf a1;
-        u32 bits;
-        s32 dy;
-        s32 y;
-
-        scale = step2 + 0x100;
-        {
-            struct OamAffineParams *aff = OAM_AFFINE(28);
-            aff->pa = 0x100;
-            aff->pb = 0;
-            aff->pc = 0;
-            aff->pd = scale;
-        }
-        {
-            struct OamAffineParams *aff = OAM_AFFINE(29);
-            aff->pa = 0xFF00;
-            aff->pb = 0;
-            aff->pc = 0;
-            aff->pd = scale;
-        }
-        {
-            struct OamAffineParams *aff = OAM_AFFINE(30);
-            aff->pa = 0x100;
-            aff->pb = 0;
-            aff->pc = 0;
-            aff->pd = -scale;
-        }
-        {
-            struct OamAffineParams *aff = OAM_AFFINE(31);
-            aff->pa = 0xFF00;
-            aff->pb = 0;
-            aff->pc = 0;
-            aff->pd = -scale;
-        }
-        for (k = 127; k >= 0; k--)
-        {
-            memcpy(halfSizes, gSpriteHalfSizes, sizeof halfSizes);
-            a1 = *(struct OamHalf *)&oam[1]; /* attr1, kept as a halfword */
-            bits = a1.v << 16;
-            half = halfSizes[(bits >> 30) | ((oam[0] >> 14) << 2)];
-            a0 = oam[0];
-            mode = a0 & 0x300;
-            if (mode != 0x200)
-            {
-                if (mode == 0x300)
-                    half <<= 1;
-                oldY = a0 & 0xFF;
-                dy = 0x50 - ((a0 & 0xFF) + half);
-                y = ((cosv + 0x100) * 0x50) / 0x100 - (dy * sinv) / 0x100 - half;
-                if (mode != 0)
-                {
-                    oam[0] = (a0 & 0xFF00) | (y & 0xFF);
-                    mat = oamBase + ((bits >> 25) & 0x1F) * 16;
-                    mat[15] = (mat[15] * scale) / 0x100;
-                }
-                else
-                {
-                    oam[0] = (a0 & 0xFF00) | (y & 0xFF) | 0x100;
-                    size = a1.v & 0x3000;
-                    oam[1] = (a1.v & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1);
-                }
-            }
-            oam += 4;
-        }
-    }
+        ZOOM_SPRITES(step2, ((cosv + 0x100) * 0x50) / 0x100, sinv)
     else
-    {
-        s32 k;
-        u16 scale;
-        u16 oldY; /* old Y of the sprite, not used */
-        struct OamHalf a1;
-        u32 bits;
-        s32 dy;
-        s32 y;
-
-        scale = step + 0x100;
-        {
-            struct OamAffineParams *aff = OAM_AFFINE(28);
-            aff->pa = 0x100;
-            aff->pb = 0;
-            aff->pc = 0;
-            aff->pd = scale;
-        }
-        {
-            struct OamAffineParams *aff = OAM_AFFINE(29);
-            aff->pa = 0xFF00;
-            aff->pb = 0;
-            aff->pc = 0;
-            aff->pd = scale;
-        }
-        {
-            struct OamAffineParams *aff = OAM_AFFINE(30);
-            aff->pa = 0x100;
-            aff->pb = 0;
-            aff->pc = 0;
-            aff->pd = -scale;
-        }
-        {
-            struct OamAffineParams *aff = OAM_AFFINE(31);
-            aff->pa = 0xFF00;
-            aff->pb = 0;
-            aff->pc = 0;
-            aff->pd = -scale;
-        }
-        for (k = 127; k >= 0; k--)
-        {
-            memcpy(halfSizes, gSpriteHalfSizes, sizeof halfSizes);
-            a1 = *(struct OamHalf *)&oam[1]; /* attr1, kept as a halfword */
-            bits = a1.v << 16;
-            half = halfSizes[(bits >> 30) | ((oam[0] >> 14) << 2)];
-            a0 = oam[0];
-            mode = a0 & 0x300;
-            if (mode != 0x200)
-            {
-                if (mode == 0x300)
-                    half <<= 1;
-                oldY = a0 & 0xFF;
-                dy = 0x50 - ((a0 & 0xFF) + half);
-                y = ((0x100 - sinv) * 0x50) / 0x100 - (dy * cosv) / 0x100 - half;
-                if (mode != 0)
-                {
-                    oam[0] = (a0 & 0xFF00) | (y & 0xFF);
-                    mat = oamBase + ((bits >> 25) & 0x1F) * 16;
-                    mat[15] = (mat[15] * scale) / 0x100;
-                }
-                else
-                {
-                    oam[0] = (a0 & 0xFF00) | (y & 0xFF) | 0x100;
-                    size = a1.v & 0x3000;
-                    oam[1] = (a1.v & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1);
-                }
-            }
-            oam += 4;
-        }
-    }
+        ZOOM_SPRITES(step, ((0x100 - sinv) * 0x50) / 0x100, cosv)
 }
 
-/* Starts a zoom spin in direction dir (zoom_spin_start), then rewrites the task's layer flags (unk16)
- * with the opposite pair: 0x34 for a negative dir, 0x43 otherwise. */
+/* Starts a zoom spin in direction dir (zoom_spin_start), then swaps the layers of the
+ * two halves of the screen: 0x34 for a negative dir, 0x43 otherwise. */
 struct TaskNode *zoom_spin_start_layers(s32 dir)
 {
-    u32 task = (u32)zoom_spin_start(dir);
+    struct TaskNode *task = zoom_spin_start(dir);
+
     if (dir < 0)
-        ((struct TaskNode *)task)->index = 0x34;
+        task->index = 0x34;
     else
-        ((struct TaskNode *)task)->index = 0x43;
-    return (struct TaskNode *)task;
+        task->index = 0x43;
+    return task;
 }
 
 /* Uploads the shadow shape tiles to BG VRAM at 0x06004000 by DMA (queue mode 2, whole block). */
@@ -4472,7 +3804,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     pal = tile0 >> 12;
     for (i = 0; i < 16; i++)
     {
-        if (((s8 *)gObjPaletteOwners)[i] == pal)
+        if (gObjPaletteOwners[i] == pal)
             goto found;
     }
     /* No slot holds this bank: take the highest free slot (owner byte -1) and blend the bank's
@@ -4485,7 +3817,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
         u32 *dst;
         u32 *src;
 
-        for (i = 15; ((s8 *)gObjPaletteOwners)[i] != -1; i--)
+        for (i = 15; gObjPaletteOwners[i] != -1; i--)
             ;
         gModelCtx->palSlots[i] = 0x1FFF;
         dofs = i << 5;
@@ -4525,23 +3857,12 @@ found:
  * 0x1FFF (lent to place_layer_tile), 0xFE (-2) if something else uses it. */
 void refresh_slot_flags(void)
 {
-    s32 palette = 0;
-    u16 freeOwner = 0xFFFF;
-    u16 lentOwner = 0x1FFF;
+    s32 palette;
 
-    for (; palette < 16; palette++)
+    for (palette = 0; palette < 16; palette++)
     {
-        u8 *mark = gObjPaletteOwners + palette;
-        u16 owner = gModelCtx->palSlots[palette];
-        register s32 value asm("r1");
-        register s32 out asm("r0");
-
-        if (owner == freeOwner || owner == lentOwner)
-            value = -1;
-        else
-            value = -2;
-        out = value;
-        *mark = out;
+        gObjPaletteOwners[palette] =
+            gModelCtx->palSlots[palette] == 0xFFFF || gModelCtx->palSlots[palette] == 0x1FFF ? -1 : -2;
     }
 }
 
@@ -4594,9 +3915,8 @@ u8 poll_flag_bd0(void)
     return 0;
 }
 
-/* Fills the shadow buffer gBgPaletteShadow with the fade colour of the battle's parameters (0 when there are none):
-   a fill of 0x200, then a fill of 0x400 with the value repeated in both halves of a word. Afterwards
-   resets the sys block's unk2 and unk0 to 0xFFFF and -1, and its unk884 to -1. */
+/* Fills the palette shadows with the fade colour of the battle's parameters (black when there are none), and marks
+ * all of them for upload. */
 void clear_ewram_from_obj(void)
 {
     struct BattleParams *obj;
@@ -4652,65 +3972,41 @@ void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s3
     s32 len;
     u32 *line;
     s32 end;
-    if (((((dst == NULL) || (color == 0)) || (data == NULL)) || (pitch < 0)) || (h < 0))
-    {
+
+    if (dst == NULL || color == 0 || data == NULL || pitch < 0 || h < 0)
         return;
-    }
-    end = (2 * h) * 4;
+    end = h * 8;
     if (row >= end)
-    {
         return;
-    }
     acc = 0;
     row--;
 skip_row:
     row++;
-
     if (row >= 0)
-    {
         goto draw_row;
-    }
 skip_run:
-    if ((*(data++)) == 0xFF)
-    {
+    if (*data++ == 0xFF)
         goto skip_row;
-        line = (dst + (row & 7)) + (pitch * (row & (~7)));
-    }
-
-    if ((!x) && (!x))
-    {
-    }
-    len = *(data++);
+    len = *data++;
     if (len == 0)
-    {
         return;
-    }
     acc += len;
     goto skip_run;
 next_row:
     row++;
-
     if (row >= end)
-    {
         return;
-    }
 draw_row:
-    line = (dst + (row & 7)) + (pitch * (row & (~7)));
-
+    line = dst + (row & 7) + pitch * (row & ~7);
     x = x0;
 draw_run:
-    len = *(data++);
-
+    len = *data++;
     if (len == 0xFF)
-    {
         goto next_row;
-    }
     x += len;
-    len = *(data++);
+    len = *data++;
     if (len == 0)
-    {
         return;
-    }
     ((void (*)(u32 *, u8, s32, s32, s32, s32))(
         gVarBlockRoutineBase + (rle_row_draw_routine - var_block_routines)))(line, pitch, x, len, color, acc);
     acc += len;
@@ -4762,51 +4058,48 @@ u8 *iwram_copy_var_routines(u8 *buf)
     return dst + size;
 }
 
-/* A vertex of a SpinMesh: its source position and the position spin_mesh_emit_oam works out from it */
-struct MeshVertex
-{
-    s32 *src;
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
 /* What a mesh triangle is drawn with */
 struct MeshFaceDef
 {
     u32 tile;
-    s32 unk4;
+    const u16 *palette;
     u8 unk8;
-    u8 side : 2;
+    u8 size : 2;
     u8 unk9_2 : 6;
 };
 
 /* A triangle as spin_mesh_build gets it */
 struct MeshTri
 {
-    s32 *p[3];
+    const struct Vec3 *v[3];
     struct MeshFaceDef *def;
+};
+
+/* A vertex of a mesh: its position in the source triangles and as drawn */
+struct MeshVertex
+{
+    const struct Vec3 *src;
+    struct Vec3 pos;
 };
 
 /* A triangle of a SpinMesh */
 struct MeshFace
 {
-    u8 mask;   /* gLowBitMasks4[side] */
-    u8 side;
+    u8 half;  /* half the sprite's width in pixels (gLowBitMasks4) */
+    u8 size;  /* OBJ size */
     u16 tile;
-    s32 unk4;
-    s32 *v[3]; /* &MeshVertex.x */
+    const u16 *palette;
+    struct Vec3 *v[3];
 };
 
-/* A model built by spin_mesh_build: the header, then its vertices, then its faces */
+/* A model built by spin_mesh_build, a node of a list: the header, then its vertices, then its faces */
 struct SpinMesh
 {
-    u32 faceCount : 8;
+    s8 faceCount;          /* -1: marked for removal */
     u32 vertexCount : 10;
-    u32 flag18 : 1;
-    u32 unk0_19 : 13;
+    u8 shaded : 1;         /* the light shades its faces */
     struct SpinMesh *next;
-    void *xform;
+    struct SpinMesh *parent; /* the mesh it moves and turns with */
     s32 x;
     s32 y;
     s32 z;
@@ -4821,7 +4114,7 @@ extern const u8 gLowBitMasks4[];
 
 /* Adds v to the list of distinct vertices (n of them so far) unless it is in it already; returns the
    new count. */
-static inline s32 mesh_add_vertex(s32 **verts, s32 *v, s32 n)
+static inline s32 mesh_add_vertex(const struct Vec3 **verts, const struct Vec3 *v, s32 n)
 {
     s32 i;
 
@@ -4836,45 +4129,6 @@ static inline s32 mesh_add_vertex(s32 **verts, s32 *v, s32 n)
             return n;
     }
 }
-
-/* A position copied as a whole (ldmia/stmia) */
-struct SpinVec
-{
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
-/* Rotates the pair (*pa, *pb) by the angle's high byte (gCosineTable/gSineTable at 1/64, 8.8 result). */
-static inline void spin_rotate(s32 *pa, s32 *pb, s32 angle)
-{
-    u8 a = angle / 256;
-
-    if (a != 0)
-    {
-        s32 a0 = *pa;
-
-        *pa = (a0 * (gCosineTable[a] / 64) - (gSineTable[a] / 64) * *pb) / 256;
-        *pb = (*pb * (gCosineTable[a] / 64) + (gSineTable[a] / 64) * a0) / 256;
-    }
-}
-
-/* A link of a chain moved by chain_links_step: each link is pulled back to within len of its neighbours */
-struct ChainLink
-{
-    s16 len;
-    u8 flags; /* bit 0: moves */
-    u8 unk3;
-    s32 vx;
-    s32 vy;
-    s32 vz;
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 unk1C;
-    s32 unk20;
-    s32 unk24;
-};
 
 /* Advances a chain of `count` links one frame: a link with flag bit 0 moves by its velocity,
    one without it stops. Then each pair of neighbours that is stretched past its rest length
@@ -4898,7 +4152,7 @@ void chain_links_step(struct ChainLink *links, s32 count)
         return;
     for (i = 0; i < count; i++)
     {
-        if (links[i].flags & 1)
+        if (links[i].moves & 1)
         {
             links[i].x += links[i].vx;
             links[i].y += links[i].vy;
@@ -4967,9 +4221,10 @@ void chain_links_step(struct ChainLink *links, s32 count)
    is allocated with its vertices and one face per triangle (its tile and side from the triangle's
    MeshFaceDef, its mask from gLowBitMasks4), and the mesh is linked after list (or starts it when
    list is NULL). */
-struct SpinMesh *spin_mesh_build(struct SpinMesh *list, void *xform, struct MeshTri *tris, s32 count)
+struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent, struct MeshTri *tris,
+                                 s32 count)
 {
-    s32 *verts[32];
+    const struct Vec3 *verts[32];
     u8 masks[4];
     s32 vertCount;
     s32 i;
@@ -4982,9 +4237,9 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, void *xform, struct Mesh
     vertCount = 0;
     for (i = 0; i < count; i++)
     {
-        vertCount = mesh_add_vertex(verts, tris[i].p[0], vertCount);
-        vertCount = mesh_add_vertex(verts, tris[i].p[1], vertCount);
-        vertCount = mesh_add_vertex(verts, tris[i].p[2], vertCount);
+        vertCount = mesh_add_vertex(verts, tris[i].v[0], vertCount);
+        vertCount = mesh_add_vertex(verts, tris[i].v[1], vertCount);
+        vertCount = mesh_add_vertex(verts, tris[i].v[2], vertCount);
     }
     mesh = heap_alloc_raw(1,
                           vertCount * sizeof(struct MeshVertex) +
@@ -4992,7 +4247,7 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, void *xform, struct Mesh
                           gTagObj3C);
     mesh->faceCount = count;
     mesh->vertexCount = vertCount;
-    mesh->xform = xform;
+    mesh->parent = parent;
     mesh->x = 0;
     mesh->y = 0;
     mesh->z = 0;
@@ -5017,13 +4272,13 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, void *xform, struct Mesh
     {
         struct MeshFaceDef *def = tris[j].def;
 
-        faces[j].mask = masks[def->side];
-        faces[j].side = def->side;
+        faces[j].half = masks[def->size];
+        faces[j].size = def->size;
         faces[j].tile = def->tile;
-        faces[j].unk4 = def->unk4;
-        faces[j].v[0] = &vtx[model_find_vertex(verts, tris[j].p[0])].x;
-        faces[j].v[1] = &vtx[model_find_vertex(verts, tris[j].p[1])].x;
-        faces[j].v[2] = &vtx[model_find_vertex(verts, tris[j].p[2])].x;
+        faces[j].palette = def->palette;
+        faces[j].v[0] = &vtx[model_find_vertex(verts, tris[j].v[0])].pos;
+        faces[j].v[1] = &vtx[model_find_vertex(verts, tris[j].v[1])].pos;
+        faces[j].v[2] = &vtx[model_find_vertex(verts, tris[j].v[2])].pos;
     }
     return mesh;
 }
@@ -5053,7 +4308,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
         pos[0] = mesh->x;
         pos[1] = mesh->y;
         pos[2] = mesh->z;
-        for (p = mesh->xform; p != NULL; p = p->xform)
+        for (p = mesh->parent; p != NULL; p = p->parent)
         {
             spin_rotate(&pos[1], &pos[2], p->angleX);
             spin_rotate(&pos[2], &pos[0], p->angleY);
@@ -5073,26 +4328,26 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
         {
             struct MeshVertex *v = &verts[i];
 
-            *(struct SpinVec *)&v->x = *(struct SpinVec *)v->src;
-            for (p = mesh; p != NULL; p = p->xform)
+            v->pos = *v->src;
+            for (p = mesh; p != NULL; p = p->parent)
             {
-                spin_rotate(&v->y, &v->z, p->angleX);
-                spin_rotate(&v->z, &v->x, p->angleY);
-                spin_rotate(&v->x, &v->y, p->angleZ);
+                spin_rotate(&v->pos.y, &v->pos.z, p->angleX);
+                spin_rotate(&v->pos.z, &v->pos.x, p->angleY);
+                spin_rotate(&v->pos.x, &v->pos.y, p->angleZ);
             }
         }
 
         {
             struct MeshFace *face;
-            s32 count = (s8)mesh->faceCount;
+            s32 count = mesh->faceCount;
 
             i = count;
             face = (struct MeshFace *)&verts[mesh->vertexCount] + count;
             while (i-- > 0)
             {
-                s32 *a;
-                s32 *b;
-                s32 *c;
+                struct Vec3 *a;
+                struct Vec3 *b;
+                struct Vec3 *c;
                 s32 x;
                 s32 y;
                 s32 bx;
@@ -5115,12 +4370,12 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                 a = face->v[0];
                 b = face->v[1];
                 c = face->v[2];
-                x = a[0];
-                y = a[1];
-                bx = b[0];
-                by = b[1];
-                cx = c[0];
-                cy = c[1];
+                x = a->x;
+                y = a->y;
+                bx = b->x;
+                by = b->y;
+                cx = c->x;
+                cy = c->y;
                 dx1 = (bx - x) / 2;
                 dy1 = (by - y) / 2;
                 dx2 = (cx - x) / 2;
@@ -5128,13 +4383,13 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                 area = (dy2 * dx1 - dy1 * dx2) / 256 * 32;
                 if (area <= 0)
                     continue;
-                x = (bx + cx) / 2 - face->mask * 256;
-                y = (by + cy) / 2 - face->mask * 256;
+                x = (bx + cx) / 2 - face->half * 256;
+                y = (by + cy) / 2 - face->half * 256;
                 x = DIV((x + pos[0] - 0x7800) * 256, pos[2]) + 0x78;
                 y = DIV((y + pos[1] - 0x5000) * 256, pos[2]) + 0x50;
                 if (x < -0x20 || y < -0x20 || x > 0x110 || y > 0xC0)
                     continue;
-                s = face->mask * pos[2] / 16;
+                s = face->half * pos[2] / 16;
                 pa = DIV(s * dy2, area);
                 if (pa > 0x7FFF)
                     continue;
@@ -5163,15 +4418,15 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                     affine->pc = pc;
                     affine->pd = pd;
                 }
-                if (((u8 *)mesh)[2] & 4)
-                    pal = light_obj_palette_for_shade((const u16 *)face->unk4, mesh_face_shade(face));
+                if (mesh->shaded)
+                    pal = light_obj_palette_for_shade(face->palette, mesh_face_shade(face));
                 else
-                    pal = light_obj_palette_for_shade((const u16 *)face->unk4, 0);
+                    pal = light_obj_palette_for_shade(face->palette, 0);
                 oam->attr0 = (y & 0xFF) | 0x300;
-                oam->attr1 = (x & 0x1FF) | (face->side << 14) | (n << 9);
+                oam->attr1 = (x & 0x1FF) | (face->size << 14) | (n << 9);
                 n++;
                 oam->attr2 = (pal << 12) | face->tile;
-                oam->key = (pos[2] + (a[2] + b[2] + c[2]) / 2) >> 8;
+                oam->key = (pos[2] + (a->z + b->z + c->z) / 2) >> 8;
                 oam->attr3 = 0;
                 oam = oam->next;
             }
@@ -5199,15 +4454,15 @@ struct LightCtx *light_ctx_get_or_alloc(void)
  * from the light to the screen center, mapped linearly onto min..max. */
 s32 mesh_face_shade(struct MeshFace *face)
 {
-    s32 *a = face->v[0];
-    s32 *b = face->v[1];
-    s32 *c = face->v[2];
-    s32 ux = (b[0] - a[0]) / 128;
-    s32 uy = (b[1] - a[1]) / 128;
-    s32 uz = (b[2] - a[2]) / 128;
-    s32 vx = (c[0] - a[0]) / 128;
-    s32 vy = (c[1] - a[1]) / 128;
-    s32 vz = (c[2] - a[2]) / 128;
+    struct Vec3 *a = face->v[0];
+    struct Vec3 *b = face->v[1];
+    struct Vec3 *c = face->v[2];
+    s32 ux = (b->x - a->x) / 128;
+    s32 uy = (b->y - a->y) / 128;
+    s32 uz = (b->z - a->z) / 128;
+    s32 vx = (c->x - a->x) / 128;
+    s32 vy = (c->y - a->y) / 128;
+    s32 vz = (c->z - a->z) / 128;
     s32 nx = (uy * vz - vy * uz) / 2;
     s32 ny = (uz * vx - ux * vz) / 2;
     s32 nz = (ux * vy - vx * uy) / 2;
@@ -5247,16 +4502,6 @@ extern const u8 gEngineBlockTag[];
 extern s32 gLineScrollFirstCol;
 extern s32 gLineScrollColCount;
 extern u32 gLineScrollBank;
-
-/* A node of an ownership list: node_list_mark_owned marks a node and everything it owns,
- * node_list_remove_owned frees the marked ones. */
-struct OwnedNode
-{
-    u8 mark; /* 0xFF: marked for removal */
-    u8 filler1[3];
-    struct OwnedNode *next;
-    void *owner; /* the node (or object) this one belongs to */
-};
 
 /* Hands out an OBJ palette of the light context for pal at the given shade. */
 s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
@@ -5331,19 +4576,19 @@ void light_ctx_clear_pal_slots(void)
     MEM_FILL(0, gLightShadeCtx->src, sizeof gLightShadeCtx->src);
 }
 
-/* Removes key from the list along with the nodes it owns (owner), directly or through other owned
- * nodes; the marked nodes (mark 0xFF, set by node_list_mark_owned) are freed here. key 0 frees the whole
+/* Removes key from the list along with the nodes it owns (their parent), directly or through other owned
+ * nodes; the marked nodes (faceCount -1, set by node_list_mark_owned) are freed here. key 0 frees the whole
  * list and returns 0. Returns the new head. */
-struct OwnedNode *node_list_remove_owned(struct OwnedNode *head, void *key)
+struct SpinMesh *node_list_remove_owned(struct SpinMesh *head, struct SpinMesh *key)
 {
-    struct OwnedNode *cur;
-    struct OwnedNode *node;
-    struct OwnedNode *next;
-    struct OwnedNode *prev;
+    struct SpinMesh *cur;
+    struct SpinMesh *node;
+    struct SpinMesh *next;
+    struct SpinMesh *prev;
 
     if (key == NULL)
     {
-        struct OwnedNode *all;
+        struct SpinMesh *all;
 
         all = head;
         if (all != NULL)
@@ -5359,20 +4604,20 @@ struct OwnedNode *node_list_remove_owned(struct OwnedNode *head, void *key)
     }
     for (cur = head; cur != NULL; cur = cur->next)
     {
-        if (key == cur->owner)
+        if (key == cur->parent)
         {
             node_list_mark_owned(head, cur);
         }
         else if (key == cur)
         {
-            cur->mark = 0xFF;
+            cur->faceCount = -1;
         }
     }
     prev = NULL;
     for (node = head; node != NULL; node = next)
     {
         next = node->next;
-        if ((s8)node->mark < 0)
+        if (node->faceCount < 0)
         {
             if (prev != NULL)
             {
@@ -5388,21 +4633,21 @@ struct OwnedNode *node_list_remove_owned(struct OwnedNode *head, void *key)
     return head;
 }
 
-/* Marks key (mark = 0xFF) and every node it owns (nodes whose owner points at a marked node, found
+/* Marks key (faceCount = -1) and every node it owns (nodes whose parent points at a marked node, found
  * through the list). node_list_remove_owned frees the marked nodes. */
-void node_list_mark_owned(struct OwnedNode *head, void *key)
+void node_list_mark_owned(struct SpinMesh *head, struct SpinMesh *key)
 {
-    struct OwnedNode *node;
+    struct SpinMesh *node;
 
     for (node = head; node != NULL; node = node->next)
     {
-        if (key == node->owner)
+        if (key == node->parent)
         {
             node_list_mark_owned(head, node);
         }
         else if (key == node)
         {
-            node->mark = 0xFF;
+            node->faceCount = -1;
         }
     }
 }
