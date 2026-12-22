@@ -39,6 +39,7 @@ void pair_state_90_start(struct Room *obj)
     u8 *fb;
     u8 *spr;
     u16 zero;
+    u32 prio;
 
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
@@ -76,11 +77,9 @@ void pair_state_90_start(struct Room *obj)
     obj_set_id(obj->subB, 0x1026);
     a = obj->subA;
     spr = &a->sprite->animSpeed;
-    {
-        u32 prio = 8;
-        *spr = prio;
-        a->animSpeed = prio;
-    }
+    prio = 8;
+    *spr = prio;
+    a->animSpeed = prio;
     set_slot_value(0x157, -1);
 }
 

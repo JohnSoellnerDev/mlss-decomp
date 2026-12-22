@@ -136,6 +136,7 @@ void hero_a_node_step_with_input(struct Actor *body)
     s32 progress_end;
     s32 progress_start;
     s32 timer_action;
+    struct Sprite *spr;
 
     hero = gWorld->slots[HERO_SLOT_A];
     body_a = &hero->body;
@@ -185,11 +186,9 @@ after_zero:
     if (!body_a->flags.motion.done)
         return;
     set_slot_value(0x158, -1);
-    {
-        struct Sprite *spr = body_a->link.heroNode;
-        obj_load_record(spr, 1, -1, NULL, 0);
-        spr->flags.bits.mode = 0;
-    }
+    spr = body_a->link.heroNode;
+    obj_load_record(spr, 1, -1, NULL, 0);
+    spr->flags.bits.mode = 0;
     if (ACTOR_ACTIVE(body_a))
     {
         START_PATH(body_a, 0x78);
@@ -636,6 +635,7 @@ void hero_b_node_input_step_67a8(struct Actor *body)
     s32 progressEnd;
     s32 progressStart;
     s32 timerMode;
+    struct Sprite *rec;
 
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
@@ -681,12 +681,10 @@ void hero_b_node_input_step_67a8(struct Actor *body)
     if (!heroBody->flags.motion.done)
         return;
     set_slot_value(0x156, -1);
-    {
-        struct Sprite *rec = heroBody->link.heroNode;
+    rec = heroBody->link.heroNode;
 
-        obj_load_record(rec, 1, -1, NULL, 0);
-        rec->flags.bits.mode = 0;
-    }
+    obj_load_record(rec, 1, -1, NULL, 0);
+    rec->flags.bits.mode = 0;
     if (ACTOR_ACTIVE(heroBody))
     {
         START_PATH(heroBody, 0x78);

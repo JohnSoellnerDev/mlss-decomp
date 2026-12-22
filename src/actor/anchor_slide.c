@@ -71,12 +71,10 @@ void timer_then_target_from_owner(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        struct ActorPart *ownerPart;
-
         sprite_set_action(obj, 1, 0, 0);
-        obj->targetX = (ownerPart = obj->owner->part)->homeX;
-        obj->targetY = ownerPart->homeY;
-        obj->targetZ = ownerPart->homeZ;
+        obj->targetX = obj->owner->part->homeX;
+        obj->targetY = obj->owner->part->homeY;
+        obj->targetZ = obj->owner->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
@@ -319,17 +317,15 @@ void hover_bob_step(struct Actor *obj)
    sound 0x8B and goes on to link_owner_then_wait. */
 void settle_to_data_target(struct Actor *obj)
 {
-    struct ActorPart *part;
-
     obj->timer += 0x800;
     obj->sprite->rotation = obj->timer;
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj->sprite->rotation = 0x8000;
-        obj->targetX = (part = obj->part)->homeX;
-        obj->targetY = part->homeY;
-        obj->targetZ = part->homeZ + 0x2000;
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        obj->targetZ = obj->part->homeZ + 0x2000;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x500;
         obj->motionStart = 0;

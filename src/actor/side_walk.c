@@ -682,9 +682,7 @@ void obj_start_motion_timer(struct Actor *obj)
     }
     obj->targetZ = obj->baseZ;
     obj->motionSpeed = obj->work.sway.speed;
-    {
-        obj->flags.bits.absTarget = 1;
-    }
+    obj->flags.bits.absTarget = 1;
     obj->motionStart = 0;
     start_motion(obj);
     obj->timer = 10;

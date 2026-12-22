@@ -397,15 +397,11 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
     s32 place = 10;
     s32 digits;
     s32 digit;
-
     // count the digits; place ends at 10^digits
-    if (value > 9)
+    while (place - 1 < value)
     {
-        do
-        {
-            count++;
-            place *= 10;
-        } while (place - 1 < value);
+        count++;
+        place *= 10;
     }
     digits = count;
     while (count != 0)

@@ -335,6 +335,7 @@ void screen_view_update(struct Task *task)
     u32 flag222a;
     u32 flag220;
     u32 flag222b;
+    s32 left;
 
     memcpy(langTiles, gScreenLangTileTable, 0xA);
     screen = (struct PauseMenu *)task->parent;
@@ -404,12 +405,10 @@ void screen_view_update(struct Task *task)
                 flag222a = test_flag(gSaveData->roomFlags, NULL, 0x222);
                 flag220 = test_flag(gSaveData->roomFlags, NULL, 0x220);
                 flag222b = test_flag(gSaveData->roomFlags, NULL, 0x222);
-                {
-                    s32 left = 0x2C;
+                left = 0x2C;
 
-                    screen->cursor->y = left - (u8)flag222a * 8 - (u8)flag220 * 16 +
-                                        screen->gearList * (0x20 - (u8)flag222b * 8);
-                }
+                screen->cursor->y =
+                    left - (u8)flag222a * 8 - (u8)flag220 * 16 + screen->gearList * (0x20 - (u8)flag222b * 8);
                 sprite_update_cd0(screen->cursor);
                 break;
             case PAUSE_PAGE_STATUS:

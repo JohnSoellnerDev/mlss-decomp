@@ -300,7 +300,7 @@ void obj_timer_move_part_target(struct Actor *obj)
  * moves on to obj_timer_move_part_target, returning 0. */
 s32 obj_lookup_part_b_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    register u32 found asm("r4") = lookup_link_slot(obj, partner, kind);
+    u32 found = lookup_link_slot(obj, partner, kind);
 
     if (found != 0)
         return found;

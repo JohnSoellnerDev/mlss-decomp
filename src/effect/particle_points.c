@@ -142,15 +142,14 @@ void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
  */
 void obj_timer_move_to_owner_then_f358(struct Actor *obj)
 {
-    struct ActorPart *victim;
     if (--obj->timer < 0)
     {
         obj_list_push_default(obj);
         obj->handlers[0] = obj_random_slot_link_then_next;
         obj->handlers[2] = link_slot_lookup_clear_11c;
-        obj->targetX = (victim = obj->owner->part)->homeX;
-        obj->targetY = victim->homeY;
-        obj->targetZ = victim->homeZ;
+        obj->targetX = obj->owner->part->homeX;
+        obj->targetY = obj->owner->part->homeY;
+        obj->targetZ = obj->owner->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
@@ -241,7 +240,6 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
  */
 void obj_timer_release_child_start_motion(struct Actor *obj)
 {
-    struct ActorPart *data;
     if (--obj->timer < 0)
     {
         if (obj->child != NULL)
@@ -249,9 +247,9 @@ void obj_timer_release_child_start_motion(struct Actor *obj)
             obj_release(obj->child);
             obj->child = NULL;
         }
-        obj->targetX = (data = obj->part)->homeX;
-        obj->targetY = data->homeY;
-        obj->targetZ = data->homeZ;
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        obj->targetZ = obj->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -1377,33 +1375,23 @@ void fx_tick_move_records(struct EffectTask *fx)
     /* an owner that is its data's own object also moves its children and the data's record list */
     if (owner->part != NULL && &owner->part->body == owner)
     {
-        child = owner->child;
-        if (child != NULL)
+        for (child = owner->child; child != NULL; child = child->child)
         {
-            do
+            if (child->flags.bits.attached)
             {
-                if (child->flags.bits.attached)
-                {
-                    move_record_by_table(child, offsetTrack, sizeTrack);
-                }
-                child = child->child;
-            } while (child != NULL);
+                move_record_by_table(child, offsetTrack, sizeTrack);
+            }
         }
         listHead = owner->part;
         first = listHead->link;
         if (first != NULL)
         {
-            cur = first;
-            if (cur != listHead)
+            for (cur = first; cur != listHead; cur = cur->link)
             {
-                do
+                if (cur->body.sprite != owner->sprite)
                 {
-                    if (cur->body.sprite != owner->sprite)
-                    {
-                        move_record_by_table(&cur->body, offsetTrack, sizeTrack);
-                    }
-                    cur = cur->link;
-                } while (cur != listHead);
+                    move_record_by_table(&cur->body, offsetTrack, sizeTrack);
+                }
             }
         }
     }
@@ -1660,12 +1648,9 @@ void effect_obj_frame(struct EffectTask *task)
         return;
     }
     script += 4;
-    {
-        s16 k = kind;
 
-        mode = k & 0xC0;
-        kind = k & 0x3F;
-    }
+    mode = kind & 0xC0;
+    kind = kind & 0x3F;
     pos[0] = task->x;
     pos[1] = task->y;
     pos[2] = task->z;
@@ -2263,12 +2248,10 @@ void show_frame_pair(u32 index)
 void frame_copy_fade_clear(void)
 {
     s32 palSize;
-    u32 index;
     u16 *bgPal;
     struct TaskNode *scroll;
 
-    index = gWorld->effectState.picture;
-    palSize = picture_palette_size(index);
+    palSize = picture_palette_size(gWorld->effectState.picture);
     bgPal = BG_PALETTE(8);
     MEM_COPY(gWorkBuf->savedPalettes[24], bgPal, palSize);
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
@@ -3017,6 +3000,7 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
     u32 addG;
     u16 *paletteBuf;
     s32 pos[3];
+    struct OamAffineParams *affine;
 
     paletteBuf = OBJ_PALETTE(0);
     oam = gModelCtx->oamCur;
@@ -3085,14 +3069,12 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
             continue;
         if (invD < -0x7FFF)
             continue;
-        {
-            struct OamAffineParams *affine = OAM_AFFINE(affIndex);
+        affine = OAM_AFFINE(affIndex);
 
-            affine->pa = invA;
-            affine->pb = invB;
-            affine->pc = invC;
-            affine->pd = invD;
-        }
+        affine->pa = invA;
+        affine->pb = invB;
+        affine->pc = invC;
+        affine->pd = invD;
 
         e1x = v1->x - v0->x;
         e2x = v2->x - v0->x;
@@ -3750,23 +3732,27 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     u32 pal;
     s32 i;
     struct OamNode *oam;
+    s32 scrollX;
+    s32 px;
+    s32 scrollY;
+    s32 n;
+    u32 dofs;
+    u32 add;
+    u32 fix;
+    u32 *dst;
+    u32 *src;
 
     offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
     bgcnt = ((u16 *)&REG_BUF_BG0CNT)[layer];
-    {
-        s32 scrollX = (&REG_BUF_BG0HOFS)[layer * 2] + 4;
-        s32 px = x + scrollX;
+    scrollX = (&REG_BUF_BG0HOFS)[layer * 2] + 4;
+    px = x + scrollX;
+    /* Rounds toward zero like a division by 8. */
+    if (px < 0)
+        px += 7;
+    col = px >> 3;
+    scrollY = (&REG_BUF_BG0VOFS)[layer * 2] + 4;
 
-        /* Rounds toward zero like a division by 8. */
-        if (px < 0)
-            px += 7;
-        col = px >> 3;
-    }
-    {
-        s32 scrollY = (&REG_BUF_BG0VOFS)[layer * 2] + 4;
-
-        row = (y + scrollY) / 8;
-    }
+    row = (y + scrollY) / 8;
     idx = col & 0x1F;
     if ((bgcnt & 0x4000) && (col & 0x3F) > 0x1F)
         idx += 0x400;
@@ -3786,38 +3772,29 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     }
     /* No slot holds this bank: take the highest free slot (owner byte -1) and blend the bank's
      * palette row into it. */
+    for (i = 15; gObjPaletteOwners[i] != -1; i--)
+        ;
+    gModelCtx->palSlots[i] = 0x1FFF;
+    dofs = i << 5;
+    add = 0x04430443;
+    /* The base is set before fix and the row offset added afterwards. */
+    dst = (u32 *)OBJ_PLTT_BUF;
+    fix = 0x3DEF3DEF;
+    dst = (u32 *)((u8 *)dst + dofs);
+    src = (u32 *)(BG_PLTT_BUF + pal * 0x20);
+    for (n = 0; n < 8; n++)
     {
-        s32 n;
-        u32 dofs;
-        u32 add;
-        u32 fix;
-        u32 *dst;
-        u32 *src;
+        u32 c = *src;
+        int carry = ((((c & add) << 1) + ((c ^ add) & 0x7BDE7BDE)) & 0x84208420) >> 5;
 
-        for (i = 15; gObjPaletteOwners[i] != -1; i--)
-            ;
-        gModelCtx->palSlots[i] = 0x1FFF;
-        dofs = i << 5;
-        add = 0x04430443;
-        /* The base is set before fix and the row offset added afterwards. */
-        dst = (u32 *)OBJ_PLTT_BUF;
-        fix = 0x3DEF3DEF;
-        dst = (u32 *)((u8 *)dst + dofs);
-        src = (u32 *)(BG_PLTT_BUF + pal * 0x20);
-        for (n = 0; n < 8; n++)
-        {
-            u32 c = *src;
-            int carry = ((((c & add) << 1) + ((c ^ add) & 0x7BDE7BDE)) & 0x84208420) >> 5;
-
-            carry = (carry + fix) ^ fix;
-            c += add;
-            *dst = (c - carry) | carry;
-            dst++;
-            src++;
-        }
-        gSys.objPalDirty |= 1 << i;
-        gObjPaletteOwners[i] = pal;
+        carry = (carry + fix) ^ fix;
+        c += add;
+        *dst = (c - carry) | carry;
+        dst++;
+        src++;
     }
+    gSys.objPalDirty |= 1 << i;
+    gObjPaletteOwners[i] = pal;
 found:
     oam = gModelCtx->oamCur;
     oam->attr0 = (y & 0xFF) | 0x4000;
@@ -3862,9 +3839,7 @@ void run_obj_entry(u32 arg)
     if (obj != NULL)
         n = obj->fadeColour;
     display_start_fade(gWorld->fader, 0, n, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
-    {
-        gSys.palMask = -1;
-    }
+    gSys.palMask = -1;
 }
 
 /* Clears BG character VRAM 0x06004000-0x0600CFFF and the tilemap block at 0x0600F000-0x0600FFFF
@@ -3883,9 +3858,7 @@ u8 poll_flag_bd0(void)
     u8 busy = is_state_busy();
     if (busy != 0)
         return 1;
-    {
-        gSys.palMask = busy;
-    }
+    gSys.palMask = busy;
     return 0;
 }
 
@@ -4272,6 +4245,9 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
     s32 pos[3];
     struct SpinMesh *p;
     s32 i;
+    struct MeshFace *face;
+    s32 count;
+    struct OamAffineParams *affine;
 
     if (gLightShadeCtx == NULL)
         return oam;
@@ -4311,99 +4287,94 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             }
         }
 
+        count = mesh->faceCount;
+
+        i = count;
+        face = (struct MeshFace *)&verts[mesh->vertexCount] + count;
+        while (i-- > 0)
         {
-            struct MeshFace *face;
-            s32 count = mesh->faceCount;
+            struct Vec3 *a;
+            struct Vec3 *b;
+            struct Vec3 *c;
+            s32 x;
+            s32 y;
+            s32 bx;
+            s32 by;
+            s32 cx;
+            s32 cy;
+            s32 dx1;
+            s32 dy1;
+            s32 dx2;
+            s32 dy2;
+            s32 area;
+            s32 s;
+            s32 pa;
+            s32 pb;
+            s32 pc;
+            s32 pd;
+            s32 pal;
 
-            i = count;
-            face = (struct MeshFace *)&verts[mesh->vertexCount] + count;
-            while (i-- > 0)
-            {
-                struct Vec3 *a;
-                struct Vec3 *b;
-                struct Vec3 *c;
-                s32 x;
-                s32 y;
-                s32 bx;
-                s32 by;
-                s32 cx;
-                s32 cy;
-                s32 dx1;
-                s32 dy1;
-                s32 dx2;
-                s32 dy2;
-                s32 area;
-                s32 s;
-                s32 pa;
-                s32 pb;
-                s32 pc;
-                s32 pd;
-                s32 pal;
+            face--;
+            a = face->v[0];
+            b = face->v[1];
+            c = face->v[2];
+            x = a->x;
+            y = a->y;
+            bx = b->x;
+            by = b->y;
+            cx = c->x;
+            cy = c->y;
+            dx1 = (bx - x) / 2;
+            dy1 = (by - y) / 2;
+            dx2 = (cx - x) / 2;
+            dy2 = (cy - y) / 2;
+            area = (dy2 * dx1 - dy1 * dx2) / 256 * 32;
+            if (area <= 0)
+                continue;
+            x = (bx + cx) / 2 - face->half * 256;
+            y = (by + cy) / 2 - face->half * 256;
+            x = DIV((x + pos[0] - 0x7800) * 256, pos[2]) + 0x78;
+            y = DIV((y + pos[1] - 0x5000) * 256, pos[2]) + 0x50;
+            if (x < -0x20 || y < -0x20 || x > 0x110 || y > 0xC0)
+                continue;
+            s = face->half * pos[2] / 16;
+            pa = DIV(s * dy2, area);
+            if (pa > 0x7FFF)
+                continue;
+            if (pa < -0x7FFF)
+                continue;
+            pb = DIV(s * -dx2, area);
+            if (pb > 0x7FFF)
+                continue;
+            if (pb < -0x7FFF)
+                continue;
+            pc = DIV(s * -dy1, area);
+            if (pc > 0x7FFF)
+                continue;
+            if (pc < -0x7FFF)
+                continue;
+            pd = DIV(dx1 * s, area);
+            if (pd > 0x7FFF)
+                continue;
+            if (pd < -0x7FFF)
+                continue;
+            affine = OAM_AFFINE(n);
 
-                face--;
-                a = face->v[0];
-                b = face->v[1];
-                c = face->v[2];
-                x = a->x;
-                y = a->y;
-                bx = b->x;
-                by = b->y;
-                cx = c->x;
-                cy = c->y;
-                dx1 = (bx - x) / 2;
-                dy1 = (by - y) / 2;
-                dx2 = (cx - x) / 2;
-                dy2 = (cy - y) / 2;
-                area = (dy2 * dx1 - dy1 * dx2) / 256 * 32;
-                if (area <= 0)
-                    continue;
-                x = (bx + cx) / 2 - face->half * 256;
-                y = (by + cy) / 2 - face->half * 256;
-                x = DIV((x + pos[0] - 0x7800) * 256, pos[2]) + 0x78;
-                y = DIV((y + pos[1] - 0x5000) * 256, pos[2]) + 0x50;
-                if (x < -0x20 || y < -0x20 || x > 0x110 || y > 0xC0)
-                    continue;
-                s = face->half * pos[2] / 16;
-                pa = DIV(s * dy2, area);
-                if (pa > 0x7FFF)
-                    continue;
-                if (pa < -0x7FFF)
-                    continue;
-                pb = DIV(s * -dx2, area);
-                if (pb > 0x7FFF)
-                    continue;
-                if (pb < -0x7FFF)
-                    continue;
-                pc = DIV(s * -dy1, area);
-                if (pc > 0x7FFF)
-                    continue;
-                if (pc < -0x7FFF)
-                    continue;
-                pd = DIV(dx1 * s, area);
-                if (pd > 0x7FFF)
-                    continue;
-                if (pd < -0x7FFF)
-                    continue;
-                {
-                    struct OamAffineParams *affine = OAM_AFFINE(n);
-
-                    affine->pa = pa;
-                    affine->pb = pb;
-                    affine->pc = pc;
-                    affine->pd = pd;
-                }
-                if (mesh->shaded)
-                    pal = light_obj_palette_for_shade(face->palette, mesh_face_shade(face));
-                else
-                    pal = light_obj_palette_for_shade(face->palette, 0);
-                oam->attr0 = (y & 0xFF) | 0x300;
-                oam->attr1 = (x & 0x1FF) | (face->size << 14) | (n << 9);
-                n++;
-                oam->attr2 = (pal << 12) | face->tile;
-                oam->key = (pos[2] + (a->z + b->z + c->z) / 2) >> 8;
-                oam->attr3 = 0;
-                oam = oam->next;
-            }
+            affine->pa = pa;
+            affine->pb = pb;
+            affine->pc = pc;
+            affine->pd = pd;
+            if (mesh->shaded)
+                pal = light_obj_palette_for_shade(face->palette, mesh_face_shade(face));
+            else
+                pal = light_obj_palette_for_shade(face->palette, 0);
+            oam->attr0 = (y & 0xFF) | 0x300;
+            oam->attr1 = (x & 0x1FF) | (face->size << 14) | (n << 9);
+            n++;
+            oam->attr2 = (pal << 12) | face->tile;
+            oam->key = (pos[2] + (a->z + b->z + c->z) / 2) >> 8;
+            oam->attr3 = 0;
+            oam = oam->next;
         }
     }
     return oam;
@@ -4562,14 +4533,11 @@ struct SpinMesh *node_list_remove_owned(struct SpinMesh *head, struct SpinMesh *
         struct SpinMesh *all;
 
         all = head;
-        if (all != NULL)
+        while (all != NULL)
         {
-            do
-            {
-                next = all->next;
-                heap_free(all);
-                all = next;
-            } while (all != NULL);
+            next = all->next;
+            heap_free(all);
+            all = next;
         }
         return NULL;
     }
@@ -4744,11 +4712,9 @@ void clip_edges_to_lines(struct Vec2 *pts, s32 count)
             }
             if (y < 0)
             {
-                err = dx * y;
-                while (err < 0)
+                for (err = dx * y; err < 0; err += dy)
                 {
                     x += step;
-                    err += dy;
                 }
                 y = 0;
             }
@@ -4778,7 +4744,9 @@ void clip_edges_to_lines(struct Vec2 *pts, s32 count)
                 if (old == 0xFF)
                     *p = v;
                 else if (old < v)
+                {
                     p[2] = v;
+                }
                 else
                 {
                     p[2] = old;

@@ -73,6 +73,8 @@ void obj_phase_slide_a(struct SlotGame *game)
     register s32 x asm("r4");
     register s32 y asm("r5");
     u32 flag;
+    struct SlotMarks *marks;
+    struct SlotCursor *a;
 
     spot = game->board->dealer->sprite;
     x = spot->x;
@@ -112,19 +114,15 @@ void obj_phase_slide_a(struct SlotGame *game)
         if (!obj_slide_advance(game->window))
             break;
         obj_release_and_flush(game->window, 0);
-        {
-            struct SlotMarks *marks = game->marks;
+        marks = game->marks;
 
-            obj_update_sprites(marks->row);
-            obj_update_sprites(marks->column);
-        }
+        obj_update_sprites(marks->row);
+        obj_update_sprites(marks->column);
         game->board->flags &= ~SLOT_BOARD_LOCKED;
-        {
-            struct SlotCursor *a = game->mario;
+        a = game->mario;
 
-            a->moves = game->luigi->moves = 0;
-            a->flags &= SLOT_CURSOR_NO_MOVE;
-        }
+        a->moves = game->luigi->moves = 0;
+        a->flags &= SLOT_CURSOR_NO_MOVE;
         game->luigi->flags &= SLOT_CURSOR_NO_MOVE;
         game->mario->flags |= SLOT_CURSOR_NO_SLIDE;
         game->luigi->flags |= SLOT_CURSOR_NO_SLIDE;
@@ -243,6 +241,7 @@ void obj_phase_count_b(struct SlotGame *game)
     s32 text_x;
     s32 text_y;
     u32 text_flags;
+    struct SlotClock *clock;
 
     spot_pos = game->board->dealer->sprite;
     text_x = spot_pos->x;
@@ -309,18 +308,16 @@ void obj_phase_count_b(struct SlotGame *game)
             }
             break;
         }
-        {
-            struct SlotClock *clock = game->clock;
+        clock = game->clock;
 
-            if (++clock->frames > 59)
-            {
-                clock->frames = 0;
-                if (--clock->seconds < 0)
-                    clock->seconds = 0;
-            }
-            if (clock->visible)
-                obj_draw_counter(clock);
+        if (++clock->frames > 59)
+        {
+            clock->frames = 0;
+            if (--clock->seconds < 0)
+                clock->seconds = 0;
         }
+        if (clock->visible)
+            obj_draw_counter(clock);
         if (game->clock->seconds != 0)
             break;
         {

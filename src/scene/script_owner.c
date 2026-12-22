@@ -180,7 +180,6 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 arg)
     u32 mode;
     s32 d;
     s32 w;
-    s32 lim;
     s32 tail;
     s32 len;
     sx16 = x;
@@ -277,13 +276,12 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 arg)
     {
         x = sx16 - ((w << 3) + 8);
     }
-    lim = sx16;
-    if (lim <= 0x17)
+    if (sx16 <= 0x17)
     {
         register u32 side asm("r1") = 0xC0;
         if ((attr & side) == 0xC0)
         {
-            sx16 = lim + 0x30;
+            sx16 = sx16 + 0x30;
         }
         else
         {
@@ -297,12 +295,12 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 arg)
             x = tail;
         }
     }
-    else if (lim > 0xD7)
+    else if (sx16 > 0xD7)
     {
         register u32 side asm("r1") = 0xC0;
         if ((attr & side) == 0x40)
         {
-            sx16 = lim - 0x30;
+            sx16 = sx16 - 0x30;
         }
         else
         {
@@ -491,7 +489,7 @@ void slot_store_object(struct MenuScript *owner, u8 idx)
 u8 record_advance(struct MenuScript *owner, struct ScriptThread *thread)
 {
     struct MenuScriptState *state;
-    register u32 waits asm("r4");
+    u32 waits;
 
     if (thread->pc != thread->end)
         return 0;
@@ -509,12 +507,10 @@ u8 record_advance(struct MenuScript *owner, struct ScriptThread *thread)
         {
             /* start the queued script and empty the queue (waits is 0 here); the raw u16 access
              * to nextFlags keeps the original's register use */
-            u16 nextFlags;
 
             thread->pc = thread->nextPc;
             thread->end = thread->nextEnd;
-            nextFlags = thread->nextFlags;
-            thread->flags = nextFlags;
+            thread->flags = thread->nextFlags;
             thread->caller = thread->nextCaller;
             thread->nextEnd = waits;
             thread->nextPc = waits;
@@ -1103,7 +1099,6 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
     u8 tileW;
     s32 dir;
     s16 shift;
-    s32 limX;
     s32 x2;
     s32 drawW;
 
@@ -1191,11 +1186,10 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
         x = boxX - 0x18;
     else if (x + (width << 3) + 8 < boxX)
         x = boxX - ((width << 3) + 8);
-    limX = boxX;
-    if (limX <= 0x17)
+    if (boxX <= 0x17)
     {
         if ((u16)(attr & 0xC0) == 0xC0)
-            boxX = limX + 0x30;
+            boxX = boxX + 0x30;
         else
             boxX = 0x18;
         x = 0;
@@ -1204,10 +1198,10 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
         if (x < boxX - (width << 1) - 0x18)
             x = boxX - (width << 1) - 0x18;
     }
-    else if (limX > 0xD7)
+    else if (boxX > 0xD7)
     {
         if ((u16)(attr & 0xC0) == 0x40)
-            boxX = limX - 0x30;
+            boxX = boxX - 0x30;
         else
             boxX = 0xD8;
         x = 0xD0 - (width << 3);
@@ -1546,18 +1540,15 @@ u32 cmd_find_record(struct MenuScript *owner, struct ScriptThread *thread, u32 *
         count = 1;
     }
     remaining = count;
-    if (remaining != 0)
+    while (remaining > 0)
     {
-        do
+        if ((slot->flags & SCRIPT_RUNNING) != 0 && slot->caller == key)
         {
-            if ((slot->flags & SCRIPT_RUNNING) != 0 && slot->caller == key)
-            {
-                thread->pc = thread->cmdStart;
-                return 0;
-            }
-            remaining--;
-            slot++;
-        } while (remaining > 0);
+            thread->pc = thread->cmdStart;
+            return 0;
+        }
+        remaining--;
+        slot++;
     }
     return 1;
 }
@@ -1614,18 +1605,15 @@ void owner_release_handles(struct MenuScript *owner)
     s16 remaining = owner->state->handleCount;
     u32 *handle = owner->state->handles;
 
-    if (remaining != 0)
+    while (remaining > 0)
     {
-        do
+        if (*handle != 0)
         {
-            if (*handle != 0)
-            {
-                release_obj_131c((struct Sprite *)(*handle));
-                *handle = 0;
-            }
-            remaining--;
-            handle++;
-        } while (remaining > 0);
+            release_obj_131c((struct Sprite *)(*handle));
+            *handle = 0;
+        }
+        remaining--;
+        handle++;
     }
     owner->state->handleCount = 0;
     owner->state->handlesBusy = 0;

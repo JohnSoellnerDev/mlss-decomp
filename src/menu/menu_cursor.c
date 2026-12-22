@@ -872,9 +872,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
             obj->layers[2].on = 1;
             obj->redraw = mode;
             set_irq_callback(2, NULL);
-            {
-                DmaStop(0);
-            }
+            DmaStop(0);
             obj->slideSpeed = 1;
             obj->slidePhase = 0;
             obj->gearState = 0;

@@ -1441,6 +1441,7 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     u32 zero;
     s32 spriteId;
     u16 soundId;
+    struct MiniDrawTask *task;
 
     task_insert(&game->task, prio, tag);
     game->task.vtable = gClassScene;
@@ -1456,7 +1457,6 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     }
     if (get_flag_bit(0x1F3) != 0)
         game->flags |= SLOT_GAME_WON;
-
     // tiles and palettes of the marks 0x1001, 0x1002, 0x105F, 0x107D, 0x105D, 0x107B and 0x5009
     spriteId = 0x1001;
     lookup_or_alloc_13b4(0, spriteId, -1, 1);
@@ -1487,7 +1487,6 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     game->window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagHudWindow, 0), 1, 2, 0x17, 0xE);
     soundId = 0x93;
     game->window->soundId = soundId;
-
     // backgrounds: tiles at VRAM + 0 (BG2, BG3) and + 0x4000 (BG0), maps at + 0x7000 (BG2),
     // + 0x6800 (BG3) and + 0x7800 (BG0, cleared)
     vram_load_packed(gMinigameResultLabels, (void *)VRAM);
@@ -1514,18 +1513,15 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON |
                       DISPCNT_OBJ_ON;
 
-    {
-        struct MiniDrawTask *task = heap_alloc2(0x24, 0, gHeapTagHudTask, 0);
-        task_insert(&task->task, 8, gHeapTagHudTask);
-        task->task.vtable = gClassTask;
-        task->scrollY = 0;
-        task->scrollX = 0;
-        game->drawTask = task;
-        task->task.parent = &game->task;
-    }
+    task = heap_alloc2(0x24, 0, gHeapTagHudTask, 0);
+    task_insert(&task->task, 8, gHeapTagHudTask);
+    task->task.vtable = gClassTask;
+    task->scrollY = 0;
+    task->scrollX = 0;
+    game->drawTask = task;
+    task->task.parent = &game->task;
     game->state = SLOT_GAME_START;
     game->step = 0;
-
     // the two brothers
     {
         struct MiniObjList *list = game->objs;

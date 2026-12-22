@@ -146,12 +146,10 @@ void obj_slide_step_then_wrap(struct Actor *obj)
     }
     obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->work.line.homeX) * lineDY / lineDX + obj->work.line.homeY;
+    if (++obj->timer > 7)
     {
-        if (++obj->timer > 7)
-        {
-            obj->timer = 0;
-            effect_spawn_at(0xE72, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        }
+        obj->timer = 0;
+        effect_spawn_at(0xE72, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     }
     if (obj->posX < -0x20)
     {
@@ -179,12 +177,10 @@ void obj_drift_fast(struct Actor *obj)
     screen[1] = obj->posY / 0x100;
     screen[2] = obj->posZ / 0x100;
     offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    if (++obj->timer > 0xB)
     {
-        if (++obj->timer > 0xB)
-        {
-            obj->timer = 0;
-            effect_spawn_at(0xE7A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        }
+        obj->timer = 0;
+        effect_spawn_at(0xE7A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     }
     if (screen[0] < -0x20)
     {
@@ -210,12 +206,10 @@ void obj_drift_slow(struct Actor *obj)
     screen[1] = obj->posY / 0x100;
     screen[2] = obj->posZ / 0x100;
     offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    if (++obj->timer > 0xB)
     {
-        if (++obj->timer > 0xB)
-        {
-            obj->timer = 0;
-            effect_spawn_at(0xE7A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        }
+        obj->timer = 0;
+        effect_spawn_at(0xE7A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     }
     if (screen[0] < -0x20)
     {

@@ -232,6 +232,7 @@ u32 apply_slot_reward(u16 id, u16 amount)
     s16 count;
     s16 delta;
     u32 result;
+    s32 diff;
 
     switch (id >> 7)
     {
@@ -261,19 +262,17 @@ u32 apply_slot_reward(u16 id, u16 amount)
         give_reward(id >> 7, id & 0x7F, amount);
         return *addr == count;
     }
+    diff = (count + delta) << 16;
+    count = diff >> 16;
+    if (diff < 0)
     {
-        s32 diff = (count + delta) << 16;
-        count = diff >> 16;
-        if (diff < 0)
-        {
-            *addr = 0;
-            result = 0;
-        done:
-            return result;
-        }
-        *addr = count;
-        return 1;
+        *addr = 0;
+        result = 0;
+    done:
+        return result;
     }
+    *addr = count;
+    return 1;
 }
 
 /* GEAR_EFFECT_MUSHROOM_LUCK: the stache of a bro who wears it is his own value
@@ -503,11 +502,10 @@ s32 z;
 u8 flag;
 {
     struct Actor *obj;
-    s32 i = idx;
-    if (i <= 7)
-        obj = WORLD_SLOT_ACTOR(i);
+    if (idx <= 7)
+        obj = WORLD_SLOT_ACTOR(idx);
     else
-        obj = WORK_SLOT_ACTOR(i);
+        obj = WORK_SLOT_ACTOR(idx);
     obj->targetX = x << 8;
     obj->targetY = y << 8;
     obj->targetZ = z << 8;
@@ -700,12 +698,11 @@ void slot_set_bias(unused0, idx, bias) void *unused0;
 s16 idx;
 u8 bias;
 {
-    s32 slot = idx;
     struct Actor *obj;
-    if (slot <= 7)
-        obj = WORLD_SLOT_ACTOR(slot);
+    if (idx <= 7)
+        obj = WORLD_SLOT_ACTOR(idx);
     else
-        obj = WORK_SLOT_ACTOR(slot);
+        obj = WORK_SLOT_ACTOR(idx);
     obj->ofsZ = bias;
 }
 
@@ -939,16 +936,12 @@ u32 cmd_obj_flags(void *unused0, struct BattleThread *thread, u32 *args)
     switch (subcmd)
     {
     case 0:
-    {
         record_slot_hit(*(gWorld->slots + *args));
         break;
-    }
     case 1:
-    {
         thread->level = *args;
         thread->thread.flags |= BATTLE_SCRIPT_WAIT_LEVEL;
         return 0;
-    }
     }
     return 1;
 }
@@ -1102,13 +1095,12 @@ u32 cmd_obj_chain(struct BattleScript *owner, struct BattleThread *thread, u32 *
     {
     case 0:
     {
-        struct Actor *obj = &gWorld->slots[thread->slot]->body;
+        struct Actor *obj;
 
-        while (obj != NULL)
+        for (obj = &gWorld->slots[thread->slot]->body; obj != NULL; obj = obj->next)
         {
             if (obj->state != NULL)
                 break;
-            obj = obj->next;
         }
         if (obj == NULL)
             return 1;
@@ -1116,14 +1108,12 @@ u32 cmd_obj_chain(struct BattleScript *owner, struct BattleThread *thread, u32 *
         break;
     }
     case 1:
-    {
         if (gWorld->slots[thread->slot]->body.state != NULL)
         {
             thread->thread.pc = thread->thread.cmdStart;
             break;
         }
         return 1;
-    }
     }
     return 0;
 }
@@ -1298,11 +1288,9 @@ u32 cmd_flag_op(struct BattleScript *obj, struct ScriptThread *thread, u32 *p)
     switch ((s32)*p++)
     {
     case 0:
-    {
         if (gWorld->paused == 0)
             gWorld->pendingFlags |= p[0];
         break;
-    }
     case 1:
         if ((obj->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] & p[0]) == 0)
         {

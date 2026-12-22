@@ -90,14 +90,9 @@ void owner_release(struct Task *owner, u32 mode)
     {
         release_timer_tiles();
         set_irq_callback(2, gWorld->frameHook);
-        obj = gWorld->layers;
-        if (obj != NULL)
+        for (obj = gWorld->layers; obj != NULL; obj = obj->next)
         {
-            do
-            {
-                obj_release(obj);
-                obj = obj->next;
-            } while (obj != NULL);
+            obj_release(obj);
         }
         if (gWorld->cur != NULL)
             free_task_state(gWorld->cur, 3);

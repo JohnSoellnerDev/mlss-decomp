@@ -55,7 +55,6 @@ s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
     u8 width;
     s32 side;
     s16 shift;
-    s32 tailPos;
     s32 wrapX;
     s32 span;
     s32 left;
@@ -189,11 +188,10 @@ s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
         boxX = tailX - 0x18;
     else if (boxX + (tiles << 3) + 8 < tailX)
         boxX = tailX - ((tiles << 3) + 8);
-    tailPos = tailX;
-    if (tailPos <= 0x17)
+    if (tailX <= 0x17)
     {
         if ((u16)(flags & 0xC0) == 0xC0)
-            tailX = tailPos + 0x30;
+            tailX = tailX + 0x30;
         else
             tailX = 0x18;
         boxX = 0;
@@ -202,10 +200,10 @@ s8 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
         if (boxX < tailX - (tiles << 1) - 0x18)
             boxX = tailX - (tiles << 1) - 0x18;
     }
-    else if (tailPos > 0xD7)
+    else if (tailX > 0xD7)
     {
         if ((u16)(flags & 0xC0) == 0x40)
-            tailX = tailPos - 0x30;
+            tailX = tailX - 0x30;
         else
             tailX = 0xC8;
         boxX = 0xD0 - (tiles << 3);
@@ -934,27 +932,22 @@ void start_effect(struct FieldScript *script, u32 pc)
 
     gEffectState->keysSet = 0;
     gEffectState->keysThread = 0;
-    {
-        gEffectState->keys[2] = 0;
-        gEffectState->keys[1] = 0;
-        gEffectState->keys[0] = 0;
-        gEffectState->watchDelay = 16;
-    }
+    gEffectState->keys[2] = 0;
+    gEffectState->keys[1] = 0;
+    gEffectState->keys[0] = 0;
+    gEffectState->watchDelay = 16;
     ((void (*)(struct Room *))apply_key_filter)(SCRIPT_ROOM(script->base)); /* called without its key mask */
     room = SCRIPT_ROOM(script->base);
     left = room->entryCount;
     entry = room->entries;
-    if (left != 0)
+    while (left > 0)
     {
-        do
-        {
-            struct FieldObj *obj = *entry;
+        struct FieldObj *obj = *entry;
 
-            reset_obj_params_b(script->base->ctx, &(*entry)->ai.thread, (*entry)->defWord0, 0, SCRIPT_RUNNING,
-                               0xFF);
-            entry++;
-            left--;
-        } while (left > 0);
+        reset_obj_params_b(script->base->ctx, &(*entry)->ai.thread, (*entry)->defWord0, 0, SCRIPT_RUNNING,
+                           0xFF);
+        entry++;
+        left--;
     }
     vtbl = script->base->task.vtable;
     vtbl->run((u8 *)script->base + vtbl->thisOffset);
@@ -1065,11 +1058,9 @@ void reset_effect_state(struct FieldScript *script)
     cpu_set((void *)&zero, gSaveData->roomVars8, CPU_SET_SRC_FIXED | 0x20 / 2);
     gEffectState->eventsOverlap = 0;
     gEffectState->brosMarked = 0;
-    {
-        gEffectState->heldMask = 0;
-        gEffectState->watchMask = 0;
-        gEffectState->watchDelay = 0;
-    }
+    gEffectState->heldMask = 0;
+    gEffectState->watchMask = 0;
+    gEffectState->watchDelay = 0;
     gEffectState->unk55B_5 = 0;
     gEffectState->shakeMode = SHAKE_OFF;
 }
@@ -1477,18 +1468,16 @@ void step_status_1f8(struct FieldScript *script)
 /* Destructor of the script task that runs the side thread; flags as for teardown_effect_task */
 void task_slot_release(struct FieldScript *script, u32 flags)
 {
-    struct Task *task = &script->base->task;
-
-    task->vtable = &gTaskDescA;
+    script->base->task.vtable = &gTaskDescA;
     if (flags == 0)
     {
         struct TaskDesc vtblCopy = gTaskDescA;
         u8 *copy;
         u8 *taskStart;
 
-        task->vtable = &vtblCopy;
+        script->base->task.vtable = &vtblCopy;
         copy = (u8 *)&vtblCopy;
-        taskStart = (u8 *)task - 4;
+        taskStart = (u8 *)&script->base->task - 4;
         *(u16 *)(copy + 8) = (u8 *)script - taskStart + gTaskDescA.thisOffset;
     }
     if (flags & 2)
@@ -2418,15 +2407,14 @@ s8 probe_object_entry(struct ScriptTask *owner, struct FieldObj *ent, struct Scr
 s8 place_object_track(struct ScriptTask *owner, struct FieldObj *entity, void *unused2, s32 *block)
 {
     struct FieldObj *entry = *(SCRIPT_ROOM(owner)->entries + block[0]);
+    struct Room *room;
     obj_set_or_add_pos(entity, entry->posX, entry->posY, entry->posZ + entry->zOffset, 1, 0);
+    room = SCRIPT_ROOM(owner);
+    if (room->cameraFollows)
     {
-        struct Room *room = SCRIPT_ROOM(owner);
-        if (room->cameraFollows)
-        {
-            u32 field = room->cameraTarget;
-            if (field == entity->index)
-                camera_track_entity(room, field, 0);
-        }
+        u32 field = room->cameraTarget;
+        if (field == entity->index)
+            camera_track_entity(room, field, 0);
     }
     return 0;
 }

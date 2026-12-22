@@ -144,10 +144,8 @@ void slot_wait_then_resume(struct Actor *hero)
     sprite_set_action(hero, 6, -1, 0);
     hero->sprite->flags.bits.mode = 1;
     hero->touchFlags.bits.contact = CONTACT_JUMP;
-    {
-        hero->state = gWorld->savedState[~hero->part->id];
-        gWorld->savedState[~hero->part->id] = NULL;
-    }
+    hero->state = gWorld->savedState[~hero->part->id];
+    gWorld->savedState[~hero->part->id] = NULL;
 }
 
 /*
@@ -159,6 +157,7 @@ void slot_wait_then_resume(struct Actor *hero)
  */
 s32 setup_slot_by_flags(struct Actor *hero)
 {
+    u32 *dest;
     if (gWorld->brosFlags.bits.carrying)
     {
         if ((hero->part->status & STATUS_HEAVY) != 0)
@@ -173,12 +172,8 @@ s32 setup_slot_by_flags(struct Actor *hero)
         return list_slot_start(hero);
     hero->touchFlags.bits.hitOnce = 0;
     hero->touchFlags.bits.skipHurt = 0;
-    {
-        u32 *dest;
-
-        dest = &hero->part->damageScale;
-        hero->part->damageScale = gParty->bros[~hero->part->id].hammerScale;
-    }
+    dest = &hero->part->damageScale;
+    hero->part->damageScale = gParty->bros[~hero->part->id].hammerScale;
     hero->state = dispatch_slot_spawn_ext;
     hero->handler68 = end_action;
     return 1;

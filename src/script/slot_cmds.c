@@ -883,13 +883,11 @@ u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thr
         value = gWorld->round;
         break;
     case SOURCE_ACTIVE_ID:
-    {
         if (gWorld->active->id >= 0)
             value = gWorld->active->id;
         else
             value = 5 - gWorld->active->id;
-    }
-    break;
+        break;
     case SOURCE_ACTIVE_ATTACK:
         if (gWorld->active->id < 0)
             value = gWorld->active->attackFlags.bits.attack;
@@ -1930,7 +1928,6 @@ u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void 
     u8 colsByte;
     s32 side;
     s16 nudge;
-    s32 lim;
     s32 alt;
     s32 boxW;
     s32 drawX;
@@ -2018,11 +2015,10 @@ u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void 
         left = boxX - 0x18;
     else if (left + (cols << 3) + 8 < boxX)
         left = boxX - ((cols << 3) + 8);
-    lim = boxX;
-    if (lim <= 0x17)
+    if (boxX <= 0x17)
     {
         if ((u16)(flags & 0xC0) == 0xC0)
-            boxX = lim + 0x30;
+            boxX = boxX + 0x30;
         else
             boxX = 0x18;
         left = 0;
@@ -2031,10 +2027,10 @@ u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void 
         if (left < boxX - (cols << 1) - 0x18)
             left = boxX - (cols << 1) - 0x18;
     }
-    else if (lim > 0xD7)
+    else if (boxX > 0xD7)
     {
         if ((u16)(flags & 0xC0) == 0x40)
-            boxX = lim - 0x30;
+            boxX = boxX - 0x30;
         else
             boxX = 0xD8;
         left = 0xD0 - (cols << 3);
@@ -2153,13 +2149,12 @@ void slot_reload_record(unused0, idx, record) void *unused0;
 s16 idx;
 u16 record;
 {
-    s32 slot = idx;
     struct Actor *obj;
     struct Sprite *sprite;
-    if (slot <= 7)
-        obj = WORLD_SLOT_ACTOR(slot);
+    if (idx <= 7)
+        obj = WORLD_SLOT_ACTOR(idx);
     else
-        obj = WORK_SLOT_ACTOR(slot);
+        obj = WORK_SLOT_ACTOR(idx);
     sprite = obj->sprite;
     if (sprite != NULL)
     {

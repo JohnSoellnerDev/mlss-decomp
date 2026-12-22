@@ -359,17 +359,16 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
     s32 top;
     s32 z;
     s16 best;
+    u32 byBros;
 
     if (!obj->active)
         return;
     if (obj->disabled)
         return;
-    {
-        u32 byBros = obj->stoppedByBros;
+    byBros = obj->stoppedByBros;
 
-        if (!(byBros | obj->stoppedByObjs))
-            return;
-    }
+    if (!(byBros | obj->stoppedByObjs))
+        return;
     left = obj->posX - (obj->boxWidth >> 1);
     top = obj->posY;
     z = obj->posZ;

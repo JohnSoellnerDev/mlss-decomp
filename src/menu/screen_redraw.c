@@ -634,7 +634,6 @@ void menu_transition_step(struct PauseMenu *obj)
         }
         break;
     case PAUSE_PAGE_MAP:
-    {
         obj->layers[2].x = 0;
         obj->layers[2].pos = 0;
         obj->layers[1].x = 0;
@@ -655,7 +654,6 @@ void menu_transition_step(struct PauseMenu *obj)
         }
         obj->transActive = 0;
         break;
-    }
     }
 
     if (test_flag(gSaveData->roomFlags, NULL, 0x226))

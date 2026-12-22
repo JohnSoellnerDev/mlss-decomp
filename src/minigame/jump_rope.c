@@ -583,6 +583,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
 {
     struct KeyRecord *input = &gSys.keys[0];
     s32 c; /* the character or text code, then a code's byte argument */
+    u32 code;
 
     while (1)
     {
@@ -600,166 +601,160 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 win->wait = 0;
                 win->state = DIALOG_FAST;
             }
+            c = text_print_char(&win->printer);
+            if (c == 0)
             {
-                u32 code;
-
-                c = text_print_char(&win->printer);
-                if (c == 0)
+                obj_release_slots(win->cursor);
+                win->state = DIALOG_DONE;
+                continue;
+            }
+            code = ((c & DLG_CODE_MASK) == DLG_CODE) ? (c & 0x1F) : DLG_CHAR;
+            switch (code)
+            {
+            case DLG_CHAR:
+                if (win->state == DIALOG_FAST)
                 {
-                    obj_release_slots(win->cursor);
-                    win->state = DIALOG_DONE;
                     continue;
                 }
-                code = ((c & DLG_CODE_MASK) == DLG_CODE) ? (c & 0x1F) : DLG_CHAR;
-                switch (code)
+                if (input->pressed & A_BUTTON)
                 {
-                case DLG_CHAR:
-                    if (win->state == DIALOG_FAST)
-                    {
-                        continue;
-                    }
-                    if (input->pressed & A_BUTTON)
-                    {
-                        win->state = DIALOG_FAST;
-                    }
-                    if (win->soundOn == 0)
-                    {
-                        set_slot_value(win->soundId, -1);
-                        win->soundOn = 1;
-                    }
-                    win->wait = 1;
-                    return DIALOG_BUSY;
-                case DLG_PAGE:
-                    obj_release_slots(win->cursor);
-                    ((void (*)(void *))(win->code + (frame_9slice_tiles_routine - frame_9slice_tiles)))(
-                        &win->frame);
-                    win->printer.x = 0xC;
-                    win->printer.y = 0x14;
-                    win->wait = 0;
-                    win->returnText = NULL;
-                    win->choiceCount = 0;
-                    win->choice = win->startChoice;
-                    win->printer.text++;
-                    win->state = DIALOG_PRINTING;
-                    return DIALOG_BUSY;
-                case DLG_FAST:
                     win->state = DIALOG_FAST;
-                    continue;
-                case DLG_CHOICE:
-                    win->choicePos[win->choiceCount][0] = win->frame.x + win->printer.x + 0xB;
-                    win->choicePos[win->choiceCount][1] = win->frame.y + win->printer.y - 7;
-                    if (win->choiceCount == 0 && win->soundOn != 0)
-                    {
-                        sound_stop_song(win->soundId);
-                        win->soundOn = 0;
-                    }
-                    if (win->choiceCount == win->startChoice)
-                    {
-                        obj_load_record(win->cursor, 0, -1, NULL, 0);
-                        sprite_update_cd0(win->cursor);
-                        win->cursor->x = win->choicePos[win->choiceCount][0];
-                        win->cursor->y = win->choicePos[win->choiceCount][1];
-                    }
-                    win->choiceCount++;
-                    continue;
-                case DLG_END:
-                    if (win->soundOn != 0)
-                    {
-                        sound_stop_song(win->soundId);
-                        win->soundOn = 0;
-                    }
-                    if (win->returnText == NULL)
-                    {
-                        obj_release_slots(win->cursor);
-                        win->state = DIALOG_DONE;
-                        return DIALOG_BUSY;
-                    }
-                    win->printer.text = win->returnText;
-                    win->returnText = NULL;
-                    continue;
-                case DLG_ALIGN:
-                {
-                    struct TextPrinter run;
-                    s32 x;
-                    s32 width;
-
-                    c = *win->printer.text;
-                    win->printer.text++;
-                    memcpy(&run, &win->printer, sizeof(run));
-                    width = layout_text_run(run, 0) & 0xFFFF;
-                    x = 0;
-                    switch (c)
-                    {
-                    case 0:
-                        x = 9;
-                        break;
-                    case 1:
-                        x = ((((win->frame.height - 1) << 19) >> 16) - width + 0xA) >> 1;
-                        break;
-                    case 2:
-                        x = (((win->frame.height - 1) << 16) >> 13) - width - 4;
-                        break;
-                    }
-                    text_set_string(&win->printer, 0, x, win->printer.text);
-                    continue;
                 }
-                case DLG_WAIT:
-                    win->wait = *win->printer.text;
-                    win->printer.text++;
-                    if (win->soundOn != 0)
-                    {
-                        sound_stop_song(win->soundId);
-                        win->soundOn = 0;
-                    }
-                    continue;
-                case DLG_BRANCH:
+                if (win->soundOn == 0)
                 {
-                    c = *win->printer.text;
-
-                    win->printer.text++;
-                    win->returnText = win->printer.text;
-                    if (c != 0)
-                    {
-                        win->printer.text = gDialogJumpTargetFlagNonzero;
-                    }
-                    else
-                    {
-                        win->printer.text = gDialogJumpTargetFlagZero;
-                    }
-                    continue;
+                    set_slot_value(win->soundId, -1);
+                    win->soundOn = 1;
                 }
-                case DLG_STOP:
-                    if (win->choiceCount != 0)
-                    {
-                        win->state = DIALOG_CHOOSE;
-                        win->printer.text++;
-                        return DIALOG_BUSY;
-                    }
-                    if (win->soundOn != 0)
-                    {
-                        sound_stop_song(win->soundId);
-                        win->soundOn = 0;
-                    }
-                    if (*win->printer.text == 1)
-                    {
-                        obj_load_record(win->cursor, 6, -1, NULL, 0);
-                    }
-                    else
-                    {
-                        obj_load_record(win->cursor, 1, -1, NULL, 0);
-                    }
+                win->wait = 1;
+                return DIALOG_BUSY;
+            case DLG_PAGE:
+                obj_release_slots(win->cursor);
+                ((void (*)(void *))(win->code + (frame_9slice_tiles_routine - frame_9slice_tiles)))(
+                    &win->frame);
+                win->printer.x = 0xC;
+                win->printer.y = 0x14;
+                win->wait = 0;
+                win->returnText = NULL;
+                win->choiceCount = 0;
+                win->choice = win->startChoice;
+                win->printer.text++;
+                win->state = DIALOG_PRINTING;
+                return DIALOG_BUSY;
+            case DLG_FAST:
+                win->state = DIALOG_FAST;
+                continue;
+            case DLG_CHOICE:
+                win->choicePos[win->choiceCount][0] = win->frame.x + win->printer.x + 0xB;
+                win->choicePos[win->choiceCount][1] = win->frame.y + win->printer.y - 7;
+                if (win->choiceCount == 0 && win->soundOn != 0)
+                {
+                    sound_stop_song(win->soundId);
+                    win->soundOn = 0;
+                }
+                if (win->choiceCount == win->startChoice)
+                {
+                    obj_load_record(win->cursor, 0, -1, NULL, 0);
                     sprite_update_cd0(win->cursor);
-                    // the arrow goes in the window's bottom right corner
-                    win->cursor->x = win->frame.x + (win->frame.width << 3) - 8;
-                    win->cursor->y = win->frame.y + (win->frame.height << 3) - 8;
-                    win->state = DIALOG_WAIT_KEY;
-                    win->printer.text++;
-                    return DIALOG_BUSY;
-                default:
+                    win->cursor->x = win->choicePos[win->choiceCount][0];
+                    win->cursor->y = win->choicePos[win->choiceCount][1];
+                }
+                win->choiceCount++;
+                continue;
+            case DLG_END:
+                if (win->soundOn != 0)
+                {
+                    sound_stop_song(win->soundId);
+                    win->soundOn = 0;
+                }
+                if (win->returnText == NULL)
+                {
                     obj_release_slots(win->cursor);
                     win->state = DIALOG_DONE;
                     return DIALOG_BUSY;
                 }
+                win->printer.text = win->returnText;
+                win->returnText = NULL;
+                continue;
+            case DLG_ALIGN:
+            {
+                struct TextPrinter run;
+                s32 x;
+                s32 width;
+
+                c = *win->printer.text;
+                win->printer.text++;
+                memcpy(&run, &win->printer, sizeof(run));
+                width = layout_text_run(run, 0) & 0xFFFF;
+                x = 0;
+                switch (c)
+                {
+                case 0:
+                    x = 9;
+                    break;
+                case 1:
+                    x = ((((win->frame.height - 1) << 19) >> 16) - width + 0xA) >> 1;
+                    break;
+                case 2:
+                    x = (((win->frame.height - 1) << 16) >> 13) - width - 4;
+                    break;
+                }
+                text_set_string(&win->printer, 0, x, win->printer.text);
+                continue;
+            }
+            case DLG_WAIT:
+                win->wait = *win->printer.text;
+                win->printer.text++;
+                if (win->soundOn != 0)
+                {
+                    sound_stop_song(win->soundId);
+                    win->soundOn = 0;
+                }
+                continue;
+            case DLG_BRANCH:
+                c = *win->printer.text;
+
+                win->printer.text++;
+                win->returnText = win->printer.text;
+                if (c != 0)
+                {
+                    win->printer.text = gDialogJumpTargetFlagNonzero;
+                }
+                else
+                {
+                    win->printer.text = gDialogJumpTargetFlagZero;
+                }
+                continue;
+            case DLG_STOP:
+                if (win->choiceCount != 0)
+                {
+                    win->state = DIALOG_CHOOSE;
+                    win->printer.text++;
+                    return DIALOG_BUSY;
+                }
+                if (win->soundOn != 0)
+                {
+                    sound_stop_song(win->soundId);
+                    win->soundOn = 0;
+                }
+                if (*win->printer.text == 1)
+                {
+                    obj_load_record(win->cursor, 6, -1, NULL, 0);
+                }
+                else
+                {
+                    obj_load_record(win->cursor, 1, -1, NULL, 0);
+                }
+                sprite_update_cd0(win->cursor);
+                // the arrow goes in the window's bottom right corner
+                win->cursor->x = win->frame.x + (win->frame.width << 3) - 8;
+                win->cursor->y = win->frame.y + (win->frame.height << 3) - 8;
+                win->state = DIALOG_WAIT_KEY;
+                win->printer.text++;
+                return DIALOG_BUSY;
+            default:
+                obj_release_slots(win->cursor);
+                win->state = DIALOG_DONE;
+                return DIALOG_BUSY;
             }
             break;
         case DIALOG_WAIT_KEY:
@@ -1612,9 +1607,6 @@ void obj_end_sequence(struct RopeJump *obj, u32 flags)
 // turner B's sprite word 0x14 at twice turner A's and moves the scroll tween's shadow.
 void obj_state_machine(struct RopeJump *obj)
 {
-    u32 palMaskOffset;
-
-    palMaskOffset = 0x884; // gSys: mask of the palettes to reload
     switch (obj->phase)
     {
     case ROPE_JUMP_PHASE_START:
@@ -1647,8 +1639,8 @@ void obj_state_machine(struct RopeJump *obj)
     case ROPE_JUMP_PHASE_EXIT:
         palette_fill(0);
         slot_reset(0);
-        REG_BUF_BLDCNT = 0; // BLDCNT
-        REG_BUF_BLDY = 0; // BLDY
+        REG_BUF_BLDCNT = 0;
+        REG_BUF_BLDY = 0;
         if (obj != NULL)
             task_delete(&obj->task);
         return;
@@ -1876,10 +1868,7 @@ void obj_panel_sequence(struct RopeJump *obj)
         obj->flags &= ~1;
         if (obj->flags & 0x40)
         {
-            struct MiniObjList *list;
-
-            list = obj->objs;
-            list_insert(list,
+            list_insert(obj->objs,
                         panel_sprite_init(heap_alloc2(0x6C, 1, gHeapTagPanelSprite, 0), busy,
                                           obj->brothers[0]->base.pos.x, obj->brothers[0]->base.pos.y - 0x2000,
                                           obj->brothers[0]->base.pos.z));
@@ -3215,17 +3204,15 @@ struct PlayerPair *create_obj_group_main(struct PlayerPair *group, struct MiniOb
     triple_set(&group->lineEnd, 0, 0, 0);
     group->score = 0;
     group->catchable = 0;
-    {
-        group->turnSpeed = 0x10;
-        group->parts[0] = grid_ebc8_init(heap_alloc2(0x80, 0, gHeapTagGridObjA, 0), 0, -18, 0);
-        list_insert(objList, &group->parts[0]->base);
-        group->parts[1] = grid_ebc8_init(heap_alloc2(0x80, 0, gHeapTagGridObjB, 0), 1, 18, 1);
-        list_insert(objList, &group->parts[1]->base);
-        group->middle = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagGridObjC, 0), 2);
-        list_insert(objList, group->middle);
-        obj_create_sprite_10(group->middle, 4, 0x5006, 0, 0, 2);
-        group->middle->sprite->flags.bits.hold = 1;
-    }
+    group->turnSpeed = 0x10;
+    group->parts[0] = grid_ebc8_init(heap_alloc2(0x80, 0, gHeapTagGridObjA, 0), 0, -18, 0);
+    list_insert(objList, &group->parts[0]->base);
+    group->parts[1] = grid_ebc8_init(heap_alloc2(0x80, 0, gHeapTagGridObjB, 0), 1, 18, 1);
+    list_insert(objList, &group->parts[1]->base);
+    group->middle = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagGridObjC, 0), 2);
+    list_insert(objList, group->middle);
+    obj_create_sprite_10(group->middle, 4, 0x5006, 0, 0, 2);
+    group->middle->sprite->flags.bits.hold = 1;
     obj_create_sprite_10(&group->parts[0]->base, 4, 0x5006, 0, 1, 2);
     group->parts[0]->base.sprite->flags.bits.hold = 1;
     do
@@ -4425,9 +4412,7 @@ void child_states_obj_run_state(struct RingGame *screen)
     switch (screen->stage)
     {
     case RING_GAME_START:
-    {
         gSys.palMask = -1; /* reload every palette */
-    }
         set_slot_target(0, 3, -1);
         screen->stage = RING_GAME_FADE_IN;
     case RING_GAME_FADE_IN:
@@ -4462,10 +4447,8 @@ void child_states_obj_run_state(struct RingGame *screen)
         palette_fill(0);
         slot_reset(0);
         write_var(0x1CE1, screen->record);
-        {
-            REG_BUF_BLDCNT = 0;
-            REG_BUF_BLDY = 0;
-        }
+        REG_BUF_BLDCNT = 0;
+        REG_BUF_BLDY = 0;
         if (screen != NULL)
         {
             task_delete(&screen->task);
@@ -4797,6 +4780,8 @@ void obj_run_substates(struct RingGame *obj)
     struct PlayerPair *pair;
     u32 done;
     u16 low;
+    s32 cur;
+    s32 max;
 
     switch (obj->step)
     {
@@ -4848,14 +4833,12 @@ void obj_run_substates(struct RingGame *obj)
         break;
     case 5:
         obj->turn = (obj->turn + obj->pair->turnSpeed) & 0xFFFF;
-        {
-            s32 cur = obj->timeBar->elapsed;
-            s32 max = obj->timeBar->limit;
+        cur = obj->timeBar->elapsed;
+        max = obj->timeBar->limit;
 
-            done = 0;
-            if (cur >= max)
-                done = 1;
-        }
+        done = 0;
+        if (cur >= max)
+            done = 1;
         if (done)
         {
             obj->pair->mode = PAIR_ENDING;
@@ -5351,15 +5334,14 @@ void obj_destroy_ebb8(struct MiniObj *obj, u32 flags)
 void obj_clear_flags_6c(struct PlayerPair *pair)
 {
     s32 mask;
+    u16 *flags;
 
     pair->turnSpeed = 0x10;
     pair->catchable = 0;
-    {
-        u16 *flags = &pair->parts[0]->flags;
+    flags = &pair->parts[0]->flags;
 
-        mask = ~(PART_HIT | PART_LOADED);
-        *flags = mask & *flags;
-    }
+    mask = ~(PART_HIT | PART_LOADED);
+    *flags = mask & *flags;
     pair->parts[1]->flags = mask & pair->parts[1]->flags;
 }
 

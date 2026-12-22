@@ -343,9 +343,8 @@ extern u32 gEffectChildInit[];
 u32 classify_tile_code(void *obj, u16 tile, s32 row)
 {
     struct RowClass result;
-    u16 code = tile;
 
-    switch (code & TILE_NUM_MASK)
+    switch (tile & TILE_NUM_MASK)
     {
     case 0xA5 ... 0xA6:
     case 0xC0 ... 0xC4:
@@ -354,21 +353,21 @@ u32 classify_tile_code(void *obj, u16 tile, s32 row)
         return *(u32 *)&result;
     case 0xCF:
     case 0xF0:
-        if (code & TILE_HFLIP)
+        if (tile & TILE_HFLIP)
             result.kind = SURFACE_SLOPE_FLIPPED;
         else
             result.kind = SURFACE_SLOPE;
         result.row = row;
         return *(u32 *)&result;
     case 0xF1:
-        if (code & TILE_HFLIP)
+        if (tile & TILE_HFLIP)
             result.kind = SURFACE_SLOPE2_A_FLIPPED;
         else
             result.kind = SURFACE_SLOPE2_A;
         result.row = row;
         return *(u32 *)&result;
     case 0xF2:
-        if (code & TILE_HFLIP)
+        if (tile & TILE_HFLIP)
             result.kind = SURFACE_SLOPE2_B_FLIPPED;
         else
             result.kind = SURFACE_SLOPE2_B;
@@ -834,12 +833,9 @@ void init_bg_gfx(struct EffectWorld *scene)
     }
     CpuFastCopy(gScenePaletteA, BG_PALETTE(0), 0x200);
     BG_PALETTE(0)[0] = 0x190; /* backdrop colour */
-    {
-        /* the BG1CNT and BG3CNT shadows */
-
-        REG_BUF_BG1CNT = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);
-        REG_BUF_BG3CNT = BGCNT_SCREENBASE(29) | BGCNT_PRIORITY(2);
-    }
+    /* the BG1CNT and BG3CNT shadows */
+    REG_BUF_BG1CNT = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);
+    REG_BUF_BG3CNT = BGCNT_SCREENBASE(29) | BGCNT_PRIORITY(2);
     REG_BUF_DISPCNT |= DISPCNT_BG1_ON | DISPCNT_BG3_ON;
     gSys.bgPalDirty |= 0x7FFF;
 }
@@ -1249,8 +1245,7 @@ struct DropBanner *effect_init_sprites(struct DropBanner *banner)
     banner->unk28 = 0;
     banner->timer = 300;
     banner->state = 0;
-    i = 0;
-    do
+    for (i = 0; i <= 0; i++)
     {
         sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
         banner->parts[i].sprite = sprite;
@@ -1284,8 +1279,7 @@ struct DropBanner *effect_init_sprites(struct DropBanner *banner)
         banner->parts[i].speedY = 0;
         banner->parts[i].sprite->x = (banner->parts[i].x + banner->parts[i].ofsX) >> 8;
         banner->parts[i].sprite->y = (banner->parts[i].y + banner->parts[i].ofsY) >> 8;
-        i++;
-    } while (i <= 0);
+    }
     return banner;
 }
 
@@ -1558,12 +1552,12 @@ struct DropBanner *effect_init_sprites_b(struct DropBanner *banner)
     banner->unk28 = 0;
     banner->timer = 300;
     banner->state = 0;
-    i = 0;
-    do
+    for (i = 0; i <= 0; i++)
     {
         sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
         banner->parts[i].sprite = sprite;
-        switch (gSys.lang) // language
+        // language
+        switch (gSys.lang)
         {
         case 0:
             obj_load_record(banner->parts[i].sprite, i * 6 + 0x4B, -1, NULL, 0);
@@ -1593,8 +1587,7 @@ struct DropBanner *effect_init_sprites_b(struct DropBanner *banner)
         banner->parts[i].speedY = 0;
         banner->parts[i].sprite->x = (banner->parts[i].x + banner->parts[i].ofsX) >> 8;
         banner->parts[i].sprite->y = (banner->parts[i].y + banner->parts[i].ofsY) >> 8;
-        i++;
-    } while (i <= 0);
+    }
     return banner;
 }
 

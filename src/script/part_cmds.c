@@ -269,18 +269,15 @@ u32 cmd_find_part_copy(struct BattleScript *script, struct ScriptThread *thread,
         count = 1;
     }
     remaining = count;
-    if (remaining != 0)
+    while (remaining > 0)
     {
-        do
+        if ((node->thread.flags & SCRIPT_RUNNING) != 0 && node->thread.caller == caller)
         {
-            if ((node->thread.flags & SCRIPT_RUNNING) != 0 && node->thread.caller == caller)
-            {
-                thread->pc = thread->cmdStart;
-                return 0;
-            }
-            remaining--;
-            node++;
-        } while (remaining > 0);
+            thread->pc = thread->cmdStart;
+            return 0;
+        }
+        remaining--;
+        node++;
     }
     return 1;
 }

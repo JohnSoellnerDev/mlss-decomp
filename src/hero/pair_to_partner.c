@@ -191,6 +191,7 @@ void hero_b_step_reach_13a4(struct Actor *body)
     s32 rate;
     s32 lead4;
     s32 window_lo2;
+    s32 timing_mode;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
@@ -267,16 +268,14 @@ void hero_b_step_reach_13a4(struct Actor *body)
                 }
             }
         }
-        {
-            s32 timing_mode = TIMING_RESULT(body_b);
+        timing_mode = TIMING_RESULT(body_b);
 
-            if (timing_mode != TIMING_PENDING && step_in_window(body_b, window_lo2, step_end) &&
-                timing_mode > TIMING_MISSED)
-            {
-                SET_TIMING_RESULT(body_b, TIMING_PENDING);
-                enter_state(body, hero_a_start_anim_2032);
-                return;
-            }
+        if (timing_mode != TIMING_PENDING && step_in_window(body_b, window_lo2, step_end) &&
+            timing_mode > TIMING_MISSED)
+        {
+            SET_TIMING_RESULT(body_b, TIMING_PENDING);
+            enter_state(body, hero_a_start_anim_2032);
+            return;
         }
     }
 
@@ -465,6 +464,7 @@ void hero_a_fall_settle_211c(struct Actor *body)
     s32 full;
     s32 vel;
     s32 newVel;
+    s32 tmode;
 
     heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
@@ -536,15 +536,13 @@ void hero_a_fall_settle_211c(struct Actor *body)
                 }
             }
         }
-        {
-            s32 tmode = TIMING_RESULT(bodyB);
+        tmode = TIMING_RESULT(bodyB);
 
-            if (tmode != TIMING_PENDING && step_in_window(bodyB, full, end) && tmode > TIMING_MISSED)
-            {
-                SET_TIMING_RESULT(bodyB, TIMING_PENDING);
-                enter_state(body, hero_a_key_toggle_step);
-                return;
-            }
+        if (tmode != TIMING_PENDING && step_in_window(bodyB, full, end) && tmode > TIMING_MISSED)
+        {
+            SET_TIMING_RESULT(bodyB, TIMING_PENDING);
+            enter_state(body, hero_a_key_toggle_step);
+            return;
         }
     }
     if (TIMING_RESULT(bodyB) == TIMING_HIT && (gSys.keys[1].pressed & bodyA->work.mash.button) != 0)
@@ -1033,9 +1031,7 @@ void hero_a_start_anim_2032(struct Actor *body)
 {
     struct Actor *bodyA;
 
-    {
-        gWorld->mode.bits.advance = ADVANCE_RUNNING;
-    }
+    gWorld->mode.bits.advance = ADVANCE_RUNNING;
 
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     if (ACTOR_ACTIVE(bodyA))

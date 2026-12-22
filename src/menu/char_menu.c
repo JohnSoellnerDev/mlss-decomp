@@ -707,7 +707,6 @@ void window_obj_step(struct PauseMenu *obj)
         break;
     }
     case 10:
-    {
         if (!gSys.gbPlayer)
             obj->packed = rom_table_entry(0x13, &size);
         else
@@ -733,7 +732,6 @@ void window_obj_step(struct PauseMenu *obj)
         REG_BUF_BLDALPHA = (obj->blendHi << 8) | obj->blendLo;
         obj->task.state = 11;
         break;
-    }
     case 11:
         if (gUnpackQueueCount != 0)
             break;

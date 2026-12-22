@@ -197,6 +197,7 @@ void actor_aim_and_count(struct Actor *obj)
 void actor_jump_to_target_a(struct Actor *obj)
 {
     struct Actor *child = obj->child;
+    s32 landY;
 
     if (child->work.vars[0] != 0)
     {
@@ -221,16 +222,13 @@ void actor_jump_to_target_a(struct Actor *obj)
         peak = (mt19937_next() & 0xF) + 0x30;
         obj->targetZ = peak;
         distX = obj->baseX - hopX;
-        {
-            s32 landY = ((mt19937_next() & 0x3F) + 0x50) << 8;
-
-            /* start point, whole pixels */
-            obj->u.dx = obj->baseX / 0x100;
-            obj->dy = obj->baseY / 0x100;
-            obj->dh = obj->baseZ / 0x100;
-            distX = distX - (obj->u.dx << 8);
-            distY = landY - (obj->dy << 8);
-        }
+        landY = ((mt19937_next() & 0x3F) + 0x50) << 8;
+        /* start point, whole pixels */
+        obj->u.dx = obj->baseX / 0x100;
+        obj->dy = obj->baseY / 0x100;
+        obj->dh = obj->baseZ / 0x100;
+        distX = distX - (obj->u.dx << 8);
+        distY = landY - (obj->dy << 8);
         SQRT(distX * distX + distY * distY); /* result unused */
         /* height = (t - 20)^2 * -curve + peak: 0 at both ends of the 40 frames */
         curve = (peak << 8) / 400;
@@ -299,6 +297,7 @@ void actor_jump_to_target_b(struct Actor *obj)
 void obj_jump_arc(struct Actor *obj)
 {
     struct Actor *child = obj->child;
+    s32 fromPeak;
 
     if (child->work.vars[0] != 0)
     {
@@ -316,11 +315,9 @@ void obj_jump_arc(struct Actor *obj)
         obj->posX = arcX;
         arcY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
         obj->posY = arcY;
-        {
-            s32 fromPeak = obj->timer - obj->work.arc.frames / 2;
+        fromPeak = obj->timer - obj->work.arc.frames / 2;
 
-            obj->posZ = (fromPeak * fromPeak) * obj->work.arc.curve + (obj->targetZ << 8) + (obj->dh << 8);
-        }
+        obj->posZ = (fromPeak * fromPeak) * obj->work.arc.curve + (obj->targetZ << 8) + (obj->dh << 8);
         child->posX = arcX;
         child->posY = obj->posY;
         child->posZ = obj->posZ;

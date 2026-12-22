@@ -101,28 +101,18 @@ void link_actor_pair_start(struct Actor *obj)
         gChildCallbackCountA = 0;
         gChildCallbackCountB = 0;
 
-        child = bodyA->child;
-        if (child != NULL)
+        for (child = bodyA->child; child != NULL; child = child->child)
         {
-            do
-            {
-                child->sprite->flags.bits.hold = 1;
-                gChildCallbackStackA[gChildCallbackCountA++] = child->state;
-                child->state = actor_link_anim_steps;
-                child = child->child;
-            } while (child != NULL);
+            child->sprite->flags.bits.hold = 1;
+            gChildCallbackStackA[gChildCallbackCountA++] = child->state;
+            child->state = actor_link_anim_steps;
         }
 
-        child = bodyB->child;
-        if (child != NULL)
+        for (child = bodyB->child; child != NULL; child = child->child)
         {
-            do
-            {
-                child->sprite->flags.bits.hold = 1;
-                gChildCallbackStackB[gChildCallbackCountB++] = child->state;
-                child->state = actor_link_anim_steps;
-                child = child->child;
-            } while (child != NULL);
+            child->sprite->flags.bits.hold = 1;
+            gChildCallbackStackB[gChildCallbackCountB++] = child->state;
+            child->state = actor_link_anim_steps;
         }
 
         set_slot_fields(1, 0, 0);
@@ -357,25 +347,21 @@ void unlink_actor_pair(struct Actor *shot)
     }
     gChildCallbackCountA = zero;
     gChildCallbackCountB = zero;
-    child = bodyA->child;
-    while (child != NULL)
+    for (child = bodyA->child; child != NULL; child = child->child)
     {
         if (child->state == actor_link_anim_steps)
         {
             child->sprite->flags.bits.hold = 0;
             child->state = gChildCallbackStackA[gChildCallbackCountA++];
         }
-        child = child->child;
     }
-    child = bodyB->child;
-    while (child != NULL)
+    for (child = bodyB->child; child != NULL; child = child->child)
     {
         if (child->state == actor_link_anim_steps)
         {
             child->sprite->flags.bits.hold = 0;
             child->state = gChildCallbackStackB[gChildCallbackCountB++];
         }
-        child = child->child;
     }
     shot->state = NULL;
 }
@@ -400,12 +386,8 @@ void spawn_child_4025_adopt(struct Actor *obj)
                          gPairShotTargetH[obj->work.shot.index] / 0x100, 0, 1);
     sprite_set_action(hitCheck, 1, 0, 0);
     hitCheck->drawGroup = 0xFF;
-    {
-        hitCheck->flags.bits.noShadow = 1;
-    }
-    {
-        hitCheck->mode.bits.side = SIDE_OUT;
-    }
+    hitCheck->flags.bits.noShadow = 1;
+    hitCheck->mode.bits.side = SIDE_OUT;
     hitCheck->owner = parentBody->owner;
     hitCheck->attack = parentBody->attack;
     pass_hit_flags(hitCheck, obj);
@@ -544,6 +526,12 @@ s32 update_positions_to_target(struct Actor *obj)
     s32 startY;
     s32 startH;
     s32 weight;
+    s32 endX;
+    s32 endY;
+    s32 endH;
+    s32 ofsX;
+    s32 ofsY;
+    s32 ofsH;
 
     fromX = obj->targetX / 0x100;
     fromY = obj->targetY / 0x100;
@@ -578,23 +566,20 @@ s32 update_positions_to_target(struct Actor *obj)
     startX = obj->targetX;
     startY = obj->targetY;
     startH = obj->targetZ;
+    endX = gPairShotTargetX[obj->work.shot.index];
+    endY = gPairShotTargetY[obj->work.shot.index];
+    endH = gPairShotTargetH[obj->work.shot.index];
+    ofsX = endX - startX;
+    ofsY = endY - startY;
+    ofsH = endH - startH;
+    /* the object's own position (posX, posY, posZ) is the list head; the nodes follow in obj->nodes */
+    for (node = ACTOR_NODE(obj), weight = 1; node != NULL; node = node->next, weight += 2)
     {
-        s32 endX = gPairShotTargetX[obj->work.shot.index];
-        s32 endY = gPairShotTargetY[obj->work.shot.index];
-        s32 endH = gPairShotTargetH[obj->work.shot.index];
-        s32 ofsX = endX - startX;
-        s32 ofsY = endY - startY;
-        s32 ofsH = endH - startH;
-
-        /* the object's own position (posX, posY, posZ) is the list head; the nodes follow in obj->nodes */
-        for (node = ACTOR_NODE(obj), weight = 1; node != NULL; node = node->next, weight += 2)
-        {
-            node->x = startX + DIV(ofsX * weight, 0x1A);
-            node->y = startY + DIV(ofsY * weight, 0x1A);
-            node->z = startH + DIV(ofsH * weight, 0x1A);
-            if (node->x / 0x100 < -8)
-                node->x = 0x10000;
-        }
+        node->x = startX + DIV(ofsX * weight, 0x1A);
+        node->y = startY + DIV(ofsY * weight, 0x1A);
+        node->z = startH + DIV(ofsH * weight, 0x1A);
+        if (node->x / 0x100 < -8)
+            node->x = 0x10000;
     }
     return pathLength;
 }
@@ -1147,14 +1132,11 @@ void start_child_at_main(struct Actor *obj)
         else
         {
             struct Actor *child = obj->child;
-            struct ActorPart *mainObj;
 
-            child->targetX = (mainObj = obj->owner->part)->homeX + 0x1C00;
-            child->targetY = mainObj->homeY;
+            child->targetX = obj->owner->part->homeX + 0x1C00;
+            child->targetY = obj->owner->part->homeY;
             child->targetZ = 0;
-            {
-                child->flags.bits.absTarget = 1;
-            }
+            child->flags.bits.absTarget = 1;
             child->motionSpeed = 0x300;
             child->motionStart = 0;
             start_motion(child);
@@ -1305,12 +1287,10 @@ s32 destroy_sprite_entry(struct Actor *obj, struct Actor *partner, s32 kind)
     partner_link_update(obj, partner, 0xFF);
     obj_list_remove(obj);
     obj_release(obj);
-    child = obj->part->body.child;
-    while (child != NULL)
+    for (child = obj->part->body.child; child != NULL; child = child->child)
     {
         if (child->dh == 0x2222)
             obj_release(child);
-        child = child->child;
     }
     return 0;
 }
@@ -1321,29 +1301,23 @@ void scroll_queue_and_cull(struct Actor *obj)
 {
     struct SpriteNode *node;
     s32 carry = obj->posX;
+    s32 y;
 
     obj->posX = carry - 0x280;
-    node = obj->nodes;
-    if (node != NULL)
+    for (node = obj->nodes; node != NULL; node = node->next)
     {
-        do
-        {
-            s32 prev = node->x;
+        s32 prev = node->x;
 
-            node->x = carry;
-            carry = prev;
-            node = node->next;
-        } while (node != NULL);
+        node->x = carry;
+        carry = prev;
     }
-    {
-        s32 y = obj->posX;
+    y = obj->posX;
 
-        if (y < 0)
-            y += 0xFF;
-        y >>= 8;
-        if (y <= -0x28)
-            obj_release(obj);
-    }
+    if (y < 0)
+        y += 0xFF;
+    y >>= 8;
+    if (y <= -0x28)
+        obj_release(obj);
 }
 
 /* Scrolls the sprite 0x280 units left (8.8 fixed point) and releases it once its pixel x is -32 or less. */

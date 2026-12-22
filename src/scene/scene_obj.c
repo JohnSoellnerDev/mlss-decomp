@@ -72,6 +72,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     struct FieldScript **slot;
     struct FieldScript *script;
     struct Sys *sys;
+    u8 runs;
 
     a5 = arg5.value;
     a6 = arg6.value;
@@ -148,11 +149,9 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     obj->shakeX = 0;
     obj->shakeY = 0;
     obj->noContacts = 0;
-    {
-        u8 runs = a5;
+    runs = a5;
 
-        obj->suspended = runs ^ 1;
-    }
+    obj->suspended = runs ^ 1;
     obj->scrollX = 0;
     obj->scrollY = 0;
     obj->camX = 0;
@@ -311,6 +310,9 @@ void scene_obj_state_dispatch(struct Room *obj)
     s32 i;
     struct BroSlot animA;
     struct BroSlot animB;
+    u32 areaFlags;
+    u32 bit;
+    s32 j;
 
     if (obj->ringWipe != NULL && obj->ringWipe->active)
         map_view_transition_step(obj->ringWipe);
@@ -338,7 +340,6 @@ void scene_obj_state_dispatch(struct Room *obj)
     switch (obj->task.state)
     {
     case 0:
-    {
         BG_PALETTE(0)[0] = obj->fadeColour;
         *(u16 *)0x05000000 = *(volatile u16 *)((u8 *)obj + 0x128);
         REG_BUF_DISPCNT = 0;
@@ -382,12 +383,10 @@ void scene_obj_state_dispatch(struct Room *obj)
         gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] =
             gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)];
         obj->area = &gAreaEntryTable[obj->room];
-        {
-            u32 areaFlags = obj->area->flags;
-            u32 bit = (areaFlags >> 4) & 1;
+        areaFlags = obj->area->flags;
+        bit = (areaFlags >> 4) & 1;
 
-            obj->underwater = bit;
-        }
+        obj->underwater = bit;
         obj->recordSet = obj->area->recordSet;
         obj->zoneTable = table_083d8e28(obj->area->zones);
         obj->blockTable = table_085213d0(obj->area->blocks);
@@ -462,17 +461,13 @@ void scene_obj_state_dispatch(struct Room *obj)
         build_object_table(obj);
         obj->task.state = 1;
         break;
-    }
     case 1:
-    {
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         text_window_open();
         obj->task.state = 2;
         break;
-    }
     case 2:
-    {
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         if (obj->map != NULL)
@@ -481,9 +476,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         set_flag_2_2(&obj->fader->task);
         obj->task.state = 3;
         break;
-    }
     case 3:
-    {
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         obj->linksReported = 0;
@@ -512,9 +505,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->callbacksPending = 1;
         obj->task.state = 4;
         break;
-    }
     case 4:
-    {
         if (obj->map->phase != 0)
             break;
         STORE_NEW(obj->ringWipe,
@@ -522,7 +513,6 @@ void scene_obj_state_dispatch(struct Room *obj)
         copy_track_limits(obj->map, 2, &obj->mapWidth, &obj->mapHeight);
         obj->task.state = 5;
         break;
-    }
     case 5:
         load_table_13b4(obj);
         obj->task.state = 6;
@@ -809,12 +799,8 @@ void scene_obj_state_dispatch(struct Room *obj)
                 OBJ_CALL(obj->entries[i], settleOnTiles, 1);
             }
         }
-        {
-            s32 j;
-
-            for (j = 0; j < 8; j++)
-                obj->shots[j]->map = obj->map;
-        }
+        for (j = 0; j < 8; j++)
+            obj->shots[j]->map = obj->map;
         if (obj->pairMove == PAIR_MOVE_7)
             obj->subA->cellX = obj->subA->cellY = obj->subB->cellX = obj->subB->cellY = -1;
         if (obj->startsBattle)

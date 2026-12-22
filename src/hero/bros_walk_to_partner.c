@@ -170,6 +170,10 @@ void hero_a_move_to_partner_step(struct Actor *body)
     s32 hi;
     s32 rate;
     s32 result;
+    s32 tmode;
+    s32 x;
+    s32 dx;
+    s32 dy;
 
     hero = gWorld->slots[HERO_SLOT_A];
     a = &hero->body;
@@ -209,35 +213,29 @@ void hero_a_move_to_partner_step(struct Actor *body)
         }
     }
 after:
-    {
-        s32 tmode = (u16)a->u.dx >> 12;
+    tmode = (u16)a->u.dx >> 12;
 
-        if (tmode != 0 && step_in_window(a, end, hi) && tmode > 1)
-        {
-            a->u.dx &= 0xFFF;
-            enter_state(body, hero_a_link_when_ready);
-            return;
-        }
+    if (tmode != 0 && step_in_window(a, end, hi) && tmode > 1)
+    {
+        a->u.dx &= 0xFFF;
+        enter_state(body, hero_a_link_when_ready);
+        return;
     }
-    {
-        s32 x = lo;
-        s32 dx;
-        s32 dy;
+    x = lo;
 
-        if (x < 0)
-            x = 0;
-        if (x > 0x7FFF)
-            x = 0x7FFF;
-        if (step_reached_at(a, x))
-            set_cur_flags_both(0x40000000);
-        dx = a->dhStep;
-        dy = a->ground;
-        x = DIV(dy << 14, dx);
-        if (step_reached_at(a, x) && ACTOR_ACTIVE(a))
-        {
-            HERO_SET_ACTION(a, HERO_FALL);
-            a->sprite->flags.bits.mode = 1;
-        }
+    if (x < 0)
+        x = 0;
+    if (x > 0x7FFF)
+        x = 0x7FFF;
+    if (step_reached_at(a, x))
+        set_cur_flags_both(0x40000000);
+    dx = a->dhStep;
+    dy = a->ground;
+    x = DIV(dy << 14, dx);
+    if (step_reached_at(a, x) && ACTOR_ACTIVE(a))
+    {
+        HERO_SET_ACTION(a, HERO_FALL);
+        a->sprite->flags.bits.mode = 1;
     }
     if (step_reached(a, PATH_END))
     {
@@ -759,6 +757,9 @@ void hero_b_move_to_partner_step(struct Actor *body)
     s32 hi;
     s32 rate;
     s32 result;
+    s32 tmode;
+    s32 dx;
+    s32 dy;
 
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
@@ -792,25 +793,21 @@ void hero_b_move_to_partner_step(struct Actor *body)
             }
         }
     }
-    {
-        s32 tmode = (u16)heroBody->u.dx >> 12;
+    tmode = (u16)heroBody->u.dx >> 12;
 
-        if (tmode != 0 && step_in_window(heroBody, mid, hi) && tmode > 1)
-        {
-            heroBody->u.dx &= 0xFFF;
-            enter_state(body, hero_b_link_when_ready);
-            return;
-        }
+    if (tmode != 0 && step_in_window(heroBody, mid, hi) && tmode > 1)
+    {
+        heroBody->u.dx &= 0xFFF;
+        enter_state(body, hero_b_link_when_ready);
+        return;
     }
-    {
-        s32 dx = heroBody->dhStep;
-        s32 dy = heroBody->ground;
+    dx = heroBody->dhStep;
+    dy = heroBody->ground;
 
-        if (step_reached_at(heroBody, DIV(dy << 14, dx)) && ACTOR_ACTIVE(heroBody))
-        {
-            HERO_SET_ACTION(heroBody, HERO_FALL);
-            heroBody->sprite->flags.bits.mode = 1;
-        }
+    if (step_reached_at(heroBody, DIV(dy << 14, dx)) && ACTOR_ACTIVE(heroBody))
+    {
+        HERO_SET_ACTION(heroBody, HERO_FALL);
+        heroBody->sprite->flags.bits.mode = 1;
     }
     if (step_reached(heroBody, lo))
         set_cur_flags_both(0x40000000);

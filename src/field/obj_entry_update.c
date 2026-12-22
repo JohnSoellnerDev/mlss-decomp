@@ -121,9 +121,7 @@ void update_obj_gfx_state(struct Room *obj)
         obj->entryTask = NULL;
         load_dirty_blocks(obj, 0xFFFF, 0xFFFF);
         set_0d80_slot(NULL, 0);
-        {
-            DmaStop(0);
-        }
+        DmaStop(0);
         obj->gfxState++;
         break;
     case 1:
@@ -321,6 +319,8 @@ void obj_update_entry(struct Task *task)
     struct FieldObj *unit;
     struct FieldObj *ent;
     u32 n;
+    u8 flag;
+    u32 f;
 
     obj = (struct Room *)task->parent;
     if (!obj->inTransition)
@@ -541,14 +541,12 @@ void obj_update_entry(struct Task *task)
                                 else
                                     mode = BATTLE_START_TOUCH;
                             }
-                            {
-                                u8 flag = 0;
-                                u32 f = ROOM_BYTE(obj, 0x208);
+                            flag = 0;
+                            f = ROOM_BYTE(obj, 0x208);
 
-                                if (!(f & 0x10))
-                                    flag = -(unit->index ^ ((f << 29) >> 31)) >> 31;
-                                obj_reset_sprites_and_state(obj, mode, unit, ent, flag);
-                            }
+                            if (!(f & 0x10))
+                                flag = -(unit->index ^ ((f << 29) >> 31)) >> 31;
+                            obj_reset_sprites_and_state(obj, mode, unit, ent, flag);
                             obj->subA->speedX = obj->subA->speedY = 0;
                             if (obj->subB != NULL)
                             {

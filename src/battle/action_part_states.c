@@ -264,7 +264,7 @@ s32 action_handler_return_minus1(struct Actor *obj, struct Actor *partner, s32 k
  * with action 1, clears obj->motionLeft and returns 0. */
 s32 link_to_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    register s32 slot asm("r4") = lookup_link_slot(obj, partner, kind);
+    s32 slot = lookup_link_slot(obj, partner, kind);
     if (slot != 0)
         return slot;
     set_motion_start(obj, 0x300);
@@ -1057,7 +1057,7 @@ void obj_wait_motion_spawn_part(struct Actor *obj)
  * speed 0x300, plays action 1, has its link cleared, and returns 0 so the caller waits. */
 s32 obj_lookup_link_or_move(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    register u32 slot asm("r4") = lookup_link_slot(obj, partner, kind);
+    u32 slot = lookup_link_slot(obj, partner, kind);
     if (slot != 0)
         return slot;
     set_motion_start(obj, 0x300);

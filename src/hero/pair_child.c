@@ -104,6 +104,9 @@ void hero_a_press_pose_cdbd4(struct Actor *body)
     struct Actor *partner;
     s32 start;
     s32 full;
+    s32 tmode;
+    u32 r;
+    s32 x;
 
     a = &gWorld->slots[HERO_SLOT_A]->body;
     b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -117,32 +120,29 @@ void hero_a_press_pose_cdbd4(struct Actor *body)
 
     if (TIMING_RESULT(a) == TIMING_PENDING)
     {
+        x = start;
+
+        if (x < 0)
+            x = 0;
+        if (x > 0x7FFF)
+            x = 0x7FFF;
+        if (a->timer <= x)
         {
-            u32 r;
-            s32 x = start;
+            s32 t = a->progress;
 
-            if (x < 0)
-                x = 0;
-            if (x > 0x7FFF)
-                x = 0x7FFF;
-            if (a->timer <= x)
-            {
-                s32 t = a->progress;
-
-                r = 1;
-                if (t >= x)
-                    goto reached;
-            }
-            r = 0;
-        reached:
-            if (r)
-            {
-                if (gWorld->brosFlags.bits.slowPress)
-                    body_speed_50(a, b, partner);
-                else
-                    body_speed_100(a, b, partner);
-                sprite_objects_draw_obj_tiles(0x4C, 0xC);
-            }
+            r = 1;
+            if (t >= x)
+                goto reached;
+        }
+        r = 0;
+    reached:
+        if (r)
+        {
+            if (gWorld->brosFlags.bits.slowPress)
+                body_speed_50(a, b, partner);
+            else
+                body_speed_100(a, b, partner);
+            sprite_objects_draw_obj_tiles(0x4C, 0xC);
         }
 
         if (step_in_window(a, start, full))
@@ -182,25 +182,23 @@ void hero_a_press_pose_cdbd4(struct Actor *body)
         }
     }
 after_zero:
+    tmode = TIMING_RESULT(a);
+    if (tmode != TIMING_PENDING && step_in_window(a, start, full) && tmode == TIMING_HIT)
     {
-        s32 tmode = TIMING_RESULT(a);
-        if (tmode != TIMING_PENDING && step_in_window(a, start, full) && tmode == TIMING_HIT)
+        s32 n = a->work.press.hits++;
+        s32 limit;
+        if (gWorld->turnFlags.bits.brosLevel == 0)
+            limit = 8 - DIV(0x70, n + 0xF);
+        else if (gWorld->turnFlags.bits.brosLevel == 1)
+            limit = 0x14 - DIV(400, n + 0x15);
+        else
+            limit = 0x1E - DIV(900, n + 0x1F);
+        if (a->work.press.shots < limit)
         {
-            s32 n = a->work.press.hits++;
-            s32 limit;
-            if (gWorld->turnFlags.bits.brosLevel == 0)
-                limit = 8 - DIV(0x70, n + 0xF);
-            else if (gWorld->turnFlags.bits.brosLevel == 1)
-                limit = 0x14 - DIV(400, n + 0x15);
-            else
-                limit = 0x1E - DIV(900, n + 0x1F);
-            if (a->work.press.shots < limit)
-            {
-                a->work.press.shots++;
-                body_set_pose(3, a, 0, -0x20);
-            }
-            SET_TIMING_RESULT(a, TIMING_PENDING);
+            a->work.press.shots++;
+            body_set_pose(3, a, 0, -0x20);
         }
+        SET_TIMING_RESULT(a, TIMING_PENDING);
     }
 
     if (a->flags.motion.done)
@@ -508,6 +506,7 @@ void hero_a_child_window_eb9c(struct Actor *body)
     s32 lead24;
     s32 lead22;
     s32 mid;
+    s32 timer_mode;
 
     hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -578,26 +577,24 @@ void hero_a_child_window_eb9c(struct Actor *body)
             }
         }
     }
-    {
-        s32 timer_mode = TIMING_RESULT(hero_a->child);
+    timer_mode = TIMING_RESULT(hero_a->child);
 
-        if (timer_mode != TIMING_PENDING && step_in_window(hero_a->child, lead22, step_end) &&
-            timer_mode == TIMING_HIT)
+    if (timer_mode != TIMING_PENDING && step_in_window(hero_a->child, lead22, step_end) &&
+        timer_mode == TIMING_HIT)
+    {
+        if (hero_b->work.press.stage <= 1)
         {
-            if (hero_b->work.press.stage <= 1)
-            {
-                hero_b->work.press.stage++;
-                body_set_pose(1, hero_b, 0, -0x28);
-            }
-            else
-            {
-                body_set_pose(2, hero_b, 0, -0x28);
-            }
-            hero_a->state = NULL;
-            if (ACTOR_ACTIVE(hero_a->child))
-                hero_a->child->state = hero_b_anim_and_step_rate8;
-            return;
+            hero_b->work.press.stage++;
+            body_set_pose(1, hero_b, 0, -0x28);
         }
+        else
+        {
+            body_set_pose(2, hero_b, 0, -0x28);
+        }
+        hero_a->state = NULL;
+        if (ACTOR_ACTIVE(hero_a->child))
+            hero_a->child->state = hero_b_anim_and_step_rate8;
+        return;
     }
 
     if (!hero_a->child->flags.motion.done)
@@ -820,6 +817,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     struct Actor *partner;
     s32 rate;
     s32 leadStep;
+    s32 timerMode;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -896,18 +894,16 @@ void hero_a_release_body_cf9f4(struct Actor *body)
                 }
             }
         }
-        {
-            s32 timerMode = TIMING_RESULT(body_a);
+        timerMode = TIMING_RESULT(body_a);
 
-            if (timerMode != TIMING_PENDING && step_in_window(body_a, stepLoAfter, stepEnd) &&
-                timerMode == TIMING_HIT)
-            {
-                if (ACTOR_ACTIVE(body))
-                    body->state = body_step_if_near_hero_a;
-                if (ACTOR_ACTIVE(body_a))
-                    body_a->state = hero_a_place_targets_anim5;
-                return;
-            }
+        if (timerMode != TIMING_PENDING && step_in_window(body_a, stepLoAfter, stepEnd) &&
+            timerMode == TIMING_HIT)
+        {
+            if (ACTOR_ACTIVE(body))
+                body->state = body_step_if_near_hero_a;
+            if (ACTOR_ACTIVE(body_a))
+                body_a->state = hero_a_place_targets_anim5;
+            return;
         }
     }
 
@@ -1024,16 +1020,15 @@ void hero_start_step_eighth(struct Actor *body)
 void hero_a_place_targets_anim5(struct Actor *body)
 {
     struct Actor *heroA;
+    u16 arcHeight;
 
     gWorld->mode.bits.advance = ADVANCE_RUNNING;
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     if (ACTOR_ACTIVE(heroA))
     {
         place_targets(heroA, (heroA->baseX / 256) + heroA->ofsX, (heroA->baseY / 256) + heroA->ofsY, 0, -1);
-        {
-            u16 arcHeight = 0x14;
-            heroA->arcHeight = arcHeight;
-        }
+        arcHeight = 0x14;
+        heroA->arcHeight = arcHeight;
         set_motion_offsets(heroA, 0x800);
     }
     if (ACTOR_ACTIVE(heroA))
@@ -1087,6 +1082,9 @@ void hero_a_spawn_child_counted(struct Actor *body)
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *spawned;
+    struct Actor *newest;
+    struct Actor *jumper;
+    u16 height;
 
     if (body_a->work.press.shots <= 0)
     {
@@ -1121,20 +1119,16 @@ void hero_a_spawn_child_counted(struct Actor *body)
             sprite_set_action(body_b, 0, 0x2054, 0);
             body_b->sprite->flags.bits.mode = 1;
         }
+        newest = body_a->child;
+        /* it jumps to 6 pixels right of B's target, 12 up */
+        if (ACTOR_ACTIVE(newest))
         {
-            struct Actor *newest = body_a->child;
-            /* it jumps to 6 pixels right of B's target, 12 up */
-            if (ACTOR_ACTIVE(newest))
-            {
-                place_targets(newest, (body_b->baseX / 256) + body_b->ofsX + 6,
-                              (body_b->baseY / 256) + body_b->ofsY, 0xC, -1);
-                {
-                    struct Actor *jumper = body_a->child;
-                    u16 height = 0x64;
-                    jumper->arcHeight = height;
-                }
-                set_motion_offsets(body_a->child, 0x400);
-            }
+            place_targets(newest, (body_b->baseX / 256) + body_b->ofsX + 6,
+                          (body_b->baseY / 256) + body_b->ofsY, 0xC, -1);
+            jumper = body_a->child;
+            height = 0x64;
+            jumper->arcHeight = height;
+            set_motion_offsets(body_a->child, 0x400);
         }
         SET_TIMING_RESULT(body_a->child, TIMING_PENDING);
         body->state = hero_a_step_press_pose_d0878;
@@ -1153,6 +1147,7 @@ void hero_a_step_press_pose_d0878(struct Actor *body)
     s32 lead24;
     s32 lead22;
     s32 mid;
+    s32 tmode;
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1225,25 +1220,23 @@ void hero_a_step_press_pose_d0878(struct Actor *body)
             }
         }
     }
-    {
-        s32 tmode = TIMING_RESULT(heroA->child);
+    tmode = TIMING_RESULT(heroA->child);
 
-        if (tmode != TIMING_PENDING && step_in_window(heroA->child, lead22, end) && tmode == TIMING_HIT)
+    if (tmode != TIMING_PENDING && step_in_window(heroA->child, lead22, end) && tmode == TIMING_HIT)
+    {
+        if (heroB->work.press.stage <= 1)
         {
-            if (heroB->work.press.stage <= 1)
-            {
-                heroB->work.press.stage++;
-                body_set_pose(1, heroB, 0, -0x28);
-            }
-            else
-            {
-                body_set_pose(2, heroB, 0, -0x28);
-            }
-            heroA->state = NULL;
-            if (ACTOR_ACTIVE(heroA->child))
-                heroA->child->state = hero_b_anim_and_step_rate8_alt;
-            return;
+            heroB->work.press.stage++;
+            body_set_pose(1, heroB, 0, -0x28);
         }
+        else
+        {
+            body_set_pose(2, heroB, 0, -0x28);
+        }
+        heroA->state = NULL;
+        if (ACTOR_ACTIVE(heroA->child))
+            heroA->child->state = hero_b_anim_and_step_rate8_alt;
+        return;
     }
 
     if (!heroA->child->flags.motion.done)
@@ -1353,16 +1346,16 @@ void hero_child_place_on_partner(struct Actor *body)
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = body->owner;
     struct Actor *child = body_a->child;
+    struct Actor *jumper;
+    u16 height;
 
     if (ACTOR_ACTIVE(child))
     {
         place_targets(child, (partner->baseX / 256) + partner->ofsX, (partner->baseY / 256) + partner->ofsY,
                       (partner->baseZ / 256) + partner->ofsZ - 8, -1);
-        {
-            struct Actor *jumper = body_a->child;
-            u16 height = 0x20;
-            jumper->arcHeight = height;
-        }
+        jumper = body_a->child;
+        height = 0x20;
+        jumper->arcHeight = height;
         set_motion_offsets(body_a->child, 0x800);
     }
     body->state = hero_a_child_link_partner_fx;
@@ -1481,6 +1474,7 @@ void body_step_window_d16c0(struct Actor *body)
     s32 window_end;
     s32 rate;
     s32 lead_mark;
+    s32 timer_mode;
 
     hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1510,18 +1504,16 @@ void body_step_window_d16c0(struct Actor *body)
     {
         PRESS_MISSED(hero_a, window_end, hero_a, A_BUTTON, 0x20, -0x20, hero_a, hero_b, partner);
     }
-    {
-        s32 timer_mode = TIMING_RESULT(hero_a);
+    timer_mode = TIMING_RESULT(hero_a);
 
-        if (timer_mode != TIMING_PENDING && step_in_window(hero_a, window_start2, window_end) &&
-            timer_mode == TIMING_HIT)
-        {
-            if (ACTOR_ACTIVE(body))
-                body->state = body_step_if_near_hero_a;
-            if (ACTOR_ACTIVE(hero_a))
-                hero_a->state = hero_a_place_targets_anim5;
-            return;
-        }
+    if (timer_mode != TIMING_PENDING && step_in_window(hero_a, window_start2, window_end) &&
+        timer_mode == TIMING_HIT)
+    {
+        if (ACTOR_ACTIVE(body))
+            body->state = body_step_if_near_hero_a;
+        if (ACTOR_ACTIVE(hero_a))
+            hero_a->state = hero_a_place_targets_anim5;
+        return;
     }
 
     if (step_reached(body, window_end) && body->work.press.waiting != 0)
@@ -1654,6 +1646,7 @@ void hero_a_step_window_20e8(struct Actor *body)
     s32 rate;
     s32 start;
     s32 end;
+    s32 tmode;
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1743,14 +1736,12 @@ void hero_a_step_window_20e8(struct Actor *body)
         }
     }
 after_zero:
+    tmode = (u16)heroA->u.dx >> 12;
+    if (tmode != 0 && step_in_window(heroA, full, end) && tmode > 1)
     {
-        s32 tmode = (u16)heroA->u.dx >> 12;
-        if (tmode != 0 && step_in_window(heroA, full, end) && tmode > 1)
-        {
-            heroA->u.dx &= 0xFFF;
-            enter_state(body, hero_a_child_next_state_anim);
-            return;
-        }
+        heroA->u.dx &= 0xFFF;
+        enter_state(body, hero_a_child_next_state_anim);
+        return;
     }
 
     if (step_reached(heroA, full) && ACTOR_ACTIVE(heroA))

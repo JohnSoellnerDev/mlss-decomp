@@ -592,6 +592,8 @@ void dma_queue_drain(void)
     s32 i;
     s32 j;
     u16 fill;
+    struct DmaQueueEntry *p;
+    s32 count;
 
     if (!gSys.cpuCopy)
     {
@@ -673,19 +675,14 @@ void dma_queue_drain(void)
                 break;
         }
     }
+    count = 0;
+    p = gSys.dmaQueue;
+    while (p->dst != 0)
     {
-        struct DmaQueueEntry *p;
-        s32 count;
-
-        count = 0;
-        p = gSys.dmaQueue;
-        while (p->dst != 0)
-        {
-            p++;
-            count++;
-        }
-        gSys.dmaCount = count;
+        p++;
+        count++;
     }
+    gSys.dmaCount = count;
 }
 
 /* Copies the shadow of the LCD I/O registers at EWRAM_START back to REG_BASE, register by register in
@@ -1605,13 +1602,15 @@ void reset_state_0c28(void)
    already waiting, or a full queue, leaves it out. Otherwise the job is decompressed at once. */
 u32 table_register(struct UnpackJob *job)
 {
+    s32 next;
+    u32 addr;
     if (gUnpackTailRoutine == decompress_routine_tail)
     {
         if (job->state <= UNPACK_PENDING)
         {
             s32 slot = gUnpackQueueHead;
-            s32 tries = 0;
-            do
+            s32 tries;
+            for (tries = 0; tries < UNPACK_QUEUE_SIZE; tries++)
             {
                 struct UnpackJob *queued = gUnpackQueue[slot];
                 if (queued == NULL)
@@ -1621,24 +1620,19 @@ u32 table_register(struct UnpackJob *job)
                 if (gUnpackQueue[slot] == NULL)
                 {
                 found:
-                    {
-                        u32 addr = slot * sizeof(*gUnpackQueue);
-                        addr += (u32)gUnpackQueue;
-                        *(struct UnpackJob **)addr = job;
-                    }
+                    addr = slot * sizeof(*gUnpackQueue);
+                    addr += (u32)gUnpackQueue;
+                    *(struct UnpackJob **)addr = job;
                     job->state = UNPACK_QUEUED;
                     gUnpackQueueCount++;
                     return 1;
                 }
-                {
-                    /* slot = (slot + 1) % UNPACK_QUEUE_SIZE */
-                    s32 next = ++slot;
-                    if (slot < 0)
-                        next += UNPACK_QUEUE_SIZE - 1;
-                    slot -= (next >> 5) * UNPACK_QUEUE_SIZE;
-                }
-                tries++;
-            } while (tries < UNPACK_QUEUE_SIZE);
+                /* slot = (slot + 1) % UNPACK_QUEUE_SIZE */
+                next = ++slot;
+                if (slot < 0)
+                    next += UNPACK_QUEUE_SIZE - 1;
+                slot -= (next >> 5) * UNPACK_QUEUE_SIZE;
+            }
         }
     }
     else
@@ -1829,15 +1823,11 @@ void run_tasks(void)
 /* Returns 1 if task is in the task list (gSys.listHead), 0 if not. */
 u8 task_is_linked(struct Task *task)
 {
-    struct Task *node = gSys.listHead;
-    if (node != NULL)
+    struct Task *node;
+    for (node = gSys.listHead; node != NULL; node = node->next)
     {
-        do
-        {
-            if (node == task)
-                return 1;
-            node = node->next;
-        } while (node != NULL);
+        if (node == task)
+            return 1;
     }
     return 0;
 }
@@ -1846,15 +1836,11 @@ u8 task_is_linked(struct Task *task)
  * the same as set_flags_2_3 does for one task. */
 void obj_list_set_flags_3(void)
 {
-    struct Task *task = gSys.listHead;
-    if (task != NULL)
+    struct Task *task;
+    for (task = gSys.listHead; task != NULL; task = task->next)
     {
-        do
-        {
-            task->active = 1;
-            task->ranThisFrame = 1;
-            task = task->next;
-        } while (task != NULL);
+        task->active = 1;
+        task->ranThisFrame = 1;
     }
 }
 
@@ -2063,20 +2049,14 @@ void serial_frame(void)
 /* Builds the next packet from the transfer buffer and marks it finished. */
 void serial_packet_checksum_write(void)
 {
-    struct LinkPacket *packet;
-    u8 counter;
     u16 *words;
     u32 sum;
     s32 i;
 
-    packet = gSerialLinkState->packet;
-    counter = gSerialLinkState->counter;
-    packet->counter = counter;
+    gSerialLinkState->packet->counter = gSerialLinkState->counter;
     gSerialLinkState->packet->missing = gSerialLinkState->connected ^ gSerialLinkState->received;
-    {
-        gSerialLinkState->packet->checksum = 0;
-        CpuCopy32(gLinkTransferBuf->send, gSerialLinkState->packet->data, 0x10);
-    }
+    gSerialLinkState->packet->checksum = 0;
+    CpuCopy32(gLinkTransferBuf->send, gSerialLinkState->packet->data, 0x10);
     words = (u16 *)gSerialLinkState->packet;
     sum = 0;
     for (i = 0; i < 10; i++)
@@ -2667,12 +2647,9 @@ void serial_start_phase_2(void)
         {
             gSerialLinkBits.rumble = RUMBLE_ON;
         }
-        {
-            struct RumbleTimer *timer = &gLinkTimerSchedule;
 
-            timer->count = 0;
-            timer->phase = 2;
-        }
+        gLinkTimerSchedule.count = 0;
+        gLinkTimerSchedule.phase = 2;
     }
 }
 
@@ -2749,9 +2726,7 @@ u8 serial_rx_error(void)
 void init_vt_08cdd748_reset(struct Task *task, u32 kind)
 {
     task->vtable = gObjHandler;
-    {
-        gSys.resetCombo = 1;
-    }
+    gSys.resetCombo = 1;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
     task_remove(task, kind);

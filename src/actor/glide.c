@@ -147,12 +147,9 @@ void obj_spawn_linked_child(struct Actor *obj)
                       obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
     /* walks to the end of the child list (the result is unused) */
     walk = obj->child;
-    if (walk != NULL)
+    while (walk != NULL)
     {
-        do
-        {
-            walk = walk->child;
-        } while (walk != NULL);
+        walk = walk->child;
     }
     obj_child_flags(obj, child, 1);
     child->handler68 = on_arrive;
@@ -555,14 +552,10 @@ void obj_timer_remove_action_f(struct Actor *obj)
 void obj_no_child_action_c(struct Actor *obj)
 {
     u8 childCount = 0;
-    struct Actor *child = obj->child;
-    if (child != NULL)
+    struct Actor *child;
+    for (child = obj->child; child != NULL; child = child->child)
     {
-        do
-        {
-            childCount++;
-            child = child->child;
-        } while (child != NULL);
+        childCount++;
     }
     if (childCount == 0)
     {

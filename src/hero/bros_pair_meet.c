@@ -560,6 +560,7 @@ void hero_b_step_with_input(struct Actor *body)
     struct Actor *heroBody;
     s32 stepEnd;
     s32 stepStart;
+    s32 tmode;
 
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
@@ -589,14 +590,12 @@ void hero_b_step_with_input(struct Actor *body)
             }
         }
     }
+    tmode = TIMING_RESULT(heroBody);
+    if (tmode != TIMING_PENDING && step_in_window(heroBody, stepStart, stepEnd) && tmode > TIMING_MISSED)
     {
-        s32 tmode = TIMING_RESULT(heroBody);
-        if (tmode != TIMING_PENDING && step_in_window(heroBody, stepStart, stepEnd) && tmode > TIMING_MISSED)
-        {
-            SET_TIMING_RESULT(heroBody, TIMING_PENDING);
-            enter_state(body, hero_b_step_once);
-            return;
-        }
+        SET_TIMING_RESULT(heroBody, TIMING_PENDING);
+        enter_state(body, hero_b_step_once);
+        return;
     }
     if (!heroBody->flags.motion.done)
         return;

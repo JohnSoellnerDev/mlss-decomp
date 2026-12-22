@@ -89,10 +89,10 @@ void menu_screen_destroy(struct ShopMenu *obj, u32 mode)
     void *last;
 
     obj->task.vtable = gScreenCallbacks;
-    REG_BUF_DISPCNT = 0; /* DISPCNT */
-    REG_BUF_WININ = 0; /* WININ */
-    REG_BUF_WINOUT = 0; /* WINOUT */
-    REG_BUF_BLDCNT = 0; /* BLDCNT */
+    REG_BUF_DISPCNT = 0;
+    REG_BUF_WININ = 0;
+    REG_BUF_WINOUT = 0;
+    REG_BUF_BLDCNT = 0;
     dma_cancel_request(0x0600D000);
     run_pending_obj_callbacks();
     if (obj->script != NULL)

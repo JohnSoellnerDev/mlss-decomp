@@ -2996,12 +2996,10 @@ void draw_panel_values(struct TaskNode *obj)
     y = obj->y;
     if (fig->body.mode.bits.side != SIDE_HERO && (gWorld->displayFlags.byte & 0x80))
         return;
-    {
-        if (fig->shownHp != fig->hp)
-            battle_display_draw_number(to_bcd(fig->shownHp), to_bcd(fig->hp), x + 0x14, y - 6, obj->timer);
-        else
-            draw_digits_49(to_bcd(fig->hp), x + 0x14, y - 6);
-    }
+    if (fig->shownHp != fig->hp)
+        battle_display_draw_number(to_bcd(fig->shownHp), to_bcd(fig->hp), x + 0x14, y - 6, obj->timer);
+    else
+        draw_digits_49(to_bcd(fig->hp), x + 0x14, y - 6);
     if (fig->shownBp != fig->bp)
     {
         u32 hi;
@@ -3081,7 +3079,6 @@ void draw_panel_values(struct TaskNode *obj)
         {
             u16 *p = oam;
             s32 bob = 0;
-            s32 frame;
             u32 bobAttr;
             u32 tileAttr;
 
@@ -3091,12 +3088,11 @@ void draw_panel_values(struct TaskNode *obj)
             bobAttr = ((y - 8 + (s8)((sel & 1) ? bob << 1 : -(bob << 1))) & 0xFF) | 0x8000;
             *p = bobAttr;
             *oam++ = (x + 0x27) & 0x1FF;
-            frame = idx;
-            *oam = ((frame & 1) * 2 + 0x95) | 0xC000;
+            *oam = ((idx & 1) * 2 + 0x95) | 0xC000;
             oam += 2;
             *oam++ = (y - 8) & 0xFF;
             *oam++ = ((x + 0x19) & 0x1FF) | 0x4000;
-            tileAttr = ((frame / 2) * 4 + 0x89) | (frame <= 3 ? 0xB000 : 0xC000);
+            tileAttr = ((idx / 2) * 4 + 0x89) | (idx <= 3 ? 0xB000 : 0xC000);
             *oam = tileAttr;
             oam += 2;
         }
@@ -3124,6 +3120,9 @@ void draw_counter_display(struct TaskNode *obj)
     s32 base;
     u32 bcd;
     u16 *oam;
+    u32 value;
+    s32 dx;
+    s32 dy;
 
     if (fig->id == PART_ID_MARIO)
         pal = 11;
@@ -3177,25 +3176,23 @@ void draw_counter_display(struct TaskNode *obj)
     {
         numX = x + 0x31;
     }
+    value = bcd;
+    dx = numX;
+    dy = (y + 4) & 0xFF;
+
+    oam = gSys.oamCur;
+    do
     {
-        u32 value = bcd;
-        s32 dx = numX;
-        s32 dy = (y + 4) & 0xFF;
+        s32 tile = (value & 0xF) * 2 + 0x49;
 
-        oam = gSys.oamCur;
-        do
-        {
-            s32 tile = (value & 0xF) * 2 + 0x49;
-
-            dx = (dx - 8) & 0x1FF;
-            oam[0] = dy | 0x8000;
-            oam[1] = dx;
-            oam[2] = tile | 0xB000;
-            oam += 4;
-            value >>= 4;
-        } while (value != 0);
-        gSys.oamCur = oam;
-    }
+        dx = (dx - 8) & 0x1FF;
+        oam[0] = dy | 0x8000;
+        oam[1] = dx;
+        oam[2] = tile | 0xB000;
+        oam += 4;
+        value >>= 4;
+    } while (value != 0);
+    gSys.oamCur = oam;
 
     if (!(gWorld->displayFlags.byte & 0x80))
     {

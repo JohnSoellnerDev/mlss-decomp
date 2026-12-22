@@ -114,109 +114,104 @@ u16 *draw_cursor_row(struct PauseMenu *obj, u16 *oam)
     s32 i;
     s32 member;
 
+    u8 palettes[2] = { gPartySpriteRecs[0].hud != 0 ? 7 : 6, gPartySpriteRecs[1].hud != 0 ? 7 : 6 };
+
+    if (obj->itemCount[obj->itemList] > 6)
     {
-        u8 palettes[2] = { gPartySpriteRecs[0].hud != 0 ? 7 : 6, gPartySpriteRecs[1].hud != 0 ? 7 : 6 };
+        s32 n;
 
-        if (obj->itemCount[obj->itemList] > 6)
+        for (n = 0; n < 2; n++)
+            oam = draw_sprite(oam, 0x7C, n * 0x49, 0, 0, 0, 0x67, 0, 2, 0, n);
+    }
+    if (obj->itemList != 1)
+    {
+        idx = (obj->itemPick[obj->itemList] & 0x7F) - obj->itemRow[obj->itemList];
+        if (idx < 0)
+            idx = obj->itemCount[obj->itemList] + (obj->itemPick[obj->itemList] & 0x7F) -
+                  obj->itemRow[obj->itemList];
+        for (slot = 0; slot < (obj->itemCount[obj->itemList] > 5 ? 6 : obj->itemCount[obj->itemList]); slot++)
         {
-            s32 n;
+            u32 tile;
 
-            for (n = 0; n < 2; n++)
-                oam = draw_sprite(oam, 0x7C, n * 0x49, 0, 0, 0, 0x67, 0, 2, 0, n);
-        }
-        if (obj->itemList != 1)
-        {
-            idx = (obj->itemPick[obj->itemList] & 0x7F) - obj->itemRow[obj->itemList];
-            if (idx < 0)
-                idx = obj->itemCount[obj->itemList] + (obj->itemPick[obj->itemList] & 0x7F) -
-                      obj->itemRow[obj->itemList];
-            for (slot = 0; slot < (obj->itemCount[obj->itemList] > 5 ? 6 : obj->itemCount[obj->itemList]);
-                 slot++)
-            {
-                u32 tile;
-
-                if (obj->itemList != 0)
-                    tile = obj->pieces[idx];
-                else
-                    tile = obj->items[idx];
-                if (obj->itemList != 0)
-                    tile += 0x1B5;
-                else
-                    tile = (u16)(0x1AC + gItemTable[tile].icon);
-                oam = draw_sprite(oam, 0x46, slot * 11 + 9, 0, 0, 0, (u16)(tile + 0x20), 2, 2, 0, 0);
-                idx++;
-                if (idx >= obj->itemCount[obj->itemList])
-                    idx = 0;
-            }
-        }
-        oam = draw_sprite(oam, 0x20, 4, 0, 0, 2, (u16)(obj->itemList * 16 + 0x220), 1, 2, 0, 0);
-        for (i = 0; i < 2; i++)
-        {
-            u8 mark = obj->itemList + i + 1;
-
-            if (mark > 2)
-                mark -= 3;
-            oam = draw_sprite(oam, 0x20 - i * 0x18, 0x30, 0, 0, 1, (u16)(mark * 4 + 0x250), 1, 2, 0, 0);
-            oam = draw_sprite(oam, 0x20 - i * 0x18, 0x40, 0, 0, 1, (u16)(0x152 - i * 4), 1, 0, 0, 0);
-            oam = draw_sprite(oam, 0x18 - i * 0x18, 0x28, 0, 0, 2, 0x70, 1, 0, 0, 0);
-        }
-        for (member = 0; member < 2; member++)
-        {
-            const struct ItemEntry *row = &gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]];
-            u16 cur[6] = { gParty->bros[member].maxHpBase, gParty->bros[member].speed,
-                           gParty->bros[member].stache,    gParty->bros[member].maxBpBase,
-                           gParty->bros[member].pow,       gParty->bros[member].def };
-            u16 max[6];
-
-            memcpy(max, gMaxValueTable, sizeof max);
-            if (obj->itemList == 0 && gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind > 3 &&
-                gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind <= 9)
-            {
-                u8 stat = row->kind - 4;
-
-                oam =
-                    draw_decimal_sprites(0x11, cur[stat], oam, (u16)(0xA8 - member * 0x70), 0x6C, 3, -1, -1);
-                if (cur[stat] <= max[stat])
-                {
-                    if (cur[stat] + row->amount >= max[stat])
-                        oam = draw_decimal_sprites(0, max[stat], oam, (u16)(0xC8 - member * 0x70), 0x6C, 3,
-                                                   -1, -1);
-                    else
-                        oam = draw_decimal_sprites(0, cur[stat] + row->amount, oam,
-                                                   (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
-                    oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
-                }
-            }
-            else if (obj->itemList == 0 &&
-                     gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind == 10)
-            {
-                oam = draw_decimal_sprites(0x11, cur[obj->reelStat], oam, (u16)(0xA8 - member * 0x70), 0x6C,
-                                           3, -1, -1);
-                if (cur[obj->reelStat] != max[obj->reelStat])
-                {
-                    oam = draw_decimal_sprites(0, cur[obj->reelStat] + row->amount, oam,
-                                               (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
-                    oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
-                }
-            }
+            if (obj->itemList != 0)
+                tile = obj->pieces[idx];
             else
-            {
-                oam = draw_decimal_sprites(0x10, gParty->bros[member].hp, oam, (u16)(0xA8 - member * 0x70),
-                                           0x64, 3, -1, -1);
-                oam = draw_decimal_sprites(1, gParty->bros[member].maxHp, oam, (u16)(0xC8 - member * 0x70),
-                                           0x64, 3, -1, -1);
-                oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x6C, 0, 0, 0, 0x49, 1, 0, 0, 0);
-                oam = draw_decimal_sprites(0x10, gParty->bros[member].bp, oam, (u16)(0xA8 - member * 0x70),
-                                           0x74, 3, -1, -1);
-                oam = draw_decimal_sprites(1, gParty->bros[member].maxBp, oam, (u16)(0xC8 - member * 0x70),
-                                           0x74, 3, -1, -1);
-                oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x7C, 0, 0, 0, 0x49, 1, 0, 0, 0);
-            }
-            oam = draw_sprite(oam, 0x78 - member * 0x70, 0x58, 0, 0, 2, (u16)(tileBases[member] + 0x20), 3,
-                              palettes[member], 0, 0);
-            oam = draw_sprite(oam, 0x78 - member * 0x70, 0x78, 0, 1, 1, (u16)(tileBases[member] + 0x30), 3,
-                              palettes[member], 0, 0);
+                tile = obj->items[idx];
+            if (obj->itemList != 0)
+                tile += 0x1B5;
+            else
+                tile = (u16)(0x1AC + gItemTable[tile].icon);
+            oam = draw_sprite(oam, 0x46, slot * 11 + 9, 0, 0, 0, (u16)(tile + 0x20), 2, 2, 0, 0);
+            idx++;
+            if (idx >= obj->itemCount[obj->itemList])
+                idx = 0;
         }
+    }
+    oam = draw_sprite(oam, 0x20, 4, 0, 0, 2, (u16)(obj->itemList * 16 + 0x220), 1, 2, 0, 0);
+    for (i = 0; i < 2; i++)
+    {
+        u8 mark = obj->itemList + i + 1;
+
+        if (mark > 2)
+            mark -= 3;
+        oam = draw_sprite(oam, 0x20 - i * 0x18, 0x30, 0, 0, 1, (u16)(mark * 4 + 0x250), 1, 2, 0, 0);
+        oam = draw_sprite(oam, 0x20 - i * 0x18, 0x40, 0, 0, 1, (u16)(0x152 - i * 4), 1, 0, 0, 0);
+        oam = draw_sprite(oam, 0x18 - i * 0x18, 0x28, 0, 0, 2, 0x70, 1, 0, 0, 0);
+    }
+    for (member = 0; member < 2; member++)
+    {
+        const struct ItemEntry *row = &gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]];
+        u16 cur[6] = { gParty->bros[member].maxHpBase, gParty->bros[member].speed,
+                       gParty->bros[member].stache,    gParty->bros[member].maxBpBase,
+                       gParty->bros[member].pow,       gParty->bros[member].def };
+        u16 max[6];
+
+        memcpy(max, gMaxValueTable, sizeof max);
+        if (obj->itemList == 0 && gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind > 3 &&
+            gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind <= 9)
+        {
+            u8 stat = row->kind - 4;
+
+            oam = draw_decimal_sprites(0x11, cur[stat], oam, (u16)(0xA8 - member * 0x70), 0x6C, 3, -1, -1);
+            if (cur[stat] <= max[stat])
+            {
+                if (cur[stat] + row->amount >= max[stat])
+                    oam =
+                        draw_decimal_sprites(0, max[stat], oam, (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
+                else
+                    oam = draw_decimal_sprites(0, cur[stat] + row->amount, oam, (u16)(0xC8 - member * 0x70),
+                                               0x6C, 3, -1, -1);
+                oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
+            }
+        }
+        else if (obj->itemList == 0 && gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind == 10)
+        {
+            oam = draw_decimal_sprites(0x11, cur[obj->reelStat], oam, (u16)(0xA8 - member * 0x70), 0x6C, 3,
+                                       -1, -1);
+            if (cur[obj->reelStat] != max[obj->reelStat])
+            {
+                oam = draw_decimal_sprites(0, cur[obj->reelStat] + row->amount, oam,
+                                           (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
+                oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
+            }
+        }
+        else
+        {
+            oam = draw_decimal_sprites(0x10, gParty->bros[member].hp, oam, (u16)(0xA8 - member * 0x70), 0x64,
+                                       3, -1, -1);
+            oam = draw_decimal_sprites(1, gParty->bros[member].maxHp, oam, (u16)(0xC8 - member * 0x70), 0x64,
+                                       3, -1, -1);
+            oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x6C, 0, 0, 0, 0x49, 1, 0, 0, 0);
+            oam = draw_decimal_sprites(0x10, gParty->bros[member].bp, oam, (u16)(0xA8 - member * 0x70), 0x74,
+                                       3, -1, -1);
+            oam = draw_decimal_sprites(1, gParty->bros[member].maxBp, oam, (u16)(0xC8 - member * 0x70), 0x74,
+                                       3, -1, -1);
+            oam = draw_sprite(oam, 0xC2 - member * 0x70, 0x7C, 0, 0, 0, 0x49, 1, 0, 0, 0);
+        }
+        oam = draw_sprite(oam, 0x78 - member * 0x70, 0x58, 0, 0, 2, (u16)(tileBases[member] + 0x20), 3,
+                          palettes[member], 0, 0);
+        oam = draw_sprite(oam, 0x78 - member * 0x70, 0x78, 0, 1, 1, (u16)(tileBases[member] + 0x30), 3,
+                          palettes[member], 0, 0);
     }
     return oam;
 }

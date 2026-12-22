@@ -249,6 +249,7 @@ u32 obj_follow_step(struct Room *obj)
     struct BroSlot *frame;
     s32 count;
     u32 ok;
+    u32 cleared;
     result = 0;
     if (obj->together)
     {
@@ -259,12 +260,10 @@ u32 obj_follow_step(struct Room *obj)
             flags = ((u8 *)obj) + 0x20A;
             held = *flags;
             wasHeld = (held >> 2) & 1;
-            {
-                u32 cleared = ~4;
+            cleared = ~4;
 
-                cleared &= held;
-                *flags = cleared;
-            }
+            cleared &= held;
+            *flags = cleared;
             do
             {
                 limit = &obj->speed240;
@@ -416,6 +415,7 @@ void follow_obj_move_step(struct Room *obj, struct KeyRecord *keys)
     u32 dpad;
     s32 dir;
     u16 old;
+    s32 offX;
 
     if (obj->entering)
         return;
@@ -436,23 +436,19 @@ void follow_obj_move_step(struct Room *obj, struct KeyRecord *keys)
         {
             lead->speedX = lead->u.bro.prevSpeedX;
             obj->subA->speedY = obj->subA->u.bro.prevSpeedY;
+            old = obj->subA->speedX;
+            offX = obj->subA->speedX;
+            if (offX > 0)
             {
-                s32 offX;
-
-                old = obj->subA->speedX;
-                offX = obj->subA->speedX;
-                if (offX > 0)
-                {
-                    obj->subA->speedX = old - 8;
-                    if (obj->subA->speedX < 0)
-                        obj->subA->speedX = zero;
-                }
-                else if (offX < 0)
-                {
-                    obj->subA->speedX = old + 8;
-                    if (obj->subA->speedX > 0)
-                        obj->subA->speedX = zero;
-                }
+                obj->subA->speedX = old - 8;
+                if (obj->subA->speedX < 0)
+                    obj->subA->speedX = zero;
+            }
+            else if (offX < 0)
+            {
+                obj->subA->speedX = old + 8;
+                if (obj->subA->speedX > 0)
+                    obj->subA->speedX = zero;
             }
             old = obj->subA->speedY;
             dir = obj->subA->speedY;
@@ -1706,19 +1702,18 @@ u8 anchor_tile_matches(struct Room *obj, u32 mode)
    bits 5-7 of both parts' flags20C and restarts part B's animation. */
 void set_sub_pair_mode(struct Room *obj, u8 a, u8 b, u8 c)
 {
+    struct Bits8H *f;
     if (obj->together)
     {
         if (obj->pairMove == PAIR_MOVE_5 || obj->pairMove == PAIR_MOVE_6 || obj->pairMove == PAIR_MOVE_7)
             pair_set_mode(obj, PAIR_MOVE_NONE, 0);
         /* together = 0, switching = a, unk208_7 = c, maySwitch = 1; unk20B_1 = b */
-        {
-            struct Bits8H *f = (struct Bits8H *)&ROOM_BYTE(obj, 0x208);
+        f = (struct Bits8H *)&ROOM_BYTE(obj, 0x208);
 
-            f->b4 = 0;
-            f->b6 = a;
-            f->b7 = c;
-            f->b0 = 1;
-        }
+        f->b4 = 0;
+        f->b6 = a;
+        f->b7 = c;
+        f->b0 = 1;
         ((struct Bits8H *)&ROOM_BYTE(obj, 0x20B))->b1 = b;
         {
             struct FieldObj *sub = obj->subA;
@@ -1749,16 +1744,15 @@ void set_sub_pair_mode(struct Room *obj, u8 a, u8 b, u8 c)
 void swap_sub_pair(struct Room *obj, s32 mode)
 {
     u32 copyPos = 1;
+    struct FieldObj *a;
 
     pair_shift_advance(obj, 1);
     obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.busy = 1;
-    {
-        struct FieldObj *a = obj->subA;
+    a = obj->subA;
 
-        obj->subB->followsFloor = 1;
-        a->followsFloor = 1;
-    }
+    obj->subB->followsFloor = 1;
+    a->followsFloor = 1;
     if (mode == 0)
     {
         obj->subA->state = 2;
@@ -1800,6 +1794,8 @@ void swap_sub_pair(struct Room *obj, s32 mode)
 void select_sub_pair(struct Room *obj)
 {
     u32 savedMid8;
+    struct FieldObj *first;
+    struct FieldObj *second;
 
     obj->leader ^= 1;
     obj->changingPlaces = 0;
@@ -1819,15 +1815,13 @@ void select_sub_pair(struct Room *obj)
     obj->subB->u.bro.queuePos = savedMid8;
     obj->subA->u.bro.leads = 1;
     obj->subB->u.bro.leads = 0;
-    {
-        struct FieldObj *first = obj->subA;
-        struct FieldObj *second = obj->subB;
+    first = obj->subA;
+    second = obj->subB;
 
-        second->moveStopsAtTiles = 0;
-        second->moveStopsAtObjs = 0;
-        first->moveStopsAtTiles = 0;
-        first->moveStopsAtObjs = 0;
-    }
+    second->moveStopsAtTiles = 0;
+    second->moveStopsAtObjs = 0;
+    first->moveStopsAtTiles = 0;
+    first->moveStopsAtObjs = 0;
     obj->subA->state = 3;
     obj->subB->state = 3;
     obj->subA->prev.posX = obj->subA->posX;
@@ -2202,6 +2196,7 @@ void pair_ring_pair_step(struct Room *obj)
    otherwise the subs' screen bounds are checked. */
 void update_sub_pair(struct Room *obj)
 {
+    struct FieldObj *subB;
     if (!obj->entering)
         return;
     obj->subA->stoppedByTiles = 0;
@@ -2214,7 +2209,6 @@ void update_sub_pair(struct Room *obj)
         advance_obj_motion(obj->subB, obj->entries);
         obj_advance_motion(obj->subB);
     }
-
     /* still moving while the leading sub is busy */
     if (obj->together)
     {
@@ -2259,11 +2253,9 @@ void update_sub_pair(struct Room *obj)
             obj->subB->followsFloor = 1;
             pair_turn_and_sample(obj, 0);
         }
-        {
-            struct FieldObj *subB = obj->subB;
-            obj->subA->hasShadow = 1;
-            subB->hasShadow = 1;
-        }
+        subB = obj->subB;
+        obj->subA->hasShadow = 1;
+        subB->hasShadow = 1;
         obj->iconsForce = 0;
     }
     else

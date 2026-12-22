@@ -83,7 +83,6 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         return TRANS_KEEP;
     }
     case PICKUP_WAITING:
-    {
         if (obj->variant == 0)
         {
             if (hitboxes_overlap(obj, gGamePtr->heroA) != 0)
@@ -125,7 +124,6 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         if (hero->pos.x - obj->pos.x > 0x3000 && (game->flags & 0x20) != 0)
             return TRANS_MISSED;
         return TRANS_KEEP;
-    }
     case PICKUP_LEAVING:
     {
         s32 fall;

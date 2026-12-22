@@ -2005,16 +2005,12 @@ void task_anim_countdown(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
 
-    {
-        gWorld->displayFlags.bits.popupBusy = 1;
-    }
+    gWorld->displayFlags.bits.popupBusy = 1;
 
+    if (--node->life == 0)
     {
-        if (--node->life == 0)
-        {
-            node->life = 0x14;
-            task->fn = task_slide_step;
-        }
+        node->life = 0x14;
+        task->fn = task_slide_step;
     }
 }
 
@@ -2025,15 +2021,11 @@ void task_draw_step_a(struct TaskNode *task)
     struct PopupNode *node = task->data;
 
     oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    gWorld->displayFlags.bits.popupBusy = 1;
+    if (--node->life == 0)
     {
-        gWorld->displayFlags.bits.popupBusy = 1;
-    }
-    {
-        if (--node->life == 0)
-        {
-            node->life = 0xE;
-            task->fn = popup_rise_step_b;
-        }
+        node->life = 0xE;
+        task->fn = popup_rise_step_b;
     }
 }
 
@@ -2045,15 +2037,11 @@ void task_draw_step_b(struct TaskNode *task)
     struct PopupNode *node = task->data;
 
     oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    gWorld->displayFlags.bits.popupBusy = 1;
+    if (--node->life == 0)
     {
-        gWorld->displayFlags.bits.popupBusy = 1;
-    }
-    {
-        if (--node->life == 0)
-        {
-            node->life = 0xE;
-            task->fn = popup_rise_step;
-        }
+        node->life = 0xE;
+        task->fn = popup_rise_step;
     }
 }
 
@@ -2544,10 +2532,8 @@ void run_task_list(struct TaskNode **list)
                 } while (cur != node);
                 prev->next = next;
             }
-            {
-                node->next = gWorld->taskFree;
-                gWorld->taskFree = node;
-            }
+            node->next = gWorld->taskFree;
+            gWorld->taskFree = node;
         }
         node = next;
     }
@@ -2986,9 +2972,7 @@ void task_run_parts(struct TaskNode *task)
     task->fn = task_spawn_objects;
     task->timer = 0;
     queue_display_entry(2, picture_entry(gTileHalfTable[54]), (void *)0x06016800, 0x200, 0, 0);
-    {
-        MEM_COPY(picture_entry(gTileHalfTable[gSys.gbPlayer != 0 ? 56 : 55]), OBJ_PALETTE(10), 0x20);
-    }
+    MEM_COPY(picture_entry(gTileHalfTable[gSys.gbPlayer != 0 ? 56 : 55]), OBJ_PALETTE(10), 0x20);
     gSys.objPalDirty |= 0x400;
     task->fn = task_spawn_objects;
 }
@@ -3007,6 +2991,8 @@ void task_spawn_objects(struct TaskNode *task)
     struct Actor *pose;
     s32 poseFrames;
     s32 randomPose;
+    struct OamNode *node;
+    s32 oddIndex;
 
     if ((u8)is_state_busy() == 0)
     {
@@ -3027,33 +3013,31 @@ void task_spawn_objects(struct TaskNode *task)
             gWorld->shadows[i] = out;
             *out = frameCount;
             out++;
+            node = gModelCtx->oamNodes;
+
+            frameCount--;
+            if (frameCount != 0xFF)
             {
-                struct OamNode *node = gModelCtx->oamNodes;
+                u16 attr;
+                u16 pos;
 
-                frameCount--;
-                if (frameCount != 0xFF)
+                do
                 {
-                    u16 attr;
-                    u16 pos;
-
-                    do
-                    {
-                        attr = node->attr0;
-                        *out = (u8)node->attr0 - 0x50;
-                        out++;
-                        *out = (attr & 0xFF00) | 0x400;
-                        out++;
-                        pos = node->attr1;
-                        *out = (pos & 0x1FF) - 0x78;
-                        out++;
-                        *out = pos & 0xFE00;
-                        out++;
-                        *out = ((s16)node->attr2 & 0xFFF) | -0x4800;
-                        out++;
-                        node = node->next;
-                        frameCount--;
-                    } while (frameCount != 0xFF);
-                }
+                    attr = node->attr0;
+                    *out = (u8)node->attr0 - 0x50;
+                    out++;
+                    *out = (attr & 0xFF00) | 0x400;
+                    out++;
+                    pos = node->attr1;
+                    *out = (pos & 0x1FF) - 0x78;
+                    out++;
+                    *out = pos & 0xFE00;
+                    out++;
+                    *out = ((s16)node->attr2 & 0xFFF) | -0x4800;
+                    out++;
+                    node = node->next;
+                    frameCount--;
+                } while (frameCount != 0xFF);
             }
         }
         gModelCtx->rangeEnd += span;
@@ -3068,11 +3052,9 @@ void task_spawn_objects(struct TaskNode *task)
                 randomPose = rand_below(poseFrames, mt19937_next());
                 sprite_set_action(pose, 0, 0, randomPose);
             }
-            {
-                s32 oddIndex = i + 1;
+            oddIndex = i + 1;
 
-                part = gWorld->slots[oddIndex];
-            }
+            part = gWorld->slots[oddIndex];
             if (part->body.mode.bits.side == 2 || part->body.mode.bits.side == 1)
             {
                 pose = &part->body;
@@ -3274,6 +3256,7 @@ default_entry:
 void sprite_load_active_tables(void)
 {
     s32 partIndex;
+    s32 nextIndex;
 
     load_table_entries(0x17B);
     for (partIndex = 0; partIndex <= 7; partIndex += 2)
@@ -3288,18 +3271,16 @@ void sprite_load_active_tables(void)
                 load_table_entries(part->setup->tileBlockList);
             }
         }
+        nextIndex = partIndex + 1;
+
+        if (gWorld->loadedBlocks != NULL && nextIndex >= 0 && nextIndex <= 5)
         {
-            s32 nextIndex = partIndex + 1;
+            struct ActorPart *part = gWorld->slots[nextIndex];
 
-            if (gWorld->loadedBlocks != NULL && nextIndex >= 0 && nextIndex <= 5)
+            if ((part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO) &&
+                part->setup != NULL)
             {
-                struct ActorPart *part = gWorld->slots[nextIndex];
-
-                if ((part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO) &&
-                    part->setup != NULL)
-                {
-                    load_table_entries(part->setup->tileBlockList);
-                }
+                load_table_entries(part->setup->tileBlockList);
             }
         }
     }
@@ -3737,18 +3718,15 @@ void run_sequence(s32 index)
     {
         return;
     }
-    if (entry != 0xFFFF)
+    while (entry != 0xFFFF)
     {
-        do
+        load_table_entries(entry);
+        entry = *list;
+        list++;
+        if (entry == 0)
         {
-            load_table_entries(entry);
-            entry = *list;
-            list++;
-            if (entry == 0)
-            {
-                return;
-            }
-        } while (entry != 0xFFFF);
+            return;
+        }
     }
     for (;;)
     {
@@ -3786,18 +3764,15 @@ void run_sequence_of_obj(struct Actor *obj)
     {
         return;
     }
-    if (item != 0xFFFF)
+    while (item != 0xFFFF)
     {
-        do
+        load_table_entries(item);
+        item = *cursor;
+        cursor++;
+        if (item == 0)
         {
-            load_table_entries(item);
-            item = *cursor;
-            cursor++;
-            if (item == 0)
-            {
-                return;
-            }
-        } while (item != 0xFFFF);
+            return;
+        }
     }
     for (;;)
     {
@@ -3829,18 +3804,15 @@ void run_sequence_of_obj_b(struct Actor *obj)
     {
         return;
     }
-    if (id != 0xFFFF)
+    while (id != 0xFFFF)
     {
-        do
+        load_table_entries(id);
+        id = *cursor;
+        cursor++;
+        if (id == 0)
         {
-            load_table_entries(id);
-            id = *cursor;
-            cursor++;
-            if (id == 0)
-            {
-                return;
-            }
-        } while (id != 0xFFFF);
+            return;
+        }
     }
     for (;;)
     {
@@ -3897,18 +3869,15 @@ void sprite_load_tables(u32 index)
     {
         return;
     }
-    if (resId != PRELOAD_GROUPS_END)
+    while (resId != PRELOAD_GROUPS_END)
     {
-        do
+        load_table_entries(resId);
+        resId = *preload;
+        preload++;
+        if (resId == PRELOAD_LIST_END)
         {
-            load_table_entries(resId);
-            resId = *preload;
-            preload++;
-            if (resId == PRELOAD_LIST_END)
-            {
-                return;
-            }
-        } while (resId != PRELOAD_GROUPS_END);
+            return;
+        }
     }
     for (;;)
     {
@@ -4102,20 +4071,19 @@ void state_countdown_next(struct SpriteTask *task)
 void state_move_then_check(struct SpriteTask *task)
 {
     struct Actor *obj = task->obj;
+    u16 timer;
 
     step_motion(obj);
+    timer = task->timer;
+
+    if ((s16)task->timer > 0)
     {
-        u16 timer = task->timer;
+        s32 remaining = timer - 1;
 
-        if ((s16)task->timer > 0)
+        task->timer = remaining;
+        if ((u16)remaining == 0)
         {
-            s32 remaining = timer - 1;
-
-            task->timer = remaining;
-            if ((u16)remaining == 0)
-            {
-                move_slots_toward(obj);
-            }
+            move_slots_toward(obj);
         }
     }
     if (obj->baseZ >= obj->posZ)
@@ -4265,18 +4233,15 @@ void refresh_sprite_display(u8 startLine)
         dirty &= gWorld->usedPalettes;
         palDst = OBJ_PALETTE(0);
         palSrc = gWorld->fader->palettes + 16 * 16;
-        if (dirty != 0)
+        while (dirty != 0)
         {
-            do
+            if ((dirty & 1) != 0)
             {
-                if ((dirty & 1) != 0)
-                {
-                    MEM_COPY(palDst, palSrc, 0x20);
-                }
-                dirty >>= 1;
-                palDst += 16;
-                palSrc += 16;
-            } while (dirty != 0);
+                MEM_COPY(palDst, palSrc, 0x20);
+            }
+            dirty >>= 1;
+            palDst += 16;
+            palSrc += 16;
         }
     }
     gWorld->usedPalettes = 0;
@@ -4391,14 +4356,12 @@ void preload_resource_list(u16 *list)
         {
             return;
         }
-        {
-            mask = RES_BANK_MASK;
-            bank = mask & id;
+        mask = RES_BANK_MASK;
+        bank = mask & id;
 
-            if (RES_BANK_PRELOADS(bank))
-            {
-                lookup_or_alloc_14b8(0, id, -1, 1);
-            }
+        if (RES_BANK_PRELOADS(bank))
+        {
+            lookup_or_alloc_14b8(0, id, -1, 1);
         }
     }
 }
@@ -4469,6 +4432,7 @@ void load_table_entries(u16 code)
 {
     s32 index;
     u16 *table;
+    u32 block;
 
     table = (u16 *)load_table_value(&index, code);
     index--;
@@ -4478,26 +4442,23 @@ void load_table_entries(u16 code)
 
         if (key != 0)
         {
-            struct BlockListEntry *entry = &gWorkBuf->blocks[47];
+            struct BlockListEntry *entry;
 
-            while (entry->unk0 != 0)
+            for (entry = &gWorkBuf->blocks[47]; entry->unk0 != 0; entry--)
             {
                 if (entry->unk0 == key)
                 {
                     goto next;
                 }
-                entry--;
             }
-            {
-                u32 block = (u32)lookup_or_alloc_13b4(0, key, -1, 0);
+            block = (u32)lookup_or_alloc_13b4(0, key, -1, 0);
 
-                if (block != 0)
+            if (block != 0)
+            {
+                if (block <= 0x07FFFFFF)
                 {
-                    if (block <= 0x07FFFFFF)
-                    {
-                        entry->unk0 = key;
-                        entry->block = (void *)block;
-                    }
+                    entry->unk0 = key;
+                    entry->block = (void *)block;
                 }
             }
         }
@@ -4569,8 +4530,7 @@ s32 list_remove_key(u32 code)
 
     if (head != NULL)
     {
-        entry = head;
-        while (entry->unk0 != 0)
+        for (entry = head; entry->unk0 != 0; entry--)
         {
             if (entry->unk0 == code)
             {
@@ -4586,7 +4546,6 @@ s32 list_remove_key(u32 code)
                 }
                 return 1;
             }
-            entry--;
         }
     }
     return 0;
@@ -4632,28 +4591,25 @@ void alloc_code_entry(u32 code)
 void ensure_code_entry(u32 key)
 {
     struct BlockListEntry *entry;
+    u32 block;
 
     if (key != 0)
     {
-        entry = &gWorkBuf->blocks[47];
-        while (entry->unk0 != 0)
+        for (entry = &gWorkBuf->blocks[47]; entry->unk0 != 0; entry--)
         {
             if (entry->unk0 == key)
             {
                 return;
             }
-            entry--;
         }
-        {
-            u32 block = (u32)lookup_or_alloc_13b4(0, key, -1, 0);
+        block = (u32)lookup_or_alloc_13b4(0, key, -1, 0);
 
-            if (block != 0)
+        if (block != 0)
+        {
+            if (block <= 0x07FFFFFF)
             {
-                if (block <= 0x07FFFFFF)
-                {
-                    entry->unk0 = key;
-                    entry->block = (void *)block;
-                }
+                entry->unk0 = key;
+                entry->block = (void *)block;
             }
         }
     }

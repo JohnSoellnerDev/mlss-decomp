@@ -1698,16 +1698,15 @@ void entry_overlap_or_zone(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
     struct FieldObj *target;
     struct Record **paramsPtr;
     u8 *params;
+    s8 v;
 
     paramsPtr = (struct Record **)&obj->ai.rec;
     if (find_active_entry(owner, &idx))
     {
         target = *(owner->entries + idx);
         params = (u8 *)*paramsPtr;
-        {
-            s8 v = params[0x28];
-            box[0] = v << 4;
-        }
+        v = params[0x28];
+        box[0] = v << 4;
         box[2] = (s8)params[0x29] << 4;
         box[4] = (s8)params[0x2A] << 4;
         box[1] = (s8)params[0x2B] << 4;
@@ -1820,16 +1819,15 @@ void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, EnemyFn 
     struct FieldObj *target;
     struct FieldObjAi *base;
     u8 *params;
+    s8 v;
 
     base = &obj->ai;
     if (find_active_entry(owner, &idx))
     {
         target = *(owner->entries + idx);
         params = obj->ai.rec;
-        {
-            s8 v = params[0x28];
-            box[0] = v << 4;
-        }
+        v = params[0x28];
+        box[0] = v << 4;
         box[2] = (s8)params[0x29] << 4;
         box[4] = (s8)params[0x2A] << 4;
         box[1] = (s8)params[0x2B] << 4;

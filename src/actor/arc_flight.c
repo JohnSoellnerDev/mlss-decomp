@@ -556,15 +556,17 @@ void part_arc_land_spawn(struct Actor *obj)
  * start it plays action 7 and waits in wait_for_index. */
 void obj_drift_step(struct Actor *obj)
 {
+    s32 fromPeak;
+    s32 fromPeakSq;
+    s32 drop;
+    s32 peakH;
     obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
     obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-    {
-        s32 fromPeak = obj->timer - obj->work.arc.frames / 2;
-        s32 fromPeakSq = fromPeak * fromPeak;
-        s32 drop = obj->work.arc.curve * fromPeakSq;
-        s32 peakH = (obj->dh << 8) + 0x3000;
-        obj->posZ = drop + peakH;
-    }
+    fromPeak = obj->timer - obj->work.arc.frames / 2;
+    fromPeakSq = fromPeak * fromPeak;
+    drop = obj->work.arc.curve * fromPeakSq;
+    peakH = (obj->dh << 8) + 0x3000;
+    obj->posZ = drop + peakH;
     if (--obj->timer < 0)
     {
         sprite_set_action(obj, 7, 0, 0);
@@ -853,12 +855,9 @@ void obj_spawn_child_append(struct Actor *obj)
                             obj->baseZ / 0x100 + 4, obj->sprite->oam.bits.flipX, 1);
         /* the walk always ends at NULL, so the store below goes to address 0x30, as in the original */
         tail = obj->child;
-        if (tail != NULL)
+        while (tail != NULL)
         {
-            do
-            {
-                tail = tail->child;
-            } while (tail != NULL);
+            tail = tail->child;
         }
         tail->child = spawned;
         spawned->showFlags.bits.shadow = 1;
@@ -916,9 +915,7 @@ s32 obj_contact_callback(struct Actor *obj, struct Actor *partner, s32 kind)
         return result;
     }
     obj->state = obj_fall_and_remove;
-    {
-        effect_spawn_at(0x10C6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    }
+    effect_spawn_at(0x10C6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     return 0;
 }
 

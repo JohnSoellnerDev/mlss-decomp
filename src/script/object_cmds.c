@@ -159,17 +159,16 @@ s8 obj_reset_command(struct ScriptTask *owner, void *unused, u32 *args)
     struct FieldObj *obj;
     u32 slot = args[0];
     struct Room *list = SCRIPT_ROOM(owner);
+    u32 bit;
     obj = *(list->entries + slot);
     obj_set_state(obj, 0);
     obj_sync_sub_slot(obj, 0);
     obj_set_cell_coord(obj, args[1], args[2]);
     obj->idOverridden = 0;
     obj->sprite->flags.bits.mode = 0;
-    {
-        u32 bit = obj->sprite->oam.flip.x;
-        bit ^= args[3];
-        obj->sprite->oam.flip.x = bit;
-    }
+    bit = obj->sprite->oam.flip.x;
+    bit ^= args[3];
+    obj->sprite->oam.flip.x = bit;
     return 1;
 }
 
@@ -198,16 +197,15 @@ s8 obj_routine_entry(struct ScriptTask *owner, void *unused, s32 *args)
     u32 index = args[0];
     struct Room *list_addr = SCRIPT_ROOM(owner);
     struct FieldObj *entity = *(list_addr->entries + index);
+    u32 bit6;
     obj_set_state(entity, 0);
     obj_sync_sub_slot(entity, 0);
     OBJ_CALL(entity, setTableIdFlag7, (u8)args[1]);
     obj_set_cell_coord(entity, args[2], args[3]);
     entity->sprite->flags.bits.mode = 0;
-    {
-        u32 bit6 = entity->sprite->oam.flip.x;
-        bit6 ^= args[4];
-        entity->sprite->oam.flip.x = bit6;
-    }
+    bit6 = entity->sprite->oam.flip.x;
+    bit6 ^= args[4];
+    entity->sprite->oam.flip.x = bit6;
     return 1;
 }
 
@@ -293,17 +291,16 @@ s8 obj_sub_pair_command(struct ScriptTask *owner, void *unused, u32 *block)
  * block[2] flips the sprite in x. Returns 1. */
 s8 obj_state_read_command(void *unused0, struct FieldObj *obj, void *unused2, u32 *block)
 {
+    u32 bit;
     obj_set_state(obj, 0);
     if (block[0] == 0xFF)
         block[0] = obj->sprite->anim;
     obj_sync_sub_slot(obj, 0);
     obj_set_cell_coord(obj, block[0], block[1]);
     obj->idOverridden = 0;
-    {
-        u32 bit = obj->sprite->oam.flip.x;
-        bit ^= block[2];
-        obj->sprite->oam.flip.x = bit;
-    }
+    bit = obj->sprite->oam.flip.x;
+    bit ^= block[2];
+    obj->sprite->oam.flip.x = bit;
     return 1;
 }
 
@@ -328,15 +325,14 @@ u32 cmd_set_obj_state(struct ScriptTask *owner, struct FieldObj *obj, struct Scr
 s8 cmd_place_object_toggle(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
                            u32 *args)
 {
+    u32 flip;
     obj_set_state(obj, 0);
     obj_sync_sub_slot(obj, 0);
     OBJ_CALL(obj, setTableIdFlag7, *(u8 *)args);
     obj_set_cell_coord(obj, args[1], args[2]);
-    {
-        u32 flip = obj->sprite->oam.flip.x;
-        flip ^= args[3];
-        obj->sprite->oam.flip.x = flip;
-    }
+    flip = obj->sprite->oam.flip.x;
+    flip ^= args[3];
+    obj->sprite->oam.flip.x = flip;
     return 1;
 }
 
@@ -384,14 +380,13 @@ s8 cmd_commit_or_activate(void *unused0, struct FieldObj *obj, void *unused2, u3
 s8 cmd_toggle_flag(struct ScriptTask *owner, struct FieldObj *obj, void *unused, volatile u32 *block)
 {
     u32 index = *block;
+    u32 flip;
     if (index != 0x3F)
         obj = *(SCRIPT_ROOM(owner)->entries + index);
     ++block;
-    {
-        u32 flip = obj->sprite->oam.flip.x;
-        flip ^= *block;
-        obj->sprite->oam.flip.x = flip;
-    }
+    flip = obj->sprite->oam.flip.x;
+    flip ^= *block;
+    obj->sprite->oam.flip.x = flip;
     return 1;
 }
 

@@ -1445,12 +1445,11 @@ void obj_run_children3_free(struct Banner *banner, u32 flags)
  * position camX, camY. */
 void obj_list_update_pos(struct MiniObjList *list, u32 camX, u32 camY)
 {
-    struct MiniObj *node = list->head;
+    struct MiniObj *node;
 
-    while (node != NULL)
+    for (node = list->head; node != NULL; node = node->next)
     {
         update_obj_sprite_pos(node, camX, camY);
-        node = node->next;
     }
 }
 
@@ -1823,15 +1822,14 @@ void obj_list_unlink(struct MiniObjList *list, struct MiniObj *node)
  * Does nothing if obj is already in the list. */
 void list_insert(struct MiniObjList *list, struct MiniObj *obj)
 {
-    struct MiniObj *cur = list->head;
+    struct MiniObj *cur;
 
-    while (cur != NULL)
+    for (cur = list->head; cur != NULL; cur = cur->next)
     {
         if (cur == obj)
         {
             return;
         }
-        cur = cur->next;
     }
     if (list->head == NULL)
     {

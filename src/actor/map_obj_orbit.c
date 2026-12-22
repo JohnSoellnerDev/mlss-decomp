@@ -422,9 +422,7 @@ void map_obj_aim_down(struct Actor *obj)
         obj->state = map_obj_orbit_wait;
         toX = (s16)((0 - obj->targetX) / 0x100);
         toY = (0xF000 - obj->targetY) / 0x100;
-        {
-            obj->work.coil.angle = (arc_tan2(toX, toY) << 16) >> 24;
-        }
+        obj->work.coil.angle = (arc_tan2(toX, toY) << 16) >> 24;
         obj->work.vars[1] = 0x180;
         obj->timer = 0;
     }

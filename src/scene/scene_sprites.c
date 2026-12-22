@@ -200,6 +200,8 @@ void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
     u8 *dst;
     u8 *prefix;
     u8 ch;
+    u32 lang;
+    u32 *names;
 
     if ((kind - 4) <= 7)
     {
@@ -219,11 +221,9 @@ void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
         table = (u32)gStringTable12;
     }
     entry = (u8 *)(offset + table);
-    {
-        u32 lang = gSys.lang;
-        u32 *names = *(u32 **)entry;
-        name = *(u8 **)names[lang];
-    }
+    lang = gSys.lang;
+    names = *(u32 **)entry;
+    name = *(u8 **)names[lang];
 check:
     if (name != NULL)
     {
@@ -231,15 +231,12 @@ check:
         dst = obj->gfx->message;
         prefix = gPrefixPtr;
         ch = *prefix;
-        if (ch != 0)
+        while (ch != 0)
         {
-            do
-            {
-                *dst = ch;
-                prefix++;
-                dst++;
-                ch = *prefix;
-            } while (ch != 0);
+            *dst = ch;
+            prefix++;
+            dst++;
+            ch = *prefix;
         }
         while (*name != 0)
         {
@@ -295,6 +292,8 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
 {
     struct Sprite *sprite;
     s32 i;
+    u32 other;
+    struct FieldObj *e;
 
     for (i = 0; i < 4; i++)
     {
@@ -303,19 +302,14 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
         obj_load_record(sprite, 0, -1, NULL, 0);
     }
 
-    {
-        OBJ_CALL(obj->entries[obj->leader], createSprite, obj->idTable, obj->resList, obj->fader);
-    }
-    {
-        u32 other = obj->leader;
-        struct FieldObj *e;
+    OBJ_CALL(obj->entries[obj->leader], createSprite, obj->idTable, obj->resList, obj->fader);
+    other = obj->leader;
 
-        other ^= 1;
-        e = obj->entries[other];
-        if (e != NULL)
-        {
-            OBJ_CALL(e, createSprite, obj->idTable, obj->resList, obj->fader);
-        }
+    other ^= 1;
+    e = obj->entries[other];
+    if (e != NULL)
+    {
+        OBJ_CALL(e, createSprite, obj->idTable, obj->resList, obj->fader);
     }
     for (i = 2; i < obj->entryCount; i++)
     {

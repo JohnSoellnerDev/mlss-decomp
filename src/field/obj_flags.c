@@ -471,15 +471,15 @@ u32 obj_angle_to_saved_pos(struct FieldObj *obj)
    back to savedMoveSpeed. */
 void obj_reset_move_state(struct FieldObj *obj)
 {
+    s32 *p24C;
+    s32 *p250;
     obj->jumpFrame = -1;
     obj->rising = 0;
-    {
-        s32 *p24C = &obj->jumpStartZ;
-        s32 *p250 = &obj->jumpStartOffset;
+    p24C = &obj->jumpStartZ;
+    p250 = &obj->jumpStartOffset;
 
-        *p250 = -1;
-        *p24C = -1;
-    }
+    *p250 = -1;
+    *p24C = -1;
     obj->moveSpeed = obj->savedMoveSpeed;
 }
 
@@ -1424,7 +1424,6 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
         obj->u.bro.attached->depth = obj->sprite->depth;
         break;
     case 1:
-    {
         obj_copy_sub_fields(obj);
         obj->u.bro.savedSpriteKind = obj->spriteKind;
         obj->u.bro.savedDir = obj->dir;
@@ -1433,8 +1432,7 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
         else
             spriteId = 0x104B;
         obj_set_id(obj, spriteId);
-    }
-    break;
+        break;
     }
 }
 

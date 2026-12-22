@@ -127,6 +127,7 @@ static inline void pair_mark_link(struct Room *obj, struct FieldObj *sub)
 void pair_state_7a_7f(struct Room *obj)
 {
     s32 settle;
+    struct FieldObj *subA;
 
     if (obj->phase > ROOM_ENTER)
     {
@@ -190,14 +191,12 @@ void pair_state_7a_7f(struct Room *obj)
 
         child_forward_obj_step_motion(obj->subA, obj->entries);
         child_forward_obj_step_motion(obj->subB, obj->entries);
-        {
-            struct FieldObj *subA = obj->subA;
+        subA = obj->subA;
 
-            if (subA->u.bro.wasInZone || obj->subB->u.bro.wasInZone)
-            {
-                obj->subB->u.bro.wasInZone = 1;
-                subA->u.bro.wasInZone = 1;
-            }
+        if (subA->u.bro.wasInZone || obj->subB->u.bro.wasInZone)
+        {
+            obj->subB->u.bro.wasInZone = 1;
+            subA->u.bro.wasInZone = 1;
         }
         {
             u8 zero = 0;
@@ -253,7 +252,7 @@ void pair_state_7a_7f(struct Room *obj)
         pair_mark_link(obj, obj->subA);
         pair_mark_link(obj, obj->subB);
     }
-    /* A part in 0x7C whose entry is gone ends its &obj->move100 (0x7E); one in 0x7D that found an entry
+    /* A part in 0x7C whose entry is gone ends its move (0x7E); one in 0x7D that found an entry
        goes back to 0x7C and stops. */
     settle = 0;
     {
@@ -441,17 +440,15 @@ void pair_state_7a_7f(struct Room *obj)
                 obj_test_mode(obj, 2) || obj_test_mode(obj, 3))
                 reset_slot_50(obj);
 
+            if (obj->subA->jumpFrame >= 0)
             {
-                if (obj->subA->jumpFrame >= 0)
-                {
-                    obj->subA->action = 0x7C;
-                }
-                else if (obj->subB->jumpFrame >= 0)
-                {
-                    pair_turn_and_sample(obj, 1);
-                    obj->subA->action = 0x7D;
-                    obj->catchUp = 1;
-                }
+                obj->subA->action = 0x7C;
+            }
+            else if (obj->subB->jumpFrame >= 0)
+            {
+                pair_turn_and_sample(obj, 1);
+                obj->subA->action = 0x7D;
+                obj->catchUp = 1;
             }
             if (obj->subB->jumpFrame >= 0)
             {

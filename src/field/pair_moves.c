@@ -548,7 +548,6 @@ void pair_part_start_move(struct Room *pair, struct FieldObj *part)
  */
 void set_sub_pair_state_49(struct Room *obj)
 {
-    struct FieldObj *subA;
     struct FieldObj *subB;
     struct FieldObj *subB2;
     struct FieldObj *subB3;
@@ -562,8 +561,7 @@ void set_sub_pair_state_49(struct Room *obj)
 
     update_pair_facing(obj, 1, 1);
     subB = obj->subB;
-    subA = obj->subA;
-    subA->action = 0x49;
+    obj->subA->action = 0x49;
     subB->action = 0x49;
     subB2 = obj->subB;
     obj->subA->u.bro.busy = 1;
@@ -592,7 +590,6 @@ void pair_b_jump_onto_a_51(struct Room *obj)
     struct FieldObj *subB2;
     struct FieldObj *subB3;
     struct FieldObj *jumper;
-    struct BroSlot *framesA;
     struct BroSlot *framesB;
     s32 jumpHeight;
     u32 gravity;
@@ -605,8 +602,7 @@ void pair_b_jump_onto_a_51(struct Room *obj)
     obj->relX = obj->pixX - obj->subA->posX / 0x100;
     obj->relY = obj->pixY - obj->subA->posY / 0x100;
     framesB = obj->subB->u.bro.slot;
-    framesA = obj->subA->u.bro.slot;
-    framesA->actionSet = 10;
+    obj->subA->u.bro.slot->actionSet = 10;
     framesB->actionSet = 10;
     subB = obj->subB;
     obj->subA->action = 0x51;
@@ -712,7 +708,6 @@ void pair_state_a_49_4c(struct Room *obj)
         break;
     }
     case 0x4B:
-    {
         if ((overlaps_entry_lists(obj, obj->subB) == 0 && obj->subB->zOffset == 0) ||
             obj_flags_2b5_07_set(obj->subB) == 0)
         {
@@ -770,7 +765,6 @@ void pair_state_a_49_4c(struct Room *obj)
             update_linked_pos(obj->subB, obj->entries, 0, 0);
         }
         break;
-    }
     case 0x4D:
     case 0x4E:
     case 0x4F:
@@ -1103,7 +1097,6 @@ void pair_b_state_step(struct Room *obj)
         case 0x54:
         case 0x57:
         {
-            struct BroSlot *framesA;
             struct BroSlot *framesB;
             struct FieldObj *part;
             struct FieldObj *subA;
@@ -1126,8 +1119,7 @@ void pair_b_state_step(struct Room *obj)
             obj_finish_move_step(part);
             obj_reset_move_state(obj->subB);
             framesB = obj->subB->u.bro.slot;
-            framesA = obj->subA->u.bro.slot;
-            framesA->actionSet = 9;
+            obj->subA->u.bro.slot->actionSet = 9;
             framesB->actionSet = 9;
             subB1 = obj->subB;
             subA = obj->subA;

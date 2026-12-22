@@ -549,60 +549,54 @@ void partner_chase_pair_step(struct Actor *body)
     if (body->flags.motion.done)
     {
         order = 0;
-        child = body->child;
-        if (child != NULL)
+        for (child = body->child; child != NULL; child = child->child)
         {
-            do
+            partner = child->owner;
+            if (body == partner)
             {
-                partner = child->owner;
-                if (body == partner)
+                if (ACTOR_ACTIVE(child))
                 {
-                    if (ACTOR_ACTIVE(child))
+                    place_targets(child, body->baseX / 0x100 + body->ofsX + 4,
+                                  body->baseY / 0x100 + body->ofsY, body->baseZ / 0x100 + body->ofsZ - 8, -1);
+                    /* a hero's own body (embedded at Hero + 8) uses its Z offset */
+                    if (body == &body->part->body)
                     {
-                        place_targets(child, body->baseX / 0x100 + body->ofsX + 4,
-                                      body->baseY / 0x100 + body->ofsY, body->baseZ / 0x100 + body->ofsZ - 8,
-                                      -1);
-                        /* a hero's own body (embedded at Hero + 8) uses its Z offset */
-                        if (body == &body->part->body)
-                        {
-                            height = body->ofsZ;
-                        }
-                        else
-                        {
-                            find_frame_entry(body, 0);
-                            height = body->boxMaxZ;
-                        }
-                        height += partner->baseZ / 0x100;
-                        height += DIV(0x640, (height * height) / 0x40 + 0x28);
-                        child->arcHeight = height;
-                        set_motion_offsets(child, 0x480);
-                    }
-                }
-                else if (ACTOR_ACTIVE(child))
-                {
-                    place_targets(child, partner->baseX / 0x100 + partner->ofsX + 4,
-                                  partner->baseY / 0x100 + partner->ofsY,
-                                  partner->baseZ / 0x100 + partner->ofsZ - 8, -1);
-                    if (partner == &partner->part->body)
-                    {
-                        height = partner->ofsZ;
+                        height = body->ofsZ;
                     }
                     else
                     {
-                        find_frame_entry(partner, 0);
-                        height = partner->boxMaxZ;
+                        find_frame_entry(body, 0);
+                        height = body->boxMaxZ;
                     }
                     height += partner->baseZ / 0x100;
                     height += DIV(0x640, (height * height) / 0x40 + 0x28);
                     child->arcHeight = height;
                     set_motion_offsets(child, 0x480);
                 }
-                /* handle / (1 - order * handle * 18 / 0x4000), 1.14 fixed point */
-                child->motionStart = MATH_ROUTINE(s32 (*)(s32, s32, s32), iwram_div)(
-                    child->motionStart << 14, 0x4000 - order++ * child->motionStart * 18, 1);
-                child->state = partner_step_wait;
-                child = child->child;
-            } while (child != NULL);
+            }
+            else if (ACTOR_ACTIVE(child))
+            {
+                place_targets(child, partner->baseX / 0x100 + partner->ofsX + 4,
+                              partner->baseY / 0x100 + partner->ofsY,
+                              partner->baseZ / 0x100 + partner->ofsZ - 8, -1);
+                if (partner == &partner->part->body)
+                {
+                    height = partner->ofsZ;
+                }
+                else
+                {
+                    find_frame_entry(partner, 0);
+                    height = partner->boxMaxZ;
+                }
+                height += partner->baseZ / 0x100;
+                height += DIV(0x640, (height * height) / 0x40 + 0x28);
+                child->arcHeight = height;
+                set_motion_offsets(child, 0x480);
+            }
+            /* handle / (1 - order * handle * 18 / 0x4000), 1.14 fixed point */
+            child->motionStart = MATH_ROUTINE(s32 (*)(s32, s32, s32), iwram_div)(
+                child->motionStart << 14, 0x4000 - order++ * child->motionStart * 18, 1);
+            child->state = partner_step_wait;
         }
         body->state = NULL;
     }
@@ -1117,8 +1111,7 @@ void pair_children_end(struct Actor *obj)
         }
         obj_release(last);
         set_slot_value(0xAE, -1);
-        child = obj->child;
-        while (child != NULL)
+        for (child = obj->child; child != NULL; child = child->child)
         {
             struct Actor *partner = child->owner;
 
@@ -1139,7 +1132,6 @@ void pair_children_end(struct Actor *obj)
                 child_place(child, partner, partner);
             }
             child->state = child_hold_settle;
-            child = child->child;
         }
         obj->state = NULL;
     }

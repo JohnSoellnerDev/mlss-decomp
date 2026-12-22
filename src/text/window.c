@@ -120,7 +120,6 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, const u8 *tag
 void window_state_step(struct MapWindow *window)
 {
     struct Sprite **arrows;
-    u16 *width;
     s32 i;
     u32 dir;
     struct Pos16 *points;
@@ -133,7 +132,6 @@ void window_state_step(struct MapWindow *window)
             break;
         }
         i = 0;
-        width = &window->mapWidth;
         arrows = window->arrows;
         points = gWindowSpritePoints;
         for (; i < 4; i++)
@@ -147,7 +145,7 @@ void window_state_step(struct MapWindow *window)
         obj_load_record(window->marker, 0, -1, NULL, 0);
         window->marker->priority.bits.prio0 = 2;
         set_flags_2_3(window->block);
-        copy_track_limits(window->map, 2, width, &window->mapHeight);
+        copy_track_limits(window->map, 2, &window->mapWidth, &window->mapHeight);
         window->task.state = 1;
         break;
     case 1:
@@ -2052,12 +2050,10 @@ void textbox_place_rect(struct FormatScreen *screen, s32 width, s32 height)
 {
     u32 left;
     u32 top;
-    void *window;
 
     left = 0xF - width / 2;
     top = 0xA - height / 2;
-    window = &screen->window;
-    window_place(window, screen->windowMap, left, top, (u8)width, (u8)height, 0xE000);
+    window_place(&screen->window, screen->windowMap, left, top, (u8)width, (u8)height, 0xE000);
     gBgRequestPtr->outObj = 1;
 }
 

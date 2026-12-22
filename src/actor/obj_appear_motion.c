@@ -85,6 +85,8 @@ u32 obj_pick_follow_mode(struct Actor *obj)
 {
     s32 followMode;
     s32 *centreX;
+    struct ActorPart *first;
+    struct ActorPart *second;
 
     if (obj->work.follow.speed == 0)
     {
@@ -120,15 +122,10 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         obj->touchFlags.bits.skipHurt = 0;
         obj_list_push_default(obj);
         centreX = &obj->targetX;
-        {
-            struct ActorPart *first;
-            struct ActorPart *second;
-
-            first = gWorld->slots[HERO_SLOT_A];
-            second = gWorld->slots[HERO_SLOT_B];
-            *centreX = (first->body.baseX + second->body.baseX) / 2;
-            obj->targetY = (first->body.baseY + second->body.baseY) / 2;
-        }
+        first = gWorld->slots[HERO_SLOT_A];
+        second = gWorld->slots[HERO_SLOT_B];
+        *centreX = (first->body.baseX + second->body.baseX) / 2;
+        obj->targetY = (first->body.baseY + second->body.baseY) / 2;
         obj->targetZ = (obj->baseX - obj->targetX) / 0x100;
         obj->timer = 8;
         obj->ground = 0;
@@ -416,9 +413,8 @@ void anim_update_frame(struct AnimSub *sub)
             {
                 if (mode >= 0)
                 {
-                    register u32 frame asm("r3") = frames[sub->unk1E >> 8];
-                    u32 record = 0x7F & frame;
-                    u32 mirror = frame >> 7;
+                    u32 record = 0x7F & frames[sub->unk1E >> 8];
+                    u32 mirror = frames[sub->unk1E >> 8] >> 7;
 
                     obj_load_record(sub->unk08, record + recordBases[mode], 0,
                                     (void (*)(void *, s32))sub->unk38, sub->unk3C);
@@ -488,14 +484,13 @@ struct ObjListNode *list_get_head(struct ObjList *list)
 /* Returns 1 when node is in the list's chain of nodes from head, 0 otherwise. */
 u32 list_contains_node(struct ObjList *list, struct ObjListNode *node)
 {
-    struct ObjListNode *cur = list->head;
-    while (cur != NULL)
+    struct ObjListNode *cur;
+    for (cur = list->head; cur != NULL; cur = cur->next)
     {
         if (cur == node)
         {
             return 1;
         }
-        cur = cur->next;
     }
     return 0;
 }

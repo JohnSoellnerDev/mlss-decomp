@@ -52,12 +52,11 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
  * positions, and clears the pair's own state. */
 void reset_sub_pair(struct Room *obj)
 {
+    u8 *sub1Frames;
     update_pair_facing(obj, 1, 1);
-    {
-        u8 *sub1Frames = (u8 *)obj->subB->u.bro.slot;
-        obj->subA->u.bro.slot->actionSet = 0x13;
-        sub1Frames[0] = 0x13;
-    }
+    sub1Frames = (u8 *)obj->subB->u.bro.slot;
+    obj->subA->u.bro.slot->actionSet = 0x13;
+    sub1Frames[0] = 0x13;
     {
         struct FieldObj *sub1 = obj->subB;
         obj->subA->action = 0xA1;
@@ -227,6 +226,8 @@ void pair_state_a1_b2_step(struct Room *obj)
     s32 oldTurn;
     u8 f;
     u8 one;
+    u16 *p;
+    struct FieldObj *subB;
 
     if (obj->subB->u.bro.slot->actionSet == 0x12)
     {
@@ -490,13 +491,11 @@ void pair_state_a1_b2_step(struct Room *obj)
             }
             if (obj->subA->visible || obj->subB->visible || !obj->unk26A_1)
                 goto L_post;
-            {
-                u16 *p = gCellPatternByKey;
+            p = gCellPatternByKey;
 
-                while (*p != obj->room)
-                    p += 8;
-                *(u8 **)((u8 *)obj + 0xE4) = (u8 *)p + 4;
-            }
+            while (*p != obj->room)
+                p += 8;
+            *(u8 **)((u8 *)obj + 0xE4) = (u8 *)p + 4;
             clear_sub_pair(obj);
             set_object_mode(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
             obj->subA->u.bro.busy = 1;
@@ -596,12 +595,10 @@ void pair_state_a1_b2_step(struct Room *obj)
                 py -= gCosineTable[dir] * spd / 0x4000;
                 contacts_obj_start_move(obj->subB, 1, 0, px / 256, py / 256, 0, obj->subB->moveSpeed);
             }
-            {
-                struct FieldObj *subB = obj->subB;
+            subB = obj->subB;
 
-                subB->moveStopsAtTiles = 1;
-                subB->moveStopsAtObjs = 1;
-            }
+            subB->moveStopsAtTiles = 1;
+            subB->moveStopsAtObjs = 1;
             obj->subA->u.bro.busy = 1;
             obj->subA->speedX = obj->subA->speedY = 0;
             obj->subB->action = obj->subA->action = 0xB1;

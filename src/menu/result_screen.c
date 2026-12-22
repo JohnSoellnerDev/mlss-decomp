@@ -917,6 +917,7 @@ void state_figure_land(struct TaskNode *owner)
     u32 labelId;
     u8 language;
     s32 points;
+    s32 raw;
 
     fig = owner->data;
     fig->body.dh += fig->body.work.vars[0];
@@ -971,10 +972,8 @@ void state_figure_land(struct TaskNode *owner)
         widget->x = 0x78;
         widget->y = 0x40;
         widget->flags.bits.hold = 1;
-        {
-            s32 raw = fig->level;
-            points = raw;
-        }
+        raw = fig->level;
+        points = raw;
         task = list_add_task(&gWorld->drawTasks, task_countdown_digits);
         task->x = 0x78;
         if (points <= 9)
@@ -2372,12 +2371,9 @@ void state_marker_reset(struct TaskNode *owner)
  * state_marker_reset_then_text follows after gClaimKindTable[1] frames. */
 void state_marker_place_hero(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-    s32 signedTimer = owner->timer;
-
-    if (signedTimer != 0)
+    if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -2454,12 +2450,9 @@ void state_marker_text_place(struct TaskNode *owner)
  * then state_hero_anim_notify follows after gClaimKindTable[0] frames. */
 void state_marker_gfx_place(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-    s32 signedTimer = owner->timer;
-
-    if (signedTimer != 0)
+    if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -3032,10 +3025,7 @@ void state_spawn_list_entry(struct TaskNode *owner)
 /* Draws the total of a count that is done. */
 void draw_entry_flags(struct ResultCount *count)
 {
-    s32 total = count->u.total;
-    s32 x = count->x;
-
-    draw_digits_49_p11(total, x, count->y, (count->until >> 12) & 1);
+    draw_digits_49_p11(count->u.total, count->x, count->y, (count->until >> 12) & 1);
 }
 
 /* Counts the owner's timer down. When it runs out and the world is free ((u8)is_state_busy() is 0), spawns the

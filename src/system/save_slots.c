@@ -12,9 +12,7 @@
 void load_save_slot(void)
 {
     struct SaveSlot *slot = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot];
-    {
-        DmaCopy32(3, slot->data.flags, gSaveData->flags, 0x36C);
-    }
+    DmaCopy32(3, slot->data.flags, gSaveData->flags, 0x36C);
 
     CpuCopy16(slot->data.vars, gSaveData->vars16, 0x1A8);
 }
@@ -25,9 +23,7 @@ void load_save_slot(void)
 void store_save_slot(void)
 {
     struct SaveSlot *slot = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot];
-    {
-        DmaCopy32(3, gSaveData->flags, slot->data.flags, 0x36C);
-    }
+    DmaCopy32(3, gSaveData->flags, slot->data.flags, 0x36C);
 
     CpuCopy16(gSaveData->vars16, slot->data.vars, 0x1A8);
 }

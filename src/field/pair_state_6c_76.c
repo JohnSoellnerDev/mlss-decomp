@@ -57,12 +57,12 @@ static inline void pair_start_anim(struct Room *obj)
  */
 void pair_begin_state_6c(struct Room *obj)
 {
+    struct BroSlot *fb;
+    struct FieldObj *a;
     pair_start_anim(obj);
-    {
-        struct BroSlot *fb = obj->subB->u.bro.slot;
-        obj->subA->u.bro.slot->actionSet = 0xC;
-        fb->actionSet = 0xC;
-    }
+    fb = obj->subB->u.bro.slot;
+    obj->subA->u.bro.slot->actionSet = 0xC;
+    fb->actionSet = 0xC;
     {
         struct FieldObj *b = obj->subB;
         obj->subA->action = 0x6C;
@@ -87,11 +87,9 @@ void pair_begin_state_6c(struct Room *obj)
     obj_set_id(obj->subA, 0x104D);
     obj->subB->state = 4;
     obj_set_id(obj->subB, 0x1026);
-    {
-        struct FieldObj *a = obj->subA;
-        a->sprite->animSpeed = 8;
-        a->animSpeed = 8;
-    }
+    a = obj->subA;
+    a->sprite->animSpeed = 8;
+    a->animSpeed = 8;
     obj->pairMove = PAIR_MOVE_5;
     set_slot_value(0x157, -1);
 }
@@ -108,6 +106,8 @@ void pair_state_6c_76_step(struct Room *obj)
     u32 moved;
     u32 mode;
     u8 zero;
+    struct FieldObj *a4;
+    struct BroSlot *fb;
 
     moved = 0;
     if (obj->entering)
@@ -382,11 +382,9 @@ void pair_state_6c_76_step(struct Room *obj)
         obj_set_id(*slotA, 0x104E);
         obj_set_id(*slotB, 0x1033);
         obj->flying = 0;
-        {
-            struct FieldObj *a4 = *slotA;
+        a4 = *slotA;
 
-            a4->animSpeed = a4->sprite->animSpeed = obj->animSpeed;
-        }
+        a4->animSpeed = a4->sprite->animSpeed = obj->animSpeed;
         set_slot_value(0xDB, -1);
         break;
     }
@@ -454,7 +452,7 @@ void pair_state_6c_76_step(struct Room *obj)
             }
         }
     }
-    /* fallthrough */
+        /* fallthrough */
     case 0x70:
     {
         struct FieldObj **slotB = &obj->subB;
@@ -775,12 +773,10 @@ void pair_state_6c_76_step(struct Room *obj)
             }
             else
             {
-                {
-                    struct BroSlot *fb = obj->subB->u.bro.slot;
+                fb = obj->subB->u.bro.slot;
 
-                    obj->subA->u.bro.slot->actionSet = 0;
-                    fb->actionSet = 0;
-                }
+                obj->subA->u.bro.slot->actionSet = 0;
+                fb->actionSet = 0;
                 {
                     struct FieldObj *b = obj->subB;
 

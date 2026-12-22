@@ -130,6 +130,7 @@ void hero_a_move_ba294(struct Actor *body)
     struct Actor *partner;
     s32 stepStart;
     s32 stepEnd;
+    s32 timerMode;
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -152,15 +153,12 @@ void hero_a_move_ba294(struct Actor *body)
     {
         PRESS_MISSED(heroA, stepEnd, heroA, A_BUTTON, 0x16, 0, heroA, heroB, partner);
     }
+    timerMode = TIMING_RESULT(heroA);
+    if (timerMode != TIMING_PENDING && step_in_window(heroA, stepStart, stepEnd) && timerMode > TIMING_MISSED)
     {
-        s32 timerMode = TIMING_RESULT(heroA);
-        if (timerMode != TIMING_PENDING && step_in_window(heroA, stepStart, stepEnd) &&
-            timerMode > TIMING_MISSED)
-        {
-            SET_TIMING_RESULT(heroA, TIMING_PENDING);
-            enter_state(body, hero_pair_fx_anim_a_b);
-            return;
-        }
+        SET_TIMING_RESULT(heroA, TIMING_PENDING);
+        enter_state(body, hero_pair_fx_anim_a_b);
+        return;
     }
 
     if (!heroA->flags.motion.done)

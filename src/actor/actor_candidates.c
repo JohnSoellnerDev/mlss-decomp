@@ -302,9 +302,7 @@ s32 obj_stop(struct Actor *obj)
     obj->state = noop_state_08087c7c;
     obj->motionLeft = 0;
     task_create_list_4c(obj_stop_step, owner);
-    {
-        owner->battleFlags.bits.goingDown = 1;
-    }
+    owner->battleFlags.bits.goingDown = 1;
     release_object(obj->part);
     return 1;
 }
@@ -1003,9 +1001,7 @@ void set_targets_from_record(struct Actor *obj)
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
-    {
-        obj->flags.bits.absTarget = 1;
-    }
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x800;
     obj->motionStart = 0;
     start_motion(obj);
@@ -1210,6 +1206,7 @@ u8 advance_height(struct Actor *obj)
    bits, 8 for the square. */
 s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
 {
+    s32 sq;
     if (offset < 0)
     {
         s32 scaled = span * (0x4000 - fraction);
@@ -1220,11 +1217,9 @@ s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
 
         a = scaled / 0x4000 - offset;
         b = span - offset;
-        {
-            s32 sq = offset * offset;
+        sq = offset * offset;
 
-            c = baseHeight - sq / 0x100;
-        }
+        c = baseHeight - sq / 0x100;
         {
             s32 e = b * b;
 
@@ -1280,9 +1275,7 @@ u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
         *outA = -*outA;
         *outB = -*outB;
     }
-    {
-        return v / 0x100;
-    }
+    return v / 0x100;
 }
 
 /* Returns t, the root of y*t*t + (2x + y)*t - 2z = 0 that takes the minus sign on the square root. The square
@@ -2502,13 +2495,12 @@ void wait_then_spawn_part(struct Actor *obj)
         else
         {
             struct Actor *owner;
-            struct ActorPart *ownerPart;
 
             obj_list_push_default(obj);
             owner = obj->owner;
-            obj->targetX = ((ownerPart = owner->part)->homeX + obj->baseX) / 2 + 0x100;
-            obj->targetY = (ownerPart->homeY + obj->baseY) / 2;
-            obj->targetZ = (ownerPart->homeZ + obj->baseZ) / 2;
+            obj->targetX = (owner->part->homeX + obj->baseX) / 2 + 0x100;
+            obj->targetY = (owner->part->homeY + obj->baseY) / 2;
+            obj->targetZ = (owner->part->homeZ + obj->baseZ) / 2;
             obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200,
                                         0x100, NULL);

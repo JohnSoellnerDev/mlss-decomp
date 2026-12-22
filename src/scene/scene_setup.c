@@ -595,6 +595,9 @@ void *scene_init_display(void *obj, u32 kind, const u8 *tag)
     s32 n;
     u8 *unpacked;
     const u8 *packedGfx;
+    s32 mask;
+    u16 *dst;
+    u16 *src;
 
     scene = obj;
     task_insert(&scene->task, kind, tag);
@@ -713,29 +716,27 @@ void *scene_init_display(void *obj, u32 kind, const u8 *tag)
     CpuFastCopy(gSceneTilemap, (void *)0x0600C000, 0x1000);
     gSys.bgPalDirty |= 0x7FFF;
 
+    mask = 0x1F;
+    dst = scene->dimPalette;
+    src = BG_PALETTE(0);
+
+    for (n = 0x3F; n >= 0; n--)
     {
-        s32 mask = 0x1F;
-        u16 *dst = scene->dimPalette;
-        u16 *src = BG_PALETTE(0);
+        s32 px = *src;
+        s32 r, g, b;
 
-        for (n = 0x3F; n >= 0; n--)
-        {
-            s32 px = *src;
-            s32 r, g, b;
-
-            b = ((px >> 10) & mask) * 2;
-            if (b > 0x1F)
-                b = 0x1F;
-            g = (px >> 5) & mask;
-            if (g > 0x1F)
-                g = 0x1F;
-            r = (px & mask) >> 1;
-            if (r > 0x1F)
-                r = 0x1F;
-            *dst = r | (g << 5) | (b << 10);
-            dst++;
-            src++;
-        }
+        b = ((px >> 10) & mask) * 2;
+        if (b > 0x1F)
+            b = 0x1F;
+        g = (px >> 5) & mask;
+        if (g > 0x1F)
+            g = 0x1F;
+        r = (px & mask) >> 1;
+        if (r > 0x1F)
+            r = 0x1F;
+        *dst = r | (g << 5) | (b << 10);
+        dst++;
+        src++;
     }
 
     gIrisHblankBuf = heap_alloc_raw(0, sizeof(struct IrisBuf), gHeapTagScrollBuf);
@@ -814,6 +815,7 @@ void scene_build_state(struct GameState *scene)
     s32 objIndex;
     const struct TransSpawn *spawn;
     struct DialogWindow **window;
+    u16 soundId;
 
     if (scene->level == 0)
         scene->flags &= 4;
@@ -861,11 +863,9 @@ void scene_build_state(struct GameState *scene)
     if ((scene->flags & GAME_FLAG_BG0) == 0)
     {
         *window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
-        {
-            u16 soundId = 0x6F;
+        soundId = 0x6F;
 
-            (*window)->soundId = soundId;
-        }
+        (*window)->soundId = soundId;
     }
     else
     {
@@ -878,12 +878,10 @@ void scene_build_state(struct GameState *scene)
         scene->flags |= GAME_FLAG_BLEND;
 
     spawn = gSceneStateTable_083CCAC0[scene->level].spawns;
-    objIndex = 0;
-    while (objIndex <= 0xFF && *(u32 *)spawn != 0)
+    for (objIndex = 0; objIndex <= 0xFF && *(u32 *)spawn != 0; objIndex++)
     {
         scene->objects[objIndex] = obj_create(scene, spawn);
         spawn++;
-        objIndex++;
     }
     for (; objIndex <= 0xFF; objIndex++)
         scene->objects[objIndex] = NULL;
@@ -1481,10 +1479,8 @@ u32 obj_mode_switch(struct TransObj *hero, struct TileRing *ground, u16 gravity,
     switch (msg)
     {
     case TRANS_MSG_CREATED:
-    {
         OBJ_CALL(hero, showSprite);
         break;
-    }
 
     case 2:
         break;

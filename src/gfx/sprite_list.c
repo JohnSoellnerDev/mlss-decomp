@@ -407,45 +407,39 @@ struct PaletteFader;
 void update_sprite_list(void)
 {
     s32 visible;
-    struct TaskNode *node = gWorld->modelTasks;
+    struct TaskNode *node;
     struct Sprite *entry;
     u32 linkFlags;
 
-    if (node != NULL)
+    for (node = gWorld->modelTasks; node != NULL; node = node->next)
     {
-        do
+        s16 timer;
+        entry = node->obj;
+        timer = --node->timer;
+
+        if (timer != 0)
         {
-            s16 timer;
-            entry = node->obj;
-            timer = --node->timer;
-
-            if (timer != 0)
+            linkFlags = entry->flags.byte;
+            if (timer >= 0 || !(8 & linkFlags))
             {
-                linkFlags = entry->flags.byte;
-                if (timer >= 0 || !(8 & linkFlags))
+                entry->x = 0x78;
+                entry->y = 0x50;
+                visible = 0x20;
+                visible &= linkFlags;
+                if (visible)
                 {
-                    entry->x = 0x78;
-                    entry->y = 0x50;
-                    visible = 0x20;
-                    visible &= linkFlags;
-                    if (visible)
-                    {
-                        sprite_entry_update(entry);
-                        node->fn(node);
-                    }
-                    goto next;
+                    sprite_entry_update(entry);
+                    node->fn(node);
                 }
+                continue;
             }
-            obj_release_node(entry);
-            if (node->data != NULL)
-            {
-                heap_free(node->data);
-            }
-            node->fn = NULL;
-
-        next:
-            node = node->next;
-        } while (node != NULL);
+        }
+        obj_release_node(entry);
+        if (node->data != NULL)
+        {
+            heap_free(node->data);
+        }
+        node->fn = NULL;
     }
 }
 
@@ -694,14 +688,9 @@ void release_object(struct ActorPart *part)
         {
             gWorld->enemiesLeft--;
         }
-        child = &part->body;
-        if (child != NULL)
+        for (child = &part->body; child != NULL; child = child->child)
         {
-            do
-            {
-                obj_list_remove(child);
-                child = child->child;
-            } while (child != NULL);
+            obj_list_remove(child);
         }
         set_state_word_1780(gWorld->cur, gWorld->enemiesLeft);
         part->body.mode.bits.side = SIDE_OUT;
@@ -1042,15 +1031,13 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
     struct Sprite *record;
     struct Actor *obj;
     u16 group;
+    struct ChildBits *bits;
 
     group = groupFlags;
     obj = gWorkBuf->objPool;
-    if (obj->mode.bits.side)
+    while (obj->mode.bits.side)
     {
-        do
-        {
-            obj++;
-        } while (obj->mode.bits.side);
+        obj++;
     }
     record = obj->sprite;
     MEM_FILL(0, obj, 0xD0);
@@ -1070,14 +1057,12 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
         list_remove_active(record);
         obj_load_record(record, 0, -1, NULL, 0);
         sprite_entry_update(record);
-        {
-            struct ChildBits *bits = (struct ChildBits *)&record->priority.byte;
+        bits = (struct ChildBits *)&record->priority.byte;
 
-            bits->f0 = 2;
-            bits->f2 = 2;
-            bits->f4 = 2;
-            bits->f6 = 2;
-        }
+        bits->f0 = 2;
+        bits->f2 = 2;
+        bits->f4 = 2;
+        bits->f6 = 2;
         record->oam.bits.flipX = visible & 1;
     }
     obj->mode.bits.side = SIDE_ENEMY;
@@ -1136,6 +1121,7 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
 {
     struct Actor *obj;
     struct Sprite *rec;
+    struct ChildBits *bits;
 
     if (slot <= OBJ_FIXED_FIRST - 1)
     {
@@ -1158,13 +1144,11 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
     obj->mode.bits.side = OBJ_MODE_FIXED;
     obj->baseSpeed = 0x100;
     rec->animSpeed = 0x10;
-    {
-        struct ChildBits *bits = (struct ChildBits *)&rec->priority.byte;
-        bits->f0 = 2;
-        bits->f2 = 2;
-        bits->f4 = 2;
-        bits->f6 = 2;
-    }
+    bits = (struct ChildBits *)&rec->priority.byte;
+    bits->f0 = 2;
+    bits->f2 = 2;
+    bits->f4 = 2;
+    bits->f6 = 2;
     if (height != OBJ_HEIGHT_NONE)
     {
         obj->ofsZ = height;
@@ -1178,6 +1162,9 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
    slot. */
 void obj_release(struct Actor *obj)
 {
+    struct SpriteNode *node;
+    struct Sprite *rec;
+    u32 poolOfs;
     if (obj != NULL)
     {
         u32 onRelease;
@@ -1195,25 +1182,22 @@ void obj_release(struct Actor *obj)
             {
                 struct Actor *child = obj->child;
 
-                if (child != NULL)
+                while (child != NULL)
                 {
-                    do
-                    {
-                        struct Actor *next = child->child;
+                    struct Actor *next = child->child;
 
-                        if (child->flags.bits.attached)
-                        {
-                            obj_release(child);
-                        }
-                        child = next;
-                    } while (child != NULL);
+                    if (child->flags.bits.attached)
+                    {
+                        obj_release(child);
+                    }
+                    child = next;
                 }
             }
             else
             {
-                struct Actor *prev = &obj->part->body;
+                struct Actor *prev;
 
-                while (prev->child != NULL)
+                for (prev = &obj->part->body; prev->child != NULL; prev = prev->child)
                 {
                     if (obj == prev->child)
                     {
@@ -1221,47 +1205,39 @@ void obj_release(struct Actor *obj)
                         obj->child = NULL;
                         break;
                     }
-                    prev = prev->child;
                 }
             }
         }
-        {
-            struct SpriteNode *node = obj->nodes;
+        node = obj->nodes;
 
-            if (node != NULL)
-            {
-                do
-                {
-                    node = sprite_node_release(node);
-                } while (node != NULL);
-            }
+        while (node != NULL)
+        {
+            node = sprite_node_release(node);
         }
         if (obj->node != NULL)
         {
             obj->node->sprite = NULL;
             obj->node = NULL;
         }
-        {
-            struct Sprite *rec = obj->sprite;
+        rec = obj->sprite;
 
-            rec->animSpeed = 0x10;
-            rec->scaleX = 0x100;
-            rec->scaleY = 0x100;
-            rec->stretchX = 0x100;
-            rec->stretchY = 0x100;
-            rec->rotation = 0;
-            rec->oam.bits.objMode = 0;
-            rec->oam.bits.mosaic = 0;
-            rec->oam.bits.colors256 = 0;
-            rec->oam.bits.flipX = 0;
-            rec->oam.bits.flipY = 0;
-            rec->flags.bits.hold = 0;
-            rec->gfx.bits.callAlways = 0;
-            rec->callback = 0;
-            rec->callbackArg = 0;
-            obj_bind_slots(rec);
-            list_remove_active(rec);
-        }
+        rec->animSpeed = 0x10;
+        rec->scaleX = 0x100;
+        rec->scaleY = 0x100;
+        rec->stretchX = 0x100;
+        rec->stretchY = 0x100;
+        rec->rotation = 0;
+        rec->oam.bits.objMode = 0;
+        rec->oam.bits.mosaic = 0;
+        rec->oam.bits.colors256 = 0;
+        rec->oam.bits.flipX = 0;
+        rec->oam.bits.flipY = 0;
+        rec->flags.bits.hold = 0;
+        rec->gfx.bits.callAlways = 0;
+        rec->callback = 0;
+        rec->callbackArg = 0;
+        obj_bind_slots(rec);
+        list_remove_active(rec);
         {
             struct Actor *prev = NULL;
             struct Actor *cur = gWorld->layers;
@@ -1284,13 +1260,11 @@ void obj_release(struct Actor *obj)
             }
         unlinked:;
         }
-        {
-            u32 poolOfs = (u32)obj - (u32)((struct BattleWork *)0)->objPool;
+        poolOfs = (u32)obj - (u32)((struct BattleWork *)0)->objPool;
 
-            if (poolOfs - (u32)gWorkBuf <= sizeof(gWorkBuf->objPool) - 1)
-            {
-                ((struct PoolFlags *)&obj->mode.byte)->mode = 0;
-            }
+        if (poolOfs - (u32)gWorkBuf <= sizeof(gWorkBuf->objPool) - 1)
+        {
+            ((struct PoolFlags *)&obj->mode.byte)->mode = 0;
         }
         obj->handler54 = NULL;
     }

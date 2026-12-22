@@ -50,74 +50,59 @@ u32 process_object_chain(void)
     u32 modes;
 
     modes = 0;
-    obj = gWorld->layers;
-    if (obj != NULL)
+    for (obj = gWorld->layers; obj != NULL; obj = obj->next)
     {
-        do
+        if (obj->attacker != 0)
         {
-            if (obj->attacker != 0)
-            {
-                draw_obj_pose(obj);
-                modes |= obj_mode_bit(obj);
-            }
-            obj = obj->next;
-        } while (obj != NULL);
+            draw_obj_pose(obj);
+            modes |= obj_mode_bit(obj);
+        }
     }
-    obj = gWorld->layers;
-    if (obj != NULL)
+    for (obj = gWorld->layers; obj != NULL; obj = obj->next)
     {
-        do
+        if (obj->state != 0)
         {
-            if (obj->state != 0)
+            if (!obj->showFlags.bits.paused)
             {
-                if (!obj->showFlags.bits.paused)
+                if (obj->part != NULL && !obj->flags.bits.taskMoves && obj->motionLeft != 0)
                 {
-                    if (obj->part != NULL && !obj->flags.bits.taskMoves && obj->motionLeft != 0)
+                    motion_step(obj);
+                }
+                obj->state(obj);
+                if (obj->state == 0)
+                {
+                    /* the state ended: stop its motion */
+                    if (obj->part->id < 0)
                     {
-                        motion_step(obj);
+                        obj->sprite->animSpeed = 0x10;
                     }
-                    obj->state(obj);
-                    if (obj->state == 0)
-                    {
-                        /* the state ended: stop its motion */
-                        if (obj->part->id < 0)
-                        {
-                            obj->sprite->animSpeed = 0x10;
-                        }
-                        obj->flags.bits.absTarget = 0;
-                        obj->motionStart = 0;
-                        obj->progress = 0;
-                        obj->motionLeft = 0;
-                        obj->targetX = 0;
-                        obj->targetY = 0;
-                        obj->targetZ = 0;
-                        obj->u.dx = 0;
-                        obj->dy = 0;
-                        obj->dh = 0;
-                        obj->arcHeight = 0;
-                        obj->dhStep = 0;
-                        obj->ground = 0;
-                    }
+                    obj->flags.bits.absTarget = 0;
+                    obj->motionStart = 0;
+                    obj->progress = 0;
+                    obj->motionLeft = 0;
+                    obj->targetX = 0;
+                    obj->targetY = 0;
+                    obj->targetZ = 0;
+                    obj->u.dx = 0;
+                    obj->dy = 0;
+                    obj->dh = 0;
+                    obj->arcHeight = 0;
+                    obj->dhStep = 0;
+                    obj->ground = 0;
                 }
             }
-            else if (obj->part != NULL && !obj->flags.bits.taskMoves && obj->motionLeft != 0)
-            {
-                motion_step(obj);
-            }
-            obj = obj->next;
-        } while (obj != NULL);
-    }
-    obj = gWorld->layers;
-    if (obj != NULL)
-    {
-        do
+        }
+        else if (obj->part != NULL && !obj->flags.bits.taskMoves && obj->motionLeft != 0)
         {
-            if (obj->state != 0)
-            {
-                modes |= obj_mode_bit(obj);
-            }
-            obj = obj->next;
-        } while (obj != NULL);
+            motion_step(obj);
+        }
+    }
+    for (obj = gWorld->layers; obj != NULL; obj = obj->next)
+    {
+        if (obj->state != 0)
+        {
+            modes |= obj_mode_bit(obj);
+        }
     }
     gWorld->busyKinds = modes;
     return modes;

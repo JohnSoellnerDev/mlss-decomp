@@ -305,6 +305,7 @@ void marker_cursor_update(struct ActorPart *obj)
 {
     s16 sel = obj->statMark;
     struct Sprite *sprite;
+    s32 attr2;
 
     if (!gWorld->ko.bits.marksHeld && (gWorld->frameCount & 0x3F) == 0x20)
     {
@@ -340,12 +341,8 @@ void marker_cursor_update(struct ActorPart *obj)
         a->attr3 = 0;
         a->attr0 = (obj->setup->markY + sprite->y - 0xC) & 0xFF;
         a->attr1 = ((obj->setup->markX + sprite->x - 8) & 0x1FF) | 0x4000;
-        {
-            s32 attr2;
-
-            attr2 = (sel > 3 ? 0xC800 : 0xB800) | ((sel >> 1) * 4 + 0x89);
-            a->attr2 = attr2;
-        }
+        attr2 = (sel > 3 ? 0xC800 : 0xB800) | ((sel >> 1) * 4 + 0x89);
+        a->attr2 = attr2;
         sel &= 1;
         bob = 0;
         if ((gWorld->frameCount & 0x3F) < 0x20)

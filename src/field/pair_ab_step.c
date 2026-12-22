@@ -58,6 +58,7 @@ void pair_ab_jump_start(struct Room *obj)
     struct FieldObj *a;
     struct FieldObj *other;
     struct FieldObj *mover;
+    struct BroSlot *fm;
 
     a = obj->subA;
     if (a->index == 0)
@@ -88,11 +89,9 @@ void pair_ab_jump_start(struct Room *obj)
         mover->action = 0x59;
         obj->timer272 = !obj->underwater ? 0xA : 0x14;
     }
-    {
-        struct BroSlot *fm = mover->u.bro.slot;
-        other->u.bro.slot->actionSet = 0xB;
-        fm->actionSet = 0xB;
-    }
+    fm = mover->u.bro.slot;
+    other->u.bro.slot->actionSet = 0xB;
+    fm->actionSet = 0xB;
     other->u.bro.busy = 1;
     mover->u.bro.busy = 1;
     other->u.bro.joined = 1;
@@ -187,6 +186,8 @@ void pair_b_jump_to_a_65(struct Room *obj)
 void pair_ab_step_59_6a(struct Room *obj)
 {
     struct FieldObj *b;
+    struct FieldObj *subB5;
+    struct BroSlot *fm;
 
     b = obj->subB;
     if ((s16)b->action > 100)
@@ -240,23 +241,22 @@ void pair_ab_step_59_6a(struct Room *obj)
             {
             case 0x65:
             {
+                struct FieldObj **slotB2 = &obj->subB;
+                struct FieldObj *subB2 = *slotB2;
+
+                if (subB2->speedZ < 0 && ((FIELD_OBJ_CONTACT(subB2) & 1) || (subB2->tileContact & 1)))
                 {
-                    struct FieldObj **slotB2 = &obj->subB;
-                    struct FieldObj *subB2 = *slotB2;
+                    u16 frames;
 
-                    if (subB2->speedZ < 0 && ((FIELD_OBJ_CONTACT(subB2) & 1) || (subB2->tileContact & 1)))
-                    {
-                        u16 frames;
-
-                        obj->subA->action = 0x67;
-                        subB2->action = 0x67;
-                        frames = (*slotB2)->moveTime;
-                        obj_finish_move_step(*slotB2);
-                        contacts_obj_start_move(*slotB2, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0, frames);
-                        obj_set_id(*slotB2, 0x1002);
-                        (*slotB2)->state = 2;
-                    }
+                    obj->subA->action = 0x67;
+                    subB2->action = 0x67;
+                    frames = (*slotB2)->moveTime;
+                    obj_finish_move_step(*slotB2);
+                    contacts_obj_start_move(*slotB2, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0, frames);
+                    obj_set_id(*slotB2, 0x1002);
+                    (*slotB2)->state = 2;
                 }
+            }
                 {
                     struct FieldObj **slotB2 = &obj->subB;
                     struct FieldObj *subB2 = *slotB2;
@@ -351,17 +351,14 @@ void pair_ab_step_59_6a(struct Room *obj)
                     }
                 }
                 break;
-            }
             case 0x68:
             {
-                {
-                    struct FieldObj **slotB2 = &obj->subB;
+                struct FieldObj **slotB2 = &obj->subB;
 
-                    motion_obj_set_move_target(*slotB2, 4, PAIR_JUMP_GRAVITY >> obj->underwater,
-                                               obj->move100);
-                    contacts_obj_start_move(*slotB2, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
-                                            obj->underwater ? 16 : 10);
-                }
+                motion_obj_set_move_target(*slotB2, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
+                contacts_obj_start_move(*slotB2, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
+                                        obj->underwater ? 16 : 10);
+            }
                 {
                     struct FieldObj **slotB2 = &obj->subB;
                     struct FieldObj *subB2;
@@ -373,7 +370,6 @@ void pair_ab_step_59_6a(struct Room *obj)
                     subB2->action = 0x69;
                 }
                 break;
-            }
             case 0x66:
             case 0x69:
             {
@@ -423,11 +419,9 @@ void pair_ab_step_59_6a(struct Room *obj)
                 subB4->u.bro.busy = 0;
                 (*slotB2)->state = 3;
                 obj_finish_move_step(*slotB2);
-                {
-                    struct FieldObj *subB5 = *slotB2;
+                subB5 = *slotB2;
 
-                    subB5->heading = subB5->dir << 5;
-                }
+                subB5->heading = subB5->dir << 5;
                 pair_turn_and_sample(obj, 0);
                 obj->inAction = 0;
                 if (obj->fastMoves)
@@ -543,7 +537,6 @@ void pair_ab_step_59_6a(struct Room *obj)
             break;
         }
         case 0x5B:
-        {
             if ((overlaps_entry_lists(obj, obj->subB) == 0 &&
                  (obj->subB->zOffset == 0 || obj->subB->standingOn != -1)) ||
                 obj_flags_2b5_07_set(obj->subB) == 0)
@@ -593,7 +586,6 @@ void pair_ab_step_59_6a(struct Room *obj)
                 update_linked_pos(obj->subB, obj->entries, 0, 0);
             }
             break;
-        }
         case 0x5C:
         {
             s8 *link;
@@ -722,11 +714,9 @@ void pair_ab_step_59_6a(struct Room *obj)
                     mover->posY &= ~0xFF;
                 }
                 obj_finish_move_step(mover);
-                {
-                    struct BroSlot *fm = mover->u.bro.slot;
-                    partner->u.bro.slot->actionSet = 0;
-                    fm->actionSet = 0;
-                }
+                fm = mover->u.bro.slot;
+                partner->u.bro.slot->actionSet = 0;
+                fm->actionSet = 0;
                 partner->action = 0;
                 mover->action = 0;
                 partner->u.bro.joined = 0;

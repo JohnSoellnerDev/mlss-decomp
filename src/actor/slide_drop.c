@@ -68,10 +68,8 @@ void obj_wait_child_then_place(struct Actor *obj)
         obj->child->posX = 0x10000;
         obj->u.dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
-        {
-            obj->targetX = obj->owner->part->homeX + (((mt19937_next() % 0x30) + 0x30) << 8);
-            obj->targetY = obj->owner->part->homeY;
-        }
+        obj->targetX = obj->owner->part->homeX + (((mt19937_next() % 0x30) + 0x30) << 8);
+        obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x166;
@@ -700,12 +698,10 @@ void actor_wait_index_action6(struct Actor *obj)
         sound_stop_song(0x81);
         return;
     }
+    if ((--obj->timer << 16) <= 0)
     {
-        if ((--obj->timer << 16) <= 0)
-        {
-            effect_spawn_at(0x1C9F, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-            obj->timer = 15;
-        }
+        effect_spawn_at(0x1C9F, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        obj->timer = 15;
     }
     if (obj->motionLeft == 0)
     {

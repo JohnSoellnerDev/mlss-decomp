@@ -961,12 +961,10 @@ void obj_link_partner_span_start(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        struct ActorPart *data;
-
         set_slot_value(SFX_HOP, -1);
-        obj->targetX = (data = obj->owner->part)->homeX + 0x2800;
-        obj->targetY = data->homeY;
-        obj->targetZ = data->homeZ;
+        obj->targetX = obj->owner->part->homeX + 0x2800;
+        obj->targetY = obj->owner->part->homeY;
+        obj->targetZ = obj->owner->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x500;
         obj->motionStart = 0;
@@ -1032,12 +1030,11 @@ s32 part_unlink_clear_81(struct Actor *obj, struct Actor *partner, s32 kind)
    itself goes on in obj_settle_step_roll_bounces. */
 void obj_begin_part_to_owner_x52(struct Actor *obj)
 {
-    struct ActorPart *ownerData;
     s32 groundH;
 
-    obj->targetX = (ownerData = obj->owner->part)->homeX + 0x3400;
-    obj->targetY = ownerData->homeY;
-    obj->targetZ = groundH = ownerData->homeZ;
+    obj->targetX = obj->owner->part->homeX + 0x3400;
+    obj->targetY = obj->owner->part->homeY;
+    obj->targetZ = groundH = obj->owner->part->homeZ;
     obj->ground = groundH;
     obj->dhStep =
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
@@ -1077,7 +1074,6 @@ void obj_settle_wait_bounce(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        struct ActorPart *ownerData;
         s32 groundH;
 
         if (--obj->work.vars[3] >= 0)
@@ -1087,9 +1083,9 @@ void obj_settle_wait_bounce(struct Actor *obj)
         else
         {
             obj_list_push_default(obj);
-            obj->targetX = (ownerData = obj->owner->part)->homeX;
-            obj->targetY = ownerData->homeY;
-            obj->targetZ = groundH = ownerData->homeZ;
+            obj->targetX = obj->owner->part->homeX;
+            obj->targetY = obj->owner->part->homeY;
+            obj->targetZ = groundH = obj->owner->part->homeZ;
             obj->ground = groundH;
             obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, (obj->targetX - obj->baseX) / 2,
                                         (obj->targetY - obj->baseY) / 2, (groundH - obj->baseZ) / 2, 0x800,
@@ -1129,12 +1125,11 @@ void obj_wait_timer_hop_then_bd88(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        struct ActorPart *ownerData;
         s32 groundH;
 
-        obj->targetX = (ownerData = obj->owner->part)->homeX;
-        obj->targetY = ownerData->homeY;
-        obj->targetZ = groundH = ownerData->homeZ;
+        obj->targetX = obj->owner->part->homeX;
+        obj->targetY = obj->owner->part->homeY;
+        obj->targetZ = groundH = obj->owner->part->homeZ;
         obj->ground = groundH;
         obj->dhStep =
             jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
@@ -1173,13 +1168,12 @@ void obj_wait_timer_release_hop_then_bed0(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        struct ActorPart *part;
         s32 groundH;
 
         obj_list_remove(obj);
-        obj->targetX = (part = obj->part)->homeX;
-        obj->targetY = part->homeY;
-        obj->targetZ = groundH = part->homeZ;
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        obj->targetZ = groundH = obj->part->homeZ;
         obj->ground = groundH;
         obj->dhStep =
             jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
@@ -1266,11 +1260,9 @@ void obj_wait_then_follow_owner(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        struct ActorPart *ownerPart;
-
-        obj->targetX = (ownerPart = obj->owner->part)->homeX + 0x2C00;
-        obj->targetY = ownerPart->homeY;
-        obj->targetZ = ownerPart->homeZ;
+        obj->targetX = obj->owner->part->homeX + 0x2C00;
+        obj->targetY = obj->owner->part->homeY;
+        obj->targetZ = obj->owner->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
@@ -1287,12 +1279,10 @@ void obj_wait_then_follow_owner_speed(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        struct ActorPart *data;
-
         obj_list_push_default(obj);
-        obj->targetX = (data = obj->owner->part)->homeX;
-        obj->targetY = data->homeY;
-        obj->targetZ = data->homeZ;
+        obj->targetX = obj->owner->part->homeX;
+        obj->targetY = obj->owner->part->homeY;
+        obj->targetZ = obj->owner->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = obj->work.vars[0] << 8;
         obj->motionStart = 0;
@@ -1310,14 +1300,12 @@ void obj_wait_index_then_move_to_data(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        struct ActorPart *data;
-
         if (--obj->timer <= 0)
         {
             obj_list_remove(obj);
-            obj->targetX = (data = obj->part)->homeX;
-            obj->targetY = data->homeY;
-            obj->targetZ = data->homeZ;
+            obj->targetX = obj->part->homeX;
+            obj->targetY = obj->part->homeY;
+            obj->targetZ = obj->part->homeZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x600;
             obj->motionStart = 0;
@@ -1358,11 +1346,9 @@ void obj_wait_then_move_to_edge(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        struct ActorPart *ownerData;
-
-        obj->targetX = (ownerData = obj->owner->part)->homeX + (obj->work.vars[0] << 8);
-        obj->targetY = ownerData->homeY;
-        obj->targetZ = ownerData->homeZ;
+        obj->targetX = obj->owner->part->homeX + (obj->work.vars[0] << 8);
+        obj->targetY = obj->owner->part->homeY;
+        obj->targetZ = obj->owner->part->homeZ;
         obj->targetX = 0x11000;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = obj->work.vars[2] << 8;
@@ -1419,12 +1405,10 @@ void obj_setup_move_to_data(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        struct ActorPart *part;
-
         obj_list_remove(obj);
-        obj->targetX = (part = obj->part)->homeX;
-        obj->targetY = part->homeY;
-        obj->targetZ = part->homeZ;
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        obj->targetZ = obj->part->homeZ;
         obj->flags.bits.absTarget = 1; /* absolute target */
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
@@ -1744,11 +1728,10 @@ void move_states_obj_move_toward_target(struct Actor *obj)
     s16 x;
     s16 y;
     s16 h;
-    struct ActorPart *ownerData;
 
     obj->u.dx += obj->dy;
-    move_step(&x, &y, &h, (ownerData = obj->owner->part)->homeX - obj->targetX,
-              ownerData->homeY - obj->targetY, obj->owner->part->homeZ - obj->targetZ, obj->u.dx);
+    move_step(&x, &y, &h, obj->owner->part->homeX - obj->targetX, obj->owner->part->homeY - obj->targetY,
+              obj->owner->part->homeZ - obj->targetZ, obj->u.dx);
     obj->posX = obj->baseX + x;
     obj->posY = obj->baseY + y;
     obj->posZ = obj->baseZ + h;
@@ -1770,13 +1753,11 @@ void obj_pose_active_attach_unlink(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *ownerPart;
-
         obj_list_push_default(obj);
         obj->handlers[0] = obj_unlink_part;
-        obj->targetX = (ownerPart = obj->owner->part)->homeX;
-        obj->targetY = ownerPart->homeY;
-        obj->targetZ = ownerPart->homeZ;
+        obj->targetX = obj->owner->part->homeX;
+        obj->targetY = obj->owner->part->homeY;
+        obj->targetZ = obj->owner->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -1795,15 +1776,13 @@ void obj_wait_index_then_release_move(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        struct ActorPart *ownerData;
-
         if (--obj->timer < 0)
         {
             obj_list_remove(obj);
             sound_stop_song(0x81);
-            obj->targetX = (ownerData = obj->owner->part)->homeX + 0x3400;
-            obj->targetY = ownerData->homeY;
-            obj->targetZ = ownerData->homeZ;
+            obj->targetX = obj->owner->part->homeX + 0x3400;
+            obj->targetY = obj->owner->part->homeY;
+            obj->targetZ = obj->owner->part->homeZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x600;
             obj->motionStart = 0;
@@ -1839,12 +1818,10 @@ void obj_pose_active_release_move(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *part;
-
         obj_list_remove(obj);
-        obj->targetX = (part = obj->part)->homeX;
-        obj->targetY = part->homeY;
-        obj->targetZ = part->homeZ;
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        obj->targetZ = obj->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x600;
         obj->motionStart = 0;
@@ -1927,11 +1904,9 @@ void obj_wait_free_then_cd90(struct Actor *obj)
    obj_wait_index_action7. */
 void obj_move_to_owner_x52(struct Actor *obj)
 {
-    struct ActorPart *ownerData;
-
-    obj->targetX = (ownerData = obj->owner->part)->homeX + 0x3400;
-    obj->targetY = ownerData->homeY;
-    obj->targetZ = ownerData->homeZ;
+    obj->targetX = obj->owner->part->homeX + 0x3400;
+    obj->targetY = obj->owner->part->homeY;
+    obj->targetZ = obj->owner->part->homeZ;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
@@ -1943,11 +1918,9 @@ void obj_move_to_owner_x52(struct Actor *obj)
  * is cleared here), then switches to obj_wait_index_action3_pose. */
 void obj_move_to_owner_x32_slot(struct Actor *obj)
 {
-    struct ActorPart *ownerPart;
-
-    obj->targetX = (ownerPart = obj->owner->part)->homeX + 0x2000;
-    obj->targetY = ownerPart->homeY;
-    obj->targetZ = ownerPart->homeZ;
+    obj->targetX = obj->owner->part->homeX + 0x2000;
+    obj->targetY = obj->owner->part->homeY;
+    obj->targetZ = obj->owner->part->homeZ;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;

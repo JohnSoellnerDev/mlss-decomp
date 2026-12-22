@@ -231,9 +231,7 @@ void hero_random_walk(struct Actor *hero)
     u32 rnd;
     s32 stopX;
 
-    {
-        gWorld->brosFlags.bits.showButtons = 1;
-    }
+    gWorld->brosFlags.bits.showButtons = 1;
     if (hero == heroA)
         set_body_part(hero, 1, 0, -0x24, 1);
     else
@@ -329,6 +327,8 @@ void pair_repeat_countdown(struct Actor *obj)
 {
     struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *curA;
+    struct Actor *curB;
 
     state_stack_advance_progress(obj);
     if (obj->work.flee.stumbles != 0)
@@ -350,18 +350,16 @@ void pair_repeat_countdown(struct Actor *obj)
         {
             heroA->state = pair_finish_handle;
         }
-        {
-            struct Actor *curA = &gWorld->slots[HERO_SLOT_A]->body;
-            struct Actor *curB = &gWorld->slots[HERO_SLOT_B]->body;
+        curA = &gWorld->slots[HERO_SLOT_A]->body;
+        curB = &gWorld->slots[HERO_SLOT_B]->body;
 
-            if (obj == curA)
-            {
-                hero_play_anim(obj, HERO_A_WALK_ANIM);
-            }
-            if (obj == curB)
-            {
-                hero_play_anim(obj, HERO_B_WALK_ANIM);
-            }
+        if (obj == curA)
+        {
+            hero_play_anim(obj, HERO_A_WALK_ANIM);
+        }
+        if (obj == curB)
+        {
+            hero_play_anim(obj, HERO_B_WALK_ANIM);
         }
         obj->sprite->flags.bits.mode = 0;
         obj->work.flee.x = obj->baseX;
@@ -712,14 +710,11 @@ void follow_focus_x(struct Actor *body)
     s32 speed;
     s32 stopX;
 
-    {
-        gWorld->brosFlags.bits.showButtons = 1;
-    }
+    gWorld->brosFlags.bits.showButtons = 1;
     if (body == hero_a)
         set_body_part(body, 1, 0, -0x24, 1);
     else
         set_body_part(body, 2, 0, -0x24, 1);
-
     /* a falling particle every 16-19 frames */
     if ((rand_below(4, mt19937_next()) + 0x10) < (u32)body->work.flee.frames)
     {
@@ -727,7 +722,6 @@ void follow_focus_x(struct Actor *body)
         spawn_fall_particle(body);
     }
     body->work.flee.frames++;
-
     /* the hero's button pushes the limit 4 pixels further and plays the push action */
     if ((body == hero_a && (gSys.keys[1].pressed & 1) != 0) ||
         (body == hero_b && (gSys.keys[1].pressed & 2) != 0))
@@ -739,7 +733,6 @@ void follow_focus_x(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
         sprite_set_action(body, 1, 0, 0);
     body->work.flee.x -= 0x19;
-
     /* slide left, but not past the limit */
     speed = ((body->part->speed / ((body->vz * 0x99) / 0x100)) + 1.2) * 256.0;
     body->posX -= speed;

@@ -127,12 +127,9 @@ void orbit_nodes_a(struct Actor *body)
         if (node->y <= 0x4000)
         {
             prev->next = NULL;
-            if (node != NULL)
+            while (node != NULL)
             {
-                do
-                {
-                    node = sprite_node_release(node);
-                } while (node != NULL);
+                node = sprite_node_release(node);
             }
             break;
         }
@@ -277,12 +274,9 @@ void orbit_nodes_b(struct Actor *body)
         if (node->y <= 0x4000)
         {
             prev->next = NULL;
-            if (node != NULL)
+            while (node != NULL)
             {
-                do
-                {
-                    node = sprite_node_release(node);
-                } while (node != NULL);
+                node = sprite_node_release(node);
             }
             break;
         }
@@ -422,12 +416,9 @@ void orbit_nodes_c(struct Actor *body)
         if (node->y <= 0x4000)
         {
             prev->next = NULL;
-            if (node != NULL)
+            while (node != NULL)
             {
-                do
-                {
-                    node = sprite_node_release(node);
-                } while (node != NULL);
+                node = sprite_node_release(node);
             }
             break;
         }
@@ -785,12 +776,10 @@ void update_layer_tiles(struct LayerTileTask *task)
         refresh_slot_flags();
         tile = 0x200;
         /* the trail object itself starts like a node (its nodes, then its position) */
-        node = (struct TileNode *)&owner->child->nodes;
-        while (node != NULL)
+        for (node = (struct TileNode *)&owner->child->nodes; node != NULL; node = node->next)
         {
             place_layer_tile(node->x / 0x100, node->y / 0x100, node->z / 0x100, 0, tile);
             tile += 2;
-            node = node->next;
         }
     }
     else
@@ -878,12 +867,9 @@ void trail_follow_partner(struct Actor *body)
         if (node->y <= 0x4000)
         {
             prev->next = NULL;
-            if (node != NULL)
+            while (node != NULL)
             {
-                do
-                {
-                    node = sprite_node_release(node);
-                } while (node != NULL);
+                node = sprite_node_release(node);
             }
             break;
         }

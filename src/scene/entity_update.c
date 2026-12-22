@@ -37,8 +37,7 @@ void obj_update_entities(struct Room *obj)
     {
         u32 remaining;
         slot = &obj->entries[obj->charStart];
-        remaining = obj->charCount;
-        while (remaining != 0)
+        for (remaining = obj->charCount; remaining != 0; remaining--)
         {
             if (!obj->changingPlaces)
             {
@@ -59,7 +58,6 @@ void obj_update_entities(struct Room *obj)
                 struct FieldObj *e = *slot++;
                 OBJ_CALL(e, resolveContacts, &obj->entries[2], obj->entryCount - 2, 0);
             }
-            remaining--;
         }
     }
     if (obj->boardStart != 0)

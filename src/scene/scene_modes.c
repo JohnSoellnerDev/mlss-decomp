@@ -410,6 +410,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
     u8 f = flag.value;
     s32 i;
     u32 bro;
+    u32 scrolls;
 
     sound_stop_all();
     refresh_bg_layer(obj->script);
@@ -448,11 +449,9 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
     }
     obj->touchedBattleId = other->defWord1.word & 0x3FF;
     set_slot_value(gSlotValueByMode[obj->battleStart * 2 + lead->index], -1);
-    {
-        u32 scrolls = f;
+    scrolls = f;
 
-        obj->scrollsBack = obj->battleScrolling = scrolls;
-    }
+    obj->scrollsBack = obj->battleScrolling = scrolls;
     set_sub_pair_action(obj, 0, 1);
 }
 
@@ -1270,6 +1269,7 @@ void set_scene_loaded(struct Room *obj)
 /* Goes on with the battle that the last one named as the next. */
 void start_battle_block(struct Room *obj)
 {
+    void *effect;
     obj->battle.battle = obj->battle.nextBattle;
     obj->battle.nextBattle = 0xFFFF;
     set_flag_2_2(&obj->task);
@@ -1277,8 +1277,6 @@ void start_battle_block(struct Room *obj)
     gFlowState = 1;
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail;
-    {
-        void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
-        effect_start(effect, 8, gTagBtl, &obj->battle);
-    }
+    effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
+    effect_start(effect, 8, gTagBtl, &obj->battle);
 }

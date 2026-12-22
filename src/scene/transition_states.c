@@ -351,6 +351,7 @@ struct TileRing;
 s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameState *game)
 {
     s32 status;
+    u16 soundId;
 
     switch (step->base.state)
     {
@@ -421,12 +422,10 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         STORE_NEW(game->window,
                   window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD));
-        {
-            /* the constant in a variable: a plain constant store adds the field offset first */
-            u16 soundId = 0x6F;
+        /* the constant in a variable: a plain constant store adds the field offset first */
+        soundId = 0x6F;
 
-            game->window->soundId = soundId;
-        }
+        game->window->soundId = soundId;
         win_set_layout(game->window, LANG_TEXT(0x11C518), 0x35, 0x3D);
         step->base.state++;
         break;
@@ -1267,6 +1266,7 @@ static inline void trans_sync_cam(struct TransObj *o, struct GameState *game)
  * the scene, starting the next one unless it was the last. Returns 0 once the last has ended. */
 u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scene)
 {
+    struct TransStep *setupStep;
     switch (step->base.state)
     {
     case 0:
@@ -1343,13 +1343,11 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
             return 0;
         }
         OBJ_CALL(&step->base, destroy, 3);
-        {
-            struct TransStep *setupStep = heap_alloc2(8, 1, gHeapTagTransitionObjDf60, 0);
+        setupStep = heap_alloc2(8, 1, gHeapTagTransitionObjDf60, 0);
 
-            obj_reset_e400(setupStep);
-            setupStep->klass = &gTransitionClassDf60;
-            scene->step = setupStep;
-        }
+        obj_reset_e400(setupStep);
+        setupStep->klass = &gTransitionClassDf60;
+        scene->step = setupStep;
         return 1;
     default:
         break;
@@ -1656,8 +1654,7 @@ struct TransStep *obj_init_alloc(struct TransGameOverStep *step)
    down by 256), on the row y = 0x50. */
 void obj_update_scroll(struct TransTutorialStep *step, u8 *text)
 {
-    struct TransObj *focus = step->focus;
-    s32 x = (focus->pos.x - gGamePtr->scroll.x) >> 8;
+    s32 x = (step->focus->pos.x - gGamePtr->scroll.x) >> 8;
 
     win_draw_text(gGamePtr->window, text, x, 0x50, 1);
 }
@@ -2022,15 +2019,15 @@ void set_class_e000(struct TransObj *obj, u32 flags)
 /* Makes a battery (class E000) with its sprite; its start position is its home spot. */
 struct TransObj *set_class_e000_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
+    u32 x;
+    s32 y;
     obj_init_from_record(obj, spawn);
     obj->klass = &gTransitionClassE000;
     obj->u.hopper.param = kind;
-    {
-        u32 x = obj->pos.x;
-        s32 y = obj->pos.y;
-        obj->u.hopper.home.x = x;
-        obj->u.hopper.home.y = y;
-    }
+    x = obj->pos.x;
+    y = obj->pos.y;
+    obj->u.hopper.home.x = x;
+    obj->u.hopper.home.y = y;
     obj_create_sprite(obj, 0);
     return obj;
 }
@@ -2040,6 +2037,7 @@ struct TransObj *set_class_e000_ex(struct TransObj *obj, const struct TransSpawn
 void obj_sync_sprite_scroll(struct TransObj *obj, struct Vec2 *cam)
 {
     struct Sprite *sprite;
+    s32 camY;
 
     sprite_set_pos_rel_cam(obj, cam);
     sprite = obj->u.overlay.sprite;
@@ -2049,11 +2047,9 @@ void obj_sync_sprite_scroll(struct TransObj *obj, struct Vec2 *cam)
 
         sprite->x = (obj->pos.x - camX) >> 8;
         sprite = obj->u.overlay.sprite;
-        {
-            s32 camY = cam->y;
+        camY = cam->y;
 
-            sprite->y = ((gIrisHblankBuf->surfaceY << 8) - camY) >> 8;
-        }
+        sprite->y = ((gIrisHblankBuf->surfaceY << 8) - camY) >> 8;
     }
 }
 
@@ -2123,6 +2119,7 @@ struct TransObj *set_class_e0c0_ex(struct TransObj *obj, const struct TransSpawn
 void transition_states_obj_sync_sprite_pos(struct TransObj *obj, struct Vec2 *cam)
 {
     struct Sprite *sprite;
+    s32 camY;
 
     sprite_set_pos_rel_cam(obj, cam);
     sprite = obj->u.overlay.sprite;
@@ -2132,11 +2129,9 @@ void transition_states_obj_sync_sprite_pos(struct TransObj *obj, struct Vec2 *ca
 
         sprite->x = (obj->pos.x - camX) >> 8;
         sprite = obj->u.overlay.sprite;
-        {
-            s32 camY = cam->y;
+        camY = cam->y;
 
-            sprite->y = (obj->pos.y - camY) >> 8;
-        }
+        sprite->y = (obj->pos.y - camY) >> 8;
     }
 }
 

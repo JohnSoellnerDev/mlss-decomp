@@ -413,12 +413,9 @@ void orbit_parts_falling(struct Actor *body)
         if (part->y <= 0x4000)
         {
             prev->next = NULL;
-            if (part != NULL)
+            while (part != NULL)
             {
-                do
-                {
-                    part = sprite_node_release(part);
-                } while (part != NULL);
+                part = sprite_node_release(part);
             }
             break;
         }
@@ -547,12 +544,9 @@ void orbit_parts_gentle(struct Actor *body)
         if (node->y <= 0x4000)
         {
             prev->next = NULL;
-            if (node != NULL)
+            while (node != NULL)
             {
-                do
-                {
-                    node = sprite_node_release(node);
-                } while (node != NULL);
+                node = sprite_node_release(node);
             }
             break;
         }

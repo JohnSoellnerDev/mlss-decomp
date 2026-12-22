@@ -242,11 +242,9 @@ s32 lfo_pitch_value(struct SndTrack *ch)
 void voice_set_pitch(struct SndTrack *ch)
 {
     u16 pitch = ch->key << 8;
-    s32 fine;
 
     pitch = pitch + ch->bend * (ch->unkF << 1);
-    fine = ch->fine;
-    pitch = pitch + fine;
+    pitch = pitch + ch->fine;
     if (ch->status & 0x100)
         pitch = pitch + lfo_pitch_value(ch);
     *(u16 *)(gSndVoicePitchBase + (ch->voice << 4)) = pitch;
@@ -420,11 +418,9 @@ void cgb_set_freq(struct SndTrack *ch)
     u16 pitch = ch->key << 8;
     u32 freq;
     u8 *chan;
-    s32 fine;
 
     pitch = pitch + ch->bend * ch->unkF;
-    fine = ch->fine;
-    pitch = pitch + fine;
+    pitch = pitch + ch->fine;
     if (ch->status & 0x100)
         pitch = pitch + lfo_pitch_value(ch);
     freq = pitch_to_psg_freq(pitch);

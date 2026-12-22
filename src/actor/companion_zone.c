@@ -107,9 +107,7 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         *slot = zone_target_check;
         return;
     }
-    {
-        obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
-    }
+    obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
     obj_box_to_stack(box, obj, 0x28, 0x10);
     box[0] = -box[0];
     box[3] = -box[3];

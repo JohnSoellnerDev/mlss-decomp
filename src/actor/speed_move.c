@@ -276,13 +276,11 @@ s32 obj_setup_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
    toward that point, then waits for the timer before placing it. */
 void reset_height_motion(struct Actor *obj)
 {
-    struct ActorPart *part;
-
     obj->posZ = 0;
     sprite_set_action(obj, 5, 0x40AE, 0);
     obj->drawDepth = obj->owner->drawDepth;
-    obj->targetX = (part = obj->part)->homeX;
-    obj->targetY = part->homeY;
+    obj->targetX = obj->part->homeX;
+    obj->targetY = obj->part->homeY;
     obj->targetZ = obj->posZ;
     obj->motionSpeed = 0x200;
     obj->flags.bits.absTarget = 1;
@@ -745,12 +743,10 @@ void remove_child_and_move(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *part;
-
         sprite_set_action(obj, 2, 0x40B3, 0);
         obj_release(obj->child);
-        obj->targetX = (part = obj->part)->homeX;
-        obj->targetY = part->homeY;
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x200;
         obj->flags.bits.absTarget = 1;

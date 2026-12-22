@@ -995,8 +995,7 @@ void free_list_move(struct TileHeap *st, u32 blockStart)
     u32 start;
 
     prev = NULL;
-    head = st->used;
-    while (head != NULL)
+    for (head = st->used; head != NULL; head = head->next)
     {
         start = head->start;
         if (start == blockStart)
@@ -1004,7 +1003,6 @@ void free_list_move(struct TileHeap *st, u32 blockStart)
             break;
         }
         prev = head;
-        head = head->next;
     }
     if (head == NULL)
     {
@@ -1021,11 +1019,9 @@ void free_list_move(struct TileHeap *st, u32 blockStart)
         st->used = head->next;
     }
     prev = NULL;
-    cur = st->free;
-    while (cur != NULL && cur->start <= blockStart)
+    for (cur = st->free; cur != NULL && cur->start <= blockStart; cur = cur->next)
     {
         prev = cur;
-        cur = cur->next;
     }
     if (prev != NULL)
     {
@@ -1073,8 +1069,7 @@ u32 free_list_alloc(struct TileHeap *st, u32 wanted)
         return 0;
     best = NULL;
     prev = NULL;
-    cur = st->free;
-    while (cur != NULL)
+    for (cur = st->free; cur != NULL; cur = cur->next)
     {
         blockSize = cur->size;
         if (blockSize > wanted)
@@ -1093,7 +1088,6 @@ u32 free_list_alloc(struct TileHeap *st, u32 wanted)
             return cur->start;
         }
         prev = cur;
-        cur = cur->next;
     }
     if (best != NULL)
     {

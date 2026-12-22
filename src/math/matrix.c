@@ -711,12 +711,8 @@ void t3d_f_append_node(struct T3dModel *model, struct T3dNode *node)
         }
         else
         {
-            if (cur->next != NULL)
-            {
-                do
-                    cur = cur->next;
-                while (cur->next != NULL);
-            }
+            while (cur->next != NULL)
+                cur = cur->next;
             cur->next = node;
             node->parent = cur->parent;
         }
@@ -746,6 +742,7 @@ void t3d_l_release(struct T3dLight *obj, u32 flags)
 struct T3dLight *t3d_l_init(struct T3dLight *obj)
 {
     struct Vec3Obj *vec = &obj->vecs[0];
+    struct Mat4 *mat;
 
     vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
@@ -755,12 +752,10 @@ struct T3dLight *t3d_l_init(struct T3dLight *obj)
     vec = &obj->vecs[2];
     vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    {
-        struct Mat4 *mat = &obj->matrix;
+    mat = &obj->matrix;
 
-        mat->vtable = gAppearCallback40Class;
-        mat4_set_identity(mat);
-    }
+    mat->vtable = gAppearCallback40Class;
+    mat4_set_identity(mat);
     return obj;
 }
 
@@ -787,6 +782,7 @@ void t3d_c_release(struct T3dCamera *obj, u32 flags)
 struct T3dCamera *t3d_c_init(struct T3dCamera *camera)
 {
     struct Vec3Obj *vec = &camera->vecs[0];
+    struct Mat4 *mat;
 
     vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
@@ -799,12 +795,10 @@ struct T3dCamera *t3d_c_init(struct T3dCamera *camera)
     vec = &camera->vecs[3];
     vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    {
-        struct Mat4 *mat = &camera->matrix;
+    mat = &camera->matrix;
 
-        mat->vtable = gAppearCallback40Class;
-        mat4_set_identity(mat);
-    }
+    mat->vtable = gAppearCallback40Class;
+    mat4_set_identity(mat);
     return camera;
 }
 

@@ -23,28 +23,22 @@ enum TweenMode
  * nothing) if the scale is already there, else 1. */
 u32 obj_set_motion_a_08046AA4(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
 {
-    s32 now;
-    s32 goal;
+    s16 now;
     s32 step;
-    struct Sprite *sub;
-    s32 offset;
 
     if (relative == 1)
     {
-        sub = obj->sprite;
-        offset = value;
-        value = offset + sub->scaleX;
+        value = value + obj->sprite->scaleX;
     }
     obj->scaleXStart = obj->sprite->scaleX;
     obj->scaleXTarget = value;
-    now = (s16)obj->scaleXStart;
-    goal = value;
-    if (now == goal)
+    now = obj->scaleXStart;
+    if (now == value)
         return 0;
     if (mode == TWEEN_STEP)
     {
         step = speed;
-        if (now >= goal)
+        if (now >= value)
             step = -speed;
         obj->scaleXStep = step;
     }
@@ -62,28 +56,22 @@ u32 obj_set_motion_a_08046AA4(struct FieldObj *obj, u32 mode, u32 relative, s16 
  * nothing) if the scale is already there, else 1. */
 u32 obj_set_motion_b(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
 {
-    s32 now;
-    s32 goal;
+    s16 now;
     s32 step;
-    struct Sprite *sub;
-    s32 offset;
 
     if (relative == 1)
     {
-        sub = obj->sprite;
-        offset = value;
-        value = offset + sub->scaleY;
+        value = value + obj->sprite->scaleY;
     }
     obj->scaleYStart = obj->sprite->scaleY;
     obj->scaleYTarget = value;
-    now = (s16)obj->scaleYStart;
-    goal = value;
-    if (now == goal)
+    now = obj->scaleYStart;
+    if (now == value)
         return 0;
     if (mode == TWEEN_STEP)
     {
         step = speed;
-        if (now >= goal)
+        if (now >= value)
             step = -speed;
         obj->scaleYStep = step;
     }
@@ -105,16 +93,14 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
     s32 now;
     s32 goal;
     s32 step;
-    struct Sprite *sub;
     s16 offset;
     s16 *cur;
     s16 *target;
 
     if (relative == 1)
     {
-        sub = obj->sprite;
         offset = value;
-        value = offset + sub->stretchX;
+        value = offset + obj->sprite->stretchX;
     }
     obj->scaleXStart = obj->sprite->stretchX;
     obj->scaleXTarget = value;
@@ -148,14 +134,12 @@ u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 v
     s16 now;
     s16 goal;
     s32 step;
-    struct Sprite *sub;
     s16 offset;
 
     if (relative == 1)
     {
-        sub = obj->sprite;
         offset = value;
-        value = offset + sub->stretchY;
+        value = offset + obj->sprite->stretchY;
     }
     obj->stretchYStart = obj->sprite->stretchY;
     obj->stretchYTarget = value;

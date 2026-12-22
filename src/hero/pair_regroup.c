@@ -110,6 +110,7 @@ void hero_b_step_end_d354(struct Actor *body)
     s32 rate;
     s32 promptStart;
     s32 windowStart;
+    s32 result;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -187,14 +188,12 @@ void hero_b_step_end_d354(struct Actor *body)
         }
     }
 judged:
+    result = TIMING_RESULT(body_b) & 0xF;
+    if (result != TIMING_PENDING && step_in_window(body_b, landing, windowEnd) && result > TIMING_MISSED)
     {
-        s32 result = TIMING_RESULT(body_b) & 0xF;
-        if (result != TIMING_PENDING && step_in_window(body_b, landing, windowEnd) && result > TIMING_MISSED)
-        {
-            SET_TIMING_RESULT(body_b, TIMING_PENDING);
-            enter_state(body, pair_regroup);
-            return;
-        }
+        SET_TIMING_RESULT(body_b, TIMING_PENDING);
+        enter_state(body, pair_regroup);
+        return;
     }
 
     if (!body_b->flags.motion.done)
@@ -220,6 +219,7 @@ void hero_b_follow_tracked_object(struct Actor *body)
 {
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     s32 x;
+    u16 height;
 
     if (body_b->sprite->flags.bits.animDone)
     {
@@ -236,10 +236,8 @@ void hero_b_follow_tracked_object(struct Actor *body)
             s32 spriteOfsY = body_b->sprite->y;
             x = obj_last_x(tracked_obj()) - 0x18;
             place_targets(body_b, x, obj_last_y(tracked_obj()) + spriteOfsY, 0, -1);
-            {
-                u16 height = 0x28;
-                body_b->arcHeight = height;
-            }
+            height = 0x28;
+            body_b->arcHeight = height;
             set_motion_offsets(body_b, 0x600);
         }
         body->state = hero_b_enter_side;
@@ -1008,6 +1006,8 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
     s32 spawn_x;
     s32 spawn_y;
     s32 spawn_z;
+    s32 timer_mode;
+    s32 link_result;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
@@ -1033,37 +1033,35 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
     {
         PRESS_MISSED(body_b, end, body_b, B_BUTTON, 0x2E, 0, body_a, body_b, partner);
     }
-    {
-        s32 timer_mode = TIMING_RESULT(body_b);
+    timer_mode = TIMING_RESULT(body_b);
 
-        if (timer_mode != TIMING_PENDING && step_in_window(body_b, full_progress, end) &&
-            timer_mode == TIMING_HIT)
+    if (timer_mode != TIMING_PENDING && step_in_window(body_b, full_progress, end) &&
+        timer_mode == TIMING_HIT)
+    {
+        obj_release(body_a->child);
+        if (ACTOR_ACTIVE(body_b))
         {
-            obj_release(body_a->child);
-            if (ACTOR_ACTIVE(body_b))
-            {
-                sprite_set_action(body_b, 0xD, 0x2061, 0);
-                body_b->sprite->flags.bits.mode = 1;
-            }
-            partner->part->battleFlags.bits.staysUp = 1;
-            body_b->statusArg.bits.value = 0;
-            body_b->statusExtra = 0x100;
-            resolve_contact_action(body_b, partner, 0, 0,
-                                   HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(3) |
-                                       HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
-            body_b->count++;
-            if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
-            {
-                spawn_x = partner->baseX / 0x100 + partner->ofsX;
-                spawn_y = partner->baseY / 0x100 + partner->ofsY;
-                spawn_z = partner->baseZ / 0x100;
-                spawn_z += partner->ofsZ;
-                effect_spawn_at(0x2E10, spawn_x, spawn_y, spawn_z, partner);
-            }
-            if (ACTOR_ACTIVE(body))
-                body->state = hero_b_steps;
-            return;
+            sprite_set_action(body_b, 0xD, 0x2061, 0);
+            body_b->sprite->flags.bits.mode = 1;
         }
+        partner->part->battleFlags.bits.staysUp = 1;
+        body_b->statusArg.bits.value = 0;
+        body_b->statusExtra = 0x100;
+        resolve_contact_action(body_b, partner, 0, 0,
+                               HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(3) |
+                                   HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
+        body_b->count++;
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
+        {
+            spawn_x = partner->baseX / 0x100 + partner->ofsX;
+            spawn_y = partner->baseY / 0x100 + partner->ofsY;
+            spawn_z = partner->baseZ / 0x100;
+            spawn_z += partner->ofsZ;
+            effect_spawn_at(0x2E10, spawn_x, spawn_y, spawn_z, partner);
+        }
+        if (ACTOR_ACTIVE(body))
+            body->state = hero_b_steps;
+        return;
     }
 
     if (!body_b->flags.motion.done)
@@ -1075,20 +1073,16 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
         sprite_set_action(body_b, 6, 0x2061, 0);
         body_b->sprite->flags.bits.mode = 1;
     }
+    body_b->statusArg.bits.value = 0;
+    body_b->statusExtra = 0x100;
+    link_result = resolve_contact_action(body_b, partner, 0, 0,
+                                         HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(2) |
+                                             HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
+    body_b->count++;
+    if (link_result == 1)
     {
-        s32 link_result;
-
-        body_b->statusArg.bits.value = 0;
-        body_b->statusExtra = 0x100;
-        link_result = resolve_contact_action(body_b, partner, 0, 0,
-                                             HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
-                                                 HIT_STEP(2) | HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
-        body_b->count++;
-        if (link_result == 1)
-        {
-            obj_slot_update(body_b);
-            return;
-        }
+        obj_slot_update(body_b);
+        return;
     }
     if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
     {
@@ -1162,6 +1156,7 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
     s32 spawn_x;
     s32 spawn_y;
     s32 spawn_z;
+    s32 timer_mode;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
@@ -1187,37 +1182,35 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
     {
         PRESS_MISSED(body_b, step_end, body_b, B_BUTTON, 0x2E, 0, body_a, body_b, partner);
     }
-    {
-        s32 timer_mode = TIMING_RESULT(body_b);
+    timer_mode = TIMING_RESULT(body_b);
 
-        if (timer_mode != TIMING_PENDING && step_in_window(body_b, step_mid, step_end) &&
-            timer_mode == TIMING_HIT)
+    if (timer_mode != TIMING_PENDING && step_in_window(body_b, step_mid, step_end) &&
+        timer_mode == TIMING_HIT)
+    {
+        obj_release(body_a->child);
+        if (ACTOR_ACTIVE(body_b))
         {
-            obj_release(body_a->child);
-            if (ACTOR_ACTIVE(body_b))
-            {
-                sprite_set_action(body_b, 0xD, 0x2061, 0);
-                body_b->sprite->flags.bits.mode = 1;
-            }
-            partner->part->battleFlags.bits.staysUp = 1;
-            body_b->statusArg.bits.value = 0;
-            body_b->statusExtra = 0x100;
-            resolve_contact_action(body_b, partner, 0, 0,
-                                   HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(5) |
-                                       HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
-            body_b->count++;
-            if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
-            {
-                spawn_x = partner->baseX / 0x100 + partner->ofsX;
-                spawn_y = partner->baseY / 0x100 + partner->ofsY;
-                spawn_z = partner->baseZ / 0x100;
-                spawn_z += partner->ofsZ;
-                effect_spawn_at(0x2E29, spawn_x, spawn_y, spawn_z, partner);
-            }
-            if (ACTOR_ACTIVE(body))
-                body->state = hero_b_steps;
-            return;
+            sprite_set_action(body_b, 0xD, 0x2061, 0);
+            body_b->sprite->flags.bits.mode = 1;
         }
+        partner->part->battleFlags.bits.staysUp = 1;
+        body_b->statusArg.bits.value = 0;
+        body_b->statusExtra = 0x100;
+        resolve_contact_action(body_b, partner, 0, 0,
+                               HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(5) |
+                                   HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
+        body_b->count++;
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
+        {
+            spawn_x = partner->baseX / 0x100 + partner->ofsX;
+            spawn_y = partner->baseY / 0x100 + partner->ofsY;
+            spawn_z = partner->baseZ / 0x100;
+            spawn_z += partner->ofsZ;
+            effect_spawn_at(0x2E29, spawn_x, spawn_y, spawn_z, partner);
+        }
+        if (ACTOR_ACTIVE(body))
+            body->state = hero_b_steps;
+        return;
     }
 
     if (!body_b->flags.motion.done)
@@ -1319,6 +1312,7 @@ void hero_b_step_threshold_b05dc(struct Actor *body)
     s32 x;
     s32 y;
     s32 z;
+    s32 tmode;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = gWorld->slots[HERO_SLOT_B];
@@ -1343,36 +1337,34 @@ void hero_b_step_threshold_b05dc(struct Actor *body)
     {
         PRESS_MISSED(body_b, end, body_b, B_BUTTON, 0x2E, 0, body_a, body_b, partner);
     }
-    {
-        s32 tmode = TIMING_RESULT(body_b);
+    tmode = TIMING_RESULT(body_b);
 
-        if (tmode != TIMING_PENDING && step_in_window(body_b, full, end) && tmode == TIMING_HIT)
+    if (tmode != TIMING_PENDING && step_in_window(body_b, full, end) && tmode == TIMING_HIT)
+    {
+        obj_release(body_a->child);
+        if (ACTOR_ACTIVE(body_b))
         {
-            obj_release(body_a->child);
-            if (ACTOR_ACTIVE(body_b))
-            {
-                sprite_set_action(body_b, 0xD, 0x2061, 0);
-                body_b->sprite->flags.bits.mode = 1;
-            }
-            partner->part->battleFlags.bits.staysUp = 1;
-            body_b->statusArg.bits.value = 0;
-            body_b->statusExtra = 0x100;
-            resolve_contact_action(body_b, partner, 0, 0,
-                                   HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(7) |
-                                       HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
-            body_b->count++;
-            if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
-            {
-                x = partner->baseX / 0x100 + partner->ofsX;
-                y = partner->baseY / 0x100 + partner->ofsY;
-                z = partner->baseZ / 0x100;
-                z += partner->ofsZ;
-                effect_spawn_at(0x2E47, x, y, z, partner);
-            }
-            if (ACTOR_ACTIVE(body))
-                body->state = hero_b_steps;
-            return;
+            sprite_set_action(body_b, 0xD, 0x2061, 0);
+            body_b->sprite->flags.bits.mode = 1;
         }
+        partner->part->battleFlags.bits.staysUp = 1;
+        body_b->statusArg.bits.value = 0;
+        body_b->statusExtra = 0x100;
+        resolve_contact_action(body_b, partner, 0, 0,
+                               HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(7) |
+                                   HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
+        body_b->count++;
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
+        {
+            x = partner->baseX / 0x100 + partner->ofsX;
+            y = partner->baseY / 0x100 + partner->ofsY;
+            z = partner->baseZ / 0x100;
+            z += partner->ofsZ;
+            effect_spawn_at(0x2E47, x, y, z, partner);
+        }
+        if (ACTOR_ACTIVE(body))
+            body->state = hero_b_steps;
+        return;
     }
 
     if (!body_b->flags.motion.done)

@@ -184,6 +184,7 @@ void fill_span_rows(void *obj, u8 color)
     s16 *span = ((s16 **)obj)[2];
     u8 *line = ((u8 **)obj)[0];
     s32 row;
+    s32 one;
 
     for (row = 0; row < 160; row++, span += 2, line += 0x80)
     {
@@ -210,21 +211,18 @@ void fill_span_rows(void *obj, u8 color)
             if (n > 1)
             {
                 u8 fill = color | (color << 4);
-                s32 m = n / 2;
+                s32 m;
 
-                while (m != 0)
+                for (m = n / 2; m != 0; m--)
                 {
                     *p++ = fill;
-                    m--;
                 }
             }
-            {
-                /* a constant in a variable: `n & 1` alone is folded to `n << 16 & 0x10000` */
-                s32 one = 1;
+            /* a constant in a variable: `n & 1` alone is folded to `n << 16 & 0x10000` */
+            one = 1;
 
-                if (n & one)
-                    *p = (*p & 0xF0) | color;
-            }
+            if (n & one)
+                *p = (*p & 0xF0) | color;
         }
     }
 }

@@ -623,6 +623,7 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const
     s32 i;
     s32 j;
     s32 k;
+    struct CamObj **cam;
 
     task_insert(&game->task, kind, tag);
     game->task.vtable = gClassE420;
@@ -646,14 +647,12 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const
     transition_task_create(&game->drawTask, &game->task);
     gHblankFxState = game;
 
-    {
-        REG_BUF_BLDCNT = 0xDF;
-        REG_BLDCNT = REG_BUF_BLDCNT;
-        REG_BUF_BLDY = 0x1F;
-        *(vu16 *)0x04000054 = REG_BUF_BLDY;
-        *(vu16 *)0x04000000 = REG_BUF_DISPCNT & 0xFBFF;
-        REG_BUF_DISPCNT |= 0x1B40;
-    }
+    REG_BUF_BLDCNT = 0xDF;
+    REG_BLDCNT = REG_BUF_BLDCNT;
+    REG_BUF_BLDY = 0x1F;
+    *(vu16 *)0x04000054 = REG_BUF_BLDY;
+    *(vu16 *)0x04000000 = REG_BUF_DISPCNT & 0xFBFF;
+    REG_BUF_DISPCNT |= 0x1B40;
     /* BG0-BG3 control shadows */
     REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(30);
     REG_BUF_BG1CNT = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(20);
@@ -683,11 +682,9 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const
     {
         game->waterPalette[j] = palette_half(&gScenePaletteA[j]);
     }
-    {
-        struct CamObj **cam = &game->cam;
+    cam = &game->cam;
 
-        *cam = obj_init_ext_fields(heap_alloc2(0x540, 0, gHeapTagLigh, 0));
-    }
+    *cam = obj_init_ext_fields(heap_alloc2(0x540, 0, gHeapTagLigh, 0));
     gSys.oamSwap = 1;
     transition_score_create(&game->score);
     gHblankTablePtr = heap_alloc_raw(1, sizeof(struct HblankTable), gHeapTagHbwk);
@@ -869,22 +866,21 @@ s32 transition_scene_step(struct TransScene *game)
     struct Vec2 pos;
     s32 i;
     s32 j;
+    s32 dx;
 
     result = 0;
     cam = game->scroll;
-    {
-        s32 dx = game->heroA->pos.x - game->heroB->pos.x;
+    dx = game->heroA->pos.x - game->heroB->pos.x;
 
-        if (dx > 0)
-        {
-            if ((dx >> 8) > 0)
-                game->heroB->speedX += mt19937_next() % 3;
-        }
-        else if (dx < 0)
-        {
-            if ((-dx >> 8) > 0)
-                game->heroB->speedX -= mt19937_next() % 3;
-        }
+    if (dx > 0)
+    {
+        if ((dx >> 8) > 0)
+            game->heroB->speedX += mt19937_next() % 3;
+    }
+    else if (dx < 0)
+    {
+        if ((-dx >> 8) > 0)
+            game->heroB->speedX -= mt19937_next() % 3;
     }
     camera_follow_chars(game);
     {
@@ -1596,9 +1592,7 @@ struct TransObj *set_class_e7a0_ex(struct TransObj *obj, const struct TransSpawn
     obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record(obj->u.drop.dust, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.dust);
-    {
-        obj->u.drop.dust->flags.bits.refresh = 1; /* hidden */
-    }
+    obj->u.drop.dust->flags.bits.refresh = 1; /* hidden */
     return obj;
 }
 
@@ -2837,9 +2831,8 @@ struct PopBanner *sprite_group5_init(struct PopBanner *group)
     s32 delay;
     struct Sprite *part;
 
-    i = 0;
     delay = 0;
-    do
+    for (i = 0; i <= 4; i++)
     {
         part = create_obj_de4(4, 0x5005, 0, -1, -1, -1, -1);
         group->parts[i] = part;
@@ -2850,8 +2843,7 @@ struct PopBanner *sprite_group5_init(struct PopBanner *group)
         group->delay[i] = delay;
         group->phase[i] = 0;
         delay += 5;
-        i++;
-    } while (i <= 4);
+    }
     group->timer = 150;
     group->unk36 = 0;
     return group;
@@ -2916,9 +2908,8 @@ struct SlideBanner *obj_create_group_e4a0(struct SlideBanner *banner)
     banner->y = 0x3C00;
     banner->speed = SQRT(banner->accel * 0xF000);
     banner->unk44 = 0;
-    i = 0;
     delay = 0;
-    do
+    for (i = 0; i <= 4; i++)
     {
         part = create_obj_de4(4, 0x5005, 0, -1, -1, -1, -1);
         banner->parts[i] = part;
@@ -2929,8 +2920,7 @@ struct SlideBanner *obj_create_group_e4a0(struct SlideBanner *banner)
         banner->delay[i] = delay;
         banner->phase[i] = 0;
         delay += 5;
-        i++;
-    } while (i <= 4);
+    }
     banner->timer = 0;
     banner->state = 0;
     return banner;
@@ -3489,10 +3479,8 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         }
         trans_track_view(scene->heroA, &scene->tileBufs[0]);
         trans_track_view(scene->heroB, &scene->tileBufs[1]);
-        {
-            OBJ_CALL(scene->heroA, placeSprite, &scene->scroll);
-            OBJ_CALL(scene->heroB, placeSprite, &scene->scroll);
-        }
+        OBJ_CALL(scene->heroA, placeSprite, &scene->scroll);
+        OBJ_CALL(scene->heroB, placeSprite, &scene->scroll);
         distA = scene->heroA->pos.x - scene->scroll.x;
         distB = scene->heroB->pos.x - scene->scroll.x;
         if (distA <= 0x103FF || distB <= 0x103FF)

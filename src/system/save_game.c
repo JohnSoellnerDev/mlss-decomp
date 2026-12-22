@@ -434,9 +434,8 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
         return 0;
     }
     blk = CUR_SAVE_SLOT * SAVE_SLOT_BLOCKS + 2;
-    attempt = 0;
     blocks = SAVE_SLOT_BLOCKS;
-    while (attempt < 5)
+    for (attempt = 0; attempt < 5; attempt++)
     {
         res = 0;
         for (ptr = (u8 *)&gSaveImageBuf->slots[CUR_SAVE_SLOT], i = 0, vc = SAVE_SLOT_BLOCKS;
@@ -450,7 +449,6 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
             if (res == 0)
                 break;
         }
-        attempt++;
     }
     REG_IE = savedIe;
     if (attempt == 5)
@@ -889,6 +887,7 @@ u32 save_game_flush_dma_off(u32 mode, u8 fill)
     s32 tries;
     s32 i;
     u16 err;
+    u32 ok;
 
     savedIe = REG_IE;
     savedDispstat = REG_DISPSTAT;
@@ -962,13 +961,11 @@ u32 save_game_flush_dma_off(u32 mode, u8 fill)
     REG_IME = 0;
     REG_IE = savedIe;
     REG_IF = savedIe;
-    {
-        u32 ok = 1;
-        REG_IME = ok;
-        if (tries == 5)
-            return 0;
-        return ok;
-    }
+    ok = 1;
+    REG_IME = ok;
+    if (tries == 5)
+        return 0;
+    return ok;
 }
 
 // Writes buf (8-byte blocks) to the EEPROM from block `offset` counted back from the end of the save
@@ -1422,9 +1419,7 @@ void save_screen_task(struct SaveScreen *obj)
         else
             obj->packed = rom_table_entry(0x2C, &obj->bgSize);
         CpuCopy32(obj->packed, BG_PALETTE(0), obj->bgSize);
-        {
-            gSys.bgPalDirty = 0xFFFF;
-        }
+        gSys.bgPalDirty = 0xFFFF;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         REG_BUF_BG3CNT = ((obj->frameMap >> 11) & 0x1F) << 8 | 2;
         REG_BUF_BG2CNT = ((obj->slotMap >> 11) & 0x1F) << 8 | 2;
@@ -1441,7 +1436,6 @@ void save_screen_task(struct SaveScreen *obj)
         break;
     }
     case 5:
-    {
         if (obj->step == 0)
         {
             text_window_open();
@@ -1459,7 +1453,6 @@ void save_screen_task(struct SaveScreen *obj)
         obj->step = 0;
         obj->task.state = 10;
         break;
-    }
     case 10:
         if (gUnpackQueueCount != 0)
             break;
@@ -2735,27 +2728,24 @@ void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile
     width += x;
     height += y;
     tileY = y;
-    if (tileY < height)
+    while (tileY < height)
     {
-        do
+        s32 nextTileY;
+        tileX = x;
+        nextTileY = tileY + 1;
+        if (tileX < width)
         {
-            s32 nextTileY;
-            tileX = x;
-            nextTileY = tileY + 1;
-            if (tileX < width)
+            u16 *rowStart = (u16 *)((tileY << 6) + (u32)map);
+            do
             {
-                u16 *rowStart = (u16 *)((tileY << 6) + (u32)map);
-                do
-                {
-                    if (flag == 0)
-                        rowStart[tileX] = flag;
-                    else
-                        rowStart[tileX] = firstTile++;
-                    tileX++;
-                } while (tileX < width);
-            }
-            tileY = nextTileY;
-        } while (tileY < height);
+                if (flag == 0)
+                    rowStart[tileX] = flag;
+                else
+                    rowStart[tileX] = firstTile++;
+                tileX++;
+            } while (tileX < width);
+        }
+        tileY = nextTileY;
     }
 }
 
@@ -2774,6 +2764,7 @@ u32 vram_tile_index(u32 addr)
 s32 unpack_to_block(const u8 *src, void *dst, u32 direct)
 {
     s32 size = read_varlen_plus1(src);
+    u32 copyBytes;
     if (direct != 0)
     {
         dst = heap_alloc_raw(1, size, gUnpackTag);
@@ -2784,12 +2775,10 @@ s32 unpack_to_block(const u8 *src, void *dst, u32 direct)
     {
         void *unpacked = heap_alloc_raw(1, size, gUnpackTag);
         gRamDecompressRoutine(src, unpacked);
-        {
-            u32 copyBytes = size;
-            if (size < 0)
-                copyBytes = size + 3;
-            CpuCopy32(unpacked, dst, copyBytes);
-        }
+        copyBytes = size;
+        if (size < 0)
+            copyBytes = size + 3;
+        CpuCopy32(unpacked, dst, copyBytes);
         heap_free(unpacked);
     }
     return size;
@@ -2904,23 +2893,21 @@ void save_menu_step(struct SaveMenu *obj)
         else
         {
             fonts = table_085213b8(3);
+            if (obj->saveFile->slots[CUR_SAVE_SLOT].index == 0xFF)
             {
-                if (obj->saveFile->slots[CUR_SAVE_SLOT].index == 0xFF)
-                {
-                    tables = gLangTracksB[gSys.lang];
-                    obj->slotFlags = SLOT_EMPTY;
-                    MEM_FILL(0, &obj->slot, 0x1C);
-                    obj->slot.area = 0xFFFF;
-                    text = tables[SAVE_MENU_TEXT_NO_SAVE];
-                }
-                else
-                {
-                    obj->slotFlags = 0;
-                    save_slot_info(&obj->slot, CUR_SAVE_SLOT);
-                    if (obj->slot.area == 0x113)
-                        obj->area113 |= OLD_SAVE_IN_113;
-                    text = area_table_lookup_081240AC(obj->slot.area);
-                }
+                tables = gLangTracksB[gSys.lang];
+                obj->slotFlags = SLOT_EMPTY;
+                MEM_FILL(0, &obj->slot, 0x1C);
+                obj->slot.area = 0xFFFF;
+                text = tables[SAVE_MENU_TEXT_NO_SAVE];
+            }
+            else
+            {
+                obj->slotFlags = 0;
+                save_slot_info(&obj->slot, CUR_SAVE_SLOT);
+                if (obj->slot.area == 0x113)
+                    obj->area113 |= OLD_SAVE_IN_113;
+                text = area_table_lookup_081240AC(obj->slot.area);
             }
             obj->oldNameWidth = 0;
             if (text != NULL)
@@ -2944,9 +2931,7 @@ void save_menu_step(struct SaveMenu *obj)
                     }
                     if (font == 0 && code == ' ')
                     {
-                        {
-                            obj->oldNameWidth += 2;
-                        }
+                        obj->oldNameWidth += 2;
                     }
                     else
                     {
@@ -3083,21 +3068,17 @@ void save_menu_step(struct SaveMenu *obj)
             obj->packed = rom_table_entry(0x2C, &len);
         CpuCopy32(obj->packed, BG_PALETTE(0), len);
         gSys.bgPalDirty = 0xFFFF;
-        {
-            REG_BUF_BG0VOFS = 0;
-            REG_BUF_BG0HOFS = 0;
-            REG_BUF_BG2VOFS = 0;
-            REG_BUF_BG2HOFS = 0;
-            REG_BUF_BG3HOFS = 0;
-            REG_BUF_BG3VOFS = 0;
-        }
-        {
-            REG_BUF_BG0CNT = 0x1A08;
-            REG_BUF_BG3CNT = (((obj->maps[0] >> 11) & 0x1F) << 8) | 2;
-            REG_BUF_WIN0H = 0x2020;
-            REG_BUF_WIN0V = 0x8090;
-            REG_BUF_WININ = 0x1E;
-        }
+        REG_BUF_BG0VOFS = 0;
+        REG_BUF_BG0HOFS = 0;
+        REG_BUF_BG2VOFS = 0;
+        REG_BUF_BG2HOFS = 0;
+        REG_BUF_BG3HOFS = 0;
+        REG_BUF_BG3VOFS = 0;
+        REG_BUF_BG0CNT = 0x1A08;
+        REG_BUF_BG3CNT = (((obj->maps[0] >> 11) & 0x1F) << 8) | 2;
+        REG_BUF_WIN0H = 0x2020;
+        REG_BUF_WIN0V = 0x8090;
+        REG_BUF_WININ = 0x1E;
         REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
         if (obj->slotFlags != 0)
         {
@@ -3342,11 +3323,9 @@ u32 save_menu_update(struct SaveMenu *menu)
             else
             {
                 fontTables = table_085213b8(3);
+                if ((menu->saveFile->slotsUsed >> CUR_SAVE_SLOT) & 1)
                 {
-                    if ((menu->saveFile->slotsUsed >> CUR_SAVE_SLOT) & 1)
-                    {
-                        menu->nextBlock = (CUR_SAVE_SLOT * SAVE_SLOT_BLOCKS) + 2;
-                    }
+                    menu->nextBlock = (CUR_SAVE_SLOT * SAVE_SLOT_BLOCKS) + 2;
                 }
                 obj_fill_sprite_entry(sprite);
                 save_slot(0);
@@ -3860,6 +3839,8 @@ u16 *member_panel_draw(struct SaveMenu *view, u16 *oam)
 void status_view_redraw(struct SaveMenu *view)
 {
     u32 mode = view->redraw;
+    u32 j;
+    u32 k;
 
     if (mode == SAVE_MENU_REDRAW_TEXT)
     {
@@ -3954,34 +3935,26 @@ void status_view_redraw(struct SaveMenu *view)
                 text_printer_setup(&view->printers[1], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&view->printers[1], 0, lines * 13 + 0x18,
                                 tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE]);
+                for (j = 0;; j++)
                 {
-                    u32 j;
-
-                    for (j = 0;; j++)
-                    {
-                        u8 *p;
-                        if (!TRACK_MORE(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE], j))
-                            break;
-                        if (TRACK_LINE_END(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE], j))
-                            lines++;
-                        text_print_char(&view->printers[1]);
-                    }
+                    u8 *p;
+                    if (!TRACK_MORE(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE], j))
+                        break;
+                    if (TRACK_LINE_END(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE], j))
+                        lines++;
+                    text_print_char(&view->printers[1]);
                 }
                 text_printer_setup(&view->printers[2], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&view->printers[2], 0, lines * 13 + 0x25,
                                 tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK]);
+                for (k = 0;; k++)
                 {
-                    u32 k;
-
-                    for (k = 0;; k++)
-                    {
-                        u8 *p;
-                        if (!TRACK_MORE(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK], k))
-                            break;
-                        if (TRACK_LINE_END(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK], k))
-                            lines++;
-                        text_print_char(&view->printers[2]);
-                    }
+                    u8 *p;
+                    if (!TRACK_MORE(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK], k))
+                        break;
+                    if (TRACK_LINE_END(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK], k))
+                        lines++;
+                    text_print_char(&view->printers[2]);
                 }
             }
             if (view->textPos == 0)

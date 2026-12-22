@@ -74,15 +74,12 @@ void unlink_d54(struct Sprite *obj)
         {
             slotTable = gObjSlotTable;
             slotMask = obj->palMask;
-            if (slotMask != 0)
+            while (slotMask != 0)
             {
-                do
-                {
-                    if ((*slotTable & 0x4000) && (slotMask & 1))
-                        *slotTable = OBJ_SLOT_FREE;
-                    slotTable++;
-                    slotMask >>= 1;
-                } while (slotMask != 0);
+                if ((*slotTable & 0x4000) && (slotMask & 1))
+                    *slotTable = OBJ_SLOT_FREE;
+                slotTable++;
+                slotMask >>= 1;
             }
         }
         list = &gObjLists;
@@ -116,6 +113,9 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
     u8 *src;
     u32 palette;
     u16 *part;
+    u8 *base;
+    u32 perGroup;
+    u32 groups;
 
     if (index != -1)
     {
@@ -146,12 +146,10 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
         dataTbl = gWindowData[bank];
         src = dataTbl + ((u32 *)dataTbl)[dataIndex];
         palette = gPartCounts[bank2][index2];
-        {
-            if (gSys.gbPlayer == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
-                part = gPartListsB[bank2][index2];
-            else
-                part = gPartListsA[bank2][index2];
-        }
+        if (gSys.gbPlayer == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
+            part = gPartListsB[bank2][index2];
+        else
+            part = gPartListsA[bank2][index2];
         if (tiles == -1)
         {
             s32 minTiles = (rec[4] | ((rec[5] & 1) << 8)) + 1;
@@ -173,15 +171,13 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
         }
         tiles <<= 5;
         frames <<= 5;
-        {
-            u8 *base = rec - (rec[0] | (rec[1] << 8));
-            u32 perGroup = (rec[6] & 0x7F) + 1;
-            u32 groups = base[0];
+        base = rec - (rec[0] | (rec[1] << 8));
+        perGroup = (rec[6] & 0x7F) + 1;
+        groups = base[0];
 
-            if (size == -1)
-                size = perGroup * groups + 1;
-            size = (size + 3) & ~3;
-        }
+        if (size == -1)
+            size = perGroup * groups + 1;
+        size = (size + 3) & ~3;
         obj = alloc_list_entry(1, 0x6C, 0, 0);
         MEM_FILL(0, obj, 0x6C);
         obj->oam.bits.sizeFixed = 1;
@@ -218,7 +214,9 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
     }
     list = &gObjLists;
     if (list->first == NULL)
+    {
         list->first = obj;
+    }
     else
     {
         obj->next = list->last->next;
@@ -246,6 +244,9 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
     u8 *dataSrc;
     u32 palette;
     u16 *partList;
+    u8 *base;
+    u32 perGroup;
+    u32 groups;
 
     if (obj->spriteId != 0xFFFF)
     {
@@ -257,15 +258,12 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
                 u16 *slot = gObjSlotTable;
                 s32 mask = obj->palMask;
 
-                if (mask != 0)
+                while (mask != 0)
                 {
-                    do
-                    {
-                        if ((*slot & 0x4000) && (mask & 1))
-                            *slot = 0xFFFF;
-                        slot++;
-                        mask >>= 1;
-                    } while (mask != 0);
+                    if ((*slot & 0x4000) && (mask & 1))
+                        *slot = 0xFFFF;
+                    slot++;
+                    mask >>= 1;
                 }
             }
         }
@@ -298,12 +296,10 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
     dataTbl = gWindowData[bank];
     dataSrc = dataTbl + ((u32 *)dataTbl)[dataIndex];
     palette = gPartCounts[bank2][index2];
-    {
-        if (gSys.gbPlayer == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
-            partList = gPartListsB[bank2][index2];
-        else
-            partList = gPartListsA[bank2][index2];
-    }
+    if (gSys.gbPlayer == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
+        partList = gPartListsB[bank2][index2];
+    else
+        partList = gPartListsA[bank2][index2];
     if (tiles == -1)
     {
         s32 minTiles = (rec[4] | ((rec[5] & 1) << 8)) + 1;
@@ -316,15 +312,13 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
     if (unused == -1)
         unused = 0;
     tiles <<= 5;
-    {
-        u8 *base = rec - (rec[0] | (rec[1] << 8));
-        u32 perGroup = (rec[6] & 0x7F) + 1;
-        u32 groups = base[0];
+    base = rec - (rec[0] | (rec[1] << 8));
+    perGroup = (rec[6] & 0x7F) + 1;
+    groups = base[0];
 
-        if (size == -1)
-            size = groups * perGroup + 1;
-        size = (size + 3) & ~3;
-    }
+    if (size == -1)
+        size = groups * perGroup + 1;
+    size = (size + 3) & ~3;
     obj->flags.bits.mode = 0;
     obj->flags13.bits.paletteCount = palette;
     obj->spriteId = index;
@@ -353,15 +347,12 @@ void release_obj_131c(struct Sprite *obj)
         {
             slotTable = gObjSlotTable;
             slotMask = obj->palMask;
-            if (slotMask != 0)
+            while (slotMask != 0)
             {
-                do
-                {
-                    if ((*slotTable & 0x4000) && (slotMask & 1))
-                        *slotTable = 0xFFFF;
-                    slotTable++;
-                    slotMask >>= 1;
-                } while (slotMask != 0);
+                if ((*slotTable & 0x4000) && (slotMask & 1))
+                    *slotTable = 0xFFFF;
+                slotTable++;
+                slotMask >>= 1;
             }
         }
     }
@@ -541,13 +532,11 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
     if (found == 0)
     {
         count = gPartCounts[bank][index];
-        {
-            if (gSys.gbPlayer == 1 && gPartListsA[bank] != NULL &&
-                !(((struct ObjListHead *)0x0203FFB8)->mode & 4))
-                src = (u8 *)gPartListsB[bank][index];
-            else
-                src = (u8 *)gPartListsA[bank][index];
-        }
+        if (gSys.gbPlayer == 1 && gPartListsA[bank] != NULL &&
+            !(((struct ObjListHead *)0x0203FFB8)->mode & 4))
+            src = (u8 *)gPartListsB[bank][index];
+        else
+            src = (u8 *)gPartListsA[bank][index];
         if (slot == -1)
             slot = first;
         for (n = 0; n < count; n++)
@@ -958,15 +947,12 @@ void obj_release_slots(struct Sprite *obj)
         {
             slot = gObjSlotTable;
             mask = obj->palMask;
-            if (mask != 0)
+            while (mask != 0)
             {
-                do
-                {
-                    if ((*slot & 0x4000) && (mask & 1))
-                        *slot = 0xFFFF;
-                    slot++;
-                    mask >>= 1;
-                } while (mask != 0);
+                if ((*slot & 0x4000) && (mask & 1))
+                    *slot = 0xFFFF;
+                slot++;
+                mask >>= 1;
             }
         }
     }
@@ -981,24 +967,21 @@ void update_obj_list(void)
     struct Sprite *next;
     u32 kind;
 
-    if (obj != NULL)
+    while (obj != NULL)
     {
-        do
+        next = obj->next;
+        if (obj->gfx.bits.loaded)
         {
-            next = obj->next;
-            if (obj->gfx.bits.loaded)
+            sprite_step_e6a0(obj);
+            if (obj->flags.bits.animDone)
             {
-                sprite_step_e6a0(obj);
-                if (obj->flags.bits.animDone)
-                {
-                    kind = obj->flags.byte & 6;
-                    if (kind == 4)
-                        obj_release_slots(obj);
-                    else if (kind == 6)
-                        release_obj_131c(obj);
-                }
+                kind = obj->flags.byte & 6;
+                if (kind == 4)
+                    obj_release_slots(obj);
+                else if (kind == 6)
+                    release_obj_131c(obj);
             }
-            obj = next;
-        } while (obj != NULL);
+        }
+        obj = next;
     }
 }

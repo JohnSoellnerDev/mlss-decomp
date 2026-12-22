@@ -854,12 +854,9 @@ void part_update_nodes(struct Actor *obj)
         if (node->y <= 0x4000)
         {
             prev->next = NULL;
-            if (node != NULL)
+            while (node != NULL)
             {
-                do
-                {
-                    node = sprite_node_release(node);
-                } while (node != NULL);
+                node = sprite_node_release(node);
             }
             break;
         }

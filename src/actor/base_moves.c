@@ -39,14 +39,13 @@ extern struct ParamEntry gParamTable[];
 void obj_pose_active_aim_at_owner_part(struct Actor *obj)
 {
     struct Actor *owner;
-    struct ActorPart *part;
 
     if (obj->sprite->flags.bits.animDone)
     {
         set_slot_value(0xD9, -1);
         owner = obj->owner;
-        obj->targetX = (part = owner->part)->homeX + ((obj->work.place.x << 8) - part->homeX) * 2 / 3;
-        obj->targetY = part->homeY + ((obj->work.place.y << 8) - part->homeY) * 2 / 3;
+        obj->targetX = owner->part->homeX + ((obj->work.place.x << 8) - owner->part->homeX) * 2 / 3;
+        obj->targetY = owner->part->homeY + ((obj->work.place.y << 8) - owner->part->homeY) * 2 / 3;
         obj->targetZ = (obj->work.place.z + 0x30) << 8;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x380;
@@ -66,15 +65,15 @@ void obj_pose_active_aim_at_owner_part(struct Actor *obj)
 void obj_begin_approach(struct Actor *obj)
 {
     struct Actor *owner;
-    struct ActorPart *part;
 
-    if (obj->sprite->flags.bits.animDone) /* animation over */
+    /* animation over */
+    if (obj->sprite->flags.bits.animDone)
     {
         sound_stop_song(0xD9);
         set_slot_value(0xD9, -1);
         owner = obj->owner;
-        obj->targetX = (part = owner->part)->homeX + ((obj->work.place.x << 8) - part->homeX) / 3;
-        obj->targetY = part->homeY + ((obj->work.place.y << 8) - part->homeY) / 3;
+        obj->targetX = owner->part->homeX + ((obj->work.place.x << 8) - owner->part->homeX) / 3;
+        obj->targetY = owner->part->homeY + ((obj->work.place.y << 8) - owner->part->homeY) / 3;
         obj->targetZ = (obj->work.place.z + 0x30) << 8;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x380;
@@ -117,15 +116,15 @@ void obj_begin_idle_at_base(struct Actor *obj)
 void obj_begin_move_to_owner(struct Actor *obj)
 {
     struct Actor *owner;
-    struct ActorPart *part;
 
-    if (obj->sprite->flags.bits.animDone) /* animation over */
+    /* animation over */
+    if (obj->sprite->flags.bits.animDone)
     {
         sound_stop_song(0xD9);
         set_slot_value(0xD9, -1);
         owner = obj->owner;
-        obj->targetX = (part = owner->part)->homeX;
-        obj->targetY = part->homeY;
+        obj->targetX = owner->part->homeX;
+        obj->targetY = owner->part->homeY;
         if (obj->work.place.moved == 0)
         {
             obj->targetZ = (obj->work.place.z + 0x30) << 8;
@@ -349,14 +348,13 @@ void base_moves_obj_wait_ready_place_sprite(struct Actor *obj)
 void obj_begin_table_move(struct Actor *obj)
 {
     s32 variant;
-    struct ActorPart *part;
 
     if (obj->sprite->flags.bits.animDone)
     {
         variant = obj->work.pick.variant;
-        obj->targetX = (part = obj->owner->part)->homeX + (gParamTable[variant].dx << 8);
-        obj->targetY = part->homeY + (gParamTable[variant].dy << 8);
-        obj->targetZ = part->homeZ + (gParamTable[variant].dh << 8);
+        obj->targetX = obj->owner->part->homeX + (gParamTable[variant].dx << 8);
+        obj->targetY = obj->owner->part->homeY + (gParamTable[variant].dy << 8);
+        obj->targetZ = obj->owner->part->homeZ + (gParamTable[variant].dh << 8);
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = gParamTable[variant].speed;
         obj->motionStart = 0;
@@ -383,15 +381,15 @@ void obj_begin_table_move(struct Actor *obj)
 void obj_begin_table_jump(struct Actor *obj)
 {
     s32 variant;
-    struct ActorPart *part;
 
     obj_tick_counter_place(obj);
-    if (obj->sprite->flags.bits.animDone) /* animation over */
+    /* animation over */
+    if (obj->sprite->flags.bits.animDone)
     {
         variant = obj->work.pick.variant;
-        obj->targetX = (part = obj->owner->part)->homeX;
-        obj->targetY = part->homeY;
-        obj->targetZ = part->homeZ + (gParamTable[variant].jumpHeight << 8);
+        obj->targetX = obj->owner->part->homeX;
+        obj->targetY = obj->owner->part->homeY;
+        obj->targetZ = obj->owner->part->homeZ + (gParamTable[variant].jumpHeight << 8);
         obj->flags.bits.absTarget = 1; /* start_motion: targetX/Y/H are a position, not an offset */
         obj->motionSpeed = gParamTable[variant].jumpSpeed;
         obj->motionStart = 0;
@@ -920,15 +918,13 @@ void obj_wait_ready_action_flag(struct Actor *obj)
  * repeats the effect until the move ends. */
 void obj_begin_linked_wait(struct Actor *obj)
 {
-    struct ActorPart *ownerPart;
-
     if (obj->sprite->flags.bits.animDone)
     {
         obj_list_push_default(obj);
         obj->handlers[0] = obj_release_link_idle;
         obj->handlers[2] = obj_try_link_slot;
-        obj->targetX = (ownerPart = obj->owner->part)->homeX;
-        obj->targetY = ownerPart->homeY;
+        obj->targetX = obj->owner->part->homeX;
+        obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x199;

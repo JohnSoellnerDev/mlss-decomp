@@ -59,6 +59,12 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
     s32 x;
     s32 z;
     s32 factor;
+    s32 t;
+    s32 targetLevel;
+    s32 targetStrength;
+    s32 actorStrength;
+    s32 range;
+    s32 q;
 
     aPart = actor->part;
     tPart = target->part;
@@ -233,90 +239,81 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
             {
                 power = kind << 8;
             }
+            val = aPart->level << 8;
+            targetLevel = tPart->level << 8;
+            template = (void *)&tPart->stache; /* in the variable of the template, or the registers differ */
+            targetStrength = *(s16 *)template << 8;
+            actorStrength = strength_8_8(aPart);
+            if (targetLevel == 0x6300)
             {
-                s32 targetLevel;
-                s32 targetStrength;
-                s32 actorStrength;
-                s32 range;
-                s32 q;
-
-                val = aPart->level << 8;
-                targetLevel = tPart->level << 8;
-                template =
-                    (void *)&tPart->stache; /* in the variable of the template, or the registers differ */
-                targetStrength = *(s16 *)template << 8;
-                actorStrength = strength_8_8(aPart);
-                if (targetLevel == 0x6300)
+                cap = 0;
+            }
+            else
+            {
+                range = targetLevel * 25;
+                code = range / 256;
+                if (val <= code + targetLevel + 1 && val >= targetLevel - code - 1)
                 {
-                    cap = 0;
+                    q = actorStrength * 0xA00 / targetStrength;
+                    if (q < 0)
+                    {
+                        q += 0xFF;
+                    }
+                    q >>= 8;
+                    if (q <= 5)
+                    {
+                        q = 6;
+                    }
+                    if (q > 16)
+                    {
+                        q = 0xF;
+                    }
                 }
                 else
                 {
-                    range = targetLevel * 25;
-                    code = range / 256;
-                    if (val <= code + targetLevel + 1 && val >= targetLevel - code - 1)
+                    range = targetLevel / 4;
+                    if (val <= range + targetLevel + 2 && val >= targetLevel - range - 2)
                     {
-                        q = actorStrength * 0xA00 / targetStrength;
+                        q = actorStrength * 0xC00 / targetStrength;
                         if (q < 0)
                         {
                             q += 0xFF;
                         }
                         q >>= 8;
-                        if (q <= 5)
+                        if (q <= 9)
                         {
-                            q = 6;
+                            q = 10;
                         }
-                        if (q > 16)
+                        if (q > 20)
                         {
-                            q = 0xF;
+                            q = 0x14;
                         }
                     }
                     else
                     {
-                        range = targetLevel / 4;
-                        if (val <= range + targetLevel + 2 && val >= targetLevel - range - 2)
+                        q = actorStrength * 0x600 / targetStrength;
+                        if (q < 0)
                         {
-                            q = actorStrength * 0xC00 / targetStrength;
-                            if (q < 0)
-                            {
-                                q += 0xFF;
-                            }
-                            q >>= 8;
-                            if (q <= 9)
-                            {
-                                q = 10;
-                            }
-                            if (q > 20)
-                            {
-                                q = 0x14;
-                            }
+                            q += 0xFF;
                         }
-                        else
+                        q >>= 8;
+                        if (q <= 3)
                         {
-                            q = actorStrength * 0x600 / targetStrength;
-                            if (q < 0)
-                            {
-                                q += 0xFF;
-                            }
-                            q >>= 8;
-                            if (q <= 3)
-                            {
-                                q = 4;
-                            }
-                            if (q > 10)
-                            {
-                                q = 10;
-                            }
+                            q = 4;
+                        }
+                        if (q > 10)
+                        {
+                            q = 10;
                         }
                     }
-                    cap = q;
-                    if (power != actorStrength)
+                }
+                cap = q;
+                if (power != actorStrength)
+                {
+                    cap += 0xF;
+                    if (cap > 0x19)
                     {
-                        cap += 0xF;
-                        if (cap > 0x19)
-                        {
-                            cap = 0x19;
-                        }
+                        cap = 0x19;
                     }
                 }
             }
@@ -330,11 +327,9 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
         }
 
         factor = action_factor(actor, target, hit);
-        {
-            s32 t = factor * scale;
+        t = factor * scale;
 
-            power = t / 0x100;
-        }
+        power = t / 0x100;
         switch (mode)
         {
         case 2:

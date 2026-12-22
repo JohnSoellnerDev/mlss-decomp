@@ -110,6 +110,8 @@ void pair_state_80_start(struct Room *obj)
 void pair_b_state_80_8f(struct Room *obj)
 {
     u16 state = obj->subB->action;
+    struct FieldObj *a2;
+    struct FieldObj *b2;
 
     if ((u16)(state - 0x80) <= 3 || (u16)(state - 0x88) <= 3)
     {
@@ -285,10 +287,8 @@ void pair_b_state_80_8f(struct Room *obj)
             break;
         a->action++;
         obj->subB->action++;
-        {
-            struct FieldObj *a2 = *slotA;
-            obj_set_id(a2, a2->index == 0 ? 0x1066 : 0x1084);
-        }
+        a2 = *slotA;
+        obj_set_id(a2, a2->index == 0 ? 0x1066 : 0x1084);
         obj->timer26E = 0x3C;
         set_slot_value((*slotA)->index == 0 ? 0xF0 : 0xFE, entry);
         break;
@@ -303,12 +303,10 @@ void pair_b_state_80_8f(struct Room *obj)
 
             struct FieldObj *b;
 
-            {
-                struct FieldObj *b2 = *slotB;
-                slotA = &obj->subA;
-                (*slotA)->state = 3;
-                b2->state = 3;
-            }
+            b2 = *slotB;
+            slotA = &obj->subA;
+            (*slotA)->state = 3;
+            b2->state = 3;
 
             b = *slotB;
             if (b->index == 0)

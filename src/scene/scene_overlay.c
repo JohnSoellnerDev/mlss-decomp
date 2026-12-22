@@ -126,6 +126,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
     u8 *lang;
     u16 *pal = BG_PALETTE(0);
     u32 zero;
+    u32 n;
 
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gOverlayVtable;
@@ -159,11 +160,9 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
     gRamDecompressRoutine(src, gfx);
     CpuFastCopy(gfx, (void *)0x0600C800, read_varlen_plus1(src));
     src = rom_table_entry(gSys.gbPlayer == 0 ? 0x2B : 0x2C, &size);
-    {
-        u32 n = (size / 4) & 0x1FFFFF;
+    n = (size / 4) & 0x1FFFFF;
 
-        cpu_fast_set(src, pal, n);
-    }
+    cpu_fast_set(src, pal, n);
     gSys.bgPalDirty = 0xFFFF;
     gRamDecompressRoutine(gGameOverTextEnEs, gfx);
     CpuFastCopy(gfx, (void *)0x06010000, read_varlen_plus1(gGameOverTextEnEs));
@@ -840,9 +839,7 @@ void scene_step(struct LogoScene *obj)
         REG_BUF_BLDY = obj->timer;
         if (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
         {
-            u8 level = obj->timer;
-
-            obj->timer = 0x10 - level;
+            obj->timer = 0x10 - obj->timer;
             obj->task.state = DEVELOPER_FADE_OUT;
             break;
         }
@@ -1095,9 +1092,7 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
     {
         obj->heroX = 0x7800;
         obj->heroY = 0;
-        {
-            obj->heroSpeedY = 0x200;
-        }
+        obj->heroSpeedY = 0x200;
         obj_load_record(obj->sprites[TITLE_HERO], 0, 0, NULL, 0);
         obj->sprites[TITLE_HERO]->x = 0x78;
         obj->sprites[TITLE_HERO]->y = 0;
@@ -1469,7 +1464,6 @@ void map_scene_update(struct TitleScreen *obj)
                 obj->sprites[TITLE_HERO]->y = obj->heroY / 256;
                 break;
             case 1:
-            {
                 switch (obj->parts[1])
                 {
                 case 0:
@@ -1504,7 +1498,6 @@ void map_scene_update(struct TitleScreen *obj)
                 REG_BUF_BG2X = obj->affDst.dx;
                 REG_BUF_BG2Y = obj->affDst.dy;
                 break;
-            }
             case 2:
                 switch (obj->parts[2])
                 {
@@ -1966,9 +1959,7 @@ void map_scene_free(struct TitleScreen *obj, u32 kind)
    OAM write pointer (gSys.oamCur), which the next vblank DMA uses. */
 void flip_oam_buffer(void)
 {
-    struct Sys *sys = &gSys;
-    u16 **oamWritePtr = &sys->oamCur;
-    u16 *oam = *oamWritePtr;
+    u16 *oam = gSys.oamCur;
 
     oam = gSys.oamCur;
     obj_list_pass_0a8c();

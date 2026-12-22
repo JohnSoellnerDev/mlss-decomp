@@ -42,10 +42,8 @@ void hero_a_mode_place_finish(struct Actor *body)
     if (ACTOR_ACTIVE(body_a))
     {
         HERO_SET_REST(body_a);
-        {
-            /* face by its span: mirrored unless span.a < span.b */
-            body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
-        }
+        /* face by its span: mirrored unless span.a < span.b */
+        body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
         body_a->sprite->flags.bits.mode = 0;
     }
     body_a->sprite->oam.bits.flipX = 0;
@@ -319,9 +317,7 @@ void hero_pair_active_place_a_finish(struct Actor *body)
         if (ACTOR_ACTIVE(body_a))
         {
             HERO_SET_REST(body_a);
-            {
-                body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
-            }
+            body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
             body_a->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(body_a))
@@ -335,9 +331,7 @@ void hero_pair_active_place_a_finish(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             HERO_SET_REST(body_b);
-            {
-                body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
-            }
+            body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
             body_b->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(body_b))
@@ -451,6 +445,7 @@ void hero_b_step_d8164(struct Actor *body)
     s32 stepStart;
     s32 rate;
     s32 lead;
+    s32 timerMode;
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -480,15 +475,12 @@ void hero_b_step_d8164(struct Actor *body)
     {
         PRESS_MISSED(heroB, stepEnd, heroB, B_BUTTON, 0x2E, 0, heroA, heroB, partner);
     }
+    timerMode = TIMING_RESULT(heroB);
+    if (timerMode != TIMING_PENDING && step_in_window(heroB, stepStart, stepEnd) && timerMode > TIMING_MISSED)
     {
-        s32 timerMode = TIMING_RESULT(heroB);
-        if (timerMode != TIMING_PENDING && step_in_window(heroB, stepStart, stepEnd) &&
-            timerMode > TIMING_MISSED)
-        {
-            SET_TIMING_RESULT(heroB, TIMING_PENDING);
-            enter_state(body, hero_b_unlink_a);
-            return;
-        }
+        SET_TIMING_RESULT(heroB, TIMING_PENDING);
+        enter_state(body, hero_b_unlink_a);
+        return;
     }
 
     if (!heroB->flags.motion.done)

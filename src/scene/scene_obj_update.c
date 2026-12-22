@@ -45,6 +45,8 @@ void scene_obj_update(struct Room *obj)
     s32 b;
     struct FieldObj *linked;
     struct WaterShot **p; /* walks obj->shots (the advance and the OAM loops) */
+    struct RoomZone *zone;
+    s32 i;
 
     if (obj->slot != -1)
     {
@@ -182,10 +184,8 @@ void scene_obj_update(struct Room *obj)
         if (obj->cameraTarget == obj->leader)
             obj->cameraTarget ^= 1;
         obj->leader ^= 1;
-        {
-            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
-            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
-        }
+        gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
+        gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
         obj->subA = obj->entries[obj->leader];
         obj->subB = obj->entries[obj->leader ^ 1];
         obj->subA->u.bro.leads = 1;
@@ -198,11 +198,9 @@ void scene_obj_update(struct Room *obj)
         obj->subB->u.bro.busy = 0;
         advance_anim_frame(obj, obj->subA, 0, 0);
         advance_anim_frame(obj, obj->subB, 0, 0);
-        {
-            struct RoomZone *zone = obj->zones[0];
-            obj->zones[0] = obj->zones[1];
-            obj->zones[1] = zone;
-        }
+        zone = obj->zones[0];
+        obj->zones[0] = obj->zones[1];
+        obj->zones[1] = zone;
         obj->phase = ROOM_PLAY;
         obj->suspended = 0;
         break;
@@ -442,13 +440,9 @@ void scene_obj_update(struct Room *obj)
             for (; j != 0; j--, list++)
                 obj_update_mode(*list);
         }
-        {
-            s32 i;
-
-            p = obj->shots;
-            for (i = 0; i < 8; i++, p++)
-                obj_advance_step(*p, obj->entries, obj->entryCount);
-        }
+        p = obj->shots;
+        for (i = 0; i < 8; i++, p++)
+            obj_advance_step(*p, obj->entries, obj->entryCount);
     }
 
     if (!obj->inTransition || (s8)obj->gfxState <= 0)

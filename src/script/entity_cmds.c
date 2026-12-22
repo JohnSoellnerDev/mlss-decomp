@@ -72,14 +72,12 @@ s8 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, u
         }
         /* fall through */
     case 3:
-    {
         event2 = &gEffectState->threads[FIELD_THREAD_EVENT_2];
         if (SCRIPT_THREAD_IDLE(event2) && gEffectState->eventsOverlap)
         {
             reset_obj_params_b(owner->ctx, event2, *args, 0, SCRIPT_RUNNING, 0xFF);
         }
         break;
-    }
     }
     return 1;
 }
@@ -448,6 +446,7 @@ s8 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
 {
     struct FieldObj *ent;
     u32 slot;
+    u32 on;
 
     switch (*args++)
     {
@@ -456,12 +455,10 @@ s8 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
             ent = *(SCRIPT_ROOM(owner)->entries + SCRIPT_ROOM(owner)->leader);
         else
             ent = *(SCRIPT_ROOM(owner)->entries + args[0]);
-        {
-            if (args[1] & PARAM_FRACTION)
-                set_half_23e(ent, (args[1] & PARAM_FRACTION_MASK) << 4);
-            else
-                set_half_23e(ent, args[1] << 8);
-        }
+        if (args[1] & PARAM_FRACTION)
+            set_half_23e(ent, (args[1] & PARAM_FRACTION_MASK) << 4);
+        else
+            set_half_23e(ent, args[1] << 8);
         break;
     case 1:
         slot = *args++;
@@ -488,23 +485,21 @@ s8 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
     case 4:
         slot = *args++;
         ent = *(SCRIPT_ROOM(owner)->entries + slot);
+        on = ((s32)args[0] >> 15) & 1;
+        if (ent->index <= 1)
         {
-            u32 on = ((s32)args[0] >> 15) & 1;
-            if (ent->index <= 1)
-            {
-                gEffectState->brosMarked |= 1 << ent->index;
-            }
-            if (((s32)args[0] >> 4) & 1)
-                ent->solidToBros = on;
-            if (((s32)args[0] >> 3) & 1)
-                ent->stoppedByBros = on;
-            if (((s32)args[0] >> 2) & 1)
-                ent->touchable = on;
-            if (((s32)args[0] >> 1) & 1)
-                ent->stoppedByObjs = on;
-            if (args[0] & 1)
-                ent->solidToObjs = on;
+            gEffectState->brosMarked |= 1 << ent->index;
         }
+        if (((s32)args[0] >> 4) & 1)
+            ent->solidToBros = on;
+        if (((s32)args[0] >> 3) & 1)
+            ent->stoppedByBros = on;
+        if (((s32)args[0] >> 2) & 1)
+            ent->touchable = on;
+        if (((s32)args[0] >> 1) & 1)
+            ent->stoppedByObjs = on;
+        if (args[0] & 1)
+            ent->solidToObjs = on;
         break;
     }
     return 1;
@@ -518,6 +513,8 @@ s8 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
  * moves there now. */
 s8 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args)
 {
+    struct Room *room;
+    u32 follow;
     if (args[0] != CAMERA_TARGET_LEAD)
     {
         SCRIPT_ROOM(owner)->cameraTarget = args[0];
@@ -527,12 +524,10 @@ s8 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args)
     {
         u32 leadIndex = SCRIPT_ROOM(owner)->leader;
         SCRIPT_ROOM(owner)->cameraTarget = leadIndex;
-        {
-            struct Room *room = SCRIPT_ROOM(owner);
-            u32 follow = args[1];
+        room = SCRIPT_ROOM(owner);
+        follow = args[1];
 
-            room->cameraFollows = follow;
-        }
+        room->cameraFollows = follow;
     }
     if (SCRIPT_ROOM(owner)->cameraFollows)
         camera_track_entity(SCRIPT_ROOM(owner), SCRIPT_ROOM(owner)->cameraTarget, 0);
@@ -547,17 +542,16 @@ s8 reset_host_entry(struct ScriptTask *owner, void *unused, u32 *args)
     u32 index = args[0];
     struct Room *room = SCRIPT_ROOM(owner);
     struct FieldObj *entry = *(room->entries + index);
+    u32 bit;
 
     obj_set_state(entry, 0);
     obj_load_record(entry->sprite, entry->sprite->anim, args[1], NULL, 0);
     entry->idOverridden = 0;
     entry->hasAnim0 = 0;
     entry->sprite->flags.bits.mode = 0;
-    {
-        u32 bit = entry->sprite->oam.flip.x;
-        bit = bit ^ args[2];
-        entry->sprite->oam.flip.x = bit;
-    }
+    bit = entry->sprite->oam.flip.x;
+    bit = bit ^ args[2];
+    entry->sprite->oam.flip.x = bit;
     return 1;
 }
 

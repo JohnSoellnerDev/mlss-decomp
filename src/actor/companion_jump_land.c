@@ -792,9 +792,8 @@ void anim_by_partner_pose(struct Actor *body)
 // type 0x4018-0x401E, then plays action 3 with sprite mode 1 and waits in anim4_with_effect_rate.
 void anim_by_sprite_key(struct Actor *body)
 {
-    struct Sprite *sprite = body->sprite;
     /* object type: key16 with bank (b1E & 0xF) + 1 in bits 12-15 */
-    u32 type = SPRITE_ID(sprite);
+    u32 type = SPRITE_ID(body->sprite);
 
     if (type == 0x4018)
     {
@@ -882,13 +881,10 @@ void advance_and_fx_when_ready(struct Actor *body)
     }
     if (body->flags.motion.done)
     {
-        struct Sprite *sprite;
-
         set_slot_value(0x85, -1);
         sprite_set_action(body, 5, 0, 0);
         /* sprite mode (flags bits 1-2) = 1 */
-        sprite = body->sprite;
-        sprite->flags.bits.mode = 1;
+        body->sprite->flags.bits.mode = 1;
         body->state = spawn_effect_child;
     }
 }
@@ -902,7 +898,6 @@ void spawn_effect_child(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         struct Actor *shot;
-        struct Sprite *sprite;
 
         effect_spawn_at(0x263A, body->posX / 0x100 + body->targetX, body->posY / 0x100 + body->targetY,
                         body->posZ / 0x100 + body->targetZ, body);
@@ -914,8 +909,7 @@ void spawn_effect_child(struct Actor *body)
         shot->state = setup_group_motion;
         sprite_set_action(body, 6, 0, 0);
         /* sprite mode (flags bits 1-2) = 1 */
-        sprite = body->sprite;
-        sprite->flags.bits.mode = 1;
+        body->sprite->flags.bits.mode = 1;
         body->state = anim7_when_shown;
     }
 }

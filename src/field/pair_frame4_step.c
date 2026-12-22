@@ -465,7 +465,6 @@ void pair_frame4_step(struct Room *obj)
         obj->spinTimer = 1;
         break;
     case 0x28:
-    {
         if ((gSys.keys[0].pressed & 0xF0) == 0)
             break;
         {
@@ -479,7 +478,6 @@ void pair_frame4_step(struct Room *obj)
         sound_stop_song(0x8E);
         set_slot_value(0x5D, -1);
         break;
-    }
     case 0x2A:
         if (obj_flags_2b5_07_set(obj->subA))
             break;
@@ -541,13 +539,12 @@ void pair_frame4_step(struct Room *obj)
  */
 void pair_start_state_3b(struct Room *obj)
 {
+    u8 *framesB;
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
-    {
-        u8 *framesB = (u8 *)obj->subB->u.bro.slot;
-        obj->subA->u.bro.slot->actionSet = 6;
-        *framesB = 6;
-    }
+    framesB = (u8 *)obj->subB->u.bro.slot;
+    obj->subA->u.bro.slot->actionSet = 6;
+    *framesB = 6;
     {
         struct FieldObj *subB = obj->subB;
         obj->subA->action = 0x3B;
