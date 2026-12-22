@@ -9,9 +9,9 @@ struct OamNode;
 /* Sprite object-list setup, E400 record decoding, sprite stepping and the OAM writers for sprite parts. */
 
 void setup_sprite_buffers(u8 mask);
-void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s32), s32 cbArg);
+void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(struct Sprite *, s32), s32 cbArg);
 void decode_e400(u8 *out, u8 *src);
-void sprite_step_e6a0(void *spr);
+void sprite_step_e6a0(struct Sprite *s);
 struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count);
 
 /* A routine that adds the parts of a cell to the OAM list at `node`, those that are on screen: one for each

@@ -113,6 +113,11 @@ union SpriteGfx
     struct SpriteGfxBits bits;
 } __attribute__((packed, aligned(2)));
 
+struct Sprite;
+
+/* Called by sprite_step_e6a0 at the end of an animation, or every step (Sprite.gfx.callAlways) */
+typedef void (*SpriteCallback)(struct Sprite *sprite, s32 arg);
+
 /* A sprite (made by create_obj_de4, listed in gObjLists): its screen position and affine values, tiles and
  * palette slots, animation, OAM nodes and list links. Scales are 8.8 fixed point, 0x100 = normal size. */
 struct Sprite
@@ -159,7 +164,7 @@ struct Sprite
     u8 *packedTiles; /* NULL once they are unpacked */
     u16 *palettes;
     u8 *dmaList; /* the tiles the last frame asked to copy */
-    void (*callback)(); /* called by sprite_step_e6a0 with the sprite and callbackArg */
+    SpriteCallback callback; /* called by sprite_step_e6a0 with the sprite and callbackArg */
     s32 callbackArg;
     struct Sprite *prev;
     struct Sprite *next;

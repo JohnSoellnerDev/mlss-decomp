@@ -68,7 +68,7 @@ void setup_sprite_buffers(u8 mask)
 
 extern void (*gRamDecompressRoutine)(const void *src, void *dst); /* the RAM copy of the decompressor */
 
-void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s32), s32 cbArg)
+void obj_load_record(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s32 cbArg)
 {
     u8 *tab = obj->animSet;
     u8 *base;
@@ -80,8 +80,6 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s3
     s32 idx;
     s32 len;
     s32 step;
-    u8 *p23;
-    s8 *p20;
 
     base = tab - (tab[0] | (tab[1] << 8));
     w = tab[4] | (tab[5] << 8);
@@ -102,8 +100,6 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s3
         obj->flags.bits.refresh = 1;
         obj->animSpeed = 0x10;
         src = obj->tileMap;
-        p23 = &obj->frame;
-        p20 = &obj->animSpeed;
         if (src != NULL && *src != 1)
             decode_e400(src, tab);
         if (obj->packedTiles != NULL && obj->tileJob->state == UNPACK_PENDING &&
@@ -134,8 +130,6 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s3
     else
     {
         obj->frame = cell;
-        p23 = &obj->frame;
-        p20 = &obj->animSpeed;
     }
     first = rec[0];
     if (first == 0)
@@ -149,10 +143,10 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s3
             first = rec[0];
         }
     }
-    idx = *p23 * 2 + 1;
+    idx = obj->frame * 2 + 1;
     obj->cell = rec[idx];
     len = rec[idx + 1] << 4;
-    step = *p20;
+    step = obj->animSpeed;
     if (step < 0)
         step = -step;
     obj->frameTime = len + step;
@@ -259,117 +253,103 @@ void decode_e400(u8 *out, u8 *src)
         heap_free_a(ranges);
 }
 
-/*
- * Advances a sprite's record animation by its speed (step20; the sign is the direction). The record's
- * cell table holds (frame, duration) pairs: when the time left in the cell runs out, the animation moves
- * to the next cell, wrapping at the ends, and the frame's graphics pointer (result40) is updated. Mode 1
- * plays once and stops on the last cell; mode 2 holds the last frame. Then calls the record's callback
- * when flag 2 is set or it has just wrapped.
- */
-void sprite_step_e6a0(void *spr)
+static inline SpriteCallback sprite_callback(struct Sprite *s)
 {
-    struct Sprite *s = spr;
+    return s->callback;
+}
+
+/* Advances the animation of a sprite by its speed (backwards when that is negative) and picks the cell of
+ * the frame it reaches. At the end the animation starts again, holds its last frame (mode 1) or stops
+ * (mode 2), and the sprite's callback runs. */
+void sprite_step_e6a0(struct Sprite *s)
+{
     u8 *table;
     s32 count;
     s32 frame;
-    s32 travelled;
-    s32 dir;
-    s32 remaining;
+    s32 time;
+    s32 left;
     s32 cell;
     s32 step;
+    s32 wasDone;
     s32 store;
     s32 idx;
-    s8 *p20;
-    u8 *p22;
-    u8 *p23;
-    void (*hook)(void *, s32);
-    void (*cb)(void *, s32);
 
-    if ((s->tileJob != NULL && s->tileJob->state != UNPACK_DONE) ||
-        (s->tileMap != NULL && *s->tileMap != 1) || (s->flags.byte & 0x30) != 0)
+    if (!((s->tileJob != NULL && s->tileJob->state != UNPACK_DONE) ||
+          (s->tileMap != NULL && *s->tileMap != 1) || (s->flags.byte & 0x30)))
     {
-        goto tail;
-    }
-    dir = s->flags.bits.animDone;
-    s->flags.bits.animDone = 0;
-    table = s->animData;
-    count = s->frameCount;
-    travelled = s->animTime;
-    remaining = s->frameTime;
-    cell = s->frame;
-    frame = s->cell;
-    step = s->animSpeed;
-    p23 = &s->frame;
-    p22 = &s->cell;
-    p20 = &s->animSpeed;
-    if (step < 0)
-    {
-        step = -step;
-    }
-    travelled += step;
-    remaining -= step;
-    while (remaining <= 0)
-    {
-        if (*p20 > 0)
+        wasDone = s->flags.bits.animDone;
+        s->flags.bits.animDone = 0;
+        table = s->animData;
+        count = s->frameCount;
+        time = s->animTime;
+        left = s->frameTime;
+        frame = s->frame;
+        cell = s->cell;
+        step = s->animSpeed;
+        if (step < 0)
+            step = -step;
+        time += step;
+        left -= step;
+        while (left <= 0)
         {
-            cell++;
-            if (cell >= count)
+            if (s->animSpeed > 0)
             {
-                cell = 0;
-                travelled = 0;
-                s->flags.bits.animDone = dir ^ 1;
+                frame++;
+                if (frame >= count)
+                {
+                    frame = 0;
+                    time = 0;
+                    s->flags.bits.animDone = wasDone ^ 1;
+                }
+            }
+            else
+            {
+                frame--;
+                if (frame < 0)
+                {
+                    frame = count - 1;
+                    time = 0;
+                    s->flags.bits.animDone = wasDone ^ 1;
+                }
+            }
+            idx = frame * 2 + 1;
+            cell = table[idx];
+            left += table[idx + 1] << 4;
+        }
+        store = 1;
+        if (s->flags.bits.animDone)
+        {
+            if (s->flags.bits.mode == 1)
+            {
+                s->flags.bits.hold = 1;
+                frame = count - 1;
+                idx = frame * 2 + 1;
+                cell = table[idx];
+                left = 1;
+                time = 0;
+            }
+            else if (s->flags.bits.mode == 2)
+            {
+                s->flags.bits.refresh = 1;
+                store = 0;
             }
         }
-        else
+        if (store)
         {
-            cell--;
-            if (cell < 0)
-            {
-                cell = count - 1;
-                travelled = 0;
-                s->flags.bits.animDone = dir ^ 1;
-            }
-        }
-        idx = cell * 2 + 1;
-        frame = table[idx];
-        remaining += table[idx + 1] << 4;
-    }
-    store = 1;
-    if (s->flags.bits.animDone)
-    {
-        if (s->flags.bits.mode == 1)
-        {
-            s->flags.bits.hold = 1;
-            cell = count - 1;
-            idx = cell * 2 + 1;
-            frame = table[idx];
-            remaining = 1;
-            travelled = 0;
-        }
-        else if (s->flags.bits.mode == 2)
-        {
-            s->flags.bits.refresh = 1;
-            store = 0;
+            u8 *base = s->animSet - (s->animSet[0] | (s->animSet[1] << 8));
+
+            s->cellData = base + (base[cell * 2 + 1] | (base[cell * 2 + 2] << 8));
+            s->animTime = time;
+            s->frameTime = left;
+            s->frame = frame;
+            s->cell = cell;
         }
     }
-    if (store != 0)
     {
-        u8 *tab = s->animSet;
-        s32 off = tab[0] | (tab[1] << 8);
-        u8 *base = tab - off;
-        s32 val = base[frame * 2 + 1] | (base[frame * 2 + 2] << 8);
-        s->cellData = base + val;
-        s->animTime = travelled;
-        s->frameTime = remaining;
-        *p23 = cell;
-        *p22 = frame;
-    }
-tail:
-    hook = s->callback;
-    cb = hook;
-    if (cb != NULL && (s->gfx.bits.callAlways || (s->flags.byte & 0x28) == 8))
-    {
-        cb(s, s->callbackArg);
+        SpriteCallback cb = sprite_callback(s);
+
+        if (cb != NULL && (s->gfx.bits.callAlways || (s->flags.byte & 0x28) == 8))
+            cb(s, s->callbackArg);
     }
 }
 
@@ -435,7 +415,7 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
     u8 *cur;
     s32 n;
     s32 slot;
-    u8 *endp;
+    u8 *tiles;
     s32 i;
     u8 op;
 
@@ -497,9 +477,9 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
             slot = obj->oam.bits.affineSlot;
             obj->oam.bits.affineCount = 0;
             if (obj->tileMap != NULL)
-                endp = obj->tileMap + (obj->cell * obj->maxParts + 1);
+                tiles = obj->tileMap + (obj->cell * obj->maxParts + 1);
             else
-                endp = NULL;
+                tiles = NULL;
 
             cur = obj->cellData;
             n = *cur++;
@@ -553,7 +533,7 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
             cmd = cur;
             *(s32 *)slots = -1;
             obj->oamNodes = node;
-            node = gSpriteCmdHandlers[op](node, obj, &cmd, n, endp, slots, slot, count);
+            node = gSpriteCmdHandlers[op](node, obj, &cmd, n, tiles, slots, slot, count);
             cur = cmd;
 
             if (!obj->gfx.bits.sharesAffine)
@@ -586,7 +566,7 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
                 }
             }
 
-            if (endp != NULL)
+            if (tiles != NULL)
             {
                 u8 *list = gSys.oamSwap ? obj->dmaList : cur;
                 u32 acc = 0;

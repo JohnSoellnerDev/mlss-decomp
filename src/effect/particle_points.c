@@ -1104,7 +1104,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             sprite_set_action(owner, cursor[1], cursor[0], 0);
             owner->returnSprite = tile;
             owner->returnAction = attr;
-            owner->sprite->callback = flush_pending_count;
+            owner->sprite->callback = (SpriteCallback)flush_pending_count;
             owner->sprite->gfx.bits.callAlways = 0;
             owner->sprite->callbackArg = (s32)owner->part;
             return NULL;

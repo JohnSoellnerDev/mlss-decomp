@@ -2159,7 +2159,7 @@ void slot_reload_record(void *unused0, s16 idx, s32 recordArg)
     {
         u8 flip = sprite->oam.bits.flipX;
         u16 savedE = sprite->depth;
-        void (*callback)() = sprite->callback;
+        SpriteCallback callback = sprite->callback;
         s32 callbackArg = sprite->callbackArg;
         u8 bit29 = sprite->gfx.bits.callAlways;
         obj_load_record(sprite, sprite->anim, (s16)record, NULL, 0);

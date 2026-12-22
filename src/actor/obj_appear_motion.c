@@ -420,8 +420,8 @@ void anim_update_frame(struct AnimSub *sub)
                     u32 record = 0x7F & frames[sub->unk1E >> 8];
                     u32 mirror = frames[sub->unk1E >> 8] >> 7;
 
-                    obj_load_record(sub->unk08, record + recordBases[mode], 0,
-                                    (void (*)(void *, s32))sub->unk38, sub->unk3C);
+                    obj_load_record(sub->unk08, record + recordBases[mode], 0, (SpriteCallback)sub->unk38,
+                                    sub->unk3C);
                     sub->unk08->oam.flip.x = mirror;
                     if ((s8)sub->unk1C == 0)
                         sub->unk23 = 1;
@@ -630,7 +630,7 @@ u32 obj_is_idle_08135604(struct AnimSub *sub)
 
 static inline void item_load_record(struct Sprite *item, s32 record, s32 b, u32 c, u32 d)
 {
-    obj_load_record(item, record, b, (void (*)(void *, s32))c, d);
+    obj_load_record(item, record, b, (SpriteCallback)c, d);
 }
 
 // Picks the animation record for the zone the sub's position is in. Zones 0-2 load
