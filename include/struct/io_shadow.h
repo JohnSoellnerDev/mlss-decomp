@@ -81,4 +81,67 @@ struct IoShadow
     u8 evyRest : 3;
 };
 
+/* The layers of the first target (BLEND_FROM) and of the second one (BLEND_WITH), 1 or 0 each */
+#define BLEND_FROM(bg0, bg1, bg2, bg3, obj, backdrop) \
+    gBgRequestPtr->aBg0 = bg0;                        \
+    gBgRequestPtr->aBg1 = bg1;                        \
+    gBgRequestPtr->aBg2 = bg2;                        \
+    gBgRequestPtr->aBg3 = bg3;                        \
+    gBgRequestPtr->aObj = obj;                        \
+    gBgRequestPtr->aBd = backdrop;
+
+#define BLEND_WITH(bg0, bg1, bg2, bg3, obj, backdrop) \
+    gBgRequestPtr->bBg0 = bg0;                        \
+    gBgRequestPtr->bBg1 = bg1;                        \
+    gBgRequestPtr->bBg2 = bg2;                        \
+    gBgRequestPtr->bBg3 = bg3;                        \
+    gBgRequestPtr->bObj = obj;                        \
+    gBgRequestPtr->bBd = backdrop;
+
+/* IoShadow.effect */
+enum BlendEffect
+{
+    BLEND_NONE,
+    BLEND_ALPHA,
+    BLEND_LIGHTEN,
+    BLEND_DARKEN
+};
+
+/* What can be seen in the windows and outside of them, 1 or 0 each */
+#define WINDOW0_SHOWS(bg0, bg1, bg2, bg3, obj, effects) \
+    gBgRequestPtr->in0Bg0 = bg0;                        \
+    gBgRequestPtr->in0Bg1 = bg1;                        \
+    gBgRequestPtr->in0Bg2 = bg2;                        \
+    gBgRequestPtr->in0Bg3 = bg3;                        \
+    gBgRequestPtr->in0Obj = obj;                        \
+    gBgRequestPtr->in0Eff = effects;
+
+#define WINDOW1_SHOWS(bg0, bg1, bg2, bg3, obj, effects) \
+    gBgRequestPtr->in1Bg0 = bg0;                        \
+    gBgRequestPtr->in1Bg1 = bg1;                        \
+    gBgRequestPtr->in1Bg2 = bg2;                        \
+    gBgRequestPtr->in1Bg3 = bg3;                        \
+    gBgRequestPtr->in1Obj = obj;                        \
+    gBgRequestPtr->in1Eff = effects;
+
+#define OUTSIDE_SHOWS(bg0, bg1, bg2, bg3, obj, effects) \
+    gBgRequestPtr->outBg0 = bg0;                        \
+    gBgRequestPtr->outBg1 = bg1;                        \
+    gBgRequestPtr->outBg2 = bg2;                        \
+    gBgRequestPtr->outBg3 = bg3;                        \
+    gBgRequestPtr->outObj = obj;                        \
+    gBgRequestPtr->outEff = effects;
+
+#define WINDOW0_EDGES(left, top, right, bottom) \
+    gBgRequestPtr->win0Right = right;           \
+    gBgRequestPtr->win0Left = left;             \
+    gBgRequestPtr->win0Bottom = bottom;         \
+    gBgRequestPtr->win0Top = top;
+
+#define WINDOW1_EDGES(left, top, right, bottom) \
+    gBgRequestPtr->win1Right = right;           \
+    gBgRequestPtr->win1Left = left;             \
+    gBgRequestPtr->win1Bottom = bottom;         \
+    gBgRequestPtr->win1Top = top;
+
 #endif // GUARD_STRUCT_IO_SHADOW_H

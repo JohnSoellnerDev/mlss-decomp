@@ -10,7 +10,7 @@ struct Credits;
 /* The shop screen (list, views and values) and the credits. */
 
 void shop_texts_step(struct ShopMenu *menu);
-u16 shop_price(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode);
+u16 shop_price(struct ShopMenu *menu, u16 price, u8 rateClass, u8 wearers, u8 selling);
 void shop_sell_rate_update(struct ShopMenu *menu);
 void shop_sell_list_fill(struct ShopMenu *menu);
 void shop_draw_task_step(struct Task *task);

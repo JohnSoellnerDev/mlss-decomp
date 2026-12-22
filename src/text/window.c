@@ -391,18 +391,8 @@ void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, s32 wArg, s32 
     gBgRequestPtr->win0Left = (w >> 1) + x;
     gBgRequestPtr->win0Bottom = y + (h >> 1);
     gBgRequestPtr->win0Top = y + (h >> 1);
-    gBgRequestPtr->in0Bg0 = 1;
-    gBgRequestPtr->in0Bg1 = 1;
-    gBgRequestPtr->in0Bg2 = 1;
-    gBgRequestPtr->in0Bg3 = 1;
-    gBgRequestPtr->in0Obj = 1;
-    gBgRequestPtr->in0Eff = 0;
-    gBgRequestPtr->outBg0 = 0;
-    gBgRequestPtr->outBg1 = 0;
-    gBgRequestPtr->outBg2 = 1;
-    gBgRequestPtr->outBg3 = 1;
-    gBgRequestPtr->outObj = 1;
-    gBgRequestPtr->outEff = 0;
+    WINDOW0_SHOWS(1, 1, 1, 1, 1, 0);
+    OUTSIDE_SHOWS(0, 0, 1, 1, 1, 0);
     REG_BUF_DISPCNT |= DISPCNT_BG1_ON;
 }
 
@@ -1473,22 +1463,9 @@ void format_screen_update(struct FormatScreen *screen)
                 break;
             save_image_format();
             gBgRequestPtr->win1On = 1;
-            gBgRequestPtr->win1Right = 0x38;
-            gBgRequestPtr->win1Left = 0x38;
-            gBgRequestPtr->win1Bottom = 0xA0;
-            gBgRequestPtr->win1Top = frames;
-            gBgRequestPtr->in1Bg0 = 1;
-            gBgRequestPtr->in1Bg1 = 1;
-            gBgRequestPtr->in1Bg2 = 1;
-            gBgRequestPtr->in1Bg3 = 1;
-            gBgRequestPtr->in1Obj = 1;
-            gBgRequestPtr->in1Eff = 0;
-            gBgRequestPtr->outBg0 = 1;
-            gBgRequestPtr->outBg1 = 1;
-            gBgRequestPtr->outBg2 = 0;
-            gBgRequestPtr->outBg3 = 1;
-            gBgRequestPtr->outObj = 1;
-            gBgRequestPtr->outEff = 0;
+            WINDOW1_EDGES(0x38, frames, 0x38, 0xA0);
+            WINDOW1_SHOWS(1, 1, 1, 1, 1, 0);
+            OUTSIDE_SHOWS(1, 1, 0, 1, 1, 0);
             REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
             sys = &gSys;
             sys->resetCombo = 0;

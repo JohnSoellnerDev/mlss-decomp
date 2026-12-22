@@ -11,6 +11,7 @@
 #include "system/link_window.h"
 #include "text/text_window.h"
 #include "text/window.h"
+#include "scene/scene_obj.h"
 #include "scene/scene_overlay.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
@@ -38,19 +39,6 @@ extern const u8 gHeapTagMovingSprite[];
 extern const u8 gHeapTagFormatScreen[];
 extern const u8 gHeapTagLogoScene[];
 
-/* A byte that is passed on the stack like a struct */
-struct SceneByte
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
-
-typedef union __attribute__((packed))
-{
-    struct SceneByte b;
-    u8 value;
-} SceneByteArg __attribute__((transparent_union));
-
 extern const u8 gScreenTimerGlyphs[];
 extern const u8 gHeapTagScreenTimer[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
@@ -60,7 +48,10 @@ extern const u8 gHeapTagCanvasSpans[];
 extern const u8 gHeapTagCanvasTilesRoutine[];
 extern const u8 gHeapTagCanvasClearRoutine[];
 
-void room_init(void *obj, u32 prio, const u8 *tag, s32 room, SceneByteArg a5, SceneByteArg a6);
+/* room_init, with its last two arguments written to the stack as structs of one byte */
+#define ROOM_INIT(room, prio, tag, id, arg5, arg6)                                       \
+    (((struct Room * (*)(struct Room *, u32, const u8 *, u32, SlotFlagArg, SlotFlagArg)) \
+          room_init)(room, prio, tag, id, arg5, arg6))
 
 #define FIRST_ROOM 0x73 /* where a new game starts */
 #define SAVED_ROOM -1
@@ -69,12 +60,12 @@ void room_init(void *obj, u32 prio, const u8 *tag, s32 room, SceneByteArg a5, Sc
 /* Starts the field: a new game in Mario and Luigi's house, a loaded one where it was saved. */
 void field_start(u32 fromSave)
 {
-    void *room = heap_new(sizeof(struct Room), 0, gHeapTagFieldStart, 0);
+    struct Room *room = heap_new(sizeof(struct Room), 0, gHeapTagFieldStart, 0);
     s32 id = SAVED_ROOM;
 
     if (!fromSave)
         id = FIRST_ROOM;
-    room_init(room, 8, gHeapTagFieldStart, id, (u8)1, (u8)0);
+    ROOM_INIT(room, 8, gHeapTagFieldStart, id, (u8)1, (u8)0);
 }
 
 /* Frees what lasts from the start of a game to its end: the variables and flags of the scripts and the

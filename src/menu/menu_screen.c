@@ -44,9 +44,29 @@
 
 extern const u8 gHeapTagShopMenu[];
 
-/* An 8-byte gGearEffectTexts entry. */
+/* ShopTexts.texts */
+enum ShopText
+{
+    SHOP_TEXT_BUY,
+    SHOP_TEXT_SELL,
+    SHOP_TEXT_HOW_MANY,
+    SHOP_TEXT_HOW_MANY_TO_SELL,
+    SHOP_TEXT_WEAR_NOW,
+    SHOP_TEXT_KEEP_PANTS,
+    SHOP_TEXT_WEAR_BADGE_NOW,
+    SHOP_TEXT_KEEP_BADGE,
+    SHOP_TEXT_WELCOME,
+    SHOP_TEXT_THANKS,
+    SHOP_TEXT_FULL,
+    SHOP_TEXT_YES,
+    SHOP_TEXT_NO,
+    SHOP_TEXT_MARIO,
+    SHOP_TEXT_LUIGI,
+    SHOP_TEXT_PANTS,
+    SHOP_TEXT_BADGES
+};
 
-/* One language's strings for a menu screen (an entry of gCastleItemShopTexts..D). */
+/* What a shop says, in one language */
 struct ShopTexts
 {
     u8 *texts[17];
@@ -61,7 +81,7 @@ void shop_texts_step(struct ShopMenu *menu)
 {
     struct Room *room = (struct Room *)menu->task.parent;
 
-    if (menu->redraw == 1)
+    if (menu->redraw == SHOP_TEXTS_DRAW)
     {
         struct ShopTexts *texts[4] = { gCastleItemShopTexts[gSys.lang], gCastleGearShopTexts[gSys.lang],
                                        gFungitownItemShopTexts[gSys.lang],
@@ -113,7 +133,7 @@ void shop_texts_step(struct ShopMenu *menu)
                 pos = SHOP_PICK(menu) - menu->row;
                 if (pos < 0)
                     pos = menu->count + SHOP_PICK(menu) - menu->row;
-                for (i = 0, lang = &gSysLang; i < (menu->count < 6 ? menu->count : 6); i++)
+                for (i = 0, lang = &gSysLang; i < (menu->count < SHOP_ROWS ? menu->count : SHOP_ROWS); i++)
                 {
                     u32 id = menu->entries[pos] & 0x7F;
                     u8 pal = TEXT_NORMAL;
@@ -140,7 +160,7 @@ void shop_texts_step(struct ShopMenu *menu)
                     pos = SHOP_PICK(menu) - menu->row;
                     if (pos < 0)
                         pos = menu->count + SHOP_PICK(menu) - menu->row;
-                    for (i = 0; i < (menu->count < 6 ? menu->count : 6); i++)
+                    for (i = 0; i < (menu->count < SHOP_ROWS ? menu->count : SHOP_ROWS); i++)
                     {
                         u32 id = menu->entries[pos] & 0x7F;
                         u8 pal = TEXT_GOODS;
@@ -170,8 +190,10 @@ void shop_texts_step(struct ShopMenu *menu)
                 }
                 else
                 {
-                    draw_text(menu->list, 0x12, 0x1C, 0x1F, texts[menu->shop]->texts[15], TEXT_GOODS);
-                    draw_text(menu->list, 0x12, 0x1C, 0x37, texts[menu->shop]->texts[16], TEXT_GOODS);
+                    draw_text(menu->list, 0x12, 0x1C, 0x1F, texts[menu->shop]->texts[SHOP_TEXT_PANTS],
+                              TEXT_GOODS);
+                    draw_text(menu->list, 0x12, 0x1C, 0x37, texts[menu->shop]->texts[SHOP_TEXT_BADGES],
+                              TEXT_GOODS);
                 }
                 if (GEAR_LIST(menu) != GEAR_PANTS)
                 {
@@ -196,14 +218,14 @@ void shop_texts_step(struct ShopMenu *menu)
                 pos = SHOP_PICK(menu) - menu->row;
                 if (pos < 0)
                     pos = menu->count + SHOP_PICK(menu) - menu->row;
-                for (i = 0; i < (menu->count < 6 ? menu->count : 6); i++)
+                for (i = 0; i < (menu->count < SHOP_ROWS ? menu->count : SHOP_ROWS); i++)
                 {
                     u32 id = menu->entries[pos] & 0x7F;
                     u8 pal = TEXT_GOODS;
                     u16 value = menu->prices[pos];
 
                     if (((menu->pick & SHOP_CHOSEN) && pos != SHOP_PICK(menu)) || value > gParty->coins ||
-                        gParty->items[id] == 0x63)
+                        gParty->items[id] == 99)
                         pal = TEXT_GOODS_GREYED;
                     draw_text(menu->list, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[gSys.lang][0], pal);
                     if (++pos >= menu->count)
@@ -218,13 +240,15 @@ void shop_texts_step(struct ShopMenu *menu)
             switch (menu->greeting)
             {
             case 1:
-                draw_text(menu->question, 0x1A, 8, 2, texts[menu->shop]->texts[8], TEXT_ON_BOX);
+                draw_text(menu->question, 0x1A, 8, 2, texts[menu->shop]->texts[SHOP_TEXT_WELCOME],
+                          TEXT_ON_BOX);
                 break;
             case 0:
                 if (menu->buying == 0)
                 {
                     if (menu->pick & SHOP_CHOSEN)
-                        draw_text(menu->question, 0x1A, 8, 2, texts[menu->shop]->texts[3], TEXT_ON_BOX);
+                        draw_text(menu->question, 0x1A, 8, 2,
+                                  texts[menu->shop]->texts[SHOP_TEXT_HOW_MANY_TO_SELL], TEXT_ON_BOX);
                 }
                 else if (IS_GEAR_SHOP(menu))
                 {
@@ -233,24 +257,25 @@ void shop_texts_step(struct ShopMenu *menu)
                         u32 n = 0;
 
                         draw_text(menu->question, 0x1A, 8, 2,
-                                  texts[menu->shop]->texts[(menu->gearList * 2 + 4) & 0x7F], TEXT_ON_BOX);
+                                  texts[menu->shop]->texts[(menu->gearList * 2 + SHOP_TEXT_WEAR_NOW) & 0x7F],
+                                  TEXT_ON_BOX);
                         if (GEAR_LIST(menu) != GEAR_PANTS)
                         {
                             if (!room->together && !room->switching)
                             {
                                 if (!ROOM_LUIGI_LEADS(room))
                                     draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
-                                              texts[menu->shop]->texts[13], TEXT_ON_BOX);
+                                              texts[menu->shop]->texts[SHOP_TEXT_MARIO], TEXT_ON_BOX);
                                 else
                                     draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
-                                              texts[menu->shop]->texts[14], TEXT_ON_BOX);
+                                              texts[menu->shop]->texts[SHOP_TEXT_LUIGI], TEXT_ON_BOX);
                             }
                             else
                             {
                                 draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
-                                          texts[menu->shop]->texts[13], TEXT_ON_BOX);
+                                          texts[menu->shop]->texts[SHOP_TEXT_MARIO], TEXT_ON_BOX);
                                 draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
-                                          texts[menu->shop]->texts[14], TEXT_ON_BOX);
+                                          texts[menu->shop]->texts[SHOP_TEXT_LUIGI], TEXT_ON_BOX);
                             }
                         }
                         else
@@ -258,20 +283,24 @@ void shop_texts_step(struct ShopMenu *menu)
                             if ((gPantsTable[SHOP_ENTRY(menu)].wearers & 1) &&
                                 (room->together || room->switching || !room->leader))
                                 draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
-                                          texts[menu->shop]->texts[13], TEXT_ON_BOX);
+                                          texts[menu->shop]->texts[SHOP_TEXT_MARIO], TEXT_ON_BOX);
                             if ((gPantsTable[SHOP_ENTRY(menu)].wearers & 2) &&
                                 (room->together || room->switching || room->leader))
                                 draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
-                                          texts[menu->shop]->texts[14], TEXT_ON_BOX);
+                                          texts[menu->shop]->texts[SHOP_TEXT_LUIGI], TEXT_ON_BOX);
                         }
-                        draw_text(menu->question, 0x1A, n * 0x3E + 3, 0x12,
-                                  texts[menu->shop]->texts[(menu->gearList * 2 + 5) & 0x7F], TEXT_ON_BOX);
+                        draw_text(
+                            menu->question, 0x1A, n * 0x3E + 3, 0x12,
+                            texts[menu->shop]->texts[(menu->gearList * 2 + SHOP_TEXT_KEEP_PANTS) & 0x7F],
+                            TEXT_ON_BOX);
                     }
                     else if (menu->pick & SHOP_CHOSEN)
                     {
-                        draw_text(menu->question, 0x1A, 8, 2, texts[menu->shop]->texts[0], TEXT_ON_BOX);
-                        draw_text(menu->question, 0x1A, 3, 0x12, texts[menu->shop]->texts[11], TEXT_ON_BOX);
-                        draw_text(menu->question, 0x1A, 0x42, 0x12, texts[menu->shop]->texts[12],
+                        draw_text(menu->question, 0x1A, 8, 2, texts[menu->shop]->texts[SHOP_TEXT_BUY],
+                                  TEXT_ON_BOX);
+                        draw_text(menu->question, 0x1A, 3, 0x12, texts[menu->shop]->texts[SHOP_TEXT_YES],
+                                  TEXT_ON_BOX);
+                        draw_text(menu->question, 0x1A, 0x42, 0x12, texts[menu->shop]->texts[SHOP_TEXT_NO],
                                   TEXT_ON_BOX);
                     }
                     else
@@ -319,21 +348,22 @@ void shop_texts_step(struct ShopMenu *menu)
                 }
                 else if (menu->pick & SHOP_CHOSEN)
                 {
-                    draw_text(menu->question, 0x1A, 8, 2, texts[menu->shop]->texts[2], TEXT_ON_BOX);
+                    draw_text(menu->question, 0x1A, 8, 2, texts[menu->shop]->texts[SHOP_TEXT_HOW_MANY],
+                              TEXT_ON_BOX);
                 }
                 break;
             }
             TEXT_SHOW(menu, menu->question, TEXT_AREA_SHOP_QUESTION);
         }
     }
-    else if (menu->redraw == 2)
+    else if (menu->redraw == SHOP_TEXTS_FREE)
     {
         TEXT_FREE(menu, menu->description, TEXT_AREA_DESCRIPTION)
         TEXT_FREE(menu, menu->list, TEXT_AREA_SHOP_LIST)
         TEXT_FREE(menu, menu->question, TEXT_AREA_SHOP_QUESTION)
         MEM_FILL(0, menu->textMap, 0x800);
     }
-    else if (menu->redraw == 3)
+    else if (menu->redraw == SHOP_TEXTS_ALLOC)
     {
         TEXT_ALLOC(menu, menu->description, TEXT_AREA_DESCRIPTION)
         TEXT_ALLOC(menu, menu->list, TEXT_AREA_SHOP_LIST)
@@ -355,12 +385,14 @@ extern u8 gPriceRateStart[];
 extern s32 gPriceRateLimits[][5];
 extern s32 gPriceRateSteps[][5];
 
-/* Value of menu entry `index` at the stache of `kind` (3: the average of Mario's and Luigi's,
-   otherwise the bro kind >> 1). Below the entry's base stache it is the start value; above it,
-   the value grows through five tiers of gPriceRateLimits/gPriceRateSteps in 8.8 fixed point. With
-   `amount` it returns that much less the percentage, or with bonusMode the bonus; without it,
-   the percentage (or doubled, for bonusMode). */
-u16 shop_price(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
+/* The highest discount: 50 %, 8.8 */
+#define PRICE_RATE_MAX (50 << 8)
+
+/* What the shop asks for something that costs `price`, or pays for it (selling). The discount depends on the
+   STACHE of whoever can wear it (WEARERS_BOTH: the average of the two bros) and grows with it in five
+   steps of a class of its own (gPriceRate...); the shop pays a quarter of the price and twice the percentage on
+   top. With price 0 it returns the percentage. */
+u16 shop_price(struct ShopMenu *menu, u16 price, u8 rateClass, u8 wearers, u8 selling)
 {
     u16 stache;
     u32 value;
@@ -369,106 +401,98 @@ u16 shop_price(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
     s32 prevLimit;
     struct BroStats *hero;
 
-    if (kind == 3)
+    if (wearers == WEARERS_BOTH)
     {
         stache = UDIV(gParty->bros[0].stache + gParty->bros[1].stache, 2);
     }
     else
     {
         hero = gParty->bros;
-        hero += kind >> 1;
+        hero += wearers >> 1;
         stache = hero->stache;
     }
-    if (stache <= gPriceRateStache[index])
+    if (stache <= gPriceRateStache[rateClass])
     {
-        if (bonusMode)
+        if (selling)
         {
-            if (amount)
+            if (price)
             {
-                u32 bonus = UDIV(amount, 4);
+                u32 bonus = UDIV(price, 4);
 
-                bonus += UDIV(gPriceRateStart[index] * bonus * 2, 100);
+                bonus += UDIV(gPriceRateStart[rateClass] * bonus * 2, 100);
                 return bonus;
             }
-            return gPriceRateStart[index] << 1;
+            return gPriceRateStart[rateClass] << 1;
         }
-        if (amount)
-            return amount - UDIV(gPriceRateStart[index] * amount, 100);
-        return gPriceRateStart[index];
+        if (price)
+            return price - UDIV(gPriceRateStart[rateClass] * price, 100);
+        return gPriceRateStart[rateClass];
     }
-    stache -= gPriceRateStache[index];
-    value = gPriceRateStart[index] << 8;
+    stache -= gPriceRateStache[rateClass];
+    value = gPriceRateStart[rateClass] << 8;
     for (tier = 0; tier < 5; tier++)
     {
         if (tier != 0)
-            prevLimit = gPriceRateLimits[index][tier - 1];
+            prevLimit = gPriceRateLimits[rateClass][tier - 1];
         else
-            prevLimit = gPriceRateStart[index] << 8;
-        steps = UDIV(gPriceRateLimits[index][tier] - prevLimit, gPriceRateSteps[index][tier]);
-        if (UMOD(gPriceRateLimits[index][tier], gPriceRateSteps[index][tier]) != 0)
+            prevLimit = gPriceRateStart[rateClass] << 8;
+        steps = UDIV(gPriceRateLimits[rateClass][tier] - prevLimit, gPriceRateSteps[rateClass][tier]);
+        if (UMOD(gPriceRateLimits[rateClass][tier], gPriceRateSteps[rateClass][tier]) != 0)
             steps++;
         if (steps >= stache)
         {
-            value += gPriceRateSteps[index][tier] * stache;
-            if (value > 0x3200)
-                value = 0x3200;
+            value += gPriceRateSteps[rateClass][tier] * stache;
+            if (value > PRICE_RATE_MAX)
+                value = PRICE_RATE_MAX;
             break;
         }
-        value += gPriceRateSteps[index][tier] * steps;
+        value += gPriceRateSteps[rateClass][tier] * steps;
         stache -= steps;
-        if (value > 0x3200)
+        if (value > PRICE_RATE_MAX)
         {
-            value = 0x3200;
+            value = PRICE_RATE_MAX;
             break;
         }
     }
     value &= ~0xFF;
-    if (bonusMode)
+    if (selling)
     {
-        if (amount)
+        if (price)
         {
-            u32 bonus = UDIV(amount, 4);
+            u32 bonus = UDIV(price, 4);
 
-            bonus += UDIV(value * bonus * 2, 0x6400);
+            bonus += UDIV(value * bonus * 2, 100 << 8);
             return bonus;
         }
         return (value >> 8) << 1;
     }
-    if (amount)
-        return amount - UDIV(value * amount, 0x6400);
+    if (price)
+        return price - UDIV(value * price, 100 << 8);
     return value >> 8;
 }
 
-// Looks up the entry under the cursor (an item, a gPantsTable row or a gBadgeTable row, in that order
-// in the list), stores its kind and index byte, and caches its shop_price for display.
+/* The discount for the entry under the cursor of the sell list */
 void shop_sell_rate_update(struct ShopMenu *menu)
 {
     if (IS_ITEM_ENTRY(menu, SHOP_PICK(menu)))
     {
-        menu->wearers = 3;
+        menu->wearers = WEARERS_BOTH;
         menu->rateClass = gItemTable[menu->entries[SHOP_PICK(menu)]].rateClass;
     }
     else if (IS_PANTS_ENTRY(menu, SHOP_PICK(menu)))
     {
-        const u8 *rows;
-
-        rows = (const u8 *)gPantsTable;
-        menu->wearers = rows[menu->entries[SHOP_PICK(menu)] * 20 + 0x11];
-        menu->rateClass = rows[menu->entries[SHOP_PICK(menu)] * 20 + 0xE];
+        menu->wearers = gPantsTable[menu->entries[SHOP_PICK(menu)]].wearers;
+        menu->rateClass = gPantsTable[menu->entries[SHOP_PICK(menu)]].rateClass;
     }
     else if (IS_BADGE_ENTRY(menu, SHOP_PICK(menu)))
     {
-        const u8 *rows;
-
-        menu->wearers = 3;
-        rows = (const u8 *)gBadgeTable;
-        menu->rateClass = rows[menu->entries[SHOP_PICK(menu)] * 20 + 0xE];
+        menu->wearers = WEARERS_BOTH;
+        menu->rateClass = gBadgeTable[menu->entries[SHOP_PICK(menu)]].rateClass;
     }
     menu->rate = shop_price(menu, 0, menu->rateClass, menu->wearers, 1);
 }
 
-/* Builds the menu's entry lists: the items (gItemTable), then the gPantsTable and gBadgeTable rows
-   the menu shows. Each entry gets its id and its shop_price. */
+/* Fills the sell list with the bros' items, pants and badges, and what the shop pays for each. */
 void shop_sell_list_fill(struct ShopMenu *menu)
 {
     s32 fillWord;
@@ -490,84 +514,69 @@ void shop_sell_list_fill(struct ShopMenu *menu)
     {
         if (IS_ITEM_ENTRY(menu, entry))
         {
-            const u8 *itemBase = (const u8 *)gItemTable;
+            const struct ItemEntry *items = gItemTable;
 
-            menu->basePrices[entry] = *(u16 *)(itemBase + menu->entries[entry] * 16 + 0xA);
-            menu->prices[entry] = shop_price(menu, *(u16 *)(itemBase + menu->entries[entry] * 16 + 0xA),
-                                             itemBase[menu->entries[entry] * 16 + 3], 3, 1);
+            menu->basePrices[entry] = items[menu->entries[entry]].price;
+            menu->prices[entry] = shop_price(menu, items[menu->entries[entry]].price,
+                                             items[menu->entries[entry]].rateClass, WEARERS_BOTH, 1);
         }
         else if (IS_PANTS_ENTRY(menu, entry))
         {
-            const u8 *rowBase = (const u8 *)gPantsTable;
+            const struct GearRow *pants = gPantsTable;
 
-            menu->basePrices[entry] = *(u16 *)(rowBase + menu->entries[entry] * 20 + 4);
-            menu->prices[entry] = shop_price(menu, *(u16 *)(rowBase + menu->entries[entry] * 20 + 4),
-                                             rowBase[menu->entries[entry] * 20 + 0xE],
-                                             rowBase[menu->entries[entry] * 20 + 0x11], 1);
+            menu->basePrices[entry] = pants[menu->entries[entry]].price;
+            menu->prices[entry] =
+                shop_price(menu, pants[menu->entries[entry]].price, pants[menu->entries[entry]].rateClass,
+                           pants[menu->entries[entry]].wearers, 1);
         }
         else if (IS_BADGE_ENTRY(menu, entry))
         {
-            const u8 *rowCBase = (const u8 *)gBadgeTable;
+            const struct GearRow *badges = gBadgeTable;
 
-            menu->basePrices[entry] = *(u16 *)(rowCBase + menu->entries[entry] * 20 + 4);
-            menu->prices[entry] = shop_price(menu, *(u16 *)(rowCBase + menu->entries[entry] * 20 + 4),
-                                             rowCBase[menu->entries[entry] * 20 + 0xE], 3, 1);
+            menu->basePrices[entry] = badges[menu->entries[entry]].price;
+            menu->prices[entry] = shop_price(menu, badges[menu->entries[entry]].price,
+                                             badges[menu->entries[entry]].rateClass, WEARERS_BOTH, 1);
         }
     }
 }
 
-/* Draws one frame of the view's sprites: once the menu is set up, redraws its texts if redraw is set,
-   updates the object lists, and adds the party panel to the OAM cursor kept in gSys at 0x880. */
+/* Frame step of the shop's drawing task: the texts that changed, the sprites, then the numbers and icons of the menu */
 void shop_draw_task_step(struct Task *task)
 {
-    struct ShopMenu *view = (struct ShopMenu *)task->parent;
+    struct ShopMenu *menu = (struct ShopMenu *)task->parent;
     u16 *oam = gSys.oamCur;
 
-    if (view->task.state > 3)
+    if (menu->task.state > SHOP_INIT_SPRITES)
     {
-        if (view->redraw != 0)
-        {
-            shop_texts_step(view);
-        }
+        if (menu->redraw != 0)
+            shop_texts_step(menu);
         sprites_step_anims();
         sprites_draw();
         WRITE_OAM_NODES(oam);
-        oam = shop_menu_draw(view, oam);
+        oam = shop_menu_draw(menu, oam);
         gSys.oamCur = oam;
     }
 }
 
-/* 1 while the menu's sub-object (its fader, see palette_fade_state) is still running, 0 once it has
- * finished. */
 u8 shop_is_fading(struct ShopMenu *menu)
 {
-    s32 running;
-
-    running = palette_fade_state(menu->fader) << 24;
-    if (running == 0)
-    {
+    if (!(u8)palette_fade_state(menu->fader))
         return 0;
-    }
     return 1;
 }
 
-/* Starts a palette fade-out on the menu's fader (palette_fade_start in mode 4, PALETTE_FADE_OUT),
- * over 8 frames, to colour 0. */
 void shop_fade_out(struct ShopMenu *obj)
 {
     palette_fade_start(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
 }
 
-/* Allows all palettes to be copied again (gSys.palMask), then calls palette_fade_start on the menu's sub-object with
- * the default window (0, 0, 8, full range). */
 void shop_fade_in(struct ShopMenu *menu)
 {
     gSys.palMask = -1;
     palette_fade_start(menu->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
 }
 
-/* Inserts a menu sub-view into the task list at priority prio, then gives it the sub-view callback class
- * (gClassShopDrawTask). Returns sub. */
+/* Makes sub the task that draws the shop. Returns sub. */
 struct Task *shop_draw_task_init(struct Task *sub, u8 prio, const u8 *tag)
 {
     task_insert(sub, prio, tag);
@@ -575,7 +584,7 @@ struct Task *shop_draw_task_init(struct Task *sub, u8 prio, const u8 *tag)
     return sub;
 }
 
-/* Opens the shop screen for buying in or selling to the given shop. */
+/* Opens the menu of a shop, for buying (1) or selling (0). */
 void shop_open(u32 buying, u32 shop)
 {
     void *block;
@@ -1011,7 +1020,7 @@ void credits_step(struct Credits *obj)
                 break;
             }
             obj->blend = 0;
-            gBgRequestPtr->effect = 0;
+            gBgRequestPtr->effect = BLEND_NONE;
         }
     }
     /* the two palette fades: each step mixes the start colours towards the target colours */
@@ -1073,35 +1082,14 @@ void credits_step(struct Credits *obj)
             obj->picture++;
             menu_map_change(obj->map, obj->picture);
             obj->pictureCount++;
-            gBgRequestPtr->effect = 0;
+            gBgRequestPtr->effect = BLEND_NONE;
             gBgRequestPtr->win0On = 1;
-            gBgRequestPtr->win0Right = 0xF0;
-            gBgRequestPtr->win0Left = 0;
-            gBgRequestPtr->win0Bottom = 0x50;
-            gBgRequestPtr->win0Top = 0;
-            gBgRequestPtr->in0Bg0 = 0;
-            gBgRequestPtr->in0Bg1 = 0;
-            gBgRequestPtr->in0Bg2 = 0;
-            gBgRequestPtr->in0Bg3 = 0;
-            gBgRequestPtr->in0Obj = 1;
-            gBgRequestPtr->in0Eff = 0;
+            WINDOW0_EDGES(0, 0, SCREEN_WIDTH, 0x50);
+            WINDOW0_SHOWS(0, 0, 0, 0, 1, 0);
             gBgRequestPtr->win1On = 1;
-            gBgRequestPtr->win1Right = 0xF0;
-            gBgRequestPtr->win1Left = 0;
-            gBgRequestPtr->win1Bottom = 0xA0;
-            gBgRequestPtr->win1Top = 0x50;
-            gBgRequestPtr->in1Bg0 = 0;
-            gBgRequestPtr->in1Bg1 = 0;
-            gBgRequestPtr->in1Bg2 = 0;
-            gBgRequestPtr->in1Bg3 = 0;
-            gBgRequestPtr->in1Obj = 1;
-            gBgRequestPtr->in1Eff = 0;
-            gBgRequestPtr->outBg0 = 1;
-            gBgRequestPtr->outBg1 = 1;
-            gBgRequestPtr->outBg2 = 1;
-            gBgRequestPtr->outBg3 = 1;
-            gBgRequestPtr->outObj = 1;
-            gBgRequestPtr->outEff = 1;
+            WINDOW1_EDGES(0, 0x50, SCREEN_WIDTH, SCREEN_HEIGHT);
+            WINDOW1_SHOWS(0, 0, 0, 0, 1, 0);
+            OUTSIDE_SHOWS(1, 1, 1, 1, 1, 1);
             task_resume(&obj->fader->task);
             REG_BUF_DISPCNT |=
                 DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
@@ -1146,25 +1134,15 @@ void credits_step(struct Credits *obj)
                     case 6:
                         gBgRequestPtr->bBg1 = 1;
                         gBgRequestPtr->bBg2 = 1;
-                        gBgRequestPtr->effect = 1;
+                        gBgRequestPtr->effect = BLEND_ALPHA;
                         gBgRequestPtr->eva = 6;
                         gBgRequestPtr->evb = 0xB;
                         obj->sprites[idx]->oam.bits.objMode = 1;
                         break;
                     case 0:
-                        gBgRequestPtr->aBg0 = 0;
-                        gBgRequestPtr->aBg1 = 0;
-                        gBgRequestPtr->aBg2 = 0;
-                        gBgRequestPtr->aBg3 = 0;
-                        gBgRequestPtr->aObj = 0;
-                        gBgRequestPtr->aBd = 0;
-                        gBgRequestPtr->effect = 1;
-                        gBgRequestPtr->bBg0 = 1;
-                        gBgRequestPtr->bBg1 = 1;
-                        gBgRequestPtr->bBg2 = 1;
-                        gBgRequestPtr->bBg3 = 1;
-                        gBgRequestPtr->bObj = 0;
-                        gBgRequestPtr->bBd = 0;
+                        BLEND_FROM(0, 0, 0, 0, 0, 0);
+                        gBgRequestPtr->effect = BLEND_ALPHA;
+                        BLEND_WITH(1, 1, 1, 1, 0, 0);
                         gBgRequestPtr->eva = 0;
                         gBgRequestPtr->evb = 0x10;
                         obj->sprites[idx]->oam.bits.objMode = 1;
@@ -1176,7 +1154,7 @@ void credits_step(struct Credits *obj)
                     case 0x22:
                         gBgRequestPtr->bBg1 = 1;
                         gBgRequestPtr->bBg2 = 1;
-                        gBgRequestPtr->effect = 1;
+                        gBgRequestPtr->effect = BLEND_ALPHA;
                         gBgRequestPtr->eva = 0xC;
                         gBgRequestPtr->evb = 0xA;
                         obj->sprites[idx]->oam.bits.objMode = 1;
@@ -1203,29 +1181,14 @@ void credits_step(struct Credits *obj)
                 case CREDITS_FADE_OUT:
                     obj->blend = CREDITS_BLEND_FADE_OUT;
                     obj->blendLeft = obj->blendFrames = obj->cue->a;
-                    gBgRequestPtr->aBg0 = 1;
-                    gBgRequestPtr->aBg1 = 1;
-                    gBgRequestPtr->aBg2 = 1;
-                    gBgRequestPtr->aBg3 = 1;
-                    gBgRequestPtr->aObj = 1;
-                    gBgRequestPtr->aBd = 1;
-                    gBgRequestPtr->effect = 3;
+                    BLEND_FROM(1, 1, 1, 1, 1, 1);
+                    gBgRequestPtr->effect = BLEND_DARKEN;
                     gBgRequestPtr->evy = 0;
                     break;
                 case CREDITS_NEXT_PICTURE:
-                    gBgRequestPtr->aBg0 = 0;
-                    gBgRequestPtr->aBg1 = 1;
-                    gBgRequestPtr->aBg2 = 0;
-                    gBgRequestPtr->aBg3 = 0;
-                    gBgRequestPtr->aObj = 0;
-                    gBgRequestPtr->aBd = 0;
-                    gBgRequestPtr->effect = 1;
-                    gBgRequestPtr->bBg0 = 0;
-                    gBgRequestPtr->bBg1 = 0;
-                    gBgRequestPtr->bBg2 = 1;
-                    gBgRequestPtr->bBg3 = 0;
-                    gBgRequestPtr->bObj = 0;
-                    gBgRequestPtr->bBd = 0;
+                    BLEND_FROM(0, 1, 0, 0, 0, 0);
+                    gBgRequestPtr->effect = BLEND_ALPHA;
+                    BLEND_WITH(0, 0, 1, 0, 0, 0);
                     if (obj->pictureCount & 1)
                     {
                         gBgRequestPtr->eva = 0x10;
@@ -1259,7 +1222,7 @@ void credits_step(struct Credits *obj)
                     gCreditsBands->flags.fast = 0;
                     gCreditsBands->flags.onBg1 = 1;
                     gCreditsBands->flags.onBg2 = 1;
-                    set_irq_callback(2, credits_vblank_irq);
+                    set_irq_callback(IRQ_SLOT_VBLANK, credits_vblank_irq);
                     break;
                 case CREDITS_SWITCH_BANDS:
                     gCreditsBands->flags.fast ^= 1;
@@ -1312,22 +1275,9 @@ void credits_step(struct Credits *obj)
                                  BG_PALETTE(1), 0x20);
                         sys->bgPalDirty |= 2;
                         gBgRequestPtr->win0On = 1;
-                        gBgRequestPtr->win0Right = 0xF0;
-                        gBgRequestPtr->win0Left = 0;
-                        gBgRequestPtr->win0Bottom = 0xA0;
-                        gBgRequestPtr->win0Top = 0x68;
-                        gBgRequestPtr->in0Bg0 = 0;
-                        gBgRequestPtr->in0Bg1 = 0;
-                        gBgRequestPtr->in0Bg2 = 0;
-                        gBgRequestPtr->in0Bg3 = 0;
-                        gBgRequestPtr->in0Obj = 1;
-                        gBgRequestPtr->in0Eff = 0;
-                        gBgRequestPtr->outBg0 = 1;
-                        gBgRequestPtr->outBg1 = 1;
-                        gBgRequestPtr->outBg2 = 1;
-                        gBgRequestPtr->outBg3 = 1;
-                        gBgRequestPtr->outObj = 1;
-                        gBgRequestPtr->outEff = 0;
+                        WINDOW0_EDGES(0, 0x68, SCREEN_WIDTH, SCREEN_HEIGHT);
+                        WINDOW0_SHOWS(0, 0, 0, 0, 1, 0);
+                        OUTSIDE_SHOWS(1, 1, 1, 1, 1, 0);
                         break;
                     }
                     }
@@ -1458,13 +1408,8 @@ void credits_step(struct Credits *obj)
         {
             obj->blend = CREDITS_BLEND_END;
             obj->blendLeft = obj->blendFrames = 0x78;
-            gBgRequestPtr->aBg0 = 1;
-            gBgRequestPtr->aBg1 = 1;
-            gBgRequestPtr->aBg2 = 1;
-            gBgRequestPtr->aBg3 = 1;
-            gBgRequestPtr->aObj = 1;
-            gBgRequestPtr->aBd = 1;
-            gBgRequestPtr->effect = 2;
+            BLEND_FROM(1, 1, 1, 1, 1, 1);
+            gBgRequestPtr->effect = BLEND_LIGHTEN;
             gBgRequestPtr->evy = 0;
             obj->task.state = CREDITS_LEAVING;
         }
@@ -1505,19 +1450,9 @@ void credits_step(struct Credits *obj)
                     obj->blend = CREDITS_BLEND_BG0_OUT;
                     q = gCreditsNames[obj->textLine];
                     obj->blendLeft = obj->blendFrames = q[2] | (q[3] << 8);
-                    gBgRequestPtr->aBg0 = 1;
-                    gBgRequestPtr->aBg1 = 0;
-                    gBgRequestPtr->aBg2 = 0;
-                    gBgRequestPtr->aBg3 = 0;
-                    gBgRequestPtr->aObj = 0;
-                    gBgRequestPtr->aBd = 0;
-                    gBgRequestPtr->effect = 1;
-                    gBgRequestPtr->bBg0 = 0;
-                    gBgRequestPtr->bBg1 = 1;
-                    gBgRequestPtr->bBg2 = 1;
-                    gBgRequestPtr->bBg3 = 1;
-                    gBgRequestPtr->bObj = 1;
-                    gBgRequestPtr->bBd = 0;
+                    BLEND_FROM(1, 0, 0, 0, 0, 0);
+                    gBgRequestPtr->effect = BLEND_ALPHA;
+                    BLEND_WITH(0, 1, 1, 1, 1, 0);
                     gBgRequestPtr->eva = 0x10;
                     gBgRequestPtr->evb = 0;
                     break;
@@ -1565,7 +1500,7 @@ void credits_step(struct Credits *obj)
         if (obj->scrollY == 0xA000)
         {
             REG_DMA0CNT_H = 0;
-            set_irq_callback(2, NULL);
+            set_irq_callback(IRQ_SLOT_VBLANK, NULL);
         }
     }
 
@@ -1602,7 +1537,7 @@ void credits_step(struct Credits *obj)
                 gBgRequestPtr->win0Left = obj->spriteX[1] >> 8;
                 if (gBgRequestPtr->win0Left > 0xE5)
                 {
-                    gBgRequestPtr->win0Left = 0xF0;
+                    gBgRequestPtr->win0Left = SCREEN_WIDTH;
                     obj->windowFollowsX = 0;
                 }
             }
@@ -1821,19 +1756,9 @@ void credits_step(struct Credits *obj)
                 {
                     sprite_set_anim(obj->sprites[i], 4, 0, NULL, 0);
                     obj->sprites[i]->oam.bits.objMode = 1;
-                    gBgRequestPtr->aBg0 = 0;
-                    gBgRequestPtr->aBg1 = 0;
-                    gBgRequestPtr->aBg2 = 0;
-                    gBgRequestPtr->aBg3 = 0;
-                    gBgRequestPtr->aObj = 0;
-                    gBgRequestPtr->aBd = 0;
-                    gBgRequestPtr->effect = 1;
-                    gBgRequestPtr->bBg0 = 1;
-                    gBgRequestPtr->bBg1 = 1;
-                    gBgRequestPtr->bBg2 = 1;
-                    gBgRequestPtr->bBg3 = 1;
-                    gBgRequestPtr->bObj = 0;
-                    gBgRequestPtr->bBd = 0;
+                    BLEND_FROM(0, 0, 0, 0, 0, 0);
+                    gBgRequestPtr->effect = BLEND_ALPHA;
+                    BLEND_WITH(1, 1, 1, 1, 0, 0);
                     gBgRequestPtr->eva = 0x10;
                     gBgRequestPtr->evb = 0;
                     obj->blend = CREDITS_BLEND_SPRITE_OUT;

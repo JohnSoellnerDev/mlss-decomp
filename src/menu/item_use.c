@@ -6,6 +6,7 @@
 #include "struct/party.h"
 #include "system/ram_routines.h"
 #include "menu/item_use.h"
+#include "script/party_rewards.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "struct/items.h"
@@ -23,7 +24,6 @@ struct DropRoll
 };
 
 extern const struct DropRoll gDropRollTable[];
-void give_reward(u32 item, u32 amount, u32 flag);
 
 /* Rolls what a hit block drops and gives it. The block's gDropRollTable entry
  * holds two drops. Blocks of kind 0x10 and 0x20 give the first
@@ -33,8 +33,8 @@ void give_reward(u32 item, u32 amount, u32 flag);
  * the amount in bits 5-11. */
 u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 {
-    u32 drop;
-    u32 amount;
+    u8 drop;
+    u8 amount;
     u32 count;
     u32 packed;
     u8 roll;
