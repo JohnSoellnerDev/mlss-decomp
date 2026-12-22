@@ -11,12 +11,12 @@ struct OamNode;
 struct RasterNode;
 struct SpriteNode;
 struct Sprite;
-struct SpriteTask;
 struct TaskNode;
 struct ActorPart;
 
-/* Object and sprite-task framework as one large run: number popups, frame task runner, raster interrupts,
- * object drawing, hero body and task states, and pose application to parts. */
+/* The core of the battle: numbers that pop up, the VBlank and scanline tasks, how the bros and enemies are
+ * hurt, the contact list, button and word sprites, the steps of a battle's setup, the openings, what gets
+ * loaded for an attack, the camera and what a sprite shows. */
 
 struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *out);
 void number_popup_fly_right(struct TaskNode *task);
@@ -110,15 +110,15 @@ void battle_opening_start(struct TaskNode *task);
 void load_all_slot_effects(void);
 void actor_move_above_enemies(struct Actor *obj);
 void opening_hit_enemies(struct Actor *obj);
-void opening_stun_start(struct SpriteTask *task);
-void opening_hurt_start(struct SpriteTask *task);
-void opening_hurt_hop_home(struct SpriteTask *task);
-void opening_hurt_arrive(struct SpriteTask *task);
-void opening_trip_start(struct SpriteTask *task);
-void opening_hurt_wait_ko(struct SpriteTask *task);
-void opening_hurt_fade_in(struct SpriteTask *task);
-void opening_stun_fade_in(struct SpriteTask *task);
-void opening_jump_start(struct SpriteTask *task);
+void opening_stun_start(struct TaskNode *task);
+void opening_hurt_start(struct TaskNode *task);
+void opening_hurt_hop_home(struct TaskNode *task);
+void opening_hurt_arrive(struct TaskNode *task);
+void opening_trip_start(struct TaskNode *task);
+void opening_hurt_wait_ko(struct TaskNode *task);
+void opening_hurt_fade_in(struct TaskNode *task);
+void opening_stun_fade_in(struct TaskNode *task);
+void opening_jump_start(struct TaskNode *task);
 void load_template_sprites(s32 index);
 void world_slot_cmd_nop(void);
 void load_attack_sprites(struct Actor *obj);
@@ -127,20 +127,20 @@ void load_next_action_nop(void);
 void load_flee_sprites(void);
 void load_item_sprites(u32 index);
 void load_slot_effects(s32 slot);
-void battle_opening_end(struct SpriteTask *task);
-void battle_setup_load_effects(struct SpriteTask *task);
-void battle_setup_wait_script(struct SpriteTask *task);
-void battle_setup_swap_sprite(struct SpriteTask *task);
-void battle_setup_make_sprites(struct SpriteTask *task);
-void battle_setup_wait_part(struct SpriteTask *task);
-void opening_trip_fade_in(struct SpriteTask *task);
-void opening_stun_wait(struct SpriteTask *task);
-void opening_jump_fade_in(struct SpriteTask *task);
-void opening_trip_wait(struct SpriteTask *task);
-void opening_jump_rise(struct SpriteTask *task);
-void opening_jump_fall(struct SpriteTask *task);
-void opening_jump_land(struct SpriteTask *task);
-void opening_jump_wait_numbers(struct SpriteTask *task);
+void battle_opening_end(struct TaskNode *task);
+void battle_setup_load_effects(struct TaskNode *task);
+void battle_setup_wait_script(struct TaskNode *task);
+void battle_setup_swap_sprite(struct TaskNode *task);
+void battle_setup_make_sprites(struct TaskNode *task);
+void battle_setup_wait_part(struct TaskNode *task);
+void opening_trip_fade_in(struct TaskNode *task);
+void opening_stun_wait(struct TaskNode *task);
+void opening_jump_fade_in(struct TaskNode *task);
+void opening_trip_wait(struct TaskNode *task);
+void opening_jump_rise(struct TaskNode *task);
+void opening_jump_fall(struct TaskNode *task);
+void opening_jump_land(struct TaskNode *task);
+void opening_jump_wait_numbers(struct TaskNode *task);
 void battle_create_sprites(void);
 void battle_update_vram(u8 startLine);
 void load_listed_tile_maps(u16 *list);
