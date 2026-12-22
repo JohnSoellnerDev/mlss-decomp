@@ -2,7 +2,7 @@
 #define GUARD_MINIGAME_SLOT_PUZZLE_H
 
 #include "global.h"
-#include "struct/group_obj.h"
+#include "struct/mini_obj.h"
 
 struct EffectObj;
 struct HudCounter;
@@ -16,8 +16,7 @@ struct StageSwitch;
 
 struct HudSprite
 {
-    struct GroupObj base;
-    u32 unk68;
+    struct MiniObj base;
     s32 unk6C;      /* cursor: row/column (0-5); counter: seconds left; sprite pair: child A */
     s32 unk70;      /* cursor: move count; counter: frames into second; sprite pair: child B */
     u16 unk74;      /* cursor/parts: bit 0 no shifting, bit 1 no moving; counter: nonzero = drawn */

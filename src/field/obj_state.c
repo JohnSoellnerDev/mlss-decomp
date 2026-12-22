@@ -1,7 +1,6 @@
 /* Field object frame coordinate, state and step index, state overrides and sprite slot. */
 
 #include "global.h"
-#include "struct/obj_class.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "gfx/sprite_parts.h"

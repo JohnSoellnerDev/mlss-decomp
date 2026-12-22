@@ -11,9 +11,9 @@
 #include "struct/vt_slot.h"
 #include "struct/lang_text.h"
 #include "struct/sprite_mode_bits.h"
-#include "struct/vt_obj_ref.h"
-#include "struct/group_obj.h"
-#include "struct/big_obj.h"
+#include "struct/mini_obj.h"
+#include "struct/dialog_window.h"
+#include "struct/tile_canvas.h"
 #include "struct/obj_list.h"
 #include "struct/child_obj.h"
 #include "struct/obj_vtable.h"
@@ -38,54 +38,6 @@
 #include "globals.h"
 #include "struct/task.h"
 
-/* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-
-/* sprite position; written through the union, so the stores may alias any field */
-union SprPos
-{
-    s16 xy[2];
-};
-
-// A text window that prints its text one character a frame (obj_dialog_step).
-struct DialogObj
-{
-    union SprPos *sprite; // the "more" arrow, or the cursor of a choice
-    u8 filler4[0x4];
-    s32 unk8;             // +8..+0x1C: the text run (struct TextPrinter)
-    s32 unkC;
-    const u8 *text;       // the next character or DLG_* code
-    u8 unk14;             // pen x in the window
-    u8 unk15;             // pen y in the window
-    u8 filler16[0x2];
-    s32 unk18;
-    s32 unk1C;
-    u8 filler20[0x8];
-    s32 unk28;            // window x in pixels
-    s32 unk2C;            // window y in pixels
-    s32 unk30;            // window size in tiles: the "more" arrow's x uses it,
-    s32 unk34;            // its y uses this, and so does DLG_ALIGN (for the line's width)
-    u8 filler38[0x14];
-    void (*unk4C)(void *); // the frame drawing routine (frame_9slice_tiles), for a new page
-    u8 filler50[0x8];
-    const u8 *unk58;      // where DLG_END goes on after a DLG_BRANCH, NULL for the real end
-    s32 unk5C;            // frames to wait before the next character
-    u32 state;            // DIALOG_*
-    s32 count;            // choices placed so far (DLG_CHOICE)
-    s32 idx;              // the choice the cursor is on
-    s32 maxIdx;           // the choice the cursor starts on
-    s32 pos[4][2];        // where the cursor goes for each choice
-    u8 filler90[0x10];
-    u16 soundOn;          // the typing sound is playing
-    s16 soundId;          // the typing sound
-};
-
-// DialogObj.state
-#define DIALOG_PRINTING 0 // a character a frame
-#define DIALOG_DONE 1
-#define DIALOG_WAIT_KEY 2 // the "more" arrow shows until A
-#define DIALOG_CHOOSE 3 // the cursor moves between the choices
-#define DIALOG_FAST 4 // A was pressed: everything up to the next stop at once
-
 // Text codes: 0xFF00 | code (any other character prints).
 #define DLG_CODE_MASK 0xFFE0
 #define DLG_CODE 0xFF00
@@ -99,41 +51,16 @@ struct DialogObj
 #define DLG_BRANCH 13 // + byte: goes to one of two texts (by whether the byte is 0), then back
 #define DLG_STOP 17 // + byte: wait for A (byte 1: another arrow), or let the player choose
 
-// What obj_dialog_step returns, besides the choice (1 for the first).
-#define DIALOG_BUSY (-1)
-#define DIALOG_CANCEL 999 // B on a choice
-
-// A 16x16-tile 4bpp canvas on a BG layer (tilemap_obj_init): its tiles are drawn in a RAM buffer
-// and copied to the char block, with the drawing routines (fill_rect_4bpp_clip up to
-// frame_9slice_tiles) copied to RAM.
-struct TilemapObj
-{
-    void *tilesBlock; // heap block of tiles
-    u32 *tiles;       // tilesBlock aligned to 32 bytes: 0x2000 bytes of tiles
-    void *extraBlock; // heap block of extra, when asked for
-    u32 *extra;       // extraBlock aligned to 4 bytes: 0x400 bytes
-    u8 *charBase;     // the char block in VRAM
-    u16 *mapBase;     // the screen block in VRAM
-    u8 *palette;      // its palette in the shadow at 0x02000080
-    void *codeBlock;  // heap block of code
-    u8 *code;         // codeBlock aligned to 4 bytes: the RAM copy of the drawing routines
-    s32 unk24;
-    s32 unk28;
-    vu16 *hofs;       // the layer's scroll shadows
-    vu16 *vofs;
-    u8 hasExtra;
-};
-
 extern const u8 gHeapTagTilemapBuf[];
 extern const u8 gHeapTagTilemapExtra[];
 extern const u8 gHeapTagTilemapTable[];
 extern const u32 gJumpRopeFillTile[];
 extern u8 fill_rect_4bpp_clip[];
 
-struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charBlock, u16 screenBlock,
-                                    u16 palette, s32 pool, ByteArg hasExtra)
+struct TileCanvas *tilemap_obj_init(struct TileCanvas *obj, u16 layer, u16 charBlock, u16 screenBlock,
+                                    u16 palette, s32 pool, ByteArg hasSpans)
 {
-    u32 extra = hasExtra.value;
+    u32 spans = hasSpans.value;
     u32 zero;
     s32 i;
     s32 j;
@@ -143,8 +70,8 @@ struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charB
 
     obj->tilesBlock = NULL;
     obj->tiles = NULL;
-    obj->extraBlock = NULL;
-    obj->extra = NULL;
+    obj->spansBlock = NULL;
+    obj->spans = NULL;
     obj->charBase = NULL;
     obj->mapBase = NULL;
     obj->palette = NULL;
@@ -157,18 +84,18 @@ struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charB
     obj->tiles = (u32 *)(((u32)obj->tilesBlock + 0x1F) & ~0x1F);
     zero = 0;
     cpu_fast_set(&zero, obj->tiles, 0x01000800);
-    obj->hasExtra = extra;
-    if (extra != 0)
+    obj->hasSpans = spans;
+    if (spans != 0)
     {
-        obj->extraBlock = heap_alloc_raw(0, 0x403, gHeapTagTilemapExtra);
-        obj->extra = (u32 *)(((u32)obj->extraBlock + 3) & ~3);
+        obj->spansBlock = heap_alloc_raw(0, 0x403, gHeapTagTilemapExtra);
+        obj->spans = (u32 *)(((u32)obj->spansBlock + 3) & ~3);
     }
     charBlock = charBlock <= 0 ? 0 : charBlock > 3 ? 3 : charBlock;
     screenBlock = screenBlock <= 0 ? 0 : screenBlock > 31 ? 31 : screenBlock;
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
     obj->charBase = (u8 *)0x06000000 + charBlock * 0x4000;
     obj->mapBase = (u16 *)(0x06000000 + screenBlock * 0x800);
-    obj->palette = (u8 *)0x02000080 + palette * 0x20;
+    obj->palette = (u16 *)((u8 *)0x02000080 + palette * 0x20);
     map = obj->mapBase;
     for (i = 0; i < 0x400; i++)
         map[i] = (palette << 12) | 0x100;
@@ -177,11 +104,11 @@ struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charB
         for (j = 0; j < 16; j++)
             map[i * 32 + j] = (i * 16 + j) | (palette << 12);
     }
-    palette_fade16((u8 *)obj, 0x1F, 0x1F, 0x1F);
+    palette_fade16(obj, 0x1F, 0x1F, 0x1F);
     cpu_fast_set(gJumpRopeFillTile, obj->charBase + 0x2000, 8);
     cpu_fast_set(obj->tiles, obj->charBase, 0x800);
-    obj->unk24 = -0x38;
-    obj->unk28 = -0x10;
+    obj->scrollX = -0x38;
+    obj->scrollY = -0x10;
     switch (layer)
     {
     case 0:
@@ -218,7 +145,8 @@ extern u32 gWindowTileGraphics[][8];
 extern const u8 gHeapTagWindowTiles[];
 extern const u8 gHeapTagWindowBig[];
 
-s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 palette)
+struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 charBlock, u16 screenBlock,
+                                      u16 palette)
 {
     u32 zero;
     s32 i;
@@ -236,126 +164,126 @@ s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 p
     u8 prio;
 
     text_state_alloc();
-    win[7] = 0;
-    win[8] = 0;
-    win[9] = (s32)heap_alloc_raw(1, 0x120, gHeapTagWindowText);
+    win->tilesBlock = NULL;
+    win->frame.tiles = NULL;
+    win->frame.frameTiles = heap_alloc_raw(1, 0x120, gHeapTagWindowText);
     window_build_tiles(win, gWindowTileGraphics);
-    win[11] = 0;
-    win[10] = 0;
-    win[13] = 2;
-    win[12] = 2;
-    win[14] = 0;
-    win[15] = 0;
-    win[16] = 0;
-    win[17] = 0;
-    win[18] = 0;
-    win[19] = 0;
-    win[24] = 1;
-    win[23] = 0;
-    win[22] = 0;
-    win[25] = 0;
-    win[26] = 0;
-    win[27] = 0;
-    *(u16 *)(win + 40) = 0;
-    *((u16 *)(win + 40) + 1) = 0;
+    win->frame.y = 0;
+    win->frame.x = 0;
+    win->frame.height = 2;
+    win->frame.width = 2;
+    win->charBase = NULL;
+    win->mapBase = NULL;
+    win->palette = NULL;
+    win->printerBlock = NULL;
+    win->codeBlock = NULL;
+    win->code = NULL;
+    win->state = 1;
+    win->wait = 0;
+    win->returnText = NULL;
+    win->choiceCount = 0;
+    win->choice = 0;
+    win->startChoice = 0;
+    win->soundOn = 0;
+    win->soundId = 0;
     charBlock = charBlock <= 0 ? 0 : charBlock > 3 ? 3 : charBlock;
     screenBlock = screenBlock <= 0 ? 0 : screenBlock > 31 ? 31 : screenBlock;
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
-    win[14] = 0x06000000 + charBlock * 0x4000;
-    win[15] = 0x06000000 + screenBlock * 0x800;
-    win[16] = (s32)(pal = (u8 *)0x02000080 + palette * 0x20);
+    win->charBase = (u8 *)0x06000000 + charBlock * 0x4000;
+    win->mapBase = (u16 *)(0x06000000 + screenBlock * 0x800);
+    win->palette = (pal = (u8 *)0x02000080 + palette * 0x20);
     src = gRomPaletteStatus;
     if (gSys.gbPlayer)
         src += 0x20;
     cpu_fast_set(src, pal, 8);
-    win[7] = (s32)heap_alloc_raw(1, 0x301F, gHeapTagWindowTiles);
-    if (win[7] == 0)
+    win->tilesBlock = heap_alloc_raw(1, 0x301F, gHeapTagWindowTiles);
+    if (win->tilesBlock == NULL)
         return win;
-    win[8] = (win[7] + 0x1F) & ~0x1F;
+    win->frame.tiles = (u8 *)(((u32)win->tilesBlock + 0x1F) & ~0x1F);
     zero = 0;
-    cpu_fast_set(&zero, (void *)win[8], 0x01000C00);
+    cpu_fast_set(&zero, win->frame.tiles, 0x01000C00);
     zero = 0;
-    cpu_set(&zero, win + 2, 0x05000005);
-    map = (u16 *)win[15];
+    cpu_set(&zero, &win->printer, 0x05000005);
+    map = win->mapBase;
     attr = palette << 12;
     for (i = 0; i < 0x400; i++)
         map[i] = attr | 0x180;
-    for (i = 0, tiles = (void *)win[8], charBase = (u8 *)win[14]; i < 12; i++)
+    for (i = 0, tiles = win->frame.tiles, charBase = win->charBase; i < 12; i++)
     {
         for (j = 0; j < 32; j++)
             map[i * 32 + j] = (i * 32 + j) | (palette << 12);
     }
     cpu_fast_set(tiles, charBase, 0xC00);
-    cpu_fast_set(gJumpRopeFillTile, (u8 *)win[14] + 0x3000, 8);
+    cpu_fast_set(gJumpRopeFillTile, win->charBase + 0x3000, 8);
     switch (layer)
     {
     case 0:
         gBg0CntShadow = (screenBlock << 8) | (charBlock << 2);
-        win[20] = (s32)&gBg0HOfsShadow;
-        win[21] = (s32)(&gBg0HOfsShadow + 1);
+        win->hofs = (s16 *)&gBg0HOfsShadow;
+        win->vofs = (s16 *)&gBg0HOfsShadow + 1;
         break;
     case 1:
         gBg1CntShadow = (screenBlock << 8) | (charBlock << 2) | 1;
-        win[20] = (s32)&gBg1HOfsShadow;
-        win[21] = (s32)(&gBg1HOfsShadow + 1);
+        win->hofs = (s16 *)&gBg1HOfsShadow;
+        win->vofs = (s16 *)&gBg1HOfsShadow + 1;
         break;
     case 2:
         gBg2CntShadow = (screenBlock << 8) | (charBlock << 2) | 2;
-        win[20] = (s32)&gBg2HOfsShadow;
-        win[21] = (s32)(&gBg2HOfsShadow + 1);
+        win->hofs = (s16 *)&gBg2HOfsShadow;
+        win->vofs = (s16 *)&gBg2HOfsShadow + 1;
         break;
     case 3:
         gBg3CntShadow = (screenBlock << 8) | (charBlock << 2) | 3;
-        win[20] = (s32)&gBg3HOfsShadow;
-        win[21] = (s32)(&gBg3HOfsShadow + 1);
+        win->hofs = (s16 *)&gBg3HOfsShadow;
+        win->vofs = (s16 *)&gBg3HOfsShadow + 1;
         break;
     }
     size = (u32)umull_high - (u32)iwram_overlay;
-    win[17] = (s32)heap_alloc_raw(0, size, gHeapTagWindowBig);
+    win->printerBlock = heap_alloc_raw(0, size, gHeapTagWindowBig);
     zero = 0;
-    cpu_fast_set(&zero, (void *)win[17], 0x01000000 | ((size / 4) & 0x1FFFFF));
-    text_printer_init((void *)win[17], gDriverParams);
+    cpu_fast_set(&zero, win->printerBlock, 0x01000000 | ((size / 4) & 0x1FFFFF));
+    text_printer_init(win->printerBlock, gDriverParams);
     text_set_control_handler(text_stream_step);
     codeSize = (u32)gSceneBgGfxPack - (u32)frame_9slice_tiles;
-    win[18] = (s32)heap_alloc_raw(0, codeSize + 3, gHeapTagWindowTiles);
-    if (win[18] == 0)
+    win->codeBlock = heap_alloc_raw(0, codeSize + 3, gHeapTagWindowTiles);
+    if (win->codeBlock == NULL)
         return win;
-    code = (u8 *)((win[18] + 3) & ~3);
+    code = (u8 *)(((u32)win->codeBlock + 3) & ~3);
     cpu_set(frame_9slice_tiles, code, 0x04000000 | ((codeSize / 4) & 0x1FFFFF));
-    win[19] = (s32)code;
+    win->code = code;
     lookup_or_alloc_13b4(2, 0x8003, -1, 1);
     lookup_or_alloc_14b8(2, 0x8003, -1, 1);
     find_or_alloc_obj_slots(2, 0x8001, 0, 0, 0, &slot, -1);
     prio = layer & 3;
-    win[0] = (s32)create_obj_de4(2, 0x8003, 0, -1, -1, -1, -1);
-    ((struct Sprite *)win[0])->priority.bits.prio0 = prio;
-    ((struct Sprite *)win[0])->depth = 0xFFFF;
-    win[1] = (s32)create_obj_de4(2, 0x8003, 0, -1, -1, -1, -1);
-    ((struct Sprite *)win[1])->priority.bits.prio0 = prio;
-    ((struct Sprite *)win[1])->depth = -1;
+    win->cursor = create_obj_de4(2, 0x8003, 0, -1, -1, -1, -1);
+    win->cursor->priority.bits.prio0 = prio;
+    win->cursor->depth = 0xFFFF;
+    win->tail = create_obj_de4(2, 0x8003, 0, -1, -1, -1, -1);
+    win->tail->priority.bits.prio0 = prio;
+    win->tail->depth = -1;
     return win;
 }
 
 /*
- * Fills the window's nine 4bpp tiles (win[9], 0x120 bytes, cleared first) from three
+ * Fills the window's nine 4bpp tiles (0x120 bytes, cleared first) from three
  * source tiles: gfx[0] goes to tile 8, gfx[1] to tile 0 and gfx[2] to tile 4. Tiles 1 and
  * 5 are those two flipped vertically, tiles 2 and 3 are gfx[1] transposed, and tiles 6
  * and 7 are gfx[2] mirrored sideways and flipped again.
  */
-void window_build_tiles(s32 *win, u32 (*gfx)[8])
+void window_build_tiles(struct DialogWindow *win, u32 (*gfx)[8])
 {
     u32 zero = 0;
     u32(*dst)[8];
     s32 i;
     s32 j;
 
-    cpu_set(&zero, (void *)win[9], 0x05000048);
-    cpu_fast_set(gfx[1], (void *)win[9], 8);
-    cpu_fast_set(gfx[2], ((u32(*)[8])win[9])[4], 8);
-    dst = (u32(*)[8])win[9];
+    cpu_set(&zero, win->frame.frameTiles, 0x05000048);
+    cpu_fast_set(gfx[1], win->frame.frameTiles, 8);
+    cpu_fast_set(gfx[2], win->frame.frameTiles[4], 8);
+    dst = win->frame.frameTiles;
     for (i = 0; i < 8; i++)
     {
-        u32(*tileBuf)[8] = (u32(*)[8])win[9];
+        u32(*tileBuf)[8] = win->frame.frameTiles;
 
         tileBuf[1][i] = gfx[1][7 - i];
         tileBuf[5][i] = gfx[2][7 - i];
@@ -371,27 +299,6 @@ void window_build_tiles(s32 *win, u32 (*gfx)[8])
     cpu_fast_set(gfx[0], dst[8], 8);
 }
 
-/* The window setup code indexes a DialogObj as an array of s32 words. */
-enum DialogWord
-{
-    WIN_SPRITE = 0,         /* the "more" arrow / choice cursor */
-    WIN_VOICE = 2,          /* +8: the text run (struct TextPrinter) */
-    WIN_FRAME = 8,          /* +0x20: the frame's tile block, drawn by WIN_FRAME_ROUTINE */
-    WIN_X = 10,             /* window x in pixels */
-    WIN_Y = 11,             /* window y in pixels */
-    WIN_W = 12,             /* window width in tiles */
-    WIN_H = 13,             /* window height in tiles */
-    WIN_FRAME_ROUTINE = 19, /* frame_9slice_tiles, copied to RAM */
-    WIN_SCROLL_X = 20,      /* s16 *: the BG x offset that puts the window at WIN_X */
-    WIN_SCROLL_Y = 21,      /* s16 *: the BG y offset that puts the window at WIN_Y */
-    WIN_BRANCH_RET = 22,    /* DialogObj.unk58 */
-    WIN_WAIT = 23,          /* DialogObj.unk5C */
-    WIN_STATE = 24,
-    WIN_COUNT = 25,
-    WIN_IDX = 26,
-    WIN_MAX_IDX = 27,
-};
-
 /* Windows stay 4 px inside the 240x160 screen. */
 #define WIN_MARGIN 4
 #define WIN_MAX_RIGHT (240 - WIN_MARGIN)
@@ -402,42 +309,42 @@ enum DialogWord
  * tiles, the text follows at src + 2. The window is kept on screen, the dialog state is reset
  * and the BG is scrolled so the window shows at (x, y). Unlike win_set_layout, no frame is drawn.
  */
-void window_layout_plain(s32 *win, u8 *src, s32 x, s32 y)
+void window_layout_plain(struct DialogWindow *win, u8 *src, s32 x, s32 y)
 {
-    obj_release_tiles((u8 *)win);
-    win[WIN_X] = x;
+    obj_release_tiles(win);
+    win->frame.x = x;
     if (x < WIN_MARGIN)
     {
-        win[WIN_X] = WIN_MARGIN;
+        win->frame.x = WIN_MARGIN;
     }
-    win[WIN_Y] = y;
+    win->frame.y = y;
     if (y < WIN_MARGIN)
     {
-        win[WIN_Y] = WIN_MARGIN;
+        win->frame.y = WIN_MARGIN;
     }
-    win[WIN_W] = src[0];
-    win[WIN_H] = src[1];
-    if (win[WIN_X] + (win[WIN_W] << 3) > WIN_MAX_RIGHT)
+    win->frame.width = src[0];
+    win->frame.height = src[1];
+    if (win->frame.x + (win->frame.width << 3) > WIN_MAX_RIGHT)
     {
-        win[WIN_X] = WIN_MAX_RIGHT - (win[WIN_W] << 3);
+        win->frame.x = WIN_MAX_RIGHT - (win->frame.width << 3);
     }
-    if (win[WIN_Y] + (win[WIN_H] << 3) > WIN_MAX_BOTTOM)
+    if (win->frame.y + (win->frame.height << 3) > WIN_MAX_BOTTOM)
     {
-        win[WIN_Y] = WIN_MAX_BOTTOM - (win[WIN_H] << 3);
+        win->frame.y = WIN_MAX_BOTTOM - (win->frame.height << 3);
     }
-    text_printer_setup((struct TextPrinter *)(win + WIN_VOICE), (void *)win[WIN_FRAME], 0x20, 0xC,
-                       (((0x20 - win[WIN_W]) << 27) + 0xC000000U) >> 24, 0, 0, 6, 1, 0);
-    text_set_string((struct TextPrinter *)(win + WIN_VOICE), 0, 6, src + 2);
-    win[WIN_WAIT] = 0;
-    win[WIN_BRANCH_RET] = 0;
-    win[WIN_COUNT] = 0;
-    win[WIN_IDX] = 0;
-    win[WIN_MAX_IDX] = 0;
-    win[WIN_STATE] = 0;
-    obj_release_slots((void *)win[WIN_SPRITE]);
-    *(s16 *)win[WIN_SCROLL_X] = -win[WIN_X];
-    *(s16 *)win[WIN_SCROLL_Y] = -win[WIN_Y];
-    obj_flush_tiles((u8 *)win);
+    text_printer_setup(&win->printer, win->frame.tiles, 0x20, 0xC,
+                       (((0x20 - win->frame.width) << 27) + 0xC000000U) >> 24, 0, 0, 6, 1, 0);
+    text_set_string(&win->printer, 0, 6, src + 2);
+    win->wait = 0;
+    win->returnText = NULL;
+    win->choiceCount = 0;
+    win->choice = 0;
+    win->startChoice = 0;
+    win->state = DIALOG_PRINTING;
+    obj_release_slots(win->cursor);
+    *win->hofs = -win->frame.x;
+    *win->vofs = -win->frame.y;
+    obj_flush_tiles(win);
 }
 
 /*
@@ -446,22 +353,22 @@ void window_layout_plain(s32 *win, u8 *src, s32 x, s32 y)
  * The window is kept on screen, its frame is redrawn, the dialog state is reset and the BG
  * is scrolled so the window shows at (x, y).
  */
-void win_set_layout(s32 *win, u8 *src, s32 x, s32 y)
+void win_set_layout(struct DialogWindow *win, u8 *src, s32 x, s32 y)
 {
     s32 w;
     s32 h;
     s32 lines;
 
-    obj_release_tiles((u8 *)win);
-    win[WIN_X] = x;
+    obj_release_tiles(win);
+    win->frame.x = x;
     if (x < WIN_MARGIN)
     {
-        win[WIN_X] = WIN_MARGIN;
+        win->frame.x = WIN_MARGIN;
     }
-    win[WIN_Y] = y;
+    win->frame.y = y;
     if (y < WIN_MARGIN)
     {
-        win[WIN_Y] = WIN_MARGIN;
+        win->frame.y = WIN_MARGIN;
     }
     w = src[0] + 4;
     if (w > 3)
@@ -475,7 +382,7 @@ void win_set_layout(s32 *win, u8 *src, s32 x, s32 y)
     {
         w = 3;
     }
-    win[WIN_W] = w;
+    win->frame.width = w;
     lines = src[1];
     // Both branches are the same; the original has the test.
     if (lines == 2 || lines == 4 || lines == 5 || lines + 1 > 12)
@@ -497,38 +404,37 @@ void win_set_layout(s32 *win, u8 *src, s32 x, s32 y)
     {
         h = 3;
     }
-    win[WIN_H] = h;
-    if (win[WIN_X] + (win[WIN_W] << 3) > WIN_MAX_RIGHT)
+    win->frame.height = h;
+    if (win->frame.x + (win->frame.width << 3) > WIN_MAX_RIGHT)
     {
-        win[WIN_X] = WIN_MAX_RIGHT - (win[WIN_W] << 3);
+        win->frame.x = WIN_MAX_RIGHT - (win->frame.width << 3);
     }
-    if (win[WIN_Y] + (win[WIN_H] << 3) > WIN_MAX_BOTTOM)
+    if (win->frame.y + (win->frame.height << 3) > WIN_MAX_BOTTOM)
     {
-        win[WIN_Y] = WIN_MAX_BOTTOM - (win[WIN_H] << 3);
+        win->frame.y = WIN_MAX_BOTTOM - (win->frame.height << 3);
     }
-    text_printer_setup((struct TextPrinter *)(win + WIN_VOICE), (void *)win[WIN_FRAME], 0x20, 0xC,
-                       (((0x20 - win[WIN_W]) << 27) + 0xC000000U) >> 24, 0, 0, 6, 1, 2);
-    text_set_string((struct TextPrinter *)(win + WIN_VOICE), 0, 6, src + 2);
+    text_printer_setup(&win->printer, win->frame.tiles, 0x20, 0xC,
+                       (((0x20 - win->frame.width) << 27) + 0xC000000U) >> 24, 0, 0, 6, 1, 2);
+    text_set_string(&win->printer, 0, 6, src + 2);
     // Calls the RAM copy of frame_9slice_tiles_routine.
-    ((void (*)(void *))(win[WIN_FRAME_ROUTINE] + (frame_9slice_tiles_routine - frame_9slice_tiles)))(
-        (u8 *)win + 0x20);
-    win[WIN_WAIT] = 0;
-    win[WIN_BRANCH_RET] = 0;
-    win[WIN_COUNT] = 0;
-    win[WIN_IDX] = 0;
-    win[WIN_MAX_IDX] = 0;
-    win[WIN_STATE] = 0;
-    obj_release_slots((void *)win[WIN_SPRITE]);
-    *(s16 *)win[WIN_SCROLL_X] = -win[WIN_X];
-    *(s16 *)win[WIN_SCROLL_Y] = -win[WIN_Y];
-    obj_flush_tiles((u8 *)win);
+    ((void (*)(void *))(win->code + (frame_9slice_tiles_routine - frame_9slice_tiles)))(&win->frame);
+    win->wait = 0;
+    win->returnText = NULL;
+    win->choiceCount = 0;
+    win->choice = 0;
+    win->startChoice = 0;
+    win->state = DIALOG_PRINTING;
+    obj_release_slots(win->cursor);
+    *win->hofs = -win->frame.x;
+    *win->vofs = -win->frame.y;
+    obj_flush_tiles(win);
 }
 
 /* Opens a text window for a message at the anchor (x, y) and places it beside the anchor
  * so it doesn't cover the anchor: the size comes from the message's header bytes (columns, lines),
  * flags & 0xF picks the horizontal position (1: left margin, 2: right edge, else centred on x),
  * flags & 0xF0 == 0x10 picks the 4-tile sprite load, and flags & 0xF00 == 0x100 sets the cursor bit. */
-void win_draw_text(s32 *win, u8 *src, s32 x, s32 y, u32 flags)
+void win_draw_text(struct DialogWindow *win, u8 *src, s32 x, s32 y, u32 flags)
 {
     s32 cols;
     s32 rows;
@@ -644,44 +550,44 @@ void win_draw_text(s32 *win, u8 *src, s32 x, s32 y, u32 flags)
     win_set_layout(win, src, boxX, boxY);
     if ((flags & 0xF0) == 0x10)
     {
-        obj_load_record((void *)win[1], 4, -1, NULL, 0);
+        obj_load_record(win->tail, 4, -1, NULL, 0);
     }
     else
     {
-        obj_load_record((void *)win[1], 2, -1, NULL, 0);
+        obj_load_record(win->tail, 2, -1, NULL, 0);
     }
     if ((flags & 0xF00) == 0x100)
     {
-        ((u8 *)win[1])[0x11] |= 0x40;
+        win->tail->oam.flip.x = 1;
     }
-    sprite_update_cd0((void *)win[1]);
-    if ((win[WIN_Y] + ((win[WIN_H] / 2) * 8)) >= y)
+    sprite_update_cd0(win->tail);
+    if ((win->frame.y + ((win->frame.height / 2) * 8)) >= y)
     {
-        ((union SprPos *)win[1])->xy[1] = win[WIN_Y] + 4;
-        ((u8 *)win[1])[0x11] |= 0x80;
+        win->tail->y = win->frame.y + 4;
+        win->tail->oam.flip.y = 1;
     }
     else
     {
-        ((union SprPos *)win[1])->xy[1] = (win[WIN_Y] + ((win[WIN_H] - 1) * 8)) + 4;
-        ((u8 *)win[1])[0x11] &= 0x7F;
+        win->tail->y = (win->frame.y + ((win->frame.height - 1) * 8)) + 4;
+        win->tail->oam.flip.y = 0;
     }
-    ((union SprPos *)win[1])->xy[0] =
-        (x <= (win[WIN_X] + 16))
-            ? (win[WIN_X] + 16)
-            : ((x >= (win[WIN_X] + ((win[WIN_W] - 2) * 8))) ? (win[WIN_X] + ((win[WIN_W] - 2) * 8)) : x);
+    win->tail->x = (x <= (win->frame.x + 16)) ? (win->frame.x + 16)
+                                              : ((x >= (win->frame.x + ((win->frame.width - 2) * 8)))
+                                                     ? (win->frame.x + ((win->frame.width - 2) * 8))
+                                                     : x);
 }
 
 #define DLG_KEYS_PREVIOUS 0x60 // left, up
 #define DLG_KEYS_NEXT 0x90 // right, down
 
-extern const u8 *gDialogJumpTargetFlagNonzero;
-extern const u8 *gDialogJumpTargetFlagZero;
+extern u8 *gDialogJumpTargetFlagNonzero;
+extern u8 *gDialogJumpTargetFlagZero;
 
 /* One frame of a text window: prints the next character (all of them up to the next stop once
    A is pressed), with the typing sound, and runs the text codes (DLG_*). Returns DIALOG_BUSY
    while it runs, 0 once the text has ended, and after a choice the chosen one (1 for the
    first) or DIALOG_CANCEL for B. */
-u32 obj_dialog_step(struct DialogObj *win)
+u32 obj_dialog_step(struct DialogWindow *win)
 {
     struct KeyRecord *input = &gSys.keys[0];
     s32 c; /* the character or text code, then a code's byte argument */
@@ -692,23 +598,23 @@ u32 obj_dialog_step(struct DialogObj *win)
         {
         case DIALOG_PRINTING:
         case DIALOG_FAST:
-            if (win->unk5C != 0)
+            if (win->wait != 0)
             {
                 if ((input->pressed & A_BUTTON) == 0)
                 {
-                    win->unk5C--;
+                    win->wait--;
                     return DIALOG_BUSY;
                 }
-                win->unk5C = 0;
+                win->wait = 0;
                 win->state = DIALOG_FAST;
             }
             {
                 u32 code;
 
-                c = (u16)text_print_char((struct TextPrinter *)((u8 *)win + 8));
+                c = (u16)text_print_char(&win->printer);
                 if (c == 0)
                 {
-                    obj_release_slots((struct Sprite *)win->sprite);
+                    obj_release_slots(win->cursor);
                     win->state = DIALOG_DONE;
                     continue;
                 }
@@ -729,28 +635,28 @@ u32 obj_dialog_step(struct DialogObj *win)
                         set_slot_value(win->soundId, -1);
                         win->soundOn = 1;
                     }
-                    win->unk5C = 1;
+                    win->wait = 1;
                     return DIALOG_BUSY;
                 case DLG_PAGE:
-                    obj_release_slots((struct Sprite *)win->sprite);
-                    ((void (*)(void *))(win->unk4C + (frame_9slice_tiles_routine - frame_9slice_tiles)))(
-                        (u8 *)win + 0x20);
-                    win->unk14 = 0xC;
-                    win->unk15 = 0x14;
-                    win->unk5C = 0;
-                    win->unk58 = NULL;
-                    win->count = 0;
-                    win->idx = win->maxIdx;
-                    win->text++;
+                    obj_release_slots(win->cursor);
+                    ((void (*)(void *))(win->code + (frame_9slice_tiles_routine - frame_9slice_tiles)))(
+                        &win->frame);
+                    win->printer.x = 0xC;
+                    win->printer.y = 0x14;
+                    win->wait = 0;
+                    win->returnText = NULL;
+                    win->choiceCount = 0;
+                    win->choice = win->startChoice;
+                    win->printer.text++;
                     win->state = DIALOG_PRINTING;
                     return DIALOG_BUSY;
                 case DLG_FAST:
                     win->state = DIALOG_FAST;
                     continue;
                 case DLG_CHOICE:
-                    win->pos[win->count][0] = win->unk28 + win->unk14 + 0xB;
-                    win->pos[win->count][1] = win->unk2C + win->unk15 - 7;
-                    if (win->count == 0)
+                    win->choicePos[win->choiceCount][0] = win->frame.x + win->printer.x + 0xB;
+                    win->choicePos[win->choiceCount][1] = win->frame.y + win->printer.y - 7;
+                    if (win->choiceCount == 0)
                     {
                         if (win->soundOn != 0)
                         {
@@ -758,14 +664,14 @@ u32 obj_dialog_step(struct DialogObj *win)
                             win->soundOn = 0;
                         }
                     }
-                    if (win->count == win->maxIdx)
+                    if (win->choiceCount == win->startChoice)
                     {
-                        obj_load_record((struct Sprite *)win->sprite, 0, -1, NULL, 0);
-                        sprite_update_cd0((struct Sprite *)win->sprite);
-                        win->sprite->xy[0] = win->pos[win->count][0];
-                        win->sprite->xy[1] = win->pos[win->count][1];
+                        obj_load_record(win->cursor, 0, -1, NULL, 0);
+                        sprite_update_cd0(win->cursor);
+                        win->cursor->x = win->choicePos[win->choiceCount][0];
+                        win->cursor->y = win->choicePos[win->choiceCount][1];
                     }
-                    win->count++;
+                    win->choiceCount++;
                     continue;
                 case DLG_END:
                     if (win->soundOn != 0)
@@ -773,14 +679,14 @@ u32 obj_dialog_step(struct DialogObj *win)
                         sound_stop_song(win->soundId);
                         win->soundOn = 0;
                     }
-                    if (win->unk58 == NULL)
+                    if (win->returnText == NULL)
                     {
-                        obj_release_slots((struct Sprite *)win->sprite);
+                        obj_release_slots(win->cursor);
                         win->state = DIALOG_DONE;
                         return DIALOG_BUSY;
                     }
-                    win->text = win->unk58;
-                    win->unk58 = NULL;
+                    win->printer.text = win->returnText;
+                    win->returnText = NULL;
                     continue;
                 case DLG_ALIGN:
                 {
@@ -788,9 +694,9 @@ u32 obj_dialog_step(struct DialogObj *win)
                     s32 x;
                     s32 width;
 
-                    c = *win->text;
-                    win->text++;
-                    memcpy(&run, (u8 *)win + 8, 0x14);
+                    c = *win->printer.text;
+                    win->printer.text++;
+                    memcpy(&run, &win->printer, sizeof(run));
                     width = layout_text_run(run, 0) & 0xFFFF;
                     x = 0;
                     switch (c)
@@ -799,18 +705,18 @@ u32 obj_dialog_step(struct DialogObj *win)
                         x = 9;
                         break;
                     case 1:
-                        x = ((((win->unk34 - 1) << 19) >> 16) - width + 0xA) >> 1;
+                        x = ((((win->frame.height - 1) << 19) >> 16) - width + 0xA) >> 1;
                         break;
                     case 2:
-                        x = (((win->unk34 - 1) << 16) >> 13) - width - 4;
+                        x = (((win->frame.height - 1) << 16) >> 13) - width - 4;
                         break;
                     }
-                    text_set_string((struct TextPrinter *)((u8 *)win + 8), 0, x, (void *)win->text);
+                    text_set_string(&win->printer, 0, x, win->printer.text);
                     continue;
                 }
                 case DLG_WAIT:
-                    win->unk5C = *win->text;
-                    win->text++;
+                    win->wait = *win->printer.text;
+                    win->printer.text++;
                     if (win->soundOn != 0)
                     {
                         sound_stop_song(win->soundId);
@@ -819,25 +725,25 @@ u32 obj_dialog_step(struct DialogObj *win)
                     continue;
                 case DLG_BRANCH:
                 {
-                    c = *win->text;
+                    c = *win->printer.text;
 
-                    win->text++;
-                    win->unk58 = win->text;
+                    win->printer.text++;
+                    win->returnText = win->printer.text;
                     if (c != 0)
                     {
-                        win->text = gDialogJumpTargetFlagNonzero;
+                        win->printer.text = gDialogJumpTargetFlagNonzero;
                     }
                     else
                     {
-                        win->text = gDialogJumpTargetFlagZero;
+                        win->printer.text = gDialogJumpTargetFlagZero;
                     }
                     continue;
                 }
                 case DLG_STOP:
-                    if (win->count != 0)
+                    if (win->choiceCount != 0)
                     {
                         win->state = DIALOG_CHOOSE;
-                        win->text++;
+                        win->printer.text++;
                         return DIALOG_BUSY;
                     }
                     if (win->soundOn != 0)
@@ -845,23 +751,23 @@ u32 obj_dialog_step(struct DialogObj *win)
                         sound_stop_song(win->soundId);
                         win->soundOn = 0;
                     }
-                    if (*win->text == 1)
+                    if (*win->printer.text == 1)
                     {
-                        obj_load_record((struct Sprite *)win->sprite, 6, -1, NULL, 0);
+                        obj_load_record(win->cursor, 6, -1, NULL, 0);
                     }
                     else
                     {
-                        obj_load_record((struct Sprite *)win->sprite, 1, -1, NULL, 0);
+                        obj_load_record(win->cursor, 1, -1, NULL, 0);
                     }
-                    sprite_update_cd0((struct Sprite *)win->sprite);
+                    sprite_update_cd0(win->cursor);
                     // the arrow goes in the window's bottom right corner
-                    win->sprite->xy[0] = win->unk28 + (win->unk30 << 3) - 8;
-                    win->sprite->xy[1] = win->unk2C + (win->unk34 << 3) - 8;
+                    win->cursor->x = win->frame.x + (win->frame.width << 3) - 8;
+                    win->cursor->y = win->frame.y + (win->frame.height << 3) - 8;
                     win->state = DIALOG_WAIT_KEY;
-                    win->text++;
+                    win->printer.text++;
                     return DIALOG_BUSY;
                 default:
-                    obj_release_slots((struct Sprite *)win->sprite);
+                    obj_release_slots(win->cursor);
                     win->state = DIALOG_DONE;
                     return DIALOG_BUSY;
                 }
@@ -870,7 +776,7 @@ u32 obj_dialog_step(struct DialogObj *win)
         case DIALOG_WAIT_KEY:
             if (input->pressed & A_BUTTON)
             {
-                obj_release_slots((struct Sprite *)win->sprite);
+                obj_release_slots(win->cursor);
                 win->state = DIALOG_PRINTING;
                 continue;
             }
@@ -878,33 +784,33 @@ u32 obj_dialog_step(struct DialogObj *win)
         case DIALOG_CHOOSE:
             if (input->pressed & DLG_KEYS_PREVIOUS)
             {
-                if (--win->idx < 0)
+                if (--win->choice < 0)
                 {
-                    win->idx = win->count - 1;
+                    win->choice = win->choiceCount - 1;
                 }
                 set_slot_value(0x4E, -1);
             }
             else if (input->pressed & DLG_KEYS_NEXT)
             {
-                if (++win->idx >= win->count)
+                if (++win->choice >= win->choiceCount)
                 {
-                    win->idx = 0;
+                    win->choice = 0;
                 }
                 set_slot_value(0x4E, -1);
             }
-            win->sprite->xy[0] = win->pos[win->idx][0];
-            win->sprite->xy[1] = win->pos[win->idx][1];
+            win->cursor->x = win->choicePos[win->choice][0];
+            win->cursor->y = win->choicePos[win->choice][1];
             if (input->pressed & A_BUTTON)
             {
                 set_slot_value(0x60, -1);
-                obj_release_slots((struct Sprite *)win->sprite);
+                obj_release_slots(win->cursor);
                 win->state = DIALOG_PRINTING;
-                return win->idx + 1;
+                return win->choice + 1;
             }
             if (input->pressed & B_BUTTON)
             {
                 set_slot_value(0x60, -1);
-                obj_release_slots((struct Sprite *)win->sprite);
+                obj_release_slots(win->cursor);
                 win->state = DIALOG_PRINTING;
                 return DIALOG_CANCEL;
             }
@@ -924,13 +830,11 @@ extern u8 gFillRect4bppRoutine[];
 extern u8 dot3x3_4bpp_clip[];
 extern u8 line_3px_4bpp[];
 extern u8 line_1px_4bpp[];
-struct GroupObj;
-extern const u8 gClassEaf8[];
+struct MiniObj;
+extern const struct TaskClass gClassEaf8[];
 struct Timer;
-struct TweenObj;
-struct BigObj;
-struct ObjList;
-extern const u8 gClassEb28[];
+struct Scroller;
+extern const struct MiniObjClass gClassEb28[];
 extern const u8 gHeapTagFourChild0[];
 extern const u8 gHeapTagFourChild1[];
 extern const u8 gHeapTagFourChild2[];
@@ -940,107 +844,86 @@ extern const u8 gObjScript08216578[];
 extern const u8 gObjScript0821658c[];
 extern const u8 gObjScript0821659a[];
 
-/* An object made of four sprite children (art 0x5002); obj_create_four_children makes them in
- * the order A, B, C, D. */
-struct FourChildObj
-{
-    void *childB;
-    void *childA;
-    void *childC;
-    void *childD;
-    const u8 *cls;
-};
-
 extern const u8 gFrameRecordOffsets[];
 extern const u8 gKeyRecOffsets[];
 
-/* One frame of a slide: returns 1 once the slide's frame counter (+0x9C) has passed its length
- * (+0x98). Otherwise it eases x and y from their start (+0x28, +0x2C) to their end (+0x90, +0x94)
- * with smoothstep_lerp, writes the negated results to the two sprites at +0x50 and +0x54, and counts
- * one frame. */
-u8 obj_slide_advance(u8 *obj)
+/* One frame of a slide: eases the window from its place to (slideX, slideY). Returns 1 once the slide
+ * is over. */
+u8 obj_slide_advance(struct DialogWindow *win)
 {
-    if (*(s32 *)(obj + 0x9C) > *(s32 *)(obj + 0x98))
+    if (win->slideTime > win->slideLength)
         return 1;
-    *(s16 *)*(void **)(obj + 0x50) = -smoothstep_lerp(*(s32 *)(obj + 0x28), *(s32 *)(obj + 0x90),
-                                                      *(s32 *)(obj + 0x98), *(s32 *)(obj + 0x9C));
-    *(s16 *)*(void **)(obj + 0x54) = -smoothstep_lerp(*(s32 *)(obj + 0x2C), *(s32 *)(obj + 0x94),
-                                                      *(s32 *)(obj + 0x98), *(s32 *)(obj + 0x9C));
-    *(s32 *)(obj + 0x9C) += 1;
+    *win->hofs = -smoothstep_lerp(win->frame.x, win->slideX, win->slideLength, win->slideTime);
+    *win->vofs = -smoothstep_lerp(win->frame.y, win->slideY, win->slideLength, win->slideTime);
+    win->slideTime += 1;
     return 0;
 }
 
-/* Sets up a slide for obj: its target position (obj+0x90 x, obj+0x94 y) is kept inside the screen,
- * with at least 4 px from the top-left and the object's width and height (obj+0x30, obj+0x34 in
- * 8 px tiles) inside 0xEC x 0x9C. Also sets the step count (obj+0x98), clears the progress
- * counter (obj+0x9C) and releases the two sprites the object holds. */
-void obj_slide_setup(u8 *obj, s32 x, s32 y, s32 steps)
+/* Starts sliding the window to (x, y), kept inside the screen, over `steps` frames; hides the
+ * cursor and the tail. */
+void obj_slide_setup(struct DialogWindow *win, s32 x, s32 y, s32 steps)
 {
     s32 width;
     s32 height;
 
-    *(s32 *)(obj + 0x9C) = 0;
-    *(s32 *)(obj + 0x98) = steps;
+    win->slideTime = 0;
+    win->slideLength = steps;
     if (x <= 3)
         x = 4;
     if (y <= 3)
         y = 4;
-    width = *(s32 *)(obj + 0x30) << 3;
+    width = win->frame.width << 3;
     if (x + width > 0xEC)
         x = 0xEC - width;
-    height = *(s32 *)(obj + 0x34) << 3;
+    height = win->frame.height << 3;
     if (y + height > 0x9C)
         y = 0x9C - height;
-    *(s32 *)(obj + 0x90) = x;
-    *(s32 *)(obj + 0x94) = y;
-    obj_release_slots((struct Sprite *)(*(u32 *)obj));
-    obj_release_slots((struct Sprite *)(*(u32 *)(obj + 4)));
+    win->slideX = x;
+    win->slideY = y;
+    obj_release_slots(win->cursor);
+    obj_release_slots(win->tail);
 }
 
-static inline void obj_dma_flush(u8 *obj)
+static inline void obj_dma_flush(struct DialogWindow *win)
 {
-    dma_cancel_request((u32)(*(void **)(obj + 0x38)));
-    dma_copy_or_queue(*(void **)(obj + 0x20), *(void **)(obj + 0x38), 0x3000, 0x20, 0);
+    dma_cancel_request((u32)win->charBase);
+    dma_copy_or_queue(win->frame.tiles, win->charBase, 0x3000, 0x20, 0);
 }
 
-/* Runs one dialog step, then flushes the object's DMA copy (cancels its pending transfer and queues a new
-   0x3000-byte copy). Returns the step's status. */
-s32 obj_flush_anim(u8 *obj)
+/* Runs one dialog step, then copies the window's tiles to VRAM. Returns the step's status. */
+s32 obj_flush_anim(struct DialogWindow *win)
 {
     u32 status;
 
-    status = obj_dialog_step((struct DialogObj *)obj);
-    obj_dma_flush(obj);
+    status = obj_dialog_step(win);
+    obj_dma_flush(win);
     return status;
 }
 
-/* Clears a window's tile buffer (obj+0x20, 0x3000 bytes, filled with zero) and releases the two
- * tile slots the window holds (obj+0 and obj+4). */
-void obj_release_tiles(u8 *win)
+/* Clears the window's tile buffer and hides the cursor and the tail. */
+void obj_release_tiles(struct DialogWindow *win)
 {
     u32 zero;
 
     zero = 0;
-    cpu_fast_set(&zero, *(void **)(win + 0x20), 0x01000C00);
-    obj_release_slots((struct Sprite *)(*(u32 *)win));
-    obj_release_slots((struct Sprite *)(*(u32 *)(win + 4)));
+    cpu_fast_set(&zero, win->frame.tiles, 0x01000C00);
+    obj_release_slots(win->cursor);
+    obj_release_slots(win->tail);
 }
 
-/* Releases a window's tile slots (obj_release_tiles) and, when flush is nonzero, also queues the
- * window's DMA flush (obj_dma_flush). Callers pass the window record (obj->win48 and similar). */
-void obj_release_and_flush(u8 *win, u8 flush)
+/* Clears the window (obj_release_tiles), with flush nonzero in VRAM too. */
+void obj_release_and_flush(struct DialogWindow *win, u8 flush)
 {
     obj_release_tiles(win);
     if (flush != 0)
         obj_dma_flush(win);
 }
 
-/* Flushes the object's tile buffer (obj+0x20) to VRAM at obj+0x38: cancels the transfer still
- * pending there and queues a new 0x3000-byte copy. */
-void obj_flush_tiles(u8 *obj)
+/* Copies the window's tiles to VRAM, in place of a copy that is still pending. */
+void obj_flush_tiles(struct DialogWindow *win)
 {
-    dma_cancel_request((u32)(*(void **)(obj + 0x38)));
-    dma_copy_or_queue(*(void **)(obj + 0x20), *(void **)(obj + 0x38), 0x3000, 0x20, 0);
+    dma_cancel_request((u32)win->charBase);
+    dma_copy_or_queue(win->frame.tiles, win->charBase, 0x3000, 0x20, 0);
 }
 
 /* Returns p[1] + 2 kept within 3..12: the level of a state pair. The branch on p[1] is part of the
@@ -1089,96 +972,93 @@ s32 state_byte_level(u32 unused, u8 *state)
     return level;
 }
 
-/* Frees a text window (the win48 of a rope-jump object): clears its two tile counters, releases its
- * two object nodes (release_obj_131c) and the four heap blocks it owns, frees the shared text state,
- * and frees the window itself when flags bit 0 is set. */
-void window_destroy(u8 *win, u32 flags)
+/* Frees a text window: resets the layer's scroll position, frees its sprites, its buffers and the
+ * shared text state, with flags bit 0 the window too. */
+void window_destroy(struct DialogWindow *win, u32 flags)
 {
-    *(u16 *)*(void **)(win + 0x50) = 0;
-    *(u16 *)*(void **)(win + 0x54) = 0;
-    release_obj_131c((struct Sprite *)(*(u32 *)win));
-    release_obj_131c((struct Sprite *)(*(u32 *)(win + 4)));
-    if (*(void **)(win + 0x48) != NULL)
-        heap_free(*(void **)(win + 0x48));
-    if (*(void **)(win + 0x44) != NULL)
-        heap_free(*(void **)(win + 0x44));
-    if (*(void **)(win + 0x1C) != NULL)
-        heap_free(*(void **)(win + 0x1C));
-    if (*(void **)(win + 0x24) != NULL)
-        heap_free(*(void **)(win + 0x24));
+    *win->hofs = 0;
+    *win->vofs = 0;
+    release_obj_131c(win->cursor);
+    release_obj_131c(win->tail);
+    if (win->codeBlock != NULL)
+        heap_free(win->codeBlock);
+    if (win->printerBlock != NULL)
+        heap_free(win->printerBlock);
+    if (win->tilesBlock != NULL)
+        heap_free(win->tilesBlock);
+    if (win->frame.frameTiles != NULL)
+        heap_free(win->frame.frameTiles);
     text_state_free();
     if ((flags & 1) != 0)
         heap_free_b(win);
 }
 
-/* When the object's flag at 0x34 is set, calls its span_fill_rows routine (found through the table
-   pointer at 0x20, offset to span_fill_rows) with the sprite handles at +4 and +0xC and the low 16
-   bits of arg as the mode. */
-void rom_offset_call_a(u8 *obj, u32 arg)
-{
-    void (*draw)(void *, void *, u32);
-    u32 mode;
+/* A drawing routine in the canvas' RAM copy of the code */
+#define CANVAS_ROUTINE(type, canvas, routine) \
+    ((type)((canvas)->code + ((u8 *)(routine) - fill_rect_4bpp_clip)))
 
-    mode = (u16)arg;
-    if (*(obj + 0x34) != 0)
+/* Fills the collected rows (spans) of a polygon with a color, when the canvas has a row buffer. */
+void rom_offset_call_a(struct TileCanvas *canvas, u32 color)
+{
+    void (*draw)(u32 *, u32 *, u32);
+    u32 colorIndex;
+
+    colorIndex = (u16)color;
+    if (canvas->hasSpans)
     {
-        draw = (void (*)(void *, void *, u32))(*(u8 **)(obj + 0x20) + (span_fill_rows - fill_rect_4bpp_clip));
-        draw(*(void **)(obj + 4), *(void **)(obj + 0xc), mode);
+        draw = CANVAS_ROUTINE(void (*)(u32 *, u32 *, u32), canvas, span_fill_rows);
+        draw(canvas->tiles, canvas->spans, colorIndex);
     }
 }
 
-void rom_offset_call_b(u8 *obj, u32 base)
+/* Adds the three edges of a triangle to the rows, `edges` being 8 bytes each, when the canvas has a row
+ * buffer. */
+void rom_offset_call_b(struct TileCanvas *canvas, u32 edges)
 {
-    /* When the object's flag at 0x34 is set, calls its draw routine (found through the table pointer at
-       0x20, offset to the routine span_extents_line) three times at base, base + 8 and base + 0x10. */
     u32 routineOffset;
 
-    if (*(obj + 0x34) != 0)
+    if (canvas->hasSpans)
     {
         routineOffset = span_extents_line - fill_rect_4bpp_clip;
-        ((void (*)(void *, u32))(*(u8 **)(obj + 0x20) + routineOffset))(*(void **)(obj + 0xc), base);
-        ((void (*)(void *, u32))(*(u8 **)(obj + 0x20) + routineOffset))(*(void **)(obj + 0xc), base + 8);
-        ((void (*)(void *, u32))(*(u8 **)(obj + 0x20) + routineOffset))(*(void **)(obj + 0xc), base + 0x10);
+        ((void (*)(u32 *, u32))(canvas->code + routineOffset))(canvas->spans, edges);
+        ((void (*)(u32 *, u32))(canvas->code + routineOffset))(canvas->spans, edges + 8);
+        ((void (*)(u32 *, u32))(canvas->code + routineOffset))(canvas->spans, edges + 0x10);
     }
 }
 
-/* If the object's flag byte at 0x34 is set, calls the routine at gFillRectHelperRoutine in the object's copy of the
-   4bpp drawing block (the copy's base is at 0x20) with the object's pointer from 0xC and the arguments
-   10000 and -10000. */
-void rom_offset_call_c(u8 *obj)
+/* Empties the rows (from 10000 to -10000), when the canvas has a row buffer. */
+void rom_offset_call_c(struct TileCanvas *canvas)
 {
-    void (*fn)(void *, u32, s32);
+    void (*fn)(u32 *, u32, s32);
 
-    if (*(obj + 0x34) != 0)
+    if (canvas->hasSpans)
     {
-        fn = (void (*)(void *, u32, s32))(*(u8 **)(obj + 0x20) +
-                                          ((u32)gFillRectHelperRoutine - (u32)fill_rect_4bpp_clip));
-        fn(*(void **)(obj + 0xc), 10000, -10000);
+        fn = CANVAS_ROUTINE(void (*)(u32 *, u32, s32), canvas, gFillRectHelperRoutine);
+        fn(canvas->spans, 10000, -10000);
     }
 }
 
-/* Writes entry `index` of the tilemap at obj+0x18. An entry packs three 5-bit fields into one halfword:
-   tile (bits 0-4), pal (bits 5-9) and extra (bits 10-14). */
-void tilemap_write_entry(u8 *obj, u32 index, u32 tile, u32 pal, u32 extra)
+/* Sets color `index` of the canvas' palette. */
+void tilemap_write_entry(struct TileCanvas *canvas, u32 index, u32 red, u32 green, u32 blue)
 {
     u32 value;
     u16 *table;
     u16 *dst;
 
-    value = (u16)tile;
-    pal <<= 16;
-    extra <<= 16;
-    table = *(u16 **)(obj + 0x18);
+    value = (u16)red;
+    green <<= 16;
+    blue <<= 16;
+    table = canvas->palette;
     dst = (u16 *)((index << 1) + (u32)table);
-    value |= pal >> 11;
-    value |= extra >> 6;
+    value |= green >> 11;
+    value |= blue >> 6;
     *dst = value;
 }
 
-/* Fills the 16-color palette at obj+0x18 with a ramp from black (color 0) toward (red, green, blue)
+/* Fills the canvas' 16-color palette with a ramp from black (color 0) toward (red, green, blue)
    in 16 steps, each color an RGB555 value from lerp_step_08164EE0; built two colors per loop pass
    on the stack and copied with one CpuFastSet of 8 words. */
-void palette_fade16(u8 *obj, u32 red, u32 green, u32 blue)
+void palette_fade16(struct TileCanvas *canvas, u32 red, u32 green, u32 blue)
 {
     u16 colors[16];
     u32 red_end;
@@ -1217,138 +1097,122 @@ void palette_fade16(u8 *obj, u32 red, u32 green, u32 blue)
         out += 2;
         step += 2;
     } while ((s32)step <= 15);
-    cpu_fast_set(colors, *(void **)(obj + 0x18), 8);
+    cpu_fast_set(colors, canvas->palette, 8);
 }
 
-/* Draws one 1-pixel line through the object's RAM copy of the 4bpp drawing code: line_1px_4bpp is
- * reached at its offset from fill_rect_4bpp_clip, from the code base at obj+0x20, and called with the
- * tile buffer (obj+4), a and b. */
-void rom_offset_call_d(u8 *obj, u32 a, u16 b)
+/* Draws a line one pixel wide on the canvas; `line` is its two end points. */
+void rom_offset_call_d(struct TileCanvas *canvas, u32 line, u16 color)
 {
-    void (*draw)(void *, u32, u32);
+    void (*draw)(u32 *, u32, u32);
 
-    draw =
-        (void (*)(void *, u32, u32))(*(u8 **)(obj + 0x20) + ((u32)line_1px_4bpp - (u32)fill_rect_4bpp_clip));
-    draw(*(void **)(obj + 4), a, b);
+    draw = CANVAS_ROUTINE(void (*)(u32 *, u32, u32), canvas, line_1px_4bpp);
+    draw(canvas->tiles, line, color);
 }
 
-/* Draws one grid line through the grid child's routine copy: the routine is line_3px_4bpp, reached through the
-   child's code base (+0x20) and called with the child's data (+4), args and kind. */
-void obj_child_ram_call(u8 *grid, u32 args, u16 kind)
+/* Draws a line three pixels wide on the canvas; `line` is its two end points. */
+void obj_child_ram_call(struct TileCanvas *canvas, u32 line, u16 color)
 {
-    void (*fn)(void *, u32, u32);
+    void (*fn)(u32 *, u32, u32);
 
-    fn =
-        (void (*)(void *, u32, u32))(*(u8 **)(grid + 0x20) + ((u32)line_3px_4bpp - (u32)fill_rect_4bpp_clip));
-    fn(*(void **)(grid + 4), args, kind);
+    fn = CANVAS_ROUTINE(void (*)(u32 *, u32, u32), canvas, line_3px_4bpp);
+    fn(canvas->tiles, line, color);
 }
 
-/* Calls the dot2x2_4bpp_clip routine (4bpp 2x2 dot drawing) through the routine base at obj+0x20, passing
- * obj's +4 pointer and the three args. */
-void rom_offset_call_e(u8 *obj, u32 a, u32 b, u16 c)
+/* Draws a dot of 2x2 pixels on the canvas. */
+void rom_offset_call_e(struct TileCanvas *canvas, u32 x, u32 y, u16 color)
 {
-    void (*fn)(void *, u32, u32, u32);
+    void (*fn)(u32 *, u32, u32, u32);
 
-    fn = (void (*)(void *, u32, u32, u32))(*(u8 **)(obj + 0x20) +
-                                           ((u32)dot2x2_4bpp_clip - (u32)fill_rect_4bpp_clip));
-    fn(*(void **)(obj + 4), a, b, c);
+    fn = CANVAS_ROUTINE(void (*)(u32 *, u32, u32, u32), canvas, dot2x2_4bpp_clip);
+    fn(canvas->tiles, x, y, color);
 }
 
-/* Calls the 4bpp drawing routine gFillRect4bppRoutine (not named yet) with obj's drawing context (obj + 4) and
-   a, b, c. The routine is found at its offset from fill_rect_4bpp_clip, the start of this code block, so
-   the call still works where the block is loaded. */
-void rom_offset_call_f(u8 *obj, u32 a, u32 b, u16 c)
+/* Draws a dot with gFillRect4bppRoutine on the canvas. */
+void rom_offset_call_f(struct TileCanvas *canvas, u32 x, u32 y, u16 color)
 {
-    void (*fn)(void *, u32, u32, u32);
+    void (*fn)(u32 *, u32, u32, u32);
 
-    fn = (void (*)(void *, u32, u32, u32))(*(u8 **)(obj + 0x20) +
-                                           ((u32)gFillRect4bppRoutine - (u32)fill_rect_4bpp_clip));
-    fn(*(void **)(obj + 4), a, b, c);
+    fn = CANVAS_ROUTINE(void (*)(u32 *, u32, u32, u32), canvas, gFillRect4bppRoutine);
+    fn(canvas->tiles, x, y, color);
 }
 
-/* Calls dot3x3_4bpp_clip through the object's routine base (obj+0x20, relocated by the offset between
-   dot3x3_4bpp_clip and fill_rect_4bpp_clip), with the object's context (obj+4) and the three arguments. */
-void rom_offset_call_g(u8 *obj, u32 a, u32 b, u16 c)
+/* Draws a dot of 3x3 pixels on the canvas. */
+void rom_offset_call_g(struct TileCanvas *canvas, u32 x, u32 y, u16 color)
 {
-    void (*fn)(void *, u32, u32, u32);
+    void (*fn)(u32 *, u32, u32, u32);
 
-    fn = (void (*)(void *, u32, u32, u32))(*(u8 **)(obj + 0x20) +
-                                           ((u32)dot3x3_4bpp_clip - (u32)fill_rect_4bpp_clip));
-    fn(*(void **)(obj + 4), a, b, c);
+    fn = CANVAS_ROUTINE(void (*)(u32 *, u32, u32, u32), canvas, dot3x3_4bpp_clip);
+    fn(canvas->tiles, x, y, color);
 }
 
-/* Calls fill_rect_4bpp_clip_routine through the object's routine base (obj+0x20), relocated by the
- * offset from fill_rect_4bpp_clip, with the object's context (obj+4) and the arguments a and b. */
-void rom_offset_call_h(u8 *obj, u32 a, u16 b)
+/* Fills a rectangle of the canvas. */
+void rom_offset_call_h(struct TileCanvas *canvas, u32 rect, u16 color)
 {
-    void (*draw)(void *, u32, u32);
+    void (*draw)(u32 *, u32, u32);
 
-    draw = (void (*)(void *, u32, u32))(*(u8 **)(obj + 0x20) +
-                                        ((u32)fill_rect_4bpp_clip_routine - (u32)fill_rect_4bpp_clip));
-    draw(*(void **)(obj + 4), a, b);
+    draw = CANVAS_ROUTINE(void (*)(u32 *, u32, u32), canvas, fill_rect_4bpp_clip_routine);
+    draw(canvas->tiles, rect, color);
 }
 
-/* Zeroes the object's 0x2000-byte buffer (the block at obj+4) with a fast fill: 0x800 words of 0. */
-void obj_clear_buffer(u8 *obj)
+/* Clears the canvas' tile buffer. */
+void obj_clear_buffer(struct TileCanvas *canvas)
 {
     u32 zero;
 
     zero = 0;
-    cpu_fast_set(&zero, *(void **)(obj + 4), 0x01000800);
+    cpu_fast_set(&zero, canvas->tiles, 0x01000800);
 }
 
-/* Uploads the object's 0x2000-byte tile block from its source (obj+4) to its VRAM target (obj+0x10),
- * then writes the two scroll values (obj+0x24, obj+0x28) into the registers at obj+0x2C and obj+0x30. */
-void obj_upload_tiles(u8 *obj)
+/* Copies the canvas' tiles to VRAM and sets the scroll position of its layer. */
+void obj_upload_tiles(struct TileCanvas *canvas)
 {
-    dma_copy_or_queue(*(void **)(obj + 4), *(void **)(obj + 0x10), 0x2000, 0x20, 0);
-    *(u16 *)*(void **)(obj + 0x2C) = *(u32 *)(obj + 0x24);
-    *(u16 *)*(void **)(obj + 0x30) = *(u32 *)(obj + 0x28);
+    dma_copy_or_queue(canvas->tiles, canvas->charBase, 0x2000, 0x20, 0);
+    *canvas->hofs = canvas->scrollX;
+    *canvas->vofs = canvas->scrollY;
 }
 
-/* Stores the object's scroll offset: X at obj+0x24, Y at obj+0x28 (read back by obj_upload_tiles). */
-void obj_set_offset(u8 *obj, s32 scrollX, s32 scrollY)
+/* Sets the canvas' scroll position, written by obj_upload_tiles. */
+void obj_set_offset(struct TileCanvas *canvas, s32 scrollX, s32 scrollY)
 {
-    *(u32 *)(obj + 0x24) = scrollX;
-    *(u32 *)(obj + 0x28) = scrollY;
+    canvas->scrollX = scrollX;
+    canvas->scrollY = scrollY;
 }
 
-/* Frees the heap buffers of a pair object: the one at +0x1C, the one at +8 if it was made, and the
-   one at +0; flag bit 0 also frees the object itself. */
-void obj_free_pair_bufs(u8 *obj, u32 flag)
+/* Frees the canvas' buffers, with flag bit 0 the canvas too. */
+void obj_free_pair_bufs(struct TileCanvas *canvas, u32 flag)
 {
-    heap_free(*(void **)(obj + 0x1C));
-    if (*(void **)(obj + 8) != NULL)
-        heap_free(*(void **)(obj + 8));
-    heap_free(*(void **)obj);
+    heap_free(canvas->codeBlock);
+    if (canvas->spansBlock != NULL)
+        heap_free(canvas->spansBlock);
+    heap_free(canvas->tilesBlock);
     if ((flag & 1) != 0)
-        heap_free_b(obj);
+        heap_free_b(canvas);
 }
 
 /* Refreshes an object after its flags change: releases or updates its sprites (bit 0x2 of the halfword at
  * 0x6C picks release), updates its frame flags, then sets the sprite's four 2-bit priority fields to 3 when
  * value is more than 0x800 below the object's stored height at 0x3C, otherwise to 2. */
-void obj_refresh_flags(u8 *obj, s32 value)
+void obj_refresh_flags(struct RopeBrother *obj, s32 value)
 {
     u32 flags;
     struct Sprite *sprite;
 
-    flags = *(u16 *)(obj + 0x6C) << 16;
+    flags = obj->hitTime << 16;
     if (flags != 0)
     {
         if (((flags >> 17) & 1) != 0)
-            obj_release_sprites(&((struct GridObj *)obj)->base);
+            obj_release_sprites(&(obj)->base);
         else
-            obj_update_sprites(&((struct GridObj *)obj)->base);
+            obj_update_sprites(&(obj)->base);
     }
     else
     {
-        obj_update_sprites(&((struct GridObj *)obj)->base);
+        obj_update_sprites(&(obj)->base);
     }
-    obj_update_frame_flags((struct BigObj *)obj);
-    if (value < ((struct GridObj *)obj)->base.unk3C - 0x800)
+    obj_update_frame_flags(&obj->base);
+    if (value < (obj)->base.jumpY - 0x800)
     {
-        sprite = ((struct GridObj *)obj)->base.sprite;
+        sprite = obj->base.sprite;
         sprite->priority.bits.prio3 = 3;
         sprite->priority.bits.prio2 = 3;
         sprite->priority.bits.prio1 = 3;
@@ -1356,7 +1220,7 @@ void obj_refresh_flags(u8 *obj, s32 value)
     }
     else
     {
-        sprite = ((struct GridObj *)obj)->base.sprite;
+        sprite = obj->base.sprite;
         sprite->priority.bits.prio3 = 2;
         sprite->priority.bits.prio2 = 2;
         sprite->priority.bits.prio1 = 2;
@@ -1370,59 +1234,59 @@ void obj_refresh_flags(u8 *obj, s32 value)
  * rope (priority 3) while the figure is at y <= 0x87FF and in front of it (2) otherwise, then
  * updates its shadow for the jump height (obj_set_anim_from_offset).
  */
-void obj_update_anim_state(struct GridObj *obj)
+void obj_update_anim_state(struct MiniObj *obj)
 {
     s32 mode;
     const u8 *dirRecords;
     void *sprite;
 
-    if (!(obj->base.unk56 == obj->base.unk58 && obj->base.unk52 == obj->base.unk54))
+    if (!(obj->anim == obj->prevAnim && obj->frame == obj->prevFrame))
     {
-        mode = obj->base.unk56;
+        mode = obj->anim;
         if (mode <= 3)
         {
             if (mode < 0)
                 goto skip_record;
-            sprite = obj->base.sprite;
+            sprite = obj->sprite;
             dirRecords = gFrameRecordOffsets + 4;
-            obj_load_record(sprite, dirRecords[obj->base.unk52] + (gKeyRecOffsets + 1)[mode], 0, NULL, 0);
-            if (obj->base.unk56 == 0)
-                *&obj->base.sprite->flags.byte |= 0x10;
+            obj_load_record(sprite, dirRecords[obj->frame] + (gKeyRecOffsets + 1)[mode], 0, NULL, 0);
+            if (obj->anim == 0)
+                *&obj->sprite->flags.byte |= 0x10;
         }
     skip_record:;
     }
-    if (obj->base.unk20 <= 0x87FF)
+    if (obj->pos.z <= 0x87FF)
     {
-        *&obj->base.sprite->priority.byte |= 3;
+        *&obj->sprite->priority.byte |= 3;
     }
     else
     {
         s32 bits;
         s32 prio;
 
-        bits = obj->base.sprite->priority.byte;
+        bits = obj->sprite->priority.byte;
         prio = -4;
         prio &= bits;
         prio |= 2;
-        obj->base.sprite->priority.byte = prio;
+        obj->sprite->priority.byte = prio;
     }
-    obj_set_anim_from_offset(&obj->base);
+    obj_set_anim_from_offset(obj);
 }
 
 /* Sets obj's class to gClassEb28 and gives it four 0x6C-byte children (kinds 3-6), each put in
  * list, with a sprite of art 0x5002 (A: anim 1, B: anim 2, both priority 3; C and D: anim 10,
  * priority 1) and its own object script. Returns obj. */
-u32 obj_create_four_children(struct FourChildObj *obj, u8 *list)
+struct FourChildObj *obj_create_four_children(struct FourChildObj *obj, struct MiniObjList *list)
 {
-    obj->cls = gClassEb28;
+    obj->vtable = gClassEb28;
     obj->childA = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagFourChild0, 0), 3);
-    list_insert((struct GroupObjList *)list, obj->childA);
+    list_insert(list, obj->childA);
     obj->childB = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagFourChild1, 0), 4);
-    list_insert((struct GroupObjList *)list, obj->childB);
+    list_insert(list, obj->childB);
     obj->childC = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagFourChild2, 0), 5);
-    list_insert((struct GroupObjList *)list, obj->childC);
+    list_insert(list, obj->childC);
     obj->childD = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagFourChild3, 0), 6);
-    list_insert((struct GroupObjList *)list, obj->childD);
+    list_insert(list, obj->childD);
     obj_create_sprite_10(obj->childA, 4, 0x5002, 0, 1, 3);
     obj_create_sprite_10(obj->childB, 4, 0x5002, 0, 2, 3);
     obj_create_sprite_10(obj->childC, 4, 0x5002, 0, 0xA, 1);
@@ -1431,43 +1295,43 @@ u32 obj_create_four_children(struct FourChildObj *obj, u8 *list)
     obj_set_table_and_init(obj->childB, gObjScript08216578);
     obj_set_table_and_init(obj->childC, gObjScript0821658c);
     obj_set_table_and_init(obj->childD, gObjScript0821659a);
-    return (u32)obj;
+    return obj;
 }
 
-extern const u8 gClassEb10[];
-extern const u8 gClassEb38[];
-extern const u8 gClassEb48[];
+extern const struct TaskClass gClassEb10[];
+extern const struct MiniObjClass gClassEb38[];
+extern const struct MiniObjClass gClassEb48[];
 extern const u8 gAnimData[];
 extern const u8 gHeapTagRaw[];
 
 // init_vt_08cdeb38, inlined: a rope turner.
-static inline struct GridObj *rope_turner_init(struct GridObj *obj, const void *table)
+static inline struct MiniObj *rope_turner_init(struct MiniObj *obj, const void *table)
 {
-    obj_init_big((struct BigObj *)obj, 1);
-    obj->base.unkC = gClassEb38;
-    obj_create_sprite_10(&obj->base, 4, 0x5001, 0, 0, 3);
-    obj_create_sprite_14(&obj->base, 0, 0x1000, 0, 0, 3);
-    obj_set_table_and_init(&obj->base, table);
+    obj_init_big(obj, 1);
+    obj->vtable = gClassEb38;
+    obj_create_sprite_10(obj, 4, 0x5001, 0, 0, 3);
+    obj_create_sprite_14(obj, 0, 0x1000, 0, 0, 3);
+    obj_set_table_and_init(obj, table);
     obj_update_anim_state(obj);
     return obj;
 }
 
 // init_vt_08cdeb48, inlined: one of the brothers.
-static inline struct GridObj *rope_brother_init(struct GridObj *obj, u32 sprite, const void *table)
+static inline struct RopeBrother *rope_brother_init(struct RopeBrother *obj, u32 sprite, const void *table)
 {
-    obj_init_big((struct BigObj *)obj, 0);
-    obj->base.unkC = gClassEb48;
+    obj_init_big(&obj->base, 0);
+    obj->base.vtable = gClassEb48;
     obj_reset_flags(obj);
     obj_create_sprite_10(&obj->base, 0, sprite, 1, 0, 2);
     obj_create_sprite_14(&obj->base, 0, 0x1000, 0, 0, 3);
     obj_set_table_and_init(&obj->base, table);
-    obj_set_frame_table(&obj->base, (void *)gFrameRecordOffsets);
-    obj_refresh_flags((u8 *)obj, 0);
+    obj_set_frame_table(&obj->base, gFrameRecordOffsets);
+    obj_refresh_flags(obj, 0);
     return obj;
 }
 
 // path_init, inlined: copies the path routines to RAM and clears the points.
-static inline struct GridObj *rope_path_init(struct GridObj *obj, u32 a1, u32 a2, u32 a3)
+static inline struct Rope *rope_path_init(struct Rope *obj, u32 gravity, u32 damping, u32 segmentLength)
 {
     u32 size = (u32)fill_rect_4bpp_clip - (u32)path_step_main;
     void *p;
@@ -1475,19 +1339,19 @@ static inline struct GridObj *rope_path_init(struct GridObj *obj, u32 a1, u32 a2
     s32 i;
 
     p = heap_alloc_raw(0, size + 3, gHeapTagRaw);
-    obj->path230 = p;
+    obj->codeBlock = p;
     code = ((u32)p + 3) & ~3;
     cpu_set(path_step_main, (void *)code, ((size / 4) & 0x1FFFFF) | 0x4000000);
-    obj->path234 = (void *)code;
-    for (i = 0; i < 15; i++)
+    obj->code = (void *)code;
+    for (i = 0; i < ROPE_POINTS; i++)
     {
-        triple_set((struct Triple *)((u8 *)obj + i * 12), 0, 0, 0);
-        triple_set((struct Triple *)((u8 *)obj + 0xB4 + i * 12), 0, 0, 0);
-        triple_set((struct Triple *)((u8 *)obj + 0x168 + i * 12), 0, 0, 0);
+        triple_set(&obj->points[i], 0, 0, 0);
+        triple_set(&obj->velocities[i], 0, 0, 0);
+        triple_set(&obj->prevPoints[i], 0, 0, 0);
     }
-    obj->unk21C = a1;
-    obj->unk220 = a2;
-    obj->unk224 = a3;
+    obj->gravity = gravity;
+    obj->damping = damping;
+    obj->segmentLength = segmentLength;
     return obj;
 }
 
@@ -1521,13 +1385,13 @@ extern const u8 gObjScript08215318[];
 extern const u8 gObjScript08215346[];
 extern const u8 gObjScript08215352[];
 
-struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *tag)
+struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const void *tag)
 {
     s32 i;
     s32 bx;
     s32 bz;
     u32 slots;
-    struct GridObj *task;
+    struct RopeDrawTask *drawTask;
     vu16 *reg;
     s32 ax;
     s32 az;
@@ -1535,16 +1399,16 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     s32 level;
 
     task_insert(&obj->task, prio, tag);
-    obj->task.vtable = (const struct RopeJumpClass *)gClassEaf8;
-    timer_init_default((struct Timer *)(&obj->wait));
-    timer_set((struct Timer *)(&obj->wait), 0x20);
+    obj->task.vtable = gClassEaf8;
+    timer_init_default(&obj->wait);
+    timer_set(&obj->wait, 0x20);
     anim_task_start(heap_alloc2(0x24, 0, gAnimData, 0), 8, gAnimData, 0, 0x20);
-    obj->unk54 = 0;
-    obj->state = 0;
+    obj->phase = 0;
+    obj->step = 0;
     write_var(0x1CD8, 0);
     game_var_write(0x11, 0);
-    obj->unk5C = read_var(0x1CDE);
-    level = obj->unk5C;
+    obj->openLevels = read_var(0x1CDE);
+    level = obj->openLevels;
     if (level > 1)
     {
         if (level > 5)
@@ -1554,9 +1418,9 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     {
         level = 1;
     }
-    obj->unk5C = level;
-    obj->unk60 = level;
-    obj->unk68 = 0;
+    obj->openLevels = level;
+    obj->level = level;
+    obj->score = 0;
     obj->flags = 0;
     if (!get_flag_bit(0x1F4))
         obj->flags |= 0x20;
@@ -1573,33 +1437,33 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
         vram_load_packed(gUnidentifiedDitherStrip082151f9, gBgPaletteShadow);
     else
         vram_load_packed(gUnidentifiedDitherStrip08215106, gBgPaletteShadow);
-    obj->unk1C = obj_init_empty(heap_alloc2(0x10, 0, gHeapTagList, 0));
+    obj->objs = obj_init_empty(heap_alloc2(0x10, 0, gHeapTagList, 0));
     {
-        void *window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindow, 0), 1, 2, 0x17, 0xD);
-        u16 winPrio;
+        u16 soundId;
+        struct DialogWindow *window =
+            window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindow, 0), 1, 2, 0x17, 0xD);
 
-        obj->win48 = window;
-        winPrio = 0x6E;
-        // the window's sound id is cleared, then set
-        *(u16 *)((u8 *)window + 0xA2) = 0;
-        *(u16 *)(window + 0xA2) = winPrio;
+        obj->window = window;
+        soundId = 0x6E;
+        window->soundId = 0;
+        window->soundId = soundId;
     }
-    obj->unk44 = tilemap_obj_init(heap_alloc2(0x38, 0, gHeapTagTilemap, 0), 2, 3, 0x1D, 0xE, 0, (u8)0);
-    tilemap_write_entry(obj->unk44, 1, 4, 4, 4);
-    tilemap_write_entry(obj->unk44, 2, 0x10, 6, 0);
-    tilemap_write_entry(obj->unk44, 3, 0x1F, 0x1A, 0);
-    tilemap_write_entry(obj->unk44, 4, 0, 0, 0x1F);
-    task = heap_alloc2(0x24, 0, gTaskData2, 0);
-    task_insert((struct Task *)task, 8, gTaskData2);
-    task->base.unk18 = (s32)gClassEb10;
-    task->base.unk20 = 0;
-    task->base.unk1C = 0;
-    obj->unk4C = task;
-    task->base.unk14 = obj;
-    obj->unk38 = create_obj_group_5005(heap_alloc2(0x10, 0, gHeapTagGroup5005, 0));
-    obj->unk3C = obj_clear(heap_alloc2(0x30, 0, gHeapTagCam, 0), 8);
-    obj_set_pos(obj->unk3C, 0x800, 0x2000);
-    obj_tween_step(obj->unk3C);
+    obj->canvas = tilemap_obj_init(heap_alloc2(0x38, 0, gHeapTagTilemap, 0), 2, 3, 0x1D, 0xE, 0, (u8)0);
+    tilemap_write_entry(obj->canvas, 1, 4, 4, 4);
+    tilemap_write_entry(obj->canvas, 2, 0x10, 6, 0);
+    tilemap_write_entry(obj->canvas, 3, 0x1F, 0x1A, 0);
+    tilemap_write_entry(obj->canvas, 4, 0, 0, 0x1F);
+    drawTask = heap_alloc2(0x24, 0, gTaskData2, 0);
+    task_insert(&drawTask->task, 8, gTaskData2);
+    drawTask->task.vtable = gClassEb10;
+    drawTask->scrollY = 0;
+    drawTask->scrollX = 0;
+    obj->drawTask = drawTask;
+    drawTask->task.parent = &obj->task;
+    obj->banner = create_obj_group_5005(heap_alloc2(0x10, 0, gHeapTagGroup5005, 0));
+    obj->view = obj_clear(heap_alloc2(0x30, 0, gHeapTagCam, 0), 8);
+    obj_set_pos(obj->view, 0x800, 0x2000);
+    obj_tween_step(obj->view);
     reg = &gBg3CntShadow;
     *reg = 0xE03;
     reg -= 7;
@@ -1627,82 +1491,77 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     lookup_or_alloc_13b4(4, 0x5001, -1, 1);
     lookup_or_alloc_14b8(4, 0x5001, -1, 1);
     find_or_alloc_obj_slots(4, 0x5001, 0, 0, 0, &slots, -1);
-    obj->sub30 =
-        (struct Phase4Sub *)obj_create_four_children(heap_alloc2(0x14, 0, gHeapTagFour, 0), obj->unk1C);
-    obj->unk34 = create_obj_group_5001(heap_alloc2(0x1C, 0, gHeapTagGroup5001, 0));
+    obj->children = obj_create_four_children(heap_alloc2(0x14, 0, gHeapTagFour, 0), obj->objs);
+    obj->missMarks = create_obj_group_5001(heap_alloc2(0x1C, 0, gHeapTagGroup5001, 0));
     if (obj->flags & 0x20)
     {
         {
-            void *list1 = obj->unk1C;
-            list_insert(list1, &(obj->unk28 = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildA, 0),
-                                                               gObjScript08215644))
+            struct MiniObjList *list1 = obj->objs;
+            list_insert(list1, obj->turners[0] = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildA, 0),
+                                                                  gObjScript08215644));
+        }
+        {
+            struct MiniObjList *list2 = obj->objs;
+            list_insert(list2, obj->turners[1] = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildB, 0),
+                                                                  gObjScript08215652));
+        }
+        {
+            struct MiniObjList *list3 = obj->objs;
+            list_insert(list3, &(obj->brothers[0] = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildC, 0),
+                                                                      0x1001, gObjScript0821532a))
                                     ->base);
         }
         {
-            void *list2 = obj->unk1C;
-            list_insert(list2, &(obj->unk2C = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildB, 0),
-                                                               gObjScript08215652))
+            struct MiniObjList *list4 = obj->objs;
+            list_insert(list4, &(obj->brothers[1] = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildD, 0),
+                                                                      0x1002, gObjScript08215338))
                                     ->base);
         }
-        {
-            void *list3 = obj->unk1C;
-            list_insert(list3, &(obj->unk20 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildC, 0),
-                                                                0x1001, gObjScript0821532a))
-                                    ->base);
-        }
-        {
-            void *list4 = obj->unk1C;
-            list_insert(list4, &(obj->unk24 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildD, 0),
-                                                                0x1002, gObjScript08215338))
-                                    ->base);
-        }
-        obj_set_child_tables(obj, (void *)gObjScript0821535e, (void *)gObjScript0821536a);
+        obj_set_child_tables(obj, gObjScript0821535e, gObjScript0821536a);
     }
     else
     {
         {
-            void *list1 = obj->unk1C;
-            list_insert(list1, &(obj->unk28 = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildA, 0),
-                                                               gObjScript08215660))
+            struct MiniObjList *list1 = obj->objs;
+            list_insert(list1, obj->turners[0] = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildA, 0),
+                                                                  gObjScript08215660));
+        }
+        {
+            struct MiniObjList *list2 = obj->objs;
+            list_insert(list2, obj->turners[1] = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildB, 0),
+                                                                  gObjScript0821566e));
+        }
+        {
+            struct MiniObjList *list3 = obj->objs;
+            list_insert(list3, &(obj->brothers[0] = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildC, 0),
+                                                                      0x1001, gObjScript08215306))
                                     ->base);
         }
         {
-            void *list2 = obj->unk1C;
-            list_insert(list2, &(obj->unk2C = rope_turner_init(heap_alloc2(0x6C, 0, gHeapTagChildB, 0),
-                                                               gObjScript0821566e))
+            struct MiniObjList *list4 = obj->objs;
+            list_insert(list4, &(obj->brothers[1] = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildD, 0),
+                                                                      0x1002, gObjScript08215318))
                                     ->base);
         }
-        {
-            void *list3 = obj->unk1C;
-            list_insert(list3, &(obj->unk20 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildC, 0),
-                                                                0x1001, gObjScript08215306))
-                                    ->base);
-        }
-        {
-            void *list4 = obj->unk1C;
-            list_insert(list4, &(obj->unk24 = rope_brother_init(heap_alloc2(0x70, 0, gHeapTagChildD, 0),
-                                                                0x1002, gObjScript08215318))
-                                    ->base);
-        }
-        obj_set_child_tables(obj, (void *)gObjScript08215346, (void *)gObjScript08215352);
+        obj_set_child_tables(obj, gObjScript08215346, gObjScript08215352);
     }
     p = (s32 *)rope_path_init(heap_alloc2(0x238, 0, gHeapTagPath, 0), 0x20, 0xE8, 0x600);
-    obj->path40 = (struct GridObj *)p;
-    ax = obj->unk28->base.unk18;
-    az = obj->unk28->base.unk20;
-    bx = obj->unk2C->base.unk18;
-    bz = obj->unk2C->base.unk20;
+    obj->rope = (struct Rope *)p;
+    ax = obj->turners[0]->pos.x;
+    az = obj->turners[0]->pos.z;
+    bx = obj->turners[1]->pos.x;
+    bz = obj->turners[1]->pos.z;
     i = 0;
     {
         s32 *pts;
-        void *list;
-        void *cam;
-        struct GridObj *a;
+        struct MiniObjList *list;
+        struct Scroller *cam;
+        struct MiniObj *a;
 
-        cam = obj->unk3C;
-        list = obj->unk1C;
+        cam = obj->view;
+        list = obj->objs;
         pts = p;
-        a = obj->unk28;
+        a = obj->turners[0];
         for (; i < 15; i++)
         {
             s32 *py;
@@ -1710,14 +1569,14 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
             s32 off;
 
             p[i * 3] = (bx - ax) * i / 14 + ax;
-            y = a->base.unk1C + a->base.unk3C;
+            y = a->pos.y + a->jumpY;
             // the y word of point i: +4, then the point's byte offset
             py = pts + 1;
             off = i * 12;
             *(s32 *)((u8 *)py + off) = y - 0x800;
             p[i * 3 + 2] = (bz - az) * i / 14 + az;
         }
-        obj_list_update_pos(list, 0, *(u32 *)(cam + 0x1C));
+        obj_list_update_pos(list, 0, cam->pixelY);
     }
     *(u16 *)gBgPaletteShadow = 0;
     reg = &gSys.objPalDirty;
@@ -1728,51 +1587,42 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
 /* Destructor of the jump-rope minigame: saves the levels cleared to var 0x1CDE (and sets tween
  * flag 0x1F4 after more than one), destroys and frees every child object, the windows and the
  * timer, then removes the task (flags bit 0: free it too). */
-void obj_end_sequence(struct Phase4Obj *obj, u32 flags)
+void obj_end_sequence(struct RopeJump *obj, u32 flags)
 {
-    struct GridObj *path;
-    u8 *child;
-    struct VtSlot *slot;
+    struct Rope *path;
+    struct FourChildObj *children;
+    struct RopeDrawTask *drawTask;
+    struct MiniObjList *objs;
 
-    obj->task.vtable = (const struct RopeJumpClass *)gClassEaf8;
-    write_var(0x1CDE, obj->unk5C);
-    if (obj->unk5C > 1)
+    obj->task.vtable = gClassEaf8;
+    write_var(0x1CDE, obj->openLevels);
+    if (obj->openLevels > 1)
         tween_groups_set_flag_bit(0x1F4, 1);
-    path = obj->path40;
+    path = obj->rope;
     if (path != NULL)
     {
-        heap_free(path->path230);
+        heap_free(path->codeBlock);
         heap_free_b(path);
     }
-    if (obj->unk34 != NULL)
-        obj_run_triples_free(obj->unk34, 3);
-    child = (u8 *)obj->sub30;
-    if (child != NULL)
-    {
-        /* the child's class at +0x10, its destructor slot at +8 */
-        slot = (struct VtSlot *)(*(u8 **)(child + 0x10) + 8);
-        slot->fn(child + slot->offset, 3);
-    }
-    if (obj->unk3C != NULL)
-        free_if_bit0(obj->unk3C, 3);
-    if (obj->unk38 != NULL)
-        obj_run_children3_free(obj->unk38, 3);
-    child = obj->unk4C;
-    if (child != NULL)
-    {
-        slot = (struct VtSlot *)(*(u8 **)(child + 0x18) + 0x10);
-        slot->fn(child + slot->offset, 3);
-    }
-    if (obj->unk44 != NULL)
-        obj_free_pair_bufs(obj->unk44, 3);
-    if (obj->win48 != NULL)
-        window_destroy(obj->win48, 3);
-    child = obj->unk1C;
-    if (child != NULL)
-    {
-        slot = (struct VtSlot *)(*(u8 **)(child + 0xC) + 8);
-        slot->fn(child + slot->offset, 3);
-    }
+    if (obj->missMarks != NULL)
+        obj_run_triples_free(obj->missMarks, 3);
+    children = obj->children;
+    if (children != NULL)
+        MINI_OBJ_DELETE(children);
+    if (obj->view != NULL)
+        free_if_bit0(obj->view, 3);
+    if (obj->banner != NULL)
+        obj_run_children3_free(obj->banner, 3);
+    drawTask = obj->drawTask;
+    if (drawTask != NULL)
+        task_delete(&drawTask->task);
+    if (obj->canvas != NULL)
+        obj_free_pair_bufs(obj->canvas, 3);
+    if (obj->window != NULL)
+        window_destroy(obj->window, 3);
+    objs = obj->objs;
+    if (objs != NULL)
+        MINI_OBJ_DELETE(objs);
     obj_run_callbacks();
     set_flags_2_3(obj->task.parent);
     free_if_bit0_b(&obj->wait, 2);
@@ -1781,7 +1631,7 @@ void obj_end_sequence(struct Phase4Obj *obj, u32 flags)
 
 // The jump-rope minigame, one frame: runs the current phase (ROPE_JUMP_PHASE_*), then keeps
 // turner B's sprite word 0x14 at twice turner A's and moves the scroll tween's shadow.
-void obj_state_machine(struct Phase4Obj *obj)
+void obj_state_machine(struct RopeJump *obj)
 {
     u32 phase;
     u32 palMaskOffset;
@@ -1789,22 +1639,22 @@ void obj_state_machine(struct Phase4Obj *obj)
     vu16 *blend;
 
     palMaskOffset = 0x884; // gSys: mask of the palettes to reload
-    phase = obj->unk54;
+    phase = obj->phase;
     switch (phase)
     {
     case ROPE_JUMP_PHASE_START:
         gSys.palMask = -1;
         set_slot_target(0, 4, -1); // song 4 on player slot 0
-        obj->unk54 = ROPE_JUMP_PHASE_FADE_IN;
+        obj->phase = ROPE_JUMP_PHASE_FADE_IN;
         break;
     case ROPE_JUMP_PHASE_FADE_IN:
-        if (timer_tick((struct Timer *)(&obj->wait)) != 0)
-            obj->unk54 = ROPE_JUMP_PHASE_MENU;
+        if (timer_tick(&obj->wait) != 0)
+            obj->phase = ROPE_JUMP_PHASE_MENU;
         else
-            obj_copy_end_points((struct GridObj *)obj);
+            obj_copy_end_points(obj);
         break;
     case ROPE_JUMP_PHASE_MENU:
-        obj_panel_sequence((u8 *)obj);
+        obj_panel_sequence(obj);
         break;
     case ROPE_JUMP_PHASE_TUTORIAL:
         obj_key_state_update(obj);
@@ -1813,11 +1663,11 @@ void obj_state_machine(struct Phase4Obj *obj)
         obj_phase4_step(obj);
         break;
     case ROPE_JUMP_PHASE_PAUSED:
-        obj_set_mode_if_flag8((struct GridObj *)obj);
+        obj_set_mode_if_flag8(obj);
         break;
     case ROPE_JUMP_PHASE_FADE_OUT:
-        if (timer_tick((struct Timer *)(&obj->wait)) != 0)
-            obj->unk54 = ROPE_JUMP_PHASE_EXIT;
+        if (timer_tick(&obj->wait) != 0)
+            obj->phase = ROPE_JUMP_PHASE_EXIT;
         break;
     case ROPE_JUMP_PHASE_EXIT:
         palette_fill(0);
@@ -1832,9 +1682,9 @@ void obj_state_machine(struct Phase4Obj *obj)
     default:
         break;
     }
-    spriteB = obj->unk2C->base.sprite;
-    spriteB->palMask = obj->unk28->base.sprite->palMask << 1;
-    obj_copy_pos_to_shadow(obj->unk3C);
+    spriteB = obj->turners[1]->sprite;
+    spriteB->palMask = obj->turners[0]->sprite->palMask << 1;
+    obj_copy_pos_to_shadow(obj->view);
 }
 
 extern const u8 gObjScript08215556[];
@@ -1842,30 +1692,30 @@ extern const u8 gObjScript08215556[];
 // The current language's text of the LangText at gText + off.
 #define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
 
-extern const u8 gClassEb58[];
+extern const struct MiniObjClass gClassEb58[];
 
 // Like init_vt_08cdeb58: a class-Eb58 sprite object at (x, y, z).
-static inline struct GridObj *panel_sprite_init(struct GridObj *obj, u32 arg, u32 x, s32 y, u32 z)
+static inline struct MiniObj *panel_sprite_init(struct MiniObj *obj, u32 arg, u32 x, s32 y, u32 z)
 {
-    obj_init_big((struct BigObj *)obj, 2);
-    obj->base.unkC = gClassEb58;
-    obj_create_sprite_10(&obj->base, 2, 0x8004, 0, arg, 1);
-    obj->base.sprite->flags.bits.mode = 1;
-    obj_set_fields_18(&obj->base, x, y, z);
-    obj_init_class_38fa(&obj->base, 0x1E);
+    obj_init_big(obj, 2);
+    obj->vtable = gClassEb58;
+    obj_create_sprite_10(obj, 2, 0x8004, 0, arg, 1);
+    obj->sprite->flags.bits.mode = 1;
+    obj_set_fields_18(obj, x, y, z);
+    obj_init_class_38fa(obj, 0x1E);
     return obj;
 }
 
-static inline void phase4_set_tables_20_24(struct Phase4Obj *obj, const void *table_a, const void *table_b)
+static inline void phase4_set_tables_20_24(struct RopeJump *obj, const void *table_a, const void *table_b)
 {
-    obj_set_table_fields(&obj->unk20->base, (void *)table_a);
-    obj_set_table_fields(&obj->unk24->base, (void *)table_b);
+    obj_set_table_fields(&obj->brothers[0]->base, table_a);
+    obj_set_table_fields(&obj->brothers[1]->base, table_b);
 }
 
-static inline void phase4_set_tables_28_2c(struct Phase4Obj *obj, const void *table_a, const void *table_b)
+static inline void phase4_set_tables_28_2c(struct RopeJump *obj, const void *table_a, const void *table_b)
 {
-    obj_set_table_fields(&obj->unk28->base, (void *)table_a);
-    obj_set_table_fields(&obj->unk2C->base, (void *)table_b);
+    obj_set_table_fields(obj->turners[0], table_a);
+    obj_set_table_fields(obj->turners[1], table_b);
 }
 
 // The mean x (rope + 0) or z (rope + 8) of the rope's 15 points (avg_fields_sdiv15_b/_a).
@@ -1892,81 +1742,83 @@ static inline s32 rope_mean_z(void *rope)
 }
 
 // path_step_loop_call on the minigame's rope: nonzero if it comes within `dist` of the point.
-static inline u32 obj_rope_touches(struct Phase4Obj *obj, u32 x, u32 y, u32 z, u32 dist)
+static inline u32 obj_rope_touches(struct RopeJump *obj, u32 x, u32 y, u32 z, u32 dist)
 {
-    struct GridObj *rope = obj->path40;
+    struct Rope *rope = obj->rope;
     u32 args[3];
     u32 r;
 
     args[0] = x;
     args[1] = y;
     args[2] = z;
-    r = ((u32 (*)(void *, u32 *, u32))(*(u32 *)((u8 *)rope + 0x234) +
-                                       ((u32)path_step_loop - (u32)path_step_main)))(rope, args, dist * dist);
+    r = ((u32 (*)(void *, u32 *, u32))(rope->code + (path_step_loop - path_step_main)))(rope, args,
+                                                                                        dist * dist);
     return (-r | r) >> 31;
 }
 
 // obj_step_remove_when_done
-static inline void rope_child_step(struct GridObj *obj, void *list)
+static inline void rope_child_step(struct MiniObj *obj, struct MiniObjList *list)
 {
-    obj_script_step(&obj->base);
-    if (obj->base.sprite->flags.byte & 0x10)
+    obj_script_step(obj);
+    if (obj->sprite->flags.byte & 0x10)
     {
-        if (obj_is_done(&obj->base))
-            obj_list_remove_call(list, &obj->base);
+        if (obj_is_done(obj))
+            obj_list_remove_call(list, obj);
     }
 }
 
 // One frame of the jump-rope minigame: the rope's ends follow the two turners, the two brothers (Mario
 // with A, Luigi with B) are checked against the rope, and the other child objects on the list step.
-void obj_update_grid_children(struct Phase4Obj *obj)
+void obj_update_grid_children(struct RopeJump *obj)
 {
     s32 mean_x;
     s32 mean_z;
-    struct GridObj *child;
-    struct GridObj **turners;
-    struct GridObj **brothers;
+    struct MiniObj **turners;
+    struct RopeBrother **brothers;
     s32 brother;
     s32 turner;
-    struct GridObj *next;
+    struct MiniObj *node;
+    struct MiniObj *next;
 
-    mean_x = rope_mean_x(obj->path40);
-    mean_z = rope_mean_z(obj->path40);
-    obj_tween_step(obj->unk3C);
+    mean_x = rope_mean_x(obj->rope);
+    mean_z = rope_mean_z(obj->rope);
+    obj_tween_step(obj->view);
 
-    turners = &obj->unk28;
+    turners = obj->turners;
     for (turner = 0; turner < 2; turner++)
     {
-        child = *turners++;
-        obj_copy_mode_fields(&child->base);
+        struct MiniObj *child = *turners++;
+
+        obj_copy_mode_fields(child);
         if (obj->flags & ROPE_JUMP_FACE_ROPE)
-            obj_set_dir_to_point((u32)obj, child, mean_x, mean_z);
-        obj_script_step(&child->base);
+            obj_set_dir_to_point(obj, child, mean_x, mean_z);
+        obj_script_step(child);
         obj_update_anim_state(child);
     }
 
-    obj_copy_end_points((struct GridObj *)obj);
+    obj_copy_end_points(obj);
 
-    brothers = &obj->unk20;
+    brothers = obj->brothers;
     for (brother = 0; brother < 2; brother++)
     {
-        child = brothers[brother];
+        struct RopeBrother *child = brothers[brother];
+
         obj_copy_mode_fields(&child->base);
         if (obj->flags & ROPE_JUMP_FACE_ROPE)
-            obj_set_dir_to_point((u32)obj, child, mean_x, mean_z);
+            obj_set_dir_to_point(obj, &child->base, mean_x, mean_z);
         if (!(obj->flags & ROPE_JUMP_NO_HITS) &&
-            obj_rope_touches(obj, child->base.unk18, child->base.unk1C + child->base.unk3C, child->base.unk20,
+            obj_rope_touches(obj, child->base.pos.x, child->base.pos.y + child->base.jumpY, child->base.pos.z,
                              0x800) &&
-            child->flags == 0)
+            child->hitTime == 0)
         {
             set_slot_value(0x50, -1);
-            child->flags = 90;
-            child->counter++;
+            child->hitTime = 90;
+            child->misses++;
             if (!(obj->flags & ROPE_JUMP_NO_MISS_MARKS))
-                obj_set_child_class_3a04(obj->unk34, brother, child->counter);
+                obj_set_child_class_3a04(obj->missMarks, brother, child->misses);
         }
-        if (child->flags != 0)
-            child->flags--;
+        if (child->hitTime != 0)
+            child->hitTime--;
         if (obj->flags & ROPE_JUMP_JUMP_INPUT)
         {
             struct KeyRecord *keys = &gSys.keys[0];
@@ -1974,32 +1826,32 @@ void obj_update_grid_children(struct Phase4Obj *obj)
             if (((keys->pressed & A_BUTTON) && brother == 0) || ((keys->pressed & B_BUTTON) && brother == 1))
             {
                 if (obj_is_done(&child->base))
-                    obj_set_table_fields(&child->base, (void *)gObjScript08215556);
+                    obj_set_table_fields(&child->base, gObjScript08215556);
             }
         }
         obj_script_step(&child->base);
-        obj_refresh_flags((u8 *)child, ((struct AvgSample *)obj->path40)[7].pad[0]);
+        obj_refresh_flags(child, obj->rope->points[7].y);
     }
 
-    for (child = *(struct GridObj **)obj->unk1C; child != NULL; child = next)
+    for (node = obj->objs->head; node != NULL; node = next)
     {
-        next = (struct GridObj *)child->base.unk8;
-        switch ((s32)child->base.unk0)
+        next = node->next;
+        switch ((s32)node->kind)
         {
         case 3:
         case 4:
         case 5:
         case 6:
-            obj_script_step(&child->base);
+            obj_script_step(node);
             break;
         case 2:
-            rope_child_step(child, obj->unk1C);
+            rope_child_step(node, obj->objs);
             break;
         }
     }
-    obj_refresh_triples(obj->unk34);
-    obj_wait_children_done(obj->unk38);
-    obj_list_update_pos(obj->unk1C, 0, *(u32 *)((u8 *)obj->unk3C + 0x1C));
+    obj_refresh_triples(obj->missMarks);
+    obj_wait_children_done(obj->banner);
+    obj_list_update_pos(obj->objs, 0, obj->view->pixelY);
 }
 
 extern const u8 gHeapTagPanelSprite[];
@@ -2024,9 +1876,8 @@ extern const u8 gObjScript08215526[];
 /* Panel text sequence: each state draws one line of the panel text at its position (A or B side),
    starts the tweens and sprite fades for that line, and waits for them before the next state.
    Case 0 spawns the two panel sprites when the flag asks for them. */
-void obj_panel_sequence(u8 *p)
+void obj_panel_sequence(struct RopeJump *obj)
 {
-    struct Phase4Obj *obj = (struct Phase4Obj *)p;
     s32 textA[2];
     u32 flagA;
     s32 textB[2];
@@ -2035,175 +1886,175 @@ void obj_panel_sequence(u8 *p)
     obj_update_grid_children(obj);
     if (obj->flags & 0x20)
     {
-        textA[0] = obj->unk28->base.sprite->x + 0x10;
+        textA[0] = obj->turners[0]->sprite->x + 0x10;
         flagA = 0x10;
     }
     else
     {
-        textA[0] = obj->unk28->base.sprite->x - 0x10;
+        textA[0] = obj->turners[0]->sprite->x - 0x10;
         flagA = 0x110;
     }
-    textA[1] = obj->unk28->base.sprite->y - 0x18;
-    textB[0] = obj->unk2C->base.sprite->x;
-    textB[1] = obj->unk2C->base.sprite->y - 0x20;
+    textA[1] = obj->turners[0]->sprite->y - 0x18;
+    textB[0] = obj->turners[1]->sprite->x;
+    textB[1] = obj->turners[1]->sprite->y - 0x20;
     flagB = 0;
 
-    switch (obj->state)
+    switch (obj->step)
     {
     case 0:
     {
-        s32 busy = obj_flush_anim(obj->win48);
+        s32 busy = obj_flush_anim(obj->window);
 
         if (busy != 0)
             break;
-        if (!obj_is_done(&obj->unk20->base))
+        if (!obj_is_done(&obj->brothers[0]->base))
             break;
         obj->flags &= ~1;
         if (obj->flags & 0x40)
         {
-            void *list;
-            void *list2;
+            struct MiniObjList *list;
+            struct MiniObjList *list2;
 
-            list = obj->unk1C;
-            list_insert(list, &panel_sprite_init(heap_alloc2(0x6C, 1, gHeapTagPanelSprite, 0), busy,
-                                                 obj->unk20->base.unk18, obj->unk20->base.unk1C - 0x2000,
-                                                 obj->unk20->base.unk20)
-                                   ->base);
-            list2 = obj->unk1C;
-            list_insert(list2, &panel_sprite_init(heap_alloc2(0x6C, 1, gHeapTagPanelSprite, 0), busy,
-                                                  obj->unk24->base.unk18, obj->unk24->base.unk1C - 0x2000,
-                                                  obj->unk24->base.unk20)
-                                    ->base);
-            obj_init_class_38fa(&obj->unk20->base, 0x3C);
-            obj->state = 8;
+            list = obj->objs;
+            list_insert(list,
+                        panel_sprite_init(heap_alloc2(0x6C, 1, gHeapTagPanelSprite, 0), busy,
+                                          obj->brothers[0]->base.pos.x, obj->brothers[0]->base.pos.y - 0x2000,
+                                          obj->brothers[0]->base.pos.z));
+            list2 = obj->objs;
+            list_insert(list2,
+                        panel_sprite_init(heap_alloc2(0x6C, 1, gHeapTagPanelSprite, 0), busy,
+                                          obj->brothers[1]->base.pos.x, obj->brothers[1]->base.pos.y - 0x2000,
+                                          obj->brothers[1]->base.pos.z));
+            obj_init_class_38fa(&obj->brothers[0]->base, 0x3C);
+            obj->step = 8;
             break;
         }
-        switch (obj->unk5C)
+        switch (obj->openLevels)
         {
         case 1:
-            win_draw_text(obj->win48, LANG_TEXT(0x11C8B0), textB[0], textB[1], flagB);
+            win_draw_text(obj->window, LANG_TEXT(0x11C8B0), textB[0], textB[1], flagB);
             if (obj->flags & 0x80)
             {
                 obj->flags &= ~0x80;
-                ((s32 *)obj->win48)[0x68 / 4] = ((s32 *)obj->win48)[0x6C / 4] = 2;
+                obj->window->choice = obj->window->startChoice = 2;
             }
-            obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-            obj->state = 0xC;
+            obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+            obj->step = 0xC;
             break;
         case 2:
-            win_draw_text(obj->win48, LANG_TEXT(0x11C8C4), textB[0], textB[1], flagB);
-            obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-            obj->state = 0xC;
+            win_draw_text(obj->window, LANG_TEXT(0x11C8C4), textB[0], textB[1], flagB);
+            obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+            obj->step = 0xC;
             break;
         case 3:
-            win_draw_text(obj->win48, LANG_TEXT(0x11C8D8), textB[0], textB[1], flagB);
-            obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-            obj->state = 0xC;
+            win_draw_text(obj->window, LANG_TEXT(0x11C8D8), textB[0], textB[1], flagB);
+            obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+            obj->step = 0xC;
             break;
         case 4:
-            win_draw_text(obj->win48, LANG_TEXT(0x11C8EC), textB[0], textB[1], flagB);
-            obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-            obj->state = 0xC;
+            win_draw_text(obj->window, LANG_TEXT(0x11C8EC), textB[0], textB[1], flagB);
+            obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+            obj->step = 0xC;
             break;
         case 5:
-            win_draw_text(obj->win48, LANG_TEXT(0x11C900), textB[0], textB[1], flagB);
-            obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-            obj->state = 0xE;
+            win_draw_text(obj->window, LANG_TEXT(0x11C900), textB[0], textB[1], flagB);
+            obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+            obj->step = 0xE;
             break;
         default:
-            obj->state = 5;
+            obj->step = 5;
             break;
         }
         break;
     }
     case 8:
-        if (!obj_is_done(&obj->unk20->base))
+        if (!obj_is_done(&obj->brothers[0]->base))
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C040), textB[0], textB[1], flagB);
-        obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-        obj->state = 9;
+        win_draw_text(obj->window, LANG_TEXT(0x11C040), textB[0], textB[1], flagB);
+        obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+        obj->step = 9;
         break;
     case 9:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C054), textA[0], textA[1], flagA);
-        obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
-        obj->state = 10;
+        win_draw_text(obj->window, LANG_TEXT(0x11C054), textA[0], textA[1], flagA);
+        obj_set_table_fields(obj->turners[0], gObjScript0821567c);
+        obj->step = 10;
         break;
     case 10:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C07C), textB[0], textB[1], flagB);
-        obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-        obj_init_class_38fa(&obj->unk20->base, 0x3C);
-        obj_init_class_38fa(&obj->unk24->base, 0x3C);
-        obj_set_table_44(&obj->unk20->base, (void *)gObjScript08215562);
-        obj_set_table_44(&obj->unk24->base, (void *)gObjScript08215588);
-        obj->state = 0xB;
+        win_draw_text(obj->window, LANG_TEXT(0x11C07C), textB[0], textB[1], flagB);
+        obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+        obj_init_class_38fa(&obj->brothers[0]->base, 0x3C);
+        obj_init_class_38fa(&obj->brothers[1]->base, 0x3C);
+        obj_set_table_44(&obj->brothers[0]->base, gObjScript08215562);
+        obj_set_table_44(&obj->brothers[1]->base, gObjScript08215588);
+        obj->step = 0xB;
         break;
     case 0xB:
     {
-        s32 busy = obj_flush_anim(obj->win48);
+        s32 busy = obj_flush_anim(obj->window);
 
         if (busy != 0)
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C090), textA[0], textA[1], flagA);
-        obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
+        win_draw_text(obj->window, LANG_TEXT(0x11C090), textA[0], textA[1], flagA);
+        obj_set_table_fields(obj->turners[0], gObjScript0821567c);
         obj->flags &= ~0x40;
-        obj->state = busy;
+        obj->step = busy;
         break;
     }
     case 0xC:
     {
-        s32 answer = obj_flush_anim(obj->win48);
+        s32 answer = obj_flush_anim(obj->window);
 
         switch (answer)
         {
         case 1:
-            obj_release_and_flush(obj->win48, 0);
+            obj_release_and_flush(obj->window, 0);
             phase4_set_tables_20_24(obj, gObjScript08215562, gObjScript08215588);
-            obj->state = answer;
+            obj->step = answer;
             break;
         case 2:
         case 999:
-            obj_release_and_flush(obj->win48, 0);
+            obj_release_and_flush(obj->window, 0);
             phase4_set_tables_20_24(obj, gObjScript082155ae, gObjScript082155d0);
-            obj->state = 5;
+            obj->step = 5;
             break;
         case 3:
-            obj_release_and_flush(obj->win48, 0);
+            obj_release_and_flush(obj->window, 0);
             phase4_set_tables_20_24(obj, gObjScript082155f2, gObjScript08215618);
             obj->flags |= 2;
-            obj->state = 2;
+            obj->step = 2;
             break;
         }
         break;
     }
     case 2:
-        if (!obj_is_done(&obj->unk20->base))
+        if (!obj_is_done(&obj->brothers[0]->base))
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C0A4), textA[0], textA[1], flagA);
-        obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
-        obj->state = 3;
+        win_draw_text(obj->window, LANG_TEXT(0x11C0A4), textA[0], textA[1], flagA);
+        obj_set_table_fields(obj->turners[0], gObjScript0821567c);
+        obj->step = 3;
         break;
     case 3:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C0B8), textB[0], textB[1], flagB);
-        obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-        obj->state = 4;
+        win_draw_text(obj->window, LANG_TEXT(0x11C0B8), textB[0], textB[1], flagB);
+        obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+        obj->step = 4;
         break;
     case 4:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C0CC), textA[0], textA[1], flagA);
-        obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
-        obj->state = 1;
+        win_draw_text(obj->window, LANG_TEXT(0x11C0CC), textA[0], textA[1], flagA);
+        obj_set_table_fields(obj->turners[0], gObjScript0821567c);
+        obj->step = 1;
         break;
     case 1:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        if (!obj_is_done(&obj->unk20->base))
+        if (!obj_is_done(&obj->brothers[0]->base))
             break;
         if (obj->flags & 0x20)
         {
@@ -2215,66 +2066,66 @@ void obj_panel_sequence(u8 *p)
             phase4_set_tables_20_24(obj, gObjScript08215376, gObjScript082153bc);
             phase4_set_tables_28_2c(obj, gObjScript08215682, gObjScript082156aa);
         }
-        obj_start_tween_len(obj->unk3C, 0x800, 0x3400);
+        obj_start_tween_len(obj->view, 0x800, 0x3400);
         obj->flags |= 1;
-        obj_release_and_flush(obj->win48, 0);
+        obj_release_and_flush(obj->window, 0);
         if (obj->flags & 2)
-            obj->unk54 = 3;
+            obj->phase = 3;
         else
-            obj->unk54 = 4;
-        obj->state = 0;
+            obj->phase = 4;
+        obj->step = 0;
         break;
     case 5:
-        if (!obj_is_done(&obj->unk20->base))
+        if (!obj_is_done(&obj->brothers[0]->base))
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C1E4), textA[0], textA[1], flagA);
-        obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
-        obj->state = 6;
+        win_draw_text(obj->window, LANG_TEXT(0x11C1E4), textA[0], textA[1], flagA);
+        obj_set_table_fields(obj->turners[0], gObjScript0821567c);
+        obj->step = 6;
         break;
     case 6:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        obj_release_and_flush(obj->win48, 0);
+        obj_release_and_flush(obj->window, 0);
         if (obj->flags & 0x20)
             phase4_set_tables_20_24(obj, gObjScript08215536, gObjScript08215546);
         else
             phase4_set_tables_20_24(obj, gObjScript08215516, gObjScript08215526);
-        obj->state = 7;
+        obj->step = 7;
         break;
     case 7:
-        if (obj_is_done(&obj->unk20->base))
+        if (obj_is_done(&obj->brothers[0]->base))
         {
-            timer_set((struct Timer *)(&obj->wait), 0x20);
+            timer_set(&obj->wait, 0x20);
             anim_task_start(heap_alloc2(0x24, 0, gAnimData, 0), 8, gAnimData, 1, 0x20);
-            obj->unk54 = 6;
+            obj->phase = 6;
         }
         break;
     case 0xE:
-        switch (obj->unk60 = obj_flush_anim(obj->win48))
+        switch (obj->level = obj_flush_anim(obj->window))
         {
         case 1:
         case 2:
         case 3:
         case 4:
-            obj_release_and_flush(obj->win48, 0);
+            obj_release_and_flush(obj->window, 0);
             phase4_set_tables_20_24(obj, gObjScript08215562, gObjScript08215588);
-            obj->state = 1;
+            obj->step = 1;
             break;
         case 5:
         case 999:
-            obj->unk60 = 5;
-            obj_release_and_flush(obj->win48, 0);
+            obj->level = 5;
+            obj_release_and_flush(obj->window, 0);
             phase4_set_tables_20_24(obj, gObjScript082155ae, gObjScript082155d0);
-            obj->state = 0xF;
+            obj->step = 0xF;
             break;
         }
         break;
     case 0xF:
-        if (!obj_is_done(&obj->unk20->base))
+        if (!obj_is_done(&obj->brothers[0]->base))
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C914), textB[0], textB[1], flagA);
-        obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-        obj->state = 0xC;
+        win_draw_text(obj->window, LANG_TEXT(0x11C914), textB[0], textB[1], flagA);
+        obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+        obj->step = 0xC;
         break;
     }
     update_obj_list();
@@ -2283,40 +2134,7 @@ void obj_panel_sequence(u8 *p)
 extern const s8 gDirTab[];
 extern const u8 gLoadRecordIds[];
 extern const u8 gObjScript08216806[];
-extern const u32 gPhase4ChildETable[];
-
-struct RopePath
-{
-    struct RopePoint pts[15];
-};
-
-// A group of five objects: two ends (objA, objB) on either side of a middle one (objC),
-// and two followers (objD, objE) that copy the ends' positions.
-struct GridGroup
-{
-    struct GridObj *objA;
-    struct GridObj *objB;
-    struct GroupObj *objC;
-    struct GroupObj *objD;
-    struct GroupObj *objE;
-    s32 centerX;
-    s32 centerY;
-    s32 centerZ;
-    s32 unk20[3];
-    s32 angle;
-    s32 dirZ; // the ends lie at center -/+ 18 * (dirX, -dirZ)
-    s32 dirX;
-    s32 endAX;
-    u8 filler3C[0x40 - 0x3C];
-    s32 endAZ;
-    s32 endBX;
-    u8 filler48[0x4C - 0x48];
-    s32 endBZ;
-    s32 unk50;
-    s32 unk54;
-    s32 unk58;
-    s32 unk5C;
-};
+extern const void *const gPhase4ChildETable[];
 
 // What obj_flush_anim returns once the player has answered the yes/no question.
 #define ANSWER_YES 1
@@ -2334,21 +2152,21 @@ static inline void win_draw_lang_text_pos(void *win, const u32 *table, struct Ve
     win_draw_text(win, (u8 *)table[gSys.lang], pos.x, pos.y, 0);
 }
 
-static inline void child_reset_flags(struct GridObj *obj)
+static inline void child_reset_flags(struct RopeBrother *obj)
 {
-    obj->flags = 0;
-    obj->counter = 0;
+    obj->hitTime = 0;
+    obj->misses = 0;
 }
 
-static inline void phase4_child_setup(struct Phase4Sub *sub, u32 arg)
+static inline void phase4_child_setup(struct FourChildObj *sub, u32 arg)
 {
     u32 idx = arg;
 
-    obj_set_table_fields(&sub->unk8->base, (void *)gPhase4ChildETable[idx - 2]);
+    obj_set_table_fields(sub->childC, gPhase4ChildETable[idx - 2]);
     idx -= 2;
-    obj_load_record(sub->unkC->base.sprite, gLoadRecordIds[idx], -1, 0, 0);
-    obj_update_sprites(&sub->unkC->base);
-    obj_set_table_fields(&sub->unkC->base, (void *)gObjScript08216806);
+    obj_load_record(sub->childD->sprite, gLoadRecordIds[idx], -1, 0, 0);
+    obj_update_sprites(sub->childD);
+    obj_set_table_fields(sub->childD, gObjScript08216806);
 }
 
 extern const u8 gObjScript082157b6[];
@@ -2374,232 +2192,232 @@ extern const u8 gObjScript08215852[];
 /* Jump-rope tutorial (ROPE_JUMP_PHASE_TUTORIAL), one step per frame. Two text bubbles above the turners
  * explain the controls: press A and Mario (unk20) jumps, press B and Luigi (unk24) jumps. The steps
  * show the bubble, slide the text window in and out, wait for the key, and show the misses (the
- * counter of the brother who jumped) before the tutorial ends with obj->unk54 = 2 (ROPE_JUMP_PHASE_MENU).
+ * counter of the brother who jumped) before the tutorial ends with obj->phase = 2 (ROPE_JUMP_PHASE_MENU).
  * Each text is drawn at the turner it belongs to. */
-void obj_key_state_update(struct Phase4Obj *obj)
+void obj_key_state_update(struct RopeJump *obj)
 {
     struct KeyRecord *keys = &gSys.keys[0];
     s32 turner_a_pos[2];
     s32 turner_b_pos[2];
 
     obj_update_grid_children(obj);
-    turner_a_pos[0] = obj->unk28->base.sprite->x;
-    turner_a_pos[1] = obj->unk28->base.sprite->y - 0x20;
-    turner_b_pos[0] = obj->unk2C->base.sprite->x;
-    turner_b_pos[1] = obj->unk2C->base.sprite->y - 0x10;
-    switch (obj->state)
+    turner_a_pos[0] = obj->turners[0]->sprite->x;
+    turner_a_pos[1] = obj->turners[0]->sprite->y - 0x20;
+    turner_b_pos[0] = obj->turners[1]->sprite->x;
+    turner_b_pos[1] = obj->turners[1]->sprite->y - 0x10;
+    switch (obj->step)
     {
     case 0:
-        if (!obj_is_done(&obj->unk28->base))
+        if (!obj_is_done(obj->turners[0]))
             break;
-        obj->state = 1;
+        obj->step = 1;
         obj->flags &= ~0x12;
         break;
     case 1:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C0E0), turner_a_pos[0], turner_a_pos[1], 1);
-        obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
+        win_draw_text(obj->window, LANG_TEXT(0x11C0E0), turner_a_pos[0], turner_a_pos[1], 1);
+        obj_set_table_fields(obj->turners[0], gObjScript0821567c);
         obj->flags &= ~1;
-        obj->state = 2;
+        obj->step = 2;
         break;
     case 2:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        obj_slide_setup(obj->win48, 0, 0, 10);
-        obj->state = 3;
+        obj_slide_setup(obj->window, 0, 0, 10);
+        obj->step = 3;
         break;
     case 3:
-        if (!obj_slide_advance(obj->win48))
+        if (!obj_slide_advance(obj->window))
             break;
         if (keys->pressed & 1)
         {
-            obj_set_table_fields(&obj->unk20->base, (void *)gObjScript08215556);
-            obj->state = 4;
+            obj_set_table_fields(&obj->brothers[0]->base, gObjScript08215556);
+            obj->step = 4;
         }
         else if (keys->pressed & 2)
         {
-            obj_set_table_fields(&obj->unk24->base, (void *)gObjScript08215556);
-            obj->state = 5;
+            obj_set_table_fields(&obj->brothers[1]->base, gObjScript08215556);
+            obj->step = 5;
         }
         break;
     case 4:
-        if (!obj_is_done(&obj->unk20->base))
+        if (!obj_is_done(&obj->brothers[0]->base))
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C0F4), turner_b_pos[0], turner_b_pos[1], 1);
-        obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-        obj->state = 6;
+        win_draw_text(obj->window, LANG_TEXT(0x11C0F4), turner_b_pos[0], turner_b_pos[1], 1);
+        obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+        obj->step = 6;
         break;
     case 5:
-        if (!obj_is_done(&obj->unk24->base))
+        if (!obj_is_done(&obj->brothers[1]->base))
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C108), turner_b_pos[0], turner_b_pos[1], 2);
-        obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-        obj->state = 1;
+        win_draw_text(obj->window, LANG_TEXT(0x11C108), turner_b_pos[0], turner_b_pos[1], 2);
+        obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+        obj->step = 1;
         break;
     case 6:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C11C), turner_a_pos[0], turner_a_pos[1], 2);
-        obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
-        obj->state = 7;
+        win_draw_text(obj->window, LANG_TEXT(0x11C11C), turner_a_pos[0], turner_a_pos[1], 2);
+        obj_set_table_fields(obj->turners[0], gObjScript0821567c);
+        obj->step = 7;
         break;
     case 7:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        obj_slide_setup(obj->win48, 0xF0, 0, 10);
-        obj->state = 8;
+        obj_slide_setup(obj->window, 0xF0, 0, 10);
+        obj->step = 8;
         break;
     case 8:
-        if (!obj_slide_advance(obj->win48))
+        if (!obj_slide_advance(obj->window))
             break;
         if (keys->pressed & 2)
         {
-            obj_set_table_fields(&obj->unk24->base, (void *)gObjScript08215556);
-            obj->state = 9;
+            obj_set_table_fields(&obj->brothers[1]->base, gObjScript08215556);
+            obj->step = 9;
         }
         else if (keys->pressed & 1)
         {
-            obj_set_table_fields(&obj->unk20->base, (void *)gObjScript08215556);
-            obj->state = 10;
+            obj_set_table_fields(&obj->brothers[0]->base, gObjScript08215556);
+            obj->step = 10;
         }
         break;
     case 9:
-        if (!obj_is_done(&obj->unk24->base))
+        if (!obj_is_done(&obj->brothers[1]->base))
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C0F4), turner_b_pos[0], turner_b_pos[1], 2);
-        obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-        obj->state = 11;
+        win_draw_text(obj->window, LANG_TEXT(0x11C0F4), turner_b_pos[0], turner_b_pos[1], 2);
+        obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+        obj->step = 11;
         break;
     case 10:
-        if (!obj_is_done(&obj->unk20->base))
+        if (!obj_is_done(&obj->brothers[0]->base))
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C130), turner_b_pos[0], turner_b_pos[1], 1);
-        obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-        obj->state = 6;
+        win_draw_text(obj->window, LANG_TEXT(0x11C130), turner_b_pos[0], turner_b_pos[1], 1);
+        obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+        obj->step = 6;
         break;
     case 11:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C144), turner_a_pos[0], turner_a_pos[1], 1);
-        obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
-        obj->state = 12;
+        win_draw_text(obj->window, LANG_TEXT(0x11C144), turner_a_pos[0], turner_a_pos[1], 1);
+        obj_set_table_fields(obj->turners[0], gObjScript0821567c);
+        obj->step = 12;
         break;
     case 12:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        obj_release_and_flush(obj->win48, 0);
+        obj_release_and_flush(obj->window, 0);
         phase4_set_tables_28_2c(obj, gObjScript082157d6, gObjScript082157d6);
         obj->flags |= 0xD;
-        obj->state = 13;
+        obj->step = 13;
         break;
     case 13:
-        if (!obj_is_done(&obj->unk28->base))
+        if (!obj_is_done(obj->turners[0]))
             break;
         obj->flags &= ~5;
-        if (obj->unk20->counter != 0)
+        if (obj->brothers[0]->misses != 0)
         {
-            win_draw_text(obj->win48, LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 1);
-            obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-            obj->state = 12;
+            win_draw_text(obj->window, LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 1);
+            obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+            obj->step = 12;
         }
         else
         {
-            win_draw_text(obj->win48, LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 1);
-            obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-            obj->state = 14;
+            win_draw_text(obj->window, LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 1);
+            obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+            obj->step = 14;
         }
-        child_reset_flags(obj->unk20);
+        child_reset_flags(obj->brothers[0]);
         break;
     case 14:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C158), turner_a_pos[0], turner_a_pos[1], 2);
-        obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
-        obj->state = 15;
+        win_draw_text(obj->window, LANG_TEXT(0x11C158), turner_a_pos[0], turner_a_pos[1], 2);
+        obj_set_table_fields(obj->turners[0], gObjScript0821567c);
+        obj->step = 15;
         break;
     case 15:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        obj_release_and_flush(obj->win48, 0);
+        obj_release_and_flush(obj->window, 0);
         phase4_set_tables_28_2c(obj, gObjScript08215814, gObjScript08215814);
         obj->flags |= 5;
-        obj->state = 16;
+        obj->step = 16;
         break;
     case 16:
-        if (!obj_is_done(&obj->unk28->base))
+        if (!obj_is_done(obj->turners[0]))
             break;
         obj->flags &= ~5;
-        if (obj->unk24->counter != 0)
+        if (obj->brothers[1]->misses != 0)
         {
-            win_draw_text(obj->win48, LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 2);
-            obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-            obj->state = 15;
+            win_draw_text(obj->window, LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 2);
+            obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+            obj->step = 15;
         }
         else
         {
-            win_draw_text(obj->win48, LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 2);
-            obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-            obj->state = 17;
+            win_draw_text(obj->window, LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 2);
+            obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+            obj->step = 17;
         }
-        child_reset_flags(obj->unk24);
+        child_reset_flags(obj->brothers[1]);
         break;
     case 17:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C194), turner_a_pos[0], turner_a_pos[1], 0);
-        obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
-        obj->state = 18;
+        win_draw_text(obj->window, LANG_TEXT(0x11C194), turner_a_pos[0], turner_a_pos[1], 0);
+        obj_set_table_fields(obj->turners[0], gObjScript0821567c);
+        obj->step = 18;
         break;
     case 18:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        obj_release_and_flush(obj->win48, 0);
+        obj_release_and_flush(obj->window, 0);
         phase4_set_tables_28_2c(obj, gObjScript08215852, gObjScript08215852);
         obj->flags |= 5;
-        obj->state = 19;
+        obj->step = 19;
         break;
     case 19:
-        if (!obj_is_done(&obj->unk28->base))
+        if (!obj_is_done(obj->turners[0]))
             break;
         obj->flags &= ~0xD;
-        if (obj->unk20->counter != 0 || obj->unk24->counter != 0)
+        if (obj->brothers[0]->misses != 0 || obj->brothers[1]->misses != 0)
         {
-            win_draw_text(obj->win48, LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 0);
-            obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-            obj->state = 18;
+            win_draw_text(obj->window, LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 0);
+            obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+            obj->step = 18;
         }
         else
         {
-            win_draw_text(obj->win48, LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 0);
-            obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-            obj->state = 20;
+            win_draw_text(obj->window, LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 0);
+            obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+            obj->step = 20;
         }
-        child_reset_flags(obj->unk20);
-        child_reset_flags(obj->unk24);
+        child_reset_flags(obj->brothers[0]);
+        child_reset_flags(obj->brothers[1]);
         break;
     case 20:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        win_draw_text(obj->win48, LANG_TEXT(0x11C1A8), turner_a_pos[0], turner_a_pos[1], 0);
-        obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
-        obj->state = 21;
+        win_draw_text(obj->window, LANG_TEXT(0x11C1A8), turner_a_pos[0], turner_a_pos[1], 0);
+        obj_set_table_fields(obj->turners[0], gObjScript0821567c);
+        obj->step = 21;
         break;
     case 21:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        obj_release_and_flush(obj->win48, 0);
-        obj_start_tween_len(obj->unk3C, 0x800, 0x2000);
+        obj_release_and_flush(obj->window, 0);
+        obj_start_tween_len(obj->view, 0x800, 0x2000);
         obj->flags = (obj->flags | 0x11) & ~2;
         phase4_set_tables_20_24(obj, gObjScript0821549c, gObjScript082154cc);
         phase4_set_tables_28_2c(obj, gObjScript08215742, gObjScript08215782);
-        obj->state = 22;
+        obj->step = 22;
         break;
     case 22:
-        if (!obj_is_done(&obj->unk28->base))
+        if (!obj_is_done(obj->turners[0]))
             break;
-        obj->unk54 = 2;
-        obj->state = 0;
+        obj->phase = 2;
+        obj->step = 0;
         break;
     }
     update_obj_list();
@@ -2608,81 +2426,82 @@ void obj_key_state_update(struct Phase4Obj *obj)
 // Phase 4 of the jump-rope minigame, one frame: plays the chosen level (unk60) until the
 // brothers clear it or one of them misses three times, then shows the result or asks whether
 // to try again, and goes back to the menu (phase 2).
-void obj_phase4_step(struct Phase4Obj *obj)
+void obj_phase4_step(struct RopeJump *obj)
 {
     struct Vec2 aboveTurnerA;
     struct Vec2 aboveTurnerB;
 
-    aboveTurnerA.x = obj->unk28->base.sprite->x;
-    aboveTurnerA.y = obj->unk28->base.sprite->y - 0x18;
-    aboveTurnerB.x = obj->unk2C->base.sprite->x;
-    aboveTurnerB.y = obj->unk2C->base.sprite->y - 0x10;
+    aboveTurnerA.x = obj->turners[0]->sprite->x;
+    aboveTurnerA.y = obj->turners[0]->sprite->y - 0x18;
+    aboveTurnerB.x = obj->turners[1]->sprite->x;
+    aboveTurnerB.y = obj->turners[1]->sprite->y - 0x10;
     obj_update_grid_children(obj);
 
     // A third miss by either brother stops the rope.
     if (!(obj->flags & ROPE_JUMP_NO_HITS) &&
-        (obj->unk20->counter > ROPE_JUMP_MAX_MISSES || obj->unk24->counter > ROPE_JUMP_MAX_MISSES))
+        (obj->brothers[0]->misses > ROPE_JUMP_MAX_MISSES || obj->brothers[1]->misses > ROPE_JUMP_MAX_MISSES))
     {
         set_slot_value(0x76, -1);
         phase4_set_tables_28_2c(obj, gObjScript082157b6, gObjScript082157c6);
-        obj_set_table_fields(&obj->sub30->unk4->base, (void *)gObjScript082165c0);
+        obj_set_table_fields(obj->children->childA, gObjScript082165c0);
         obj->flags = (obj->flags & ~ROPE_JUMP_JUMP_INPUT) | ROPE_JUMP_NO_HITS;
-        obj->state = 3;
+        obj->step = 3;
     }
 
-    switch (obj->state)
+    switch (obj->step)
     {
     case 0: // turners ready: show the level banner and the miss marks
-        if (!obj_is_done(&obj->unk28->base))
+        if (!obj_is_done(obj->turners[0]))
             break;
         obj->flags &= ~ROPE_JUMP_NO_HITS;
-        obj_init_pair(obj->unk38, obj->unk60);
-        init_obj_table_classes(obj->unk34);
-        obj->state = 1;
+        obj_init_pair(obj->banner, obj->level);
+        init_obj_table_classes(obj->missMarks);
+        obj->step = 1;
         break;
     case 1: // start swinging the level's rope pattern
-        if (!obj_triples_done(obj->unk34))
+        if (!obj_triples_done(obj->missMarks))
             break;
-        if (obj->unk60 == ROPE_JUMP_LEVELS)
+        if (obj->level == ROPE_JUMP_LEVELS)
         {
             phase4_set_tables_28_2c(obj, gObjScript08215896, gObjScript08215a94);
-            obj_set_table_fields(&obj->sub30->unk4->base, (void *)gObjScript082165b4);
-            obj->unk64 = 0;
+            obj_set_table_fields(obj->children->childA, gObjScript082165b4);
+            obj->pattern = 0;
         }
         else
         {
-            phase4_set_tables_28_2c(obj, gPhase4ChildCTable[obj->unk60 - 1],
-                                    gPhase4ChildDTable[obj->unk60 - 1]);
-            obj_set_table_fields(&obj->sub30->unk4->base, (void *)gObjScript082165a8);
+            phase4_set_tables_28_2c(obj, gPhase4ChildCTable[obj->level - 1],
+                                    gPhase4ChildDTable[obj->level - 1]);
+            obj_set_table_fields(obj->children->childA, gObjScript082165a8);
         }
         obj->flags |= ROPE_JUMP_JUMP_INPUT | ROPE_JUMP_FACE_ROPE;
-        obj->state = 2;
+        obj->step = 2;
         break;
     case 2: // pattern over: level 5 goes on to its next pattern, otherwise the level is cleared
-        if (!obj_is_done(&obj->unk28->base))
+        if (!obj_is_done(obj->turners[0]))
             break;
-        if (obj->unk60 == ROPE_JUMP_LEVELS)
+        if (obj->level == ROPE_JUMP_LEVELS)
         {
-            if (++obj->unk64 >= ROPE_JUMP_FINAL_PATTERNS)
+            if (++obj->pattern >= ROPE_JUMP_FINAL_PATTERNS)
             {
-                win_draw_lang_text_pos(obj->win48, PHASE4_TABLE(0x11C2D4), aboveTurnerA);
-                obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
+                win_draw_lang_text_pos(obj->window, PHASE4_TABLE(0x11C2D4), aboveTurnerA);
+                obj_set_table_fields(obj->turners[0], gObjScript0821567c);
                 obj->flags &= ~(ROPE_JUMP_JUMP_INPUT | ROPE_JUMP_FACE_ROPE);
-                obj->state = 9;
+                obj->step = 9;
             }
             else
             {
-                phase4_set_tables_28_2c(obj, gPhase4ChildCTable[obj->unk64], gPhase4ChildDTable[obj->unk64]);
-                obj->state = 2;
+                phase4_set_tables_28_2c(obj, gPhase4ChildCTable[obj->pattern],
+                                        gPhase4ChildDTable[obj->pattern]);
+                obj->step = 2;
             }
         }
         else
         {
             s32 cleared;
 
-            win_draw_lang_text_pos(obj->win48, PHASE4_TABLE(0x11C2D4), aboveTurnerA);
-            obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
-            cleared = obj->unk5C + 1;
+            win_draw_lang_text_pos(obj->window, PHASE4_TABLE(0x11C2D4), aboveTurnerA);
+            obj_set_table_fields(obj->turners[0], gObjScript0821567c);
+            cleared = obj->openLevels + 1;
             if (cleared > 1)
             {
                 if (cleared > ROPE_JUMP_LEVELS)
@@ -2692,52 +2511,52 @@ void obj_phase4_step(struct Phase4Obj *obj)
             {
                 cleared = 1;
             }
-            obj->unk5C = cleared;
+            obj->openLevels = cleared;
             obj->flags &= ~(ROPE_JUMP_JUMP_INPUT | ROPE_JUMP_FACE_ROPE);
-            obj->state = 9;
+            obj->step = 9;
         }
         break;
     case 3: // third miss: turner B comments, then the misses are reset
-        if (!obj_is_done(&obj->unk28->base))
+        if (!obj_is_done(obj->turners[0]))
             break;
-        win_draw_lang_text_pos(obj->win48, PHASE4_TABLE(0x11C1BC), aboveTurnerB);
-        obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-        child_reset_flags(obj->unk20);
-        child_reset_flags(obj->unk24);
-        obj->state = 4;
+        win_draw_lang_text_pos(obj->window, PHASE4_TABLE(0x11C1BC), aboveTurnerB);
+        obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+        child_reset_flags(obj->brothers[0]);
+        child_reset_flags(obj->brothers[1]);
+        obj->step = 4;
         break;
     case 4: // turner A asks whether to try again
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        win_draw_lang_text_pos(obj->win48, PHASE4_TABLE(0x11C89C), aboveTurnerA);
-        obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
-        obj->state = 5;
+        win_draw_lang_text_pos(obj->window, PHASE4_TABLE(0x11C89C), aboveTurnerA);
+        obj_set_table_fields(obj->turners[0], gObjScript0821567c);
+        obj->step = 5;
         break;
     case 5: // the answer
-        switch (obj_flush_anim(obj->win48))
+        switch (obj_flush_anim(obj->window))
         {
         case ANSWER_YES:
-            obj_release_and_flush(obj->win48, 0);
-            obj_init_triples_class(obj->unk34);
+            obj_release_and_flush(obj->window, 0);
+            obj_init_triples_class(obj->missMarks);
             phase4_set_tables_20_24(obj, gObjScript08215562, gObjScript08215588);
-            obj->state = 6;
+            obj->step = 6;
             break;
         case ANSWER_NO:
         case ANSWER_CANCEL:
-            obj_release_and_flush(obj->win48, 0);
-            obj_init_triples_class(obj->unk34);
+            obj_release_and_flush(obj->window, 0);
+            obj_init_triples_class(obj->missMarks);
             phase4_set_tables_20_24(obj, gObjScript082155ae, gObjScript082155d0);
-            obj->state = 7;
+            obj->step = 7;
             break;
         }
         break;
     case 6: // once the brothers are in place, the level starts over (unless the phase changed)
-        if (!obj_is_done(&obj->unk20->base))
+        if (!obj_is_done(&obj->brothers[0]->base))
             break;
-        obj->state = 0;
+        obj->step = 0;
         break;
     case 7: // gave up: everyone walks back and the view scrolls
-        if (!obj_is_done(&obj->unk20->base))
+        if (!obj_is_done(&obj->brothers[0]->base))
             break;
         if (obj->flags & ROPE_JUMP_ALT_ENDING)
         {
@@ -2749,74 +2568,74 @@ void obj_phase4_step(struct Phase4Obj *obj)
             phase4_set_tables_20_24(obj, gObjScript08215422, gObjScript0821546c);
             phase4_set_tables_28_2c(obj, gObjScript082156ce, gObjScript0821570e);
         }
-        obj_start_tween_len(obj->unk3C, 0x800, 0x2000);
+        obj_start_tween_len(obj->view, 0x800, 0x2000);
         obj->flags &= ~ROPE_JUMP_FACE_ROPE;
-        obj->state = 8;
+        obj->step = 8;
         break;
     case 8: // turner B's parting words, then back to the menu
-        if (!obj_is_done(&obj->unk28->base))
+        if (!obj_is_done(obj->turners[0]))
             break;
-        win_draw_lang_text_pos(obj->win48, PHASE4_TABLE(0x11C1F8), aboveTurnerB);
-        obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
+        win_draw_lang_text_pos(obj->window, PHASE4_TABLE(0x11C1F8), aboveTurnerB);
+        obj_set_table_fields(obj->turners[1], gObjScript0821567c);
         obj->flags &= ~ROPE_JUMP_ROPE_FOLLOWS;
-        obj->unk54 = 2;
-        obj->state = 6;
+        obj->phase = 2;
+        obj->step = 6;
         break;
     case 9: // cleared: show the clear banner
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        obj_release_and_flush(obj->win48, 0);
-        obj_init_single(obj->unk38);
-        obj_start_tween_len(obj->unk3C, 0x800, 0);
-        obj->state = 10;
+        obj_release_and_flush(obj->window, 0);
+        obj_init_single(obj->banner);
+        obj_start_tween_len(obj->view, 0x800, 0);
+        obj->step = 10;
         break;
     case 10: // score the try, then save the level and the score
     {
         s32 score;
 
-        if (!obj_slot0_is_empty(obj->unk38))
+        if (!obj_slot0_is_empty(obj->banner))
             break;
         phase4_set_tables_20_24(obj, gObjScript0821563e, gObjScript0821563e);
-        score = 6 - obj->unk24->counter;
-        score -= obj->unk20->counter;
-        obj->unk68 = score;
-        phase4_child_setup(obj->sub30, obj->unk68);
-        write_var(0x1CD8, obj->unk60);
-        game_var_write(0x11, obj->unk68);
-        obj->state = 11;
+        score = 6 - obj->brothers[1]->misses;
+        score -= obj->brothers[0]->misses;
+        obj->score = score;
+        phase4_child_setup(obj->children, obj->score);
+        write_var(0x1CD8, obj->level);
+        game_var_write(0x11, obj->score);
+        obj->step = 11;
         break;
     }
     case 11: // everyone walks back while the rope swings on
-        if (!obj_is_done(&obj->sub30->unk8->base))
+        if (!obj_is_done(obj->children->childC))
             break;
-        obj_start_tween_len(obj->unk3C, 0x800, 0x2000);
+        obj_start_tween_len(obj->view, 0x800, 0x2000);
         obj->flags |= ROPE_JUMP_ROPE_FOLLOWS | ROPE_JUMP_NO_HITS;
         phase4_set_tables_20_24(obj, gObjScript08215422, gObjScript0821546c);
         phase4_set_tables_28_2c(obj, gObjScript082156ce, gObjScript0821570e);
-        obj->state = 12;
+        obj->step = 12;
         break;
     case 12: // back to the menu, after one more text from turner B if flagged
-        if (!obj_is_done(&obj->unk28->base))
+        if (!obj_is_done(obj->turners[0]))
             break;
         if (obj->flags & ROPE_JUMP_ALT_ENDING)
         {
-            win_draw_lang_text_pos(obj->win48, PHASE4_TABLE(0x11C2FC), aboveTurnerB);
-            obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
-            obj->state = 13;
+            win_draw_lang_text_pos(obj->window, PHASE4_TABLE(0x11C2FC), aboveTurnerB);
+            obj_set_table_fields(obj->turners[1], gObjScript0821567c);
+            obj->step = 13;
         }
         else
         {
-            obj->unk54 = 2;
-            obj->state = 6;
+            obj->phase = 2;
+            obj->step = 6;
         }
         obj->flags &= ~ROPE_JUMP_ALT_ENDING;
         break;
     case 13:
-        if (obj_flush_anim(obj->win48) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        obj_release_and_flush(obj->win48, 0);
-        obj->unk54 = 2;
-        obj->state = 6;
+        obj_release_and_flush(obj->window, 0);
+        obj->phase = 2;
+        obj->step = 6;
         break;
     }
     update_obj_list();
@@ -2824,66 +2643,65 @@ void obj_phase4_step(struct Phase4Obj *obj)
 
 /* Redraws the rope's grid lines when the object's flag bit 0 is set: the rope's 14 segments in the x/z plane,
  * then in the x/(y+z) plane, all centred on the rope's average point. The grid child draws each line. */
-void grid_lines_obj_draw_grid(void *obj)
+void grid_lines_obj_draw_grid(struct RopeJump *obj)
 {
-    struct GridObj *self = obj;
-    struct RopePath *rope;
+    struct Rope *rope;
     s32 anchorZ;
     s32 sumX;
     s32 sumY;
     s32 i;
     s32 args[4];
 
-    anchorZ = ((s32 *)self->base.unk3C)[1];
-    if ((*(u32 *)&self->flags & 1) != 0)
+    anchorZ = obj->view->y;
+    if (obj->flags & ROPE_JUMP_ROPE_FOLLOWS)
     {
-        obj_clear_buffer((u8 *)self->base.script);
+        obj_clear_buffer(obj->canvas);
         sumY = 0;
         sumX = 0;
-        rope = (struct RopePath *)self->base.unk40;
-        for (i = 0; i < 15; i++)
+        rope = obj->rope;
+        for (i = 0; i < ROPE_POINTS; i++)
         {
-            sumX += rope->pts[i].x;
-            sumY += rope->pts[i].y + rope->pts[i].z;
+            sumX += rope->points[i].x;
+            sumY += rope->points[i].y + rope->points[i].z;
         }
-        sumX = (-DIV(sumX, 15) >> 8) + 0x40;
-        sumY = ((anchorZ - DIV(sumY, 15)) >> 8) + 0x40;
-        obj_set_offset((u8 *)self->base.script, sumX, sumY);
-        for (i = 0; i < 14;)
+        sumX = (-DIV(sumX, ROPE_POINTS) >> 8) + 0x40;
+        sumY = ((anchorZ - DIV(sumY, ROPE_POINTS)) >> 8) + 0x40;
+        obj_set_offset(obj->canvas, sumX, sumY);
+        for (i = 0; i < ROPE_POINTS - 1;)
         {
-            struct RopePath *line = (struct RopePath *)self->base.unk40;
+            struct Rope *line = obj->rope;
             s32 next;
 
-            args[0] = sumX + (line->pts[i].x >> 8);
-            args[1] = ((line->pts[i].z - anchorZ) >> 8) + sumY;
+            args[0] = sumX + (line->points[i].x >> 8);
+            args[1] = ((line->points[i].z - anchorZ) >> 8) + sumY;
             next = i + 1;
-            args[2] = sumX + (line->pts[next].x >> 8);
-            args[3] = ((line->pts[next].z - anchorZ) >> 8) + sumY;
-            obj_child_ram_call((u8 *)self->base.script, (u32)args, 1);
+            args[2] = sumX + (line->points[next].x >> 8);
+            args[3] = ((line->points[next].z - anchorZ) >> 8) + sumY;
+            obj_child_ram_call(obj->canvas, (u32)args, 1);
             i = next;
         }
-        for (i = 0; i < 14;)
+        for (i = 0; i < ROPE_POINTS - 1;)
         {
-            struct RopePath *line = (struct RopePath *)self->base.unk40;
+            struct Rope *line = obj->rope;
             s32 next;
 
-            args[0] = sumX + (line->pts[i].x >> 8);
-            args[1] = ((line->pts[i].y + line->pts[i].z - anchorZ) >> 8) + sumY;
+            args[0] = sumX + (line->points[i].x >> 8);
+            args[1] = ((line->points[i].y + line->points[i].z - anchorZ) >> 8) + sumY;
             next = i + 1;
-            args[2] = sumX + (line->pts[next].x >> 8);
-            args[3] = ((line->pts[next].y + line->pts[next].z - anchorZ) >> 8) + sumY;
-            obj_child_ram_call((u8 *)self->base.script, (u32)args, (i & 2) ? 2 : 3);
+            args[2] = sumX + (line->points[next].x >> 8);
+            args[3] = ((line->points[next].y + line->points[next].z - anchorZ) >> 8) + sumY;
+            obj_child_ram_call(obj->canvas, (u32)args, (i & 2) ? 2 : 3);
             i = next;
         }
-        obj_upload_tiles((u8 *)self->base.script);
+        obj_upload_tiles(obj->canvas);
     }
 }
 
 /* Per-frame update of the object lists: runs the list pass, then the update routine on the root list
  * (its second part at +0xA14), builds the OAM entries, and draws the grid lines of obj's child. */
-void obj_frame_update(struct GridObj *obj)
+void obj_frame_update(struct RopeDrawTask *obj)
 {
-    struct GridObj *child = obj->base.unk14;
+    struct RopeJump *game = (struct RopeJump *)obj->task.parent;
     u8 *root;
     void (**listFn)();
 
@@ -2892,27 +2710,26 @@ void obj_frame_update(struct GridObj *obj)
     root = gObjLists.buf3C;
     (*listFn)(root, root + 0xA14);
     gSys.oamCur = gSpriteEmitRoutine(gObjLists.buf3C, gSys.oamCur);
-    grid_lines_obj_draw_grid(child);
+    grid_lines_obj_draw_grid(game);
 }
 
 /* Turns obj to face the point (x, y): the angle from obj's position to it, cut into eight
  * sectors, gives the direction in dir52 (gDirTab maps the sector to a direction). */
-void obj_set_dir_to_point(u32 unused0, struct GridObj *obj, s32 x, s32 y)
+void obj_set_dir_to_point(struct RopeJump *unused, struct MiniObj *obj, s32 x, s32 y)
 {
-    s32 dx = ((obj->base.unk18 - x) << 8) >> 16;
-    s32 dy = (s32)((obj->base.unk20 - y) << 8) >> 16;
+    s32 dx = ((obj->pos.x - x) << 8) >> 16;
+    s32 dy = (s32)((obj->pos.z - y) << 8) >> 16;
     u32 angle = (u16)arc_tan2(dx, dy);
     u32 sector = (angle + 0x1000) >> 13;
-    obj->base.unk52 = gDirTab[sector];
+    obj->frame = gDirTab[sector];
 }
 
 // Copies the path's two end points into obj->points40: the start at [0..2], the end at [42..44],
 // each as x, y (its anchor added, minus 0x800) and z. Then calls the path's step routine on the table.
-void obj_copy_end_points(struct GridObj *obj)
+void obj_copy_end_points(struct RopeJump *obj)
 {
-    struct Phase4Obj *self = (struct Phase4Obj *)obj;
-    struct GridObj *start;
-    struct GridObj *end;
+    struct MiniObj *start;
+    struct MiniObj *end;
     u32 *points;
     u32 startX;
     u32 startY;
@@ -2922,22 +2739,22 @@ void obj_copy_end_points(struct GridObj *obj)
     u32 endZ;
     u32 yBias;
 
-    if ((self->flags & 1) != 0)
+    if ((obj->flags & 1) != 0)
     {
-        start = self->unk28;
-        startX = start->base.unk18;
-        startY = start->base.unk1C + start->base.unk3C;
-        startZ = start->base.unk20;
-        points = (u32 *)self->path40;
+        start = obj->turners[0];
+        startX = start->pos.x;
+        startY = start->pos.y + start->jumpY;
+        startZ = start->pos.z;
+        points = (u32 *)obj->rope;
         yBias = 0xFFFFF800;
         startY = startY + yBias;
         points[0] = startX;
         points[1] = startY;
         points[2] = startZ;
-        end = self->unk2C;
-        endX = end->base.unk18;
-        endY = end->base.unk1C + end->base.unk3C;
-        endZ = end->base.unk20;
+        end = obj->turners[1];
+        endX = end->pos.x;
+        endY = end->pos.y + end->jumpY;
+        endZ = end->pos.z;
         endY = endY + yBias;
         points[42] = endX;
         points[43] = endY;
@@ -2947,50 +2764,47 @@ void obj_copy_end_points(struct GridObj *obj)
     }
 }
 
-/* Paused jump-rope game: when START (bit 3 of gSys.rawKeysPressed) is pressed, the phase
- * (unk54) goes back to ROPE_JUMP_PHASE_PLAY. */
-void obj_set_mode_if_flag8(struct GridObj *obj)
+/* Paused jump-rope game: START goes back to playing. */
+void obj_set_mode_if_flag8(struct RopeJump *obj)
 {
-    if (gSys.keys[0].pressed & 8)
+    if (gSys.keys[0].pressed & START_BUTTON)
     {
-        ((struct Phase4Obj *)obj)->unk54 = ROPE_JUMP_PHASE_PLAY;
+        obj->phase = ROPE_JUMP_PHASE_PLAY;
     }
 }
 
-/* Gives the two rope turners (unk28 = turner A, unk2C = turner B) their script tables. */
-void obj_set_child_tables_28_2c(struct GridObj *obj, void *table_a, void *table_b)
+/* Gives the two rope turners their scripts. */
+void obj_set_child_tables_28_2c(struct RopeJump *obj, const void *table_a, const void *table_b)
 {
-    struct Phase4Obj *self = (struct Phase4Obj *)obj;
-
-    obj_set_table_fields(&self->unk28->base, table_a);
-    obj_set_table_fields(&self->unk2C->base, table_b);
+    obj_set_table_fields(obj->turners[0], table_a);
+    obj_set_table_fields(obj->turners[1], table_b);
 }
 
-/* Gives the two brothers their script tables: Mario (unk20, jumps with A) and Luigi (unk24, jumps with B). */
-void obj_set_child_tables(struct Phase4Obj *obj, void *mario_table, void *luigi_table)
+/* Gives the two brothers their script tables: Mario (jumps with A) and Luigi (jumps with B). */
+void obj_set_child_tables(struct RopeJump *obj, const void *mario_table, const void *luigi_table)
 {
-    obj_set_table_fields(&obj->unk20->base, mario_table);
-    obj_set_table_fields(&obj->unk24->base, luigi_table);
+    obj_set_table_fields(&obj->brothers[0]->base, mario_table);
+    obj_set_table_fields(&obj->brothers[1]->base, luigi_table);
 }
 
-// Shows a try's score: sub->unk8 gets the score's table (gPhase4ChildETable), sub->unkC the score's sprite
+// Shows a try's score: sub->childC gets the score's table (gPhase4ChildETable), sub->childD the score's sprite
 // record
-// (gLoadRecordIds); both are indexed by score - 2. Then sub->unkC gets its script.
-void obj_phase4_child_setup(struct Phase4Sub *sub, u32 score)
+// (gLoadRecordIds); both are indexed by score - 2. Then sub->childD gets its script.
+void obj_phase4_child_setup(struct FourChildObj *sub, u32 score)
 {
     u32 idx = score;
 
-    obj_set_table_fields(&sub->unk8->base, (void *)gPhase4ChildETable[idx - 2]);
+    obj_set_table_fields(sub->childC, gPhase4ChildETable[idx - 2]);
     idx -= 2;
-    obj_load_record(sub->unkC->base.sprite, gLoadRecordIds[idx], -1, NULL, 0);
-    obj_update_sprites(&sub->unkC->base);
-    obj_set_table_fields(&sub->unkC->base, (void *)gObjScript08216806);
+    obj_load_record(sub->childD->sprite, gLoadRecordIds[idx], -1, NULL, 0);
+    obj_update_sprites(sub->childD);
+    obj_set_table_fields(sub->childD, gObjScript08216806);
 }
 
 /* Sets the object's class (unk10) to gClassEb28, then frees the object when free_flag bit 0 is set. */
-void obj_class_eb28_free(struct GridObj *obj, u32 free_flag)
+void obj_class_eb28_free(struct FourChildObj *obj, u32 free_flag)
 {
-    obj->base.sprite = (void *)gClassEb28;
+    obj->vtable = gClassEb28;
     if (free_flag & 1)
     {
         heap_free_b(obj);
@@ -2999,87 +2813,87 @@ void obj_class_eb28_free(struct GridObj *obj, u32 free_flag)
 
 /* Destroy handler for the gClassEb38 class (the rope turner): sets the class again, then destroys the
  * object's sprites (flags as in obj_destroy_sprites). */
-void obj_class_eb38_destroy(struct GridObj *obj, u32 flags)
+void obj_class_eb38_destroy(struct MiniObj *obj, u32 flags)
 {
-    obj->base.unkC = gClassEb38;
-    obj_destroy_sprites(&obj->base, flags);
+    obj->vtable = gClassEb38;
+    obj_destroy_sprites(obj, flags);
 }
 
 /* Sets up a rope turner object at (x, y): a one-sprite big object with the gClassEb38 class, a
  * sprite from bank 4 and one from bank 0, its table script, and its first animation state. */
-struct GridObj *init_vt_08cdeb38(struct GridObj *obj, const void *table, u32 x, u32 y)
+struct MiniObj *init_vt_08cdeb38(struct MiniObj *obj, const void *table, u32 x, u32 y)
 {
-    obj_init_big((struct BigObj *)obj, 1);
-    obj->base.unkC = gClassEb38;
-    obj_create_sprite_10(&obj->base, 4, 0x5001, 0, 0, 3);
-    obj_create_sprite_14(&obj->base, 0, 0x1000, 0, 0, 3);
-    obj_set_table_and_init(&obj->base, table);
+    obj_init_big(obj, 1);
+    obj->vtable = gClassEb38;
+    obj_create_sprite_10(obj, 4, 0x5001, 0, 0, 3);
+    obj_create_sprite_14(obj, 0, 0x1000, 0, 0, 3);
+    obj_set_table_and_init(obj, table);
     obj_update_anim_state(obj);
     return obj;
 }
 
 /* Clears the object's flags and its counter, so it starts from an idle state. */
-void obj_reset_flags(struct GridObj *obj)
+void obj_reset_flags(struct RopeBrother *obj)
 {
-    obj->flags = 0;
-    obj->counter = 0;
+    obj->hitTime = 0;
+    obj->misses = 0;
 }
 
 /* Switches a grid object to the class-EB48 table, then destroys its sprites (flags as in
  * obj_destroy_sprites). */
-void obj_class_eb48_destroy(struct GridObj *obj, u32 flags)
+void obj_class_eb48_destroy(struct RopeBrother *obj, u32 flags)
 {
-    obj->base.unkC = gClassEb48;
+    obj->base.vtable = gClassEb48;
     obj_destroy_sprites(&obj->base, flags);
 }
 
 /* Initialises a grid object as the one with class gClassEb48: base init, flags reset, two sprite components (the
    second with scale 0x1000), its table set up from a2, the shared frame-offset table attached, and flags refreshed. */
-struct GridObj *init_vt_08cdeb48(struct GridObj *obj, u32 a1, const void *a2, u32 a3)
+struct RopeBrother *init_vt_08cdeb48(struct RopeBrother *obj, u32 a1, const void *a2, u32 a3)
 {
-    obj_init_big((struct BigObj *)obj, 0);
-    obj->base.unkC = gClassEb48;
+    obj_init_big(&obj->base, 0);
+    obj->base.vtable = gClassEb48;
     obj_reset_flags(obj);
     obj_create_sprite_10(&obj->base, 0, a1, 1, 0, 2);
     obj_create_sprite_14(&obj->base, 0, 0x1000, 0, 0, 3);
     obj_set_table_and_init(&obj->base, a2);
-    obj_set_frame_table(&obj->base, (void *)gFrameRecordOffsets);
-    obj_refresh_flags((u8 *)obj, 0);
+    obj_set_frame_table(&obj->base, gFrameRecordOffsets);
+    obj_refresh_flags(obj, 0);
     return obj;
 }
 
 /* Runs the object's script step. Once its sprite has flag 0x10 set and the object is done, removes it
    from `list`. */
-void obj_step_remove_when_done(struct GridObj *obj, struct ObjList *list)
+void obj_step_remove_when_done(struct MiniObj *obj, struct MiniObjList *list)
 {
-    obj_script_step(&obj->base);
-    if (obj->base.sprite->flags.byte & 0x10)
+    obj_script_step(obj);
+    if (obj->sprite->flags.byte & 0x10)
     {
-        if (obj_is_done(&obj->base))
+        if (obj_is_done(obj))
         {
-            obj_list_remove_call((struct GroupObjList *)list, &obj->base);
+            obj_list_remove_call(list, obj);
         }
     }
 }
 
 /* Gives a grid object the gClassEb58 panel class and destroys its sprites (flags as in
  * obj_destroy_sprites). */
-void obj_class_eb58_destroy(struct GridObj *obj, u32 flags)
+void obj_class_eb58_destroy(struct MiniObj *obj, u32 flags)
 {
-    obj->base.unkC = gClassEb58;
-    obj_destroy_sprites(&obj->base, flags);
+    obj->vtable = gClassEb58;
+    obj_destroy_sprites(obj, flags);
 }
 
 /* Initialises a grid object as a panel sprite (class gClassEb58): base init, a sprite with animation
    anim in bank 2 that is set to mode 1, its position x, y, z, and the 0x1E class setup. */
-struct GridObj *init_vt_08cdeb58(struct GridObj *obj, u32 anim, u32 x, u32 y, u32 z)
+struct MiniObj *init_vt_08cdeb58(struct MiniObj *obj, u32 anim, u32 x, u32 y, u32 z)
 {
-    obj_init_big((struct BigObj *)obj, 2);
-    obj->base.unkC = gClassEb58;
-    obj_create_sprite_10(&obj->base, 2, 0x8004, 0, anim, 1);
-    obj->base.sprite->flags.bits.mode = 1;
-    obj_set_fields_18(&obj->base, x, y, z);
-    obj_init_class_38fa(&obj->base, 0x1E);
+    obj_init_big(obj, 2);
+    obj->vtable = gClassEb58;
+    obj_create_sprite_10(obj, 2, 0x8004, 0, anim, 1);
+    obj->sprite->flags.bits.mode = 1;
+    obj_set_fields_18(obj, x, y, z);
+    obj_init_class_38fa(obj, 0x1E);
     return obj;
 }
 
@@ -3111,7 +2925,7 @@ s32 avg_fields_sdiv15_b(void *rope)
 
 /* Runs the path's copy of path_step_loop on the point (x, y, z), with the squared distance dist * dist
  * as its limit. Returns 1 if the loop reports a hit (nonzero), 0 otherwise. */
-u32 path_step_loop_call(struct GridObj *obj, u32 x, u32 y, u32 z, u32 dist)
+u32 path_step_loop_call(struct Rope *obj, u32 x, u32 y, u32 z, u32 dist)
 {
     u32 args[3];
     u32 r;
@@ -3119,23 +2933,23 @@ u32 path_step_loop_call(struct GridObj *obj, u32 x, u32 y, u32 z, u32 dist)
     args[0] = x;
     args[1] = y;
     args[2] = z;
-    r = ((u32 (*)(void *, u32 *, u32))(obj->path234 + (path_step_loop - path_step_main)))(obj, args,
-                                                                                          dist * dist);
+    r = ((u32 (*)(void *, u32 *, u32))(obj->code + (path_step_loop - path_step_main)))(obj, args,
+                                                                                       dist * dist);
     return (-r | r) >> 31;
 }
 
 /* Runs the path's step routine: path_step_main_routine, reached through the code copy whose base is stored at
    path234, called with the path object. */
-void path_step_main_call(struct GridObj *obj)
+void path_step_main_call(struct Rope *obj)
 {
-    ((void (*)(void *))(obj->path234 + (path_step_main_routine - path_step_main)))(obj);
+    ((void (*)(void *))(obj->code + (path_step_main_routine - path_step_main)))(obj);
 }
 
 /* Frees the path's copied path_step_main block (path230); when bit 0 of free_flag is set, also frees the
  * object itself. */
-void path_free(struct GridObj *obj, u32 free_flag)
+void path_free(struct Rope *obj, u32 free_flag)
 {
-    heap_free(obj->path230);
+    heap_free(obj->codeBlock);
     if (free_flag & 1)
     {
         heap_free_b(obj);
@@ -3144,7 +2958,7 @@ void path_free(struct GridObj *obj, u32 free_flag)
 
 /* Allocates the path's copy of path_step_main (4-byte aligned) and clears its 15 entries in
  * three tables; a1..a3 are stored at unk21C..unk224. */
-struct GridObj *path_init(struct GridObj *obj, u32 a1, u32 a2, u32 a3)
+struct Rope *path_init(struct Rope *obj, u32 gravity, u32 damping, u32 segmentLength)
 {
     u32 size = (u32)fill_rect_4bpp_clip - (u32)path_step_main;
     void *block;
@@ -3152,52 +2966,239 @@ struct GridObj *path_init(struct GridObj *obj, u32 a1, u32 a2, u32 a3)
     s32 i;
 
     block = heap_alloc_raw(0, size + 3, gHeapTagRaw);
-    obj->path230 = block;
+    obj->codeBlock = block;
     code_start = ((u32)block + 3) & ~3;
     cpu_set(path_step_main, (void *)code_start, ((size / 4) & 0x1FFFFF) | 0x4000000);
-    obj->path234 = (void *)code_start;
-    for (i = 0; i < 15; i++)
+    obj->code = (void *)code_start;
+    for (i = 0; i < ROPE_POINTS; i++)
     {
-        triple_set((struct Triple *)((u8 *)obj + i * 12), 0, 0, 0);
-        triple_set((struct Triple *)((u8 *)obj + 0xB4 + i * 12), 0, 0, 0);
-        triple_set((struct Triple *)((u8 *)obj + 0x168 + i * 12), 0, 0, 0);
+        triple_set(&obj->points[i], 0, 0, 0);
+        triple_set(&obj->velocities[i], 0, 0, 0);
+        triple_set(&obj->prevPoints[i], 0, 0, 0);
     }
-    obj->unk21C = a1;
-    obj->unk220 = a2;
-    obj->unk224 = a3;
+    obj->gravity = gravity;
+    obj->damping = damping;
+    obj->segmentLength = segmentLength;
     return obj;
 }
 
 /* Sets the object's class to gClassEb10 and removes it from the task list (flags: the list kind
  * task_remove takes). */
-void obj_remove_task_eb10(struct GridObj *obj, u32 flags)
+void obj_remove_task_eb10(struct RopeDrawTask *obj, u32 flags)
 {
-    obj->base.unk18 = (s32)gClassEb10;
-    task_remove((struct Task *)obj, flags);
+    obj->task.vtable = gClassEb10;
+    task_remove(&obj->task, flags);
 }
 
-/* Inserts obj as a task of the given kind, then sets its class to gClassEb10 and clears unk20 and unk1C. */
-struct GridObj *init_vt_08cdeb10(struct GridObj *obj, u8 kind, u8 *data)
+/* Inserts obj as a task of the given kind, then sets its class to gClassEb10 and clears its scroll position. */
+struct RopeDrawTask *init_vt_08cdeb10(struct RopeDrawTask *obj, u8 kind, u8 *data)
 {
-    task_insert((struct Task *)obj, kind, data);
-    obj->base.unk18 = (s32)gClassEb10;
-    obj->base.unk20 = 0;
-    obj->base.unk1C = 0;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gClassEb10;
+    obj->scrollY = 0;
+    obj->scrollX = 0;
     return obj;
 }
 
-extern const u8 gClassEbc8[];
+/* The second minigame of this file: enemies circle around a pair of parts with a line between them, which
+ * the player moves and turns. A part that caught a shot fires it back, and shots bounce off the line. */
 
-static inline struct GridObj *grid_ebc8_init(struct GridObj *obj, u32 kind, s32 scale, u32 index)
+/* PairPart.flags */
+#define PART_LOADED 1 /* caught a shot and can fire it */
+#define PART_NO_HITS 2
+#define PART_HIT 8 /* was hit: the clock runs faster for a while */
+
+/* One of the two parts of the player's pair */
+struct PairPart
 {
-    ((void *(*)(void *, u32))obj_init_big)(obj, kind);
-    obj->base.unkC = gClassEbc8;
+    struct MiniObj base;
+    u16 flags; /* PART_* */
+    s16 hitTime; /* frames left of the hit animation */
+    u16 index;
+    s32 sine; /* of the pair's angle */
+    s32 cosine;
+    s32 distance; /* from the middle of the pair, in pixels, negative for the first part */
+};
+
+/* PlayerPair.mode */
+enum PairMode
+{
+    PAIR_PLAY,
+    PAIR_NO_INPUT,
+    PAIR_ENDING,     /* no input, and the enemies fade out or vanish */
+    PAIR_ENEMIES_STOP /* no input, and the enemies stop moving */
+};
+
+/* The player's pair (grid_lines_obj_step_motion): the d-pad moves it, A/B turn it, R/L fire from the
+   first/second part. */
+struct PlayerPair
+{
+    struct PairPart *parts[2];
+    struct MiniObj *middle; /* flashes when a shot bounces off the line */
+    struct MiniObj *loadedMarks[2]; /* shown at a part while it is loaded */
+    struct Triple pos;
+    struct Triple step; /* this frame's d-pad step */
+    s32 angle; /* 0-255 */
+    s32 sine;
+    s32 cosine;
+    struct Triple lineStart; /* the line shots bounce off */
+    struct Triple lineEnd;
+    u32 mode; /* enum PairMode */
+    s32 score; /* enemies hit */
+    s32 catchable; /* goes up with each enemy hit, 4 of them make an enemy fire a shot that can be caught */
+    s32 turnSpeed; /* of the ring of enemies, reversed each time one is hit */
+};
+
+/* Shot.state */
+enum ShotState
+{
+    SHOT_CATCHABLE,    /* a part it touches catches it */
+    SHOT_FIRED,        /* hits the parts, bounces off the line */
+    SHOT_REFLECT,      /* bounced: hits enemies within 10 (18) px */
+    SHOT_REFLECT_WIDE, /* fired by a part: hits enemies within 12 (24) px */
+    SHOT_VANISH,       /* missed: sets up the fade */
+    SHOT_FADE,         /* shrinks away */
+    SHOT_HIT,          /* stops moving, then fades */
+    SHOT_HIT_FADE
+};
+
+#define SHOT_LIFETIME 120
+
+/* A shot (obj_init_projectile, stepped by obj_line_bounce_step). */
+struct Shot
+{
+    struct MiniObj base;
+    u32 state; /* enum ShotState */
+    struct Triple velocity;
+    u32 angle; /* direction, 0-255 */
+    s32 time; /* frames left before it vanishes, then those of the fade */
+};
+
+/* Orbiter.state */
+enum OrbiterState
+{
+    ORBITER_APPEAR,  /* grows in while it moves onto its orbit */
+    ORBITER_ORBIT,
+    ORBITER_HIT,     /* set from outside when it gets hit */
+    ORBITER_KNOCKED, /* flies outward, leaving a trail */
+    ORBITER_CHARGE,  /* set by obj_init_fields_8c_load: fires after 30 frames */
+    ORBITER_FIRED,   /* waits for the firing animation to end */
+    ORBITER_FADE_OUT, /* the game is over: shrinks away */
+    ORBITER_GONE,    /* hidden for 120 frames */
+    ORBITER_REAPPEAR
+};
+
+/* An enemy circling the screen's middle on an ellipse (built by obj_init_bullet). */
+struct Orbiter
+{
+    struct MiniObj base;
+    struct Triple center;
+    s32 baseAngle;
+    u32 angle; /* baseAngle plus the turn of the ring */
+    s32 radiusX;
+    s32 radiusZ;
+    u16 idleTime; /* frames spent orbiting; the one that waited longest fires next */
+    s16 hitTimer;
+    s16 state; /* enum OrbiterState */
+    s16 stateTimer;
+    u16 flags;
+    u16 shotKind; /* SHOT_CATCHABLE or SHOT_FIRED */
+    struct Triple *shotTarget;
+    u16 hits; /* after the first hit, the damaged animations are used */
+};
+
+#define RING_ORBITERS 11
+
+/* The kinds of objects in the ring game's list (MiniObj.kind) */
+enum RingObjKind
+{
+    RING_OBJ_PART_A,
+    RING_OBJ_PART_B,
+    RING_OBJ_MIDDLE,
+    RING_OBJ_ORBITER,      /* on its orbit */
+    RING_OBJ_ORBITER_AWAY, /* hit or fading */
+    RING_OBJ_SHOT,
+    RING_OBJ_TRAIL,
+    RING_OBJ_LOADED_MARK
+};
+
+/* The time bar (obj_init_counter): an icon that crosses the screen towards a label as time runs. */
+struct TimeBar
+{
+    s32 limit;       /* frames the bar takes to fill: 0x1C20 (2 minutes) */
+    s32 elapsed;     /* frames counted so far */
+    s32 boostFrames; /* while nonzero, time runs 4 times as fast */
+    struct MiniObj *icon;
+    struct MiniObj *label;
+};
+
+/* Draws the sprites each frame. */
+struct RingDrawTask
+{
+    struct Task task;
+    s32 unk1C;
+    s32 unk20;
+};
+
+/* RingGame.stage */
+enum RingGameStage
+{
+    RING_GAME_START, /* reload the palettes, start the music */
+    RING_GAME_FADE_IN,
+    RING_GAME_MENU, /* child_states_obj_run_stage */
+    RING_GAME_TUTORIAL, /* obj_run_phases */
+    RING_GAME_PLAY, /* obj_run_substates */
+    RING_GAME_PAUSED, /* START goes back to playing */
+    RING_GAME_FADE_OUT,
+    RING_GAME_EXIT
+};
+
+/* RingGame.flags */
+#define RING_GAME_FIRST_TIME 0x01 /* one more text before the menu */
+#define RING_GAME_RECORD_SET 0x02 /* the player has beaten the first record before: the short menu */
+#define RING_GAME_HOLD 0x04 /* the tutorial holds the objects still */
+#define RING_GAME_SHOW_SCORE 0x08
+#define RING_GAME_OFFER_TUTORIAL 0x10 /* the menu's cursor starts on the tutorial */
+
+/* The task of the ring game (obj_init_screen, child_states_obj_run_state, obj_destroy_all). */
+struct RingGame
+{
+    struct Task task;
+    struct MiniObjList *objs;
+    struct PlayerPair *pair;
+    void *region; /* argument of grid_lines_obj_step_motion, not used */
+    struct Banner *banner;
+    struct RingDrawTask *drawTask;
+    struct Scroller *view;
+    u8 filler34[0x38 - 0x34];
+    struct DialogWindow *window;
+    struct TimeBar *timeBar;
+    struct Orbiter *orbiters[RING_ORBITERS]; /* of the tutorial */
+    struct NumberLabel *scoreLabel;
+    struct Timer wait; /* of the fades and of the score label */
+    s16 scroll[0x100][2]; /* BG3 HBlank scroll rows (x, y) for start_hblank_scroll_dma (gHBlankScrollRows) */
+    u32 stage; /* enum RingGameStage */
+    u32 step; /* within the stage */
+    s32 stepTime; /* frames counted in the current step */
+    s32 turn; /* of the ring of enemies, 1/256 */
+    s32 record; /* at least 20; kept in var 0x1CE1 */
+    s32 bestScore; /* of this visit, at least 20; kept in var 0x1CDB */
+    u32 wavePhase; /* advanced by obj_update_children */
+    u32 flags; /* RING_GAME_* */
+};
+
+extern const struct MiniObjClass gClassEbc8[];
+
+static inline struct PairPart *grid_ebc8_init(struct PairPart *obj, u32 kind, s32 distance, u32 index)
+{
+    obj_init_big(&obj->base, kind);
+    obj->base.vtable = gClassEbc8;
     obj->flags = 0;
-    obj->counter = 0;
-    obj->unk70 = index;
-    obj->offY = 0;
-    obj->offX = 0x100;
-    obj->scale = scale;
+    obj->hitTime = 0;
+    obj->index = index;
+    obj->sine = 0;
+    obj->cosine = 0x100;
+    obj->distance = distance;
     return obj;
 }
 
@@ -3206,25 +3207,25 @@ static inline struct GridObj *grid_ebc8_init(struct GridObj *obj, u32 kind, s32 
    While the child's counter runs down it plays animation anim + 1 (mode 4) and blinks, hidden
    every other 2 frames, and is shown again once the counter ends. Otherwise, when mode differs
    from mode58, it plays animation anim (in mode 0 with bit 4 of the sprite's attr12 set). */
-void obj_place_child(struct GridObj *obj, u32 mode, u32 angle, s32 *center, u32 anim)
+void obj_place_child(struct PairPart *obj, u32 mode, u32 angle, struct Triple *center, u32 anim)
 {
-    s32 scale = obj->scale;
+    s32 distance = obj->distance;
     s32 left;
     u32 angle_byte;
 
-    obj->base.unk18 = center[0] - scale * obj->offX;
-    obj->base.unk20 = center[2] + scale * obj->offY;
+    obj->base.pos.x = center->x - distance * obj->cosine;
+    obj->base.pos.z = center->z + distance * obj->sine;
     angle_byte = angle & 0xFF;
     obj->base.sprite->rotation = angle_byte << 8;
-    if ((s16)obj->counter != 0)
+    if ((s16)(u16)obj->hitTime != 0)
     {
-        if (obj->base.unk56 != 4)
+        if (obj->base.anim != 4)
         {
-            obj->base.unk56 = 4;
+            obj->base.anim = 4;
             obj_load_record(obj->base.sprite, anim + 1, 0, NULL, 0);
         }
-        // blink: hidden while bit 1 of the counter is set
-        if (((obj->counter << 16) >> 17) & 1)
+        // blink: hidden while bit 1 of the hitTime is set
+        if ((obj->hitTime >> 1) & 1)
         {
             obj_release_sprites(&obj->base);
         }
@@ -3232,18 +3233,18 @@ void obj_place_child(struct GridObj *obj, u32 mode, u32 angle, s32 *center, u32 
         {
             obj_update_sprites(&obj->base);
         }
-        left = obj->counter - 1;
-        obj->counter = left;
+        left = (u16)obj->hitTime - 1;
+        obj->hitTime = left;
         if ((left << 16) <= 0)
         {
-            obj->counter = 0;
+            obj->hitTime = 0;
             obj_update_sprites(&obj->base);
         }
     }
-    else if (mode != obj->base.unk58)
+    else if (mode != obj->base.prevAnim)
     {
         obj_load_record(obj->base.sprite, anim, 0, NULL, 0);
-        obj->base.unk56 = mode;
+        obj->base.anim = mode;
         if (mode == 0)
         {
             u8 attr = obj->base.sprite->flags.byte;
@@ -3261,45 +3262,46 @@ extern const u8 gHeapTagGridObjDe[];
 /* Sets up an object group at (x, y, z) facing +X: its ends are zeroed, objA..objC are the three
  * sprites (objA and objB are the ends, objC the middle), and objD and objE are the two followers,
  * each released until obj_place_pair shows it. */
-struct GridGroup *create_obj_group_main(struct GridGroup *group, void *objList, s32 x, s32 y, s32 z)
+struct PlayerPair *create_obj_group_main(struct PlayerPair *group, struct MiniObjList *objList, s32 x, s32 y,
+                                         s32 z)
 {
     const u8 *followerTag = gHeapTagGridObjDe;
 
-    group->unk50 = 1;
-    group->dirZ = 0;
+    group->mode = PAIR_NO_INPUT;
+    group->sine = 0;
     group->angle = 0;
-    group->dirX = 0x100;
-    triple_set((struct Triple *)(&group->centerX), x, y, z);
-    triple_set((struct Triple *)group->unk20, 0, 0, 0);
-    triple_set((struct Triple *)(&group->endAX), 0, 0, 0);
-    triple_set((struct Triple *)(&group->endBX), 0, 0, 0);
-    group->unk54 = 0;
-    group->unk58 = 0;
+    group->cosine = 0x100;
+    triple_set(&group->pos, x, y, z);
+    triple_set(&group->step, 0, 0, 0);
+    triple_set(&group->lineStart, 0, 0, 0);
+    triple_set(&group->lineEnd, 0, 0, 0);
+    group->score = 0;
+    group->catchable = 0;
     {
-        group->unk5C = 0x10;
-        group->objA = grid_ebc8_init(heap_alloc2(0x80, 0, gHeapTagGridObjA, 0), 0, -18, 0);
-        list_insert(objList, &group->objA->base);
-        group->objB = grid_ebc8_init(heap_alloc2(0x80, 0, gHeapTagGridObjB, 0), 1, 18, 1);
-        list_insert(objList, &group->objB->base);
-        group->objC = ((void *(*)(void *, u32))obj_init_big)(heap_alloc2(0x6C, 0, gHeapTagGridObjC, 0), 2);
-        list_insert(objList, group->objC);
-        obj_create_sprite_10(group->objC, 4, 0x5006, 0, 0, 2);
-        group->objC->sprite->flags.bits.hold = 1;
+        group->turnSpeed = 0x10;
+        group->parts[0] = grid_ebc8_init(heap_alloc2(0x80, 0, gHeapTagGridObjA, 0), 0, -18, 0);
+        list_insert(objList, &group->parts[0]->base);
+        group->parts[1] = grid_ebc8_init(heap_alloc2(0x80, 0, gHeapTagGridObjB, 0), 1, 18, 1);
+        list_insert(objList, &group->parts[1]->base);
+        group->middle = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagGridObjC, 0), 2);
+        list_insert(objList, group->middle);
+        obj_create_sprite_10(group->middle, 4, 0x5006, 0, 0, 2);
+        group->middle->sprite->flags.bits.hold = 1;
     }
-    obj_create_sprite_10(&group->objA->base, 4, 0x5006, 0, 1, 2);
-    group->objA->base.sprite->flags.bits.hold = 1;
+    obj_create_sprite_10(&group->parts[0]->base, 4, 0x5006, 0, 1, 2);
+    group->parts[0]->base.sprite->flags.bits.hold = 1;
     do
     {
-        group->objD = ((void *(*)(void *, u32))obj_init_big)(heap_alloc2(0x6C, 0, followerTag, 0), 7);
-        list_insert(objList, group->objD);
-        obj_create_sprite_10(group->objD, 4, 0x5006, 0, 10, 2);
-        obj_release_sprites(group->objD);
-        obj_create_sprite_10(&group->objB->base, 4, 0x5006, 0, 3, 2);
-        group->objB->base.sprite->flags.bits.hold = 1;
-        group->objE = ((void *(*)(void *, u32))obj_init_big)(heap_alloc2(0x6C, 0, followerTag, 0), 7);
-        list_insert(objList, group->objE);
-        obj_create_sprite_10(group->objE, 4, 0x5006, 0, 10, 2);
-        obj_release_sprites(group->objE);
+        group->loadedMarks[0] = obj_init_big(heap_alloc2(0x6C, 0, followerTag, 0), 7);
+        list_insert(objList, group->loadedMarks[0]);
+        obj_create_sprite_10(group->loadedMarks[0], 4, 0x5006, 0, 10, 2);
+        obj_release_sprites(group->loadedMarks[0]);
+        obj_create_sprite_10(&group->parts[1]->base, 4, 0x5006, 0, 3, 2);
+        group->parts[1]->base.sprite->flags.bits.hold = 1;
+        group->loadedMarks[1] = obj_init_big(heap_alloc2(0x6C, 0, followerTag, 0), 7);
+        list_insert(objList, group->loadedMarks[1]);
+        obj_create_sprite_10(group->loadedMarks[1], 4, 0x5006, 0, 10, 2);
+        obj_release_sprites(group->loadedMarks[1]);
     } while (0);
     obj_place_pair(group, 0);
     return group;
@@ -3309,10 +3311,10 @@ struct GridGroup *create_obj_group_main(struct GridGroup *group, void *objList, 
  * obj_place_child, moves each follower (objD, objE) to its end and shows it only while the
  * end's flag bit 0 is set, turns the middle object (objC) to the group's angle, and stores
  * the two end points at center -/+ 18 * (dirX, -dirZ). */
-void obj_place_pair(struct GridGroup *group, u32 mode)
+void obj_place_pair(struct PlayerPair *group, u32 mode)
 {
     u32 visibleBit = 1;
-    s32 *center = &group->centerX;
+    struct Triple *center = &group->pos;
     s32 side;
     s32 follower;
     s32 offX;
@@ -3324,237 +3326,48 @@ void obj_place_pair(struct GridGroup *group, u32 mode)
     {
         /* computed apart from side so the compiler doesn't derive one address from the other */
         follower = (side & 1) + 3;
-        obj_place_child((&group->objA)[side], mode, group->angle + 0x80, &group->centerX, side * 2 + 1);
-        triple_copy((struct Triple *)(&(&group->objA)[follower]->base.unk18),
-                    (struct Triple *)(&(&group->objA)[side]->base.unk18));
-        if (((&group->objA)[side]->flags & visibleBit) != 0)
-            obj_update_sprites(&(&group->objA)[follower]->base);
+        obj_place_child(group->parts[side], mode, group->angle + 0x80, &group->pos, side * 2 + 1);
+        triple_copy(&((struct MiniObj **)group->parts)[follower]->pos, &group->parts[side]->base.pos);
+        if ((group->parts[side]->flags & visibleBit) != 0)
+            obj_update_sprites(((struct MiniObj **)group->parts)[follower]);
         else
-            obj_release_sprites(&(&group->objA)[follower]->base);
+            obj_release_sprites(((struct MiniObj **)group->parts)[follower]);
     }
-    triple_copy((struct Triple *)(&group->objC->unk18), (struct Triple *)center);
-    group->objC->sprite->rotation = group->angle << 8;
-    offX = group->dirX * 18;
-    centerX = group->centerX;
-    group->endAX = centerX - offX;
-    offZ = group->dirZ * 18;
-    centerZ = group->centerZ;
-    group->endAZ = centerZ + offZ;
-    group->endBX = centerX + offX;
-    group->endBZ = centerZ - offZ;
+    triple_copy(&group->middle->pos, center);
+    group->middle->sprite->rotation = group->angle << 8;
+    offX = group->cosine * 18;
+    centerX = group->pos.x;
+    group->lineStart.x = centerX - offX;
+    offZ = group->sine * 18;
+    centerZ = group->pos.z;
+    group->lineStart.z = centerZ + offZ;
+    group->lineEnd.x = centerX + offX;
+    group->lineEnd.z = centerZ - offZ;
 }
 
-/* The time bar (obj_init_counter): an icon that crosses the screen towards a label as time runs. */
-struct TimeBar
-{
-    s32 limit;       /* frames the bar takes to fill: 0x1C20 (2 minutes) */
-    s32 elapsed;     /* frames counted so far */
-    s32 boostFrames; /* while nonzero, time runs 4 times as fast */
-    struct BigObj *icon;
-    struct BigObj *label;
-};
-
-struct VtA
-{
-    u8 filler0[8];
-    s16 thisOff;
-    u16 filler_a;
-    void (*fn)(void *, u32);
-};
-
-struct ObjB
-{
-    struct Task task;
-    s32 unk1C;
-    s32 unk20;
-};
-
-struct HolderObj
-{
-    u8 filler0[0xC];
-    struct VtObjRef *unkC;
-    struct VtObjRef *unk10;
-};
-
-struct PosXY
-{
-    s32 x;
-    u8 filler4[4];
-    s32 y;
-};
-
-/* Shot states (ProjObj.unk6C). */
-enum ProjState
-{
-    PROJ_ENEMY = 0,        // fired by an enemy: checked against the pair's two parts
-    PROJ_PLAYER = 1,       // fired by the player: bounces off the pair's line
-    PROJ_REFLECT = 2,      // bounced: hits orbiters within 10 (18) px
-    PROJ_REFLECT_WIDE = 3, // bounced: hits orbiters within 12 (24) px
-    PROJ_VANISH = 4,       // hit or missed: sets up the fade
-    PROJ_FADE = 5,         // shrinks away
-    PROJ_HIT = 6,          // stops moving, then fades
-    PROJ_HIT_FADE = 7,
-};
-
-/* A shot (obj_init_projectile, stepped by obj_line_bounce_step). */
-struct ProjObj
-{
-    struct GroupObj base;
-    u8 filler68[0x6C - 0x68];
-    u32 unk6C;              // state: 0 enemy shot, 1 player shot, 2-3 reflected, 4-5 fading, 6-7 hit
-    s32 unk70;              // velocity x
-    s32 unk74;              // velocity height (always 0)
-    s32 unk78;              // velocity y
-    u32 unk7C;              // direction angle (0-255)
-    s32 unk80;              // frames left before it fades, then the fade/hit timer
-    s32 unk84;
-    u16 unk88;
-    u16 unk8A;
-    u16 unk8C;
-    u16 unk8E;
-    u16 unk90;
-    u8 filler92[6];
-    u16 unk98;
-};
-
-struct GridPart
-{
-    u8 filler0[0x18];
-    struct PosXY pos18;
-    u8 filler24[0x6C - 0x24];
-    u16 flags6C;
-    s16 ctr6E;
-    u8 filler70[4];
-    s32 unk74;
-    s32 unk78;
-    s32 unk7C;
-};
-
-/* A player-steered pair of parts (grid_lines_obj_step_motion): the d-pad moves it, A/B turn it,
-   R/L fire from the first/second part. */
-struct GridLinesObj
-{
-    struct GridPart *unk0;  // first part, fires with R
-    struct GridPart *unk4;  // second part, fires with L
-    struct BigObj *unk8;    // its sprite is reset when a shot bounces off the line
-    u8 fillerC[0x14 - 0xC];
-    struct PosXY pos14;
-    struct PosXY vel20;     // this frame's d-pad step
-    s32 unk2C;              // angle (0-255)
-    s32 unk30;              // sine of the angle, also copied to both parts
-    s32 unk34;              // cosine of the angle, also copied to both parts
-    struct PosXY lineA;     // the segment shots bounce off (obj_line_bounce_step)
-    struct PosXY lineB;
-    s32 unk50;              // nonzero: input is ignored
-};
-
-extern const u8 gClassEbb8[];
-extern const u8 gClassEba8[];
+extern const struct MiniObjClass gClassEbb8[];
+extern const struct MiniObjClass gClassEba8[];
 extern const u8 gObjScript08217b64[];
-void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
+void obj_setup_slot(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 extern const s16 gKeyStepTable[];
 extern const u8 gHeapTagProjectile[];
 
-/* The screen task run by child_states_obj_run_state (built by obj_init_screen, class gClassEb68,
-   destroyed by obj_destroy_all). */
-struct ChildStatesObj
-{
-    struct Task task;
-    struct VtObjRef *list;              // third argument of grid_lines_obj_step_motion (obj_init_empty)
-    struct GridLinesObj *controls;  // the player-steered pair
-    void *region;                   // second argument of grid_lines_obj_step_motion
-    void *group5005;                // create_obj_group_5005
-    struct ObjB *childTask;         // task of class gClassEb80 that points back at the screen
-    void *tween;                    // copied to its shadow every frame
-    u8 filler34[0x38 - 0x34];
-    void *window;                   // window_obj_setup
-    struct HolderObj *counter;      // the TimeBar from obj_init_counter
-    u8 filler40[0x6C - 0x40];
-    void *group500B;                // create_obj_group_500b
-    s32 timer;                      // timer_tick: fade-in (state 1) and fade-out (state 6)
-    s16 scroll[0x100][2]; // BG3 HBlank scroll rows (x, y) for start_hblank_scroll_dma (gHBlankScrollRows)
-    u32 state; // 0-7, see child_states_obj_run_state
-    s32 unk478;
-    s32 unk47C;
-    s32 unk480;
-    s32 result; // written to var 0x1CE1 when the screen ends (at least 20)
-    s32 unk488;
-    u32 wavePhase; // advanced by obj_update_children
-    u32 flags; // 0x11: flag 0x1EE was unset; 2: flag 0x1EF; 8: reload scaled anims
-};
-
-extern const u8 gClassEb68[];
+extern const struct TaskClass gClassEb68[];
 extern const u8 gHeapTagCounterB[];
 extern const s16 gCounterSpriteRecordByLang[];
-
-// The sprite of an orbiter (obj_node_update).
-// The object the orbiters circle (obj_node_update's owner).
-struct OrbiterHub
-{
-    u8 filler0[0x14];
-    s32 x;
-    u8 filler18[4];
-    s32 y;
-    u8 filler20[0x50 - 0x20];
-    u32 mode; // enum OrbiterHubMode
-    s32 hitCountA;
-    s32 hitCountB;
-    s32 turnSpeed; // reversed each time an orbiter is hit
-};
-
-enum OrbiterHubMode
-{
-    ORBITER_HUB_ENDING = 2, // orbiters fade out or vanish
-    ORBITER_HUB_FROZEN = 3, // orbiters stop moving
-};
-
-// An enemy circling its hub on an ellipse (built by obj_init_bullet).
-struct Orbiter
-{
-    struct GroupObj base;
-    u8 filler68[0x6C - 0x68];
-    s32 centerX;
-    u8 filler70[4];
-    s32 centerY;
-    s32 baseAngle;
-    u32 angle; // baseAngle plus the hub's turn
-    s32 radiusX;
-    s32 radiusY;
-    u16 idleTime; // frames spent orbiting
-    s16 hitTimer;
-    s16 state; // enum OrbiterState
-    s16 stateTimer;
-    u16 unk90; // cleared by obj_init_bullet
-    u16 shotMode;
-    void *shotTarget;
-    u16 hits; // after the first hit, the damaged animations are used
-};
-
-enum OrbiterState
-{
-    ORBITER_APPEAR = 0, // grows in while it moves onto its orbit
-    ORBITER_ORBIT = 1,
-    ORBITER_HIT = 2, // set from outside when it gets hit
-    ORBITER_KNOCKED = 3, // flies outward, leaving a trail
-    ORBITER_CHARGE = 4, // set by obj_init_fields_8c_load: fires after 30 frames
-    ORBITER_FIRED = 5, // waits for the firing animation to end
-    ORBITER_FADE_OUT = 6, // the hub ends: shrinks away
-    ORBITER_GONE = 7, // hidden for 120 frames
-    ORBITER_REAPPEAR = 8,
-};
 
 extern const u8 gHeapTagRingShotSub[];
 
 /* Tests a flag bit of a part's flag halfword. */
-static inline u32 part_has_flag(struct GridPart *p, u16 mask)
+static inline u32 part_has_flag(struct PairPart *p, u16 mask)
 {
-    return p->flags6C & mask;
+    return p->flags & mask;
 }
 
 /* Sets flag bits of a part's flag halfword. */
-static inline void part_set_flag(struct GridPart *p, u16 mask)
+static inline void part_set_flag(struct PairPart *p, u16 mask)
 {
-    p->flags6C |= mask;
+    p->flags |= mask;
 }
 
 /* Plays sound `id` at the current volume. */
@@ -3564,9 +3377,9 @@ static inline void play_sound(u32 id)
 }
 
 /* Clears flag bits of a part's flag halfword. */
-static inline void part_clear_flag(struct GridPart *p, u32 mask)
+static inline void part_clear_flag(struct PairPart *p, u32 mask)
 {
-    p->flags6C &= ~mask;
+    p->flags &= ~mask;
 }
 
 /* One frame of the player-steered part pair: unless input is locked (unk50), the d-pad gives this
@@ -3574,7 +3387,7 @@ static inline void part_clear_flag(struct GridPart *p, u32 mask)
    counter runs), and a new R or L press fires a projectile from the first or second part when it
    is active. Then the angle's sine/cosine go to both parts, the pair is moved and clamped to the
    region, the parts' scripts run and obj_place_pair lays them out (moved: anything changed). */
-void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *list)
+void grid_lines_obj_step_motion(struct PlayerPair *obj, void *region, struct MiniObjList *list)
 {
     struct KeyRecord *keys = &gSys.keys[0];
     u32 moved;
@@ -3582,9 +3395,9 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
     u32 turn;
     s32 stepX;
     u32 dpad;
-    struct ProjObj *proj;
-    struct GridPart *partA;
-    struct GridPart *partB;
+    struct Shot *proj;
+    struct PairPart *partA;
+    struct PairPart *partB;
     s32 sinValue;
     s32 cosValue;
 
@@ -3592,7 +3405,7 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
     turn = 0;
     stepY = 0;
     stepX = 0;
-    if (obj->unk50 == 0)
+    if (obj->mode == PAIR_PLAY)
     {
         if ((keys->held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) != 0)
         {
@@ -3600,13 +3413,13 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
             stepX = gKeyStepTable[dpad << 1];
             stepY = (gKeyStepTable + 1)[dpad << 1];
         }
-        if (obj->unk0->ctr6E + obj->unk4->ctr6E > 0)
+        if (obj->parts[0]->hitTime + obj->parts[1]->hitTime > 0)
         {
-            if (obj->unk0->ctr6E != 0)
+            if (obj->parts[0]->hitTime != 0)
             {
                 turn = 4;
             }
-            if (obj->unk4->ctr6E != 0)
+            if (obj->parts[1]->hitTime != 0)
             {
                 turn -= 4;
             }
@@ -3626,49 +3439,49 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
         {
             moved = 1;
         }
-        if ((keys->pressed & R_BUTTON) && part_has_flag(obj->unk0, 1))
+        if ((keys->pressed & R_BUTTON) && part_has_flag(obj->parts[0], PART_LOADED))
         {
-            proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->unk0->pos18,
-                                       &obj->pos14, 1);
+            proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->parts[0]->base.pos,
+                                       &obj->pos, SHOT_FIRED);
             list_insert(list, &proj->base);
-            obj_set_speed_from((u8 *)proj, (u8 *)obj->unk0);
+            obj_set_speed_from(proj, obj->parts[0]);
         }
         else
         {
-            if ((keys->pressed & L_BUTTON) && part_has_flag(obj->unk4, 1))
+            if ((keys->pressed & L_BUTTON) && part_has_flag(obj->parts[1], PART_LOADED))
             {
-                proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->unk4->pos18,
-                                           &obj->pos14, 1);
+                proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0),
+                                           &obj->parts[1]->base.pos, &obj->pos, SHOT_FIRED);
                 list_insert(list, &proj->base);
-                obj_set_speed_from((u8 *)proj, (u8 *)obj->unk4);
+                obj_set_speed_from(proj, obj->parts[1]);
             }
         }
     }
-    obj->unk2C = (obj->unk2C + turn) & 0xFF;
-    partA = obj->unk0;
-    partB = obj->unk4;
-    sinValue = gSineTable[obj->unk2C & 0xFF] / 0x40;
-    obj->unk30 = sinValue;
-    partB->unk74 = sinValue;
-    partA->unk74 = sinValue;
-    cosValue = gCosineTable[obj->unk2C & 0xFF] / 0x40;
-    obj->unk34 = cosValue;
-    partB->unk78 = cosValue;
-    partA->unk78 = cosValue;
-    obj->vel20.x = stepX;
-    obj->vel20.y = stepY;
-    obj_clamp_pos(region, &obj->pos14, &obj->vel20);
-    obj_copy_mode_fields((struct GroupObj *)obj->unk0);
-    obj_script_step((struct GroupObj *)obj->unk0);
-    obj_copy_mode_fields((struct GroupObj *)obj->unk4);
-    obj_script_step((struct GroupObj *)obj->unk4);
-    obj_place_pair((struct GridGroup *)obj, moved);
+    obj->angle = (obj->angle + turn) & 0xFF;
+    partA = obj->parts[0];
+    partB = obj->parts[1];
+    sinValue = gSineTable[obj->angle & 0xFF] / 0x40;
+    obj->sine = sinValue;
+    partB->sine = sinValue;
+    partA->sine = sinValue;
+    cosValue = gCosineTable[obj->angle & 0xFF] / 0x40;
+    obj->cosine = cosValue;
+    partB->cosine = cosValue;
+    partA->cosine = cosValue;
+    obj->step.x = stepX;
+    obj->step.z = stepY;
+    obj_clamp_pos(region, &obj->pos, &obj->step);
+    obj_copy_mode_fields(&obj->parts[0]->base);
+    obj_script_step(&obj->parts[0]->base);
+    obj_copy_mode_fields(&obj->parts[1]->base);
+    obj_script_step(&obj->parts[1]->base);
+    obj_place_pair(obj, moved);
 }
 
 /* Sets up a shot (class Ebb8) at src aimed at dst, with 120 frames to live. A player shot
  * (fromPlayer != 0) uses sprite 7, flies at 9/8 of a unit per frame and starts one step ahead
  * of src; an enemy shot uses sprite 9 and flies at 13/16 of a unit. Returns obj. */
-struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, struct PosXY *dst, u32 fromPlayer)
+struct Shot *obj_init_projectile(struct Shot *obj, struct Triple *src, struct Triple *dst, u32 kind)
 {
     s32 dx;
     s32 dy;
@@ -3676,39 +3489,39 @@ struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, stru
     s32 sinValue;
     s32 cosValue;
 
-    obj_init_big((struct BigObj *)obj, 5);
-    obj->base.unkC = gClassEbb8;
+    obj_init_big(&obj->base, RING_OBJ_SHOT);
+    obj->base.vtable = gClassEbb8;
     dx = (s32)((dst->x - src->x) << 8) >> 16;
-    dy = ((dst->y - src->y) << 8) >> 16;
+    dy = ((dst->z - src->z) << 8) >> 16;
     angle = (arc_tan2(dx, dy) << 16) >> 24;
-    obj->unk7C = angle;
+    obj->angle = angle;
     sinValue = gSineTable[angle] / 0x40;
     cosValue = gCosineTable[angle] / 0x40;
-    obj->unk74 = 0;
-    obj->unk80 = 120;
-    if (fromPlayer != 0)
+    obj->velocity.y = 0;
+    obj->time = SHOT_LIFETIME;
+    if (kind != SHOT_CATCHABLE)
     {
         obj_create_sprite_10(&obj->base, 4, 0x5006, 0, 7, 2);
-        obj->unk6C = 1;
-        obj->unk70 = (cosValue * 9) >> 3;
-        obj->unk78 = (sinValue * 9) >> 3;
-        obj_set_fields_18(&obj->base, src->x + obj->unk70, 0, src->y + obj->unk78);
+        obj->state = SHOT_FIRED;
+        obj->velocity.x = (cosValue * 9) >> 3;
+        obj->velocity.z = (sinValue * 9) >> 3;
+        obj_set_fields_18(&obj->base, src->x + obj->velocity.x, 0, src->z + obj->velocity.z);
     }
     else
     {
         obj_create_sprite_10(&obj->base, 4, 0x5006, 0, 9, 2);
-        obj->unk6C = 0;
-        obj->unk70 = (cosValue * 0xD0) >> 8;
-        obj->unk78 = (sinValue * 0xD0) >> 8;
+        obj->state = SHOT_CATCHABLE;
+        obj->velocity.x = (cosValue * 0xD0) >> 8;
+        obj->velocity.z = (sinValue * 0xD0) >> 8;
     }
     return obj;
 }
 
-/* One frame of a shot: moves it, then by state. Enemy shots (PROJ_ENEMY) check the pair's two parts;
-   player shots (PROJ_PLAYER) bounce off the pair's line and turn into PROJ_REFLECT, which hits orbiters
-   (PROJ_REFLECT_WIDE uses a wider hit radius). The shot then fades (PROJ_VANISH, PROJ_FADE) or stops on a
-   hit (PROJ_HIT, PROJ_HIT_FADE), and is unlinked from the orbiter list when it is done. */
-void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void *orbiterList)
+/* One frame of a shot: moves it, then by state. Enemy shots (SHOT_CATCHABLE) check the pair's two parts;
+   player shots (SHOT_FIRED) bounce off the pair's line and turn into SHOT_REFLECT, which hits orbiters
+   (SHOT_REFLECT_WIDE uses a wider hit radius). The shot then fades (SHOT_VANISH, SHOT_FADE) or stops on a
+   hit (SHOT_HIT, SHOT_HIT_FADE), and is unlinked from the orbiter list when it is done. */
+void obj_line_bounce_step(struct Shot *shot, struct PlayerPair *pair, struct MiniObjList *objs)
 {
     struct Orbiter *orbiter;
     s32 dx;
@@ -3721,26 +3534,26 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
     s32 dist;
     s32 insideSegment;
 
-    triple_add((struct Triple *)(&shot->base.unk18), (struct Triple *)(&shot->unk70));
-    switch (shot->unk6C)
+    triple_add(&shot->base.pos, &shot->velocity);
+    switch (shot->state)
     {
-    case PROJ_ENEMY:
-        if (!obj_near_mark((u8 *)shot, (u8 *)pair->unk0))
-            obj_near_mark((u8 *)shot, (u8 *)pair->unk4);
-        if (--shot->unk80 <= 0)
-            shot->unk6C = PROJ_VANISH;
+    case SHOT_CATCHABLE:
+        if (!obj_near_mark(shot, pair->parts[0]))
+            obj_near_mark(shot, pair->parts[1]);
+        if (--shot->time <= 0)
+            shot->state = SHOT_VANISH;
         break;
-    case PROJ_PLAYER:
-        dx = (pair->lineB.x - pair->lineA.x) >> 8;
-        dy = (pair->lineB.y - pair->lineA.y) >> 8;
+    case SHOT_FIRED:
+        dx = (pair->lineEnd.x - pair->lineStart.x) >> 8;
+        dy = (pair->lineEnd.z - pair->lineStart.z) >> 8;
         distSq = dx * dx + dy * dy;
-        relX = (shot->base.unk18 - pair->lineA.x) >> 8;
-        relY = (shot->base.unk20 - pair->lineA.y) >> 8;
+        relX = (shot->base.pos.x - pair->lineStart.x) >> 8;
+        relY = (shot->base.pos.z - pair->lineStart.z) >> 8;
         proj = relX * dx + relY * dy;
         if (distSq < proj)
         {
-            relX = (pair->lineB.x - shot->base.unk18) >> 8;
-            relY = (pair->lineB.y - shot->base.unk20) >> 8;
+            relX = (pair->lineEnd.x - shot->base.pos.x) >> 8;
+            relY = (pair->lineEnd.z - shot->base.pos.z) >> 8;
             proj = relX * dx + relY * dy;
         }
         if (proj < 0)
@@ -3756,54 +3569,54 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
         if (dist <= 3)
         {
             set_slot_value(0x36, -1);
-            shot->unk80 = 120;
+            shot->time = SHOT_LIFETIME;
             obj_load_record(shot->base.sprite, 8, 0, NULL, 0);
-            obj_load_record(pair->unk8->base.sprite, 0, 0, NULL, 0);
-            pair->unk8->base.sprite->flags.bits.mode = 1;
-            dx = pair->lineB.x - pair->lineA.x;
-            dy = pair->lineB.y - pair->lineA.y;
-            proj = DIV((shot->unk70 * dx + shot->unk78 * dy) << 4, (dx * dx + dy * dy) >> 8);
-            dx = (((dx * proj) >> 12) - shot->unk70) << 1;
-            dy = (((dy * proj) >> 12) - shot->unk78) << 1;
+            obj_load_record(pair->middle->sprite, 0, 0, NULL, 0);
+            pair->middle->sprite->flags.bits.mode = 1;
+            dx = pair->lineEnd.x - pair->lineStart.x;
+            dy = pair->lineEnd.z - pair->lineStart.z;
+            proj = DIV((shot->velocity.x * dx + shot->velocity.z * dy) << 4, (dx * dx + dy * dy) >> 8);
+            dx = (((dx * proj) >> 12) - shot->velocity.x) << 1;
+            dy = (((dy * proj) >> 12) - shot->velocity.z) << 1;
             if (insideSegment)
             {
-                shot->unk70 += dx;
-                shot->unk78 += dy;
+                shot->velocity.x += dx;
+                shot->velocity.z += dy;
             }
             else
             {
-                shot->unk70 = -shot->unk70;
-                shot->unk78 = -shot->unk78;
+                shot->velocity.x = -shot->velocity.x;
+                shot->velocity.z = -shot->velocity.z;
             }
-            shot->unk70 += pair->vel20.x >> 1;
-            shot->unk78 += pair->vel20.y >> 1;
-            shot->unk6C = PROJ_REFLECT;
+            shot->velocity.x += pair->step.x >> 1;
+            shot->velocity.z += pair->step.z >> 1;
+            shot->state = SHOT_REFLECT;
         }
         else if (dist <= 6)
         {
-            if (!obj_check_contact(shot, pair->unk0))
-                obj_check_contact(shot, pair->unk4);
+            if (!obj_check_contact(shot, pair->parts[0]))
+                obj_check_contact(shot, pair->parts[1]);
         }
-        if (--shot->unk80 <= 0)
-            shot->unk6C = PROJ_VANISH;
+        if (--shot->time <= 0)
+            shot->state = SHOT_VANISH;
         break;
-    case PROJ_REFLECT:
-        for (orbiter = *(struct Orbiter **)orbiterList; orbiter != NULL;
-             orbiter = (struct Orbiter *)orbiter->base.unk8)
+    case SHOT_REFLECT:
+        for (orbiter = (struct Orbiter *)objs->head; orbiter != NULL;
+             orbiter = (struct Orbiter *)orbiter->base.next)
         {
-            if (orbiter->base.unk0 == 3)
+            if (orbiter->base.kind == RING_OBJ_ORBITER)
             {
-                dx = (shot->base.unk18 - orbiter->base.unk18) >> 8;
-                dy = (shot->base.unk20 - orbiter->base.unk20) >> 8;
+                dx = (shot->base.pos.x - orbiter->base.pos.x) >> 8;
+                dy = (shot->base.pos.z - orbiter->base.pos.z) >> 8;
                 distSq = dx * dx + dy * dy;
                 if (orbiter->hits > 1)
                 {
                     if (distSq < 10 * 10)
                     {
-                        orbiter->base.unk0 = 4;
+                        orbiter->base.kind = RING_OBJ_ORBITER_AWAY;
                         orbiter->state = ORBITER_HIT;
-                        shot->unk80 = 120;
-                        shot->unk6C = PROJ_HIT;
+                        shot->time = SHOT_LIFETIME;
+                        shot->state = SHOT_HIT;
                         break;
                     }
                 }
@@ -3811,35 +3624,35 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
                 {
                     if (distSq < 18 * 18)
                     {
-                        orbiter->base.unk0 = 4;
+                        orbiter->base.kind = RING_OBJ_ORBITER_AWAY;
                         orbiter->state = ORBITER_HIT;
-                        shot->unk80 = 120;
-                        shot->unk6C = PROJ_HIT;
+                        shot->time = SHOT_LIFETIME;
+                        shot->state = SHOT_HIT;
                         break;
                     }
                 }
             }
         }
-        if (--shot->unk80 <= 0)
-            shot->unk6C = PROJ_VANISH;
+        if (--shot->time <= 0)
+            shot->state = SHOT_VANISH;
         break;
-    case PROJ_REFLECT_WIDE:
-        for (orbiter = *(struct Orbiter **)orbiterList; orbiter != NULL;
-             orbiter = (struct Orbiter *)orbiter->base.unk8)
+    case SHOT_REFLECT_WIDE:
+        for (orbiter = (struct Orbiter *)objs->head; orbiter != NULL;
+             orbiter = (struct Orbiter *)orbiter->base.next)
         {
-            if (orbiter->base.unk0 == 3)
+            if (orbiter->base.kind == RING_OBJ_ORBITER)
             {
-                dx = (shot->base.unk18 - orbiter->base.unk18) >> 8;
-                dy = (shot->base.unk20 - orbiter->base.unk20) >> 8;
+                dx = (shot->base.pos.x - orbiter->base.pos.x) >> 8;
+                dy = (shot->base.pos.z - orbiter->base.pos.z) >> 8;
                 distSq = dx * dx + dy * dy;
                 if (orbiter->hits > 1)
                 {
                     if (distSq < 12 * 12)
                     {
-                        orbiter->base.unk0 = 4;
+                        orbiter->base.kind = RING_OBJ_ORBITER_AWAY;
                         orbiter->state = ORBITER_HIT;
-                        shot->unk80 = 120;
-                        shot->unk6C = PROJ_HIT;
+                        shot->time = SHOT_LIFETIME;
+                        shot->state = SHOT_HIT;
                         break;
                     }
                 }
@@ -3847,41 +3660,41 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
                 {
                     if (distSq < 24 * 24)
                     {
-                        orbiter->base.unk0 = 4;
+                        orbiter->base.kind = RING_OBJ_ORBITER_AWAY;
                         orbiter->state = ORBITER_HIT;
-                        shot->unk80 = 120;
-                        shot->unk6C = PROJ_HIT;
+                        shot->time = SHOT_LIFETIME;
+                        shot->state = SHOT_HIT;
                         break;
                     }
                 }
             }
         }
-        if (--shot->unk80 <= 0)
-            shot->unk6C = PROJ_VANISH;
+        if (--shot->time <= 0)
+            shot->state = SHOT_VANISH;
         break;
-    case PROJ_VANISH:
-        shot->unk80 = 0;
-        shot->unk6C = PROJ_FADE;
-    case PROJ_FADE:
-        if (++shot->unk80 > 9)
+    case SHOT_VANISH:
+        shot->time = 0;
+        shot->state = SHOT_FADE;
+    case SHOT_FADE:
+        if (++shot->time > 9)
             goto destroy;
-        shot->base.sprite->scaleX = shot->base.sprite->scaleY = smoothstep_lerp(0x100, 0x10, 10, shot->unk80);
+        shot->base.sprite->scaleX = shot->base.sprite->scaleY = smoothstep_lerp(0x100, 0x10, 10, shot->time);
         break;
-    case PROJ_HIT:
-        shot->unk78 = 0;
-        shot->unk70 = 0;
-        shot->unk80 = 0;
-        shot->unk6C = PROJ_HIT_FADE;
-    case PROJ_HIT_FADE:
-        if (++shot->unk80 > 19)
+    case SHOT_HIT:
+        shot->velocity.z = 0;
+        shot->velocity.x = 0;
+        shot->time = 0;
+        shot->state = SHOT_HIT_FADE;
+    case SHOT_HIT_FADE:
+        if (++shot->time > 19)
         {
         destroy:
-            obj_list_unlink(orbiterList, &shot->base);
+            obj_list_unlink(objs, &shot->base);
             if (shot != NULL)
-                ((struct VtA *)shot->base.unkC)->fn((u8 *)shot + ((struct VtA *)shot->base.unkC)->thisOff, 3);
+                MINI_OBJ_DELETE(&shot->base);
             return;
         }
-        shot->base.sprite->scaleX = shot->base.sprite->scaleY = smoothstep_lerp(0x200, 0x10, 20, shot->unk80);
+        shot->base.sprite->scaleX = shot->base.sprite->scaleY = smoothstep_lerp(0x200, 0x10, 20, shot->time);
         break;
     }
 }
@@ -3891,38 +3704,38 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
  * contact counts: flag 1 on the part reflects the shot (sound 0x4C, it flies off at the part's angle, state 3);
  * with neither flag 1 nor 2 the part is hit (slot 0x50, cooldown 0x3C, flag 8, state 6). Returns 1 on contact.
  */
-u8 obj_check_contact(struct ProjObj *shot, struct GridPart *target)
+u8 obj_check_contact(struct Shot *shot, struct PairPart *target)
 {
     s32 dx;
     s32 dy;
-    s32 angle;
+    s32 distance;
 
-    if (target->ctr6E == 0)
+    if (target->hitTime == 0)
     {
-        dx = shot->base.unk18 - target->pos18.x;
-        dy = shot->base.unk20 - target->pos18.y;
+        dx = shot->base.pos.x - target->base.pos.x;
+        dy = shot->base.pos.z - target->base.pos.z;
         if ((dx * dx + dy * dy) >> 8 <= 0x30FF)
         {
-            if (!part_has_flag(target, 1))
+            if (!part_has_flag(target, PART_LOADED))
             {
-                if (!part_has_flag(target, 2))
+                if (!part_has_flag(target, PART_NO_HITS))
                 {
                     set_slot_value(0x50, -1);
-                    target->ctr6E = 0x3C;
-                    part_set_flag(target, 8);
-                    shot->unk6C = 6;
+                    target->hitTime = 0x3C;
+                    part_set_flag(target, PART_HIT);
+                    shot->state = SHOT_HIT;
                 }
             }
             else
             {
-                part_clear_flag(target, 1);
+                part_clear_flag(target, PART_LOADED);
                 play_sound(0x4C);
-                shot->unk80 = 0x78;
+                shot->time = SHOT_LIFETIME;
                 obj_load_record(shot->base.sprite, 0xB, 0, NULL, 0);
-                angle = target->unk7C;
-                shot->unk70 = -angle * (target->unk78 >> 3);
-                shot->unk78 = angle * (target->unk74 >> 3);
-                shot->unk6C = 3;
+                distance = target->distance;
+                shot->velocity.x = -distance * (target->cosine >> 3);
+                shot->velocity.z = distance * (target->sine >> 3);
+                shot->state = SHOT_REFLECT_WIDE;
             }
             return 1;
         }
@@ -3933,8 +3746,8 @@ u8 obj_check_contact(struct ProjObj *shot, struct GridPart *target)
 // Sets up an orbiter (class Eba8) circling (centerX, centerY) on an ellipse with radii radiusX,
 // radiusY at the given angle: it starts at twice the radius and moves onto its orbit over
 // moveTime + 60 frames, at double size, in the ORBITER_APPEAR state.
-struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerY, s32 angle, u32 radiusX,
-                                u32 radiusY, s32 moveTime)
+struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerZ, s32 angle, u32 radiusX,
+                                u32 radiusZ, s32 moveTime)
 {
     u8 one = 1;
     s32 orbitX;
@@ -3943,8 +3756,8 @@ struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerY, s
     s32 startY;
     struct Sprite *sprite;
 
-    obj_init_big((struct BigObj *)obj, 3);
-    obj->base.unkC = gClassEba8;
+    obj_init_big(&obj->base, RING_OBJ_ORBITER);
+    obj->base.vtable = gClassEba8;
     obj_create_sprite_10(&obj->base, 4, 0x5006, 0, 5, 2);
     obj->base.sprite->flags.bits.hold = 1;
     sprite = obj->base.sprite;
@@ -3955,18 +3768,18 @@ struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerY, s
     obj->angle = angle;
     obj->baseAngle = angle;
     obj->radiusX = radiusX;
-    obj->radiusY = radiusY;
-    obj->unk90 = 0;
+    obj->radiusZ = radiusZ;
+    obj->flags = 0;
     obj->hits = 0;
     obj->idleTime = rand_scaled(0, 0x80);
-    triple_set((struct Triple *)(&obj->centerX), centerX, 0, centerY);
+    triple_set(&obj->center, centerX, 0, centerZ);
     startX = centerX + (((gSineTable[angle & 0xFF] / 0x40) * radiusX) << 1);
-    startY = (((gCosineTable[angle & 0xFF] / 0x40) * radiusY) << 1) + centerY;
+    startY = (((gCosineTable[angle & 0xFF] / 0x40) * radiusZ) << 1) + centerZ;
     obj_set_fields_18(&obj->base, startX, 0, startY);
     orbitX = centerX + (gSineTable[angle & 0xFF] / 0x40) * radiusX;
-    orbitY = (gCosineTable[angle & 0xFF] / 0x40) * radiusY + centerY;
-    obj_setup_slot(obj, orbitX, 0, orbitY, moveTime + 60, one);
-    obj_set_table_44(&obj->base, (void *)gObjScript08217b64);
+    orbitY = (gCosineTable[angle & 0xFF] / 0x40) * radiusZ + centerZ;
+    obj_setup_slot(&obj->base, orbitX, 0, orbitY, moveTime + 60, one);
+    obj_set_table_44(&obj->base, gObjScript08217b64);
     obj->state = ORBITER_APPEAR;
     return obj;
 }
@@ -3975,12 +3788,12 @@ struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerY, s
 // fire at shotTarget, get hit and knocked out, reappear, fade out when the hub ends)
 // and turns its sprite to face the hub. Returns 1 while it is orbiting, 0 otherwise
 // (also when it destroyed itself).
-u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *list)
+u8 obj_node_update(struct Orbiter *obj, struct PlayerPair *pair, u32 turn, struct MiniObjList *list)
 {
-    struct ProjObj *proj;
+    struct Shot *proj;
     struct Sprite *sprite;
-    void *trail;
-    u32 hubMode;
+    struct MiniObj *trail;
+    u32 pairMode;
     s32 scale;
     u8 zeroFlag = 0;
     u8 oneFlag = 1;
@@ -3994,7 +3807,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         if (obj_is_done(&obj->base))
         {
             set_slot_value(0x120, -1);
-            obj->base.unk0 = 3;
+            obj->base.kind = RING_OBJ_ORBITER;
             obj->state = ORBITER_ORBIT;
             sprite = obj->base.sprite;
             sprite->scaleY = 0x100;
@@ -4010,44 +3823,44 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         }
         break;
     case ORBITER_ORBIT:
-        hubMode = hub->mode;
-        if (hubMode == ORBITER_HUB_ENDING)
+        pairMode = pair->mode;
+        if (pairMode == PAIR_ENDING)
         {
             obj->state = ORBITER_FADE_OUT;
-            obj->base.unk0 = 4;
+            obj->base.kind = RING_OBJ_ORBITER_AWAY;
         }
-        else if (hubMode != ORBITER_HUB_FROZEN)
+        else if (pairMode != PAIR_ENEMIES_STOP)
         {
             obj->idleTime++;
-            child_states_obj_orbit_step(&obj->base);
+            child_states_obj_orbit_step(obj);
         }
         break;
     case ORBITER_CHARGE:
-        hubMode = hub->mode;
-        if (hubMode == ORBITER_HUB_ENDING)
+        pairMode = pair->mode;
+        if (pairMode == PAIR_ENDING)
         {
             obj_list_unlink(list, &obj->base);
             if (obj != NULL)
-                ((struct VtA *)obj->base.unkC)->fn((u8 *)obj + ((struct VtA *)obj->base.unkC)->thisOff, 3);
+                MINI_OBJ_DELETE(&obj->base);
             return 0;
         }
-        if (hubMode != ORBITER_HUB_FROZEN)
-            child_states_obj_orbit_step(&obj->base);
+        if (pairMode != PAIR_ENEMIES_STOP)
+            child_states_obj_orbit_step(obj);
         if (++obj->stateTimer > 29)
         {
-            proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0),
-                                       (struct PosXY *)&obj->base.unk18, obj->shotTarget, obj->shotMode);
+            proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->base.pos,
+                                       obj->shotTarget, obj->shotKind);
             list_insert(list, &proj->base);
             if (obj->hits > 1)
             {
-                obj_set_fields_18(&proj->base, obj->base.unk18 + (proj->unk70 << 3), 0,
-                                  obj->base.unk20 + (proj->unk78 << 3));
+                obj_set_fields_18(&proj->base, obj->base.pos.x + (proj->velocity.x << 3), 0,
+                                  obj->base.pos.z + (proj->velocity.z << 3));
                 obj_load_record(obj->base.sprite, 0x11, 0, NULL, 0);
             }
             else
             {
-                obj_set_fields_18(&proj->base, obj->base.unk18 + (proj->unk70 << 4), 0,
-                                  obj->base.unk20 + (proj->unk78 << 4));
+                obj_set_fields_18(&proj->base, obj->base.pos.x + (proj->velocity.x << 4), 0,
+                                  obj->base.pos.z + (proj->velocity.z << 4));
                 obj_load_record(obj->base.sprite, 5, 0, NULL, 0);
             }
             obj->base.sprite->flags.bits.mode = 1;
@@ -4055,16 +3868,16 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         }
         break;
     case ORBITER_FIRED:
-        hubMode = hub->mode;
-        if (hubMode == ORBITER_HUB_ENDING)
+        pairMode = pair->mode;
+        if (pairMode == PAIR_ENDING)
         {
             obj_list_unlink(list, &obj->base);
             if (obj != NULL)
-                ((struct VtA *)obj->base.unkC)->fn((u8 *)obj + ((struct VtA *)obj->base.unkC)->thisOff, 3);
+                MINI_OBJ_DELETE(&obj->base);
             return 0;
         }
-        if (hubMode != ORBITER_HUB_FROZEN)
-            child_states_obj_orbit_step(&obj->base);
+        if (pairMode != PAIR_ENEMIES_STOP)
+            child_states_obj_orbit_step(obj);
         if (obj->base.sprite->flags.byte & 0x10)
         {
             obj->idleTime = rand_scaled(0, 0x80);
@@ -4078,17 +3891,17 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         break;
     case ORBITER_HIT:
         set_slot_value(0x40, -1);
-        hub->turnSpeed = -hub->turnSpeed;
-        hub->hitCountA++;
-        hub->hitCountB++;
+        pair->turnSpeed = -pair->turnSpeed;
+        pair->score++;
+        pair->catchable++;
         if (obj->hits > 1)
             obj_load_record(obj->base.sprite, 0x12, 0, NULL, 0);
         else
             obj_load_record(obj->base.sprite, 6, 0, NULL, 0);
         // Fly out to twice the orbit's radius over 60 frames.
-        obj_setup_slot(obj, obj->centerX + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
-                       obj->centerY + (((gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusY) << 1), 60,
-                       zeroFlag);
+        obj_setup_slot(
+            &obj->base, obj->center.x + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
+            obj->center.z + (((gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusZ) << 1), 60, zeroFlag);
         obj->state = ORBITER_KNOCKED;
         obj->hits++;
         /* fall through */
@@ -4102,7 +3915,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         else if ((obj->hitTimer & 7) == 1)
         {
             trail = heap_alloc2(0x6C, 1, gHeapTagRingShotSub, 0);
-            list_insert(list, obj_init_sprite_offset(trail, &obj->base.unk18,
+            list_insert(list, obj_init_sprite_offset(trail, &obj->base.pos,
                                                      (gSineTable[obj->angle & 0xFF] / 0x40) << 3,
                                                      (gCosineTable[obj->angle & 0xFF] / 0x40) << 3));
         }
@@ -4112,7 +3925,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         {
             obj_list_unlink(list, &obj->base);
             if (obj != NULL)
-                ((struct VtA *)obj->base.unkC)->fn((u8 *)obj + ((struct VtA *)obj->base.unkC)->thisOff, 3);
+                MINI_OBJ_DELETE(&obj->base);
             return 0;
         }
         scale = smoothstep_lerp(0x100, 0x10, 60, obj->hitTimer);
@@ -4121,11 +3934,11 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         sprite->scaleX = scale;
         break;
     case ORBITER_GONE:
-        if (hub->mode == ORBITER_HUB_ENDING)
+        if (pair->mode == PAIR_ENDING)
         {
             obj_list_unlink(list, &obj->base);
             if (obj != NULL)
-                ((struct VtA *)obj->base.unkC)->fn((u8 *)obj + ((struct VtA *)obj->base.unkC)->thisOff, 3);
+                MINI_OBJ_DELETE(&obj->base);
             return 0;
         }
         if (++obj->stateTimer > 119)
@@ -4136,11 +3949,11 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         }
         break;
     case ORBITER_REAPPEAR:
-        if (hub->mode == ORBITER_HUB_ENDING)
+        if (pair->mode == PAIR_ENDING)
         {
             obj_list_unlink(list, &obj->base);
             if (obj != NULL)
-                ((struct VtA *)obj->base.unkC)->fn((u8 *)obj + ((struct VtA *)obj->base.unkC)->thisOff, 3);
+                MINI_OBJ_DELETE(&obj->base);
             return 0;
         }
         obj->idleTime = rand_scaled(0, 0x80);
@@ -4152,15 +3965,15 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         obj->base.sprite->flags.bits.hold = 1;
         // Start at twice the orbit's radius and move back onto it over 60 frames.
         obj_set_fields_18(&obj->base,
-                          obj->centerX + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
-                          obj->centerY + (((gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusY) << 1));
-        obj_setup_slot(obj, obj->centerX + (gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX, 0,
-                       obj->centerY + (gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusY, 60, oneFlag);
+                          obj->center.x + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
+                          obj->center.z + (((gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusZ) << 1));
+        obj_setup_slot(&obj->base, obj->center.x + (gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX, 0,
+                       obj->center.z + (gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusZ, 60, oneFlag);
         obj->state = ORBITER_APPEAR;
         break;
     }
     obj->base.sprite->rotation =
-        arc_tan2(((hub->y - obj->base.unk20) << 8) >> 16, ((hub->x - obj->base.unk18) << 8) >> 16);
+        arc_tan2(((pair->pos.z - obj->base.pos.z) << 8) >> 16, ((pair->pos.x - obj->base.pos.x) << 8) >> 16);
     if (obj->state == ORBITER_ORBIT)
         return 1;
     return 0;
@@ -4171,12 +3984,12 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
 struct TimeBar *obj_init_counter(struct TimeBar *bar)
 {
     bar->icon = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagProjectile, 0), 0);
-    obj_create_sprite_10(&bar->icon->base, 4, 0x5006, 0, 0xE, 2);
-    bar->icon->base.unk1C = 0xA0 << 8;
+    obj_create_sprite_10(bar->icon, 4, 0x5006, 0, 0xE, 2);
+    bar->icon->pos.y = 0xA0 << 8;
     bar->label = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagCounterB, 0), 0);
-    obj_create_sprite_10(&bar->label->base, 4, 0x5006, 0, gCounterSpriteRecordByLang[gSys.lang], 2);
-    bar->label->base.unk18 = 0xE0 << 8;
-    bar->label->base.unk1C = 0xA0 << 8;
+    obj_create_sprite_10(bar->label, 4, 0x5006, 0, gCounterSpriteRecordByLang[gSys.lang], 2);
+    bar->label->pos.x = 0xE0 << 8;
+    bar->label->pos.y = 0xA0 << 8;
     bar->boostFrames = 0;
     bar->elapsed = 0;
     bar->limit = 0x1C20; /* 2 minutes at 60 frames a second */
@@ -4194,7 +4007,7 @@ void obj_counter_step(struct TimeBar *bar)
     u16 *animMode;
     u16 mode;
 
-    obj_copy_mode_fields(&bar->icon->base);
+    obj_copy_mode_fields(bar->icon);
     elapsed = bar->elapsed;
     if (elapsed < bar->limit)
     {
@@ -4203,42 +4016,42 @@ void obj_counter_step(struct TimeBar *bar)
         {
             bar->boostFrames = boost - 1;
             bar->elapsed = elapsed + 4;
-            animMode = &bar->icon->base.unk56;
+            animMode = &bar->icon->anim;
             boost = 1;
         }
         else
         {
             bar->elapsed = elapsed + 1;
-            animMode = &bar->icon->base.unk56;
+            animMode = &bar->icon->anim;
         }
         // 1 while boosted, else 0
         *animMode = boost;
-        bar->icon->base.unk18 = lerp_step_08164EE0(0x1000, 0xE000, bar->limit, bar->elapsed);
+        bar->icon->pos.x = lerp_step_08164EE0(0x1000, 0xE000, bar->limit, bar->elapsed);
     }
     else
     {
-        bar->icon->base.unk56 = 0;
+        bar->icon->anim = 0;
     }
-    if (bar->icon->base.unk56 != bar->icon->base.unk58)
+    if (bar->icon->anim != bar->icon->prevAnim)
     {
-        mode = bar->icon->base.unk56;
+        mode = bar->icon->anim;
         switch (mode)
         {
         case 0:
-            obj_load_record(bar->icon->base.sprite, 0xE, 0, NULL, mode);
+            obj_load_record(bar->icon->sprite, 0xE, 0, NULL, mode);
             break;
         case 1:
-            obj_load_record(bar->icon->base.sprite, 0x14, 0, NULL, 0);
+            obj_load_record(bar->icon->sprite, 0x14, 0, NULL, 0);
             break;
         }
     }
-    update_obj_sprite_pos(&bar->icon->base, 0, 0);
-    bar->icon->base.sprite->depth = 0;
-    update_obj_sprite_pos(&bar->label->base, 0, 0);
-    bar->label->base.sprite->depth = 4;
+    update_obj_sprite_pos(bar->icon, 0, 0);
+    bar->icon->sprite->depth = 0;
+    update_obj_sprite_pos(bar->label, 0, 0);
+    bar->label->sprite->depth = 4;
 }
 
-void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
+void obj_clamp_pos(void *unused, struct Triple *pos, struct Triple *vel)
 {
     s32 retried;
     s32 x, y;
@@ -4249,15 +4062,15 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
     for (;;)
     {
         x = pos->x + vel->x;
-        y = pos->y + vel->y;
-        if (vel->x < 0 && vel->y == 0)
+        y = pos->z + vel->z;
+        if (vel->x < 0 && vel->z == 0)
         {
             if (y <= 0x6FFF)
             {
                 if (x <= 0x6FFF)
                 {
                     dx = x - 0x5800;
-                    dy = pos->y - 0x5800;
+                    dy = pos->z - 0x5800;
                     if (dx + dy <= 0x17FE)
                     {
                         if (retried != 0)
@@ -4267,7 +4080,7 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
                         else
                         {
                             vel->x = gKeyStepTable[20];
-                            vel->y = gKeyStepTable[21];
+                            vel->z = gKeyStepTable[21];
                             retried = 1;
                             continue;
                         }
@@ -4278,26 +4091,26 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
             {
                 dx = x - 0x5800;
                 d = 0x9000;
-                dy = pos->y - d;
-                if (pos->y < -0x9000)
+                dy = pos->z - d;
+                if (pos->z < -0x9000)
                     d = 0;
                 if (dx < dy)
                 {
                     if (retried != 0)
                     {
-                        x = pos->y - 0x3800;
+                        x = pos->z - 0x3800;
                     }
                     else
                     {
                         vel->x = gKeyStepTable[12];
-                        vel->y = gKeyStepTable[13];
+                        vel->z = gKeyStepTable[13];
                         retried = 1;
                         continue;
                     }
                 }
             }
         }
-        else if (vel->x > 0 && vel->y == 0)
+        else if (vel->x > 0 && vel->z == 0)
         {
             if (y <= 0x6FFF)
             {
@@ -4314,7 +4127,7 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
                         else
                         {
                             vel->x = gKeyStepTable[18];
-                            vel->y = gKeyStepTable[19];
+                            vel->z = gKeyStepTable[19];
                             retried = 1;
                             continue;
                         }
@@ -4334,14 +4147,14 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
                     else
                     {
                         vel->x = gKeyStepTable[10];
-                        vel->y = gKeyStepTable[11];
+                        vel->z = gKeyStepTable[11];
                         retried = 1;
                         continue;
                     }
                 }
             }
         }
-        else if (vel->y < 0 && vel->x == 0)
+        else if (vel->z < 0 && vel->x == 0)
         {
             if (x <= 0x6FFF)
             {
@@ -4358,7 +4171,7 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
                         else
                         {
                             vel->x = gKeyStepTable[10];
-                            vel->y = gKeyStepTable[11];
+                            vel->z = gKeyStepTable[11];
                             retried = 1;
                             continue;
                         }
@@ -4378,14 +4191,14 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
                     else
                     {
                         vel->x = gKeyStepTable[12];
-                        vel->y = gKeyStepTable[13];
+                        vel->z = gKeyStepTable[13];
                         retried = 1;
                         continue;
                     }
                 }
             }
         }
-        else if (vel->y > 0 && vel->x == 0)
+        else if (vel->z > 0 && vel->x == 0)
         {
             if (x <= 0x6FFF)
             {
@@ -4402,7 +4215,7 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
                         else
                         {
                             vel->x = gKeyStepTable[18];
-                            vel->y = gKeyStepTable[19];
+                            vel->z = gKeyStepTable[19];
                             retried = 1;
                             continue;
                         }
@@ -4422,14 +4235,14 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
                     else
                     {
                         vel->x = gKeyStepTable[20];
-                        vel->y = gKeyStepTable[21];
+                        vel->z = gKeyStepTable[21];
                         retried = 1;
                         continue;
                     }
                 }
             }
         }
-        else if (vel->x < 0 && vel->y < 0)
+        else if (vel->x < 0 && vel->z < 0)
         {
             if (x <= 0x6FFF && y <= 0x6FFF)
             {
@@ -4443,7 +4256,7 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
                 }
             }
         }
-        else if (vel->x > 0 && vel->y > 0)
+        else if (vel->x > 0 && vel->z > 0)
         {
             if (x > 0x8FFF && y > 0x8FFF)
             {
@@ -4457,7 +4270,7 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
                 }
             }
         }
-        else if (vel->x < 0 && vel->y > 0)
+        else if (vel->x < 0 && vel->z > 0)
         {
             if (x <= 0x6FFF && y > 0x8FFF)
             {
@@ -4471,7 +4284,7 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
                 }
             }
         }
-        else if (vel->x > 0 && vel->y < 0)
+        else if (vel->x > 0 && vel->z < 0)
         {
             if (x > 0x8FFF && y <= 0x6FFF)
             {
@@ -4496,14 +4309,14 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
     if (y > 0xA7FF)
         y = 0xA7FF;
     pos->x = x;
-    pos->y = y;
+    pos->z = y;
 }
 
 extern const u8 gAnimTaskTag[];
 extern const u8 gHeapTagScreenEmpty[];
 extern const u8 gHeapTagScreenObj[];
 extern const u8 gHeapTagScreenTask[];
-extern const u8 gClassEb80[];
+extern const struct TaskClass gClassEb80[];
 extern const u8 gHeapTagScreenGroup5005[];
 extern const u8 gHeapTagScreenSlot[];
 extern const u8 gHeapTagScreenCounter[];
@@ -4516,10 +4329,10 @@ extern const u8 gUnidentifiedGlyphStrip08217acd[];
 extern const u8 gUnidentifiedGlyphStrip08217a77[];
 extern void *gHBlankScrollRows;
 
-struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, const void *tag)
+struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const void *tag)
 {
     u32 slots;
-    struct ObjB *task;
+    struct RingDrawTask *task;
     vu16 *reg;
     struct Sys *sys;
     u16 winPrio;
@@ -4527,53 +4340,54 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
 
     task_insert(&screen->task, prio, tag);
     screen->task.vtable = gClassEb68;
-    timer_init_default((struct Timer *)(&screen->timer));
-    timer_set((struct Timer *)(&screen->timer), 0x20);
+    timer_init_default(&screen->wait);
+    timer_set(&screen->wait, 0x20);
     anim_task_start(heap_alloc2(0x24, 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 0, 0x20);
-    screen->state = 0;
-    screen->unk478 = 0;
-    screen->unk47C = 0;
-    screen->result = 0;
+    screen->stage = RING_GAME_START;
+    screen->step = 0;
+    screen->stepTime = 0;
+    screen->record = 0;
     screen->flags = 0;
     screen->wavePhase = 0;
-    screen->unk480 = 0;
-    screen->unk488 = 20;
+    screen->turn = 0;
+    screen->bestScore = 20;
     tween_groups_set_flag_bit(0x1EB, 0);
     write_var(0x1CDB, 0);
-    screen->result = read_var(0x1CE1);
-    if (screen->result < 20)
-        screen->result = 20;
+    screen->record = read_var(0x1CE1);
+    if (screen->record < 20)
+        screen->record = 20;
     if (!get_flag_bit(0x1EE))
     {
         tween_groups_set_flag_bit(0x1EE, 1);
-        screen->flags |= 0x11;
+        screen->flags |= RING_GAME_OFFER_TUTORIAL | RING_GAME_FIRST_TIME;
     }
     if (get_flag_bit(0x1EF))
-        screen->flags |= 2;
+        screen->flags |= RING_GAME_RECORD_SET;
     lookup_or_alloc_13b4(4, 0x5006, -1, 1);
     lookup_or_alloc_14b8(4, 0x5006, -1, 1);
     find_or_alloc_obj_slots(4, 0x5006, 0, 0, 0, &slots, -1);
     lookup_or_alloc_13b4(3, 0x415A, -1, 1);
     lookup_or_alloc_14b8(3, 0x415A, -1, 1);
     find_or_alloc_obj_slots(3, 0x40CF, 0, 0, 0, &slots, -1);
-    screen->list = obj_init_empty(heap_alloc2(0x10, 0, gHeapTagScreenEmpty, 0));
+    screen->objs = obj_init_empty(heap_alloc2(0x10, 0, gHeapTagScreenEmpty, 0));
     {
-        void *window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagScreenObj, 0), 1, 2, 0x17, 0xD);
+        struct DialogWindow *window =
+            window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagScreenObj, 0), 1, 2, 0x17, 0xD);
         screen->window = window;
         winPrio = 0x6F;
-        *(u16 *)(window + 0xA2) = winPrio;
+        window->soundId = winPrio;
     }
     task = heap_alloc2(0x24, 0, gHeapTagScreenTask, 0);
     task_insert(&task->task, 8, gHeapTagScreenTask);
     task->task.vtable = gClassEb80;
     task->unk20 = 0;
     task->unk1C = 0;
-    screen->childTask = task;
+    screen->drawTask = task;
     task->task.parent = &screen->task;
-    screen->group5005 = create_obj_group_5005(heap_alloc2(0x10, 0, gHeapTagScreenGroup5005, 0));
+    screen->banner = create_obj_group_5005(heap_alloc2(0x10, 0, gHeapTagScreenGroup5005, 0));
     screen->region = heap_alloc2(4, 0, gHeapTagScreenSlot, 0);
-    screen->counter = (struct HolderObj *)obj_init_counter(heap_alloc2(0x14, 0, gHeapTagScreenCounter, 0));
-    screen->group500B = create_obj_group_500b(heap_alloc2(0x10, 0, gHeapTagScreenGroup500b, 0));
+    screen->timeBar = obj_init_counter(heap_alloc2(0x14, 0, gHeapTagScreenCounter, 0));
+    screen->scoreLabel = create_obj_group_500b(heap_alloc2(0x10, 0, gHeapTagScreenGroup500b, 0));
     vram_load_packed(gTerrainTilesRocksRipples08216e6f, (void *)0x06000000);
     vram_load_packed(gGridScreenMap7000, (void *)0x06007000);
     vram_load_packed(gGridScreenMap7800, (void *)0x06007800);
@@ -4587,10 +4401,10 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
     *reg = 0x2F03;
     reg -= 7;
     *reg = 0x1E40;
-    screen->controls = (struct GridLinesObj *)create_obj_group_main(
-        heap_alloc2(0x60, 0, gHeapTagScreenGroupMain, 0), screen->list, 0x8000, 0, 0x8000);
-    screen->tween = obj_clear(heap_alloc2(0x30, 0, gHeapTagScreenGroup500b, 0), 4);
-    obj_update_children((u8 *)screen);
+    screen->pair = create_obj_group_main(heap_alloc2(0x60, 0, gHeapTagScreenGroupMain, 0), screen->objs,
+                                         0x8000, 0, 0x8000);
+    screen->view = obj_clear(heap_alloc2(0x30, 0, gHeapTagScreenGroup500b, 0), 4);
+    obj_update_children(screen);
     for (i = 0; i < 0x100; i++)
     {
         s32 value;
@@ -4619,65 +4433,65 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
 /* Destructor of the screen task (obj_init_screen): stops the HBlank scroll DMA, destroys or frees
  * everything the screen made (tween, controls, groups, counter, region, child task, window, list),
  * then its timer, and removes the task (freeing it when freeMem says so). */
-void obj_destroy_all(struct ChildStatesObj *screen, u32 freeMem)
+void obj_destroy_all(struct RingGame *screen, u32 freeMem)
 {
-    struct HolderObj *counter;
-    struct VtObjRef *list;
-    struct ObjB *childTask;
+    struct TimeBar *timeBar;
+    struct MiniObjList *objs;
+    struct RingDrawTask *drawTask;
 
     screen->task.vtable = gClassEb68;
     set_irq_callback(2, NULL);
     REG_DMA0CNT_H = 0;
-    if (screen->tween != NULL)
+    if (screen->view != NULL)
     {
-        free_if_bit0(screen->tween, 3);
+        free_if_bit0(screen->view, 3);
     }
-    if (screen->controls != NULL)
+    if (screen->pair != NULL)
     {
-        heap_free_b(screen->controls);
+        heap_free_b(screen->pair);
     }
-    if (screen->group500B != NULL)
+    if (screen->scoreLabel != NULL)
     {
-        obj_run_children_free(screen->group500B, 3);
+        obj_run_children_free(screen->scoreLabel, 3);
     }
-    counter = screen->counter;
-    if (counter != NULL)
+    timeBar = screen->timeBar;
+    if (timeBar != NULL)
     {
-        if (counter->unk10 != NULL)
+        if (timeBar->label != NULL)
         {
-            counter->unk10->vt->fn((u8 *)counter->unk10 + counter->unk10->vt->thisOff, 3);
+            MINI_OBJ_DELETE(timeBar->label);
         }
-        if (counter->unkC != NULL)
+        if (timeBar->icon != NULL)
         {
-            counter->unkC->vt->fn((u8 *)counter->unkC + counter->unkC->vt->thisOff, 3);
+            MINI_OBJ_DELETE(timeBar->icon);
         }
-        heap_free_b(counter);
+        heap_free_b(timeBar);
     }
     if (screen->region != NULL)
     {
         heap_free_b(screen->region);
     }
-    if (screen->group5005 != NULL)
+    if (screen->banner != NULL)
     {
-        obj_run_children3_free(screen->group5005, 3);
+        obj_run_children3_free(screen->banner, 3);
     }
-    childTask = screen->childTask;
-    if (childTask != NULL)
+    drawTask = screen->drawTask;
+    if (drawTask != NULL)
     {
-        task_delete(&childTask->task);
+        task_delete(&drawTask->task);
     }
     if (screen->window != NULL)
     {
         window_destroy(screen->window, 3);
     }
-    list = screen->list;
-    if (list != NULL)
+    objs = screen->objs;
+    if (objs != NULL)
     {
-        list->vt->fn((u8 *)list + list->vt->thisOff, 3);
+        MINI_OBJ_DELETE(objs);
     }
     obj_run_callbacks();
     set_flags_2_3(screen->task.parent);
-    free_if_bit0_b(&screen->timer, 2);
+    free_if_bit0_b(&screen->wait, 2);
     task_remove(&screen->task, freeMem);
 }
 
@@ -4685,50 +4499,50 @@ void obj_destroy_all(struct ChildStatesObj *screen, u32 freeMem)
  * 1 lets the player steer until the fade-in timer runs out, 2-5 are the screen's stages, 6 waits
  * for the fade-out timer, and 7 ends the screen: clears palettes, the fade and the blend shadow
  * registers, stores the result in var 0x1CE1 and destroys the task. */
-void child_states_obj_run_state(struct ChildStatesObj *screen)
+void child_states_obj_run_state(struct RingGame *screen)
 {
     rand_scaled(0, 2);
-    switch (screen->state)
+    switch (screen->stage)
     {
-    case 0:
+    case RING_GAME_START:
     {
         struct Sys *sys = &gSys;
         sys->palMask = -1; /* reload every palette */
     }
         set_slot_target(0, 3, -1);
-        screen->state = 1;
-    case 1:
-        if (timer_tick((struct Timer *)(&screen->timer)))
+        screen->stage = RING_GAME_FADE_IN;
+    case RING_GAME_FADE_IN:
+        if (timer_tick(&screen->wait))
         {
-            screen->state = 2;
+            screen->stage = RING_GAME_MENU;
         }
         else
         {
-            grid_lines_obj_step_motion(screen->controls, screen->region, screen->list);
+            grid_lines_obj_step_motion(screen->pair, screen->region, screen->objs);
         }
         break;
-    case 2:
-        child_states_obj_run_stage((struct PhaseScreen *)screen);
+    case RING_GAME_MENU:
+        child_states_obj_run_stage(screen);
         break;
-    case 3:
-        obj_run_phases((struct PhaseScreen *)screen);
+    case RING_GAME_TUTORIAL:
+        obj_run_phases(screen);
         break;
-    case 4:
-        obj_run_substates((u8 *)screen);
+    case RING_GAME_PLAY:
+        obj_run_substates(screen);
         break;
-    case 5:
-        child_states_obj_state4_if_flag8((u8 *)screen);
+    case RING_GAME_PAUSED:
+        child_states_obj_state4_if_flag8(screen);
         break;
-    case 6:
-        if (timer_tick((struct Timer *)(&screen->timer)))
+    case RING_GAME_FADE_OUT:
+        if (timer_tick(&screen->wait))
         {
-            screen->state = 7;
+            screen->stage = RING_GAME_EXIT;
         }
         break;
-    case 7:
+    case RING_GAME_EXIT:
         palette_fill(0);
         slot_reset(0);
-        write_var(0x1CE1, screen->result);
+        write_var(0x1CE1, screen->record);
         {
             vu16 *blend = &gBldCntShadow; /* shadow of REG_BLDCNT */
             *blend = 0;
@@ -4741,134 +4555,79 @@ void child_states_obj_run_state(struct ChildStatesObj *screen)
         }
         return;
     }
-    obj_copy_pos_to_shadow(screen->tween);
-    obj_update_children((u8 *)screen);
+    obj_copy_pos_to_shadow(screen->view);
+    obj_update_children(screen);
 }
 
-extern const u8 gClassEb98[];
-
-struct ObjChildren
-{
-    u8 filler0[0xC];
-    struct ChildObj *child0C;
-    struct ChildObj *child10;
-};
-
-struct ObjWithVt
-{
-    struct GroupObj base;
-};
-
-// The player-steered pair of parts (GridLinesObj in this file), the fields obj_run_phases uses.
-struct PhaseControls
-{
-    void *part0; // fires with R
-    void *part1; // fires with L
-    u8 filler8[0x50 - 8];
-    u32 unk50; // nonzero: input is ignored
-    u32 unk54;
-};
-
-// The screen task (ChildStatesObj in this file), the fields obj_run_phases uses.
-struct PhaseScreen
-{
-    u8 filler0[0x1C];
-    u8 *list; // 0x1C: the object list of the shots
-    struct PhaseControls *controls; // 0x20
-    void *region; // 0x24
-    u8 filler28[0x38 - 0x28];
-    void *window; // 0x38: text window
-    void *counter; // 0x3C: the time bar (its label position is read from it)
-    void *ring[11]; // 0x40: one shot per list slot, filled in order
-    u8 filler6C[0x70 - 0x6C];
-    u8 wait[0x474 - 0x70]; // 0x70: timer of the screen's waits (timer_set)
-    u32 state; // 0x474
-    u32 phase; // 0x478: step of the phase script (below)
-    s32 phaseTimer; // 0x47C: frames counted in the current step
-    s32 unk480;
-    u8 filler484[0x490 - 0x484];
-    u32 flags; // 0x490: 4 = the phase script holds the shots still
-};
-
-// The first word of a node in the screen's object list is its kind.
-enum PhaseNodeKind
-{
-    NODE_ORBITER_A = 3,
-    NODE_ORBITER_B = 4,
-    NODE_SHOT = 5,
-    NODE_CHILD = 6,
-};
+extern const struct MiniObjClass gClassEb98[];
 
 // Inlined copy of obj_flags6c_any_bit's test: the bits of mask set in field 0x6C.
-static inline u32 obj_flags6c_test(u8 *obj, u32 mask)
+static inline u32 obj_flags6c_test(struct PairPart *part, u32 mask)
 {
-    return *(u16 *)(obj + 0x6C) & mask;
+    return part->flags & mask;
 }
 
-// Inlined copy of obj_init_fields_8c_load: target a1, mode a2, then load record 0x13 (0x10 when
-// field 0x98 is at most 1).
-static inline void obj_start_record(u8 *obj, u32 a1, u16 a2)
+/* Makes an orbiter fire a shot at target: it charges first. */
+static inline void obj_start_record(struct Orbiter *obj, struct Triple *target, u16 shotKind)
 {
-    s32 zero;
-
-    *(u32 *)(obj + 0x94) = a1;
-    *(u16 *)(obj + 0x92) = (zero = 0, a2);
-    *(u16 *)(obj + 0x8E) = zero;
-    *(u16 *)(obj + 0x8C) = 4;
-    if (*(u16 *)(obj + 0x98) > 1)
-        obj_load_record(*(void **)(obj + 0x10), 0x13, 0, 0, zero);
+    obj->shotTarget = target;
+    obj->shotKind = shotKind;
+    obj->stateTimer = 0;
+    obj->state = ORBITER_CHARGE;
+    if (obj->hits > 1)
+        obj_load_record(obj->base.sprite, 0x13, 0, NULL, 0);
     else
-        obj_load_record(*(void **)(obj + 0x10), 0x10, 0, 0, zero);
+        obj_load_record(obj->base.sprite, 0x10, 0, NULL, 0);
 }
 
 /* One step of the screen's stage script, next to obj_run_phases: phase is the step of the script
    (0 waits 60 frames, then shows a line picked by the screen's flags; 1 waits for the window to clear;
    2 waits for the player's answer and picks the next step; 3 and 4 finish a step and wait),
    and state is the stage to move to next. Then the shots and the object list step. */
-void child_states_obj_run_stage(struct PhaseScreen *s)
+void child_states_obj_run_stage(struct RingGame *s)
 {
     s32 pos[2];
     u32 flag;
     u32 *flags;
     s32 result;
 
-    pos[0] = (*(s16 **)(*(u8 **)(s->counter + 0xC) + 0x10))[0];
-    pos[1] = (*(s16 **)(*(u8 **)(s->counter + 0xC) + 0x10))[1] - 0x18;
+    pos[0] = s->timeBar->icon->sprite->x;
+    pos[1] = s->timeBar->icon->sprite->y - 0x18;
     flag = 0;
-    switch (s->phase)
+    switch (s->step)
     {
     case 0:
-        if (++s->phaseTimer < 0x3C)
+        if (++s->stepTime < 0x3C)
             break;
-        s->controls->unk50 = 1;
+        s->pair->mode = PAIR_NO_INPUT;
         flags = &s->flags;
-        if (*flags & 1)
+        if (*flags & RING_GAME_FIRST_TIME)
         {
             win_draw_text(s->window, LANG_TEXT(0x11C6F8), pos[0], pos[1], flag);
-            s->phase = 1;
+            s->step = 1;
             break;
         }
-        if (*flags & 2)
+        if (*flags & RING_GAME_RECORD_SET)
         {
             win_draw_text(s->window, LANG_TEXT(0x11C978), pos[0], pos[1], flag);
         }
         else
         {
             win_draw_text(s->window, LANG_TEXT(0x11C964), pos[0], pos[1], flag);
-            if (*flags & 0x10)
+            if (*flags & RING_GAME_OFFER_TUTORIAL)
             {
-                *flags &= ~0x10;
-                *(u32 *)(s->window + 0x6C) = 2;
-                *(u32 *)(s->window + 0x68) = 2;
+                *flags &= ~RING_GAME_OFFER_TUTORIAL;
+                s->window->startChoice = 2;
+                s->window->choice = 2;
             }
         }
-        s->phase = 2;
+        s->step = 2;
         break;
     case 1:
         if (obj_flush_anim(s->window) != 0)
             break;
-        s->flags &= ~1;
-        s->phase = 0;
+        s->flags &= ~RING_GAME_FIRST_TIME;
+        s->step = 0;
         break;
     case 2:
         result = obj_flush_anim(s->window);
@@ -4876,19 +4635,19 @@ void child_states_obj_run_stage(struct PhaseScreen *s)
         {
         case 1:
             obj_release_and_flush(s->window, 0);
-            s->phase = 3;
+            s->step = 3;
             break;
         case 2:
-        case 0x3E7:
+        case DIALOG_CANCEL:
             obj_release_and_flush(s->window, 0);
             win_draw_text(s->window, LANG_TEXT(0x11C7E8), pos[0], pos[1], flag);
-            s->phase = 4;
+            s->step = 4;
             break;
         case 3:
             obj_release_and_flush(s->window, 0);
             win_draw_text(s->window, LANG_TEXT(0x11C734), pos[0], pos[1], flag);
-            s->controls->unk50 = 3;
-            s->phase = 3;
+            s->pair->mode = PAIR_ENEMIES_STOP;
+            s->step = 3;
             break;
         }
         break;
@@ -4897,27 +4656,27 @@ void child_states_obj_run_stage(struct PhaseScreen *s)
         if (result != 0)
             break;
         obj_release_and_flush(s->window, 0);
-        if (s->controls->unk50 == 3)
+        if (s->pair->mode == PAIR_ENEMIES_STOP)
         {
-            s->state = 3;
-            s->phaseTimer = 0;
+            s->stage = RING_GAME_TUTORIAL;
+            s->stepTime = 0;
         }
         else
         {
-            s->state = 4;
+            s->stage = RING_GAME_PLAY;
         }
-        s->phase = 0;
+        s->step = 0;
         break;
     case 4:
         if (obj_flush_anim(s->window) != 0)
             break;
         obj_release_and_flush(s->window, 0);
-        timer_set((struct Timer *)s->wait, 0x20);
+        timer_set(&s->wait, 0x20);
         anim_task_start(heap_alloc2(0x24, 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 1, 0x20);
-        s->state = 6;
+        s->stage = RING_GAME_FADE_OUT;
         break;
     }
-    grid_lines_obj_step_motion((struct GridLinesObj *)s->controls, s->region, s->list);
+    grid_lines_obj_step_motion(s->pair, s->region, s->objs);
     update_obj_list();
 }
 
@@ -4926,182 +4685,180 @@ extern const u8 gHeapTagRingItem[];
 /* One frame of the screen's phase script: fills the ring with shots, then steps through the
    messages and the orbiter record targets (phase 0-15), and runs the shots, orbiters and
    children on the list unless the script holds them still (flags bit 2). */
-void obj_run_phases(struct PhaseScreen *s)
+void obj_run_phases(struct RingGame *s)
 {
     s32 x;
     s32 y;
     u32 textFlag;
-    void *list;
-    void **slot;
+    struct MiniObjList *list;
+    struct Orbiter **slot;
     s32 ofs;
-    u8 *node;
-    u8 *next;
+    struct MiniObj *node;
+    struct MiniObj *next;
 
-    x = (*(s16 **)(*(u8 **)((u8 *)s->counter + 0xC) + 0x10))[0];
-    y = (*(s16 **)(*(u8 **)((u8 *)s->counter + 0xC) + 0x10))[1] - 0x18;
+    x = s->timeBar->icon->sprite->x;
+    y = s->timeBar->icon->sprite->y - 0x18;
     textFlag = 0;
-    switch (s->phase)
+    switch (s->step)
     {
     case 0:
-        s->unk480 = 0;
-        if (obj_list_count_value((struct GroupObjList *)s->list, 3) == 0xB)
+        s->turn = 0;
+        if (obj_list_count_value(s->objs, RING_OBJ_ORBITER) == RING_ORBITERS)
         {
-            if (++s->phaseTimer <= 0x46)
+            if (++s->stepTime <= 0x46)
                 break;
-            s->phaseTimer = 0;
+            s->stepTime = 0;
             win_draw_text(s->window, LANG_TEXT(0x11C748), x, y, textFlag);
-            s->phase = 1;
+            s->step = 1;
         }
         else
         {
-            list = s->list;
-            ofs = s->phaseTimer * 4;
-            slot = s->ring;
-            slot = (void **)((u8 *)slot + ofs);
-            *slot = obj_init_bullet(heap_alloc2(0x9C, 0, gHeapTagRingItem, 0), 0x8000, 0x8000,
-                                    (s->phaseTimer << 8) / 0xB, 0x5A, 0x50, 0xB - s->phaseTimer);
-            list_insert(list, *slot);
-            s->phaseTimer = s->phaseTimer + 1;
+            list = s->objs;
+            ofs = s->stepTime * 4;
+            slot = s->orbiters;
+            slot = (struct Orbiter **)((u8 *)slot + ofs);
+            *slot =
+                obj_init_bullet(heap_alloc2(0x9C, 0, gHeapTagRingItem, 0), 0x8000, 0x8000,
+                                (s->stepTime << 8) / RING_ORBITERS, 0x5A, 0x50, RING_ORBITERS - s->stepTime);
+            list_insert(list, &(*slot)->base);
+            s->stepTime = s->stepTime + 1;
         }
         break;
     case 1:
         if (obj_flush_anim(s->window) != 0)
             break;
-        s->phaseTimer = 0;
+        s->stepTime = 0;
         obj_release_and_flush(s->window, 0);
-        obj_start_record(s->ring[5], (u32)s->controls + 0x14, 1);
-        s->phase = 2;
+        obj_start_record(s->orbiters[5], &s->pair->pos, 1);
+        s->step = 2;
         break;
     case 2:
-        if (++s->phaseTimer <= 0x3C)
+        if (++s->stepTime <= 0x3C)
             break;
-        s->flags |= 4;
+        s->flags |= RING_GAME_HOLD;
         win_draw_text(s->window, LANG_TEXT(0x11C75C), x, y, textFlag);
-        s->phase = 3;
+        s->step = 3;
         break;
     case 3:
         if (obj_flush_anim(s->window) != 0)
             break;
         obj_release_and_flush(s->window, 0);
-        s->flags &= ~4;
-        s->phase = 4;
+        s->flags &= ~RING_GAME_HOLD;
+        s->step = 4;
         break;
     case 4:
-        if (++s->phaseTimer <= 0x78)
+        if (++s->stepTime <= 0x78)
             break;
-        s->flags |= 4;
+        s->flags |= RING_GAME_HOLD;
         win_draw_text(s->window, LANG_TEXT(0x11C770), x, y, textFlag);
-        s->phase = 5;
+        s->step = 5;
         break;
     case 5:
         if (obj_flush_anim(s->window) != 0)
             break;
         obj_release_and_flush(s->window, 0);
-        s->flags &= ~4;
-        s->phase = 6;
+        s->flags &= ~RING_GAME_HOLD;
+        s->step = 6;
         break;
     case 6:
-        if (obj_list_count_value((struct GroupObjList *)s->list, 3) > 10)
+        if (obj_list_count_value(s->objs, RING_OBJ_ORBITER) > 10)
             break;
-        s->phaseTimer = 0;
-        s->phase = 7;
+        s->stepTime = 0;
+        s->step = 7;
         break;
     case 7:
-        if (++s->phaseTimer <= 0x3C)
+        if (++s->stepTime <= 0x3C)
             break;
-        s->phaseTimer = 0;
-        obj_start_record(s->ring[4], (u32)s->controls->part0 + 0x18, 0);
-        s->phase = 8;
+        s->stepTime = 0;
+        obj_start_record(s->orbiters[4], &s->pair->parts[0]->base.pos, 0);
+        s->step = 8;
         break;
     case 8:
-        if (++s->phaseTimer <= 0x3C)
+        if (++s->stepTime <= 0x3C)
             break;
-        s->flags |= 4;
+        s->flags |= RING_GAME_HOLD;
         win_draw_text(s->window, LANG_TEXT(0x11C784), x, y, textFlag);
-        s->phase = 9;
+        s->step = 9;
         break;
     case 9:
         if (obj_flush_anim(s->window) != 0)
             break;
         obj_release_and_flush(s->window, 0);
-        s->flags &= ~4;
-        s->phase = 10;
-        s->phaseTimer = 0;
+        s->flags &= ~RING_GAME_HOLD;
+        s->step = 10;
+        s->stepTime = 0;
         break;
     case 10:
-        if (!obj_flags6c_test(s->controls->part0, 1))
+        if (!obj_flags6c_test(s->pair->parts[0], PART_LOADED))
             break;
-        if (++s->phaseTimer < 0x3C)
+        if (++s->stepTime < 0x3C)
             break;
         win_draw_text(s->window, LANG_TEXT(0x11C798), x, y, textFlag);
-        s->phase = 0xB;
+        s->step = 11;
         break;
     case 11:
         if (obj_flush_anim(s->window) != 0)
             break;
         obj_release_and_flush(s->window, 0);
-        obj_start_record(s->ring[1], (u32)s->controls->part0 + 0x18, 1);
-        s->phase = 0xC;
+        obj_start_record(s->orbiters[1], &s->pair->parts[0]->base.pos, 1);
+        s->step = 12;
         break;
     case 12:
-        if (obj_list_count_value((struct GroupObjList *)s->list, 3) > 10)
+        if (obj_list_count_value(s->objs, RING_OBJ_ORBITER) > 10)
             break;
-        s->phaseTimer = 0;
-        s->phase = 0xD;
+        s->stepTime = 0;
+        s->step = 13;
         break;
     case 13:
-        if (++s->phaseTimer <= 0x3C)
+        if (++s->stepTime <= 0x3C)
             break;
-        s->phaseTimer = 0;
+        s->stepTime = 0;
         obj_release_and_flush(s->window, 0);
         win_draw_text(s->window, LANG_TEXT(0x11C7AC), x, y, textFlag);
-        s->phase = 0xE;
+        s->step = 14;
         break;
     case 14:
         if (obj_flush_anim(s->window) != 0)
             break;
         obj_release_and_flush(s->window, 0);
         win_draw_text(s->window, LANG_TEXT(0x11C7C0), x, y, textFlag);
-        s->controls->unk50 = 2;
-        s->phase = 0xF;
+        s->pair->mode = PAIR_ENDING;
+        s->step = 15;
         break;
     case 15:
         if (obj_flush_anim(s->window) != 0)
             break;
-        if (obj_list_count_value((struct GroupObjList *)s->list, 4) != 0)
+        if (obj_list_count_value(s->objs, RING_OBJ_ORBITER_AWAY) != 0)
             break;
-        s->controls->unk54 = 0;
+        s->pair->score = 0;
         obj_release_and_flush(s->window, 0);
-        s->phase = 0;
-        s->state = 2;
+        s->step = 0;
+        s->stage = RING_GAME_MENU;
         break;
     }
-    if (!(s->flags & 4))
+    if (!(s->flags & RING_GAME_HOLD))
     {
-        node = *(u8 **)s->list;
+        node = s->objs->head;
         while (node != NULL)
         {
-            next = *(u8 **)(node + 8);
-            switch (*(s32 *)node)
+            next = node->next;
+            switch ((s32)node->kind)
             {
-            case NODE_ORBITER_A:
-            case NODE_ORBITER_B:
-                obj_node_update((struct Orbiter *)node, (struct OrbiterHub *)s->controls, 0, s->list);
+            case RING_OBJ_ORBITER:
+            case RING_OBJ_ORBITER_AWAY:
+                obj_node_update((struct Orbiter *)node, s->pair, 0, s->objs);
                 break;
-            case NODE_SHOT:
-                obj_line_bounce_step((struct ProjObj *)node, (struct GridLinesObj *)s->controls, s->list);
+            case RING_OBJ_SHOT:
+                obj_line_bounce_step((struct Shot *)node, s->pair, s->objs);
                 break;
-            case NODE_CHILD:
+            case RING_OBJ_TRAIL:
             {
-                u32 owner = (u32)s->list;
+                struct MiniObjList *objs = s->objs;
 
-                if (((struct ObjWithVt *)node)->base.sprite->flags.bits.hold)
+                if (node->sprite->flags.bits.hold)
                 {
-                    obj_list_unlink((struct GroupObjList *)owner, &((struct ObjWithVt *)node)->base);
-                    ((struct ObjVtable *)((struct ObjWithVt *)node)->base.unkC)
-                        ->slot8.fn(
-                            node + ((struct ObjVtable *)((struct ObjWithVt *)node)->base.unkC)->slot8.offset,
-                            3);
+                    obj_list_unlink(objs, node);
+                    MINI_OBJ_DELETE(node);
                 }
                 break;
             }
@@ -5109,76 +4866,76 @@ void obj_run_phases(struct PhaseScreen *s)
             node = next;
         }
     }
-    grid_lines_obj_step_motion((struct GridLinesObj *)s->controls, s->region, s->list);
+    grid_lines_obj_step_motion(s->pair, s->region, s->objs);
     update_obj_list();
 }
 
-void obj_run_substates(u8 *obj)
+void obj_run_substates(struct RingGame *obj)
 {
     s32 count;
     s32 bestKey;
-    u8 *best;
-    u8 *node;
-    u8 *next;
-    u8 *t;
-    void *list;
+    struct Orbiter *best;
+    struct MiniObj *node;
+    struct MiniObj *next;
+    struct PlayerPair *pair;
+    struct MiniObjList *list;
     u32 done;
     u16 low;
 
-    switch (*(u32 *)(obj + 0x478))
+    switch (obj->step)
     {
     case 0:
-        *(u32 *)(obj + 0x480) = 0;
-        *(s32 *)(obj + 0x47C) = 0;
-        *(u32 *)(*(u8 **)(obj + 0x20) + 0x50) = 1;
-        obj_init_children_classes(*(void **)(obj + 0x6C), 1);
-        *(u32 *)(obj + 0x478) = 1;
+        obj->turn = 0;
+        obj->stepTime = 0;
+        obj->pair->mode = PAIR_NO_INPUT;
+        obj_init_children_classes(obj->scoreLabel, 1);
+        obj->step = 1;
     case 1:
-        obj_load_scaled_anims((struct GroupObj *)(*(u32 *)(obj + 0x6C)), *(u32 *)(obj + 0x484));
-        if (!obj_children_done(*(void **)(obj + 0x6C)))
+        obj_load_scaled_anims(obj->scoreLabel, obj->record);
+        if (!obj_children_done(obj->scoreLabel))
             break;
-        timer_set((struct Timer *)(obj + 0x70), 0x1E);
-        *(u32 *)(obj + 0x478) = 2;
+        timer_set(&obj->wait, 0x1E);
+        obj->step = 2;
         break;
     case 2:
-        if (!timer_tick((struct Timer *)(obj + 0x70)))
+        if (!timer_tick(&obj->wait))
             break;
-        obj_init_children_sprites(*(void **)(obj + 0x6C));
-        *(u32 *)(obj + 0x478) = 3;
+        obj_init_children_sprites(obj->scoreLabel);
+        obj->step = 3;
         break;
     case 3:
-        if (!obj_children_done(*(void **)(obj + 0x6C)))
+        if (!obj_children_done(obj->scoreLabel))
             break;
         obj_set_flag490_8(obj);
-        obj_load_scaled_anims((struct GroupObj *)(*(u32 *)(obj + 0x6C)), 0);
-        obj_init_children_classes(*(void **)(obj + 0x6C), 0);
-        *(u32 *)(obj + 0x478) = 4;
+        obj_load_scaled_anims(obj->scoreLabel, 0);
+        obj_init_children_classes(obj->scoreLabel, 0);
+        obj->step = 4;
         break;
     case 4:
-        if (obj_list_count_value(*(void **)(obj + 0x1C), 3) == 0xB)
+        if (obj_list_count_value(obj->objs, RING_OBJ_ORBITER) == RING_ORBITERS)
         {
-            *(u32 *)(*(u8 **)(obj + 0x20) + 0x50) = 0;
-            if (++*(s32 *)(obj + 0x47C) <= 0x28)
+            obj->pair->mode = PAIR_PLAY;
+            if (++obj->stepTime <= 0x28)
                 break;
-            *(s32 *)(obj + 0x47C) = 0;
-            obj_init_pair(*(void **)(obj + 0x28), 0);
-            *(u32 *)(obj + 0x478) = 5;
+            obj->stepTime = 0;
+            obj_init_pair(obj->banner, 0);
+            obj->step = 5;
         }
         else
         {
-            list = *(void **)(obj + 0x1C);
+            list = obj->objs;
             list_insert(list, &obj_init_bullet(heap_alloc2(0x9C, 0, gHeapTagRingItem, 0), 0x8000, 0x8000,
-                                               (*(s32 *)(obj + 0x47C) << 8) / 0xB, 0x5A, 0x50,
-                                               0xB - *(s32 *)(obj + 0x47C))
+                                               (obj->stepTime << 8) / RING_ORBITERS, 0x5A, 0x50,
+                                               RING_ORBITERS - obj->stepTime)
                                    ->base);
-            *(s32 *)(obj + 0x47C) = *(s32 *)(obj + 0x47C) + 1;
+            obj->stepTime = obj->stepTime + 1;
         }
         break;
     case 5:
-        *(u32 *)(obj + 0x480) = (*(u32 *)(obj + 0x480) + *(s32 *)(*(u8 **)(obj + 0x20) + 0x5C)) & 0xFFFF;
+        obj->turn = (obj->turn + obj->pair->turnSpeed) & 0xFFFF;
         {
-            s32 cur = (*(s32 **)(obj + 0x3C))[1];
-            s32 max = (*(s32 **)(obj + 0x3C))[0];
+            s32 cur = obj->timeBar->elapsed;
+            s32 max = obj->timeBar->limit;
 
             done = 0;
             if (cur >= max)
@@ -5186,162 +4943,154 @@ void obj_run_substates(u8 *obj)
         }
         if (done)
         {
-            *(u32 *)(*(u8 **)(obj + 0x20) + 0x50) = 2;
-            *(u32 *)(obj + 0x478) = 6;
-            *(s32 *)(obj + 0x47C) = 0;
+            obj->pair->mode = PAIR_ENDING;
+            obj->step = 6;
+            obj->stepTime = 0;
         }
         break;
     case 6:
-        if (++*(s32 *)(obj + 0x47C) > 0x78)
+        if (++obj->stepTime > 0x78)
         {
-            if (*(s32 *)(*(u8 **)(obj + 0x20) + 0x54) > *(s32 *)(obj + 0x488))
+            if (obj->pair->score > obj->bestScore)
             {
-                *(s32 *)(obj + 0x488) = *(s32 *)(*(u8 **)(obj + 0x20) + 0x54);
-                write_var(0x1CDB, *(s32 *)(obj + 0x488));
+                obj->bestScore = obj->pair->score;
+                write_var(0x1CDB, obj->bestScore);
                 tween_groups_set_flag_bit(0x1EB, 1);
             }
-            if (*(s32 *)(*(u8 **)(obj + 0x20) + 0x54) > *(s32 *)(obj + 0x484))
+            if (obj->pair->score > obj->record)
             {
-                obj_set_child_table(*(void **)(obj + 0x6C));
-                *(s32 *)(obj + 0x484) = *(s32 *)(*(u8 **)(obj + 0x20) + 0x54);
+                obj_set_child_table(obj->scoreLabel);
+                obj->record = obj->pair->score;
                 if (!get_flag_bit(0x1EF))
                 {
                     tween_groups_set_flag_bit(0x1EF, 1);
-                    win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C7FC),
-                                  (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
-                                  (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
-                    *(u32 *)(obj + 0x478) = 0xB;
+                    win_draw_text(obj->window, LANG_TEXT(0x11C7FC), obj->timeBar->icon->sprite->x + 8,
+                                  obj->timeBar->icon->sprite->y - 0x10, 0);
+                    obj->step = 11;
                 }
                 else
                 {
-                    win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C810),
-                                  (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
-                                  (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
-                    *(u32 *)(obj + 0x478) = 7;
+                    win_draw_text(obj->window, LANG_TEXT(0x11C810), obj->timeBar->icon->sprite->x + 8,
+                                  obj->timeBar->icon->sprite->y - 0x10, 0);
+                    obj->step = 7;
                 }
             }
             else
             {
-                win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C1BC),
-                              (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
-                              (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
-                *(u32 *)(obj + 0x478) = 7;
+                win_draw_text(obj->window, LANG_TEXT(0x11C1BC), obj->timeBar->icon->sprite->x + 8,
+                              obj->timeBar->icon->sprite->y - 0x10, 0);
+                obj->step = 7;
             }
         }
-        t = *(u8 **)(obj + 0x20);
-        *(u32 *)(t + 0x5C) = 0x10;
-        *(u32 *)(t + 0x58) = 0;
+        pair = obj->pair;
+        pair->turnSpeed = 0x10;
+        pair->catchable = 0;
         {
-            s16 *f = (s16 *)(*(u8 **)t + 0x6C);
+            u16 *f = &pair->parts[0]->flags;
             s32 m = ~9;
 
             *f &= m;
-            *(s16 *)(((u8 **)t)[1] + 0x6C) &= m;
+            pair->parts[1]->flags &= m;
         }
         break;
     case 7:
-        if (obj_flush_anim(*(void **)(obj + 0x38)) == 0 && obj_children_done(*(void **)(obj + 0x6C)))
+        if (obj_flush_anim(obj->window) == 0 && obj_children_done(obj->scoreLabel))
         {
-            win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C98C),
-                          (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
-                          (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
-            *(u32 *)(obj + 0x478) = 8;
+            win_draw_text(obj->window, LANG_TEXT(0x11C98C), obj->timeBar->icon->sprite->x + 8,
+                          obj->timeBar->icon->sprite->y - 0x10, 0);
+            obj->step = 8;
         }
-        t = *(u8 **)(obj + 0x20);
-        *(u32 *)(t + 0x5C) = 0x10;
-        *(u32 *)(t + 0x58) = 0;
+        pair = obj->pair;
+        pair->turnSpeed = 0x10;
+        pair->catchable = 0;
         {
-            s16 *f = (s16 *)(*(u8 **)t + 0x6C);
+            u16 *f = &pair->parts[0]->flags;
             s32 m = ~9;
 
             *f &= m;
-            *(s16 *)(((u8 **)t)[1] + 0x6C) &= m;
+            pair->parts[1]->flags &= m;
         }
         break;
     case 8:
-        switch (obj_flush_anim(*(void **)(obj + 0x38)))
+        switch (obj_flush_anim(obj->window))
         {
         case 1:
-            obj_release_and_flush(*(void **)(obj + 0x38), 0);
-            obj_init_children_sprites(*(void **)(obj + 0x6C));
-            *(u32 *)(obj + 0x478) = 9;
+            obj_release_and_flush(obj->window, 0);
+            obj_init_children_sprites(obj->scoreLabel);
+            obj->step = 9;
             break;
         case 2:
-        case 0x3E7:
-            obj_release_and_flush(*(void **)(obj + 0x38), 0);
-            obj_init_children_sprites(*(void **)(obj + 0x6C));
-            *(u32 *)(obj + 0x478) = 0xA;
+        case DIALOG_CANCEL:
+            obj_release_and_flush(obj->window, 0);
+            obj_init_children_sprites(obj->scoreLabel);
+            obj->step = 10;
             break;
         }
         break;
     case 9:
-        if (!obj_children_done(*(void **)(obj + 0x6C)))
+        if (!obj_children_done(obj->scoreLabel))
             break;
         obj_clear_flag490_8(obj);
-        *(u32 *)(obj + 0x478) = 0;
-        (*(s32 **)(obj + 0x3C))[1] = 0;
-        (*(s32 **)(obj + 0x3C))[2] = 0;
-        *(u32 *)(*(u8 **)(obj + 0x20) + 0x54) = 0;
-        *(u32 *)(*(u8 **)(obj + 0x20) + 0x58) = 0;
+        obj->step = 0;
+        obj->timeBar->elapsed = 0;
+        obj->timeBar->boostFrames = 0;
+        obj->pair->score = 0;
+        obj->pair->catchable = 0;
         break;
     case 10:
-        if (!obj_children_done(*(void **)(obj + 0x6C)))
+        if (!obj_children_done(obj->scoreLabel))
             break;
-        win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C7E8),
-                      (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
-                      (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
+        win_draw_text(obj->window, LANG_TEXT(0x11C7E8), obj->timeBar->icon->sprite->x + 8,
+                      obj->timeBar->icon->sprite->y - 0x10, 0);
         obj_clear_flag490_8(obj);
-        *(u32 *)(obj + 0x478) = 0xB;
+        obj->step = 11;
         break;
     case 11:
-        if (obj_flush_anim(*(void **)(obj + 0x38)) != 0)
+        if (obj_flush_anim(obj->window) != 0)
             break;
-        obj_release_and_flush(*(void **)(obj + 0x38), 0);
-        timer_set((struct Timer *)(obj + 0x70), 0x20);
+        obj_release_and_flush(obj->window, 0);
+        timer_set(&obj->wait, 0x20);
         anim_task_start(heap_alloc2(0x24, 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 1, 0x20);
-        *(u32 *)(obj + 0x474) = 6;
+        obj->stage = RING_GAME_FADE_OUT;
         break;
     }
 
     count = 0;
     bestKey = 0;
     best = NULL;
-    node = **(u8 ***)(obj + 0x1C);
+    node = obj->objs->head;
     while (node != NULL)
     {
-        next = *(u8 **)(node + 8);
-        switch (*(s32 *)node)
+        next = node->next;
+        switch ((s32)node->kind)
         {
-        case 3:
-        case 4:
-            if (obj_node_update((struct Orbiter *)node, *(void **)(obj + 0x20), *(s32 *)(obj + 0x480) >> 8,
-                                *(void **)(obj + 0x1C)))
+        case RING_OBJ_ORBITER:
+        case RING_OBJ_ORBITER_AWAY:
+            if (obj_node_update((struct Orbiter *)node, obj->pair, obj->turn >> 8, obj->objs))
             {
-                if (bestKey < *(u16 *)(node + 0x88))
+                if (bestKey < ((struct Orbiter *)node)->idleTime)
                 {
-                    best = node;
-                    bestKey = *(u16 *)(node + 0x88);
+                    best = (struct Orbiter *)node;
+                    bestKey = ((struct Orbiter *)node)->idleTime;
                 }
             }
-            else if (*(s16 *)(node + 0x8C) == 4)
+            else if (((struct Orbiter *)node)->state == ORBITER_CHARGE)
             {
                 count++;
             }
             break;
-        case 5:
-            obj_line_bounce_step((struct ProjObj *)node, *(void **)(obj + 0x20), *(void **)(obj + 0x1C));
+        case RING_OBJ_SHOT:
+            obj_line_bounce_step((struct Shot *)node, obj->pair, obj->objs);
             count++;
             break;
-        case 6:
+        case RING_OBJ_TRAIL:
         {
-            void *l = *(void **)(obj + 0x1C);
+            struct MiniObjList *objs = obj->objs;
 
-            if (((struct ObjWithVt *)node)->base.sprite->flags.bits.hold)
+            if (node->sprite->flags.bits.hold)
             {
-                obj_list_unlink(l, &((struct ObjWithVt *)node)->base);
-                ((struct ObjVtable *)((struct ObjWithVt *)node)->base.unkC)
-                    ->slot8.fn(
-                        node + ((struct ObjVtable *)((struct ObjWithVt *)node)->base.unkC)->slot8.offset, 3);
+                obj_list_unlink(objs, node);
+                MINI_OBJ_DELETE(node);
             }
             break;
         }
@@ -5351,9 +5100,9 @@ void obj_run_substates(u8 *obj)
 
     if (best != NULL && count < 3 && rand_scaled(0, 8) == 0)
     {
-        if (*(s32 *)(*(u8 **)(obj + 0x20) + 0x58) > 3)
+        if (obj->pair->catchable > 3)
         {
-            *(s32 *)(*(u8 **)(obj + 0x20) + 0x58) -= 4;
+            obj->pair->catchable -= 4;
             low = 0;
         }
         else
@@ -5361,73 +5110,60 @@ void obj_run_substates(u8 *obj)
             low = 1;
         }
         if (rand_scaled(0, 1) == 0)
-            obj_start_record(best, **(u32 **)(obj + 0x20) + 0x18, low);
+            obj_start_record(best, &obj->pair->parts[0]->base.pos, low);
         else
-            obj_start_record(best, (*(u32 **)(obj + 0x20))[1] + 0x18, low);
+            obj_start_record(best, &obj->pair->parts[1]->base.pos, low);
     }
 
-    grid_lines_obj_step_motion(*(void **)(obj + 0x20), *(void **)(obj + 0x24), *(void **)(obj + 0x1C));
-    obj_wait_children_done(*(void **)(obj + 0x28));
-    obj_refresh_children(*(void **)(obj + 0x6C));
-    if (*(u32 *)(*(u8 **)(obj + 0x20) + 0x50) == 0)
+    grid_lines_obj_step_motion(obj->pair, obj->region, obj->objs);
+    obj_wait_children_done(obj->banner);
+    obj_refresh_children(obj->scoreLabel);
+    if (obj->pair->mode == PAIR_PLAY)
     {
-        u8 *a = **(u8 ***)(obj + 0x20);
-        u16 bit = 8;
-        s16 *f = (s16 *)(a + 0x6C);
-
-        if (*f & 8)
+        if (part_has_flag(obj->pair->parts[0], PART_HIT))
         {
-            *f &= ~8;
-            (*(s32 **)(obj + 0x3C))[2] += 0x1E;
+            part_clear_flag(obj->pair->parts[0], PART_HIT);
+            obj->timeBar->boostFrames += 0x1E;
         }
-        else if (*(u16 *)((*(u8 ***)(obj + 0x20))[1] + 0x6C) & bit)
+        else if (part_has_flag(obj->pair->parts[1], PART_HIT))
         {
-            *(s16 *)((*(u8 ***)(obj + 0x20))[1] + 0x6C) &= ~8;
-            (*(s32 **)(obj + 0x3C))[2] += 0x1E;
+            part_clear_flag(obj->pair->parts[1], PART_HIT);
+            obj->timeBar->boostFrames += 0x1E;
         }
-        obj_counter_step(*(void *volatile *)(obj + 0x3C));
+        obj_counter_step(*(struct TimeBar *volatile *)&obj->timeBar);
     }
-    else if (*(u32 *)(*(u8 **)(obj + 0x20) + 0x50) == 2)
+    else if (obj->pair->mode == PAIR_ENDING)
     {
-        (*(s32 **)(obj + 0x3C))[2] = 0;
-        obj_counter_step(*(void **)(obj + 0x3C));
+        obj->timeBar->boostFrames = 0;
+        obj_counter_step(obj->timeBar);
     }
     update_obj_list();
 }
-
-struct ListElem
-{
-    u32 state;
-    u8 filler4[4];
-    struct ListElem *next;
-    u8 filler0C[4];
-    u8 *sprite;
-};
 
 /* Per-frame scene update: the camera (obj+0x30) follows the tracked object (obj+0x20), halved and
  * clamped to 0..0x1000 / 0..0x6000; every child in the list (obj+0x1C) is drawn relative to the
  * camera with a depth (sprite+0xE) by its state; flag 8 at obj+0x490 reloads the scaled anims.
  * Last, the wave phase (obj+0x48C) advances and the BG3 HBlank scroll table that
  * start_hblank_scroll_dma reads (gHBlankScrollRows) starts at row 2..0x1F of obj+0x74, by its sine. */
-void obj_update_children(u8 *obj)
+void obj_update_children(struct RingGame *obj)
 {
-    u8 *tracked;
-    u8 *camera;
+    struct PlayerPair *tracked;
+    struct Scroller *camera;
     s32 x;
     s32 y;
     s32 clamped;
-    struct ListElem *child;
+    struct MiniObj *child;
     u32 *phase;
     u32 idx;
     s32 row;
-    u8 *rows;
-    u8 *waveRows;
-    u8 **scrollTable;
+    s16 *rows;
+    s16(*waveRows)[2];
+    s16 **scrollTable;
     const s16 *sineTab;
 
-    tracked = *(u8 **)(obj + 0x20);
-    x = (*(s32 *)(tracked + 0x14) + 0x8000) / 2 - 0x7800;
-    y = (*(s32 *)(tracked + 0x1C) + 0x8000) / 2 - 0x5000;
+    tracked = obj->pair;
+    x = (tracked->pos.x + 0x8000) / 2 - 0x7800;
+    y = (tracked->pos.z + 0x8000) / 2 - 0x5000;
     if (x > 0)
     {
         clamped = x;
@@ -5444,41 +5180,40 @@ void obj_update_children(u8 *obj)
     }
     else
         y = 0;
-    camera = *(u8 **)(obj + 0x30);
-    obj_set_pos((struct TweenObj *)camera, x, y);
-    child = *(struct ListElem **)*(u8 **)(obj + 0x1C);
-    waveRows = obj + 0x74;
+    camera = obj->view;
+    obj_set_pos(camera, x, y);
+    child = obj->objs->head;
+    waveRows = obj->scroll;
     while (child != NULL)
     {
-        camera = *(u8 **)(obj + 0x30);
-        update_obj_sprite_pos((struct GroupObj *)child, *(u32 *)(camera + 0x18), *(u32 *)(camera + 0x1C));
-        switch (child->state)
+        camera = obj->view;
+        update_obj_sprite_pos(child, camera->pixelX, camera->pixelY);
+        switch (child->kind)
         {
-        case 0:
-        case 1:
-            *(u16 *)(child->sprite + 0xE) = 0x40;
+        case RING_OBJ_PART_A:
+        case RING_OBJ_PART_B:
+            child->sprite->depth = 0x40;
             break;
-        case 7:
-            *(u16 *)(child->sprite + 0xE) = 0x20;
+        case RING_OBJ_LOADED_MARK:
+            child->sprite->depth = 0x20;
             break;
-        case 2:
-            *(u16 *)(child->sprite + 0xE) = 0x80;
+        case RING_OBJ_MIDDLE:
+            child->sprite->depth = 0x80;
             break;
-        case 3:
-        case 4:
-            *(u16 *)(child->sprite + 0xE) = 0x80;
+        case RING_OBJ_ORBITER:
+        case RING_OBJ_ORBITER_AWAY:
+            child->sprite->depth = 0x80;
             break;
-        case 5:
-        case 6:
-            *(u16 *)(child->sprite + 0xE) = 0x10;
+        case RING_OBJ_SHOT:
+        case RING_OBJ_TRAIL:
+            child->sprite->depth = 0x10;
             break;
         }
         child = child->next;
     }
-    if (*(u32 *)(obj + 0x490) & 8)
-        obj_load_scaled_anims((struct GroupObj *)(*(u32 *)(obj + 0x6C)),
-                              *(u32 *)(*(u8 **)(obj + 0x20) + 0x54));
-    phase = (u32 *)(obj + 0x48C);
+    if (obj->flags & RING_GAME_SHOW_SCORE)
+        obj_load_scaled_anims(obj->scoreLabel, obj->pair->score);
+    phase = &obj->wavePhase;
     *phase = (*phase + 1) & 0xFF;
     sineTab = gSineTable;
     idx = *phase & 0xFF;
@@ -5486,15 +5221,15 @@ void obj_update_children(u8 *obj)
     if (row < 0)
         row += 0x3F;
     row = (row >> 10) + 0x10;
-    scrollTable = (u8 **)&gHBlankScrollRows;
+    scrollTable = (s16 **)&gHBlankScrollRows;
     if (row > 1)
     {
         if (row > 0x1F)
             row = 0x1F;
-        rows = waveRows + row * 4;
+        rows = waveRows[row];
     }
     else
-        rows = obj + 0x78;
+        rows = obj->scroll[1];
     *scrollTable = rows;
 }
 
@@ -5517,22 +5252,22 @@ void child_states_obj_list_pass_store(void)
 }
 
 /* Clears bit 3 (value 8) of the object's flag word at 0x490. */
-void obj_clear_flag490_8(u8 *obj)
+void obj_clear_flag490_8(struct RingGame *obj)
 {
-    *(u32 *)(obj + 0x490) &= -9;
+    obj->flags &= ~RING_GAME_SHOW_SCORE;
 }
 
 /* Sets bit 3 (value 8) of the screen's flags word (0x490): the scaled anims get reloaded. */
-void obj_set_flag490_8(u8 *obj)
+void obj_set_flag490_8(struct RingGame *obj)
 {
-    ((struct PhaseScreen *)obj)->flags |= 8;
+    obj->flags |= RING_GAME_SHOW_SCORE;
 }
 
 /* While the held-keys bit 3 (Start on the GBA) is down, sets this object's state word (obj + 0x474) to 4. */
-void child_states_obj_state4_if_flag8(u8 *obj)
+void child_states_obj_state4_if_flag8(struct RingGame *obj)
 {
-    if (gSys.keys[0].pressed & 8)
-        *(u32 *)(obj + 0x474) = 4;
+    if (gSys.keys[0].pressed & START_BUTTON)
+        obj->stage = RING_GAME_PLAY;
 }
 
 /* Frees obj when bit 0 of flags is set, as the destructors' free flag asks. */
@@ -5548,221 +5283,195 @@ void obj_callback_noop(void)
 }
 
 /* Adds delta to the 32-bit counter at obj+8. */
-void obj_counter_add(u8 *obj, s32 delta)
+void obj_counter_add(struct TimeBar *bar, s32 frames)
 {
-    *(s32 *)(obj + 8) += delta;
+    bar->boostFrames += frames;
 }
 
 /* Returns 1 once the count at obj+4 has reached the limit at obj+0, else 0. */
-s32 obj_counter_reached(u8 *obj)
+s32 obj_counter_reached(struct TimeBar *bar)
 {
-    if (*(s32 *)(obj + 4) >= *(s32 *)obj)
+    if (bar->elapsed >= bar->limit)
         return 1;
     else
         return 0;
 }
 
 /* Resets the count at obj+4 and the running total at obj+8 to zero, starting a new count. */
-void obj_counter_reset(u8 *obj)
+void obj_counter_reset(struct TimeBar *bar)
 {
-    *(u32 *)(obj + 4) = 0;
-    *(u32 *)(obj + 8) = 0;
+    bar->elapsed = 0;
+    bar->boostFrames = 0;
 }
 
 /* Destroys the object's two child objects (each through its vtable's destroy slot, mode 3), then
-   frees obj itself when freeObj bit 0 is set. Called as the destructor of an ObjChildren. */
-void obj_children_destroy(struct ObjChildren *obj, u32 freeObj)
+   frees obj itself when freeObj bit 0 is set. Called as the destructor of an TimeBar. */
+void obj_children_destroy(struct TimeBar *bar, u32 freeObj)
 {
-    struct ChildObj *child;
+    struct MiniObj *child;
 
-    child = obj->child10;
+    child = bar->label;
     if (child != NULL)
-        child->vtable->slot8.fn((u8 *)child + child->vtable->slot8.offset, 3);
-    child = obj->child0C;
+        MINI_OBJ_DELETE(child);
+    child = bar->icon;
     if (child != NULL)
-        child->vtable->slot8.fn((u8 *)child + child->vtable->slot8.offset, 3);
+        MINI_OBJ_DELETE(child);
     if (freeObj & 1)
-        heap_free_b(obj);
+        heap_free_b(bar);
 }
 
 /* If obj's sprite holds (flags bit 4), takes obj out of the list and calls its vtable's
  * slot 8 handler with message 3. */
-void obj_remove_if_child_flagged(struct ObjWithVt *obj, struct ObjList *list)
+void obj_remove_if_child_flagged(struct MiniObj *obj, struct MiniObjList *list)
 {
     struct Sprite *sprite;
 
-    sprite = obj->base.sprite;
+    sprite = obj->sprite;
     if (sprite->flags.bits.hold)
     {
-        obj_list_unlink((struct GroupObjList *)list, &obj->base);
+        obj_list_unlink(list, obj);
         if (obj != NULL)
-            ((struct ObjVtable *)obj->base.unkC)
-                ->slot8.fn((u8 *)obj + ((struct ObjVtable *)obj->base.unkC)->slot8.offset, 3);
+            MINI_OBJ_DELETE(obj);
     }
 }
 
 /* Gives obj the gClassEb98 class (stored at offset 0xC) and destroys its sprites (flags as in
  * obj_destroy_sprites). */
-void obj_destroy_eb98(struct GroupObj *obj, u32 flags)
+void obj_destroy_eb98(struct MiniObj *obj, u32 flags)
 {
-    obj->unkC = gClassEb98;
+    obj->vtable = gClassEb98;
     obj_destroy_sprites(obj, flags);
 }
 
 /* Sets up obj as a sprite-carrying object of kind 6 with class gClassEb98: it gets sprite 0x415A
  * from bank 3 (mode 1) and is placed at pos, moved back by offX in x and offZ in z. Returns obj. */
-struct GroupObj *obj_init_sprite_offset(struct GroupObj *obj, s32 *pos, s32 offX, s32 offZ)
+struct MiniObj *obj_init_sprite_offset(struct MiniObj *obj, struct Triple *pos, s32 offX, s32 offZ)
 {
     struct Sprite *sprite;
 
-    obj_init_big((struct BigObj *)obj, 6);
-    obj->unkC = gClassEb98;
+    obj_init_big(obj, RING_OBJ_TRAIL);
+    obj->vtable = gClassEb98;
     obj_create_sprite_10(obj, 3, 0x415A, 0, 0, 2);
     sprite = obj->sprite;
     sprite->flags.bits.mode = 1;
-    obj_set_fields_18(obj, pos[0] - offX, pos[1], pos[2] - offZ);
+    obj_set_fields_18(obj, pos->x - offX, pos->y, pos->z - offZ);
     return obj;
 }
 
-/* Sets the object's fields at +0x94 (a1), +0x92 (a2), zeroes +0x8E and +0x8C is set to 4. Then loads
-   record 0x13 from the object's record (+0x10) when the halfword at +0x98 is above 1, else record 0x10. */
-void obj_init_fields_8c_load(u8 *obj, u32 a1, u16 a2)
+/* Makes an orbiter fire a shot at target (obj_start_record). */
+void obj_init_fields_8c_load(struct Orbiter *obj, struct Triple *target, u16 shotKind)
 {
-    s32 zero;
-
-    *(u32 *)(obj + 0x94) = a1;
-    *(u16 *)(obj + 0x92) = (zero = 0, a2);
-    *(u16 *)(obj + 0x8E) = zero;
-    *(u16 *)(obj + 0x8C) = 4;
-    if (*(u16 *)(obj + 0x98) > 1)
-        obj_load_record(*(void **)(obj + 0x10), 0x13, 0, NULL, zero);
-    else
-        obj_load_record(*(void **)(obj + 0x10), 0x10, 0, NULL, zero);
+    obj_start_record(obj, target, shotKind);
 }
 
 /* Moves an orbiting object around its centre once its current motion is done: the
    angle at +0x7C (0-255) picks a point on the sine and cosine tables, scaled by the
    X and Y radii at +0x80 and +0x84 and added to the centre at +0x6C and +0x74. The
    object is then placed there with slot 0x16. */
-void child_states_obj_orbit_step(struct GroupObj *obj)
+void child_states_obj_orbit_step(struct Orbiter *obj)
 {
     u8 zero = 0;
     s32 sinVal;
     s32 cosVal;
     s32 posX;
-    s32 posY;
+    s32 posZ;
     u32 angle;
     const s16 *sineTab;
 
-    if (obj_is_done(obj))
+    if (obj_is_done(&obj->base))
     {
         sineTab = gSineTable;
-        angle = (*(u32 *)((u8 *)obj + 0x7C)) & 0xFF;
+        angle = obj->angle & 0xFF;
         sinVal = sineTab[angle];
         if (sinVal < 0)
             sinVal += 0x3F;
-        posX = *(s32 *)((u8 *)obj + 0x6C) + (sinVal >> 6) * *(s32 *)((u8 *)obj + 0x80);
+        posX = obj->center.x + (sinVal >> 6) * obj->radiusX;
         cosVal = gCosineTable[angle];
         if (cosVal < 0)
             cosVal += 0x3F;
-        posY = *(s32 *)((u8 *)obj + 0x74) + (cosVal >> 6) * *(s32 *)((u8 *)obj + 0x84);
-        obj_setup_slot(obj, posX, 0, posY, 0x16, zero);
+        posZ = obj->center.z + (cosVal >> 6) * obj->radiusZ;
+        obj_setup_slot(&obj->base, posX, 0, posZ, 0x16, zero);
     }
 }
 
 /* Sets the object's class (its +0xC behaviour pointer) to gClassEba8, then destroys its sprites with
    obj_destroy_sprites; bit 0 of flags frees the object. */
-void obj_destroy_eba8(struct GroupObj *obj, u32 flags)
+void obj_destroy_eba8(struct MiniObj *obj, u32 flags)
 {
-    obj->unkC = gClassEba8;
+    obj->vtable = gClassEba8;
     obj_destroy_sprites(obj, flags);
 }
 
 /* If other isn't marked yet and lies within about 0x8FFF (distance squared, scaled by 1/256) of obj,
    marks other (bit 0 of its flags at 0x6C), sets obj's state at 0x6C to 6 and returns 1. */
-u8 obj_near_mark(u8 *obj, u8 *other)
+u8 obj_near_mark(struct Shot *shot, struct PairPart *part)
 {
     u16 markBit;
-    u16 *otherFlags;
+    u16 *flags;
     s32 dx;
     s32 dy;
 
-    markBit = 1;
-    otherFlags = (u16 *)(other + 0x6C);
-    if ((*otherFlags & markBit) != 0)
+    markBit = PART_LOADED;
+    flags = &part->flags;
+    if ((*flags & markBit) != 0)
         return 0;
-    dx = *(s32 *)(obj + 0x18) - *(s32 *)(other + 0x18);
-    dy = *(s32 *)(obj + 0x20) - *(s32 *)(other + 0x20);
+    dx = shot->base.pos.x - part->base.pos.x;
+    dy = shot->base.pos.z - part->base.pos.z;
     if (((dx * dx + dy * dy) >> 8) > 0x8FFF)
         return 0;
     set_slot_value(0x37, -1);
-    *otherFlags |= markBit;
-    *(u32 *)(obj + 0x6C) = 6;
+    *flags |= markBit;
+    shot->state = SHOT_HIT;
     return 1;
 }
 
 /* Launches proj from src: clears bit 0 of src's flags, starts proj's 0x78-frame timer, loads record 0xB
  * for proj, sets its velocity from src's speed values (scaled by 1/8) and switches proj to state 3. */
-void obj_set_speed_from(u8 *proj, u8 *src)
+void obj_set_speed_from(struct Shot *shot, struct PairPart *part)
 {
-    u16 *srcFlags;
+    u16 *flags;
     s32 mask;
     u16 cleared;
     s32 zero;
-    s32 vy;
+    s32 distance;
 
-    srcFlags = (u16 *)(src + 0x6C);
-    mask = -2;
-    cleared = mask & *srcFlags;
+    flags = &part->flags;
+    mask = ~PART_LOADED;
+    cleared = mask & *flags;
     zero = 0;
-    *srcFlags = cleared;
+    *flags = cleared;
     set_slot_value(0x4C, -1);
-    *(u32 *)(proj + 0x80) = 0x78;
-    obj_load_record(*(void **)(proj + 0x10), 0xB, 0, NULL, zero);
-    vy = *(s32 *)(src + 0x7C);
-    *(s32 *)(proj + 0x70) = -vy * (*(s32 *)(src + 0x78) >> 3);
-    *(s32 *)(proj + 0x78) = vy * (*(s32 *)(src + 0x74) >> 3);
-    *(u32 *)(proj + 0x6C) = 3;
+    shot->time = SHOT_LIFETIME;
+    obj_load_record(shot->base.sprite, 0xB, 0, NULL, zero);
+    distance = part->distance;
+    shot->velocity.x = -distance * (part->cosine >> 3);
+    shot->velocity.z = distance * (part->sine >> 3);
+    shot->state = SHOT_REFLECT_WIDE;
 }
 
 /* Switches the object's class (+0x0C) to gClassEbb8, then destroys its sprites. flags go to
  * obj_destroy_sprites. */
-void obj_destroy_ebb8(struct GroupObj *obj, u32 flags)
+void obj_destroy_ebb8(struct MiniObj *obj, u32 flags)
 {
-    obj->unkC = gClassEbb8;
+    obj->vtable = gClassEbb8;
     obj_destroy_sprites(obj, flags);
 }
 
-struct FlagHolder
-{
-    u8 filler0[0x6C];
-    u16 flags6C;
-};
-
-struct ObjFlagPair
-{
-    struct FlagHolder *first;
-    struct FlagHolder *second;
-    u8 filler8[0x50];
-    u32 unk58;
-    u32 unk5C;
-};
-
 /* Sets the pair's field 0x5C to 0x10 and its field 0x58 to 0, then clears bits 0 and 3
  * (mask ~9) of the flags word at 0x6C in both of the pair's objects. */
-void obj_clear_flags_6c(struct ObjFlagPair *pair)
+void obj_clear_flags_6c(struct PlayerPair *pair)
 {
     s32 mask;
 
-    pair->unk5C = 0x10;
-    pair->unk58 = 0;
+    pair->turnSpeed = 0x10;
+    pair->catchable = 0;
     {
-        u16 *flags = &pair->first->flags6C;
+        u16 *flags = &pair->parts[0]->flags;
 
-        mask = -10;
+        mask = ~(PART_HIT | PART_LOADED);
         *flags = mask & *flags;
     }
-    pair->second->flags6C = mask & pair->second->flags6C;
+    pair->parts[1]->flags = mask & pair->parts[1]->flags;
 }
 
 /* Frees obj only when bit 0 of flag is set. */
@@ -5774,26 +5483,23 @@ void obj_free_if_flag_bit0(u8 *obj, u32 flag)
 
 /* Destroys a big object of the gClassEbc8 class: switches its class, then obj_destroy_sprites (which frees
  * it when flags bit 0 is set). */
-void obj_destroy_ebc8(struct GroupObj *obj, u32 flags)
+void obj_destroy_ebc8(struct MiniObj *obj, u32 flags)
 {
-    obj->unkC = gClassEbc8;
+    obj->vtable = gClassEbc8;
     obj_destroy_sprites(obj, flags);
 }
 
-/* Initialises a big object of the gClassEbc8 class: obj_init_big, then the class vtable, zeroed
- * fields at 0x6C-0x75, a 0x100 value at 0x78 and b at 0x7C. Returns obj. */
-u8 *init_vt_08cdebc8(u8 *obj, u32 a, u32 b, u32 c)
+/* Sets up a part of the player's pair. Returns it. */
+struct PairPart *init_vt_08cdebc8(struct PairPart *obj, u32 kind, s32 distance, u32 index)
 {
-    s32 zero;
-
-    obj_init_big((struct BigObj *)obj, a);
-    *(u32 *)(obj + 0xC) = (u32)gClassEbc8;
-    *(u16 *)(obj + 0x6C) = zero = 0;
-    *(u16 *)(obj + 0x6E) = zero;
-    *(u16 *)(obj + 0x70) = c;
-    *(u32 *)(obj + 0x74) = zero;
-    *(u32 *)(obj + 0x78) = 0x100;
-    *(u32 *)(obj + 0x7C) = b;
+    obj_init_big(&obj->base, kind);
+    obj->base.vtable = gClassEbc8;
+    obj->flags = 0;
+    obj->hitTime = 0;
+    obj->index = index;
+    obj->sine = 0;
+    obj->cosine = 0x100;
+    obj->distance = distance;
     return obj;
 }
 
@@ -5816,58 +5522,58 @@ void start_hblank_scroll_dma(void)
 
 /* Points the task's class (offset 0x18) at gClassEb80, then removes it from the task list. flags as for
  * task_remove: bit 0 also frees the task's memory. */
-void obj_remove_eb80(u8 *task, u32 flags)
+void obj_remove_eb80(struct RingDrawTask *task, u32 flags)
 {
-    *(u32 *)(task + 0x18) = (u32)gClassEb80;
-    task_remove((struct Task *)task, flags);
+    task->task.vtable = gClassEb80;
+    task_remove(&task->task, flags);
 }
 
 /* Initialises a freshly allocated object of class gClassEb80: inserts it into the task list with
  * priority `kind`, sets its class pointer (+0x18) and clears the two words at +0x1C and +0x20. */
-u8 *init_vt_08cdeb80(u8 *obj, u8 kind, u8 *data)
+struct RingDrawTask *init_vt_08cdeb80(struct RingDrawTask *obj, u8 kind, u8 *data)
 {
-    task_insert((struct Task *)obj, kind, data);
-    *(u32 *)(obj + 0x18) = (u32)gClassEb80;
-    *(u32 *)(obj + 0x20) = 0;
-    *(u32 *)(obj + 0x1c) = 0;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gClassEb80;
+    obj->unk20 = 0;
+    obj->unk1C = 0;
     return obj;
 }
 
 /* Returns 1 when any bit of mask is set in the object's u16 flags at 0x90, else 0. */
-u32 obj_flag_helpers_90_6c(u8 *obj, u32 mask)
+u32 obj_flag_helpers_90_6c(struct Orbiter *obj, u32 mask)
 {
-    u32 bits = *(u16 *)(obj + 0x90) & mask;
+    u32 bits = obj->flags & mask;
     return (-bits | bits) >> 31;
 }
 
 /* Clears the bits in `mask` in the u16 flags at offset 0x90 of the object. */
-void obj_flags90_clear(u8 *obj, u16 mask)
+void obj_flags90_clear(struct Orbiter *obj, u16 mask)
 {
-    *(u16 *)(obj + 0x90) &= ~mask;
+    obj->flags &= ~mask;
 }
 
 /* Sets the bits in `mask` in the u16 flags at offset 0x90 of the object. */
-void obj_flags90_set(u8 *obj, u16 mask)
+void obj_flags90_set(struct Orbiter *obj, u16 mask)
 {
-    *(u16 *)(obj + 0x90) |= mask;
+    obj->flags |= mask;
 }
 
 /* Returns 1 if any bit of mask is set in the u16 flags at offset 0x6C of the object, otherwise 0 (the test
  * of obj_flags6c_test). */
-u32 obj_flags6c_any_bit(u8 *obj, u32 mask)
+u32 obj_flags6c_any_bit(struct PairPart *part, u32 mask)
 {
-    u32 bits = *(u16 *)(obj + 0x6C) & mask;
+    u32 bits = part->flags & mask;
     return (-bits | bits) >> 31;
 }
 
 /* Clears the bits in `mask` in the u16 flags at offset 0x6C of the object. */
-void obj_flags6c_clear(u8 *obj, u16 mask)
+void obj_flags6c_clear(struct PairPart *part, u16 mask)
 {
-    *(u16 *)(obj + 0x6C) &= ~mask;
+    part->flags &= ~mask;
 }
 
 /* Sets the bits of mask in the object's flags word at 0x6C (the counterpart of obj_flags6c_test). */
-void obj_flags6c_set(u8 *obj, u16 mask)
+void obj_flags6c_set(struct PairPart *part, u16 mask)
 {
-    *(u16 *)(obj + 0x6C) |= mask;
+    part->flags |= mask;
 }

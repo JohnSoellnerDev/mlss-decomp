@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct GroupObj;
+struct MiniObj;
 struct Triple;
 
 /* Interpolation, smoothstep, random roll, three-component vector helpers and small object field getters. */
@@ -17,12 +17,12 @@ void triple_add(struct Triple *dst, struct Triple *src);
 void vec3_add_to(struct Triple *dst, struct Triple *a, struct Triple *b);
 void triple_copy(struct Triple *dst, struct Triple *src);
 void triple_set(struct Triple *dst, s32 x, s32 y, s32 z);
-s32 obj_field_getters(struct GroupObj *obj);
-u32 obj_get_unk20(struct GroupObj *obj);
-s32 obj_sum_unk1c_unk3c(struct GroupObj *obj);
-u32 obj_get_unk18(struct GroupObj *obj);
-u32 obj_get_unk8(struct GroupObj *obj);
-u32 obj_get_unk4(struct GroupObj *obj);
-u32 obj_get_unk0(struct GroupObj *obj);
+s32 obj_field_getters(struct MiniObj *obj);
+u32 obj_get_unk20(struct MiniObj *obj);
+s32 obj_sum_unk1c_unk3c(struct MiniObj *obj);
+u32 obj_get_unk18(struct MiniObj *obj);
+u32 obj_get_unk8(struct MiniObj *obj);
+u32 obj_get_unk4(struct MiniObj *obj);
+u32 obj_get_unk0(struct MiniObj *obj);
 
 #endif /* GUARD_MATH_VEC3_LERP_H */

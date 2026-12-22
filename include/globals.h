@@ -16,6 +16,7 @@
 #include "struct/tile_info.h"
 #include "struct/vt_entry.h"
 
+struct MiniObjClass;
 struct ResetInfo;
 struct SaveFile;
 struct BattleEntry;
@@ -202,10 +203,10 @@ extern const u8 gSceneDisplayClass[];
 extern struct VtEntry gClassEa88[];
 extern const u8 gClassScene[];
 extern const u8 gClassTask[];
-extern const u8 gClassEc78[];
-extern const u8 gClassSpriteB[];
-extern const u8 gClassSpriteA[];
-extern const u8 gClassCounter[];
+extern const struct MiniObjClass gClassEc78[];
+extern const struct MiniObjClass gClassSpriteB[];
+extern const struct MiniObjClass gClassSpriteA[];
+extern const struct MiniObjClass gClassCounter[];
 
 /* Routines that are copied to RAM and run there */
 extern u8 serial_routine_b[];

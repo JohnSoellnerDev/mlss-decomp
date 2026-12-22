@@ -5,6 +5,8 @@
 #include "struct/sys.h"
 #include "gfx/sprite_parts.h"
 #include "minigame/slot_puzzle.h"
+#include "struct/dialog_window.h"
+#include "struct/mini_obj.h"
 #include "scene/obj_blocks.h"
 #include "scene/scene_setup.h"
 #include "scene/sprite_nodes.h"
@@ -44,7 +46,7 @@ struct HudObj
 
 struct OwnerSlots
 {
-    struct GroupObj *child0; /* unk10 holds s16 *spot where the HUD's text goes: x, y */
+    struct MiniObj *child0; /* unk10 holds s16 *spot where the HUD's text goes: x, y */
     u8 filler4[0xA8 - 0x4];
     u32 unkA8;
     u32 unkAC;
@@ -106,7 +108,7 @@ struct ChildB
     struct FnSlotB *tbl;
 };
 
-struct BigObj;
+struct MiniObj;
 void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 extern const u8 gSlidePartCTimerScript[];
 extern const u8 gSlidePartBTimerScript[];
@@ -116,7 +118,7 @@ struct SlideHud
 {
     u8 filler0[0x1C];
     void *list1C;           /* the HUD's object list */
-    void *window20;         /* the HUD's text window */
+    struct DialogWindow *window20;         /* the HUD's text window */
     u8 filler24[0x28 - 0x24];
     struct HudSprite *scriptA; /* part B */
     struct HudSprite *scriptB; /* part C */
@@ -148,9 +150,9 @@ static inline void slide_part_b_setup_inline(struct HudSprite *obj)
 {
     obj_copy_mode_fields(&obj->base);
     obj_setup_slot(obj, 0x4800, 0, 0x2400, (obj->unk6C + 1) << 3, (u8)0);
-    obj->base.unk52 = 6;
-    obj->base.unk56 = 1;
-    obj_update_frame_flags((struct BigObj *)obj);
+    obj->base.frame = 6;
+    obj->base.anim = 1;
+    obj_update_frame_flags((struct MiniObj *)obj);
     obj_set_table_44(&obj->base, (void *)gSlidePartBTimerScript);
     obj->unk6C = 0;
 }
@@ -159,9 +161,9 @@ static inline void slide_part_c_setup_inline(struct HudSprite *obj)
 {
     obj_copy_mode_fields(&obj->base);
     obj_setup_slot(obj, 0x3000, 0, 0x3C00, (obj->unk6C + 1) << 3, (u8)0);
-    obj->base.unk52 = 0;
-    obj->base.unk56 = 1;
-    obj_update_frame_flags((struct BigObj *)obj);
+    obj->base.frame = 0;
+    obj->base.anim = 1;
+    obj_update_frame_flags((struct MiniObj *)obj);
     obj_set_table_44(&obj->base, (void *)gSlidePartCTimerScript);
     obj->unk6C = 0;
 }
@@ -189,7 +191,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
     owner_update_children((struct HudCounter *)obj->board, obj->list1C);
     obj_tween_step(obj->tween38);
     obj_update_sprite_mode((struct SlotObj *)obj->sprites34, (struct SlotOwner *)obj->board,
-                           obj->scriptA->base.unk18, obj->scriptB->base.unk20);
+                           obj->scriptA->base.pos.x, obj->scriptB->base.pos.z);
     switch (obj->stage48)
     {
     case 0:
@@ -383,7 +385,7 @@ void obj_phase_count_b(struct SlideHud *obj)
     owner_update_children((struct HudCounter *)obj->board, obj->list1C);
     obj_tween_step(obj->tween38);
     obj_update_sprite_mode((struct SlotObj *)obj->sprites34, (struct SlotOwner *)obj->board,
-                           obj->scriptA->base.unk18, obj->scriptB->base.unk20);
+                           obj->scriptA->base.pos.x, obj->scriptB->base.pos.z);
     switch (obj->stage48)
     {
     case 0:
@@ -715,7 +717,7 @@ void obj_update_sprites_6c_70(struct HudSprite *obj)
  * then frees its sprites. */
 void obj_destroy_ec78(struct HudSprite *obj, u32 flags)
 {
-    obj->base.unkC = gClassEc78;
+    obj->base.vtable = gClassEc78;
     obj_destroy_sprites(&obj->base, flags);
 }
 
@@ -725,9 +727,9 @@ void slide_part_c_setup(struct HudSprite *obj)
 {
     obj_copy_mode_fields(&obj->base);
     obj_setup_slot(obj, 0x3000, 0, 0x3C00, (obj->unk6C + 1) << 3, (u8)0);
-    obj->base.unk52 = 0;
-    obj->base.unk56 = 1;
-    obj_update_frame_flags((struct BigObj *)obj);
+    obj->base.frame = 0;
+    obj->base.anim = 1;
+    obj_update_frame_flags((struct MiniObj *)obj);
     obj_set_table_44(&obj->base, (void *)gSlidePartCTimerScript);
     obj->unk6C = 0;
 }
@@ -736,7 +738,7 @@ void slide_part_c_setup(struct HudSprite *obj)
  * obj_destroy_sprites). */
 void obj_destroy_ec88(struct HudSprite *obj, u32 flags)
 {
-    obj->base.unkC = gClassSpriteB;
+    obj->base.vtable = gClassSpriteB;
     obj_destroy_sprites(&obj->base, flags);
 }
 
@@ -745,14 +747,14 @@ void obj_destroy_ec88(struct HudSprite *obj, u32 flags)
    Returns obj. */
 struct HudSprite *init_vt_08cdec88(struct HudSprite *obj)
 {
-    obj_init_big((struct BigObj *)obj, 1);
-    obj->base.unkC = gClassSpriteB;
+    obj_init_big((struct MiniObj *)obj, 1);
+    obj->base.vtable = gClassSpriteB;
     obj_create_sprite_10(&obj->base, 0, 0x1002, 1, 0, 3);
     obj_set_frame_table(&obj->base, (void *)gSpriteFrameBaseByMode);
-    obj->base.unk52 = 2;
-    obj_update_frame_flags((struct BigObj *)obj);
-    obj->base.unk18 = 0x3000;
-    obj->base.unk20 = 0x3C00;
+    obj->base.frame = 2;
+    obj_update_frame_flags((struct MiniObj *)obj);
+    obj->base.pos.x = 0x3000;
+    obj->base.pos.z = 0x3C00;
     obj->unk6C = 0;
     obj->unk70 = 0;
     obj->unk74 = 0;
@@ -765,9 +767,9 @@ void slide_part_b_setup(struct HudSprite *obj)
 {
     obj_copy_mode_fields(&obj->base);
     obj_setup_slot(obj, 0x4800, 0, 0x2400, (obj->unk6C + 1) << 3, (u8)0);
-    obj->base.unk52 = 6;
-    obj->base.unk56 = 1;
-    obj_update_frame_flags((struct BigObj *)obj);
+    obj->base.frame = 6;
+    obj->base.anim = 1;
+    obj_update_frame_flags((struct MiniObj *)obj);
     obj_set_table_44(&obj->base, (void *)gSlidePartBTimerScript);
     obj->unk6C = 0;
 }
@@ -775,7 +777,7 @@ void slide_part_b_setup(struct HudSprite *obj)
 /* Sets the object's class to gClassSpriteA, then destroys its sprites. */
 void obj_destroy_ec98(struct HudSprite *obj, u32 flags)
 {
-    obj->base.unkC = gClassSpriteA;
+    obj->base.vtable = gClassSpriteA;
     obj_destroy_sprites(&obj->base, flags);
 }
 
@@ -784,14 +786,14 @@ void obj_destroy_ec98(struct HudSprite *obj, u32 flags)
  * init_vt_08cdec88 for class B), and clears its state fields. Returns obj. */
 struct HudSprite *init_vt_08cdec98(struct HudSprite *obj)
 {
-    obj_init_big((struct BigObj *)obj, 0);
-    obj->base.unkC = gClassSpriteA;
+    obj_init_big((struct MiniObj *)obj, 0);
+    obj->base.vtable = gClassSpriteA;
     obj_create_sprite_10(&obj->base, 0, 0x1001, 1, 0, 3);
     obj_set_frame_table(&obj->base, (void *)gSpriteFrameBaseByMode);
-    obj->base.unk52 = 2;
-    obj_update_frame_flags((struct BigObj *)obj);
-    obj->base.unk18 = 0x4800;
-    obj->base.unk20 = 0x2400;
+    obj->base.frame = 2;
+    obj_update_frame_flags((struct MiniObj *)obj);
+    obj->base.pos.x = 0x4800;
+    obj->base.pos.z = 0x2400;
     obj->unk6C = 0;
     obj->unk70 = 0;
     obj->unk74 = 0;
@@ -971,7 +973,7 @@ void obj_frame_timer_step(struct HudSprite *counter)
  * flags bit 0 is set). */
 void obj_destroy_eca8(struct HudSprite *obj, u32 flags)
 {
-    obj->base.unkC = gClassCounter;
+    obj->base.vtable = gClassCounter;
     obj_destroy_sprites(&obj->base, flags);
 }
 
@@ -979,8 +981,8 @@ void obj_destroy_eca8(struct HudSprite *obj, u32 flags)
  * 180-second start time (obj_init_counters), and the counter tiles copied to VRAM. Returns obj. */
 struct HudSprite *init_vt_08cdeca8(struct HudSprite *obj)
 {
-    obj_init_big((struct BigObj *)obj, 0xD);
-    obj->base.unkC = gClassCounter;
+    obj_init_big((struct MiniObj *)obj, 0xD);
+    obj->base.vtable = gClassCounter;
     obj_init_counters(obj);
     obj_restore_counter_tiles((struct EffectObj *)obj);
     return obj;

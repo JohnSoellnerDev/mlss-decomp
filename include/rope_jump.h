@@ -1,86 +1,84 @@
 #ifndef GUARD_ROPE_JUMP_H
 #define GUARD_ROPE_JUMP_H
 
-#include "struct/group_obj.h"
+#include "struct/mini_obj.h"
 #include "struct/task.h"
+#include "struct/dialog_window.h"
+#include "struct/tile_canvas.h"
 
 // The jump-rope minigame (minigame/jump_rope.c, minigame/jump_rope.c).
 
-struct GridObj
+#define ROPE_POINTS 15
+
+// The rope: a chain of points between the hands of the two turners, stepped by a routine that runs
+// from RAM. Positions are in 1/256 px.
+struct Rope
 {
-    struct GroupObj base;
-    u8 filler68[0x6C - 0x68];
-    u16 flags;
-    u16 counter;
-    u16 unk70;
-    u8 filler72[0x74 - 0x72];
-    s32 offY;
-    s32 offX;
-    s32 scale;
-    u8 filler80[0x21C - 0x80];
-    u32 unk21C;
-    u32 unk220;
-    u32 unk224;
+    struct Triple points[ROPE_POINTS];
+    struct Triple velocities[ROPE_POINTS];
+    struct Triple prevPoints[ROPE_POINTS];
+    u32 gravity; // added to y each frame
+    u32 damping; // the part of the speed that stays, 1/256
+    u32 segmentLength;
     u8 filler228[0x230 - 0x228];
-    void *path230;
-    void *path234;
+    void *codeBlock;
+    u8 *code; // codeBlock aligned to 4 bytes: the RAM copy of path_step_main and path_step_loop
 };
 
-// The sub-object at +0x30 of the phase-4 controller.
-struct Phase4Sub
+// Mario or Luigi in the jump-rope minigame
+struct RopeBrother
 {
-    u8 filler0[4];
-    struct GridObj *unk4;
-    struct GridObj *unk8;
-    struct GridObj *unkC;
+    struct MiniObj base;
+    u16 hitTime; // frames until the rope can hit the brother again
+    u16 misses;
 };
 
-// The jump-rope object's class. Its entry at 0x10 is the destructor; thisOffset is added to the
-// object before the call.
-struct RopeJumpClass
+// Draws the sprites and the rope each frame, whatever the phase is.
+struct RopeDrawTask
 {
-    u8 filler0[0x10];
-    s16 thisOffset;
-    u16 filler12;
-    void (*destroy)(void *obj, u32 flags);
+    struct Task task;
+    s32 scrollX;
+    s32 scrollY;
+};
+
+/* An object made of four sprite children (art 0x5002); obj_create_four_children makes them in
+ * the order A, B, C, D. */
+struct FourChildObj
+{
+    struct MiniObj *childB;
+    struct MiniObj *childA; // moves while the rope swings
+    struct MiniObj *childC; // these two come with a level's score
+    struct MiniObj *childD;
+    const struct MiniObjClass *vtable;
 };
 
 // The jump-rope minigame: two turners swing a rope between them, A makes Mario jump it and
-// B Luigi. Three misses for either brother end the try. obj_state_machine runs it by phase
-// (unk54, ROPE_JUMP_PHASE_*).
-struct Phase4Obj
+// B Luigi. Three misses for either brother end the try. obj_state_machine runs it by phase.
+struct RopeJump
 {
     struct Task task;
-    void *unk1C;
-    struct GridObj *unk20; // Mario (jumps with A). His counter is his miss count.
-    struct GridObj *unk24; // Luigi (jumps with B). His counter is his miss count.
-    struct GridObj *unk28; // rope turner A: holds one end; text bubbles show above him
-    struct GridObj *unk2C; // rope turner B: holds the other end
-    struct Phase4Sub *sub30;
-    void *unk34; // the miss marks: 3 per brother (obj_triples_done, obj_set_child_class_3a04)
-    void *unk38; // the level banner (obj_init_pair, obj_init_single, obj_slot0_is_empty)
-    void *unk3C; // scroll tween (obj_start_tween_len)
-    struct GridObj *path40; // a path object (freed like path_free)
-    void *unk44; // freed with obj_free_pair_bufs
-    void *win48; // the text window
-    void *unk4C;
-
-    struct
-    {
-        u16 limit;
-        u16 counter;
-    } wait; // counted up by timer_tick in phases 1 and 6
-
-    u32 unk54; // phase, ROPE_JUMP_PHASE_*
-    u32 state; // step within the phase
-    s32 unk5C; // goes up by one, within 1..5, each time a level 1-4 is cleared
-    s32 unk60; // level 1..5; level 5 plays ROPE_JUMP_FINAL_PATTERNS patterns in a row
-    s32 unk64; // the pattern being played in level 5
-    s32 unk68; // score: 6 minus both brothers' misses
+    struct MiniObjList *objs;
+    struct RopeBrother *brothers[2]; // Mario jumps with A, Luigi with B
+    struct MiniObj *turners[2]; // hold the rope's first and last point; text bubbles show above them
+    struct FourChildObj *children;
+    struct MissMarks *missMarks;
+    struct Banner *banner;
+    struct Scroller *view;
+    struct Rope *rope;
+    struct TileCanvas *canvas; // the rope and its shadow are drawn on it
+    struct DialogWindow *window;
+    struct RopeDrawTask *drawTask;
+    struct Timer wait; // counted up in the two fade phases
+    u32 phase; // ROPE_JUMP_PHASE_*
+    u32 step; // within the phase
+    s32 openLevels; // goes up by one, within 1..5, each time a level 1-4 is cleared
+    s32 level; // 1..5; level 5 plays ROPE_JUMP_FINAL_PATTERNS patterns in a row
+    s32 pattern; // the pattern being played in level 5
+    s32 score; // 6 minus both brothers' misses
     u32 flags; // ROPE_JUMP_*
 };
 
-// Phase4Obj.unk54
+// RopeJump.phase
 #define ROPE_JUMP_PHASE_START 0 // reload the palettes, start the music
 #define ROPE_JUMP_PHASE_FADE_IN 1 // wait for the timer
 #define ROPE_JUMP_PHASE_MENU 2 // obj_panel_sequence
@@ -90,7 +88,7 @@ struct Phase4Obj
 #define ROPE_JUMP_PHASE_FADE_OUT 6 // wait for the timer
 #define ROPE_JUMP_PHASE_EXIT 7 // black screen, stop the music, destroy the minigame
 
-// Phase4Obj.flags
+// RopeJump.flags
 #define ROPE_JUMP_ROPE_FOLLOWS 0x01 // the rope's ends follow the turners' hands
 #define ROPE_JUMP_NO_MISS_MARKS 0x02 // a miss isn't shown on the miss marks
 #define ROPE_JUMP_JUMP_INPUT 0x04 // A and B make the brothers jump

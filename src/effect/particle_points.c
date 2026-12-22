@@ -24,7 +24,6 @@
 #include "struct/script.h"
 #include "struct/scroll_obj.h"
 #include "struct/light_ctx.h"
-#include "struct/vt_obj_ref.h"
 #include "structs.h"
 #include "gfx/archive.h"
 #include "system/ram_routines.h"

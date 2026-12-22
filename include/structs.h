@@ -2,6 +2,7 @@
 #define GUARD_STRUCTS_H
 
 #include "global.h"
+#include "struct/triple.h"
 #include "stack_arg.h"
 #include "struct/symbol_entry.h"
 
@@ -148,14 +149,6 @@ struct RomTableEntry
     u32 rest : 23;
 };
 
-// One of the rope's 15 points (the path object's table).
-struct RopePoint
-{
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
 /* The same eight flags read as unsigned int bitfields (the value comes out word-sized) */
 struct SceneBitsW
 {
@@ -226,13 +219,6 @@ struct SysFlags888View
 {
     u8 filler0[0x888];
     u8 flags888;
-};
-
-struct Triple
-{
-    s32 x;
-    s32 y;
-    s32 z;
 };
 
 #endif // GUARD_STRUCTS_H

@@ -1,0 +1,68 @@
+#ifndef GUARD_STRUCT_DIALOG_WINDOW_H
+#define GUARD_STRUCT_DIALOG_WINDOW_H
+
+#include "global.h"
+#include "struct/text_printer.h"
+
+struct Sprite;
+
+/* DialogWindow.state */
+enum DialogState
+{
+    DIALOG_PRINTING, /* a character a frame */
+    DIALOG_DONE,
+    DIALOG_WAIT_KEY, /* the "more" arrow shows until A */
+    DIALOG_CHOOSE,   /* the cursor moves between the choices */
+    DIALOG_FAST      /* A was pressed: everything up to the next stop at once */
+};
+
+#define DIALOG_MAX_CHOICES 4
+
+/* What obj_dialog_step returns, besides the choice (1 for the first). */
+#define DIALOG_BUSY (-1)
+#define DIALOG_CANCEL 999 /* B on a choice */
+
+/* The tiles of a window and its place; the frame drawing routine takes only this part. */
+struct DialogFrame
+{
+    u8 *tiles; /* tilesBlock aligned to 32 bytes: 32 x 12 tiles */
+    u32 (*frameTiles)[8]; /* the nine tiles of the frame */
+    s32 x; /* in pixels */
+    s32 y;
+    s32 width; /* in tiles */
+    s32 height;
+};
+
+/* A text window on a BG layer that prints its text one character a frame (obj_dialog_step). Its tiles
+   are drawn in a RAM buffer and copied to the char block, the drawing routines run from RAM. */
+struct DialogWindow
+{
+    struct Sprite *cursor; /* the "more" arrow, or the cursor of a choice */
+    struct Sprite *tail; /* points from the window at who is talking */
+    struct TextPrinter printer;
+    void *tilesBlock;
+    struct DialogFrame frame;
+    u8 *charBase; /* the char block in VRAM */
+    u16 *mapBase; /* the screen block in VRAM */
+    u8 *palette;
+    void *printerBlock; /* the text printer's code and buffers */
+    void *codeBlock;
+    u8 *code; /* codeBlock aligned to 4 bytes: the RAM copy of the frame drawing routines */
+    s16 *hofs; /* the layer's scroll shadows */
+    s16 *vofs;
+    u8 *returnText; /* where DLG_END goes on after a DLG_BRANCH, NULL for the real end */
+    s32 wait; /* frames to wait before the next character */
+    u32 state; /* enum DialogState */
+    s32 choiceCount; /* choices placed so far (DLG_CHOICE) */
+    s32 choice; /* the choice the cursor is on */
+    s32 startChoice; /* the choice the cursor starts on */
+    s32 choicePos[DIALOG_MAX_CHOICES][2];
+    s32 slideX; /* where obj_slide_advance moves the window to */
+    s32 slideY;
+    s32 slideLength; /* in frames */
+    s32 slideTime;
+    u16 soundOn; /* the typing sound is playing */
+    s16 soundId; /* the typing sound */
+};
+
+#endif // GUARD_STRUCT_DIALOG_WINDOW_H

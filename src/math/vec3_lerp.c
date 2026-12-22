@@ -6,7 +6,7 @@
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "math/vec3_lerp.h"
-#include "struct/group_obj.h"
+#include "struct/mini_obj.h"
 
 extern u32 gLerpRandSeed;
 
@@ -132,43 +132,43 @@ void triple_set(struct Triple *dst, s32 x, s32 y, s32 z)
 
 /* Returns the sum of the object's unk1C, unk3C and unk20 fields (the same as obj_sum_unk1c_unk3c plus
  * unk20). */
-s32 obj_field_getters(struct GroupObj *obj)
+s32 obj_field_getters(struct MiniObj *obj)
 {
-    return obj->unk1C + obj->unk3C + obj->unk20;
+    return obj->pos.y + obj->jumpY + obj->pos.z;
 }
 
 /* Returns the object's unk20 word (its purpose is not known yet). */
-u32 obj_get_unk20(struct GroupObj *obj)
+u32 obj_get_unk20(struct MiniObj *obj)
 {
-    return obj->unk20;
+    return obj->pos.z;
 }
 
 /* Returns the object's unk1C plus its unk3C (obj_field_getters adds unk20 to this sum). */
-s32 obj_sum_unk1c_unk3c(struct GroupObj *obj)
+s32 obj_sum_unk1c_unk3c(struct MiniObj *obj)
 {
-    return obj->unk1C + obj->unk3C;
+    return obj->pos.y + obj->jumpY;
 }
 
 /* Returns the object's unk18 field (its 32-bit value at +0x18). */
-u32 obj_get_unk18(struct GroupObj *obj)
+u32 obj_get_unk18(struct MiniObj *obj)
 {
-    return obj->unk18;
+    return obj->pos.x;
 }
 
 /* Returns the object's unk8 word (its purpose is not known yet). */
-u32 obj_get_unk8(struct GroupObj *obj)
+u32 obj_get_unk8(struct MiniObj *obj)
 {
-    return (u32)obj->unk8;
+    return (u32)obj->next;
 }
 
 /* Returns the object's unk4 pointer (another object it links to; its purpose is not known yet). */
-u32 obj_get_unk4(struct GroupObj *obj)
+u32 obj_get_unk4(struct MiniObj *obj)
 {
-    return (u32)obj->unk4;
+    return (u32)obj->prev;
 }
 
 /* Returns the object's unk0 word (its purpose is not known yet). */
-u32 obj_get_unk0(struct GroupObj *obj)
+u32 obj_get_unk0(struct MiniObj *obj)
 {
-    return obj->unk0;
+    return obj->kind;
 }
