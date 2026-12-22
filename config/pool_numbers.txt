@@ -2,7 +2,7 @@
 # the original source used a plain address there (tools/disasm.py, load_numeric_pool).
 # A line ending in "written as SYMBOL+0xOFF" writes the word as that offset into another object.
 08171798  scene_build_hud: display control shadow 0x02000008 written as a number
-08049E84  sync_levels_with_list: 0x02001000 written as a number
+08049E84  obj_sort_among: 0x02001000 written as a number
 08055D84  scene_create: 0x02000080 written as a number
 08129624  save_menu_step: cpu_set destination 0x02000080 written as a number
 0812C218  menu_screen_state_step: cpu_set destination 0x02000080 written as a number
@@ -33,37 +33,37 @@
 0815B090  transition_scene_init: palette shadow 0x02000080 written as a number
 0815B094  transition_scene_init: palette shadow 0x02000082 written as a number
 08165294  tilemap_obj_init: palette shadow 0x02000080 written as a number
-08021634  find_or_alloc_obj_slots: 0x0203FFC4 written as a number
-0802178C  find_or_alloc_obj_slots: 0x0203FFB8 written as a number
-08021838  find_or_alloc_obj_slots: 0x0203FFC4 written as a number
-0802183C  find_or_alloc_obj_slots: 0x02000280 written as a number
-0802189C  find_or_alloc_obj_slots: 0x0203FFC4 written as a number
-080218A0  find_or_alloc_obj_slots: 0x02000280 written as a number
-08021904  find_or_alloc_obj_slots: 0x0203FFC4 written as a number
-08021908  find_or_alloc_obj_slots: 0x02000280 written as a number
+08021634  obj_palettes_load: 0x0203FFC4 written as a number
+0802178C  obj_palettes_load: 0x0203FFB8 written as a number
+08021838  obj_palettes_load: 0x0203FFC4 written as a number
+0802183C  obj_palettes_load: 0x02000280 written as a number
+0802189C  obj_palettes_load: 0x0203FFC4 written as a number
+080218A0  obj_palettes_load: 0x02000280 written as a number
+08021904  obj_palettes_load: 0x0203FFC4 written as a number
+08021908  obj_palettes_load: 0x02000280 written as a number
 08130DC4  status_obj_step_0a54: 0x02000080 written as a number
 081317DC  status_obj_step_0a54: 0x02000010 written as a number
 081317E0  status_obj_step_0a54: 0x02000012 written as a number
 0813199C  status_obj_step_0a54: 0x02000008 written as a number
 08132224  status_obj_step_0a54: 0x0200001C written as a number
 08131C64  status_obj_step_0a54: 0x02000080 written as a number
-0801E9F8  obj_gfx_step: OBJ palette shadow 0x02000280 written as a number
+0801E9F8  sprite_draw: OBJ palette shadow 0x02000280 written as a number
 08131BFC  status_obj_step_0a54: 0x03000BD4 written as gSys+0x888
 08119ADC  window_obj_step: 0x02000080 written as a number
 08119AEC  window_obj_step: 0x02000014 written as a number
-08019E3C  serial_link_init: heap tag 0x081DE8A8 written as a number
-08019E4C  serial_link_init: heap tag 0x081DE8AC written as a number
-08019E64  serial_link_init: heap tag 0x081DE8B4 written as a number
+08019E3C  multi_link_open: heap tag 0x081DE8A8 written as a number
+08019E4C  multi_link_open: heap tag 0x081DE8AC written as a number
+08019E64  multi_link_open: heap tag 0x081DE8B4 written as a number
 080E63E4  flags_vars_setup_bg_layer: BGxCNT shadow 0x02000008 written as a number
 080E63E8  flags_vars_setup_bg_layer: BGxVOFS shadow 0x02000012 written as a number
 080E6404  flags_vars_setup_bg_layer: palette shadow 0x02000080 written as a number
-08053704  textbox_emit_oam: 0x03000BD4 written as gSys+0x888
-08053830  textbox_emit_oam: 0x03000BD4 written as gSys+0x888
+08053704  options_menu_draw_sprites: 0x03000BD4 written as gSys+0x888
+08053830  options_menu_draw_sprites: 0x03000BD4 written as gSys+0x888
 080E5EF4  line_scroll_fill_wave: 0x02000010 written as a number
 080E5EF8  line_scroll_fill_wave: 0x02000014 written as a number
 080E5F10  line_scroll_fill_wave: 0x02000012 written as a number
 080E5F14  line_scroll_fill_wave: 0x02000048 written as a number
-08145028  enemy_move_body: flag mask 0x02000001 written as a number
+08145028  chuck_guy_fly_body: flag mask 0x02000001 written as a number
 08054B54  overlay_init: BLDCNT shadow 0x02000050 written as a number
 080554D0  overlay_init: BLDCNT shadow 0x02000050 written as a number
 080565BC  scene_start_task: BLDCNT shadow 0x02000050 written as a number
@@ -80,18 +80,18 @@
 08155E3C  transition_setup_scene: BLDCNT shadow 0x02000050 written as a number
 08156014  transition_step_a: BLDCNT shadow 0x02000050 written as a number
 08159E7C  set_win_blend_shadow: BLDCNT shadow 0x02000050 written as a number
-0801A440  obj_init_gfx: BLDCNT shadow 0x02000050 written as a number
-08161EC4  effect_ctor_cls980: BLDCNT shadow 0x02000050 written as a number
-08161F5C  init_bg_gfx: BG1CNT shadow 0x0200000A written as a number
-080E0B74  leave_special_mode: BLDCNT shadow 0x02000050 written as a number
-080E3830  bg2_setup_text_layer: BG2CNT shadow 0x0200000C written as a number
+0801A440  gbplayer_logo_create: BLDCNT shadow 0x02000050 written as a number
+08161EC4  effect_scene_init: BLDCNT shadow 0x02000050 written as a number
+08161F5C  effect_scene_load_bg: BG1CNT shadow 0x0200000A written as a number
+080E0B74  light_shape_stop: BLDCNT shadow 0x02000050 written as a number
+080E3830  zoom_spin_load_bg2: BG2CNT shadow 0x0200000C written as a number
 080E7C70  set_box_and_flags: WININ shadow 0x02000048 written as a number
-0810C5E4  create_status_objects: WININ shadow 0x02000048 written as a number
-0810DCE8  start_timer_display: WININ shadow 0x02000048 written as a number
-080584C8  init_obj_bg_layers: BG1CNT shadow 0x0200000A written as a number
-08058384  map_obj_start: BG1CNT shadow 0x0200000A written as a number
-0805A7AC  write_scroll_shadows: BG1HOFS shadow 0x02000014 written as a number
-0805A7B8  write_scroll_shadows: BG1VOFS shadow 0x02000016 written as a number
+0810C5E4  hint_window_open_sliding: WININ shadow 0x02000048 written as a number
+0810DCE8  hint_window_open: WININ shadow 0x02000048 written as a number
+080584C8  field_map_reload_vram: BG1CNT shadow 0x0200000A written as a number
+08058384  field_map_init: BG1CNT shadow 0x0200000A written as a number
+0805A7AC  field_map_write_scroll: BG1HOFS shadow 0x02000014 written as a number
+0805A7B8  field_map_write_scroll: BG1VOFS shadow 0x02000016 written as a number
 0813761C  fade_end: BLDCNT shadow 0x02000050 written as a number
 081376A4  fade_start: BLDCNT shadow 0x02000050 written as a number
 0811C308  obj_sprite_state_step: WIN0H shadow 0x02000040 written as a number
@@ -101,24 +101,24 @@
 0812C224  menu_screen_state_step: BG0VOFS shadow 0x02000012 written as a number
 0812C238  menu_screen_state_step: BG0CNT shadow 0x02000008 written as a number
 0812C27C  menu_screen_state_step: BG2CNT shadow 0x0200000C written as a number
-0805AC6C  obj_setup_map_object: BG0CNT shadow 0x02000008 written as a number
-0805D6A4  init_map_obj: BG1CNT shadow 0x0200000A written as a number
-0814DA84  ai_dash_step: flag mask 0x02000001 written as a number
-0814DCE4  ai_airborne: flag mask 0x02000001 written as a number
-081417CC  enemy_switch_to_free_partner: flag mask 0x02000001 written as a number
-08141594  enemy_state_run_move: flag mask 0x02000001 written as a number
-08040B74  obj_refresh_motion_state: flag mask 0x02000001 written as a number
-0804140C  obj_emit_entry: flag mask 0x02000001 written as a number
-080410D8  obj_update_cell_levels: flag mask 0x02001000 written as a number
-080500BC  obj_update_mode: flag mask 0x02000001 written as a number
-080CE7E8  hero_b_active_link_partner_anchor: hit word 0x0801008C written as a number
-080CF5F0  hero_b_partner_link_fx: hit word 0x0801018C written as a number
-080A635C  hero_a_link_partner_62f8: hit word 0x08014104 written as a number
-080A63C8  hero_a_link_partner_6364: hit word 0x08014004 written as a number
-080D7C34  hero_b_link_partner_child_fx: hit word 0x0881848D written as a number
-080D68F4  hero_b_link_ready_objs: hit word 0x0881828D written as a number
-080D6DD0  hero_b_link_list_objs: hit word 0x0881838D written as a number
-080D8E04  hero_b_link_a: hit word 0x0881858D written as a number
-080D9340  hero_b_link_b: hit word 0x0843868D written as a number
-080D9498  hero_b_link_b: hit word 0x0843868D written as a number
-080BF100  hero_a_join_partner_next: hit word 0x0801058A written as a number
+0805AC6C  battle_bg_init: BG0CNT shadow 0x02000008 written as a number
+0805D6A4  menu_map_init: BG1CNT shadow 0x0200000A written as a number
+0814DA84  ice_snifit_shot_slide: flag mask 0x02000001 written as a number
+0814DCE4  ice_snifit_shot_rise: flag mask 0x02000001 written as a number
+081417CC  lakipea_throw_sharpea: flag mask 0x02000001 written as a number
+08141594  lakipea_run: flag mask 0x02000001 written as a number
+08040B74  obj_refresh_motion: flag mask 0x02000001 written as a number
+0804140C  obj_emit_shadow: flag mask 0x02000001 written as a number
+080410D8  obj_update_priority: flag mask 0x02001000 written as a number
+080500BC  enemy_step_toss: flag mask 0x02000001 written as a number
+080CE7E8  fire_bros_unloaded_hit: hit word 0x0801008C written as a number
+080CF5F0  fire_bros_missed_hit: hit word 0x0801018C written as a number
+080A635C  mario_hand_good_hit: hit word 0x08014104 written as a number
+080A63C8  mario_hand_weak_hit: hit word 0x08014004 written as a number
+080D7C34  thunder_adv_weak_hit: hit word 0x0881848D written as a number
+080D68F4  thunder_bros_fizzled_hit: hit word 0x0881828D written as a number
+080D6DD0  thunder_bros_strike_all: hit word 0x0881838D written as a number
+080D8E04  thunder_adv_enemy_tossed: hit word 0x0881858D written as a number
+080D9340  thunder_adv_enemy_blasted: hit word 0x0843868D written as a number
+080D9498  thunder_adv_enemy_blasted: hit word 0x0843868D written as a number
+080BF100  chopper_adv_target_launch: hit word 0x0801058A written as a number

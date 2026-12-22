@@ -43,7 +43,6 @@
 02000480 gSoundInfo ram
 02000C80 gHeapBase ram
 02000C8C gHeapInitTags ram
-02001000 gFieldObjFlagMask ram
 0203FFA8 gFirstSpriteBlock ram
 0203FFB8 gObjLists ram
 0203FFC0 gObjTileBumpPtr ram
