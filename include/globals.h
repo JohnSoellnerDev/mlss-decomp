@@ -151,7 +151,7 @@ extern const struct GearEffectText gGearEffectTexts[];
 extern u8 *const gRoomObjLists[];
 extern const u8 gText[];
 extern const u16 gPictureOffsets[];
-extern u16 gGlyphIndexTable[];
+extern u16 gBattlePictureIds[];
 extern const u16 gHeroPoseSprites[2][6][3];
 extern struct PartSetup gPartSetupB;
 extern struct PartSetup gPartSetupA;
@@ -165,7 +165,7 @@ extern const struct BattleEntry gBattles[];
 extern u32 **const gFonts[]; /* the fonts of the text printer */
 extern const u8 gRoom149Layer1[];
 extern const u8 gPictureArchiveData[];
-extern u32 gMapTable[];
+extern u32 gBattlePictures[];
 extern const struct TaskDesc gDefaultTaskDesc;
 extern const u8 gRoomTriggerTaskClass[];
 extern const u8 gRoomSpriteTaskClass[];

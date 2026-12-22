@@ -24,7 +24,7 @@ struct ResultGain
     u16 restX : 4;
 };
 
-/* A number of the result screen that counts up by a gain (create_display_entry), a task of
+/* A number of the result screen that counts up by a gain (result_count_add), a task of
  * World.drawTasks. */
 struct ResultCount
 {
@@ -48,49 +48,49 @@ struct ResultCount
 
 /* Battle result screen: EXP and coin tally, level-up stat screen and the hero entry panel. */
 
-void state_heroes_walk_to_end(struct TaskNode *owner);
-void state_draw_rows(struct TaskNode *owner);
-struct ResultCount *create_display_entry(struct TaskNode *owner, u32 gain, u32 total, u32 limit,
-                                         HalfArg gainUntil, HalfArg totalUntil, HalfArg start, HalfArg frames,
-                                         u32 gainX, u32 gainY, u32 totalX, u32 totalY, s32 arrowX);
-void state_display_entry_draw(struct ResultCount *count);
-void state_create_display_entries(struct TaskNode *owner);
-void obj_apply_world_mode(struct ActorPart *fig);
-void state_result_wait_confirm(struct TaskNode *owner);
-void state_assign_figure(struct TaskNode *owner);
-void state_show_hero_label(struct TaskNode *owner);
-void state_figure_jump_start(struct TaskNode *owner);
-void task_countdown_digits(struct TaskNode *obj);
-void state_digits_slide(struct TaskNode *obj);
-void state_figure_land(struct TaskNode *owner);
-void state_tally_hero_stats(struct TaskNode *owner);
-void state_slide_back(struct TaskNode *owner);
-void state_create_result_entries(struct TaskNode *owner);
-void task_draw_sprite_row(struct TaskNode *owner);
-void state_hero_entry_timeline(struct TaskNode *owner);
-void state_scroll_entry_to_focus(struct TaskNode *owner);
-void state_select_pose(struct TaskNode *owner);
-void hero_panel_digits(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 stat, s32 hero);
-void state_show_hero_panel(struct TaskNode *owner);
-u32 draw_digit_cycle(struct TaskNode *owner, s32 framesPerDigit);
-void state_digit_input_wait(struct TaskNode *owner);
-void state_draw_value_step(struct TaskNode *owner);
-void state_add_points_to_hero(struct TaskNode *owner);
-void state_entry_countdown(struct TaskNode *owner);
-void state_hero_select_confirm(struct TaskNode *owner);
-void state_init_map_tiles(struct TaskNode *owner);
-void state_toggle_map_tiles(struct TaskNode *owner);
-void state_move_to_target(struct TaskNode *owner);
-void state_draw_pose_digits(struct TaskNode *owner);
-void state_build_hero_sprites(struct TaskNode *owner);
-void state_orbit_sprites(struct TaskNode *owner);
+void result_bros_walk_up(struct TaskNode *owner);
+void result_draw_rewards(struct TaskNode *owner);
+struct ResultCount *result_count_add(struct TaskNode *owner, u32 gain, u32 total, u32 limit,
+                                     HalfArg gainUntil, HalfArg totalUntil, HalfArg start, HalfArg frames,
+                                     u32 gainX, u32 gainY, u32 totalX, u32 totalY, s32 arrowX);
+void result_count_draw(struct ResultCount *count);
+void result_counts_start(struct TaskNode *owner);
+void result_bro_pose(struct ActorPart *fig);
+void result_count_up(struct TaskNode *owner);
+void level_up_find_bro(struct TaskNode *owner);
+void level_up_load_gfx(struct TaskNode *owner);
+void level_up_bro_jumps(struct TaskNode *owner);
+void level_number_draw_big(struct TaskNode *obj);
+void level_number_shrink(struct TaskNode *obj);
+void level_up_bro_lands(struct TaskNode *owner);
+void level_up_raise_level(struct TaskNode *owner);
+void level_up_slide_start(struct TaskNode *owner);
+void level_up_slide_left(struct TaskNode *owner);
+void bonus_cursor_draw_rope(struct TaskNode *owner);
+void level_up_count_stats(struct TaskNode *owner);
+void bonus_cursor_slide_in(struct TaskNode *owner);
+void bonus_choose_stat(struct TaskNode *owner);
+void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 stat, s32 hero);
+void bonus_roulette_start(struct TaskNode *owner);
+u32 bonus_roulette_draw(struct TaskNode *owner, s32 framesPerDigit);
+void bonus_roulette_run(struct TaskNode *owner);
+void bonus_roulette_stop(struct TaskNode *owner);
+void bonus_add_points(struct TaskNode *owner);
+void bonus_count_up(struct TaskNode *owner);
+void level_up_wait_key(struct TaskNode *owner);
+void level_up_border_start(struct TaskNode *owner);
+void level_up_border_anim(struct TaskNode *owner);
+void level_up_bro_returns(struct TaskNode *owner);
+void level_up_new_number(struct TaskNode *owner);
+void level_up_ring_start(struct TaskNode *owner);
+void level_up_ring_grow(struct TaskNode *owner);
 void battle_end_load_bros(struct TaskNode *owner);
 void battle_end_finish(struct TaskNode *owner);
-void set_text_ptrs(u32 entry);
-u8 *next_text_id(void);
-u8 world_list_idle(void);
+void hint_texts_set(u32 entry);
+u8 *hint_text_next(void);
+u8 battle_is_idle(void);
 void reward_add(s32 icon, s32 amount);
-void oam_add_status_icons(void);
+void reward_icons_draw(void);
 void hint_scene_notice(struct TaskNode *owner);
 void hint_scene_other_turns(struct TaskNode *owner);
 void hint_scene_other_asks(struct TaskNode *owner);
@@ -119,15 +119,15 @@ void reward_add_mushrooms(void);
 void reward_add_drop(const struct PartTemplate *template, s32 bonus, s32 sure);
 void dodge_signs_show_attack(struct Actor *obj);
 void hint_window_set_mode(u8 mode);
-void state_sprite_park(struct TaskNode *owner);
-void state_wait_obj_active(struct TaskNode *owner);
-void state_pose_draw_free(struct TaskNode *owner);
-void state_fx_step_counter(struct TaskNode *owner);
-void state_obj_anim_5_when_active(struct TaskNode *owner);
-void state_map_copy_and_list(struct TaskNode *owner);
-void draw_obj_at_xy(struct TaskNode *owner);
-void state_spawn_list_entry(struct TaskNode *owner);
-void draw_entry_flags(struct ResultCount *count);
+void level_up_banner_anim(struct TaskNode *owner);
+void level_up_wait_pose(struct TaskNode *owner);
+void bonus_burst_wait(struct TaskNode *owner);
+void bonus_roulette_slow_down(struct TaskNode *owner);
+void bonus_cursor_ready(struct TaskNode *owner);
+void level_up_show_stats(struct TaskNode *owner);
+void level_number_draw(struct TaskNode *owner);
+void level_up_wait_load(struct TaskNode *owner);
+void result_count_draw_total(struct ResultCount *count);
 void result_screen_wait_load(struct TaskNode *owner);
 void battle_end_fled(struct TaskNode *owner);
 void battle_end_lost(struct TaskNode *owner);
@@ -147,10 +147,10 @@ void turn_poison_wait(struct TaskNode *owner);
 void turn_regen_wait(struct TaskNode *owner);
 void turn_regen_effect(struct TaskNode *owner);
 void turn_regen_load(struct TaskNode *owner);
-void state_wait_result_then_close(struct TaskNode *owner);
-void state_cursor_anim_step(struct TaskNode *owner);
+void level_up_darken(struct TaskNode *owner);
+void bonus_show_points(struct TaskNode *owner);
 void battle_fled_start(struct TaskNode *owner);
-void state_scroll_clamp_then_finish(struct TaskNode *owner);
-void state_wait_then_clear(struct TaskNode *owner);
+void bonus_cursor_slide_out(struct TaskNode *owner);
+void level_up_hold_dark(struct TaskNode *owner);
 
 #endif /* GUARD_MENU_RESULT_SCREEN_H */

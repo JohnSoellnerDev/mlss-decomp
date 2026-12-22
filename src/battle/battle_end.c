@@ -243,7 +243,7 @@ void turn_drain_start(struct TaskNode *owner)
     s32 index;
 
     owner->fn = turn_drain_start;
-    if (world_list_idle() == 0)
+    if (battle_is_idle() == 0)
     {
         return;
     }
@@ -291,7 +291,7 @@ void turn_finish_action(struct TaskNode *owner)
     u32 pick;
 
     owner->fn = turn_finish_action;
-    if (world_list_idle() == 0)
+    if (battle_is_idle() == 0)
     {
         return;
     }
@@ -371,7 +371,7 @@ void battle_end_start(struct TaskNode *owner)
 {
     s32 i;
 
-    if (world_list_idle() == 0)
+    if (battle_is_idle() == 0)
     {
         return;
     }
@@ -554,14 +554,14 @@ void result_screen_load(struct TaskNode *owner)
     if (gWorld->ko.bits.state != KO_NONE)
     {
         battle_fade_start(4, 0, 0x20, 0xFF, gWorld->fig[gWorld->ko.bits.hero]->sprite->palMask);
-        glyphIndex = gGlyphIndexTable[0];
+        glyphIndex = gBattlePictureIds[0];
     }
     else
     {
         battle_fade_start(4, 0, 0x20, 0xFF, 0);
-        glyphIndex = gGlyphIndexTable[0];
+        glyphIndex = gBattlePictureIds[0];
     }
-    queue_tile_upload(2, map_table_entry(glyphIndex), (void *)0x06008000, 0xE40, NULL, 0);
+    queue_tile_upload(2, battle_picture(glyphIndex), (void *)0x06008000, 0xE40, NULL, 0);
     load_sprite_tiles(0x7002);
     load_sprite_tiles(SPRITE_MARIO_STAND);
     load_sprite_tiles(SPRITE_LUIGI_STAND);

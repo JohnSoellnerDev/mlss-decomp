@@ -1832,7 +1832,7 @@ void hint_window_show_text(struct HintWindow *task)
     tiles = tile_slot_tiles(gWorld->tileWindow, 4);
     printer = &gWorld->hintText;
     text_printer_setup(printer, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
-    text = next_text_id();
+    text = hint_text_next();
     task->fits = measure_text(3, text, 0) < 0x68;
     /* gMemRoutines + 0: the IWRAM fill routine (value, dst, bytes) */
     MEM_FILL(0, tiles, 0x440);
@@ -1888,7 +1888,7 @@ void hint_window_scroll_text(struct RasterNode *task)
         }
         else if (++task->ticks > 10)
         {
-            printer->text = next_text_id();
+            printer->text = hint_text_next();
         }
     }
 }
@@ -3167,7 +3167,7 @@ void hp_panel_set_mode(u32 index, u32 mode)
 
 void hp_panel_load_tiles(void)
 {
-    queue_tile_upload(0, map_table_entry(gGlyphIndexTable[7]), gWorld->tileBank + 0x1880, 0x900, NULL, 0);
+    queue_tile_upload(0, battle_picture(gBattlePictureIds[7]), gWorld->tileBank + 0x1880, 0x900, NULL, 0);
 }
 
 void hp_panels_create(void)
@@ -3409,7 +3409,7 @@ void bros_level_icon_show(u32 block)
 
 void bros_level_icon_load(void)
 {
-    queue_tile_upload(0, map_table_entry(gGlyphIndexTable[8]), gWorkBuf->lines.tiles.animTiles, -1, NULL, 0);
+    queue_tile_upload(0, battle_picture(gBattlePictureIds[8]), gWorkBuf->lines.tiles.animTiles, -1, NULL, 0);
     gWorld->uploadState = 0;
 }
 

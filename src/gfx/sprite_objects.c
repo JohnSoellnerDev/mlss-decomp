@@ -284,7 +284,7 @@ struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     struct PopupNode *node;
     struct TaskNode *task;
 
-    MEM_COPY(map_table_palette(13), OBJ_PALETTE(14), 0x20);
+    MEM_COPY(battle_picture_palette(13), OBJ_PALETTE(14), 0x20);
     gSys.objPalDirty |= 0x4000;
     pworld = &gWorld;
     task = new_draw_task(*pworld, heal_popup_wait);
@@ -566,7 +566,7 @@ void raster_irq_vcount(void)
             number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, shown); \
         else                                                           \
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, shown); \
-        MEM_COPY(map_table_palette(17), OBJ_PALETTE(14), 0x20);        \
+        MEM_COPY(battle_picture_palette(17), OBJ_PALETTE(14), 0x20);   \
         gSys.objPalDirty |= 0x4000;                                    \
         break;                                                         \
     case 3:                                                            \
@@ -3221,7 +3221,7 @@ void load_actor_sprites(struct Actor *obj)
 }
 
 /* Does nothing. */
-void load_next_action_nop(void)
+void load_attack_nop(void)
 {
 }
 

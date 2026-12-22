@@ -10,11 +10,12 @@
 #define ARCHIVE_ENTRY(archive, index) \
     ((const void *)((const u8 *)(archive) + ((const u32 *)(archive))[index]))
 
-#define MAP_TABLE_ENTRY(index) ((void *)((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (index) * 4)))
+#define BATTLE_PICTURE(index) \
+    ((void *)((u8 *)gBattlePictures + *(u32 *)((u8 *)gBattlePictures + (index) * 4)))
 
-static inline void *map_table_entry(u32 index)
+static inline void *battle_picture(u32 index)
 {
-    return MAP_TABLE_ENTRY(index);
+    return BATTLE_PICTURE(index);
 }
 
 static inline void *picture_entry(u32 index)
@@ -24,9 +25,9 @@ static inline void *picture_entry(u32 index)
 
 /* A palette comes twice: the entry after it has the colours for the Game Boy Player. */
 
-static inline void *map_table_palette(u32 glyph)
+static inline void *battle_picture_palette(u32 glyph)
 {
-    return map_table_entry(gGlyphIndexTable[gSys.gbPlayer != 0 ? glyph + 1 : glyph]);
+    return battle_picture(gBattlePictureIds[gSys.gbPlayer != 0 ? glyph + 1 : glyph]);
 }
 
 static inline void *picture_palette(u32 picture)

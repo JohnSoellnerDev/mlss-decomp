@@ -405,9 +405,9 @@ struct World
     struct Actor *ringObj; /* level-up screen: twelve sprites on a growing circle */
     struct Actor *arrowsObj; /* level-up screen: the arrows beside the rows */
     struct ResultCount *resultEntries[6];
-    void *heroTexts[3]; /* the texts about the active hero the voice window shows in turn (set_text_ptrs) */
-    u8 heroTextIndex;
-    u8 menuMode;
+    void *hintTexts[3]; /* the texts about the active hero the voice window shows in turn (hint_texts_set) */
+    u8 hintTextIndex;
+    u8 hintMode;
     u8 beatenKinds; /* entries of BattleWork.beatenIds */
     u8 filler3A7;
 };

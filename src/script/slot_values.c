@@ -1295,7 +1295,7 @@ u32 cmd_flag_op(struct BattleScript *obj, struct ScriptThread *thread, u32 *p)
         }
         break;
     case 2:
-        set_text_ptrs(p[0]);
+        hint_texts_set(p[0]);
         if (gWorld->hintWindow != NULL)
         {
             hint_window_change_text(gWorld->hintWindow);

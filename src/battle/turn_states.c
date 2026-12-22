@@ -110,7 +110,7 @@ void battle_begin_wait(struct TaskNode *task)
     if (battle_fade_running() == 0)
     {
         tile_window_load_frames(gWorld->tileWindow);
-        set_text_ptrs(0);
+        hint_texts_set(0);
         for (bro = 0; bro < 2; bro++)
         {
             gWorld->lastPick[LIST_SOLO][bro] = 0xFF;
@@ -489,7 +489,7 @@ void turn_act(struct TaskNode *owner)
             if (bro2 != NULL && bro2->body.mode.bits.side == SIDE_HERO)
                 bro2->body.attack = NULL;
             gWorld->ko.bits.acted = 0;
-            load_next_action_nop();
+            load_attack_nop();
             /* the saved state, run by turn_wait_status_end and the like */
             gWorkBuf->savedState = turn_start_enemy_script;
             owner->fn = turn_start_enemy_script;
@@ -822,7 +822,7 @@ void turn_bros_stand(struct TaskNode *owner)
             bro->body.sprite->oam.bits.flipX = 0;
         }
     }
-    MEM_COPY(map_table_palette(0xF), OBJ_PALETTE(14), 0x20);
+    MEM_COPY(battle_picture_palette(0xF), OBJ_PALETTE(14), 0x20);
     gSys.objPalDirty |= 1 << 14;
     hint_window_open_sliding();
     owner->fn = turn_show_commands;
@@ -918,7 +918,7 @@ void turn_show_commands(struct TaskNode *owner)
     gWorld->blockAngle = 0x7F;
     info_line_open();
     command_ring_show(gWorld->commandCount, gWorld->commands, 0);
-    gWorld->menuMode = HINT_COMMANDS;
+    gWorld->hintMode = HINT_COMMANDS;
     gWorld->active->body.touchFlags.menu.inList = 0;
     owner->fn = turn_choose_command;
 }

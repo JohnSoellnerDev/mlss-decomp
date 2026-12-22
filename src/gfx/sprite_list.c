@@ -328,20 +328,20 @@ void hammer_sprites_set_colour(void)
             hero = gWorld->slots[SLOT_LUIGI];
             if (hero->status & STATUS_POISON)
             {
-                MEM_COPY(map_table_palette(0x19), pal, 0x20);
+                MEM_COPY(battle_picture_palette(0x19), pal, 0x20);
             }
             else if (hero->status & STATUS_POISON_SHORT)
             {
-                MEM_COPY(map_table_palette(0x17), pal, 0x20);
+                MEM_COPY(battle_picture_palette(0x17), pal, 0x20);
             }
         }
         else if (hero->status & STATUS_POISON)
         {
-            MEM_COPY(map_table_palette(0x15), pal, 0x20);
+            MEM_COPY(battle_picture_palette(0x15), pal, 0x20);
         }
         else if (hero->status & STATUS_POISON_SHORT)
         {
-            MEM_COPY(map_table_palette(0x13), pal, 0x20);
+            MEM_COPY(battle_picture_palette(0x13), pal, 0x20);
         }
         if (gSys.gbPlayer == 0)
         {

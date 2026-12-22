@@ -2079,7 +2079,7 @@
 0808261C world_slot_cmd_nop thumb
 08082620 load_attack_sprites thumb
 08082668 load_actor_sprites thumb
-080826AC load_next_action_nop thumb
+080826AC load_attack_nop thumb
 080826B0 load_flee_sprites thumb
 080826E8 load_item_sprites thumb
 08082770 load_slot_effects thumb
@@ -4372,47 +4372,47 @@
 08101E50 battle_end_count_rewards thumb
 08102198 battle_fled_run thumb
 08102214 result_screen_load thumb
-081022D8 state_heroes_walk_to_end thumb
-08102934 state_draw_rows thumb
-08102B58 create_display_entry thumb
-08102C34 state_display_entry_draw thumb
-08102E18 state_create_display_entries thumb
-0810312C obj_apply_world_mode thumb
-081031D8 state_result_wait_confirm thumb
-08103910 state_assign_figure thumb
-08103B1C state_show_hero_label thumb
-08103C10 state_figure_jump_start thumb
-08103F28 task_countdown_digits thumb
-08104024 state_digits_slide thumb
-081041E4 state_figure_land thumb
-081043DC state_tally_hero_stats thumb
-081045B0 state_slide_back thumb
-0810461C state_create_result_entries thumb
-08104888 task_draw_sprite_row thumb
-08104A90 state_hero_entry_timeline thumb
-08104DF8 state_scroll_entry_to_focus thumb
-08104EA0 state_select_pose thumb
-0810506C hero_panel_digits thumb
-0810551C state_show_hero_panel thumb
-081055B8 draw_digit_cycle thumb
-0810569C state_digit_input_wait thumb
-0810571C state_draw_value_step thumb
-081057A0 state_add_points_to_hero thumb
-08105988 state_entry_countdown thumb
-08105A30 state_hero_select_confirm thumb
-08105AD4 state_init_map_tiles thumb
-08105B74 state_toggle_map_tiles thumb
-08105C2C state_move_to_target thumb
-08105D08 state_draw_pose_digits thumb
-08105E2C state_build_hero_sprites thumb
-081060FC state_orbit_sprites thumb
+081022D8 result_bros_walk_up thumb
+08102934 result_draw_rewards thumb
+08102B58 result_count_add thumb
+08102C34 result_count_draw thumb
+08102E18 result_counts_start thumb
+0810312C result_bro_pose thumb
+081031D8 result_count_up thumb
+08103910 level_up_find_bro thumb
+08103B1C level_up_load_gfx thumb
+08103C10 level_up_bro_jumps thumb
+08103F28 level_number_draw_big thumb
+08104024 level_number_shrink thumb
+081041E4 level_up_bro_lands thumb
+081043DC level_up_raise_level thumb
+081045B0 level_up_slide_start thumb
+0810461C level_up_slide_left thumb
+08104888 bonus_cursor_draw_rope thumb
+08104A90 level_up_count_stats thumb
+08104DF8 bonus_cursor_slide_in thumb
+08104EA0 bonus_choose_stat thumb
+0810506C bonus_digits_roll thumb
+0810551C bonus_roulette_start thumb
+081055B8 bonus_roulette_draw thumb
+0810569C bonus_roulette_run thumb
+0810571C bonus_roulette_stop thumb
+081057A0 bonus_add_points thumb
+08105988 bonus_count_up thumb
+08105A30 level_up_wait_key thumb
+08105AD4 level_up_border_start thumb
+08105B74 level_up_border_anim thumb
+08105C2C level_up_bro_returns thumb
+08105D08 level_up_new_number thumb
+08105E2C level_up_ring_start thumb
+081060FC level_up_ring_grow thumb
 081061F0 battle_end_load_bros thumb
 08106398 battle_end_finish thumb
-081064AC set_text_ptrs thumb
-08106574 next_text_id thumb
-08106638 world_list_idle thumb
+081064AC hint_texts_set thumb
+08106574 hint_text_next thumb
+08106638 battle_is_idle thumb
 081066F4 reward_add thumb
-0810692C oam_add_status_icons thumb
+0810692C reward_icons_draw thumb
 08106A28 hint_scene_notice thumb
 08106B1C hint_scene_other_turns thumb
 08106B88 hint_scene_other_asks thumb
@@ -4441,15 +4441,15 @@
 081076C4 reward_add_drop thumb
 08107704 dodge_signs_show_attack thumb
 08107724 hint_window_set_mode thumb
-08107744 state_sprite_park thumb
-08107780 state_wait_obj_active thumb
-081077A0 state_pose_draw_free thumb
-081077F8 state_fx_step_counter thumb
-08107838 state_obj_anim_5_when_active thumb
-0810787C state_map_copy_and_list thumb
-08107900 draw_obj_at_xy thumb
-08107920 state_spawn_list_entry thumb
-0810795C draw_entry_flags thumb
+08107744 level_up_banner_anim thumb
+08107780 level_up_wait_pose thumb
+081077A0 bonus_burst_wait thumb
+081077F8 bonus_roulette_slow_down thumb
+08107838 bonus_cursor_ready thumb
+0810787C level_up_show_stats thumb
+08107900 level_number_draw thumb
+08107920 level_up_wait_load thumb
+0810795C result_count_draw_total thumb
 08107980 result_screen_wait_load thumb
 081079D4 battle_end_fled thumb
 08107A90 battle_end_lost thumb
@@ -4469,11 +4469,11 @@
 08107E88 turn_regen_wait thumb
 08107EC0 turn_regen_effect thumb
 08107F28 turn_regen_load thumb
-08107F60 state_wait_result_then_close thumb
-08107FB8 state_cursor_anim_step thumb
+08107F60 level_up_darken thumb
+08107FB8 bonus_show_points thumb
 08108018 battle_fled_start thumb
-0810804C state_scroll_clamp_then_finish thumb
-081080D0 state_wait_then_clear thumb
+0810804C bonus_cursor_slide_out thumb
+081080D0 level_up_hold_dark thumb
 081080F0 status_marks_update thumb
 0810825C status_mark_down thumb
 081083E0 status_mark_poison_short thumb
@@ -7843,8 +7843,8 @@
 082012D0 gEffectTag data size=4
 082012D5 gEffectIndexTable data size=1FF
 082014D4 gUnk_082014D4 data size=B78
-0820204C gStatTable data size=140
-0820218C gSceneTable0820218c data size=8
+0820204C gBonusDigitTable data size=140
+0820218C gHeapTagGameOverWipe data size=8
 08202194 gDownStarSteps data size=8
 0820219C gDownStarX data size=6
 082021A2 gDownStarY data size=6
@@ -11439,14 +11439,14 @@
 083BBE90 gStatusTextPtrs data size=104
 083BBF94 gStatusTextTable data size=14
 083BBFA8 gHeroMenuTextA data size=14
-083BBFBC gStatusDefaultTextTable data size=14
+083BBFBC gNoRewardTexts data size=14
 083BBFD0 gTextLangTable data size=14
 083BBFE4 gStatusTable data size=14
 083BBFF8 gBlockGameHelpPtrs data size=298
-083BC290 gLangTextA data size=14
-083BC2A4 gLangTextB data size=28
+083BC290 gHintControls data size=14
+083BC2A4 gHintControlsOneBlock data size=28
 083BC2CC gUnk_083BC2CC data size=10
-083BC2DC gHeroEntryTextTable data size=18
+083BC2DC gHintTexts data size=18
 083BC2F4 gDownChancePct data size=4
 083BC2F8 gAngleStepTable data size=18
 083BC310 gLevelLimitTable data size=18
@@ -11558,8 +11558,8 @@
 084F6110 gStyleRecordPtrs data size=24
 084F6134 gUnk_084F6134 data size=6D98
 084FCECC gPictureOffsets data size=8C
-084FCF58 gGlyphIndexTable data size=4C
-084FCFA4 gMapIndexCell data size=C
+084FCF58 gBattlePictureIds data size=4C
+084FCFA4 gStatBarPictureId data size=C
 084FCFB0 gUnk_084FCFB0 data size=234
 084FD1E4 gHeroPoseSprites data size=48
 084FD22C gUnk_084FD22C data size=147C
@@ -16219,7 +16219,7 @@
 089F8FFC gUiLevelupBannerEs data size=2D2
 089F92D0 gUiGameoverTextMultilang data size=6D9
 089F99AC gUiXBoxesAndPuffs089f99ac data size=AD
-089F9A5C gMapTable data size=B0
+089F9A5C gBattlePictures data size=B0
 089F9B0C gUnk_089F9B0C data size=584
 089FA090 gUnk_089FA090 data size=4F1
 089FA584 gUnk_089FA584 data size=227

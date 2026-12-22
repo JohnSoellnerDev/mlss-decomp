@@ -123,7 +123,7 @@ void load_template_sprites(s32 index);
 void world_slot_cmd_nop(void);
 void load_attack_sprites(struct Actor *obj);
 void load_actor_sprites(struct Actor *obj);
-void load_next_action_nop(void);
+void load_attack_nop(void);
 void load_flee_sprites(void);
 void load_item_sprites(u32 index);
 void load_slot_effects(s32 slot);
