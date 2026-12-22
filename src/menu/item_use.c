@@ -178,7 +178,7 @@ u32 text_block_state(void)
 
 u32 text_block_busy(void)
 {
-    u8 **party = (u8 **)&gParty;
+    struct Party **party = &gParty;
     struct BroStats *heroes;
     struct BroStats *luigiSide;
     s32 marioPercent;
@@ -189,7 +189,7 @@ u32 text_block_busy(void)
     u16 marioHp;
     u32 result;
 
-    heroes = (struct BroStats *)*party;
+    heroes = gParty->bros;
     marioBp = heroes[PARTY_MARIO].bp;
     marioBpMax = heroes[PARTY_MARIO].maxBp;
     if (marioBp == marioBpMax && heroes[PARTY_LUIGI].bp == heroes[PARTY_LUIGI].maxBp)
@@ -210,12 +210,11 @@ u32 text_block_busy(void)
         return PARTY_LUIGI;
     marioPercent = heroes[PARTY_MARIO].bp * 100;
     marioPercent = DIV(marioPercent, heroes[PARTY_MARIO].maxBp);
-    luigiSide = (struct BroStats *)*party;
+    luigiSide = (*party)->bros;
     luigiScaled = luigiSide[PARTY_LUIGI].bp * 100;
     luigiPercent = DIV(luigiScaled, luigiSide[PARTY_LUIGI].maxBp);
     if (marioPercent == 0 && luigiPercent == 0)
-        result =
-            ((struct BroStats *)*party)[PARTY_MARIO].maxBp > ((struct BroStats *)*party)[PARTY_LUIGI].maxBp;
+        result = (*party)->bros[PARTY_MARIO].maxBp > (*party)->bros[PARTY_LUIGI].maxBp;
     else
         result = marioPercent > luigiPercent;
     return result;

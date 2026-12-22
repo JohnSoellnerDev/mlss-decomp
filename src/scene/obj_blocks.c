@@ -72,7 +72,7 @@ void unlink_d54(struct Sprite *obj)
     if (!obj->flags.bits.refresh)
     {
         obj->flags.bits.refresh = 1;
-        if (find_obj_1a2c(obj, 2) == 0)
+        if (find_obj_1a2c(obj, 2) == NULL)
         {
             slotTable = gObjSlotTable;
             slotMask = obj->palMask;
@@ -256,7 +256,7 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
         if (!obj->flags.bits.refresh)
         {
             obj->flags.bits.refresh = 1;
-            if (find_obj_1a2c(obj, 2) == 0)
+            if (find_obj_1a2c(obj, 2) == NULL)
             {
                 u16 *slot = gObjSlotTable;
                 s32 mask = obj->palMask;
@@ -355,7 +355,7 @@ void release_obj_131c(struct Sprite *obj)
     if (!obj->flags.bits.refresh)
     {
         obj->flags.bits.refresh = 1;
-        if (find_obj_1a2c(obj, 2) == 0)
+        if (find_obj_1a2c(obj, 2) == NULL)
         {
             slotTable = gObjSlotTable;
             slotMask = obj->palMask;
@@ -653,7 +653,7 @@ struct Sprite *find_obj_1a2c(struct Sprite *obj, u32 mode)
 
     other = gObjLists.first;
     if (other == NULL)
-        return 0;
+        return NULL;
     if (mode == 2)
     {
         do
@@ -663,7 +663,7 @@ struct Sprite *find_obj_1a2c(struct Sprite *obj, u32 mode)
                 return other;
             other = other->next;
         } while (other != NULL);
-        return 0;
+        return NULL;
     }
     do
     {
@@ -677,7 +677,7 @@ struct Sprite *find_obj_1a2c(struct Sprite *obj, u32 mode)
         }
         other = other->next;
     } while (other != NULL);
-    return 0;
+    return NULL;
 }
 
 static inline u8 *find_block_kind(u32 kind, u8 sub, u16 id)
@@ -800,7 +800,7 @@ void obj_release_blocks(struct Sprite *obj)
         list = &gObjLists;
         if (obj->vramOffset + obj->vramSize == list->rangeEnd)
         {
-            if (find_obj_1a2c(obj, 3) == 0)
+            if (find_obj_1a2c(obj, 3) == NULL)
                 list->rangeEnd -= obj->vramSize;
         }
     }
@@ -970,7 +970,7 @@ void obj_release_slots(struct Sprite *obj)
     if (!obj->flags.bits.refresh)
     {
         obj->flags.bits.refresh = 1;
-        if (find_obj_1a2c(obj, 2) == 0)
+        if (find_obj_1a2c(obj, 2) == NULL)
         {
             slot = gObjSlotTable;
             mask = obj->palMask;

@@ -506,7 +506,7 @@ u32 menu_entry_refresh(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette
  * objRows (plus 0xA0 colours from extraSrc to extraDst, when both are set) blend towards `colour`
  * over `frames` frames (flags & PALETTE_FADE_OUT), or start as `colour` and blend back. Both
  * palette shadows (gBgPaletteShadow: BG rows, gObjPaletteShadow: OBJ rows) are saved in palettes first. */
-void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows,
+void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u16 frames, u32 bgRows, u32 objRows,
                         u16 *extraSrc, u16 *extraDst)
 {
     u16 bgMask;
@@ -556,7 +556,7 @@ void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u32 frame
 /* Looks up a graphic key (bits 12-15: bank + 1, bits 0-11: id) in the lookup table of its bank and
    returns its code, (table number << 12) | index in that table, or 0xFFFF when no entry of the
    table has that id. The first argument (gWorld->fader at the call) is not used. */
-u16 find_entry_code(u32 unused, u32 key)
+u16 find_entry_code(u32 unused, u16 key)
 {
     const struct PaletteAnim *const *entries;
     u32 shifted = key << 16;
@@ -623,7 +623,7 @@ u16 find_entry_code(u32 unused, u32 key)
     {
         if (entries[i]->id == id)
         {
-            return (u16)((table << 12) | i);
+            return ((table << 12) | i);
         }
     }
     return 0xFFFF;

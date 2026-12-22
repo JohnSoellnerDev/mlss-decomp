@@ -795,8 +795,8 @@ void clear_slot_rect(struct TextHolder *holder, u16 slot)
     if (inactive == 0)
     {
         slotRec = &state->slots[slot];
-        col = (s16)slotRec->x >> 3;
-        row = (s16)slotRec->y >> 3;
+        col = slotRec->x >> 3;
+        row = slotRec->y >> 3;
         colEnd = slotRec->width + col + 1;
         rowEnd = slotRec->height + row + 1;
         free_list_move(holder->heap, slotRec->buffer - state->bufferOffset);

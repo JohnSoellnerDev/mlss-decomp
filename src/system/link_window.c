@@ -306,7 +306,7 @@ void vec4_normalize(s32 *v)
 /* Rotates the vector v[0..2] by angle around the axis v[3..5] as q^-1 * v * q, with the quaternion q
    built from the sine (axis part) and cosine (scalar part) of half the angle in 8.8 fixed point, then
    scales each component by the halfwords at v + 24, 26, 28 / 0x10000. */
-void rotate_vec(s32 *v, u32 angle, s32 *outX, s32 *outY, s32 *outZ)
+void rotate_vec(s32 *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
 {
     s32 c;
     s32 ax;
@@ -320,10 +320,10 @@ void rotate_vec(s32 *v, u32 angle, s32 *outX, s32 *outY, s32 *outZ)
     s32 t1;
     s32 t2;
 
-    ax = (v[3] * (gSineTable[(u8)angle >> 1] / 0x40)) / 0x100;
-    ay = (v[4] * (gSineTable[(u8)angle >> 1] / 0x40)) / 0x100;
-    az = (v[5] * (gSineTable[(u8)angle >> 1] / 0x40)) / 0x100;
-    c = gCosineTable[(u8)angle >> 1] / 0x40;
+    ax = (v[3] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
+    ay = (v[4] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
+    az = (v[5] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
+    c = gCosineTable[angle >> 1] / 0x40;
     x = -ax;
     y = -ay;
     z = -az;
@@ -703,7 +703,7 @@ void anim_task_free(struct ScreenTimer *timer, u32 prio)
 
 /* Sets the timer task up in list prio: unpacks the digits' glyphs into a heap block and clears the time.
    It starts hidden. */
-struct ScreenTimer *anim_task_create(struct ScreenTimer *timer, u32 prio, const u8 *tag)
+struct ScreenTimer *anim_task_create(struct ScreenTimer *timer, u8 prio, const u8 *tag)
 {
     task_insert(&timer->task, prio, tag);
     timer->task.vtable = gTimerDesc;
@@ -734,7 +734,7 @@ void anim_global_create(u32 prio)
 {
     if (gCurObj == NULL)
     {
-        gCurObj = anim_task_create(heap_alloc2(0x2C, 0, gHeapTagAnimTask, 0), (u8)prio, gHeapTagAnimTask);
+        gCurObj = anim_task_create(heap_alloc2(0x2C, 0, gHeapTagAnimTask, 0), prio, gHeapTagAnimTask);
         set_flag_2_2(&gCurObj->task);
     }
 }

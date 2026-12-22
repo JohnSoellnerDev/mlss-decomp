@@ -35,21 +35,21 @@ struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
     enabled = entry[0x10] & 1;
     obj->active = enabled;
     obj->visible = enabled;
-    ((struct FieldObjFlagWord *)obj)->contactKind = (entry[0x10] >> 1) & 7;
-    ((struct FieldObjFlagWord *)obj)->unk20C_4 = (entry[0x10] >> 4) & 1;
-    ((struct FieldObjFlagWord *)obj)->solidToBros = (entry[0x10] >> 5) & 1;
-    ((struct FieldObjFlagWord *)obj)->stoppedByBros = (entry[0x10] >> 6) & 1;
+    FIELD_OBJ_SET(obj, contactKind, (entry[0x10] >> 1) & 7)
+    FIELD_OBJ_SET(obj, unk20C_4, (entry[0x10] >> 4) & 1)
+    FIELD_OBJ_SET(obj, solidToBros, (entry[0x10] >> 5) & 1)
+    FIELD_OBJ_SET(obj, stoppedByBros, (entry[0x10] >> 6) & 1)
     obj->touchable = (entry[0x10] >> 7) & 1;
-    ((struct FieldObjFlagWord *)obj)->stoppedByObjs = entry[0x11] & 1;
-    ((struct FieldObjFlagWord *)obj)->solidToObjs = (entry[0x11] >> 1) & 1;
-    ((struct FieldObjFlagWord *)obj)->stoppedByTiles = (entry[0x11] >> 2) & 1;
-    ((struct FieldObjFlagWord *)obj)->autoPriority = (entry[0x11] >> 3) & 1;
-    ((struct FieldObjFlagWord *)obj)->allowsActions = (entry[0x12] >> 7) & 1;
-    ((struct FieldObjFlagWord *)obj)->airborne = (entry[0x11] >> 4) & 1;
-    ((struct FieldObjFlagWord *)obj)->followsFloor = (entry[0x11] >> 5) & 1;
-    ((struct FieldObjFlagWord *)obj)->activeOffscreen = (entry[0x11] >> 6) & 1;
-    ((struct FieldObjFlagWord *)obj)->type = (entry[0x12] >> 3) & 7;
-    ((struct FieldObjFlagWord *)obj)->ownEntry = (entry[0x11] >> 7) & 1;
+    FIELD_OBJ_SET(obj, stoppedByObjs, entry[0x11] & 1)
+    FIELD_OBJ_SET(obj, solidToObjs, (entry[0x11] >> 1) & 1)
+    FIELD_OBJ_SET(obj, stoppedByTiles, (entry[0x11] >> 2) & 1)
+    FIELD_OBJ_SET(obj, autoPriority, (entry[0x11] >> 3) & 1)
+    FIELD_OBJ_SET(obj, allowsActions, (entry[0x12] >> 7) & 1)
+    FIELD_OBJ_SET(obj, airborne, (entry[0x11] >> 4) & 1)
+    FIELD_OBJ_SET(obj, followsFloor, (entry[0x11] >> 5) & 1)
+    FIELD_OBJ_SET(obj, activeOffscreen, (entry[0x11] >> 6) & 1)
+    FIELD_OBJ_SET(obj, type, (entry[0x12] >> 3) & 7)
+    FIELD_OBJ_SET(obj, ownEntry, (entry[0x11] >> 7) & 1)
     obj->standable = (entry[0x12] >> 6) & 1;
     v = entry[5] & 0x7F;
     obj->spriteKindIndex = (v == 0x7F) ? 0xFF : v;
@@ -88,12 +88,12 @@ void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *ob
     obj->boxWidth = entry[2] << 8;
     obj->boxHeight = entry[3] << 8;
     obj->boxDepth = entry[4] << 8;
-    obj->contactKind = ((struct FieldObjFlagWord *)source)->contactKind;
+    FIELD_OBJ_SET(obj, contactKind, source->contactKind)
     obj->unk20C_4 = source->unk20C_4;
     obj->solidToBros = source->solidToBros;
     obj->stoppedByBros = source->stoppedByBros;
     obj->touchable = source->touchable;
-    obj->stoppedByObjs = ((struct FieldObjFlagWord *)source)->stoppedByObjs;
+    FIELD_OBJ_SET(obj, stoppedByObjs, source->stoppedByObjs)
     obj->solidToObjs = source->solidToObjs;
     obj->stoppedByTiles = source->stoppedByTiles;
     obj->autoPriority = source->autoPriority;
@@ -101,7 +101,7 @@ void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *ob
     obj->airborne = source->airborne;
     obj->followsFloor = source->followsFloor;
     obj->activeOffscreen = source->activeOffscreen;
-    obj->type = ((struct FieldObjFlagWord *)source)->type;
+    FIELD_OBJ_SET(obj, type, source->type)
     obj->ownEntry = source->ownEntry;
     obj->standable = source->standable;
     obj->spriteKindIndex = source->spriteKindIndex;

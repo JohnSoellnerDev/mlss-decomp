@@ -983,7 +983,7 @@ void state_figure_land(struct TaskNode *owner)
         widget->y = 0x40;
         widget->flags.bits.hold = 1;
         {
-            s32 raw = (s8)fig->level;
+            s32 raw = fig->level;
             points = raw;
         }
         task = list_add_task(&gWorld->drawTasks, task_countdown_digits);

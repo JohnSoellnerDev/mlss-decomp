@@ -277,7 +277,7 @@ void advance_obj_motion(struct FieldObj *obj, struct FieldObj **entries)
                     if (obj->arcPos < obj->arcAngle)
                         obj->arcPos = obj->arcAngle;
                 }
-                rotate_vec(obj->ai.pivotVec, (u8)(obj->arcPos / 0x100), &vx, &vy, &vz);
+                rotate_vec(obj->ai.pivotVec, (obj->arcPos / 0x100), &vx, &vy, &vz);
                 if (obj->pivotEntry >= 0)
                 {
                     obj->pivotX = entries[obj->pivotEntry]->posX;

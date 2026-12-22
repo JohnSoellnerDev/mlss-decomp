@@ -598,12 +598,12 @@ void window_obj_step(struct PauseMenu *obj)
         {
             s32 i, j, k;
             for (i = 0; i < 2; i++)
-                obj->marks[i] = 0;
-            obj->mark = 0;
+                obj->marks[i] = NULL;
+            obj->mark = NULL;
             for (j = 0; j < 4; j++)
-                obj->keys[j] = 0;
+                obj->keys[j] = NULL;
             for (k = 0; k < 7; k++)
-                obj->beans[k] = 0;
+                obj->beans[k] = NULL;
         }
         obj->blendLo = 0;
         obj->blendHi = 4;

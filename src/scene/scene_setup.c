@@ -854,8 +854,8 @@ void scene_build_state(struct GameState *scene)
 
     scene->waterLine = gSceneStateTable_083CCAC0[scene->level].waterLine;
     obj_setup_tiles(bg0Tiles, gSceneStateTable_083CCAC0[scene->level].mapA,
-                    ((s32)(gSceneStateTable_083CCAC0[scene->level].width << 21)) >> 16, 0x20, 0, 0,
-                    0x0600B800, gSceneStateTable_083CCAC0[scene->level].surfacesA);
+                    ((gSceneStateTable_083CCAC0[scene->level].width << 21)) >> 16, 0x20, 0, 0, 0x0600B800,
+                    gSceneStateTable_083CCAC0[scene->level].surfacesA);
     obj_setup_tiles(&scene->tileBufs[1], gSceneStateTable_083CCAC0[scene->level].mapB,
                     (gSceneStateTable_083CCAC0[scene->level].width << 21) >> 16, 0x20, 0, 0, 0x0600E800,
                     gSceneStateTable_083CCAC0[scene->level].surfacesB);
@@ -881,7 +881,7 @@ void scene_build_state(struct GameState *scene)
     {
         REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
         obj_setup_tiles(&scene->tileBufs[2], gSceneStateTable_083CCAC0[scene->level].mapBack, 0x60, 0x20, 0,
-                        0, 0x0600E000, 0);
+                        0, 0x0600E000, NULL);
     }
 
     if (gGameMode.bg2On)

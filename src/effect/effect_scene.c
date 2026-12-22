@@ -340,7 +340,7 @@ extern u32 gEffectChildInit[];
 /* Classifies the surface of a tile in map row `row`: solid for the solid tile codes, a slope (mirrored
    when the tile is flipped horizontally) for the slope codes. Any other tile is solid too, but with
    row set to TILEMAP_ROWS (no row). Returns the struct RowClass packed into a u32. */
-u32 classify_tile_code(void *obj, u32 tile, s32 row)
+u32 classify_tile_code(void *obj, u16 tile, s32 row)
 {
     struct RowClass result;
     u16 code = tile;
@@ -506,7 +506,7 @@ static inline u32 scan_rows_from(struct TileRing *obj, u32 x, u32 y)
     {
         u32 tile = obj->srcMap[(obj->mapW * row) + (x >> 3)];
 
-        result = classify_tile_code(obj, (u16)tile, row);
+        result = classify_tile_code(obj, tile, row);
         if (SURFACE_ROW(result) != TILEMAP_ROWS)
             goto found;
     }

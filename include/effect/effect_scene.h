@@ -19,7 +19,7 @@ void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s16 mapW, s16
 void obj_fill_tilemap32(struct TileRing *ring, u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest,
                         u32 *surfaces);
 void obj_scroll_tile_ring(struct TileRing *obj, u32 x, u32 y);
-u32 classify_tile_code(void *obj, u32 tile, s32 row);
+u32 classify_tile_code(void *obj, u16 tile, s32 row);
 u32 obj_classify_row(struct TileRing *obj, u32 col);
 s16 view_coord(struct TileRing *obj, s32 pos);
 s16 scan_special_run(struct TileRing *obj, s32 xpos, s32 ypos);

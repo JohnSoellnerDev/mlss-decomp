@@ -50,7 +50,7 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
             iconTile = 0x1DA;
         else if ((obj->gearList & 0x7F) == 2)
             iconTile = 0x1DE;
-        oam = draw_sprite(oam, (s16)(obj->iconX >> 8), (s16)(obj->iconY >> 8), 0, 0, 0, iconTile, 2, 2, 0, 0);
+        oam = draw_sprite(oam, (obj->iconX >> 8), (obj->iconY >> 8), 0, 0, 0, iconTile, 2, 2, 0, 0);
     }
 
     switch (obj->gearList & 0x7F)
@@ -155,20 +155,19 @@ u16 *obj_draw_scroll_list(struct PauseMenu *obj, u16 *oam)
                 else if (obj->gear8[slot] == gParty->bros[1].gear[2])
                     mark = 2;
             }
-            oam = draw_sprite(oam, 0x64, (s16)(row * 11 + 0x18), 0, 0, 0, rowTile, 2, 2, 0, 0);
+            oam = draw_sprite(oam, 0x64, (row * 11 + 0x18), 0, 0, 0, rowTile, 2, 2, 0, 0);
             if (mark == 3)
             {
                 slot--;
                 /* Mario's marker at x 0x56, Luigi's at 0x5C */
                 for (i = 0; i < 2; i++)
-                    oam =
-                        draw_sprite(oam, 0x56 + i * 6, (s16)(row * 11 + 0x18), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 0x56 + i * 6, (row * 11 + 0x18), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
             }
             else
             {
                 slot--;
                 if (mark != 0)
-                    oam = draw_sprite(oam, 0x5C, (s16)(row * 11 + 0x18), 0, 0, 0, mark + 0xEF, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 0x5C, (row * 11 + 0x18), 0, 0, 0, mark + 0xEF, 2, 2, 0, 0);
             }
             if (slot < 0)
                 slot = obj->gearCount[obj->gearList & 0x7F] - 1;
@@ -318,9 +317,9 @@ u16 *screen_helpers_obj_draw_grid(struct PauseMenu *obj, u16 *oam)
             {
                 for (col = 0; col < obj->labelWidth[block] >> 3; col++)
                 {
-                    oam = draw_sprite(oam, (s16)(col * 8 + obj->labelX[block]),
-                                      (s16)(obj->labelY[block] + row * 8), 0, 0, 0,
-                                      (u16)(base + row * (obj->labelWidth[block] >> 3) + col), 0, 0, 0, 0);
+                    oam =
+                        draw_sprite(oam, (col * 8 + obj->labelX[block]), (obj->labelY[block] + row * 8), 0, 0,
+                                    0, (u16)(base + row * (obj->labelWidth[block] >> 3) + col), 0, 0, 0, 0);
                 }
             }
         }

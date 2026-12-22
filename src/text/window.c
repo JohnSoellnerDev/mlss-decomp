@@ -882,7 +882,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             }
             if ((gSys.keys[0].pressed & 0x10) == 0)
                 break;
-            menu->options &= (u8)~OPTION_EASY_SLEEP;
+            menu->options &= ~OPTION_EASY_SLEEP;
             set_slot_value(0x5F, -1);
             break;
         case 2:
@@ -901,7 +901,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             }
             if ((gSys.keys[0].pressed & 0x10) == 0)
                 break;
-            menu->options &= (u8)~OPTION_RUMBLE;
+            menu->options &= ~OPTION_RUMBLE;
             gSys.rumble = 0;
             set_slot_value(0x5F, -1);
             break;
@@ -919,7 +919,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             }
             if ((gSys.keys[0].pressed & 0x10) == 0)
                 break;
-            menu->options &= (u8)~OPTION_AUTO_SLEEP;
+            menu->options &= ~OPTION_AUTO_SLEEP;
             set_slot_value(0x5F, -1);
             break;
         }
@@ -2092,7 +2092,7 @@ void textbox_place_rect(struct FormatScreen *screen, s32 width, s32 height)
     top = 0xA - height / 2;
     window = &screen->window;
     data = screen->windowMap;
-    window_place(window, data, (u8)left, (u8)top, (u8)width, (u8)height, 0xE000);
+    window_place(window, data, left, top, (u8)width, (u8)height, 0xE000);
     gBgRequestPtr->outObj = 1;
 }
 

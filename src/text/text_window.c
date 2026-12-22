@@ -764,9 +764,9 @@ void update_slot_bounds(struct SlotTable *table, u8 idx)
 /* Counts down the lifetime of slot idx. Returns 0 if the slot is not in use, 1 while it is still counting down
  * (or has no lifetime, 0 = until cleared). When the lifetime runs out, releases the slot's sprite and marks the
  * slot unused. */
-u8 slot_countdown(struct SlotTable *table, u32 idx)
+u8 slot_countdown(struct SlotTable *table, u8 idx)
 {
-    struct SlotEntry *entry = &table->entries[(u8)idx];
+    struct SlotEntry *entry = &table->entries[idx];
     u8 framesLeft;
     struct SlotEntry *slot;
 
@@ -783,7 +783,7 @@ u8 slot_countdown(struct SlotTable *table, u32 idx)
     {
         return 1;
     }
-    slot = &table->entries[(u8)idx];
+    slot = &table->entries[idx];
     obj_release_slots(slot->obj);
     slot->inUse = framesLeft;
     return 0;

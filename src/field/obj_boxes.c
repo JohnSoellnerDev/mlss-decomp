@@ -368,8 +368,12 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
         return;
     if (obj->disabled)
         return;
-    if (!(obj->stoppedByBros | ((struct FieldObjFlagWord *)obj)->stoppedByObjs))
-        return;
+    {
+        u32 byBros = obj->stoppedByBros;
+
+        if (!(byBros | obj->stoppedByObjs))
+            return;
+    }
     left = obj->posX - (obj->boxWidth >> 1);
     top = obj->posY;
     z = obj->posZ;

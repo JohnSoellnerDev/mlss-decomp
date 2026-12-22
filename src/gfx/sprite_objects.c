@@ -1288,7 +1288,7 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
             if (zero != 0)
                 return;
             display_start_fade(gWorld->fader, PALETTE_FADE_OUT, 0,
-                               (u16)UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol), 0xFF, 0, NULL, NULL);
+                               UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol), 0xFF, 0, NULL, NULL);
         }
         gWorld->fader->fadeLevel = tileRow;
         obj_draw_tile_rows(gWorld->fader, gWorld->fader->palettes, gBgPaletteShadow,
@@ -1951,7 +1951,7 @@ void draw_sprite_block(u32 kind, u32 x, u32 y, u32 w, u32 h)
     u16 width = w;
     u16 height = h;
 
-    display_start_fade(gWorld->fader, kind, left, (u16)y, width, height, NULL, NULL);
+    display_start_fade(gWorld->fader, kind, left, y, width, height, NULL, NULL);
 }
 
 /* Draws a small sprite of the given kind at (x, y) on the world's display (gWorld->display) through the display
@@ -1960,7 +1960,7 @@ void draw_sprite_small(u32 kind, u32 x, u32 y)
 {
     u16 px = x;
 
-    display_start_fade(gWorld->fader, kind, px, (u16)y, 0xFF, gSys.objPalDirty & 0x6000, NULL, NULL);
+    display_start_fade(gWorld->fader, kind, px, y, 0xFF, gSys.objPalDirty & 0x6000, NULL, NULL);
 }
 
 /* Returns the DISPSTAT HBlank flag: nonzero while the LCD is in horizontal blank. */

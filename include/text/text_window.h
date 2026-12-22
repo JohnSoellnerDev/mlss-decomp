@@ -31,8 +31,7 @@ void set_obj_fields(u32 unused0, struct TextSlot *rec, u32 unused2, u32 unused3,
 void slot_tile_upload_draw_obj_tiles(struct TextHolder *holder, struct TextSlot *slot);
 void *init_slot_table(struct SlotTable *table);
 /* Old-style definition: callers pass the arguments as full words. */
-u8 claim_table_slot(struct SlotTable *table, s32 objIndex, s32 record, s32 follow, s32 x, s32 y,
-                    s32 lifetime);
+u8 claim_table_slot(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, s32 x, s32 y, u8 lifetime);
 u32 layout_text_run(struct TextPrinter printer, u32 mode);
 void text_stream_step(struct TextPrinter *printer, u32 advance);
 void *format_decimal(void *dst, u16 width, s32 value);
@@ -42,7 +41,7 @@ void text_state_alloc(void);
 void text_window_close(void);
 void text_window_open(void);
 void update_slot_bounds(struct SlotTable *table, u8 idx);
-u8 slot_countdown(struct SlotTable *table, u32 idx);
+u8 slot_countdown(struct SlotTable *table, u8 idx);
 void slot_obj_clear(struct SlotTable *table, u8 idx);
 void free_ptr_pair(void **slot, u32 flags);
 u32 slot_column(struct TextHolder *holder, u32 addr);

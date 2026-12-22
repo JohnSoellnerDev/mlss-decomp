@@ -823,13 +823,13 @@ void scene_init_objects(struct TransScene *scene)
     scene->heroB = scene->objects[1];
 
     obj_setup_tiles(&scene->tileBufs[0], gSceneLayerSetupTable[scene->level].mapA,
-                    (s16)(gSceneLayerSetupTable[scene->level].width << 5), 0x20, 0, 0, 0x0600A000,
+                    (gSceneLayerSetupTable[scene->level].width << 5), 0x20, 0, 0, 0x0600A000,
                     gSceneLayerSetupTable[scene->level].surfacesA);
     obj_setup_tiles(&scene->tileBufs[1], gSceneLayerSetupTable[scene->level].mapB,
-                    (s16)(gSceneLayerSetupTable[scene->level].width << 5), 0x20, 0, 0, 0x06008800,
+                    (gSceneLayerSetupTable[scene->level].width << 5), 0x20, 0, 0, 0x06008800,
                     gSceneLayerSetupTable[scene->level].surfacesB);
     obj_setup_tiles(&scene->tileBufs[2], gSceneLayerSetupTable[scene->level].mapBack, 0x60, 0x20, 0, 0,
-                    0x0600F000, 0);
+                    0x0600F000, NULL);
 
     STORE_NEW(scene->banner, obj_create_group_e4a0(heap_alloc2(0x4C, 1, gHeapTagGroupA, 0)));
     STORE_NEW(scene->endBanner, obj_create_group_e714(heap_alloc2(0x60, 1, gHeapTagGroupB, 0)));
@@ -2290,7 +2290,7 @@ struct TransObj *obj_init_e8a0(struct TransObj *obj, const struct TransSpawn *sp
     obj_init_from_record(obj, spawn);
     obj->klass = &gClassE8a0;
     obj->u.chaser.param = param;
-    obj->u.chaser.child = 0;
+    obj->u.chaser.child = NULL;
     obj->state = 0;
     obj->u.chaser.lightTimer = 0;
     obj->u.chaser.shake = 0;
@@ -4529,7 +4529,7 @@ struct TransObj *set_class_e8e0_ex(struct TransObj *obj, const struct TransSpawn
     obj->u.hero.param = 0;
     obj->u.hero.flags = kind;
     obj->u.hero.unkC = 0;
-    obj->u.hero.child = 0;
+    obj->u.hero.child = NULL;
     obj->u.hero.floorY = 0;
     obj_create_sprite(obj, 0);
     return obj;

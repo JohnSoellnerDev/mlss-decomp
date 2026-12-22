@@ -19,37 +19,6 @@
 #include "globals.h"
 #include "struct/unpack_job.h"
 
-struct GfxObj
-{
-    u8 filler0[0x4 - 0x0];
-    s16 h04;
-    s16 h06;
-    s16 h08;
-    s16 h0A;
-    u16 h0C;
-    u8 fillerE[0x10 - 0xE];
-    u8 b10;
-    u8 b11;
-    u8 b12;
-    u8 b13;
-    u16 h14;
-    u8 filler16[0x18 - 0x16];
-    void *handler;
-    u8 unk1C;
-    u8 filler1D;
-    u16 unk1E;
-    u16 unk20;
-    u8 b22;
-    u8 filler23;
-    u32 unk24;
-    u32 unk28;
-    void *data2C;
-    u16 h30;
-    u8 filler32[0x34 - 0x32];
-    u32 w34;
-    u8 filler38[0x5C - 0x38];
-};
-
 extern u32 gIrqHandlerTable[];
 extern u8 gSoundInfo[];
 extern struct HeapBlock gHeapBase;
@@ -94,18 +63,16 @@ static inline u8 ramp_step(u16 *value, u8 *count, s16 speed, u16 target, u8 peri
 
 struct DmaQueueEntry
 {
-    u32 unk0;          /* source, or the fill value */
+    u32 src;           /* or the fill value */
     u32 dst;
     u32 len : 19;      /* bytes */
-    u8 queued : 1;     /* a fill (unk0 is the value), not a copy */
+    u8 isFill : 1;     /* a fill (src is the value), not a copy */
     u8 is32 : 1;       /* unit 0x20: 32-bit transfer */
-    u8 flag21 : 1;     /* kept in the queue after it ran */
-    u32 unk8_22 : 10;
-    u32 unkC;          /* DMA3 control word */
+    u8 keep : 1;       /* kept in the queue after it ran */
+    u32 unused8_22 : 10;
+    u32 control;       /* of DMA3 */
 };
 
-/* Key state of one input slot (an array of them at gSys.keys), updated by update_key_state.
- * Key bits are the GBA's 10 KEYINPUT bits. */
 /* Header in front of every heap block; the blocks of a pool form a doubly linked list in address
    order. size counts the header; bit 0 (HEAP_BLOCK_FREE) is set while the block is free. tag names
    the block's owner (4 chars, not terminated). */
@@ -119,6 +86,21 @@ struct HeapBlock
 
 #define HEAP_BLOCK_FREE 1
 #define HEAP_FREE_TAG gHeapTagBootFree /* tag of a free block */
+
+/* The task that shows the full-screen picture obj_init_gfx loads (it sets BLDCNT to brighten and
+   BLDY to 16, so the screen starts white). */
+struct PictureTask
+{
+    struct Task task;
+    s8 timer; /* frames left in the current state */
+    u8 filler1D;
+    u16 keys; /* d-pad keys held this frame */
+    u16 prevKeys;
+    u8 filler22[2];
+    u32 dpadPressTime; /* counter when all four directions were last pressed together */
+    u32 prevDpadPressTime;
+    void (*onDone)(void); /* runs once the picture has faded out */
+};
 
 /* A+B+Select+Start resets the game; L+R+Select puts it to sleep. */
 #define SOFT_RESET_KEYS (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON)
@@ -199,7 +181,7 @@ void agb_main(void)
     math_routines_init(gSys.mathRoutines);
     if (gSys.memRoutines == NULL)
     {
-        gSys.memRoutines = heap_alloc(((u32)iwram_sqrt) - ((u32)iwram_fill), 0, gHeapTags + 0x18, 0);
+        gSys.memRoutines = heap_alloc(iwram_sqrt - iwram_fill, 0, gHeapTags + 0x18, 0);
     }
     mem_routines_init(gSys.memRoutines);
     if (gSys.mt == NULL)
@@ -250,7 +232,8 @@ void agb_main(void)
     }
     else
     {
-        obj_init_gfx(heap_alloc2(0x30, 0, gHeapTagBootGfx, 0), 1, gHeapTagBootGfx, start_scene_or_textbox);
+        obj_init_gfx(heap_alloc2(sizeof(struct PictureTask), 0, gHeapTagBootGfx, 0), 1, gHeapTagBootGfx,
+                     start_scene_or_textbox);
     }
     for (;;)
     {
@@ -473,13 +456,13 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
                     gSys.dmaCount++;
                 } while (0);
             }
-            e->unk0 = (u32)src;
+            e->src = (u32)src;
             e->dst = (u32)dst;
             e->len = len;
-            e->queued = 0;
+            e->isFill = 0;
             is32 = unit == 0x20;
             e->is32 = is32;
-            e->flag21 = flags;
+            e->keep = flags;
             if (unit == 0x20)
             {
                 u32 count = len;
@@ -494,7 +477,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
                 count >>= 1;
                 ctl = 0x80000000 | count;
             }
-            e->unkC = ctl;
+            e->control = ctl;
             REG_IME = 1;
             return 1;
         }
@@ -545,13 +528,13 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
             {
                 gSys.dmaCount++;
             }
-            e->unk0 = value;
+            e->src = value;
             e->dst = (u32)dst;
             e->len = len;
-            e->queued = 1;
+            e->isFill = 1;
             is32 = unit == 0x20;
             e->is32 = is32;
-            e->flag21 = flags;
+            e->keep = flags;
             if (unit == 0x20)
             {
                 u32 count = len;
@@ -566,7 +549,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
                 count >>= 1;
                 ctl = 0x81000000 | count;
             }
-            e->unkC = ctl;
+            e->control = ctl;
             REG_IME = 1;
             return 1;
         }
@@ -597,7 +580,7 @@ u32 dma_cancel_request(u32 dst)
                 u32 zero = 0;
 
                 q = gSys.dmaQueue;
-                q[i].unk0 = zero;
+                q[i].src = zero;
                 q[i].dst = zero;
             }
             gSys.dmaCount--;
@@ -623,22 +606,22 @@ void dma_queue_drain(void)
         e = gSys.dmaQueue;
         for (n = gSys.dmaCount; n != 0 && !((REG_DISPSTAT ^ 1) & 1); n--, e++)
         {
-            if (e->queued == 0)
+            if (e->isFill == 0)
             {
-                DmaSet(3, e->unk0, e->dst, e->unkC);
+                DmaSet(3, e->src, e->dst, e->control);
             }
             else if (e->is32 != 0)
             {
-                MEM_FILL(e->unk0, (void *)e->dst, e->len);
+                MEM_FILL(e->src, (void *)e->dst, e->len);
             }
             else
             {
                 u16 *fp = &fill;
 
-                *fp = e->unk0;
-                DmaSet(3, fp, e->dst, e->unkC);
+                *fp = e->src;
+                DmaSet(3, fp, e->dst, e->control);
             }
-            if (e->flag21 == 0)
+            if (e->keep == 0)
                 e->dst = 0;
         }
     }
@@ -649,26 +632,26 @@ void dma_queue_drain(void)
         e = gSys.dmaQueue;
         for (n = gSys.dmaCount; n != 0 && !((REG_DISPSTAT ^ 1) & 1); n--, e++)
         {
-            if (e->queued == 0)
+            if (e->isFill == 0)
             {
                 if (e->is32 != 0)
-                    MEM_COPY((void *)e->unk0, (void *)e->dst, e->len);
+                    MEM_COPY((void *)e->src, (void *)e->dst, e->len);
                 else
-                    CpuCopy16((void *)e->unk0, (void *)e->dst, e->len);
+                    CpuCopy16((void *)e->src, (void *)e->dst, e->len);
             }
             else
             {
                 if (e->is32 != 0)
                 {
-                    MEM_FILL(e->unk0, (void *)e->dst, e->len);
+                    MEM_FILL(e->src, (void *)e->dst, e->len);
                 }
                 else
                 {
-                    fill = e->unk0;
+                    fill = e->src;
                     cpu_set(&fill, (void *)e->dst, CPU_SET_SRC_FIXED | e->len / 2);
                 }
             }
-            if (e->flag21 == 0)
+            if (e->keep == 0)
                 e->dst = 0;
         }
     }
@@ -959,7 +942,7 @@ void init_heaps(void)
     heap = &end;
     top = (u32 *)&gRomBootWords[1];
     start = (u32)heap + 0x200;
-    cpu_set(&fill, heap, CPU_SET_SRC_FIXED | CPU_SET_32BIT | ((u32)(*top - start) / 4 & 0x1FFFFF));
+    cpu_set(&fill, heap, CPU_SET_SRC_FIXED | CPU_SET_32BIT | ((*top - start) / 4 & 0x1FFFFF));
     heap->prev = NULL;
     heap->next = NULL;
     heap->size = (*top - start) | HEAP_BLOCK_FREE;
@@ -2227,29 +2210,33 @@ extern const u8 gObjInitBgPalette[];
 extern const u8 gObjInitBgTiles[];
 extern const u8 gScreenMapObjInit[];
 
+enum
+{
+    PICTURE_FADE_IN, /* BLDY 16 -> 0 */
+    PICTURE_HOLD, /* 50 frames */
+    PICTURE_FADE_OUT, /* BLDY 0 -> 16 */
+};
+
 /* Sets up a full-screen picture object: links it into the task list, resets its
  * graphics fields, copies the background palette, tiles and screen map into VRAM,
- * sets the sys flag mask, and writes the BG shadow registers (REG_BUF_BLDCNT/54)
- * for the picture. */
-struct Task *obj_init_gfx(struct Task *obj, u8 kind, const u8 *tag, void *data)
+ * marks all BG palettes for copying, and sets up BG0 and the blending for the picture. */
+struct PictureTask *obj_init_gfx(struct PictureTask *obj, u8 kind, const u8 *tag, void (*onDone)(void))
 {
     struct Sys *sys;
-    struct GfxObj *gfx;
     u32 mask;
     u32 flags;
     int zero;
-    task_insert(obj, kind, tag);
-    gfx = (struct GfxObj *)obj;
-    gfx->handler = (void *)gObjHandler;
+    task_insert(&obj->task, kind, tag);
+    obj->task.vtable = gObjHandler;
     sys = &gSys;
     sys->resetCombo = 0;
-    gfx->unk1C = 0x10;
-    gfx->data2C = data;
-    gfx->unk1E = 0;
-    gfx->unk20 = 0;
-    gfx->unk24 = 0;
+    obj->timer = 0x10;
+    obj->onDone = onDone;
+    obj->keys = 0;
+    obj->prevKeys = 0;
+    obj->dpadPressTime = 0;
     zero = 0;
-    gfx->unk28 = zero;
+    obj->prevDpadPressTime = zero;
     CpuFastCopy(gObjInitBgPalette, gBgPaletteShadow, 0x200);
     dma_copy_or_queue(gObjInitBgTiles, (void *)0x06008000, 0x4000, 0x20, 0);
     dma_copy_or_queue(gScreenMapObjInit, (void *)0x06000000, 0x500, 0x20, 0);
@@ -2263,28 +2250,6 @@ struct Task *obj_init_gfx(struct Task *obj, u8 kind, const u8 *tag, void *data)
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON;
     return obj;
 }
-
-/* The task that shows the full-screen picture obj_init_gfx loads (it sets BLDCNT to brighten and
-   BLDY to 16, so the screen starts white). */
-struct PictureTask
-{
-    struct Task task;
-    s8 timer; /* frames left in the current state */
-    u8 filler1D;
-    u16 keys; /* d-pad keys held this frame */
-    u16 prevKeys;
-    u8 filler22[2];
-    u32 dpadPressTime; /* counter when all four directions were last pressed together */
-    u32 prevDpadPressTime;
-    void (*onDone)(void); /* runs once the picture has faded out */
-};
-
-enum
-{
-    PICTURE_FADE_IN, /* BLDY 16 -> 0 */
-    PICTURE_HOLD, /* 50 frames */
-    PICTURE_FADE_OUT, /* BLDY 0 -> 16 */
-};
 
 /*
  * Runs the picture task once a frame: fades the picture in from white, holds it 50 frames and fades

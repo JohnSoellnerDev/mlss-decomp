@@ -89,7 +89,7 @@ struct TileCanvas *tilemap_obj_init(struct TileCanvas *obj, u16 layer, u16 charB
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
     obj->charBase = (u8 *)0x06000000 + charBlock * 0x4000;
     obj->mapBase = (u16 *)(0x06000000 + screenBlock * 0x800);
-    obj->palette = (u16 *)((u8 *)BG_PLTT_BUF + palette * 0x20);
+    obj->palette = (u16 *)(BG_PLTT_BUF + palette * 0x20);
     map = obj->mapBase;
     for (i = 0; i < 0x400; i++)
         map[i] = (palette << 12) | 0x100;
@@ -1815,7 +1815,7 @@ void obj_update_grid_children(struct RopeJump *obj)
     for (node = obj->objs->head; node != NULL; node = next)
     {
         next = node->next;
-        switch ((s32)node->kind)
+        switch (node->kind)
         {
         case 3:
         case 4:
@@ -2698,7 +2698,7 @@ void obj_frame_update(struct MiniDrawTask *obj)
 void obj_set_dir_to_point(struct RopeJump *unused, struct MiniObj *obj, s32 x, s32 y)
 {
     s32 dx = ((obj->pos.x - x) << 8) >> 16;
-    s32 dy = (s32)((obj->pos.z - y) << 8) >> 16;
+    s32 dy = ((obj->pos.z - y) << 8) >> 16;
     u32 angle = (u16)arc_tan2(dx, dy);
     u32 sector = (angle + 0x1000) >> 13;
     obj->frame = gDirTab[sector];
@@ -3185,7 +3185,7 @@ void obj_place_child(struct PairPart *obj, u32 mode, u32 angle, struct Vec3 *cen
     obj->base.pos.z = center->z + distance * obj->sine;
     angle_byte = angle & 0xFF;
     obj->base.sprite->rotation = angle_byte << 8;
-    if ((s16)(u16)obj->hitTime != 0)
+    if ((s16)obj->hitTime != 0)
     {
         if (obj->base.anim != 4)
         {
@@ -3459,7 +3459,7 @@ struct Shot *obj_init_projectile(struct Shot *obj, struct Vec3 *src, struct Vec3
 
     obj_init_big(&obj->base, RING_OBJ_SHOT);
     obj->base.vtable = gClassEbb8;
-    dx = (s32)((dst->x - src->x) << 8) >> 16;
+    dx = ((dst->x - src->x) << 8) >> 16;
     dy = ((dst->z - src->z) << 8) >> 16;
     angle = (arc_tan2(dx, dy) << 16) >> 24;
     obj->angle = angle;
@@ -4807,7 +4807,7 @@ void obj_run_phases(struct RingGame *s)
         while (node != NULL)
         {
             next = node->next;
-            switch ((s32)node->kind)
+            switch (node->kind)
             {
             case RING_OBJ_ORBITER:
             case RING_OBJ_ORBITER_AWAY:
@@ -5027,7 +5027,7 @@ void obj_run_substates(struct RingGame *obj)
     while (node != NULL)
     {
         next = node->next;
-        switch ((s32)node->kind)
+        switch (node->kind)
         {
         case RING_OBJ_ORBITER:
         case RING_OBJ_ORBITER_AWAY:
@@ -5095,7 +5095,7 @@ void obj_run_substates(struct RingGame *obj)
             part_clear_flag(obj->pair->parts[1], PART_HIT);
             obj->timeBar->boostFrames += 0x1E;
         }
-        obj_counter_step(*(struct TimeBar *volatile *)&obj->timeBar);
+        obj_counter_step(*&obj->timeBar);
     }
     else if (obj->pair->mode == PAIR_ENDING)
     {

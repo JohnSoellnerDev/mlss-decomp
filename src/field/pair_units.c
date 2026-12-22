@@ -168,7 +168,7 @@ void setup_pair_move_58(struct Room *obj)
     obj_set_id(obj->subA, 0x1002);
     motion_obj_set_move_target(obj->subA, 0x18, 0x75, obj->move100);
     OBJ_CALL(obj->subA, syncFacing, 1);
-    obj->unk209_7 = 0;
+    obj->frontBro = 0;
     obj_setup_aux_1045(obj->subA);
     obj->subA->u.bro.attached->animSpeed = obj->animSpeed;
     set_slot_value(0x46, -1);

@@ -91,7 +91,7 @@ void reset_sub_pair(struct Room *obj)
     obj->turnSpeed = 0;
     obj->turnAngle = 0;
     obj->braking = 0;
-    obj->unk209_7 = 2;
+    obj->frontBro = 2;
     obj->pairMove = PAIR_MOVE_7;
     set_slot_value(0x59, -1);
 }
@@ -133,7 +133,7 @@ void shift_sub_pair_frames(struct Room *obj)
     (*partB)->u.bro.slot->listPos[1] = zero;
 
     obj->maySwitch = 0;
-    obj->unk209_7 = 2;
+    obj->frontBro = 2;
     obj->pairMove = PAIR_MOVE_7;
 }
 
@@ -213,7 +213,7 @@ void clear_sub_pair(struct Room *obj)
     obj->maySwitch = 1;
     (*subB)->state = 3;
     (*subA)->state = 3;
-    obj->unk209_7 = 0;
+    obj->frontBro = 0;
     obj->pairMove = PAIR_MOVE_NONE;
 
     (*subA)->u.bro.slot->listPos[0] = (*subA)->u.bro.slot->savedPos[0];

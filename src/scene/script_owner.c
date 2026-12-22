@@ -153,7 +153,7 @@ void owner_step(struct MenuScript *owner)
         entry = owner->slotTable->entries;
         do
         {
-            if (slot_countdown(owner->slotTable, (u8)i) != 0)
+            if (slot_countdown(owner->slotTable, i) != 0)
             {
                 if (entry->follow != 0)
                 {
@@ -681,7 +681,7 @@ u32 record_dispatch(struct MenuScript *owner, struct ScriptThread *thread, u32 *
         break;
     case RCMD_BINARY_OP:
         result = binary_op_and_set_var(owner->ctx, thread, (struct BinaryOpArgs *)args, owner->state->vars,
-                                       &owner->state->localFlags, 0);
+                                       &owner->state->localFlags, NULL);
         break;
     case RCMD_SET_SHADOW_BITS:
         result = set_shadow_bits(owner->ctx, thread, args);
@@ -1269,8 +1269,8 @@ u32 cmd_aux_entry(struct MenuScript *owner, void *unused, u32 *data)
     }
     if (data[5] == 0xFF)
         data[5] = gClaimKindTable[data[1]];
-    slot = claim_table_slot(owner->slotTable, *(u8 *)data, (u8)data[1], *(u8 *)&data[2], *(s16 *)&data[3],
-                            *(s16 *)&data[4], *(u8 *)&data[5]);
+    slot = claim_table_slot(owner->slotTable, *data, data[1], *&data[2], *(s16 *)&data[3], *(s16 *)&data[4],
+                            *&data[5]);
     if (slot != 0x3F)
     {
         struct SlotEntry *entry = &owner->slotTable->entries[slot];

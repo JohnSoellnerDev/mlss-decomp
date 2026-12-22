@@ -554,7 +554,7 @@ u32 cmd_slot_set_record_state(struct BattleScript *owner, struct BattleThread *t
     else
         entry = WORK_SLOT_ACTOR(cmd->slot);
     sprite_set_action(entry, cmd->action, cmd->anim, 0);
-    slot_set_flag6(owner, (s16)cmd->slot, (s8)cmd->flag6);
+    slot_set_flag6(owner, cmd->slot, cmd->flag6);
     if ((s32)cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
@@ -573,8 +573,8 @@ u32 cmd_slot_reload_object(struct BattleScript *owner, void *unused, struct Slot
     struct Sprite *obj;
     u16 savedUnk20;
 
-    refresh_slot_view(owner, (s16)cmd->slot);
-    if ((s32)cmd->slot <= 7)
+    refresh_slot_view(owner, cmd->slot);
+    if (cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
         entry = WORK_SLOT_ACTOR((s32)cmd->slot);
@@ -583,14 +583,14 @@ u32 cmd_slot_reload_object(struct BattleScript *owner, void *unused, struct Slot
         savedUnk20 = obj->animSpeed;
     else
         savedUnk20 = 0x10;
-    if ((s32)cmd->slot <= 7)
+    if (cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
         entry = WORK_SLOT_ACTOR((s32)cmd->slot);
     sprite_set_action(entry, cmd->action, cmd->anim, 0);
     slot_reload_record(owner, (s16)cmd->slot, cmd->record);
-    slot_set_flag6(owner, (s16)cmd->slot, cmd->flag6);
-    if ((s32)cmd->slot <= 7)
+    slot_set_flag6(owner, cmd->slot, cmd->flag6);
+    if (cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
         entry = WORK_SLOT_ACTOR((s32)cmd->slot);
@@ -620,7 +620,7 @@ u32 cmd_slot_set_cmd_state(struct BattleScript *owner, struct BattleThread *thre
     else
         entry = WORK_SLOT_ACTOR((s32)cmd->slot);
     sprite_set_action(entry, cmd->action, 0, 0);
-    slot_set_flag6(owner, *(s16 *)&cmd->slot, cmd->flag6);
+    slot_set_flag6(owner, *&cmd->slot, cmd->flag6);
     if ((s32)cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
@@ -643,7 +643,7 @@ u32 cmd_slot_reload_flagged(struct BattleScript *owner, void *unused, struct Slo
         entry = WORK_SLOT_ACTOR((s32)cmd->slot);
     sprite_set_action(entry, cmd->action, 0, 0);
     slot_reload_record(owner, *(s16 *)&cmd->slot, cmd->record);
-    slot_set_flag6(owner, *(s16 *)&cmd->slot, cmd->flag6);
+    slot_set_flag6(owner, *&cmd->slot, cmd->flag6);
     if ((s32)cmd->slot <= 7)
         entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
@@ -1222,7 +1222,7 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
 
     gWorld->active = gWorld->slots[thread->slot];
     slot = gWorld->active;
-    if ((cmd[2] & 4) == 0 && slot->body.state != 0)
+    if ((cmd[2] & 4) == 0 && slot->body.state != NULL)
     {
         thread->thread.pc = thread->thread.cmdStart;
         return 0;
@@ -1309,7 +1309,7 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
 
     args = cmd;
     slot = gWorld->active = gWorld->slots[*args++];
-    if ((args[2] & 4) == 0 && slot->body.state != 0)
+    if ((args[2] & 4) == 0 && slot->body.state != NULL)
     {
         thread->pc = thread->cmdStart;
         return 0;

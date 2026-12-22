@@ -839,7 +839,7 @@ void pair_b_hop_off_a_56(struct Room *obj)
     subA = *slotA;
     subA->action = 0x56;
     subB->action = 0x56;
-    obj->unk209_7 = 0;
+    obj->frontBro = 0;
     obj->inAction = 1;
     set_slot_value(0x2B, -1);
 }
@@ -1096,7 +1096,7 @@ void pair_b_state_step(struct Room *obj)
             (*slotB2)->zOffset = obj->subA->zOffset + 0x1700;
             obj->inAction = 0;
             (*slotB2)->hasShadow = 0;
-            obj->unk209_7 = 2;
+            obj->frontBro = 2;
             part = *slotB2;
             subA = obj->subA;
             subA->action = 0x55;

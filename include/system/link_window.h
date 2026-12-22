@@ -24,7 +24,7 @@ struct MovingSprite *init_vt_08cdd758(struct MovingSprite *obj, u8 kind, const u
 /* Moves a spline path on by its speed and writes the current position; returns 1 while the path runs on. */
 u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y);
 void vec4_normalize(s32 *v);
-void rotate_vec(s32 *v, u32 angle, s32 *outX, s32 *outY, s32 *outZ);
+void rotate_vec(s32 *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ);
 void vec3_normalize_0801B540(s32 *vec);
 void store_record(u32 *rec, u32 dx, u32 dy, u32 dz, u32 skipX, u32 skipY, u32 skipZ, u16 scaleX, u16 scaleY,
                   u16 scaleZ);
@@ -45,7 +45,7 @@ void obj_set_bytes_26_27(struct ScreenTimer *timer, u8 value);
 void timer_set_time(struct ScreenTimer *timer, s8 minutes, s8 seconds, s8 frames);
 void anim_set_gfx(struct ScreenTimer *timer, u16 firstTile, u8 palette);
 void anim_task_free(struct ScreenTimer *timer, u32 prio);
-struct ScreenTimer *anim_task_create(struct ScreenTimer *timer, u32 prio, const u8 *tag);
+struct ScreenTimer *anim_task_create(struct ScreenTimer *timer, u8 prio, const u8 *tag);
 void anim_global_free(void);
 void anim_global_create(u32 prio);
 struct AnimGfx *anim_load_gfx(struct AnimGfx *obj, u16 vramOfs, u16 b, u8 c);

@@ -176,7 +176,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     o->unk208_7 = 0;
     o->firstLoad = 1;
     o->changingPlaces = 0;
-    o->unk209_7 = 1;
+    o->frontBro = 1;
     o->fastMoves = 0;
     o->unk20A_2 = 0;
     o->flying = 0;
@@ -204,14 +204,14 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     o->unkF8_3 = a6;
     o->timer1FA = 0xFF00;
     o->map = NULL;
-    o->gradient = 0;
-    o->oamTask = 0;
-    o->entryTask = 0;
-    o->fader = 0;
+    o->gradient = NULL;
+    o->oamTask = NULL;
+    o->entryTask = NULL;
+    o->fader = NULL;
     o->seqTimer = 0xFFFF;
     o->seqIndex = 0;
     o->battle.menu = -2;
-    o->wipe = 0;
+    o->wipe = NULL;
     init_obj_slots(obj);
 
     sys = &gSys;
@@ -296,6 +296,17 @@ static inline s32 unit_distance(struct FieldObj *a, struct FieldObj *b)
 
     return SQRT(dx * dx + dy * dy);
 }
+
+/* A bro who walks with the other one is not touched */
+#define SET_TOUCHABLE_IF_APART(room, bro)                            \
+    {                                                                \
+        struct FieldObj *bro_ = (bro);                               \
+        u32 apart = (((u32)ROOM_BYTE(room, 0x208) << 27) >> 31) ^ 1; \
+                                                                     \
+        bro_->touchable = apart;                                     \
+        apart &= 1;                                                  \
+        bro_->stoppedByBros = apart;                                 \
+    }
 
 /* One step of the scene object's state machine: states 0-13 build the scene over several frames and
  * state 15 updates the running scene (state 14 first sets up the entry move). */
@@ -404,8 +415,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             obj->subA->posZ = bro->z << 8;
             obj->subA->zOffset = bro->zOffset << 8;
             obj->subA->solidToBros = 0;
-            obj->subA->stoppedByBros = ((struct FieldObjFlagWord *)obj->subA)->touchable =
-                (((u32)ROOM_BYTE(obj, 0x208) << 27) >> 31) ^ 1;
+            SET_TOUCHABLE_IF_APART(obj, obj->subA);
             partner = &saved->bros[obj->leader ^ 1];
             if (partner->room == obj->room)
             {
@@ -415,8 +425,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->subB->posZ = partner->z << 8;
                 obj->subB->zOffset = partner->zOffset << 8;
                 obj->subB->solidToBros = 0;
-                obj->subB->stoppedByBros = ((struct FieldObjFlagWord *)obj->subB)->touchable =
-                    (((u32)ROOM_BYTE(obj, 0x208) << 27) >> 31) ^ 1;
+                SET_TOUCHABLE_IF_APART(obj, obj->subB);
                 obj->leftBro = 0x1F;
             }
             else
@@ -699,7 +708,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 if (animA.actionSet == 10)
                 {
                     obj_set_id(obj->subA, 0x1045);
-                    obj->unk209_7 = 2;
+                    obj->frontBro = 2;
                     obj->orderSwitched = 0;
                     obj->subB->posX = obj->subA->posX;
                     obj->subB->posY = obj->subA->posY;
@@ -724,7 +733,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj_set_id(obj->subB, 0x1038);
                 obj_set_id(obj->subA, 0x1050);
                 obj->subA->posZ = obj->subA->zOffset = obj->subB->posZ = obj->subB->zOffset = 0;
-                obj->unk209_7 = 2;
+                obj->frontBro = 2;
                 break;
             }
             if (obj->newRoom)
@@ -849,13 +858,13 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->slots[0].switchButton = !ROOM_LUIGI_LEADS(obj) ? 0x100 : 0x200;
         dma_tile_frame(obj, obj->subA);
         if (obj->subA->u.bro.slot->prevBlocked)
-            dma_copy_or_queue((u8 *)obj->gfx->tiles[4]->dst + 0x1100,
+            dma_copy_or_queue(obj->gfx->tiles[4]->dst + 0x1100,
                               (void *)(obj->subA->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
         obj->slots[1].button = !ROOM_LUIGI_LEADS(obj) ? 2 : 1;
         obj->slots[1].switchButton = !ROOM_LUIGI_LEADS(obj) ? 0x200 : 0x100;
         dma_tile_frame(obj, obj->subB);
         if (obj->subB->u.bro.slot->prevBlocked)
-            dma_copy_or_queue((u8 *)obj->gfx->tiles[4]->dst + 0x1100,
+            dma_copy_or_queue(obj->gfx->tiles[4]->dst + 0x1100,
                               (void *)(obj->subB->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
         obj->task.state = 15;
         if (obj->phase != ROOM_BROS_JOIN)

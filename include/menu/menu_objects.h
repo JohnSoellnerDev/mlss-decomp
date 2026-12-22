@@ -19,9 +19,9 @@ struct Task *menu_obj_insert_sprite_class(struct Task *obj, u8 kind, const u8 *t
 struct PaletteFader *menu_obj_init(struct PaletteFader *obj, u8 kind, const u8 *tag, u8 entryCount);
 u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 u32 menu_entry_refresh(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette);
-void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows,
+void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u16 frames, u32 bgRows, u32 objRows,
                         u16 *extraSrc, u16 *extraDst);
-u16 find_entry_code(u32 unused, u32 key);
+u16 find_entry_code(u32 unused, u16 key);
 void menu_table_update(struct PaletteFader *obj);
 void obj_draw_tile_rows(struct PaletteFader *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour, u8 fill);
 void display_run_update(struct PaletteFader *obj, u32 fade);

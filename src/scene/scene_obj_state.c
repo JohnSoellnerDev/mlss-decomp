@@ -203,7 +203,7 @@ void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5,
     }
     obj->unkF4 = p5;
     obj->unkF6 = p6;
-    display_start_fade(obj->fader, loadBlocks, p3, (u16)p2, p5, p6, (p5 & 1) ? gBg3GradientColors : NULL,
+    display_start_fade(obj->fader, loadBlocks, p3, p2, p5, p6, (p5 & 1) ? gBg3GradientColors : NULL,
                        (p5 & 1) ? gBg3GradientLines : NULL);
 }
 

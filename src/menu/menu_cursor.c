@@ -624,7 +624,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
             obj->reelStat = 0xFF;
             if (!room->together)
             {
-                if ((s8)room->leader == obj->target &&
+                if (room->leader == obj->target &&
                     text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
                                   obj->reelStat) == 1)
                     result = 1;
@@ -902,7 +902,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 tables[0] = obj->gear;
                 tables[1] = obj->gearC;
                 tables[2] = obj->gear8;
-                if (!room->together && (s8)room->leader != obj->gearBro)
+                if (!room->together && room->leader != obj->gearBro)
                 {
                     set_slot_value(0x50, -1);
                 }

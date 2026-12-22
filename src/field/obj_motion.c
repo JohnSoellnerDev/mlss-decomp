@@ -421,7 +421,7 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 
     if (mode == 0)
     {
-        obj->entrySprite = find_entry_code((u32)obj->spriteTable, (u16)SPRITE_ID(obj->sprite));
+        obj->entrySprite = find_entry_code((u32)obj->spriteTable, SPRITE_ID(obj->sprite));
         obj->entryAllocated = 0;
     }
     {
@@ -1054,9 +1054,11 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
     {
         return;
     }
-    if (!(obj->stoppedByBros | ((struct FieldObjFlagWord *)obj)->stoppedByObjs))
     {
-        return;
+        u32 byBros = obj->stoppedByBros;
+
+        if (!(byBros | obj->stoppedByObjs))
+            return;
     }
     objLeft = obj->posX - (obj->boxWidth >> 1);
     objPosY = obj->posY;

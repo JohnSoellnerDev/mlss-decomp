@@ -2231,14 +2231,12 @@ u16 *draw_list_rows(struct SaveScreen *obj, u16 *oam)
         }
         if (((obj->slotsUsed >> i) & 1) == 0)
         {
-            oam =
-                draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x20), 2, 3, 0, 0);
+            oam = draw_sprite(oam, (i * 0x20 + 0x18), y, 0, shape, 2, (tile + 0x20), 2, 3, 0, 0);
         }
         else
         {
-            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x20), rowY, 0, 1, 0, (u16)(0x92 + i * 2), 2, 3, 0, 0);
-            oam =
-                draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x38), 2, 3, 0, 0);
+            oam = draw_sprite(oam, (i * 0x20 + 0x20), rowY, 0, 1, 0, (u16)(0x92 + i * 2), 2, 3, 0, 0);
+            oam = draw_sprite(oam, (i * 0x20 + 0x18), y, 0, shape, 2, (u16)(tile + 0x38), 2, 3, 0, 0);
         }
     }
     return oam;
@@ -4058,7 +4056,7 @@ void status_view_redraw(struct SaveMenu *view)
                     u8 *cp = view->areaPrinter.text;
                     if (cp[0] == 0xFF && cp[1] == 0)
                         view->areaPrinter.text = cp + 2;
-                } while ((s16)text_print_char(&view->areaPrinter) != 0);
+                } while (text_print_char(&view->areaPrinter) != 0);
             }
             MEM_COPY(view->areaTiles, view->areaTiles - TEXT_VRAM_BASE(view), 0x8A0);
             view->redrawPart = REDRAW_BOX_AND_NAME;

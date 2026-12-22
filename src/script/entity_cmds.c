@@ -157,7 +157,7 @@ s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *un
         obj_set_sprite_link(obj, *args);
         break;
     case 2:
-        ((struct FieldObjFlagWord *)obj)->stoppedByTiles = *args;
+        FIELD_OBJ_SET(obj, stoppedByTiles, *args)
         break;
     case 3: /* 0: index 0xE, 1/2: step the index with that value - 1 */
         switch (*args)
@@ -187,12 +187,12 @@ s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *un
         }
         else
         {
-            ((struct FieldObjFlagWord *)obj)->solidToBros = *args ? (record[0x10] >> 5) & 1 : 0;
-            ((struct FieldObjFlagWord *)obj)->stoppedByBros = *args ? (record[0x10] >> 6) & 1 : 0;
-            ((struct FieldObjFlagWord *)obj)->touchable = *args ? (record[0x10] >> 7) & 1 : 0;
+            FIELD_OBJ_SET(obj, solidToBros, *args ? (record[0x10] >> 5) & 1 : 0)
+            FIELD_OBJ_SET(obj, stoppedByBros, *args ? (record[0x10] >> 6) & 1 : 0)
+            FIELD_OBJ_SET(obj, touchable, *args ? (record[0x10] >> 7) & 1 : 0)
         }
-        ((struct FieldObjFlagWord *)obj)->stoppedByObjs = *args ? record[0x11] & 1 : 0;
-        ((struct FieldObjFlagWord *)obj)->solidToObjs = *args ? (record[0x11] >> 1) & 1 : 0;
+        FIELD_OBJ_SET(obj, stoppedByObjs, *args ? record[0x11] & 1 : 0)
+        FIELD_OBJ_SET(obj, solidToObjs, *args ? (record[0x11] >> 1) & 1 : 0)
         break;
     }
     case 5: /* set the same flags to the value */
@@ -206,19 +206,19 @@ s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *un
         obj->solidToObjs = *args;
         break;
     case 6:
-        ((struct FieldObjFlagWord *)obj)->interacts = *args;
+        FIELD_OBJ_SET(obj, interacts, *args)
         break;
     case 7:
-        ((struct FieldObjFlagWord *)obj)->followsFloor = *args;
+        FIELD_OBJ_SET(obj, followsFloor, *args)
         break;
     case 8:
-        ((struct FieldObjFlagWord *)obj)->airborne = *args;
+        FIELD_OBJ_SET(obj, airborne, *args)
         break;
     case 9:
-        ((struct FieldObjFlagWord *)obj)->hasShadow = *args;
+        FIELD_OBJ_SET(obj, hasShadow, *args)
         break;
     case 10:
-        ((struct FieldObjFlagWord *)obj)->activeOffscreen = *args;
+        FIELD_OBJ_SET(obj, activeOffscreen, *args)
         break;
     case 11:
         obj_set_active(obj, *args);
@@ -232,19 +232,19 @@ s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *un
     }
     break;
     case 13:
-        ((struct FieldObjFlagWord *)obj)->climbsInAir = *args;
+        FIELD_OBJ_SET(obj, climbsInAir, *args)
         break;
     case 14:
-        ((struct FieldObjFlagWord *)obj)->savedSolidToBros = *args;
+        FIELD_OBJ_SET(obj, savedSolidToBros, *args)
         break;
     case 15:
-        ((struct FieldObjFlagWord *)obj)->unk20C_4 = *args;
+        FIELD_OBJ_SET(obj, unk20C_4, *args)
         break;
     case 16:
-        ((struct FieldObjFlagWord *)obj)->blockedByOpenTop = *args;
+        FIELD_OBJ_SET(obj, blockedByOpenTop, *args)
         break;
     case 17:
-        ((struct FieldObjFlagWord *)obj)->alwaysOnScreen = *args;
+        FIELD_OBJ_SET(obj, alwaysOnScreen, *args)
         break;
     case 18: /* jumping on the enemy hurts */
         if (*args != 0)
@@ -302,11 +302,11 @@ s8 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void 
         }
         if ((operand >> 4) & 1)
         {
-            ((struct FieldObjFlagWord *)obj)->solidToBros = args[0];
+            FIELD_OBJ_SET(obj, solidToBros, args[0])
         }
         if ((operand >> 3) & 1)
         {
-            ((struct FieldObjFlagWord *)obj)->stoppedByBros = args[0];
+            FIELD_OBJ_SET(obj, stoppedByBros, args[0])
         }
         if ((operand >> 2) & 1)
         {
@@ -314,11 +314,11 @@ s8 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void 
         }
         if ((operand >> 1) & 1)
         {
-            ((struct FieldObjFlagWord *)obj)->stoppedByObjs = args[0];
+            FIELD_OBJ_SET(obj, stoppedByObjs, args[0])
         }
         if (operand & 1)
         {
-            ((struct FieldObjFlagWord *)obj)->solidToObjs = args[0];
+            FIELD_OBJ_SET(obj, solidToObjs, args[0])
         }
         break;
     case 3:
@@ -395,15 +395,14 @@ s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
         obj_set_sprite_link(ent, *args);
         break;
     case 1:
-        ((struct FieldObjFlagWord *)ent)->activeOffscreen = *args;
+        FIELD_OBJ_SET(ent, activeOffscreen, *args)
         break;
     case 2:
-        ((struct FieldObjFlagWord *)ent)->unk20C_4 = *args;
+        FIELD_OBJ_SET(ent, unk20C_4, *args)
         break;
     case 3:
     {
-        u16 record_set = SCRIPT_ROOM(owner)->recordSet;
-        u8 *records = (u8 *)*(u32 *)((u8 *)gRecordPtrTable + (record_set << 2));
+        u8 *records = *(gRecordPtrTable + SCRIPT_ROOM(owner)->recordSet);
         u8 *rec;
 
         /* the block's bytes 6-7 hold how far back its record table starts */
@@ -418,12 +417,12 @@ s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
         }
         else
         {
-            ((struct FieldObjFlagWord *)ent)->solidToBros = *args ? (rec[0x10] >> 5) & 1 : 0;
-            ((struct FieldObjFlagWord *)ent)->stoppedByBros = *args ? (rec[0x10] >> 6) & 1 : 0;
-            ((struct FieldObjFlagWord *)ent)->touchable = *args ? (rec[0x10] >> 7) & 1 : 0;
+            FIELD_OBJ_SET(ent, solidToBros, *args ? (rec[0x10] >> 5) & 1 : 0)
+            FIELD_OBJ_SET(ent, stoppedByBros, *args ? (rec[0x10] >> 6) & 1 : 0)
+            FIELD_OBJ_SET(ent, touchable, *args ? (rec[0x10] >> 7) & 1 : 0)
         }
-        ((struct FieldObjFlagWord *)ent)->stoppedByObjs = *args ? rec[0x11] & 1 : 0;
-        ((struct FieldObjFlagWord *)ent)->solidToObjs = *args ? (rec[0x11] >> 1) & 1 : 0;
+        FIELD_OBJ_SET(ent, stoppedByObjs, *args ? rec[0x11] & 1 : 0)
+        FIELD_OBJ_SET(ent, solidToObjs, *args ? (rec[0x11] >> 1) & 1 : 0)
         break;
     }
     case 4:
@@ -803,7 +802,7 @@ s8 cmd_move_toward(struct ScriptTask *owner, struct FieldObj *ent, struct Script
         else
             args->speed = args->speed << 8;
         if (args->speed != 0)
-            set_half_23e(ent, (s16)args->speed);
+            set_half_23e(ent, args->speed);
     }
     started = cell_motion_obj_move_toward_target(ent, (((s32)args->flags >> 2) & 3) + MOTION_BY_SPEED,
                                                  ((s32)args->flags >> 1) & 1, x, y, z, skip_x << 8,
@@ -883,7 +882,7 @@ s8 cmd_move_slot(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptTh
         else
             args->speed = args->speed << 8;
         if (args->speed != 0)
-            set_half_23e(ent, *(s16 *)&args->slot);
+            set_half_23e(ent, *&args->slot);
     }
     started = cell_motion_obj_move_toward_target(
         ent, (((s32)args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, skip_x << 8, skip_y << 8,

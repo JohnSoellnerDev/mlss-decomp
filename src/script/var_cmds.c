@@ -1860,7 +1860,7 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
         return (s8)cmd_read_store(owner->ctx, thread, args, gEffectState->vars);
     case 54:
         return (s8)binary_op_and_set_var(owner->ctx, thread, (struct BinaryOpArgs *)args, gEffectState->vars,
-                                         gSaveData->roomFlags, 0);
+                                         gSaveData->roomFlags, NULL);
     case 55:
         return (s8)set_shadow_bits(owner->ctx, thread, args);
     case 57:

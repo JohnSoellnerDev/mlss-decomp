@@ -22,7 +22,7 @@ void scroll_clamp(struct MapWindow *window);
 void window_free(struct MapWindow *window, u32 kind);
 void window_sub_block_remove(struct Task *block, u32 kind);
 void *window_sub_block_init(void *obj, u8 kind, const u8 *tag);
-void window_place(struct WindowAnim *window, u16 *map, s32 x, s32 y, s32 w, s32 h, s32 vram);
+void window_place(struct WindowAnim *window, u16 *map, u8 x, u8 y, s32 w, s32 h, s32 vram);
 void window_anim_step(struct WindowAnim *win);
 struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *tag, u32 mode);
 void textbox_task_step(struct OptionsMenu *menu);

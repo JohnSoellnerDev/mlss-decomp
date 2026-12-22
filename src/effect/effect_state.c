@@ -274,8 +274,7 @@ s8 claim_effect_slot(struct ScriptTask *owner, void *unused, u32 *args)
     {
         args[5] = gClaimKindTable[args[1]];
     }
-    slot = claim_table_slot(gEffectSlotTable, (u8)args[0], (u8)args[1], (u8)args[2], (s16)args[3],
-                            (s16)args[4], (u8)args[5]);
+    slot = claim_table_slot(gEffectSlotTable, args[0], args[1], args[2], (s16)args[3], (s16)args[4], args[5]);
     /* 0x3F: no free slot */
     if (slot != 0x3F)
     {

@@ -189,42 +189,6 @@ struct FieldObjAi
     s32 pivotVec[3]; /* 0x1EC: from the pivot to the start of a swinging move */
 };
 
-/* The flag bits of FieldObj from active to fixedPriority again, for code that treats it as one word (object_defs) */
-struct FieldObjFlagWord
-{
-    u8 filler0[0x20C];
-    u32 active : 1;
-    u32 contactKind : 3;
-    u32 unk20C_4 : 1;
-    u32 solidToBros : 1;
-    u32 stoppedByBros : 1;
-    u32 touchable : 1;
-    u32 stoppedByObjs : 1;
-    u32 solidToObjs : 1;
-    u32 allowsActions : 1;
-    u32 stoppedByTiles : 1;
-    u32 autoPriority : 1;
-    u32 airborne : 1;
-    u32 followsFloor : 1;
-    u32 shadowKind : 3;
-    u32 activeOffscreen : 1;
-    u32 type : 3;
-    u32 ownEntry : 1;
-    u32 standable : 1;
-    u32 interacts : 1;
-    u32 visible : 1;
-    u32 hasShadow : 1;
-    u32 unk20F_3 : 5;
-    u32 climbsInAir : 1;
-    u32 passesHardFloor : 1;
-    u32 passesLedges : 1;
-    u32 blockedByOpenTop : 1;
-    u32 savedSolidToBros : 1;
-    u32 unk210_5 : 3;
-    u32 alwaysOnScreen : 1;
-    u32 unk211_1 : 23;
-};
-
 /* State of a sprite, kept while the sprite is gone. */
 struct SpriteSave
 {
@@ -665,6 +629,13 @@ struct FieldObj
 
 /* A byte that several flags are in */
 #define FIELD_OBJ_BYTE(obj, offset) (((u8 *)(obj))[offset])
+
+/* Sets a flag or another bit field to a value that is a whole word */
+#define FIELD_OBJ_SET(obj, field, value) \
+    {                                    \
+        u32 value_ = (value);            \
+        (obj)->field = value_;           \
+    }
 
 /* The halfword with FieldObj.objContact, for code that takes the field as a word */
 struct FieldObjContacts

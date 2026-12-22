@@ -749,12 +749,12 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
         break;
     case 3:
         if (board->flags & SLOT_BOARD_SCORE_SHOWN)
-            obj_set_table_fields(board->cheer, (void *)gCounterScriptStage3);
+            obj_set_table_fields(board->cheer, gCounterScriptStage3);
         board->score += 8;
         break;
     case 4:
         if (board->flags & SLOT_BOARD_SCORE_SHOWN)
-            obj_set_table_fields(board->cheer, (void *)gCounterScriptStage4);
+            obj_set_table_fields(board->cheer, gCounterScriptStage4);
         board->score += 16;
         break;
     }

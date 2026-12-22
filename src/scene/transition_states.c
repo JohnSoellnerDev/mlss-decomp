@@ -462,7 +462,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
 
     case 5:
         obj_setup_tiles(&game->tileBufs[2], gSceneStateTable_083CCAC0[game->level].mapBack, 0x60, 0x20, 0, 0,
-                        0x0600E000, 0);
+                        0x0600E000, NULL);
         dma3_copy_tilemap(&game->tileBufs[2]);
         REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
@@ -1843,7 +1843,7 @@ void obj_add_value(struct DigitCounter *counter, s16 value)
 /* The counter's value. */
 s16 obj_get_value(struct DigitCounter *counter)
 {
-    return (s16)counter->value;
+    return counter->value;
 }
 
 /* Sets the counter's value (0 when negative) and redraws it. */
