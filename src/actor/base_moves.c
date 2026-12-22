@@ -1,5 +1,4 @@
-/* Base-move actors: approach and move-to-owner flights, drop to base, hover and linked waits,
- * with their sprite actions. */
+/* Attacks of the Blooper, the Cheep Cheep and Puffer-Cheep, the Piranha Plants and the Gritty Goomba. */
 
 #include "global.h"
 #include "struct/actor.h"
@@ -17,25 +16,23 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_inline.h"
 
-/* gParamTable is indexed by Actor.work.vars[0] (the variant, 0 or 1). */
-struct ParamEntry
+/* The numbers of the leap: [0] Cheep Cheep, [1] Puffer-Cheep */
+struct CheepLeapParams
 {
-    s32 dx;       /* move target: pixels from the owner part's target (obj_begin_table_move) */
+    s32 dx; /* where it swims to, in pixels from the hero */
     s32 dy;
     s32 dh;
-    s32 speed;    /* motionSpeed of that move */
-    s32 moveWait;    /* timer after the move (obj_tick_action4_timer) */
-    s32 jumpHeight;    /* jump height in pixels above the owner part's target (obj_begin_table_jump) */
-    s32 jumpSpeed;    /* motionSpeed of the jump */
-    s32 jumpWait;    /* timer after the jump (obj_tick_wait_table_timer) */
-    s32 duration; /* frames between the effects obj_tick_counter_place spawns (vars[2]) */
+    s32 speed;
+    s32 windUp; /* frames below the hero */
+    s32 jumpHeight; /* in pixels above the hero's feet */
+    s32 jumpSpeed;
+    s32 topWait; /* frames at the top */
+    s32 trailWait; /* frames between two pictures of its trail */
 };
-extern struct ParamEntry gParamTable[];
+extern struct CheepLeapParams gCheepLeapParams[];
 
-// Once the current pose is done: plays sound 0xD9 and sends obj (speed 0x380) to the point two thirds of the
-// way from its owner's part target to the stored params point, 0x30 pixels above that point's height, with
-// action 4, spawns effect 0x1071 at its base and moves on to obj_begin_hover_at_base.
-void obj_pose_active_aim_at_owner_part(struct Actor *obj)
+/* Up and a third of the way to the hero. */
+void blooper_dive_stroke_1(struct Actor *obj)
 {
     struct Actor *target;
 
@@ -49,19 +46,15 @@ void obj_pose_active_aim_at_owner_part(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(0x1071, BASE_PX(obj), obj);
-        obj->state = obj_begin_hover_at_base;
+        obj->state = blooper_dive_sink_1;
     }
 }
 
-/* Once the current animation has ended: restarts sound 0xD9 and flies (speed 0x380, action 4) to a
- * point a third of the way from the owner's part to obj's home point (place.x, place.y, saved in
- * pixels by obj_store_base_as_params), 0x30 above the home height. Spawns effect 0x1071 at the
- * base point and goes on to obj_begin_idle_at_base. */
-void obj_begin_approach(struct Actor *obj)
+/* Two thirds of the way. */
+void blooper_dive_stroke_2(struct Actor *obj)
 {
     struct Actor *target;
 
-    /* animation over */
     if (obj->sprite->flags.bits.animDone)
     {
         sound_stop_song(0xD9);
@@ -73,36 +66,31 @@ void obj_begin_approach(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(0x1071, BASE_PX(obj), obj);
-        obj->state = obj_begin_idle_at_base;
+        obj->state = blooper_dive_sink_2;
     }
 }
 
-// The lead object (index 0) goes back to its base point at 0x3000 below it, at speed 0x280, and
-// idles there (action 5) until the owner releases it; the other objects do nothing.
-void obj_begin_idle_at_base(struct Actor *obj)
+/* From here on it can touch a hero who jumps. */
+void blooper_dive_sink_2(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - 0x3000, 0x280);
         sprite_set_action(obj, 5, 0, 0);
         obj_list_push_default(obj);
-        obj->handlers[0] = obj_unlink_reset;
+        obj->handlers[0] = blooper_dive_touch;
         obj->touchFlags.bits.skipHurt = 1;
         obj->timer = 0;
         obj->work.place.moved = 0;
-        obj->state = obj_count_timer_then_move;
+        obj->state = blooper_dive_wind_up_3;
     }
 }
 
-/* Once the current animation has ended: restarts sound 0xD9 and flies (speed 0x380, action 4) to the
- * owner's part, 0x30 pixels above obj's home height, or 0x48 if obj_count_timer_then_move saw the
- * owner off the ground (place.moved). Spawns effect 0x1071 at the base point and goes on to
- * obj_begin_drop_to_base. */
-void obj_begin_move_to_owner(struct Actor *obj)
+/* Above the hero, higher when it has seen the hero jump. */
+void blooper_dive_stroke_3(struct Actor *obj)
 {
     struct Actor *target;
 
-    /* animation over */
     if (obj->sprite->flags.bits.animDone)
     {
         sound_stop_song(0xD9);
@@ -122,14 +110,11 @@ void obj_begin_move_to_owner(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(0x1071, BASE_PX(obj), obj);
-        obj->state = obj_begin_drop_to_base;
+        obj->state = blooper_dive_drop;
     }
 }
 
-/* State after obj_begin_move_to_owner, for the first object (index 0). It restarts sound 0xD9 and
- * drops to the base point: speed 0x280, action 5, to 0x50 pixels below its base height (0x60 when
- * timer is set). Then it goes on to obj_begin_move_to_params. */
-void obj_begin_drop_to_base(struct Actor *obj)
+void blooper_dive_drop(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -143,47 +128,40 @@ void obj_begin_drop_to_base(struct Actor *obj)
             obj->targetZ = obj->baseZ - 0x6000;
         START_MOVE(obj, 0x280);
         sprite_set_action(obj, 5, 0, 0);
-        obj->state = obj_begin_move_to_params;
+        obj->state = blooper_dive_return;
     }
 }
 
-void obj_begin_move_to_params(struct Actor *obj)
+void blooper_dive_return(struct Actor *obj)
 {
-    /* When index is 0, takes the move target from params 9C/A0/A4 (in whole units, stored 8.8), sets the
-       move flag and speed 0x300, starts the motion, plays sprite action 6 and waits in obj_wait_action7. */
-
     if (obj->motionLeft == 0)
     {
         MOVE_TO(obj, obj->work.place.x << 8, obj->work.place.y << 8, obj->work.place.z << 8, 0x300);
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->oam.bits.flipX = 0;
-        obj->state = obj_wait_action7;
+        obj->state = blooper_dive_land;
     }
 }
 
-/* Unlinks obj from its partner, makes it the first object of its group (index 0), and moves it on to
- * obj_begin_move_to_params. Used as a contact handler. */
-s32 obj_unlink_reset(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 blooper_dive_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, kind);
     obj->motionLeft = 0;
-    obj->state = obj_begin_move_to_params;
+    obj->state = blooper_dive_return;
     return 0;
 }
 
-/* Once the object is index 0 of its group, plays sprite action 7 and moves on to obj_action0_to_idle. */
-void obj_wait_action7(struct Actor *obj)
+void blooper_dive_land(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 7, 0, 0);
-        obj->state = obj_action0_to_idle;
+        obj->state = blooper_dive_end;
     }
 }
 
-/* Counts the object's timer up (it stops at 0x3FFF). While the owner's base height is above 0, place.moved is
- * set. An index-0 object then takes action 3, its pose gets mode 0x10 and it moves to its owner. */
-void obj_count_timer_then_move(struct Actor *obj)
+/* Notes in place.moved whether the hero has jumped, and in timer how long it took. */
+void blooper_dive_wind_up_3(struct Actor *obj)
 {
     if ((u16)obj->timer <= 0x3FFF && obj->target->baseZ > 0)
     {
@@ -194,36 +172,32 @@ void obj_count_timer_then_move(struct Actor *obj)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        obj->state = obj_begin_move_to_owner;
+        obj->state = blooper_dive_stroke_3;
     }
 }
 
-/* For object 0 only: moves it to 0x30 pixels above its base point (8.8 fixed point), makes the target
- * absolute and a slow speed (0x280), starts the motion and plays action 5. The state then goes on to
- * obj_action3_begin. */
-void obj_begin_hover_at_base(struct Actor *obj)
+void blooper_dive_sink_1(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - 0x3000, 0x280);
         sprite_set_action(obj, 5, 0, 0);
-        obj->state = obj_action3_begin;
+        obj->state = blooper_dive_wind_up_2;
     }
 }
 
-/* Copies the object's base position into its arc params (in whole pixels, base / 0x100), then
- * switches the object to base_moves_obj_wait_ready_action2. Returns 1. */
-s32 obj_store_base_as_params(struct Actor *obj)
+/* The Blooper's attack: swims to the hero in three strokes, sinking after each, and drops on it. Its place on
+ * the field is kept in work.place. */
+s32 blooper_dive(struct Actor *obj)
 {
     obj->work.place.x = obj->baseX / 0x100;
     obj->work.place.y = obj->baseY / 0x100;
     obj->work.place.z = obj->baseZ / 0x100;
-    obj->state = base_moves_obj_wait_ready_action2;
+    obj->state = blooper_dive_start;
     return 1;
 }
 
-/* While the object's animation has ended, plays sprite action 0 and moves it to enemy_go_home_when_there. */
-void obj_action0_to_idle(struct Actor *obj)
+void blooper_dive_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -232,45 +206,37 @@ void obj_action0_to_idle(struct Actor *obj)
     }
 }
 
-/* For the first object in its group (index 0), starts sprite action 3 and moves the object to the
-   approach state (obj_begin_approach); the pose is flagged with mode 0x10. */
-void obj_action3_begin(struct Actor *obj)
+void blooper_dive_wind_up_2(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        obj->state = obj_begin_approach;
+        obj->state = blooper_dive_stroke_2;
     }
 }
 
-/* Waits until the world is free (is_state_busy() is 0), then starts the ready action (2) on the
- * object and moves its state on to obj_action3_wait_pose, which waits for the pose to be ready. */
-void base_moves_obj_wait_ready_action2(struct Actor *obj)
+void blooper_dive_start(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_action3_wait_pose;
+        obj->state = blooper_dive_wind_up_1;
     }
 }
 
-/* Waits until the object's animation has ended; then plays action 3, sets the pose's mode to 0x10 and moves
- * the object to obj_pose_active_aim_at_owner_part. */
-void obj_action3_wait_pose(struct Actor *obj)
+void blooper_dive_wind_up_1(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        obj->state = obj_pose_active_aim_at_owner_part;
+        obj->state = blooper_dive_stroke_1;
     }
 }
 
-/* Counts pick.frame up to pick.duration (the frames between placements). Each time it gets there, it starts
-   again from 0 and spawns a placement effect at the unit's base: 0x125C for variant 0, 0x1274
-   for the other variant (pick.variant). */
-void obj_tick_counter_place(struct Actor *obj)
+/* Every pick.duration frames, where it swims. */
+void cheep_spawn_trail(struct Actor *obj)
 {
     if (++obj->work.pick.frame >= obj->work.pick.duration)
     {
@@ -286,10 +252,7 @@ void obj_tick_counter_place(struct Actor *obj)
     }
 }
 
-/* State: once no other state is busy, plays action 2, spawns the variant's effect (0x1254 for
- * variant 0, else 0x126C) at obj's base point in pixels, plays sound 0x88 (play_sound queues
- * the song) and goes on to obj_begin_table_move. */
-void base_moves_obj_wait_ready_place_sprite(struct Actor *obj)
+void cheep_leap_dive(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
@@ -304,27 +267,24 @@ void base_moves_obj_wait_ready_place_sprite(struct Actor *obj)
             effect_spawn_at(0x126C, BASE_PX(obj), obj);
             play_sound(0x88, -1);
         }
-        obj->state = obj_begin_table_move;
+        obj->state = cheep_leap_swim;
     }
 }
 
-/* State: once the pose's animation ends, moves to the owner part's target plus the variant's
- * gParamTable offset at its speed, plays action 3, restarts the effect counter (one effect every
- * `duration` frames, see obj_tick_counter_place), starts sound 0xD8 (variant 0) or 0xD9 and waits
- * for the move in obj_tick_action4_timer. */
-void obj_begin_table_move(struct Actor *obj)
+void cheep_leap_swim(struct Actor *obj)
 {
     s32 variant;
 
     if (obj->sprite->flags.bits.animDone)
     {
         variant = obj->work.pick.variant;
-        MOVE_TO(obj, obj->target->part->homeX + (gParamTable[variant].dx << 8),
-                obj->target->part->homeY + (gParamTable[variant].dy << 8),
-                obj->target->part->homeZ + (gParamTable[variant].dh << 8), gParamTable[variant].speed);
+        MOVE_TO(obj, obj->target->part->homeX + (gCheepLeapParams[variant].dx << 8),
+                obj->target->part->homeY + (gCheepLeapParams[variant].dy << 8),
+                obj->target->part->homeZ + (gCheepLeapParams[variant].dh << 8),
+                gCheepLeapParams[variant].speed);
         sprite_set_action(obj, 3, 0, 0);
         obj->work.pick.frame = 0;
-        obj->work.pick.duration = gParamTable[variant].duration;
+        obj->work.pick.duration = gCheepLeapParams[variant].trailWait;
         if (obj->work.pick.variant == 0)
         {
             play_sound(0xD8, -1);
@@ -333,62 +293,54 @@ void obj_begin_table_move(struct Actor *obj)
         {
             play_sound(0xD9, -1);
         }
-        obj->state = obj_tick_action4_timer;
+        obj->state = cheep_leap_arrive;
     }
 }
 
-/* State (after obj_timer_down_action5): keeps spawning the variant's trail effects
- * (obj_tick_counter_place); once the pose's animation ends, jumps up to the variant's gParamTable
- * jumpHeight (in pixels) above the owner part's target at its jumpSpeed, plays action 6 and waits
- * for the jump in obj_tick_wait_table_timer. */
-void obj_begin_table_jump(struct Actor *obj)
+void cheep_leap_jump(struct Actor *obj)
 {
     s32 variant;
 
-    obj_tick_counter_place(obj);
-    /* animation over */
+    cheep_spawn_trail(obj);
+
     if (obj->sprite->flags.bits.animDone)
     {
         variant = obj->work.pick.variant;
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ + (gParamTable[variant].jumpHeight << 8);
-        obj->flags.bits.absTarget = 1; /* start_motion: targetX/Y/H are a position, not an offset */
-        obj->motionSpeed = gParamTable[variant].jumpSpeed;
+        obj->targetZ = obj->target->part->homeZ + (gCheepLeapParams[variant].jumpHeight << 8);
+        obj->flags.bits.absTarget = 1;
+        obj->motionSpeed = gCheepLeapParams[variant].jumpSpeed;
         obj->motionStart = 0;
         start_motion(obj);
         obj_list_push_default(obj);
         sprite_set_action(obj, 6, 0, 0);
-        obj->state = obj_tick_wait_table_timer;
+        obj->state = cheep_leap_top;
     }
 }
 
-/* Keeps spawning the variant's trail effects (obj_tick_counter_place). Once the object's index is 0, it
- * loads the variant's timer after the jump (gParamTable jumpWait) and moves on to obj_timer_down_idle7. */
-void obj_tick_wait_table_timer(struct Actor *obj)
+void cheep_leap_top(struct Actor *obj)
 {
-    obj_tick_counter_place(obj);
+    cheep_spawn_trail(obj);
     if (obj->motionLeft == 0)
     {
         s32 variant = obj->work.pick.variant;
 
-        obj->timer = gParamTable[variant].jumpWait;
-        obj->state = obj_timer_down_idle7;
+        obj->timer = gCheepLeapParams[variant].topWait;
+        obj->state = cheep_leap_fall_back;
     }
 }
 
-/* Action 4: starts the action-4 pose and loads the timer from the param table. Param 0 and the other
- * variants stop their own song (0xD8 or 0xD9), clear slot 0x88, and hand over to action 5, which counts the timer down. */
-void obj_tick_action4_timer(struct Actor *obj)
+void cheep_leap_arrive(struct Actor *obj)
 {
-    obj_tick_counter_place(obj);
+    cheep_spawn_trail(obj);
     if (obj->motionLeft == 0)
     {
         s32 paramIdx;
 
         sprite_set_action(obj, 4, 0, 0);
         paramIdx = obj->work.pick.variant;
-        obj->timer = gParamTable[paramIdx].moveWait;
+        obj->timer = gCheepLeapParams[paramIdx].windUp;
         if (obj->work.pick.variant == 0)
         {
             sound_stop_song(0xD8);
@@ -399,33 +351,29 @@ void obj_tick_action4_timer(struct Actor *obj)
             sound_stop_song(0xD9);
             play_sound(0x88, -1);
         }
-        obj->state = obj_timer_down_action5;
+        obj->state = cheep_leap_wind_up;
     }
 }
 
-/* Sets the wait mode (pick.variant) to 1 and moves the object on to base_moves_obj_wait_ready_place_sprite.
- * Returns 1. */
-s32 step_wait_mode1_ready(struct Actor *obj)
+/* The Puffer-Cheep does the same with its own numbers. */
+s32 puffer_cheep_leap(struct Actor *obj)
 {
     obj->work.pick.variant = 1;
-    obj->state = base_moves_obj_wait_ready_place_sprite;
+    obj->state = cheep_leap_dive;
     return 1;
 }
 
-/* Puts the object into wait variant 0 (pick.variant = 0) and hands it to
- * base_moves_obj_wait_ready_place_sprite. Returns 1. */
-s32 step_wait_mode0_ready(struct Actor *obj)
+/* The Cheep Cheep's attack: dives, swims to the hero and leaps up from below. */
+s32 cheep_cheep_leap(struct Actor *obj)
 {
     obj->work.pick.variant = 0;
-    obj->state = base_moves_obj_wait_ready_place_sprite;
+    obj->state = cheep_leap_dive;
     return 1;
 }
 
-/* Each frame: runs the placement counter, then counts the timer down. When it reaches zero, starts
-   action 7 and waits for the index to reach zero (enemy_go_home_when_there). */
-void obj_timer_down_idle7(struct Actor *obj)
+void cheep_leap_fall_back(struct Actor *obj)
 {
-    obj_tick_counter_place(obj);
+    cheep_spawn_trail(obj);
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);
@@ -433,24 +381,21 @@ void obj_timer_down_idle7(struct Actor *obj)
     }
 }
 
-/* Once the pose has finished, counts the actor's timer down. When it runs out, starts action 5
-   and moves the actor on to obj_begin_table_jump. */
-void obj_timer_down_action5(struct Actor *obj)
+void cheep_leap_wind_up(struct Actor *obj)
 {
-    obj_tick_counter_place(obj);
+    cheep_spawn_trail(obj);
     if (obj->sprite->flags.bits.animDone)
     {
         if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 5, 0, 0);
-            obj->state = obj_begin_table_jump;
+            obj->state = cheep_leap_jump;
         }
     }
 }
 
-/* Once the actor's animation has ended, it sets slots 0 and 0x88 to -1 and starts sprite action 3 or 7 (by
- * bit 0 of aim.hero) for 4 frames, then waits in obj_timer_action4_or_8. */
-void obj_slot_notify_action(struct Actor *obj)
+/* The action shows who it aims at: 3 to 5 for Mario, 7 to 9 for Luigi. */
+void piranha_plant_spit_inhale(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -474,17 +419,12 @@ void obj_slot_notify_action(struct Actor *obj)
             obj->timer = 4;
             break;
         }
-        obj->state = obj_timer_action4_or_8;
+        obj->state = piranha_plant_spit_aim;
     }
 }
 
-/* State: once the throw animation is done, plays the throw effect, starts the follow-up action (5, or 9 when
- * aim.hero is set) and spawns a projectile (kind 0x40CB, or 0x40CE when aim.variant is set) beside the actor.
- * The projectile flies left in a straight line from where it starts towards a target picked by aim.hero: 0/1
- * the owner's part's target, 2/3/other the screen points (0x30, 0x30)/(0x30, 0x68)/(0x30, 0x98)
- * (obj_update_scroll_left). The actor then waits for its animation to end (obj_action0_to_idle_b); a sound
- * marks the throw. */
-void obj_spawn_child_sprite(struct Actor *obj)
+/* aim.hero 2 to 4: at the upper, middle or lower left of the field instead of a hero. */
+void piranha_plant_spit_shoot(struct Actor *obj)
 {
     struct Actor *shot;
 
@@ -543,8 +483,8 @@ void obj_spawn_child_sprite(struct Actor *obj)
             shot->targetY = 0x9800 + shot->dy * -0x100;
             break;
         }
-        shot->state = obj_update_scroll_left;
-        obj->state = obj_action0_to_idle_b;
+        shot->state = piranha_ball_fly;
+        obj->state = piranha_plant_spit_end;
         if (obj->work.aim.variant == 0)
         {
             play_sound(0x9C, -1);
@@ -556,11 +496,8 @@ void obj_spawn_child_sprite(struct Actor *obj)
     }
 }
 
-// Once the object's animation ends: plays action 0xB and effect 0xC8E and throws a child object 0x40CC from
-// 0x18 units above itself to the point (vars[0], vars[1]). The child flies along a parabola
-// (obj_update_jump_arc): the flight lasts one frame per 0x80 units of distance (0x100 when it is 0x3000 or
-// more), and the arc peaks 0x1E (0x50) units high.
-void obj_spawn_child_glide(struct Actor *obj)
+/* Spits a seed at (place.x, place.y); a farther throw is higher. */
+void piranha_plant_sow_spit(struct Actor *obj)
 {
     struct Actor *child;
     s32 dx;
@@ -568,7 +505,6 @@ void obj_spawn_child_glide(struct Actor *obj)
     s32 dist;
     s32 duration;
     s32 curve;
-    s32 rounded;
     s32 half;
 
     if (obj->sprite->flags.bits.animDone)
@@ -587,7 +523,7 @@ void obj_spawn_child_glide(struct Actor *obj)
         child->handlers[3] = NULL;
         child->drawGroup = 3;
 
-        // Start (dx, dy, dh, whole units) and target (8.8 fixed point) of the flight.
+        /* start in pixels, target 8.8 */
         child->targetX = obj->work.place.x << 8;
         child->targetY = obj->work.place.y << 8;
         child->u.dx = child->baseX / 0x100;
@@ -597,7 +533,7 @@ void obj_spawn_child_glide(struct Actor *obj)
         dy = child->targetY - child->baseY;
         dist = SQRT(dx * dx + dy * dy);
 
-        // Height = peak - curve * (timer + 6 - duration / 2)^2, so curve = peak / half^2.
+        /* height = top - curve * (frames from the top)^2 */
         if (dist <= 0x2FFF)
         {
             duration = dist / 0x80;
@@ -607,13 +543,8 @@ void obj_spawn_child_glide(struct Actor *obj)
         }
         else
         {
-            rounded = dist;
-            if (rounded < 0)
-            {
-                rounded += 0xFF;
-            }
-            duration = rounded >> 8;
-            half = (((s32)(duration + ((u32)rounded >> 31))) >> 1) - 5;
+            duration = dist / 0x100;
+            half = duration / 2 - 5;
             curve = 0x5000 / (half * half);
             child->targetZ = 0x50;
         }
@@ -626,16 +557,14 @@ void obj_spawn_child_glide(struct Actor *obj)
         child->work.arc.dx = dx;
         child->work.arc.dy = dy;
         child->timer = 0;
-        child->state = obj_update_jump_arc;
-        obj->state = obj_action0_then_spawn;
+        child->state = piranha_seed_fly;
+        obj->state = piranha_plant_sow_wait;
         play_sound(0x57, -1);
     }
 }
 
-// Waits until the object thrown by obj_spawn_child_glide is gone (obj->child is NULL again), then
-// plays sound 0xAE and effect 0xC95 and spawns object 0x4011 with action 0xC where it landed
-// (place.x, place.y), facing the way obj's sprite does, as obj's new child. Goes on to enemy_go_home_when_there.
-void obj_spawn_child_when_none(struct Actor *obj)
+/* The seed has landed: a sprout grows there. */
+void piranha_plant_sow_grow(struct Actor *obj)
 {
     struct Actor *spawned;
 
@@ -644,23 +573,19 @@ void obj_spawn_child_when_none(struct Actor *obj)
         play_sound(0xAE, -1);
         effect_spawn_at(0xC95, obj->work.place.x, obj->work.place.y + 2, obj->baseZ / 256, obj);
         spawned = obj_spawn(obj->part, 0x4011, obj->work.place.x, obj->work.place.y, obj->baseZ,
-                            obj->sprite->oam.bits.flipX /* mirrored */, 1);
+                            obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
         obj_child_flags(obj, spawned, 1);
         spawned->handler68 = actor_end_attack;
         spawned->target = obj->target;
-        spawned->attack = NULL; /* 0 */
+        spawned->attack = NULL;
         obj->timer = 1;
         obj->state = enemy_go_home_when_there;
     }
 }
 
-/* One frame of the flight set up by obj_spawn_child_glide: x and y go linearly from the start (dx, dy) by the
- * distance (arc.dx, arc.dy) over arc.frames frames, the height follows the parabola peak (targetH) + curve
- * (arc.curve, negative) * (frame + 6 - arc.frames / 2)^2 above dh, and the pose's rotation turns by 0x800.
- * Once the height drops below 4 units, the timer is set to -1 and the object is released. */
-void obj_update_jump_arc(struct Actor *obj)
+void piranha_seed_fly(struct Actor *obj)
 {
     s32 fromPeak;
     s32 drop;
@@ -681,21 +606,17 @@ void obj_update_jump_arc(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has played out, plays action 0 and goes on to obj_spawn_child_when_none, which
- * spawns the child once the thrown object is gone. */
-void obj_action0_then_spawn(struct Actor *obj)
+void piranha_plant_sow_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = obj_spawn_child_when_none;
+        obj->state = piranha_plant_sow_grow;
     }
 }
 
-/* One frame of a leftward scroll: advances the pose's counter, moves posX left by 2.5 pixels (0x280 in 8.8
- * fixed point), puts posY on the line through the object's target and dx/dy, and releases the object once
- * it is off the left edge. */
-void obj_update_scroll_left(struct Actor *obj)
+/* On the straight line from (dx, dy) over the target until it is off the screen. */
+void piranha_ball_fly(struct Actor *obj)
 {
     s32 newX;
 
@@ -710,9 +631,7 @@ void obj_update_scroll_left(struct Actor *obj)
     }
 }
 
-/* While the object's animation has ended, plays sprite action 0 and moves it to enemy_go_home_when_there. Same as
- * obj_action0_to_idle. */
-void obj_action0_to_idle_b(struct Actor *obj)
+void piranha_plant_spit_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -721,9 +640,7 @@ void obj_action0_to_idle_b(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has ended, counts obj->timer down. When it runs out, the object plays action 4
- * (variant aim.hero == 0) or action 8 (variant 1) and goes on to obj_spawn_child_sprite. */
-void obj_timer_action4_or_8(struct Actor *obj)
+void piranha_plant_spit_aim(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -737,90 +654,66 @@ void obj_timer_action4_or_8(struct Actor *obj)
             {
                 sprite_set_action(obj, 8, 0, 0);
             }
-            obj->state = obj_spawn_child_sprite;
+            obj->state = piranha_plant_spit_shoot;
         }
     }
 }
 
-/* Jump arc setup, variant a: aim.hero (the arc's height curve) goes up by 2, or to 2 when it is
- * already above 2. Then aim.variant (the arc's frames) is set to 1 and the object waits for its flag. */
-s32 obj_bump_param_9c_a(struct Actor *obj)
+s32 piranha_plant_spark_at_row(struct Actor *obj)
 {
-    s32 *param = &obj->work.aim.hero;
-    u32 value = *param;
-
-    if (value > 2)
-    {
-        value = 2;
-    }
+    if ((u32)obj->work.aim.hero > 2)
+        obj->work.aim.hero = 2;
     else
-    {
-        value += 2;
-    }
-    *param = value;
+        obj->work.aim.hero += 2;
     obj->work.aim.variant = 1;
-    obj->state = obj_wait_ready_action_flag;
+    obj->state = piranha_plant_spit_start;
     return 1;
 }
 
-// Step: aim.hero is 0 when the owner part has no slot (slot -1), else 1. Then it arms
-// aim.variant and moves the object on to obj_wait_ready_action_flag. Returns 1 (step done).
-s32 obj_param_from_slot_a(struct Actor *obj)
+s32 piranha_plant_spark(struct Actor *obj)
 {
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->work.aim.variant = 1;
-    obj->state = obj_wait_ready_action_flag;
+    obj->state = piranha_plant_spit_start;
     return 1;
 }
 
-/* State entry: switches the object to obj_remove_child_idle, which removes its child once it is idle.
-   Returns 1. */
-s32 step_goto_remove_child_idle(struct Actor *obj)
+/* Lets the sprout wither. */
+s32 piranha_plant_clear_sprout(struct Actor *obj)
 {
-    obj->state = obj_remove_child_idle;
+    obj->state = piranha_plant_clear_sprout_now;
     return 1;
 }
 
-/* Step: aim.hero is stepped to 2 if it is above 2, else up by 2, aim.variant is cleared, and the object
- * moves on to obj_wait_ready_action_flag. Returns 1 (step done). */
-s32 obj_bump_param_9c_b(struct Actor *obj)
+/* Spits past the heroes: attack parameter 0 to 2 is the row. */
+s32 piranha_plant_fire_at_row(struct Actor *obj)
 {
-    s32 *param = &obj->work.aim.hero;
-    u32 value = *param;
-
-    if (value > 2)
-    {
-        value = 2;
-    }
+    if ((u32)obj->work.aim.hero > 2)
+        obj->work.aim.hero = 2;
     else
-    {
-        value += 2;
-    }
-    *param = value;
+        obj->work.aim.hero += 2;
     obj->work.aim.variant = 0;
-    obj->state = obj_wait_ready_action_flag;
+    obj->state = piranha_plant_spit_start;
     return 1;
 }
 
-/* Part step: hands the object over to obj_wait_ready_spawn_glide and reports 1 (done). */
-s32 step_goto_spawn_glide(struct Actor *obj)
+/* Spits a seed that grows into another Piranha Plant. */
+s32 piranha_plant_sow(struct Actor *obj)
 {
-    obj->state = obj_wait_ready_spawn_glide;
+    obj->state = piranha_plant_sow_start;
     return 1;
 }
 
-/* Sets aim.hero to 0 when the owner part has no link slot (slot == -1), otherwise to 1, clears
- * aim.variant and waits for the ready flag. Always returns 1. */
-s32 obj_param_from_slot_b(struct Actor *obj)
+/* The red Piranha Plant spits a fireball at the hero, the blue one (piranha_plant_spark) a ball of lightning. */
+s32 piranha_plant_fire(struct Actor *obj)
 {
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->work.aim.variant = 0;
-    obj->state = obj_wait_ready_action_flag;
+    obj->state = piranha_plant_spit_start;
     return 1;
 }
 
-/* Releases the child object if there is one, then switches obj to the enemy_go_home_when_there state. */
-void obj_remove_child_idle(struct Actor *obj)
+void piranha_plant_clear_sprout_now(struct Actor *obj)
 {
     if (obj->child != NULL)
     {
@@ -829,10 +722,7 @@ void obj_remove_child_idle(struct Actor *obj)
     obj->state = enemy_go_home_when_there;
 }
 
-/* Waits for the actor's child to be gone. While a child is still out, waits for it (enemy_go_home_when_there).
- * Once the child is gone and the state machine is free, plays action 0xA and moves on to
- * obj_spawn_child_glide, which throws the next child. */
-void obj_wait_ready_spawn_glide(struct Actor *obj)
+void piranha_plant_sow_start(struct Actor *obj)
 {
     if (obj->child != NULL)
     {
@@ -841,13 +731,11 @@ void obj_wait_ready_spawn_glide(struct Actor *obj)
     else if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        obj->state = obj_spawn_child_glide;
+        obj->state = piranha_plant_sow_spit;
     }
 }
 
-/* Wait until the world is free, then pick the sprite action from bit 0 of aim.hero (action 6 when
-   it is set, 2 when not) and move on to obj_slot_notify_action. Drops the child first. */
-void obj_wait_ready_action_flag(struct Actor *obj)
+void piranha_plant_spit_start(struct Actor *obj)
 {
     if (obj->child != NULL)
     {
@@ -864,39 +752,27 @@ void obj_wait_ready_action_flag(struct Actor *obj)
             sprite_set_action(obj, 6, 0, 0);
             break;
         }
-        obj->state = obj_slot_notify_action;
+        obj->state = piranha_plant_spit_inhale;
     }
 }
 
-/* Once the current animation has finished: joins the contact list, with obj_release_link_idle and
- * obj_try_link_slot as its callbacks, starts moving to the owner's target point (its own height kept) at
- * speed 0x199, plays action 9, spawns effect 0xED2 at its base and starts sound 0x81.
- * obj_wait_timer_sprite_notify then repeats the effect until the move ends. */
-void obj_begin_linked_wait(struct Actor *obj)
+void gritty_goomba_charge_run(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         obj_list_push_default(obj);
-        obj->handlers[0] = obj_release_link_idle;
-        obj->handlers[2] = obj_try_link_slot;
+        obj->handlers[0] = gritty_goomba_touch;
+        obj->handlers[2] = gritty_goomba_hit_by_hammer;
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x199);
         sprite_set_action(obj, 9, 0, 0);
         effect_spawn_at(0xED2, BASE_PX(obj), obj);
         obj->timer = 0;
-        obj->state = obj_wait_timer_sprite_notify;
+        obj->state = gritty_goomba_charge_dust;
         play_sound(0x81, -1);
     }
 }
 
-static inline void set_rebuild_flag(struct Actor *obj)
-{
-    obj->flags.bits.absTarget = 1;
-}
-
-/* Counts the object's wait timer up. Past 15 it spawns effect 0xED2 at the object's
-   base and starts the count again. Object 0 also stops song 0x81, sets the timer to 8
-   and moves to obj_timer_action_a_idle. */
-void obj_wait_timer_sprite_notify(struct Actor *obj)
+void gritty_goomba_charge_dust(struct Actor *obj)
 {
     if (++obj->timer > 15)
     {
@@ -907,14 +783,11 @@ void obj_wait_timer_sprite_notify(struct Actor *obj)
     {
         sound_stop_song(0x81);
         obj->timer = 8;
-        obj->state = obj_timer_action_a_idle;
+        obj->state = gritty_goomba_charge_end;
     }
 }
 
-/* Links obj to a slot through partner. If hammer_contact_check already finds one, that result is returned.
-   Otherwise the song 0x81 is stopped and the contact action is resolved (0x13 when partner's part
-   has a slot, 0x12 when it doesn't). obj then waits for its index and 0 is returned. */
-s32 obj_try_link_slot(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found = hammer_contact_check(obj, partner, kind);
 
@@ -929,9 +802,7 @@ s32 obj_try_link_slot(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Releases the link to partner while the object is idle: stops song 0x81, clears the link (mode 0xFF)
- * and goes back to enemy_go_home_when_there. Returns 0. */
-s32 obj_release_link_idle(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 gritty_goomba_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     partner_link_update(obj, partner, 0xFF);
@@ -939,9 +810,7 @@ s32 obj_release_link_idle(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Counts obj->timer down one frame. When it runs out, obj plays action 0xA and goes back to
- * enemy_go_home_when_there. */
-void obj_timer_action_a_idle(struct Actor *obj)
+void gritty_goomba_charge_end(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -950,62 +819,46 @@ void obj_timer_action_a_idle(struct Actor *obj)
     }
 }
 
-/* Sets aim.hero to 0 when the owner part has no link slot (slot == -1), otherwise to 1, then waits
- * for the action-2 ready state in obj_wait_ready_action2_next. Always returns 1. */
-u32 obj_param_from_slot_c(struct Actor *obj)
+/* The Gritty Goomba's attack: walks to the middle, shows who it is after and runs into that hero. */
+u32 gritty_goomba_charge(struct Actor *obj)
 {
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->state = obj_wait_ready_action2_next;
+    obj->state = gritty_goomba_charge_start;
     return 1;
 }
 
-/* Waits until no state is busy (is_state_busy), then starts sprite action 2 (the ready pose) and moves
- * on to obj_action3_place_sprite. */
-void obj_wait_ready_action2_next(struct Actor *obj)
+void gritty_goomba_charge_start(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_action3_place_sprite;
+        obj->state = gritty_goomba_charge_dig_out;
     }
 }
 
-/* Places the sprite once the object's animation has ended: spawns the placement effect at its base, plays
- * sprite action 3, hands the object to obj_begin_move_fixed_x, and clears slot 0x127. */
-void obj_action3_place_sprite(struct Actor *obj)
+void gritty_goomba_charge_dig_out(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         effect_spawn_at(0xE92, BASE_PX(obj), obj);
         sprite_set_action(obj, 3, 0, 0);
-        obj->state = obj_begin_move_fixed_x;
+        obj->state = gritty_goomba_charge_approach;
         play_sound(0x127, -1);
     }
 }
 
-/* Starts a move to a fixed X target when the object's animation has ended: sets the target (X 0x6800, Y from
- * place.y, height from baseZ), starts the motion and sprite action 4, and hands the object to
- * obj_notify_action5_or_7. */
-void obj_begin_move_fixed_x(struct Actor *obj)
+void gritty_goomba_charge_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->targetX = 0x6800;
-        obj->targetY = obj->work.place.y << 8;
-        obj->targetZ = obj->baseZ;
-        set_rebuild_flag(obj);
-        obj->motionSpeed = 0x200;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, 0x6800, obj->work.place.y << 8, obj->baseZ, 0x200);
         sprite_set_action(obj, 4, 0, 0);
-        obj->state = obj_notify_action5_or_7;
+        obj->state = gritty_goomba_charge_show_target;
         play_sound(0x81, -1);
     }
 }
 
-/* Runs when the fixed-X move ends for the first object: stops song 0x81, plays sprite action 5 (or 7
-   when aim.hero is set), and waits 4 frames in obj_timer_action6_or_8. */
-void obj_notify_action5_or_7(struct Actor *obj)
+void gritty_goomba_charge_show_target(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1019,13 +872,11 @@ void obj_notify_action5_or_7(struct Actor *obj)
             sprite_set_action(obj, 7, 0, 0);
         }
         obj->timer = 4;
-        obj->state = obj_timer_action6_or_8;
+        obj->state = gritty_goomba_charge_wind_up;
     }
 }
 
-/* While the pose's animation has ended, counts the object's timer down. When it runs below zero, plays action
- * 6 (or action 8 when aim.hero is set) and moves the object on to obj_begin_linked_wait. */
-void obj_timer_action6_or_8(struct Actor *obj)
+void gritty_goomba_charge_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1039,7 +890,7 @@ void obj_timer_action6_or_8(struct Actor *obj)
             {
                 sprite_set_action(obj, 8, 0, 0);
             }
-            obj->state = obj_begin_linked_wait;
+            obj->state = gritty_goomba_charge_run;
         }
     }
 }

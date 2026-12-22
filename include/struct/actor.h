@@ -231,6 +231,39 @@ union ActorWork
         s32 scale;
     } spin;
 
+    /* the beam of a Laser Snifit */
+    struct
+    {
+        s32 x; /* where the Snifit stands, in pixels from the hero */
+        s32 height;
+        s32 charge; /* frames */
+    } laser;
+
+    /* the ring of a Magikoopa: tilt is the angle it stands at (256 for a full turn; ringLoop: 8.8) */
+    struct
+    {
+        s32 tilt;
+        s32 speed; /* 8.8 */
+        s32 wait;
+        s32 direction; /* 256 for a full turn */
+    } ringFall;
+
+    struct
+    {
+        s32 tilt;
+        s32 x; /* the place in front of the hero (8.8) */
+        s32 y;
+        s32 speed;
+    } ringSweep;
+
+    struct
+    {
+        s32 tilt;
+        s32 x;
+        s32 y;
+        s32 turn; /* added to tilt every frame */
+    } ringLoop;
+
     /* a link of a chain that circles a point */
     struct
     {

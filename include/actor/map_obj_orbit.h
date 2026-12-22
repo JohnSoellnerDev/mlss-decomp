@@ -6,47 +6,47 @@
 struct Actor;
 struct Actor;
 
-/* Orbit actors: the wait, move and slide states of map objects, and the chain head's orbit, slide and drop
- * moves. */
+/* Attacks of the Laser Snifit (a beam in two halves) and the Magikoopa (a ring of magic that the hero has to
+ * jump through). */
 
-void map_view_map_obj_setup_sprites(struct Actor *obj);
-void slide_in_step(struct Actor *obj);
-void slide_out_step(struct Actor *obj);
-void map_obj_hide_step(struct Actor *obj);
-u32 set_obj_callback_0805e648(struct Actor *obj);
-void map_obj_begin_move(struct Actor *obj);
-void map_obj_wait_index(struct Actor *obj);
-void map_obj_wait_ready(struct Actor *obj);
-void map_obj_place_and_count(struct Actor *obj);
-void map_obj_count_down(struct Actor *obj);
-void map_obj_action5_spawn(struct Actor *obj);
-void map_obj_orbit_out(struct Actor *obj);
-void map_obj_aim_down(struct Actor *obj);
-void map_obj_orbit_wait(struct Actor *obj);
-void map_obj_fall(struct Actor *obj);
-void map_obj_slide_left(struct Actor *obj);
-void map_obj_orbit_dy_down(struct Actor *obj);
-void map_obj_orbit_dy_reset(struct Actor *obj);
-void map_obj_slide_by_angle(struct Actor *obj);
-void map_obj_orbit_dh_down(struct Actor *obj);
-void map_obj_orbit_dh_reset(struct Actor *obj);
-void map_obj_slide_drop(struct Actor *obj);
-void map_obj_slide_fast_left(struct Actor *obj);
-void map_obj_orbit_dh_hold(struct Actor *obj);
-void map_obj_orbit_dh_turn(struct Actor *obj);
-void map_obj_slide_in_x(struct Actor *obj);
-void map_obj_drift_y(struct Actor *obj);
-void map_obj_drift_x(struct Actor *obj);
-void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle, s32 tilt);
-void map_obj_place_from_offsets(struct Actor *obj);
-void obj_set_sprite_offsets(struct Actor *obj, s32 x, s32 y, s32 h, s32 depthOfs);
-void map_obj_settle(struct Actor *obj);
-s32 map_obj_wait_mode2(struct Actor *obj);
-s32 map_obj_wait_mode1(struct Actor *obj);
-s32 map_obj_wait_mode0(struct Actor *obj);
-void map_obj_settle_count(struct Actor *obj);
-void map_obj_wait_action2(struct Actor *obj);
-void map_obj_place_at_base(struct Actor *obj);
-void map_obj_action4_wait(struct Actor *obj);
+void laser_snifit_beam_shoot(struct Actor *obj);
+void laser_beam_grow(struct Actor *obj);
+void laser_beam_fly(struct Actor *obj);
+void laser_snifit_beam_end(struct Actor *obj);
+u32 laser_snifit_beam(struct Actor *obj);
+void laser_snifit_beam_approach(struct Actor *obj);
+void laser_snifit_beam_arrive(struct Actor *obj);
+void laser_snifit_beam_ready(struct Actor *obj);
+void laser_snifit_beam_charge(struct Actor *obj);
+void laser_snifit_beam_charge_wait(struct Actor *obj);
+void magikoopa_cast_release(struct Actor *obj);
+void ring_fall_rise(struct Actor *obj);
+void ring_fall_aim(struct Actor *obj);
+void ring_fall_wind_up(struct Actor *obj);
+void ring_fall_drop(struct Actor *obj);
+void ring_sweep_approach(struct Actor *obj);
+void ring_sweep_hold(struct Actor *obj);
+void ring_sweep_wind_up(struct Actor *obj);
+void ring_sweep_pass(struct Actor *obj);
+void ring_sweep_hold_behind(struct Actor *obj);
+void ring_sweep_wind_up_behind(struct Actor *obj);
+void ring_sweep_return(struct Actor *obj);
+void ring_loop_approach(struct Actor *obj);
+void ring_loop_hold(struct Actor *obj);
+void ring_loop_wind_up(struct Actor *obj);
+void ring_loop_pass(struct Actor *obj);
+void ring_loop_turn(struct Actor *obj);
+void ring_loop_return(struct Actor *obj);
+void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle, s32 tilt);
+void ring_half_follow(struct Actor *obj);
+void ring_place_halves(struct Actor *obj, s32 x, s32 y, s32 h, s32 depthOfs);
+void magikoopa_cast_end(struct Actor *obj);
+s32 magikoopa_cast_looping_ring(struct Actor *obj);
+s32 magikoopa_cast_sweeping_ring(struct Actor *obj);
+s32 magikoopa_cast_falling_ring(struct Actor *obj);
+void magikoopa_cast_end_wait(struct Actor *obj);
+void magikoopa_cast_start(struct Actor *obj);
+void magikoopa_cast_raise_wand(struct Actor *obj);
+void magikoopa_cast_charge(struct Actor *obj);
 
 #endif /* GUARD_ACTOR_MAP_OBJ_ORBIT_H */
