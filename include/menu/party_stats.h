@@ -30,7 +30,7 @@ void window_v_follow(void *unused, s16 value, u8 index);
 u16 *draw_bro_levels(struct PauseMenu *screen, u16 *oam);
 void pause_circle_window_vblank(void);
 struct PauseMenu *pause_menu_view_init(struct PauseMenu *window, u8 kind, const u8 *tag);
-u16 *draw_number_sprites(u32 flags, u32 value, u16 *oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing);
+u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width, s32 palette, s32 spacing);
 u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width);
 u16 *draw_coins_and_time(u16 *oam, u8 hours, u8 minutes, u16 value);
 u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active);

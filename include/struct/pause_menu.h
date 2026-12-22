@@ -185,9 +185,9 @@ struct PauseMenu
     u8 filler20C[0x220 - 0x20C];
     u16 *textMap; /* tilemap of the texts */
     u8 filler224[0x24C - 0x224];
-    u8 *textA; /* text buffers (pause_texts_redraw) */
-    u8 *textB;
-    u8 *textC;
+    u8 *description; /* text buffers (pause_texts_redraw) */
+    u8 *list;
+    u8 *effects;
     void *labelGfx[2]; /* rendered label tiles, 0x20-aligned inside */
 };
 
