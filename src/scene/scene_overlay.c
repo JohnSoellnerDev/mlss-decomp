@@ -601,10 +601,10 @@ void overlay_update(struct OverlayObj *obj)
             }
             if ((((u8 *)owner)[0x208] & 0x90) == 0x80)
             {
-                follow_anchor((struct Room *)owner, 1);
+                follow_anchor(owner, 1);
             }
-            pair_set_mode((struct Room *)owner, 0, 0);
-            draw_entity_sprite((struct Room *)owner);
+            pair_set_mode(owner, 0, 0);
+            draw_entity_sprite(owner);
             ((struct ByteBits *)((u8 *)owner + 0xF8))->b2 = 1;
             gSys.tickOn = 1;
             bros = (struct BroStats *)gParty;
@@ -1433,7 +1433,7 @@ void map_scene_update(struct MapScene *obj)
                 case 3:
                     if (obj->sprites[5]->flags.bits.animDone)
                     {
-                        obj_load_record((struct Sprite *)obj->sprites[5], 4, 0, NULL, 0);
+                        obj_load_record(obj->sprites[5], 4, 0, NULL, 0);
                         *(u16 *)0x02000000 |= 0x400;
                         obj->tweens[0].t = 0xA00;
                         obj->tweens[0].y = 0x9100;

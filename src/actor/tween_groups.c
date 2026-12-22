@@ -761,7 +761,7 @@ u32 *create_obj_group_5001(u32 *table)
             obj->base.unk10 = create_obj_de4(4, 0x5001, 0, -1, -1, -1, -1);
             obj_load_record(obj->base.unk10, row + 0x10, -1, NULL, 0);
             sprite_update_cd0(obj->base.unk10);
-            attr = (struct SpriteAttr1F *)(obj->base.unk10 + 0x1F);
+            attr = (obj->base.unk10 + 0x1F);
             flag = 1;
             attr->field6 = flag;
             attr->field4 = flag;
@@ -839,7 +839,7 @@ struct BigObj *create_obj_group_500b(struct BigObj *obj)
         child->base.unk10 = create_obj_de4(4, 0x500B, 0, -one, -one, -one, -one);
         obj_load_record(child->base.unk10, 0, -one, NULL, 0);
         sprite_update_cd0(child->base.unk10);
-        attr = (struct SpriteAttr1F *)(0x1F + child->base.unk10);
+        attr = (0x1F + child->base.unk10);
         attr->field6 = 1;
         attr->field4 = 1;
         attr->field2 = 1;

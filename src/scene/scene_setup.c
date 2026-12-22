@@ -559,7 +559,7 @@ void sync_script_vars(void)
 {
     u16 level;
 
-    if (((s32)(gGameMode[0] << 27) >> 27) > 5)
+    if (((gGameMode[0] << 27) >> 27) > 5)
     {
         write_var(0x1CD9, 6);
     }
@@ -946,7 +946,7 @@ void scene_build_state(struct SceneState *scene)
                     ((s32)(gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16, 0x20, 0, 0,
                     0x0600B800, gSceneStateTable_083CCAC0[scene->stateIndex].extraA);
     obj_setup_tiles((struct TileRing *)scene->bg1, gSceneStateTable_083CCAC0[scene->stateIndex].tilesB,
-                    ((s32)(gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16, 0x20, 0, 0,
+                    ((gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16, 0x20, 0, 0,
                     0x0600E800, gSceneStateTable_083CCAC0[scene->stateIndex].extraB);
 
     dst = (void **)&scene->timer;
@@ -2109,7 +2109,7 @@ u32 obj_mode_step_alt(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 
         break;
     default:
         ground = view_coord(ctx, obj->x);
-        obj->groundY = (s32)(ground << 16) >> 8;
+        obj->groundY = (ground << 16) >> 8;
         switch (obj->state)
         {
         case DROP_STATE_IDLE:

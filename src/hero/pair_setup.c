@@ -231,8 +231,8 @@ void pair_end_heroes(struct Actor *obj)
         mode = hero7C->body.mode & 6;
         if (mode == 2 || mode == 4)
         {
-            place_targets(obj, obj->baseX / 0x100 + (s8)hero7C->body.ofsX + 10,
-                          obj->baseY / 0x100 + (s8)hero7C->body.ofsY, 0, -1);
+            place_targets(obj, obj->baseX / 0x100 + hero7C->body.ofsX + 10,
+                          obj->baseY / 0x100 + hero7C->body.ofsY, 0, -1);
             hero7C->body.arcHeight = obj->baseZ / 0x100 + 0xe;
             set_motion_offsets(obj, 0x200);
         }
@@ -513,7 +513,7 @@ void spawn_fall_particle(struct Actor *obj)
         coin = sprite_node_alloc_default();
         coin->x = obj->baseX + 0x600;
         coin->y = obj->baseY;
-        coin->z = obj->baseZ + ((s8)obj->ofsZ - 0x16) * 0x100;
+        coin->z = obj->baseZ + (obj->ofsZ - 0x16) * 0x100;
         coin->vx = rand_below(speedBase, mt19937_next());
         coin->vx += speedBase;
         coin->vy = 0x4C - rand_below(0x99, mt19937_next());
@@ -762,7 +762,7 @@ void follow_focus_settle(struct Actor *obj)
         mode = hero7C->mode & 6;
         if (mode == 2 || mode == 4)
         {
-            s32 x = obj->baseX / 0x100 + (s8)hero7C->ofsX + 10;
+            s32 x = obj->baseX / 0x100 + hero7C->ofsX + 10;
             s32 y = obj->baseY / 0x100 + hero7C->ofsY;
             s16 height;
 

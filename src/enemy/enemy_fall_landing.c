@@ -46,7 +46,7 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 
     ai = (u8 *)ent + 0x58;
     params = (u8 *)ent + 0x100;
-    sensor = ((s16 *)ent->ai.sensor);
+    sensor = ent->ai.sensor;
     ent->ai.index = rand_below(4, mt19937_next());
     speed = *(u16 *)(params + ent->ai.index * 2);
     kick = *(u16 *)(params + rand_below(2, mt19937_next()) * 2 + 0x30);
@@ -61,10 +61,9 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
     }
     /* owner->party[broIdx] */
     bro = *(owner->entries + broIdx);
-    collide_react((u32)owner, ent, (struct FieldObj *)bro, kick, speed, (s8)params[0x40], (s8)params[0x41],
-                  0x22, 0);
+    collide_react((u32)owner, ent, bro, kick, speed, (s8)params[0x40], (s8)params[0x41], 0x22, 0);
     start_axis_move(ent, ent->posZ + (rise << 8), ent->moveTime, 0);
-    obj_set_cell_coord((struct FieldObj *)ent, 0, 2);
+    obj_set_cell_coord(ent, 0, 2);
     ent->flags.bits.state = 1;
     ((struct Mode3 *)&ent->touch.bytes.b24)->mode = 0;
     /* ai + 0x178 is ent->index */
@@ -86,7 +85,7 @@ void enemy_fall_landing_step(struct Room *owner, struct FieldObj *ent, u32 *stat
     u8 moving;
 
     params = (u8 *)ent + 0x100;
-    sensor = ((s16 *)ent->ai.sensor);
+    sensor = ent->ai.sensor;
     if (((struct Flags8 *)&ent->ai.flags.byte)->bit0 == 0)
     {
         if (ent->sprite->frame > 1)
@@ -144,8 +143,8 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, u32 *stateOu
 
     ai = (u8 *)ent + 0x58;
     params = (u8 *)ent + 0x100;
-    rec = ((struct Record *)ent->ai.rec);
-    sensor = ((s16 *)ent->ai.sensor);
+    rec = ent->ai.rec;
+    sensor = ent->ai.sensor;
     ent->ai.index = rand_below(4, mt19937_next());
     speed = *(u16 *)(ent->ai.index * 2 + (u32)rec + 0x26);
     scale = *(u8 *)(ent->ai.index + (u32)rec + 0x2E);
@@ -168,7 +167,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, u32 *stateOu
     else
         bro = *(struct FieldObj **)(owner + ((owner->flags208 << 30) >> 31) * 4 + 0x28);
     start_move_to_3d(ent, dx, dy, z, speed, (u8)1);
-    obj_set_cell_coord((struct FieldObj *)ent, 0, 2);
+    obj_set_cell_coord(ent, 0, 2);
     ent->flags.bits.state = 1;
     ((struct Mode3 *)&ent->touch.bytes.b24)->mode = 0;
     /* ai + 0x178 is ent->index */
@@ -190,8 +189,8 @@ void enemy_state_step_xyz(struct Room *owner, struct FieldObj *ent, u32 *stateOu
     s16 *sensor;
     u8 moving;
 
-    rec = ((struct Record *)ent->ai.rec);
-    sensor = ((s16 *)ent->ai.sensor);
+    rec = ent->ai.rec;
+    sensor = ent->ai.sensor;
     if (((struct Flags8 *)&ent->ai.flags.byte)->bit0 == 0)
     {
         if (ent->sprite->frame > 1)
@@ -251,7 +250,7 @@ void enemy_update_draw_flags(struct Room *owner, struct FieldObj *ent)
             ((struct Flags8 *)(ai + 0x180))->bit1 = 1;
         }
     }
-    if (((struct FieldObj *)owner->subA)->zOffset == 0 && ((struct FieldObj *)owner->subB)->zOffset == 0)
+    if (owner->subA->zOffset == 0 && owner->subB->zOffset == 0)
     {
         ((struct Flags8 *)(ai + 0x180))->bit1 = 0;
     }
@@ -269,7 +268,7 @@ void set_box_flag_1d8(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
     u8 activeSlot;
     struct FieldObj *partner;
 
-    sensor = ((s16 *)ent->ai.sensor);
+    sensor = ent->ai.sensor;
     if (find_active_entry(owner, &activeSlot) == 0)
     {
         ((struct Flags8 *)&ent->unk1D8)->bit0 = 0;
@@ -426,7 +425,7 @@ void enemy_check_owner_box(struct Room *owner, struct FieldObj *ent)
     u8 *handler;
 
     ai = (u8 *)ent + 0x58;
-    sensor = (s16 *)((u8 *)((s16 *)ent->ai.sensor) + 8);
+    sensor = (s16 *)((u8 *)ent->ai.sensor + 8);
     sprite = ent->sprite;
     flags = &ent->unk1D8;
     sprite->animSpeed = (*flags << 30) < 0 ? 0x40 : 0x20;
@@ -452,7 +451,7 @@ void enemy_check_owner_box(struct Room *owner, struct FieldObj *ent)
             }
         }
     }
-    if (((struct FieldObj *)owner->subA)->zOffset == 0 && ((struct FieldObj *)owner->subB)->zOffset == 0)
+    if (owner->subA->zOffset == 0 && owner->subB->zOffset == 0)
     {
         ((struct Flags8 *)(ai + 0x180))->bit1 = 0;
     }

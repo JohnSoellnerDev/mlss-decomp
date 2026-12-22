@@ -243,7 +243,7 @@ void scene_obj_update(struct Room *obj)
         }
         update_link_slot();
         obj_sequence_step(obj);
-        if (!(((struct FieldObj *)obj->subA)->u.bro.flags.bytes.b358 & 8) && obj_test_mode(obj, 6))
+        if (!(obj->subA->u.bro.flags.bytes.b358 & 8) && obj_test_mode(obj, 6))
             advance_pair_frames(obj, 3);
         if (*(u32 *)&obj->flags208 & 0x10000100)
             break;
@@ -251,36 +251,34 @@ void scene_obj_update(struct Room *obj)
         obj_step_if_ready((struct FollowObj *)obj, (u32)obj->keys);
         break;
     case 3:
-        advance_obj_motion((struct FieldObj *)obj->subB, (struct ShapeRef **)obj->entries);
-        if (obj_flags_2b5_07_set((struct FieldObj *)obj->subB))
+        advance_obj_motion(obj->subB, (struct ShapeRef **)obj->entries);
+        if (obj_flags_2b5_07_set(obj->subB))
             break;
-        ((struct FieldObj *)obj->subA)->speedX = ((struct FieldObj *)obj->subA)->speedY =
-            ((struct FieldObj *)obj->subB)->speedX = ((struct FieldObj *)obj->subB)->speedY = 0;
+        obj->subA->speedX = obj->subA->speedY = obj->subB->speedX = obj->subB->speedY = 0;
         MEMBER(obj->subA, 0x2B6, SceneBits8).b6 = MEMBER(obj->subA, 0x2B6, SceneBits8).b7 =
             MEMBER(obj->subB, 0x2B6, SceneBits8).b6 = MEMBER(obj->subB, 0x2B6, SceneBits8).b7 = 0;
         MEMBER(obj->subA, 0x351, SceneBits8).b6 = MEMBER(obj->subB, 0x351, SceneBits8).b6 = 0;
-        ((struct FieldObj *)obj->subB)->moveSpeed = ((struct FieldObj *)obj->subA)->moveSpeed =
-            ((u16)((struct FieldObj *)obj->subA)->walkSpeed);
+        obj->subB->moveSpeed = obj->subA->moveSpeed = obj->subA->walkSpeed;
         MEMBER(obj, 0x208, SceneBitsW).b4 = 1;
         pair_turn_and_sample(obj, 0);
         switch (MEMBER(obj, 0x246, SceneField246).field)
         {
         case 2:
-            if (((struct FieldObj *)obj->subB)->index == 0)
+            if (obj->subB->index == 0)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
                 pair_ab_jump_start(obj);
             }
             break;
         case 3:
-            if (((struct FieldObj *)obj->subB)->index == 1)
+            if (obj->subB->index == 1)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
                 pair_sub_jump_state_3e(obj, obj->subB);
             }
             break;
         case 4:
-            if (((struct FieldObj *)obj->subB)->index == 1)
+            if (obj->subB->index == 1)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
                 pair_part_start_move(obj, obj->subB);
@@ -295,15 +293,15 @@ void scene_obj_update(struct Room *obj)
         sprites_obj_step_move(obj);
         if ((u8)obj_has_pending_bits(obj))
             break;
-        if (((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.slot)->frame14 != -1)
+        if (((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14 != -1)
         {
-            ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.slot)->frame10 =
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.slot)->frame14;
-            ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.slot)->frame14 = -1;
+            ((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame10 =
+                ((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14;
+            ((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14 = -1;
         }
-        ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.slot)->frame14 =
-            ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.slot)->frame10;
-        ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.slot)->frame10 = 0;
+        ((struct ScenePartSprite *)obj->subA->u.bro.slot)->frame14 =
+            ((struct ScenePartSprite *)obj->subA->u.bro.slot)->frame10;
+        ((struct ScenePartSprite *)obj->subA->u.bro.slot)->frame10 = 0;
         if (MEMBER(obj, 0xFA, SceneBitsFA).field == MEMBER(obj, 0x208, SceneBitsW).b2)
             MEMBER(obj, 0xFA, SceneBitsFA).field ^= 1;
         MEMBER(obj, 0x208, SceneBitsW).b2 ^= 1;
@@ -317,10 +315,10 @@ void scene_obj_update(struct Room *obj)
         obj->subB = obj->entries[MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
         MEMBER(obj->subA, 0x352, SceneBits8).b7 = 1;
         MEMBER(obj->subB, 0x352, SceneBits8).b7 = 0;
-        ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.slot)->half4 = 1;
-        ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.slot)->half6 = 0x100;
-        ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.slot)->half4 = 2;
-        ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.slot)->half6 = 0x200;
+        ((struct ScenePartSprite *)obj->subA->u.bro.slot)->half4 = 1;
+        ((struct ScenePartSprite *)obj->subA->u.bro.slot)->half6 = 0x100;
+        ((struct ScenePartSprite *)obj->subB->u.bro.slot)->half4 = 2;
+        ((struct ScenePartSprite *)obj->subB->u.bro.slot)->half6 = 0x200;
         MEMBER(obj->subA, 0x351, SceneBits8).b6 = 0;
         MEMBER(obj->subB, 0x351, SceneBits8).b6 = 0;
         advance_anim_frame(obj, obj->subA, 0, 0);
@@ -367,8 +365,8 @@ void scene_obj_update(struct Room *obj)
         case 8:
             if (MEMBER(obj, 0x246, SceneField246).field == 7 && obj->phase12A != 8)
             {
-                obj->byte2BB = ((struct FieldObj *)obj->subA)->touch.bits.dir;
-                obj->byte2BA = ((struct FieldObj *)obj->subA)->heading;
+                obj->byte2BB = obj->subA->touch.bits.dir;
+                obj->byte2BA = obj->subA->heading;
             }
             MEMBER(obj->subA, 0x351, SceneBits8).b6 = 0;
             draw_entity_sprite(obj);
@@ -427,11 +425,11 @@ void scene_obj_update(struct Room *obj)
 
                 MEMBER(obj, 0x2D8, SceneBits2D8).lo5 = one[0] ^ MEMBER(obj, 0x208, SceneBitsW).b2;
                 obj->unk2DA = obj->room;
-                MEMBER(obj, 0x2D8, SceneBits2D8).hi3 = ((struct FieldObj *)obj->subB)->touch.bits.dir;
-                obj->unk2DC = ((struct FieldObj *)obj->subB)->posX;
-                obj->unk2E0 = ((struct FieldObj *)obj->subB)->posY;
-                obj->unk2E4 = ((struct FieldObj *)obj->subB)->posZ;
-                obj->unk2E8 = ((struct FieldObj *)obj->subB)->zOffset;
+                MEMBER(obj, 0x2D8, SceneBits2D8).hi3 = obj->subB->touch.bits.dir;
+                obj->unk2DC = obj->subB->posX;
+                obj->unk2E0 = obj->subB->posY;
+                obj->unk2E4 = obj->subB->posZ;
+                obj->unk2E8 = obj->subB->zOffset;
                 MEMBER(obj->subA, 0x351, SceneBits8).b6 = 0;
                 MEMBER(obj->subB, 0x351, SceneBits8).b6 = 0;
                 obj_reinit(obj, id, 0, dir, x, y, z + zb, 0, 0, -1, (u8)1);
@@ -464,17 +462,14 @@ void scene_obj_update(struct Room *obj)
     step_offset_244((struct FollowObj *)obj);
     if (obj->phase12A == 2)
     {
-        if (obj_test_mode(obj, 4) && !(obj->flags209 & 1) &&
-            ((struct FieldObj *)obj->subA)->jumpFrame == -1 &&
-            ((struct FieldObj *)obj->subB)->jumpFrame == -1 &&
-            ((s16)((struct FieldObj *)obj->subA)->action) <= 1 &&
-            ((s16)((struct FieldObj *)obj->subB)->action) <= 1)
+        if (obj_test_mode(obj, 4) && !(obj->flags209 & 1) && obj->subA->jumpFrame == -1 &&
+            obj->subB->jumpFrame == -1 && ((s16)obj->subA->action) <= 1 && ((s16)obj->subB->action) <= 1)
         {
             if (obj->flags208 & 1)
             {
                 if (obj->flags208 & 0x10)
                 {
-                    if (obj_compare_depth((struct FieldObj *)obj->subA, (struct FieldObj *)obj->subB) == 0)
+                    if (obj_compare_depth(obj->subA, obj->subB) == 0)
                     {
                         set_slot_value(!(obj->flags208 & 4) ? 0x1B : 9, -1);
                         swap_sub_pair(obj, 0);
@@ -484,19 +479,18 @@ void scene_obj_update(struct Room *obj)
                 {
                     if (MEMBER(obj, 0x2D8, SceneBits2D8).lo5 == 0x1F)
                         set_slot_value(!(obj->flags208 & 4) ? 0x1B : 9, -1);
-                    else if (((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.slot)
-                                 ->frame14 != -1)
+                    else if (((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14 != -1)
                     {
-                        ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.slot)->frame10 =
-                            ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.slot)->frame14;
-                        ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.slot)->frame14 = -1;
+                        ((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame10 =
+                            ((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14;
+                        ((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14 = -1;
                     }
                     start_sub_pair_step(obj, 0);
                     if (MEMBER(obj, 0x2D8, SceneBits2D8).lo5 != 0x1F)
                     {
-                        ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.slot)->frame14 =
-                            ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.slot)->frame10;
-                        ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.slot)->frame10 = 0;
+                        ((struct ScenePartSprite *)obj->subA->u.bro.slot)->frame14 =
+                            ((struct ScenePartSprite *)obj->subA->u.bro.slot)->frame10;
+                        ((struct ScenePartSprite *)obj->subA->u.bro.slot)->frame10 = 0;
                     }
                 }
             }
@@ -527,14 +521,12 @@ void scene_obj_update(struct Room *obj)
                 if (*parts != NULL)
                 {
                     {
-                        struct VtSlot *entry =
-                            (struct VtSlot *)((u8 *)((struct PartClass *)(*parts)->klass) + 0x58);
+                        struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->klass + 0x58);
 
                         entry->fn((u8 *)(*parts) + entry->offset);
                     }
                     {
-                        struct VtSlot *entry =
-                            (struct VtSlot *)((u8 *)((struct PartClass *)(*parts)->klass) + 0x88);
+                        struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->klass + 0x88);
 
                         entry->fn((u8 *)(*parts) + entry->offset);
                     }
@@ -561,7 +553,7 @@ void scene_obj_update(struct Room *obj)
             for (; j != 0; j--, parts++)
             {
                 if (!((*parts)->move.bytes.b2B5 & 8))
-                    motion_obj_step_motion((struct FieldObj *)(*parts));
+                    motion_obj_step_motion((*parts));
             }
         }
         if (obj->flags209 & 1)
@@ -570,14 +562,14 @@ void scene_obj_update(struct Room *obj)
         {
             if (obj->flags291 & 1)
                 step_sub_pair(obj);
-            else if (((struct FieldObj *)obj->subA)->u.bro.flags.bytes.b358 & 8)
+            else if (obj->subA->u.bro.flags.bytes.b358 & 8)
                 obj_pair_tick(obj);
             else
                 pair_frame_update((struct CtPair *)obj);
         }
         update_sub_pair_layers(obj);
-        obj_select_state_code((struct FieldObj *)obj->subA, MEMBER(obj, 0x246, SceneField246).field);
-        obj_select_state_code((struct FieldObj *)obj->subB, MEMBER(obj, 0x246, SceneField246).field);
+        obj_select_state_code(obj->subA, MEMBER(obj, 0x246, SceneField246).field);
+        obj_select_state_code(obj->subB, MEMBER(obj, 0x246, SceneField246).field);
         if (obj->modeCount != 0)
         {
             struct FieldObj **list = (struct FieldObj **)&obj->entries[obj->modeStart];
@@ -618,16 +610,14 @@ void scene_obj_update(struct Room *obj)
             for (; j != 0; j--, parts++)
             {
                 {
-                    struct VtSlot *entry =
-                        (struct VtSlot *)((u8 *)((struct PartClass *)(*parts)->klass) + 0x40);
+                    struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->klass + 0x40);
 
                     entry->fn((u8 *)(*parts) + entry->offset, obj->camX, obj->camY, obj->entries);
                 }
                 ((struct PartClass *)(*parts)->klass)
                     ->refresh((u8 *)(*parts) + ((struct PartClass *)(*parts)->klass)->refreshThisAdj, 0);
                 {
-                    struct VtSlot *entry =
-                        (struct VtSlot *)((u8 *)((struct PartClass *)(*parts)->klass) + 0x48);
+                    struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->klass + 0x48);
 
                     entry->fn((u8 *)(*parts) + entry->offset);
                 }
@@ -640,14 +630,12 @@ void scene_obj_update(struct Room *obj)
             for (; j != 0; j--, parts++)
             {
                 {
-                    struct VtSlot *entry =
-                        (struct VtSlot *)((u8 *)((struct PartClass *)(*parts)->klass) + 0x40);
+                    struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->klass + 0x40);
 
                     entry->fn((u8 *)(*parts) + entry->offset, obj->camX, obj->camY, obj->entries);
                 }
                 {
-                    struct VtSlot *entry =
-                        (struct VtSlot *)((u8 *)((struct PartClass *)(*parts)->klass) + 0x48);
+                    struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->klass + 0x48);
 
                     entry->fn((u8 *)(*parts) + entry->offset);
                 }
@@ -668,87 +656,81 @@ void scene_obj_update(struct Room *obj)
 
     if (!(obj->flags291 & 1) || (s8)obj->gfxState < 0)
     {
-        if ((obj->flags208 & 0x10) &&
-            ((struct FieldObj *)obj->subA)->posY == ((struct FieldObj *)obj->subB)->posY)
+        if ((obj->flags208 & 0x10) && obj->subA->posY == obj->subB->posY)
         {
             if (SCENE_LEAD_BITS(obj) == 0x8000)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->sprite)->depthE--;
+                ((struct ScenePartSprite *)obj->subA->sprite)->depthE--;
             else if (SCENE_LEAD_BITS(obj) == 0x10000)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->sprite)->depthE--;
+                ((struct ScenePartSprite *)obj->subB->sprite)->depthE--;
         }
-        if (((struct FieldObj *)obj->subA)->standingOn != -1)
+        if (obj->subA->standingOn != -1)
         {
-            linked = obj->entries[((struct FieldObj *)obj->subA)->standingOn];
+            linked = obj->entries[obj->subA->standingOn];
             lvl = (u8)(((struct ScenePartSprite *)linked->sprite)->mid2 >
                                ((struct ScenePartSprite *)linked->sprite)->lo2
                            ? ((struct ScenePartSprite *)linked->sprite)->lo2
                            : ((struct ScenePartSprite *)linked->sprite)->mid2);
-            if (lvl < ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->sprite)->lo2)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->sprite)->lo2 = lvl;
-            if (lvl < ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->sprite)->mid2)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->sprite)->mid2 = lvl;
-            if (lvl < ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.attached)->lo2)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.attached)->lo2 = lvl;
-            if (lvl < ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.attached)->mid2)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.attached)->mid2 = lvl;
-            if (((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->sprite)->depthE >=
+            if (lvl < ((struct ScenePartSprite *)obj->subA->sprite)->lo2)
+                ((struct ScenePartSprite *)obj->subA->sprite)->lo2 = lvl;
+            if (lvl < ((struct ScenePartSprite *)obj->subA->sprite)->mid2)
+                ((struct ScenePartSprite *)obj->subA->sprite)->mid2 = lvl;
+            if (lvl < ((struct ScenePartSprite *)obj->subA->u.bro.attached)->lo2)
+                ((struct ScenePartSprite *)obj->subA->u.bro.attached)->lo2 = lvl;
+            if (lvl < ((struct ScenePartSprite *)obj->subA->u.bro.attached)->mid2)
+                ((struct ScenePartSprite *)obj->subA->u.bro.attached)->mid2 = lvl;
+            if (((struct ScenePartSprite *)obj->subA->sprite)->depthE >=
                 ((struct ScenePartSprite *)linked->sprite)->depthE)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->sprite)->depthE =
+                ((struct ScenePartSprite *)obj->subA->sprite)->depthE =
                     ((struct ScenePartSprite *)linked->sprite)->depthE - 1;
-            if (((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.attached)->depthE >=
+            if (((struct ScenePartSprite *)obj->subA->u.bro.attached)->depthE >=
                 ((struct ScenePartSprite *)linked->sprite)->depthE)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subA)->u.bro.attached)->depthE =
+                ((struct ScenePartSprite *)obj->subA->u.bro.attached)->depthE =
                     ((struct ScenePartSprite *)linked->sprite)->depthE - 1;
         }
-        if (((struct FieldObj *)obj->subB)->standingOn != -1)
+        if (obj->subB->standingOn != -1)
         {
-            linked = obj->entries[((struct FieldObj *)obj->subB)->standingOn];
+            linked = obj->entries[obj->subB->standingOn];
             lvl = (u8)(((struct ScenePartSprite *)linked->sprite)->mid2 >
                                ((struct ScenePartSprite *)linked->sprite)->lo2
                            ? ((struct ScenePartSprite *)linked->sprite)->lo2
                            : ((struct ScenePartSprite *)linked->sprite)->mid2);
-            if (lvl < ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->sprite)->lo2)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->sprite)->lo2 = lvl;
-            if (lvl < ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->sprite)->mid2)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->sprite)->mid2 = lvl;
-            if (lvl < ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.attached)->lo2)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.attached)->lo2 = lvl;
-            if (lvl < ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.attached)->mid2)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.attached)->mid2 = lvl;
-            if (((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->sprite)->depthE >=
+            if (lvl < ((struct ScenePartSprite *)obj->subB->sprite)->lo2)
+                ((struct ScenePartSprite *)obj->subB->sprite)->lo2 = lvl;
+            if (lvl < ((struct ScenePartSprite *)obj->subB->sprite)->mid2)
+                ((struct ScenePartSprite *)obj->subB->sprite)->mid2 = lvl;
+            if (lvl < ((struct ScenePartSprite *)obj->subB->u.bro.attached)->lo2)
+                ((struct ScenePartSprite *)obj->subB->u.bro.attached)->lo2 = lvl;
+            if (lvl < ((struct ScenePartSprite *)obj->subB->u.bro.attached)->mid2)
+                ((struct ScenePartSprite *)obj->subB->u.bro.attached)->mid2 = lvl;
+            if (((struct ScenePartSprite *)obj->subB->sprite)->depthE >=
                 ((struct ScenePartSprite *)linked->sprite)->depthE)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->sprite)->depthE =
+                ((struct ScenePartSprite *)obj->subB->sprite)->depthE =
                     ((struct ScenePartSprite *)linked->sprite)->depthE - 1;
-            if (((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.attached)->depthE >=
+            if (((struct ScenePartSprite *)obj->subB->u.bro.attached)->depthE >=
                 ((struct ScenePartSprite *)linked->sprite)->depthE)
-                ((struct ScenePartSprite *)((struct FieldObj *)obj->subB)->u.bro.attached)->depthE =
+                ((struct ScenePartSprite *)obj->subB->u.bro.attached)->depthE =
                     ((struct ScenePartSprite *)linked->sprite)->depthE - 1;
         }
-        if ((a = ((struct FieldObj *)obj->subA)->posY) / 256 <
-                (b = ((struct FieldObj *)obj->subB)->posY) / 256 ||
+        if ((a = obj->subA->posY) / 256 < (b = obj->subB->posY) / 256 ||
             (a / 256 == b / 256 && SCENE_LEAD_BITS(obj) == 0x10000))
         {
-            sync_levels_with_list((struct FieldObj *)obj->subA, (struct FieldObj **)obj->entries,
-                                  obj->entryCount);
-            sync_levels_with_list((struct FieldObj *)obj->subB, (struct FieldObj **)obj->entries,
-                                  obj->entryCount);
+            sync_levels_with_list(obj->subA, (struct FieldObj **)obj->entries, obj->entryCount);
+            sync_levels_with_list(obj->subB, (struct FieldObj **)obj->entries, obj->entryCount);
         }
         else
         {
-            sync_levels_with_list((struct FieldObj *)obj->subB, (struct FieldObj **)obj->entries,
-                                  obj->entryCount);
+            sync_levels_with_list(obj->subB, (struct FieldObj **)obj->entries, obj->entryCount);
             {
                 struct FieldObj **list = (struct FieldObj **)obj->entries;
 
                 sync_levels_with_list(
-                    (struct FieldObj *)obj->subA,
-                    (struct FieldObj **)(MEMBER(obj, 0x246, SceneField246).field == 3 ? list + 1 : list),
+                    obj->subA, (MEMBER(obj, 0x246, SceneField246).field == 3 ? list + 1 : list),
                     MEMBER(obj, 0x246, SceneField246).field == 3 ? obj->entryCount - 1 : obj->entryCount);
             }
         }
         update_entry_sprites(obj);
         update_obj_list();
-        if (((struct FieldObj *)obj->subA)->u.bro.touch.bytes.b350 & 0x3F)
+        if (obj->subA->u.bro.touch.bytes.b350 & 0x3F)
             obj->half11E = *obj->keys;
     }
 

@@ -627,7 +627,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             obj->subA->posZ = bro->z << 8;
             obj->subA->zOffset = bro->h << 8;
             obj->subA->flags.bits.solidToBros = 0;
-            obj->subA->flags.bits.stoppedByBros = ((struct FieldObj *)obj->subA)->flags.word.touchable =
+            obj->subA->flags.bits.stoppedByBros = obj->subA->flags.word.touchable =
                 SCENE_MEMBER(obj, 0x208, SceneBitsW).b4 ^ 1;
             partner = &field->bros[SCENE_MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
             if (partner->room == obj->room)
@@ -638,7 +638,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->subB->posZ = partner->z << 8;
                 obj->subB->zOffset = partner->h << 8;
                 obj->subB->flags.bits.solidToBros = 0;
-                obj->subB->flags.bits.stoppedByBros = ((struct FieldObj *)obj->subB)->flags.word.touchable =
+                obj->subB->flags.bits.stoppedByBros = obj->subB->flags.word.touchable =
                     SCENE_MEMBER(obj, 0x208, SceneBitsW).b4 ^ 1;
                 SCENE_MEMBER(obj, 0x2D8, SceneBits2D8).lo5 = 0x1F;
             }
@@ -653,7 +653,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 SCENE_FIELD(obj, 0x2E0, s32) = partner->y << 8;
                 SCENE_FIELD(obj, 0x2E4, s32) = partner->z << 8;
                 SCENE_FIELD(obj, 0x2E8, s32) = partner->h << 8;
-                other = (struct FieldObj *)obj->subB;
+                other = obj->subB;
                 other->flags.bits.visible = 0;
                 other->flags.word.active = 0;
             }
@@ -833,7 +833,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             case 0:
                 if (!SCENE_MEMBER(obj, 0x2A8, SceneBits).b7)
                 {
-                    obj_refresh_child_sprite((struct FieldObj *)e);
+                    obj_refresh_child_sprite(e);
                     SCENE_MEMBER_U(obj, 0xF9, SceneBitsF9).b4 = 1;
                 }
                 break;
@@ -881,12 +881,12 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->subB->u.bro.partner = obj->subA;
         if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0)
         {
-            if (((struct SceneAnim *)((struct FieldObj *)obj->subA)->u.bro.slot)->state == 3 ||
-                ((struct SceneAnim *)((struct FieldObj *)obj->subA)->u.bro.slot)->state == 4 ||
-                ((struct SceneAnim *)((struct FieldObj *)obj->subA)->u.bro.slot)->state == 14 ||
-                ((struct SceneAnim *)((struct FieldObj *)obj->subA)->u.bro.slot)->state == 15 ||
-                ((struct SceneAnim *)((struct FieldObj *)obj->subA)->u.bro.slot)->state == 16 ||
-                ((struct SceneAnim *)((struct FieldObj *)obj->subA)->u.bro.slot)->state == 17 ||
+            if (((struct SceneAnim *)obj->subA->u.bro.slot)->state == 3 ||
+                ((struct SceneAnim *)obj->subA->u.bro.slot)->state == 4 ||
+                ((struct SceneAnim *)obj->subA->u.bro.slot)->state == 14 ||
+                ((struct SceneAnim *)obj->subA->u.bro.slot)->state == 15 ||
+                ((struct SceneAnim *)obj->subA->u.bro.slot)->state == 16 ||
+                ((struct SceneAnim *)obj->subA->u.bro.slot)->state == 17 ||
                 SCENE_MEMBER(obj, 0x246, SceneBits246).mid3 == 5 ||
                 SCENE_MEMBER(obj, 0x246, SceneBits246).mid3 == 6)
             {
@@ -941,7 +941,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 pair_set_mode(obj, SCENE_MEMBER(obj, 0x246, SceneBits246).mid3, 0);
                 if (animA.state == 10)
                 {
-                    obj_set_id((struct FieldObj *)obj->subA, 0x1045);
+                    obj_set_id(obj->subA, 0x1045);
                     SCENE_MEMBER(obj, 0x208, SceneWord208).mid2 = 2;
                     SCENE_MEMBER(obj, 0x246, SceneBits246).b1 = 0;
                     obj->subB->posX = obj->subA->posX;
@@ -955,8 +955,8 @@ void scene_obj_state_dispatch(struct Room *obj)
                 }
                 break;
             case 7:
-                ((struct SceneAnim *)((struct FieldObj *)obj->subB)->u.bro.slot)->state =
-                    ((struct SceneAnim *)((struct FieldObj *)obj->subA)->u.bro.slot)->state = 0x13;
+                ((struct SceneAnim *)obj->subB->u.bro.slot)->state =
+                    ((struct SceneAnim *)obj->subA->u.bro.slot)->state = 0x13;
                 obj->subB->action = obj->subA->action = 0xA4;
                 obj->subB->u.bro.flags.bits.unk358_3 = obj->subA->u.bro.flags.bits.unk358_3 = 1;
                 obj->subB->flags.bits.airborne = obj->subA->flags.bits.airborne = 1;
@@ -965,8 +965,8 @@ void scene_obj_state_dispatch(struct Room *obj)
                 SCENE_FIELD(obj, 0x268, u16) = 0;
                 obj->subB->heading = obj->subA->heading;
                 obj->subB->touch.bits.dir = obj->subA->touch.bits.dir;
-                obj_set_id((struct FieldObj *)obj->subB, 0x1038);
-                obj_set_id((struct FieldObj *)obj->subA, 0x1050);
+                obj_set_id(obj->subB, 0x1038);
+                obj_set_id(obj->subA, 0x1050);
                 obj->subA->posZ = obj->subA->zOffset = obj->subB->posZ = obj->subB->zOffset = 0;
                 SCENE_MEMBER(obj, 0x208, SceneWord208).mid2 = 2;
                 break;
@@ -980,47 +980,40 @@ void scene_obj_state_dispatch(struct Room *obj)
         else if (SCENE_MEMBER(obj, 0x246, SceneBits246).b0)
         {
             SCENE_MEMBER(obj, 0x246, SceneBits246).mid3 = 0;
-            obj_reset_move_state((struct FieldObj *)obj->subA);
+            obj_reset_move_state(obj->subA);
             if (obj->subA->zOffset > 0)
                 obj->subA->zOffset = 0;
             if (SCENE_MEMBER(obj, 0x208, SceneBits).b4)
             {
-                obj_reset_move_state((struct FieldObj *)obj->subB);
+                obj_reset_move_state(obj->subB);
                 if (obj->subB->zOffset > 0)
                     obj->subB->zOffset = 0;
             }
             pair_set_mode(obj, 0, 0);
-            ((void (*)(void *, u32))((const struct UnitClass *)((struct FieldObj *)obj->subA)->klass)
-                 ->place38.fn)(
-                (u8 *)obj->subA +
-                    ((const struct UnitClass *)((struct FieldObj *)obj->subA)->klass)->place38.offset,
-                1);
+            ((void (*)(void *, u32))((const struct UnitClass *)obj->subA->klass)->place38.fn)(
+                (u8 *)obj->subA + ((const struct UnitClass *)obj->subA->klass)->place38.offset, 1);
             if (SCENE_MEMBER(obj, 0x208, SceneBits).b4)
             {
                 obj->subB->posZ = obj->subA->posZ;
                 obj->subB->zOffset = obj->subA->zOffset;
-                if (contacts_obj_start_move((struct FieldObj *)obj->subB, 1, 0, obj->subA->posX / 256,
-                                            obj->subA->posY / 256, obj->subA->posZ / 256, obj->move100))
+                if (contacts_obj_start_move(obj->subB, 1, 0, obj->subA->posX / 256, obj->subA->posY / 256,
+                                            obj->subA->posZ / 256, obj->move100))
                 {
-                    while (unit_distance((struct FieldObj *)obj->subB, (struct FieldObj *)obj->subA) >
-                               0x1000 ||
+                    while (unit_distance(obj->subB, obj->subA) > 0x1000 ||
                            overlaps_entry_lists(obj, obj->subB))
                     {
-                        advance_obj_motion((struct FieldObj *)obj->subB, (struct ShapeRef **)obj->entries);
-                        if (!obj_flags_2b5_07_set((struct FieldObj *)obj->subB))
+                        advance_obj_motion(obj->subB, (struct ShapeRef **)obj->entries);
+                        if (!obj_flags_2b5_07_set(obj->subB))
                             break;
                     }
-                    obj_finish_move_step((struct FieldObj *)obj->subB);
+                    obj_finish_move_step(obj->subB);
                 }
                 obj->subB->prev.posX = obj->subB->posX;
                 obj->subB->prev.posY = obj->subB->posY;
                 obj->subB->prev.posZ = obj->subB->posZ;
                 obj->subB->prev.zOffset = obj->subB->zOffset;
-                ((void (*)(void *, u32))((const struct UnitClass *)((struct FieldObj *)obj->subB)->klass)
-                     ->place38.fn)(
-                    (u8 *)obj->subB +
-                        ((const struct UnitClass *)((struct FieldObj *)obj->subB)->klass)->place38.offset,
-                    1);
+                ((void (*)(void *, u32))((const struct UnitClass *)obj->subB->klass)->place38.fn)(
+                    (u8 *)obj->subB + ((const struct UnitClass *)obj->subB->klass)->place38.offset, 1);
             }
             SCENE_MEMBER(obj, 0x246, SceneBits246).b0 = 0;
         }
@@ -1104,13 +1097,13 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->slots[0].unk4 = !SCENE_MEMBER(obj, 0x208, SceneBits).b2 ? 1 : 2;
         obj->slots[0].unk6 = !SCENE_MEMBER(obj, 0x208, SceneBits).b2 ? 0x100 : 0x200;
         dma_tile_frame((struct TileCtx *)obj, obj->subA);
-        if (((struct SceneAnim *)((struct FieldObj *)obj->subA)->u.bro.slot)->flags17 & 0x80)
+        if (((struct SceneAnim *)obj->subA->u.bro.slot)->flags17 & 0x80)
             dma_copy_or_queue(*(u8 **)(*(u8 **)((u8 *)obj->table + 0x10) + 8) + 0x1100,
                               (void *)(obj->subA->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
         obj->slots[1].unk4 = !SCENE_MEMBER(obj, 0x208, SceneBits).b2 ? 2 : 1;
         obj->slots[1].unk6 = !SCENE_MEMBER(obj, 0x208, SceneBits).b2 ? 0x200 : 0x100;
         dma_tile_frame((struct TileCtx *)obj, obj->subB);
-        if (((struct SceneAnim *)((struct FieldObj *)obj->subB)->u.bro.slot)->flags17 & 0x80)
+        if (((struct SceneAnim *)obj->subB->u.bro.slot)->flags17 & 0x80)
             dma_copy_or_queue(*(u8 **)(*(u8 **)((u8 *)obj->table + 0x10) + 8) + 0x1100,
                               (void *)(obj->subB->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
         obj->task.state = 15;

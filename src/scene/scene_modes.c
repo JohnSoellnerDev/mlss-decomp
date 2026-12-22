@@ -586,7 +586,7 @@ void object_start_kind(struct Room *obj)
     obj->task.state = 2;
     gFlowState = 2;
     if (gUnpackTailRoutine == NULL)
-        gUnpackTailRoutine = (void (*)(void))decompress_routine_tail; /* queue decompression jobs */
+        gUnpackTailRoutine = decompress_routine_tail; /* queue decompression jobs */
     create_menu_object((s8)obj->state12C >> 2, 0);
 }
 
@@ -648,7 +648,7 @@ void object_start_sign(struct Room *obj)
     obj->task.state = 2;
     gFlowState = 2;
     if (gUnpackTailRoutine == NULL)
-        gUnpackTailRoutine = (void (*)(void))decompress_routine_tail; /* queue decompression jobs */
+        gUnpackTailRoutine = decompress_routine_tail; /* queue decompression jobs */
     window = heap_alloc2(0x4C, 0, gTagSign, 0);
     window_create(window, 8, (u8 *)gTagSign, obj->room);
 }
@@ -944,12 +944,11 @@ ByteArg f;
         {
             ((struct Bits2D8 *)&obj->flags2D8)->slot = (((u32)flags << 29) >> 31) ^ 1;
             obj->unk2DA = obj->room;
-            ((struct Bits2D8 *)&obj->flags2D8)->pal =
-                ((u32)((struct FieldObj *)obj->subB)->touch.bytes.b24 << 29) >> 29;
-            obj->unk2DC = ((struct FieldObj *)obj->subB)->posX;
-            obj->unk2E0 = ((struct FieldObj *)obj->subB)->posY;
-            obj->unk2E4 = ((struct FieldObj *)obj->subB)->posZ;
-            obj->unk2E8 = ((struct FieldObj *)obj->subB)->zOffset;
+            ((struct Bits2D8 *)&obj->flags2D8)->pal = ((u32)obj->subB->touch.bytes.b24 << 29) >> 29;
+            obj->unk2DC = obj->subB->posX;
+            obj->unk2E0 = obj->subB->posY;
+            obj->unk2E4 = obj->subB->posZ;
+            obj->unk2E8 = obj->subB->zOffset;
         }
     }
     obj_destroy_children(obj);
@@ -1072,8 +1071,8 @@ void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, Slo
 // entities share a palette when the object's pal flags are set.
 void update_entity_render(struct Room *obj)
 {
-    struct FieldObj *partner = (struct FieldObj *)obj->subB;
-    struct FieldObj *entity = (struct FieldObj *)obj->subA;
+    struct FieldObj *partner = obj->subB;
+    struct FieldObj *entity = obj->subA;
     s32 x;
     s32 y;
 
@@ -1105,7 +1104,7 @@ void update_entity_render(struct Room *obj)
             ((struct Bits8 *)&entity->touch.bytes.b26)->b1 = 0;
         }
         entity->posZ = height;
-        entity->tile = (u32 *)tile;
+        entity->tile = tile;
     }
     entity->prev.posX = entity->posX;
     entity->prev.posY = entity->posY;
@@ -1113,8 +1112,8 @@ void update_entity_render(struct Room *obj)
     entity->prev.zOffset = entity->zOffset;
     ((struct Low3Bits *)&entity->touch.bytes.b24)->low3 = (obj->flags2B8 << 28) >> 29;
     entity->heading = (((u32)obj->flags2B8 << 28) >> 29) << 5;
-    ((struct EntityClass *)((u8 *)entity->klass))
-        ->refresh((u8 *)entity + ((struct EntityClass *)((u8 *)entity->klass))->refreshThisAdj, 1);
+    ((struct EntityClass *)entity->klass)
+        ->refresh((u8 *)entity + ((struct EntityClass *)entity->klass)->refreshThisAdj, 1);
     if (partner != NULL)
     {
         partner->zOffset = entity->zOffset;
@@ -1123,8 +1122,8 @@ void update_entity_render(struct Room *obj)
             ((struct Low3Bits *)&partner->touch.bytes.b24)->low3 = ((u32)entity->touch.bytes.b24 << 29) >> 29;
             ((struct Bits8 *)&obj->flags208)->b4 = 0;
             follow_anchor(obj, 1);
-            ((struct EntityClass *)((u8 *)partner->klass))
-                ->refresh((u8 *)partner + ((struct EntityClass *)((u8 *)partner->klass))->refreshThisAdj, 1);
+            ((struct EntityClass *)partner->klass)
+                ->refresh((u8 *)partner + ((struct EntityClass *)partner->klass)->refreshThisAdj, 1);
             obj->flags2D8 |= 0x1F;
         }
         else
@@ -1135,15 +1134,14 @@ void update_entity_render(struct Room *obj)
             {
                 if (obj->unk2DA == obj->room)
                 {
-                    obj_set_or_add_pos((struct FieldObj *)partner, obj->unk2DC, obj->unk2E0,
-                                       obj->unk2E4 + obj->unk2E8, 1, add);
+                    obj_set_or_add_pos(partner, obj->unk2DC, obj->unk2E0, obj->unk2E4 + obj->unk2E8, 1, add);
                     ((struct Low3Bits *)&partner->touch.bytes.b24)->low3 = obj->flags2D8 >> 5;
                     obj->flags2D8 |= 0x1F;
                 }
                 else
                 {
-                    obj_set_sprite_link((struct FieldObj *)partner, 0);
-                    obj_set_active((struct FieldObj *)partner, 0);
+                    obj_set_sprite_link(partner, 0);
+                    obj_set_active(partner, 0);
                 }
             }
         }

@@ -463,8 +463,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
         return;
     if (obj->flags.bits.disabled)
         return;
-    if (!(obj->flags.bits.stoppedByBros |
-          ((struct Pushable20D *)(union FieldObjFlags20DByte *)&obj->flags.bytes.b20D)->pushable))
+    if (!(obj->flags.bits.stoppedByBros | ((struct Pushable20D *)&obj->flags.bytes.b20D)->pushable))
         return;
     left = obj->posX - (obj->boxWidth >> 1);
     top = obj->posY;
@@ -806,7 +805,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                             {
                                 ((struct SideBits24 *)&obj->touch.bytes.b24)->side |= side;
                                 obj->touch.bits.objContact |= vert;
-                                if ((s8)((u8)obj->touchedIndex) == -1)
+                                if (obj->touchedIndex == -1)
                                     obj->touchedIndex = e->index;
                                 if (!(e->flags.bits.type))
                                     obj->touch.bits.touched = 1;
@@ -817,7 +816,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                             {
                                 ((struct SideBits24 *)&e->touch.bytes.b24)->side |= eside;
                                 e->touch.bits.objContact |= evert;
-                                if ((s8)((u8)obj->touchedIndex) == -1)
+                                if (obj->touchedIndex == -1)
                                     obj->touchedIndex = e->index;
                                 e->touch.bits.touched = 1;
                             }

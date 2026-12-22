@@ -590,7 +590,7 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
     switch (*args++)
     {
     case 0:
-        obj_set_sprite_link((struct FieldObj *)ent, *args);
+        obj_set_sprite_link(ent, *args);
         break;
     case 1:
         ((struct EntityFlagBits *)ent)->bit2_20E = *args;
@@ -786,9 +786,9 @@ u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
     struct Room *room = owner->room;
     struct FieldObj *entry = *(room->entries + index);
 
-    obj_set_state((struct FieldObj *)entry, 0);
-    obj_load_record((struct Sprite *)((struct SubObj *)entry->sprite),
-                    ((struct SubObj *)entry->sprite)->unk21, args[1], NULL, 0);
+    obj_set_state(entry, 0);
+    obj_load_record((struct Sprite *)entry->sprite, ((struct SubObj *)entry->sprite)->unk21, args[1], NULL,
+                    0);
     ((struct Flags8 *)&entry->flags.bytes.b214)->bit7 = 0;
     ((struct Flags8 *)&entry->flags.bytes.b215)->bit1 = 0;
     ((struct SubObj *)entry->sprite)->unk12.bits.mode = 0;
@@ -809,8 +809,8 @@ u32 set_obj_via_ptr(struct OwnerObj *owner, struct FieldObj *obj, struct Record 
                     struct ObjStateArgs *args)
 {
     struct MethodEntry *method;
-    obj_set_state((struct FieldObj *)obj, 1);
-    obj_sync_sub_slot((struct FieldObj *)obj, args->wait);
+    obj_set_state(obj, 1);
+    obj_sync_sub_slot(obj, args->wait);
     if (args->wait != 0)
     {
         obj->prevSpriteKind = obj->spriteKind;
@@ -822,10 +822,10 @@ u32 set_obj_via_ptr(struct OwnerObj *owner, struct FieldObj *obj, struct Record 
     }
     method = (struct MethodEntry *)(((u8 *)obj->klass) + 0x90);
     method->fn((u8 *)obj + method->offset, args->methodArg);
-    obj_set_cell_coord((struct FieldObj *)obj, args->cell, 0);
+    obj_set_cell_coord(obj, args->cell, 0);
     rec->unkA0 = rec->unkA0 | REC_ANIM_THEN_IDLE;
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec,
-                                    (struct FlagRec *)((struct SubObj *)obj->sprite), args->wait, args->flip);
+                                    (struct FlagRec *)obj->sprite, args->wait, args->flip);
 }
 
 /* Arguments of set_list_obj_state's script command. */
@@ -849,8 +849,8 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
     struct MethodEntry *method;
     u32 slot = args->slot;
     struct FieldObj *obj = *(owner->room->entries + slot);
-    obj_set_state((struct FieldObj *)obj, 1);
-    obj_sync_sub_slot((struct FieldObj *)obj, 0);
+    obj_set_state(obj, 1);
+    obj_sync_sub_slot(obj, 0);
     if (args->wait != 0)
     {
         obj->prevSpriteKind = obj->spriteKind;
@@ -862,10 +862,10 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
     }
     method = (struct MethodEntry *)(((u8 *)obj->klass) + 0x90);
     method->fn((u8 *)obj + method->offset, args->methodArg);
-    obj_set_cell_coord((struct FieldObj *)obj, args->cell, 0);
+    obj_set_cell_coord(obj, args->cell, 0);
     obj->ai.thread.flags = obj->ai.thread.flags | 0x200; /* flags of the script record at +0x58 */
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58),
-                                    (struct FlagRec *)((struct SubObj *)obj->sprite), args->wait, args->flip);
+                                    (struct FlagRec *)obj->sprite, args->wait, args->flip);
 }
 
 /* gEffectState's key filters (+0x554) and the flag bits after them (+0x55A). */
@@ -982,12 +982,10 @@ u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args)
         passed = (entity->touch.bytes.b25 & 0x78) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 4:
-        passed =
-            ((((struct FieldObj *)owner->room->subA)->u.enemy.flags.bytes.b33C << 25) >> 25 ==
-                 entity->index ||
-             (((struct FieldObj *)owner->room->subB)->u.enemy.flags.bytes.b33C << 25) >> 25 == entity->index)
-                ? test[0] & 1
-                : (test[0] ^ 1) & 1;
+        passed = ((owner->room->subA->u.enemy.flags.bytes.b33C << 25) >> 25 == entity->index ||
+                  (owner->room->subB->u.enemy.flags.bytes.b33C << 25) >> 25 == entity->index)
+                     ? test[0] & 1
+                     : (test[0] ^ 1) & 1;
         break;
     case 5:
         passed = (test[0] & 1) == ((u32)entity->flags.bytes.b20C << 31) >> 31;
@@ -1079,10 +1077,10 @@ u32 cmd_move_toward(struct OwnerObj *owner, struct FieldObj *ent, u8 *record, st
         if (args->speed != 0)
             set_half_23e(ent, (s16)args->speed);
     }
-    started = cell_motion_obj_move_toward_target(
-        (struct FieldObj *)ent, (((s32)args->flags >> 2) & 3) + MOTION_BY_SPEED, ((s32)args->flags >> 1) & 1,
-        x, y, z, skip_x << 8, skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->unk10, args->speed,
-        (args->flags & 1) ? 1 : -1, -1);
+    started = cell_motion_obj_move_toward_target(ent, (((s32)args->flags >> 2) & 3) + MOTION_BY_SPEED,
+                                                 ((s32)args->flags >> 1) & 1, x, y, z, skip_x << 8,
+                                                 skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->unk10,
+                                                 args->speed, (args->flags & 1) ? 1 : -1, -1);
     if (started != 0)
     {
         set_flag_a0_2(owner, ent, record, 0);
@@ -1159,9 +1157,8 @@ u32 cmd_move_slot(struct OwnerObj *owner, struct FieldObj *ent, u8 *record, stru
             set_half_23e(ent, *(s16 *)&args->slot);
     }
     started = cell_motion_obj_move_toward_target(
-        (struct FieldObj *)ent, (((s32)args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, skip_x << 8,
-        skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->unkC, args->speed, (args->flags & 1) ? 1 : -1,
-        args->slot);
+        ent, (((s32)args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, skip_x << 8, skip_y << 8,
+        skip_z << 8, 0x100, 0x100, 0x100, args->unkC, args->speed, (args->flags & 1) ? 1 : -1, args->slot);
     if (started != 0)
     {
         set_flag_a0_2(owner, ent, record, 0);
@@ -1182,12 +1179,12 @@ u32 apply_stage_command(struct OwnerObj *owner, struct FieldObj *obj, struct Rec
     struct FieldObj *target;
     if ((rec->unkA0 & REC_MOVE_RUNNING) != 0)
     {
-        obj_finish_move_step((struct FieldObj *)obj);
+        obj_finish_move_step(obj);
         rec->unkA0 = rec->unkA0 & ~REC_MOVE_RUNNING;
     }
     if ((rec->unkA0 & REC_MOTION_RUNNING) != 0)
     {
-        obj_stop_motion((struct FieldObj *)obj);
+        obj_stop_motion(obj);
         rec->unkA0 = rec->unkA0 & ~REC_MOTION_RUNNING;
     }
     switch ((s32)*args++)

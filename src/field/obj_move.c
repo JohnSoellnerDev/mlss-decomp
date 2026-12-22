@@ -99,7 +99,7 @@ u8 contacts_obj_start_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
     if (kind == MOVE_BY_SPEED)
     {
         if (speedOrFrames == 0)
-            speed = ((u16)obj->moveSpeed);
+            speed = obj->moveSpeed;
         else
             speed = speedOrFrames;
 
@@ -389,7 +389,7 @@ void obj_advance_motion(struct FieldObj *obj)
         switch (obj->move.bits.mode)
         {
         case 1:
-            if ((((u8)obj->move.bits.lock ^ 1) & 1) != 0)
+            if (((obj->move.bits.lock ^ 1) & 1) != 0)
             {
                 if ((obj->moveDestX >= obj->moveStartX && obj->moveDestX <= obj->posX) ||
                     (obj->moveDestX <= obj->moveStartX && obj->moveDestX >= obj->posX))

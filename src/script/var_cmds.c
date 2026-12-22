@@ -1640,7 +1640,7 @@ void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptObj *oth
                 other->halfA0 &= 0xFDDF;
                 return;
             }
-            obj_apply_state_b((struct FieldObj *)obj);
+            obj_apply_state_b(obj);
             other->halfA0 ^= 0x20;
         }
         ((struct SpriteModeBits *)&((struct FlagRec *)obj->sprite)->unk12)->mode = 0;

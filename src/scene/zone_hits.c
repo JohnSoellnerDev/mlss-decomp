@@ -720,7 +720,7 @@ u32 slot_kind_matches(u8 *owner, struct SceneSlot *slot)
     {
         want = (((u32)owner[0x208]) << 29) >> 31;
     }
-    if ((s8)((u8)obj->touchedIndex) == want)
+    if (obj->touchedIndex == want)
     {
         return 1;
     }

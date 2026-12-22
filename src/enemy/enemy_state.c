@@ -150,7 +150,7 @@ void obj_pick_next_state(void *ctx, struct FieldObj *obj, u32 *handlers)
         obj->ai.waitTimer = obj->ai.params.wander.wait[pick];
         if (obj->ai.waitTimer != 0)
         {
-            obj_set_state((struct FieldObj *)obj, ((u32)obj->ai.params.wander.unk37 << 29) >> 29);
+            obj_set_state(obj, ((u32)obj->ai.params.wander.unk37 << 29) >> 29);
             next = (u32)tick_store;
         }
         else
@@ -249,9 +249,9 @@ void obj_begin_glide(void *ctx, struct FieldObj *obj, u32 *handlers)
     clearBit1Mask = -3;
     sprite = obj->sprite;
     bit6 = sprite->oam.bits.flipX;
-    obj_set_state((struct FieldObj *)obj, 1);
-    obj_sync_sub_slot((struct FieldObj *)obj, 0);
-    obj_set_cell_coord((struct FieldObj *)obj, sprite->anim + 4, 0);
+    obj_set_state(obj, 1);
+    obj_sync_sub_slot(obj, 0);
+    obj_set_cell_coord(obj, sprite->anim + 4, 0);
     set_bit6_flag(sprite, bit6);
     obj->ai.waitTimer = obj->ai.params.wander.wait[rand_below(4, mt19937_next())];
     if (obj->ai.waitTimer != 0)
@@ -487,7 +487,7 @@ void obj_link_sprites(struct Room *owner, struct FieldObj *obj)
     fields58 = (u8 *)obj + 0x58;
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_apply_state_a((struct FieldObj *)obj);
+        obj_apply_state_a(obj);
         obj->ai.state = start_linked_state;
         if (!obj_try_link_anchor(*(struct FieldObj **)((u8 *)owner + (obj->index * 4) + 0x2C), obj))
         {
@@ -685,7 +685,7 @@ void obj_random_facing_target(struct FieldObj *obj)
         turns[0] = DIR8_RIGHT;
         turns[1] = DIR8_LEFT;
     }
-    obj_set_stage((struct FieldObj *)obj, turns[rand_below(2, mt19937_next())]);
+    obj_set_stage(obj, turns[rand_below(2, mt19937_next())]);
     obj->moveDestX = obj->posX;
     obj->moveDestY = obj->posY;
 
@@ -991,8 +991,7 @@ void obj_start_move_quarter(struct FieldObj *obj, u8 mode, s32 targetX, s32 targ
     routines = &gMathRoutines;
     len = ((s32 (*)(s32))*routines)(*velX * *velX + *velY * *velY);
     obj->moveDuration =
-        ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(len, (s16)((u16)obj->moveSpeed))
-        << 2;
+        ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(len, (s16)obj->moveSpeed) << 2;
     obj->ai.moveFrames = len << 2;
     obj->moveTime = 0;
     rawVelX = *velX;

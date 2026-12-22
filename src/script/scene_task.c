@@ -466,8 +466,7 @@ void world_scroll_step(u8 *owner, u8 *obj)
     }
     else
     {
-        set_obj_target((struct MapObj *)gWorld->focus24C, gWorld->scrollStartX + dx,
-                       gWorld->scrollStartY - dy);
+        set_obj_target(gWorld->focus24C, gWorld->scrollStartX + dx, gWorld->scrollStartY - dy);
         world = (u8 *)gWorld;
         *(u16 *)(world + WORLD_SCROLL_PROGRESS) = zero;
         *(u16 *)(world + WORLD_SCROLL_SPEED) = zero;

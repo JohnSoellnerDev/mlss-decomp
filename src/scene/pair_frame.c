@@ -123,8 +123,8 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj->subA->flags.bits.passesLedges = 1;
         obj->subA->flags.bits.airborne = 0;
         obj->subA->flags.bits.unk20D_6 = 1;
-        obj_set_id((struct FieldObj *)obj->subA, obj->subA->index == 0 ? 0x1001 : 0x1002);
-        unit_reset_scale((struct SubSprite *)((struct PairSprite *)obj->subA->sprite));
+        obj_set_id(obj->subA, obj->subA->index == 0 ? 0x1001 : 0x1002);
+        unit_reset_scale((struct SubSprite *)obj->subA->sprite);
         obj->subA->flags.bits.unk212_6 = 0;
         obj->subA->spriteOfsY = 0;
         obj->subA->u.bro.flags.bits.unk35B_3 = 0;
@@ -134,7 +134,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj->subA->u.bro.touch.bits.unk351_7 = 0;
         obj->subB->u.bro.flags.bits.unk35A_0 = 0;
         obj->subB->u.bro.flags.bits.onTileCorners = 0;
-        if (((struct SubAnim *)((u8 *)obj->subA->u.bro.slot))->unk12 != -1)
+        if (((struct SubAnim *)obj->subA->u.bro.slot)->unk12 != -1)
         {
             obj->subA->u.bro.slot->unk10 = obj->subA->u.bro.slot->unk12[0];
             obj->subA->u.bro.slot->unk12[0] = -1;
@@ -146,14 +146,14 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj->subB->u.bro.touch.bits.unk351_6 = 0;
         obj->subB->flags.bits.airborne = 0;
         obj->subB->flags.bits.unk20D_6 = 1;
-        obj_set_id((struct FieldObj *)obj->subB, obj->subB->index == 0 ? 0x1001 : 0x1002);
-        unit_reset_scale((struct SubSprite *)((struct PairSprite *)obj->subB->sprite));
+        obj_set_id(obj->subB, obj->subB->index == 0 ? 0x1001 : 0x1002);
+        unit_reset_scale((struct SubSprite *)obj->subB->sprite);
         obj->subB->flags.bits.unk212_6 = 0;
         obj->subB->spriteOfsY = 0;
         obj->subB->u.bro.flags.bits.onTileCorners = 0;
         if (obj->flags208 & 0x10)
         {
-            if (((struct SubAnim *)((u8 *)obj->subB->u.bro.slot))->unk12 != -1)
+            if (((struct SubAnim *)obj->subB->u.bro.slot)->unk12 != -1)
             {
                 obj->subB->u.bro.slot->unk10 = obj->subB->u.bro.slot->unk12[0];
                 obj->subB->u.bro.slot->unk12[0] = -1;
@@ -161,7 +161,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         }
         else
         {
-            if (((struct SubAnim *)((u8 *)obj->subB->u.bro.slot))->unk12 != -1)
+            if (((struct SubAnim *)obj->subB->u.bro.slot)->unk12 != -1)
             {
                 obj->subB->u.bro.slot->unk12[2] = obj->subB->u.bro.slot->unk12[0];
                 obj->subB->u.bro.slot->unk12[0] = -1;
@@ -182,18 +182,18 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     case 1:
         if (unit0->u.bro.flags.bits.unk35A_2)
-            obj_update_stage3_id((struct FieldObj *)unit0);
+            obj_update_stage3_id(unit0);
         find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &slots, 0xC);
         SUB_ANIM_SET_STATE((struct SubAnim *)unit0->u.bro.slot, 5);
         unit_set_speed(unit0, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         unit0->u.bro.flags.bits.unk35B_3 = 0;
         unit0->u.bro.flags.bits.unk35B_5 = 1;
-        obj_set_id((struct FieldObj *)unit0, 0x102E);
+        obj_set_id(unit0, 0x102E);
         if (obj->slotUse.bits.count == 0)
             obj->slotUse.bits.count = 3;
         if (!(obj->flags208 & 0x10) && (obj->flags2D8 & 0x1F) == 0x1F)
             follow_anchor(obj, 0);
-        if (((struct SubAnim *)((u8 *)unit0->u.bro.slot))->unk12 == -1)
+        if (((struct SubAnim *)unit0->u.bro.slot)->unk12 == -1)
             unit0->u.bro.slot->unk12[0] = unit0->u.bro.slot->unk10;
         unit0->u.bro.slot->unk10 = 0;
         SUB_ANIM_SET_STATE((struct SubAnim *)unit1->u.bro.slot, 5);
@@ -207,12 +207,12 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     case 2:
         if (unit0->u.bro.flags.bits.unk35A_2)
-            obj_update_stage3_id((struct FieldObj *)unit0);
+            obj_update_stage3_id(unit0);
         SUB_ANIM_SET_STATE((struct SubAnim *)unit0->u.bro.slot, 0xB);
         unit_set_speed(unit0, 0x200 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         unit0->u.bro.flags.bits.unk35B_3 = 1;
         unit0->u.bro.flags.bits.unk35B_5 = 0;
-        obj_set_id((struct FieldObj *)unit0, 0x1028);
+        obj_set_id(unit0, 0x1028);
         SUB_ANIM_SET_STATE((struct SubAnim *)unit1->u.bro.slot, 0xB);
         unit1->u.bro.flags.bits.unk35B_4 = 0;
         unit1->u.bro.flags.bits.unk35B_6 = 0;
@@ -224,10 +224,10 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     case 3:
         if (unit1->u.bro.flags.bits.unk35A_2)
-            obj_update_stage3_id((struct FieldObj *)unit1);
+            obj_update_stage3_id(unit1);
         SUB_ANIM_SET_STATE((struct SubAnim *)unit1->u.bro.slot, 6);
         unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
-        obj_set_id((struct FieldObj *)unit1, 0x1043);
+        obj_set_id(unit1, 0x1043);
         unit1->u.bro.flags.bits.unk35B_4 = 1;
         unit1->u.bro.flags.bits.unk35B_6 = 0;
         unit1->flags.bits.airborne = 1;
@@ -237,12 +237,12 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         unit1->u.bro.touch.bits.unk351_7 = 0;
         if ((obj->flags208 & 0x10) || (unit1->u.bro.touch.bits.unk352_7))
         {
-            if (((struct SubAnim *)((u8 *)unit1->u.bro.slot))->unk12 == -1)
+            if (((struct SubAnim *)unit1->u.bro.slot)->unk12 == -1)
                 unit1->u.bro.slot->unk12[0] = unit1->u.bro.slot->unk10;
         }
         else
         {
-            if (((struct SubAnim *)((u8 *)unit1->u.bro.slot))->unk14 != -1)
+            if (((struct SubAnim *)unit1->u.bro.slot)->unk14 != -1)
                 unit1->u.bro.slot->unk12[0] = unit1->u.bro.slot->unk12[2];
             unit1->u.bro.slot->unk12[2] = unit1->u.bro.slot->unk10;
         }
@@ -257,21 +257,21 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     case 4:
         if (unit1->u.bro.flags.bits.unk35A_2)
-            obj_update_stage3_id((struct FieldObj *)unit1);
+            obj_update_stage3_id(unit1);
         SUB_ANIM_SET_STATE((struct SubAnim *)unit1->u.bro.slot, 9);
         unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         unit1->u.bro.flags.bits.unk35B_4 = 0;
         unit1->u.bro.flags.bits.unk35B_6 = 1;
         unit1->u.bro.touch.bits.unk351_7 = 1;
-        obj_set_id((struct FieldObj *)unit1, 0x1046);
+        obj_set_id(unit1, 0x1046);
         if ((obj->flags208 & 0x10) || (unit1->u.bro.touch.bits.unk352_7))
         {
-            if (((struct SubAnim *)((u8 *)unit1->u.bro.slot))->unk12 == -1)
+            if (((struct SubAnim *)unit1->u.bro.slot)->unk12 == -1)
                 unit1->u.bro.slot->unk12[0] = unit1->u.bro.slot->unk10;
         }
         else
         {
-            if (((struct SubAnim *)((u8 *)unit1->u.bro.slot))->unk14 != -1)
+            if (((struct SubAnim *)unit1->u.bro.slot)->unk14 != -1)
                 unit1->u.bro.slot->unk12[0] = unit1->u.bro.slot->unk12[2];
             unit1->u.bro.slot->unk12[2] = unit1->u.bro.slot->unk10;
         }
@@ -293,8 +293,8 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj->subB->action = 0;
         obj->subB->flags.bits.state = 3;
     }
-    unlink_d54((struct Sprite *)((struct PairSprite *)obj->subA->u.bro.attached));
-    unlink_d54((struct Sprite *)((struct PairSprite *)obj->subB->u.bro.attached));
+    unlink_d54((struct Sprite *)obj->subA->u.bro.attached);
+    unlink_d54((struct Sprite *)obj->subB->u.bro.attached);
     advance_anim_frame(obj, obj->subA, 0, 0);
     advance_anim_frame(obj, obj->subB, ((struct PairBits8 *)&obj->flags208)->b4, 0);
     pair_turn_and_sample(obj, 0);
@@ -467,22 +467,22 @@ void update_sub_objects(struct SyncPair *pair)
             (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN))
     {
         if (pair->subs[0]->u.bro.flags.bytes.b35A & 4)
-            obj_update_stage3_id((struct FieldObj *)pair->subs[0]);
+            obj_update_stage3_id(pair->subs[0]);
         if (pair->subs[1]->u.bro.flags.bytes.b35A & 4)
-            obj_update_stage3_id((struct FieldObj *)pair->subs[1]);
+            obj_update_stage3_id(pair->subs[1]);
     }
     else
     {
         if ((pair->subs[0]->u.bro.flags.bytes.b35B & 0x78) == 0 && ((s16)pair->subs[0]->action) == 0 &&
             gParty->bros[pair->subs[0]->index].hp <= 1)
-            obj_start_state_4((struct FieldObj *)pair->subs[0]);
+            obj_start_state_4(pair->subs[0]);
         else if (pair->subs[0]->u.bro.flags.bytes.b35A & 4)
-            obj_update_stage3_id((struct FieldObj *)pair->subs[0]);
+            obj_update_stage3_id(pair->subs[0]);
         if ((pair->subs[1]->u.bro.flags.bytes.b35B & 0x78) == 0 && ((s16)pair->subs[1]->action) == 0 &&
             gParty->bros[pair->subs[1]->index].hp <= 1)
-            obj_start_state_4((struct FieldObj *)pair->subs[1]);
+            obj_start_state_4(pair->subs[1]);
         else if (pair->subs[1]->u.bro.flags.bytes.b35A & 4)
-            obj_update_stage3_id((struct FieldObj *)pair->subs[1]);
+            obj_update_stage3_id(pair->subs[1]);
     }
 }
 
@@ -516,20 +516,18 @@ void pair_frame_update(struct CtPair *room)
         {
             update_sub_pair((struct Room *)room);
             if (!(room->subs[0]->u.bro.touch.bytes.b353 & 2))
-                update_linked_pos((struct FieldObj *)room->subs[0], (void **)room->entries, 0,
-                                  ((room->flagsFB >> 2) ^ 1) & 1);
+                update_linked_pos(room->subs[0], (void **)room->entries, 0, ((room->flagsFB >> 2) ^ 1) & 1);
             if ((room->flags208 & 0x10) && !(room->subs[1]->u.bro.touch.bytes.b353 & 2))
-                update_linked_pos((struct FieldObj *)room->subs[1], (void **)room->entries, 0,
-                                  ((room->flagsFB >> 2) ^ 1) & 1);
+                update_linked_pos(room->subs[1], (void **)room->entries, 0, ((room->flagsFB >> 2) ^ 1) & 1);
             if (room->subs[1]->prev.zOffset < 0 && room->subs[1]->zOffset == 0)
                 room->subs[1]->zOffset = room->subs[0]->zOffset;
         }
         for (i = 2, entries = room->entries; i < room->count10B; i++)
-            obj_try_ride_platform((struct FieldObj *)room->entries[i], (struct FieldObj **)room->entries);
+            obj_try_ride_platform(room->entries[i], room->entries);
         obj_update_entities((struct EntObj *)room);
         process_obj_entries((struct EntObj *)room);
-        obj_try_ride_platform((struct FieldObj *)entries[0], (struct FieldObj **)entries);
-        obj_try_ride_platform((struct FieldObj *)entries[1], (struct FieldObj **)entries);
+        obj_try_ride_platform(entries[0], entries);
+        obj_try_ride_platform(entries[1], entries);
     }
     if (room->flagsFB & 4)
     {
@@ -590,7 +588,7 @@ void pair_frame_update(struct CtPair *room)
             {
                 struct FieldObj *s = room->subs[0];
 
-                if (((s16)s->action) == 3 || ((s16)s->action) == 4)
+                if (s->action == 3 || s->action == 4)
                 {
                     s32 floor = (room->flagsFB & 4) ? -0x200 : 0;
 
@@ -598,13 +596,13 @@ void pair_frame_update(struct CtPair *room)
                         s->speedZ = floor;
                 }
             }
-            child_forward_obj_step_motion((struct FieldObj *)room->subs[0], room->entries);
+            child_forward_obj_step_motion(room->subs[0], room->entries);
             if (((s16)room->subs[0]->action) == 4 && !(room->subs[0]->move.bytes.b2B5 & 0xF))
             {
-                if (((struct CtLo3 *)(u16 *)&room->subs[0]->flags.bytes.b214)->lo3 == 4 &&
+                if (((struct CtLo3 *)&room->subs[0]->flags.bytes.b214)->lo3 == 4 &&
                     (((struct CtSprite *)room->subs[0]->sprite)->flags12 & 8) &&
                     --room->subs[0]->u.bro.counter == 0)
-                    ((struct CtLo3 *)(u16 *)&room->subs[0]->flags.bytes.b214)->lo3 = 5;
+                    ((struct CtLo3 *)&room->subs[0]->flags.bytes.b214)->lo3 = 5;
                 if (room->subs[0]->posZ + room->subs[0]->zOffset > room->subs[0]->u.bro.maxZ)
                     room->subs[0]->zOffset = room->subs[0]->u.bro.maxZ - room->subs[0]->posZ;
             }
@@ -620,7 +618,7 @@ void pair_frame_update(struct CtPair *room)
                 if ((((struct CtAux *)room->subs[0]->u.bro.attached)->flags12 & 0x20) ||
                     ((struct CtAux *)room->subs[0]->u.bro.attached)->kind16 != 0x54)
                 {
-                    obj_setup_aux_1054((struct FieldObj *)room->subs[0]);
+                    obj_setup_aux_1054(room->subs[0]);
                     serial_schedule(0, 0x1E, 0);
                 }
                 if (hit & 0x80)
@@ -645,14 +643,14 @@ void pair_frame_update(struct CtPair *room)
                 }
             }
         }
-        mark_link_entry((struct Room *)room, (struct FieldObj *)room->subs[0]);
+        mark_link_entry((struct Room *)room, room->subs[0]);
         if (!(room->flags2B8 & 0x10))
         {
             if (!locked)
                 queue_sub_motion((struct Room *)room);
             if (!(room->flags2B8 & 0x10) && (room->subs[0]->u.bro.touch.bytes.b353 & 8) &&
                 room->subs[0]->jumpFrame == -1 && !(room->subs[0]->move.bytes.b2B5 & 7))
-                update_facing_bits((struct FieldObj *)room->subs[0]);
+                update_facing_bits(room->subs[0]);
         }
         if (room->flags208 & 0x10)
         {
@@ -689,7 +687,7 @@ void pair_frame_update(struct CtPair *room)
             {
                 struct FieldObj *s = room->subs[1];
 
-                if (((s16)s->action) == 3 || ((s16)s->action) == 4)
+                if (s->action == 3 || s->action == 4)
                 {
                     s32 floor = (room->flagsFB & 4) ? -0x200 : 0;
 
@@ -697,13 +695,13 @@ void pair_frame_update(struct CtPair *room)
                         s->speedZ = floor;
                 }
             }
-            child_forward_obj_step_motion((struct FieldObj *)room->subs[1], room->entries);
+            child_forward_obj_step_motion(room->subs[1], room->entries);
             if (((s16)room->subs[1]->action) == 4 && !(room->subs[1]->move.bytes.b2B5 & 0xF))
             {
-                if (((struct CtLo3 *)(u16 *)&room->subs[1]->flags.bytes.b214)->lo3 == 4 &&
+                if (((struct CtLo3 *)&room->subs[1]->flags.bytes.b214)->lo3 == 4 &&
                     (((struct CtSprite *)room->subs[1]->sprite)->flags12 & 8) &&
                     --room->subs[1]->u.bro.counter == 0)
-                    ((struct CtLo3 *)(u16 *)&room->subs[1]->flags.bytes.b214)->lo3 = 5;
+                    ((struct CtLo3 *)&room->subs[1]->flags.bytes.b214)->lo3 = 5;
                 if (room->subs[1]->posZ + room->subs[1]->zOffset > room->subs[1]->u.bro.maxZ)
                     room->subs[1]->zOffset = room->subs[1]->u.bro.maxZ - room->subs[1]->posZ;
             }
@@ -713,9 +711,9 @@ void pair_frame_update(struct CtPair *room)
         {
             update_sub_frame(room, room->subs[1]);
             if (!(room->flags2B8 & 0x10) && (room->subs[1]->u.bro.touch.bytes.b353 & 8))
-                update_facing_bits((struct FieldObj *)room->subs[1]);
-            scan_ledge_contact((struct Room *)room, (struct FieldObj *)room->subs[0]);
-            scan_ledge_contact((struct Room *)room, (struct FieldObj *)room->subs[1]);
+                update_facing_bits(room->subs[1]);
+            scan_ledge_contact((struct Room *)room, room->subs[0]);
+            scan_ledge_contact((struct Room *)room, room->subs[1]);
         }
         else if (!(room->flags2B8 & 0x10))
         {
@@ -754,7 +752,7 @@ void pair_frame_update(struct CtPair *room)
             }
             if ((room->subs[1]->move.bytes.b2B5 & 8) && room->subs[1]->jumpFrame == -1)
             {
-                obj_stop_motion((struct FieldObj *)room->subs[1]);
+                obj_stop_motion(room->subs[1]);
                 room->subs[1]->moveSpeed = room->subs[0]->moveSpeed;
             }
             {
@@ -763,7 +761,7 @@ void pair_frame_update(struct CtPair *room)
                 step->fn((u8 *)s + step->thisOffset);
             }
             fell = obj_follow_step((struct FollowObj *)room);
-            update_linked_pos((struct FieldObj *)room->subs[1], (void **)room->entries, 0, 0);
+            update_linked_pos(room->subs[1], (void **)room->entries, 0, 0);
             if (!(room->subs[0]->touch.bytes.b26 & 0xC) && !(room->subs[1]->touch.bytes.b26 & 0xC) &&
                 ((room->subs[0]->prev.touch.bytes.b26 & 0xC) == 0xC ||
                  (room->subs[1]->prev.touch.bytes.b26 & 0xC) == 0xC))
@@ -783,9 +781,9 @@ void pair_frame_update(struct CtPair *room)
             if ((room->flags208 & 0x10) && !(room->subs[0]->u.bro.flags.bytes.b359 & 0x10) &&
                 room->subs[1]->jumpFrame == -1 &&
                 room->subs[0]->posZ + room->subs[0]->zOffset < room->subs[1]->posZ + room->subs[1]->zOffset &&
-                obj_compare_depth((struct FieldObj *)room->subs[0], (struct FieldObj *)room->subs[1]))
+                obj_compare_depth(room->subs[0], room->subs[1]))
                 ((struct CtBit5 *)&room->flags208)->bit5 = 1;
-            scan_ledge_contact((struct Room *)room, (struct FieldObj *)room->subs[0]);
+            scan_ledge_contact((struct Room *)room, room->subs[0]);
         }
         if (!(room->flagsF9 & 0x30))
         {
@@ -808,19 +806,16 @@ void pair_frame_update(struct CtPair *room)
                 ((struct CtLink *)&room->subs[0]->u.bro.prevContact.byte)->idx == link &&
                 room->subs[0]->u.bro.unk342 == -1)
             {
-                obj_shift_state_slots((struct FieldObj *)room->subs[0]);
-                ((struct CtAnim *)room->subs[1]->u.bro.slot)->unk0 =
-                    ((struct CtAnim *)room->subs[0]->u.bro.slot)->unk0;
+                obj_shift_state_slots(room->subs[0]);
+                room->subs[1]->u.bro.slot->unk0 = room->subs[0]->u.bro.slot->unk0;
                 if (((struct CtAnim *)room->subs[0]->u.bro.slot)->unk14 != -1)
                 {
-                    ((struct CtAnim *)room->subs[0]->u.bro.slot)->unk10 =
-                        ((struct CtAnim *)room->subs[0]->u.bro.slot)->unk14;
+                    room->subs[0]->u.bro.slot->unk10 = ((struct CtAnim *)room->subs[0]->u.bro.slot)->unk14;
                     ((struct CtAnim *)room->subs[0]->u.bro.slot)->unk14 = 0xFF;
                 }
                 if (((struct CtAnim *)room->subs[1]->u.bro.slot)->unk14 != -1)
                 {
-                    ((struct CtAnim *)room->subs[1]->u.bro.slot)->unk10 =
-                        ((struct CtAnim *)room->subs[1]->u.bro.slot)->unk14;
+                    room->subs[1]->u.bro.slot->unk10 = ((struct CtAnim *)room->subs[1]->u.bro.slot)->unk14;
                     ((struct CtAnim *)room->subs[1]->u.bro.slot)->unk14 = 0xFF;
                 }
                 update_pair_facing((struct FollowObj *)room, 1, 1);
@@ -843,13 +838,13 @@ void pair_frame_update(struct CtPair *room)
     else
     {
         process_obj_entries((struct EntObj *)room);
-        obj_shift_state_slots((struct FieldObj *)room->subs[0]);
-        obj_shift_state_slots((struct FieldObj *)room->subs[1]);
+        obj_shift_state_slots(room->subs[0]);
+        obj_shift_state_slots(room->subs[1]);
     }
     if (((s16)room->subs[0]->action) <= 4)
-        flags_obj_update_stage((struct FieldObj *)room->subs[0], (room->flagsFB >> 2) & 1);
+        flags_obj_update_stage(room->subs[0], (room->flagsFB >> 2) & 1);
     if (((s16)room->subs[1]->action) <= 4)
-        flags_obj_update_stage((struct FieldObj *)room->subs[1], (room->flagsFB >> 2) & 1);
+        flags_obj_update_stage(room->subs[1], (room->flagsFB >> 2) & 1);
     if ((room->flagsFB & 4) && (room->flags208 & 0x10) && !(room->subs[0]->move.bytes.b2B5 & 0xF) &&
         !(room->subs[1]->move.bytes.b2B5 & 0xF) && ((s16)room->subs[0]->action) <= 1 &&
         ((s16)room->subs[1]->action) <= 1 &&
@@ -904,11 +899,11 @@ void update_sub_frame(struct CtPair *room, struct FieldObj *bro)
             m->fn((u8 *)bro + m->thisOffset, &room->entries[firstIndex], room->count10B - firstIndex, 0);
         }
     }
-    obj_advance_motion((struct FieldObj *)bro);
+    obj_advance_motion(bro);
     {
         struct CtMethod *step = &((struct CtVtable *)bro->klass)->step68;
         step->fn((u8 *)bro + step->thisOffset);
     }
     snap_to_tile_edge((struct TileObj *)bro);
-    update_linked_pos((struct FieldObj *)bro, (void **)room->entries, 0, 0);
+    update_linked_pos(bro, (void **)room->entries, 0, 0);
 }

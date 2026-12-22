@@ -92,13 +92,12 @@ void build_scene_children(struct Room *obj, u32 def)
         switch (kind)
         {
         case 0:
-            entry =
-                (struct FieldObj *)obj_init_defaults(heap_alloc2(0x38C, 1, gHeapTagItemKind0, 1), def, index);
+            entry = obj_init_defaults(heap_alloc2(0x38C, 1, gHeapTagItemKind0, 1), def, index);
             if (obj->flagsFB & 4)
-                obj_set_motion_params((struct FieldObj *)entry, 0x100, 0x100, 0xD2, 0xD);
+                obj_set_motion_params(entry, 0x100, 0x100, 0xD2, 0xD);
             else
-                obj_set_motion_params((struct FieldObj *)entry, 0x200, 0x200, 0x52C, 0x75);
-            entry->u.bro.slot = (struct BroSlot *)(u32)&obj->slots[index];
+                obj_set_motion_params(entry, 0x200, 0x200, 0x52C, 0x75);
+            entry->u.bro.slot = (struct BroSlot *)&obj->slots[index];
             obj->entries[index] = entry;
             break;
         case 1:
@@ -129,7 +128,7 @@ void build_scene_children(struct Room *obj, u32 def)
             obj->listB1Count++;
             break;
         case 5:
-            entry = (struct FieldObj *)obj_init(heap_alloc2(0x33C, 1, gSceneObjKind5Tag, 1), def, index);
+            entry = obj_init(heap_alloc2(0x33C, 1, gSceneObjKind5Tag, 1), def, index);
             // Its story flag (0x1160 + id) set: start with these bits cleared.
             if (test_flag(gSaveData + 0x38C, NULL, entry->defWord1.bits.flagId + 0x1160) == 1)
             {

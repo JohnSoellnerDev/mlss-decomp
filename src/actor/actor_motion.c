@@ -255,10 +255,10 @@ u32 glide_step_to_base(u8 *obj)
     struct Actor *mover = (struct Actor *)obj;
     s32 remaining;
 
-    mover->progress = ((u16)mover->progress) - ((u16)mover->motionSpeed);
-    if ((s16)((u16)mover->progress) > 0)
+    mover->progress = mover->progress - mover->motionSpeed;
+    if (mover->progress > 0)
     {
-        remaining = (s16)((u16)mover->progress);
+        remaining = mover->progress;
         mover->posX = mover->targetX - (mover->dx * remaining) / 0x1000;
         mover->posY = mover->targetY - (mover->dy * remaining) / 0x1000;
         mover->posZ = move_obj_height(mover, remaining);

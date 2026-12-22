@@ -628,8 +628,8 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             ((struct FieldBits24 *)&obj->touch.bytes.b24)->b15 = 2;
     }
 
-    if (obj->zOffset > 0 && obj->jumpFrame == -1 && (obj->flags.bits.unk20D_6) &&
-        (s8)((u8)obj->standingOn) == -1 && cellStep == 0)
+    if (obj->zOffset > 0 && obj->jumpFrame == -1 && (obj->flags.bits.unk20D_6) && (s8)obj->standingOn == -1 &&
+        cellStep == 0)
     {
         if (obj->zOffset <= obj->moveSpeed && ((struct GroundBits *)&obj->touch.bytes.b26)->art)
             obj->zOffset = 0;

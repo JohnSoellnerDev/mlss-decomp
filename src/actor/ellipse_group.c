@@ -503,7 +503,7 @@ void build_twin_part_chain(struct Actor *body)
         sprite = partA->sprite;
         sprite->scaleY = 4;
         sprite->scaleX = 4;
-        partA->state = (void(*))start_script_step;
+        partA->state = start_script_step;
 
         /* partB sits half a turn (0x80 of 0x100) from partA */
         partB = obj_spawn_linked(partA, 0x4034, NULL);
@@ -514,7 +514,7 @@ void build_twin_part_chain(struct Actor *body)
         sprite = partB->sprite;
         sprite->scaleY = 4;
         sprite->scaleX = 4;
-        partB->state = (void(*))place_members_on_orbit;
+        partB->state = place_members_on_orbit;
 
         /* the trail's node list: 20 nodes, each placed on the part it follows */
         trail = obj_spawn_linked(partB, 0x4034, NULL);

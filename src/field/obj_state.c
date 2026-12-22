@@ -237,8 +237,8 @@ void obj_apply_state_a(struct FieldObj *obj)
     obj_refresh_anim_state(obj, idOverridden, anim, flip);
     obj->flags.bits.idOverridden = 0;
     obj->flags.bits.hasAnim0 = 0;
-    ((void (*)(void *, u32))((struct ObjClass *)((struct FieldData *)obj->klass))->fn3C)(
-        (u8 *)obj + ((struct ObjClass *)((struct FieldData *)obj->klass))->thisOffset38, 1);
+    ((void (*)(void *, u32))((struct ObjClass *)obj->klass)->fn3C)(
+        (u8 *)obj + ((struct ObjClass *)obj->klass)->thisOffset38, 1);
 }
 
 /*

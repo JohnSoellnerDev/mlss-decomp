@@ -298,7 +298,7 @@ void destroy_obj_children(struct Room *obj)
 
         if (e != NULL)
         {
-            struct EntryProc *p = (struct EntryProc *)((u8 *)e->klass);
+            struct EntryProc *p = (struct EntryProc *)e->klass;
 
             p->fn((u8 *)e + p->offset, 3);
         }

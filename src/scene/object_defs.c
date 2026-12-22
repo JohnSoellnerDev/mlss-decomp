@@ -31,7 +31,7 @@ struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
     y = ((entry[1] << 4) + ((entry[4] & 0x10) ? (frac_y | ~0x1F) : frac_y)) << 8;
     frac_z = ((entry[4] >> 2) & 0x18) | (entry[3] >> 5);
     z = (((entry[2] & 0x7F) << 3) + ((entry[4] & 0x40) ? (frac_z | ~0x1F) : frac_z)) << 8;
-    obj_set_or_add_pos((struct FieldObj *)obj, x, y, z, 1, 0);
+    obj_set_or_add_pos(obj, x, y, z, 1, 0);
     enabled = entry[0x10] & 1;
     obj->flags.word.active = enabled;
     obj->flags.word.visible = enabled;
