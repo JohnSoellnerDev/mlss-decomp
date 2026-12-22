@@ -170,7 +170,7 @@
 03001018 gCartGame ram
 0300101C gOldCartLines ram
 03001020 gOldCartGame ram
-03001024 gEffectScene ram
+03001024 gRingTest ram
 03001028 gLerpRandSeed ram
 0300102C gScriptGates ram
 03001030 gHBlankScrollRows ram
@@ -6031,44 +6031,44 @@
 08161CB4 tile_ring_free_buffers thumb
 08161CEC tile_ring_destroy thumb
 08161D0C tile_ring_clear_buffers thumb
-08161D24 effect_scene_update thumb
-08161DC4 object_pass_task_update thumb
-08161E14 effect_scene_destroy thumb
-08161E54 effect_scene_init thumb
-08161EC8 effect_scene_load_bg thumb
-08161F70 effect_child_in_view thumb
-08161FAC object_pass_task_init thumb
-08161FC8 effect_ground_child_move thumb
-08161FF8 effect_ground_child_update thumb
-08161FFC effect_ground_child_init thumb
-08162084 effect_child_update_speed thumb
-0816209C effect_child_move thumb
-081620B4 effect_child_set_pos thumb
-081620C4 effect_child_place_sprite thumb
-081620E4 effect_child_refresh_sprite thumb
-0816212C effect_child_remove_sprite thumb
-08162140 effect_child_create_sprite thumb
-08162174 effect_child_update thumb
-08162178 effect_child_destroy thumb
-081621A8 effect_child_init thumb
-08162220 effect_state_step thumb
-08162394 effect_state_destroy thumb
-081623B4 effect_state_init thumb
-081623C4 effect_idle_state_step thumb
-081623C8 effect_idle_state_destroy thumb
-081623E8 effect_idle_state_init thumb
-081623F8 effect_state_base_step thumb
-081623FC effect_state_base_destroy thumb
-0816241C effect_state_base_init thumb
-0816242C effect_scene_copy_tilemaps thumb
+08161D24 ring_test_update thumb
+08161DC4 ring_test_draw_task_update thumb
+08161E14 ring_test_destroy thumb
+08161E54 ring_test_init thumb
+08161EC8 ring_test_load_bg thumb
+08161F70 ring_test_obj_in_view thumb
+08161FAC ring_test_draw_task_init thumb
+08161FC8 ring_test_ground_obj_move thumb
+08161FF8 ring_test_ground_obj_update thumb
+08161FFC ring_test_ground_obj_init thumb
+08162084 ring_test_obj_update_speed thumb
+0816209C ring_test_obj_move thumb
+081620B4 ring_test_obj_set_pos thumb
+081620C4 ring_test_obj_place_sprite thumb
+081620E4 ring_test_obj_refresh_sprite thumb
+0816212C ring_test_obj_remove_sprite thumb
+08162140 ring_test_obj_create_sprite thumb
+08162174 ring_test_obj_update thumb
+08162178 ring_test_obj_destroy thumb
+081621A8 ring_test_obj_init thumb
+08162220 ring_test_state_step thumb
+08162394 ring_test_state_destroy thumb
+081623B4 ring_test_state_init thumb
+081623C4 ring_test_idle_state_step thumb
+081623C8 ring_test_idle_state_destroy thumb
+081623E8 ring_test_idle_state_init thumb
+081623F8 ring_test_state_base_step thumb
+081623FC ring_test_state_base_destroy thumb
+0816241C ring_test_state_base_init thumb
+0816242C ring_test_copy_tilemaps thumb
 0816244C obj_list_owner_destroy thumb
 08162484 obj_list_owner_init thumb
 081624B0 base_obj_nop thumb
 081624B4 base_obj_destroy thumb
 081624D4 base_obj_init thumb
-081624E0 level6_game_over_banner_init thumb
-08162670 level6_game_over_banner_step thumb
-081626E4 level6_game_over_banner_destroy thumb
+081624E0 endless_over_banner_init thumb
+08162670 endless_over_banner_step thumb
+081626E4 endless_over_banner_destroy thumb
 08162704 slide_banner_step thumb
 08162778 slide_banner_start thumb
 081628C8 slide_banner_destroy thumb
@@ -7666,7 +7666,7 @@
 081DE73C old_cart_step_nop thumb
 081DE740 old_cart_step_run thumb
 081DE744 old_cart_step_destroy thumb
-081DE764 effect_ground_child_destroy thumb
+081DE764 ring_test_ground_obj_destroy thumb
 081DE770 obj_list_init thumb
 081DE784 obj_list_append thumb
 081DE7E4 obj_list_clear thumb
@@ -8043,13 +8043,13 @@
 08213878 gHeapTagOldCartNewStep data size=8
 08213880 gHeapTagOldCartClearBanner data size=8
 08213888 gHeapTagTileRing data size=8
-08213890 gHeapTagEffectBg data size=8
-08213898 gHeapTagObjectPass data size=8
-082138A0 gHeapTagEffectState data size=8
-082138A8 gHeapTagEffectTilesA data size=8
-082138B0 gHeapTagEffectTilesB data size=8
-082138B8 gHeapTagEffectChild data size=8
-082138C0 gEffectChildInit data size=C
+08213890 gHeapTagRingTestBg data size=8
+08213898 gHeapTagRingTestDrawTask data size=8
+082138A0 gHeapTagRingTestState data size=8
+082138A8 gHeapTagRingTestTilesA data size=8
+082138B0 gHeapTagRingTestTilesB data size=8
+082138B8 gHeapTagRingTestObj data size=8
+082138C0 gRingTestObjInit data size=C
 082138CC gHeapTagOwnedList data size=8
 082138D4 gListNodeTag data size=8
 082138DC gPackedGfxBufferTag data size=8
@@ -16980,13 +16980,13 @@
 08CDE8E0 gOldCartHeroClass data size=40
 08CDE920 gOldCartStepClass data size=20
 08CDE940 gCartObjClass data size=40
-08CDE980 gEffectSceneClass data size=10
-08CDE990 gObjectPassTaskClass data size=10
-08CDE9A0 gEffectGroundChildClass data size=48
-08CDE9E8 gEffectChildClass data size=48
-08CDEA30 gEffectStateClass data size=18
-08CDEA48 gEffectIdleStateClass data size=18
-08CDEA60 gEffectStateBaseClass data size=18
+08CDE980 gRingTestClass data size=10
+08CDE990 gRingTestDrawTaskClass data size=10
+08CDE9A0 gRingTestGroundObjClass data size=48
+08CDE9E8 gRingTestObjClass data size=48
+08CDEA30 gRingTestStateClass data size=18
+08CDEA48 gRingTestIdleStateClass data size=18
+08CDEA60 gRingTestStateBaseClass data size=18
 08CDEA78 gObjListOwnerClass data size=10
 08CDEA88 gBaseObjClass data size=18
 08CDEAA0 gListClassVtable data size=18

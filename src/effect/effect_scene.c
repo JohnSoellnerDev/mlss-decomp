@@ -1,6 +1,6 @@
-/* The tile ring (a background that scrolls over a map larger than its tile map, and where that map's ground is),
- * the effect scene (one object that falls onto such a map; nothing starts it), and the text banners of the
- * transition scenes. */
+/* The tile ring (a background that scrolls over a map larger than its tile map, and where that map's ground
+ * is), * its unused test (one object that falls onto such a map), and the banners at the end of a level of
+ * the mine * cart game. */
 
 #include "global.h"
 #include "struct/vec.h"
@@ -21,6 +21,7 @@
 #include "struct/task.h"
 #include "globals.h"
 #include "struct/sprite.h"
+#include "struct/cart_obj.h"
 
 #define TILEMAP_ROWS 32
 #define TILE_NUM_MASK 0x3FF /* BG tilemap entry: tile number */
@@ -28,15 +29,15 @@
 
 extern const u8 gHeapTagTileRing[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-extern const u8 gHeapTagEffectBg[];
-extern const u8 gHeapTagEffectTilesA[];
-extern const u8 gHeapTagEffectTilesB[];
-extern const u8 gHeapTagEffectChild[];
+extern const u8 gHeapTagRingTestBg[];
+extern const u8 gHeapTagRingTestTilesA[];
+extern const u8 gHeapTagRingTestTilesB[];
+extern const u8 gHeapTagRingTestObj[];
 extern const u8 gHeapTagOwnedList[];
-extern const u8 gHeapTagEffectState[];
-extern const u8 gHeapTagObjectPass[];
-extern const struct EffectChildInit gEffectChildInit;
-extern struct EffectScene *gEffectScene;
+extern const u8 gHeapTagRingTestState[];
+extern const u8 gHeapTagRingTestDrawTask[];
+extern const struct RingTestObjInit gRingTestObjInit;
+extern struct RingTest *gRingTest;
 
 /* Fills the whole ring with the map tiles from tileCol, tileRow on (cursor, row and col are scratch variables) */
 #define FILL_TILE_RING(ring_, cursor, row, col)                                                       \
@@ -66,9 +67,9 @@ void tile_ring_init_packed(struct TileRing *ring, const void *packedMap, s16 map
 
     ring->srcMap = (u16 *)packedMap;
     pMapBuf = &ring->mapBuf;
-    *pMapBuf = heap_new_array(mapH * mapW * 2, 1, gHeapTagTileRing, 0);
+    *pMapBuf = heap_new_array(mapH * mapW * sizeof(u16), 1, gHeapTagTileRing, 0);
     pColTable = &ring->surfaces;
-    *pColTable = heap_new_array(mapW * 4, 1, gHeapTagTileRing, 0);
+    *pColTable = heap_new_array(mapW * sizeof(struct Surface), 1, gHeapTagTileRing, 0);
     gRamDecompressRoutine(packedMap, ring->mapBuf);
     ring->srcMap = ring->mapBuf;
     ring->vramDest = vramDest;
@@ -137,7 +138,7 @@ void tile_ring_scroll(struct TileRing *ring, u32 x, u32 y)
     {
         while ((x >> 3) != ring->tileCol)
         {
-            u16 srcCol = (ring->tileCol + 0x20) % ring->mapW;
+            u16 srcCol = (ring->tileCol + 32) % ring->mapW;
             u16 srcRow = ring->tileRow % ring->mapH;
 
             cursor = ring->cursor;
@@ -167,7 +168,7 @@ void tile_ring_scroll(struct TileRing *ring, u32 x, u32 y)
         while ((y >> 3) != ring->tileRow)
         {
             u16 srcCol = ring->tileCol % ring->mapW;
-            u16 srcRow = (ring->tileRow + 0x20) % ring->mapH;
+            u16 srcRow = (ring->tileRow + 32) % ring->mapH;
 
             cursor = ring->cursor;
             cursor.row += 32;
@@ -368,8 +369,7 @@ static inline u16 ring_tile(struct TileRing *ring, u32 x, s32 row)
     return ring->srcMap[ring->mapW * row + (x >> 3)];
 }
 
-/* Scans the tilemap column at x down from row y >> 3 for the first ground tile (inlined copy of
-   tile_ring_surface_below). */
+/* tile_ring_surface_below, which its caller has inline */
 static inline struct Surface scan_rows_from(struct TileRing *ring, u32 x, u32 y)
 {
     s32 row;
@@ -395,7 +395,7 @@ s16 tile_ring_ground_y_below(struct TileRing *ring, s32 xpos, s32 ypos)
     s32 x = xpos >> 8;
     struct Surface surface;
 
-    surface = scan_rows_from(ring, x, (ypos >> 8) - 0x18);
+    surface = scan_rows_from(ring, x, (ypos >> 8) - 24);
     RETURN_SURFACE_TOP_Y(surface, x);
 }
 
@@ -496,7 +496,7 @@ struct Surface tile_ring_column_surface(struct TileRing *ring, u32 x)
 
 void tile_ring_copy_to_vram(struct TileRing *ring)
 {
-    DmaCopy32(3, ring, ring->vramDest, 0x800);
+    DmaCopy32(3, ring->ring, ring->vramDest, sizeof(ring->ring));
 }
 
 /* Frees the unpacked map and the table of the ground. */
@@ -519,9 +519,7 @@ void tile_ring_destroy(struct TileRing *ring, u32 flags)
 {
     tile_ring_free_buffers(ring);
     if (flags & 1)
-    {
         heap_delete(ring);
-    }
 }
 
 /* Constructor of a ring that has no buffers yet. */
@@ -532,43 +530,34 @@ struct TileRing *tile_ring_clear_buffers(struct TileRing *ring)
     return ring;
 }
 
-/* Destroys the scene's object pass, its state and its own task. */
-static inline void effect_scene_tear_down(struct EffectScene *scene, u32 flags)
+static inline void ring_test_tear_down(struct RingTest *scene, u32 flags)
 {
-    scene->task.vtable = &gEffectSceneClass;
+    scene->task.vtable = &gRingTestClass;
     if (scene->frameTask != NULL)
-    {
         task_remove(scene->frameTask, 3);
-    }
     if (scene->state != NULL)
-    {
         OBJ_CALL(scene->state, destroy, 3);
-    }
     task_remove(&scene->task, flags);
 }
 
-/* Runs the scene for one frame. It ends when its state says so, or when Select is pressed. */
-void effect_scene_update(struct EffectScene *scene)
+/* Ends when its state says so or SELECT is pressed. */
+void ring_test_update(struct RingTest *scene)
 {
     if (gSys.keys[0].pressed & SELECT_BUTTON)
     {
         if (scene != NULL)
-        {
-            effect_scene_tear_down(scene, 3);
-        }
+            ring_test_tear_down(scene, 3);
         return;
     }
     if (OBJ_CALL(scene->state, step, scene) != 0)
     {
         if (scene != NULL)
-        {
-            effect_scene_tear_down(scene, 3);
-        }
+            ring_test_tear_down(scene, 3);
     }
 }
 
-/* Updates all objects, sorts their sprites and writes them behind this frame's other OAM entries. */
-void object_pass_task_update(void)
+/* Draws the sprites. */
+void ring_test_draw_task_update(void)
 {
     u16 *oam;
 
@@ -579,47 +568,41 @@ void object_pass_task_update(void)
     gSys.oamCur = oam;
 }
 
-/* Destructor of the effect scene. flags bit 0: free its memory too. */
-void effect_scene_destroy(struct EffectScene *scene, u32 flags)
+void ring_test_destroy(struct RingTest *scene, u32 flags)
 {
-    effect_scene_tear_down(scene, flags);
+    ring_test_tear_down(scene, flags);
 }
 
-/* Constructor of the effect scene: makes the object pass and the scene's state, and blacks out the
- * screen. */
-struct EffectScene *effect_scene_init(struct EffectScene *scene, u8 prio, const u8 *tag)
+struct RingTest *ring_test_init(struct RingTest *scene, u8 prio, const u8 *tag)
 {
     struct Task *frameTask;
 
     task_insert(&scene->task, prio, tag);
-    scene->task.vtable = &gEffectSceneClass;
-    frameTask = heap_new(sizeof(struct Task), 1, gHeapTagObjectPass, 0);
-    task_insert(frameTask, 8, gHeapTagObjectPass);
-    frameTask->vtable = &gObjectPassTaskClass;
+    scene->task.vtable = &gRingTestClass;
+    frameTask = heap_new(sizeof(struct Task), 1, gHeapTagRingTestDrawTask, 0);
+    task_insert(frameTask, 8, gHeapTagRingTestDrawTask);
+    frameTask->vtable = &gRingTestDrawTaskClass;
     scene->frameTask = frameTask;
     frameTask->parent = &scene->task;
-    scene->state = effect_state_init(heap_new(sizeof(struct EffectState), 1, gHeapTagEffectState, 0));
+    scene->state = ring_test_state_init(heap_new(sizeof(struct RingTestState), 1, gHeapTagRingTestState, 0));
     scene->camera.x = 0;
     scene->camera.y = 0;
     scene->unk40 = 0;
     scene->unk44 = 0;
     REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
-    REG_BUF_BLDY = 0x1f;
+    REG_BUF_BLDY = 0x1F;
     return scene;
 }
 
-/* Loads the tiles and palettes of both backgrounds and turns BG1 and BG3 on. */
-void effect_scene_load_bg(struct EffectScene *scene)
+void ring_test_load_bg(struct RingTest *scene)
 {
     const u8 *packed = gCartTilesPack + 0x81F4;
-    u8 *tiles = heap_new_array(read_packed_length(packed), 1, gHeapTagEffectBg, 0);
+    u8 *tiles = heap_new_array(read_packed_length(packed), 1, gHeapTagRingTestBg, 0);
 
     gRamDecompressRoutine(packed, tiles);
     CpuFastCopy(tiles, (void *)VRAM, 0x8000);
     if (tiles != NULL)
-    {
         heap_delete_array(tiles);
-    }
     CpuFastCopy(gCartPalette, BG_PALETTE(0), 0x200);
     BG_PALETTE(0)[0] = 0x190; /* backdrop colour */
     /* the BG1CNT and BG3CNT shadows */
@@ -629,38 +612,28 @@ void effect_scene_load_bg(struct EffectScene *scene)
     gSys.bgPalDirty |= 0x7FFF;
 }
 
-/* Whether the child is on the screen (up to 32 pixels beside it). */
-u32 effect_child_in_view(struct EffectScene *scene, struct EffectChild *child)
+u32 ring_test_obj_in_view(struct RingTest *scene, struct RingTestObj *child)
 {
-    if (child->pos.x < scene->camera.x - 0x2000)
-    {
+    if (child->pos.x < scene->camera.x - (32 << 8))
         return 0;
-    }
-    if (child->pos.x > scene->camera.x + 0x11000)
-    {
+    if (child->pos.x > scene->camera.x + ((SCREEN_WIDTH + 32) << 8))
         return 0;
-    }
     if (child->pos.y < scene->camera.y)
-    {
         return 0;
-    }
-    if (child->pos.y > scene->camera.y + 0xA000)
-    {
+    if (child->pos.y > scene->camera.y + (SCREEN_HEIGHT << 8))
         return 0;
-    }
     return 1;
 }
 
-/* Constructor of a task that only runs the object pass. */
-struct Task *object_pass_task_init(struct Task *task, u8 prio, const u8 *tag)
+struct Task *ring_test_draw_task_init(struct Task *task, u8 prio, const u8 *tag)
 {
     task_insert(task, prio, tag);
-    task->vtable = &gObjectPassTaskClass;
+    task->vtable = &gRingTestDrawTaskClass;
     return task;
 }
 
-/* Moves the child one frame by its speed and gravity, but not below the ground under it. */
-void effect_ground_child_move(struct EffectChild *child)
+/* It stops on the ground. */
+void ring_test_ground_obj_move(struct RingTestObj *child)
 {
     s32 groundY;
 
@@ -668,20 +641,17 @@ void effect_ground_child_move(struct EffectChild *child)
     child->pos.y += child->speedY + child->gravity;
     groundY = tile_ring_ground_y(child->ground, child->pos.x) << 8;
     if (child->pos.y > groundY)
-    {
         child->pos.y = groundY;
-    }
 }
 
-void effect_ground_child_update(void)
+void ring_test_ground_obj_update(void)
 {
 }
 
-/* A child at rest at its start position, without a sprite. */
-static inline void effect_child_setup(struct EffectChild *child, const struct EffectChildInit *init,
-                                      s32 gravity)
+static inline void ring_test_obj_setup(struct RingTestObj *child, const struct RingTestObjInit *init,
+                                       s32 gravity)
 {
-    child->klass = &gEffectChildClass;
+    child->klass = &gRingTestObjClass;
     child->gravity = gravity;
     child->init = *init;
     child->sprite = NULL;
@@ -691,7 +661,7 @@ static inline void effect_child_setup(struct EffectChild *child, const struct Ef
     child->speedY = 0;
 }
 
-static inline void load_child_gfx(struct EffectChild *child)
+static inline void load_child_gfx(struct RingTestObj *child)
 {
     u16 slotMask;
     s32 id;
@@ -705,19 +675,18 @@ static inline void load_child_gfx(struct EffectChild *child)
     obj_palettes_load(0, bank << 12 | index, 0, 0, 0, &slotMask, -1);
 }
 
-/* Constructor of a child that lands on the ground of a tile ring. */
-struct EffectChild *effect_ground_child_init(struct EffectChild *child, const struct EffectChildInit *init,
-                                             struct TileRing *ground, s32 gravity)
+struct RingTestObj *ring_test_ground_obj_init(struct RingTestObj *child, const struct RingTestObjInit *init,
+                                              struct TileRing *ground, s32 gravity)
 {
-    effect_child_setup(child, init, gravity);
+    ring_test_obj_setup(child, init, gravity);
     load_child_gfx(child);
-    child->klass = &gEffectGroundChildClass;
+    child->klass = &gRingTestGroundObjClass;
     child->ground = ground;
     return child;
 }
 
-/* Derives the child's speed from how far it moved this frame. */
-void effect_child_update_speed(struct EffectChild *child)
+/* Sets the speed to how far it moved since the last call. */
+void ring_test_obj_update_speed(struct RingTestObj *child)
 {
     child->speedX = child->pos.x - child->prev.x;
     child->speedY = child->pos.y - child->prev.y;
@@ -725,88 +694,72 @@ void effect_child_update_speed(struct EffectChild *child)
     child->prev.y = child->pos.y;
 }
 
-/* Moves the child one frame by its speed and gravity. */
-void effect_child_move(struct EffectChild *child)
+void ring_test_obj_move(struct RingTestObj *child)
 {
     child->pos.x += child->speedX;
     child->pos.y += child->speedY + child->gravity;
 }
 
-/* Puts the child at pos, at rest. */
-void effect_child_set_pos(struct EffectChild *child, struct Vec2 *pos)
+void ring_test_obj_set_pos(struct RingTestObj *child, struct Vec2 *pos)
 {
     child->pos.x = child->prev.x = pos->x;
     child->pos.y = child->prev.y = pos->y;
 }
 
-/* Places the child's sprite on screen, relative to the camera. */
-void effect_child_place_sprite(struct EffectChild *child, struct Vec2 *camera)
+void ring_test_obj_place_sprite(struct RingTestObj *child, struct Vec2 *camera)
 {
     child->sprite->x = (child->pos.x - camera->x) >> 8;
     child->sprite->y = (child->pos.y - camera->y) >> 8;
 }
 
-/* Shows the child's sprite (show != 0) or takes it off the screen. Its record is loaded the first time. */
-void effect_child_refresh_sprite(struct EffectChild *child, u32 show)
+void ring_test_obj_refresh_sprite(struct RingTestObj *child, u32 show)
 {
     struct Sprite *sprite = child->sprite;
 
     if (!sprite->gfx.bits.loaded)
-    {
         sprite_set_anim(sprite, child->init.record, -1, NULL, 0);
-    }
     if (show != 0)
-    {
         sprite_turn_on(child->sprite);
-    }
     else
-    {
         sprite_turn_off(child->sprite);
-    }
 }
 
-void effect_child_remove_sprite(struct EffectChild *child)
+void ring_test_obj_remove_sprite(struct RingTestObj *child)
 {
     sprite_delete(child->sprite);
     child->sprite = NULL;
 }
 
-void effect_child_create_sprite(struct EffectChild *child, u32 withSize)
+void ring_test_obj_create_sprite(struct RingTestObj *child, u32 withSize)
 {
     child->sprite = sprite_new(0, child->init.spriteId, withSize, -1, -1, -1, -1);
     child->sprite->x = child->pos.x >> 8;
     child->sprite->y = child->pos.y >> 8;
 }
 
-s32 effect_child_update(void)
+s32 ring_test_obj_update(void)
 {
     return 0;
 }
 
-/* Destructor of a child. flags bit 0: free its memory too. */
-void effect_child_destroy(struct EffectChild *child, u32 flags)
+void ring_test_obj_destroy(struct RingTestObj *child, u32 flags)
 {
-    child->klass = &gEffectChildClass;
+    child->klass = &gRingTestObjClass;
     if (child->sprite != NULL)
-    {
-        effect_child_remove_sprite(child);
-    }
+        ring_test_obj_remove_sprite(child);
     if (flags & 1)
-    {
         heap_delete(child);
-    }
 }
 
-/* Constructor of a child that falls through everything. */
-struct EffectChild *effect_child_init(struct EffectChild *child, const struct EffectChildInit *init,
-                                      s32 gravity)
+struct RingTestObj *ring_test_obj_init(struct RingTestObj *child, const struct RingTestObjInit *init,
+                                       s32 gravity)
 {
     u16 slotMask;
     s32 id;
     s32 bank;
     u16 index;
 
-    effect_child_setup(child, init, gravity);
+    ring_test_obj_setup(child, init, gravity);
     sprite_load_tiles(0, child->init.spriteId, -1, 1);
     id = child->init.spriteId;
     bank = (id >> 12) & 0xF;
@@ -815,9 +768,9 @@ struct EffectChild *effect_child_init(struct EffectChild *child, const struct Ef
     return child;
 }
 
-/* Runs the scene. State 0 sets it up: both backgrounds, and a child that lands on BG1's ground. State 1
- * moves the child and scrolls the backgrounds to the camera. It never ends by itself. */
-s32 effect_state_step(struct EffectState *state, struct EffectScene *scene)
+/* Sets up both backgrounds and the object in the first frame, then lets the object fall. It never ends by
+ * itself. */
+s32 ring_test_state_step(struct RingTestState *state, struct RingTest *scene)
 {
     s32 scrollX;
     s32 scrollY;
@@ -825,28 +778,28 @@ s32 effect_state_step(struct EffectState *state, struct EffectScene *scene)
     switch (state->state)
     {
     case 0:
-        gEffectScene = scene;
+        gRingTest = scene;
         {
             register const u8 *tilemap asm("r1");
 
             scene->tilesA =
-                tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagEffectTilesA, 0));
+                tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagRingTestTilesA, 0));
             tilemap = gCartTilesPack + 4;
             tile_ring_init_packed(scene->tilesA, tilemap, 0xE0, 0x20, 0, 0, 0x0600B800, 0);
             scene->tilesB =
-                tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagEffectTilesB, 0));
+                tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagRingTestTilesB, 0));
             tilemap = gCartTilesPack + 0x2F34;
             tile_ring_init_packed(scene->tilesB, tilemap, 0xE0, 0x20, 0, 0, 0x0600E800, 0);
         }
-        effect_scene_load_bg(scene);
+        ring_test_load_bg(scene);
         scene->child =
-            effect_ground_child_init(heap_new(sizeof(struct EffectChild), 1, gHeapTagEffectChild, 0),
-                                     &gEffectChildInit, scene->tilesA, 0x14);
+            ring_test_ground_obj_init(heap_new(sizeof(struct RingTestObj), 1, gHeapTagRingTestObj, 0),
+                                      &gRingTestObjInit, scene->tilesA, 0x14);
         OBJ_CALL(scene->child, createSprite, 1);
         OBJ_CALL(scene->child, refreshSprite, 1);
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
-        set_irq_callback(2, effect_scene_copy_tilemaps);
+        set_irq_callback(IRQ_SLOT_VBLANK, ring_test_copy_tilemaps);
         state->state++;
         break;
     case 1:
@@ -867,89 +820,70 @@ s32 effect_state_step(struct EffectState *state, struct EffectScene *scene)
     return 0;
 }
 
-/* Destructor of the scene's state. flags bit 0: free its memory too (so in the others below). */
-void effect_state_destroy(struct EffectState *state, u32 flags)
+void ring_test_state_destroy(struct RingTestState *state, u32 flags)
 {
-    state->klass = &gEffectStateBaseClass;
+    state->klass = &gRingTestStateBaseClass;
     if (flags & 1)
-    {
         heap_delete(state);
-    }
 }
 
-/* Constructor of the scene's state. */
-struct EffectState *effect_state_init(struct EffectState *state)
+struct RingTestState *ring_test_state_init(struct RingTestState *state)
 {
     state->state = 0;
-    state->klass = &gEffectStateClass;
+    state->klass = &gRingTestStateClass;
     return state;
 }
 
-void effect_idle_state_step(void)
+void ring_test_idle_state_step(void)
 {
 }
 
-/* Destructor of a state that does nothing. */
-void effect_idle_state_destroy(struct EffectState *state, u32 flags)
+void ring_test_idle_state_destroy(struct RingTestState *state, u32 flags)
 {
-    state->klass = &gEffectStateBaseClass;
+    state->klass = &gRingTestStateBaseClass;
     if (flags & 1)
-    {
         heap_delete(state);
-    }
 }
 
-/* Constructor of a state that does nothing. */
-void effect_idle_state_init(struct EffectState *state)
+void ring_test_idle_state_init(struct RingTestState *state)
 {
     state->state = 0;
-    state->klass = &gEffectIdleStateClass;
+    state->klass = &gRingTestIdleStateClass;
 }
 
-s32 effect_state_base_step(void)
+s32 ring_test_state_base_step(void)
 {
     return 0;
 }
 
-/* Destructor of the base class of the states. */
-void effect_state_base_destroy(struct EffectState *state, u32 flags)
+void ring_test_state_base_destroy(struct RingTestState *state, u32 flags)
 {
-    state->klass = &gEffectStateBaseClass;
+    state->klass = &gRingTestStateBaseClass;
     if (flags & 1)
-    {
         heap_delete(state);
-    }
 }
 
-/* Constructor of the base class of the states. */
-void effect_state_base_init(struct EffectState *state)
+void ring_test_state_base_init(struct RingTestState *state)
 {
-    state->klass = &gEffectStateBaseClass;
+    state->klass = &gRingTestStateBaseClass;
     state->state = 0;
 }
 
-/* VBlank callback of the effect scene: copies both tile maps to VRAM. */
-void effect_scene_copy_tilemaps(void)
+void ring_test_copy_tilemaps(void)
 {
-    tile_ring_copy_to_vram(gEffectScene->tilesA);
-    tile_ring_copy_to_vram(gEffectScene->tilesB);
+    tile_ring_copy_to_vram(gRingTest->tilesA);
+    tile_ring_copy_to_vram(gRingTest->tilesB);
 }
 
-/* Destructor of an object that owns an object list. flags bit 0: free the owner's memory too. */
 void obj_list_owner_destroy(struct ObjListOwner *owner, u32 flags)
 {
     owner->klass = &gObjListOwnerClass;
     if (owner->list != NULL)
-    {
         OBJ_CALL(owner->list, destroy, 3);
-    }
     if (flags & 1)
-    {
         heap_delete(owner);
-    }
 }
 
-/* Gives the owner an empty list. */
 struct ObjListOwner *obj_list_owner_init(struct ObjListOwner *owner)
 {
     owner->klass = &gObjListOwnerClass;
@@ -961,24 +895,30 @@ void base_obj_nop(void)
 {
 }
 
-/* Destructor of the root class. flags bit 0: free the object. */
 void base_obj_destroy(struct BaseObj *obj, u32 flags)
 {
     obj->klass = &gBaseObjClass;
     if (flags & 1)
-    {
         heap_delete(obj);
-    }
 }
 
-/* Constructor of the root class. */
 void base_obj_init(struct BaseObj *obj)
 {
     obj->klass = &gBaseObjClass;
 }
 
-/* Shows a banner in the game's language: record `first` + language, or `other`. Both arguments are the sprite */
-#define LOAD_BANNER_RECORD(shown, made, first, other)     \
+/* The first animation of SPRITE_CART_BANNERS for each banner; one more for each language */
+#define BANNER_ANIM_CLEARED 0x22
+#define BANNER_ANIM_LEVEL_CLEAR 0x2E /* its second word is 6 further */
+#define BANNER_ANIM_ENDLESS_OVER 0x39
+#define BANNER_ANIM_GAME_OVER 0x4B
+
+#define BANNER_HOLD_FRAMES 80
+#define BANNER_Y 80
+
+/* Shows a banner in the language of the game, `first` is the English one; `other` cannot happen. `shown` and
+ * `made` are both the sprite. */
+#define BANNER_SET_LANGUAGE(shown, made, first, other)    \
     switch (gSys.lang)                                    \
     {                                                     \
     case 0:                                               \
@@ -1001,167 +941,158 @@ void base_obj_init(struct BaseObj *obj)
         break;                                            \
     }
 
-/* Sets up a drop banner: its sprite waits 40 pixels above the screen in the middle (x 120) and falls onto y 80 */
-#define INIT_DROP_BANNER(banner, sprite_, i, first, other)                                      \
-    banner->startX = 0x7800;                                                                    \
-    banner->floorY = 0x5000;                                                                    \
-    banner->unk24 = 0;                                                                          \
-    banner->unk28 = 0;                                                                          \
-    banner->timer = 300;                                                                        \
-    banner->state = 0;                                                                          \
-    for (i = 0; i <= 0; i++)                                                                    \
-    {                                                                                           \
-        sprite_ = sprite_new(4, 0x5005, 1, -1, -1, -1, -1);                                     \
-        banner->parts[i].sprite = sprite_;                                                      \
-        LOAD_BANNER_RECORD(banner->parts[i].sprite, sprite_, i * 6 + (first), i * 6 + (other)); \
-        sprite_turn_on(banner->parts[i].sprite);                                                \
-        banner->parts[i].x = banner->startX;                                                    \
-        banner->parts[i].y = -0x2800;                                                           \
-        banner->parts[i].ofsX = 0;                                                              \
-        banner->parts[i].ofsY = 0;                                                              \
-        banner->parts[i].unkC = 0;                                                              \
-        banner->parts[i].speedY = 0;                                                            \
-        banner->parts[i].sprite->x = (banner->parts[i].x + banner->parts[i].ofsX) >> 8;         \
-        banner->parts[i].sprite->y = (banner->parts[i].y + banner->parts[i].ofsY) >> 8;         \
+#define DROP_BANNER_PLACE_PART(part)                  \
+    (part).sprite->x = ((part).x + (part).ofsX) >> 8; \
+    (part).sprite->y = ((part).y + (part).ofsY) >> 8
+
+/* A banner that waits above the middle of the screen */
+#define DROP_BANNER_INIT(banner, first, other)                                                \
+    banner->startX = SCREEN_WIDTH / 2 << 8;                                                   \
+    banner->floorY = BANNER_Y << 8;                                                           \
+    banner->unk24 = 0;                                                                        \
+    banner->unk28 = 0;                                                                        \
+    banner->timer = 300;                                                                      \
+    banner->state = DROP_BANNER_FALL;                                                         \
+    for (i = 0; i < DROP_BANNER_PARTS; i++)                                                   \
+    {                                                                                         \
+        sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);                       \
+        banner->parts[i].sprite = sprite;                                                     \
+        BANNER_SET_LANGUAGE(banner->parts[i].sprite, sprite, i * 6 + (first), i * 6 + other); \
+        sprite_turn_on(banner->parts[i].sprite);                                              \
+        banner->parts[i].x = banner->startX;                                                  \
+        banner->parts[i].y = -(40 << 8);                                                      \
+        banner->parts[i].ofsX = 0;                                                            \
+        banner->parts[i].ofsY = 0;                                                            \
+        banner->parts[i].unkC = 0;                                                            \
+        banner->parts[i].speedY = 0;                                                          \
+        DROP_BANNER_PLACE_PART(banner->parts[i]);                                             \
     }
 
-/* Steps a drop banner. State 0: it falls, and bounces with 2/3 of its speed each time it passes the floor, until
- * the bounce is slower than a pixel per frame. State 1: it rests for 80 frames. Returns 1 when that is over */
-#define RETURN_DROP_BANNER_STEP(banner, i)                                                  \
-    switch (banner->state)                                                                  \
-    {                                                                                       \
-    case 0:                                                                                 \
-        for (i = 0; i < 1; i++)                                                             \
-        {                                                                                   \
-            banner->parts[i].speedY += 0x14;                                                \
-            banner->parts[i].y += banner->parts[i].speedY;                                  \
-            if (banner->parts[i].y > 0x4FFF)                                                \
-            {                                                                               \
-                banner->parts[i].speedY = -banner->parts[i].speedY * 2 / 3;                 \
-                if (banner->parts[i].speedY >> 8 == 0)                                      \
-                {                                                                           \
-                    banner->timer = 80;                                                     \
-                    banner->state = 1;                                                      \
-                    return 0;                                                               \
-                }                                                                           \
-            }                                                                               \
-            banner->parts[i].sprite->x = (banner->parts[i].x + banner->parts[i].ofsX) >> 8; \
-            banner->parts[i].sprite->y = (banner->parts[i].y + banner->parts[i].ofsY) >> 8; \
-        }                                                                                   \
-        break;                                                                              \
-    case 1:                                                                                 \
-        if (--banner->timer <= 0)                                                           \
-            return 1;                                                                       \
-        break;                                                                              \
-    }                                                                                       \
-    return 0;
+/* It falls and bounces with 2/3 of its speed until a bounce is slower than a pixel a frame, then it rests.
+ * Returns 1 when that is over. */
+#define DROP_BANNER_STEP(banner)                                            \
+    switch (banner->state)                                                  \
+    {                                                                       \
+    case DROP_BANNER_FALL:                                                  \
+        for (i = 0; i < DROP_BANNER_PARTS; i++)                             \
+        {                                                                   \
+            banner->parts[i].speedY += 20;                                  \
+            banner->parts[i].y += banner->parts[i].speedY;                  \
+            if (banner->parts[i].y >= BANNER_Y << 8)                        \
+            {                                                               \
+                banner->parts[i].speedY = -banner->parts[i].speedY * 2 / 3; \
+                if (banner->parts[i].speedY >> 8 == 0)                      \
+                {                                                           \
+                    banner->timer = BANNER_HOLD_FRAMES;                     \
+                    banner->state = DROP_BANNER_REST;                       \
+                    return 0;                                               \
+                }                                                           \
+            }                                                               \
+            DROP_BANNER_PLACE_PART(banner->parts[i]);                       \
+        }                                                                   \
+        break;                                                              \
+    case DROP_BANNER_REST:                                                  \
+        if (--banner->timer <= 0)                                           \
+            return 1;                                                       \
+        break;                                                              \
+    }                                                                       \
+    return 0
 
-/* Makes the banner that drops in when the game is lost in level 6. */
-struct DropBanner *level6_game_over_banner_init(struct DropBanner *banner)
+/* The banner of a lost game in the endless level */
+struct DropBanner *endless_over_banner_init(struct DropBanner *banner)
 {
     struct Sprite *sprite;
     s32 i;
 
-    INIT_DROP_BANNER(banner, sprite, i, 0x39, 0x3E);
+    DROP_BANNER_INIT(banner, BANNER_ANIM_ENDLESS_OVER, 0x3E);
     return banner;
 }
 
-s32 level6_game_over_banner_step(struct DropBanner *banner)
+s32 endless_over_banner_step(struct DropBanner *banner)
 {
     s32 i;
 
-    RETURN_DROP_BANNER_STEP(banner, i);
+    DROP_BANNER_STEP(banner);
 }
 
-/* Releases the banner's sprite. flags bit 0: free the banner too (so in the others below). */
-void level6_game_over_banner_destroy(struct DropBanner *banner, u32 flags)
+void endless_over_banner_destroy(struct DropBanner *banner, u32 flags)
 {
     sprite_delete(banner->parts[0].sprite);
     if (flags & 1)
-    {
         heap_delete(banner);
-    }
 }
 
-/* Slides the two halves together until the timer runs out, then holds them for 80 frames. Returns 1 when
- * that is over. */
+/* Returns 1 when it has been shown long enough. */
 s32 slide_banner_step(struct SlideBanner *banner)
 {
     switch (banner->state)
     {
-    case 0:
+    case SLIDE_BANNER_NONE:
         break;
-    case 1:
-        banner->timer--;
-        if ((s16)banner->timer < 0)
+    case SLIDE_BANNER_MEET:
+        if ((s16)--banner->timer < 0)
         {
-            banner->timer = 0x50;
+            banner->timer = BANNER_HOLD_FRAMES;
             banner->state++;
         }
         banner->x[0] += 1000;
-        banner->x[1] += -1000;
+        banner->x[1] -= 1000;
         banner->sprites[0]->x = (banner->x[0] >> 8) + banner->xOfs[0];
         banner->sprites[1]->x = (banner->x[1] >> 8) + banner->xOfs[1];
         break;
-    case 2:
-        banner->timer--;
-        if ((s16)banner->timer > 0)
+    case SLIDE_BANNER_HOLD:
+        if ((s16)--banner->timer > 0)
             return 0;
         return 1;
     }
     return 0;
 }
 
-/* Shows the halves of the banner at the left and right edge of the screen; they meet after 30 frames.
- * Some languages nudge them a few pixels apart. */
 void slide_banner_start(struct SlideBanner *banner)
 {
-    struct Sprite *sprite;
     s32 i;
 
     for (i = 0; i < 2; i++)
     {
-        sprite = sprite_new(4, 0x5005, 1, -1, -1, -1, -1);
-        banner->sprites[i] = sprite;
+        banner->sprites[i] = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
         switch (gSys.lang)
         {
         case 0:
-            sprite_set_anim(banner->sprites[i], i * 6 + 0x2E, -1, NULL, 0);
+            sprite_set_anim(banner->sprites[i], i * 6 + BANNER_ANIM_LEVEL_CLEAR, -1, NULL, 0);
             break;
         case 1:
-            sprite_set_anim(banner->sprites[i], i * 6 + 0x2F, -1, NULL, 0);
+            sprite_set_anim(banner->sprites[i], i * 6 + BANNER_ANIM_LEVEL_CLEAR + 1, -1, NULL, 0);
             banner->xOfs[0] = -4;
             banner->xOfs[1] = 4;
             break;
         case 2:
-            sprite_set_anim(banner->sprites[i], i * 6 + 0x30, -1, NULL, 0);
+            sprite_set_anim(banner->sprites[i], i * 6 + BANNER_ANIM_LEVEL_CLEAR + 2, -1, NULL, 0);
             banner->xOfs[0] = -4;
             banner->xOfs[1] = 4;
             break;
         case 3:
-            sprite_set_anim(banner->sprites[i], i * 6 + 0x31, -1, NULL, 0);
+            sprite_set_anim(banner->sprites[i], i * 6 + BANNER_ANIM_LEVEL_CLEAR + 3, -1, NULL, 0);
             banner->xOfs[0] = -2;
             banner->xOfs[1] = 2;
             break;
         case 4:
-            sprite_set_anim(banner->sprites[i], i * 6 + 0x32, -1, NULL, 0);
+            sprite_set_anim(banner->sprites[i], i * 6 + BANNER_ANIM_LEVEL_CLEAR + 4, -1, NULL, 0);
             banner->xOfs[0] = -2;
             banner->xOfs[1] = 2;
             break;
         default:
-            sprite_set_anim(sprite, i * 6 + 0x2D, -1, NULL, 0);
+            sprite_set_anim(banner->sprites[i], i * 6 + 0x2D, -1, NULL, 0);
             break;
         }
         sprite_turn_on(banner->sprites[i]);
-        banner->x[i] = (i * 15) << 12; /* 0 or 240 px */
+        banner->x[i] = i * (SCREEN_WIDTH << 8);
         banner->sprites[i]->x = banner->x[i] >> 8;
-        banner->sprites[i]->y = 80;
+        banner->sprites[i]->y = BANNER_Y;
     }
     banner->timer = 30;
-    banner->state = 1;
+    banner->state = SLIDE_BANNER_MEET;
 }
 
-/* Releases the halves' sprites. */
 void slide_banner_destroy(struct SlideBanner *banner, u32 flags)
 {
     s32 i;
@@ -1169,17 +1100,12 @@ void slide_banner_destroy(struct SlideBanner *banner, u32 flags)
     for (i = 0; i < 2; i++)
     {
         if (banner->sprites[i] != NULL)
-        {
             sprite_delete(banner->sprites[i]);
-        }
     }
     if (flags & 1)
-    {
         heap_delete(banner);
-    }
 }
 
-/* Constructor of a slide banner that is not shown yet. */
 struct SlideBanner *slide_banner_init(struct SlideBanner *banner)
 {
     s32 i;
@@ -1190,68 +1116,59 @@ struct SlideBanner *slide_banner_init(struct SlideBanner *banner)
         banner->x[i] = 0;
     }
     banner->timer = 0;
-    banner->state = 0;
+    banner->state = SLIDE_BANNER_NONE;
     banner->xOfs[0] = 0;
     banner->xOfs[1] = 0;
     return banner;
 }
 
-/* Makes a banner that grows in the middle of the screen. */
 struct ZoomBanner *zoom_banner_init(struct ZoomBanner *banner)
 {
-    void *sprite;
-    s32 y;
+    struct Sprite *sprite;
 
-    sprite = sprite_new(4, 0x5005, 1, -1, -1, -1, -1);
+    sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
     banner->sprite = sprite;
-    LOAD_BANNER_RECORD(banner->sprite, sprite, 0x22, 0x21);
+    BANNER_SET_LANGUAGE(banner->sprite, sprite, BANNER_ANIM_CLEARED, 0x21);
     sprite_turn_on(banner->sprite);
-    banner->sprite->x = 0x78;
-    banner->sprite->y = y = 0x50;
+    banner->sprite->x = SCREEN_WIDTH / 2;
+    banner->sprite->y = BANNER_Y;
     banner->timer = 0;
-    banner->angle = y + 0xB0;
-    banner->state = 0;
+    banner->angle = 0x100;
+    banner->state = ZOOM_BANNER_GROW;
     return banner;
 }
 
-/* Sets both scales of the banner from the sine of phase. */
 static inline void zoom_banner_set_scale(struct ZoomBanner *obj, s32 phase)
 {
     obj->sprite->scaleX = (gSineTable[phase & 0xFF] / 64) * 2;
     obj->sprite->scaleY = (gSineTable[phase & 0xFF] / 64) * 2;
 }
 
-/* The banner's size follows a sine wave: it grows past its full size, eases back a little, then holds for
- * 80 frames. Returns 1 when that is over. */
+/* It grows past its full size and shrinks back a little. Returns 1 when it has been shown long enough. */
 u32 zoom_banner_step(struct ZoomBanner *banner)
 {
     s32 phase = banner->angle >> 8;
 
     switch (banner->state)
     {
-    case 0: /* grow */
+    case ZOOM_BANNER_GROW:
         zoom_banner_set_scale(banner, phase);
         banner->angle += 0x200;
         if (phase > 0x40)
-        {
             banner->state++;
-        }
         break;
-    case 1: /* ease back */
+    case ZOOM_BANNER_SHRINK:
         zoom_banner_set_scale(banner, phase);
         banner->angle += 0x400;
         if (phase > 0x60)
         {
-            banner->timer = 0x50;
+            banner->timer = BANNER_HOLD_FRAMES;
             banner->state++;
         }
         break;
-    case 2: /* hold */
-        banner->timer -= 1;
-        if (banner->timer > 0)
-        {
+    case ZOOM_BANNER_HOLD:
+        if (--banner->timer > 0)
             return 0;
-        }
         return 1;
     }
     return 0;
@@ -1261,18 +1178,16 @@ void zoom_banner_destroy(struct ZoomBanner *banner, u32 flags)
 {
     sprite_delete(banner->sprite);
     if (flags & 1)
-    {
         heap_delete(banner);
-    }
 }
 
-/* Makes the banner that drops in when the game is lost in levels 1 to 5. */
+/* The banner of a lost game in the other levels */
 struct DropBanner *game_over_banner_init(struct DropBanner *banner)
 {
     struct Sprite *sprite;
     s32 i;
 
-    INIT_DROP_BANNER(banner, sprite, i, 0x4B, 0x4A);
+    DROP_BANNER_INIT(banner, BANNER_ANIM_GAME_OVER, 0x4A);
     return banner;
 }
 
@@ -1280,14 +1195,12 @@ s32 game_over_banner_step(struct DropBanner *banner)
 {
     s32 i;
 
-    RETURN_DROP_BANNER_STEP(banner, i);
+    DROP_BANNER_STEP(banner);
 }
 
 void game_over_banner_destroy(struct DropBanner *banner, u32 flags)
 {
     sprite_delete(banner->parts[0].sprite);
     if (flags & 1)
-    {
         heap_delete(banner);
-    }
 }

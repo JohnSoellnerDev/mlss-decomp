@@ -1453,7 +1453,7 @@ u32 cart_game_over_step_run(struct CartGameOverStep *step, struct CartGame *game
         if (gCartMode.level < CART_LEVEL_ENDLESS)
             done = game_over_banner_step(step->banner);
         else
-            done = level6_game_over_banner_step(step->endlessBanner);
+            done = endless_over_banner_step(step->endlessBanner);
         if (done == 0)
             break;
         bars_start(&step->bars);
@@ -1489,7 +1489,7 @@ void cart_game_over_step_destroy(struct CartGameOverStep *step, u32 flags)
 {
     step->base.klass = &gCartGameOverStepClass;
     if (step->endlessBanner != NULL)
-        level6_game_over_banner_destroy(step->endlessBanner, 3);
+        endless_over_banner_destroy(step->endlessBanner, 3);
     if (step->banner != NULL)
         game_over_banner_destroy(step->banner, 3);
     step->base.klass = &gCartStepClass;
@@ -1516,7 +1516,7 @@ struct CartStep *cart_game_over_step_init(struct CartGameOverStep *step)
     else
     {
         buf = heap_new(sizeof(struct DropBanner), 1, gHeapTagCartGameOverBanner, 0);
-        step->endlessBanner = level6_game_over_banner_init(buf);
+        step->endlessBanner = endless_over_banner_init(buf);
     }
     return &step->base;
 }

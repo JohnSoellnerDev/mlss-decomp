@@ -5,32 +5,50 @@
 
 struct Sprite;
 
-/* Text sprites that move in at the end of a level of the transition scenes (the code is in
- * effect_scene.c). Positions are 24.8 fixed point. */
+/* The banners at the end of a level of the mine cart game. Positions are 24.8. */
 
-/* Two sprites that start at the screen's left and right edges and slide together (cleared by
- * slide_banner_init, set up by slide_banner_start, moved by slide_banner_step). */
+enum SlideBannerState
+{
+    SLIDE_BANNER_NONE,
+    SLIDE_BANNER_MEET,
+    SLIDE_BANNER_HOLD,
+};
+
+/* "LEVEL CLEAR": its two words slide together from the left and right edge of the screen. */
 struct SlideBanner
 {
     u16 timer;   /* frames left to slide or hold */
-    s16 state;   /* 1: sliding, 2: holding */
-    u16 xOfs[2]; /* per-language x nudge added to each sprite on screen, px */
+    s16 state;   /* enum SlideBannerState */
+    u16 xOfs[2]; /* pixels that spread the longer words of some languages */
     struct Sprite *sprites[2];
     s32 x[2];
 };
 
-/* A sprite that grows in along a sine wave (made by zoom_banner_init, stepped by
- * zoom_banner_step). */
+enum ZoomBannerState
+{
+    ZOOM_BANNER_GROW,
+    ZOOM_BANNER_SHRINK,
+    ZOOM_BANNER_HOLD,
+};
+
+/* The banner after the last level grows in the middle of the screen. */
 struct ZoomBanner
 {
     struct Sprite *sprite;
     s32 angle; /* 8.8 gSineTable index */
-    s32 state;
+    s32 state; /* enum ZoomBannerState */
     s32 timer;
 };
 
-/* A sprite that drops in from above the screen, bounces and rests (made by level6_game_over_banner_init and
- * game_over_banner_init, moved by level6_game_over_banner_step and game_over_banner_step). */
+enum DropBannerState
+{
+    DROP_BANNER_FALL,
+    DROP_BANNER_REST,
+};
+
+#define DROP_BANNER_PARTS 1
+
+/* The banner of a lost game drops in from above the screen and bounces. */
 struct DropBanner
 {
     struct
@@ -42,19 +60,19 @@ struct DropBanner
         s32 speedY;
         s32 ofsX; /* added on screen */
         s32 ofsY;
-    } parts[1];
+    } parts[DROP_BANNER_PARTS];
 
     s32 startX;
     s32 floorY;
     s32 unk24;
     s32 unk28;
     s32 timer; /* frames to wait after the last bounce */
-    s32 state; /* 0: falling, 1: waiting */
+    s32 state; /* enum DropBannerState */
 };
 
-struct DropBanner *level6_game_over_banner_init(struct DropBanner *banner);
-s32 level6_game_over_banner_step(struct DropBanner *banner);
-void level6_game_over_banner_destroy(struct DropBanner *banner, u32 flags);
+struct DropBanner *endless_over_banner_init(struct DropBanner *banner);
+s32 endless_over_banner_step(struct DropBanner *banner);
+void endless_over_banner_destroy(struct DropBanner *banner, u32 flags);
 s32 slide_banner_step(struct SlideBanner *banner);
 void slide_banner_start(struct SlideBanner *banner);
 void slide_banner_destroy(struct SlideBanner *banner, u32 flags);

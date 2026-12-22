@@ -11,43 +11,43 @@ struct Sprite;
 struct Surface;
 struct TileRing;
 
-/* The tile ring (a scrolling background with its ground), and the effect scene: an unused demo of it with
- * one falling object. The banners are in banner_effects.h. */
+/* The tile ring (a scrolling background with its ground), and an unused test of it with one falling object.
+ * The banners are in banner_effects.h. */
 
-struct EffectScene;
-struct EffectState;
-struct EffectChild;
+struct RingTest;
+struct RingTestState;
+struct RingTestObj;
 
-struct EffectStateClass
+struct RingTestStateClass
 {
     u32 unused0[2];
-    OBJ_METHOD(void, destroy, struct EffectState *self, u32 flags);
-    OBJ_METHOD(s32, step, struct EffectState *self,
-               struct EffectScene *scene); /* nonzero: the scene is over */
+    OBJ_METHOD(void, destroy, struct RingTestState *self, u32 flags);
+    OBJ_METHOD(s32, step, struct RingTestState *self,
+               struct RingTest *scene); /* nonzero: the scene is over */
 };
 
-/* What the effect scene does each frame. */
-struct EffectState
+/* What the test does each frame. */
+struct RingTestState
 {
     s32 state;
-    const struct EffectStateClass *klass;
+    const struct RingTestStateClass *klass;
 };
 
-struct EffectChildClass
+struct RingTestObjClass
 {
     u32 unused0[2];
-    OBJ_METHOD(void, destroy, struct EffectChild *self, u32 flags);
-    OBJ_METHOD(void, update, struct EffectChild *self, struct Vec2 *camera);
-    OBJ_METHOD(void, createSprite, struct EffectChild *self, u32 withSize);
-    OBJ_METHOD(void, removeSprite, struct EffectChild *self);
-    OBJ_METHOD(void, refreshSprite, struct EffectChild *self, u32 show);
-    OBJ_METHOD(void, placeSprite, struct EffectChild *self, struct Vec2 *camera);
-    OBJ_METHOD(void, moveBySpeed, struct EffectChild *self);
-    OBJ_METHOD(void, updateSpeed, struct EffectChild *self);
+    OBJ_METHOD(void, destroy, struct RingTestObj *self, u32 flags);
+    OBJ_METHOD(void, update, struct RingTestObj *self, struct Vec2 *camera);
+    OBJ_METHOD(void, createSprite, struct RingTestObj *self, u32 withSize);
+    OBJ_METHOD(void, removeSprite, struct RingTestObj *self);
+    OBJ_METHOD(void, refreshSprite, struct RingTestObj *self, u32 show);
+    OBJ_METHOD(void, placeSprite, struct RingTestObj *self, struct Vec2 *camera);
+    OBJ_METHOD(void, moveBySpeed, struct RingTestObj *self);
+    OBJ_METHOD(void, updateSpeed, struct RingTestObj *self);
 };
 
-/* Where an effect child starts and what it shows */
-struct EffectChildInit
+/* Where the object starts and what it shows */
+struct RingTestObjInit
 {
     s16 x; /* px */
     s16 y;
@@ -57,32 +57,31 @@ struct EffectChildInit
     u8 filler9[3];
 };
 
-/* An object of the effect scene: a sprite that falls onto the ground of BG1. Positions are 24.8 fixed
- * point. */
-struct EffectChild
+/* An object that falls onto the ground of BG1. Positions are 24.8. */
+struct RingTestObj
 {
-    struct EffectChildInit init;
+    struct RingTestObjInit init;
     struct Sprite *sprite;
     s32 gravity;
     struct Vec2 pos;
     struct Vec2 prev; /* the position one frame ago */
     s32 speedX;
     s32 speedY;
-    const struct EffectChildClass *klass;
+    const struct RingTestObjClass *klass;
     struct TileRing *ground;
 };
 
-/* The effect scene: a task with a scrolling background and one child. */
-struct EffectScene
+/* The test: a task with two scrolling backgrounds and one object */
+struct RingTest
 {
     struct Task task;
-    struct Task *frameTask; /* runs object_pass_task_update */
-    struct EffectState *state;
+    struct Task *frameTask; /* runs ring_test_draw_task_update */
+    struct RingTestState *state;
     struct Vec2 camera;     /* 24.8 fixed point */
     struct TileRing *tilesA; /* BG1 */
     struct TileRing *tilesB; /* BG3 */
     u8 filler34[8];
-    struct EffectChild *child;
+    struct RingTestObj *child;
     u32 unk40;
     u32 unk44;
 };
@@ -102,13 +101,13 @@ struct ObjListOwner
     const struct ObjListOwnerClass *klass;
 };
 
-extern const struct TaskClass gEffectSceneClass;
-extern const struct TaskDesc gObjectPassTaskClass;
-extern const struct EffectChildClass gEffectChildClass;
-extern const struct EffectChildClass gEffectGroundChildClass; /* stops at the ground */
-extern const struct EffectStateClass gEffectStateClass;
-extern const struct EffectStateClass gEffectIdleStateClass;
-extern const struct EffectStateClass gEffectStateBaseClass; /* base class of the two above */
+extern const struct TaskClass gRingTestClass;
+extern const struct TaskDesc gRingTestDrawTaskClass;
+extern const struct RingTestObjClass gRingTestObjClass;
+extern const struct RingTestObjClass gRingTestGroundObjClass; /* stops at the ground */
+extern const struct RingTestStateClass gRingTestStateClass;
+extern const struct RingTestStateClass gRingTestIdleStateClass;
+extern const struct RingTestStateClass gRingTestStateBaseClass; /* base class of the two above */
 extern const struct ObjListOwnerClass gObjListOwnerClass;
 
 void tile_ring_init_packed(struct TileRing *ring, const void *packedMap, s16 mapW, s16 mapH, s32 x, s32 y,
@@ -130,38 +129,38 @@ void tile_ring_copy_to_vram(struct TileRing *ring);
 void tile_ring_free_buffers(struct TileRing *ring);
 void tile_ring_destroy(struct TileRing *ring, u32 flags);
 struct TileRing *tile_ring_clear_buffers(struct TileRing *ring);
-void effect_scene_update(struct EffectScene *scene);
-void object_pass_task_update(void);
-void effect_scene_destroy(struct EffectScene *scene, u32 flags);
-struct EffectScene *effect_scene_init(struct EffectScene *scene, u8 prio, const u8 *tag);
-void effect_scene_load_bg(struct EffectScene *scene);
-u32 effect_child_in_view(struct EffectScene *scene, struct EffectChild *child);
-struct Task *object_pass_task_init(struct Task *task, u8 prio, const u8 *tag);
-void effect_ground_child_move(struct EffectChild *child);
-void effect_ground_child_update(void);
-struct EffectChild *effect_ground_child_init(struct EffectChild *child, const struct EffectChildInit *init,
-                                             struct TileRing *ground, s32 gravity);
-void effect_child_update_speed(struct EffectChild *child);
-void effect_child_move(struct EffectChild *child);
-void effect_child_set_pos(struct EffectChild *child, struct Vec2 *pos);
-void effect_child_place_sprite(struct EffectChild *child, struct Vec2 *camera);
-void effect_child_refresh_sprite(struct EffectChild *child, u32 show);
-void effect_child_remove_sprite(struct EffectChild *child);
-void effect_child_create_sprite(struct EffectChild *child, u32 withSize);
-s32 effect_child_update(void);
-void effect_child_destroy(struct EffectChild *child, u32 flags);
-struct EffectChild *effect_child_init(struct EffectChild *child, const struct EffectChildInit *init,
-                                      s32 gravity);
-s32 effect_state_step(struct EffectState *state, struct EffectScene *scene);
-void effect_state_destroy(struct EffectState *state, u32 flags);
-struct EffectState *effect_state_init(struct EffectState *state);
-void effect_idle_state_step(void);
-void effect_idle_state_destroy(struct EffectState *state, u32 flags);
-void effect_idle_state_init(struct EffectState *state);
-s32 effect_state_base_step(void);
-void effect_state_base_destroy(struct EffectState *state, u32 flags);
-void effect_state_base_init(struct EffectState *state);
-void effect_scene_copy_tilemaps(void);
+void ring_test_update(struct RingTest *scene);
+void ring_test_draw_task_update(void);
+void ring_test_destroy(struct RingTest *scene, u32 flags);
+struct RingTest *ring_test_init(struct RingTest *scene, u8 prio, const u8 *tag);
+void ring_test_load_bg(struct RingTest *scene);
+u32 ring_test_obj_in_view(struct RingTest *scene, struct RingTestObj *child);
+struct Task *ring_test_draw_task_init(struct Task *task, u8 prio, const u8 *tag);
+void ring_test_ground_obj_move(struct RingTestObj *child);
+void ring_test_ground_obj_update(void);
+struct RingTestObj *ring_test_ground_obj_init(struct RingTestObj *child, const struct RingTestObjInit *init,
+                                              struct TileRing *ground, s32 gravity);
+void ring_test_obj_update_speed(struct RingTestObj *child);
+void ring_test_obj_move(struct RingTestObj *child);
+void ring_test_obj_set_pos(struct RingTestObj *child, struct Vec2 *pos);
+void ring_test_obj_place_sprite(struct RingTestObj *child, struct Vec2 *camera);
+void ring_test_obj_refresh_sprite(struct RingTestObj *child, u32 show);
+void ring_test_obj_remove_sprite(struct RingTestObj *child);
+void ring_test_obj_create_sprite(struct RingTestObj *child, u32 withSize);
+s32 ring_test_obj_update(void);
+void ring_test_obj_destroy(struct RingTestObj *child, u32 flags);
+struct RingTestObj *ring_test_obj_init(struct RingTestObj *child, const struct RingTestObjInit *init,
+                                       s32 gravity);
+s32 ring_test_state_step(struct RingTestState *state, struct RingTest *scene);
+void ring_test_state_destroy(struct RingTestState *state, u32 flags);
+struct RingTestState *ring_test_state_init(struct RingTestState *state);
+void ring_test_idle_state_step(void);
+void ring_test_idle_state_destroy(struct RingTestState *state, u32 flags);
+void ring_test_idle_state_init(struct RingTestState *state);
+s32 ring_test_state_base_step(void);
+void ring_test_state_base_destroy(struct RingTestState *state, u32 flags);
+void ring_test_state_base_init(struct RingTestState *state);
+void ring_test_copy_tilemaps(void);
 void obj_list_owner_destroy(struct ObjListOwner *owner, u32 flags);
 struct ObjListOwner *obj_list_owner_init(struct ObjListOwner *owner);
 void base_obj_nop(void);

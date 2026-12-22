@@ -83,9 +83,9 @@ void old_cart_step_destroy(struct CartStep *step, u32 flags)
         heap_delete(step);
 }
 
-void effect_ground_child_destroy(struct EffectChild *child, u32 flags)
+void ring_test_ground_obj_destroy(struct RingTestObj *child, u32 flags)
 {
-    effect_child_destroy(child, flags);
+    ring_test_obj_destroy(child, flags);
 }
 
 /* Empty list; returns the list. */
