@@ -158,8 +158,8 @@ s32 obj_link_place_remove(struct Actor *obj, struct Actor *other, s32 kind)
     return 0;
 }
 
-/* Once the pose's active flag (bit 3) is set, plays action 9, sets the timer to 2 and moves on to
-   obj_countdown_step. */
+/* Once the pose's animation has ended, plays action 9, sets the timer to 2 and moves on to
+ * obj_countdown_step. */
 void obj_start_countdown_action9(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -188,10 +188,9 @@ u32 obj_drop_init_flag0(struct Actor *obj)
     return 1;
 }
 
-/* Once the current animation has finished (pose flag 8), counts the timer down. When it runs out,
- * vars[1] goes up by one and vars[2] down by one: while vars[2] is still above 0 the object plays
- * action 7 and goes back to obj_spawn_part_start, otherwise it plays action 0xA and moves on to
- * obj_action11_then_idle. */
+/* Once the current animation has finished, counts the timer down. When it runs out, vars[1] goes up by one
+ * and vars[2] down by one: while vars[2] is still above 0 the object plays action 7 and goes back to
+ * obj_spawn_part_start, otherwise it plays action 0xA and moves on to obj_action11_then_idle. */
 void obj_countdown_step(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -224,7 +223,7 @@ void obj_wait_free_action2_drop(struct Actor *obj)
     }
 }
 
-/* While the object's pose has flag 8 set, plays sprite action 0xB and waits for the index state. */
+/* While the object's animation has ended, plays sprite action 0xB and waits for the index state. */
 void obj_action11_then_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -234,9 +233,9 @@ void obj_action11_then_idle(struct Actor *obj)
     }
 }
 
-// Starts the drop: while the pose's active flag (bit 3) is set, aims the object at (0x7800, 0x6800)
-// at its own height, marks it as moving (flags bit 5), starts the motion and the action 3 sprite,
-// then waits for it in obj_wait_index_then_action.
+// Starts the drop: while the pose's animation has ended, aims the object at (0x7800, 0x6800) at its own
+// height, marks it as moving, starts the motion and the action 3 sprite, then waits for it in
+// obj_wait_index_then_action.
 void obj_begin_drop_motion(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -273,9 +272,9 @@ void obj_wait_index_then_action(struct Actor *obj)
     }
 }
 
-/* While the part's pose is flagged (bit 3), counts its timer down. When it runs out, the
-   part is set to action 6, takes its stored vars[0] as vars[1], picks a random vars[2]
-   of 3 or 4, and goes back to waiting in obj_reset_to_spawn. */
+/* While the part's animation has ended, counts its timer down. When it runs out, the part is set to action 6,
+ * takes its stored vars[0] as vars[1], picks a random vars[2] of 3 or 4, and goes back to waiting in
+ * obj_reset_to_spawn. */
 void obj_timer_random_jump(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -290,8 +289,8 @@ void obj_timer_random_jump(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has played out (pose flag 8), plays action 7 and goes on to
- * obj_spawn_part_start. Reached from obj_timer_random_jump when the part's timer runs out. */
+/* Once the pose's animation has played out, plays action 7 and goes on to obj_spawn_part_start. Reached from
+ * obj_timer_random_jump when the part's timer runs out. */
 void obj_reset_to_spawn(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -301,7 +300,7 @@ void obj_reset_to_spawn(struct Actor *obj)
     }
 }
 
-/* When the pose is active (flag 8), walks the part from its base height to 0x38 px right of its owner's
+/* When the pose's animation has ended, walks the part from its base height to 0x38 px right of its owner's
  * target point, plays action 3, starts slot 0x11C and hands over to obj_wait_slot_then_follow. */
 void obj_aim_at_owner_then_wait(struct Actor *obj)
 {
@@ -574,7 +573,8 @@ void obj_drift_step(struct Actor *obj)
     }
 }
 
-/* cb58 hook of an arc-flying actor: a flight never catches anything, so it always reports -1 (no contact). */
+/* Contact handler of an arc-flying actor: a flight never catches anything, so it always reports -1 (no
+ * contact). */
 s32 actor_arc_flight_callback(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     return -1;
@@ -718,10 +718,9 @@ void obj_fall_bounce_step(struct Actor *obj)
     }
 }
 
-/* Once the object's animation ends (pose flag 8): plays action 4 and effect 0x1092 and throws
- * a child object 0x4106 to 0x36 units right of its owner's target. The child flies along a
- * parabola (obj_child_arc_land) that lasts one frame per 2 units of distance and peaks 0x30
- * units high, spinning by the object's vars[0] each frame. */
+/* Once the object's animation ends: plays action 4 and effect 0x1092 and throws a child object 0x4106 to 0x36
+ * units right of its owner's target. The child flies along a parabola (obj_child_arc_land) that lasts one
+ * frame per 2 units of distance and peaks 0x30 units high, spinning by the object's vars[0] each frame. */
 void obj_spawn_arc_child(struct Actor *obj)
 {
     struct Actor *child;
@@ -840,8 +839,8 @@ void obj_wait_free_action5(struct Actor *obj)
     }
 }
 
-/* When the pose's flag 8 is set, the actor plays its action and spawns an effect, then appends a new
-   child (0x4107) at the end of its child chain. The child gets the owner's link and drifts left. */
+/* When the pose's animation has ended, the actor plays its action and spawns an effect, then appends a new
+ * child (0x4107) at the end of its child chain. The child gets the owner's link and drifts left. */
 void obj_spawn_child_append(struct Actor *obj)
 {
     struct Actor *spawned;
@@ -961,8 +960,8 @@ void obj_wait_index_then_dx(struct Actor *obj)
     }
 }
 
-/* Returns 1 while other is not this object's reference (data->ref38). Once it is, spawns effect 0x10AD
- * at the object's base position, switches the object to obj_remove_callback and returns 0. */
+/* Returns 1 while other is not this object's reference (data->child). Once it is, spawns effect 0x10AD at the
+ * object's base position, switches the object to obj_remove_callback and returns 0. */
 s32 obj_owner_check_place(struct Actor *obj, struct Actor *other, s32 kind)
 {
     u32 result;
@@ -991,8 +990,8 @@ void obj_drift_by_target_x(struct Actor *obj)
     }
 }
 
-// While the object's pose has flag 0x08 set, the object moves to wait_for_index. Does nothing while the flag
-// is clear.
+// While the object's animation has ended, the object moves to wait_for_index. Does nothing while the flag is
+// clear.
 void obj_idle_when_pose_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1097,7 +1096,7 @@ void obj_wait_free_action2_arc(struct Actor *obj)
     }
 }
 
-/* When the pose's flag bit 3 is set, switches the sprite to action 3 and starts obj_spawn_arc_child. */
+/* When the pose's animation has ended, switches the sprite to action 3 and starts obj_spawn_arc_child. */
 void obj_pose_then_spawn_arc(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

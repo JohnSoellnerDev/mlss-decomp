@@ -266,9 +266,9 @@ void hero_b_step_window_d3c38(struct Actor *body)
     body->state = hero_pair_anim_place_b_at_partner;
 }
 
-/* Hero pair state: steps hero B's motion and, once it has finished (flag 0x20), gives hero A action
-   0x2037 and hero B action 0x2055, sends hero B (speed 0x200) to 10 pixels left of the partner's
-   target position plus its offset, and moves on to hero_b_link_partner_step16. */
+/* Hero pair state: steps hero B's motion and, once it has finished, gives hero A action 0x2037 and hero B
+ * action 0x2055, sends hero B (speed 0x200) to 10 pixels left of the partner's target position plus its
+ * offset, and moves on to hero_b_link_partner_step16. */
 void hero_pair_anim_place_b_at_partner(struct Actor *body)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
@@ -302,12 +302,10 @@ void hero_pair_anim_place_b_at_partner(struct Actor *body)
 }
 
 /*
- * Hero pair state: steps hero B's motion and moves hero A along by the same
- * amount. Once B's motion has finished (flag 0x20) it clears slot 0x63, resets
- * B's scale, resolves the hit on the partner, spawns effect
- * 0x6C4 at the partner when it still has HP (or flag 2), restarts B's progress
- * at rate 0x4000 / 16 (mode 2 or 4 only) and moves on to
- * hero_pair_place_both_finish_adv.
+ * Hero pair state: steps hero B's motion and moves hero A along by the same amount. Once B's motion has
+ * finished it clears slot 0x63, resets B's scale, resolves the hit on the partner, spawns effect 0x6C4 at the
+ * partner when it still has HP (or flag 2), restarts B's progress at rate 0x4000 / 16 (mode 2 or 4 only) and
+ * moves on to hero_pair_place_both_finish_adv.
  */
 void hero_b_link_partner_step16(struct Actor *body)
 {
@@ -349,10 +347,10 @@ void hero_b_link_partner_step16(struct Actor *body)
 }
 
 /*
- * Hero pair state: steps hero B's motion and, once it has finished (flag 0x20), clears slot 0x53
- * and, for hero A and then hero B (each only in mode 2 or 4), sends the hero to its data's target
- * position (8.8 fixed point, speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has
- * a pose), faces it along its span, clears its sprite mode and hands it to enter_finish_rebuild.
+ * Hero pair state: steps hero B's motion and, once it has finished, clears slot 0x53 and, for hero A and then
+ * hero B (each only in mode 2 or 4), sends the hero to its data's target position (8.8 fixed point, speed
+ * 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it
+ * along its span, clears its sprite mode and hands it to enter_finish_rebuild.
  */
 void hero_pair_place_both_finish_adv(struct Actor *body)
 {
@@ -403,10 +401,9 @@ void hero_b_child_align_finish(struct Actor *body)
     body->state = hero_b_place_at_a_height;
 }
 
-/* Body state: once hero B's sprite animation is done (sprite flag 8), switch B (and the object
- * it carries) to the next action and send B onto hero A: aim at A's position (12 below its
- * offset Z) with a jump as high as the top of A's frame, then go on with
- * hero_b_step_keys_d4a18. */
+/* Body state: once hero B's sprite animation is done, switch B (and the object it carries) to the next action
+ * and send B onto hero A: aim at A's position (12 below its offset Z) with a jump as high as the top of A's
+ * frame, then go on with hero_b_step_keys_d4a18. */
 void hero_b_place_at_a_height(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -1063,10 +1060,10 @@ void hero_b_start_step_14th(struct Actor *body)
     }
 }
 
-// Hero B's hit: once its motion has finished (flags bit 5), every list entry in mode 4
-// that isn't shielded (data->untargetable) takes the contact action, counted in hero B's
-// count, with a popup (effect 0) where the target shows one. Then hero B and its child
-// play action 9 and hero B starts a 32-step motion before hero_b_active_anim_place.
+// Hero B's hit: once its motion has finished, every list entry in mode 4 that isn't shielded
+// (data->untargetable) takes the contact action, counted in hero B's count, with a popup (effect 0) where the
+// target shows one. Then hero B and its child play action 9 and hero B starts a 32-step motion before
+// hero_b_active_anim_place.
 void hero_b_link_list_objs(struct Actor *body)
 {
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1109,9 +1106,9 @@ void hero_b_link_list_objs(struct Actor *body)
     }
 }
 
-/* Pair-move state: advances hero B's motion. When it ends (flag 0x20) and B is on the field, B takes
-   action 5 (art SPRITE_MARIO, or SPRITE_LUIGI with a pose) and moves 0x28 pixels left of its own target spot,
-   2 units above its target height, at speed 0x600; then hero_pair_active_place_both takes over. */
+/* Pair-move state: advances hero B's motion. When it ends and B is on the field, B takes action 5 (art
+ * SPRITE_MARIO, or SPRITE_LUIGI with a pose) and moves 0x28 pixels left of its own target spot, 2 units above
+ * its target height, at speed 0x600; then hero_pair_active_place_both takes over. */
 void hero_b_active_anim_place(struct Actor *body)
 {
     struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];

@@ -23,11 +23,11 @@ extern const u16 gSceneStartHeights[];
 extern const u32 gSlotAngle[];
 
 /*
- * On the sprite's event flag (8): plays action 0x1C and hands this object's owner and parameters
- * (vars[0..2]) to both world links (A and B, held by gWorld). Link B gets the world hero of the
- * owner's target slot + 2 instead when the scene mode is 3. Each link that is on the field (mode 2)
- * is set up, and moves to the scene's target if its scene-mode bit (A: bit 0, B: bit 1) is set.
- * Then idles in world_links_idle_step.
+ * On the sprite's animation has ended: plays action 0x1C and hands this object's owner and parameters
+ * (vars[0..2]) to both world links (A and B, held by gWorld). Link B gets the world hero of the owner's
+ * target slot + 2 instead when the scene mode is 3. Each link that is on the field (mode 2) is set up, and
+ * moves to the scene's target if its scene-mode bit (A: bit 0, B: bit 1) is set. Then idles in
+ * world_links_idle_step.
  */
 void obj_setup_world_links(struct Actor *obj)
 {
@@ -271,10 +271,10 @@ void obj_begin_effect(struct Actor *obj)
     set_slot_value(0xD5, -1);
 }
 
-/* Once obj's animation has finished (sprite flag 8): plays action 0x1F and spawns a linked piece
-   (0x4036) at the start point for the scene's mode (gModeStartX/gModeStartY, and gSceneStartHeights for
-   the height), shown with effect 0x2AED, which goes on in obj_start_anim1_timer. obj then waits in
-   obj_stop_anim; sound 0xD5 is stopped and slot 0x118 set to -1. */
+/* Once obj's animation has finished: plays action 0x1F and spawns a linked piece (0x4036) at the start point
+ * for the scene's mode (gModeStartX/gModeStartY, and gSceneStartHeights for the height), shown with effect
+ * 0x2AED, which goes on in obj_start_anim1_timer. obj then waits in obj_stop_anim; sound 0xD5 is stopped and
+ * slot 0x118 set to -1. */
 void obj_spawn_effect_part(struct Actor *obj)
 {
     struct Actor *piece;

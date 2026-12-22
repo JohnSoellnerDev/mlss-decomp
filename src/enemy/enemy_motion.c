@@ -4479,10 +4479,10 @@ void face_partner(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 }
 
 /*
- * Enemy wind-up/hold state. While the wind-up animation plays, boxHeight is set from the
- * sprite's progress (unk2C). Once it ends (sprite flag 8), the hold animation (cell + 4)
- * loops for a random time picked from the four u16 at Enemy+0x136; when that runs out
- * (or the pick is 0), the closing animation (cell + 8) plays once and finish_state takes over.
+ * Enemy wind-up/hold state. While the wind-up animation plays, boxHeight is set from the sprite's progress
+ * (unk2C). Once it ends, the hold animation (cell + 4) loops for a random time picked from the four u16 at
+ * Enemy+0x136; when that runs out (or the pick is 0), the closing animation (cell + 8) plays once and
+ * finish_state takes over.
  */
 void timed_step_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
@@ -4537,10 +4537,10 @@ void timed_step_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 }
 
 /*
- * Closing part of timed_step_state's wind-up/hold/close move: while the closing animation
- * plays, boxHeight follows the sprite's progress (0xC past 0x40; past 0x80 it is 4 and the move's
- * flags are cleared). Once the animation ends (sprite flag 8) the sprite is unlinked, and the
- * enemy either goes to tick_store (ai.waitTimer set) or returns to the state saved in state[1].
+ * Closing part of timed_step_state's wind-up/hold/close move: while the closing animation plays, boxHeight
+ * follows the sprite's progress (0xC past 0x40; past 0x80 it is 4 and the move's flags are cleared). Once the
+ * animation ends the sprite is unlinked, and the enemy either goes to tick_store (ai.waitTimer set) or
+ * returns to the state saved in state[1].
  */
 void finish_state(struct Room *ctx, struct FieldObj *enemy, EnemyFn *state)
 {

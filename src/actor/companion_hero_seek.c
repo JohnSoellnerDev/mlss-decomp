@@ -21,10 +21,10 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 
-/* HeroSprite.unkE: a sprite's draw order; SPRITE_ORDER_DEFAULT unless placed against another. */
+/* A sprite's depth: SPRITE_ORDER_DEFAULT unless placed against another. */
 #define SPRITE_ORDER_DEFAULT 0x400
 
-/* Actor.flags bit: state_stack_advance_progress has reached the end (progress > 0x3FFF) */
+/* `progress` at the end of a motion */
 #define PROGRESS_FULL 0x4000
 
 typedef void (*BodyFunc)(struct Actor *);
@@ -149,9 +149,8 @@ void update_pose_timers(struct Actor *body)
     }
 }
 
-/* Sets the hero body up to wait: no partner, sprite action 0 with flags 0x40C0, mode 1, and a
-   random timer in vx (0x14 plus a random value from mt19937). Its state becomes
-   hide_and_reset_slot, with unk74 at 0x7F. */
+/* Sets the hero body up to wait: no partner, sprite action 0 of 0x40C0, mode 1, and a random timer in vx
+ * (0x14 plus a random number). Its state becomes hide_and_reset_slot, with drawGroup at 0x7F. */
 void init_random_timer(struct Actor *body)
 {
     body->owner = NULL;
@@ -250,10 +249,10 @@ void seek_hero(struct Actor *body)
     }
 }
 
-/* A hero dropped onto its partner falls under gravity (dh is its fall speed). Once its sprite is
- * 0x20 below the partner's, both heroes are let go of: their sprites are detached from the active
- * list (both of them when the link flag in gWorld->unkC is set), the partner's attached sprite is
- * released, and the body switches to place_at_focus_y. */
+/* A hero dropped onto its partner falls under gravity (dh is its fall speed). Once its sprite is 0x20 below
+ * the partner's, both heroes are let go of: their sprites are detached from the active list (both of them
+ * when the link flag in gWorld->brosFlags is set), the partner's attached sprite is released, and the body
+ * switches to place_at_focus_y. */
 void fall_and_release(struct Actor *body)
 {
     struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
@@ -281,10 +280,10 @@ void fall_and_release(struct Actor *body)
     }
 }
 
-/* Waits until the partner's child is gone, then sets BLDALPHA (REG_BUF_BLDALPHA) to an even 8/8 blend,
-   starts the body's idle action (gActionCodes row 1 when World.unkC bit 7, the two-hero mode, is set),
-   lifts the body to the focus object's y plus its data height and, while it has HP, aims it at its
-   current target before moving on to update_pair_link. */
+/* Waits until the partner's child is gone, then sets BLDALPHA (REG_BUF_BLDALPHA) to an even 8/8 blend, starts
+ * the body's idle action (gActionCodes row 1 when gWorld's `carrying` is set), lifts the body to the focus
+ * object's y plus its data height and, while it has HP, aims it at its current target before moving on to
+ * update_pair_link. */
 void place_at_focus_y(struct Actor *body)
 {
     struct World *world = gWorld;
@@ -318,16 +317,16 @@ void update_pair_link(struct Actor *body)
     }
 }
 
-/* Once the hero's sprite has finished its animation (flag 8), the hero's body is released. */
+/* Once the hero's sprite has finished its animation, the hero's body is released. */
 void draw_if_visible(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
         obj_release(body);
 }
 
-/* Places the body by the focused hero: while the body still has HP it goes to the focus's last
-   position plus the x and y offsets in unk34 (bytes 1 and 2) and the motion is reset. Then its
-   motion starts after (unk34 byte 0 << 2) frames and it goes on to seek_hero. */
+/* Places the body by the focused hero: while the body still has HP it goes to the focus's last position plus
+ * the x and y offsets in heroNode (bytes 1 and 2) and the motion is reset. Then its motion starts after
+ * (heroNode byte 0 << 2) frames and it goes on to seek_hero. */
 void follow_focus_then_pose(struct Actor *body)
 {
     struct World *world = gWorld;
@@ -345,9 +344,9 @@ void follow_focus_then_pose(struct Actor *body)
     body->state = seek_hero;
 }
 
-/* If the body's sprite has flag bit 3 set, it gets action 1 (code 0x40C0) and its mode is
-   cleared, slot 0x8C is set to -1, the window shadow REG_BUF_WINOUT (WINOUT) becomes 0xC0FF,
-   and the body goes on to follow_focus_then_pose. */
+/* If the body's animation has ended, it gets action 1 (code 0x40C0) and its mode is cleared, slot 0x8C is set
+ * to -1, the window shadow REG_BUF_WINOUT (WINOUT) becomes 0xC0FF, and the body goes on to
+ * follow_focus_then_pose. */
 void hide_and_reset_slot(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -360,9 +359,8 @@ void hide_and_reset_slot(struct Actor *body)
     }
 }
 
-/* Once the body's sprite is idle (flags bit 3), sets it to sprite 0x40BE in mode 0 and picks
-   two random pose timers: dx in 30..69 and vars[3] in 50..59. Then the body goes to
-   update_pose_timers. */
+/* Once the body's animation has ended, sets it to sprite 0x40BE in mode 0 and picks two random pose timers:
+ * dx in 30..69 and vars[3] in 50..59. Then the body goes to update_pose_timers. */
 void random_timers_init(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -375,7 +373,7 @@ void random_timers_init(struct Actor *body)
     }
 }
 
-/* Part step: resets the body's sub-state and its progress speed (unk7C, 0x100 = one step a frame), then
+/* Part step: resets the body's sub-state and its progress speed (motionSpeed, 0x100 = one step a frame), then
  * starts the animation (start_anim_mode2). */
 u32 part_step_start_anim_mode2(struct Actor *body)
 {
@@ -400,8 +398,8 @@ void start_anim_mode2(struct Actor *body)
     body->state = start_anim_mode3;
 }
 
-/* When the body's sprite has flag bit 3 set, starts action 3 (argument 0x40BE), sets the sprite's mode
- * to 1 and hands the body over to start_anim4_fx. */
+/* When the body's animation has ended, starts action 3 (argument 0x40BE), sets the sprite's mode to 1 and
+ * hands the body over to start_anim4_fx. */
 void start_anim_mode3(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -412,8 +410,8 @@ void start_anim_mode3(struct Actor *body)
     }
 }
 
-/* Body state: once the current animation has finished (sprite flags bit 3), plays action 4, sets the
-   sprite's mode to 1, spawns effect 0x11B8 at the body and hands the body to spawn_two_children. */
+/* Body state: once the current animation has finished, plays action 4, sets the sprite's mode to 1, spawns
+ * effect 0x11B8 at the body and hands the body to spawn_two_children. */
 void start_anim4_fx(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -500,10 +498,9 @@ void fx_then_stop(struct Actor *body)
     }
 }
 
-/* Steps the timed progress and, once a finished animation is due, goes back to action 0. When the
- * progress is done (flags bit 5) it turns to the other hero, if that one is still in play (unk76
- * mode 1): it becomes the partner and gets a linked 0x40C2 child that starts in rise_stop at once.
- * Either way wait_child_gone takes over. */
+/* Steps the timed progress and, once a finished animation is due, goes back to action 0. When the progress is
+ * done it turns to the other hero, if that one is still in play: it becomes the partner and gets a linked
+ * 0x40C2 child that starts in rise_stop at once. Either way wait_child_gone takes over. */
 void choose_hero_target(struct Actor *body)
 {
     u8 unused[4];
@@ -545,13 +542,13 @@ void rise_stop(struct Actor *body)
     {
         body->motionStart = UDIV(PROGRESS_FULL, 24);
         body->progress = 0;
-        body->flags.bits.absTarget = 0; /* BODY_FLAG_PROGRESS_DONE */
+        body->flags.motion.done = 0;
     }
     body->state = start_anim1;
 }
 
-/* Waits for the body's sprite to be set up (unk21 != 0) and its animation to end (flags bit 3), then
- * resets it to action 0. Once the body has no child left, it goes idle (state 0). */
+/* Waits for the body's sprite to be set up (anim != 0) and its animation to end, then resets it to action 0.
+ * Once the body has no child left, it goes idle (state 0). */
 void wait_child_gone(struct Actor *body)
 {
     if (body->sprite->anim != 0)
@@ -564,9 +561,8 @@ void wait_child_gone(struct Actor *body)
         body->state = NULL;
 }
 
-/* Once the motion has started (flags bit 5 set), spawns the rising child (art 0x40C2) linked
-   to the partner and starts its rise. A body with an effect gives up its handle and active flag,
-   then moves on to choose_hero_target. */
+/* Once the motion has started, spawns the rising child (art 0x40C2) linked to the partner and starts its
+ * rise. A body with an effect gives up its handle and active flag, then moves on to choose_hero_target. */
 void spawn_child_anim(struct Actor *body)
 {
     struct Actor *partner = body->owner;
@@ -584,15 +580,15 @@ void spawn_child_anim(struct Actor *body)
         {
             body->motionStart = 0x4000;
             body->progress = 0;
-            body->flags.bits.absTarget = 0;
+            body->flags.motion.done = 0;
         }
         body->state = choose_hero_target;
     }
 }
 
-/* Once the body's link timer has run out, or its sprite has bit 3 set, clear slot 0x65 and
- * start the follow animation: anim 3 when the partner is hero A, anim 6 otherwise. Either
- * way the sprite's mode is set to 1 and the state becomes start_anim_by_partner. */
+/* Once the body's link timer has run out, or its animation has ended, clear slot 0x65 and start the follow
+ * animation: anim 3 when the partner is hero A, anim 6 otherwise. Either way the sprite's mode is set to 1
+ * and the state becomes start_anim_by_partner. */
 void follow_hero_anim(struct Actor *body)
 {
     struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -629,9 +625,8 @@ u32 part_step_start_anim_by_hero(struct Actor *body)
     return 1;
 }
 
-/* Advances the body's motion (state_stack_advance_progress). Once that motion has finished (flags
-   0x20), plays animation 1 with flag 0x40C2 and sprite mode 1, clears slot 0x15D to -1 and moves
-   on to fx_at_partner_a. */
+/* Advances the body's motion (state_stack_advance_progress). Once that motion has finished, plays animation 1
+ * with flag 0x40C2 and sprite mode 1, clears slot 0x15D to -1 and moves on to fx_at_partner_a. */
 void start_anim1(struct Actor *body)
 {
     state_stack_advance_progress(body);
@@ -656,8 +651,8 @@ void rise_anim1(struct Actor *body)
     body->state = fx_at_partner_b;
 }
 
-/* Once the body's sprite has its bit 3 set (the strike has landed), plays the strike art (0x40C2) on the
- * body, spawns effect 0x1202 at the partner's position and hands over to link_anim3_a. */
+/* Once the body's animation has ended (the strike has landed), plays the strike art (0x40C2) on the body,
+ * spawns effect 0x1202 at the partner's position and hands over to link_anim3_a. */
 void fx_at_partner_a(struct Actor *body)
 {
     struct Actor *partner = body->owner;
@@ -671,8 +666,8 @@ void fx_at_partner_a(struct Actor *body)
     }
 }
 
-/* Once the sprite is flagged (bit 3), plays the hero strike art on this body, switches its
- * sprite mode to 1, spawns the partner's hit effect at the partner's position, and moves on to link_anim3_b. */
+/* Once the sprite's animation has ended, plays the hero strike art on this body, switches its sprite mode to
+ * 1, spawns the partner's hit effect at the partner's position, and moves on to link_anim3_b. */
 void fx_at_partner_b(struct Actor *body)
 {
     struct Actor *partner = body->owner;
@@ -686,9 +681,9 @@ void fx_at_partner_b(struct Actor *body)
     }
 }
 
-/* Link attack, first half: once the partner is at its link-pose height (targetZ 0, mode 2) the body is
- * linked to it. When the body's sprite has its bit 3 set (the strike has landed), it plays the hero
- * strike art, switches its sprite mode to 1 and moves on to draw_if_visible_b. */
+/* Link attack, first half: once the partner is at its link-pose height (targetZ 0, mode 2) the body is linked
+ * to it. When the body's animation has ended (the strike has landed), it plays the hero strike art, switches
+ * its sprite mode to 1 and moves on to draw_if_visible_b. */
 void link_anim3_a(struct Actor *body)
 {
     struct Actor *partner = body->owner;
@@ -705,9 +700,8 @@ void link_anim3_a(struct Actor *body)
     }
 }
 
-/* Partner-link step: when the partner is linked (targetZ 0, mode bits 1-5 equal 2) it updates the link
-   with mode 0xFF. Once the sprite reaches its end flag (bit 3), it plays action 3 and switches to
-   draw_if_visible_c. */
+/* Partner-link step: when the partner is linked (targetZ 0, mode bits 1-5 equal 2) it updates the link with
+ * mode 0xFF. Once the sprite reaches its end flag, it plays action 3 and switches to draw_if_visible_c. */
 void link_anim3_b(struct Actor *body)
 {
     struct Actor *partner = body->owner;
@@ -724,7 +718,7 @@ void link_anim3_b(struct Actor *body)
     }
 }
 
-/* Releases the actor once its sprite's animation has played out (flag 0x8). */
+/* Releases the actor once its sprite's animation has played out. */
 void draw_if_visible_b(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -755,7 +749,7 @@ void start_anim10(struct Actor *body)
         {
             body->motionStart = 0x4000;
             body->progress = 0;
-            body->flags.bits.absTarget = 0;
+            body->flags.motion.done = 0;
         }
         body->state = attach_to_heroes;
     }
@@ -797,9 +791,9 @@ void attach_to_heroes(struct Actor *body)
     }
 }
 
-// Once the body's sprite is ready (flags bit 3), plays its ART_HERO_STRIKE action 2 and spawns
-// effect 0x1202 at the partner. A partner that's on the ground and idle in mode 2 is linked to
-// the body (mask 0xFF), then the body moves on to start_anim3_c.
+// Once the body's animation has ended, plays its ART_HERO_STRIKE action 2 and spawns effect 0x1202 at the
+// partner. A partner that's on the ground and idle in mode 2 is linked to the body (mask 0xFF), then the body
+// moves on to start_anim3_c.
 void fx_at_partner_link(struct Actor *body)
 {
     struct Actor *partner = body->owner;
@@ -817,8 +811,7 @@ void fx_at_partner_link(struct Actor *body)
     }
 }
 
-/* Once the body's sprite is ready (flags bit 3), plays its ART_HERO_STRIKE action 3 and moves on to
-   draw_if_visible_d. */
+/* Once the body's animation has ended, plays its ART_HERO_STRIKE action 3 and moves on to draw_if_visible_d. */
 void start_anim3_c(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -840,14 +833,14 @@ void rise_stop_b(struct Actor *body)
     {
         body->motionStart = UDIV(0x4000, 0x28);
         body->progress = 0;
-        body->flags.bits.absTarget = 0;
+        body->flags.motion.done = 0;
     }
     body->state = start_anim1_b;
 }
 
-/* Waits for the body's sprite to go idle. For a sprite of kind != 0 whose animation has ended (flag
- * 8), it plays action 0 (param 0x40BF) and sets the sprite mode to 0. Once the body has no child
- * left, its state is cleared. */
+/* Waits for the body's sprite to go idle. For a sprite of kind != 0 whose animation has ended, it plays
+ * action 0 (param 0x40BF) and sets the sprite mode to 0. Once the body has no child left, its state is
+ * cleared. */
 void wait_child_idle(struct Actor *body)
 {
     if (body->sprite->anim != 0)
@@ -885,7 +878,7 @@ void draw_if_visible_d(struct Actor *body)
     }
 }
 
-/* Advances the body's progress. Once the motion has finished (flags bit 5), it starts action 1 on the sprite, sets the
+/* Advances the body's progress. Once the motion has finished, it starts action 1 on the sprite, sets the
  * sprite's mode to 1, sets slot 0x15D to -1 and hands over to fx_at_partner_link. */
 void start_anim1_b(struct Actor *body)
 {
@@ -912,8 +905,8 @@ void fx_anim8(struct Actor *body)
     body->state = start_anim9;
 }
 
-/* Animation step 9: once the body's timeLink is gone (or its sprite has flag bit 3 set), plays sound
- * 0x65, plays art 0x40BF with sprite mode 1, then moves on to start_anim10. */
+/* Animation step 9: once the body's vars[0] is 0 or its animation has ended, plays sound 0x65, plays art
+ * 0x40BF with sprite mode 1, then moves on to start_anim10. */
 void start_anim9(struct Actor *body)
 {
     if (body->work.vars[0] == 0 || body->sprite->flags.bits.animDone)
@@ -943,7 +936,7 @@ void start_wander_timers(struct Actor *body)
         {
             body->motionStart = UDIV(0x4000, 0x20);
             body->progress = 0;
-            body->flags.bits.absTarget = 0;
+            body->flags.motion.done = 0;
         }
         period = rand_below(20, mt19937_next()) + 70;
         phase = rand_below(period, mt19937_next());
@@ -1182,8 +1175,8 @@ void fx_only_a(struct Actor *body)
     }
 }
 
-/* Steps the body's motion, then releases the body once its sprite's offset plus unk45 is no longer
-   positive (the sprite has gone off screen). */
+/* Steps the body's motion, then releases the body once its sprite's offset plus boxMaxX is no longer positive
+ * (the sprite has gone off screen). */
 void check_offscreen(struct Actor *body)
 {
     step_motion_d(body);
@@ -1213,8 +1206,8 @@ void fx_only_b(struct Actor *body)
     }
 }
 
-/* Steps the body's motion, then releases the body once its sprite position plus unk45 is
-   at or past the screen edge (<= 0). Same as check_offscreen. */
+/* Steps the body's motion, then releases the body once its sprite position plus boxMaxX is at or past the
+ * screen edge (<= 0). Same as check_offscreen. */
 void check_offscreen_b(struct Actor *body)
 {
     step_motion_d(body);
@@ -1363,9 +1356,8 @@ void place_on_focus_c(struct Actor *body)
 
 void anim_0c_fx_at_pos(struct Actor *body)
 {
-    /* Once the sprite's animation is over (flag 8), takes action 0xC, switches the
-       sprite to mode 1, sets slot 0xD5 to -1, plays effect 0x1B78 at the body's
-       position, then goes on to start_wander_timers. */
+    /* Once the sprite's animation is over, takes action 0xC, switches the sprite to mode 1, sets slot 0xD5 to
+     * -1, plays effect 0x1B78 at the body's position, then goes on to start_wander_timers. */
     if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0xC, 0x40BF, 0);
@@ -1376,8 +1368,8 @@ void anim_0c_fx_at_pos(struct Actor *body)
     }
 }
 
-/* Steps the body's motion each frame. Releases the body once its sprite's unk0 plus the body's
- * unk45 (its remaining lifetime) is 0 or less. */
+/* Steps the body's motion each frame. Releases the body once its sprite's x plus the body's boxMaxX (its
+ * remaining lifetime) is 0 or less. */
 void remove_when_expired(struct Actor *body)
 {
     step_motion_d(body);

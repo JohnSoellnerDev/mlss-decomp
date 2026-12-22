@@ -19,10 +19,10 @@
 #include "system/mt19937.h"
 #include "globals.h"
 
-/* Once the pose's flags bit 3 is set: spawns object 0x40B5 at the base point, mirrored like
-   this one (pose unk11 bit 6), as obj->child; it takes over unk74 and unk75 - 1, gets flags bit 3
-   and no state of its own. Both play action 2 (this one with sprite 0x40B4), the pose held by
-   world slot 0 (the word at its +0x10) is detached, and start_move_to_part_target follows. */
+/* Once the pose's animation has ended: spawns object 0x40B5 at the base point, mirrored like this one, as
+ * obj->child; it takes over drawGroup and drawDepth - 1, stays attached and has no state of its own. Both
+ * play action 2 (this one with sprite 0x40B4), the pose held by world slot 0 is detached, and
+ * start_move_to_part_target follows. */
 void spawn_child_and_arm(struct Actor *obj)
 {
     struct Actor *child;
@@ -43,8 +43,8 @@ void spawn_child_and_arm(struct Actor *obj)
     }
 }
 
-/* If the pose's flag 8 is set, aim the wave at the owner part's target (X offset 0xA000), start the motion
- * and wait 8 frames before moving. */
+/* If the pose's animation has ended, aim the wave at the owner part's target (X offset 0xA000), start the
+ * motion and wait 8 frames before moving. */
 void start_move_to_part_target(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -81,9 +81,9 @@ void wait_timer_then_move(struct Actor *obj)
     }
 }
 
-/* When obj's pose has flag 8 set, launches the slot sprite: the link sprite and obj switch to their
-   hit poses, the song stops, and the first world slot's child (shot) is set up to fly from obj
-   towards the target's x, with a parabola whose start speed and height come from the distance. */
+/* When obj's animation has ended, launches the slot sprite: the link sprite and obj switch to their hit
+ * poses, the song stops, and the first world slot's child (shot) is set up to fly from obj towards the
+ * target's x, with a parabola whose start speed and height come from the distance. */
 void spawn_slot_sprite(struct Actor *obj)
 {
     struct ActorPart *shooter;
@@ -144,11 +144,11 @@ void spawn_slot_sprite(struct Actor *obj)
     }
 }
 
-/* After spawn_slot_sprite threw the slot-0 object, waits for its result (param4 of gWorld->slots[0],
-   0 while it is still flying). 1: plays action 7 (0x40B4) on the actor and on what it carries, and
-   remove_child_and_move drops it once that animation ends. Anything else: drops what it carries at
-   once, plays action 2 (0x40B3) and moves back to its part's target (phase is the target height)
-   at speed 0x200, then waits in wait_for_index. */
+/* After spawn_slot_sprite threw the slot-0 object, waits for its result (in the variables of
+ * gWorld->slots[0], 0 while it is still flying). 1: plays action 7 (0x40B4) on the actor and on what it
+ * carries, and remove_child_and_move drops it once that animation ends. Anything else: drops what it carries
+ * at once, plays action 2 (0x40B3) and moves back to its part's target (phase is the target height) at speed
+ * 0x200, then waits in wait_for_index. */
 void handle_group_mode(struct Actor *obj)
 {
     s32 result = gWorld->slots[0]->body.work.vars[0];
@@ -177,10 +177,10 @@ void handle_group_mode(struct Actor *obj)
     }
 }
 
-/* Arc step of the object spawn_slot_sprite throws: over param0 frames, x goes linearly from dx
-   (whole pixels) by param4, and the height follows a parabola that starts and ends at dh and peaks
-   0x40 pixels higher halfway (select is the negative curvature). dy counts down alongside.
-   On landing: action 0 (0x40AA), counter 2, then waits in wait_for_index. */
+/* Arc step of the object spawn_slot_sprite throws: over arc.frames frames, x goes linearly from dx (whole
+ * pixels) by arc.dx, and the height follows a parabola that starts and ends at dh and peaks 0x40 pixels
+ * higher halfway (arc.curve is the negative curvature). dy counts down alongside.
+ * On landing: action 0 (0x40AA), counter 2, then waits in wait_for_index. */
 void move_by_velocity(struct Actor *obj)
 {
     s32 fromMid;
@@ -204,9 +204,9 @@ void move_by_velocity(struct Actor *obj)
     }
 }
 
-/* One frame of a fall under speed: the height moves by param0 and param0 loses param4 (gravity). On
- * reaching the ground (h <= 0) the object lands on action 4, takes its owner's unk75 and its part's
- * target, aims at its base height and moves on to wait_timer_then_place after 8 frames. */
+/* One frame of a fall under speed: the height moves by hop.speed, which loses hop.gravity. On reaching the
+ * ground (h <= 0) the object lands on action 4, takes its owner's drawDepth and its part's target, aims at
+ * its base height and moves on to wait_timer_then_place after 8 frames. */
 void accelerate_height(struct Actor *obj)
 {
     obj->posZ += obj->work.hop.speed;
@@ -245,10 +245,10 @@ void wait_timer_then_place(struct Actor *obj)
     }
 }
 
-/* Hit callback (cb58) of the thrown object: takes it off the object list and puts it at the
-   position of the one it hit (obj->owner), deals the hit (partner_link_update), plays sound 0x55
-   (set_slot_value is song play), draws it 2 layers in front of the target, spawns effect 0x21E1 and
-   bounces it up (speed 0x300 in param0, gravity 0x33 in param4) with accelerate_height. */
+/* Contact handler of the thrown object: takes it off the object list and puts it at the position of the one
+ * it hit (obj->owner), deals the hit (partner_link_update), plays sound 0x55, draws it 2 layers in front of
+ * the target, spawns effect 0x21E1 and bounces it up (hop.speed 0x300, hop.gravity 0x33) with
+ * accelerate_height. */
 s32 obj_setup_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     obj_list_remove(obj);
@@ -287,10 +287,10 @@ void reset_height_motion(struct Actor *obj)
     obj->state = wait_timer_then_place;
 }
 
-/* Once the current animation has finished (pose flag 8): hides the first partner (it reappears in
- * anim_track_slot), spawns the 0x40B8 child at the object's base point, facing the same way, one
- * layer in front and without a state of its own, plays action 2 on both (the object with sprite
- * 0x40B7), spawns effect 0x21F2 and goes on to count_dx_and_notify with dx cleared. */
+/* Once the current animation has finished: hides the first partner (it reappears in anim_track_slot), spawns
+ * the 0x40B8 child at the object's base point, facing the same way, one layer in front and without a state of
+ * its own, plays action 2 on both (the object with sprite 0x40B7), spawns effect 0x21F2 and goes on to
+ * count_dx_and_notify with dx cleared. */
 void spawn_child_and_place(struct Actor *obj)
 {
     struct Actor *child;
@@ -298,7 +298,7 @@ void spawn_child_and_place(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         obj_detach_active(gWorld->slots[0]->body.sprite);
-        /* bit 6 of pose->unk11: facing (mirrored) */
+        /* bit 6 of pose->oam: facing (mirrored) */
         child = obj_spawn(obj->part, 0x40B8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
@@ -350,7 +350,7 @@ void timer_spawn_grandchild(struct Actor *obj)
         sprite_set_action(obj->child, 5, 0, 0);
         obj->work.fall.speed = 0x66;
         obj->work.fall.gravity = 0x33;
-        /* bit 6 of pose->unk11: facing (mirrored) */
+        /* bit 6 of pose->oam: facing (mirrored) */
         rider = obj_spawn(obj->part, 0x40BB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child->child = rider;
@@ -731,7 +731,7 @@ s32 lookup_part_b_then_step(struct Actor *obj, struct Actor *partner, s32 kind)
     return slot;
 }
 
-/* If the pose's flag 0x08 is set, releases the child and moves the actor to its part's target position
+/* If the pose's animation has ended, releases the child and moves the actor to its part's target position
  * (height from the base), then waits for the next index. */
 void remove_child_and_move(struct Actor *obj)
 {
@@ -750,8 +750,8 @@ void remove_child_and_move(struct Actor *obj)
     }
 }
 
-/* While the pose's flag 8 is set, counts the actor's timer down; at zero, plays action 5
-   on the actor (with 0x40B4) and on its child, then hands over to spawn_slot_sprite. */
+/* While the pose's animation has ended, counts the actor's timer down; at zero, plays action 5 on the actor
+ * (with 0x40B4) and on its child, then hands over to spawn_slot_sprite. */
 void timer_then_anim5(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -797,9 +797,9 @@ void slot_anim_2f_then_step_2e0d(struct Actor *obj)
     obj->state = slide_to_anchor_start;
 }
 
-/* Once the first partner's pose has its flag 8 set (its animation is done), sends obj to a point 0x4000
-   to the right of that partner's slot, at speed 0x100 with flag 0x20 in flags79; the slot changes to
-   action 0x30 and obj to action 2, and obj then waits in action16_when_index_zero. */
+/* Once the first partner's animation has ended (its animation is done), sends obj to a point 0x4000 to the
+ * right of that partner's slot, at speed 0x100; the slot changes to action 0x30 and obj to action 2, and obj
+ * then waits in action16_when_index_zero. */
 void slot_follow_move(struct Actor *obj)
 {
     struct Actor *slot = &gWorld->slots[0]->body;
@@ -819,9 +819,8 @@ void slot_follow_move(struct Actor *obj)
     }
 }
 
-/* Once the first partner (gWorld->slots[0]) is in its pose (flag 8), makes it play action 0x30 and
- * this object action 2, then slides this object to 64 px right of the partner, at its height, and
- * waits in begin_fx_wait. */
+/* Once the first partner (gWorld->slots[0]) is in its pose, makes it play action 0x30 and this object action
+ * 2, then slides this object to 64 px right of the partner, at its height, and waits in begin_fx_wait. */
 void slide_to_anchor_start(struct Actor *obj)
 {
     struct Actor *partner = &gWorld->slots[0]->body;
@@ -885,7 +884,7 @@ void advance_offset_then_notify(struct Actor *obj)
     }
 }
 
-/* Once the pose's flag 8 is set, switches the sprite to action 0x15 and hands the object over to
+/* Once the pose's animation has ended, switches the sprite to action 0x15 and hands the object over to
  * spawn_child_and_arm. */
 void pose_action15_then_exit(struct Actor *obj)
 {

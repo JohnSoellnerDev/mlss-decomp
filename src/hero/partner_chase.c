@@ -363,9 +363,9 @@ void hold_roll_handle(struct Actor *body)
     body->state = move_progress_check;
 }
 
-/* Once a hero's move has run out (flags79 bit 5), starts what follows it for the current item: type 3
- * starts hero_start_move, kind 2 spawns a marker child, and anything else puts the hero in its
- * on-field pose (brother B's animation set, brother A's own one for hero A) before pair_choose_partner. */
+/* Once a hero's move has run out, starts what follows it for the current item: type 3 starts hero_start_move,
+ * kind 2 spawns a marker child, and anything else puts the hero in its on-field pose (brother B's animation
+ * set, brother A's own one for hero A) before pair_choose_partner. */
 void move_progress_check(struct Actor *body)
 {
     struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -519,12 +519,11 @@ void pair_choose_partner(struct Actor *body)
 }
 
 /*
- * Advances the body's state stack; when its step ends (flag 0x20), sends every child in its
- * chain jumping onto the child's partner (or onto this body when that is the partner): a
- * target 4 right and 8 below the partner's target plus its offset, an arc height from the
- * partner's height (its Z offset for a hero's own body, else its frame box height) and its
- * target Z. Each later child in the chain gets a larger handle value, then waits in
- * partner_step_wait.
+ * Advances the body's state stack; when its step ends, sends every child in its chain jumping onto the
+ * child's partner (or onto this body when that is the partner): a target 4 right and 8 below the partner's
+ * target plus its offset, an arc height from the partner's height (its Z offset for a hero's own body, else
+ * its frame box height) and its target Z. Each later child in the chain gets a larger handle value, then
+ * waits in partner_step_wait.
  */
 void partner_chase_pair_step(struct Actor *body)
 {
@@ -967,10 +966,9 @@ void menu_cursor_follow(struct Actor *body)
     body->state = land_at_target_height;
 }
 
-// Pair step when the body's sprite has flag 8: spawns up to two linked copies of the body,
-// hands the lead to the other hero when the current scene entry allows a switch, then sets the
-// sprite actions of the body and its partner (or the chain's tail when they are the same hero)
-// and ends the pair state.
+// Pair step when the body's animation has ended: spawns up to two linked copies of the body, hands the lead
+// to the other hero when the current scene entry allows a switch, then sets the sprite actions of the body
+// and its partner (or the chain's tail when they are the same hero) and ends the pair state.
 void pair_partner_swap(struct Actor *body)
 {
     struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;

@@ -670,9 +670,8 @@ static inline void *focus_obj(void)
     return gWorld->battleMap;
 }
 
-/* If the body's sprite is visible (flag 8), spawns its follow child (object 0x2089) from
- * hero B's data, links it as body->child, and falls to the ground if its mode says it is
- * airborne. Then resets the body's follow state. */
+/* If the body's animation has ended, spawns its follow child (object 0x2089) from hero B's data, links it as
+ * body->child, and falls to the ground if its mode says it is airborne. Then resets the body's follow state. */
 void follow_spawn_child(struct Actor *body)
 {
     struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -786,10 +785,10 @@ static inline void set_hero_anim(struct Actor *body, u32 anim)
     sprite_set_action(body, 1, anim, 0);
 }
 
-// Hero state after a push is knocked back (prepare_follow_focus): runs the knock-back hop and drops
-// its 2-4 falling particles, one every 4-7 frames. When the hop ends (flags bit 5), the other hero
-// is knocked back too if it is still pushing, this hero plays its push animation (0x2027 hero A,
-// 0x2056 hero B), its limit restarts at targetX, and it goes back to pushing (follow_focus_x).
+// Hero state after a push is knocked back (prepare_follow_focus): runs the knock-back hop and drops its 2-4
+// falling particles, one every 4-7 frames. When the hop ends, the other hero is knocked back too if it is
+// still pushing, this hero plays its push animation (0x2027 hero A, 0x2056 hero B), its limit restarts at
+// targetX, and it goes back to pushing (follow_focus_x).
 void follow_focus_wait(struct Actor *body)
 {
     struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -855,8 +854,8 @@ void set_follow_handle(struct Actor *body)
     body->state = follow_focus_end;
 }
 
-/* Ends the approach to the focus: state_stack_advance_progress runs the motion, and once it finishes (flags bit 5)
- * the other hero, if it is still sliding in (follow_focus_x), is set to prepare_follow_focus. This hero then
+/* Ends the approach to the focus: state_stack_advance_progress runs the motion, and once it finishes the
+ * other hero, if it is still sliding in (follow_focus_x), is set to prepare_follow_focus. This hero then
  * moves on to follow_focus_settle. */
 void follow_focus_end(struct Actor *body)
 {
@@ -939,8 +938,8 @@ void release_other_hero(struct Actor *body)
     }
 }
 
-/* Hero state at the end of a follow move (see follow_focus_settle): steps the motion, and once the
- * body has arrived (flags 0x20) it resets the hero's action to 0 and goes on to follow_spawn_child. */
+/* Hero state at the end of a follow move (see follow_focus_settle): steps the motion, and once the body has
+ * arrived it resets the hero's action to 0 and goes on to follow_spawn_child. */
 void end_hero_follow(struct Actor *body)
 {
     struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;

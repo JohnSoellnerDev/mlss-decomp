@@ -244,9 +244,9 @@ s32 actor_link_and_release(struct Actor *obj, struct Actor *other, s32 kind)
     return 0;
 }
 
-/* When the pose reports flag 8: sprite action 0, then one count down of vars[0]. While counts
-   are left it waits vars[2] frames in obj_timer_action15; when none are left the object's
-   state is cleared, which ends its sequence. */
+/* When the pose's animation has ended: sprite action 0, then one count down of vars[0]. While counts are left
+ * it waits vars[2] frames in obj_timer_action15; when none are left the object's state is cleared, which ends
+ * its sequence. */
 void actor_countdown_then_timer(struct Actor *obj)
 {
     void (*nextState)(struct Actor *);
@@ -332,9 +332,9 @@ void obj_start_effect_by_side(struct Actor *obj)
 }
 
 /*
- * When the pose flag 8 is set, flips the object to its other side (turn.side toggles between 0 and
- * 1), clears its walk offsets (turn.time, vars[2]), plays the walk for that side (action 7 or 0xD),
- * and waits in obj_side_action_timer.
+ * When the pose's animation has ended, flips the object to its other side (turn.side toggles between 0 and
+ * 1), clears its walk offsets (turn.time, vars[2]), plays the walk for that side (action 7 or 0xD), and waits
+ * in obj_side_action_timer.
  */
 void obj_flip_side_walk(struct Actor *obj)
 {
@@ -355,7 +355,7 @@ void obj_flip_side_walk(struct Actor *obj)
     }
 }
 
-/* Once the pose flag 8 is set: plays action 8 (turn.side == 0) or 0xE, loads the wait timer from
+/* Once the pose's animation has ended: plays action 8 (turn.side == 0) or 0xE, loads the wait timer from
  * turn.time, sets slot 0x7C and moves on to actor_wait_then_side_action. */
 void obj_side_action_timer(struct Actor *obj)
 {
@@ -441,7 +441,7 @@ void obj_place_sprite_at_base(struct Actor *obj)
     obj->state = obj_pose_action15;
 }
 
-/* Once the pose's flag 8 is set, stops the object: sprite action 0, pose command 0x10, and no state
+/* Once the pose's animation has ended, stops the object: sprite action 0, pose command 0x10, and no state
  * handler. */
 void obj_stop_clear_state(struct Actor *obj)
 {
@@ -468,7 +468,7 @@ void obj_walk_by_side(struct Actor *obj)
     obj->state = obj_side_action_timer;
 }
 
-/* When the pose's flag bit 3 is set, switches the sprite to action 0x15 and starts actor_spawn_lift_child. */
+/* When the pose's animation has ended, switches the sprite to action 0x15 and starts actor_spawn_lift_child. */
 void obj_pose_action15(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -523,11 +523,11 @@ void obj_fall_and_launch(struct Actor *obj)
 }
 
 /*
- * Once the pose's flags bit 3 is set, counts timer down; at 0 plays action 5 and sound 0xD2,
- * sets handler68 to on_arrive and handler58 to obj_lookup_part_to_drift, clears mode bits 5-6,
- * pushes the object on the default list and starts the swing of obj_wave_drift: the x radius
- * (targetX) is the distance from baseX to the centre (80 px when dx is set, else 48 px), the
- * y radius (targetY) 18, phase 0, first effect in 10 frames.
+ * Once the pose's animation has ended, counts timer down; at 0 plays action 5 and sound 0xD2, sets handler68
+ * to on_arrive and handlers to obj_lookup_part_to_drift, clears mode bits 5-6, pushes the object on the
+ * default list and starts the swing of obj_wave_drift: the x radius (targetX) is the distance from baseX to
+ * the centre (80 px when dx is set, else 48 px), the y radius (targetY) 18, phase 0, first effect in 10
+ * frames.
  */
 void obj_timer_exit_left(struct Actor *obj)
 {
@@ -965,9 +965,9 @@ s32 obj_lookup_part_pick_state(struct Actor *obj, struct Actor *part, s32 kind)
     return 0;
 }
 
-/* Starts the pair's motion: clears the effect slot gEffectFollower, copies byte74 from the owner to the object
-   and its kind sprite, sets both to action 3, aims the object 0x1000 to the right of its base point, starts
-   the motion at speed 0x100, and hands over to obj_wait_30_when_index_zero. */
+/* Starts the pair's motion: clears the effect slot gEffectFollower, copies drawGroup from the owner to the
+ * object and its kind sprite, sets both to action 3, aims the object 0x1000 to the right of its base point,
+ * starts the motion at speed 0x100, and hands over to obj_wait_30_when_index_zero. */
 void obj_init_pair_motion(struct Actor *obj)
 {
     gEffectFollower = NULL;
@@ -1036,8 +1036,8 @@ void side_walk_obj_timer_spawn_effect(struct Actor *obj)
     }
 }
 
-/* Copies obj's position onto the effect object in gEffectFollower, sets obj's byte75 to its owner's minus
- * 1 and its kind's byte75 to the owner's plus 5. For index 0 it resets both to the owner's value (kind:
+/* Copies obj's position onto the effect object in gEffectFollower, sets obj's drawDepth to its owner's minus
+ * 1 and its kind's drawDepth to the owner's plus 5. For index 0 it resets both to the owner's value (kind:
  * plus 1) and switches to obj_setup_partner_pose. */
 void obj_effect_sync_bytes(struct Actor *obj)
 {
@@ -1209,10 +1209,10 @@ void obj_copy_bytes_sprite_88(struct Actor *obj)
     obj->state = obj_move_to_base_right;
 }
 
-/* Once the current pose is done (pose flag 8): lets go of the partner sprite (obj->kind), picks
-   one of four sprite actions 0x4126-0x4129 by vars[0] and target.hero, lifts obj 0x30 pixels onto its
-   owner's line with an upward speed of 3 (in phase), saves the top 3 bits of dir in dx and faces
-   it 3, puts it on the list and hands over to obj_drift_up_until_height. */
+/* Once the current pose is done: lets go of the partner sprite (obj->kind), picks one of four sprite actions
+ * 0x4126-0x4129 by vars[0] and target.hero, lifts obj 0x30 pixels onto its owner's line with an upward speed
+ * of 3 (in phase), saves the top 3 bits of dir in dx and faces it 3, puts it on the list and hands over to
+ * obj_drift_up_until_height. */
 void obj_pose_release_partner(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1247,9 +1247,9 @@ void obj_pose_release_partner(struct Actor *obj)
     }
 }
 
-/* Drifts the object left at 3 px a frame while it rises: its vertical speed (phase) falls by 0x33 a
-   frame, and its sprite turns (pose unkC). Once posH reaches 0x3000 it starts songs 0x8B and 0x6C,
-   spawns effect 0x1FC7 at its base and hands over to obj_timer_drift_left_exit with a 10-frame timer. */
+/* Drifts the object left at 3 px a frame while it rises: its vertical speed (phase) falls by 0x33 a frame,
+ * and its sprite turns (pose rotation). Once posH reaches 0x3000 it starts songs 0x8B and 0x6C, spawns effect
+ * 0x1FC7 at its base and hands over to obj_timer_drift_left_exit with a 10-frame timer. */
 void obj_drift_up_until_height(struct Actor *obj)
 {
     obj->posX += -0x300;
@@ -1555,7 +1555,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x1EC0, obj->owner->part->homeX / 0x100, obj->owner->part->homeY / 0x100,
                         obj->owner->part->homeZ / 0x100, obj);
-        /* pose->unk11 bit 6 is passed on as the spawn's facing */
+        /* the spawn faces the same way */
         companion =
             obj_spawn(obj->part, 0x4111, obj->owner->part->homeX / 0x100, obj->owner->part->homeY / 0x100,
                       obj->owner->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
@@ -1584,7 +1584,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
     }
 }
 
-/* State step: releases the object once its pose's flag 0x8 is set. */
+/* State step: releases the object once its animation has ended. */
 void obj_finish_if_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1593,8 +1593,8 @@ void obj_finish_if_active(struct Actor *obj)
     }
 }
 
-/* While the object's pose flag 8 is set, clears the owner's state, plays action 7 and waits in
-   wait_for_index. */
+/* While the object's animation has ended, clears the owner's state, plays action 7 and waits in
+ * wait_for_index. */
 void obj_idle_when_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1650,9 +1650,9 @@ s32 obj_owner_callback_step(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Starts the actor's move to the right of its base point (only when its pose has flag 8):
-   both sprites switch to action 0xC, the motion targets base + 0x8000, and the state
-   becomes obj_place_at_base_when_index_zero, which finishes the placement. */
+/* Starts the actor's move to the right of its base point (only when its animation has ended): both sprites
+ * switch to action 0xC, the motion targets base + 0x8000, and the state becomes
+ * obj_place_at_base_when_index_zero, which finishes the placement. */
 void obj_move_to_base_right(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1797,8 +1797,8 @@ void obj_move_to_part_x_offset(struct Actor *obj)
     obj->state = obj_place_sprite_anim9;
 }
 
-/* Once the pose's active flag (bit 3) is set, plays action 5, sets the timer to 10 and moves on to
-   obj_wait_then_spawn_child. */
+/* Once the pose's animation has ended, plays action 5, sets the timer to 10 and moves on to
+ * obj_wait_then_spawn_child. */
 void obj_anim5_then_spawn(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1825,8 +1825,8 @@ void obj_place_at_base_when_index_zero(struct Actor *obj)
     }
 }
 
-/* When the pose's animation has finished (pose flags bit 3), starts action 6 on the actor
- * and its child and waits 4 frames before side_walk_obj_timer_spawn_effect. */
+/* When the pose's animation has finished, starts action 6 on the actor and its child and waits 4 frames
+ * before side_walk_obj_timer_spawn_effect. */
 void obj_anim6_wait4(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1838,8 +1838,8 @@ void obj_anim6_wait4(struct Actor *obj)
     }
 }
 
-/* Spawns child art 0x4115 linked to obj, sets the child's flags 0 and 3, passes on obj's spawn
- * generation (byte75) plus one, then resets obj to action 0 with no state. */
+/* Spawns child art 0x4115 linked to obj, keeps the child attached and without a shadow, passes on obj's
+ * drawDepth plus one, then resets obj to action 0 with no state. */
 void obj_spawn_child_4115(struct Actor *obj)
 {
     struct Actor *child;
@@ -1852,8 +1852,8 @@ void obj_spawn_child_4115(struct Actor *obj)
     obj->state = NULL;
 }
 
-/* Spawns child object 0x4113 linked to obj, sets flags 1 and 8 on it, gives it obj's byte75 + 1,
- * then puts obj back to action 0 with no next state. */
+/* Spawns child object 0x4113 linked to obj, keeps it attached and without a shadow, gives it obj's drawDepth
+ * + 1, then puts obj back to action 0 with no next state. */
 void obj_spawn_child_4113(struct Actor *obj)
 {
     struct Actor *child;
@@ -1878,8 +1878,8 @@ void obj_place_sprite_anim9(struct Actor *obj)
     }
 }
 
-/* Once the object's pose has flag 0x8 set, starts sprite action 0xA, sets a 60-frame timer (0x3C) and
- * moves the object to obj_countdown_then_anim_b. Does nothing while the flag is clear. */
+/* Once the object's animation has ended, starts sprite action 0xA, sets a 60-frame timer (0x3C) and moves the
+ * object to obj_countdown_then_anim_b. Does nothing while the flag is clear. */
 void obj_anim_a_wait60(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

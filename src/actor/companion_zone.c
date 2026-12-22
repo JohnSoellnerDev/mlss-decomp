@@ -127,7 +127,7 @@ enum Facing
     FACING_LEFT
 };
 
-/* Sprite tween modes (see field/obj_move.c) */
+/* Sprite tween modes */
 enum TweenMode
 {
     TWEEN_STEP = 1,  /* add a step every frame until the target */
@@ -281,10 +281,9 @@ void load_anim_tables_plain(struct FieldObj *obj)
     wander->wait[3] = *bytes++;
 }
 
-/* Whether obj can reach target: obj's box, grown by 0x28 as its reach, must overlap the target's
-   box. Then the offset along the dominant axis decides: within 0x3000 it depends on the facing
-   (flags24 & 7, one of 8 directions) of the two objects; farther out, the target's edge facing
-   obj is checked with edge_facing_ok. */
+/* Whether obj can reach target: obj's box, grown by 0x28 as its reach, must overlap the target's box. Then
+ * the offset along the dominant axis decides: within 0x3000 it depends on the facing (dir, one of 8
+ * directions) of the two objects; farther out, the target's edge facing obj is checked with edge_facing_ok. */
 u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
 {
     s16 hitbox[8];
@@ -536,11 +535,11 @@ void obj_run_step(struct Room *owner, struct FieldObj *obj, EnemyFn *handler_slo
     }
 }
 
-// Runs the owner's linked object through its phases (phase1D4). Phase 2 picks at random: 60% of
-// the time it hops in place and goes to phase 0x400 (wait for the sprite's anim to end); otherwise
-// it launches toward the focus target (phase 3). Phase 3 rises and then aims at the focus (phase 4),
-// phase 4 homes in on it, and phase 5 (or 6, for the landing) keeps moving until the box overlaps
-// the target, then hands the object back to the seek/wander states. Phase 0x401 starts a walk.
+// Runs the owner's linked object through its phases (ai.timer). Phase 2 picks at random: 60% of the time it
+// hops in place and goes to phase 0x400 (wait for the sprite's anim to end); otherwise it launches toward the
+// focus target (phase 3). Phase 3 rises and then aims at the focus (phase 4), phase 4 homes in on it, and
+// phase 5 (or 6, for the landing) keeps moving until the box overlaps the target, then hands the object back
+// to the seek/wander states. Phase 0x401 starts a walk.
 void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *ai;
@@ -794,10 +793,10 @@ void obj_init_from_link(struct FieldObj *obj)
     CpuCopy16(rec->bodySpeed, wander->speed, 8);
 }
 
-// Starts one stage (mode 0, 1 or 2) of the object's run animation: picks one of the four
-// speeds for the sprite, and if face_target is set first turns the
-// object toward the owner's active entry (directions in flags24: 0 up, 2 right, 4 down,
-// 6 left). The frame comes from gFrameAttrTable by dirMode and direction, plus 4/8/12.
+// Starts one stage (mode 0, 1 or 2) of the object's run animation: picks one of the four speeds for the
+// sprite, and if face_target is set first turns the object toward the owner's active entry (directions in
+// dir: 0 up, 2 right, 4 down, 6 left). The frame comes from gFrameAttrTable by dirMode and direction, plus
+// 4/8/12.
 void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_target)
 {
     struct FieldObj *target;
@@ -930,8 +929,8 @@ void obj_place_linked(struct FieldObj *obj, u8 alt)
     obj_set_sprite_link(linked, 1);
 }
 
-/* Scale for the box depth (boxDepth) of a cell at `depth` (cell->scaleY6): the first of the three band
- * tables (see depth_scale_b). Bands end at depths 208, 256, 304, 352, 400, 448 and 512; deeper gives 0. */
+/* Scale for the box depth (boxDepth) of a cell at `depth`: the first of the three band tables (see
+ * depth_scale_b). Bands end at depths 208, 256, 304, 352, 400, 448 and 512; deeper gives 0. */
 u32 depth_scale_a(s16 depth)
 {
     if (depth <= 208)
@@ -951,9 +950,8 @@ u32 depth_scale_a(s16 depth)
     return 0;
 }
 
-/* Scale for a cell at depth `depth` (cell->scaleY6), taken from the middle one of three band
- * tables (depth_scale_a/c are the others). Bands end at depths 208, 256, 304, 352, 400, 448 and
- * 512; deeper than 512 gives 0. */
+/* Scale for a cell at depth `depth`, taken from the middle one of three band tables (depth_scale_a/c are the
+ * others). Bands end at depths 208, 256, 304, 352, 400, 448 and 512; deeper than 512 gives 0. */
 u32 depth_scale_b(s16 depth)
 {
     if (depth <= 208)
@@ -973,9 +971,8 @@ u32 depth_scale_b(s16 depth)
     return 0;
 }
 
-/* Box width scale (obj->body->unk272[0], 8.8) for a cell at depth `depth` (cell->scaleY6). Three
- * band tables (depth_scale_a/b/c) share the same depth bands: 208, 256, 304, 352, 400, 448 and 512;
- * deeper than 512 gives 0. */
+/* Box width scale (8.8) for a cell at depth `depth`. Three band tables (depth_scale_a/b/c) share the same
+ * depth bands: 208, 256, 304, 352, 400, 448 and 512; deeper than 512 gives 0. */
 u32 depth_scale_c(s16 depth)
 {
     if (depth <= 208)
@@ -1045,8 +1042,8 @@ static inline u8 obj_facing(struct FieldObj *obj)
 }
 struct Room;
 
-/* Halts the object: clears its seq mid2 bits and blinkTimer, then hands it to the zone entry handler when
- * entry is nonzero, or to the zone move handler when entry is 0. */
+/* Halts the object: stops its blinking, then hands it to the zone entry handler when entry is nonzero, or to
+ * the zone move handler when entry is 0. */
 void obj_halt(struct FieldObj *obj, u8 entry)
 {
     obj->blinkMode = 0;
@@ -1061,10 +1058,10 @@ void obj_halt(struct FieldObj *obj, u8 entry)
     }
 }
 
-/* Whether obj's facing is one of the directions that may pass the edge at (x, y). The edge sits at
- * the object's width (width283 * 0x100) from its origin: near the corner any of dirDiag, dirY or dirX
- * passes, past the edge in y only dirY passes (it's the side the point is on), past it in x only dirX,
- * and past both only dirDiag. */
+/* Whether obj's facing is one of the directions that may pass the edge at (x, y). The edge sits at the
+ * object's width (spriteHeight * 0x100) from its origin: near the corner any of dirDiag, dirY or dirX passes,
+ * past the edge in y only dirY passes (it's the side the point is on), past it in x only dirX, and past both
+ * only dirDiag. */
 u32 edge_facing_ok(struct FieldObj *obj, s32 x, s32 y, u8 dirDiag, u8 dirY, u8 dirX)
 {
     s32 edge;
@@ -1113,9 +1110,9 @@ void obj_random_cell(struct FieldObj *obj, s32 baseKind)
     obj_set_cell_coord(obj, kind + gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8], 0);
 }
 
-/* Checks obj against its zone: if it has left the zone it halts. If it is still in the zone but out
-   of reach of the parent's target, it reloads its wait (timerB from entryIndex) and sets the
-   handlers zone_timer_step (slot[0]) and zone_start_move (slot[3]). */
+/* Checks obj against its zone: if it has left the zone it halts. If it is still in the zone but out of reach
+ * of the parent's target, it reloads its wait (waitTimer from entryIndex) and sets the handlers
+ * zone_timer_step (slot[0]) and zone_start_move (slot[3]). */
 void zone_target_check(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     if (zone_point_code(parent, obj, 0) == -1)
@@ -1157,7 +1154,7 @@ void obj_deactivate(struct FieldObj *obj)
     obj_set_sprite_link(obj, 0);
 }
 
-/* Loads the record for the object's kind (0 or 1) into its cell, marks its low3 state as 1, and hands the
+/* Loads the record for the object's kind (0 or 1) into its cell, marks its state state as 1, and hands the
  * object's next step to follow_entry_axis. */
 void obj_load_kind_record(struct Room *unused, struct FieldObj *obj, EnemyFn *handler)
 {
@@ -1177,9 +1174,9 @@ void obj_load_kind_record(struct Room *unused, struct FieldObj *obj, EnemyFn *ha
     handler[0] = follow_entry_axis;
 }
 
-/* Once obj's cell value v2C passes 0xDF, clears obj's and its linked object's flags and starts the
- * linked one at a random offset: 3 times in 4 (roll above 249 of 1000) with flag 1 and
- * spawn_big_handler, else with flag 0 and spawn_small_handler. obj goes on to zone_pick_handler. */
+/* Once obj's cell value animTime passes 0xDF, clears obj's and its linked object's flags and starts the
+ * linked one at a random offset: 3 times in 4 (roll above 249 of 1000) with flag 1 and spawn_big_handler,
+ * else with flag 0 and spawn_small_handler. obj goes on to zone_pick_handler. */
 void obj_roll_spawn(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *linked = obj->u.enemy.body;
@@ -1217,8 +1214,8 @@ void zone_start_move(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     handler(parent, obj, slot);
 }
 
-/* Counts down the wait (timerB) of an object that is still in its zone. If it has left the zone it
-   halts. When the wait runs out, the handler in slot[0] is replaced by slot[3] (zone_start_move). */
+/* Counts down the wait (ai.waitTimer) of an object that is still in its zone. If it has left the zone it
+ * halts. When the wait runs out, the handler in slot[0] is replaced by slot[3] (zone_start_move). */
 void zone_timer_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     if (zone_point_code(parent, obj, 0) == -1)
@@ -1274,9 +1271,9 @@ void zone_pick_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
     *out = handler;
 }
 
-/* Jump step: each frame the height dz drops by jumpCount, and jumpCount grows by 0x20 (gravity).
-   When dz reaches the ground, the object lands: dz is clamped to 0, stoppedByTiles is
-   cleared, and obj_air_step becomes the next handler. */
+/* Jump step: each frame the height dz drops by gravity, and gravity grows by 0x20 (gravity). When dz reaches
+ * the ground, the object lands: dz is clamped to 0, stoppedByTiles is cleared, and obj_air_step becomes the
+ * next handler. */
 void obj_jump_step(struct Room *unused, struct FieldObj *obj, EnemyFn *next)
 {
     obj->zOffset -= obj->gravity;
@@ -1297,8 +1294,8 @@ void obj_apply_speed_xy(struct Room *unused, struct FieldObj *obj)
     obj->posY += obj->speedY;
 }
 
-/* Airborne step: while the height dz is above 255 it restarts the jump (jumpCount = jumpInit) and hands over
-   to obj_jump_step; below that it just moves the object by its X and Y speeds. */
+/* Airborne step: while the height dz is above 255 it restarts the jump (gravity = jumpInit) and hands over to
+ * obj_jump_step; below that it just moves the object by its X and Y speeds. */
 void obj_air_step(struct Room *unused, struct FieldObj *obj, EnemyFn *next)
 {
     if (obj->zOffset > 255)

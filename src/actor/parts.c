@@ -19,11 +19,11 @@
 #include "actor/actor_motion.h"
 #include "globals.h"
 
-/* Once the current animation has finished: play action 4 with effect 0x1079 and launch a 0x40F1
-   projectile from in front of the object. Variant 0 (vars[0]) is half size, plays sound 0x113 and
-   checks for a hit through handler5C; variant 1 is full size, plays 0x114 and checks through
-   handler60. The projectile flies towards the owner's target along a straight line
-   (obj_slide_step_then_cull), starting from its spawn point (vars[1]/vars[2]). */
+/* Once the current animation has finished: play action 4 with effect 0x1079 and launch a 0x40F1 projectile
+ * from in front of the object. Variant 0 (vars[0]) is half size, plays sound 0x113 and checks for a hit
+ * through handlers; variant 1 is full size, plays 0x114 and checks through handlers. The projectile flies
+ * towards the owner's target along a straight line (obj_slide_step_then_cull), starting from its spawn point
+ * (vars[1]/vars[2]). */
 void obj_spawn_part_sprite(struct Actor *obj)
 {
     struct Actor *shot;
@@ -151,11 +151,10 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
     }
 }
 
-/* State of the shot thrown at the owner's part (set up in actor/chain.c): spins its sprite (pose
- * unkC += 0x400) and flies along an arc, timer frames in. X and Y go linearly from the start
- * (dx, dy) by the span arc.dx/arc.dy over arc.frames frames; the height is the parabola
- * arc.curve * (timer - arc.frames / 2)^2 on top of the start height plus 0x40 pixels. Released once the
- * height reaches 0. */
+/* State of the shot thrown at the owner's part: spins its sprite (rotation += 0x400) and flies along an arc,
+ * timer frames in. X and Y go linearly from the start (dx, dy) by the span arc.dx/arc.dy over arc.frames
+ * frames; the height is the parabola arc.curve * (timer - arc.frames / 2)^2 on top of the start height plus
+ * 0x40 pixels. Released once the height reaches 0. */
 void obj_update_position_timer(struct Actor *shot)
 {
     s32 fromMiddle;
@@ -231,8 +230,7 @@ s32 obj_lookup_slot_then_state(struct Actor *obj, struct Actor *partner, s32 kin
     return 0;
 }
 
-/* Once the pose's animation has played out (pose flag 8), plays action 0 and hands the object
- * over to actor_parts_steps. */
+/* Once the pose's animation has played out, plays action 0 and hands the object over to actor_parts_steps. */
 void obj_pose_active_action0_next(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -394,8 +392,8 @@ void obj_wait_ready_choose_state(struct Actor *obj)
     }
 }
 
-/* Counts the object's timer up one frame. On the 15th frame it plays sound 0xB5 (set_slot_value with
- * -1 queues the sound), and once the pose's flag 8 is set it clears the state, so the object idles. */
+/* Counts the object's timer up one frame. On the 15th frame it plays sound 0xB5 (set_slot_value with -1
+ * queues the sound), and once the pose's animation has ended it clears the state, so the object idles. */
 void obj_timer_up_then_idle(struct Actor *obj)
 {
     if (++obj->timer == 0xF)
@@ -408,7 +406,7 @@ void obj_timer_up_then_idle(struct Actor *obj)
     }
 }
 
-/* When the pose's flag bit 3 is set, switches the sprite to action 3 and starts obj_spawn_part_sprite. */
+/* When the pose's animation has ended, switches the sprite to action 3 and starts obj_spawn_part_sprite. */
 void obj_pose_active_action3(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -427,10 +425,9 @@ void parts_obj_pose_active_clear_state(struct Actor *obj)
     }
 }
 
-/* Actor state: once the current animation has ended (pose flag 8) it plays action 3 with effect
-   0x1284 at its base position (aim.hero == 0) or action 4 with effect 0x128D (aim.hero != 0),
-   plays sound 0x28 (set_slot_value queues the song, -1 keeps the volume) and goes on with
-   obj_pose_active_action5_or_9. */
+/* Actor state: once the current animation has ended it plays action 3 with effect 0x1284 at its base position
+ * (aim.hero == 0) or action 4 with effect 0x128D (aim.hero != 0), plays sound 0x28 (set_slot_value queues the
+ * song, -1 keeps the volume) and goes on with obj_pose_active_action5_or_9. */
 void obj_active_place_then_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -569,8 +566,8 @@ void obj_poll_buffer_or_free(struct Actor *obj)
     }
 }
 
-/* Each frame advances the pose's unkC by 0x1000 and counts obj->timer down. When it runs out, the
- * object moves to its part's target at speed 0x900 from 0, sets flags79 bit 5 and moves on to
+/* Each frame advances the pose's rotation by 0x1000 and counts obj->timer down. When it runs out, the object
+ * moves to its part's target at speed 0x900 from 0, makes the target absolute and moves on to
  * obj_wait_flag_then_cull. */
 void obj_timer_start_motion(struct Actor *obj)
 {
@@ -589,12 +586,11 @@ void obj_timer_start_motion(struct Actor *obj)
 }
 
 /*
- * Spinning object (pose->unkC turns 0x1000 a frame) that waits while it is below 8 px of height
- * and its timer runs; then it slides with x speed velocity.x (subtracted from posX), keeping posY on
- * the line through (targetX, targetY) with slope dy / dx. Above 8 px it rises or falls by
- * velocity.y under gravity 0x2C. Within 0x5E px of the owner's part target it brakes and turns back
- * (speed down 0x19 a frame, to -0x280 at most). Once it passes targetX, its part's attacker is set
- * and the object is released. (24.8 fixed point.)
+ * Spinning object (pose->rotation turns 0x1000 a frame) that waits while it is below 8 px of height and its
+ * timer runs; then it slides with x speed velocity.x (subtracted from posX), keeping posY on the line through
+ * (targetX, targetY) with slope dy / dx. Above 8 px it rises or falls by velocity.y under gravity 0x2C.
+ * Within 0x5E px of the owner's part target it brakes and turns back (speed down 0x19 a frame, to -0x280 at
+ * most). Once it passes targetX, its part's attacker is set and the object is released. (24.8 fixed point.)
  */
 void obj_wait_then_slide_and_finish(struct Actor *obj)
 {
@@ -628,11 +624,10 @@ void obj_wait_then_slide_and_finish(struct Actor *obj)
     }
 }
 
-/* Spinning object (pose->unkC turns 0x1000 a frame) sliding left with x speed velocity.x, keeping
-   posY on the line through (targetX, targetY) with slope dy / dx and sinking 0xE6 a frame down to
-   8 px. Within 0x5E px of the owner's part target it brakes (speed down 0x11 a frame). At 64 px
-   from the left it gets a y speed velocity.y of 0x60 towards y = 0x68 px and turns back in
-   obj_move_step_d. (24.8 fixed point.) */
+/* Spinning object (pose->rotation turns 0x1000 a frame) sliding left with x speed velocity.x, keeping posY on
+ * the line through (targetX, targetY) with slope dy / dx and sinking 0xE6 a frame down to 8 px. Within 0x5E
+ * px of the owner's part target it brakes (speed down 0x11 a frame). At 64 px from the left it gets a y speed
+ * velocity.y of 0x60 towards y = 0x68 px and turns back in obj_move_step_d. (24.8 fixed point.) */
 void obj_move_step_c(struct Actor *obj)
 {
     s32 x;
@@ -664,9 +659,10 @@ void obj_move_step_c(struct Actor *obj)
     }
 }
 
-/* One frame of the glide's last leg: turns the pose's angle (unkC), moves the actor by its horizontal speed
- * (velocity.x, slowing by 0x11 a frame) and its vertical speed (velocity.y). Once posX passes 0x4000 it sets dx/dy to
- * the per-step fraction of the path from the base to the target and hands over to obj_glide_step_finish. */
+/* One frame of the glide's last leg: turns the pose's angle (rotation), moves the actor by its horizontal
+ * speed (velocity.x, slowing by 0x11 a frame) and its vertical speed (velocity.y). Once posX passes 0x4000 it
+ * sets dx/dy to the per-step fraction of the path from the base to the target and hands over to
+ * obj_glide_step_finish. */
 void obj_move_step_d(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
@@ -681,10 +677,10 @@ void obj_move_step_d(struct Actor *obj)
     }
 }
 
-/* One glide frame of the final stretch of a flight: spins the pose (unkC += 0x1000), moves the object
- * left by velocity.x, which shrinks by 0x11 each frame, and puts its y on the line through the target
- * (slope dy/dx). It rises 0xE6 a frame while it is at or below 0xFFF. Once it is past the target's
- * x, the part is marked done (attacker = 1) and the object is released. */
+/* One glide frame of the final stretch of a flight: spins the pose (rotation += 0x1000), moves the object
+ * left by velocity.x, which shrinks by 0x11 each frame, and puts its y on the line through the target (slope
+ * dy/dx). It rises 0xE6 a frame while it is at or below 0xFFF. Once it is past the target's x, the part is
+ * marked done (attacker = 1) and the object is released. */
 void obj_glide_step_finish(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
@@ -748,8 +744,8 @@ void obj_wait_then_state_5619(struct Actor *obj)
     }
 }
 
-/* State: once the pose's animation has ended (flag 8), starts action 5, or action 9 when aim.variant is
- * set, then goes on to parts_obj_spawn_child_b. */
+/* State: once the pose's animation has ended, starts action 5, or action 9 when aim.variant is set, then goes
+ * on to parts_obj_spawn_child_b. */
 void obj_pose_active_action5_or_9(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -786,7 +782,7 @@ u32 obj_check_flag_a0_one(struct Actor *obj)
     return 1;
 }
 
-/* While the object's pose has flag 8 set, plays sprite action 0 and moves it to wait_for_index. */
+/* While the object's animation has ended, plays sprite action 0 and moves it to wait_for_index. */
 void parts_obj_pose_active_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -807,9 +803,9 @@ void parts_obj_wait_ready_action2(struct Actor *obj)
     }
 }
 
-/* State: once obj's animation ends (pose flag 8), starts action 3, spawns effect 0xEDB where obj is
- * and effect 0xEEA 0x30 px right of its owner's part target (0x48 px above obj), sets the timer to
- * 0x4A, plays sound 0x10C and goes on to obj_timer_spawn_child_a. */
+/* State: once obj's animation ends, starts action 3, spawns effect 0xEDB where obj is and effect 0xEEA 0x30
+ * px right of its owner's part target (0x48 px above obj), sets the timer to 0x4A, plays sound 0x10C and goes
+ * on to obj_timer_spawn_child_a. */
 void obj_pose_active_place_sprite_a(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -877,8 +873,9 @@ void obj_timer_spawn_child_b(struct Actor *obj)
     obj->state = obj_no_sprite_idle;
 }
 
-/* While the pose's flag 8 is set, counts the object's timer down; when it runs out, plays action 1, spawns
- * the placement effects, hands the object to obj_lookup_place_cull and moves to obj_pose_active_effect_b. */
+/* While the pose's animation has ended, counts the object's timer down; when it runs out, plays action 1,
+ * spawns the placement effects, hands the object to obj_lookup_place_cull and moves to
+ * obj_pose_active_effect_b. */
 void obj_timer_spawn_effect_place(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -909,7 +906,7 @@ s32 obj_lookup_place_cull(struct Actor *obj, struct Actor *partner, s32 kind)
     return contact;
 }
 
-/* Once the pose's animation is over (flags bit 3 set), releases the object. */
+/* Once the pose's animation is over, releases the object. */
 void obj_pose_active_finish(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -918,8 +915,8 @@ void obj_pose_active_finish(struct Actor *obj)
     }
 }
 
-/* When the object's pose has flag 8 set, plays action 2, spawns effect 0x1509 (kept in
-   gEffectFollower) and switches to the state that waits on that effect (obj_pose_active_effect_c). */
+/* When the object's animation has ended, plays action 2, spawns effect 0x1509 (kept in gEffectFollower) and
+ * switches to the state that waits on that effect (obj_pose_active_effect_c). */
 void obj_pose_active_effect_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1018,9 +1015,8 @@ s32 obj_query_part_action3(struct Actor *obj, struct Actor *partner, s32 kind)
     return result;
 }
 
-/* Once the pose reports flag 8, switches to sprite action 3, starts effect 0x151D (kept in
-   gEffectFollower), makes the contact query the object's handler and moves on to
-   obj_pose_active_finish. */
+/* Once the pose's animation has ended, switches to sprite action 3, starts effect 0x151D (kept in
+ * gEffectFollower), makes the contact query the object's handler and moves on to obj_pose_active_finish. */
 void obj_pose_active_effect_c(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1063,15 +1059,15 @@ void glide_obj_wait_ready_action2(struct Actor *obj)
     }
 }
 
-/* Contact handler (handler5C) for an object: passes the query_contact result for the other object and kind
- * back to the caller. */
+/* Contact handler for an object: passes the query_contact result for the other object and kind back to the
+ * caller. */
 s32 obj_query_contact(struct Actor *obj, struct Actor *other, s32 kind)
 {
     return query_contact(obj, other, kind);
 }
 
-/* Once the object's pose reports flag 8, switches it to sprite action 3, plays the burst effect,
-   sets a 0x4A-frame timer, clears slot 0x119 and moves on to obj_timer_spawn_child_b. */
+/* Once the object's animation has ended, switches it to sprite action 3, plays the burst effect, sets a
+ * 0x4A-frame timer, clears slot 0x119 and moves on to obj_timer_spawn_child_b. */
 void obj_active_place_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

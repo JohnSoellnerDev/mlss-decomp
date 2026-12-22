@@ -2459,10 +2459,9 @@ void state_hero_anim_notify(struct TaskNode *owner)
     }
 }
 
-/* Marker sequence, after state_hero_anim_notify: once hero hero340's action 3 has finished (sprite flag 8),
- * that hero goes back to its standing action (action 4, sprite 0x2001 for hero A; action 1, 0x204E for
- * hero B) and hero hero33F's body takes action 3 in animation mode 1. Sound 0x53 plays and
- * state_hero_sprite_check follows. */
+/* Marker sequence, after state_hero_anim_notify: once hero hero340's action 3 has finished, that hero goes
+ * back to its standing action (action 4, sprite 0x2001 for hero A; action 1, 0x204E for hero B) and hero
+ * hero33F's body takes action 3 in animation mode 1. Sound 0x53 plays and state_hero_sprite_check follows. */
 void state_hero_anim_when_active(struct TaskNode *owner)
 {
     struct Actor *body;
@@ -2880,8 +2879,8 @@ void state_sprite_park(struct TaskNode *owner)
     }
 }
 
-/* Waits for the target object's sprite to finish its animation (flags bit 0x08). Then the owner moves on
-   to state_hero_select_confirm. */
+/* Waits for the target object's sprite to finish its animation. Then the owner moves on to
+ * state_hero_select_confirm. */
 void state_wait_obj_active(struct TaskNode *owner)
 {
     struct ActorPart *fig = owner->data;

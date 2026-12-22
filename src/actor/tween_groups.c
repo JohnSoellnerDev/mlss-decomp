@@ -42,8 +42,8 @@ extern s16 gAnimLangChildC[];
 extern s16 gAnimLangChildCFlagged[];
 extern const s16 gObjScript08213b74[];
 
-/* Sets up a freshly allocated BigObj (0x6C bytes): kind goes in unk0, the class and tag pointers are set,
-   and the position, sprite, animation and jump fields all start at zero. Returns obj. */
+/* Sets up a freshly allocated BigObj (0x6C bytes): kind goes in kind, the class and tag pointers are set, and
+ * the position, sprite, animation and jump fields all start at zero. Returns obj. */
 struct MiniObj *obj_init_big(struct MiniObj *obj, u32 kind)
 {
     u32 *words;
@@ -146,9 +146,9 @@ void update_obj_sprite_pos(struct MiniObj *obj, u32 camX, u32 camY)
     }
 }
 
-/* Chooses the sprite's animation from the jump height offset (unk3C, negative is up): the higher the
- * jump, the higher the record (2, then 1, then 0). The sprite's own record is only reloaded when it differs.
- * Once the object is back on the ground its sprite slots are released. */
+/* Chooses the sprite's animation from the jump height offset (jumpY, negative is up): the higher the jump,
+ * the higher the record (2, then 1, then 0). The sprite's own record is only reloaded when it differs. Once
+ * the object is back on the ground its sprite slots are released. */
 void obj_set_anim_from_offset(struct MiniObj *obj)
 {
     if (obj->jumpY < -0x1400)
@@ -226,9 +226,9 @@ static inline s32 tween_ease(s32 from, s32 to, s32 n, s32 t)
     return second + first + from;
 }
 
-/* Shows the object's current animation frame on its sprite (unk10): the frame at step unk52 of the
- * animation at unk68 gives an index into the record table at unk64 for the animation mode (unk56),
- * and its top bit is the sprite's mirror flag. Then places the child sprite (unk14) when it has one. */
+/* Shows the object's current animation frame on its sprite : the frame at step `frame` of the animation
+ * `frames` gives an index into `records` for the animation mode (anim), and its top bit is the sprite's
+ * mirror flag. Then places the shadow when it has one. */
 void obj_update_frame_flags(struct MiniObj *obj)
 {
     const u8 *recordTable;
@@ -479,7 +479,7 @@ u32 obj_script_step(struct MiniObj *obj)
             }
             return 0;
         case 7:
-            /* wait until the flags in unk4A (jumpLength) are clear (closedGates is then 0) */
+            /* wait until the flags in duration (jumpLength) are clear (closedGates is then 0) */
             closedGates = (s16)(gGateFlags & obj->duration);
             if (closedGates != 0)
                 return 0;
@@ -552,10 +552,10 @@ void tween_groups_obj_start_move(struct MiniObj *obj, s32 height, s32 length, u8
     }
 }
 
-/* One frame of the jump tween_groups_obj_start_move started: sets the height offset unk3C on the
- * parabola peak -/+ t^2 * 65536 / jumpCurve, t being the frames from the top of the arc. A full arc
- * passes its top halfway (and switches to the falling animation there); a one-way rise has its top
- * at the end, a one-way drop at the start. */
+/* One frame of the jump tween_groups_obj_start_move started: sets the height offset jumpY on the parabola
+ * peak -/+ t^2 * 65536 / jumpCurve, t being the frames from the top of the arc. A full arc passes its top
+ * halfway (and switches to the falling animation there); a one-way rise has its top at the end, a one-way
+ * drop at the start. */
 void tween_groups_obj_step_move(struct MiniObj *obj)
 {
     s32 fromTop;
@@ -844,8 +844,8 @@ void tween_groups_set_flag_bit(u16 flag, u8 value)
     *word = (*word & ~(1 << bit)) | ((value & 1) << bit);
 }
 
-/* Copies the scroll position (unk18 = x, unk1C = y) into the BG shadow registers of each layer whose
- * bit is set in unk20 (bit 0 BG0, bit 1 BG1, bit 2 BG2, bit 3 BG3). Each shadow is an HOFS/VOFS pair. */
+/* Copies the scroll position (pixelX = x, pixelY = y) into the BG shadow registers of each layer whose bit is
+ * set in layers (bit 0 BG0, bit 1 BG1, bit 2 BG2, bit 3 BG3). Each shadow is an HOFS/VOFS pair. */
 void obj_copy_pos_to_shadow(struct Scroller *obj)
 {
     if (obj->layers & 1)
@@ -870,7 +870,7 @@ void obj_copy_pos_to_shadow(struct Scroller *obj)
     }
 }
 
-/* Returns 1 when the object is not tweening (TweenObj.unk24 is 0), else 0. */
+/* Returns 1 when the object is not tweening (TweenObj.state is 0), else 0. */
 u8 obj_is_idle(struct Scroller *obj)
 {
     u32 idle = 0;
@@ -905,8 +905,8 @@ void obj_start_tween_len(struct Scroller *obj, u32 x, u32 y)
     obj->state = SCROLL_LINEAR;
 }
 
-/* Starts a tween of obj from its current position to (x, y) over `frames` frames, none run yet. The
- * tween is eased (unk24 1) when phase2 is 0, linear (unk24 2) otherwise. */
+/* Starts a tween of obj from its current position to (x, y) over `frames` frames, none run yet. The tween is
+ * eased (state 1) when phase2 is 0, linear (state 2) otherwise. */
 void obj_start_tween(struct Scroller *obj, u32 x, u32 y, u32 frames, u32 phase2)
 {
     obj->startX = obj->x;
@@ -949,8 +949,8 @@ void free_if_bit0(void *mem, u32 flags)
     }
 }
 
-/* Resets a tween object: stores flags in unk20 and zeroes its position, tween target and start, and
- * the tween state. Returns obj. */
+/* Resets a tween object: stores flags in layers and zeroes its position, tween target and start, and the
+ * tween state. Returns obj. */
 struct Scroller *obj_clear(struct Scroller *obj, u16 flags)
 {
     obj->layers = flags;
@@ -1045,8 +1045,8 @@ static inline u32 obj_script_done(struct MiniObj *obj)
     return done;
 }
 
-/* Returns 1 when all four children in obj are done: a child is done when its unk44 is 0 or its
- * unk40 is 1. Returns 0 as soon as one child is still busy. */
+/* Returns 1 when all four children in obj are done: a child is done when its script is 0 or its
+ * obj_script_done is 1. Returns 0 as soon as one child is still busy. */
 u8 obj_children_done(struct NumberLabel *number)
 {
     s32 i;
@@ -1096,8 +1096,8 @@ void obj_set_child_table(struct NumberLabel *number)
     child->state = 0;
 }
 
-/* Shows the last three decimal digits of value on three digit sprites: each digit (0-9) is
- * loaded as that sprite's animation, hundreds on obj->unk8, tens on obj->unk4, ones on obj->unk0. */
+/* Shows the last three decimal digits of value on three digit sprites: each digit (0-9) is loaded as that
+ * sprite's animation, hundreds on obj->parts, tens on obj->parts, ones on obj->parts. */
 void obj_load_scaled_anims(struct NumberLabel *number, u32 value)
 {
     s32 digit;
@@ -1110,9 +1110,9 @@ void obj_load_scaled_anims(struct NumberLabel *number, u32 value)
     obj_load_record(number->parts[0]->sprite, digit, 0, NULL, 0);
 }
 
-/* Sets up the object's four child sprites (its first four words, each a child pointer). Each child is
- * placed in class 6 at offset 8 per child index, then gets the child script gObjScript08213b8a and its
- * unk48 cleared. */
+/* Sets up the object's four child sprites (its first four words, each a child pointer). Each child is placed
+ * in class 6 at offset 8 per child index, then gets the child script gObjScript08213b8a and its scriptPos
+ * cleared. */
 void obj_init_children_sprites(struct NumberLabel *number)
 {
     const s16 *script;
@@ -1154,7 +1154,7 @@ void obj_run_children_free(struct NumberLabel *number, u32 flags)
 }
 
 /* Returns 1 when all six children of the triples have finished: a child counts as finished when it has no
- * script left (unk44 == NULL) or its state is 1. Returns 0 at the first child that is still running. */
+ * script left (script == NULL) or its state is 1. Returns 0 at the first child that is still running. */
 u8 obj_triples_done(struct MissMarks *obj)
 {
     s32 group, slot;
@@ -1193,15 +1193,15 @@ void obj_init_triples_class(struct MissMarks *obj)
     }
 }
 
-/* Gives child `slot` (1 to 3) of `group` (0 or 1) the script gObjScript08213a04 and clears its
- * counters. The children sit in obj->unk4 as a 2 x 3 table of object pointers (struct Vec3). */
+/* Gives child `slot` (1 to 3) of `group` (0 or 1) the script gObjScript08213a04 and clears its counters. The
+ * children sit in obj->marks as a 2 x 3 table of object pointers (struct Vec3). */
 void obj_set_child_class_3a04(struct MissMarks *obj, u32 group, u32 slot)
 {
     set_pair_child_table(obj->marks[group][slot - 1], gObjScript08213a04);
 }
 
 /* Runs each object's behaviour and updates its sprite position, for the 6 pointers in the two triples that
- * start at unk4 (3 pointers per triple). obj_run_triples_free does the same, then frees obj. */
+ * start at marks (3 pointers per triple). obj_run_triples_free does the same, then frees obj. */
 void obj_refresh_triples(struct MissMarks *obj)
 {
     s32 row;
@@ -1217,8 +1217,8 @@ void obj_refresh_triples(struct MissMarks *obj)
     }
 }
 
-/* Runs the behaviour of the 6 objects held in the two triples of pointers that start at unk4
- * (3 pointers per triple), then frees obj when bit 0 of flags is set. */
+/* Runs the behaviour of the 6 objects held in the two triples of pointers that start at marks (3 pointers per
+ * triple), then frees obj when bit 0 of flags is set. */
 void obj_run_triples_free(struct MissMarks *obj, u32 flags)
 {
     s32 row;
@@ -1235,7 +1235,7 @@ void obj_run_triples_free(struct MissMarks *obj, u32 flags)
     }
 }
 
-/* Returns 1 if the object's first slot (unk0) is empty, 0 otherwise. */
+/* Returns 1 while the banner is not active, 0 otherwise. */
 u8 obj_slot0_is_empty(struct Banner *banner)
 {
     u32 empty = 0;
@@ -1247,9 +1247,9 @@ u8 obj_slot0_is_empty(struct Banner *banner)
     return empty;
 }
 
-/* Starts an object that has a single child: marks it started (unk0 = 1), loads the record for the
-   animation of the current language (gSys.lang) into the child's sprite, and gives the child the
-   single-child object script with its counters cleared. */
+/* Starts an object that has a single child: marks it started (active = 1), loads the record for the animation
+ * of the current language (gSys.lang) into the child's sprite, and gives the child the single-child object
+ * script with its counters cleared. */
 void obj_init_single(struct Banner *banner)
 {
     struct MiniObj *child;
@@ -1262,9 +1262,9 @@ void obj_init_single(struct Banner *banner)
     child->state = 0;
 }
 
-/* Waits for the object's three child objects (unk4..unk10 slots). While the object is in its waiting state (unk0 == 1),
- * each child that is not finished gets one script step and a sprite position update. A child is finished when it has no
- * script (unk44 == NULL) or its state (unk40) is 1. When all three are finished, the object leaves the waiting state. */
+/* Runs the banner's three parts: each that is not finished gets one script step and a sprite position update.
+ * A part is finished when it has no script or its state is 1. Once all three are, the banner is no longer
+ * active. */
 void obj_wait_children_done(struct Banner *banner)
 {
     s32 finishedCount;
@@ -1294,8 +1294,7 @@ void obj_wait_children_done(struct Banner *banner)
     }
 }
 
-/* Runs the behaviour of the group's three child objects (unk4, unk8, unkC), then frees the group
- * when flags bit 0 is set. The register variable pins the group in r5, which the match needs. */
+/* Releases the banner's three parts, then the banner itself when flags bit 0 is set. */
 void obj_run_children3_free(struct Banner *banner, u32 flags)
 {
     s32 i;
@@ -1342,8 +1341,8 @@ struct MiniObjList *obj_init_empty(struct MiniObjList *list)
     return list;
 }
 
-/* Clears the low two bits of unk5A, copies the start position, stores (a, b, c)
-   as the target, and sets bit 0 of unk5A when flag is non-zero. */
+/* Clears the low two bits of jumpFlags, copies the start position, stores (a, b, c) as the target, and sets
+ * bit 0 of jumpFlags when flag is non-zero. */
 void obj_set_home_params(struct MiniObj *obj, u32 a, u32 b, u32 c, SlotFlagArg flag)
 {
     u32 flagValue = flag.value;
@@ -1367,8 +1366,8 @@ void obj_set_home_params(struct MiniObj *obj, u32 a, u32 b, u32 c, SlotFlagArg f
     }
 }
 
-/* Switches the object to class `mode` and stores `offset`. Also resets unk44 (to gTweenDefaultData)
- * and the two u16 fields unk48 and unk4C to 0. */
+/* Switches the object to class `mode` and stores `offset`. Also resets script (to gTweenDefaultData) and the
+ * two u16 fields scriptPos and time to 0. */
 void obj_set_class_38fa(struct MiniObj *obj, u32 mode, u32 offset)
 {
     obj->time = 0;
@@ -1413,7 +1412,7 @@ void obj_init_class_38fa(struct MiniObj *obj, u32 offset)
     obj_set_class_38fa(obj, 6, offset);
 }
 
-/* Points the object at a new script table (unk44) and resets its script step (unk48) to 0. */
+/* Points the object at a new script table (script) and resets its script step (scriptPos) to 0. */
 void obj_set_table_44(struct MiniObj *obj, const void *table)
 {
     obj->script = table;
@@ -1430,7 +1429,7 @@ u32 obj_set_table_and_init(struct MiniObj *obj, const void *table)
     return obj_script_step(obj);
 }
 
-/* Points the object at its table (unk44) and clears its two counters (unk40, unk48). */
+/* Points the object at its script and clears its two counters (state, scriptPos). */
 void obj_set_table_fields(struct MiniObj *obj, const void *table)
 {
     obj->script = table;
@@ -1438,8 +1437,7 @@ void obj_set_table_fields(struct MiniObj *obj, const void *table)
     obj->state = 0;
 }
 
-/* Returns 1 when the object is finished: it has no table left (unk44 is null), or its state (unk40) is 1.
- * Otherwise 0. */
+/* Returns 1 when the object is finished: it has no script, or its state is 1. Otherwise 0. */
 u8 obj_is_done(struct MiniObj *obj)
 {
     if (obj->script == NULL)
@@ -1453,7 +1451,7 @@ u8 obj_is_done(struct MiniObj *obj)
     return 0;
 }
 
-/* Releases the object's sprites: unk10 and unk14, each only when it is set. The fields are left as they
+/* Releases the object's sprites: sprite and shadow, each only when it is set. The fields are left as they
  * are. */
 void obj_release_sprites(struct MiniObj *obj)
 {
@@ -1467,7 +1465,7 @@ void obj_release_sprites(struct MiniObj *obj)
     }
 }
 
-/* Refreshes the object's two sprites (unk10 and unk14), each only when it is set. */
+/* Refreshes the object's two sprites (sprite and shadow), each only when it is set. */
 void obj_update_sprites(struct MiniObj *obj)
 {
     if (obj->sprite != NULL)
@@ -1488,8 +1486,8 @@ void obj_set_fields_18(struct MiniObj *obj, s32 x, s32 y, s32 z)
     obj->pos.z = z;
 }
 
-/* Saves the object's current mode fields (unk52, unk56) into their previous-frame slots (unk54, unk58),
-   so the next frame can tell whether the animation mode changed. */
+/* Saves the object's current mode fields (frame, anim) into their previous-frame slots (prevFrame, prevAnim),
+ * so the next frame can tell whether the animation mode changed. */
 void obj_copy_mode_fields(struct MiniObj *obj)
 {
     obj->prevFrame = obj->frame;
@@ -1527,8 +1525,8 @@ void obj_set_frame_table(struct MiniObj *obj, const u8 *table)
     obj->records = table;
 }
 
-/* Releases the object's two sprite handles (unk10 and unk14). unkC is set to the class gClassEac8 while they are
- * released and to gClassEae8 after. With bit 0 of flags set the object itself is freed too. */
+/* Releases the object's two sprite handles (sprite and shadow). vtable is set to the class gClassEac8 while
+ * they are released and to gClassEae8 after. With bit 0 of flags set the object itself is freed too. */
 void obj_destroy_sprites(struct MiniObj *obj, u32 flags)
 {
     obj->vtable = gClassEac8;
@@ -1560,7 +1558,7 @@ void clear_gate_flags(void)
     gGateFlags = 0;
 }
 
-/* Counts the objects in a list whose kind (unk0) equals the given kind. */
+/* Counts the objects in a list whose kind  equals the given kind. */
 s32 obj_list_count_value(struct MiniObjList *list, u32 kind)
 {
     struct MiniObj *node = list->head;
@@ -1614,9 +1612,8 @@ void obj_list_drain(struct MiniObjList *list)
     }
 }
 
-// Unlinks node from list: its neighbours' unk4 (previous) and unk8 (next) links are joined
-// around it, head and tail are updated when it was an end, and count goes down. Then the
-// node's class handler (unkC) runs on the node's block at cls->unk8 with mode 3.
+// Unlinks node from list: its neighbours' links are joined around it, head and tail are updated when it was
+// an end, and count goes down. Then the node is destroyed.
 void obj_list_remove_call(struct MiniObjList *list, struct MiniObj *node)
 {
     struct MiniObj *prev = node->prev;
@@ -1653,7 +1650,7 @@ void obj_list_remove_call(struct MiniObjList *list, struct MiniObj *node)
     }
 }
 
-/* Takes node out of the doubly linked list (unk4 = previous, unk8 = next): its neighbours are joined,
+/* Takes node out of the doubly linked list (prev = previous, next = next): its neighbours are joined,
  * list->head or list->tail moves when node was an end, and list->count drops by one. */
 void obj_list_unlink(struct MiniObjList *list, struct MiniObj *node)
 {
@@ -1685,8 +1682,8 @@ void obj_list_unlink(struct MiniObjList *list, struct MiniObj *node)
     list->count--;
 }
 
-/* Appends obj to the end of the list (the links are unk4 = previous, unk8 = next) and counts it.
- * Does nothing if obj is already in the list. */
+/* Appends obj to the end of the list (the links are prev = previous, next = next) and counts it. Does nothing
+ * if obj is already in the list. */
 void list_insert(struct MiniObjList *list, struct MiniObj *obj)
 {
     struct MiniObj *cur;
@@ -1727,8 +1724,7 @@ void list_destroy(struct MiniObjList *list, u32 flags)
     }
 }
 
-/* Initialises a new object: sets its class to gClassEad8 and clears its first three words (unk0, unk4,
- * unk8). */
+/* Initialises a new object: sets its class to gClassEad8 and empties the list. */
 void init_vt_08cdead8(struct MiniObjList *list)
 {
     list->vtable = gClassEad8;
@@ -1747,8 +1743,7 @@ void obj_class_eae8_free(struct MiniObj *obj, u32 flags)
     }
 }
 
-/* Sets up an object as a gClassEae8 object: class pointer (unkC) to gClassEae8, the two pointers unk4 and unk8
- * cleared, and unk0 set to the given value. */
+/* Sets up an object of the class gClassEae8 with the given kind, in no list yet. */
 void init_vt_08cdeae8(struct MiniObj *obj, u32 value)
 {
     obj->vtable = gClassEae8;

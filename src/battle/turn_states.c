@@ -612,11 +612,10 @@ void state_setup_menu(struct TaskNode *owner)
     set_slot_value(0x2B, -1);
 }
 
-/* Waits for the other bro (fig[1 ^ ko bit 2]) to finish its animation. Meanwhile, while its
-   sprite asks for it (+0x23), it is drawn one layer over the active bro (Battler +0x7D). Once the
-   animation has ended (sprite +0x12 bit 3): carrying is set, both bros start their next
-   animation (the second bro's set is 0x2F further on), the other bro's position becomes its home
-   (its data's +0xD8 x/y/h) and the state goes back to the saved one (unk8). */
+/* Waits for the other bro (fig[1 ^ ko bit 2]) to finish its animation. Meanwhile, while its sprite asks for
+ * it (+0x23), it is drawn one layer over the active bro (Battler +0x7D). Once the animation has ended:
+ * carrying is set, both bros start their next animation (the second bro's set is 0x2F further on), the other
+ * bro's position becomes its home (its data's +0xD8 x/y/h) and the state goes back to the saved one (unk8). */
 void figure_sync_step(struct TaskNode *obj)
 {
     struct Actor *part_other;
@@ -666,10 +665,9 @@ void figure_pair_begin(struct TaskNode *owner)
     owner->fn = figure_pair_place;
 }
 
-/* Once the other bro's animation has ended (sprite +0x12 bit 3): the other bro plays mode 6 and the
-   active one mode 1, the other bro jumps to screen spot (0x28, 0x7C), or (0x36, 0x5C) when hero B is
-   the active one, with step 0x400 and offsets 0x20, the state goes on to figure_pair_step (run once
-   right away) and sound 0x2B plays. */
+/* Once the other bro's animation has ended: the other bro plays mode 6 and the active one mode 1, the other
+ * bro jumps to screen spot (0x28, 0x7C), or (0x36, 0x5C) when hero B is the active one, with step 0x400 and
+ * offsets 0x20, the state goes on to figure_pair_step (run once right away) and sound 0x2B plays. */
 void figure_pair_place(struct TaskNode *owner)
 {
     struct Actor *part_other;

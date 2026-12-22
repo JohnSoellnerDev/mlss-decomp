@@ -782,8 +782,8 @@ void enemy_wait_after_step_b(struct Room *owner, struct FieldObj *ent, EnemyFn *
     }
 }
 
-/* Wait state for an enemy: while its sprite has bit 3 of flags12 set, counts down timerB (the frames
- * left to wait). When the count reaches zero, the enemy's next handler becomes enemy_start_partner_walk. */
+/* Wait state for an enemy: once its animation has ended, counts down ai.waitTimer (the frames left to wait).
+ * When the count reaches zero, the enemy's next handler becomes enemy_start_partner_walk. */
 void enemy_wait_sprite_timer(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     if (ent->sprite->flags.bits.animDone)
@@ -4058,12 +4058,11 @@ void enemy_pose_a(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 }
 
 /*
- * Enemy state after enemy_pose_a, in two phases. While ai.ready is set it waits for the pose
- * animation to end (sprite flag 8), then loads a wait time (poseTime) and
- * plays the next animation. Once the wait has run out it turns towards the targeted brother (the
- * active one, else the one bit 1 of the owner's flags208 picks): sideways when he is farther away in
- * x than in y (direction 2 right / 6 left, mirrored for left), else up (0) or down (4); then plays
- * that direction's animation and moves on to enemy_place_on_owner.
+ * Enemy state after enemy_pose_a, in two phases. While ai.ready is set it waits for the pose animation to
+ * end, then loads a wait time (poseTime) and plays the next animation. Once the wait has run out it turns
+ * towards the targeted brother (the active one, else the one bit 1 of the owner's flags208 picks): sideways
+ * when he is farther away in x than in y (direction 2 right / 6 left, mirrored for left), else up (0) or down
+ * (4); then plays that direction's animation and moves on to enemy_place_on_owner.
  */
 void enemy_face_owner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
@@ -4118,10 +4117,10 @@ void enemy_face_owner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 }
 
 /*
- * Once the enemy's animation has reached its end (sprite flag 8), releases its body in front
- * of it (above, right, at, or left of it, by its facing direction), gives the body a random
- * one of four looks and starts its swing (centre at its position, zero radii and angles),
- * loads the swing timer from the record and hands over to enemy_after_step_906c.
+ * Once the enemy's animation has reached its end, releases its body in front of it (above, right, at, or left
+ * of it, by its facing direction), gives the body a random one of four looks and starts its swing (centre at
+ * its position, zero radii and angles), loads the swing timer from the record and hands over to
+ * enemy_after_step_906c.
  */
 void enemy_place_on_owner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {

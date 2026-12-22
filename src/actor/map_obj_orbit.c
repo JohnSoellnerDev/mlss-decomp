@@ -123,7 +123,7 @@ void slide_out_step(struct Actor *obj)
     }
 }
 
-/* Hides a map object whose pose has flag 8 set: plays sprite action 2 and moves it to wait_for_index. */
+/* Hides a map object whose animation has ended: plays sprite action 2 and moves it to wait_for_index. */
 void map_obj_hide_step(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -181,9 +181,8 @@ void map_obj_wait_ready(struct Actor *obj)
     }
 }
 
-/* Once the object's pose reports its animation done (flags bit 3), plays action 4, starts the
- * vars[2] count-down (map_obj_count_down) with the object's vars[2] time, spawns effect 0x10E6 at its
- * base position and clears slot 0x120 to -1. */
+/* Once the object's animation has ended, plays action 4, starts the vars[2] count-down (map_obj_count_down)
+ * with the object's vars[2] time, spawns effect 0x10E6 at its base position and clears slot 0x120 to -1. */
 void map_obj_place_and_count(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -888,9 +887,9 @@ void obj_set_sprite_offsets(struct Actor *obj, s32 x, s32 y, s32 h, s32 depthOfs
     grandchild->dh = h / 0x100 - depthOfs;
 }
 
-/* Once the pose's animation is done (pose flags bit 3), plays sprite action 0. Then it waits for
-   the next index when pick.variant is 0; otherwise it counts down from pick.frame (0 for pick.variant 1, 0x96
-   for the rest) in map_obj_settle_count. */
+/* Once the pose's animation is done, plays sprite action 0. Then it waits for the next index when
+ * pick.variant is 0; otherwise it counts down from pick.frame (0 for pick.variant 1, 0x96 for the rest) in
+ * map_obj_settle_count. */
 void map_obj_settle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -962,9 +961,8 @@ void map_obj_wait_action2(struct Actor *obj)
 }
 
 /*
- * Puts a map object at its base spot once its pose asks for it (pose flag 8): plays
- * action 3, spawns effect 0x12D5 at the base position (in pixels), and waits in
- * map_obj_action4_wait from then on.
+ * Puts a map object at its base spot once its pose asks for it: plays action 3, spawns effect 0x12D5 at the
+ * base position (in pixels), and waits in map_obj_action4_wait from then on.
  */
 void map_obj_place_at_base(struct Actor *obj)
 {

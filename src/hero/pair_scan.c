@@ -47,9 +47,9 @@ void hero_b_step_rate_16_when_a_idle(struct Actor *body)
 }
 
 /*
- * State: moves hero B along his step; once it ends (flags bit 5) plays sound 0xAF, an active B
- * plays action 1 (0x2063) and an active A goes back to action 0 of his current set, unflipped.
- * The state goes on to hero_b_visible_set_rate_20.
+ * State: moves hero B along his step; once it ends plays sound 0xAF, an active B plays action 1 (0x2063) and
+ * an active A goes back to action 0 of his current set, unflipped. The state goes on to
+ * hero_b_visible_set_rate_20.
  */
 void hero_pair_b_active_slot_anim_next(struct Actor *body)
 {
@@ -77,10 +77,9 @@ void hero_pair_b_active_slot_anim_next(struct Actor *body)
 }
 
 /*
- * State: waits for hero B's pose to finish (sprite flag 8), then plays sound 0x88 and, in body
- * modes 2 and 4, gives B action 0xA (0x2063) and restarts its move to its targets so that it
- * takes 20 frames (rate 0x4000 / 20). B's timer is kept to 12 bits and the state goes on to
- * hero_b_step_c94a0.
+ * State: waits for hero B's pose to finish, then plays sound 0x88 and, in body modes 2 and 4, gives B action
+ * 0xA (0x2063) and restarts its move to its targets so that it takes 20 frames (rate 0x4000 / 20). B's timer
+ * is kept to 12 bits and the state goes on to hero_b_step_c94a0.
  */
 void hero_b_visible_set_rate_20(struct Actor *body)
 {
@@ -300,10 +299,9 @@ void hero_a_sprite_active_target_or_next(struct Actor *body)
     }
 }
 
-/* State step for hero A: moves along its motion. Once the progress passes the turn point
-   motionY / motionX (0x4000 = whole step) it switches to action 6, and when the motion ends
-   (flags bit 5) it clears slot 0x2E, switches to action 8, spawns effect 0x33 at its position
-   and the next state is hero_pair_pose_a_anim. */
+/* State step for hero A: moves along its motion. Once the progress passes the turn point motionY / motionX
+ * (0x4000 = whole step) it switches to action 6, and when the motion ends it clears slot 0x2E, switches to
+ * action 8, spawns effect 0x33 at its position and the next state is hero_pair_pose_a_anim. */
 void hero_a_step_range_pose_fx(struct Actor *body)
 {
     struct ActorPart *heroA;
@@ -1085,11 +1083,11 @@ void hero_a_active_place_target_anim(struct Actor *body)
     }
 }
 
-/* Hero A's counterpart of hero_b_sprite_active_place_finish: once hero A's sprite has finished its
-   animation (sprite flag 8), plays sound 0x53 (set_slot_value queues a song, -1 keeps the volume) and,
-   while hero A is in mode 2 or 4, sends it back to its data's target point, gives it its standing
-   action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose index) facing by its span, clears its state and
-   rebuilds it with enter_finish_rebuild. */
+/* Hero A's counterpart of hero_b_sprite_active_place_finish: once hero A's sprite has finished its animation,
+ * plays sound 0x53 (set_slot_value queues a song, -1 keeps the volume) and, while hero A is in mode 2 or 4,
+ * sends it back to its data's target point, gives it its standing action (SPRITE_MARIO_REST, or
+ * SPRITE_LUIGI_REST when it has a pose index) facing by its span, clears its state and rebuilds it with
+ * enter_finish_rebuild. */
 void hero_a_sprite_active_place_finish(struct Actor *obj)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;

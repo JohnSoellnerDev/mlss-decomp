@@ -390,10 +390,9 @@ void hero_b_sprite_idle_start_step10(struct Actor *body)
     }
 }
 
-/* Pair-move state: advances hero B's motion. When it ends (flag 0x20): plays sound slot 0x41,
-   hero B (if on the field) and its child take action 0xD, hero B walks to the partner's target
-   spot plus its offsets (in pixels) at speed 0x300, the low 12 bits of B's timer are cleared and
-   hero_b_step_d8164 takes over. */
+/* Pair-move state: advances hero B's motion. When it ends: plays sound slot 0x41, hero B (if on the field)
+ * and its child take action 0xD, hero B walks to the partner's target spot plus its offsets (in pixels) at
+ * speed 0x300, the low 12 bits of B's timer are cleared and hero_b_step_d8164 takes over. */
 void hero_b_active_partner_anim_place(struct Actor *body)
 {
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -581,11 +580,10 @@ void hero_b_follow_child_pos_then_next(struct Actor *obj)
 }
 
 /*
- * Hero pair state: once hero B's pose has finished (pose flag 8), releases B's child, clears slot
- * 0x53 and, for hero A and then hero B (each only in mode 2 or 4), sends the hero to its part's
- * target position (8.8 fixed point, speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST
- * when it has a slot), faces it along the two halves of its targetX word, clears its pose mode
- * and hands it to enter_finish_rebuild.
+ * Hero pair state: once hero B's pose has finished, releases B's child, clears slot 0x53 and, for hero A and
+ * then hero B (each only in mode 2 or 4), sends the hero to its part's target position (8.8 fixed point,
+ * speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a slot), faces
+ * it along the two halves of its targetX word, clears its pose mode and hands it to enter_finish_rebuild.
  */
 void hero_pair_active_finish_both(struct Actor *obj)
 {

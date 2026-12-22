@@ -1004,8 +1004,8 @@ void jump_orbit_finish_if_pose_visible_a(struct Actor *obj)
     }
 }
 
-/* Once the pose's flag 8 is set (its animation has finished), plays action 0 with 0x2000 and
- * clears the state, which ends the jump-orbit sequence. */
+/* Once the pose's animation has ended, plays action 0 with 0x2000 and clears the state, which ends the
+ * jump-orbit sequence. */
 void jump_orbit_finish_if_pose_visible_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1472,7 +1472,7 @@ void jump_orbit_end_a(struct Actor *obj)
         end_action(obj);
 }
 
-/* Ends the action when its action bits (0x38) are set, or when the pose's flag bit 8 is set. */
+/* Ends the action when its action bits (0x38) are set, or when the pose's animation has ended. */
 void jump_orbit_end_action_if_pose_visible(struct Actor *obj)
 {
     if (obj->mode.bits.hold)
@@ -2229,8 +2229,8 @@ void orbit_end_wait_a(struct Actor *obj)
     }
 }
 
-/* The hold has been let go: ends the action if one of the action's sub-action bits (action bits 3-5)
- * is set, or if the pose's flag bit 3 is set. */
+/* The hold has been let go: ends the action if one of the action's sub-action bits (action bits 3-5) is set,
+ * or if the pose's animation has ended. */
 void hold_release(struct Actor *obj)
 {
     if (obj->mode.bits.hold)

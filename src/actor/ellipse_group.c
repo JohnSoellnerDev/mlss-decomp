@@ -30,10 +30,10 @@ extern void set_motion_start(struct Actor *body, u32 speed);
     ((((gSineTable[slot] / 0x40) * ELLIPSE_RADIUS_X) / 0x100) * ELLIPSE_RADIUS_Y / 0x100)
 extern s8 gScriptA[];
 
-/* If the body's sprite has flag 8 set, the body starts action 0x19 and spawns linked parts
-   0x4032, 0x4031 and 0x4033. The first gets the arrange_group_on_ellipse state, the third
-   gets a chain of eight sprite nodes and the place_chain_nodes state, and one more 0x4033
-   part is added. Then slot 0xD5 is set to -1 and the body's state is cleared. */
+/* If the body's animation has ended, the body starts action 0x19 and spawns linked parts 0x4032, 0x4031 and
+ * 0x4033. The first gets the arrange_group_on_ellipse state, the third gets a chain of eight sprite nodes and
+ * the place_chain_nodes state, and one more 0x4033 part is added. Then slot 0xD5 is set to -1 and the body's
+ * state is cleared. */
 void build_part_chain(struct Actor *body)
 {
     struct Actor *part;
@@ -419,9 +419,9 @@ void place_chain_nodes(struct Actor *body)
     } while (--i >= 0);
 }
 
-/* Twin-part chain: once the sprite's flag 8 is set, spawns two parts that orbit a centre at
-   (0x2F00, 0x6C00) on opposite sides of a 0x5000 radius, and a trail body whose 20 sprite nodes
-   are laid along the two parts (nodes 0-9 follow partA, 10-19 partB), then waits for the end anim. */
+/* Twin-part chain: once the sprite's animation has ended, spawns two parts that orbit a centre at (0x2F00,
+ * 0x6C00) on opposite sides of a 0x5000 radius, and a trail body whose 20 sprite nodes are laid along the two
+ * parts (nodes 0-9 follow partA, 10-19 partB), then waits for the end anim. */
 void build_twin_part_chain(struct Actor *body)
 {
     struct Actor *partA;
@@ -756,8 +756,8 @@ s32 link_to_partner_fx(struct Actor *body, struct Actor *partner, s32 kind)
     return partner_link_update(body, partner, kind);
 }
 
-/* Ends the body's animation once its sprite's active flag (8) is set: resets the sprite to action 0 and
-   clears the body's state. */
+/* Ends the body's animation once its sprite's animation has ended: resets the sprite to action 0 and clears
+ * the body's state. */
 void end_anim_when_active(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -767,8 +767,8 @@ void end_anim_when_active(struct Actor *body)
     }
 }
 
-/* Same as end_anim_when_active: once the sprite's active flag (8) is set, resets it to action 0 and clears
- * the body's state. */
+/* Same as end_anim_when_active: once the sprite's animation has ended, resets it to action 0 and clears the
+ * body's state. */
 void end_anim_when_active_b(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)

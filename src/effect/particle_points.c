@@ -921,9 +921,8 @@ void obj_pose_active_action11(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has finished (flags bit 3): plays sprite action 0xB in pose mode 1,
- * sets slot 0x128 to -1 (the notify variant of obj_pose_active_action11) and moves on to
- * obj_wait_idle_then_action12. */
+/* Once the pose's animation has finished: plays sprite action 0xB in pose mode 1, sets slot 0x128 to -1 (the
+ * notify variant of obj_pose_active_action11) and moves on to obj_wait_idle_then_action12. */
 void obj_pose_active_action11_notify(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -935,9 +934,8 @@ void obj_pose_active_action11_notify(struct Actor *obj)
     }
 }
 
-/* State: once the pose's animation has finished (flags bit 3), waits until the world is free.
-   Then it spawns the linked child jump, starts action 0xC, sets the pose mode to 1 and moves
-   on to obj_pose_active_arrive_idle. */
+/* State: once the pose's animation has finished, waits until the world is free. Then it spawns the linked
+ * child jump, starts action 0xC, sets the pose mode to 1 and moves on to obj_pose_active_arrive_idle. */
 void obj_wait_idle_then_action12(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone && is_state_busy() == 0)

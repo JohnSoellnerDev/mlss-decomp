@@ -49,9 +49,8 @@ void hero_b_set_rate_if_idle(struct Actor *body)
     }
 }
 
-/* State step: advances hero B's progress; once that step is done (flags bit 5) it plays sound 0xAF,
-   starts hero B's action 1 (0x2063) and puts hero A (if active) back in action 0, unflipped, then
-   goes on in hero_b_anim_a_and_rate. */
+/* State step: advances hero B's progress; once that step is done it plays sound 0xAF, starts hero B's action
+ * 1 (0x2063) and puts hero A (if active) back in action 0, unflipped, then goes on in hero_b_anim_a_and_rate. */
 void hero_b_active_anim_pair(struct Actor *body)
 {
     struct ActorPart *hero_b;
@@ -905,9 +904,9 @@ void hero_a_active_link_place_finish_alt(struct Actor *body)
     }
 }
 
-/* Hero A's jump back home: moves hero A until the motion is done (flags 0x20), then plays the landing
-   sound 0x2E and effect 0x1E at its feet, takes landing action 8 (images 0x2034) in play mode 1 if it is
-   still in play (mode 2 or 4), and goes on to hero_pair_place_and_finish_alt2. */
+/* Hero A's jump back home: moves hero A until the motion is done, then plays the landing sound 0x2E and
+ * effect 0x1E at its feet, takes landing action 8 (images 0x2034) in play mode 1 if it is still in play (mode
+ * 2 or 4), and goes on to hero_pair_place_and_finish_alt2. */
 void hero_a_active_fx_anim_ready_alt(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -1023,9 +1022,9 @@ static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 hit)
     return resolve_contact_action(a, partner, 0, 0, hit);
 }
 
-/* Hero A steps through the timing window: frames and poses change at the window marks,
-   the A key in the window sets a pose, a window hit links the partner and spawns an effect,
-   then the sprite's end flag moves the hero to its next state. */
+/* Hero A steps through the timing window: frames and poses change at the window marks, the A key in the
+ * window sets a pose, a window hit links the partner and spawns an effect, then, once the sprite's animation
+ * has ended, moves the hero to its next state. */
 void hero_a_step_window_c491c(struct Actor *body)
 {
     struct Actor *heroA;
@@ -2081,9 +2080,9 @@ void hero_a_sprite_active_place_target_alt(struct Actor *body)
     }
 }
 
-/* Moves hero A until its motion is done (flags bit 5), then plays sound slot 0x2E, spawns effect 0x1E
-   at A's position, gives A (if active) action 7 of sprite 0x2034 in play mode 1 and hands over to
-   jitter_place_a_hero_pair_place_both_finish_alt. */
+/* Moves hero A until its motion is done, then plays sound slot 0x2E, spawns effect 0x1E at A's position,
+ * gives A (if active) action 7 of sprite 0x2034 in play mode 1 and hands over to
+ * jitter_place_a_hero_pair_place_both_finish_alt. */
 void hero_a_active_step_fx_anim_alt(struct Actor *body)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];

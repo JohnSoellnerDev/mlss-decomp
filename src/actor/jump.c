@@ -17,10 +17,10 @@
 #include "system/mt19937.h"
 #include "actor/actor_inline.h"
 
-/* The hop this actor flies in (height speed in targetH, gravity vars[3]). On landing it
- * plays action 3 and walks at speed 0x180 to 48 px beside the owner's part, back on the ground
- * (baseH), with handlers obj_link_owner_then_wait / obj_query_part_then_idle; sound 0x81 plays while
- * obj_pick_random_target waits for it to arrive. */
+/* The hop this actor flies in (height speed in targetH, gravity vars[3]). On landing it plays action 3 and
+ * walks at speed 0x180 to 48 px beside the owner's part, back on the ground (baseZ), with handlers
+ * obj_link_owner_then_wait / obj_query_part_then_idle; sound 0x81 plays while obj_pick_random_target waits
+ * for it to arrive. */
 void actor_fly_then_land_ext(struct Actor *obj)
 {
     obj->posZ += obj->targetZ;    /* targetH: height speed while hopping */
@@ -44,8 +44,8 @@ void actor_fly_then_land_ext(struct Actor *obj)
     }
 }
 
-/* When the pose has its flag 8 set, starts the next move of a counted run: heads for the owner's
- * part, then goes back to the random-target state while moves are left, else to the idle state. */
+/* When the pose's animation has ended, starts the next move of a counted run: heads for the owner's part,
+ * then goes back to the random-target state while moves are left, else to the idle state. */
 void actor_move_countdown_next(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -548,7 +548,7 @@ void jump_obj_fall_step(struct Actor *obj)
     }
 }
 
-/* Once the landed pose is ready (flag 8): links the object to its owner's contact (kind 0x13 when the
+/* Once the landed pose's animation has ended: links the object to its owner's contact (kind 0x13 when the
  * owner's part has a slot, else 0x12), plays sprite action 6, and waits for the index. */
 void obj_land_pose_link(struct Actor *obj)
 {
@@ -576,8 +576,7 @@ s32 obj_find_slot(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Once the current animation has ended (pose flag 8), starts idle action 0 (sprite 0x4071) and
-   moves on to wait_for_index. */
+/* Once the current animation has ended, starts idle action 0 (sprite 0x4071) and moves on to wait_for_index. */
 void jump_obj_pose_active_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -655,8 +654,8 @@ u32 obj_check_owner_slot(struct Actor *obj)
     return 1;
 }
 
-/* First-run setup for a random step sequence: when vars[0] is unset, picks 1-4 (mt19937 & 3 + 1) and sets
-   the 20 and 60 frame counters (vars[1], vars[2]). Then the object waits in obj_wait_busy_then_state. */
+/* First-run setup for a random step sequence: when vars[0] is unset, picks 1-4 at random and sets the 20 and
+ * 60 frame counters (vars[1], vars[2]). Then the object waits in obj_wait_busy_then_state. */
 u32 obj_init_random_steps(struct Actor *obj)
 {
     if (obj->work.vars[0] == 0)
@@ -718,8 +717,8 @@ void obj_wait_busy_then_state(struct Actor *obj)
     }
 }
 
-/* Once the pose is active (flags & 8), starts the object's motion to its owner's part target, vars[2] px
- * to the side (<< 8 for 1/256 px), at height baseH and speed 0x200, then waits in obj_index_zero_random_wait.
+/* Once the pose is active (flags & 8), starts the object's motion to its owner's part target, vars[2] px to
+ * the side (<< 8 for 1/256 px), at height baseZ and speed 0x200, then waits in obj_index_zero_random_wait.
  * Sound slot 0x81 is set to its current volume (-1) at the same time. */
 void obj_pose_active_move_to_owner(struct Actor *obj)
 {
@@ -760,9 +759,9 @@ void obj_timer_move_then_sprite(struct Actor *obj)
     }
 }
 
-/* Counts the timer down; when it runs out, plans a parabolic jump from the current position to the
-   owner's part target: duration = horizontal distance / speed (vars[0]), height curve = baseH / duration^2,
-   then hands over to obj_arc_descend and plays sound 0x111 (set_slot_value queues a song). */
+/* Counts the timer down; when it runs out, plans a parabolic jump from the current position to the owner's
+ * part target: duration = horizontal distance / speed (vars[0]), height curve = baseZ / duration^2, then
+ * hands over to obj_arc_descend and plays sound 0x111 (set_slot_value queues a song). */
 void obj_timer_arc_setup(struct Actor *obj)
 {
     s32 spanX;
@@ -971,8 +970,8 @@ void jump_obj_wait_ready_action2(struct Actor *obj)
     }
 }
 
-/* If the pose's flag 0x08 is set, sends the actor back to its base position (plus 0x8000 in height)
- * with its own motion and then waits on a timer; the slot 0x112 sound is cleared on the way. */
+/* If the pose's animation has ended, sends the actor back to its base position (plus 0x8000 in height) with
+ * its own motion and then waits on a timer; the slot 0x112 sound is cleared on the way. */
 void obj_pose_active_move_to_base(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

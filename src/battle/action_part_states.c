@@ -1013,8 +1013,8 @@ void hero_marker_reset(struct Actor *obj)
     obj->state = start_move_to_fixed_target;
 }
 
-/* Waits for the marker's record to report arrival (flags bit 3). Then it sets the marker's motion, snaps its base
- * and position to its owner part's target (offset +0x2000 in x and +0x800 in z), detaches it from the active
+/* Waits for the marker's record to report arrival. Then it sets the marker's motion, snaps its base and
+ * position to its owner part's target (offset +0x2000 in x and +0x800 in z), detaches it from the active
  * list, stops song 0x119 and moves on to obj_wait_motion_spawn_part. */
 void hero_marker_arrive(struct Actor *obj)
 {

@@ -64,10 +64,9 @@ void hero_a_active_copy_pos_fx(struct Actor *body)
     }
 }
 
-/* Once hero A's sprite animation has finished (sprite flags bit 3), sends hero A (if active) to
- * the partner's target plus the partner's offset, plays action 6 on hero A and action 4 on
- * hero B (each if active), clears the top 4 bits of hero A's timer and continues with
- * hero_a_walk_to_partner_then_pair. */
+/* Once hero A's sprite animation has finished, sends hero A (if active) to the partner's target plus the
+ * partner's offset, plays action 6 on hero A and action 4 on hero B (each if active), clears the top 4 bits
+ * of hero A's timer and continues with hero_a_walk_to_partner_then_pair. */
 void hero_a_active_place_partner_anims(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -832,11 +831,11 @@ void hero_a_sprite_set_targets(struct Actor *body)
     }
 }
 
-/* One frame of hero A's arcing move that hero_a_sprite_set_targets starts: moves the hero, switches
-   its sprite to action 9 a third of the way and to action 3 two thirds of the way, and once it has
-   arrived (flags bit 5) clears slot 0x2E, spawns effect 0x1E at the hero, sets action 8 and hands
-   over to active_targets_hero_pair_place_finish_b. The sprite actions only apply while the hero's
-   mode is 2 or 4 (bits 1-2). */
+/* One frame of hero A's arcing move that hero_a_sprite_set_targets starts: moves the hero, switches its
+ * sprite to action 9 a third of the way and to action 3 two thirds of the way, and once it has arrived clears
+ * slot 0x2E, spawns effect 0x1E at the hero, sets action 8 and hands over to
+ * active_targets_hero_pair_place_finish_b. The sprite actions only apply while the hero's mode is 2 or 4
+ * (bits 1-2). */
 void hero_a_step_stage_fx(struct Actor *body)
 {
     struct Actor *heroA;
@@ -896,8 +895,8 @@ void active_targets_hero_pair_place_finish_b(struct Actor *body)
     }
 }
 
-/* Advances hero B's motion. When that motion has finished (flags 0x20), hero A is handed over to
- * hero_a_active_copy_pos_fx if it is drawn (active), and hero B's state is cleared. */
+/* Advances hero B's motion. When that motion has finished, hero A is handed over to hero_a_active_copy_pos_fx
+ * if it is drawn (active), and hero B's state is cleared. */
 void hero_b_active_hand_over(struct Actor *obj)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];

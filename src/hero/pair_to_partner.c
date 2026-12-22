@@ -106,11 +106,10 @@ in_range_done:
 }
 
 /*
- * Hero pair state: once hero B's sprite has finished its animation (sprite flag 8), clears slot
- * 0x53 and, for hero B and then hero A (each only in mode 2 or 4), sends the hero to its data's
- * target position (8.8 fixed point, speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when
- * it has a pose), faces it along its span, clears its sprite mode and hands it to
- * enter_finish_rebuild.
+ * Hero pair state: once hero B's sprite has finished its animation, clears slot 0x53 and, for hero B and then
+ * hero A (each only in mode 2 or 4), sends the hero to its data's target position (8.8 fixed point, speed
+ * 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it
+ * along its span, clears its sprite mode and hands it to enter_finish_rebuild.
  */
 void pair_end_place_both_a(struct Actor *body)
 {
@@ -552,11 +551,10 @@ void hero_a_fall_settle_211c(struct Actor *body)
         body->state = hero_b_bind_partner_fx;
 }
 
-/* Pair-action state: waits for hero B's sprite animation to finish (sprite flag 8), then
-   ends the bind on the partner: resolves B's hit on the partner,
-   spawns effect 0x70B on the partner if it is still showing or flagged, puts both heroes that
-   stand on the field (mode 2 or 4) into action 5, mirrors B and sends it 0x28 units right and
-   up, then hands over to hero_pair_scale_and_settle. */
+/* Pair-action state: waits for hero B's sprite animation to finish, then ends the bind on the partner:
+ * resolves B's hit on the partner, spawns effect 0x70B on the partner if it is still showing or flagged, puts
+ * both heroes that stand on the field (mode 2 or 4) into action 5, mirrors B and sends it 0x28 units right
+ * and up, then hands over to hero_pair_scale_and_settle. */
 void hero_b_bind_partner_fx(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;

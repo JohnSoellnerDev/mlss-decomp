@@ -356,11 +356,10 @@ void hero_b_child_follow_partner(struct Actor *body)
     }
 }
 
-/* Hero B moves toward its target, carrying hero A's child along in X. On arrival (flag 0x20) it
- * plays sound 0x55, resets its scale, resolves the contact with its partner and, while the
- * partner is shown or linked (data staysUp), spawns effect 0x7D at the partner's target
- * point. An active hero B then starts action 2 (0x2065), and the state moves on to
- * hero_b_finish_child_anim9_alt. */
+/* Hero B moves toward its target, carrying hero A's child along in X. On arrival it plays sound 0x55, resets
+ * its scale, resolves the contact with its partner and, while the partner is shown or linked (data staysUp),
+ * spawns effect 0x7D at the partner's target point. An active hero B then starts action 2 (0x2065), and the
+ * state moves on to hero_b_finish_child_anim9_alt. */
 void hero_b_active_link_partner_anchor(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -613,10 +612,9 @@ void hero_a_child_window_eb9c(struct Actor *body)
     body->state = hero_b_follow_tracked_place;
 }
 
-/* Advances hero B's motion until it's done (flags bit 5). Then plays sound 0xA7 and, if hero B is in
-   mode 2 or 4, gives it sprite action 0x2065 and starts it (speed 0x380) toward 16 pixels left of
-   the tracked object's last position, its Y shifted by hero B's own Y; then moves on to
-   hero_b_match_partner. */
+/* Advances hero B's motion until it's done. Then plays sound 0xA7 and, if hero B is in mode 2 or 4, gives it
+ * sprite action 0x2065 and starts it (speed 0x380) toward 16 pixels left of the tracked object's last
+ * position, its Y shifted by hero B's own Y; then moves on to hero_b_match_partner. */
 void hero_b_follow_tracked_place(struct Actor *body)
 {
     struct Actor *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1357,11 +1355,10 @@ void hero_child_place_on_partner(struct Actor *body)
     body->state = hero_a_child_link_partner_fx;
 }
 
-/* Body state: steps the motion of hero A's child. Once that motion ends (flag 0x20): clears the
- * partner's partnerLinked bit, plays sound 0x55, sets the child's cc to 0x46 and scale to 0x100,
- * resolves the child's hit on the partner and counts it, spawns effect
- * 0x7D at the partner's spot when the partner shows its timer or has staysUp, and goes on
- * to hero_a_child_remove. */
+/* Body state: steps the motion of hero A's child. Once that motion ends: clears the partner's partnerLinked
+ * bit, plays sound 0x55, sets the child's cc to 0x46 and scale to 0x100, resolves the child's hit on the
+ * partner and counts it, spawns effect 0x7D at the partner's spot when the partner shows its timer or has
+ * staysUp, and goes on to hero_a_child_remove. */
 void hero_a_child_link_partner_fx(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -1577,9 +1574,9 @@ void hero_a_place_at_b_target(struct Actor *body)
     body->state = hero_a_place_at_child_target;
 }
 
-/* Hero A falls onto hero B: while A is below its target height and inside B's top, B's sprite is squashed
- * by A's height. When A's motion ends (flag 0x20) it plays sound 0x2B, unmirrors, aims a small arc at its
- * child's target (0x14 left of it), sets action 0x2036 and goes on to hero_a_step_window_20e8. */
+/* Hero A falls onto hero B: while A is below its target height and inside B's top, B's sprite is squashed by
+ * A's height. When A's motion ends it plays sound 0x2B, unmirrors, aims a small arc at its child's target
+ * (0x14 left of it), sets action 0x2036 and goes on to hero_a_step_window_20e8. */
 void hero_a_place_at_child_target(struct Actor *body)
 {
     struct ActorPart *heroB;
@@ -1931,11 +1928,10 @@ void body_place_at_midpoint_arc(struct Actor *body)
     }
 }
 
-/* Moves the body until its motion is done (flags 0x20), then hits its partner: releases
- * the partner's connect bit, plays sound 0x55 (set_slot_value queues a sound), resolves the
- * contact and counts the hit. If the partner is still showing damage, spawns a hit effect
- * at it (0x7D for sprite anims 3, 5, 7, 9 and 11, else effect 0); an active body then
- * finishes with body_finish_object. */
+/* Moves the body until its motion is done, then hits its partner: releases the partner's connect bit, plays
+ * sound 0x55 (set_slot_value queues a sound), resolves the contact and counts the hit. If the partner is
+ * still showing damage, spawns a hit effect at it (0x7D for sprite anims 3, 5, 7, 9 and 11, else effect 0);
+ * an active body then finishes with body_finish_object. */
 void body_link_partner_fx_slot55(struct Actor *body)
 {
     struct Actor *target;
@@ -2146,11 +2142,9 @@ void body_fx_then_place_on_partner(struct Actor *body)
 }
 
 /*
- * Moves the body (scaled motion) towards its partner. On arrival (flag 0x20) it
- * unlinks the partner, sets slot 0x9D, resolves the contact and, if the partner
- * is still shown, spawns an effect at the partner's target point: one effect id
- * per sprite animation 3, 5, 7, 9 and 11. When the animation ends, the body
- * finishes.
+ * Moves the body (scaled motion) towards its partner. On arrival it unlinks the partner, sets slot 0x9D,
+ * resolves the contact and, if the partner is still shown, spawns an effect at the partner's target point:
+ * one effect id per sprite animation 3, 5, 7, 9 and 11. When the animation ends, the body finishes.
  */
 void body_link_partner_fx_slot9d(struct Actor *body)
 {
@@ -2274,8 +2268,8 @@ void hero_a_child_remove(struct Actor *obj)
     obj_release(gWorld->slots[HERO_SLOT_A]->body.child);
 }
 
-/* Advances the body's motion. Once that motion has finished (flags bit 5), clears the body's state so
-   nothing else runs for it. */
+/* Advances the body's motion. Once that motion has finished, clears the body's state so nothing else runs for
+ * it. */
 void body_advance_end_if_active(struct Actor *body)
 {
     state_stack_advance_progress(body);

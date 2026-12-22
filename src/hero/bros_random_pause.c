@@ -217,8 +217,8 @@ void hold_decay_arc_land_d(struct Actor *obj)
     }
 }
 
-/* Landing wait of a hold-decay jump (variant c, Luigi's animation base): once the pose's animation
- * has reached its end (flags bit 3), plays standing action 0 with image SPRITE_LUIGI and clears the state. */
+/* Landing wait of a hold-decay jump (variant c, Luigi's animation base): once the pose's animation has
+ * reached its end, plays standing action 0 with image SPRITE_LUIGI and clears the state. */
 void hold_decay_finish_if_pose_visible_c(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

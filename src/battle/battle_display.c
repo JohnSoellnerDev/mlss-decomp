@@ -1186,10 +1186,9 @@ void state_figure_limit(struct TaskNode *owner)
     owner->fn = state_figure_end;
 }
 
-/* Last state of a figure's action. It sets the world's busy bit (bit2) and ends at once when
-   the figure's state is set. The hero marker's action comes from its flag bits; any other figure
-   waits until its sprite's flag 8 is set, then gets action 0. Then the busy bit is cleared and the
-   task goes back to state 0. */
+/* Last state of a figure's action. It sets the world's busy bit (bit2) and ends at once when the figure's
+ * state is set. The hero marker's action comes from its flag bits; any other figure waits until its animation
+ * has ended, then gets action 0. Then the busy bit is cleared and the task goes back to state 0. */
 void state_figure_end(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;

@@ -34,7 +34,7 @@ void spawn_child_405a(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         set_slot_value(0x9D, -1);
         obj->sprite->flags.bits.mode = 0;
-        /* bit 6 of pose->unk11: facing (mirrored) */
+        /* bit 6 of pose->oam: facing (mirrored) */
         obj->child = obj_spawn(obj->part, 0x405A, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100,
                                obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(obj->child, 0, 0, 0);
@@ -68,11 +68,10 @@ void finish_child_and_move(struct Actor *obj)
 }
 
 /*
- * State: once the pose signals its event (flag 8), switch to action 6, play
- * sound 0x85 (set_slot_value plays a sound) and launch a projectile (sprite
- * 0x4059) from 12 px left / 50 px above this actor. The projectile flies at
- * 3 px per frame to the owner's part target; remove_if_no_index makes it hit
- * and vanish when it arrives.
+ * State: once the pose's animation has ended, switch to action 6, play sound 0x85 (set_slot_value plays a
+ * sound) and launch a projectile (sprite 0x4059) from 12 px left / 50 px above this actor. The projectile
+ * flies at 3 px per frame to the owner's part target; remove_if_no_index makes it hit and vanish when it
+ * arrives.
  */
 void spawn_child_4059(struct Actor *obj)
 {
@@ -106,10 +105,9 @@ void spawn_child_4059(struct Actor *obj)
 }
 
 /*
- * State: once the actor's pose sets flag 8, switches it to action 0xA, plays
- * sound slot 0x85 and spawns a type-0x4059 child 12 px left of and 50 px above
- * it. The child copies the actor's params, moves (speed 0x300) to the owner's
- * part target and removes itself once its index is clear.
+ * State: once the actor's animation has ended, switches it to action 0xA, plays sound slot 0x85 and spawns a
+ * type-0x4059 child 12 px left of and 50 px above it. The child copies the actor's params, moves (speed
+ * 0x300) to the owner's part target and removes itself once its index is clear.
  */
 void spawn_child_4059_b(struct Actor *obj)
 {
@@ -757,8 +755,8 @@ void settle_aim_then_remove(struct Actor *obj)
 }
 
 /* Counts the object's wait (step) down. Once it has run out, aims the object at its owner's part entry (the
-   entry 0x130 bytes after the owner's data, or 0x130 before it when partNo is -2), starts the motion at speed
-   0x100 and hands over to save_offset_from_base. */
+ * entry 0x130 bytes after the owner's data, or 0x130 before it when id is -2), starts the motion at speed
+ * 0x100 and hands over to save_offset_from_base. */
 void wait_then_start_motion(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
@@ -1079,7 +1077,7 @@ void part_landing_step(struct Actor *obj)
     }
 }
 
-/* Calls on_arrive for the actor when its pose has flag 8 set; otherwise does nothing. */
+/* Calls on_arrive for the actor when its animation has ended; otherwise does nothing. */
 void pose_update_if_visible_a(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1171,7 +1169,7 @@ void start_action5_if_idle(struct Actor *obj)
     }
 }
 
-/* Step handler: switches the actor to the art2 arm state and reports the step as done. */
+/* Step handler: switches the actor to its second art and reports the step as done. */
 s32 part_step_arm_timed_motion_art2_v12(struct Actor *obj)
 {
     obj->state = arm_timed_motion_art2_v12;
@@ -1213,7 +1211,7 @@ s32 part_step_arm_slot_motions(struct Actor *obj)
     return 1;
 }
 
-/* Once obj's pose has finished its animation (pose flag 8), obj arrives. */
+/* Once obj's pose has finished its animation, obj arrives. */
 void pose_update_if_visible_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1241,8 +1239,7 @@ s32 enter_arm_timed_motion_art2_v5(struct Actor *obj)
     return 1;
 }
 
-/* State for a visible actor playing action 9: once the pose's animation is over (flags bit 3 set), runs
- * on_arrive. */
+/* State for a visible actor playing action 9: once the pose's animation is over, runs on_arrive. */
 void pose_update_if_visible_d(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1257,7 +1254,7 @@ s32 enter_arm_timed_motion_art6_v5_b(struct Actor *obj)
     return 1;
 }
 
-/* Calls on_arrive for the actor when its pose has flag 8 set; otherwise does nothing. */
+/* Calls on_arrive for the actor when its animation has ended; otherwise does nothing. */
 void pose_update_if_visible_e(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1350,9 +1347,8 @@ void turn_and_arrive(struct Actor *obj)
     }
 }
 
-/* Waits for the child object's pose to become active (flag bit 8). Then it
-   sets the child to action 1, clears its pose mode, and waits 8 frames before
-   moving on to wait_release_child. */
+/* Waits for the child object's pose's animation to end. Then it sets the child to action 1, clears its pose
+ * mode, and waits 8 frames before moving on to wait_release_child. */
 void await_child_pose(struct Actor *obj)
 {
     struct Actor *child = obj->child;
@@ -1526,7 +1522,7 @@ void arm_timed_motion_art2_v3(struct Actor *obj)
     obj->savedState = begin_wait_act3_c;
 }
 
-/* Releases the actor when its pose has flag 8 set; otherwise does nothing. */
+/* Releases the actor when its animation has ended; otherwise does nothing. */
 void finish_if_posed(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

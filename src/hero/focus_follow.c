@@ -309,7 +309,7 @@ void orbit_nodes_b(struct Actor *body)
     }
 }
 
-/* Hero step: once the hero's sprite has finished its animation (flag 8), the hero arrives. */
+/* Hero step: once the hero's sprite has finished its animation, the hero arrives. */
 void pose_update_if_active_b(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -332,8 +332,8 @@ void set_anim_0f(struct Actor *body)
     body->state = anim_10_fx_then_child;
 }
 
-/* Once the sprite's animation has finished (pose flag 8): starts action 0x10, spawns effect 0x2829 at the
- * body's target position, plays sound 0x10C and moves on to focus_follow_spawn_orbit_child_b. */
+/* Once the sprite's animation has finished: starts action 0x10, spawns effect 0x2829 at the body's target
+ * position, plays sound 0x10C and moves on to focus_follow_spawn_orbit_child_b. */
 void anim_10_fx_then_child(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -475,8 +475,8 @@ void set_anim_0c(struct Actor *body)
     body->state = anim_0d_fx_then_spawn_c;
 }
 
-/* Once the sprite's flag 8 is set (animation reached its hit frame), plays action 0xD, spawns effect
-   0x2811 at the body's target position, silences slot 0x10C, and moves on to focus_follow_spawn_orbit_child_c. */
+/* Once the sprite's animation has ended, plays action 0xD, spawns effect 0x2811 at the body's target
+ * position, silences slot 0x10C, and moves on to focus_follow_spawn_orbit_child_c. */
 void anim_0d_fx_then_spawn_c(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -800,10 +800,9 @@ void update_layer_tiles(struct LayerTileTask *task)
 
 typedef void (*BodyFunc)(struct Actor *);
 
-/* Once the sprite's animation flag (bit 3) is set: switches to action 0xB, spawns effect 0xD5F at
-   the target and a trail child up and to the left of it that gets the body's partner and 19
-   sprite parts and follows the partner (trail_follow_partner). The body goes on to
-   begin_tile_update, and sound 0x8C plays. */
+/* Once the sprite's animation has ended: switches to action 0xB, spawns effect 0xD5F at the target and a
+ * trail child up and to the left of it that gets the body's partner and 19 sprite parts and follows the
+ * partner (trail_follow_partner). The body goes on to begin_tile_update, and sound 0x8C plays. */
 void spawn_trail_part(struct Actor *body)
 {
     struct Actor *trail;
@@ -955,7 +954,7 @@ u32 hero_step_reset_anim2(struct Actor *body)
     return 1;
 }
 
-/* Hero step: once the hero's sprite has finished its animation (flag 8), the hero arrives. */
+/* Hero step: once the hero's sprite has finished its animation, the hero arrives. */
 void update_pose_if_shown(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -1013,8 +1012,8 @@ void reset_anim2_then_9c85(struct Actor *body)
     body->state = focus_follow_step_toward_partner;
 }
 
-/* Once the sprite's flag 8 is set: plays action 7, spawns effect 0xD26 at the body's target position and
- * waits in anim8_when_shown. */
+/* Once the sprite's animation has ended: plays action 7, spawns effect 0xD26 at the body's target position
+ * and waits in anim8_when_shown. */
 void effect_0d26_then_wait(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -1025,8 +1024,7 @@ void effect_0d26_then_wait(struct Actor *body)
     }
 }
 
-/* Waits until the body's sprite shows its pose (flag 8), then plays action 8 and moves on to
-   anim9_when_shown. */
+/* Waits until the body's sprite shows its pose, then plays action 8 and moves on to anim9_when_shown. */
 void anim8_when_shown(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -1036,7 +1034,7 @@ void anim8_when_shown(struct Actor *body)
     }
 }
 
-/* Once the sprite's flag 8 is set (shown): plays action 9 and waits in anim10_when_shown. */
+/* Once the sprite's animation has ended: plays action 9 and waits in anim10_when_shown. */
 void anim9_when_shown(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -1046,8 +1044,8 @@ void anim9_when_shown(struct Actor *body)
     }
 }
 
-/* Once the sprite has flag 8 (its animation has been shown), plays action 0xA of the launch
- * sequence (after anim9_when_shown) and hands over to spawn_trail_part. */
+/* Once the sprite's animation has ended, plays action 0xA of the launch sequence (after anim9_when_shown) and
+ * hands over to spawn_trail_part. */
 void anim10_when_shown(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)

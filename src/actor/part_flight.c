@@ -906,8 +906,8 @@ void enter_wait_index_state(struct Actor *obj)
 }
 
 // Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes[15], saves
-// the model context's palette-owner mask (unk2A) in part and sets every owner bit, then starts
-// part_refresh_tiles and hands the object over to part_spawn_timed.
+// who uses OBJ palette 15 and sets every owner bit, then starts part_refresh_tiles and hands the object over
+// to part_spawn_timed.
 void part_setup_render(struct Actor *obj)
 {
     MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
@@ -978,7 +978,7 @@ void part_drop_wait(struct Actor *obj)
     }
 }
 
-/* When the pose's flag 0x08 is set: spawns effect 0x2734 at the object's position in pixels (y + 2), sets
+/* When the pose's animation has ended: spawns effect 0x2734 at the object's position in pixels (y + 2), sets
  * its targetZ and dhStep values, plays action 0xB, clears slot value 0x69 and hands over to part_drop_wait. */
 void obj_appear_sprite(struct Actor *obj)
 {

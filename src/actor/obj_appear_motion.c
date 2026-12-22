@@ -27,7 +27,7 @@ extern const u8 gAppearCallback8Class[];
 extern const u8 gUnknownObjInitTableA[];
 extern const u8 gUnknownObjInitTableB[];
 extern const u16 gBldcntModeTable[];
-extern const s32 gZoneTable[];
+extern const s32 gZoneTable[3][2]; /* the shadow: height limit, record */
 
 struct ListObj;
 
@@ -49,36 +49,37 @@ struct ListObj
 
 struct ObjCallback8
 {
-    u16 unk0;  /* BLDCNT effect mode (0..3), index into gBldcntModeTable */
-    u16 unk2;  /* frames elapsed in the current blend */
-    u16 unk4;  /* total frames the blend runs for */
+    u16 mode;     /* 0-3: the BLDCNT effect, see gBldcntModeTable */
+    u16 elapsed;  /* frames of the fade done */
+    u16 duration; /* frames it takes */
     u8 filler6[0x8 - 0x6];
     const void *vtable;
 };
 
+/* An animated picture with a shadow below it. */
 struct AnimSub
 {
     u32 unk00;
     u32 unk04;
-    struct Sprite *unk08;
-    struct Sprite *unk0C;
-    u32 unk10;
-    u32 unk14;
+    struct Sprite *sprite;
+    struct Sprite *shadow;
+    const u8 *frames;      /* per frame: the record within the mode, bit 7 mirrors it */
+    const u8 *recordBases; /* first record of each mode */
     void *unk18;
-    u8 unk1C;
-    u8 unk1D;
-    u16 unk1E;
-    u16 unk20;
+    s8 mode;
+    s8 shownMode; /* the mode and frame the sprite shows */
+    u16 framePos; /* 8.8 */
+    u16 shownFramePos;
     u8 unk22;
     u8 unk23;
-    u8 unk24;
+    u8 baseDepth;
     u8 filler25[0x28 - 0x25];
-    s32 unk28;
-    s32 unk2C;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    s32 unk3C;
+    s32 x; /* 24.8 */
+    s32 y;
+    s32 z;
+    s32 height; /* the sprite's offset from its shadow */
+    SpriteCallback callback; /* given to the records it loads */
+    s32 callbackArg;
     const void *vtable;
 };
 
@@ -269,10 +270,10 @@ void obj_orbit_step_fixed(struct Actor *obj)
     }
 }
 
-/* One frame of the straight move obj_integrate_and_speed sets up: moves the position (posX, posY, posZ)
- * the fraction step / remaining of the way to the target (targetX, targetY, targetZ), where remaining (motionLeft) is
- * the distance still to go and step (unk7E) the distance per frame, then counts remaining down.
- * Returns 1 once there was no distance left at the start of the frame. */
+/* One frame of the straight move obj_integrate_and_speed sets up: moves the position (posX, posY, posZ) the
+ * fraction step / remaining of the way to the target (targetX, targetY, targetZ), where remaining
+ * (motionLeft) is the distance still to go and step (progress) the distance per frame, then counts remaining
+ * down. Returns 1 once there was no distance left at the start of the frame. */
 s32 obj_step_toward_target_081350A0(struct Actor *obj)
 {
     s32 remaining = obj->motionLeft;
@@ -380,75 +381,76 @@ void appear_motion_obj_track_step(struct Actor *obj)
     }
 }
 
-/* Replaces the item's sprite with a new one from the given bank and index, plays record anim on it and
- * gives all four of its priority fields prio. */
+/* Replaces the sub's sprite with a new one from the given bank and index, plays record anim on it and gives
+ * all four of its priority fields prio. */
 void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim, u32 prio)
 {
-    struct Sprite *bits;
+    struct Sprite *sprite;
 
     release_item_8(sub);
-    sub->unk1C = anim;
-    sub->unk08 = create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
-    obj_load_record(sub->unk08, anim, -1, NULL, 0);
-    sprite_update_cd0(sub->unk08);
-    bits = sub->unk08;
-    bits->priority.bits.prio3 = prio;
-    bits->priority.bits.prio2 = prio;
-    bits->priority.bits.prio1 = prio;
-    bits->priority.bits.prio0 = prio;
-    sub->unk08->depth = 0;
+    sub->mode = anim;
+    sub->sprite = create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
+    obj_load_record(sub->sprite, anim, -1, NULL, 0);
+    sprite_update_cd0(sub->sprite);
+    sprite = sub->sprite;
+    sprite->priority.bits.prio3 = prio;
+    sprite->priority.bits.prio2 = prio;
+    sprite->priority.bits.prio1 = prio;
+    sprite->priority.bits.prio0 = prio;
+    sub->sprite->depth = 0;
 }
 
 /* Advances a sub-object's animation: when its mode or frame position changed, loads the sprite
    record for the current mode and frame (frame byte: low 7 bits the record, top bit the mirror flag). */
 void anim_update_frame(struct AnimSub *sub)
 {
-    u8 *recordBases = (u8 *)sub->unk14;
+    const u8 *recordBases = sub->recordBases;
 
     if (recordBases != NULL)
     {
-        u8 *frames = (u8 *)sub->unk10;
+        const u8 *frames = sub->frames;
 
-        if (frames != NULL && ((s8)sub->unk1C != (s8)sub->unk1D || (sub->unk1E >> 8) != (sub->unk20 >> 8)))
+        if (frames != NULL &&
+            (sub->mode != sub->shownMode || (sub->framePos >> 8) != (sub->shownFramePos >> 8)))
         {
-            s8 mode = sub->unk1C;
+            s8 mode = sub->mode;
 
             if (mode <= 3)
             {
                 if (mode >= 0)
                 {
-                    u32 record = 0x7F & frames[sub->unk1E >> 8];
-                    u32 mirror = frames[sub->unk1E >> 8] >> 7;
+                    u32 record = 0x7F & frames[sub->framePos >> 8];
+                    u32 mirror = frames[sub->framePos >> 8] >> 7;
 
-                    obj_load_record(sub->unk08, record + recordBases[mode], 0, (SpriteCallback)sub->unk38,
-                                    sub->unk3C);
-                    sub->unk08->oam.flip.x = mirror;
-                    if ((s8)sub->unk1C == 0)
+                    obj_load_record(sub->sprite, record + recordBases[mode], 0, sub->callback,
+                                    sub->callbackArg);
+                    sub->sprite->oam.flip.x = mirror;
+                    if (sub->mode == 0)
                         sub->unk23 = 1;
                 }
             }
-            sub->unk1D = sub->unk1C;
-            sub->unk20 = sub->unk1E;
+            sub->shownMode = sub->mode;
+            sub->shownFramePos = sub->framePos;
         }
     }
 }
 
-/* Places the sub's sprite record from its 8.8 fixed-point position, minus the origin offset (off_x, off_y),
- * copies that position to the linked record if there is one, then applies the sub's Y offset and sets unk0E. */
+/* Places the sprite and its shadow at the sub's position minus the origin (off_x, off_y), raises the sprite
+ * by the sub's height and sets its depth. */
 void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y)
 {
     s32 y;
 
-    sub->unk08->x = sub->unk28 / 256 - off_x;
-    y = sub->unk2C + sub->unk30;
-    sub->unk08->y = y / 256 - off_y;
-    if (sub->unk0C != NULL)
+    sub->sprite->x = sub->x / 256 - off_x;
+    y = sub->y + sub->z;
+    sub->sprite->y = y / 256 - off_y;
+    if (sub->shadow != NULL)
     {
-        sub->unk0C->x = sub->unk08->x;
-        sub->unk0C->y = sub->unk08->y;
+        sub->shadow->x = sub->sprite->x;
+        sub->shadow->y = sub->sprite->y;
     }
-    sub->unk08->y += sub->unk34 / 256;
-    sub->unk08->depth = sub->unk24 - (sub->unk30 / 256 - 0x400);
+    sub->sprite->y += sub->height / 256;
+    sub->sprite->depth = sub->baseDepth - (sub->z / 256 - 0x400);
 }
 
 /* One frame of the scene's object list: runs every object's update, updates
@@ -614,7 +616,7 @@ void init_obj_list_vt_de08(struct ObjList *list)
     list->count = 0;
 }
 
-/* Returns 1 when the sub has nothing going on: no unk18 pointer, or its unk22 count is 0. Else 0. */
+/* Returns 1 when the sub has nothing going on: no unk18, or a count (unk22) of 0. Else 0. */
 u32 obj_is_idle_08135604(struct AnimSub *sub)
 {
     if (sub->unk18 == NULL)
@@ -628,45 +630,26 @@ u32 obj_is_idle_08135604(struct AnimSub *sub)
     return 0;
 }
 
-static inline void item_load_record(struct Sprite *item, s32 record, s32 b, u32 c, u32 d)
-{
-    obj_load_record(item, record, b, (SpriteCallback)c, d);
-}
-
-// Picks the animation record for the zone the sub's position is in. Zones 0-2 load
-// the zone's record on the item when it differs from the current one and keep the
-// sprite updated; zone 3 (past the last threshold) releases the item's slots.
+/* Picks the shadow's record by the sub's height: the first three zones of gZoneTable have one each, above
+ * them the shadow is hidden. */
 void obj_zone_update(struct AnimSub *sub)
 {
-    struct Sprite *item = sub->unk0C;
-    if (item != NULL)
+    if (sub->shadow != NULL)
     {
-        s32 zone = 0;
-        const s32 *zoneTable = gZoneTable;
-        s32 pos = sub->unk34;
-        register s32 cbArg asm("r5") = 0;
-        if (pos < zoneTable[0])
+        s32 zone;
+
+        for (zone = 0; zone < 3; zone++)
         {
-            if (item->anim != zoneTable[1])
-                item_load_record(item, zoneTable[1], -1, 0, 0);
-            sprite_update_cd0(sub->unk0C);
+            if (sub->height < gZoneTable[zone][0])
+            {
+                if (sub->shadow->anim != gZoneTable[zone][1])
+                    obj_load_record(sub->shadow, gZoneTable[zone][1], -1, NULL, 0);
+                sprite_update_cd0(sub->shadow);
+                break;
+            }
         }
-        else if (zone = 1, pos < zoneTable[2])
-        {
-            if (item->anim != zoneTable[3])
-                item_load_record(item, zoneTable[3], -1, 0, cbArg);
-            sprite_update_cd0(sub->unk0C);
-        }
-        else if (zone = 2, pos < zoneTable[4])
-        {
-            if (item->anim != zoneTable[5])
-                item_load_record(item, zoneTable[5], -1, 0, cbArg);
-            sprite_update_cd0(sub->unk0C);
-        }
-        else
-            zone = 3;
         if (zone > 2)
-            obj_release_slots(sub->unk0C);
+            obj_release_slots(sub->shadow);
     }
 }
 
@@ -686,162 +669,159 @@ u32 anim_refresh_entry(struct AnimSub *sub)
     return anim_refresh(sub);
 }
 
-/* Returns the sub's 8-bit field at 0x1C (set by anim_sub_set_byte_1c). */
+/* Returns the sub's mode. */
 u8 obj_field_accessors_10_30(struct AnimSub *sub)
 {
-    return sub->unk1C;
+    return sub->mode;
 }
 
-/* Sets the sub's position (unk38 = x, unk3C = y) that obj_load_record uses to place the record on screen. */
-void anim_sub_set_pos(struct AnimSub *sub, u32 x, u32 y)
+/* Sets the callback (and its argument) that the sub's records are loaded with. */
+void anim_sub_set_pos(struct AnimSub *sub, SpriteCallback callback, s32 callbackArg)
 {
-    sub->unk38 = x;
-    sub->unk3C = y;
+    sub->callback = callback;
+    sub->callbackArg = callbackArg;
 }
 
-/* Setter for the byte at AnimSub.unk1C (its meaning is not known yet). */
+/* Sets the sub's mode. */
 void anim_sub_set_byte_1c(struct AnimSub *sub, u8 value)
 {
-    sub->unk1C = value;
+    sub->mode = value;
 }
 
-/* Returns the sub's bottom edge: y (unk2C) plus height (unk30). */
+/* Returns the sub's y position on screen, y + z. */
 u32 anim_sub_get_bottom(struct AnimSub *sub)
 {
-    return sub->unk2C + sub->unk30;
+    return sub->y + sub->z;
 }
 
-// Returns the sub's height (unk30). anim_sub_set_pos_size sets it together with the x (unk28) and y (unk2C)
-// position.
+/* Returns the sub's z position. */
 u32 anim_sub_get_height(struct AnimSub *sub)
 {
-    return sub->unk30;
+    return sub->z;
 }
 
-/* Returns the sub's y position (unk2C), the value anim_sub_set_pos_size sets. */
+/* Returns the sub's y position. */
 u32 anim_sub_get_y(struct AnimSub *sub)
 {
-    return sub->unk2C;
+    return sub->y;
 }
 
-/* Returns the sub's x position (unk28). Paired with anim_sub_get_y (y) and anim_sub_get_height (h). */
+/* Returns the sub's x position. */
 u32 anim_sub_get_x(struct AnimSub *sub)
 {
-    return sub->unk28;
+    return sub->x;
 }
 
-/* Copies the sub's position (unk28 x, unk2C y, unk30 h) into out[0..2]. */
+/* Copies the sub's position (x, y, z) into out[0..2]. */
 void anim_sub_copy_pos(struct AnimSub *sub, u32 *out)
 {
-    out[0] = sub->unk28;
-    out[1] = sub->unk2C;
-    out[2] = sub->unk30;
+    out[0] = sub->x;
+    out[1] = sub->y;
+    out[2] = sub->z;
 }
 
-/* Sets the sub's position: x (unk28), y (unk2C) and h (unk30), the values anim_sub_copy_pos copies out. */
-void anim_sub_set_pos_size(struct AnimSub *sub, u32 x, u32 y, u32 h)
+/* Sets the sub's position. */
+void anim_sub_set_pos_size(struct AnimSub *sub, u32 x, u32 y, u32 z)
 {
-    sub->unk28 = x;
-    sub->unk2C = y;
-    sub->unk30 = h;
+    sub->x = x;
+    sub->y = y;
+    sub->z = z;
 }
 
-/* Returns the sub's 16-bit field at 0x1E (set by anim_sub_set_field_1e; anim_sub_get_field_1e_hi reads its
- * high byte). */
+/* Returns the sub's position in its animation (8.8 frames). */
 u16 anim_sub_get_field_1e(struct AnimSub *sub)
 {
-    return sub->unk1E;
+    return sub->framePos;
 }
 
-/* Returns the high byte of the sub's 16-bit field at 0x1E (set by anim_sub_set_field_1e). */
+/* Returns the frame the sub's animation is at. */
 u32 anim_sub_get_field_1e_hi(struct AnimSub *sub)
 {
-    return sub->unk1E >> 8;
+    return sub->framePos >> 8;
 }
 
-/* Sets the sub's 16-bit field at 0x1E (read back by anim_sub_get_field_1e). */
+/* Sets the sub's position in its animation (8.8 frames). */
 void anim_sub_set_field_1e(struct AnimSub *sub, u16 value)
 {
-    sub->unk1E = value;
+    sub->framePos = value;
 }
 
-/* Sets AnimSub.unk1E (a 16-bit field) to the value in its high byte (value << 8). */
+/* Sets the frame the sub's animation is at. */
 void anim_sub_set_field_1e_hi(struct AnimSub *sub, u32 value)
 {
-    sub->unk1E = value << 8;
+    sub->framePos = value << 8;
 }
 
-/* Sets the sub's 32-bit field at 0x10 (unk10). */
-void anim_sub_set_field_10(struct AnimSub *sub, u32 v)
+/* Sets the sub's table of frames. */
+void anim_sub_set_field_10(struct AnimSub *sub, const u8 *frames)
 {
-    sub->unk10 = v;
+    sub->frames = frames;
 }
 
-/* Setter for AnimSub.unk14 (its meaning is not known yet). */
-void anim_sub_set_field_14(struct AnimSub *sub, u32 value)
+/* Sets the sub's table of first records per mode. */
+void anim_sub_set_field_14(struct AnimSub *sub, const u8 *recordBases)
 {
-    sub->unk14 = value;
+    sub->recordBases = recordBases;
 }
 
-/* Releases the item sprite in sub's slot C (the one item_attach_sprite_c creates) and clears the slot.
-   Does nothing when the slot is empty. */
+/* Releases the sub's shadow, if it has one. */
 void release_item_c(struct AnimSub *sub)
 {
-    if (sub->unk0C != NULL)
+    if (sub->shadow != NULL)
     {
-        release_obj_131c(sub->unk0C);
-        sub->unk0C = NULL;
+        release_obj_131c(sub->shadow);
+        sub->shadow = NULL;
     }
 }
 
-/* Frees the object record held in the sub's unk08 slot, if any, and clears the slot. */
+/* Releases the sub's sprite, if it has one. */
 void release_item_8(struct AnimSub *sub)
 {
-    if (sub->unk08 != NULL)
+    if (sub->sprite != NULL)
     {
-        release_obj_131c(sub->unk08);
-        sub->unk08 = NULL;
+        release_obj_131c(sub->sprite);
+        sub->sprite = NULL;
     }
 }
 
-/* Replaces the item sprite attached to sub: releases the old one, creates a sprite from (bank, index, withSize),
-   loads record recordId into it, updates it, and sets its low two flag bits from p5&3. The sprite's unkE is set to -1. */
+/* Replaces the sub's shadow with a new sprite from (bank, index, withSize) that shows record recordId with
+ * priority flags & 3, behind everything else. */
 void item_attach_sprite_c(struct AnimSub *sub, u32 bank, u32 index, u32 withSize, u32 recordId, u32 flags)
 {
     release_item_c(sub);
-    sub->unk0C = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
-    obj_load_record(sub->unk0C, recordId, -1, NULL, 0);
-    sprite_update_cd0(sub->unk0C);
-    sub->unk0C->priority.bits.prio0 = flags & 3;
-    sub->unk0C->depth = 0xFFFF;
+    sub->shadow = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
+    obj_load_record(sub->shadow, recordId, -1, NULL, 0);
+    sprite_update_cd0(sub->shadow);
+    sub->shadow->priority.bits.prio0 = flags & 3;
+    sub->shadow->depth = 0xFFFF;
 }
 
-/* Resets an appear sub to its base state: no records or items attached, the two unknown-object init
- * tables set as its tables, the markers unk1C = -1 and unk1D = 0xFF, and every other field zero. */
+/* Resets an appear sub to its base state: no sprites, the default tables, no mode shown yet, everything else
+ * 0. */
 void init_appear_obj_base(struct AnimSub *sub)
 {
     sub->unk00 = 0;
     sub->unk04 = 0;
-    sub->unk08 = NULL;
-    sub->unk0C = NULL;
-    sub->unk10 = (u32)gUnknownObjInitTableA;
-    sub->unk14 = (u32)gUnknownObjInitTableB;
+    sub->sprite = NULL;
+    sub->shadow = NULL;
+    sub->frames = gUnknownObjInitTableA;
+    sub->recordBases = gUnknownObjInitTableB;
     sub->unk18 = NULL;
-    sub->unk20 = 0;
-    sub->unk1E = 0;
-    sub->unk1D = 0xFF;
-    sub->unk1C = -1;
-    sub->unk24 = 0;
-    sub->unk28 = 0;
-    sub->unk2C = 0;
-    sub->unk30 = 0;
-    sub->unk34 = 0;
+    sub->shownFramePos = 0;
+    sub->framePos = 0;
+    sub->shownMode = -1;
+    sub->mode = -1;
+    sub->baseDepth = 0;
+    sub->x = 0;
+    sub->y = 0;
+    sub->z = 0;
+    sub->height = 0;
     sub->unk22 = 0;
     sub->unk23 = 0;
 }
 
-/* Frees the appear sub's two attached item objects (sprites at unk08 and unk0C), then the sub itself
- * when flags bit 0 is set. The sub's vtable is reset to gAppearSubClass first. */
+/* Releases the sub's sprite and shadow, then frees the sub itself when flags bit 0 is set. Its vtable is
+ * reset to gAppearSubClass first. */
 void release_items_free(struct AnimSub *sub, u32 flags)
 {
     sub->vtable = gAppearSubClass;
@@ -872,9 +852,9 @@ struct AnimSub *init_appear_sub_base(struct AnimSub *sub)
     return sub;
 }
 
-/* Runs one frame of a brightness fade: counts obj->unk2 up, and while the fade runs writes the
- * BLDCNT effect for obj->unk0 (fade out from 16 for modes 0/2, fade in for 1/3) and the BLDY
- * level interpolated over obj->unk4 frames. Returns 1 once the fade is done. */
+/* Runs one frame of a brightness fade: counts the elapsed frames and, while the fade runs, writes its BLDCNT
+ * effect and the BLDY level (from 16 down for modes 0 and 2, up to 16 for 1 and 3). Returns 1 once the fade
+ * is done. */
 s8 blend_fade_step(struct ObjCallback8 *obj)
 {
     u16 level;
@@ -884,19 +864,19 @@ s8 blend_fade_step(struct ObjCallback8 *obj)
     {
         return 1;
     }
-    obj->unk2++;
-    switch (obj->unk0)
+    obj->elapsed++;
+    switch (obj->mode)
     {
     case 0:
     case 2:
-        level = lerp_step_081359D8(0x10, 0, obj->unk4, obj->unk2);
+        level = lerp_step_081359D8(0x10, 0, obj->duration, obj->elapsed);
         break;
     case 1:
     case 3:
-        level = lerp_step_081359D8(0, 0x10, obj->unk4, obj->unk2);
+        level = lerp_step_081359D8(0, 0x10, obj->duration, obj->elapsed);
         break;
     }
-    REG_BLDCNT = gBldcntModeTable[obj->unk0];
+    REG_BLDCNT = gBldcntModeTable[obj->mode];
     REG_BLDY = level;
     return blend_timer_done(obj);
 }
@@ -904,7 +884,7 @@ s8 blend_fade_step(struct ObjCallback8 *obj)
 /* Returns 1 once the blend has run for its full duration (elapsed >= duration), else 0. */
 s8 blend_timer_done(struct ObjCallback8 *obj)
 {
-    if (obj->unk2 >= obj->unk4)
+    if (obj->elapsed >= obj->duration)
     {
         return 1;
     }
@@ -919,12 +899,12 @@ void obj_callback_8_start_fade(struct ObjCallback8 *obj, u16 mode, u16 frames)
     {
         mode = 3;
     }
-    obj->unk0 = mode;
-    obj->unk2 = 0;
-    obj->unk4 = frames;
+    obj->mode = mode;
+    obj->elapsed = 0;
+    obj->duration = frames;
     if (frames == 0)
     {
-        obj->unk4 = 1;
+        obj->duration = 1;
         blend_fade_step(obj);
     }
 }
@@ -933,9 +913,9 @@ void obj_callback_8_start_fade(struct ObjCallback8 *obj, u16 mode, u16 frames)
  * Used by init_obj_callback_8. */
 void obj_callback_8_reset_blend(struct ObjCallback8 *obj)
 {
-    obj->unk0 = 0;
-    obj->unk2 = 0;
-    obj->unk4 = 0x10;
+    obj->mode = 0;
+    obj->elapsed = 0;
+    obj->duration = 0x10;
 }
 
 /* Resets an ObjCallback8's vtable to the callback class. flags bit 0 also frees the object's memory. */
@@ -957,8 +937,8 @@ struct ObjCallback8 *init_obj_callback_8_timer(struct ObjCallback8 *obj, u16 mod
     return obj;
 }
 
-/* Sets the callback class of obj and resets its state (obj_callback_8_reset_blend): counters cleared, unk4
- * = 0x10. Returns obj. */
+/* Sets the callback class of obj and resets its state (obj_callback_8_reset_blend): counters cleared, the
+ * blend at 0x10. Returns obj. */
 struct ObjCallback8 *init_obj_callback_8(struct ObjCallback8 *obj)
 {
     obj->vtable = gAppearCallback8Class;

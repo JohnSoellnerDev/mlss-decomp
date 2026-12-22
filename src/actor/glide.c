@@ -36,10 +36,10 @@ void obj_active_move_to_owner(struct Actor *obj)
     }
 }
 
-// First step of the actor's child sequence (after glide_obj_index_wait_action4). Once the
-// current animation ends it plays sound slot 0x116 and action 5, spawns a 0x40A5 child just below
-// it (facing like its pose, bit 6 of unk11), passes vars[2] on as the pose command, and joins the
-// object list with obj_link_lookup_action1 as its link handler before obj_respawn_child_6 runs.
+// First step of the actor's child sequence (after glide_obj_index_wait_action4). Once the current animation
+// ends it plays sound slot 0x116 and action 5, spawns a 0x40A5 child just below it (facing like its pose, bit
+// 6 of oam), passes vars[2] on as the pose command, and joins the object list with obj_link_lookup_action1 as
+// its link handler before obj_respawn_child_6 runs.
 void obj_active_spawn_child_5(struct Actor *obj)
 {
     struct Actor *child;
@@ -400,8 +400,8 @@ void glide_obj_wait_ready_action2_b(struct Actor *obj)
     }
 }
 
-/* While the pose's animation has finished (ACTOR_POSE_ANIM_DONE), counts the timer down; when it
- * runs out, starts action 8, reloads the timer from vars[3] and goes on to obj_active_spawn_part_sprite. */
+/* While the pose's animation has finished, counts the timer down; when it runs out, starts action 8, reloads
+ * the timer from vars[3] and goes on to obj_active_spawn_part_sprite. */
 void glide_obj_timer_action8(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -415,7 +415,7 @@ void glide_obj_timer_action8(struct Actor *obj)
     }
 }
 
-/* Puts the sprite into action 2, sets the pose's cmd20 to 0x10, and moves the object on to
+/* Puts the sprite into action 2, sets the pose's animSpeed to 0x10, and moves the object on to
  * obj_active_move_to_owner. */
 void obj_action2_cmd10(struct Actor *obj)
 {
@@ -444,8 +444,8 @@ void obj_active_timer_action_b(struct Actor *obj)
     }
 }
 
-/* Once the pose reports its part as reached (flag 8): switches to action 9, spawns effect 0x112B at the
- * actor's base position, spawns its linked child, plays sound 0x9C and moves on to obj_timer_dispatch_10_11. */
+/* Once the pose's animation has ended: switches to action 9, spawns effect 0x112B at the actor's base
+ * position, spawns its linked child, plays sound 0x9C and moves on to obj_timer_dispatch_10_11. */
 void obj_active_spawn_part_sprite(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -472,9 +472,9 @@ void obj_motion_to_owner_800(struct Actor *obj)
     obj->state = obj_init_timer_14;
 }
 
-/* Once the pose reports its part as reached (flag 8), counts the timer down. While it is still above 0
- * the actor plays action 0x10, sets vars[0] to 4 and moves on to obj_counter_action8; at 0 it plays
- * action 0x11 and waits in obj_active_wait_state. */
+/* Once the pose's animation has ended, counts the timer down. While it is still above 0 the actor plays
+ * action 0x10, sets vars[0] to 4 and moves on to obj_counter_action8; at 0 it plays action 0x11 and waits in
+ * obj_active_wait_state. */
 void obj_timer_dispatch_10_11(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -504,7 +504,7 @@ void obj_init_timer_14(struct Actor *obj)
     }
 }
 
-/* While the object's pose has flag 8 set, the object goes on in obj_no_child_action_c. */
+/* While the object's animation has ended, the object goes on in obj_no_child_action_c. */
 void obj_active_wait_state(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -513,8 +513,8 @@ void obj_active_wait_state(struct Actor *obj)
     }
 }
 
-/* Once the pose reports its part as reached (flag 8), counts vars[0] down (set to 4 by
- * obj_timer_dispatch_10_11). At 0 it plays action 8 and moves on to obj_active_spawn_part_sprite. */
+/* Once the pose's animation has ended, counts vars[0] down (set to 4 by obj_timer_dispatch_10_11). At 0 it
+ * plays action 8 and moves on to obj_active_spawn_part_sprite. */
 void obj_counter_action8(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -591,9 +591,9 @@ void obj_active_motion_14c(struct Actor *obj)
     }
 }
 
-/* Spawns the trailing pair for an object whose pose has flag 8: a child (sprite 0x4092, or 0x4093
- * when aim.hero is set) that is linked into the owner's chain, and a tail (0x4094) that follows the
- * child through a chain of five sprite nodes. The object then hands over to obj_owner_slot_action. */
+/* Spawns the trailing pair for an object whose animation has ended: a child (sprite 0x4092, or 0x4093 when
+ * aim.hero is set) that is linked into the owner's chain, and a tail (0x4094) that follows the child through
+ * a chain of five sprite nodes. The object then hands over to obj_owner_slot_action. */
 void obj_spawn_pair_child(struct Actor *obj)
 {
     struct Actor *child;
@@ -718,10 +718,10 @@ void obj_child_timer_finish(struct Actor *obj)
     }
 }
 
-/* Spreads the chain of objects linked through chainNext (this object first) evenly along the line
- * from the start point (dx, dy, dh, in pixels) towards the target point 16 px right of
- * (targetX, targetY, targetH): the n-th link is put n/6 of the way there. The target is also
- * turned into screen coordinates (offset_three_words_camera), but that result goes unused. */
+/* Spreads the chain of objects linked through nodes (this object first) evenly along the line from the start
+ * point (dx, dy, dh, in pixels) towards the target point 16 px right of (targetX, targetY, targetH): the n-th
+ * link is put n/6 of the way there. The target is also turned into screen coordinates
+ * (offset_three_words_camera), but that result goes unused. */
 void obj_fan_out_children(struct Actor *obj)
 {
     s32 endX;
@@ -772,7 +772,7 @@ void obj_fan_out_children(struct Actor *obj)
     spanY = endY - startY;
     spanH = endH - startH;
 
-    /* link[0] is chainNext, link[1-3] the link's posX, posY, posH */
+    /* link[0] is nodes, link[1-3] the link's posX, posY, posH */
     link = (s32 *)&obj->nodes;
     if (link != NULL)
     {
@@ -936,9 +936,8 @@ void part_hook_next(struct Actor *obj)
     obj->handler54 = obj_spawn_effect_child;
 }
 
-/* Once the actor's pose has flag 8 set, it switches to sprite action 0xD and starts a motion at
-   speed 0x14C to its base point (dx, dy in pixels, target height baseH; flags 0x20 set), then
-   waits idle. */
+/* Once the actor's animation has ended, it switches to sprite action 0xD and starts a motion at speed 0x14C
+ * to its base point (dx, dy in pixels, target height baseZ; flags 0x20 set), then waits idle. */
 void obj_active_motion_14c_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -955,8 +954,8 @@ void obj_active_motion_14c_b(struct Actor *obj)
     }
 }
 
-/* While the object's pose has flag 8, plays action 6 (or action 0xA when aim.hero is set, the other side)
-   and moves the object on to obj_spawn_pair_child. */
+/* While the object's animation has ended, plays action 6 (or action 0xA when aim.hero is set, the other side)
+ * and moves the object on to obj_spawn_pair_child. */
 void obj_active_action_6_or_a(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -990,8 +989,8 @@ void obj_idle_check_motion(struct Actor *obj)
     }
 }
 
-/* Spawns the linked child 0x4095 of obj, sets bits 0 and 3 of its flags and gives it obj's byte75 minus 2,
-   then sets obj's sprite action to 0 and clears its state. */
+/* Spawns the linked child 0x4095 of obj, sets bits 0 and 3 of its flags and gives it obj's drawDepth minus 2,
+ * then sets obj's sprite action to 0 and clears its state. */
 void obj_spawn_effect_child(struct Actor *obj)
 {
     struct Actor *child = obj_spawn_linked(obj, 0x4095, NULL);

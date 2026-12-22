@@ -83,10 +83,10 @@ void obj_wait_child_then_place(struct Actor *obj)
     }
 }
 
-/* State: counts frames in timer and plays sound 0x63 at frame 30 (variant 0) or 10 (variant 1,
- * turn.side). Once the pose has finished (flag 8): stops song 0x11B, starts action 3 (variant 0, one
- * pass) or action 6 (variant 1, 3 passes, counted down in timer), places the child 0x22 px right of
- * the base and goes on with actor_timed_restart. */
+/* State: counts frames in timer and plays sound 0x63 at frame 30 (variant 0) or 10 (variant 1, turn.side).
+ * Once the pose has finished: stops song 0x11B, starts action 3 (variant 0, one pass) or action 6 (variant 1,
+ * 3 passes, counted down in timer), places the child 0x22 px right of the base and goes on with
+ * actor_timed_restart. */
 void obj_timer_wave_state(struct Actor *obj)
 {
     obj->timer++;
@@ -120,12 +120,10 @@ void obj_timer_wave_state(struct Actor *obj)
 }
 
 /*
- * State: once the pose has finished (flag 8), play the attack for the
- * actor's variant (turn.side): spawn its effect at the base and a projectile
- * 0x17 px left, 1 px down and 0x10 up, linked after obj's child, that slides
- * left (variant 0: action 5, effect 0x1C73, object 0x412C, slot 0x85) or
- * drops left (variant 1: action 8, effect 0x1C7A, object 0x412D, slot 0x86).
- * Then wait for the child before moving.
+ * State: once the pose has finished, play the attack for the actor's variant (turn.side): spawn its effect at
+ * the base and a projectile 0x17 px left, 1 px down and 0x10 up, linked after obj's child, that slides left
+ * (variant 0: action 5, effect 0x1C73, object 0x412C, slot 0x85) or drops left (variant 1: action 8, effect
+ * 0x1C7A, object 0x412D, slot 0x86). Then wait for the child before moving.
  */
 void actor_start_pair(struct Actor *obj)
 {
@@ -237,8 +235,8 @@ void actor_wait_child_then_move(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation is done (pose flags bit 3), counts the timer down. When it runs out,
-   plays sprite action 4 (or 7 when turn.side is set) and goes on to actor_start_pair. */
+/* Once the pose's animation is done, counts the timer down. When it runs out, plays sprite action 4 (or 7
+ * when turn.side is set) and goes on to actor_start_pair. */
 void actor_timed_restart(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -309,8 +307,8 @@ void actor_setup_part_wait(struct Actor *obj)
     }
 }
 
-/* When the actor's pose has flag 0x8 set, starts its action: action 0xC when turn.side (the jump's
- * distance in Y) is 0, else action 0xF. The timer is set to 1 and the next state waits for it. */
+/* When the actor's animation has ended, starts its action: action 0xC when turn.side (the jump's distance in
+ * Y) is 0, else action 0xF. The timer is set to 1 and the next state waits for it. */
 void actor_begin_action_c_or_f(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -340,7 +338,7 @@ void part_drift_right(struct Actor *obj)
         obj_release(obj);
 }
 
-/* While the pose's flag 8 is set, counts the actor's timer down. When it runs out, plays action 0xD (or
+/* While the pose's animation has ended, counts the actor's timer down. When it runs out, plays action 0xD (or
  * 0x10 if turn.side is set) and moves to obj_timer_wave_state. */
 void actor_wait_then_action_d(struct Actor *obj)
 {
@@ -432,8 +430,7 @@ void actor_move_to_part_x(struct Actor *obj)
     }
 }
 
-/* Idle state: once the current pose's animation is over (pose flag 0x08, SPRITE_ANIM_DONE), resets the
- * sprite action and goes back to state 0. */
+/* Idle state: once the current pose's animation is over, resets the sprite action and goes back to state 0. */
 void actor_idle_reset(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -588,8 +585,8 @@ void actor_fire_event_idle(struct Actor *obj)
     obj->state = wait_for_index;
 }
 
-/* Once the pose's animation has played out (pose flag 8), plays action 0xB and goes back to
- * wait_for_index. The idle step after actor_slide_left_to_part_x. */
+/* Once the pose's animation has played out, plays action 0xB and goes back to wait_for_index. The idle step
+ * after actor_slide_left_to_part_x. */
 void actor_action_b_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -721,11 +718,10 @@ void actor_wait_index_action6(struct Actor *obj)
     }
 }
 
-/* Hit state after actor_wait_index_action6: once the sprite's animation has ended (pose flag 8), the
- * actor hits its target with partner_link_update: the owner when aimed at it (obj->dx == 0), else
- * both heroes whose part has hp left. Then it spawns its impact
- * effect (0x1C8A aimed, 0x1CB1 fixed spot) 2 px below itself and waits 20 frames in
- * actor_timeout_release before it is removed. */
+/* Hit state after actor_wait_index_action6: once the sprite's animation has ended, the actor hits its target
+ * with partner_link_update: the owner when aimed at it (obj->dx == 0), else both heroes whose part has hp
+ * left. Then it spawns its impact effect (0x1C8A aimed, 0x1CB1 fixed spot) 2 px below itself and waits 20
+ * frames in actor_timeout_release before it is removed. */
 void actor_link_partners_jump(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -842,7 +838,7 @@ u32 actor_init_pose_wait(struct Actor *obj)
     return 1;
 }
 
-/* When the pose's flag bit 3 is set, switches the sprite to action 9 and waits for the index
+/* When the pose's animation has ended, switches the sprite to action 9 and waits for the index
  * (wait_for_index). */
 void actor_action9_idle(struct Actor *obj)
 {

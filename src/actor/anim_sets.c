@@ -107,10 +107,10 @@ static inline void place_effect_at_base(struct Actor *obj, u32 id)
     effect_spawn_at(id, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
 }
 
-/* Actor state after set_anim_06_place_part: once the pose has finished (flag 8) it takes action 7,
-   spawns effect 0x2503 5 px below its base and an object 0x4046 72 px left of (and 2 px below) its
-   part's target, facing the way the actor faces (pose +0x11 bit 6). The new object goes first in the
-   actor's child list with flags bit 0 set; sound 0x9D plays and step_start_child_anim takes over. */
+/* Actor state after set_anim_06_place_part: once the pose has finished it takes action 7, spawns effect
+ * 0x2503 5 px below its base and an object 0x4046 72 px left of (and 2 px below) its part's target, facing
+ * the way the actor faces (pose +0x11 bit 6). The new object goes first in the actor's child list with flags
+ * bit 0 set; sound 0x9D plays and step_start_child_anim takes over. */
 void spawn_child_4046(struct Actor *obj)
 {
     struct Actor *child;
@@ -130,9 +130,9 @@ void spawn_child_4046(struct Actor *obj)
 }
 
 /* Actor state after step_start_child_anim: for `wait` frames, hits each of the two heroes once
-   (partner_link_update deals the damage) while it is alive and standing on the ground (height <= 0);
-   phase and linkB remember which hero was already hit. When the time is up, the child takes action 2
-   and step_remove_child_then_place takes over. */
+ * (partner_link_update deals the damage) while it is alive and standing on the ground (height <= 0); phase
+ * and dy remember which hero was already hit. When the time is up, the child takes action 2 and
+ * step_remove_child_then_place takes over. */
 void link_actors_when_ready(struct Actor *obj)
 {
     struct Actor *hero;
@@ -156,10 +156,10 @@ void link_actors_when_ready(struct Actor *obj)
     }
 }
 
-// Once the object's animation ends (pose flag 8): plays action 0xB with effect 0x2539, spawns child
-// object 0x4048 just left of and above the object's part and sends it (speed 0x400, height 0x800) to
-// aim spot vars[0]: the owner's target for spots 3 and 4, else gAimTargetX/Y. The child's sprite is
-// turned towards that spot (vars[1], applied by update_pose_index) and it inherits vars[0].
+// Once the object's animation ends: plays action 0xB with effect 0x2539, spawns child object 0x4048 just left
+// of and above the object's part and sends it (speed 0x400, height 0x800) to aim spot vars[0]: the owner's
+// target for spots 3 and 4, else gAimTargetX/Y. The child's sprite is turned towards that spot (vars[1],
+// applied by update_pose_index) and it inherits vars[0].
 void spawn_child_4048_aim(struct Actor *obj)
 {
     struct Actor *child;
@@ -312,10 +312,10 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     return kind;
 }
 
-// handler60 of the thrown projectiles: once lookup_slot reports the hit (0), plays effect 0x25D5 and
-// sends the projectile back to the home position saved in phase/linkB along a parabola. It flies at
-// 4 px per frame (arc.frames frames, arc.dx/arc.dy the whole move) and peaks 0x38 px above its start
-// halfway there; arc.curve is the parabola's (negative) curvature. step_move_and_finish flies it.
+// Contact handler of the thrown projectiles: once lookup_slot reports the hit (0), plays effect 0x25D5 and
+// sends the projectile back to the home position saved in phase/dy along a parabola. It flies at 4 px per
+// frame (arc.frames frames, arc.dx/arc.dy the whole move) and peaks 0x38 px above its start halfway there;
+// arc.curve is the parabola's (negative) curvature. step_move_and_finish flies it.
 s32 move_to_target_if_found(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result;
@@ -332,7 +332,7 @@ s32 move_to_target_if_found(struct Actor *obj, struct Actor *partner, s32 kind)
     place_effect_at_base(obj, 0x25D5);
     sprite_set_action(obj, 1, 0, 0);
 
-    /* phase/linkB/linkH change from the home position to the start of the flight */
+    /* phase/dy/dh change from the home position to the start of the flight */
     obj->targetX = obj->u.dx << 8;
     obj->targetY = obj->dy << 8;
     obj->u.dx = obj->posX / 0x100;
@@ -357,10 +357,10 @@ s32 move_to_target_if_found(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-// One frame of a projectile's flight home (set up by move_to_target_if_found): frame `wait` of
-// arc.frames moves it on a straight line in x/y from (phase, linkB) px by arc.dx/vars[3], and on a
-// parabola in height that peaks 0x38 px above linkH halfway; it spins (pose unkC, 0x800 a frame).
-// At the end: effect 0x25C7, the projectile is released, part->dy = 1 and sound 0xCC plays.
+// One frame of a projectile's flight home (set up by move_to_target_if_found): frame `wait` of arc.frames
+// moves it on a straight line in x/y from (phase, dy) px by arc.dx/vars[3], and on a parabola in height that
+// peaks 0x38 px above dh halfway; it spins (pose rotation, 0x800 a frame). At the end: effect 0x25C7, the
+// projectile is released, part->dy = 1 and sound 0xCC plays.
 void step_move_and_finish(struct Actor *obj)
 {
     s32 fromMiddle;
@@ -385,11 +385,10 @@ void step_move_and_finish(struct Actor *obj)
     }
 }
 
-// Throwing state (set up by set_anim_0e_save_timer): every 0x32 frames throws a random projectile
-// (vars[0] counts down, linkH is the last kind thrown) until `wait` throws are done, then moves on
-// to step_link_or_wait_b; every 0x14 frames (vars[1]) plays effect 0x25A3. Once hit (vars[3] set),
-// reacts to the contact and pauses 0x1E frames in step_countdown_then_select, which comes back here
-// (vars[3] = 0x10).
+// Throwing state (set up by set_anim_0e_save_timer): every 0x32 frames throws a random projectile (vars[0]
+// counts down, dh is the last kind thrown) until `wait` throws are done, then moves on to
+// step_link_or_wait_b; every 0x14 frames (vars[1]) plays effect 0x25A3. Once hit (vars[3] set), reacts to the
+// contact and pauses 0x1E frames in step_countdown_then_select, which comes back here (vars[3] = 0x10).
 void step_link_or_countdown_a(struct Actor *obj)
 {
     if (obj->work.vars[3] != 0)
@@ -442,11 +441,11 @@ void step_link_or_wait_b(struct Actor *obj)
     }
 }
 
-// Once the object's animation ends (pose flag 8): spawns child object 0x4049 at the object's
-// part and throws it at its owner's target. The child bounces along repeated parabolas
-// (step_arc_move) until it leaves the screen on the left. Without vars[0] (action 4) each hop
-// covers the whole distance and peaks a third of it high; with it (action 6) a hop covers 2/3
-// of the distance and peaks half of that high, at least 0x30. A hop lasts distance / 0x1B3 frames.
+// Once the object's animation ends: spawns child object 0x4049 at the object's part and throws it at its
+// owner's target. The child bounces along repeated parabolas (step_arc_move) until it leaves the screen on
+// the left. Without vars[0] (action 4) each hop covers the whole distance and peaks a third of it high; with
+// it (action 6) a hop covers 2/3 of the distance and peaks half of that high, at least 0x30. A hop lasts
+// distance / 0x1B3 frames.
 void spawn_child_4049_move(struct Actor *obj)
 {
     struct Actor *child;
@@ -531,8 +530,8 @@ void spawn_child_4049_move(struct Actor *obj)
     }
 }
 
-// State of the bouncing child that spawn_child_4049_move throws: spins its sprite, and flies the
-// current hop from (phase, linkB) by (arc.dx, arc.dy) over arc.frames frames on the parabola
+// State of the bouncing child that spawn_child_4049_move throws: spins its sprite, and flies the current hop
+// from (phase, dy) by (arc.dx, arc.dy) over arc.frames frames on the parabola
 // height = peak (targetH) + curvature (arc.curve, negative) * (wait - arc.frames / 2)^2. Past the top,
 // once it is down to 7 units it starts the next hop from where it is. It is released once it is
 // 0x20 px off the left edge of the screen.
@@ -563,7 +562,7 @@ void step_arc_move(struct Actor *obj)
     }
 }
 
-/* Once the pose's flag 8 is set, plays sprite action 0 and clears the state so the actor stops acting. */
+/* Once the pose's animation has ended, plays sprite action 0 and clears the state so the actor stops acting. */
 void reset_anim_if_active_a(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -600,8 +599,7 @@ void step_countdown_then_select(struct Actor *obj)
     }
 }
 
-/* Waits in the idle pose: once the pose's animation has ended (ACTOR_POSE_ANIM_DONE), goes back to action
- * 0 and clears the state. */
+/* Waits in the idle pose: once the pose's animation has ended, goes back to action 0 and clears the state. */
 void reset_anim_if_active_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -633,7 +631,7 @@ void place_and_remove_when_index_zero(struct Actor *obj)
     }
 }
 
-/* Once the pose's flag 8 is set, plays sprite action 0 and clears the state so the actor stops acting. */
+/* Once the pose's animation has ended, plays sprite action 0 and clears the state so the actor stops acting. */
 void reset_anim_if_active_c(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -643,10 +641,10 @@ void reset_anim_if_active_c(struct Actor *obj)
     }
 }
 
-/* One tick of a countdown on obj->wait. While it is still above 0, sound 0x47 plays, the object
- * shows the countdown action, is set to rise 3 px (targetH 0x300, 8.8 units) and clears the other
- * object's linkH. When it reaches 0, sound 0x55 plays, effect 0x24CB appears at the object's base and
- * the object is released. Returns 0. */
+/* One tick of a countdown on obj->wait. While it is still above 0, sound 0x47 plays, the object shows the
+ * countdown action, is set to rise 3 px (targetH 0x300, 8.8 units) and clears the other object's dh. When it
+ * reaches 0, sound 0x55 plays, effect 0x24CB appears at the object's base and the object is released. Returns
+ * 0. */
 s32 step_countdown_notify_or_place(struct Actor *obj, struct Actor *other, s32 kind)
 {
     s16 *wait = &obj->timer;
@@ -692,8 +690,8 @@ void step_timer_anim_then_remove(struct Actor *obj)
     }
 }
 
-/* Once the child's pose has finished (flag 8), releases the child, sets action 8, spawns effect 0x2515 at the base
-   and hands over to step_place_children_then_idle. */
+/* Once the child's animation has ended, releases the child, sets action 8, spawns effect 0x2515 at the base
+ * and hands over to step_place_children_then_idle. */
 void step_remove_child_then_place(struct Actor *obj)
 {
     if (obj->child->sprite->flags.bits.animDone)
@@ -705,8 +703,8 @@ void step_remove_child_then_place(struct Actor *obj)
     }
 }
 
-/* Once the child's pose has finished (pose flag 8), starts the child's action 1 and
-   waits 0x14 frames before linking the actors (link_actors_when_ready). */
+/* Once the child's animation has ended, starts the child's action 1 and waits 0x14 frames before linking the
+ * actors (link_actors_when_ready). */
 void step_start_child_anim(struct Actor *obj)
 {
     if (obj->child->sprite->flags.bits.animDone)
@@ -736,8 +734,8 @@ void step_countdown_place_then_wait(struct Actor *obj)
 }
 
 /*
- * When the pose flag 8 is set, plays action 4 and spawns effect 0x25F5 at the base position,
- * then moves on to spawn_child_8031 to create the part's child.
+ * When the pose's animation has ended, plays action 4 and spawns effect 0x25F5 at the base position, then
+ * moves on to spawn_child_8031 to create the part's child.
  */
 void set_anim_04_place_part(struct Actor *obj)
 {
@@ -856,8 +854,8 @@ void step_rise_until_height(struct Actor *obj)
     }
 }
 
-// Once the actor's pose has finished (flag 8) it goes idle: it takes action 0, drops effect 0x24E0 on
-// each child's base and releases the child, then clears its state.
+// Once the actor's animation has ended it goes idle: it takes action 0, drops effect 0x24E0 on each child's
+// base and releases the child, then clears its state.
 void step_place_children_then_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -873,8 +871,8 @@ void step_place_children_then_idle(struct Actor *obj)
     }
 }
 
-/* Plays pose action 6 and effect 0x24FB at the actor's base. The actor then waits in
-   spawn_child_4046 until the pose ends (flag 8). */
+/* Plays pose action 6 and effect 0x24FB at the actor's base. The actor then waits in spawn_child_4046 until
+ * the pose ends. */
 void set_anim_06_place_part(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -894,9 +892,8 @@ void set_anim_02_place_part_24ba(struct Actor *obj)
     obj->state = spawn_actor_children;
 }
 
-/* Once the pose has finished (flag 8), plays action 0xE, saves the old vars[0] in obj->wait and sets
-   up the throwing countdown (vars[0] = 0x32 frames, vars[1] = 0x14), then moves on to
-   step_link_or_countdown_a. */
+/* Once the pose has finished, plays action 0xE, saves the old vars[0] in obj->wait and sets up the throwing
+ * countdown (vars[0] = 0x32 frames, vars[1] = 0x14), then moves on to step_link_or_countdown_a. */
 void set_anim_0e_save_timer(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

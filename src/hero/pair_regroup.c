@@ -281,11 +281,11 @@ void hero_b_place_beside_partner(struct Actor *body)
 }
 
 /*
- * Hero B's state while it moves at its target (body->partner), set up by
- * hero_b_place_beside_partner. Once B's motion is done (flag 0x20): if the target was out of reach
- * (place != 0), effect 0x2FF9 and a retry (when this body stands on the field); otherwise B hits:
- * resolve_contact_action applies the attack, a target that survives (hp left, or staysUp)
- * gets effect 0x6E3, and B bounces off (action 0x2005, mirrored) into hero_b_set_fall_timers.
+ * Hero B's state while it moves at its target (body->partner), set up by hero_b_place_beside_partner. Once
+ * B's motion is done: if the target was out of reach (place != 0), effect 0x2FF9 and a retry (when this body
+ * stands on the field); otherwise B hits: resolve_contact_action applies the attack, a target that survives
+ * (hp left, or staysUp) gets effect 0x6E3, and B bounces off (action 0x2005, mirrored) into
+ * hero_b_set_fall_timers.
  */
 void hero_b_join_partner(struct Actor *body)
 {
@@ -369,11 +369,10 @@ void hero_b_fall_and_land(struct Actor *body)
     }
 }
 
-// Last state of the pair action, after hero B has fallen and landed: once B's motion is done
-// (flag 0x20), each hero that stands on the field (mode 2 or 4), B first, walks back to its own
-// target position, plays the standing action (animation SPRITE_MARIO_REST without a pose, else SPRITE_LUIGI_REST)
-// facing along its span (mirrored when span.a >= span.b), and leaves the pair action through
-// enter_finish_rebuild.
+// Last state of the pair action, after hero B has fallen and landed: once B's motion is done, each hero that
+// stands on the field (mode 2 or 4), B first, walks back to its own target position, plays the standing
+// action (animation SPRITE_MARIO_REST without a pose, else SPRITE_LUIGI_REST) facing along its span (mirrored
+// when span.a >= span.b), and leaves the pair action through enter_finish_rebuild.
 void pair_finish_and_rebuild(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -905,9 +904,9 @@ void hero_b_motion_end_edac(struct Actor *body)
     HERO_RETURN_HOME(body_a, 0x400);
 }
 
-/* Waits for hero A's sprite to finish (flags bit 3). Then plays slot 0xA7, gives A's child action 3,
- * puts hero B 10 px beside and 6 px above hero A (positions are 24.8), and walks it at speed 0x380
- * to 24 px left of / 12 px below the partner; the next state is hero_b_walk_to_partner_then_pair_af2bc. */
+/* Waits for hero A's sprite to finish. Then plays slot 0xA7, gives A's child action 3, puts hero B 10 px
+ * beside and 6 px above hero A (positions are 24.8), and walks it at speed 0x380 to 24 px left of / 12 px
+ * below the partner; the next state is hero_b_walk_to_partner_then_pair_af2bc. */
 void pair_action_b_follow_partner(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -945,12 +944,11 @@ void pair_action_b_follow_partner(struct Actor *body)
     }
 }
 
-/* Hero B walks toward its partner, then pairs with it: the mirror of hero_a_walk_to_partner_then_pair.
- * Each frame it steps B and draws both heroes; a key press in the window (keys & 2) sets B's timer
- * phase (1 = reached the end, 2 = key pressed). Phase 2 makes B join its partner (a partner-linked
- * flag, a hit and effect 0x2E10) and moves on to hero_b_steps. Once B is grounded
- * (flags bit 0x20) it lands its other hit (effect 0x6E3) and moves on to
- * hero_b_set_take_target_state. */
+/* Hero B walks toward its partner, then pairs with it: the mirror of hero_a_walk_to_partner_then_pair. Each
+ * frame it steps B and draws both heroes; a key press in the window (keys & 2) sets B's timer phase (1 =
+ * reached the end, 2 = key pressed). Phase 2 makes B join its partner (a partner-linked flag, a hit and
+ * effect 0x2E10) and moves on to hero_b_steps. Once B is grounded it lands its other hit (effect 0x6E3) and
+ * moves on to hero_b_set_take_target_state. */
 void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
 {
     struct Actor *body_a;
@@ -1204,10 +1202,9 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
         body->state = hero_b_set_take_target_state;
 }
 
-/* Body state: once hero A's sprite animation is done (sprite flag 8), put both heroes into
- * action 5, set B 0xA to the right of and 6 above A with A's draw order, and send B quickly
- * (speed 0x600) to its partner (0x18 to the left, 12 below its offset Z); then go on with
- * hero_b_step_threshold_b05dc. */
+/* Body state: once hero A's sprite animation is done, put both heroes into action 5, set B 0xA to the right
+ * of and 6 above A with A's draw order, and send B quickly (speed 0x600) to its partner (0x18 to the left, 12
+ * below its offset Z); then go on with hero_b_step_threshold_b05dc. */
 void hero_b_to_partner_fast(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;

@@ -27,9 +27,9 @@ extern u8 gWaveSeqStep;
 extern const u8 gStepSequenceTable[];
 
 /*
- * On the pose's event flag (8): play action 6 and effect 0x2041, spawn object 0x40E3 16 pixels left
- * of the base (with this object's bytes 0x74-0x75 and facing), and throw it in a 44-frame arc that
- * peaks 64 pixels up to the point (vars[0], vars[1]) this object holds; then idle.
+ * On the pose's animation has ended: play action 6 and effect 0x2041, spawn object 0x40E3 16 pixels left of
+ * the base (with this object's bytes 0x74-0x75 and facing), and throw it in a 44-frame arc that peaks 64
+ * pixels up to the point (vars[0], vars[1]) this object holds; then idle.
  */
 void obj_spawn_child_arc(struct Actor *obj)
 {
@@ -562,9 +562,9 @@ void obj_land_random_target(struct Actor *obj)
     }
 }
 
-/* Release timer: while the pose's flag 8 is set, counts obj->timer down. At zero it plays the release
-   action (3 when the part has no slot, 0x21 otherwise), clears the pose's bit6, restarts the timer at
-   60 frames and hands over to obj_timer_to_move. */
+/* Release timer: while the pose's animation has ended, counts obj->timer down. At zero it plays the release
+ * action (3 when the part has no slot, 0x21 otherwise), clears the pose's bit6, restarts the timer at 60
+ * frames and hands over to obj_timer_to_move. */
 void obj_timer_release(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -724,10 +724,10 @@ void obj_count_down_exit(struct Actor *obj)
     }
 }
 
-/* One step of a random launch: when the pose has flag 8, plays the launch action, rolls one of six
- * kinds (weighted 10/60/5/10/5/10 percent), spawns the matching child at the actor's position, aims it
- * at a partner on a random side (sides 0-1 for kinds 0-3, 2-3 for kinds 4-5), and sets its arc from
- * the distance. The actor then goes to pose action 0x27. */
+/* One step of a random launch: when the pose's animation has ended, plays the launch action, rolls one of six
+ * kinds (weighted 10/60/5/10/5/10 percent), spawns the matching child at the actor's position, aims it at a
+ * partner on a random side (sides 0-1 for kinds 0-3, 2-3 for kinds 4-5), and sets its arc from the distance.
+ * The actor then goes to pose action 0x27. */
 void random_launch_step(struct Actor *obj)
 {
     struct Actor *launched;
@@ -901,10 +901,10 @@ void obj_counter_next_target(struct Actor *obj)
     }
 }
 
-/* One frame of a bouncing hop: x and y go linearly from the hop's start (dx, dy) by (param4,
- * select) over param0 frames, the height follows a parabola (counter * frames-from-middle squared,
- * peaking targetY above dh). Gone once it is 32 pixels past the left edge; landing (height back
- * to 0 after the middle) starts the next hop from the base point. */
+/* One frame of a bouncing hop: x and y go linearly from the hop's start (dx, dy) by (arc.dx, arc.dy) over
+ * arc.frames frames, the height follows a parabola (counter * frames-from-middle squared, peaking targetY
+ * above dh). Gone once it is 32 pixels past the left edge; landing (height back to 0 after the middle) starts
+ * the next hop from the base point. */
 void obj_move_by_velocity_b(struct Actor *obj)
 {
     s32 fromMiddle;
@@ -985,8 +985,8 @@ void obj_index_wait_end(struct Actor *obj)
     }
 }
 
-/* Once the pose's flag bit 8 is set, switches the wave object to action 0x27, sets its timer to 1 and
-   hands over to obj_counter_next_target. */
+/* Once the pose's animation has ended, switches the wave object to action 0x27, sets its timer to 1 and hands
+ * over to obj_counter_next_target. */
 void obj_pose_action_27(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1075,9 +1075,9 @@ void obj_setup_motion_slot(struct Actor *obj)
     obj->state = obj_index_action_1c;
 }
 
-/* Once the pose has flag 8 set, picks at random which of world slots 6 and 7 (obj->work.turn.side) this wave
- * object will go to: plays action 0x1B, clears gEffectFollower, sets the callbacks and hands over to
- * obj_setup_motion_slot. */
+/* Once the pose's animation has ended, picks at random which of world slots 6 and 7 (obj->work.turn.side)
+ * this wave object will go to: plays action 0x1B, clears gEffectFollower, sets the callbacks and hands over
+ * to obj_setup_motion_slot. */
 void obj_random_pick_start(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1152,9 +1152,9 @@ void obj_index_action_18(struct Actor *obj)
     }
 }
 
-/* Moves the wave object along its fall: the fall speed (param4) grows by 0x1CC a frame and x and y
-   follow it (x is in 1/256 px). Once x has gone 32 px past its start, song 0x11C stops, the object
-   snaps to x 0x12C00 and its part's target y, and it goes back to actor_wave_steps. */
+/* Moves the wave object along its fall: the fall speed (drift.moved) grows by 0x1CC a frame and x and y
+ * follow it (x is in 1/256 px). Once x has gone 32 px past its start, song 0x11C stops, the object snaps to x
+ * 0x12C00 and its part's target y, and it goes back to actor_wave_steps. */
 void obj_fall_to_ground(struct Actor *obj)
 {
     s32 fallX;
@@ -1198,9 +1198,9 @@ u32 obj_step_motion_start_15(struct Actor *obj)
     return 1;
 }
 
-/* For the wave object that is the first of its group (index 0): aims it at the owner's part (x
-   offset 0x3000), sets its phase to its base height and its motion speed, marks it moving (flags
-   bit 5) and starts the motion; its next state is obj_motion_start_prep. */
+/* For the wave object that is the first of its group (index 0): aims it at the owner's part (x offset
+ * 0x3000), sets its phase to its base height and its motion speed, marks it moving and starts the motion; its
+ * next state is obj_motion_start_prep. */
 void obj_setup_part_motion(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
@@ -1340,8 +1340,7 @@ void obj_timer_table_next(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has played out (pose flag 8), plays action 5 and goes on to
- * obj_pose_action_6_finish. */
+/* Once the pose's animation has played out, plays action 5 and goes on to obj_pose_action_6_finish. */
 void obj_pose_action_5(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1382,8 +1381,8 @@ u32 actor_wave_sequence_step(struct Actor *obj)
     return 1;
 }
 
-/* param0 is 1 when the owner's part has a sound slot, 0 when its slot is -1 (none). Then the object
- * moves on to obj_motion_start_2. Returns 1 (done). */
+/* target.hero is 1 when the owner's part has a slot, 0 when its slot is -1 (none). Then the object moves on
+ * to obj_motion_start_2. Returns 1 (done). */
 u32 obj_slot_check_b(struct Actor *obj)
 {
     SET_ATTACKED_HERO(obj->work.target.hero, obj);
@@ -1391,9 +1390,9 @@ u32 obj_slot_check_b(struct Actor *obj)
     return 1;
 }
 
-/* Give a wave object its random starting offsets: while counter and param0 are both still zero,
-   each is set to 0x60 + 16 * (random 0-3). Both are then shifted into 8.8 fixed point, the object
-   moves on to obj_action5_next, and the call returns 1 (done). */
+/* Give a wave object its random starting offsets: while place.x and place.y are both still zero, each is set
+ * to 0x60 + 16 * (random 0-3). Both are then shifted into 8.8 fixed point, the object moves on to
+ * obj_action5_next, and the call returns 1 (done). */
 u32 obj_random_offsets(struct Actor *obj)
 {
     if (obj->work.place.x == 0 && obj->work.place.y == 0)
@@ -1407,8 +1406,8 @@ u32 obj_random_offsets(struct Actor *obj)
     return 1;
 }
 
-/* Pose action 0x2B: once the pose's flag 8 is set, play sprite action 0x2B, spawn effect 0x201C at
- * the object's base position, and switch the object to its idle state. */
+/* Pose action 0x2B: once the pose's animation has ended, play sprite action 0x2B, spawn effect 0x201C at the
+ * object's base position, and switch the object to its idle state. */
 void obj_pose_action_2b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1550,8 +1549,8 @@ void obj_pose_action_6_finish(struct Actor *obj)
     }
 }
 
-/* Plays action 2, moves the object 0x5000 right of its owner's part target (the same height) at
- * speed 0x180 from 0, sets flags bit 0x20, plays slot 0x11B and moves on to arm_slot_then_anim3. */
+/* Plays action 2, moves the object 0x5000 right of its owner's part target (the same height) at speed 0x180
+ * from 0, makes the target absolute, plays slot 0x11B and moves on to arm_slot_then_anim3. */
 void obj_motion_start_2(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
@@ -1573,7 +1572,7 @@ void obj_action5_next(struct Actor *obj)
     obj->state = obj_spawn_child_arc;
 }
 
-/* Once the pose's flag 8 is set, plays sprite action 0 and clears the state so the object stops acting. */
+/* Once the pose's animation has ended, plays sprite action 0 and clears the state so the object stops acting. */
 void obj_pose_idle_c(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1601,8 +1600,8 @@ void obj_motion_start_24(struct Actor *obj)
     }
 }
 
-/* Once the object's pose has flag 0x8 set, starts sprite action 0x1D, sets a 5-frame timer and moves the
- * object to wave_obj_timer_spawn_effect. Does nothing while the flag is clear. */
+/* Once the object's animation has ended, starts sprite action 0x1D, sets a 5-frame timer and moves the object
+ * to wave_obj_timer_spawn_effect. Does nothing while the flag is clear. */
 void begin_anim_1d_when_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1669,8 +1668,8 @@ void release_part_when_idle(struct Actor *obj)
     }
 }
 
-/* Puts the object's sprite down at its base: spawns effect 0x209E there, sets sprite action 2, starts the
- * counter at 0x300 and param0 at 0x33, then hands over to obj_land_random_target. */
+/* Puts the object's sprite down at its base: spawns effect 0x209E there, sets sprite action 2, starts
+ * fall.speed at 0x300 and fall.gravity at 0x33, then hands over to obj_land_random_target. */
 void place_sprite_at_base(struct Actor *obj)
 {
     effect_spawn_at(0x209E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -1680,8 +1679,8 @@ void place_sprite_at_base(struct Actor *obj)
     obj->state = obj_land_random_target;
 }
 
-/* Once obj's current animation is over (pose flag 8), plays action 7, goes back to wait_for_index and
- * clears the owner's state. */
+/* Once obj's current animation is over, plays action 7, goes back to wait_for_index and clears the owner's
+ * state. */
 void anim7_then_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1724,8 +1723,8 @@ void anim25_when_idle(struct Actor *obj)
     }
 }
 
-/* Waits until the pose's flag 8 is set (the slot is ready), then spawns the placing effect at the object's base
-   position, links it to its owner and sets a 5-frame timer before the part is released. */
+/* Waits until the pose's animation has ended (the slot is ready), then spawns the placing effect at the
+ * object's base position, links it to its owner and sets a 5-frame timer before the part is released. */
 void wait_slot_then_place(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1756,7 +1755,7 @@ s32 obj_cb_link_or_wait(struct Actor *obj, struct Actor *partner, s32 kind)
     return slot;
 }
 
-/* Ends the owner's pose: stops song 0xD2, runs the owner's cb68 hook if it has one, makes the owner
+/* Ends the owner's pose: stops song 0xD2, runs the owner's handler68 hook if it has one, makes the owner
  * idle, detaches the owner's pose from the active list, and sends this object on to its countdown state. */
 s32 finish_owner_pose(struct Actor *obj, struct Actor *partner, s32 kind)
 {

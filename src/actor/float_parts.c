@@ -144,11 +144,10 @@ void start_child_chain(struct Actor *body)
     }
 }
 
-/* State after place_beside_partner: runs the body's motion, dropping effect 0xE89 at its position
-   every 7 frames (link counts them). Once the motion is done (flags bit 5) it joins the object
-   list with approach_contact / approach_slot as handlers and vspeed 0xFE00; if its data has an
-   effect it then moves on to the world focus's x (same row and height) at speed 0x100. Goes on
-   to draw_while_group_busy. */
+/* State after place_beside_partner: runs the body's motion, dropping effect 0xE89 at its position every 7
+ * frames (link counts them). Once the motion is done it joins the object list with approach_contact /
+ * approach_slot as handlers and vspeed 0xFE00; if its data has an effect it then moves on to the world
+ * focus's x (same row and height) at speed 0x100. Goes on to draw_while_group_busy. */
 void float_above_focus(struct Actor *body)
 {
     s32 toFocus;
@@ -243,8 +242,7 @@ void place_beside_partner(struct Actor *body)
     body->state = float_above_focus;
 }
 
-/* Drops the body's state once its sprite's animation has ended (sprite flags bit 3), so the next step can
- * take over. */
+/* Drops the body's state once its sprite's animation has ended, so the next step can take over. */
 void clear_state_if_sprite_active(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -261,8 +259,8 @@ u32 enter_start_pose_2(struct Actor *body)
     return 1;
 }
 
-/* Part step: resets the body's sub-state (unk50) and its progress speed (unk7C, 0x100 = one step a frame),
-   then starts place_beside_partner. Returns 1. */
+/* Part step: resets the body's savedState and its motionSpeed (0x100 = one step a frame), then starts
+ * place_beside_partner. Returns 1. */
 u32 enter_place_beside_partner(struct Actor *body)
 {
     body->savedState = NULL;
@@ -310,8 +308,7 @@ void stop_after_index_bump(struct Actor *body)
 
 void anim_stop_if_sprite_active(struct Actor *body)
 {
-    /* Waits for the sprite's animation to end (bit 3, "visible" in the pose flags); then stops the action
-     * and clears the state. */
+    /* Waits for the sprite's animation to end; then stops the action and clears the state. */
     if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0, 0, 0);
@@ -319,10 +316,10 @@ void anim_stop_if_sprite_active(struct Actor *body)
     }
 }
 
-/* Once the sprite's animation flag (bit 3) is set: plays sounds 0x8B and 0x8C, switches to action 7,
-   spawns effect 0x1E47 at the target, and spawns a child (art 0x410C) just left of it that is
-   pushed onto the body's child list, gets its own sprite node, the body's partner and five parts,
-   and starts falling (orbit_parts_falling). The body itself goes on to pose_update_b. */
+/* Once the sprite's animation has ended: plays sounds 0x8B and 0x8C, switches to action 7, spawns effect
+ * 0x1E47 at the target, and spawns a child (art 0x410C) just left of it that is pushed onto the body's child
+ * list, gets its own sprite node, the body's partner and five parts, and starts falling
+ * (orbit_parts_falling). The body itself goes on to pose_update_b. */
 void float_parts_spawn_part_child(struct Actor *body)
 {
     s32 i;
@@ -357,7 +354,7 @@ void float_parts_spawn_part_child(struct Actor *body)
 
 typedef void (*BodyFunc)(struct Actor *body);
 
-/* ActorData.poseOfs is -1 for the hero driven by the A button, else the B button */
+/* The button of the hero the data belongs to. */
 #define HERO_BUTTON(data) (((data)->id == PART_ID_MARIO) ? A_BUTTON : B_BUTTON)
 
 /* Float parts falling: the parts sit on a ring around the body's base, the ring's radius being the body's height,
@@ -648,9 +645,8 @@ void spawn_child_and_stop(struct Actor *body)
     body->state = NULL;
 }
 
-/* Starts the pair's animations once the body's sprite has finished (flag bit 3): animation 0x410A on the
- * body and 0x410B on its child, both with their mode bits cleared, then waits 50 frames before
- * pair_wait_then_spawn_small. */
+/* Starts the pair's animations once the body's animation has ended: animation 0x410A on the body and 0x410B
+ * on its child, both with their mode bits cleared, then waits 50 frames before pair_wait_then_spawn_small. */
 void start_pair_anims_a(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -664,9 +660,9 @@ void start_pair_anims_a(struct Actor *body)
     }
 }
 
-/* Once the body's sprite has its flag 8 set, starts the pair's animations (0x410A on the body, 0x410B
-   on its child), clears the mode bits of both sprites and moves on to pair_wait_then_spawn_part with
-   no wait. start_pair_anims_a does the same with a 0x32-frame wait before spawning the small child. */
+/* Once the body's animation has ended, starts the pair's animations (0x410A on the body, 0x410B on its
+ * child), clears the mode bits of both sprites and moves on to pair_wait_then_spawn_part with no wait.
+ * start_pair_anims_a does the same with a 0x32-frame wait before spawning the small child. */
 void start_pair_anims_b(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)

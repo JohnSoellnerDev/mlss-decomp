@@ -20,9 +20,9 @@ struct Actor;
 
 typedef void (*BodyFunc)(struct Actor *);
 
-/* When the body's sprite has flag 8, plays its launch action and effect at the target, spawns its child
-   item (kind 0x40D7 for the special item, where vars[0] < 0; otherwise one picked by vars[0]'s low bits),
-   copies the body's settings into the child, and starts the child's hop to the pose. */
+/* When the body's animation has ended, plays its launch action and effect at the target, spawns its child
+ * item (kind 0x40D7 for the special item, where vars[0] < 0; otherwise one picked by vars[0]'s low bits),
+ * copies the body's settings into the child, and starts the child's hop to the pose. */
 void spawn_child_pose(struct Actor *body)
 {
     struct Actor *child;
@@ -290,8 +290,8 @@ void anim2_then_play_flag1(struct Actor *body)
     body->state = play_anim_by_flag1;
 }
 
-/* Waits for the body's sprite flag 8 (set when its animation ends), then starts action 3, or 4 when
-   ground bit 0 is set, plays sound 0x88 and hands over to play_anim_by_flag2. */
+/* Waits for the body's animation to end (set when its animation ends), then starts action 3, or 4 when ground
+ * bit 0 is set, plays sound 0x88 and hands over to play_anim_by_flag2. */
 void play_anim_by_flag1(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -305,8 +305,8 @@ void play_anim_by_flag1(struct Actor *body)
     }
 }
 
-/* Once the body's sprite has reached the end of its animation (flags bit 3), plays action 5, or action 7
- * when ground bit 1 is set, then hands over to spawn_child_pose. */
+/* Once the body's sprite has reached the end of its animation, plays action 5, or action 7 when ground bit 1
+ * is set, then hands over to spawn_child_pose. */
 void play_anim_by_flag2(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)

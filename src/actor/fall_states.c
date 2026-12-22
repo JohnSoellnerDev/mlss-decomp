@@ -63,10 +63,10 @@ void obj_drop_clamp_to_limit(struct Actor *obj)
 }
 
 /*
- * When the pose's event flag (8) is set: spawn object 0x4138 at (-37, -1, +38) pixels from the base,
- * put it at the head of this object's child list and hand it the owner, childValue, the state
- * parameters and spawn count (its target is the spawn point, in pixels). This object then plays
- * action 15 once and waits in obj_pose_active_idle_arrive.
+ * When the pose's animation has ended: spawn object 0x4138 at (-37, -1, +38) pixels from the base, put it at
+ * the head of this object's child list and hand it the owner, attack, the state parameters and spawn count
+ * (its target is the spawn point, in pixels). This object then plays action 15 once and waits in
+ * obj_pose_active_idle_arrive.
  */
 void move_states_obj_pose_active_spawn_child(struct Actor *obj)
 {
@@ -105,10 +105,9 @@ static inline void pose_set_mode_one(struct Actor *obj)
     obj->sprite->flags.bits.mode = 1;
 }
 
-/* Each frame: moves the object by its dx/dy offsets and height step. While its timer runs it counts
-   the timer down. When the timer runs out and spawnLeft is above 0, it spawns one child (0x417E) at
-   the target, gives it state obj_begin_fall_to_owner_alt and timer 2, then sets the state to
-   obj_timed_bounce_or_finish. */
+/* Each frame: moves the object by its dx/dy offsets and height step. While its timer runs it counts the timer
+ * down. When the timer runs out and vars[3] is above 0, it spawns one child (0x417E) at the target, gives it
+ * state obj_begin_fall_to_owner_alt and timer 2, then sets the state to obj_timed_bounce_or_finish. */
 void obj_timed_spawn_child(struct Actor *obj)
 {
     struct Actor *child;
@@ -198,11 +197,10 @@ void obj_timed_bounce_or_finish(struct Actor *obj)
     obj_release(obj);
 }
 
-/* One frame of the drop: slows the X/Y offsets to 253/256, adds dhStep to the height offset and
- * places obj at its base point plus the offsets. Once the height offset is no longer positive it
- * spawns a child (0x4138) beside the base point, facing like obj, that falls to obj's owner (with
- * obj's childValue, owner, params and spawn count), and obj plays action 0xF and settles in
- * obj_settle_step_land_slot69. */
+/* One frame of the drop: slows the X/Y offsets to 253/256, adds dhStep to the height offset and places obj at
+ * its base point plus the offsets. Once the height offset is no longer positive it spawns a child (0x4138)
+ * beside the base point, facing like obj, that falls to obj's owner (with obj's attack, owner, params and
+ * spawn count), and obj plays action 0xF and settles in obj_settle_step_land_slot69. */
 void obj_drop_land_spawn_child(struct Actor *obj)
 {
     struct Actor *child;
@@ -491,8 +489,7 @@ void obj_child_trail_update(struct Actor *obj)
     }
 }
 
-/* Counts the effect task's frame counter up; after 10 frames it releases the task's object (unk8) and
- * clears unk4. */
+/* Counts the effect task's frame counter up; after 10 frames it releases the task's object (obj) and ends. */
 void fx_task_tick_release(struct TaskNode *task)
 {
     if ((s16)++task->timer > 9)
@@ -564,8 +561,7 @@ static inline void obj_base_effect(struct Actor *obj)
 }
 
 /* Idle wait of an object that has just been sent to action 15 (see move_states_obj_pose_active_spawn_child):
- * once the pose's animation has finished (POSE_ANIM_DONE), plays standing action 0 and hands the object
- * to on_arrive. */
+ * once the pose's animation has finished, plays standing action 0 and hands the object to on_arrive. */
 void obj_pose_active_idle_arrive(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -751,10 +747,9 @@ void obj_action_9_pose_mode1_then_e180(struct Actor *obj)
     obj->state = obj_active_spawn_then_e278;
 }
 
-/* Landing step for an active part whose pose has flag 8 set: starts a jump (velocity table
- * args 0x1400, 0x4CC, 0xFD) with the object's dx/dy/dh, plays slot 0x69 and slot 0x117 with
- * value -1, switches the sprite to action 0xE in mode one, and hands over to
- * obj_drop_land_spawn_child. */
+/* Landing step for an active part whose animation has ended: starts a jump (velocity table args 0x1400,
+ * 0x4CC, 0xFD) with the object's dx/dy/dh, plays slot 0x69 and slot 0x117 with value -1, switches the sprite
+ * to action 0xE in mode one, and hands over to obj_drop_land_spawn_child. */
 void obj_active_part_action_e_then_d43c(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -768,8 +763,8 @@ void obj_active_part_action_e_then_d43c(struct Actor *obj)
     }
 }
 
-/* Once the pose has flag 8 set, plays action 0xE, sets the pose mode to 1, clears slot 0x117 and
- * leaves two children to spawn (spawnLeft), then hands over to move_states_obj_pose_active_spawn_child. */
+/* Once the animation has ended, plays action 0xE, sets the pose mode to 1, clears slot 0x117 and leaves two
+ * children to spawn (vars[3]), then hands over to move_states_obj_pose_active_spawn_child. */
 void obj_active_action_e_then_d090(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -782,9 +777,9 @@ void obj_active_action_e_then_d090(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has finished (pose flag 8): spawns the base effect (0xCAC) at the
- * object's base position, plays sound 0x9D, switches the sprite to action 0xA in pose mode one,
- * and hands over to obj_active_drop_to_ground_then_cf58. */
+/* Once the pose's animation has finished: spawns the base effect (0xCAC) at the object's base position, plays
+ * sound 0x9D, switches the sprite to action 0xA in pose mode one, and hands over to
+ * obj_active_drop_to_ground_then_cf58. */
 void obj_active_spawn_then_e1fc(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -797,7 +792,7 @@ void obj_active_spawn_then_e1fc(struct Actor *obj)
     }
 }
 
-/* Once the actor's pose has flag 8 set, runs the spawn step: the base effect, sprite action 0xA, slot 0x9D
+/* Once the actor's animation has ended, runs the spawn step: the base effect, sprite action 0xA, slot 0x9D
  * cleared, the pose switched to mode one, and then the state moves on to obj_active_action_b_then_e2b4. */
 void obj_active_spawn_then_e278(struct Actor *obj)
 {
@@ -811,9 +806,9 @@ void obj_active_spawn_then_e278(struct Actor *obj)
     }
 }
 
-/* Starts the actor's drop toward the ground (only when its pose has flag 8): the ground height
- * is the owner's target height, the drop is a jump with the table's gravity/velocity constants,
- * then the actor plays sprite action 0xB and waits in obj_drop_land_stop until it lands. */
+/* Starts the actor's drop toward the ground (only when its animation has ended): the ground height is the
+ * owner's target height, the drop is a jump with the table's gravity/velocity constants, then the actor plays
+ * sprite action 0xB and waits in obj_drop_land_stop until it lands. */
 void obj_active_drop_to_ground_then_cf58(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -826,8 +821,8 @@ void obj_active_drop_to_ground_then_cf58(struct Actor *obj)
     }
 }
 
-/* Once the actor's pose animation has finished (POSE_ANIM_DONE), plays sprite action 0xB, switches the
- * pose to mode one and moves on to obj_active_pair_action_c_then_e2f8. */
+/* Once the actor's pose animation has finished, plays sprite action 0xB, switches the pose to mode one and
+ * moves on to obj_active_pair_action_c_then_e2f8. */
 void obj_active_action_b_then_e2b4(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -852,8 +847,8 @@ void obj_active_pair_action_c_then_e2f8(struct Actor *obj)
     }
 }
 
-/* Once the pose is done (POSE_ANIM_DONE), sets sprite action 0 back to idle and calls on_arrive.
- * Ends the state set by obj_active_pair_action_c_then_e2f8. */
+/* Once the pose is done, sets sprite action 0 back to idle and calls on_arrive. Ends the state set by
+ * obj_active_pair_action_c_then_e2f8. */
 void obj_pose_active_idle_arrive_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

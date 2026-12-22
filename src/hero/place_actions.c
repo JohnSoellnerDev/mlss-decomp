@@ -261,9 +261,9 @@ void hero_b_settle_on_partner(struct Actor *body)
     }
 }
 
-/* Hero pair state: moves hero B and keeps hero A on B's position (A rides along). When B arrives
-   (flags bit 5), plays sound 0x55, starts action 5 for each active hero (A: 0x2031, B: 0x2060, both
-   with sprite mode 1) and goes on with hero_pair_link_fx. */
+/* Hero pair state: moves hero B and keeps hero A on B's position (A rides along). When B arrives, plays sound
+ * 0x55, starts action 5 for each active hero (A: 0x2031, B: 0x2060, both with sprite mode 1) and goes on with
+ * hero_pair_link_fx. */
 void hero_a_follow_b(struct Actor *body)
 {
     struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
@@ -859,9 +859,8 @@ void hero_b_advance_anim(struct Actor *body)
     }
 }
 
-/* Runs hero B's motion step. Once the motion is done (flag 0x20), a hero in
- * action mode 2 or 4 goes back to its standing sprite action, its mirror and
- * sprite mode are cleared, and the body moves on to hero_b_begin_step_16. */
+/* Runs hero B's motion step. Once the motion is done, a hero in action mode 2 or 4 goes back to its standing
+ * sprite action, its mirror and sprite mode are cleared, and the body moves on to hero_b_begin_step_16. */
 void hero_b_stop_anim(struct Actor *body)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
@@ -895,8 +894,8 @@ void hero_a_stop_anim_if_active(struct Actor *body)
     }
 }
 
-/* Stops hero B's animation when its sprite is flagged as finished (bit 3): plays action 0 with no
-   argument, clears the sprite's mirror and mode bits, and drops the body's state handler. */
+/* Stops hero B's animation when its sprite is flagged as finished: plays action 0 with no argument, clears
+ * the sprite's mirror and mode bits, and drops the body's state handler. */
 void hero_b_stop_anim_if_active(struct Actor *body)
 {
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;

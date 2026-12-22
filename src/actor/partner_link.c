@@ -72,8 +72,8 @@ void obj_spawn_part_child(struct Actor *obj)
     }
 }
 
-/* Waits for the current animation to end (the pose's flag 8). Then it plays sprite action 0 and clears the
- * object's state to 0 (no state). */
+/* Waits for the current animation to end. Then it plays sprite action 0 and clears the object's state to 0
+ * (no state). */
 void jump_obj_pose_active_clear_state(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -191,9 +191,9 @@ void obj_spawn_child_by_slot(struct Actor *obj)
     }
 }
 
-/* While the pose's flag 8 is set, moves the object 0x4000 to the right of its owner's part target,
- * at its base height, with speed 0x100, and sets the timer to 10 (action 3, slot 0x6C) before it
- * waits in obj_timer_place_sprite_then_wait. */
+/* While the pose's animation has ended, moves the object 0x4000 to the right of its owner's part target, at
+ * its base height, with speed 0x100, and sets the timer to 10 (action 3, slot 0x6C) before it waits in
+ * obj_timer_place_sprite_then_wait. */
 void obj_pose_active_move_high(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -275,9 +275,9 @@ void obj_timer_place_sprite_index(struct Actor *obj)
     }
 }
 
-/* Counts the object's timer down. When it runs out, the object switches to action 5, takes its part's
- * target position (height stays at baseH), starts a motion at speed 0x400 and waits 10 frames before
- * placing its sprite (obj_timer_place_sprite_index_zero). */
+/* Counts the object's timer down. When it runs out, the object switches to action 5, takes its part's target
+ * position (height stays at baseZ), starts a motion at speed 0x400 and waits 10 frames before placing its
+ * sprite (obj_timer_place_sprite_index_zero). */
 void obj_timer_move_part_target(struct Actor *obj)
 {
     if (--obj->timer <= 0)
@@ -295,9 +295,9 @@ void obj_timer_move_part_target(struct Actor *obj)
     }
 }
 
-/* Handler for a charging attacker (its handler60 while it dashes, see obj_timer_move_sprite). If
- * lookup_link_slot finds a link, returns it. Otherwise plays action 1, starts a 20-frame timer and
- * moves on to obj_timer_move_part_target, returning 0. */
+/* Handler for a charging attacker (its contact handler while it dashes, see obj_timer_move_sprite). If
+ * lookup_link_slot finds a link, returns it. Otherwise plays action 1, starts a 20-frame timer and moves on
+ * to obj_timer_move_part_target, returning 0. */
 s32 obj_lookup_part_b_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found = lookup_link_slot(obj, partner, kind);
@@ -345,8 +345,8 @@ void obj_timer_place_sprite_index_zero(struct Actor *obj)
     }
 }
 
-/* Contact handler (handler5C) of a part: returns the contact query_contact finds. When there is none, the
- * part releases itself and returns 0. */
+/* Contact handler of a part: returns the contact query_contact finds. When there is none, the part releases
+ * itself and returns 0. */
 s32 obj_query_part_finish(struct Actor *obj, struct Actor *other, s32 kind)
 {
     u32 result = query_contact(obj, other, kind);
@@ -551,8 +551,8 @@ void actor_action5_then_spawn_child(struct Actor *obj)
     obj->timer = 0;
 }
 
-/* Once the current animation has ended (POSE_FLAG_ANIM_END), plays the side action of the actor's turn.action base:
- * base + 1 when turn.side is 0, otherwise base + 4. Then the actor waits in actor_side_action_timer8_child. */
+/* Once the current animation has ended, plays the side action of the actor's turn.action base: base + 1 when
+ * turn.side is 0, otherwise base + 4. Then the actor waits in actor_side_action_timer8_child. */
 void actor_side_action_when_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -591,9 +591,9 @@ void actor_side_action_timer8_child(struct Actor *obj)
 }
 
 /*
- * When the pose's event flag (8) is set: play action 4, sound 0x86 and effect 0x1C07, then spawn
- * object 0x40D3 just above this one and send it (speed 0x400) to 128 pixels above the owner's
- * part target. The child shares this object's owner, tag and flag bits; this object then idles.
+ * When the pose's animation has ended: play action 4, sound 0x86 and effect 0x1C07, then spawn object 0x40D3
+ * just above this one and send it (speed 0x400) to 128 pixels above the owner's part target. The child shares
+ * this object's owner, tag and flag bits; this object then idles.
  */
 void actor_spawn_motion_child(struct Actor *obj)
 {
@@ -628,8 +628,8 @@ void actor_spawn_motion_child(struct Actor *obj)
     }
 }
 
-// Counts the object's timer down; once it's up (the signed 16-bit timer is <= 0), aims the object at
-// its owner's part's target, sets flags79 bit 5, starts motion speed 0x166 and moves on to
+// Counts the object's timer down; once it's up (the signed 16-bit timer is <= 0), aims the object at its
+// owner's part's target, makes the target absolute, starts motion speed 0x166 and moves on to
 // actor_release_when_free_b.
 void actor_retarget_to_owner_part(struct Actor *obj)
 {
@@ -966,8 +966,8 @@ void actor_effect_then_clear_index(struct Actor *obj)
     }
 }
 
-/* Once the pose has finished (flags bit 3), plays the finishing action on the actor and its child
-   (0xA, or 0x12 when turn.side is set), starts an 8-frame timer and moves to actor_finish_child_effect_b. */
+/* Once the pose has finished, plays the finishing action on the actor and its child (0xA, or 0x12 when
+ * turn.side is set), starts an 8-frame timer and moves to actor_finish_child_effect_b. */
 void actor_action_a_or_12_child(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1136,7 +1136,7 @@ u32 actor_set_home_side0(struct Actor *obj)
     return 1;
 }
 
-/* Switches the actor to the action2-then-action3 state; returns 1 to report the change. */
+/* Switches the actor to the state that plays action 2, then action 3; returns 1 to report the change. */
 u32 actor_start_action2_then_action3(struct Actor *obj)
 {
     obj->state = actor_action2_then_action3;

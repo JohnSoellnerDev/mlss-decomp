@@ -221,8 +221,8 @@ void obj_anim_11_or_12(struct Actor *obj)
     obj->state = obj_anim_10_or_11_if_active;
 }
 
-/* Once the record's animation has played out (flag 0x08), hands the object back to its default action
- * and clears its state. */
+/* Once the record's animation has played out, hands the object back to its default action and clears its
+ * state. */
 void obj_stop_anim_if_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -288,8 +288,8 @@ void obj_anim_10_or_11_if_active(struct Actor *obj)
     }
 }
 
-/* Once the record's active flag (bit 3) is set, plays action 4 when the owner's part kind is -1, else
-   action 7, marks the record's mode as 1, moves on to obj_spawn_part_chain and stops song 0x89. */
+/* Once the object's animation has ended, plays action 4 when the owner's part kind is -1, else action 7,
+ * marks the record's mode as 1, moves on to obj_spawn_part_chain and stops song 0x89. */
 void obj_anim_4_or_7_if_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -714,11 +714,10 @@ s32 obj_lookup_slot_or_place(struct Actor *part, struct Actor *hitter, s32 kind)
     return result;
 }
 
-/* Once obj's animation has finished , starts its action 0xC and throws a
-   linked pair (obj_spawn_two_linked) at each of the two heroes (gWorld->fig) that is still
-   in the battle: with both active, one pair goes at the first (offset -8,-2, motion b) and one at the
-   second (8,2, motion a); with only one active, one pair goes at it. Then resets the timer, moves
-   on to obj_anim_d_if_timer and plays sound 0x10E (set_slot_value). */
+/* Once obj's animation has finished, starts its action 0xC and throws a linked pair (obj_spawn_two_linked) at
+ * each of the two heroes (gWorld->fig) that is still in the battle: with both active, one pair goes at the
+ * first (offset -8,-2, motion b) and one at the second (8,2, motion a); with only one active, one pair goes
+ * at it. Then resets the timer, moves on to obj_anim_d_if_timer and plays sound 0x10E (set_slot_value). */
 void obj_anim_c_link_pair(struct Actor *obj)
 {
     struct ActorPart *first;
@@ -1005,9 +1004,9 @@ void obj_anim_d_if_timer(struct Actor *obj)
     }
 }
 
-/* Counts the scene object's phase down each frame. Phase 0 spawns effect 0x264C at the object's position (in 0x100 units,
-   one unit less in y and z) and restarts the count at 4. Once the object's motion is done (flags bit 5), it is
-   released and its state cleared. */
+/* Counts the scene object's phase down each frame. Phase 0 spawns effect 0x264C at the object's position (in
+ * 0x100 units, one unit less in y and z) and restarts the count at 4. Once the object's motion is done, it is
+ * released and its state cleared. */
 void obj_phase_countdown(struct Actor *obj)
 {
     if (obj->work.scene.phase == 0)
@@ -1166,8 +1165,8 @@ void obj_timer_anim5(struct Actor *obj)
     }
 }
 
-/* Once the sprite's flag 8 is set (its animation has finished), counts the timer up, stops the
- * sprite's action (-1) and moves the object to obj_place_scene_hold. */
+/* Once the sprite's animation has ended, counts the timer up, stops the sprite's action (-1) and moves the
+ * object to obj_place_scene_hold. */
 void obj_anim_stop_timer_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1407,10 +1406,9 @@ void obj_release_when_idle_b(struct Actor *obj)
     }
 }
 
-/* Once the part's sprite has its flag 8 set (its animation has reached the end), the part plays
- * action 4 and spawns effect 0x2700 at its own tile position (positions are 8.8 fixed point, so
- * they divide by 0x100). Then it starts counting down in obj_countdown_then_place and sets slot
- * 0x116 to -1. */
+/* Once the part's animation has ended, the part plays action 4 and spawns effect 0x2700 at its own tile
+ * position (positions are 8.8 fixed point, so they divide by 0x100). Then it starts counting down in
+ * obj_countdown_then_place and sets slot 0x116 to -1. */
 void obj_place_part_timer(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

@@ -328,10 +328,10 @@ void hero_a_prepare_step_b(struct Actor *body)
 }
 
 /*
- * Hero pair state: steps hero A's motion and, once it has finished (flag 0x20), for hero A and
- * then hero B (each only in mode 2 or 4), sends the hero to its data's target position (8.8 fixed
- * point, speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it
- * along its span, clears its sprite mode and hands it to enter_finish_rebuild.
+ * Hero pair state: steps hero A's motion and, once it has finished, for hero A and then hero B (each only in
+ * mode 2 or 4), sends the hero to its data's target position (8.8 fixed point, speed 0x400), sets the
+ * standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it along its span,
+ * clears its sprite mode and hands it to enter_finish_rebuild.
  */
 void hero_a_advance_place_pair_5d20(struct Actor *body)
 {
@@ -398,8 +398,8 @@ void hero_a_drop_node_5f18(struct Actor *body)
     body->state = hero_a_link_partner_62f8;
 }
 
-/* Once hero A's sprite animation has finished (sprite flag 8), restarts hero A's 18-frame progress timer and
- * clears its active flag, if hero A is on the field, then hands over to hero_a_ready_step_6044. */
+/* Once hero A's sprite animation has finished, restarts hero A's 18-frame progress timer and clears its
+ * active flag, if hero A is on the field, then hands over to hero_a_ready_step_6044. */
 void hero_a_sprite_step_18_5fcc(struct Actor *body)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
@@ -783,9 +783,9 @@ void hero_b_drop_node_6c40(struct Actor *body)
 }
 
 /*
- * State step for hero B, once its sprite's flag 8 is set: if the hero is on the field (mode bits 1-2
- * are 2 or 4), resets its step rate to 0x4000 / 15 and its progress to 0, and clears its active flag.
- * Then goes on to hero_b_ready_step_6d78.
+ * State step for hero B, once its animation has ended: if the hero is on the field (mode bits 1-2 are 2 or
+ * 4), resets its step rate to 0x4000 / 15 and its progress to 0, and clears its active flag. Then goes on to
+ * hero_b_ready_step_6d78.
  */
 void hero_b_sprite_step_15_6d00(struct Actor *body)
 {
@@ -945,10 +945,10 @@ void hero_b_ready_step_7160(struct Actor *body)
 }
 
 /*
- * Hero pair state: steps hero B's motion and, once it has finished (flag 0x20), for hero A and
- * then hero B (each only in mode 2 or 4), sends the hero to its data's target position (8.8 fixed
- * point, speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it
- * along its span, clears its sprite mode and hands it to enter_finish_rebuild.
+ * Hero pair state: steps hero B's motion and, once it has finished, for hero A and then hero B (each only in
+ * mode 2 or 4), sends the hero to its data's target position (8.8 fixed point, speed 0x400), sets the
+ * standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it along its span,
+ * clears its sprite mode and hands it to enter_finish_rebuild.
  */
 void hero_pair_place_finish_on_b_active(struct Actor *body)
 {

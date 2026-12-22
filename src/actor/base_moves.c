@@ -32,10 +32,9 @@ struct ParamEntry
 };
 extern struct ParamEntry gParamTable[];
 
-// Once the current pose is done (pose flag 8): plays sound 0xD9 and sends obj (speed 0x380, flags
-// bit 5) to the point two thirds of the way from its owner's part target to the stored params point,
-// 0x30 pixels above that point's height, with action 4, spawns effect 0x1071 at its base and moves
-// on to obj_begin_hover_at_base.
+// Once the current pose is done: plays sound 0xD9 and sends obj (speed 0x380) to the point two thirds of the
+// way from its owner's part target to the stored params point, 0x30 pixels above that point's height, with
+// action 4, spawns effect 0x1071 at its base and moves on to obj_begin_hover_at_base.
 void obj_pose_active_aim_at_owner_part(struct Actor *obj)
 {
     struct Actor *owner;
@@ -189,7 +188,7 @@ void obj_begin_move_to_params(struct Actor *obj)
 }
 
 /* Unlinks obj from its partner, makes it the first object of its group (index 0), and moves it on to
-   obj_begin_move_to_params. Used as the handler58 callback. */
+ * obj_begin_move_to_params. Used as a contact handler. */
 s32 obj_unlink_reset(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, kind);
@@ -225,9 +224,9 @@ void obj_count_timer_then_move(struct Actor *obj)
     }
 }
 
-/* For object 0 only: moves it to 0x30 pixels above its base point (8.8 fixed point), sets the
-   flag 0x20 and a slow speed (0x280), starts the motion and plays action 5. The state then goes
-   on to obj_action3_begin. */
+/* For object 0 only: moves it to 0x30 pixels above its base point (8.8 fixed point), makes the target
+ * absolute and a slow speed (0x280), starts the motion and plays action 5. The state then goes on to
+ * obj_action3_begin. */
 void obj_begin_hover_at_base(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
@@ -255,7 +254,7 @@ s32 obj_store_base_as_params(struct Actor *obj)
     return 1;
 }
 
-/* While the object's pose has flag 8 set, plays sprite action 0 and moves it to wait_for_index. */
+/* While the object's animation has ended, plays sprite action 0 and moves it to wait_for_index. */
 void obj_action0_to_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -288,8 +287,8 @@ void base_moves_obj_wait_ready_action2(struct Actor *obj)
     }
 }
 
-/* Waits until the object's pose has its flag 8 set; then plays action 3, sets the pose's mode to 0x10
- * and moves the object to obj_pose_active_aim_at_owner_part. */
+/* Waits until the object's animation has ended; then plays action 3, sets the pose's mode to 0x10 and moves
+ * the object to obj_pose_active_aim_at_owner_part. */
 void obj_action3_wait_pose(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -485,8 +484,8 @@ void obj_timer_down_action5(struct Actor *obj)
     }
 }
 
-/* Once the actor's pose has flag 8 set, it sets slots 0 and 0x88 to -1 and starts sprite action 3
-   or 7 (by bit 0 of aim.hero) for 4 frames, then waits in obj_timer_action4_or_8. */
+/* Once the actor's animation has ended, it sets slots 0 and 0x88 to -1 and starts sprite action 3 or 7 (by
+ * bit 0 of aim.hero) for 4 frames, then waits in obj_timer_action4_or_8. */
 void obj_slot_notify_action(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -515,12 +514,12 @@ void obj_slot_notify_action(struct Actor *obj)
     }
 }
 
-/* State: once the throw animation is done (pose flag 8), plays the throw effect, starts the
-   follow-up action (5, or 9 when aim.hero is set) and spawns a projectile (kind 0x40CB, or 0x40CE
-   when aim.variant is set) beside the actor. The projectile flies left in a straight line from where
-   it starts towards a target picked by aim.hero: 0/1 the owner's part's target, 2/3/other the
-   screen points (0x30, 0x30)/(0x30, 0x68)/(0x30, 0x98) (obj_update_scroll_left). The actor then
-   waits for its animation to end (obj_action0_to_idle_b); a sound marks the throw. */
+/* State: once the throw animation is done, plays the throw effect, starts the follow-up action (5, or 9 when
+ * aim.hero is set) and spawns a projectile (kind 0x40CB, or 0x40CE when aim.variant is set) beside the actor.
+ * The projectile flies left in a straight line from where it starts towards a target picked by aim.hero: 0/1
+ * the owner's part's target, 2/3/other the screen points (0x30, 0x30)/(0x30, 0x68)/(0x30, 0x98)
+ * (obj_update_scroll_left). The actor then waits for its animation to end (obj_action0_to_idle_b); a sound
+ * marks the throw. */
 void obj_spawn_child_sprite(struct Actor *obj)
 {
     struct Actor *shot;
@@ -595,10 +594,10 @@ void obj_spawn_child_sprite(struct Actor *obj)
     }
 }
 
-// Once the object's animation ends (pose flag 8): plays action 0xB and effect 0xC8E and
-// throws a child object 0x40CC from 0x18 units above itself to the point (vars[0], vars[1]).
-// The child flies along a parabola (obj_update_jump_arc): the flight lasts one frame per 0x80
-// units of distance (0x100 when it is 0x3000 or more), and the arc peaks 0x1E (0x50) units high.
+// Once the object's animation ends: plays action 0xB and effect 0xC8E and throws a child object 0x40CC from
+// 0x18 units above itself to the point (vars[0], vars[1]). The child flies along a parabola
+// (obj_update_jump_arc): the flight lasts one frame per 0x80 units of distance (0x100 when it is 0x3000 or
+// more), and the arc peaks 0x1E (0x50) units high.
 void obj_spawn_child_glide(struct Actor *obj)
 {
     struct Actor *child;
@@ -685,7 +684,7 @@ void obj_spawn_child_when_none(struct Actor *obj)
         set_slot_value(0xAE, -1);
         effect_spawn_at(0xC95, obj->work.place.x, obj->work.place.y + 2, obj->baseZ / 256, obj);
         spawned = obj_spawn(obj->part, 0x4011, obj->work.place.x, obj->work.place.y, obj->baseZ,
-                            obj->sprite->oam.bits.flipX /* unk11 bit 6: mirrored */, 1);
+                            obj->sprite->oam.bits.flipX /* mirrored */, 1);
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
         spawned->showFlags.bits.shadow = 1;
@@ -698,11 +697,10 @@ void obj_spawn_child_when_none(struct Actor *obj)
     }
 }
 
-/* One frame of the flight set up by obj_spawn_child_glide: x and y go linearly from the start
- * (dx, dy) by the distance (arc.dx, arc.dy) over arc.frames frames, the height follows the parabola
- * peak (targetH) + curve (arc.curve, negative) * (frame + 6 - arc.frames / 2)^2 above dh, and the pose's
- * unkC turns by 0x800. Once the height drops below 4 units, the timer is set to -1 and the object
- * is released. */
+/* One frame of the flight set up by obj_spawn_child_glide: x and y go linearly from the start (dx, dy) by the
+ * distance (arc.dx, arc.dy) over arc.frames frames, the height follows the parabola peak (targetH) + curve
+ * (arc.curve, negative) * (frame + 6 - arc.frames / 2)^2 above dh, and the pose's rotation turns by 0x800.
+ * Once the height drops below 4 units, the timer is set to -1 and the object is released. */
 void obj_update_jump_arc(struct Actor *obj)
 {
     s32 fromPeak;
@@ -724,8 +722,8 @@ void obj_update_jump_arc(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has played out (pose flag 8), plays action 0 and goes on to
- * obj_spawn_child_when_none, which spawns the child once the thrown object is gone. */
+/* Once the pose's animation has played out, plays action 0 and goes on to obj_spawn_child_when_none, which
+ * spawns the child once the thrown object is gone. */
 void obj_action0_then_spawn(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -753,7 +751,7 @@ void obj_update_scroll_left(struct Actor *obj)
     }
 }
 
-/* While the object's pose has flag 8 set, plays sprite action 0 and moves it to wait_for_index. Same as
+/* While the object's animation has ended, plays sprite action 0 and moves it to wait_for_index. Same as
  * obj_action0_to_idle. */
 void obj_action0_to_idle_b(struct Actor *obj)
 {
@@ -764,7 +762,7 @@ void obj_action0_to_idle_b(struct Actor *obj)
     }
 }
 
-/* Once the pose flag 8 is set, counts obj->timer down. When it runs out, the object plays action 4
+/* Once the pose's animation has ended, counts obj->timer down. When it runs out, the object plays action 4
  * (variant aim.hero == 0) or action 8 (variant 1) and goes on to obj_spawn_child_sprite. */
 void obj_timer_action4_or_8(struct Actor *obj)
 {
@@ -911,11 +909,10 @@ void obj_wait_ready_action_flag(struct Actor *obj)
     }
 }
 
-/* Once the current animation has finished (pose flag 8): joins the contact list, with
- * obj_release_link_idle (handler58) and obj_try_link_slot (handler60) as its callbacks, starts
- * moving to the owner's target point (its own height kept) at speed 0x199, plays action 9,
- * spawns effect 0xED2 at its base and starts sound 0x81. obj_wait_timer_sprite_notify then
- * repeats the effect until the move ends. */
+/* Once the current animation has finished: joins the contact list, with obj_release_link_idle and
+ * obj_try_link_slot as its callbacks, starts moving to the owner's target point (its own height kept) at
+ * speed 0x199, plays action 9, spawns effect 0xED2 at its base and starts sound 0x81.
+ * obj_wait_timer_sprite_notify then repeats the effect until the move ends. */
 void obj_begin_linked_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1020,8 +1017,8 @@ void obj_wait_ready_action2_next(struct Actor *obj)
     }
 }
 
-/* Places the sprite once the object's pose is ready (flag 8): spawns the placement effect at its base,
- * plays sprite action 3, hands the object to obj_begin_move_fixed_x, and clears slot 0x127. */
+/* Places the sprite once the object's animation has ended: spawns the placement effect at its base, plays
+ * sprite action 3, hands the object to obj_begin_move_fixed_x, and clears slot 0x127. */
 void obj_action3_place_sprite(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1033,9 +1030,9 @@ void obj_action3_place_sprite(struct Actor *obj)
     }
 }
 
-/* Starts a move to a fixed X target when the object's pose has flag 8:
- * sets the target (X 0x6800, Y from place.y, height from baseH), starts the
- * motion and sprite action 4, and hands the object to obj_notify_action5_or_7. */
+/* Starts a move to a fixed X target when the object's animation has ended: sets the target (X 0x6800, Y from
+ * place.y, height from baseZ), starts the motion and sprite action 4, and hands the object to
+ * obj_notify_action5_or_7. */
 void obj_begin_move_fixed_x(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1073,8 +1070,8 @@ void obj_notify_action5_or_7(struct Actor *obj)
     }
 }
 
-/* While the pose has flag 8, counts the object's timer down. When it runs below zero, plays action 6
- * (or action 8 when aim.hero is set) and moves the object on to obj_begin_linked_wait. */
+/* While the pose's animation has ended, counts the object's timer down. When it runs below zero, plays action
+ * 6 (or action 8 when aim.hero is set) and moves the object on to obj_begin_linked_wait. */
 void obj_timer_action6_or_8(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

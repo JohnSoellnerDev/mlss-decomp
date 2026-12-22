@@ -26,10 +26,10 @@
 extern u16 gChainNodeProgressA[];
 extern u16 gChainNodeProgressB[];
 
-/* State: once the current animation is over (pose flag 8), plays action 3, spawns effect 0x2266 at the
-   obj's base and a 0x4144 child 0x20 above it, facing the same way. The child keeps the obj's flags,
-   owner and group, moves (speed 0x400) to the obj's position raised by 0x80 pixels and then settles on
-   its owner's data (settle_to_owner_data). Plays sound 0x10B; the obj goes on to pose_action0_then_idle. */
+/* State: once the current animation is over, plays action 3, spawns effect 0x2266 at the obj's base and a
+ * 0x4144 child 0x20 above it, facing the same way. The child keeps the obj's flags, owner and group, moves
+ * (speed 0x400) to the obj's position raised by 0x80 pixels and then settles on its owner's data
+ * (settle_to_owner_data). Plays sound 0x10B; the obj goes on to pose_action0_then_idle. */
 void spawn_child_at_base(struct Actor *obj)
 {
     struct Actor *child;
@@ -38,7 +38,7 @@ void spawn_child_at_base(struct Actor *obj)
     {
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x2266, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        /* the last argument but one: the pose's mirror bit (bit 6 of unk11) */
+        /* the last argument but one: the pose's mirror bit (bit 6 of oam) */
         child = obj_spawn(obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
@@ -158,9 +158,9 @@ void slide_step(struct Actor *obj)
     }
 }
 
-/* Counts the actor's timer down while its pose is ready (pose flag 8). When it runs out, the actor
-   goes to action 4, sets its target to its own position lifted 0x80 px, starts the settle motion
-   (flags79 bit 5, speed 0x400) and waits for its index to reach zero (notify_when_index_zero). */
+/* Counts the actor's timer down while its pose's animation has ended. When it runs out, the actor goes to
+ * action 4, sets its target to its own position lifted 0x80 px, starts the settle motion (flags79 bit 5,
+ * speed 0x400) and waits for its index to reach zero (notify_when_index_zero). */
 void wait_timer_then_settle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -181,11 +181,11 @@ void wait_timer_then_settle(struct Actor *obj)
     }
 }
 
-/* Plays action 5 and sets up a dive from the obj's base (dx, dy, dh) down to its owner's part target:
-   one step per 3 pixels of ground distance, with a height arc factor that brings the height from dh to 0
-   over those steps (at least 2). Keeps vars[0] in targetH until the dive ends, clears skipHurt and hitOnce,
-   puts the obj back on the default list (handler60 = lookup_then_slide) and goes on to
-   slide_step_with_pose, with targetX as its 5-frame trail-effect countdown. */
+/* Plays action 5 and sets up a dive from the obj's base (dx, dy, dh) down to its owner's part target: one
+ * step per 3 pixels of ground distance, with a height arc factor that brings the height from dh to 0 over
+ * those steps (at least 2). Keeps vars[0] in targetH until the dive ends, clears skipHurt and hitOnce, puts
+ * the obj back on the default list (handlers = lookup_then_slide) and goes on to slide_step_with_pose, with
+ * targetX as its 5-frame trail-effect countdown. */
 void start_slide_to_owner(struct Actor *obj)
 {
     struct ActorPart *part;
@@ -312,9 +312,9 @@ void hover_bob_step(struct Actor *obj)
     }
 }
 
-/* State: spins the pose (angle pose->unkC += 0x800 a frame) until index drops to 0, then plays
-   action 1 at a half turn (0x8000), moves (speed 0x500) to 0x20 px above its part's target, plays
-   sound 0x8B and goes on to link_owner_then_wait. */
+/* State: spins the pose (its rotation grows by 0x800 a frame) until index drops to 0, then plays action 1 at
+ * a half turn (0x8000), moves (speed 0x500) to 0x20 px above its part's target, plays sound 0x8B and goes on
+ * to link_owner_then_wait. */
 void settle_to_data_target(struct Actor *obj)
 {
     obj->timer += 0x800;
@@ -748,10 +748,9 @@ void rotate_duo_step(struct Actor *obj)
 }
 
 /*
- * State: once the pose has finished (flag 8), switch to action 5, spawn
- * effect 0x22E8 at the part's target and build a linked chain of obj->scale
- * orbiting children (type 0x414E) 10 pixels above the base, each one's
- * phase spread evenly around the circle; then count 0x30 frames.
+ * State: once the pose has finished, switch to action 5, spawn effect 0x22E8 at the part's target and build a
+ * linked chain of obj->scale orbiting children (type 0x414E) 10 pixels above the base, each one's phase
+ * spread evenly around the circle; then count 0x30 frames.
  */
 void spawn_child_chain(struct Actor *obj)
 {
@@ -837,10 +836,10 @@ void wait_scene_objects_then_timer(struct Actor *obj)
 }
 
 /*
- * State of an orbiting chain link (spawn_child_chain): circles its centre (targetX/targetY) on a
- * flattened ellipse, part->radiusB0 wide and a third of that high. vars[2] is the angle in 1/256
- * steps of a 256-step turn; it goes on by one step a frame while part->countA8 is set, else by
- * 0xE0. Once the pose has finished (flag 8) it takes action 1 and orbit_step_action2 takes over.
+ * State of an orbiting chain link (spawn_child_chain): circles its centre (targetX/targetY) on a flattened
+ * ellipse, part->body.work.vars[3] wide and a third of that high. vars[2] is the angle in 1/256 steps of a
+ * 256-step turn; it goes on by one step a frame while part->body.work.vars[1] is set, else by 0xE0. Once the
+ * pose has finished it takes action 1 and orbit_step_action2 takes over.
  */
 void orbit_step_action1(struct Actor *obj)
 {
@@ -875,10 +874,10 @@ void orbit_step_action1(struct Actor *obj)
 }
 
 /*
- * State of an orbiting chain link after orbit_step_action1: keeps circling its centre
- * (targetX/targetY) on the same flattened ellipse, part->radiusB0 wide and a third of that high,
- * the angle (vars[2]) going on by 0x100 a frame while part->countA8 is set, else by 0xE0. Once
- * the part's radius is down to 0 it takes action 2 and orbit_step_finish takes over.
+ * State of an orbiting chain link after orbit_step_action1: keeps circling its centre (targetX/targetY) on
+ * the same flattened ellipse, part->body.work.vars[3] wide and a third of that high, the angle (vars[2])
+ * going on by 0x100 a frame while part->body.work.vars[1] is set, else by 0xE0. Once the part's radius is
+ * down to 0 it takes action 2 and orbit_step_finish takes over.
  */
 void orbit_step_action2(struct Actor *obj)
 {
@@ -914,9 +913,8 @@ void orbit_step_action2(struct Actor *obj)
 
 /*
  * Last state of an orbiting chain link (after orbit_step_action2, action 2): circles its centre
- * (targetX/targetY) on a fixed ellipse 0x90 wide and 0x30 high, the angle (vars[2]) going on by
- * 0x100 a frame while part->countA8 is set, else by 0xE0. Once the pose has finished (flag 8) the
- * link is released.
+ * (targetX/targetY) on a fixed ellipse 0x90 wide and 0x30 high, the angle (vars[2]) going on by 0x100 a frame
+ * while part->body.work.vars[1] is set, else by 0xE0. Once the pose has finished the link is released.
  */
 void orbit_step_finish(struct Actor *obj)
 {
@@ -1141,8 +1139,8 @@ void settle_to_owner_data(struct Actor *obj)
     }
 }
 
-/* Once the current pose's animation has finished (flags bit 3), resets the sprite to action 0 and
- * puts the object back in state 0 (idle). */
+/* Once the current pose's animation has finished, resets the sprite to action 0 and puts the object back in
+ * state 0 (idle). */
 void pose_action0_then_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1302,8 +1300,7 @@ void action2_then_spawn_child(struct Actor *obj)
     obj->state = spawn_child_at_base;
 }
 
-/* Once the object's pose has its active flag (bit 8) set, puts the object back to idle: action 0, then
- * state 0. */
+/* Once the object's pose has its active flag set, puts the object back to idle: action 0, then state 0. */
 void stop_when_pose_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

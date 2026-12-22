@@ -179,10 +179,10 @@ void spawn_phase_child(struct Actor *obj)
     }
 }
 
-/* Actor state: in mode 0 (timer == 0) the sprite spins; every 10 frames a trail effect is spawned at the
-   base position. Once index reaches 0, mode 0 goes on to slide off screen; any other mode starts a move
-   to 0x20 px right of the owner's target, level with the second actor (gWorld->cand74), and then waits
-   in place_then_wait_slide_a. */
+/* Actor state: in mode 0 (timer == 0) the sprite spins; every 10 frames a trail effect is spawned at the base
+ * position. Once index reaches 0, mode 0 goes on to slide off screen; any other mode starts a move to 0x20 px
+ * right of the owner's target, level with the second actor (gWorld->slots), and then waits in
+ * place_then_wait_slide_a. */
 void approach_then_place_a(struct Actor *obj)
 {
     struct ActorPart *other;
@@ -254,10 +254,10 @@ void slide_fire_then_finish(struct Actor *obj)
     }
 }
 
-/* Actor state: in mode 0 (timer == 0) the sprite spins; every 10 frames a trail effect is spawned at the
-   base position. Once index reaches 0, mode 0 goes on to slide off screen; any other mode starts a move
-   to 0x20 px right of the owner's target, level with the first actor (gWorld->cand70), and then waits
-   in place_then_wait_slide_b. */
+/* Actor state: in mode 0 (timer == 0) the sprite spins; every 10 frames a trail effect is spawned at the base
+ * position. Once index reaches 0, mode 0 goes on to slide off screen; any other mode starts a move to 0x20 px
+ * right of the owner's target, level with the first actor (gWorld->slots), and then waits in
+ * place_then_wait_slide_b. */
 void approach_then_place_b(struct Actor *obj)
 {
     struct ActorPart *other;
@@ -419,11 +419,10 @@ void place_steps_spawn_random_child(struct Actor *obj)
 }
 
 /*
- * State of a child spawned by place_steps_spawn_random_child: it hops along a
- * straight line (slope targetY / targetX) from its spawn X to the end point
- * (phase, linkB0), bouncing with vertical speed targetH under gravity. Kind 2
- * spins while it hops and bounces off a raised floor (height 8). Past the end
- * point it heads for its part's target and moves on to shrink_then_finish.
+ * State of a child spawned by place_steps_spawn_random_child: it hops along a straight line (slope targetY /
+ * targetX) from its spawn X to the end point (phase, dy), bouncing with vertical speed targetH under gravity.
+ * Kind 2 spins while it hops and bounces off a raised floor (height 8). Past the end point it heads for its
+ * part's target and moves on to shrink_then_finish.
  */
 void slide_step_to_target(struct Actor *obj)
 {
@@ -462,11 +461,10 @@ void slide_step_to_target(struct Actor *obj)
     }
 }
 
-/* The thrower's loop: while neither bro (gWorld->cand70/cand74) is busy (index 0), throws a random
- * item every 60 frames (targetH counts down to place_steps_spawn_random_child). Every 16 frames
- * (wait) it spawns effect 0x23D5 at its base. Each time its animation ends, targetX counts down the
- * loops left; when none are left, song 0x157 stops and it waits in child_gone_place_notify for
- * the last item to be gone. */
+/* The thrower's loop: while neither bro (gWorld->slots/slots) is busy (index 0), throws a random item every
+ * 60 frames (targetH counts down to place_steps_spawn_random_child). Every 16 frames (wait) it spawns effect
+ * 0x23D5 at its base. Each time its animation ends, targetX counts down the loops left; when none are left,
+ * song 0x157 stops and it waits in child_gone_place_notify for the last item to be gone. */
 void periodic_spawn_step(struct Actor *obj)
 {
     struct ActorPart *bro1;
@@ -497,9 +495,9 @@ void periodic_spawn_step(struct Actor *obj)
     }
 }
 
-/* For an actor whose pose has flag 8 set: adds 10 HP to its part's HP (capped at max), shows the gain as a
-   popup at the actor's position, stores the new HP, plays idle action 0 and moves on to phase_wait_idle with
-   phase 0x20. menu_cursor_pos does the capped add. */
+/* For an actor whose animation has ended: adds 10 HP to its part's HP (capped at max), shows the gain as a
+ * popup at the actor's position, stores the new HP, plays idle action 0 and moves on to phase_wait_idle with
+ * phase 0x20. menu_cursor_pos does the capped add. */
 void menu_cursor_place_step(struct Actor *obj)
 {
     s32 newHp;
@@ -547,8 +545,8 @@ s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner, s32 kind)
     }
 }
 
-/* For an actor whose pose has flag 8 set: plays action 3 and starts a move to its owner part's target
- * (28 px along x from it), then waits 8 frames before timer_place_then_fire takes over. */
+/* For an actor whose animation has ended: plays action 3 and starts a move to its owner part's target (28 px
+ * along x from it), then waits 8 frames before timer_place_then_fire takes over. */
 void start_move_then_wait_slot(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -712,12 +710,11 @@ void loop_targets_then_move(struct Actor *obj)
     }
 }
 
-/* State: once obj's animation ends (pose flag 8), lifts it 12 px (posH += 0xC00), starts action 0xB
- * and sound 0x8C (stopped again in drift_then_wait_index), and starts a move at speed 0x380 to its
- * owner's part target, 12 px up (flags79 bit 5 set). Then pushes obj on the object list with the
- * handlers unlink_then_move_end / lookup_part_then_wait, clears timer (the pose value
- * drift_then_wait_index raises), waits 10 frames before its first trail effect and goes on to
- * drift_then_wait_index. */
+/* State: once obj's animation ends, lifts it 12 px (posH += 0xC00), starts action 0xB and sound 0x8C (stopped
+ * again in drift_then_wait_index), and starts a move at speed 0x380 to its owner's part target, 12 px up.
+ * Then pushes obj on the object list with the handlers unlink_then_move_end / lookup_part_then_wait, clears
+ * timer (the pose value drift_then_wait_index raises), waits 10 frames before its first trail effect and goes
+ * on to drift_then_wait_index. */
 void place_then_start_move(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -741,7 +738,7 @@ void place_then_start_move(struct Actor *obj)
     }
 }
 
-/* Each frame raises obj's timer by 0x1000 and stores it in the pose's unkC. Every 10 frames of obj->wait
+/* Each frame raises obj's timer by 0x1000 and stores it in the pose's rotation. Every 10 frames of obj->wait
  * it spawns trail effect 0x2490 at the object's base point, 12 px up. The object at index 0 stops sound 0x8C,
  * waits 16 frames and goes on to move_speed280_then_wait. */
 void drift_then_wait_index(struct Actor *obj)
@@ -761,9 +758,9 @@ void drift_then_wait_index(struct Actor *obj)
     }
 }
 
-/* State: counts obj->wait down; when it reaches zero, moves obj to its part's target, lifted 12 px
- * (targetH += 0xC00), sets flags79 bit 5 and starts the motion at speed 0x280. Then waits 10 frames
- * and goes on to drift_back_then_index. */
+/* State: counts obj->wait down; when it reaches zero, moves obj to its part's target, lifted 12 px (targetH
+ * += 0xC00), makes the target absolute and starts the motion at speed 0x280. Then waits 10 frames and goes on
+ * to drift_back_then_index. */
 void move_speed280_then_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
@@ -780,10 +777,9 @@ void move_speed280_then_wait(struct Actor *obj)
     }
 }
 
-/* Each frame, drifts obj's timer back by 0x1000 and copies it into the pose's unkC. Every 10 frames
-   (wait counts down) it spawns effect 0x2499 at the base, 12 pixels lower. Once obj->index runs out,
-   it lands: height and pose offset go to 0, the sprite plays action 0xC, and it moves on to
-   stop_when_pose_active_b. */
+/* Each frame, drifts obj's timer back by 0x1000 and copies it into the pose's rotation. Every 10 frames (wait
+ * counts down) it spawns effect 0x2499 at the base, 12 pixels lower. Once obj->index runs out, it lands:
+ * height and pose offset go to 0, the sprite plays action 0xC, and it moves on to stop_when_pose_active_b. */
 void drift_back_then_index(struct Actor *obj)
 {
     obj->work.vars[0] += -0x1000;
@@ -802,8 +798,8 @@ void drift_back_then_index(struct Actor *obj)
     }
 }
 
-// Counts obj->wait down. When it runs out, plays action 0xD, moves the object to its part's
-// target at motion speed 0x300 (flags bit 5 set) and switches to keep_index_then_wait.
+// Counts obj->wait down. When it runs out, plays action 0xD, moves the object to its part's target at motion
+// speed 0x300 and switches to keep_index_then_wait.
 void action_move_speed300_then_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
@@ -908,8 +904,8 @@ void stop_when_pose_active_c(struct Actor *obj)
     }
 }
 
-/* Once the pose is ready (flag 8): plays sprite action 7, clears slot 0x12B, spawns the placement
- * effect at the object's base, and moves on to pose_start_move_then_wait. */
+/* Once the pose's animation has ended: plays sprite action 7, clears slot 0x12B, spawns the placement effect
+ * at the object's base, and moves on to pose_start_move_then_wait. */
 void pose_action7_place_then_move(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1036,8 +1032,8 @@ s32 lookup_slot_place_finish(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Once the pose's animation has finished (its flags bit 0x08, ACTOR_POSE_ANIM_DONE), plays sprite
- * action 0 (idle) and clears the state, so the object stops running its state handler. */
+/* Once the pose's animation has finished, plays sprite action 0 (idle) and clears the state, so the object
+ * stops running its state handler. */
 void stop_when_pose_active_d(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1150,9 +1146,8 @@ void set_anim_by_phase_a(struct Actor *obj)
     obj->state = set_anim_by_phase_b;
 }
 
-/* If the object's pose has flag 8, starts animation 0xF (its sprite action) and waits 0x10 frames
-   in the wait_phase_world_update state, with target X 0x32 and target height 0. The slot 0x157 is
-   cleared to -1. */
+/* If the object's animation has ended, starts animation 0xF (its sprite action) and waits 0x10 frames in the
+ * wait_phase_world_update state, with target X 0x32 and target height 0. The slot 0x157 is cleared to -1. */
 void set_anim_0f_start_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

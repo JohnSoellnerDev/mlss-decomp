@@ -36,9 +36,8 @@ void hero_b_copy_pos(struct Actor *actor)
     }
 }
 
-/* Runs hero B's motion step. Once the motion is done (flag 0x20), a hero in
- * action mode 2 or 4 goes back to its standing sprite action, its mirror and
- * sprite mode are cleared, and obj moves on to hero_b_step16_when_a_free. */
+/* Runs hero B's motion step. Once the motion is done, a hero in action mode 2 or 4 goes back to its standing
+ * sprite action, its mirror and sprite mode are cleared, and obj moves on to hero_b_step16_when_a_free. */
 void hero_b_end_a(struct Actor *obj)
 {
     struct Actor *body = &gWorld->slots[HERO_SLOT_B]->body;
@@ -56,10 +55,9 @@ void hero_b_end_a(struct Actor *obj)
     }
 }
 
-/* Moves the object one frame along the jump obj_spawn_part started: the horizontal offsets from
-   its base grow by 1/64 a frame and dh by the jump's per-frame change (partHandle). Once it comes
-   down to its part's target height it lands there, waits args.delay frames (motion_timed) and then
-   goes on with obj_start_move_a. */
+/* Moves the object one frame along the jump obj_spawn_part started: the horizontal offsets from its base grow
+ * by 1/64 a frame and dh by the jump's per-frame change (dhStep). Once it comes down to its part's target
+ * height it lands there, waits args.delay frames (motion_timed) and then goes on with obj_start_move_a. */
 void obj_move_clamp_a(struct Actor *obj)
 {
     obj->u.dx = obj->u.dx * 0x104 / 0x100;
@@ -183,18 +181,18 @@ s32 obj_lookup_slot(struct Actor *obj, struct Actor *partner, s32 kind)
     return lookup_link_slot(obj, partner, kind);
 }
 
-/* Stops song 0x81 (the part spawn song), then links partner to obj through partner_link_update
-   with the given mode. Set as handler58 of a part once it has spawned. */
+/* Stops song 0x81 (the part spawn song), then links partner to obj through partner_link_update with the given
+ * mode. A contact handler of a part once it has spawned. */
 s32 obj_lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     return partner_link_update(obj, partner, kind);
 }
 
-/* Once the current animation is done (pose flag 8), spawns a 0x4070 child 12 pixels above this object,
-   wired like this one (owner, partner, params), and sends it on a jump a third of the way toward the
-   owner's part target; obj_retarget_a takes it from there. This object then plays its follow-up action
-   and waits in obj_pose_update_if_active. */
+/* Once the current animation is done, spawns a 0x4070 child 12 pixels above this object, wired like this one
+ * (owner, partner, params), and sends it on a jump a third of the way toward the owner's part target;
+ * obj_retarget_a takes it from there. This object then plays its follow-up action and waits in
+ * obj_pose_update_if_active. */
 void obj_spawn_child_a(struct Actor *obj)
 {
     struct Actor *child;
@@ -240,10 +238,10 @@ void obj_spawn_child_a(struct Actor *obj)
     }
 }
 
-/* Moves the jumping child of obj_spawn_child_a one frame (partHandle is the per-frame change of dh
- * that jump_velocity gave). When it comes down to limitH it bounces with sound 0x65 (set_slot_value):
- * a second jump (0x1400) half way toward the owner's part target, landing at that target's height,
- * and hands over to obj_handoff_b. Like obj_retarget_b, with a lower jump. */
+/* Moves the jumping child of obj_spawn_child_a one frame (dhStep is the per-frame change of dh that
+ * jump_velocity gave). When it comes down to ground it bounces with sound 0x65 (set_slot_value): a second
+ * jump (0x1400) half way toward the owner's part target, landing at that target's height, and hands over to
+ * obj_handoff_b. Like obj_retarget_b, with a lower jump. */
 void obj_retarget_a(struct Actor *obj)
 {
     struct ActorPart *ownerPart;
@@ -270,10 +268,10 @@ void obj_retarget_a(struct Actor *obj)
     }
 }
 
-/* Moves the jumping child one frame on the second jump obj_retarget_a started. When it comes down to
- * limitH it hands over to a real actor: places entry vars[2] of table 0x16, attaches it to the owner,
- * puts it in its default action at the landing spot with owner_moves_obj_prepare_b as its state,
- * marks the part (dy) and releases itself. */
+/* Moves the jumping child one frame on the second jump obj_retarget_a started. When it comes down to ground
+ * it hands over to a real actor: places entry vars[2] of table 0x16, attaches it to the owner, puts it in its
+ * default action at the landing spot with owner_moves_obj_prepare_b as its state, marks the part (dy) and
+ * releases itself. */
 void obj_handoff_b(struct Actor *obj)
 {
     struct ActorPart *spawned;
@@ -298,10 +296,10 @@ void obj_handoff_b(struct Actor *obj)
     }
 }
 
-/* Moves the object one frame along the jump obj_create_part_then_action3 started: the horizontal
-   offsets from its base grow by 1/64 a frame and dh by the jump's per-frame change (partHandle).
-   Once it comes down to limitH (its data's target height) it lands there, waits args.delay frames
-   (motion_timed) and then goes on with obj_start_move_c. Like obj_move_clamp_a. */
+/* Moves the object one frame along the jump obj_create_part_then_action3 started: the horizontal offsets from
+ * its base grow by 1/64 a frame and dh by the jump's per-frame change (dhStep). Once it comes down to
+ * `ground` (its data's target height) it lands there, waits args.delay frames (motion_timed) and then goes on
+ * with obj_start_move_c. Like obj_move_clamp_a. */
 void obj_move_clamp_b(struct Actor *obj)
 {
     obj->u.dx = obj->u.dx * 0x104 / 0x100;
@@ -358,11 +356,11 @@ void obj_timed_move_b(struct Actor *obj)
     }
 }
 
-/* Once the current animation is done (pose flag 8), spawns a 0x4070 child 12 pixels above this object,
-   wired like this one (owner, partner, params), and sends it on a jump a third of the way toward the
-   owner's part target; obj_retarget_b takes it from there. This object then plays its follow-up action
-   and waits in obj_pose_update_b. Unlike obj_spawn_child_a, the jump height is measured from this
-   object's limitH, not the child's. */
+/* Once the current animation is done, spawns a 0x4070 child 12 pixels above this object, wired like this one
+ * (owner, partner, params), and sends it on a jump a third of the way toward the owner's part target;
+ * obj_retarget_b takes it from there. This object then plays its follow-up action and waits in
+ * obj_pose_update_b. Unlike obj_spawn_child_a, the jump height is measured from this object's ground, not the
+ * child's. */
 void owner_moves_obj_spawn_child_b(struct Actor *obj)
 {
     struct Actor *child;
@@ -408,10 +406,10 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
     }
 }
 
-/* Moves the jumping child one frame (partHandle is the per-frame change of dh that jump_velocity gave).
-   When it comes down to limitH it bounces with sound 0x65: a second, higher jump half way toward the
-   owner's part target, landing at that target's height, then marks the part (dy) and hands over to
-   obj_retarget_c. Like obj_retarget_a, with a 0x2800 jump instead of 0x1400. */
+/* Moves the jumping child one frame (dhStep is the per-frame change of dh that jump_velocity gave). When it
+ * comes down to ground it bounces with sound 0x65: a second, higher jump half way toward the owner's part
+ * target, landing at that target's height, then marks the part (dy) and hands over to obj_retarget_c. Like
+ * obj_retarget_a, with a 0x2800 jump instead of 0x1400. */
 void obj_retarget_b(struct Actor *obj)
 {
     struct ActorPart *ownerPart;
@@ -509,7 +507,7 @@ void owner_moves_obj_prepare_b(struct Actor *obj)
     obj->state = obj_create_part_then_action3;
 }
 
-/* Once the object's pose animation has finished (POSE_ANIM_DONE), runs the object's arrival handler. */
+/* Once the object's pose animation has finished, runs the object's arrival handler. */
 void obj_pose_update_if_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -579,9 +577,9 @@ void obj_wait_ready_then_anim(struct Actor *obj)
     }
 }
 
-// Starts a jump toward the target height from the data table when the pose's flag bit 3 is set:
-// the new ground becomes that height, jump_velocity computes the arc from the base height to it,
-// and the object plays action 3 and moves by obj_move_clamp_b until it lands.
+// Starts a jump toward the target height from the data table when the pose's animation has ended: the new
+// ground becomes that height, jump_velocity computes the arc from the base height to it, and the object plays
+// action 3 and moves by obj_move_clamp_b until it lands.
 void obj_create_part_then_action3(struct Actor *obj)
 {
     s32 targetH;
@@ -625,8 +623,8 @@ void anim_steps_obj_move_step(struct Actor *obj)
     }
 }
 
-/* Sets the object's action to 2 when its owner has no target (targetIndex -1), otherwise 6, sets
- * its pose to hold the last frame (mode 1) and moves on to obj_anim_3_7_wait_a. */
+/* Sets the object's action to 2 when its owner has no target (id -1), otherwise 6, sets its pose to hold the
+ * last frame (mode 1) and moves on to obj_anim_3_7_wait_a. */
 void obj_anim_2_6_step_a(struct Actor *obj)
 {
     sprite_set_action(obj, obj->owner->part->id == PART_ID_MARIO ? 2 : 6, 0, 0);
@@ -643,8 +641,8 @@ void obj_anim_2_6_step_b(struct Actor *obj)
     obj->state = obj_anim_3_7_wait_b;
 }
 
-/* Once the pose's flag 0x08 is set, plays animation 3 (no target) or 7 (targeted), sets a
-   24-frame timer and moves on to obj_anim_4_8_wait_a. */
+/* Once the pose's animation has ended, plays animation 3 (no target) or 7 (targeted), sets a 24-frame timer
+ * and moves on to obj_anim_4_8_wait_a. */
 void obj_anim_3_7_wait_a(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -655,8 +653,8 @@ void obj_anim_3_7_wait_a(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has reached its end (flags bit 3), plays action 3 while the owner has no
-   target (targetIndex -1) or action 7 when it has one, then waits 0x18 steps in obj_anim_4_8_wait_b. */
+/* Once the pose's animation has reached its end, plays action 3 while the owner has no target (id -1) or
+ * action 7 when it has one, then waits 0x18 steps in obj_anim_4_8_wait_b. */
 void obj_anim_3_7_wait_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

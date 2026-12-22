@@ -126,8 +126,8 @@ void hold_orbit_finish_if_pose_visible_c(struct Actor *obj)
     }
 }
 
-/* Once the object's pose is visible (pose flag 8), sets sprite action 0 with image 0x2000
-   and clears the state, which ends the orbit step. */
+/* Once the object's animation has ended, sets sprite action 0 with image 0x2000 and clears the state, which
+ * ends the orbit step. */
 void hold_orbit_finish_if_pose_visible_d(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -458,8 +458,7 @@ void random_jump_finish_if_pose_visible_a(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has ended (pose->visible), starts idle action 0 with sprite arg 0x2000
-   and clears the state. */
+/* Once the pose's animation has ended, starts idle action 0 with sprite arg 0x2000 and clears the state. */
 void random_jump_finish_if_pose_visible_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

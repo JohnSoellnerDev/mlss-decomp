@@ -46,9 +46,8 @@ static inline void place_effect_at_base(struct Actor *obj, u32 id)
     effect_spawn_at(id, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
 }
 
-/* Once the pose's animation is over (flag 8), counts obj->wait down. When it runs out: takes
-   action 0xB, sets slot 0x89 to -1, places effect 0x2983 at the base, waits 0x3C more and moves
-   on to link_actor_pair_start. */
+/* Once the pose's animation is over, counts obj->wait down. When it runs out: takes action 0xB, sets slot
+ * 0x89 to -1, places effect 0x2983 at the base, waits 0x3C more and moves on to link_actor_pair_start. */
 void countdown_set_anim_0b_place_part(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -588,11 +587,10 @@ s32 update_positions_to_target(struct Actor *obj)
     return pathLength;
 }
 
-/* Once the object's animation is done (entry flag 8): starts action 0x14, spawns effect 0x29DB at
- * it and spawns child 0x402B (0x10 to the left, 2 below and 0x50 above it, mirrored like it). The
- * child starts moving (speed 0x200) to the owner's main object's target (0xD8/0xDC) at height
- * 0xC000 and goes on with init_timer_slot; then sets slot 0x86 and goes on with
- * anim0_clear_cb_if_active_c. */
+/* Once the object's animation is done: starts action 0x14, spawns effect 0x29DB at it and spawns child 0x402B
+ * (0x10 to the left, 2 below and 0x50 above it, mirrored like it). The child starts moving (speed 0x200) to
+ * the owner's main object's target (0xD8/0xDC) at height 0xC000 and goes on with init_timer_slot; then sets
+ * slot 0x86 and goes on with anim0_clear_cb_if_active_c. */
 void set_anim_14_spawn_child(struct Actor *obj)
 {
     struct Actor *child;
@@ -676,12 +674,11 @@ void tick_mode_and_remove_when_low(struct Actor *shot)
 }
 
 /*
- * Hit handler (unk60) of the shot set_anim_14_spawn_child spawns. lookup_slot decides whether the
- * hero that touched it faces it; if not, its result (1 or -1) is returned unchanged. Otherwise the
- * hero knocks the shot back up (vertical speed -0x700, falling in tick_mode_and_remove_when_low)
- * with spark 0x29F1. Once the hit timer has run out, each hit also counts in dh and shrinks the
- * shot (sprites 0x402C, 0x402D, 0x402E); the fourth one bursts it (effect 0x2A32, sound 0x3B)
- * and releases it, returning 0. Returns -1 while it lives on.
+ * Hit handler of the shot set_anim_14_spawn_child spawns. lookup_slot decides whether the hero that touched
+ * it faces it; if not, its result (1 or -1) is returned unchanged. Otherwise the hero knocks the shot back up
+ * (vertical speed -0x700, falling in tick_mode_and_remove_when_low) with spark 0x29F1. Once the hit timer has
+ * run out, each hit also counts in dh and shrinks the shot (sprites 0x402C, 0x402D, 0x402E); the fourth one
+ * bursts it (effect 0x2A32, sound 0x3B) and releases it, returning 0. Returns -1 while it lives on.
  */
 s32 slot_step_or_remove(struct Actor *shot, struct Actor *hero, s32 kind)
 {
@@ -953,10 +950,10 @@ void set_pose_halfword_and_link(struct Actor *obj)
 }
 
 /*
- * Once the current animation ends (entry flag 8): action 0x10, sound 0x114 and effect 0x2A94, then
- * spawns object 0x4028 16 px left of, 2 px behind and 64 px above this one as its first child. The
- * child moves (speed 0x300) to one of two spots picked at random; the pick stays in gSpotSide
- * (0: 120,128 / 1: 112,96, both at height 40) and chooses the animations that follow.
+ * Once the current animation ends: action 0x10, sound 0x114 and effect 0x2A94, then spawns object 0x4028 16
+ * px left of, 2 px behind and 64 px above this one as its first child. The child moves (speed 0x300) to one
+ * of two spots picked at random; the pick stays in gSpotSide (0: 120,128 / 1: 112,96, both at height 40) and
+ * chooses the animations that follow.
  */
 void set_anim_10_spawn_child_random(struct Actor *obj)
 {
@@ -1263,8 +1260,8 @@ void set_anim_by_alt_flag(struct Actor *obj)
     obj->state = set_anim_3_or_8;
 }
 
-/* Callback for a sprite that is done with its animation: once the entry's flag 8 is set (the sprite has
-   finished), it plays action 0 and clears the callback. Does nothing while the flag is clear. */
+/* Callback for a sprite that is done with its animation: once the animation has ended, it plays action 0 and
+ * clears the callback. Does nothing while the flag is clear. */
 void anim0_clear_cb_if_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1336,9 +1333,9 @@ void scroll_and_cull(struct Actor *obj)
     }
 }
 
-/* For sprites whose entry has flag 8, places obj at an offset from its hero's
- * child body (heroes live in world slots 6 and 7), starts the animation for
- * the next phase and sets anim_from_phase_plus5 as its callback. */
+/* For sprites whose animation has ended, places obj at an offset from its hero's child body (heroes live in
+ * world slots 6 and 7), starts the animation for the next phase and sets anim_from_phase_plus5 as its
+ * callback. */
 void snap_to_world_slot(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1353,8 +1350,8 @@ void snap_to_world_slot(struct Actor *obj)
     }
 }
 
-/* If the sprite's entry has flag 8, draws a random position for it (X 32-224 px, Y 16-44 px, height 8-20 px,
- * in 8.8 fixed point), plays action 0 and sets its callback to set_anim1_mode4. */
+/* If the sprite's animation has ended, draws a random position for it (X 32-224 px, Y 16-44 px, height 8-20
+ * px, in 8.8 fixed point), plays action 0 and sets its callback to set_anim1_mode4. */
 void random_spawn_pos(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1382,8 +1379,8 @@ void random_spawn_pos(struct Actor *obj)
     }
 }
 
-/* Once the entry's flag bit 8 is set, switches the sprite to action 1, sets its mode to 4 and hands
-   over to pick_side_random_then_anim. */
+/* Once the animation has ended, switches the sprite to action 1, sets its mode to 4 and hands over to
+ * pick_side_random_then_anim. */
 void set_anim1_mode4(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1394,8 +1391,8 @@ void set_anim1_mode4(struct Actor *obj)
     }
 }
 
-/* Once the sprite entry's animation has finished (its flags bit 0x08), plays sprite action 0 and clears
- * the callback, so the object stops running its per-frame callback. */
+/* Once the sprite entry's animation has finished, plays sprite action 0 and clears the callback, so the
+ * object stops running its per-frame callback. */
 void anim0_clear_cb_if_active_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1405,7 +1402,7 @@ void anim0_clear_cb_if_active_b(struct Actor *obj)
     }
 }
 
-/* Callback that always returns -1. Set as the linked child's unk58 handler, where -1 means no animation. */
+/* Callback that always returns -1. A contact handler of the linked child, where -1 means no animation. */
 s32 actor_link_anim_minus1(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     return -1;
@@ -1432,8 +1429,7 @@ void init_timer_slot(struct Actor *obj)
     }
 }
 
-/* Once the entry's flag 8 is set, plays sprite action 0 and clears the callback so the sprite stops
- * running it. */
+/* Once the animation has ended, plays sprite action 0 and clears the callback so the sprite stops running it. */
 void anim0_clear_cb_if_active_c(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1444,7 +1440,7 @@ void anim0_clear_cb_if_active_c(struct Actor *obj)
 }
 
 /* Counts down timer2; each time it runs out, sets slot 0x54 to -1 and reloads it with 10. If the sprite's
- * entry has flag 8, switches to action 0xD and hands over to timer2_anim0. */
+ * animation has ended, switches to action 0xD and hands over to timer2_anim0. */
 void timer2_anim_d(struct Actor *obj)
 {
     s32 remaining;
@@ -1528,9 +1524,9 @@ u32 set_cb_random_anim_mode(struct Actor *obj)
     return 1;
 }
 
-/* Tries to find a free slot for obj with lookup_slot. If none is found, takes obj off its list, clears
- * slot 0xE3, spawns effect 0x2AA6 at obj's position (pixels), releases obj, and sets its main object's
- * phase timer to 1 and unk113 to 1. Returns -1 in that case, else the slot lookup's result. */
+/* Tries to find a free slot for obj with lookup_slot. If none is found, takes obj off its list, clears slot
+ * 0xE3, spawns effect 0x2AA6 at obj's position (pixels), releases obj, and sets its main object's phase timer
+ * to 1 and enemyState to 1. Returns -1 in that case, else the slot lookup's result. */
 s32 check_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct ActorPart *part;
@@ -1564,7 +1560,7 @@ void place_child_and_clear(struct Actor *obj)
     gModeCounter = 0;
 }
 
-/* Releases the sprite object when its entry has flag 8 (active); otherwise leaves it alone. */
+/* Releases the sprite object when its animation has ended; otherwise leaves it alone. */
 void remove_if_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1573,9 +1569,9 @@ void remove_if_active(struct Actor *obj)
     }
 }
 
-/* If the sprite's entry has flag 8, start its animation for the side picked at random
- * (gSpotSide: 0 gives animation 3, 1 gives animation 8), with a 6-frame timer after which
- * timer_anim_5_or_9 chooses the next animation. */
+/* If the sprite's animation has ended, start its animation for the side picked at random (gSpotSide: 0 gives
+ * animation 3, 1 gives animation 8), with a 6-frame timer after which timer_anim_5_or_9 chooses the next
+ * animation. */
 void set_anim_3_or_8(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1623,8 +1619,8 @@ void set_anim_f_place(struct Actor *obj)
     obj->state = set_anim_10_spawn_child_random;
 }
 
-/* Animation step for a sprite whose entry has flag 0x08: plays the action after its current phase
-   (phase + 5), waits 20 frames, then hands over to spawn_child_4030_with_nodes. */
+/* Animation step for a sprite whose animation has ended: plays the action after its current phase (phase +
+ * 5), waits 20 frames, then hands over to spawn_child_4030_with_nodes. */
 void anim_from_phase_plus5(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1654,8 +1650,8 @@ void anim_13_place_29d2(struct Actor *obj)
     obj->state = set_anim_14_spawn_child;
 }
 
-/* Counts timer2 down; each time it runs out it clears slot 0x54 and restarts it at 10 frames.
-   Once the entry's pose reports flag 8, switches to sprite action 0 and unlinks the pair. */
+/* Counts timer2 down; each time it runs out it clears slot 0x54 and restarts it at 10 frames. Once the
+ * animation has ended, switches to sprite action 0 and unlinks the pair. */
 void timer2_anim0(struct Actor *obj)
 {
     s32 left;
@@ -1701,9 +1697,9 @@ void random_anim_by_mode(struct Actor *obj)
     set_slot_value(0x42, -1);
 }
 
-/* While the sprite's entry has flag 8 set, counts its timer down; when it runs out, switches the
-   sprite to animation 9 if the side picked at random (gSpotSide, 0 or 1) is 1, else to animation 5,
-   and hands over to anim_d_flagged. */
+/* While the sprite's animation has ended, counts its timer down; when it runs out, switches the sprite to
+ * animation 9 if the side picked at random (gSpotSide, 0 or 1) is 1, else to animation 5, and hands over to
+ * anim_d_flagged. */
 void timer_anim_5_or_9(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1734,8 +1730,8 @@ void wait_child_anim12(struct Actor *obj)
     }
 }
 
-/* Sprite callback after anim_15_place_2a58: once the entry's flag 8 is set, plays action 0x16,
-   sets a 6-frame timer and the mode to 0, and hands the object to timer_spawn_child_402f. */
+/* Sprite callback after anim_15_place_2a58: once the animation has ended, plays action 0x16, sets a 6-frame
+ * timer and the mode to 0, and hands the object to timer_spawn_child_402f. */
 void anim16_timer6_mode0(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1747,8 +1743,8 @@ void anim16_timer6_mode0(struct Actor *obj)
     }
 }
 
-/* Once the sprite's entry has flag 8 set, plays animation 0xD (with arg 0x4029) and hands over to
-   start_phase_anim_d. */
+/* Once the sprite's animation has ended, plays animation 0xD (with arg 0x4029) and hands over to
+ * start_phase_anim_d. */
 void anim_d_flagged(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1781,10 +1777,9 @@ void start_phase_anim_d(struct Actor *obj)
 }
 
 /*
- * Callback of the phase animation (anim 0xD). phaseTimer counts down; each time it runs out, a moving
- * child is spawned, the sound slot 0x86 is set and phase advances. After the sixth phase a sprite
- * with entry flag 8 switches to toggle_mode_until_timer_done, using anim 0xA or 6 by the side in
- * gSpotSide.
+ * Callback of the phase animation (anim 0xD). vars[2] counts down; each time it runs out, a moving child is
+ * spawned, the sound slot 0x86 is set and phase advances. After the sixth phase a sprite whose animation has
+ * ended switches to toggle_mode_until_timer_done, using anim 0xA or 6 by the side in gSpotSide.
  */
 void phase_step(struct Actor *obj)
 {

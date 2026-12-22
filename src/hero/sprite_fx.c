@@ -1224,10 +1224,9 @@ static inline void *world_tracked_obj(void)
     return gWorld->battleMap;
 }
 
-/* Plays hero A's pose animation step; once its progress is done (flags bit 0x20) it clears slot
- * 0x2E's value and, for the two pose modes (mode & 6 == 2 or 4), starts the pose action on its
- * sprite (the pose index -1 picks the plain action 0x2000), marks the sprite, and moves the body
- * on to hero_a_place_pose_finish_2. */
+/* Plays hero A's pose animation step; once its progress is done it clears slot 0x2E's value and, for the two
+ * pose modes (mode & 6 == 2 or 4), starts the pose action on its sprite (the pose index -1 picks the plain
+ * action 0x2000), marks the sprite, and moves the body on to hero_a_place_pose_finish_2. */
 void hero_a_active_slot_pose_anim(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -1294,11 +1293,10 @@ void hero_b_link_partner_fx_rate(struct Actor *body)
     body->state = hero_b_follow_partner_offset;
 }
 
-/* Advances hero B's motion progress. While the partner is linked, it moves on to
- * hero_a_join_partner_next (if active) once hero B's z offset scaled by the progress
- * (ofsZ * progress / 0x4000) passes the partner's height. When the motion is done (flags bit 5),
- * hero B (if active) heads for the partner's position plus the partner's offset and plays
- * action 5, and the step continues with hero_b_ratio_release_a. */
+/* Advances hero B's motion progress. While the partner is linked, it moves on to hero_a_join_partner_next (if
+ * active) once hero B's z offset scaled by the progress (ofsZ * progress / 0x4000) passes the partner's
+ * height. When the motion is done, hero B (if active) heads for the partner's position plus the partner's
+ * offset and plays action 5, and the step continues with hero_b_ratio_release_a. */
 void hero_b_follow_partner_offset(struct Actor *body)
 {
     struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
@@ -1327,10 +1325,9 @@ void hero_b_follow_partner_offset(struct Actor *body)
     }
 }
 
-/* Each frame: steps hero B, and when its progress reaches the release point
- * (wideHi << 14 / wideLo), drops the partner link and sets B's release pose.
- * Once B is grounded (flags bit 0x20), it returns A to its idle action and
- * hands this body over to hero_a_timer_step_080be698. */
+/* Each frame: steps hero B, and when its progress reaches the release point (wideHi << 14 / wideLo), drops
+ * the partner link and sets B's release pose. Once B is grounded, it returns A to its idle action and hands
+ * this body over to hero_a_timer_step_080be698. */
 void hero_b_ratio_release_a(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -1398,11 +1395,11 @@ void hero_b_ratio_release_a(struct Actor *body)
     }
 }
 
-/* Per frame while hero A is in its timed phase (entered from hero_b_ratio_release_a): steps A's
- * progress, redraws both heroes until A reaches the end point (0x4000), and watches the player's keys
- * and the world mode. The top 4 bits of body_a->timer hold the phase: 1 = reached the end, 2 = a key
- * was pressed; a phase above 1 hands over to hero_a_effect_link_rate_next. When A is grounded
- * (flags bit 0x20), it hands the body on to hero_a_place_offset_speed. */
+/* Per frame while hero A is in its timed phase (entered from hero_b_ratio_release_a): steps A's progress,
+ * redraws both heroes until A reaches the end point (0x4000), and watches the player's keys and the world
+ * mode. The top 4 bits of body_a->timer hold the phase: 1 = reached the end, 2 = a key was pressed; a phase
+ * above 1 hands over to hero_a_effect_link_rate_next. When A is grounded, it hands the body on to
+ * hero_a_place_offset_speed. */
 void hero_a_timer_step_080be698(struct Actor *body)
 {
     struct Actor *body_a;
@@ -1527,9 +1524,9 @@ void hero_a_place_offset_speed(struct Actor *body)
     }
 }
 
-/* Hero A's pose animation step: once Hero A's motion finishes (flag 0x20), clears slot 0x2E,
- * sets its sprite action (pose 8, with a different arg when the data has no pose index), marks
- * the sprite's mode bits when the mode is 2 or 4, and advances to the pose-finish state. */
+/* Hero A's pose animation step: once Hero A's motion finishes, clears slot 0x2E, sets its sprite action (pose
+ * 8, with a different arg when the data has no pose index), marks the sprite's mode bits when the mode is 2
+ * or 4, and advances to the pose-finish state. */
 void hero_a_active_slot_pose_anim_2(struct Actor *body)
 {
     struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -1623,10 +1620,9 @@ void hero_a_join_partner_next(struct Actor *joined)
     joined->state = next;
 }
 
-/* Once hero B's sprite animation has finished (sprite flags bit 3), shifts hero B 0x20 pixels
- * along x, then (if active) sends it toward the tracked object's last position (x + 0x110,
- * y + its own target y), plays the standing pose (action 0) facing along its span and
- * continues with hero_b_step_place_pose_finish. */
+/* Once hero B's sprite animation has finished, shifts hero B 0x20 pixels along x, then (if active) sends it
+ * toward the tracked object's last position (x + 0x110, y + its own target y), plays the standing pose
+ * (action 0) facing along its span and continues with hero_b_step_place_pose_finish. */
 void hero_b_shift_place_pose_next(struct Actor *self)
 {
     struct Actor *body = &gWorld->slots[HERO_SLOT_B]->body;
@@ -2376,9 +2372,8 @@ void hero_b_fx_and_end(struct Actor *body)
     body_b->state = NULL;
 }
 
-/* Waits for hero A's sprite to become visible (flag 8). Then, if hero A is in mode 2 or 4,
- * plays action 6 and clears the sprite's mode, and hands the body on to
- * hero_pair_place_finish_a_sprite. */
+/* Waits for hero A's sprite to become visible. Then, if hero A is in mode 2 or 4, plays action 6 and clears
+ * the sprite's mode, and hands the body on to hero_pair_place_finish_a_sprite. */
 void hero_a_wait_visible_anim_33(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -2412,8 +2407,9 @@ void hero_b_anim_c_then_clear(struct Actor *body)
     body->state = hero_b_sprite_place_mirror;
 }
 
-/* Waits until hero A's sprite is visible (flag 8). If hero A's mode is 2 or 4 (mode & 6), it plays action 4 with
-   animation 0x2024 and holds the sprite on its last frame. Then the body moves on to hero_a_sprite_place_partner. */
+/* Waits until hero A's sprite is visible. If hero A's mode is 2 or 4 (mode & 6), it plays action 4 with
+ * animation 0x2024 and holds the sprite on its last frame. Then the body moves on to
+ * hero_a_sprite_place_partner. */
 void hero_a_wait_visible_anim_24(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -2468,8 +2464,8 @@ void hero_a_active_anim_24(struct Actor *body)
     }
 }
 
-/* Runs hero A's motion. Once it has ended (flags 0x20), a hero A whose mode is 2 or 4 gets the standing
- * action 0 back, unflipped and in mode 0, and the body goes on to hero_a_rate_wait. */
+/* Runs hero A's motion. Once it has ended, a hero A whose mode is 2 or 4 gets the standing action 0 back,
+ * unflipped and in mode 0, and the body goes on to hero_a_rate_wait. */
 void hero_a_active_anim_none(struct Actor *body)
 {
     struct ActorPart *hero_a;

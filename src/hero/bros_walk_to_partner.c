@@ -283,9 +283,9 @@ void hero_a_arm_full_step(struct Actor *body)
     }
 }
 
-/* State handler: advances hero A's progress; once it is done (flag 0x20), hero A (if on the field)
- * jumps to 0x2E px left of its own target X/Y plus its offsets, at height 0, in an arc 0x10 above
- * its target height (speed 0x633), and hero_a_step_end_fx takes over. */
+/* State handler: advances hero A's progress; once it is done, hero A (if on the field) jumps to 0x2E px left
+ * of its own target X/Y plus its offsets, at height 0, in an arc 0x10 above its target height (speed 0x633),
+ * and hero_a_step_end_fx takes over. */
 void hero_a_advance_and_place(struct Actor *body)
 {
     struct ActorPart *hero;
@@ -409,9 +409,9 @@ void hero_a_link_when_ready(struct Actor *body)
 }
 
 /*
- * State step for hero A, once its sprite's flag 8 is set: if the hero is on the field (mode bits 1-2
- * are 2 or 4), resets its step rate to 0x4000 / 6 and its progress to 0, and clears its active flag.
- * Then goes on to hero_a_place_at_data_target.
+ * State step for hero A, once its animation has ended: if the hero is on the field (mode bits 1-2 are 2 or
+ * 4), resets its step rate to 0x4000 / 6 and its progress to 0, and clears its active flag. Then goes on to
+ * hero_a_place_at_data_target.
  */
 void hero_a_begin_step_rate6(struct Actor *body)
 {
@@ -428,9 +428,9 @@ void hero_a_begin_step_rate6(struct Actor *body)
     }
 }
 
-/* State step for hero A: advances its progress, and once that step is done (flags bit 5) sends it,
- * while it is on the field, on an arc (peak its new target height + 0x16, motion 0x833) to the
- * target point its data holds; then hero_pair_step_and_place. */
+/* State step for hero A: advances its progress, and once that step is done sends it, while it is on the
+ * field, on an arc (peak its new target height + 0x16, motion 0x833) to the target point its data holds; then
+ * hero_pair_step_and_place. */
 void hero_a_place_at_data_target(struct Actor *body)
 {
     struct ActorPart *hero;
@@ -457,10 +457,9 @@ void hero_a_place_at_data_target(struct Actor *body)
 }
 
 /*
- * State step for hero A, after its arc: steps its motion. When it has arrived (its progress reached the
- * end of the motion's ratio), hero B gets the pose and the target its data holds, and walks there. Once
- * hero A's step is done (flags bit 5), a spark effect plays at its position and the state moves on to
- * hero_a_end_anim_clear.
+ * State step for hero A, after its arc: steps its motion. When it has arrived (its progress reached the end
+ * of the motion's ratio), hero B gets the pose and the target its data holds, and walks there. Once hero A's
+ * step is done, a spark effect plays at its position and the state moves on to hero_a_end_anim_clear.
  */
 void hero_pair_step_and_place(struct Actor *body)
 {
@@ -499,8 +498,8 @@ void hero_pair_step_and_place(struct Actor *body)
     }
 }
 
-/* Ends hero A's animation once its sprite reports the end (flag 8): a hero in mode 2 or 4 is
-   stopped and its sprite's mirror and mode bits are cleared. Then this body's state and unk74 reset. */
+/* Ends hero A's animation once its sprite reports the end: a hero in mode 2 or 4 is stopped and its sprite's
+ * mirror and mode bits are cleared. Then this body's state and unk74 reset. */
 void hero_a_end_anim_clear(struct Actor *body)
 {
     struct Actor *heroBody;
@@ -818,9 +817,9 @@ void hero_b_arm_full_step(struct Actor *body)
     }
 }
 
-/* State step for hero B: advances its progress, and once that step is done (flags bit 5)
- * sends it, while it is on the field, on an arc (peak its target height + 0x10, motion 0x600)
- * to 0x38 pixels left of its target at ground level (z 0); then hero_b_step_end_fx. */
+/* State step for hero B: advances its progress, and once that step is done sends it, while it is on the
+ * field, on an arc (peak its target height + 0x10, motion 0x600) to 0x38 pixels left of its target at ground
+ * level (z 0); then hero_b_step_end_fx. */
 void hero_b_advance_and_place(struct Actor *body)
 {
     struct ActorPart *hero;
@@ -848,10 +847,9 @@ void hero_b_advance_and_place(struct Actor *body)
     }
 }
 
-// State step for hero B: moves along its motion. Once the progress passes the point
-// motionY / motionX (0x4000 = whole step) it switches to action 6, and when the motion ends
-// (flags bit 5) it clears slot 0x2E, switches to action 0, spawns effect 0x33 at its position
-// and the next state places both heroes.
+// State step for hero B: moves along its motion. Once the progress passes the point motionY / motionX (0x4000
+// = whole step) it switches to action 6, and when the motion ends it clears slot 0x2E, switches to action 0,
+// spawns effect 0x33 at its position and the next state places both heroes.
 void hero_b_step_end_fx(struct Actor *body)
 {
     struct ActorPart *hero;
@@ -959,9 +957,9 @@ void hero_b_begin_step_rate6(struct Actor *body)
     }
 }
 
-/* Once hero B's current step ends (flags bit 5): if he is on the field (mode 1 or 2) he jumps back
-   to his home point (data's target, 24.8 fixed point), arcing 26 px above it, at speed 0x880.
-   The timer's top 4 bits are cleared and the state goes on with hero_pair_meet. */
+/* Once hero B's current step ends: if he is on the field (mode 1 or 2) he jumps back to his home point
+ * (data's target, 24.8 fixed point), arcing 26 px above it, at speed 0x880. The timer's top 4 bits are
+ * cleared and the state goes on with hero_pair_meet. */
 void hero_b_place_at_data_target(struct Actor *body)
 {
     struct ActorPart *hero;
@@ -1025,8 +1023,9 @@ void hero_pair_meet(struct Actor *body)
     }
 }
 
-/* Releases the link on hero B: if its sprite has bit 3 set, and its mode is 2 or 4 (held or stopped), resets
- * the hero's animation to action 0 and clears its mirror and sprite mode. Then clears this body's state and unk74. */
+/* Releases the link on hero B: if its animation has ended, and its mode is 2 or 4 (held or stopped), resets
+ * the hero's animation to action 0 and clears its mirror and sprite mode. Then clears this body's state and
+ * unk74. */
 void hero_b_release(struct Actor *body)
 {
     struct Actor *heroBody;
@@ -1073,8 +1072,8 @@ void body_fall_with_speed(struct Actor *body)
     body->state = body_step_then_end;
 }
 
-/* Steps the body's motion each frame. Once its motion has reached the target (flag 0x20), clears the
- * body's state and unk74 so it stops. */
+/* Steps the body's motion each frame. Once its motion has reached the target, clears the body's state and
+ * unk74 so it stops. */
 void body_step_then_end(struct Actor *body)
 {
     step_motion(body);

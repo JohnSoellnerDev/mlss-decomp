@@ -28,7 +28,7 @@
 #include "hero/hero_moves.h"
 #include "actor/actor_inline.h"
 
-#define POSE_FREE 0x20 // Pose.flags12: the record has been released
+#define POSE_FREE 0x20 // the record has been released
 
 /* Springs the object toward its record's target on x and h: the distance from the base point / 32
  * is added to the velocity (offX/offZ), which is then damped to 0xF2/0x100 and added to the
@@ -306,11 +306,11 @@ s32 obj_stop(struct Actor *obj)
     return 1;
 }
 
-/* Starts a hero's placement and nudges its partner. The pair is (first, second) = the slot -2 hero
-   and the slot -1 hero (data->slot); the partner is gWorld->slots[slot + 8] (the hero pointers at
-   +0x70/+0x74, each one's actor at +8), or NULL while gWorld->targetX is 0. If the partner is in
-   mode 2 it walks to its target (obj_track_target) when unk48 <= 0, else starts its placement when
-   gWorld->brosFlags bit 6 is set. Then clears that bit and moves on to obj_place_start. */
+/* Starts a hero's placement and nudges its partner. The pair is (first, second) = the slot -2 hero and the
+ * slot -1 hero (data->slot); the partner is gWorld->slots[slot + 8], or NULL while gWorld->targetX is 0. If
+ * the partner is on the heroes' side it walks to its target (obj_track_target) when its baseZ is not above 0,
+ * else starts its placement when gWorld's bothReturn is set. Then clears bothReturn and moves on to
+ * obj_place_start. */
 void obj_slot_update(struct Actor *obj)
 {
     struct ActorPart *first;
@@ -356,9 +356,9 @@ void obj_slot_update(struct Actor *obj)
 
 /*
  * Spawns a follower for obj from the gOffsetRows row at halfword `row`: the row's first 6 values go to
- * unk44-unk49, and after them come x/y/z offsets per animation frame. The follower stays at obj's
- * current position plus the offset for obj's frame (mirrored with obj's flip) while obj keeps playing
- * the same animation (effect_follow). It is placed right away, and obj takes its field58-field64.
+ * boxMinX-boxMaxY, and after them come x/y/z offsets per animation frame. The follower stays at obj's current
+ * position plus the offset for obj's frame (mirrored with obj's flip) while obj keeps playing the same
+ * animation (effect_follow). It is placed right away, and obj takes its contact handlers.
  */
 struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
 {
@@ -398,10 +398,10 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     return follower;
 }
 
-/* State of a follower made by effect_from_table_obj: released once the object it follows
- * (child) is gone, plays another animation, or no other live object is left in
- * gWorld->list78. Otherwise placed at its anchor (targetX/Y/H) plus the gOffsetRows offset for
- * the followed pose's current frame (pose->unk23), mirrored in x when that pose is flipped. */
+/* State of a follower made by effect_from_table_obj: released once the object it follows (child) is gone,
+ * plays another animation, or no other live object is left in gWorld->layers. Otherwise placed at its anchor
+ * (targetX/Y/H) plus the gOffsetRows offset for the followed pose's current frame (pose->frame), mirrored in
+ * x when that pose is flipped. */
 void effect_follow(struct Actor *obj)
 {
     struct Sprite *pose;
@@ -443,8 +443,8 @@ void effect_follow(struct Actor *obj)
 }
 
 /* Starts a hero's hop to its placement target (data->targetX/Y) in three jumps: plays action
-   gActionCodes[0][1][2] (the next code for the slot -2 hero), aims the first jump a third of the way from
-   base to target at speed 0x700 and 24 px above baseH, and leaves the other two to obj_place_step. */
+ * gActionCodes[0][1][2] (the next code for the slot -2 hero), aims the first jump a third of the way from
+ * base to target at speed 0x700 and 24 px above baseZ, and leaves the other two to obj_place_step. */
 void obj_place_start(struct Actor *obj)
 {
     s32 action = gActionCodes[0][1][2];
@@ -464,9 +464,9 @@ void obj_place_start(struct Actor *obj)
     obj->state = obj_place_step;
 }
 
-/* One frame of the placement hops started by obj_place_start: when a jump lands and jumps are left,
-   aims the next one 1/n of the way from base to data->targetX/Y (n = jumps left) at speed 0x700 and
-   20 px above baseH; after the last one, waits 20 frames in timed_wait_step. */
+/* One frame of the placement hops started by obj_place_start: when a jump lands and jumps are left, aims the
+ * next one 1/n of the way from base to data->targetX/Y (n = jumps left) at speed 0x700 and 20 px above baseZ;
+ * after the last one, waits 20 frames in timed_wait_step. */
 void obj_place_step(struct Actor *obj)
 {
     s32 jumpsLeft;
@@ -533,10 +533,10 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
 }
 
 /* Contact handler: when a partner touches the object with contact kind 3, records the contact
-   (query_contact), resolves the hit (Mario's for slot -1, Luigi's otherwise)
-   and, if the object is its record's main actor or one of the parts chained from it, links it to
-   the partner (actor_init_linked), or makes it wait for its pose while gWorld->unk2F9 is 1.
-   Returns query_contact's or the action's result when they handle it, -1 once linked, else 0. */
+ * (query_contact), resolves the hit (Mario's for slot -1, Luigi's otherwise) and, if the object is its
+ * record's main actor or one of the parts chained from it, links it to the partner (actor_init_linked), or
+ * makes it wait for its pose while gWorld->dodge is 1. Returns query_contact's or the action's result when
+ * they handle it, -1 once linked, else 0. */
 s32 lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct ActorPart *rec;
@@ -620,8 +620,8 @@ s32 lookup_slot(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Returns the pose with the lowest order (unkE) among the actor's visible children and
-   those of every record in its ring; the actor's own pose is the starting candidate. */
+/* Returns the pose with the lowest depth among the actor's visible children and those of every record in its
+ * ring; the actor's own pose is the starting candidate. */
 struct Sprite *find_lowest_order_pose(struct Actor *obj)
 {
     struct Sprite *lowest = obj->sprite;
@@ -706,9 +706,9 @@ void arbitrate_candidates(struct Actor *owner)
     owner->node = NULL;
 }
 
-/* Ends the candidate pair (gWorld->slots[HERO_SLOT_A] and candB) that obj was waiting on: nothing changes while either
-   record is still locked (mode 2) with an active actor; otherwise both records' counters and their mark bit
-   (flags81 bit 2) are cleared and obj's routine is dropped. */
+/* Ends the candidate pair (gWorld->slots[HERO_SLOT_A] and candB) that obj was waiting on: nothing changes
+ * while either record is still locked (on the heroes' side) with an active actor; otherwise both records'
+ * counters and their ownDepth flags are cleared and obj's routine is dropped. */
 void clear_candidate_pair(struct Actor *obj)
 {
     struct ActorPart *recA = gWorld->slots[HERO_SLOT_A];
@@ -833,10 +833,9 @@ u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
     return 0;
 }
 
-/* Starts the placement jump of an actor that has come on to the field: it is placed 0x40 columns
-   left of its base position and jumps with step 0x700, landing at its base height plus 0x18.
-   It plays the action gActionCodes[0][0][0] + ~slot, sets bit 0x10 of the pose's flags12 and hands
-   over to finish_step_and_place. */
+/* Starts the placement jump of an actor that has come on to the field: it is placed 0x40 columns left of its
+ * base position and jumps with step 0x700, landing at its base height plus 0x18. It plays the action
+ * gActionCodes[0][0][0] + ~slot, holds the pose and hands over to finish_step_and_place. */
 void start_placement(struct Actor *obj)
 {
     place_targets(obj, (obj->baseX / 0x100) - 0x40, obj->baseY / 0x100, 0, 0x100);
@@ -847,10 +846,9 @@ void start_placement(struct Actor *obj)
 }
 
 /*
- * Per-frame state that waits out a placement. With the record's timer at 0 it marks the record
- * done (status111 bit 0), queues its release and goes idle. Otherwise it counts waitCount down
- * one frame at a time; when that runs out it resets the sprite to action 0 (arg -1), clears the
- * pose's mode and drops the state.
+ * Per-frame state that waits out a placement. With the record's timer at 0 it marks the record done
+ * (goingDown), queues its release and goes idle. Otherwise it counts its wait down one frame at a time; when
+ * that runs out it resets the sprite to action 0 (arg -1), clears the pose's mode and drops the state.
  */
 void timed_wait_step(struct Actor *obj)
 {
@@ -950,9 +948,9 @@ void noop_state_08087c7c(struct Actor *obj)
 {
 }
 
-/* Stops every actor in the record ring that obj belongs to: each other record, then obj's own record.
-   A record whose status111 bit 1 is set is stopped later through stop_unless_flagged (queued as a task);
-   the rest are stopped right away. Returns 1. */
+/* Stops every actor in the record ring that obj belongs to: each other record, then obj's own record. A
+ * record with staysUp set is stopped later through stop_unless_flagged (queued as a task); the rest are
+ * stopped right away. Returns 1. */
 s32 process_record_ring(struct Actor *obj)
 {
     register struct ActorPart *next asm("r1");
@@ -999,7 +997,7 @@ void wait_for_index(struct Actor *obj)
         obj->state = set_targets_from_record;
 }
 
-/* Waits while the pose's waitFlag21 is set; once it clears, obj moves on to set_targets_from_record. */
+/* Waits while the pose's anim is set; once it clears, obj moves on to set_targets_from_record. */
 void wait_pose_flag(struct Actor *obj)
 {
     if (obj->sprite->anim == 0)
@@ -1028,7 +1026,7 @@ void on_arrive(struct Actor *obj)
         set_cur_flags_both(0x40000);
 }
 
-/* Once the link is no longer busy, runs the link's routine4 on obj. */
+/* Once the link is no longer busy, runs the link's routine on obj. */
 void poll_link_routine(struct Actor *obj)
 {
     if (is_state_busy() == 0)
@@ -1078,7 +1076,7 @@ struct ActorPart *candidate_for_slot(struct ActorPart *obj)
 }
 
 /* Returns the candidate to use for rec: the manager's current candidate, or its target when the current one
-   is rec itself. Only a candidate whose flags7E bits 1-2 equal 2 counts as active; otherwise returns NULL. */
+ * is rec itself. Only a candidate on the heroes' side counts as active; otherwise returns NULL. */
 struct ActorPart *active_candidate(struct ActorPart *rec)
 {
     struct ActorPart *cand = gWorld->fig[0];
@@ -1090,8 +1088,8 @@ struct ActorPart *active_candidate(struct ActorPart *rec)
     return NULL;
 }
 
-/* Height of the actor for its current frame: the frame's height value k6 in pixels, scaled by the
- * pose's two scale factors (unk6, unkA) when it has a pose (1/256 px), plus the actor's h. */
+/* Height of the actor for its current frame: the frame's height value ofsZ in pixels, scaled by the pose's
+ * two scale factors (scaleY, stretchY) when it has a pose (1/256 px), plus the actor's h. */
 s32 height_from_frame_scale(struct Actor *obj)
 {
     s32 height = obj->part->setup->ofsZ;
@@ -1170,8 +1168,8 @@ void set_speed_from_divisor(struct Actor *obj, s32 divisor)
     obj->motionSpeed = DIV(0x4000, divisor);
 }
 
-/* Raises the object's height by one frame: adds the speed offsetA to heightStep and sets h to baseH plus it.
-   Returns 0 while h is still below heightLimit; otherwise clamps h there, stops the speed and returns 1. */
+/* Raises the object's height by one frame: adds the speed dhStep to heightStep and sets h to baseZ plus it.
+ * Returns 0 while h is still below ground; otherwise clamps h there, stops the speed and returns 1. */
 u8 advance_height(struct Actor *obj)
 {
     obj->arcHeight += obj->dhStep;
@@ -1272,8 +1270,8 @@ s32 distance_step(s32 x, s32 y, s32 z)
     return DIV(numer, y << 1);
 }
 
-/* Frames the object takes to rise from its base height to heightLimit, given its vertical speed (dh)
- * and gravity (offsetA). Uses distance_step. */
+/* Frames the object takes to rise from its base height to `ground`, given its vertical speed (dh) and gravity
+ * (dhStep). Uses distance_step. */
 s32 distance_step_for_height(struct Actor *obj)
 {
     return distance_step(obj->dh, obj->dhStep, obj->ground - obj->baseZ);
@@ -1329,8 +1327,8 @@ s32 step_vector(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed)
     return length;
 }
 
-/* One step of a link-candidate pair: each candidate still waiting (flags7E bits 1-2 equal to 2)
-   gets flags81 bit 2 set, then the object moves on to arbitrate_candidates. */
+/* One step of a link-candidate pair: each candidate still waiting (on the heroes' side) gets its own depth,
+ * then the object moves on to arbitrate_candidates. */
 void mark_candidate_pair(struct Actor *obj)
 {
     struct ActorPart *candA = gWorld->slots[HERO_SLOT_A];
@@ -1405,8 +1403,8 @@ void stop_unless_flagged(struct TaskNode *task)
     }
 }
 
-/* Waits for the object's index to reach 0. Then it runs callback68 if the object has one, and sets link to
- * 0 (the index value). */
+/* Waits for the object's index to reach 0. Then it runs handler68 if the object has one, and sets link to 0
+ * (the index value). */
 void link_index_state(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
@@ -1433,11 +1431,10 @@ void start_rebuild(struct Actor *obj)
     }
 }
 
-/* Advances obj's motion by motionStart * motionSpeed and moves it from the start point (low
- * halves of targetX/Y/H, in pixels) straight to the end point (high halves); with a heightLimit
- * the height follows a parabola (parabola_height) instead. Once progress passes 0x3FFF (or there
- * is no motion) obj snaps to the end point, gets its "motion done" flag and 0 is returned;
- * 1 while it is still moving. */
+/* Advances obj's motion by motionStart * motionSpeed and moves it from the start point (low halves of
+ * targetX/Y/H, in pixels) straight to the end point (high halves); with a ground the height follows a
+ * parabola (parabola_height) instead. Once progress passes 0x3FFF (or there is no motion) obj snaps to the
+ * end point, gets its "motion done" flag and 0 is returned; 1 while it is still moving. */
 u8 step_motion(struct Actor *obj)
 {
     s32 progress;
@@ -1501,11 +1498,11 @@ u32 step_motion_checked(struct Actor *obj)
     return 1;
 }
 
-/* Advances obj's motion by motionStart * motionSpeed and moves it from the start point (low
- * halves of targetX/Y/H, in pixels) towards the end point (high halves) along an eased curve:
- * the distance covered is heightLimit * p^2 + offsetA * p (8.8 weights, p = progress / 0x4000).
- * Once progress passes 0x3FFF (or there is no motion) obj snaps to the end point, gets its
- * "motion done" flag and 0 is returned; 1 while it is still moving. */
+/* Advances obj's motion by motionStart * motionSpeed and moves it from the start point (low halves of
+ * targetX/Y/H, in pixels) towards the end point (high halves) along an eased curve: the distance covered is
+ * ground * p^2 + dhStep * p (8.8 weights, p = progress / 0x4000). Once progress passes 0x3FFF (or there is no
+ * motion) obj snaps to the end point, gets its "motion done" flag and 0 is returned; 1 while it is still
+ * moving. */
 u32 step_motion_scaled(struct Actor *obj)
 {
     s32 p;
@@ -1629,12 +1626,12 @@ void set_motion_offsets(struct Actor *obj, u32 value)
     obj->ground = outB;
 }
 
-/* Sets up an accelerated move along the path in targetX/Y/H (each packed as to << 16 | from, in
-   pixels): starting at startSpeed (1/256 px per frame) and speeding up by accel per frame, the end
-   speed is sqrt(startSpeed^2 + 2 * accel * distance). The progress curve gets a linear part
-   (offsetA, 2 * start / (start + end)) and a squared part (heightLimit, (end - start) / (start + end)),
-   both 8.8 and adding up to 1, and the progress per frame (0x4000 = the whole path, at most 0x600)
-   goes to motionStart. Clears the motion-done flag. */
+/* Sets up an accelerated move along the path in targetX/Y/H (each packed as to << 16 | from, in pixels):
+ * starting at startSpeed (1/256 px per frame) and speeding up by accel per frame, the end speed is
+ * sqrt(startSpeed^2 + 2 * accel * distance). The progress curve gets a linear part (dhStep, 2 * start /
+ * (start + end)) and a squared part (ground, (end - start) / (start + end)), both 8.8 and adding up to 1, and
+ * the progress per frame (0x4000 = the whole path, at most 0x600) goes to motionStart. Clears the motion-done
+ * flag. */
 void set_motion_speed_aux(struct Actor *obj, u32 startSpeed, u32 accel)
 {
     s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
@@ -1706,9 +1703,9 @@ void set_step_and_offsets(struct Actor *obj, s32 offsets, s32 heightStep)
     set_motion_offsets(obj, offsets);
 }
 
-/* Sets the move's targets. Each of targetX/Y/H packs the destination (to, in pixels) in the high
- * half and the base position (from, baseX/Y/H in 1/256 px, here in pixels) in the low half:
- * (to << 16) | from. Clears heightLimit and progress, and sets motionSpeed when speed > 0. */
+/* Sets the move's targets. Each of targetX/Y/H packs the destination (to, in pixels) in the high half and the
+ * base position (from, baseX/Y/H in 1/256 px, here in pixels) in the low half: (to << 16) | from. Clears
+ * ground and progress, and sets motionSpeed when speed > 0. */
 void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 {
     obj->targetX = (toX << 16) | ((obj->baseX / 0x100) & 0xFFFF);
@@ -1798,8 +1795,8 @@ void enter_finish_rebuild(struct Actor *obj)
     obj->state = finish_rebuild_checked;
 }
 
-/* Once the pose's flag bit 3 is set, starts action 6 for an actor in move mode 2 or 4 (0x2000 when its record has no slot, else 0x204D),
-   marks the pose's mode as 1, and hands the actor over to start_rebuild. */
+/* Once the pose's animation has ended, starts action 6 for an actor in move mode 2 or 4 (0x2000 when its
+ * record has no slot, else 0x204D), marks the pose's mode as 1, and hands the actor over to start_rebuild. */
 void start_action_6_if_posed(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -2013,8 +2010,8 @@ void spawn_pose_child(struct Actor *obj)
 {
     struct Actor *child;
 
-    /* positions are 24.8 fixed point; spawning works in whole pixels. The 6th argument is the
-       pose's mirror bit (flags11 bit 6). */
+    /* positions are 24.8 fixed point; spawning works in whole pixels. The 6th argument is whether the pose is
+     * mirrored. */
     child = obj_spawn(obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
                       obj->baseZ / 0x100 + 0xE, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
@@ -2041,9 +2038,8 @@ void spawn_pose_child(struct Actor *obj)
 }
 
 /*
- * Starts the wait before the actor's walk to the owner's data target: sets the motion (speed
- * angleOfs px per frame, rebuild flag), plays action 4, sets the countdown timer to 16 and hands
- * over to countdown_then_move_2800.
+ * Starts the wait before the actor's walk to the owner's data target: sets the motion (`speed` px per frame,
+ * rebuild flag), plays action 4, sets the countdown timer to 16 and hands over to countdown_then_move_2800.
  */
 void begin_countdown(struct Actor *obj)
 {
@@ -2115,10 +2111,10 @@ void start_jump(struct Actor *obj)
 }
 
 /*
- * The jump started by start_jump: each frame gravity (0x5E) is taken off the vertical speed dh
- * and the height follows it, not going below the floor (data->targetH). Once the jump's move has
- * ended (index 0), the actor lands, heads back to its owner's spot at angleOfs px per frame with
- * action 4 and sound 0x81, and goes on with timed_move_3800.
+ * The jump started by start_jump: each frame gravity (0x5E) is taken off the vertical speed dh and the height
+ * follows it, not going below the floor (data->targetH). Once the jump's move has ended (index 0), the actor
+ * lands, heads back to its owner's spot at `speed` px per frame with action 4 and sound 0x81, and goes on
+ * with timed_move_3800.
  */
 void state_stack_fall_step(struct Actor *obj)
 {
@@ -2434,9 +2430,9 @@ void timed_move_3400(struct Actor *obj)
 }
 
 /*
- * Flight step for a drifting part: adds the vertical velocity (dh) and gravity (acc94) and moves
- * the part by its velocity (dx, dy, dh). Once it reaches its target height it snaps to the target
- * and lands (pose 0x10, action 4, timer 0x20), then hands over to wait_then_spawn_part.
+ * Flight step for a drifting part: adds the vertical velocity (dh) and gravity (dhStep) and moves the part by
+ * its velocity (dx, dy, dh). Once it reaches its target height it snaps to the target and lands (pose 0x10,
+ * action 4, timer 0x20), then hands over to wait_then_spawn_part.
  */
 void drift_step(struct Actor *obj)
 {
@@ -2493,9 +2489,9 @@ void wait_then_spawn_part(struct Actor *obj)
     }
 }
 
-/* Flight step for a drifting part: adds its vertical speed (dh, which gravity acc94 changes each frame) and
-   moves it by its X and Y speeds. Once it reaches the target height it snaps onto the target, takes action 4,
-   and waits 0x20 frames before wait_then_spawn_part_short. */
+/* Flight step for a drifting part: adds its vertical speed (dh, which gravity dhStep changes each frame) and
+ * moves it by its X and Y speeds. Once it reaches the target height it snaps onto the target, takes action 4,
+ * and waits 0x20 frames before wait_then_spawn_part_short. */
 void drift_settle(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
@@ -2567,9 +2563,9 @@ void count_down_then_idle(struct Actor *obj)
     }
 }
 
-/* One bounce frame: gravity (acc94) adds to the vertical speed dh, and the object rises or falls by it.
-   When it comes down to its target height, it lands (action 4), counts its bounce in ground, waits 8
-   frames and then hands over to wait_then_spawn_part. */
+/* One bounce frame: gravity (dhStep) adds to the vertical speed dh, and the object rises or falls by it. When
+ * it comes down to its target height, it lands (action 4), counts its bounce in ground, waits 8 frames and
+ * then hands over to wait_then_spawn_part. */
 void bounce_step(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
@@ -2622,9 +2618,8 @@ s32 enter_start_move_3400(struct Actor *obj)
 
 void height_step_finish(struct Actor *obj)
 {
-    /* Moves the object's height by its velocity (dh, with a fall correction
-       from dy and baseH); when index is 0 it hands the record's partner to
-       on_arrive and releases this object. */
+    /* Moves the object's height by its velocity (dh, with a fall correction from dy and baseZ); when index is
+     * 0 it hands the record's partner to on_arrive and releases this object. */
     u16 *heightVel = &obj->dh;
 
     *heightVel += (obj->dy - obj->baseZ) / 8;
@@ -2657,7 +2652,7 @@ void hit_react(struct Actor *obj)
     obj->timer = 0;
 }
 
-/* Once obj's pose has finished its animation (pose flag 8), obj waits for its index. */
+/* Once obj's pose has finished its animation, obj waits for its index. */
 void wait_pose_then_index(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -2749,8 +2744,7 @@ void slide_x_timed(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation is over (flags bit 3 set), runs on_arrive. Otherwise does nothing and is
- * called again. */
+/* Once the pose's animation is over, runs on_arrive. Otherwise does nothing and is called again. */
 void on_arrive_if_posed(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
