@@ -73,7 +73,7 @@ u32 trans_light_chaser_update(struct TransObj *obj, struct TileRing *ground, u16
     switch (obj->state)
     {
     case LIGHT_CHASER_POOF:
-        if ((obj->u.chaser.puff->flags.byte & 8) == 0)
+        if (!obj->u.chaser.puff->flags.bits.animDone)
         {
             obj->u.chaser.puff->x = obj->sprite->x;
             obj->u.chaser.puff->y = obj->sprite->y;

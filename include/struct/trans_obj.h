@@ -65,6 +65,9 @@ enum TransObjResult
     TRANS_MISSED, /* left behind by the heroes */
 };
 
+/* TransObj.flags: on the screen or at most 32 pixels beside it */
+#define TRANS_OBJ_NEAR_SCREEN 1
+
 /* TransHeroData.flags */
 #define CHAR_FLAG_HURT 1
 #define CHAR_FLAG_NO_JUMP 4
@@ -197,7 +200,7 @@ struct TransObj
     u8 anim;
     u8 depth;
     u8 priority;
-    u8 flags; /* bit 0: near the screen */
+    u8 flags; /* TRANS_OBJ_NEAR_SCREEN */
     u8 filler2F;
     const struct TransObjClass *klass;
     union TransObjData u;

@@ -80,7 +80,7 @@ u32 trans_walker_update(struct TransObj *obj, void *view, u16 gravity, u32 unuse
             obj->speedY += fall;
             obj->pos.x += obj->speedX;
             obj->pos.y = y + obj->speedY;
-            if ((obj->flags & 1) == 0)
+            if ((obj->flags & TRANS_OBJ_NEAR_SCREEN) == 0)
             {
                 obj->pos.x = 0;
                 obj->state = WALKER_DONE;
@@ -135,7 +135,7 @@ u32 trans_walker_update(struct TransObj *obj, void *view, u16 gravity, u32 unuse
                 obj->speedY += fall;
                 obj->pos.x += obj->speedX;
                 obj->pos.y = y + obj->speedY;
-                if ((obj->flags & 1) == 0)
+                if ((obj->flags & TRANS_OBJ_NEAR_SCREEN) == 0)
                 {
                     obj->pos.x = 0;
                     obj->state = WALKER_DONE;
@@ -249,7 +249,7 @@ u32 trans_flyer_update(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8
                 obj_get_sprite(obj)->oam.flip.x = 1;
             if (obj_point_in_iris(gGamePtr->light, &obj->pos, &gGamePtr->heroA->pos) != 0)
                 trans_flyer_stun(obj);
-            if ((obj->flags & 1) == 0)
+            if ((obj->flags & TRANS_OBJ_NEAR_SCREEN) == 0)
             {
                 obj->pos.x = 0;
                 obj->state = FLYER_DONE;

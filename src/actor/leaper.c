@@ -98,7 +98,7 @@ u32 trans_leaper_update(struct TransObj *obj, u32 ctx, u16 gravity, u32 unused3,
                     obj->sprite->oam.bits.objMode = 0;
                     obj->u.overlay.value |= 1;
                 }
-                else if (obj->u.overlay.sprite->flags.byte & 8)
+                else if (obj->u.overlay.sprite->flags.bits.animDone)
                 {
                     obj->u.overlay.sprite->flags.bits.hidden = 1;
                 }

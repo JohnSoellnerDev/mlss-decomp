@@ -940,11 +940,8 @@ u32 boo_bro_faces_quadrant(struct FieldObj *obj, s32 x, s32 y, u8 dirDiag, u8 di
         if (obj_facing(obj) == dirX)
             return 1;
     }
-    else
-    {
-        if (obj_facing(obj) == dirDiag)
-            return 1;
-    }
+    else if (obj_facing(obj) == dirDiag)
+        return 1;
     return 0;
 }
 

@@ -64,6 +64,7 @@ enum MiniObjCommand
 };
 
 /* MiniObj.jumpFlags */
+#define MINI_OBJ_MOVE_EASED 1   /* the move starts and ends slowly */
 #define MINI_OBJ_JUMP_ACTIVE 2  /* a jump is in progress */
 #define MINI_OBJ_JUMP_RISING 4  /* still before the top of the arc */
 #define MINI_OBJ_JUMP_ONE_WAY 8 /* only half an arc: a rise that stays up, or a drop to the ground */

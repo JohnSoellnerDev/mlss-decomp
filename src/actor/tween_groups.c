@@ -422,7 +422,7 @@ u32 mini_obj_run_script(struct MiniObj *obj)
                     obj->pos.y += obj->jumpPeak;
                 continue;
             }
-            if (obj->jumpFlags & 1)
+            if (obj->jumpFlags & MINI_OBJ_MOVE_EASED)
             {
                 obj->pos.x = tween_ease(obj->start.x, obj->target.x, (s16)obj->duration, (s16)obj->time);
                 obj->pos.y = tween_ease(obj->start.y, obj->target.y, (s16)obj->duration, (s16)obj->time);
@@ -1197,12 +1197,12 @@ void mini_obj_set_move(struct MiniObj *obj, u32 a, u32 b, u32 c, SlotFlagArg fla
 {
     u32 flagValue = flag.value;
 
-    obj->jumpFlags &= 0xFFFC;
+    obj->jumpFlags &= ~(MINI_OBJ_MOVE_EASED | MINI_OBJ_JUMP_ACTIVE);
     vec3_copy(&obj->start, &obj->pos);
     vec3_set(&obj->target, a, b, c);
     if (flagValue != 0)
     {
-        obj->jumpFlags |= 1;
+        obj->jumpFlags |= MINI_OBJ_MOVE_EASED;
     }
 }
 

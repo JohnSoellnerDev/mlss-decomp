@@ -89,7 +89,7 @@ u32 trans_coin_update(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         {
             return TRANS_KEEP;
         }
-        if (hero->pos.x - obj->pos.x > 0x3000 && (game->flags & 0x20) != 0)
+        if (hero->pos.x - obj->pos.x > 0x3000 && (game->flags & GAME_FLAG_MODE_6) != 0)
             return TRANS_MISSED;
         return TRANS_KEEP;
     case PICKUP_LEAVING:
