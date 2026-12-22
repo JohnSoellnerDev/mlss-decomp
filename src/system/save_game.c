@@ -20,8 +20,6 @@
 #include "struct/anim_obj.h"
 #include "struct/save_screen.h"
 #include "struct/save_slot_info.h"
-#include "struct/sys_keys78.h"
-#include "struct/sys_bits888.h"
 #include "system/ram_routines.h"
 #include "system/agb_main.h"
 #include "system/save_slot.h"
@@ -1477,7 +1475,7 @@ void save_screen_task(struct SaveScreen *obj)
             {
                 struct Sys *sys = &gSys;
 
-                sys->unk88C_0 = 1;
+                sys->soundOn = 1;
             }
             if (++obj->timerEC > 0x14)
             {
@@ -1522,7 +1520,7 @@ void save_screen_task(struct SaveScreen *obj)
                 REG_BUF_DISPCNT = 0x1D40;
                 sound_driver_init();
                 sys = &gSys;
-                sys->unk88A_5 = 1;
+                sys->maySleep = 1;
                 sys->resetCombo = 1;
                 obj->modeF0 = 0;
                 obj->timerEC = 0;
@@ -1551,7 +1549,7 @@ void save_screen_task(struct SaveScreen *obj)
                 REG_BUF_DISPCNT = 0x1D40;
                 sound_driver_init();
                 sys = &gSys;
-                sys->unk88A_5 = 1;
+                sys->maySleep = 1;
                 sys->resetCombo = 1;
                 obj->modeF0 = 1;
                 obj->timerEC = 0;
@@ -1614,7 +1612,7 @@ void save_screen_task(struct SaveScreen *obj)
                 update_entry_flags(obj);
                 sound_driver_init();
                 sys = &gSys;
-                sys->unk88A_5 = 1;
+                sys->maySleep = 1;
                 sys->resetCombo = 1;
                 obj->modeF0 = 1;
                 obj->timerEC = 0;
@@ -1647,7 +1645,7 @@ void save_screen_task(struct SaveScreen *obj)
                 sound_dma_reset();
             }
             sys = &gSys;
-            sys->unk88C_0 = 0;
+            sys->soundOn = 0;
         }
         break;
     case 15:
@@ -1657,7 +1655,7 @@ void save_screen_task(struct SaveScreen *obj)
 
             obj->modeF0 = 1;
             sys = &gSys;
-            sys->unk88C_0 = 1;
+            sys->soundOn = 1;
         }
         else if (obj->timerEC == 0x14)
             set_sound_slot_modes(obj->songMaskF4, obj->songsF5, 0xFF);
@@ -1842,7 +1840,7 @@ u8 obj_anim_step(struct AnimObj *obj)
                         set_slot_value(0x60, -1);
                         obj_release_slots(obj->sprite);
                         sys = &gSys;
-                        sys->unk88A_5 = 0;
+                        sys->maySleep = 0;
                         sys->resetCombo = 0;
                         return 1;
                     }
@@ -1864,7 +1862,7 @@ u8 obj_anim_step(struct AnimObj *obj)
                     set_slot_value(0x60, -1);
                     obj_release_slots(obj->sprite);
                     sys = &gSys;
-                    sys->unk88A_5 = 0;
+                    sys->maySleep = 0;
                     sys->resetCombo = 0;
                     return 1;
                 }
@@ -2410,7 +2408,7 @@ void update_entry_flags(struct SaveScreen *obj)
 /* Per-frame draw of the save screen once its menu (obj->unk14) is past its setup states:
  * redraw the box if asked, draw the selected slot's two bro values when that slot holds a save,
  * run the object list and the IWRAM sprite routines, then the slot rows, appending to the
- * OAM write cursor at gSys+0x880. */
+ * OAM write cursor at gSys.oamCur. */
 void update_screen(struct SaveScreen *obj)
 {
     u16 *oam = gSys.oamCur;
@@ -2936,12 +2934,8 @@ void save_menu_step(struct SaveMenu *obj)
         break;
     }
     case 1:
-    {
-        u8 *sys;
-
         gUnpackTailRoutine = NULL;
-        sys = (u8 *)&gSys;
-        *(u32 *)(sys + 0x884) = 0;
+        gSys.palMask = 0;
         obj->unk94 = (const u8 *)rom_table_entry(6, NULL);
         obj->unk90 = read_varlen_plus1(obj->unk94);
         obj->unk98 = heap_alloc_raw(1, obj->unk90, gSaveMenuGfxTag);
@@ -2949,7 +2943,6 @@ void save_menu_step(struct SaveMenu *obj)
         refresh_hud_tiles(obj->unk98);
         obj->task.state = 2;
         break;
-    }
     case 2:
         cpu_set(obj->unk98, (void *)0x06010400, (obj->unk90 / 4 & 0x1FFFFF) | 0x04000000);
         heap_free(obj->unk98);
@@ -3026,21 +3019,12 @@ void save_menu_step(struct SaveMenu *obj)
     {
         s32 len;
 
-        {
-            u8 *sys = (u8 *)&gSys;
-
-            if ((sys[0x888] & 6) == 0)
-                obj->unk94 = (const u8 *)rom_table_entry(0x2B, &len);
-            else
-                obj->unk94 = (const u8 *)rom_table_entry(0x2C, &len);
-        }
+        if (gSys.gbPlayer == 0)
+            obj->unk94 = (const u8 *)rom_table_entry(0x2B, &len);
+        else
+            obj->unk94 = (const u8 *)rom_table_entry(0x2C, &len);
         cpu_set(obj->unk94, (void *)0x02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
-        {
-            u8 *sys = (u8 *)&gSys;
-            s32 all = 0xFFFF;
-
-            *(u16 *)(sys + 2) = all;
-        }
+        gSys.bgPalDirty = 0xFFFF;
         {
             vu16 *ofs = &gBg0VOfsShadow;
 
@@ -3125,7 +3109,6 @@ void save_menu_step(struct SaveMenu *obj)
         window_state_update(obj);
         if (obj->unkA4 == 0)
         {
-            u8 *sys;
             s32 i;
 
             if (obj->unkB7 != 1)
@@ -3180,10 +3163,9 @@ void save_menu_step(struct SaveMenu *obj)
             }
             if (!obj->unk48[0]->flags.bits.hold)
                 break;
-            sys = (u8 *)&gSys;
-            ((struct SysBits888 *)&sys[0x88C])->bit0 = 1;
-            ((struct SysBits888 *)&sys[0x88A])->bit5 = 1;
-            ((struct SysBits888 *)&sys[0x88A])->bit3 = 1;
+            gSys.soundOn = 1;
+            gSys.maySleep = 1;
+            gSys.resetCombo = 1;
             for (i = 0; i < 5; i++)
             {
                 obj->unk48[i]->flags.bits.hold = 0;
@@ -3195,7 +3177,6 @@ void save_menu_step(struct SaveMenu *obj)
             struct Task *child;
             const struct MenuVtbl *vt;
             u16 zero;
-            u8 *sys;
 
             if (obj->unkB2 == 0)
                 break;
@@ -3209,9 +3190,8 @@ void save_menu_step(struct SaveMenu *obj)
             {
                 sound_driver_init();
                 obj->saveFile->slots[gSaveSlotCtl.bits.slot].index = 0xFF;
-                sys = (u8 *)&gSys;
-                ((struct SysBits888 *)&sys[0x88A])->bit5 = 1;
-                ((struct SysBits888 *)&sys[0x88A])->bit3 = 1;
+                gSys.maySleep = 1;
+                gSys.resetCombo = 1;
                 obj->unk67 = 1;
                 obj->unk68 = 0;
                 obj->unkBC = zero;
@@ -3228,14 +3208,11 @@ void save_menu_step(struct SaveMenu *obj)
         }
         else
         {
-            u8 *sys;
-
             if (++obj->unkA4 <= 0x2A)
                 break;
             obj->unkA4 = 0xFF;
             sound_dma_reset();
-            sys = (u8 *)&gSys;
-            ((struct SysBits888 *)&sys[0x88C])->bit0 = 0;
+            gSys.soundOn = 0;
         }
         break;
     case 15:
@@ -3246,11 +3223,7 @@ void save_menu_step(struct SaveMenu *obj)
         if (obj->unk44->y < 0xC0)
             obj->unk44->y += 4;
         if (obj->unkA4 == 0)
-        {
-            u8 *sys = (u8 *)&gSys;
-
-            ((struct SysBits888 *)&sys[0x88C])->bit0 = 1;
-        }
+            gSys.soundOn = 1;
         else if (obj->unkA4 == 10)
             set_sound_slot_modes(obj->unk62, obj->unk63, 0x7F);
         if (++obj->unkA4 <= 0xB4)
@@ -3270,15 +3243,13 @@ void save_menu_step(struct SaveMenu *obj)
     case 0x13:
     {
         u8 row;
-        u8 *sys;
 
         if (save_menu_fade_poll(obj) != 0)
             break;
         row = obj->row & 0x7F;
         *(u16 *)gBgPaletteShadow = 0;
-        sys = (u8 *)&gSys;
-        *(u16 *)(sys + 2) = 1;
-        ((struct SysKeys78 *)sys)->keyEnable = obj->savedKeyMask;
+        gSys.bgPalDirty = 1;
+        gSys.keyMask = obj->savedKeyMask;
         obj->keys->delay = obj->savedKeyDelay;
         obj->keys->interval = obj->savedKeyInterval;
         gUnpackTailRoutine = decompress_routine_tail;
@@ -3304,7 +3275,6 @@ u32 save_menu_update(struct SaveMenu *menu)
     u32 **fontTables;
     u8 *name;
     u8 *otherName;
-    u8 *sys;
     s32 code;
     s32 font;
     u8 ca;
@@ -3335,9 +3305,8 @@ u32 save_menu_update(struct SaveMenu *menu)
                 }
                 obj_fill_sprite_entry(sprite);
                 save_slot(0);
-                sys = (u8 *)&gSys;
-                ((struct SysBits888 *)(&sys[0x88A]))->bit5 = 0;
-                ((struct SysBits888 *)(&sys[0x88A]))->bit3 = 0;
+                gSys.maySleep = 0;
+                gSys.resetCombo = 0;
                 if (save_area_entry(menu->saveFile) == 0x113)
                 {
                     menu->unkAF |= 2;
@@ -4311,10 +4280,7 @@ void save_menu_fade_out(struct SaveMenu *obj, u16 colour)
  * restores DISPCNT from the saved copy and sets fading. */
 void save_menu_fade_in(struct SaveMenu *obj)
 {
-    u8 *sys;
-
-    sys = (u8 *)&gSys;
-    *(u32 *)(sys + 0x884) = -1;
+    gSys.palMask = -1;
     display_start_fade(obj->fader, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
     REG_BUF_DISPCNT = obj->dispcnt;
     obj->fading = 1;

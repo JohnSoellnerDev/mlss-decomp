@@ -1720,12 +1720,8 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
         obj_list_update_pos(list, 0, *(u32 *)(cam + 0x1C));
     }
     *(u16 *)gBgPaletteShadow = 0;
-    reg = (u16 *)&gSys;
-    ((struct {
-        u16 unk0;
-        u16 unk2;
-    } *)reg)
-        ->unk2 = 0xFFFF;
+    reg = &gSys.objPalDirty;
+    ((struct Sys *)reg)->bgPalDirty = 0xFFFF;
     return obj;
 }
 
@@ -1797,7 +1793,7 @@ void obj_state_machine(struct Phase4Obj *obj)
     switch (phase)
     {
     case ROPE_JUMP_PHASE_START:
-        *(s32 *)((u8 *)&gSys + palMaskOffset) = -1;
+        gSys.palMask = -1;
         set_slot_target(0, 4, -1); // song 4 on player slot 0
         obj->unk54 = ROPE_JUMP_PHASE_FADE_IN;
         break;
@@ -5505,7 +5501,7 @@ void obj_update_children(u8 *obj)
 }
 
 /* Sorts the object list with the copied sort routine (gSpriteSortRoutine), then has the copied emit
- * routine (gSpriteEmitRoutine) write its sprites into the OAM buffer, and keeps its result in gSys + 0x880. */
+ * routine (gSpriteEmitRoutine) write its sprites into the OAM buffer, and keeps its result in gSys.oamCur. */
 void child_states_obj_list_pass_store(void)
 {
     struct ObjListHead *objList;

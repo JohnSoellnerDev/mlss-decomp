@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/sprite.h"
-#include "struct/sys_bits888.h"
 #include "struct/oam_node.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
@@ -531,7 +530,7 @@ u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
                 n &= 0x7F;
                 if (!obj->gfx.bits.sharesAffine)
                 {
-                    s16 *oam = (s16 *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + slot * 32 + 6);
+                    s16 *oam = (s16 *)&gSys.oam[gSys.oamBank][slot * 4].attr3;
 
                     for (i = 0; i < n; i++, cur += 6)
                     {
@@ -584,7 +583,7 @@ u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
 
             if (!obj->gfx.bits.sharesAffine)
             {
-                u8 *oamBase = ((u8 *)&gSys) + 0x86 + (((struct SysBits888 *)&gSys)->oamBank << 10);
+                u8 *oamBase = (u8 *)&gSys.oam[gSys.oamBank][0].attr3;
 
                 for (i = 0; i < 4; i++)
                 {
@@ -614,7 +613,7 @@ u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
 
             if (endp != NULL)
             {
-                u8 *list = ((struct SysBits888 *)&gSys)->bit5_2 ? obj->dmaList : cur;
+                u8 *list = gSys.oamSwap ? obj->dmaList : cur;
                 u32 acc = 0;
                 u32 noDma = obj->gfx.bits.sharesTiles;
 
@@ -636,7 +635,7 @@ u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
                     }
                 }
                 obj->vramSize = acc;
-                obj->dmaList = ((struct SysBits888 *)&gSys)->bit5_2 ? cur : NULL;
+                obj->dmaList = gSys.oamSwap ? cur : NULL;
             }
         }
     }

@@ -1626,8 +1626,9 @@ void hero_a_timer_step_080be698(struct Actor *body)
     if (body_a->progress > end)
         goto after_zero;
 
-    if ((((struct HeroSysKeys *)&gSys)->keys & 1) == 0 && (gSys.keys[1].pressed & 3) == 0)
-        goto after_zero;
+    if (!(gSys.keys[1].pressed & 1))
+        if ((gSys.keys[1].pressed & 3) == 0)
+            goto after_zero;
 
     world_mode_set_bit4();
     if ((gWorld->mode.bits.pressOpen & ~1) != 0)

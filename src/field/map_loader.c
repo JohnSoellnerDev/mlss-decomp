@@ -1805,9 +1805,9 @@ static inline struct SysWords *sys_words(void)
     return (struct SysWords *)&gSys;
 }
 
-/* Copies the current area's palette block into the shadow palette: the B palette set while the
-   busy bits (gSys+0x888, bits 1-2) say so, otherwise A. The block is found through the ROM block
-   table by the area's byte 5. Then SysWords.unk2 (gSys+2) is set to 0x7FFF. */
+/* Copies the current area's palette block into the shadow palette: palette set B on a Game
+   Boy Player, otherwise A. The block is found through the ROM block
+   table by the area's byte 5. Then all BG palettes but the last are marked for upload. */
 void copy_rom_block_fixed_dst(struct FieldMap *obj)
 {
     const u8 *palettes;
@@ -2138,7 +2138,7 @@ void map_obj_update(struct BattleMap *obj)
  * y at obj + 0x34/0x36, masked to 0-255) to the IO register shadows at 0x02000010, loads and blits
  * its chunks and metatiles, copies 0x2000 bytes of tile graphics (obj + 0x38) to VRAM 0x0600D000,
  * then loads the 8 palettes of its gSelTable entry into the palette buffer (from gObjectPalettesA
- * when the gSys + 0x888 mode bits are 1, else gObjectPalettesB) and marks them all to upload. */
+ * on a Game Boy Player, else gObjectPalettesB) and marks them all to upload. */
 void map_obj_draw(struct BattleMap *obj)
 {
     const u8 *palettes;

@@ -129,7 +129,7 @@ void agb_main(void)
     tmp = 0;
     cpu_set(&tmp, (void *)0x02000000, 0x0500FFFE);
     SYS_INIT->gbPlayer = gResetInfo.gbPlayer;
-    gSys.unk88A_5 = 0;
+    gSys.maySleep = 0;
     REG_IME = 0;
     REG_IE = 0x2000;
     REG_IME = 1;
@@ -255,7 +255,7 @@ void frame_update(void)
 
     /* sleep: hold L+R+Select (no other key), then release them; after waking, asleep stays set
        until they are released, so the wake combo doesn't arm it again */
-    if (gSys.easySleep && gSys.unk88A_5)
+    if (gSys.easySleep && gSys.maySleep)
     {
         if (gSys.asleep)
         {
@@ -320,7 +320,7 @@ void frame_update(void)
 }
 
 /* The VBlank interrupt handler: updates the serial link, writes the I/O register shadows, copies
- * the OAM buffer being shown (gSys + 0x80, buffer oamBuf ^ oamSwap) to OAM by DMA3 or by the CPU,
+ * the OAM buffer being shown to OAM by DMA3 or by the CPU,
  * flushes changed palette blocks and the DMA queue, runs the scene's irqCallback, counts the frame
  * and sets the BIOS's VBlank flag so VBlankIntrWait returns. */
 void vblank_irq_callback(void)
@@ -855,10 +855,10 @@ void update_key_state(u32 keys, u32 slot)
 }
 
 /* Stops all four DMA channels: clears the enable and repeat bits of each control register (dma[5] is
- * DMAxCNT_H), sets bit 0 of sysFlags while doing it, then calls soft_reset(0xFC). */
+ * DMAxCNT_H), sets gSys.resetting first, then calls soft_reset(0xFC). */
 void dma_stop_and_reset(void)
 {
-    gSys.unk888_0 = 1;
+    gSys.resetting = 1;
     {
         vu16 *dma = (vu16 *)REG_ADDR_DMA0SAD;
         dma[5] &= 0xC5FF;
@@ -1224,7 +1224,7 @@ void set_vcount_mode(u32 mode, u32 line)
             gSys.vcountLine = line;
         }
     }
-    gSys.unk88C_0 = 1;
+    gSys.soundOn = 1;
 }
 
 /* Once a frame: steps every running fade one frame (the song player's volume, the
@@ -1310,42 +1310,6 @@ struct SerialHandshake
 
 /* Size of the decompression queue gUnpackQueue (a ring) */
 #define UNPACK_QUEUE_SIZE 32
-
-struct SysArea
-{
-    u8 filler0[0x0C];
-    struct Task *listHead;
-    struct Task *iter;
-    struct Task *current;
-    u8 taskCount;
-    u8 filler19[0x88C - 0x19];
-    u8 unk88C;
-    u8 rampFlags;               /* RAMP_*: the fades in progress */
-    u8 filler88E[0x890 - 0x88E];
-    /* Levels are 8.8 fixed point: the high byte goes to the sound driver. */
-    u16 ramp0Value;             /* player 0 (song) volume */
-    u8 ramp0Period;
-    u8 unk893;                  /* song fade: frames done (zeroed when the fade starts) */
-    u16 ramp0Target;
-    u16 ramp0Speed;
-    u16 songSlot[2];            /* song playing on players 1 and 2 */
-    u16 slot89C[2];             /* volume of players 1 and 2 */
-    u16 slot8A0[2];             /* volume to restore when the slot restarts */
-    u16 slot8A4[2];             /* word of players 1 and 2 (sound command 8), default 0x4B00 */
-    u8 period8A8[2];            /* volume fade: frames it takes */
-    u8 unk8AA[2];               /* volume fade: frames done */
-    u16 target8AC[2];           /* volume fade: target */
-    u16 speed8B0[2];            /* volume fade: step added each frame (signed) */
-    u8 period8B4[2];            /* word fade: the same four */
-    u8 unk8B6[2];
-    u16 target8B8[2];
-    u16 speed8BC[2];
-};
-
-/* SysArea.rampFlags bits, stepped once a frame by update_meter_ramps */
-#define RAMP_SONG_VOL 0x04
-
-#define SYS_AREA ((struct SysArea *)&gSys)
 
 /* The multiplayer serial link (gSerialLinkState), set up by serial_link_init. */
 struct LinkState
@@ -1455,7 +1419,7 @@ void set_slot_target(u32 slot, u32 song, s32 volume)
 
 /* Sets the volume of sound player slot `slot` (player slot + 1) to `level`: at once (also as the
    volume to restore) when `frames` is 0, otherwise as a fade over that many frames that
-   update_meter_ramps steps (target, period, count reset, per-frame step and its RAMP_SLOTn_VOL flag). */
+   update_meter_ramps steps (target, period, count reset, per-frame step and its slotNVolRamping flag). */
 void set_slot_fields(u32 slot, u8 level, u8 frames)
 {
     if (frames == 0)
@@ -1480,7 +1444,7 @@ void set_slot_fields(u32 slot, u8 level, u8 frames)
 
 /* Sets the word of sound player slot `slot` (player slot + 1, sound command 8) to `level`: at once
    when `period` is 0, otherwise as a fade over that many frames that update_meter_ramps steps
-   (target, period, count reset, per-frame step and its RAMP_SLOTn_WORD flag), like set_slot_fields
+   (target, period, count reset, per-frame step and its slotNWordRamping flag), like set_slot_fields
    does for the volume. */
 void set_slot_fields_45(u32 slot, u8 level, u8 period)
 {
@@ -1521,12 +1485,8 @@ void set_ramp0_target(u8 level, u8 period)
         gSys.songVolTarget = target;
         gSys.songVolPeriod = frames;
         gSys.songVolCount = 0;
-        {
-            int flags = SYS_AREA->rampFlags;
-            flags |= RAMP_SONG_VOL;
-            SYS_AREA->rampFlags = flags;
-        }
-        SYS_AREA->ramp0Speed = (target - (gSys.songVol << 8)) / frames;
+        gSys.songVolRamping = 1;
+        gSys.songVolStep = (target - (gSys.songVol << 8)) / frames;
     }
 }
 
@@ -1596,20 +1556,20 @@ void slot_set_mode(u32 slot, u32 volume, u8 frames)
     set_slot_fields(slot, volume, frames);
 }
 
-/* Sound flag handler: when bit 0 of gSys.unk88C is set, ticks the sound and kicks the sound buffer. */
+/* While the sound is on, ticks the sound and kicks the sound buffer. */
 void flag_88c_handler_a(void)
 {
-    if (gSys.unk88C_0)
+    if (gSys.soundOn)
     {
         sound_tick();
         sound_buffer_kick();
     }
 }
 
-/* Sound flag handler: when bit 0 of gSys.unk88C is set, flips the sound DMA buffers. */
+/* While the sound is on, flips the sound DMA buffers. */
 void flag_88c_handler_b(void)
 {
-    if (gSys.unk88C_0)
+    if (gSys.soundOn)
     {
         sound_dma_flip();
     }
@@ -1629,8 +1589,8 @@ void sound_dma_reset(void)
     REG_DMA2CNT &= ~0x80000000u;
 }
 
-/* Silences both song players, stops the queued sounds, resets the sound DMA and clears
- * bit 0 of the flag byte at gSys + 0x88C. */
+/* Silences both song players, stops the queued sounds, resets the sound DMA and
+ * marks the sound as off (gSys.soundOn). */
 void sound_stop_all_reset(void)
 {
     struct Sys *sys;
@@ -1640,7 +1600,7 @@ void sound_stop_all_reset(void)
     queue_stop_all();
     sound_dma_reset();
     sys = &gSys;
-    sys->unk88C_0 = 0;
+    sys->soundOn = 0;
 }
 
 /* Reciprocal of x: with x in 8.8 fixed point, returns 1/x in 8.8 fixed point (0x10000 / x). */
@@ -1916,7 +1876,7 @@ void run_tasks(void)
     }
 }
 
-/* Returns 1 if task is in the task list (SysArea.listHead), 0 if not. */
+/* Returns 1 if task is in the task list (gSys.listHead), 0 if not. */
 u32 task_is_linked(struct Task *task)
 {
     struct Task *node = gSys.listHead;
@@ -2057,8 +2017,7 @@ void serial_link_init(void)
 
 /* Tears down the serial link serial_link_init set up: masks and acknowledges the timer 3 and serial
    IRQs, leaves SIO idle in multiplayer mode at 115200 bps, stops timer 3 (reload 0xABFB), frees the
-   link state (and its buffer at +0x180) and the transfer buffer, and clears bit 7 of the system's
-   link mode byte (gSys + 0x888). */
+   link state (and its buffer at +0x180) and the transfer buffer, and clears gSys.waitIntr. */
 void serial_link_shutdown(void)
 {
     REG_IME = 0;
@@ -2087,7 +2046,7 @@ void serial_link_shutdown(void)
  * Runs the multiplayer link once a frame. Phase 0 is the handshake (on the parent, once every GBA is
  * ready, it switches to the serial IRQ and timer 3 and marks itself parent); phase 1 counts the link
  * settling (unk8 up to 8) before phase 2, where packets are exchanged. Then it publishes the link's
- * status into the transfer buffer (LINK_BUF) and keeps the link-status bit in gSys[0x888] up to date.
+ * status into the transfer buffer (LINK_BUF) and keeps gSys.waitIntr up to date.
  */
 void serial_frame(void)
 {
@@ -2345,8 +2304,8 @@ enum
 /*
  * Runs the picture task once a frame: fades the picture in from white, holds it 50 frames and fades
  * it back to white through the BLDY shadow (gBldYShadow), then clears the DISPCNT and BLDCNT
- * shadows, removes the task and calls onDone. Meanwhile, pressing all four d-pad directions at once
- * twice within 3 ticks (which a real d-pad can't do) switches the system's link mode to 1.
+ * shadows, removes the task and calls onDone. A Game Boy Player answers the picture by pressing all
+ * four d-pad directions at once (which a real d-pad can't do): twice within 3 ticks sets gSys.gbPlayer.
  */
 void anim_state_step(struct PictureTask *task)
 {
@@ -2426,7 +2385,7 @@ void anim_state_step(struct PictureTask *task)
     }
 }
 
-/* Starts the serial link when the system's link mode (gSys + 0x888, bits 1-2) is 1: resets the
+/* Starts the serial link to the Game Boy Player, if the game runs on one: resets the
    link state (gSerialLinkBits), puts SIO in 32-bit normal mode with its IRQ on and an external
    clock, installs serial_irq_handler and serial_timeout as the serial and timer 3 handlers,
    clears the 3-word buffer at gSerialHandshake, starts a transfer and runs timer 3 as the timeout
@@ -2477,8 +2436,8 @@ void serial_link_enable(void)
     }
 }
 
-/* Stops the serial link started by serial_link_enable (when the link mode, gSys + 0x888 bits 1-2,
-   is 1): clears the link state bits, turns the timer 3 and serial IRQs off and acknowledges them,
+/* Stops the serial link started by serial_link_enable (on a Game Boy
+   Player): clears the link state bits, turns the timer 3 and serial IRQs off and acknowledges them,
    puts SIO back in multiplayer mode and stops timer 3 (reload 0x8000, control 0). */
 void serial_link_disable(void)
 {
@@ -2764,10 +2723,9 @@ struct SchedBits
 
 extern u8 gLinkTimerSchedule[];
 
-/* Schedules the link timer in gLinkTimerSchedule (see the tick below) while the link is in mode 2:
- * with a nonzero delay it starts the two-phase timer (delay, then `frames` frames ending in the
- * final state `finalState` & 1); with a zero delay it starts the last phase at once, and when
- * gSys[0x88B] bit 0 is set also moves the link state to 2. */
+/* On a Game Boy Player, schedules the rumble in gLinkTimerSchedule (see the tick below): with a nonzero delay it starts the two-phase timer (delay, then `frames` frames ending in the
+ * final state `finalState` & 1); with a zero delay it starts the last phase at once, and with the
+ * option Rumble on also moves the link state to 2. */
 void serial_schedule(u16 delay, u16 frames, u32 finalState)
 {
     u32 value = frames;
@@ -2793,16 +2751,16 @@ void serial_schedule(u16 delay, u16 frames, u32 finalState)
     }
 }
 
-/* Per-frame tick of the timer serial_schedule sets up, while in link mode (gSys[0x888] & 6 == 2).
+/* Per-frame tick of the timer serial_schedule sets up, on a Game Boy Player.
    gLinkTimerSchedule holds the phase in bits 0-1 of byte 0 and the final state in bit 2, the second
-   phase's length at +2 and the frame count at +4. Phase 1 counts down the delay, then (if gSys[0x88B]
-   bit 0 is set) puts gSerialLinkBits bits 4-5 into state 2 and starts phase 2; phase 2 counts down
+   phase's length at +2 and the frame count at +4. Phase 1 counts down the delay, then (if the
+   option Rumble is on) puts gSerialLinkBits bits 4-5 into state 2 and starts phase 2; phase 2 counts down
    its length and then sets that state to the final state (0 or 1) and ends. */
 void serial_timer_tick(void)
 {
-    u8 *sys = (u8 *)&gSys;
+    struct Sys *sys = &gSys;
 
-    if ((sys[0x888] & 6) == 2)
+    if (sys->gbPlayer == 1)
     {
         u32 bits;
         u8 *timer = gLinkTimerSchedule;
@@ -2817,8 +2775,7 @@ void serial_timer_tick(void)
             *(u16 *)(timer + 4) = count;
             if ((u16)count == 0)
             {
-                phase &= sys[0x88B];
-                if (phase)
+                if (sys->rumble)
                     ((struct Bits18 *)gSerialLinkBits)->field45 = 2;
                 ((struct SchedBits *)timer)->lo2 = 2;
                 *(u16 *)(timer + 4) = *(u16 *)(timer + 2);
@@ -2848,7 +2805,7 @@ void serial_timer_tick(void)
     }
 }
 
-/* Enters phase 1 of the link timer while in link mode 2 (gSys[0x888] bits 1-2): sets the link
+/* On a Game Boy Player, enters phase 1 of the link timer: sets the link
  * state (gSerialLinkBits bits 4-5) to 1 and clears the timer's phase (gLinkTimerSchedule bits 0-1). */
 void serial_enter_phase_1(void)
 {
@@ -2859,7 +2816,7 @@ void serial_enter_phase_1(void)
     }
 }
 
-/* Back to phase 0 of the link timer while in link mode 2 (gSys[0x888] bits 1-2): clears the link state
+/* On a Game Boy Player, goes back to phase 0 of the link timer: clears the link state
  * (gSerialLinkBits bits 4-5) and the timer's phase (gLinkTimerSchedule bits 0-1). */
 void serial_clear_phase(void)
 {
@@ -2870,8 +2827,8 @@ void serial_clear_phase(void)
     }
 }
 
-/* Starts the last phase of the link timer in gLinkTimerSchedule (the serial_schedule tick), and while in
-   link mode 2 (gSys[0x888] bits 1-2) also moves the link state to 2 when gSys[0x88B] bit 0 is set. */
+/* Starts the last phase of the link timer in gLinkTimerSchedule (the serial_schedule tick), and with the
+   option Rumble on also moves the link state to 2. */
 void serial_start_phase_2(void)
 {
     if (gSys.gbPlayer == 1)
@@ -2967,7 +2924,7 @@ u8 serial_rx_error(void)
     return (-diff | diff) >> 31;
 }
 
-/* Resets the task's handler to gObjHandler, sets the busy flag in gSys + 0x88A (bit 3) and clears the
+/* Resets the task's handler to gObjHandler, allows the soft reset again (gSys.resetCombo) and clears the
  * DISPCNT and BLDCNT shadow registers, then removes the task from list kind. */
 void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind)
 {

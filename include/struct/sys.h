@@ -39,6 +39,19 @@ struct OamSlot
     u16 attr3;
 };
 
+/* One affine matrix of the shadow OAM: its parameters sit in attr3 of four entries. */
+struct OamAffineParams
+{
+    u16 attrs0[3];
+    vu16 pa : 16;
+    u16 attrs1[3];
+    vu16 pb : 16;
+    u16 attrs2[3];
+    vu16 pc : 16;
+    u16 attrs3[3];
+    vu16 pd : 16;
+};
+
 /* The system block (gSys): palette and DMA queues, the task list, frame counters, key input, the
    double-buffered shadow OAM, system flags, sound fades and the IWRAM routine buffers. */
 struct Sys
@@ -70,11 +83,11 @@ struct Sys
     struct OamSlot oam[2][0x80];
     u16 *oamCur;               /* next free entry of the OAM buffer being filled */
     u32 palMask;               /* palettes flush_palette_blocks may copy: BG in bits 0-15, OBJ in 16-31 */
-    u8 unk888_0 : 1;
+    u8 resetting : 1;
     u8 gbPlayer : 2;           /* 1: the game runs on a Game Boy Player */
     u32 oamBank : 1;           /* the OAM buffer being filled */
     u8 oamHold : 1;
-    u32 oamSwap : 1; /* set: the buffers swap every frame (the other one is shown); scene_init_display
+    u8 oamSwap : 1; /* set: the buffers swap every frame (the other one is shown); scene_init_display
                                   also picks the palette bank of freshly loaded sprite records by it */
     u8 cpuCopy : 1; /* copy OAM and palettes with the CPU instead of DMA3 */
     u8 waitIntr : 1;
@@ -85,12 +98,12 @@ struct Sys
     u8 saveValid : 1; /* save_data_verify passed */
     u8 resetCombo : 1;
     u8 easySleep : 1; /* option: L+R+Select puts the console to sleep */
-    u8 unk88A_5 : 1;
+    u8 maySleep : 1;
     u8 sleepArmed : 1;
     u8 asleep : 1;
     u8 rumble : 1; /* option: rumble (Game Boy Player) */
     u8 unk88B_1 : 7;
-    u8 unk88C_0 : 1;
+    u8 soundOn : 1;
     u8 vcountMode : 2; /* 1: the VCOUNT interrupt is on (set_vcount_mode) */
     u16 vcountLine : 7; /* its scanline */
     /* Fades in progress, stepped once a frame by update_meter_ramps. */
@@ -128,5 +141,8 @@ struct Sys
     struct Mt19937 *mt; /* state of the random number generator */
     u8 filler8D4[0x8D8 - 0x8D4];
 };
+
+/* Affine matrix n (0-31) of the OAM buffer being filled. */
+#define OAM_AFFINE(n) ((struct OamAffineParams *)gSys.oam[gSys.oamBank] + (n))
 
 #endif // GUARD_STRUCT_SYS_H

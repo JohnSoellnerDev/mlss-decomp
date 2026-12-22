@@ -635,7 +635,7 @@ void obj_phase_count_b(struct SlideHud *obj)
 
 /* Draws the object list into OAM: sorts it (obj_list_pass_0a8c, then the copied sprite pass
  * hook gSpriteSortRoutine), writes its entries through the copied emit hook gSpriteEmitRoutine, and keeps
- * the OAM write cursor in gSys + 0x880 for the next vblank DMA. */
+ * the OAM write cursor in gSys.oamCur for the next vblank DMA. */
 void slot_hud_obj_list_pass_store(void)
 {
     struct ObjListHead *list;

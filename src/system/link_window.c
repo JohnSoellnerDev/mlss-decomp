@@ -486,7 +486,7 @@ void *clear_anim_record(struct SplinePath *path)
     return path;
 }
 
-/* Adds one frame to the OAM write list (gSys + 0x880): the frame index, the frame counter
+/* Adds one frame to the OAM write list (gSys.oamCur): the frame index, the frame counter
    (advanced first) and the attribute halfword built from the record's palette, flags and
    tile. The list takes four halfwords per entry; the last one is left as it is. */
 void anim_push_frame(struct AnimFrameRec *rec)

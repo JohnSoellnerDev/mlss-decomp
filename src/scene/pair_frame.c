@@ -5,7 +5,6 @@
 #include "struct/room.h"
 #include "struct/lo3_bits.h"
 #include "struct/bro_stats.h"
-#include "struct/sys_keys78.h"
 #include "structs.h"
 #include "field/obj_flags.h"
 #include "hero/hero_follow.h"

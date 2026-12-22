@@ -727,7 +727,7 @@ void *format_decimal(void *dst, u16 width, s32 value)
     return dst;
 }
 
-/* Copies the name of item idx, in the language set in gSys[0x8C0], to dst and ends it with 0xFF, 0x0A
+/* Copies the name of item idx, in the current language (gSys.lang), to dst and ends it with 0xFF, 0x0A
  * and 0. Returns dst. An item record is 16 bytes in gItemTable; at +0xC it holds the pointers to the
  * name in each language. */
 char *text_copy_entry(char *dst, u16 idx)
@@ -1043,7 +1043,7 @@ u32 text_run_layout(struct TextHolder *holder, void *data, u32 mode)
     return layout_text_run(voice[1], mode);
 }
 
-/* Returns the first two bytes of the current language's entry in table (indexed by gSys[0x8C0],
+/* Returns the first two bytes of the current language's entry in table (indexed by gSys.lang,
  * the language): the first byte in bits 16-23, which callers read as a width (`>> 16`), and the
  * second in bits 0-7. unused0 is not read. */
 u32 lang_table_pair(struct TextHolder *unused, u8 **table)

@@ -1502,19 +1502,6 @@ void oam_place_points(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 att
     }
 }
 
-/* Four OAM entries whose attr3 words hold one affine matrix */
-struct OamAffineQuad
-{
-    u16 attr0a[3];
-    vu16 pa : 16;
-    u16 attr0b[3];
-    vu16 pb : 16;
-    u16 attr0c[3];
-    vu16 pc : 16;
-    u16 attr0d[3];
-    vu16 pd : 16;
-};
-
 struct PartChild
 {
     struct PartChild *next;
@@ -1553,7 +1540,7 @@ u16 *emit_active_parts_oam(u16 *oam)
     u8 noScale;
     s32 offX;
     s32 offY;
-    struct OamAffineQuad *affine;
+    struct OamAffineParams *affine;
 
     if (gWorld->mode.bits.phase == 0)
         return out;
@@ -1627,7 +1614,7 @@ u16 *emit_active_parts_oam(u16 *oam)
         scale = obj->baseZ / 128 + 0x100;
         if (scale > 0x200)
             scale = 0x200;
-        affine = (struct OamAffineQuad *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + (level << 5));
+        affine = OAM_AFFINE(level);
         affine->pa = scale;
         affine->pb = noScale;
         affine->pc = noScale;

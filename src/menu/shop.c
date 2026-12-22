@@ -37,13 +37,6 @@ struct MenuStageTables
     const s16 *list[4];
 };
 
-/* Bits 0-9 of the halfword at gSys + 0x78: the enabled keys. */
-struct SysKeyMask
-{
-    u16 keys : 10;
-    u16 rest : 6;
-};
-
 extern const u8 gScreenCallbacks[];
 extern const u8 gScreenTagTask[];
 extern const u8 gScreenTagMenu[];
@@ -199,10 +192,8 @@ void menu_screen_state_step(struct MenuObj *obj)
         s32 k;
         s32 j;
         struct MenuStageTables tables;
-        u8 *sys;
 
-        sys = (u8 *)&gSys;
-        *(u32 *)(sys + 0x884) = 0;
+        gSys.palMask = 0;
         obj->flagB8 = 0;
         obj->stepB9 = 0;
         if (obj->flagsBD == 0)
@@ -355,21 +346,16 @@ void menu_screen_state_step(struct MenuObj *obj)
         break;
     }
     case 1:
-    {
-        u8 *sys;
-
         gUnpackTailRoutine = NULL;
-        sys = (u8 *)&gSys;
-        *(u32 *)(sys + 0x884) = 0;
+        gSys.palMask = 0;
         obj->data98 = (const void *)rom_table_entry(0, NULL);
         obj->size94 = read_varlen_plus1(obj->data98);
         obj->buf9C = heap_alloc_raw(1, obj->size94, gTagRawBlock);
         gRamDecompressRoutine(obj->data98, obj->buf9C);
-        obj->data98 = (const void *)rom_table_entry(sys[0x8C0] + 1, NULL);
+        obj->data98 = (const void *)rom_table_entry(gSys.lang + 1, NULL);
         unpack_to_block(obj->data98, obj->buf9C + 0x1400, 0);
         obj->task.state = 2;
         break;
-    }
     case 2:
         cpu_set(obj->buf9C, (void *)0x06010400, (obj->size94 / 4 & 0x1FFFFF) | 0x04000000);
         heap_free(obj->buf9C);
@@ -436,21 +422,12 @@ void menu_screen_state_step(struct MenuObj *obj)
     {
         s32 len;
 
-        {
-            u8 *sys = (u8 *)&gSys;
-
-            if ((sys[0x888] & 6) == 0)
-                obj->data98 = (const void *)rom_table_entry(0x32, &len);
-            else
-                obj->data98 = (const void *)rom_table_entry(0x33, &len);
-        }
+        if (gSys.gbPlayer == 0)
+            obj->data98 = (const void *)rom_table_entry(0x32, &len);
+        else
+            obj->data98 = (const void *)rom_table_entry(0x33, &len);
         cpu_set(obj->data98, (void *)0x02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
-        {
-            u8 *sys = (u8 *)&gSys;
-            s32 all = 0xFFFF;
-
-            *(u16 *)(sys + 2) = all;
-        }
+        gSys.bgPalDirty = 0xFFFF;
         *(vu16 *)0x02000012 = gBg1HOfsShadow = 0;
         *(vu16 *)0x02000016 = gBg2HOfsShadow = 0;
         *(vu16 *)0x0200001A = gBg3HOfsShadow = 0;
@@ -655,12 +632,9 @@ void menu_screen_state_step(struct MenuObj *obj)
 
         if (busy == 0)
         {
-            u8 *sys;
-
             *(u16 *)gBgPaletteShadow = busy;
-            sys = (u8 *)&gSys;
-            *(u16 *)(sys + 2) = 1;
-            ((struct SysKeyMask *)(sys + 0x78))->keys = obj->keyMask8E;
+            gSys.bgPalDirty = 1;
+            gSys.keyMask = obj->keyMask8E;
             obj->keys3C->delay = obj->repeatDelay90;
             obj->keys3C->interval = obj->interval1;
             if (obj != NULL)

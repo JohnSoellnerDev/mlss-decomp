@@ -87,7 +87,6 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     struct TextPrinter *tr;
     void *text;
     u8 *lang;
-    u8 *sys;
     u16 *pal = (u16 *)gBgPaletteShadow;
     u32 zero;
 
@@ -98,8 +97,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     *(vu16 *)0x02000000 = 0;
     frame_update();
     choice = gStyleRecordPtrs[style];
-    sys = (u8 *)&gSys;
-    ((struct ByteBits *)&sys[0x889])->b0 = 0;
+    gSys.tickOn = 0;
     obj->flags34.bits.hasSave = save_slot_in_use();
     obj->save40 = obj->flags34.bits.hasSave ? &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].room : NULL;
     obj->style35 = style;
@@ -1952,7 +1950,7 @@ void map_scene_free(struct MapObj *obj, u32 kind)
 }
 
 /* Builds this frame's OAM entries from the object list and stores the end of the list in the
-   OAM write pointer (gSys + 0x880), which the next vblank DMA uses. */
+   OAM write pointer (gSys.oamCur), which the next vblank DMA uses. */
 void flip_oam_buffer(void)
 {
     struct Sys *sys = &gSys;

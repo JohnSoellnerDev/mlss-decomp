@@ -715,7 +715,7 @@ void obj_task_update(struct EffectObj *obj)
     struct ChildVt4 *child;
     struct ObjVtableB *vtable;
 
-    // gSys + 0x2A: the keys newly pressed this frame
+    // gSys.keys[0].pressed: the keys newly pressed this frame
     if ((sys->keys[0].pressed & SELECT_BUTTON) != 0)
     {
         if (obj == NULL)
@@ -739,7 +739,7 @@ void obj_task_update(struct EffectObj *obj)
 }
 
 /* Per-frame object pass: updates the object list, sorts its sprite nodes, emits their OAM entries
- * and keeps the OAM write position (gSys + 0x880, SysBlock.oamCur880) for the next frame. */
+ * and keeps the OAM write position (gSys.oamCur) for the next frame. */
 void update_objects_frame(void)
 {
     struct Sys *sys;
@@ -1444,7 +1444,7 @@ struct SpritePair *obj_clear_bounds(struct SpritePair *pair)
 }
 
 /* Sets up the zoom-in banner of a transition (stepped by effect_step_c): creates its sprite from
- * record 0x22-0x26 (one per language in gSys[0x8C0], 0x21 otherwise) centred on screen at
+ * record 0x22-0x26 (one per language in gSys.lang, 0x21 otherwise) centred on screen at
  * (120, 80), and starts it at angle 0x100, state 0, timer 0. */
 struct ZoomBanner *effect_create_sprites(struct ZoomBanner *banner)
 {
@@ -1538,7 +1538,7 @@ void obj_release_child_free_b(struct ZoomBanner *banner, u32 flags)
 }
 
 /* Sets up a drop-in effect: rests at screen (120, 80) for 300 frames, and creates its sprite
- * (records 0x4A-0x4F, one per language in gSys[0x8C0]) at x 120, 40 pixels above the screen. */
+ * (records 0x4A-0x4F, one per language in gSys.lang) at x 120, 40 pixels above the screen. */
 struct DropBanner *effect_init_sprites_b(struct DropBanner *banner)
 {
     struct Sprite *sprite;

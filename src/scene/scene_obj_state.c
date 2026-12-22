@@ -22,7 +22,6 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/field_obj.h"
-#include "struct/key_flag_bits.h"
 #include "scene/scene_sprites.h"
 #include "struct/bro_slot.h"
 
@@ -199,11 +198,7 @@ void call_7380_for_state(struct Room *obj)
  */
 void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5, u16 p6)
 {
-    u8 *palReg;
-
-    palReg = (u8 *)&gSys;
-    palReg += 0x884;
-    *(u32 *)palReg |= (p6 << 16) | p5;
+    gSys.palMask |= (p6 << 16) | p5;
     if (loadBlocks == 0)
     {
         if (obj->dirtyMask != 0)
@@ -225,14 +220,11 @@ struct BdObj
     s16 unk6;
 };
 
-/* Clears bit 6 of the system flags byte (gSys + 0x888). For an object in state 6 it also blanks the
+/* Copies OAM and palettes with DMA again (gSys.cpuCopy). For an object in state 6 it also blanks the
  * 32-byte tile at VRAM 0x0600C000 and sets the BG0CNT shadow to 0x1508. */
 void clear_bd4_bit6(struct BdObj *obj)
 {
-    u8 *flags = (u8 *)&gSys;
-
-    flags += 0x888;
-    ((struct KeyFlagBits *)flags)->bit6 = 0;
+    gSys.cpuCopy = 0;
     if (obj->unk6 == 6)
     {
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x0600C000, 0x20);

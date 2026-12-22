@@ -150,12 +150,6 @@ struct GroundBits
     u8 hi : 2;
 } __attribute__((packed));
 
-struct HeroSysKeys
-{
-    u8 filler0[0x3E];
-    u16 keys;
-};
-
 /* PairSub.dir24 and the byte after it read as a halfword: a two-bit field at bit 7 */
 struct Input24Half
 {
@@ -163,12 +157,6 @@ struct Input24Half
     u32 b7 : 2;
     u32 hi : 7;
 } __attribute__((packed, aligned(2)));
-
-struct KeyWord
-{
-    u16 low : 10;
-    u16 high : 6;
-};
 
 struct LayoutPos
 {
@@ -212,19 +200,6 @@ struct MotionEntry
     s32 z : 10;
     u32 flag : 1;
     u32 bit31 : 1;
-};
-
-/* One OAM affine matrix (32 bytes): its four parameters sit in attr3 of four OAM entries. */
-struct OamAffineParams
-{
-    u8 filler0[0x6];
-    vu16 pa : 16;
-    u8 filler8[0x6];
-    vu16 pb : 16;
-    u8 filler10[0x6];
-    vu16 pc : 16;
-    u8 filler18[0x6];
-    vu16 pd : 16;
 };
 
 struct ObjParamSrc
@@ -340,8 +315,7 @@ struct SelRecord
     u8 fillerA[0x2];
 };
 
-/* An entry of the shadow OAM at gSys + 0x80 (two banks of 0x400 bytes; gSys[0x888] bit 3 picks
-   the one being built). The fourth halfword of each entry holds one affine parameter. */
+/* An entry of the shadow OAM (gSys.oam). The fourth halfword of each entry holds one affine parameter. */
 struct ShadowOamEntry
 {
     u16 attr0;
@@ -369,7 +343,7 @@ struct SlotSource
     u16 unk10;
 };
 
-/* gSys[0x888]: bits 1-2 select the language set (see scene/scene_overlay.c) */
+/* The byte of gSys with oamBank in bit 3 */
 struct SysFlags888View
 {
     u8 filler0[0x888];

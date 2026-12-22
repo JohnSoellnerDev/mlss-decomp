@@ -2221,7 +2221,7 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
 /*
  * Turns the iris (circle window) effect on, unless it already is (savedIrq holds the replaced IRQ
  * callback while it's on): saves the BLDCNT (gBldCntShadow) and WINOUT (gWinOutShadow) shadows
- * in tile26C/tile26E and the type-2 callback (gSys + 0x8C4) in savedIrq, sets BLDCNT 0x3744,
+ * in tile26C/tile26E and the type-2 callback (gSys.irqCallback) in savedIrq, sets BLDCNT 0x3744,
  * WINOUT 0x3F3B and WIN0H (gWin0HShadow) 0, installs reset_display_step, clears the start of the
  * window table (BattleWork.lines), fills BG tile 0x3FF at 0x06007FE0 with colour 0xE, stores
  * `mode` in gBgPalette14Color14Shadow, sets bit 0x4000 of gSys's halfword 2 and selects table half 0
@@ -2640,7 +2640,7 @@ void advance_path(struct StreamObj *obj)
 
 /* Shows picture `index` of the picture archive gPictureArchiveData (u32 offsets to its entries, which
    gTileHalfTable numbers): entry [index] is the tile graphics, queued to BG VRAM at 0x06004000;
-   [index+2] and [index+3] are two palettes of the same size (the second one when gSys[0x888] & 6),
+   [index+2] and [index+3] are two palettes of the same size (the second one for the Game Boy Player),
    loaded into BG palette banks 8 and up (gBgPalette8Shadow) after the old colours are saved to
    gWorkBuf->savedPalettes + 0x300, with those banks marked for upload; copy_bg_block_flipped then writes the
    tilemap [index+1]. */
@@ -2743,7 +2743,7 @@ static inline void rotate_pair_x64(s32 *a, s32 *b, s32 angle)
  * the axis points (0x800, 0, 0) and (0, 0x800, 0) are turned by spin in the x/y plane, by tilt in the
  * y/z plane, by turn - spin in the x/y plane and by yaw in the z/x plane. Their x/y offsets from the
  * corner's x, scaled by scaleX and scaleY, form a 2x2 matrix whose inverse is written to the matrix
- * slot gWorld byte 7 counts down, in the OAM buffer half that gSys[0x888] bit 3 selects. Nothing is
+ * slot gWorld byte 7 counts down, in the OAM buffer half that gSys.oamBank selects. Nothing is
  * written if an entry does not fit in 16 bits. The angles and scales are never set here. */
 void build_corner_affine_inverse(void)
 {
@@ -2788,8 +2788,6 @@ void build_corner_affine_inverse(void)
         s32 a, b, c, d, det;
         s32 pa, pb, pc, pd;
         u32 slot;
-        u32 bank;
-        u32 off;
         struct OamAffineParams *affine;
 
         a = (ux - ox) * scaleX / 256;
@@ -2818,10 +2816,7 @@ void build_corner_affine_inverse(void)
         if (pd < -0x7FFF)
             return;
         slot = gWorld->affine.bits.affineNext--;
-        bank = gSys.oamBank;
-        bank <<= 10;
-        off = (slot << 5) + (u32)&gSys.oam;
-        affine = (struct OamAffineParams *)(bank + off);
+        affine = OAM_AFFINE(slot);
         affine->pa = pa;
         affine->pb = pb;
         affine->pc = pc;
@@ -3093,15 +3088,6 @@ struct CellObj
     u8 unk25;
     u16 unk26;
     u16 unk28;
-};
-
-/* A shadow OAM entry (gSys + 0x80, bank picked by gSys[0x888] bit 3); attr3 holds one affine parameter. */
-struct CellOamEntry
-{
-    u16 attr0;
-    u16 attr1;
-    u32 attr2 : 16;
-    u32 affine : 16;
 };
 
 extern const u8 gCellVtable[];
@@ -3632,17 +3618,14 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
             continue;
         if (invD < -0x7FFF)
             continue;
-        page = gSys.oamBank << 10;
-        slotAddr = (affIndex << 5) + (u32)&gSys.oam;
-        cell = (vu16 *)(page + slotAddr);
-        cell[3];
-        cell[3] = invA;
-        cell[7];
-        cell[7] = invB;
-        cell[11];
-        cell[11] = invC;
-        cell[15];
-        cell[15] = invD;
+        {
+            struct OamAffineParams *affine = OAM_AFFINE(affIndex);
+
+            affine->pa = invA;
+            affine->pb = invB;
+            affine->pc = invC;
+            affine->pd = invD;
+        }
 
         e1x = v1[0] - v0[0];
         e2x = v2[0] - v0[0];
@@ -3778,11 +3761,7 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1)
     s32 pb;
     s32 pc;
     s32 pd;
-    u32 page;
-    u32 mat;
     vu16 *cell;
-    struct Sys *sys = &gSys;
-    u8 *mats = gModelOamMatrices;
     s32 pos[3];
 
     out = gModelCtx->oamCur;
@@ -3872,9 +3851,7 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1)
             continue;
         if (pd < -0x7FFF)
             continue;
-        page = sys->oamBank << 10;
-        mat = (rotIndex << 5) + (u32)mats;
-        cell = (vu16 *)(page + mat);
+        cell = (vu16 *)OAM_AFFINE(rotIndex);
         cell[3];
         cell[3] = pa;
         cell[7];
@@ -3912,7 +3889,6 @@ void owner_obj_free_bufs_4_c(struct SpinModel *model, u32 flags)
    affine matrix. Once no diagonals remain, clear the completion flag. */
 void spin_cell_grid(struct CellObj *obj)
 {
-    u8 *sys;
     s32 frame;
     s32 base;
     u32 palette;
@@ -3930,7 +3906,6 @@ void spin_cell_grid(struct CellObj *obj)
     s32 i;
     s32 tmp;
 
-    sys = (u8 *)&gSys;
     frame = obj->unk20;
     base = obj->unk22;
     grid = obj->unk24;
@@ -3952,25 +3927,23 @@ void spin_cell_grid(struct CellObj *obj)
 
         if (t <= 0)
         {
-            volatile struct CellOamEntry *cell =
-                (volatile struct CellOamEntry *)(((((u32)sys[0x888] << 0x1C) >> 0x1F) << 10) +
-                                                 (u32)&sys[(k << 5) + 0x80]);
+            struct OamAffineParams *affine = OAM_AFFINE(k);
             s32 pa;
             s32 pd;
 
             tmp = (s32)gMathRoutines;
             pa = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)(0x2000, cellW);
-            cell[0].affine = pa;
-            cell[1].affine = 0;
-            cell[2].affine = 0;
+            affine->pa = pa;
+            affine->pb = 0;
+            affine->pc = 0;
             tmp = (s32)gMathRoutines;
             pd = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)(0x2000, cellH);
-            cell[3].affine = pd;
+            affine->pd = pd;
             mask |= 1 << k;
         }
         else if (t <= 0x3F)
         {
-            volatile struct CellOamEntry *cell;
+            struct OamAffineParams *affine;
             s32 q, a, cc, d;
 
             c = gCosineTable[t & 0xFF] / 0x40;
@@ -3990,12 +3963,11 @@ void spin_cell_grid(struct CellObj *obj)
             cc = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)((cc * -31) << 8, c);
             tmp = (s32)gMathRoutines;
             a = MATH_ROUTINE_AT(tmp, s32 (*)(s32, s32), iwram_div)((a * 31) << 8, c);
-            cell = (volatile struct CellOamEntry *)(((((u32)sys[0x888] << 0x1C) >> 0x1F) << 10) +
-                                                    (u32)&sys[(k << 5) + 0x80]);
-            cell[0].affine = b;
-            cell[1].affine = d;
-            cell[2].affine = cc;
-            cell[3].affine = a;
+            affine = OAM_AFFINE(k);
+            affine->pa = b;
+            affine->pb = d;
+            affine->pc = cc;
+            affine->pd = a;
             mask |= 1 << k;
         }
     }
@@ -4017,8 +3989,7 @@ void spin_cell_grid(struct CellObj *obj)
         s32 yacc;
         s32 n;
 
-        tmp = (s32)(&gSys);
-        b = *(s32 *)(tmp + 0x880);
+        b = (s32)gSys.oamCur;
         attr2 = palette << 12;
         attr2 |= base;
         for (i = 0, yacc = (cellH - 0x20) / 2; i < rows; i++, yacc += cellH)
@@ -4296,36 +4267,32 @@ void zoom_spin_task(struct TaskNode *task)
 
         scale = step2 + 0x100;
         {
-            volatile struct ShadowOamEntry *aff =
-                (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][112]);
-            aff[0].affine = 0x100;
-            aff[1].affine = 0;
-            aff[2].affine = 0;
-            aff[3].affine = scale;
+            struct OamAffineParams *aff = OAM_AFFINE(28);
+            aff->pa = 0x100;
+            aff->pb = 0;
+            aff->pc = 0;
+            aff->pd = scale;
         }
         {
-            volatile struct ShadowOamEntry *aff =
-                (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][116]);
-            aff[0].affine = 0xFF00;
-            aff[1].affine = 0;
-            aff[2].affine = 0;
-            aff[3].affine = scale;
+            struct OamAffineParams *aff = OAM_AFFINE(29);
+            aff->pa = 0xFF00;
+            aff->pb = 0;
+            aff->pc = 0;
+            aff->pd = scale;
         }
         {
-            volatile struct ShadowOamEntry *aff =
-                (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][120]);
-            aff[0].affine = 0x100;
-            aff[1].affine = 0;
-            aff[2].affine = 0;
-            aff[3].affine = -scale;
+            struct OamAffineParams *aff = OAM_AFFINE(30);
+            aff->pa = 0x100;
+            aff->pb = 0;
+            aff->pc = 0;
+            aff->pd = -scale;
         }
         {
-            volatile struct ShadowOamEntry *aff =
-                (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][124]);
-            aff[0].affine = 0xFF00;
-            aff[1].affine = 0;
-            aff[2].affine = 0;
-            aff[3].affine = -scale;
+            struct OamAffineParams *aff = OAM_AFFINE(31);
+            aff->pa = 0xFF00;
+            aff->pb = 0;
+            aff->pc = 0;
+            aff->pd = -scale;
         }
         for (k = 127; k >= 0; k--)
         {
@@ -4370,36 +4337,32 @@ void zoom_spin_task(struct TaskNode *task)
 
         scale = step + 0x100;
         {
-            volatile struct ShadowOamEntry *aff =
-                (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][112]);
-            aff[0].affine = 0x100;
-            aff[1].affine = 0;
-            aff[2].affine = 0;
-            aff[3].affine = scale;
+            struct OamAffineParams *aff = OAM_AFFINE(28);
+            aff->pa = 0x100;
+            aff->pb = 0;
+            aff->pc = 0;
+            aff->pd = scale;
         }
         {
-            volatile struct ShadowOamEntry *aff =
-                (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][116]);
-            aff[0].affine = 0xFF00;
-            aff[1].affine = 0;
-            aff[2].affine = 0;
-            aff[3].affine = scale;
+            struct OamAffineParams *aff = OAM_AFFINE(29);
+            aff->pa = 0xFF00;
+            aff->pb = 0;
+            aff->pc = 0;
+            aff->pd = scale;
         }
         {
-            volatile struct ShadowOamEntry *aff =
-                (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][120]);
-            aff[0].affine = 0x100;
-            aff[1].affine = 0;
-            aff[2].affine = 0;
-            aff[3].affine = -scale;
+            struct OamAffineParams *aff = OAM_AFFINE(30);
+            aff->pa = 0x100;
+            aff->pb = 0;
+            aff->pc = 0;
+            aff->pd = -scale;
         }
         {
-            volatile struct ShadowOamEntry *aff =
-                (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][124]);
-            aff[0].affine = 0xFF00;
-            aff[1].affine = 0;
-            aff[2].affine = 0;
-            aff[3].affine = -scale;
+            struct OamAffineParams *aff = OAM_AFFINE(31);
+            aff->pa = 0xFF00;
+            aff->pb = 0;
+            aff->pc = 0;
+            aff->pd = -scale;
         }
         for (k = 127; k >= 0; k--)
         {
@@ -5066,7 +5029,6 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, void *xform, struct Mesh
 /* The shading setup made by light_ctx_get_or_alloc (0x60 bytes). */
 
 extern const u8 gTagOb3l[];
-extern u8 gModelOamMatrices[];
 
 /* Draws a chain of meshes as affine objects. Each mesh position is moved through its chain of
  * transforms; meshes too near or too far are skipped. The vertices are rotated from their source
@@ -5079,8 +5041,6 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
     s32 pos[3];
     struct SpinMesh *p;
     s32 i;
-    struct Sys *sys = &gSys;
-    u8 *mats = gModelOamMatrices;
 
     if (gLightShadeCtx == NULL)
         return oam;
@@ -5147,9 +5107,6 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                 s32 pb;
                 s32 pc;
                 s32 pd;
-                u32 page;
-                u32 mat;
-                vu16 *cell;
                 s32 pal;
 
                 face--;
@@ -5196,17 +5153,14 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                     continue;
                 if (pd < -0x7FFF)
                     continue;
-                page = sys->oamBank << 10;
-                mat = (n << 5) + (u32)mats;
-                cell = (vu16 *)(page + mat);
-                cell[3];
-                cell[3] = pa;
-                cell[7];
-                cell[7] = pb;
-                cell[11];
-                cell[11] = pc;
-                cell[15];
-                cell[15] = pd;
+                {
+                    struct OamAffineParams *affine = OAM_AFFINE(n);
+
+                    affine->pa = pa;
+                    affine->pb = pb;
+                    affine->pc = pc;
+                    affine->pd = pd;
+                }
                 if (((u8 *)mesh)[2] & 4)
                     pal = light_obj_palette_for_shade((const u16 *)face->unk4, mesh_face_shade(face));
                 else
@@ -5705,8 +5659,7 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
         *winV = 0xA0;
         gWindowLineTable = heap_alloc_raw(1, 0xA0 << 3, gWindowBufTag);
         gWindowLineBank = (u32)lineTable;
-        vblankCbOffset = 0x8C4;
-        gPrevVBlankCallback = *(void **)(((u8 *)&gSys) + vblankCbOffset);
+        gPrevVBlankCallback = (void *)gSys.irqCallback;
         set_irq_callback(2, start_dma_window);
         if (dmaChannel > 3)
         {

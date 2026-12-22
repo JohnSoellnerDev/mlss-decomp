@@ -39,7 +39,6 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/save_ctl.h"
-#include "struct/key_flag_bits.h"
 #include "struct/field_obj.h"
 #include "struct/field_map.h"
 
@@ -342,7 +341,7 @@ void object_teardown(struct Room *obj)
 }
 
 /* Leaves the scene for the party menu: pauses the current task, stops the serial link, saves the
- * music volume (sound slot 0, gSys + 0x89C) in timer1FA and fades it to half over 8 frames
+ * music volume (sound slot 0) in timer1FA and fades it to half over 8 frames
  * (unkFC_0: restore it on return), tears the scene down, clears and pauses its parts (sub304),
  * removes the IRQ callback, switches decompression to queued jobs and opens the party menu window
  * with the signed field in state12C bits 2-7. */
@@ -367,7 +366,7 @@ void object_start_kind(struct Room *obj)
     create_menu_object(obj->menuId, 0);
 }
 
-/* Leaves the scene for the flag window: saves the music volume (sound slot 0, gSys + 0x89C) in
+/* Leaves the scene for the flag window: saves the music volume (sound slot 0) in
  * timer1FA, sets unkFC_0 (the volume is restored on return), tears the scene down and starts
  * the flag's menu object. */
 void object_start_flag(struct Room *obj)
@@ -391,7 +390,7 @@ void object_start_flag(struct Room *obj)
     create_menu_object(-1, 1);
 }
 
-/* Leaves the scene for the sign window: saves the music volume (sound slot 0, gSys + 0x89C) in
+/* Leaves the scene for the sign window: saves the music volume (sound slot 0) in
  * timer1FA and fades it to half over 8 frames (unkFC_0: restore it on return), tears the scene
  * down and releases its parts, removes the IRQ callback, switches decompression to queued jobs and
  * opens the window (window_create, tag gTagSign) for sign half124. */
@@ -421,7 +420,7 @@ void object_start_sign(struct Room *obj)
 }
 
 /* Leaves the scene for the menu screen: stops the serial link, saves the music volume (sound slot 0,
- * gSys + 0x89C) in timer1FA and fades it to half over 8 frames (unkFC_0: restore it on return),
+ * gSys.slotVol[0]) in timer1FA and fades it to half over 8 frames (unkFC_0: restore it on return),
  * tears the scene down and releases its parts, removes the IRQ callback, switches decompression to
  * queued jobs and opens the menu screen with the flag and mode set_scene_state left in flags12D
  * (bit 1 and bits 2-3). */

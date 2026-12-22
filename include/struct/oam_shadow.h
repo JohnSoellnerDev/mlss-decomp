@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* One entry of the OAM shadow at gSys + 0x80 (only the byte holding the priority is named). */
+/* One entry of gSys.oam (only the byte holding the priority is named). */
 struct OamShadow
 {
     u8 filler0[0x5 - 0x0];

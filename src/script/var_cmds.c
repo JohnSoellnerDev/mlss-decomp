@@ -700,8 +700,8 @@ u32 request_if_idle(void *ctx, void *unused, u32 *rec)
     return 1;
 }
 
-/* Runs the link-mode step selected by *mode_ptr: 0 stops and resets DMA, 1-3 run the serial link phases
- * (start phase 2, clear the phase, enter phase 1). Other values do nothing. Always returns 1. */
+/* Controls the rumble of the Game Boy Player as *mode_ptr says: 0 stops and resets DMA, 1-3 run the serial
+ * link phases (start phase 2, clear the phase, enter phase 1). Other values do nothing. Always returns 1. */
 u32 dispatch_obj_mode_call(void *ctx, void *unused, u32 *mode_ptr)
 {
     s32 mode = *mode_ptr;
@@ -904,16 +904,10 @@ u32 set_var_from_key_group(void *ctx, struct ScriptThread *thread, struct KeyGro
     return 1;
 }
 
-/* Script command: blocks the pad keys not in *src. The low 10 bits of the key word at gSys+0x78
- * (enable78, the blocked keys) get the complement of the keep mask in *src, then the keys are
+/* Script command: blocks the pad keys not in *src. gSys.keyMask gets the complement of the keep mask in *src, then the keys are
  * polled. Returns 1 (done). */
 u32 set_key_ignore_mask(void *ctx, void *unused, u32 *src)
 {
-    struct SysKeysRam
-    {
-        u8 filler0[0x78];
-        struct KeyWord keys;
-    };
     struct Sys *sys = &gSys;
     u16 blocked = ~*src & 0x3FF;
 
@@ -922,7 +916,7 @@ u32 set_key_ignore_mask(void *ctx, void *unused, u32 *src)
     return 1;
 }
 
-/* Stores the 2-bit key mode (bits 10-11 of the halfword at gSys + 0x78) from *mode. */
+/* Turns the d-pad by *mode quarter turns (gSys.dpadTurns). */
 u32 set_key_mode_bits(void *ctx, void *unused, u8 *mode)
 {
     struct KeyModeBits16

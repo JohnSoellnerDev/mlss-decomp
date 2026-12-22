@@ -445,13 +445,13 @@ static inline s32 scale_by_18(s32 h)
 
 /* State of a pair shot after it hit: keeps moving it on and counts its timer down; over the last
  * 18 frames it shrinks the impact sprite to nothing by writing its OAM affine matrix (in the
- * current half of the shadow OAM at gSys + 0x80) as the shot's base matrix (gShotDirCos:
+ * current half of the shadow OAM) as the shot's base matrix (gShotDirCos:
  * PA/PD, gShotDirSin: PB/-PC) times 18 / timer, and releases the shot on its last frame. */
 void ramp_values_then_remove(struct Actor *obj)
 {
     s32 pa;
     s32 pb;
-    u16 *oam;
+    struct OamAffineParams *affine;
     s32 pc;
 
     update_positions_to_target(obj);
@@ -459,17 +459,11 @@ void ramp_values_then_remove(struct Actor *obj)
     {
         pa = DIV(scale_by_18(gShotDirCos[obj->param9C]), obj->timer);
         pb = DIV(scale_by_18(gShotDirSin[obj->param9C]), obj->timer);
-        /* gSys[0x888] bit 3 picks the shadow OAM half; each affine group is 0x20 bytes */
-        oam = (u16 *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + (obj->node->layer << 5));
-        *(volatile u16 *)&oam[3];
-        oam[3] = pa;
-        *(volatile u16 *)&oam[7];
-        oam[7] = pb;
-        pc = -pb;
-        *(volatile u16 *)&oam[11];
-        oam[11] = pc;
-        *(volatile u16 *)&oam[15];
-        oam[15] = pa;
+        affine = OAM_AFFINE(obj->node->layer);
+        affine->pa = pa;
+        affine->pb = pb;
+        affine->pc = -pb;
+        affine->pd = pa;
         if (obj->timer == 1)
             obj_release(obj);
     }
@@ -546,7 +540,7 @@ s32 update_positions_to_target(struct Actor *obj)
     s32 cosScaled;
     s32 sinScaled;
     s32 negSin;
-    u16 *oam;
+    struct OamAffineParams *affine;
     s32 pathLength;
     s32 startX;
     s32 startY;
@@ -577,16 +571,11 @@ s32 update_positions_to_target(struct Actor *obj)
     sinScaled = DIV(dy << 8, dist);
     gShotDirCos[obj->param9C] = cosScaled;
     gShotDirSin[obj->param9C] = sinScaled;
-    oam = (u16 *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + (obj->node->layer << 5));
-    *(volatile u16 *)&oam[3];
-    oam[3] = cosScaled;
-    *(volatile u16 *)&oam[7];
-    oam[7] = sinScaled;
-    negSin = -sinScaled;
-    *(volatile u16 *)&oam[11];
-    oam[11] = negSin;
-    *(volatile u16 *)&oam[15];
-    oam[15] = cosScaled;
+    affine = OAM_AFFINE(obj->node->layer);
+    affine->pa = cosScaled;
+    affine->pb = sinScaled;
+    affine->pc = -sinScaled;
+    affine->pd = cosScaled;
 
     startX = obj->targetX;
     startY = obj->targetY;

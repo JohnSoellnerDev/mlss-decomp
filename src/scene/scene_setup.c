@@ -457,7 +457,7 @@ struct Vec2 *obj_ofs_addr(struct IrisObj *iris)
 }
 
 /* Nudges the object 4 pixels (0x400 in 24.8 fixed point) a frame while the d-pad is held in the system's raw
- * key state (gSys + 0x28): right and left move x, down and up move y. */
+ * key state (gSys.keys[0]): right and left move x, down and up move y. */
 void obj_apply_flag_offsets(struct IrisObj *iris)
 {
     struct Sys *sys = &gSys;

@@ -777,14 +777,12 @@ void start_sub_obj(struct StatsCtx *ctx)
     ctx->flag156 = 1;
 }
 
-// Starts the stats screen's sub-object display: flags every palette bank for reload (gSys +0x884 = -1),
+// Starts the stats screen's sub-object display: flags every palette bank for reload (gSys.palMask = -1),
 // fades the sub-object's palette back in from colour 0 over 8 frames on all BG and OBJ rows, writes the
 // saved display word to 0x02000000 and marks the context as running.
 void start_sub_obj_display(struct StatsCtx *ctx)
 {
-    u32 paletteReloadOff = 0x884;
-
-    *(s32 *)(((u8 *)&gSys) + paletteReloadOff) = -1;
+    gSys.palMask = -1;
     display_start_fade(ctx->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
     *(vu16 *)0x02000000 = ctx->displayShadow17E;
     ctx->flag156 = 1;

@@ -31,49 +31,11 @@
 
 struct BattleMap;
 
-/* The high byte of gSys's key flags (0x79) as bits, the way effect_start clears them. */
-struct SysKeyFlagsHi
-{
-    u8 keyMaskHi : 2;
-    u8 dpadTurns : 2;
-    u8 swapUpDown : 1;
-    u8 swapRightLeft : 1;
-    u8 hi2 : 2;
-};
-
 extern const u8 gTypeB[];
 extern const u8 gEffectIndexTable[];
 
 extern void (*gWorldFrameFunc)(void);
 void destroy_map_obj(struct BattleMap *obj, u32 kind);
-
-struct FlagBit6
-{
-    u8 lo6 : 6;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
-
-// The part of the system area (gSys) world_main_frame uses.
-struct WorldSys
-{
-    u8 filler0[0x2A];
-    u16 keysNew;
-    u8 filler2C[0x3E - 0x2C];
-    u16 unk3E;
-    u8 filler40[0x79 - 0x40];
-    u8 unk79_0 : 6;
-    u8 busy79 : 1;
-    u8 unk79_7 : 1;
-    u8 filler7A[0x880 - 0x7A];
-    u16 *oamCur;
-    u32 palMask;
-    u8 unk888_0 : 4;
-    u8 oamHold : 1;
-    u8 unk888_5 : 3;
-};
-
-#define WORLD_SYS ((struct WorldSys *)&gSys)
 
 // Sound played for a key the world doesn't take right now
 // (set_slot_value queues a song and sets its volume, -1: the current one).
@@ -88,22 +50,20 @@ struct WorldSys
  * gEffectIndexTable when that is unset too. */
 struct Task *effect_start(struct Task *owner, u32 kind, void *tag, u8 *params)
 {
-    u8 *sys;
-    u8 *flags;
+    struct Sys *sys;
     u8 value;
 
     task_insert(owner, kind, tag);
     owner->vtable = gTypeB;
     gWorkBuf = (struct BattleWork *)params;
-    sys = (u8 *)&gSys;
-    mt19937_seed(*(struct Mt19937 **)(sys + 0x8D0), *(u32 *)(sys + 0x1C)); /* the generator's state buffer */
-    *(u16 *)(sys + 0x78) |= 0x3FF;
-    flags = sys + 0x79;
-    ((struct SysKeyFlagsHi *)flags)->dpadTurns = 0;
-    ((struct SysKeyFlagsHi *)flags)->swapUpDown = 0;
-    ((struct SysKeyFlagsHi *)flags)->swapRightLeft = 0;
-    sys[0x44] = 10;
-    sys[0x45] = 8;
+    sys = &gSys;
+    mt19937_seed(sys->mt, sys->frameCount1C);
+    sys->keyMask = 0x3FF;
+    sys->dpadTurns = 0;
+    sys->swapUpDown = 0;
+    sys->swapRightLeft = 0;
+    sys->keys[1].delay = 10;
+    sys->keys[1].interval = 8;
     gWorldFrameFunc = world_init;
     if ((s8)params[2] <= 0)
     {
@@ -126,7 +86,6 @@ struct Task *effect_start(struct Task *owner, u32 kind, void *tag, u8 *params)
 // removes the owner's own task.
 void owner_release(u8 *owner, u32 mode)
 {
-    u8 *sys;
     vu16 *scroll;
     struct Actor *obj;
 
@@ -175,8 +134,7 @@ void owner_release(u8 *owner, u32 mode)
         gWorkBuf = NULL;
     }
     set_flags_2_3(((struct Task *)owner)->parent);
-    sys = (u8 *)&gSys;
-    ((struct FlagBit6 *)(sys + 0x79))->b6 = 0;
+    gSys.noPoll = 0;
     task_remove((struct Task *)owner, mode);
 }
 
@@ -230,7 +188,7 @@ void world_main_frame(void)
 
     vcount_store(&vcount);
     poll_keys();
-    WORLD_SYS->busy79 = 1;
+    gSys.noPoll = 1;
     if (gSys.keys[0].pressed & gWorld->blockedKeys)
         set_slot_value(SE_KEY_BLOCKED, -1);
     if (!gWorld->flags2C1.bits.blocksKeys && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))

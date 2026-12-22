@@ -640,13 +640,11 @@ void menu_sub_fade_out(struct MenuSub *obj)
     display_start_fade(obj->sub20, 4 /* PALETTE_FADE_OUT */, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
 }
 
-/* Clears the pending value at gSys + 0x884 to -1, then calls display_start_fade on the menu's sub-object with
+/* Allows all palettes to be copied again (gSys.palMask), then calls display_start_fade on the menu's sub-object with
  * the default window (0, 0, 8, full range). */
 void menu_sub_reset_fade(struct MenuSub *menu)
 {
-    u32 off = 0x884;
-
-    *(s32 *)(((u8 *)&gSys) + off) = -1;
+    gSys.palMask = -1;
     display_start_fade(menu->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
 }
 
@@ -723,7 +721,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     *(u16 *)0x02000080 = 0;
     sys = &gSys;
     sys->bgPalDirty |= 1;
-    sys->unk88A_5 = 1;
+    sys->maySleep = 1;
     slot_reset(0);
     frame_update();
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->groups, 0xC0);
@@ -885,24 +883,10 @@ struct StatusRec
     u16 c;
 };
 
-/* The palette dirty bits at the start of gSys: one bit per obj palette, then one per bg palette. */
-struct PalDirty
-{
-    u32 obj : 16;
-    u32 bg : 16;
-};
-
 struct TextTrack
 {
     u8 filler0[8];
     u8 *text;
-};
-
-struct LinkMode
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
 };
 
 extern u16 gBandSlideState;
@@ -1284,14 +1268,11 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         break;
                     case 4:
                     {
-                        u8 *sys;
-
-                        /* gSys is only fetched inside the argument, after the routine address. */
+                        struct Sys *sys;
                         MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(
-                            ((struct LinkMode *)((sys = ((u8 *)&gSys)) + 0x888))->mode == 0 ? gStatusPaletteA
-                                                                                            : gStatusPaletteB,
+                            (sys = &gSys, sys->gbPlayer == 0) ? gStatusPaletteA : gStatusPaletteB,
                             gBgPalette1Shadow, 0x20);
-                        ((struct PalDirty *)sys)->bg |= 2;
+                        sys->bgPalDirty |= 2;
                         gBgRequestPtr->win0On = 1;
                         gBgRequestPtr->win0Right = 0xF0;
                         gBgRequestPtr->win0Left = 0;
@@ -1376,9 +1357,6 @@ void status_obj_step_0a54(struct StatusObj *obj)
                             struct Sys *sys;
 
                             obj->palSlot[j] = obj->curRec->a;
-                            /* sys is the start of gSys (gSysLinkModeByte is its link-mode byte at +0x888). It is
-                               set inside the condition, after the destination address, so the mode byte is
-                               reached through sys + 0x888 as in command 24. */
                             obj->palSrc[j] = (sys = &gSys, sys->gbPlayer == 1)
                                                  ? gItemPalettePtrsAlt[obj->curRec->b]
                                                  : gItemPalettePtrs[obj->curRec->b];

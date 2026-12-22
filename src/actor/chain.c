@@ -87,18 +87,6 @@ void obj_begin_chain(struct Actor *obj)
     }
 }
 
-/* The OAM affine matrix of the chain's object, in the OAM buffer being filled: bit 3 of the bank
-   byte picks the buffer, and the layer of its draw node picks one of 32 matrices. */
-static inline struct OamAffineParams *chain_oam_matrix(struct Actor *obj)
-{
-    u8 *sys = (u8 *)&gSys;
-    u32 bankOffset = (((u32) * (sys + SYS_OAM_BANK) << 28) >> 31) << 10;
-    u32 matrixOffset = obj->node->layer << 5;
-    u8 *oamBuffer = sys + SYS_OAM_BUFFER;
-
-    return (struct OamAffineParams *)(bankOffset + (matrixOffset + (u32)oamBuffer));
-}
-
 /* Aims the object's chain: from its target towards its child (or its part's target when it has no
  * child), sets the direction of the chain's OAM affine matrix and the part's dx/dy, and spaces the
  * chain's nodes evenly along the way. Without a child the spacing is set by obj->dx (how far the chain
@@ -118,7 +106,7 @@ s32 chain_metric(struct Actor *obj)
     s32 len;
     s32 cosScaled;
     s32 sinScaled;
-    u8 *matrix;
+    struct OamAffineParams *matrix;
     s32 metric;
     s32 startX;
     s32 startY;
@@ -150,11 +138,11 @@ s32 chain_metric(struct Actor *obj)
     sinScaled = DIV(dy << 8, len);
     partObj->u.dx = cosScaled;
     partObj->dy = sinScaled;
-    matrix = (u8 *)chain_oam_matrix(obj);
-    ((struct OamAffineParams *)matrix)->pa = cosScaled;
-    ((struct OamAffineParams *)matrix)->pb = sinScaled;
-    ((struct OamAffineParams *)matrix)->pc = -sinScaled;
-    ((struct OamAffineParams *)matrix)->pd = cosScaled;
+    matrix = OAM_AFFINE(obj->node->layer);
+    matrix->pa = cosScaled;
+    matrix->pb = sinScaled;
+    matrix->pc = -sinScaled;
+    matrix->pd = cosScaled;
 
     startX = obj->targetX;
     startY = obj->targetY;
@@ -246,7 +234,7 @@ void chain_link_step(struct Actor *obj)
  * the object. */
 void chain_link_end(struct Actor *obj)
 {
-    u8 *matrix;
+    struct OamAffineParams *matrix;
     s32 cosScaled;
     s32 sinScaled;
 
@@ -255,11 +243,11 @@ void chain_link_end(struct Actor *obj)
     {
         cosScaled = DIV(obj->part->body.u.dx * 18, obj->timer);
         sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
-        matrix = (u8 *)chain_oam_matrix(obj);
-        ((struct OamAffineParams *)matrix)->pa = cosScaled;
-        ((struct OamAffineParams *)matrix)->pb = sinScaled;
-        ((struct OamAffineParams *)matrix)->pc = -sinScaled;
-        ((struct OamAffineParams *)matrix)->pd = cosScaled;
+        matrix = OAM_AFFINE(obj->node->layer);
+        matrix->pa = cosScaled;
+        matrix->pb = sinScaled;
+        matrix->pc = -sinScaled;
+        matrix->pd = cosScaled;
         if ((s16)obj->timer == 1)
         {
             obj->part->body.timer = 0;

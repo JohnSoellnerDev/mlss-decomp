@@ -1827,7 +1827,7 @@ void textbox_step(struct FormatScreen *screen)
             REG_BUF_DISPCNT |= 0x400;
             sys = &gSys;
             sys->resetCombo = 0;
-            sys->unk88C_0 = 0;
+            sys->soundOn = 0;
             break;
         }
         nextIndex = save_blocks_write(screen->nextBlock, 8);
@@ -1835,7 +1835,7 @@ void textbox_step(struct FormatScreen *screen)
         {
             struct Sys *sys = &gSys;
 
-            sys->unk88C_0 = 1;
+            sys->soundOn = 1;
             sys->lang = LANG_NONE;
             sys->easySleep = 0;
             sys->rumble = 0;
@@ -1856,7 +1856,7 @@ void textbox_step(struct FormatScreen *screen)
         {
             struct Sys *sys = &gSys;
 
-            sys->unk88C_0 = 1;
+            sys->soundOn = 1;
             sys->lang = LANG_NONE;
             sys->easySleep = 0;
             sys->rumble = 0;

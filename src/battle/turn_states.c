@@ -9,7 +9,6 @@
 #include "struct/bros_attack.h"
 #include "struct/sys.h"
 #include "struct/byte_bits.h"
-#include "struct/sys_keys.h"
 #include "struct/sprite.h"
 #include "battle/battle_display.h"
 #include "battle/battle_end.h"
@@ -1157,7 +1156,7 @@ static inline u32 flag_bit(u32 flags, s32 n)
     return flags & (1 << n);
 }
 
-/* An attack's cost raised by the setting in gSys[0x8C0]. */
+/* An attack's cost, which is higher in the languages other than English. */
 static inline s32 scaled_cost(s32 cost)
 {
     return gSys.lang != 0 ? cost + (gSys.lang * 2 + 10) : cost;
@@ -1426,14 +1425,13 @@ void hero_select_pick_step(struct TaskNode *owner)
     cursor = gWorld->brosCursor & 0x7F;
     last = gWorld->brosCount - 1;
     up = gSys.keys[1].fired & 0x40;
-    row = (struct BrosAttack *)&gSys;
     if (up)
     {
         if (last != 0)
             set_slot_value(0x5F, -1);
         cursor--;
     }
-    else if (((struct SysKeys *)row)->repeat & 0x80)
+    else if (gSys.keys[1].fired & 0x80)
     {
         if (last != 0)
             set_slot_value(0x5F, -1);
@@ -1447,12 +1445,12 @@ void hero_select_pick_step(struct TaskNode *owner)
     sel = gWorld->brosAttack & 0x7F;
     level = (gWorld->brosLevels >> (sel * 2)) & 3;
     oldLevel = level;
-    if (((struct SysKeys *)row)->keys3E & 0x100)
+    if (gSys.keys[1].pressed & 0x100)
     {
         set_slot_value(0x5F, -1);
         level++;
     }
-    else if (((struct SysKeys *)row)->keys3E & 0x200)
+    else if (gSys.keys[1].pressed & 0x200)
     {
         set_slot_value(0x5F, -1);
         level--;
@@ -1518,7 +1516,6 @@ void hero_select_pick_step(struct TaskNode *owner)
 
                 best = NULL;
                 i = 0;
-                row = (struct BrosAttack *)&gSys;
                 for (; i < 8; i++)
                 {
                     obj = gWorld->slots[i];
@@ -1538,7 +1535,7 @@ void hero_select_pick_step(struct TaskNode *owner)
                 }
                 gWorld->target = &best->body;
                 active->body.owner = &best->body;
-                show_slot4_text_centered((void *)(*(*(u32 ***)best->template)[((u8 *)row)[0x8C0]]));
+                show_slot4_text_centered((void *)(*(*(u32 ***)best->template)[gSys.lang]));
                 clear_world_effect();
                 refresh_world_object(best, 0xD);
                 status_anim_start();

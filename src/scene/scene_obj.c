@@ -111,7 +111,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     gSpawnedSceneObj = obj;
     gSpawnedEffect = *slot;
     REG_BUF_DISPCNT = 0;
-    *(u8 **)(((u8 *)o) + 0xD0) = ((u8 *)&gSys) + 0x3C;
+    *(u8 **)(((u8 *)o) + 0xD0) = (u8 *)&gSys.keys[1];
 
     obj->table = heap_alloc2(0x2C0, 1, gHeapTagObjBuf1c, 1);
     obj->attr20 = heap_alloc2(0x574, 1, gHeapTagObjBuf20, 1);
@@ -233,7 +233,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     init_obj_slots(obj);
 
     sys = &gSys;
-    sys->unk88A_5 = 1;
+    sys->maySleep = 1;
     gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = 0;
     gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = 0;
     return obj;
@@ -291,7 +291,7 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     run_pending_obj_callbacks();
     set_irq_callback(2, NULL);
     sys = &gSys;
-    sys->unk88A_5 = 0;
+    sys->maySleep = 0;
     task_remove(&obj->task, flags);
 }
 
@@ -357,8 +357,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         *(u16 *)gBgPaletteShadow = obj->half128;
         *(u16 *)0x05000000 = *(volatile u16 *)((u8 *)obj + 0x128);
         REG_BUF_DISPCNT = 0;
-        sys = &gSys;
-        sys->palMask = 0;
+        gSys.palMask = 0;
         obj->underwater = 0;
         obj->shakeX = 0;
         obj->shakeY = 0;
@@ -486,8 +485,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         struct Sys *sys;
 
         REG_BUF_DISPCNT = 0;
-        sys = &gSys;
-        sys->palMask = 0;
+        gSys.palMask = 0;
         text_window_open();
         obj->task.state = 2;
         break;
@@ -498,8 +496,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         void **slot;
 
         REG_BUF_DISPCNT = 0;
-        sys = &gSys;
-        sys->palMask = 0;
+        gSys.palMask = 0;
         if (obj->map != NULL)
             set_flag_2_2(&obj->map->task);
         slot = &obj->menu314;
@@ -510,11 +507,8 @@ void scene_obj_state_dispatch(struct Room *obj)
     }
     case 3:
     {
-        u8 *sys;
-
         REG_BUF_DISPCNT = 0;
-        sys = (u8 *)&gSys;
-        *(u32 *)(sys + 0x884) = 0;
+        gSys.palMask = 0;
         obj->linksReported = 0;
         obj->dirtyMask = 0;
         gSys.keyMask = obj->savedKeyMask;

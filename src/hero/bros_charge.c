@@ -235,7 +235,7 @@ void random_jump_orbit_step_b(struct Actor *obj)
 }
 
 /* Charge state after random_jump_orbit_step_a: while the attack's button (obj->paramA8, matched against
- * the held keys at gSys + 0x3C) stays down, step counts up and the pose's hold flag goes off after 24
+ * gSys.keys[1].held) stays down, step counts up and the pose's hold flag goes off after 24
  * frames. Letting go waits a random 10..31 frames (orbit_timer_a) before the orbit starts. Held past 49
  * frames the charge fails (action 5); data kind 0x1E instead waits there until gWorld[9]'s high nibble
  * is 1, then cancels with action 4. */
@@ -373,7 +373,7 @@ void random_jump_spawn_orbit_child_b(struct Actor *obj)
     random_jump_orbit_step_c(obj);
 }
 
-/* Orbit b wind-up: while the actor's buttons (the held keys at gSys + 0x3C) stay down, step counts
+/* Orbit b wind-up: while the actor's buttons (gSys.keys[1].held) stay down, step counts
  * up and shows wind-up frames 0-3 of animation 0x2054 every 2 steps. At step 8 the wind-up is
  * complete and random_jump_orbit_hold_b takes over; letting go earlier hands step * 3 to
  * random_jump_orbit_step_d, which winds the animation back down. Any action bits end the action. */

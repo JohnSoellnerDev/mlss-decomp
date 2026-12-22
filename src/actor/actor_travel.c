@@ -175,28 +175,6 @@ void release_then_move(struct Actor *obj)
     }
 }
 
-struct AffineSet
-{
-    u8 filler0[0x6];
-    volatile u16 pa;
-    u8 filler8[0xE - 0x8];
-    volatile u16 pb;
-    u8 filler10[0x16 - 0x10];
-    volatile u16 pc;
-    u8 filler18[0x1E - 0x18];
-    volatile u16 pd;
-};
-
-// The rotation entry of the object's sprite: sys flag bit 3 selects the bank, the OAM index the entry.
-static inline struct AffineSet *oam_affine_group_of(struct Actor *obj)
-{
-    u32 bank = gSys.oamBank;
-    u32 off;
-    bank <<= 10;
-    off = (obj->node->layer << 5) + (u32)&gSys.oam;
-    return (struct AffineSet *)(bank + off);
-}
-
 // A spawned part takes over bits 5 and 6 of the template flags.
 static inline void copy_template_flags(struct Actor *part, struct ActorPart *data)
 {
@@ -446,7 +424,7 @@ s32 travel_aim_at_target(struct Actor *obj)
     s32 len;
     s32 cosScaled;
     s32 sinScaled;
-    struct AffineSet *affine;
+    struct OamAffineParams *affine;
     s32 pathLength;
     s32 startX;
     s32 startY;
@@ -478,7 +456,7 @@ s32 travel_aim_at_target(struct Actor *obj)
     sinScaled = DIV(dy << 8, len);
     tmpl->u.dx = cosScaled;
     tmpl->dy = sinScaled;
-    affine = oam_affine_group_of(obj);
+    affine = OAM_AFFINE(obj->node->layer);
     affine->pa = cosScaled;
     affine->pb = sinScaled;
     affine->pc = -sinScaled;
@@ -637,7 +615,7 @@ void settle_aim_then_finish(struct Actor *obj)
     u16 *step;
     s32 cosScaled;
     s32 sinScaled;
-    struct AffineSet *group;
+    struct OamAffineParams *group;
 
     travel_aim_at_target(obj);
     step = &obj->timer;
@@ -646,7 +624,7 @@ void settle_aim_then_finish(struct Actor *obj)
     {
         cosScaled = DIV(obj->part->body.u.dx * 18, (s16)*step);
         sinScaled = DIV(obj->part->body.dy * 18, (s16)*step);
-        group = oam_affine_group_of(obj);
+        group = OAM_AFFINE(obj->node->layer);
         group->pa = cosScaled;
         group->pb = sinScaled;
         group->pc = -sinScaled;
@@ -785,7 +763,7 @@ void settle_aim_then_remove(struct Actor *obj)
     u16 *step;
     s32 cosScaled;
     s32 sinScaled;
-    struct AffineSet *group;
+    struct OamAffineParams *group;
 
     travel_aim_at_target(obj);
     step = &obj->timer;
@@ -794,7 +772,7 @@ void settle_aim_then_remove(struct Actor *obj)
         *step = *step - 1;
         cosScaled = DIV(obj->part->body.u.dx << 4, (s16)*step);
         sinScaled = DIV(obj->part->body.dy << 4, (s16)*step);
-        group = oam_affine_group_of(obj);
+        group = OAM_AFFINE(obj->node->layer);
         group->pa = cosScaled;
         group->pb = sinScaled;
         group->pc = -sinScaled;

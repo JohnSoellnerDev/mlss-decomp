@@ -16,14 +16,6 @@
 
 extern const u8 gSpriteObjectTag[];
 
-struct SysBase
-{
-    u16 unk0;      /* OBJ palette banks to upload, one bit per bank */
-    u16 unk2;      /* palette banks to upload: one bit per 32-byte bank (bit 8 = BG bank 8) */
-    u8 filler4[0x888 - 4];
-    u8 flags888;   /* bits 1-2 set: use the alternate palettes */
-};
-
 // Sets up a window tilemap manager: allocates and clears its RAM tilemap, clears the tile
 // slots and threads the span and node pools onto their free lists.
 struct PartObj *init_sprite_object(struct PartObj *obj)
@@ -60,7 +52,6 @@ void load_vram_tiles(void *p)
     u32 *entryOfs;
     void (*copy)(u8 *, u8 *, u32);
     u32 indexOfs;
-    u32 flags;
     u32 altPalette;
 
     MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, (u8 *)0x06004000, 0x9000);
@@ -70,12 +61,10 @@ void load_vram_tiles(void *p)
     queue_display_entry(2, (u8 *)gMapTable + *entryOfs, (u8 *)0x06008000, 0x2C0, 0, 0);
 
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    flags = ((struct SysBase *)&gSys)->flags888;
-    altPalette = 6;
-    altPalette &= flags;
-    /* byte offset into gGlyphIndexTable: entry 9, or 10 for the alternate palettes */
+    altPalette = gSys.gbPlayer != 0;
+    /* byte offset into gGlyphIndexTable: entry 9, or 10 for the Game Boy Player's palettes */
     indexOfs = 0x12;
-    if (altPalette != 0)
+    if (altPalette)
         indexOfs = 0x14;
     archiveIndex = *(const u16 *)((const u8 *)gGlyphIndexTable + indexOfs);
     entryOfs = gMapTable + archiveIndex;

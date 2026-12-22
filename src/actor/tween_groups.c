@@ -687,7 +687,7 @@ static inline void load_pair_record(void *sprite, s16 *table)
 }
 
 /* Shows the rope-jump level banner for `level` (1..ROPE_JUMP_LEVELS): its first part gets the
-   current language's record from gAnimLangPairChildA (gSys[0x8C0] is the language). For levels
+   current language's record from gAnimLangPairChildA (gSys.lang). For levels
    1-4 the second part gets the language's record from gAnimLangPairChildB and the third the
    level's digit (record level + 0x44). Each shown part starts its script from the beginning. */
 void obj_init_pair(struct PairBanner *banner, u32 level)
@@ -1450,7 +1450,7 @@ u8 obj_slot0_is_empty(struct GroupObj *obj)
 }
 
 /* Starts an object that has a single child: marks it started (unk0 = 1), loads the record for the
-   animation of the current language (gSys[0x8C0]) into the child's sprite, and gives the child the
+   animation of the current language (gSys.lang) into the child's sprite, and gives the child the
    single-child object script with its counters cleared. */
 void obj_init_single(struct GroupObj *obj)
 {

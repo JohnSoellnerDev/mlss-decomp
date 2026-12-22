@@ -1047,8 +1047,6 @@ void state_figure_jump_start(struct TaskNode *owner)
 void task_countdown_digits(struct TaskNode *obj)
 {
     s32 affineIndex;
-    u32 bank;
-    u32 off;
     struct OamAffineParams *affine;
     u8 *queue;
     struct Sys *sys;
@@ -1062,10 +1060,7 @@ void task_countdown_digits(struct TaskNode *obj)
         if (--obj->timer != 0)
         {
             affineIndex = gWorld->affine.bits.affineNext--;
-            bank = gSys.oamBank;
-            bank <<= 10;
-            off = (affineIndex << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
-            affine = (struct OamAffineParams *)(bank + off);
+            affine = OAM_AFFINE(affineIndex);
             /* 4x zoom */
             affine->pa = 0x40;
             affine->pb = 0;
@@ -1106,8 +1101,6 @@ void task_countdown_digits(struct TaskNode *obj)
 void state_digits_slide(struct TaskNode *obj)
 {
     s32 affineIndex;
-    u32 bank;
-    u32 off;
     struct OamAffineParams *affine;
     s32 x;
     s32 y;
@@ -1129,10 +1122,7 @@ void state_digits_slide(struct TaskNode *obj)
     else
     {
         affineIndex = gWorld->affine.bits.affineNext--;
-        bank = gSys.oamBank;
-        bank <<= 10;
-        off = (affineIndex << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
-        affine = (struct OamAffineParams *)(bank + off);
+        affine = OAM_AFFINE(affineIndex);
         affine->pa = 0x100 - obj->timer;
         affine->pb = 0;
         affine->pc = 0;
@@ -1225,7 +1215,7 @@ void state_figure_land(struct TaskNode *owner)
         sprite_entry_update(widget);
         widget->x = 0x78;
         widget->y = 0x1C;
-        language = ((u8 *)&gSys)[langOffset];
+        language = gSys.lang;
         if (language <= 4)
         {
             switch (language)
@@ -1621,7 +1611,6 @@ void state_select_pose(struct TaskNode *owner)
     struct Sys *sys;
     u16 *repeatKeys;
 
-    /* gSys + 0x3E: keys pressed this frame, + 0x40: released, + 0x42: pressed or repeating */
     sys = &gSys;
     repeatKeys = &sys->keys[1].fired;
     if (*repeatKeys & DPAD_UP)

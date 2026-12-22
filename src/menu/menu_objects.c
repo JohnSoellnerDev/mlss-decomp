@@ -1500,7 +1500,7 @@ cursor_done:
 
 // One frame of the object pass: updates the object list, sorts it (the sort routine copied to
 // gSpriteSortRoutine), then writes its sprites into the OAM buffer (gSpriteEmitRoutine). The OAM write
-// pointer lives at gSys + 0x880 and is saved and restored around the pass.
+// pointer lives at gSys.oamCur and is saved and restored around the pass.
 void run_frame_hooks(void)
 {
     struct Sys *sys;

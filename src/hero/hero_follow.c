@@ -2393,9 +2393,8 @@ static inline u32 test_flag_level(void)
 
 /* Reads the level set by story flags 0x203-0x205 (1-3, 0 if none). For a level, when the entry at
  * gModelCtx->palSlots[0] is kind 1 (and palSlots[1] kind 2) with sub-value 0, sets colour 1 of OBJ palette 0
- * (palette 1) in the palette shadow from gRomLevelTable[link mode * 3 + level - 1] and marks that
- * OBJ palette for upload (bit 0 / bit 1 of the first halfword of gSys). The link mode is bits 1-2
- * of gSys + 0x888. */
+ * (palette 1) in the palette shadow from gRomLevelTable[gSys.gbPlayer * 3 + level - 1] and marks that
+ * OBJ palette for upload. */
 void apply_test_level(struct Room *obj)
 {
     s32 index;

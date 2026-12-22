@@ -289,7 +289,7 @@ void popup_fade_step_b(struct TaskNode *task)
     }
 }
 
-/* Spawns a floating digit popup: copies the glyph tile picked by gSys[0x888] into the object tile
+/* Spawns a floating digit popup: copies the glyph tile (another one on a Game Boy Player) into the object tile
  * buffer, sets the 0x4000 flag in gSys, starts a countdown task (from the free list) holding the
  * digit in BCD, and takes a popup node from the pool that rises from (x, y) with vy 0xFF00 for
  * 10 frames. Single digits sit 4 pixels right of x, larger numbers 8. */
@@ -383,8 +383,6 @@ void oam_write_number(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
     u16 *oam;
     s32 affineSlot;
     s32 invScale;
-    u32 bank;
-    u32 off;
     struct OamAffineParams *params;
 
     if (scale <= 0)
@@ -397,10 +395,7 @@ void oam_write_number(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
     oam = gSys.oamCur;
     affineSlot = gWorld->affine.bits.affineNext--;
     invScale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, scale);
-    bank = gSys.oamBank;
-    bank <<= 10;
-    off = (affineSlot << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
-    params = (struct OamAffineParams *)(bank + off);
+    params = OAM_AFFINE(affineSlot);
     params->pa = invScale;
     params->pb = 0;
     params->pc = 0;
@@ -1256,17 +1251,12 @@ s32 oam_write_box(struct Actor *obj, s32 slot)
     offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
     if (w <= 8 && h <= 32)
     {
-        u32 affine;
-        u32 off;
+        struct OamAffineParams *affine = OAM_AFFINE(slot);
 
-        affine = gSys.oamBank;
-        affine <<= 10;
-        off = (slot << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
-        affine += off;
-        ((struct OamAffineParams *)affine)->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x800, w);
-        ((struct OamAffineParams *)affine)->pb = 0;
-        ((struct OamAffineParams *)affine)->pc = 0;
-        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
+        affine->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x800, w);
+        affine->pb = 0;
+        affine->pc = 0;
+        affine->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
         x = (x - (8 - w) / 2) & 0x1FF;
         y = (y - (0x20 - h) / 2) & 0xFF;
         oam[0] = y | 0x8500;
@@ -1280,17 +1270,12 @@ s32 oam_write_box(struct Actor *obj, s32 slot)
     }
     else if (w <= 16)
     {
-        u32 affine;
-        u32 off;
+        struct OamAffineParams *affine = OAM_AFFINE(slot);
 
-        affine = gSys.oamBank;
-        affine <<= 10;
-        off = (slot << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
-        affine += off;
-        ((struct OamAffineParams *)affine)->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x800, w);
-        ((struct OamAffineParams *)affine)->pb = 0;
-        ((struct OamAffineParams *)affine)->pc = 0;
-        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
+        affine->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x800, w);
+        affine->pb = 0;
+        affine->pc = 0;
+        affine->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
         x = (x - (0x10 - w) / 2) & 0x1FF;
         y = (y - (0x40 - h) / 2) & 0xFF;
         oam[0] = y | 0x8700;
@@ -1304,17 +1289,12 @@ s32 oam_write_box(struct Actor *obj, s32 slot)
     }
     else if (w <= 32)
     {
-        u32 affine;
-        u32 off;
+        struct OamAffineParams *affine = OAM_AFFINE(slot);
 
-        affine = gSys.oamBank;
-        affine <<= 10;
-        off = (slot << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
-        affine += off;
-        ((struct OamAffineParams *)affine)->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x1000, w);
-        ((struct OamAffineParams *)affine)->pb = 0;
-        ((struct OamAffineParams *)affine)->pc = 0;
-        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
+        affine->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x1000, w);
+        affine->pb = 0;
+        affine->pc = 0;
+        affine->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
         x = (x - (0x20 - w) / 2) & 0x1FF;
         y = (y - (0x40 - h) / 2) & 0xFF;
         oam[0] = y | 0x8700;
@@ -1328,17 +1308,12 @@ s32 oam_write_box(struct Actor *obj, s32 slot)
     }
     else if (w <= 64)
     {
-        u32 affine;
-        u32 off;
+        struct OamAffineParams *affine = OAM_AFFINE(slot);
 
-        affine = gSys.oamBank;
-        affine <<= 10;
-        off = (slot << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
-        affine += off;
-        ((struct OamAffineParams *)affine)->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, w);
-        ((struct OamAffineParams *)affine)->pb = 0;
-        ((struct OamAffineParams *)affine)->pc = 0;
-        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
+        affine->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, w);
+        affine->pb = 0;
+        affine->pc = 0;
+        affine->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
         x = (x - (0x40 - w) / 2) & 0x1FF;
         y = (y - (0x40 - h) / 2) & 0xFF;
         oam[0] = y | 0x700;
@@ -3870,7 +3845,7 @@ void state_wait_flag(struct SpriteTask *task)
 }
 
 /* Starts a sprite task's motion: runs its object entry, queues owner_wait_entry, sets world
- * state 4 and flag 0x10 in gSys+0x888, then hands the task over to state_timed_motion. */
+ * state 4 and gSys.oamHold, then hands the task over to state_timed_motion. */
 void state_start_motion(struct SpriteTask *task)
 {
     run_obj_entry((u32)task);
@@ -4245,8 +4220,7 @@ void state_run_handler(struct SpriteTask *task)
 }
 
 /* Starts the idle phase of a sprite task: runs the common object setup, queues
-   owner_wait_entry, sets the world counter to 4, sets bit 0x10 of the sys flags
-   (gSys[0x888]), then moves the task on to the countdown state. */
+   owner_wait_entry, sets the world counter to 4 and gSys.oamHold, then moves the task on to the countdown state. */
 void state_start_idle(struct SpriteTask *task)
 {
     run_obj_entry((u32)task);

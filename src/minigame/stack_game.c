@@ -2,6 +2,7 @@
  * counter. */
 
 #include "global.h"
+#include "struct/lang_text.h"
 #include "struct/obj_list.h"
 #include "struct/sys.h"
 #include "struct/effect_obj.h"
@@ -318,8 +319,6 @@ enum StackGameStage
     STACK_STAGE_EXIT,     /* clear the screen, stop the music, destroy the object */
 };
 
-/* gSys + 0x884: mask of palette banks to reload this frame, -1 = all */
-#define SYS_PALETTE_RELOAD_OFS 0x884
 /* the minigame's music track, played on song slot 0 */
 #define STACK_GAME_SONG 5
 
@@ -338,9 +337,7 @@ struct TweenObj;
 
 static inline u32 sys_lang(void)
 {
-    /* through a variable offset, as obj_step_stages does: the target adds 0x8C0 to gSys in a register */
-    s32 off = 0x8C0;
-    return *((u8 *)&gSys + off);
+    return gSys.lang;
 }
 
 /* inlined copy of obj_flag78_test: a stack part is idle (unk78 == 1), neither
@@ -907,7 +904,6 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
     u32 zero;
     u32 slots;
     s32 i;
-    s32 off;
     void *list;
     struct SpawnAnim *anim;
     struct GroupObj *child;
@@ -947,8 +943,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
     vram_load_packed(gRingSceneScreenMap6800, (void *)0x06006800);
     zero = 0;
     cpu_fast_set(&zero, (void *)0x06007800, 0x01000200);
-    off = 0x888;
-    if (((*(((u8 *)(&gSys)) + off)) & 6) == 2)
+    if (gSys.gbPlayer == 1)
     {
         vram_load_packed(gUnidentifiedDitherStrip08219e45, reg = (u16 *)gBgPaletteShadow);
     }
@@ -1038,8 +1033,7 @@ void obj_step_stages(struct StageObj *game)
     {
     case STACK_STAGE_INIT:
     {
-        s32 off = SYS_PALETTE_RELOAD_OFS;
-        *(s32 *)((u8 *)&gSys + off) = -1;
+        gSys.palMask = -1;
     }
         set_slot_target(0, STACK_GAME_SONG, -1);
         game->stage = STACK_STAGE_FADE_IN;
@@ -1185,7 +1179,6 @@ void obj_step_stage2(struct StageObj *obj)
 {
     struct ChildPart *bounce;
     u32 r;
-    s32 off;
 
     switch (obj->substate)
     {
@@ -1256,21 +1249,17 @@ void obj_step_stage2(struct StageObj *obj)
             r = get_flag_bit(0x1F1);
             if (r == 0)
             {
-                off = 0x8C0;
-                win_draw_text(
-                    obj->sprite,
-                    (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C824))->text[*((u8 *)&gSys + off)],
-                    obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, r);
+                win_draw_text(obj->sprite,
+                              (u8 *)((const struct LangText *)(gText + 0x11C824))->text[gSys.lang],
+                              obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, r);
                 obj_load_record(obj->target->base.sprite, 0xB, 0, NULL, r);
                 obj->substate = 3;
             }
             else
             {
-                off = 0x8C0;
-                win_draw_text(
-                    obj->sprite,
-                    (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C838))->text[*((u8 *)&gSys + off)],
-                    obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, 0);
+                win_draw_text(obj->sprite,
+                              (u8 *)((const struct LangText *)(gText + 0x11C838))->text[gSys.lang],
+                              obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, 0);
                 obj_load_record(obj->target->base.sprite, 0xB, 0, NULL, 0);
                 obj->substate = 4;
             }
@@ -1281,11 +1270,8 @@ void obj_step_stage2(struct StageObj *obj)
         if (r == 0)
         {
             obj_release_and_flush(obj->sprite, 0);
-            off = 0x8C0;
-            win_draw_text(
-                obj->sprite,
-                (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C838))->text[*((u8 *)&gSys + off)],
-                obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, r);
+            win_draw_text(obj->sprite, (u8 *)((const struct LangText *)(gText + 0x11C838))->text[gSys.lang],
+                          obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, r);
             obj_load_record(obj->target->base.sprite, 0xB, 0, NULL, r);
             obj->substate = 4;
         }
@@ -1479,7 +1465,6 @@ void obj_step_stage4(struct StageObj *obj)
     s32 limit;
     s32 r;
     u8 zero;
-    s32 off;
 
     obj_script_step(&obj->target->base);
     obj_script_step(&obj->part30->base);
@@ -1577,20 +1562,16 @@ void obj_step_stage4(struct StageObj *obj)
                 if (!r)
                 {
                     tween_groups_set_flag_bit(0x1F1, 1);
-                    off = 0x8C0;
                     win_draw_text(obj->sprite,
-                                  (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C860))
-                                      ->text[*((u8 *)&gSys + off)],
+                                  (u8 *)((const struct LangText *)(gText + 0x11C860))->text[gSys.lang],
                                   obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, r);
                     obj_load_record(obj->target->base.sprite, 0xB, 0, NULL, r);
                     obj->substate = 8;
                 }
                 else
                 {
-                    off = 0x8C0;
                     win_draw_text(obj->sprite,
-                                  (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C9B4))
-                                      ->text[*((u8 *)&gSys + off)],
+                                  (u8 *)((const struct LangText *)(gText + 0x11C9B4))->text[gSys.lang],
                                   obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, 0);
                     obj_load_record(obj->target->base.sprite, 0xB, 0, NULL, 0);
                     obj->substate = 7;
@@ -1598,11 +1579,9 @@ void obj_step_stage4(struct StageObj *obj)
             }
             else
             {
-                off = 0x8C0;
-                win_draw_text(
-                    obj->sprite,
-                    (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C9A0))->text[*((u8 *)&gSys + off)],
-                    obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, 0);
+                win_draw_text(obj->sprite,
+                              (u8 *)((const struct LangText *)(gText + 0x11C9A0))->text[gSys.lang],
+                              obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, 0);
                 obj_load_record(obj->target->base.sprite, 0xB, 0, NULL, 0);
                 obj->substate = 7;
             }
@@ -1621,11 +1600,8 @@ void obj_step_stage4(struct StageObj *obj)
         case 0x3E7:
             obj_load_record(obj->target->base.sprite, 0xB, 0, NULL, 0);
             obj_release_and_flush(obj->sprite, 0);
-            off = 0x8C0;
-            win_draw_text(
-                obj->sprite,
-                (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C874))->text[*((u8 *)&gSys + off)],
-                obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, 0);
+            win_draw_text(obj->sprite, (u8 *)((const struct LangText *)(gText + 0x11C874))->text[gSys.lang],
+                          obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, 0);
             obj->substate = 8;
             break;
         }
@@ -1721,7 +1697,7 @@ void obj_tween_state(struct EffectObj *obj)
 
 /* Draws the frame object list into OAM: sorts it with the copied routine gSpriteSortRoutine (called with the list head
  * and head + 0xA14), then writes its sprites with gSpriteEmitRoutine from the next free OAM entry, which is kept in
- * gSys + 0x880. */
+ * gSys.oamCur. */
 void obj_frame_callback(void)
 {
     struct ObjListHead *list;
