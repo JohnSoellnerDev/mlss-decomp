@@ -37,11 +37,9 @@ u8 vcount_store(u8 *scanline)
 }
 
 /* Angle from (dx, dy) as one byte: 0-255 is a full turn, from arc_tan2 shifted down to its top 8 bits. */
-u32 atan2_angle(dx, dy)
-s16 dx;
-s16 dy;
+u32 atan2_angle(s32 dx, s32 dy)
 {
-    return (arc_tan2(dx, dy) << 16) >> 24;
+    return arc_tan2(dx, dy) >> 8;
 }
 
 /* Copies the math routines (sqrt through the sine tables) from ROM into IWRAM at buf, 4-byte aligned,

@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/game_vars.h"
 #include "struct/task.h"
-#include "world_shake.h"
+#include "struct/world_shake.h"
 
 struct Room;
 struct TextHolder;

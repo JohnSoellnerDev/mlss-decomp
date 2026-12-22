@@ -16,7 +16,7 @@
 #include "gfx/sprite_objects.h"
 #include "gfx/tile_slots.h"
 #include "menu/result_screen.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"

@@ -9,7 +9,7 @@ struct BgAffineDst;
 /* BIOS call wrappers from the SDK's libagbsyscall: each passes its arguments on to the BIOS
    function of the same name. */
 
-u32 arc_tan2(s32 x, s32 y);
+u16 arc_tan2(s16 x, s16 y);
 void bg_affine_set(struct BgAffineSrc *src, struct BgAffineDst *dst, u32 count);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 void cpu_set(const void *src, void *dst, u32 control);

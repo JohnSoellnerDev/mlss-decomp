@@ -27,7 +27,7 @@
 #include "menu/item_use.h"
 #include "scene/pair_frame.h"
 #include "scene/scene_obj_state.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
@@ -272,7 +272,7 @@ s8 claim_effect_slot(struct ScriptTask *owner, void *unused, u32 *args)
     {
         args[5] = gClaimKindTable[args[1]];
     }
-    slot = claim_table_slot(gEffectSlotTable, args[0], args[1], args[2], (s16)args[3], (s16)args[4], args[5]);
+    slot = claim_table_slot(gEffectSlotTable, args[0], args[1], args[2], args[3], args[4], args[5]);
     /* 0x3F: no free slot */
     if (slot != 0x3F)
     {

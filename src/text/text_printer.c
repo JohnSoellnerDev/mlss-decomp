@@ -494,15 +494,10 @@ s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 lef
     return ret;
 }
 
-void text_draw_glyph(dst, pitch, x, y, font, ch, color, flags) u32 *dst;
-s32 pitch;
-u32 x;
-u32 y;
-u32 *font;
-u8 ch;
-u32 color;
-u8 flags;
+void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, s32 chArg, u32 color, s32 flagsArg)
 {
+    u8 ch = chArg;
+    u8 flags = flagsArg;
     u8 hdr;
     u8 w;
     u32 shift;

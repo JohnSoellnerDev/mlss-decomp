@@ -87,13 +87,13 @@ u8 contacts_obj_start_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
         dz = dzPixels;
     }
 
-    angle = (u16)arc_tan2((s16)dy, (s16)dx);
+    angle = arc_tan2(dy, dx);
     obj->heading = DIV_ROUND(angle, 0x100);
 
     if (!obj->followsFloor)
     {
         tmp = SQRT(dx * dx + dy * dy);
-        angle = (u16)arc_tan2((s16)tmp, (s16)dz);
+        angle = arc_tan2(tmp, dz);
         obj->pitch = DIV_ROUND(angle, 0x100);
     }
 
@@ -296,7 +296,7 @@ void advance_obj_motion(struct FieldObj *obj, struct FieldObj **entries)
                 if (obj->posY == obj->prev.posY && obj->posX == obj->prev.posX)
                     ang = -1;
                 else
-                    ang = (u16)arc_tan2((s16)(obj->prev.posY - obj->posY), (s16)(obj->posX - obj->prev.posX));
+                    ang = arc_tan2(obj->prev.posY - obj->posY, obj->posX - obj->prev.posX);
                 if (ang != -1)
                 {
                     obj->heading = ang / 0x100;

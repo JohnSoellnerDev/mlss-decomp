@@ -15,7 +15,7 @@
 #include "system/agb_main.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "field/obj_motion.h"
 #include "field/pair_steps.h"
 #include "field/pair_sub_actions.h"

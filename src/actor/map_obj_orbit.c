@@ -265,9 +265,7 @@ void map_obj_action5_spawn(struct Actor *obj)
             head->timer = 0;
             head->work.coil.radius = 0;
             head->work.coil.angle =
-                (arc_tan2((s16)((0x4000 - head->targetX) / 0x100), (s16)((0x4000 - head->targetY) / 0x100))
-                 << 16) >>
-                24;
+                arc_tan2((0x4000 - head->targetX) / 0x100, (0x4000 - head->targetY) / 0x100) >> 8;
             head->work.vars[1] = 0x200;
             head->state = map_obj_orbit_out;
             break;
@@ -407,9 +405,6 @@ void map_obj_orbit_out(struct Actor *obj)
  * map_obj_orbit_wait. */
 void map_obj_aim_down(struct Actor *obj)
 {
-    s32 toX;
-    s16 toY;
-
     obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22, obj->timer, obj->work.coil.radius);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 2) & 0xFF;
@@ -420,9 +415,7 @@ void map_obj_aim_down(struct Actor *obj)
     if (--obj->work.vars[2] <= 0)
     {
         obj->state = map_obj_orbit_wait;
-        toX = (s16)((0 - obj->targetX) / 0x100);
-        toY = (0xF000 - obj->targetY) / 0x100;
-        obj->work.coil.angle = (arc_tan2(toX, toY) << 16) >> 24;
+        obj->work.coil.angle = arc_tan2((0 - obj->targetX) / 0x100, (0xF000 - obj->targetY) / 0x100) >> 8;
         obj->work.vars[1] = 0x180;
         obj->timer = 0;
     }

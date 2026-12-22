@@ -2,7 +2,7 @@
 #define GUARD_MENU_RESULT_SCREEN_H
 
 #include "global.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 
 struct PartTemplate;
 struct TaskNode;

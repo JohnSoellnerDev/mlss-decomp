@@ -2,7 +2,7 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "field/map_loader.h"
 #include "field/obj_motion.h"
 #include "field/pair_setup.h"

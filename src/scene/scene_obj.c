@@ -31,7 +31,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "field/map_loader.h"
 #include "system/agb_main.h"
 #include "struct/bro_slot.h"

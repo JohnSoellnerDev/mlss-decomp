@@ -1414,7 +1414,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
             if (y == ty && x == tx)
                 dir = -1;
             else
-                dir = (u16)arc_tan2((s16)(ty - y), (s16)(x - tx));
+                dir = arc_tan2(ty - y, x - tx);
             if (dir != -1)
             {
                 s32 pass;

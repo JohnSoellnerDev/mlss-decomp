@@ -17,7 +17,7 @@
 #include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "scene/zone_hits.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "enemy/enemy_ai_states.h"
 #include "field/obj_settle_on_tiles.h"
 #include "gfx/sprite_parts.h"
@@ -2261,17 +2261,13 @@ s8 wander_diag(struct FieldObj *obj, u16 dist, s32 speed)
    along the hit side (a random axis when both axes are hit) and returns the move's direction;
    otherwise it moves through wander_to_edge. Either way it updates the facing and the
    8-way sector from the velocity. */
-s8 collide_react(unused, obj, other, dist, speed, chanceX, chanceY, boxFlags, boxIndex)
-struct Room *unused;
-struct FieldObj *obj;
-struct FieldObj *other;
-u16 dist;
-u16 speed;
-s8 chanceX;
-s8 chanceY;
-u16 boxFlags;
-u16 boxIndex;
+s8 collide_react(struct Room *unused, struct FieldObj *obj, struct FieldObj *other, s32 distArg, s32 speedArg,
+                 s8 chanceX, s8 chanceY, s32 boxFlagsArg, s32 boxIndexArg)
 {
+    u16 dist = distArg;
+    u16 speed = speedArg;
+    u16 boxFlags = boxFlagsArg;
+    u16 boxIndex = boxIndexArg;
     u8 code;
 
     code = collide_boxes(obj, other, dist, chanceX, chanceY, boxFlags, boxIndex);

@@ -4,7 +4,7 @@
 #include "global.h"
 #include "gfx/archive.h"
 #include "system/ram_routines.h"
-#include "tile_window.h"
+#include "struct/tile_window.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "gfx/model_parts.h"

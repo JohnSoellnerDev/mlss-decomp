@@ -29,18 +29,22 @@ extern const u8 gUnknownObjInitTableB[];
 extern const u16 gBldcntModeTable[];
 extern const s32 gZoneTable[];
 
-struct ObjVt
+struct ListObj;
+
+struct ListObjClass
 {
-    u8 filler0[0x10];
-    struct VtSlot slot10;
+    u32 unused0[2];
+    OBJ_METHOD(void, destroy, struct ListObj *self, u32 flags);
+    OBJ_METHOD(void, update, struct ListObj *self);
 };
 
+/* An object of the list that scene_obj_list_pass runs */
 struct ListObj
 {
     struct ObjListNode *prev;
     struct ObjListNode *next;
     u8 filler08[0x40 - 0x08];
-    const struct ObjVt *vt40;
+    const struct ListObjClass *klass;
 };
 
 struct ObjCallback8
@@ -447,7 +451,7 @@ void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y)
     sub->unk08->depth = sub->unk24 - (sub->unk30 / 256 - 0x400);
 }
 
-/* One frame of the scene's object list: runs every object's update (its vt40 slot 10 function), updates
+/* One frame of the scene's object list: runs every object's update, updates
    the list, sorts it with the copied sort routine (gSpriteSortRoutine), then calls the copied emit routine
    (gSpriteEmitRoutine) to write the objects' OAM entries and keeps the pointer it returns in sys + 0x880. */
 void scene_obj_list_pass(struct ObjList *head)
@@ -456,7 +460,7 @@ void scene_obj_list_pass(struct ObjList *head)
 
     for (obj = (struct ListObj *)head->head; obj != NULL; obj = (struct ListObj *)obj->next)
     {
-        obj->vt40->slot10.fn((u8 *)obj + obj->vt40->slot10.offset);
+        OBJ_CALL(obj, update);
     }
     update_obj_list();
     obj_list_pass_0a8c();

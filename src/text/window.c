@@ -493,14 +493,11 @@ void *window_sub_block_init(void *obj, u8 kind, const u8 *tag)
 
 /* Draws a message window's frame, w by h tiles at tile (x, y), into the tilemap, copies it to VRAM and
  * starts the window's opening animation. */
-void window_place(window, map, x, y, w, h, vram) struct WindowAnim *window;
-u16 *map;
-u8 x;
-u8 y;
-u8 w;
-u8 h;
-u16 vram;
+void window_place(struct WindowAnim *window, u16 *map, u8 x, u8 y, s32 wArg, s32 hArg, s32 vramArg)
 {
+    u8 w = wArg;
+    u8 h = hArg;
+    u16 vram = vramArg;
     s32 i;
     s32 j;
     s32 k;

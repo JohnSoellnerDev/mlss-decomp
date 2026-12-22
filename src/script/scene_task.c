@@ -14,7 +14,7 @@
 #include "text/text_box.h"
 #include "gfx/sprite_objects.h"
 #include "text/text_window.h"
-#include "world_shake.h"
+#include "struct/world_shake.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "script/part_cmds.h"

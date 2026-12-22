@@ -3,8 +3,7 @@
 
 #include "global.h"
 #include "struct/world.h"
-
-extern struct World *gWorld;
+#include "globals.h"
 
 /* World mode bits 4-5: the buttons (A, B) of the timed presses so far. */
 static inline void world_mode_add_key(u32 key)

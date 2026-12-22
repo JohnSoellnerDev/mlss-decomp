@@ -14,7 +14,7 @@
 #include "gfx/sprite_parts.h"
 #include "scene/zone_hits.h"
 #include "enemy/enemy_motion.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "field/obj_state.h"
 #include "text/text_window.h"
 #include "enemy/enemy_fall_landing.h"

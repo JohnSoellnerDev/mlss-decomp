@@ -26,7 +26,7 @@
 #include "menu/result_screen.h"
 #include "scene/obj_blocks.h"
 #include "text/text_window.h"
-#include "world_shake.h"
+#include "struct/world_shake.h"
 #include "gfx/sprite_parts.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
@@ -2145,10 +2145,9 @@ void slot_apply_anim(void *unused0, s16 idx)
 
 /* Reloads the animation record of a slot's sprite (slot 0-7 in the world's slot table, 8 and up in the object pool)
    and keeps the sprite's flip, callback and flag state across the reload. */
-void slot_reload_record(unused0, idx, record) void *unused0;
-s16 idx;
-u16 record;
+void slot_reload_record(void *unused0, s16 idx, s32 recordArg)
 {
+    u16 record = recordArg;
     struct Actor *obj;
     struct Sprite *sprite;
     if (idx <= 7)

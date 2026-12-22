@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/sprite.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "system/ram_routines.h"
 #include "field/map_loader.h"
 #include "field/obj_child_forward.h"

@@ -2,7 +2,7 @@
 #define GUARD_SCENE_SCENE_OBJ_STATE_H
 
 #include "global.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 
 struct FieldObj;
 struct Room;

@@ -4,8 +4,7 @@
 #include "global.h"
 #include "struct/actor.h"
 #include "struct/world.h"
-
-extern struct World *gWorld;
+#include "globals.h"
 
 /* body_speed_N(a, b, partner): lets these three bodies with all their children move, and the world's layers play
  * their animations, at N percent of the normal speed */

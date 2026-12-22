@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/vec.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 
 struct DialogWindow;
 struct FourChildObj;

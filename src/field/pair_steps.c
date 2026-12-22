@@ -19,7 +19,7 @@
 #include "field/obj_tile_collide.h"
 #include "system/agb_main.h"
 #include "field/obj_move.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "field/obj_collision.h"
 #include "gfx/sprite_parts.h"
 #include "field/obj_flags.h"

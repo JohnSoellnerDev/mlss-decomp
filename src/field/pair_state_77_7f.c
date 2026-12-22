@@ -2,7 +2,7 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "field/map_loader.h"
 #include "field/pair_steps.h"
 #include "gfx/sprite_parts.h"

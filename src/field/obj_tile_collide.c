@@ -6,7 +6,7 @@
 #include "field/map_loader.h"
 #include "field/obj_motion.h"
 #include "field/obj_tile_collide.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "struct/map_tile.h"
 
 struct MapTile;

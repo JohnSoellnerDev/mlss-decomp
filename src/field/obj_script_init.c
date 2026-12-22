@@ -3,7 +3,6 @@
 #include "global.h"
 #include "math/motion.h"
 #include "struct/vtable.h"
-#include "struct/child_obj.h"
 #include "enemy/enemy_motion.h"
 #include "field/obj_motion.h"
 #include "field/obj_script_init.h"

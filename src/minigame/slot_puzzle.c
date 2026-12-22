@@ -11,7 +11,7 @@
 #include "gfx/sprite_parts.h"
 #include "minigame/slot_puzzle.h"
 #include "system/agb_main.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "minigame/jump_rope.h"
 #include "scene/obj_blocks.h"
 #include "system/link_window.h"

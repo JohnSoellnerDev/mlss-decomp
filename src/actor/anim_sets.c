@@ -207,7 +207,7 @@ void spawn_child_4048_aim(struct Actor *obj)
         aimDx = gAimTargetX[obj->work.vars[0]] + 0x10;
         aimDx -= obj->part->homeX / 0x100;
         aimDy = -8 - obj->part->homeZ / 0x100;
-        child->work.vars[1] = ((arc_tan2((s16)aimDx, (s16)aimDy) << 16) >> 24) + 0xFFFFC000;
+        child->work.vars[1] = (arc_tan2(aimDx, aimDy) >> 8) + 0xFFFFC000;
         set_slot_value(0x86, -1);
         obj->state = reset_anim_if_active_c;
     }

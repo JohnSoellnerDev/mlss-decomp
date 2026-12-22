@@ -31,7 +31,7 @@ void set_obj_fields(u32 unused0, struct TextSlot *rec, u32 unused2, u32 unused3,
 void slot_tile_upload_draw_obj_tiles(struct TextHolder *holder, struct TextSlot *slot);
 void *init_slot_table(struct SlotTable *table);
 /* Old-style definition: callers pass the arguments as full words. */
-u8 claim_table_slot(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, s32 x, s32 y, u8 lifetime);
+u8 claim_table_slot(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime);
 u32 layout_text_run(struct TextPrinter printer, u32 mode);
 void text_stream_step(struct TextPrinter *printer, u32 advance);
 void *format_decimal(void *dst, u16 width, s32 value);

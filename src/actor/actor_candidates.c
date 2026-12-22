@@ -609,7 +609,7 @@ s32 lookup_slot(struct Actor *obj, struct Actor *partner, s32 kind)
     partnerH = (-partner->posZ) / 0x100;
     objX = obj->posX / 0x100;
     objH = (-obj->posZ) / 0x100;
-    angle = (u16)arc_tan2((s16)(objX - partnerX), (s16)(objH - partnerH));
+    angle = arc_tan2(objX - partnerX, objH - partnerH);
     /* degrees (8.8) to a 16-bit binary angle */
     facing = DIV((-partner->work.vars[1]) << 8, 360) & 0xFFFF;
     if (partner->part->body.sprite->oam.bits.flipX)

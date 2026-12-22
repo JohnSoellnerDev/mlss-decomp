@@ -2,7 +2,7 @@
 #define GUARD_FIELD_OBJ_ENTRY_UPDATE_H
 
 #include "global.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 
 struct MapPicture;
 

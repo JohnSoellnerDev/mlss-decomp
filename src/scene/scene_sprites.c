@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/script.h"
 #include "struct/save_file.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "field/obj_collision.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"

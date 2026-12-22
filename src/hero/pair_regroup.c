@@ -18,7 +18,6 @@
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
-#include "hero.h"
 #include "hero/body_speed.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"

@@ -10,7 +10,7 @@
 #include "minigame/stack_game.h"
 #include "actor/tween_groups.h"
 #include "system/agb_main.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "math/vec3_lerp.h"
 #include "minigame/jump_rope.h"
 #include "scene/obj_blocks.h"
@@ -510,7 +510,7 @@ void obj_aim_children(struct Bar *bar)
 
     dx = bar->right->x - bar->left->x;
     dy = bar->right->y - bar->left->y;
-    bar->angle = -(u16)arc_tan2((s16)(dx >> 8), (s16)(dy >> 8));
+    bar->angle = -arc_tan2(dx >> 8, dy >> 8);
     bar->base.sprite->rotation = bar->angle;
     bar->base.pos.x = bar->left->x + (dx >> 1);
     bar->base.pos.y = bar->left->y + (dy >> 1);

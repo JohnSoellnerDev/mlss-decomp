@@ -6,7 +6,7 @@
 #include "struct/mini_obj.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "system/ram_routines.h"
 #include "actor/tween_groups.h"
 #include "gfx/sprite_parts.h"

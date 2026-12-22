@@ -3,8 +3,7 @@
 
 #include "global.h"
 #include "struct/world.h"
-
-extern struct World *gWorld;
+#include "globals.h"
 
 static inline void *tracked_obj(void)
 {

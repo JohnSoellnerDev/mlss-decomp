@@ -15,7 +15,7 @@
 #include "gfx/sprite_parts.h"
 #include "text/text_window.h"
 #include "enemy/enemy_motion.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "enemy/enemy_state.h"
 #include "field/obj_flags.h"
 #include "field/obj_entry_update.h"

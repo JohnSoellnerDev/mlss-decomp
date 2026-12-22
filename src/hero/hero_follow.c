@@ -11,7 +11,7 @@
 #include "hero/hero_follow.h"
 #include "field/obj_boxes.h"
 #include "field/obj_child_forward.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "field/obj_motion.h"
 #include "field/pair_moves.h"
 #include "gfx/sprite_parts.h"
@@ -515,7 +515,7 @@ void anchor_frame_update(struct Room *obj)
         moving->speedY = dy;
         if (moving->speedX != 0 || moving->speedY != 0)
         {
-            dir += gRomFacingTable[(arc_tan2((s16)-dy, moving->speedX) << 16) >> 28];
+            dir += gRomFacingTable[arc_tan2(-dy, moving->speedX) >> 12];
             dir &= 7;
             moving->heading = dir << 5;
             if (moving->state > 2)
@@ -606,7 +606,7 @@ void update_pair_facing(struct Room *obj, u8 stopLead, u8 stopFollower)
             dy = lead->posY - follower->posY;
             if (dx != 0 || dy != 0)
             {
-                angle = arc_tan2((s16)-dy, (s16)dx);
+                angle = arc_tan2(-dy, dx);
                 /* the angle's top 4 bits (16 sectors) map to a direction 0-7 */
                 dir = gRomFacingTable[(angle << 16) >> 28];
                 follower->heading = (dir & 7) << 5;
@@ -1448,7 +1448,7 @@ void pair_turn_and_sample(struct Room *pair, u32 leadB)
     dy = leader->posY - follower->posY;
     if (dx != 0 || dy != 0)
     {
-        facing = gRomFacingTable[(arc_tan2((s16)-dy, (s16)dx) << 16) >> 28];
+        facing = gRomFacingTable[arc_tan2(-dy, dx) >> 12];
         follower->heading = facing << 5;
         if (follower->state > 2)
             follower->dir = facing;

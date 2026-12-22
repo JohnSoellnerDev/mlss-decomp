@@ -18,7 +18,6 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
-#include "battle/battle_inline.h"
 #include "struct/sys.h"
 #include "struct/bros_attack.h"
 #include "struct/world.h"
@@ -27,6 +26,12 @@
 #include "globals.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+
+/* The bit of the side the actor is on, for the masks of busy sides. */
+static inline u32 obj_mode_bit(struct Actor *obj)
+{
+    return 1 << obj->mode.bits.side;
+}
 
 /* sound played when a hero marker can't be used (the buzzer) */
 #define SE_KEY_BLOCKED 0x15F

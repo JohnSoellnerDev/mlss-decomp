@@ -66,6 +66,6 @@ u32 draw_list_item(struct BattleScript *owner, struct TextHolder *unused1, void 
 u32 cmd_spawn_item(struct BattleScript *owner, void *unused, s32 *args);
 void refresh_slot_view(void *unused0, s16 idx);
 void slot_apply_anim(void *unused0, s16 idx);
-void slot_reload_record(void *unused0, s32 idx, s32 record);
+void slot_reload_record(void *unused0, s16 idx, s32 recordArg);
 
 #endif /* GUARD_SCRIPT_SLOT_CMDS_H */

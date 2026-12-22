@@ -495,12 +495,9 @@ void slot_set_timer(s16 index, u32 timer)
 
 /* Sets the position of slot object idx: slots 0-7 are found through the world's slot table, the rest in
  * the work buffer. x, y and z are stored in 8.8 fixed point, flag goes to bit 5 of flag79. */
-void slot_set_vec(idx, x, y, z, flag) s16 idx;
-s32 x;
-s32 y;
-s32 z;
-u8 flag;
+void slot_set_vec(s32 idxArg, s32 x, s32 y, s32 z, u8 flag)
 {
+    s16 idx = idxArg;
     struct Actor *obj;
     if (idx <= 7)
         obj = WORLD_SLOT_ACTOR(idx);
@@ -694,10 +691,9 @@ void slot_set_flag6(void *unused0, s16 idx, s8 flag)
 
 /* Sets the bias byte (biasC5) of slot idx's object. Slots 0-7 are gWorld->slots' objects, higher
  * ones objects of gWorkBuf, as in slot_set_timer. */
-void slot_set_bias(unused0, idx, bias) void *unused0;
-s16 idx;
-u8 bias;
+void slot_set_bias(void *unused0, s16 idx, s32 biasArg)
 {
+    u8 bias = biasArg;
     struct Actor *obj;
     if (idx <= 7)
         obj = WORLD_SLOT_ACTOR(idx);

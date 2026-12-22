@@ -16,11 +16,16 @@
 #include "text/text_window.h"
 #include "scene/script_owner.h"
 #include "gfx/sprite_parts.h"
-#include "scene/scene_inline.h"
 #include "menu/party_stats.h"
 #include "text/text_box.h"
 #include "globals.h"
 #include "struct/sprite.h"
+
+// Sets the sprite's mirror bit.
+static inline void sprite_set_flip(struct Sprite *spr, u32 flag)
+{
+    spr->oam.bits.flipX = flag;
+}
 
 /* the menu screen a script runs in */
 #define SCRIPT_SCREEN(script) ((struct PauseMenu *)(script)->task.parent)
@@ -1255,8 +1260,7 @@ u32 cmd_aux_entry(struct MenuScript *owner, void *unused, u32 *data)
     }
     if (data[5] == 0xFF)
         data[5] = gClaimKindTable[data[1]];
-    slot = claim_table_slot(owner->slotTable, *data, data[1], *&data[2], *(s16 *)&data[3], *(s16 *)&data[4],
-                            *&data[5]);
+    slot = claim_table_slot(owner->slotTable, *data, data[1], data[2], data[3], data[4], data[5]);
     if (slot != 0x3F)
     {
         struct SlotEntry *entry = &owner->slotTable->entries[slot];

@@ -17,7 +17,7 @@ void *text_set_string(struct TextPrinter *printer, u8 x, u8 y, void *text);
 s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin,
                        u8 charGap, u8 lineGap, u8 spaceWidth, u8 colour, u8 font);
 /* Old-style definition: callers pass the arguments as full words. */
-void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, s32 ch, u32 color, s32 flags);
+void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, s32 chArg, u32 color, s32 flagsArg);
 void text_set_control_handler(void (*fn)(struct TextPrinter *printer, u32 noScan));
 
 #endif /* GUARD_TEXT_TEXT_PRINTER_H */

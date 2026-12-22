@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "field/obj_flags.h"
 #include "hero/hero_follow.h"
 #include "scene/obj_blocks.h"

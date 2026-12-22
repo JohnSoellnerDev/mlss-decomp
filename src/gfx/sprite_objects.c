@@ -25,7 +25,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/tile_slots.h"
-#include "tile_window.h"
+#include "struct/tile_window.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_parts.h"

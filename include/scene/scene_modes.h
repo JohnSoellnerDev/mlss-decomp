@@ -2,7 +2,7 @@
 #define GUARD_SCENE_SCENE_MODES_H
 
 #include "global.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 
 struct FieldObj;
 struct Room;
@@ -12,8 +12,8 @@ struct Room;
 
 void apply_display_state(struct Room *obj);
 /* Old-style definition: callers pass the arguments as full words. */
-void set_object_mode(struct Room *obj, u32 mode, u32 drawArgA, s32 drawArgB, s32 blockMaskLo,
-                     s32 blockMaskHi);
+void set_object_mode(struct Room *obj, u32 mode, u32 drawArgA, s32 drawArgBArg, s32 blockMaskLoArg,
+                     s32 blockMaskHiArg);
 /* Old-style definition: callers pass the arguments as full words. */
 void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y);
 u32 object_mode_check(struct Room *obj);
@@ -24,8 +24,8 @@ void object_start_sign(struct Room *obj);
 void obj_start_scene_mode2(struct Room *obj);
 void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *lead, struct FieldObj *other,
                                  ByteArg flag);
-void obj_set_draw_attrs(struct Room *obj, s32 id, s32 index, s32 body, u32 start, u32 background, u32 music,
-                        u32 staysAfterWin, u32 staysAfterFlight, u32 mayLose, u32 bro);
+void obj_set_draw_attrs(struct Room *obj, s32 idArg, u8 index, s32 bodyArg, u32 start, u32 background,
+                        u32 music, u32 staysAfterWin, u32 staysAfterFlight, u32 mayLose, u32 bro);
 void obj_start_battle(struct Room *obj);
 void draw_entity_sprite(struct Room *obj);
 void obj_reinit(struct Room *obj, u16 id, s32 flag, u8 dir, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v,

@@ -7,7 +7,6 @@
 #include "struct/map_tile.h"
 #include "struct/water_shot.h"
 #include "struct/vtable.h"
-#include "struct/child_obj.h"
 #include "field/obj_child_forward.h"
 #include "field/obj_flags.h"
 #include "field/obj_tile_collide.h"

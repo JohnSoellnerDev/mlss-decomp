@@ -2,7 +2,7 @@
 #define GUARD_ACTOR_TWEEN_GROUPS_H
 
 #include "global.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 
 struct Banner;
 struct MiniObj;

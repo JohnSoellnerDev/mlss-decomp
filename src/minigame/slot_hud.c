@@ -15,7 +15,7 @@
 #include "text/text_window.h"
 #include "minigame/jump_rope.h"
 #include "system/agb_main.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
 #include "actor/tween_groups.h"

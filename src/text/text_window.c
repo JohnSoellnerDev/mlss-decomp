@@ -367,14 +367,7 @@ void *init_slot_table(struct SlotTable *table)
 /* Takes the first free one of the table's 4 sprite slots: loads animation record `record` into its
  * sprite and places it at (x, y), following slot object objIndex when `follow` is set, for
  * `lifetime` frames (0: until cleared). Returns the slot's index, or 0xFF when all are in use. */
-u8 claim_table_slot(table, objIndex, record, follow, x, y, lifetime)
-struct SlotTable *table;
-u8 objIndex;
-u8 record;
-u8 follow;
-u16 x;
-u16 y;
-u8 lifetime;
+u8 claim_table_slot(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
 {
     struct SlotEntry *entry;
     struct Sprite *obj;
@@ -1203,7 +1196,7 @@ u16 angle_of_vector16(s32 x, s32 y)
     {
         absY = -absY;
     }
-    return arc_tan2((s16)absX, (s16)absY) + 0x5000;
+    return arc_tan2(absX, absY) + 0x5000;
 }
 
 /* Sets bit `bitIndex` in one of party member `slot`'s bit fields: `field` 0 is the 6-bit field in its

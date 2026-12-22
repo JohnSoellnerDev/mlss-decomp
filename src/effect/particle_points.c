@@ -32,7 +32,6 @@
 #include "gfx/sprite_list.h"
 #include "battle/partner_contact.h"
 #include "actor/actor_inline.h"
-#include "model_vertex.h"
 #include "menu/menu_objects.h"
 #include "gfx/tile_slots.h"
 #include "system/mt19937.h"
@@ -44,6 +43,18 @@
 #include "globals.h"
 #include "struct/obj_list_head.h"
 #include "struct/task.h"
+
+/* The index of v in a model's list of distinct vertices (it is in it). */
+static inline s32 model_find_vertex(const struct Vec3 **verts, const struct Vec3 *v)
+{
+    s32 i;
+
+    for (i = 0;; i++)
+    {
+        if (verts[i] == v)
+            return i;
+    }
+}
 
 /* The shading state of the 3D point models (gLightShadeCtx, 0x60 bytes): the light and the OBJ
  * palettes start..end-1 that light_obj_palette_for_shade hands out, with the source palette (0 when free) and

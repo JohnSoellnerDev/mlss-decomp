@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/vtable.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 
 struct FieldObj;
 struct Box6;
@@ -89,8 +89,8 @@ void start_move_to_3d(struct FieldObj *obj, s32 x, s32 y, s32 z, s32 speed, Byte
 s8 wander_to_edge(struct FieldObj *obj, u16 dist, s32 speed);
 s8 wander_diag(struct FieldObj *obj, u16 dist, s32 speed);
 /* Old-style definition: callers pass the arguments as full words. */
-s8 collide_react(struct Room *unused, struct FieldObj *obj, struct FieldObj *other, s32 dist, s32 speed,
-                 s32 chanceX, s32 chanceY, s32 boxFlags, s32 boxIndex);
+s8 collide_react(struct Room *unused, struct FieldObj *obj, struct FieldObj *other, s32 distArg, s32 speedArg,
+                 s8 chanceX, s8 chanceY, s32 boxFlagsArg, s32 boxIndexArg);
 s8 collide_wander_diag(struct Room *unused, struct FieldObj *obj, struct FieldObj *other, u16 dist, u16 speed,
                        s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex);
 u8 z_approach(struct FieldObj *obj);

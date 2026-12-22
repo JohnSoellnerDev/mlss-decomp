@@ -3,7 +3,6 @@
 
 #include "global.h"
 
-struct ChildObj;
 struct FieldObj;
 struct FieldObj;
 struct FieldObj;

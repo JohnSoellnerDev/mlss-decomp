@@ -6,7 +6,7 @@
 #include "struct/room.h"
 #include "struct/record.h"
 #include "struct/sprite.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "system/ram_routines.h"
 #include "actor/companion_ai.h"
 #include "enemy/enemy_fall_landing.h"
@@ -20,8 +20,8 @@ void start_move_to_3d(struct FieldObj *obj, s32 x, s32 y, s32 z, u16 speed, Slot
 s8 wander_to_edge(struct FieldObj *obj, u16 dist, s32 speed);
 void start_move_2d(struct FieldObj *obj, s32 x, s32 y, u16 frames, ByteArg flag);
 void start_axis_move(struct FieldObj *ent, s32 a, s32 b, s32 c);
-s8 collide_react(struct Room *unused, struct FieldObj *obj, struct FieldObj *other, s32 dist, s32 speed,
-                 s32 chanceX, s32 chanceY, s32 boxFlags, s32 boxIndex);
+s8 collide_react(struct Room *unused, struct FieldObj *obj, struct FieldObj *other, s32 distArg, s32 speedArg,
+                 s8 chanceX, s8 chanceY, s32 boxFlagsArg, s32 boxIndexArg);
 
 /*
  * Enemy state: lunges at a bro. Picks a random entry (0-3) of the enemy's parameter table at +0x100

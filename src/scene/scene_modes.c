@@ -10,7 +10,7 @@
 #include "struct/sprite.h"
 #include "struct/io_shadow.h"
 #include "struct/sys.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "field/map_loader.h"
 #include "field/obj_flags.h"
 #include "hero/hero_follow.h"
@@ -113,13 +113,13 @@ void apply_display_state(struct Room *obj)
    4: publish the object's pending block mask (dirtyMask) to gSys (all ones when there
    is none), flush them, restore the display, save BG_PALETTE(15)[9] and set restoresColour9; then as
    3 and 5: set up the background view (view mode = mode - 3). */
-void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi) struct Room *obj;
-u32 mode;
-u32 drawArgA;
-u16 drawArgB;
-u16 blockMaskLo;
-u16 blockMaskHi;
+void set_object_mode(struct Room *obj, u32 mode, u32 drawArgA, s32 drawArgBArg, s32 blockMaskLoArg,
+                     s32 blockMaskHiArg)
 {
+    u16 drawArgB = drawArgBArg;
+    u16 blockMaskLo = blockMaskLoArg;
+    u16 blockMaskHi = blockMaskHiArg;
+
     switch (mode)
     {
     case 1:
@@ -457,19 +457,12 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
 
 /* Sets up the next battle, against entries[index] (its body when `body` is set): obj_start_battle starts it.
  * start is an enum BattleStart, bro the index of the one who met the enemy. */
-void obj_set_draw_attrs(obj, id, index, body, start, background, music, staysAfterWin, staysAfterFlight,
-                        mayLose, bro) struct Room *obj;
-u16 id;
-u8 index;
-u8 body;
-u32 start;
-u32 background;
-u32 music;
-u32 staysAfterWin;
-u32 staysAfterFlight;
-u32 mayLose;
-u32 bro;
+void obj_set_draw_attrs(struct Room *obj, s32 idArg, u8 index, s32 bodyArg, u32 start, u32 background,
+                        u32 music, u32 staysAfterWin, u32 staysAfterFlight, u32 mayLose, u32 bro)
 {
+    u16 id = idArg;
+    u8 body = bodyArg;
+
     obj->battle.battle = id;
     obj->battle.background = background;
     obj->battle.music = music;
@@ -1119,8 +1112,7 @@ void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 t
         obj->scrollDuration = spd;
     }
     obj->scrollTime = 0;
-    obj->scrollAngle =
-        arc_tan2((s16)(obj->scrollFromY - obj->scrollToY), (s16)(obj->scrollToX - obj->scrollFromX)) >> 8;
+    obj->scrollAngle = arc_tan2(obj->scrollFromY - obj->scrollToY, obj->scrollToX - obj->scrollFromX) >> 8;
     obj->cameraAxes = mode;
 }
 

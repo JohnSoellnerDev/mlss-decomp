@@ -276,13 +276,11 @@ u8 obj_flags_2b5_30_set(struct FieldObj *obj)
 /* Starts obj's rotation tween: turns `angle` (whole units, the sign of `dir` gives the way) from the
  * sprite's current rotation, by `stepOrFrames` per frame (mode 1, TWEEN_STEP) or over `stepOrFrames`
  * frames (mode 2, TWEEN_TIMED). A timed tween of angle 0 isn't started: returns 0, else 1. */
-u32 obj_set_move_params(obj, mode, angle, dir, stepOrFrames)
-struct FieldObj *obj;
-u32 mode;
-u16 angle;
-s32 dir;
-u16 stepOrFrames;
+u32 obj_set_move_params(struct FieldObj *obj, u32 mode, s32 angleArg, s32 dir, s32 stepOrFramesArg)
 {
+    u16 angle = angleArg;
+    u16 stepOrFrames = stepOrFramesArg;
+
     if (mode == 2 && angle == 0)
         return 0;
     obj->rotationStart = obj->sprite->rotation;
@@ -463,7 +461,7 @@ u32 obj_angle_to_saved_pos(struct FieldObj *obj)
 {
     if (obj->posY == obj->prev.posY && obj->posX == obj->prev.posX)
         return -1;
-    return (u16)arc_tan2((s16)(obj->prev.posY - obj->posY), (s16)(obj->posX - obj->prev.posX));
+    return arc_tan2(obj->prev.posY - obj->posY, obj->posX - obj->prev.posX);
 }
 
 /* Clears an object's move state: no move counter (-1), rising cleared, the two

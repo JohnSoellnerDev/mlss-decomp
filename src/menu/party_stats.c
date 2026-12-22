@@ -20,7 +20,6 @@
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
 #include "agb/libagbsyscall.h"
-#include "menu/draw_sprite_inline.h"
 #include "menu/char_menu.h"
 #include "system/save_game.h"
 #include "struct/obj_list_head.h"
@@ -66,16 +65,16 @@ extern const u8 gTimeTemplate[];
 /* draw_sprite, inlined where it's called with constants: writes one OAM entry and returns the
  * next one, unless the sprite is entirely above the screen (y negative and below its height
  * from gTimeTemplate[shape][size]). */
-static inline u16 *draw_sprite_inline_u(u16 *oam, s16 x, u16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio,
-                                        u8 palette, u8 flipH, u8 flipV)
+static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio,
+                                      u8 palette, u8 flipH, u8 flipV)
 {
     u8 heights[3][4];
     u16 attrY;
     u16 attrX;
     u8 flip;
 
-    memcpy(heights, gTimeTemplate, sizeof heights);
-    if ((s16)y < 0 && y < heights[shape][size])
+    memcpy(heights, gTimeTemplate, sizeof(heights));
+    if (y < 0 && y < heights[shape][size])
         return oam;
     attrY = y & 0xFF;
     attrX = x & 0x1FF;
@@ -135,14 +134,9 @@ u32 screen_wave_frame(struct PauseMenu *screen)
     return phase;
 }
 
-void tween_move_to(screen, index, mode, relative, x, y, speed) struct PauseMenu *screen;
-u8 index;
-u32 mode;
-u32 relative;
-s32 x;
-s32 y;
-u16 speed;
+void tween_move_to(struct PauseMenu *screen, u8 index, u32 mode, u32 relative, s32 x, s32 y, s32 speedArg)
 {
+    u16 speed = speedArg;
     s32 dx;
     s32 dy;
     s32 dxPixels;
@@ -170,7 +164,7 @@ u16 speed;
         dx = dxPixels;
         dy = dyPixels;
     }
-    angle = (u16)arc_tan2((s16)dy, (s16)dx);
+    angle = arc_tan2(dy, dx);
     screen->tweens[index].angle = angle / 0x100 + ((angle / 0x80) & 1);
     if (mode == 1)
     {
@@ -876,9 +870,8 @@ u16 *draw_member_status(u16 *oam, u8 member0Active, u8 member1Active)
     flip = 0;
     for (i = 0; i < 2; i++)
     {
-        oam =
-            draw_sprite_inline_u(oam, 0xAC - (i * 0x28), 0x44, 0, flip, 2, tiles[i] + 0x20, 3, pals[i], 0, 0);
-        oam = draw_sprite_inline_u(oam, 0xAC - (i * 0x28), 0x64, 0, 1, 1, tiles[i] + 0x30, 3, pals[i], 0, 0);
+        oam = draw_sprite_inline(oam, 0xAC - (i * 0x28), 0x44, 0, flip, 2, tiles[i] + 0x20, 3, pals[i], 0, 0);
+        oam = draw_sprite_inline(oam, 0xAC - (i * 0x28), 0x64, 0, 1, 1, tiles[i] + 0x30, 3, pals[i], 0, 0);
     }
 
     return oam;
@@ -899,7 +892,7 @@ u16 *draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
         if (i != 0 && onlyFirst)
             break;
         y = 0x60;
-        oam = draw_sprite_inline_u(oam, 0xA0 - i * 0x28, y, 0, 1, 1, 0x98, 0, 0, 0, 0);
+        oam = draw_sprite_inline(oam, 0xA0 - i * 0x28, y, 0, 1, 1, 0x98, 0, 0, 0, 0);
         oam = draw_decimal_sprites(0x10, values[i], oam, (u16)(0xB9 - i * 0x28), 0x59, 2, -1, -1);
     }
     return oam;
@@ -953,9 +946,9 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
     {
         oam = draw_decimal_sprites(8, value, oam, 0x48, 100, 3, -1, -1);
         if (gParty->bros[bro].maxHp < value)
-            oam = draw_sprite_inline_u(oam, 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
+            oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
         else if (gParty->bros[bro].maxHp > value)
-            oam = draw_sprite_inline_u(oam, 0x40, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
+            oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
         else
             oam = draw_sprite_inline(oam, 0x40, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
     }
@@ -972,9 +965,9 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
     {
         oam = draw_decimal_sprites(8, value, oam, 0xB0, 100, 3, -1, -1);
         if (gParty->bros[bro].def < value)
-            oam = draw_sprite_inline_u(oam, 0xA8, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
+            oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
         else if (gParty->bros[bro].def > value)
-            oam = draw_sprite_inline_u(oam, 0xA8, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
+            oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
         else
             oam = draw_sprite_inline(oam, 0xA8, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
     }
@@ -1075,28 +1068,19 @@ void refresh_hud_tiles(u8 *ctx)
     const void *tiles = rom_table_entry(gSys.lang + 7, NULL);
     unpack_to_block(tiles, ctx + 0x840, 0);
 }
+
 /* Writes one OAM entry for a sprite at (x, y) and returns the next entry. Nothing is written when the
    sprite lies entirely above the screen: y is negative and above the limit gTimeTemplate[shape][size]
    (sprite heights, indexed by shape and size). */
-u16 *draw_sprite(oam, x, y, mode, shape, size, tile, prio, palette, flipH, flipV)
-u16 *oam;
-s16 x;
-s16 y;
-u8 mode;
-u8 shape;
-u8 size;
-u16 tile;
-u8 prio;
-u8 palette;
-u8 flipH;
-u8 flipV;
+u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH,
+                 u8 flipV)
 {
     u8 heights[3][4];
     u16 attrY;
     u16 attrX;
     u8 flip;
 
-    memcpy(heights, gTimeTemplate, sizeof heights);
+    memcpy(heights, gTimeTemplate, sizeof(heights));
     if (y < 0 && y < heights[shape][size])
         return oam;
     attrY = y & 0xFF;

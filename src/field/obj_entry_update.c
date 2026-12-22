@@ -7,7 +7,7 @@
 #include "struct/room.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "system/ram_routines.h"
 #include "field/hit_block.h"
 #include "field/map_loader.h"

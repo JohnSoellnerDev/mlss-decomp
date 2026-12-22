@@ -10,7 +10,7 @@ struct PauseMenu;
 
 u32 screen_wave_frame(struct PauseMenu *screen);
 /* Old-style definition: callers pass the arguments as full words. */
-void tween_move_to(struct PauseMenu *screen, s32 index, u32 mode, u32 relative, s32 x, s32 y, s32 speed);
+void tween_move_to(struct PauseMenu *screen, u8 index, u32 mode, u32 relative, s32 x, s32 y, s32 speedArg);
 u8 tween_step(struct PauseMenu *screen, u8 index);
 void tween_save_sprite_state(struct PauseMenu *screen);
 void screen_view_update(struct Task *task);
@@ -40,8 +40,8 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw);
 u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force);
 u16 *draw_markers(u16 *oam, u8 prev, u8 cur);
 void refresh_hud_tiles(u8 *ctx);
-u16 *draw_sprite(u16 *oam, s16 x, s16 y, s32 mode, s32 shape, s32 size, s32 tile, s32 prio, s32 palette,
-                 s32 flipH, u8 flipV);
+u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH,
+                 u8 flipV);
 u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 is8bpp, u8 shape, u16 x,
                      u8 matrixOrFlip, u8 size, u16 tile, u8 priority, u8 palette);
 void create_menu_object(u32 slot, u32 flag);

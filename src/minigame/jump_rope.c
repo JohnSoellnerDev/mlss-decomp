@@ -13,13 +13,12 @@
 #include "struct/mini_obj.h"
 #include "struct/dialog_window.h"
 #include "struct/obj_list.h"
-#include "struct/child_obj.h"
 #include "gfx/sprite_parts.h"
 #include "minigame/jump_rope.h"
 #include "scene/obj_blocks.h"
 #include "system/agb_main.h"
-#include "stack_arg.h"
-#include "rope_jump.h"
+#include "struct/stack_arg.h"
+#include "struct/rope_jump.h"
 #include "math/vec3_lerp.h"
 #include "scene/scene_setup.h"
 #include "system/link_window.h"
@@ -2664,10 +2663,9 @@ void obj_frame_update(struct MiniDrawTask *obj)
  * sectors, gives the direction in dir52 (gDirTab maps the sector to a direction). */
 void obj_set_dir_to_point(struct RopeJump *unused, struct MiniObj *obj, s32 x, s32 y)
 {
-    s32 dx = ((obj->pos.x - x) << 8) >> 16;
-    s32 dy = ((obj->pos.z - y) << 8) >> 16;
-    u32 angle = (u16)arc_tan2(dx, dy);
+    u32 angle = arc_tan2((obj->pos.x - x) >> 8, (obj->pos.z - y) >> 8);
     u32 sector = (angle + 0x1000) >> 13;
+
     obj->frame = gDirTab[sector];
 }
 
@@ -3400,17 +3398,13 @@ void grid_lines_obj_step_motion(struct PlayerPair *obj, void *region, struct Min
  * of src; an enemy shot uses sprite 9 and flies at 13/16 of a unit. Returns obj. */
 struct Shot *obj_init_projectile(struct Shot *obj, struct Vec3 *src, struct Vec3 *dst, u32 kind)
 {
-    s32 dx;
-    s32 dy;
     u32 angle;
     s32 sinValue;
     s32 cosValue;
 
     obj_init_big(&obj->base, RING_OBJ_SHOT);
     obj->base.vtable = gClassEbb8;
-    dx = ((dst->x - src->x) << 8) >> 16;
-    dy = ((dst->z - src->z) << 8) >> 16;
-    angle = (arc_tan2(dx, dy) << 16) >> 24;
+    angle = arc_tan2((dst->x - src->x) >> 8, (dst->z - src->z) >> 8) >> 8;
     obj->angle = angle;
     sinValue = gSineTable[angle] / 0x40;
     cosValue = gCosineTable[angle] / 0x40;

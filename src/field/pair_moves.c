@@ -14,7 +14,7 @@
 #include "field/obj_flags.h"
 #include "system/agb_main.h"
 #include "field/obj_motion.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "field/pair_moves.h"
 #include "field/pair_state_4d_64.h"
 #include "field/pair_steps.h"

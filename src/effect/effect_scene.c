@@ -481,10 +481,8 @@ s32 view_angle(struct TileRing *obj, s32 x, s32 y)
 {
     s16 rowX = view_coord(obj, x);
     s16 rowY = view_coord(obj, y);
-    s32 dx = ((y - x) << 8) >> 16;
-    s16 dy = rowY - rowX;
 
-    return (arc_tan2(dx, dy) << 16) >> 24;
+    return arc_tan2((y - x) >> 8, rowY - rowX) >> 8;
 }
 
 /* Fills the per-column surface table (surfaces) with obj_classify_row's entry

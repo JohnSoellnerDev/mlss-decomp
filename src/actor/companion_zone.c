@@ -6,7 +6,7 @@
 #include "struct/sensor.h"
 #include "struct/sprite.h"
 #include "struct/script.h"
-#include "stack_arg.h"
+#include "struct/stack_arg.h"
 #include "text/text_window.h"
 #include "system/ram_routines.h"
 #include "actor/companion_zone.h"
