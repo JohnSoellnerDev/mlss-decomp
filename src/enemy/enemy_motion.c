@@ -803,7 +803,7 @@ u8 advance_move_step(struct Room *ctx, struct FieldObj *obj)
         if (obj->type != 3 || (obj->touchedIndex & 0xFE) != 0 ||
             !(*((u8 *)ctx + obj->touchedIndex * 0x38C + 0x37A) & 8))
         {
-            if (!obj->changed)
+            if (!(obj->changed & 3) && !(obj->changed & 0xC))
             {
                 obj->speedY = 0;
                 obj->speedX = 0;
@@ -819,10 +819,10 @@ u8 advance_move_step(struct Room *ctx, struct FieldObj *obj)
             blocked |= 1;
         }
     }
-    if (FIELD_OBJ_BYTE(obj, 0x25) & 0x78)
+    if (HIT_TILE(obj))
     {
         // bits 3-4 of unk213
-        if (!((((u32)FIELD_OBJ_BYTE(obj, 0x213) << 27) >> 28) & 0xC))
+        if (!(obj->changed & 0xC))
         {
             obj->speedY = 0;
             obj->speedX = 0;
@@ -4115,7 +4115,7 @@ void bounce_and_check(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     struct FieldObj *body = obj->u.enemy.body;
 
-    if (FIELD_OBJ_BYTE(body, 0x25) & 0x78)
+    if (HIT_TILE(body))
     {
         body->moveStepX += body->gravity;
         {
@@ -6279,7 +6279,7 @@ void enemy_timer_then_cell(struct Room *owner, struct FieldObj *ent, EnemyFn *ou
  * in *dx / *dy; returns the facing, 0xFF if out of range. */
 static inline u8 facing_offset(struct FieldObj *obj, s32 *dx, s32 *dy, s32 stepX, s32 stepY)
 {
-    switch (((u32)FIELD_OBJ_BYTE(obj, 0x24) << 29) >> 29)
+    switch (obj->dir)
     {
     case 0:
         *dx = 0;

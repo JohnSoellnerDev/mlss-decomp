@@ -419,7 +419,7 @@ static inline u32 obj_try_link_anchor(struct FieldObj *anchor, struct FieldObj *
 {
     u32 lock;
 
-    if ((FIELD_OBJ_BYTE(anchor, 0x20C) & 1) != 0)
+    if (anchor->active)
     {
         return 0;
     }

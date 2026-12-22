@@ -1463,7 +1463,7 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 /* The entry that the slot byte of a sub object selects. */
 static inline struct FieldObj *pair_slot_entry(struct Room *obj, struct FieldObj *sub)
 {
-    return obj->entries[(FIELD_OBJ_BYTE(sub, 0x33C) << 25) >> 25];
+    return obj->entries[sub->u.bro.contactIndex];
 }
 
 /*

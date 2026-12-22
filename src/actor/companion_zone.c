@@ -1098,10 +1098,10 @@ void obj_init_ai(s32 unused, struct FieldObj *obj)
     obj->ai.handler[1] = obj_seek_entry;
 }
 
-/* The facing direction (0-7) in count's low 3 bits. */
-static inline u32 obj_facing(struct FieldObj *obj)
+/* The facing direction (0-7). */
+static inline u8 obj_facing(struct FieldObj *obj)
 {
-    return ((u32)FIELD_OBJ_BYTE(obj, 0x24) << 29) >> 29;
+    return obj->dir;
 }
 struct Room;
 

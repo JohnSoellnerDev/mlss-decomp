@@ -2329,7 +2329,7 @@ void enemy_idle_update(struct Room *owner, struct FieldObj *ent)
         }
         else
         {
-            if (((((u32)FIELD_OBJ_BYTE(ent, 0x213) << 27) >> 28) & 3) == 0)
+            if ((ent->changed & 3) == 0)
             {
                 u8 *rec;
                 u16 waitTime;

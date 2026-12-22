@@ -237,7 +237,7 @@ void pair_state_7a_7f(struct Room *obj)
             y = follow->posY;
             pair_call_entry_routine(obj, follow);
             OBJ_CALL(follow, stepTowardGoal);
-            if ((s16)follow->action == 0x7D && (FIELD_OBJ_BYTE(follow, 0x25) & 0x78))
+            if ((s16)follow->action == 0x7D && HIT_TILE(follow))
             {
                 follow->posX = lead->posX;
                 follow->posY = lead->posY;

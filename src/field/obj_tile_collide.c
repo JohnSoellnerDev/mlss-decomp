@@ -753,7 +753,7 @@ corners:
 
             /* corner 1: front left */
             tile0 = tile_query(obj->map, pxLo, pyLo, &cA, &cB, &cC, (u8)1, (u8)((flags.raw >> 3) & 1));
-            if (((FIELD_OBJ_BYTE(obj, 0x26) & 0xC) >> 2) == 0 && !(tile0->layers & obj->layers))
+            if ((obj->slopeDir) == 0 && !(tile0->layers & obj->layers))
             {
                 if (tile0->floorSlope > 3u)
                     cA = (cA + 0x1000) & 0xFFFFF000;
@@ -797,7 +797,7 @@ corners:
                 /* corner 2: front right */
                 tile1 =
                     tile_query(obj->map, pxHi, pyLo, &cA, &cB, &cC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-                if (((FIELD_OBJ_BYTE(obj, 0x26) & 0xC) >> 2) == 0 && !(tile1->layers & obj->layers))
+                if ((obj->slopeDir) == 0 && !(tile1->layers & obj->layers))
                 {
                     if (tile1->floorSlope > 3u)
                         cA = (cA + 0x1000) & 0xFFFFF000;
@@ -841,7 +841,7 @@ corners:
                     /* corner 4: back left */
                     tile2 = tile_query(obj->map, pxLo, pyHi, &cA, &cB, &cC, (u8)1,
                                        (u8)(obj->stoppedByTiles != 0));
-                    if (((FIELD_OBJ_BYTE(obj, 0x26) & 0xC) >> 2) == 0 && !(tile2->layers & obj->layers))
+                    if ((obj->slopeDir) == 0 && !(tile2->layers & obj->layers))
                     {
                         if (tile2->floorSlope > 3u)
                             cA = (cA + 0x1000) & 0xFFFFF000;
@@ -885,7 +885,7 @@ corners:
                         /* corner 8: back right */
                         tile3 = tile_query(obj->map, pxHi, pyHi, &cA, &cB, &cC, (u8)1,
                                            (u8)(obj->stoppedByTiles != 0));
-                        if (((FIELD_OBJ_BYTE(obj, 0x26) & 0xC) >> 2) == 0 && !(tile3->layers & obj->layers))
+                        if ((obj->slopeDir) == 0 && !(tile3->layers & obj->layers))
                         {
                             if (tile3->floorSlope > 3u)
                                 cA = (cA + 0x1000) & 0xFFFFF000;

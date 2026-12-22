@@ -259,7 +259,7 @@ struct FieldObjBro
     s32 slideY;
     /* 0x350 */
     u16 sides : 4; /* sides the contact is on */
-    u8 kind : 2; /* 0 beside, 1 below, 2 on top of it */
+    u32 kind : 2; /* 0 beside, 1 below, 2 on top of it */
     u8 contactByShot : 1; /* the contact is that of the water he spat */
     u16 prevSides : 4;
     /* 0x351, bit 3 */
@@ -431,7 +431,7 @@ struct FieldObj
     /* 0x20C */
     u8 active : 1; /* takes part in contacts, moves and tile checks */
     u8 contactKind : 3; /* the action it offers a bro who touches it */
-    u8 unk20C_4 : 1;
+    u16 unk20C_4 : 1;
     u8 solidToBros : 1; /* stops a bro who walks into it */
     u8 stoppedByBros : 1;
     u8 touchable : 1; /* a bro notices touching it (obj_push_out) */
@@ -445,7 +445,7 @@ struct FieldObj
     u8 followsFloor : 1; /* stands on the floor and falls to it; moves ignore the height */
     u32 shadowKind : 3; /* size of the shadow; 1 and 2 shrink with the height */
     /* 0x20E */
-    u8 activeOffscreen : 1; /* goes on moving when it is off the screen */
+    u32 activeOffscreen : 1; /* goes on moving when it is off the screen */
     u8 type : 3; /* enum FieldObjType */
     u8 ownEntry : 1; /* has a sprite entry of its own (obj_request_entry) */
     u8 standable : 1; /* others can stand on it */
@@ -472,7 +472,7 @@ struct FieldObj
     u8 shadowOnGround : 1; /* has its shadow also while it stands */
     u16 blinkMode : 2; /* sequence of visible/hidden times: 0 none, 1 backward, 2 forward */
     /* 0x213 */
-    u8 changed : 4; /* what differs from the frame before: 1, 2, 4, 8 */
+    u32 changed : 4; /* what differs from the frame before: 1, 2, 4, 8 */
     u8 rising : 1;
     u8 blinkEnd : 2;
     /* 0x214 */
@@ -626,6 +626,19 @@ struct FieldObj
         struct FieldObjBlock block;
     } u; /* 0x33C */
 };
+
+/* FieldObj.objSides, tileSides */
+enum FieldObjSide
+{
+    OBJ_SIDE_UP = 1,
+    OBJ_SIDE_RIGHT = 2,
+    OBJ_SIDE_DOWN = 4,
+    OBJ_SIDE_LEFT = 8,
+    OBJ_SIDES_X = OBJ_SIDE_RIGHT | OBJ_SIDE_LEFT,
+    OBJ_SIDES_Y = OBJ_SIDE_UP | OBJ_SIDE_DOWN
+};
+
+#define HIT_TILE(obj) (((obj)->tileSides & OBJ_SIDES_X) || ((obj)->tileSides & OBJ_SIDES_Y))
 
 /* A byte that several flags are in */
 #define FIELD_OBJ_BYTE(obj, offset) (((u8 *)(obj))[offset])

@@ -700,7 +700,7 @@ s8 cmd_test_and_store(struct ScriptTask *owner, struct ScriptThread *thread, u32
         passed = (entity->objSides | entity->objContact) ? args[0] & 1 : (args[0] ^ 1) & 1;
         break;
     case 3:
-        passed = (FIELD_OBJ_BYTE(entity, 0x25) & 0x78) ? args[0] & 1 : (args[0] ^ 1) & 1;
+        passed = HIT_TILE(entity) ? args[0] & 1 : (args[0] ^ 1) & 1;
         break;
     case 4:
         passed = (SCRIPT_ROOM(owner)->subA->u.bro.contactIndex == entity->index ||

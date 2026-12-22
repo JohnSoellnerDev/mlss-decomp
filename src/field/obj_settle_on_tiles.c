@@ -738,7 +738,7 @@ void obj_step_sequence(struct FieldObj *obj)
                 link = 1;
             obj_set_sprite_link(obj, link);
             obj->blinkMode = 0;
-            obj->sprite->flags.bits.mode = FIELD_OBJ_BYTE(obj, 0x213) >> 6;
+            obj->sprite->flags.bits.mode = obj->blinkEnd;
         }
     }
 }

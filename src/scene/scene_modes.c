@@ -792,7 +792,7 @@ void update_entity_render(struct Room *obj)
     entity->prev.posY = entity->posY;
     entity->prev.posZ = entity->posZ;
     entity->prev.zOffset = entity->zOffset;
-    entity->dir = (ROOM_BYTE(obj, 0x2B8) << 28) >> 29;
+    FIELD_OBJ_SET(entity, dir, obj->enterDir);
     entity->heading = (obj->enterDir) << 5;
     OBJ_CALL(entity, refreshMotion, 1);
     if (partner != NULL)
@@ -800,7 +800,7 @@ void update_entity_render(struct Room *obj)
         partner->zOffset = entity->zOffset;
         if ((obj->together || obj->switching))
         {
-            partner->dir = ((u32)FIELD_OBJ_BYTE(entity, 0x24) << 29) >> 29;
+            FIELD_OBJ_SET(partner, dir, entity->dir);
             obj->together = 0;
             follow_anchor(obj, 1);
             OBJ_CALL(partner, refreshMotion, 1);
@@ -814,7 +814,7 @@ void update_entity_render(struct Room *obj)
                 {
                     obj_set_or_add_pos(partner, obj->leftBroX, obj->leftBroY,
                                        obj->leftBroZ + obj->leftBroZOffset, 1, 0);
-                    partner->dir = ROOM_BYTE(obj, 0x2D8) >> 5;
+                    partner->dir = obj->leftBroDir;
                     obj->leftBro = 0x1f;
                 }
                 else

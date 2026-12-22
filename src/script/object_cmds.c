@@ -600,7 +600,7 @@ u32 obj_ready_for_step(void *unused, struct FieldObj *obj)
     {
         return 1;
     }
-    if ((FIELD_OBJ_BYTE(obj, 0x25) & 0x78) == 0)
+    if (!HIT_TILE(obj))
     {
         return 1;
     }

@@ -1007,7 +1007,7 @@ void register_effect_entry(struct FieldScript *script, u8 index, u32 pc, u8 stag
     }
     else
     {
-        if ((((u32)FIELD_OBJ_BYTE(obj, 0x20C) << 27) >> 31) & stageMask)
+        if (obj->unk20C_4 & stageMask)
         {
             obj_set_stage(obj, stage);
         }

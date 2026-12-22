@@ -645,7 +645,7 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
     return;
 
 offscreen:
-    obj->disabled = (((u32)FIELD_OBJ_BYTE(obj, 0x20E) << 29) >> 31) ^ 1;
+    obj->disabled = (u8)obj->activeOffscreen ^ 1;
     if (obj->visible)
     {
         if ((unlinked = obj->sprite->flags.byte & 0x20) == 0)
@@ -814,7 +814,7 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
         ((obj->shadowOnGround && obj->zOffset >= 0) ||
          (obj->zOffset > 0 && (((flags << 14) >> 29) > 2 || obj->standingOn == -1))))
     {
-        switch ((*(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C) << 14) >> 29)
+        switch ((u32)obj->shadowKind)
         {
         case 1:
         case 2:
@@ -1483,7 +1483,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 newY = obj->posY;
                 flags = 0;
                 step = *list++;
-                if (step > 3 && (pass == 0 || (FIELD_OBJ_BYTE(obj, 0x25) & 0x78)))
+                if (step > 3 && (pass == 0 || HIT_TILE(obj)))
                     break;
                 switch (step)
                 {
@@ -1537,7 +1537,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newY = edge + (obj->tileBoxDepth - 0x100);
                                     flags |= 2;
                                     obj->hitTile = tile;
-                                    obj->tileSides |= 1;
+                                    obj->tileSides |= OBJ_SIDE_UP;
                                     break;
                                 }
                             }
@@ -1590,7 +1590,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (0x1000 - b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 1;
+                                        obj->tileSides |= OBJ_SIDE_UP;
                                     }
                                 }
                                 else if (tile->blockShape == 12 && i == end)
@@ -1608,7 +1608,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 1;
+                                        obj->tileSides |= OBJ_SIDE_UP;
                                     }
                                 }
                                 else if (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
@@ -1639,7 +1639,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = y1 + (obj->tileBoxDepth - 0x100);
                                         flags |= 2;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 1;
+                                        obj->tileSides |= OBJ_SIDE_UP;
                                     }
                                 }
                             }
@@ -1657,7 +1657,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newY = edge + (obj->tileBoxDepth - 0x100);
                                     flags |= 2;
                                     obj->hitTile = tile;
-                                    obj->tileSides |= 1;
+                                    obj->tileSides |= OBJ_SIDE_UP;
                                     break;
                                 }
                             }
@@ -1681,7 +1681,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (0x1000 - b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 1;
+                                        obj->tileSides |= OBJ_SIDE_UP;
                                     }
                                 }
                                 else if (tile->blockShape == 15 && i == end)
@@ -1699,7 +1699,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 1;
+                                        obj->tileSides |= OBJ_SIDE_UP;
                                     }
                                 }
                                 else
@@ -1725,7 +1725,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = y1 + (obj->tileBoxDepth - 0x100);
                                         flags |= 2;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 1;
+                                        obj->tileSides |= OBJ_SIDE_UP;
                                     }
                                 }
                             }
@@ -1783,7 +1783,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newY = edge - 0x100;
                                     flags |= 2;
                                     obj->hitTile = tile;
-                                    obj->tileSides |= 4;
+                                    obj->tileSides |= OBJ_SIDE_DOWN;
                                     break;
                                 }
                             }
@@ -1834,7 +1834,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (a - b) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 4;
+                                        obj->tileSides |= OBJ_SIDE_DOWN;
                                     }
                                 }
                                 else if (tile->blockShape == 13 && i == end)
@@ -1850,7 +1850,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 4;
+                                        obj->tileSides |= OBJ_SIDE_DOWN;
                                     }
                                 }
                                 else if (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
@@ -1881,7 +1881,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = y0 - 0x100;
                                         flags |= 2;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 4;
+                                        obj->tileSides |= OBJ_SIDE_DOWN;
                                     }
                                 }
                             }
@@ -1899,7 +1899,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newY = edge - 0x100;
                                     flags |= 2;
                                     obj->hitTile = tile;
-                                    obj->tileSides |= 4;
+                                    obj->tileSides |= OBJ_SIDE_DOWN;
                                     break;
                                 }
                             }
@@ -1921,7 +1921,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (a - b) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 4;
+                                        obj->tileSides |= OBJ_SIDE_DOWN;
                                     }
                                 }
                                 else if (tile->blockShape == 14 && i == end)
@@ -1937,7 +1937,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 4;
+                                        obj->tileSides |= OBJ_SIDE_DOWN;
                                     }
                                 }
                                 else
@@ -1963,7 +1963,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = y0 - 0x100;
                                         flags |= 2;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 4;
+                                        obj->tileSides |= OBJ_SIDE_DOWN;
                                     }
                                 }
                             }
@@ -2021,7 +2021,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newX = edge + (obj->tileBoxWidth >> 1);
                                     flags |= 1;
                                     obj->hitTile = tile;
-                                    obj->tileSides |= 8;
+                                    obj->tileSides |= OBJ_SIDE_LEFT;
                                     break;
                                 }
                             }
@@ -2074,7 +2074,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (0x1000 - a - b) / 2 + (obj->tileBoxDepth - 0x100) + y0;
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 8;
+                                        obj->tileSides |= OBJ_SIDE_LEFT;
                                     }
                                 }
                                 else if (tile->blockShape == 15 && i == end)
@@ -2092,7 +2092,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (a - b) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 8;
+                                        obj->tileSides |= OBJ_SIDE_LEFT;
                                     }
                                 }
                                 else if (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
@@ -2123,7 +2123,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newX = x1 + (obj->tileBoxWidth >> 1);
                                         flags |= 1;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 8;
+                                        obj->tileSides |= OBJ_SIDE_LEFT;
                                     }
                                 }
                             }
@@ -2141,7 +2141,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newX = edge + (obj->tileBoxWidth >> 1);
                                     flags |= 1;
                                     obj->hitTile = tile;
-                                    obj->tileSides |= 8;
+                                    obj->tileSides |= OBJ_SIDE_LEFT;
                                     break;
                                 }
                             }
@@ -2165,7 +2165,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (0x1000 - a - b) / 2 + (obj->tileBoxDepth - 0x100) + y0;
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 8;
+                                        obj->tileSides |= OBJ_SIDE_LEFT;
                                     }
                                 }
                                 else if (tile->blockShape == 12 && i == end)
@@ -2183,7 +2183,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (a - b) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 8;
+                                        obj->tileSides |= OBJ_SIDE_LEFT;
                                     }
                                 }
                                 else
@@ -2209,7 +2209,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newX = x1 + (obj->tileBoxWidth >> 1);
                                         flags |= 1;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 8;
+                                        obj->tileSides |= OBJ_SIDE_LEFT;
                                     }
                                 }
                             }
@@ -2267,7 +2267,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newX = edge - (obj->tileBoxWidth >> 1);
                                     flags |= 1;
                                     obj->hitTile = tile;
-                                    obj->tileSides |= 2;
+                                    obj->tileSides |= OBJ_SIDE_RIGHT;
                                     break;
                                 }
                             }
@@ -2318,7 +2318,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 2;
+                                        obj->tileSides |= OBJ_SIDE_RIGHT;
                                     }
                                 }
                                 else if (tile->blockShape == 13 && i == end)
@@ -2334,7 +2334,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 2;
+                                        obj->tileSides |= OBJ_SIDE_RIGHT;
                                     }
                                 }
                                 else if (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
@@ -2365,7 +2365,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newX = x0 - (obj->tileBoxWidth >> 1);
                                         flags |= 1;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 2;
+                                        obj->tileSides |= OBJ_SIDE_RIGHT;
                                     }
                                 }
                             }
@@ -2383,7 +2383,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newX = edge - (obj->tileBoxWidth >> 1);
                                     flags |= 1;
                                     obj->hitTile = tile;
-                                    obj->tileSides |= 2;
+                                    obj->tileSides |= OBJ_SIDE_RIGHT;
                                     break;
                                 }
                             }
@@ -2405,7 +2405,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 2;
+                                        obj->tileSides |= OBJ_SIDE_RIGHT;
                                     }
                                 }
                                 else if (tile->blockShape == 14 && i == end)
@@ -2421,7 +2421,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 2;
+                                        obj->tileSides |= OBJ_SIDE_RIGHT;
                                     }
                                 }
                                 else
@@ -2447,7 +2447,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newX = x0 - (obj->tileBoxWidth >> 1);
                                         flags |= 1;
                                         obj->hitTile = tile;
-                                        obj->tileSides |= 2;
+                                        obj->tileSides |= OBJ_SIDE_RIGHT;
                                     }
                                 }
                             }
@@ -2483,7 +2483,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
                             flags |= 2;
                             obj->hitTile = tile;
-                            obj->tileSides |= 1;
+                            obj->tileSides |= OBJ_SIDE_UP;
                             break;
                         }
                         if (obj->usesUpperFloor)
@@ -2504,7 +2504,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
                                 flags |= 2;
                                 obj->hitTile = tile;
-                                obj->tileSides |= 1;
+                                obj->tileSides |= OBJ_SIDE_UP;
                             }
                         }
                     }
@@ -2538,7 +2538,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
                             flags |= 2;
                             obj->hitTile = tile;
-                            obj->tileSides |= 1;
+                            obj->tileSides |= OBJ_SIDE_UP;
                             break;
                         }
                         if (obj->usesUpperFloor)
@@ -2559,7 +2559,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
                                 flags |= 2;
                                 obj->hitTile = tile;
-                                obj->tileSides |= 1;
+                                obj->tileSides |= OBJ_SIDE_UP;
                             }
                         }
                     }
@@ -2592,7 +2592,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             newY = (cy << 12) - 0x100;
                             flags |= 2;
                             obj->hitTile = tile;
-                            obj->tileSides |= 4;
+                            obj->tileSides |= OBJ_SIDE_DOWN;
                             break;
                         }
                         if (obj->usesUpperFloor)
@@ -2613,7 +2613,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 newY = (cy << 12) - 0x100;
                                 flags |= 2;
                                 obj->hitTile = tile;
-                                obj->tileSides |= 4;
+                                obj->tileSides |= OBJ_SIDE_DOWN;
                             }
                         }
                     }
@@ -2646,7 +2646,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             newY = (cy << 12) - 0x100;
                             flags |= 2;
                             obj->hitTile = tile;
-                            obj->tileSides |= 4;
+                            obj->tileSides |= OBJ_SIDE_DOWN;
                             break;
                         }
                         if (obj->usesUpperFloor)
@@ -2667,7 +2667,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 newY = (cy << 12) - 0x100;
                                 flags |= 2;
                                 obj->hitTile = tile;
-                                obj->tileSides |= 4;
+                                obj->tileSides |= OBJ_SIDE_DOWN;
                             }
                         }
                     }
@@ -2694,7 +2694,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
             }
         }
     }
-    if ((FIELD_OBJ_BYTE(obj, 0x25) & 0x78) && obj->moveMode && obj->moveStopsAtTiles)
+    if (HIT_TILE(obj) && obj->moveMode && obj->moveStopsAtTiles)
         obj_finish_move_step(obj);
 done:
     return obj->tileSides;

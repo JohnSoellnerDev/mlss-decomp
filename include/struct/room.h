@@ -398,7 +398,7 @@ struct Room
     s32 exitOffsetY;
     /* 0x2D8: the bro who was left behind in another room */
     u8 leftBro : 5; /* 0x1F: none */
-    u16 leftBroDir : 3;
+    u32 leftBroDir : 3;
     u8 filler2D9;
     u16 leftBroRoom;
     s32 leftBroX;

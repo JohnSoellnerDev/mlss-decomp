@@ -510,12 +510,12 @@ void obj_update_entry(struct Task *task)
                         break;
                     if (obj->pairMove != PAIR_MOVE_BARREL)
                         break;
-                    if (!((((u32)FIELD_OBJ_BYTE(unit, 0x350) << 26) >> 30) & 2))
+                    if (!(unit->u.bro.kind & 2))
                         break;
                 }
                 if ((u8)(unit->u.bro.contactTool + 1) > 1)
                     break;
-                if ((((u32)FIELD_OBJ_BYTE(unit, 0x350) << 26) >> 30) & 2)
+                if (unit->u.bro.kind & 2)
                 {
                     if (i == 0 && (unit->u.bro.inBarrel))
                         mode = BATTLE_START_TOUCH;

@@ -1861,11 +1861,11 @@ void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, EnemyFn 
             return;
         }
     }
-    if (obj->prev.tileSides & 0xA)
+    if (obj->prev.tileSides & OBJ_SIDES_X)
     {
         base->bit2 = 1;
     }
-    if (obj->prev.tileSides & 5)
+    if (obj->prev.tileSides & OBJ_SIDES_Y)
     {
         base->bit3 = 1;
     }
@@ -2248,7 +2248,7 @@ void ai_airborne(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
         }
     }
     /* 0x52: its screen y */
-    if (shot->disabled || (FIELD_OBJ_BYTE(shot, 0x25) & 0x78) || !shot->active || !shot->visible ||
+    if (shot->disabled || HIT_TILE(shot) || !shot->active || !shot->visible ||
         shot->posZ + shot->zOffset >= higher->posZ + higher->zOffset + 0xF000 || (s16)shot->prevSpriteY < 0 ||
         (s16)shot->prevSpriteY > 0x9F)
     {
