@@ -1,6 +1,7 @@
 /* Pair starts for states 0x61 and 0x4D and the timed join of B onto A. */
 
 #include "global.h"
+#include "field/bros.h"
 #include "struct/room.h"
 #include "gfx/sprite_parts.h"
 #include "hero/hero_follow.h"
@@ -14,26 +15,11 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 
-/* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
-static inline void pair_shift_advance(struct Room *obj, u32 which)
-{
-    if ((which & 1) != 0)
-    {
-        bro_restore_action_set(obj->front);
-        bro_update_button(obj, obj->front, 0, 0);
-    }
-    if ((which & 2) != 0)
-    {
-        bro_restore_action_set(obj->back);
-        bro_update_button(obj, obj->back, obj->together, 0);
-    }
-}
-
 /* A hand technique the bros do not know yet: they touch each other, and nothing happens. */
 void bros_start_hand_no_effect(struct Room *obj)
 {
     bros_stop(obj, 1, 1);
-    pair_shift_advance(obj, 1);
+    bros_update_buttons(obj, 1);
 
     if (obj->front->index == 0)
     {
@@ -106,8 +92,9 @@ void bros_step_hand_no_effect(struct Room *pair)
             pair->back->state = 3;
             bro_set_sprite(pair->back, pair->front->index == 0 ? 0x1002 : 0x1001);
             pair->back->followsFloor = 0;
-            obj_start_straight_move(pair->back, 1, 0, pair->front->posX / 0x100, pair->front->posY / 0x100,
-                                    pair->front->posZ / 0x100, pair->back->moveSpeed);
+            obj_start_straight_move(pair->back, MOVE_BY_SPEED, 0, pair->front->posX / 0x100,
+                                    pair->front->posY / 0x100, pair->front->posZ / 0x100,
+                                    pair->back->moveSpeed);
             pair->back->action += 3;
             pair->front->action += 3;
         }
@@ -144,8 +131,8 @@ void bros_step_hand_no_effect(struct Room *pair)
             unlink_d54(pair->back->u.bro.attached);
             pair->back->state = 3;
             bro_set_sprite(pair->back, pair->front->index == 0 ? 0x1002 : 0x1001);
-            obj_start_straight_move(pair->back, 1, 0, pair->front->posX / 0x100, pair->front->posY / 0x100, 0,
-                                    pair->back->moveSpeed);
+            obj_start_straight_move(pair->back, MOVE_BY_SPEED, 0, pair->front->posX / 0x100,
+                                    pair->front->posY / 0x100, 0, pair->back->moveSpeed);
             pair->back->action++;
             pair->front->action++;
             sound_stop_song(pair->back->index == 0 ? 0x157 : 0x87);

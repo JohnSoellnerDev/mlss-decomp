@@ -745,8 +745,8 @@ void scene_obj_state_dispatch(struct Room *obj)
             {
                 obj->back->posZ = obj->front->posZ;
                 obj->back->zOffset = obj->front->zOffset;
-                if (obj_start_straight_move(obj->back, 1, 0, obj->front->posX / 256, obj->front->posY / 256,
-                                            obj->front->posZ / 256, obj->walkSpeed))
+                if (obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 256,
+                                            obj->front->posY / 256, obj->front->posZ / 256, obj->walkSpeed))
                 {
                     while (unit_distance(obj->back, obj->front) > 0x1000 || bro_is_stuck(obj, obj->back))
                     {

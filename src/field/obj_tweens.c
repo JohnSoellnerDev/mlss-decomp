@@ -7,16 +7,6 @@
 #include "system/ram_routines.h"
 #include "field/obj_tweens.h"
 
-/*
- * Tweens of the sprite's scaleX, scaleY, stretchX, stretchY and rotation (as rotationStart + rotationOffset).
- * Each has its own TweenMode.
- */
-enum TweenMode
-{
-    TWEEN_STEP = 1,     /* add the step every frame until the target */
-    TWEEN_TIMED = 2,    /* reach the target after that many frames */
-};
-
 /* Starts the scaleX tween toward value (added to the current scale when relative is 1): TWEEN_STEP moves by
  * speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts nothing) if the scale is already
  * there, else 1. */

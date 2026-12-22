@@ -2,6 +2,7 @@
  * states, pair ring movement and the test-level check. */
 
 #include "global.h"
+#include "field/bros.h"
 #include "struct/vec.h"
 #include "struct/script.h"
 #include "struct/room.h"
@@ -1009,21 +1010,6 @@ struct RoomUnderwater
     u32 underwater : 1;
 };
 
-/* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
-static inline void pair_shift_advance(struct Room *obj, u32 which)
-{
-    if ((which & 1) != 0)
-    {
-        bro_restore_action_set(obj->front);
-        bro_update_button(obj, obj->front, 0, 0);
-    }
-    if ((which & 2) != 0)
-    {
-        bro_restore_action_set(obj->back);
-        bro_update_button(obj, obj->back, obj->together, 0);
-    }
-}
-
 /* The same for the bro behind. While they walk together his jump, hammer and hand start a technique if one
  * is chosen. */
 void back_bro_check_button(struct Room *obj, u32 active)
@@ -1530,7 +1516,7 @@ void bros_join(struct Room *obj, u32 allowMove)
     if (allowMove == 0 && (spotX >= follower->posX + 0x100 || spotX <= follower->posX - 0x100 ||
                            spotY >= follower->posY + 0x100 || spotY <= follower->posY - 0x100))
     {
-        obj_start_straight_move(follower, 1, 0, spotX / 256, spotY / 256, 0, follower->moveSpeed);
+        obj_start_straight_move(follower, MOVE_BY_SPEED, 0, spotX / 256, spotY / 256, 0, follower->moveSpeed);
         follower->moveStopsAtTiles = 1;
         follower->moveStopsAtObjs = 1;
         anchor->u.bro.busy = 1;
@@ -1653,7 +1639,7 @@ void bros_change_places(struct Room *obj, s32 mode)
     u32 copyPos = 1;
     struct FieldObj *a;
 
-    pair_shift_advance(obj, 1);
+    bros_update_buttons(obj, 1);
     obj->front->u.bro.busy = 1;
     obj->back->u.bro.busy = 1;
     a = obj->front;
@@ -1664,12 +1650,12 @@ void bros_change_places(struct Room *obj, s32 mode)
     {
         obj->front->state = 2;
         obj->back->state = 2;
-        obj_start_straight_move(obj->front, 1, 0, obj->back->posX / 256, obj->back->posY / 256, 0,
+        obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, obj->back->posX / 256, obj->back->posY / 256, 0,
                                 0x200 >> ROOM_UNDERWATER_U32(obj));
         obj->front->moveStopsAtObjs = 1;
         obj->front->moveStopsAtTiles = 1;
-        obj_start_straight_move(obj->back, 1, 0, obj->front->posX / 256, obj->front->posY / 256, 0,
-                                0x200 >> obj->underwater);
+        obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 256, obj->front->posY / 256,
+                                0, 0x200 >> obj->underwater);
         obj->back->moveStopsAtObjs = 1;
         obj->back->moveStopsAtTiles = 1;
         obj->iconSwap = 1;
@@ -1746,7 +1732,7 @@ void room_switch_bro(struct Room *obj, s32 mode)
     s32 camX;
     s32 camY;
 
-    pair_shift_advance(obj, 1);
+    bros_update_buttons(obj, 1);
     obj->front->u.bro.busy = 1;
     obj->back->u.bro.busy = 1;
     if (obj->leftBro == 31)
@@ -2014,7 +2000,7 @@ void bros_enter_room(struct Room *obj)
     else
     {
         obj->front->followsFloor = 0;
-        obj_start_straight_move(obj->front, 2, 1, moveX, moveY, moveZ, 0x10);
+        obj_start_straight_move(obj->front, MOVE_BY_FRAMES, 1, moveX, moveY, moveZ, 0x10);
     }
     if (obj->pairMove != PAIR_MOVE_SURF)
     {
@@ -2038,7 +2024,7 @@ void bros_enter_room(struct Room *obj)
             if (obj->pairMove <= PAIR_MOVE_BARREL)
             {
                 obj->back->followsFloor = 0;
-                obj_start_straight_move(obj->back, 2, 1, moveX, moveY, moveZ, 0x10);
+                obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 1, moveX, moveY, moveZ, 0x10);
             }
         }
         bros_line_up(obj, 0);

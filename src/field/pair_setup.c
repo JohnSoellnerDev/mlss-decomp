@@ -1,6 +1,7 @@
 /* Reset, frame shift and target probe for the pair's sub-parts, and the A1/B2 state step. */
 
 #include "global.h"
+#include "field/bros.h"
 #include "struct/room.h"
 #include "struct/stack_arg.h"
 #include "field/map_loader.h"
@@ -31,21 +32,6 @@ struct Lo3BitsU
 static inline void set_bit1_26A(struct Room *obj, u32 v)
 {
     obj->leavesByWhirlpool = v;
-}
-
-/* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
-static inline void pair_shift_advance(struct Room *obj, u32 which)
-{
-    if ((which & 1) != 0)
-    {
-        bro_restore_action_set(obj->front);
-        bro_update_button(obj, obj->front, 0, 0);
-    }
-    if ((which & 2) != 0)
-    {
-        bro_restore_action_set(obj->back);
-        bro_update_button(obj, obj->back, obj->together, 0);
-    }
 }
 
 /* The bros get onto their surfboards. */
@@ -82,7 +68,7 @@ void bros_ready_surf(struct Room *obj)
 
     obj->together = 1;
     bros_stop(obj, 1, 1);
-    pair_shift_advance(obj, 3);
+    bros_update_buttons(obj, 3);
     framesB = (u8 *)(obj->back)->u.bro.button;
     ((u8 *)(obj->front)->u.bro.button)[0] = 0x12;
     framesB[0] = 0x12;
@@ -105,7 +91,7 @@ void bros_surf_into_whirlpool(struct Room *obj, u8 flag)
 
     obj->back->action = obj->front->action = BRO_SURF_TO_WHIRLPOOL;
     entry = obj->entries[obj->front->u.bro.contactIndex];
-    obj_start_straight_move(obj->front, 1, 0, entry->posX / 0x100, entry->posY / 0x100, 0, 0x200);
+    obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, entry->posX / 0x100, entry->posY / 0x100, 0, 0x200);
     set_bit1_26A(obj, flag);
 
     obj->inAction = 1;
@@ -455,7 +441,8 @@ void bros_step_surf(struct Room *obj)
                     obj->back->airborne = obj->front->airborne = 0;
                     obj->front->state = 3;
                     bro_set_sprite(obj->back, 0x1001);
-                    obj_start_straight_move(obj->back, 2, 1, -(gSineTable[obj->front->heading] * 24) / 0x4000,
+                    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 1,
+                                            -(gSineTable[obj->front->heading] * 24) / 0x4000,
                                             gCosineTable[obj->front->heading] * 24 / 0x4000, 0, 0x19);
                     obj_start_jump(obj->back, 1, 0x20);
                     obj->back->action = obj->front->action = BRO_SURF_OFF_UP;
@@ -527,7 +514,8 @@ void bros_step_surf(struct Room *obj)
 
                     px += gSineTable[dir] * spd / 0x4000;
                     py -= gCosineTable[dir] * spd / 0x4000;
-                    obj_start_straight_move(obj->back, 1, 0, px / 256, py / 256, 0, obj->back->moveSpeed);
+                    obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, px / 256, py / 256, 0,
+                                            obj->back->moveSpeed);
                 }
                 back = obj->back;
 

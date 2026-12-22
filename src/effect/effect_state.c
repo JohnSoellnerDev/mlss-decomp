@@ -2159,7 +2159,7 @@ s8 cmd_move_beside_entry(struct ScriptTask *owner, struct FieldObj *ent, struct 
 {
     struct FieldObj *entry = *(SCRIPT_ROOM(owner)->entries + block[0]);
     u32 result;
-    u32 started = obj_start_straight_move(ent, 2, 0, (entry->posX >> 8) + block[1],
+    u32 started = obj_start_straight_move(ent, MOVE_BY_FRAMES, 0, (entry->posX >> 8) + block[1],
                                           (entry->posY >> 8) + block[2], (entry->posZ >> 8) + block[3], 1);
     if (started == 0)
     {
@@ -2226,7 +2226,8 @@ s8 cmd_move_to_entry(struct ScriptTask *owner, struct FieldObj *ent, struct Scri
 {
     struct FieldObj *entry = *(SCRIPT_ROOM(owner)->entries + block[0]);
     u32 result;
-    u32 started = obj_start_straight_move(ent, 1, 0, entry->posX >> 8, entry->posY >> 8, entry->posZ >> 8, 0);
+    u32 started = obj_start_straight_move(ent, MOVE_BY_SPEED, 0, entry->posX >> 8, entry->posY >> 8,
+                                          entry->posZ >> 8, 0);
     if (started == 0)
     {
         result = 1;

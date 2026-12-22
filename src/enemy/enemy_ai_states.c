@@ -650,7 +650,7 @@ void bob_omb_start_swell(struct Room *room, struct FieldObj *enemy, EnemyFn *han
 {
     const struct BobOmbParams *rec = enemy->ai.rec;
 
-    obj_tween_scale_x(enemy, 2, 0, rec->swellScale, rec->swellTime);
+    obj_tween_scale_x(enemy, TWEEN_TIMED, 0, rec->swellScale, rec->swellTime);
     obj_step_tweens(enemy);
     enemy->ai.ready = 0;
     handler[0] = bob_omb_swell;
@@ -1037,7 +1037,7 @@ void bob_omb_swell(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     {
         if (!obj_scale_x_tween_running(enemy))
         {
-            obj_tween_scale_x(enemy, 2, 0, 0x100, rec->shrinkTime);
+            obj_tween_scale_x(enemy, TWEEN_TIMED, 0, 0x100, rec->shrinkTime);
             obj_step_tweens(enemy);
             enemy->ai.ready = 1;
         }

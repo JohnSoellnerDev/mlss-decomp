@@ -1,6 +1,7 @@
 /* Pair start for state 0x77 and the push and carry states 0x77 to 0x7F. */
 
 #include "global.h"
+#include "field/bros.h"
 #include "struct/room.h"
 #include "struct/stack_arg.h"
 #include "field/map_loader.h"
@@ -33,18 +34,18 @@ extern struct TimerEntry gRomTimerTable[];
 
 u8 bro_check_exit(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
 
-/* Steps the state slots and the animation of A (which bit 0) and/or B (which 2 or 3). */
-static inline void pair_shift_advance(struct Room *obj, u8 which)
+/* bros_update_buttons, whose argument has to be a byte here to match */
+static inline void bros_update_buttons_u8(struct Room *room, u8 which)
 {
     if (which & 1)
     {
-        bro_restore_action_set(obj->front);
-        bro_update_button(obj, obj->front, 0, 0);
+        bro_restore_action_set(room->front);
+        bro_update_button(room, room->front, 0, 0);
     }
     if (which > 1)
     {
-        bro_restore_action_set(obj->back);
-        bro_update_button(obj, obj->back, obj->together, 0);
+        bro_restore_action_set(room->back);
+        bro_update_button(room, room->back, room->together, 0);
     }
 }
 
@@ -56,7 +57,7 @@ void bros_start_sync(struct Room *obj)
     u16 zero;
 
     bros_stop(obj, 1, 1);
-    pair_shift_advance(obj, 1);
+    bros_update_buttons_u8(obj, 1);
 
     fb = (u8 *)(obj->back)->u.bro.button;
     fa = (u8 *)(obj->front)->u.bro.button;
@@ -481,7 +482,8 @@ void bros_step_sync(struct Room *obj)
             obj->back->followsFloor = 0;
             obj->front->speedX = obj->back->speedX = 0;
             obj->front->speedY = obj->back->speedY = 0;
-            obj_start_straight_move(obj->back, 1, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
+            obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 0x100,
+                                    obj->front->posY / 0x100,
                                     (obj->front->posZ + obj->front->zOffset) / 0x100, obj->walkSpeed);
             obj->back->action = obj->front->action = BRO_SYNC_BACK;
         }

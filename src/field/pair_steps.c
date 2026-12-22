@@ -2,6 +2,7 @@
  * helpers. */
 
 #include "global.h"
+#include "field/bros.h"
 #include "struct/room.h"
 #include "field/obj_child_forward.h"
 #include "field/obj_motion.h"
@@ -425,28 +426,11 @@ void bros_start_high_jump(struct Room *obj)
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
     /* under water: halves the gravity and stretches the jump from 8 to 14 frames. */
-    obj_jump_to_height(obj->back, jumpHeight, 0xEE >> obj->underwater, obj->walkSpeed);
-    obj_start_straight_move(obj->back, 2, 0, obj->front->posX / 0x100, obj->front->posY / 0x100, 0,
-                            obj->underwater ? 0xE : 8);
+    obj_jump_to_height(obj->back, jumpHeight, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
+                            0, obj->underwater ? 0xE : 8);
     obj->inAction = 1;
     play_sound(0x2B, -1);
-}
-
-enum MoveKind
-{
-    MOVE_BY_SPEED = 1,  /* a fixed step every frame */
-    MOVE_BY_FRAMES = 2, /* arrive after a fixed number of frames */
-};
-
-/* the gravity of a pair jump, halved under water */
-#define PAIR_JUMP_GRAVITY 0xEE
-
-/* Facing, slot shift and animation step for A at the start of a pair state. */
-static inline void pair_start_anim(struct Room *obj)
-{
-    bros_stop(obj, 1, 1);
-    bro_restore_action_set(obj->front);
-    bro_update_button(obj, obj->front, 0, 0);
 }
 
 extern const s8 gHopCurveHeights[];
@@ -609,7 +593,7 @@ void bros_step_high_jump(struct Room *obj)
             break;
         if (obj->back->action == BRO_HIGH_JUMP_LEAVE)
         {
-            obj_jump_to_height(obj->back, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+            obj_jump_to_height(obj->back, 4, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
             obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                     obj->underwater ? 16 : 10);
             obj->front->spriteOfsY = 0;
@@ -678,7 +662,7 @@ void bros_step_high_jump(struct Room *obj)
             a->speedX = 0;
         }
         obj->front->moveSpeed = obj->walkSpeed;
-        obj_jump_to_height(obj->back, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+        obj_jump_to_height(obj->back, 4, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
         obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, x, y, 0, obj->underwater ? 14 : 8);
         obj->back->shadowKind = 1;
         obj->back->state = 2;
@@ -750,7 +734,7 @@ void bros_start_spray(struct Room *obj)
     obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
     obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
     obj_jump_to_height(obj->back, (obj->front->posZ - obj->back->posZ) / 0x100 + 32,
-                       PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+                       BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
                             0, obj->underwater ? 16 : 10);
     {
@@ -773,7 +757,7 @@ void bros_start_spray(struct Room *obj)
 /* Luigi hits Mario with the hammer so that he spits the water out. */
 void bros_start_spit(struct Room *obj)
 {
-    pair_start_anim(obj);
+    bros_halt(obj);
     obj->back->shadowOnGround = 1;
     obj->back->action = obj->front->action = BRO_SPIT_SWING;
     obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
@@ -782,7 +766,7 @@ void bros_start_spit(struct Room *obj)
     obj->back->u.bro.onTileCorners = 0;
     obj->back->state = 4;
     bro_set_sprite(obj->back, 0x103F);
-    obj_jump_to_height(obj->back, 16, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+    obj_jump_to_height(obj->back, 16, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     {
         struct FieldObj *a;
         struct Sprite *aSprite;
@@ -804,7 +788,7 @@ void bros_start_spit(struct Room *obj)
 /* Mario spits everything out because he has had enough, or because something else begins. */
 void bros_start_spit_out(struct Room *obj)
 {
-    pair_start_anim(obj);
+    bros_halt(obj);
     obj->back->action = obj->front->action = BRO_SPIT_ALL;
     obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
     obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
@@ -1116,7 +1100,7 @@ void bros_step_water(struct Room *obj)
     case BRO_SPRAY_STRETCH:
         if (obj->curveStep != 8)
             break;
-        obj_jump_to_height(obj->back, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+        obj_jump_to_height(obj->back, 4, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
         obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                 obj->underwater ? 16 : 10);
         obj->back->state = 2;
@@ -1189,21 +1173,6 @@ void bros_step_water(struct Room *obj)
     }
 }
 
-/* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
-static inline void pair_shift_advance(struct Room *obj, u32 which)
-{
-    if ((which & 1) != 0)
-    {
-        bro_restore_action_set(obj->front);
-        bro_update_button(obj, obj->front, 0, 0);
-    }
-    if ((which & 2) != 0)
-    {
-        bro_restore_action_set(obj->back);
-        bro_update_button(obj, obj->back, obj->together, 0);
-    }
-}
-
 /* The entry that the slot byte of a sub object selects. */
 static inline struct FieldObj *pair_slot_entry(struct Room *obj, struct FieldObj *sub)
 {
@@ -1217,7 +1186,7 @@ void bros_start_spin_jump(struct Room *obj)
     s32 jumpHeight;
 
     bros_stop(obj, 1, 1);
-    pair_shift_advance(obj, 1);
+    bros_update_buttons(obj, 1);
     obj->orderSwitched = 0;
     obj->returnX = obj->back->posX / 0x100;
     obj->returnY = obj->back->posY / 0x100;
@@ -1240,7 +1209,7 @@ void bros_start_spin_jump(struct Room *obj)
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
 
-    obj_jump_to_height(obj->back, jumpHeight, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+    obj_jump_to_height(obj->back, jumpHeight, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
                             0, obj->underwater ? 0xE : 8);
     obj->inAction = 1;
@@ -1309,7 +1278,7 @@ void bros_spin_into_whirl(struct Room *obj)
     obj->back->action = obj->front->action = BRO_SPIN_TO_WHIRL;
     obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
     /* A moves to the entry's x/y, keeping its own height */
-    obj_start_straight_move(obj->front, 1, 0, entry->posX / 0x100, entry->posY / 0x100,
+    obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, entry->posX / 0x100, entry->posY / 0x100,
                             (obj->front->posZ + obj->front->zOffset) / 0x100, 0);
     obj->iconsForce = 1;
     obj->spinTimer = 2;

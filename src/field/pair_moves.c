@@ -1,6 +1,7 @@
 /* Pair move starts for states 0x3B to 0x51, the pair jump step and the B-part climb states. */
 
 #include "global.h"
+#include "field/bros.h"
 #include "struct/hit_entry.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
@@ -31,21 +32,6 @@
 
 u16 drop_roll(u32 item, u32 kind, u32 group);
 
-/* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
-static inline void pair_shift_advance(struct Room *obj, u32 which)
-{
-    if ((which & 1) != 0)
-    {
-        bro_restore_action_set(obj->front);
-        bro_update_button(obj, obj->front, 0, 0);
-    }
-    if ((which & 2) != 0)
-    {
-        bro_restore_action_set(obj->back);
-        bro_update_button(obj, obj->back, obj->together, 0);
-    }
-}
-
 /* The buried bro jumps out of the ground. A bean hidden right there is dug up: its spot is marked as emptied
  * in the save, and it is given to him. */
 void bro_dig_out(struct Room *obj, struct FieldObj *sub)
@@ -67,7 +53,7 @@ void bro_dig_out(struct Room *obj, struct FieldObj *sub)
     if (obj->together)
     {
         if (sub->u.bro.leads)
-            pair_shift_advance(obj, 2);
+            bros_update_buttons(obj, 2);
         sub->u.bro.partner->u.bro.busy = 1;
     }
     sub->u.bro.drawnBelowAll = 0;
@@ -117,15 +103,6 @@ void bro_dig_out(struct Room *obj, struct FieldObj *sub)
     }
 }
 
-enum MoveKind
-{
-    MOVE_BY_SPEED = 1,  /* a fixed step every frame */
-    MOVE_BY_FRAMES = 2, /* arrive after a fixed number of frames */
-};
-
-/* the gravity of a pair jump, halved under water */
-#define PAIR_JUMP_GRAVITY 0xEE
-
 /* Mario jumps onto the buried Luigi, who comes out of the ground. */
 void bros_start_buried_jump(struct Room *obj)
 {
@@ -136,7 +113,7 @@ void bros_start_buried_jump(struct Room *obj)
     obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
     obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
     obj_jump_to_height(obj->back, (obj->front->posZ - obj->back->posZ) / 0x100 + 20,
-                       PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+                       BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
                             0, obj->underwater ? 18 : 12);
     obj->inAction = 1;
@@ -315,7 +292,7 @@ void bros_step_bury(struct Room *obj)
             slotB = &obj->back;
             if (obj_move_running(*slotB) != 0)
                 break;
-            obj_jump_to_height(*slotB, 0x14, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+            obj_jump_to_height(*slotB, 0x14, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
             obj_start_straight_move(*slotB, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                     obj->underwater ? 18 : 12);
             obj->front->spriteOfsY = 0;
@@ -412,7 +389,7 @@ void bro_break_barrel(struct Room *pair, struct FieldObj *part)
     {
         if (part->u.bro.leads)
         {
-            pair_shift_advance(pair, 2);
+            bros_update_buttons(pair, 2);
         }
         part->u.bro.partner->u.bro.busy = 1;
     }
@@ -456,7 +433,7 @@ void bros_start_barrel_mount(struct Room *obj)
     obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
     obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
     obj_jump_to_height(obj->back, (obj->front->posZ - obj->back->posZ) / 0x100 + 26,
-                       PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+                       BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
                             0, obj->underwater ? 16 : 10);
     obj->inAction = 1;
@@ -569,7 +546,7 @@ void bros_step_barrel(struct Room *obj)
 /* The one on the barrel jumps back to where he stood before. */
 void bros_start_barrel_dismount(struct Room *obj)
 {
-    obj_jump_to_height(obj->back, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+    obj_jump_to_height(obj->back, 4, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 1, obj->mountX, obj->mountY, 0,
                             obj->underwater ? 16 : 10);
     obj->front->spriteOfsY = 0;

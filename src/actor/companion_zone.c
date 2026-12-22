@@ -127,13 +127,6 @@ enum Facing
     FACING_LEFT
 };
 
-/* Sprite tween modes */
-enum TweenMode
-{
-    TWEEN_STEP = 1,  /* add a step every frame until the target */
-    TWEEN_TIMED = 2, /* reach the target after a number of frames */
-};
-
 /* Advances every running sprite tween by a frame */
 
 void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
@@ -207,7 +200,7 @@ void enter_zone_move(struct Room *unused, struct FieldObj *obj, EnemyFn *handler
     if (!obj->ai.bit2) /* stretch not started yet */
     {
         obj_set_visible(obj, 1);
-        obj_tween_scale_x(obj, 2, 0, 0x100, *(wander->wait + rand_below(4, mt19937_next())));
+        obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x100, *(wander->wait + rand_below(4, mt19937_next())));
         obj_step_tweens(obj);
         obj->ai.bit2 = 1;
     }
@@ -563,8 +556,8 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             struct FieldObj *linked;
 
             obj_place_linked(obj, 0);
-            obj_tween_scale_x(obj->u.enemy.body, 2, 0, 0x100, 1);
-            obj_tween_scale_y(obj->u.enemy.body, 2, 0, 0x100, 1);
+            obj_tween_scale_x(obj->u.enemy.body, TWEEN_TIMED, 0, 0x100, 1);
+            obj_tween_scale_y(obj->u.enemy.body, TWEEN_TIMED, 0, 0x100, 1);
             obj_step_tweens(obj->u.enemy.body);
             obj_stop_scale_x_tween(obj->u.enemy.body);
             obj_stop_scale_y_tween(obj->u.enemy.body);
@@ -587,8 +580,8 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             obj_place_linked(obj, 1);
             obj->u.enemy.body->hasShadow = 1;
             scale = kind_value(3);
-            obj_tween_scale_x(obj->u.enemy.body, 2, 0, scale, 1);
-            obj_tween_scale_y(obj->u.enemy.body, 2, 0, scale, 1);
+            obj_tween_scale_x(obj->u.enemy.body, TWEEN_TIMED, 0, scale, 1);
+            obj_tween_scale_y(obj->u.enemy.body, TWEEN_TIMED, 0, scale, 1);
             obj_step_tweens(obj->u.enemy.body);
             obj_stop_scale_x_tween(obj->u.enemy.body);
             obj_stop_scale_y_tween(obj->u.enemy.body);
@@ -611,8 +604,8 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         body->moveStepZ -= body->gravity;
         if (obj->u.enemy.body->moveStepZ <= 0)
         {
-            obj_tween_scale_x(obj->u.enemy.body, 2, 0, 5, kind_value(3) / 2);
-            obj_tween_scale_y(obj->u.enemy.body, 2, 0, 5, kind_value(3) / 2);
+            obj_tween_scale_x(obj->u.enemy.body, TWEEN_TIMED, 0, 5, kind_value(3) / 2);
+            obj_tween_scale_y(obj->u.enemy.body, TWEEN_TIMED, 0, 5, kind_value(3) / 2);
             obj->ai.index = 30;
             obj->u.enemy.body->state = 4;
             obj->u.enemy.body->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
@@ -1132,7 +1125,7 @@ void obj_reset_home(void *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 0;
     load_anim_tables_plain(obj);
-    obj_tween_scale_x(obj, 2, 0, 0x10, 1);
+    obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x10, 1);
     obj_step_tweens(obj);
     obj_stop_scale_x_tween(obj);
     obj_set_visible(obj, 0);

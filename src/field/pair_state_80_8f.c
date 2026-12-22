@@ -1,6 +1,7 @@
 /* Pair starts for states 0x80 and 0x88 and the B-part ramp steps for states 0x80 to 0x8F. */
 
 #include "global.h"
+#include "field/bros.h"
 #include "struct/room.h"
 #include "hero/hero_follow.h"
 #include "field/obj_child_forward.h"
@@ -23,27 +24,12 @@ struct RampEntry
 extern struct RampEntry gRampTableGroupNonzero[];
 extern struct RampEntry gRampTableGroupZero[];
 
-/* Steps the state slots and the animation of A (which bit 0) and/or B (which 2 or 3). */
-static inline void pair_shift_advance(struct Room *obj, u8 which)
-{
-    if (which & 1)
-    {
-        bro_restore_action_set(obj->front);
-        bro_update_button(obj, obj->front, 0, 0);
-    }
-    if (which > 1)
-    {
-        bro_restore_action_set(obj->back);
-        bro_update_button(obj, obj->back, obj->together, 0);
-    }
-}
-
 /* The one behind hits the other with the hammer although he does not know a technique for it: the other is
  * flat for a while. */
 void bros_start_squash(struct Room *obj)
 {
     bros_stop(obj, 1, 1);
-    pair_shift_advance(obj, 1);
+    bros_update_buttons(obj, 1);
 
     if (obj->front->index == 0)
     {
@@ -67,7 +53,7 @@ void bros_start_squash(struct Room *obj)
     obj_jump_to_height(
         obj->back,
         (obj->front->posZ + obj->front->zOffset - (obj->back->posZ + obj->back->zOffset)) / 0x100 + 0x10,
-        0xEE >> obj->underwater, obj->walkSpeed);
+        BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->timer = 0;
     obj->soundTimer = 0x1E;
@@ -246,8 +232,9 @@ void bros_step_squash(struct Room *obj)
             obj->back->followsFloor = 0;
             if (!obj->noCombos)
             {
-                obj_start_straight_move(obj->back, 1, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
-                                        obj->front->posZ / 0x100, obj->back->moveSpeed);
+                obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 0x100,
+                                        obj->front->posY / 0x100, obj->front->posZ / 0x100,
+                                        obj->back->moveSpeed);
             }
             obj->front->action++;
             obj->back->action++;

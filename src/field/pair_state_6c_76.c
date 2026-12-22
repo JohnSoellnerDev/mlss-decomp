@@ -1,6 +1,7 @@
 /* Pair start for state 0x6C and the step for states 0x6C to 0x76. */
 
 #include "global.h"
+#include "field/bros.h"
 #include "struct/room.h"
 #include "struct/vtable.h"
 #include "struct/stack_arg.h"
@@ -32,28 +33,14 @@ struct CellRecord
     u16 value;
 } __attribute__((packed, aligned(2)));
 
-enum MoveKind
-{
-    MOVE_BY_SPEED = 1,  /* a fixed step every frame */
-    MOVE_BY_FRAMES = 2, /* arrive after a fixed number of frames */
-};
-
 u8 bro_check_exit(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
 extern struct CellRecord gRomCellRecord[];
 extern u16 gRomCellMasks[];
 
-/* Facing, slot shift and animation step for A at the start of a pair state. */
-static inline void pair_start_anim(struct Room *obj)
-{
-    bros_stop(obj, 1, 1);
-    bro_restore_action_set(obj->front);
-    bro_update_button(obj, obj->front, 0, 0);
-}
-
 /* Dash technique: Luigi burns Mario, who runs off. */
 void bros_start_dash(struct Room *obj)
 {
-    pair_start_anim(obj);
+    bros_halt(obj);
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_DASH;
     obj->back->action = obj->front->action = BRO_DASH_CHARGE;
     obj->back->u.bro.busy = obj->front->u.bro.busy = 1;

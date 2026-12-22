@@ -16,12 +16,6 @@ struct FieldObjMoveMode
     u32 moveMode : 3;
 };
 
-enum MoveKind
-{
-    MOVE_BY_SPEED = 1,  /* a fixed step every frame */
-    MOVE_BY_FRAMES = 2, /* arrive after a fixed number of frames */
-};
-
 /* v / d rounded to nearest (d a power of two) */
 #define DIV_ROUND(v, d) ((v) / (d) + (((v) / ((d) / 2)) & 1))
 

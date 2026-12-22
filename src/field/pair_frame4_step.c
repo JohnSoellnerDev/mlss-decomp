@@ -1,6 +1,7 @@
 /* Frame-4 step of the pair and the start of its state 0x3B. */
 
 #include "global.h"
+#include "field/bros.h"
 #include "struct/room.h"
 #include "struct/vtable.h"
 #include "field/pair_steps.h"
@@ -17,30 +18,6 @@
 #include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
-
-enum MoveKind
-{
-    MOVE_BY_SPEED = 1,  /* a fixed step every frame */
-    MOVE_BY_FRAMES = 2, /* arrive after a fixed number of frames */
-};
-
-/* the gravity of a pair jump, halved under water */
-#define PAIR_JUMP_GRAVITY 0xEE
-
-/* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
-static inline void pair_shift_advance(struct Room *obj, u32 which)
-{
-    if ((which & 1) != 0)
-    {
-        bro_restore_action_set(obj->front);
-        bro_update_button(obj, obj->front, 0, 0);
-    }
-    if ((which & 2) != 0)
-    {
-        bro_restore_action_set(obj->back);
-        bro_update_button(obj, obj->back, obj->together, 0);
-    }
-}
 
 /* One frame of the spin jump (BRO_SPIN_JUMP and on), also on a peg and in a whirlwind. */
 void bros_step_spin_jump(struct Room *obj)
@@ -200,7 +177,7 @@ void bros_step_spin_jump(struct Room *obj)
     case BRO_SPIN_READY:
         if (obj->fastMoves || room_test_keys(obj, 0))
         {
-            obj_jump_to_height(obj->back, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+            obj_jump_to_height(obj->back, 4, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
             obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                     obj->underwater ? 0xE : 8);
             obj->back->shadowKind = 1;
@@ -279,7 +256,7 @@ void bros_step_spin_jump(struct Room *obj)
             y = baseY + vy / 32;
         else
             y = baseY + vy / 16;
-        obj_jump_to_height(obj->back, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+        obj_jump_to_height(obj->back, 4, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
         obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, x, y, 0, obj->underwater ? 0xE : 8);
         obj->back->shadowKind = 1;
         obj->back->u.bro.canTurn = obj->front->u.bro.canTurn = 1;
@@ -401,7 +378,7 @@ void bros_step_spin_jump(struct Room *obj)
 void bros_start_bury(struct Room *obj)
 {
     bros_stop(obj, 1, 1);
-    pair_shift_advance(obj, 1);
+    bros_update_buttons(obj, 1);
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_UNDERGROUND;
     obj->back->action = obj->front->action = BRO_BURY_SWING;
     obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
@@ -421,7 +398,7 @@ void bros_start_bury(struct Room *obj)
     /* B starts its move */
     obj->back->state = 4;
     bro_set_sprite(obj->back, 0x1025);
-    obj_jump_to_height(obj->back, 0x10, 0xEE >> obj->underwater, obj->walkSpeed);
+    obj_jump_to_height(obj->back, 0x10, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->front->u.bro.button->savedPos[0] = obj->front->u.bro.button->listPos[0];
     obj->front->u.bro.button->listPos[0] = 0;

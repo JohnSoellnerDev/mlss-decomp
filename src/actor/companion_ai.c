@@ -2255,8 +2255,8 @@ void obj_enter_ai(void *parent, struct FieldObj *obj)
     obj->u.enemy.startsWithBody = 0;
     obj_load_anim_table(obj);
     sprite_set_anim(obj->sprite, 9, -1, NULL, 0);
-    obj_tween_scale_x(obj, 2, 0, 0x10, 1);
-    obj_tween_scale_y(obj, 2, 0, 0x10, 1);
+    obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x10, 1);
+    obj_tween_scale_y(obj, TWEEN_TIMED, 0, 0x10, 1);
     obj_step_tweens(obj);
     obj_stop_scale_x_tween(obj);
     obj_stop_scale_y_tween(obj);
@@ -2289,8 +2289,8 @@ void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 
             obj_set_visible(obj, 1);
             speed = *(((const struct GlurpParams *)obj->ai.rec)->growSpeed + rand_below(4, mt19937_next()));
-            obj_tween_scale_x(obj, 2, 0, 0x100, speed);
-            obj_tween_scale_y(obj, 2, 0, 0x100, speed);
+            obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x100, speed);
+            obj_tween_scale_y(obj, TWEEN_TIMED, 0, 0x100, speed);
             obj_step_tweens(obj);
             *slot = ai_check_flags_c0;
         }

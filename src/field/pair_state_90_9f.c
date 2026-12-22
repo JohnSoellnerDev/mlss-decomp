@@ -1,6 +1,7 @@
 /* Pair linked-part setup and the B-part sequence for states 0x90 to 0x9F. */
 
 #include "global.h"
+#include "field/bros.h"
 #include "struct/room.h"
 #include "field/obj_motion.h"
 #include "field/pair_steps.h"
@@ -17,21 +18,6 @@
 #include "struct/sprite.h"
 #include "struct/bro_button.h"
 
-/* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
-static inline void pair_shift_advance(struct Room *obj, u32 which)
-{
-    if ((which & 1) != 0)
-    {
-        bro_restore_action_set(obj->front);
-        bro_update_button(obj, obj->front, 0, 0);
-    }
-    if ((which & 2) != 0)
-    {
-        bro_restore_action_set(obj->back);
-        bro_update_button(obj, obj->back, obj->together, 0);
-    }
-}
-
 /* The one behind charges his hand for longer: he burns or zaps the other. */
 void bros_start_burn(struct Room *obj)
 {
@@ -43,7 +29,7 @@ void bros_start_burn(struct Room *obj)
     u32 prio;
 
     bros_stop(obj, 1, 1);
-    pair_shift_advance(obj, 1);
+    bros_update_buttons(obj, 1);
 
     fb = (u8 *)(obj->back)->u.bro.button;
     fa = (u8 *)(obj->front)->u.bro.button;
@@ -80,7 +66,7 @@ void bros_start_zap(struct Room *obj)
     u16 zero;
 
     bros_stop(obj, 1, 1);
-    pair_shift_advance(obj, 1);
+    bros_update_buttons(obj, 1);
 
     rightFrames = (u8 *)(obj->back)->u.bro.button;
     leftFrames = (u8 *)(obj->front)->u.bro.button;
@@ -312,7 +298,7 @@ void bros_step_burn(struct Room *obj)
         obj->front->animSpeed = obj->front->sprite->animSpeed = obj->animSpeed;
         obj->back->followsFloor = 0;
         if (!obj->noCombos)
-            obj_start_straight_move(obj->back, 1, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
-                                    obj->front->posZ / 0x100, obj->walkSpeed);
+            obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 0x100,
+                                    obj->front->posY / 0x100, obj->front->posZ / 0x100, obj->walkSpeed);
     }
 }

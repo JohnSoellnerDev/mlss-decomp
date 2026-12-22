@@ -1,6 +1,7 @@
 /* Pair starts for states 0x59 and 0x65 and the B-part step for states 0x59 to 0x6A. */
 
 #include "global.h"
+#include "field/bros.h"
 #include "struct/room.h"
 #include "struct/vtable.h"
 #include "field/pair_ab_step.h"
@@ -22,29 +23,13 @@
 #include "struct/sprite.h"
 #include "struct/bro_button.h"
 
-enum MoveKind
-{
-    MOVE_BY_SPEED = 1,  /* a fixed step every frame */
-    MOVE_BY_FRAMES = 2, /* arrive after a fixed number of frames */
-};
-
 extern u16 gScaleTable130c[];
 extern u16 gScaleTable132c[];
 extern s8 gSprite06Offsets[];
 extern s8 gPairZoomStepTable[];
 
-/* the gravity of a pair jump, halved under water */
-#define PAIR_JUMP_GRAVITY 0xEE
 /* the partner's zoom steps while the mover is lifted (17 entries at 0x083A0E89) */
 #define ZOOM_STEPS (gPairZoomStepTable + 1)
-
-/* The same for the one in front alone. */
-static inline void pair_start_anim(struct Room *obj)
-{
-    bros_stop(obj, 1, 1);
-    bro_restore_action_set(obj->front);
-    bro_update_button(obj, obj->front, 0, 0);
-}
 
 /* Luigi shrinks Mario with the hammer, or a mini Mario grows again. */
 void bros_start_resize(struct Room *obj)
@@ -57,7 +42,7 @@ void bros_start_resize(struct Room *obj)
     {
         other = obj->front;
         mover = obj->back;
-        pair_start_anim(obj);
+        bros_halt(obj);
     }
     else
     {
@@ -90,7 +75,7 @@ void bros_start_resize(struct Room *obj)
     if (obj->front->index == 1)
         mover->dir += 4;
     bro_set_sprite(mover, 0x103F);
-    obj_jump_to_height(mover, 16, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+    obj_jump_to_height(mover, 16, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     mover->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     mover->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->pairMove = PAIR_MOVE_MINI;
@@ -105,7 +90,7 @@ void bros_start_mini_jump(struct Room *obj)
     s32 bTop;
     s32 height;
 
-    pair_start_anim(obj);
+    bros_halt(obj);
     obj->orderSwitched = 0;
     obj->returnX = obj->back->posX / 0x100;
     obj->returnY = obj->back->posY / 0x100;
@@ -270,7 +255,7 @@ void bros_step_mini(struct Room *obj)
                 break;
             case BRO_MINI_JUMP_LAND:
 
-                obj_jump_to_height(obj->back, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+                obj_jump_to_height(obj->back, 4, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
                 obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                         obj->underwater ? 16 : 10);
 
