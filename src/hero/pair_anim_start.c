@@ -81,12 +81,7 @@ void hero_a_rate_wait(struct Actor *self)
 
     if (gWorld->slots[SLOT_LUIGI]->body.state == 0)
     {
-        if (ACTOR_ACTIVE(mario))
-        {
-            mario->motionStart = DIV(PATH_END, 0x10);
-            mario->progress = 0;
-            mario->flags.bits.absTarget = 0;
-        }
+        HERO_START_PATH(mario, 0x10);
         self->state = hero_a_active_anim_24;
     }
 }

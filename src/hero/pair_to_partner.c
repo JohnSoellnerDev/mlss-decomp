@@ -603,12 +603,7 @@ void hero_a_key_toggle_step(struct Actor *self)
     }
     if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(mario))
-        {
-            mario->motionStart = DIV(PATH_END, 0x50);
-            mario->progress = 0;
-            mario->flags.bits.absTarget = 0;
-        }
+        HERO_START_PATH(mario, 0x50);
         self->state = hero_pair_attach_2dac;
     }
 }
@@ -799,8 +794,8 @@ void body_set_target_offset(struct Actor *self)
 
     if (ACTOR_ACTIVE(self))
     {
-        spotX = self->baseX / 0x100 + self->ofsX - 0x1e;
-        place_targets(self, spotX, self->baseY / 0x100 + self->ofsY, 0, -1);
+        spotX = AIM_X(self) - 0x1e;
+        place_targets(self, spotX, AIM_Y(self), 0, -1);
         self->arcHeight = self->baseZ / 0x100 + 0x28;
         set_motion_offsets(self, 0x600);
     }

@@ -43,8 +43,7 @@ void hero_a_place_at_b(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         ofsZ = -mario->boxMaxZ;
-        place_targets(mario, (luigi->baseX / 0x100) + luigi->ofsX, (luigi->baseY / 0x100) + luigi->ofsY,
-                      (luigi->baseZ / 0x100) + ofsZ, -1);
+        place_targets(mario, AIM_X(luigi), AIM_Y(luigi), luigi->baseZ / 0x100 + ofsZ, -1);
         set_motion_start(mario, 0x300);
     }
     HERO_ACT_ONCE(mario, HERO_JUMP);
@@ -68,8 +67,7 @@ void hero_a_join_b(struct Actor *self)
         HERO_PLAY_ONCE(luigi, 2, 0x2060);
         if (ACTOR_ACTIVE(luigi))
         {
-            place_targets(luigi, (luigi->baseX / 0x100) + luigi->ofsX + 0x10,
-                          (luigi->baseY / 0x100) + luigi->ofsY, 0, -1);
+            place_targets(luigi, AIM_X(luigi) + 0x10, AIM_Y(luigi), 0, -1);
             luigi->arcHeight = luigi->baseZ / 0x100 + 4;
             set_motion_offsets(luigi, 0x600);
         }
@@ -209,8 +207,7 @@ void hero_b_settle_on_partner(struct Actor *self)
         HERO_PLAY_ONCE(luigi, 4, 0x2060);
         if (ACTOR_ACTIVE(luigi))
         {
-            place_targets(luigi, (target->baseX / 0x100) + target->ofsX,
-                          (target->baseY / 0x100) + target->ofsY, (target->baseZ / 0x100) + target->ofsZ, -1);
+            place_targets(luigi, AIM_PX(target), -1);
             /* the target's own self uses its offset, a part its current frame */
             JUMP_ON_TOP(luigi, target, 0x6E4, 0x2A, 0x800);
         }
@@ -271,9 +268,9 @@ void hero_pair_link_fx(struct Actor *self)
         }
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
-            x = (target->baseX / 0x100) + target->ofsX;
-            y = (target->baseY / 0x100) + target->ofsY;
-            z = (target->baseZ / 0x100) + target->ofsZ;
+            x = AIM_X(target);
+            y = AIM_Y(target);
+            z = AIM_Z(target);
             effect_spawn_at(0x2E47, x, y, z, target);
         }
         gWorld->brosFlags.bits.bothReturn = 0;
@@ -325,8 +322,7 @@ void hero_pair_settle_b(struct Actor *self)
     HERO_PLAY_LOOP(luigi, 0xC, SPRITE_LUIGI);
     if (ACTOR_ACTIVE(luigi))
     {
-        place_targets(luigi, (target->baseX / 0x100) + target->ofsX, (target->baseY / 0x100) + target->ofsY,
-                      (target->baseZ / 0x100) + target->ofsZ, -1);
+        place_targets(luigi, AIM_PX(target), -1);
         /* the target's own self uses its offset, a part its current frame */
         JUMP_ON_TOP(luigi, target, 0x400, 0x20, 0x800);
     }

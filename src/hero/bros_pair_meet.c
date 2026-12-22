@@ -1,5 +1,5 @@
-/* Hero pair meeting: the pair pose start, each hero's go-to-partner and step states, and the
- * pair's meet and release. */
+/* The solo hammer attacks of Mario and Luigi (gMarioSoloAttacks[1], gLuigiSoloAttacks[1]): the hero walks up to
+ * the target, holds the hammer up and swings it on the button. */
 
 #include "global.h"
 #include "struct/party.h"
@@ -23,18 +23,13 @@
 #include "hero/pair_start.h"
 #include "actor/actor_inline.h"
 
-/* Starts a bros move with hero_a_go_to_partner. */
-u32 hero_pair_start(struct Actor *self)
+u32 mario_hammer_start(struct Actor *self)
 {
-    START_HERO_ATTACK(self, hero_a_go_to_partner);
+    START_HERO_ATTACK(self, mario_hammer_walk);
     return 1;
 }
 
-// Pair-pose state: sets the pose's speed and sprite frame (STATUS_HEAVY: slow, STATUS_LIGHT: fast),
-// plays sound 0x3F, and when hero A is in mode 2 or 4 sends it to 0x20 px left of the partner's
-// target (plus the partner's x/y offsets, speed 0x300) and starts its run animation, facing along
-// its span. Next state: hero_a_begin_step.
-void hero_a_go_to_partner(struct Actor *self)
+void mario_hammer_walk(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *target;
@@ -49,13 +44,10 @@ void hero_a_go_to_partner(struct Actor *self)
         set_motion_start(mario, 0x300);
     }
     HERO_REST(mario);
-    self->state = hero_a_begin_step;
+    self->state = mario_hammer_arrive;
 }
 
-/* Step of hero A's begin state: advances its body. Once the body's flag 0x20 is set, a walking
- * or jumping mode (2 or 4) starts a progress over 8 frames (0x4000 / 8 per frame), the hero's
- * active bit is cleared, and the body moves on to hero_a_show_anim_0. */
-void hero_a_begin_step(struct Actor *self)
+void mario_hammer_arrive(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
@@ -63,11 +55,11 @@ void hero_a_begin_step(struct Actor *self)
     if (mario->flags.motion.done)
     {
         HERO_START_PATH(mario, 8);
-        self->state = hero_a_show_anim_0;
+        self->state = mario_hammer_raise;
     }
 }
 
-void hero_a_begin_step_sprite(struct Actor *self)
+void mario_hammer_raised(struct Actor *self)
 {
     /* Once the sprite's animation is over, starts the slow step. If the marioPart is active on the field, first
      * sets its rate to 0x4000 / 4, resets its progress, and clears the active flag. */
@@ -79,15 +71,11 @@ void hero_a_begin_step_sprite(struct Actor *self)
         {
             START_PATH(&marioPart->body, 4);
         }
-        self->state = hero_a_begin_slow_step;
+        self->state = mario_hammer_hold;
     }
 }
 
-/* State of hero A's sequence: advances the progress of hero A's body; once it is done, sets
- * flag 0x40000000 on both heroes, plays sound 0x7C and, while the body is active, starts sprite
- * action 0x2024 and a new progress over 20 frames (0x4000 / 20 per frame). Clears the top 4 bits
- * of its timer and moves on to hero_a_step_with_input. */
-void hero_a_begin_slow_step(struct Actor *self)
+void mario_hammer_hold(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
@@ -99,16 +87,12 @@ void hero_a_begin_slow_step(struct Actor *self)
         HERO_PLAY_LOOP(mario, 1, 0x2024);
         HERO_START_PATH(mario, 20);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
-        self->state = hero_a_step_with_input;
+        self->state = mario_hammer_wait_press;
     }
 }
 
-// Hero A's step while the player walks it along its route. Each frame the progress is advanced
-// and the timer's top nibble is set to a pending action: a press of the button inside the step
-// window starts a turn, reaching the end of the step sets the step-done bit, and holding the
-// button down starts the next step. A pending action other than the first one switches the
-// body to hero_a_step_once; otherwise the sprite is set up and the body hands over to the partner.
-void hero_a_step_with_input(struct Actor *self)
+/* 20 frames to press A in; without a press the hammer drops by itself. */
+void mario_hammer_wait_press(struct Actor *self)
 {
     struct Actor *mario;
     s32 stepEnd;
@@ -126,20 +110,17 @@ void hero_a_step_with_input(struct Actor *self)
     if (timerMode != TIMING_PENDING && step_in_window(mario, stepStart, stepEnd) && timerMode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, hero_a_step_once);
+        enter_state(self, mario_hammer_good_swing);
         return;
     }
     if (!mario->flags.motion.done)
         return;
     HERO_PLAY_ONCE(mario, 3, 0x2024);
     HERO_START_PATH(mario, 8);
-    self->state = hero_a_link_to_partner;
+    self->state = mario_hammer_weak_hit;
 }
 
-/* Advances hero A's state-stack progress. Once hero A's body has flag 0x20 set (its link to this body is
- * made), clears slot 0x7E, resets its cc low bits and scale (0x100 = 1.0), resolves the hit on
- * the partner, counts it, and moves this body on to hero_a_begin_step_sprite_15. */
-void hero_a_link_to_partner(struct Actor *self)
+void mario_hammer_weak_hit(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
@@ -153,29 +134,22 @@ void hero_a_link_to_partner(struct Actor *self)
                                HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
                                    HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         mario->count++;
-        self->state = hero_a_begin_step_sprite_15;
+        self->state = mario_hammer_weak_rest;
     }
 }
 
-/* Once hero A's sprite reports done, a hero in a mode-2 or mode-4 step gets a 15-frame step rate with
- * progress reset and its active flag cleared; then the body moves to hero_a_prepare_step. */
-void hero_a_begin_step_sprite_15(struct Actor *self)
+void mario_hammer_weak_rest(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     if (mario->sprite->flags.bits.animDone)
     {
         HERO_START_PATH(mario, 0xF);
-        self->state = hero_a_prepare_step;
+        self->state = mario_hammer_weak_end;
     }
 }
 
-/*
- * Hero pair state: steps hero A's progress and, once it has finished, puts an active hero A back to
- * its default action (unmirrored, sprite mode 0), restarts its progress to run out in 2 frames
- * (rate 0x4000 / 2) and goes on with hero_pair_place_finish.
- */
-void hero_a_prepare_step(struct Actor *self)
+void mario_hammer_weak_end(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
@@ -184,17 +158,11 @@ void hero_a_prepare_step(struct Actor *self)
     {
         HERO_STAND(mario);
         HERO_START_PATH(mario, 2);
-        self->state = hero_pair_place_finish;
+        self->state = mario_hammer_weak_return;
     }
 }
 
-/*
- * Hero pair state: steps hero A's motion and, once it has finished, for hero A and then hero B (each only in
- * mode 2 or 4), sends the hero to its data's target position (8.8 fixed point, speed 0x400), sets the
- * standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it along its span,
- * clears its sprite mode and hands it to enter_finish_rebuild.
- */
-void hero_pair_place_finish(struct Actor *self)
+void mario_hammer_weak_return(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -210,24 +178,16 @@ void hero_pair_place_finish(struct Actor *self)
     }
 }
 
-/*
- * Hero pair state: an active hero A starts action 2 (0x2024, sprite mode 1) and restarts its
- * progress to run out in a single frame (rate 0x4000 / 1); then hero_a_link_to_partner_b waits
- * for it.
- */
-void hero_a_step_once(struct Actor *self)
+void mario_hammer_good_swing(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     HERO_PLAY_ONCE(mario, 2, 0x2024);
     HERO_START_PATH(mario, 1);
-    self->state = hero_a_link_to_partner_b;
+    self->state = mario_hammer_good_hit;
 }
 
-/* Link state for hero A: advances hero A's progress; once it has its link flag (0x20) set, drops
- * the slot-0x7D value, clears the cc bits, resets its scale to 1.0 and plays the link action
- * against the partner, then hands the partner's body on to hero_a_step_sprite_18. */
-void hero_a_link_to_partner_b(struct Actor *self)
+void mario_hammer_good_hit(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
@@ -241,16 +201,11 @@ void hero_a_link_to_partner_b(struct Actor *self)
                                HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_STEP(1) | HIT_AS_HAMMER | HIT_PIERCES |
                                    HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         mario->count++;
-        self->state = hero_a_step_sprite_18;
+        self->state = mario_hammer_good_rest;
     }
 }
 
-/*
- * Hero pair state: once hero A's animation has finished, an active hero A plays action 4
- * (0x2024) with sprite mode 0 and restarts its progress to run out in 18 frames
- * (rate 0x4000 / 0x12), then goes on with hero_a_show_anim_5.
- */
-void hero_a_step_sprite_18(struct Actor *self)
+void mario_hammer_good_rest(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
@@ -258,14 +213,11 @@ void hero_a_step_sprite_18(struct Actor *self)
     {
         HERO_PLAY_LOOP(mario, 4, 0x2024);
         HERO_START_PATH(mario, 0x12);
-        self->state = hero_a_show_anim_5;
+        self->state = mario_hammer_good_put_away;
     }
 }
 
-/* Waits for hero A's current animation to finish, then puts it in its default pose (action 0,
- * unmirrored), lets its progress run for 2 frames and moves on to
- * pair_meet_hero_pair_place_finish_b. */
-void hero_a_sprite_step_2(struct Actor *self)
+void mario_hammer_good_end(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
@@ -277,14 +229,11 @@ void hero_a_sprite_step_2(struct Actor *self)
             /* progress counts up to 0x4000 at rate per frame */
             START_PATH(mario, 2);
         }
-        self->state = pair_meet_hero_pair_place_finish_b;
+        self->state = mario_hammer_good_return;
     }
 }
 
-/* Advances hero A's motion; once it is done, sends both heroes back to their
-   home targets, puts them in their idle pose facing along their span and
-   hands each one over to the finish-rebuild state. */
-void pair_meet_hero_pair_place_finish_b(struct Actor *self)
+void mario_hammer_good_return(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -297,9 +246,7 @@ void pair_meet_hero_pair_place_finish_b(struct Actor *self)
     }
 }
 
-/* Advances hero A's progress. Once it is done and hero A is in an active mode, hero A plays action 5 with
- * animation 0x2024 and sprite mode 1. Then this body moves on to hero_a_sprite_step_2. */
-void hero_a_show_anim_5(struct Actor *self)
+void mario_hammer_good_put_away(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
@@ -307,13 +254,11 @@ void hero_a_show_anim_5(struct Actor *self)
     if (mario->flags.motion.done)
     {
         HERO_PLAY_ONCE(mario, 5, 0x2024);
-        self->state = hero_a_sprite_step_2;
+        self->state = mario_hammer_good_end;
     }
 }
 
-/* Advances hero A's progress. Once that is done, an active hero A (mode 2 or 4) shows animation 0x2024 held
- * on its last frame, and this body moves on to hero_a_begin_step_sprite. */
-void hero_a_show_anim_0(struct Actor *self)
+void mario_hammer_raise(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
@@ -321,22 +266,17 @@ void hero_a_show_anim_0(struct Actor *self)
     if (mario->flags.motion.done)
     {
         HERO_PLAY_ONCE(mario, 0, 0x2024);
-        self->state = hero_a_begin_step_sprite;
+        self->state = mario_hammer_raised;
     }
 }
 
-/* Starts a bros move with hero_b_go_to_partner. */
-u32 pair_meet_hero_pair_start_b(struct Actor *self)
+u32 luigi_hammer_start(struct Actor *self)
 {
-    START_HERO_ATTACK(self, hero_b_go_to_partner);
+    START_HERO_ATTACK(self, luigi_hammer_walk);
     return 1;
 }
 
-/* Pair-pose state: sets the pose's speed (body->frame) and sprite frame (STATUS_HEAVY: slow,
- * STATUS_LIGHT: fast), plays sound 0x3F, and when hero B is in mode 2 or 4 sends it to 0x28 px left of
- * the partner's target (plus the partner's x/y offsets, speed 0x300) and starts its run animation,
- * facing along the span. Next state: hero_b_begin_step. */
-void hero_b_go_to_partner(struct Actor *self)
+void luigi_hammer_walk(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
@@ -349,12 +289,10 @@ void hero_b_go_to_partner(struct Actor *self)
         set_motion_start(luigi, 0x300);
     }
     HERO_REST(luigi);
-    self->state = hero_b_begin_step;
+    self->state = luigi_hammer_arrive;
 }
 
-/* Steps hero B's motion. Once its flag 0x20 is set, a hero in mode 2 or 4 gets its walk rate (0x4000 / 11)
- * and progress reset and the flag cleared; then it waits in hero_b_show_anim_0. */
-void hero_b_begin_step(struct Actor *self)
+void luigi_hammer_arrive(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -362,27 +300,22 @@ void hero_b_begin_step(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         HERO_START_PATH(luigi, 0xB);
-        self->state = hero_b_show_anim_0;
+        self->state = luigi_hammer_raise;
     }
 }
 
-/* Once hero B's sprite animation is over, starts the slow step. If the hero is active on the field, first
- * sets its rate to 0x4000 / 4, resets its progress, and clears the active flag. */
-void hero_b_begin_step_sprite(struct Actor *self)
+void luigi_hammer_raised(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->flags.bits.animDone)
     {
         HERO_START_PATH(luigi, 4);
-        self->state = hero_b_begin_slow_step;
+        self->state = luigi_hammer_hold;
     }
 }
 
-/* Advances hero B's progress; once it's done, calls set_cur_flags_both(0x40000000), plays sound 0x7C,
- * puts B in action 1 (0x2053), starts a slow step (rate 0x4000 / 20), keeps the low 12 bits of B's
- * timer and goes on in hero_b_step_with_input. */
-void hero_b_begin_slow_step(struct Actor *self)
+void luigi_hammer_hold(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -394,15 +327,11 @@ void hero_b_begin_slow_step(struct Actor *self)
         HERO_PLAY_LOOP(luigi, 1, 0x2053);
         HERO_START_PATH(luigi, 20);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        self->state = hero_b_step_with_input;
+        self->state = luigi_hammer_wait_press;
     }
 }
 
-/* Hero B's step while it waits for the player: its progress advances, and inside the step window
-   the keys set the top nibble of the body's timer (a pending command, low 12 bits kept). A pending
-   command with a high enough value steps the hero (hero_b_step_once); otherwise, once the step
-   ends, the hero links to its partner (hero_b_link_to_partner). */
-void hero_b_step_with_input(struct Actor *self)
+void luigi_hammer_wait_press(struct Actor *self)
 {
     struct Actor *luigi;
     s32 stepEnd;
@@ -420,22 +349,17 @@ void hero_b_step_with_input(struct Actor *self)
     if (tmode != TIMING_PENDING && step_in_window(luigi, stepStart, stepEnd) && tmode > TIMING_MISSED)
     {
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, hero_b_step_once);
+        enter_state(self, luigi_hammer_good_swing);
         return;
     }
     if (!luigi->flags.motion.done)
         return;
     HERO_PLAY_ONCE(luigi, 3, 0x2053);
     HERO_START_PATH(luigi, 8);
-    self->state = hero_b_link_to_partner;
+    self->state = luigi_hammer_weak_hit;
 }
 
-/*
- * State step for hero B: advances hero B's progress, and once its flag 0x20 is set, clears slot 0x7E,
- * clears its cc bits and puts its scale back to 0x100 (1.0), resolves the hit on
- * the partner, counts it, and moves on to hero_b_begin_step_sprite_15.
- */
-void hero_b_link_to_partner(struct Actor *self)
+void luigi_hammer_weak_hit(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
@@ -449,27 +373,22 @@ void hero_b_link_to_partner(struct Actor *self)
                                HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
                                    HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         luigi->count++;
-        self->state = hero_b_begin_step_sprite_15;
+        self->state = luigi_hammer_weak_rest;
     }
 }
 
-/* Hero B's sprite has flag 8 set: if he is in mode 2 or 4, his step starts at rate 0x4000 / 15 from progress 0,
-   and his active bit is cleared. Either way the state moves on to hero_b_prepare_step. */
-void hero_b_begin_step_sprite_15(struct Actor *self)
+void luigi_hammer_weak_rest(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (luigi->sprite->flags.bits.animDone)
     {
         HERO_START_PATH(luigi, 0xF);
-        self->state = hero_b_prepare_step;
+        self->state = luigi_hammer_weak_end;
     }
 }
 
-/* Advances hero B's state-stack progress. When its motion ends, hero B (if it is in mode 2 or 4)
-   takes action 0 unflipped, starts a new progress over 2 frames (rate 0x4000 / 2), and the state
-   goes on with hero_pair_place_a_then_b. */
-void hero_b_prepare_step(struct Actor *self)
+void luigi_hammer_weak_end(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -478,14 +397,11 @@ void hero_b_prepare_step(struct Actor *self)
     {
         HERO_STAND(luigi);
         HERO_START_PATH(luigi, 2);
-        self->state = hero_pair_place_a_then_b;
+        self->state = luigi_hammer_weak_return;
     }
 }
 
-/* Advances hero B's state-stack progress. When its motion ends, each hero in turn (A, then B)
-   walks back to its home spot (its data's target, in 1/256 pixels), takes its idle action facing
-   along its span, and clears its state to enter the finish rebuild. */
-void hero_pair_place_a_then_b(struct Actor *self)
+void luigi_hammer_weak_return(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -498,20 +414,16 @@ void hero_pair_place_a_then_b(struct Actor *self)
     }
 }
 
-/* Hero B (if it is in mode 2 or 4) takes action 2 (0x2053) with sprite mode 1 and starts a new
-   progress over a single frame (rate 0x4000 / 1); the state goes on with hero_b_link_to_partner_b. */
-void hero_b_step_once(struct Actor *self)
+void luigi_hammer_good_swing(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     HERO_PLAY_ONCE(luigi, 2, 0x2053);
     HERO_START_PATH(luigi, 1);
-    self->state = hero_b_link_to_partner_b;
+    self->state = luigi_hammer_good_hit;
 }
 
-/* Waits for the hero B body's motion to finish, then clears its link flag, resets its scale,
-   runs the partner's release action and moves the body on to hero_b_sprite_step_20. */
-void hero_b_link_to_partner_b(struct Actor *self)
+void luigi_hammer_good_hit(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
@@ -525,14 +437,11 @@ void hero_b_link_to_partner_b(struct Actor *self)
                                HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_STEP(1) | HIT_AS_HAMMER | HIT_PIERCES |
                                    HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         luigi->count++;
-        self->state = hero_b_sprite_step_20;
+        self->state = luigi_hammer_good_rest;
     }
 }
 
-/* Waits for hero B's sprite to finish its animation. Then hero B (if it is in mode 2 or 4) takes
- * action 4 (0x2053) without the sprite mode, starts a new progress over 20 frames (rate 0x4000 / 20),
- * and the state goes on with hero_b_show_anim_5. */
-void hero_b_sprite_step_20(struct Actor *self)
+void luigi_hammer_good_rest(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -540,13 +449,11 @@ void hero_b_sprite_step_20(struct Actor *self)
     {
         HERO_PLAY_LOOP(luigi, 4, 0x2053);
         HERO_START_PATH(luigi, 20);
-        self->state = hero_b_show_anim_5;
+        self->state = luigi_hammer_good_put_away;
     }
 }
 
-/* Hero B state (after hero_b_show_anim_5): once its animation has finished, switches it back to action 0,
- * unmirrored, in sprite mode 0, starts a 2-frame progress step and hands over to hero_pair_place_b_then_a. */
-void hero_b_sprite_step_2(struct Actor *self)
+void luigi_hammer_good_end(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -554,17 +461,11 @@ void hero_b_sprite_step_2(struct Actor *self)
     {
         HERO_STAND(luigi);
         HERO_START_PATH(luigi, 2);
-        self->state = hero_pair_place_b_then_a;
+        self->state = luigi_hammer_good_return;
     }
 }
 
-/*
- * Hero pair state: steps hero B's motion and, once it has finished, for hero B and then hero A (each only in
- * mode 2 or 4), sends the hero to its data's target position (8.8 fixed point, speed 0x400), sets the
- * standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it along its span,
- * clears its sprite mode and hands it to enter_finish_rebuild.
- */
-void hero_pair_place_b_then_a(struct Actor *self)
+void luigi_hammer_good_return(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -580,9 +481,7 @@ void hero_pair_place_b_then_a(struct Actor *self)
     }
 }
 
-/* Advances hero B's motion. Once it is active, a hero in mode 2 or 4 switches to the show animation (action
- * 5, art 0x2053) with its sprite in mode 1, then the body moves on to hero_b_sprite_step_2. */
-void hero_b_show_anim_5(struct Actor *self)
+void luigi_hammer_good_put_away(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -590,14 +489,11 @@ void hero_b_show_anim_5(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         HERO_PLAY_ONCE(luigi, 5, 0x2053);
-        self->state = hero_b_sprite_step_2;
+        self->state = luigi_hammer_good_end;
     }
 }
 
-/* Advances hero B's state stack. Once its motion has finished, if its mode is 2 or 4 (held or stopped) it
- * shows animation 0x2053 from action 0 and sets the sprite mode to 1, then moves on to
- * hero_b_begin_step_sprite. */
-void hero_b_show_anim_0(struct Actor *self)
+void luigi_hammer_raise(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -605,6 +501,6 @@ void hero_b_show_anim_0(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         HERO_PLAY_ONCE(luigi, 0, 0x2053);
-        self->state = hero_b_begin_step_sprite;
+        self->state = luigi_hammer_raised;
     }
 }

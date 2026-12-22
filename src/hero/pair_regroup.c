@@ -847,7 +847,7 @@ void pair_action_b_follow_partner(struct Actor *self)
     }
 }
 
-/* Hero B walks toward its partner, then pairs with it: the mirror of hero_a_walk_to_partner_then_pair. Each
+/* Hero B walks toward its partner, then pairs with it: the mirror of splash_bros_pair_dive. Each
  * frame it steps B and draws both heroes; a key press in the window (keys & 2) sets B's timer phase (1 =
  * reached the end, 2 = key pressed). Phase 2 makes B join its partner (a partner-linked flag, a hit and
  * effect 0x2E10) and moves on to hero_b_steps. Once B is grounded it lands its other hit (effect 0x6E3) and

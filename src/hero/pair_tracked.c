@@ -362,9 +362,6 @@ void hero_b_place_at_a_height(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    s32 x;
-    s32 y;
-    s32 z;
     s32 height;
 
     if (luigi->sprite->flags.bits.animDone)
@@ -379,11 +376,7 @@ void hero_b_place_at_a_height(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             /* A's position in pixels (24.8 fixed point, rounded towards 0) */
-            x = AIM_X(mario);
-            y = AIM_Y(mario);
-            z = mario->baseZ / 0x100;
-            z += mario->ofsZ;
-            place_targets(luigi, x, y, z - 12, -1);
+            place_targets(luigi, AIM_PX(mario) - 12, -1);
             if (mario == &mario->part->body)
                 height = mario->ofsZ;
             else

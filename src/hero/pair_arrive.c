@@ -87,12 +87,7 @@ void hero_b_begin_step_16(struct Actor *self)
 
     if (mario->state == 0)
     {
-        if (ACTOR_ACTIVE(luigi))
-        {
-            luigi->motionStart = DIV(PATH_END, 0x10);
-            luigi->progress = 0;
-            luigi->flags.bits.absTarget = 0;
-        }
+        HERO_START_PATH(luigi, 0x10);
         self->state = hero_b_advance_anim;
     }
 }

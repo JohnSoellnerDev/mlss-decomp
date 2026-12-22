@@ -5,36 +5,37 @@
 
 struct Actor;
 
-/* Hero A walking toward its partner, then pairing with it, with the active copy and place-on-partner
- * states. */
+/* Splash Bros., second part: both heroes drop on the target together, and the advanced form, in which Mario
+ * bounces off Luigi a second time. The start of Swing Bros. (gMarioBrosAttacks[1]) follows; the rest of it is
+ * in pair_regroup.c. */
 
-void hero_a_active_copy_pos_fx(struct Actor *body);
-void hero_a_active_place_partner_anims(struct Actor *body);
-void hero_a_walk_to_partner_then_pair(struct Actor *body);
-void hero_pair_place_action_both(struct Actor *obj);
-void hero_b_active_place_at_a_pose(struct Actor *body);
-void hero_b_active_start_step(struct Actor *body);
-void hero_a_snap_to_b_target(struct Actor *body);
-void hero_a_active_follow_b(struct Actor *body);
-void hero_pair_follow_step(struct Actor *body);
-void hero_a_link_to_partner_fx(struct Actor *body);
-void hero_a_active_set_targets(struct Actor *body);
-void hero_a_active_fx_mirror(struct Actor *body);
-void hero_pair_place_finish_sprite(struct Actor *body);
-void hero_a_on_partner(struct Actor *body);
-void hero_a_active_step_12(struct Actor *body);
-void hero_a_active_follow_b_aux(struct Actor *body);
-void hero_a_step_threshold_c16c(struct Actor *body);
-void hero_a_sprite_set_targets(struct Actor *body);
-void hero_a_step_stage_fx(struct Actor *body);
-void active_targets_hero_pair_place_finish_b(struct Actor *body);
-void hero_b_active_hand_over(struct Actor *obj);
-void hero_b_ready_chain(struct Actor *body);
-void hero_b_progress_end(struct Actor *obj);
-void hero_a_active_clear_anim(struct Actor *body);
-void hero_b_pose_anim(struct Actor *body);
-void noop_state_080acec0(struct Actor *body);
-u32 pair_start_pose(struct Actor *body);
-void hero_b_on_object(struct Actor *body);
+void splash_bros_pair_rise(struct Actor *body);
+void splash_bros_pair_dive_start(struct Actor *body);
+void splash_bros_pair_dive(struct Actor *body);
+void splash_bros_pair_return(struct Actor *obj);
+void splash_bros_luigi_leap(struct Actor *body);
+void splash_bros_luigi_catch(struct Actor *body);
+void splash_adv_turn_back(struct Actor *body);
+void splash_adv_drop_start(struct Actor *body);
+void splash_adv_land_on_luigi(struct Actor *body);
+void splash_adv_low_hit(struct Actor *body);
+void splash_adv_low_bounce(struct Actor *body);
+void splash_adv_low_land(struct Actor *body);
+void splash_adv_low_return(struct Actor *body);
+void splash_adv_launch(struct Actor *body);
+void splash_adv_rise(struct Actor *body);
+void splash_adv_dive_start(struct Actor *body);
+void splash_adv_dive(struct Actor *body);
+void splash_adv_bounce_off(struct Actor *body);
+void splash_adv_tumble(struct Actor *body);
+void splash_adv_return(struct Actor *body);
+void splash_bros_pair_hang(struct Actor *obj);
+void splash_bros_luigi_join(struct Actor *body);
+void splash_bros_luigi_stop(struct Actor *obj);
+void splash_bros_mario_arrive(struct Actor *body);
+void splash_bros_luigi_wind_up(struct Actor *body);
+void splash_bros_idle(struct Actor *body);
+u32 swing_bros_start(struct Actor *body);
+void swing_bros_line_up(struct Actor *body);
 
 #endif /* GUARD_HERO_BROS_WALK_PARTNER_H */

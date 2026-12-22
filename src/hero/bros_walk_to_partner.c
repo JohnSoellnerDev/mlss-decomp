@@ -1,5 +1,5 @@
-/* Hero A and B walking and jumping onto their partner's target, with the landing poses and the
- * body fall. */
+/* The solo jumps of Mario and Luigi (gMarioSoloAttacks[0], gLuigiSoloAttacks[0]). The states run on the hero
+ * whose turn it is; a press just before the landing makes the hit a good one. */
 
 #include "global.h"
 #include "struct/party.h"
@@ -28,21 +28,13 @@
 /* An orbiting body keeps its angle in targetX (8.8 fixed point, 256 = a full turn), its angular
    speed in targetY and its radius in targetZ. */
 
-/* Starts a bros move with hero_pose_and_fx. */
-u32 pair_heroes_with_partner(struct Actor *self)
+u32 mario_jump_start(struct Actor *self)
 {
-    START_HERO_ATTACK(self, hero_pose_and_fx);
+    START_HERO_ATTACK(self, mario_jump_step_forward);
     return 1;
 }
 
-/*
- * Cutscene step: sets the body's playback speed from its status (STATUS_HEAVY: 0x199
- * with sprite frame 25, STATUS_LIGHT: 0x66 with frame 6; 0x100 is normal), spawns effect 1
- * on hero A and walks hero A to 24 px right of its data target at speed 0x300, with
- * its walk action (SPRITE_MARIO_REST with no pose, else SPRITE_LUIGI_REST) and facing the way it walks.
- * Hero A is only touched while its mode is 2 or 4. Goes on to hero_step_and_set_pose.
- */
-void hero_pose_and_fx(struct Actor *self)
+void mario_jump_step_forward(struct Actor *self)
 {
     struct Actor *mario;
 
@@ -56,13 +48,10 @@ void hero_pose_and_fx(struct Actor *self)
         set_motion_start(mario, 0x300);
     }
     HERO_REST(mario);
-    self->state = hero_step_and_set_pose;
+    self->state = mario_jump_arrive;
 }
 
-/* Steps hero A's motion. When the motion has finished it, a hero whose mode is 2 or 4 (mode bits 1-2
-   equal 1 or 2) gets a half-speed rate (0x4000 / 2), its progress is reset and its active flag cleared.
-   The state then moves on to hero_advance_and_pose. */
-void hero_step_and_set_pose(struct Actor *self)
+void mario_jump_arrive(struct Actor *self)
 {
     struct Actor *mario;
 
@@ -71,15 +60,11 @@ void hero_step_and_set_pose(struct Actor *self)
     if (mario->flags.motion.done)
     {
         HERO_START_PATH(mario, 2);
-        self->state = hero_advance_and_pose;
+        self->state = mario_jump_wind_up;
     }
 }
 
-/* Advances hero A's state progress. Once hero A has its move flag set, it poses
- * hero A for the hand-off (image SPRITE_MARIO if its data has no pose, else SPRITE_LUIGI),
- * switches it to sprite mode 1 when it is in a mode-2 or mode-4 state, and sends
- * the calling body on to hero_a_move_to_partner_target. */
-void hero_advance_and_pose(struct Actor *self)
+void mario_jump_wind_up(struct Actor *self)
 {
     struct Actor *mario;
 
@@ -88,16 +73,11 @@ void hero_advance_and_pose(struct Actor *self)
     if (mario->flags.motion.done)
     {
         HERO_ACT_ONCE(mario, HERO_WIND_UP);
-        self->state = hero_a_move_to_partner_target;
+        self->state = mario_jump_leap;
     }
 }
 
-/*
- * Once hero A's animation has finished: plays sound 0x2B and sends hero A on an
- * arc onto its target (higher the higher the target stands), in its jump pose,
- * then hands over to hero_a_move_to_partner_step.
- */
-void hero_a_move_to_partner_target(struct Actor *self)
+void mario_jump_leap(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *target;
@@ -117,11 +97,13 @@ void hero_a_move_to_partner_target(struct Actor *self)
         }
         HERO_ACT_ONCE(mario, HERO_JUMP);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
-        self->state = hero_a_move_to_partner_step;
+        self->state = mario_jump_fly;
     }
 }
 
-void hero_a_move_to_partner_step(struct Actor *self)
+/* On the way to the target, waiting for the A button. A target in the air (more than 8 px up) sinks under
+ * Mario's weight. */
+void mario_jump_fly(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *target;
@@ -151,7 +133,7 @@ void hero_a_move_to_partner_step(struct Actor *self)
     if (tmode != 0 && step_in_window(mario, end, hi) && tmode > 1)
     {
         SET_TIMING_RESULT(mario, TIMING_PENDING);
-        enter_state(self, hero_a_link_when_ready);
+        enter_state(self, mario_jump_good_hit);
         return;
     }
     x = lo;
@@ -177,7 +159,7 @@ void hero_a_move_to_partner_step(struct Actor *self)
         {
             target->target = mario;
             if (ACTOR_ACTIVE(target))
-                target->state = enter_body_speed_z_step;
+                target->state = mario_jump_target_hit;
         }
     }
     if (!mario->flags.motion.done)
@@ -191,13 +173,10 @@ void hero_a_move_to_partner_step(struct Actor *self)
     if (result == 1)
         obj_slot_update(mario);
     else
-        self->state = hero_a_arm_full_step;
+        self->state = mario_jump_weak_pause;
 }
 
-/* Once hero A's sprite is visible and hero A is in mode 2 or 4 (the mode bits 1-2),
-   sets hero A's rate to full (0x4000), clears its progress and its active flag, then
-   moves body on to hero_a_advance_and_place. */
-void hero_a_arm_full_step(struct Actor *self)
+void mario_jump_weak_pause(struct Actor *self)
 {
     struct Actor *mario;
 
@@ -210,14 +189,11 @@ void hero_a_arm_full_step(struct Actor *self)
             mario->progress = 0;
             mario->flags.bits.absTarget = 0;
         }
-        self->state = hero_a_advance_and_place;
+        self->state = mario_jump_weak_bounce;
     }
 }
 
-/* State handler: advances hero A's progress; once it is done, hero A (if on the field) jumps to 0x2E px left
- * of its own target X/Y plus its offsets, at height 0, in an arc 0x10 above its target height (speed 0x633),
- * and hero_a_step_end_fx takes over. */
-void hero_a_advance_and_place(struct Actor *self)
+void mario_jump_weak_bounce(struct Actor *self)
 {
     struct Actor *mario;
 
@@ -233,17 +209,11 @@ void hero_a_advance_and_place(struct Actor *self)
             set_motion_offsets(mario, 0x633);
         }
         SET_TIMING_RESULT(mario, TIMING_PENDING);
-        self->state = hero_a_step_end_fx;
+        self->state = mario_jump_weak_land;
     }
 }
 
-/*
- * State handler: moves hero A along its jump arc. In the frame the arc passes its
- * apex, hero A switches to its falling pose (action 6); once it has landed it plays
- * sound 0x2E, takes its landing pose, spawns effect 0x33 where it stands and hands
- * over to hero_pair_place_finish_t3cc.
- */
-void hero_a_step_end_fx(struct Actor *self)
+void mario_jump_weak_land(struct Actor *self)
 {
     struct Actor *mario;
 
@@ -260,17 +230,11 @@ void hero_a_step_end_fx(struct Actor *self)
         play_sound(0x2E, -1); /* plays sound 0x2E */
         HERO_PLAY_ONCE(mario, 0, 0x2004);
         effect_spawn_at(0x33, POS_PX(mario), mario);
-        self->state = hero_pair_place_finish_t3cc;
+        self->state = mario_jump_weak_return;
     }
 }
 
-/*
- * State handler: once hero A's sprite animation has finished, send both heroes (A first,
- * then B) walking back to the home positions stored in their BodyData at speed 0x3CC.
- * Each hero on the field gets the walk action (SPRITE_LUIGI_REST if it has a pose, else SPRITE_MARIO_REST),
- * faces the way it walks, and then hands over to the finish-rebuild state.
- */
-void hero_pair_place_finish_t3cc(struct Actor *self)
+void mario_jump_weak_return(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -287,12 +251,7 @@ void hero_pair_place_finish_t3cc(struct Actor *self)
 /* Actor.dh when a body starts its fall: -0x1B3 in 8.8 fixed point, eased back toward 0 each frame */
 #define BODY_SPEED_Z_START 0xFE4D
 
-/* State step for hero A: a partner that is idle (no state) and higher than 0x800 is linked back to
- * this body and, while it is on the field, sent into enter_body_speed_z_step. Then it resets slot
- * 0x63, clears hero A's cc bits and puts its scale back to 0x100 (1.0), and resolves the hit
- * on the partner: while that returns 1 hero A's slot keeps updating,
- * otherwise this body goes on in hero_a_begin_step_rate6. hero_b_link_when_ready is hero B's. */
-void hero_a_link_when_ready(struct Actor *self)
+void mario_jump_good_hit(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *target;
@@ -306,7 +265,7 @@ void hero_a_link_when_ready(struct Actor *self)
         /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(target))
         {
-            target->state = enter_body_speed_z_step;
+            target->state = mario_jump_target_hit;
         }
     }
     play_sound(0x63, -1);
@@ -321,16 +280,11 @@ void hero_a_link_when_ready(struct Actor *self)
     }
     else
     {
-        self->state = hero_a_begin_step_rate6;
+        self->state = mario_jump_good_pause;
     }
 }
 
-/*
- * State step for hero A, once its animation has ended: if the hero is on the field (mode bits 1-2 are 2 or
- * 4), resets its step rate to 0x4000 / 6 and its progress to 0, and clears its active flag. Then goes on to
- * hero_a_place_at_data_target.
- */
-void hero_a_begin_step_rate6(struct Actor *self)
+void mario_jump_good_pause(struct Actor *self)
 {
     struct Actor *mario;
 
@@ -338,14 +292,12 @@ void hero_a_begin_step_rate6(struct Actor *self)
     if (mario->sprite->flags.bits.animDone)
     {
         HERO_START_PATH(mario, 6);
-        self->state = hero_a_place_at_data_target;
+        self->state = mario_jump_good_bounce;
     }
 }
 
-/* State step for hero A: advances its progress, and once that step is done sends it, while it is on the
- * field, on an arc (peak its new target height + 0x16, motion 0x833) to the target point its data holds; then
- * hero_pair_step_and_place. */
-void hero_a_place_at_data_target(struct Actor *self)
+/* Mario jumps all the way back to his place. */
+void mario_jump_good_bounce(struct Actor *self)
 {
     struct Actor *mario;
 
@@ -362,16 +314,12 @@ void hero_a_place_at_data_target(struct Actor *self)
             set_motion_offsets(mario, 0x833);
         }
         SET_TIMING_RESULT(mario, TIMING_PENDING);
-        self->state = hero_pair_step_and_place;
+        self->state = mario_jump_good_land;
     }
 }
 
-/*
- * State step for hero A, after its arc: steps its motion. When it has arrived (its progress reached the end
- * of the motion's ratio), hero B gets the pose and the target its data holds, and walks there. Once hero A's
- * step is done, a spark effect plays at its position and the state moves on to hero_a_end_anim_clear.
- */
-void hero_pair_step_and_place(struct Actor *self)
+/* Luigi goes home as soon as Mario starts to fall. */
+void mario_jump_good_land(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -388,13 +336,11 @@ void hero_pair_step_and_place(struct Actor *self)
     {
         HERO_ACT_ONCE(mario, HERO_LAND);
         effect_spawn_at(0x1E, mario->posX / 0x100, mario->posY / 0x100, mario->posZ / 0x100, mario);
-        self->state = hero_a_end_anim_clear;
+        self->state = mario_jump_good_end;
     }
 }
 
-/* Ends hero A's animation once its sprite reports the end: a hero in mode 2 or 4 is stopped and its sprite's
- * mirror and mode bits are cleared. Then this body's state and unk74 reset. */
-void hero_a_end_anim_clear(struct Actor *self)
+void mario_jump_good_end(struct Actor *self)
 {
     struct Actor *mario;
 
@@ -407,11 +353,8 @@ void hero_a_end_anim_clear(struct Actor *self)
     }
 }
 
-/* State set by enter_body_speed_z_step: the body is pushed down by speedZ (starts at -0x1B3, eased by
- * 0x26 a frame), and a partner resting at its target height is pushed down with it. Once speedZ is no
- * longer negative the body, while it is on the field, moves back (speed 0x100) to the target point its
- * data holds, then step_motion_then_end. */
-void body_speed_z_step(struct Actor *self)
+/* A target in the air sinks, ever slower, and an enemy it stands on with it; then it goes back to its place. */
+void mario_jump_target_sink(struct Actor *self)
 {
     struct Actor *target;
 
@@ -432,12 +375,10 @@ void body_speed_z_step(struct Actor *self)
         /* the data's target, from 8.8 fixed point to pixels */
         HERO_WALK_HOME(self, 0x100);
     }
-    self->state = step_motion_then_end;
+    self->state = mario_jump_target_return;
 }
 
-/* Steps the body's motion. Once the motion is done (done in flags), the body leaves its state (state 0) and
- * clears drawGroup. */
-void step_motion_then_end(struct Actor *self)
+void mario_jump_target_return(struct Actor *self)
 {
     step_motion(self);
     if (self->flags.motion.done)
@@ -447,25 +388,19 @@ void step_motion_then_end(struct Actor *self)
     }
 }
 
-/* Starts the fall: gives the body its starting speedZ and hands it to body_speed_z_step. */
-void enter_body_speed_z_step(struct Actor *self)
+void mario_jump_target_hit(struct Actor *self)
 {
     self->dh = BODY_SPEED_Z_START;
-    self->state = body_speed_z_step;
+    self->state = mario_jump_target_sink;
 }
 
-/* Starts a bros move with hero_b_place_with_effect. */
-u32 hero_pair_setup_pose(struct Actor *self)
+u32 luigi_jump_start(struct Actor *self)
 {
-    START_HERO_ATTACK(self, hero_b_place_with_effect);
+    START_HERO_ATTACK(self, luigi_jump_step_forward);
     return 1;
 }
 
-// Pair-pose state: sets the pose's speed and sprite frame (STATUS_HEAVY: fast, STATUS_LIGHT: slow),
-// spawns effect 1 at hero B, and when hero B is in mode 2 or 4 sends it to 0x23 px right of its
-// data target (speed 0x200) and starts its run animation, facing along its span. Next state:
-// hero_b_begin_step_rate2.
-void hero_b_place_with_effect(struct Actor *self)
+void luigi_jump_step_forward(struct Actor *self)
 {
     struct Actor *luigi;
     struct ActorPart *data;
@@ -480,12 +415,10 @@ void hero_b_place_with_effect(struct Actor *self)
         set_motion_start(luigi, 0x200);
     }
     HERO_REST(luigi);
-    self->state = hero_b_begin_step_rate2;
+    self->state = luigi_jump_arrive;
 }
 
-/* Steps hero B's motion. When its flag 0x20 is set, a hero in mode 2 or 4 gets a half-speed rate
- * (0x4000 / 2), its progress is reset and its active bit cleared; then the body moves on to hero_b_advance_anim4. */
-void hero_b_begin_step_rate2(struct Actor *self)
+void luigi_jump_arrive(struct Actor *self)
 {
     struct Actor *luigi;
 
@@ -494,13 +427,11 @@ void hero_b_begin_step_rate2(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         HERO_START_PATH(luigi, 2);
-        self->state = hero_b_advance_anim4;
+        self->state = luigi_jump_wind_up;
     }
 }
 
-/* Hero B's walk-in animation: once its motion ends, set the walk-in pose (pose -1 uses the plain action)
- * and hand over to hero_b_move_to_partner_target. */
-void hero_b_advance_anim4(struct Actor *self)
+void luigi_jump_wind_up(struct Actor *self)
 {
     struct Actor *luigi;
 
@@ -509,16 +440,11 @@ void hero_b_advance_anim4(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         HERO_ACT_ONCE(luigi, HERO_WIND_UP);
-        self->state = hero_b_move_to_partner_target;
+        self->state = luigi_jump_leap;
     }
 }
 
-/*
- * Once hero B's animation has finished: plays sound 0x2B and sends hero B on an
- * arc onto its target (higher the higher the target stands), in its jump pose,
- * then hands over to hero_b_move_to_partner_step.
- */
-void hero_b_move_to_partner_target(struct Actor *self)
+void luigi_jump_leap(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
@@ -536,17 +462,11 @@ void hero_b_move_to_partner_target(struct Actor *self)
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        self->state = hero_b_move_to_partner_step;
+        self->state = luigi_jump_fly;
     }
 }
 
-/*
- * Step of hero B walking to its partner: B's body moves along the step window (lo..hi around the
- * 0x4000 midpoint); the walk and the key press set the body's timer, the flags and the sprite
- * action, and when B reaches the midpoint the partner is told to come in. When B's flag 0x20 is set,
- * the contact action runs and the body moves to its next state.
- */
-void hero_b_move_to_partner_step(struct Actor *self)
+void luigi_jump_fly(struct Actor *self)
 {
     struct Actor *luigi;
     struct Actor *target;
@@ -573,7 +493,7 @@ void hero_b_move_to_partner_step(struct Actor *self)
     if (tmode != 0 && step_in_window(luigi, mid, hi) && tmode > 1)
     {
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        enter_state(self, hero_b_link_when_ready);
+        enter_state(self, luigi_jump_good_hit);
         return;
     }
     if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
@@ -590,7 +510,7 @@ void hero_b_move_to_partner_step(struct Actor *self)
         {
             target->target = self;
             if (ACTOR_ACTIVE(target))
-                target->state = enter_body_fall_with_speed;
+                target->state = luigi_jump_target_hit;
         }
     }
     if (!luigi->flags.motion.done)
@@ -604,13 +524,10 @@ void hero_b_move_to_partner_step(struct Actor *self)
     if (result == 1)
         obj_slot_update(luigi);
     else
-        self->state = hero_b_arm_full_step;
+        self->state = luigi_jump_weak_pause;
 }
 
-/* Once hero B's sprite flag 8 is set: if its mode is 2 or 4, resets the step rate to 0x4000 and progress
- * to 0 and clears the active bit; then moves the body on to hero_b_advance_and_place. Mirror of
- * hero_a_arm_full_step. */
-void hero_b_arm_full_step(struct Actor *self)
+void luigi_jump_weak_pause(struct Actor *self)
 {
     struct Actor *luigi;
 
@@ -623,14 +540,11 @@ void hero_b_arm_full_step(struct Actor *self)
             luigi->progress = 0;
             luigi->flags.bits.absTarget = 0;
         }
-        self->state = hero_b_advance_and_place;
+        self->state = luigi_jump_weak_bounce;
     }
 }
 
-/* State step for hero B: advances its progress, and once that step is done sends it, while it is on the
- * field, on an arc (peak its target height + 0x10, motion 0x600) to 0x38 pixels left of its target at ground
- * level (z 0); then hero_b_step_end_fx. */
-void hero_b_advance_and_place(struct Actor *self)
+void luigi_jump_weak_bounce(struct Actor *self)
 {
     struct Actor *luigi;
 
@@ -647,14 +561,11 @@ void hero_b_advance_and_place(struct Actor *self)
             set_motion_offsets(luigi, 0x600);
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        self->state = hero_b_step_end_fx;
+        self->state = luigi_jump_weak_land;
     }
 }
 
-// State step for hero B: moves along its motion. Once the progress passes the turn point of the move it
-// switches to action 6, and when the motion ends it clears slot 0x2E, switches to action 0, spawns effect
-// 0x33 at its position and the next state places both heroes.
-void hero_b_step_end_fx(struct Actor *self)
+void luigi_jump_weak_land(struct Actor *self)
 {
     struct Actor *luigi;
 
@@ -670,14 +581,11 @@ void hero_b_step_end_fx(struct Actor *self)
         play_sound(0x2E, -1);
         HERO_PLAY_ONCE(luigi, 0, 0x2005);
         effect_spawn_at(0x33, POS_PX(luigi), luigi);
-        self->state = hero_pair_place_both_finish_t399;
+        self->state = luigi_jump_weak_return;
     }
 }
 
-// Once hero B's sprite has flag 8 set, both heroes (each only in body mode 2 or 4) are put at
-// their data's target (8.8 fixed point), start moving at speed 0x399, take the standing action
-// (0x2002 unposed, 0x204F posed) facing along their span, and hand over to finish_rebuild_checked.
-void hero_pair_place_both_finish_t399(struct Actor *self)
+void luigi_jump_weak_return(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -696,12 +604,7 @@ void hero_pair_place_both_finish_t399(struct Actor *self)
     }
 }
 
-/* Hero B's hit on the target (body->partner): a target that is idle and more than 8 px up is
-   linked back to this body and, if it is active (mode 2 or 4), knocked down (enter_body_fall_with_speed).
-   Plays sound 0x63, resets hero B's cc bits and scale and resolves the hit,
-   counting it in hero B's count. Result 1 updates hero B's slot; anything else goes on to
-   hero_b_begin_step_rate6. hero_a_link_when_ready is hero A's version. */
-void hero_b_link_when_ready(struct Actor *self)
+void luigi_jump_good_hit(struct Actor *self)
 {
     struct Actor *luigi;
     struct Actor *target;
@@ -714,7 +617,7 @@ void hero_b_link_when_ready(struct Actor *self)
         target->target = self;
         if (ACTOR_ACTIVE(target))
         {
-            target->state = enter_body_fall_with_speed;
+            target->state = luigi_jump_target_hit;
         }
     }
     play_sound(0x63, -1);
@@ -729,13 +632,11 @@ void hero_b_link_when_ready(struct Actor *self)
     }
     else
     {
-        self->state = hero_b_begin_step_rate6;
+        self->state = luigi_jump_good_pause;
     }
 }
 
-/* Hero B's sprite has flag 8 set: if he is in mode 2 or 4, his step starts at rate 0x4000 / 6 from progress 0,
-   and his active bit is cleared. Either way the state moves on to hero_b_place_at_data_target. */
-void hero_b_begin_step_rate6(struct Actor *self)
+void luigi_jump_good_pause(struct Actor *self)
 {
     struct Actor *luigi;
 
@@ -743,14 +644,11 @@ void hero_b_begin_step_rate6(struct Actor *self)
     if (luigi->sprite->flags.bits.animDone)
     {
         HERO_START_PATH(luigi, 6);
-        self->state = hero_b_place_at_data_target;
+        self->state = luigi_jump_good_bounce;
     }
 }
 
-/* Once hero B's current step ends: if he is on the field (mode 1 or 2) he jumps back to his home point
- * (data's target, 24.8 fixed point), arcing 26 px above it, at speed 0x880. The timer's top 4 bits are
- * cleared and the state goes on with hero_pair_meet. */
-void hero_b_place_at_data_target(struct Actor *self)
+void luigi_jump_good_bounce(struct Actor *self)
 {
     struct Actor *luigi;
 
@@ -765,14 +663,11 @@ void hero_b_place_at_data_target(struct Actor *self)
             set_motion_offsets(luigi, 0x880);
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        self->state = hero_pair_meet;
+        self->state = luigi_jump_good_land;
     }
 }
 
-/* Steps hero B along its motion. When B reaches the meeting point, both heroes switch to their
-   meeting actions and hero A is placed on B's target tile (its finish state is set). Once B's flag
-   0x20 is set, an effect plays at B's tile and the body moves to hero_b_release. */
-void hero_pair_meet(struct Actor *self)
+void luigi_jump_good_land(struct Actor *self)
 {
     struct Actor *luigi;
     struct Actor *mario;
@@ -789,14 +684,11 @@ void hero_pair_meet(struct Actor *self)
     {
         HERO_ACT_ONCE(luigi, HERO_LAND);
         effect_spawn_at(0x1E, luigi->posX / 0x100, luigi->posY / 0x100, luigi->posZ / 0x100, luigi);
-        self->state = hero_b_release;
+        self->state = luigi_jump_good_end;
     }
 }
 
-/* Releases the link on hero B: if its animation has ended, and its mode is 2 or 4 (held or stopped), resets
- * the hero's animation to action 0 and clears its mirror and sprite mode. Then clears this body's state and
- * unk74. */
-void hero_b_release(struct Actor *self)
+void luigi_jump_good_end(struct Actor *self)
 {
     struct Actor *luigi;
 
@@ -809,11 +701,7 @@ void hero_b_release(struct Actor *self)
     }
 }
 
-/* State set by enter_body_fall_with_speed (twin of body_speed_z_step): the body is pushed down by
- * speedZ (starts at -0x1B3, eased by 0x26 a frame), and a partner resting at its target height is
- * pushed down with it. Once speedZ is no longer negative the body, while it is on the field, moves
- * back (speed 0x100) to the target point its data holds, then body_step_then_end. */
-void body_fall_with_speed(struct Actor *self)
+void luigi_jump_target_sink(struct Actor *self)
 {
     struct Actor *target;
 
@@ -834,12 +722,10 @@ void body_fall_with_speed(struct Actor *self)
         /* the data's target, from 8.8 fixed point to pixels */
         HERO_WALK_HOME(self, 0x100);
     }
-    self->state = body_step_then_end;
+    self->state = luigi_jump_target_return;
 }
 
-/* Steps the body's motion each frame. Once its motion has reached the target, clears the body's state and
- * unk74 so it stops. */
-void body_step_then_end(struct Actor *self)
+void luigi_jump_target_return(struct Actor *self)
 {
     step_motion(self);
     if (self->flags.motion.done)
@@ -849,10 +735,8 @@ void body_step_then_end(struct Actor *self)
     }
 }
 
-/* Starts the body falling: speedZ is set to -0x1B3 (0xFE4D as u16), then body_fall_with_speed eases it up
- * each frame. */
-void enter_body_fall_with_speed(struct Actor *self)
+void luigi_jump_target_hit(struct Actor *self)
 {
     self->dh = 0xFE4D;
-    self->state = body_fall_with_speed;
+    self->state = luigi_jump_target_sink;
 }

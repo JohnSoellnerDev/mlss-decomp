@@ -39,12 +39,7 @@ void hero_b_set_rate_if_idle(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (mario->state == 0)
     {
-        if (ACTOR_ACTIVE(luigi))
-        {
-            luigi->motionStart = DIV(PATH_END, 0x10);
-            luigi->progress = 0;
-            luigi->flags.bits.absTarget = 0;
-        }
+        HERO_START_PATH(luigi, 0x10);
         self->state = hero_b_active_anim_pair;
     }
 }
@@ -807,9 +802,7 @@ void hero_a_place_on_partner_offset(struct Actor *self)
     effect_spawn_at(0x2FE6, mario->posX / 0x100, mario->posY / 0x100, mario->posZ / 0x100 + 8, mario);
     if (ACTOR_ACTIVE(mario))
     {
-        place_targets(mario, (target->baseX / 0x100) + target->ofsX - 10,
-                      (target->baseY / 0x100) + target->ofsY + 3,
-                      (target->baseZ / 0x100) + target->ofsZ - 0x15, -1);
+        place_targets(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 0x15, -1);
         /* the target's own top: its offset when it is its data's main self, else its frame's */
         JUMP_ON_TOP(mario, target, 0x90, 0xc, 0x600);
     }
@@ -1067,9 +1060,7 @@ void hero_a_jitter_place_near_partner(struct Actor *self)
     effect_spawn_at(0x2FE6, mario->posX / 0x100, mario->posY / 0x100, mario->posZ / 0x100 + 8, mario);
     if (ACTOR_ACTIVE(mario))
     {
-        place_targets(mario, (target->baseX / 0x100) + target->ofsX - 10,
-                      (target->baseY / 0x100) + target->ofsY + 3,
-                      (target->baseZ / 0x100) + target->ofsZ - 0x15, -1);
+        place_targets(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 0x15, -1);
         set_motion_start(mario, 0x600);
     }
     HERO_PLAY_LOOP(mario, 4, 0x2034);

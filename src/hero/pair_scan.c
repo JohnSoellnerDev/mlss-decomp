@@ -36,12 +36,7 @@ void hero_b_step_rate_16_when_a_idle(struct Actor *self)
 
     if (mario->state == 0)
     {
-        if (ACTOR_ACTIVE(luigi))
-        {
-            luigi->motionStart = DIV(PATH_END, 0x10);
-            luigi->progress = 0;
-            luigi->flags.bits.absTarget = 0;
-        }
+        HERO_START_PATH(luigi, 0x10);
         self->state = hero_pair_b_active_slot_anim_next;
     }
 }
@@ -1486,14 +1481,14 @@ void hero_pair_pose_b_mode(struct Actor *self)
         place_targets(luigi, obj_last_x(tracked_obj()) + 0xC, obj_last_y(tracked_obj()) + 0x64, 0, -1);
         set_motion_start(luigi, 0x200);
     }
-    luigi->targetY = ((target->baseY / 0x100) << 16) | (u16)(luigi->baseY / 0x100);
+    luigi->targetY = (target->baseY / 0x100 << 16) | (u16)(luigi->baseY / 0x100);
     HERO_REST_AND_END(luigi);
     if (ACTOR_ACTIVE(mario))
     {
         place_targets(mario, obj_last_x(tracked_obj()) + 0x50, obj_last_y(tracked_obj()) + 0x64, 0, -1);
         set_motion_start(mario, 0x200);
     }
-    mario->targetY = ((target->baseY / 0x100) << 16) | (u16)(mario->baseY / 0x100);
+    mario->targetY = (target->baseY / 0x100 << 16) | (u16)(mario->baseY / 0x100);
     HERO_REST(mario);
     self->state = hero_a_anim_reset_mirror;
 }

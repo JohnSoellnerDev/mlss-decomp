@@ -499,8 +499,7 @@ void hero_a_jump_step_bc114(struct Actor *self)
     HERO_PLAY_LOOP(mario, 3, 0x2033);
     if (ACTOR_ACTIVE(mario))
     {
-        place_targets(mario, (mario->baseX / 0x100) + mario->ofsX, (mario->baseY / 0x100) + mario->ofsY, 0,
-                      -1);
+        place_targets(mario, AIM_X(mario), AIM_Y(mario), 0, -1);
         set_motion_speed_aux(mario, 0, 0x66);
     }
     self->state = hero_a_z_cross_link_fx;
