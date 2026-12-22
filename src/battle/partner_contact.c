@@ -1401,14 +1401,14 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             mult = 0x66;
             break;
         case 0x102:
-            mult =
-                (((u32)rand_below(3, mt19937_next()) * 0.1 + 0.9) *
-                     (1 - test_flag(gSaveData + 0x38C, NULL, 0x204)) +
-                 ((u32)rand_below(3, mt19937_next()) * 0.2 + 0.8) *
-                     (test_flag(gSaveData + 0x38C, NULL, 0x204) - test_flag(gSaveData + 0x38C, NULL, 0x205)) +
-                 ((u32)rand_below(3, mt19937_next()) * 0.25 + 0.8) *
-                     test_flag(gSaveData + 0x38C, NULL, 0x205)) *
-                256.0;
+            mult = (((u32)rand_below(3, mt19937_next()) * 0.1 + 0.9) *
+                        (1 - test_flag(gSaveData->roomFlags, NULL, 0x204)) +
+                    ((u32)rand_below(3, mt19937_next()) * 0.2 + 0.8) *
+                        (test_flag(gSaveData->roomFlags, NULL, 0x204) -
+                         test_flag(gSaveData->roomFlags, NULL, 0x205)) +
+                    ((u32)rand_below(3, mt19937_next()) * 0.25 + 0.8) *
+                        test_flag(gSaveData->roomFlags, NULL, 0x205)) *
+                   256.0;
             break;
         case 0x202:
             mult = 0x219;
@@ -1417,14 +1417,14 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             mult = 0x66;
             break;
         case 0x103:
-            mult =
-                (((u32)rand_below(3, mt19937_next()) * 0.15 + 1.0) *
-                     (1 - test_flag(gSaveData + 0x38C, NULL, 0x204)) +
-                 ((u32)rand_below(3, mt19937_next()) * 0.23 + 0.9) *
-                     (test_flag(gSaveData + 0x38C, NULL, 0x204) - test_flag(gSaveData + 0x38C, NULL, 0x205)) +
-                 ((u32)rand_below(3, mt19937_next()) * 0.3 + 0.8) *
-                     test_flag(gSaveData + 0x38C, NULL, 0x205)) *
-                256.0;
+            mult = (((u32)rand_below(3, mt19937_next()) * 0.15 + 1.0) *
+                        (1 - test_flag(gSaveData->roomFlags, NULL, 0x204)) +
+                    ((u32)rand_below(3, mt19937_next()) * 0.23 + 0.9) *
+                        (test_flag(gSaveData->roomFlags, NULL, 0x204) -
+                         test_flag(gSaveData->roomFlags, NULL, 0x205)) +
+                    ((u32)rand_below(3, mt19937_next()) * 0.3 + 0.8) *
+                        test_flag(gSaveData->roomFlags, NULL, 0x205)) *
+                   256.0;
             break;
         case 0x203:
             mult = 0x280;

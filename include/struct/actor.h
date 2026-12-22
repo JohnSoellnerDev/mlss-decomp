@@ -136,7 +136,7 @@ struct Actor
     const u8 *anim;
     u16 unk70;
     u16 unk72;
-    u8 drawGroup;
+    s8 drawGroup;
     u8 drawDepth; /* within the group */
     union ActorModeByte mode;
     union ActorFlags77Byte flags77;

@@ -2,7 +2,7 @@
  * enemy home. */
 
 #include "global.h"
-#include "struct/owner.h"
+#include "struct/script.h"
 #include "struct/bits3.h"
 #include "struct/behavior.h"
 #include "struct/sprite.h"

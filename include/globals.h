@@ -1,6 +1,7 @@
 #ifndef GUARD_GLOBALS_H
 #define GUARD_GLOBALS_H
 
+#include "struct/game_vars.h"
 #include "global.h"
 #include "structs.h"
 #include "struct/area_entry.h"
@@ -95,12 +96,11 @@ extern u16 *gBg3GradientColors;
 extern u16 *gBg3GradientLines;
 extern struct SplinePath *gBuildAnimRecord;
 extern u8 *gTileShiftCodeRam;
-extern u8 *gTextBoxState;
+extern struct TextCursor *gTextBoxState;
 extern void *gTextInsertState;
-extern u8 *gSaveData;
-extern u8 *gEffectSlotTable;
-extern u8 *gEffectTextHolder;
-extern u8 *gEffectState;
+extern struct SlotTable *gEffectSlotTable;
+extern struct TextHolder *gEffectTextHolder;
+extern struct FieldScriptState *gEffectState;
 extern struct World *gWorld;
 extern u8 *gWorkBuf;
 extern u16 *gWinLineTablePtr;
@@ -162,11 +162,6 @@ extern const u8 gRomPaletteStatus[];
 extern u8 gClaimKindTable[];
 extern const u16 gTextModeTable[];
 extern const u8 gHeightTable[];
-extern u32 gTextExtraFlagPtrs[];
-extern u32 gTextCountPtrs[];
-extern u32 gTextKindPtrs[];
-extern u32 gTextModePtrs[];
-extern u32 gTextHalfPtrs[];
 extern const u16 gTextWidthTable[]; /* text box height in tiles, by box size */
 extern const struct LevelExp gLevelExpTable[2][99];
 extern const struct ItemEntry gItemTable[];

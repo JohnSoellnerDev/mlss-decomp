@@ -1821,7 +1821,7 @@ u32 hero_select_index(void)
             break;
         }
     }
-    if (!test_flag(gSaveData + 0x38C, NULL, 0x22F))
+    if (!test_flag(gSaveData->roomFlags, NULL, 0x22F))
         return 0;
     if (gWorld->active->id == -1)
     {
@@ -3086,7 +3086,7 @@ struct PickMask
    function. Does nothing when the map object already has its flag set. */
 void task_init_map(struct TaskNode *task)
 {
-    struct Owner **slot;
+    struct BattleScript **slot;
     void *stateMem;
     u8 *pickTable;
     u8 *pickEntry;
@@ -3106,11 +3106,11 @@ void task_init_map(struct TaskNode *task)
     }
     if (gWorld->cur != NULL)
     {
-        free_task_state((struct ObjTask *)gWorld->cur, 3);
+        free_task_state((struct BattleScript *)gWorld->cur, 3);
     }
     slot = &gWorld->cur;
     stateMem = heap_alloc2(0x34, 0, gMapTableTag, 0);
-    *slot = (struct Owner *)owner_init_state(stateMem, 7, (u8 *)gMapTableTag);
+    *slot = (struct BattleScript *)owner_init_state(stateMem, 7, (u8 *)gMapTableTag);
     set_flag_2_2((struct Task *)gWorld->cur);
     pickTable = (u8 *)gTaskPickTable + (gWorld->unk2B6 << 5);
     gWorld->unk1C = pickTable;
@@ -3497,14 +3497,12 @@ void task_free_blocks(struct TaskNode *task)
 
         release_block(((struct SubState *)(*world)->scene)->inner48->block8);
         set_flags_2_3((struct Task *)(*world)->cur);
-        *(u32 *)((*world)->slot4 + 0x280) =
-            create_text_entry((u8 *)(*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
-        *(u32 *)((*world)->slot4 + 0x284) =
-            create_text_entry((u8 *)(*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
-        setup_bg_entry((struct OwnerObj *)(*world)->cur, 0, 2, 0xF,
+        *(u32 *)((*world)->slot4 + 0x280) = create_text_entry((*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
+        *(u32 *)((*world)->slot4 + 0x284) = create_text_entry((*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
+        setup_bg_entry((struct BattleScript *)(*world)->cur, 0, 2, 0xF,
                        (void *)(*(u32 *)((*world)->slot4 + 0x288)), busy, 0x7000, 0xF);
         (*world)->flags2BF.bits.bit5 = 0;
-        reset_root_params((struct OwnerObj *)(*world)->cur,
+        reset_root_params((struct BattleScript *)(*world)->cur,
                           *(u32 *)(task_pick_table() + paramOffset + ((*world)->unk2B6 << 5)));
         task->fn = (void *)state_clear_mode_bit;
     }

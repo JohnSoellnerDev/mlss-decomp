@@ -8,7 +8,6 @@
 #include "struct/lo3_bits.h"
 #include "struct/bit6_bits.h"
 #include "struct/bit0.h"
-#include "struct/slot_state.h"
 #include "struct/vt_entry.h"
 #include "struct/obj_vtable.h"
 #include "struct/vt_slot.h"
@@ -275,7 +274,7 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
     }
     obj->u.enemy.unk33C_0 = 1;
     obj->u.enemy.linkMode = 0;
-    if (test_flag(gSaveData + 0x38C, NULL, obj->defWord1.bits.flagId + 0x960) == 1)
+    if (test_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960) == 1)
     {
         obj->active = 0;
         obj->visible = 0;
@@ -422,7 +421,7 @@ void obj_refresh_child_sprite(struct FieldObj *obj)
         linked = obj->u.enemy.body;
         OBJ_CALL(linked, setMotionMode, 2);
     }
-    set_flag(gSaveData + 0x38C, NULL, obj->defWord1.bits.flagId + 0x960, 1);
+    set_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960, 1);
 }
 
 /* Suspends the object: deactivates it (0x20C bit 0) and puts it in link mode 2, which
@@ -687,7 +686,7 @@ void forward_child_10(struct FieldObj *obj, const u16 *ids, const u16 *extras, v
    at vtable->thisOffset. */
 void obj_update_child(struct FieldObj *obj)
 {
-    set_flag(gSaveData + 0x38C, NULL, obj->defWord1.bits.flagId + 0x960, 0);
+    set_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960, 0);
     if (obj->u.enemy.unk33E_4)
     {
         obj->u.enemy.body->active = 1;

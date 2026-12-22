@@ -2,6 +2,7 @@
  * step of both members. */
 
 #include "global.h"
+#include "struct/script.h"
 #include "struct/room.h"
 #include "struct/bits2_a9.h"
 #include "struct/bits20_a.h"
@@ -180,11 +181,11 @@ void call_faf8_pair(struct Room *pair, u32 phase)
 u32 test_flag_stage(void *obj)
 {
     u32 stage;
-    if (test_flag(gSaveData + 0x38C, NULL, 0x205) == 0)
+    if (test_flag(gSaveData->roomFlags, NULL, 0x205) == 0)
     {
-        if (test_flag(gSaveData + 0x38C, NULL, 0x204) == 0)
+        if (test_flag(gSaveData->roomFlags, NULL, 0x204) == 0)
         {
-            stage = test_flag(gSaveData + 0x38C, NULL, 0x203) != 0;
+            stage = test_flag(gSaveData->roomFlags, NULL, 0x203) != 0;
         }
         else
         {
@@ -406,7 +407,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     set_slot_fields(0, 0, 0x10);
     if (active != 0)
     {
-        set_flag_2_2(*obj->effect31C);
+        set_flag_2_2(&obj->effect31C->base->task);
         flags = obj->flags2A9;
         if ((flags & 0x1C) != 0)
         {

@@ -146,7 +146,7 @@ void scene_setup(s32 scene)
 /* Stores value at byte index of the 0x53C area in the save block (gSaveData). */
 void store_byte_base_53c(s32 index, u8 value)
 {
-    u8 *area = gSaveData + 0x53C;
+    u8 *area = gSaveData->roomVars8;
 
     area[index] = value;
 }

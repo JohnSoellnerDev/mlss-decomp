@@ -114,8 +114,8 @@ struct Room
     s8 slot;
     u8 state12C;
     u8 flags12D;
-    u16 half12E;
-    u16 half130;
+    s16 shakeX; /* added to the camera's position */
+    s16 shakeY;
     u8 filler132[0x134 - 0x132];
     struct HitEntry hits[16];
     u8 hitCount;
@@ -229,8 +229,21 @@ struct Room
     struct Task *task310;
     void *menu314;
     void *sub318;
-    void **effect31C;
+    struct FieldScript *effect31C;
     void *taskSlot;
 };
+
+/* Room.linkFA and flagsFB hold more: bits 5-9 are the entry index of the object the camera follows. */
+struct RoomCameraBits
+{
+    u16 unk0 : 5;
+    u16 target : 5;
+    u16 unkA : 6;
+} __attribute__((packed, aligned(2)));
+
+#define ROOM_CAMERA_TARGET(room) (((struct RoomCameraBits *)&(room)->linkFA)->target)
+
+/* Which of the two bros (entries 0 and 1) leads */
+#define ROOM_LEAD_HERO(room) (((u32)(room)->flags208 << 29) >> 31)
 
 #endif // GUARD_STRUCT_ROOM_H

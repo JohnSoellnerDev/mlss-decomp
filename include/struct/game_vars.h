@@ -1,0 +1,26 @@
+#ifndef GUARD_STRUCT_GAME_VARS_H
+#define GUARD_STRUCT_GAME_VARS_H
+
+#include "global.h"
+
+/* The game's flags and variables (gSaveData), as the scripts number them. All but the first words, the
+ * room flags and the command tables is saved. */
+struct GameVars
+{
+    u32 words[8];             /* script variables 53-60 */
+    u32 flags[0x1B60 / 32];   /* flags 0-0x1B5F */
+    u32 roomFlags[2];         /* flags 0x1B60-0x1B8F, cleared with each room */
+    u16 vars16[0x40];         /* game variables 0x1CD8-0x1D17 */
+    u8 vars8[0x128];          /* 0x1B90-0x1CB7 */
+    u8 roomVars8[0x20];       /* 0x1CB8-0x1CD7 */
+    /* the running kind of script's command tables, by opcode */
+    u8 *cmdHasExtraArg; /* nonzero: a 13-bit argument comes first */
+    u8 *cmdArgCount;
+    u8 *cmdArgWidth;    /* bits per argument, 0x80: a 4-byte literal */
+    u8 *cmdArgSigned;
+    u16 *cmdFirstArg;   /* where the command's entries start in cmdArgWidth and cmdArgSigned */
+};
+
+extern struct GameVars *gSaveData;
+
+#endif // GUARD_STRUCT_GAME_VARS_H

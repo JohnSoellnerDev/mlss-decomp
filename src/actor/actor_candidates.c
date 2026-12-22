@@ -10,7 +10,7 @@
 #include "struct/task_node.h"
 #include "struct/world.h"
 #include "struct/actor_flags77_byte.h"
-#include "struct/slot_table.h"
+#include "struct/slot_entry.h"
 #include "struct/flags78_bits.h"
 #include "structs.h"
 #include "system/ram_routines.h"

@@ -925,30 +925,25 @@ u32 obj_tween_step(struct TweenObj *obj)
     return 0;
 }
 
-/* Returns the save-block word that holds save flag `flagId` (0x000-0x1B5F): the flag words sit at
- * gSaveData + 0x20, 32 flags each. */
+/* Returns the word that holds game flag `flagId` (0-0x1B5F). */
 u32 *flag_word_ptr(u16 flagId)
 {
-    return (u32 *)(gSaveData + 0x20 + ((flagId >> 5) << 2));
+    return &gSaveData->flags[flagId >> 5];
 }
 
-/* Reads save flag `flagId` (0x000-0x1B5F) from the save block (gSaveData, flag words at +0x20).
- * Returns 0 or 1. */
+/* Reads game flag `flagId` (0-0x1B5F). Returns 0 or 1. */
 u8 get_flag_bit(u32 flagId)
 {
-    u32 packed = flagId << 16;
-    u32 bit = (packed & 0x1F0000) >> 16;
-    u8 *saveBlock = gSaveData;
-    u32 index = (packed >> 21) << 2;
-    saveBlock += 0x20;
-    return (*((u32 *)(saveBlock + index)) >> bit) & 1;
+    u16 flag = flagId;
+    u32 bit = flag & 0x1F;
+
+    return (gSaveData->flags[flag >> 5] >> bit) & 1;
 }
 
-/* Sets save-block flag `flag` (bit flag & 0x1F of the word at save + 0x20 + (flag >> 5) * 4) to value & 1.
- * The same bits set_flag writes for flags below 0x1B60. */
+/* Sets game flag `flag` (0-0x1B5F) to value & 1, like set_flag. */
 void tween_groups_set_flag_bit(u16 flag, u8 value)
 {
-    u32 *word = (u32 *)(gSaveData + 0x20 + ((flag >> 5) << 2));
+    u32 *word = &gSaveData->flags[flag >> 5];
     u32 bit = flag & 0x1F;
 
     *word = (*word & ~(1 << bit)) | ((value & 1) << bit);

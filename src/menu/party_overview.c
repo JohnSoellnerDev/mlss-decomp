@@ -67,7 +67,7 @@ u16 *draw_party_overview(u8 *screen, u16 *oam)
     row = 0;
     for (item = 0; item < screen[0x18A]; item++, row++)
     {
-        if (item == 0 && test_flag(gSaveData + 0x38C, NULL, 0x225) == 0)
+        if (item == 0 && test_flag(gSaveData->roomFlags, NULL, 0x225) == 0)
             row++;
         if (screen[0x189] != screen[0x18A] - (nextItem = item + 1))
             oam = draw_sprite(oam, 8, (s16)(screen[0x18A] * 16 + 0x20 - item * 24), 0, 0, 2,

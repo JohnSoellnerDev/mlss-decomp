@@ -3849,7 +3849,7 @@ void state_menu_open_active(struct ResultOwner *owner)
 
         owner->state = state_wait_menu_ready;
         set_cur_flags_both(0x100);
-        reset_entry_part((struct OwnerObj *)gWorld->cur, gWorld->active->slot, gWorld->active->unkE8);
+        reset_entry_part(gWorld->cur, gWorld->active->slot, gWorld->active->unkE8);
         flags = gWorld->flags2BF.byte;
         gWorld->flags2BF.byte = flags | 4;
     }

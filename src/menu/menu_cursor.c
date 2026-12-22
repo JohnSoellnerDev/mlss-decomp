@@ -158,7 +158,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         obj->redraw152 = 1;
         obj->sprite30->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
         obj->sprite34->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
-        if (!test_flag(gSaveData + 0x38C, NULL, 0x225) && obj->cursor189 == obj->count18A)
+        if (!test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->cursor189 == obj->count18A)
             obj_load_record(obj->sprite34, obj->cursor189 + 2, 0, NULL, 0);
         else
             obj_load_record(obj->sprite34, obj->cursor189 + 1, 0, NULL, 0);
@@ -173,7 +173,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         obj->redraw152 = 1;
         obj->sprite30->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
         obj->sprite34->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
-        if (!test_flag(gSaveData + 0x38C, NULL, 0x225) && obj->cursor189 == obj->count18A)
+        if (!test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->cursor189 == obj->count18A)
             obj_load_record(obj->sprite34, obj->cursor189 + 2, 0, NULL, 0);
         else
             obj_load_record(obj->sprite34, obj->cursor189 + 1, 0, NULL, 0);
@@ -309,7 +309,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             obj->slideStep14B = (obj->sprite34->y + 16) / 16;
             obj->slideMin14C = 0xF0;
         }
-        else if (obj->cursor189 == obj->count18A - 1 && test_flag(gSaveData + 0x38C, NULL, 0x225))
+        else if (obj->cursor189 == obj->count18A - 1 && test_flag(gSaveData->roomFlags, NULL, 0x225))
         {
             display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
@@ -340,7 +340,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             obj->slide88->layers[1].y = 0xA0;
             obj->slide88->layers[1].dy = 0xEC;
             obj->slide88->layers[1].unkD = 0;
-            if (test_flag(gSaveData + 0x38C, NULL, 0x226))
+            if (test_flag(gSaveData->roomFlags, NULL, 0x226))
             {
                 obj->slide88->layers[2].tile = 0xE000;
                 obj->slide88->layers[2].on = 1;
@@ -388,7 +388,7 @@ extern const struct IconPair gIconPtrs;
 struct Sprite;
 
 /* Reads one of the game flags of the save block */
-#define menu_flag(id) test_flag(gSaveData + 0x38C, 0, id)
+#define menu_flag(id) test_flag(gSaveData->roomFlags, 0, id)
 
 /* Puts the cursor on the current category; the flags 0x220 and 0x222 decide which categories exist. */
 #define place_category(obj)                                                                  \
@@ -1278,7 +1278,7 @@ s32 obj_sprite_refresh(struct WindowObj *obj)
         display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
         obj->sub156 = 1;
         obj->state14F = 0xC;
-        if (test_flag(gSaveData + 0x38C, NULL, 0x226))
+        if (test_flag(gSaveData->roomFlags, NULL, 0x226))
             obj->blend17E = 0x3F40;
         else
             obj->blend17E = 0x3E40;
@@ -1299,7 +1299,7 @@ s32 obj_sprite_refresh(struct WindowObj *obj)
         (*slide)->layers[1].y = 0;
         (*slide)->layers[1].dy = 0;
         (*slide)->layers[1].unkD = 1;
-        if (test_flag(gSaveData + 0x38C, NULL, 0x226))
+        if (test_flag(gSaveData->roomFlags, NULL, 0x226))
         {
             (*slide)->layers[2].tile = 0;
             (*slide)->layers[2].on = 1;
@@ -1449,7 +1449,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     obj->badge->gfx.bits.unpackNow = 0;
     obj->badge->flags.bits.mode = 2;
 
-    if (test_flag(gSaveData + 0x38C, NULL, 0x225) && obj->mode151 == 0xFF && obj->form1BE != 0xFF)
+    if (test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->mode151 == 0xFF && obj->form1BE != 0xFF)
     {
         find_or_alloc_obj_slots(7, 0x80B2, 0, 0, 0, obj->slots, -1);
         for (i = 0; i < 2; i++)

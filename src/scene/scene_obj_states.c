@@ -10,7 +10,7 @@
 #include "struct/angle_step.h"
 #include "struct/world.h"
 #include "struct/figure.h"
-#include "struct/owner.h"
+#include "struct/script.h"
 #include "struct/sprite.h"
 #include "struct/sprite_flags11.h"
 #include "gfx/sprite_objects.h"

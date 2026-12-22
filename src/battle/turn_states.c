@@ -963,25 +963,25 @@ void state_select_targets(struct FigObj *obj)
     gWorld->figMode2C0.bits.bit3 = 0;
     i = 0;
     gWorld->table31C[i++] = 0;
-    if (gWorld->fig[0] != NULL && gWorld->fig[1] != NULL && test_flag(gSaveData + 0x38C, NULL, 0x232))
+    if (gWorld->fig[0] != NULL && gWorld->fig[1] != NULL && test_flag(gSaveData->roomFlags, NULL, 0x232))
         gWorld->table31C[i++] = 1;
-    if (test_flag(gSaveData + 0x38C, NULL, 0x234))
+    if (test_flag(gSaveData->roomFlags, NULL, 0x234))
         gWorld->table31C[i++] = 3;
-    if (test_flag(gSaveData + 0x38C, NULL, 0x233))
+    if (test_flag(gSaveData->roomFlags, NULL, 0x233))
         gWorld->table31C[i++] = 2;
     gWorld->cursorB33E = i;
     i = 0;
     gWorld->table320[i++] = 0;
-    if (test_flag(gSaveData + 0x38C, NULL, 0x203))
+    if (test_flag(gSaveData->roomFlags, NULL, 0x203))
         gWorld->table320[i++] = 1;
     if (side == 0)
     {
-        if (test_flag(gSaveData + 0x38C, NULL, 0x208))
+        if (test_flag(gSaveData->roomFlags, NULL, 0x208))
             gWorld->table320[i++] = 2;
     }
     else
     {
-        if (test_flag(gSaveData + 0x38C, NULL, 0x209))
+        if (test_flag(gSaveData->roomFlags, NULL, 0x209))
             gWorld->table320[i++] = 2;
     }
     gWorld->hero33F = i;

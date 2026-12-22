@@ -1,6 +1,7 @@
 /* Scene object setup, teardown and the state machine that builds the scene over several frames. */
 
 #include "global.h"
+#include "struct/script.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
 #include "struct/save_ctl.h"
@@ -202,7 +203,6 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     void *task;
     void *effect;
     struct Sys *sys;
-    u8 *base;
     u8 *byte;
     u16 *half;
     u32 val;
@@ -361,9 +361,8 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
 
     sys = &gSys;
     sys->unk88A_5 = 1;
-    base = gEffectState;
-    *(u32 *)(base + 0x528) = 0;
-    *(u32 *)(base + 0x530) = 0;
+    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = 0;
+    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = 0;
     return obj;
 }
 
@@ -506,7 +505,6 @@ void scene_obj_state_dispatch(struct Room *obj)
             u8 *base = gSaveImageBuf + (gSaveSlotCtl.bits.slot * 0x6F8 + 0x10);
             struct SaveField *field = (struct SaveField *)(base + 4);
             struct SaveBro *bro;
-            u8 *eff;
 
             SCENE_MEMBER(obj, 0xF8, SceneBits).b6 = field->bitF8;
             SCENE_MEMBER(obj, 0x208, SceneBits).b0 = field->bit208_0;
@@ -520,17 +518,13 @@ void scene_obj_state_dispatch(struct Room *obj)
             SCENE_MEMBER(obj, 0x208, SceneBits).b6 = field->bit208_6;
             SCENE_MEMBER(obj, 0x208, SceneBits).b7 = field->bit208_7;
             set_link_slot_mask(field->keys);
-            eff = gEffectState;
-            *(u32 *)(eff + 0x528) = SCENE_MEMBER(obj, 0x208, SceneBits).b2;
-            *(u32 *)(eff + 0x530) = SCENE_MEMBER(obj, 0xFA, SceneHalfFA).mid5;
+            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = SCENE_MEMBER(obj, 0x208, SceneBits).b2;
+            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = ROOM_CAMERA_TARGET(obj);
             bro = &field->bros[SCENE_MEMBER(obj, 0x208, SceneBits).b2];
             obj->room = bro->room;
         }
-        {
-            u8 *eff = gEffectState;
-
-            *(u32 *)(eff + 0x530) = *(u32 *)(eff + 0x528);
-        }
+        gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] =
+            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)];
         obj->area = &gAreaEntryTable[obj->room];
         {
             u32 areaFlags = obj->area->flags2;
@@ -720,8 +714,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->task.state = 11;
         break;
     case 11:
-        update_setup_bg_layer((u32)obj->effect31C, 0xA800, 0xB000);
-        init_effect_pool((u32)obj->effect31C, 0x7000, 0xF);
+        update_setup_bg_layer(obj->effect31C, 0xA800, 0xB000);
+        init_effect_pool(obj->effect31C, 0x7000, 0xF);
         obj->task.state = 12;
         break;
     case 12:
@@ -1042,7 +1036,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
         else
         {
-            set_flags_2_3(*obj->effect31C);
+            set_flags_2_3(&obj->effect31C->base->task);
             set_flags_2_3(*(void **)obj->taskSlot);
             obj->task.state = 15;
         }
@@ -1059,7 +1053,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         break;
     case 14:
         set_object_mode(obj, 1, 8, 0, 0xFFFF, 0xFFFF);
-        set_flags_2_3(*obj->effect31C);
+        set_flags_2_3(&obj->effect31C->base->task);
         set_flags_2_3(*(void **)obj->taskSlot);
         if (SCENE_MEMBER(obj, 0x2A9, SceneBits).b7)
         {

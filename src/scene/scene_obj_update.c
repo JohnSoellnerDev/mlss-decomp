@@ -1,6 +1,7 @@
 /* Per-frame update of the scene object, and the save and restore of its state. */
 
 #include "global.h"
+#include "struct/script.h"
 #include "struct/room.h"
 #include "struct/vt_slot.h"
 #include "structs.h"
@@ -280,10 +281,10 @@ void scene_obj_update(struct Room *obj)
             MEMBER(obj, 0xFA, SceneBitsFA).field ^= 1;
         MEMBER(obj, 0x208, SceneBitsW).b2 ^= 1;
         {
-            u8 *es = gEffectState;
+            struct FieldScriptState *state = gEffectState;
 
-            *(u32 *)(es + 0x528) = MEMBER(obj, 0x208, SceneBitsW).b2;
-            *(u32 *)(es + 0x530) = MEMBER(obj, 0xFA, SceneBitsFA).field;
+            state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = MEMBER(obj, 0x208, SceneBitsW).b2;
+            state->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = MEMBER(obj, 0xFA, SceneBitsFA).field;
         }
         obj->subA = obj->entries[MEMBER(obj, 0x208, SceneBitsW).b2];
         obj->subB = obj->entries[MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
@@ -387,7 +388,7 @@ void scene_obj_update(struct Room *obj)
             advance_anim_frame(obj, obj->subB, 0, 0);
             one[0] = 1;
             MEMBER(obj, 0x208, SceneBitsW).b2 ^= 1;
-            *(u32 *)(gEffectState + 0x528) = MEMBER(obj, 0x208, SceneBitsW).b2;
+            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = MEMBER(obj, 0x208, SceneBitsW).b2;
             obj->subB = obj->entries[MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
             {
                 u16 id = obj->unk2DA;
@@ -469,7 +470,7 @@ void scene_obj_update(struct Room *obj)
             else
                 reset_slot_50(obj);
         }
-        if (obj_test_mode(obj, 5) && test_flag(gSaveData + 0x38C, NULL, 0x224))
+        if (obj_test_mode(obj, 5) && test_flag(gSaveData->roomFlags, NULL, 0x224))
         {
             if (!(obj->flags20B & 0x80))
             {
@@ -560,8 +561,8 @@ void scene_obj_update(struct Room *obj)
         if (obj->phase12A != 7 && obj->phase12A != 8 && MEMBER(obj, 0xF8, SceneBitsF8).b6 &&
             !MEMBER(obj, 0xF8, SceneBitsF8).b8 && !MEMBER(obj, 0xF8, SceneBitsF8).b9)
             camera_update(obj, MEMBER(obj, 0xFA, SceneBitsFA).field);
-        obj->camX = obj->scrollX + obj->half12E;
-        obj->camY = obj->scrollY + obj->half130;
+        obj->camX = obj->scrollX + obj->shakeX;
+        obj->camY = obj->scrollY + obj->shakeY;
         if (obj->camX < 0)
             obj->camX = 0;
         else if (obj->camX > obj->mapWidth - 0xF0)

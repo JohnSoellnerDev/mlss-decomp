@@ -3,8 +3,7 @@
 
 #include "global.h"
 
-struct BoxEnt;
-struct ObjWithState;
+struct TextCursor;
 struct TextSlot;
 struct TextHolder;
 
@@ -20,12 +19,12 @@ void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top,
 void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, u8 height, u16 a6, u16 flags,
                    u8 sound, u8 *text);
 u16 text_layer_step(struct TextHolder *holder);
-void clear_active_slot_rects(struct ObjWithState *obj);
-void clear_slot_rect(struct ObjWithState *obj, u16 slot);
-void copy_map_rects(struct ObjWithState *obj, u8 mask);
-void set_box_and_flags(struct ObjWithState *obj, u8 mode, s16 x, s16 y, s16 speed);
-void update_box_and_scroll(struct ObjWithState *obj);
-void emit_box_oam(struct ObjWithState *obj, struct BoxEnt *box);
-void emit_oam_entry(struct ObjWithState *obj, struct TextSlot *ent, u16 index);
+void clear_active_slot_rects(struct TextHolder *holder);
+void clear_slot_rect(struct TextHolder *holder, u16 slot);
+void copy_map_rects(struct TextHolder *holder, u8 mask);
+void set_box_and_flags(struct TextHolder *holder, u8 mode, s16 x, s16 y, s16 speed);
+void update_box_and_scroll(struct TextHolder *holder);
+void emit_box_oam(struct TextHolder *holder, struct TextCursor *box);
+void emit_oam_entry(struct TextHolder *holder, struct TextSlot *ent, u16 index);
 
 #endif /* GUARD_TEXT_TEXT_BOX_H */

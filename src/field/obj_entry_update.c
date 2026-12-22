@@ -2,6 +2,7 @@
  * field object parts. */
 
 #include "global.h"
+#include "struct/script.h"
 #include "struct/room.h"
 #include "struct/sprite.h"
 #include "struct/oam_shadow.h"
@@ -121,7 +122,7 @@ void update_obj_gfx_state(struct Room *obj)
     case 0:
         gSys.oamHold = 1;
         gBgRequestPtr->bg0On = 0;
-        set_flag_2_2(*obj->effect31C);
+        set_flag_2_2(&obj->effect31C->base->task);
         if (obj->menu314 != NULL)
             menu_obj_free(obj->menu314, 3);
         obj->menu314 = NULL;
@@ -315,7 +316,7 @@ void update_obj_gfx_state(struct Room *obj)
         gSys.oamHold = 0;
         obj->half2B6 = 0x3DE;
         if (!(obj->flags291 & 4))
-            set_flags_2_3(*obj->effect31C);
+            set_flags_2_3(&obj->effect31C->base->task);
         break;
     }
 }
@@ -645,7 +646,8 @@ void obj_update_entry(u8 *task)
                 obj_load_record(*(void **)(((u8 *)ent) + 0x294), 1, 0, NULL, 0);
                 (*(struct Sprite **)(((u8 *)ent) + 0x294))->flags.bits.mode = 2;
                 obj_set_active(ent, 0);
-                set_flag(gSaveData + 0x38C, NULL, ((*(u32 *)(((u8 *)ent) + 0x22C) << 10) >> 20) + 0x1160, 1);
+                set_flag(gSaveData->roomFlags, NULL, ((*(u32 *)(((u8 *)ent) + 0x22C) << 10) >> 20) + 0x1160,
+                         1);
                 break;
             case 4:
                 if (*(s8 *)(unit + 0x342) != 0)
@@ -716,7 +718,7 @@ void obj_update_oam(u8 *ent)
     s32 i;
 
     obj = *(u8 **)(ent + 0x14);
-    update_effect_slots((u8 **)(*(u32 *)(obj + 0x31C)));
+    update_effect_slots(*(struct FieldScript **)(obj + 0x31C));
     oam = gSys.oamCur;
     if (*(s16 *)(obj + 0x244) > -0x38)
     {

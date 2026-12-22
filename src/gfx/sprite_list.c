@@ -11,7 +11,7 @@
 #include "struct/bro_stats.h"
 #include "struct/sprite_flags12.h"
 #include "struct/part_template.h"
-#include "struct/slot_table.h"
+#include "struct/slot_entry.h"
 #include "struct/rec_flags29.h"
 #include "struct/rec_flags11.h"
 #include "struct/draw_node.h"
@@ -310,11 +310,11 @@ void update_slot_sprites(void)
     void (*copy)(u8 *, u8 *, u32);
     u32 idx;
 
-    if (test_flag(gSaveData + 0x38C, NULL, 0x205) == 0)
+    if (test_flag(gSaveData->roomFlags, NULL, 0x205) == 0)
     {
-        if (test_flag(gSaveData + 0x38C, NULL, 0x204) == 0)
+        if (test_flag(gSaveData->roomFlags, NULL, 0x204) == 0)
         {
-            level = test_flag(gSaveData + 0x38C, NULL, 0x203) != 0;
+            level = test_flag(gSaveData->roomFlags, NULL, 0x203) != 0;
         }
         else
         {
@@ -461,6 +461,12 @@ struct RecFlags13
 
 /* struct DrawNode.bits */
 
+struct TileSheetTable
+{
+    u8 filler0[0x2C];
+    u8 *records;
+};
+
 struct SpriteWorld
 {
     u8 unk0[4];
@@ -498,7 +504,7 @@ struct SpriteWorld
     struct DrawNode *nodeUsed;
     u8 unk240[0x244 - 0x240];
     void *resource244;
-    struct SlotTable *table248;
+    struct TileSheetTable *table248;
     s32 *camera;
 };
 
@@ -921,7 +927,7 @@ void alloc_slot_for_node(struct TaskNode *task)
     {
         if (((((u16)(gWorld->recMask >> i)) ^ 1) & 1) == 0)
         {
-            rec = (u8 *)(i * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
+            rec = (u8 *)(i * 0x1C + (u32)((struct TileSheetTable *)gWorld->menu248)->records);
             if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
             {
                 task->fn = NULL;
@@ -974,7 +980,7 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
     {
         if (((((u16)(gWorld->recMask >> i)) ^ 1) & 1) == 0)
         {
-            rec = (u8 *)(i * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
+            rec = (u8 *)(i * 0x1C + (u32)((struct TileSheetTable *)gWorld->menu248)->records);
             if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
             {
                 menu_entry_refresh((struct MenuTable *)gWorld->menu248, i, 0);
@@ -1007,7 +1013,7 @@ void refresh_slots_for_mask(struct Sprite *ent, s32 mode)
 
             for (slot = 0; slot <= 7; slot++)
             {
-                u8 *entry = (u8 *)(slot * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
+                u8 *entry = (u8 *)(slot * 0x1C + (u32)((struct TileSheetTable *)gWorld->menu248)->records);
 
                 if (((((u32)entry[1]) << 28) >> 28) == bitIndex && (entry[0] & 3) != 0)
                 {
@@ -1185,7 +1191,7 @@ void obj_bind_slots(struct Sprite *rec)
 
     for (i = 0; i <= 7; i++)
     {
-        u8 *entry = (u8 *)(i * 0x1C + (u32)((struct SlotTable *)gWorld->menu248)->records);
+        u8 *entry = (u8 *)(i * 0x1C + (u32)((struct TileSheetTable *)gWorld->menu248)->records);
 
         // entry: byte 0 bits 0-1 in use, byte 1 bits 0-3 the slot it is loaded into
         if (((((u32)entry[1]) << 28) >> 28) == firstSlot && (entry[0] & 3) != 0)

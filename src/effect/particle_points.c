@@ -20,7 +20,7 @@
 #include "struct/chain_node.h"
 #include "struct/sprite_node.h"
 #include "struct/stream_obj.h"
-#include "struct/owner_obj.h"
+#include "struct/script.h"
 #include "struct/scroll_obj.h"
 #include "struct/bits7_e.h"
 #include "struct/light_ctx.h"
@@ -3746,14 +3746,14 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
     gModelCtx->oamCur = oam;
 }
 
-void owner_obj_free_bufs_4_8(struct OwnerObj *obj, u32 flags)
+/* Frees the model's tables; flags bit 0 also frees the model itself. */
+void owner_obj_free_bufs_4_8(struct ViewModel *model, u32 flags)
 {
-    /* Frees the buffers at unk4 and unk8; flags bit 0 also frees obj itself. */
-    heap_free(obj->unk4);
-    heap_free(obj->unk8);
+    heap_free(model->tableA);
+    heap_free(model->tableB);
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(model);
     }
 }
 
@@ -3948,14 +3948,14 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1)
     gModelCtx->oamCur = out;
 }
 
-/* Frees the buffers at unk4 and unkC; flags bit 0 also frees obj itself. */
-void owner_obj_free_bufs_4_c(struct OwnerObj *obj, u32 flags)
+/* Frees the model's tables; flags bit 0 also frees the model itself. */
+void owner_obj_free_bufs_4_c(struct SpinModel *model, u32 flags)
 {
-    heap_free(obj->unk4);
-    heap_free(obj->unkC);
+    heap_free(model->tableA);
+    heap_free(model->tableB);
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(model);
     }
 }
 

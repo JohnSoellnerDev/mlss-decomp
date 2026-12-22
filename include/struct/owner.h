@@ -3,29 +3,12 @@
 
 #include "global.h"
 
-/* A script owner (struct Owner in scene/script_owner.c): the object list, the slot table of the
- * text box's sprites (aux), the script state and the text entry. */
+/* The object a battle link object belongs to (scene/link_objects.c). */
 struct Owner
 {
-    u32 unk0;
-    void (*state)(struct Owner *);
-    struct Sprite *sprite;
-    struct ActorPart *fig;
-    s16 timer;
-    s16 posX;
-    struct ObjList *list;
-    u32 type; /* gOwnerTypeCreateDestroy while it is set up (scene/script_owner.c) */
-    u8 unk1C[4]; /* handed to tick_obj_timer, which ignores it */
-    u32 aux;
-    struct OwnerState *unk24;
+    u8 filler0[0x28];
     struct Scene *entry;
-    struct OwnerState *unk2C;
-    u8 filler30[0x38 - 0x30];
-    s32 baseX;
-    s32 baseY;
-    u8 filler40[0x6C - 0x40];
-    struct ModeBlock *block;
-    u8 filler70[0x75 - 0x70];
+    u8 filler2C[0x75 - 0x2C];
     u8 level;
     u8 filler76[0xA8 - 0x76];
     u32 unkA8;

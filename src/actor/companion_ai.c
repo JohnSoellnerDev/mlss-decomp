@@ -6,7 +6,7 @@
 #include "struct/field_obj.h"
 #include "struct/mode3.h"
 #include "struct/record.h"
-#include "struct/owner.h"
+#include "struct/script.h"
 #include "struct/sprite.h"
 #include "struct/sensor.h"
 #include "struct/byte_bits.h"

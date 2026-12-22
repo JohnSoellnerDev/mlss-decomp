@@ -41,7 +41,6 @@ struct TextWidth
 #define TEXT_ALIGN_RIGHT 2
 
 #define TEXT_LEVELS(p) ((struct TextLevels *)&(p)->levels)
-#define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
 
 extern u32 gTextRoutines[];
 

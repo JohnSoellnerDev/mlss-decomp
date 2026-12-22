@@ -1099,8 +1099,8 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     u32 idx = obj->curRec->a;
 
                     if (idx == 0x11)
-                        obj_load_record(obj->objs[0x11], (1 - test_flag(gSaveData + 0x38C, NULL, 0x297)) * 3,
-                                        0, NULL, 0);
+                        obj_load_record(obj->objs[0x11],
+                                        (1 - test_flag(gSaveData->roomFlags, NULL, 0x297)) * 3, 0, NULL, 0);
                     sprite_update_cd0(obj->objs[idx]);
                     obj->objs[idx]->palMask <<= gRomObjRecords[idx * 6 + 5];
                     switch (idx)

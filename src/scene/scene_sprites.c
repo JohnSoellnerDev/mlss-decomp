@@ -2,6 +2,7 @@
  * palettes and sprite setup. */
 
 #include "global.h"
+#include "struct/script.h"
 #include "struct/save_ctl.h"
 #include "structs.h"
 #include "field/obj_collision.h"
@@ -14,10 +15,6 @@
 #include "struct/sys.h"
 #include "struct/item_entry.h"
 #include "globals.h"
-#include "struct/ent_desc10.h"
-#include "struct/ent_desc.h"
-#include "struct/ent_desc1.h"
-#include "struct/ent_desc3.h"
 #include "struct/room.h"
 #include "struct/hit_entry.h"
 #include "struct/bro_slot.h"
@@ -292,7 +289,7 @@ void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
 check:
     if (name != NULL)
     {
-        refresh_bg_layer((u32)obj->effect31C);
+        refresh_bg_layer(obj->effect31C);
         dst = (u8 *)obj->table + 0x27C;
         prefix = gPrefixPtr;
         ch = *prefix;

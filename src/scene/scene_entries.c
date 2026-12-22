@@ -123,7 +123,7 @@ void build_scene_children(struct Room *obj, u32 def)
         case 5:
             entry = obj_init(heap_alloc2(0x33C, 1, gSceneObjKind5Tag, 1), def, index);
             // Its story flag (0x1160 + id) set: start with these bits cleared.
-            if (test_flag(gSaveData + 0x38C, NULL, entry->defWord1.bits.flagId + 0x1160) == 1)
+            if (test_flag(gSaveData->roomFlags, NULL, entry->defWord1.bits.flagId + 0x1160) == 1)
             {
                 entry->active = 0;
                 entry->visible = 0;
@@ -217,7 +217,7 @@ void build_object_table(struct Room *room)
         case 0xC0:
             ((struct HitFlagsView *)room)->hits[room->hitCount].flags.solid = (type != 0xA0);
             ((struct HitFlagsView *)room)->hits[room->hitCount].flags.blocked =
-                test_flag(gSaveData + 0x38C, NULL, blockId + 0x1360);
+                test_flag(gSaveData->roomFlags, NULL, blockId + 0x1360);
             room->hits[room->hitCount].tileX = block[1];
             room->hits[room->hitCount].tileY = block[2];
             room->hits[room->hitCount].tileZ = tag =

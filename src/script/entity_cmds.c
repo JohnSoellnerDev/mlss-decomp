@@ -1,15 +1,14 @@
 /* Script commands that set entity boxes, modes, fields, camera tracks and motion slots. */
 
 #include "global.h"
+#include "struct/sprite.h"
 #include "struct/party_sprite_rec.h"
-#include "struct/flag_bit0.h"
-#include "struct/script_thread.h"
+#include "struct/script.h"
 #include "struct/flags8.h"
 #include "struct/record.h"
 #include "struct/bits1.h"
 #include "struct/flags20_c.h"
 #include "struct/method_entry.h"
-#include "struct/owner_obj.h"
 #include "field/obj_state.h"
 #include "text/text_window.h"
 #include "structs.h"
@@ -22,7 +21,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
-#include "struct/motion_slot.h"
 #include "struct/flags20_d.h"
 #include "script/entity_cmds.h"
 #include "struct/room.h"
@@ -33,143 +31,61 @@ struct FieldObj;
 void flags_obj_set_mode(struct FieldObj *obj, s32 mode);
 void set_half_23e(void *obj, s32 speed);
 
-struct CmdFlags20C
-{
-    u8 unk0 : 1;
-    u8 mode : 3;
-    u8 unk4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-} __attribute__((packed));
-
-struct CmdFlags20D
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 rest : 6;
-} __attribute__((packed));
-
-struct EntryKindFC
-{
-    u32 kind : 8;
-    u32 rest : 24;
-} __attribute__((packed));
-
-/* the object's flag bytes +0x20C..+0x217 as seen by apply_object_command */
-struct ObjCmdBits
-{
-    u8 filler0[0x20C];
-    u32 b20C_0 : 4;
-    u32 b20C_4 : 1;
-    u32 b20C_5 : 1;
-    u32 b20C_6 : 1;
-    u32 b20C_7 : 1;
-    u32 b20D_0 : 1;
-    u32 b20D_1 : 1;
-    u32 b20D_2 : 1;
-    u32 b20D_3 : 1;
-    u32 b20D_4 : 1;
-    u32 b20D_5 : 1;
-    u32 b20D_6 : 1;
-    u32 b20D_7 : 1;
-    u32 b20E_0 : 2;
-    u32 b20E_2 : 1;
-    u32 b20E_3 : 5;
-    u32 b20F_0 : 1;
-    u32 b20F_1 : 1;
-    u32 b20F_2 : 1;
-    u32 b20F_3 : 5;
-    u32 b210_0 : 1;
-    u32 b210_1 : 2;
-    u32 b210_3 : 1;
-    u32 b210_4 : 1;
-    u32 b210_5 : 3;
-    u32 b211_0 : 1;
-    u32 b211_1 : 7;
-    u32 b212 : 16;
-    u32 b214_0 : 13;
-    u32 b214_13 : 4;
-    u32 b214_17 : 15;
-};
-
-struct SpriteBits10
-{
-    u8 filler0[0x10];
-    u32 lo10 : 10;
-    u32 prio : 2;
-    u32 hi20 : 20;
-};
-
 void obj_set_active(struct FieldObj *obj, u32 on);
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
 
-/* Starts an effect slot from args: args[0] is the slot kind, args[1] the value its object takes.
-   Kind 0 and 1 use the first two script threads; kind 2 uses the thread at +0xA8 when it's free,
-   clears the bro flags of both owner entries and the mask bit of the bro that was running; kind 3
-   uses the thread at +0x150 when no other effect blocks it. */
-u32 register_effect_slot(u8 *owner, u32 unused, u32 *args)
+/* Script command "start": runs script args[1]. args[0] is the thread: 0 the room's, 1 thread 3, 2 the first
+   event thread, or, when that is busy, 3 the second (only if eventsOverlap is set). A script on the first event
+   thread stops the bros from noticing objects meanwhile. */
+u32 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, u32 *args)
 {
     s32 kind = *args++;
-    u8 *slot;
+    struct ScriptThread *thread;
+    struct ScriptThread *event2;
 
     switch (kind)
     {
     case 0:
-        slot = gEffectState;
-        reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)slot, *args, 0, 1, 0xFF);
+        thread = &gEffectState->threads[FIELD_THREAD_ROOM];
+        reset_obj_params_b(owner->ctx, thread, *args, 0, SCRIPT_RUNNING, 0xFF);
         break;
     case 1:
-        slot = gEffectState + 0x1F8;
-        reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)slot, *args, 0, kind, 0xFF);
+        thread = &gEffectState->threads[FIELD_THREAD_3];
+        reset_obj_params_b(owner->ctx, thread, *args, 0, kind, 0xFF);
         break;
     case 2:
-    {
-        u8 *state = gEffectState;
-        slot = state + 0xA8;
-        if ((state[0x148] ^ 1) & 1)
+        thread = &gEffectState->threads[FIELD_THREAD_EVENT_1];
+        if (SCRIPT_THREAD_IDLE(thread))
         {
-            u8 *list;
-            reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)slot, *args, 0, 1, 0xFF);
-            list = *(u8 **)(owner + 0x14);
-            if ((*(u8 **)(list + 0x28))[0x20D] & 1)
+            struct Room *room;
+
+            reset_obj_params_b(owner->ctx, thread, *args, 0, SCRIPT_RUNNING, 0xFF);
+            room = SCRIPT_ROOM(owner);
+            if (room->entries[0]->stoppedByObjs)
             {
-                {
-                    u8 *broMask = gEffectState + 0x55A;
-                    u32 bro = *broMask >> 6;
-                    bro &= 0xFFFE;
-                    bro <<= 6;
-                    *broMask = (*broMask & 0x3F) | bro;
-                }
-                ((struct FlagBit0 *)(*(u8 **)(list + 0x28) + 0x20D))->bit0 = 0;
+                gEffectState->brosMarked &= ~1;
+                room->entries[0]->stoppedByObjs = 0;
             }
-            if ((*(u8 **)(list + 0x2C))[0x20D] & 1)
+            if (room->entries[1]->stoppedByObjs)
             {
-                {
-                    u8 *broMask = gEffectState + 0x55A;
-                    u32 bro = *broMask >> 6;
-                    bro &= 0xFFFD;
-                    bro <<= 6;
-                    *broMask = (*broMask & 0x3F) | bro;
-                }
-                ((struct FlagBit0 *)(*(u8 **)(list + 0x2C) + 0x20D))->bit0 = 0;
+                gEffectState->brosMarked &= ~2;
+                room->entries[1]->stoppedByObjs = 0;
             }
-            kind &= gEffectState[0x55A];
-            if (kind == 0)
+            if (!gEffectState->keysSet)
             {
-                apply_key_filter((struct Room *)(*(u8 **)(owner + 0x14)), 0x3FF);
+                apply_key_filter(SCRIPT_ROOM(owner), 0x3FF);
             }
             break;
         }
         /* fall through */
-    }
     case 3:
     {
-        u8 *state = gEffectState;
-        u8 *cur = state + 0x150;
-        if (((state[0x1F0] ^ 1) & 1) && (state[0x55A] & 1))
+        struct FieldScriptState *state = gEffectState;
+
+        event2 = &state->threads[FIELD_THREAD_EVENT_2];
+        if (SCRIPT_THREAD_IDLE(event2) && state->eventsOverlap)
         {
-            reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)cur, *args, 0, 1, 0xFF);
+            reset_obj_params_b(owner->ctx, event2, *args, 0, SCRIPT_RUNNING, 0xFF);
         }
         break;
     }
@@ -177,59 +93,56 @@ u32 register_effect_slot(u8 *owner, u32 unused, u32 *args)
     return 1;
 }
 
-/*
- * Script command: restarts script thread args[0] (0, 1, 2, 3 are threads 0, 3, 1, 2) from the start
- * of its script and sets it running, rewinds every other active thread of the same kind, and unbinds
- * the owner's entries bound to that kind (kind 0xFF, flag bit 3 of +0xF8 cleared). Always returns 1.
- */
-u32 reset_state_slot_kind(u8 *owner, struct ScriptThread *thread, s32 *args)
+/* Script command: ends the script of thread args[0] (as register_effect_slot numbers them), along with the
+ * scripts it started on other threads, and takes the objects it started one on off it. Always returns 1. */
+u32 reset_state_slot_kind(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args)
 {
     struct ScriptThread *other;
-    u8 *list;
-    u8 **entries;
-    u8 kind;
+    struct Room *room;
+    struct FieldObj **entries;
+    u8 id;
     s16 i;
 
     switch (*args)
     {
     case 0:
-        kind = 0;
-        thread = (struct ScriptThread *)gEffectState;
+        id = FIELD_THREAD_ROOM;
+        thread = &gEffectState->threads[FIELD_THREAD_ROOM];
         break;
     case 1:
-        kind = 3;
-        thread = (struct ScriptThread *)gEffectState + 3;
+        id = FIELD_THREAD_3;
+        thread = &gEffectState->threads[FIELD_THREAD_3];
         break;
     case 2:
-        kind = 1;
-        thread = (struct ScriptThread *)gEffectState + 1;
+        id = FIELD_THREAD_EVENT_1;
+        thread = &gEffectState->threads[FIELD_THREAD_EVENT_1];
         break;
     case 3:
-        kind = 2;
-        thread = (struct ScriptThread *)gEffectState + 2;
+        id = FIELD_THREAD_EVENT_2;
+        thread = &gEffectState->threads[FIELD_THREAD_EVENT_2];
         break;
     }
-    thread->end = (u32)thread->start;
-    thread->flags = 1;
-    other = (struct ScriptThread *)gEffectState;
+    thread->end = thread->pc;
+    thread->flags = SCRIPT_RUNNING;
+    other = gEffectState->threads;
     for (i = 4; i > 0; i--)
     {
-        if (other->caller == kind && other->end != 0)
-            other->end = (u32)other->start;
+        if (other->caller == id && other->end != 0)
+            other->end = other->pc;
         other++;
     }
-    /* the owner's entry list: count at +0x10B, entry pointers from +0x28 */
-    list = *(u8 **)(owner + 0x14);
-    i = list[0x10B];
-    entries = (u8 **)(list + 0x28);
+    room = SCRIPT_ROOM(owner);
+    i = room->entryCount;
+    entries = room->entries;
     for (; i > 0; i--, entries++)
     {
         u32 mask = 0xFFF7;
-        u8 *entry = *entries;
-        if (entry[0xFC] == kind)
+        struct FieldObj *entry = *entries;
+
+        if (entry->ai.thread.caller == id)
         {
-            ((struct EntryKindFC *)(entry + 0xFC))->kind = 0xFF;
-            *(u16 *)(entry + 0xF8) &= mask;
+            entry->ai.thread.caller = 0xFF;
+            entry->ai.thread.flags &= mask;
         }
     }
     return 1;
@@ -241,126 +154,115 @@ u32 reset_state_slot_kind(u8 *owner, struct ScriptThread *thread, s32 *args)
  * themselves in the two-bit mask at gEffectState[0x55A] when their visibility flags change.
  * Always returns 1 (the script goes on).
  */
-u32 apply_object_command(u8 *owner, u8 *obj, u32 unused, s32 *args)
+u32 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *unused, s32 *args)
 {
     switch (*args++)
     {
     case 1: /* set active, then the sprite link */
-        obj_set_active((struct FieldObj *)obj, *args);
+        obj_set_active(obj, *args);
     case 0: /* set the sprite link */
-        obj_set_sprite_link((struct FieldObj *)obj, *args);
+        obj_set_sprite_link(obj, *args);
         break;
     case 2:
-        ((struct ObjCmdBits *)obj)->b20D_3 = *args;
+        ((struct FieldObjFlagWord *)obj)->stoppedByTiles = *args;
         break;
     case 3: /* 0: index 0xE, 1/2: step the index with that value - 1 */
         switch (*args)
         {
         case 0:
-            ((struct ObjCmdBits *)obj)->b214_13 = 0xE;
+            obj->depthLayer = 0xE;
             break;
         case 1:
-            obj_step_index((struct FieldObj *)obj, NULL, 0);
+            obj_step_index(obj, NULL, 0);
             break;
         case 2:
-            obj_step_index((struct FieldObj *)obj, NULL, 1);
+            obj_step_index(obj, NULL, 1);
             break;
         }
         break;
     case 4: /* turn the flags on as the object's record has them, or all off */
     {
-        u8 *table = *(gRecordPtrTable + *(u16 *)(*(u8 **)(owner + 0x14) + 0x126));
-        u8 *record = table - ((table[7] << 8) | table[6]) + obj[0x54] * 0x14;
+        u8 *table = *(gRecordPtrTable + SCRIPT_ROOM(owner)->unk126);
+        u8 *record = table - ((table[7] << 8) | table[6]) + obj->index * 0x14;
 
-        if (obj[0x54] <= 1)
+        if (obj->index <= 1)
         {
             {
-                u8 *broMask = gEffectState + 0x55A;
-                u32 bros = *broMask >> 6;
-                bros |= 1 << obj[0x54];
-                bros <<= 6;
-                *broMask = (*broMask & 0x3F) | bros;
+                gEffectState->brosMarked |= 1 << obj->index;
             }
-            ((struct ObjCmdBits *)obj)->b20C_5 = 0;
-            ((struct ObjCmdBits *)obj)->b20C_6 = 0;
-            ((struct ObjCmdBits *)obj)->b20C_7 = 0;
+            ((struct FieldObjFlagWord *)obj)->solidToBros = 0;
+            ((struct FieldObjFlagWord *)obj)->stoppedByBros = 0;
+            ((struct FieldObjFlagWord *)obj)->touchable = 0;
         }
         else
         {
-            ((struct ObjCmdBits *)obj)->b20C_5 = *args ? (record[0x10] >> 5) & 1 : 0;
-            ((struct ObjCmdBits *)obj)->b20C_6 = *args ? (record[0x10] >> 6) & 1 : 0;
-            ((struct ObjCmdBits *)obj)->b20C_7 = *args ? (record[0x10] >> 7) & 1 : 0;
+            ((struct FieldObjFlagWord *)obj)->solidToBros = *args ? (record[0x10] >> 5) & 1 : 0;
+            ((struct FieldObjFlagWord *)obj)->stoppedByBros = *args ? (record[0x10] >> 6) & 1 : 0;
+            ((struct FieldObjFlagWord *)obj)->touchable = *args ? (record[0x10] >> 7) & 1 : 0;
         }
-        ((struct ObjCmdBits *)obj)->b20D_0 = *args ? record[0x11] & 1 : 0;
-        ((struct ObjCmdBits *)obj)->b20D_1 = *args ? (record[0x11] >> 1) & 1 : 0;
+        ((struct FieldObjFlagWord *)obj)->stoppedByObjs = *args ? record[0x11] & 1 : 0;
+        ((struct FieldObjFlagWord *)obj)->solidToObjs = *args ? (record[0x11] >> 1) & 1 : 0;
         break;
     }
     case 5: /* set the same flags to the value */
-        if (obj[0x54] <= 1)
+        if (obj->index <= 1)
         {
-            u8 *broMask = gEffectState + 0x55A;
-            u32 bros = *broMask >> 6;
-            bros |= 1 << obj[0x54];
-            bros <<= 6;
-            *broMask = (*broMask & 0x3F) | bros;
+            gEffectState->brosMarked |= 1 << obj->index;
         }
-        ((struct ObjCmdBits *)obj)->b20C_6 = *args;
-        ((struct ObjCmdBits *)obj)->b20C_7 = *args;
-        ((struct ObjCmdBits *)obj)->b20D_0 = *args;
-        ((struct ObjCmdBits *)obj)->b20D_1 = *args;
+        ((struct FieldObjFlagWord *)obj)->stoppedByBros = *args;
+        ((struct FieldObjFlagWord *)obj)->touchable = *args;
+        ((struct FieldObjFlagWord *)obj)->stoppedByObjs = *args;
+        ((struct FieldObjFlagWord *)obj)->solidToObjs = *args;
         break;
     case 6:
-        ((struct ObjCmdBits *)obj)->b20F_0 = *args;
+        ((struct FieldObjFlagWord *)obj)->unk20F_0 = *args;
         break;
     case 7:
-        ((struct ObjCmdBits *)obj)->b20D_6 = *args;
+        ((struct FieldObjFlagWord *)obj)->unk20D_6 = *args;
         break;
     case 8:
-        ((struct ObjCmdBits *)obj)->b20D_5 = *args;
+        ((struct FieldObjFlagWord *)obj)->airborne = *args;
         break;
     case 9:
-        ((struct ObjCmdBits *)obj)->b20F_2 = *args;
+        ((struct FieldObjFlagWord *)obj)->fixedPriority = *args;
         break;
     case 10:
-        ((struct ObjCmdBits *)obj)->b20E_2 = *args;
+        ((struct FieldObjFlagWord *)obj)->unk20E_2 = *args;
         break;
     case 11:
-        obj_set_active((struct FieldObj *)obj, *args);
+        obj_set_active(obj, *args);
         break;
     case 12: /* the sprite's priority */
-        ((struct SpriteBits10 *)*(u8 **)(obj + 0x294))->prio = *args;
-        break;
+    {
+        struct Sprite *sprite = obj->sprite;
+        s32 value = args[0];
+
+        sprite->oam.bits.objMode = value & 3;
+    }
+    break;
     case 13:
-        ((struct ObjCmdBits *)obj)->b210_0 = *args;
+        ((struct FieldObjFlagWord *)obj)->climbsInAir = *args;
         break;
     case 14:
-        ((struct ObjCmdBits *)obj)->b210_4 = *args;
+        ((struct FieldObjFlagWord *)obj)->savedSolidToBros = *args;
         break;
     case 15:
-        ((struct ObjCmdBits *)obj)->b20C_4 = *args;
+        ((struct FieldObjFlagWord *)obj)->unk20C_4 = *args;
         break;
     case 16:
-        ((struct ObjCmdBits *)obj)->b210_3 = *args;
+        ((struct FieldObjFlagWord *)obj)->unk210_3 = *args;
         break;
     case 17:
-        ((struct ObjCmdBits *)obj)->b211_0 = *args;
+        ((struct FieldObjFlagWord *)obj)->unk211_0 = *args;
         break;
     case 18: /* bit 4 of obj+0x33D */
         if (*args != 0)
         {
-            u8 *flags = obj + 0x33D;
-            u32 hi = *flags >> 4;
-            hi |= 1;
-            hi <<= 4;
-            *flags = (*flags & 0xF) | hi;
+            obj->u.enemy.unk33D_4 |= 1;
         }
         else
         {
-            u8 *flags = obj + 0x33D;
-            u32 hi = *flags >> 4;
-            hi &= ~1;
-            hi <<= 4;
-            *flags = (*flags & 0xF) | hi;
+            obj->u.enemy.unk33D_4 &= ~1;
         }
         break;
     }
@@ -376,14 +278,14 @@ u32 apply_object_command(u8 *owner, u8 *obj, u32 unused, s32 *args)
  * args[1]; 3: the mode bits of +0x20C; 4: the half at +0x270.
  * Always returns 1 (the script goes on).
  */
-u32 dispatch_object_command(u8 *owner, struct FieldObj *obj, u32 unused, u32 *args)
+u32 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *unused, u32 *args)
 {
     s32 operand = args[2];
 
     switch (*args++)
     {
     case 0:
-        obj_step_index(obj, (struct FieldObj *)((u8 **)(*(u8 **)(owner + 0x14) + 0x28))[operand], args[0]);
+        obj_step_index(obj, *(SCRIPT_ROOM(owner)->entries + operand), args[0]);
         break;
     case 1:
         if (*args++ != 0)
@@ -416,59 +318,36 @@ u32 dispatch_object_command(u8 *owner, struct FieldObj *obj, u32 unused, u32 *ar
         break;
     case 2:
         /* objects 0 and 1 (the bros) mark themselves in gEffectState[0x55A] bits 6-7 */
-        if (((u8 *)obj)[0x54] <= 1)
+        if (obj->index <= 1)
         {
-            {
-                u8 *broMask = gEffectState + 0x55A;
-                u32 bros = *broMask >> 6;
-                bros |= 1 << ((u8 *)obj)[0x54];
-                bros <<= 6;
-                *broMask = (*broMask & 0x3F) | bros;
-            }
+            gEffectState->brosMarked |= 1 << obj->index;
         }
         if ((operand >> 4) & 1)
         {
-            {
-                u32 on = args[0];
-                ((struct CmdFlags20C *)(((u8 *)obj) + 0x20C))->bit5 = on & 1;
-            }
+            ((struct FieldObjFlagWord *)obj)->solidToBros = args[0];
         }
         if ((operand >> 3) & 1)
         {
-            {
-                u32 on = args[0];
-                ((struct CmdFlags20C *)(((u8 *)obj) + 0x20C))->bit6 = on & 1;
-            }
+            ((struct FieldObjFlagWord *)obj)->stoppedByBros = args[0];
         }
         if ((operand >> 2) & 1)
         {
-            {
-                u32 on = args[0];
-                u8 *flags = ((u8 *)obj) + 0x20C;
-                on <<= 7;
-                *flags = (*flags & 0x7F) | on;
-            }
+            ((struct FieldObjFlagWord *)obj)->touchable = args[0];
         }
         if ((operand >> 1) & 1)
         {
-            {
-                u32 on = args[0];
-                ((struct CmdFlags20D *)(((u8 *)obj) + 0x20D))->bit0 = on & 1;
-            }
+            ((struct FieldObjFlagWord *)obj)->stoppedByObjs = args[0];
         }
         if (operand & 1)
         {
-            {
-                u32 on = args[0];
-                ((struct CmdFlags20D *)(((u8 *)obj) + 0x20D))->bit1 = on & 1;
-            }
+            ((struct FieldObjFlagWord *)obj)->solidToObjs = args[0];
         }
         break;
     case 3:
-        ((struct CmdFlags20C *)(((u8 *)obj) + 0x20C))->mode = operand & 7;
+        ((struct FieldObjFlagWord *)obj)->contactKind = operand;
         break;
     case 4:
-        *(u16 *)(((u8 *)obj) + 0x270) = operand;
+        obj->boxOfsY = operand;
         break;
     }
     return 1;
@@ -514,9 +393,6 @@ struct ObjStateArgs
 
 #define ENTITY_MODE_COUNT 0x34 /* entries of gEntityModeDataTable */
 
-/* Room.flags208 bit 2: which of the two heroes (room entries 0 and 1) leads. */
-#define ROOM_LEAD_HERO(room) (((u32)(room)->flags208 << 29) >> 31)
-
 /* A scripted camera or entity move. flags: bit 0 = x and y are whole pixels (shifted to 1/16 here);
  * bits 1-2 = move type (1 = z is a 1/16 fraction or a whole number of 1/256 units, see start_track_move). */
 struct Track
@@ -542,13 +418,6 @@ struct EntityBits130
     u8 rest_137 : 5;
 };
 
-struct Mid5Half
-{
-    u16 lo5 : 5;
-    u16 mid5 : 5;
-    u16 rest : 6;
-};
-
 void obj_set_stage(void *obj, u32 stage);
 #define MOTION_BY_SPEED 3
 
@@ -560,13 +429,13 @@ void obj_set_stage(void *obj, u32 stage);
          gEffectState[0x55A] bits 6-7 set and 0x20C bits 5-7 cleared.
    op 4: set (value != 0) or clear bit 4 of byte 0x33D.
    Always returns 1. */
-u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
+u32 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
 {
     u32 slot;
     struct FieldObj *ent;
 
     slot = *args++;
-    ent = *(owner->room->entries + slot);
+    ent = *(SCRIPT_ROOM(owner)->entries + slot);
     switch (*args++)
     {
     case 0:
@@ -580,7 +449,7 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
         break;
     case 3:
     {
-        u16 record_set = owner->room->unk126;
+        u16 record_set = SCRIPT_ROOM(owner)->unk126;
         u8 *records = (u8 *)*(u32 *)((u8 *)gRecordPtrTable + (record_set << 2));
         u8 *rec;
 
@@ -589,15 +458,10 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
         rec = records + ent->index * 0x14;
         if (ent->index <= 1)
         {
-            u8 *marks = gEffectState + 0x55A;
-            u32 top_bits = *marks >> 6;
-
-            top_bits |= 1 << ent->index;
-            top_bits <<= 6;
-            *marks = (*marks & 0x3F) | top_bits;
-            ent->solidToBros = 0;
-            ent->stoppedByBros = 0;
-            ent->touchable = 0;
+            gEffectState->brosMarked |= 1 << ent->index;
+            ((struct FieldObjFlagWord *)ent)->solidToBros = 0;
+            ((struct FieldObjFlagWord *)ent)->stoppedByBros = 0;
+            ((struct FieldObjFlagWord *)ent)->touchable = 0;
         }
         else
         {
@@ -612,21 +476,11 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
     case 4:
         if (*args)
         {
-            u8 *flags = (u8 *)ent + 0x33D;
-            u32 high_nibble = *flags >> 4;
-
-            high_nibble |= 1;
-            high_nibble <<= 4;
-            *flags = (*flags & 0xF) | high_nibble;
+            ent->u.enemy.unk33D_4 |= 1;
         }
         else
         {
-            u8 *flags = (u8 *)ent + 0x33D;
-            u32 high_nibble = *flags >> 4;
-
-            high_nibble &= ~1;
-            high_nibble <<= 4;
-            *flags = (*flags & 0xF) | high_nibble;
+            ent->u.enemy.unk33D_4 &= ~1;
         }
         break;
     }
@@ -641,7 +495,7 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
    op 4: value bit 15 is the new state of the flags picked by bits 4..0 (0x20C bits 5-7,
          0x20D bits 0-1); entities 0 and 1 also mark their bit in gEffectState[0x55A] bits 6-7.
    Always returns 1. */
-u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
+u32 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
 {
     struct FieldObj *ent;
     u32 slot;
@@ -650,9 +504,9 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
     {
     case 0:
         if (args[0] & 0x40)
-            ent = *(owner->room->entries + ((struct Flags20D *)&owner->room->flags208)->bit2);
+            ent = *(SCRIPT_ROOM(owner)->entries + ((struct Flags20D *)&SCRIPT_ROOM(owner)->flags208)->bit2);
         else
-            ent = *(owner->room->entries + args[0]);
+            ent = *(SCRIPT_ROOM(owner)->entries + args[0]);
         {
             s32 speed = args[1];
             if ((args[1] & PARAM_FRACTION) != 0)
@@ -671,7 +525,7 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
         break;
     case 1:
         slot = *args++;
-        ent = *(owner->room->entries + slot);
+        ent = *(SCRIPT_ROOM(owner)->entries + slot);
         {
             struct Sprite *sub = ent->sprite;
             s32 value = args[0];
@@ -680,29 +534,25 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
         break;
     case 2:
         slot = *args++;
-        ent = *(owner->room->entries + slot);
+        ent = *(SCRIPT_ROOM(owner)->entries + slot);
         {
             s32 value = args[0];
-            ((struct Flags20C *)((u8 *)ent + 0x20C))->mid = value & 7;
+            ent->contactKind = value;
         }
         break;
     case 3:
         slot = *args++;
-        ent = *(owner->room->entries + slot);
+        ent = *(SCRIPT_ROOM(owner)->entries + slot);
         ent->boxOfsY = args[0];
         break;
     case 4:
         slot = *args++;
-        ent = *(owner->room->entries + slot);
+        ent = *(SCRIPT_ROOM(owner)->entries + slot);
         {
             u32 on = ((s32)args[0] >> 15) & 1;
             if (ent->index <= 1)
             {
-                u8 *marks = gEffectState + 0x55A;
-                u32 topBits = *marks >> 6;
-                topBits |= 1 << ent->index;
-                topBits <<= 6;
-                *marks = (*marks & 0x3F) | topBits;
+                gEffectState->brosMarked |= 1 << ent->index;
             }
             if (((s32)args[0] >> 4) & 1)
                 ent->solidToBros = on;
@@ -720,11 +570,7 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
     return 1;
 }
 
-/* Scene (owner->list) camera fields, read by offset. */
-#define SCENE_CAMERA_FLAGS 0xF8  /* u8: bit 6 (SCENE_CAMERA_FOLLOW) makes the camera follow an entity */
-#define SCENE_CAMERA_FOLLOW 0x40
-#define SCENE_CAMERA_TARGET 0xFA /* u16: bits 5-9 are the index of the entity the camera follows */
-#define SCENE_LEAD_FLAGS 0x208   /* u8: bit 2 is the index of the leading brother */
+#define SCENE_CAMERA_FOLLOW 0x40 /* Room.flagsF8: the camera follows an object */
 
 /* Camera-target argument meaning "follow the leading brother". */
 #define CAMERA_TARGET_LEAD 0xFF
@@ -734,36 +580,34 @@ static inline void set_bit6_f8(struct Room *host, u32 v)
     ((struct Flags8 *)(((u8 *)host) + 0xF8))->bit6 = v;
 }
 
-/* Script command: chooses the entity the camera follows. args[0] is the entity index (the camera
- * then follows it), or CAMERA_TARGET_LEAD for the leading brother, with args[1] saying whether
- * the camera follows. If it follows, the camera moves to the target now (camera_track_entity).
- * The index is also kept in gEffectState + 0x530. */
-u32 set_host_flags(struct OwnerObj *owner, void *unused1, u32 *args)
+/* Script command: sets the object the camera follows. args[0] is its entry index (the camera then follows it), or
+ * CAMERA_TARGET_LEAD for the leading bro, with args[1] saying whether the camera follows. If it does, the camera
+ * moves there now. */
+u32 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args)
 {
     if (args[0] != CAMERA_TARGET_LEAD)
     {
-        ((struct Mid5Half *)((u8 *)owner->room + SCENE_CAMERA_TARGET))->mid5 = args[0];
-        set_flag_f8_40(owner->room);
+        ROOM_CAMERA_TARGET(SCRIPT_ROOM(owner)) = args[0];
+        set_flag_f8_40(SCRIPT_ROOM(owner));
     }
     else
     {
-        u32 leadIndex = ((u32)owner->room->flags208 << 29) >> 31;
-        ((struct Mid5Half *)((u8 *)owner->room + SCENE_CAMERA_TARGET))->mid5 = leadIndex;
-        set_bit6_f8(owner->room, args[1]);
+        u32 leadIndex = ROOM_LEAD_HERO(SCRIPT_ROOM(owner));
+        ROOM_CAMERA_TARGET(SCRIPT_ROOM(owner)) = leadIndex;
+        set_bit6_f8(SCRIPT_ROOM(owner), args[1]);
     }
-    if ((owner->room->flagsF8 & SCENE_CAMERA_FOLLOW) != 0)
-        camera_track_entity(owner->room,
-                            ((u32) * (u16 *)((u8 *)owner->room + SCENE_CAMERA_TARGET) << 22) >> 27, 0);
-    *(u32 *)(gEffectState + 0x530) = ((u32) * (u16 *)((u8 *)owner->room + SCENE_CAMERA_TARGET) << 22) >> 27;
+    if ((SCRIPT_ROOM(owner)->flagsF8 & SCENE_CAMERA_FOLLOW) != 0)
+        camera_track_entity(SCRIPT_ROOM(owner), ROOM_CAMERA_TARGET(SCRIPT_ROOM(owner)), 0);
+    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = ROOM_CAMERA_TARGET(SCRIPT_ROOM(owner));
     return 1;
 }
 
 /* Resets one entity of the owner's list for reuse: idles it, reloads its record from args[1], clears
  * two flags, and flips bit 6 of its sub-object by args[2]. Returns 1. */
-u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
+u32 reset_host_entry(struct ScriptTask *owner, void *unused, u32 *args)
 {
     u32 index = args[0];
-    struct Room *room = owner->room;
+    struct Room *room = SCRIPT_ROOM(owner);
     struct FieldObj *entry = *(room->entries + index);
 
     obj_set_state(entry, 0);
@@ -784,7 +628,7 @@ u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
    With `wait` set, the entity's id218 is saved in unk21C first (flags215 bit 0) and the animation
    plays once while the script waits; the entity then goes back to state 0 (REC_ANIM_THEN_IDLE).
    Returns 1 when the command is done at once. */
-u32 set_obj_via_ptr(struct OwnerObj *owner, struct FieldObj *obj, struct Record *rec,
+u32 set_obj_via_ptr(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
                     struct ObjStateArgs *args)
 {
     struct MethodEntry *method;
@@ -799,9 +643,8 @@ u32 set_obj_via_ptr(struct OwnerObj *owner, struct FieldObj *obj, struct Record 
     }
     OBJ_CALL(obj, setTableIdFlag7, args->methodArg);
     obj_set_cell_coord(obj, args->cell, 0);
-    rec->unkA0 = rec->unkA0 | REC_ANIM_THEN_IDLE;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, obj->sprite, args->wait,
-                                    args->flip);
+    thread->flags = thread->flags | REC_ANIM_THEN_IDLE;
+    return flags_vars_set_obj_state(owner->ctx, thread, obj->sprite, args->wait, args->flip);
 }
 
 /* Arguments of set_list_obj_state's script command. */
@@ -820,56 +663,35 @@ struct ListObjArgs
    animation in slot 0, calls its virtual method 0x90 with methodArg and shows frame `cell`.
    With `wait` set, the entity's id218 is saved in unk21C first (flags215 bit 0) and the
    animation plays once while the script waits; returns 1 when the command is done at once. */
-u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs *args)
+u32 set_list_obj_state(struct ScriptTask *owner, void *unused1, struct ListObjArgs *args)
 {
-    struct MethodEntry *method;
     u32 slot = args->slot;
-    struct FieldObj *obj = *(owner->room->entries + slot);
+    struct FieldObj *obj = *(SCRIPT_ROOM(owner)->entries + slot);
     obj_set_state(obj, 1);
     obj_sync_sub_slot(obj, 0);
     if (args->wait != 0)
     {
         obj->prevSpriteKind = obj->spriteKind;
-        {
-            obj->prevIdOverridden = 1;
-        }
+        obj->prevIdOverridden = 1;
     }
     OBJ_CALL(obj, setTableIdFlag7, args->methodArg);
     obj_set_cell_coord(obj, args->cell, 0);
     obj->ai.thread.flags = obj->ai.thread.flags | 0x200; /* flags of the script record at +0x58 */
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58), obj->sprite,
-                                    args->wait, args->flip);
+    return flags_vars_set_obj_state(owner->ctx, &obj->ai.thread, obj->sprite, args->wait, args->flip);
 }
-
-/* gEffectState's key filters (+0x554) and the flag bits after them (+0x55A). */
-struct EffectKeyState
-{
-    u8 filler0[0x548];
-    u8 unk548;
-    u8 filler549[0x554 - 0x549];
-    u16 keys[3];
-    u16 bit0 : 1;
-    u16 keySet : 1;  /* a key filter is set */
-    u16 slot0 : 1;   /* the key was set for slot 0 */
-    u16 mode : 3;
-    u16 bros : 2;    /* bros 0 and 1 marked themselves */
-    u16 bit0_55B : 1;
-    u16 motionSlots : 4; /* motion slots (+0x2A0) in use, see set_motion_slot */
-    u16 rest55B : 3;
-};
 
 /* Script command: args = { slot, entry, frame, unk3, unk4, flip }. Sets party sprite record `slot`
    (gPartySpriteRecs) to sprite `entry` of the owner list's record set (gRecordPtrTable), decodes `frame`
    into that sprite's record and flip (decode_coord_mode) and flips it again when `flip` bit 0 is set.
    Always returns 1 (go on with the script). */
-u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args)
+u32 set_record_from_args(struct ScriptTask *owner, void *unused, u32 *args)
 {
     u8 record;
     u8 flipped;
     struct PartySpriteRec **recordsPtr = &gPartySpriteRecs;
     u32 slot = *args++;
     struct PartySpriteRec *rec = &(*recordsPtr)[slot];
-    u16 recordSet = owner->room->unk126;
+    u16 recordSet = SCRIPT_ROOM(owner)->unk126;
     u8 *block = (u8 *)*(u32 *)((u8 *)gRecordPtrTable + (recordSet << 2));
     /* the block's bytes 2-3 hold how far back its sprite id table starts */
     u8 *spriteIds = block - ((block[3] << 8) | block[2]);
@@ -885,65 +707,61 @@ u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args)
     return 1;
 }
 
-u32 set_effect_key(struct OwnerObj *owner, struct FieldObj *ent, void *rec, u32 *args)
+/* Script command: allows only the keys in args[0] (0: all again), for everything (args[1] = 0) or until this thread
+ * ends (1). */
+u32 set_effect_key(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread, u32 *args)
 {
     u32 slot = args[1];
 
-    ((struct EffectKeyState *)gEffectState)->keys[slot] = args[0];
+    gEffectState->keys[slot] = args[0];
     if (args[0] != 0)
     {
-        apply_key_filter(owner->room, args[0]);
+        apply_key_filter(SCRIPT_ROOM(owner), args[0]);
         if (slot == 1)
         {
             if (ent != NULL)
             {
-                ((struct EffectKeyState *)gEffectState)->mode = ent->index + 4;
+                gEffectState->keysThread = ent->index + FIELD_THREAD_OBJECT;
             }
             else
             {
-                ((struct EffectKeyState *)gEffectState)->mode =
-                    ((struct EffectKeyState *)gEffectState)->unk548;
+                gEffectState->keysThread = gEffectState->curThread;
             }
         }
-        ((struct EffectKeyState *)gEffectState)->slot0 = (slot == 0);
-        ((struct EffectKeyState *)gEffectState)->keySet = 1;
+        gEffectState->keysForAll = (slot == 0);
+        gEffectState->keysSet = 1;
     }
     else
     {
-        apply_key_filter(owner->room, ((struct EffectKeyState *)gEffectState)->keys[0]);
-        ((struct EffectKeyState *)gEffectState)->keySet =
-            -((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
-        ((struct EffectKeyState *)gEffectState)->mode =
-            (u32) - ((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
+        apply_key_filter(SCRIPT_ROOM(owner), gEffectState->keys[0]);
+        gEffectState->keysSet = -gEffectState->keys[0] >> 31;
+        gEffectState->keysThread = (u32)-gEffectState->keys[0] >> 31;
     }
     return 1;
 }
 
-/* Script command: args = { entity index, test, value }. test >> 1 picks a condition on the owner list's
-   entity, test bit 0 the result wanted (1: true, 0: false); when the condition gives it, value is
-   written to *out:
-   0: flag bit 1 of Entity+0x20F,   1: bit 0 of the record's flags (Entity+0xF8),
-   2: any of bits 3-8 of the halfword at Entity+0x24,   3: any of bits 3-6 of Entity+0x25,
-   4: list entry 118 or 119 has Entity+0x54 in the low 7 bits of its +0x33C,
-   5: flag bit 0 of Entity+0x20C. Always returns 1 (go on with the script). */
-u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args)
+/* Script command: args = { entry index, test, address }. test >> 1 asks something about the object: 0 whether it is
+   visible, 1 whether it runs a script, 2 whether it touches another object, 3 or a blocking map cell, 4 whether a bro
+   touches it, 5 whether it is active. If the answer is bit 0 of test, the script goes on at the address. Returns
+   1. */
+u32 cmd_test_and_store(struct ScriptTask *owner, struct ScriptThread *thread, u32 *args)
 {
     struct FieldObj *entity;
-    struct Record *record;
+    struct ScriptThread *entityThread;
     u32 *test;
     u8 passed;
     u32 index = *args++;
 
     test = args;
-    entity = *(owner->room->entries + index);
-    record = (struct Record *)((u8 *)entity + 0x58);
+    entity = *(SCRIPT_ROOM(owner)->entries + index);
+    entityThread = &entity->ai.thread;
     switch ((s32)test[0] >> 1)
     {
     case 0:
         passed = (test[0] & 1) == entity->visible;
         break;
     case 1:
-        passed = (record->unkA0 & 1) ? test[0] & 1 : (test[0] ^ 1) & 1;
+        passed = (entityThread->flags & SCRIPT_RUNNING) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 2:
         passed = (entity->objSides | entity->objContact) ? test[0] & 1 : (test[0] ^ 1) & 1;
@@ -952,8 +770,8 @@ u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args)
         passed = (FIELD_OBJ_BYTE(entity, 0x25) & 0x78) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 4:
-        passed = (owner->room->subA->u.bro.contactIndex == entity->index ||
-                  owner->room->subB->u.bro.contactIndex == entity->index)
+        passed = (SCRIPT_ROOM(owner)->subA->u.bro.contactIndex == entity->index ||
+                  SCRIPT_ROOM(owner)->subB->u.bro.contactIndex == entity->index)
                      ? test[0] & 1
                      : (test[0] ^ 1) & 1;
         break;
@@ -962,7 +780,7 @@ u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args)
         break;
     }
     if (passed)
-        *out = test[1];
+        thread->pc = test[1];
     return 1;
 }
 
@@ -983,7 +801,8 @@ struct MoveTowardArgs
 /* Script command: start moving the entity to a point, keeping its position on args->fixed_axis
    (or not moving on it, when the targets are relative). Speed mode sets the entity's speed first.
    Returns 0 (and marks the record's move as running) when a move started, 1 when it is already there. */
-u32 cmd_move_toward(struct OwnerObj *owner, struct FieldObj *ent, u8 *record, struct MoveTowardArgs *args)
+u32 cmd_move_toward(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
+                    struct MoveTowardArgs *args)
 {
     s32 x;
     s32 y;
@@ -1053,7 +872,7 @@ u32 cmd_move_toward(struct OwnerObj *owner, struct FieldObj *ent, u8 *record, st
                                                  args->speed, (args->flags & 1) ? 1 : -1, -1);
     if (started != 0)
     {
-        set_flag_a0_2(owner, ent, record, 0);
+        set_flag_a0_2(owner, ent, thread, 0);
         return 0;
     }
     return 1;
@@ -1075,7 +894,8 @@ struct MoveToSlotArgs
    keeping its own position on args->fixed_axis. Speed mode first converts args->speed to 8.8 and,
    if it isn't 0, sets the entity's speed - from the low half of args->slot, as the game does.
    Returns 0 (and marks the record's move as running) when a move started, 1 when it is already there. */
-u32 cmd_move_slot(struct OwnerObj *owner, struct FieldObj *ent, u8 *record, struct MoveToSlotArgs *args)
+u32 cmd_move_slot(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
+                  struct MoveToSlotArgs *args)
 {
     struct FieldObj *target;
     s32 x;
@@ -1087,7 +907,7 @@ u32 cmd_move_slot(struct OwnerObj *owner, struct FieldObj *ent, u8 *record, stru
     s32 fixed_axis;
     u8 started;
 
-    target = *(owner->room->entries + args->slot);
+    target = *(SCRIPT_ROOM(owner)->entries + args->slot);
     fixed_axis = args->fixed_axis;
     switch (fixed_axis)
     {
@@ -1131,7 +951,7 @@ u32 cmd_move_slot(struct OwnerObj *owner, struct FieldObj *ent, u8 *record, stru
         skip_z << 8, 0x100, 0x100, 0x100, args->unkC, args->speed, (args->flags & 1) ? 1 : -1, args->slot);
     if (started != 0)
     {
-        set_flag_a0_2(owner, ent, record, 0);
+        set_flag_a0_2(owner, ent, thread, 0);
         return 0;
     }
     return 1;
@@ -1143,19 +963,20 @@ u32 cmd_move_slot(struct OwnerObj *owner, struct FieldObj *ent, u8 *record, stru
  *   op 2: face the owner's list entry value (-1: the lead hero).
  *   op 3: face a random direction.
  * Always returns 1. */
-u32 apply_stage_command(struct OwnerObj *owner, struct FieldObj *obj, struct Record *rec, u32 *args)
+u32 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
+                        u32 *args)
 {
     u32 dir;
     struct FieldObj *target;
-    if ((rec->unkA0 & REC_MOVE_RUNNING) != 0)
+    if ((thread->flags & REC_MOVE_RUNNING) != 0)
     {
         obj_finish_move_step(obj);
-        rec->unkA0 = rec->unkA0 & ~REC_MOVE_RUNNING;
+        thread->flags = thread->flags & ~REC_MOVE_RUNNING;
     }
-    if ((rec->unkA0 & REC_MOTION_RUNNING) != 0)
+    if ((thread->flags & REC_MOTION_RUNNING) != 0)
     {
         obj_stop_motion(obj);
-        rec->unkA0 = rec->unkA0 & ~REC_MOTION_RUNNING;
+        thread->flags = thread->flags & ~REC_MOTION_RUNNING;
     }
     switch ((s32)*args++)
     {
@@ -1167,9 +988,9 @@ u32 apply_stage_command(struct OwnerObj *owner, struct FieldObj *obj, struct Rec
         break;
     case 2:
         if (*args == -1)
-            *args = ROOM_LEAD_HERO(owner->room);
-        target = *(owner->room->entries + *args);
-        dir = (u8)direction_octant((u8 *)owner + 0x1C, obj->posX, obj->posY, target->posX, target->posY);
+            *args = ROOM_LEAD_HERO(SCRIPT_ROOM(owner));
+        target = *(SCRIPT_ROOM(owner)->entries + *args);
+        dir = (u8)direction_octant(owner->ctx, obj->posX, obj->posY, target->posX, target->posY);
         break;
     case 3:
         dir = (u8)rand_below(8, mt19937_next());
@@ -1276,7 +1097,7 @@ u32 step_entity_track(void *unused0, struct FieldObj *entity, void *unused2, str
 /* Script command: reads a flags word and eight halfwords from the script args and stores the
  * halfwords in the entity's quad coordinates (unk146). Bit 1 of the flags word picks the entity's
  * linked partner (link344) instead of the entity itself. */
-u32 set_quad_coords(void *owner, struct FieldObj *entity, void *thread, u32 *cmds)
+u32 set_quad_coords(struct ScriptTask *owner, struct FieldObj *entity, struct ScriptThread *thread, u32 *cmds)
 {
     struct FieldObj *target;
     if ((*cmds++ & 2) != 0)
@@ -1533,7 +1354,7 @@ u32 set_entity_mode_and_link(void *unused0, struct FieldObj *entity, void *unuse
 
 /* Starts a scripted camera move to a track's offset from the camera. Whole-pixel values are shifted to
  * 1/16 units, and a packed speed is unpacked, then the move is handed to the sprite list. */
-u32 start_track_move(struct OwnerObj *owner, struct Record *rec, struct Track *track)
+u32 start_track_move(struct ScriptTask *owner, struct ScriptThread *thread, struct Track *track)
 {
     s32 camX;
     s32 camY;
@@ -1553,25 +1374,22 @@ u32 start_track_move(struct OwnerObj *owner, struct Record *rec, struct Track *t
             speed = packed << 8;
         track->z = speed;
     }
-    entity_camera_offset(owner->room, track->mode, &camX, &camY);
-    sprites_obj_set_move_target(owner->room, (track->flags >> 1) & 3, 1, camX + track->x - 0x78,
+    entity_camera_offset(SCRIPT_ROOM(owner), track->mode, &camX, &camY);
+    sprites_obj_set_move_target(SCRIPT_ROOM(owner), (track->flags >> 1) & 3, 1, camX + track->x - 0x78,
                                 camY + track->y - 0x70, *(s16 *)&track->z);
-    rec->unkA0 = rec->unkA0 | 0x100;
+    thread->flags = thread->flags | 0x100;
     return 0;
 }
 
-/* Starts a motion in effect slot cmd[0] (cmd[1..3]: x and y velocity, and the
-   duration or speed). Marks the slot as in use, converts the velocity into
-   per-frame steps for the slot, clears its flags and anchors it at obj's
-   height (or the default height when obj is 0). Returns 1. */
+/* Script command: starts motion cmd[0] by (cmd[2], cmd[3]). cmd[1]: bit 0 set means that is in cells, bits 1-2 = 1
+   that cmd[4] is the speed in pixels per frame (0x40 | n: n/16) instead of the number of frames. Returns 1. */
 u32 set_motion_slot(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd)
 {
     u32 *p = cmd;
-    struct MotionSlot *slot = (struct MotionSlot *)(gEffectState + ((*p << 5) + 0x2A0));
+    struct MotionSlot *slot = &gEffectState->motions[*p];
     u32 k = *p++;
-    u32 bits = ((struct EffectKeyState *)gEffectState)->motionSlots | (1 << k);
 
-    ((struct EffectKeyState *)gEffectState)->motionSlots = bits;
+    gEffectState->motionMask |= 1 << k;
 
     p[1] = -p[1];
     p[2] = -p[2];
@@ -1600,22 +1418,22 @@ u32 set_motion_slot(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd
     slot->y = 0;
     slot->x = 0;
     if (obj != NULL)
-        slot->unk1C = obj->index + 4;
+        slot->owner = obj->index + FIELD_THREAD_OBJECT;
     else
-        slot->unk1C = gEffectState[0x548];
+        slot->owner = gEffectState->curThread;
     slot->xLim = p[1];
     slot->yLim = p[2];
     return 1;
 }
 
-/* Command that starts the screen shake in gEffectState: args are useAlt (shake y instead of x), amp,
-   step and count, then the shake's mode is set to 2. Returns 1. */
+/* Script command: shakes the scene. args: 1 to shake it up and down (0: sideways), how far, the step per frame and
+   the number of swings. Returns 1. */
 u32 set_effect_flags(void *unused0, void *unused1, s32 *args)
 {
-    ((struct BobbingState *)gEffectState)->useAlt = *args++;
-    ((struct BobbingState *)gEffectState)->amp = *args++;
-    ((struct BobbingState *)gEffectState)->step = *args++;
-    ((struct BobbingState *)gEffectState)->count = *args;
-    ((struct BobbingState *)gEffectState)->mode = 2;
+    gEffectState->shakeVertical = *args++;
+    gEffectState->shakeAmp = *args++;
+    gEffectState->shakeStep = *args++;
+    gEffectState->shakeCount = *args;
+    gEffectState->shakeMode = SHAKE_ON;
     return 1;
 }

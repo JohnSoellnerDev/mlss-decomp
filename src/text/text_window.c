@@ -6,7 +6,6 @@
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/obj_flags28.h"
-#include "struct/slot_state.h"
 #include "struct/text_printer.h"
 #include "struct/text_obj.h"
 #include "struct/sys.h"
@@ -21,20 +20,10 @@
 #include "agb/libagbsyscall.h"
 #include "struct/item_entry.h"
 #include "globals.h"
-#include "struct/slot_rect.h"
-#include "struct/obj_state.h"
-#include "struct/obj_with_state.h"
-#include "struct/slot_rect_u.h"
-#include "struct/slot_rec_flags12.h"
-#include "struct/slot_rec.h"
+#include "struct/script.h"
 #include "struct/slot_entry.h"
 #include "struct/bro_stats.h"
 #include "text/text_box.h"
-
-// TextSlot.flags: bits 3-6 the pointer sprite's style (set_obj_fields; none when bits 3-5 are clear),
-// bit 7 horizontal flip, bits 8-10 how it is placed (0: flipped vertically, 1: at a tile row).
-#define TEXT_SLOT_STYLE(flags) (((flags) & 0x78) >> 3)
-#define TEXT_SLOT_HFLIP 0x80
 
 extern u8 tile_shift_upload[];
 extern u8 tile_column_copy[];
@@ -59,7 +48,7 @@ static inline void box_dma_copy(vu32 *dma, u8 *src, u8 *dst)
         (void)(dma)[2];             \
     }
 
-void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h)
+void draw_obj_dma_tiles(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
     vu32 *dma;
     u8 *src;
@@ -67,7 +56,7 @@ void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w
     u32 wp1;
     void (*fn)();
 
-    src = *(u8 **)((u8 *)obj->state + 0x180);
+    src = holder->obj->frameTiles;
     wp1 = (u8)(w + 1);
     buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
     dma = (vu32 *)REG_ADDR_DMA3SAD;
@@ -122,7 +111,7 @@ void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w
 extern u8 tile_shift_merge[];
 extern u8 tile_shift_copy_wide[];
 
-void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h)
+void upload_box_frame(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
     vu32 *dma;
     u8 *src;
@@ -131,7 +120,7 @@ void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, 
     void (*fn)();
     s32 col;
 
-    src = *(u8 **)((u8 *)obj->state + 0x180);
+    src = holder->obj->frameTiles;
     wp1 = (u8)(w + 1);
     buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
     dma = (vu32 *)REG_ADDR_DMA3SAD;
@@ -208,14 +197,14 @@ void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, 
     heap_free(buf);
 }
 
-void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h)
+void dma_tile_upload(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
     vu32 *dma;
     u8 *src;
     u8 *buf;
     u32 wp1;
 
-    src = *(u8 **)((u8 *)obj->state + 0x180);
+    src = holder->obj->frameTiles;
     wp1 = (u8)(w + 1);
     buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
     dma = (vu32 *)REG_ADDR_DMA3SAD;
@@ -347,36 +336,36 @@ static inline void slot_fill_0(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
 /* Draws the slot's rectangle of tiles (the fill depends on rect.mode: 1-2 use slot_fill_55, 3 uses
    slot_fill_88, anything else slot_fill_0), copies those tiles to the object's VRAM block, then
    resets the slot's flags, bumps its update count and sets its height from the rectangle's rows. */
-void slot_tile_upload_draw_obj_tiles(struct ObjWithState *obj, struct SlotRec *rec)
+void slot_tile_upload_draw_obj_tiles(struct TextHolder *holder, struct TextSlot *slot)
 {
-    struct SlotRec *slot;
+    struct TextSlot *printed;
     s32 yInTile;
 
-    switch (rec->rect.mode & 7)
+    switch (TEXT_SLOT_FRAME(slot->flags))
     {
     case 1:
     case 2:
-        slot_fill_55((s16)rec->rect.x % 8, (s16)rec->rect.y % 8, rec->rect.cols, rec->rect.rows, rec->unk2C);
+        slot_fill_55(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
         break;
     case 3:
-        slot_fill_88((s16)rec->rect.x % 8, (s16)rec->rect.y % 8, rec->rect.cols, rec->rect.rows, rec->unk2C);
+        slot_fill_88(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
         break;
     default:
-        slot_fill_0((s16)rec->rect.x % 8, (s16)rec->rect.y % 8, rec->rect.cols, rec->rect.rows, rec->unk2C);
+        slot_fill_0(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
         break;
     }
-    dma_copy_or_queue((void *)rec->unk2C, (void *)(rec->unk2C - obj->state->unk194),
-                      (rec->rect.cols + 1) * ((rec->rect.rows + 1) << 2) << 3, 0x20, 0);
-    slot = rec;
-    slot->unkC = 0;
-    yInTile = ((s16)slot->rect.y % 8);
-    slot->unkD = yInTile + 9 + (slot->rect.rows - 4 <= 5 ? gHeightTable[slot->rect.rows - 4] : 3);
-    ((struct SlotRecFlags12 *)&slot->flags12)->b5 = 0;
-    slot->unk8++;
-    ((struct SlotRecFlags12 *)&slot->flags12)->b0 = 0;
-    ((struct SlotRecFlags12 *)&slot->flags12)->b1 = 0;
-    ((struct SlotRecFlags12 *)&slot->flags12)->b2_3 = 0;
-    ((struct SlotRecFlags12 *)&slot->flags12)->b4 = 1;
+    dma_copy_or_queue((void *)slot->buffer, (void *)(slot->buffer - holder->obj->bufferOffset),
+                      (slot->width + 1) * ((slot->height + 1) << 2) << 3, 0x20, 0);
+    printed = slot;
+    printed->printer.x = 0;
+    yInTile = (printed->y % 8);
+    printed->printer.y = yInTile + 9 + (printed->height - 4 <= 5 ? gHeightTable[printed->height - 4] : 3);
+    TEXT_FLAGS(&printed->printer)->bit5 = 0;
+    printed->printer.text++;
+    TEXT_FLAGS(&printed->printer)->bit0 = 0;
+    TEXT_FLAGS(&printed->printer)->bit1 = 0;
+    TEXT_FLAGS(&printed->printer)->align = 0;
+    TEXT_FLAGS(&printed->printer)->bit4 = 1;
 }
 
 struct TextPair
@@ -385,70 +374,53 @@ struct TextPair
     void *unkC;
 };
 
-#define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
-
 #define PARTY_HERO_COUNT 2
 
-extern void *gVarBitsDecodeFn;
+extern u32 (*gVarBitsDecodeFn)(u32 *pc, s16 *bits, u32 count);
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern u8 gTagTextState[];
 extern u8 gFlagBlockTag[];
 extern u8 gVarBlockTag[];
 
-struct VarBlock
-{
-    u8 filler0[0x20];
-    u32 flags[0x1B60 / 32];
-    u8 filler38C[8];
-    u16 vars16[0x40];
-    u8 vars8[0x128];
-    u8 vars8b[0x20];
-    /* the text tables (see struct VarBlockText in scene/script_owner.c), indexed by text command */
-    u8 *extraFlags; /* gTextExtraFlagPtrs[set]: nonzero if the command has an extra 13-bit arg */
-    u8 *count;      /* gTextCountPtrs[set]: its number of args */
-    u8 *kind;       /* gTextKindPtrs[set]: bit width per arg, 0x80: a 4-byte literal */
-    u8 *mode;       /* gTextModePtrs[set]: 1: the arg is signed */
-    u16 *half;      /* gTextHalfPtrs[set]: offset of the command's args in kind/mode */
-};
-
 extern u8 gTagSlots[];
 extern u32 gDecPowers[];
 
-/* Allocates a sprite slot table (4 SlotEntry-sized entries of 0x10 bytes) into *tablePtr, clears it,
-   and gives each entry its own sprite object with no slot object (objIndex 0xFF). Returns tablePtr. */
-void *init_slot_table(void **tablePtr)
+/* Allocates the entries of a slot table, clears them and gives each its own sprite and no slot object
+   (objIndex 0xFF). Returns table. */
+void *init_slot_table(struct SlotTable *table)
 {
-    u8 *entry;
+    struct SlotEntry *entry;
     int next;
     u32 slotMask;
     u16 count;
     u32 v;
-    void *obj;
+    struct Sprite *obj;
 
-    entry = (*tablePtr = heap_alloc_raw(1, 0x40, gTagSlots));
+    entry = (table->entries = heap_alloc_raw(1, 0x40, gTagSlots));
     gMemRoutines(0, entry, 0x40);
     find_or_alloc_obj_slots(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
-    count = 4;
+    count = SLOT_TABLE_COUNT;
     do
     {
-        entry[0xC] = 0xFF;
+        entry->objIndex = 0xFF;
         obj = create_obj_de4(0, 0x8004, 1, -1, -1, -1, -1);
-        *(void **)entry = obj;
+        entry->obj = obj;
         v = 0;
-        ((u8 *)obj)[0x1F] = 0;
+        obj->priority.byte = 0;
         obj_load_record(obj, 0, -1, NULL, v);
         next = (count << 16) + 0xFFFF0000;
         v = next;
-        entry += 0x10;
+        entry++;
         count = v >> 16;
     } while ((s32)v > 0);
-    return tablePtr;
+    return table;
 }
 
 /* Takes the first free one of the table's 4 sprite slots: loads animation record `record` into its
  * sprite and places it at (x, y), following slot object objIndex when `follow` is set, for
  * `lifetime` frames (0: until cleared). Returns the slot's index, or 0xFF when all are in use. */
-u8 claim_table_slot(table, objIndex, record, follow, x, y, lifetime) void *table;
+u8 claim_table_slot(table, objIndex, record, follow, x, y, lifetime)
+struct SlotTable *table;
 u8 objIndex;
 u8 record;
 u8 follow;
@@ -461,8 +433,8 @@ u8 lifetime;
     s16 i;
 
     i = 0;
-    entry = *(struct SlotEntry **)table;
-    for (; i <= 3; i++, entry++)
+    entry = table->entries;
+    for (; i < SLOT_TABLE_COUNT; i++, entry++)
     {
         if (entry->inUse == 0)
         {
@@ -476,10 +448,10 @@ u8 lifetime;
             entry->offsetY = 0;
             entry->lifetime = lifetime;
             entry->inUse = 1;
-            ((struct FlagPairs *)((u8 *)obj + 0x1F))->b67 = 1;
-            ((struct FlagPairs *)((u8 *)obj + 0x1F))->b45 = 1;
-            ((struct FlagPairs *)((u8 *)obj + 0x1F))->b23 = 1;
-            ((struct FlagPairs *)((u8 *)obj + 0x1F))->b01 = 1;
+            obj->priority.bits.prio3 = 1;
+            obj->priority.bits.prio2 = 1;
+            obj->priority.bits.prio1 = 1;
+            obj->priority.bits.prio0 = 1;
             obj->depth = 0;
             sprite_update_cd0(obj);
             return i;
@@ -836,7 +808,7 @@ void text_window_open(void)
 
     load_engine_block();
     text_set_control_handler(text_stream_step);
-    boxSlot = &gTextBoxState;
+    boxSlot = (u8 **)&gTextBoxState;
     box = heap_alloc_raw(1, 0x34, gTagWindow);
     *boxSlot = box;
     gMemRoutines(0, box, 0x34);
@@ -857,63 +829,52 @@ void text_window_open(void)
 
 /* Moves slot idx's sprite to its base position plus the camera offset it follows, and sets its
  * draw order: 0x7FFF - y, so lower sprites are drawn in front. */
-void update_slot_bounds(u8 **table, u8 idx)
+void update_slot_bounds(struct SlotTable *table, u8 idx)
 {
-    u32 off = idx << 4;
-    u8 *base = *table;
-    struct Sprite *obj;
-    struct SlotEntry *entry;
+    struct SlotEntry *entry = &table->entries[idx];
+    struct Sprite *obj = entry->obj;
     u32 y;
 
-    base += off;
-    entry = (struct SlotEntry *)base;
-    obj = entry->obj;
     obj->x = entry->baseX + entry->offsetX;
     y = entry->offsetY;
-    base = (u8 *)(u32)entry->baseY;
-    y += (u32)base;
+    entry = (struct SlotEntry *)(u32)entry->baseY;
+    y += (u32)entry;
     obj->y = y;
     obj->depth = 0x7FFF - y;
 }
 
-/* Counts down the lifetime of slot idx in a slot table (16-byte entries). Returns 0 if the slot is not in
- * use, 1 while it is still counting down (or has no lifetime, 0 = until cleared). When the lifetime runs
- * out, releases the slot's object and marks the slot unused. */
-u32 slot_countdown(u8 **table, u32 idx)
+/* Counts down the lifetime of slot idx. Returns 0 if the slot is not in use, 1 while it is still counting down
+ * (or has no lifetime, 0 = until cleared). When the lifetime runs out, releases the slot's sprite and marks the
+ * slot unused. */
+u32 slot_countdown(struct SlotTable *table, u32 idx)
 {
-    u32 off = (u8)idx << 4;
-    struct SlotEntry *entry = (struct SlotEntry *)(*table + off);
-    struct SlotEntry *slot;
-    u8 frames;
+    struct SlotEntry *entry = &table->entries[(u8)idx];
     u8 framesLeft;
+    struct SlotEntry *slot;
 
     if (entry->inUse == 0)
     {
         return 0;
     }
-    frames = entry->lifetime;
-    if (frames == 0)
+    if (entry->lifetime == 0)
     {
         return 1;
     }
-    entry->lifetime = frames - 1;
-    framesLeft = frames - 1;
+    framesLeft = --entry->lifetime;
     if (framesLeft != 0)
     {
         return 1;
     }
-    slot = (struct SlotEntry *)(*table + off);
+    slot = &table->entries[(u8)idx];
     obj_release_slots(slot->obj);
     slot->inUse = framesLeft;
     return 0;
 }
 
-/* Frees slot entry `idx` of a slot table: releases the sprite slots held by its object, then marks the
- * entry unused. */
-void slot_obj_clear(u8 **table, u8 idx)
+/* Frees slot entry `idx` of a slot table: releases its sprite and marks the entry unused. */
+void slot_obj_clear(struct SlotTable *table, u8 idx)
 {
-    u32 offset = idx << 4;
-    struct SlotEntry *entry = (struct SlotEntry *)(*table + offset);
+    struct SlotEntry *entry = &table->entries[idx];
 
     obj_release_slots(entry->obj);
     entry->inUse = 0;
@@ -931,9 +892,9 @@ void free_ptr_pair(void **slot, u32 flags)
 
 /* Returns the tile index (32 bytes each) of a text buffer address: its offset from the screen block
  * picked by bits 2-3 (the character base block) of the shadow BGxCNT that TextObj.bgCnt points at. Used by fill_tile_map_rect. */
-u32 slot_column(struct SlotState *st, u32 addr)
+u32 slot_column(struct TextHolder *holder, u32 addr)
 {
-    u16 *block = ((struct TextObj *)st->unk4)->bgCnt;
+    u16 *block = holder->obj->bgCnt;
 
     return ((addr - ((0xC & *block) << 12)) << 16) >> 21;
 }
@@ -973,17 +934,16 @@ void text_mode_update(u32 unused, u32 sound, u32 mode)
 }
 
 /* Fills a rectangle of the text object's tile map (32 tiles a row) with consecutive tile
- * numbers. The first tile takes the palette of the text's slot and the column of the record
- * at obj (its address in the text buffer); x, y, width and height are in pixels and become
+ * numbers. The first tile takes the palette of the text's slot and the column of the slot's
+ * tile buffer; x, y, width and height are in pixels and become
  * 8x8 tile units. */
-void fill_tile_map_rect(struct SlotState *st, u8 *obj, u16 x, u16 y, u8 width, u8 height)
+void fill_tile_map_rect(struct TextHolder *holder, struct TextSlot *slot, u16 x, u16 y, u8 width, u8 height)
 {
     u16 tile;
     u16 row;
     u16 col;
 
-    tile = (((struct TextObj *)st->unk4)->palette << 12) |
-           slot_column(st, *(u32 *)(obj + 0x2C) - ((struct TextObj *)st->unk4)->bufferOffset);
+    tile = (holder->obj->palette << 12) | slot_column(holder, slot->buffer - holder->obj->bufferOffset);
     x >>= 3;
     y >>= 3;
     width += x;
@@ -991,7 +951,7 @@ void fill_tile_map_rect(struct SlotState *st, u8 *obj, u16 x, u16 y, u8 width, u
     for (row = y; row < height; row++)
     {
         for (col = x; col < width; col++)
-            ((struct TextObj *)st->unk4)->tileMap[row * 32 + col] = tile++;
+            holder->obj->tileMap[row * 32 + col] = tile++;
     }
 }
 
@@ -1072,12 +1032,12 @@ u32 load_u32(u32 *p)
 }
 
 /* Sets up a text printer for the text run in data, with the font group from the text object
-   at state->unk4 (its unk1B7_hi), and returns the run's size packed as layout_text_run does. */
-u32 text_run_layout(struct SlotState *state, void *data, u32 mode)
+   (its fontGroup), and returns the run's size packed as layout_text_run does. */
+u32 text_run_layout(struct TextHolder *holder, void *data, u32 mode)
 {
     struct TextPrinter voice[2];
 
-    text_printer_setup(&voice[0], NULL, 0x20, 0, 0, 0, 0, 6, 1, ((struct TextObj *)state->unk4)->unk1B7_hi);
+    text_printer_setup(&voice[0], NULL, 0x20, 0, 0, 0, 0, 6, 1, holder->obj->fontGroup);
     text_set_string(&voice[0], 0, 0, data);
     memcpy(&voice[1], &voice[0], 0x14);
     return layout_text_run(voice[1], mode);
@@ -1086,38 +1046,30 @@ u32 text_run_layout(struct SlotState *state, void *data, u32 mode)
 /* Returns the first two bytes of the current language's entry in table (indexed by gSys[0x8C0],
  * the language): the first byte in bits 16-23, which callers read as a width (`>> 16`), and the
  * second in bits 0-7. unused0 is not read. */
-u32 lang_table_pair(u32 unused0, u8 **table)
+u32 lang_table_pair(struct TextHolder *unused, u8 **table)
 {
     u8 *entry = table[gSys.lang];
 
     return (entry[0] << 16) | entry[1];
 }
 
-/* If bit k of the byte at 0x1B2 of the state's table is set, record k gets bumped: a pending
-   record clears its pending bit, any other one counts up by one. Records are 0x4C bytes apart
-   from 0x42. */
-void bump_record(struct SlotState *st, u16 k)
+/* If text box k is open: lets its text go on when it is paused, else makes it skip one more of its next
+   pauses. */
+void bump_record(struct TextHolder *holder, u16 k)
 {
-    u8 *table;
+    struct TextObj *table;
     s32 flags;
+    struct TextSlot *slot;
 
-    struct __attribute__((packed))
-    {
-        u8 low : 2;
-        u8 pending : 1;
-        u8 counter : 4;
-        u8 high : 1;
-    } *rec;
-
-    table = st->unk4;
-    flags = table[0x1B2] >> k;
+    table = holder->obj;
+    flags = table->visibleSlots >> k;
     if ((((u8)flags ^ 1) & 1) != 0)
         return;
-    rec = (void *)(table + k * 0x4C + 0x42);
-    if (rec->pending)
-        rec->pending = 0;
+    slot = &table->slots[k];
+    if (slot->paused)
+        slot->paused = 0;
     else
-        rec->counter++;
+        slot->skipPauses++;
 }
 
 struct FreeDesc
@@ -1442,13 +1394,14 @@ void party_field_bit_clear(s16 slot, s16 field, u16 bitIndex)
     }
 }
 
-/* Decodes one text command's arguments from the stream into out. The command's opcode is the
- * byte at the stream's position; its table entries give the argument count, the bit width of
- * each argument (0x80 bit: a 4-byte literal) and whether it's signed. Arguments whose bit is set
- * in the mask are variable references, resolved through get_var. Returns the stream's new position. */
-u8 *decode_stream_run(u8 *rec, u32 *out, u8 *block, u8 *vars, u8 *extra, u32 kind)
+/* Decodes the command at the thread's pc: its opcode goes to thread->command, its arguments to out. The
+ * opcode's entries in the command tables give the argument count, the bit width of each argument (0x80: a
+ * 4-byte literal) and whether it's signed. Arguments whose bit is set in the mask are variable ids,
+ * replaced by the variable's value (get_var). Returns the new pc. */
+u32 decode_stream_run(struct ScriptThread *thread, u32 *out, struct GameVars *unused, u32 *vars,
+                      u32 *localFlags, u32 *threadFlags)
 {
-    u8 *stream;
+    struct ScriptThread *stream;
     s16 bits;
     u8 *p;
     u8 op;
@@ -1459,39 +1412,39 @@ u8 *decode_stream_run(u8 *rec, u32 *out, u8 *block, u8 *vars, u8 *extra, u32 kin
     s16 i;
     s32 v;
 
-    stream = rec;
+    stream = thread;
     bits = 8;
-    p = *(u8 **)stream;
+    p = (u8 *)stream->pc;
     if (p != NULL)
     {
-        *(u8 **)(stream + 0x14) = p;
+        stream->cmdStart = (u32)p;
         op = *p;
-        stream[0xA7] = op;
-        *(u8 **)stream = p + 1;
-        count = ((struct VarBlock *)gSaveData)->count[stream[0xA7]];
+        stream->command = op;
+        stream->pc = (u32)(p + 1);
+        count = gSaveData->cmdArgCount[stream->command];
         if (count != 0)
         {
-            mask = ((u32 (*)(u8 *, s16 *, u32))gVarBitsDecodeFn)(stream, &bits, count);
+            mask = gVarBitsDecodeFn(&stream->pc, &bits, count);
         }
-        if (((struct VarBlock *)gSaveData)->extraFlags[stream[0xA7]] != 0)
+        if (gSaveData->cmdHasExtraArg[stream->command] != 0)
         {
-            *out++ = ((u32 (*)(u8 *, s16 *, u32))gVarBitsDecodeFn)(stream, &bits, 13);
+            *out++ = gVarBitsDecodeFn(&stream->pc, &bits, 13);
         }
         if (count != 0)
         {
-            u16 off = ((struct VarBlock *)gSaveData)->half[stream[0xA7]];
+            u16 first = gSaveData->cmdFirstArg[stream->command];
 
-            widths = ((struct VarBlock *)gSaveData)->kind + off;
-            signs = ((struct VarBlock *)gSaveData)->mode + off;
+            widths = gSaveData->cmdArgWidth + first;
+            signs = gSaveData->cmdArgSigned + first;
             for (i = 0; i < count; i++)
             {
                 if ((*widths & 0x80) == 0)
                 {
-                    v = ((u32 (*)(u8 *, s16 *, u32))gVarBitsDecodeFn)(stream, &bits, *widths);
+                    v = gVarBitsDecodeFn(&stream->pc, &bits, *widths);
                     *out = v;
                     if ((1 << i) & mask)
                     {
-                        *out = get_var(vars, rec + 0x18, extra, (u8 *)kind, v);
+                        *out = get_var(vars, thread->vars, localFlags, threadFlags, v);
                     }
                     else if (*signs == 1 && ((v >> (*widths - 1)) & 1))
                     {
@@ -1502,12 +1455,12 @@ u8 *decode_stream_run(u8 *rec, u32 *out, u8 *block, u8 *vars, u8 *extra, u32 kin
                 {
                     if (bits != 8)
                     {
-                        (*(u8 **)stream)++;
+                        stream->pc++;
                     }
-                    *out = *(*(u8 **)stream)++;
-                    *out |= *(*(u8 **)stream)++ << 8;
-                    *out |= *(*(u8 **)stream)++ << 16;
-                    *out |= *(*(u8 **)stream)++ << 24;
+                    *out = *(u8 *)stream->pc++;
+                    *out |= *(u8 *)stream->pc++ << 8;
+                    *out |= *(u8 *)stream->pc++ << 16;
+                    *out |= *(u8 *)stream->pc++ << 24;
                     bits = 8;
                 }
                 widths++;
@@ -1517,16 +1470,16 @@ u8 *decode_stream_run(u8 *rec, u32 *out, u8 *block, u8 *vars, u8 *extra, u32 kin
         }
         if (bits != 8)
         {
-            (*(u8 **)stream)++;
+            stream->pc++;
         }
     }
-    return *(u8 **)stream;
+    return stream->pc;
 }
 
-/* Reads game flag `flag` (0 or 1). Flags below 0x1B60 are the save block's own bits (gSaveData,
- * from 0x20). 0x1B60-0x1B7F are the 32 bits of `table`, 0x1B80-0x1B8F the 16 bits of `tableB`, or of
- * `table` from 0x1B60 when there is no tableB. Anything above 0x1B8F reads as 0. */
-u8 test_flag(u8 *table, u8 *tableB, u16 flag)
+/* Reads flag `flag` (0 or 1). Flags 0-0x1B5F are the game's (gSaveData->flags), 0x1B60-0x1B7F the 32 bits at
+ * localFlags, 0x1B80-0x1B8F the 16 at threadFlags, or the ones after the 32 when that is NULL. Anything
+ * above reads as 0. */
+u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
 {
     u32 *word;
     u32 bit;
@@ -1534,30 +1487,27 @@ u8 test_flag(u8 *table, u8 *tableB, u16 flag)
     if (flag <= 0x1B5F)
     {
         bit = flag & 0x1F;
-        flag = (((struct VarBlock *)gSaveData)->flags[flag >> 5] >> bit) & 1;
+        flag = (gSaveData->flags[flag >> 5] >> bit) & 1;
     }
     else if (flag <= 0x1B7F)
     {
         flag = flag - 0x1B60;
         bit = flag & 0x1F;
-        word = (u32 *)(((flag >> 5) << 2) + (u32)table);
-        flag = (*word >> bit) & 1;
+        flag = (localFlags[flag >> 5] >> bit) & 1;
     }
     else if (flag <= 0x1B8F)
     {
-        if (tableB != NULL)
+        if (threadFlags != NULL)
         {
             flag = flag - 0x1B80;
             bit = flag & 0x1F;
-            word = (u32 *)(((flag >> 5) << 2) + (u32)tableB);
-            flag = (*word >> bit) & 1;
+            flag = (threadFlags[flag >> 5] >> bit) & 1;
         }
         else
         {
             flag = flag - 0x1B60;
             bit = flag & 0x1F;
-            word = (u32 *)(((flag >> 5) << 2) + (u32)table);
-            flag = (*word >> bit) & 1;
+            flag = (localFlags[flag >> 5] >> bit) & 1;
         }
     }
     else
@@ -1567,23 +1517,20 @@ u8 test_flag(u8 *table, u8 *tableB, u16 flag)
     return flag;
 }
 
-/* Sets game flag `flag` to value & 1. Flags below 0x1B60 are the save block's own bits
- * (gSaveData, from 0x20). 0x1B60-0x1B7F are the 32 bits of `table`, 0x1B80-0x1B8F the
- * 16 bits of `tableB`, or of `table` from 0x1B60 when there is no tableB. Anything above
- * 0x1B8F is ignored. */
-void set_flag(u8 *table, u8 *tableB, u16 flag, u8 value)
+/* Sets flag `flag` to value & 1; see test_flag for what the ids mean. */
+void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
 {
     u32 *word;
     u32 bit;
 
     if (flag <= 0x1B5F)
     {
-        word = (u32 *)(gSaveData + 0x20 + ((flag >> 5) << 2));
+        word = &gSaveData->flags[flag >> 5];
     }
     else if (flag <= 0x1B7F)
     {
         flag = flag - 0x1B60;
-        word = (u32 *)(table + ((flag >> 5) << 2));
+        word = &localFlags[flag >> 5];
     }
     else
     {
@@ -1591,15 +1538,15 @@ void set_flag(u8 *table, u8 *tableB, u16 flag, u8 value)
         {
             return;
         }
-        if (tableB != NULL)
+        if (threadFlags != NULL)
         {
             flag = flag - 0x1B80;
-            word = (u32 *)(tableB + ((flag >> 5) << 2));
+            word = &threadFlags[flag >> 5];
         }
         else
         {
             flag = flag - 0x1B60;
-            word = (u32 *)(table + ((flag >> 5) << 2));
+            word = &localFlags[flag >> 5];
         }
     }
     bit = flag & 0x1F;
@@ -1615,17 +1562,17 @@ u16 read_var(u16 id)
     if (id <= 0x1CB7)
     {
         id = id - 0x1B90;
-        value = ((struct VarBlock *)gSaveData)->vars8[id];
+        value = gSaveData->vars8[id];
     }
     else if (id <= 0x1CD7)
     {
         id = id - 0x1CB8;
-        value = ((struct VarBlock *)gSaveData)->vars8b[id];
+        value = gSaveData->roomVars8[id];
     }
     else if (id <= 0x1D17)
     {
         id = id - 0x1CD8;
-        value = ((struct VarBlock *)gSaveData)->vars16[id];
+        value = gSaveData->vars16[id];
     }
     else
     {
@@ -1641,17 +1588,17 @@ void write_var(u16 id, u16 value)
     if (id <= 0x1CB7)
     {
         id = id - 0x1B90;
-        ((struct VarBlock *)gSaveData)->vars8[id] = value;
+        gSaveData->vars8[id] = value;
     }
     else if (id <= 0x1CD7)
     {
         id = id - 0x1CB8;
-        ((struct VarBlock *)gSaveData)->vars8b[id] = value;
+        gSaveData->roomVars8[id] = value;
     }
     else if (id <= 0x1D17)
     {
         id = id - 0x1CD8;
-        ((struct VarBlock *)gSaveData)->vars16[id] = value;
+        gSaveData->vars16[id] = value;
     }
 }
 
@@ -1665,7 +1612,7 @@ void free_var_block(void)
    var_block_routine up to tile_shift_copy. The buffer's pointer is stored in gVarBitsDecodeFn. */
 void alloc_var_block(void)
 {
-    void **dst = &gVarBitsDecodeFn;
+    void **dst = (void **)&gVarBitsDecodeFn;
     u8 *routine;
     void *block;
     u32 size;
@@ -1678,24 +1625,24 @@ void alloc_var_block(void)
     cpu_set(routine, block, (size & 0x3FFFFF) >> 1);
 }
 
-/* Counts down the frame counter of game id 0x1CD8-0x1D17 (a u16 per id, at 0x394 in the save
-   block; stays at 0 once it's there). Returns the new value, or 0 for any other id. */
+/* Counts down game variable `id`, one of the u16 ones (0x1CD8-0x1D17); it stays at 0 once it's there.
+ * Returns the new value, or 0 for an id above. */
 u32 save_counter_countdown(u16 id)
 {
-    u8 *saveBlock;
     u16 *counter;
+    struct GameVars *save;
+    u8 *vars;
+    u32 offset;
     u16 value;
 
     if (id <= 0x1D17)
     {
         u16 index = id - 0x1CD8;
-        u32 offset;
-        u8 *base;
 
-        saveBlock = gSaveData;
-        offset = index << 1;
-        base = saveBlock + 0x394;
-        counter = (u16 *)(base + offset);
+        save = gSaveData;
+        offset = index * 2;
+        vars = (u8 *)save->vars16;
+        counter = (u16 *)(vars + offset);
         value = *counter;
         if (value != 0)
         {
@@ -1707,25 +1654,24 @@ u32 save_counter_countdown(u16 id)
     return 0;
 }
 
-/* Adds 1 to the save block's u16 counter for `id` (counter ids are 0x1CD8 up to 0x1D17; the counters
- * sit at save offset 0x394) and returns the new value. A counter stops at 0xFFFF. Ids above 0x1D17
- * return 0. */
+/* Adds 1 to game variable `id`, one of the u16 ones (0x1CD8-0x1D17), and returns the new value. A counter
+ * stops at 0xFFFF. Ids above return 0. */
 u32 inc_counter(u16 id)
 {
     u16 index;
-    u8 *save;
-    u32 offset;
-    u8 *base;
     u16 *counter;
+    struct GameVars *save;
+    u8 *vars;
+    u32 offset;
     u16 value;
 
     if (id <= 0x1D17)
     {
         index = id - 0x1CD8;
         save = gSaveData;
-        offset = index << 1;
-        base = save + 0x394;
-        counter = (u16 *)(base + offset);
+        offset = index * 2;
+        vars = (u8 *)save->vars16;
+        counter = (u16 *)(vars + offset);
         value = *counter;
         if (value <= 0xFFFE)
         {
@@ -1737,65 +1683,59 @@ u32 inc_counter(u16 id)
     return 0;
 }
 
-/* Stores value in script word variable `index`. 0..15 are the low slots, 16..52 the mid
-   slots (midSlots, starting at 16), and 53 up to 60 are the first words of the save block. */
-void set_word_slot(u8 *midSlots, u8 *lowSlots, s16 index, u32 value)
+/* Stores value in script variable `index`: 0-15 are the thread's, 16-52 the ones of the script's state,
+   53-60 the first words of the save block. */
+void set_word_slot(u32 *vars, u32 *threadVars, s16 index, u32 value)
 {
     if (index <= 15)
     {
-        *(u32 *)(lowSlots + index * 4) = value;
+        threadVars[index] = value;
     }
     else if (index <= 52)
     {
-        *(u32 *)(midSlots + index * 4 - 0x40) = value;
+        vars[index - 16] = value;
     }
     else
     {
-        u8 *saveBlock = gSaveData;
-
-        *(u32 *)(saveBlock + ((index - 0x35) << 2)) = value;
+        gSaveData->words[index - 53] = value;
     }
 }
 
-/* Reads script word variable `index`, the counterpart of set_word_slot: 0..15 are the low slots, 16..52 the
- * mid slots (midSlots, starting at 16), and 53 up to 60 are the first words of the save block. */
-u32 get_word_slot(u8 *midSlots, u8 *lowSlots, s16 index)
+/* Reads script variable `index`, the counterpart of set_word_slot. */
+u32 get_word_slot(u32 *vars, u32 *threadVars, s16 index)
 {
     u32 value;
 
     if (index <= 15)
     {
-        value = *(u32 *)(lowSlots + index * 4);
+        value = threadVars[index];
     }
     else if (index > 52)
     {
-        u8 *saveBlock = gSaveData;
-
-        value = *(u32 *)(saveBlock + ((index - 0x35) << 2));
+        value = gSaveData->words[index - 53];
     }
     else
     {
-        value = *(u32 *)(midSlots + index * 4 - 0x40);
+        value = vars[index - 16];
     }
     return value;
 }
 
-/* Stores value in script variable varIndex. Variables 0..60 are word slots (set_word_slot). From 61
- * on, the id minus 61 is a flag in flagsA/flagsB up to 0x1B8F, and up to 0x1D17 a system variable
- * written with write_var. */
-void set_var(u8 *midSlots, u8 *lowSlots, u8 *flagsA, u8 *flagsB, s16 varIndex, u32 value)
+/* Stores value in variable `id`: 0-60 are script variables (set_word_slot), from 61 on the flags (set_flag),
+ * then the game variables (write_var). */
+void set_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 id, u32 value)
 {
     s16 flagId;
 
-    if (varIndex <= 60)
+    if (id <= 60)
     {
-        set_word_slot(midSlots, lowSlots, varIndex, value);
+        set_word_slot(vars, threadVars, id, value);
         return;
     }
-    flagId = varIndex - 61;
+    flagId = id - 61;
     if (flagId <= 0x1B8F)
     {
-        set_flag(flagsA, flagsB, flagId, value);
+        set_flag(localFlags, threadFlags, flagId, value);
         return;
     }
     if (flagId <= 0x1D17)
@@ -1804,22 +1744,20 @@ void set_var(u8 *midSlots, u8 *lowSlots, u8 *flagsA, u8 *flagsB, s16 varIndex, u
     }
 }
 
-/* Reads variable `index`: 0..60 come from the word slots (mid, low), the next 0x1B8F variables are
- * flags read from flagsA/flagsB, and the rest up to 0x1D17 come from the variable store. Variables
- * past that read as 0. */
-u32 get_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index)
+/* Reads variable `id`, the counterpart of set_var. Ids past the game variables read as 0. */
+u32 get_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 id)
 {
     s16 offset;
     u32 value;
 
-    if (index <= 60)
+    if (id <= 60)
     {
-        return get_word_slot(mid, low, index);
+        return get_word_slot(vars, threadVars, id);
     }
-    offset = index - 61;
+    offset = id - 61;
     if (offset <= 0x1B8F)
     {
-        return test_flag(flagsA, flagsB, offset);
+        return test_flag(localFlags, threadFlags, offset);
     }
     if (offset > 0x1D17)
     {
@@ -1839,11 +1777,11 @@ void free_flag_block(void)
     gSaveData = NULL;
 }
 
-/* Allocates the 0x570-byte save block that holds the game flags and variables (gSaveData) and clears it. */
+/* Allocates and clears the game's flags and variables (gSaveData). */
 void alloc_flag_block(void)
 {
-    u8 **dst = &gSaveData;
-    u32 size = 0x570;
+    struct GameVars **dst = &gSaveData;
+    u32 size = sizeof(struct GameVars);
     void *block = heap_alloc_raw(1, size, gFlagBlockTag);
 
     *dst = block;
@@ -1853,7 +1791,7 @@ void alloc_flag_block(void)
 /* Draws one text item from its record: args[0] slot, args[1] top, args[2] the size index (height from
    gTextWidthTable, width in the high byte, or from the language table when 0), args[3] flags, args[4]
    sound, args[5] the language table. The item is kept on screen (left 10..0xE8, top 10..0x94). */
-u32 draw_text_item(void *ctx, void *obj, void *unused, s32 *args)
+u32 draw_text_item(void *ctx, struct TextHolder *obj, void *unused, s32 *args)
 {
     s32 top = args[1];
     u32 flags = args[3];
@@ -1863,7 +1801,7 @@ u32 draw_text_item(void *ctx, void *obj, void *unused, s32 *args)
     s32 left;
 
     if (width == 0)
-        width = (lang_table_pair((u32)obj, (u8 **)args[5]) >> 16) & 0xFF;
+        width = (lang_table_pair(obj, (u8 **)args[5]) >> 16) & 0xFF;
     left = 0x70 - (width + 2) * 4;
     if (left < 0)
         left = 10;
@@ -1884,7 +1822,7 @@ u32 draw_text_item(void *ctx, void *obj, void *unused, s32 *args)
  * reloads the timer's glyph graphics with its palette, 2 clears flag bit 1, 3 sets it. Commands 1
  * and 2 wake the task (set_flags_2_3); when both flag bits are clear it is put to sleep
  * (set_flag_2_2). */
-u32 apply_obj_mode(u32 unused0, u32 unused1, s32 *args)
+u32 apply_obj_mode(void *unused0, void *unused1, s32 *args)
 {
     switch (*args)
     {
@@ -1922,7 +1860,7 @@ u32 apply_obj_mode(u32 unused0, u32 unused1, s32 *args)
 /* Script command: add to or take from a hero's HP or BP, kept within 0 (1 for HP) and the
  * maximum. cmd: hero index, or bit 1 set for both heroes; stat (0 HP, 1 BP); 0 add, 1 subtract;
  * amount. */
-u32 update_obj_counters(u32 unused0, u32 unused1, u32 *cmd)
+u32 update_obj_counters(void *unused0, void *unused1, u32 *cmd)
 {
     register u32 amount asm("r1");
     struct BroStats *hero;

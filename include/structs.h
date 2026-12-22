@@ -58,12 +58,6 @@ struct AvgSample
     s32 pad[2];
 };
 
-struct Bit0Byte
-{
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
-
 struct Bit0Only
 {
     u8 b0 : 1;
@@ -118,17 +112,6 @@ struct Block24
     u8 bytes[24];
 };
 
-/* Screen shake in gEffectState (see effect/effect_state.c): the offset swings between -amp and +amp. */
-struct BobbingState
-{
-    u8 filler0[0x55D];
-    s8 step;
-    u16 count : 6;
-    u16 amp : 7;
-    u16 mode : 2;
-    u16 useAlt : 1;
-};
-
 struct CamPos
 {
     s32 x;
@@ -179,14 +162,6 @@ struct EntrySlot
     struct Sprite *sprite;
     u16 x;
     u16 y;
-};
-
-struct FlagPairs
-{
-    u8 b01 : 2;
-    u8 b23 : 2;
-    u8 b45 : 2;
-    u8 b67 : 2;
 };
 
 struct Flags79Bit0
@@ -257,14 +232,6 @@ struct HalfBit6
     u16 bit6 : 1;
     u16 hi : 9;
 };
-
-/* OwnerState.busy9A2: bit 0 set while handles are pushed, bits 1-7 the number of handles
- * (cmd_push_handle). */
-struct HandleCount
-{
-    u8 busy : 1;
-    u8 count : 7;
-} __attribute__((packed));
 
 /* An entry of the world's layer list: the sprites drawn on the background layers. */
 struct HeroLayer
@@ -588,12 +555,6 @@ struct ShadowOamEntry
     u32 affine : 16;
 };
 
-struct SignedId7
-{
-    s8 id : 7;
-    u8 top : 1;
-};
-
 /* One scrolling layer of a WindowSlide (0x10 bytes) */
 struct SlideLayer
 {
@@ -626,16 +587,6 @@ struct SysFlags888View
     u8 filler0[0x888];
     u8 flags888;
 };
-
-struct TextFlags
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 align : 2;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-} __attribute__((packed));
 
 struct TransClass
 {

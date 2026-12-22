@@ -2,8 +2,9 @@
 #define GUARD_STRUCT_SLOT_ENTRY_H
 
 #include "global.h"
+#include "struct/sprite.h"
 
-/* One sprite slot of the owner's aux slot table (claim_table_slot, update_slot_bounds). */
+/* One sprite shown over a text box (claim_table_slot, update_slot_bounds). */
 struct SlotEntry
 {
     struct Sprite *obj;
@@ -15,6 +16,14 @@ struct SlotEntry
     u8 lifetime; /* frames left, 0: until cleared */
     u8 follow;
     u8 inUse;
+};
+
+#define SLOT_TABLE_COUNT 4
+
+/* The sprites a script shows over its text box */
+struct SlotTable
+{
+    struct SlotEntry *entries; /* SLOT_TABLE_COUNT of them */
 };
 
 #endif // GUARD_STRUCT_SLOT_ENTRY_H

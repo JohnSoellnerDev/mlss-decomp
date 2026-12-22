@@ -102,7 +102,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
         obj_build_message(obj, 1, dropItem, dropCount, sub->sprite->y <= 0x3F);
         if (dropGiven)
         {
-            set_flag(gSaveData + 0x38C, NULL, block->half4 + 0x1360, 1);
+            set_flag(gSaveData->roomFlags, NULL, block->half4 + 0x1360, 1);
             if (!(block->flags & 1))
             {
                 u32 *tile = (u32 *)tile_ptr_at(obj->map304, block->tileX, block->tileY);

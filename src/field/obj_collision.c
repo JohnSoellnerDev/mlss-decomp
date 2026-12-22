@@ -7,7 +7,6 @@
 #include "struct/tile_obj.h"
 #include "struct/sprite_flags11.h"
 #include "struct/bit6_bits.h"
-#include "struct/slot_state.h"
 #include "struct/obj_vtable.h"
 #include "structs.h"
 #include "field/map_loader.h"

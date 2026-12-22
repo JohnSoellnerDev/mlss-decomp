@@ -2,6 +2,7 @@
  * states, pair ring movement and the test-level check. */
 
 #include "global.h"
+#include "struct/script.h"
 #include "struct/room.h"
 #include "struct/obj_list_head.h"
 #include "struct/follow_obj.h"
@@ -12,7 +13,6 @@
 #include "struct/bits246.h"
 #include "struct/bits24.h"
 #include "struct/sys.h"
-#include "struct/entry.h"
 #include "struct/bit5_bits.h"
 #include "struct/bit6_bits.h"
 #include "struct/mid4_bits.h"
@@ -52,7 +52,6 @@
 #include "struct/pair_anim_src.h"
 #include "struct/ct_mid.h"
 #include "struct/ct_list_method.h"
-#include "struct/ct_method.h"
 #include "struct/ct_pair.h"
 #include "struct/sprite.h"
 #include "struct/field_obj.h"
@@ -1469,7 +1468,7 @@ void dispatch_sub_state(struct Room *obj)
         {
             if (obj->subB->index == 0)
             {
-                if (test_flag(gSaveData + 0x38C, NULL, 0x206))
+                if (test_flag(gSaveData->roomFlags, NULL, 0x206))
                 {
                     pair_start_state_3b(obj);
                     break;
@@ -1477,7 +1476,7 @@ void dispatch_sub_state(struct Room *obj)
             }
             else
             {
-                if (test_flag(gSaveData + 0x38C, NULL, 0x207))
+                if (test_flag(gSaveData->roomFlags, NULL, 0x207))
                 {
                     pair_ab_jump_start(obj);
                     break;
@@ -1498,14 +1497,14 @@ void dispatch_sub_state(struct Room *obj)
         {
             if (obj->subB->index == 0)
             {
-                if (test_flag(gSaveData + 0x38C, NULL, 0x20A))
+                if (test_flag(gSaveData->roomFlags, NULL, 0x20A))
                     pair_begin_state_6c(obj);
                 else
                     pair_state_90_start(obj);
             }
             else
             {
-                if (test_flag(gSaveData + 0x38C, NULL, 0x20B))
+                if (test_flag(gSaveData->roomFlags, NULL, 0x20B))
                     pair_state_77_start(obj);
                 else
                     pair_start_linked_parts(obj);
@@ -1530,7 +1529,7 @@ void dispatch_sub_state(struct Room *obj)
 // list A or in lists B1/B2 (which lie back to back in entries[]); 0 if it is free.
 u8 overlaps_entry_lists(struct Room *obj, struct FieldObj *sub)
 {
-    struct Entry **entry;
+    struct FieldObj **entry;
     s32 countA;
     s32 countB;
     s32 startB;
@@ -1539,10 +1538,10 @@ u8 overlaps_entry_lists(struct Room *obj, struct FieldObj *sub)
         return 1;
     if (obj->listAStart != 0)
     {
-        entry = (struct Entry **)&obj->entries[obj->listAStart];
+        entry = (struct FieldObj **)&obj->entries[obj->listAStart];
         for (countA = obj->listACount; countA != 0; countA--, entry++)
         {
-            if (objects_overlap(sub, (struct FieldObj *)(*entry)))
+            if (objects_overlap(sub, *entry))
                 return 1;
         }
     }
@@ -1554,10 +1553,10 @@ u8 overlaps_entry_lists(struct Room *obj, struct FieldObj *sub)
         startB = 0;
     if (startB > 0)
     {
-        entry = (struct Entry **)&obj->entries[startB];
+        entry = (struct FieldObj **)&obj->entries[startB];
         for (countB = obj->listB1Count + obj->listB2Count; countB != 0; countB--, entry++)
         {
-            if (objects_overlap(sub, (struct FieldObj *)(*entry)))
+            if (objects_overlap(sub, *entry))
                 return 1;
         }
     }
@@ -1593,7 +1592,7 @@ void advance_anim_frame(struct Room *obj, struct FieldObj *sub, u32 part, u32 an
     advanced = FALSE;
     if ((!sub->moveMode && !sub->moveHeld) && animate != 0 &&
         obj_test_mode(obj, ((FIELD_OBJ_BYTE(sub, 0x352) >> 7) ^ 1) + 2) &&
-        test_flag(gSaveData + 0x38C, NULL, gRomTestTable[sub->index * 2 + part]))
+        test_flag(gSaveData->roomFlags, NULL, gRomTestTable[sub->index * 2 + part]))
     {
         do
         {
@@ -1605,7 +1604,7 @@ void advance_anim_frame(struct Room *obj, struct FieldObj *sub, u32 part, u32 an
                 frameId = seq[0];
             }
             slotFlag = gRomSlotTable[sub->index * 28 + part * 14 + (s8)frameId];
-        } while (slotFlag != 0 && !test_flag(gSaveData + 0x38C, NULL, slotFlag));
+        } while (slotFlag != 0 && !test_flag(gSaveData->roomFlags, NULL, slotFlag));
         advanced = TRUE;
     }
     frames->action = seq[frames->listPos[part]];
@@ -2033,16 +2032,14 @@ void swap_sub_pair(struct Room *obj, s32 mode)
 void select_sub_pair(struct Room *obj)
 {
     u32 savedMid8;
-    u8 *effectState;
 
     ((struct PairFlagBits32 *)obj)->lead ^= 1;
     ((struct Bits8 *)&obj->flags209)->b0 = 0;
     ((struct PairFlagBits *)obj)->b4 = 1;
     ((struct PairFlagBits *)obj)->b6 = 0;
     ((struct PairFlagBits32 *)obj)->f8bit6 = ((struct PairFlagBits32 *)obj)->f8bit7;
-    effectState = gEffectState;
-    *(u32 *)(effectState + 0x528) = ((struct PairFlagBits32 *)obj)->lead;
-    *(u32 *)(effectState + 0x530) = (u32)((*(u16 *)&obj->linkFA) << 22) >> 27;
+    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = ((struct PairFlagBits32 *)obj)->lead;
+    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = ROOM_CAMERA_TARGET(obj);
     obj->subA = obj->entries[((struct PairFlagBits32 *)obj)->lead];
     obj->subB = obj->entries[((struct PairFlagBits32 *)obj)->lead ^ 1];
     obj->subA->u.bro.slot->button = 1;
@@ -2567,11 +2564,11 @@ void update_sub_bounds(struct Room *obj)
 static inline u32 test_flag_level(void)
 {
     u32 level;
-    if (test_flag(gSaveData + 0x38C, 0, 0x205) == 0)
+    if (test_flag(gSaveData->roomFlags, 0, 0x205) == 0)
     {
-        if (test_flag(gSaveData + 0x38C, 0, 0x204) == 0)
+        if (test_flag(gSaveData->roomFlags, 0, 0x204) == 0)
         {
-            level = test_flag(gSaveData + 0x38C, 0, 0x203) != 0;
+            level = test_flag(gSaveData->roomFlags, 0, 0x203) != 0;
         }
         else
         {

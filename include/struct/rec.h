@@ -3,6 +3,14 @@
 
 #include "global.h"
 
+struct EnemyAttack;
+
+struct RecordTable
+{
+    u8 filler0[0xC];
+    struct EnemyAttack *slots; /* actors attached to the record run these slots' routines */
+};
+
 struct Rec
 {
     struct Rec *ringNext;
@@ -40,7 +48,7 @@ struct Rec
     u8 fillerE8[0xEC - 0xE8];
     s16 slot;
     u8 fillerEE[0xF0 - 0xEE];
-    struct SlotTable *table;
+    struct RecordTable *table;
     u8 fillerF4[0xF6 - 0xF4];
     s16 timer;
     u8 fillerF8[0x110 - 0xF8];

@@ -223,10 +223,10 @@ void menu_screen_state_step(struct MenuObj *obj)
         obj->rowC5 = 0;
         obj->priceB2 = 0;
         obj->amountC2 = 1;
-        if (test_flag(gSaveData + 0x38C, NULL, 0x237 + obj->flagsBE))
+        if (test_flag(gSaveData->roomFlags, NULL, 0x237 + obj->flagsBE))
         {
             obj->newBF = 1;
-            set_flag(gSaveData + 0x38C, NULL, 0x237 + obj->flagsBE, 0);
+            set_flag(gSaveData->roomFlags, NULL, 0x237 + obj->flagsBE, 0);
         }
         else
         {
@@ -250,7 +250,7 @@ void menu_screen_state_step(struct MenuObj *obj)
             tables = gMenuStageTables;
             for (k = 5; k > 0; k--)
             {
-                if (test_flag(gSaveData + 0x38C, NULL, 0x227 + k))
+                if (test_flag(gSaveData->roomFlags, NULL, 0x227 + k))
                 {
                     if (k == 5)
                         stop = -100;

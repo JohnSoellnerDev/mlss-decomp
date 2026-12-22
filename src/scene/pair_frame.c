@@ -24,7 +24,6 @@
 #include "globals.h"
 #include "struct/ct_mid.h"
 #include "struct/ct_list_method.h"
-#include "struct/ct_method.h"
 #include "struct/ct_pair.h"
 #include "struct/party.h"
 #include "struct/bro_slot.h"
@@ -450,7 +449,7 @@ void pair_frame_update(struct CtPair *room)
     s32 link;
     struct FieldObj **entries;
 
-    if (test_flag(gSaveData + 0x38C, NULL, 0x2A2))
+    if (test_flag(gSaveData->roomFlags, NULL, 0x2A2))
     {
         room->subs[0]->u.bro.slot->unk16 |= 0x7F;
         room->subs[1]->u.bro.slot->unk16 |= 0x7F;

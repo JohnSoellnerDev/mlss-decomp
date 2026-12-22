@@ -23,7 +23,6 @@ struct OamNode;
 struct ObjParamSrc;
 struct ObjParams;
 struct ObjStripRec;
-struct OwnerObj;
 struct Particle;
 struct PosObj;
 struct Rec;
@@ -136,11 +135,11 @@ void run_command_stream(struct StreamObj *obj);
 struct ViewModel *view_model_init_from_tris(struct ViewModel *model, struct ModelEntryB *tris, s32 count,
                                             u32 unkC, u32 unkE, u32 unkF);
 void view_model_project_faces(struct ViewModel *model, u32 *slotCounter);
-void owner_obj_free_bufs_4_8(struct OwnerObj *obj, u32 flags);
+void owner_obj_free_bufs_4_8(struct ViewModel *model, u32 flags);
 struct SpinModel *spin_model_build_from_tris(struct SpinModel *model, struct ModelEntryB *tris, s32 count,
                                              u32 b8, u32 b9);
 void spin_model_draw(struct SpinModel *arg, u32 *arg1);
-void owner_obj_free_bufs_4_c(struct OwnerObj *obj, u32 flags);
+void owner_obj_free_bufs_4_c(struct SpinModel *model, u32 flags);
 void spin_cell_grid(struct CellObj *obj);
 void reset_obj_hook(struct CellObj *obj, u32 kind);
 struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, u8 *data, u32 unk22arg, u32 unk24arg);

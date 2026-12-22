@@ -5,7 +5,7 @@
 #include "struct/bro_slot.h"
 #include "struct/enemy_fn.h"
 #include "struct/field_obj_class.h"
-#include "struct/script_thread.h"
+#include "struct/script.h"
 
 struct FieldObj;
 struct Record;
@@ -166,6 +166,14 @@ struct FieldObjFlagWord
     u32 visible : 1;
     u32 fixedPriority : 1;
     u32 unk20F_3 : 5;
+    u32 climbsInAir : 1;
+    u32 unk210_1 : 1;
+    u32 passesLedges : 1;
+    u32 unk210_3 : 1;
+    u32 savedSolidToBros : 1;
+    u32 unk210_5 : 3;
+    u32 unk211_0 : 1;
+    u32 unk211_1 : 23;
 };
 
 /* State of a sprite, kept while the sprite is gone. */
@@ -310,7 +318,7 @@ struct FieldObjEnemy
     /* 0x33D */
     u8 pendingState : 3; /* the state to take when linkMode ends */
     u8 unk33D_3 : 1;
-    u8 unk33D_4 : 4;
+    u32 unk33D_4 : 4;
     /* 0x33E */
     u8 spinStep : 2; /* step of the spin-and-recover sequence (obj_update_mode), 0: none */
     u8 savedAirborne : 1; /* airborne from before the spin */

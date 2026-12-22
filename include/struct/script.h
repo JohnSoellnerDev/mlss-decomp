@@ -1,0 +1,286 @@
+#ifndef GUARD_STRUCT_SCRIPT_H
+#define GUARD_STRUCT_SCRIPT_H
+
+#include "global.h"
+#include "struct/game_vars.h"
+#include "struct/task.h"
+#include "world_shake.h"
+
+struct Room;
+struct TextHolder;
+
+/* ScriptThread.flags: a thread runs while SCRIPT_RUNNING is set and it waits for nothing. */
+enum ScriptThreadFlags
+{
+    SCRIPT_RUNNING = 0x0001,
+    SCRIPT_WAIT_MOVE = 0x0002,     /* until its object's scripted move (menu: tween) ends */
+    SCRIPT_PAUSED = 0x0004,        /* until the script it called ends */
+    SCRIPT_RESUME_CALLER = 0x0008, /* unpause thread `caller` when the script ends */
+    SCRIPT_WAIT_TIMER = 0x0010,    /* until waitTimer runs out (tick_obj_timer) */
+    SCRIPT_WAIT_ANIM = 0x0020,     /* until its object's animation has played waitTimer times */
+    SCRIPT_WAIT_MOTION = 0x0040,   /* until its object's motion ends */
+    SCRIPT_SUSPENDED = 0x0080,     /* its object is held: no wait counts down */
+    SCRIPT_WAIT_SCROLL = 0x0100    /* until the camera has scrolled to its target */
+};
+
+/* Script variables 0-15 belong to the thread, 16-52 to the running task's state (vars), 53-60 to the
+ * save block. */
+#define SCRIPT_VAR(id) ((id) - 16)
+#define SCRIPT_STATE_VARS 37
+
+/* One script thread. Script addresses are kept as words, as the commands hold them. */
+struct ScriptThread
+{
+    u32 pc;
+    u32 end; /* the script is over when pc gets here */
+    u32 nextPc; /* script queued behind this one, 0: none */
+    u32 nextEnd;
+    u32 returnPc; /* set by a call command */
+    u32 cmdStart; /* the command being run: pc = cmdStart runs it again next frame */
+    u32 vars[16];
+    u32 loopCounters[16]; /* loopDepth of them are in use */
+    u32 switchValue; /* the value the case commands compare with */
+    s32 waitTimer;
+    u16 flags; /* enum ScriptThreadFlags */
+    u16 nextFlags;
+    u8 caller; /* the thread that started this one */
+    u8 nextCaller;
+    u8 loopDepth;
+    u8 command;
+};
+
+/* Whether the thread has no script to run */
+#define SCRIPT_THREAD_IDLE(thread) ((*(u8 *)&(thread)->flags ^ SCRIPT_RUNNING) & SCRIPT_RUNNING)
+
+/* The task every kind of script runs in. The field's scripts run in it as it is (struct FieldScript); its
+ * parent is the room. */
+struct ScriptTask
+{
+    struct Task task;
+    u8 ctx[4]; /* first argument of the common commands, which don't use it */
+};
+
+#define SCRIPT_ROOM(script) ((struct Room *)(script)->task.parent)
+
+/* The field's script task. Its task is a virtual base class: `base` points at `task`. */
+struct FieldScript
+{
+    struct ScriptTask *base;
+    struct ScriptTask task;
+};
+
+/* One of the four motions that move a point toward a target (positions in 1/0x100 pixels). */
+struct MotionSlot
+{
+    s32 x;
+    s32 y;
+    s32 xBase; /* x rounded down to a whole pixel, at most 0xFF behind it */
+    s32 yBase;
+    s16 xLim; /* target, in pixels */
+    s16 yLim;
+    s32 vx;
+    s32 vy;
+    u8 owner; /* what started it, see enum FieldThreadId */
+    u8 filler1D[0x20 - 0x1D];
+};
+
+/* A box a watch checks, and what has to be in it */
+struct WatchBox
+{
+    s16 box
+        [6]; /* left, right, front and back (its edges, or how far it reaches from the object); above, below */
+    s8 entry; /* a field object's entry index; -1: the bro picked by useLeader */
+    u8 fillerD[3];
+};
+
+/* After `delay` frames, when gKindHandlerTable[kind] returns `expect` for it, `script` is started (set_obj_mode)
+ * and the watch is turned off. */
+struct ScriptWatch
+{
+    struct FieldObj *obj;
+    u32 script;
+    u8 delay;
+    u8 kind;
+    u8 mode; /* on which thread, see set_obj_mode */
+    u8 expect : 1;
+    u8 useLeader : 1; /* for entry -1: the leading bro, else the active one (find_active_entry) */
+    u8 unkB_2 : 6;
+    struct WatchBox boxes[2];
+};
+
+/* Script threads of the field. An object's own thread has the id FIELD_THREAD_OBJECT + its entry index. */
+enum FieldThreadId
+{
+    FIELD_THREAD_ROOM,
+    FIELD_THREAD_EVENT_1,
+    FIELD_THREAD_EVENT_2, /* only while eventsOverlap is set */
+    FIELD_THREAD_3,
+    FIELD_THREAD_OBJECT
+};
+
+/* ScriptThread.flags of the field's scripts */
+#define FIELD_SCRIPT_THEN_IDLE 0x0200 /* with SCRIPT_WAIT_ANIM: the object goes back to state 0 after it */
+#define FIELD_SCRIPT_BEHAVE 0x0400 /* the object does what its ai.state says */
+
+/* Script variables the field sets */
+#define FIELD_VAR_LEAD_HERO 46 /* which bro leads */
+#define FIELD_VAR_START_ARG 47 /* the object an event script was started for */
+#define FIELD_VAR_CAMERA_TARGET 48 /* entry index of the object the camera follows */
+#define FIELD_VAR_STAGE 49 /* how the bro touched the object */
+#define FIELD_VAR_OBJECT 51 /* entry index of the object whose thread runs */
+
+/* State of the field's scripts (gEffectState). */
+struct FieldScriptState
+{
+    struct ScriptThread threads[4]; /* enum FieldThreadId */
+    struct MotionSlot motions[4];
+    struct ScriptWatch watches[8];
+    struct ScriptWatch query; /* what dispatch_kind_handler asks for */
+    u16 *mapBuf; /* tile map of the text layer */
+    u32 vars[SCRIPT_STATE_VARS];
+    u8 heldObj[2]; /* the object that waits while event thread 1, 2 runs */
+    u8 heldHeading[2]; /* and the heading it goes back to */
+    u8 curThread; /* enum FieldThreadId */
+    s8 watchDelay; /* frames until the watches are looked at */
+    u16 watchMask; /* bit i: watches[i] is on */
+    u16 scriptId; /* the last script an object started */
+    u32 heldMask; /* bit i: heldObj[i] is set */
+    u16 keys[3]; /* key filters: [0] for everything, [1] for one thread */
+    u16 eventsOverlap : 1; /* event thread 2 takes a script while thread 1 runs */
+    u16 keysSet : 1;
+    u16 keysForAll : 1; /* the filter in use is keys[0] */
+    u16 keysThread : 3; /* the thread that set keys[1] */
+    u16 brosMarked : 2; /* bit i: a script changed what bro i collides with, so that stays */
+    u16 unk55B_0 : 1;
+    u16 motionMask : 4; /* bit i: motions[i] runs */
+    u16 unk55B_5 : 2;
+    u16 unk55B_7 : 1;
+    s8 unk55C;
+    s8 shakeStep; /* the scene swings between -shakeAmp and shakeAmp */
+    u16 shakeCount : 6; /* swings left */
+    u16 shakeAmp : 7;
+    u16 shakeMode : 2; /* enum ShakeMode */
+    u16 shakeVertical : 1;
+};
+
+enum ShakeMode
+{
+    SHAKE_OFF,
+    SHAKE_SETTLE, /* stops once the offset is back within one step of 0 */
+    SHAKE_ON
+};
+
+/* Script variable the menu scripts set: the slot object whose thread runs */
+#define MENU_VAR_SLOT 51
+
+/* State of the menu scripts: the main thread and one per slot object of the screen. */
+struct MenuScriptState
+{
+    struct ScriptThread threads[13];
+    u32 handles[32]; /* sprites made by cmd_push_handle, handleCount of them */
+    u32 vars[SCRIPT_STATE_VARS];
+    u32 localFlags;
+    u8 curThread;
+    u8 mode; /* 2 while a script runs, 1: until the script says so, 0: done */
+    u8 handlesBusy : 1; /* handles were pushed this frame */
+    u8 handleCount : 7;
+    u8 ownSlots : 1; /* the screen's 12 slot objects belong to the script */
+    u8 unk9A3_1 : 7;
+    u8 filler9A4[4];
+};
+
+/* A menu script task (owner_create); its parent is the menu screen. */
+struct MenuScript
+{
+    struct Task task;
+    u8 ctx[4];
+    struct SlotTable *slotTable; /* the sprites shown over the text box */
+    struct MenuScriptState *state;
+    struct TextHolder *text;
+};
+
+/* A thread of the battle scripts: the thread, its own flag variables, and the script it goes back to
+ * when the one that interrupted it ends (task_slot_write). */
+struct BattleThread
+{
+    struct ScriptThread thread;
+    u32 localFlags;
+    u32 savedReturnPc;
+    u32 savedCmdStart;
+    u32 savedLoopCounters[16];
+    u32 savedSwitchValue;
+    s32 savedWaitTimer;
+    u8 savedLoopDepth;
+    u8 slot : 4; /* the battle slot it belongs to */
+    u8 linkedSlot : 4; /* the slot SCRIPT_WAIT_SLOT waits for */
+    u16 level : 3;
+    u16 unkFE_3 : 13;
+};
+
+/* ScriptThread.flags of the battle scripts */
+#define BATTLE_SCRIPT_WAIT_FLAG_4000 0x0200 /* until flag 0x4000 of the state's flag variable is set */
+#define BATTLE_SCRIPT_HOLD 0x0400 /* with a scroll: nothing else runs in the thread meanwhile */
+#define BATTLE_SCRIPT_WAIT_SLOT 0x0800 /* until linkedSlot's animation wait is over */
+#define BATTLE_SCRIPT_WAIT_LEVEL 0x1000 /* until no other part runs at its level */
+
+/* Thread numbers (curThread): 0 is main, then come parts and slots */
+#define BATTLE_THREAD_PARTS 1
+#define BATTLE_THREAD_SLOTS 7
+
+/* Script variables the battle sets */
+#define BATTLE_VAR_SLOT 47 /* the slot of the part whose thread runs */
+#define BATTLE_VAR_48 48 /* gWorld->unk5 */
+#define BATTLE_VAR_49 49
+#define BATTLE_VAR_FLAGS 50 /* flags the scripts wait for */
+#define BATTLE_VAR_OWN_SLOT 51 /* the slot whose thread runs */
+
+/* State of the battle scripts. */
+struct BattleScriptState
+{
+    struct BattleThread main;
+    struct BattleThread parts[6];
+    struct BattleThread slots[16]; /* one per battle slot */
+    u32 vars[SCRIPT_STATE_VARS];
+    u32 localFlags;
+    u32 flagsToClear; /* bits of the flag variable that are cleared after this frame */
+    u8 curThread; /* 0: main, 1-6: parts, 7-22: slots */
+    union ShakeCtrlByte shakeCtrl; /* the screen shakes while its low 7 bits are set */
+    struct ShakeTimer shake;
+};
+
+/* A battle script task (gWorld->cur). */
+struct BattleScript
+{
+    struct Task task;
+    u8 ctx[4];
+    struct TextHolder *texts[2]; /* made by create_text_entry */
+    struct SlotTable *slotTable; /* the sprites shown over the text box */
+    struct BattleScriptState *state;
+    struct TextHolder *bgText; /* the text setup_bg_entry gave a BG layer */
+};
+
+/* The command tables of each set (enum ScriptCommandSet) */
+extern u8 *gTextExtraFlagPtrs[];
+extern u8 *gTextCountPtrs[];
+extern u8 *gTextKindPtrs[];
+extern u8 *gTextModePtrs[];
+extern u16 *gTextHalfPtrs[];
+
+enum ScriptCommandSet
+{
+    SCRIPT_COMMANDS_FIELD,
+    SCRIPT_COMMANDS_BATTLE,
+    SCRIPT_COMMANDS_MENU
+};
+
+/* Makes the scripts read their commands with the tables of command set `set`. */
+static inline void set_script_commands(struct GameVars *vars, u32 set)
+{
+    vars->cmdHasExtraArg = gTextExtraFlagPtrs[set];
+    vars->cmdArgCount = gTextCountPtrs[set];
+    vars->cmdArgWidth = gTextKindPtrs[set];
+    vars->cmdArgSigned = gTextModePtrs[set];
+    vars->cmdFirstArg = gTextHalfPtrs[set];
+}
+
+#endif // GUARD_STRUCT_SCRIPT_H

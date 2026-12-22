@@ -172,7 +172,7 @@ struct DigitTileBases
 extern const struct DigitTileBases gDigitTileBases;
 
 extern const u16 gScreenLangTileTable[];
-u32 test_flag(u8 *table, u8 *tableB, u16 id);
+u32 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag);
 extern const u8 gTimeTemplate[];
 
 /* draw_sprite, inlined where it's called with constants: writes one OAM entry and returns the
@@ -528,9 +528,9 @@ void screen_view_update(struct ViewOwner *owner)
                 obj_load_record(screen->item, screen->page + 1, 0, NULL, 0);
                 sprite_update_cd0(screen->item);
                 screen->cursor->x = 0x68;
-                flag222a = test_flag(gSaveData + 0x38C, NULL, 0x222);
-                flag220 = test_flag(gSaveData + 0x38C, NULL, 0x220);
-                flag222b = test_flag(gSaveData + 0x38C, NULL, 0x222);
+                flag222a = test_flag(gSaveData->roomFlags, NULL, 0x222);
+                flag220 = test_flag(gSaveData->roomFlags, NULL, 0x220);
+                flag222b = test_flag(gSaveData->roomFlags, NULL, 0x222);
                 {
                     s32 left = 0x2C;
 

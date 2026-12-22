@@ -88,7 +88,8 @@ union WorldFlagsByte
 struct WorldFlags2BFBits
 {
     u8 bit0 : 1;
-    u8 : 2;
+    u8 bit1 : 1;
+    u8 bit2 : 1;
     u8 bit3 : 1;
     u8 bit4 : 1;
     u8 bit5 : 1;
@@ -219,7 +220,7 @@ struct World
     struct DrawNode *nodeUsed;
     /* free 0x1C-byte nodes: struct SpriteNode (sprite_node_alloc) or a number popup */
     struct PopupNode *nodePool;
-    struct Owner *cur;
+    struct BattleScript *cur;
     struct Menu *menu248;
     void *focus24C;
     void *slot4;
@@ -234,7 +235,7 @@ struct World
     u8 count270; /* number of special-mode points (RecXYZ at gWorkBuf + 0x52F0) */
     u8 filler271[0x274 - 0x271];
     struct TaskNode *scrollBlock;
-    struct Owner *obj278;
+    struct TaskNode *obj278; /* the result screen's cursor */
     struct TaskNode *marks[2];
     struct TaskNode *slotObjs[2];
     struct WorldEffect *effect;
@@ -315,5 +316,9 @@ struct World
     u8 count3A6;
     u8 filler3A7;
 };
+
+/* The actor of battle slot idx: 0-7 are the bodies of gWorld->slots, 8-15 are in an array in gWorkBuf. */
+#define WORLD_SLOT_ACTOR(idx) (&gWorld->slots[idx]->body)
+#define WORK_SLOT_ACTOR(idx) ((struct Actor *)(gWorkBuf + 0x980) + (idx) - 8)
 
 #endif // GUARD_STRUCT_WORLD_H

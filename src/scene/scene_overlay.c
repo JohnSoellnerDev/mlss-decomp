@@ -558,7 +558,7 @@ void overlay_update(struct OverlayObj *obj)
             state_free();
             gBgRequestPtr->effect = 0;
             gSaveSlotCtl.bits.bit1 = 1;
-            ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, 0x570);
+            ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, sizeof(struct GameVars));
             load_save_slot();
             state_load();
             set_sys24_request(((struct SaveFile *)gSaveImageBuf)->slots[gSaveSlotCtl.bits.slot].playTime);

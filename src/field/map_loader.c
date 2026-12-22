@@ -3134,7 +3134,8 @@ void map_check_layer3(struct MapLoaderObj *obj)
             {
                 u32 event = flags << 17;
 
-                if (test_flag(gSaveData + 0x38C, NULL, ((event >> 1) + (LAYER3_FLAG_BASE << 16)) >> 16) == 1)
+                if (test_flag(gSaveData->roomFlags, NULL, ((event >> 1) + (LAYER3_FLAG_BASE << 16)) >> 16) ==
+                    1)
                     map_layer3_entry(obj, i);
             }
             cur = i;
@@ -3175,7 +3176,7 @@ void map_layer3_entry(struct MapLoaderObj *obj, u32 index)
         {
             /* LAYER3_FLAG_BASE + (flags & 0x7FFF) */
             event = flags << 17;
-            set_flag(gSaveData + 0x38C, NULL, ((event >> 1) + (LAYER3_FLAG_BASE << 16)) >> 16, 1);
+            set_flag(gSaveData->roomFlags, NULL, ((event >> 1) + (LAYER3_FLAG_BASE << 16)) >> 16, 1);
         }
         obj->layer3Flag599 = 1;
     }

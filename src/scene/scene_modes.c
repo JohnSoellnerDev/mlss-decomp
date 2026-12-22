@@ -2,6 +2,7 @@
  * and the camera and scroll code. */
 
 #include "global.h"
+#include "struct/script.h"
 #include "struct/room.h"
 #include "struct/sprite.h"
 #include "struct/bits2_a9.h"
@@ -272,7 +273,7 @@ u16 y;
     u16 dist_y;
     void **wipe_slot;
 
-    refresh_bg_layer((u32)obj->effect31C);
+    refresh_bg_layer(obj->effect31C);
     obj->byte10A = 0;
     ((void (*)(u32, void *, u32))gMemRoutines)(0x99999999, (void *)0x0600C000, 0x20);
     ((void (*)(u32, void *, u32))gMemRoutines)(0xF000F000, (void *)0x0600C800, 0x800);
@@ -432,7 +433,7 @@ void object_teardown(struct Room *obj)
         obj->menu314 = NULL;
     }
     // each of these holds its task node first
-    set_flag_2_2(*obj->effect31C);
+    set_flag_2_2(&obj->effect31C->base->task);
     set_flag_2_2(*(void **)obj->taskSlot);
     set_flag_2_2(&obj->task);
     for (i = 0; i < obj->entryCount; i++)
@@ -593,7 +594,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lea
     u32 bit5;
 
     sound_stop_all();
-    refresh_bg_layer((u32)obj->effect31C);
+    refresh_bg_layer(obj->effect31C);
     entry = obj->table->entries25C;
     for (i = 0; i < 4; i++, entry++)
     {
@@ -872,7 +873,7 @@ ByteArg f;
     }
     set_irq_callback(2, NULL);
     // each of these holds its task node first
-    set_flag_2_2(*obj->effect31C);
+    set_flag_2_2(&obj->effect31C->base->task);
     set_flag_2_2(*(void **)obj->taskSlot);
     ((struct Bits2B8 *)&obj->flags2B8)->bit4 = flag;
     ((struct Bits2B8 *)&obj->flags2B8)->dir = dir;
@@ -929,7 +930,7 @@ void scene_transition_step(struct Room *obj)
         if (obj != NULL)
             obj_teardown_subs(obj, 3);
         state_free();
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, 0x570);
+        ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, sizeof(struct GameVars));
         if (save_slot_in_use() != 0)
         {
             gSaveSlotCtl.bits.bit1 = 1;
@@ -1114,8 +1115,8 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
         obj->unk278 = h;
         obj->unk276 = h - (((ent->posZ + ent->zOffset) - base) / 0x100);
     }
-    obj->camX = obj->scrollX + obj->half12E;
-    obj->camY = obj->scrollY + obj->half130;
+    obj->camX = obj->scrollX + obj->shakeX;
+    obj->camY = obj->scrollY + obj->shakeY;
 }
 
 struct ByteBit5
@@ -1306,8 +1307,8 @@ void apply_anim_state(struct AnimActor *actor, struct AnimObj *obj, struct AnimS
         }
     }
 
-    register_effect_entry((u32 *)actor->anim, (s8)(obj->animC << 1) >> 1, src->word, facing, altFacing,
-                          (s8)obj->animB != 0x10, (s8)obj->animB);
+    register_effect_entry((struct FieldScript *)actor->anim, (s8)(obj->animC << 1) >> 1, src->word, facing,
+                          altFacing, (s8)obj->animB != 0x10, (s8)obj->animB);
 }
 
 /* Starts scrolling the view to (targetX, targetY), relative to the current scroll when relative is 1,

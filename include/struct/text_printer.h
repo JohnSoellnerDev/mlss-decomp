@@ -17,6 +17,19 @@ struct TextLevels
     u8 cur : 4;
 } __attribute__((packed));
 
+/* TextPrinter.flags */
+struct TextFlags
+{
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 align : 2;
+    u8 bit4 : 1;
+    u8 bit5 : 1;
+    u8 hi2 : 2;
+} __attribute__((packed));
+
+#define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
+
 /* A text printer (the "voice"/"track" names here are an older guess at sound code): reads a byte
  *    string from `text` and draws it glyph by glyph; command bytes are handled by text_run_command, and
  *    control codes 0x01-0x1F by the handler text_set_control_handler installs (text_stream_step). */

@@ -15,11 +15,11 @@ void load_save_slot(void)
     {
         vu32 *dma = (vu32 *)REG_ADDR_DMA3SAD;
         dma[0] = (u32)(slot + 0x1DC);
-        dma[1] = (u32)(gSaveData + 0x20);
+        dma[1] = (u32)gSaveData->flags;
         dma[2] = 0x840000DB;
         dma[2];
     }
-    cpu_set(slot + 0x548, gSaveData + 0x394, 0xD4);
+    cpu_set(slot + 0x548, gSaveData->vars16, 0xD4);
 }
 
 /* Writes the live game state (gSaveData) into the selected save slot of the EEPROM save image
@@ -30,10 +30,10 @@ void store_save_slot(void)
     u8 *slot = gSaveImageBuf + (gSaveSlotCtl.bits.slot * 0x6F8 + 0x10);
     {
         vu32 *dma = (vu32 *)REG_ADDR_DMA3SAD;
-        dma[0] = (u32)(gSaveData + 0x20);
+        dma[0] = (u32)gSaveData->flags;
         dma[1] = (u32)(slot + 0x1DC);
         dma[2] = 0x840000DB;
         dma[2];
     }
-    cpu_set(gSaveData + 0x394, slot + 0x548, 0xD4);
+    cpu_set(gSaveData->vars16, slot + 0x548, 0xD4);
 }
