@@ -268,7 +268,7 @@ s32 signed_byte_e4(struct ActorPart *part)
     return part->setup->ofsZ;
 }
 
-/* Moves a block of a sprite's graphics as set by a gOffsetRows row: row[0] is the size, row[1] the source
+/* Moves a block of a sprite's graphics as set by a gLightShapePoints row: row[0] is the size, row[1] the source
  * and row[2] the destination, each in 32-byte units. A negative source copies nothing and clears the
  * destination instead. Does nothing for a missing object or sprite. */
 void apply_offset_row(struct Sprite *sprite, u32 row)
@@ -288,7 +288,7 @@ void apply_offset_row(struct Sprite *sprite, u32 row)
     {
         return;
     }
-    entry = (const s16 *)((u8 *)gOffsetRows + (row << 1));
+    entry = (const s16 *)((u8 *)gLightShapePoints + (row << 1));
     size = entry[0] << 5;
     srcOfs = entry[1] << 5;
     dstOfs = entry[2] << 5;

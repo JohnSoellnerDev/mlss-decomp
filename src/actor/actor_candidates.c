@@ -331,7 +331,7 @@ void hero_start_return(struct Actor *obj)
 }
 
 /* Spawns an invisible object that does the attack's damage where obj's current action has its weapon. The row
- * of gOffsetRows gives its box and its offset from obj for every picture of the action. */
+ * of gLightShapePoints gives its box and its offset from obj for every picture of the action. */
 struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
 {
     s32 i;
@@ -340,7 +340,7 @@ struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
     const u16 *header;
 
     follower = obj_spawn(obj->part, 0, BASE_PX(obj), 0, 1);
-    header = &gOffsetRows[row];
+    header = &gLightShapePoints[row];
     follower->mode.bits.noContact = 1;
     follower->boxMinX = header[0];
     follower->boxMaxX = header[1];
@@ -400,7 +400,7 @@ void hitbox_follow(struct Actor *obj)
         cur = cur->next;
     }
     /* the row starts with a 6-halfword header, then (x, y, z) per frame */
-    row = (const u8 *)gOffsetRows + (obj->motionStart << 1);
+    row = (const u8 *)gLightShapePoints + (obj->motionStart << 1);
     offset = (const s16 *)(row + (pose->frame * 6 + 12));
     anchorX = obj->targetX;
     if (pose->oam.bits.flipX)

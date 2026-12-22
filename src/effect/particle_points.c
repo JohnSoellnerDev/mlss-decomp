@@ -76,7 +76,7 @@ extern struct LightCtx *gLightShadeCtx;
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
-/* Aims 0x40 px past the point between the bros, or past the one that is still there. */
+/* Aims 0x40 px in front of the bros: past the point between them, or past the one that is still up. */
 static inline void aim_past_bros(struct Actor *obj)
 {
     struct ActorPart *part = obj->target->part;
@@ -127,13 +127,8 @@ static inline void aim_past_bros(struct Actor *obj)
         targetZ = NULL;
 }
 
-/*
- * Moves the object to the two heroes: its target is the midpoint of both heroes' targets (or the one
- * hero's whose partner field is set, when only one is), 0x40 px further along x, at the owner's
- * height. Starts the move at args.speed px per frame, plays slot 0x11C and action 2, then waits in
- * obj_partner_action_timer.
- */
-void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
+/* Popple walks up to the bros. */
+void popple_steal_walk_up(struct Actor *obj)
 {
     aim_past_bros(obj);
     obj->flags.bits.absTarget = 1;
@@ -142,22 +137,17 @@ void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
     start_motion(obj);
     play_sound(0x11C, -1);
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = obj_partner_action_timer;
+    obj->state = popple_steal_wind_up;
 }
 
-/*
- * Item thief, waiting to strike: counts the timer down, then joins the active object list with
- * obj_random_slot_link_then_next (steal a mushroom) as its hit handler and link_slot_lookup_clear_11c
- * (stop song 0x11C) as its slot lookup, dashes at its owner's target point (speed 0x199) playing
- * action 7 and song 0x11C (play_sound), and waits for arrival in obj_action8_slot126_timer.
- */
-void obj_timer_move_to_owner_then_f358(struct Actor *obj)
+/* Runs through that hero. */
+void popple_steal_dash(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         obj_list_push_default(obj);
-        obj->handlers[0] = obj_random_slot_link_then_next;
-        obj->handlers[2] = link_slot_lookup_clear_11c;
+        obj->handlers[0] = popple_steal_touch;
+        obj->handlers[2] = popple_steal_hit_by_hammer;
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
@@ -167,15 +157,12 @@ void obj_timer_move_to_owner_then_f358(struct Actor *obj)
         start_motion(obj);
         sprite_set_action(obj, 7, 0, 0);
         play_sound(0x11C, -1);
-        obj->state = obj_action8_slot126_timer;
+        obj->state = popple_steal_dash_end;
     }
 }
 
-/* Counts the timer down; when it runs out: stops song 0x126, clears the owner's state and moves to 0x40 px
- * right of the owner's pair of parts (their midpoint, or the one that has a partner) at speed 0x200, playing
- * action 2 with the pose mirrored, and goes on to obj_slot_spawn_child_anim9. If an item slot was taken
- * (part->enemyState = 0x80 | slot), spawnId gets the object id for that item's kind. */
-void obj_timer_pair_move_then_e640(struct Actor *obj)
+/* Goes back a few steps. The picture of what he stole is loaded meanwhile. */
+void popple_steal_step_back(struct Actor *obj)
 {
     u32 code;
 
@@ -190,7 +177,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         start_motion(obj);
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->oam.flip.x ^= 1;
-        obj->state = obj_slot_spawn_child_anim9;
+        obj->state = popple_steal_show_loot;
         code = obj->part->enemyState;
         if ((code & 0x80) && code != 0xFF)
         {
@@ -204,12 +191,8 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
     }
 }
 
-/* Item thief, after running off with its loot (unless a message is up, and only for index 0): if
- * obj_random_slot_link_then_next got nothing (enemyState 0xFF), clears enemyState and plays action 0x13;
- * otherwise plays action 9 and sound 0xA3 (play_sound) and spawns the stolen item's sprite (spawnId, set
- * by obj_timer_pair_move_then_e640) above its head, facing the same way. Then waits 0x30 frames in
- * obj_timer_release_child_start_motion, which drops the sprite and walks back. */
-void obj_slot_spawn_child_anim9(struct Actor *obj)
+/* Holds up the item he stole, if he got one. */
+void popple_steal_show_loot(struct Actor *obj)
 {
     struct Actor *itemSprite;
 
@@ -241,15 +224,11 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
         sprite_set_action(itemSprite, 0, 0, 0);
     }
     obj->timer = 0x30;
-    obj->state = obj_timer_release_child_start_motion;
+    obj->state = popple_steal_walk_home;
 }
 
-/*
- * Counts the actor's timer down. When it runs out, releases the child object (if any), sends the
- * actor to its target point from its data, starts a motion at speed 0x200 and sets anim 2; the
- * actor then waits in obj_arrive_toggle_pose.
- */
-void obj_timer_release_child_start_motion(struct Actor *obj)
+/* Puts the item away and walks home. */
+void popple_steal_walk_home(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -266,15 +245,13 @@ void obj_timer_release_child_start_motion(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_arrive_toggle_pose;
+        obj->state = popple_steal_end;
     }
 }
 
-/* Hit handler of an item thief: steals one of the party's mushrooms (item ids 0-2) and holds it
- * in data->enemyState (0x80 | id, or 0xFF when the party has none). The pick is weighted: each
- * owned kind replaces the earlier pick with odds weight / (sum of weights so far), weights 70, 25
- * and 5. Then it runs the owner's handler68 and drops the hit object back to the ground. */
-s32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit, s32 kind)
+/* Steals a mushroom, super mushroom or ultra mushroom from the bros, whichever they have, with the odds
+ * 70 : 25 : 5. He keeps it in enemyState: 0x80 | item, or 0xFF when they have none. */
+s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 kind)
 {
     s32 item = -1;
     u32 totalWeight = 0;
@@ -320,16 +297,12 @@ s32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit, s32 kin
     {
         obj->target->handler68(obj->target);
     }
-    hit->state = obj_lower_height_512;
+    hit->state = hero_robbed_sink;
     return 1;
 }
 
-/* Spawns the sprite of the item in use (kind 0x4188 + the item's sprite index) at this obj,
-   raised by its aim height, for the same owner and speed. When the sprite's mode is 1 or 2 it
-   jumps to the owner's aim point, its arc height worked out from the owner's height (the Z offset
-   for a hero's own body, else its frame box height). On landing, obj_rebuild_after_motion applies
-   the item's effect to the owner. */
-void obj_spawn_linked_child_jump(struct Actor *obj)
+/* Tosses the item in use to the actor it is meant for. */
+void actor_toss_used_item(struct Actor *obj)
 {
     struct World *world = gWorld;
     struct Actor *receiver = obj->target;
@@ -365,12 +338,11 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
         itemObj->arcHeight = height;
         path_set_jump_speed(itemObj, 0x480);
     }
-    itemObj->state = obj_rebuild_after_motion;
+    itemObj->state = used_item_fly;
 }
 
-/* Runs when a battle item has landed on its owner (its motion is done): spawns the effect, applies the
-   item to the owner's HP, SP or stat boost, then releases the item. */
-void obj_rebuild_after_motion(struct Actor *item)
+/* The item in use lands on its target and does its work. */
+void used_item_fly(struct Actor *item)
 {
     struct World **pw = &gWorld;
     struct Actor *target = item->target;
@@ -469,7 +441,7 @@ enum FxOp
     FX_OP_SPECIAL_MODE_ENTER = 0xFFFB,   /* mode */
     FX_OP_IRIS_ROWS = 0xFFFA,            /* x, y, h, size */
     FX_OP_SPECIAL_MODE_LEAVE = 0xFFF9,
-    FX_OP_POINTS_LOAD = 0xFFF8,          /* index into gOffsetRows */
+    FX_OP_POINTS_LOAD = 0xFFF8,          /* index into gLightShapePoints */
     FX_OP_POINTS_SCALE = 0xFFF7,         /* x, y, z */
     FX_OP_POINTS_ROTATE_SHIFTED = 0xFFF6, /* angle */
     FX_OP_POINTS_ROTATE_Y = 0xFFF5,      /* angle */
@@ -487,15 +459,11 @@ enum FxOp
     FX_OP_OWNER_ACTION = 0xFFE9,         /* arg, action */
 };
 
-extern const s16 gDeltaTable[];
+extern const s16 gFxKeyframes[];
 extern const u8 gPairFxTag[];
 
-/* Waits for the current sprite action to end. Then, if the actor holds an item, spawns the item's
- * object (kind codeId, facing the same way as the actor) 20 px behind and 20 px above its base,
- * which jumps to the owner's target (obj_begin_jump_to_data) and gives the item back if it is
- * released early (obj_unlink_release_code). The actor itself plays action 12 and goes on to
- * obj_pose_active_arrive. */
-void obj_state_spawn_child(struct Actor *obj)
+/* The item flies from behind his head. If a hero catches it, the bros have it back. */
+void popple_throw_item_release(struct Actor *obj)
 {
     struct Sprite *pose = obj->sprite;
 
@@ -513,12 +481,12 @@ void obj_state_spawn_child(struct Actor *obj)
             obj->child = item;
             item->showFlags.bits.shadow = 0;
             pass_hit_flags(item, obj);
-            item->state = obj_begin_jump_to_data;
+            item->state = thrown_item_start;
             item->handler68 = actor_end_attack;
             item->attack = obj->attack;
             item->target = obj->target;
             obj_list_push_default(item);
-            item->handlers[0] = obj_unlink_release_code;
+            item->handlers[0] = thrown_item_caught;
             item->work.args.delay = obj->work.args.delay;
             item->work.args.speed = obj->work.args.speed;
             item->work.args.x = obj->work.args.x;
@@ -529,14 +497,12 @@ void obj_state_spawn_child(struct Actor *obj)
         obj->attack = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_pose_active_arrive;
+        obj->state = popple_throw_item_end;
     }
 }
 
-/* One frame of a falling object that is settling: damps its X/Y offsets by 253/256, steps its height
- * offset by dhStep (gravity) and places it at its base point plus the offsets. Once the height offset is
- * no longer positive and it has reached its ground height, it lands there and is released. */
-void obj_fall_settle_step(struct Actor *obj)
+/* The item flies on in an arc, slowed down by the air, until it hits the ground. */
+void thrown_item_fly(struct Actor *obj)
 {
     s32 height;
 
@@ -556,10 +522,8 @@ void obj_fall_settle_step(struct Actor *obj)
     }
 }
 
-/* Sends the object 64 px right of the owner pair's targets (their midpoint when both are there,
- * else the one that is) at the owner's target height, moving at speed args.speed; plays sound 0x11C
- * and action 0xD, then waits in obj_wait_link_then_timer. */
-void obj_begin_move_pair(struct Actor *obj)
+/* Walks up to the bros. */
+void popple_rush_walk_up(struct Actor *obj)
 {
     aim_past_bros(obj);
     obj->flags.bits.absTarget = 1;
@@ -568,21 +532,17 @@ void obj_begin_move_pair(struct Actor *obj)
     start_motion(obj);
     play_sound(0x11C, -1);
     sprite_set_action(obj, 0xD, 0, 0);
-    obj->state = obj_wait_link_then_timer;
+    obj->state = popple_rush_wind_up;
 }
 
-/* Counts the timer down; once it has run out: starts sound 0x11A, joins the object list with
- * contact handlers that stop that sound again (part_unlink_clear_11a / part_lookup_clear_11a),
- * moves at speed 0x200 to the owner's data target with action 0x12, and leaves 0x30 frames to
- * obj_timer_release_move_pair. */
-void obj_timer_begin_move_to_data(struct Actor *obj)
+void popple_rush_dash(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         play_sound(0x11A, -1);
         obj_list_push_default(obj);
-        obj->handlers[0] = part_unlink_clear_11a;
-        obj->handlers[1] = part_lookup_clear_11a;
+        obj->handlers[0] = popple_rush_touch;
+        obj->handlers[1] = popple_rush_hit_by_jump;
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
@@ -592,14 +552,12 @@ void obj_timer_begin_move_to_data(struct Actor *obj)
         start_motion(obj);
         sprite_set_action(obj, 0x12, 0, 0);
         obj->timer = 0x30;
-        obj->state = obj_timer_release_move_pair;
+        obj->state = popple_rush_step_back;
     }
 }
 
-/* Once nothing is linked to it and its timer has run out: stops sound 0x11A, leaves the object
- * list and moves (speed 0x200, action 13) to 0x40 px past the pair's midpoint (or the one of the
- * pair still there) at the owner's target height, then idles until unlinked. */
-void obj_timer_release_move_pair(struct Actor *obj)
+/* Goes back a few steps after he hit or missed. */
+void popple_rush_step_back(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -613,13 +571,12 @@ void obj_timer_release_move_pair(struct Actor *obj)
             obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 0xD, 0, 0);
-            obj->state = obj_state_idle_if_unlinked;
+            obj->state = popple_rush_end;
         }
     }
 }
 
-/* An object with no link (obj->link == 0) switches to enemy_go_home_when_there. */
-void obj_state_idle_if_unlinked(struct Actor *obj)
+void popple_rush_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -627,39 +584,34 @@ void obj_state_idle_if_unlinked(struct Actor *obj)
     }
 }
 
-/* Stops the 0x11A sound (the one the actor plays while it waits), then looks up a and b on the object. */
-s32 part_lookup_clear_11a(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_rush_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x11A);
     return enemy_hit_by_jump(obj, partner, kind);
 }
 
-/* Stops sound 0x11A (started by obj_timer_begin_move_to_data) and unlinks obj from partner. */
-s32 part_unlink_clear_11a(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_rush_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x11A);
     return partner_link_update(obj, partner, kind);
 }
 
-/* Waits until the object is unlinked (link == 0), then stops song 0x11C, starts action 0x11 when the
-   owner's partner is present (0xF otherwise), loads the timer from args.delay and moves on to
-   obj_timer_begin_move_to_data. */
-void obj_wait_link_then_timer(struct Actor *obj)
+/* Turns to the hero he has chosen. */
+void popple_rush_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x11C);
         sprite_set_action(obj, obj->target->part->id != PART_ID_MARIO ? 0x11 : 0xF, 0, 0);
         obj->timer = obj->work.args.delay;
-        obj->state = obj_timer_begin_move_to_data;
+        obj->state = popple_rush_dash;
     }
 }
 
-/* Ends the object's state (it goes to obj_finish_now) and gives back the item it holds, if any: the
-   item's count goes up by one and enemyState is cleared. Used when a stolen item is released early. */
-s32 obj_unlink_release_code(struct Actor *obj, struct Actor *partner, s32 kind)
+/* A hero got hold of the item: back into the bros' bag. */
+s32 thrown_item_caught(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    obj->state = obj_finish_now;
+    obj->state = thrown_item_remove;
     if (obj->part->enemyState & 0x80)
     {
         change_item_count(obj->part->enemyState & 0x7F, 1);
@@ -668,9 +620,7 @@ s32 obj_unlink_release_code(struct Actor *obj, struct Actor *partner, s32 kind)
     return 1;
 }
 
-/* Starts a jump to the owner's target point: the target height becomes obj->ground, the jump's dh step
- * is computed from the offset to that point, then the object moves to obj_fall_settle_step. */
-void obj_begin_jump_to_data(struct Actor *obj)
+void thrown_item_start(struct Actor *obj)
 {
     s32 *ground = &obj->ground;
     struct ActorPart *data = obj->target->part;
@@ -679,12 +629,10 @@ void obj_begin_jump_to_data(struct Actor *obj)
     *ground = targetH;
     obj->dhStep = jump_velocity(&obj->u.dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->homeX - obj->baseX,
                                 data->homeY - obj->baseY, targetH - obj->baseZ, 0x2800, 0x7CC, 0xFD, NULL);
-    obj->state = obj_fall_settle_step;
+    obj->state = thrown_item_fly;
 }
 
-/* Once the pose's animation has finished, plays sprite action 0 and calls actor_end_attack, the arrival hook for
- * the object's state. */
-void obj_pose_active_arrive(struct Actor *obj)
+void popple_throw_item_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -693,8 +641,8 @@ void obj_pose_active_arrive(struct Actor *obj)
     }
 }
 
-/* Lowers the object by 0x200 (2 px) of height each frame, stopping at ground level (posH 0). */
-void obj_lower_height_512(struct Actor *obj)
+/* The robbed hero sinks back to the ground. */
+void hero_robbed_sink(struct Actor *obj)
 {
     if (obj->posZ > 0x200)
     {
@@ -706,8 +654,7 @@ void obj_lower_height_512(struct Actor *obj)
     }
 }
 
-/* Once obj's motion is over, plays action 0 with the sprite turned round, then calls actor_end_attack. */
-void obj_arrive_toggle_pose(struct Actor *obj)
+void popple_steal_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -717,114 +664,101 @@ void obj_arrive_toggle_pose(struct Actor *obj)
     }
 }
 
-/* Item thief, once its dash ends (no link): switches to action 8, plays song 0x126 and waits 0x30 frames,
- * then goes on to obj_timer_pair_move_then_e640. */
-void obj_action8_slot126_timer(struct Actor *obj)
+void popple_steal_dash_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         play_sound(0x126, -1);
         obj->timer = 0x30;
-        obj->state = obj_timer_pair_move_then_e640;
+        obj->state = popple_steal_step_back;
     }
 }
 
-/* Stops sound 0x11C, then looks up obj's link slot with enemy_hit_by_hammer. */
-s32 link_slot_lookup_clear_11c(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_steal_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x11C);
     return enemy_hit_by_hammer(obj, partner, kind);
 }
 
-/* Once the object has no link, starts its partner's action (6 when the owner has a partner, else 4),
- * stops song 0x11C, and sets the timer for the move back to the owner. */
-void obj_partner_action_timer(struct Actor *obj)
+/* Turns to the hero he has chosen and waits. */
+void popple_steal_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, obj->target->part->id != PART_ID_MARIO ? 6 : 4, 0, 0);
         sound_stop_song(0x11C);
         obj->timer = obj->work.args.delay;
-        obj->state = obj_timer_move_to_owner_then_f358;
+        obj->state = popple_steal_dash;
     }
 }
 
-/* Step: switches the object to obj_wait_not_busy_then_begin_pair, which waits until no state is busy
- * before it starts the pair move. Returns 1. */
-s32 sprite_state_chain_e(struct Actor *obj)
+/* Popple runs into a hero. */
+s32 popple_rush(struct Actor *obj)
 {
-    obj->state = obj_wait_not_busy_then_begin_pair;
+    obj->state = popple_rush_wait;
     return 1;
 }
 
-/* Step: switches the object to obj_load_code_entry_then_wait, which loads the code entry of the item it holds;
- * returns 1 (step done). */
-s32 obj_enter_load_code_entry(struct Actor *obj)
+/* Popple throws the item he stole at a hero. */
+s32 popple_throw_item(struct Actor *obj)
 {
-    obj->state = obj_load_code_entry_then_wait;
+    obj->state = popple_throw_item_take;
     return 1;
 }
 
-/* Entry step: moves the actor into obj_select_code_entry_world, which picks the held item's code entry. */
-s32 obj_enter_select_code_entry_world(struct Actor *obj)
+/* Popple uses the item he stole on himself or his partner. */
+s32 popple_use_item(struct Actor *obj)
 {
-    obj->state = obj_select_code_entry_world;
+    obj->state = popple_use_item_take;
     return 1;
 }
 
-/* Enter step: switches the object to obj_wait_not_busy_then_e321, which waits until it is not busy on the
- * next frame. Returns 1 (step done). */
-s32 obj_enter_wait_not_busy_then_e321(struct Actor *obj)
+/* Popple steals an item. */
+s32 popple_steal(struct Actor *obj)
 {
-    obj->state = obj_wait_not_busy_then_e321;
+    obj->state = popple_steal_wait;
     return 1;
 }
 
-/* Picks one of four next states at random (0-3). Each waits until the object's state is not busy, then
-   runs its own chain of poses; the chosen one becomes the object's next state. Returns 1. */
-s32 obj_random_next_state(struct Actor *obj)
+/* One of his four attacks at random. */
+s32 popple_random_attack(struct Actor *obj)
 {
     u32 pick = rand_below(4, mt19937_next());
 
     switch (pick)
     {
     case 0:
-        obj->state = obj_wait_not_busy_then_e321;
+        obj->state = popple_steal_wait;
         break;
     case 1:
-        obj->state = obj_select_code_entry_world;
+        obj->state = popple_use_item_take;
         break;
     case 2:
-        obj->state = obj_load_code_entry_then_wait;
+        obj->state = popple_throw_item_take;
         break;
     case 3:
-        obj->state = obj_wait_not_busy_then_begin_pair;
+        obj->state = popple_rush_wait;
         break;
     }
     return 1;
 }
 
-/* While the game state is busy, keeps waiting. Once it's free, hands the object over to
- * obj_begin_move_pair. */
-void obj_wait_not_busy_then_begin_pair(struct Actor *obj)
+void popple_rush_wait(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
-        obj->state = obj_begin_move_pair;
+        obj->state = popple_rush_walk_up;
     }
 }
 
-/* Ends an actor object at once by releasing it. */
-void obj_finish_now(struct Actor *obj)
+void thrown_item_remove(struct Actor *obj)
 {
     obj_release(obj);
 }
 
-/* If the object holds an item (enemyState bit 7 set and not 0xFF), points its codeId at that item's
- * effect code (0x4188 + the item's fx, the third byte of its gItemTable row), loads that code entry
- * and waits until the object is not busy. Otherwise it has nothing to load and clears the state. */
-void obj_load_code_entry_then_wait(struct Actor *obj)
+/* Without an item he does nothing. */
+void popple_throw_item_take(struct Actor *obj)
 {
     u32 held = obj->part->enemyState;
     void (*nextState)(struct Actor *);
@@ -845,15 +779,13 @@ void obj_load_code_entry_then_wait(struct Actor *obj)
 
         *codeIdSlot = codeId;
         ensure_code_entry(codeId);
-        nextState = obj_wait_not_busy_action10;
+        nextState = popple_throw_item_wind_up;
     }
     obj->state = nextState;
 }
 
-/* Makes the item the actor holds (data->enemyState: bit 7 set, bits 0-6 its gItemTable index, 0xFF none) the
-   world's current item (gWorld 0x349 index, 0x2DC row pointer), loads its sprite tables and moves on to
-   obj_action10_pose_mode. With no item the state is cleared. */
-void obj_select_code_entry_world(struct Actor *obj)
+/* Without an item he does nothing. */
+void popple_use_item_take(struct Actor *obj)
 {
     u32 itemIndex = obj->part->enemyState;
     void (*next)(struct Actor *);
@@ -873,83 +805,71 @@ void obj_select_code_entry_world(struct Actor *obj)
         gWorld->usedItem = &gItemTable[itemIndex];
         sprite_load_tables(itemIndex);
         obj->motionSpeed = 0x100;
-        next = obj_action10_pose_mode;
+        next = popple_use_item_wind_up;
     }
     obj->state = next;
 }
 
-/* Waits while the world is busy (is_state_busy). Once it is free, moves the pair's midpoint
- * (obj_pair_midpoint_move_then_f3b4), then goes on to obj_partner_action_timer. */
-void obj_wait_not_busy_then_e321(struct Actor *obj)
+/* Waits until nothing else is going on in the battle. */
+void popple_steal_wait(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
-        obj->state = obj_pair_midpoint_move_then_f3b4;
+        obj->state = popple_steal_walk_up;
     }
 }
 
-/* Waits until is_state_busy() is false (the world is free); then plays sprite action 0xA in pose
- * mode 1 and moves on to obj_pose_active_action11. */
-void obj_wait_not_busy_action10(struct Actor *obj)
+void popple_throw_item_wind_up(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_pose_active_action11;
+        obj->state = popple_throw_item_swing;
     }
 }
 
-/* Plays sprite action 10, sets the pose to hold its last frame (mode 1), and makes
- * obj_pose_active_action11_notify (which waits for the pose to finish) the next state. */
-void obj_action10_pose_mode(struct Actor *obj)
+void popple_use_item_wind_up(struct Actor *obj)
 {
     sprite_set_action(obj, 0xA, 0, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj->state = obj_pose_active_action11_notify;
+    obj->state = popple_use_item_swing;
 }
 
-/* Waits for the pose's animation to finish; then plays sprite action 0xB in pose mode 1 and moves on to
- * obj_state_spawn_child. */
-void obj_pose_active_action11(struct Actor *obj)
+void popple_throw_item_swing(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_state_spawn_child;
+        obj->state = popple_throw_item_release;
     }
 }
 
-/* Once the pose's animation has finished: plays sprite action 0xB in pose mode 1, sets slot 0x128 to -1 (the
- * notify variant of obj_pose_active_action11) and moves on to obj_wait_idle_then_action12. */
-void obj_pose_active_action11_notify(struct Actor *obj)
+void popple_use_item_swing(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         play_sound(0x128, -1);
-        obj->state = obj_wait_idle_then_action12;
+        obj->state = popple_use_item_toss;
     }
 }
 
-/* State: once the pose's animation has finished, waits until the world is free. Then it spawns the linked
- * child jump, starts action 0xC, sets the pose mode to 1 and moves on to obj_pose_active_arrive_idle. */
-void obj_wait_idle_then_action12(struct Actor *obj)
+void popple_use_item_toss(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone && is_state_busy() == 0)
     {
-        obj_spawn_linked_child_jump(obj);
+        actor_toss_used_item(obj);
         obj->attack = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_pose_active_arrive_idle;
+        obj->state = popple_use_item_end;
     }
 }
 
-/* Once the pose's animation has finished, starts idle action 0 and runs actor_end_attack. */
-void obj_pose_active_arrive_idle(struct Actor *obj)
+void popple_use_item_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1008,11 +928,9 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
 extern void (*const gEffectRoutineTable[])();
 extern const s16 gEffectScriptTable[];
 
-/* Runs effect `type` at x, y, h for `owner` (may be 0). Type 0 does nothing; FX_OP_* codes
-   detach or finish the owner or start a timed sprite; a type with the 0xF000 bits runs a
-   routine from gEffectRoutineTable; any other type is an offset into the effect script table
-   gEffectScriptTable, whose commands start a stream routine (as a task that outlives the call),
-   change the owner's sprite, or hand off to another effect. Returns the task started, or 0. */
+/* Starts the effect `type` at (x, y, h) for `owner`, which may be NULL. Types of 0xFFE9 and up are single
+ * commands (enum FxOp), other types above 0xF000 an entry of gEffectRoutineTable, lower ones the place of
+ * the effect in gEffectScriptTable. Returns the task that runs the effect, if it needs one. */
 void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
 {
     struct TaskNode *countdown;
@@ -1053,7 +971,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         break;
     case FX_OP_TIMED_SPRITE:
         draw_sprite_small(4, (u16)x, y);
-        countdown = task_create_list_40(count_down_then_stop);
+        countdown = task_create_list_40(fx_dim_countdown);
         countdown->timer = h;
         return countdown;
     case FX_OP_DISPLAY_FINISH:
@@ -1077,19 +995,19 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             return effect_spawn_at(cursor[0], mirror ? x - cursor[1] : x + cursor[1], y + cursor[2],
                                    h + cursor[3], owner);
         case 2:
-            routine = start_stream_state_faed;
+            routine = fx_script_start;
             break;
         case 3:
-            routine = start_stream_state_232d;
+            routine = fx_sequence_start;
             break;
         case 4:
-            routine = start_stream_state_fe29;
+            routine = fx_spawn_list_start;
             break;
         case 6:
-            routine = start_obj_from_stream;
+            routine = fx_sprite_start;
             break;
         case 7:
-            routine = fx_tick_move_records;
+            routine = fx_keyframes_step;
             break;
         case 8:
             if (owner->part->id == PART_ID_LUIGI)
@@ -1101,19 +1019,19 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             sprite_set_action(owner, cursor[1], cursor[0], 0);
             owner->returnSprite = tile;
             owner->returnAction = attr;
-            owner->sprite->callback = (SpriteCallback)flush_pending_count;
+            owner->sprite->callback = (SpriteCallback)actor_end_fx_action;
             owner->sprite->gfx.bits.callAlways = 0;
             owner->sprite->callbackArg = (s32)owner->part;
             return NULL;
         case 9:
-            routine = start_obj_frame;
+            routine = fx_particles_start;
             break;
         case 10:
-            routine = stream_next_halfword;
+            routine = fx_move_map_start;
             break;
         case 11:
             if (owner != NULL)
-                upload_strip_from_rec(owner->sprite, (struct StripRec *)cursor);
+                sprite_copy_tile_strip(owner->sprite, (struct StripRec *)cursor);
             return NULL;
         default:
             for (;;)
@@ -1146,10 +1064,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
     return NULL;
 }
 
-/*
- * Runs an effect script for one frame: counts down the current wait (or checks its FX_WAIT_
- * condition), then executes commands until one is followed by a wait. See enum FxOp.
- */
+/* Runs commands of an effect script (enum FxOp) until one asks for a wait. */
 void fx_script_step(struct EffectTask *fx)
 {
     s16 *args;
@@ -1207,7 +1122,7 @@ void fx_script_step(struct EffectTask *fx)
             if (!gWorld->brosFlags.bits.dimmed)
             {
                 draw_sprite_small(4, (u16)args[0], args[1]);
-                ((struct TaskNode *)task_create_list_40(count_down_then_stop))->timer = args[2];
+                ((struct TaskNode *)task_create_list_40(fx_dim_countdown))->timer = args[2];
                 gWorld->brosFlags.bits.dimmed = 1;
             }
             args += 3;
@@ -1217,62 +1132,62 @@ void fx_script_step(struct EffectTask *fx)
             gWorld->brosFlags.bits.dimmed = 0;
             break;
         case FX_OP_SPECIAL_MODE_ENTER:
-            enter_special_mode((u16)args[0]);
+            light_shape_start((u16)args[0]);
             args++;
             break;
         case FX_OP_IRIS_ROWS:
-            build_iris_rows(fx->x + args[0], fx->y + args[1], fx->z + args[2], args[3]);
+            light_shape_draw_circle(fx->x + args[0], fx->y + args[1], fx->z + args[2], args[3]);
             args += 4;
             break;
         case FX_OP_POINTS_LOAD:
-            load_records_from_stream(&gOffsetRows[(u16)args[0]]);
+            light_shape_load_points(&gLightShapePoints[(u16)args[0]]);
             args++;
             break;
         case FX_OP_POINTS_SCALE:
-            scale_point_list(args[0], args[1], args[2]);
+            light_shape_scale(args[0], args[1], args[2]);
             args += 3;
             break;
         case FX_OP_POINTS_ROTATE_SHIFTED:
-            rotate_point_list_shifted(args[0]);
+            light_shape_rotate_x(args[0]);
             args++;
             break;
         case FX_OP_POINTS_ROTATE_Y:
-            rotate_point_list_y(args[0]);
+            light_shape_rotate_y(args[0]);
             args++;
             break;
         case FX_OP_POINTS_ROTATE:
-            rotate_point_list(args[0]);
+            light_shape_rotate_z(args[0]);
             args++;
             break;
         case FX_OP_POINTS_OFFSET:
-            add_offset_to_records(args[0], args[1], args[2]);
+            light_shape_move(args[0], args[1], args[2]);
             args += 3;
             break;
         case FX_OP_OUTLINE_ROWS:
-            rasterize_outline_rows(fx->x + args[0], fx->y + args[1], fx->z + args[2]);
+            light_shape_draw_polygon(fx->x + args[0], fx->y + args[1], fx->z + args[2]);
             args += 3;
             break;
         case FX_OP_SPECIAL_MODE_LEAVE:
-            leave_special_mode();
+            light_shape_stop();
             break;
         case FX_OP_FRAME_PAIR:
-            show_frame_pair(args[0]);
+            fx_picture_show(args[0]);
             args++;
             break;
         case FX_OP_FADE_CLEAR:
-            frame_copy_fade_clear();
+            fx_picture_remove();
             break;
         case FX_OP_SCROLL:
-            set_scroll_slot(args[0], args[1]);
+            fx_picture_scroll(args[0], args[1]);
             args += 2;
             break;
         case FX_OP_STRIP_UPLOAD_TASK:
-            task_push_list_50(upload_obj_strip, args);
+            task_push_list_50(fx_picture_copy_tiles, args);
             args += 3;
             break;
         case FX_OP_STRIP_UPLOAD_OWNER:
             if (fx->u.owner != NULL)
-                upload_strip_from_rec(fx->u.owner->sprite, (struct StripRec *)args);
+                sprite_copy_tile_strip(fx->u.owner->sprite, (struct StripRec *)args);
             args += 3;
             break;
         case FX_OP_SOUND:
@@ -1307,10 +1222,8 @@ void fx_script_step(struct EffectTask *fx)
     }
 }
 
-/* Runs an effect spawn list for one frame. Each record is 5 u16s: effect type, x, y, h, frames to
- * wait before the next record. Records whose wait has run out spawn their effect at the list's
- * base point plus (x, y, h) for the owner, with x mirrored when the owner's sprite is flipped; type 0xFFFD is spawned at (x, y, h) as given, without an owner. A negative wait
- * ends the list (active = 0). */
+/* Starts the effects of a list, each when its time has come. A record is the effect, its offset (x, y,
+ * h), which is mirrored with the owner, and the frames until the next one; below 0 ends the list. */
 void fx_spawn_list_step(struct EffectTask *fx)
 {
     while (fx->timer == 0)
@@ -1350,11 +1263,10 @@ void fx_spawn_list_step(struct EffectTask *fx)
     }
 }
 
-/* Effect task, once per frame: moves and resizes the owner's sprite record (and those of its flagged
- * children and its data's other records) by the current offset and size keys from gDeltaTable, plays
- * the action track's sprite actions on their frames, steps each track on to its next key once its
- * last frame is past, and stops when the offset and the other two tracks are all over. */
-void fx_tick_move_records(struct EffectTask *fx)
+/* Moves the owner's sprite along up to three tracks of gFxKeyframes: x is the key of its offset (dx, dy,
+ * last frame), y the key of its size (width, height, last frame) and z the key of its action (frame,
+ * action). The objects that belong to the owner move with it. */
+void fx_keyframes_step(struct EffectTask *fx)
 {
     struct Actor *owner;
     struct Actor *child;
@@ -1379,7 +1291,7 @@ void fx_tick_move_records(struct EffectTask *fx)
     offsetTrack = fx->x;
     sizeTrack = fx->y;
     actionTrack = fx->z;
-    move_record_by_table(owner, offsetTrack, sizeTrack);
+    actor_apply_keyframes(owner, offsetTrack, sizeTrack);
     /* an owner that is its data's own object also moves its children and the data's record list */
     if (owner->part != NULL && &owner->part->body == owner)
     {
@@ -1387,7 +1299,7 @@ void fx_tick_move_records(struct EffectTask *fx)
         {
             if (child->flags.bits.attached)
             {
-                move_record_by_table(child, offsetTrack, sizeTrack);
+                actor_apply_keyframes(child, offsetTrack, sizeTrack);
             }
         }
         listHead = owner->part;
@@ -1398,14 +1310,14 @@ void fx_tick_move_records(struct EffectTask *fx)
             {
                 if (cur->body.sprite != owner->sprite)
                 {
-                    move_record_by_table(&cur->body, offsetTrack, sizeTrack);
+                    actor_apply_keyframes(&cur->body, offsetTrack, sizeTrack);
                 }
             }
         }
     }
     if (offsetTrack != 0)
     {
-        const s16 *key = &gDeltaTable[offsetTrack];
+        const s16 *key = &gFxKeyframes[offsetTrack];
 
         if (key[2] < 0)
         {
@@ -1418,7 +1330,7 @@ void fx_tick_move_records(struct EffectTask *fx)
     }
     if (sizeTrack != 0)
     {
-        const s16 *key = &gDeltaTable[sizeTrack];
+        const s16 *key = &gFxKeyframes[sizeTrack];
 
         if (key[2] < 0)
         {
@@ -1431,7 +1343,7 @@ void fx_tick_move_records(struct EffectTask *fx)
     }
     if (actionTrack != 0)
     {
-        const s16 *key = &gDeltaTable[actionTrack];
+        const s16 *key = &gFxKeyframes[actionTrack];
 
         if (key[0] < timer)
         {
@@ -1459,12 +1371,9 @@ void fx_tick_move_records(struct EffectTask *fx)
     }
 }
 
-/* Particle init: picks a random direction from one random word, byte by byte. Byte 0 (e) gives the vertical
- * part e*e and the horizontal length sqrt(~(e^4)), so both lie on one sphere of radius 0x10000; byte 1 is the
- * heading around it; byte 2 plus src[0] is the distance; bit 24 flips the vertical part downwards. The offset
- * (distance * direction >> 13) goes into x, y and z (plus src[1] px). The speed starts at 0 with src[2] px in
- * z; it lives for 1 frame. */
-u32 spawn_random_particle(struct SpriteNode *node, s16 *src)
+/* A star in a random direction from the middle, at least params[0] away. It flies towards the viewer or
+ * away. */
+u32 particle_starfield_init(struct SpriteNode *node, s16 *src)
 {
     u32 rnd;
     u32 elev;
@@ -1502,11 +1411,8 @@ u32 spawn_random_particle(struct SpriteNode *node, s16 *src)
     return 1;
 }
 
-/* Particle init: starts it 4 px above its origin with a random rise and a random drift, from one random word
- * byte by byte. Byte 0 scales src[0] by 0.75-1.0 into vy (negated); byte 1 is the heading; byte 2 scales
- * src[1] by 0.75-1.0 into the drift speed, split by the heading's cos/sin (tables hold 1.0 as 0x4000) into vx
- * and vz. Returns 5. */
-u32 init_drift_particle(struct SpriteNode *node, s16 *src)
+/* A drop that jumps up and drifts in a random direction, with 75 to 100% of the speeds in params. */
+u32 particle_fountain_init(struct SpriteNode *node, s16 *src)
 {
     u32 rnd;
     u32 riseScale;
@@ -1531,11 +1437,8 @@ u32 init_drift_particle(struct SpriteNode *node, s16 *src)
     return 5;
 }
 
-/* One frame of a particle that spirals out around its origin: in polar form, `x` is the radius,
-   the low byte of `y` the angle and `dx` the radial speed. Rises by `dh`, turns by params[3]
-   per frame, damps dh by params[4] / 256 and dx by params[5] / 256, then places it at
-   (radius * cos, radius * sin) and counts its timer down. */
-void step_particle(struct SpriteNode *node, s16 *params)
+/* The drop spirals up and out: vx is the radius, turn its growth, vz the angle. */
+void particle_spiral_step(struct SpriteNode *node, s16 *params)
 {
     s32 radius;
 
@@ -1564,7 +1467,8 @@ static inline void rotate_pair(s32 *a, s32 *b, s32 angle)
     *b = ((*b * (gCosineTable[angle] / 64)) + (t * (gSineTable[angle] / 64))) / 256;
 }
 
-void orbit_point(struct SpriteNode *node)
+/* Circles in a tilted plane, slowly closing in: vx is the radius, vy the angle. */
+void particle_orbit_step(struct SpriteNode *node)
 {
     s32 radius;
     s32 angle;
@@ -1588,11 +1492,9 @@ void orbit_point(struct SpriteNode *node)
     node->life--;
 }
 
-/* Shows frame obj->rec of a picture-archive animation on a sprite: queues the 0x100 bytes of tiles
- * of archive entry rec->index to OBJ VRAM 0x06016800 and copies the entry after it (the one after
- * that while linked) as sprite palette 15, marking that palette changed. Then waits rec->delay
- * frames in effect_obj_frame. */
-void start_obj_frame(struct EffectTask *task)
+/* A cloud of particles. Their tiles come from a picture of the archive; they use OBJ palette 15, which is
+ * given back when the last cloud has gone (gWorld->palette15Users). */
+void fx_particles_start(struct EffectTask *task)
 {
     struct NodeEffectScript *script = (struct NodeEffectScript *)task->script;
 
@@ -1604,13 +1506,15 @@ void start_obj_frame(struct EffectTask *task)
     task->u.nodes = NULL;
     task->timer = script->count;
     task->frame = 0;
-    task->fn = effect_obj_frame;
+    task->fn = fx_particles_step;
 }
 
-extern s32 (*gNodeSpawnFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
-extern void (*gNodeUpdateFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
+extern s32 (*gParticleInitFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
+extern void (*gParticleStepFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
 
-void effect_obj_frame(struct EffectTask *task)
+/* Adds new particles, moves all of them and draws the ones on the screen. With a depth, the farther ones
+ * are drawn smaller. */
+void fx_particles_step(struct EffectTask *task)
 {
     u16 *oam;
     u16 *script;
@@ -1674,9 +1578,9 @@ void effect_obj_frame(struct EffectTask *task)
         added->next = task->u.nodes;
         task->u.nodes = added;
         if (ret < 0)
-            ret = gNodeSpawnFns[kind](added, script, task);
+            ret = gParticleInitFns[kind](added, script, task);
         else
-            gNodeSpawnFns[kind](added, script, task);
+            gParticleInitFns[kind](added, script, task);
         if (--ret <= 0)
             break;
     }
@@ -1687,7 +1591,7 @@ void effect_obj_frame(struct EffectTask *task)
         if (node->life != 0)
         {
             prev = node;
-            gNodeUpdateFns[kind](node, script, task);
+            gParticleStepFns[kind](node, script, task);
             depth = node->z + 0x8000;
         }
         else
@@ -1771,7 +1675,8 @@ struct StripRec
     s16 second;
 };
 
-void chain_nodes_spawn_sprites(struct ChainLink *links, s32 count)
+/* The links fall to the ground, held together by chain_links_step. */
+void chain_step_and_draw(struct ChainLink *links, s32 count)
 {
     struct OamNode *spr;
     s32 pos[3];
@@ -1822,16 +1727,9 @@ void chain_nodes_spawn_sprites(struct ChainLink *links, s32 count)
     gModelCtx->oamCur = spr;
 }
 
-/*
- * Turns the iris (circle window) effect on, unless it already is (savedIrq holds the replaced IRQ
- * callback while it's on): saves the BLDCNT (REG_BUF_BLDCNT) and WINOUT (REG_BUF_WINOUT) shadows
- * in effectState.bldCnt and savedWinOut and the type-2 callback (gSys.irqCallback) in savedIrq, sets BLDCNT 0x3744,
- * WINOUT 0x3F3B and WIN0H (REG_BUF_WIN0H) 0, installs reset_display_step, clears the start of the
- * window table (BattleWork.lines), fills BG tile 0x3FF at 0x06007FE0 with colour 0xE, stores
- * `mode` in BG_PALETTE(14)[14], sets bit 0x4000 of gSys's halfword 2 and selects table half 0
- * (lineBuffer). leave_special_mode undoes it.
- */
-void enter_special_mode(u32 mode)
+/* Starts the light: a circle or polygon in one colour is blended over the scene. It is BG2 with a full
+ * tile of that colour, seen only inside window 0; an HBlank DMA gives the window its edges for each line. */
+void light_shape_start(u32 mode)
 {
     u16 irisMode = mode;
     void (*savedIrq)(void) = gWorld->savedIrq;
@@ -1845,7 +1743,7 @@ void enter_special_mode(u32 mode)
                          BLDCNT_TGT2_BG2 | BLDCNT_TGT2_OBJ | BLDCNT_TGT2_BD;
         REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
         REG_BUF_WIN0H = 0;
-        set_irq_callback(2, reset_display_step);
+        set_irq_callback(2, light_shape_first_vblank);
         MEM_FILL(0, gWorkBuf->lines.windows, 4);
         *(u32 *)0x06007FFC = 0xEEEEEEEE;
         *(u32 *)0x06007FF8 = 0xEEEEEEEE;
@@ -1861,10 +1759,7 @@ void enter_special_mode(u32 mode)
     }
 }
 
-/* Leaves the special mode if one was entered: restores the two saved display registers, puts back the
-   IRQ callback that was saved on entry, clears the 0x500-byte block at VRAM 0x0600F000 and switches off
-   DMA channel 0's control bits. */
-void leave_special_mode(void)
+void light_shape_stop(void)
 {
     void (*savedIrq)(void) = gWorld->savedIrq;
     if (savedIrq != NULL)
@@ -1881,15 +1776,8 @@ void leave_special_mode(void)
     }
 }
 
-/*
- * Fills the window table of the iris (circle) effect for one frame. Only while the effect is on
- * (savedIrq holds the IRQ callback enter_special_mode replaced): the world point (x, y, z) goes
- * through the camera to the screen, and for each of the 160 scanlines a u32 gets the circle's
- * span around it, as a window register value (left << 8 | right) in both halves; 0 hides the
- * line. The table is the half of BattleWork.lines that lineBuffer selects (double buffered,
- * 160 * 4 bytes each).
- */
-void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
+/* The circle around (x, y, z). A line of the table holds the edges as left << 8 | right, twice. */
+void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
 {
     u32 *out;
     u32 radiusSq;
@@ -1945,10 +1833,8 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
     }
 }
 
-/* Scales the world's point list (pointCount points in BattleWork.points, 24.8 fixed point) by
- * scaleX, scaleY and scaleZ, then reverses its order when the X and Z scales have opposite signs.
- * Does nothing unless savedIrq is set. */
-void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
+/* Scales the polygon. Its points are turned round when it is mirrored, so that they stay clockwise. */
+void light_shape_scale(s32 scaleX, s32 scaleY, s32 scaleZ)
 {
     struct Vec3 *points;
     struct Vec3 swap;
@@ -1979,10 +1865,9 @@ void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
     }
 }
 
-/* While the special (iris) mode is on, turns its point list by angle (0-255) in the y/z plane,
- * then reverses the list's order when the cosine is negative (the point order is kept facing the
- * camera). */
-void rotate_point_list_shifted(s32 angle)
+/* Turns the polygon by an angle of 0x100 to a full turn. The points stay clockwise as in
+ * light_shape_scale. */
+void light_shape_rotate_x(s32 angle)
 {
     struct Vec3 *points;
     struct Vec3 swap;
@@ -2018,8 +1903,8 @@ void rotate_point_list_shifted(s32 angle)
     }
 }
 
-/* While the special (iris) mode is on, turns its point list by angle (0-255) in the x/z plane. */
-void rotate_point_list_y(s32 angle)
+/* The same around the y axis, but the points keep their order. */
+void light_shape_rotate_y(s32 angle)
 {
     struct Vec3 *points;
     s32 cosine;
@@ -2045,10 +1930,8 @@ void rotate_point_list_y(s32 angle)
     }
 }
 
-/* While the special (iris) mode is on, turns its point list by angle (0-255) in the x/y plane,
- * then reverses the list's order when the cosine is negative (the point order is kept facing the
- * camera). */
-void rotate_point_list(s32 angle)
+/* The same around the z axis. */
+void light_shape_rotate_z(s32 angle)
 {
     struct Vec3 *points;
     struct Vec3 swap;
@@ -2084,7 +1967,9 @@ void rotate_point_list(s32 angle)
     }
 }
 
-void rasterize_outline_rows(s32 x, s32 y, s32 z)
+/* Draws the edges of the polygon around (x, y, z) into the line table, each as the left or right end of
+ * its lines. */
+void light_shape_draw_polygon(s32 x, s32 y, s32 z)
 {
     u8 *rows;
     struct Vec3 *pts;
@@ -2202,11 +2087,8 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
     }
 }
 
-/* Moves a stream-driven object along its path. The stream holds triples (dx, dy, frames):
-   when the frame count runs out, the next triple shifts the world's item offset by the change from
-   the last point and sets the new frame count. A negative count ends the path: it undoes the
-   offset, clears the world's bit 1 and returns the object to state 0. */
-void advance_path(struct EffectTask *task)
+/* The path holds the offset (x, y) and the frames until the next one; below 0 puts the map back. */
+void fx_move_map_step(struct EffectTask *task)
 {
     while (task->timer == 0)
     {
@@ -2230,13 +2112,9 @@ void advance_path(struct EffectTask *task)
     }
 }
 
-/* Shows picture `index` of the picture archive gPictureArchiveData (u32 offsets to its entries, which
-   gTileHalfTable numbers): entry [index] is the tile graphics, queued to BG VRAM at 0x06004000;
-   [index+2] and [index+3] are two palettes of the same size (the second one for the Game Boy Player),
-   loaded into BG palette banks 8 and up after the old colours are saved to
-   gWorkBuf->savedPalettes[24], with those banks marked for upload; copy_bg_block_flipped then writes the
-   tilemap [index+1]. */
-void show_frame_pair(u32 index)
+/* Shows a picture of the archive on BG2: the entry is its tiles, the next one its map, then its palettes
+ * and those for the Game Boy Player. The colours it replaces are saved. */
+void fx_picture_show(u32 index)
 {
     s32 palSize;
 
@@ -2247,14 +2125,11 @@ void show_frame_pair(u32 index)
     MEM_COPY(picture_palette(index + 2), BG_PALETTE(8), palSize);
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
     gSys.bgPalDirty |= (0xFF00 >> (8 - palSize / 0x20)) & 0xFF00;
-    task_push_list_50(copy_bg_block_flipped, NULL);
+    task_push_list_50(fx_picture_load_map, NULL);
 }
 
-/* Takes down the picture show_frame_pair put up (gWorld->effectState.picture): copies the colours it saved at
-   gWorkBuf->savedPalettes[24] back into BG palette banks 8 and up, marks those banks for
-   upload, stops the scroll task and zeroes the scroll offsets (REG_BUF_BG2HOFS/1A), and clears the
-   picture's tilemap at 0x0600F000. */
-void frame_copy_fade_clear(void)
+/* Takes the picture away and brings the colours back. */
+void fx_picture_remove(void)
 {
     s32 palSize;
     u16 *bgPal;
@@ -2286,12 +2161,7 @@ static inline void rotate_pair_x64(s32 *a, s32 *b, s32 angle)
     *b = *b * (gCosineTable[angle & 0xFF] / 64) + a0 * (gSineTable[angle & 0xFF] / 64);
 }
 
-/* Fills the next free OAM affine matrix for a square turned in 3D. The corner (-0x800, -0x800, 0) and
- * the axis points (0x800, 0, 0) and (0, 0x800, 0) are turned by spin in the x/y plane, by tilt in the
- * y/z plane, by turn - spin in the x/y plane and by yaw in the z/x plane. Their x/y offsets from the
- * corner's x, scaled by scaleX and scaleY, form a 2x2 matrix whose inverse is written to the matrix
- * slot gWorld byte 7 counts down, in the OAM buffer half that gSys.oamBank selects. Nothing is
- * written if an entry does not fit in 16 bits. The angles and scales are never set here. */
+/* Not used: the affine matrix of a square turned in space. Its angles and scales are never set. */
 void build_corner_affine_inverse(void)
 {
     s32 spin;
@@ -2371,10 +2241,8 @@ void build_corner_affine_inverse(void)
     }
 }
 
-/* Moves a strip of tiles into obj's buffer (obj->dst) as described by rec: rec->count, rec->first and
-   rec->second are in 32-byte units. Copies count units from dst + first to dst + second, or clears
-   them there (iwram_fill) when first is negative. Does nothing if obj or its buffer is null. */
-void upload_strip_from_rec(struct Sprite *obj, struct StripRec *rec)
+/* The same for the tiles of a sprite. */
+void sprite_copy_tile_strip(struct Sprite *obj, struct StripRec *rec)
 {
     u8 *dst;
     s32 size;
@@ -2403,9 +2271,8 @@ void upload_strip_from_rec(struct Sprite *obj, struct StripRec *rec)
     }
 }
 
-/* Uploads a strip record's block to VRAM at 0x06004000: the block at `second` (counts in 32-byte units) is
- * copied to `first`, or cleared when `first` is negative. Then the task ends. */
-void upload_obj_strip(struct TaskNode *task)
+/* Moves some of the picture's tiles, to animate it; clears them when `first` is below 0. */
+void fx_picture_copy_tiles(struct TaskNode *task)
 {
     struct StripRec *rec = task->obj;
     s32 count;
@@ -2426,14 +2293,13 @@ void upload_obj_strip(struct TaskNode *task)
     task->fn = NULL;
 }
 
-/* Stores the scroll position x, y in the world's scroll block, creating the block and its update task on
- * first use. The block also takes the current BG2 scroll offsets (REG_BUF_BG2HOFS / REG_BUF_BG2VOFS), in 8.8. */
-void set_scroll_slot(s32 x, s32 y)
+/* Lets the picture scroll by (x, y) a frame, in 8.8 fixed point. */
+void fx_picture_scroll(s32 x, s32 y)
 {
     struct TaskNode *block = gWorld->scrollBlock;
     if (block == NULL)
     {
-        block = task_create_list_40(update_scroll_shadows);
+        block = task_create_list_40(fx_picture_scroll_step);
     }
     block->x = x;
     block->y = y;
@@ -2442,10 +2308,7 @@ void set_scroll_slot(s32 x, s32 y)
     gWorld->scrollBlock = block;
 }
 
-/* Copies 0x200 words (one 2 KiB block) from the picture archive entry that follows gWorld->effectState.picture
-   into VRAM at 0x0600F000, adding 0x8000 to each 16-bit half (the top bit of every pixel is flipped).
-   Then clears obj->state. */
-void copy_bg_block_flipped(struct TaskNode *task)
+void fx_picture_load_map(struct TaskNode *task)
 {
     s32 i;
     u32 tile = gWorld->effectState.picture;
@@ -2461,9 +2324,8 @@ void copy_bg_block_flipped(struct TaskNode *task)
 #define IRQ_SLOT_SPECIAL_MODE 2
 extern const u8 gTagYbtb[];
 
-/* Starts scrolling the map along a path, unless something else moves it already (then the task ends): reads the
-   path's first halfword as the timer, clears the offsets, and moves on to advance_path. */
-void stream_next_halfword(struct EffectTask *task)
+/* Shakes or moves the battle map along a path, unless another effect does it already. */
+void fx_move_map_start(struct EffectTask *task)
 {
     s16 *path;
 
@@ -2479,12 +2341,11 @@ void stream_next_halfword(struct EffectTask *task)
         task->y = 0;
         task->timer = *path++;
         task->script = path;
-        task->fn = advance_path;
+        task->fn = fx_move_map_step;
     }
 }
 
-/* While the special mode is on, moves each of its points by (dx, dy, dz) whole pixels. */
-void add_offset_to_records(s32 dx, s32 dy, s32 dz)
+void light_shape_move(s32 dx, s32 dy, s32 dz)
 {
     struct Vec3 *points;
     s32 count;
@@ -2503,9 +2364,8 @@ void add_offset_to_records(s32 dx, s32 dy, s32 dz)
     }
 }
 
-/* While the special mode is on, loads its point list from a stream: a count, then x, y, z of each
-   point in whole pixels, stored as 8.8 fixed point. */
-void load_records_from_stream(s16 *stream)
+/* The polygon: a count, then x, y and z of each point in pixels. */
+void light_shape_load_points(s16 *stream)
 {
     struct Vec3 *points;
     s32 count;
@@ -2525,20 +2385,18 @@ void load_records_from_stream(s16 *stream)
     }
 }
 
-/* IRQ 2 handler while the special mode is on: runs the callback it replaced, clears the window
-   registers, refills the 0x500-byte block at VRAM 0x0600F000 and puts itself back for the next frame. */
-void reset_display_step(void)
+/* Clears the map of BG2 before the first frame of the light. */
+void light_shape_first_vblank(void)
 {
     gWorld->savedIrq();
     REG_WIN0H = 0;
     REG_WIN1H = 0;
     MEM_FILL(0xE1FFE1FF, (u8 *)0x0600F000, 0x500);
-    set_irq_callback(IRQ_SLOT_SPECIAL_MODE, dma_win0_from_buffer);
+    set_irq_callback(IRQ_SLOT_SPECIAL_MODE, light_shape_vblank);
 }
 
-/* Allocates an array of `count` effect nodes, all of kind 0x900 at (x, y, z); every node but the
- * first is marked linked. */
-struct ChainLink *effect_node_spawn_type3(s32 count, s32 x, s32 y, s32 z)
+/* Links of a chain, all at (x, y, z); the first one is fixed. */
+struct ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z)
 {
     struct ChainLink *links;
     s32 i;
@@ -2556,9 +2414,7 @@ struct ChainLink *effect_node_spawn_type3(s32 count, s32 x, s32 y, s32 z)
     return links;
 }
 
-/* Fills a scroll slot's fields: fixed 400 at +0x10, the source's +0x10 value negated into +0x12, fixed 500 at +0x16.
-   Returns 1. The second argument is unused. */
-s32 scroll_slot_fill_fixed(struct SpriteNode *node, s16 *params, struct EffectTask *task)
+s32 particle_orbit_init(struct SpriteNode *node, s16 *params, struct EffectTask *task)
 {
     node->vx = 0x190;
     node->vy = -task->timer;
@@ -2566,9 +2422,8 @@ s32 scroll_slot_fill_fixed(struct SpriteNode *node, s16 *params, struct EffectTa
     return 1;
 }
 
-/* Sets the node's life, rise and turn speed from the three params, each times a random factor from 1 to 2.
-   Returns 1 or 2 at random. */
-s32 randomize_obj_params(struct SpriteNode *node, s16 *params)
+/* Speed up, turn speed and life are 1 to 2 times those in params. */
+s32 particle_spiral_init(struct SpriteNode *node, s16 *params)
 {
     u32 rnd;
 
@@ -2585,7 +2440,7 @@ s32 randomize_obj_params(struct SpriteNode *node, s16 *params)
     return (rnd & 1) + 1;
 }
 
-/* The task that closes the screen with a grid of turning squares (spin_cell_grid) */
+/* The task that closes the screen with a grid of turning squares (cell_grid_step) */
 struct CellObj
 {
     struct Task task;
@@ -2604,10 +2459,8 @@ extern const u8 gCellVtable[];
 extern u8 gPaletteGrayPink[];
 extern const u32 gTileBlock5x2Table[];
 
-/* One frame of a falling object: moves it by its velocity and adds gravity to its fall speed vy. Once it
- * reaches the ground (y >= 0), a fall slower than params->limit ends the bounce (bounce = 0); a faster
- * one bounces back up at 3/4 of its speed, plus the limit, and y is set back to the ground. */
-void fall_and_bounce(struct SpriteNode *node, s16 *params)
+/* Falls and bounces to 3/4 of the height until it is slower than params[3]. */
+void particle_fountain_step(struct SpriteNode *node, s16 *params)
 {
     node->x += node->vx;
     node->y += node->vy;
@@ -2627,9 +2480,7 @@ void fall_and_bounce(struct SpriteNode *node, s16 *params)
     }
 }
 
-/* Z-axis step of a falling object: moves z by vz. The bounce ends (bounce = 0) when z goes
- * past -32768 while rising (vz < 0), or past params->limit << 8 while falling. */
-void advance_z(struct SpriteNode *node, s16 *params)
+void particle_starfield_step(struct SpriteNode *node, s16 *params)
 {
     node->z += node->vz;
     if (node->vz < 0)
@@ -2643,10 +2494,8 @@ void advance_z(struct SpriteNode *node, s16 *params)
     }
 }
 
-/* Moves and resizes the record of obj by two tracks of gDeltaTable, as used by fx_tick_move_records.
- * offsetTrack (if not 0) is a key index of (dx, dy): the record moves by it, backwards in x when the sprite
- * is mirrored. sizeTrack (if not 0) is a key index of (w, h): the record takes that size. */
-void move_record_by_table(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
+/* Moves and resizes the actor's sprite by a key of the offset track and one of the size track (0: none). */
+void actor_apply_keyframes(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
 {
     struct Sprite *sprite = obj->sprite;
 
@@ -2656,7 +2505,7 @@ void move_record_by_table(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
     }
     if (offsetTrack != 0)
     {
-        const s16 *offset = &gDeltaTable[offsetTrack];
+        const s16 *offset = &gFxKeyframes[offsetTrack];
         if (sprite->oam.bits.flipX)
         {
             sprite->x -= offset[0];
@@ -2669,52 +2518,46 @@ void move_record_by_table(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
     }
     if (sizeTrack != 0)
     {
-        const s16 *size = &gDeltaTable[sizeTrack];
+        const s16 *size = &gFxKeyframes[sizeTrack];
         sprite->scaleX = size[0];
         sprite->scaleY = size[1];
     }
 }
 
-/* Spawns the object named by the stream (stream[0] = id, stream[1] = signed argument), updates its
- * sprite, keeps it in obj->owner, and hands obj to release_or_update_rec, which it runs at once. */
-void start_obj_from_stream(struct EffectTask *task)
+/* A sprite (id, animation) that is gone when its animation is over. */
+void fx_sprite_start(struct EffectTask *task)
 {
     struct Sprite *sprite = spawn_obj_by_id(task->script[0], task->script[1], 2, 1);
 
     sprite_entry_update(sprite);
     task->u.sprite = sprite;
-    task->fn = release_or_update_rec;
-    release_or_update_rec(task);
+    task->fn = fx_sprite_step;
+    fx_sprite_step(task);
 }
 
-/* Reads the next word of the object's stream as the timer and switches to fx_spawn_list_step, which it runs at once. */
-void start_stream_state_fe29(struct EffectTask *task)
+void fx_spawn_list_start(struct EffectTask *task)
 {
     task->timer = *task->script++;
     task->fn = fx_spawn_list_step;
     task->fn(task);
 }
 
-/* Reads the first word of the object's stream as its wait timer and switches to run_command_stream, which it runs at once. */
-void start_stream_state_232d(struct EffectTask *task)
+void fx_sequence_start(struct EffectTask *task)
 {
     task->timer = *task->script++;
-    task->fn = run_command_stream;
+    task->fn = fx_sequence_step;
     task->fn(task);
 }
 
-/* Reads the next halfword of the object's script stream as the timer and switches to fx_script_step, which runs at once. */
-void start_stream_state_faed(struct EffectTask *task)
+void fx_script_start(struct EffectTask *task)
 {
     task->timer = *task->script++;
     task->fn = fx_script_step;
     task->fn(task);
 }
 
-/* Takes the record's pending sprite change (returnSprite and returnAction) and clears both, together with the
- * sprite's callback. If a change was pending while the part is on hold, it starts that action and ends the
- * hold. */
-void flush_pending_count(struct Sprite *sprite, struct ActorPart *part)
+/* The action that an effect gave the actor is over: goes back to the sprite and action before it. */
+void actor_end_fx_action(struct Sprite *sprite, struct ActorPart *part)
 {
     u32 image = part->body.returnSprite;
     u32 action = part->body.returnAction;
@@ -2729,8 +2572,8 @@ void flush_pending_count(struct Sprite *sprite, struct ActorPart *part)
     }
 }
 
-/* Counts the timer down; when it has run out, pauses the display and ends the task. */
-void count_down_then_stop(struct TaskNode *task)
+/* Lights the screen again when the time is up. */
+void fx_dim_countdown(struct TaskNode *task)
 {
     if (task->timer > 0)
     {
@@ -2743,9 +2586,8 @@ void count_down_then_stop(struct TaskNode *task)
     }
 }
 
-/* Stores the s16 entry at index of the table gEffectScriptTable in *value and returns the address just past
- * that entry (the entry's address plus 2). */
-u32 load_table_value(s32 *value, u32 index)
+/* Reads word `index` of the effect scripts; returns the address of the next one. */
+u32 fx_script_word(s32 *value, u32 index)
 {
     const u8 *table = (const u8 *)gEffectScriptTable;
     u32 offset = index << 1;
@@ -2754,9 +2596,7 @@ u32 load_table_value(s32 *value, u32 index)
     return offset + (u32)table;
 }
 
-/* Moves the scroll by its speed (8.8 fixed point), then copies the whole-pixel part of the position
- * into the BG2 scroll shadows: REG_BUF_BG2HOFS (BG2HOFS) and REG_BUF_BG2VOFS (BG2VOFS). */
-void update_scroll_shadows(struct TaskNode *task)
+void fx_picture_scroll_step(struct TaskNode *task)
 {
     task->timer += task->x;
     task->step += task->y;
@@ -2764,10 +2604,7 @@ void update_scroll_shadows(struct TaskNode *task)
     REG_BUF_BG2VOFS = task->step / 0x100;
 }
 
-/* Loads the window 0 registers (WIN0H/WIN0V) from the work buffer: the world's bank bit picks one of the
- * two 640-byte halves, and one word from that half is DMA3-copied into the window registers, then
- * copied again by the CPU. */
-void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
+void light_shape_vblank(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 {
     gWorld->savedIrq();
     DmaStop(0);
@@ -2776,9 +2613,7 @@ void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
     *(vu32 *)REG_ADDR_WIN0H = *gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
 }
 
-/* Each frame, a stream object writes its record's entry offsets from its stream values. Once the record's
- * animation is done, it releases the record's node and stops the stream object. */
-void release_or_update_rec(struct EffectTask *task)
+void fx_sprite_step(struct EffectTask *task)
 {
     struct Sprite *sprite = task->u.sprite;
 
@@ -2793,10 +2628,9 @@ void release_or_update_rec(struct EffectTask *task)
     }
 }
 
-/* Plays the effect command stream: while the wait counter is 0, spawns the effect of the next (effect id,
- * wait) pair at the object's position and loads its wait. A negative wait ends the stream (state 0);
- * otherwise the wait counts down one frame. */
-void run_command_stream(struct EffectTask *task)
+/* Starts effects one after the other at the same place: pairs of an effect and the frames until the next
+ * one. */
+void fx_sequence_step(struct EffectTask *task)
 {
     while (task->timer == 0)
     {
@@ -2846,7 +2680,7 @@ struct ModelFace
     u16 filler;
 };
 
-/* A model turned and drawn as affine sprites, one for each triangle (spin_model_build_from_tris) */
+/* A model turned and drawn as affine sprites, one for each triangle (spin_model_build) */
 struct SpinModel
 {
     u16 vertexCount;
@@ -2866,7 +2700,7 @@ struct SpinModel
     s32 z;
 };
 
-/* The same with every face in a colour of its own, shaded by a light (view_model_init_from_tris) */
+/* The same with every face in a colour of its own, shaded by a light (view_model_build) */
 struct ViewModel
 {
     u16 vertexCount;
@@ -2912,8 +2746,9 @@ static inline void model_add_vertex(const struct Vec3 **verts, const struct Vec3
     }
 }
 
-struct ViewModel *view_model_init_from_tris(struct ViewModel *model, struct ModelFace *tris, s32 count,
-                                            u32 tile, u32 palette, u32 affine)
+/* Builds a model from triangles, each with a colour. The vertices they share are kept once. */
+struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tris, s32 count, u32 tile,
+                                   u32 palette, u32 affine)
 {
     const struct Vec3 *verts[32];
     s32 n;
@@ -2959,10 +2794,9 @@ struct ViewModel *view_model_init_from_tris(struct ViewModel *model, struct Mode
     return model;
 }
 
-/* Projects the model's faces to the screen: rotates and scales the entry table, then for each face that
- * faces the camera writes its affine inverse into the affine slot, lights it, and emits one OAM entry.
- * *slotCounter counts the faces emitted so far. */
-void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
+/* Draws the faces that look at the viewer, each as an affine sprite of a triangle in its own colour,
+ * shaded by the light. *slotCounter counts the colours and matrices used so far. */
+void view_model_draw(struct ViewModel *model, u32 *slotCounter)
 {
     struct OamNode *oam;
     s32 i;
@@ -3132,8 +2966,8 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
     gModelCtx->oamCur = oam;
 }
 
-/* Frees the model's tables; flags bit 0 also frees the model itself. */
-void owner_obj_free_bufs_4_8(struct ViewModel *model, u32 flags)
+/* flags bit 0: frees the model itself too. */
+void view_model_free(struct ViewModel *model, u32 flags)
 {
     heap_free(model->vertices);
     heap_free(model->faces);
@@ -3143,13 +2977,9 @@ void owner_obj_free_bufs_4_8(struct ViewModel *model, u32 flags)
     }
 }
 
-/*
- * Builds a spinning 3D model from a list of triangles. Collects the distinct vertices of the triangles
- * into a vertex table (tableA) and makes the triangle table (tableB) point at them, so each triangle
- * keeps its tile. Sets the scale to 1.0 (0x100) and the offsets to their defaults. Returns the model.
- */
-struct SpinModel *spin_model_build_from_tris(struct SpinModel *model, struct ModelFace *tris, s32 count,
-                                             u32 palette, u32 affine)
+/* Builds a model from triangles, each with a tile. The vertices they share are kept once. */
+struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tris, s32 count, u32 palette,
+                                   u32 affine)
 {
     const struct Vec3 *vertList[32];
     s32 vertCount;
@@ -3189,6 +3019,7 @@ struct SpinModel *spin_model_build_from_tris(struct SpinModel *model, struct Mod
     return model;
 }
 
+/* Draws the faces that look at the viewer, each as an affine sprite. */
 void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
 {
     struct OamNode *oam;
@@ -3306,8 +3137,8 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
     gModelCtx->oamCur = oam;
 }
 
-/* Frees the model's tables; flags bit 0 also frees the model itself. */
-void owner_obj_free_bufs_4_c(struct SpinModel *model, u32 flags)
+/* flags bit 0: frees the model itself too. */
+void spin_model_free(struct SpinModel *model, u32 flags)
 {
     heap_free(model->vertices);
     heap_free(model->faces);
@@ -3317,9 +3148,8 @@ void owner_obj_free_bufs_4_c(struct SpinModel *model, u32 flags)
     }
 }
 
-/* Spin the grid one diagonal at a time. Cells on the same diagonal share an
-   affine matrix. Once no diagonals remain, clear the completion flag. */
-void spin_cell_grid(struct CellObj *obj)
+/* Turns the squares of the grid one diagonal after the other. The squares of a diagonal share a matrix. */
+void cell_grid_step(struct CellObj *obj)
 {
     s32 frame = obj->frame;
     s32 tile = obj->tile;
@@ -3412,8 +3242,7 @@ void spin_cell_grid(struct CellObj *obj)
     }
 }
 
-/* Destructor of the cell grid: clears the flag that says it runs, and removes the task. */
-void reset_obj_hook(struct CellObj *obj, u32 kind)
+void cell_grid_destroy(struct CellObj *obj, u32 kind)
 {
     obj->task.vtable = gCellVtable;
     if (obj->flag != NULL)
@@ -3423,8 +3252,8 @@ void reset_obj_hook(struct CellObj *obj, u32 kind)
     task_remove(&obj->task, kind);
 }
 
-/* Constructor of the cell grid: 12 x 5 cells of 5 x 2 tiles from `tile` on. Returns obj. */
-struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, const u8 *tag, u32 tile, u32 palette)
+/* Constructor: a screen of 12 x 5 squares made of the tile. */
+struct CellObj *cell_grid_init(struct CellObj *obj, u32 kind, const u8 *tag, u32 tile, u32 palette)
 {
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gCellVtable;
@@ -3440,11 +3269,8 @@ struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, const u8 *tag,
     return obj;
 }
 
-// Sets up BG2 as a text layer (tiles at char base 1, tilemap at screen base 30, scrolled down 8
-// lines): builds its 32x21 tilemap from gTileBlock5x2Table with every entry in palette bank 8,
-// queues the map to VRAM 0x0600F000, loads gPaletteGrayPink into BG palette bank 8 and marks every
-// palette for upload.
-void bg2_setup_text_layer(s32 n)
+/* Puts the pattern of gTileBlock5x2Table on BG2, in palette 8. */
+void zoom_spin_load_bg2(s32 n)
 {
     // the shadows of BG2CNT (REG_BUF_BG2CNT), BG2HOFS and BG2VOFS
     s32 i;
@@ -3473,27 +3299,27 @@ struct OamHalf
     u16 v;
 } __attribute__((packed, aligned(2)));
 
-extern u8 gShadowShapes083a16c8[];
+extern u8 gShadowShapeTiles[];
 // RAM copies of REG_BG0HOFS..REG_BG3VOFS (HOFS, VOFS per BG)
 extern u8 rect_fill_routine[];
-/* RAM copy of rect_fill_routine, copied by iwram_copy_var_routines */
+/* RAM copy of rect_fill_routine, copied by var_block_routines_load */
 extern void *gRectFillRoutinePtr;
 /* RAM copy of the var-block routines (base of the block starting at var_block_routines) */
 extern void *gVarBlockRoutineBase;
 extern s8 gObjPaletteOwners[];
 extern const u8 gSpriteHalfSizes[];
 
-/* Starts a zoom spin with direction n (positive or negative): hooks copy_scroll_and_start_dma into the
- * VBlank-chained IRQ callback so the per-scanline scroll runs, and creates the zoom_spin_task that drives it. */
+/* The screen turns around its middle line like a page, to one side for n > 0 and back for n < 0; n is the
+ * speed. */
 struct TaskNode *zoom_spin_start(s32 n)
 {
     struct TaskNode *task;
-    bg2_setup_text_layer(n);
+    zoom_spin_load_bg2(n);
     {
         void (**slot)(void) = &gWorld->savedIrq;
         *slot = gSys.irqCallback;
     }
-    set_irq_callback(2, copy_scroll_and_start_dma);
+    set_irq_callback(2, zoom_spin_vblank);
     gWorld->displayFlags.bits.lineBuffer = 0;
     task = task_create_list_4c(zoom_spin_task, NULL);
     task->x = (n > 0) ? 0 : 0x4000;
@@ -3508,10 +3334,8 @@ struct TaskNode *zoom_spin_start(s32 n)
 
 #define SCROLL_LINE_SIZE 0x10
 
-/* IRQ callback of the per-scanline scroll effect: runs the callback it replaced, copies line 0 of
- * the current scanline scroll table half into BG0HOFS..BG3VOFS and restarts DMA0 so that on every
- * HBlank it copies the next line's 16 bytes into the scroll registers. */
-void copy_scroll_and_start_dma(void)
+/* Loads the scroll registers of the first line, the HBlank DMA those of the others. */
+void zoom_spin_vblank(void)
 {
     if (gWorld->savedIrq != NULL)
         gWorld->savedIrq();
@@ -3522,10 +3346,8 @@ void copy_scroll_and_start_dma(void)
            DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, SCROLL_LINE_SIZE / 4));
 }
 
-/* Ends the per-scanline scroll effect started by zoom_spin_start: stops the HBlank
- * DMA0 into the scroll registers, restores the saved VBlank callback, reloads the
- * BG tiles and puts the RAM scroll copies (BG2 VOFS reset to 0) back in the registers. */
-void apply_bg_scroll_shadows(void)
+/* Puts the scroll registers back. */
+void zoom_spin_end_vblank(void)
 {
     DmaStop(0);
     set_irq_callback(2, gWorld->savedIrq);
@@ -3616,10 +3438,8 @@ void apply_bg_scroll_shadows(void)
         dst += 4;                                               \
     }
 
-/* Per-frame task of the zoom spin: advances the angle by the speed and ends the effect once it passes
- * frame 63 (or 0 going backwards). Otherwise flips the scroll table half, fills its 160 scanlines (each
- * layer in task->index is stretched, the others are off the map), sets the four affine
- * groups to the new scale and moves the sprites of the OAM bank to match. */
+/* Sets the scroll offsets of each line so that the layers shrink to the middle: the layers of index bits
+ * 0-3 above `rows`, those of bits 4-7 below. The sprites are moved and squeezed with them. */
 void zoom_spin_task(struct TaskNode *task)
 {
     u8 halfSizes[12];
@@ -3661,7 +3481,7 @@ void zoom_spin_task(struct TaskNode *task)
     angle = task->x / 0x100;
     if ((speed > 0 && angle > 0x3F) || (speed < 0 && angle <= 0))
     {
-        set_irq_callback(2, apply_bg_scroll_shadows);
+        set_irq_callback(2, zoom_spin_end_vblank);
         task->fn = NULL;
         return;
     }
@@ -3698,9 +3518,8 @@ void zoom_spin_task(struct TaskNode *task)
         ZOOM_SPRITES(step, ((0x100 - sinv) * 0x50) / 0x100, cosv)
 }
 
-/* Starts a zoom spin in direction dir (zoom_spin_start), then swaps the layers of the
- * two halves of the screen: 0x34 for a negative dir, 0x43 otherwise. */
-struct TaskNode *zoom_spin_start_layers(s32 dir)
+/* The same with the layers of the two pages swapped. */
+struct TaskNode *zoom_spin_start_swapped(s32 dir)
 {
     struct TaskNode *task = zoom_spin_start(dir);
 
@@ -3711,18 +3530,13 @@ struct TaskNode *zoom_spin_start_layers(s32 dir)
     return task;
 }
 
-/* Uploads the shadow shape tiles to BG VRAM at 0x06004000 by DMA (queue mode 2, whole block). */
 void shadow_upload_tiles(void)
 {
-    queue_display_entry(2, gShadowShapes083a16c8, (void *)0x06004000, -1, NULL, 0);
+    queue_display_entry(2, gShadowShapeTiles, (void *)0x06004000, -1, NULL, 0);
 }
 
-/* Places one background tile of a layer as an object at (x, y, z): the position is moved by the
- * camera, the layer's scroll is added and the result is rounded to tiles. The two map entries
- * there are read from VRAM and their tile graphics are copied to object VRAM at slot. The palette
- * bank of the first entry gets a slot in the slot table at 0x03000F78; when it has none yet, a
- * free slot is taken and the bank's colors are brightened into the object palette shadow. Then an
- * object entry is written into the current record. */
+/* Draws two tiles of a background layer as a sprite in front of everything, brightened: the ones at (x,
+ * y, z). They are copied to OBJ VRAM at slot, their palette to a free OBJ palette. */
 void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
 {
     u16 bgcnt;
@@ -3811,9 +3625,8 @@ found:
     gModelCtx->oamCur = oam->next;
 }
 
-/* Marks each of the 16 OBJ palettes in gObjPaletteOwners: 0xFF (-1) if its owner is 0xFFFF (free) or
- * 0x1FFF (lent to place_layer_tile), 0xFE (-2) if something else uses it. */
-void refresh_slot_flags(void)
+/* Marks in gObjPaletteOwners which OBJ palettes place_layer_tile may take (-1) and which not (-2). */
+void layer_tile_find_free_palettes(void)
 {
     s32 palette;
 
@@ -3824,17 +3637,15 @@ void refresh_slot_flags(void)
     }
 }
 
-/* Returns 1 while the world's fader is still running, 0 once it has finished. */
-u8 world_entry_ready(void)
+u8 battle_fade_running(void)
 {
     if ((u8)display_fade_running(gWorld->fader) != 0)
         return 1;
     return 0;
 }
 
-/* Calls display_start_fade on the world's fader with the fade colour of the battle's parameters (0 when there
- * are none), then marks all palettes as changed. */
-void run_obj_entry(u32 arg)
+/* Fades in from the colour of the battle's parameters. */
+void battle_fade_in(u32 arg)
 {
     struct BattleParams *obj;
     u32 n;
@@ -3846,18 +3657,14 @@ void run_obj_entry(u32 arg)
     gSys.palMask = -1;
 }
 
-/* Clears BG character VRAM 0x06004000-0x0600CFFF and the tilemap block at 0x0600F000-0x0600FFFF
-   (the function name is historical: it clears BG memory, not OBJ). Both fills go through the IWRAM fill routine. */
-void clear_obj_bg_vram(void)
+void battle_clear_bg_vram(void)
 {
     MEM_FILL(0, (void *)0x06004000, 0x9000);
     MEM_FILL(0, (void *)0x0600F000, 0x1000);
 }
 
-/* Polled each frame while the world is being set up (task_wait_poll_flag). Returns 1 while a state is
- * still busy (is_state_busy). Once the world is idle it writes 0 to gSys's pending palette-reload word
- * (+0x884: 0 = no palettes to reload) and returns 0. */
-u8 poll_flag_bd0(void)
+/* Once nothing is going on any more, the palettes are no longer reloaded every frame. */
+u8 battle_setup_busy(void)
 {
     u8 busy = is_state_busy();
     if (busy != 0)
@@ -3866,9 +3673,8 @@ u8 poll_flag_bd0(void)
     return 0;
 }
 
-/* Fills the palette shadows with the fade colour of the battle's parameters (black when there are none), and marks
- * all of them for upload. */
-void clear_ewram_from_obj(void)
+/* Sets every colour to the one the battle fades in from. */
+void battle_fill_palettes(void)
 {
     struct BattleParams *obj;
     u32 fillValue;
@@ -3885,11 +3691,9 @@ void clear_ewram_from_obj(void)
     gSys.palMask = -1;
 }
 
-/* Computes two coefficients (*outA, *outB) for an arc from (startX, startY) to (endX, endY), both above
-   groundY, scaled by scale. Returns 0 if scale is not positive or either point is at or below groundY,
-   else 1. The heights are reused for their square roots (gMathRoutines). Meaning of the outputs: unverified. */
-s32 arc_coeffs_from_endpoints(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 endX, s32 endY, s32 groundY,
-                              s32 scale)
+/* The speed (*outVx, *outVy) of a jump from the start to the end that is at its highest at topY, y
+ * pointing down. Returns 0 when that is not possible. */
+s32 jump_solve_speed(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 endX, s32 endY, s32 groundY, s32 scale)
 {
     s32 h0;
     s32 h1;
@@ -3916,6 +3720,8 @@ s32 arc_coeffs_from_endpoints(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 
     return 1;
 }
 
+/* Draws a run-length coded picture in one colour into tiles, clipped at the top and bottom. A row is
+ * pairs of the pixels to skip and to draw, ended by 0xFF; a length of 0 ends the picture. */
 void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s32 color, u8 *data)
 {
     s32 acc;
@@ -3964,10 +3770,9 @@ draw_run:
     goto draw_run;
 }
 
-/* Copies the rect fill routine (rect_fill_routine up to var_block_routine) from ROM into IWRAM at buf,
-   rounded up to a word, and points gRectFillRoutinePtr (the RAM rect fill routine) at the copy. Returns the first
-   free byte after it. With buf == 0 the pointer goes back to the ROM routine and it returns 0. */
-u8 *set_text_buffer(u8 *buf)
+/* Copies the rect fill routine into IWRAM; returns the first free byte. Without buf the one in ROM is
+ * used. */
+u8 *rect_fill_load(u8 *buf)
 {
     u32 size;
     u8 *dst;
@@ -3985,10 +3790,8 @@ u8 *set_text_buffer(u8 *buf)
     return dst + size;
 }
 
-/* Copies the var-block routines from ROM into IWRAM at buf (rounded up to a word). gVarBlockRoutineBase
-   then points at the copy and gRectFillRoutinePtr at the copy of rect_fill_routine; with buf == 0 they
-   point into ROM instead. Returns the first free byte after the copy. */
-u8 *iwram_copy_var_routines(u8 *buf)
+/* The same for all routines of the text printer that draw blocks. */
+u8 *var_block_routines_load(u8 *buf)
 {
     u8 *dst;
     u8 *src;
@@ -4081,10 +3884,7 @@ static inline s32 mesh_add_vertex(const struct Vec3 **verts, const struct Vec3 *
     }
 }
 
-/* Advances a chain of `count` links one frame: a link with flag bit 0 moves by its velocity,
-   one without it stops. Then each pair of neighbours that is stretched past its rest length
-   (cur->len) is pulled back together, the two links getting equal and opposite velocity
-   changes, in 12-bit fixed point. */
+/* Moves the links by their speed, then pulls neighbours that are too far apart together. */
 void chain_links_step(struct ChainLink *links, s32 count)
 {
     s32 i;
@@ -4168,10 +3968,7 @@ void chain_links_step(struct ChainLink *links, s32 count)
     }
 }
 
-/* Builds a SpinMesh from triangles: the distinct vertices (by pointer) go into one array, the mesh
-   is allocated with its vertices and one face per triangle (its tile and side from the triangle's
-   MeshFaceDef, its mask from gLowBitMasks4), and the mesh is linked after list (or starts it when
-   list is NULL). */
+/* Builds a mesh from triangles and puts it behind `list`. It moves with its parent. */
 struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent, struct MeshTri *tris,
                                  s32 count)
 {
@@ -4238,12 +4035,8 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent,
 
 extern const u8 gTagOb3l[];
 
-/* Draws a chain of meshes as affine objects. Each mesh position is moved through its chain of
- * transforms; meshes too near or too far are skipped. The vertices are rotated from their source
- * positions. The faces are walked back to front, and back faces are dropped by the sign of their
- * screen-space area. Each remaining face is projected to the screen, its 2x2 matrix is written to
- * affine slot n of the OAM shadow, and an object entry with a depth key is added. With bit 2 of the
- * mesh flags set, the palette is shaded by the face normal. */
+/* Draws the meshes of a list, seen from the front with perspective: each face that looks at the viewer is
+ * an affine sprite with matrix n and up. Meshes that are too near or too far are left out. */
 struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s32 n)
 {
     s32 pos[3];
@@ -4384,7 +4177,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
     return oam;
 }
 
-/* Returns the shading setup, allocating and clearing it on first use (shade range -16..16). */
+/* The light and its palettes, made on first use. */
 struct LightCtx *light_ctx_get_or_alloc(void)
 {
     if (gLightShadeCtx == NULL)
@@ -4399,8 +4192,7 @@ struct LightCtx *light_ctx_get_or_alloc(void)
     return gLightShadeCtx;
 }
 
-/* Shade of a face: the cosine between its normal (cross product of two edges) and the direction
- * from the light to the screen center, mapped linearly onto min..max. */
+/* Shade of a face: from min when it is turned away from the light to max when it looks at it. */
 s32 mesh_face_shade(struct MeshFace *face)
 {
     struct Vec3 *a = face->v[0];
@@ -4439,11 +4231,11 @@ s32 mesh_face_shade(struct MeshFace *face)
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 extern const u8 gTagYwav[];
 extern u8 *gLineScrollBuf;
-extern void *gPrevVBlankCallback;     /* the VBlank callback start_dma_window replaced (and calls first) */
+extern void *gWindowLinePrevVBlank; /* the VBlank callback line_window_vblank replaced (and calls first) */
 /* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
 extern void *gWindowLineTable;
 /* DMA channel (0-3) that streams the line table to the window registers */
-extern s32 gLineScrollDmaChannel;
+extern s32 gWindowLineDmaChannel;
 extern const u8 gWindowBufTag[];
 /* bank of gWindowLineTable being drawn into (0 or 1); the other one is shown */
 extern u32 gWindowLineBank;
@@ -4452,7 +4244,8 @@ extern s32 gLineScrollFirstCol;
 extern s32 gLineScrollColCount;
 extern u32 gLineScrollBank;
 
-/* Hands out an OBJ palette of the light context for pal at the given shade. */
+/* An OBJ palette with the colours of pal at a shade below 0 (darker) or above (lighter): one that has
+ * them already, or a free one. Returns -1 when all are taken. */
 s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
 {
     s32 slot = -1;
@@ -4509,23 +4302,20 @@ s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     return slot;
 }
 
-/* Frees the OBJ palette slot table (gLightShadeCtx, struct LightCtx) and clears the pointer. */
 void light_ctx_free(void)
 {
     heap_free(gLightShadeCtx);
     gLightShadeCtx = NULL;
 }
 
-/* Clears the 16 source-palette pointers (src) of the PalSlots table, so every OBJ palette slot is free. */
 void light_ctx_clear_pal_slots(void)
 {
     MEM_FILL(0, gLightShadeCtx->src, sizeof gLightShadeCtx->src);
 }
 
-/* Removes key from the list along with the nodes it owns (their parent), directly or through other owned
- * nodes; the marked nodes (faceCount -1, set by node_list_mark_owned) are freed here. key 0 frees the whole
- * list and returns 0. Returns the new head. */
-struct SpinMesh *node_list_remove_owned(struct SpinMesh *head, struct SpinMesh *key)
+/* Removes a mesh and those that move with it from the list; key NULL frees the whole list. Returns the
+ * new head. */
+struct SpinMesh *spin_mesh_remove(struct SpinMesh *head, struct SpinMesh *key)
 {
     struct SpinMesh *cur;
     struct SpinMesh *node;
@@ -4549,7 +4339,7 @@ struct SpinMesh *node_list_remove_owned(struct SpinMesh *head, struct SpinMesh *
     {
         if (key == cur->parent)
         {
-            node_list_mark_owned(head, cur);
+            spin_mesh_mark_children(head, cur);
         }
         else if (key == cur)
         {
@@ -4576,9 +4366,8 @@ struct SpinMesh *node_list_remove_owned(struct SpinMesh *head, struct SpinMesh *
     return head;
 }
 
-/* Marks key (faceCount = -1) and every node it owns (nodes whose parent points at a marked node, found
- * through the list). node_list_remove_owned frees the marked nodes. */
-void node_list_mark_owned(struct SpinMesh *head, struct SpinMesh *key)
+/* Marks a mesh and those that move with it for removal. */
+void spin_mesh_mark_children(struct SpinMesh *head, struct SpinMesh *key)
 {
     struct SpinMesh *node;
 
@@ -4586,7 +4375,7 @@ void node_list_mark_owned(struct SpinMesh *head, struct SpinMesh *key)
     {
         if (key == node->parent)
         {
-            node_list_mark_owned(head, node);
+            spin_mesh_mark_children(head, node);
         }
         else if (key == node)
         {
@@ -4595,13 +4384,11 @@ void node_list_mark_owned(struct SpinMesh *head, struct SpinMesh *key)
     }
 }
 
-/* Stops the DMA that streams the window line table (channel gLineScrollDmaChannel), frees the table, and
- * restores the interrupt callback that start_dma_window replaced. */
-void stop_dma_channel(void)
+void line_window_stop(void)
 {
     heap_free(gWindowLineTable);
     gWindowLineTable = NULL;
-    switch (gLineScrollDmaChannel)
+    switch (gWindowLineDmaChannel)
     {
     case 0:
         DmaStop(0);
@@ -4616,7 +4403,7 @@ void stop_dma_channel(void)
         DmaStop(3);
         break;
     }
-    set_irq_callback(2, gPrevVBlankCallback);
+    set_irq_callback(2, gWindowLinePrevVBlank);
     REG_BUF_DISPCNT &= ~(DISPCNT_WIN0_ON | DISPCNT_WIN1_ON);
 }
 
@@ -4627,17 +4414,15 @@ void stop_dma_channel(void)
                DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));                              \
     }
 
-/* VBlank callback of the scanline window effect: runs the callback it replaced, restarts the
-   HBlank DMA on the chosen channel to stream the finished bank of the line table into
-   WIN0H/WIN1H, writes line 0's entry itself, and flips to the other bank for the next frame. */
-void start_dma_window(void)
+/* Starts the HBlank DMA for the half of the table that was filled last, and changes halves. */
+void line_window_vblank(void)
 {
     vu32 *winRegs;
     u32 bank;
     u32 lineTable;
 
-    ((void (*)(void))gPrevVBlankCallback)();
-    switch (gLineScrollDmaChannel)
+    ((void (*)(void))gWindowLinePrevVBlank)();
+    switch (gWindowLineDmaChannel)
     {
     case 0:
         WINDOW_DMA_START(0);
@@ -4659,7 +4444,8 @@ void start_dma_window(void)
     gWindowLineBank = bank ^ 1;
 }
 
-void clip_edges_to_lines(struct Vec2 *pts, s32 count)
+/* The windows show the inside of the polygon (24.8 fixed point). */
+void line_window_draw_polygon(struct Vec2 *pts, s32 count)
 {
     u8 *line;
     struct Vec2 *prev;
@@ -4762,7 +4548,8 @@ void clip_edges_to_lines(struct Vec2 *pts, s32 count)
     }
 }
 
-void fill_iris_spans(s32 cx, s32 cy, s32 scale, s32 radius)
+/* The windows show an ellipse around (cx, cy) with the height of `radius`, `scale` / 256 times as wide. */
+void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
 {
     s32 midY;
     s32 radSq;
@@ -4802,12 +4589,9 @@ void fill_iris_spans(s32 cx, s32 cy, s32 scale, s32 radius)
     }
 }
 
-/* Starts the scanline window effect unless it already runs (returns 0 then, 1 when started):
-   turns on windows 0 and 1 in the shadow DISPCNT, shows `layers` inside both windows and the other
-   layers outside, makes both windows full height, allocates the two-bank line table and hooks
-   start_dma_window in as the VBlank callback (saving the old one). dmaChannel (clamped to 0-3) is
-   the DMA channel that streams the table into WIN0H/WIN1H. */
-u8 start_window_buffer(s32 dmaChannel, u32 layers)
+/* Windows 0 and 1 with a shape for each line, which show `layers`. dmaChannel is the DMA channel for it.
+ * Returns 0 when the windows are in use already. */
+u8 line_window_start(s32 dmaChannel, u32 layers)
 {
     u32 started;
 
@@ -4824,8 +4608,8 @@ u8 start_window_buffer(s32 dmaChannel, u32 layers)
         REG_BUF_WIN1V = 0xA0;
         gWindowLineTable = heap_alloc_raw(1, 0xA0 << 3, gWindowBufTag);
         gWindowLineBank = 0;
-        gPrevVBlankCallback = gSys.irqCallback;
-        set_irq_callback(2, start_dma_window);
+        gWindowLinePrevVBlank = gSys.irqCallback;
+        set_irq_callback(2, line_window_vblank);
         if (dmaChannel > 3)
         {
             dmaChannel = 3;
@@ -4834,15 +4618,13 @@ u8 start_window_buffer(s32 dmaChannel, u32 layers)
         {
             dmaChannel = 0;
         }
-        gLineScrollDmaChannel = dmaChannel;
+        gWindowLineDmaChannel = dmaChannel;
         started = 1;
     }
     return started;
 }
 
-/* Fills buffer gLineScrollBank of the line-scroll table gLineScrollBuf (one HOFS/VOFS pair per layer
- * and line): the first `lines` lines copy the BG scroll shadows, the lines below subtract a sine wave
- * from the vertical offsets. Window 0 covers the waving lines and darkens them slightly. */
+/* The lines from `lines` down wave like water and are a bit darker. */
 void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 {
     u16 *dst;
@@ -4891,18 +4673,13 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
     REG_BUF_BLDY = 2;
 }
 
-/* Stops the line-scroll effect: frees its line buffer (gLineScrollBuf) and clears the IRQ 2 callback. */
 void line_scroll_stop(void)
 {
     heap_free(gLineScrollBuf);
     set_irq_callback(2, NULL);
 }
 
-/* Starts the per-column scroll effect: clamps the first and last of the four
- * columns to 0..3 (last is never below first), sets gLineScrollFirstCol (first column)
- * and gLineScrollColCount (column count), allocates a double-buffered line buffer of
- * count * 5 * 256 bytes, clears it, and hooks start_dma0_line_copy to the IRQ
- * that streams it to the BG0 horizontal offsets every line. */
+/* Scroll offsets for each line for the layers first to last. */
 void line_scroll_start(s32 first, s32 last)
 {
     if (first < 0)
@@ -4930,13 +4707,10 @@ void line_scroll_start(s32 first, s32 last)
     gLineScrollBuf = heap_alloc_raw(1, (gLineScrollColCount * 5) << 8, gTagYwav);
     MEM_FILL(0, gLineScrollBuf, (gLineScrollColCount * 5) << 8);
     gLineScrollBank = 0;
-    set_irq_callback(2, start_dma0_line_copy);
+    set_irq_callback(2, line_scroll_vblank);
 }
 
-/* IRQ callback: streams the current bank of the line-scroll buffer (gLineScrollBuf,
-   gLineScrollColCount columns of 5 * 256 bytes each) into BG scroll registers from column
-   gLineScrollFirstCol on DMA0, then flips to the other bank for the next frame. */
-void start_dma0_line_copy(void)
+void line_scroll_vblank(void)
 {
     u32 src;
     u32 dst;
@@ -4950,16 +4724,12 @@ void start_dma0_line_copy(void)
     gLineScrollBank ^= 1;
 }
 
-/* Frees the engine block that load_engine_block allocated (the overlay code, the driver tables and
- * the text buffer that follow it). */
 void free_engine_block(void)
 {
     heap_free(gTileShiftCodeRam);
 }
 
-/* Allocates the engine block (the overlay code copied from tile_shift_copy to menu_obj_routine, then the driver
- * tables after it and the text buffer after those) and fills it in: copies the code with CpuSet, sets up the
- * driver tables from gDriverParams, and sets the text buffer. */
+/* Loads the text printer: its code and tables go to IWRAM. */
 void load_engine_block(void)
 {
     u32 driverOff;
@@ -4974,5 +4744,5 @@ void load_engine_block(void)
     *block = heap_alloc_raw(0, size, gEngineBlockTag);
     CpuCopy32(tile_shift_copy, *block, driverOff);
     text_printer_init(*block + driverOff, gDriverParams);
-    set_text_buffer(*block + textOff);
+    rect_fill_load(*block + textOff);
 }

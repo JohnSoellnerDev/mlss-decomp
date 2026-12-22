@@ -116,7 +116,7 @@ extern const u8 gPartBScriptAfterARelease[];
 extern const u8 gPartCScriptAfterARelease[];
 extern const u8 gPartBScriptWindowLayout[];
 extern const u8 gPartCScriptWindowLayout[];
-extern s16 gOffsetRows[];
+extern s16 gLightShapePoints[];
 extern struct IoShadow *gBgRequestPtr; /* points at the I/O register shadows at 0x02000000 */
 extern const u32 gTableEntryRows[]; /* addresses of the banks' sprite tables */
 #define SPRITE_ENTRY(bank, index) ((const struct SpriteEntry *)(gTableEntryRows[bank] + ((index) << 2)))

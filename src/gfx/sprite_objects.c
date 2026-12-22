@@ -2724,25 +2724,25 @@ void task_init_sprites(struct TaskNode *task)
     STORE_NEW(gWorld->tileWindow,
               init_sprite_object(heap_alloc2(sizeof(struct TileWindow), 0, gSpritePoolTag, 0)));
     init_sprite_pools();
-    clear_ewram_from_obj();
+    battle_fill_palettes();
     task->fn = task_wait_poll_flag;
 }
 
 /*
- * Waits until poll_flag_bd0 reports ready. Then it resets the display and the OBJ BG VRAM, replaces the
+ * Waits until battle_setup_busy reports ready. Then it resets the display and the OBJ BG VRAM, replaces the
  * world's map object (freeing the old one) with a new one in the world's mode, and moves the task on to
  * task_init_map.
  */
 void task_wait_poll_flag(struct TaskNode *task)
 {
-    if (poll_flag_bd0() == 0)
+    if (battle_setup_busy() == 0)
     {
         struct BattleMap **slot;
         void *mem;
         struct BattleMap *map;
 
         reset_display(gWorld->tileWindow);
-        clear_obj_bg_vram();
+        battle_clear_bg_vram();
         if (gWorld->battleMap != NULL)
         {
             destroy_map_obj(gWorld->battleMap, 3);
@@ -3150,7 +3150,7 @@ void task_state_machine(struct TaskNode *task)
         if (obj == NULL)
         {
             task->fn = (void *)state_set_flags_and_run;
-            run_obj_entry((u32)state_set_flags_and_run);
+            battle_fade_in((u32)state_set_flags_and_run);
             task_create_list_4c(owner_wait_entry, NULL);
         }
         else
@@ -3159,7 +3159,7 @@ void task_state_machine(struct TaskNode *task)
             {
             case 0:
                 task->fn = (void *)state_set_flags_and_run;
-                run_obj_entry((u32)state_set_flags_and_run);
+                battle_fade_in((u32)state_set_flags_and_run);
                 task_create_list_4c(owner_wait_entry, NULL);
                 break;
             case 1:
@@ -3186,7 +3186,7 @@ void task_state_machine(struct TaskNode *task)
                 break;
             default:
                 task->fn = (void *)state_set_flags_and_run;
-                run_obj_entry((u32)state_set_flags_and_run);
+                battle_fade_in((u32)state_set_flags_and_run);
                 task_create_list_4c(owner_wait_entry, NULL);
                 break;
             }
@@ -3561,7 +3561,7 @@ void state_wait_flag(struct SpriteTask *task)
  * state 4 and gSys.oamHold, then hands the task over to state_timed_motion. */
 void state_start_motion(struct SpriteTask *task)
 {
-    run_obj_entry((u32)task);
+    battle_fade_in((u32)task);
     task_create_list_4c(owner_wait_entry, NULL);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;
@@ -3572,7 +3572,7 @@ void state_start_motion(struct SpriteTask *task)
    flag 0x10 in the system byte, then hands the task to state_countdown_reset. */
 void state_start_wait(struct SpriteTask *task)
 {
-    run_obj_entry((u32)task);
+    battle_fade_in((u32)task);
     task_create_list_4c(owner_wait_entry, NULL);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;
@@ -3920,7 +3920,7 @@ void state_run_handler(struct SpriteTask *task)
    owner_wait_entry, sets the world counter to 4 and gSys.oamHold, then moves the task on to the countdown state. */
 void state_start_idle(struct SpriteTask *task)
 {
-    run_obj_entry((u32)task);
+    battle_fade_in((u32)task);
     task_create_list_4c(owner_wait_entry, NULL);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;
@@ -3954,7 +3954,7 @@ void state_countdown_start(struct SpriteTask *task)
         task->timer--;
     else
         task->timer = 1;
-    ((void (*)(void))run_obj_entry)();
+    ((void (*)(void))battle_fade_in)();
     task_create_list_4c(owner_wait_entry, NULL);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;
@@ -4200,7 +4200,7 @@ void refresh_sprite_display(u8 startLine)
 }
 
 /* Preloads the resources of a 0-terminated u16 list: first group codes (each a counted list of
- * resource ids, load_table_value) up to PRELOAD_GROUPS_END, then single resource ids. Every id that
+ * resource ids, fx_script_word) up to PRELOAD_GROUPS_END, then single resource ids. Every id that
  * isn't 0 and whose bank preloads goes through lookup_or_alloc_14b8. */
 void preload_resource_list(u16 *list)
 {
@@ -4229,7 +4229,7 @@ void preload_resource_list(u16 *list)
         stop = PRELOAD_GROUPS_END;
         do
         {
-            group = (u16 *)load_table_value(&count, code);
+            group = (u16 *)fx_script_word(&count, code);
             count--;
             while (count != none)
             {
@@ -4341,7 +4341,7 @@ void load_table_entries(u16 code)
 {
     s32 index;
     u16 id;
-    u16 *table = (u16 *)load_table_value(&index, code);
+    u16 *table = (u16 *)fx_script_word(&index, code);
 
     for (index--; index != -1; index--)
     {
@@ -4351,14 +4351,14 @@ void load_table_entries(u16 code)
     }
 }
 
-/* Loads the table for code (load_table_value) backwards: every non-zero id whose top four bits
+/* Loads the table for code (fx_script_word) backwards: every non-zero id whose top four bits
    (kind) are not 2, 0xB, 4 or 7 is loaded with lookup_or_alloc_14b8. */
 void load_table_entries_typed(u16 code)
 {
     s32 count;
     u16 *table;
 
-    table = (u16 *)load_table_value(&count, code);
+    table = (u16 *)fx_script_word(&count, code);
     count--;
     while (count != -1)
     {

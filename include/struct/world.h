@@ -294,14 +294,14 @@ struct World
     struct RasterNode *rasterCur;
     void (*frameHook)(void);
     void (*savedIrq)(
-        void); /* the IRQ 2 callback before enter_special_mode or zoom_spin_start, NULL when both are off */
+        void); /* the IRQ 2 callback before light_shape_start or zoom_spin_start, NULL when both are off */
     /* each hero's state while it is parked (try_park_in_slot), by ~Data.slot */
     void (*savedState[2])(struct Actor *);
 
     union
     {
-        u16 bldCnt; /* kept while the iris effect is on (enter_special_mode) */
-        u16 picture; /* the one show_frame_pair shows */
+        u16 bldCnt; /* kept while the iris effect is on (light_shape_start) */
+        u16 picture; /* the one fx_picture_show shows */
     } __attribute__((packed)) effectState;
 
     u16 savedWinOut;
@@ -340,7 +340,7 @@ struct World
     const struct ItemEntry *usedItem; /* the item being used */
     u32 partGfx[3]; /* the graphics of up to three kinds of enemies */
     struct BattleGfxSizes gfxSizes; /* of partGfx */
-    void *objHook; /* reset_obj_hook gets it at the end */
+    void *objHook; /* cell_grid_destroy gets it at the end */
     u32 pendingFlags; /* script flags set_cur_flags_pending waits for */
     u8 paused; /* nonzero: the state and the objects do not run */
     u8 dodge; /* enum DodgeKind of the attack going on (Attack.dodge) */

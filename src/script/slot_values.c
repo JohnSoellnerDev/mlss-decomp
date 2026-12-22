@@ -790,7 +790,7 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
  * otherwise carry on with the next command (return 1). */
 u32 world_state_copy(void *unused0, struct ScriptThread *thread)
 {
-    if ((u8)display_fade_running(gWorld->fader) != 0 || world_entry_ready() != 0 ||
+    if ((u8)display_fade_running(gWorld->fader) != 0 || battle_fade_running() != 0 ||
         gWorld->turnFlags.bits.menuOpen || gWorld->objHook != NULL)
     {
         thread->pc = thread->cmdStart;
@@ -962,7 +962,7 @@ u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-/* Script command: applies offset row args[1] (gOffsetRows) to the object in slot args[0]. Always returns
+/* Script command: applies offset row args[1] (gLightShapePoints) to the object in slot args[0]. Always returns
  * 1. */
 u32 cmd_slot_offset_row(void *unused0, void *unused1, u32 *args)
 {

@@ -99,7 +99,7 @@ void state_prepare_world(struct TaskNode *task)
 {
     s32 bro;
 
-    if (world_entry_ready() == 0)
+    if (battle_fade_running() == 0)
     {
         load_vram_tiles(gWorld->tileWindow);
         set_text_ptrs(0);

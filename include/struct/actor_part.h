@@ -230,7 +230,7 @@ struct ActorPart
     union ActorPartBattleFlagsByte battleFlags;
     u8 shakeFrame; /* frames into gAnimStepTable, the shaking of STATUS_DOWN */
     /* a byte for the routines of the enemy: a phase or a count its objects share, or what it stole
-     * (obj_random_slot_link_then_next: 0x80 | item, 0xFF nothing) */
+     * (popple_steal_touch: 0x80 | item, 0xFF nothing) */
     u8 enemyState;
     s32 damageScale; /* 8.8 multiplier on the damage dealt, used only above 1.0 */
     struct Sprite *lowestPose; /* the sprite of the ring drawn lowest (enemy_front_sprite) */

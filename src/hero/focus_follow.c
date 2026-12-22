@@ -772,7 +772,7 @@ void update_layer_tiles(struct LayerTileTask *task)
 
     if (owner->child != NULL)
     {
-        refresh_slot_flags();
+        layer_tile_find_free_palettes();
         tile = 0x200;
         /* the trail object itself starts like a node (its nodes, then its position) */
         for (node = (struct TileNode *)&owner->child->nodes; node != NULL; node = node->next)

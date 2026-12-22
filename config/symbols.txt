@@ -138,8 +138,8 @@
 03000F90 gLightShadeCtx ram
 03000F94 gWindowLineTable ram
 03000F98 gWindowLineBank ram
-03000F9C gPrevVBlankCallback ram
-03000FA0 gLineScrollDmaChannel ram
+03000F9C gWindowLinePrevVBlank ram
+03000FA0 gWindowLineDmaChannel ram
 03000FA4 gLineScrollBuf ram
 03000FA8 gLineScrollBank ram
 03000FAC gLineScrollFirstCol ram
@@ -3666,123 +3666,123 @@
 080DE278 obj_active_action_b_then_e2b4 thumb
 080DE2B4 obj_active_pair_action_c_then_e2f8 thumb
 080DE2F8 obj_pose_active_idle_arrive_b thumb
-080DE320 obj_pair_midpoint_move_then_f3b4 thumb
-080DE430 obj_timer_move_to_owner_then_f358 thumb
-080DE4C8 obj_timer_pair_move_then_e640 thumb
-080DE640 obj_slot_spawn_child_anim9 thumb
-080DE70C obj_timer_release_child_start_motion thumb
-080DE78C obj_random_slot_link_then_next thumb
-080DE85C obj_spawn_linked_child_jump thumb
-080DE9A0 obj_rebuild_after_motion thumb
-080DECE0 obj_state_spawn_child thumb
-080DEE20 obj_fall_settle_step thumb
-080DEEAC obj_begin_move_pair thumb
-080DEFBC obj_timer_begin_move_to_data thumb
-080DF058 obj_timer_release_move_pair thumb
-080DF184 obj_state_idle_if_unlinked thumb
-080DF19C part_lookup_clear_11a thumb
-080DF1BC part_unlink_clear_11a thumb
-080DF1DC obj_wait_link_then_timer thumb
-080DF22C obj_unlink_release_code thumb
-080DF268 obj_begin_jump_to_data thumb
-080DF2D4 obj_pose_active_arrive thumb
-080DF2FC obj_lower_height_512 thumb
-080DF31C obj_arrive_toggle_pose thumb
-080DF358 obj_action8_slot126_timer thumb
-080DF394 link_slot_lookup_clear_11c thumb
-080DF3B4 obj_partner_action_timer thumb
-080DF404 sprite_state_chain_e thumb
-080DF410 obj_enter_load_code_entry thumb
-080DF41C obj_enter_select_code_entry_world thumb
-080DF428 obj_enter_wait_not_busy_then_e321 thumb
-080DF434 obj_random_next_state thumb
-080DF480 obj_wait_not_busy_then_begin_pair thumb
-080DF49C obj_finish_now thumb
-080DF4A8 obj_load_code_entry_then_wait thumb
-080DF504 obj_select_code_entry_world thumb
-080DF56C obj_wait_not_busy_then_e321 thumb
-080DF588 obj_wait_not_busy_action10 thumb
-080DF5C0 obj_action10_pose_mode thumb
-080DF5EC obj_pose_active_action11 thumb
-080DF628 obj_pose_active_action11_notify thumb
-080DF670 obj_wait_idle_then_action12 thumb
-080DF6BC obj_pose_active_arrive_idle thumb
+080DE320 popple_steal_walk_up thumb
+080DE430 popple_steal_dash thumb
+080DE4C8 popple_steal_step_back thumb
+080DE640 popple_steal_show_loot thumb
+080DE70C popple_steal_walk_home thumb
+080DE78C popple_steal_touch thumb
+080DE85C actor_toss_used_item thumb
+080DE9A0 used_item_fly thumb
+080DECE0 popple_throw_item_release thumb
+080DEE20 thrown_item_fly thumb
+080DEEAC popple_rush_walk_up thumb
+080DEFBC popple_rush_dash thumb
+080DF058 popple_rush_step_back thumb
+080DF184 popple_rush_end thumb
+080DF19C popple_rush_hit_by_jump thumb
+080DF1BC popple_rush_touch thumb
+080DF1DC popple_rush_wind_up thumb
+080DF22C thrown_item_caught thumb
+080DF268 thrown_item_start thumb
+080DF2D4 popple_throw_item_end thumb
+080DF2FC hero_robbed_sink thumb
+080DF31C popple_steal_end thumb
+080DF358 popple_steal_dash_end thumb
+080DF394 popple_steal_hit_by_hammer thumb
+080DF3B4 popple_steal_wind_up thumb
+080DF404 popple_rush thumb
+080DF410 popple_throw_item thumb
+080DF41C popple_use_item thumb
+080DF428 popple_steal thumb
+080DF434 popple_random_attack thumb
+080DF480 popple_rush_wait thumb
+080DF49C thrown_item_remove thumb
+080DF4A8 popple_throw_item_take thumb
+080DF504 popple_use_item_take thumb
+080DF56C popple_steal_wait thumb
+080DF588 popple_throw_item_wind_up thumb
+080DF5C0 popple_use_item_wind_up thumb
+080DF5EC popple_throw_item_swing thumb
+080DF628 popple_use_item_swing thumb
+080DF670 popple_use_item_toss thumb
+080DF6BC popple_use_item_end thumb
 080DF6E4 point_model_spawn thumb
 080DF860 effect_spawn_at thumb
 080DFAEC fx_script_step thumb
 080DFE28 fx_spawn_list_step thumb
-080DFED0 fx_tick_move_records thumb
-080E0044 spawn_random_particle thumb
-080E012C init_drift_particle thumb
-080E01C4 step_particle thumb
-080E0260 orbit_point thumb
-080E0344 start_obj_frame thumb
-080E0428 effect_obj_frame thumb
-080E0814 chain_nodes_spawn_sprites thumb
-080E0A00 enter_special_mode thumb
-080E0AFC leave_special_mode thumb
-080E0B90 build_iris_rows thumb
-080E0C98 scale_point_list thumb
-080E0DEC rotate_point_list_shifted thumb
-080E0F6C rotate_point_list_y thumb
-080E1098 rotate_point_list thumb
-080E1218 rasterize_outline_rows thumb
-080E1434 advance_path thumb
-080E14C4 show_frame_pair thumb
-080E15E0 frame_copy_fade_clear thumb
+080DFED0 fx_keyframes_step thumb
+080E0044 particle_starfield_init thumb
+080E012C particle_fountain_init thumb
+080E01C4 particle_spiral_step thumb
+080E0260 particle_orbit_step thumb
+080E0344 fx_particles_start thumb
+080E0428 fx_particles_step thumb
+080E0814 chain_step_and_draw thumb
+080E0A00 light_shape_start thumb
+080E0AFC light_shape_stop thumb
+080E0B90 light_shape_draw_circle thumb
+080E0C98 light_shape_scale thumb
+080E0DEC light_shape_rotate_x thumb
+080E0F6C light_shape_rotate_y thumb
+080E1098 light_shape_rotate_z thumb
+080E1218 light_shape_draw_polygon thumb
+080E1434 fx_move_map_step thumb
+080E14C4 fx_picture_show thumb
+080E15E0 fx_picture_remove thumb
 080E16B8 build_corner_affine_inverse thumb
-080E1A68 upload_strip_from_rec thumb
-080E1AC8 upload_obj_strip thumb
-080E1B34 set_scroll_slot thumb
-080E1B84 copy_bg_block_flipped thumb
-080E1BF0 stream_next_halfword thumb
-080E1C34 add_offset_to_records thumb
-080E1D3C load_records_from_stream thumb
-080E1E78 reset_display_step thumb
-080E1EC8 effect_node_spawn_type3 thumb
-080E1FA4 scroll_slot_fill_fixed thumb
-080E1FBC randomize_obj_params thumb
-080E2024 fall_and_bounce thumb
-080E2088 advance_z thumb
-080E20BC move_record_by_table thumb
-080E2114 start_obj_from_stream thumb
-080E2144 start_stream_state_fe29 thumb
-080E2160 start_stream_state_232d thumb
-080E217C start_stream_state_faed thumb
-080E2198 flush_pending_count thumb
-080E21E4 count_down_then_stop thumb
-080E2208 load_table_value thumb
-080E2228 update_scroll_shadows thumb
-080E2268 dma_win0_from_buffer thumb
-080E22EC release_or_update_rec thumb
-080E232C run_command_stream thumb
-080E237C view_model_init_from_tris thumb
-080E2598 view_model_project_faces thumb
-080E2BB8 owner_obj_free_bufs_4_8 thumb
-080E2BE0 spin_model_build_from_tris thumb
+080E1A68 sprite_copy_tile_strip thumb
+080E1AC8 fx_picture_copy_tiles thumb
+080E1B34 fx_picture_scroll thumb
+080E1B84 fx_picture_load_map thumb
+080E1BF0 fx_move_map_start thumb
+080E1C34 light_shape_move thumb
+080E1D3C light_shape_load_points thumb
+080E1E78 light_shape_first_vblank thumb
+080E1EC8 chain_create thumb
+080E1FA4 particle_orbit_init thumb
+080E1FBC particle_spiral_init thumb
+080E2024 particle_fountain_step thumb
+080E2088 particle_starfield_step thumb
+080E20BC actor_apply_keyframes thumb
+080E2114 fx_sprite_start thumb
+080E2144 fx_spawn_list_start thumb
+080E2160 fx_sequence_start thumb
+080E217C fx_script_start thumb
+080E2198 actor_end_fx_action thumb
+080E21E4 fx_dim_countdown thumb
+080E2208 fx_script_word thumb
+080E2228 fx_picture_scroll_step thumb
+080E2268 light_shape_vblank thumb
+080E22EC fx_sprite_step thumb
+080E232C fx_sequence_step thumb
+080E237C view_model_build thumb
+080E2598 view_model_draw thumb
+080E2BB8 view_model_free thumb
+080E2BE0 spin_model_build thumb
 080E2DE8 spin_model_draw thumb
-080E3294 owner_obj_free_bufs_4_c thumb
-080E32BC spin_cell_grid thumb
-080E3718 reset_obj_hook thumb
-080E3738 cell_obj_init_task thumb
-080E377C bg2_setup_text_layer thumb
+080E3294 spin_model_free thumb
+080E32BC cell_grid_step thumb
+080E3718 cell_grid_destroy thumb
+080E3738 cell_grid_init thumb
+080E377C zoom_spin_load_bg2 thumb
 080E3870 zoom_spin_start thumb
-080E38EC copy_scroll_and_start_dma thumb
-080E3994 apply_bg_scroll_shadows thumb
+080E38EC zoom_spin_vblank thumb
+080E3994 zoom_spin_end_vblank thumb
 080E3A50 zoom_spin_task thumb
-080E40DC zoom_spin_start_layers thumb
+080E40DC zoom_spin_start_swapped thumb
 080E40FC shadow_upload_tiles thumb
 080E4124 place_layer_tile thumb
-080E4478 refresh_slot_flags thumb
-080E4530 world_entry_ready thumb
-080E4558 run_obj_entry thumb
-080E45AC clear_obj_bg_vram thumb
-080E45E0 poll_flag_bd0 thumb
-080E460C clear_ewram_from_obj thumb
-080E467C arc_coeffs_from_endpoints thumb
+080E4478 layer_tile_find_free_palettes thumb
+080E4530 battle_fade_running thumb
+080E4558 battle_fade_in thumb
+080E45AC battle_clear_bg_vram thumb
+080E45E0 battle_setup_busy thumb
+080E460C battle_fill_palettes thumb
+080E467C jump_solve_speed thumb
 080E4740 tile_draw_rle_rows thumb
-080E4814 set_text_buffer thumb
-080E4860 iwram_copy_var_routines thumb
+080E4814 rect_fill_load thumb
+080E4860 var_block_routines_load thumb
 080E48C0 chain_links_step thumb
 080E4B44 spin_mesh_build thumb
 080E4D98 spin_mesh_emit_oam thumb
@@ -3791,17 +3791,17 @@
 080E5590 light_obj_palette_for_shade thumb
 080E5728 light_ctx_free thumb
 080E5740 light_ctx_clear_pal_slots thumb
-080E5760 node_list_remove_owned thumb
-080E57D4 node_list_mark_owned thumb
-080E5804 stop_dma_channel thumb
-080E5894 start_dma_window thumb
-080E5954 clip_edges_to_lines thumb
-080E5AD4 fill_iris_spans thumb
-080E5C24 start_window_buffer thumb
+080E5760 spin_mesh_remove thumb
+080E57D4 spin_mesh_mark_children thumb
+080E5804 line_window_stop thumb
+080E5894 line_window_vblank thumb
+080E5954 line_window_draw_polygon thumb
+080E5AD4 line_window_draw_ellipse thumb
+080E5C24 line_window_start thumb
 080E5CC8 line_scroll_fill_wave thumb
 080E5F18 line_scroll_stop thumb
 080E5F34 line_scroll_start thumb
-080E5FBC start_dma0_line_copy thumb
+080E5FBC line_scroll_vblank thumb
 080E6038 free_engine_block thumb
 080E604C load_engine_block thumb
 080E60C8 init_text_obj thumb
@@ -11168,8 +11168,8 @@
 08390C90 gAnimIndexMode3 data size=32A
 08390FBA gAnimIndexMode1 data size=136
 083910F0 gEffectScriptTable data
-083910F2 gDeltaTable data size=2
-083910F4 gOffsetRows data size=32A4
+083910F2 gFxKeyframes data size=2
+083910F4 gLightShapePoints data size=32A4
 08394398 gAnimStepTable data size=36
 083943CE gUnk_083943CE data size=C0DE
 083A04AC gKeyRepeatMaskPairs data size=10
@@ -11254,7 +11254,7 @@
 083A1602 gFaceTable data size=82
 083A1684 gGradientPaletteTable data size=20
 083A16A4 gSlotValueTable data size=24
-083A16C8 gShadowShapes083a16c8 data size=160
+083A16C8 gShadowShapeTiles data size=160
 083A1828 gTileBlock5x2Table data size=500
 083A1D28 gPaletteGrayPink data size=20
 083A1D48 gCarrierTrackStepTable data size=20
@@ -11413,8 +11413,8 @@
 083BA3A2 gJitterRange2 data size=4
 083BA3A6 gPhaseTable data size=4
 083BA3AC gEffectRoutineTable data size=4D4
-083BA880 gNodeSpawnFns data size=10
-083BA890 gNodeUpdateFns data size=10
+083BA880 gParticleInitFns data size=10
+083BA890 gParticleStepFns data size=10
 083BA8A0 gModelPartWidthTable data size=C
 083BA8AC gModelPartHeightTable data size=C
 083BA8B8 gRomPaletteStatus data size=40

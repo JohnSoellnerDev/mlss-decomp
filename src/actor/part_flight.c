@@ -727,7 +727,7 @@ void part_refresh_tiles(struct PartTileTask *task)
     if (part->child != NULL)
     {
         tile = 0x200;
-        refresh_slot_flags();
+        layer_tile_find_free_palettes();
         for (chain = part->child; chain != NULL; chain = chain->child)
         {
             /* the chain itself starts like a node (nodes, then its position) */

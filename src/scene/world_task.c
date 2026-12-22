@@ -102,7 +102,7 @@ void owner_release(struct Task *owner, u32 mode)
         if (gWorld->tileWindow != NULL)
             restore_display(gWorld->tileWindow, 3);
         if (gWorld->objHook != NULL)
-            reset_obj_hook(gWorld->objHook, 3);
+            cell_grid_destroy(gWorld->objHook, 3);
         REG_BUF_BG0HOFS = 0;
         REG_BUF_BG0VOFS = 0;
         REG_BUF_BG1HOFS = 0;
@@ -286,7 +286,7 @@ void owner_wait_entry(struct TaskNode *node)
     u8 kind;
     s32 music;
 
-    if (world_entry_ready() == 0)
+    if (battle_fade_running() == 0)
     {
         params = gWorld->params;
         kind = params->music;

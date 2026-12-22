@@ -32,7 +32,7 @@ static inline void shape_task_release(struct ShapeTask *obj, u32 freeMem)
     obj->task.vtable = gShapeTaskClass;
     if (obj->buffer != (void *)-1)
     {
-        stop_dma_channel();
+        line_window_stop();
         if (obj->buffer != NULL)
         {
             heap_free(obj->buffer);
@@ -61,7 +61,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, const u8
 {
     task_insert(&obj->task, taskKind, tag);
     obj->task.vtable = gShapeTaskClass;
-    if (start_window_buffer(window, windowArg) == 0)
+    if (line_window_start(window, windowArg) == 0)
     {
         obj->buffer = (void *)-1;
         if (obj != NULL)
@@ -208,7 +208,7 @@ void iris_timer_step(struct ShapeTask *task)
             WIPE_VERTS(task)[i].x = px;
             WIPE_VERTS(task)[i].y = py;
         }
-        clip_edges_to_lines(WIPE_VERTS(task), task->vertexCount);
+        line_window_draw_polygon(WIPE_VERTS(task), task->vertexCount);
         break;
     }
     case 2:
@@ -233,7 +233,7 @@ void iris_timer_step(struct ShapeTask *task)
         v[4].y = FX8(SCREEN_HEIGHT) - y;
         v[6].x = x;
         v[6].y = FX8(SCREEN_HEIGHT) - y;
-        clip_edges_to_lines(v, task->vertexCount);
+        line_window_draw_polygon(v, task->vertexCount);
         break;
     }
     case 4:
@@ -254,7 +254,7 @@ void iris_timer_step(struct ShapeTask *task)
         v[3].x = FX8(SCREEN_WIDTH) - x;
         v[5].y = FX8(SCREEN_HEIGHT) - y;
         v[7].x = x;
-        clip_edges_to_lines(v, task->vertexCount);
+        line_window_draw_polygon(v, task->vertexCount);
         break;
     }
     case 6:
@@ -272,7 +272,7 @@ void iris_timer_step(struct ShapeTask *task)
         v = WIPE_VERTS(task);
         v[1].x = gCosineTable[angle & 0xFF] / 64 * 0x122;
         v[1].y = gSineTable[angle & 0xFF] / 64 * 0x122;
-        clip_edges_to_lines(v, task->vertexCount);
+        line_window_draw_polygon(v, task->vertexCount);
         break;
     }
     case 8:
@@ -302,7 +302,7 @@ void iris_timer_step(struct ShapeTask *task)
         a = -a;
         WIPE_VERTS(task)[3].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
         WIPE_VERTS(task)[3].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
-        clip_edges_to_lines(WIPE_VERTS(task), task->vertexCount);
+        line_window_draw_polygon(WIPE_VERTS(task), task->vertexCount);
         break;
     }
     case 10:
@@ -318,7 +318,7 @@ void iris_timer_step(struct ShapeTask *task)
             t = task->time.duration - task->time.left;
         scale = DIV(size * t, task->time.duration);
         radius = DIV(size * t, task->time.duration);
-        fill_iris_spans(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, scale, radius);
+        line_window_draw_ellipse(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, scale, radius);
         break;
     }
     case 12:
@@ -332,7 +332,7 @@ void iris_timer_step(struct ShapeTask *task)
         else
             t = task->time.duration - task->time.left;
         radius = DIV(t * 0x96, task->time.duration);
-        fill_iris_spans(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 0x96, radius);
+        line_window_draw_ellipse(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 0x96, radius);
         break;
     }
     case 14:
@@ -357,7 +357,7 @@ void iris_timer_step(struct ShapeTask *task)
             t = task->time.duration - task->time.left;
         scale = DIV(t * size, task->time.duration);
         radius = DIV(t * size, task->time.duration);
-        fill_iris_spans(cx, cy, scale, radius);
+        line_window_draw_ellipse(cx, cy, scale, radius);
         break;
     }
     case 16:
@@ -378,7 +378,7 @@ void iris_timer_step(struct ShapeTask *task)
             v->x = *++pts << 8;
             v->y = *++pts << 8;
         }
-        clip_edges_to_lines(WIPE_VERTS(task), task->vertexCount);
+        line_window_draw_polygon(WIPE_VERTS(task), task->vertexCount);
         break;
     }
     }
@@ -391,7 +391,7 @@ void sprite_release(struct ShapeTask *task, u32 freeMem)
     task->task.vtable = gShapeTaskClass;
     if (task->buffer != (void *)-1)
     {
-        stop_dma_channel();
+        line_window_stop();
         if (task->buffer != NULL)
         {
             heap_free(task->buffer);
