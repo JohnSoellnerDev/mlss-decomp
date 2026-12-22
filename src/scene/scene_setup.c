@@ -2,8 +2,8 @@
  * and dropping-object message handlers. */
 
 #include "global.h"
+#include "struct/vec2.h"
 #include "struct/sprite.h"
-#include "struct/obj_pos.h"
 #include "struct/game_state.h"
 #include "struct/game_mode_flags.h"
 #include "struct/sys.h"
@@ -246,17 +246,11 @@ void cam_update(struct IrisObj *cam, u32 mode)
     }
 }
 
-struct CamXY
-{
-    s32 x;
-    s32 y;
-};
-
 /* Keeps the iris circle's centre (camera + offset, 8.8 fixed point) inside the 240x160 screen,
  * runs the wobble obj_set_vy_if_free started (count steps 12 per frame through a cosine until it
  * passes 0xFF), then rebuilds the window's scanline rows and queues their copy into the HBlank
  * buffer at gIrisHblankBuf. */
-void obj_place_on_screen(struct IrisObj *obj, struct CamXY *cam)
+void obj_place_on_screen(struct IrisObj *obj, struct Vec2 *cam)
 {
     s32 screenX;
     s32 screenY;
@@ -512,9 +506,9 @@ void obj_set_iris(struct IrisObj *obj, s32 *target, s32 *anchor, s32 radius)
 
 // Address of the object's position block (x, at offset 0xC), so a caller can reach x, y and h from one
 // pointer.
-struct ObjPos *obj_ofs_addr(struct IrisObj *obj)
+struct Vec2 *obj_ofs_addr(struct IrisObj *obj)
 {
-    return (struct ObjPos *)&obj->x;
+    return (struct Vec2 *)&obj->x;
 }
 
 /* Nudges the object 4 pixels (0x400 in 24.8 fixed point) a frame while the d-pad is held in the system's raw
@@ -997,13 +991,6 @@ struct WaveRows
     u8 filler2[0x394 - 2];
     s16 rows[0xE4];
     u16 phase;
-};
-
-/* a position in 24.8 fixed point */
-struct Vec2
-{
-    s32 x;
-    s32 y;
 };
 
 /* An object's placement record in a map's object list; kind picks its class (obj_create). */
@@ -1563,7 +1550,7 @@ void game_update_camera(struct GameState *game)
     screenPos = &heroPos.x;
     screenPos[0] -= game->camX;
     screenPos[1] -= game->camY;
-    obj_place_on_screen((struct IrisObj *)game->camTarget, (struct CamXY *)screenPos);
+    obj_place_on_screen((struct IrisObj *)game->camTarget, (struct Vec2 *)screenPos);
 }
 
 /* Centres the camera between the two characters (camX in 1/256 px, with 0x7800 offset), clamped to

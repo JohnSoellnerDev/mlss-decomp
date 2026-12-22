@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_ROOM_H
 
 #include "global.h"
+#include "struct/vec2.h"
 #include "struct/hit_entry.h"
 #include "struct/bro_slot.h"
 #include "struct/task.h"
@@ -133,7 +134,7 @@ struct Room
     u8 flags20A;
     u8 flags20B;
     struct BroSlot slots[2];
-    struct RateVec *queue; /* motion queue, filled by queue_sub_motion */
+    struct Vec2 *queue; /* motion queue, filled by queue_sub_motion */
     s16 speed240;
     u8 filler242[0x244 - 0x242];
     u16 half244;

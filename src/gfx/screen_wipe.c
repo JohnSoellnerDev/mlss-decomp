@@ -1,6 +1,7 @@
 /* Screen-wipe (iris) task: starts the wipe shape, redraws it every frame and releases it. */
 
 #include "global.h"
+#include "struct/vec2.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "effect/particle_points.h"
@@ -16,7 +17,7 @@
 struct ShapeTask
 {
     struct Task task;
-    void *buffer;           /* the shape's vertices (struct WipeVertex), or -1 when it failed */
+    void *buffer;           /* the shape's vertices (struct Vec2), or -1 when it failed */
     void (*release)(u32 arg);
     u32 releaseArg;         /* also the shape's own data: (x, y, radius) or a vertex callback */
     u8 filler28[0x32 - 0x28];
@@ -27,14 +28,7 @@ struct ShapeTask
     u16 duration;
 };
 
-/* A vertex of a wipe shape, in 8.8 fixed-point screen coordinates. */
-struct WipeVertex
-{
-    s32 x;
-    s32 y;
-};
-
-#define WIPE_VERTS(task) ((struct WipeVertex *)(task)->buffer)
+#define WIPE_VERTS(task) ((struct Vec2 *)(task)->buffer)
 
 extern const u8 gShapeTaskClass[];
 
@@ -92,7 +86,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
     case 0:
     case 1:
         obj->vertexCount = 10;
-        obj->buffer = heap_alloc_raw(1, 10 * sizeof(struct WipeVertex), gHeapTagKindSpriteBuf);
+        obj->buffer = heap_alloc_raw(1, 10 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
         obj->framesLeft = duration;
         iris_timer_step(obj);
         break;
@@ -100,7 +94,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
     case 3:
         /* diamond: the edge midpoints, the others move */
         obj->vertexCount = 8;
-        obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct WipeVertex), gHeapTagKindSpriteBuf);
+        obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
         obj->framesLeft = duration;
         WIPE_VERTS(obj)[1].x = FX8(SCREEN_WIDTH / 2);
         WIPE_VERTS(obj)[1].y = 0;
@@ -116,7 +110,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
     case 5:
         /* rectangle: the corners and one coordinate of each edge midpoint */
         obj->vertexCount = 8;
-        obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct WipeVertex), gHeapTagKindSpriteBuf);
+        obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
         obj->framesLeft = duration;
         WIPE_VERTS(obj)[0].x = 0;
         WIPE_VERTS(obj)[0].y = 0;
@@ -136,7 +130,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
     case 7:
         /* three corners fixed, vertex 1 sweeps round */
         obj->vertexCount = 4;
-        obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct WipeVertex), gHeapTagKindSpriteBuf);
+        obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
         obj->framesLeft = duration;
         WIPE_VERTS(obj)[0].x = 0;
         WIPE_VERTS(obj)[0].y = 0;
@@ -149,7 +143,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
     case 8:
     case 9:
         obj->vertexCount = 4;
-        obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct WipeVertex), gHeapTagKindSpriteBuf);
+        obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
     case 10:
     case 11:
     case 12:
@@ -220,7 +214,7 @@ void iris_timer_step(struct ShapeTask *task)
             WIPE_VERTS(task)[i].x = px;
             WIPE_VERTS(task)[i].y = py;
         }
-        clip_edges_to_lines((struct EdgePoint *)WIPE_VERTS(task), task->vertexCount);
+        clip_edges_to_lines((struct Vec2 *)WIPE_VERTS(task), task->vertexCount);
         break;
     }
     case 2:
@@ -228,7 +222,7 @@ void iris_timer_step(struct ShapeTask *task)
     {
         s32 t;
         s32 x, y;
-        struct WipeVertex *v;
+        struct Vec2 *v;
 
         if (task->kind == 2)
             t = task->framesLeft;
@@ -245,7 +239,7 @@ void iris_timer_step(struct ShapeTask *task)
         v[4].y = FX8(SCREEN_HEIGHT) - y;
         v[6].x = x;
         v[6].y = FX8(SCREEN_HEIGHT) - y;
-        clip_edges_to_lines((struct EdgePoint *)v, task->vertexCount);
+        clip_edges_to_lines((struct Vec2 *)v, task->vertexCount);
         break;
     }
     case 4:
@@ -253,7 +247,7 @@ void iris_timer_step(struct ShapeTask *task)
     {
         s32 t;
         s32 x, y;
-        struct WipeVertex *v;
+        struct Vec2 *v;
 
         if (task->kind == 4)
             t = task->framesLeft;
@@ -266,7 +260,7 @@ void iris_timer_step(struct ShapeTask *task)
         v[3].x = FX8(SCREEN_WIDTH) - x;
         v[5].y = FX8(SCREEN_HEIGHT) - y;
         v[7].x = x;
-        clip_edges_to_lines((struct EdgePoint *)v, task->vertexCount);
+        clip_edges_to_lines((struct Vec2 *)v, task->vertexCount);
         break;
     }
     case 6:
@@ -274,7 +268,7 @@ void iris_timer_step(struct ShapeTask *task)
     {
         s32 t;
         u32 angle;
-        struct WipeVertex *v;
+        struct Vec2 *v;
 
         if (task->kind == 6)
             t = task->framesLeft;
@@ -284,7 +278,7 @@ void iris_timer_step(struct ShapeTask *task)
         v = WIPE_VERTS(task);
         v[1].x = gCosineTable[angle & 0xFF] / 64 * 0x122;
         v[1].y = gSineTable[angle & 0xFF] / 64 * 0x122;
-        clip_edges_to_lines((struct EdgePoint *)v, task->vertexCount);
+        clip_edges_to_lines((struct Vec2 *)v, task->vertexCount);
         break;
     }
     case 8:
@@ -314,7 +308,7 @@ void iris_timer_step(struct ShapeTask *task)
         a = -a;
         WIPE_VERTS(task)[3].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
         WIPE_VERTS(task)[3].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
-        clip_edges_to_lines((struct EdgePoint *)WIPE_VERTS(task), task->vertexCount);
+        clip_edges_to_lines((struct Vec2 *)WIPE_VERTS(task), task->vertexCount);
         break;
     }
     case 10:
@@ -377,7 +371,7 @@ void iris_timer_step(struct ShapeTask *task)
     {
         s32 t;
         s16 *pts;
-        struct WipeVertex *v;
+        struct Vec2 *v;
 
         if (task->kind == 16)
             t = task->framesLeft;
@@ -390,7 +384,7 @@ void iris_timer_step(struct ShapeTask *task)
             v->x = *++pts << 8;
             v->y = *++pts << 8;
         }
-        clip_edges_to_lines((struct EdgePoint *)WIPE_VERTS(task), task->vertexCount);
+        clip_edges_to_lines((struct Vec2 *)WIPE_VERTS(task), task->vertexCount);
         break;
     }
     }

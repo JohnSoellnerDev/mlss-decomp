@@ -51,7 +51,7 @@ struct TransObj
         struct
         {
             s16 kind;
-            u16 unk36;
+            u16 timer;
         } pair;
     } slot34;
 

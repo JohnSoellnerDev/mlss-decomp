@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/vec2.h"
 #include "struct/text_printer.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
@@ -2326,19 +2327,13 @@ struct GridGroup
 #define ANSWER_NO 2
 #define ANSWER_CANCEL 999
 
-struct TextPos
-{
-    s32 x;
-    s32 y;
-};
-
 extern const void *const gPhase4ChildCTable[];
 extern const void *const gPhase4ChildDTable[];
 
 #define PHASE4_TABLE(off) ((const u32 *)(gText + (off)))
 
 // Draws the current language's entry of a text table at pos.
-static inline void win_draw_lang_text_pos(void *win, const u32 *table, struct TextPos pos)
+static inline void win_draw_lang_text_pos(void *win, const u32 *table, struct Vec2 pos)
 {
     win_draw_text(win, (u8 *)table[gSys.lang], pos.x, pos.y, 0);
 }
@@ -2619,8 +2614,8 @@ void obj_key_state_update(struct Phase4Obj *obj)
 // to try again, and goes back to the menu (phase 2).
 void obj_phase4_step(struct Phase4Obj *obj)
 {
-    struct TextPos aboveTurnerA;
-    struct TextPos aboveTurnerB;
+    struct Vec2 aboveTurnerA;
+    struct Vec2 aboveTurnerB;
 
     aboveTurnerA.x = obj->unk28->base.sprite->x;
     aboveTurnerA.y = obj->unk28->base.sprite->y - 0x18;

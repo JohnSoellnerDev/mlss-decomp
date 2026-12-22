@@ -2,13 +2,12 @@
 #define GUARD_SCENE_TRANSITION_STATES_H
 
 #include "global.h"
+#include "struct/vec2.h"
 
-struct CamPos;
 struct DdfGame;
 struct GameState;
 struct GameState;
 struct ObjPair;
-struct PointXY;
 struct SceneStep;
 struct SlideSprite;
 struct TileObj;
@@ -67,12 +66,12 @@ void set_class_e040(struct TransObj *obj, u32 flags);
 struct TransObj *set_class_e040_ex(struct TransObj *obj, u32 arg, u16 kind);
 void set_class_e000(struct TransObj *obj, u32 record);
 struct TransObj *set_class_e000_ex(struct TransObj *obj, u32 arg, u16 kind);
-void obj_sync_sprite_scroll(struct TransObj *obj, struct CamPos *cam);
+void obj_sync_sprite_scroll(struct TransObj *obj, struct Vec2 *cam);
 void set_class_e080(struct TransObj *obj, u32 flags);
 s32 obj_mode_update(struct TransObj *obj, struct TileObj *ctx, u16 speed, u32 unused, u8 mode);
 void set_class_e0c0(struct TransObj *obj, u32 flags);
 struct TransObj *set_class_e0c0_ex(struct TransObj *obj, u32 record, u16 kind);
-void transition_states_obj_sync_sprite_pos(struct TransObj *obj, struct CamPos *cam);
+void transition_states_obj_sync_sprite_pos(struct TransObj *obj, struct Vec2 *cam);
 void set_class_e100(struct TransObj *obj, u32 flags);
 s32 obj_phase_update(struct TransObj *obj);
 void set_class_e140(struct TransObj *obj, u32 arg);
@@ -85,7 +84,7 @@ s32 stub_return_zero_08159764(void);
 void set_class_e340(struct TransObj *obj, u32 flags);
 struct TransObj *obj_set_class_e340_val(struct TransObj *obj, u32 recAddr, u16 kind);
 void set_class_e380(struct TransObj *obj, u32 arg);
-void obj_prepare_a(struct TransObj *obj, struct CamPos *cam);
+void obj_prepare_a(struct TransObj *obj, struct Vec2 *cam);
 void set_class_e180(struct TransObj *obj, u32 record);
 struct TransObj *set_class_e180_ex(struct TransObj *obj, u32 record, u16 kind);
 void transition_states_obj_prepare_b(struct TransObj *obj, void *cam);
@@ -99,20 +98,20 @@ void obj_enter_state2(struct TransObj *obj);
 void obj_setup_e240(struct TransObj *obj, u32 flags);
 struct TransObj *obj_create_e240_random(struct TransObj *obj, u32 recAddr, u16 kind);
 void obj_init_from_pair_a(struct TransObj *obj, struct ObjPair *src);
-void obj_update_sub_pos_e280(struct TransObj *obj, struct CamPos *cam);
+void obj_update_sub_pos_e280(struct TransObj *obj, struct Vec2 *cam);
 void obj_create_sprite_c0(struct TransObj *obj);
 void obj_reset_e280(struct TransObj *obj, u32 flags);
 struct TransObj *obj_create_e280(struct TransObj *obj, void *record, u16 kind);
-void obj_init_from_pair_b(struct TransObj *obj, struct PointXY *pair);
-void obj_update_sub_pos_e2c0(struct TransObj *obj, struct CamPos *cam);
+void obj_init_from_pair_b(struct TransObj *obj, struct Vec2 *pair);
+void obj_update_sub_pos_e2c0(struct TransObj *obj, struct Vec2 *cam);
 void obj_reset_e2c0(struct TransObj *obj, u32 flags);
 struct TransObj *obj_create_e2c0(struct TransObj *obj, void *record, u16 kind);
 void obj_set_mode_flag25_de(struct TransObj *obj);
 void obj_set_mode_flag25_bc(struct TransObj *obj);
-void obj_update_pos_e3c0(struct TransObj *obj, struct CamPos *cam);
+void obj_update_pos_e3c0(struct TransObj *obj, struct Vec2 *cam);
 void obj_set_flag36_bit11(struct TransObj *obj, u32 enable);
 s32 obj_pos_less_than_limit(struct TransObj *obj);
-void obj_copy_pair(struct TransObj *obj, struct PointXY *pair);
+void obj_copy_pair(struct TransObj *obj, struct Vec2 *pair);
 void obj_clear_state_flags(struct TransObj *obj);
 void obj_clear_offset_14(struct TransObj *obj);
 void obj_set_char_offset(struct TransObj *obj);

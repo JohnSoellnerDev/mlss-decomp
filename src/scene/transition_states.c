@@ -2,12 +2,12 @@
  * sprites and state changes. */
 
 #include "global.h"
+#include "struct/vec2.h"
 #include "struct/step_vt.h"
 #include "struct/sprite.h"
 #include "struct/game_state.h"
 #include "struct/sys.h"
 #include "struct/char_obj.h"
-#include "struct/obj_pos.h"
 #include "struct/class_vt.h"
 #include "struct/obj_class.h"
 #include "struct/trans_char.h"
@@ -27,7 +27,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
-#include "struct/point_xy.h"
 #include "struct/lang_text.h"
 #include "struct/trans_obj.h"
 #include "struct/trans_slot_obj.h"
@@ -98,13 +97,6 @@ struct SceneStep
     const struct StepVt *klass;
 };
 
-/* An x, y pair (8.8), as Char keeps its position at unk04 */
-struct CharXY
-{
-    s32 x;
-    s32 y;
-};
-
 /* Creates obj's sprite with the record for the game's language (0x1C-0x20 for languages 0-4,
    0x1B otherwise), puts it at obj's position in whole pixels and starts obj_anim_fall_step
    (state 1). */
@@ -150,9 +142,9 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
     struct CharObj *heroA;
     struct CharObj *heroB;
     const struct StepVt *cls;
-    struct CharXY ref;
-    struct CharXY pos;
-    struct CharXY *rel;
+    struct Vec2 ref;
+    struct Vec2 pos;
+    struct Vec2 *rel;
     u16 mode;
 
     scene_build_state((struct SceneState *)scene);
@@ -166,7 +158,7 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
     heroB->unk24 = 9;
     ref.x = 0x7800;
     ref.y = scene->charB->y;
-    *&pos = *(struct CharXY *)&scene->charA->x;
+    *&pos = *(struct Vec2 *)&scene->charA->x;
     pos.x -= scene->camX;
     rel = &pos;
     rel->y -= scene->camY;
@@ -536,8 +528,8 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
 struct DdfChar
 {
     u8 filler0[4];
-    struct ObjPos pos;      /* 0x04 */
-    struct ObjPos prev;     /* 0x0C */
+    struct Vec2 pos;      /* 0x04 */
+    struct Vec2 prev;     /* 0x0C */
     u16 unk14;
     u8 filler16[2];
     u16 unk18;
@@ -602,17 +594,17 @@ struct TransDf00
     s32 state;
     struct TransSub *sub;
     s32 timer;
-    struct ObjPos savedA;           /* 0x0C */
-    struct ObjPos savedB;           /* 0x14 */
+    struct Vec2 savedA;           /* 0x0C */
+    struct Vec2 savedB;           /* 0x14 */
     s32 value;                      /* 0x1C */
-    struct ObjPos pos5;             /* 0x20 */
-    struct ObjPos pos6;             /* 0x28 */
+    struct Vec2 pos5;             /* 0x20 */
+    struct Vec2 pos6;             /* 0x28 */
     void *win;                      /* 0x30 */
     u8 filler34[4];
     struct DdfChar *mark;           /* 0x38 */
     s32 base;                       /* 0x3C */
     s32 iris;                       /* 0x40 */
-    struct ObjPos savedFocus;       /* 0x44 */
+    struct Vec2 savedFocus;       /* 0x44 */
     struct DdfChar *focus;          /* 0x4C */
 };
 
@@ -643,7 +635,7 @@ static inline struct DdfChar *ddf_find_kind(struct DdfGame *game, s32 kind)
 }
 
 /* Puts a character back at a saved position (its previous position too). */
-static inline void ddf_char_put(struct DdfChar *o, struct ObjPos *pos)
+static inline void ddf_char_put(struct DdfChar *o, struct Vec2 *pos)
 {
     o->pos = *pos;
     o->prev = *pos;
@@ -708,19 +700,17 @@ static inline void ddf_hblank_line(void)
     REG_IME = 1;
 }
 
-struct CamXY;
-
 /* Puts the camera back over character A. */
 static inline void ddf_cam_to_char(struct DdfGame *game)
 {
-    struct ObjPos pos;
-    struct ObjPos *rel;
+    struct Vec2 pos;
+    struct Vec2 *rel;
 
     *&pos = game->charA->pos;
     pos.x -= game->camX;
     rel = &pos;
     rel->y -= game->camY;
-    obj_place_on_screen((struct IrisObj *)game->cam, (struct CamXY *)rel);
+    obj_place_on_screen((struct IrisObj *)game->cam, (struct Vec2 *)rel);
 }
 
 s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
@@ -773,7 +763,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         break;
     case 0x21:
     {
-        struct ObjPos pos;
+        struct Vec2 pos;
 
         if ((gSys.keys[0].pressed & 1) == 0)
             break;
@@ -782,7 +772,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         *&pos = game->charA->pos;
         pos.x -= game->camX;
         pos.y -= game->camY;
-        obj_place_on_screen((struct IrisObj *)game->cam, (struct CamXY *)(&pos));
+        obj_place_on_screen((struct IrisObj *)game->cam, (struct Vec2 *)(&pos));
         obj_set_flag_01((struct IrisObj *)game->cam);
         obj_release_and_flush(game->win, 1);
         obj->timer = 0x3C;
@@ -819,9 +809,9 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         break;
     case 0x1A:
     {
-        struct ObjPos pos;
-        struct ObjPos *rel;
-        struct ObjPos *ofs;
+        struct Vec2 pos;
+        struct Vec2 *rel;
+        struct Vec2 *ofs;
         s32 dx;
         s32 dy;
 
@@ -1586,14 +1576,14 @@ static inline void trans_c_table_call(struct TransRecC *rec)
 
 static inline void trans_place_cam_obj(struct TransGame *game)
 {
-    struct CamPos pos;
+    struct Vec2 pos;
     s32 *p;
 
-    pos = *(struct CamPos *)&game->charA->posX;
+    pos = *(struct Vec2 *)&game->charA->posX;
     p = &pos.x;
     p[0] -= game->camX;
     p[1] -= game->camY;
-    obj_place_on_screen((struct IrisObj *)game->camObj, (struct CamXY *)p);
+    obj_place_on_screen((struct IrisObj *)game->camObj, (struct Vec2 *)p);
 }
 
 struct GameModeBytes
@@ -2182,7 +2172,7 @@ void obj_init_timed_state(struct TransObj *obj)
 {
     obj->speedY = -gGamePtr->jumpSpeed;
     obj_load_record(obj->sprite, 2, 0, NULL, 0);
-    obj->slot34.pair.unk36 = 0xA;
+    obj->slot34.pair.timer = 0xA;
     obj->state = 2;
 }
 
@@ -2200,7 +2190,7 @@ struct TransObj *set_class_df80_ex(struct TransObj *obj, u32 recAddr, u16 kind)
     obj_init_from_record(obj, (struct InitRecord *)recAddr);
     obj->behavior = gTransitionClassDf80;
     obj->slot34.pair.kind = kind;
-    obj->slot34.pair.unk36 = 0;
+    obj->slot34.pair.timer = 0;
     obj->slot38.half = 0;
     obj_create_sprite(obj, 0);
     return obj;
@@ -2341,7 +2331,7 @@ struct TransObj *set_class_e000_ex(struct TransObj *obj, u32 arg, u16 kind)
 
 /* Places the object's sprite on screen: positions the object relative to the camera, then sets the sprite's
  * x from the object's 8.8 x position and its y from the scroll value in gIrisHblankBuf, both minus the camera. */
-void obj_sync_sprite_scroll(struct TransObj *obj, struct CamPos *cam)
+void obj_sync_sprite_scroll(struct TransObj *obj, struct Vec2 *cam)
 {
     struct Sprite *sprite;
 
@@ -2436,7 +2426,7 @@ struct TransObj *set_class_e0c0_ex(struct TransObj *obj, u32 record, u16 kind)
 
 /* Places the object and its sprite at the camera-relative position: the sprite's x and y are the object's
  * x and y minus the camera, in 8.8 fixed point (>> 8). */
-void transition_states_obj_sync_sprite_pos(struct TransObj *obj, struct CamPos *cam)
+void transition_states_obj_sync_sprite_pos(struct TransObj *obj, struct Vec2 *cam)
 {
     struct Sprite *sprite;
 
@@ -2635,7 +2625,7 @@ void set_class_e380(struct TransObj *obj, u32 arg)
 }
 
 /* Positions the transition object's sprite relative to the camera. */
-void obj_prepare_a(struct TransObj *obj, struct CamPos *cam)
+void obj_prepare_a(struct TransObj *obj, struct Vec2 *cam)
 {
     sprite_set_pos_rel_cam(obj, cam);
 }
@@ -2692,7 +2682,7 @@ void obj_enter_state4(struct TransObj *obj)
         obj_set_sprite_kind(obj, 1);
         obj_get_sprite(obj)->rotation = 0;
     }
-    obj->slot34.pair.unk36 = 0x1E;
+    obj->slot34.pair.timer = 0x1E;
     obj->state = 4;
 }
 
@@ -2711,7 +2701,7 @@ struct TransObj *obj_create_e200(struct TransObj *obj, u32 arg, u16 kind)
     obj_init_from_record(obj, (struct InitRecord *)arg);
     obj->behavior = gClassE200;
     obj->slot34.pair.kind = kind;
-    obj->slot34.pair.unk36 = 0;
+    obj->slot34.pair.timer = 0;
     obj->slot38.half = 0;
     obj->state = 2;
     obj_create_sprite(obj, 0);
@@ -2738,7 +2728,7 @@ void obj_enter_state2(struct TransObj *obj)
         obj_set_sprite_kind(obj, 1);
         obj_get_sprite(obj)->rotation = 0;
     }
-    obj->slot34.pair.unk36 = 0x1E;
+    obj->slot34.pair.timer = 0x1E;
     obj->state = 2;
 }
 
@@ -2756,7 +2746,7 @@ struct TransObj *obj_create_e240_random(struct TransObj *obj, u32 recAddr, u16 k
     obj_init_from_record(obj, (struct InitRecord *)recAddr);
     obj->behavior = gClassE240;
     obj->slot34.pair.kind = kind;
-    obj->slot34.pair.unk36 = 0;
+    obj->slot34.pair.timer = 0;
     obj->slot38.half = 0;
     obj->unk26 = (u32)rand_below(0xA, mt19937_next()) > 5;
     obj_create_sprite(obj, 0);
@@ -2781,7 +2771,7 @@ void obj_init_from_pair_a(struct TransObj *obj, struct ObjPair *src)
 
 /* Places obj relative to the camera, then copies the sprite's x and y into the position block at
  * obj->slot40.pos when it has one. */
-void obj_update_sub_pos_e280(struct TransObj *obj, struct CamPos *cam)
+void obj_update_sub_pos_e280(struct TransObj *obj, struct Vec2 *cam)
 {
     sprite_set_pos_rel_cam(obj, cam);
     if (obj->slot40.pos != NULL)
@@ -2790,8 +2780,6 @@ void obj_update_sub_pos_e280(struct TransObj *obj, struct CamPos *cam)
         obj->slot40.pos->y = obj_get_sprite(obj)->y;
     }
 }
-
-struct CamPos;
 
 /* A transition object as its class setters and destructors (obj_set_class_*, obj_free_dd*) see it:
    its class table at unk04. */
@@ -2867,7 +2855,7 @@ struct TransObj *obj_create_e280(struct TransObj *obj, void *record, u16 kind)
     obj->behavior = gClassE280;
     obj->slot34.pair.kind = kind;
     obj->state = 0;
-    obj->slot34.pair.unk36 = 0;
+    obj->slot34.pair.timer = 0;
     obj->slot40.sprite = NULL;
     obj->slot3C.child = NULL;
     obj_create_sprite_c0(obj);
@@ -2881,7 +2869,7 @@ struct TransObj *obj_create_e280(struct TransObj *obj, void *record, u16 kind)
 
 /* Sets up a scene object from a pair: both its posX and prevX get the first value, posY and prevY the
  * second, and its speedX, speedY and state counters are cleared. */
-void obj_init_from_pair_b(struct TransObj *obj, struct PointXY *pair)
+void obj_init_from_pair_b(struct TransObj *obj, struct Vec2 *pair)
 {
     s32 second = pair->y;
     s32 first = pair->x;
@@ -2896,7 +2884,7 @@ void obj_init_from_pair_b(struct TransObj *obj, struct PointXY *pair)
 
 /* Places the object's sprite relative to the camera, then copies the sprite's x and y into the
    object's sub-object (slot40.sprite), so the sub-object follows the sprite on screen. */
-void obj_update_sub_pos_e2c0(struct TransObj *obj, struct CamPos *cam)
+void obj_update_sub_pos_e2c0(struct TransObj *obj, struct Vec2 *cam)
 {
     struct Sprite *sprite;
 
@@ -2933,7 +2921,7 @@ struct TransObj *obj_create_e2c0(struct TransObj *obj, void *record, u16 kind)
     obj->behavior = gClassE2c0;
     obj->slot34.pair.kind = kind;
     obj->state = 0;
-    obj->slot34.pair.unk36 = 0;
+    obj->slot34.pair.timer = 0;
     obj->slot38.word = 0;
     obj->slot40.sprite = NULL;
     obj->slot3C.child = NULL;
@@ -2972,27 +2960,27 @@ void obj_set_mode_flag25_bc(struct TransObj *obj)
     }
 }
 
-/* Places the object's sprite relative to the camera, unless bit 11 of slot34.pair.unk36 is set: then the object
+/* Places the object's sprite relative to the camera, unless bit 11 of slot34.pair.timer is set: then the object
  * keeps its position (see obj_set_flag36_bit11). */
-void obj_update_pos_e3c0(struct TransObj *obj, struct CamPos *cam)
+void obj_update_pos_e3c0(struct TransObj *obj, struct Vec2 *cam)
 {
-    if ((obj->slot34.pair.unk36 & 0x800) == 0)
+    if ((obj->slot34.pair.timer & 0x800) == 0)
     {
         sprite_set_pos_rel_cam(obj, cam);
     }
 }
 
-/* Turns the object's bit 11 of slot34.pair.unk36 on or off. That bit keeps the object from being placed relative to
+/* Turns the object's bit 11 of slot34.pair.timer on or off. That bit keeps the object from being placed relative to
  * the camera (obj_update_pos_e3c0 skips it): a nonzero enable clears the bit, zero sets it. */
 void obj_set_flag36_bit11(struct TransObj *obj, u32 enable)
 {
     if (enable != 0)
     {
-        obj->slot34.pair.unk36 &= 0xF7FF;
+        obj->slot34.pair.timer &= 0xF7FF;
     }
     else
     {
-        obj->slot34.pair.unk36 |= 0x800;
+        obj->slot34.pair.timer |= 0x800;
     }
 }
 
@@ -3008,7 +2996,7 @@ s32 obj_pos_less_than_limit(struct TransObj *obj)
 
 /* Copies a pair into a scene object: posX and prevX get the pair's first value, posY and prevY its second.
    The same as obj_init_from_pair_b without clearing the counters. */
-void obj_copy_pair(struct TransObj *obj, struct PointXY *pair)
+void obj_copy_pair(struct TransObj *obj, struct Vec2 *pair)
 {
     s32 second = pair->y;
     s32 first = pair->x;
@@ -3018,13 +3006,13 @@ void obj_copy_pair(struct TransObj *obj, struct PointXY *pair)
     obj->prevY = second;
 }
 
-/* Clears the object's state flags: sprite->rotation, bit 5 of sprite->flags, bit 0 of slot34.pair.unk36,
+/* Clears the object's state flags: sprite->rotation, bit 5 of sprite->flags, bit 0 of slot34.pair.timer,
  * and speedX. */
 void obj_clear_state_flags(struct TransObj *obj)
 {
     obj->sprite->rotation = 0;
     obj->sprite->flags.bits.refresh = 0;
-    obj->slot34.pair.unk36 &= 0xFFFE;
+    obj->slot34.pair.timer &= 0xFFFE;
     obj->speedX = 0;
 }
 
@@ -3130,7 +3118,7 @@ struct TransObj *obj_create_e3c0(struct TransObj *obj, void *record, u16 flags)
     obj->behavior = gClassE3c0;
     obj->state = 0;
     obj->slot34.pair.kind = 0;
-    obj->slot34.pair.unk36 = flags;
+    obj->slot34.pair.timer = flags;
     obj->slot40.half = 0;
     obj->slot3C.child = NULL;
     obj->unk44 = 0;
@@ -3279,13 +3267,13 @@ s32 pool_first_free_slot(struct GameState *game)
    trans_place_cam_obj helper in this file. */
 void transition_place_camera_obj(struct GameState *game)
 {
-    struct PointXY pos;
+    struct Vec2 pos;
     s32 *p;
-    pos = *(struct PointXY *)&game->charA->x;
+    pos = *(struct Vec2 *)&game->charA->x;
     p = &pos.x;
     p[0] -= game->camX;
     p[1] -= game->camY;
-    obj_place_on_screen((struct IrisObj *)game->camTarget, (struct CamXY *)p);
+    obj_place_on_screen((struct IrisObj *)game->camTarget, (struct Vec2 *)p);
 }
 
 /* Runs the transition object's check (vtable slot unk14, given the object's data at unk10). When it

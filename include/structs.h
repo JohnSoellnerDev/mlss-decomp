@@ -112,12 +112,6 @@ struct Block24
     u8 bytes[24];
 };
 
-struct CamPos
-{
-    s32 x;
-    s32 y;
-};
-
 /* a count355 value and the record to load when the counter reaches it */
 struct CountRecord
 {

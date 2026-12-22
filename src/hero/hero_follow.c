@@ -2,6 +2,7 @@
  * states, pair ring movement and the test-level check. */
 
 #include "global.h"
+#include "struct/vec2.h"
 #include "struct/script.h"
 #include "struct/room.h"
 #include "struct/obj_list_head.h"
@@ -287,13 +288,6 @@ struct FollowAnim
 {
     u8 filler0[0x10];
     struct FollowSrc *src10;
-};
-
-/* A point the pair's lead steers towards (FollowObj.anchors) */
-struct AnchorPos
-{
-    s32 x;
-    s32 y;
 };
 
 struct FollowVtSlot
@@ -656,8 +650,8 @@ void anchor_frame_update(struct FollowObj *obj)
         ((struct Bits358 *)moving)->index = (((u32)moving->unk358 << 20) >> 24) +
                                             (moving->speed >> (((u32)moving->flags353 << 26) >> 30)) / 0x40;
         index = ((struct Bits358 *)moving)->index;
-        moving->offX = (*(struct AnchorPos **)((u8 *)obj + 0x23C))[index].x - moving->posX;
-        dy = (*(struct AnchorPos **)((u8 *)obj + 0x23C))[((struct Bits358 *)moving)->index].y - moving->posY;
+        moving->offX = (*(struct Vec2 **)((u8 *)obj + 0x23C))[index].x - moving->posX;
+        dy = (*(struct Vec2 **)((u8 *)obj + 0x23C))[((struct Bits358 *)moving)->index].y - moving->posY;
         moving->offY = dy;
         if (moving->offX != 0 || moving->offY != 0)
         {
@@ -1280,12 +1274,6 @@ struct PairFlagBits32
     u32 b1 : 1;
     u32 lead : 1;
     u32 b3 : 5;
-};
-
-struct RateVec
-{
-    s32 x;
-    s32 y;
 };
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */

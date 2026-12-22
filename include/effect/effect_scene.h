@@ -2,6 +2,7 @@
 #define GUARD_EFFECT_EFFECT_SCENE_H
 
 #include "global.h"
+#include "struct/vec2.h"
 
 struct EffectB;
 struct EffectC;
@@ -10,7 +11,6 @@ struct EffectHead;
 struct BaseObj;
 struct EffectObj;
 struct EffectWorld;
-struct PosPair;
 struct TileObj;
 struct TileRing;
 
@@ -49,7 +49,7 @@ struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, 
 void obj_effect_child_method(struct EffectObj *obj);
 void obj_advance_pos(struct EffectObj *obj);
 void obj_set_pos_pair(struct EffectObj *obj, u32 *src);
-void obj_sprite_pos_rel_cam(struct EffectObj *obj, struct PosPair *camera);
+void obj_sprite_pos_rel_cam(struct EffectObj *obj, struct Vec2 *camera);
 void sprites_obj_refresh_sprite(struct EffectObj *obj, u32 update);
 void obj_release_child_131c(struct EffectObj *obj);
 void obj_create_child(struct EffectObj *obj, u32 arg);

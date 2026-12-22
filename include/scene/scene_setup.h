@@ -2,9 +2,8 @@
 #define GUARD_SCENE_SCENE_SETUP_H
 
 #include "global.h"
-#include "struct/obj_pos.h"
+#include "struct/vec2.h"
 
-struct CamXY;
 struct DropObj;
 struct GameState;
 struct HeroObj;
@@ -22,7 +21,7 @@ void game_var_write(s32 index, u8 value);
 void obj_run_callbacks(void);
 struct IrisObj *obj_init_table(struct IrisObj *obj);
 void cam_update(struct IrisObj *cam, u32 mode);
-void obj_place_on_screen(struct IrisObj *obj, struct CamXY *cam);
+void obj_place_on_screen(struct IrisObj *obj, struct Vec2 *cam);
 void obj_build_iris_rows(struct IrisObj *obj, s32 *offset);
 void obj_set_flag_08(struct IrisObj *obj, s32 on);
 void obj_set_behavior_table(struct IrisObj *obj, void *table);
@@ -34,7 +33,7 @@ void obj_set_flag_01(struct IrisObj *obj);
 void obj_set_vy_if_free(struct IrisObj *obj, s32 vy);
 u32 obj_point_in_iris(struct IrisObj *obj, s32 *target, s32 *anchor);
 void obj_set_iris(struct IrisObj *obj, s32 *target, s32 *anchor, s32 radius);
-struct ObjPos *obj_ofs_addr(struct IrisObj *obj);
+struct Vec2 *obj_ofs_addr(struct IrisObj *obj);
 void obj_apply_flag_offsets(struct IrisObj *obj);
 void obj_destroy_iris(struct IrisObj *obj, u32 freeFlags);
 void sync_script_vars(void);

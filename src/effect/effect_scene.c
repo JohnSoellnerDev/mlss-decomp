@@ -2,6 +2,7 @@
  * the drop, banner and sliding-sprite effects. */
 
 #include "global.h"
+#include "struct/vec2.h"
 #include "struct/dma_channel.h"
 #include "struct/child_obj.h"
 #include "struct/sprite_pos.h"
@@ -321,12 +322,6 @@ struct ChildVt4
 {
     u8 filler0[4];
     struct ObjVtable *vtable;
-};
-
-struct PosPair
-{
-    s32 x;
-    s32 y;
 };
 
 struct EffectHead
@@ -986,7 +981,7 @@ void obj_set_pos_pair(struct EffectObj *obj, u32 *src)
 
 /* Puts the effect's sprite on screen: its world position (unk14, unk18, 8.8 fixed point) minus the
  * camera position, in pixels. */
-void obj_sprite_pos_rel_cam(struct EffectObj *obj, struct PosPair *camera)
+void obj_sprite_pos_rel_cam(struct EffectObj *obj, struct Vec2 *camera)
 {
     obj->unk0C->x = (obj->unk14 - camera->x) >> 8;
     obj->unk0C->y = (obj->unk18 - camera->y) >> 8;

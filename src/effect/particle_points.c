@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/vec2.h"
 #include "struct/party.h"
 #include "struct/dma_channel.h"
 #include "struct/world.h"
@@ -5383,13 +5384,6 @@ struct OwnedNode
     void *owner; /* the node (or object) this one belongs to */
 };
 
-/* A polygon vertex in 24.8 fixed-point screen coordinates (clip_edges_to_lines). */
-struct EdgePoint
-{
-    s32 x;
-    s32 y;
-};
-
 /* Hands out an OBJ palette of the light context for pal at the given shade. */
 s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
 {
@@ -5617,11 +5611,11 @@ void start_dma_window(void)
     gWindowLineBank = bank ^ 1;
 }
 
-void clip_edges_to_lines(struct EdgePoint *pts, s32 count)
+void clip_edges_to_lines(struct Vec2 *pts, s32 count)
 {
     u8 *line;
-    struct EdgePoint *prev;
-    struct EdgePoint *from;
+    struct Vec2 *prev;
+    struct Vec2 *from;
     s32 x;
     s32 y;
     s32 x1;
