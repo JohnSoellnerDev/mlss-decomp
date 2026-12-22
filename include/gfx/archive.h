@@ -7,6 +7,9 @@
 
 /* An archive begins with the offsets of its entries, counted from its own start. */
 
+#define ARCHIVE_ENTRY(archive, index) \
+    ((const void *)((const u8 *)(archive) + ((const u32 *)(archive))[index]))
+
 #define MAP_TABLE_ENTRY(index) ((void *)((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (index) * 4)))
 
 static inline void *map_table_entry(u32 index)

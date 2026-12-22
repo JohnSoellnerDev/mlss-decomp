@@ -7,8 +7,10 @@
 #include "struct/field_map.h"
 #include "struct/map_picture.h"
 #include "struct/menu_map.h"
+#include "struct/ring_wipe.h"
 #include "struct/unpack_job.h"
 #include "field/map_loader.h"
+#include "gfx/archive.h"
 #include "system/agb_main.h"
 #include "system/ram_routines.h"
 #include "scene/scene_obj_state.h"
@@ -335,6 +337,15 @@ extern struct UnpackJob gTileUnpackJob;
 
 #define NO_TILE_PART 0xFF /* gLoadList: the tileset has fewer parts */
 
+/* Queues packed tiles for unpacking; gTileUnpackJob.state is UNPACK_DONE when they are ready. */
+#define UNPACK_TILES(source, dest)       \
+    {                                    \
+        gTileUnpackJob.src = source;     \
+        gTileUnpackJob.dst = dest;       \
+        gTileUnpackJob.unkC = 0;         \
+        table_register(&gTileUnpackJob); \
+    }
+
 /* One step of the map object's loading state machine: phases 0-3 queue the tile blocks of the
  * current tileset (one per DMA slot at 0x06004000, 0x06006000, 0x06008000), phase 4 sets up the
  * map's sprites, layer and scroll state, and later phases run the per-frame map updates.
@@ -345,7 +356,6 @@ void map_obj_slots_obj_state_step(struct FieldMap *obj)
     const u32 *offsets = (const u32 *)gfx;
     u8 tileset = gAreaLayerCfg.tileset;
     u32 zero;
-    u32 state;
 
     obj->changed = 0;
     switch ((s16)(obj->phase + 5))
@@ -357,40 +367,29 @@ void map_obj_slots_obj_state_step(struct FieldMap *obj)
         gTileUnpackJob.state = zero;
         if (gLoadList[tileset * 4] != NO_TILE_PART)
         {
-            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4]];
-            gTileUnpackJob.dst = obj->tileBuf;
-            gTileUnpackJob.unkC = zero;
-            table_register(&gTileUnpackJob);
+            UNPACK_TILES(gfx + offsets[gLoadList[tileset * 4]], obj->tileBuf);
         }
         obj->phase++;
         break;
     case 1:
-        state = gTileUnpackJob.state;
-        if (state != 0)
+        if (gTileUnpackJob.state != 0)
             break;
         CpuFastCopy(obj->tileBuf, (void *)0x06004000, 0x2000);
-        gTileUnpackJob.state = state;
+        gTileUnpackJob.state = 0;
         if (gLoadList[tileset * 4 + 1] != NO_TILE_PART)
         {
-            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4 + 1]];
-            gTileUnpackJob.dst = obj->tileBuf;
-            gTileUnpackJob.unkC = state;
-            table_register(&gTileUnpackJob);
+            UNPACK_TILES(gfx + offsets[gLoadList[tileset * 4 + 1]], obj->tileBuf);
         }
         obj->phase++;
         break;
     case 2:
-        state = gTileUnpackJob.state;
-        if (state != 0)
+        if (gTileUnpackJob.state != 0)
             break;
         CpuFastCopy(obj->tileBuf, (void *)0x06006000, 0x2000);
-        gTileUnpackJob.state = state;
+        gTileUnpackJob.state = 0;
         if (gLoadList[tileset * 4 + 2] != NO_TILE_PART)
         {
-            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4 + 2]];
-            gTileUnpackJob.dst = obj->tileBuf;
-            gTileUnpackJob.unkC = state;
-            table_register(&gTileUnpackJob);
+            UNPACK_TILES(gfx + offsets[gLoadList[tileset * 4 + 2]], obj->tileBuf);
             obj->phase++;
         }
         else
@@ -471,15 +470,14 @@ void obj_slots_update(struct FieldMap *obj)
     s16 pos;
     for (i = 2; i >= 0; i--)
     {
-        if (gColumnTable[obj->selector].layers[2 - i] != 0xFFFF)
+        if (gColumnTable[obj->selector].layers[2 - i] != NO_LAYOUT)
         {
             if (i != 2)
             {
-                if (!(obj->layerFlags[i] & 0x80))
+                if (!(obj->layerFlags[i] & MAP_LAYER_DRIFTS))
                 {
                     pos = obj->baseX[i] + ((obj->screenX[2] * obj->scaleX[i]) >> 2);
-                    obj->stepX[i] = obj->screenX[i];
-                    obj->stepX[i] = pos - obj->stepX[i];
+                    obj->stepX[i] = pos - obj->screenX[i];
                     pos = obj->baseY[i] + ((obj->screenY[2] * obj->scaleY[i]) >> 2);
                     obj->stepY[i] = pos - obj->screenY[i];
                 }
@@ -520,13 +518,9 @@ void obj_slots_motion(struct FieldMap *obj)
 
     for (layer = 0; layer < 2; layer++)
     {
-        u16 layout;
-
-        layout = gColumnTable[obj->selector].layers[2 - layer];
-
-        if (layout != 0xFFFF)
+        if (gColumnTable[obj->selector].layers[2 - layer] != NO_LAYOUT)
         {
-            if (obj->layerFlags[layer] & 0x80)
+            if (obj->layerFlags[layer] & MAP_LAYER_DRIFTS)
             {
                 obj->driftPhase[layer] += obj->driftRate[layer];
                 obj->stepX[layer] = gWaveX[obj->layerFlags[layer] & 0xF] * (obj->driftPhase[layer] >> 2);
@@ -651,15 +645,14 @@ void redraw_map_columns(struct FieldMap *obj)
     s16 y;
     s16 col;
     s16 row;
-    s32 edge;
     obj->bgDirty = 1;
     for (layer = 0; layer <= 2; layer++)
     {
-        if (gColumnTable[obj->selector].layers[2 - layer] == 0xFFFF)
+        if (gColumnTable[obj->selector].layers[2 - layer] == NO_LAYOUT)
         {
             continue;
         }
-        if (obj->layerFlags[layer] & 0x40)
+        if (obj->layerFlags[layer] & MAP_LAYER_WRAPS)
         {
             stride = obj->stride[layer];
             col0 = (obj->scrollX[layer] >> 4) - 1;
@@ -697,23 +690,21 @@ void redraw_map_columns(struct FieldMap *obj)
             row0 = (obj->scrollY[layer] >> 4) - 1;
             ncols = 18;
             nrows = 13;
-            edge = obj->scrollX[layer] >> 4;
-            if (edge == 0)
+            if (obj->scrollX[layer] >> 4 == 0)
             {
                 ncols = 17;
                 col0++;
             }
-            if ((edge + 15) > obj->mapCols[layer])
+            if ((obj->scrollX[layer] >> 4) + 15 > obj->mapCols[layer])
             {
                 ncols--;
             }
-            edge = obj->scrollY[layer] >> 4;
-            if (edge == 0)
+            if (obj->scrollY[layer] >> 4 == 0)
             {
                 nrows = 12;
                 row0++;
             }
-            if ((edge + 10) > obj->mapRows[layer])
+            if ((obj->scrollY[layer] >> 4) + 10 > obj->mapRows[layer])
             {
                 ncols--;
             }
@@ -748,12 +739,12 @@ void load_map_tilemap_layers(struct FieldMap *obj, u32 mode)
     src = (const u16 *)(base + sets[layers[map].layer1]);
     for (i = 0; i <= 0x7FF; i++)
     {
-        ((u16 *)obj->metatiles)[i] = src[i];
+        obj->metatiles[0][i] = src[i];
     }
     src = (const u16 *)(base + sets[gTblMapLayers[map].layer2]);
     for (i = 0; i <= 0x7FF; i++)
     {
-        ((u16 *)obj->metatiles)[0x800 + i] = src[i];
+        obj->metatiles[0][0x800 + i] = src[i];
     }
     variant = gAreaLayerCfg.changeSet;
     if (variant != 0)
@@ -761,10 +752,30 @@ void load_map_tilemap_layers(struct FieldMap *obj, u32 mode)
         src = (const u16 *)((const u8 *)gLayer3Sets + gLayer3Sets[gLayer3Table[variant].set]);
         for (i = 0; i <= 0x3FF; i++)
         {
-            ((u16 *)obj->metatiles)[0x1000 + i] = src[i];
+            obj->metatiles[0][0x1000 + i] = src[i];
         }
     }
 }
+
+/* Where a metatile lies in the BG buffer: its upper and its lower two tiles. A layer has two screens of
+ * 16x16 metatiles side by side. */
+#define FIND_METATILE(top, bottom, layer, col, row)                  \
+    if ((col & 0x10) == 0)                                           \
+    {                                                                \
+        s16 x = col & 0xF;                                           \
+        s16 y = row & 0xF;                                           \
+                                                                     \
+        top = layer * 0x800 + y * 0x40 + x * 2;                      \
+        bottom = layer * 0x800 + (y * 2 + 1) * 0x20 + x * 2;         \
+    }                                                                \
+    else                                                             \
+    {                                                                \
+        s16 x = col & 0xF;                                           \
+        s16 y = row & 0xF;                                           \
+                                                                     \
+        top = layer * 0x800 + y * 0x40 + x * 2 + 0x400;              \
+        bottom = layer * 0x800 + (y * 2 + 1) * 0x20 + x * 2 + 0x400; \
+    }
 
 /*
  * Draws metatile `tile` (4 tilemap entries: top-left, top-right, bottom-left, bottom-right) at
@@ -772,30 +783,13 @@ void load_map_tilemap_layers(struct FieldMap *obj, u32 mode)
  * 64 x 32 tiles (0x800 entries): two 32 x 32 screen blocks side by side, so bit 4 of col picks the
  * right one (+0x400) and the low 4 bits of col and row the place in it.
  */
-void draw_metatile_2x2(struct FieldMap *map, u16 layer, s16 col, s16 row, u32 tileArg)
+void draw_metatile_2x2(struct FieldMap *map, u16 layer, s16 col, s16 row, u16 tile)
 {
-    register u32 y asm("r5") = (u16)row;
-    u16 tile = tileArg;
     u16(*metatiles)[4] = map->metatiles;
     u16 top;
     u16 bottom;
 
-    if ((col & 0x10) == 0)
-    {
-        int mask = 0xF;
-        int base = layer << 11;
-        int ym = y & mask;
-        top = base + (ym << 6) + ((col & mask) << 1);
-        bottom = base + (((ym << 1) + 1) << 5) + ((col & mask) << 1);
-    }
-    else
-    {
-        int mask = 0xF;
-        int base = layer << 11;
-        int ym = y & mask;
-        top = base + (ym << 6) + ((col & mask) << 1) + 0x400;
-        bottom = base + (((ym << 1) + 1) << 5) + ((col & mask) << 1) + 0x400;
-    }
+    FIND_METATILE(top, bottom, layer, col, row);
     map->bgBuf[top] = metatiles[tile][0];
     map->bgBuf[top + 1] = metatiles[tile][1];
     map->bgBuf[bottom] = metatiles[tile][2];
@@ -804,7 +798,7 @@ void draw_metatile_2x2(struct FieldMap *map, u16 layer, s16 col, s16 row, u32 ti
 
 void scroll_map_slot(struct FieldMap *obj, u16 slot, s16 a, s16 b)
 {
-    u8 wrap = obj->layerFlags[slot] & 0x40;
+    u8 wrap = obj->layerFlags[slot] & MAP_LAYER_WRAPS;
     s16 oldCol;
     s16 oldRow;
     s16 oldDstCol;
@@ -844,8 +838,7 @@ void scroll_map_slot(struct FieldMap *obj, u16 slot, s16 a, s16 b)
             {
                 if (i < (obj->mapCols[slot] - 16))
                 {
-                    ((void (*)(struct FieldMap *, u16, s16, s16))redraw_metatile_column)(obj, slot, i + 16,
-                                                                                         newRow - 1);
+                    redraw_metatile_column(obj, slot, i + 16, newRow - 1);
                 }
             }
         }
@@ -855,8 +848,7 @@ void scroll_map_slot(struct FieldMap *obj, u16 slot, s16 a, s16 b)
             {
                 if (i > 0)
                 {
-                    ((void (*)(struct FieldMap *, u16, s16, s16))redraw_metatile_column)(obj, slot, i - 1,
-                                                                                         newRow - 1);
+                    redraw_metatile_column(obj, slot, i - 1, newRow - 1);
                 }
             }
         }
@@ -993,60 +985,51 @@ extern const u8 gPalIndexTable[];
 /* Redraws the part of one metatile layer's row that is on screen into the BG buffer: the 16-tile
  * block for column col (left or right half of the 32-tile map), two tile rows at row. Sets
  * obj->bgDirty. Does nothing when the layer has no layout for the current selector. */
-void redraw_metatile_row(struct FieldMap *obj, u16 slot, s16 col, s16 row)
+void redraw_metatile_row(struct FieldMap *obj, u16 layer, s16 col, s16 row)
 {
-    u16(*metatiles)[4];
+    u16(*metatiles)[4] = obj->metatiles;
+    u16 blockCol;
+    u16 blockRow;
     u16 topLeft;
     u16 bottomLeft;
     u16 topRight;
     u16 bottomRight;
     u16 stride;
-    u16 tileIdx;
+    u16 start;
     u16 i;
     u16 x;
-    s32 signedCol;
-    s32 signedRow;
-    int colInBlock;
-    int rowInBlock;
-    s32 rowStart;
-    s32 firstIdx;
 
-    metatiles = obj->metatiles;
     obj->bgDirty = 1;
-    signedCol = col;
-    colInBlock = signedCol & 0xF;
-    signedRow = row;
-    rowInBlock = signedRow & 0xF;
-    topLeft = (slot << 11) + (rowInBlock << 6);
-    bottomLeft = (slot << 11) + ((rowInBlock * 2 + 1) << 5);
-    topRight = ((slot << 11) + (rowInBlock << 6)) + 0x400;
-    bottomRight = ((slot << 11) + ((rowInBlock * 2 + 1) << 5)) + 0x400;
-    if (gColumnTable[obj->selector].layers[2 - slot] == 0xFFFF)
+    blockCol = col & 0xF;
+    blockRow = row & 0xF;
+    topLeft = layer * 0x800 + blockRow * 0x40;
+    bottomLeft = layer * 0x800 + (blockRow * 2 + 1) * 0x20;
+    topRight = layer * 0x800 + blockRow * 0x40 + 0x400;
+    bottomRight = layer * 0x800 + (blockRow * 2 + 1) * 0x20 + 0x400;
+    if (gColumnTable[obj->selector].layers[2 - layer] == NO_LAYOUT)
         return;
-    stride = obj->stride[slot];
-    if (signedCol < 0)
+    stride = obj->stride[layer];
+    if (col < 0)
         col = 0;
-    rowStart = (slot << 11) + signedRow * stride;
-    firstIdx = col + rowStart;
-    tileIdx = firstIdx;
+    start = layer * 0x800 + row * stride + col;
     for (i = 0; i < 18; i++)
     {
         x = i + col;
         if (x & 0x10)
         {
             x &= 0xF;
-            obj->bgBuf[topRight + (x << 1)] = metatiles[obj->tilemap[tileIdx + i]][0];
-            obj->bgBuf[topRight + (x << 1) + 1] = metatiles[obj->tilemap[tileIdx + i]][1];
-            obj->bgBuf[bottomRight + (x << 1)] = metatiles[obj->tilemap[tileIdx + i]][2];
-            obj->bgBuf[bottomRight + (x << 1) + 1] = metatiles[obj->tilemap[tileIdx + i]][3];
+            obj->bgBuf[topRight + (x << 1)] = metatiles[obj->tilemap[start + i]][0];
+            obj->bgBuf[topRight + (x << 1) + 1] = metatiles[obj->tilemap[start + i]][1];
+            obj->bgBuf[bottomRight + (x << 1)] = metatiles[obj->tilemap[start + i]][2];
+            obj->bgBuf[bottomRight + (x << 1) + 1] = metatiles[obj->tilemap[start + i]][3];
         }
         else
         {
             x &= 0xF;
-            obj->bgBuf[topLeft + (x << 1)] = metatiles[obj->tilemap[tileIdx + i]][0];
-            obj->bgBuf[topLeft + (x << 1) + 1] = metatiles[obj->tilemap[tileIdx + i]][1];
-            obj->bgBuf[bottomLeft + (x << 1)] = metatiles[obj->tilemap[tileIdx + i]][2];
-            obj->bgBuf[bottomLeft + (x << 1) + 1] = metatiles[obj->tilemap[tileIdx + i]][3];
+            obj->bgBuf[topLeft + (x << 1)] = metatiles[obj->tilemap[start + i]][0];
+            obj->bgBuf[topLeft + (x << 1) + 1] = metatiles[obj->tilemap[start + i]][1];
+            obj->bgBuf[bottomLeft + (x << 1)] = metatiles[obj->tilemap[start + i]][2];
+            obj->bgBuf[bottomLeft + (x << 1) + 1] = metatiles[obj->tilemap[start + i]][3];
         }
     }
 }
@@ -1054,55 +1037,48 @@ void redraw_metatile_row(struct FieldMap *obj, u16 slot, s16 col, s16 row)
 /* Redraws one metatile layer's column into the BG buffer: the 13 metatile rows from row down (wrapping
    every 16 rows) at column col, in the left or right 16-tile half of the 32-tile map by bit 4 of the
    column. Sets obj->bgDirty. Does nothing when the layer has no layout for the current selector. */
-void redraw_metatile_column(struct FieldMap *obj, u16 slot, u16 col, u16 row)
+void redraw_metatile_column(struct FieldMap *obj, u16 layer, s16 col, s16 row)
 {
-    u16(*metatiles)[4];
-    u16 leftBase;
-    u16 rightBase;
+    u16(*metatiles)[4] = obj->metatiles;
+    u16 blockCol;
+    u16 blockRow;
+    u16 left;
+    u16 right;
     u16 stride;
-    u16 tileIdx;
+    u16 start;
     u16 i;
-    register s32 signedCol asm("r12");
-    s32 signedRow;
-    int colInBlock;
-    u32 rowOfs;
-    u32 half;
-    u32 dst;
-    metatiles = obj->metatiles;
+    s16 y;
+
     obj->bgDirty = 1;
-    signedCol = (s16)col;
-    colInBlock = signedCol & 0xF;
-    signedRow = (s16)row;
-    leftBase = (slot << 11) + (colInBlock << 1);
-    rightBase = ((slot << 11) + (colInBlock << 1)) + 0x400;
-    if (gColumnTable[obj->selector].layers[2 - slot] == 0xFFFF)
-    {
+    blockCol = col & 0xF;
+    blockRow = row & 0xF;
+    left = layer * 0x800 + blockCol * 2;
+    right = layer * 0x800 + blockCol * 2 + 0x400;
+    if (gColumnTable[obj->selector].layers[2 - layer] == NO_LAYOUT)
         return;
-    }
-    stride = obj->stride[slot];
-    if (signedRow < 0)
-    {
+    stride = obj->stride[layer];
+    if (row < 0)
         row = 0;
-    }
-    tileIdx = ((slot << 11) + (stride * ((s16)row))) + signedCol;
+    start = layer * 0x800 + row * stride + col;
     for (i = 0; i < 13; i++)
     {
-        rowOfs = ((i + row) & 0xF) << 6;
-        half = signedCol & 0x10;
-        if (half)
+        y = (i + row) & 0xF;
+        y <<= 6;
+        if (col & 0x10)
         {
-            half = rightBase;
+            obj->bgBuf[right + y] = metatiles[obj->tilemap[start]][0];
+            obj->bgBuf[right + y + 1] = metatiles[obj->tilemap[start]][1];
+            obj->bgBuf[right + y + 0x20] = metatiles[obj->tilemap[start]][2];
+            obj->bgBuf[right + y + 0x21] = metatiles[obj->tilemap[start]][3];
         }
         else
         {
-            half = leftBase;
+            obj->bgBuf[left + y] = metatiles[obj->tilemap[start]][0];
+            obj->bgBuf[left + y + 1] = metatiles[obj->tilemap[start]][1];
+            obj->bgBuf[left + y + 0x20] = metatiles[obj->tilemap[start]][2];
+            obj->bgBuf[left + y + 0x21] = metatiles[obj->tilemap[start]][3];
         }
-        dst = half + (u16)rowOfs;
-        obj->bgBuf[dst] = metatiles[obj->tilemap[tileIdx]][0];
-        obj->bgBuf[dst + 1] = metatiles[obj->tilemap[tileIdx]][1];
-        obj->bgBuf[dst + 0x20] = metatiles[obj->tilemap[tileIdx]][2];
-        obj->bgBuf[dst + 0x21] = metatiles[obj->tilemap[tileIdx]][3];
-        tileIdx += stride;
+        start += stride;
     }
 }
 
@@ -1114,7 +1090,7 @@ void redraw_map_row(struct FieldMap *obj, u16 slot, u16 col, u16 row, u16 dstCol
     u16 y;
 
     obj->bgDirty = 1;
-    if (gColumnTable[obj->selector].layers[2 - slot] == 0xFFFF)
+    if (gColumnTable[obj->selector].layers[2 - slot] == NO_LAYOUT)
         return;
     stride = obj->stride[slot];
     if ((s16)row < 0)
@@ -1158,7 +1134,7 @@ void redraw_map_column(struct FieldMap *map, u16 layer, s16 col, s16 row, s16 ds
     s16 mapCol;
 
     map->bgDirty = 1;
-    if (gColumnTable[map->selector].layers[2 - layer] == 0xFFFF)
+    if (gColumnTable[map->selector].layers[2 - layer] == NO_LAYOUT)
         return;
     layerStride = map->stride[layer];
     if (row < 0)
@@ -1255,7 +1231,7 @@ void obj_set_scroll_target(struct FieldMap *obj, u16 x, u16 y)
     obj->startY = y;
     for (layer = 2; layer >= 0; layer--)
     {
-        if (layer != 2 && !(obj->layerFlags[layer] & 0x80))
+        if (layer != 2 && !(obj->layerFlags[layer] & MAP_LAYER_DRIFTS))
         {
             obj->scrollX[layer] = obj->baseX[layer] + ((obj->screenX[2] * obj->scaleX[layer]) >> 2);
             obj->scrollY[layer] = obj->baseY[layer] + ((obj->screenY[2] * obj->scaleY[layer]) >> 2);
@@ -1362,10 +1338,7 @@ void obj_load_step(struct MapPicture *obj)
         gTileUnpackJob.state = zero;
         if (gLoadList[tileset * 4] != NO_TILE_PART)
         {
-            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4]];
-            gTileUnpackJob.dst = obj->tileBuf;
-            gTileUnpackJob.unkC = zero;
-            table_register(&gTileUnpackJob);
+            UNPACK_TILES(gfx + offsets[gLoadList[tileset * 4]], obj->tileBuf);
         }
         obj->phase++;
         break;
@@ -1375,10 +1348,7 @@ void obj_load_step(struct MapPicture *obj)
             break;
         if (gLoadList[tileset * 4 + 1] != NO_TILE_PART)
         {
-            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4 + 1]];
-            gTileUnpackJob.dst = obj->tileBuf + 0x2000;
-            gTileUnpackJob.unkC = state;
-            table_register(&gTileUnpackJob);
+            UNPACK_TILES(gfx + offsets[gLoadList[tileset * 4 + 1]], obj->tileBuf + 0x2000);
         }
         obj->phase++;
         break;
@@ -1388,10 +1358,7 @@ void obj_load_step(struct MapPicture *obj)
             break;
         if (gLoadList[tileset * 4 + 2] != NO_TILE_PART)
         {
-            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4 + 2]];
-            gTileUnpackJob.dst = obj->tileBuf + 0x4000;
-            gTileUnpackJob.unkC = state;
-            table_register(&gTileUnpackJob);
+            UNPACK_TILES(gfx + offsets[gLoadList[tileset * 4 + 2]], obj->tileBuf + 0x4000);
         }
         obj->phase++;
         break;
@@ -1424,7 +1391,7 @@ void redraw_track_tiles(struct MapPicture *obj)
 
     for (layer = 0; layer < 3; layer++)
     {
-        if (gColumnTable[map->selector].layers[2 - layer] == 0xFFFF)
+        if (gColumnTable[map->selector].layers[2 - layer] == NO_LAYOUT)
             continue;
         stride = map->stride[layer];
         firstCol = (map->scrollX[layer] >> 4) - 1;
@@ -1449,7 +1416,7 @@ void redraw_track_tiles(struct MapPicture *obj)
         {
             for (col = 0; col < cols; col++)
             {
-                draw_metatile_pal(map, layer, (s16)(col + firstCol), (s16)(row + firstRow),
+                draw_metatile_pal(map, layer, col + firstCol, row + firstRow,
                                   map->tilemap[(row + firstRow) * stride + (layer << 11) + col + firstCol]);
             }
         }
@@ -1459,34 +1426,24 @@ void redraw_track_tiles(struct MapPicture *obj)
 /* Draws one metatile (four tiles, 2x2) into the layer's top and bottom tile rows at window cell
    (col, screenRow), with the object's palette in bits 12-15 of each tile. Its tilemap and metatile
    table are at obj + 0x68 and obj + 0x74; the palette number is the u16 at obj + 0x7C. */
-void draw_metatile_pal(struct MapPicture *obj, u16 layer, s32 col, s32 screenRow, u16 metatileIndex)
+void draw_metatile_pal(struct MapPicture *obj, u16 layer, s16 col, s16 row, u16 tile)
 {
-    u16 topEntry;
-    u16 bottomEntry;
-    u16 pal;
-    u32 tilemap;
-    u32 metatiles;
-    u16 *top;
-    u16 *bottom;
-    u16 *metatile;
+    u16(*metatiles)[4] = obj->metatiles;
+    s16 x;
+    s16 y;
+    u16 top;
+    u16 bottom;
+    u16 palette;
 
-    metatiles = (u32)obj->metatiles;
-    {
-        int mask = 0xF;
-        int base = layer << 10;
-        int r = screenRow & mask;
-        topEntry = base + (r << 6) + ((col & mask) << 1);
-        bottomEntry = base + (((r << 1) + 1) << 5) + ((col & mask) << 1);
-    }
-    pal = obj->palette << 12;
-    tilemap = (u32)obj->bgBuf;
-    top = (u16 *)(topEntry * 2 + tilemap);
-    metatile = (u16 *)(metatileIndex * 8 + metatiles);
-    top[0] = pal + metatile[0];
-    top[1] = pal + metatile[1];
-    bottom = (u16 *)(bottomEntry * 2 + tilemap);
-    bottom[0] = pal + metatile[2];
-    bottom[1] = pal + metatile[3];
+    x = col & 0xF;
+    y = row & 0xF;
+    top = layer * 0x400 + y * 0x40 + x * 2;
+    bottom = layer * 0x400 + (y * 2 + 1) * 0x20 + x * 2;
+    palette = obj->palette << 12;
+    obj->bgBuf[top] = palette + metatiles[tile][0];
+    obj->bgBuf[top + 1] = palette + metatiles[tile][1];
+    obj->bgBuf[bottom] = palette + metatiles[tile][2];
+    obj->bgBuf[bottom + 1] = palette + metatiles[tile][3];
 }
 
 /* Fills the track map for the three background layers from the layouts chosen by the
@@ -1529,12 +1486,12 @@ void copy_map_layers_12(struct MapPicture *obj, u32 unused)
     layer = (const u16 *)(setBase + setOffsets[layerPairs[mapId].layer1]);
     for (i = 0; i <= 0x7FF; i++)
     {
-        ((u16 *)obj->metatiles)[i] = layer[i];
+        obj->metatiles[0][i] = layer[i];
     }
     layer = (const u16 *)(setBase + setOffsets[gTblMapLayers[mapId].layer2]);
     for (i = 0; i <= 0x7FF; i++)
     {
-        ((u16 *)obj->metatiles)[0x800 + i] = layer[i];
+        obj->metatiles[0][0x800 + i] = layer[i];
     }
 }
 
@@ -1567,25 +1524,24 @@ void obj_copy_rom_block(struct MapPicture *obj)
  * track layouts, copies the map layers and redraws the track tiles, then frees the two buffers again. */
 void obj_rebuild_map_tiles(struct MapPicture *obj)
 {
-    struct MapPicture *map = obj;
     u32 zero;
 
-    map->tilemap = heap_alloc(0x3000, 1, gHeapTagObjBuf6c, 0);
-    map->metatiles = heap_alloc(0x2800, 1, gHeapTagObjBuf74, 0);
+    STORE_NEW(obj->tilemap, heap_alloc(0x3000, 1, gHeapTagObjBuf6c, 0));
+    STORE_NEW(obj->metatiles, heap_alloc(0x2800, 1, gHeapTagObjBuf74, 0));
     zero = 0;
-    cpu_fast_set(&zero, map->tilemap, CPU_SET_SRC_FIXED | 0x3000 / 4);
+    cpu_fast_set(&zero, obj->tilemap, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, map->metatiles, CPU_SET_SRC_FIXED | 0x2800 / 4);
+    cpu_fast_set(&zero, obj->metatiles, CPU_SET_SRC_FIXED | 0x2800 / 4);
     obj_setup_track_layouts(obj);
     copy_map_layers_12(obj, 0);
     redraw_track_tiles(obj);
-    if (map->metatiles != NULL)
+    if (obj->metatiles != NULL)
     {
-        heap_free_a(map->metatiles);
+        heap_free_a(obj->metatiles);
     }
-    if (map->tilemap != NULL)
+    if (obj->tilemap != NULL)
     {
-        heap_free_a(map->tilemap);
+        heap_free_a(obj->tilemap);
     }
 }
 
@@ -1594,23 +1550,18 @@ void obj_rebuild_map_tiles(struct MapPicture *obj)
    removes the task from the task list. kind is the list kind task_remove takes. */
 void obj_free_buffers_and_remove(struct MapPicture *obj, u32 kind)
 {
-    void *buf;
-
     obj->task.vtable = gMapObjLoadClass;
-    buf = obj->paletteBuf;
-    if (buf != NULL)
+    if (obj->paletteBuf != NULL)
     {
-        heap_free_a(buf);
+        heap_free_a(obj->paletteBuf);
     }
-    buf = obj->tileBuf;
-    if (buf != NULL)
+    if (obj->tileBuf != NULL)
     {
-        heap_free_a(buf);
+        heap_free_a(obj->tileBuf);
     }
-    buf = obj->bgBuf;
-    if (buf != NULL)
+    if (obj->bgBuf != NULL)
     {
-        heap_free_a(buf);
+        heap_free_a(obj->bgBuf);
     }
     task_remove((struct Task *)obj, kind);
 }
@@ -1665,9 +1616,9 @@ void write_scroll_shadows(struct FieldMap *obj)
     REG_BUF_BG1HOFS = 0x1FF & obj->screenX[0];
     REG_BUF_BG2HOFS = 0x1FF & obj->screenX[1];
     REG_BUF_BG3HOFS = 0x1FF & obj->screenX[2];
-    REG_BUF_BG1VOFS = *(u8 *)&obj->screenY[0];
-    REG_BUF_BG2VOFS = *(u8 *)&obj->screenY[1];
-    REG_BUF_BG3VOFS = *(u8 *)&obj->screenY[2];
+    REG_BUF_BG1VOFS = obj->screenY[0] & 0xFF;
+    REG_BUF_BG2VOFS = obj->screenY[1] & 0xFF;
+    REG_BUF_BG3VOFS = obj->screenY[2] & 0xFF;
 }
 
 static inline struct SysWords *sys_words(void)
@@ -1717,12 +1668,12 @@ void obj_blit_tile_rows(struct FieldMap *obj)
     s32 row;
     s32 col;
 
-    src = grids + ((const u32 *)grids)[gColumnTable[obj->selector].grid];
+    src = ARCHIVE_ENTRY(grids, gColumnTable[obj->selector].grid);
     for (row = 0; row < obj->gridRows; row++)
     {
         for (col = 0; col < obj->gridCols; col++)
         {
-            *(obj->grid + (row * obj->gridCols + col)) = src[row * obj->gridCols + col];
+            obj->grid[row * obj->gridCols + col] = src[row * obj->gridCols + col];
         }
     }
 }
@@ -1760,23 +1711,20 @@ struct MapTile *obj_list_entry(struct FieldMap *obj, u8 idx)
 struct MapTile *tile_ptr_at(struct FieldMap *map, s16 x, s16 y)
 {
     u16 cellIndex;
-    u8 tileId;
 
     if (x < 0 || x >= map->mapCols[2] || y < 0 || y >= map->mapRows[2])
     {
         return gTilePtrNone;
     }
     cellIndex = x + y * map->gridCols;
-    tileId = *(map->grid + cellIndex);
-    return obj_list_entry(map, tileId);
+    return obj_list_entry(map, map->grid[cellIndex]);
 }
 
 /* Returns the tile byte of map cell (x, y): the cell grid at map+0x9C, rows as wide as map+0x26. */
 u8 get_obj_grid_byte(struct FieldMap *map, s16 x, s16 y)
 {
     u16 cellIndex = x + y * map->gridCols;
-    u8 *cells = map->grid;
-    return cells[cellIndex];
+    return map->grid[cellIndex];
 }
 
 /* Reads one track's entry from the two u16 tables at obj+0x4E and obj+0x54 into *outA and *outB. */
@@ -1790,13 +1738,10 @@ void obj_read_track_entry(struct FieldMap *obj, u16 track, u16 *outA, u16 *outB)
  * into that block, frees its VRAM staging buffer at +0xA4 if it has one, then zero-fills the block. */
 void obj_clear_vram(struct FieldMap *obj)
 {
-    void *staging;
-
     dma_cancel_request(VRAM);
-    staging = obj->tileBuf;
-    if (staging != NULL)
+    if (obj->tileBuf != NULL)
     {
-        heap_free_a(staging);
+        heap_free_a(obj->tileBuf);
     }
     CpuFastFill(0, (void *)VRAM, 0x8000);
 }
@@ -1806,22 +1751,20 @@ void stub_nop_destroy_08cddc68(void)
 {
 }
 
-/* Task destructor for the object whose class is gClassDc68: sets its class, frees the block embedded at
- * obj+0x20 (flag 2), then removes the object from task list `kind`. */
-void map_obj_task_destroy(u8 *obj, u32 kind)
+/* Destructor of struct RingWipeTask. */
+void map_obj_task_destroy(struct RingWipeTask *obj, u32 kind)
 {
-    *(const u8 **)(obj + 0x18) = gClassDc68;
-    free_block_if_bit0(obj + 0x20, 2);
-    task_remove((struct Task *)obj, kind);
+    obj->task.vtable = gClassDc68;
+    free_block_if_bit0(&obj->wipe, 2);
+    task_remove(&obj->task, kind);
 }
 
-/* Sets up a task object of class gClassDc68: inserts it into task list `kind` with `data`, sets its
- * class, and clears the flag byte (+0xA) of the block embedded at obj+0x20. Returns obj. */
-u8 *init_vt_08cddc68(u8 *obj, u8 kind, const u8 *tag)
+/* Constructor of struct RingWipeTask. */
+struct RingWipeTask *init_vt_08cddc68(struct RingWipeTask *obj, u8 kind, const u8 *tag)
 {
-    task_insert((struct Task *)obj, kind, tag);
-    *(const u8 **)(obj + 0x18) = gClassDc68;
-    clear_byte_0a(obj + 0x20);
+    task_insert(&obj->task, kind, tag);
+    obj->task.vtable = gClassDc68;
+    clear_byte_0a(&obj->wipe);
     return obj;
 }
 
@@ -1924,7 +1867,6 @@ void map_obj_update(struct BattleMap *obj)
     const u8 *animGfx;
     const u32 *offsets;
     u8 animIndex;
-    u32 status;
     u32 part;
 
     animGfx = gSelAnimGfxParts;
@@ -1936,25 +1878,18 @@ void map_obj_update(struct BattleMap *obj)
         gTileUnpackJob.state = 0;
         part = gTblAnim[animIndex].part0;
         part = offsets[part];
-        gTileUnpackJob.src = animGfx + part;
-        gTileUnpackJob.dst = obj->tileBuf;
-        gTileUnpackJob.unkC = 0;
-        table_register(&gTileUnpackJob);
+        UNPACK_TILES(animGfx + part, obj->tileBuf);
         obj->phase++;
         break;
     case -3:
-        status = gTileUnpackJob.state;
-        if (status != 0)
+        if (gTileUnpackJob.state != 0)
             break;
         CpuFastCopy(obj->tileBuf, (void *)0x06000000, 0x2000);
         obj->phase++;
-        gTileUnpackJob.state = status;
+        gTileUnpackJob.state = 0;
         part = gTblAnim[animIndex].part1;
         part = offsets[part];
-        gTileUnpackJob.src = animGfx + part;
-        gTileUnpackJob.dst = obj->tileBuf;
-        gTileUnpackJob.unkC = status;
-        table_register(&gTileUnpackJob);
+        UNPACK_TILES(animGfx + part, obj->tileBuf);
         break;
     case -2:
         if (gTileUnpackJob.state != 0)
@@ -1969,7 +1904,7 @@ void map_obj_update(struct BattleMap *obj)
         obj->phase++;
         break;
     default:
-        if (*(u32 *)&obj->moveX != 0)
+        if (obj->moveX != 0 || obj->moveY != 0)
         {
             obj->groundX += obj->moveX;
             obj->groundY += obj->moveY;
@@ -2027,12 +1962,25 @@ void map_obj_draw(struct BattleMap *obj)
     /* each palette set starts with a table of offsets from its start */
     CpuFastCopy(palettes + offsets[gPalIndexTable[gSelTable[obj->selector].chunkIndex0]], gBgPaletteShadow,
                 0x100);
-    sys_words()->unk2 = 0x7FFF;
+    gSys.bgPalDirty = 0x7FFF;
 }
 
 extern const u32 gObjectTilesets[];
 extern const u32 gMetatileSets[];
-extern const u32 gSpriteTable[];
+
+/* One sprite of a map's sprite list (gSpriteTable): up to 4, the last one has SPRITE_ENTRY_LAST. */
+struct MapSpriteEntry
+{
+    u8 flags; /* SPRITE_ENTRY_* */
+    u8 arg;   /* passed to sprite_alloc as 0x5000 | arg */
+    u16 unk2;
+};
+
+#define SPRITE_ENTRY_SKIP 0x40 /* the sprite isn't made with the map (create_state_sprite does it) */
+#define SPRITE_ENTRY_LAST 0x80 /* last entry of the list */
+
+extern const struct MapSpriteEntry *const gSpriteTable[];
+
 /* The scroll position (x, y) of the layer that waves on each of the 160 scanlines */
 extern u16 *gBg3LineBufA;
 extern u16 *gBg3LineBufB; /* the copy the HBlank DMA reads */
@@ -2044,23 +1992,6 @@ extern const struct BgSlotEntry gBgSlotTable[];
 extern const struct MapAnimEntry *const gAnimListTable[];
 extern const u16 gMetatileIndexTable[][2];
 extern const u16 gChunkSetTable[][2];
-
-/* A change to the map (gLayer3Table[gAreaLayerCfg.changeSet] lists the map's): tile rectangles put on BG
-   layers 0-2 and on layer 3, kept once made by the event flag in the low 15 bits of flags. */
-struct Layer3Entry
-{
-    void *rect0;    /* for map_put_rect, layer 0 (NULL: none) */
-    void *rect1;
-    void *rect2;
-    void *rect3;    /* for put_layer3_rect */
-    u16 flags;      /* bits 0-14: event flag LAYER3_FLAG_BASE + n, or LAYER3_NO_FLAG */
-    u8 filler12[0x13 - 0x12];
-    u8 last;        /* bit 7: the last entry of the list */
-    u8 filler14[20 - 0x14];
-};
-
-#define LAYER3_NO_FLAG 0x7FFF
-#define LAYER3_FLAG_BASE 0x720  /* event flags of the map changes (test_flag / set_flag) */
 
 /* One frame of a tile animation in ROM (map_anim_slots_load). */
 struct MapTileAnimFrameDef
@@ -2081,8 +2012,6 @@ struct MapTileAnimDef
 
 /* The maps' tile animation lists, picked by gSelTable[selector].filler4 (NULL: none). */
 extern const struct MapTileAnimDef *const gMapTileAnimTable[];
-
-#define BLEND_KEY_LAST_BIT 4
 
 /* gMapEntryTable[gAreaLayerCfg.blendAnim]: the map's alpha-blend animation (map_refresh_entry). */
 struct MapBlendEntry
@@ -2117,128 +2046,81 @@ void map_load_chunks(struct BattleMap *loader)
         {
             u8 *grid = chunkGrids + gChunkGrids[chunk];
 
-            row = 0;
-            do
+            for (row = 0; row < 16; row++)
             {
-                col = 0;
-                do
+                for (col = 0; col < 32; col++)
                 {
                     loader->tilemap[(row << 5) + ((layer << 9) + col)] = grid[(row << 5) + col];
-                    col++;
-                } while (col <= 0x1F);
-                row++;
-            } while (row <= 0xF);
+                }
+            }
         }
         else
         {
-            row = 0;
-            do
+            for (row = 0; row < 16; row++)
             {
-                col = 0;
-                do
+                for (col = 0; col < 32; col++)
                 {
                     loader->tilemap[(row << 5) + ((layer << 9) + col)] = 0;
-                    col++;
-                } while (col <= 0x1F);
-                row++;
-            } while (row <= 0xF);
+                }
+            }
         }
     }
 }
 
 void map_blit_chunks(struct BattleMap *obj)
 {
-    u32 set;
-    u32 next;
-    u32 nextRow;
+    u8 set;
     u16 layer;
     u16 row;
     u16 col;
 
     set = gSelTable[obj->selector].chunkSet;
-    layer = 0;
-    do
+    for (layer = 0; layer < 2; layer++)
     {
-        u16 chunk = gChunkSetTable[set][layer];
-
-        next = layer + 1;
-        if (chunk != 0xFFFF)
+        if (gChunkSetTable[set][layer] != NO_LAYOUT)
         {
-            row = 0;
-            do
+            for (row = 0; row < 16; row++)
             {
-                col = 0;
-                do
+                for (col = 0; col < 32; col++)
                 {
                     map_blit_tile(obj, layer, col, row, obj->tilemap[(row << 5) + (layer << 9) + col]);
-                    nextRow = row + 1;
-                    col++;
-                } while (col <= 0x1F);
-                row = nextRow;
-            } while ((u16)nextRow <= 0xF);
+                }
+            }
         }
-        layer = next & 0xFFFF;
-    } while (layer <= 1);
+    }
 }
 
 /* Writes metatile `tile` (low 10 bits; four 8x8 tile entries) at metatile column `col`, row `row` of BG
    layer `layer`'s 64x32 tilemap buffer: the top two entries on one tile row, the bottom two on the next.
    Columns 16-31 land in the right-hand 32x32 screen (+0x400 entries). */
-void map_blit_tile(struct BattleMap *obj, u16 layer, s16 col, s16 row, u32 tile)
+void map_blit_tile(struct BattleMap *map, u16 layer, s16 col, s16 row, u16 tile)
 {
-    register u32 metaRow asm("r5") = (u16)row;
-    u16 topEntry;
-    u16 bottomEntry;
-    u32 tilemap;
-    u32 metatiles;
-    u16 *top;
-    u16 *bottom;
-    u16 *metatile;
-    u32 index;
+    u16(*metatiles)[4];
+    u16 top;
+    u16 bottom;
 
-    index = (tile << 22) >> 22;
-    metatiles = (u32)obj->metatiles;
-    if ((col & 0x10) == 0)
-    {
-        int mask = 0xF;
-        int layerBase = layer << 11;
-        int screenRow = metaRow & mask;
-        topEntry = layerBase + (screenRow << 6) + ((col & mask) << 1);
-        bottomEntry = layerBase + (((screenRow << 1) + 1) << 5) + ((col & mask) << 1);
-    }
-    else
-    {
-        int mask = 0xF;
-        int layerBase = layer << 11;
-        int screenRow = metaRow & mask;
-        topEntry = layerBase + (screenRow << 6) + ((col & mask) << 1) + 0x400;
-        bottomEntry = layerBase + (((screenRow << 1) + 1) << 5) + ((col & mask) << 1) + 0x400;
-    }
-    tilemap = (u32)obj->bgBuf;
-    top = (u16 *)(topEntry * 2 + tilemap);
-    metatile = (u16 *)(index * 8 + metatiles);
-    top[0] = metatile[0];
-    top[1] = metatile[1];
-    bottom = (u16 *)(bottomEntry * 2 + tilemap);
-    bottom[0] = metatile[2];
-    bottom[1] = metatile[3];
+    tile &= 0x3FF;
+    metatiles = map->metatiles;
+
+    FIND_METATILE(top, bottom, layer, col, row);
+    map->bgBuf[top] = metatiles[tile][0];
+    map->bgBuf[top + 1] = metatiles[tile][1];
+    map->bgBuf[bottom] = metatiles[tile][2];
+    map->bgBuf[bottom + 1] = metatiles[tile][3];
 }
 
 /* Copies the metatile set picked by the object's selector (gSelTable's metatileIndex, then
    gMetatileIndexTable's set id) into obj->metatiles: 0x400 halfwords. */
 void map_load_metatiles(struct BattleMap *obj)
 {
-    u8 *setsBase = (u8 *)gMetatileSets;
+    const u8 *sets = (const u8 *)gMetatileSets;
     u8 metatileIndex = gSelTable[obj->selector].metatileIndex;
-    u16 setId = gMetatileIndexTable[metatileIndex][0];
-    u16 *srcTiles = (u16 *)(setsBase + gMetatileSets[setId]);
-    u16 *dstTiles;
+    u16 set = gMetatileIndexTable[metatileIndex][0];
+    const u16 *src = (const u16 *)(sets + gMetatileSets[set]);
     u16 i;
 
-    i = 0;
-    dstTiles = (u16 *)obj->metatiles;
-    for (; i <= 0x3FF; i++)
-        dstTiles[i] = srcTiles[i];
+    for (i = 0; i < 0x400; i++)
+        obj->metatiles[0][i] = src[i];
 }
 
 /* Sets the one-off push (impulse) added to the object's X and Y motion. */
@@ -2516,51 +2398,31 @@ void map_anim_init(struct BattleMap *obj)
     }
 }
 
-/* One sprite of a map's sprite list (gSpriteTable): up to 4, the last one has SPRITE_ENTRY_LAST. */
-struct MapSpriteEntry
-{
-    u8 flags; /* SPRITE_ENTRY_* */
-    u8 arg;   /* passed to sprite_alloc as 0x5000 | arg */
-    u16 unk2;
-};
-
-#define SPRITE_ENTRY_SKIP 0x40 /* no sprite is allocated for this entry */
-#define SPRITE_ENTRY_LAST 0x80 /* last entry of the list */
-
 /* Frees obj's 4 map sprite slots (0xFF), then, when it has a sprite context, allocates a sprite for
  * each entry of the map's sprite list (gSpriteTable, picked by the selector's spriteIndex) that
  * isn't marked SPRITE_ENTRY_SKIP, up to the entry marked SPRITE_ENTRY_LAST. */
 void map_loader_map_obj_setup_sprites(struct BattleMap *obj)
 {
-    struct MapSpriteEntry *list;
-    u8 listIndex;
     u8 i;
-    u8 cur;
 
-    i = 0;
-    do
-    {
-        obj->spriteSlots[i] |= 0xFF;
-        i++;
-    } while (i <= 3);
+    for (i = 0; i < 4; i++)
+        obj->spriteSlots[i] = 0xFF;
 
     if (obj->spriteCtx != NULL)
     {
-        listIndex = gSelTable[obj->selector].spriteIndex;
-        list = (struct MapSpriteEntry *)gSpriteTable[listIndex];
+        u8 listIndex = gSelTable[obj->selector].spriteIndex;
+        const struct MapSpriteEntry *list = gSpriteTable[listIndex];
         if (list != NULL)
         {
             i = 0;
             do
             {
-                cur = i;
-                if ((list[cur].flags & SPRITE_ENTRY_SKIP) == 0)
+                if (!(list[i].flags & SPRITE_ENTRY_SKIP))
                 {
-                    obj->spriteSlots[cur] =
-                        sprite_alloc(obj->spriteCtx, 0xFF, list[cur].arg | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
+                    obj->spriteSlots[i] =
+                        sprite_alloc(obj->spriteCtx, 0xFF, list[i].arg | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
                 }
-                i = cur + 1;
-            } while ((list[cur].flags & SPRITE_ENTRY_LAST) == 0);
+            } while (!(list[i++].flags & SPRITE_ENTRY_LAST));
         }
     }
 }
@@ -2629,15 +2491,8 @@ void map_anim2_start_0805BCCC(struct FieldMap *obj, u16 animId)
     u8 slot = 0;
     u8 count;
 
-    if (obj->anim[0].state != 0)
-    {
-        do
-        {
-            slot = (slot + 1);
-            if (obj->anim[slot].state == 0)
-                break;
-        } while (slot <= 0xF);
-    }
+    while (obj->anim[slot].state != 0 && slot <= 0xF)
+        slot++;
 
     if (slot <= 0xF)
     {
@@ -2663,69 +2518,53 @@ void map_anim2_start_0805BCCC(struct FieldMap *obj, u16 animId)
  */
 void map_check_layer3(struct FieldMap *obj)
 {
-    struct Layer3Entry *list;
+    const struct MapChange *list;
     u8 variant;
     u8 i;
-    u8 cur;
-    u32 noFlag;
 
     variant = gAreaLayerCfg.changeSet;
     if (variant != 0)
     {
-        list = (struct Layer3Entry *)gLayer3Table[variant].list;
+        list = gLayer3Table[variant].list;
         i = 0;
-        noFlag = LAYER3_NO_FLAG;
         do
         {
-            u16 flags = list[i].flags;
-
-            if ((noFlag & flags) != noFlag)
+            if (list[i].flag != LAYER3_NO_FLAG)
             {
-                u32 event = flags << 17;
+                u16 flag = list[i].flag;
 
-                if (test_flag(gSaveData->roomFlags, NULL, ((event >> 1) + (LAYER3_FLAG_BASE << 16)) >> 16) ==
-                    1)
+                if (test_flag(gSaveData->roomFlags, NULL, LAYER3_FLAG_BASE + flag) == 1)
                     map_layer3_entry(obj, i);
             }
-            cur = i;
-            i = (cur + 1);
-        } while ((list[cur].last & 0x80) == 0);
+        } while (!list[i++].last);
     }
 }
 
 /* Makes change index of the current map's list (gLayer3Table): puts its tile rectangles on BG layers
    0-2 and layer 3, sets layer3Flag579 and layer3Flag599, and sets the change's event flag, so that
    map_check_layer3 makes it again whenever the map is loaded. */
-void map_layer3_entry(struct FieldMap *obj, u32 index)
+void map_layer3_entry(struct FieldMap *obj, u16 index)
 {
-    u8 variant;
-    u16 entryIndex;
-    struct Layer3Entry *entry;
-    struct Layer3Entry *list;
-    register u16 flags asm("r2");
-    u32 event;
+    u8 variant = gAreaLayerCfg.changeSet;
 
-    entryIndex = index;
-    variant = gAreaLayerCfg.changeSet;
     if (variant != 0)
     {
-        list = (struct Layer3Entry *)gLayer3Table[variant].list;
-        entry = (struct Layer3Entry *)(entryIndex * sizeof(struct Layer3Entry) + (u32)list);
-        if (entry->rect0 != NULL)
-            map_put_rect(obj, 0, entry->rect0);
-        if (entry->rect1 != NULL)
-            map_put_rect(obj, 1, entry->rect1);
-        if (entry->rect2 != NULL)
-            map_put_rect(obj, 2, entry->rect2);
-        if (entry->rect3 != NULL)
-            put_layer3_rect(obj, entry->rect3);
+        const struct MapChange *list = gLayer3Table[variant].list;
+
+        if (list[index].rects[0] != NULL)
+            map_put_rect(obj, 0, list[index].rects[0]);
+        if (list[index].rects[1] != NULL)
+            map_put_rect(obj, 1, list[index].rects[1]);
+        if (list[index].rects[2] != NULL)
+            map_put_rect(obj, 2, list[index].rects[2]);
+        if (list[index].gridRect != NULL)
+            put_layer3_rect(obj, list[index].gridRect);
         obj->bgDirty = 1;
-        flags = entry->flags;
-        if ((flags & LAYER3_NO_FLAG) != LAYER3_NO_FLAG)
+        if (list[index].flag != LAYER3_NO_FLAG)
         {
-            /* LAYER3_FLAG_BASE + (flags & 0x7FFF) */
-            event = flags << 17;
-            set_flag(gSaveData->roomFlags, NULL, ((event >> 1) + (LAYER3_FLAG_BASE << 16)) >> 16, 1);
+            u16 flag = list[index].flag;
+
+            set_flag(gSaveData->roomFlags, NULL, LAYER3_FLAG_BASE + flag, 1);
         }
         obj->changed = 1;
     }
@@ -2803,17 +2642,13 @@ void map_entry_step(struct FieldMap *obj)
 {
     if (obj->blendFlags & BLEND_ANIM_ACTIVE)
     {
-        u32 timer = obj->blendTimer - 1;
-
-        obj->blendTimer = timer;
-        if ((timer << 16) == 0)
+        if (--obj->blendTimer == 0)
         {
-            u32 mode = obj->blendFlags & BLEND_ANIM_MODE_MASK;
+            u8 mode = obj->blendFlags & BLEND_ANIM_MODE_MASK;
 
             if (mode == BLEND_ANIM_PINGPONG)
             {
-                /* an odd number of turns: walking backwards */
-                if ((mode &= obj->blendBounces) != 0)
+                if (obj->blendBounces & 1)
                 {
                     if (obj->blendFrame == 0)
                     {
@@ -2825,11 +2660,7 @@ void map_entry_step(struct FieldMap *obj)
                 }
                 else
                 {
-                    u8 frame = obj->blendFrame;
-                    u8 *keyBytes = (u8 *)obj->blendKeys;
-
-                    /* blendKeys[frame].last */
-                    if (keyBytes[(frame << 2) + 2] & BLEND_KEY_LAST_BIT)
+                    if (obj->blendKeys[obj->blendFrame].last)
                     {
                         obj->blendFrame--;
                         obj->blendBounces++;
@@ -2840,13 +2671,10 @@ void map_entry_step(struct FieldMap *obj)
             }
             else if (mode == BLEND_ANIM_LOOP)
             {
-                u8 frame = obj->blendFrame;
-                u8 *keyBytes = (u8 *)obj->blendKeys;
-
-                if (keyBytes[(frame << 2) + 2] & BLEND_KEY_LAST_BIT)
+                if (obj->blendKeys[obj->blendFrame].last)
                     obj->blendFrame = 0;
                 else
-                    obj->blendFrame = frame + 1;
+                    obj->blendFrame++;
             }
 
             obj->blendTimer = obj->blendKeys[obj->blendFrame].duration;
@@ -2874,35 +2702,26 @@ static inline s32 gradient_step(s32 from, s32 to, s32 step, s32 steps)
  * entry marked SPRITE_ENTRY_LAST. */
 void map_obj_setup_state_sprites(struct FieldMap *obj)
 {
-    struct MapSpriteEntry *list;
     u8 i;
-    u8 cur;
-    u8 listIndex;
 
-    i = 0;
-    do
-    {
-        obj->spriteSlots[i] |= 0xFF;
-        i++;
-    } while (i <= 3);
+    for (i = 0; i < 4; i++)
+        obj->spriteSlots[i] = 0xFF;
 
     if (obj->spriteCtx != NULL)
     {
-        listIndex = gAreaLayerCfg.spriteSet;
-        list = (struct MapSpriteEntry *)gSpriteTable[listIndex];
+        u8 listIndex = gAreaLayerCfg.spriteSet;
+        const struct MapSpriteEntry *list = gSpriteTable[listIndex];
         if (list != NULL)
         {
             i = 0;
             do
             {
-                cur = i;
-                if ((list[cur].flags & SPRITE_ENTRY_SKIP) == 0)
+                if (!(list[i].flags & SPRITE_ENTRY_SKIP))
                 {
-                    obj->spriteSlots[cur] =
-                        sprite_alloc(obj->spriteCtx, 0xFF, list[cur].arg | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
+                    obj->spriteSlots[i] =
+                        sprite_alloc(obj->spriteCtx, 0xFF, list[i].arg | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
                 }
-                i = cur + 1;
-            } while ((list[cur].flags & SPRITE_ENTRY_LAST) == 0);
+            } while (!(list[i++].flags & SPRITE_ENTRY_LAST));
         }
     }
 }
@@ -2910,8 +2729,8 @@ void map_obj_setup_state_sprites(struct FieldMap *obj)
 /* Sets up a BG3 gradient scroll object for a map. Builds the 160-line colour table for the BG3 band
    (gBg3GradientColors, copied to gBg3GradientLines for the HBlank effect): the map's three gradient colours
    (from gMapPalettesA/B, at the scanlines in gMapGradientLineTable) are blended line by line, and the rest of the
-   table repeats the last colour. Sets scroll[0x1C] to 1 when the map has a gradient (entry != 0xFF). */
-u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, const u8 *tag, u16 mapId)
+   table repeats the last colour. A map without a gradient has 0xFF there. */
+struct GradientTask *init_bg3_scroll_obj(struct GradientTask *obj, u8 kind, const u8 *tag, u16 mapId)
 {
     u16 tableIdx;
     const u8 *paletteSet;
@@ -2935,9 +2754,9 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, const u8 *tag, u16 mapId)
     s16 g;
     s16 b;
 
-    task_insert((struct Task *)scroll, kind, tag);
-    *(const u8 **)(scroll + 0x18) = gMapBg3ScrollClass;
-    scroll[0x1C] = 0;
+    task_insert(&obj->task, kind, tag);
+    obj->task.vtable = gMapBg3ScrollClass;
+    obj->active = 0;
     tableIdx = mapId * 3;
     gBg3GradientColors = heap_alloc(0x280, 1, gTagGrds, 0);
     gBg3GradientLines = heap_alloc(0x280, 0, gTagGrdt, 0);
@@ -2990,9 +2809,9 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, const u8 *tag, u16 mapId)
         }
         for (i = 0; i < 0xA0; i++)
             gBg3GradientLines[i] = gBg3GradientColors[i];
-        scroll[0x1C] = 1;
+        obj->active = 1;
     }
-    return scroll;
+    return obj;
 }
 
 void line_scroll_init(struct FieldMap *obj)
@@ -3063,18 +2882,6 @@ void map_obj_init_display(struct FieldMap *obj)
         set_0d80_slot(bg3_line_scroll_frame, 0);
     }
 }
-
-struct BgViewEntry
-{
-    u32 unk0;
-    const u8 *unk4;
-    const u8 *unk8;
-    u8 unkC;
-    u8 filler1[3];
-};
-extern const struct BgViewEntry gBgViewTable[];
-extern const u8 gHeapTagBgViewSmall[];
-extern const u8 gHeapTagBgViewLarge[];
 
 /* Lets the screen lines above the map's line 152 wave. */
 #define WAVE_RANGE_UPDATE(obj)                                \
@@ -3266,17 +3073,17 @@ void stub_nop_2_0805CF74(void)
 /* Destroys a BG3 gradient scroll object (see init_bg3_scroll_obj): clears its class pointer and
    gradient flag, turns off the HBlank DMA and its 0d80 callback slot, frees both gradient buffers
    (the colour table gBg3GradientColors and its HBlank copy gBg3GradientLines), then removes the object's task. */
-void map_view_map_obj_destroy(u8 *scroll, u32 taskKind)
+void map_view_map_obj_destroy(struct GradientTask *obj, u32 taskKind)
 {
-    *(void **)(scroll + 0x18) = (void *)gMapBg3ScrollClass;
+    obj->task.vtable = gMapBg3ScrollClass;
     *(vu16 *)0x040000BA = 0;
     set_0d80_slot(NULL, 0);
-    scroll[0x1C] = 0;
+    obj->active = 0;
     if (gBg3GradientLines != NULL)
         heap_free_a(gBg3GradientLines);
     if (gBg3GradientColors != NULL)
         heap_free_a(gBg3GradientColors);
-    task_remove((struct Task *)scroll, taskKind);
+    task_remove(&obj->task, taskKind);
 }
 
 /* Refreshes one of the map object's state-sprite menu entries (slot 0-3) with the given value, using the
@@ -3291,22 +3098,17 @@ void set_state_sprite_value(struct FieldMap *obj, u8 slot, u8 value)
    The sprite's tile is the entry's second byte with 0x5000 added. */
 void create_state_sprite(struct FieldMap *obj, u8 slot)
 {
-    void *spriteCtx = obj->spriteCtx;
-
-    if (spriteCtx != NULL)
+    if (obj->spriteCtx != NULL)
     {
         u8 listIndex = gAreaLayerCfg.spriteSet;
-        const u8 *list = (const u8 *)gSpriteTable[listIndex];
+        const struct MapSpriteEntry *list = gSpriteTable[listIndex];
 
         if (list != NULL)
         {
-            const u8 *item = (const u8 *)(slot * 4 + (u32)list);
-
-            if (item[0] & 0x40)
+            if (list[slot].flags & SPRITE_ENTRY_SKIP)
             {
-                u16 tile = item[1] | 0x5000;
-
-                obj->spriteSlots[slot] = sprite_alloc(spriteCtx, 0xFF, tile, 0xFF, 0xFFFF, 0xFFFF);
+                obj->spriteSlots[slot] =
+                    sprite_alloc(obj->spriteCtx, 0xFF, list[slot].arg | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
             }
         }
     }
@@ -3341,17 +3143,14 @@ void layer3_entries_by_group(struct FieldMap *obj, u16 group)
 
     if (variant != 0)
     {
-        const u8 *list = gLayer3Table[variant].list;
+        const struct MapChange *list = gLayer3Table[variant].list;
         u16 index = 0;
-        u16 cur;
 
         do
         {
-            cur = index;
-            if ((((u32) * (u16 *)(list + cur * 20 + 0x12)) << 17) >> 24 == group)
-                map_layer3_entry(obj, cur);
-            index = (index + 1);
-        } while ((list[cur * 20 + 0x13] & 0x80) == 0);
+            if (list[index].group == group)
+                map_layer3_entry(obj, index);
+        } while (!list[index++].last);
     }
 }
 
@@ -3364,17 +3163,14 @@ void layer3_entries_by_attr(struct FieldMap *obj, u16 attr)
 
     if (variant != 0)
     {
-        const u8 *entries = gLayer3Table[variant].list;
-        u16 i = 0;
-        u16 entryIndex;
+        const struct MapChange *list = gLayer3Table[variant].list;
+        u16 index = 0;
 
         do
         {
-            entryIndex = i;
-            if (((*(u32 *)(entries + entryIndex * 20 + 0x10)) << 9) >> 24 == attr)
-                map_layer3_entry(obj, entryIndex);
-            i = (i + 1);
-        } while ((entries[entryIndex * 20 + 0x13] & 0x80) == 0);
+            if (list[index].id == attr)
+                map_layer3_entry(obj, index);
+        } while (!list[index++].last);
     }
 }
 
@@ -3398,152 +3194,140 @@ void map_anim2_upload(struct FieldMap *unused, u16 vramTile, u8 tileCount, u16 f
     dma_copy_or_queue(src, (void *)(0x06004000 + vramTile * 0x20), tileCount * 0x20, 0x20, 0);
 }
 
-/* Sets up a background view for a mode: fills the small buffer from the mode's fill word, builds the
-   map buffer from the mode's 15x10 pattern (mirrored into the four corners of the 32x20 map), uploads
-   both and clears the scroll pair. Returns 1, or 0 when the view is already set up. */
-u32 init_bg_view(u8 *obj, u8 mode)
+/* gBgViewTable, per mode of a struct RingWipe */
+struct RingWipeEntry
 {
-    u32 fillValue;
-    const u8 *pattern;
+    u32 fill; /* what the tiles start with */
+    const u8 *rings; /* the ring of each tile in the upper left quarter of the screen, 15x10 */
+    const u8 *shapes; /* for each of a tile's 8 lines the pixels that are filled at each of the 16 steps */
+    u8 uncovers; /* BG0 shows the text again afterwards */
+    u8 filler1[3];
+};
+extern const struct RingWipeEntry gBgViewTable[];
+extern const u8 gHeapTagBgViewSmall[];
+extern const u8 gHeapTagBgViewLarge[];
+
+#define RING_WIPE_TILE (TILEMAP_PALETTE(15) | 0x1F0) /* the first of the tiles */
+
+/* Starts a wipe unless one is running. Returns 1 when it started. */
+u32 init_bg_view(struct RingWipe *wipe, u8 mode)
+{
+    u32 fill;
+    const u8 *rings;
     u16 x;
     u16 y;
-    u16 zero;
-    u32 ret;
 
-    if (obj[0xA] != 0)
+    if (wipe->active)
         return 0;
-    *(void **)(obj + 4) = heap_alloc(0x200, 1, gHeapTagBgViewSmall, 0);
-    fillValue = gBgViewTable[mode].unk0;
-    cpu_fast_set(&fillValue, *(void **)(obj + 4), CPU_SET_SRC_FIXED | 0x200 / 4);
-    dma_copy_or_queue(*(void **)(obj + 4), (void *)0x06003E00, 0x200, 0x20, 2);
-    *(void **)obj = heap_alloc(0x500, 1, gHeapTagBgViewLarge, 0);
-    fillValue = 0;
-    cpu_fast_set(&fillValue, *(void **)obj, CPU_SET_SRC_FIXED | 0x500 / 4);
-    pattern = gBgViewTable[mode].unk4;
-    for (y = 0; y <= 9; y++)
+    STORE_NEW(wipe->tiles, heap_alloc(0x200, 1, gHeapTagBgViewSmall, 0));
+    fill = gBgViewTable[mode].fill;
+    cpu_fast_set(&fill, wipe->tiles, CPU_SET_SRC_FIXED | 0x200 / 4);
+    dma_copy_or_queue(wipe->tiles, (void *)0x06003E00, 0x200, 0x20, 2);
+    STORE_NEW(wipe->map, heap_alloc(0x500, 1, gHeapTagBgViewLarge, 0));
+    fill = 0;
+    cpu_fast_set(&fill, wipe->map, CPU_SET_SRC_FIXED | 0x500 / 4);
+    rings = gBgViewTable[mode].rings;
+    for (y = 0; y < 10; y++)
     {
-        for (x = 0; x <= 14; x++)
+        for (x = 0; x < 15; x++)
         {
-            (*(u16 **)obj)[y * 32 + x] = 0xF1F0 + pattern[y * 15 + x];
-            (*(u16 **)obj)[y * 32 + 29 - x] = 0xF5F0 + pattern[y * 15 + x];
-            (*(u16 **)obj)[(19 - y) * 32 + x] = 0xF9F0 + pattern[y * 15 + x];
-            (*(u16 **)obj)[(19 - y) * 32 + 29 - x] = 0xFDF0 + pattern[y * 15 + x];
+            wipe->map[y * 32 + x] = RING_WIPE_TILE + rings[y * 15 + x];
+            wipe->map[y * 32 + 29 - x] = (RING_WIPE_TILE | TILEMAP_HFLIP) + rings[y * 15 + x];
+            wipe->map[(19 - y) * 32 + x] = (RING_WIPE_TILE | TILEMAP_VFLIP) + rings[y * 15 + x];
+            wipe->map[(19 - y) * 32 + 29 - x] =
+                (RING_WIPE_TILE | TILEMAP_HFLIP | TILEMAP_VFLIP) + rings[y * 15 + x];
         }
     }
-    dma_copy_or_queue(*(void **)obj, (void *)0x06003000, 0x500, 0x20, 2);
+    dma_copy_or_queue(wipe->map, (void *)0x06003000, 0x500, 0x20, 2);
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(6);
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 0;
-    zero = 0;
-    obj[0xB] = mode;
-    *(u16 *)(obj + 8) = zero;
-    ret = 1;
-    obj[0xA] = ret;
-    return ret;
+    wipe->mode = mode;
+    wipe->step = 0;
+    wipe->active = 1;
+    return 1;
 }
 
-// Ends the view transition: frees both buffers and restores the display mode if the view
-// changed it (map_obj_free_bufs is the same as a function).
-static inline void map_view_free_bufs(u8 *obj)
+/* Ends a wipe: frees its buffers and gives BG0 back to the text if the screen is uncovered now
+ * (map_obj_free_bufs is the same as a function). */
+static inline void end_ring_wipe(struct RingWipe *wipe)
 {
-    obj[0xA] = 0;
-    if (*(void **)(obj + 4) != NULL)
-        heap_free_a(*(void **)(obj + 4));
-    if (*(void **)obj != NULL)
-        heap_free_a(*(void **)obj);
-    if (gBgViewTable[obj[0xB]].unkC != 0)
+    wipe->active = 0;
+    if (wipe->tiles != NULL)
+        heap_free_a(wipe->tiles);
+    if (wipe->map != NULL)
+        heap_free_a(wipe->map);
+    if (gBgViewTable[wipe->mode].uncovers)
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
 }
 
-u32 map_view_transition_step(u8 *obj)
+/* One frame of a wipe: the next ring starts and the rings before it go one step on. Returns 0 when it is over. */
+u32 map_view_transition_step(struct RingWipe *wipe)
 {
-    const u8 *bits;
-    u8 *buf;
-    u32 k;
-    u32 t;
+    const u8 *shapes;
+    u16 ring;
+    u16 step;
+    u8 i;
+    u8 pixels;
 
-    if (obj[0xA] == 0)
+    if (!wipe->active)
         return 0;
-    bits = gBgViewTable[obj[0xB]].unk8;
-    k = 0;
-    buf = *(u8 **)(obj + 4);
-    do
+    shapes = gBgViewTable[wipe->mode].shapes;
+    for (ring = 0; ring < 16; ring++)
     {
-        u32 step = *(u16 *)(obj + 8);
-        u32 next = k + 1;
-        if (k <= step)
+        if (ring <= wipe->step)
         {
-            u32 n = (u16)(step - k);
-            u32 row;
-            s32 three;
-            u8 j;
-
-            if (n > 0xF)
-                n = 0xF;
-            j = 0;
-            three = 3;
-            row = k << 5;
-            do
+            step = wipe->step - ring;
+            if (step > 15)
+                step = 15;
+            for (i = 0; i < 32; i++)
             {
-                s32 v = (bits[((j >> 2) << 4) + n] >> ((three & ~j) << 1)) & three;
-                switch (v)
+                pixels = (shapes[(i >> 2) * 16 + step] >> ((~i & 3) * 2)) & 3;
+                switch (pixels)
                 {
                 case 0:
-                    (*(u8 **)(obj + 4))[row + j] = v;
+                    wipe->tiles[ring * 32 + i] = 0;
                     break;
                 case 1:
-                    (*(u8 **)(obj + 4))[row + j] = 0x90;
+                    wipe->tiles[ring * 32 + i] = 0x90;
                     break;
                 case 2:
-                    (*(u8 **)(obj + 4))[row + j] = 9;
+                    wipe->tiles[ring * 32 + i] = 0x09;
                     break;
                 case 3:
-                    (*(u8 **)(obj + 4))[row + j] = 0x99;
+                    wipe->tiles[ring * 32 + i] = 0x99;
                     break;
                 }
-                j = (j + 1);
-                buf = *(u8 **)(obj + 4);
-            } while (j <= 0x1F);
+            }
         }
-        k = (u16)next;
-    } while (k <= 0xF);
-    dma_copy_or_queue(buf, (void *)0x06003E00, 0x200, 0x20, t = 0);
-    t = *(u16 *)(obj + 8) + 1;
-    *(u16 *)(obj + 8) = t;
-    if ((u16)t > 0x20)
+    }
+    dma_copy_or_queue(wipe->tiles, (void *)0x06003E00, 0x200, 0x20, 0);
+    if (++wipe->step > 32)
     {
-        map_view_free_bufs(obj);
+        end_ring_wipe(wipe);
         return 0;
     }
     return 1;
 }
 
-/* Ends a map view transition: clears its active flag, frees its two buffers (at +0 and +4) and,
-   if the view's mode changed the display, restores the display mode to 0x1508. */
-void map_obj_free_bufs(u8 *view)
+/* Ends a wipe (see end_ring_wipe). */
+void map_obj_free_bufs(struct RingWipe *wipe)
 {
-    view[0xA] = 0;
-    if (*(void **)(view + 4) != NULL)
-        heap_free_a(*(void **)(view + 4));
-    if (*(void **)view != NULL)
-        heap_free_a(*(void **)view);
-    if (gBgViewTable[view[0xB]].unkC != 0)
-        REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
+    end_ring_wipe(wipe);
 }
 
-/* Destructor helper: frees the heap block when bit 0 of the destroy flags is set. */
-void free_block_if_bit0(void *block, u32 destroyFlags)
+/* Destructor of struct RingWipe; destroyFlags bit 0: frees the object. */
+void free_block_if_bit0(struct RingWipe *wipe, u32 destroyFlags)
 {
     if (destroyFlags & 1)
-        heap_free_b(block);
+        heap_free_b(wipe);
 }
 
-/* Clears the flag byte at offset 0xA of a block (the one embedded at obj+0x20 in init_vt_08cddc68) and
- * returns the block. */
-u8 *clear_byte_0a(u8 *block)
+/* Constructor of struct RingWipe. */
+struct RingWipe *clear_byte_0a(struct RingWipe *wipe)
 {
-    block[0xA] = 0;
-    return block;
+    wipe->active = 0;
+    return wipe;
 }
 
 extern const u8 gMapObjLoaderClass[];
@@ -3601,30 +3385,23 @@ void map_obj_loader_step(struct MenuMap *obj)
         gTileUnpackJob.state = zero;
         if (gLoadList[tileset * 4] != NO_TILE_PART)
         {
-            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4]];
-            gTileUnpackJob.dst = obj->tileBuf;
-            gTileUnpackJob.unkC = zero;
-            table_register(&gTileUnpackJob);
+            UNPACK_TILES(gfx + offsets[gLoadList[tileset * 4]], obj->tileBuf);
         }
         obj->phase++;
         break;
     case 1:
     {
         const u8 *parts;
-        u32 state = gTileUnpackJob.state;
 
-        if (state != 0)
+        if (gTileUnpackJob.state != 0)
             break;
         parts = gLoadList;
         if (parts[tileset * 4 + 0] != NO_TILE_PART)
             CpuFastCopy(obj->tileBuf, (void *)0x06004000, 0x2000);
-        gTileUnpackJob.state = state;
+        gTileUnpackJob.state = 0;
         if (gLoadList[tileset * 4 + 1] != NO_TILE_PART)
         {
-            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4 + 1]];
-            gTileUnpackJob.dst = obj->tileBuf;
-            gTileUnpackJob.unkC = state;
-            table_register(&gTileUnpackJob);
+            UNPACK_TILES(gfx + offsets[gLoadList[tileset * 4 + 1]], obj->tileBuf);
         }
         obj->phase++;
         break;
@@ -3632,20 +3409,16 @@ void map_obj_loader_step(struct MenuMap *obj)
     case 2:
     {
         const u8 *parts;
-        u32 state = gTileUnpackJob.state;
 
-        if (state != 0)
+        if (gTileUnpackJob.state != 0)
             break;
         parts = gLoadList;
         if (parts[tileset * 4 + 1] != NO_TILE_PART)
             CpuFastCopy(obj->tileBuf, (void *)0x06006000, 0x2000);
-        gTileUnpackJob.state = state;
+        gTileUnpackJob.state = 0;
         if (gLoadList[tileset * 4 + 2] != NO_TILE_PART)
         {
-            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4 + 2]];
-            gTileUnpackJob.dst = obj->tileBuf;
-            gTileUnpackJob.unkC = state;
-            table_register(&gTileUnpackJob);
+            UNPACK_TILES(gfx + offsets[gLoadList[tileset * 4 + 2]], obj->tileBuf);
             obj->phase++;
         }
         else
@@ -3716,9 +3489,7 @@ void upload_map_palettes(struct MenuMap *obj)
 
         if (used != 0)
         {
-            const u8 *src = palettes + (pal * 32);
-            register u8 *shadow asm("r2") = gBgPaletteShadow;
-            CpuFastCopy(src, (u8 *)((pal * 32) + (u32)shadow), 32);
+            CpuFastCopy(palettes + pal * 32, (void *)(BG_PLTT_BUF + pal * 32), 32);
         }
     }
 
@@ -3756,14 +3527,14 @@ void draw_layer_metatiles(struct MenuMap *obj)
     s16 x;
     for (layer = 0; layer <= 2; layer++)
     {
-        if (gColumnTable[obj->selector].layers[2 - layer] != 0xFFFF)
+        if (gColumnTable[obj->selector].layers[2 - layer] != NO_LAYOUT)
         {
             for (y = 0; y <= 15; y++)
             {
                 for (x = 0; x <= 31; x++)
                 {
                     u32 i = ((y * 0x30) + (layer << 11)) + x;
-                    ((void (*)())blit_metatile)(obj, layer, x, y, obj->tilemap[i]);
+                    blit_metatile(obj, layer, x, y, obj->tilemap[i]);
                 }
             }
         }
@@ -3781,34 +3552,17 @@ void draw_layer_metatiles(struct MenuMap *obj)
  * two 32 x 32 screen blocks side by side, so bit 4 of col picks the right one (+0x400) and the low
  * 4 bits of col and row the place in it.
  */
-void blit_metatile(struct MenuMap *obj, u16 layer, s16 col, u16 row, u32 tileArg)
+void blit_metatile(struct MenuMap *map, u16 layer, s16 col, s16 row, u16 tile)
 {
-    register u32 y asm("r5") = row;
-    u16 tile = tileArg;
-    u16(*metatiles)[4] = obj->metatiles;
+    u16(*metatiles)[4] = map->metatiles;
     u16 top;
     u16 bottom;
 
-    if ((col & 0x10) == 0)
-    {
-        int mask = 0xF;
-        int base = layer << 11;
-        int ym = y & mask;
-        top = base + (ym << 6) + ((col & mask) << 1);
-        bottom = base + (((ym << 1) + 1) << 5) + ((col & mask) << 1);
-    }
-    else
-    {
-        int mask = 0xF;
-        int base = layer << 11;
-        int ym = y & mask;
-        top = base + (ym << 6) + ((col & mask) << 1) + 0x400;
-        bottom = base + (((ym << 1) + 1) << 5) + ((col & mask) << 1) + 0x400;
-    }
-    obj->bgBuf[top] = metatiles[tile][0];
-    obj->bgBuf[top + 1] = metatiles[tile][1];
-    obj->bgBuf[bottom] = metatiles[tile][2];
-    obj->bgBuf[bottom + 1] = metatiles[tile][3];
+    FIND_METATILE(top, bottom, layer, col, row);
+    map->bgBuf[top] = metatiles[tile][0];
+    map->bgBuf[top + 1] = metatiles[tile][1];
+    map->bgBuf[bottom] = metatiles[tile][2];
+    map->bgBuf[bottom + 1] = metatiles[tile][3];
 }
 
 void map_anim_slots_update(struct MenuMap *obj)
@@ -3830,18 +3584,7 @@ void anim_slots_clear(struct MenuMap *obj)
 
     for (i = 0; i < 0x20; i++)
     {
-        obj->anim[i].state = 0;
-        obj->anim[i].vramTile = 0;
-        obj->anim[i].tileCount = 0;
-        obj->anim[i].timer = 0;
-        obj->anim[i].frameCount = 0;
-        obj->anim[i].frame = 0;
-        obj->anim[i].turns = 0;
-        for (j = 0; j < 0x10; j++)
-        {
-            obj->anim[i].tilesets[j] = 0;
-            obj->anim[i].durations[j] = 0;
-        }
+        CLEAR_MAP_ANIM(obj->anim[i], j);
     }
 }
 
@@ -3890,15 +3633,8 @@ void map_anim2_start_0805E018(struct MenuMap *obj, u16 entryId)
     u8 slot = 0;
     u8 count;
 
-    if (obj->anim[0].state != 0)
-    {
-        do
-        {
-            slot = (slot + 1);
-            if (obj->anim[slot].state == 0)
-                break;
-        } while (slot <= 0xF);
-    }
+    while (obj->anim[slot].state != 0 && slot <= 0xF)
+        slot++;
 
     if (slot <= 0xF)
     {
@@ -3951,12 +3687,12 @@ void load_layer12_tiles(struct MenuMap *obj, u32 unused)
     tiles = (const u16 *)(set_base + set_offsets[layer_pairs[map_id].layer1]);
     for (i = 0; i <= 0x7FF; i++)
     {
-        ((u16 *)obj->metatiles)[i] = tiles[i];
+        obj->metatiles[0][i] = tiles[i];
     }
     tiles = (const u16 *)(set_base + set_offsets[gTblMapLayers[map_id].layer2]);
     for (i = 0; i <= 0x7FF; i++)
     {
-        ((u16 *)obj->metatiles)[0x800 + i] = tiles[i];
+        obj->metatiles[0][0x800 + i] = tiles[i];
     }
 }
 

@@ -2,6 +2,7 @@
  * and the camera and scroll code. */
 
 #include "global.h"
+#include "struct/ring_wipe.h"
 #include "struct/screen_timer.h"
 #include "struct/script.h"
 #include "struct/room.h"
@@ -149,7 +150,7 @@ u16 blockMaskHi;
     case 5:
         gBgPalette15Color9Shadow = 0;
         gSys.bgPalDirty |= 0x8000;
-        init_bg_view(obj->block1FC, mode - 3);
+        init_bg_view(obj->ringWipe, mode - 3);
         obj->fadeColour = 0;
         break;
     }
@@ -232,7 +233,7 @@ u32 object_mode_check(struct Room *obj)
     }
     else if (obj->fadeMode >= 3 && obj->fadeMode <= 5)
     {
-        u8 busy = ((u8 *)obj->block1FC)[0xA];
+        u8 busy = obj->ringWipe->active;
 
         if (busy)
             busy = 1;
@@ -260,15 +261,15 @@ void object_teardown(struct Room *obj)
     obj->savedDpadTurns = gSys.dpadTurns;
     obj->savedSwapUpDown = gSys.swapUpDown;
     obj->savedSwapRightLeft = gSys.swapRightLeft;
-    if (obj->block1FC != NULL)
+    if (obj->ringWipe != NULL)
     {
-        free_block_if_bit0(obj->block1FC, 3);
-        obj->block1FC = NULL;
+        free_block_if_bit0(obj->ringWipe, 3);
+        obj->ringWipe = NULL;
     }
-    if (obj->mapView != NULL)
+    if (obj->gradient != NULL)
     {
-        map_view_map_obj_destroy(obj->mapView, 3);
-        obj->mapView = NULL;
+        map_view_map_obj_destroy(obj->gradient, 3);
+        obj->gradient = NULL;
     }
     if (obj->task310 != NULL)
     {
@@ -670,20 +671,20 @@ ByteArg f;
     }
     free_effect_state(obj->effect31C);
     text_window_close();
-    if (obj->mapView != NULL)
+    if (obj->gradient != NULL)
     {
-        map_view_map_obj_destroy(obj->mapView, 3);
-        obj->mapView = NULL;
+        map_view_map_obj_destroy(obj->gradient, 3);
+        obj->gradient = NULL;
     }
     if (obj->menu314 != NULL)
     {
         menu_obj_free(obj->menu314, 3);
         obj->menu314 = NULL;
     }
-    if (obj->block1FC != NULL)
+    if (obj->ringWipe != NULL)
     {
-        free_block_if_bit0(obj->block1FC, 3);
-        obj->block1FC = NULL;
+        free_block_if_bit0(obj->ringWipe, 3);
+        obj->ringWipe = NULL;
     }
     if (obj->map != NULL)
     {

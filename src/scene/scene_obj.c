@@ -1,6 +1,7 @@
 /* Scene object setup, teardown and the state machine that builds the scene over several frames. */
 
 #include "global.h"
+#include "struct/ring_wipe.h"
 #include "struct/script.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
@@ -212,7 +213,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     val = 0xFF00;
     *half = val;
     o->map = NULL;
-    o->mapView = 0;
+    o->gradient = 0;
     o->task30C = 0;
     o->task310 = 0;
     o->menu314 = 0;
@@ -257,13 +258,13 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
         entryTask->task.vtable = gEntryUpdateTaskClass;
         task_remove(&entryTask->task, 3);
     }
-    if (obj->block1FC != NULL)
+    if (obj->ringWipe != NULL)
     {
-        free_block_if_bit0(obj->block1FC, 3);
+        free_block_if_bit0(obj->ringWipe, 3);
     }
-    if (obj->mapView != NULL)
+    if (obj->gradient != NULL)
     {
-        map_view_map_obj_destroy(obj->mapView, 3);
+        map_view_map_obj_destroy(obj->gradient, 3);
     }
     if (obj->map != NULL)
     {
@@ -319,8 +320,8 @@ void scene_obj_state_dispatch(struct Room *obj)
     struct BroSlot animB;
     u32 noMode; /* 0xFFFE (-2): no mode pending at 0x2B2 */
 
-    if (obj->block1FC != NULL && ((u8 *)obj->block1FC)[0xA] != 0)
-        map_view_transition_step(obj->block1FC);
+    if (obj->ringWipe != NULL && obj->ringWipe->active)
+        map_view_transition_step(obj->ringWipe);
 
     if (obj->startsBattle && obj->task.state == 2)
     {
@@ -528,12 +529,10 @@ void scene_obj_state_dispatch(struct Room *obj)
     }
     case 4:
     {
-        void **slot;
-
         if (obj->map->phase != 0)
             break;
-        slot = &obj->block1FC;
-        *slot = clear_byte_0a(heap_alloc2(0xC, 0, gHeapTagSceneView, 0));
+        STORE_NEW(obj->ringWipe,
+                  clear_byte_0a(heap_alloc2(sizeof(struct RingWipe), 0, gHeapTagSceneView, 0)));
         copy_track_limits(obj->map, 2, &obj->mapWidth, &obj->mapHeight);
         obj->task.state = 5;
         break;

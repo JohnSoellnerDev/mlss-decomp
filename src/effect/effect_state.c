@@ -2056,21 +2056,8 @@ u32 obj_set_bit2_f9(struct ScriptTask *owner, void *unused, u32 *args)
    0x720 + the row's flags field (bits 0-14). Returns 1. */
 u32 set_flag_from_row(void *unused0, void *unused1, s32 *args)
 {
-    const struct Layer3Info *layer3Table = gLayer3Table;
-    const struct Layer3Info *entry;
-    u8 *row;
-    u32 index;
-    u32 flags;
-    u32 flag;
-    entry = &layer3Table[gAreaLayerCfg.changeSet];
-    index = args[0];
-    row = (u8 *)entry->list;
-    flags = *(u16 *)(row + index * 20 + 0x10);
-    flags = flags << 17;
-    flags = flags >> 1;
-    flag = flags + (0x720 << 16);
-    flag = flag >> 16;
-    set_flag(NULL, NULL, flag, *((u8 *)args + 4));
+    set_flag(NULL, NULL, LAYER3_FLAG_BASE + gLayer3Table[gAreaLayerCfg.changeSet].list[args[0]].flag,
+             args[1]);
     return 1;
 }
 

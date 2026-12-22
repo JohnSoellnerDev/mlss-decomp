@@ -74,6 +74,8 @@ struct RoomZone;
 struct RoomZoneTable;
 struct WaterShot;
 struct FieldMap;
+struct RingWipe;
+struct GradientTask;
 
 /* What the bros do together (Room.pairMove, pair_set_mode) */
 enum PairMove
@@ -260,7 +262,7 @@ struct Room
     s8 seqIndex;
     u8 filler1F9;
     u16 timer1FA;
-    void *block1FC;
+    struct RingWipe *ringWipe; /* fade modes 3-5 */
     struct FieldObj *subA;
     struct FieldObj *subB;
     /* 0x208 */
@@ -416,7 +418,7 @@ struct Room
     u8 scrollAngle;
     u8 filler2FF[0x304 - 0x2FF];
     struct FieldMap *map; /* the map tile_query reads */
-    void *mapView;
+    struct GradientTask *gradient; /* never made */
     void *task30C;
     struct Task *task310;
     void *menu314;

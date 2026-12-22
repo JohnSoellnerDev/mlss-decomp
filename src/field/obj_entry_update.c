@@ -107,9 +107,9 @@ void update_obj_gfx_state(struct Room *obj)
             menu_obj_free(obj->menu314, 3);
         obj->menu314 = NULL;
         free_effect_state(obj->effect31C);
-        if (obj->block1FC != NULL)
-            free_block_if_bit0(obj->block1FC, 3);
-        obj->block1FC = NULL;
+        if (obj->ringWipe != NULL)
+            free_block_if_bit0(obj->ringWipe, 3);
+        obj->ringWipe = NULL;
         if (obj->map != NULL)
             obj_release_parts(obj->map, 3);
         obj->map = NULL;

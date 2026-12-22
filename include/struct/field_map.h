@@ -50,10 +50,24 @@ struct MapAnimEntry
 #define MAP_ANIM_ENTRY_ON_DEMAND 0x40 /* not started with the map (map_anim2_start_0805BCCC does it) */
 #define MAP_ANIM_ENTRY_LAST 0x80
 
+/* A change to a map: tile rectangles put on its layers and its collision grid. */
+struct MapChange
+{
+    u16 *rects[3]; /* for each layer (NULL: none) */
+    u8 *gridRect;
+    u16 flag : 15; /* the event flag that keeps the change: LAYER3_FLAG_BASE + flag, or LAYER3_NO_FLAG */
+    u32 id : 8;
+    u16 group : 8; /* changes made together */
+    u16 last : 1;
+};
+
+#define LAYER3_NO_FLAG 0x7FFF
+#define LAYER3_FLAG_BASE 0x720 /* event flags of the map changes (test_flag / set_flag) */
+
 /* gLayer3Table, per map variant: its change list and the index into gLayer3Sets of its layer 3. */
 struct Layer3Info
 {
-    const void *list;
+    const struct MapChange *list;
     u16 set;
 };
 
@@ -65,8 +79,7 @@ struct BlendKeyframe
     u32 eva : 5; /* BLDALPHA first-target coefficient */
     u32 evb : 5; /* BLDALPHA second-target coefficient */
     u32 duration : 8;
-    u32 last : 1;
-    u32 unused : 13;
+    u16 last : 1;
 };
 
 /* The map of a room: three BG layers of metatiles (0: BG1, 1: BG2, 2: BG3, the main layer), their
