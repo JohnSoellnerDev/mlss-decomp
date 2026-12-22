@@ -289,8 +289,7 @@ void visible_action_9(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
-        sprite_set_action(self, 9, 0, 0);
-        self->sprite->flags.bits.mode = ANIM_LOOP;
+        ACTOR_PLAY_LOOP(self, 9, 0);
         self->state = noop_after_visible_action_9;
     }
 }
@@ -325,7 +324,7 @@ void pair_place_targets(struct Actor *self)
         marioPart = gWorld->slots[SLOT_MARIO];
         mario = &marioPart->body;
         luigi = &gWorld->slots[SLOT_LUIGI]->body;
-        modeA = &marioPart->body.mode.byte;
+        modeA = &mario->mode.byte;
         if ((*modeA & 6) != 2)
             goto hero_b;
     } while (0);
@@ -392,8 +391,7 @@ void move_progress_check(struct Actor *self)
                 {
                     action -= ANIM_SET_HERO_B - ANIM_SET_HERO_A;
                 }
-                sprite_set_action(self, 0, action, 0);
-                self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                ACTOR_PLAY_ONCE(self, 0, action);
             }
             self->state = pair_choose_partner;
         }
@@ -457,8 +455,7 @@ void pair_choose_partner(struct Actor *self)
                 {
                     actionId -= 0x2F;
                 }
-                sprite_set_action(self, 2, actionId, 0);
-                self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                ACTOR_PLAY_ONCE(self, 2, actionId);
             }
             target = (self == mario) ? luigi : mario;
             if ((target->part->status & STATUS_NO_TURN) == 0 && target->mode.bits.side == SIDE_HERO)
@@ -468,8 +465,7 @@ void pair_choose_partner(struct Actor *self)
                 {
                     actionId -= 0x2F;
                 }
-                sprite_set_action(target, 9, actionId, 0);
-                target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                ACTOR_PLAY_ONCE(target, 9, actionId);
             }
         }
         else if (self == target)
@@ -481,8 +477,7 @@ void pair_choose_partner(struct Actor *self)
                 {
                     actionId -= 0x2F;
                 }
-                sprite_set_action(self, 2, actionId, 0);
-                self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                ACTOR_PLAY_ONCE(self, 2, actionId);
             }
         }
         else
@@ -494,8 +489,7 @@ void pair_choose_partner(struct Actor *self)
                 {
                     actionId -= 0x2F;
                 }
-                sprite_set_action(self, 5, actionId, 0);
-                self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                ACTOR_PLAY_ONCE(self, 5, actionId);
             }
             if ((target->part->status & STATUS_NO_TURN) == 0 && target->mode.bits.side == SIDE_HERO)
             {
@@ -504,8 +498,7 @@ void pair_choose_partner(struct Actor *self)
                 {
                     actionId -= 0x2F;
                 }
-                sprite_set_action(target, 9, actionId, 0);
-                target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                ACTOR_PLAY_ONCE(target, 9, actionId);
             }
         }
         modeBits = self->mode.byte & MODE_SIDE;
@@ -542,8 +535,7 @@ void partner_chase_pair_step(struct Actor *self)
             {
                 if (ACTOR_ACTIVE(child))
                 {
-                    place_targets(child, self->baseX / 0x100 + self->ofsX + 4,
-                                  self->baseY / 0x100 + self->ofsY, self->baseZ / 0x100 + self->ofsZ - 8, -1);
+                    place_targets(child, AIM_X(self) + 4, AIM_Y(self), AIM_Z(self) - 8, -1);
                     /* a hero's own self (embedded at Hero + 8) uses its Z offset */
                     if (self == &self->part->body)
                     {
@@ -562,9 +554,7 @@ void partner_chase_pair_step(struct Actor *self)
             }
             else if (ACTOR_ACTIVE(child))
             {
-                place_targets(child, partner->baseX / 0x100 + partner->ofsX + 4,
-                              partner->baseY / 0x100 + partner->ofsY,
-                              partner->baseZ / 0x100 + partner->ofsZ - 8, -1);
+                place_targets(child, AIM_X(partner) + 4, AIM_Y(partner), AIM_Z(partner) - 8, -1);
                 if (partner == &partner->part->body)
                 {
                     height = partner->ofsZ;
@@ -620,8 +610,7 @@ void partner_step_wait(struct Actor *self)
             {
                 action -= ANIM_SET_HERO_B - ANIM_SET_HERO_A;
             }
-            sprite_set_action(target, 8, action, 0);
-            target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            ACTOR_PLAY_ONCE(target, 8, action);
         }
         self->state = state_partner_action8;
     }
@@ -645,8 +634,7 @@ void state_partner_action8(struct Actor *self)
         user = &self->part->body;
         if (user->mode.bits.side == SIDE_HERO || user->mode.bits.side == SIDE_ENEMY)
         {
-            sprite_set_action(user, -1, -1, 0);
-            user->sprite->flags.bits.mode = ANIM_LOOP;
+            ACTOR_PLAY_LOOP(user, -1, -1);
         }
 
         if ((target->part->status & STATUS_NO_TURN) == 0)
@@ -672,8 +660,7 @@ void state_partner_action8(struct Actor *self)
                     {
                         action -= 0x2F;
                     }
-                    sprite_set_action(target, 0xB, action, 0);
-                    target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                    ACTOR_PLAY_ONCE(target, 0xB, action);
                 }
                 break;
             case ITEM_KIND_CURE:
@@ -696,8 +683,7 @@ void state_partner_action8(struct Actor *self)
                     {
                         action -= 0x2F;
                     }
-                    sprite_set_action(target, 0xA, action, 0);
-                    target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                    ACTOR_PLAY_ONCE(target, 0xA, action);
                 }
                 break;
             default:
@@ -780,8 +766,7 @@ void hero_start_move(struct Actor *self)
         {
             action -= ANIM_SET_HERO_B - ANIM_SET_HERO_A;
         }
-        sprite_set_action(self, 3, action, 0);
-        self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        ACTOR_PLAY_ONCE(self, 3, action);
     }
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     place_targets(self, target == mario ? 0x36 : 0x28, target == mario ? 0x5C : 0x7C, 0, 0x100);
@@ -808,8 +793,7 @@ void step_motion_arrive(struct Actor *self)
             {
                 action -= ANIM_SET_HERO_B - ANIM_SET_HERO_A;
             }
-            sprite_set_action(self, 4, action, 0);
-            self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            ACTOR_PLAY_ONCE(self, 4, action);
         }
         self->posX = target->posX;
         self->posY = target->posY;
@@ -840,8 +824,7 @@ void child_visible_check(struct Actor *self)
             {
                 action -= ANIM_SET_HERO_B - ANIM_SET_HERO_A;
             }
-            sprite_set_action(self, 5, action, 0);
-            self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            ACTOR_PLAY_ONCE(self, 5, action);
         }
         // the partner is the other brother: it uses the other animation set
         sprite_set_action(self->target, 1, self == mario ? ANIM_SET_HERO_B + 1 : ANIM_SET_HERO_A + 1, 0);
@@ -870,8 +853,7 @@ void pose_switch(struct Actor *self)
             {
                 action -= 0x2F;
             }
-            sprite_set_action(self, 6, action, 0);
-            self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            ACTOR_PLAY_ONCE(self, 6, action);
         }
         self->posX = (self == mario) ? 0x2800 : 0x3600;
         self->baseX = self->posX;
@@ -901,8 +883,7 @@ void child_launch(struct Actor *self)
         {
             action -= 0x2F;
         }
-        sprite_set_action(target, 2, action, 0);
-        target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        ACTOR_PLAY_ONCE(target, 2, action);
         obj_release(self);
         target->timer = 0x18;
         target->state = menu_cursor_follow;
@@ -957,8 +938,7 @@ void menu_cursor_follow(struct Actor *self)
 
     gWorld->ko.bits.state = KO_NONE;
     play_sound(0x2B, -1);
-    sprite_set_action(self, 5, -1, 0);
-    self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    ACTOR_PLAY_ONCE(self, 5, -1);
     place_targets(self, (self == mario) ? 0x36 : 0x28, (self == mario) ? 0x5C : 0x7C, 0, 0x100);
     set_step_and_offsets(self, 0x300, 0x20);
     self->state = land_at_target_height;
@@ -1014,14 +994,10 @@ void pair_partner_swap(struct Actor *self)
                 {
                     action -= 0x2F;
                 }
-                sprite_set_action(self, 3, action, 0);
-                self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                ACTOR_PLAY_ONCE(self, 3, action);
             }
             sprite_set_action(tail, 3, 0, 0);
-            if (ACTOR_ACTIVE(self))
-            {
-                START_PATH(self, 0x18);
-            }
+            HERO_START_PATH(self, 0x18);
         }
         else
         {
@@ -1032,8 +1008,7 @@ void pair_partner_swap(struct Actor *self)
                 {
                     action -= 0x2F;
                 }
-                sprite_set_action(self, 4, action, 0);
-                self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                ACTOR_PLAY_ONCE(self, 4, action);
             }
             if ((target->part->status & STATUS_NO_TURN) == 0 && target->mode.bits.side == SIDE_HERO)
             {
@@ -1042,14 +1017,10 @@ void pair_partner_swap(struct Actor *self)
                 {
                     action -= 0x2F;
                 }
-                sprite_set_action(target, 9, action, 0);
-                target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                ACTOR_PLAY_ONCE(target, 9, action);
             }
             sprite_set_action(tail, 4, 0, 0);
-            if (ACTOR_ACTIVE(self))
-            {
-                START_PATH(self, 8);
-            }
+            HERO_START_PATH(self, 8);
         }
         self->state = pair_children_end;
     }
@@ -1099,11 +1070,7 @@ void pair_children_end(struct Actor *self)
         {
             struct Actor *partner = child->target;
 
-            if (ACTOR_ACTIVE(child))
-            {
-                sprite_set_action(child, 1, gWorld->usedItem->icon + 0x4188, 0);
-                child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            }
+            HERO_PLAY_ONCE(child, 1, gWorld->usedItem->icon + 0x4188);
             if (self == partner)
             {
                 if (ACTOR_ACTIVE(child))
@@ -1133,8 +1100,7 @@ void child_hold_settle(struct Actor *self)
     step_motion(self);
     if (arc_mark_reached(self) && ACTOR_ACTIVE(self))
     {
-        sprite_set_action(self, 2, 0, 0);
-        self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        ACTOR_PLAY_ONCE(self, 2, 0);
     }
     if (self->flags.motion.done)
     {
@@ -1143,11 +1109,7 @@ void child_hold_settle(struct Actor *self)
         play_sound(0x9F, -1);
         obj_detach_active(self->sprite);
         dataBody = &self->part->body;
-        if (ACTOR_ACTIVE(dataBody))
-        {
-            sprite_set_action(dataBody, -1, -1, 0);
-            dataBody->sprite->flags.bits.mode = ANIM_LOOP;
-        }
+        HERO_PLAY_LOOP(dataBody, -1, -1);
         if ((target->part->status & STATUS_NO_TURN) == 0 && target->mode.bits.side == SIDE_HERO)
         {
             u32 action = 0x2051;
@@ -1156,8 +1118,7 @@ void child_hold_settle(struct Actor *self)
             {
                 action -= 0x2F;
             }
-            sprite_set_action(target, 8, action, 0);
-            target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            ACTOR_PLAY_ONCE(target, 8, action);
         }
         self->state = state_partner_action8;
     }
@@ -1179,8 +1140,7 @@ void spawn_marker_child(struct Actor *self)
         {
             action -= 0x2F;
         }
-        sprite_set_action(self, 1, action, 0);
-        self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        ACTOR_PLAY_ONCE(self, 1, action);
     }
     marker = obj_spawn_linked(self, 0, NULL);
     sprite_set_action(marker, 1, 0x208D, 0);
@@ -1196,8 +1156,7 @@ void land_at_target_height(struct Actor *self)
     step_motion(self);
     if (self->baseZ >= self->posZ)
     {
-        sprite_set_action(self, 6, -1, 0);
-        self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        ACTOR_PLAY_ONCE(self, 6, -1);
         self->state = motion_done_start_wait;
     }
 }
@@ -1239,11 +1198,7 @@ void release_partner_when_visible(struct Actor *self)
 
     if (target->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(target))
-        {
-            sprite_set_action(target, -1, -1, 0);
-            target->sprite->flags.bits.mode = ANIM_LOOP;
-        }
+        HERO_PLAY_LOOP(target, -1, -1);
         obj_release(self);
     }
 }
@@ -1263,8 +1218,7 @@ void motion_done_start_wait(struct Actor *self)
         {
             action -= 0x4D;
         }
-        sprite_set_action(self, 0, action, 0);
-        self->sprite->flags.bits.mode = ANIM_LOOP;
+        ACTOR_PLAY_LOOP(self, 0, action);
         self->timer = 0x3C;
         self->state = wait_countdown_heroes_anim;
     }
@@ -1299,8 +1253,7 @@ void hero_a_anim_when_visible(struct Actor *self)
     if (self->sprite->flags.bits.animDone)
     {
         play_sound(6, -1);
-        sprite_set_action(mario, 8, 0x2039, 0);
-        mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        ACTOR_PLAY_ONCE(mario, 8, 0x2039);
         self->state = hero_b_anim_and_mode;
     }
 }
@@ -1312,8 +1265,7 @@ void hero_b_anim_and_mode(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(0x18, -1);
-    sprite_set_action(luigi, 8, 0x2068, 0);
-    luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    ACTOR_PLAY_ONCE(luigi, 8, 0x2068);
     self->state = heroes_release_anim_when_visible;
 }
 

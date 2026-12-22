@@ -505,6 +505,12 @@ static inline s16 actor_progress(struct Actor *actor)
 #define POS_PX(actor) (actor)->posX / 0x100, (actor)->posY / 0x100, (actor)->posZ / 0x100
 #define BASE_PX(actor) (actor)->baseX / 0x100, (actor)->baseY / 0x100, (actor)->baseZ / 0x100
 
+/* The point of it others aim at (ofsX, ofsY, ofsZ), in whole pixels, too */
+#define AIM_X(actor) ((actor)->baseX / 0x100 + (actor)->ofsX)
+#define AIM_Y(actor) ((actor)->baseY / 0x100 + (actor)->ofsY)
+#define AIM_Z(actor) ((actor)->baseZ / 0x100 + (actor)->ofsZ)
+#define AIM_PX(actor) AIM_X(actor), AIM_Y(actor), AIM_Z(actor)
+
 /* The moves along a path (place_targets, step_motion) keep both ends of an axis, in pixels, in targetX, targetY and
  * targetZ: PATH_ENDS(actor->targetX) */
 struct PathEnds

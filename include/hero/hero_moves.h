@@ -10,6 +10,35 @@
 /* The last steps of a hero's action. They are macros because the compiler orders the arguments of the calls
  * differently in inline functions. */
 
+/* Starts an action of a picture: once, holding the last frame, or over and over */
+#define ACTOR_PLAY_ONCE(actor, action, picture)            \
+    {                                                      \
+        sprite_set_action(actor, action, picture, 0);      \
+        (actor)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
+    }
+#define ACTOR_PLAY_LOOP(actor, action, picture)       \
+    {                                                 \
+        sprite_set_action(actor, action, picture, 0); \
+        (actor)->sprite->flags.bits.mode = ANIM_LOOP; \
+    }
+
+/* What a hero does as long as it is in play */
+#define HERO_PLAY_ONCE(hero, action, picture)       \
+    {                                               \
+        if (ACTOR_ACTIVE(hero))                     \
+            ACTOR_PLAY_ONCE(hero, action, picture); \
+    }
+#define HERO_PLAY_LOOP(hero, action, picture)       \
+    {                                               \
+        if (ACTOR_ACTIVE(hero))                     \
+            ACTOR_PLAY_LOOP(hero, action, picture); \
+    }
+#define HERO_START_PATH(hero, frames) \
+    {                                 \
+        if (ACTOR_ACTIVE(hero))       \
+            START_PATH(hero, frames); \
+    }
+
 /* Starts an action of the hero's own sprite */
 #define HERO_SET_ACTION(body, action)                         \
     {                                                         \
@@ -17,6 +46,16 @@
             sprite_set_action(body, action, SPRITE_MARIO, 0); \
         else                                                  \
             sprite_set_action(body, action, SPRITE_LUIGI, 0); \
+    }
+
+/* One of them, once, as long as the hero is in play */
+#define HERO_ACT_ONCE(hero, action)                           \
+    {                                                         \
+        if (ACTOR_ACTIVE(hero))                               \
+        {                                                     \
+            HERO_SET_ACTION(hero, action);                    \
+            (hero)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
+        }                                                     \
     }
 
 /* The hero stands at rest */
@@ -42,6 +81,12 @@
         HERO_SET_REST(body);                                   \
         (body)->sprite->oam.bits.flipX = PATH_GOES_LEFT(body); \
         (body)->sprite->flags.bits.mode = ANIM_LOOP;           \
+    }
+
+#define HERO_REST(hero)           \
+    {                             \
+        if (ACTOR_ACTIVE(hero))   \
+            HERO_REST_POSE(hero); \
     }
 
 /* Ends the hero's action once its last move is over */

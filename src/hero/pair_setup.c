@@ -20,6 +20,7 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 #include "struct/sprite_node.h"
+#include "hero/hero_moves.h"
 
 // Animations heroA and heroB play when they go back to hero_random_walk (sprite_set_action mode 1).
 #define HERO_A_WALK_ANIM 0x2027
@@ -184,7 +185,7 @@ void pair_end_heroes(struct Actor *self)
     }
     else if (ACTOR_ACTIVE(self))
     {
-        place_targets(self, self->baseX / 0x100 + self->ofsX + 0xe, self->baseY / 0x100 + self->ofsY, 0, -1);
+        place_targets(self, AIM_X(self) + 0xe, AIM_Y(self), 0, -1);
         self->arcHeight = self->baseZ / 0x100 + 0xe;
         set_motion_offsets(self, 0x200);
     }
@@ -660,7 +661,7 @@ void follow_focus_settle(struct Actor *self)
     }
     else if (ACTOR_ACTIVE(self))
     {
-        place_targets(self, self->baseX / 0x100 + self->ofsX + 14, self->baseY / 0x100 + self->ofsY, 0, -1);
+        place_targets(self, AIM_X(self) + 14, AIM_Y(self), 0, -1);
         self->arcHeight = self->baseZ / 0x100 + 14;
         set_motion_offsets(self, 0x200);
     }
