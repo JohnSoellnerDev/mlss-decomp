@@ -442,8 +442,7 @@ void pair_start_state_10(struct Room *obj)
     maxHeight = 0x20;
     if (obj->subA->posZ > obj->subB->posZ)
     {
-        u8 layersA = FIELD_OBJ_BYTE(obj->subA, 0x26);
-        if ((((u32)(layersA & FIELD_OBJ_BYTE(obj->subB, 0x26))) << 26) >> 30)
+        if (obj->subA->layers & obj->subB->layers)
             maxHeight = obj->subA->posZ - obj->subB->posZ + 0x20;
     }
     jumpHeight =
@@ -823,7 +822,7 @@ void pair_b_state_10_1c(struct Room *obj)
         }
         obj->subB->state = 3;
         obj_finish_move_step(obj->subB);
-        obj->subB->heading = FIELD_OBJ_BYTE(obj->subB, 0x24) << 5;
+        obj->subB->heading = obj->subB->dir << 5;
         obj->inAction = 0;
         if (turn)
             pair_turn_and_sample(obj, 0);
@@ -1498,8 +1497,7 @@ void pair_start_state_1d(struct Room *obj)
     if (obj->subA->posZ + obj->subA->zOffset > obj->subB->posZ + obj->subB->zOffset)
     {
         /* type26 bits 4-5: the layers the object stands on */
-        u8 layersA = FIELD_OBJ_BYTE(obj->subA, 0x26);
-        if ((((u32)(layersA & FIELD_OBJ_BYTE(obj->subB, 0x26))) << 26) >> 30)
+        if (obj->subA->layers & obj->subB->layers)
             maxHeight = obj->subA->posZ - obj->subB->posZ + 0x24;
     }
     jumpHeight =

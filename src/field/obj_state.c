@@ -192,9 +192,8 @@ void obj_apply_state_a(struct FieldObj *obj)
         anim = obj->slotAnim[0];
     else
         anim = -1;
-    slotFlags = FIELD_OBJ_BYTE(obj, 0x215);
-    if (slotFlags & 2)
-        flip = (slotFlags << 28) >> 31;
+    if (obj->hasAnim0)
+        flip = obj->flipAnim0;
     else
         flip = -1;
     obj_refresh_anim_state(obj, idOverridden, anim, flip);
@@ -242,9 +241,8 @@ void obj_apply_state_b(struct FieldObj *obj)
         anim = obj->slotAnim[1];
     else
         anim = -1;
-    slotFlags = FIELD_OBJ_BYTE(obj, 0x215);
-    if (slotFlags & 4)
-        flip = (slotFlags << 27) >> 31;
+    if (obj->hasAnim1)
+        flip = obj->flipAnim1;
     else
         flip = -1;
     obj_refresh_anim_state(obj, idOverridden, anim, flip);

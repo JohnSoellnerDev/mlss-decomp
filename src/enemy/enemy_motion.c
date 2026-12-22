@@ -1687,7 +1687,7 @@ void obj_box_mirror_to_stack(s16 *out, struct FieldObj *ent, u16 flags, u16 inde
     if (flags & 4)
     {
         u32 off = set * sizeof(void *);
-        u8 *base = ((u8 *)ent) + 0x1B0;
+        u8 *base = (u8 *)&ent->ai.rec;
         s8 *p = (*((s8 **)(base + off))) + index;
         out[0] = (-(*(p++))) << 4;
         out[3] = (-(*(p++))) << 4;
@@ -1697,7 +1697,7 @@ void obj_box_mirror_to_stack(s16 *out, struct FieldObj *ent, u16 flags, u16 inde
     else if (flags & 8)
     {
         u32 off = sel * sizeof(void *);
-        u8 *base = ((u8 *)ent) + 0x1B0;
+        u8 *base = (u8 *)&ent->ai.rec;
         s16 *p = (s16 *)((*((u8 **)(base + off))) + index);
         val = *p;
         out[0] = (-val) << 4;
@@ -1727,7 +1727,7 @@ void load_box_oriented(s16 *out, struct FieldObj *obj, u32 flagsArg, u32 offsetA
     if (flags & 1)
     {
         u32 off = sel * sizeof(void *);
-        u8 *base = (u8 *)obj + 0x1B0;
+        u8 *base = (u8 *)&obj->ai.rec;
         u8 *p = *(u8 **)(base + off) + index;
         out[0] = *p++ << 4;
         out[3] = *p++ << 4;
@@ -1739,7 +1739,7 @@ void load_box_oriented(s16 *out, struct FieldObj *obj, u32 flagsArg, u32 offsetA
     else if (flags & 2)
     {
         u32 off = sel * sizeof(void *);
-        u8 *base = (u8 *)obj + 0x1B0;
+        u8 *base = (u8 *)&obj->ai.rec;
         u16 *p = (u16 *)(*(u8 **)(base + off) + index);
         out[0] = *p++ << 4;
         out[3] = *p++ << 4;
@@ -1751,7 +1751,7 @@ void load_box_oriented(s16 *out, struct FieldObj *obj, u32 flagsArg, u32 offsetA
     else if (flags & 4)
     {
         u32 off = sel * sizeof(void *);
-        u8 *base = (u8 *)obj + 0x1B0;
+        u8 *base = (u8 *)&obj->ai.rec;
         s8 *p = *(s8 **)(base + off) + index;
         out[0] = *p++ << 4;
         out[3] = *p++ << 4;
@@ -1763,7 +1763,7 @@ void load_box_oriented(s16 *out, struct FieldObj *obj, u32 flagsArg, u32 offsetA
     else if (flags & 8)
     {
         u32 off = sel * sizeof(void *);
-        u8 *base = (u8 *)obj + 0x1B0;
+        u8 *base = (u8 *)&obj->ai.rec;
         s16 *p = (s16 *)(*(u8 **)(base + off) + index);
         out[0] = *p++ * 16;
         out[3] = *p++ * 16;
@@ -3475,9 +3475,7 @@ void random_step_pick(struct Room *owner, struct FieldObj *ent, EnemyFn *handler
     if (done != 0)
     {
         u32 pick = rand_below(4, mt19937_next());
-        u32 off = pick << 1;
-        u8 *times = (u8 *)ent->ai.params.wander.wait;
-        u16 wait = *(u16 *)(times + off);
+        u16 wait = ent->ai.params.wander.wait[pick];
 
         ent->ai.waitTimer = wait;
         ent->ai.ready = 1;
@@ -4008,7 +4006,7 @@ void move_toward_partner(struct Room *ctx, struct FieldObj *obj, EnemyFn *slot)
 
     sprite->stoppedByTiles = 1;
     sprite->shadowKind = 0;
-    *(u32 *)&FIELD_OBJ_BYTE(sprite, 0x20C) |= 0x8000;
+    sprite->shadowKind = 1;
     obj->ai.ready = 0;
     obj->ai.busy = 1;
     *slot = bounce_and_check;
@@ -4177,18 +4175,16 @@ void set_flags_enter_seek(struct Room *ctx, struct FieldObj *obj)
 void refresh_cell_if_changed(struct Room *ctx, struct FieldObj *obj)
 {
     struct FieldObj *body = obj->u.enemy.body;
-    u8 *cellByte;
     u8 spriteCell = body->sprite->frame;
 
-    cellByte = &FIELD_OBJ_BYTE(obj, 0x24);
-    if (spriteCell == (((u32)*cellByte << 29) >> 30))
+    if (spriteCell == (obj->dir >> 1))
     {
         obj->allowsActions = 1;
         obj_set_sprite_link(body, 0);
         obj_set_active(body, 0);
         body->shadowKind = 0;
         obj->state = 3;
-        obj_set_cell_coord(obj, ((u32)*cellByte << 29) >> 30, 0);
+        obj_set_cell_coord(obj, obj->dir >> 1, 0);
         obj->ai.ready = 1;
         obj->ai.busy = 0;
     }
@@ -4399,7 +4395,6 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
     s32 x;
     s32 y;
     u8 hit;
-    u8 *table;
     u8 subHit;
 
     aiBlock = &body->ai;
@@ -4420,14 +4415,12 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
     body->posZ = -1;
     body->zOffset = 0;
 
-    ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, ByteArg, SlotFlagArg))
-         tile_query)(ctx->map, x, y, &height, &outB, &outC, (u8)0, (u8)1);
+    TILE_QUERY_CONST(ctx->map, x, y, &height, &outB, &outC, (u8)0, (u8)1);
     body->posZ = height;
     hit = probe_body_hit(ctx, body, body->posX, body->posY, height + body->zOffset, 1, &blocked16);
     if (hit == 0)
     {
-        table = ((u8 *)body->klass) + 0x68;
-        subHit = (*(u8(**)(struct FieldObj *))(table + 4))((struct FieldObj *)((u8 *)body + *(s16 *)table));
+        subHit = OBJ_CALL(body, stepTowardGoal);
         if (subHit == 0 && ((*(u8 *)&blocked16 ^ 1) & 1) != 0 &&
             position_blocked(ctx, body, body->posX, body->posY, body->posZ + body->zOffset) == 0)
         {
@@ -5972,9 +5965,7 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
     bobSpeed = ent->arcStep;
     phaseStep = ent->sprite->animSpeed * bobSpeed + 8;
     ent->arcPos = ((phaseStep / 0x10) + ent->arcPos) & 0xFF;
-    if (!((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))
-              tile_query)(ent->map, ent->posX, ent->posY, &tileA, &tileB, &tileC, (u8)0, (u8)1)
-             ->openTop)
+    if (!TILE_QUERY_CONST(ent->map, ent->posX, ent->posY, &tileA, &tileB, &tileC, (u8)0, (u8)1)->openTop)
     {
         hoverHeight = rec->hover.height;
         hoverSpeed = rec->hover.speed;
@@ -6194,9 +6185,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, Enem
         if (target->speedY != 0)
             dy *= 4;
 
-        tile = ((struct MapTile *
-                 (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))
-                    tile_query)(ent->map, target->posX + dx, target->posY + dy, &hA, &hB, &hC, (u8)0, (u8)1);
+        tile = TILE_QUERY_CONST(ent->map, target->posX + dx, target->posY + dy, &hA, &hB, &hC, (u8)0, (u8)1);
         if (probe_body_hit(owner, cand, target->posX + dx, target->posY + dy, 0, 1, NULL) != 0)
             return;
         if (tile->openTop)

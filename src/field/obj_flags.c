@@ -84,16 +84,11 @@ void obj_set_active(struct FieldObj *obj, u32 on)
     obj->active = on;
 }
 
-static inline void set_u8_bits(u8 *p, u32 v)
-{
-    *p |= v;
-}
-
 /* Marks the object as changed: sets bit 0x10 of flags20D and bit 0x01 of flags217. */
 void obj_mark_dirty(struct FieldObj *obj)
 {
-    set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x20D), 0x10);
-    set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x217), 1);
+    obj->autoPriority = 1;
+    obj->updateLevels = 1;
 }
 
 /* Script command 85: sets the two 2-bit fields of the object's sub-object byte (unk1F) to low and high,
@@ -442,7 +437,7 @@ void obj_alloc_entry(struct FieldObj *obj, u8 mode)
         while (((((u8)(obj->sprite->palMask >> firstSlot)) ^ 1) & 1) != 0)
             firstSlot++;
         obj->entry = sprite_alloc(obj->spriteTable, mode, obj->entrySprite, firstSlot + 0x10, 0xFFFF, 0xFFFF);
-        set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x216), 0x40);
+        obj->entryAllocated = 1;
     }
 }
 
@@ -526,7 +521,7 @@ void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, 
             OBJ_CALL(obj, settleOnTiles, 1);
         }
     }
-    set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x217), 1);
+    obj->updateLevels = 1;
 }
 
 /* Syncs the object's sub-sprite when it has an entry (spriteKindIndex not 0xFF): sets flags20F |= 2,
@@ -538,7 +533,7 @@ void obj_sync_sprite_link(struct FieldObj *obj)
 
     if (obj->spriteKindIndex != 0xFF)
     {
-        set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x20F), 2);
+        obj->visible = 1;
         mode = obj->sprite->flags.bits.mode;
         obj_queue_update(obj->sprite);
         obj->sprite->flags.bits.mode = mode;
@@ -583,9 +578,9 @@ struct FieldObj *obj_init_defaults(struct FieldObj *obj, s32 def, u32 index)
     obj->u.bro.meetsEnemies = 0;
     obj->u.bro.unk352_4 = 0;
     obj->u.bro.unk352_5 = 0;
-    set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x211), 1);
+    obj->alwaysOnScreen = 1;
     obj->unk210_7 = 1;
-    set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x353), 8);
+    obj->u.bro.canTurn = 1;
     obj->u.bro.attached = NULL;
     return obj;
 }
@@ -785,24 +780,19 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
 
     if (((s16)obj->action) >= 0 && obj->action <= 3)
     {
-        u32 flags;
-        u32 bit7;
-
         extraFlag = 0;
-        flags = FIELD_OBJ_BYTE(obj, 0x216);
-        if (!(flags & 0xC))
+        if (!obj->dirMode)
         {
             frameIndex = obj->sprite->anim;
             dirBit = 0;
         }
         else
         {
-            u8 attr = gFrameAttrTable[(((flags << 28) >> 30) << 4) + (((flags << 27) >> 31) << 3) + obj->dir];
+            u8 attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + obj->dir];
             frameIndex = attr & 0x7F;
             dirBit = attr >> 7;
-            bit7 = 0x80;
-            bit7 &= flags;
-            if (bit7 && (obj->state == 2 || obj->state == 3) && (obj->action == 2 || obj->action == 3))
+            if (obj->defaultSprite && (obj->state == 2 || obj->state == 3) &&
+                (obj->action == 2 || obj->action == 3))
                 frameIndex += (((s16)obj->action) - 1) * 5;
         }
         if (((s16)obj->action) == 1 && obj->prev.action == 0 && (obj->state == 2 || obj->state == 3))

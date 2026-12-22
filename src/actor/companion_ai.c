@@ -10,6 +10,7 @@
 #include "struct/sensor.h"
 #include "system/ram_routines.h"
 #include "actor/companion_ai.h"
+#include "field/obj_entry_update.h"
 #include "field/obj_flags.h"
 #include "gfx/sprite_parts.h"
 #include "scene/zone_hits.h"
@@ -127,7 +128,7 @@ void enemy_pick_entry_sprite(struct Room *owner, struct FieldObj *ent, EnemyFn *
     ent->state = 1;
     obj_load_record(ent->sprite, 1, -1, NULL, 0);
     sprite_step_e6a0(ent->sprite);
-    ent->sprite->animSpeed = *((u8 *)rec + ent->ai.index);
+    ent->sprite->animSpeed = *(rec->appearAnimSpeed + ent->ai.index);
     ent->touchable = 0;
     ent->stoppedByBros = 0;
     ent->solidToBros = 0;
@@ -215,9 +216,6 @@ void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *state
     *stateOut = behavior_fall_step;
 }
 
-struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
-                           SlotFlagArg adjust, SlotFlagArg flag);
-
 /* Starts a tile-by-tile move of enemy ent toward the active party member: a step of the record's speed along
  * the direction to him, or straight to him when the tile in front of the enemy is blocked. Sets the state to
  * step the move. */
@@ -252,7 +250,7 @@ void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     dx = DIV(dx, dist) * speed;
     dy = DIV(dy, dist) * speed;
     frames = *(rec->chaseSpeed + ai->index);
-    if (tile_query(owner->map, ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1)->openTop)
+    if (TILE_QUERY_CONST(owner->map, ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1)->openTop)
     {
         start_move_to_3d(ent, partner->posX, partner->posY, partner->posZ + rise, frames, (u8)0);
     }
@@ -448,7 +446,7 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
         return;
     }
     if (((s16 *)obj->ai.sensor)[4] != 0 && (u8)target_in_box(parent, obj) != 0 &&
-        (((s16 *)parent->subA)[2] == 2 || ((s16 *)parent->subB)[2] == 2))
+        ((s16)parent->subA->action == 2 || (s16)parent->subB->action == 2))
     {
         set_state(parent, obj, 2);
         return;
@@ -540,8 +538,8 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
     }
     vx = obj->speedX;
     target = parent->subA;
-    obj->posX += vx + (*(s16 *)(((s32)target) + 0x242)) / 4;
-    obj->posY += obj->speedY + (*(s16 *)(((s32)target) + 0x244)) / 4;
+    obj->posX += vx + target->speedX / 4;
+    obj->posY += obj->speedY + target->speedY / 4;
 }
 
 /* State 7, after a hop lands: plays out the landing animation. In phase 1 the solidToBros, stoppedByBros,
@@ -668,7 +666,7 @@ void chase_active_entry(struct Room *parent, struct FieldObj *obj)
     speed = *(((const struct ChaserParams *)ai->rec)->chaseSpeed + ai->index);
     heading = vector_heading(hero->posX - obj->posX, hero->posY - obj->posY);
     zero = 0;
-    *((u8 *)obj + 2) = heading;
+    obj->heading = heading;
     start_move_to(obj, hero->posX, hero->posY, speed, zero);
     if (position_blocked(parent, obj, obj->posX + obj->speedX, obj->posY + obj->speedY,
                          obj->posZ + obj->zOffset) != 0)
@@ -809,10 +807,8 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
     else if (state == 4)
     {
         speed = 0x580;
-        target_ptr = (u32 *)&parent->subA;
-        start_move_to(obj, ((struct FieldObj *)*target_ptr)->posX, ((struct FieldObj *)*target_ptr)->posY,
-                      speed, (u8)0);
-        target = (struct FieldObj *)*target_ptr;
+        start_move_to(obj, parent->subA->posX, parent->subA->posY, speed, (u8)0);
+        target = parent->subA;
         obj->speedX = target->posX + target->speedX * 6 - obj->posX;
         obj->speedY = target->posY + target->speedY * 6 - obj->posY;
         distance_xy(obj, target);
@@ -1819,7 +1815,6 @@ void face_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
     s32 absDx;
     s32 absDy;
     s32 dir;
-    u8 *facing;
     u32 cell;
 
     beh = &obj->ai;
@@ -1846,15 +1841,13 @@ void face_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
             dir = 6;
         }
         obj->dir = dir;
-        facing = &FIELD_OBJ_BYTE(obj, 0x24);
     }
     else
     {
         dir = (~dy >> 31) & 4;
         obj->dir = dir;
-        facing = &FIELD_OBJ_BYTE(obj, 0x24);
     }
-    cell = DIV(((u32)*facing << 29) >> 29, 2);
+    cell = DIV(obj->dir, 2);
     obj_set_cell_coord(obj, cell + 4, 0);
     obj->state = 1;
     obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
@@ -1880,7 +1873,6 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
     s32 adx;
     s32 ady;
     s32 facing;
-    u8 *facingBits;
     const struct ThrowParams *rec;
     u32 roll;
     s8 wait;
@@ -1910,15 +1902,13 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
                 facing = 6;
             }
             obj->dir = facing;
-            facingBits = &FIELD_OBJ_BYTE(obj, 0x24);
         }
         else
         {
             facing = (~dy >> 31) & 4;
             obj->dir = facing;
-            facingBits = &FIELD_OBJ_BYTE(obj, 0x24);
         }
-        obj->prev.dir = (*facingBits << 29) >> 29;
+        obj->prev.dir = obj->dir;
     }
     if (ai->timer == 4 && obj->sprite->frame == 1 && obj->sprite->frameTime <= obj->sprite->animSpeed)
     {

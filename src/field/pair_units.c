@@ -69,9 +69,6 @@ extern const u16 gUnitStatusIdTable[]; /* 5 ids; a unit's position in it goes in
 
 /* PairSub.ringFlags358: the unit has a second part (part388) that takes the same state. */
 #define UNIT_HAS_LINKED_PART 0x08
-/* PairSub.status359: bits 0-4 are kept, bits 5-7 hold the gUnitStatusIdTable index. */
-#define UNIT_STATUS_LOW_MASK 0x1F
-#define UNIT_STATUS_INDEX_SHIFT 5
 
 /*
  * Puts the unit into state 0x6B: stores where its id (half218) sits in gUnitStatusIdTable in
@@ -87,8 +84,7 @@ void set_unit_table_flags(struct Room *obj, struct FieldObj *unit)
     {
         if (gUnitStatusIdTable[i] == unit->spriteKind)
         {
-            FIELD_OBJ_BYTE(unit, 0x359) =
-                (i << UNIT_STATUS_INDEX_SHIFT) | (FIELD_OBJ_BYTE(unit, 0x359) & UNIT_STATUS_LOW_MASK);
+            unit->u.bro.statusIndex = i;
             break;
         }
     }

@@ -284,7 +284,7 @@ struct RoomExit *find_zone_offset(struct FieldObj *obj, struct RoomExit *e, s32 
     for (;;)
     {
         if ((u32)x0 >= e->left && (u32)x1 <= e->right && (u32)y0 >= e->top && (u32)y1 <= e->bottom &&
-            ((u32)FIELD_OBJ_BYTE(obj, 0x26) << 30 >> 31) == e->upperFloor)
+            obj_on_upper_floor(obj) == e->upperFloor)
         {
             if (useDir)
             {
@@ -749,15 +749,6 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
     }
 }
 
-/* BoxObj.unk350: the side obj touches the other box on and the kind of contact. Declared with
- * u16 bit fields: with u8 ones GCC ties the masked value to the 0xF constant instead of a copy. */
-struct HitKind350
-{
-    u16 dir : 4;
-    u16 kind : 2;
-    u16 rest : 2;
-};
-
 /* Works out on which side the box of obj touches the box of other (bits 0-3: 1, 2, 4 or 8)
  * and how (bits 4-5: 0, 1 or 2), stores both in unk350 and returns them, or 0 when the boxes
  * do not touch. */
@@ -853,7 +844,7 @@ u8 obj_push_out(struct FieldObj *obj, struct FieldObj *other)
                     }
 
                     obj->u.bro.contactIndex = other->index;
-                    ((struct HitKind350 *)&FIELD_OBJ_BYTE(obj, 0x350))->dir = bits;
+                    obj->u.bro.sides = bits;
                     obj->u.bro.kind = kind;
                     return bits | (kind << 4);
                 }

@@ -669,10 +669,7 @@ void obj_update_oam(struct Task *task)
                 {
                     if ((u16)(carrier->action - 8) <= 1)
                     {
-                        s32 off = (FIELD_OBJ_BYTE(carrier, 0x33C) << 25) >> 23;
-                        u8 *list = (u8 *)obj->entries;
-
-                        target = *(struct FieldObj **)(list + off);
+                        target = obj->entries[carrier->u.bro.contactIndex];
                     }
                     else
                     {

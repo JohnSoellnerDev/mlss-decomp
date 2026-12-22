@@ -30,5 +30,9 @@ struct Task *entry_update_task_insert(struct Task *task, u8 kind, const u8 *tag)
 struct Task *obj_update_oam_task_insert(struct Task *task, u8 kind, const u8 *tag);
 struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
                            ByteArg adjustArg, ByteArg flagArg);
+/* The same for calls with two constant flags (see struct/stack_arg.h) */
+#define TILE_QUERY_CONST                                                                                \
+    ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg)) \
+         tile_query)
 
 #endif /* GUARD_FIELD_OBJ_ENTRY_UPDATE_H */

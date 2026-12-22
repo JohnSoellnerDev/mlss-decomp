@@ -260,8 +260,7 @@ u8 probe_obj_cells(struct FieldObj *obj, u32 mode)
     {
         x = obj->posX + rows[gProbeOffsets083a2488[i * 2]];
         y = obj->posY + rows[gProbeOffsets083a2488[i * 2 + 1]];
-        tile = tile_query(obj->map, x, y, &outA, &outB, &outC, (u8)1,
-                          (u8)((FIELD_OBJ_BYTE(obj, 0x20D) >> 3) & 1));
+        tile = tile_query(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
         if (zLo <= outA)
         {
             /* Byte-wide "flip then mask" test of the first layer bit: its 1 shares one hoisted register with

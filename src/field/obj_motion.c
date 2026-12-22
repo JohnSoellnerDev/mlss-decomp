@@ -46,13 +46,6 @@ struct ContactBits
     u32 unk213_6 : 2;
 };
 
-struct Flags213Dirty
-{
-    u8 bit0 : 1;
-    u8 dirty : 4;
-    u8 hi3 : 3;
-};
-
 extern const u8 gSpriteFacingTable[];
 
 /* Constructor of a field object (0x33C bytes): installs the base class's vtable, sets the
@@ -117,7 +110,7 @@ void obj_refresh_dirty(struct FieldObj *obj)
         {
             dirty |= 8;
         }
-        ((struct Flags213Dirty *)&FIELD_OBJ_BYTE(obj, 0x213))->dirty = dirty & 0xF;
+        obj->changed = dirty;
         obj->prevSpriteX = obj->sprite->x;
         obj->prevSpriteY = obj->sprite->y;
     }
@@ -481,8 +474,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
 
     if (obj->active && obj->visible)
     {
-        flags216 = FIELD_OBJ_BYTE(obj, 0x216);
-        if (!(flags216 & FIELD_FLAG216_NO_UPDATE))
+        if (!obj->disabled)
         {
             if (obj->state > 2)
             {
@@ -490,9 +482,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
                    for every facing mode but 4 */
                 facingTable = (u8 *)gSpriteFacingTable;
                 dir = obj->heading >> 4;
-                facingMode = FIELD_FLAG216_FACING_MODE;
-                facingMode &= flags216;
-                if (facingMode != 4)
+                if (obj->dirMode != 1)
                 {
                     dir += 0x10;
                 }
@@ -554,13 +544,11 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
  * its record, unflipped. Reloads the record when it or the flip changed, or when `force` is set. */
 void obj_sync_sub_state(struct FieldObj *obj, u8 force)
 {
-    u32 flags;
     u8 record;
     u32 flip;
     u8 attr;
 
-    flags = FIELD_OBJ_BYTE(obj, 0x216);
-    if (!(flags & FIELD_FLAG216_FACING_MODE))
+    if (!obj->dirMode)
     {
         record = obj->sprite->anim;
         flip = 0;
@@ -568,7 +556,7 @@ void obj_sync_sub_state(struct FieldObj *obj, u8 force)
     else
     {
         /* [dirMode][allDirsDrawn][facing] */
-        attr = gFrameAttrTable[(((flags << 28) >> 30) << 4) + (((flags << 27) >> 31) << 3) + obj->dir];
+        attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + obj->dir];
         record = attr & 0x7F;
         flip = attr >> 7;
     }

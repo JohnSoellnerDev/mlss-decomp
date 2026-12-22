@@ -50,18 +50,6 @@ extern const u8 gDirMask[];
 
 #define CT_NO_CONTACT -1
 
-// CtObj.flags20C
-#define CT_ACTIVE 0x01 // takes part in collisions
-#define CT_BUMPS_PARTNER 0x40 // collides with the other brother (CtPair.entries[group ^ 1])
-
-// CtObj.type20E & CT_TYPE_MASK: which brothers' moves an entity reacts to (CtObj.mode352 & 1, & 2)
-#define CT_TYPE_MASK 0x38
-#define CT_TYPE_A 0x08
-#define CT_TYPE_B 0x10
-
-// CtObj.flags216
-#define CT_DISABLED 0x20
-
 struct CtDir
 {
     u8 lo5 : 5;
@@ -85,8 +73,8 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
     u32 type, sides, state;
     s32 against;
 
-    if (bro != NULL && bro->u.bro.contactIndex == CT_NO_CONTACT && FIELD_OBJ_BYTE(bro, 0x20C) & CT_ACTIVE &&
-        !bro->disabled && bro->interacts)
+    if (bro != NULL && bro->u.bro.contactIndex == CT_NO_CONTACT && bro->active && !bro->disabled &&
+        bro->interacts)
     {
         bro->boxX = bro->posX - (bro->boxWidth >> 1);
         bro->boxY = bro->posY + bro->boxOfsY;
@@ -94,7 +82,7 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                         ? bro->posZ + bro->zOffset
                         : bro->posZ;
 
-        if (!room->together && (FIELD_OBJ_BYTE(bro, 0x20C) & CT_BUMPS_PARTNER))
+        if (!room->together && bro->stoppedByBros)
             obj_push_out(bro, room->entries[bro->index ^ 1]);
 
         if (bro->stoppedByObjs && !bro->u.bro.underground)
@@ -112,8 +100,7 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                         break;
                     }
                     partner = entity->u.enemy.body;
-                    if (partner != NULL && (FIELD_OBJ_BYTE(partner, 0x20C) & CT_ACTIVE) &&
-                        obj_push_out(bro, partner))
+                    if (partner != NULL && partner->active && obj_push_out(bro, partner))
                     {
                         bro->u.bro.contactChild = 1;
                         break;
@@ -141,9 +128,8 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                         if (obj_push_out(bro, *slot) && !bro->u.bro.joined)
                         {
                             touched = room->entries[bro->u.bro.contactIndex];
-                            type = FIELD_OBJ_BYTE(touched, 0x20E) & CT_TYPE_MASK;
-                            if ((type == CT_TYPE_A && bro->u.bro.meetsChars) ||
-                                (type == CT_TYPE_B && bro->u.bro.meetsBoards))
+                            if ((touched->type == 1 && bro->u.bro.meetsChars) ||
+                                (touched->type == 2 && bro->u.bro.meetsBoards))
                             {
                                 if (touched->type == 1 && touched->contactKind > 1 && bro->zOffset == 0)
                                 {
@@ -1372,8 +1358,7 @@ void advance_anim_frame(struct Room *obj, struct FieldObj *sub, u32 part, u32 an
         return;
     prevFrame = frames->action;
     advanced = FALSE;
-    if ((!sub->moveMode && !sub->moveHeld) && animate != 0 &&
-        obj_test_mode(obj, ((FIELD_OBJ_BYTE(sub, 0x352) >> 7) ^ 1) + 2) &&
+    if ((!sub->moveMode && !sub->moveHeld) && animate != 0 && obj_test_mode(obj, (bro_leads(sub) ^ 1) + 2) &&
         test_flag(gSaveData->roomFlags, NULL, gRomTestTable[sub->index * 2 + part]))
     {
         do
@@ -1801,7 +1786,7 @@ void select_sub_pair(struct Room *obj)
     obj->changingPlaces = 0;
     obj->together = 1;
     obj->switching = 0;
-    obj->cameraFollows = ((struct PairFlagBits32 *)obj)->f8bit7;
+    obj->cameraFollows = room_saved_camera_follows(obj);
     gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
     gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
     obj->subA = obj->entries[obj->leader];
@@ -1939,10 +1924,8 @@ u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zone
         obj->exit = exit;
         if (exit != NULL)
         {
-            otherFlags = FIELD_OBJ_BYTE(other, 0x353);
-            otherFlags |= 0x40;
-            FIELD_OBJ_BYTE(other, 0x353) = otherFlags;
-            if ((otherFlags & 0x80) == 0 && engage != 0 && obj->phase == ROOM_PLAY)
+            other->u.bro.inZone = 1;
+            if (!other->u.bro.wasInZone && engage != 0 && obj->phase == ROOM_PLAY)
             {
                 obj_shift_state_slots(obj->subA);
                 obj_shift_state_slots(obj->subB);
@@ -2283,7 +2266,7 @@ void update_sub_bounds(struct Room *obj)
     }
     else
     {
-        sub->followsFloor = (((u32)ROOM_BYTE(obj, 0xFB) << 29) >> 31) ^ 1;
+        sub->followsFloor = (room_underwater(obj) ^ 1);
         obj->subA->u.bro.offMap = 0;
     }
     if (obj->together)
@@ -2297,7 +2280,7 @@ void update_sub_bounds(struct Room *obj)
         }
         else
         {
-            sub->followsFloor = (((u32)ROOM_BYTE(obj, 0xFB) << 29) >> 31) ^ 1;
+            sub->followsFloor = (room_underwater(obj) ^ 1);
             obj->subB->u.bro.offMap = 0;
         }
     }

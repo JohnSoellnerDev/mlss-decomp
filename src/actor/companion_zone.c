@@ -117,18 +117,6 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     ai->timer++;
 }
 
-struct Bits
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
-
 /* gFrameAttrTable[kind * 16 + direction + 8]: the way an object of that kind faces */
 
 enum Facing
@@ -574,7 +562,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     case 2:
         if ((u32)rand_below(100, mt19937_next()) < 60)
         {
-            struct Bits *bits;
+            struct FieldObj *linked;
 
             obj_place_linked(obj, 0);
             obj_set_motion_a_08046AA4(obj->u.enemy.body, 2, 0, 0x100, 1);
@@ -584,21 +572,20 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             obj_clear_flags_2b5_c0(obj->u.enemy.body);
             obj->u.enemy.body->state = 4;
             obj->u.enemy.body->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
-            bits = (struct Bits *)&FIELD_OBJ_BYTE(obj->u.enemy.body, 0x20C);
-            bits->b5 = 0;
-            bits->b7 = 0;
-            bits->b6 = 0;
+            linked = obj->u.enemy.body;
+            linked->solidToBros = 0;
+            linked->touchable = 0;
+            linked->stoppedByBros = 0;
             obj->u.enemy.body->hasShadow = 0;
             obj->ai.timer = 0x400;
         }
         else
         {
-            struct Bits *bits;
+            struct FieldObj *linked = obj->u.enemy.body;
 
-            bits = (struct Bits *)&FIELD_OBJ_BYTE(obj->u.enemy.body, 0x20C);
-            bits->b5 = 1;
-            bits->b7 = 1;
-            bits->b6 = 1;
+            linked->solidToBros = 1;
+            linked->touchable = 1;
+            linked->stoppedByBros = 1;
             obj_place_linked(obj, 1);
             obj->u.enemy.body->hasShadow = 1;
             scale = kind_value(3);

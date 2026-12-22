@@ -209,17 +209,14 @@ void enemy_update_draw_flags(struct Room *owner, struct FieldObj *ent)
 {
     struct FieldObjAi *ai;
     struct Sprite *sprite;
-    u8 *flags;
     u8 broIdx;
     EnemyFn *stateSlot;
 
     ai = &ent->ai;
     sprite = ent->sprite;
-    flags = &FIELD_OBJ_BYTE(ent, 0x1D8);
-    sprite->animSpeed = (*flags << 30) >> 31 ? 0x40 : 0x20;
+    sprite->animSpeed = enemy_chases_bro(ent) ? 0x40 : 0x20;
     set_box_flag_1d8(owner, ent, ent->ai.handler);
-    if (((((*flags << 29) >> 31) == 0 && ((*flags << 30) >> 31) == 0 &&
-          ((s16)owner->entries[0]->action) == 4) ||
+    if (((!enemy_moves_in_z(ent) && !enemy_chases_bro(ent) && ((s16)owner->entries[0]->action) == 4) ||
          ((s16)owner->entries[1]->action) == 4) &&
         find_active_entry(owner, &broIdx) != 0)
     {
@@ -404,7 +401,6 @@ void enemy_seek_partner_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *
 void enemy_check_owner_box(struct Room *owner, struct FieldObj *ent)
 {
     struct FieldObjAi *ai;
-    u8 *flags;
     s16 *sensor;
     struct Sprite *sprite;
     s16 box[8];
@@ -417,10 +413,9 @@ void enemy_check_owner_box(struct Room *owner, struct FieldObj *ent)
     ai = &ent->ai;
     sensor = ent->ai.sensor + 8;
     sprite = ent->sprite;
-    flags = &FIELD_OBJ_BYTE(ent, 0x1D8);
-    sprite->animSpeed = (*flags << 30) < 0 ? 0x40 : 0x20;
+    sprite->animSpeed = enemy_chases_bro(ent) ? 0x40 : 0x20;
     set_box_flag_1d8(owner, ent, ent->ai.handler);
-    if ((((*flags << 29) >= 0 && (*flags << 30) >= 0 && ((s16)owner->entries[0]->action) == 4) ||
+    if (((!enemy_moves_in_z(ent) && !enemy_chases_bro(ent) && ((s16)owner->entries[0]->action) == 4) ||
          ((s16)owner->entries[1]->action) == 4) &&
         find_active_entry(owner, &slot) != 0)
     {

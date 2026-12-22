@@ -126,7 +126,7 @@ void obj_pick_next_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *handle
     }
     else
     {
-        done = (done | *((u8 *)obj + 0x1BE)) & 0xFF;
+        done |= obj->ai.hopHeight;
     }
     if (done != 0)
     {
@@ -276,12 +276,10 @@ enum Dir8
  * kept in ai.nextHandler. With no wait, ai.ready is set, ai.busy cleared and cameraCentered too. */
 void obj_random_target_b(struct Room *owner, struct FieldObj *obj, EnemyFn *next)
 {
-    s32 moveFlags;
-
     obj_pick_random_entry(obj);
     obj->ai.waitTimer = obj->ai.params.wander.wait[rand_below(4, mt19937_next())];
-    moveFlags = (FIELD_OBJ_BYTE(obj, 0x1D6) | 2) & -2;
-    FIELD_OBJ_BYTE(obj, 0x1D6) = moveFlags;
+    obj->ai.busy = 1;
+    obj->ai.ready = 0;
     if (obj->ai.waitTimer != 0)
     {
         next[0] = tick_store;
@@ -289,9 +287,8 @@ void obj_random_target_b(struct Room *owner, struct FieldObj *obj, EnemyFn *next
     }
     else
     {
-        s32 bits = -3;
-        bits &= moveFlags;
-        FIELD_OBJ_BYTE(obj, 0x1D6) = bits | 1;
+        obj->ai.busy = 0;
+        obj->ai.ready = 1;
         obj->ai.thread.flags &= 0xFBFF;
     }
 }
@@ -414,20 +411,13 @@ void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, EnemyFn *ou
    busy (linkMode). Returns whether it did. */
 static inline u32 obj_try_link_anchor(struct FieldObj *anchor, struct FieldObj *obj)
 {
-    u32 lock;
-
-    if (anchor->active)
-    {
-        return 0;
-    }
-    lock = FIELD_OBJ_BYTE(anchor, 0x33C) & 6;
-    if (lock != 0)
+    if (anchor->active || anchor->u.enemy.linkMode != 0)
     {
         return 0;
     }
     obj_set_sprite_link(anchor, 1);
     obj_set_active(anchor, 1);
-    obj_set_or_add_pos(anchor, obj->posX, obj->posY + 0x100, obj->posZ + obj->zOffset + 0x1000, 1, lock);
+    obj_set_or_add_pos(anchor, obj->posX, obj->posY + 0x100, obj->posZ + obj->zOffset + 0x1000, 1, 0);
     return 1;
 }
 
@@ -610,14 +600,14 @@ void obj_random_offset_step(struct FieldObj *obj)
 void obj_random_facing_target(struct FieldObj *obj)
 {
     u8 turns[2];
-    u16 *speeds;
+    struct FieldObjWander *wander;
     u16 pick;
     u32 rnd;
     u32 facing;
     struct Sprite *sprite;
     u16 palette;
 
-    speeds = obj->ai.params.wander.speed;
+    wander = &obj->ai.params.wander;
     obj->ai.moveFrames = obj->ai.params.wander.length[rand_below(2, mt19937_next())] << 8;
     rnd = rand_below(4, mt19937_next());
     sprite = obj->sprite;
@@ -625,7 +615,7 @@ void obj_random_facing_target(struct FieldObj *obj)
     palette = obj->ai.params.wander.animSpeed[pick];
     sprite->animSpeed = palette;
     obj->animSpeed = palette;
-    obj->moveSpeed = *(u16 *)((u8 *)speeds + (pick << 1));
+    obj->moveSpeed = wander->speed[pick];
     obj->ai.index = pick;
 
     facing = obj->dir;
@@ -643,20 +633,19 @@ void obj_random_facing_target(struct FieldObj *obj)
     obj->moveDestX = obj->posX;
     obj->moveDestY = obj->posY;
 
-    /* the edges unk138-unk13E, read through the speed table's pointer */
     switch ((u32)obj->dir)
     {
     case DIR8_UP:
-        obj->moveDestY = *(s16 *)((u8 *)speeds + 0x38) << 8;
+        obj->moveDestY = wander->areaTop << 8;
         break;
     case DIR8_RIGHT:
-        obj->moveDestX = *(s16 *)((u8 *)speeds + 0x3E) << 8;
+        obj->moveDestX = wander->areaRight << 8;
         break;
     case DIR8_DOWN:
-        obj->moveDestY = *(s16 *)((u8 *)speeds + 0x3A) << 8;
+        obj->moveDestY = wander->areaBottom << 8;
         break;
     case DIR8_LEFT:
-        obj->moveDestX = *(s16 *)((u8 *)speeds + 0x3C) << 8;
+        obj->moveDestX = wander->areaLeft << 8;
         break;
     }
 }
@@ -755,7 +744,7 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
 void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
 {
     struct FieldObjAi *moveBack;
-    u16 *moveSpeeds;
+    union FieldObjAiParams *params;
     s16 *sectorWeights;
     s16 *w;
     s16 sector;
@@ -767,11 +756,9 @@ void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
     s16 pick;
     struct Sprite *sprite;
     u16 palette;
-    u16 *palettes;
-    s16 *radii;
 
     moveBack = &obj->ai;
-    moveSpeeds = obj->ai.params.wander.speed;
+    params = &obj->ai.params;
     sectorWeights = obj->ai.params.orbit.sectorWeights;
     w = sectorWeights;
     sector = 8;
@@ -783,8 +770,6 @@ void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
     sector = 0;
     total = rand_below(total, mt19937_next());
     cur = *sectorWeights;
-    radii = (s16 *)((u8 *)moveSpeeds + 0x3E);
-    palettes = moveSpeeds + 4;
     while (total > cur)
     {
         total -= cur;
@@ -793,17 +778,17 @@ void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
         cur = *sectorWeights;
     }
     total = (u8)(sector * 32 - 0x40 + center->heading + rand_below(0x20, mt19937_next()) - 0x10);
-    radiusX = *(s16 *)((u8 *)radii + (rand_below(4, mt19937_next()) << 1)) << 4;
+    radiusX = params->orbit.radii[rand_below(4, mt19937_next())] << 4;
     radiusY = radiusX;
     moveBack->vecX = center->posX / 0x100 + (gCosineTable[total & 0xFF] * radiusX) / 0x4000;
     moveBack->vecY = center->posY / 0x100 + (gSineTable[total & 0xFF] * radiusY) / 0x4000;
     moveBack->floorHeight = obj->posZ / 0x100;
     pick = moveBack->index = rand_below(4, mt19937_next());
     sprite = obj->sprite;
-    palette = *(u16 *)((u8 *)palettes + (pick << 1));
+    palette = params->wander.animSpeed[pick];
     obj->animSpeed = palette;
     sprite->animSpeed = palette;
-    speed = *(s16 *)((u8 *)moveSpeeds + (pick << 1));
+    speed = (s16)params->wander.speed[pick];
     obj->moveSpeed = speed << 4;
 }
 

@@ -660,6 +660,27 @@ enum FieldObjSide
         (obj)->field = value_;           \
     }
 
+/* Flags as whole words */
+static inline u32 obj_on_upper_floor(struct FieldObj *obj)
+{
+    return obj->onUpperFloor;
+}
+
+static inline u32 bro_leads(struct FieldObj *bro)
+{
+    return bro->u.bro.leads;
+}
+
+static inline u32 enemy_chases_bro(struct FieldObj *enemy)
+{
+    return enemy->ai.chasesBro;
+}
+
+static inline u32 enemy_moves_in_z(struct FieldObj *enemy)
+{
+    return enemy->ai.movesInZ;
+}
+
 /* The halfword with FieldObj.objContact, for code that takes the field as a word */
 struct FieldObjContacts
 {

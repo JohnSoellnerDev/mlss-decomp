@@ -429,6 +429,17 @@ struct Room
 /* A byte of the room, for code that handles several of its bit fields at once */
 #define ROOM_BYTE(room, offset) (((u8 *)(room))[offset])
 
+/* Flags as whole words */
+static inline u32 room_underwater(struct Room *room)
+{
+    return room->underwater;
+}
+
+static inline u32 room_saved_camera_follows(struct Room *room)
+{
+    return room->savedCameraFollows;
+}
+
 /* The leader field as a condition (entries[0] is Mario, entries[1] Luigi) */
 #define ROOM_LUIGI_LEADS(room) (ROOM_BYTE(room, 0x208) & 4)
 

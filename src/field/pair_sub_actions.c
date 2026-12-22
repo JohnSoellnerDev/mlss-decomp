@@ -185,13 +185,10 @@ u8 entry_table_value(struct Room *obj, u32 idx)
 {
     struct FieldObj *entry = obj->entries[idx];
     struct BroSlot *frames = entry->u.bro.slot;
-    u32 mode = FIELD_OBJ_BYTE(entry, 0x352);
-    u32 index = (mode >> 7) ^ 1;
+    u32 index = !entry->u.bro.leads;
     u8 *counters = (u8 *)frames + 0x10;
     u8 value = counters[index];
-    u32 flag = 0x80;
-    flag &= mode;
-    if (flag != 0 || !obj->together || frames->actionSet == 0xA)
+    if (entry->u.bro.leads || !obj->together || frames->actionSet == 0xA)
         value = gEntryValueRemap[value];
     return value;
 }
