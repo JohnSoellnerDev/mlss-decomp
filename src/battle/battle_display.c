@@ -2745,42 +2745,33 @@ static inline void dodge_sign_free(s32 index)
     }
 }
 
+/* The sign over a bro in the enemies' turn, a new one when there is none; NULL while they are hidden */
+static inline struct TaskNode *dodge_sign_find_or_add(u32 index)
+{
+    struct TaskNode *sign;
+
+    if (gWorld->displayFlags.bits.hideSigns)
+        return NULL;
+    if (gWorld->dodgeSigns[index] != NULL)
+        return gWorld->dodgeSigns[index];
+    sign = task_list_add(&gWorld->drawTasks, dodge_sign_shrink);
+    sign->obj = NULL;
+    sign->index = 0;
+    gWorld->dodgeSigns[index] = sign;
+    return sign;
+}
+
 /* The sign over a bro in the enemies' turn shows the button and whether it will jump or use the hammer. A new
  * sign shrinks into place. */
 void dodge_sign_update(u32 index)
 {
     struct TaskNode *sign;
-    struct TaskNode *old;
-    struct TaskNode *created;
-    struct World *world;
-    struct ActorPart *bro;
+    struct ActorPart *bro = gWorld->fig[index];
     struct Sprite *sprite;
     s32 frame;
-    s32 lastFrame;
-    u32 slotOffset;
-    u8 *slotBase;
     u8 state;
 
-    world = gWorld;
-    slotOffset = index << 2;
-    if (world->displayFlags.bits.hideSigns)
-    {
-        return;
-    }
-    old = world->dodgeSigns[index];
-    if (old != NULL)
-    {
-        sign = old;
-    }
-    else
-    {
-        created = task_list_add(&world->drawTasks, dodge_sign_shrink);
-        created->obj = 0;
-        created->index = 0;
-        slotBase = (u8 *)gWorld->dodgeSigns;
-        *(struct TaskNode **)(slotBase + slotOffset) = created;
-        sign = created;
-    }
+    sign = dodge_sign_find_or_add(index);
     if (sign == NULL)
     {
         return;
@@ -2804,8 +2795,7 @@ void dodge_sign_update(u32 index)
     {
         state |= 0x20;
     }
-    lastFrame = frame - 1;
-    frame = lastFrame - bro->id;
+    frame -= bro->id + 1;
     if (((sign->index >> 1) & 0x1F) == state)
     {
         return;
@@ -3099,23 +3089,18 @@ void dodge_sign_release(u32 index)
     dodge_sign_free(index);
 }
 
+/* The same as a function; nothing calls it. */
 struct TaskNode *dodge_sign_get(u32 index)
 {
-    struct TaskNode *old;
     struct TaskNode *sign;
 
     if (gWorld->displayFlags.bits.hideSigns)
-    {
         return NULL;
-    }
-    old = gWorld->dodgeSigns[index];
-    if (old != NULL)
-    {
-        return old;
-    }
+    if (gWorld->dodgeSigns[index] != NULL)
+        return gWorld->dodgeSigns[index];
     sign = task_list_add(&gWorld->drawTasks, dodge_sign_shrink);
-    sign->obj = old;
-    sign->index = (u32)old;
+    sign->obj = NULL;
+    sign->index = 0;
     gWorld->dodgeSigns[index] = sign;
     return sign;
 }
