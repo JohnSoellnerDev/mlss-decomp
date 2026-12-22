@@ -148,7 +148,6 @@ enum MoveKind
  */
 void pair_b_jump_onto_a_40(struct Room *obj)
 {
-    u32 bit3 = 8;
     struct FieldObj **slotA;
     struct FieldObj **slotB;
     struct FieldObj *subA;
@@ -595,8 +594,6 @@ void set_sub_pair_state_49(struct Room *obj)
         u8 bit3 : 1;
         u8 rest : 4;
     };
-
-    u32 bit6 = 0x40;
 
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     slotB = &obj->subB;

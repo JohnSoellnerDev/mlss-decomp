@@ -1993,7 +1993,6 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
 u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode)
 {
     struct ModeTable *table;
-    s32 timer;
     s32 dist_x;
     s32 ground;
     s32 accel;
@@ -2080,7 +2079,6 @@ u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode
 u32 obj_mode_step_alt(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode)
 {
     struct ModeTable *table;
-    s32 timer;
     s32 dist_x;
     s32 ground;
     s32 accel;

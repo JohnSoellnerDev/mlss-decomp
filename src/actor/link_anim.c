@@ -263,7 +263,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
         shotA->targetY = shotA->baseY;
         shotA->targetZ = shotA->baseZ;
         shotA->drawGroup = 0;
-        shotA->mode.bits.side = 3;
+        shotA->mode.bits.side = SIDE_OUT;
         shotA->owner = obj->owner;
         attach_sprite(shotA, &shotA->nodes);
         prev = (struct SpriteNode *)&shotA->nodes;
@@ -287,7 +287,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
         shotB->targetY = shotB->baseY;
         shotB->targetZ = shotB->baseZ;
         shotB->drawGroup = 0;
-        shotB->mode.bits.side = 3;
+        shotB->mode.bits.side = SIDE_OUT;
         shotB->owner = obj->owner;
         attach_sprite(shotB, &shotB->nodes);
         prev = (struct SpriteNode *)&shotB->nodes;
@@ -406,7 +406,7 @@ void spawn_child_4025_adopt(struct Actor *obj)
         hitCheck->flags.bits.bit0 = 1;
     }
     {
-        hitCheck->mode.bits.side = 3;
+        hitCheck->mode.bits.side = SIDE_OUT;
     }
     hitCheck->owner = parentBody->owner;
     hitCheck->anim = parentBody->anim;
@@ -459,8 +459,8 @@ void ramp_values_then_remove(struct Actor *obj)
     update_positions_to_target(obj);
     if (--obj->timer <= 18)
     {
-        pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(scale_by_18(gShotDirCos[obj->param9C]), obj->timer);
-        pb = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(scale_by_18(gShotDirSin[obj->param9C]), obj->timer);
+        pa = DIV(scale_by_18(gShotDirCos[obj->param9C]), obj->timer);
+        pb = DIV(scale_by_18(gShotDirSin[obj->param9C]), obj->timer);
         /* gSys[0x888] bit 3 picks the shadow OAM half; each affine group is 0x20 bytes */
         bufOffset = gSys.oamBank << 10;
         oam = (u16 *)(((u8 *)&gSys) + 0x80 + bufOffset + (obj->node->layer << 5));
@@ -575,9 +575,9 @@ s32 update_positions_to_target(struct Actor *obj)
     offset_three_words_camera(&toX, &toY, &toH, 0);
     dx = fromX - toX;
     dy = fromY - toY;
-    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
-    cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx << 8, dist);
-    sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 8, dist);
+    dist = SQRT(dx * dx + dy * dy);
+    cosScaled = DIV(dx << 8, dist);
+    sinScaled = DIV(dy << 8, dist);
     gShotDirCos[obj->param9C] = cosScaled;
     gShotDirSin[obj->param9C] = sinScaled;
     oam = (u16 *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + (obj->node->layer << 5));
@@ -605,9 +605,9 @@ s32 update_positions_to_target(struct Actor *obj)
         /* the object's own position (posX, posY, posZ) is the list head; the nodes follow in obj->nodes */
         for (node = (struct PathNode *)&obj->nodes, weight = 1; node != NULL; node = node->next, weight += 2)
         {
-            node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsX * weight, 0x1A);
-            node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsY * weight, 0x1A);
-            node->h = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsH * weight, 0x1A);
+            node->x = startX + DIV(ofsX * weight, 0x1A);
+            node->y = startY + DIV(ofsY * weight, 0x1A);
+            node->h = startH + DIV(ofsH * weight, 0x1A);
             if (node->x / 0x100 < -8)
                 node->x = 0x10000;
         }

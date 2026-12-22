@@ -309,7 +309,7 @@ void orbit_slots_orbit_step_b(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = 1;
-        frameTime = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0xC0, 8);
+        frameTime = DIV(0xC0, 8);
         obj->sprite->animSpeed = frameTime;
         obj->sprite->flags.bits.hold = 0;
         obj->state = end_action_if_done;
@@ -366,7 +366,7 @@ void hold_then_orbit(struct Actor *obj)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
-                obj->sprite->animSpeed = MATH_ROUTINE(MathFunc, iwram_div)(0xC0, 8);
+                obj->sprite->animSpeed = DIV(0xC0, 8);
                 obj->sprite->flags.bits.hold = 0;
                 obj->state = end_action_if_done;
                 return;
@@ -409,11 +409,11 @@ void orbit_position_a(struct Actor *obj)
     if (poll_action_end(obj) != 0)
         return;
     child = obj->child;
-    child->mode.bits.side = 1;
+    child->mode.bits.side = SIDE_HERO;
     angle = &child->paramA0;
     speed = &child->paramA4;
     *angle += *speed;
-    wrapped = MATH_ROUTINE(MathFunc, iwram_div)(*angle, 360);
+    wrapped = DIV(*angle, 360);
     cosTable = gCosineTable;
     tableIdx = wrapped & 0xFF;
     cosEntry = cosTable + tableIdx;
@@ -559,7 +559,7 @@ void orbit_slots_orbit_step_d(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = 1;
-        rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0xC0, 0xC);
+        rate = DIV(0xC0, 0xC);
         obj->sprite->animSpeed = rate;
         obj->sprite->flags.bits.hold = 0;
         obj->state = end_action_if_done;
@@ -628,7 +628,7 @@ void hold_then_orbit_b(struct Actor *obj)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
-                obj->sprite->animSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 0xC);
+                obj->sprite->animSpeed = DIV(0xC0, 0xC);
                 obj->sprite->flags.bits.hold = 0;
                 obj->state = end_action_if_done;
             }
@@ -669,9 +669,9 @@ void orbit_position_b(struct Actor *obj)
     if (poll_action_end(obj) != 0)
         return;
     child = obj->child;
-    child->mode.bits.side = 1;
+    child->mode.bits.side = SIDE_HERO;
     child->paramA0 += child->paramA4;
-    angle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(child->paramA0, 360);
+    angle = DIV(child->paramA0, 360);
     cosTable = gCosineTable;
     tableIdx = angle & 0xFF;
     child->posX = obj->baseX + (cosTable[tableIdx] / 64) * 24;
@@ -694,7 +694,7 @@ void orbit_position_b(struct Actor *obj)
         sprite_set_action(obj, 2, 0x2054, 5);
     if (*stepp == 9)
     {
-        child->mode.bits.side = 3; // ActBits.mode = 3
+        child->mode.bits.side = SIDE_OUT; // ActBits.mode = 3
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->sprite->flags.bits.hold = 0;
@@ -730,7 +730,7 @@ void finish_orbit_b(struct Actor *obj)
     {
         if (obj->timer++ > 0x1B)
         {
-            if (obj->mode.bits.side == 1)
+            if (obj->mode.bits.side == SIDE_HERO)
             {
                 if (obj->part != NULL)
                     obj->part->flags111.bits.locked = 0;
@@ -920,7 +920,7 @@ void dispatch_slot_spawn_ext(struct Actor *obj)
    with no state. */
 void end_action(struct Actor *obj)
 {
-    if (obj->mode.bits.side == 1)
+    if (obj->mode.bits.side == SIDE_HERO)
     {
         if (obj->part != NULL)
             obj->part->flags111.bits.locked = 0;
@@ -1213,7 +1213,7 @@ void jump_orbit_step_b(struct Actor *obj)
     if (*step < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->animSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 8);
+        obj->sprite->animSpeed = DIV(0xC0, 8);
         obj->sprite->flags.bits.hold = 0;
         obj->state = jump_orbit_end_action_if_pose_visible;
         return;
@@ -1273,7 +1273,7 @@ void jump_orbit_hold_a(struct Actor *obj)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
-                obj->sprite->animSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 8);
+                obj->sprite->animSpeed = DIV(0xC0, 8);
             }
             else
             {
@@ -1311,9 +1311,9 @@ void jump_orbit_circle_a(struct Actor *obj)
         return;
     }
     child = obj->child;
-    child->mode.bits.side = 1;
+    child->mode.bits.side = SIDE_HERO;
     child->paramA0 += child->paramA4;
-    angle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(child->paramA0, 360);
+    angle = DIV(child->paramA0, 360);
     cosTable = gCosineTable;
     tableIdx = angle & 0xFF;
     child->posX = obj->baseX + (cosTable[tableIdx] / 64) * 22;
@@ -1439,7 +1439,7 @@ void jump_orbit_step_d(struct Actor *obj)
     if (*pStep < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->animSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 0xC);
+        obj->sprite->animSpeed = DIV(0xC0, 0xC);
         obj->sprite->flags.bits.hold = 0;
         obj->state = jump_orbit_end_action_if_pose_visible;
         return;
@@ -1499,7 +1499,7 @@ void jump_orbit_hold_b(struct Actor *obj)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
-                obj->sprite->animSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 0xC);
+                obj->sprite->animSpeed = DIV(0xC0, 0xC);
             }
             else
             {
@@ -1536,9 +1536,9 @@ void jump_orbit_circle_b(struct Actor *obj)
         return;
     }
     child = obj->child;
-    child->mode.bits.side = 1;
+    child->mode.bits.side = SIDE_HERO;
     child->paramA0 += child->paramA4;
-    angleIdx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(child->paramA0, 360);
+    angleIdx = DIV(child->paramA0, 360);
     cosTable = gCosineTable;
     tableIdx = angleIdx & 0xFF;
     child->posX = obj->baseX + (cosTable[tableIdx] / 64) * 24;
@@ -1561,7 +1561,7 @@ void jump_orbit_circle_b(struct Actor *obj)
         sprite_set_action(obj, 2, 0x2054, 5);
     if (*stepp == 9)
     {
-        child->mode.bits.side = 3; /* ActBits.mode = 3: released */
+        child->mode.bits.side = SIDE_OUT; /* ActBits.mode = 3: released */
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.hold = 0;
         obj->timer = 0;
@@ -1868,7 +1868,7 @@ void jump_orbit_spawn_orbit_child_c(struct Actor *obj)
 
     child = obj_spawn(obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     obj->child = child;
-    child->mode.bits.side = 3;
+    child->mode.bits.side = SIDE_OUT;
     child->boxMinX = -10;
     child->boxMaxX = 8;
     child->boxMinZ = -10;
@@ -1953,7 +1953,7 @@ void orbit_wait_c(struct Actor *obj)
     if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->animSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 4);
+        obj->sprite->animSpeed = DIV(0xC0, 4);
         obj->sprite->flags.bits.hold = 0;
         obj->state = hold_release;
         return;
@@ -2019,7 +2019,7 @@ void hold_wait_a(struct Actor *obj)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
-                obj->sprite->animSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 4);
+                obj->sprite->animSpeed = DIV(0xC0, 4);
             }
             else
             {
@@ -2057,13 +2057,9 @@ void hold_orbit_circle_a(struct Actor *obj)
         return;
     }
     child = obj->child;
-    child->mode.bits.side = 1;
+    child->mode.bits.side = SIDE_HERO;
     child->paramA0 += child->paramA4;
-    child->posX =
-        obj->baseX +
-        22 *
-            (gCosineTable[tableIdx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(child->paramA0, 360) & 0xFF] /
-             64);
+    child->posX = obj->baseX + 22 * (gCosineTable[tableIdx = DIV(child->paramA0, 360) & 0xFF] / 64);
     centerH = obj->baseZ + 0x1600;
     child->posZ = centerH + 22 * (gSineTable[tableIdx] / 64);
     if (obj->sprite->oam.bits.flipX)
@@ -2096,7 +2092,7 @@ void hold_orbit_circle_a(struct Actor *obj)
     }
     if (obj->timer == 7)
     {
-        child->mode.bits.side = 3;
+        child->mode.bits.side = SIDE_OUT;
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.hold = 0;
         obj->timer = 0;
@@ -2122,7 +2118,7 @@ void hold_orbit_spawn_orbit_child_a(struct Actor *obj)
 
     child = obj_spawn(obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     obj->child = child;
-    child->mode.bits.side = 3;
+    child->mode.bits.side = SIDE_OUT;
     child->boxMinX = -10;
     child->boxMaxX = 8;
     child->boxMinZ = -10;
@@ -2205,7 +2201,7 @@ void hold_countdown_a(struct Actor *obj)
     if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->animSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 6);
+        obj->sprite->animSpeed = DIV(0xC0, 6);
         obj->sprite->flags.bits.hold = 0;
         obj->state = hold_release;
         return;
@@ -2271,7 +2267,7 @@ void hold_wait_b(struct Actor *obj)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
-                obj->sprite->animSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 6);
+                obj->sprite->animSpeed = DIV(0xC0, 6);
             }
             else
             {
@@ -2311,13 +2307,10 @@ void hold_orbit_circle_b(struct Actor *obj)
         return;
     }
     child = obj->child;
-    child->mode.bits.side = 1;
+    child->mode.bits.side = SIDE_HERO;
     child->paramA0 += child->paramA4;
     // childAngle / 360 is the angle in 256ths of a turn.
-    child->posX =
-        obj->baseX +
-        24 * (gCosineTable[angle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(child->paramA0, 0x168) & 0xFF] /
-              64);
+    child->posX = obj->baseX + 24 * (gCosineTable[angle = DIV(child->paramA0, 0x168) & 0xFF] / 64);
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + 24 * (gSineTable[angle] / 64);
     if (obj->sprite->oam.bits.flipX)
@@ -2350,7 +2343,7 @@ void hold_orbit_circle_b(struct Actor *obj)
     }
     if (obj->timer == 9)
     {
-        child->mode.bits.side = 3;
+        child->mode.bits.side = SIDE_OUT;
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.hold = 0;
         obj->timer = 0;

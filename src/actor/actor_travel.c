@@ -491,9 +491,9 @@ s32 travel_aim_at_target(struct Actor *obj)
     offset_three_words_camera(&toX, &toY, &toH, 0);
     dx = fromX - toX;
     dy = fromY - toY;
-    len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
-    cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx << 8, len);
-    sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 8, len);
+    len = SQRT(dx * dx + dy * dy);
+    cosScaled = DIV(dx << 8, len);
+    sinScaled = DIV(dy << 8, len);
     tmpl->u.dx = cosScaled;
     tmpl->dy = sinScaled;
     affine = oam_affine_group_of(obj);
@@ -516,9 +516,9 @@ s32 travel_aim_at_target(struct Actor *obj)
 
         for (node = (struct PathNode *)&obj->nodes, odd = 1; node != NULL; node = node->next, odd += 2)
         {
-            node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsX * odd, 0x1A);
-            node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsY * odd, 0x1A);
-            node->h = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsH * odd, 0x1A);
+            node->x = startX + DIV(ofsX * odd, 0x1A);
+            node->y = startY + DIV(ofsY * odd, 0x1A);
+            node->h = startH + DIV(ofsH * odd, 0x1A);
         }
     }
     else
@@ -532,7 +532,7 @@ s32 travel_aim_at_target(struct Actor *obj)
         s32 dist;
         s32 speed;
 
-        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(stepX * stepX + stepY * stepY + stepH * stepH);
+        dist = SQRT(stepX * stepX + stepY * stepY + stepH * stepH);
         pathLength = dist << 3;
         speed = obj->u.dx;
         stepX *= speed;
@@ -541,9 +541,9 @@ s32 travel_aim_at_target(struct Actor *obj)
         dist *= 13;
         for (node = (struct PathNode *)&obj->nodes, odd = 1; node != NULL; node = node->next, odd += 2)
         {
-            node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * odd, dist);
-            node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepY * odd, dist);
-            node->h = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepH * odd, dist);
+            node->x = startX + DIV(stepX * odd, dist);
+            node->y = startY + DIV(stepY * odd, dist);
+            node->h = startH + DIV(stepH * odd, dist);
         }
     }
     return pathLength;
@@ -582,7 +582,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
         traveler->targetY = traveler->baseY;
         traveler->targetZ = traveler->baseZ;
         traveler->drawGroup = 0;
-        traveler->mode.bits.side = 3;
+        traveler->mode.bits.side = SIDE_OUT;
         traveler->owner = obj->owner;
         traveler->param9C = obj->param9C;
         traveler->paramA0 = obj->paramA0;
@@ -642,7 +642,7 @@ void travel_then_spawn_home(struct Actor *obj)
         sprite_set_action(spawned, 1, 0, 0);
         spawned->drawGroup = 0xFF;
         spawned->flags.bits.bit0 = 1;
-        spawned->mode.bits.side = 3;
+        spawned->mode.bits.side = SIDE_OUT;
         spawned->owner = template->owner;
         spawned->anim = template->anim;
         obj_list_push_arg(spawned, NULL);
@@ -671,8 +671,8 @@ void settle_aim_then_finish(struct Actor *obj)
     *step = *step - 1;
     if ((s16)*step <= 0x12)
     {
-        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.u.dx * 18, (s16)*step);
-        sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dy * 18, (s16)*step);
+        cosScaled = DIV(obj->part->body.u.dx * 18, (s16)*step);
+        sinScaled = DIV(obj->part->body.dy * 18, (s16)*step);
         group = oam_affine_group_of(obj);
         group->pa = cosScaled;
         group->pb = sinScaled;
@@ -707,7 +707,6 @@ void wait_then_spawn_walker(struct Actor *obj)
     s16 offsetH;
     s32 dx;
     s32 dy;
-    s32 dh;
     s32 i;
 
     counter = &obj->timer;
@@ -724,7 +723,7 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker->targetY = walker->baseY;
         walker->targetZ = walker->baseZ;
         walker->drawGroup = 0;
-        walker->mode.bits.side = 3;
+        walker->mode.bits.side = SIDE_OUT;
         walker->owner = obj->owner;
         walker->param9C = obj->param9C;
         walker->paramA0 = obj->paramA0;
@@ -753,8 +752,7 @@ void wait_then_spawn_walker(struct Actor *obj)
         secondData = (struct ActorPart *)((u8 *)firstData + 0x130);
         dx = 0xE;
         dy = -0x20;
-        dh = 0;
-        move_step(&offsetX, &offsetY, &offsetH, dx, dy, dh, 0x2000);
+        move_step(&offsetX, &offsetY, &offsetH, dx, dy, 0, 0x2000);
         if (obj->owner->part == secondData)
         {
             offsetX = -offsetX;
@@ -825,8 +823,8 @@ void settle_aim_then_remove(struct Actor *obj)
     if (*(s16 *)step != 0)
     {
         *step = before - 1;
-        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.u.dx << 4, (s16)*step);
-        sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dy << 4, (s16)*step);
+        cosScaled = DIV(obj->part->body.u.dx << 4, (s16)*step);
+        sinScaled = DIV(obj->part->body.dy << 4, (s16)*step);
         group = oam_affine_group_of(obj);
         group->pa = cosScaled;
         group->pb = sinScaled;
@@ -988,19 +986,15 @@ void part_jump_setup(struct Actor *obj)
     struct ActorPart *data = owner->part;
     s32 dx = (data->homeX - obj->baseX) / 4;
     s32 dy = (data->homeY - obj->baseY) / 4;
-    s32 dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    s32 dist = SQRT(dx * dx + dy * dy);
     s32 apexH;
     s32 riseH;
     s32 baseGravity;
     s32 gravityScale;
     s32 gravity;
 
-    obj->targetX =
-        obj->baseX +
-        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * (dist + (part_jump_overshoot(obj) << 6)), dist) * 2;
-    obj->targetY =
-        obj->baseY +
-        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * (dist + (part_jump_overshoot(obj) << 6)), dist) * 2;
+    obj->targetX = obj->baseX + DIV(dx * (dist + (part_jump_overshoot(obj) << 6)), dist) * 2;
+    obj->targetY = obj->baseY + DIV(dy * (dist + (part_jump_overshoot(obj) << 6)), dist) * 2;
     obj->targetZ = owner->part->homeZ;
     switch (obj->ground)
     {
@@ -1081,13 +1075,9 @@ void jump_arc_step(struct Actor *obj)
         owner = obj->owner;
         dx = (owner->part->homeX - obj->baseX) / 4;
         dy = (owner->part->homeY - obj->baseY) / 4;
-        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
-        obj->targetX = obj->baseX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                                        dx * (dist + (part_jump_overshoot(obj) << 6)), dist) *
-                                        4;
-        obj->targetY = obj->baseY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                                        dy * (dist + (part_jump_overshoot(obj) << 6)), dist) *
-                                        4;
+        dist = SQRT(dx * dx + dy * dy);
+        obj->targetX = obj->baseX + DIV(dx * (dist + (part_jump_overshoot(obj) << 6)), dist) * 4;
+        obj->targetY = obj->baseY + DIV(dy * (dist + (part_jump_overshoot(obj) << 6)), dist) * 4;
         obj->targetZ = owner->part->homeZ;
         {
             s32 apexPx;
@@ -1281,7 +1271,6 @@ s32 part_step_arm_timed_motion_art2_v12(struct Actor *obj)
 void wait_then_remove_part(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
-    u16 timer;
     s32 v;
 
     if (!(owner->mode.bits.bit7) && owner->posZ == 0)

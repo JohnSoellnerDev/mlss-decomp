@@ -448,7 +448,7 @@ void obj_jump_setup(struct Actor *obj)
         obj->dy = obj->baseY / 0x100;
         spanX = targetX - (obj->u.dx << 8);
         spanY = targetY - (obj->dy << 8);
-        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(spanX * spanX + spanY * spanY);
+        dist = SQRT(spanX * spanX + spanY * spanY);
         if (dist < 0)
         {
             dist += 0x3FF;
@@ -791,7 +791,7 @@ void obj_timer_arc_setup(struct Actor *obj)
         obj->dh = obj->baseZ / 0x100;
         spanX = obj->targetX - (obj->u.dx << 8);
         spanY = obj->targetY - (obj->dy << 8);
-        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(spanX * spanX + spanY * spanY);
+        dist = SQRT(spanX * spanX + spanY * spanY);
         duration = dist / obj->param9C;
         curve = obj->baseZ / (duration * duration);
         if (curve == 1)

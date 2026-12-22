@@ -72,7 +72,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
     aPart = actor->part;
     tPart = target->part;
     gWorld->flags2C1.bits.running = 0;
-    if ((tPart->body.mode.byte & 6) != 2 && (tPart->body.mode.byte & 6) != 4)
+    if (tPart->body.mode.bits.side != SIDE_HERO && tPart->body.mode.bits.side != SIDE_ENEMY)
     {
         return -1;
     }
@@ -84,7 +84,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
     power = -1;
     scale = 0x100;
     effect = 0;
-    if ((target->mode.byte & 6) == 4)
+    if (target->mode.bits.side == SIDE_ENEMY)
     {
         struct ObjAux *link = (struct ObjAux *)target->anim;
 
@@ -94,7 +94,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
         }
     }
     own = &tPart->body;
-    if (own != target || (tPart->body.mode.byte & 6) != 4)
+    if (own != target || tPart->body.mode.bits.side != SIDE_ENEMY)
     {
         goto strength;
     }
@@ -761,7 +761,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
     s32 type;
     struct ActorPart *part;
 
-    if ((obj->mode.byte & 6) != 2)
+    if (obj->mode.bits.side != SIDE_HERO)
         return 0;
     type = action & 0x18;
     part = obj->part;

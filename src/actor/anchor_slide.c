@@ -113,7 +113,7 @@ void prepare_slide_timing(struct Actor *obj)
     obj->dh = obj->baseZ / 0x100;
     distX = obj->targetX - (obj->u.dx << 8);
     distY = obj->targetY - (obj->dy << 8);
-    dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(distX * distX + distY * distY);
+    dist = SQRT(distX * distX + distY * distY);
     if (dist < 0)
     {
         dist += 0x3FF;
@@ -217,7 +217,7 @@ void start_slide_to_owner(struct Actor *obj)
     part = obj->owner->part;
     distX = part->homeX - (obj->u.dx << 8);
     distY = part->homeY - (obj->dy << 8);
-    steps = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distX * distX + distY * distY) / 0x300;
+    steps = SQRT(distX * distX + distY * distY) / 0x300;
     arcFactor = (obj->dh << 8) / (steps * steps);
     if (arcFactor == 1)
     {
@@ -307,7 +307,7 @@ void hover_bob_step(struct Actor *obj)
     }
     if (now <= 0x3FFF && obj->paramA0 != 0)
     {
-        if (obj->owner->mode.bits.side != 1)
+        if (obj->owner->mode.bits.side != SIDE_HERO)
         {
             set_slot_value(0xD3, none);
             sprite_set_action(obj, 4, 0, 0);
@@ -496,7 +496,7 @@ void spawn_orbit_chain(struct Actor *obj)
     c->dy = 0;
     c->dh = 0;
     c->drawGroup = obj->drawGroup;
-    c->mode.bits.side = 3;
+    c->mode.bits.side = SIDE_OUT;
     c->owner = obj->owner;
     link = &c->nodes;
     c->node = sprite_node_take();
@@ -525,7 +525,7 @@ void spawn_orbit_chain(struct Actor *obj)
     d->dy = 0;
     d->dh = 0;
     d->drawGroup = obj->drawGroup;
-    d->mode.bits.side = 3;
+    d->mode.bits.side = SIDE_OUT;
     d->owner = obj->owner;
     link = &d->nodes;
     d->node = sprite_node_take();
@@ -1304,8 +1304,6 @@ void action6_effect_event(struct Actor *obj)
    Otherwise counts the timer down; when it runs out, sets slot state 1, then waits 0xB4 frames in timer_then_wait_child. */
 void wait_child_then_next(struct Actor *obj)
 {
-    s32 timer;
-
     if (obj->child == NULL)
     {
         sound_stop_song(0xD5);

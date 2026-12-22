@@ -504,8 +504,7 @@ void anim_track_slot(struct Actor *obj)
             partner->dh = partner->posZ / 0x100;
             partnerDistX = partner->targetX - (partner->u.dx << 8);
             partnerDistY = partner->targetY - (partner->dy << 8);
-            dist = MATH_ROUTINE(s32 (*)(s32),
-                                iwram_sqrt)(partnerDistX * partnerDistX + partnerDistY * partnerDistY);
+            dist = SQRT(partnerDistX * partnerDistX + partnerDistY * partnerDistY);
             frames = dist / 0x66;
             half = frames / 2;
             /* starts and ends at the base height, 0x3000 above it halfway */
@@ -529,7 +528,7 @@ void anim_track_slot(struct Actor *obj)
             obj->dh = obj->posZ / 0x100;
             distX = obj->targetX - (obj->u.dx << 8);
             distY = obj->targetY - (obj->dy << 8);
-            dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distX * distX + distY * distY);
+            dist = SQRT(distX * distX + distY * distY);
             frames = dist / 0x180;
             half = frames / 2;
             coef = 0x3000 / (half * half);

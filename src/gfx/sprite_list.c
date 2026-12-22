@@ -1257,7 +1257,7 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
         }
         ((struct RecFlags11 *)&record->oam.bytes[1])->b6 = visible & 1;
     }
-    obj->mode.bits.side = 2;
+    obj->mode.bits.side = SIDE_ENEMY;
     obj->posX = x << 8;
     obj->baseX = x << 8;
     obj->posY = y << 8;

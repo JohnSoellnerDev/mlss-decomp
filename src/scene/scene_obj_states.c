@@ -746,7 +746,7 @@ void obj_anim_c_link_pair(struct Actor *obj)
         firstMode = first->body.mode.byte & 6;
         if (firstMode == 2)
         {
-            if (second->body.mode.bits.side == 1)
+            if (second->body.mode.bits.side == SIDE_HERO)
             {
                 obj_spawn_two_linked(obj, &first->body, -8, -2, 10, firstMode, obj_place_owner_target_b);
                 obj_spawn_two_linked(obj, &second->body, 8, 2, 10, firstMode, obj_place_owner_target_a);
@@ -1105,12 +1105,12 @@ void obj_anim1_for_slot(struct Actor *obj)
 void world_set_link_callback(void (*callback)(struct Actor *obj))
 {
     struct ActorPart *linked = gWorld->fig[0];
-    if (linked->body.mode.bits.side == 1)
+    if (linked->body.mode.bits.side == SIDE_HERO)
     {
         linked->body.state = callback;
     }
     linked = gWorld->fig[1];
-    if (linked != NULL && linked->body.mode.bits.side == 1)
+    if (linked != NULL && linked->body.mode.bits.side == SIDE_HERO)
     {
         linked->body.state = callback;
     }

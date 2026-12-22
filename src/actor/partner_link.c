@@ -684,7 +684,7 @@ void actor_plan_arc_path(struct Actor *obj)
     obj->dh = obj->baseZ / 0x100;
     deltaX = obj->targetX - (obj->u.dx << 8);
     deltaY = obj->targetY - (obj->dy << 8);
-    dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(deltaX * deltaX + deltaY * deltaY);
+    dist = SQRT(deltaX * deltaX + deltaY * deltaY);
     steps = dist / 0x500;
     halfSteps = steps / 2;
     curve = 0x3800 / (halfSteps * halfSteps);

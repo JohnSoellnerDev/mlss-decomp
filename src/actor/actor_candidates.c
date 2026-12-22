@@ -81,7 +81,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
     s32 unset;
     u8 held;
 
-    if (obj->mode.bits.side != 2)
+    if (obj->mode.bits.side != SIDE_ENEMY)
         return;
     gWorld->flags2BF.bits.bit0 = 1; /* gWorld->unk2BF */
     obj->owner = owner;
@@ -159,7 +159,7 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
     s32 cleared;
     u8 heldCC;
 
-    if (obj->mode.bits.side != 2)
+    if (obj->mode.bits.side != SIDE_ENEMY)
         return;
     gWorld->flags2BF.bits.bit0 = 1; /* gWorld->unk2BF */
     obj->owner = owner;
@@ -212,9 +212,9 @@ static inline void set_step_toward(s16 *stepX, s16 *stepY, s16 *stepZ, s32 dx, s
     {
         /* gMathRoutines starts with the integer square root */
         len = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy + dh * dh);
-        *stepX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * dx, len);
-        *stepY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * dy, len);
-        *stepZ = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * dh, len);
+        *stepX = DIV(speed * dx, len);
+        *stepY = DIV(speed * dy, len);
+        *stepZ = DIV(speed * dh, len);
     }
 }
 
@@ -363,7 +363,7 @@ void obj_slot_update(struct Actor *obj)
     // The partner is whichever of the two this actor isn't.
     if (obj->part == second)
     {
-        if (first->body.mode.bits.side == 1)
+        if (first->body.mode.bits.side == SIDE_HERO)
         {
             if (first->body.baseZ <= 0)
                 obj_track_target(&first->body);
@@ -373,7 +373,7 @@ void obj_slot_update(struct Actor *obj)
     }
     else
     {
-        if (second->body.mode.bits.side == 1)
+        if (second->body.mode.bits.side == SIDE_HERO)
         {
             if (second->body.baseZ <= 0)
                 obj_track_target(&second->body);
@@ -492,8 +492,8 @@ void obj_place_start(struct Actor *obj)
     sprite_set_action(obj, 0, action, 0);
     obj->sprite->flags.bits.mode = 0;
     obj->paramA8 = 3;
-    x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->part->homeX + obj->baseX * 2) / 0x100, 3);
-    y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->part->homeY + obj->baseY * 2) / 0x100, 3);
+    x = DIV((obj->part->homeX + obj->baseX * 2) / 0x100, 3);
+    y = DIV((obj->part->homeY + obj->baseY * 2) / 0x100, 3);
     place_targets(obj, x, y, 0, 0x100);
     set_step_and_offsets(obj, 0x700, (obj->baseZ / 0x100) + 0x18);
     obj->paramA8--;
@@ -516,10 +516,8 @@ void obj_place_step(struct Actor *obj)
         jumpsLeft = *count;
         if (jumpsLeft != 0)
         {
-            x = MATH_ROUTINE(s32 (*)(s32, s32),
-                             iwram_div)((obj->part->homeX + obj->baseX * (jumpsLeft - 1)) / 0x100, jumpsLeft);
-            y = MATH_ROUTINE(s32 (*)(s32, s32),
-                             iwram_div)((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / 0x100, jumpsLeft);
+            x = DIV((obj->part->homeX + obj->baseX * (jumpsLeft - 1)) / 0x100, jumpsLeft);
+            y = DIV((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / 0x100, jumpsLeft);
             place_targets(obj, x, y, 0, 0x100);
             set_step_and_offsets(obj, 0x700, (obj->baseZ / 0x100) + 0x14);
             *count = *count - 1;
@@ -539,15 +537,13 @@ void obj_place_step(struct Actor *obj)
 void obj_finish_placement(struct Actor *obj)
 {
     struct ActorPart *hero;
-    s32 action;
 
     if (obj->sprite->flags.bits.animDone)
     {
         hero = obj->part;
         place_targets(obj, hero->homeX / 0x100, hero->homeY / 0x100, hero->homeZ / 0x100, 0x100);
         set_motion_start(obj, 0x400);
-        action = (hero->id == -1) ? 0x2002 : 0x204F;
-        sprite_set_action(obj, 0, action, 0);
+        sprite_set_action(obj, 0, (hero->id == -1) ? 0x2002 : 0x204F, 0);
         obj->sprite->oam.bits.flipX = 1;
         obj->sprite->flags.bits.mode = 0;
         obj->state = NULL;
@@ -655,7 +651,7 @@ u32 lookup_slot(struct Actor *obj, struct Actor *partner)
     objH = (-obj->posZ) / 0x100;
     angle = (u16)arc_tan2((s16)(objX - partnerX), (s16)(objH - partnerH));
     /* degrees (8.8) to a 16-bit binary angle */
-    wrapped = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((-partner->paramA0) << 8, 360);
+    wrapped = DIV((-partner->paramA0) << 8, 360);
     facing = wrapped & 0xFFFF;
     if (partner->part->body.sprite->oam.bits.flipX)
         angle = (angle + 0x8000) & 0xFFFF;
@@ -735,13 +731,13 @@ void arbitrate_candidates(struct Actor *owner)
     actorA = &candA->body;
     candB = mgr->candB;
     actorB = &candB->body;
-    if (actorA->mode.bits.side == 1)
+    if (actorA->mode.bits.side == SIDE_HERO)
         actorA->sprite->depth = ownerPose->depth - 2;
-    if (actorB->mode.bits.side == 1)
+    if (actorB->mode.bits.side == SIDE_HERO)
         actorB->sprite->depth = ownerPose->depth - 2;
-    if (actorA->mode.bits.side == 1)
+    if (actorA->mode.bits.side == SIDE_HERO)
     {
-        if (actorB->mode.bits.side == 1)
+        if (actorB->mode.bits.side == SIDE_HERO)
         {
             scoreA = (s8)candA->body.drawGroup + (s8)candA->body.drawDepth;
             scoreB = (s8)candB->body.drawGroup + (s8)candB->body.drawDepth;
@@ -754,10 +750,10 @@ void arbitrate_candidates(struct Actor *owner)
             else
                 actorB->sprite->depth++;
         }
-        if (actorA->mode.bits.side == 1 && actorA->state != NULL)
+        if (actorA->mode.bits.side == SIDE_HERO && actorA->state != NULL)
             return;
     }
-    if (actorB->mode.bits.side == 1 && actorB->state != NULL)
+    if (actorB->mode.bits.side == SIDE_HERO && actorB->state != NULL)
         return;
     *((u8 *)actorA + 0x74) = zero = 0;
     actorA->drawDepth = zero;
@@ -779,9 +775,9 @@ void clear_candidate_pair(struct Actor *obj)
     struct ActorPart *recB = mgr->candB;
     struct Actor *actorB = &recB->body;
 
-    if (recA->body.mode.bits.side == 1 && actorA->state != NULL)
+    if (recA->body.mode.bits.side == SIDE_HERO && actorA->state != NULL)
         return;
-    if (recB->body.mode.bits.side == 1 && actorB->state != NULL)
+    if (recB->body.mode.bits.side == SIDE_HERO && actorB->state != NULL)
         return;
     recA->body.drawGroup = 0;
     recA->body.drawDepth = 0;
@@ -889,7 +885,7 @@ u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
 
     if (kind != 3)
         return 1;
-    if (obj->mode.bits.side == 2 && obj->anim != NULL && (obj->anim[9] & 0x80) == 0)
+    if (obj->mode.bits.side == SIDE_ENEMY && obj->anim != NULL && (obj->anim[9] & 0x80) == 0)
         return 1;
     set_slot_value(0x2A, -1);
     if (other->part->id == -1)
@@ -997,7 +993,7 @@ void motion_timed(struct Actor *obj, s32 action, s32 duration)
     pose = obj->sprite;
     if (duration != 0)
     {
-        duration = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(duration << 4, obj->timer);
+        duration = DIV(duration << 4, obj->timer);
         if (duration <= 0)
             duration = 1;
         if (duration > 0x7E)
@@ -1103,7 +1099,7 @@ void on_arrive(struct Actor *obj)
     obj->state = NULL;
     obj->anim = NULL;
     obj->owner = NULL;
-    if (obj->mode.bits.side == 1)
+    if (obj->mode.bits.side == SIDE_HERO)
         set_cur_flags_both(0x40000);
 }
 
@@ -1169,7 +1165,7 @@ struct ActorPart *active_candidate(struct ActorPart *rec)
 
     if (cand == rec)
         cand = mgr->target;
-    if (cand != NULL && cand->body.mode.bits.side == 1)
+    if (cand != NULL && cand->body.mode.bits.side == SIDE_HERO)
         return cand;
     return NULL;
 }
@@ -1245,17 +1241,16 @@ u32 progress_is_zero(struct Actor *obj)
  * offset. The move's speed is scaled so that it is 'speed' per length of the offset. */
 void set_speed_from_delta(struct Actor *obj, s32 speed)
 {
-    s32 len =
-        MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(obj->u.dx * obj->u.dx + obj->dy * obj->dy + obj->dh * obj->dh);
+    s32 len = SQRT(obj->u.dx * obj->u.dx + obj->dy * obj->dy + obj->dh * obj->dh);
 
-    obj->motionSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed << 12, len);
+    obj->motionSpeed = DIV(speed << 12, len);
 }
 
 /* Sets motionSpeed to 4 / divisor in 12-bit fixed point (the same as speed / |delta| below, with
  * speed 4: 0x4000 = 4 << 12), so a divisor of 0x4000 gives motionSpeed 0x1000 = 1.0. */
 void set_speed_from_divisor(struct Actor *obj, s32 divisor)
 {
-    obj->motionSpeed = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, divisor);
+    obj->motionSpeed = DIV(0x4000, divisor);
 }
 
 /* Raises the object's height by one frame: adds the speed offsetA to heightStep and sets h to baseH plus it.
@@ -1352,8 +1347,8 @@ u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
     {
         v = hi;
     }
-    distHi = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)((v - hi) << 8);
-    distLo = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)((v - lo) << 8);
+    distHi = SQRT((v - hi) << 8);
+    distLo = SQRT((v - lo) << 8);
     *outA = distLo + distHi;
     *outB = distLo;
     if (flip)
@@ -1375,10 +1370,10 @@ u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
 s32 distance_step(s32 x, s32 y, s32 z)
 {
     s32 halfB = (x << 1) + y;
-    u32 root = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(halfB * halfB + ((z * y) << 3));
+    u32 root = SQRT(halfB * halfB + ((z * y) << 3));
     s32 numer = -root - halfB;
 
-    return MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(numer, y << 1);
+    return DIV(numer, y << 1);
 }
 
 /* Frames the object takes to rise from its base height to heightLimit, given its vertical speed (dh)
@@ -1408,10 +1403,10 @@ s32 move_step(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32 speed
         *outH = 0;
         return 0;
     }
-    dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(qx * qx + qy * qy + qh * qh);
-    *outX = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(qx * speed, dist);
-    *outY = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(qy * speed, dist);
-    *outH = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(qh * speed, dist);
+    dist = SQRT(qx * qx + qy * qy + qh * qh);
+    *outX = DIV(qx * speed, dist);
+    *outY = DIV(qy * speed, dist);
+    *outH = DIV(qh * speed, dist);
     return dist;
 }
 
@@ -1432,9 +1427,9 @@ s32 step_vector(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed)
         *outY = qy;
         return 0;
     }
-    length = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(qx * qx + qy * qy);
-    *outX = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(qx * speed, length);
-    *outY = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(qy * speed, length);
+    length = SQRT(qx * qx + qy * qy);
+    *outX = DIV(qx * speed, length);
+    *outY = DIV(qy * speed, length);
     return length;
 }
 
@@ -1445,12 +1440,12 @@ void mark_candidate_pair(struct Actor *obj)
     struct ActorPart *candA = gWorld->slots[HERO_SLOT_A];
     struct ActorPart *candB = gWorld->slots[HERO_SLOT_B];
 
-    if (candA->body.mode.bits.side == 1)
+    if (candA->body.mode.bits.side == SIDE_HERO)
     {
         u8 *flags = &candA->body.flags.byte;
         *flags |= 4;
     }
-    if (candB->body.mode.bits.side == 1)
+    if (candB->body.mode.bits.side == SIDE_HERO)
     {
         u8 *flags = &candB->body.flags.byte;
         *flags |= 4;
@@ -1497,9 +1492,7 @@ void place_part_sprite(struct TaskNode *task)
 
     if (part->setup->tileBlockList != 0)
     {
-        u16 effectId = part->setup->tileBlockList;
-
-        effect_spawn_at(effectId, part->body.baseX / 0x100, part->body.baseY / 0x100,
+        effect_spawn_at(part->setup->tileBlockList, part->body.baseX / 0x100, part->body.baseY / 0x100,
                         part->body.baseZ / 0x100, &part->body);
     }
     part->body.state = NULL;
@@ -1670,27 +1663,17 @@ u32 step_motion_scaled(struct Actor *obj)
 u32 step_motion_d(struct Actor *obj)
 {
     s32 progress;
-    s32 pos;
 
     progress = obj->progress;
     progress += (obj->motionStart * obj->motionSpeed) / 0x800;
     obj->timer = obj->progress;
     obj->progress = progress;
 
-    pos = (obj->targetX >> 16) * progress + (s16)obj->targetX * (0x800 - progress);
-    if (pos < 0)
-        pos += 7;
-    obj->posX = pos >> 3;
+    obj->posX = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (0x800 - progress)) / 0x8;
 
-    pos = (obj->targetY >> 16) * progress + (s16)obj->targetY * (0x800 - progress);
-    if (pos < 0)
-        pos += 7;
-    obj->posY = pos >> 3;
+    obj->posY = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (0x800 - progress)) / 0x8;
 
-    pos = (obj->targetZ >> 16) * progress + (s16)obj->targetZ * (0x800 - progress);
-    if (pos < 0)
-        pos += 7;
-    obj->posZ = pos >> 3;
+    obj->posZ = ((obj->targetZ >> 16) * progress + (s16)obj->targetZ * (0x800 - progress)) / 0x8;
 
     if (progress <= 0x7FF)
         return 1;
@@ -1706,11 +1689,11 @@ void set_motion_start(struct Actor *obj, u32 speed)
     s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
     s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
     s32 dh = (obj->targetZ >> 16) - (s16)obj->targetZ;
-    s32 distance = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy + dh * dh);
+    s32 distance = SQRT(dx * dx + dy * dy + dh * dh);
     s32 rate;
 
     if (distance != 0)
-        rate = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((speed << 6) + distance / 2, distance);
+        rate = DIV((speed << 6) + distance / 2, distance);
     else
         rate = 0x4000;
     if (rate > 0x4000)
@@ -1754,11 +1737,9 @@ void set_motion_offsets(struct Actor *obj, u32 value)
         s16 keyLo = key;
         dy = keyHi - keyLo;
     }
-    sum = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((((outA * (step - th->from)) / 0x40) * outA),
-                                                     outB * (outB / 0x40));
-    root = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy + sum * sum);
-    obj->motionStart =
-        root != 0 ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((value << 6) + root / 2, root) : 0x4000;
+    sum = DIV((((outA * (step - th->from)) / 0x40) * outA), outB * (outB / 0x40));
+    root = SQRT(dx * dx + dy * dy + sum * sum);
+    obj->motionStart = root != 0 ? DIV((value << 6) + root / 2, root) : 0x4000;
     obj->flags.bits.absTarget = 0;
     obj->dhStep = outA;
     obj->ground = outB;
@@ -1775,20 +1756,18 @@ void set_motion_speed_aux(struct Actor *obj, u32 startSpeed, u32 accel)
     s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
     s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
     s32 dz = (obj->targetZ >> 16) - (s16)obj->targetZ;
-    s32 dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy + dz * dz);
-    s32 endSpeed =
-        MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)((((dist << 1) * accel) << 8) + startSpeed * startSpeed);
+    s32 dist = SQRT(dx * dx + dy * dy + dz * dz);
+    s32 endSpeed = SQRT((((dist << 1) * accel) << 8) + startSpeed * startSpeed);
     s32 gain;
     s32 step;
 
-    obj->ground = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((gain = endSpeed - startSpeed) << 8,
-                                                             endSpeed + startSpeed);
-    obj->dhStep = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(startSpeed << 9, endSpeed + startSpeed);
+    obj->ground = DIV((gain = endSpeed - startSpeed) << 8, endSpeed + startSpeed);
+    obj->dhStep = DIV(startSpeed << 9, endSpeed + startSpeed);
     if (accel != 0)
     {
         /* frames = gain / accel */
         if (gain != 0)
-            step = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((accel << 14) + gain / 2, gain);
+            step = DIV((accel << 14) + gain / 2, gain);
         else
             step = 0x4000;
     }
@@ -1796,7 +1775,7 @@ void set_motion_speed_aux(struct Actor *obj, u32 startSpeed, u32 accel)
     {
         /* frames = distance / speed */
         if (dist != 0)
-            step = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((startSpeed << 6) + dist / 2, dist);
+            step = DIV((startSpeed << 6) + dist / 2, dist);
         else
             step = 0x4000;
     }
@@ -1814,7 +1793,7 @@ void set_motion_from_value(struct Actor *obj, s32 value)
     {
         obj->progress = 0;
         obj->motionSpeed = 0x100;
-        obj->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(value / 2 + 0x4000, value);
+        obj->motionStart = DIV(value / 2 + 0x4000, value);
     }
 }
 
@@ -2457,7 +2436,7 @@ void spawn_child_with_offsets(struct Actor *obj)
         tileX = (ownerPart->homeX - child->baseX) / 4;
         tileY = (ownerPart->homeY - child->baseY) / 4;
         tileH = (ownerPart->homeZ - child->baseZ + 0x800) / 4;
-        len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(tileX * tileX + tileY * tileY + tileH * tileH);
+        len = SQRT(tileX * tileX + tileY * tileY + tileH * tileH);
         child->u.dx = obj->param9C;
         dx = child->u.dx;
         v1 = dx + (len << 3);
@@ -2526,12 +2505,7 @@ s32 contact_step_79e4(struct Actor *body, struct Actor *other, s32 kind)
         s32 defense51;
 
         damage = pow * 0x66;
-        product = damage * powScale;
-        if (product < 0)
-        {
-            product += 0xFF;
-        }
-        damage = product >> 8;
+        damage = (damage * powScale) / 0x100;
         defense51 = defense * 3;
         defense51 = defense51 + (defense51 << 4);
         product = defScale * defense51;
@@ -2595,12 +2569,7 @@ u32 contact_step_75bc(struct Actor *obj, struct Actor *other)
         s32 defense51;
 
         damage = power * 0x66; /* 0x66 / 256 = 0.4 */
-        product = damage * powerScale;
-        if (product < 0)
-        {
-            product += 0xFF;
-        }
-        damage = product >> 8;
+        damage = (damage * powerScale) / 0x100;
         defense51 = defense * 3;
         defense51 = defense51 + (defense51 << 4); /* 51 / 256 = 0.2 */
         product = defenseScale * defense51;
@@ -2764,7 +2733,7 @@ void wait_then_spawn_part(struct Actor *obj)
             /* small hop in place: rise at 0x80, gravity -0x3BC0 / 0x880 */
             obj->dh = 0x80;
             hopDivisor = 0x880;
-            obj->dhStep = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-0x3BC0, hopDivisor);
+            obj->dhStep = DIV(-0x3BC0, hopDivisor);
             obj->state = bounce_step;
             set_slot_value(0x8D, -1);
         }
@@ -3206,29 +3175,13 @@ void start_move_2800(struct Actor *obj)
 void fly_step_cull(struct Actor *obj)
 {
     s32 camPos[3];
-    s32 coord;
 
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
-    coord = obj->posX;
-    if (coord < 0)
-    {
-        coord += 0xFF;
-    }
-    camPos[0] = coord >> 8;
-    coord = obj->posY;
-    if (coord < 0)
-    {
-        coord += 0xFF;
-    }
-    camPos[1] = coord >> 8;
-    coord = obj->posZ;
-    if (coord < 0)
-    {
-        coord += 0xFF;
-    }
-    camPos[2] = coord >> 8;
+    camPos[0] = obj->posX / 0x100;
+    camPos[1] = obj->posY / 0x100;
+    camPos[2] = obj->posZ / 0x100;
     offset_three_words_camera(&camPos[0], &camPos[1], &camPos[2], 0);
     if (camPos[1] > 0x110)
     {
@@ -3255,18 +3208,8 @@ void slide_left_cull(struct Actor *obj)
         pos += 0xFF;
     }
     screen[0] = pos >> 8;
-    pos = obj->posY;
-    if (pos < 0)
-    {
-        pos += 0xFF;
-    }
-    screen[1] = pos >> 8;
-    pos = obj->posZ;
-    if (pos < 0)
-    {
-        pos += 0xFF;
-    }
-    screen[2] = pos >> 8;
+    screen[1] = obj->posY / 0x100;
+    screen[2] = obj->posZ / 0x100;
     offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     if (screen[0] < -16)
     {

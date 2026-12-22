@@ -204,7 +204,7 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
             obj->sprite->unk06 = 0x100;
             dx = gGamePtr->charA->x - obj->posX;
             dy = gGamePtr->charA->y - (obj->posY + heightOffset);
-            dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
+            dist = SQRT(dx * dx + dy * dy);
             dy = (dy << 7) / dist;
             dx = (dx << 7) / dist;
             obj->velX = dx;

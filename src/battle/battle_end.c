@@ -210,7 +210,7 @@ void state_update_hero_markers(struct StateOwner *owner)
             set_slot_value(SE_KEY_BLOCKED, -1);
 
         hero = gWorld->slots[HERO_SLOT_A];
-        if (hero == NULL || hero->body.part == NULL || (hero->body.mode.byte & 6) != 2)
+        if (hero == NULL || hero->body.part == NULL || hero->body.mode.bits.side != SIDE_HERO)
         {
             if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & A_BUTTON))
                 set_slot_value(SE_KEY_BLOCKED, -1);
@@ -242,7 +242,7 @@ void state_update_hero_markers(struct StateOwner *owner)
         }
 
         hero = gWorld->slots[HERO_SLOT_B];
-        if (hero == NULL || hero->body.part == NULL || (hero->body.mode.byte & 6) != 2)
+        if (hero == NULL || hero->body.part == NULL || hero->body.mode.bits.side != SIDE_HERO)
         {
             if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & B_BUTTON))
                 set_slot_value(SE_KEY_BLOCKED, -1);
@@ -384,7 +384,7 @@ void state_choose_hero(struct StateOwner *owner)
             figA = world->fig[0];
             figB = world->fig[1];
             pick = 0;
-            if ((figA->body.mode.byte & 6) == 2 && (figB->body.mode.byte & 6) == 2 &&
+            if (figA->body.mode.bits.side == SIDE_HERO && figB->body.mode.bits.side == SIDE_HERO &&
                 !(figA->status & 0x300) && !(figB->status & 0x300))
             {
                 pick = (u16)hero_select_index();
@@ -565,14 +565,14 @@ void state_play_result_effects(struct StateOwner *owner)
     s32 i;
 
     figure = gWorld->fig[1];
-    if (figure != NULL && (figure->body.mode.byte & 6) == 2)
+    if (figure != NULL && figure->body.mode.bits.side == SIDE_HERO)
     {
         figure->status = 0;
         kind2 = figure->gearEffect[1];
         item2 = figure->gearEffect[2];
     }
     figure = gWorld->fig[0];
-    if (figure != NULL && (figure->body.mode.byte & 6) == 2)
+    if (figure != NULL && figure->body.mode.bits.side == SIDE_HERO)
     {
         figure->status = 0;
         kind1 = figure->gearEffect[1];
@@ -670,7 +670,6 @@ void state_setup_status_display(struct StateOwner *owner)
     u32 secondOffset;
     u32 glyphIndex;
     u32 *tileOffset;
-    u8 *tiles;
     u32 marioSprite;
     u32 luigiSprite;
     u32 extraSprite;
@@ -682,8 +681,8 @@ void state_setup_status_display(struct StateOwner *owner)
     {
         secondOffset = figMode & 4;
         leader = (struct FigSlot **)world->fig;
-        leader = (struct FigSlot **)((u8 *)leader + secondOffset);
-        draw_sprite_block(4, 0, 0x20, 0xFF, (*leader)->inner->unk14);
+        draw_sprite_block(4, 0, 0x20, 0xFF,
+                          (*(struct FigSlot **)((u8 *)leader + secondOffset))->inner->unk14);
         glyphIndex = gGlyphIndexTable[0];
     }
     else
@@ -692,8 +691,7 @@ void state_setup_status_display(struct StateOwner *owner)
         glyphIndex = gGlyphIndexTable[0];
     }
     tileOffset = gMapTable + glyphIndex;
-    tiles = (u8 *)gMapTable + *tileOffset;
-    queue_display_entry(2, tiles, (void *)0x06008000, 0xE40, 0, 0);
+    queue_display_entry(2, (u8 *)gMapTable + *tileOffset, (void *)0x06008000, 0xE40, 0, 0);
     ensure_code_entry(0x7002);
     marioSprite = MARIO_FIG_SPRITE;
     ensure_code_entry(marioSprite);

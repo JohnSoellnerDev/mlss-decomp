@@ -220,20 +220,9 @@ void obj_timed_bounce_or_finish(struct Actor *obj)
 void obj_drop_land_spawn_child(struct Actor *obj)
 {
     struct Actor *child;
-    s32 scaled;
 
-    scaled = obj->u.dx * 253;
-    if (scaled < 0)
-    {
-        scaled += 0xFF;
-    }
-    obj->u.dx = scaled >> 8;
-    scaled = obj->dy * 253;
-    if (scaled < 0)
-    {
-        scaled += 0xFF;
-    }
-    obj->dy = scaled >> 8;
+    obj->u.dx = (obj->u.dx * 253) / 0x100;
+    obj->dy = (obj->dy * 253) / 0x100;
     obj->dh = obj->dh + obj->dhStep;
     obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
@@ -276,7 +265,6 @@ void obj_drop_land_spawn_child(struct Actor *obj)
 void obj_settle_step_land_slot69(struct Actor *obj)
 {
     s32 scaledX = obj->u.dx * 253;
-    s32 scaledY;
     s32 height;
 
     if (scaledX < 0)
@@ -284,12 +272,7 @@ void obj_settle_step_land_slot69(struct Actor *obj)
         scaledX += 0xFF;
     }
     obj->u.dx = scaledX >> 8;
-    scaledY = obj->dy * 253;
-    if (scaledY < 0)
-    {
-        scaledY += 0xFF;
-    }
-    obj->dy = scaledY >> 8;
+    obj->dy = (obj->dy * 253) / 0x100;
     obj->dh = obj->dh + obj->dhStep;
     obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
@@ -447,9 +430,9 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     ownerPart = owner->part;
     x = (ownerPart->homeX - obj->posX) / 4;
     y = (ownerPart->homeY - obj->posY) / 4;
-    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x * x + y * y);
-    child->targetX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(x << 14, dist);
-    child->targetY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(y << 14, dist);
+    dist = SQRT(x * x + y * y);
+    child->targetX = DIV(x << 14, dist);
+    child->targetY = DIV(y << 14, dist);
     child->u.dx = 0x200;
     child->drawGroup = 0xFF;
     child->owner = owner;
@@ -620,29 +603,13 @@ void obj_pose_active_idle_arrive(struct Actor *obj)
 void obj_float_offscreen_finish(struct Actor *obj)
 {
     s32 pos[3];
-    s32 coord;
 
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
-    coord = obj->posX;
-    if (coord < 0)
-    {
-        coord += 0xFF;
-    }
-    pos[0] = coord >> 8;
-    coord = obj->posY;
-    if (coord < 0)
-    {
-        coord += 0xFF;
-    }
-    pos[1] = coord >> 8;
-    coord = obj->posZ;
-    if (coord < 0)
-    {
-        coord += 0xFF;
-    }
-    pos[2] = coord >> 8;
+    pos[0] = obj->posX / 0x100;
+    pos[1] = obj->posY / 0x100;
+    pos[2] = obj->posZ / 0x100;
     offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
     if (pos[0] < -16 || pos[1] > 272)
     {

@@ -204,7 +204,7 @@ void seek_hero(struct Actor *body)
 
         hero = gWorld->slots[HERO_SLOT_A + i];
         heroBody = &hero->body;
-        if (heroBody->mode.bits.side != 1)
+        if (heroBody->mode.bits.side != SIDE_HERO)
             continue;
         if (heroBody->baseZ < 0)
             continue;
@@ -550,9 +550,9 @@ void choose_hero_target(struct Actor *body)
         sprite_set_action(body, 0, 0, 0);
     if (body->flags.byte & ACTOR_MOTION_DONE)
     {
-        if (target == heroA && heroB->mode.bits.side == 1)
+        if (target == heroA && heroB->mode.bits.side == SIDE_HERO)
             target = heroB;
-        else if (target == heroB && heroA->mode.bits.side == 1)
+        else if (target == heroB && heroA->mode.bits.side == SIDE_HERO)
             target = heroA;
         else
             target = NULL;
@@ -732,7 +732,7 @@ void link_anim3_a(struct Actor *body)
 {
     struct Actor *partner = body->owner;
 
-    if (partner->baseZ == 0 && (partner->mode.bits.side == 1 && partner->mode.bits.hold == 0))
+    if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -751,7 +751,7 @@ void link_anim3_b(struct Actor *body)
 {
     struct Actor *partner = body->owner;
 
-    if (partner->baseZ == 0 && (partner->mode.bits.side == 1 && partner->mode.bits.hold == 0))
+    if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -816,7 +816,7 @@ void attach_to_heroes(struct Actor *body)
     if (body->flags.byte & ACTOR_MOTION_DONE)
     {
         effect_spawn_at(0x11F0, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
-        if (heroA->body.mode.bits.side == 1)
+        if (heroA->body.mode.bits.side == SIDE_HERO)
         {
             body->owner = bodyA;
             strike = obj_spawn_linked(body, ART_HERO_STRIKE, bodyA);
@@ -824,7 +824,7 @@ void attach_to_heroes(struct Actor *body)
             strike->state = firstState;
             firstState(strike);
         }
-        if (heroB->body.mode.bits.side == 1)
+        if (heroB->body.mode.bits.side == SIDE_HERO)
         {
             body->owner = bodyB;
             strike = obj_spawn_linked(body, ART_HERO_STRIKE, bodyB);
@@ -848,7 +848,7 @@ void fx_at_partner_link(struct Actor *body)
         sprite_set_action(body, 2, ART_HERO_STRIKE, 0);
         body->sprite->flags.bits.mode = 1;
         effect_spawn_at(0x1202, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
-        if (partner->baseZ == 0 && (partner->mode.bits.side == 1 && partner->mode.bits.hold == 0))
+        if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
         {
             partner_link_update(body, partner, 0xFF);
         }

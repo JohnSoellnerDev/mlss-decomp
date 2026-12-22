@@ -68,7 +68,7 @@ void obj_spawn_child_arc(struct Actor *obj)
         child->dh = arc_px(child->posZ);
         distX = child->targetX - (child->u.dx << 8);
         distY = child->targetY - (child->dy << 8);
-        MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distX * distX + distY * distY); /* result unused */
+        SQRT(distX * distX + distY * distY); /* result unused */
         frames = 44;
         child->param9C = -33;
         child->paramA0 = frames;
@@ -297,7 +297,7 @@ void obj_spawn_child_seq(struct Actor *obj)
             child->dh = arc_px(child->posZ);
             dx = child->targetX - (child->u.dx << 8);
             dy = child->targetY - (child->dy << 8);
-            steps = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy) / 0x180;
+            steps = SQRT(dx * dx + dy * dy) / 0x180;
             half = steps / 2;
             factor = 0x3000 / (half * half);
             if (factor == 1)
@@ -657,7 +657,7 @@ void obj_launch_to_target(struct Actor *obj)
     distX = obj->targetX - (obj->u.dx << 8);
     distY = obj->targetY - (obj->dy << 8);
     /* 2.5 px per frame */
-    frames = (s32)MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(distX * distX + distY * distY) / 0x280;
+    frames = (s32)SQRT(distX * distX + distY * distY) / 0x280;
     halfFrames = frames / 2;
     arcFactor = 0x3000 / (halfFrames * halfFrames);
     if (arcFactor == 1)

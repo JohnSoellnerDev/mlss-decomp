@@ -65,7 +65,6 @@ enum WalkerAnim
 void obj_state_load_step(struct StateObj *obj)
 {
     s32 vx;
-    s32 timer;
 
     switch (obj->state)
     {

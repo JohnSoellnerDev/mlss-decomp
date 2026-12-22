@@ -702,29 +702,13 @@ void obj_start_timed_motion_2(struct Actor *obj)
 void anim_steps_obj_move_step_b(struct Actor *obj)
 {
     s32 pos[3];
-    s32 coord;
 
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
-    coord = obj->posX;
-    if (coord < 0)
-    {
-        coord += 0xFF;
-    }
-    pos[0] = coord >> 8;
-    coord = obj->posY;
-    if (coord < 0)
-    {
-        coord += 0xFF;
-    }
-    pos[1] = coord >> 8;
-    coord = obj->posZ;
-    if (coord < 0)
-    {
-        coord += 0xFF;
-    }
-    pos[2] = coord >> 8;
+    pos[0] = obj->posX / 0x100;
+    pos[1] = obj->posY / 0x100;
+    pos[2] = obj->posZ / 0x100;
     offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
     if (pos[0] < -16 || pos[1] > 272)
     {
@@ -1669,7 +1653,6 @@ void obj_random_move_start(struct Actor *obj)
     s32 screenX;
     s32 screenY;
     s32 screenH;
-    s32 v;
     s32 dist;
     s32 coin;
     struct Sprite *pose;
@@ -1698,24 +1681,9 @@ void obj_random_move_start(struct Actor *obj)
     {
         /* the data's target, in pixels, on the screen */
         data = obj->part;
-        v = data->homeX;
-        if (v < 0)
-        {
-            v += 0xff;
-        }
-        screenX = v >> 8;
-        v = data->homeY;
-        if (v < 0)
-        {
-            v += 0xff;
-        }
-        screenY = v >> 8;
-        v = data->homeZ;
-        if (v < 0)
-        {
-            v += 0xff;
-        }
-        screenH = v >> 8;
+        screenX = data->homeX / 0x100;
+        screenY = data->homeY / 0x100;
+        screenH = data->homeZ / 0x100;
         offset_three_words_camera(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
         obj->targetX = obj->part->homeX + dist * 0x100;
@@ -1742,29 +1710,13 @@ void obj_random_move_b(struct Actor *obj)
     s32 screenX;
     s32 screenY;
     s32 screenH;
-    s32 v;
     s32 maxDist;
 
     /* the data's target, in pixels, on the screen */
     data = obj->part;
-    v = data->homeX;
-    if (v < 0)
-    {
-        v += 0xff;
-    }
-    screenX = v >> 8;
-    v = data->homeY;
-    if (v < 0)
-    {
-        v += 0xff;
-    }
-    screenY = v >> 8;
-    v = data->homeZ;
-    if (v < 0)
-    {
-        v += 0xff;
-    }
-    screenH = v >> 8;
+    screenX = data->homeX / 0x100;
+    screenY = data->homeY / 0x100;
+    screenH = data->homeZ / 0x100;
     offset_three_words_camera(&screenX, &screenY, &screenH, 0);
     maxDist = 0xf0 - screenX;
     obj->targetX = obj->part->homeX + rand_below(maxDist, mt19937_next()) * 0x100;
@@ -1790,31 +1742,15 @@ void obj_wait_then_move_screen(struct Actor *obj)
     s32 screenX;
     s32 screenY;
     s32 screenH;
-    s32 v;
     s32 dist;
 
     if (--obj->timer < 0)
     {
         /* the data's target, in pixels, on the screen */
         data = obj->part;
-        v = data->homeX;
-        if (v < 0)
-        {
-            v += 0xff;
-        }
-        screenX = v >> 8;
-        v = data->homeY;
-        if (v < 0)
-        {
-            v += 0xff;
-        }
-        screenY = v >> 8;
-        v = data->homeZ;
-        if (v < 0)
-        {
-            v += 0xff;
-        }
-        screenH = v >> 8;
+        screenX = data->homeX / 0x100;
+        screenY = data->homeY / 0x100;
+        screenH = data->homeZ / 0x100;
         offset_three_words_camera(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
         obj->targetX = obj->part->homeX + dist * 0x100;
@@ -1886,7 +1822,7 @@ void obj_timer_compute_step(struct Actor *obj)
             ((s32 (*)(s32))gMathRoutines)(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
         span = (quarterDist << 3) + (obj->u.dx = 0x200);
         /* rounded -0x40000 / span */
-        obj->dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((span >> 1) - 0x40000, span);
+        obj->dy = DIV((span >> 1) - 0x40000, span);
         obj->handler54 = actor_return_to_base_steps;
         sprite_set_action(obj, 5, 0, 0);
         obj->state = move_states_obj_move_toward_target;

@@ -53,8 +53,7 @@ struct PairTuning
 
 // Actor.handle for a motion of `frames` frames: the progress added per frame, 0x4000 being the
 // whole motion (see state_stack_advance_progress). Evaluates `frames` twice.
-#define MOTION_RATE(frames) \
-    ((frames) != 0 ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, (frames)) : 0x4000)
+#define MOTION_RATE(frames) ((frames) != 0 ? DIV(PATH_END, (frames)) : 0x4000)
 
 /* Starts a pair on obj's partner: stores the party record's 0x2A stat in obj->data->slotValue, gives both heroes
    the partner and the anim, clears their resume and pair, sets the partner and both hero bodies to scale 0x100,
@@ -174,7 +173,7 @@ void state_pair_setup_motion(struct Actor *obj)
     {
         struct ActorPart *p = gWorld->slots[i];
 
-        if (p->body.mode.bits.side == 2)
+        if (p->body.mode.bits.side == SIDE_ENEMY)
         {
             sumX += p->level;
             sumW += p->stache;
@@ -182,22 +181,22 @@ void state_pair_setup_motion(struct Actor *obj)
             count++;
         }
     }
-    rate = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumX, count);
+    rate = DIV(sumX, count);
     heroB->rate = rate;
     heroA->rate = rate;
-    timer = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumW, count);
+    timer = DIV(sumW, count);
     heroB->unk1E = timer;
     heroA->unk1E = timer;
-    timer2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumR, count);
+    timer2 = DIV(sumR, count);
     heroB->subTimer = timer2;
     heroA->subTimer = timer2;
 
     pair_setup_tuning(obj);
-    if (obj == heroA && heroB->mode.bits.side == 1)
+    if (obj == heroA && heroB->mode.bits.side == SIDE_HERO)
     {
         heroB->state = start_random_handle;
     }
-    if (obj == heroB && heroA->mode.bits.side == 1)
+    if (obj == heroB && heroA->mode.bits.side == SIDE_HERO)
     {
         heroA->state = start_random_handle;
     }
@@ -213,7 +212,6 @@ void pair_end_heroes(struct Actor *obj)
     struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct ActorPart *hero7C;
-    u8 mode;
 
     if (obj == heroA)
     {
@@ -227,8 +225,7 @@ void pair_end_heroes(struct Actor *obj)
     hero7C = gWorld->active;
     if (obj == &hero7C->body)
     {
-        mode = hero7C->body.mode.byte & 6;
-        if (mode == 2 || mode == 4)
+        if (ACTOR_ACTIVE(&hero7C->body))
         {
             place_targets(obj, obj->baseX / 0x100 + hero7C->body.ofsX + 10,
                           obj->baseY / 0x100 + hero7C->body.ofsY, 0, -1);
@@ -238,8 +235,7 @@ void pair_end_heroes(struct Actor *obj)
     }
     else
     {
-        mode = obj->mode.byte & 6;
-        if (mode == 2 || mode == 4)
+        if (ACTOR_ACTIVE(obj))
         {
             place_targets(obj, obj->baseX / 0x100 + obj->ofsX + 0xe, obj->baseY / 0x100 + obj->ofsY, 0, -1);
             obj->arcHeight = obj->baseZ / 0x100 + 0xe;
@@ -257,7 +253,6 @@ void spawn_child_on_visible(struct Actor *obj)
 {
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *child;
-    u32 mode;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -266,8 +261,7 @@ void spawn_child_on_visible(struct Actor *obj)
         child->flags78.bits.kind = 0;
         obj->child = child;
         sprite_node_take_link(child);
-        mode = child->mode.byte & 6;
-        if (mode == 2 || mode == 4)
+        if (ACTOR_ACTIVE(child))
         {
             child->state = sprite_nodes_fall;
         }
@@ -331,12 +325,9 @@ void hero_random_walk(struct Actor *hero)
     stopX = (s16)obj_last_x(walk_focus()) * 0x100 + 0xC00;
     if (stopX >= hero->posX)
     {
-        u8 mode;
-
         hero->posX = stopX;
         obj_free_parts(hero);
-        mode = hero->mode.byte & 6;
-        if (mode == 2 || mode == 4)
+        if (ACTOR_ACTIVE(hero))
         {
             s32 offsetY = hero->sprite->y;
             s32 x = (s16)obj_last_x(walk_focus()) - 0xC;
@@ -354,8 +345,6 @@ void hero_random_walk(struct Actor *hero)
 // once for the zero check, once for the division). Then counts down the falling particles.
 void pair_finish_handle(struct Actor *obj)
 {
-    u8 mode;
-
     obj_free_parts(obj);
     if (obj == &gWorld->slots[HERO_SLOT_A]->body)
     {
@@ -367,8 +356,7 @@ void pair_finish_handle(struct Actor *obj)
     }
     obj->sprite->flags.bits.mode = 1;
     set_slot_value(0x2e, -1);
-    mode = obj->mode.byte & 6;
-    if (mode == 2 || mode == 4)
+    if (ACTOR_ACTIVE(obj))
     {
         obj->motionStart = MOTION_RATE(PAIR_FRAMES_BASE + rand_below(3, mt19937_next()) * PAIR_FRAMES_STEP);
         obj->progress = 0;
@@ -702,7 +690,7 @@ void pair_sum_offsets(struct Actor *obj)
     {
         struct ActorPart *partner = gWorld->slots[i];
 
-        if (partner->body.mode.bits.side == 2)
+        if (partner->body.mode.bits.side == SIDE_ENEMY)
         {
             sumRate += partner->level;
             sumUnk1E += partner->stache;
@@ -710,13 +698,13 @@ void pair_sum_offsets(struct Actor *obj)
             partnerCount++;
         }
     }
-    avgRate = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumRate, partnerCount);
+    avgRate = DIV(sumRate, partnerCount);
     heroB->rate = avgRate;
     heroA->rate = avgRate;
-    avgUnk1E = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumUnk1E, partnerCount);
+    avgUnk1E = DIV(sumUnk1E, partnerCount);
     heroB->unk1E = avgUnk1E;
     heroA->unk1E = avgUnk1E;
-    avgTimer = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumTimer, partnerCount);
+    avgTimer = DIV(sumTimer, partnerCount);
     heroB->subTimer = avgTimer;
     heroA->subTimer = avgTimer;
     *(s32 *)(gWorkBuf + 0x5470) = 0;
@@ -724,11 +712,11 @@ void pair_sum_offsets(struct Actor *obj)
     *(s32 *)(ctx + 0x5474) = -0x14;
     *(s32 *)(ctx + 0x5478) = 0xB3;
     *(s32 *)(ctx + 0x547C) = obj->part->level - obj->rate;
-    if (obj == heroA && heroB->mode.bits.side == 1)
+    if (obj == heroA && heroB->mode.bits.side == SIDE_HERO)
     {
         heroB->state = set_follow_handle;
     }
-    if (obj == heroB && heroA->mode.bits.side == 1)
+    if (obj == heroB && heroA->mode.bits.side == SIDE_HERO)
     {
         heroA->state = set_follow_handle;
     }
@@ -744,7 +732,6 @@ void follow_focus_settle(struct Actor *obj)
     struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *hero7C;
-    s32 mode;
 
     if (obj == heroA)
     {
@@ -758,8 +745,7 @@ void follow_focus_settle(struct Actor *obj)
     hero7C = &gWorld->active->body;
     if (obj == hero7C)
     {
-        mode = hero7C->mode.byte & 6;
-        if (mode == 2 || mode == 4)
+        if (ACTOR_ACTIVE(hero7C))
         {
             s32 x = obj->baseX / 0x100 + hero7C->ofsX + 10;
             s32 y = obj->baseY / 0x100 + hero7C->ofsY;
@@ -773,8 +759,7 @@ void follow_focus_settle(struct Actor *obj)
     }
     else
     {
-        mode = obj->mode.byte & 6;
-        if (mode == 2 || mode == 4)
+        if (ACTOR_ACTIVE(obj))
         {
             s32 x = obj->baseX / 0x100 + obj->ofsX + 14;
             s32 y = obj->baseY / 0x100 + obj->ofsY;
@@ -801,7 +786,6 @@ void follow_spawn_child(struct Actor *body)
 {
     struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *child;
-    s32 childMode;
 
     if (body->sprite->flags.bits.animDone)
     {
@@ -810,8 +794,7 @@ void follow_spawn_child(struct Actor *body)
         child->flags78.bits.kind = 0;
         body->child = child;
         sprite_node_take_link(child);
-        childMode = child->mode.byte & 6;
-        if (childMode == 2 || childMode == 4)
+        if (ACTOR_ACTIVE(child))
         {
             child->state = sprite_nodes_fall;
         }
@@ -908,10 +891,7 @@ void prepare_follow_focus(struct Actor *body)
     {
         s32 frames = body->part->stache + 100;
 
-        body->motionStart =
-            (frames != (s16)body->unk1E)
-                ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, frames - (s16)body->unk1E)
-                : 0x4000;
+        body->motionStart = (frames != (s16)body->unk1E) ? DIV(PATH_END, frames - (s16)body->unk1E) : 0x4000;
         body->progress = 0;
         body->flags.bits.absTarget = 0;
     }
@@ -994,10 +974,7 @@ void set_follow_handle(struct Actor *body)
     {
         s32 target = body->part->stache + 0x64;
 
-        body->motionStart =
-            (target != (s16)body->unk1E)
-                ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, target - (s16)body->unk1E)
-                : 0x4000;
+        body->motionStart = (target != (s16)body->unk1E) ? DIV(PATH_END, target - (s16)body->unk1E) : 0x4000;
         body->progress = 0;
         body->flags.bits.absTarget = 0;
     }

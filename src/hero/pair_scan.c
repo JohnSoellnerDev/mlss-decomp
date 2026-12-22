@@ -23,6 +23,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "hero/hero_moves.h"
 
 /* Once hero A has no state function (idle), gives an active hero B rate 0x400 and clears its
    active flag, then sends this body on to hero_pair_b_active_slot_anim_next. */
@@ -36,7 +37,7 @@ void hero_b_step_rate_16_when_a_idle(struct Actor *body)
     {
         if (ACTOR_ACTIVE(&hero_b->body))
         {
-            hero_b->body.motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
+            hero_b->body.motionStart = DIV(PATH_END, 0x10);
             hero_b->body.progress = a_state;
             hero_b->body.flags.bits.absTarget = 0;
         }
@@ -96,9 +97,7 @@ void hero_b_visible_set_rate_20(struct Actor *body)
         }
         if (ACTOR_ACTIVE(bodyB))
         {
-            bodyB->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
-            bodyB->progress = 0;
-            bodyB->flags.bits.absTarget = 0;
+            START_PATH(bodyB, 20);
         }
         SET_TIMING_RESULT(bodyB, TIMING_PENDING);
         body->state = hero_b_step_c94a0;
@@ -114,13 +113,12 @@ void hero_b_step_c94a0(struct Actor *body)
     struct Actor *partner;
     s32 step_end;
     s32 step_start;
-    u32 mode_bits;
     void (*fn)(struct Actor *);
 
     a_body = &gWorld->slots[HERO_SLOT_A]->body;
     b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
-    step_end = 0x4000;
+    step_end = PATH_END;
     step_start = 0;
     state_stack_advance_progress(b_body);
 
@@ -151,10 +149,7 @@ void hero_b_step_c94a0(struct Actor *body)
             world_mode_set_bit5();
             if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
-                if (gWorld->flagsC.bits.bit3)
-                    body_speed_100(a_body, b_body, partner);
-                else
-                    body_speed_100(a_body, b_body, partner);
+                body_speed_reset(a_body, b_body, partner);
                 display_flush();
             }
             SET_TIMING_RESULT(b_body, TIMING_HIT);
@@ -168,10 +163,7 @@ void hero_b_step_c94a0(struct Actor *body)
     {
         world_mode_set_bit5();
         SET_TIMING_RESULT(b_body, TIMING_MISSED);
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_100(a_body, b_body, partner);
-        else
-            body_speed_100(a_body, b_body, partner);
+        body_speed_reset(a_body, b_body, partner);
         display_flush();
         obj_free_parts(b_body);
         goto after_zero;
@@ -188,10 +180,7 @@ void hero_b_step_c94a0(struct Actor *body)
         goto after_zero;
 
     SET_TIMING_RESULT(b_body, TIMING_MISSED);
-    if (gWorld->flagsC.bits.bit3)
-        body_speed_100(a_body, b_body, partner);
-    else
-        body_speed_100(a_body, b_body, partner);
+    body_speed_reset(a_body, b_body, partner);
     display_flush();
     obj_free_parts(b_body);
     body_set_pose(6, b_body, 0, -0x28);
@@ -214,18 +203,14 @@ after_zero:
     if ((b_body->flags.byte & ACTOR_MOTION_DONE) == 0)
         return;
 
-    mode_bits = b_body->mode.byte & 6;
-    if (mode_bits == 2 || mode_bits == 4)
+    if (ACTOR_ACTIVE(b_body))
     {
         sprite_set_action(b_body, 6, 0x2063, 0);
         b_body->sprite->flags.bits.mode = 1;
     }
-    mode_bits = b_body->mode.byte & 6;
-    if (mode_bits == 2 || mode_bits == 4)
+    if (ACTOR_ACTIVE(b_body))
     {
-        b_body->motionStart = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x4000, 7);
-        b_body->progress = 0;
-        b_body->flags.bits.absTarget = 0;
+        START_PATH(b_body, 7);
     }
     body->state = hero_b_active_fx_a_anim;
 }
@@ -270,9 +255,7 @@ void hero_b_sprite_active_start_step(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            body_b->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 35);
-            body_b->progress = 0;
-            body_b->flags.bits.absTarget = 0;
+            START_PATH(body_b, 35);
         }
         body->state = hero_a_active_place_partner_fx;
     }
@@ -394,7 +377,7 @@ void hero_a_step_range_pose_fx(struct Actor *body)
     step_motion(bodyA);
     motionX = heroA->body.dhStep;
     motionY = heroA->body.ground;
-    turnPoint = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(motionY << 14, motionX);
+    turnPoint = DIV(motionY << 14, motionX);
     if (heroA->body.timer <= turnPoint)
     {
         progress = heroA->body.progress;
@@ -432,9 +415,6 @@ done:
     }
 }
 
-/* Actor.rate that takes progress from 0 to 0x4000 in `frames` frames. */
-#define HERO_RATE_FRAMES(frames) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, frames)
-
 /* Waits for hero A's animation to end, then sends hero B and then hero A back
    to their home targets, puts them in their idle pose facing along their span
    and hands each one over to the finish-rebuild state. */
@@ -448,62 +428,8 @@ void hero_pair_finish_place_both(struct Actor *body)
     if (body_a->sprite->flags.bits.animDone)
     {
         set_slot_value(0x53, -1);
-        if (ACTOR_ACTIVE(body_b))
-        {
-            place_targets(body_b, body_b->part->homeX / 0x100, body_b->part->homeY / 0x100,
-                          body_b->part->homeZ / 0x100, -1);
-            set_motion_start(body_b, 0x400);
-        }
-        if (ACTOR_ACTIVE(body_b))
-        {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 0, 0x2002, 0);
-            else
-                sprite_set_action(body_b, 0, 0x204F, 0);
-            {
-                struct Sprite *sprite = body_b->sprite;
-                s32 flip = 0;
-                struct PathEnds *span = PATH_ENDS(body_b->targetX);
-
-                if (span->from >= span->to)
-                    flip = 1;
-                sprite->oam.bits.flipX = flip;
-            }
-            body_b->sprite->flags.bits.mode = 0;
-        }
-        if (ACTOR_ACTIVE(body_b))
-        {
-            body_b->state = NULL;
-            enter_finish_rebuild(body_b);
-        }
-        if (ACTOR_ACTIVE(body_a))
-        {
-            place_targets(body_a, body_a->part->homeX / 0x100, body_a->part->homeY / 0x100,
-                          body_a->part->homeZ / 0x100, -1);
-            set_motion_start(body_a, 0x400);
-        }
-        if (ACTOR_ACTIVE(body_a))
-        {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 0, 0x2002, 0);
-            else
-                sprite_set_action(body_a, 0, 0x204F, 0);
-            {
-                struct Sprite *sprite = body_a->sprite;
-                s32 flip = 0;
-                struct PathEnds *span = PATH_ENDS(body_a->targetX);
-
-                if (span->from >= span->to)
-                    flip = 1;
-                sprite->oam.bits.flipX = flip;
-            }
-            body_a->sprite->flags.bits.mode = 0;
-        }
-        if (ACTOR_ACTIVE(body_a))
-        {
-            body_a->state = NULL;
-            enter_finish_rebuild(body_a);
-        }
+        HERO_RETURN_HOME(body_b, 0x400);
+        HERO_RETURN_HOME(body_a, 0x400);
     }
 }
 
@@ -521,9 +447,7 @@ void hero_b_anim_start_step2(struct Actor *body)
     }
     if (ACTOR_ACTIVE(body_b))
     {
-        body_b->motionStart = HERO_RATE_FRAMES(2);
-        body_b->progress = 0;
-        body_b->flags.bits.absTarget = 0;
+        START_PATH(body_b, 2);
     }
     body->state = hero_b_active_fx_a_step_rate;
 }
@@ -545,9 +469,7 @@ void hero_b_active_fx_a_step_rate(struct Actor *body)
         set_slot_value(0x7C, -1);
         if (ACTOR_ACTIVE(body_a))
         {
-            body_a->motionStart = HERO_RATE_FRAMES(24);
-            body_a->progress = 0;
-            body_a->flags.bits.absTarget = 0;
+            START_PATH(body_a, 24);
         }
         body->state = hero_a_active_place_b_anim_fx;
     }
@@ -614,11 +536,11 @@ void hero_b_step_window_a568(struct Actor *body)
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     stepStart = 0;
-    stepEnd = 0x4000;
+    stepEnd = PATH_END;
     step_motion(body_b);
 
     if (body_b->posZ < body_b->baseZ && body_b->posZ / 0x100 < 0x10)
-        body_a->sprite->scaleY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body_b->posZ, 0x10);
+        body_a->sprite->scaleY = DIV(body_b->posZ, 0x10);
 
     if (body_b->progress < stepEnd)
         body_b->flags.bits.absTarget = 0;
@@ -649,10 +571,7 @@ void hero_b_step_window_a568(struct Actor *body)
     {
         world_mode_set_bit4();
         SET_TIMING_RESULT(body_b, TIMING_MISSED);
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_100(body_a, body_b, partner);
-        else
-            body_speed_100(body_a, body_b, partner);
+        body_speed_reset(body_a, body_b, partner);
         display_flush();
         obj_free_parts(body_a);
         goto judged;
@@ -672,10 +591,7 @@ void hero_b_step_window_a568(struct Actor *body)
         goto judged;
 
     SET_TIMING_RESULT(body_b, TIMING_MISSED);
-    if (gWorld->flagsC.bits.bit3)
-        body_speed_100(body_a, body_b, partner);
-    else
-        body_speed_100(body_a, body_b, partner);
+    body_speed_reset(body_a, body_b, partner);
     display_flush();
     obj_free_parts(body_a);
 
@@ -693,27 +609,27 @@ judged:
             SET_TIMING_RESULT(body_b, TIMING_PENDING);
             if (gWorld->flags2BF.bits.level == 0)
             {
-                limit = 3 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x3C, body_a->param9C + 0x14);
+                limit = 3 - DIV(0x3C, body_a->param9C + 0x14);
                 if (limit > 3)
                     limit = 3;
-                firstMark = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(3, 3);
-                secondMark = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(8, 3);
+                firstMark = DIV(3, 3);
+                secondMark = DIV(8, 3);
             }
             else if (gWorld->flags2BF.bits.level == 1)
             {
-                limit = 10 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(200, body_a->param9C + 0x14);
+                limit = 10 - DIV(200, body_a->param9C + 0x14);
                 if (limit > 6)
                     limit = 6;
-                firstMark = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(6, 3);
-                secondMark = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xE, 3);
+                firstMark = DIV(6, 3);
+                secondMark = DIV(0xE, 3);
             }
             else
             {
-                limit = 13 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x104, body_a->param9C + 0x14);
+                limit = 13 - DIV(0x104, body_a->param9C + 0x14);
                 if (limit > 9)
                     limit = 9;
-                firstMark = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(9, 3);
-                secondMark = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x14, 3);
+                firstMark = DIV(9, 3);
+                secondMark = DIV(0x14, 3);
             }
             if (body_a->paramA4 < limit + 1)
             {
@@ -745,10 +661,7 @@ judged:
 
     if ((body_b->flags.byte & ACTOR_MOTION_DONE) != 0)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_100(body_a, body_b, partner);
-        else
-            body_speed_100(body_a, body_b, partner);
+        body_speed_reset(body_a, body_b, partner);
         display_flush();
         obj_free_parts(body_a);
         body_b->posZ = body_a->posZ - ((0x100 - body_a->sprite->scaleY) << 4);
@@ -786,9 +699,8 @@ void hero_pair_z_step_place_partner(struct Actor *body)
     {
         if (ACTOR_ACTIVE(heroA))
         {
-            s32 destX = partner->baseX / 0x100 + partner->ofsX;
-            s32 destY = partner->baseY / 0x100 + partner->ofsY;
-            place_targets(heroA, destX, destY, 0, -1);
+            place_targets(heroA, partner->baseX / 0x100 + partner->ofsX,
+                          partner->baseY / 0x100 + partner->ofsY, 0, -1);
             set_motion_speed_aux(heroA, 0, 0x33);
         }
         set_slot_value(0x8C, -1); /* play sound 0x8C at the current volume */
@@ -829,18 +741,18 @@ void hero_pair_follow_ae14(struct Actor *body)
     mode = gWorld->flags2BF.byte & 0xC0;
     if (mode == 0)
     {
-        first = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(3, 3);
-        last = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(8, 3);
+        first = DIV(3, 3);
+        last = DIV(8, 3);
     }
     else if (mode == 0x40)
     {
-        first = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(10, 3);
-        last = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x16, 3);
+        first = DIV(10, 3);
+        last = DIV(0x16, 3);
     }
     else
     {
-        first = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(13, 3);
-        last = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x1C, 3);
+        first = DIV(13, 3);
+        last = DIV(0x1C, 3);
     }
     if (body_a->paramA4 == last)
     {
@@ -865,7 +777,7 @@ void hero_pair_follow_ae14(struct Actor *body)
     while (1)
     {
         other = &gWorld->slots[i]->body;
-        if (other != partner && other->mode.bits.side == 2 && !other->part->flags110.bits.bit5)
+        if (other != partner && other->mode.bits.side == SIDE_ENEMY && !other->part->flags110.bits.bit5)
             break;
         if (++i >= 6)
         {
@@ -907,9 +819,8 @@ void hero_pair_follow_ae14(struct Actor *body)
         }
         default:
         {
-            s32 x = partner->baseX / 0x100 + partner->ofsX;
-            s32 y = partner->baseY / 0x100 + partner->ofsY;
-            effect_spawn_at(0, x, y, 0, partner);
+            effect_spawn_at(0, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY,
+                            0, partner);
             break;
         }
         }
@@ -919,9 +830,7 @@ void hero_pair_follow_ae14(struct Actor *body)
     if (body_a->paramA4 <= 0)
     {
         body_a->paramA4 = 0;
-        body_a->u.dx = -MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)((body_a->u.dx / 64) * body_a->u.dx +
-                                                               body_a->dy * (body_a->dy / 64)) *
-                       8;
+        body_a->u.dx = -SQRT((body_a->u.dx / 64) * body_a->u.dx + body_a->dy * (body_a->dy / 64)) * 8;
         body_a->dy = 0;
         if (ACTOR_ACTIVE(body_a))
         {
@@ -1036,9 +945,7 @@ void hero_a_jitter_dx_step_anim(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            body_b->motionStart = MATH_ROUTINE(u32 (*)(s32, s32), iwram_div)(0x4000, 14);
-            body_b->progress = 0;
-            body_b->flags.bits.absTarget = 0;
+            START_PATH(body_b, 14);
         }
         SET_TIMING_RESULT(body_b, TIMING_PENDING);
         body->state = hero_b_step_window_cb508;
@@ -1068,7 +975,7 @@ void hero_b_step_window_cb508(struct Actor *body)
     body_b = &heroB->body;
     partner = body->owner;
     windowStart = 0;
-    windowEnd = 0x4000;
+    windowEnd = PATH_END;
     state_stack_advance_progress(body_b);
 
     if (gWorld->mode.bits.hi2 != 0)
@@ -1098,10 +1005,7 @@ void hero_b_step_window_cb508(struct Actor *body)
                 world_mode_set_bit5();
                 if (!world_mode_other_keys(2))
                 {
-                    if (gWorld->flagsC.bits.bit3)
-                        body_speed_100(body_a, body_b, partner);
-                    else
-                        body_speed_100(body_a, body_b, partner);
+                    body_speed_reset(body_a, body_b, partner);
                     display_flush();
                 }
                 SET_TIMING_RESULT(body_b, TIMING_HIT);
@@ -1115,10 +1019,7 @@ void hero_b_step_window_cb508(struct Actor *body)
         {
             world_mode_set_bit5();
             SET_TIMING_RESULT(body_b, TIMING_MISSED);
-            if (gWorld->flagsC.bits.bit3)
-                body_speed_100(body_a, body_b, partner);
-            else
-                body_speed_100(body_a, body_b, partner);
+            body_speed_reset(body_a, body_b, partner);
             display_flush();
             obj_free_parts(body_b);
             goto after_zero;
@@ -1138,10 +1039,7 @@ void hero_b_step_window_cb508(struct Actor *body)
             goto after_zero;
 
         SET_TIMING_RESULT(body_b, TIMING_MISSED);
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_100(body_a, body_b, partner);
-        else
-            body_speed_100(body_a, body_b, partner);
+        body_speed_reset(body_a, body_b, partner);
         display_flush();
         obj_free_parts(body_b);
         body_set_pose(6, body_b, -0x2B, -0x28);
@@ -1168,9 +1066,7 @@ void hero_b_step_window_cb508(struct Actor *body)
             obj_stop(partner);
         if (ACTOR_ACTIVE(body_a))
         {
-            body_a->motionStart = MATH_ROUTINE(u32 (*)(s32, s32), iwram_div)(0x4000, 10);
-            body_a->progress = 0;
-            body_a->flags.bits.absTarget = 0;
+            START_PATH(body_a, 10);
         }
         if (ACTOR_ACTIVE(body_a))
             body_a->state = hero_a_active_place_target_anim;
@@ -1216,7 +1112,7 @@ void hero_b_step_in_range_pose_fx(struct Actor *body)
     step_motion(bodyB);
     whole = heroB->body.dhStep;
     part = heroB->body.ground;
-    point = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(part << 14, whole);
+    point = DIV(part << 14, whole);
     if (heroB->body.timer <= point)
     {
         register s16 *progressp asm("r0") = &heroB->body.progress;
@@ -1276,10 +1172,7 @@ void hero_b_sprite_active_place_finish(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             /* home position, 24.8 fixed point to whole units */
-            struct ActorPart *data = body_b->part;
-
-            place_targets(body_b, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
-            set_motion_start(body_b, 0x400);
+            HERO_WALK_HOME(body_b, 0x400);
         }
         if (ACTOR_ACTIVE(body_b))
         {
@@ -1306,8 +1199,7 @@ void hero_b_sprite_active_place_finish(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            body_b->state = NULL;
-            enter_finish_rebuild(body_b);
+            HERO_END_ACTION(body_b);
         }
     }
 }
@@ -1327,10 +1219,8 @@ void hero_a_active_place_target_anim(struct Actor *body)
         set_slot_value(0x2B, -1); /* plays sound 0x2B */
         if (ACTOR_ACTIVE(body_a))
         {
-            s32 x = body_a->baseX / 0x100 + body_a->ofsX - 30;
-            s32 y = body_a->baseY / 0x100 + body_a->ofsY - 10;
-
-            place_targets(body_a, x, y, 0, -1);
+            place_targets(body_a, body_a->baseX / 0x100 + body_a->ofsX - 30,
+                          body_a->baseY / 0x100 + body_a->ofsY - 10, 0, -1);
             {
                 u16 height = 0x24;
 
@@ -1362,10 +1252,7 @@ void hero_a_sprite_active_place_finish(void)
         set_slot_value(0x53, -1);
         if (ACTOR_ACTIVE(body_a))
         {
-            struct ActorPart *data = body_a->part;
-
-            place_targets(body_a, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
-            set_motion_start(body_a, 0x400);
+            HERO_WALK_HOME(body_a, 0x400);
         }
         if (ACTOR_ACTIVE(body_a))
         {
@@ -1392,8 +1279,7 @@ void hero_a_sprite_active_place_finish(void)
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            body_a->state = NULL;
-            enter_finish_rebuild(body_a);
+            HERO_END_ACTION(body_a);
         }
     }
 }
@@ -1416,7 +1302,7 @@ void hero_pair_find_partner(struct Actor *body)
     s32 best_score;
     s32 slot;
 
-    if (target == NULL || target->mode.bits.side != 2)
+    if (target == NULL || target->mode.bits.side != SIDE_ENEMY)
     {
         u32 seen = 0;
         s32 k = 0;
@@ -1425,7 +1311,7 @@ void hero_pair_find_partner(struct Actor *body)
         {
             struct Actor *cand = &gWorld->slots[k]->body;
 
-            if (cand->mode.bits.side == 2 && !cand->part->flags110.bits.bit5)
+            if (cand->mode.bits.side == SIDE_ENEMY && !cand->part->flags110.bits.bit5)
             {
                 u32 rnd;
 
@@ -1441,7 +1327,7 @@ void hero_pair_find_partner(struct Actor *body)
 
                 cand = &gWorld->slots[next]->body;
             }
-            if (cand->mode.bits.side == 2 && !cand->part->flags110.bits.bit5)
+            if (cand->mode.bits.side == SIDE_ENEMY && !cand->part->flags110.bits.bit5)
             {
                 u32 rnd;
 
@@ -1488,13 +1374,13 @@ void hero_pair_find_partner(struct Actor *body)
                 across = (obj->body.baseY / 0x100 + obj->setup->ofsY) - from_y;
                 break;
             }
-            if (!obj->flags110.bits.bit5 && obj->body.mode.bits.side == 2)
+            if (!obj->flags110.bits.bit5 && obj->body.mode.bits.side == SIDE_ENEMY)
             {
                 s32 score = along * along + across * across;
 
                 if (along > 0)
                 {
-                    score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(score, along);
+                    score = DIV(score, along);
                     if (best_score > score)
                     {
                         best_score = score;
@@ -1534,12 +1420,12 @@ u32 partner_scan_flags(struct Actor *body)
 
             if (cand->flags110.bits.bit5)
                 continue;
-            if (cand->body.mode.bits.side != 2)
+            if (cand->body.mode.bits.side != SIDE_ENEMY)
                 continue;
             score = ahead * ahead + side * side;
             if (ahead <= 0)
                 continue;
-            score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(score, ahead);
+            score = DIV(score, ahead);
             if (bestScore <= score)
                 continue;
             bestScore = score;
@@ -1561,12 +1447,12 @@ u32 partner_scan_flags(struct Actor *body)
 
             if (cand->flags110.bits.bit5)
                 continue;
-            if (cand->body.mode.bits.side != 2)
+            if (cand->body.mode.bits.side != SIDE_ENEMY)
                 continue;
             score = ahead * ahead + side * side;
             if (ahead <= 0)
                 continue;
-            score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(score, ahead);
+            score = DIV(score, ahead);
             if (bestScore <= score)
                 continue;
             bestScore = score;
@@ -1588,12 +1474,12 @@ u32 partner_scan_flags(struct Actor *body)
 
             if (cand->flags110.bits.bit5)
                 continue;
-            if (cand->body.mode.bits.side != 2)
+            if (cand->body.mode.bits.side != SIDE_ENEMY)
                 continue;
             score = ahead * ahead + side * side;
             if (ahead <= 0)
                 continue;
-            score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(score, ahead);
+            score = DIV(score, ahead);
             if (bestScore <= score)
                 continue;
             bestScore = score;
@@ -1615,12 +1501,12 @@ u32 partner_scan_flags(struct Actor *body)
 
             if (cand->flags110.bits.bit5)
                 continue;
-            if (cand->body.mode.bits.side != 2)
+            if (cand->body.mode.bits.side != SIDE_ENEMY)
                 continue;
             score = ahead * ahead + side * side;
             if (ahead <= 0)
                 continue;
-            score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(score, ahead);
+            score = DIV(score, ahead);
             if (bestScore <= score)
                 continue;
             bestScore = score;
@@ -1686,9 +1572,7 @@ void hero_pair_anim_b_rate10(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             // Motion over 10 frames: progress runs to 0x4000 in steps of rate.
-            body_b->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 10);
-            body_b->progress = 0;
-            body_b->flags.bits.absTarget = 0;
+            START_PATH(body_b, 10);
         }
         SET_TIMING_RESULT(body_b, TIMING_PENDING);
         body->state = hero_pair_b_step_cc7a0;
@@ -1713,7 +1597,7 @@ void hero_pair_b_step_cc7a0(struct Actor *body)
     b_body = &hero_b->body;
     partner = body->owner;
     step_start = 0;
-    step_full = 0x4000;
+    step_full = PATH_END;
     state_stack_advance_progress(b_body);
 
     if (b_body->progress < step_full)
@@ -1741,10 +1625,7 @@ void hero_pair_b_step_cc7a0(struct Actor *body)
             world_mode_set_bit4();
             if (!world_mode_bit3())
             {
-                if (gWorld->flagsC.bits.bit3)
-                    body_speed_100(a_body, b_body, partner);
-                else
-                    body_speed_100(a_body, b_body, partner);
+                body_speed_reset(a_body, b_body, partner);
                 display_flush();
             }
             SET_TIMING_RESULT(b_body, TIMING_HIT);
@@ -1758,10 +1639,7 @@ void hero_pair_b_step_cc7a0(struct Actor *body)
     {
         world_mode_set_bit4();
         SET_TIMING_RESULT(b_body, TIMING_MISSED);
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_100(a_body, b_body, partner);
-        else
-            body_speed_100(a_body, b_body, partner);
+        body_speed_reset(a_body, b_body, partner);
         display_flush();
         obj_free_parts(a_body);
         goto after_zero;
@@ -1781,10 +1659,7 @@ void hero_pair_b_step_cc7a0(struct Actor *body)
         goto after_zero;
 
     SET_TIMING_RESULT(b_body, TIMING_MISSED);
-    if (gWorld->flagsC.bits.bit3)
-        body_speed_100(a_body, b_body, partner);
-    else
-        body_speed_100(a_body, b_body, partner);
+    body_speed_reset(a_body, b_body, partner);
     display_flush();
     obj_free_parts(a_body);
     body_set_pose(6, a_body, -0x28, -0x18);
@@ -1819,9 +1694,7 @@ after_zero:
         }
         if (ACTOR_ACTIVE(b_body))
         {
-            b_body->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
-            b_body->progress = 0;
-            b_body->flags.bits.absTarget = 0;
+            START_PATH(b_body, 0x10);
         }
         body->state = hero_pair_link_b_fx_rate20;
     }
@@ -1853,9 +1726,7 @@ void hero_pair_link_b_fx_rate20(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            body_b->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
-            body_b->progress = 0;
-            body_b->flags.bits.absTarget = 0;
+            START_PATH(body_b, 20);
         }
         body->state = pair_scan_hero_pair_place_both_finish;
     }
@@ -1868,12 +1739,6 @@ void pair_scan_hero_pair_place_both_finish(struct Actor *self)
     struct Actor *bodyA;
     struct ActorPart *heroB;
     struct Actor *bodyB;
-    struct ActorPart *data;
-    s32 t;
-    s32 homeX;
-    s32 homeY;
-    s32 homeH;
-    s16 *span;
 
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = gWorld->slots[HERO_SLOT_B];
@@ -1887,78 +1752,12 @@ void pair_scan_hero_pair_place_both_finish(struct Actor *self)
         /* Hero B: back home (pixels, rounded towards zero), idle pose, done. */
         if (ACTOR_ACTIVE(&heroB->body))
         {
-            data = bodyB->part;
-            t = data->homeX;
-            if (t < 0)
-                t += 0xff;
-            homeX = t >> 8;
-            t = data->homeY;
-            if (t < 0)
-                t += 0xff;
-            homeY = t >> 8;
-            t = data->homeZ;
-            if (t < 0)
-                t += 0xff;
-            homeH = t >> 8;
-            place_targets(bodyB, homeX, homeY, homeH, -1);
-            set_motion_start(bodyB, 0x400);
+            HERO_WALK_HOME(bodyB, 0x400);
         }
-        if (ACTOR_ACTIVE(bodyB))
-        {
-            if (bodyB->part->id == -1)
-            {
-                sprite_set_action(bodyB, 0, 0x2002, 0);
-            }
-            else
-            {
-                sprite_set_action(bodyB, 0, 0x204F, 0);
-            }
-            bodyB->sprite->oam.bits.flipX = (span = &PATH_ENDS(bodyB->targetX)->from)[0] >= span[1];
-            bodyB->sprite->flags.bits.mode = 0;
-        }
-        if (ACTOR_ACTIVE(bodyB))
-        {
-            bodyB->state = NULL;
-            enter_finish_rebuild(bodyB);
-        }
+        HERO_REST_AND_END(bodyB);
 
         /* Hero A: the same. */
-        if (ACTOR_ACTIVE(bodyA))
-        {
-            data = bodyA->part;
-            t = data->homeX;
-            if (t < 0)
-                t += 0xff;
-            homeX = t >> 8;
-            t = data->homeY;
-            if (t < 0)
-                t += 0xff;
-            homeY = t >> 8;
-            t = data->homeZ;
-            if (t < 0)
-                t += 0xff;
-            homeH = t >> 8;
-            place_targets(bodyA, homeX, homeY, homeH, -1);
-            set_motion_start(bodyA, 0x400);
-        }
-        if (ACTOR_ACTIVE(bodyA))
-        {
-            if (bodyA->part->id == -1)
-            {
-                sprite_set_action(bodyA, 0, 0x2002, 0);
-            }
-            else
-            {
-                sprite_set_action(bodyA, 0, 0x204F, 0);
-            }
-            bodyA->sprite->oam.bits.flipX = (span = &PATH_ENDS(bodyA->targetX)->from)[0] >= span[1];
-            bodyA->sprite->flags.bits.mode = 0;
-        }
-        if (ACTOR_ACTIVE(bodyA))
-        {
-            bodyA->state = NULL;
-            enter_finish_rebuild(bodyA);
-        }
+        HERO_RETURN_HOME(bodyA, 0x400);
     }
 }
 
@@ -1985,9 +1784,7 @@ void hero_pair_anim7_b_rate8(struct Actor *body)
     if (ACTOR_ACTIVE(body_b))
     {
         // Motion over 8 frames: progress runs to 0x4000 in steps of rate.
-        body_b->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
-        body_b->progress = 0;
-        body_b->flags.bits.absTarget = 0;
+        START_PATH(body_b, 8);
     }
     body->state = hero_pair_link_b_fx_rate20_alt;
 }
@@ -2026,9 +1823,7 @@ void hero_pair_link_b_fx_rate20_alt(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            body_b->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
-            body_b->progress = 0;
-            body_b->flags.bits.absTarget = 0;
+            START_PATH(body_b, 20);
         }
         body->state = pair_scan_hero_pair_place_both_finish_alt;
     }
@@ -2045,12 +1840,6 @@ void pair_scan_hero_pair_place_both_finish_alt(struct Actor *body)
     struct Actor *bodyA;
     struct ActorPart *heroB;
     struct Actor *bodyB;
-    struct ActorPart *data;
-    s32 t;
-    s32 homeX;
-    s32 homeY;
-    s32 homeH;
-    s16 *span;
 
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = gWorld->slots[HERO_SLOT_B];
@@ -2063,78 +1852,12 @@ void pair_scan_hero_pair_place_both_finish_alt(struct Actor *body)
         /* hero B */
         if (ACTOR_ACTIVE(&heroB->body))
         {
-            data = bodyB->part;
-            t = data->homeX;
-            if (t < 0)
-                t += 0xff;
-            homeX = t >> 8;
-            t = data->homeY;
-            if (t < 0)
-                t += 0xff;
-            homeY = t >> 8;
-            t = data->homeZ;
-            if (t < 0)
-                t += 0xff;
-            homeH = t >> 8;
-            place_targets(bodyB, homeX, homeY, homeH, -1);
-            set_motion_start(bodyB, 0x400);
+            HERO_WALK_HOME(bodyB, 0x400);
         }
-        if (ACTOR_ACTIVE(bodyB))
-        {
-            if (bodyB->part->id == -1)
-            {
-                sprite_set_action(bodyB, 0, 0x2002, 0);
-            }
-            else
-            {
-                sprite_set_action(bodyB, 0, 0x204F, 0);
-            }
-            bodyB->sprite->oam.bits.flipX = (span = &PATH_ENDS(bodyB->targetX)->from)[0] >= span[1];
-            bodyB->sprite->flags.bits.mode = 0;
-        }
-        if (ACTOR_ACTIVE(bodyB))
-        {
-            bodyB->state = NULL;
-            enter_finish_rebuild(bodyB);
-        }
+        HERO_REST_AND_END(bodyB);
 
         /* hero A */
-        if (ACTOR_ACTIVE(bodyA))
-        {
-            data = bodyA->part;
-            t = data->homeX;
-            if (t < 0)
-                t += 0xff;
-            homeX = t >> 8;
-            t = data->homeY;
-            if (t < 0)
-                t += 0xff;
-            homeY = t >> 8;
-            t = data->homeZ;
-            if (t < 0)
-                t += 0xff;
-            homeH = t >> 8;
-            place_targets(bodyA, homeX, homeY, homeH, -1);
-            set_motion_start(bodyA, 0x400);
-        }
-        if (ACTOR_ACTIVE(bodyA))
-        {
-            if (bodyA->part->id == -1)
-            {
-                sprite_set_action(bodyA, 0, 0x2002, 0);
-            }
-            else
-            {
-                sprite_set_action(bodyA, 0, 0x204F, 0);
-            }
-            bodyA->sprite->oam.bits.flipX = (span = &PATH_ENDS(bodyA->targetX)->from)[0] >= span[1];
-            bodyA->sprite->flags.bits.mode = 0;
-        }
-        if (ACTOR_ACTIVE(bodyA))
-        {
-            bodyA->state = NULL;
-            enter_finish_rebuild(bodyA);
-        }
+        HERO_RETURN_HOME(bodyA, 0x400);
     }
 }
 
@@ -2236,7 +1959,6 @@ void hero_pair_pose_b_mode(struct Actor *body)
     struct Actor *body_b;
     struct Actor *partner;
     s32 noPose;
-    s16 *span;
 
     gWorld->unk0E = 3;
     gWorld->mode.bits.hi2 = (gParty->bros[0].flags4 & 1) + (gParty->bros[0].flags7 & 1) * 2;
@@ -2254,20 +1976,7 @@ void hero_pair_pose_b_mode(struct Actor *body)
         set_motion_start(body_b, 0x200);
     }
     body_b->targetY = ((partner->baseY / 0x100) << 16) | (u16)(body_b->baseY / 0x100);
-    if (ACTOR_ACTIVE(body_b))
-    {
-        if (body_b->part->id == -1)
-            sprite_set_action(body_b, 0, 0x2002, 0);
-        else
-            sprite_set_action(body_b, 0, 0x204F, 0);
-        body_b->sprite->oam.bits.flipX = (span = &PATH_ENDS(body_b->targetX)->from)[0] >= span[1];
-        body_b->sprite->flags.bits.mode = 0;
-    }
-    if (ACTOR_ACTIVE(body_b))
-    {
-        body_b->state = NULL;
-        enter_finish_rebuild(body_b);
-    }
+    HERO_REST_AND_END(body_b);
     if (ACTOR_ACTIVE(body_a))
     {
         place_targets(body_a, (s16)obj_last_x(tracked_obj()) + 0x50, (s16)obj_last_y(tracked_obj()) + 0x64, 0,
@@ -2277,12 +1986,7 @@ void hero_pair_pose_b_mode(struct Actor *body)
     body_a->targetY = ((partner->baseY / 0x100) << 16) | (u16)(body_a->baseY / 0x100);
     if (ACTOR_ACTIVE(body_a))
     {
-        if (body_a->part->id == -1)
-            sprite_set_action(body_a, 0, 0x2002, 0);
-        else
-            sprite_set_action(body_a, 0, 0x204F, 0);
-        body_a->sprite->oam.bits.flipX = (span = &PATH_ENDS(body_a->targetX)->from)[0] >= span[1];
-        body_a->sprite->flags.bits.mode = 0;
+        HERO_REST_POSE(body_a);
     }
     body->state = hero_a_anim_reset_mirror;
 }

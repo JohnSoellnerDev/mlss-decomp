@@ -31,15 +31,14 @@ s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, 
     s32 triSteps;
     s32 accel;
 
-    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(targetX * targetX + targetY * targetY);
+    dist = SQRT(targetX * targetX + targetY * targetY);
     discriminant = (airTime * (airTime / 2)) / 2 - (airTime * (startH / 2)) / 2;
-    flightTime = airTime + MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(discriminant) * 2;
+    flightTime = airTime + SQRT(discriminant) * 2;
     halfFtSq = (flightTime * (flightTime / 2)) / 2;
     radicand = halfFtSq + (dist * (dist / 4)) / 4;
-    scaledRoot = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(radicand) * 4;
-    *outVh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((gravity * flightTime) << 1) + (scaledRoot >> 1),
-                                                        scaledRoot);
-    steps = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(scaledRoot + gravity / 2, gravity);
+    scaledRoot = SQRT(radicand) * 4;
+    *outVh = DIV(((gravity * flightTime) << 1) + (scaledRoot >> 1), scaledRoot);
+    steps = DIV(scaledRoot + gravity / 2, gravity);
 
     dampSum = 0;
     stepsLeft = steps;
@@ -52,12 +51,11 @@ s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, 
         stepsLeft--;
     } while (stepsLeft != 0);
 
-    *outVx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((targetX << 14) + dampSum / 2, dampSum);
-    *outVy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((targetY << 14) + dampSum / 2, dampSum);
+    *outVx = DIV((targetX << 14) + dampSum / 2, dampSum);
+    *outVy = DIV((targetY << 14) + dampSum / 2, dampSum);
 
     triSteps = steps * (steps + 1);
-    accel = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(2 * (startH - (s16)*outVh * steps) + triSteps / 2,
-                                                       triSteps);
+    accel = DIV(2 * (startH - (s16)*outVh * steps) + triSteps / 2, triSteps);
     if (extra != NULL)
     {
         *extra = distance_step((s16)*outVh, accel, startH);
@@ -82,18 +80,18 @@ s32 plan_jump_deltas_damped(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, 
     s32 frameProduct;
     s32 gravity;
 
-    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dX * dX + dY * dY);
+    dist = SQRT(dX * dX + dY * dY);
     if (dH > 0)
         peak += dH;
-    peak = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(peak * ((peak * (peak / 0x100)) / 0x100));
-    peak = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(peak << 14);
+    peak = SQRT(peak * ((peak * (peak / 0x100)) / 0x100));
+    peak = SQRT(peak << 14);
     riseSq = (peak * (peak / 2)) / 2 - (peak * (dH / 2)) / 2;
-    apex = peak + MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(riseSq) * 2;
+    apex = peak + SQRT(riseSq) * 2;
     apexSq = (apex * (apex / 2)) / 2;
     pathSq = apexSq + (dist * (dist / 4)) / 4;
-    pathX4 = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(pathSq) * 4;
-    *outDh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((speed * apex) << 1) + (pathX4 >> 1), pathX4);
-    frames = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(pathX4 + speed / 2, speed);
+    pathX4 = SQRT(pathSq) * 4;
+    *outDh = DIV(((speed * apex) << 1) + (pathX4 >> 1), pathX4);
+    frames = DIV(pathX4 + speed / 2, speed);
 
     travel = 0;
     left = frames;
@@ -106,12 +104,11 @@ s32 plan_jump_deltas_damped(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, 
         left--;
     } while (left != 0);
 
-    *outDx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dX << 14) + travel / 2, travel);
-    *outDy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dY << 14) + travel / 2, travel);
+    *outDx = DIV((dX << 14) + travel / 2, travel);
+    *outDy = DIV((dY << 14) + travel / 2, travel);
 
     frameProduct = frames * (frames + 1);
-    gravity = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(2 * (dH - (s16)*outDh * frames) + frameProduct / 2,
-                                                         frameProduct);
+    gravity = DIV(2 * (dH - (s16)*outDh * frames) + frameProduct / 2, frameProduct);
     if (outLandFrame != NULL)
     {
         *outLandFrame = distance_step((s16)*outDh, gravity, dH);
@@ -132,14 +129,13 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
     s32 frameProduct;
     s32 apex;
 
-    rise = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)((peak * (peak / 2)) / 2 - (peak * (height / 2)) / 2);
+    rise = SQRT((peak * (peak / 2)) / 2 - (peak * (height / 2)) / 2);
     apex = peak + rise * 2;
-    path = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)((apex * (apex / 2)) / 2 + (distance * (distance / 4)) / 4);
-    *outVelH = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * apex * 0x10 + path / 2, path) << 3;
-    frames = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(path * 4 + speed / 2, speed);
+    path = SQRT((apex * (apex / 2)) / 2 + (distance * (distance / 4)) / 4);
+    *outVelH = DIV(speed * apex * 0x10 + path / 2, path) << 3;
+    frames = DIV(path * 4 + speed / 2, speed);
     frameProduct = frames * (frames + 1);
-    gravity = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-        ((height << 8) - *outVelH * frames) * 2 + frameProduct / 2, frameProduct);
+    gravity = DIV(((height << 8) - *outVelH * frames) * 2 + frameProduct / 2, frameProduct);
     *outLandFrame = distance_step(*outVelH, gravity, height);
     return gravity;
 }
@@ -161,15 +157,15 @@ u8 motion_step(struct Actor *m)
     }
     if (dx != 0)
     {
-        m->posX += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * step, left);
+        m->posX += DIV(dx * step, left);
     }
     if (dy != 0)
     {
-        m->posY += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * step, left);
+        m->posY += DIV(dy * step, left);
     }
     if (dh != 0)
     {
-        m->posZ += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dh * step, left);
+        m->posZ += DIV(dh * step, left);
     }
     m->motionLeft -= step;
     if (m->motionLeft != 0)
@@ -207,7 +203,7 @@ void start_motion(struct Actor *m)
         ty = (ty - m->posY) / 4;
         th = (th - m->posZ) / 4;
         len = ((s32 (*)(s32))gMathRoutines)(tx * tx + ty * ty + th * th);
-        index = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(len << 6, m->motionSpeed / 16);
+        index = DIV(len << 6, m->motionSpeed / 16);
     }
     m->motionLeft = index;
     m->flags.bits.absTarget = 0;

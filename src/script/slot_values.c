@@ -702,7 +702,7 @@ u32 slot_widest_span(void *unused0, s32 threshold)
     for (i = 0; i <= 5; i++)
     {
         struct ActorPart *slot = gWorld->slots[i];
-        if (slot != NULL && slot->body.mode.bits.side == 2)
+        if (slot != NULL && slot->body.mode.bits.side == SIDE_ENEMY)
         {
             s32 span = slot->maxHp - slot->hp;
             if (span > widest)
@@ -725,7 +725,7 @@ u32 slot_find_min_key(void *unused0, s32 threshold)
     for (i = 0; i <= 5; i++)
     {
         struct ActorPart *slot = gWorld->slots[i];
-        if (slot != NULL && slot->body.mode.bits.side == 2)
+        if (slot != NULL && slot->body.mode.bits.side == SIDE_ENEMY)
         {
             s32 key = slot->hp;
             if (key < bestKey)
@@ -748,7 +748,7 @@ u32 slot_find_max_key(void *unused0, s32 threshold)
     for (i = 0; i <= 5; i++)
     {
         struct ActorPart *slot = gWorld->slots[i];
-        if (slot != NULL && slot->body.mode.bits.side == 2)
+        if (slot != NULL && slot->body.mode.bits.side == SIDE_ENEMY)
         {
             s32 key = slot->hp;
             if (key > bestKey)
@@ -1291,7 +1291,7 @@ u32 buf_obj_call_if_state(void *unused0, void *unused1, s32 *p)
     {
         u8 *pool = gWorkBuf + (slot * 0xD0 + 0x980);
         struct Actor *obj = (struct Actor *)(pool - 0x680);
-        if (obj->mode.bits.side == 3)
+        if (obj->mode.bits.side == SIDE_OUT)
             obj_release(obj);
     }
     return 1;

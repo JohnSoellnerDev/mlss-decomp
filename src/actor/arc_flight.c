@@ -92,7 +92,7 @@ void obj_spawn_part_start(struct Actor *obj)
         dx = gArcSpanX[obj->paramA0 & one] - (child->u.dx << 8);
         dy = gArcSpanY[obj->paramA0 & one] - (child->dy << 8);
     }
-    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    dist = SQRT(dx * dx + dy * dy);
     duration = dist / 0x1CC;
     half = duration / 2;
     curve = 0x800 / (half * half);
@@ -148,7 +148,7 @@ void part_arc_move(struct Actor *obj)
             obj->dh = 0;
             obj->targetZ = 2;
             /* square root routine: length of the 0x800 hop, over a speed of 0x299 per frame */
-            frames = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(0x400000) / 0x299;
+            frames = SQRT(0x400000) / 0x299;
             halfFrames = frames / 2;
             curve = (obj->targetZ << 8) / (halfFrames * halfFrames);
             if (curve == 1)
@@ -400,7 +400,7 @@ void obj_follow_owner_step(struct Actor *obj)
             obj->dh = base_to_px(obj->baseZ);
             toTargetX = obj->targetX - (obj->u.dx << 8);
             toTargetY = obj->targetY - (obj->dy << 8);
-            dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(toTargetX * toTargetX + toTargetY * toTargetY);
+            dist = SQRT(toTargetX * toTargetX + toTargetY * toTargetY);
             if (dist < 0)
             {
                 dist += 0xFF;
@@ -819,7 +819,7 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->dh = child->baseZ / 0x100;
         dx = child->targetX - (child->u.dx << 8);
         dy = child->targetY - (child->dy << 8);
-        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+        dist = SQRT(dx * dx + dy * dy);
 
         // Height = 0x30 - curve * (timer - duration / 2)^2, so curve = 0x30 / half^2.
         duration = dist / 0x200;

@@ -44,13 +44,11 @@ void hero_b_copy_pos(struct Actor *actor)
 void hero_b_end_a(struct Actor *obj)
 {
     struct Actor *body = &gWorld->slots[HERO_SLOT_B]->body;
-    u32 mode;
 
     step_motion(body);
     if (body->flags.byte & ACTOR_MOTION_DONE)
     {
-        mode = body->mode.byte & 6;
-        if (mode == 2 || mode == 4)
+        if (ACTOR_ACTIVE(body))
         {
             sprite_set_action(body, 0, -1, 0);
             body->sprite->oam.bits.flipX = 0;
@@ -627,29 +625,13 @@ void obj_wait_ready_then_anim_b(struct Actor *obj)
 void anim_steps_obj_move_step(struct Actor *obj)
 {
     s32 screenPos[3];
-    s32 coord;
 
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
-    coord = obj->posX;
-    if (coord < 0)
-    {
-        coord += 0xFF;
-    }
-    screenPos[0] = coord >> 8;
-    coord = obj->posY;
-    if (coord < 0)
-    {
-        coord += 0xFF;
-    }
-    screenPos[1] = coord >> 8;
-    coord = obj->posZ;
-    if (coord < 0)
-    {
-        coord += 0xFF;
-    }
-    screenPos[2] = coord >> 8;
+    screenPos[0] = obj->posX / 0x100;
+    screenPos[1] = obj->posY / 0x100;
+    screenPos[2] = obj->posZ / 0x100;
     offset_three_words_camera(&screenPos[0], &screenPos[1], &screenPos[2], 0);
     if (screenPos[0] < -16 || screenPos[1] > 272)
     {

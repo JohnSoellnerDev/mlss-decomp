@@ -31,7 +31,6 @@
    0x6C, plays the phase's action (4, 8 or 0xC) and goes on to spawn_phase_child. */
 void place_parts_by_phase_then_wait(struct Actor *obj)
 {
-    s32 timer;
     s32 wait;
     if (--obj->timer <= 0)
     {

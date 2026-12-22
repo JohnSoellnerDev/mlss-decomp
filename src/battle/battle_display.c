@@ -841,7 +841,7 @@ void state_hero_marker_begin(struct AnimTask *owner)
 {
     struct ActorPart *obj = owner->obj;
 
-    if ((obj->body.mode.byte & 6) == 2)
+    if (obj->body.mode.bits.side == SIDE_HERO)
     {
         struct Actor *body = &obj->body;
         s32 index;
@@ -951,7 +951,7 @@ void task_wait_control(struct AnimTask *owner)
 {
     struct ActorPart *obj = owner->obj;
 
-    if ((obj->body.mode.byte & 6) == 2)
+    if (obj->body.mode.bits.side == SIDE_HERO)
     {
         s32 index;
         s32 mario;
@@ -1151,7 +1151,7 @@ void figure_select_action(s32 slot)
         return;
     }
     /* control mode (bits 1-2) must be 1 */
-    if ((hero->body.mode.byte & 6) != 2)
+    if (hero->body.mode.bits.side != SIDE_HERO)
     {
         if ((gWorld->flags2C1.byte & 8) == 0)
             set_slot_value(0x15F, -1);
@@ -1394,7 +1394,7 @@ void status_slots_setup(struct StatusTask *task)
     }
     task->shown = count;
     gWorld->counter314 = 0;
-    gWorld->scroll316 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(gWorld->statusObj->index << 8, count);
+    gWorld->scroll316 = DIV(gWorld->statusObj->index << 8, count);
     task->fn = state_status_wait_slot;
 }
 
@@ -1564,9 +1564,9 @@ void status_slots_update(struct StatusTask *owner)
     statusSlot = world->statusObj->index;
     scroll = (s16)world->scroll316;
 
-    scrollTarget = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(statusSlot << 8, timer);
+    scrollTarget = DIV(statusSlot << 8, timer);
     delta = (scrollTarget - scroll) & 0xFF;
-    half = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((timer / 2) + 0x20, timer);
+    half = DIV((timer / 2) + 0x20, timer);
     if (delta <= 0x7F)
     {
         if (delta < half)
@@ -1616,7 +1616,7 @@ void status_slots_update(struct StatusTask *owner)
             break;
         case 1:
             fig = gWorld->fig[0];
-            if ((fig->body.mode.byte & 6) != 2 || (gWorld->fig[1]->body.mode.byte & 6) != 2 ||
+            if (fig->body.mode.bits.side != SIDE_HERO || (gWorld->fig[1]->body.mode.byte & 6) != 2 ||
                 gWorld->hero340 == 0 || (fig->status & 0x300) != 0 || (gWorld->fig[1]->status & 0x300) != 0)
             {
                 state = 1;
@@ -1666,10 +1666,10 @@ void status_slots_update(struct StatusTask *owner)
 
         if (timer > 1)
         {
-            sineIdx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(i << 8, timer) - scroll;
+            sineIdx = DIV(i << 8, timer) - scroll;
             dx = (counter * (gSineTable[sineIdx & 0xFF] / 64)) / 256;
             dy = (counter * (gCosineTable[sineIdx & 0xFF] / 64)) / 256 - 0x2000;
-            radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC80000, 0xC80 - dy / 16);
+            radius = DIV(0xC80000, 0xC80 - dy / 16);
             slot->posX = activeX + (dx * radius) / 0x1000;
             slot->posY = activeY + (radius * 25 * 0x400) / 0x1000 - 0x6400;
             slot->targetX = activeX + dx;
@@ -1677,7 +1677,7 @@ void status_slots_update(struct StatusTask *owner)
         }
         else
         {
-            radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC80000, 0xC80 - (counter - 0x2000) / 16);
+            radius = DIV(0xC80000, 0xC80 - (counter - 0x2000) / 16);
             slot->posX = activeX;
             slot->posY = activeY + (radius * 25 * 0x400) / 0x1000 - 0x6400;
         }
@@ -2045,7 +2045,7 @@ void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
         ((struct OamAffineParams *)affine)->pa = 0x100;
         ((struct OamAffineParams *)affine)->pb = 0;
         ((struct OamAffineParams *)affine)->pc = 0;
-        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, sine);
+        ((struct OamAffineParams *)affine)->pd = DIV(0x10000, sine);
         y = (y - cosine * 5 / 256) & 0xFF;
         do
         {
@@ -2072,7 +2072,7 @@ void draw_number_rotated(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
         ((struct OamAffineParams *)affine)->pa = 0x100;
         ((struct OamAffineParams *)affine)->pb = 0;
         ((struct OamAffineParams *)affine)->pc = 0;
-        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, cosine);
+        ((struct OamAffineParams *)affine)->pd = DIV(0x10000, cosine);
         y = (startY + sine * 5 / 256) & 0xFF;
         x = startX;
         do
@@ -2134,7 +2134,7 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
         ((struct OamAffineParams *)affine)->pa = 0x100;
         ((struct OamAffineParams *)affine)->pb = 0;
         ((struct OamAffineParams *)affine)->pc = 0;
-        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, sine);
+        ((struct OamAffineParams *)affine)->pd = DIV(0x10000, sine);
         attr0 = (y - cosine * 7 / 256) & 0xFF;
         hiRest = hiDigits;
         loRest = loDigits;
@@ -2167,7 +2167,7 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
         ((struct OamAffineParams *)affine)->pa = 0x100;
         ((struct OamAffineParams *)affine)->pb = 0;
         ((struct OamAffineParams *)affine)->pc = 0;
-        ((struct OamAffineParams *)affine)->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, cosine);
+        ((struct OamAffineParams *)affine)->pd = DIV(0x10000, cosine);
         attr0 = (y0 + sine * 7 / 256) & 0xFF;
         x = x0;
         do
@@ -2345,15 +2345,10 @@ void refresh_world_object(struct ActorPart *fig, s32 action)
             v += 0xFF;
         }
         x = (v >> 8) + 0x20;
-        v = fig->body.baseY;
-        if (v < 0)
-        {
-            v += 0xFF;
-        }
-        y = v >> 8;
+        y = fig->body.baseY / 0x100;
         z = 4;
     }
-    else if ((fig->body.mode.byte & 6) == 6)
+    else if (fig->body.mode.bits.side == SIDE_OUT)
     {
         v = fig->body.baseX;
         if (v < 0)
@@ -2411,7 +2406,6 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
     s32 x;
     s32 y;
     s32 rowOffset;
-    s32 z;
 
     switch (slot)
     {
@@ -2457,8 +2451,7 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
     x = (gSlotTableX[slot] << 3) + 4 + (s16)obj_last_x(gWorld->focus24C);
     y = obj_last_y(gWorld->focus24C);
     rowOffset = index * 0xB + (gSlotTableZ[slot] << 3);
-    z = (s16)y - rowOffset - 0x18;
-    place_world_object(x, 0, z, (s16)mode, 0x7001);
+    place_world_object(x, 0, (s16)y - rowOffset - 0x18, (s16)mode, 0x7001);
 }
 
 /* A 2-frame OBJ tile animation: each frame is 8 tiles (0x100 bytes) of a 16-tile block in gWorkBuf,
@@ -2644,7 +2637,6 @@ void update_world_effect_windows(void)
     vu16 *win;
     u32 kind;
     s32 scrollY;
-    s32 offset;
 
     effect = gWorld->effect;
     kind = effect->kind & 0xF;
@@ -2654,12 +2646,7 @@ void update_world_effect_windows(void)
     }
     else
     {
-        offset = effect->scroll;
-        if (offset < 0)
-        {
-            offset += 0xFF;
-        }
-        scrollY = offset >> 8;
+        scrollY = effect->scroll / 0x100;
     }
     REG_BG2HOFS = 0;
     REG_BG2VOFS = scrollY - 3;
@@ -2833,31 +2820,32 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                 switch (gItemTable[item].kind)
                 {
                 case 1:
-                    if ((fig->body.mode.byte & 6) == 2 && fig->hp < fig->maxHp)
+                    if (fig->body.mode.bits.side == SIDE_HERO && fig->hp < fig->maxHp)
                     {
                         marked = 1;
                     }
                     break;
                 case 3:
-                    if ((fig->body.mode.byte & 6) == 6)
+                    if (fig->body.mode.bits.side == SIDE_OUT)
                     {
                         marked = 1;
                     }
                     break;
                 case 11:
-                    if ((fig->body.mode.byte & 6) == 2 && fig->bp < fig->maxBp)
+                    if (fig->body.mode.bits.side == SIDE_HERO && fig->bp < fig->maxBp)
                     {
                         marked = 1;
                     }
                     break;
                 case 12:
-                    if ((fig->body.mode.byte & 6) == 2 && (fig->hp < fig->maxHp || fig->bp < fig->maxBp))
+                    if (fig->body.mode.bits.side == SIDE_HERO &&
+                        (fig->hp < fig->maxHp || fig->bp < fig->maxBp))
                     {
                         marked = 1;
                     }
                     break;
                 case 2:
-                    if ((fig->body.mode.byte & 6) == 2)
+                    if (fig->body.mode.bits.side == SIDE_HERO)
                     {
                         switch (fig->gearEffect[1])
                         {
@@ -3303,7 +3291,7 @@ void draw_panel_values(struct TaskNode *obj)
         pal = 12;
     x = obj->unk12;
     y = obj->unk14;
-    if (fig->body.mode.bits.side != 1 && (gWorld->flags0B.byte & 0x80))
+    if (fig->body.mode.bits.side != SIDE_HERO && (gWorld->flags0B.byte & 0x80))
         return;
     {
         s16 *cur = &fig->shownHp;
@@ -3444,7 +3432,7 @@ void draw_counter_display(struct TaskNode *obj)
         pal = 12;
     x = obj->unk12;
     y = obj->unk14;
-    if (fig->body.mode.bits.side != 1 && (gWorld->flags0B.byte & 0x80))
+    if (fig->body.mode.bits.side != SIDE_HERO && (gWorld->flags0B.byte & 0x80))
         return;
     if (obj->unk16 == 1)
     {
@@ -3742,7 +3730,7 @@ void clear_slot_entry(struct TaskNode *obj)
             translucent = 0;
         }
         sprite->oam.bits.objMode = translucent;
-        if (fig->body.mode.bits.side == 1)
+        if (fig->body.mode.bits.side == SIDE_HERO)
         {
             return;
         }
@@ -3821,7 +3809,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
     for (i = 0; i < 8; i++)
     {
         cand = gWorld->slots[i];
-        if ((cand->body.mode.byte & 6) == 4)
+        if (cand->body.mode.bits.side == SIDE_ENEMY)
         {
             bestAhead = cand;
         }
@@ -3915,7 +3903,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                     distSq = along * along + across * across;
                     if (along > 0)
                     {
-                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(distSq, along);
+                        score = DIV(distSq, along);
                         if (bestScore > score)
                         {
                             bestScore = score;
@@ -3924,8 +3912,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                     }
                     else
                     {
-                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                            along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
+                        score = DIV(along * along, SQRT(distSq));
                         if (score > bestBehindScore)
                         {
                             bestBehindScore = score;
@@ -3952,7 +3939,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                     distSq = along * along + across * across;
                     if (along > 0)
                     {
-                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(distSq, along);
+                        score = DIV(distSq, along);
                         if (bestScore > score)
                         {
                             bestScore = score;
@@ -3961,8 +3948,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                     }
                     else
                     {
-                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                            along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
+                        score = DIV(along * along, SQRT(distSq));
                         if (score > bestBehindScore)
                         {
                             bestBehindScore = score;
@@ -3995,7 +3981,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                         distSq = along * along + across * across;
                         if (along > 0)
                         {
-                            score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(distSq, along);
+                            score = DIV(distSq, along);
                             if (bestScore > score)
                             {
                                 bestScore = score;
@@ -4004,8 +3990,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                         }
                         else
                         {
-                            score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                                along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
+                            score = DIV(along * along, SQRT(distSq));
                             if (score > bestBehindScore)
                             {
                                 bestBehindScore = score;
@@ -4033,7 +4018,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                     distSq = along * along + across * across;
                     if (along > 0)
                     {
-                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(distSq, along);
+                        score = DIV(distSq, along);
                         if (bestScore > score)
                         {
                             bestScore = score;
@@ -4042,8 +4027,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                     }
                     else
                     {
-                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                            along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
+                        score = DIV(along * along, SQRT(distSq));
                         if (score > bestBehindScore)
                         {
                             bestBehindScore = score;

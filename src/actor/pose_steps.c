@@ -847,7 +847,7 @@ void obj_wait_ready_setup_motion(struct Actor *obj)
         obj->dh = obj->baseZ / 0x100;
         distX = obj->targetX - obj->baseX;
         distY = obj->targetY - obj->baseY;
-        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distX * distX + distY * distY);
+        dist = SQRT(distX * distX + distY * distY);
         if (dist < 0)
         {
             dist += 0x1FF;

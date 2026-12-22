@@ -87,7 +87,7 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
 /* Angle of node i on an orbit of `count` nodes: 0x60/count apart, starting at 0x50. */
 static inline s32 orbit_node_angle(s32 i, s32 count)
 {
-    return MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, count) + 0x50;
+    return DIV(i * 0x60, count) + 0x50;
 }
 
 /* Advances the body's orbit and places its nodes on a ring around the centre, spaced 0x60/5 apart.
@@ -156,7 +156,7 @@ void orbit_nodes_a(struct Actor *body)
     dxp = dx / 0x100;
     dy = partner->baseY - *cy;
     dyp = dy / 0x100;
-    dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+    dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
         !partner->mode.bits.bit7)
     {
@@ -168,9 +168,9 @@ void orbit_nodes_a(struct Actor *body)
         partner = &cand->body;
         dxp = (partner->baseX - *cx) / 0x100;
         dyp = (partner->baseY - *cy) / 0x100;
-        dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+        dist = SQRT(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode.bits.side == 1 && !partner->mode.bits.bit7))
+            (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.bit7))
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -322,7 +322,7 @@ void orbit_nodes_b(struct Actor *body)
     dxp = dx / 0x100;
     dy = partner->baseY - *cy;
     dyp = dy / 0x100;
-    dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+    dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
         !partner->mode.bits.bit7)
     {
@@ -333,7 +333,7 @@ void orbit_nodes_b(struct Actor *body)
     {
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode.bits.side == 1 && !partner->mode.bits.bit7))
+            (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.bit7))
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -483,7 +483,7 @@ void orbit_nodes_c(struct Actor *body)
     dxp = dx / 0x100;
     dy = partner->baseY - *cy;
     dyp = dy / 0x100;
-    dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+    dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
         !partner->mode.bits.bit7)
     {
@@ -494,7 +494,7 @@ void orbit_nodes_c(struct Actor *body)
     {
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode.bits.side == 1 && !partner->mode.bits.bit7))
+            (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.bit7))
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -682,7 +682,6 @@ void load_obj_palette_picture(s32 entry, s32 picture)
     s32 paletteMask;
     s32 palette;
     u16 archiveEntry;
-    u8 *src;
     void (*copy)(u8 *, u8 *, u32);
 
     paletteMask = gWorld->slots[entry]->body.sprite->palMask; /* bit n set: OBJ palette n is the sprite's */
@@ -692,8 +691,8 @@ void load_obj_palette_picture(s32 entry, s32 picture)
     palette += entry;
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     archiveEntry = gTileHalfTable[gSys.linkMode != 0 ? picture + 1 : picture];
-    src = (u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (archiveEntry << 2));
-    copy(src, gObjPaletteShadow + (palette << 5), 0x20);
+    copy((u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (archiveEntry << 2)),
+         gObjPaletteShadow + (palette << 5), 0x20);
     gSys.objPalDirty |= 1 << palette;
 }
 
@@ -949,7 +948,7 @@ void trail_follow_partner(struct Actor *body)
     i = 0;
     while (node != NULL)
     {
-        angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, 0x14) + 0x50;
+        angle = DIV(i * 0x60, 0x14) + 0x50;
         node->x = body->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
         node->y = *centerY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y <= 0x4000)
@@ -972,7 +971,7 @@ void trail_follow_partner(struct Actor *body)
     partner = body->owner;
     dxp = (partner->baseX - *centerX) / 0x100;
     dyp = (partner->baseY - *centerY) / 0x100;
-    dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+    dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
         !partner->mode.bits.bit7)
     {
@@ -984,7 +983,7 @@ void trail_follow_partner(struct Actor *body)
         partner = &cand->body;
         dxp = (partner->baseX - *centerX) / 0x100;
         dyp = (partner->baseY - *centerY) / 0x100;
-        dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+        dist = SQRT(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
             !cand->body.mode.bits.bit7)
         {

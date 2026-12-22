@@ -174,7 +174,6 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
 void popup_rise_step(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
-    s32 life;
 
     node->vx = (node->vx * 0xFA) / 0x100;
     node->vy += 0x3D;
@@ -1232,7 +1231,7 @@ void update_active_objs(void)
         if (slot != NULL && slot->body.mode.bits.side == SIDE_HERO)
         {
             link = slot->body.child;
-            if (link == NULL || link->mode.bits.side != 1)
+            if (link == NULL || link->mode.bits.side != SIDE_HERO)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
             else if (obj_try_run_part(obj, link) == 0)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
@@ -1241,7 +1240,7 @@ void update_active_objs(void)
         if (slot != NULL && slot->body.mode.bits.side == SIDE_HERO)
         {
             link = slot->body.child;
-            if (link == NULL || link->mode.bits.side != 1)
+            if (link == NULL || link->mode.bits.side != SIDE_HERO)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
             else if (obj_try_run_part(obj, link) == 0)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
@@ -3531,7 +3530,7 @@ void task_state_machine(struct TaskNode *task)
         task->obj = (void *)(u32)busy; /* NULL */
         part = (!gWorld->status.bits.bit0 ? gWorld->slots[6] : gWorld->slots[7]);
         partObj = (u8 *)part + 8;
-        if (part->body.mode.bits.side == 1)
+        if (part->body.mode.bits.side == SIDE_HERO)
         {
             task->obj = partObj;
         }
@@ -4311,7 +4310,7 @@ void run_slot_script(s32 slot)
         return;
     }
     part = gWorld->slots[slot];
-    if (part->body.mode.bits.side == 2 || part->body.mode.bits.side == 1)
+    if (part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO)
     {
         if (part->setup != NULL)
         {

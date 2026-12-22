@@ -19,6 +19,10 @@ extern u8 iwram_math_08199424[];  // (a, b) -> a % b
 #define MATH_ROUTINE_AT(base, type, name) ((type)((base) + ((u32)name - (u32)iwram_sqrt)))
 #define MATH_ROUTINE(type, name) MATH_ROUTINE_AT(gMathRoutines, type, name)
 
+#define DIV(num, den) MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(num, den)
+#define MOD(num, den) MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(num, den)
+#define SQRT(x) MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x)
+
 // Sine and cosine over 256 steps (1.0 = 0x1000). The two tables overlap in ROM (the cosine
 // table starts 64 entries into the sine table) but the code always uses them by name. Not const:
 // the original reads the entries again after stores instead of keeping them in registers.

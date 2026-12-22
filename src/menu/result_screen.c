@@ -2432,7 +2432,7 @@ void state_apply_hero_stats(struct ResultOwner *owner)
     fig = gWorld->fig[0];
     recordEnd = (u8 *)gParty - fig->id * 0x3C;
     member = (struct BroStats *)(recordEnd - 0x3C);
-    fig->body.mode.bits.side = 1;
+    fig->body.mode.bits.side = SIDE_HERO;
     fig->level = ((struct BroStats *)recordEnd)[-1].level;
     partyHp = member->hp;
     hp = 1;
@@ -2457,7 +2457,7 @@ void state_apply_hero_stats(struct ResultOwner *owner)
     {
         recordEnd = (u8 *)gParty - fig->id * 0x3C;
         member = (struct BroStats *)(recordEnd - 0x3C);
-        fig->body.mode.bits.side = 1;
+        fig->body.mode.bits.side = SIDE_HERO;
         fig->level = ((struct BroStats *)recordEnd)[-1].level;
         partyHp = member->hp;
         hp = 1;

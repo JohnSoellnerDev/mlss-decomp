@@ -1061,7 +1061,7 @@ u32 cmd_slot_set_field(u32 unused0, u32 unused1, u32 *cmd)
         return 1;
     }
     slot = gWorld->slots[cmd[0]];
-    if (slot->body.mode.bits.side == 3)
+    if (slot->body.mode.bits.side == SIDE_OUT)
     {
         return 1;
     }

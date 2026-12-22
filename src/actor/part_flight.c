@@ -895,7 +895,7 @@ void part_update_nodes(struct Part *obj)
     i = 0;
     while (node != NULL)
     {
-        angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, 0x14) + 0x50;
+        angle = DIV(i * 0x60, 0x14) + 0x50;
         node->x = obj->targetA + radius * (gCosineTable[angle & 0xFF] / 0x40);
         node->y = *centerY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y <= 0x4000)
@@ -918,7 +918,7 @@ void part_update_nodes(struct Part *obj)
     partner = obj->link;
     dxp = (partner->baseA - *centerX) / 0x100;
     dyp = (partner->baseB - *centerY) / 0x100;
-    dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+    dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF &&
         obj->limA0 == 0)
     {
@@ -931,7 +931,7 @@ void part_update_nodes(struct Part *obj)
         partner = (struct Part *)((u8 *)cand + 8);
         dxp = (partner->baseA - *centerX) / 0x100;
         dyp = (partner->baseB - *centerY) / 0x100;
-        dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
+        dist = SQRT(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF &&
             obj->limA4 == 0)
         {

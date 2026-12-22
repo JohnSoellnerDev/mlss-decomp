@@ -1705,9 +1705,9 @@ void pair_turn_and_sample(struct Room *pair, u32 leadB)
     y = leader->posY;
     stepX = gDirVectors[(follower->heading >> 5) * 2] / 4;
     stepY = gDirVectors[(follower->heading >> 5) * 2 + 1] / 4;
-    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    dist = SQRT(dx * dx + dy * dy);
     covered = 0;
-    count = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(pair->speed240, 0x40);
+    count = DIV(pair->speed240, 0x40);
     shift = 0;
     if (leader->slopeDir == 3 && follower->slopeDir == 3)
         shift = leader->u.bro.slowdown != 0;
@@ -2563,20 +2563,12 @@ void update_sub_pair(struct Room *obj)
 void update_sub_bounds(struct Room *obj)
 {
     struct FieldObj *sub;
-    s32 x;
-    s32 y;
     s32 pixelX;
     s32 pixelY;
 
     sub = obj->subA;
-    x = sub->posX;
-    if (x < 0)
-        x += 0xFF;
-    pixelX = x >> 8;
-    y = sub->posY - sub->posZ - sub->zOffset;
-    if (y < 0)
-        y += 0xFF;
-    pixelY = y >> 8;
+    pixelX = sub->posX / 0x100;
+    pixelY = (sub->posY - sub->posZ - sub->zOffset) / 0x100;
     if (pixelX < 0 || pixelY < 0 || pixelX >= obj->mapWidth || pixelY >= obj->mapHeight)
     {
         obj->subA->u.bro.unk353_1 = 1;
@@ -2589,14 +2581,8 @@ void update_sub_bounds(struct Room *obj)
     if ((obj->flags208 & 0x10) != 0)
     {
         sub = obj->subB;
-        x = sub->posX;
-        if (x < 0)
-            x += 0xFF;
-        pixelX = x >> 8;
-        y = sub->posY - sub->posZ - obj->subA->zOffset;
-        if (y < 0)
-            y += 0xFF;
-        pixelY = y >> 8;
+        pixelX = sub->posX / 0x100;
+        pixelY = (sub->posY - sub->posZ - obj->subA->zOffset) / 0x100;
         if (pixelX < 0 || pixelY < 0 || pixelX >= obj->mapWidth || pixelY >= obj->mapHeight)
         {
             obj->subB->u.bro.unk353_1 = 1;

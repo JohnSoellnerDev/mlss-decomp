@@ -59,7 +59,7 @@ void obj_begin_chain(struct Actor *obj)
         child->targetY = child->baseY;
         child->targetZ = child->baseZ;
         child->drawGroup = 0;
-        child->mode.bits.side = 3;
+        child->mode.bits.side = SIDE_OUT;
         child->owner = obj->owner;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
@@ -145,9 +145,9 @@ s32 chain_metric(struct Actor *obj)
     offset_three_words_camera(&toX, &toY, &toH, 0);
     dx = fromX - toX;
     dy = fromY - toY;
-    len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
-    cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx << 8, len);
-    sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 8, len);
+    len = SQRT(dx * dx + dy * dy);
+    cosScaled = DIV(dx << 8, len);
+    sinScaled = DIV(dy << 8, len);
     partObj->u.dx = cosScaled;
     partObj->dy = sinScaled;
     matrix = (u8 *)chain_oam_matrix(obj);
@@ -171,9 +171,9 @@ s32 chain_metric(struct Actor *obj)
         for (node = (struct SpriteNode *)&obj->nodes, weight = 1; node != NULL;
              node = node->next, weight += 2)
         {
-            node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsX * weight, 0x1A);
-            node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsY * weight, 0x1A);
-            node->z = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsH * weight, 0x1A);
+            node->x = startX + DIV(ofsX * weight, 0x1A);
+            node->y = startY + DIV(ofsY * weight, 0x1A);
+            node->z = startH + DIV(ofsH * weight, 0x1A);
         }
     }
     else
@@ -187,7 +187,7 @@ s32 chain_metric(struct Actor *obj)
         s32 chainLen;
         s32 grow;
 
-        chainLen = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(stepX * stepX + stepY * stepY + stepH * stepH);
+        chainLen = SQRT(stepX * stepX + stepY * stepY + stepH * stepH);
         metric = chainLen << 3;
         grow = obj->u.dx;
         stepX *= grow;
@@ -197,9 +197,9 @@ s32 chain_metric(struct Actor *obj)
         for (node = (struct SpriteNode *)&obj->nodes, weight = 1; node != NULL;
              node = node->next, weight += 2)
         {
-            node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * weight, chainLen);
-            node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepY * weight, chainLen);
-            node->z = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepH * weight, chainLen);
+            node->x = startX + DIV(stepX * weight, chainLen);
+            node->y = startY + DIV(stepY * weight, chainLen);
+            node->z = startH + DIV(stepH * weight, chainLen);
         }
     }
     return metric;
@@ -227,7 +227,7 @@ void chain_link_step(struct Actor *obj)
     sprite_set_action(child, 1, 0, 0);
     child->drawGroup = 0xFF;
     child->flags.bits.bit0 = 1;
-    child->mode.bits.side = 3;
+    child->mode.bits.side = SIDE_OUT;
     child->owner = partObj->owner;
     child->anim = partObj->anim;
     obj_list_push_arg(child, NULL);
@@ -253,8 +253,8 @@ void chain_link_end(struct Actor *obj)
     chain_metric(obj);
     if (--obj->timer <= 0x12)
     {
-        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.u.dx * 18, obj->timer);
-        sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dy * 18, obj->timer);
+        cosScaled = DIV(obj->part->body.u.dx * 18, obj->timer);
+        sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
         matrix = (u8 *)chain_oam_matrix(obj);
         ((struct OamAffineParams *)matrix)->pa = cosScaled;
         ((struct OamAffineParams *)matrix)->pb = sinScaled;

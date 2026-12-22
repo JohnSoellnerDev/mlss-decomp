@@ -261,7 +261,7 @@ void body_fall_and_land(struct Actor *body)
         }
     }
     partner = body->owner;
-    if (partner->mode.bits.side == 1 && partner->sprite->anim == 8)
+    if (partner->mode.bits.side == SIDE_HERO && partner->sprite->anim == 8)
     {
         sprite_set_action(partner, 0, 0, 0);
         partner->state = NULL;

@@ -21,6 +21,7 @@
 #include "hero/world_mode.h"
 #include "battle/partner_contact.h"
 #include "globals.h"
+#include "hero/hero_moves.h"
 
 /* Starts the pose for both heroes of the pair: reads the pose value from the party record, gives the
    partner and both heroes the same animation, partner and frame, and resets their counters. Then it
@@ -75,7 +76,6 @@ void hero_pair_place_mirror(struct Actor *body)
     struct Actor *heroA;
     struct Actor *heroB;
     struct ActorPart *data;
-    s16 *span;
 
     gWorld->unk0E = 2;
     /* world mode bits 6-7 from bit 0 of Mario's flag sets 3 and 6 */
@@ -91,24 +91,7 @@ void hero_pair_place_mirror(struct Actor *body)
         place_targets(heroB, data->homeX / 0x100 + 0x14, data->homeY / 0x100 - 0x10, data->homeZ / 0x100, -1);
         set_motion_start(heroB, 0x200);
     }
-    if (ACTOR_ACTIVE(heroB))
-    {
-        if (heroB->part->id == -1)
-        {
-            sprite_set_action(heroB, 0, 0x2002, 0);
-        }
-        else
-        {
-            sprite_set_action(heroB, 0, 0x204F, 0);
-        }
-        heroB->sprite->oam.bits.flipX = (span = &PATH_ENDS(heroB->targetX)->from)[0] >= span[1];
-        heroB->sprite->flags.bits.mode = 0;
-    }
-    if (ACTOR_ACTIVE(heroB))
-    {
-        heroB->state = NULL;
-        enter_finish_rebuild(heroB);
-    }
+    HERO_REST_AND_END(heroB);
 
     /* hero A: back to its target, standing, facing by its span */
     if (ACTOR_ACTIVE(heroA))
@@ -119,16 +102,7 @@ void hero_pair_place_mirror(struct Actor *body)
     }
     if (ACTOR_ACTIVE(heroA))
     {
-        if (heroA->part->id == -1)
-        {
-            sprite_set_action(heroA, 0, 0x2002, 0);
-        }
-        else
-        {
-            sprite_set_action(heroA, 0, 0x204F, 0);
-        }
-        heroA->sprite->oam.bits.flipX = (span = &PATH_ENDS(heroA->targetX)->from)[0] >= span[1];
-        heroA->sprite->flags.bits.mode = 0;
+        HERO_REST_POSE(heroA);
     }
     body->state = hero_a_active_anim_none;
 }
@@ -147,7 +121,7 @@ void hero_a_rate_wait(struct Actor *body)
     {
         if (ACTOR_ACTIVE(bodyA))
         {
-            bodyA->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
+            bodyA->motionStart = DIV(PATH_END, 0x10);
             bodyA->progress = bStateValue;
             bodyA->flags.bits.absTarget = 0;
         }
@@ -174,9 +148,7 @@ void hero_a_rate_anim(struct Actor *body)
         }
         if (ACTOR_ACTIVE(heroA))
         {
-            heroA->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
-            heroA->progress = 0;
-            heroA->flags.bits.absTarget = 0;
+            START_PATH(heroA, 20);
         }
         SET_TIMING_RESULT(heroA, TIMING_PENDING);
         body->state = hero_a_move_ba294;
@@ -199,7 +171,7 @@ void hero_a_move_ba294(struct Actor *body)
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     stepStart = 0;
-    stepEnd = 0x4000;
+    stepEnd = PATH_END;
     state_stack_advance_progress(heroA);
 
     if (heroA->progress < stepEnd)
@@ -229,10 +201,7 @@ void hero_a_move_ba294(struct Actor *body)
             world_mode_set_bit4();
             if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
-                if (gWorld->flagsC.bits.bit3)
-                    body_speed_100(heroA, heroB, partner);
-                else
-                    body_speed_100(heroA, heroB, partner);
+                body_speed_reset(heroA, heroB, partner);
                 display_flush();
             }
             SET_TIMING_RESULT(heroA, TIMING_HIT);
@@ -246,10 +215,7 @@ void hero_a_move_ba294(struct Actor *body)
     {
         world_mode_set_bit4();
         SET_TIMING_RESULT(heroA, TIMING_MISSED);
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_100(heroA, heroB, partner);
-        else
-            body_speed_100(heroA, heroB, partner);
+        body_speed_reset(heroA, heroB, partner);
         display_flush();
         obj_free_parts(heroA);
         goto after_zero;
@@ -267,10 +233,7 @@ void hero_a_move_ba294(struct Actor *body)
         goto after_zero;
 
     SET_TIMING_RESULT(heroA, TIMING_MISSED);
-    if (gWorld->flagsC.bits.bit3)
-        body_speed_100(heroA, heroB, partner);
-    else
-        body_speed_100(heroA, heroB, partner);
+    body_speed_reset(heroA, heroB, partner);
     display_flush();
     obj_free_parts(heroA);
     body_set_pose(6, heroA, 0x16, 0);
@@ -435,68 +398,16 @@ void hero_pair_place_finish_b_sprite(void)
     struct World *world = gWorld;
     struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
-    struct ActorPart *data;
-    struct Sprite *sprite;
-    struct PathEnds *span;
-    s32 flip;
 
     if (body_b->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(body_b))
         {
             /* home position, 24.8 fixed point to whole units */
-            data = body_b->part;
-            place_targets(body_b, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
-            set_motion_start(body_b, 0x400);
+            HERO_WALK_HOME(body_b, 0x400);
         }
-        if (ACTOR_ACTIVE(body_b))
-        {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 0, 0x2002, 0);
-            else
-                sprite_set_action(body_b, 0, 0x204F, 0);
-            sprite = body_b->sprite;
-            {
-                flip = 0;
-                span = PATH_ENDS(body_b->targetX);
-                if (span->from >= span->to)
-                    flip = 1;
-                sprite->oam.bits.flipX = flip;
-            }
-            body_b->sprite->flags.bits.mode = 0;
-        }
-        if (ACTOR_ACTIVE(body_b))
-        {
-            body_b->state = NULL;
-            enter_finish_rebuild(body_b);
-        }
-        if (ACTOR_ACTIVE(body_a))
-        {
-            data = body_a->part;
-            place_targets(body_a, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
-            set_motion_start(body_a, 0x400);
-        }
-        if (ACTOR_ACTIVE(body_a))
-        {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 0, 0x2002, 0);
-            else
-                sprite_set_action(body_a, 0, 0x204F, 0);
-            sprite = body_a->sprite;
-            {
-                flip = 0;
-                span = PATH_ENDS(body_a->targetX);
-                if (span->from >= span->to)
-                    flip = 1;
-                sprite->oam.bits.flipX = flip;
-            }
-            body_a->sprite->flags.bits.mode = 0;
-        }
-        if (ACTOR_ACTIVE(body_a))
-        {
-            body_a->state = NULL;
-            enter_finish_rebuild(body_a);
-        }
+        HERO_REST_AND_END(body_b);
+        HERO_RETURN_HOME(body_a, 0x400);
     }
 }
 

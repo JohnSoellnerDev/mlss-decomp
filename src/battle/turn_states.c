@@ -204,7 +204,7 @@ void state_select_target(u32 *task)
     {
         cand = gWorld->fig[0];
         luigiBlocked = 0;
-        if ((cand->body.mode.byte & 6) == 2 && ~(cand->status & 0x300) != 0 &&
+        if (cand->body.mode.bits.side == SIDE_HERO && ~(cand->status & 0x300) != 0 &&
             (gWorld->fig[1]->flags110.byte & 0x80) == 0)
         {
             luigiBlocked = 1;
@@ -245,7 +245,7 @@ void state_select_target(u32 *task)
         for (j = 0; j < 8; j++)
         {
             cand = gWorld->slots[j];
-            if ((cand->body.mode.byte & 6) != 6)
+            if (cand->body.mode.bits.side != SIDE_OUT)
                 cand->flags110.byte &= 0x7F;
         }
         gWorld->unk2BB++;
@@ -254,7 +254,7 @@ void state_select_target(u32 *task)
     if (luigiBlocked)
     {
         bro = gWorld->fig[1];
-        if ((bro->body.mode.byte & 6) == 2)
+        if (bro->body.mode.bits.side == SIDE_HERO)
         {
             switch (gWorld->figMode2C0.bits.bro2Pose)
             {
@@ -661,15 +661,15 @@ void state_camera(struct StateOwner *owner)
     busy = (u8)is_state_busy();
     if (busy != 0)
         return;
-    if (battler->body.mode.bits.side == 2)
+    if (battler->body.mode.bits.side == SIDE_ENEMY)
     {
         if (battler->unkE8 != 0)
         {
             bro1 = gWorld->fig[0];
             bro2 = gWorld->fig[1];
-            if (bro1 != NULL && bro1->body.mode.bits.side == 1)
+            if (bro1 != NULL && bro1->body.mode.bits.side == SIDE_HERO)
                 *(u32 *)((u8 *)bro1 + 0x74) = busy; /* 0 */
-            if (bro2 != NULL && bro2->body.mode.bits.side == 1)
+            if (bro2 != NULL && bro2->body.mode.bits.side == SIDE_HERO)
                 *(u32 *)((u8 *)bro2 + 0x74) = 0;
             gWorld->figMode2C0.bits.spawned = 0;
             noop_stub_080826AC();
@@ -708,20 +708,15 @@ void state_camera(struct StateOwner *owner)
 void state_message(struct StateOwner *owner)
 {
     struct FigWorld *world;
-    struct Actor *figPart;
-    u32 msgText;
-    u32 sound;
 
     if ((u8)is_state_busy())
         return;
     if (gWorld->flags0B.bits.bit2)
         return;
-    sound = gWorld->figMode2C0.bits.figLead2 ? 3 : 0x15;
-    set_slot_value(sound, -1);
+    set_slot_value(gWorld->figMode2C0.bits.figLead2 ? 3 : 0x15, -1);
     world = (struct FigWorld *)gWorld;
-    figPart = &world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2]->body;
-    msgText = (world->flags2C0 & 4) ? 0x2039 : 0x2068;
-    sprite_set_action(figPart, 2, msgText, 0);
+    sprite_set_action(&world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2]->body, 2,
+                      (world->flags2C0 & 4) ? 0x2039 : 0x2068, 0);
     gWorld->figMode2C0.bits.mode = 2;
     owner->callback = (u32)state_fig_active_call;
 }
@@ -978,7 +973,7 @@ void state_select_targets(struct FigObj *obj)
     for (i = 0; i < 8; i++)
     {
         other = gWorld->slots[i];
-        if ((u8 *)other + 8 != NULL && ((other->body.mode.byte & 6) == 2 || (other->body.mode.byte & 6) == 4))
+        if ((u8 *)other + 8 != NULL && (ACTOR_ACTIVE(&other->body)))
         {
             anim_ensure_pose(other);
             if (other->id == SLOT_HERO_B)
@@ -1105,7 +1100,6 @@ void figure_vectors_setup(struct StateOwner *owner)
     u32 held;
     u32 slot;
     s32 x;
-    s32 y;
 
     for (i = 0; i < 2; i++)
     {
@@ -1113,7 +1107,7 @@ void figure_vectors_setup(struct StateOwner *owner)
         bro = world->fig[i];
         if (bro == NULL)
             continue;
-        if (bro->body.mode.bits.side != 1)
+        if (bro->body.mode.bits.side != SIDE_HERO)
             continue;
         held = bro->status & 0x300;
         if (held != 0)
@@ -1123,17 +1117,11 @@ void figure_vectors_setup(struct StateOwner *owner)
         {
             if (world->cur == bro)
             {
-                slot = bro->slot;
-                x = bro->homeX / 0x100 + 0x12;
-                y = bro->body.baseY / 0x100;
-                slot_set_vec(slot, x, y, 0, i);
+                slot_set_vec(bro->slot, bro->homeX / 0x100 + 0x12, bro->body.baseY / 0x100, 0, i);
             }
             else
             {
-                slot = bro->slot;
-                x = bro->homeX / 0x100 - 0x10;
-                y = bro->body.baseY / 0x100;
-                slot_set_vec(slot, x, y, 0, i);
+                slot_set_vec(bro->slot, bro->homeX / 0x100 - 0x10, bro->body.baseY / 0x100, 0, i);
             }
         }
         else if (world->fig[1] != NULL)
@@ -1148,15 +1136,11 @@ void figure_vectors_setup(struct StateOwner *owner)
                 slot = bro->slot;
                 x = bro->homeX / 0x100 - 0x1E;
             }
-            y = bro->body.baseY / 0x100;
-            slot_set_vec(slot, x, y, 0, 1);
+            slot_set_vec(slot, x, bro->body.baseY / 0x100, 0, 1);
         }
         else
         {
-            slot = bro->slot;
-            x = bro->homeX / 0x100 + 0xB;
-            y = bro->body.baseY / 0x100;
-            slot_set_vec(slot, x, y, 0, 1);
+            slot_set_vec(bro->slot, bro->homeX / 0x100 + 0xB, bro->body.baseY / 0x100, 0, 1);
         }
         slot_set_timer(bro->slot, 4);
         slot_start_motion(bro->slot, 0);
@@ -1180,7 +1164,6 @@ void figure_status_enter(struct StateOwner *owner)
     struct FigWorld *world;
     struct ActorPart *bro;
     u32 i;
-    u32 paletteIndex;
     void (*copy)(u8 *, u8 *, u32);
 
     if (gWorld->fig[0] != NULL && (gWorld->fig[0]->body.flags.byte & 0x10) != 0)
@@ -1191,7 +1174,7 @@ void figure_status_enter(struct StateOwner *owner)
     {
         world = (struct FigWorld *)gWorld;
         bro = world->fig[i];
-        if (bro != NULL && bro->body.mode.bits.side == 1)
+        if (bro != NULL && bro->body.mode.bits.side == SIDE_HERO)
         {
             if (bro == world->cur)
                 sprite_set_action((&bro->body), 1, -1, 0);
@@ -1202,8 +1185,8 @@ void figure_status_enter(struct StateOwner *owner)
         }
     }
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    paletteIndex = gGlyphIndexTable[gSys.linkMode ? 0x10 : 0xF];
-    copy((u8 *)gMapTable + *(gMapTable + paletteIndex), gObjPalette14Shadow, 0x20);
+    copy((u8 *)gMapTable + *(gMapTable + gGlyphIndexTable[gSys.linkMode ? 0x10 : 0xF]), gObjPalette14Shadow,
+         0x20);
     // The palette shadow changed.
     gSys.objPalDirty |= 0x4000;
     create_status_objects();
@@ -1423,7 +1406,6 @@ void hero_select_target(void)
     struct ActorPart *fig;
     struct Sys *sys;
     s32 i;
-    u32 ***nameTable;
     u32 animRow;
     u8 *flags110;
     u32 oldFlags;
@@ -1439,7 +1421,7 @@ void hero_select_target(void)
         for (; i < 8; i++)
         {
             fig = gWorld->slots[i];
-            if ((fig->body.mode.byte & 6) != 4)
+            if (fig->body.mode.bits.side != SIDE_ENEMY)
                 continue;
             if (fig->flags110.byte & FIG_UNTARGETABLE)
                 continue;
@@ -1455,8 +1437,7 @@ void hero_select_target(void)
         }
         gWorld->target1BC = &target->body;
         hero->body.owner = &target->body;
-        nameTable = (u32 ***)target->template;
-        show_slot4_text_centered((void *)(*(*nameTable)[sys->lang]));
+        show_slot4_text_centered((void *)(*(*(u32 ***)target->template)[sys->lang]));
         status_anim_start();
         set_status_entry(1, NULL, 0);
         clear_world_effect();
@@ -1685,7 +1666,6 @@ void hero_select_pick_step(struct MenuOwner *owner)
                 struct ActorPart *best;
                 struct ActorPart *obj;
                 s32 i;
-                u32 ***tab;
 
                 best = NULL;
                 i = 0;
@@ -1693,7 +1673,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
                 for (; i < 8; i++)
                 {
                     obj = gWorld->slots[i];
-                    if ((obj->body.mode.byte & 6) != 4)
+                    if (obj->body.mode.bits.side != SIDE_ENEMY)
                         continue;
                     if (obj->flags110.byte & FIG_UNTARGETABLE)
                         continue;
@@ -1709,8 +1689,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
                 }
                 gWorld->target1BC = &best->body;
                 active->body.owner = &best->body;
-                tab = (u32 ***)best->template;
-                show_slot4_text_centered((void *)(*(*tab)[((u8 *)row)[0x8C0]]));
+                show_slot4_text_centered((void *)(*(*(u32 ***)best->template)[((u8 *)row)[0x8C0]]));
                 clear_world_effect();
                 refresh_world_object(best, 0xD);
                 status_anim_start();
@@ -1870,23 +1849,23 @@ void hero_select_frame(struct MenuOwner *owner)
         switch (gItemTable[item].kind)
         {
         case 1:
-            if ((fig->body.mode.byte & 6) == 2 && fig->hp < fig->maxHp)
+            if (fig->body.mode.bits.side == SIDE_HERO && fig->hp < fig->maxHp)
                 canUse = 1;
             break;
         case 3:
-            if ((fig->body.mode.byte & 6) == 6)
+            if (fig->body.mode.bits.side == SIDE_OUT)
                 canUse = 1;
             break;
         case 11:
-            if ((fig->body.mode.byte & 6) == 2 && fig->bp < fig->maxBp)
+            if (fig->body.mode.bits.side == SIDE_HERO && fig->bp < fig->maxBp)
                 canUse = 1;
             break;
         case 12:
-            if ((fig->body.mode.byte & 6) == 2 && (fig->hp < fig->maxHp || fig->bp < fig->maxBp))
+            if (fig->body.mode.bits.side == SIDE_HERO && (fig->hp < fig->maxHp || fig->bp < fig->maxBp))
                 canUse = 1;
             break;
         case 2:
-            if ((fig->body.mode.byte & 6) != 2)
+            if (fig->body.mode.bits.side != SIDE_HERO)
                 break;
             switch (fig->gearEffect[1])
             {
@@ -1926,7 +1905,7 @@ void hero_select_frame(struct MenuOwner *owner)
             else
             {
                 fig = candidate_for_slot(active);
-                if (active->hp < active->maxHp || fig == NULL || (fig->body.mode.byte & 6) == 6)
+                if (active->hp < active->maxHp || fig == NULL || fig->body.mode.bits.side == SIDE_OUT)
                     target = active;
                 else
                     target = fig;
@@ -1945,7 +1924,7 @@ void hero_select_frame(struct MenuOwner *owner)
         {
             struct ActorPart *cand = candidate_for_slot(active);
 
-            if (active->bp < active->maxBp || cand == NULL || (cand->body.mode.byte & 6) == 6)
+            if (active->bp < active->maxBp || cand == NULL || cand->body.mode.bits.side == SIDE_OUT)
                 target = active;
             else
                 target = cand;
@@ -1959,7 +1938,7 @@ void hero_select_frame(struct MenuOwner *owner)
             struct ActorPart *cand = candidate_for_slot(active);
 
             if (active->hp < active->maxHp || active->bp < active->maxBp || cand == NULL ||
-                (cand->body.mode.byte & 6) == 6)
+                cand->body.mode.bits.side == SIDE_OUT)
                 target = active;
             else
                 target = cand;
@@ -1970,7 +1949,7 @@ void hero_select_frame(struct MenuOwner *owner)
         }
         case 2:
             fig = candidate_for_slot(active);
-            if ((active->status & 0xF1AB) || fig == NULL || (fig->body.mode.byte & 6) == 6)
+            if ((active->status & 0xF1AB) || fig == NULL || fig->body.mode.bits.side == SIDE_OUT)
                 target = active;
             else
                 target = fig;
@@ -2017,7 +1996,7 @@ void hero_select_frame(struct MenuOwner *owner)
                 show_slot4_text_centered(gStatusTextTable[gSys.lang][~target->id]);
             else
                 show_slot4_text_centered((void *)(*(target->template->names)[gSys.lang]));
-            if ((target->body.mode.byte & 6) == 2)
+            if (target->body.mode.bits.side == SIDE_HERO)
                 refresh_world_object(target, 0x11);
             else
                 refresh_world_object(target, 0xD);
@@ -2067,7 +2046,7 @@ void hero_marker_sync(void)
             if (fig->body.mode.bits.side == side && !(fig->flags110.byte & FIG_UNTARGETABLE) &&
                 &fig->body != target)
             {
-                if (fig->body.mode.bits.side == 2)
+                if (fig->body.mode.bits.side == SIDE_ENEMY)
                 {
                     m->x = fig->body.baseX + (fig->setup->ofsX << 8);
                     m->y = fig->body.baseY + (fig->setup->ofsY << 8);
@@ -2241,7 +2220,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
 
                 show_slot4_text_centered((void *)(*(*tab)[gSys.lang]));
             }
-            if ((target->mode.byte & 6) == 2)
+            if (target->mode.bits.side == SIDE_HERO)
                 refresh_world_object(target->part, 0x11);
             else
                 refresh_world_object(target->part, 0xD);
@@ -2313,7 +2292,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
                     ok = 1;
                 break;
             case 3:
-                if ((target->mode.byte & 6) == 6)
+                if (target->mode.bits.side == SIDE_OUT)
                     ok = 1;
                 break;
             case 11:
@@ -2359,7 +2338,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             break;
         }
         }
-        if ((target->mode.byte & 6) == 4)
+        if (target->mode.bits.side == SIDE_ENEMY)
             gWorld->slot350[idx] = target->part->slot;
         if (gWorld->mode346 == 2)
         {
@@ -2517,8 +2496,8 @@ void state_hero_menu_marker(struct StateOwner *owner)
         bro1 = gWorld->fig[0];
         bro2 = gWorld->fig[1];
         /* only useful if a bro still standing is below max HP */
-        if (!(((bro1->body.mode.byte & 6) == 2 && bro1->hp < bro1->maxHp) ||
-              (bro2 != NULL && (bro2->body.mode.byte & 6) == 2 && bro2->hp < bro2->maxHp)))
+        if (!((bro1->body.mode.bits.side == SIDE_HERO && bro1->hp < bro1->maxHp) ||
+              (bro2 != NULL && bro2->body.mode.bits.side == SIDE_HERO && bro2->hp < bro2->maxHp)))
         {
             set_slot_value(0x47, -1);
         }

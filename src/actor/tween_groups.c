@@ -54,7 +54,7 @@ static inline s32 tween_lerp(s32 from, s32 to, s32 n, s32 t)
         t = 0;
     if (t > n)
         t = n;
-    return from + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((to - from) * t, n);
+    return from + DIV((to - from) * t, n);
 }
 
 /* BigObj.unk56 while jumping */
@@ -562,7 +562,7 @@ void tween_groups_obj_start_move(struct GroupObj *obj, s32 height, s32 length, u
     zero = 0;
     if (oneWay)
     {
-        obj->jumpCurve = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((*jumpLength * *jumpLength) << 8, height);
+        obj->jumpCurve = DIV((*jumpLength * *jumpLength) << 8, height);
         if (height < 0)
         {
             obj->jumpPeak = height << 8;
@@ -583,7 +583,7 @@ void tween_groups_obj_start_move(struct GroupObj *obj, s32 height, s32 length, u
     else
     {
         half = length / 2;
-        obj->jumpCurve = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((half * half) << 8, height);
+        obj->jumpCurve = DIV((half * half) << 8, height);
         obj->jumpPeak = height << 8;
         obj->unk56 = BIGOBJ_ANIM_JUMP_UP;
         flags = &obj->unk5A;
@@ -611,8 +611,7 @@ void tween_groups_obj_step_move(struct GroupObj *obj)
         else
         {
             fromTop = (s16)obj->unk4C;
-            obj->unk3C = obj->jumpPeak + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((fromTop * fromTop) << 16,
-                                                                                    obj->jumpCurve);
+            obj->unk3C = obj->jumpPeak + DIV((fromTop * fromTop) << 16, obj->jumpCurve);
             return;
         }
     }
@@ -629,8 +628,7 @@ void tween_groups_obj_step_move(struct GroupObj *obj)
         }
         fromTop = (s16)obj->unk4C - halfLength;
     }
-    obj->unk3C =
-        obj->jumpPeak - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((fromTop * fromTop) << 16, obj->jumpCurve);
+    obj->unk3C = obj->jumpPeak - DIV((fromTop * fromTop) << 16, obj->jumpCurve);
 }
 
 u32 *create_obj_group_5005(u32 *table)
@@ -1017,7 +1015,7 @@ void obj_start_tween_len(struct TweenObj *obj, u32 x, u32 y)
     obj->unkC = y;
     dx = (obj->unk0 - (s32)x) >> 8;
     dy = (obj->unk4 - (s32)y) >> 8;
-    len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    len = SQRT(dx * dx + dy * dy);
     obj->unk28 = len;
     if (len < 0)
     {
@@ -1287,10 +1285,9 @@ void obj_load_scaled_anims(struct GroupObj *obj, u32 value)
     mod = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424);
     digit = div(mod(value, 1000), 100);
     obj_load_record(obj->unk8->unk10, digit, 0, NULL, 0);
-    digit = MATH_ROUTINE(s32 (*)(s32, s32),
-                         iwram_div)(MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(value, 100), 10);
+    digit = DIV(MOD(value, 100), 10);
     obj_load_record(obj->unk4->unk10, digit, 0, NULL, 0);
-    digit = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(value, 10);
+    digit = MOD(value, 10);
     obj_load_record(((struct GroupObj *)obj->unk0)->unk10, digit, 0, NULL, 0);
 }
 
@@ -1494,12 +1491,10 @@ void obj_init_single(struct GroupObj *obj)
 {
     struct GroupObj *child;
     void *sprite;
-    s32 anim;
 
     obj->unk0 = 1;
     sprite = obj->unk4->unk10;
-    anim = gAnimLangSingleChild[gSys.lang];
-    obj_load_record(sprite, anim, 0, NULL, 0);
+    obj_load_record(sprite, gAnimLangSingleChild[gSys.lang], 0, NULL, 0);
     child = obj->unk4;
     child->unk44 = gObjScript08213936;
     child->unk48 = 0;

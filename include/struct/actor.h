@@ -207,5 +207,15 @@ struct PathEnds
 };
 
 #define PATH_ENDS(target) ((struct PathEnds *)&(target))
+/* Actor.progress at the end of a path, and the start of one that takes `frames` frames at normal speed */
+#define PATH_END 0x4000
+#define START_PATH(actor, frames)                     \
+    {                                                 \
+        (actor)->motionStart = DIV(PATH_END, frames); \
+        (actor)->progress = 0;                        \
+        (actor)->flags.bits.absTarget = 0;            \
+    }
+/* the way to the target leads left (or straight up or down): its sprite is to be mirrored */
+#define PATH_GOES_LEFT(actor) (PATH_ENDS((actor)->targetX)->from >= PATH_ENDS((actor)->targetX)->to)
 
 #endif // GUARD_STRUCT_ACTOR_H

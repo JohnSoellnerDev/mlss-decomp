@@ -660,7 +660,7 @@ void obj_spawn_child_glide(struct Actor *obj)
         child->dh = child->baseZ / 0x100;
         dx = child->targetX - child->baseX;
         dy = child->targetY - child->baseY;
-        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+        dist = SQRT(dx * dx + dy * dy);
 
         // Height = peak - curve * (timer + 6 - duration / 2)^2, so curve = peak / half^2.
         if (dist <= 0x2FFF)

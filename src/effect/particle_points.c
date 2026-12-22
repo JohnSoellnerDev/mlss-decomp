@@ -388,7 +388,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
     itemObj->flags78.bits.kind = 1;
     itemObj->owner = obj->owner;
     itemObj->motionSpeed = obj->motionSpeed;
-    if (itemObj->mode.bits.side == 1 || itemObj->mode.bits.side == 2)
+    if (itemObj->mode.bits.side == SIDE_HERO || itemObj->mode.bits.side == SIDE_ENEMY)
     {
         place_targets(itemObj, receiver->baseX / 0x100 + receiver->ofsX,
                       receiver->baseY / 0x100 + receiver->ofsY, receiver->baseZ / 0x100 + receiver->ofsZ, -1);
@@ -1439,7 +1439,7 @@ void fx_script_step(struct FxSpawnList *fx)
             fx->active = 0;
             return;
         case FX_WAIT_OWNER_IDLE:
-            if (fx->owner != NULL && fx->owner->state != NULL && fx->owner->mode.bits.side != 3)
+            if (fx->owner != NULL && fx->owner->state != NULL && fx->owner->mode.bits.side != SIDE_OUT)
                 return;
             break;
         case FX_WAIT_NOT_BUSY:
@@ -1447,7 +1447,7 @@ void fx_script_step(struct FxSpawnList *fx)
                 return;
             break;
         case FX_WAIT_OWNER_LANDED:
-            if (fx->owner != NULL && fx->owner->mode.bits.side != 3 &&
+            if (fx->owner != NULL && fx->owner->mode.bits.side != SIDE_OUT &&
                 fx->owner->posZ != fx->owner->part->homeZ)
                 return;
             break;

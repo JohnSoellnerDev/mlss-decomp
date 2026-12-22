@@ -156,7 +156,6 @@ void start_child_chain(struct Actor *body)
 void float_above_focus(struct Actor *body)
 {
     s32 focusX;
-    s32 destX;
     s32 toFocus;
 
     step_motion(body);
@@ -176,8 +175,7 @@ void float_above_focus(struct Actor *body)
             /* positions are 24.8 fixed point */
             focusX = (s16)obj_last_x(world_focus(gWorld));
             toFocus = focusX - body->baseX / 0x100;
-            destX = body->baseX / 0x100 + toFocus;
-            place_targets(body, destX, body->baseY / 0x100, body->baseZ / 0x100, -1);
+            place_targets(body, body->baseX / 0x100 + toFocus, body->baseY / 0x100, body->baseZ / 0x100, -1);
             set_motion_speed_aux(body, 0x100, 0xC);
         }
         body->state = draw_while_group_busy;
@@ -405,7 +403,7 @@ void orbit_parts_falling(struct Actor *body)
     part_index = 0;
     while (part != NULL)
     {
-        angle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((part_index * 3) << 5, 6) + 0x50;
+        angle = DIV((part_index * 3) << 5, 6) + 0x50;
         x = body->targetX + height_px * (gCosineTable[angle & 0xFF] / 0x40);
         y = body->targetY + (height_px * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if ((((s16)obj_last_x(gWorld->focus24C) << 8) - 0x1000) < x &&
@@ -443,7 +441,7 @@ void orbit_parts_falling(struct Actor *body)
     dy = (partner->baseY - body->targetY) / 0x100;
     dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
     if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF &&
-        (partner->mode.bits.side == 1 && !partner->mode.bits.bit7))
+        (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.bit7))
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -455,7 +453,7 @@ void orbit_parts_falling(struct Actor *body)
         dy = (cand->baseY - body->targetY) / 0x100;
         dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
         if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF &&
-            (cand->mode.bits.side == 1 && !cand->mode.bits.bit7))
+            (cand->mode.bits.side == SIDE_HERO && !cand->mode.bits.bit7))
         {
             partner_link_update(body, cand, 0xFF);
         }
@@ -543,7 +541,7 @@ void orbit_parts_gentle(struct Actor *body)
     part_index = 0;
     for (; node != NULL; part_index++, prev = node, node = node->next)
     {
-        angle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((part_index * 3) << 5, 4) + 0x50;
+        angle = DIV((part_index * 3) << 5, 4) + 0x50;
         x = body->targetX + (gCosineTable[angle & 0xFF] / 0x40) * height_px;
         y = body->targetY + ((gSineTable[angle & 0xFF] / 0x40) * height_px) / 2;
         if ((((s16)obj_last_x(gWorld->focus24C) << 8) - 0x1000) < x &&
@@ -577,7 +575,7 @@ void orbit_parts_gentle(struct Actor *body)
     dy = (partner->baseY - body->targetY) / 0x100;
     dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
     if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF &&
-        (partner->mode.bits.side == 1 && !partner->mode.bits.bit7))
+        (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.bit7))
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -589,7 +587,7 @@ void orbit_parts_gentle(struct Actor *body)
         dy = (cand->baseY - body->targetY) / 0x100;
         dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
         if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF &&
-            (candData->body.mode.bits.side == 1 && !candData->body.mode.bits.bit7))
+            (candData->body.mode.bits.side == SIDE_HERO && !candData->body.mode.bits.bit7))
         {
             partner_link_update(body, cand, 0xFF);
         }
@@ -754,7 +752,6 @@ void place_by_heroes(struct Actor *body)
 {
     struct Actor *heroA;
     struct Actor *heroB;
-    struct Actor *partner;
     s32 y;
     s32 sumY;
 
@@ -779,8 +776,7 @@ void place_by_heroes(struct Actor *body)
         }
         y = sumY >> 9;
     }
-    partner = body->owner;
-    place_targets(body, partner->baseX / 0x100 + 0x38, y, 0, 0x100);
+    place_targets(body, body->owner->baseX / 0x100 + 0x38, y, 0, 0x100);
     set_motion_start(body, 0x180);
     set_slot_value(0x99, -1);
     body->state = step_then_effect;

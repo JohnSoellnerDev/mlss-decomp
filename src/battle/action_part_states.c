@@ -58,24 +58,12 @@ void start_part_place_b(struct Actor *obj)
     {
         struct ActorPart *part = obj->owner->part;
         s32 fixed;
-        s32 placeX;
-        s32 placeY;
-        s32 placeZ;
         struct Sprite *record;
 
         fixed = part->homeX;
         if (fixed < 0)
             fixed += 0xFF;
-        placeX = (fixed >> 8) + 0x22;
-        fixed = part->homeY;
-        if (fixed < 0)
-            fixed += 0xFF;
-        placeY = fixed >> 8;
-        fixed = part->homeZ;
-        if (fixed < 0)
-            fixed += 0xFF;
-        placeZ = fixed >> 8;
-        place_targets(obj, placeX, placeY, placeZ, 0x100);
+        place_targets(obj, (fixed >> 8) + 0x22, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         set_motion_start(obj, obj->paramA0);
         sprite_set_action(obj, 5, 0, 0);
         record = (struct Sprite *)obj->sprite;
@@ -139,7 +127,6 @@ void wait_child_then_place(struct Actor *obj)
         struct ActorPart *part;
         u32 effectId;
         s32 kind;
-        s32 t;
         s32 x;
         s32 y;
         s32 z;
@@ -165,19 +152,7 @@ void wait_child_then_place(struct Actor *obj)
         obj_release(child);
         sound_stop_song(0x10F);
         part = obj->part;
-        t = part->homeX;
-        if (t < 0)
-            t += 0xFF;
-        x = t >> 8;
-        t = part->homeY;
-        if (t < 0)
-            t += 0xFF;
-        y = t >> 8;
-        t = part->homeZ;
-        if (t < 0)
-            t += 0xFF;
-        z = t >> 8;
-        place_targets(obj, x, y, z, 0x100);
+        place_targets(obj, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         set_motion_start(obj, 0x300);
         set_slot_value(0x11B, -1);
         obj->state = wait_move_then_clear;
@@ -229,24 +204,12 @@ void start_part_place_c(struct Actor *obj)
     {
         struct ActorPart *ownerPart = obj->owner->part;
         s32 t;
-        s32 x;
-        s32 y;
-        s32 z;
         struct Sprite *record;
 
         t = ownerPart->homeX;
         if (t < 0)
             t += 0xFF;
-        x = (t >> 8) + 0x22;
-        t = ownerPart->homeY;
-        if (t < 0)
-            t += 0xFF;
-        y = t >> 8;
-        t = ownerPart->homeZ;
-        if (t < 0)
-            t += 0xFF;
-        z = t >> 8;
-        place_targets(obj, x, y, z, 0x100);
+        place_targets(obj, (t >> 8) + 0x22, ownerPart->homeY / 0x100, ownerPart->homeZ / 0x100, 0x100);
         set_motion_start(obj, obj->paramA0);
         sprite_set_action(obj, 5, 0, 0);
         record = (struct Sprite *)obj->sprite;
@@ -273,19 +236,8 @@ void start_part_offset_effect(struct Actor *obj)
     if (rec->flags.byte & 8)
     {
         struct ActorPart *part = obj->owner->part;
-        s32 pos;
-        s32 y;
-        s32 z;
 
-        pos = part->homeY;
-        if (pos < 0)
-            pos += 0xFF;
-        y = pos >> 8;
-        pos = part->homeZ;
-        if (pos < 0)
-            pos += 0xFF;
-        z = pos >> 8;
-        place_left_targets(obj, y, z);
+        place_left_targets(obj, part->homeY / 0x100, part->homeZ / 0x100);
         set_motion_start(obj, 0x300);
         sprite_set_action(obj, 0xC, 0, 0);
         obj->drawDepth = obj->owner->drawDepth - 1;
@@ -307,7 +259,6 @@ void wait_move_then_place(struct Actor *obj)
         s32 fixed;
         s32 x;
         s32 y;
-        s32 z;
         struct Sprite *record;
 
         obj_list_remove(obj);
@@ -333,8 +284,7 @@ void wait_move_then_place(struct Actor *obj)
         fixed = part->homeZ;
         if (fixed < 0)
             fixed += 0xFF;
-        z = fixed >> 8;
-        place_targets(obj, x, y, z, 0x100);
+        place_targets(obj, x, y, fixed >> 8, 0x100);
         set_motion_start(obj, 0x200);
         sprite_set_action(obj, 5, 0, 0);
         record = (struct Sprite *)obj->sprite;
@@ -679,7 +629,7 @@ void start_move_to_fixed_target(struct Actor *obj)
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
         dz = obj->targetZ - obj->baseZ;
-        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy + dz * dz);
+        dist = SQRT(dx * dx + dy * dy + dz * dz);
         steps = dist / 0x200;
         curve = dz / (steps * steps);
         level = &obj->paramA8;
@@ -712,7 +662,6 @@ void arc_step(struct Actor *obj)
 {
     s32 ownerKind;
     s32 action;
-    s32 frame;
 
     obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + obj->part->homeX;
     obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + obj->part->homeY;
@@ -743,7 +692,6 @@ void arc_step(struct Actor *obj)
 void ease_step(struct Actor *obj)
 {
     struct ActorPart *dest;
-    s32 counter;
     s32 height;
     s32 dx;
     s32 dy;
@@ -765,7 +713,7 @@ void ease_step(struct Actor *obj)
         obj->unk1E = obj->baseY;
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
-        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+        dist = SQRT(dx * dx + dy * dy);
         steps = dist / 0x100;
         curve = obj->baseZ / (steps * steps);
         level = &obj->paramA8;
@@ -819,7 +767,6 @@ void timed_effect_then_step(struct Actor *obj)
     s32 anim;
     s32 *progress;
     s16 *apex;
-    s32 speed;
 
     if (obj->ground != 0)
     {
@@ -893,7 +840,7 @@ void start_move_to_part(struct Actor *obj)
         dx = part->homeX - obj->posX;
         dy = part->homeY - obj->posY;
         dz = part->homeZ - obj->posZ;
-        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+        dist = SQRT(dx * dx + dy * dy);
         steps = dist / 0x300;
         curve = dz / (steps * steps);
         level = &obj->paramA8;
@@ -928,7 +875,6 @@ void start_move_to_part(struct Actor *obj)
 void linear_step_then_arrive(struct Actor *obj)
 {
     struct ActorPart *part;
-    s32 counter;
     s32 x;
     s32 y;
     s32 z;

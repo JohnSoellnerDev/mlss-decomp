@@ -305,15 +305,15 @@ s32 obj_step_toward_target_081350A0(struct Actor *obj)
     }
     if (dx != 0)
     {
-        obj->posX += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * step, remaining);
+        obj->posX += DIV(dx * step, remaining);
     }
     if (dy != 0)
     {
-        obj->posY += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * step, remaining);
+        obj->posY += DIV(dy * step, remaining);
     }
     if (dh != 0)
     {
-        obj->posZ += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dh * step, remaining);
+        obj->posZ += DIV(dh * step, remaining);
     }
     obj->motionLeft -= step;
     if (remaining != 0)
@@ -351,7 +351,7 @@ void obj_integrate_and_speed(struct Actor *m)
         ty = (ty - m->posY) / 4;
         th = (th - m->posZ) / 4;
         dist = ((s32 (*)(s32))gMathRoutines)(tx * tx + ty * ty + th * th);
-        motionIndex = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dist << 6, m->motionSpeed / 16);
+        motionIndex = DIV(dist << 6, m->motionSpeed / 16);
     }
     m->motionLeft = motionIndex;
     m->flags.bits.absTarget = 0;
@@ -1041,7 +1041,7 @@ s32 lerp_step_081359D8(s32 from, s32 to, s32 steps, s32 step)
     {
         step = steps;
     }
-    return from + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((to - from) * step, steps);
+    return from + DIV((to - from) * step, steps);
 }
 
 /* Eased interpolation from `from` to `to` over `steps` steps: at step `step` the value is

@@ -100,7 +100,6 @@ void orbit_parts_step(struct Actor *body)
     struct Actor *child;
     s16 *cb;
     s16 *sb;
-    s32 t;
     s32 modeA;
     s32 modeB;
     s32 pos;
@@ -109,19 +108,13 @@ void orbit_parts_step(struct Actor *body)
     s32 cmd;
 
     group = &body->part->body;
-    t = body->targetX * 0xCC + 0x270000;
-    if (t < 0)
-        t += 0xFF;
-    body->targetX = t >> 8;
+    body->targetX = (body->targetX * 0xCC + 0x270000) / 0x100;
     cb = gCosineTable;
     body->posX = group->baseX - (cb[(body->targetX / 0x100) & 0xFF] / 0x40) * 0xA0;
     sb = gSineTable;
     body->posY = group->baseY - ((sb[(body->targetX / 0x100) & 0xFF] / 0x40) * 0x5780) / 0x100;
     child = body->child;
-    t = child->targetX * 0xCC + 0xD0000;
-    if (t < 0)
-        t += 0xFF;
-    child->targetX = t >> 8;
+    child->targetX = (child->targetX * 0xCC + 0xD0000) / 0x100;
     child->posX = group->baseX - (cb[(child->targetX / 0x100) & 0xFF] / 0x40) * 0xA0;
     child->posY = group->baseY - ((sb[(child->targetX / 0x100) & 0xFF] / 0x40) * 0x5780) / 0x100;
     if ((candidates_advance_progress(body) << 24) != 0)
@@ -416,16 +409,16 @@ void place_chain_nodes(struct Actor *body)
     len = ((s32 (*)(s32))gMathRoutines)((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16;
     if (len < 0x24)
         len = 0x24;
-    ofsX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * 36 * progress, len);
-    ofsY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * 0x2400, len) * 0x8C / 0x100;
+    ofsX = DIV(dx * 36 * progress, len);
+    ofsY = DIV(dy * 0x2400, len) * 0x8C / 0x100;
     i = 4;
     stepX = dx - ofsX;
     step = 4;
     do
     {
-        node->x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * step, 5) + ofsX + owner->posX;
-        node->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * i, 5) + ofsY + owner->posY;
-        node->z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->posZ + 0x2000;
+        node->x = DIV(stepX * step, 5) + ofsX + owner->posX;
+        node->y = DIV((dy - ofsY) * i, 5) + ofsY + owner->posY;
+        node->z = DIV(dz * step, 5) + owner->posZ + 0x2000;
         node = node->next;
         step--;
     } while (--i >= 0);
@@ -437,19 +430,19 @@ void place_chain_nodes(struct Actor *body)
     len = ((s32 (*)(s32))gMathRoutines)((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16;
     if (len < 0x24)
         len = 0x24;
-    ofsX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * 36 * progress, len);
-    ofsY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * 0x2400, len) * 0x8C / 0x100;
-    body->child->posX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dx - ofsX) * 4, 5) + ofsX + owner->posX;
-    body->child->posY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * 4, 5) + ofsY + owner->posY;
-    body->child->posZ = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * 4, 5) + owner->posZ + 0x2000;
+    ofsX = DIV(dx * 36 * progress, len);
+    ofsY = DIV(dy * 0x2400, len) * 0x8C / 0x100;
+    body->child->posX = DIV((dx - ofsX) * 4, 5) + ofsX + owner->posX;
+    body->child->posY = DIV((dy - ofsY) * 4, 5) + ofsY + owner->posY;
+    body->child->posZ = DIV(dz * 4, 5) + owner->posZ + 0x2000;
     i = 3;
     stepX = dx - ofsX;
     step = 3;
     do
     {
-        node->x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * step, 5) + ofsX + owner->posX;
-        node->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * i, 5) + ofsY + owner->posY;
-        node->z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->posZ + 0x2000;
+        node->x = DIV(stepX * step, 5) + ofsX + owner->posX;
+        node->y = DIV((dy - ofsY) * i, 5) + ofsY + owner->posY;
+        node->z = DIV(dz * step, 5) + owner->posZ + 0x2000;
         node = node->next;
         step--;
     } while (--i >= 0);
@@ -515,7 +508,7 @@ void build_twin_part_chain(struct Actor *body)
         for (i = 1; i < 20; i++)
         {
             /* flag every node whose index is not a multiple of 10 (% through the IWRAM routine) */
-            if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(i - 1, 10) != 0)
+            if (MOD(i - 1, 10) != 0)
                 node->flags.bits.hidden = 1;
             if (i < 10)
                 node->next = sprite_node_alloc(partA->posX, partA->posY, partA->posZ);
@@ -523,7 +516,7 @@ void build_twin_part_chain(struct Actor *body)
                 node->next = sprite_node_alloc(partB->posX, partB->posY, partB->posZ);
             node = node->next;
         }
-        if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(19, 10) != 0)
+        if (MOD(19, 10) != 0)
             node->next->flags.bits.hidden = 1;
         node->next = NULL;
         body->state = end_anim_when_active;
@@ -625,7 +618,7 @@ void move_base_toward_target(struct Actor *body)
     }
 
     /* the sprite grows as the radius closes in */
-    scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x5000 - body->targetZ, 0x50 - body->dh);
+    scale = DIV(0x5000 - body->targetZ, 0x50 - body->dh);
     sprite = body->sprite;
     scale = (scale < 4) ? 4 : scale;
     sprite->scaleY = scale;
@@ -635,12 +628,7 @@ void move_base_toward_target(struct Actor *body)
     body->targetX += body->targetY;
     angle = body->targetX;
     trig = gCosineTable[(angle / 0x100) & 0xFF] / 0x40;
-    product = body->targetZ * trig;
-    if (product < 0)
-    {
-        product += 0xFF;
-    }
-    offsetX = product >> 8;
+    offsetX = (body->targetZ * trig) / 0x100;
     stretchedX = ((offsetX << 2) + offsetX) << 7;
     if (stretchedX < 0)
     {
@@ -707,7 +695,7 @@ void swing_then_draw(struct Actor *body)
     if (radius <= 0x4FFF)
     {
         /* the sprite shrinks as the radius grows */
-        scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x5000 - radius, 0x50 - body->dh);
+        scale = DIV(0x5000 - radius, 0x50 - body->dh);
         sprite = body->sprite;
         scale = (scale < 4) ? 4 : scale;
         sprite->scaleY = scale;
@@ -717,12 +705,7 @@ void swing_then_draw(struct Actor *body)
         body->targetX += body->targetY;
         angle = body->targetX;
         trig = gCosineTable[(angle / 0x100) & 0xFF] / 0x40;
-        product = body->targetZ * trig;
-        if (product < 0)
-        {
-            product += 0xFF;
-        }
-        offsetX = product >> 8;
+        offsetX = (body->targetZ * trig) / 0x100;
         stretchedX = ((offsetX << 2) + offsetX) << 7;
         if (stretchedX < 0)
         {
@@ -794,7 +777,7 @@ void place_members_on_orbit(struct Actor *body)
     while (node != NULL)
     {
         /* n % 5 */
-        if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(n, 5) == 0)
+        if (MOD(n, 5) == 0)
         {
             node->flags.bits.hidden ^= 1;
         }
@@ -827,12 +810,7 @@ void place_members_on_orbit(struct Actor *body)
         a += 0xFF;
     }
     trig = cosTab[((a >> 8) + 0x80) & 0xFF] / 0x40;
-    product = *radius * trig;
-    if (product < 0)
-    {
-        product += 0xFF;
-    }
-    offsetX = product >> 8;
+    offsetX = (*radius * trig) / 0x100;
     stretchedX = ((offsetX << 2) + offsetX) << 7;
     if (stretchedX < 0)
     {
