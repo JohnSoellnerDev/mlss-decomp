@@ -221,7 +221,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         }
 
         /* the cell at the back edge */
-        cell = tile_ptr_at(obj->map, (obj->posX & ~0xFFF) / 0x1000,
+        cell = field_map_tile_at(obj->map, (obj->posX & ~0xFFF) / 0x1000,
                            ((obj->posY - (obj->floorBoxDepth - 0x100)) & ~0xFFF) / 0x1000);
 
         {
@@ -628,7 +628,7 @@ struct MapTile *obj_tile_heights(struct FieldObj *obj, s32 x, s32 y, s32 *baseZ,
     s32 z;
     s32 top;
 
-    tile = tile_ptr_at(obj->map, x, y);
+    tile = field_map_tile_at(obj->map, x, y);
     if (tile->kind != 15)
     {
         z = (tile->floor << 11) << tile->doubled;

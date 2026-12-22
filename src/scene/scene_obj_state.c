@@ -44,7 +44,7 @@ void unload_scene(struct Room *obj)
     text_window_close();
     if (obj->map != NULL)
     {
-        obj_release_parts(obj->map, 3);
+        field_map_destroy(obj->map, 3);
         obj->map = NULL;
     }
     set_irq_callback(2, NULL);
@@ -182,7 +182,7 @@ void call_7380_for_state(struct Room *obj)
 /*
  * Syncs the object's dirty blocks and draws its child. The two halves of p5 and p6 go into the palette-control word in
  * gSys (+0x884) and into unkF4 / unkF6. load != 0 loads the dirty blocks, otherwise they are flushed when any is
- * marked. The child gets the pair gBg3GradientColors / gBg3GradientLines when p5 is odd.
+ * marked. The child gets the pair gGradientColors / gGradientLines when p5 is odd.
  */
 void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5, u16 p6)
 {
@@ -198,8 +198,8 @@ void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5,
     }
     obj->unkF4 = p5;
     obj->unkF6 = p6;
-    display_start_fade(obj->fader, loadBlocks, p3, p2, p5, p6, (p5 & 1) ? gBg3GradientColors : NULL,
-                       (p5 & 1) ? gBg3GradientLines : NULL);
+    display_start_fade(obj->fader, loadBlocks, p3, p2, p5, p6, (p5 & 1) ? gGradientColors : NULL,
+                       (p5 & 1) ? gGradientLines : NULL);
 }
 
 /* Copies OAM and palettes with DMA again (gSys.cpuCopy). After the closing wipe, clears the first
@@ -363,23 +363,23 @@ void draw_desc_with_offset(struct Room *obj, struct FieldObj *desc, u32 count, B
 void finish_obj_fc(struct Room *obj)
 {
     if (obj->unkFC_7 == 0)
-        obj_stop_line_scroll(obj->map);
+        field_map_stop_waves(obj->map);
     obj->unkFC_7 = -1;
 }
 
-/* In line scroll mode 0, re-initialises the display of the map (map_obj_init_display_b). */
+/* In line scroll mode 0, re-initialises the display of the map (field_map_start_full_waves). */
 void release_obj_resource_if_idle(struct Room *obj)
 {
     if (obj->unkFC_7 == 0)
-        map_obj_init_display_b(obj->map);
+        field_map_start_full_waves(obj->map);
 }
 
-/* When flag is 0, re-initialises the display of the map (map_obj_init_display) and starts line scroll mode 0. */
+/* When flag is 0, re-initialises the display of the map (field_map_start_growing_waves) and starts line scroll mode 0. */
 void reset_obj_fc(struct Room *obj, s32 flag)
 {
     if (flag == 0)
     {
-        map_obj_init_display(obj->map);
+        field_map_start_growing_waves(obj->map);
         obj->unkFC_7 = 0;
     }
 }

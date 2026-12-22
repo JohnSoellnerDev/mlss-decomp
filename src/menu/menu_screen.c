@@ -911,7 +911,7 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
               menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gTagMenu, 0), 8, gTagMenu, 8));
     obj->fader->task.parent = &obj->task;
     set_flag_2_2(&obj->fader->task);
-    STORE_NEW(obj->map, init_map_obj(heap_alloc2(sizeof(struct MenuMap), 0, gTagMap, 0), 8, gTagMap, 0x207, 0,
+    STORE_NEW(obj->map, menu_map_init(heap_alloc2(sizeof(struct MenuMap), 0, gTagMap, 0), 8, gTagMap, 0x207, 0,
                                      0, obj->fader));
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     pal = gRomPaletteStatus;
@@ -1086,7 +1086,7 @@ void status_obj_step_0a54(struct Credits *obj)
 
             sys->palMask = -1;
             obj->picture++;
-            begin_map_load(obj->map, obj->picture);
+            menu_map_change(obj->map, obj->picture);
             obj->pictureCount++;
             gBgRequestPtr->effect = 0;
             gBgRequestPtr->win0On = 1;
@@ -1291,7 +1291,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     break;
                 case CREDITS_LOAD_PICTURE:
                     obj->picture++;
-                    begin_map_load(obj->map, obj->picture);
+                    menu_map_change(obj->map, obj->picture);
                     break;
                 case CREDITS_COPY_TILES:
                     dma_copy_or_queue(obj->tiles, (void *)0x06008000, 0x2000, 0x20, 0);
@@ -2115,7 +2115,7 @@ void destroy_status_obj(struct Credits *obj, u32 taskKind)
     }
     if (obj->map != NULL)
     {
-        destroy_map_obj_loader(obj->map, 3);
+        menu_map_destroy(obj->map, 3);
     }
     if (obj->drawTask != NULL)
     {

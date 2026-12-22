@@ -8,8 +8,8 @@
 struct MapPicture
 {
     struct Task task;
-    s16 phase; /* loading phase, -5 to 0 (obj_load_step) */
-    u16 selector; /* the map's row in gColumnTable */
+    s16 phase; /* loading phase, -5 to 0 (map_picture_step) */
+    u16 selector; /* the map's row in gMapLayoutSets */
     u8 filler20[0x22 - 0x20];
     u16 startX;
     u16 startY;
@@ -27,7 +27,7 @@ struct MapPicture
     s16 screenY[3];
     u8 filler66[0x68 - 0x66];
     u16 *bgBuf; /* tilemap of the picture, 0x400 entries a layer */
-    u16 *tilemap; /* 0x800 metatile numbers a layer (obj_rebuild_map_tiles) */
+    u16 *tilemap; /* 0x800 metatile numbers a layer (map_picture_draw) */
     u8 *tileBuf; /* tile graphics */
     u16 (*metatiles)[4];
     void *paletteBuf;

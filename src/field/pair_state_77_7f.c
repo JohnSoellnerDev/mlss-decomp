@@ -98,7 +98,7 @@ static inline void bro_mark_link(struct Room *obj, struct FieldObj *sub)
         {
             u32 lo;
 
-            layer3_entries_by_attr(obj->map, idx);
+            field_map_make_changes_by_id(obj->map, idx);
             lo = obj->linksReported;
             obj->linksReported = lo | mask;
             play_sound(0x53, -1);

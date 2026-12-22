@@ -2024,9 +2024,9 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case 144:
         return cmd_start_map_animation(owner, thread, (u16 *)args);
     case 145:
-        return cmd_create_map_sprite(owner, thread, (u8 *)args);
+        return cmd_start_map_palette_anim(owner, thread, (u8 *)args);
     case 146:
-        return cmd_set_map_sprite(owner, thread, (u8 *)args);
+        return cmd_stop_map_palette_anim(owner, thread, (u8 *)args);
     case 147:
         return set_effect_flags(owner, thread, args);
     case 148:

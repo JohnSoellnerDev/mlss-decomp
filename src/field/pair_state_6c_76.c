@@ -128,7 +128,7 @@ void bros_step_dash(struct Room *obj)
 
                 if (!(linked & bit))
                 {
-                    layer3_entries_by_attr(obj->map, idx);
+                    field_map_make_changes_by_id(obj->map, idx);
                     obj->linksReported |= bit;
                     play_pair_sound(0x53);
                 }

@@ -559,7 +559,7 @@ struct FieldObj
     s32 boxX; /* 0x284: left, front and lower edge of the collision box */
     s32 boxY;
     s32 boxZ;
-    struct FieldMap *map; /* 0x290: the map its cells are read from (tile_ptr_at) */
+    struct FieldMap *map; /* 0x290: the map its cells are read from (field_map_tile_at) */
     struct Sprite *sprite;
     struct SpriteSave spriteSave; /* 0x298 */
     const u16 *spriteKinds; /* 0x2A8 */

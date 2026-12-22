@@ -36,7 +36,7 @@ struct MapWindow
     s16 scrollY;
     u16 mapWidth;       /* pixels */
     u16 mapHeight;
-    u16 mapLayout;      /* given to map_obj_start */
+    u16 mapLayout;      /* given to field_map_init */
     u16 markerX;        /* on the map */
     u16 markerY;
     u16 id;             /* looked up in gWindowSizeTable */
@@ -107,7 +107,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, const u8 *tag
     window->fader = fader;
     fader->task.parent = &window->task;
     set_flag_2_2(&fader->task);
-    map = map_obj_start(heap_alloc2(sizeof(struct FieldMap), 0, gWindowCreateSpriteTag, 0), 8,
+    map = field_map_init(heap_alloc2(sizeof(struct FieldMap), 0, gWindowCreateSpriteTag, 0), 8,
                         gWindowCreateSpriteTag, window->mapLayout, window->scrollX, window->scrollY,
                         window->fader);
     window->map = map;
@@ -147,7 +147,7 @@ void window_state_step(struct MapWindow *window)
         sprite_set_anim(window->marker, 0, -1, NULL, 0);
         window->marker->priority.bits.prio0 = 2;
         set_flags_2_3(window->block);
-        copy_track_limits(window->map, 2, &window->mapWidth, &window->mapHeight);
+        field_map_get_layer_size(window->map, 2, &window->mapWidth, &window->mapHeight);
         window->task.state = 1;
         break;
     case 1:
@@ -209,7 +209,7 @@ void window_state_step(struct MapWindow *window)
             run_pending_obj_callbacks();
             if (window->map != NULL)
             {
-                obj_release_parts(window->map, 3);
+                field_map_destroy(window->map, 3);
             }
             if (window->block != NULL)
             {
@@ -429,7 +429,7 @@ void scroll_clamp(struct MapWindow *window)
         window->scrollY = 0;
     else if (window->scrollY > window->mapHeight - SCREEN_HEIGHT)
         window->scrollY = window->mapHeight - SCREEN_HEIGHT;
-    clamp_camera_to_map(window->map, window->scrollX, window->scrollY);
+    field_map_aim_camera(window->map, window->scrollX, window->scrollY);
 }
 
 /* Frees the map screen: its map, its sub-task and its fader. */
@@ -439,7 +439,7 @@ void window_free(struct MapWindow *window, u32 kind)
     run_pending_obj_callbacks();
     if (window->map != NULL)
     {
-        obj_release_parts(window->map, 3);
+        field_map_destroy(window->map, 3);
     }
     if (window->block != NULL)
     {

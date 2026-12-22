@@ -64,8 +64,8 @@ extern struct OamNode *(*gDrawPartsRoutines[])(struct OamNode *node, struct Spri
 /* Bit i set: sprite-command handler i (gDrawPartsRoutines[i]) has been loaded into its own heap block. */
 extern u8 gDrawPartsInRam;
 extern struct AreaEntry gAreaLayerCfg;
-extern u16 *gBg3GradientColors;
-extern u16 *gBg3GradientLines;
+extern u16 *gGradientColors;
+extern u16 *gGradientLines;
 extern struct SplinePath *gActorSplinePath;
 extern u8 *gTileShiftCodeRam;
 extern struct TextCursor *gTextBoxState;
@@ -135,7 +135,7 @@ extern const u8 gFrameAttrTable[];
 /* the direction number the animations of an object have for the way it faces */
 #define OBJ_ANIM_DIR(obj) gFrameAttrTable[((obj)->dirMode << 4) + (obj)->dir + 8]
 extern const struct AreaEntry gAreaEntryTable[];
-extern const struct Layer3Info gLayer3Table[];
+extern const struct Layer3Info gMapChanges[];
 extern const u8 gRomPaletteStatus[];
 extern u8 gClaimKindTable[];
 extern const u16 gTextModeTable[];

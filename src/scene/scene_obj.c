@@ -242,15 +242,15 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     }
     if (obj->ringWipe != NULL)
     {
-        free_block_if_bit0(obj->ringWipe, 3);
+        ring_wipe_destroy(obj->ringWipe, 3);
     }
     if (obj->gradient != NULL)
     {
-        map_view_map_obj_destroy(obj->gradient, 3);
+        map_gradient_destroy(obj->gradient, 3);
     }
     if (obj->map != NULL)
     {
-        obj_release_parts(obj->map, 3);
+        field_map_destroy(obj->map, 3);
     }
     destroy_obj_children(obj);
     heap_free_b(obj->gfx);
@@ -315,7 +315,7 @@ void scene_obj_state_dispatch(struct Room *obj)
     s32 j;
 
     if (obj->ringWipe != NULL && obj->ringWipe->active)
-        map_view_transition_step(obj->ringWipe);
+        ring_wipe_step(obj->ringWipe);
 
     if (obj->startsBattle && obj->task.state == 2)
     {
@@ -390,7 +390,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->recordSet = obj->area->recordSet;
         obj->zoneTable = table_083d8e28(obj->area->zones);
         obj->blockTable = table_085213d0(obj->area->blocks);
-        obj->exits = table_083b0dac(obj->room);
+        obj->exits = room_get_exits(obj->room);
         field_script_reset(obj->script);
         MEM_FILL(0, obj->entries, 0x80);
         build_scene_children(obj, obj->recordSet);
@@ -494,12 +494,12 @@ void scene_obj_state_dispatch(struct Room *obj)
             gUnpackTailRoutine = decompress_routine_tail;
         if (obj->map != NULL)
         {
-            init_obj_bg_layers(obj->map);
+            field_map_reload_vram(obj->map);
             set_flags_2_3(&obj->map->task);
         }
         else
         {
-            obj->map = map_obj_start(heap_alloc2(sizeof(struct FieldMap), 0, gHeapTagMapObj, 0), 8,
+            obj->map = field_map_init(heap_alloc2(sizeof(struct FieldMap), 0, gHeapTagMapObj, 0), 8,
                                      gHeapTagMapObj, obj->room, 0, 0, obj->fader);
         }
         init_obj_09a8(0x15C0, 0, 1, 0xBE);
@@ -510,8 +510,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         if (obj->map->phase != 0)
             break;
         STORE_NEW(obj->ringWipe,
-                  clear_byte_0a(heap_alloc2(sizeof(struct RingWipe), 0, gHeapTagSceneView, 0)));
-        copy_track_limits(obj->map, 2, &obj->mapWidth, &obj->mapHeight);
+                  ring_wipe_init(heap_alloc2(sizeof(struct RingWipe), 0, gHeapTagSceneView, 0)));
+        field_map_get_layer_size(obj->map, 2, &obj->mapWidth, &obj->mapHeight);
         obj->task.state = 5;
         break;
     case 5:
@@ -664,7 +664,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         if ((obj->newRoom || obj->fromSave) && obj->cameraFollows)
             camera_track_entity(obj, obj->cameraTarget, 1);
         else
-            obj_set_scroll_target(obj->map, obj->scrollX, obj->scrollY);
+            field_map_jump_to(obj->map, obj->scrollX, obj->scrollY);
         obj->iconsX = 0xAE;
         obj->iconsY = 0;
         if (obj->newRoom || obj->fromSave)

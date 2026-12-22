@@ -105,8 +105,8 @@ struct MapTileAnim
 struct BattleMap
 {
     struct Task task;
-    s16 phase; /* loading phase, -4 to 0 (map_obj_update) */
-    u16 selector; /* the map's row in gSelTable */
+    s16 phase; /* loading phase, -4 to 0 (battle_bg_step) */
+    u16 selector; /* the map's row in gBattleBgs */
     s16 moveX; /* pixels the camera moves this frame */
     s16 moveY;
     s16 baseX; /* offset of BG0 */

@@ -23,7 +23,7 @@ struct MapAnimSlot
     s8 frame;
     u8 turns; /* ping-pong: turns so far; odd while running backwards */
     u8 filler9;
-    u16 tilesets[16]; /* gObjectTilesets entry of each frame */
+    u16 tilesets[16]; /* gMapAnimTiles entry of each frame */
     u16 durations[16];
     u8 filler4A[0x4C - 0x4A];
 };
@@ -37,7 +37,7 @@ struct MapAnimFrame
 
 #define MAP_ANIM_FRAME_LAST 0x8000
 
-/* One tile animation of a map's list in ROM (gAnimListTable). */
+/* One tile animation of a map's list in ROM (gMapTileAnims). */
 struct MapAnimEntry
 {
     u8 flags; /* MAP_ANIM_ENTRY_* */
@@ -47,7 +47,7 @@ struct MapAnimEntry
     const struct MapAnimFrame *frames;
 };
 
-#define MAP_ANIM_ENTRY_ON_DEMAND 0x40 /* not started with the map (map_anim2_start_0805BCCC does it) */
+#define MAP_ANIM_ENTRY_ON_DEMAND 0x40 /* not started with the map (field_map_start_tile_anim does it) */
 #define MAP_ANIM_ENTRY_LAST 0x80
 
 /* A change to a map: tile rectangles put on its layers and its collision grid. */
@@ -64,7 +64,7 @@ struct MapChange
 #define LAYER3_NO_FLAG 0x7FFF
 #define LAYER3_FLAG_BASE 0x720 /* event flags of the map changes (test_flag / set_flag) */
 
-/* gLayer3Table, per map variant: its change list and the index into gLayer3Sets of its layer 3. */
+/* gMapChanges, per map variant: its change list and the index into gMapChangeMetatileSets of its layer 3. */
 struct Layer3Info
 {
     const struct MapChange *list;
@@ -87,8 +87,8 @@ struct BlendKeyframe
 struct FieldMap
 {
     struct Task task;
-    s16 phase; /* loading phase, -5 to 0 (map_obj_slots_obj_state_step) */
-    u16 selector; /* the map's row in gColumnTable */
+    s16 phase; /* loading phase, -5 to 0 (field_map_step) */
+    u16 selector; /* the map's row in gMapLayoutSets */
     u8 filler20[0x22 - 0x20];
     s16 startX; /* camera position the map starts with */
     s16 startY;
@@ -110,7 +110,7 @@ struct FieldMap
     u16 baseY[3];
     s16 scaleX[3]; /* parallax factor, 4 = 1:1 */
     s16 scaleY[3];
-    u8 layerFlags[3]; /* MAP_LAYER_*, low bits: drift direction (gWaveX, gWaveY) */
+    u8 layerFlags[3]; /* MAP_LAYER_*, low bits: drift direction (gDriftX, gDriftY) */
     u8 driftPhase[3];
     u8 driftRate[3]; /* quarter steps a frame */
     u8 filler93;
@@ -148,7 +148,7 @@ struct FieldMap
     u8 waveSpeedY;
     u8 waveMode; /* WAVE_* */
     u8 waveGrowTimer;
-    u8 changed; /* a map change was made this frame (map_layer3_entry) */
+    u8 changed; /* a map change was made this frame (field_map_make_change) */
     u8 filler59A[0x59C - 0x59A];
 };
 

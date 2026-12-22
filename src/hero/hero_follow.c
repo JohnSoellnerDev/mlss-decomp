@@ -1584,7 +1584,7 @@ u8 front_bro_at_passage(struct Room *obj, u32 mode)
     {
         roundY += 0xFFF;
     }
-    tile = tile_ptr_at(map, tileX, (roundY << 4) >> 16);
+    tile = field_map_tile_at(map, tileX, (roundY << 4) >> 16);
     if (mode == 0)
     {
         if (tile->kind == 3)

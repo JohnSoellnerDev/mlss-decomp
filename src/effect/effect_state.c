@@ -1153,7 +1153,7 @@ void field_script_step_motions(struct FieldScript *script)
                     dy += 0xFF;
                 }
                 dyPixels = (dy << 8) >> 16;
-                offset_obj_pos_by_mode(map, kind, dxPixels, dyPixels);
+                field_map_move_layer(map, kind, dxPixels, dyPixels);
             }
             }
             if (arrived == 3)
@@ -1422,7 +1422,7 @@ s8 cmd_set_var_map_cell(struct ScriptTask *owner, struct ScriptThread *thread, s
         args[2] >>= 4;
         args[3] >>= 4;
     }
-    tile = tile_ptr_at(SCRIPT_ROOM(owner)->map, args[2], args[3]);
+    tile = field_map_tile_at(SCRIPT_ROOM(owner)->map, args[2], args[3]);
     set_var(vars, thread->vars, gSaveData->roomFlags, NULL, args[0], (u32)tile);
     return 1;
 }
@@ -1794,7 +1794,7 @@ s8 cmd_set_camera_centered(struct ScriptTask *owner, void *unused, u32 *args)
  * map is loaded. */
 s8 cmd_set_map_change_flag(void *unused0, void *unused1, s32 *args)
 {
-    set_flag(NULL, NULL, LAYER3_FLAG_BASE + gLayer3Table[gAreaLayerCfg.changeSet].list[args[0]].flag,
+    set_flag(NULL, NULL, LAYER3_FLAG_BASE + gMapChanges[gAreaLayerCfg.changeSet].list[args[0]].flag,
              args[1]);
     return 1;
 }
@@ -1818,30 +1818,30 @@ s8 cmd_stop_shake(void *unused0, void *unused1, u32 *args)
 }
 
 /* Script command: gives map sprite args[0] the value args[4]. */
-s8 cmd_set_map_sprite(struct ScriptTask *owner, void *unused, u8 *args)
+s8 cmd_stop_map_palette_anim(struct ScriptTask *owner, void *unused, u8 *args)
 {
-    set_state_sprite_value(SCRIPT_ROOM(owner)->map, args[0], args[4]);
+    field_map_stop_palette_anim(SCRIPT_ROOM(owner)->map, args[0], args[4]);
     return 1;
 }
 
 /* Script command: makes map sprite args[0]. */
-s8 cmd_create_map_sprite(struct ScriptTask *owner, void *unused, u8 *args)
+s8 cmd_start_map_palette_anim(struct ScriptTask *owner, void *unused, u8 *args)
 {
-    create_state_sprite(SCRIPT_ROOM(owner)->map, args[0]);
+    field_map_start_palette_anim(SCRIPT_ROOM(owner)->map, args[0]);
     return 1;
 }
 
 /* Script command: starts animation args[0] of the map. */
 s8 cmd_start_map_animation(struct ScriptTask *owner, void *unused, u16 *args)
 {
-    map_anim2_start_0805BCCC(SCRIPT_ROOM(owner)->map, args[0]);
+    field_map_start_tile_anim(SCRIPT_ROOM(owner)->map, args[0]);
     return 0;
 }
 
 /* Script command: makes change args[0] of the map. */
 s8 cmd_change_map(struct ScriptTask *owner, void *unused, u16 *args)
 {
-    map_layer3_entry(SCRIPT_ROOM(owner)->map, args[0]);
+    field_map_make_change(SCRIPT_ROOM(owner)->map, args[0]);
     return 0;
 }
 

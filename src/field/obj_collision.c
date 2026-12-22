@@ -544,7 +544,7 @@ void shot_update_priority(struct WaterShot *obj)
 
     x = obj->posX / 0x1000;
     y = obj->posY / 0x1000;
-    tile = tile_ptr_at(obj->map, x, y);
+    tile = field_map_tile_at(obj->map, x, y);
     if (obj->onUpperFloor)
     {
         level = tile->prioTop;
@@ -556,7 +556,7 @@ void shot_update_priority(struct WaterShot *obj)
         x1 = (obj->posX + 0x700) / 0x1000;
         for (; i <= x1; i++)
         {
-            tile = tile_ptr_at(obj->map, i, y);
+            tile = field_map_tile_at(obj->map, i, y);
             if (tile->top == 0)
             {
                 lv = tile->prio;
@@ -574,7 +574,7 @@ void shot_update_priority(struct WaterShot *obj)
         do
         {
             y--;
-            tile = tile_ptr_at(obj->map, x, y);
+            tile = field_map_tile_at(obj->map, x, y);
             low = tile->prio;
             if (level > low)
                 level = low;
@@ -1390,7 +1390,7 @@ void shot_settle_on_tiles(struct WaterShot *obj)
  * set. outB and outC are only set when bits 20-23 are non-zero; otherwise both are -1. Returns the cell. */
 struct MapTile *cell_offsets(struct WaterShot *obj, s16 x, s16 y, u32 *outA, u32 *outB, u32 *outC)
 {
-    struct MapTile *cell = tile_ptr_at(obj->map, x, y);
+    struct MapTile *cell = field_map_tile_at(obj->map, x, y);
     u32 offA = (cell->floor << 11) << cell->doubled;
 
     *outA = offA;

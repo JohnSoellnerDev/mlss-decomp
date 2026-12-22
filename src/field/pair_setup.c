@@ -581,7 +581,7 @@ void bros_step_surf(struct Room *obj)
                             ny = (ny + 0xFF) & ~0xFF;
                             for (i = 2; i != 0; i--)
                             {
-                                struct MapTile *tile = tile_ptr_at(obj->map, nx / 0x1000, ny / 0x1000);
+                                struct MapTile *tile = field_map_tile_at(obj->map, nx / 0x1000, ny / 0x1000);
 
                                 if (tile->kind != 2 || (obj->front->dir == 0 && tile->floorSlope != 6) ||
                                     (obj->front->dir == 6 && tile->floorSlope != 5) ||

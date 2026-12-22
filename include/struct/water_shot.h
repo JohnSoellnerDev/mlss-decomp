@@ -43,7 +43,7 @@ struct WaterShot
     u16 boxDepth;
     s8 startFrame; /* 0x3E: animation frame it starts with (wrapped to the animation's length) */
     u8 filler3F;
-    struct FieldMap *map; /* 0x40: the map it flies over (tile_ptr_at) */
+    struct FieldMap *map; /* 0x40: the map it flies over (field_map_tile_at) */
     struct Sprite *sprite;
     struct FieldObj *owner; /* 0x48: the bro who spat it */
 };

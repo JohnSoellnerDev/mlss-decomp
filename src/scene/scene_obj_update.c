@@ -566,7 +566,7 @@ void scene_obj_update(struct Room *obj)
             obj->contactKeys = obj->keys->held;
     }
 
-    clamp_camera_to_map(obj->map, obj->camX, obj->camY);
+    field_map_aim_camera(obj->map, obj->camX, obj->camY);
     if (obj->messageDue)
     {
         u8 *text = obj->gfx->message;

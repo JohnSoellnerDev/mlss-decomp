@@ -151,7 +151,7 @@ void set_object_mode(struct Room *obj, u32 mode, u32 drawArgA, s32 drawArgBArg, 
     case 5:
         BG_PALETTE(15)[9] = 0;
         gSys.bgPalDirty |= 0x8000;
-        init_bg_view(obj->ringWipe, mode - 3);
+        ring_wipe_start(obj->ringWipe, mode - 3);
         obj->fadeColour = 0;
         break;
     }
@@ -263,12 +263,12 @@ void object_teardown(struct Room *obj)
     obj->savedSwapRightLeft = gSys.swapRightLeft;
     if (obj->ringWipe != NULL)
     {
-        free_block_if_bit0(obj->ringWipe, 3);
+        ring_wipe_destroy(obj->ringWipe, 3);
         obj->ringWipe = NULL;
     }
     if (obj->gradient != NULL)
     {
-        map_view_map_obj_destroy(obj->gradient, 3);
+        map_gradient_destroy(obj->gradient, 3);
         obj->gradient = NULL;
     }
     if (obj->entryTask != NULL)
@@ -317,7 +317,7 @@ void object_start_kind(struct Room *obj)
     music_set_volume(0, 0x80, 8);
     obj->restoresVolume = 1;
     object_teardown(obj);
-    obj_clear_vram(obj->map);
+    field_map_clear_vram(obj->map);
     set_flag_2_2(&obj->map->task);
     set_irq_callback(2, NULL);
     obj->task.state = 2;
@@ -338,7 +338,7 @@ void object_start_flag(struct Room *obj)
     music_set_volume(0, 0x80, 8);
     obj->restoresVolume = 1;
     object_teardown(obj);
-    obj_clear_vram(obj->map);
+    field_map_clear_vram(obj->map);
     set_flag_2_2(&obj->map->task);
     set_irq_callback(2, NULL);
     obj->task.state = 2;
@@ -363,7 +363,7 @@ void object_start_sign(struct Room *obj)
     object_teardown(obj);
     if (obj->map != NULL)
     {
-        obj_release_parts(obj->map, 3);
+        field_map_destroy(obj->map, 3);
         obj->map = NULL;
     }
     set_irq_callback(2, NULL);
@@ -388,7 +388,7 @@ void obj_start_scene_mode2(struct Room *obj)
     object_teardown(obj);
     if (obj->map != NULL)
     {
-        obj_release_parts(obj->map, 3);
+        field_map_destroy(obj->map, 3);
         obj->map = NULL;
     }
     set_irq_callback(2, NULL);
@@ -521,7 +521,7 @@ void obj_start_battle(struct Room *obj)
     object_teardown(obj);
     if (obj->map != NULL)
     {
-        obj_release_parts(obj->map, 3);
+        field_map_destroy(obj->map, 3);
         obj->map = NULL;
     }
     set_irq_callback(2, NULL);
@@ -640,7 +640,7 @@ ByteArg f;
     text_window_close();
     if (obj->gradient != NULL)
     {
-        map_view_map_obj_destroy(obj->gradient, 3);
+        map_gradient_destroy(obj->gradient, 3);
         obj->gradient = NULL;
     }
     if (obj->fader != NULL)
@@ -650,12 +650,12 @@ ByteArg f;
     }
     if (obj->ringWipe != NULL)
     {
-        free_block_if_bit0(obj->ringWipe, 3);
+        ring_wipe_destroy(obj->ringWipe, 3);
         obj->ringWipe = NULL;
     }
     if (obj->map != NULL)
     {
-        obj_release_parts(obj->map, 3);
+        field_map_destroy(obj->map, 3);
         obj->map = NULL;
     }
     set_irq_callback(2, NULL);
@@ -698,7 +698,7 @@ void scene_transition_step(struct Room *obj)
         object_teardown(obj);
         if (obj->map != NULL)
         {
-            obj_release_parts(obj->map, 3);
+            field_map_destroy(obj->map, 3);
             obj->map = NULL;
         }
         set_irq_callback(2, NULL);
@@ -855,7 +855,7 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
         camera_update(obj, -1);
         if (snap != 0)
         {
-            obj_set_scroll_target(obj->map, obj->scrollX, obj->scrollY);
+            field_map_jump_to(obj->map, obj->scrollX, obj->scrollY);
         }
         else
         {
@@ -872,11 +872,11 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
                 dy = e;
                 if ((((dx >= 0x20) || (dx <= (-0x20))) || (dy >= 0x20)) || (dy <= (-0x20)))
                 {
-                    obj_set_scroll_target(obj->map, obj->scrollX, obj->scrollY);
+                    field_map_jump_to(obj->map, obj->scrollX, obj->scrollY);
                 }
                 else
                 {
-                    clamp_camera_to_map(obj->map, obj->scrollX, obj->scrollY);
+                    field_map_aim_camera(obj->map, obj->scrollX, obj->scrollY);
                 }
             }
         }

@@ -227,7 +227,7 @@ void room_mark_link(struct Room *obj, struct FieldObj *idx)
         if ((used & bit) == 0)
         {
             u32 value;
-            layer3_entries_by_attr(obj->map, linkIdx);
+            field_map_make_changes_by_id(obj->map, linkIdx);
             value = obj->linksReported;
             value |= bit;
             obj->linksReported = value;

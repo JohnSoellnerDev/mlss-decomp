@@ -3904,7 +3904,7 @@ void battle_map_scroll(struct BattleMap *obj)
         s32 dx = (s16)(obj->targetX - obj->cameraX);
         s16 dy = obj->targetY - obj->cameraY;
 
-        map_obj_set_impulse(obj, dx, dy);
+        battle_bg_move(obj, dx, dy);
         obj->cameraX = obj->targetX;
         obj->cameraY = obj->targetY;
     }
@@ -4018,13 +4018,13 @@ s16 battle_map_camera_x(struct BattleMap *obj)
 void battle_map_destroy(struct BattleMap *obj, u32 kind)
 {
     obj->task.vtable = gBattleMapClass;
-    map_loader_map_obj_destroy(obj, kind);
+    battle_bg_destroy(obj, kind);
 }
 
 static inline struct BattleMap *battle_map_setup(struct BattleMap *obj, u8 prio, const u8 *tag, u8 cfg, s16 x,
                                                  s16 y, u32 ptr)
 {
-    obj_setup_map_object(obj, prio, tag, cfg, x, y, (void *)ptr);
+    battle_bg_init(obj, prio, tag, cfg, x, y, (void *)ptr);
     obj->task.vtable = gBattleMapClass;
     obj->targetX = 0;
     obj->cameraX = 0;

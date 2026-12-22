@@ -89,10 +89,10 @@ void room_step_battle_star(struct Room *obj)
         obj->fader = NULL;
         field_script_free_text(obj->script);
         if (obj->ringWipe != NULL)
-            free_block_if_bit0(obj->ringWipe, 3);
+            ring_wipe_destroy(obj->ringWipe, 3);
         obj->ringWipe = NULL;
         if (obj->map != NULL)
-            obj_release_parts(obj->map, 3);
+            field_map_destroy(obj->map, 3);
         obj->map = NULL;
         if (obj->entryTask != NULL)
         {
@@ -775,7 +775,7 @@ struct MapTile *map_tile_heights(struct FieldMap *world, s32 x, s32 y, s32 *outA
     long adjust = adjustArg.value;
     u32 flag = flagArg.value;
 
-    tile = tile_ptr_at(world, x / 0x1000, y / 0x1000);
+    tile = field_map_tile_at(world, x / 0x1000, y / 0x1000);
     *outA = (tile->floor << 11) << tile->doubled;
     if (tile->top != 0 || (tile->openTop & flag))
     {

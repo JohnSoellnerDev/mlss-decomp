@@ -290,7 +290,7 @@ void screen_obj_destroy(struct PauseMenu *obj, u32 flags)
     }
     if (test_flag(gSaveData->roomFlags, NULL, 0x225) << 24 != 0 && obj->mode == 0xFF &&
         obj->mapPicture != NULL)
-        obj_free_buffers_and_remove(obj->mapPicture, 3);
+        map_picture_destroy(obj->mapPicture, 3);
     if (obj->script != NULL)
         owner_destroy(obj->script, 3);
     run_pending_obj_callbacks();
@@ -651,7 +651,7 @@ void window_obj_step(struct PauseMenu *obj)
         break;
     }
     case 6:
-        obj->mapPicture = obj_init_task_and_buffers(heap_alloc2(sizeof(struct MapPicture), 0, gTagTmap, 1), 8,
+        obj->mapPicture = map_picture_init(heap_alloc2(sizeof(struct MapPicture), 0, gTagTmap, 1), 8,
                                                     gTagTmap, 0x200, 7);
         obj->task.state = 7;
         break;

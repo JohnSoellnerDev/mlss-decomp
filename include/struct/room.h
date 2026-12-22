@@ -11,7 +11,7 @@
 #include "struct/task.h"
 #include "struct/unpack_job.h"
 
-/* A place where the bros leave the room, and where they get to (gSceneDataPtrTable: a list per room). A
+/* A place where the bros leave the room, and where they get to (gRoomExits: a list per room). A
  * cell is 16 pixels wide. */
 struct RoomExit
 {

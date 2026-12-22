@@ -238,7 +238,7 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                         bestB = outB;
                 }
                 /* the cell at the back edge */
-                cell = tile_ptr_at(obj->map, (obj->posX & ~0xFFF) / 0x1000,
+                cell = field_map_tile_at(obj->map, (obj->posX & ~0xFFF) / 0x1000,
                                    ((obj->posY - (obj->floorBoxDepth - 0x100)) & ~0xFFF) / 0x1000);
 
                 {
@@ -1005,9 +1005,9 @@ u8 bro_in_mini_passage(struct FieldObj *obj)
         return 0;
     if (!obj->u.bro.mini)
         return 0;
-    if (tile_ptr_at(obj->map, obj->prev.posX / 0x1000, obj->prev.posY / 0x1000)->kind == 3)
+    if (field_map_tile_at(obj->map, obj->prev.posX / 0x1000, obj->prev.posY / 0x1000)->kind == 3)
         return 1;
-    if ((tile_ptr_at(obj->map, obj->prev.posX / 0x1000, (obj->prev.posY - obj->tileBoxDepth) / 0x1000))
+    if ((field_map_tile_at(obj->map, obj->prev.posX / 0x1000, (obj->prev.posY - obj->tileBoxDepth) / 0x1000))
             ->kind != 3)
         return 0;
     return 1;

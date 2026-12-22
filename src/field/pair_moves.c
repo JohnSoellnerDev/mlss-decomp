@@ -85,8 +85,8 @@ void bro_dig_out(struct Room *obj, struct FieldObj *sub)
             set_flag(gSaveData->roomFlags, NULL, block->half4 + 0x1360, 1);
             if (!block->solid)
             {
-                struct MapTile *tile = tile_ptr_at(obj->map, block->tileX, block->tileY);
-                layer3_entries_by_group(obj->map, tile->layers);
+                struct MapTile *tile = field_map_tile_at(obj->map, block->tileX, block->tileY);
+                field_map_make_change_group(obj->map, tile->layers);
             }
         }
     }

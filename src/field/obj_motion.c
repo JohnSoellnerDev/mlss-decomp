@@ -645,7 +645,7 @@ void obj_update_priority(struct FieldObj *obj)
         {
             for (x = (px - (w >> 1)) / 16; x <= end; x++)
             {
-                tile = tile_ptr_at(obj->map, x, y);
+                tile = field_map_tile_at(obj->map, x, y);
                 if (tile->prioFinal)
                 {
                     obj->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio1 =
@@ -668,7 +668,7 @@ void obj_update_priority(struct FieldObj *obj)
     }
     x /= 0x1000;
     y /= 0x1000;
-    tile = tile_ptr_at(obj->map, x, y);
+    tile = field_map_tile_at(obj->map, x, y);
     if (obj->onUpperFloor)
     {
         hi = tile->prioTop;
@@ -683,7 +683,7 @@ void obj_update_priority(struct FieldObj *obj)
         end = (obj->posX + (((w >> 1) - 1) << 8)) / 0x1000;
         for (; i <= end; i++)
         {
-            tile = tile_ptr_at(obj->map, i, y);
+            tile = field_map_tile_at(obj->map, i, y);
             if (tile->top == 0 && (u32)tile->prio > lo)
             {
                 hi = tile->prio;
@@ -699,7 +699,7 @@ void obj_update_priority(struct FieldObj *obj)
         for (;;)
         {
             y--;
-            tile = tile_ptr_at(obj->map, x, y);
+            tile = field_map_tile_at(obj->map, x, y);
             v = tile->prio;
             if (lo > v)
                 lo = v;

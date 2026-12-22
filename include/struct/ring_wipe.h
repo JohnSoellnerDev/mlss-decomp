@@ -5,14 +5,14 @@
 #include "struct/task.h"
 
 /* A wipe drawn on BG0: rings of 8x8 tiles from the screen's edge to its middle, each tile filled or emptied step
- * by step (init_bg_view, map_view_transition_step). */
+ * by step (ring_wipe_start, ring_wipe_step). */
 struct RingWipe
 {
     u16 *map; /* 32x20 tiles */
     u8 *tiles; /* one for each ring */
     u16 step; /* the ring that starts next */
     u8 active;
-    u8 mode; /* the wipe in gBgViewTable */
+    u8 mode; /* the wipe in gRingWipes */
 };
 
 /* A task with a wipe of its own; nothing uses it. */
@@ -23,7 +23,7 @@ struct RingWipeTask
     struct RingWipe wipe;
 };
 
-/* The gradient behind some maps: BG palette colour 0 changes on every line (init_bg3_scroll_obj). */
+/* The gradient behind some maps: BG palette colour 0 changes on every line (map_gradient_init). */
 struct GradientTask
 {
     struct Task task;

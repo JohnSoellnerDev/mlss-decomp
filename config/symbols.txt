@@ -94,10 +94,10 @@
 03000DC0 gTileUnpackJob ram
 03000DD0 gAreaLayerCfg ram
 03000DE8 gCurAreaEntry ram
-03000E00 gBg3GradientColors ram
-03000E04 gBg3GradientLines ram
-03000E08 gBg3LineBufA ram
-03000E0C gBg3LineBufB ram
+03000E00 gGradientColors ram
+03000E04 gGradientLines ram
+03000E08 gWaveLines ram
+03000E0C gWaveLinesShown ram
 03000E14 gRingAction ram
 03000E15 gRingNextAction ram
 03000E18 gActorSplinePath ram
@@ -918,119 +918,119 @@
 08057CF0 sio_reset_and_ack thumb
 08057D38 sio_multi_setup thumb
 08057DA4 check_warm_reset_counter thumb
-08057E04 map_obj_start thumb
-08058394 obj_release_parts thumb
-08058420 init_obj_bg_layers thumb
-080584D8 clamp_camera_to_map thumb
-08058568 map_obj_slots_obj_state_step thumb
-0805879C offset_obj_pos_by_mode thumb
-08058808 obj_slots_update thumb
-08058984 obj_slots_motion thumb
-08058AB4 calc_obj_scaled_pos thumb
-08058B18 load_map_layout thumb
-08058D34 redraw_map_columns thumb
-08058FF8 load_map_tilemap_layers thumb
-080590D4 draw_metatile_2x2 thumb
-08059180 scroll_map_slot thumb
-0805970C redraw_metatile_row thumb
-08059898 redraw_metatile_column thumb
-080599CC redraw_map_row thumb
-08059B04 redraw_map_column thumb
-08059C38 map_state_set_field_by_index thumb
-08059D68 obj_set_scroll_target thumb
-08059F40 obj_init_task_and_buffers thumb
-0805A048 obj_load_step thumb
-0805A160 redraw_track_tiles thumb
-0805A2C8 draw_metatile_pal thumb
-0805A330 obj_setup_track_layouts thumb
-0805A540 copy_map_layers_12 thumb
-0805A5C8 obj_copy_rom_block thumb
-0805A618 obj_rebuild_map_tiles thumb
-0805A698 obj_free_buffers_and_remove thumb
-0805A6D4 area_entry_byte1 thumb
-0805A6EC area_table_lookup_0805A6EC thumb
-0805A704 map_obj_draw_load_map_state thumb
-0805A72C table_083b0dac thumb
-0805A73C count_area_entries thumb
-0805A760 write_scroll_shadows thumb
-0805A7BC copy_rom_block_fixed_dst thumb
-0805A820 obj_reload_map thumb
-0805A848 obj_blit_tile_rows thumb
-0805A8A0 obj_load_rom_block_a0 thumb
-0805A928 copy_track_limits thumb
-0805A948 obj_list_entry thumb
-0805A954 tile_ptr_at thumb
-0805A9A8 get_obj_grid_byte thumb
-0805A9C4 obj_read_track_entry thumb
-0805A9E4 obj_clear_vram thumb
-0805AA1C stub_nop_destroy_08cddc68 thumb
-0805AA20 map_obj_task_destroy thumb
-0805AA48 init_vt_08cddc68 thumb
-0805AA6C obj_setup_map_object thumb
-0805AC74 map_obj_update thumb
-0805AE54 map_obj_draw thumb
-0805AF28 map_load_chunks thumb
-0805AFFC map_blit_chunks thumb
-0805B0A4 map_blit_tile thumb
-0805B13C map_load_metatiles thumb
-0805B190 map_obj_set_impulse thumb
-0805B198 map_obj_write_scroll thumb
-0805B1D8 map_loader_map_obj_destroy thumb
-0805B224 map_anim_slots_load thumb
-0805B360 map_anim_slots_step thumb
-0805B424 map_blit_tile_rect thumb
-0805B4D4 map_anim_update thumb
-0805B704 map_anim_init thumb
-0805B8B0 map_loader_map_obj_setup_sprites thumb
-0805B95C map_upload_tiles thumb
-0805B990 map_anim2_update thumb
-0805BB58 map_anim2_init thumb
-0805BCCC map_anim2_start_0805BCCC thumb
-0805BDCC map_check_layer3 thumb
-0805BE54 map_layer3_entry thumb
-0805BF00 map_put_rect thumb
-0805C02C map_refresh_entry thumb
-0805C0F8 map_entry_step thumb
-0805C210 map_obj_setup_state_sprites thumb
-0805C2B4 init_bg3_scroll_obj thumb
-0805C5F0 line_scroll_init thumb
-0805C714 map_obj_init_display thumb
-0805C82C map_obj_init_display_b thumb
-0805C988 update_scanline_offsets thumb
-0805CE30 bg3_line_scroll_frame thumb
-0805CE80 line_scroll_frame_slot thumb
-0805CEF4 obj_stop_line_scroll thumb
-0805CF3C copy_palette_head_dma thumb
-0805CF74 stub_nop_2_0805CF74 thumb
-0805CF78 map_view_map_obj_destroy thumb
-0805CFC8 set_state_sprite_value thumb
-0805CFF0 create_state_sprite thumb
-0805D060 put_layer3_rect thumb
-0805D0E0 layer3_entries_by_group thumb
-0805D144 layer3_entries_by_attr thumb
-0805D1A8 copy_halfwords_to_obj_buf thumb
-0805D1E0 map_anim2_upload thumb
-0805D218 init_bg_view thumb
-0805D390 map_view_transition_step thumb
-0805D4B8 map_obj_free_bufs thumb
-0805D4FC free_block_if_bit0 thumb
-0805D514 clear_byte_0a thumb
-0805D51C init_map_obj thumb
-0805D6B4 map_obj_loader_step thumb
-0805D874 upload_map_palettes thumb
-0805D918 load_layer_columns thumb
-0805DAC4 draw_layer_metatiles thumb
-0805DB88 blit_metatile thumb
-0805DC34 map_anim_slots_update thumb
-0805DDFC anim_slots_clear thumb
-0805DE70 anim_slots_load thumb
-0805E018 map_anim2_start_0805E018 thumb
-0805E118 map_anim_upload thumb
-0805E150 map_view_load_map_state thumb
-0805E178 load_layer12_tiles thumb
-0805E208 load_map_view thumb
-0805E240 begin_map_load thumb
-0805E258 destroy_map_obj_loader thumb
+08057E04 field_map_init thumb
+08058394 field_map_destroy thumb
+08058420 field_map_reload_vram thumb
+080584D8 field_map_aim_camera thumb
+08058568 field_map_step thumb
+0805879C field_map_move_layer thumb
+08058808 field_map_scroll_layers thumb
+08058984 field_map_drift_layers thumb
+08058AB4 field_map_place_layers thumb
+08058B18 field_map_load_layouts thumb
+08058D34 field_map_draw_layers thumb
+08058FF8 field_map_load_metatiles thumb
+080590D4 field_map_draw_metatile thumb
+08059180 field_map_scroll_layer thumb
+0805970C field_map_draw_row thumb
+08059898 field_map_draw_column thumb
+080599CC field_map_draw_wrapped_row thumb
+08059B04 field_map_draw_wrapped_column thumb
+08059C38 area_set_field thumb
+08059D68 field_map_jump_to thumb
+08059F40 map_picture_init thumb
+0805A048 map_picture_step thumb
+0805A160 map_picture_draw_layers thumb
+0805A2C8 map_picture_draw_metatile thumb
+0805A330 map_picture_load_layouts thumb
+0805A540 map_picture_load_metatiles thumb
+0805A5C8 map_picture_load_palettes thumb
+0805A618 map_picture_draw thumb
+0805A698 map_picture_destroy thumb
+0805A6D4 area_get_layout thumb
+0805A6EC area_get_area thumb
+0805A704 field_map_load_area thumb
+0805A72C room_get_exits thumb
+0805A73C area_count_entries thumb
+0805A760 field_map_write_scroll thumb
+0805A7BC field_map_load_palettes thumb
+0805A820 field_map_load_layers thumb
+0805A848 field_map_load_grid thumb
+0805A8A0 field_map_load_grid_tiles thumb
+0805A928 field_map_get_layer_size thumb
+0805A948 field_map_get_grid_tile thumb
+0805A954 field_map_tile_at thumb
+0805A9A8 field_map_tile_number_at thumb
+0805A9C4 field_map_get_layer_scroll thumb
+0805A9E4 field_map_clear_vram thumb
+0805AA1C ring_wipe_task_nop thumb
+0805AA20 ring_wipe_task_destroy thumb
+0805AA48 ring_wipe_task_init thumb
+0805AA6C battle_bg_init thumb
+0805AC74 battle_bg_step thumb
+0805AE54 battle_bg_draw thumb
+0805AF28 battle_bg_load_layouts thumb
+0805AFFC battle_bg_draw_layers thumb
+0805B0A4 battle_bg_draw_metatile thumb
+0805B13C battle_bg_load_metatiles thumb
+0805B190 battle_bg_move thumb
+0805B198 battle_bg_write_scroll thumb
+0805B1D8 battle_bg_destroy thumb
+0805B224 battle_bg_load_rect_anims thumb
+0805B360 battle_bg_step_rect_anims thumb
+0805B424 battle_bg_put_rect thumb
+0805B4D4 battle_bg_step_tile_anims thumb
+0805B704 battle_bg_load_tile_anims thumb
+0805B8B0 battle_bg_start_palette_anims thumb
+0805B95C battle_bg_upload_tiles thumb
+0805B990 field_map_step_tile_anims thumb
+0805BB58 field_map_load_tile_anims thumb
+0805BCCC field_map_start_tile_anim thumb
+0805BDCC field_map_repeat_changes thumb
+0805BE54 field_map_make_change thumb
+0805BF00 field_map_put_rect thumb
+0805C02C field_map_load_blend_anim thumb
+0805C0F8 field_map_step_blend_anim thumb
+0805C210 field_map_start_palette_anims thumb
+0805C2B4 map_gradient_init thumb
+0805C5F0 field_map_start_waves thumb
+0805C714 field_map_start_growing_waves thumb
+0805C82C field_map_start_full_waves thumb
+0805C988 field_map_step_waves thumb
+0805CE30 waves_vblank_bg3 thumb
+0805CE80 waves_vblank thumb
+0805CEF4 field_map_stop_waves thumb
+0805CF3C map_gradient_vblank thumb
+0805CF74 map_gradient_nop thumb
+0805CF78 map_gradient_destroy thumb
+0805CFC8 field_map_stop_palette_anim thumb
+0805CFF0 field_map_start_palette_anim thumb
+0805D060 field_map_put_grid_rect thumb
+0805D0E0 field_map_make_change_group thumb
+0805D144 field_map_make_changes_by_id thumb
+0805D1A8 field_map_set_metatiles thumb
+0805D1E0 field_map_upload_tiles thumb
+0805D218 ring_wipe_start thumb
+0805D390 ring_wipe_step thumb
+0805D4B8 ring_wipe_end thumb
+0805D4FC ring_wipe_destroy thumb
+0805D514 ring_wipe_init thumb
+0805D51C menu_map_init thumb
+0805D6B4 menu_map_step thumb
+0805D874 menu_map_load_palettes thumb
+0805D918 menu_map_load_layouts thumb
+0805DAC4 menu_map_draw_layers thumb
+0805DB88 menu_map_draw_metatile thumb
+0805DC34 menu_map_step_tile_anims thumb
+0805DDFC menu_map_clear_tile_anims thumb
+0805DE70 menu_map_load_tile_anims thumb
+0805E018 menu_map_start_tile_anim thumb
+0805E118 menu_map_upload_tiles thumb
+0805E150 menu_map_load_area thumb
+0805E178 menu_map_load_metatiles thumb
+0805E208 menu_map_draw thumb
+0805E240 menu_map_change thumb
+0805E258 menu_map_destroy thumb
 0805E2B4 laser_snifit_beam_shoot thumb
 0805E51C laser_beam_grow thumb
 0805E5B0 laser_beam_fly thumb
@@ -4025,8 +4025,8 @@
 080F1348 cmd_set_map_change_flag thumb
 080F1388 cmd_wait_shake thumb
 080F13BC cmd_stop_shake thumb
-080F13E0 cmd_set_map_sprite thumb
-080F13FC cmd_create_map_sprite thumb
+080F13E0 cmd_stop_map_palette_anim thumb
+080F13FC cmd_start_map_palette_anim thumb
 080F1414 cmd_start_map_animation thumb
 080F142C cmd_change_map thumb
 080F1444 cmd_wait_motion thumb
@@ -7761,32 +7761,32 @@
 081E384C gSceneNextTaskTag data size=8
 081E3854 gMapScrollTag data size=8
 081E385C gMapFadeOpenScreenTag data size=8
-081E3864 gMapObjBuf94Tag data size=8
-081E386C gMapObjBuf98Tag data size=8
-081E3874 gMapObjBufA8Tag data size=8
-081E387C gMapObjBuf9cTag data size=8
-081E3884 gMapObjBufA0Tag data size=8
-081E388C gHeapTagObjBgLayers data size=8
-081E3894 gHeapTagObjBuf68 data size=8
-081E389C gHeapTagObjBuf70 data size=8
-081E38A4 gHeapTagObjBuf78 data size=8
-081E38AC gHeapTagObjBuf6c data size=8
-081E38B4 gHeapTagObjBuf74 data size=8
-081E38BC gHeapTagMapObjBuf38 data size=8
-081E38C4 gHeapTagMapObjBuf3c data size=8
-081E38CC gHeapTagMapObjBuf44 data size=8
-081E38D4 gHeapTagMapObjBuf40 data size=6
-081E38DA gBgShadowBits data size=6
-081E38E0 gTagGrds data size=8
-081E38E8 gTagGrdt data size=8
-081E38F0 gHeapTagDisplayBufA data size=8
-081E38F8 gHeapTagDisplayBufB data size=8
-081E3900 gHeapTagBgViewSmall data size=8
-081E3908 gHeapTagBgViewLarge data size=8
-081E3910 gHeapTagMapBuf94 data size=8
-081E3918 gHeapTagMapBuf98 data size=8
-081E3920 gHeapTagMapBufA8 data size=8
-081E3928 gHeapTagMapBufA4 data size=8
+081E3864 gHeapTagFieldMapBg data size=8
+081E386C gHeapTagFieldMapTilemap data size=8
+081E3874 gHeapTagFieldMapMetatiles data size=8
+081E387C gHeapTagFieldMapGrid data size=8
+081E3884 gHeapTagFieldMapGridTiles data size=8
+081E388C gHeapTagFieldMapTiles data size=8
+081E3894 gHeapTagMapPictureBg data size=8
+081E389C gHeapTagMapPictureTiles data size=8
+081E38A4 gHeapTagMapPicturePalette data size=8
+081E38AC gHeapTagMapPictureTilemap data size=8
+081E38B4 gHeapTagMapPictureMetatiles data size=8
+081E38BC gHeapTagBattleBgMap data size=8
+081E38C4 gHeapTagBattleBgTilemap data size=8
+081E38CC gHeapTagBattleBgMetatiles data size=8
+081E38D4 gHeapTagBattleBgTiles data size=6
+081E38DA gBattleBgPriorities data size=6
+081E38E0 gHeapTagGradientColors data size=8
+081E38E8 gHeapTagGradientLines data size=8
+081E38F0 gHeapTagWaveLines data size=8
+081E38F8 gHeapTagWaveLinesShown data size=8
+081E3900 gHeapTagRingWipeTiles data size=8
+081E3908 gHeapTagRingWipeMap data size=8
+081E3910 gHeapTagMenuMapBg data size=8
+081E3918 gHeapTagMenuMapTilemap data size=8
+081E3920 gHeapTagMenuMapMetatiles data size=8
+081E3928 gHeapTagMenuMapTiles data size=8
 081E3930 gUnk_081E3930 data size=CEF0
 081F0820 gUnk_081F0820 data size=108BC
 082010DC gHeapTagGoomdiverPath data size=8
@@ -11349,35 +11349,35 @@
 083A8F06 gObjTweenSlot3 data size=44
 083A8F4A gUnitMarkerTopY data size=10
 083A8F5A gUnitMarkerBottomY data size=12
-083A8F6C gTilePtrNone data size=4
-083A8F70 gWaveX data size=10
-083A8F80 gWaveY data size=2A8
-083A9228 gBgViewTable data size=40
+083A8F6C gMapTileOutside data size=4
+083A8F70 gDriftX data size=10
+083A8F80 gDriftY data size=2A8
+083A9228 gRingWipes data size=40
 083A9268 gAreaEntryTable data size=3198
-083AC400 gLoadList data size=1E0
-083AC5E0 gTblMapLayers data size=11C
-083AC6FC gRomBlockTable data size=68
-083AC764 gRomPtrTableA0 data size=38
-083AC79C gColumnTable data size=4093
+083AC400 gMapTilesetParts data size=1E0
+083AC5E0 gMapMetatilePairs data size=11C
+083AC6FC gMapPaletteNumbers data size=68
+083AC764 gMapGridTiles data size=38
+083AC79C gMapLayoutSets data size=4093
 083B082F gUnk_083B082F data size=51
 083B0880 gUnk_083B0880 data size=52C
-083B0DAC gSceneDataPtrTable data size=844
-083B15F0 gSelTable data size=1EC
-083B17DC gTblAnim data size=78
-083B1854 gMetatileIndexTable data size=7C
-083B18D0 gChunkSetTable data size=9C
-083B196C gPalIndexTable data size=21
+083B0DAC gRoomExits data size=844
+083B15F0 gBattleBgs data size=1EC
+083B17DC gBattleBgTilesetParts data size=78
+083B1854 gBattleBgMetatilePairs data size=7C
+083B18D0 gBattleBgLayoutSets data size=9C
+083B196C gBattleBgPaletteNumbers data size=21
 083B198D gUnk_083B198D data size=EB
-083B1A78 gMapTileAnimTable data size=2758
-083B41D0 gAnimListTable data size=290
+083B1A78 gBattleBgRectAnims data size=2758
+083B41D0 gMapTileAnims data size=290
 083B4460 gUnk_083B4460 data size=463C
-083B8A9C gLayer3Table data size=748
+083B8A9C gMapChanges data size=748
 083B91E4 gBlendAlphaTable data size=5C
-083B9240 gMapEntryTable data size=C8
+083B9240 gMapBlendAnims data size=C8
 083B9308 gStateSpriteEntries data size=50
-083B9358 gSpriteTable data size=2C
+083B9358 gMapPaletteAnims data size=2C
 083B9384 gMapGradientLineTable data size=C68
-083B9FEC gBgSlotTable data size=14
+083B9FEC gMapWaves data size=14
 083BA000 gGoomdiverPathOffsets data size=30
 083BA030 gCheepLeapParams data size=48
 083BA078 gKissPathOffsets data size=30
@@ -12652,7 +12652,7 @@
 086526AC gJokesEndOrangeSproutCreatures data size=E73
 08653520 gTeeheeValleyLilacDomes data size=60A
 08653B2C gTeeheeValleyRodsAndOrbs data size=698
-086541C4 gTbase data size=288
+086541C4 gMapTilesets data size=288
 0865444C gTileset000 data size=10D8
 08655524 gTileset001 data size=95E
 08655E84 gTileset002 data size=B41
@@ -12815,7 +12815,7 @@
 086FE51C gTileset159 data size=1272
 086FF790 gTileset160 data size=C0F
 087003A0 gTileset161 data size=1250
-087015F0 gLayerSets data size=154
+087015F0 gMapMetatileSets data size=154
 08701744 gMetatiles000 data size=1000
 08702744 gMetatiles001 data size=1000
 08703744 gMetatiles002 data size=1000
@@ -12901,7 +12901,7 @@
 08753744 gMetatiles082 data size=1000
 08754744 gMetatiles083 data size=1000
 08755744 gMetatiles084 data size=1000
-08756744 gLayouts data size=1740
+08756744 gMapLayouts data size=1740
 08757E84 gRoom519Layer2 data size=25C
 087580E0 gRoom520Layer2 data size=25C
 0875833C gRoom519Layer0 data size=25C
@@ -14390,7 +14390,7 @@
 088C92E4 gRoom253Layer2 data size=4B4
 088C9798 gRoom253Layer1 data size=4B4
 088C9C4C gRoom253Layer0 data size=4B4
-088CA100 gMapPalettesA data size=198
+088CA100 gMapPalettes data size=198
 088CA298 gOtherA000 data size=1E0
 088CA478 gOtherA001 data size=1E0
 088CA658 gOtherA002 data size=1E0
@@ -14493,7 +14493,7 @@
 088D5C38 gYoshiTheaterLobbyA099 data size=1E0
 088D5E18 gYoshiTheaterLobbyA100 data size=1E0
 088D5FF8 gRelaxationRoomA101 data size=1E0
-088D61D8 gMapPalettesB data size=198
+088D61D8 gMapPalettesGbp data size=198
 088D6370 gOtherB000 data size=1E0
 088D6550 gOtherB001 data size=1E0
 088D6730 gOtherB002 data size=1E0
@@ -15106,7 +15106,7 @@
 089414D8 gRoom029Collision data size=708
 08941BE0 gRoom103Collision data size=708
 089422E8 gRoom253Collision data size=384
-0894266C gObjectTilesets data size=B74
+0894266C gMapAnimTiles data size=B74
 089431E0 gFillBlackTile data size=20
 08943200 gFillDarkGreyTile data size=20
 08943220 gFillWhiteTile data size=20
@@ -15840,7 +15840,7 @@
 089758A0 gBattleHeatStripeTiles data size=200
 08975AA0 gBattleHeatStripeTiles2 data size=200
 08975CA0 gBattleHeatStripeTiles3 data size=200
-08975EA0 gLayer3Sets data size=4C
+08975EA0 gMapChangeMetatileSets data size=4C
 08975EEC gRoom028Layer3Metatiles data size=800
 089766EC gUnk_089766EC data size=800
 08976EEC gRoom026Layer3Metatiles data size=800
@@ -16265,7 +16265,7 @@
 089FD4E8 gUnidentifiedBgMap089fd4e8 data size=500
 089FD9E8 gUnidentifiedObjPal089fd9e8 data size=20
 089FDA08 gUnidentifiedObjPal089fda08 data size=20
-089FDA28 gSelAnimGfxParts data size=A8
+089FDA28 gBattleBgTilesets data size=A8
 089FDAD0 gUiFrameCornerPieces089fdad0 data size=A3
 089FDB74 gUnplacedMixedTiles089fdb74 data size=1229
 089FEDA0 gStardustFieldsStarAndFaceTiles data size=E3E
@@ -16308,7 +16308,7 @@
 08A253E8 gUnplacedGreyDomes08a253e8 data size=118A
 08A26574 gUnplacedGreyTeethArches08a26574 data size=1336
 08A278AC gUnplacedGreyArchesShells08a278ac data size=1240
-08A28AEC gMetatileSets data size=7C
+08A28AEC gBattleBgMetatileSets data size=7C
 08A28B68 gRoom000ChunkMetatiles data size=800
 08A29368 gUnk_08A29368 data size=800
 08A29B68 gRoom001ChunkMetatiles data size=800
@@ -16371,7 +16371,7 @@
 08A46368 gUnk_08A46368 data size=800
 08A46B68 gRoom039ChunkMetatiles data size=800
 08A47368 gUnk_08A47368 data size=800
-08A47B68 gChunkGrids data size=134
+08A47B68 gBattleBgLayouts data size=134
 08A47C9C gRoom000ChunkLayer0 data size=200
 08A47E9C gChunk08a47e9c data size=200
 08A4809C gRoom001ChunkLayer0 data size=200
@@ -16449,7 +16449,7 @@
 08A5109C gRoom039ChunkLayer1 data size=200
 08A5129C gRoom037ChunkLayer0 data size=200
 08A5149C gRoom037ChunkLayer1 data size=200
-08A5169C gObjectPalettesB data size=84
+08A5169C gBattleBgPalettes data size=84
 08A51720 gSet00_08A51720 data size=1E0
 08A51900 gSet01_08A51900 data size=1E0
 08A51AE0 gSet02_08A51AE0 data size=1E0
@@ -16483,7 +16483,7 @@
 08A54F60 gSet30_08A54F60 data size=1E0
 08A55140 gSet31_08A55140 data size=1E0
 08A55320 gSet32_08A55320 data size=1E0
-08A55500 gObjectPalettesA data size=84
+08A55500 gBattleBgPalettesGbp data size=84
 08A55584 gSet00_08A55584 data size=1E0
 08A55764 gSet01_08A55764 data size=1E0
 08A55944 gSet02_08A55944 data size=1E0
@@ -16892,12 +16892,12 @@
 08CDDC18 gObjDigitsClass data size=10
 08CDDC28 gSceneStepClass data size=10
 08CDDC38 gSceneChildClass data size=10
-08CDDC48 gMapObjLoadClass data size=10
-08CDDC58 gMapObjClass data size=10
-08CDDC68 gClassDc68 data size=10
+08CDDC48 gMapPictureClass data size=10
+08CDDC58 gFieldMapClass data size=10
+08CDDC68 gRingWipeTaskClass data size=10
 08CDDC78 gBattleMapClass data size=10
-08CDDC88 gMapBg3ScrollClass data size=10
-08CDDC98 gMapObjLoaderClass data size=10
+08CDDC88 gMapGradientClass data size=10
+08CDDC98 gMenuMapClass data size=10
 08CDDCA8 gWipeTaskClass data size=10
 08CDDCB8 gCellVtable data size=10
 08CDDCC8 gFieldScriptClass data size=10
