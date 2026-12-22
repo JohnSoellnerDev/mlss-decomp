@@ -48,7 +48,7 @@ void spawn_hero_children(struct Actor *body)
     for (i = HERO_SLOT_A; i <= HERO_SLOT_B; i++)
     {
         hero = &gWorld->slots[i]->body;
-        if (HERO_ON_FIELD(hero->mode.byte))
+        if (hero->mode.bits.side == SIDE_HERO)
         {
             child = obj_spawn_linked(body, 0x4147, NULL);
             sprite_set_action(child, 2, 0, 0);
@@ -374,7 +374,7 @@ void approach_heroes_step(struct Actor *body)
     {
         partner = gWorld->slots[i];
         hero = &partner->body;
-        if (HERO_ON_FIELD(hero->mode.byte))
+        if (hero->mode.bits.side == SIDE_HERO)
         {
             if (hero->mode.bits.hold == 0 && hero->baseZ <= 0xC00)
             {

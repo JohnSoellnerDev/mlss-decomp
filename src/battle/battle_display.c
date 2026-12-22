@@ -152,8 +152,6 @@ void anim_copy_state(struct ActorPart *src, struct ActorPart *dst)
  * and markTimer = 1. */
 s32 anim_bit1_chance(struct ActorPart *obj, s32 chance)
 {
-    u8 *party;
-    s32 hero;
     u8 gear;
     s32 resist;
     s32 roll;
@@ -165,9 +163,7 @@ s32 anim_bit1_chance(struct ActorPart *obj, s32 chance)
     }
     if (obj->id < 0)
     {
-        party = (u8 *)gParty;
-        hero = ~obj->id;
-        gear = (party + (((hero << 4) - hero) << 2))[0x37];
+        gear = gParty->bros[~obj->id].gearStat[3];
         if (gear != 0xF)
         {
             if (gear == 0x11)
@@ -226,8 +222,6 @@ s32 anim_bit1_chance(struct ActorPart *obj, s32 chance)
  * it also gets markFrame = 0xFF and markTimer = 1. */
 s32 anim_bit2_chance(struct ActorPart *obj, s32 chance)
 {
-    u8 *party;
-    s32 hero;
     u8 gear;
     s32 resist;
     s32 roll;
@@ -239,9 +233,7 @@ s32 anim_bit2_chance(struct ActorPart *obj, s32 chance)
     }
     if (obj->id < 0)
     {
-        party = (u8 *)gParty;
-        hero = ~obj->id;
-        gear = (party + (((hero << 4) - hero) << 2))[0x37];
+        gear = gParty->bros[~obj->id].gearStat[3];
         if (gear != 0xF)
         {
             if (gear == 0x11)
@@ -296,8 +288,6 @@ extern s8 gAnimPhaseBasePct[];
 
 s32 anim_bit100_step(struct ActorPart *obj, s32 value)
 {
-    u8 *party;
-    s32 actor;
     u8 kind;
     struct World *world;
     s32 penalty;
@@ -314,9 +304,7 @@ s32 anim_bit100_step(struct ActorPart *obj, s32 value)
     }
     if (obj->id < 0)
     {
-        party = (u8 *)gParty;
-        actor = ~obj->id;
-        kind = (party + (((actor << 4) - actor) << 2))[0x37];
+        kind = gParty->bros[~obj->id].gearStat[3];
         world = gWorld;
         if (kind != 0x10)
         {
@@ -414,17 +402,13 @@ extern s8 gPoseKindPct[];
  * when the status was set. */
 s32 anim_bit200_step(struct ActorPart *obj, s32 chance)
 {
-    u8 *party;
-    s32 partyIdx;
     u8 kind;
 
     if (obj->status & (ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200))
     {
         return 0;
     }
-    party = (u8 *)gParty;
-    partyIdx = ~obj->id;
-    kind = (party + (((partyIdx << 4) - partyIdx) << 2))[0x37];
+    kind = gParty->bros[~obj->id].gearStat[3];
     if (kind != 0x10)
     {
         if (kind == 0x12)
@@ -3730,7 +3714,6 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
     s32 k;
     s32 along;
     s32 across;
-    s32 state;
     s32 distSq;
     s32 score;
 
@@ -3821,14 +3804,13 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
             for (k = 0; k < 8; k++)
             {
                 cand = gWorld->slots[k];
-                state = cand->body.mode.byte & 6;
-                if (state == 6)
+                if (cand->body.mode.bits.side == SIDE_OUT)
                 {
                     continue;
                 }
                 along = targetY - cand->body.baseY / 0x100 - cand->setup->ofsY;
                 across = cand->body.baseX / 0x100 + cand->setup->ofsX - targetX;
-                if (!cand->flags110.bits.bit5 && state == 4)
+                if (!cand->flags110.bits.bit5 && cand->body.mode.bits.side == SIDE_ENEMY)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -3857,14 +3839,13 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
             for (k = 0; k < 8; k++)
             {
                 cand = gWorld->slots[k];
-                state = cand->body.mode.byte & 6;
-                if (state == 6)
+                if (cand->body.mode.bits.side == SIDE_OUT)
                 {
                     continue;
                 }
                 along = cand->body.baseY / 0x100 + cand->setup->ofsY - targetY;
                 across = cand->body.baseX / 0x100 + cand->setup->ofsX - targetX;
-                if (!cand->flags110.bits.bit5 && state == 4)
+                if (!cand->flags110.bits.bit5 && cand->body.mode.bits.side == SIDE_ENEMY)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -3899,14 +3880,13 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                 for (k = 0; k < 8; k++)
                 {
                     cand = gWorld->slots[k];
-                    state = cand->body.mode.byte & 6;
-                    if (state == 6)
+                    if (cand->body.mode.bits.side == SIDE_OUT)
                     {
                         continue;
                     }
                     along = targetX - cand->body.baseX / 0x100 - cand->setup->ofsX;
                     across = cand->body.baseY / 0x100 + cand->setup->ofsY - targetY;
-                    if (!cand->flags110.bits.bit5 && state == 4)
+                    if (!cand->flags110.bits.bit5 && cand->body.mode.bits.side == SIDE_ENEMY)
                     {
                         distSq = along * along + across * across;
                         if (along > 0)
@@ -3936,14 +3916,13 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
             for (k = 0; k < 8; k++)
             {
                 cand = gWorld->slots[k];
-                state = cand->body.mode.byte & 6;
-                if (state == 6)
+                if (cand->body.mode.bits.side == SIDE_OUT)
                 {
                     continue;
                 }
                 along = cand->body.baseX / 0x100 + cand->setup->ofsX - targetX;
                 across = cand->body.baseY / 0x100 + cand->setup->ofsY - targetY;
-                if (!cand->flags110.bits.bit5 && state == 4)
+                if (!cand->flags110.bits.bit5 && cand->body.mode.bits.side == SIDE_ENEMY)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)

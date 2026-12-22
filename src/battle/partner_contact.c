@@ -418,7 +418,7 @@ u32 partner_link_update(struct Actor *obj, struct Actor *partner, u32 mode)
     s32 resist;
     s32 resistScale;
 
-    switch (partner->part->body.mode.byte & 6)
+    switch (partner->part->body.mode.byte & MODE_SIDE)
     {
     case 2:
     case 4:

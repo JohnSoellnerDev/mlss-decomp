@@ -27,6 +27,10 @@ struct ActorModeBits
     u8 hurt : 1; /* was hit in this turn */
 } __attribute__((packed));
 
+/* side and hold as masks of the byte */
+#define MODE_SIDE 0x06
+#define MODE_HOLD 0x38
+
 union ActorModeByte
 {
     u8 byte;
@@ -43,7 +47,8 @@ enum ActorSide
 };
 
 /* a hero or an enemy that is in play */
-#define MODE_IS_ACTIVE(mode) (((mode) & 6) == SIDE_HERO << 1 || ((mode) & 6) == SIDE_ENEMY << 1)
+#define MODE_IS_ACTIVE(mode) \
+    (((mode) & MODE_SIDE) == SIDE_HERO << 1 || ((mode) & MODE_SIDE) == SIDE_ENEMY << 1)
 #define ACTOR_ACTIVE(actor) MODE_IS_ACTIVE((actor)->mode.byte)
 
 /* Actor.flags78 as bits */

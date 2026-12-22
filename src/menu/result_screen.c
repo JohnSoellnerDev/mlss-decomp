@@ -2358,18 +2358,15 @@ void state_orbit_sprites(struct TaskNode *owner)
 // (an HP of 0 becomes 1), raises the pending flag 0x10 and moves on to state_menu_open_wait.
 void state_apply_hero_stats(struct TaskNode *owner)
 {
-    u8 *recordEnd;
     struct BroStats *member;
     struct ActorPart *fig;
     u16 hp;
     u16 partyHp;
 
-    // The figure keeps ~index, so -notPartyIndex records in is the end of the hero's record.
     fig = gWorld->fig[0];
-    recordEnd = (u8 *)gParty - fig->id * 0x3C;
-    member = (struct BroStats *)(recordEnd - 0x3C);
+    member = gParty->bros - fig->id - 1;
     fig->body.mode.bits.side = SIDE_HERO;
-    fig->level = ((struct BroStats *)recordEnd)[-1].level;
+    fig->level = member->level;
     partyHp = member->hp;
     hp = 1;
     if (partyHp != 0)
@@ -2384,17 +2381,16 @@ void state_apply_hero_stats(struct TaskNode *owner)
     fig->stache = member->stache;
     fig->bp = member->bp;
     fig->maxBp = member->maxBp;
-    fig->gearEffect[0] = ((struct BroStats *)recordEnd)[-1].gearStat[1] + 1;
-    fig->gearEffect[1] = ((struct BroStats *)recordEnd)[-1].gearStat[3] + 1;
-    fig->gearEffect[2] = ((struct BroStats *)recordEnd)[-1].gearStat[4] + 1;
+    fig->gearEffect[0] = member->gearStat[1] + 1;
+    fig->gearEffect[1] = member->gearStat[3] + 1;
+    fig->gearEffect[2] = member->gearStat[4] + 1;
 
     fig = gWorld->fig[1];
     if (fig != NULL)
     {
-        recordEnd = (u8 *)gParty - fig->id * 0x3C;
-        member = (struct BroStats *)(recordEnd - 0x3C);
+        member = gParty->bros - fig->id - 1;
         fig->body.mode.bits.side = SIDE_HERO;
-        fig->level = ((struct BroStats *)recordEnd)[-1].level;
+        fig->level = member->level;
         partyHp = member->hp;
         hp = 1;
         if (partyHp != 0)
@@ -2409,9 +2405,9 @@ void state_apply_hero_stats(struct TaskNode *owner)
         fig->stache = member->stache;
         fig->bp = member->bp;
         fig->maxBp = member->maxBp;
-        fig->gearEffect[0] = ((struct BroStats *)recordEnd)[-1].gearStat[1] + 1;
-        fig->gearEffect[1] = ((struct BroStats *)recordEnd)[-1].gearStat[3] + 1;
-        fig->gearEffect[2] = ((struct BroStats *)recordEnd)[-1].gearStat[4] + 1;
+        fig->gearEffect[0] = member->gearStat[1] + 1;
+        fig->gearEffect[1] = member->gearStat[3] + 1;
+        fig->gearEffect[2] = member->gearStat[4] + 1;
     }
     set_cur_flags_pending(0x10);
     owner->timer = 1;
@@ -3740,13 +3736,10 @@ void state_menu_open_active(struct TaskNode *owner)
 {
     if (!(u8)is_state_busy())
     {
-        s32 flags;
-
         owner->fn = state_wait_menu_ready;
         set_cur_flags_both(0x100);
         reset_entry_part(gWorld->cur, gWorld->active->slot, gWorld->active->unkE8);
-        flags = gWorld->flags2BF.byte;
-        gWorld->flags2BF.byte = flags | 4;
+        gWorld->flags2BF.bits.scriptBusy = 1;
     }
 }
 

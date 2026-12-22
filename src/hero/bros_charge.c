@@ -9,7 +9,6 @@
 #include "struct/actor_flags77_byte.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
-#include "struct/pose_flag_bits.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_list.h"
@@ -22,7 +21,6 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 
-#define ACTOR_ACTION_MASK 0x38  /* Actor.flags76 bits 3-5: set when the action must end */
 #define ANIM_ORBIT_CHARGE 0x2025 /* sprite_set_action arg: the orbit's charge animation (frames 0-3) */
 #define ANIM_ORBIT_WINDUP \
     0x2054 /* sprite_set_action arg: the second orbit's wind-up animation (frames 0-3) */
@@ -41,8 +39,7 @@
 
 /*
  * Mario's jump after a random wait (slot HERO_SLOT_MARIO of random_jump_dispatch_slot_random_jump):
- * switches to Mario's animation table (gAnim278), copies the u16 at 0x2A of his gParty record into
- * his ActorData + 0x114, then crouches in a loop for 4-9 frames (random_jump_timer_arc_e) before
+ * switches to Mario's animation table (gAnim278), takes over his jumpScale, then crouches in a loop for 4-9 frames (random_jump_timer_arc_e) before
  * random_jump_start_jump_arc_e takes off. The arc starts (isqrt(0x689E40) - 0x58) / 2 above its base.
  * Returns 1 (handled).
  */
@@ -50,13 +47,13 @@ u32 random_jump_a(struct Actor *obj)
 {
     s32 waitFrames;
     s32 (*isqrt)(u32);
-    struct BroStats *hero;
+    struct BroStats *stats;
 
     obj->attack = gAnim278;
-    hero = gParty->bros;
+    stats = &gParty->bros[PARTY_MARIO];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = hero->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     waitFrames = rand_below(6, mt19937_next()) + 4;
     if (waitFrames != 0)
     {
@@ -76,8 +73,7 @@ u32 random_jump_a(struct Actor *obj)
 
 /*
  * Luigi's jump after a random wait (slot HERO_SLOT_LUIGI of random_jump_dispatch_slot_random_jump):
- * switches to Luigi's animation table (gAnim374), copies the u16 at 0x2A of his gParty record into
- * his ActorData + 0x114, then crouches in a loop for 10-31 frames (random_jump_timer_arc_f) before
+ * switches to Luigi's animation table (gAnim374), takes over his jumpScale, then crouches in a loop for 10-31 frames (random_jump_timer_arc_f) before
  * random_jump_start_jump_arc_f takes off. The arc starts (isqrt(0x559440) - 0x48) / 2 above its base.
  * Returns 1 (handled).
  */
@@ -85,13 +81,13 @@ u32 random_jump_b(struct Actor *obj)
 {
     s32 waitFrames;
     s32 (*isqrt)(u32);
-    struct BroStats *hero;
+    struct BroStats *stats;
 
     obj->attack = gAnim374;
-    hero = &gParty->bros[1];
+    stats = &gParty->bros[PARTY_LUIGI];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = hero->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     waitFrames = rand_below(22, mt19937_next()) + 10;
     if (waitFrames != 0)
     {
@@ -117,12 +113,10 @@ u32 random_jump_b(struct Actor *obj)
 void random_jump_spawn_orbit_child_a(struct Actor *obj)
 {
     struct Actor *child;
-    u8 *act;
 
     child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
-    act = &child->mode.byte;
-    *act = *act | 6; // action mode 3
+    child->mode.bits.side = SIDE_OUT;
     child->boxMinX = 0xF6;
     child->boxMaxX = 8;
     child->boxMinZ = 0xF6;
@@ -133,8 +127,7 @@ void random_jump_spawn_orbit_child_a(struct Actor *obj)
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
-    act = &child->mode.byte;
-    *act = *act | 0x40;
+    child->mode.bits.noContact = 1;
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
@@ -152,7 +145,7 @@ void random_jump_orbit_step_a(struct Actor *obj)
     struct Sys *sys;
 
     obj->state = random_jump_orbit_step_a;
-    action = obj->mode.byte & ACTOR_ACTION_MASK;
+    action = obj->mode.byte & MODE_HOLD;
     if (action != 0)
     {
         end_action(obj);
@@ -358,12 +351,10 @@ void random_jump_orbit_circle_a(struct Actor *obj)
 void random_jump_spawn_orbit_child_b(struct Actor *obj)
 {
     struct Actor *child;
-    u8 *act;
 
     child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
-    act = &child->mode.byte;
-    *act = *act | 6; // action mode 3
+    child->mode.bits.side = SIDE_OUT;
     child->boxMinX = 0xF6;
     child->boxMaxX = 8;
     child->boxMinZ = 0xF6;
@@ -374,8 +365,7 @@ void random_jump_spawn_orbit_child_b(struct Actor *obj)
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
-    act = &child->mode.byte;
-    *act = *act | 0x40;
+    child->mode.bits.noContact = 1;
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
@@ -393,7 +383,7 @@ void random_jump_orbit_step_c(struct Actor *obj)
     struct Sys *sys;
 
     obj->state = random_jump_orbit_step_c;
-    action = obj->mode.byte & ACTOR_ACTION_MASK;
+    action = obj->mode.byte & MODE_HOLD;
     if (action != 0)
     {
         end_action(obj);
@@ -680,7 +670,7 @@ void orbit_timer_a(struct Actor *obj)
     obj->state = random_jump_orbit_circle_a;
 }
 
-/* Ends the action when one of its sub-action bits (ACTOR_ACTION_MASK) is set, or once the pose's
+/* Ends the action when one of its sub-action bits (MODE_HOLD) is set, or once the pose's
  * animation has reached its end (pose->visible, set at the end of a hold-last-frame animation). */
 void random_jump_end_action_if_pose_visible(struct Actor *obj)
 {
@@ -694,20 +684,16 @@ void random_jump_end_action_if_pose_visible(struct Actor *obj)
     }
 }
 
-/* Set up a hero's random jump: clear its two switches, copy the u16 at +0x2C of its gParty record
-   (the record index is the bitwise NOT of data.slot) into the data's slot value, then hand over to
+/* Set up a hero's random jump: clear its two switches, copy its hammerScale, then hand over to
    random_jump_dispatch_slot_spawn with end_action as the callback. Returns 1. */
 u32 random_jump_setup_slot_spawn(struct Actor *obj)
 {
-    u32 *slotValue;
-    u8 *member;
+    u32 *damageScale;
 
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    slotValue = &obj->part->damageScale;
-    member = (u8 *)gParty;
-    member = member + 0x3C * (~obj->part->id);
-    *slotValue = *(u16 *)(member + 0x2C);
+    damageScale = &obj->part->damageScale;
+    *damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = random_jump_dispatch_slot_spawn;
     obj->handler68 = end_action;
     return 1;
@@ -845,7 +831,6 @@ void arc_land_f(struct Actor *obj)
 }
 
 /* obj->mode bits that interrupt a move in progress (it then calls end_action) */
-#define OBJ_ACTION_INTERRUPT 0x38
 /* sprite_set_action animation of the charge wind-up (frames 0-3) */
 #define ANIM_CHARGE_WINDUP 0x2025
 
@@ -891,23 +876,23 @@ void finish_if_pose_visible_h(struct Actor *obj)
     }
 }
 
-/* Starts the jump of the hero in slot -1 (party entry 0; _b is entry 1): copies the party entry's
-   u16 at 0x2A into data->slotValue, then waits a random 8-15 frames in action 4
+/* Starts the jump of the hero in slot -1 (party entry 0; _b is entry 1): takes over his
+   jumpScale, then waits a random 8-15 frames in action 4
    (timer_start_jump_b) before charge_release_start_jump_arc_b jumps off at speed -0x58. dh gets
    (sqrt(0x6E1E40) - 0x58) / 2, using the RAM copy of the square root routine. */
 s32 hold_orbit_random_pause_jump_a(struct Actor *obj)
 {
-    struct BroStats *party;
+    struct BroStats *stats;
     u32 delay;
     void (*next)(struct Actor *);
     u32 (*sqrt)(u32);
     s32 root;
 
     obj->attack = gAnim278;
-    party = gParty->bros; /* entry 0 */
+    stats = &gParty->bros[PARTY_MARIO];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = party->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     delay = rand_below(8, mt19937_next()) + 8;
     if (delay != 0)
     {
@@ -927,24 +912,23 @@ s32 hold_orbit_random_pause_jump_a(struct Actor *obj)
     return 1;
 }
 
-/* Starts the jump of the hero in slot -2 (party entry 1; _a is entry 0): copies the party entry's
-   u16 at 0x2A into data->slotValue, then waits a random 10-31 frames in action 4
+/* Starts the jump of the hero in slot -2 (party entry 1; _a is entry 0): takes over his
+   jumpScale, then waits a random 10-31 frames in action 4
    (timer_start_jump_a) before charge_release_start_jump_arc_a jumps off at speed -0x48. dh gets
    (sqrt(0x5A1440) - 0x48) / 2, using the RAM copy of the square root routine. */
 s32 hold_orbit_random_pause_jump_b(struct Actor *obj)
 {
-    struct BroStats *party;
+    struct BroStats *stats;
     u32 delay;
     void (*next)(struct Actor *);
     u32 (*sqrt)(u32);
     s32 root;
 
     obj->attack = gAnim374;
-    party = gParty->bros;
-    party++; /* entry 1 */
+    stats = &gParty->bros[PARTY_LUIGI];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = party->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     delay = rand_below(0x16, mt19937_next()) + 0xA;
     if (delay != 0)
     {
@@ -970,12 +954,10 @@ s32 hold_orbit_random_pause_jump_b(struct Actor *obj)
 void hold_orbit_spawn_orbit_child_b(struct Actor *obj)
 {
     struct Actor *child;
-    u8 *flags;
 
     child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
-    flags = &child->mode.byte;
-    *flags = *flags | 6; /* action mode 3 */
+    child->mode.bits.side = SIDE_OUT;
     child->boxMinX = -10;
     child->boxMaxX = 8;
     child->boxMinZ = -10;
@@ -986,10 +968,9 @@ void hold_orbit_spawn_orbit_child_b(struct Actor *obj)
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
-    *flags = *flags | 0x40;
+    child->mode.bits.noContact = 1;
     child->handler68 = on_arrive;
-    flags = &child->flags.byte;
-    *flags = *flags | 1;
+    child->flags.bits.noShadow = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     hold_charge_a(obj);
@@ -1006,7 +987,7 @@ void hold_charge_a(struct Actor *obj)
     u32 interrupt;
 
     obj->state = hold_charge_a;
-    interrupt = obj->mode.byte & OBJ_ACTION_INTERRUPT;
+    interrupt = obj->mode.byte & MODE_HOLD;
     if (interrupt != 0)
     {
         end_action(obj);
@@ -1200,12 +1181,10 @@ void charge_release_orbit_circle_a(struct Actor *obj)
 void charge_release_spawn_orbit_child_a(struct Actor *obj)
 {
     struct Actor *child;
-    u8 *act;
 
     child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
-    act = &child->mode.byte;
-    *act = *act | 6; // action mode 3
+    child->mode.bits.side = SIDE_OUT;
     child->boxMinX = 0xF6;
     child->boxMaxX = 8;
     child->boxMinZ = 0xF6;
@@ -1216,10 +1195,9 @@ void charge_release_spawn_orbit_child_a(struct Actor *obj)
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
-    *act = *act | 0x40;
+    child->mode.bits.noContact = 1;
     child->handler68 = on_arrive;
-    act = &child->flags.byte;
-    *act = *act | 1;
+    child->flags.bits.noShadow = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     charge_release_hold_step_a(obj);
@@ -1228,13 +1206,13 @@ void charge_release_spawn_orbit_child_a(struct Actor *obj)
 /* Charge b, winding up while the actor's buttons are held: steps animation 0x2054 through frames
  * 0-3 every 3 frames. Let go early: step becomes frames held * 3 and hold_release_b rewinds it.
  * Fully wound (step 12): plays action 1 looping and goes on to charge_release_hold_idle_b.
- * Action bits OBJ_ACTION_INTERRUPT end the move. */
+ * Action bits MODE_HOLD end the move. */
 void charge_release_hold_step_a(struct Actor *obj)
 {
     u32 interrupt;
 
     obj->state = charge_release_hold_step_a;
-    interrupt = obj->mode.byte & OBJ_ACTION_INTERRUPT;
+    interrupt = obj->mode.byte & MODE_HOLD;
     if (interrupt != 0)
     {
         end_action(obj);
@@ -1511,7 +1489,7 @@ void charge_release_timer_start_orbit_a(struct Actor *obj)
     }
 }
 
-/* Ends the object's current action when an interrupting action bit (OBJ_ACTION_INTERRUPT) is set, or
+/* Ends the object's current action when an interrupting action bit (MODE_HOLD) is set, or
      when its pose is flagged POSE_ANIM_DONE. Last step of the charge/release state chain. */
 void charge_release_end_action_if_busy(struct Actor *obj)
 {
@@ -1525,23 +1503,16 @@ void charge_release_end_action_if_busy(struct Actor *obj)
     }
 }
 
-/* Clears the object's two switch flags, copies the 16-bit value at offset 0x2C of its party entry (entry
- * ~slot in gParty, 0x3C bytes each) into the data's slot value, then moves the object on to
+/* Clears the object's two switch flags, takes over the hero's hammerScale, then moves the object on to
  * charge_release_dispatch_slot_spawn. Returns 1. */
 s32 charge_release_setup_slot_state(struct Actor *obj)
 {
-    struct ActorPart *data;
-    u32 *slotValue;
-    u8 *list;
-    u8 *entry;
+    u32 *damageScale;
 
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    data = obj->part;
-    slotValue = &data->damageScale;
-    list = (u8 *)gParty;
-    entry = list + (~data->id) * 0x3C;
-    *slotValue = *(u16 *)(entry + 0x2C);
+    damageScale = &obj->part->damageScale;
+    *damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = charge_release_dispatch_slot_spawn;
     obj->handler68 = end_action;
     return 1;
@@ -1742,12 +1713,10 @@ void charge_release_finish_if_pose_visible_b(struct Actor *obj)
 void charge_release_spawn_orbit_child_c(struct Actor *obj)
 {
     struct Actor *child;
-    u8 *flags;
 
     child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
-    flags = &child->mode.byte;
-    *flags = *flags | 6; /* action mode 3 */
+    child->mode.bits.side = SIDE_OUT;
     child->boxMinX = -10;
     child->boxMaxX = 8;
     child->boxMinZ = -10;
@@ -1758,10 +1727,9 @@ void charge_release_spawn_orbit_child_c(struct Actor *obj)
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
-    *flags = *flags | 0x40;
+    child->mode.bits.noContact = 1;
     child->handler68 = on_arrive;
-    flags = &child->flags.byte;
-    *flags = *flags | 1;
+    child->flags.bits.noShadow = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     hold_charge_b(obj);
@@ -1778,7 +1746,7 @@ void hold_charge_b(struct Actor *obj)
     u32 interrupt;
 
     obj->state = hold_charge_b;
-    interrupt = obj->mode.byte & OBJ_ACTION_INTERRUPT;
+    interrupt = obj->mode.byte & MODE_HOLD;
     if (interrupt != 0)
     {
         end_action(obj);
@@ -1969,12 +1937,10 @@ void hold_decay_orbit_step_a(struct Actor *obj)
 void hold_decay_spawn_orbit_child(struct Actor *obj)
 {
     struct Actor *child;
-    u8 *act;
 
     child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
-    act = &child->mode.byte;
-    *act = *act | 6; // action mode 3
+    child->mode.bits.side = SIDE_OUT;
     child->boxMinX = 0xF6;
     child->boxMaxX = 8;
     child->boxMinZ = 0xF6;
@@ -1985,10 +1951,9 @@ void hold_decay_spawn_orbit_child(struct Actor *obj)
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
-    *act = *act | 0x40;
+    child->mode.bits.noContact = 1;
     child->handler68 = on_arrive;
-    act = &child->flags.byte;
-    *act = *act | 1;
+    child->flags.bits.noShadow = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     hold_decay_hold_step_a(obj);
@@ -2005,7 +1970,7 @@ void hold_decay_hold_step_a(struct Actor *obj)
     u32 action;
 
     obj->state = hold_decay_hold_step_a;
-    action = obj->mode.byte & 0x38;
+    action = obj->mode.byte & MODE_HOLD;
     if (action != 0)
     {
         end_action(obj);
@@ -2320,22 +2285,16 @@ void hold_decay_end_action_if_busy(struct Actor *obj)
     }
 }
 
-/* Parks the actor in its party slot: clears its flag bits, copies the party member's value at +0x2C
-   (the member is gParty entry ~slot, 0x3C bytes each) into data->slotValue, and sets the
+/* Parks the actor in its party slot: clears its flag bits, takes over the hero's hammerScale, and sets the
    spawn-and-decay state. Always returns 1. */
 u32 hold_decay_setup_slot_state(struct Actor *obj)
 {
-    struct ActorPart *data;
-    u32 *slotValue;
-    u8 *member;
+    u32 *damageScale;
 
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    data = obj->part;
-    slotValue = &data->damageScale;
-    member = (u8 *)gParty;
-    member += (~data->id) * 0x3C;
-    *slotValue = *(u16 *)(member + 0x2C);
+    damageScale = &obj->part->damageScale;
+    *damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = hold_decay_dispatch_slot_spawn;
     obj->handler68 = end_action;
     return 1;
@@ -2376,14 +2335,13 @@ void hold_decay_dispatch_slot_spawn(struct Actor *obj)
 u32 hold_decay_random_pause_jump_a(struct Actor *obj)
 {
     s32 delay;
-    struct BroStats *member;
+    struct BroStats *stats;
 
     obj->attack = gAnim374;
-    member = gParty->bros;
-    member++; /* entry 1 */
+    stats = &gParty->bros[PARTY_LUIGI];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = member->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     delay = rand_below(5, mt19937_next()) + 10;
     if (delay != 0)
     {
@@ -2399,19 +2357,19 @@ u32 hold_decay_random_pause_jump_a(struct Actor *obj)
     return 1;
 }
 
-/* Starts a hold-decay jump for the second party slot (member 0, Mario's entry in gParty): copies its
-   value into the data, then pauses for a random 2-7 frames (hold_decay_jump_timer_arc_b) before the
+/* Starts a hold-decay jump for the second party slot (member 0, Mario's entry in gParty): takes over his
+   jumpScale, then pauses for a random 2-7 frames (hold_decay_jump_timer_arc_b) before the
    jump arc. With a zero pause it goes straight to hold_decay_start_jump_arc_b. */
 u32 hold_decay_random_pause_jump_b(struct Actor *obj)
 {
     s32 delay;
-    struct BroStats *member;
+    struct BroStats *stats;
 
     obj->attack = gAnim278;
-    member = gParty->bros;
+    stats = &gParty->bros[PARTY_MARIO];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = member->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     delay = rand_below(6, mt19937_next()) + 2;
     if (delay != 0)
     {

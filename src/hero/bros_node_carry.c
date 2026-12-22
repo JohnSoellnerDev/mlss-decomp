@@ -24,43 +24,12 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 #include "hero/hero_moves.h"
+#include "hero/pair_start.h"
 
-/* Start of the hero pair's pose: copies the party's pose value for this pair into its data, shares the
- * partner, animation and frame 0x100 between both heroes and the partner body, clears their counters
- * and motion, schedules the pose task and hands over to hero_a_go_to_partner_random. */
+/* Starts a bros move with hero_a_go_to_partner_random. */
 s32 hero_pair_start_pose_done(struct Actor *body)
 {
-    struct ActorPart *data;
-    struct Actor *bodyA;
-    struct Actor *bodyB;
-    struct Actor *partner;
-    const struct Attack *attack;
-    struct BroStats *poseRecord;
-    struct World *world;
-    struct Party **party = &gParty;
-
-    data = body->part;
-    poseRecord = (*party)->bros - (data->id + 1);
-    data->damageScale = poseRecord->unk2A;
-    world = gWorld;
-    bodyA = &world->slots[HERO_SLOT_A]->body;
-    bodyB = &world->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    bodyB->owner = partner;
-    bodyA->owner = partner;
-    attack = body->attack;
-    bodyB->attack = attack;
-    bodyA->attack = attack;
-    partner->savedState = NULL;
-    bodyB->savedState = NULL;
-    bodyA->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    bodyB->motionSpeed = 0x100;
-    bodyA->motionSpeed = 0x100;
-    body->state = hero_a_go_to_partner_random;
-    bodyB->count = 0;
-    bodyA->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_a_go_to_partner_random);
     return 1;
 }
 
@@ -565,42 +534,10 @@ void hero_a_link_partner_6364(struct Actor *body)
     }
 }
 
-/* Starts the pose for both heroes of the pair: reads the pose value from the party record, gives the
-   partner and both heroes the same animation, partner and frame, and resets their counters. Then it
-   hands over to hero_b_pose_to_partner_rand_6464 and schedules the partner's pose task. Returns 1. */
+/* Starts a bros move with hero_b_pose_to_partner_rand_6464. */
 s32 hero_pair_pose_start_63d0(struct Actor *body)
 {
-    struct ActorPart *data;
-    struct Actor *heroA;
-    struct Actor *heroB;
-    struct Actor *partner;
-    const struct Attack *attack;
-    struct BroStats *poseRecord;
-    struct World *world;
-    struct Party **party = &gParty;
-
-    data = body->part;
-    poseRecord = (*party)->bros - (data->id + 1);
-    data->damageScale = poseRecord->unk2A;
-    world = gWorld;
-    heroA = &world->slots[HERO_SLOT_A]->body;
-    heroB = &world->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    heroB->owner = partner;
-    heroA->owner = partner;
-    attack = body->attack;
-    heroB->attack = attack;
-    heroA->attack = attack;
-    partner->savedState = NULL;
-    heroB->savedState = NULL;
-    heroA->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    heroB->motionSpeed = 0x100;
-    heroA->motionSpeed = 0x100;
-    body->state = hero_b_pose_to_partner_rand_6464;
-    heroB->count = 0;
-    heroA->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_b_pose_to_partner_rand_6464);
     return 1;
 }
 

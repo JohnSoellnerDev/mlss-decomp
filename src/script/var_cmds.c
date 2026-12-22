@@ -144,18 +144,10 @@ struct BinaryOpArgs
 
 /* Script command: set or clear one of a hero's 9 per-hero flags. args: 0 (anything else does
    nothing), 1 to clear or 0 to set, index 0-8 for Mario or 9-17 for Luigi. Index i is bit i % 3
-   of 6-bit set i / 3. The three sets lie just before the open0-2/done0-2 sets of BroAttackFlags
-   (struct/bro_attack_flags.h), which use the same index layout. */
+   of 6-bit set i / 3 (brosJump, brosHammer, brosHand). */
 u32 set_obj_flag(void *ctx, void *unused, u32 *args)
 {
-    struct
-    {
-        u8 filler0[7];
-        u8 low2 : 2;
-        u8 set0 : 6;
-        u16 set1 : 6;
-        u16 set2 : 6;
-    } *hero;
+    struct BroStats *hero;
 
     u16 clear;
     s32 index;
@@ -164,12 +156,12 @@ u32 set_obj_flag(void *ctx, void *unused, u32 *args)
     u32 bits;
     if ((*(args++)) == 0)
     {
-        hero = (void *)gParty;
+        hero = gParty->bros;
         clear = *(args++);
         index = (u16)*args;
         if ((s16)index > 8)
         {
-            hero = (void *)(((u8 *)hero) + 0x3C); /* Luigi's record */
+            hero++; /* Luigi */
             index = (s16)index - 9;
             index = (u16)index;
         }
@@ -178,30 +170,30 @@ u32 set_obj_flag(void *ctx, void *unused, u32 *args)
         {
             if (clear)
             {
-                hero->set0 &= ~(1 << flag);
+                hero->brosJump &= ~(1 << flag);
             }
             else
             {
-                bits = hero->set0;
+                bits = hero->brosJump;
                 bits |= 1 << flag;
-                hero->set0 = bits;
+                hero->brosJump = bits;
             }
         }
         else if (flag <= 5)
         {
             bitInSet = flag - 3;
             if (clear)
-                hero->set1 &= ~(1 << ((s16)bitInSet));
+                hero->brosHammer &= ~(1 << ((s16)bitInSet));
             else
-                hero->set1 |= 1 << ((s16)bitInSet);
+                hero->brosHammer |= 1 << ((s16)bitInSet);
         }
         else
         {
             bitInSet = flag - 6;
             if (clear)
-                hero->set2 &= ~(1 << ((s16)bitInSet));
+                hero->brosHand &= ~(1 << ((s16)bitInSet));
             else
-                hero->set2 |= 1 << ((s16)bitInSet);
+                hero->brosHand |= 1 << ((s16)bitInSet);
         }
     }
     return 1;
@@ -368,19 +360,19 @@ u32 cmd_read_store(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
         switch (((s32)*args >> 7) - 1)
         {
         case 0:
-            value = ((u8 *)gParty)[0xBA + (*args & 0x7F)];
+            value = *(gParty->gearCCount + (*args & 0x7F));
             break;
         case 1:
-            value = ((u8 *)gParty)[0xF2 + (*args & 0x7F)];
+            value = *(gParty->gearCount + (*args & 0x7F));
             break;
         case 3:
-            value = ((u8 *)gParty)[0x8A + (*args & 0x7F)];
+            value = *(gParty->items + (*args & 0x7F));
             break;
         case 2:
-            value = ((u8 *)gParty)[0xAA + (*args & 0x7F)];
+            value = *(gParty->pieces + (*args & 0x7F));
             break;
         case 5:
-            value = ((u8 *)gParty)[0x12A + (*args & 0x7F)];
+            value = *(gParty->gear8Count + (*args & 0x7F));
             break;
         case 4:
         {
@@ -389,7 +381,7 @@ u32 cmd_read_store(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
             u32 flagByte;
 
             /* bit (item % 8) of byte (item & 0x7F) / 8 */
-            flagByte = ((u8 *)gParty)[0xB2 + ((item & 0x7F) >> 3)];
+            flagByte = *(gParty->flagBits + ((item & 0x7F) >> 3));
             rounded = item;
             if (item < 0)
             {
@@ -1036,7 +1028,7 @@ u32 binary_op_and_set_var(void *ctx, struct ScriptThread *thread, struct BinaryO
 u32 cmd_store_obj_field(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
 {
     u32 varIndex = *args++;
-    struct BroStats *partyMember = (struct BroStats *)gParty + *args++;
+    struct BroStats *partyMember = &gParty->bros[*args++];
     u32 value;
 
     switch ((s32)*args)

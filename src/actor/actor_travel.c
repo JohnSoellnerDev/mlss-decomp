@@ -11,7 +11,6 @@
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/actor_flags77_byte.h"
-#include "struct/pose_flag_bits.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
 #include "actor/actor_travel.h"

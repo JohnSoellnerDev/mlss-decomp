@@ -16,9 +16,6 @@
 extern const u8 gDropRollTable[];
 void give_reward(u32 item, u32 amount, u32 flag);
 
-#define PARTY_MARIO 0
-#define PARTY_LUIGI 1
-
 /* Rolls what a hit block drops and gives it. The block's gDropRollTable entry (struct DropRoll
  * layout) holds two drops (reward kind, amount). Blocks of kind 0x10 and 0x20 give the first
  * drop when bro is 0 and the second otherwise; other blocks give the first one when a roll of

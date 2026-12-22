@@ -12,6 +12,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "hero/pair_setup.h"
+#include "hero/pair_start.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "system/ram_routines.h"
@@ -34,40 +35,10 @@
 // whole motion (see state_stack_advance_progress). Evaluates `frames` twice.
 #define MOTION_RATE(frames) ((frames) != 0 ? DIV(PATH_END, (frames)) : 0x4000)
 
-/* Starts a pair on obj's partner: stores the party record's 0x2A stat in obj->data->slotValue, gives both heroes
-   the partner and the anim, clears their resume and pair, sets the partner and both hero bodies to scale 0x100,
-   switches obj to state_pair_setup_motion and queues the partner's pose task. */
+/* Starts a bros move with state_pair_setup_motion. */
 u32 pair_begin_setup(struct Actor *obj)
 {
-    struct BroStats *record = gParty->bros - (obj->part->id + 1);
-    struct ActorPart *heroA;
-    struct ActorPart *heroB;
-    struct Actor *bodyA;
-    struct Actor *bodyB;
-    struct Actor *partner;
-    const struct Attack *attack;
-
-    obj->part->damageScale = record->unk2A;
-    heroA = gWorld->slots[HERO_SLOT_A];
-    bodyA = &heroA->body;
-    heroB = gWorld->slots[HERO_SLOT_B];
-    bodyB = &heroB->body;
-    partner = obj->owner;
-    bodyB->owner = partner;
-    bodyA->owner = partner;
-    attack = obj->attack;
-    bodyB->attack = attack;
-    bodyA->attack = attack;
-    partner->savedState = NULL;
-    bodyB->savedState = NULL;
-    bodyA->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    heroB->body.motionSpeed = 0x100;
-    heroA->body.motionSpeed = 0x100;
-    obj->state = state_pair_setup_motion;
-    bodyB->count = 0;
-    bodyA->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(obj, state_pair_setup_motion);
     return 1;
 }
 
@@ -411,9 +382,7 @@ void pair_repeat_countdown(struct Actor *obj)
 // FLEE.stumbleFrames plus 0-2 times FLEE.stumbleStep frames; then waits in pair_switch_wait.
 void start_random_handle(struct Actor *obj)
 {
-    u8 mode = obj->mode.byte & 6;
-
-    if (mode == 2 || mode == 4)
+    if (ACTOR_ACTIVE(obj))
     {
         obj->motionStart = MOTION_RATE(FLEE.stumbleFrames + rand_below(3, mt19937_next()) * FLEE.stumbleStep);
         obj->progress = 0;
@@ -609,40 +578,10 @@ void child_release_when_empty(struct Actor *obj)
     }
 }
 
-/* Begins the hero pair's second setup step: copies the party member's slot value (gParty, 0x3C bytes per member) into
-   the object, gives both heroes the same partner and animation, resets their resume and scale, and hands over to
-   pair_sum_offsets with the partner's pose task scheduled. */
+/* Starts a bros move with pair_sum_offsets. */
 u32 pair_begin_setup_b(struct Actor *obj)
 {
-    struct BroStats *member = gParty->bros - (obj->part->id + 1);
-    struct ActorPart *heroA;
-    struct ActorPart *heroB;
-    struct Actor *bodyA;
-    struct Actor *bodyB;
-    struct Actor *partner;
-    const struct Attack *attack;
-
-    obj->part->damageScale = member->unk2A;
-    heroA = gWorld->slots[HERO_SLOT_A];
-    bodyA = &heroA->body;
-    heroB = gWorld->slots[HERO_SLOT_B];
-    bodyB = &heroB->body;
-    partner = obj->owner;
-    bodyB->owner = partner;
-    bodyA->owner = partner;
-    attack = obj->attack;
-    bodyB->attack = attack;
-    bodyA->attack = attack;
-    partner->savedState = NULL;
-    bodyB->savedState = NULL;
-    bodyA->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    heroB->body.motionSpeed = 0x100;
-    heroA->body.motionSpeed = 0x100;
-    obj->state = pair_sum_offsets;
-    bodyB->count = 0;
-    bodyA->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(obj, pair_sum_offsets);
     return 1;
 }
 

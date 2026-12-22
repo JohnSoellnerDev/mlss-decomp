@@ -35,7 +35,7 @@ void spawn_child_and_arm(struct Actor *obj)
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
-        child->flags.byte |= 8;
+        child->flags.bits.attached = 1;
         child->state = NULL;
         sprite_set_action(obj, 2, 0x40B4, 0);
         sprite_set_action(obj->child, 2, 0, 0);

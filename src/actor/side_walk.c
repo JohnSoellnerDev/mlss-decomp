@@ -638,7 +638,6 @@ void obj_wave_drift(struct Actor *obj)
    starts sound 0x81 and waits in side_walk_obj_index_zero_action4 for the walk to end. */
 void obj_fall_and_launch_b(struct Actor *obj)
 {
-    u8 *flags;
     struct Actor *heroA;
     struct Actor *heroB;
 
@@ -657,8 +656,7 @@ void obj_fall_and_launch_b(struct Actor *obj)
             obj->targetY = 0x6C00;
             obj->targetZ = obj->baseZ;
             obj->motionSpeed = 0x200;
-            flags = &obj->flags.byte;
-            *flags |= ACTOR_FLAG_ABS_TARGET;
+            obj->flags.bits.absTarget = 1;
             obj->motionStart = 0;
             start_motion(obj);
         }
@@ -669,8 +667,7 @@ void obj_fall_and_launch_b(struct Actor *obj)
             obj->targetY = 0x6C00;
             obj->targetZ = obj->baseZ;
             obj->motionSpeed = 0x200;
-            flags = &obj->flags.byte;
-            *flags |= ACTOR_FLAG_ABS_TARGET;
+            obj->flags.bits.absTarget = 1;
             obj->motionStart = 0;
             start_motion(obj);
         }
@@ -1040,17 +1037,14 @@ void obj_timer_follow_owner(struct Actor *obj)
    the effect on itself (obj_effect_sync_bytes). */
 void side_walk_obj_timer_spawn_effect(struct Actor *obj)
 {
-    u8 *mode;
-
     if (obj->sprite->flags.bits.animDone)
     {
         if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 7, 0, 0);
             sprite_set_action(obj->child, 7, 0, 0);
-            mode = &obj->flags77.byte;
-            *mode |= 0x40;
-            *mode |= 0x20;
+            obj->flags77.bits.hitOnce = 1;
+            obj->flags77.bits.skipHurt = 1;
             obj->handler68 = on_arrive;
             gEffectFollower = effect_from_table_obj(obj, 0x178E);
             obj->handlers[0] = actor_side_walk_steps;
@@ -1499,7 +1493,7 @@ void obj_arc_start(struct Actor *obj)
 
     effect_spawn_at(0x1FCF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0x30, obj);
     sprite_entry_update(obj->child->sprite);
-    *&obj->child->flags.byte |= 8;
+    obj->child->flags.bits.attached = 1;
     if (obj->param9C == 0)
     {
         sprite_set_action(obj, 0, 0x4112, 0);

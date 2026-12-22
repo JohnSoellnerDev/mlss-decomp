@@ -27,38 +27,12 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
+#include "hero/pair_start.h"
 
-/* Starts a hero pair like hero_pair_start: the pose value comes from the party entry of the body's pose
- * index, both hero bodies (A and B) share the partner and animation and get their counters and frame
- * scale reset, then the state moves to hero_pair_place_both_tracked. Schedules the partner's pose task. */
+/* Starts a bros move with hero_pair_place_both_tracked. */
 u32 hero_pair_start_with_pose(struct Actor *body)
 {
-    struct BroStats *record;
-    struct Actor *hero_a_body;
-    struct Actor *hero_b_body;
-    struct Actor *partner;
-    const struct Attack *attack;
-
-    record = gParty->bros - (body->part->id + 1);
-    body->part->damageScale = record->unk2A;
-    hero_a_body = &gWorld->slots[HERO_SLOT_A]->body;
-    hero_b_body = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    hero_b_body->owner = partner;
-    hero_a_body->owner = partner;
-    attack = body->attack;
-    hero_b_body->attack = attack;
-    hero_a_body->attack = attack;
-    partner->savedState = NULL;
-    hero_b_body->savedState = NULL;
-    hero_a_body->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    hero_b_body->motionSpeed = 0x100;
-    hero_a_body->motionSpeed = 0x100;
-    body->state = hero_pair_place_both_tracked;
-    hero_b_body->count = 0;
-    hero_a_body->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_pair_place_both_tracked);
     return 1;
 }
 
@@ -78,7 +52,7 @@ void hero_pair_place_both_tracked(struct Actor *body)
 
     world->brosMove = 7;
     /* world mode bits 6-7 from bit 0 of Luigi's flag sets 4 and 7 */
-    gWorld->mode.bits.advance = (gParty->bros[1].flags4 & 1) + (gParty->bros[1].flags7 & 1) * 2;
+    gWorld->mode.bits.advance = (gParty->bros[1].hintHand & 1) + (gParty->bros[1].advancedHand & 1) * 2;
     set_slot_value(0x53, -1);
 
     /* hero A */
@@ -532,7 +506,6 @@ void hero_b_step_keys_d4a18(struct Actor *body)
     s32 rate;
     s32 lead_part;
     s32 lead;
-    u32 side_mode;
     void (*fn)(struct Actor *);
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -573,10 +546,9 @@ void hero_b_step_keys_d4a18(struct Actor *body)
 
     if (step_in_window(body_b, lead_part, end))
     {
-        side_mode = gWorld->mode.byte & 0xC0;
-        if (side_mode == 0x80)
+        if (gWorld->mode.bits.advance == ADVANCE_KNOWN)
             set_body_part(body_a, 1, -22, 0, 0);
-        else if (side_mode == 0x40)
+        else if (gWorld->mode.bits.advance == ADVANCE_HINT)
             set_body_part(body_a, 0xFF000000, -22, 0, 0);
         if ((gSys.keys[1].pressed & 1) != 0)
         {

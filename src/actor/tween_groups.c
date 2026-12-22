@@ -3,7 +3,6 @@
  * flags and timers. */
 
 #include "global.h"
-#include "struct/sprite_pos.h"
 #include "struct/big_obj.h"
 #include "struct/sys.h"
 #include "struct/obj_class.h"

@@ -528,12 +528,12 @@ void hero_b_place_at_target(struct Actor *body)
 
     if (heroB->sprite->flags.bits.animDone)
     {
-        if (HERO_ON_FIELD(hero->body.mode.byte))
+        if (ACTOR_ACTIVE(&hero->body))
         {
             sprite_set_action(heroB, 0xB, 0x204D, 0);
             heroB->sprite->flags.bits.mode = 1;
         }
-        if (HERO_ON_FIELD(heroB->mode.byte))
+        if (ACTOR_ACTIVE(heroB))
         {
             data = heroB->part;
             place_targets(heroB, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);

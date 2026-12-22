@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/battle_work.h"
 #include "struct/party.h"
-#include "struct/bro_attack_flags.h"
 #include "struct/world.h"
 #include "struct/task_node.h"
 #include "struct/bros_attack.h"
@@ -173,7 +172,6 @@ void state_select_target(struct TaskNode *task)
     s32 i;
     struct ActorPart *cand;
     s32 score;
-    s32 ctrl;
     struct ActorPart *bro;
 
     target = NULL;
@@ -193,8 +191,7 @@ void state_select_target(struct TaskNode *task)
     for (i = 0; i < 8; i++)
     {
         cand = gWorld->slots[i];
-        ctrl = cand->body.mode.byte & 6;
-        if (ctrl != 2 && ctrl != 4)
+        if (!ACTOR_ACTIVE(&cand->body))
             continue;
         if (cand->flags110.bits.hadTurn)
             continue;
@@ -226,7 +223,7 @@ void state_select_target(struct TaskNode *task)
         {
             cand = gWorld->slots[j];
             if (cand->body.mode.bits.side != SIDE_OUT)
-                cand->flags110.byte &= 0x7F;
+                cand->flags110.bits.hadTurn = 0;
         }
         gWorld->round++;
         return;
@@ -740,7 +737,7 @@ void figure_pair_begin(struct TaskNode *owner)
     world = gWorld;
     part_other = &world->fig[1 ^ world->ko.bits.hero]->body;
     part_active = &world->fig[world->ko.bits.hero]->body;
-    world->flagsC.byte &= 0x7F;
+    world->flagsC.bits.carrying = 0;
     hero_b_active = gWorld->ko.byte & 4;
     image = 0x2068;
     if (hero_b_active)
@@ -830,18 +827,6 @@ void figure_pair_step(struct TaskNode *obj)
     }
 }
 
-/* A gParty entry (0x3C bytes per bro): three groups of 6 bits, 3 of each used by
-   state_select_targets for entries 0-2, 3-5 and 6-8 of the third menu list */
-struct PartyBits
-{
-    u8 filler0[7];
-    u8 lo7 : 2;
-    u8 bitsA : 6;
-    u16 bitsB : 6;
-    u16 bitsC : 6;
-    u16 hi8 : 4;
-};
-
 extern struct BrosAttack gStatusRowA[];
 extern struct BrosAttack gStatusRowB[];
 
@@ -856,7 +841,7 @@ void state_select_targets(struct TaskNode *obj)
     s32 has_hero_b;
     s32 side;
     s32 i;
-    struct PartyBits *party_entry;
+    struct BroStats *party_entry;
     struct BrosAttack *rows;
     s32 n_unaffordable;
     s32 n_list1;
@@ -909,7 +894,7 @@ void state_select_targets(struct TaskNode *obj)
             gWorld->soloAttacks[i++] = 2;
     }
     gWorld->soloCount = i;
-    party_entry = (struct PartyBits *)&gParty->bros[side];
+    party_entry = &gParty->bros[side];
     rows = gStatusRowA;
     if (side != 0)
         rows = gStatusRowB;
@@ -922,7 +907,7 @@ void state_select_targets(struct TaskNode *obj)
         {
             for (i = 0; i < 3; i++)
             {
-                if (party_entry->bitsA & bit)
+                if (party_entry->brosJump & bit)
                 {
                     if (rows[i].cost > gWorld->active->bp)
                         n_unaffordable++;
@@ -932,7 +917,7 @@ void state_select_targets(struct TaskNode *obj)
             }
             for (bit = 1; i < 6; i++)
             {
-                if (party_entry->bitsB & bit)
+                if (party_entry->brosHammer & bit)
                 {
                     if (rows[i].cost > gWorld->active->bp)
                         n_unaffordable++;
@@ -942,7 +927,7 @@ void state_select_targets(struct TaskNode *obj)
             }
             for (bit = 1; i < 9; i++)
             {
-                if (party_entry->bitsC & bit)
+                if (party_entry->brosHand & bit)
                 {
                     if (rows[i].cost > gWorld->active->bp)
                         n_unaffordable++;
@@ -955,7 +940,7 @@ void state_select_targets(struct TaskNode *obj)
         {
             for (i = 0; i < 3; i++)
             {
-                if (party_entry->bitsA & bit)
+                if (party_entry->brosJump & bit)
                 {
                     if (rows[i].cost > gWorld->active->bp)
                         n_unaffordable++;
@@ -965,7 +950,7 @@ void state_select_targets(struct TaskNode *obj)
             }
             for (bit = 1; i < 6; i++)
             {
-                if (party_entry->bitsB & bit)
+                if (party_entry->brosHammer & bit)
                 {
                     if (rows[i].cost > gWorld->active->bp)
                         n_unaffordable++;
@@ -975,7 +960,7 @@ void state_select_targets(struct TaskNode *obj)
             }
             for (bit = 1; i < 9; i++)
             {
-                if (party_entry->bitsC & bit)
+                if (party_entry->brosHand & bit)
                 {
                     if (rows[i].cost > gWorld->active->bp)
                         n_unaffordable++;
@@ -1097,7 +1082,6 @@ void figure_status_enter(struct TaskNode *owner)
 
 void hero_select_begin(struct TaskNode *owner)
 {
-    u8 *new_var;
     s32 hero;
     s32 k;
     u32 pick;
@@ -1136,7 +1120,7 @@ void hero_select_begin(struct TaskNode *owner)
             }
         }
     }
-    gWorld->brosLevels = *((u32 *)((new_var = (u8 *)gParty) - (-(hero * 0x3C))));
+    gWorld->brosLevels = gParty->bros[hero].brosLevels;
     {
         s32 i;
         pick = gWorld->lastPick[2][hero];
@@ -1447,7 +1431,7 @@ void hero_select_pick_step(struct TaskNode *owner)
     s32 level;
     s32 oldLevel;
     struct BrosAttack *row;
-    struct BroAttackFlags *hero;
+    struct BroStats *hero;
     u8 kind;
     u16 cost;
     s32 need;
@@ -1520,21 +1504,21 @@ void hero_select_pick_step(struct TaskNode *owner)
     {
         gWorld->brosCursor = cursor;
         gWorld->flags2BF.bits.brosLevel = level;
-        hero = (struct BroAttackFlags *)gParty + ~active->id;
+        hero = &gParty->bros[~active->id];
         kind = sel > 2 ? (sel <= 5 ? 1 : 2) : 0;
         cost = 0;
         switch (kind)
         {
         case 0:
-            if (flag_bit(hero->open0 | hero->done0, sel))
+            if (flag_bit(hero->hintJump | hero->advancedJump, sel))
                 cost = 10;
             break;
         case 1:
-            if (flag_bit(hero->open1 | hero->done1, sel - 3))
+            if (flag_bit(hero->hintHammer | hero->advancedHammer, sel - 3))
                 cost = 10;
             break;
         case 2:
-            if (flag_bit(hero->open2 | hero->done2, sel - 6))
+            if (flag_bit(hero->hintHand | hero->advancedHand, sel - 6))
                 cost = 10;
             break;
         }
@@ -2135,13 +2119,9 @@ void state_hero_menu_plain(struct TaskNode *owner)
         {
             u32 sel = gWorld->brosAttack;
             s16 mask = 3 << (sel * 2);
-            u8 *base;
-            struct BroAttackFlags *party;
-
             gWorld->lastPick[1][idx] = sel;
-            base = (u8 *)gParty;
-            party = (struct BroAttackFlags *)base + idx;
-            party->levels0 = (party->levels0 & ~mask) | (gWorld->brosLevels & mask);
+            gParty->bros[idx].brosLevels =
+                (gParty->bros[idx].brosLevels & ~mask) | (gWorld->brosLevels & mask);
             gWorld->savedScroll[idx][1] = gWorld->listScroll[1];
             gWorld->savedRow[idx][1] = gWorld->listRow[1];
             switch (gWorld->flags2BF.bits.brosLevel)

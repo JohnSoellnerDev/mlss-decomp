@@ -24,6 +24,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
+#include "hero/pair_start.h"
 
 /* Where on the jump's arc (in progress units, 0x4000 = landing) the mark at total out of dist is. */
 static inline s32 arc_mark(s32 dist, s32 total)
@@ -31,49 +32,10 @@ static inline s32 arc_mark(s32 dist, s32 total)
     return DIV(total << 14, dist);
 }
 
-/* Party record flags at +0x44: five 6-bit flag sets from bit 12 of the word; the fourth one
-   straddles the two words. */
-struct PartyFlags44
-{
-    u8 filler0[0x44];
-    u32 unk44 : 12;
-    u32 set0 : 6;
-    u32 set1 : 6;
-    u32 set2 : 6;
-    u32 set3 : 6 __attribute__((packed));
-    u32 set4 : 6;
-};
-
-/* Hero pair start: the pair takes the pose value from its party record, shares the body's partner, anim
- * and frame speed, zeroes the counts, then moves to hero_pair_place_offset and schedules the pose task. */
+/* Starts a bros move with hero_pair_place_offset. */
 u32 pair_arrive_hero_pair_start_b(struct Actor *body)
 {
-    struct BroStats *poseRecord;
-    struct Actor *body_a;
-    struct Actor *body_b;
-    struct Actor *partner;
-    const struct Attack *attack;
-
-    poseRecord = gParty->bros - (body->part->id + 1);
-    body->part->damageScale = poseRecord->unk2A;
-    body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    body_b->owner = partner;
-    body_a->owner = partner;
-    attack = body->attack;
-    body_b->attack = attack;
-    body_a->attack = attack;
-    partner->savedState = NULL;
-    body_b->savedState = NULL;
-    body_a->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    body_b->motionSpeed = 0x100;
-    body_a->motionSpeed = 0x100;
-    body->state = hero_pair_place_offset;
-    body_b->count = 0;
-    body_a->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_pair_place_offset);
     return 1;
 }
 
@@ -87,14 +49,10 @@ void hero_pair_place_offset(struct Actor *body)
     struct Actor *body_a;
     struct Actor *body_b;
     struct ActorPart *data;
-    u8 set0_bit;
-    u32 mode_bits;
 
     gWorld->brosMove = 4;
     world = gWorld;
-    set0_bit = gParty->bros[1].flags2 & 1;
-    mode_bits = (set0_bit + ((((struct PartyFlags44 *)gParty)->set3 & 1) << 1)) << 6;
-    world->mode.byte = (world->mode.byte & 0x3F) | mode_bits;
+    gWorld->mode.bits.advance = (gParty->bros[1].hintJump & 1) + (gParty->bros[1].advancedJump & 1) * 2;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -274,13 +232,10 @@ void hero_b_step_window_4008(struct Actor *owner)
 
     if (step_in_window(b_body, lead_mid, end))
     {
-        u32 kind;
-
         set_body_part(b_body, 2, 0x18, 0, 0);
-        kind = gWorld->mode.byte & 0xC0;
-        if (kind == 0x80)
+        if (gWorld->mode.bits.advance == ADVANCE_KNOWN)
             set_body_part(a_body, 1, 0x18, 0, 0);
-        else if (kind == 0x40)
+        else if (gWorld->mode.bits.advance == ADVANCE_HINT)
             set_body_part(a_body, 0xFF000000, 0x18, 0, 0);
 
         if (gWorld->mode.bits.advance != ADVANCE_NONE && (gSys.keys[1].pressed & 1) != 0)

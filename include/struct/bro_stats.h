@@ -3,24 +3,28 @@
 
 #include "global.h"
 
+/* a bit field that may cross into the next word */
+#define PACKED __attribute__((packed))
+
 /* A bro's stats in gParty (0x3C bytes each; 0: Mario, 1: Luigi). The first of each
  * pair is the bro's own value, the second the one in effect with the worn gear. */
 struct BroStats
 {
-    u8 filler0[0x4 - 0x0];
+    u32 brosLevels; /* 2 bits per bros attack: the level picked last (World.brosLevels) */
     u32 exp : 24;
-    u32 unk7 : 8;
-    /* eight 6-bit flag sets at +8..+0xD; the pair moves copy bit 0 or 1 of a set and of the set three
-     * further on into World.mode bits 6-7 */
-    u32 flags0 : 6;
-    u32 flags1 : 6;
-    u32 flags2 : 6;
-    u32 flags3 : 6;
-    u32 flags4 : 6;
-    u32 flags5Lo : 2; /* flag set 5 does not fit in the word: its low 2 bits here, */
-    u32 flags5Hi : 4; /* its high 4 bits here */
-    u32 flags6 : 6;
-    u32 flags7 : 6;
+    u32 : 2;
+    /* the bros attacks, 6 bits per kind (jump, hammer, hand): the hero can use it, */
+    u32 brosJump : 6 PACKED;
+    u32 brosHammer : 6 PACKED;
+    u32 brosHand : 6 PACKED;
+    /* there is a hint about its advanced form (enum BrosAdvance), */
+    u32 hintJump : 6 PACKED;
+    u32 hintHammer : 6 PACKED;
+    u32 hintHand : 6 PACKED;
+    /* the hero knows the advanced form */
+    u32 advancedJump : 6 PACKED;
+    u32 advancedHammer : 6 PACKED;
+    u32 advancedHand : 6 PACKED;
     u16 hp; /* never above maxHp */
     u16 maxHpBase;
     u16 maxHp;
@@ -35,8 +39,8 @@ struct BroStats
     u16 def;
     u16 stacheBase;
     u16 stache;
-    u16 unk2A; /* the stat hero setups copy into data->slotValue */
-    u16 unk2C; /* the stat jump-orbit setups copy into data->slotValue */
+    u16 jumpScale;   /* ActorPart.damageScale for jumps and bros attacks */
+    u16 hammerScale; /* the same for hammer blows */
     u8 filler2E[0x30 - 0x2E];
     u8 level;
     /* worn gear: slot 1 (gRowTableC row, or 0xFF), slot 0 (gRowTable row), slot 2 (gRowTable8 row) */

@@ -87,7 +87,6 @@ void start_child_chain(struct Actor *body)
     u32 *srcTime;
     u32 *srcA0;
     u32 *srcA4;
-    u8 *bits;
 
     if (body->sprite->flags.bits.animDone)
     {
@@ -132,8 +131,7 @@ void start_child_chain(struct Actor *body)
                     child->paramA4 = *srcA4;
                     child->attack = body->attack;
                     child->flags.bits.noShadow = 0;
-                    bits = &child->flags78.byte;
-                    *bits = (*bits & 0x1F) | 0x40;
+                    child->flags78.bits.shadow = 2;
                     child->savedState = NULL;
                     child->state = place_beside_partner;
                     child->motionSpeed = 0x100;
@@ -747,11 +745,11 @@ void place_by_heroes(struct Actor *body)
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     sprite_set_action(body, 8, 0, 0);
-    if (!HERO_ON_FIELD(heroA->mode.byte))
+    if (heroA->mode.bits.side != SIDE_HERO)
     {
         y = heroB->baseY / 0x100;
     }
-    else if (!HERO_ON_FIELD(heroB->mode.byte))
+    else if (heroB->mode.bits.side != SIDE_HERO)
     {
         y = heroA->baseY / 0x100;
     }
@@ -778,7 +776,6 @@ void hero_helper_spawn(struct Actor *body)
 {
     struct Actor *hero;
     struct Actor *child;
-    s32 flags;
     s32 slot;
 
     if (body->sprite->flags.bits.animDone && body->sprite->anim == 9)
@@ -791,12 +788,10 @@ void hero_helper_spawn(struct Actor *body)
         for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
         {
             hero = &gWorld->slots[slot]->body;
-            if (HERO_ON_FIELD(hero->mode.byte))
+            if (hero->mode.bits.side == SIDE_HERO)
             {
                 child = obj_spawn_linked(hero, 0x208E, NULL);
-                flags = child->flags.byte;
-                flags |= 1;
-                child->flags.byte = flags;
+                child->flags.bits.noShadow = 1;
                 child->drawDepth = hero->drawDepth - 1;
                 child->sprite->scaleY = 2;
                 child->state = slide_and_settle;
@@ -825,11 +820,11 @@ void hero_pair_link(struct Actor *body)
         heroA = &gWorld->slots[HERO_SLOT_A]->body;
         heroB = &gWorld->slots[HERO_SLOT_B]->body;
         /* keep waiting while an attachment is still growing */
-        if (HERO_ON_FIELD(heroA->mode.byte) && heroA->child->state != NULL)
+        if (heroA->mode.bits.side == SIDE_HERO && heroA->child->state != NULL)
         {
             return;
         }
-        if (HERO_ON_FIELD(heroB->mode.byte) && heroB->child->state != NULL)
+        if (heroB->mode.bits.side == SIDE_HERO && heroB->child->state != NULL)
         {
             return;
         }
@@ -838,7 +833,7 @@ void hero_pair_link(struct Actor *body)
     for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
     {
         hero = &gWorld->slots[slot]->body;
-        if (HERO_ON_FIELD(hero->mode.byte))
+        if (hero->mode.bits.side == SIDE_HERO)
         {
             hero->mode.bits.hold = 0;
             attachment = hero->child;
@@ -963,7 +958,7 @@ u32 reset_heroes_mode(struct Actor *body)
     for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
     {
         hero = &gWorld->slots[slot]->body;
-        if (HERO_ON_FIELD(hero->mode.byte))
+        if (hero->mode.bits.side == SIDE_HERO)
         {
             hero->mode.bits.hold = 1;
         }

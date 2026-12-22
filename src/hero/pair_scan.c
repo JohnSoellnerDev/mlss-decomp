@@ -25,6 +25,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
+#include "hero/pair_start.h"
 
 /* Once hero A has no state function (idle), gives an active hero B rate 0x400 and clears its
    active flag, then sends this body on to hero_pair_b_active_slot_anim_next. */
@@ -672,7 +673,6 @@ void hero_pair_follow_ae14(struct Actor *body)
     struct Actor *other;
     s32 first;
     s32 last;
-    s32 mode;
     s32 i;
 
     step_motion_scaled(body_a);
@@ -689,13 +689,12 @@ void hero_pair_follow_ae14(struct Actor *body)
 
     effect_spawn_at(0x2FF9, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
     hero->body.paramA4--;
-    mode = gWorld->flags2BF.byte & 0xC0;
-    if (mode == 0)
+    if (gWorld->flags2BF.bits.brosLevel == 0)
     {
         first = DIV(3, 3);
         last = DIV(8, 3);
     }
-    else if (mode == 0x40)
+    else if (gWorld->flags2BF.bits.brosLevel == 1)
     {
         first = DIV(10, 3);
         last = DIV(0x16, 3);
@@ -1802,37 +1801,10 @@ void hero_b_wait_idle(struct Actor *body)
     }
 }
 
-/* Starts the pose for both heroes of the pair: reads the pose value from the party record, gives the
-   partner and both heroes the same animation, partner and frame, and resets their counters. Then it
-   hands over to hero_pair_pose_b_mode and schedules the partner's pose task. Returns 1. */
+/* Starts a bros move with hero_pair_pose_b_mode. */
 u32 hero_pair_init_pose_partner(struct Actor *body)
 {
-    struct BroStats *poseRecord;
-    struct Actor *heroA;
-    struct Actor *heroB;
-    struct Actor *partner;
-    const struct Attack *attack;
-
-    poseRecord = gParty->bros - (body->part->id + 1);
-    body->part->damageScale = poseRecord->unk2A;
-    heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    heroB = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    heroB->owner = partner;
-    heroA->owner = partner;
-    attack = body->attack;
-    heroB->attack = attack;
-    heroA->attack = attack;
-    partner->savedState = NULL;
-    heroB->savedState = NULL;
-    heroA->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    heroB->motionSpeed = 0x100;
-    heroA->motionSpeed = 0x100;
-    body->state = hero_pair_pose_b_mode;
-    heroB->count = 0;
-    heroA->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_pair_pose_b_mode);
     return 1;
 }
 
@@ -1847,7 +1819,7 @@ void hero_pair_pose_b_mode(struct Actor *body)
     struct Actor *partner;
 
     gWorld->brosMove = 3;
-    gWorld->mode.bits.advance = (gParty->bros[0].flags4 & 1) + (gParty->bros[0].flags7 & 1) * 2;
+    gWorld->mode.bits.advance = (gParty->bros[0].hintHand & 1) + (gParty->bros[0].advancedHand & 1) * 2;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;

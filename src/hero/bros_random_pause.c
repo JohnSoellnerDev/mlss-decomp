@@ -17,20 +17,20 @@
 #include "globals.h"
 
 /* Jump set-up for the party member in slot -1 (gParty entry 0; called by
- * dispatch_slot_random_jump_a): animation gAnim278, copies the member's u16 at +0x2A into
- * data->slotValue and waits a random 4..9 frames in action 4 (hold_decay_jump_timer_arc_d)
+ * dispatch_slot_random_jump_a): animation gAnim278, takes the member's
+ * jumpScale and waits a random 4..9 frames in action 4 (hold_decay_jump_timer_arc_d)
  * before the jump (hold_decay_start_jump_arc_d, speed -0x58). dh = (sqrt(0x6E1E40) - 0x58) / 2. */
 u32 random_jump_c(struct Actor *obj)
 {
     s32 delay;
-    struct BroStats *member;
+    struct BroStats *stats;
     s32 (*sqrt_fn)(u32);
 
     obj->attack = gAnim278;
-    member = gParty->bros;
+    stats = &gParty->bros[PARTY_MARIO];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = member->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     delay = rand_below(6, mt19937_next()) + 4;
     if (delay != 0)
     {
@@ -49,21 +49,20 @@ u32 random_jump_c(struct Actor *obj)
 }
 
 /* Jump set-up for the party member in slot -2 (gParty entry 1, 0x3C bytes each; called by
- * dispatch_slot_random_jump_a): animation gAnim374, copies the member's u16 at +0x2A into
- * data->slotValue and waits a random 5..15 frames in action 4 (hold_decay_jump_timer_arc_c)
+ * dispatch_slot_random_jump_a): animation gAnim374, takes the member's
+ * jumpScale and waits a random 5..15 frames in action 4 (hold_decay_jump_timer_arc_c)
  * before the jump (hold_decay_start_jump_arc_c, speed -0x48). dh = (sqrt(0x5A1440) - 0x48) / 2. */
 u32 random_jump_d(struct Actor *obj)
 {
     s32 delay;
-    struct BroStats *member;
+    struct BroStats *stats;
     s32 (*sqrt_fn)(u32);
 
     obj->attack = gAnim374;
-    member = gParty->bros;
-    member++;
+    stats = &gParty->bros[PARTY_LUIGI];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = member->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     delay = rand_below(11, mt19937_next()) + 5;
     if (delay != 0)
     {
@@ -244,20 +243,20 @@ void hold_decay_finish_if_pose_visible_d(struct Actor *obj)
 }
 
 /* Jump set-up for the party member in slot -1 (gParty entry 0; called by
- * dispatch_slot_random_jump_b): animation gAnim278, copies the member's u16 at +0x2A into
- * data->slotValue and waits a random 7..11 frames in action 4 (hold_decay_jump_timer_arc_f)
+ * dispatch_slot_random_jump_b): animation gAnim278, takes the member's
+ * jumpScale and waits a random 7..11 frames in action 4 (hold_decay_jump_timer_arc_f)
  * before the jump (hold_decay_start_jump_arc_f, speed -0x58). dh = (sqrt(0x6E1E40) - 0x58) / 2. */
 u32 random_jump_e(struct Actor *obj)
 {
     s32 delay;
-    struct BroStats *member;
+    struct BroStats *stats;
     s32 (*sqrt_fn)(u32);
 
     obj->attack = gAnim278;
-    member = gParty->bros;
+    stats = &gParty->bros[PARTY_MARIO];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = member->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     delay = rand_below(5, mt19937_next()) + 7;
     if (delay != 0)
     {
@@ -276,21 +275,20 @@ u32 random_jump_e(struct Actor *obj)
 }
 
 /* Starts the jump of the hero in slot -2 (party entry 1; random_jump_e does entry 0): copies the
-   party entry's u16 at 0x2A into data->slotValue, then waits a random 5-15 frames in action 4
+   party record's jumpScale, then waits a random 5-15 frames in action 4
    (hold_decay_jump_timer_arc_e) before hold_decay_start_jump_arc_e jumps off at speed -0x48.
    dh gets (sqrt(0x5A1440) - 0x48) / 2, using the RAM copy of the square root routine. */
 u32 random_jump_f(struct Actor *obj)
 {
     s32 delay;
-    struct BroStats *member;
+    struct BroStats *stats;
     s32 (*sqrt)(u32);
 
     obj->attack = gAnim374;
-    member = gParty->bros;
-    member++; /* entry 1 */
+    stats = &gParty->bros[PARTY_LUIGI];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = member->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     delay = rand_below(11, mt19937_next()) + 5;
     if (delay != 0)
     {
@@ -472,20 +470,20 @@ void charge_release_finish_if_pose_visible_d(struct Actor *obj)
 }
 
 /* Jump set-up for the party member in slot -1 (gParty entry 0; called by
- * dispatch_slot_random_pause_jump): animation gAnim278, copies the member's u16 at +0x2A into
- * data->slotValue and waits a random 2..5 frames in action 4 (timer_start_jump_d) before the
+ * dispatch_slot_random_pause_jump): animation gAnim278, takes the member's
+ * jumpScale and waits a random 2..5 frames in action 4 (timer_start_jump_d) before the
  * jump (charge_release_start_jump_arc_d, speed -0x58). dh = (sqrt(0x6E1E40) - 0x58) / 2. */
 u32 random_pause_jump_c(struct Actor *obj)
 {
     s32 delay;
-    struct BroStats *member;
+    struct BroStats *stats;
     s32 (*sqrt_fn)(u32);
 
     obj->attack = gAnim278;
-    member = gParty->bros;
+    stats = &gParty->bros[PARTY_MARIO];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = member->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     delay = rand_below(4, mt19937_next()) + 2;
     if (delay != 0)
     {
@@ -504,21 +502,20 @@ u32 random_pause_jump_c(struct Actor *obj)
 }
 
 /* Jump set-up for the party member in slot -2 (gParty entry 1, 0x3C bytes each; called by
- * dispatch_slot_random_pause_jump): animation gAnim374, copies the member's u16 at +0x2A into
- * data->slotValue and waits a random 5..15 frames in action 4 (timer_start_jump_c) before the
+ * dispatch_slot_random_pause_jump): animation gAnim374, takes the member's
+ * jumpScale and waits a random 5..15 frames in action 4 (timer_start_jump_c) before the
  * jump (charge_release_start_jump_arc_c, speed -0x48). dh = (sqrt(0x5A1440) - 0x48) / 2. */
 u32 random_pause_jump_d(struct Actor *obj)
 {
     s32 delay;
-    struct BroStats *member;
+    struct BroStats *stats;
     s32 (*sqrt_fn)(u32);
 
     obj->attack = gAnim374;
-    member = gParty->bros;
-    member++;
+    stats = &gParty->bros[PARTY_LUIGI];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = member->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     delay = rand_below(11, mt19937_next()) + 5;
     if (delay != 0)
     {

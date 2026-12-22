@@ -189,7 +189,6 @@ void seek_hero(struct Actor *body)
     struct Actor *heroBody;
     struct Sprite *link;
     u32 frame;
-    u32 moveMode;
 
     if (body->owner != NULL)
         return;
@@ -236,8 +235,7 @@ void seek_hero(struct Actor *body)
         body->owner = heroBody;
         heroBody->owner = body;
         heroBody->motionSpeed = body->motionSpeed;
-        moveMode = heroBody->mode.byte & 6;
-        if (moveMode == 2 || moveMode == 4)
+        if (ACTOR_ACTIVE(heroBody))
             heroBody->state = fall_and_release;
         break;
     }
@@ -268,8 +266,7 @@ void seek_hero(struct Actor *body)
             }
             body->vx--;
             body->vy = 0;
-            moveMode = body->mode.byte & 6;
-            if (moveMode == 2 || moveMode == 4)
+            if (ACTOR_ACTIVE(body))
                 body->state = follow_focus_then_pose;
         }
         else

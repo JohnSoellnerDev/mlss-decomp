@@ -48,7 +48,6 @@ void obj_active_move_to_owner(struct Actor *obj)
 void obj_active_spawn_child_5(struct Actor *obj)
 {
     struct Actor *child;
-    u8 childFlags;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -58,10 +57,8 @@ void obj_active_spawn_child_5(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        childFlags = child->flags.byte;
-        childFlags |= 1;
-        childFlags |= 8;
-        child->flags.byte = childFlags;
+        child->flags.bits.noShadow = 1;
+        child->flags.bits.attached = 1;
         obj->sprite->animSpeed = obj->paramA4;
         obj_list_push_default(obj);
         obj->handlers[2] = obj_link_lookup_action1;
@@ -76,7 +73,6 @@ void obj_active_spawn_child_5(struct Actor *obj)
 void obj_respawn_child_6(struct Actor *obj)
 {
     struct Actor *child;
-    u8 childFlags;
 
     if (obj->param9C == 1)
     {
@@ -92,10 +88,8 @@ void obj_respawn_child_6(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        childFlags = child->flags.byte;
-        childFlags |= 1;
-        childFlags |= 8;
-        child->flags.byte = childFlags;
+        child->flags.bits.noShadow = 1;
+        child->flags.bits.attached = 1;
         obj->state = obj_respawn_child_7_move;
     }
 }
@@ -108,7 +102,6 @@ void obj_respawn_child_6(struct Actor *obj)
 void obj_respawn_child_7_move(struct Actor *obj)
 {
     struct Actor *child;
-    u8 childFlags;
 
     if (obj->param9C == 0x11)
     {
@@ -125,10 +118,8 @@ void obj_respawn_child_7_move(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        childFlags = child->flags.byte;
-        childFlags |= 1;
-        childFlags |= 8;
-        child->flags.byte = childFlags;
+        child->flags.bits.noShadow = 1;
+        child->flags.bits.attached = 1;
         obj->targetX = obj->owner->part->homeX + 0x3000;
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
@@ -279,7 +270,7 @@ void obj_active_move_to_owner_action_d(struct Actor *obj)
         obj->targetX = obj->owner->part->homeX + 0x3000;
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
-        *&obj->flags.byte |= MOTION_TARGET_ABSOLUTE;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -486,7 +477,7 @@ void obj_motion_to_owner_800(struct Actor *obj)
     obj->targetX = obj->owner->part->homeX + 0x800;
     obj->targetY = obj->owner->part->homeY;
     obj->targetZ = obj->baseZ;
-    *&obj->flags.byte |= MOTION_TARGET_ABSOLUTE;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
@@ -600,7 +591,7 @@ void obj_active_motion_14c(struct Actor *obj)
         obj->targetX = obj->owner->part->homeX + 0x4000;
         obj->targetY = 0x6800;
         obj->targetZ = obj->baseZ;
-        *&obj->flags.byte |= MOTION_TARGET_ABSOLUTE;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x14C;
         obj->motionStart = 0;
         start_motion(obj);

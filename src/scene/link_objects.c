@@ -167,7 +167,7 @@ void world_link_a_setup(struct Actor *obj, u16 moveToTarget)
     chainObj = obj_spawn(obj->part, 0x4033, obj->baseX / 0x100 - 8, obj->baseY / 0x100 - 4,
                          obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
     sprite_set_action(chainObj, 1, 0, 0);
-    chainObj->flags.byte |= 1;
+    chainObj->flags.bits.noShadow = 1;
     chainObj->state = obj_spread_chain_to_hold;
     chainObj->child = obj->child;
     obj->child = chainObj;
@@ -230,7 +230,7 @@ void world_link_b_setup(struct Actor *obj, u16 moveToTarget)
     chainObj = obj_spawn(obj->part, 0x4033, obj->baseX / 0x100 + 8, obj->baseY / 0x100 + 4,
                          obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
     sprite_set_action(chainObj, 1, 0, 0);
-    chainObj->flags.byte |= 1;
+    chainObj->flags.bits.noShadow = 1;
     chainObj->state = obj_spread_chain_to_hold;
     chainObj->child = obj->child;
     obj->child = chainObj;
@@ -505,7 +505,7 @@ u32 obj_claim_partner(struct Actor *obj, struct Actor *partner)
         entry = gWorld->fig[partner->part->id + 2];
         entry->body.drawDepth = partner->drawDepth + 1;
         entry->body.state = obj_place_target_a;
-        gWorld->flagsC.byte = gWorld->flagsC.byte & 0x7F;
+        gWorld->flagsC.bits.carrying = 0;
     }
     set_slot_value(0x85, -1);
     return -1;

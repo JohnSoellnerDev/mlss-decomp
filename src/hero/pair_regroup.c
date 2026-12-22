@@ -665,7 +665,7 @@ void pair_action_a_hold(struct Actor *body)
         sprite_set_action(body_a, 4, 0x2032, 0);
         body_a->sprite->flags.bits.mode = 0;
     }
-    pose_kind = body_b->mode.byte & 6;
+    pose_kind = body_b->mode.byte & MODE_SIDE;
     if (pose_kind == 2 || pose_kind == 4)
     {
         sprite_set_action(body_b, 4, 0x2061, 0);

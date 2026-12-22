@@ -20,40 +20,12 @@
 #include "battle/partner_contact.h"
 #include "globals.h"
 #include "hero/hero_moves.h"
+#include "hero/pair_start.h"
 
-/* Starts a hero pair: the body's pose value is taken from its party entry, both hero bodies (A and B)
- * get the same partner and animation, their slot50 and speed are reset, and the state moves on to
- * hero_a_go_to_partner. Schedules the partner's pose task. */
+/* Starts a bros move with hero_a_go_to_partner. */
 u32 hero_pair_start(struct Actor *body)
 {
-    struct Party **party = &gParty;
-    struct ActorPart *data = body->part;
-    struct Actor *partner;
-    struct Actor *hero_a_body;
-    struct Actor *hero_b_body;
-    const struct Attack *attack;
-    struct BroStats *entry;
-
-    entry = (*party)->bros - (data->id + 1);
-    data->damageScale = entry->unk2A;
-    hero_a_body = &gWorld->slots[HERO_SLOT_A]->body;
-    hero_b_body = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    hero_b_body->owner = partner;
-    hero_a_body->owner = partner;
-    attack = body->attack;
-    hero_b_body->attack = attack;
-    hero_a_body->attack = attack;
-    partner->savedState = NULL;
-    hero_b_body->savedState = NULL;
-    hero_a_body->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    hero_b_body->motionSpeed = 0x100;
-    hero_a_body->motionSpeed = 0x100;
-    body->state = hero_a_go_to_partner;
-    hero_b_body->count = 0;
-    hero_a_body->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_a_go_to_partner);
     return 1;
 }
 
@@ -478,37 +450,10 @@ void hero_a_show_anim_0(struct Actor *body)
     }
 }
 
-/* Starts the hero pair's pose: takes the pose value from this body's party record, gives both heroes
-   and the partner the same anim, resets their savedState, frame (0x100) and count, then goes on to
-   hero_b_go_to_partner and schedules the partner's pose task. Returns 1. */
+/* Starts a bros move with hero_b_go_to_partner. */
 u32 pair_meet_hero_pair_start_b(struct Actor *body)
 {
-    struct BroStats *party_rec;
-    struct Actor *body_a;
-    struct Actor *body_b;
-    struct Actor *partner;
-    const struct Attack *attack;
-
-    party_rec = gParty->bros - (body->part->id + 1);
-    body->part->damageScale = party_rec->unk2A;
-    body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    body_b->owner = partner;
-    body_a->owner = partner;
-    attack = body->attack;
-    body_b->attack = attack;
-    body_a->attack = attack;
-    partner->savedState = NULL;
-    body_b->savedState = NULL;
-    body_a->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    body_b->motionSpeed = 0x100;
-    body_a->motionSpeed = 0x100;
-    body->state = hero_b_go_to_partner;
-    body_b->count = 0;
-    body_a->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_b_go_to_partner);
     return 1;
 }
 

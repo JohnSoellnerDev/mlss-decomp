@@ -27,6 +27,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
+#include "hero/pair_start.h"
 
 /* Moves hero A along its motion with hero B carried 0x1E pixels below it. When A arrives: plays
  * sound 0x8E, puts B at A's position, plays action 5 on A and action 3 on B (each if active),
@@ -1070,45 +1071,10 @@ void noop_state_080acec0(struct Actor *body)
 {
 }
 
-/*
- * Starts a hero pair in the current pose. Takes the pose's value from the party record (the
- * party entry for poseIndex), gives both heroes A and B the partner's pointer and anim, clears
- * their counters and sets their frame to 0x100, then moves the body to hero_b_on_object and
- * schedules the partner's pose task. Returns 1.
- */
+/* Starts a bros move with hero_b_on_object. */
 u32 pair_start_pose(struct Actor *body)
 {
-    struct ActorPart *data;
-    struct Actor *body_a;
-    struct Actor *body_b;
-    struct Actor *partner;
-    const struct Attack *attack;
-    struct BroStats *partyRecord;
-    struct World *world;
-    struct Party **party = &gParty;
-
-    data = body->part;
-    partyRecord = (*party)->bros - (data->id + 1);
-    data->damageScale = partyRecord->unk2A;
-    world = gWorld;
-    body_a = &world->slots[HERO_SLOT_A]->body;
-    body_b = &world->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    body_b->owner = partner;
-    body_a->owner = partner;
-    attack = body->attack;
-    body_b->attack = attack;
-    body_a->attack = attack;
-    partner->savedState = NULL;
-    body_b->savedState = NULL;
-    body_a->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    body_b->motionSpeed = 0x100;
-    body_a->motionSpeed = 0x100;
-    body->state = hero_b_on_object;
-    body_b->count = 0;
-    body_a->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_b_on_object);
     return 1;
 }
 
@@ -1126,20 +1092,11 @@ void hero_b_on_object(struct Actor *body)
     struct World *world;
     struct Actor *bodyA;
     struct Actor *bodyB;
-    u32 fieldLow;
-    u32 fieldHigh;
-    u8 flagBit13;
-    u32 flagBit31;
-    u32 modeBits;
 
     gWorld->brosMove = 1;
     world = gWorld;
-    flagBit13 = ((*(u32 *)((u8 *)gParty + 8) << 14) >> 27) & 1;
-    fieldLow = ((u8 *)gParty)[0xB] >> 6;
-    fieldHigh = ((u8 *)gParty)[0xC];
-    flagBit31 = ((((fieldHigh & 0xF) << 2) | fieldLow) >> 1) & 1;
-    modeBits = (flagBit13 + (flagBit31 << 1)) << 6;
-    world->mode.byte = (world->mode.byte & 0x3F) | modeBits;
+    gWorld->mode.bits.advance =
+        ((gParty->bros[0].hintJump >> 1) & 1) + (((u32)gParty->bros[0].advancedJump >> 1) & 1) * 2;
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     set_slot_value(0x53, -1);

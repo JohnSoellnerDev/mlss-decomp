@@ -659,7 +659,7 @@ void part_setup_sprite(struct Actor *obj)
         obj->targetX = 0x8800;
         obj->targetY = 0x6800;
         obj->targetZ = obj->baseZ;
-        *&obj->flags.byte |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);

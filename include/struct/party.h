@@ -5,6 +5,13 @@
 #include "struct/bro_stats.h"
 #include "struct/party_sprite_rec.h"
 
+/* index into gParty->bros */
+#define PARTY_MARIO 0
+#define PARTY_LUIGI 1
+
+/* The record of the hero with this battle object (struct ActorPart, id -1: Mario, -2: Luigi). */
+#define HERO_STATS(part) (gParty->bros - ((part)->id + 1))
+
 /* gParty: the two bros' records, the coins and how many of each item and gear row they carry
  * (worn gear included), with the order the gear rows were got in (init_party_state, give_reward). */
 struct Party

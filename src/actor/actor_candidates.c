@@ -306,13 +306,12 @@ void obj_arrive_check(struct Actor *obj)
    object and returns 1. */
 s32 obj_stop(struct Actor *obj)
 {
-    s32 mode = obj->mode.byte & 6;
     struct ActorPart *owner;
     u8 busy;
 
-    if (mode == 6)
+    if (obj->mode.bits.side == SIDE_OUT)
         return 0;
-    if (mode == 2)
+    if (obj->mode.bits.side == SIDE_HERO)
         return 0;
     owner = obj->part;
     if (owner == NULL)
@@ -548,7 +547,7 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
 
     if (kind != 3)
         return 1;
-    if ((obj->mode.byte & 6) == 4 && obj->attack != NULL && (obj->attack->flags9 & 0x80) == 0)
+    if ((obj->mode.byte & MODE_SIDE) == 4 && obj->attack != NULL && (obj->attack->flags9 & 0x80) == 0)
         return 1;
     set_slot_value(0x2A, -1);
     if (other->part->id == -1)
@@ -709,7 +708,6 @@ void arbitrate_candidates(struct Actor *owner)
     struct ActorPart *candB;
     s32 scoreA;
     s32 scoreB;
-    u32 zero;
 
     ownerPose = owner->sprite;
     mgr = (struct CandMgr *)gWorld;
@@ -1423,11 +1421,11 @@ void mark_candidate_pair(struct Actor *obj)
 
     if (candA->body.mode.bits.side == SIDE_HERO)
     {
-        *&candA->body.flags.byte |= 4;
+        candA->body.flags.bits.ownDepth = 1;
     }
     if (candB->body.mode.bits.side == SIDE_HERO)
     {
-        *&candB->body.flags.byte |= 4;
+        candB->body.flags.bits.ownDepth = 1;
     }
     obj->node = (struct DrawNode *)arbitrate_candidates;
 }
@@ -1511,9 +1509,7 @@ void start_rebuild(struct Actor *obj)
     step_motion(obj);
     if (obj->flags.motion.done)
     {
-        u32 modeBits = obj->mode.byte & 6;
-
-        if (modeBits == 2 || modeBits == 4)
+        if (ACTOR_ACTIVE(obj))
         {
             if (obj->part->id == -1)
                 sprite_set_action(obj, 8, 0x2000, 0);
@@ -1838,9 +1834,7 @@ void finish_rebuild(struct Actor *obj)
 {
     if (obj->flags.motion.done)
     {
-        u32 mode = obj->mode.byte & 6;
-
-        if (mode == 2 || mode == 4)
+        if (ACTOR_ACTIVE(obj))
         {
             sprite_set_action(obj, 0, 0xFFFFFFFF, 0);
             obj->sprite->oam.bits.flipX = 0;
@@ -1856,9 +1850,7 @@ void finish_rebuild(struct Actor *obj)
  * goes on to start_rebuild. */
 void start_action_5(struct Actor *obj)
 {
-    u32 moveMode = obj->mode.byte & 6;
-
-    if (moveMode == 2 || moveMode == 4)
+    if (ACTOR_ACTIVE(obj))
     {
         if (obj->part->id == -1)
             sprite_set_action(obj, 5, 0x2000, 0);
@@ -1874,9 +1866,7 @@ void start_action_5(struct Actor *obj)
    takes over the actor from here. */
 void start_action_4(struct Actor *obj)
 {
-    u32 moveMode = obj->mode.byte & 6;
-
-    if (moveMode == 2 || moveMode == 4)
+    if (ACTOR_ACTIVE(obj))
     {
         if (obj->part->id == -1)
             sprite_set_action(obj, 4, 0x2000, 0);
@@ -1910,9 +1900,7 @@ void start_action_6_if_posed(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        u32 modeBits = obj->mode.byte & 6;
-
-        if (modeBits == 2 || modeBits == 4)
+        if (ACTOR_ACTIVE(obj))
         {
             if (obj->part->id == -1)
                 sprite_set_action(obj, 6, 0x2000, 0);
@@ -1944,9 +1932,7 @@ void finish_rebuild_checked(struct Actor *obj)
     step_motion(obj);
     if (obj->flags.motion.done)
     {
-        u32 mode = obj->mode.byte & 6;
-
-        if (mode == 2 || mode == 4)
+        if (ACTOR_ACTIVE(obj))
         {
             sprite_set_action(obj, 0, 0xFFFFFFFF, 0);
             obj->sprite->oam.bits.flipX = 0;

@@ -289,12 +289,12 @@ u32 apply_slot_reward(u16 id, u16 amount)
     }
 }
 
-/* A bro's stat at 0x108: his base value (gParty + 0x28, 60 bytes per bro, indexed by ~bro[0xEC])
-   plus the bonus from the four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x4C, 0x66, / 0x100;
+/* The stache of a bro who wears the gear that counts mushrooms (special effect 0x19): his own value
+   plus 0x33, 0x33, 0x4C or 0x66 / 0x100 for each of the first four items carried (0xFF: never had one),
    at most 999. */
-static inline void bro_recalc(u8 *bro)
+static inline void bro_recalc(struct ActorPart *bro)
 {
-    if (bro != 0 && bro[0x12C] == 0x19)
+    if (bro != 0 && bro->gearEffect[1] == 0x19)
     {
         s32 first = (gParty->items[0] != 0xFF) ? gParty->items[0] * 0x33 : 0;
         s32 sum = first;
@@ -305,18 +305,18 @@ static inline void bro_recalc(u8 *bro)
             sum += (u16)(gParty->items[1] * 0x33);
         if (gParty->items[2] != 0xFF)
             sum += (u16)(gParty->items[2] * 0x4C);
-        member = gParty->bros + ~*(s16 *)(bro + 0xEC);
+        member = gParty->bros + ~bro->id;
         stat = member->stache + ((gParty->items[3] != 0xFF) ? sum + gParty->items[3] * 0x66 : sum) / 0x100;
-        *(u16 *)(bro + 0x108) = stat;
+        bro->stache = stat;
         if ((s16)stat > 999)
-            *(u16 *)(bro + 0x108) = 999;
+            bro->stache = 999;
     }
 }
 
 static inline void bro_recalc_both(void)
 {
-    bro_recalc((u8 *)gWorld->fig[0]);
-    bro_recalc((u8 *)gWorld->fig[1]);
+    bro_recalc(gWorld->fig[0]);
+    bro_recalc(gWorld->fig[1]);
 }
 
 u32 change_item_count(u8 index, s16 amount)

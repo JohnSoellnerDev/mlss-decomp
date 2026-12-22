@@ -28,6 +28,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
+#include "hero/pair_start.h"
 
 /*
  * Once hero A's animation has finished: plays sound 0x2B, puts hero B in action 2 (0x2062), and
@@ -130,13 +131,10 @@ void hero_a_partner_action_b054(struct Actor *owner)
 
     if (step_in_window(a_body, lead_near, end))
     {
-        u32 kind;
-
         set_body_part(b_body, 2, 0x18, 0, 0);
-        kind = gWorld->mode.byte & 0xC0;
-        if (kind == 0x80)
+        if (gWorld->mode.bits.advance == ADVANCE_KNOWN)
             set_body_part(a_body, 1, -0x18, 0, 0);
-        else if (kind == 0x40)
+        else if (gWorld->mode.bits.advance == ADVANCE_HINT)
             set_body_part(a_body, 0xFF000000, -0x18, 0, 0);
 
         if (gWorld->mode.bits.advance != ADVANCE_NONE && (gSys.keys[1].pressed & 1) != 0)
@@ -2761,41 +2759,10 @@ void owner_take_link_state(struct Actor *body)
     }
 }
 
-/* Sets up a hero pair like the other pair_* starters: the pose value comes from the party entry of
- * the pose index, both hero bodies (A and B) share the partner and animation and get their counters and
- * scale reset, then the state moves to hero_pair_place_finish_ab. Schedules the partner's pose task. */
+/* Starts a bros move with hero_pair_place_finish_ab. */
 u32 hero_pair_setup(struct Actor *body)
 {
-    struct ActorPart *data;
-    struct Actor *hero_a_body;
-    struct Actor *hero_b_body;
-    struct Actor *partner;
-    const struct Attack *attack;
-    struct Party **party;
-    struct BroStats *entry;
-
-    party = &gParty;
-    data = body->part;
-    entry = (*party)->bros - (data->id + 1);
-    data->damageScale = entry->unk2A;
-    hero_a_body = &gWorld->slots[HERO_SLOT_A]->body;
-    hero_b_body = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    hero_b_body->owner = partner;
-    hero_a_body->owner = partner;
-    attack = body->attack;
-    hero_b_body->attack = attack;
-    hero_a_body->attack = attack;
-    partner->savedState = NULL;
-    hero_b_body->savedState = NULL;
-    hero_a_body->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    hero_b_body->motionSpeed = 0x100;
-    hero_a_body->motionSpeed = 0x100;
-    body->state = hero_pair_place_finish_ab;
-    hero_b_body->count = 0;
-    hero_a_body->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_pair_place_finish_ab);
     return 1;
 }
 
@@ -2811,7 +2778,7 @@ void hero_pair_place_finish_ab(struct Actor *body)
 
     gWorld->brosMove = 5;
     /* world mode bits 6-7 from bit 0 of Luigi's flag sets 3 and 6 */
-    gWorld->mode.bits.advance = (gParty->bros[1].flags3 & 1) + (gParty->bros[1].flags6 & 1) * 2;
+    gWorld->mode.bits.advance = (gParty->bros[1].hintHammer & 1) + (gParty->bros[1].advancedHammer & 1) * 2;
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     set_slot_value(0x88, -1);

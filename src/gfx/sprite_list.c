@@ -730,7 +730,7 @@ void release_object(struct ActorPart *part)
 {
     if (part != NULL)
     {
-        u32 modeBits = part->body.mode.byte & 6;
+        u32 modeBits = part->body.mode.byte & MODE_SIDE;
         struct StateBits *bits = (struct StateBits *)&part->body.mode.byte;
         struct Actor *child;
 

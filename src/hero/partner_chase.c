@@ -25,6 +25,7 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 #include "hero/hero_moves.h"
+#include "hero/pair_start.h"
 
 // The item being used in battle.
 // ActionEntry.type
@@ -44,8 +45,6 @@
 #define SLOT_HERO_B -2
 
 // Actor.mode bits 1-2
-#define HERO_MODE_MASK 6
-#define HERO_MODE_ON_FIELD (1 << 1) // standing in battle, can be targeted
 
 // HeroData.input: statuses that keep a brother from reacting
 #define HERO_CANT_ACT 0x300
@@ -341,39 +340,10 @@ void noop_after_visible_action_9(struct Actor *body)
 {
 }
 
-/* Starts a hero pair: the body's slot value is taken from its party entry, both hero bodies (A and B)
- * get the same partner and animation, their resume and scale are reset, and the state moves on to
- * pair_place_targets. Schedules the partner's pose task. */
+/* Starts a bros move with pair_place_targets. */
 u32 pair_begin(struct Actor *body)
 {
-    struct Party **party = &gParty;
-    struct ActorPart *data = body->part;
-    struct Actor *partner;
-    struct Actor *hero_a_body;
-    struct Actor *hero_b_body;
-    const struct Attack *attack;
-    struct BroStats *entry;
-
-    entry = (*party)->bros - (data->id + 1);
-    data->damageScale = entry->unk2A;
-    hero_a_body = &gWorld->slots[6]->body;
-    hero_b_body = &gWorld->slots[7]->body;
-    partner = body->owner;
-    hero_b_body->owner = partner;
-    hero_a_body->owner = partner;
-    attack = body->attack;
-    hero_b_body->attack = attack;
-    hero_a_body->attack = attack;
-    partner->savedState = NULL;
-    hero_b_body->savedState = NULL;
-    hero_a_body->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    hero_b_body->motionSpeed = 0x100;
-    hero_a_body->motionSpeed = 0x100;
-    body->state = pair_place_targets;
-    hero_b_body->count = 0;
-    hero_a_body->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, pair_place_targets);
     return 1;
 }
 
@@ -420,12 +390,12 @@ hero_b:
     body->savedState = hold_roll_handle;
 }
 
-/* Runs when a hero's held move resumes. For mode bits 1-2 equal to HERO_MODE_ON_FIELD or 4, it sets
+/* Runs when a hero's held move resumes. For a body on SIDE_HERO or SIDE_ENEMY it sets
  * the handle to 0x4000 / 8, restarts the phase at 0 and clears the motion-active bit (flags79 bit 5),
  * then hands over to move_progress_check. */
 void hold_roll_handle(struct Actor *body)
 {
-    if ((body->mode.byte & HERO_MODE_MASK) == HERO_MODE_ON_FIELD || body->mode.bits.side == SIDE_ENEMY)
+    if (body->mode.bits.side == SIDE_HERO || body->mode.bits.side == SIDE_ENEMY)
     {
         START_PATH(body, 8);
     }
@@ -455,7 +425,7 @@ void move_progress_check(struct Actor *body)
         }
         else
         {
-            if ((body->mode.byte & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
+            if (body->mode.bits.side == SIDE_HERO)
             {
                 action = ANIM_SET_HERO_B;
                 if (body == hero_a)
@@ -578,7 +548,7 @@ void pair_choose_partner(struct Actor *body)
                 partner->sprite->flags.bits.mode = 1;
             }
         }
-        modeBits = body->mode.byte & 6;
+        modeBits = body->mode.byte & MODE_SIDE;
         if (modeBits == 2 || modeBits == 4)
         {
             START_PATH(body, 8);
@@ -694,8 +664,7 @@ void partner_step_wait(struct Actor *body)
             break;
         }
         obj_detach_active(body->sprite);
-        if ((target->part->status & HERO_CANT_ACT) == 0 &&
-            (target->mode.byte & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
+        if ((target->part->status & HERO_CANT_ACT) == 0 && target->mode.bits.side == SIDE_HERO)
         {
             action = ANIM_SET_HERO_B;
             if (target == hero_a)
@@ -856,7 +825,7 @@ void hero_start_move(struct Actor *body)
     struct Actor *partner = body->owner;
     s32 action;
 
-    if ((body->mode.byte & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
+    if (body->mode.bits.side == SIDE_HERO)
     {
         // the same action in each brother's animation set
         action = ANIM_SET_HERO_B + 0x17;
@@ -884,7 +853,7 @@ void step_motion_arrive(struct Actor *body)
 
     if (step_motion(body) == 0)
     {
-        if ((body->mode.byte & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
+        if (body->mode.bits.side == SIDE_HERO)
         {
             // the landing animation in each brother's set
             action = ANIM_SET_HERO_B + 1;
@@ -916,7 +885,7 @@ void child_visible_check(struct Actor *user)
     if (user->child->sprite->flags.bits.animDone)
     {
         set_slot_value(0x9F, -1);
-        if ((user->mode.byte & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
+        if (user->mode.bits.side == SIDE_HERO)
         {
             // the same action in each brother's animation set
             action = ANIM_SET_HERO_B + 1;
@@ -1354,9 +1323,7 @@ void release_partner_when_visible(struct Actor *obj)
 
     if (partner->sprite->flags.bits.animDone)
     {
-        u32 motionMode = partner->mode.byte & 6;
-
-        if (motionMode == 2 || motionMode == 4)
+        if (ACTOR_ACTIVE(partner))
         {
             sprite_set_action(partner, -1, -1, 0);
             partner->sprite->flags.bits.mode = 0;

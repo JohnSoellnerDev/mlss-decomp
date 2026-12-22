@@ -23,43 +23,12 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
+#include "hero/pair_start.h"
 
-/* Starts the pose for both heroes of the pair: reads the pose value from the party record, gives the
-   partner and both heroes the same animation, partner and frame, and resets their counters. Then it
-   hands over to hero_pair_place_mirror and schedules the partner's pose task. Returns 1. */
+/* Starts a bros move with hero_pair_place_mirror. */
 s32 hero_pair_start_c(struct Actor *body)
 {
-    struct ActorPart *data;
-    struct Actor *heroA;
-    struct Actor *heroB;
-    struct Actor *partner;
-    const struct Attack *attack;
-    struct BroStats *poseRecord;
-    struct World *world;
-    struct Party **party = &gParty;
-
-    data = body->part;
-    poseRecord = (*party)->bros - (data->id + 1);
-    data->damageScale = poseRecord->unk2A;
-    world = gWorld;
-    heroA = &world->slots[HERO_SLOT_A]->body;
-    heroB = &world->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    heroB->owner = partner;
-    heroA->owner = partner;
-    attack = body->attack;
-    heroB->attack = attack;
-    heroA->attack = attack;
-    partner->savedState = NULL;
-    heroB->savedState = NULL;
-    heroA->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    heroB->motionSpeed = 0x100;
-    heroA->motionSpeed = 0x100;
-    body->state = hero_pair_place_mirror;
-    heroB->count = 0;
-    heroA->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_pair_place_mirror);
     return 1;
 }
 
@@ -78,7 +47,7 @@ void hero_pair_place_mirror(struct Actor *body)
 
     gWorld->brosMove = 2;
     /* world mode bits 6-7 from bit 0 of Mario's flag sets 3 and 6 */
-    gWorld->mode.bits.advance = (gParty->bros[0].flags3 & 1) + (gParty->bros[0].flags6 & 1) * 2;
+    gWorld->mode.bits.advance = (gParty->bros[0].hintHammer & 1) + (gParty->bros[0].advancedHammer & 1) * 2;
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     set_slot_value(0x53, -1);

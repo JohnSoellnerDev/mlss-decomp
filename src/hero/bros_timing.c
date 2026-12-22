@@ -24,58 +24,14 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
+#include "hero/pair_start.h"
 
-/* Starts a hero pair like hero_pair_start: the pose value comes from the party entry, both hero bodies
- * (A and B) share the partner and animation and get their counters and frame scale reset, then the
- * state moves to hero_pair_place_then_a_clear. Schedules the partner's pose task. */
+/* Starts a bros move with hero_pair_place_then_a_clear. */
 s32 pair_start_pose_then_place(struct Actor *body)
 {
-    struct ActorPart *data;
-    struct Actor *hero_a_body;
-    struct Actor *hero_b_body;
-    struct Actor *partner;
-    const struct Attack *attack;
-    struct BroStats *record;
-    struct World *world;
-    struct Party **party = &gParty;
-
-    data = body->part;
-    record = (*party)->bros - (data->id + 1);
-    data->damageScale = record->unk2A;
-    world = gWorld;
-    hero_a_body = &world->slots[HERO_SLOT_A]->body;
-    hero_b_body = &world->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    hero_b_body->owner = partner;
-    hero_a_body->owner = partner;
-    attack = body->attack;
-    hero_b_body->attack = attack;
-    hero_a_body->attack = attack;
-    partner->savedState = NULL;
-    hero_b_body->savedState = NULL;
-    hero_a_body->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    hero_b_body->motionSpeed = 0x100;
-    hero_a_body->motionSpeed = 0x100;
-    body->state = hero_pair_place_then_a_clear;
-    hero_b_body->count = 0;
-    hero_a_body->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_pair_place_then_a_clear);
     return 1;
 }
-
-/* Party record: five 6-bit flag sets from bit 12 of the word at +8; the fourth one straddles
-   the two words. */
-struct PartyFlags
-{
-    u8 filler0[0x08];
-    u32 unk8 : 12;
-    u32 set0 : 6;
-    u32 set1 : 6;
-    u32 set2 : 6;
-    u32 set3 : 6 __attribute__((packed));
-    u32 set4 : 6;
-};
 
 /* Cutscene step: copies bit 0 of party flag sets 0 and 3 into world mode bits 6-7, then sends
    hero B to 20 px right and 16 px up of its target and hero A to 34 px left and 16 px down of its
@@ -87,14 +43,10 @@ void hero_pair_place_then_a_clear(struct Actor *body)
     struct Actor *body_a;
     struct Actor *body_b;
     struct ActorPart *data;
-    u8 set0_bit;
-    u32 mode_bits;
 
     gWorld->brosMove = 0;
     world = gWorld;
-    set0_bit = gParty->bros[0].flags2 & 1;
-    mode_bits = (set0_bit + ((((struct PartyFlags *)gParty)->set3 & 1) << 1)) << 6;
-    world->mode.byte = (world->mode.byte & 0x3F) | mode_bits;
+    gWorld->mode.bits.advance = (gParty->bros[0].hintJump & 1) + (gParty->bros[0].advancedJump & 1) * 2;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;

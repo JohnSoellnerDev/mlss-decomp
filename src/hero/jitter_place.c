@@ -7,7 +7,6 @@
 #include "struct/sys.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
-#include "struct/pose_flag_bits.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
@@ -26,6 +25,7 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
+#include "hero/pair_start.h"
 
 /* Once hero A is idle (state 0), give hero B its default rate and clear its
    active flag if B is on the field, then switch this body to hero B's
@@ -461,7 +461,6 @@ void hero_a_step_c2850(struct Actor *body)
     s32 end;
     s32 zero;
     s32 full;
-    u32 mode_hi;
     void (*fn)(struct Actor *);
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
@@ -495,10 +494,9 @@ void hero_a_step_c2850(struct Actor *body)
 
     if (step_in_window(heroA, zero, full))
     {
-        mode_hi = gWorld->mode.byte & 0xC0;
-        if (mode_hi == 0x80)
+        if (gWorld->mode.bits.advance == ADVANCE_KNOWN)
             set_body_part(heroA, 1, 0x18, 0, 0);
-        else if (mode_hi == 0x40)
+        else if (gWorld->mode.bits.advance == ADVANCE_HINT)
             set_body_part(heroA, 0xFF000000, 0x18, 0, 0);
         if ((gSys.keys[1].pressed & 1) != 0)
         {
@@ -2183,14 +2181,6 @@ void hero_a_pair_step_83f8(struct Actor *body)
     }
 }
 
-struct PoseRecord
-{
-    u8 filler0[0x46];
-    u8 byte46;
-    u8 filler47;
-    struct PoseFlagBits word48;
-};
-
 /* Once hero A's animation has finished: gives A (if active) action 5 of sprite 0x2034, then sends it
    to a spot just off its home position (9 px right, 0x10 px down) with its height 0x20 px above its
    target, at speed 0x400, and hands over to hero_a_active_step_fx_anim_alt. */
@@ -2383,37 +2373,10 @@ void hero_b_step_active_to_176c(struct Actor *body)
         body->state = hero_b_set_rate_if_idle;
 }
 
-/* Starts the hero pair's pose: takes the pose value from this body's party record, gives both heroes
-   and the partner the same anim, resets their savedState, frame (0x100) and count, then goes on to
-   hero_pair_pose_setup_place_finish and schedules the partner's pose task. Returns 1. */
+/* Starts a bros move with hero_pair_pose_setup_place_finish. */
 u32 hero_pair_start_store_pose(struct Actor *body)
 {
-    struct BroStats *partyRec;
-    struct Actor *body_a;
-    struct Actor *body_b;
-    struct Actor *partner;
-    const struct Attack *attack;
-
-    partyRec = gParty->bros - (body->part->id + 1);
-    body->part->damageScale = partyRec->unk2A;
-    body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    body_b->owner = partner;
-    body_a->owner = partner;
-    attack = body->attack;
-    body_b->attack = attack;
-    body_a->attack = attack;
-    partner->savedState = NULL;
-    body_b->savedState = NULL;
-    body_a->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    body_b->motionSpeed = 0x100;
-    body_a->motionSpeed = 0x100;
-    body->state = hero_pair_pose_setup_place_finish;
-    body_b->count = 0;
-    body_a->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_pair_pose_setup_place_finish);
     return 1;
 }
 
@@ -2429,23 +2392,15 @@ void hero_pair_pose_setup_place_finish(struct Actor *body)
     struct Actor *body_a;
     struct Actor *body_b;
     struct ActorPart *data;
-    struct PoseRecord *party;
     struct World *world;
-    s32 lowFlag;
-    s32 highFlag;
-    s32 mode_bits;
     s32 tx;
     s32 ty;
     s32 x;
 
     gWorld->brosMove = 6;
     world = gWorld;
-    party = (struct PoseRecord *)gParty;
-    lowFlag = (party->byte46 >> 3) & 1;
-    highFlag = party->word48.field5;
-    highFlag &= 1;
-    mode_bits = (lowFlag + (highFlag << 1)) << 6;
-    world->mode.byte = (world->mode.byte & 0x3F) | mode_bits;
+    gWorld->mode.bits.advance =
+        ((gParty->bros[1].hintHammer >> 1) & 1) + ((gParty->bros[1].advancedHammer >> 1) & 1) * 2;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;

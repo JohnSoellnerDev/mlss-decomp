@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/party.h"
-#include "struct/pose_flag_bits.h"
 #include "struct/actor_part.h"
 #include "structs.h"
 #include "system/ram_routines.h"
@@ -155,31 +154,31 @@ s32 dispatch_slot_jump(struct Actor *obj)
 }
 
 /* Starts the jump-arc state for a hold actor: its animation is gAnim374, the two flag bits 5-6 are
- * cleared, and its data's slotValue is the stat at +0x2A of the second bro's gParty record (0x3C in). */
+ * cleared, and the damage scale is Luigi's jumpScale. */
 s32 slot_begin_c(struct Actor *obj)
 {
-    struct BroStats *bro;
+    struct BroStats *stats;
 
     obj->attack = gAnim374;
-    bro = &gParty->bros[1];
+    stats = &gParty->bros[PARTY_LUIGI];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = bro->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     obj->state = hold_orbit_start_jump_arc_c;
     return 1;
 }
 
 /* Starts the "d" jump-orbit: sets its animation to gAnim278, clears the object's two switch bits,
-   copies the party's u16 at 0x2A into its data's slot value, and moves to hold_orbit_start_jump_arc_d. */
+   takes over Mario's jumpScale, and moves to hold_orbit_start_jump_arc_d. */
 s32 slot_begin_d(struct Actor *obj)
 {
-    struct BroStats *entry;
+    struct BroStats *stats;
 
     obj->attack = gAnim278;
-    entry = gParty->bros;
+    stats = &gParty->bros[PARTY_MARIO];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = entry->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     obj->state = hold_orbit_start_jump_arc_d;
     return 1;
 }
@@ -345,31 +344,31 @@ s32 dispatch_slot_list(struct Actor *obj)
 #define POSE_MODE_HOLD_LAST 1
 
 /* Starts the random jump for the list slot of Luigi (gParty's second hero record): uses the
- * animation gAnim374, copies his u16 at 0x2A into the actor's slotValue and sets the first jump state. */
+ * animation gAnim374, takes over his jumpScale and sets the first jump state. */
 u32 random_jump_setup_list_slot_a(struct Actor *obj)
 {
-    struct BroStats *luigi;
+    struct BroStats *stats;
 
     obj->attack = gAnim374;
-    luigi = &gParty->bros[1];
+    stats = &gParty->bros[PARTY_LUIGI];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = luigi->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     obj->state = random_jump_start_jump_arc_a;
     return 1;
 }
 
 /* Starts the random jump for the list slot of Mario (gParty's first hero record): uses the
- * animation gAnim278, copies his u16 at 0x2A into the actor's slotValue and sets the first jump state. */
+ * animation gAnim278, takes over his jumpScale and sets the first jump state. */
 u32 random_jump_setup_list_slot_b(struct Actor *obj)
 {
-    struct BroStats *mario;
+    struct BroStats *stats;
 
     obj->attack = gAnim278;
-    mario = gParty->bros;
+    stats = &gParty->bros[PARTY_MARIO];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = mario->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     obj->state = random_jump_start_jump_arc_b;
     return 1;
 }
@@ -523,13 +522,13 @@ u32 dispatch_slot_begin_hold(struct Actor *obj)
    switches, plays the wind-up in Luigi's animation set and hands over to random_jump_timer_arc_c. */
 u32 begin_hold_a(struct Actor *obj)
 {
-    struct BroStats *entry;
+    struct BroStats *stats;
 
     obj->attack = gAnim374;
-    entry = &gParty->bros[1];
+    stats = &gParty->bros[PARTY_LUIGI];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = entry->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, HERO_ACTION_WIND_UP, LUIGI_ANIM_BASE, 0);
     obj->sprite->animSpeed = 0x60;
     obj->param9C = 1;
@@ -537,18 +536,18 @@ u32 begin_hold_a(struct Actor *obj)
     return 1;
 }
 
-/* Starts the hold b step: sets the hold animation (gAnim278), clears the switches, copies the lead
- * party member's u16 at 0x2A into the actor's data at 0x114, plays action 4 at 0x2000, sets the pose
+/* Starts the hold b step: sets the hold animation (gAnim278), clears the switches, takes over
+ * Mario's jumpScale, plays action 4 at 0x2000, sets the pose
  * result to 0x60 and a one-frame timer, then moves on to random_jump_timer_arc_d. */
 u32 begin_hold_b(struct Actor *obj)
 {
-    struct BroStats *lead;
+    struct BroStats *stats;
 
     obj->attack = gAnim278;
-    lead = gParty->bros;
+    stats = &gParty->bros[PARTY_MARIO];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = lead->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, 4, 0x2000, 0);
     obj->sprite->animSpeed = 0x60;
     obj->param9C = 1;

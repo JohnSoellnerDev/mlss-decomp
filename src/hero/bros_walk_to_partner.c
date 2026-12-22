@@ -22,46 +22,15 @@
 #include "actor/actor_candidates.h"
 #include "globals.h"
 #include "hero/hero_moves.h"
+#include "hero/pair_start.h"
 
 /* An orbiting body keeps its angle in targetX (8.8 fixed point, 256 = a full turn), its angular
    speed in targetY and its radius in targetZ. */
 
-struct PoseTable
-{
-    u8 filler0[0x2A];
-    u16 value2A;
-};
-
-/* Pairs hero A and hero B with the body's partner: they share its pose value, anim and speed, get count 0,
- * then the body moves to hero_pose_and_fx and the partner's pose task is scheduled. */
+/* Starts a bros move with hero_pose_and_fx. */
 u32 pair_heroes_with_partner(struct Actor *body)
 {
-    struct Actor *bodyA;
-    struct Actor *bodyB;
-    struct Actor *partner;
-    u8 *poseEntry;
-    const struct Attack *attack;
-
-    poseEntry = (u8 *)gParty - (body->part->id * 60 + 0x3C);
-    body->part->damageScale = ((struct PoseTable *)poseEntry)->value2A;
-    bodyA = &gWorld->slots[HERO_SLOT_A]->body;
-    bodyB = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    bodyB->owner = partner;
-    bodyA->owner = partner;
-    attack = body->attack;
-    bodyB->attack = attack;
-    bodyA->attack = attack;
-    partner->savedState = NULL;
-    bodyB->savedState = NULL;
-    bodyA->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    bodyB->motionSpeed = 0x100;
-    bodyA->motionSpeed = 0x100;
-    body->state = hero_pose_and_fx;
-    bodyB->count = 0;
-    bodyA->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_pose_and_fx);
     return 1;
 }
 
@@ -685,39 +654,10 @@ void enter_body_speed_z_step(struct Actor *body)
     body->state = body_speed_z_step;
 }
 
-/* Starts a pose for the hero pair: takes the pose value from the party record the body's pose
- * selects (u16 at 0x2A), gives both heroes the body's partner, anim and speed 0x100 with a zero
- * slot50 and count, sets hero_b_place_with_effect as the state, and schedules the pose task. */
+/* Starts a bros move with hero_b_place_with_effect. */
 u32 hero_pair_setup_pose(struct Actor *body)
 {
-    struct Party **party = &gParty;
-    struct ActorPart *data = body->part;
-    struct Actor *partner;
-    struct Actor *body_a;
-    struct Actor *body_b;
-    const struct Attack *attack;
-    struct BroStats *record;
-
-    record = (*party)->bros - (data->id + 1);
-    data->damageScale = record->unk2A;
-    body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    body_b->owner = partner;
-    body_a->owner = partner;
-    attack = body->attack;
-    body_b->attack = attack;
-    body_a->attack = attack;
-    partner->savedState = NULL;
-    body_b->savedState = NULL;
-    body_a->savedState = NULL;
-    partner->motionSpeed = 0x100;
-    body_b->motionSpeed = 0x100;
-    body_a->motionSpeed = 0x100;
-    body->state = hero_b_place_with_effect;
-    body_b->count = 0;
-    body_a->count = 0;
-    schedule_pose_task(partner);
+    START_PAIR_MOVE(body, hero_b_place_with_effect);
     return 1;
 }
 

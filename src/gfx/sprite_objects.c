@@ -7,7 +7,6 @@
 #include "struct/battle_work.h"
 #include "struct/party.h"
 #include "struct/oam_node.h"
-#include "struct/bro_attack_flags.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/actor.h"
@@ -769,7 +768,7 @@ void draw_obj_pose(struct Actor *obj)
         {
             if (gWorld->flagsC.bits.carrying && ring->hp == 0)
             {
-                gWorld->flagsC.byte &= 0x7F;
+                gWorld->flagsC.bits.carrying = 0;
                 if (ring->id == -1)
                     gWorld->slots[HERO_SLOT_B]->body.state = obj_start_pose;
                 else
@@ -927,7 +926,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
     task->obj = obj;
     if ((*worldSlot)->flagsC.bits.carrying && ring->hp == 0)
     {
-        (*worldSlot)->flagsC.byte &= 0x7F;
+        (*worldSlot)->flagsC.bits.carrying = 0;
         if (ring->id == -1)
             (*worldSlot)->slots[HERO_SLOT_B]->body.state = obj_start_pose;
         else
@@ -1443,19 +1442,16 @@ void set_body_part(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
     s32 side;
     s32 pose_index;
     s32 aim_dir;
-    s32 mode;
 
     side_part = gWorld->partsA[HERO_PART_SLOT(body)];
     if ((kind & 0xFF000000) == 0xFF000000)
     {
-        s32 flags = gWorld->mode.byte & 0xC0;
-
-        if (flags == 0x80)
+        if (gWorld->mode.bits.advance == ADVANCE_KNOWN)
             kind &= 0x00FFFFFF;
         else
         {
             kind = -2;
-            if (flags == 0x40)
+            if (gWorld->mode.bits.advance == ADVANCE_HINT)
                 kind++;
         }
     }
@@ -1492,12 +1488,11 @@ void set_body_part(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
     pose_part = gWorld->partsB[HERO_PART_SLOT(body)];
     if ((kind & 0xFF000000) == 0xFF000000)
     {
-        mode = gWorld->mode.byte & 0xC0;
-        if (mode == 0x80)
+        if (gWorld->mode.bits.advance == ADVANCE_KNOWN)
             kind &= 0x00FFFFFF;
         else
         {
-            if (mode != 0x40)
+            if (gWorld->mode.bits.advance != ADVANCE_HINT)
                 return;
             kind = -1;
         }
@@ -1707,36 +1702,36 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
             switch (gWorld->brosMove)
             {
             case 0:
-                ((struct BroAttackFlags *)gParty)->done0 |= 1;
-                gParty->bros[0].flags2 &= ~1;
+                gParty->bros[0].advancedJump |= 1;
+                gParty->bros[0].hintJump &= ~1;
                 break;
             case 1:
-                ((struct BroAttackFlags *)gParty)->done0 |= 2;
-                gParty->bros[0].flags2 &= ~2;
+                gParty->bros[0].advancedJump |= 2;
+                gParty->bros[0].hintJump &= ~2;
                 break;
             case 2:
-                gParty->bros[0].flags6 |= 1;
-                gParty->bros[0].flags3 &= ~1;
+                gParty->bros[0].advancedHammer |= 1;
+                gParty->bros[0].hintHammer &= ~1;
                 break;
             case 3:
-                gParty->bros[0].flags7 |= 1;
-                gParty->bros[0].flags4 &= ~1;
+                gParty->bros[0].advancedHand |= 1;
+                gParty->bros[0].hintHand &= ~1;
                 break;
             case 4:
-                ((struct BroAttackFlags *)gParty)[1].done0 |= 1;
-                gParty->bros[1].flags2 &= ~1;
+                gParty->bros[1].advancedJump |= 1;
+                gParty->bros[1].hintJump &= ~1;
                 break;
             case 5:
-                gParty->bros[1].flags6 |= 1;
-                gParty->bros[1].flags3 &= ~1;
+                gParty->bros[1].advancedHammer |= 1;
+                gParty->bros[1].hintHammer &= ~1;
                 break;
             case 6:
-                gParty->bros[1].flags6 |= 2;
-                gParty->bros[1].flags3 &= ~2;
+                gParty->bros[1].advancedHammer |= 2;
+                gParty->bros[1].hintHammer &= ~2;
                 break;
             case 7:
-                gParty->bros[1].flags7 |= 1;
-                gParty->bros[1].flags4 &= ~1;
+                gParty->bros[1].advancedHand |= 1;
+                gParty->bros[1].hintHand &= ~1;
                 break;
             }
         }
@@ -1812,34 +1807,34 @@ u32 hero_select_index(void)
         switch (gWorld->lastPick[1][0])
         {
         case 0:
-            if (indices[0] != 0 && !(gParty->bros[0].flags2 & 1) &&
-                !(((struct BroAttackFlags *)gParty)->done0 & 1) && thresholds[0] <= count)
+            if (indices[0] != 0 && !(gParty->bros[0].hintJump & 1) && !(gParty->bros[0].advancedJump & 1) &&
+                thresholds[0] <= count)
             {
-                gParty->bros[0].flags2 |= 1;
+                gParty->bros[0].hintJump |= 1;
                 return indices[0];
             }
             break;
         case 1:
-            if (indices[1] != 0 && !(gParty->bros[0].flags2 & 2) &&
-                !(((struct BroAttackFlags *)gParty)->done0 & 2) && thresholds[1] <= count)
+            if (indices[1] != 0 && !(gParty->bros[0].hintJump & 2) && !(gParty->bros[0].advancedJump & 2) &&
+                thresholds[1] <= count)
             {
-                gParty->bros[0].flags2 |= 2;
+                gParty->bros[0].hintJump |= 2;
                 return indices[1];
             }
             break;
         case 3:
-            if (indices[2] != 0 && !(gParty->bros[0].flags3 & 1) && !flags_test(gParty->bros[0].flags6, 1) &&
-                thresholds[2] <= count)
+            if (indices[2] != 0 && !(gParty->bros[0].hintHammer & 1) &&
+                !flags_test(gParty->bros[0].advancedHammer, 1) && thresholds[2] <= count)
             {
-                gParty->bros[0].flags3 |= 1;
+                gParty->bros[0].hintHammer |= 1;
                 return indices[2];
             }
             break;
         case 6:
-            if (indices[3] != 0 && !(gParty->bros[0].flags4 & 1) && !flags_test(gParty->bros[0].flags7, 1) &&
-                thresholds[3] <= count)
+            if (indices[3] != 0 && !(gParty->bros[0].hintHand & 1) &&
+                !flags_test(gParty->bros[0].advancedHand, 1) && thresholds[3] <= count)
             {
-                gParty->bros[0].flags4 |= 1;
+                gParty->bros[0].hintHand |= 1;
                 return indices[3];
             }
             break;
@@ -1850,34 +1845,34 @@ u32 hero_select_index(void)
         switch (gWorld->lastPick[1][1])
         {
         case 0:
-            if (indices[4] != 0 && !(gParty->bros[1].flags2 & 1) &&
-                !(((struct BroAttackFlags *)gParty)[1].done0 & 1) && thresholds[4] <= count)
+            if (indices[4] != 0 && !(gParty->bros[1].hintJump & 1) && !(gParty->bros[1].advancedJump & 1) &&
+                thresholds[4] <= count)
             {
-                gParty->bros[1].flags2 |= 1;
+                gParty->bros[1].hintJump |= 1;
                 return indices[4];
             }
             break;
         case 3:
-            if (indices[5] != 0 && !(gParty->bros[1].flags3 & 1) && !flags_test(gParty->bros[1].flags6, 1) &&
-                thresholds[5] <= count)
+            if (indices[5] != 0 && !(gParty->bros[1].hintHammer & 1) &&
+                !flags_test(gParty->bros[1].advancedHammer, 1) && thresholds[5] <= count)
             {
-                gParty->bros[1].flags3 |= 1;
+                gParty->bros[1].hintHammer |= 1;
                 return indices[5];
             }
             break;
         case 4:
-            if (indices[6] != 0 && !(gParty->bros[1].flags3 & 2) && !flags_test(gParty->bros[1].flags6, 2) &&
-                thresholds[6] <= count)
+            if (indices[6] != 0 && !(gParty->bros[1].hintHammer & 2) &&
+                !flags_test(gParty->bros[1].advancedHammer, 2) && thresholds[6] <= count)
             {
-                gParty->bros[1].flags3 |= 2;
+                gParty->bros[1].hintHammer |= 2;
                 return indices[6];
             }
             break;
         case 6:
-            if (indices[7] != 0 && !(gParty->bros[1].flags4 & 1) && !flags_test(gParty->bros[1].flags7, 1) &&
-                thresholds[7] <= count)
+            if (indices[7] != 0 && !(gParty->bros[1].hintHand & 1) &&
+                !flags_test(gParty->bros[1].advancedHand, 1) && thresholds[7] <= count)
             {
-                gParty->bros[1].flags4 |= 1;
+                gParty->bros[1].hintHand |= 1;
                 return indices[7];
             }
             break;
@@ -2585,7 +2580,6 @@ void task_wait_idle(struct TaskNode *task)
 {
     u8 *flags;
     struct Actor *obj = task->obj;
-    u8 busy;
 
     flags = &obj->flags.byte;
     ((struct TwBit4 *)flags)->b4 = 0;
@@ -2603,8 +2597,7 @@ void task_wait_idle(struct TaskNode *task)
             obj->flags.bits.taskMoves = 1;
         }
     }
-    busy = obj->flags.byte & 0x10;
-    if (busy == 0)
+    if (!obj->flags.bits.taskMoves)
     {
         task->fn = NULL;
     }
@@ -3511,9 +3504,8 @@ void sprite_load_active_tables(void)
         if (gWorld->list1F4 != NULL && partIndex >= 0 && partIndex <= 5)
         {
             struct ActorPart *part = gWorld->slots[partIndex];
-            u8 mode = part->body.mode.byte & 6;
 
-            if (mode == 4 || mode == 2)
+            if (part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO)
             {
                 if (part->setup != NULL)
                 {
@@ -3527,9 +3519,8 @@ void sprite_load_active_tables(void)
             if (gWorld->list1F4 != NULL && nextIndex >= 0 && nextIndex <= 5)
             {
                 struct ActorPart *part = gWorld->slots[nextIndex];
-                u8 mode = part->body.mode.byte & 6;
 
-                if (mode == 4 || mode == 2)
+                if (part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO)
                 {
                     if (part->setup != NULL)
                     {
@@ -3713,7 +3704,7 @@ static inline void show_part_scaled(struct Actor *obj, s32 index)
     s32 ratio;
     s16 kind;
 
-    if ((part->body.mode.byte & 6) == 4)
+    if ((part->body.mode.byte & MODE_SIDE) == 4)
     {
         objSize = obj->part->stache;
         slotSize = slotObj->part->stache;
@@ -5135,7 +5126,6 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     s32 headImage;
     s32 altA;
     s32 altB;
-    s32 state;
     struct ActorPart *ring;
 
     if (obj->mode.bits.hold)
@@ -5185,8 +5175,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
 
     if (obj == &obj->part->body)
     {
-        state = obj->mode.byte & 6;
-        if (state == 2)
+        if (obj->mode.bits.side == SIDE_HERO)
         {
             s16 anim;
 
@@ -5394,7 +5383,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                 return;
             }
         }
-        else if (state == 4)
+        else if (obj->mode.bits.side == SIDE_ENEMY)
         {
             if (image == headImage && mode == 0)
             {

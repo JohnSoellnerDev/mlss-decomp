@@ -5,7 +5,6 @@
 #include "struct/party.h"
 #include "struct/actor.h"
 #include "struct/lo3_bits.h"
-#include "struct/pose_flag_bits.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
@@ -161,7 +160,7 @@ void slot_wait_then_resume(struct Actor *hero)
  * Sets up a hero's orbit move with the handler for the battle's current mode and the hero's
  * status, like dispatch_slot_by_flags: gWorld flagsC bit 7 (0x80) picks the handler set, and the
  * hero's status bits 0x400 / 0x800 pick the variant. The plain case clears flags77 bits 5-6,
- * copies the u16 at 0x2C of the hero's gParty record (index ~slot) into its data's slotValue and
+ * takes over the hero's hammerScale and
  * spawns the orbit child next (dispatch_slot_spawn_ext), ending through end_action. Returns 1.
  */
 s32 setup_slot_by_flags(struct Actor *hero)
@@ -182,12 +181,9 @@ s32 setup_slot_by_flags(struct Actor *hero)
     hero->flags77.bits.skipHurt = 0;
     {
         u32 *dest;
-        struct BroStats *member;
 
         dest = &hero->part->damageScale;
-        member = gParty->bros;
-        member += ~hero->part->id;
-        *dest = member->unk2C;
+        hero->part->damageScale = gParty->bros[~hero->part->id].hammerScale;
     }
     hero->state = dispatch_slot_spawn_ext;
     hero->handler68 = end_action;
@@ -219,12 +215,10 @@ void end_action_if_done(struct Actor *obj)
 void orbit_slots_spawn_orbit_child(struct Actor *obj)
 {
     struct Actor *child;
-    u8 *flags;
 
     child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
-    flags = &child->mode.byte;
-    *flags = *flags | 6; // ActBits.mode = 3
+    child->mode.bits.side = SIDE_OUT;
     child->boxMinX = 0xF6;
     child->boxMaxX = 8;
     child->boxMinZ = 0xF6;
@@ -235,11 +229,9 @@ void orbit_slots_spawn_orbit_child(struct Actor *obj)
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
-    flags = &child->mode.byte;
-    *flags = *flags | 0x40;
+    child->mode.bits.noContact = 1;
     child->handler68 = on_arrive;
-    flags = &child->flags.byte;
-    *flags = *flags | 1;
+    child->flags.bits.noShadow = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     orbit_slots_orbit_step_a(obj);
@@ -424,10 +416,7 @@ void orbit_position_a(struct Actor *obj)
         sprite_set_action(obj, 2, 0x2025, 5);
     if (obj->timer == 7)
     {
-        u8 *childAct;
-
-        childAct = &child->mode.byte;
-        *childAct = *childAct | 6; // ActBits.mode = 3: release the child
+        child->mode.bits.side = SIDE_OUT; // release the child
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->sprite->flags.bits.hold = 0;
@@ -459,12 +448,10 @@ void finish_orbit(struct Actor *obj)
 void orbit_slots_spawn_orbit_child_b(struct Actor *obj)
 {
     struct Actor *child;
-    u8 *flags;
 
     child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
-    flags = &child->mode.byte;
-    *flags = *flags | 6; /* ActBits.mode = 3 */
+    child->mode.bits.side = SIDE_OUT;
     child->boxMinX = -10;
     child->boxMaxX = 8;
     child->boxMinZ = -10;
@@ -475,11 +462,9 @@ void orbit_slots_spawn_orbit_child_b(struct Actor *obj)
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
-    flags = &child->mode.byte;
-    *flags = *flags | 0x40;
+    child->mode.bits.noContact = 1;
     child->handler68 = on_arrive;
-    flags = &child->flags.byte;
-    *flags = *flags | 1;
+    child->flags.bits.noShadow = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     orbit_slots_orbit_step_c(obj);
@@ -569,11 +554,6 @@ void orbit_slots_orbit_step_d(struct Actor *obj)
     obj->sprite->flags.bits.hold = 1;
     obj->timer -= 3;
 }
-
-#define ACT_MODE_MASK 0x06 // ActBits.mode
-#define ACT_KIND_MASK 0x38 // ActBits.kind: set when the action is interrupted
-
-#define POSE_HOLD_MASK 0x10 // PoseFlagBits.hold: keep the current animation frame
 
 static inline void clear_switches(struct Actor *obj)
 {
@@ -676,14 +656,14 @@ void orbit_position_b(struct Actor *obj)
         sprite_set_action(obj, 2, 0x2054, 5);
     if (obj->timer == 9)
     {
-        child->mode.bits.side = SIDE_OUT; // ActBits.mode = 3
+        child->mode.bits.side = SIDE_OUT;
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->sprite->flags.bits.hold = 0;
         obj->timer = 0;
         obj->state = finish_orbit_b;
         if (obj->part != NULL)
-            *&obj->part->flags111.byte |= 4; // DataLockBits.locked
+            obj->part->flags111.bits.locked = 1;
         return;
     }
     obj->sprite->flags.bits.hold = 1; // PoseFlagBits.hold
@@ -901,32 +881,32 @@ void end_action(struct Actor *obj)
 }
 
 /* Starts the jump-orbit setup for slot A: uses the animation table gAnim374, clears the actor's
-   switches, copies the slot's stat (party entry at +0x3C, value at +0x2A) into data->slotValue, and
+   switches, takes over Luigi's jumpScale, and
    moves the actor on to jump_orbit_start_jump_arc_a. Returns 1. */
 s32 jump_orbit_setup_list_slot_a(struct Actor *obj)
 {
-    struct BroStats *entry;
+    struct BroStats *stats;
 
     obj->attack = gAnim374;
-    entry = &gParty->bros[1];
+    stats = &gParty->bros[PARTY_LUIGI];
     clear_switches(obj);
-    obj->part->damageScale = entry->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     obj->state = jump_orbit_start_jump_arc_a;
     return 1;
 }
 
-/* Sets up the second jump-orbit actor: its animation is gAnim278, its data's slotValue is taken from
-   the first party entry, and its height offset dh is half of the square root of 0x6E1E40 minus 0x58.
+/* Sets up the second jump-orbit actor: its animation is gAnim278, the damage scale is Mario's
+   jumpScale, and its height offset dh is half of the square root of 0x6E1E40 minus 0x58.
    The state moves on to jump_orbit_start_jump_arc_b. */
 s32 jump_orbit_setup_list_slot_b(struct Actor *obj)
 {
-    u8 *party;
+    struct BroStats *stats;
     s32 (*isqrt)(s32);
 
     obj->attack = gAnim278;
-    party = (u8 *)gParty;
+    stats = &gParty->bros[PARTY_MARIO];
     clear_switches(obj);
-    obj->part->damageScale = ((struct BroStats *)party)->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     obj->state = jump_orbit_start_jump_arc_b;
     isqrt = (s32 (*)(s32))gMathRoutines;
     obj->dh = (isqrt(0x006E1E40) - 0x58) / 2;
@@ -1068,7 +1048,7 @@ void jump_orbit_spawn_orbit_child_a(struct Actor *obj)
 
     child = obj_spawn(obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     obj->child = child;
-    *&child->mode.byte |= ACT_MODE_MASK; // ActBits.mode = 3
+    child->mode.bits.side = SIDE_OUT;
     child->boxMinX = 0xF6;
     child->boxMaxX = 8;
     child->boxMinZ = 0xF6;
@@ -1096,7 +1076,7 @@ void jump_orbit_step_a(struct Actor *obj)
     s32 kind;
 
     obj->state = jump_orbit_step_a;
-    kind = obj->mode.byte & ACT_KIND_MASK;
+    kind = obj->mode.byte & MODE_HOLD;
     if (kind != 0)
     {
         end_action(obj);
@@ -1125,7 +1105,7 @@ void jump_orbit_step_a(struct Actor *obj)
         obj->timer = kind; /* 0: jump_orbit_hold_a counts hold frames from here */
         obj->state = jump_orbit_hold_a;
     }
-    *&obj->sprite->flags.byte |= POSE_HOLD_MASK;
+    obj->sprite->flags.bits.hold = 1;
     obj->timer++;
 }
 
@@ -1137,7 +1117,7 @@ void jump_orbit_step_a(struct Actor *obj)
 void jump_orbit_step_b(struct Actor *obj)
 {
     obj->state = jump_orbit_step_b;
-    if (obj->mode.byte & ACT_KIND_MASK)
+    if (obj->mode.byte & MODE_HOLD)
     {
         end_action(obj);
         return;
@@ -1178,7 +1158,7 @@ void jump_orbit_hold_a(struct Actor *obj)
 {
     u32 held;
 
-    if (obj->mode.byte & ACT_KIND_MASK)
+    if (obj->mode.byte & MODE_HOLD)
     {
         end_action(obj);
         return;
@@ -1234,7 +1214,7 @@ void jump_orbit_circle_a(struct Actor *obj)
     s32 angle;
     s32 centerH;
 
-    if (obj->mode.byte & ACT_KIND_MASK)
+    if (obj->mode.byte & MODE_HOLD)
     {
         end_action(obj);
         return;
@@ -1264,13 +1244,13 @@ void jump_orbit_circle_a(struct Actor *obj)
         sprite_set_action(obj, 2, 0x2025, 5);
     if (obj->timer == 7)
     {
-        *&child->mode.byte |= ACT_MODE_MASK; // ActBits.mode = 3: release the child
+        child->mode.bits.side = SIDE_OUT; // release the child
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.hold = 0;
         obj->timer = 0;
         obj->state = jump_orbit_end_a;
         if (obj->part != NULL)
-            *&obj->part->flags111.byte |= 4; // DataLockBits.locked
+            obj->part->flags111.bits.locked = 1;
         return;
     }
     obj->sprite->flags.bits.hold = 1; // PoseFlagBits.hold
@@ -1286,7 +1266,7 @@ void jump_orbit_spawn_orbit_child_b(struct Actor *obj)
 
     child = obj_spawn(obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     obj->child = child;
-    *&child->mode.byte |= ACT_MODE_MASK; // ActBits.mode = 3
+    child->mode.bits.side = SIDE_OUT;
     child->boxMinX = -10;
     child->boxMaxX = 8;
     child->boxMinZ = -10;
@@ -1314,7 +1294,7 @@ void jump_orbit_step_c(struct Actor *obj)
     s32 kind;
 
     obj->state = jump_orbit_step_c;
-    kind = obj->mode.byte & ACT_KIND_MASK;
+    kind = obj->mode.byte & MODE_HOLD;
     if (kind != 0)
     {
         end_action(obj);
@@ -1343,7 +1323,7 @@ void jump_orbit_step_c(struct Actor *obj)
         obj->timer = kind; /* 0: jump_orbit_hold_b counts hold frames from here */
         obj->state = jump_orbit_hold_b;
     }
-    *&obj->sprite->flags.byte |= POSE_HOLD_MASK;
+    obj->sprite->flags.bits.hold = 1;
     obj->timer++;
 }
 
@@ -1395,7 +1375,7 @@ void jump_orbit_hold_b(struct Actor *obj)
 {
     u32 held;
 
-    if (obj->mode.byte & ACT_KIND_MASK)
+    if (obj->mode.byte & MODE_HOLD)
     {
         end_action(obj);
         return;
@@ -1480,13 +1460,13 @@ void jump_orbit_circle_b(struct Actor *obj)
         sprite_set_action(obj, 2, 0x2054, 5);
     if (obj->timer == 9)
     {
-        child->mode.bits.side = SIDE_OUT; /* ActBits.mode = 3: released */
+        child->mode.bits.side = SIDE_OUT;
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.hold = 0;
         obj->timer = 0;
         obj->state = jump_orbit_end_b;
         if (obj->part != NULL)
-            *&obj->part->flags111.byte |= 4; /* DataLockBits.locked = 1 */
+            obj->part->flags111.bits.locked = 1;
         return;
     }
     obj->sprite->flags.bits.hold = 1; /* PoseFlagBits.hold = 1 */
@@ -1509,12 +1489,12 @@ void jump_orbit_end_b(struct Actor *obj)
 }
 
 /* Ending state of a jump-orbit: unlocks the actor's data, then ends the action at once if an action kind was
- * set (the action was interrupted, ACT_KIND_MASK), otherwise after 20 frames of step counting. */
+ * set (the action was interrupted, MODE_HOLD), otherwise after 20 frames of step counting. */
 void jump_orbit_end_a(struct Actor *obj)
 {
     if (obj->part != NULL)
         obj->part->flags111.bits.locked = 0;
-    if (obj->mode.byte & ACT_KIND_MASK)
+    if (obj->mode.byte & MODE_HOLD)
         end_action(obj);
     else
     {
@@ -1532,20 +1512,15 @@ void jump_orbit_end_action_if_pose_visible(struct Actor *obj)
         end_action(obj);
 }
 
-/* Starts the jump-orbit spawn: clears the switches, copies the u16 at +0x2C of this hero's
-   gParty record (index ~slot) into data->slotValue, and sets the spawn dispatcher with end_action
+/* Starts the jump-orbit spawn: clears the switches, takes over the hero's hammerScale, and sets the spawn dispatcher with end_action
    as the callback. */
 s32 jump_orbit_setup_slot_spawn(struct Actor *obj)
 {
-    u32 *slotValue;
-    u8 *party;
-    struct BroStats *member;
+    u32 *damageScale;
 
     clear_switches(obj);
-    slotValue = &obj->part->damageScale;
-    party = (u8 *)gParty;
-    member = (struct BroStats *)(party + (~obj->part->id) * 0x3C);
-    *slotValue = member->unk2C;
+    damageScale = &obj->part->damageScale;
+    *damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = jump_orbit_dispatch_slot_spawn;
     obj->handler68 = end_action;
     return 1;
@@ -1575,17 +1550,16 @@ void jump_orbit_dispatch_slot_spawn(struct Actor *obj)
         jump_orbit_spawn_orbit_child_b(obj);
 }
 
-/* Starts the pause jump: uses the animation table gAnim374, copies the slot value from the second
-   party record (Luigi, 0x3C bytes each) into the actor's data, plays action 4 and arms the jump
+/* Starts the pause jump: uses the animation table gAnim374, takes over Luigi's jumpScale, plays action 4 and arms the jump
    arc for 2 frames. */
 s32 pause_jump_b(struct Actor *obj)
 {
-    struct BroStats *entry;
+    struct BroStats *stats;
 
     obj->attack = gAnim374;
-    entry = &gParty->bros[1];
+    stats = &gParty->bros[PARTY_LUIGI];
     clear_switches(obj);
-    obj->part->damageScale = entry->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, 4, 0x204D, 0);
     obj->sprite->animSpeed = 0x30;
     obj->param9C = 2;
@@ -1593,17 +1567,17 @@ s32 pause_jump_b(struct Actor *obj)
     return 1;
 }
 
-/* Starts the pause jump: sets the pause animation (gAnim278), clears the switches, copies the
-   first party member's value into the actor's slot value, plays action 4 at 0x2000, and moves on
+/* Starts the pause jump: sets the pause animation (gAnim278), clears the switches, takes over
+   Mario's jumpScale, plays action 4 at 0x2000, and moves on
    to jump_orbit_jump_timer_arc_b for 2 frames. */
 s32 pause_jump_a(struct Actor *obj)
 {
-    struct BroStats *lead;
+    struct BroStats *stats;
 
     obj->attack = gAnim278;
-    lead = gParty->bros;
+    stats = &gParty->bros[PARTY_MARIO];
     clear_switches(obj);
-    obj->part->damageScale = lead->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, 4, 0x2000, 0);
     obj->sprite->animSpeed = 0x30;
     obj->param9C = 2;
@@ -1811,7 +1785,7 @@ void orbit_step_e(struct Actor *obj)
     s32 interrupted;
 
     obj->state = orbit_step_e;
-    interrupted = obj->mode.byte & 0x38;
+    interrupted = obj->mode.byte & MODE_HOLD;
     if (interrupted != 0)
     {
         end_action(obj);
@@ -2057,7 +2031,7 @@ void orbit_start_a(struct Actor *obj)
     u32 interrupt;
 
     obj->state = orbit_start_a;
-    interrupt = obj->mode.byte & 0x38;
+    interrupt = obj->mode.byte & MODE_HOLD;
     if (interrupt != 0)
     {
         end_action(obj);
@@ -2325,20 +2299,16 @@ void hold_release(struct Actor *obj)
     }
 }
 
-/* Starts the list slot action: clears the object's flags 5 and 6, copies the u16 at 0x2C of its party member's record
- * (gParty index ~slot, 0x3C bytes each) into its data's slotValue, then hands over to dispatch_slot_orbit and
+/* Starts the list slot action: clears the object's flags 5 and 6, takes over the hero's hammerScale, then hands over to dispatch_slot_orbit and
  * end_action as the callback. Returns 1. */
 s32 list_slot_start(struct Actor *obj)
 {
-    u32 *slotValue;
-    u8 *member;
+    u32 *damageScale;
 
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    slotValue = &obj->part->damageScale;
-    member = (u8 *)gParty;
-    member += (~obj->part->id) * 0x3C;
-    *slotValue = *(u16 *)(member + 0x2C);
+    damageScale = &obj->part->damageScale;
+    *damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = dispatch_slot_orbit;
     obj->handler68 = end_action;
     return 1;
@@ -2374,17 +2344,17 @@ void dispatch_slot_orbit(struct Actor *obj)
     }
 }
 
-/* Hold slot -2 (party member 1's record): set the hold animation, read the member's
-   u16 at +0x2A into the data's slotValue, and start a 6-frame wait before the jump arc. */
+/* Hold slot -2 (party member 1's record): set the hold animation, take over his
+   jumpScale, and start a 6-frame wait before the jump arc. */
 s32 slot_begin_a(struct Actor *obj)
 {
-    struct BroStats *member;
+    struct BroStats *stats;
 
     obj->attack = gAnim374;
-    member = &gParty->bros[1];
+    stats = &gParty->bros[PARTY_LUIGI];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = member->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, 4, 0x204D, 0);
     obj->sprite->animSpeed = 0x10;
     obj->param9C = 6;
@@ -2393,17 +2363,17 @@ s32 slot_begin_a(struct Actor *obj)
 }
 
 /* Starts the slot jump: switches the actor to the pause animation (gAnim278), clears its
-   bit5/bit6 switches, copies the u16 at +0x2A of gParty into data->slotValue, sets the
+   bit5/bit6 switches, takes over Mario's jumpScale, sets the
    pose result and waits 2 frames in timer_wait_b. */
 s32 slot_begin_b(struct Actor *obj)
 {
-    struct BroStats *party;
+    struct BroStats *stats;
 
     obj->attack = gAnim278;
-    party = gParty->bros;
+    stats = &gParty->bros[PARTY_MARIO];
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    obj->part->damageScale = party->unk2A;
+    obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, 4, 0x2000, 0);
     obj->sprite->animSpeed = 0x30;
     obj->param9C = 2;

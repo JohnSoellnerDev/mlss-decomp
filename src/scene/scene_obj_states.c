@@ -741,7 +741,7 @@ void obj_anim_c_link_pair(struct Actor *obj)
         obj->sprite->flags.bits.mode = 1;
         first = gWorld->fig[0];
         second = gWorld->fig[1];
-        firstMode = first->body.mode.byte & 6;
+        firstMode = first->body.mode.byte & MODE_SIDE;
         if (firstMode == 2)
         {
             if (second->body.mode.bits.side == SIDE_HERO)
