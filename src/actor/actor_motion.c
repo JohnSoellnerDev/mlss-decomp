@@ -1,5 +1,4 @@
-/* Actor jump solver, straight-line motion and glide steps, and the contact-face test between hit
- * boxes. */
+/* How actors move: planned jumps, straight lines and glides, and which side of an actor another one touches. */
 
 #include "global.h"
 #include "struct/field_obj.h"
@@ -9,113 +8,78 @@
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
 
-/* Solves a jump from height startH over the offset (targetX, targetY): from the air time, the
- * gravity and the per-frame damping, it works out the number of frames and the damped step sum, and
- * writes the per-frame velocities (outVx, outVy, outVh) that land it on the target. Returns the
- * gravity (per frame) the arc needs; extra, when not NULL, gets fall_frames of the vertical
- * velocity, the gravity and startH. */
-s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, s32 startH, s32 airTime,
-                  s32 gravity, s32 damping, s32 *extra)
+/* Plans a jump to a point (dx, dy) away and `height` above the start. `rise` is how high it goes, `speed` how far
+ * it gets per frame along its path (8.8). The horizontal speed fades to damping / 256 every frame. Returns the
+ * acceleration to add to *outVh each frame. */
+static inline s32 plan_jump(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 dist,
+                            s32 rise, s32 speed, s32 damping, s32 *outLandFrame)
 {
-    s32 dist;
-    s32 discriminant;
-    s32 flightTime;
-    s32 radicand;
-    s32 scaledRoot;
-    s32 steps;
-    s32 dampSum;
-    s32 stepsLeft;
+    s32 fallPart;
+    s32 apex;
+    s32 pathSq;
+    s32 path;
+    s32 frames;
+    s32 way; /* what a start speed of 1.0 covers in all frames */
+    s32 framesLeft;
     s32 i;
-    s32 term;
-    s32 triSteps;
+    s32 frameSpeed;
+    s32 frameProduct;
     s32 accel;
 
-    dist = SQRT(targetX * targetX + targetY * targetY);
-    discriminant = (airTime * (airTime / 2)) / 2 - (airTime * (startH / 2)) / 2;
-    flightTime = airTime + SQRT(discriminant) * 2;
-    radicand = ((flightTime * (flightTime / 2)) / 2) + (dist * (dist / 4)) / 4;
-    scaledRoot = SQRT(radicand) * 4;
-    *outVh = DIV(((gravity * flightTime) << 1) + (scaledRoot >> 1), scaledRoot);
-    steps = DIV(scaledRoot + gravity / 2, gravity);
+    fallPart = (rise * (rise / 2)) / 2 - (rise * (height / 2)) / 2;
+    apex = rise + SQRT(fallPart) * 2;
+    pathSq = ((apex * (apex / 2)) / 2) + (dist * (dist / 4)) / 4;
+    path = SQRT(pathSq) * 4;
+    *outVh = DIV(((speed * apex) << 1) + (path >> 1), path);
+    frames = DIV(path + speed / 2, speed);
 
-    dampSum = 0;
-    stepsLeft = steps;
+    way = 0;
+    framesLeft = frames;
     do
     {
-        term = 0x4000;
-        for (i = 0; i < stepsLeft; i++)
-            term = (term * damping) / 0x100;
-        dampSum += term;
-        stepsLeft--;
-    } while (stepsLeft != 0);
+        frameSpeed = 0x4000;
+        for (i = 0; i < framesLeft; i++)
+            frameSpeed = (frameSpeed * damping) / 0x100;
+        way += frameSpeed;
+        framesLeft--;
+    } while (framesLeft != 0);
 
-    *outVx = DIV((targetX << 14) + dampSum / 2, dampSum);
-    *outVy = DIV((targetY << 14) + dampSum / 2, dampSum);
+    *outVx = DIV((dx << 14) + way / 2, way);
+    *outVy = DIV((dy << 14) + way / 2, way);
 
-    triSteps = steps * (steps + 1);
-    accel = DIV(2 * (startH - (s16)*outVh * steps) + triSteps / 2, triSteps);
-    if (extra != NULL)
+    frameProduct = frames * (frames + 1);
+    accel = DIV(2 * (height - (s16)*outVh * frames) + frameProduct / 2, frameProduct);
+    if (outLandFrame != NULL)
     {
-        *extra = fall_frames((s16)*outVh, accel, startH);
+        *outLandFrame = fall_frames((s16)*outVh, accel, height);
     }
     return accel;
 }
 
-s32 plan_jump_deltas_damped(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, s32 dH, s32 peak, s32 speed,
-                            s32 damp, s32 *outLandFrame)
+s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 rise, s32 speed,
+                  s32 damping, s32 *outLandFrame)
 {
-    s32 dist;
-    s32 riseSq;
-    s32 apex;
-    s32 pathSq;
-    s32 pathX4;
-    s32 frames;
-    s32 travel;
-    s32 left;
-    s32 i;
-    s32 decay;
-    s32 frameProduct;
-    s32 gravity;
+    s32 dist = SQRT(dx * dx + dy * dy);
 
-    dist = SQRT(dX * dX + dY * dY);
-    if (dH > 0)
-        peak += dH;
-    peak = SQRT(peak * ((peak * (peak / 0x100)) / 0x100));
-    peak = SQRT(peak << 14);
-    riseSq = (peak * (peak / 2)) / 2 - (peak * (dH / 2)) / 2;
-    apex = peak + SQRT(riseSq) * 2;
-    pathSq = ((apex * (apex / 2)) / 2) + (dist * (dist / 4)) / 4;
-    pathX4 = SQRT(pathSq) * 4;
-    *outDh = DIV(((speed * apex) << 1) + (pathX4 >> 1), pathX4);
-    frames = DIV(pathX4 + speed / 2, speed);
-
-    travel = 0;
-    left = frames;
-    do
-    {
-        decay = 0x4000;
-        for (i = 0; i < left; i++)
-            decay = (decay * damp) / 0x100;
-        travel += decay;
-        left--;
-    } while (left != 0);
-
-    *outDx = DIV((dX << 14) + travel / 2, travel);
-    *outDy = DIV((dY << 14) + travel / 2, travel);
-
-    frameProduct = frames * (frames + 1);
-    gravity = DIV(2 * (dH - (s16)*outDh * frames) + frameProduct / 2, frameProduct);
-    if (outLandFrame != NULL)
-    {
-        *outLandFrame = fall_frames((s16)*outDh, gravity, dH);
-    }
-    return gravity;
+    return plan_jump(outVx, outVy, outVh, dx, dy, height, dist, rise, speed, damping, outLandFrame);
 }
 
-/* Plans a jump (like jump_velocity, along one axis): it covers `distance` at `speed` per frame,
-   rises over `peak` and lands `height` above the start. Returns the gravity per frame, with the
-   starting vertical speed in *outVelH and the frame it reaches `height` again (fall_frames)
-   in *outLandFrame. */
+/* The same with a rise above the higher end, of which high jumps get less (rise^(3/4)). */
+s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 rise,
+                            s32 speed, s32 damping, s32 *outLandFrame)
+{
+    s32 dist;
+
+    dist = SQRT(dx * dx + dy * dy);
+    if (height > 0)
+        rise += height;
+    rise = SQRT(rise * ((rise * (rise / 0x100)) / 0x100));
+    rise = SQRT(rise << 14);
+    return plan_jump(outVx, outVy, outVh, dx, dy, height, dist, rise, speed, damping, outLandFrame);
+}
+
+/* Plans a jump like jump_velocity, but only its height: returns the acceleration and puts the start speed into
+ * *outVelH. */
 s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s32 peak, s32 speed)
 {
     s32 rise;
@@ -136,9 +100,7 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
     return gravity;
 }
 
-/* One frame of a straight-line motion: moves x, y and h the fraction step / motionLeft of the way to the
-   target (step = progress, at most what's left) and takes step off motionLeft. Returns 1 once the
-   target is reached, else 0. */
+/* One frame of a straight line: the part progress / motionLeft of the way that is left. Returns 1 at its end. */
 u8 motion_step(struct Actor *m)
 {
     s32 left = m->motionLeft;
@@ -171,9 +133,8 @@ u8 motion_step(struct Actor *m)
     return 1;
 }
 
-/* Starts a straight-line move of the motion object to its target. An offset target (flag 0x20 clear) is
-   made absolute by adding the current position. With no preset duration (motionStart 0), the frame count
-   is worked out from the distance and motionSpeed. Resets the speed and start, and the progress to 0x100. */
+/* Starts a straight line to the target, which is an offset unless absTarget is set. It takes motionStart frames, or
+ * as many as motionSpeed needs. */
 void start_motion(struct Actor *m)
 {
     s32 index = m->motionStart << 8;
@@ -194,7 +155,6 @@ void start_motion(struct Actor *m)
     {
         s32 len;
 
-        /* quarter of the per-axis distance, then its length */
         tx = (tx - m->posX) / 4;
         ty = (ty - m->posY) / 4;
         th = (th - m->posZ) / 4;
@@ -208,7 +168,7 @@ void start_motion(struct Actor *m)
     m->progress = 0x100;
 }
 
-static inline s32 move_obj_height(struct Actor *o, s32 tm)
+static inline s32 jump_height_at(struct Actor *o, s32 tm)
 {
     s32 h;
 
@@ -239,9 +199,7 @@ static inline s32 move_obj_height(struct Actor *o, s32 tm)
     return h;
 }
 
-// Steps an object's glide onto its base point: timer counts down by rate (from 0x4000), and the
-// position is base - vel * timer / 0x1000, the height on an arc if phase is set (move_obj_height).
-// Returns 1 once the timer runs out and the object sits on the base point, 0 while still moving.
+/* One frame of a jump that start_jump_to_point has set up; progress counts down from 0x4000. Returns 1 at its end. */
 u32 glide_step_to_base(struct Actor *mover)
 {
     s32 remaining;
@@ -252,22 +210,19 @@ u32 glide_step_to_base(struct Actor *mover)
         remaining = mover->progress;
         mover->posX = mover->targetX - (mover->u.dx * remaining) / 0x1000;
         mover->posY = mover->targetY - (mover->dy * remaining) / 0x1000;
-        mover->posZ = move_obj_height(mover, remaining);
+        mover->posZ = jump_height_at(mover, remaining);
         return 0;
     }
     mover->posX = mover->targetX;
     mover->posY = mover->targetY;
-    mover->posZ = move_obj_height(mover, 0);
+    mover->posZ = jump_height_at(mover, 0);
     mover->progress = 0;
     return 1;
 }
 
-/*
- * Starts a jump to (x, y, z), in pixels, that peaks at height peakH. A peak
- * below the landing or the current height makes it a straight move. Otherwise
- * dhStep / ground get the square roots of the fall and rise (the arc's shape for
- * the height curve). The move takes 0x20 frames (actor_set_glide_frames sets the speed).
- */
+/* Starts a jump of 32 frames to (x, y, z), in pixels, over the height peakH; with a lower peakH it is a straight
+ * line. The shape of the arc: ground is the square root of the rise, dhStep that of the rise plus that of the fall
+ * (0: a straight line). */
 void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
 {
     s32 *arcTotal;
@@ -288,7 +243,6 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
     obj->dy = (y - obj->posY) / 4;
     if (peakH < z || peakH < obj->posZ)
     {
-        /* no arc: straight to the landing height */
         obj->targetZ = z;
         obj->dh = (z - obj->posZ) / 4;
         obj->dhStep = 0;

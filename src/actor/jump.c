@@ -269,8 +269,7 @@ void tanoomba_mimic_hop_fly(struct Actor *obj)
     }
     else
     {
-        obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-        obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+        ARC_MOVE(obj, obj);
         fromPeak = obj->timer - obj->work.arc.frames / 2;
 
         obj->posZ = (fromPeak * fromPeak) * obj->work.arc.curve + (obj->targetZ << 8) + (obj->dh << 8);
@@ -303,8 +302,7 @@ void tanoomba_mimic_stomp(struct Actor *obj)
     }
     else
     {
-        obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-        obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+        ARC_MOVE(obj, obj);
         obj->posZ = (obj->timer - obj->work.arc.frames / 2) * (obj->timer - obj->work.arc.frames / 2) *
                         obj->work.arc.curve +
                     (obj->targetZ << 8) + (obj->dh << 8);
@@ -633,8 +631,7 @@ void paratroopea_dive_down(struct Actor *obj)
 /* Down to the hero, up again and off the screen, then home from the right. */
 void paratroopea_dive_fly(struct Actor *obj)
 {
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    ARC_MOVE(obj, obj);
     obj->posZ =
         ((obj->timer - obj->work.arc.frames) * (obj->timer - obj->work.arc.frames)) * obj->work.arc.curve;
     obj->timer++;

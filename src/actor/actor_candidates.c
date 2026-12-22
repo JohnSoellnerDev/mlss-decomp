@@ -2280,21 +2280,7 @@ void dry_bones_head_return(struct Actor *obj)
     obj->posZ += (s16)*heightVel;
     if (obj->motionLeft == 0)
     {
-        struct Actor *partner = &obj->part->body;
-
-        partner->onEnd = actor_end_attack;
-        partner->attack = obj->attack;
-        obj->attack = NULL;
-        if (partner->part->hp != 0)
-        {
-            partner->state = dry_bones_throw_end;
-            sprite_set_action(partner, 6, 0, 0);
-        }
-        else
-        {
-            enemy_defeat(partner);
-        }
-        actor_release(obj);
+        DRY_BONES_CATCH_HEAD(obj, 6, dry_bones_throw_end);
     }
 }
 

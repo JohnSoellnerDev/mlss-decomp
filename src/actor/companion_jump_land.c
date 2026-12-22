@@ -21,6 +21,7 @@
 #include "actor/actor_motion.h"
 #include "globals.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_shot.h"
 
 extern s8 gLaserBeamAngles;
 extern const s8 gLaserBeamWaits[];
@@ -596,21 +597,7 @@ void thrown_head_return(struct Actor *body)
     body->posZ += (s16)*fallSpeed;
     if (body->motionLeft == 0)
     {
-        struct Actor *linked = &body->part->body;
-
-        linked->onEnd = actor_end_attack;
-        linked->attack = body->attack;
-        body->attack = NULL;
-        if (linked->part->hp != 0)
-        {
-            linked->state = dry_bones_toss_head_end;
-            sprite_set_action(linked, 0x13, 0, 0);
-        }
-        else
-        {
-            enemy_defeat(linked);
-        }
-        actor_release(body);
+        DRY_BONES_CATCH_HEAD(body, 0x13, dry_bones_toss_head_end);
     }
 }
 

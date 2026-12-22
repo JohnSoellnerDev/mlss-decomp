@@ -75,9 +75,22 @@ void unused_dash_end(struct Actor *obj)
     }
 }
 
+/* No jump and no hammer stops the shot. (u.dx, dy, dh) is where its way starts. */
+#define BEAN_SHOT_START(shot)           \
+    {                                   \
+        s32 i;                          \
+                                        \
+        for (i = 1; i < 4; i++)         \
+            shot->handlers[i] = NULL;   \
+        shot->drawGroup = 3;            \
+                                        \
+        shot->u.dx = shot->baseX / 256; \
+        shot->dy = shot->baseY / 256;   \
+        shot->dh = shot->baseZ / 256;   \
+    }
+
 void piranha_bean_spit_release(struct Actor *obj)
 {
-    s32 i;
     struct Actor *shot;
     struct Actor *target;
 
@@ -96,13 +109,7 @@ void piranha_bean_spit_release(struct Actor *obj)
         shot->target = obj->target;
         shot->target->mode.bits.hurt = 0;
         contact_list_add_enemy(shot);
-        for (i = 1; i < 4; i++)
-            shot->handlers[i] = NULL;
-        shot->drawGroup = 3;
-
-        shot->u.dx = shot->baseX / 256;
-        shot->dy = shot->baseY / 256;
-        shot->dh = shot->baseZ / 256;
+        BEAN_SHOT_START(shot);
         shot->targetX = obj->target->part->homeX - ((shot->u.dx - 4) << 8);
         shot->targetY = obj->target->part->homeY - (shot->dy << 8);
         shot->targetZ = 0x600 - (shot->dh << 8);
@@ -113,7 +120,6 @@ void piranha_bean_spit_release(struct Actor *obj)
 
 void piranha_bean_boomerang_release(struct Actor *obj)
 {
-    s32 i;
     struct Actor *shot;
 
     if (obj->sprite->flags.bits.animDone)
@@ -127,13 +133,7 @@ void piranha_bean_boomerang_release(struct Actor *obj)
         shot->showFlags.bits.shadow = 1;
         pass_hit_flags(shot, obj);
         SEND_SHOT(shot, obj);
-        for (i = 1; i < 4; i++)
-            shot->handlers[i] = NULL;
-        shot->drawGroup = 3;
-
-        shot->u.dx = shot->baseX / 256;
-        shot->dy = shot->baseY / 256;
-        shot->dh = shot->baseZ / 256;
+        BEAN_SHOT_START(shot);
         shot->targetX = obj->target->part->homeX - (shot->u.dx << 8);
         shot->targetY = obj->target->part->homeY - (shot->dy << 8);
         shot->targetZ = 0x600 - (shot->dh << 8);
@@ -491,25 +491,7 @@ u32 chomp_bro_throw(struct Actor *obj)
 
 void thrown_chomp_deflected(struct Actor *obj)
 {
-    s32 screenX;
-    s32 screenY;
-    s32 screenZ;
-
-    obj->posX = obj->baseX - obj->u.dx;
-    obj->posZ = obj->baseZ - obj->dh;
-    obj->dh += 0x20;
-    screenX = obj->posX / 0x100;
-    screenY = obj->posY / 0x100;
-    screenZ = obj->posZ / 0x100;
-    world_to_screen(&screenX, &screenY, &screenZ, 0);
-    if (screenY > 0x110)
-    {
-        actor_release(obj);
-    }
-    else if (screenX < -0x10)
-    {
-        actor_release(obj);
-    }
+    shot_drop(obj);
 }
 
 void chomp_bro_throw_wait(struct Actor *obj)

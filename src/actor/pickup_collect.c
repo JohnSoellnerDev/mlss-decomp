@@ -17,6 +17,14 @@ struct TileRing;
 
 #define SE_PICKUP 0x3B
 
+/* The coin counts and pops out of the hero who took it, drawn at the depth of that hero. */
+#define TAKE_COIN(obj, hero, heroDepth)       \
+    {                                         \
+        play_sound(SE_PICKUP, -1);            \
+        obj_add_value(gGamePtr->counter, 1);  \
+        PICKUP_POP_OUT(obj, hero, heroDepth); \
+    }
+
 /* Returns TRANS_DONE once the coin has popped out of the hero who took it, TRANS_MISSED when it is more than 48
  * pixels behind them. */
 u32 trans_coin_update(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 unused3, u8 msg)
@@ -61,9 +69,7 @@ u32 trans_coin_update(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         {
             if (hitboxes_overlap(obj, gGamePtr->heroA) != 0)
             {
-                play_sound(SE_PICKUP, -1);
-                obj_add_value(gGamePtr->counter, 1);
-                PICKUP_POP_OUT(obj, gGamePtr->heroA, 0x13);
+                TAKE_COIN(obj, gGamePtr->heroA, 0x13);
                 return TRANS_KEEP;
             }
             game = gGamePtr;
@@ -73,9 +79,7 @@ u32 trans_coin_update(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         {
             if (hitboxes_overlap(obj, gGamePtr->heroB) != 0)
             {
-                play_sound(SE_PICKUP, -1);
-                obj_add_value(gGamePtr->counter, 1);
-                PICKUP_POP_OUT(obj, gGamePtr->heroB, 0x1D);
+                TAKE_COIN(obj, gGamePtr->heroB, 0x1D);
                 return TRANS_KEEP;
             }
             game = gGamePtr;
@@ -142,17 +146,13 @@ u32 trans_other_coin_update(struct TransObj *obj, struct TileRing *ctx, u16 grav
         {
             if (hitboxes_overlap(obj, gGamePtr->heroA) == 0)
                 return TRANS_KEEP;
-            play_sound(SE_PICKUP, -1);
-            obj_add_value(gGamePtr->counter, 1);
-            PICKUP_POP_OUT(obj, gGamePtr->heroA, 0x13);
+            TAKE_COIN(obj, gGamePtr->heroA, 0x13);
         }
         else if (obj->variant == 1)
         {
             if (hitboxes_overlap(obj, gGamePtr->heroB) == 0)
                 return TRANS_KEEP;
-            play_sound(SE_PICKUP, -1);
-            obj_add_value(gGamePtr->counter, 1);
-            PICKUP_POP_OUT(obj, gGamePtr->heroB, 0x1D);
+            TAKE_COIN(obj, gGamePtr->heroB, 0x1D);
         }
         return TRANS_KEEP;
     case PICKUP_LEAVING:

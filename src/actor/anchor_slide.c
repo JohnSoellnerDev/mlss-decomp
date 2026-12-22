@@ -150,8 +150,7 @@ void fawful_dive_down(struct Actor *obj)
         obj->targetX = 5;
     }
     obj->sprite->rotation = (-(obj->timer << 14)) / obj->work.arc.frames;
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    ARC_MOVE(obj, obj);
     stepsLeft = obj->timer - obj->work.arc.frames;
     obj->posZ = (stepsLeft * stepsLeft) * obj->work.arc.curve;
     obj->timer++;

@@ -271,25 +271,7 @@ s32 sniper_bill_fire_fast(struct Actor *obj)
 
 void sniper_shot_fall(struct Actor *obj)
 {
-    s32 sx;
-    s32 sy;
-    s32 sz;
-
-    obj->posX = obj->baseX - obj->u.dx;
-    obj->posZ = obj->baseZ - obj->dh;
-    obj->dh += 0x20;
-    sx = obj->posX / 0x100;
-    sy = obj->posY / 0x100;
-    sz = obj->posZ / 0x100;
-    world_to_screen(&sx, &sy, &sz, 0);
-    if (sy > 0x110)
-    {
-        actor_release(obj);
-    }
-    else if (sx < -0x10)
-    {
-        actor_release(obj);
-    }
+    shot_drop(obj);
 }
 
 void sniper_bill_fire_stomped(struct Actor *obj)

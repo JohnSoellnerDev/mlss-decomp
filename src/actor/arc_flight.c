@@ -462,8 +462,7 @@ void virus_infect_fly_back(struct Actor *obj)
     s32 fromPeak;
     s32 drop;
     s32 peakH;
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    ARC_MOVE(obj, obj);
     fromPeak = obj->timer - obj->work.arc.frames / 2;
     drop = fromPeak * fromPeak * obj->work.arc.curve;
     peakH = obj->dh << 8;

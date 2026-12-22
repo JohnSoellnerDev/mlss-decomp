@@ -44,16 +44,7 @@ static inline struct Actor *beam_create(struct Actor *obj)
 
     beam = actor_spawn(obj->part, 0x4066, obj->posX / 0x100 - 0xA, obj->posY / 0x100,
                        obj->posZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
-    obj->child = beam;
-    beam->u.dx = 0;
-    beam->flags.bits.noShadow = 1;
-    beam->targetX = beam->baseX;
-    beam->targetY = beam->baseY;
-    beam->targetZ = beam->baseZ;
-    beam->drawGroup = 0;
-    beam->mode.bits.side = SIDE_OUT;
-    beam->target = obj->target;
-    pass_work(beam, obj);
+    BEAM_START(obj, beam);
     draw_node_take_for_actor(beam);
     beam->node->layer = gWorld->affine.bits.affineNext--;
     beam_add_nodes(beam);
@@ -111,51 +102,44 @@ void bowser_fire_go_home(struct Actor *obj)
     }
 }
 
+/* The shot leaves the headgear for the place of the hero. */
+#define FAWFUL_FIRE(obj)                                                                     \
+    {                                                                                        \
+        struct Actor *target;                                                                \
+        struct Actor *shot;                                                                  \
+                                                                                             \
+        target = obj->target;                                                                \
+        shot = actor_spawn(obj->part, 0x4059, obj->posX / 0x100 - 0xC, obj->posY / 0x100,    \
+                           obj->posZ / 0x100 + 0x32, 1, 1);                                  \
+        obj->child = shot;                                                                   \
+        shot->drawGroup = 0xFF;                                                              \
+        shot->showFlags.bits.shadow = 1;                                                     \
+        pass_work(shot, obj);                                                                \
+        MOVE_TO(shot, target->part->homeX, target->part->homeY, target->part->homeZ, 0x300); \
+        shot->attack = obj->attack;                                                          \
+        contact_list_add(shot, NULL);                                                        \
+        shot->state = fawful_shot_land;                                                      \
+    }
+
 void fawful_shoot_mario_fire(struct Actor *obj)
 {
-    struct Actor *owner;
-    struct Actor *shot;
-
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
         play_sound(0x85, -1);
         obj->state = fawful_shoot_mario_end;
-        owner = obj->target;
-        shot = actor_spawn(obj->part, 0x4059, obj->posX / 0x100 - 12, obj->posY / 0x100,
-                           obj->posZ / 0x100 + 50, 1, 1);
-        obj->child = shot;
-        shot->drawGroup = 0xFF;
-        shot->showFlags.bits.shadow = 1;
-        pass_work(shot, obj);
-        MOVE_TO(shot, owner->part->homeX, owner->part->homeY, owner->part->homeZ, 0x300);
-        shot->attack = obj->attack;
-        contact_list_add(shot, NULL);
-        shot->state = fawful_shot_land;
+        FAWFUL_FIRE(obj);
     }
 }
 
 void fawful_shoot_luigi_fire(struct Actor *obj)
 {
-    struct Actor *target;
-    struct Actor *child;
-
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = fawful_shoot_luigi_end;
         play_sound(0x85, -1);
-        target = obj->target;
-        child = actor_spawn(obj->part, 0x4059, obj->posX / 0x100 - 0xC, obj->posY / 0x100,
-                            obj->posZ / 0x100 + 0x32, 1, 1);
-        obj->child = child;
-        child->drawGroup = 0xFF;
-        child->showFlags.bits.shadow = 1;
-        pass_work(child, obj);
-        MOVE_TO(child, target->part->homeX, target->part->homeY, target->part->homeZ, 0x300);
-        child->attack = obj->attack;
-        contact_list_add(child, NULL);
-        child->state = fawful_shot_land;
+        FAWFUL_FIRE(obj);
     }
 }
 
@@ -168,12 +152,6 @@ void fawful_ram_back_off(struct Actor *obj)
         PLAY_LOOP(obj, 2);
         obj->state = enemy_go_home_when_there;
     }
-}
-
-static inline void pass_part_hit_flags(struct Actor *part, struct ActorPart *data)
-{
-    part->touchFlags.bits.hitOnce = data->body.touchFlags.bits.hitOnce;
-    part->touchFlags.bits.skipHurt = data->body.touchFlags.bits.skipHurt;
 }
 
 /* x = a value for each kind of throw */
@@ -298,32 +276,13 @@ void pillar_beam_shoot(struct Actor *obj)
 
 void pillar_beam_reach(struct Actor *obj)
 {
-    struct ActorPart *data;
-    struct Actor *template;
-    struct Actor *spawned;
-    s32 pathLength;
+    s32 length;
 
     obj->u.dx += obj->work.beamShot.speed << 7;
-    pathLength = beam_stretch(obj);
-    if ((obj->u.dx << 1) >= pathLength)
+    length = beam_stretch(obj);
+    if ((obj->u.dx << 1) >= length)
     {
-        data = obj->part;
-        template = &data->body;
-        spawned = actor_spawn(data, 0x4066, data->body.targetX / 0x100, data->body.targetY / 0x100,
-                              data->body.targetZ / 0x100, 0, 1);
-        sprite_set_action(spawned, 1, 0, 0);
-        spawned->drawGroup = 0xFF;
-        spawned->flags.bits.noShadow = 1;
-        spawned->mode.bits.side = SIDE_OUT;
-        spawned->target = template->target;
-        spawned->attack = template->attack;
-        contact_list_add(spawned, NULL);
-        pass_part_hit_flags(spawned, data);
-        spawned->sprite->flags.bits.mode = ANIM_LOOP;
-        spawned->state = pillar_beam_burn;
-        spawned->timer = 6;
-        obj->child = spawned;
-        obj->timer = 0x10;
+        BEAM_ARRIVE(obj, 0x4066, pillar_beam_burn);
         obj->state = pillar_beam_fade;
     }
 }
@@ -369,16 +328,7 @@ void hoohooros_beam_shoot(struct Actor *obj)
     {
         walker = actor_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
                              (obj->posZ / 0x100) + 0x18, obj->sprite->oam.flip.x, 1);
-        obj->child = walker;
-        walker->u.dx = 0;
-        walker->flags.bits.noShadow = 1;
-        walker->targetX = walker->baseX;
-        walker->targetY = walker->baseY;
-        walker->targetZ = walker->baseZ;
-        walker->drawGroup = 0;
-        walker->mode.bits.side = SIDE_OUT;
-        walker->target = obj->target;
-        pass_work(walker, obj);
+        BEAM_START(obj, walker);
         link = ACTOR_NODE(walker);
         walker->node = draw_node_take();
         walker->node->sprite = walker->sprite;

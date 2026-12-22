@@ -5,12 +5,12 @@
 
 struct Actor;
 
-/* Actor jump solver, straight-line motion and glide steps, and the contact-face test between hit boxes. */
+/* How actors move: planned jumps, straight lines and glides, and which side of an actor another one touches. */
 
-s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, s32 startH, s32 airTime,
-                  s32 gravity, s32 damping, s32 *extra);
-s32 plan_jump_deltas_damped(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, s32 dH, s32 peak, s32 speed,
-                            s32 damp, s32 *outLandFrame);
+s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 rise, s32 speed,
+                  s32 damping, s32 *outLandFrame);
+s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 rise,
+                            s32 speed, s32 damping, s32 *outLandFrame);
 s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s32 peak, s32 speed);
 u8 motion_step(struct Actor *m);
 void start_motion(struct Actor *m);
@@ -81,44 +81,49 @@ s32 contact_face(struct Actor *self, struct Actor *other);
         (obj)->work.arc.dy = distY;                                 \
     }
 
+/* Moves an object along a jump over the ground: x and y after obj->timer frames */
+#define ARC_MOVE(obj, moved)                                                                               \
+    {                                                                                                      \
+        (moved)->posX = ((obj)->work.arc.dx * (obj)->timer) / (obj)->work.arc.frames + ((obj)->u.dx << 8); \
+        (moved)->posY = ((obj)->work.arc.dy * (obj)->timer) / (obj)->work.arc.frames + ((obj)->dy << 8);   \
+    }
+
 /* One frame of that jump, with the same rise */
-#define FLY_ARC(obj, rise)                                                                               \
-    {                                                                                                    \
-        s32 fromMiddle;                                                                                  \
-        s32 drop;                                                                                        \
-        s32 top;                                                                                         \
-                                                                                                         \
-        (obj)->posX = ((obj)->work.arc.dx * (obj)->timer) / (obj)->work.arc.frames + ((obj)->u.dx << 8); \
-        (obj)->posY = ((obj)->work.arc.dy * (obj)->timer) / (obj)->work.arc.frames + ((obj)->dy << 8);   \
-        fromMiddle = (obj)->timer - (obj)->work.arc.frames / 2;                                          \
-        drop = fromMiddle * fromMiddle * (obj)->work.arc.curve;                                          \
-        top = (obj)->dh << 8;                                                                            \
-        top += (rise);                                                                                   \
-        (obj)->posZ = drop + top;                                                                        \
-        (obj)->timer++;                                                                                  \
+#define FLY_ARC(obj, rise)                                      \
+    {                                                           \
+        s32 fromMiddle;                                         \
+        s32 drop;                                               \
+        s32 top;                                                \
+                                                                \
+        ARC_MOVE(obj, obj);                                     \
+        fromMiddle = (obj)->timer - (obj)->work.arc.frames / 2; \
+        drop = fromMiddle * fromMiddle * (obj)->work.arc.curve; \
+        top = (obj)->dh << 8;                                   \
+        top += (rise);                                          \
+        (obj)->posZ = drop + top;                               \
+        (obj)->timer++;                                         \
     }
 
 /* The same for a rise that is not a constant */
-#define FLY_ARC_TO(obj, rise)                                                                            \
-    {                                                                                                    \
-        s32 fromMiddle;                                                                                  \
-                                                                                                         \
-        (obj)->posX = ((obj)->work.arc.dx * (obj)->timer) / (obj)->work.arc.frames + ((obj)->u.dx << 8); \
-        (obj)->posY = ((obj)->work.arc.dy * (obj)->timer) / (obj)->work.arc.frames + ((obj)->dy << 8);   \
-        fromMiddle = (obj)->timer - (obj)->work.arc.frames / 2;                                          \
-        (obj)->posZ = fromMiddle * fromMiddle * (obj)->work.arc.curve + (rise) + ((obj)->dh << 8);       \
-        (obj)->timer++;                                                                                  \
+#define FLY_ARC_TO(obj, rise)                                                                      \
+    {                                                                                              \
+        s32 fromMiddle;                                                                            \
+                                                                                                   \
+        ARC_MOVE(obj, obj);                                                                        \
+        fromMiddle = (obj)->timer - (obj)->work.arc.frames / 2;                                    \
+        (obj)->posZ = fromMiddle * fromMiddle * (obj)->work.arc.curve + (rise) + ((obj)->dh << 8); \
+        (obj)->timer++;                                                                            \
     }
 
 /* Jumps to a point with a horizontal speed that fades. The caller has a local s32 groundH. */
-#define HOP_TO(obj, toX, toY, toZ, rise, gravity)                                          \
+#define HOP_TO(obj, toX, toY, toZ, rise, speed)                                            \
     (obj)->targetX = (toX);                                                                \
     (obj)->targetY = (toY);                                                                \
     (obj)->targetZ = groundH = (toZ);                                                      \
     (obj)->ground = groundH;                                                               \
     (obj)->dhStep =                                                                        \
         jump_velocity(&(obj)->u.dx, &(obj)->dy, &(obj)->dh, (obj)->targetX - (obj)->baseX, \
-                      (obj)->targetY - (obj)->baseY, groundH - (obj)->baseZ, rise, gravity, 0xFD, NULL)
+                      (obj)->targetY - (obj)->baseY, groundH - (obj)->baseZ, rise, speed, 0xFD, NULL)
 
 /* Slows a speed down by factor / 256. The factor 0x100, which changes nothing, occurs too. */
 #define DAMP(speed, factor) (speed) = (speed) * (factor) / 0x100

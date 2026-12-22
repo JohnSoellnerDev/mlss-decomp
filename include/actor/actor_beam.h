@@ -10,9 +10,54 @@
 #include "gfx/sprite_list.h"
 #include "system/ram_routines.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 
 /* The beams of the Hoohooros, the Pillars and the Anuboo: an actor whose nodes lie on the line from
  * (targetX, targetY, targetZ) to its front */
+
+static inline void pass_part_hit_flags(struct Actor *part, struct ActorPart *data)
+{
+    part->touchFlags.bits.hitOnce = data->body.touchFlags.bits.hitOnce;
+    part->touchFlags.bits.skipHurt = data->body.touchFlags.bits.skipHurt;
+}
+
+/* Makes a new object the beam of obj, still without length (u.dx) */
+#define BEAM_START(obj, beam)              \
+    {                                      \
+        (obj)->child = beam;               \
+        (beam)->u.dx = 0;                  \
+        (beam)->flags.bits.noShadow = 1;   \
+        (beam)->targetX = (beam)->baseX;   \
+        (beam)->targetY = (beam)->baseY;   \
+        (beam)->targetZ = (beam)->baseZ;   \
+        (beam)->drawGroup = 0;             \
+        (beam)->mode.bits.side = SIDE_OUT; \
+        (beam)->target = (obj)->target;    \
+        pass_work(beam, obj);              \
+    }
+
+/* The beam has arrived: what burns the hero stands at its front for a while. */
+#define BEAM_ARRIVE(obj, set, burnState)                                                                     \
+    {                                                                                                        \
+        struct ActorPart *part = (obj)->part;                                                                \
+        struct Actor *owner = &part->body;                                                                   \
+        struct Actor *flame = actor_spawn(part, set, part->body.targetX / 0x100, part->body.targetY / 0x100, \
+                                          part->body.targetZ / 0x100, 0, 1);                                 \
+                                                                                                             \
+        sprite_set_action(flame, 1, 0, 0);                                                                   \
+        flame->drawGroup = 0xFF;                                                                             \
+        flame->flags.bits.noShadow = 1;                                                                      \
+        flame->mode.bits.side = SIDE_OUT;                                                                    \
+        flame->target = owner->target;                                                                       \
+        flame->attack = owner->attack;                                                                       \
+        contact_list_add(flame, NULL);                                                                       \
+        pass_part_hit_flags(flame, part);                                                                    \
+        flame->sprite->flags.bits.mode = ANIM_LOOP;                                                          \
+        flame->state = burnState;                                                                            \
+        flame->timer = 6;                                                                                    \
+        (obj)->child = flame;                                                                                \
+        (obj)->timer = 0x10;                                                                                 \
+    }
 
 /* The nodes of a beam, all at its start */
 static inline void beam_add_nodes(struct Actor *beam)

@@ -25,12 +25,6 @@
 #include "system/mt19937.h"
 #include "globals.h"
 
-static inline void copy_part_flags(struct Actor *child, struct ActorPart *part)
-{
-    child->touchFlags.bits.hitOnce = part->body.touchFlags.bits.hitOnce;
-    child->touchFlags.bits.skipHurt = part->body.touchFlags.bits.skipHurt;
-}
-
 /* The beam: a head and 12 pictures on the line from the Anuboo to the hero. */
 void anuboo_beam_shoot(struct Actor *obj)
 {
@@ -44,16 +38,7 @@ void anuboo_beam_shoot(struct Actor *obj)
         sprite_set_action(obj, 0xC, 0, 0);
         child = actor_spawn(obj->part, 0x40D9, obj->posX / 0x100 - 8, obj->posY / 0x100,
                             obj->posZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
-        obj->child = child;
-        child->u.dx = 0;
-        child->flags.bits.noShadow = 1;
-        child->targetX = child->baseX;
-        child->targetY = child->baseY;
-        child->targetZ = child->baseZ;
-        child->drawGroup = 0;
-        child->mode.bits.side = SIDE_OUT;
-        child->target = obj->target;
-        pass_work(child, obj);
+        BEAM_START(obj, child);
         nextLink = ACTOR_NODE(child);
         child->node = draw_node_take();
         child->node->sprite = child->sprite;
@@ -83,33 +68,15 @@ s32 anuboo_beam_place(struct Actor *obj)
 /* On arrival, a second actor at the hero does the damage. */
 void anuboo_beam_grow(struct Actor *obj)
 {
-    struct ActorPart *part;
-    struct Actor *partObj;
-    struct Actor *child;
-    s32 metric;
+    s32 length;
 
     obj->u.dx += 0x280;
-    metric = anuboo_beam_place(obj);
-    if ((obj->u.dx << 1) < metric)
-        return;
-    part = obj->part;
-    partObj = &part->body;
-    child = actor_spawn(part, 0x40D9, part->body.targetX / 0x100, part->body.targetY / 0x100,
-                        part->body.targetZ / 0x100, 0, 1);
-    sprite_set_action(child, 1, 0, 0);
-    child->drawGroup = 0xFF;
-    child->flags.bits.noShadow = 1;
-    child->mode.bits.side = SIDE_OUT;
-    child->target = partObj->target;
-    child->attack = partObj->attack;
-    contact_list_add(child, NULL);
-    copy_part_flags(child, part);
-    child->sprite->flags.bits.mode = ANIM_LOOP;
-    child->state = anuboo_beam_hit;
-    child->timer = 6;
-    obj->child = child;
-    obj->timer = 0x10;
-    obj->state = anuboo_beam_shrink;
+    length = anuboo_beam_place(obj);
+    if ((obj->u.dx << 1) >= length)
+    {
+        BEAM_ARRIVE(obj, 0x40D9, anuboo_beam_hit);
+        obj->state = anuboo_beam_shrink;
+    }
 }
 
 void anuboo_beam_shrink(struct Actor *obj)

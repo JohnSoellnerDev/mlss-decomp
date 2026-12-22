@@ -571,56 +571,46 @@ void mom_piranha_lash_ready(struct Actor *obj)
     }
 }
 
+/* One lash: the action of both her parts and what it hits with, for each side */
+#define LASH(obj, leftAction, leftBox, rightAction, rightBox) \
+    {                                                         \
+        u32 effectId;                                         \
+                                                              \
+        play_sound(0x119, -1);                                \
+        if (obj->work.turn.side == 0)                         \
+        {                                                     \
+            sprite_set_action(obj, leftAction, 0, 0);         \
+            sprite_set_action(obj->child, leftAction, 0, 0);  \
+            effectId = leftBox;                               \
+        }                                                     \
+        else                                                  \
+        {                                                     \
+            sprite_set_action(obj, rightAction, 0, 0);        \
+            sprite_set_action(obj->child, rightAction, 0, 0); \
+            effectId = rightBox;                              \
+        }                                                     \
+        gEffectFollower = actor_spawn_hitbox(obj, effectId);  \
+        obj->handlers[0] = mom_piranha_lash_touch;            \
+    }
+
 void mom_piranha_lash_first(struct Actor *obj)
 {
-    u32 effectId;
-
     if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
         obj->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
         obj->touchFlags.bits.skipHurt = 0;
         obj->targetX = 0;
-        play_sound(0x119, -1);
-        if (obj->work.turn.side == 0)
-        {
-            sprite_set_action(obj, 9, 0, 0);
-            sprite_set_action(obj->child, 9, 0, 0);
-            effectId = 0x1534;
-        }
-        else
-        {
-            sprite_set_action(obj, 0x11, 0, 0);
-            sprite_set_action(obj->child, 0x11, 0, 0);
-            effectId = 0x159E;
-        }
-        gEffectFollower = actor_spawn_hitbox(obj, effectId);
-        obj->handlers[0] = mom_piranha_lash_touch;
+        LASH(obj, 9, 0x1534, 0x11, 0x159E);
         obj->state = mom_piranha_lash_swing_back;
     }
 }
 
 void mom_piranha_lash_second(struct Actor *obj)
 {
-    u32 effectId;
-
     if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
         obj->targetX = 1;
-        play_sound(0x119, -1);
-        if (obj->work.turn.side == 0)
-        {
-            sprite_set_action(obj, 0xB, 0, 0);
-            sprite_set_action(obj->child, 0xB, 0, 0);
-            effectId = 0x1569;
-        }
-        else
-        {
-            sprite_set_action(obj, 0x13, 0, 0);
-            sprite_set_action(obj->child, 0x13, 0, 0);
-            effectId = 0x15D3;
-        }
-        gEffectFollower = actor_spawn_hitbox(obj, effectId);
-        obj->handlers[0] = mom_piranha_lash_touch;
+        LASH(obj, 0xB, 0x1569, 0x13, 0x15D3);
         obj->state = mom_piranha_lash_repeat;
     }
 }

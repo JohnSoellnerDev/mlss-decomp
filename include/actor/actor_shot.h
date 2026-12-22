@@ -53,4 +53,44 @@ static inline s32 smash_shot(struct Actor *obj, struct Actor *partner, s32 kind,
     return 0;
 }
 
+/* A shot drops off the screen; dh is how far it has fallen in this frame, dx its speed to the left. */
+static inline void shot_drop(struct Actor *obj)
+{
+    s32 screenX;
+    s32 screenY;
+    s32 screenZ;
+
+    obj->posX = obj->baseX - obj->u.dx;
+    obj->posZ = obj->baseZ - obj->dh;
+    obj->dh += 0x20;
+    screenX = obj->posX / 0x100;
+    screenY = obj->posY / 0x100;
+    screenZ = obj->posZ / 0x100;
+    world_to_screen(&screenX, &screenY, &screenZ, 0);
+    if (screenY > 0x110)
+        actor_release(obj);
+    else if (screenX < -0x10)
+        actor_release(obj);
+}
+
+/* The head of a Dry Bones comes back: its body goes on, or falls apart when it has no HP left. */
+#define DRY_BONES_CATCH_HEAD(obj, action, endState) \
+    {                                               \
+        struct Actor *owner = &(obj)->part->body;   \
+                                                    \
+        owner->onEnd = actor_end_attack;            \
+        owner->attack = (obj)->attack;              \
+        (obj)->attack = NULL;                       \
+        if (owner->part->hp != 0)                   \
+        {                                           \
+            owner->state = endState;                \
+            sprite_set_action(owner, action, 0, 0); \
+        }                                           \
+        else                                        \
+        {                                           \
+            enemy_defeat(owner);                    \
+        }                                           \
+        actor_release(obj);                         \
+    }
+
 #endif // GUARD_ACTOR_ACTOR_SHOT_H

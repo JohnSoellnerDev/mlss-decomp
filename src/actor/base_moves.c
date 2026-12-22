@@ -583,8 +583,7 @@ void piranha_seed_fly(struct Actor *obj)
     s32 drop;
 
     obj->sprite->rotation += 0x800;
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    ARC_MOVE(obj, obj);
     fromPeak = obj->timer + 6;
     fromPeak -= obj->work.arc.frames / 2;
     drop = fromPeak * fromPeak;

@@ -789,6 +789,13 @@ void sister_hug_reach(struct Actor *obj)
     }
 }
 
+/* Both halves show the pictures of the hero she holds; those of the other half are in the next set. */
+#define SISTER_ACTION_SET(obj, set)                       \
+    {                                                     \
+        sprite_set_action((obj)->child, 0, (set) + 1, 0); \
+        sprite_set_action(obj, 0, set, 0);                \
+    }
+
 /* While she holds the hero, one picture for both of them: by hero, sister and state of health. */
 void sister_hug_grab(struct Actor *obj)
 {
@@ -816,24 +823,20 @@ void sister_hug_grab(struct Actor *obj)
         {
             if (ownerFlagged != 0)
             {
-                sprite_set_action(obj->child, 0, 0x411F, 0);
-                sprite_set_action(obj, 0, 0x411E, 0);
+                SISTER_ACTION_SET(obj, 0x411E);
             }
             else
             {
-                sprite_set_action(obj->child, 0, 0x4117, 0);
-                sprite_set_action(obj, 0, 0x4116, 0);
+                SISTER_ACTION_SET(obj, 0x4116);
             }
         }
         else if (ownerFlagged != 0)
         {
-            sprite_set_action(obj->child, 0, 0x4123, 0);
-            sprite_set_action(obj, 0, 0x4122, 0);
+            SISTER_ACTION_SET(obj, 0x4122);
         }
         else
         {
-            sprite_set_action(obj->child, 0, 0x411B, 0);
-            sprite_set_action(obj, 0, 0x411A, 0);
+            SISTER_ACTION_SET(obj, 0x411A);
         }
         effect_spawn_at(0x1F5B, BASE_PX(obj), obj);
     }
@@ -843,24 +846,20 @@ void sister_hug_grab(struct Actor *obj)
         {
             if (ownerFlagged != 0)
             {
-                sprite_set_action(obj->child, 0, 0x4121, 0);
-                sprite_set_action(obj, 0, 0x4120, 0);
+                SISTER_ACTION_SET(obj, 0x4120);
             }
             else
             {
-                sprite_set_action(obj->child, 0, 0x4119, 0);
-                sprite_set_action(obj, 0, 0x4118, 0);
+                SISTER_ACTION_SET(obj, 0x4118);
             }
         }
         else if (ownerFlagged != 0)
         {
-            sprite_set_action(obj->child, 0, 0x4125, 0);
-            sprite_set_action(obj, 0, 0x4124, 0);
+            SISTER_ACTION_SET(obj, 0x4124);
         }
         else
         {
-            sprite_set_action(obj->child, 0, 0x411D, 0);
-            sprite_set_action(obj, 0, 0x411C, 0);
+            SISTER_ACTION_SET(obj, 0x411C);
         }
         effect_spawn_at(0x1F74, BASE_PX(obj), obj);
     }
@@ -1014,8 +1013,7 @@ void sister_roll_hero_fly(struct Actor *obj)
     s32 apexH;
 
     owner = obj->target;
-    owner->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    owner->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    ARC_MOVE(obj, owner);
     fromApex = obj->timer - obj->work.arc.frames / 2;
     drop = (fromApex * fromApex) * obj->work.arc.curve;
     apexH = (obj->dh << 8) + 0x3000;
@@ -1066,8 +1064,7 @@ void sister_roll_fly_back(struct Actor *obj)
     s32 h;
     s32 peakH;
 
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
+    ARC_MOVE(obj, obj);
     h = ((obj->timer - obj->work.arc.frames / 2) * (obj->timer - obj->work.arc.frames / 2)) *
         obj->work.arc.curve;
     peakH = (obj->dh << 8) + 0x2800;
