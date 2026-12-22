@@ -1056,78 +1056,36 @@ void timer_init_default(struct Timer *timer)
     timer->counter = 0;
 }
 
+/* Whether an object's script has ended (or it has none). */
+static inline u32 obj_script_done(struct MiniObj *obj)
+{
+    u32 done;
+    u32 state;
+
+    if (obj->script == NULL)
+        goto ended;
+    state = obj->state;
+    done = 0;
+    if (state == 1)
+    {
+    ended:
+        done = 1;
+    }
+    return done;
+}
+
 /* Returns 1 when all four children in obj are done: a child is done when its unk44 is 0 or its
  * unk40 is 1. Returns 0 as soon as one child is still busy. */
 u8 obj_children_done(struct NumberLabel *number)
 {
-    struct MiniObj *child;
-    u32 done;
-    u32 state;
-
-    child = number->parts[0];
-    if (child->script == NULL)
-    {
-        goto set0;
-    }
-    state = child->state;
-    done = 0;
-    if (state == 1)
-    {
-    set0:
-        done = 1;
-    }
-    if (!done)
-    {
+    if (!obj_script_done(number->parts[0]))
         return 0;
-    }
-    child = number->parts[1];
-    if (child->script == NULL)
-    {
-        goto set1;
-    }
-    state = child->state;
-    done = 0;
-    if (state == 1)
-    {
-    set1:
-        done = 1;
-    }
-    if (!done)
-    {
+    if (!obj_script_done(number->parts[1]))
         return 0;
-    }
-    child = number->parts[2];
-    if (child->script == NULL)
-    {
-        goto set2;
-    }
-    state = child->state;
-    done = 0;
-    if (state == 1)
-    {
-    set2:
-        done = 1;
-    }
-    if (!done)
-    {
+    if (!obj_script_done(number->parts[2]))
         return 0;
-    }
-    child = number->parts[NUMBER_LABEL_TEXT];
-    if (child->script == NULL)
-    {
-        goto set3;
-    }
-    state = child->state;
-    done = 0;
-    if (state == 1)
-    {
-    set3:
-        done = 1;
-    }
-    if (done)
-    {
+    if (obj_script_done(number->parts[NUMBER_LABEL_TEXT]))
         return 1;
-    }
     return 0;
 }
 
@@ -1240,23 +1198,15 @@ void obj_run_children_free(struct NumberLabel *number, u32 flags)
 u8 obj_triples_done(struct MissMarks *obj)
 {
     s32 group, slot;
+
     for (group = 0; group < 2; group++)
+    {
         for (slot = 0; slot < 3; slot++)
         {
-            struct MiniObj *child = obj->marks[group][slot];
-            u32 done, state;
-            if (!child->script)
-                goto finished;
-            state = child->state;
-            done = 0;
-            if (state == 1)
-            {
-            finished:
-                done = 1;
-            }
-            if (!done)
+            if (!obj_script_done(obj->marks[group][slot]))
                 return 0;
         }
+    }
     return 1;
 }
 
@@ -1393,38 +1343,31 @@ void obj_init_single(struct Banner *banner)
  * script (unk44 == NULL) or its state (unk40) is 1. When all three are finished, the object leaves the waiting state. */
 void obj_wait_children_done(struct Banner *banner)
 {
-    struct MiniObj **children;
-    u32 finishedCount, finished, state;
+    s32 finishedCount;
     s32 i;
 
-    if (banner->active == 0)
-        return;
-    if (banner->active != 1)
-        return;
-    finishedCount = 0;
-    children = banner->parts;
-    for (i = 0; i < 3; i++)
+    switch (banner->active)
     {
-        struct MiniObj *child = children[i];
-        if (!child->script)
-            goto childDone;
-        state = child->state;
-        finished = 0;
-        if (state == 1)
+    case 0:
+        return;
+    case 1:
+        finishedCount = 0;
+        for (i = 0; i < 3; i++)
         {
-        childDone:
-            finished = 1;
+            if (obj_script_done(banner->parts[i]))
+            {
+                finishedCount++;
+            }
+            else
+            {
+                obj_script_step(banner->parts[i]);
+                update_obj_sprite_pos(banner->parts[i], 0, 0);
+            }
         }
-        if (finished)
-            finishedCount++;
-        else
-        {
-            obj_script_step(children[i]);
-            update_obj_sprite_pos(children[i], 0, 0);
-        }
+        if (finishedCount == 3)
+            banner->active = 0;
+        break;
     }
-    if (finishedCount == 3)
-        banner->active = 0;
 }
 
 /* Runs the behaviour of the group's three child objects (unk4, unk8, unkC), then frees the group

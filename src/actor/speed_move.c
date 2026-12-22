@@ -602,7 +602,7 @@ void scroll_obj_out(struct Actor *obj)
         }
         if ((posX >> 8) > -0x20)
         {
-            goto done;
+            return;
         }
         obj_list_remove(obj);
     }
@@ -612,11 +612,10 @@ void scroll_obj_out(struct Actor *obj)
         obj->posX = posX;
         if (posX / 0x100 <= 0xFF)
         {
-            goto done;
+            return;
         }
     }
     obj_release(obj);
-done:;
 }
 
 /* Each frame the object rolls a 50% chance (roll 0..50 of 0..99). On a hit, the target's
@@ -662,7 +661,7 @@ void scroll_obj_out_and_free(struct Actor *obj)
         }
         if ((newX >> 8) > -0x20)
         {
-            goto done;
+            return;
         }
     }
     else
@@ -671,12 +670,11 @@ void scroll_obj_out_and_free(struct Actor *obj)
         obj->posX = newX;
         if (newX / 0x100 <= 0xFF)
         {
-            goto done;
+            return;
         }
     }
     obj_list_remove(obj);
     obj_release(obj);
-done:;
 }
 
 /* Counts the actor's timer down one frame; once it reaches zero, the actor moves to

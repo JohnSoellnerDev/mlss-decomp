@@ -662,7 +662,7 @@ void dma_queue_drain(void)
                 j++;
                 f++;
                 if (j >= gSys.dmaCount)
-                    goto next;
+                    continue;
                 if (f->dst != 0)
                 {
                     *e = *f;
@@ -2489,23 +2489,20 @@ u32 serial_check_packet(u8 phase)
     {
     case GBPLAYER_PACKET_1:
         gSerialLinkBits.rxData = ((gSerialLinkBits.rx & 0xFFFFFFF) >> 4) & 1;
-        if (rxType == 1)
-            goto ok;
-        return 1;
+        if (rxType != 1)
+            return 1;
+        break;
     case GBPLAYER_PACKET_2:
-        if (rxType == 2 && gSerialLinkBits.rxData == ((gSerialLinkBits.rx & 0xFFFFFFF) >> 4))
-        {
-            return 0;
-        }
-        return 1;
+        if (rxType != 2 || gSerialLinkBits.rxData != ((gSerialLinkBits.rx & 0xFFFFFFF) >> 4))
+            return 1;
+        break;
     case GBPLAYER_PACKET_3:
-        if (rxType == 3)
-            goto ok;
+        if (rxType != 3)
+            return 1;
+        break;
+    default:
         return 1;
     }
-    return 1;
-
-ok:
     return 0;
 }
 

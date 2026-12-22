@@ -192,7 +192,7 @@ u8 find_obj_contact(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 
                 goto next;
             cur = child;
             if (++depth > 1)
-                goto next;
+                break;
         }
     next:;
     }

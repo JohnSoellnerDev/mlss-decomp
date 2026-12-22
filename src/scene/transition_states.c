@@ -46,45 +46,40 @@ struct SlideSprite
 
 u32 obj_anim_fall_step(struct SlideSprite *title)
 {
-    s16 state = title->state;
-
-    if (state != 1)
+    switch ((s16)title->state)
     {
-        if (state <= 1)
+    case 0:
+        return 0;
+    case 1: /* slide in */
+        title->speed -= title->accel;
+        title->x += title->speed;
+        title->sprite->x = title->x >> 8;
+        if (title->speed >= 0)
             return 0;
-        if (state == 2)
-            goto hold;
-        if (state == 3)
-            goto slide_out;
-        return 0;
-    }
-    /* slide in */
-    title->speed -= title->accel;
-    title->x += title->speed;
-    title->sprite->x = title->x >> 8;
-    if (title->speed >= 0)
-        return 0;
-    title->timer = 0;
-    title->state += 1;
-hold:
-    title->timer += 1;
-    if ((s16)title->timer > 59)
-    {
-        set_slot_value(0x4B, -1);
         title->timer = 0;
         title->state += 1;
-        return 3;
+        /* fall through */
+    case 2: /* hold */
+        title->timer += 1;
+        if ((s16)title->timer > 59)
+        {
+            set_slot_value(0x4B, -1);
+            title->timer = 0;
+            title->state += 1;
+            return 3;
+        }
+        return 0;
+    case 3: /* slide out */
+        title->speed += title->accel;
+        title->x += title->speed;
+        title->sprite->x = title->x >> 8;
+        if (title->x < (240 << 8))
+            return 0;
+        release_obj_131c(title->sprite);
+        title->sprite = NULL;
+        return 2;
     }
     return 0;
-slide_out:
-    title->speed += title->accel;
-    title->x += title->speed;
-    title->sprite->x = title->x >> 8;
-    if (title->x < (240 << 8))
-        return 0;
-    release_obj_131c(title->sprite);
-    title->sprite = NULL;
-    return 2;
 }
 
 /* Creates obj's sprite with the record for the game's language (0x1C-0x20 for languages 0-4,
@@ -1260,6 +1255,20 @@ static inline void trans_sync_cam(struct TransObj *o, struct GameState *game)
     OBJ_CALL(o, placeSprite, &game->scroll);
 }
 
+/* While the scene waits, the heroes go on moving under gravity. */
+#define TRANS_MOVE_HEROES(scene)                             \
+    {                                                        \
+        s32 speed = scene->gravity;                          \
+                                                             \
+        obj_move_by_speed(scene->heroA, speed);              \
+        speed = scene->gravity;                              \
+        obj_move_by_speed(scene->heroB, speed);              \
+        trans_track_view(scene->heroA, &scene->tileBufs[0]); \
+        trans_track_view(scene->heroB, &scene->tileBufs[1]); \
+        trans_sync_cam(scene->heroA, scene);                 \
+        trans_sync_cam(scene->heroB, scene);                 \
+    }
+
 /* One frame of a scene transition: 0-3 fall through (reset both characters, wait 45 frames,
  * wait until both have landed, run the effect, then start the closing animations), 4 waits 65
  * frames and turns on the HBlank iris window, 5 closes the iris, blacks the screen out and ends
@@ -1278,17 +1287,17 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         /* fall through */
     case 1:
         if (--step->timer > 0)
-            goto move;
+            break;
         step->base.state++;
         /* fall through */
     case 2:
         if (trans_char_falling(scene->heroA) || trans_char_falling(scene->heroB))
-            goto move;
+            break;
         step->base.state++;
         /* fall through */
     case 3:
         if (effect_step_b(scene->endEffect) == 0)
-            goto move;
+            break;
         OBJ_CALL(scene->heroA, update, &scene->tileBufs[0], scene->gravity, &scene->scroll,
                  TRANS_MSG_LEVEL_END);
         OBJ_CALL(scene->heroB, update, &scene->tileBufs[1], scene->gravity, &scene->scroll,
@@ -1304,7 +1313,7 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         OBJ_CALL(step->signA, update, &scene->tileBufs[0], scene->gravity, &scene->scroll, TRANS_MSG_FRAME);
         OBJ_CALL(step->signB, update, &scene->tileBufs[0], scene->gravity, &scene->scroll, TRANS_MSG_FRAME);
         if (--step->timer > 0)
-            goto move;
+            break;
         REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
         REG_BUF_BLDY = BLDY_BLACK;
         step->fade = 0;
@@ -1327,7 +1336,7 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         gIrisHblankBuf->barLines = step->fade >> 8;
         step->fade += 0x200;
         if (step->fade <= 0x5000)
-            goto move;
+            break;
         REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
         REG_BLDCNT = REG_BUF_BLDCNT;
         REG_BUF_BLDY = BLDY_BLACK;
@@ -1353,21 +1362,7 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         break;
     }
 
-move:
-    {
-        s32 speed = scene->gravity;
-
-        obj_move_by_speed(scene->heroA, speed);
-    }
-    {
-        s32 speed = scene->gravity;
-
-        obj_move_by_speed(scene->heroB, speed);
-    }
-    trans_track_view(scene->heroA, &scene->tileBufs[0]);
-    trans_track_view(scene->heroB, &scene->tileBufs[1]);
-    trans_sync_cam(scene->heroA, scene);
-    trans_sync_cam(scene->heroB, scene);
+    TRANS_MOVE_HEROES(scene);
     return 1;
 }
 
@@ -1391,7 +1386,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
         /* fall through */
     case 1:
         if (--step->timer > 0)
-            goto move;
+            break;
         step->base.state++;
         /* fall through */
     case 2:
@@ -1401,7 +1396,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
         obj_set_behavior_table(scene->light, camX);
         trans_place_cam_obj(scene);
         if (camX <= 240)
-            goto move;
+            break;
     }
         if (scene->heroA->kind == 0)
             obj_set_sprite_kind(scene->heroA, 0xB);
@@ -1423,7 +1418,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
         else
             done = effect_step_b(scene->endEffect);
         if (done == 0)
-            goto move;
+            break;
         REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
         REG_BUF_BLDY = BLDY_BLACK;
         step->irisRadius = 0;
@@ -1446,13 +1441,13 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
         gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius += 0x400;
         if (step->irisRadius <= 0x5000)
-            goto move;
+            break;
         step->timer = 60;
         step->base.state++;
         /* fall through */
     case 5:
         if (--step->timer > 0)
-            goto move;
+            break;
         if (gGameMode.keepBlend)
         {
             REG_BUF_BLDCNT = 0;
@@ -1473,21 +1468,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
         return 0;
     }
 
-move:
-    {
-        s32 speed = scene->gravity;
-
-        obj_move_by_speed(scene->heroA, speed);
-    }
-    {
-        s32 speed = scene->gravity;
-
-        obj_move_by_speed(scene->heroB, speed);
-    }
-    trans_track_view(scene->heroA, &scene->tileBufs[0]);
-    trans_track_view(scene->heroB, &scene->tileBufs[1]);
-    trans_sync_cam(scene->heroA, scene);
-    trans_sync_cam(scene->heroB, scene);
+    TRANS_MOVE_HEROES(scene);
     return 1;
 }
 
@@ -1510,13 +1491,13 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
         /* fall through */
     case 1:
         if (trans_char_falling(scene->heroA) || trans_char_falling(scene->heroB))
-            goto move;
+            break;
         step->timer = 45;
         step->base.state++;
         /* fall through */
     case 2:
         if (--step->timer > 0)
-            goto move;
+            break;
         if (gGamePtr->heroA->kind == 0)
             obj_set_sprite_kind(gGamePtr->heroA, 0xD);
         else
@@ -1533,7 +1514,7 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
         else
             done = effect_step_a(step->effectA);
         if (done == 0)
-            goto move;
+            break;
         step->irisRadius = 0;
         gIrisHblankBuf->barLines = 0;
         /* swap in the iris window's HBlank handler with interrupts off */
@@ -1554,13 +1535,13 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
         gIrisHblankBuf->barLines = step->irisRadius >> 8;
         step->irisRadius += 0x400;
         if (step->irisRadius <= 0x5000)
-            goto move;
+            break;
         step->timer = 60;
         step->base.state++;
         /* fall through */
     case 5:
         if (--step->timer > 0)
-            goto move;
+            break;
         step->base.state++;
         /* fall through */
     case 6:
@@ -1589,21 +1570,7 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
         return 0;
     }
 
-move:
-    {
-        s32 speed = scene->gravity;
-
-        obj_move_by_speed(scene->heroA, speed);
-    }
-    {
-        s32 speed = scene->gravity;
-
-        obj_move_by_speed(scene->heroB, speed);
-    }
-    trans_track_view(scene->heroA, &scene->tileBufs[0]);
-    trans_track_view(scene->heroB, &scene->tileBufs[1]);
-    trans_sync_cam(scene->heroA, scene);
-    trans_sync_cam(scene->heroB, scene);
+    TRANS_MOVE_HEROES(scene);
     return 1;
 }
 
@@ -1670,35 +1637,29 @@ s32 obj_is_ready(struct TransTutorialStep *step)
     return 0;
 }
 
+/* The first object of a kind (enum TransObjKind) */
+static inline struct TransObj *find_object(struct GameState *game, s32 kind)
+{
+    s32 i;
+
+    for (i = 0; i < 0x100; i++)
+    {
+        if (game->objects[i] != NULL && game->objects[i]->kind == kind)
+            return game->objects[i];
+    }
+    return NULL;
+}
+
 /* Makes the tutorial step; its focus is the scene's object of kind TRANS_KIND_FOCUS. */
 struct TransStep *obj_init_find_type13(struct TransTutorialStep *step)
 {
-    struct GameState *game;
-    struct TransObj **slot;
-    s32 i;
-    struct TransObj *found;
-
     step->base.state = 0;
     step->base.klass = &gTransitionClassDf00;
     step->timer = 0;
     step->savedCounter = 0;
     step->window = NULL;
     step->mark = NULL;
-    game = gGamePtr;
-    i = 0;
-    slot = game->objects;
-    for (; i <= 0xFF; i++)
-    {
-        if (slot[0] != NULL && slot[0]->kind == 0x13)
-        {
-            found = slot[0];
-            goto done;
-        }
-        slot++;
-    }
-    found = NULL;
-done:
-    step->focus = found;
+    step->focus = find_object(gGamePtr, TRANS_KIND_FOCUS);
     return &step->base;
 }
 
@@ -1851,12 +1812,15 @@ s32 transition_states_obj_move_step(struct TransObj *obj, struct TileRing *view,
 {
     s16 step;
 
-    if (msg != TRANS_MSG_ENTER)
+    switch (msg)
     {
-        if (msg == TRANS_MSG_LEAVE)
-        {
-            goto call_fn3c;
-        }
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
+        return 0;
+    case TRANS_MSG_LEAVE:
+        OBJ_CALL(obj, hideSprite);
+        break;
+    default:
         obj_state_load_step(obj);
         obj_track_char_a(obj);
         obj->speedX = obj->speedX + obj->accelX;
@@ -1869,15 +1833,8 @@ s32 transition_states_obj_move_step(struct TransObj *obj, struct TileRing *view,
             obj->speedY = 0;
             obj->pos.y = view_coord(view, obj->pos.x) << 8;
         }
-        goto done;
+        break;
     }
-    OBJ_CALL(obj, showSprite);
-    return 0;
-
-call_fn3c:
-    OBJ_CALL(obj, hideSprite);
-
-done:
     return 0;
 }
 
@@ -1923,12 +1880,15 @@ s32 transition_states_obj_move_step_b(struct TransObj *obj, struct TileRing *ctx
     s32 step = baseSpeed;
     s32 viewLimit;
 
-    if (msg != TRANS_MSG_ENTER)
+    switch (msg)
     {
-        if (msg == TRANS_MSG_LEAVE)
-        {
-            goto call_fn3c;
-        }
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
+        return 0;
+    case TRANS_MSG_LEAVE:
+        OBJ_CALL(obj, hideSprite);
+        break;
+    default:
         obj->speedX = obj->speedX + obj->accelX;
         step = (s16)step;
         step += obj->accelY;
@@ -1940,15 +1900,8 @@ s32 transition_states_obj_move_step_b(struct TransObj *obj, struct TileRing *ctx
         {
             obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
         }
-        goto done;
+        break;
     }
-    OBJ_CALL(obj, showSprite);
-    return 0;
-
-call_fn3c:
-    OBJ_CALL(obj, hideSprite);
-
-done:
     return 0;
 }
 
@@ -2154,43 +2107,30 @@ s32 obj_phase_update(struct TransObj *obj)
     struct TransObj *hero;
     s32 count;
 
-    s32 state = obj->state;
-
-    if (state != 1)
+    switch (obj->state)
     {
-        if (state <= 1)
-        {
-            goto ret_zero;
-        }
-        if (state == 2)
-        {
-            goto ret_one;
-        }
+    case 0:
         return 0;
+    case 1:
+        count = 0;
+        hero = gGamePtr->heroA;
+        if (obj->pos.x - hero->pos.x < 0)
+        {
+            count = 1;
+            hero->state = 6;
+        }
+        hero = gGamePtr->heroB;
+        if (obj->pos.x - hero->pos.x < 0)
+        {
+            count++;
+            hero->state = 6;
+        }
+        if (count > 1)
+            obj->state = 2;
+        return 0;
+    case 2:
+        return 1;
     }
-    count = 0;
-    hero = gGamePtr->heroA;
-    if (obj->pos.x - hero->pos.x < 0)
-    {
-        count = 1;
-        hero->state = 6;
-    }
-    hero = gGamePtr->heroB;
-    if (obj->pos.x - hero->pos.x < 0)
-    {
-        count += 1;
-        hero->state = 6;
-    }
-    if (count > 1)
-    {
-        obj->state = 2;
-    }
-    return 0;
-
-ret_one:
-    return 1;
-
-ret_zero:
     return 0;
 }
 
@@ -2826,23 +2766,25 @@ struct TransObj *pool_find_by_kind(struct GameState *game, s32 kind)
     return NULL;
 }
 
-/* Creates an object from record in the first free slot of the game's object pool (objects, 0x100
-   entries), stores it there and returns it. */
-struct TransObj *pool_spawn_from_record(struct GameState *game, const struct TransSpawn *spawn)
+/* Index of a free entry in the scene's object list, -1: none */
+static inline s32 find_free_object(struct GameState *game)
 {
     s32 i;
-    s32 slot;
 
     for (i = 0; i < 0x100; i++)
     {
         if (game->objects[i] == NULL)
-        {
-            slot = i;
-            goto found;
-        }
+            return i;
     }
-    slot = -1;
-found:
+    return -1;
+}
+
+/* Creates an object from record in the first free slot of the game's object pool (objects, 0x100
+   entries), stores it there and returns it. */
+struct TransObj *pool_spawn_from_record(struct GameState *game, const struct TransSpawn *spawn)
+{
+    s32 slot = find_free_object(game);
+
     return game->objects[slot] = obj_create(game, spawn);
 }
 

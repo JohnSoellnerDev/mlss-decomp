@@ -99,7 +99,7 @@ void insert_span(struct TileWindow *win, s32 start, s32 len)
             node = node->next;
             if (node == NULL)
             {
-                goto alloc;
+                break;
             }
         } while (end >= node->start);
         goto alloc;

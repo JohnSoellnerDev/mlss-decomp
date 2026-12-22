@@ -1337,19 +1337,13 @@ u32 active_player_mask(void)
     {
         if (sound_info()->playerFlags[player] & 1)
         {
-            track = 0;
-            if (sound_info()->players[player].tracks[track].status & 1)
+            for (track = 0; track <= 11; track++)
             {
-                mask |= 1 << player;
-            }
-            else
-            {
-            again:
-                if (++track > 11)
-                    continue;
-                if (!(sound_info()->players[player].tracks[track].status & 1))
-                    goto again;
-                mask |= 1 << player;
+                if (sound_info()->players[player].tracks[track].status & 1)
+                {
+                    mask |= 1 << player;
+                    break;
+                }
             }
         }
     }

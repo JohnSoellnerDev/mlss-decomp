@@ -1245,7 +1245,7 @@ void obj_release(struct Actor *obj)
             for (;;)
             {
                 if (cur == NULL)
-                    goto unlinked;
+                    break;
                 if (cur != obj)
                 {
                     prev = cur;
@@ -1258,7 +1258,6 @@ void obj_release(struct Actor *obj)
                     gWorld->layers = obj->next;
                 break;
             }
-        unlinked:;
         }
         poolOfs = (u32)obj - (u32)((struct BattleWork *)0)->objPool;
 

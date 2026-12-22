@@ -912,19 +912,13 @@ u32 div_scaled_fixed(u32 frames, u32 dist, u32 height, u32 speed)
    owner's active member, found by find_active_entry; NULL if there is none. */
 struct FieldObj *owner_entry(struct Room *owner, u16 index)
 {
-    u8 activeIdx;
+    u8 active;
 
-    if (index >= owner->entryCount)
-    {
-        if (find_active_entry(owner, &activeIdx) == 0)
-        {
-            goto fail;
-        }
-        index = activeIdx;
-    }
-    return *(owner->entries + index);
-fail:
-    return NULL;
+    if (index < owner->entryCount)
+        return *(owner->entries + index);
+    if (find_active_entry(owner, &active) == 0)
+        return NULL;
+    return *(owner->entries + active);
 }
 
 /* Loads one hop/bob table entry from the enemy's record, at halfword index: the phase angle (arcPos) from

@@ -572,7 +572,6 @@ void obj_move_child_step(struct Catcher *catcher)
 {
     s32 *ySpeed = &catcher->ySpeed;
     s32 gap;
-    s32 nextState;
 
     catcher->base.pos.y += *ySpeed;
     if (catcher->base.pos.y < 0x4000)
@@ -586,38 +585,31 @@ void obj_move_child_step(struct Catcher *catcher)
         *ySpeed = -*ySpeed;
     }
 
-    if (catcher->state != CATCHER_OPENING)
+    switch (catcher->state)
     {
-        if (catcher->state <= CATCHER_OPENING)
-            goto sync;
-        if (catcher->state == CATCHER_CLOSING)
-            goto close;
-        goto sync;
+    case CATCHER_CLOSED:
+        break;
+    case CATCHER_OPENING:
+        gap = catcher->upperGap + 0x100;
+        catcher->upperGap = gap;
+        catcher->lowerGap = gap;
+        if (catcher->upperGap <= CATCHER_FULL_GAP)
+            break;
+        catcher->lowerGap = CATCHER_FULL_GAP;
+        catcher->upperGap = CATCHER_FULL_GAP;
+        catcher->state = CATCHER_OPEN;
+        break;
+    case CATCHER_CLOSING:
+        gap = catcher->upperGap - 0x100;
+        catcher->upperGap = gap;
+        catcher->lowerGap = gap;
+        if (catcher->upperGap >= 0)
+            break;
+        catcher->lowerGap = 0;
+        catcher->upperGap = 0;
+        catcher->state = CATCHER_CLOSED;
+        break;
     }
-    gap = catcher->upperGap + 0x100;
-    catcher->upperGap = gap;
-    catcher->lowerGap = gap;
-    if (catcher->upperGap <= CATCHER_FULL_GAP)
-        goto sync;
-    catcher->lowerGap = CATCHER_FULL_GAP;
-    catcher->upperGap = CATCHER_FULL_GAP;
-    nextState = CATCHER_OPEN;
-    goto store;
-
-close:
-    gap = catcher->upperGap - 0x100;
-    catcher->upperGap = gap;
-    catcher->lowerGap = gap;
-    if (catcher->upperGap >= 0)
-        goto sync;
-    catcher->lowerGap = 0;
-    catcher->upperGap = 0;
-    nextState = CATCHER_CLOSED;
-
-store:
-    catcher->state = nextState;
-
-sync:
     obj_sync_children_pos(catcher);
 }
 
