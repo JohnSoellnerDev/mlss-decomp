@@ -78,7 +78,7 @@ u16 speed;
         obj->axisASpeed = speed;
     }
     obj->axisACount = 0;
-    ((struct ModeBits45 *)&obj->move.bytes.b2B5)->mode = mode; /* axis A's TweenMode */
+    obj->move.bits.axisA = mode; /* axis A's TweenMode */
     return 1;
 }
 
@@ -122,7 +122,7 @@ u16 speed;
         obj->axisBSpeed = speed;
     }
     obj->axisBCount = 0;
-    ((struct ModeBits45 *)&obj->move.bytes.b2B5)->hi2 = mode; /* axis B's TweenMode */
+    obj->move.bits.axisB = mode; /* axis B's TweenMode */
     return 1;
 }
 
@@ -166,7 +166,7 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
         obj->axisCSpeed = speed;
     }
     obj->axisCCount = 0;
-    ((struct ModeBits01 *)&obj->move.bytes.b2B6)->mode = mode;
+    obj->move.bits.axisC = mode;
     return 1;
 }
 
@@ -205,7 +205,7 @@ u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 v
         obj->axisDSpeed = speed;
     }
     obj->axisDCount = 0;
-    ((struct ModeBits23 *)&obj->move.bytes.b2B6)->mode = mode;
+    obj->move.bits.axisD = mode;
     return 1;
 }
 
@@ -215,7 +215,7 @@ void obj_advance_axes(struct FieldObj *obj)
     s32 offset;
     s32 target;
 
-    if (obj->flags.bytes.b20F & 2)
+    if (obj->flags.bits.visible)
     {
         if ((obj->move.bytes.b2B5 & 0x30) == TWEEN_STEP << 4)
         {
@@ -263,7 +263,7 @@ void obj_advance_axes(struct FieldObj *obj)
                 MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
                     ((s16)obj->axisBTarget - (s16)obj->axisBCur) * obj->axisBCount, obj->axisBSpeed);
         }
-        if ((obj->move.bytes.b2B6 & 3) == TWEEN_STEP)
+        if (obj->move.bits.axisC == TWEEN_STEP)
         {
             obj->axisCCount++;
             obj->sprite->unk08 += obj->axisCStep;
@@ -278,7 +278,7 @@ void obj_advance_axes(struct FieldObj *obj)
                     obj->sprite->unk08 = obj->axisCTarget;
             }
         }
-        else if ((obj->move.bytes.b2B6 & 3) == TWEEN_TIMED)
+        else if (obj->move.bits.axisC == TWEEN_TIMED)
         {
             obj->axisCCount++;
             obj->sprite->unk08 =

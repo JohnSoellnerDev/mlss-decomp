@@ -81,7 +81,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
     struct Sys *sys;
 
     task_insert(&window->task, kind, taskData);
-    ((struct Task *)window)->vtable = gWindowStateClass;
+    window->task.vtable = gWindowStateClass;
     *(u16 *)0x02000000 = 0; /* display control: everything off */
     sys = &gSys;
     sys->palMask = 0; /* no palettes to reload */
@@ -136,7 +136,7 @@ void window_state_step(struct MapWindow *window)
     struct Sys *sys;
     struct FramePos *points;
 
-    switch (((struct Task *)window)->state)
+    switch (window->task.state)
     {
     case 0:
         if (*(s16 *)(window->map + 0x1C) != 0) /* map still loading */
@@ -151,7 +151,7 @@ void window_state_step(struct MapWindow *window)
         for (; i < 4; i++)
         {
             arrows[i] = (u32)create_obj_de4(0, 0x80FE, 1, -1, -1, -1, -1);
-            obj_load_record((void *)arrows[i], i, -1, 0, 0);
+            obj_load_record((void *)arrows[i], i, -1, NULL, 0);
             ((struct FramePos *)arrows[i])->x = points[i].x;
             ((struct FramePos *)arrows[i])->y = points[i].y;
         }
@@ -160,7 +160,7 @@ void window_state_step(struct MapWindow *window)
         ((struct SpriteFlags *)window->marker)->lo2 = 2;
         set_flags_2_3((struct Task *)window->block);
         copy_track_limits(window->map, 2, width, height);
-        ((struct Task *)window)->state = 1;
+        window->task.state = 1;
         break;
     case 1:
         if (gUnpackQueueCount != 0)
@@ -173,7 +173,7 @@ void window_state_step(struct MapWindow *window)
         window->scrollY = window->markerY - 0x58;
         scroll_clamp((struct WinObj *)window);
         scene_update_sprites((u8 *)window);
-        ((struct Task *)window)->state = 2;
+        window->task.state = 2;
         break;
     case 2:
         if (window->marker[0x13] & 3)
@@ -185,12 +185,12 @@ void window_state_step(struct MapWindow *window)
         display_start_fade((struct MenuTable *)window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
         *(u16 *)0x02000000 =
             DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_1D_MAP;
-        ((struct Task *)window)->state = 3;
+        window->task.state = 3;
         break;
     case 3:
         if ((u8)display_fade_running((struct MenuTable *)window->fader) == 0) /* faded in */
         {
-            ((struct Task *)window)->state = 4;
+            window->task.state = 4;
         }
         break;
     case 4:
@@ -198,7 +198,7 @@ void window_state_step(struct MapWindow *window)
         {
             display_start_fade((struct MenuTable *)window->fader, 4, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
             set_slot_value(0x61, -1);
-            ((struct Task *)window)->state = 5;
+            window->task.state = 5;
         }
         else
         {
@@ -215,10 +215,10 @@ void window_state_step(struct MapWindow *window)
         {
             break;
         }
-        set_flags_2_3(((struct Task *)window)->parent);
+        set_flags_2_3(window->task.parent);
         if (window != NULL)
         {
-            ((struct Task *)window)->vtable = gWindowStateClass;
+            window->task.vtable = gWindowStateClass;
             run_pending_obj_callbacks();
             if (window->map != NULL)
             {
@@ -237,7 +237,7 @@ void window_state_step(struct MapWindow *window)
         }
         break;
     }
-    if ((u8)(((struct Task *)window)->state - 3) <= 2)
+    if ((u8)(window->task.state - 3) <= 2)
     {
         update_obj_list();
     }
@@ -459,16 +459,16 @@ void window_free(struct WinObj *w, u32 kind)
 {
     w->task.vtable = gWindowStateClass;
     run_pending_obj_callbacks();
-    if (w->unk44 != 0)
+    if (w->unk44 != NULL)
     {
         obj_release_parts((struct MapObj *)w->unk44, 3);
     }
-    if (w->unk40 != 0)
+    if (w->unk40 != NULL)
     {
         *(u32 *)(w->unk40 + 0x18) = (u32)gWindowSubBlockClass;
         task_remove((struct Task *)w->unk40, 3);
     }
-    if (w->unk48 != 0)
+    if (w->unk48 != NULL)
     {
         menu_obj_free((struct MenuTable *)w->unk48, 3);
     }
@@ -686,7 +686,7 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     }
     init_obj_09a8(0x3000, 8, 0, 0x80);
     tb->unk50 = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-    obj_load_record(tb->unk50, 0, -1, 0, 0);
+    obj_load_record(tb->unk50, 0, -1, NULL, 0);
     if (mode == 0)
     {
         sprite_update_cd0(tb->unk50);
@@ -1125,19 +1125,19 @@ void textbox_task_step(struct TextBox *tb)
             t = tb->unk1C;
             if (t != 0)
                 break;
-            if (tb != 0)
+            if (tb != NULL)
             {
                 tb->task.vtable = gDescTextbox;
                 run_pending_obj_callbacks();
-                if (tb->unk20 != 0)
+                if (tb->unk20 != NULL)
                     task_remove(tb->unk20, 3);
-                if (tb->unk40 != 0)
+                if (tb->unk40 != NULL)
                     heap_free_a(tb->unk40);
-                if (tb->unk24 != 0)
+                if (tb->unk24 != NULL)
                     heap_free_a(tb->unk24);
-                if (tb->unk30 != 0)
+                if (tb->unk30 != NULL)
                     heap_free_a(tb->unk30);
-                if (tb->unk34 != 0)
+                if (tb->unk34 != NULL)
                     heap_free_a(tb->unk34);
                 heap_free_b(tb->unk38);
                 if ((tb->unk3C & 1) == 0)
@@ -1153,19 +1153,19 @@ void textbox_task_step(struct TextBox *tb)
         window_anim_step((struct AnimWin *)&tb->unk48);
         if ((s8)tb->unk48[1] != 0)
             break;
-        if (tb != 0)
+        if (tb != NULL)
         {
             tb->task.vtable = gDescTextbox;
             run_pending_obj_callbacks();
-            if (tb->unk20 != 0)
+            if (tb->unk20 != NULL)
                 task_remove(tb->unk20, 3);
-            if (tb->unk40 != 0)
+            if (tb->unk40 != NULL)
                 heap_free_a(tb->unk40);
-            if (tb->unk24 != 0)
+            if (tb->unk24 != NULL)
                 heap_free_a(tb->unk24);
-            if (tb->unk30 != 0)
+            if (tb->unk30 != NULL)
                 heap_free_a(tb->unk30);
-            if (tb->unk34 != 0)
+            if (tb->unk34 != NULL)
                 heap_free_a(tb->unk34);
             heap_free_b(tb->unk38);
             if ((tb->unk3C & 1) == 0)
@@ -1633,7 +1633,7 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
     init_obj_09a8(0x2000, 8, 0, 0);
     sprite = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
     *((void **)obj->unk48) = sprite;
-    obj_load_record(sprite, 0, -1, 0, 0);
+    obj_load_record(sprite, 0, -1, NULL, 0);
     sprite_update_cd0(*((void **)obj->unk48));
     ((union { u16 raw; } *)(*((void **)obj->unk48)))->raw = gLangSpriteAttr[(gSys.lang * 2) + 1];
     ((u16 *)(*((void **)obj->unk48)))[1] = 0x5A;

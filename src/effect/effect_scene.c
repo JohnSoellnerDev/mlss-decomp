@@ -950,7 +950,7 @@ struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, 
     obj->unk2C = (s32)gClassE9e8;
     obj->unk10 = extra;
     *(struct EffectHead *)obj = *(struct EffectHead *)src;
-    obj->unk0C = 0;
+    obj->unk0C = NULL;
     obj->unk14 = obj->unk1C = ((s16 *)obj)[0] << 8;
     obj->unk18 = obj->unk20 = ((s16 *)obj)[1] << 8;
     obj->unk24 = 0;
@@ -1071,7 +1071,7 @@ struct EffectObj *effect_sub_init_cls9e8(struct EffectObj *obj, struct EffectHea
     obj->unk2C = (s32)gClassE9e8;
     obj->unk10 = arg;
     *(struct EffectHead *)obj = *src;
-    obj->unk0C = 0;
+    obj->unk0C = NULL;
     obj->unk14 = obj->unk1C = ((s16 *)obj)[0] << 8;
     obj->unk18 = obj->unk20 = ((s16 *)obj)[1] << 8;
     obj->unk24 = 0;
@@ -1347,22 +1347,22 @@ s32 effect_init_sprites(void *p)
         switch (gSys.lang)
         {
         case 0:
-            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x39, -1, 0, 0);
+            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x39, -1, NULL, 0);
             break;
         case 1:
-            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x3A, -1, 0, 0);
+            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x3A, -1, NULL, 0);
             break;
         case 2:
-            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x3B, -1, 0, 0);
+            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x3B, -1, NULL, 0);
             break;
         case 3:
-            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x3C, -1, 0, 0);
+            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x3C, -1, NULL, 0);
             break;
         case 4:
-            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x3D, -1, 0, 0);
+            obj_load_record(effect->sprites[i].sprite, i * 6 + 0x3D, -1, NULL, 0);
             break;
         default:
-            obj_load_record(sprite, i * 6 + 0x3E, -1, 0, 0);
+            obj_load_record(sprite, i * 6 + 0x3E, -1, NULL, 0);
             break;
         }
         sprite_update_cd0(effect->sprites[i].sprite);
@@ -1485,30 +1485,30 @@ void effect_init_sprite_pair(void *p)
         switch (gSys.lang)
         {
         case 0:
-            obj_load_record(pair->sprites[i], i * 6 + 0x2E, -1, 0, 0);
+            obj_load_record(pair->sprites[i], i * 6 + 0x2E, -1, NULL, 0);
             break;
         case 1:
-            obj_load_record(pair->sprites[i], i * 6 + 0x2F, -1, 0, 0);
+            obj_load_record(pair->sprites[i], i * 6 + 0x2F, -1, NULL, 0);
             pair->xOfs[0] = -4;
             pair->xOfs[1] = 4;
             break;
         case 2:
-            obj_load_record(pair->sprites[i], i * 6 + 0x30, -1, 0, 0);
+            obj_load_record(pair->sprites[i], i * 6 + 0x30, -1, NULL, 0);
             pair->xOfs[0] = -4;
             pair->xOfs[1] = 4;
             break;
         case 3:
-            obj_load_record(pair->sprites[i], i * 6 + 0x31, -1, 0, 0);
+            obj_load_record(pair->sprites[i], i * 6 + 0x31, -1, NULL, 0);
             pair->xOfs[0] = -2;
             pair->xOfs[1] = 2;
             break;
         case 4:
-            obj_load_record(pair->sprites[i], i * 6 + 0x32, -1, 0, 0);
+            obj_load_record(pair->sprites[i], i * 6 + 0x32, -1, NULL, 0);
             pair->xOfs[0] = -2;
             pair->xOfs[1] = 2;
             break;
         default:
-            obj_load_record(sprite, i * 6 + 0x2D, -1, 0, 0);
+            obj_load_record(sprite, i * 6 + 0x2D, -1, NULL, 0);
             break;
         }
         sprite_update_cd0(pair->sprites[i]);
@@ -1547,7 +1547,7 @@ struct EffectB *obj_clear_bounds(struct EffectB *obj)
 
     for (i = 0; i < 2; i++)
     {
-        p->sprites[i] = 0;
+        p->sprites[i] = NULL;
         p->x[i] = 0;
     }
     p->timer = 0;
@@ -1585,7 +1585,7 @@ struct EffectC *effect_create_sprites(struct EffectC *banner)
         obj_load_record((struct Sprite *)banner->sprite, 0x26, -1, NULL, 0);
         break;
     default:
-        obj_load_record(sprite, 0x21, -1, 0, 0);
+        obj_load_record(sprite, 0x21, -1, NULL, 0);
         break;
     }
     sprite_update_cd0((struct Sprite *)banner->sprite);
@@ -1673,22 +1673,22 @@ s32 effect_init_sprites_b(void *p)
         switch (gSys.lang) // language
         {
         case 0:
-            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4B, -1, 0, 0);
+            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4B, -1, NULL, 0);
             break;
         case 1:
-            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4C, -1, 0, 0);
+            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4C, -1, NULL, 0);
             break;
         case 2:
-            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4D, -1, 0, 0);
+            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4D, -1, NULL, 0);
             break;
         case 3:
-            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4E, -1, 0, 0);
+            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4E, -1, NULL, 0);
             break;
         case 4:
-            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4F, -1, 0, 0);
+            obj_load_record(obj->entries[i].sprite, i * 6 + 0x4F, -1, NULL, 0);
             break;
         default:
-            obj_load_record(sprite, i * 6 + 0x4A, -1, 0, 0);
+            obj_load_record(sprite, i * 6 + 0x4A, -1, NULL, 0);
             break;
         }
         sprite_update_cd0(obj->entries[i].sprite);

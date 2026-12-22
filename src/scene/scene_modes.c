@@ -236,11 +236,11 @@ void apply_display_state(struct Room *obj)
         {
             if ((gSys.keyMask & 0xF0) == 0xF0)
             {
-                pair_ring_pair_step((struct Room *)obj);
+                pair_ring_pair_step(obj);
             }
-            else if ((obj->state246.byte & 0x1C) == 0x14)
+            else if (obj->state246.bits.mode == 5)
             {
-                ((struct Bits1C246 *)&obj->state246.byte)->f3 = 0;
+                obj->state246.bits.mode = 0;
                 pair_set_mode(obj, 0, 0);
             }
         }
@@ -267,7 +267,7 @@ void apply_display_state(struct Room *obj)
     }
     if (((struct ObjFlags28 *)gCurObj)->bit0)
     {
-        anim_set_gfx(gCurObj, *(u16 *)((u8 *)gCurObj + 0x20), ((struct ObjFlags28 *)gCurObj)->pal);
+        anim_set_gfx(gCurObj, *(u16 *)(gCurObj + 0x20), ((struct ObjFlags28 *)gCurObj)->pal);
     }
     set_flags_2_3(gCurObj);
 }
@@ -328,7 +328,7 @@ u16 blockMaskHi;
     case 5:
         gBgPalette15Color9Shadow = 0;
         gSys.bgPalDirty |= 0x8000;
-        init_bg_view(obj->block1FC, (u8)(mode - 3));
+        init_bg_view(obj->block1FC, (mode - 3));
         obj->half128 = 0;
         break;
     }
@@ -392,7 +392,7 @@ u16 y;
         wipe_slot = &obj->sub318;
         *wipe_slot =
             spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, (u8 *)gTagWipe, mode + 8, duration,
-                              (u32)(&obj->half102), 3, 0x3E, (void (*)(u32))(void (*)(void *))clear_bd4_bit6);
+                              (u32)(&obj->half102), 3, 0x3E, (void (*)(u32))clear_bd4_bit6);
         obj->half128 = 0;
         break;
     }
@@ -518,8 +518,8 @@ void object_teardown(struct Room *obj)
     }
     if (obj->task310 != NULL)
     {
-        ((struct TaskCls *)obj->task310)->cls18 = gEntryUpdateTaskClass;
-        task_remove((void *)obj->task310, 3);
+        obj->task310->vtable = gEntryUpdateTaskClass;
+        task_remove(obj->task310, 3);
         obj->task310 = NULL;
     }
     if (obj->task30C != NULL)
@@ -539,7 +539,7 @@ void object_teardown(struct Room *obj)
         obj->menu314 = NULL;
     }
     // each of these holds its task node first
-    set_flag_2_2(*(void **)obj->effect31C);
+    set_flag_2_2(*obj->effect31C);
     set_flag_2_2(*(void **)obj->taskSlot);
     set_flag_2_2(&obj->task);
     for (i = 0; i < obj->entryCount; i++)
@@ -582,11 +582,11 @@ void object_start_kind(struct Room *obj)
     object_teardown(obj);
     obj_clear_vram(obj->map304);
     set_flag_2_2(obj->map304);
-    set_irq_callback(2, 0);
+    set_irq_callback(2, NULL);
     obj->task.state = 2;
     gFlowState = 2;
-    if (gUnpackTailRoutine == 0)
-        gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
+    if (gUnpackTailRoutine == NULL)
+        gUnpackTailRoutine = (void (*)(void))decompress_routine_tail; /* queue decompression jobs */
     create_menu_object((s8)obj->state12C >> 2, 0);
 }
 
@@ -611,11 +611,11 @@ void object_start_flag(struct Room *obj)
     object_teardown(obj);
     obj_clear_vram(obj->map304);
     set_flag_2_2(obj->map304);
-    set_irq_callback(2, 0);
+    set_irq_callback(2, NULL);
     obj->task.state = 2;
     gFlowState = 2;
-    if (gUnpackTailRoutine == 0)
-        gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail;
+    if (gUnpackTailRoutine == NULL)
+        gUnpackTailRoutine = decompress_routine_tail;
     create_menu_object(-1, 1);
 }
 
@@ -639,16 +639,16 @@ void object_start_sign(struct Room *obj)
         obj->flagsFC = flags;
     }
     object_teardown(obj);
-    if (obj->map304 != 0)
+    if (obj->map304 != NULL)
     {
         obj_release_parts(obj->map304, 3);
-        obj->map304 = 0;
+        obj->map304 = NULL;
     }
-    set_irq_callback(2, 0);
+    set_irq_callback(2, NULL);
     obj->task.state = 2;
     gFlowState = 2;
-    if (gUnpackTailRoutine == 0)
-        gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
+    if (gUnpackTailRoutine == NULL)
+        gUnpackTailRoutine = (void (*)(void))decompress_routine_tail; /* queue decompression jobs */
     window = heap_alloc2(0x4C, 0, gTagSign, 0);
     window_create(window, 8, (u8 *)gTagSign, obj->room);
 }
@@ -674,16 +674,16 @@ void obj_start_scene_mode2(struct Room *obj)
         obj->flagsFC = flags;
     }
     object_teardown(obj);
-    if (obj->map304 != 0)
+    if (obj->map304 != NULL)
     {
         obj_release_parts(obj->map304, 3);
-        obj->map304 = 0;
+        obj->map304 = NULL;
     }
-    set_irq_callback(2, 0);
+    set_irq_callback(2, NULL);
     obj->task.state = 2;
     gFlowState = 2;
-    if (gUnpackTailRoutine == 0)
-        gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
+    if (gUnpackTailRoutine == NULL)
+        gUnpackTailRoutine = decompress_routine_tail; /* queue decompression jobs */
     request = obj->flags12D;
     menu_screen_open((request << 30) >> 31, (request << 28) >> 30);
 }
@@ -709,17 +709,17 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lea
     entry = obj->table->entries25C;
     for (i = 0; i < 4; i++, entry++)
     {
-        if ((entry->sprite->flags.byte & 0x20) == 0)
+        if (!entry->sprite->flags.bits.refresh)
             unlink_d54(entry->sprite);
     }
     obj->byte10A = 0;
     ((struct Bits3Of8 *)&obj->flagsFC)->b2 = 0;
     ((struct Bits2A9 *)&obj->flags2A9)->field2 = mode;
     ((struct SceneFlagBits2A8 *)obj)->idx = other->unk54;
-    ((struct SceneFlagBits2A8 *)obj)->bit5 = (lead->flags33C.byte & 0x80) != 0;
+    ((struct SceneFlagBits2A8 *)obj)->bit5 = lead->flags33C.bits.bit7;
     bit5 = lead->unk54;
     ((struct Bits2A9 *)&obj->flags2A9)->bit5 = bit5;
-    if (!(other->flags33C.byte & 0x80))
+    if (!other->flags33C.bits.bit7)
     {
         u32 saved = ((u32)other->flags214 << 29) >> 29;
 
@@ -730,7 +730,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lea
     other->flags33C.bits.bit0 = 0;
     if (other->body != NULL && (other->body->flags20C & 1))
     {
-        if (!(other->body->flags33C.byte & 2))
+        if (!other->body->flags33C.bits.bit1)
         {
             other->body->flags33C.bits.field2 = ((u32)other->body->flags214 << 29) >> 29;
             other->body->flags33C.bits.bit1 = 1;
@@ -740,7 +740,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lea
     obj->half2AA = other->unk22C & 0x3FF;
     set_slot_value(gSlotValueByMode[(((u32)obj->flags2A9 << 27) >> 29) * 2 + lead->unk54], -1);
     set_flags2a9_bits67(&obj->flags2A9, f);
-    set_sub_pair_action((struct Room *)obj, 0, 1);
+    set_sub_pair_action(obj, 0, 1);
 }
 
 static inline void set_flags2a8_bit5(u8 *flags, u32 v)
@@ -790,13 +790,13 @@ void obj_start_battle(struct Room *obj)
         ((struct Bits2B1 *)&obj->flags2B1)->field2 = 0;
     else
         ((struct SceneFlagBits2B1 *)obj)->field2_2B1 = (((u32)obj->flags2A9 << 26) >> 31) + 2;
-    ((struct SceneFlagBits2B1 *)obj)->bit4_2B1 = ((u32)obj->flags2A9 << 26) >> 31;
+    ((struct SceneFlagBits2B1 *)obj)->bit4_2B1 = (obj->flags2A9 << 26) >> 31;
     obj->half2B4 = 0xFFFF;
     slot_reset(0);
     for (i = 0; i < 2; i++)
     {
         if (i == 0)
-            part = (struct BattlePart *)((struct Sub200 *)obj->subA);
+            part = (struct BattlePart *)obj->subA;
         else
             part = (struct BattlePart *)obj->subB;
         if (!part->saved)
@@ -819,16 +819,16 @@ void obj_start_battle(struct Room *obj)
         part->bit5_212 = 0;
     }
     object_teardown(obj);
-    if (obj->map304 != 0)
+    if (obj->map304 != NULL)
     {
         obj_release_parts(obj->map304, 3);
-        obj->map304 = 0;
+        obj->map304 = NULL;
     }
-    set_irq_callback(2, 0);
+    set_irq_callback(2, NULL);
     obj->task.state = 2;
     gFlowState = 1;
-    if (gUnpackTailRoutine == 0)
-        gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail;
+    if (gUnpackTailRoutine == NULL)
+        gUnpackTailRoutine = decompress_routine_tail;
     effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (void *)gTagBtl, (u8 *)(&obj->saved2AC));
 }
 
@@ -916,7 +916,7 @@ void draw_entity_sprite(struct Room *obj)
                ((struct EntitySpriteRec *)obj->e4)->bit5 == 0 ? -1 : -2,
                ((struct Sub200 *)obj->subA)->unk18 > 0x1E00 ? 0x1E00 : ((struct Sub200 *)obj->subA)->unk18, 0,
                -3, (u8)1);
-    obj->e4 = 0;
+    obj->e4 = NULL;
 }
 
 void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f) struct Room *obj;
@@ -956,8 +956,8 @@ ByteArg f;
         heap_free_b(obj->heapBufs[i]);
     if (obj->task310 != NULL)
     {
-        ((struct TaskCls *)obj->task310)->cls18 = gEntryUpdateTaskClass;
-        task_remove((void *)obj->task310, 3);
+        obj->task310->vtable = gEntryUpdateTaskClass;
+        task_remove(obj->task310, 3);
         obj->task310 = NULL;
     }
     if (obj->task30C != NULL)
@@ -989,7 +989,7 @@ ByteArg f;
     }
     set_irq_callback(2, NULL);
     // each of these holds its task node first
-    set_flag_2_2(*(void **)obj->effect31C);
+    set_flag_2_2(*obj->effect31C);
     set_flag_2_2(*(void **)obj->taskSlot);
     ((struct Bits2B8 *)&obj->flags2B8)->bit4 = flag;
     ((struct Bits2B8 *)&obj->flags2B8)->dir = dir;
@@ -1025,12 +1025,12 @@ void scene_transition_step(struct Room *obj)
     if (obj->flags12D & 0x10)
     {
         object_teardown(obj);
-        if (obj->map304 != 0)
+        if (obj->map304 != NULL)
         {
             obj_release_parts(obj->map304, 3);
-            obj->map304 = 0;
+            obj->map304 = NULL;
         }
-        set_irq_callback(2, 0);
+        set_irq_callback(2, NULL);
         ((struct Bits12D *)&obj->flags12D)->bit4 = 0;
     }
     gameOverKind = read_var(0x1BE5);
@@ -1043,11 +1043,11 @@ void scene_transition_step(struct Room *obj)
     }
     else
     {
-        if (obj != 0)
+        if (obj != NULL)
             obj_teardown_subs(obj, 3);
         state_free();
         ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, 0x570);
-        if ((u8)save_slot_in_use() != 0)
+        if (save_slot_in_use() != 0)
         {
             gSaveSlotCtl.bits.bit1 = 1;
             load_save_slot();
@@ -1072,7 +1072,7 @@ void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, Slo
 void update_entity_render(struct Room *obj)
 {
     struct Entity *partner = (struct Entity *)obj->subB;
-    struct Entity *entity = (struct Entity *)((struct Sub200 *)obj->subA);
+    struct Entity *entity = (struct Entity *)obj->subA;
     s32 x;
     s32 y;
 
@@ -1110,7 +1110,7 @@ void update_entity_render(struct Room *obj)
     entity->unk38 = entity->unk10;
     entity->unk3C = entity->unk14;
     entity->unk40 = entity->unk18;
-    ((struct Low3Bits *)&entity->byte24)->low3 = ((u32)obj->flags2B8 << 28) >> 29;
+    ((struct Low3Bits *)&entity->byte24)->low3 = (obj->flags2B8 << 28) >> 29;
     entity->byte2 = (((u32)obj->flags2B8 << 28) >> 29) << 5;
     ((struct EntityClass *)entity->unk338)
         ->refresh((u8 *)entity + ((struct EntityClass *)entity->unk338)->refreshThisAdj, 1);
@@ -1147,7 +1147,7 @@ void update_entity_render(struct Room *obj)
             }
         }
     }
-    if ((obj->state246.byte & 0x1C) == 0x1C && (s8)obj->field261 != 0)
+    if (obj->state246.bits.mode == 7 && (s8)obj->field261 != 0)
     {
         u8 pal = obj->byte2BB;
 
@@ -1213,7 +1213,7 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
                 }
                 else
                 {
-                    clamp_camera_to_map(obj->map304, (s16)obj->scrollX, (s16)obj->scrollY);
+                    clamp_camera_to_map(obj->map304, obj->scrollX, obj->scrollY);
                 }
             }
         }
@@ -1473,7 +1473,7 @@ void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 t
 
         frames = (dist << 8) / (s16)spd;
         duration = &obj->scrollDuration;
-        *duration = (u16)(frames + 1);
+        *duration = (frames + 1);
     }
     else
     {
@@ -1586,17 +1586,17 @@ u16 obj_has_pending_bits(struct Room *obj)
    with yAdj1 and yAdj2 taken off y) minus the camera position. */
 void entity_camera_offset(struct Room *obj, u32 index, s32 *screenX, s32 *screenY)
 {
-    struct Entity *entity = (struct Entity *)obj->entries[index];
+    struct Entity *entity = obj->entries[index];
     s32 x = entity->unkC;
     s32 y;
 
     if (x < 0)
         x += 0xFF;
-    *screenX = (x >> 8) - (s16)obj->camX;
+    *screenX = (x >> 8) - obj->camX;
     y = entity->unk10 - entity->unk14 - entity->unk18;
     if (y < 0)
         y += 0xFF;
-    *screenY = (y >> 8) - (s16)obj->camY;
+    *screenY = (y >> 8) - obj->camY;
 }
 
 /* Clears bit 6 of obj->keyFlags (the scene object's keyFlags byte, at +0xF8). */
@@ -1620,7 +1620,7 @@ void scene_end_begin(struct Room *scene)
     void *endObj;
 
     serial_link_disable();
-    if (scene != 0)
+    if (scene != NULL)
         obj_teardown_subs(scene, 3);
     endObj = heap_alloc2(0x4AC, 0, gTagEndd, 0);
     status_obj_init(endObj, 8, (u8 *)gTagEndd);
@@ -1652,8 +1652,8 @@ void start_battle_block(struct Room *obj)
     set_flag_2_2(&obj->task);
     obj->task.state = 2;
     gFlowState = 1;
-    if (gUnpackTailRoutine == 0)
-        gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail;
+    if (gUnpackTailRoutine == NULL)
+        gUnpackTailRoutine = decompress_routine_tail;
     {
         void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
         effect_start(effect, 8, (void *)gTagBtl, (u8 *)(&obj->saved2AC));

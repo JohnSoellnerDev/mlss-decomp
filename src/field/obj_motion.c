@@ -628,7 +628,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
             case 0:
             case 1:
             case 4:
-                if (((u32)(obj->touch.bytes.b24) << 29) != ((u32)(obj->prev.touch.bytes.b24) << 29))
+                if (((u32)obj->touch.bytes.b24 << 29) != ((u32)obj->prev.touch.bytes.b24 << 29))
                 {
                     reload = 1;
                 }
@@ -645,7 +645,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
                 {
                     reload = 1;
                 }
-                else if (((u32)(obj->touch.bytes.b24) << 29) != ((u32)(obj->prev.touch.bytes.b24) << 29))
+                else if (((u32)obj->touch.bytes.b24 << 29) != ((u32)obj->prev.touch.bytes.b24 << 29))
                 {
                     reload = 1;
                 }

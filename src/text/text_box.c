@@ -727,7 +727,7 @@ u16 text_layer_step(struct TextHolder *holder)
                     if (!holder->obj->unk1B6_b4 && !holder->obj->unk1B6_b6)
                     {
                         holder->obj->flags1B2 |= cleared;
-                        clear_slot_rect((struct ObjWithState *)holder, (u16)i);
+                        clear_slot_rect((struct ObjWithState *)holder, i);
                         holder->obj->flags1B2 &= ~cleared;
                         cleared = 0;
                         text_mode_update((u32)holder, slot->sound, mode);

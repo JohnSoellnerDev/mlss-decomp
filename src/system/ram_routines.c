@@ -16,10 +16,10 @@ u8 *mem_routines_init(u8 *buf)
     u32 routineSize;
     u32 routineStart;
 
-    if (buf == 0)
+    if (buf == NULL)
     {
         gMemRoutines = iwram_fill;
-        return 0;
+        return NULL;
     }
     copy = (u8 *)(((u32)buf + 3) & -4);
     routineStart = (u32)iwram_fill;
@@ -54,10 +54,10 @@ u8 *math_routines_init(u8 *buf)
     u32 blockSize;
     u32 sqrtStart;
 
-    if (buf == 0)
+    if (buf == NULL)
     {
         gMathRoutines = iwram_sqrt;
-        return 0;
+        return NULL;
     }
     dst = (u8 *)(((u32)buf + 3) & -4);
     sqrtStart = (u32)iwram_sqrt;

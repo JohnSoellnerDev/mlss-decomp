@@ -187,8 +187,8 @@ void obj_start_move_zero_anchor(struct Enemy *obj, u8 mode, s32 targetX, s32 tar
         u16 stepX;
         u16 stepY;
 
-        stepX = *&obj->unk2D8;
-        stepY = *&obj->unk2DA;
+        stepX = obj->unk2D8;
+        stepY = obj->unk2DA;
         if ((stepX | stepY) != 0)
         {
             obj->unk2 = (u32)(angle_of_vector16(obj->unk2D8, obj->unk2DA) + 0x10) >> 8;
@@ -650,7 +650,7 @@ u32 obj_pick_dir_toward_owner(struct Room *owner, struct Enemy *obj)
     }
     wholeY = pos >> 8;
     tiles = obj->unk136 & 1;
-    margin = *(s16 *)((u8 *)hitBox + 0x30) * tiles;
+    margin = hitBox->wanderSteps[0] * tiles;
     if (ownerEntry == NULL)
     {
         return 0xFF;
@@ -829,7 +829,7 @@ void load_hit_box(struct Enemy *obj, s16 index)
     s16 *edge = box + 2;
     s32 v;
 
-    box = 0;
+    box = NULL;
     hit->hitLeft = hit_box_edge(entry[1], entry);
     {
         s32 bottom = *edge++;
@@ -857,7 +857,7 @@ void load_hit_box(struct Enemy *obj, s16 index)
     if (*(u8 *)entry & 2)
         v += obj->posY / 0x100;
     hit->hitTop = v;
-    box = 0;
+    box = NULL;
 }
 
 /* Loads obj's path from the record at obj->box[index]: byte 0 the mode, byte 1 a flag, then a u16
@@ -1049,11 +1049,11 @@ u32 position_blocked(struct Room *owner, struct Enemy *obj, u32 x, u32 y, u32 z)
     }
     pz = t >> 8;
 
-    if ((owner->state246.byte & 0x1C) != 0xC)
+    if (owner->state246.bits.mode != 3)
     {
         return 0;
     }
-    if ((partner->flags.bytes.b20C & 1) == 0)
+    if (!partner->flags.bits.active)
     {
         return 0;
     }
@@ -3313,7 +3313,7 @@ u32 tile_blocks_move(struct Enemy *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u
 
     tile = ((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, ByteArg))
                 tile_query)(obj->map, x, y, &floorZ, &stepZ, &ceilZ, (u8)1, (u8)(dir != 0));
-    if (hitFlags != 0)
+    if (hitFlags != NULL)
     {
         if ((tile[0] & 0x78) == 8 || (tile[0] & 0x78) == 0x30)
             *hitFlags |= 1;
@@ -4459,7 +4459,7 @@ void child_box_state(void *ctx, struct Enemy *obj)
     u8 blocked;
 
     owner_entry(ctx, 0xFF);
-    blocked = probe_body_hit(ctx, body, body->posX, body->posY, body->posZ + body->unk18, 1, 0);
+    blocked = probe_body_hit(ctx, body, body->posX, body->posY, body->posZ + body->unk18, 1, NULL);
     if (blocked != 0)
     {
         obj_set_sprite_link((struct FieldObj *)body, 0);
@@ -4609,8 +4609,8 @@ void probe_contact_move(struct Room *owner, struct Enemy *ent)
     s16 *bounds;
 
     owner_entry(owner, 0xFF);
-    if (probe_body_hit((struct Enemy *)owner, body, body->posX, body->posY, body->posZ + body->unk18, 1, 0) ==
-        0)
+    if (probe_body_hit((struct Enemy *)owner, body, body->posX, body->posY, body->posZ + body->unk18, 1,
+                       NULL) == 0)
     {
         if (find_active_entry(owner, &loc.idx) != 0)
         {
@@ -4974,7 +4974,7 @@ void tile_step_probe(struct Room *ctx, struct Enemy *body, EnemyFn *nextFn)
     body->posZ = -1;
     body->unk18 = zero;
 
-    tileMap = *(u8 **)((u8 *)ctx + 0x304);
+    tileMap = ctx->map304;
     ((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, ByteArg, SlotFlagArg))
          tile_query)(tileMap, x, y, &height, &outB, &outC, (u8)0, (u8)1);
     body->posZ = height;
@@ -4997,7 +4997,7 @@ void tile_step_probe(struct Room *ctx, struct Enemy *body, EnemyFn *nextFn)
                     obj_set_sprite_link((struct FieldObj *)body, 1);
                     obj_settle_on_tiles((struct FieldObj *)body, 1);
                     body->unk217 |= 1;
-                    body->unk20E.byte |= 4;
+                    body->unk20E.bits.bit2 = 1;
                     *nextFn = face_partner;
                     return;
                 }
@@ -5024,7 +5024,7 @@ void face_partner(void *ctx, struct Enemy *obj, EnemyFn *out)
     struct Sprite *sprite = obj->sprite;
     EnemyFn next;
 
-    if ((sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (sprite->flags.bits.animDone)
     {
         struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
         struct FieldObj *partner = owner_entry(ctx, 0xFF);
@@ -5094,7 +5094,7 @@ void timed_step_state(void *ctx, struct Enemy *obj, EnemyFn *out)
     timeLeft = *holdTimer;
     if (timeLeft == 0)
     {
-        if ((sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+        if (sprite->flags.bits.animDone)
         {
             obj_set_cell_coord((struct FieldObj *)obj, (((u32)obj->unk24 << 29) >> 30) + 4, 0);
             pick = rand_below(4, mt19937_next());
@@ -5149,7 +5149,7 @@ void finish_state(void *ctx, struct Enemy *enemy, EnemyFn *state)
 {
     struct Sprite *sprite = enemy->sprite;
 
-    if ((sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (sprite->flags.bits.animDone)
     {
         sprite->flags.bits.mode = 1;
         enemy->unk20E.bits.bit2 = 0;
@@ -6472,7 +6472,7 @@ void enemy_run_move(struct Room *owner, struct Enemy *ent, EnemyFn *out)
     }
     cornerX = ent->posX + ent->vx + cornerDx;
     cornerY = ent->posY + ent->vy + cornerDy;
-    vxBits = *&ent->vx;
+    vxBits = ent->vx;
     if ((vxBits | *(u16 *)&ent->vy) != 0)
     {
         tile = (u8 *)tile_query(ent->layer290, cornerX, cornerY, &tileA, &tileB, &tileC, zero, one);
@@ -6586,7 +6586,7 @@ void enemy_run_until_contact(struct Room *owner, struct Enemy *ent, EnemyFn *out
                 out[3] = enemy_kick_after_probe;
                 return;
             }
-            *out = (EnemyFn)enemy_start_approach;
+            *out = enemy_start_approach;
             return;
         }
         wait->timer = *(u16 *)(rec + 0x1A);
@@ -6599,7 +6599,7 @@ void enemy_run_until_contact(struct Room *owner, struct Enemy *ent, EnemyFn *out
     {
         pick = rand_below(4, mt19937_next());
         wait->timerB = ((u16 *)timer_table)[pick + 0x14];
-        out[0] = (EnemyFn)tick_store;
+        out[0] = tick_store;
         out[3] = enemy_kick_after_probe;
     }
 }
@@ -6704,7 +6704,6 @@ void enemy_approach_partner(struct Room *owner, struct Enemy *ent, void **out)
     s32 pick;
     u16 wait;
     u16 speed;
-    s32 flags;
 
     if ((ent->unk1D6 & ENEMY_AI_MOVING) == 0)
     {
@@ -6736,9 +6735,7 @@ void enemy_approach_partner(struct Room *owner, struct Enemy *ent, void **out)
         hit = *(u16 *)(sensor + 8);
         if (hit != 0)
         {
-            flags = ent->unk20D.byte;
-            flags |= 0x40;
-            ent->unk20D.byte = flags;
+            ent->unk20D.bits.bit6 = 1;
             hit = enemy_sensor_hit(ent, partner);
             if (hit != 0)
             {
@@ -7078,8 +7075,8 @@ void enemy_switch_to_free_partner(struct Room *owner, struct Enemy *ent, void **
 
         tile = ((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg)) tile_query)(
             ent->layer290, target->posX + dx, target->posY + dy, &hA, &hB, &hC, (u8)0, (u8)1);
-        if (probe_body_hit((struct Enemy *)owner, cand, target->posX + dx, target->posY + dy, 0, 1,
-                           (u16 *)0) != 0)
+        if (probe_body_hit((struct Enemy *)owner, cand, target->posX + dx, target->posY + dy, 0, 1, NULL) !=
+            0)
             return;
         if (*tile & 0x80)
             return;
@@ -7105,10 +7102,10 @@ void enemy_switch_to_free_partner(struct Room *owner, struct Enemy *ent, void **
                 return;
         }
 
-        cand->unk198 = (EnemyFn)enemy_activate;
+        cand->unk198 = enemy_activate;
         obj_set_active((struct FieldObj *)cand, 1);
         obj_set_sprite_link((struct FieldObj *)cand, 1);
-        cand->unk198 = (EnemyFn)enemy_activate;
+        cand->unk198 = enemy_activate;
         cand->unk20D.bits.bit6 = 0;
         cand->unk20E.bits.bit2 = 1;
         cand->unk20D.bits.bit5 = 0;
@@ -7174,8 +7171,8 @@ void enemy_step_or_bump_update(struct Room *owner, struct Enemy *ent)
     step_pos_xy_plain(bro);
     if (z_approach(bro) == 0)
     {
-        *&bro->unk20D.byte |= 0x40;
-        *(s8 *)&bro->unk20E.byte &= -5;
+        bro->unk20D.bits.bit6 = 1;
+        bro->unk20E.bits.bit2 = 0;
         obj_set_cell_coord((struct FieldObj *)bro, 0, 0);
         enemy_rand_setup(ent);
     }
