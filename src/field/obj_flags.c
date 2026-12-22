@@ -1150,11 +1150,8 @@ void obj_update_stage3_id(struct FieldObj *obj)
 {
     u32 spriteId;
 
-    if (obj->index == 0 && obj->spriteKind == 0x103E)
-        goto setDefault;
-    if (obj->index != 1 || obj->spriteKind != 0x1053)
+    if ((obj->index != 0 || obj->spriteKind != 0x103E) && (obj->index != 1 || obj->spriteKind != 0x1053))
         goto done;
-setDefault:
     obj->state = 3;
     if (obj->index == 0)
         spriteId = obj->u.bro.mini ? 0x1028 : 0x1001;

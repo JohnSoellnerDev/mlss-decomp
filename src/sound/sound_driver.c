@@ -597,22 +597,22 @@ void cgb_sequencer(u32 channel)
         break;
     case 1:
         rec->phase++;
-        if (rec->attack != 0xFF)
+        if (rec->attack == 0xFF)
+            goto decay;
+        rec->counter = 0;
+        *envRegs.reg[channel] = rec->env = ((0xFF - rec->attack) >> 5) | 8;
+        *freqRegs.reg[channel] = SOUND_INFO->cgbRec[0].freq | 0x8000;
+        if (lenRegs.reg[channel] != NULL)
+            *lenRegs.reg[channel] = rec->duty << 6;
+        break;
+    case 2:
+        level = cgb_env_level(channel);
+        if (level < rec->volume)
         {
-            rec->counter = 0;
-            *envRegs.reg[channel] = rec->env = ((0xFF - rec->attack) >> 5) | 8;
-            *freqRegs.reg[channel] = SOUND_INFO->cgbRec[0].freq | 0x8000;
-            if (lenRegs.reg[channel] != NULL)
-                *lenRegs.reg[channel] = rec->duty << 6;
+            *freqRegs.reg[channel] = SOUND_INFO->cgbRec[channel].freq;
             break;
-        case 2:
-            level = cgb_env_level(channel);
-            if (level < rec->volume)
-            {
-                *freqRegs.reg[channel] = SOUND_INFO->cgbRec[channel].freq;
-                break;
-            }
         }
+    decay:
         rec->counter = 0;
         *envRegs.reg[channel] = rec->env = ((0xFF - rec->decay) >> 5) | (rec->volume << 4);
         *freqRegs.reg[channel] = SOUND_INFO->cgbRec[channel].freq | 0x8000;

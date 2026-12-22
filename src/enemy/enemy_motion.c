@@ -2368,10 +2368,8 @@ s8 collide_wander_diag(struct Room *unused, struct FieldObj *obj, struct FieldOb
 
     hasY = 1;
     code = collide_boxes(obj, other, dist, chanceX, chanceY, boxFlags, boxIndex);
-    if (code != COLLIDE_DIR_NONE)
+    if (code != COLLIDE_DIR_NONE && (code == COLLIDE_DIR_POS_X || code == COLLIDE_DIR_NEG_X))
     {
-        if (code != COLLIDE_DIR_POS_X && code != COLLIDE_DIR_NEG_X)
-            goto wander;
         if (code != COLLIDE_DIR_NEG_Y && code != COLLIDE_DIR_POS_Y)
             hasY = 0;
         if (hasY != 0)
@@ -2406,7 +2404,6 @@ s8 collide_wander_diag(struct Room *unused, struct FieldObj *obj, struct FieldOb
             goto done;
         }
     }
-wander:
     code = wander_diag(obj, dist, speed);
 done:
     facing = speed_heading(&obj->speedX, &obj->speedY);

@@ -881,22 +881,21 @@ void hero_a_release_body_cf9f4(struct Actor *body)
                 }
                 else if (body_a->progress <= stepEnd)
                 {
-                    if ((gSys.keys[1].pressed & 0xFF000001) == 0 && (gSys.keys[1].pressed & 3) == 0)
-                        goto after_zero;
-
-                    world_mode_set_bit4();
-                    if ((gWorld->mode.bits.pressOpen & 0xFFFFFE) == 0)
+                    if ((gSys.keys[1].pressed & 0xFF000001) != 0 || (gSys.keys[1].pressed & 3) != 0)
                     {
-                        SET_TIMING_RESULT(body_a, TIMING_MISSED);
-                        body_speed_reset(body_a, body_b, partner);
-                        display_flush();
-                        obj_free_parts(body_a);
-                        body_set_pose(6, body_a, 0x20, -0x20);
+                        world_mode_set_bit4();
+                        if ((gWorld->mode.bits.pressOpen & 0xFFFFFE) == 0)
+                        {
+                            SET_TIMING_RESULT(body_a, TIMING_MISSED);
+                            body_speed_reset(body_a, body_b, partner);
+                            display_flush();
+                            obj_free_parts(body_a);
+                            body_set_pose(6, body_a, 0x20, -0x20);
+                        }
                     }
                 }
             }
         }
-    after_zero:
         {
             s32 timerMode = TIMING_RESULT(body_a);
 

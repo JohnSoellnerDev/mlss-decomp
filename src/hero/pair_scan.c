@@ -940,22 +940,21 @@ void hero_b_step_window_cb508(struct Actor *body)
                 }
                 else if (body_b->progress <= windowEnd)
                 {
-                    if ((gSys.keys[1].pressed & 0xFF000002) == 0 && (gSys.keys[1].pressed & 3) == 0)
-                        goto after_zero;
-
-                    world_mode_set_bit5();
-                    if (!world_mode_other_keys(0xFF000002))
+                    if ((gSys.keys[1].pressed & 0xFF000002) != 0 || (gSys.keys[1].pressed & 3) != 0)
                     {
-                        SET_TIMING_RESULT(body_b, TIMING_MISSED);
-                        body_speed_reset(body_a, body_b, partner);
-                        display_flush();
-                        obj_free_parts(body_b);
-                        body_set_pose(6, body_b, -0x2B, -0x28);
+                        world_mode_set_bit5();
+                        if (!world_mode_other_keys(0xFF000002))
+                        {
+                            SET_TIMING_RESULT(body_b, TIMING_MISSED);
+                            body_speed_reset(body_a, body_b, partner);
+                            display_flush();
+                            obj_free_parts(body_b);
+                            body_set_pose(6, body_b, -0x2B, -0x28);
+                        }
                     }
                 }
             }
         }
-    after_zero:
         {
             s32 tmode = TIMING_RESULT(body_b);
             if (tmode != TIMING_PENDING && step_in_window(body_b, windowStart, windowEnd) &&

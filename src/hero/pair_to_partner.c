@@ -252,22 +252,21 @@ void hero_b_step_reach_13a4(struct Actor *body)
                 }
                 else if (body_b->progress <= step_end)
                 {
-                    if ((gSys.keys[1].pressed & 0xFF000001) == 0 && (gSys.keys[1].pressed & 3) == 0)
-                        goto after_zero;
-
-                    world_mode_set_bit4();
-                    if (!world_mode_other_keys(0xFF000001))
+                    if ((gSys.keys[1].pressed & 0xFF000001) != 0 || (gSys.keys[1].pressed & 3) != 0)
                     {
-                        SET_TIMING_RESULT(body_b, TIMING_MISSED);
-                        body_speed_reset(body_a, body_b, partner);
-                        display_flush();
-                        obj_free_parts(body_a);
-                        body_set_pose(6, body_a, 8, -0x28);
+                        world_mode_set_bit4();
+                        if (!world_mode_other_keys(0xFF000001))
+                        {
+                            SET_TIMING_RESULT(body_b, TIMING_MISSED);
+                            body_speed_reset(body_a, body_b, partner);
+                            display_flush();
+                            obj_free_parts(body_a);
+                            body_set_pose(6, body_a, 8, -0x28);
+                        }
                     }
                 }
             }
         }
-    after_zero:
         {
             s32 timing_mode = TIMING_RESULT(body_b);
 
