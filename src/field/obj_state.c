@@ -219,7 +219,7 @@ void obj_set_palette_slot(struct FieldObj *obj, u32 slot)
     obj->sprite->banks.bits.paletteBank = kind;
     obj->sprite->paletteId = id;
     obj->sprite->palMask = 0;
-    for (i = 0; i < (obj->sprite->flags13.byte >> 4); i++, slot++)
+    for (i = 0; i < (obj->sprite->loadFlags.byte >> 4); i++, slot++)
     {
         obj->sprite->palMask |= 1 << slot;
     }

@@ -83,7 +83,7 @@ void action_part_states_spawn_part_child(struct Actor *obj)
             childKind--;
         /* the target's position in pixels (8.8 fixed point, rounded toward zero) */
         child = actor_spawn(obj->part, childKind, target->posX / 0x100, target->posY / 0x100, 0,
-                          obj->sprite->oam.bits.flipX, 1);
+                            obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         sprite_set_action(child, 2, 0, 0);
         child->sprite->flags.bits.mode = ANIM_HOLD_LAST;

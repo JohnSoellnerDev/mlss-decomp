@@ -1641,8 +1641,8 @@ u32 cmd_slot_table(void *unused0, void *unused1, u32 *cmd)
         spriteB = b->body.sprite;
         a->body.sprite = spriteB;
         b->body.sprite = spriteA;
-        activeA = spriteA->flags.bits.refresh;
-        activeB = spriteB->flags.bits.refresh;
+        activeA = spriteA->flags.bits.hidden;
+        activeB = spriteB->flags.bits.hidden;
         if (activeA)
         {
             if (!activeB)

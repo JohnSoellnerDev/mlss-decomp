@@ -8,8 +8,8 @@ struct ActorPart;
 struct Sprite;
 struct OamNode;
 
-/* Part sprite placement, text and number drawing, the active part list in the model context, and spawning
- * a part object by id. */
+/* Helpers for single OBJs, texts and numbers in tiles, the boxes and palettes of battlers, and the list of the
+ * sprites that are drawn (gModelCtx). */
 
 void oam_node_set_position(struct OamNode *node, s32 x, s32 y);
 void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);

@@ -6,7 +6,7 @@
 #include "struct/screen_timer.h"
 #include "struct/script.h"
 #include "struct/room.h"
-#include "struct/shape_task.h"
+#include "struct/wipe_task.h"
 #include "struct/sprite.h"
 #include "struct/io_shadow.h"
 #include "struct/sys.h"
@@ -203,9 +203,9 @@ void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
         pos = y;
         dist_y = pos < 0x50 ? 0xA0 - pos : pos;
         obj->circleWipe.radius = SQRT(dist_x * dist_x + dist_y * dist_y);
-        STORE_NEW(obj->wipe,
-                  wipe_init(heap_alloc2(sizeof(struct ShapeTask), 0, gTagWipe, 0), 1, gTagWipe,
-                                    mode + 8, duration, &obj->circleWipe, 3, 0x3E, clear_bd4_bit6));
+        STORE_NEW(obj->wipe, wipe_init(heap_alloc2(sizeof(struct WipeTask), 0, gTagWipe, 0), 1, gTagWipe,
+                                       mode - 6 + WIPE_CIRCLE_OPEN, duration, &obj->circleWipe, 3, 0x3E,
+                                       clear_bd4_bit6));
         obj->fadeColour = 0;
         break;
     }
@@ -418,7 +418,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
     popup = obj->gfx->popups;
     for (i = 0; i < 4; i++, popup++)
     {
-        if (!popup->sprite->flags.bits.refresh)
+        if (!popup->sprite->flags.bits.hidden)
             unlink_d54(popup->sprite);
     }
     obj->messageDelay = 0;

@@ -51,7 +51,7 @@ void sniper_bill_fire_shoot(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0xE64, BASE_PX(obj), obj);
         shot = actor_spawn(obj->part, 0x4132, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100 + 2,
-                         obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 2);
         shot->handler68 = actor_end_attack;
@@ -394,7 +394,7 @@ void glurp_spit_shoot(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         shot = actor_spawn(obj->part, 0x410E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100,
-                         obj->baseZ / 0x100 + 8, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100 + 8, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         shot->flags.bits.noShadow = 1;
         pass_hit_flags(shot, obj);

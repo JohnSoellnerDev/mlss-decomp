@@ -801,7 +801,7 @@ void screen_pending_redraw(struct PauseMenu *screen)
                 {
                     if (screen->redrawStep == 1)
                         draw_text_number(screen->textB, 0x12, 0x90, row * 11,
-                                               gParty->items[ids[screen->itemList]], pal, 1, NULL);
+                                         gParty->items[ids[screen->itemList]], pal, 1, NULL);
                     if (screen->redrawStep == 2)
                         draw_text(screen->textB, 0x12, 0x20, row * 11,
                                   gItemTable[ids[screen->itemList]].names[*lang][0], pal);
@@ -816,7 +816,7 @@ void screen_pending_redraw(struct PauseMenu *screen)
                 {
                     if (screen->redrawStep == 1)
                         draw_text_number(screen->textB, 0x12, 0x90, row * 11,
-                                               gParty->pieces[ids[screen->itemList]], pal, 1, NULL);
+                                         gParty->pieces[ids[screen->itemList]], pal, 1, NULL);
                     if (screen->redrawStep == 2)
                         draw_text(screen->textB, 0x12, 0x20, row * 11,
                                   gStringTable12[ids[screen->itemList]].names[*lang][0], pal);
@@ -990,14 +990,14 @@ void screen_pending_redraw(struct PauseMenu *screen)
                             if (!((gRowTable[id].wearers11 >> screen->gearBro) & 1))
                                 pal = 3;
                             draw_text_number(screen->textB, 0x11, 0x80, row * 11 + 0x18,
-                                                   gParty->gearCount[id], pal, 1, NULL);
+                                             gParty->gearCount[id], pal, 1, NULL);
                             draw_text(screen->textB, 0x11, 0x18, row * 11 + 0x18,
                                       gRowTable[id].names[*lang][0], pal);
                         }
                         else if ((screen->gearList & 0x7F) == 1)
                         {
                             draw_text_number(screen->textB, 0x11, 0x80, row * 11 + 0x18,
-                                                   gParty->gearCCount[id], pal, 1, NULL);
+                                             gParty->gearCCount[id], pal, 1, NULL);
                             draw_text(screen->textB, 0x11, 0x18, row * 11 + 0x18,
                                       gRowTableC[id].names[*lang][0], pal);
                         }

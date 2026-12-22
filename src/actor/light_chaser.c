@@ -79,10 +79,10 @@ u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity
         {
             obj->u.chaser.puff->x = obj->sprite->x;
             obj->u.chaser.puff->y = obj->sprite->y;
-            obj->sprite->flags.bits.refresh = 1;
+            obj->sprite->flags.bits.hidden = 1;
             return 0;
         }
-        obj->u.chaser.puff->flags.bits.refresh = 1;
+        obj->u.chaser.puff->flags.bits.hidden = 1;
         obj->state = LIGHT_CHASER_GONE;
         return 1;
     case LIGHT_CHASER_FALL:
@@ -208,7 +208,7 @@ struct TransObj *obj_init_e100(struct TransObj *obj, const struct TransSpawn *sp
         sprite_set_anim(obj->u.overlay.sprite, 0x30, -1, NULL, 0);
     }
     sprite_update_cd0(obj->u.overlay.sprite);
-    obj->u.overlay.sprite->flags.bits.refresh = 1; /* hidden */
+    obj->u.overlay.sprite->flags.bits.hidden = 1; /* hidden */
 
     /* the overlay sits on the sprite, with its 2-bit fields at +0x1F */
     sprite = obj_get_sprite(obj);
@@ -254,7 +254,7 @@ u32 obj_behavior_e0e0(struct TransObj *obj, struct TileRing *ctx, u32 unused2, u
         OBJ_CALL(obj, showSprite);
         sprite = obj->u.overlay.sprite;
         if (sprite != NULL)
-            sprite->flags.bits.refresh = 0;
+            sprite->flags.bits.hidden = 0;
         obj->state = E0E0_WATCH_HEROES;
         return TRANS_KEEP;
     case TRANS_MSG_LEAVE:

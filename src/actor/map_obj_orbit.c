@@ -29,7 +29,7 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         effect_spawn_at(0x10EE, BASE_PX(obj), obj);
         obj->state = laser_snifit_beam_end;
         upper = actor_spawn(obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
-                          obj->baseZ / 0x100 + obj->work.laser.height, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + obj->work.laser.height, obj->sprite->oam.bits.flipX, 1);
         obj->child = upper;
         obj_child_flags(obj, upper, 2);
         upper->state = laser_beam_grow;
@@ -43,7 +43,7 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         upper->sprite->scaleX = 0x10;
         upper->sprite->scaleY = 0x10;
         lower = actor_spawn(obj->part, 0x408F, obj->baseX / 0x100, obj->baseY / 0x100 - 1,
-                          obj->baseZ / 0x100 + obj->work.laser.height, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + obj->work.laser.height, obj->sprite->oam.bits.flipX, 1);
         upper->child = lower;
         obj_child_flags(obj, lower, 2);
         lower->state = laser_beam_grow;
@@ -215,7 +215,7 @@ void magikoopa_cast_release(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         effect_spawn_at(0x12E2, BASE_PX(obj), obj);
         head = actor_spawn(obj->part, 0x412E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                         obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(head, 1, 0, 0);
         gRingAction = 1;
         gRingNextAction = 0;
@@ -289,7 +289,7 @@ void magikoopa_cast_release(struct Actor *obj)
         tail->next = NULL;
 
         holder = actor_spawn(head->part, 0x700C, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2, 0,
-                           obj->sprite->oam.bits.flipX, 1);
+                             obj->sprite->oam.bits.flipX, 1);
         head->child = holder;
         holder->flags.bits.noShadow = 1;
         holder->drawGroup = obj->drawGroup;
@@ -297,7 +297,7 @@ void magikoopa_cast_release(struct Actor *obj)
         holder->state = NULL;
 
         piece0 = actor_spawn(holder->part, 0x412F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                           obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
+                             obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
         holder->child = piece0;
         piece0->flags.bits.noShadow = 1;
         pass_hit_flags(piece0, obj);
@@ -313,7 +313,7 @@ void magikoopa_cast_release(struct Actor *obj)
         piece0->state = ring_half_follow;
 
         piece1 = actor_spawn(piece0->part, 0x412F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                           obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
+                             obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
         piece0->child = piece1;
         piece1->flags.bits.noShadow = 1;
         pass_hit_flags(piece1, obj);

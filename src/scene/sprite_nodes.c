@@ -224,8 +224,7 @@ void obj_list_pass_0a8c(void)
                     earlier = list->first;
                     while (earlier != obj)
                     {
-                        if (!earlier->flags.bits.refresh &&
-                            earlier->banks.bits.bank == obj->banks.bits.bank &&
+                        if (!earlier->flags.bits.hidden && earlier->banks.bits.bank == obj->banks.bits.bank &&
                             ((struct ObjId1A *)&earlier->animSetId)->lo ==
                                 ((struct ObjId1A *)&obj->animSetId)->lo &&
                             ((struct ObjId1A *)&earlier->animSetId)->hi ==
@@ -267,7 +266,7 @@ void obj_list_pass_0a8c(void)
                         earlier = list->first;
                         while (earlier != obj)
                         {
-                            if (earlier->tileJob->state == UNPACK_DONE && !earlier->flags.bits.refresh &&
+                            if (earlier->tileJob->state == UNPACK_DONE && !earlier->flags.bits.hidden &&
                                 earlier->banks.bits.bank == obj->banks.bits.bank &&
                                 earlier->tilesId == obj->tilesId && earlier->animSetId == obj->animSetId &&
                                 earlier->cell == obj->cell)

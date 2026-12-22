@@ -472,7 +472,7 @@ void flee_leave(struct Actor *self)
     if (self->flags.motion.done)
     {
         sprite_hide(self->sprite);
-        if (self == mario && !luigi->sprite->flags.bits.refresh)
+        if (self == mario && !luigi->sprite->flags.bits.hidden)
         {
             if (luigi->child != NULL)
             {
@@ -483,7 +483,7 @@ void flee_leave(struct Actor *self)
                 flee_hop_back(luigi);
             }
         }
-        if (self == luigi && !mario->sprite->flags.bits.refresh)
+        if (self == luigi && !mario->sprite->flags.bits.hidden)
         {
             if (mario->child != NULL)
             {

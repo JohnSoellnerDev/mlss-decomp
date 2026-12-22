@@ -1794,7 +1794,7 @@ void bill_blaster_fire_shoot(struct Actor *obj)
     struct Actor *child;
 
     child = actor_spawn(obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
-                      obj->baseZ / 0x100 + 0xE, obj->sprite->oam.bits.flipX, 1);
+                        obj->baseZ / 0x100 + 0xE, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 1);
     child->state = bullet_bill_start;
@@ -1984,7 +1984,7 @@ void dry_bones_throw_release(struct Actor *obj)
         }
         val = spriteType;
         child = actor_spawn(obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
-                          obj->baseZ / 0x100 + 0xD, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0xD, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = dry_bones_head_fly;

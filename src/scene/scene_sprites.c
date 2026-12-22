@@ -153,7 +153,7 @@ void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 cou
     recordId = count - 1;
     for (i = 0; i < 4; i++)
     {
-        if (obj->gfx->popups[i].sprite->flags.bits.refresh)
+        if (obj->gfx->popups[i].sprite->flags.bits.hidden)
         {
             slot = &obj->gfx->popups[i];
             break;

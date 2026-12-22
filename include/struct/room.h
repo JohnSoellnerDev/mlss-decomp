@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/vec.h"
 #include "struct/hit_entry.h"
-#include "struct/shape_task.h"
+#include "struct/wipe_task.h"
 #include "struct/battle_params.h"
 #include "struct/bro_button.h"
 #include "struct/sys.h"
@@ -421,7 +421,7 @@ struct Room
     struct Task *oamTask; /* class gRoomSpriteTaskClass */
     struct Task *entryTask; /* class gRoomTriggerTaskClass */
     struct PaletteFader *fader;
-    struct ShapeTask *wipe; /* the fade modes 6 and 7 */
+    struct WipeTask *wipe; /* the fade modes 6 and 7 */
     struct FieldScript *script; /* runs all threads but the side thread */
     struct FieldScript *sideScript; /* runs the side thread */
 };

@@ -1102,12 +1102,12 @@ static inline void part_copy_flags(struct Actor *body, struct Sprite *part)
 
 /* Gives a sprite that is not on the active list another sprite id (all is -1) */
 #define SET_HIDDEN_SPRITE_ID(sprite, id, all)             \
-    sprite_release_palettes(sprite);                               \
-    (sprite)->flags13.bits.ownsTiles = 0;                 \
-    (sprite)->flags13.bits.ownsTileMap = 0;               \
+    sprite_release_palettes(sprite);                      \
+    (sprite)->loadFlags.bits.ownsTiles = 0;               \
+    (sprite)->loadFlags.bits.ownsTileMap = 0;             \
     setup_obj_10bc(sprite, 0, id, 1, all, all, all, all); \
-    (sprite)->flags13.bits.ownsTiles = 1;                 \
-    (sprite)->flags13.bits.ownsTileMap = 1;               \
+    (sprite)->loadFlags.bits.ownsTiles = 1;               \
+    (sprite)->loadFlags.bits.ownsTileMap = 1;             \
     sprite_set_anim(sprite, 0, all, NULL, 0);             \
     sprite_list_remove(sprite);
 
@@ -1285,8 +1285,8 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
 static inline void release_hidden_sprite(struct Sprite *sprite)
 {
     sprite_release_palettes(sprite);
-    sprite->flags13.bits.ownsTiles = 0;
-    sprite->flags13.bits.ownsTileMap = 0;
+    sprite->loadFlags.bits.ownsTiles = 0;
+    sprite->loadFlags.bits.ownsTileMap = 0;
     sprite_list_push(sprite);
     release_obj_131c(sprite);
 }
@@ -1329,7 +1329,7 @@ void battle_word_show(u32 art, struct Actor *body, s32 x, s32 y)
     s32 xLimit;
 
     part = gWorld->sprites[body->part->slot];
-    if (art == 6 && !part->flags.bits.refresh)
+    if (art == 6 && !part->flags.bits.hidden)
         return;
     memcpy(unitByArt, gBattleWordRecords, 8);
     memcpy(slotByArt, gBattleWordSounds, 0x10);
@@ -1921,7 +1921,7 @@ s32 find_enemy_slot(s32 kind)
         if ((u8)enemies[i].gfx <= 2)
         {
             part = parts[i];
-            if (part->body.sprite->flags.bits.refresh)
+            if (part->body.sprite->flags.bits.hidden)
             {
                 if (kind < 0)
                     return i;
@@ -2538,7 +2538,7 @@ void battle_setup_make_shadows(struct TaskNode *task)
             frameCount = 0;
             sprite_draw(obj, gModelCtx->oamNodes, &frameCount);
             span = obj->vramSize;
-            obj->flags13.bits.ownsTiles = 0;
+            obj->loadFlags.bits.ownsTiles = 0;
             release_obj_131c(obj);
             gWorld->shadows[i] = out;
             *out = frameCount;

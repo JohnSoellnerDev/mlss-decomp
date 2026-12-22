@@ -70,7 +70,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         child = actor_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 37, obj->baseY / 0x100 - 1,
-                          obj->baseZ / 0x100 + 38, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 38, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
         obj_child_flags(obj, child, 1);
@@ -120,7 +120,7 @@ void obj_timed_spawn_child(struct Actor *obj)
     {
         obj->work.vars[3]--;
         child = actor_spawn(obj->part, 0x417E, obj->targetX, obj->targetY, obj->targetZ,
-                          obj->sprite->oam.bits.flipX, 1);
+                            obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
         child->flags.bits.noShadow = 1;
@@ -206,7 +206,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     }
     // the last argument but one is the pose's mirror bit (PoseMirrorBits.mirror)
     child = actor_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x25, obj->baseY / 0x100 - 1,
-                      obj->baseZ / 0x100 + 0x26, obj->sprite->oam.bits.flipX, 1);
+                        obj->baseZ / 0x100 + 0x26, obj->sprite->oam.bits.flipX, 1);
     child->child = obj->child;
     obj->child = child;
     obj_child_flags(obj, child, 1);

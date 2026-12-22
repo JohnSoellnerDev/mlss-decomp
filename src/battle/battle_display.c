@@ -1265,7 +1265,7 @@ void status_slots_setup(struct StatusTask *task)
         if (slot == NULL)
         {
             slot = actor_spawn(NULL, 0x7001, gWorld->active->body.baseX / 0x100,
-                             gWorld->active->body.baseY / 0x100, 0x30, 0, 1);
+                               gWorld->active->body.baseY / 0x100, 0x30, 0, 1);
             slot->drawGroup = 0xFF;
             slot->showFlags.bits.shadow = 1;
             gWorld->commandBlocks[i] = slot;
@@ -2067,7 +2067,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     }
     else
     {
-        if (obj->sprite->flags.bits.refresh)
+        if (obj->sprite->flags.bits.hidden)
         {
             sprite_show(obj->sprite);
         }

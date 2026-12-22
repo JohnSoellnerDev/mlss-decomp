@@ -1,5 +1,4 @@
-/* Window tilemap manager: VRAM tile slots and span lists, tile loading, and display reset and
- * restore. */
+/* The battle's text layer (struct TileWindow): two tile maps with slots for texts, numbers and window frames. */
 
 #include "global.h"
 #include "gfx/archive.h"
@@ -15,9 +14,9 @@
 #include "globals.h"
 
 extern const u8 gHeapTagTileWindowMap[];
+extern u32 gTileWindowSavedDispcnt;
 
-// Sets up a window tilemap manager: allocates and clears its RAM tilemap, clears the tile
-// slots and threads the span and node pools onto their free lists.
+/* Constructor of a tile window: an empty tile map in RAM, and no slot in use. */
 struct TileWindow *tile_window_init(struct TileWindow *win)
 {
     s32 i;
@@ -41,10 +40,7 @@ struct TileWindow *tile_window_init(struct TileWindow *win)
     return win;
 }
 
-/* Clears BG VRAM (0x06004000-0x0600CFFF and the tilemap at 0x0600F000), queues gMapTable
- * archive entry gGlyphIndexTable[0] (0x2C0 bytes of tiles) to 0x06008000, copies the six
- * palettes of entry [9] (or [10] when the alternate palettes are on) into BG palette banks
- * 8-13 and marks those banks for upload. */
+/* Clears the VRAM of the text layer and loads the tiles and palettes of the window frames. */
 void tile_window_load_frames(struct TileWindow *win)
 {
     MEM_FILL(0, (u8 *)0x06004000, 0x9000);
@@ -54,10 +50,7 @@ void tile_window_load_frames(struct TileWindow *win)
     gSys.bgPalDirty |= 0x3F00; /* BG palette banks 8-13 */
 }
 
-extern u32 gTileWindowSavedDispcnt;
-
-/* Sets up tile slot idx as a width x height rectangle at column, row of tilemap (0 or 1). A slot already
-   in use is released first; its tile block is freed again later. */
+/* Gives a slot its rectangle on tile map 0 or 1. It has no tiles until tile_slot_alloc. */
 void tile_slot_set(struct TileWindow *win, u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u32 height)
 {
     struct TileSlot *slot = &win->slots[idx];
@@ -78,14 +71,13 @@ void tile_slot_set(struct TileWindow *win, u8 idx, u32 tilemap, u32 column, u32 
     slot->block = NULL;
 }
 
-/* Adds the cells [start, start + len) to the window's sorted list of changed spans, merging them into any
-   span they touch or overlap. */
+/* Marks cells of the tile maps for the next copy to VRAM. Spans of cells that touch become one. */
 void tile_window_mark_changed(struct TileWindow *win, s32 start, s32 len)
 {
     s32 end = start + len;
     struct SpanNode *prev = NULL;
     struct SpanNode *node = win->dirtySpans;
-    struct SpanNode *freeNode;
+    struct SpanNode *span;
 
     if (node != NULL && end >= node->start)
     {
@@ -116,21 +108,23 @@ void tile_window_mark_changed(struct TileWindow *win, s32 start, s32 len)
         return;
     }
 alloc:
-    freeNode = win->freeSpans;
-    win->freeSpans = freeNode->next;
+    span = win->freeSpans;
+    win->freeSpans = span->next;
     if (prev != NULL)
     {
-        prev->next = freeNode;
+        prev->next = span;
     }
     else
     {
-        win->dirtySpans = freeNode;
+        win->dirtySpans = span;
     }
-    freeNode->next = node;
-    freeNode->start = start;
-    freeNode->len = len;
+    span->next = node;
+    span->start = start;
+    span->len = len;
 }
 
+/* Gives a slot tiles of its own, all empty, and shows them in its rectangle with the palette. Nothing
+ * happens when it has some already. */
 void tile_slot_alloc(struct TileWindow *win, u8 idx, u8 palette)
 {
     struct TileSlot *slot = &win->slots[idx];
@@ -183,9 +177,9 @@ void tile_slot_alloc(struct TileWindow *win, u8 idx, u8 palette)
     }
 }
 
-/* Sets up tile slot `slot` around the rectangle of slot rect_index and draws a window frame into its
-   cells. `kind` picks the frame style (0 plain, 1 with a notched right edge, 2/3 a header frame with a
-   tab, 4 a frame extended one row down). */
+/* Draws the frame of a window around the rectangle of slot rect_index, on tile map 1. Kind 0 has no right
+ * edge and kind 1 no left edge, as they reach the edge of the screen; 2 and 3 are whole frames, one tile
+ * larger than the rectangle, and 4 is a panel at the bottom. */
 void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 kind)
 {
     struct TileSlot *rect;
@@ -353,14 +347,13 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
     }
 }
 
-/* Returns the tile graphics of window slot idx. */
+/* Returns the tiles of a slot. */
 void *tile_slot_tiles(struct TileWindow *win, u8 idx)
 {
     return win->slots[idx].block;
 }
 
-/* Clears a width x height rectangle of cells at (x, y) of tilemap `map` and queues
-   it for VRAM. */
+/* Clears a rectangle of tile map `map`. */
 void tile_window_clear_rect(struct TileWindow *win, u32 map, u32 x, u32 y, s32 width, s32 height)
 {
     u16 start = map * TILE_WINDOW_MAP_CELLS + y * TILE_WINDOW_MAP_WIDTH + x;
@@ -377,9 +370,8 @@ void tile_window_clear_rect(struct TileWindow *win, u32 map, u32 x, u32 y, s32 w
     }
 }
 
-// Copies a w x h block of cells from src (its rows TILE_WINDOW_MAP_WIDTH cells apart) to cell
-// (x, y) of tilemap `map`, adding `add` to each cell (e.g. palette bits), and queues them for
-// VRAM. Does nothing without src.
+/* Copies a rectangle of cells to (x, y) of tile map `map` and adds `add` to each of them, for example a
+ * palette. The rows of src are as long as those of the tile map. */
 void tile_window_copy_rect(struct TileWindow *win, u32 map, u32 x, u32 y, s32 w, s32 h, u16 *src, u32 add)
 {
     if (src != NULL)
@@ -400,8 +392,8 @@ void tile_window_copy_rect(struct TileWindow *win, u32 map, u32 x, u32 y, s32 w,
     }
 }
 
-// Sets the first `rows` rows of tilemap `map`: copies them from src adding `value` to each cell,
-// or, without src, fills them with `value`. The rows are queued for VRAM.
+/* Copies the first rows of tile map `map` from src and adds `value` to each cell; without src all of them
+ * become `value`. */
 void tile_window_fill_rows(struct TileWindow *win, u32 map, u16 *src, u32 rows, u32 value)
 {
     u16 *dst;
@@ -409,8 +401,7 @@ void tile_window_fill_rows(struct TileWindow *win, u32 map, u16 *src, u32 rows, 
     s32 i;
     u16 *cell;
 
-    // map * TILE_WINDOW_MAP_CELLS cells, in bytes
-    dst = (u16 *)((u8 *)win->tilemap + map * 0x500);
+    dst = (u16 *)((u8 *)win->tilemap + map * TILE_WINDOW_MAP_CELLS * 2);
     if (src != NULL)
     {
         MEM_COPY(src, dst, rows << 6);
@@ -419,7 +410,7 @@ void tile_window_fill_rows(struct TileWindow *win, u32 map, u16 *src, u32 rows, 
     {
         MEM_FILL((value << 16) | value, dst, rows << 6);
     }
-    tile_window_mark_changed(win, map * 0x280, rows << 5);
+    tile_window_mark_changed(win, map * TILE_WINDOW_MAP_CELLS, rows << 5);
     if (value != 0 && src != NULL)
     {
         cells = rows << 5;
@@ -436,8 +427,7 @@ void tile_window_fill_rows(struct TileWindow *win, u32 map, u16 *src, u32 rows, 
     }
 }
 
-/* Queues a copy of tileCount tiles (32 bytes each) from tiles into the tile block of window slot
-   idx, starting at its tile firstTile. */
+/* Copies tiles into a slot, from its tile firstTile on, at the next VBlank. */
 void tile_slot_queue_tiles(struct TileWindow *win, u8 idx, void *tiles, u32 firstTile, u32 tileCount)
 {
     struct TileSlot *slot = &win->slots[idx];
@@ -446,8 +436,7 @@ void tile_slot_queue_tiles(struct TileWindow *win, u8 idx, void *tiles, u32 firs
     dma_copy_or_queue(tiles, slot->block + byteOffset, tileCount << 5, 0x20, 0);
 }
 
-/* Allocates tile graphics for window slot `slotIdx` with the given palette, then copies `src` into
-   the slot's block. The copy length is the slot's width * height in tiles (32 bytes each). */
+/* Fills a slot with tiles. */
 void tile_slot_set_tiles(struct TileWindow *win, u8 slotIdx, u8 *src, u8 palette)
 {
     struct TileSlot *slot = &win->slots[slotIdx];
@@ -456,8 +445,7 @@ void tile_slot_set_tiles(struct TileWindow *win, u8 slotIdx, u8 *src, u8 palette
     MEM_COPY(src, slot->block, slot->tiles << 5);
 }
 
-/* Fills tile slot idx with one colour: colors holds the palette in its high nibble and the colour index in
-   its low nibble. */
+/* Fills a slot with one colour. The high nibble of colors is the palette, the low one the colour. */
 void tile_slot_fill(struct TileWindow *win, u8 idx, u32 colors)
 {
     struct TileSlot *slot = &win->slots[idx];
@@ -472,8 +460,8 @@ void tile_slot_fill(struct TileWindow *win, u8 idx, u32 colors)
     MEM_FILL(pattern, slot->block, slot->tiles << 5);
 }
 
-/* Draws the number 'value' into tile slot idx at column x, row y. The slot's tile block is allocated for
-   the palette (the high nibble of palette), then the digits are drawn there. */
+/* Draws a number into a slot at pixel (x, y); see draw_text_number for align. The high nibble of palette
+ * is the palette of the slot. */
 void tile_slot_draw_number(struct TileWindow *win, u8 idx, u32 x, u32 y, u32 value, u8 palette, u32 align)
 {
     struct TileSlot *slot = &win->slots[idx];
@@ -482,8 +470,7 @@ void tile_slot_draw_number(struct TileWindow *win, u8 idx, u32 x, u32 y, u32 val
     draw_text_number(slot->block, slot->width, x, y, value, palette, align, NULL);
 }
 
-/* Draws text into tile slot slotIdx at pixel (x, y). The slot's tiles are (re)allocated with the palette
-   in the high nibble of color; NULL text draws nothing. */
+/* Draws a text into a slot at pixel (x, y). The high nibble of color is the palette of the slot. */
 void tile_slot_draw_text(struct TileWindow *win, u8 slotIdx, u32 x, u32 y, u8 *text, u8 color)
 {
     struct TileSlot *slot;
@@ -496,9 +483,8 @@ void tile_slot_draw_text(struct TileWindow *win, u8 slotIdx, u32 x, u32 y, u8 *t
     }
 }
 
-/* Frees window slot idx's tiles: gives its tile block back to its tilemap's free list (the first
- * time it only moves the block to spare), clears its rectangle of tilemap cells and queues them
- * for the copy to VRAM. A slot with no width is left alone. */
+/* Takes a slot off the screen. Its first tiles are only put aside (spare) until tile_window_free_blocks,
+ * as they are still on the screen for this frame. */
 void tile_slot_release(struct TileWindow *win, u8 idx)
 {
     struct TileSlot *slot = &win->slots[idx];
@@ -536,8 +522,7 @@ void tile_slot_release(struct TileWindow *win, u8 idx)
     }
 }
 
-/* Copies every queued span of the window's tilemap to VRAM, then returns the span nodes to the
- * window's free list. Spans are read from the head of the dirty list (sorted by start). */
+/* Copies the cells that have changed to VRAM. */
 void tile_window_flush(struct TileWindow *win)
 {
     struct SpanNode *span;
@@ -545,7 +530,6 @@ void tile_window_flush(struct TileWindow *win)
 
     while ((span = win->dirtySpans) != NULL)
     {
-        /* Cells 0-0x27F are the first tilemap; the second one lives at a different VRAM address. */
         if (span->start <= TILE_WINDOW_MAP_CELLS - 1)
         {
             mapVram = 0x0600F000;
@@ -562,8 +546,7 @@ void tile_window_flush(struct TileWindow *win)
     }
 }
 
-/* Releases the tile blocks of every window slot: clears each slot's "allocated" bit and returns
- * its spare block to the free list of the tilemap the slot is on. */
+/* Frees the tiles tile_slot_release has put aside. */
 void tile_window_free_blocks(struct TileWindow *win)
 {
     struct TileSlot *slot;
@@ -581,11 +564,7 @@ void tile_window_free_blocks(struct TileWindow *win)
     }
 }
 
-/*
- * Saves DISPCNT (for tile_window_destroy) and sets the display up in the register buffer: every layer
- * and both windows on, BG2 and BG3 unscrolled, both windows covering the whole screen with every
- * layer shown, an even alpha blend; then clears BG3's tiles (char block 2) and tilemap (screen block 31).
- */
+/* Sets the display up for the window: all layers on, half transparent, with the text on BG2 and BG3. */
 void tile_window_show(struct TileWindow *win)
 {
     gTileWindowSavedDispcnt = REG_BUF_DISPCNT;
@@ -610,8 +589,7 @@ void tile_window_show(struct TileWindow *win)
     dma_fill_or_queue(0, (void *)(VRAM + 0xF800), 0x800, 0x20, 0);
 }
 
-/* Undoes tile_window_show: puts back the saved DISPCNT and frees the RAM tilemap, and the window itself when
-   flags bit 0 is set. */
+/* Destructor of a tile window: the display is as before tile_window_show. */
 void tile_window_destroy(struct TileWindow *win, u32 flags)
 {
     REG_BUF_DISPCNT = gTileWindowSavedDispcnt;

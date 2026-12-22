@@ -76,8 +76,8 @@ void spawn_child_4059(struct Actor *obj)
         play_sound(0x85, -1);
         obj->state = pose_update_if_visible_g;
         owner = obj->target;
-        shot = actor_spawn(obj->part, 0x4059, obj->posX / 0x100 - 12, obj->posY / 0x100, obj->posZ / 0x100 + 50,
-                         1, 1);
+        shot = actor_spawn(obj->part, 0x4059, obj->posX / 0x100 - 12, obj->posY / 0x100,
+                           obj->posZ / 0x100 + 50, 1, 1);
         obj->child = shot;
         shot->drawGroup = 0xFF;
         shot->showFlags.bits.shadow = 1;
@@ -107,7 +107,7 @@ void spawn_child_4059_b(struct Actor *obj)
         play_sound(0x85, -1);
         target = obj->target;
         child = actor_spawn(obj->part, 0x4059, obj->posX / 0x100 - 0xC, obj->posY / 0x100,
-                          obj->posZ / 0x100 + 0x32, 1, 1);
+                            obj->posZ / 0x100 + 0x32, 1, 1);
         obj->child = child;
         child->drawGroup = 0xFF;
         child->showFlags.bits.shadow = 1;
@@ -459,7 +459,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
     if ((s16)stepBefore <= 0)
     {
         traveler = actor_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
-                             (obj->posZ / 0x100) + 0x18, obj->sprite->oam.bits.flipX, 1);
+                               (obj->posZ / 0x100) + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = traveler;
         traveler->u.dx = 0;
         traveler->flags.bits.noShadow = 1;
@@ -514,7 +514,7 @@ void travel_then_spawn_home(struct Actor *obj)
         data = obj->part;
         template = &data->body;
         spawned = actor_spawn(data, 0x4066, data->body.targetX / 0x100, data->body.targetY / 0x100,
-                            data->body.targetZ / 0x100, 0, 1);
+                              data->body.targetZ / 0x100, 0, 1);
         sprite_set_action(spawned, 1, 0, 0);
         spawned->drawGroup = 0xFF;
         spawned->flags.bits.noShadow = 1;
@@ -587,7 +587,7 @@ void wait_then_spawn_walker(struct Actor *obj)
     if ((s16)before <= 0)
     {
         walker = actor_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
-                           (obj->posZ / 0x100) + 0x18, obj->sprite->oam.flip.x, 1);
+                             (obj->posZ / 0x100) + 0x18, obj->sprite->oam.flip.x, 1);
         obj->child = walker;
         walker->u.dx = 0;
         walker->flags.bits.noShadow = 1;
@@ -655,7 +655,7 @@ void walk_then_spawn_home(struct Actor *obj)
     data = obj->part;
     template = &data->body;
     spawned = actor_spawn(data, 0x4066, data->body.targetX / 0x100, data->body.targetY / 0x100,
-                        data->body.targetZ / 0x100, 0, 1);
+                          data->body.targetZ / 0x100, 0, 1);
     PLAY_LOOP(spawned, 1);
     spawned->drawGroup = 0xFF;
     spawned->target = template->target;

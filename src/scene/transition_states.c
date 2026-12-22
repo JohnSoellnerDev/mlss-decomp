@@ -1194,7 +1194,7 @@ extern const u8 gHeapTagTransitionObjDf60[];
 static inline void trans_reset_char(struct TransObj *o)
 {
     o->sprite->rotation = 0;
-    o->sprite->flags.bits.refresh = 0;
+    o->sprite->flags.bits.hidden = 0;
     o->u.hero.flags &= 0xFFFF & ~CHAR_FLAG_HURT;
     o->speedX = 0;
 }
@@ -2425,7 +2425,7 @@ struct TransObj *obj_create_e280(struct TransObj *obj, const struct TransSpawn *
     obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.dust);
-    obj->u.drop.dust->flags.bits.refresh = 1;
+    obj->u.drop.dust->flags.bits.hidden = 1;
     return obj;
 }
 
@@ -2486,7 +2486,7 @@ struct TransObj *obj_create_e2c0(struct TransObj *obj, const struct TransSpawn *
     obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.dust);
-    obj->u.drop.dust->flags.bits.refresh = 1;
+    obj->u.drop.dust->flags.bits.hidden = 1;
     return obj;
 }
 
@@ -2563,7 +2563,7 @@ void obj_copy_pair(struct TransObj *obj, struct Vec2 *pair)
 void obj_clear_state_flags(struct TransObj *obj)
 {
     obj->sprite->rotation = 0;
-    obj->sprite->flags.bits.refresh = 0;
+    obj->sprite->flags.bits.hidden = 0;
     obj->u.hero.flags &= 0xFFFF & ~CHAR_FLAG_HURT;
     obj->speedX = 0;
 }

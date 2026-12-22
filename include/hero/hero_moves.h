@@ -76,7 +76,7 @@
             top = (target)->ofsZ;                     \
         else                                          \
         {                                             \
-            actor_load_touch_box(target, 0);              \
+            actor_load_touch_box(target, 0);          \
             top = (target)->boxMaxZ;                  \
         }                                             \
         top += (target)->baseZ / 0x100;               \

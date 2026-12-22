@@ -238,7 +238,7 @@ struct World
     {
         void *tiles; /* before the battle starts: of its first sprites (0x700A) */
         struct Sprite *sprite;
-        struct ShapeTask *wipe; /* game over: closes around the hero who fell last */
+        struct WipeTask *wipe; /* game over: closes around the hero who fell last */
     } screen;
 
     u8 heroesLeft; /* 0: the battle is lost */

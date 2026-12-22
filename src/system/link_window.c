@@ -714,42 +714,39 @@ void anim_global_create(u32 prio)
     }
 }
 
-/* The end of clear_spans_routine's block is the address of canvas_tiles_routine (0x0800098C), but the
-   original loads it from a literal pool entry of its own, so it was a symbol of its own; spelled
-   here from the symbol before it (oam_nodes_link_routine, 0x080008F0) until config/symbols.txt gets a
-   `dup=serial_routine_b_end` on canvas_tiles_routine, as decompress_routine_end has. */
-#define SERIAL_ROUTINE_B_END (oam_nodes_link_routine + 0x9C)
+/* The end of the routine, counted from another symbol: the original had a name of its own for it. */
+#define CLEAR_SPANS_ROUTINE_END (oam_nodes_link_routine + 0x9C)
 
-/* Sets up an animation's graphics: the 0xA000-byte bitmap buffer (its second half is copied to VRAM at
-   vramOfs), a 0x280-byte buffer, and RAM copies of the two serial routines (tableA, tableB). Returns obj. */
-struct AnimGfx *canvas_init(struct AnimGfx *obj, u16 vramOfs, u16 b, u8 c)
+/* Makes a canvas whose tiles go to tilesVram and whose tile map goes to mapVram: the picture as a bitmap and
+   as tiles, the span table, and RAM copies of the two routines that work on them. */
+struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8 palette)
 {
     void *buf;
 
-    obj->gfx = heap_alloc(0xA000, 1, gHeapTagAnimGfxBig, 1);
-    obj->gfxHalf = obj->gfx + 0x5000;
-    obj->buf8 = heap_alloc(0x280, 0, gHeapTagAnimGfxMid, 1);
+    canvas->bitmap = heap_alloc(2 * CANVAS_TILES_SIZE, 1, gHeapTagAnimGfxBig, 1);
+    canvas->tiles = canvas->bitmap + CANVAS_TILES_SIZE;
+    canvas->spans = heap_alloc(0x280, 0, gHeapTagAnimGfxMid, 1);
     {
         u32 size = gRamRoutinesRomEnd - canvas_tiles_routine;
         buf = heap_alloc(size, 0, gHeapTagAnimTableA, 0);
-        obj->tableA = buf;
+        canvas->makeTiles = buf;
         size >>= 2;
         size &= 0x1FFFFF;
         size |= 0x04000000;
         cpu_set(canvas_tiles_routine, buf, size);
     }
     {
-        u32 size = SERIAL_ROUTINE_B_END - clear_spans_routine;
+        u32 size = CLEAR_SPANS_ROUTINE_END - clear_spans_routine;
         buf = heap_alloc(size, 0, gHeapTagAnimTableB, 0);
-        obj->tableB = buf;
+        canvas->clearSpans = buf;
         size >>= 2;
         size &= 0x1FFFFF;
         size |= 0x04000000;
         cpu_set(clear_spans_routine, buf, size);
     }
-    obj->vramOfs = vramOfs;
-    obj->unkE = b;
-    obj->unk10 = c;
-    dma_copy_or_queue(obj->gfxHalf, (void *)(vramOfs + 0x06000000), 0x5000, 0x20, 0);
-    return obj;
+    canvas->tilesVram = tilesVram;
+    canvas->mapVram = mapVram;
+    canvas->palette = palette;
+    dma_copy_or_queue(canvas->tiles, (void *)(tilesVram + VRAM), CANVAS_TILES_SIZE, 0x20, 0);
+    return canvas;
 }

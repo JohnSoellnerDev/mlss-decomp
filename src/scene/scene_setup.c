@@ -1655,7 +1655,7 @@ u32 obj_tick_state(struct TransObj *hero, struct TileRing *ground, s16 gravity, 
         if (timer < 0)
         {
             hero->u.hero.flags &= ~CHAR_FLAG_HURT;
-            obj_get_sprite(hero)->flags.bits.refresh = 0;
+            obj_get_sprite(hero)->flags.bits.hidden = 0;
         }
         else if (timer <= 0x45)
         {
@@ -1663,9 +1663,9 @@ u32 obj_tick_state(struct TransObj *hero, struct TileRing *ground, s16 gravity, 
             /* the hero blinks: its sprite's refresh flag (the old view called it "hidden") flips every 8
              * frames */
             if (hero->u.hero.hurtTimer & 8)
-                obj_get_sprite(hero)->flags.bits.refresh = 0;
+                obj_get_sprite(hero)->flags.bits.hidden = 0;
             else
-                obj_get_sprite(hero)->flags.bits.refresh = 1;
+                obj_get_sprite(hero)->flags.bits.hidden = 1;
         }
     }
     return 0;
@@ -1692,7 +1692,7 @@ u32 obj_mode_step(struct TransObj *obj, struct TileRing *ground, u16 gravity, st
         break;
     case TRANS_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
-        obj->u.drop.dust->flags.bits.refresh = 1;
+        obj->u.drop.dust->flags.bits.hidden = 1;
         obj->state = DROP_STATE_IDLE;
         break;
     default:
@@ -1730,7 +1730,7 @@ u32 obj_mode_step(struct TransObj *obj, struct TileRing *ground, u16 gravity, st
                 obj_get_sprite(obj)->priority.bits.prio0 = obj->priority;
                 obj_get_sprite(obj)->priority.bits.prio1 = obj->priority;
                 obj_get_sprite(obj)->priority.bits.prio2 = obj->priority;
-                obj->u.drop.dust->flags.bits.refresh = 0;
+                obj->u.drop.dust->flags.bits.hidden = 0;
                 obj_set_vy_if_free(gGamePtr->light, obj->speedY);
                 obj->u.drop.timer = 20;
                 obj->state = DROP_STATE_LANDED;
@@ -1741,7 +1741,7 @@ u32 obj_mode_step(struct TransObj *obj, struct TileRing *ground, u16 gravity, st
             {
                 break;
             }
-            obj->u.drop.dust->flags.bits.refresh = 1;
+            obj->u.drop.dust->flags.bits.hidden = 1;
             obj->state = DROP_STATE_DONE;
             break;
         default:
@@ -1771,7 +1771,7 @@ u32 obj_mode_step_alt(struct TransObj *obj, struct TileRing *ground, u16 gravity
         break;
     case TRANS_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
-        obj->u.drop.dust->flags.bits.refresh = 1;
+        obj->u.drop.dust->flags.bits.hidden = 1;
         obj->state = DROP_STATE_IDLE;
         break;
     default:
@@ -1806,7 +1806,7 @@ u32 obj_mode_step_alt(struct TransObj *obj, struct TileRing *ground, u16 gravity
             if (obj->pos.y > obj->u.drop.groundY)
             {
                 play_sound(0x38, -1);
-                obj->u.drop.dust->flags.bits.refresh = 0;
+                obj->u.drop.dust->flags.bits.hidden = 0;
                 obj->u.drop.timer = 20;
                 obj->state = DROP_STATE_LANDED;
             }
@@ -1816,7 +1816,7 @@ u32 obj_mode_step_alt(struct TransObj *obj, struct TileRing *ground, u16 gravity
             {
                 break;
             }
-            obj->u.drop.dust->flags.bits.refresh = 1;
+            obj->u.drop.dust->flags.bits.hidden = 1;
             obj->state = DROP_STATE_DONE;
             break;
         default:

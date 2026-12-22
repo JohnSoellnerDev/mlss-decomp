@@ -23,9 +23,9 @@ void obj_list_pass_0a8c(void);
 #define SORT_OAM_NODES() gSortOamNodes(gObjLists.oamNodes, gObjLists.oamNodes + (OAM_NODE_COUNT - 1))
 
 /* Sorts the OAM nodes of this frame and writes them to the OAM entries from oam on, which moves behind them. */
-#define WRITE_OAM_NODES(oam)                                   \
-    {                                                          \
-        SORT_OAM_NODES();                                      \
+#define WRITE_OAM_NODES(oam)                               \
+    {                                                      \
+        SORT_OAM_NODES();                                  \
         (oam) = gWriteOamNodes(gObjLists.oamNodes, (oam)); \
     }
 

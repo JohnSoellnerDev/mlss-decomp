@@ -184,8 +184,8 @@ void obj_spawn_child_a(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = actor_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
-                          obj->sprite->oam.bits.flipX, 1);
+        child = actor_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
+                            obj->baseZ / 0x100 + 0xC, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = obj_retarget_a;
@@ -327,8 +327,8 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = actor_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
-                          obj->sprite->oam.bits.flipX, 1);
+        child = actor_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
+                            obj->baseZ / 0x100 + 0xC, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = obj_retarget_b;

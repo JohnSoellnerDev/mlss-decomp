@@ -154,7 +154,7 @@ void world_link_a_setup(struct Actor *obj, u16 moveToTarget)
     link->state = NULL;
     link->showFlags.bits.shadow = 3;
     chainObj = actor_spawn(obj->part, 0x4033, obj->baseX / 0x100 - 8, obj->baseY / 0x100 - 4,
-                         obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
     sprite_set_action(chainObj, 1, 0, 0);
     chainObj->flags.bits.noShadow = 1;
     chainObj->state = obj_spread_chain_to_hold;
@@ -215,7 +215,7 @@ void world_link_b_setup(struct Actor *obj, u16 moveToTarget)
     link->state = NULL;
     link->showFlags.bits.shadow = 3;
     chainObj = actor_spawn(obj->part, 0x4033, obj->baseX / 0x100 + 8, obj->baseY / 0x100 + 4,
-                         obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
     sprite_set_action(chainObj, 1, 0, 0);
     chainObj->flags.bits.noShadow = 1;
     chainObj->state = obj_spread_chain_to_hold;

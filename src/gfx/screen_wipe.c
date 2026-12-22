@@ -1,7 +1,7 @@
-/* Screen-wipe (iris) task: starts the wipe shape, redraws it every frame and releases it. */
+/* Screen wipes: a shape opens or closes over the whole screen (enum WipeKind). */
 
 #include "global.h"
-#include "struct/shape_task.h"
+#include "struct/wipe_task.h"
 #include "struct/vec.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
@@ -9,8 +9,7 @@
 #include "gfx/screen_wipe.h"
 #include "system/agb_main.h"
 
-/* Turns the point (*pa, *pb) by the 256-step angle a (nothing to do for 0). The table values are
-   used at 1/64 and the products divided by 256. */
+/* Turns the point (*pa, *pb) by a / 256 of a full turn. */
 static inline void wipe_rotate(s32 *pa, s32 *pb, u8 a)
 {
     if (a != 0)
@@ -26,8 +25,8 @@ static inline void wipe_rotate(s32 *pa, s32 *pb, u8 a)
 
 extern const u8 gWipeTaskClass[];
 
-/* wipe_destroy, for wipe_step to inline. */
-static inline void shape_task_release(struct ShapeTask *obj, u32 freeMem)
+/* wipe_destroy for the functions of this file */
+static inline void shape_task_release(struct WipeTask *obj, u32 freeMem)
 {
     obj->task.vtable = gWipeTaskClass;
     if (obj->buffer != (void *)-1)
@@ -48,16 +47,11 @@ static inline void shape_task_release(struct ShapeTask *obj, u32 freeMem)
 #define FX8(n) ((n) << 8)
 extern const u8 gHeapTagWipePoints[];
 
-/*
- * Starts a screen wipe task of the given shape that runs for duration frames: opens the
- * window buffer, allocates the shape's vertex buffer (filling in the vertices that never move:
- * screen corners and edge midpoints) and draws the first frame. Kinds 0-1 are a 10-point
- * shape, 2-3 a diamond, 4-5 a rectangle, 6-7 and 8-9 4-point shapes, 10-15 shapes drawn
- * without vertices, and 16-17 a polygon from the function shape (called with -1 for
- * its vertex count). If the window buffer can't be had, the task is released at once.
- */
-struct ShapeTask *wipe_init(struct ShapeTask *obj, u8 taskKind, const u8 *tag, u8 kind, u16 duration,
-                                    void *shape, u32 window, u32 windowArg, void (*release)(void *shape))
+/* Starts a wipe that takes `duration` frames. shape is the struct WipeCircle or the point function of the
+ * kinds that have one (the function returns the number of points for -1); window is the DMA channel and
+ * windowArg the layers of line_window_start. If the windows are in use already the task ends at once. */
+struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 kind, u16 duration,
+                           void *shape, u32 window, u32 windowArg, void (*release)(void *shape))
 {
     task_insert(&obj->task, taskKind, tag);
     obj->task.vtable = gWipeTaskClass;
@@ -77,16 +71,15 @@ struct ShapeTask *wipe_init(struct ShapeTask *obj, u8 taskKind, const u8 *tag, u
     obj->shape = shape;
     switch (kind)
     {
-    case 0:
-    case 1:
+    case WIPE_STAR_OPEN:
+    case WIPE_STAR_CLOSE:
         obj->vertexCount = 10;
         obj->buffer = heap_alloc_raw(1, 10 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
         wipe_step(obj);
         break;
-    case 2:
-    case 3:
-        /* diamond: the edge midpoints, the others move */
+    case WIPE_CROSS_OPEN:
+    case WIPE_CROSS_CLOSE:
         obj->vertexCount = 8;
         obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
@@ -100,9 +93,8 @@ struct ShapeTask *wipe_init(struct ShapeTask *obj, u8 taskKind, const u8 *tag, u
         WIPE_VERTS(obj)[7].y = FX8(SCREEN_HEIGHT / 2);
         wipe_step(obj);
         break;
-    case 4:
-    case 5:
-        /* rectangle: the corners and one coordinate of each edge midpoint */
+    case WIPE_DIAGONAL_OPEN:
+    case WIPE_DIAGONAL_CLOSE:
         obj->vertexCount = 8;
         obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
@@ -120,9 +112,8 @@ struct ShapeTask *wipe_init(struct ShapeTask *obj, u8 taskKind, const u8 *tag, u
         WIPE_VERTS(obj)[7].y = FX8(SCREEN_HEIGHT / 2);
         wipe_step(obj);
         break;
-    case 6:
-    case 7:
-        /* three corners fixed, vertex 1 sweeps round */
+    case WIPE_SWEEP_OPEN:
+    case WIPE_SWEEP_CLOSE:
         obj->vertexCount = 4;
         obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
@@ -134,25 +125,25 @@ struct ShapeTask *wipe_init(struct ShapeTask *obj, u8 taskKind, const u8 *tag, u
         WIPE_VERTS(obj)[3].y = FX8(SCREEN_HEIGHT);
         wipe_step(obj);
         break;
-    case 8:
-    case 9:
+    case WIPE_SPIN_OPEN:
+    case WIPE_SPIN_CLOSE:
         obj->vertexCount = 4;
         obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct Vec2), gHeapTagWipePoints);
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-    case 14:
-    case 15:
+    case WIPE_ROUND_OPEN:
+    case WIPE_ROUND_CLOSE:
+    case WIPE_EYE_OPEN:
+    case WIPE_EYE_CLOSE:
+    case WIPE_CIRCLE_OPEN:
+    case WIPE_CIRCLE_CLOSE:
         obj->time.left = duration;
         wipe_step(obj);
         break;
-    case 16:
-    case 17:
+    case WIPE_FUNCTION_BACKWARDS:
+    case WIPE_FUNCTION:
         obj->vertexCount = ((u8 (*)(s32))obj->shape)(-1);
-        obj->buffer = heap_alloc_raw(1, obj->vertexCount << 3, gHeapTagWipePoints);
+        obj->buffer = heap_alloc_raw(1, obj->vertexCount * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
-        ((u32 (*)(struct ShapeTask *))wipe_step)(obj);
+        ((u32 (*)(struct WipeTask *))wipe_step)(obj);
         return obj;
     default:
         return obj;
@@ -161,14 +152,21 @@ struct ShapeTask *wipe_init(struct ShapeTask *obj, u8 taskKind, const u8 *tag, u
 }
 
 extern s16 gWipeStarPoints[];
-/* Corner (a, b) rotated by the 256-step angle ang, in 1/256 pixels. */
+/* The corner (a, b) turned by ang / 256 of a full turn, in 1/256 pixels */
 #define WIPE_ROT_X(a, b, ang) \
     ((a) * (gCosineTable[(ang) & 0xFF] / 64) - (b) * (gSineTable[(ang) & 0xFF] / 64))
 #define WIPE_ROT_Y(a, b, ang) \
     ((b) * (gCosineTable[(ang) & 0xFF] / 64) + (a) * (gSineTable[(ang) & 0xFF] / 64))
 
-/* Redraws the wipe shape for the frame, or releases the task when its time runs out. */
-void wipe_step(struct ShapeTask *task)
+/* The frames that have passed, or the frames left for the wipes of kind `backwards` */
+#define GET_WIPE_TIME(t, task, backwards) \
+    if ((task)->kind == (backwards))      \
+        t = (task)->time.left;            \
+    else                                  \
+        t = (task)->time.duration - (task)->time.left;
+
+/* Draws the shape for the next frame. The task ends after the last one. */
+void wipe_step(struct WipeTask *task)
 {
     s32 i;
 
@@ -181,18 +179,15 @@ void wipe_step(struct ShapeTask *task)
 
     switch (task->kind)
     {
-    case 0:
-    case 1:
+    case WIPE_STAR_OPEN:
+    case WIPE_STAR_CLOSE:
     {
         s32 t;
         s32 scale;
 
-        if (task->kind == 1)
-            t = task->time.left;
-        else
-            t = task->time.duration - task->time.left;
+        GET_WIPE_TIME(t, task, WIPE_STAR_CLOSE)
         scale = DIV(t << 6, task->time.duration);
-        if (task->kind == 0)
+        if (task->kind == WIPE_STAR_OPEN)
             t = -t;
         for (i = 0; i < task->vertexCount; i++)
         {
@@ -211,17 +206,14 @@ void wipe_step(struct ShapeTask *task)
         line_window_draw_polygon(WIPE_VERTS(task), task->vertexCount);
         break;
     }
-    case 2:
-    case 3:
+    case WIPE_CROSS_OPEN:
+    case WIPE_CROSS_CLOSE:
     {
         s32 t;
         s32 x, y;
         struct Vec2 *v;
 
-        if (task->kind == 2)
-            t = task->time.left;
-        else
-            t = task->time.duration - task->time.left;
+        GET_WIPE_TIME(t, task, WIPE_CROSS_OPEN)
         x = DIV(t * FX8(SCREEN_WIDTH / 2), task->time.duration);
         y = DIV(t * FX8(SCREEN_HEIGHT / 2), task->time.duration);
         v = WIPE_VERTS(task);
@@ -236,17 +228,14 @@ void wipe_step(struct ShapeTask *task)
         line_window_draw_polygon(v, task->vertexCount);
         break;
     }
-    case 4:
-    case 5:
+    case WIPE_DIAGONAL_OPEN:
+    case WIPE_DIAGONAL_CLOSE:
     {
         s32 t;
         s32 x, y;
         struct Vec2 *v;
 
-        if (task->kind == 4)
-            t = task->time.left;
-        else
-            t = task->time.duration - task->time.left;
+        GET_WIPE_TIME(t, task, WIPE_DIAGONAL_OPEN)
         x = DIV(t * FX8(SCREEN_WIDTH / 2), task->time.duration);
         y = DIV(t * FX8(SCREEN_HEIGHT / 2), task->time.duration);
         v = WIPE_VERTS(task);
@@ -257,17 +246,14 @@ void wipe_step(struct ShapeTask *task)
         line_window_draw_polygon(v, task->vertexCount);
         break;
     }
-    case 6:
-    case 7:
+    case WIPE_SWEEP_OPEN:
+    case WIPE_SWEEP_CLOSE:
     {
         s32 t;
         u32 angle;
         struct Vec2 *v;
 
-        if (task->kind == 6)
-            t = task->time.left;
-        else
-            t = task->time.duration - task->time.left;
+        GET_WIPE_TIME(t, task, WIPE_SWEEP_OPEN)
         angle = UDIV(t << 6, task->time.duration);
         v = WIPE_VERTS(task);
         v[1].x = gCosineTable[angle & 0xFF] / 64 * 0x122;
@@ -275,21 +261,18 @@ void wipe_step(struct ShapeTask *task)
         line_window_draw_polygon(v, task->vertexCount);
         break;
     }
-    case 8:
-    case 9:
+    case WIPE_SPIN_OPEN:
+    case WIPE_SPIN_CLOSE:
     {
         s32 t;
         s32 a, b;
 
-        if (task->kind == 9)
-            t = task->time.left;
-        else
-            t = task->time.duration - task->time.left;
+        GET_WIPE_TIME(t, task, WIPE_SPIN_CLOSE)
         /* t becomes the progress in 1/1024: it sizes the corners, and t / 8 is the angle */
         t = DIV(t << 10, task->time.duration);
         a = t * -120 / 1024;
         b = t * -80 / 1024;
-        if (task->kind == 8)
+        if (task->kind == WIPE_SPIN_OPEN)
             t = -t;
         WIPE_VERTS(task)[0].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
         WIPE_VERTS(task)[0].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
@@ -305,38 +288,32 @@ void wipe_step(struct ShapeTask *task)
         line_window_draw_polygon(WIPE_VERTS(task), task->vertexCount);
         break;
     }
-    case 10:
-    case 11:
+    case WIPE_ROUND_OPEN:
+    case WIPE_ROUND_CLOSE:
     {
         s32 t;
         s32 scale, radius;
         s32 size = 0x96;
 
-        if (task->kind == 11)
-            t = task->time.left;
-        else
-            t = task->time.duration - task->time.left;
+        GET_WIPE_TIME(t, task, WIPE_ROUND_CLOSE)
         scale = DIV(size * t, task->time.duration);
         radius = DIV(size * t, task->time.duration);
         line_window_draw_ellipse(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, scale, radius);
         break;
     }
-    case 12:
-    case 13:
+    case WIPE_EYE_OPEN:
+    case WIPE_EYE_CLOSE:
     {
         s32 t;
         s32 radius;
 
-        if (task->kind == 13)
-            t = task->time.left;
-        else
-            t = task->time.duration - task->time.left;
+        GET_WIPE_TIME(t, task, WIPE_EYE_CLOSE)
         radius = DIV(t * 0x96, task->time.duration);
         line_window_draw_ellipse(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 0x96, radius);
         break;
     }
-    case 14:
-    case 15:
+    case WIPE_CIRCLE_OPEN:
+    case WIPE_CIRCLE_CLOSE:
     {
         s32 cx = SCREEN_WIDTH / 2;
         s32 cy = SCREEN_HEIGHT / 2;
@@ -351,26 +328,20 @@ void wipe_step(struct ShapeTask *task)
             cy = circle->y;
             size = circle->radius;
         }
-        if (task->kind == 15)
-            t = task->time.left;
-        else
-            t = task->time.duration - task->time.left;
+        GET_WIPE_TIME(t, task, WIPE_CIRCLE_CLOSE)
         scale = DIV(t * size, task->time.duration);
         radius = DIV(t * size, task->time.duration);
         line_window_draw_ellipse(cx, cy, scale, radius);
         break;
     }
-    case 16:
-    case 17:
+    case WIPE_FUNCTION_BACKWARDS:
+    case WIPE_FUNCTION:
     {
         s32 t;
         s16 *pts;
         struct Vec2 *v;
 
-        if (task->kind == 16)
-            t = task->time.left;
-        else
-            t = task->time.duration - task->time.left;
+        GET_WIPE_TIME(t, task, WIPE_FUNCTION_BACKWARDS)
         pts = ((s16 * (*)(s32)) task->shape)(t);
         for (i = 0; i < task->vertexCount; i++)
         {
@@ -384,22 +355,8 @@ void wipe_step(struct ShapeTask *task)
     }
 }
 
-/* Releases a screen-wipe task: clears its class, frees its vertex buffer (unless it failed to
-   allocate, -1) and calls its release callback, then removes it from the task list. */
-void wipe_destroy(struct ShapeTask *task, u32 freeMem)
+/* Destructor of a wipe. */
+void wipe_destroy(struct WipeTask *task, u32 freeMem)
 {
-    task->task.vtable = gWipeTaskClass;
-    if (task->buffer != (void *)-1)
-    {
-        line_window_stop();
-        if (task->buffer != NULL)
-        {
-            heap_free(task->buffer);
-        }
-        if (task->release != NULL)
-        {
-            task->release(task->shape);
-        }
-    }
-    task_remove(&task->task, freeMem);
+    shape_task_release(task, freeMem);
 }

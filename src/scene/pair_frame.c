@@ -492,7 +492,7 @@ void bros_step_walking(struct Room *room)
             hit = obj_find_hit_entry(room, room->front);
             if (hit != -1)
             {
-                if (room->front->u.bro.attached->flags.bits.refresh ||
+                if (room->front->u.bro.attached->flags.bits.hidden ||
                     room->front->u.bro.attached->spriteId != 0x54)
                 {
                     bro_attach_bean_sign(room->front);
@@ -511,7 +511,7 @@ void bros_step_walking(struct Room *room)
             }
             else
             {
-                if (!room->front->u.bro.attached->flags.bits.refresh &&
+                if (!room->front->u.bro.attached->flags.bits.hidden &&
                     room->front->u.bro.attached->spriteId == 0x54)
                 {
                     unlink_d54(room->front->u.bro.attached);

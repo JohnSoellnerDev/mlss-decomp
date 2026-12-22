@@ -96,13 +96,13 @@ void trunkle_shoot_fire(struct Actor *obj)
             if (obj->dy != 0)
             {
                 child = actor_spawn(obj->part, 0x4053, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
-                                  obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+                                    obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
                 child->work.rowShot.crosses = 1;
             }
             else
             {
                 child = actor_spawn(obj->part, 0x4051, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
-                                  obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+                                    obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
                 child->work.rowShot.crosses = 0;
                 heightBias = 0xC00;
             }
@@ -127,13 +127,13 @@ void trunkle_shoot_fire(struct Actor *obj)
             if (obj->dy != 0)
             {
                 child = actor_spawn(obj->part, 0x4054, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
-                                  obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+                                    obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
                 child->work.rowShot.crosses = 1;
             }
             else
             {
                 child = actor_spawn(obj->part, 0x4052, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
-                                  obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+                                    obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
                 child->work.rowShot.crosses = 0;
                 heightBias = 0xC00;
             }

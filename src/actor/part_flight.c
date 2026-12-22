@@ -106,7 +106,7 @@ void part_launch_a(struct Actor *obj)
         play_sound(0x85, -1);
         effect_spawn_at(0x2177, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
         shot = actor_spawn(obj->part, 0x4103, obj->baseX / 256 - 0x11, obj->baseY / 256 + 5,
-                         obj->baseZ / 256 + 0x17, obj->sprite->oam.flip.x, 1);
+                           obj->baseZ / 256 + 0x17, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
         part_child_flags(obj, shot);
@@ -146,7 +146,7 @@ void part_launch_b(struct Actor *obj)
         play_sound(0x62, -1);
         effect_spawn_at(0x217F, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
         shot = actor_spawn(obj->part, 0x4104, obj->baseX / 256 - 0x18, obj->baseY / 256 + 5,
-                         obj->baseZ / 256 + 0x1D, obj->sprite->oam.flip.x, 1);
+                           obj->baseZ / 256 + 0x1D, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
         part_child_flags(obj, shot);
@@ -431,7 +431,7 @@ void part_launch_c(struct Actor *obj)
         else
             sprite_set_action(obj, 9, 0, 0);
         shot = actor_spawn(obj->part, 0x4135, obj->baseX / 256 - 0x20, obj->baseY / 256 + 5,
-                         obj->baseZ / 256 + 0x14, obj->sprite->oam.flip.x, 1);
+                           obj->baseZ / 256 + 0x14, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
         part_child_flags(obj, shot);
@@ -685,8 +685,8 @@ void part_fly_drop(struct Actor *obj)
         effect_spawn_at(0x273D, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
         play_sound(0x8B, -1);
 
-        chain = actor_spawn(obj->part, 0, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 8, obj->baseZ / 0x100,
-                          1, 1);
+        chain = actor_spawn(obj->part, 0, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 8,
+                            obj->baseZ / 0x100, 1, 1);
         chain->child = obj->child;
         obj->child = chain;
         chain->work.vars[2] = 0;
@@ -771,7 +771,7 @@ void part_spawn_timed(struct Actor *obj)
         if (obj->timer <= obj->work.vars[0])
         {
             chain = actor_spawn(obj->part, 0, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 8,
-                              obj->baseZ / 0x100, 1, 1);
+                                obj->baseZ / 0x100, 1, 1);
             chain->child = obj->child;
             obj->child = chain;
             chain->work.vars[0] = 0;

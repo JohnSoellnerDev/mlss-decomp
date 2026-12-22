@@ -34,7 +34,7 @@ void bowletta_countdown_add_blocks(struct Actor *obj)
             bro = gWorld->slots[i + SLOT_MARIO];
             children[i] =
                 actor_spawn(obj->part, 0x4047, bro->body.part->homeX / 0x100, bro->body.part->homeY / 0x100,
-                          bro->body.part->homeZ / 0x100 + 0x28, 0, 1);
+                            bro->body.part->homeZ / 0x100 + 0x28, 0, 1);
             sprite_set_action(children[i], obj->work.countdown.hits, 0, 0);
             children[i]->child = obj->child;
             obj->child = children[i];
@@ -69,7 +69,7 @@ void bowletta_countdown_add_clock(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         part = obj->part;
         digit = actor_spawn(part, OBJ_COUNTDOWN_DIGIT, part->homeX / 0x100, part->homeY / 0x100,
-                          (part->homeZ / 0x100) + 0x40, 0, 1);
+                            (part->homeZ / 0x100) + 0x40, 0, 1);
         sprite_set_action(digit, obj->work.countdown.seconds, 0, 0);
         digit->child = obj->child;
         obj->child = digit;
@@ -106,7 +106,7 @@ void bowletta_countdown_blow(struct Actor *obj)
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x2503, obj->baseX / 0x100, obj->baseY / 0x100 + 5, obj->baseZ / 0x100, obj);
         child = actor_spawn(obj->part, 0x4046, obj->part->homeX / 0x100 - 72, obj->part->homeY / 0x100 + 2,
-                          obj->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+                            obj->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
         child->flags.bits.noShadow = 1;
@@ -149,7 +149,7 @@ void bowletta_spit_release(struct Actor *obj)
         sprite_set_action(obj, 0xB, 0, 0);
         place_effect_at_base(obj, 0x2539);
         child = actor_spawn(obj->part, 0x4048, obj->part->homeX / 0x100 - 0x10, obj->part->homeY / 0x100 + 8,
-                          obj->part->homeZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+                            obj->part->homeZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(child, 2, 0, 0);
         child->child = obj->child;
         obj->child = child;
@@ -242,15 +242,15 @@ u32 bowletta_add_meteor(struct Actor *obj, u32 lastKindArg)
     {
     case 0:
         child = actor_spawn(obj->part, 0x404A, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
-                          obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
+                            obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
         break;
     case 1:
         child = actor_spawn(obj->part, 0x404B, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
-                          obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, kind);
+                            obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, kind);
         break;
     default:
         child = actor_spawn(obj->part, 0x404C, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
-                          obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
+                            obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
         break;
     }
     child->child = obj->child;

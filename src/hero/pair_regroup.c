@@ -618,7 +618,7 @@ void swing_bros_slip_hit(struct Actor *self)
         press = TIMING_RESULT(luigi);                                                                   \
         if (press != TIMING_PENDING && step_in_window(luigi, arrival, end) && press == TIMING_HIT)      \
         {                                                                                               \
-            actor_release(mario->child);                                                                  \
+            actor_release(mario->child);                                                                \
             HERO_PLAY_ONCE(luigi, 0xD, 0x2061);                                                         \
             target->part->battleFlags.bits.staysUp = 1;                                                 \
             SET_HIT_STATUS(luigi, 0, 0x100);                                                            \
@@ -634,7 +634,7 @@ void swing_bros_slip_hit(struct Actor *self)
         if (!luigi->flags.motion.done)                                                                  \
             return;                                                                                     \
         play_sound(0x63, -1);                                                                           \
-        actor_release(mario->child);                                                                      \
+        actor_release(mario->child);                                                                    \
         HERO_PLAY_ONCE(luigi, 6, 0x2061);                                                               \
         SET_HIT_STATUS(luigi, 0, 0x100);                                                                \
         hurt = resolve_contact_action(luigi, target, 0, 0,                                              \

@@ -164,7 +164,7 @@ void window_state_step(struct MapWindow *window)
         window->task.state = 2;
         break;
     case 2:
-        if (window->marker->flags13.bits.palReady)
+        if (window->marker->loadFlags.bits.palReady)
         {
             break;
         }

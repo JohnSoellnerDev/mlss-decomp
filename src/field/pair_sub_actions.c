@@ -387,7 +387,7 @@ void room_step_battle_transition(struct Room *obj)
             {
                 obj_reset_jump(unit);
             }
-            if (unit->u.bro.attached->flags.bits.refresh)
+            if (unit->u.bro.attached->flags.bits.hidden)
             {
                 obj->transitionTimer = 0;
                 obj->gfxState = 0xFF;

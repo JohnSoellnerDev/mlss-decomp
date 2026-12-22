@@ -475,8 +475,8 @@ void popple_steal_show_loot(struct Actor *obj)
         sprite_set_action(obj, 9, 0, 0);
         play_sound(0xA3, -1);
         itemSprite =
-            actor_spawn(obj->part, (u16)obj->work.args.spawnId, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
-                      obj->baseZ / 0x100 + 0x27, obj->sprite->oam.bits.flipX, 1);
+            actor_spawn(obj->part, (u16)obj->work.args.spawnId, obj->baseX / 0x100 + 2,
+                        obj->baseY / 0x100 + 1, obj->baseZ / 0x100 + 0x27, obj->sprite->oam.bits.flipX, 1);
         obj->child = itemSprite;
         itemSprite->flags.bits.noShadow = 1;
         itemSprite->target = obj->target;
@@ -680,8 +680,8 @@ void popple_throw_item_release(struct Actor *obj)
             struct Actor *item;
 
             item = actor_spawn(data, (u16)obj->work.args.spawnId, obj->baseX / 0x100 - 0x14,
-                             obj->baseY / 0x100 - 1, obj->baseZ / 0x100 + 0x14, pose->oam.bits.flipX,
-                             1); /* bit 6: flipped */
+                               obj->baseY / 0x100 - 1, obj->baseZ / 0x100 + 0x14, pose->oam.bits.flipX,
+                               1); /* bit 6: flipped */
             obj->child = item;
             item->showFlags.bits.shadow = 0;
             pass_hit_flags(item, obj);
@@ -1540,7 +1540,7 @@ void fx_keyframes_step(struct EffectTask *fx)
         }
         else if (key[0] == timer)
         {
-            if (!owner->sprite->flags.bits.refresh)
+            if (!owner->sprite->flags.bits.hidden)
             {
                 sprite_set_action(owner, key[1], 0, 0);
             }

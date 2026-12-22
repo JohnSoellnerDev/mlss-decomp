@@ -67,7 +67,7 @@ void bros_start_resize(struct Room *obj)
     if (obj->pairMove == PAIR_MOVE_MINI)
     {
         mover->action = other->action = BRO_GROW_SWING;
-        if (!other->u.bro.attached->flags.bits.refresh && other->u.bro.attached->spriteId == 0x54)
+        if (!other->u.bro.attached->flags.bits.hidden && other->u.bro.attached->spriteId == 0x54)
             unlink_d54(other->u.bro.attached);
         obj->soundTimer = !obj->underwater ? 0x1E : 0x14;
     }

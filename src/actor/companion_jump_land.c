@@ -538,7 +538,7 @@ void spawn_child_part(struct Actor *body)
             art--;
         }
         child = actor_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
-                          body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
+                            body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
         body->child = child;
         obj_child_flags(body, child, 1);
         child->state = companion_jump_land_step_toward_partner;

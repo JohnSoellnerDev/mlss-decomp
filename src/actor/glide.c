@@ -37,7 +37,7 @@ void eeker_lob_charge(struct Actor *obj)
         obj->work.eeker.step = 0;
         sprite_set_action(obj, 5, 0, 0);
         child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                          obj->sprite->oam.bits.flipX, 1);
+                            obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
         child->flags.bits.attached = 1;
@@ -64,7 +64,7 @@ void eeker_lob_charge_on(struct Actor *obj)
         obj->work.eeker.step |= 0x10;
         sprite_set_action(obj, 6, 0, 0);
         child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                          obj->sprite->oam.bits.flipX, 1);
+                            obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
         child->flags.bits.attached = 1;
@@ -89,7 +89,7 @@ void eeker_lob_step_back(struct Actor *obj)
         sprite_set_action(obj, 7, 0, 0);
         obj->sprite->animSpeed = 0x10;
         child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                          obj->sprite->oam.bits.flipX, 1);
+                            obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
         child->flags.bits.attached = 1;
@@ -107,7 +107,7 @@ void eeker_spawn_drop(struct Actor *obj)
     s32 curve;
 
     child = actor_spawn(obj->part, 0x40A4, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
-                      obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
+                        obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
     /* walks to the end of the child list (the result is unused) */
     walk = obj->child;
     while (walk != NULL)
@@ -488,10 +488,10 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
         sprite_set_action(obj, 0xB, 0, 0);
     if (obj->work.aim.hero == 0)
         child = actor_spawn(obj->part, 0x4092, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
-                          obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
     else
         child = actor_spawn(obj->part, 0x4093, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
-                          obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
     if (obj->work.aim.variant == 1)
         obj->child->child = child;
     else
@@ -505,7 +505,7 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     child->state = chomp_head_fly;
 
     tail = actor_spawn(obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
-                     obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+                       obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
     child->child = tail;
     obj_child_flags(obj, tail, 0);
     tail->handler68 = actor_end_attack;

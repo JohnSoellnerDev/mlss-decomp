@@ -37,8 +37,8 @@ void birdo_lay_egg_spit(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x2041, BASE_PX(obj), obj);
-        child = actor_spawn(obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100, obj->baseZ / 0x100,
-                          obj->sprite->oam.bits.flipX, 1);
+        child = actor_spawn(obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100,
+                            obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth;
@@ -117,7 +117,7 @@ void birdo_inhale_pull(struct Actor *obj)
     s32 newHp;
     s32 popupZ;
 
-    if (!obj->target->sprite->flags.bits.refresh)
+    if (!obj->target->sprite->flags.bits.hidden)
     {
         obj->target->posX += 0x100;
     }
@@ -165,7 +165,7 @@ void birdo_volley_show_hero(struct Actor *obj)
     slot = gBirdoVolleyOrders[gBirdoVolleyStep + gBirdoVolleyRow * 6];
     target = &gWorld->slots[slot + SLOT_MARIO]->body;
     child = actor_spawn(obj->part, 0x40E8, target->part->homeX / 0x100, target->part->homeY / 0x100 + 4,
-                      target->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+                        target->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     child->drawGroup = obj->drawGroup;
     child->drawDepth = obj->drawDepth;
@@ -215,7 +215,7 @@ void birdo_volley_turn(struct Actor *obj)
             partner_a = &gWorld->slots[SLOT_MARIO]->body;
             partner_b = &gWorld->slots[SLOT_LUIGI]->body;
             child = actor_spawn(obj->part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
-                              obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
+                                obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
             child->drawGroup = obj->drawGroup;
             child->drawDepth = obj->drawDepth;

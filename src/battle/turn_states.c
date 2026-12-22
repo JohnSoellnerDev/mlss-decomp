@@ -369,10 +369,8 @@ void state_move(struct TaskNode *owner)
         heal_popup_spawn(owner->y, body->baseX / 0x100, body->baseY / 0x100, part_height(bro), 1);
         break;
     case 3:
-        heal_popup_spawn(owner->x, body->baseX / 0x100 + 0xC, body->baseY / 0x100 + 4, part_height(bro),
-                         1);
-        heal_popup_spawn(owner->y, body->baseX / 0x100 - 0xC, body->baseY / 0x100 - 4, part_height(bro),
-                         1);
+        heal_popup_spawn(owner->x, body->baseX / 0x100 + 0xC, body->baseY / 0x100 + 4, part_height(bro), 1);
+        heal_popup_spawn(owner->y, body->baseX / 0x100 - 0xC, body->baseY / 0x100 - 4, part_height(bro), 1);
         break;
     }
     if (owner->step & 1)

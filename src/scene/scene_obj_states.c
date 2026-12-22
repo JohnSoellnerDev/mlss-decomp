@@ -50,7 +50,7 @@ void obj_spawn_part_chain(struct Actor *obj)
         companion->state = obj_place_at_owner_target;
         companion->showFlags.bits.shadow = 1;
         chainObj = actor_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
-                             obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+                               obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         companion->child = chainObj;
         sprite_set_action(chainObj, 0, 0, 0);
         chainObj->state = obj_layout_node_chain;

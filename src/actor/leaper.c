@@ -25,7 +25,7 @@ struct TransObj *obj_init_e080(struct TransObj *obj, const struct TransSpawn *sp
     obj->u.overlay.sprite = create_obj_de4(4, 0x500A, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.overlay.sprite, 2, -1, NULL, 0);
     sprite_update_cd0(obj->u.overlay.sprite);
-    obj->u.overlay.sprite->flags.bits.refresh = 1; /* hidden */
+    obj->u.overlay.sprite->flags.bits.hidden = 1; /* hidden */
     obj->u.overlay.sprite->x = 0x78;
     obj->u.overlay.sprite->y = 0x50;
     obj->u.overlay.sprite->depth = 0x13;
@@ -71,7 +71,7 @@ u32 obj_behavior_e060(struct TransObj *obj, u32 ctx, u16 gravity, u32 unused3, u
         break;
     case TRANS_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
-        obj->u.overlay.sprite->flags.bits.refresh = 1;
+        obj->u.overlay.sprite->flags.bits.hidden = 1;
         break;
     default:
         switch (obj->state)
@@ -111,13 +111,13 @@ u32 obj_behavior_e060(struct TransObj *obj, u32 ctx, u16 gravity, u32 unused3, u
                 if ((((u8)obj->u.overlay.value ^ 1) & 1) != 0)
                 {
                     /* first time above the surface: show the splash */
-                    obj->u.overlay.sprite->flags.bits.refresh = 0;
+                    obj->u.overlay.sprite->flags.bits.hidden = 0;
                     obj->sprite->oam.bits.objMode = 0;
                     obj->u.overlay.value |= 1;
                 }
                 else if (obj->u.overlay.sprite->flags.byte & 8)
                 {
-                    obj->u.overlay.sprite->flags.bits.refresh = 1;
+                    obj->u.overlay.sprite->flags.bits.hidden = 1;
                 }
             }
             if (gGamePtr->heroA->pos.x - obj->pos.x > 0)

@@ -47,7 +47,8 @@ void spawn_child_pose(struct Actor *body)
         if (body->work.vars[0] < 0)
             child = actor_spawn(body->part, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
         else
-            child = actor_spawn(body->part, (body->work.vars[0] & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
+            child =
+                actor_spawn(body->part, (body->work.vars[0] & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
         body->child = child;
         child->target = body->target;
         child->handler68 = actor_end_attack;

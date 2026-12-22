@@ -1,11 +1,12 @@
-/* Clips and draws lines into an object's 4bpp bitmap. */
+/* Lines on a canvas (struct Canvas). */
 
 #include "global.h"
 #include "gfx/line_draw.h"
+#include "struct/canvas.h"
 
-/* Clips the line (x0, y0)-(x1, y1) to the 240x160 screen (Cohen-Sutherland): the endpoints outside
-   the screen move to where the line crosses an edge. Returns 1 if the clipped line is visible, else 0. */
-u8 canvas_clip_line(void *obj, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
+/* Cuts a line off at the edges of the screen (Cohen-Sutherland). Returns 0 when nothing of it is left.
+ * canvas is not used. */
+u8 canvas_clip_line(struct Canvas *canvas, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
 {
     u8 out0;
     u8 out1;
@@ -128,10 +129,10 @@ clip_end:
     return 1;
 }
 
-// Sets one pixel of a 4bpp 256-pixel-wide bitmap (odd x is the high nibble).
-static inline void plot_4bpp(u8 **bitmap, s16 x, s16 y, s16 color)
+/* Sets a pixel. */
+static inline void plot_4bpp(struct Canvas *canvas, s16 x, s16 y, s16 color)
 {
-    u8 *p = *bitmap + (y * 256 + x) / 2;
+    u8 *p = canvas->bitmap + (y * 256 + x) / 2;
     s16 odd = x & 1;
 
     if (odd)
@@ -145,12 +146,10 @@ static inline void plot_4bpp(u8 **bitmap, s16 x, s16 y, s16 color)
     }
 }
 
-/* Draws a line in the 4bpp 256-pixel-wide bitmap at *bitmap, clipped to the screen, with a
- * symmetric double-step algorithm: every step plots two pixels from each end, picking one of three
- * patterns by the error term, then the last (length + 1) % 4 - 1 pixels are plotted from the start.
- * The steep branch adds dy * 4 (not dx * 4) in its shallow loop and compares with (dy - dx) * 2 in
- * its steep loop, as the original does. */
-void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
+/* Draws a line from both ends to the middle, two pixels at a time (Wu's double-step algorithm); the last
+ * one to three pixels are drawn from the start. For steep lines the error terms are wrong: dy * 4 should
+ * be dx * 4, and (dy - dx) * 2 should be (dx - dy) * 2. Never used. */
+void canvas_draw_line_double_step(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
 {
     s16 dx;
     s16 dy;
@@ -159,7 +158,7 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
     s16 err;
     s32 neg;
 
-    if (!canvas_clip_line(bitmap, &x0, &y0, &x1, &y1))
+    if (!canvas_clip_line(canvas, &x0, &y0, &x1, &y1))
         return;
     dx = x1 - x0;
     dy = y1 - y0;
@@ -191,19 +190,19 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
                 err += dy * 4;
                 if (err < 0)
                 {
-                    plot_4bpp(bitmap, x0, y0, color);
-                    plot_4bpp(bitmap, x1, y1, color);
-                    plot_4bpp(bitmap, x0 + sx, y0, color);
-                    plot_4bpp(bitmap, x1 - sx, y1, color);
+                    plot_4bpp(canvas, x0, y0, color);
+                    plot_4bpp(canvas, x1, y1, color);
+                    plot_4bpp(canvas, x0 + sx, y0, color);
+                    plot_4bpp(canvas, x1 - sx, y1, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                 }
                 else if (err < dy * 2)
                 {
-                    plot_4bpp(bitmap, x0, y0, color);
-                    plot_4bpp(bitmap, x1, y1, color);
-                    plot_4bpp(bitmap, x0 + sx, y0, color);
-                    plot_4bpp(bitmap, x1 - sx, y1, color);
+                    plot_4bpp(canvas, x0, y0, color);
+                    plot_4bpp(canvas, x1, y1, color);
+                    plot_4bpp(canvas, x0 + sx, y0, color);
+                    plot_4bpp(canvas, x1 - sx, y1, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     y0 += sy;
@@ -212,12 +211,12 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
                 }
                 else
                 {
-                    plot_4bpp(bitmap, x0, y0, color);
-                    plot_4bpp(bitmap, x1, y1, color);
+                    plot_4bpp(canvas, x0, y0, color);
+                    plot_4bpp(canvas, x1, y1, color);
                     y0 += sy;
                     y1 -= sy;
-                    plot_4bpp(bitmap, x0 + sx, y0, color);
-                    plot_4bpp(bitmap, x1 - sx, y1, color);
+                    plot_4bpp(canvas, x0 + sx, y0, color);
+                    plot_4bpp(canvas, x1 - sx, y1, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     err -= dx * 2;
@@ -233,10 +232,10 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
                 err += dy * 4 - dx * 2;
                 if (err >= 0)
                 {
-                    plot_4bpp(bitmap, x0, y0, color);
-                    plot_4bpp(bitmap, x1, y1, color);
-                    plot_4bpp(bitmap, x0 + sx, y0 + sy, color);
-                    plot_4bpp(bitmap, x1 - sx, y1 - sy, color);
+                    plot_4bpp(canvas, x0, y0, color);
+                    plot_4bpp(canvas, x1, y1, color);
+                    plot_4bpp(canvas, x0 + sx, y0 + sy, color);
+                    plot_4bpp(canvas, x1 - sx, y1 - sy, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     y0 += sy * 2;
@@ -245,10 +244,10 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
                 }
                 else if (err < (dy - dx) * 2)
                 {
-                    plot_4bpp(bitmap, x0, y0, color);
-                    plot_4bpp(bitmap, x1, y1, color);
-                    plot_4bpp(bitmap, x0 + sx, y0, color);
-                    plot_4bpp(bitmap, x1 - sx, y1, color);
+                    plot_4bpp(canvas, x0, y0, color);
+                    plot_4bpp(canvas, x1, y1, color);
+                    plot_4bpp(canvas, x0 + sx, y0, color);
+                    plot_4bpp(canvas, x1 - sx, y1, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     y0 += sy;
@@ -256,12 +255,12 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
                 }
                 else
                 {
-                    plot_4bpp(bitmap, x0, y0, color);
-                    plot_4bpp(bitmap, x1, y1, color);
+                    plot_4bpp(canvas, x0, y0, color);
+                    plot_4bpp(canvas, x1, y1, color);
                     y0 += sy;
                     y1 -= sy;
-                    plot_4bpp(bitmap, x0 + sx, y0, color);
-                    plot_4bpp(bitmap, x1 - sx, y1, color);
+                    plot_4bpp(canvas, x0 + sx, y0, color);
+                    plot_4bpp(canvas, x1 - sx, y1, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                 }
@@ -269,7 +268,7 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
         }
         for (i = 1; i < (dx + 1) % 4; i++)
         {
-            plot_4bpp(bitmap, x0, y0, color);
+            plot_4bpp(canvas, x0, y0, color);
             x0 += sx;
             err += dy * 2;
             if (err >= 0)
@@ -293,19 +292,19 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
                 err += dy * 4;
                 if (err < 0)
                 {
-                    plot_4bpp(bitmap, x0, y0, color);
-                    plot_4bpp(bitmap, x1, y1, color);
-                    plot_4bpp(bitmap, x0, y0 + sy, color);
-                    plot_4bpp(bitmap, x1, y1 - sy, color);
+                    plot_4bpp(canvas, x0, y0, color);
+                    plot_4bpp(canvas, x1, y1, color);
+                    plot_4bpp(canvas, x0, y0 + sy, color);
+                    plot_4bpp(canvas, x1, y1 - sy, color);
                     y0 += sy * 2;
                     y1 -= sy * 2;
                 }
                 else if (err < dx * 2)
                 {
-                    plot_4bpp(bitmap, x0, y0, color);
-                    plot_4bpp(bitmap, x1, y1, color);
-                    plot_4bpp(bitmap, x0, y0 + sy, color);
-                    plot_4bpp(bitmap, x1, y1 - sy, color);
+                    plot_4bpp(canvas, x0, y0, color);
+                    plot_4bpp(canvas, x1, y1, color);
+                    plot_4bpp(canvas, x0, y0 + sy, color);
+                    plot_4bpp(canvas, x1, y1 - sy, color);
                     y0 += sy * 2;
                     y1 -= sy * 2;
                     x0 += sx;
@@ -314,12 +313,12 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
                 }
                 else
                 {
-                    plot_4bpp(bitmap, x0, y0, color);
-                    plot_4bpp(bitmap, x1, y1, color);
+                    plot_4bpp(canvas, x0, y0, color);
+                    plot_4bpp(canvas, x1, y1, color);
                     x0 += sx;
                     x1 -= sx;
-                    plot_4bpp(bitmap, x0, y0 + sy, color);
-                    plot_4bpp(bitmap, x1, y1 - sy, color);
+                    plot_4bpp(canvas, x0, y0 + sy, color);
+                    plot_4bpp(canvas, x1, y1 - sy, color);
                     y0 += sy * 2;
                     y1 -= sy * 2;
                     err -= dy * 2;
@@ -335,10 +334,10 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
                 err += dx * 4 - dy * 2;
                 if (err >= 0)
                 {
-                    plot_4bpp(bitmap, x0, y0, color);
-                    plot_4bpp(bitmap, x1, y1, color);
-                    plot_4bpp(bitmap, x0 + sx, y0 + sy, color);
-                    plot_4bpp(bitmap, x1 - sx, y1 - sy, color);
+                    plot_4bpp(canvas, x0, y0, color);
+                    plot_4bpp(canvas, x1, y1, color);
+                    plot_4bpp(canvas, x0 + sx, y0 + sy, color);
+                    plot_4bpp(canvas, x1 - sx, y1 - sy, color);
                     x0 += sx * 2;
                     x1 -= sx * 2;
                     y0 += sy * 2;
@@ -347,10 +346,10 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
                 }
                 else if (err < (dy - dx) * 2)
                 {
-                    plot_4bpp(bitmap, x0, y0, color);
-                    plot_4bpp(bitmap, x1, y1, color);
-                    plot_4bpp(bitmap, x0, y0 + sy, color);
-                    plot_4bpp(bitmap, x1, y1 - sy, color);
+                    plot_4bpp(canvas, x0, y0, color);
+                    plot_4bpp(canvas, x1, y1, color);
+                    plot_4bpp(canvas, x0, y0 + sy, color);
+                    plot_4bpp(canvas, x1, y1 - sy, color);
                     y0 += sy * 2;
                     y1 -= sy * 2;
                     x0 += sx;
@@ -358,12 +357,12 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
                 }
                 else
                 {
-                    plot_4bpp(bitmap, x0, y0, color);
-                    plot_4bpp(bitmap, x1, y1, color);
+                    plot_4bpp(canvas, x0, y0, color);
+                    plot_4bpp(canvas, x1, y1, color);
                     x0 += sx;
                     x1 -= sx;
-                    plot_4bpp(bitmap, x0, y0 + sy, color);
-                    plot_4bpp(bitmap, x1, y1 - sy, color);
+                    plot_4bpp(canvas, x0, y0 + sy, color);
+                    plot_4bpp(canvas, x1, y1 - sy, color);
                     y0 += sy * 2;
                     y1 -= sy * 2;
                 }
@@ -371,7 +370,7 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
         }
         for (i = 1; i < (dy + 1) % 4; i++)
         {
-            plot_4bpp(bitmap, x0, y0, color);
+            plot_4bpp(canvas, x0, y0, color);
             y0 += sy;
             err += dx * 2;
             if (err >= 0)
@@ -383,10 +382,10 @@ void canvas_draw_line_double_step(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u
     }
 }
 
-/* Sets pixel (x, y) of the 4bpp 256-pixel-wide bitmap at *obj to `color`. */
-static inline void plot_pixel(u8 **obj, s16 x, s16 y, s16 color)
+/* The same for canvas_draw_line */
+static inline void plot_pixel(struct Canvas *canvas, s16 x, s16 y, s16 color)
 {
-    u8 *p = *obj + (y * 0x100 + x) / 2;
+    u8 *p = canvas->bitmap + (y * 0x100 + x) / 2;
 
     if (x & 1)
         *p = (*p & 0xF) | (color << 4);
@@ -394,9 +393,7 @@ static inline void plot_pixel(u8 **obj, s16 x, s16 y, s16 color)
         *p = (*p & 0xF0) | color;
 }
 
-/* Draws a line from (x0, y0) to (x1, y1) in colour `color` from both ends towards the middle
-   (Bresenham), after clipping it to the screen rows. */
-static inline void draw_line(u8 **obj, s16 x0, s16 y0, s16 x1, s16 y1, u32 color)
+static inline void draw_line(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1, u32 color)
 {
     u8 c = color;
     s16 dx;
@@ -405,7 +402,7 @@ static inline void draw_line(u8 **obj, s16 x0, s16 y0, s16 x1, s16 y1, u32 color
     s16 sy;
     s32 dyWide;
 
-    if (!canvas_clip_line(obj, &x0, &y0, &x1, &y1))
+    if (!canvas_clip_line(canvas, &x0, &y0, &x1, &y1))
         return;
     dx = x1 - x0;
     dy = y1 - y0;
@@ -432,8 +429,8 @@ static inline void draw_line(u8 **obj, s16 x0, s16 y0, s16 x1, s16 y1, u32 color
         err = -dx;
         for (i = 0; i < (dx + 1) / 2; i++)
         {
-            plot_pixel(obj, x0, y0, c);
-            plot_pixel(obj, x1, y1, c);
+            plot_pixel(canvas, x0, y0, c);
+            plot_pixel(canvas, x1, y1, c);
             x0 += sx;
             x1 -= sx;
             err += dy * 2;
@@ -445,7 +442,7 @@ static inline void draw_line(u8 **obj, s16 x0, s16 y0, s16 x1, s16 y1, u32 color
             }
         }
         if ((u8)(dx ^ 1) & 1)
-            plot_pixel(obj, x0, y0, c);
+            plot_pixel(canvas, x0, y0, c);
     }
     else
     {
@@ -455,8 +452,8 @@ static inline void draw_line(u8 **obj, s16 x0, s16 y0, s16 x1, s16 y1, u32 color
         err = -dy;
         for (i = 0; i < (dy + 1) / 2; i++)
         {
-            plot_pixel(obj, x0, y0, c);
-            plot_pixel(obj, x1, y1, c);
+            plot_pixel(canvas, x0, y0, c);
+            plot_pixel(canvas, x1, y1, c);
             y0 += sy;
             y1 -= sy;
             err += dx * 2;
@@ -468,12 +465,12 @@ static inline void draw_line(u8 **obj, s16 x0, s16 y0, s16 x1, s16 y1, u32 color
             }
         }
         if ((u8)(dy ^ 1) & 1)
-            plot_pixel(obj, x0, y0, c);
+            plot_pixel(canvas, x0, y0, c);
     }
 }
 
-/* Line drawing entry point for the 4bpp bitmap at *obj. */
-void canvas_draw_line(u8 **obj, s32 x0, s32 y0, s32 x1, s32 y1, u32 color)
+/* Draws a line from both ends to the middle (Bresenham). Never used. */
+void canvas_draw_line(struct Canvas *canvas, s32 x0, s32 y0, s32 x1, s32 y1, u32 color)
 {
-    draw_line(obj, x0, y0, x1, y1, color);
+    draw_line(canvas, x0, y0, x1, y1, color);
 }

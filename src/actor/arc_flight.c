@@ -41,7 +41,7 @@ void fuzzbush_throw_release(struct Actor *obj)
     sprite_set_action(obj, 8, 0, 0);
     effect_spawn_at(0xCFA, BASE_PX(obj), obj);
     child = actor_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100, obj->posZ / 0x100 + 0xC,
-                      obj->sprite->oam.bits.flipX, one = 1);
+                        obj->sprite->oam.bits.flipX, one = 1);
     if (obj->child != NULL)
     {
         obj_child_flags(obj, child, 1);
@@ -595,7 +595,7 @@ void ice_snifit_toss_throw(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x1092, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
-                          obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->handler68 = actor_end_attack;
@@ -668,7 +668,7 @@ void ice_snifit_shoot_fire(struct Actor *obj)
         sprite_set_action(obj, 8, 0, 0);
         effect_spawn_at(0x10B5, BASE_PX(obj), obj);
         spawned = actor_spawn(obj->part, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
-                            obj->baseZ / 0x100 + 4, obj->sprite->oam.bits.flipX, 1);
+                              obj->baseZ / 0x100 + 4, obj->sprite->oam.bits.flipX, 1);
         /* the walk always ends at NULL: a bug of the original, the store goes to address 0x30 */
         tail = obj->child;
         while (tail != NULL)

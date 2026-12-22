@@ -52,27 +52,27 @@ static inline void wave_add_node(struct Actor *self)
 }
 
 /* Queen Bean strikes on the ground: a wave of `count` pictures starts at her left */
-#define QUEEN_BEAN_SEND_WAVE(self, action, effect, picture, count, spread)                     \
-    {                                                                                          \
-        play_sound(0x8B, -1);                                                                  \
-        play_sound(0x8C, -1);                                                                  \
-        sprite_set_action(self, action, 0, 0);                                                 \
-        effect_spawn_at(effect, BASE_PX(self), self);                                          \
+#define QUEEN_BEAN_SEND_WAVE(self, action, effect, picture, count, spread)                       \
+    {                                                                                            \
+        play_sound(0x8B, -1);                                                                    \
+        play_sound(0x8C, -1);                                                                    \
+        sprite_set_action(self, action, 0, 0);                                                   \
+        effect_spawn_at(effect, BASE_PX(self), self);                                            \
         wave = actor_spawn(self->part, picture, self->baseX / 0x100 - 0x32, self->baseY / 0x100, \
-                         self->baseZ / 0x100, 1, 1);                                           \
-        self->child = wave;                                                                    \
-        wave->work.circle.radius = 0;                                                          \
-        wave->node = draw_node_take();                                                         \
-        wave->node->sprite = wave->sprite;                                                     \
-        wave->node->chain = ACTOR_NODE(wave);                                                  \
-        wave->attack = self->attack;                                                           \
-        wave->target = self->target;                                                           \
-        wave->targetX = wave->posX;                                                            \
-        wave->targetY = wave->posY;                                                            \
-        wave->u.dx = 0;                                                                        \
-        for (i = 0; i < (count) - 1; i++)                                                      \
-            wave_add_node(wave);                                                               \
-        wave->state = spread;                                                                  \
+                           self->baseZ / 0x100, 1, 1);                                           \
+        self->child = wave;                                                                      \
+        wave->work.circle.radius = 0;                                                            \
+        wave->node = draw_node_take();                                                           \
+        wave->node->sprite = wave->sprite;                                                       \
+        wave->node->chain = ACTOR_NODE(wave);                                                    \
+        wave->attack = self->attack;                                                             \
+        wave->target = self->target;                                                             \
+        wave->targetX = wave->posX;                                                              \
+        wave->targetY = wave->posY;                                                              \
+        wave->u.dx = 0;                                                                          \
+        for (i = 0; i < (count) - 1; i++)                                                        \
+            wave_add_node(wave);                                                                 \
+        wave->state = spread;                                                                    \
     }
 
 void queen_bean_slow_wave(struct Actor *self)
@@ -87,7 +87,7 @@ void queen_bean_slow_wave(struct Actor *self)
         sprite_set_action(self, 0x14, 0, 0);
         effect_spawn_at(0x28DF, BASE_PX(self), self);
         wave = actor_spawn(self->part, 0x403D, self->baseX / 0x100 - 0x32, self->baseY / 0x100,
-                         self->baseZ / 0x100, 1, 1);
+                           self->baseZ / 0x100, 1, 1);
         self->child = wave;
         wave->flags.bits.noShadow = 1;
         wave->work.circle.radius = 0;
@@ -406,7 +406,7 @@ void queen_bean_wave_a_strike(struct Actor *self)
             while (1)                                                                      \
             {                                                                              \
                 part = &entry->body;                                                       \
-                actor_load_touch_box(part, 0);                                                 \
+                actor_load_touch_box(part, 0);                                             \
                 part->target = self->target;                                               \
                 part->touchFlags.bits.hitMario = 0;                                        \
                 part->touchFlags.bits.hitLuigi = 0;                                        \
@@ -568,7 +568,7 @@ void wiggler_stamp_wave(struct Actor *self)
         sprite_set_action(self, 0xB, 0, 0);
         effect_spawn_at(0xD5F, BASE_PX(self), self);
         trail = actor_spawn(self->part, 0, self->baseX / 0x100 - 0x14, self->baseY / 0x100 - 8,
-                          self->baseZ / 0x100, 1, 1);
+                            self->baseZ / 0x100, 1, 1);
         self->child = trail;
         trail->work.circle.radius = 0;
         trail->attack = self->attack;

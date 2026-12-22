@@ -42,7 +42,7 @@ void anuboo_beam_shoot(struct Actor *obj)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         child = actor_spawn(obj->part, 0x40D9, obj->posX / 0x100 - 8, obj->posY / 0x100,
-                          obj->posZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
+                            obj->posZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->u.dx = 0;
         child->flags.bits.noShadow = 1;
@@ -191,7 +191,7 @@ void anuboo_beam_grow(struct Actor *obj)
     part = obj->part;
     partObj = &part->body;
     child = actor_spawn(part, 0x40D9, part->body.targetX / 0x100, part->body.targetY / 0x100,
-                      part->body.targetZ / 0x100, 0, 1);
+                        part->body.targetZ / 0x100, 0, 1);
     sprite_set_action(child, 1, 0, 0);
     child->drawGroup = 0xFF;
     child->flags.bits.noShadow = 1;
@@ -398,7 +398,7 @@ void starkiss_kiss_blow(struct Actor *obj)
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x12AB, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, 0x40F4, obj->baseX / 0x100 - 12, obj->baseY / 0x100 + 2,
-                          obj->baseZ / 0x100 + 16, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 16, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->handler68 = actor_end_attack;

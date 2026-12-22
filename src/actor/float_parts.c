@@ -328,7 +328,7 @@ void float_parts_spawn_part_child(struct Actor *body)
         sprite_set_action(body, 7, 0, 0);
         effect_spawn_at(0x1E47, BASE_PX(body), body);
         child = actor_spawn(body->part, 0x410C, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
-                          body->baseZ / 0x100, 1, 1);
+                            body->baseZ / 0x100, 1, 1);
         child->child = body->child;
         body->child = child;
         child->flags.bits.noShadow = 1; /* child->flags */
@@ -465,7 +465,7 @@ void spawn_small_child(struct Actor *body)
         sprite_set_action(body, 7, 0, 0);
         effect_spawn_at(0x1E47, BASE_PX(body), body);
         orbit = actor_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
-                          body->baseZ / 0x100, 1, 1);
+                            body->baseZ / 0x100, 1, 1);
         orbit->child = body->child;
         body->child = orbit;
         orbit->flags.bits.noShadow = 1;

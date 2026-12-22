@@ -351,7 +351,7 @@ void screen_view_update(struct Task *task)
     {
         if (screen->layers->state == SLIDE_MOVE_LEFT)
         {
-            if (!screen->cursor->flags.bits.refresh)
+            if (!screen->cursor->flags.bits.hidden)
             {
                 obj_release_slots(screen->cursor);
             }

@@ -32,7 +32,7 @@ void malibut_bubble_blow(struct Actor *obj)
         {
             play_sound(0x113, -1);
             shot = actor_spawn(obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                             obj->baseZ / 0x100 + 0xA, obj->sprite->oam.bits.flipX, 1);
+                               obj->baseZ / 0x100 + 0xA, obj->sprite->oam.bits.flipX, 1);
             shot->sprite->scaleX = 0x80;
             shot->sprite->scaleY = 0x80;
             obj->child = shot;
@@ -46,7 +46,7 @@ void malibut_bubble_blow(struct Actor *obj)
         {
             play_sound(0x114, -1);
             shot = actor_spawn(obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                             obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+                               obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
             shot->sprite->scaleX = 0x100;
             shot->sprite->scaleY = 0x100;
             obj->child = shot;
@@ -97,7 +97,7 @@ void malibut_toss_throw(struct Actor *obj)
     {
         sprite_set_action(obj, 7, 0, 0);
         shot = actor_spawn(obj->part, 0x40F2, obj->baseX / 0x100 - 9, obj->baseY / 0x100,
-                         obj->baseZ / 0x100 + 0xF, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100 + 0xF, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         shot->handler68 = actor_end_attack;
@@ -361,7 +361,7 @@ void boomerang_bro_throw_release(struct Actor *obj)
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->timer = 0;
         shot = actor_spawn(obj->part, 0x40F6, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                         obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         shot->handler68 = actor_end_attack;
@@ -662,7 +662,7 @@ void oucher_glass_drop_release(struct Actor *obj)
     sprite_set_action(obj, 4, 0, 0);
     child =
         actor_spawn(obj->part, 0x40DC, obj->target->part->homeX / 256 + 0x30, obj->target->part->homeY / 256,
-                  obj->baseZ / 256 + 0x48, obj->sprite->oam.bits.flipX, 1);
+                    obj->baseZ / 256 + 0x48, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 2);
     child->handler68 = actor_end_attack;
@@ -683,7 +683,7 @@ void oucher_glass_spout_release(struct Actor *obj)
     if (--obj->timer > 0)
         return;
     child = actor_spawn(obj->part, 0x40DD, obj->target->part->homeX / 256, obj->target->part->homeY / 256 + 2,
-                      obj->baseZ / 256, obj->sprite->oam.bits.flipX, 1);
+                        obj->baseZ / 256, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 1);
     child->handler68 = actor_end_attack;

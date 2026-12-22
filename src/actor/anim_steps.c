@@ -433,7 +433,7 @@ void obj_spawn_child_part(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         child = actor_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
-                          obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = anim_steps_obj_fall_step;
@@ -500,7 +500,7 @@ void obj_damp_and_spawn_child(struct Actor *obj)
     {
         part = obj->part;
         child = actor_spawn(part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
-                          obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = obj_fall_step_b;

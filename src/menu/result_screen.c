@@ -11,7 +11,7 @@
 #include "struct/world.h"
 #include "struct/items.h"
 #include "struct/sprite.h"
-#include "struct/shape_task.h"
+#include "struct/wipe_task.h"
 #include "struct/actor_part.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/tile_slots.h"
@@ -200,7 +200,7 @@ void state_draw_rows(struct TaskNode *owner)
         if (rowCount <= row || (vcount_store((u8 *)&vcount) & 0xFF) > 0x8C)
         {
             tile_slot_queue_tiles(gWorld->tileWindow, 2, tiles + firstTile * 0xF * 0x20, firstTile * 0xF,
-                            ((row * 0xB + 8) / 8 - firstTile) * 0xF);
+                                  ((row * 0xB + 8) / 8 - firstTile) * 0xF);
             if (row < rowCount)
                 owner->timer = row;
             else
@@ -1119,10 +1119,10 @@ void state_create_result_entries(struct TaskNode *owner)
     tile_window_clear_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD);
     if (fig->id == PART_ID_MARIO)
         tile_window_copy_rect(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]),
-                          0x8000);
+                              0x8000);
     else
         tile_window_copy_rect(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x25]),
-                          0x8000);
+                              0x8000);
     width = 0xA8;
     i = 0;
     gain_x = 0x2A;
@@ -1197,7 +1197,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
     {
         if (gWorld->resultEntries[i]->u.gain->until == owner->timer + 1)
             tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, layer, 6, 2, (void *)(gMapTable[*cell] + row),
-                              0x8200);
+                                  0x8200);
         layer += 2;
         next = row + 0x80;
         row = next;
@@ -1210,8 +1210,8 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         if (gSys.keys[1].pressed & 1)
         {
             owner->timer = 0x5C;
-            tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]),
-                              0x8200);
+            tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC,
+                                  MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]), 0x8200);
         }
     }
     else if (signedTimer == 0x5C)
@@ -1247,7 +1247,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         hero->speedBase = gWorkBuf->after.stat.speed;
         hero->stacheBase = gWorkBuf->after.stat.stache;
         arrows = actor_spawn(NULL, 0x401F, battle_map_camera_x(gWorld->battleMap) + 0x104,
-                           battle_map_camera_y(gWorld->battleMap) + 0xA0, 0x84, 1, 1);
+                             battle_map_camera_y(gWorld->battleMap) + 0xA0, 0x84, 1, 1);
         gWorld->arrowsObj = arrows;
         arrows->sprite->priority.bits.prio0 = 0;
         arrows->sprite->priority.bits.prio1 = 0;
@@ -1824,9 +1824,10 @@ void state_hero_select_confirm(struct TaskNode *owner)
  * (+0x8000), then lets state_toggle_map_tiles flip between its two frames (posX), timer from 0. */
 void state_init_map_tiles(struct TaskNode *owner)
 {
-    tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]), 0x8000);
+    tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]),
+                          0x8000);
     tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0x12, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]),
-                      0x8000);
+                          0x8000);
     owner->x = 0; /* border frame */
     owner->timer = 0;
     owner->fn = state_toggle_map_tiles;
@@ -1845,9 +1846,9 @@ void state_toggle_map_tiles(struct TaskNode *owner)
         owner->timer = 0;
         owner->x = owner->x ^ 1;
         tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0, 0x1E, 2,
-                          (u16 *)MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]) + owner->x * 2, 0x8000);
+                              (u16 *)MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]) + owner->x * 2, 0x8000);
         tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0x12, 0x1E, 2,
-                          (u16 *)MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]) + owner->x * 2, 0x8000);
+                              (u16 *)MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]) + owner->x * 2, 0x8000);
     }
 }
 
@@ -1942,12 +1943,12 @@ void state_build_hero_sprites(struct TaskNode *owner)
     if (fig->id == PART_ID_MARIO)
     {
         tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]),
-                          0x8000);
+                              0x8000);
     }
     else
     {
         tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x25]),
-                          0x8000);
+                              0x8000);
     }
     x = battle_map_camera_x(gWorld->battleMap) + 0x78;
     y = battle_map_camera_y(gWorld->battleMap) + 0xA0;
@@ -2594,8 +2595,8 @@ void state_menu_alloc_scene(struct TaskNode *owner)
         gWorkBuf->before.wipeCircle.y = (pose->baseY - pose->baseZ) / 0x100 - 8;
         gWorkBuf->before.wipeCircle.radius = 0xF0;
         task = heap_alloc2(0x44, 0, gSceneTable0820218c, 0);
-        world->screen.wipe = wipe_init(task, 7, gSceneTable0820218c, 15, 360,
-                                               &gWorkBuf->before.wipeCircle, 0, 0x37, menu_init_clear);
+        world->screen.wipe = wipe_init(task, 7, gSceneTable0820218c, WIPE_CIRCLE_CLOSE, 360,
+                                       &gWorkBuf->before.wipeCircle, 0, 0x37, menu_init_clear);
         owner->fn = state_menu_clear_vram;
     }
 }
@@ -2951,7 +2952,8 @@ void state_obj_anim_5_when_active(struct TaskNode *owner)
 void state_map_copy_and_list(struct TaskNode *owner)
 {
     REG_BUF_BG3HOFS = 0;
-    tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]), 0x9200);
+    tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]),
+                          0x9200);
     gWorld->listOut = task_list_add(&gWorld->lateTasks, state_init_map_tiles);
     owner->fn = state_hero_entry_timeline;
     play_sound(0x36, -1);

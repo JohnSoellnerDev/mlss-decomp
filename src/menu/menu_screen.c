@@ -1589,7 +1589,7 @@ void status_obj_step_0a54(struct Credits *obj)
         s32 dx;
         s32 dy;
 
-        if (obj->sprites[i]->flags.bits.refresh)
+        if (obj->sprites[i]->flags.bits.hidden)
             continue;
         dx = 0;
         dy = 0;
@@ -1601,7 +1601,7 @@ void status_obj_step_0a54(struct Credits *obj)
         {
             s32 k;
 
-            if (!obj->trailPaletteLoaded && obj->sprites[i]->flags13.bits.palReady == 0)
+            if (!obj->trailPaletteLoaded && obj->sprites[i]->loadFlags.bits.palReady == 0)
             {
                 sprite_alloc(obj->fader, 0, obj->trailPalette, 0x11, 0xFFFF, 0xFFFF);
                 obj->trailPaletteLoaded = 1;
@@ -1647,7 +1647,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     gBgRequestPtr->win1Top = 0xA0 - gBgRequestPtr->win0Bottom;
                 }
             }
-            if (obj->sprites[i]->flags.bits.refresh)
+            if (obj->sprites[i]->flags.bits.hidden)
                 break;
             for (k = 1; k >= 0; k--)
             {

@@ -5,7 +5,7 @@
 
 struct TileWindow;
 
-/* Window tilemap manager: VRAM tile slots and span lists, tile loading, and display reset and restore. */
+/* The battle's text layer (struct TileWindow): two tile maps with slots for texts, numbers and window frames. */
 
 /* Clears tile `n` of `tiles` (u32 *, 8 words a tile). */
 #define CLEAR_TILE(tiles, n)      \

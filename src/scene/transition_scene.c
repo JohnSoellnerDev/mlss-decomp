@@ -1439,15 +1439,15 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileRing *ground, s16 gravity
         if ((s16)-- * &obj->u.hero.hurtTimer < 0)
         {
             obj->u.hero.flags &= ~CHAR_FLAG_HURT;
-            obj_get_sprite(obj)->flags.bits.refresh = 0;
+            obj_get_sprite(obj)->flags.bits.hidden = 0;
         }
         else if ((s16)obj->u.hero.hurtTimer <= 0x81)
         {
             obj_set_sprite_kind(obj, obj->u.hero.savedAnim);
             if (obj->u.hero.hurtTimer & 8)
-                obj_get_sprite(obj)->flags.bits.refresh = 0;
+                obj_get_sprite(obj)->flags.bits.hidden = 0;
             else
-                obj_get_sprite(obj)->flags.bits.refresh = 1;
+                obj_get_sprite(obj)->flags.bits.hidden = 1;
         }
     }
     return 0;
@@ -1472,7 +1472,7 @@ struct TransObj *set_class_e7e0_ex(struct TransObj *obj, const struct TransSpawn
     obj->u.drop.shadow = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.drop.shadow, 0x1C, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.shadow);
-    obj->u.drop.shadow->flags.bits.refresh = 1; /* hidden until armed */
+    obj->u.drop.shadow->flags.bits.hidden = 1; /* hidden until armed */
     obj->u.drop.shadow->depth = obj->depth;
     obj->u.drop.shadow->priority.bits.prio0 = obj->priority - 1;
     obj->u.drop.shadow->priority.bits.prio1 = obj->priority - 1;
@@ -1482,7 +1482,7 @@ struct TransObj *set_class_e7e0_ex(struct TransObj *obj, const struct TransSpawn
     obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.dust);
-    obj->u.drop.dust->flags.bits.refresh = 1; /* hidden until it lands */
+    obj->u.drop.dust->flags.bits.hidden = 1; /* hidden until it lands */
     return obj;
 }
 
@@ -1499,7 +1499,7 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileRing *ground, u16 gravity,
     {
     case TRANS_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
-        obj->u.drop.shadow->flags.bits.refresh = 0; /* show the hanging marker */
+        obj->u.drop.shadow->flags.bits.hidden = 0; /* show the hanging marker */
         obj->state = DROP_STATE_WAIT;
         break;
     case TRANS_MSG_LEAVE:
@@ -1526,7 +1526,7 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileRing *ground, u16 gravity,
                 obj->state = DROP_STATE_FALL;
                 break;
             }
-            obj->u.drop.shadow->flags.bits.refresh = 0;
+            obj->u.drop.shadow->flags.bits.hidden = 0;
             obj->u.drop.shadow->depth = 10;
             obj->u.drop.shadow->priority.bits.prio0 = obj_get_sprite(obj)->priority.bits.prio0 - 1;
             break;
@@ -1538,13 +1538,13 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileRing *ground, u16 gravity,
             if (obj->pos.y > obj->u.drop.groundY)
             {
                 /* landed: hide the marker, play the thud, show the landing sprite */
-                obj->u.drop.shadow->flags.bits.refresh = 1;
+                obj->u.drop.shadow->flags.bits.hidden = 1;
                 play_sound(0x44, -1);
                 sprite = obj_get_sprite(obj);
                 sprite->priority.bits.prio0 = obj->priority - 1;
                 obj_get_sprite(obj)->priority.bits.prio1 = obj->priority - 1;
                 obj_get_sprite(obj)->priority.bits.prio2 = obj->priority - 1;
-                obj->u.drop.dust->flags.bits.refresh = 0;
+                obj->u.drop.dust->flags.bits.hidden = 0;
                 cam_start_wobble(gHblankFxState->cam, obj->speedY);
                 obj->u.drop.timer = 0x14;
                 obj->state = DROP_STATE_LANDED;
@@ -1553,7 +1553,7 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileRing *ground, u16 gravity,
         case DROP_STATE_LANDED:
             if ((s16)--obj->u.drop.timer > 0)
                 break;
-            obj->u.drop.dust->flags.bits.refresh = 1;
+            obj->u.drop.dust->flags.bits.hidden = 1;
             obj->state = DROP_STATE_DONE;
             break;
         }
@@ -1583,12 +1583,12 @@ struct TransObj *set_class_e7a0_ex(struct TransObj *obj, const struct TransSpawn
     obj->u.drop.shadow->priority.bits.prio0 = 2;
     obj->u.drop.shadow->priority.bits.prio1 = 2;
     obj->u.drop.shadow->priority.bits.prio2 = 2;
-    obj->u.drop.shadow->flags.bits.refresh = 1; /* hidden */
+    obj->u.drop.shadow->flags.bits.hidden = 1; /* hidden */
 
     obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.dust);
-    obj->u.drop.dust->flags.bits.refresh = 1; /* hidden */
+    obj->u.drop.dust->flags.bits.hidden = 1; /* hidden */
     return obj;
 }
 
@@ -1675,7 +1675,7 @@ u32 obj_cmd_follow_b(struct TransObj *obj, struct TileRing *groundCoord, u16 gra
             }
             else
             {
-                obj->u.drop.shadow->flags.bits.refresh = 0;
+                obj->u.drop.shadow->flags.bits.hidden = 0;
             }
             break;
         case FALL_SHAKING:
@@ -1685,9 +1685,9 @@ u32 obj_cmd_follow_b(struct TransObj *obj, struct TileRing *groundCoord, u16 gra
             trans_obj_fall(obj, gravity);
             if (obj->pos.y > obj->u.drop.groundY)
             {
-                obj->u.drop.shadow->flags.bits.refresh = 1;
+                obj->u.drop.shadow->flags.bits.hidden = 1;
                 play_sound(0x44, -1);
-                obj->u.drop.dust->flags.bits.refresh = 0;
+                obj->u.drop.dust->flags.bits.hidden = 0;
                 obj->u.drop.timer = 20;
                 obj->state = FALL_LANDED;
             }
@@ -1695,7 +1695,7 @@ u32 obj_cmd_follow_b(struct TransObj *obj, struct TileRing *groundCoord, u16 gra
         case FALL_LANDED:
             if ((s16)--obj->u.drop.timer > 0)
                 break;
-            obj->u.drop.dust->flags.bits.refresh = 1;
+            obj->u.drop.dust->flags.bits.hidden = 1;
             obj->state = FALL_DONE;
             break;
         }
@@ -2161,10 +2161,10 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileRing *ground, u16 gravity, str
         {
             obj->u.chaser.puff->x = obj->sprite->x;
             obj->u.chaser.puff->y = obj->sprite->y;
-            obj->sprite->flags.bits.refresh = 1;
+            obj->sprite->flags.bits.hidden = 1;
             return 0;
         }
-        obj->u.chaser.puff->flags.bits.refresh = 1;
+        obj->u.chaser.puff->flags.bits.hidden = 1;
         obj->state = 0;
         return 1;
     case 4:
@@ -2276,7 +2276,7 @@ struct TransObj *obj_init_e620(struct TransObj *obj, const struct TransSpawn *sp
         sprite_set_anim(obj->u.overlay.sprite, 0x30, -1, NULL, 0);
     }
     sprite_update_cd0(obj->u.overlay.sprite);
-    obj->u.overlay.sprite->flags.bits.refresh = 1;
+    obj->u.overlay.sprite->flags.bits.hidden = 1;
     sprite = obj_get_sprite(obj);
     obj->u.overlay.sprite->x = sprite->x;
     sprite = obj_get_sprite(obj);
@@ -2333,7 +2333,7 @@ u32 obj_cmd_follow(struct TransObj *obj, struct TileRing *ground, u16 gravity, s
     {
     case TRANS_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
-        obj->u.overlay.sprite->flags.bits.refresh = 0;
+        obj->u.overlay.sprite->flags.bits.hidden = 0;
         obj->state = FOLLOW_WATCH;
         break;
     case TRANS_MSG_LEAVE:
@@ -3496,7 +3496,7 @@ void obj_free_ptr_fields_c(struct PopBanner *obj, u32 flags)
 /* Hides the counter's marker and stops its effect. */
 void obj_set_child_flag20(struct ScoreDisplay *score)
 {
-    score->marker->flags.bits.refresh = 1;
+    score->marker->flags.bits.hidden = 1;
     score->effect = SCORE_EFFECT_NONE;
 }
 

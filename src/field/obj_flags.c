@@ -650,7 +650,7 @@ void bro_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
         obj_place_sprite(obj, camX, camY, objs);
     }
 
-    if (!obj->u.bro.attached->flags.bits.refresh && obj->u.bro.attachedFollows)
+    if (!obj->u.bro.attached->flags.bits.hidden && obj->u.bro.attachedFollows)
     {
         obj->u.bro.attached->x = obj->sprite->x + obj->u.bro.attachedX;
         obj->u.bro.attached->y = obj->sprite->y + obj->u.bro.attachedY;
@@ -702,7 +702,7 @@ static inline void set_flags379_b0(u8 *p, u32 v)
 void bro_save_sprites(struct FieldObj *obj)
 {
     obj_save_sprite(obj);
-    if (!obj->u.bro.attached->flags.bits.refresh)
+    if (!obj->u.bro.attached->flags.bits.hidden)
     {
         SAVE_SPRITE(obj->u.bro.attachedSave, obj->u.bro.attached)
     }

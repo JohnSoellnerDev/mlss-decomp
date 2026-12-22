@@ -441,12 +441,12 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         if (obj->work.aim.variant == 0)
         {
             shot = actor_spawn(obj->part, 0x40CB, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100 + 2,
-                             obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
+                               obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
         }
         else
         {
             shot = actor_spawn(obj->part, 0x40CE, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100,
-                             obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
+                               obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
         }
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
@@ -509,7 +509,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
         sprite_set_action(obj, 0xB, 0, 0);
         effect_spawn_at(0xC8E, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
         child = actor_spawn(obj->part, 0x40CC, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
-                          obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->handler68 = actor_end_attack;
@@ -568,7 +568,7 @@ void piranha_plant_sow_grow(struct Actor *obj)
         play_sound(0xAE, -1);
         effect_spawn_at(0xC95, obj->work.place.x, obj->work.place.y + 2, obj->baseZ / 256, obj);
         spawned = actor_spawn(obj->part, 0x4011, obj->work.place.x, obj->work.place.y, obj->baseZ,
-                            obj->sprite->oam.bits.flipX, 1);
+                              obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
         obj_child_flags(obj, spawned, 1);

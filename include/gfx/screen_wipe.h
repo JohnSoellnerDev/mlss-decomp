@@ -3,14 +3,13 @@
 
 #include "global.h"
 
-struct ShapeTask;
+struct WipeTask;
 
-/* Screen-wipe (iris) task: starts the wipe shape, redraws it every frame and releases it. */
+/* Screen wipes: a shape opens or closes over the whole screen (enum WipeKind). */
 
-/* starts a screen wipe task of shape `shape` lasting `duration` frames (see actor/link_anim.c) */
-struct ShapeTask *wipe_init(struct ShapeTask *obj, u8 taskKind, const u8 *tag, u8 kind, u16 duration,
-                                    void *shape, u32 window, u32 windowArg, void (*release)(void *shape));
-void wipe_step(struct ShapeTask *task);
-void wipe_destroy(struct ShapeTask *task, u32 freeMem);
+struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 kind, u16 duration,
+                           void *shape, u32 window, u32 windowArg, void (*release)(void *shape));
+void wipe_step(struct WipeTask *task);
+void wipe_destroy(struct WipeTask *task, u32 freeMem);
 
 #endif /* GUARD_GFX_SCREEN_WIPE_H */

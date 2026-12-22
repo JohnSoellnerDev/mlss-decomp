@@ -1,5 +1,5 @@
-/* Part sprite placement, text and number drawing, the active part list in the model context, and
- * spawning a part object by id. */
+/* Helpers for single OBJs, texts and numbers in tiles, the boxes and palettes of battlers, and the list of the
+ * sprites that are drawn (gModelCtx). */
 
 #include "global.h"
 #include "struct/palette_fader.h"
@@ -20,15 +20,14 @@
 
 extern const u8 gObjWidths[];
 extern const u8 gObjHeights[];
-
-/* Frame rows: 9 bytes each (key, 6 box values, -, end flag); a key of -1 ends a block. */
+/* The boxes: for each sprite rows of 9 bytes, which are the frame (-1 ends the sprite's rows), the box, an unused byte
+ * and whether this is the frame's last box. The offsets say where the rows of a sprite start, -1: none. */
 extern const s16 gBroBoxOffsets[];
 extern const s8 gBroBoxes[];
 extern const s16 gEnemyBoxOffsets[];
 extern const s8 gEnemyBoxes[];
 
-/* Puts an OBJ at (x, y) on the screen. One that lies outside it stays where it is and is marked hidden
- * (attr3 = 1); the OBJ's size comes from the shape and size bits of its attributes. */
+/* Puts an OBJ at a place on the screen, or marks it as not visible (attr3 = 1) when it lies outside. */
 void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
 {
     s32 w;
@@ -49,12 +48,8 @@ void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
     node->attr0 = (y & yMask) | (node->attr0 & 0xFF00);
 }
 
-/*
- * Draws a string of font glyphs at tile (x, y) of a maxTiles-wide area, using palette. fonts[0] is the
- * main font, fonts[1] the second one; byte 0xFE selects the second font for the next glyph, 0xFF is skipped.
- * Each glyph's advance comes from its width nibble in the font's width table, row 0 of fonts[font] at
- * index 1 + glyph / 8. Stops when the next glyph would not fit.
- */
+/* Draws a text into a block of tiles that is maxTiles wide, until it reaches the right end. 0xFE takes
+ * the next character from the second font; 0xFF is skipped. */
 void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
 {
     u32 **fonts;
@@ -89,8 +84,8 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
     }
 }
 
-// Draws value in decimal with the font's glyphs into the VRAM slots at base, from x and y: align 1
-// right-aligns it on x, 2 centres it. Stops early when the next digit would pass maxTiles.
+/* Draws a number into a block of tiles that is maxTiles wide. align 1: it ends at x, 2: x is its middle.
+ * font NULL takes the usual one. */
 void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette, s32 align, u32 *font)
 {
     s32 count;
@@ -135,6 +130,32 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
     }
 }
 
+/* Finds the row and gives the actor its box at the sprite's scale; returns the number of the next row from the
+ * function there, unless this is the frame's last box. */
+#define LOAD_BOX(actor, sprite, rows, index)              \
+    row = (rows) + index * 9;                             \
+    if (index == 0)                                       \
+    {                                                     \
+        while (row[0] != (sprite)->frame && row[0] != -1) \
+        {                                                 \
+            index++;                                      \
+            row = (rows) + index * 9;                     \
+        }                                                 \
+    }                                                     \
+    sx = (sprite)->scaleX;                                \
+    sy = (sprite)->scaleY;                                \
+    (actor)->boxMinX = (row[1] * sx) / 256;               \
+    (actor)->boxMaxX = (row[2] * sx) / 256;               \
+    (actor)->boxMinZ = (row[3] * sy) / 256;               \
+    (actor)->boxMaxZ = (row[4] * sy) / 256;               \
+    (actor)->boxMinY = (row[5] * sx) / 256;               \
+    (actor)->boxMaxY = (row[6] * sx) / 256;               \
+    if (row[8] == 0)                                      \
+        return index + 1;
+
+/* Gives the actor its box for touching others in the current frame of its sprite. A frame can have
+ * several boxes: index 0 is the first one, and the function returns the index of the next, or -1 after
+ * the last. Only the sprites of the bros and the enemies have boxes. */
 s32 actor_load_touch_box(struct Actor *obj, s32 index)
 {
     struct Sprite *sprite;
@@ -163,25 +184,7 @@ s32 actor_load_touch_box(struct Actor *obj, s32 index)
         offset = gBroBoxOffsets[anim];
         if (offset < 0)
             return -1;
-        row = gBroBoxes + offset + index * 9;
-        if (index == 0)
-        {
-            while (row[0] != sprite->frame && row[0] != -1)
-            {
-                index++;
-                row = gBroBoxes + offset + index * 9;
-            }
-        }
-        sx = sprite->scaleX;
-        sy = sprite->scaleY;
-        obj->boxMinX = (row[1] * sx) / 256;
-        obj->boxMaxX = (row[2] * sx) / 256;
-        obj->boxMinZ = (row[3] * sy) / 256;
-        obj->boxMaxZ = (row[4] * sy) / 256;
-        obj->boxMinY = (row[5] * sx) / 256;
-        obj->boxMaxY = (row[6] * sx) / 256;
-        if (row[8] == 0)
-            return index + 1;
+        LOAD_BOX(obj, sprite, gBroBoxes + offset, index)
     }
     else if (sprite->banks.bits.bank == 3)
     {
@@ -190,29 +193,13 @@ s32 actor_load_touch_box(struct Actor *obj, s32 index)
         offset = gEnemyBoxOffsets[sprite->spriteId];
         if (offset < 0)
             return -1;
-        row = gEnemyBoxes + offset + index * 9;
-        if (index == 0)
-        {
-            while (row[0] != sprite->frame && row[0] != -1)
-            {
-                index++;
-                row = gEnemyBoxes + offset + index * 9;
-            }
-        }
-        sx = sprite->scaleX;
-        sy = sprite->scaleY;
-        obj->boxMinX = (row[1] * sx) / 256;
-        obj->boxMaxX = (row[2] * sx) / 256;
-        obj->boxMinZ = (row[3] * sy) / 256;
-        obj->boxMaxZ = (row[4] * sy) / 256;
-        obj->boxMinY = (row[5] * sx) / 256;
-        obj->boxMaxY = (row[6] * sx) / 256;
-        if (row[8] == 0)
-            return index + 1;
+        LOAD_BOX(obj, sprite, gEnemyBoxes + offset, index)
     }
     return -1;
 }
 
+/* After menu_palette_borrow: OBJ palette 13 gets its old colours again. Whatever has taken it since then
+ * moves to a free palette below. */
 void menu_palette_give_back(void)
 {
     s32 i;
@@ -234,7 +221,7 @@ void menu_palette_give_back(void)
             MEM_COPY(OBJ_PALETTE(13), OBJ_PALETTE(i), 0x20);
             gSys.objPalDirty |= 1 << i;
             for (obj = gModelCtx->first; obj != NULL; obj = obj->next)
-                if (!obj->flags.bits.refresh && (obj->palMask & 0x2000))
+                if (!obj->flags.bits.hidden && (obj->palMask & 0x2000))
                     obj->palMask = (obj->palMask & 0xDFFF) | (1 << i);
             for (i = 0; i < 8; i++)
             {
@@ -252,9 +239,7 @@ void menu_palette_give_back(void)
     }
 }
 
-/* Requests a palette refresh: restores the saved copy of the OBJ palette (gWorkBuf->savedPalettes[13]) into
-   OBJ_PALETTE(13), clears the pending palette key (palSlots[13]) and sets the refresh bit in gWorld[0xC], which
-   menu_palette_give_back acts on. */
+/* Keeps the colours of OBJ palette 13 aside and frees it, for the menu over the bros. */
 void menu_palette_borrow(void)
 {
     MEM_COPY(OBJ_PALETTE(13), gWorkBuf->savedPalettes[13], 0x20);
@@ -262,15 +247,14 @@ void menu_palette_borrow(void)
     gWorld->brosFlags.bits.refreshPalette = 1;
 }
 
-/* The height of the top of a battler, in pixels */
+/* The height of the top of a battler, in pixels. */
 s32 part_height(struct ActorPart *part)
 {
     return part->setup->ofsZ;
 }
 
-/* Moves a block of a sprite's graphics as set by a gLightShapePoints row: row[0] is the size, row[1] the source
- * and row[2] the destination, each in 32-byte units. A negative source copies nothing and clears the
- * destination instead. Does nothing for a missing object or sprite. */
+/* Copies tiles within a sprite's graphics, as the three numbers at gLightShapePoints[row] say: count,
+ * source, destination. A negative source clears the destination instead. */
 void sprite_move_tiles(struct Sprite *sprite, u32 row)
 {
     u8 *tiles;
@@ -302,7 +286,8 @@ void sprite_move_tiles(struct Sprite *sprite, u32 row)
     }
 }
 
-/* How an enemy takes a hero's attack of a kind (0 jump, 1 hammer, 2 hand): enum PartReaction, -1 for other kinds */
+/* How an enemy takes a jump (0), a hammer (1) or a hand attack (2) of the bros: enum PartReaction, -1 for
+ * other kinds. */
 s32 part_reaction_to(struct ActorPart *part, s32 kind)
 {
     s32 stateByte = part->template->reaction.byte;
@@ -319,9 +304,8 @@ s32 part_reaction_to(struct ActorPart *part, s32 kind)
     return -1;
 }
 
-/* Returns the width in pixels of a text string in font `index`: each glyph's width from the font
-   table plus spacing + 1. Byte 0xFF skips the byte after it, a byte above 0xFB switches to font
-   0xFF - c for the next character, and 0 ends the text. */
+/* The width of a text in pixels, with `spacing` + 1 pixels after each character. 0xFC to 0xFE take the
+ * next character from another font; 0xFF and the byte after it are skipped. */
 s32 measure_text(u32 index, const u8 *text, s32 spacing)
 {
     u32 *fontTable;
@@ -361,8 +345,7 @@ s32 measure_text(u32 index, const u8 *text, s32 spacing)
     }
 }
 
-/* Packed BCD of a decimal value: one nibble per decimal digit, most significant digit first
-   (to_bcd(37) == 0x37). The digit loop divides through iwram_div from IWRAM. */
+/* The decimal digits of a number, one in each nibble. */
 s32 to_bcd(s32 value)
 {
     s32 digits = 1;
@@ -386,16 +369,14 @@ s32 to_bcd(s32 value)
     return bcd;
 }
 
-/* Writes `value` (not negative) in decimal, most significant digit first: calls
-   put_digit(position, digit, arg) for each digit, position counting down to 0 for the ones
-   digit. Returns the number of digits. */
+/* Calls put_digit(position, digit, arg) for each decimal digit from the first to the last, which has
+ * position 0. Returns how many there are. */
 s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
 {
     s32 count = 1;
     s32 place = 10;
     s32 digits;
     s32 digit;
-    // count the digits; place ends at 10^digits
     while (place - 1 < value)
     {
         count++;
@@ -413,8 +394,7 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
     return digits;
 }
 
-/* Moves (x, y, h) into camera space and places obj there. The height goes to the sort key with bit 30 set,
- * and its top two bits go to the priority in attr2. */
+/* Puts an OBJ at a point of the battle. */
 void oam_node_place_at(struct OamNode *node, s32 x, s32 y, s32 h)
 {
     s32 pos[3];
@@ -430,7 +410,7 @@ void oam_node_place_at(struct OamNode *node, s32 x, s32 y, s32 h)
     node->attr2 = (node->attr2 & 0xF3FF) | ((packedH >> 30) << 10);
 }
 
-/* Returns the number of parts of the sprite's current cell. */
+/* How many OBJs the current picture of a sprite has. */
 u32 sprite_count_parts(struct Sprite *sprite)
 {
     u8 *cell = sprite->cellData;
@@ -441,8 +421,7 @@ u32 sprite_count_parts(struct Sprite *sprite)
     return count;
 }
 
-/* Puts replacement in node's place in the active part list (gModelCtx->first/last) and clears node's
-   links, so node is no longer on the list. */
+/* Puts a sprite in the place of another one on the active list. */
 void sprite_list_replace(struct Sprite *node, struct Sprite *replacement)
 {
     struct Sprite *next = node->next;
@@ -470,9 +449,8 @@ void sprite_list_replace(struct Sprite *node, struct Sprite *replacement)
     }
 }
 
-/* Links node into the active list in front of other (or as the head when other is the head). Does
- * nothing for a null node, a node that is already linked (it has neighbours) or one that is the
- * head already. Bumps the count in gModelCtx. */
+/* Puts a sprite on the active list in front of `other`. This and the two functions below do nothing when
+ * it is on the list already. */
 void sprite_list_insert_before(struct Sprite *node, struct Sprite *other)
 {
     struct Sprite *prev;
@@ -504,8 +482,7 @@ void sprite_list_insert_before(struct Sprite *node, struct Sprite *other)
     gModelCtx->count++;
 }
 
-/* Appends an object to the end of the active list in gModelCtx (first, last, count). Does nothing if the
- * object is already linked (its prev and next differ), is NULL, or is already the head. */
+/* Puts a sprite at the end of the active list. */
 void sprite_list_append(struct Sprite *node)
 {
     struct Sprite *tail;
@@ -536,8 +513,7 @@ void sprite_list_append(struct Sprite *node)
     gModelCtx->last = node;
 }
 
-/* Puts node at the head of the active list in gModelCtx, unless node is NULL, is already the head, or
- * its next and prev links differ (it is already on a list). */
+/* Puts a sprite at the front of the active list. */
 void sprite_list_push(struct Sprite *node)
 {
     struct Sprite *head;
@@ -568,9 +544,7 @@ void sprite_list_push(struct Sprite *node)
     gModelCtx->first = node;
 }
 
-/* Unlinks an object from the active list in gModelCtx (first, last, count) and clears its
- * list links. A node with no neighbours that isn't the head is already off the list, so it
- * is left alone. */
+/* Takes a sprite off the active list. */
 void sprite_list_remove(struct Sprite *node)
 {
     struct Sprite *next;
@@ -580,7 +554,7 @@ void sprite_list_remove(struct Sprite *node)
     {
         return;
     }
-    node->flags.bits.refresh = 1;
+    node->flags.bits.hidden = 1;
     next = node->next;
     prev = node->prev;
     if (next == prev && node != gModelCtx->first)
@@ -609,8 +583,8 @@ void sprite_list_remove(struct Sprite *node)
     gModelCtx->count--;
 }
 
-/* Creates a sprite of type id, loads its record variant, and gives all four of
- * its priorities the value attr. When mode is 1 the new object is taken off the active list before it is returned. */
+/* Makes a sprite that shows animation `variant` of sprite id, with priority attr. mode 1: it is not put
+ * on the active list. */
 struct Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode)
 {
     struct Sprite *obj;

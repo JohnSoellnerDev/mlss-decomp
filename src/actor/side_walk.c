@@ -99,7 +99,7 @@ void hermie_spit_shoot(struct Actor *obj)
             sprite_set_action(obj, 0x16, 0, 0);
             effect_spawn_at(0x1DF0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
             shot = actor_spawn(obj->part, 0x4101, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
-                             obj->baseZ / 256 + 11, obj->sprite->oam.bits.flipX, 1);
+                               obj->baseZ / 256 + 11, obj->sprite->oam.bits.flipX, 1);
             obj->child = shot;
             shot->showFlags.bits.shadow = 2;
             shot->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
@@ -1222,7 +1222,8 @@ void jojora_freeze_strike(struct Actor *obj)
         obj->target->state = hero_held_wait;
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x1EC0, HOME_PX(obj->target->part), obj);
-        companion = actor_spawn(obj->part, 0x4111, HOME_PX(obj->target->part), obj->sprite->oam.bits.flipX, 1);
+        companion =
+            actor_spawn(obj->part, 0x4111, HOME_PX(obj->target->part), obj->sprite->oam.bits.flipX, 1);
         obj->child = companion;
         companion->drawGroup = obj->drawGroup;
         companion->drawDepth = obj->drawDepth;

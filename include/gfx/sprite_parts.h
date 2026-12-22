@@ -7,13 +7,13 @@
 struct Sprite;
 struct OamNode;
 
-/* Sprite object-list setup, tile maps, sprite stepping and the OAM writers for sprite parts. */
+/* Animations of sprites, and the routines that turn a sprite's picture into OBJs. */
 
 void sprite_routines_init(u8 mask);
-void sprite_set_anim(struct Sprite *obj, u32 id, s32 cell, void (*cb)(struct Sprite *, s32), s32 cbArg);
+void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, void (*cb)(struct Sprite *, s32), s32 cbArg);
 void sprite_make_tile_map(u8 *out, const struct AnimSet *set);
-void sprite_step_anim(struct Sprite *s);
-struct OamNode *sprite_draw(struct Sprite *obj, struct OamNode *node, u8 *count);
+void sprite_step_anim(struct Sprite *sprite);
+struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *count);
 
 /* A routine that adds the parts of a cell to the OAM list at `node`, those that are on screen: one for each
  * of the formats the parts come in. *cells ends up behind the parts. `tiles` has the tile of each part when

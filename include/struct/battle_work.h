@@ -5,7 +5,7 @@
 #include "struct/unpack_job.h"
 #include "struct/actor_part.h"
 #include "struct/part_template.h"
-#include "struct/shape_task.h"
+#include "struct/wipe_task.h"
 #include "struct/sprite_node.h"
 #include "struct/task.h"
 #include "struct/vec.h"

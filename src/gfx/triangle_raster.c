@@ -1,21 +1,12 @@
-/* Polygon edge, span, triangle and quad rasterizer for an object bitmap, with its colour ramp and
- * the DMA object destructor. */
+/* Filled triangles and quads on a canvas (struct Canvas), and how it gets onto the screen. */
 
 #include "global.h"
 #include "gfx/triangle_raster.h"
+#include "struct/canvas.h"
 #include "system/agb_main.h"
 #include "agb/libagbsyscall.h"
 
-struct HookObj14
-{
-    s32 x;
-    s32 y;
-    u8 filler8[0xC];
-    void (*hook)(s32, s32, s32);
-};
-
-/* Clips the edge (x0, y0)-(x1, y1) to screen rows 0..159 (only y is clipped);
-   returns 0 when it lies entirely above or below the screen. */
+/* Cuts off what is above or below the screen. Returns 0 when nothing of the line is left. */
 static inline u8 clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
 {
     u8 code0;
@@ -66,12 +57,15 @@ static inline u8 clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
     return 1;
 }
 
-/*
- * Rasterizes one polygon edge into the per-row span table (obj->spans): clips the edge to the
- * screen rows, then walks it with a Bresenham line from both ends at once, widening each row's
- * min/max x, so the rows between the two ends are filled.
- */
-void canvas_draw_edge(void *obj, s16 x0, s16 y0, s16 x1, s16 y1)
+/* Makes a row of the span table take in column x */
+#define WIDEN_ROW(row, x) \
+    if ((row)[0] > (x))   \
+        (row)[0] = (x);   \
+    if ((row)[1] < (x))   \
+        (row)[1] = (x);
+
+/* Takes a line, with its parts above and below the screen cut off, into the span table. */
+void canvas_draw_edge(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1)
 {
     s16 ax;
     s16 ay;
@@ -106,18 +100,12 @@ void canvas_draw_edge(void *obj, s16 x0, s16 y0, s16 x1, s16 y1)
         s32 i;
 
         err = -ax;
-        rowA = ((s16 **)obj)[2] + y0 * 2;
-        rowB = ((s16 **)obj)[2] + y1 * 2;
+        rowA = canvas->spans + y0 * 2;
+        rowB = canvas->spans + y1 * 2;
         for (i = 0; i < (ax + 1) / 2; i++)
         {
-            if (rowA[0] > x0)
-                rowA[0] = x0;
-            if (rowA[1] < x0)
-                rowA[1] = x0;
-            if (rowB[0] > x1)
-                rowB[0] = x1;
-            if (rowB[1] < x1)
-                rowB[1] = x1;
+            WIDEN_ROW(rowA, x0)
+            WIDEN_ROW(rowB, x1)
             x0 += sx;
             x1 -= sx;
             err += ay * 2;
@@ -130,10 +118,7 @@ void canvas_draw_edge(void *obj, s16 x0, s16 y0, s16 x1, s16 y1)
         }
         if ((u8)(ax ^ 1) & 1)
         {
-            if (rowA[0] > x0)
-                rowA[0] = x0;
-            if (rowA[1] < x0)
-                rowA[1] = x0;
+            WIDEN_ROW(rowA, x0)
         }
     }
     else
@@ -144,18 +129,12 @@ void canvas_draw_edge(void *obj, s16 x0, s16 y0, s16 x1, s16 y1)
         s32 i;
 
         err = -ay;
-        rowA = ((s16 **)obj)[2] + y0 * 2;
-        rowB = ((s16 **)obj)[2] + y1 * 2;
+        rowA = canvas->spans + y0 * 2;
+        rowB = canvas->spans + y1 * 2;
         for (i = 0; i < (ay + 1) / 2; i++)
         {
-            if (rowA[0] > x0)
-                rowA[0] = x0;
-            if (rowA[1] < x0)
-                rowA[1] = x0;
-            if (rowB[0] > x1)
-                rowB[0] = x1;
-            if (rowB[1] < x1)
-                rowB[1] = x1;
+            WIDEN_ROW(rowA, x0)
+            WIDEN_ROW(rowB, x1)
             rowA += sy;
             rowB -= sy;
             err += ax * 2;
@@ -168,21 +147,16 @@ void canvas_draw_edge(void *obj, s16 x0, s16 y0, s16 x1, s16 y1)
         }
         if ((u8)(ay ^ 1) & 1)
         {
-            if (rowA[0] > x0)
-                rowA[0] = x0;
-            if (rowA[1] < x0)
-                rowA[1] = x0;
+            WIDEN_ROW(rowA, x0)
         }
     }
 }
 
-/* Fills each of the 160 rows of the 4bpp bitmap at obj[0] (0x80 bytes per row) between the
-   pixel columns of the span table at obj[2] (first, last per row, clamped to 0..239) with the
-   colour nibble `color`. Rows with first > last are skipped. */
-void canvas_fill_spans(void *obj, u8 color)
+/* Fills the rows of the span table with a colour. */
+void canvas_fill_spans(struct Canvas *canvas, u8 color)
 {
-    s16 *span = ((s16 **)obj)[2];
-    u8 *line = ((u8 **)obj)[0];
+    s16 *span = canvas->spans;
+    u8 *line = canvas->bitmap;
     s32 row;
     s32 one;
 
@@ -218,7 +192,7 @@ void canvas_fill_spans(void *obj, u8 color)
                     *p++ = fill;
                 }
             }
-            /* a constant in a variable: `n & 1` alone is folded to `n << 16 & 0x10000` */
+
             one = 1;
 
             if (n & one)
@@ -227,53 +201,31 @@ void canvas_fill_spans(void *obj, u8 color)
     }
 }
 
-/* DmaObj.buf4 is uploaded to VRAM + vramOff in 4 chunks of this many bytes (0x5000 in all). */
-#define DMA_OBJ_CHUNK_SIZE 0x1400
+/* The tiles go to VRAM in four parts, with the interrupts off for each. */
+#define CHUNK_SIZE (CANVAS_TILES_SIZE / 4)
 
-struct DmaObj
-{
-    u8 *buf0;
-    u8 *buf4;    /* tile graphics, 4 * DMA_OBJ_CHUNK_SIZE bytes (see canvas_upload_tiles) */
-    u8 *buf8;
-    u16 vramOff; /* where in VRAM buf4 goes */
-    u8 filler0E[6];
-    u8 *buf14;
-    u8 *buf18;
-};
+#define UPLOAD_CHUNK(canvas, n)                                                                      \
+    REG_IME = 0;                                                                                     \
+    dma_copy_or_queue((canvas)->tiles + (n) * CHUNK_SIZE,                                            \
+                      (void *)(VRAM + (n) * CHUNK_SIZE + (canvas)->tilesVram), CHUNK_SIZE, 0x20, 0); \
+    REG_IME = 1
 
-struct GradObj
-{
-    u8 filler0[4];
-    u16 *buf4;
-    u8 filler8[4];
-    u16 level;
-    u16 vramOff;
-};
+#define CANCEL_CHUNK(canvas, n)                                        \
+    REG_IME = 0;                                                       \
+    dma_cancel_request(VRAM + (n) * CHUNK_SIZE + (canvas)->tilesVram); \
+    REG_IME = 1
 
-/* Copies the object's 0x5000-byte tile buffer to VRAM + vramOff, in 4 chunks of
-   DMA_OBJ_CHUNK_SIZE bytes, each copied (or queued) with interrupts off. */
-void canvas_upload_tiles(struct DmaObj *obj)
+/* Shows the picture: copies the tiles to VRAM. */
+void canvas_upload_tiles(struct Canvas *canvas)
 {
-    REG_IME = 0;
-    dma_copy_or_queue(obj->buf4, (void *)(VRAM + obj->vramOff), DMA_OBJ_CHUNK_SIZE, 0x20, 0);
-    REG_IME = 1;
-    REG_IME = 0;
-    dma_copy_or_queue(obj->buf4 + DMA_OBJ_CHUNK_SIZE, (void *)(VRAM + DMA_OBJ_CHUNK_SIZE + obj->vramOff),
-                      DMA_OBJ_CHUNK_SIZE, 0x20, 0);
-    REG_IME = 1;
-    REG_IME = 0;
-    dma_copy_or_queue(obj->buf4 + 2 * DMA_OBJ_CHUNK_SIZE,
-                      (void *)(VRAM + 2 * DMA_OBJ_CHUNK_SIZE + obj->vramOff), DMA_OBJ_CHUNK_SIZE, 0x20, 0);
-    REG_IME = 1;
-    REG_IME = 0;
-    dma_copy_or_queue(obj->buf4 + 3 * DMA_OBJ_CHUNK_SIZE,
-                      (void *)(VRAM + 3 * DMA_OBJ_CHUNK_SIZE + obj->vramOff), DMA_OBJ_CHUNK_SIZE, 0x20, 0);
-    REG_IME = 1;
+    UPLOAD_CHUNK(canvas, 0);
+    UPLOAD_CHUNK(canvas, 1);
+    UPLOAD_CHUNK(canvas, 2);
+    UPLOAD_CHUNK(canvas, 3);
 }
 
-/* Fills the 0x5000-byte buffer at *dstSlot with a word that repeats the 4-bit value in every nibble
-   (one colour index across a whole 8bpp-free tile block), using CpuFastSet's fill mode. */
-void canvas_fill(void **dstSlot, u32 value)
+/* Fills the bitmap with one colour. */
+void canvas_fill(struct Canvas *canvas, u32 value)
 {
     register u32 nibble asm("r3") = value;
     register u32 word asm("r1");
@@ -292,23 +244,18 @@ void canvas_fill(void **dstSlot, u32 value)
     word |= shifted;
     shifted = nibble << 28;
     word |= shifted;
-    CpuFastFill(word, *dstSlot, 0x5000);
+    CpuFastFill(word, canvas->bitmap, CANVAS_TILES_SIZE);
 }
 
-/* Calls the object's hook (at +0x14) with the object's x and y; the hook's third argument is x again. */
-void canvas_make_tiles(struct HookObj14 *obj)
+/* Turns the bitmap into tiles. */
+void canvas_make_tiles(struct Canvas *canvas)
 {
-    s32 x = obj->x;
-    s32 y = obj->y;
-    void (*hook)(s32, s32, s32) = obj->hook;
-    hook(x, y, x);
+    canvas->makeTiles(canvas->bitmap, canvas->tiles, canvas->bitmap);
 }
 
-/* Draws a quad into obj's bitmap: the outline runs 0 -> 1 -> 3 -> 2 -> 0 (the vertices are given in Z order), then
- * the inside is filled with color. With cull enabled, a quad whose first two edges turn the wrong way (facing away)
- * is skipped. The object's begin hook (vtable slot 6) runs before the first edge. */
-void canvas_draw_quad(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color,
-                    struct CullFlag cull)
+/* Fills the quad 0-1-3-2. With cull set, nothing is drawn when it shows its back. */
+void canvas_draw_quad(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3,
+                      u8 color, struct CullFlag cull)
 {
     if (cull.enabled)
     {
@@ -320,18 +267,17 @@ void canvas_draw_quad(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2,
         if (dx1 * dy2 - dy1 * dx2 < 0)
             return;
     }
-    ((void (**)(void *))obj)[6](((void **)obj)[2]);
-    canvas_draw_edge(obj, x0, y0, x1, y1);
-    canvas_draw_edge(obj, x1, y1, x3, y3);
-    canvas_draw_edge(obj, x3, y3, x2, y2);
-    canvas_draw_edge(obj, x2, y2, x0, y0);
-    canvas_fill_spans(obj, color);
+    canvas->clearSpans(canvas->spans);
+    canvas_draw_edge(canvas, x0, y0, x1, y1);
+    canvas_draw_edge(canvas, x1, y1, x3, y3);
+    canvas_draw_edge(canvas, x3, y3, x2, y2);
+    canvas_draw_edge(canvas, x2, y2, x0, y0);
+    canvas_fill_spans(canvas, color);
 }
 
-/* Draws the triangle (x0, y0), (x1, y1), (x2, y2) into the span table of `raster`: its three edges, then
-   the rows between them. With cull.enabled set, a back-facing triangle (negative cross product) is skipped. */
-void canvas_draw_triangle(void *raster, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color,
-                           struct CullFlag cull)
+/* Fills a triangle, with the same rule for its back. */
+void canvas_draw_triangle(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color,
+                          struct CullFlag cull)
 {
     if (cull.enabled)
     {
@@ -343,64 +289,53 @@ void canvas_draw_triangle(void *raster, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, 
         if (dx1 * dy2 - dy1 * dx2 < 0)
             return;
     }
-    ((void (**)(void *))raster)[6](((void **)raster)[2]);
-    canvas_draw_edge(raster, x0, y0, x1, y1);
-    canvas_draw_edge(raster, x1, y1, x2, y2);
-    canvas_draw_edge(raster, x2, y2, x0, y0);
-    canvas_fill_spans(raster, color);
+    canvas->clearSpans(canvas->spans);
+    canvas_draw_edge(canvas, x0, y0, x1, y1);
+    canvas_draw_edge(canvas, x1, y1, x2, y2);
+    canvas_draw_edge(canvas, x2, y2, x0, y0);
+    canvas_fill_spans(canvas, color);
 }
 
-/* Fills the object's 0x280-entry colour ramp (buf4): each entry is the object's 15-bit colour level
-   scaled down by 5 bits, plus its index, with the top bits set. The ramp is then copied to
-   VRAM + vramOff as 0x500 bytes. */
-void canvas_upload_map(struct GradObj *obj)
+/* Writes the tile map that shows the tiles one after the other. The tiles' own memory is used to build
+ * it. */
+void canvas_upload_map(struct Canvas *canvas)
 {
-    u16 *dst = obj->buf4;
+    u16 *dst = (u16 *)canvas->tiles;
     s32 i;
 
     for (i = 0; i <= 0x27F; i++)
     {
-        *dst = (((obj->level & 0x7FFF) >> 5) + i) | 0xF000;
+        *dst = (((canvas->tilesVram & 0x7FFF) >> 5) + i) | 0xF000;
         dst++;
     }
-    dma_copy_or_queue(obj->buf4, (void *)(0x06000000 + obj->vramOff), 0x500, 0x20, 0);
+    dma_copy_or_queue(canvas->tiles, (void *)(VRAM + canvas->mapVram), 0x500, 0x20, 0);
 }
 
-/* Destructor of a DmaObj: cancels the four queued VRAM uploads of its tile buffer (each with
-   interrupts off, see canvas_upload_tiles), frees buf18, buf14, buf8 and buf0 (not buf4) and,
-   when bit 0 of `flags` is set, the object itself. */
-void canvas_destroy(struct DmaObj *obj, u32 flags)
+/* Destructor of a canvas; with bit 0 of flags its memory goes too. */
+void canvas_destroy(struct Canvas *canvas, u32 flags)
 {
-    REG_IME = 0;
-    dma_cancel_request(VRAM + obj->vramOff);
-    REG_IME = 1;
-    REG_IME = 0;
-    dma_cancel_request(VRAM + DMA_OBJ_CHUNK_SIZE + obj->vramOff);
-    REG_IME = 1;
-    REG_IME = 0;
-    dma_cancel_request(VRAM + 2 * DMA_OBJ_CHUNK_SIZE + obj->vramOff);
-    REG_IME = 1;
-    REG_IME = 0;
-    dma_cancel_request(VRAM + 3 * DMA_OBJ_CHUNK_SIZE + obj->vramOff);
-    REG_IME = 1;
-    if (obj->buf18 != NULL)
+    CANCEL_CHUNK(canvas, 0);
+    CANCEL_CHUNK(canvas, 1);
+    CANCEL_CHUNK(canvas, 2);
+    CANCEL_CHUNK(canvas, 3);
+    if (canvas->clearSpans != NULL)
     {
-        heap_free_a(obj->buf18);
+        heap_free_a(canvas->clearSpans);
     }
-    if (obj->buf14 != NULL)
+    if (canvas->makeTiles != NULL)
     {
-        heap_free_a(obj->buf14);
+        heap_free_a(canvas->makeTiles);
     }
-    if (obj->buf8 != NULL)
+    if (canvas->spans != NULL)
     {
-        heap_free_a(obj->buf8);
+        heap_free_a(canvas->spans);
     }
-    if (obj->buf0 != NULL)
+    if (canvas->bitmap != NULL)
     {
-        heap_free_a(obj->buf0);
+        heap_free_a(canvas->bitmap);
     }
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_free_b(canvas);
     }
 }

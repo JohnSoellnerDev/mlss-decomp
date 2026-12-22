@@ -2,6 +2,7 @@
  * field object parts. */
 
 #include "global.h"
+#include "struct/canvas.h"
 #include "scene/scene_modes.h"
 #include "struct/script.h"
 #include "struct/room.h"
@@ -39,7 +40,7 @@
 #include "struct/field_obj.h"
 #include "struct/map_tile.h"
 
-extern struct AnimGfx *gBattleStarGfx; /* the point model's bitmap */
+extern struct Canvas *gBattleStarGfx; /* the point model's bitmap */
 extern s16 (*gBattleStarVerts)[3];   /* its 20 vertices, x y z */
 extern u8 *gBattleStarFaceOrder;         /* its 26 faces, sorted by depth */
 extern s16 *gBattleStarFaceDepth;        /* the depth of each face */
@@ -118,8 +119,8 @@ void room_step_battle_star(struct Room *obj)
             run_pending_obj_callbacks();
             obj->callbacksPending = 0;
         }
-        STORE_NEW(gBattleStarGfx, canvas_init(heap_alloc2(sizeof(struct AnimGfx), 0, gPointModelAnimTag, 1),
-                                                0xB000, 0xA800, 0xF));
+        STORE_NEW(gBattleStarGfx, canvas_init(heap_alloc2(sizeof(struct Canvas), 0, gPointModelAnimTag, 1),
+                                              0xB000, 0xA800, 0xF));
         gBattleStarVerts = heap_alloc(0x78, 0, gPointModelVertsTag, 1);
         gBattleStarFaceOrder = heap_alloc(0x1A, 0, gPointModelOrderTag, 1);
         gBattleStarFaceDepth = heap_alloc(0x34, 0, gPointModelDepthTag, 1);
@@ -130,7 +131,7 @@ void room_step_battle_star(struct Room *obj)
         obj->gfxState++;
         break;
     case 2:
-        canvas_upload_map((struct GradObj *)gBattleStarGfx);
+        canvas_upload_map(gBattleStarGfx);
         gBgRequestPtr->bg0Vofs = 0;
         gBgRequestPtr->bg0Hofs = 0;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
@@ -159,7 +160,7 @@ void room_step_battle_star(struct Room *obj)
         }
         else
         {
-            canvas_fill((void **)gBattleStarGfx, 0);
+            canvas_fill(gBattleStarGfx, 0);
             CpuCopy16(gBattleStarVertices, gBattleStarVerts, 0x78);
             v = gBattleStarVerts[0];
             for (vtx = 0; vtx < 20; vtx++)
@@ -237,19 +238,19 @@ void room_step_battle_star(struct Room *obj)
             {
                 cull2.enabled = FALSE;
                 canvas_draw_triangle(gBattleStarGfx, gBattleStarVerts[face[1]][0],
-                                      gBattleStarVerts[face[1]][1], gBattleStarVerts[face[2]][0],
-                                      gBattleStarVerts[face[2]][1], gBattleStarVerts[face[3]][0],
-                                      gBattleStarVerts[face[3]][1], 0xF, cull);
+                                     gBattleStarVerts[face[1]][1], gBattleStarVerts[face[2]][0],
+                                     gBattleStarVerts[face[2]][1], gBattleStarVerts[face[3]][0],
+                                     gBattleStarVerts[face[3]][1], 0xF, cull);
             }
             else
                 canvas_draw_quad(gBattleStarGfx, gBattleStarVerts[face[1]][0], gBattleStarVerts[face[1]][1],
-                               gBattleStarVerts[face[2]][0], gBattleStarVerts[face[2]][1],
-                               gBattleStarVerts[face[3]][0], gBattleStarVerts[face[3]][1],
-                               gBattleStarVerts[face[4]][0], gBattleStarVerts[face[4]][1], 8, cull2);
+                                 gBattleStarVerts[face[2]][0], gBattleStarVerts[face[2]][1],
+                                 gBattleStarVerts[face[3]][0], gBattleStarVerts[face[3]][1],
+                                 gBattleStarVerts[face[4]][0], gBattleStarVerts[face[4]][1], 8, cull2);
             if (++cnt < 26)
                 goto draw;
-            canvas_make_tiles((struct HookObj14 *)gBattleStarGfx);
-            canvas_upload_tiles((struct DmaObj *)gBattleStarGfx);
+            canvas_make_tiles(gBattleStarGfx);
+            canvas_upload_tiles(gBattleStarGfx);
             gBattleStarVblankSnap = gSys.vblankCount;
             gBattleStarScale += gBattleStarVblankSnap * 4;
             gBattleStarAngleY += gBattleStarVblankSnap * 4;
@@ -261,7 +262,7 @@ void room_step_battle_star(struct Room *obj)
         heap_free_b(gBattleStarFaceOrder);
         heap_free_b(gBattleStarVerts);
         if (gBattleStarGfx != NULL)
-            canvas_destroy((struct DmaObj *)gBattleStarGfx, 3);
+            canvas_destroy(gBattleStarGfx, 3);
         obj->inTransition = 0;
         gSys.oamHold = 0;
         obj->battle.fadeColour = 0x3DE;

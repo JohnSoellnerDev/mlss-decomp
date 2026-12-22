@@ -42,7 +42,7 @@ void chuckolator_wave_release(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0xD7A, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
         child = actor_spawn(obj->part, 0x408A, obj->baseX / 256 - 17, obj->baseY / 256 + 2, obj->baseZ / 256,
-                          obj->sprite->oam.bits.flipX, 1);
+                            obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->showFlags.bits.shadow = 4;
         child->work.velocity.x = obj->work.velocity.x;
@@ -84,7 +84,7 @@ void chuckolator_wave_walk_home(struct Actor *obj)
         if (obj->work.velocity.y != 0)
         {
             child = actor_spawn(obj->part, 0x408A, 1, obj->baseY / 256 + 2, obj->baseZ / 256,
-                              obj->sprite->oam.bits.flipX, 1);
+                                obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
             child->showFlags.bits.shadow = 4;
             pass_hit_flags(child, obj);
@@ -125,12 +125,12 @@ void chuckolator_shoot_fire(struct Actor *obj)
         if (obj->work.turn.side == 0)
         {
             child = actor_spawn(obj->part, 0x408B, obj->baseX / 0x100 - 0x40, obj->baseY / 0x100 + 2,
-                              obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
+                                obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
         }
         else
         {
             child = actor_spawn(obj->part, 0x408C, obj->baseX / 0x100 - 0x3C, obj->baseY / 0x100 + 2,
-                              obj->baseZ / 0x100 + 0x1D, obj->sprite->oam.bits.flipX, 1);
+                                obj->baseZ / 0x100 + 0x1D, obj->sprite->oam.bits.flipX, 1);
         }
         obj->child = child;
         child->showFlags.bits.shadow = 2;
@@ -473,7 +473,7 @@ void mom_piranha_fireball_spit(struct Actor *obj)
         play_sound(0x86, -1);
         effect_spawn_at(0x1C07, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, 0x40D3, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
-                          obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->showFlags.bits.shadow = 6;
         pass_hit_flags(child, obj);
@@ -535,7 +535,7 @@ void mom_fireball_return(struct Actor *obj)
         }
         obj->targetX = 30;
         obj->state = mom_fireball_enemies_wait;
-        obj->sprite->flags.bits.refresh = 1;
+        obj->sprite->flags.bits.hidden = 1;
         obj->posX = 0x12C00;
         play_sound(0x40, -1);
     }

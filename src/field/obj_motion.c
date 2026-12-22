@@ -558,7 +558,7 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
                                 (obj->screenY <= subY || obj->screenY >= -16 - obj->spriteHeight)))
     {
         obj->disabled = 0;
-        if (obj->visible && obj->sprite->flags.bits.refresh)
+        if (obj->visible && obj->sprite->flags.bits.hidden)
         {
             obj->updateLevels = 1;
             pair = obj->sprite->flags.bits.mode;

@@ -1,5 +1,4 @@
-/* Sprite object-list setup, tile maps, sprite stepping and the OAM writers for
- * sprite parts. */
+/* Animations of sprites, and the routines that turn a sprite's picture into OBJs. */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -11,44 +10,90 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 
-/* The ROM code of the object-list routines that sprite_routines_init copies into one heap block
-   (gSortOamNodes, entry points gWriteOamNodes / gLinkOamNodes). */
+#define ROUTINE_SIZE(start, end) ((u32)(end) - (u32)(start))
+
+/* The ends of the routines, counted from other symbols: the original had names of their own for them. */
+#define SORT_ROUTINE_END (canvas_tiles_routine - 0xD4) /* = oam_nodes_write_routine, 0x080008B8 */
+#define WRITE_ROUTINE_END (gRamRoutinesRomEnd - 0x200)  /* = oam_nodes_link_routine, 0x080008F0 */
+#define LINK_ROUTINE_END clear_spans_routine             /* 0x08000914 */
+
+/* The source of obj_affine_set */
+struct GfxAffineSrc
+{
+    s16 sx;
+    s16 sy;
+    u16 theta;
+    u16 pad;
+};
+
+/* Format 0: the three OBJ attributes themselves */
+struct OamPart6
+{
+    s8 y;
+    u8 attr0High; /* bits 0-1: affine mode, 2-3: OBJ mode, 4: mosaic, 5: 256 colours, 6-7: shape */
+    u8 x;
+    u8 attr1High; /* bit 0: sign of x, 1-5: matrix (or 4-5: mirroring), 6-7: size */
+    u8 tile;
+    u8 attr2High; /* bits 0-1: high bits of the tile, 2-3: priority, 4-7: palette */
+} __attribute__((packed));
+
+/* Format 1 */
+struct OamPart5
+{
+    s8 dx;
+    s8 dy;
+    u8 form; /* bits 0-3: matrix (or 2-3: mirroring), 4-7: palette */
+    u8 tile;
+    u8 flags; /* bit 0: high bit of the tile, 1: second priority, 2-3: affine mode, 4-5: size, 6-7: shape */
+} __attribute__((packed));
+
+/* Formats 2 and 3 */
+struct OamPart
+{
+    s8 dx;
+    s8 dy;
+    u8 tile;
+    u8 flags; /* bits 0-1: palette (format 3: high bit of the tile, second priority), 2-3: mirroring, 4-5: size,
+                 6-7: shape */
+};
+
+/* Formats 4 and 5 */
+struct OamPart3
+{
+    u8 x; /* bits 0-5: offset, 6-7: shape */
+    u8 y; /* bits 0-5: offset, 6-7: size */
+    u8 tile; /* format 4: bit 7: mirrored left-right */
+} __attribute__((packed));
+
 extern u8 oam_nodes_sort_routine[];
 extern u8 oam_nodes_write_routine[];
 extern u8 gHeapTagOamRoutines[];
-
-#define ROUTINE_SIZE(start, end) ((u32)(end) - (u32)(start))
-
-/* The ends of the three routine blocks sprite_routines_init copies. Each is the address of the
-   next routine, but the original loads it from a literal pool entry of its own, so it was a
-   symbol of its own (as SERIAL_ROUTINE_B_END in system/agb_main.c). Spelled from symbols the
-   function doesn't otherwise use (so the compiler neither merges nor folds them) until
-   config/symbols.txt gets dup= names for them. */
-#define SPRITE_PASS_HOOK_END (canvas_tiles_routine - 0xD4) /* = oam_nodes_write_routine, 0x080008B8 */
-#define SPRITE_EMIT_HOOK_END (gRamRoutinesRomEnd - 0x200)  /* = oam_nodes_link_routine, 0x080008F0 */
-#define SPRITE_HOOK_C_END clear_spans_routine             /* 0x08000914 */
-extern DrawPartsFn *const gDrawPartsRomRoutines[]; /* the drawing routines in the ROM, by the format they draw */
+extern DrawPartsFn *const
+    gDrawPartsRomRoutines[]; /* the drawing routines in the ROM, by the format they draw */
 extern u16 gDrawPartsSizes[];
 extern const u8 *gHeapTagsDrawParts[];
+extern void (*gRamDecompressRoutine)(const void *src, void *dst); /* the RAM copy of the decompressor */
+extern const u8 gHeapTagTileRuns[];
+extern const u8 gPartFormatSizes[];
+extern const u8 gOamSizeTable[];
 
-/* Sets up the sprite code: copies the three object-list routines (pass hook, emit hook and a
- * third hook) into one heap block, then fills the sprite-command handler table: for each ROM
- * handler bit set in mask it loads a fresh copy in the heap, otherwise it uses the ROM default.
- * mask is kept in gDrawPartsInRam for the teardown. */
+/* Copies the routines that sort and write the OAM nodes to RAM, and those of the drawing routines whose
+ * bit is set in mask; the others run from the ROM. */
 void sprite_routines_init(u8 mask)
 {
     s32 i;
 
     gSortOamNodes = heap_alloc_raw(0,
-                                        ROUTINE_SIZE(oam_nodes_sort_routine, SPRITE_PASS_HOOK_END) +
-                                            ROUTINE_SIZE(oam_nodes_write_routine, SPRITE_EMIT_HOOK_END) +
-                                            ROUTINE_SIZE(oam_nodes_link_routine, SPRITE_HOOK_C_END),
-                                        gHeapTagOamRoutines);
-    CpuCopy32(oam_nodes_sort_routine, gSortOamNodes, ROUTINE_SIZE(oam_nodes_sort_routine, SPRITE_PASS_HOOK_END));
-    gWriteOamNodes = (void *)(gSortOamNodes + ROUTINE_SIZE(oam_nodes_sort_routine, SPRITE_PASS_HOOK_END));
-    CpuCopy32(oam_nodes_write_routine, gWriteOamNodes, ROUTINE_SIZE(oam_nodes_write_routine, SPRITE_EMIT_HOOK_END));
-    gLinkOamNodes = (void *)(gWriteOamNodes + ROUTINE_SIZE(oam_nodes_write_routine, SPRITE_EMIT_HOOK_END));
-    CpuCopy32(oam_nodes_link_routine, gLinkOamNodes, ROUTINE_SIZE(oam_nodes_link_routine, SPRITE_HOOK_C_END));
+                                   ROUTINE_SIZE(oam_nodes_sort_routine, SORT_ROUTINE_END) +
+                                       ROUTINE_SIZE(oam_nodes_write_routine, WRITE_ROUTINE_END) +
+                                       ROUTINE_SIZE(oam_nodes_link_routine, LINK_ROUTINE_END),
+                                   gHeapTagOamRoutines);
+    CpuCopy32(oam_nodes_sort_routine, gSortOamNodes, ROUTINE_SIZE(oam_nodes_sort_routine, SORT_ROUTINE_END));
+    gWriteOamNodes = (void *)(gSortOamNodes + ROUTINE_SIZE(oam_nodes_sort_routine, SORT_ROUTINE_END));
+    CpuCopy32(oam_nodes_write_routine, gWriteOamNodes,
+              ROUTINE_SIZE(oam_nodes_write_routine, WRITE_ROUTINE_END));
+    gLinkOamNodes = (void *)(gWriteOamNodes + ROUTINE_SIZE(oam_nodes_write_routine, WRITE_ROUTINE_END));
+    CpuCopy32(oam_nodes_link_routine, gLinkOamNodes, ROUTINE_SIZE(oam_nodes_link_routine, LINK_ROUTINE_END));
     CpuFill32(0, gDrawPartsRoutines, SPRITE_CMD_HANDLER_COUNT * 4);
     for (i = 0; i < SPRITE_CMD_HANDLER_COUNT; i++)
     {
@@ -66,11 +111,12 @@ void sprite_routines_init(u8 mask)
     gDrawPartsInRam = mask;
 }
 
-extern void (*gRamDecompressRoutine)(const void *src, void *dst); /* the RAM copy of the decompressor */
-
-void sprite_set_anim(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s32 cbArg)
+/* Starts animation `id` of a sprite. frame is its first frame; with -1 it starts from the beginning at
+ * normal speed, and a sprite that is new gets ready to be drawn. cb is called at the end of the
+ * animation. */
+void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback cb, s32 cbArg)
 {
-    const struct AnimSet *set = obj->animSet;
+    const struct AnimSet *set = sprite->animSet;
     struct CellTable *table;
     u8 *anim;
     u8 *src;
@@ -83,53 +129,53 @@ void sprite_set_anim(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s3
 
     table = (struct CellTable *)((u8 *)set - READ_U16(set->cellsOffset));
     w = READ_U16(set->tileCount);
-    obj->cellTiles = (w >> 9) + 1;
-    obj->gfx.bits.tileCount = (u16)(w & 0x1FF) + 1;
-    obj->oam.bits.colors256 = set->maxParts >> 7;
-    obj->maxParts = ANIM_SET_PARTS(set);
-    obj->animCount = set->animCount;
+    sprite->cellTiles = (w >> 9) + 1;
+    sprite->gfx.bits.tileCount = (u16)(w & 0x1FF) + 1;
+    sprite->oam.bits.colors256 = set->maxParts >> 7;
+    sprite->maxParts = ANIM_SET_PARTS(set);
+    sprite->animCount = set->animCount;
     anim = (u8 *)set + READ_U16(*(set->anims + id));
-    obj->flags.bits.hold = 0;
-    obj->flags.bits.mode = ANIM_LOOP;
-    obj->callback = cb;
-    obj->callbackArg = cbArg;
-    if (cell == -1)
+    sprite->flags.bits.hold = 0;
+    sprite->flags.bits.mode = ANIM_LOOP;
+    sprite->callback = cb;
+    sprite->callbackArg = cbArg;
+    if (frame == -1)
     {
-        obj->frame = 0;
-        obj->flags.bits.animDone = 0;
-        obj->flags.bits.refresh = 1;
-        obj->animSpeed = 0x10;
-        src = obj->tileMap;
+        sprite->frame = 0;
+        sprite->flags.bits.animDone = 0;
+        sprite->flags.bits.hidden = 1;
+        sprite->animSpeed = 0x10;
+        src = sprite->tileMap;
         if (src != NULL && *src != 1)
             sprite_make_tile_map(src, set);
-        if (obj->packedTiles != NULL && obj->tileJob->state == UNPACK_PENDING &&
-            (obj->gfx.bits.unpackNow || gUnpackTailRoutine != decompress_routine_tail))
+        if (sprite->packedTiles != NULL && sprite->tileJob->state == UNPACK_PENDING &&
+            (sprite->gfx.bits.unpackNow || gUnpackTailRoutine != decompress_routine_tail))
         {
             s32 size;
             s32 n;
             s32 d;
 
-            size = obj->gfx.bits.tileCount << 5;
-            n = read_varlen_plus1(obj->packedTiles);
+            size = sprite->gfx.bits.tileCount << 5;
+            n = read_varlen_plus1(sprite->packedTiles);
             d = size - n;
             if (d > 0)
             {
-                MEM_FILL(0, obj->tiles + n, d);
-                obj->gfx.bits.tileCount = n / 0x20;
+                MEM_FILL(0, sprite->tiles + n, d);
+                sprite->gfx.bits.tileCount = n / 0x20;
             }
-            gRamDecompressRoutine(obj->tileJob->src, obj->tileJob->dst);
-            obj->tileJob->state = UNPACK_DONE;
-            obj->packedTiles = NULL;
-            obj->flags.bits.tilesReady = gSys.oamSwap + 1;
+            gRamDecompressRoutine(sprite->tileJob->src, sprite->tileJob->dst);
+            sprite->tileJob->state = UNPACK_DONE;
+            sprite->packedTiles = NULL;
+            sprite->flags.bits.tilesReady = gSys.oamSwap + 1;
         }
-        if (obj->packedTiles == NULL && obj->tileMap == NULL)
-            obj->flags.bits.tilesReady = gSys.oamSwap + 1;
-        if (obj->palettes != NULL)
-            obj->flags13.bits.palReady = gSys.oamSwap + 1;
+        if (sprite->packedTiles == NULL && sprite->tileMap == NULL)
+            sprite->flags.bits.tilesReady = gSys.oamSwap + 1;
+        if (sprite->palettes != NULL)
+            sprite->loadFlags.bits.palReady = gSys.oamSwap + 1;
     }
     else
     {
-        obj->frame = cell;
+        sprite->frame = frame;
     }
     first = anim[0];
     if (first == 0)
@@ -138,32 +184,29 @@ void sprite_set_anim(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s3
         if ((b & ANIM_FLIP) != 0)
         {
             anim = (u8 *)set + READ_U16(*(set->anims + (b & ANIM_MIRRORED)));
-            obj->oam.bits.flipX = b >> 6;
-            obj->oam.bits.flipY = b >> 7;
+            sprite->oam.bits.flipX = b >> 6;
+            sprite->oam.bits.flipY = b >> 7;
             first = anim[0];
         }
     }
-    idx = ANIM_FRAME(obj->frame);
-    obj->cell = anim[idx];
+    idx = ANIM_FRAME(sprite->frame);
+    sprite->cell = anim[idx];
     len = anim[idx + 1] << 4;
-    step = obj->animSpeed;
+    step = sprite->animSpeed;
     if (step < 0)
         step = -step;
-    obj->frameTime = len + step;
-    obj->anim = id;
-    obj->frameCount = first;
-    obj->animTime = 0;
-    obj->animData = anim;
-    obj->cellData = (u8 *)table + READ_U16(*(table->cells + obj->cell));
-    obj->gfx.bits.loaded = 1;
+    sprite->frameTime = len + step;
+    sprite->anim = id;
+    sprite->frameCount = first;
+    sprite->animTime = 0;
+    sprite->animData = anim;
+    sprite->cellData = (u8 *)table + READ_U16(*(table->cells + sprite->cell));
+    sprite->gfx.bits.loaded = 1;
 }
 
-extern const u8 gHeapTagTileRuns[];
-extern const u8 gPartFormatSizes[];
-
-/* Makes the tile map of an animation set in out: a 1, then for each cell a row with the place of each of its
- * parts' tiles among the tiles that are copied to VRAM for the cell. After the parts, whose size depends on their
- * format, a cell lists these tiles as runs: the first tile (2 bytes) and how many. */
+/* Makes the tile map of an animation set in out: a 1, then for each cell a row with the place of each of
+ * its parts' tiles among the tiles that are copied to VRAM for the cell. After the parts a cell lists
+ * these tiles as runs: the first tile (2 bytes) and how many. */
 void sprite_make_tile_map(u8 *out, const struct AnimSet *set)
 {
     struct CellTable *table;
@@ -257,13 +300,12 @@ static inline SpriteCallback sprite_callback(struct Sprite *s)
     return s->callback;
 }
 
-/* Advances the animation of a sprite by its speed (backwards when that is negative) and picks the cell of
- * the frame it reaches. At the end the animation starts again, holds its last frame (mode 1) or stops
- * (mode 2), and the sprite's callback runs. */
-void sprite_step_anim(struct Sprite *s)
+/* Lets the animation of a sprite go on by its speed. At the end it starts again, holds its last frame or
+ * hides the sprite (enum AnimEnd), and the sprite's callback runs. */
+void sprite_step_anim(struct Sprite *sprite)
 {
     u8 *anim;
-    s32 count;
+    s32 frameCount;
     s32 frame;
     s32 time;
     s32 left;
@@ -273,32 +315,32 @@ void sprite_step_anim(struct Sprite *s)
     s32 store;
     s32 idx;
 
-    if (!((s->tileJob != NULL && s->tileJob->state != UNPACK_DONE) ||
-          (s->tileMap != NULL && *s->tileMap != 1) || (s->flags.byte & 0x30)))
+    if (!((sprite->tileJob != NULL && sprite->tileJob->state != UNPACK_DONE) ||
+          (sprite->tileMap != NULL && *sprite->tileMap != 1) || (sprite->flags.byte & 0x30)))
     {
-        wasDone = s->flags.bits.animDone;
-        s->flags.bits.animDone = 0;
-        anim = s->animData;
-        count = s->frameCount;
-        time = s->animTime;
-        left = s->frameTime;
-        frame = s->frame;
-        cell = s->cell;
-        step = s->animSpeed;
+        wasDone = sprite->flags.bits.animDone;
+        sprite->flags.bits.animDone = 0;
+        anim = sprite->animData;
+        frameCount = sprite->frameCount;
+        time = sprite->animTime;
+        left = sprite->frameTime;
+        frame = sprite->frame;
+        cell = sprite->cell;
+        step = sprite->animSpeed;
         if (step < 0)
             step = -step;
         time += step;
         left -= step;
         while (left <= 0)
         {
-            if (s->animSpeed > 0)
+            if (sprite->animSpeed > 0)
             {
                 frame++;
-                if (frame >= count)
+                if (frame >= frameCount)
                 {
                     frame = 0;
                     time = 0;
-                    s->flags.bits.animDone = wasDone ^ 1;
+                    sprite->flags.bits.animDone = wasDone ^ 1;
                 }
             }
             else
@@ -306,9 +348,9 @@ void sprite_step_anim(struct Sprite *s)
                 frame--;
                 if (frame < 0)
                 {
-                    frame = count - 1;
+                    frame = frameCount - 1;
                     time = 0;
-                    s->flags.bits.animDone = wasDone ^ 1;
+                    sprite->flags.bits.animDone = wasDone ^ 1;
                 }
             }
             idx = ANIM_FRAME(frame);
@@ -316,56 +358,46 @@ void sprite_step_anim(struct Sprite *s)
             left += anim[idx + 1] << 4;
         }
         store = 1;
-        if (s->flags.bits.animDone)
+        if (sprite->flags.bits.animDone)
         {
-            if (s->flags.bits.mode == ANIM_HOLD_LAST)
+            if (sprite->flags.bits.mode == ANIM_HOLD_LAST)
             {
-                s->flags.bits.hold = 1;
-                frame = count - 1;
+                sprite->flags.bits.hold = 1;
+                frame = frameCount - 1;
                 idx = ANIM_FRAME(frame);
                 cell = anim[idx];
                 left = 1;
                 time = 0;
             }
-            else if (s->flags.bits.mode == ANIM_VANISH)
+            else if (sprite->flags.bits.mode == ANIM_VANISH)
             {
-                s->flags.bits.refresh = 1;
+                sprite->flags.bits.hidden = 1;
                 store = 0;
             }
         }
         if (store)
         {
             struct CellTable *table =
-                (struct CellTable *)((u8 *)s->animSet - READ_U16(s->animSet->cellsOffset));
+                (struct CellTable *)((u8 *)sprite->animSet - READ_U16(sprite->animSet->cellsOffset));
 
-            s->cellData = (u8 *)table + READ_U16(*(table->cells + cell));
-            s->animTime = time;
-            s->frameTime = left;
-            s->frame = frame;
-            s->cell = cell;
+            sprite->cellData = (u8 *)table + READ_U16(*(table->cells + cell));
+            sprite->animTime = time;
+            sprite->frameTime = left;
+            sprite->frame = frame;
+            sprite->cell = cell;
         }
     }
     {
-        SpriteCallback cb = sprite_callback(s);
+        SpriteCallback cb = sprite_callback(sprite);
 
-        if (cb != NULL && (s->gfx.bits.callAlways || (s->flags.byte & 0x28) == 8))
-            cb(s, s->callbackArg);
+        if (cb != NULL && (sprite->gfx.bits.callAlways || (sprite->flags.byte & 0x28) == 8))
+            cb(sprite, sprite->callbackArg);
     }
 }
 
-/* obj_affine_set's source parameters (scale x, scale y, angle), filled as bitfields */
-struct GfxAffineSrc
-{
-    s16 sx;
-    s16 sy;
-    u16 theta;
-    u16 pad;
-};
-
 typedef s32 (*MathDivFn)(s32 num, s32 den);
 
-/* Writes the affine matrix of `aff` to `oam` and divides its entries by the object's shrink
-   factors (1.0 = 0x100). */
+/* Writes an affine matrix to OAM, stretched like the sprite. */
 static inline void affine_write(struct GfxAffineSrc *aff, s16 *oam, struct Sprite *obj)
 {
     s16 shrink;
@@ -385,15 +417,14 @@ static inline void affine_write(struct GfxAffineSrc *aff, s16 *oam, struct Sprit
     }
 }
 
-/* Copies the object's palettes (16 colours each) to the OBJ palette shadow slots named
-   by the set bits of palMask and marks those slots in the dirty mask at gSys. */
+/* Loads the sprite's colours into the palettes of its palMask. */
 static inline void load_palettes(struct Sprite *obj)
 {
     s32 bit = 0;
     s32 mask = obj->palMask;
     u32 j;
 
-    for (j = 0; j < obj->flags13.bits.paletteCount; j++)
+    for (j = 0; j < obj->loadFlags.bits.paletteCount; j++)
     {
         while ((u8)(mask ^ 1) & 1)
         {
@@ -407,7 +438,10 @@ static inline void load_palettes(struct Sprite *obj)
     }
 }
 
-struct OamNode *sprite_draw(struct Sprite *obj, struct OamNode *node, u8 *count)
+/* Puts the parts of a sprite's picture into the OAM nodes from `node` on and returns the next free one,
+ * after its graphics are unpacked and its tiles and palettes are on their way to VRAM. count is the
+ * number of OBJs drawn so far. */
+struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *count)
 {
     struct GfxAffineSrc affA;
     u8 *cmd;
@@ -419,74 +453,75 @@ struct OamNode *sprite_draw(struct Sprite *obj, struct OamNode *node, u8 *count)
     s32 i;
     u8 op;
 
-    if (obj->packedTiles != NULL)
+    if (sprite->packedTiles != NULL)
     {
-        if (obj->tileJob->state == UNPACK_PENDING)
+        if (sprite->tileJob->state == UNPACK_PENDING)
         {
-            s32 size = obj->gfx.bits.tileCount * 32;
-            s32 used = read_varlen_plus1(obj->packedTiles);
+            s32 size = sprite->gfx.bits.tileCount * 32;
+            s32 used = read_varlen_plus1(sprite->packedTiles);
             s32 rest = size - used;
 
             if (rest > 0)
             {
-                CpuFastFill(0, obj->tiles + used, rest);
-                obj->gfx.bits.tileCount = used / 32;
+                CpuFastFill(0, sprite->tiles + used, rest);
+                sprite->gfx.bits.tileCount = used / 32;
             }
-            submit_unpack_job(obj->tileJob);
+            submit_unpack_job(sprite->tileJob);
         }
-        else if (obj->tileJob->state == UNPACK_DONE)
+        else if (sprite->tileJob->state == UNPACK_DONE)
         {
-            obj->packedTiles = NULL;
-            obj->flags.bits.tilesReady = gSys.oamSwap + 1;
+            sprite->packedTiles = NULL;
+            sprite->flags.bits.tilesReady = gSys.oamSwap + 1;
         }
     }
 
-    if (obj->tileJob == NULL || obj->tileJob->state == UNPACK_DONE)
+    if (sprite->tileJob == NULL || sprite->tileJob->state == UNPACK_DONE)
     {
-        if (obj->tileMap != NULL)
+        if (sprite->tileMap != NULL)
         {
-            if (*obj->tileMap != 1)
+            if (*sprite->tileMap != 1)
                 return node;
-            obj->vramSize = 0;
+            sprite->vramSize = 0;
         }
         else
         {
-            if (obj->flags.bits.tilesReady != 0)
+            if (sprite->flags.bits.tilesReady != 0)
             {
-                if (obj->flags.bits.tilesReady == 1)
-                    dma_copy_or_queue(obj->tiles, (void *)(0x06010000 + obj->vramOffset),
-                                      obj->oam.bits.sizeFixed ? obj->vramSize : obj->gfx.bits.tileCount * 32,
+                if (sprite->flags.bits.tilesReady == 1)
+                    dma_copy_or_queue(sprite->tiles, (void *)(0x06010000 + sprite->vramOffset),
+                                      sprite->oam.bits.sizeFixed ? sprite->vramSize
+                                                                 : sprite->gfx.bits.tileCount * 32,
                                       0x20, 0);
-                obj->flags.bits.tilesReady--;
+                sprite->flags.bits.tilesReady--;
             }
-            if (obj->tileMap != NULL)
-                obj->vramSize = 0;
+            if (sprite->tileMap != NULL)
+                sprite->vramSize = 0;
         }
-        if (!obj->flags.bits.refresh)
+        if (!sprite->flags.bits.hidden)
         {
-            /* filled by the frame command: up to 4 affine slots (-1 = unused) */
+            /* the affine matrix for each mirroring, -1: none */
             s8 slots[4];
 
-            if (obj->flags13.bits.palReady != 0)
+            if (sprite->loadFlags.bits.palReady != 0)
             {
-                if (obj->flags13.bits.palReady == 1)
-                    load_palettes(obj);
-                obj->flags13.bits.palReady--;
+                if (sprite->loadFlags.bits.palReady == 1)
+                    load_palettes(sprite);
+                sprite->loadFlags.bits.palReady--;
             }
 
-            slot = obj->oam.bits.affineSlot;
-            obj->oam.bits.affineCount = 0;
-            if (obj->tileMap != NULL)
-                tiles = obj->tileMap + (obj->cell * obj->maxParts + 1);
+            slot = sprite->oam.bits.affineSlot;
+            sprite->oam.bits.affineCount = 0;
+            if (sprite->tileMap != NULL)
+                tiles = sprite->tileMap + (sprite->cell * sprite->maxParts + 1);
             else
                 tiles = NULL;
 
-            cur = obj->cellData;
+            cur = sprite->cellData;
             n = *cur++;
             if (n & 0x80)
             {
                 n &= 0x7F;
-                if (!obj->gfx.bits.sharesAffine)
+                if (!sprite->gfx.bits.sharesAffine)
                 {
                     s16 *oam = (s16 *)&gSys.oam[gSys.oamBank][slot * 4].attr3;
 
@@ -497,33 +532,33 @@ struct OamNode *sprite_draw(struct Sprite *obj, struct OamNode *node, u8 *count)
                         u16 a;
 
                         v = READ_U16(((struct CellAffine *)cur)->scaleX);
-                        q = DIV(0x01000000, obj->scaleX * v);
-                        if (obj->oam.bits.flipX)
+                        q = DIV(0x01000000, sprite->scaleX * v);
+                        if (sprite->oam.bits.flipX)
                             q = -q;
                         affA.sx = q;
                         v = READ_U16(((struct CellAffine *)cur)->scaleY);
-                        q = DIV(0x01000000, obj->scaleY * v);
-                        if (obj->oam.bits.flipY)
+                        q = DIV(0x01000000, sprite->scaleY * v);
+                        if (sprite->oam.bits.flipY)
                             q = -q;
                         affA.sy = q;
                         v = READ_U16(((struct CellAffine *)cur)->rotation);
-                        if (obj->oam.bits.flipX)
+                        if (sprite->oam.bits.flipX)
                             v = -v;
-                        if (obj->oam.bits.flipY)
+                        if (sprite->oam.bits.flipY)
                             v = -v;
-                        a = obj->rotation - v;
+                        a = sprite->rotation - v;
                         affA.theta = a;
-                        affine_write(&affA, oam, obj);
+                        affine_write(&affA, oam, sprite);
                         oam += 16;
                         slot++;
-                        obj->oam.bits.affineCount++;
+                        sprite->oam.bits.affineCount++;
                     }
                 }
                 else
                 {
                     cur += n * 6;
                     slot += n;
-                    obj->oam.bits.affineCount += n;
+                    sprite->oam.bits.affineCount += n;
                 }
                 n = *cur++;
             }
@@ -532,11 +567,11 @@ struct OamNode *sprite_draw(struct Sprite *obj, struct OamNode *node, u8 *count)
 
             cmd = cur;
             *(s32 *)slots = -1;
-            obj->oamNodes = node;
-            node = gDrawPartsRoutines[op](node, obj, &cmd, n, tiles, slots, slot, count);
+            sprite->oamNodes = node;
+            node = gDrawPartsRoutines[op](node, sprite, &cmd, n, tiles, slots, slot, count);
             cur = cmd;
 
-            if (!obj->gfx.bits.sharesAffine)
+            if (!sprite->gfx.bits.sharesAffine)
             {
                 u8 *oamBase = (u8 *)&gSys.oam[gSys.oamBank][0].attr3;
 
@@ -549,33 +584,33 @@ struct OamNode *sprite_draw(struct Sprite *obj, struct OamNode *node, u8 *count)
                     if (slots[i] == -1)
                         continue;
                     oam = (s16 *)(oamBase + slots[i] * 32);
-                    pa = obj->scaleX;
+                    pa = sprite->scaleX;
                     if (pa != 0x100)
                         pa = DIV(0x10000, pa);
                     if (i & 1)
                         pa = -pa;
                     affB.sx = pa;
-                    pd = obj->scaleY;
+                    pd = sprite->scaleY;
                     if (pd != 0x100)
                         pd = DIV(0x10000, pd);
                     if (i & 2)
                         pd = -pd;
                     affB.sy = pd;
-                    affB.theta = obj->rotation;
-                    affine_write(&affB, oam, obj);
+                    affB.theta = sprite->rotation;
+                    affine_write(&affB, oam, sprite);
                 }
             }
 
             if (tiles != NULL)
             {
-                u8 *list = gSys.oamSwap ? obj->dmaList : cur;
+                u8 *list = gSys.oamSwap ? sprite->dmaList : cur;
                 u32 acc = 0;
-                u32 noDma = obj->gfx.bits.sharesTiles;
+                u32 noDma = sprite->gfx.bits.sharesTiles;
 
                 if (list != NULL)
                 {
                     s32 cnt = *list++;
-                    u32 vram = obj->vramOffset;
+                    u32 vram = sprite->vramOffset;
 
                     for (i = 0; i < cnt; i++, list += 3)
                     {
@@ -583,64 +618,23 @@ struct OamNode *sprite_draw(struct Sprite *obj, struct OamNode *node, u8 *count)
                         s32 len = list[2] * 0x20;
 
                         if (!noDma)
-                            dma_copy_or_queue(obj->tiles + tile * 0x20, (void *)(0x06010000 + vram), len,
+                            dma_copy_or_queue(sprite->tiles + tile * 0x20, (void *)(0x06010000 + vram), len,
                                               0x20, 0);
                         vram += len;
                         acc += len;
                     }
                 }
-                obj->vramSize = acc;
-                obj->dmaList = gSys.oamSwap ? cur : NULL;
+                sprite->vramSize = acc;
+                sprite->dmaList = gSys.oamSwap ? cur : NULL;
             }
         }
     }
     return node;
 }
 
-extern const u8 gOamSizeTable[];
-
 /* The parts of a cell come in six formats, one for each of the drawing routines below. Offsets are
  * from the origin of the sprite. The low bits of the matrix number double as the part's own mirroring (bit 0 left-right, bit 1
  * upside down) when it does not bring a matrix. */
-
-/* Format 0: the three OBJ attributes themselves */
-struct OamPart6
-{
-    s8 y;
-    u8 attr0High; /* bits 0-1: affine mode, 2-3: OBJ mode, 4: mosaic, 5: 256 colours, 6-7: shape */
-    u8 x;
-    u8 attr1High; /* bit 0: sign of x, 1-5: matrix (or 4-5: mirroring), 6-7: size */
-    u8 tile;
-    u8 attr2High; /* bits 0-1: high bits of the tile, 2-3: priority, 4-7: palette */
-} __attribute__((packed));
-
-/* Format 1 */
-struct OamPart5
-{
-    s8 dx;
-    s8 dy;
-    u8 form; /* bits 0-3: matrix (or 2-3: mirroring), 4-7: palette */
-    u8 tile;
-    u8 flags; /* bit 0: high bit of the tile, 1: second priority, 2-3: affine mode, 4-5: size, 6-7: shape */
-} __attribute__((packed));
-
-/* Formats 2 and 3 */
-struct OamPart
-{
-    s8 dx;
-    s8 dy;
-    u8 tile;
-    u8 flags; /* bits 0-1: palette (format 3: high bit of the tile, second priority), 2-3: mirroring, 4-5: size,
-                 6-7: shape */
-};
-
-/* Formats 4 and 5 */
-struct OamPart3
-{
-    u8 x; /* bits 0-5: offset, 6-7: shape */
-    u8 y; /* bits 0-5: offset, 6-7: size */
-    u8 tile; /* format 4: bit 7: mirrored left-right */
-} __attribute__((packed));
 
 /* The lowest bit of v's low byte is clear. */
 static inline u32 low_byte_bit_clear(s32 v)
@@ -790,7 +784,7 @@ static inline void collect_palettes(u16 *slots, struct Sprite *obj)
 
 /* Draws parts of format 0 (see OamPart6). */
 struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
-                                s8 *matrices, u32 nextMatrix, u8 *drawn)
+                                   s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
     u16 palettes[16];
     u8 priorities[4];
@@ -916,7 +910,7 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
 
 /* Draws parts of format 1: smaller, and the sprite decides on the OBJ mode and the mosaic. */
 struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
-                                s8 *matrices, u32 nextMatrix, u8 *drawn)
+                                   s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
     u16 palettes[16];
     s32 mode;
@@ -1017,7 +1011,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
 
 /* Draws parts of format 2: no matrices of their own, and only the first of the priorities. */
 struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
-                                s8 *matrices, u32 nextMatrix, u8 *drawn)
+                                   s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
     u16 palettes[16];
     s32 mode;
@@ -1181,8 +1175,8 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
 }
 
 /* Draws parts of format 4: small offsets, one palette, only mirrored left-right. */
-struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count,
-                                        u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn)
+struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
+                                   s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
     s32 palette;
     s32 mode;
@@ -1253,8 +1247,8 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
 }
 
 /* Draws parts of format 5: format 4 with 256 tiles instead of the mirroring. */
-struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count,
-                                              u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn)
+struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count, u8 *tiles,
+                                   s8 *matrices, u32 nextMatrix, u8 *drawn)
 {
     s32 palette;
     s32 mode;

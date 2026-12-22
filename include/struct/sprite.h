@@ -48,7 +48,7 @@ struct SpriteFlagsBits
     u8 mode : 2; /* what happens at the animation's end: ANIM_LOOP, ... */
     u8 animDone : 1; /* set when the animation has reached its end */
     u8 hold : 1; /* freezes the animation on its current frame */
-    u8 refresh : 1; /* not in the object list: obj_queue_update puts it back */
+    u8 hidden : 1; /* not drawn; sprite_show and obj_queue_update bring it back */
     u8 tilesReady : 2; /* 0, or gSys.oamSwap + 1 once the tile data is in place (sprite_set_anim) */
 } __attribute__((packed));
 
@@ -58,7 +58,7 @@ union SpriteFlagsByte
     struct SpriteFlagsBits bits;
 } __attribute__((packed));
 
-struct SpriteFlags13Bits
+struct SpriteLoadBits
 {
     u8 palReady : 2; /* 0, or gSys.oamSwap + 1 when the palette slots were filled */
     u8 ownsTiles : 1; /* the sprite allocated tileJob itself and frees it */
@@ -66,10 +66,10 @@ struct SpriteFlags13Bits
     u8 paletteCount : 4;
 } __attribute__((packed));
 
-union SpriteFlags13Byte
+union SpriteLoadFlags
 {
     u8 byte;
-    struct SpriteFlags13Bits bits;
+    struct SpriteLoadBits bits;
 } __attribute__((packed));
 
 /* The four 2-bit OAM priorities; each part picks one of them. */
@@ -137,7 +137,7 @@ struct Sprite
     u16 depth; /* draw order among sprites of the same priority: lower is in front */
     union SpriteOam oam;
     union SpriteFlagsByte flags;
-    union SpriteFlags13Byte flags13;
+    union SpriteLoadFlags loadFlags;
     u16 palMask; /* bit n: uses OBJ palette n */
     u16 spriteId; /* entry of the bank's sprite table, which names the next three; 0xFFFF: none */
     u16 tilesId;
