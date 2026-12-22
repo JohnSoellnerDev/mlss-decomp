@@ -14,9 +14,6 @@
 #include "system/ram_routines.h"
 #include "globals.h"
 
-
-
-
 /*
  * Draws 2 sprites that bob on a spring. obj->data holds a scale, the spring's displacement and
  * its velocity, then 2 x/y/z points. Each point is scaled by scale/256, turned about the
@@ -63,7 +60,8 @@ void obj_spring_turn_points_2eb8(struct PointObj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < 2; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         srcY = *data++;
@@ -96,18 +94,23 @@ void obj_spring_turn_points_2eb8(struct PointObj *obj)
         pt.y = ry;
         pt.z = ((rz * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * sy)) / 0x100;
         pt.y = ry + spring;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = rx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = rx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -115,26 +118,30 @@ void obj_spring_turn_points_2eb8(struct PointObj *obj)
         }
         tmp = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = tmp + offs;
         tmp = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = tmp + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     spring += springVel;
@@ -192,7 +199,8 @@ void obj_spring_turn_points_3120(struct PointObj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < 2; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         srcY = *data++;
@@ -225,18 +233,23 @@ void obj_spring_turn_points_3120(struct PointObj *obj)
         pt.y = ry;
         pt.z = ((rz * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * sy)) / 0x100;
         pt.y = ry + spring;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = rx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = rx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -244,26 +257,30 @@ void obj_spring_turn_points_3120(struct PointObj *obj)
         }
         tmp = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = tmp + offs;
         tmp = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = tmp + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     spring += springVel;
@@ -319,7 +336,8 @@ void obj_spring_turn_points_3388(struct PointObj *obj)
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.oam;
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < 2; i++)
+    {
         offX = *state++;
         pt.x = offX;
         offY = *state++;
@@ -353,18 +371,23 @@ void obj_spring_turn_points_3388(struct PointObj *obj)
         pt.z = ((yawZ * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * scaledY)) / 0x100;
         pt.y = tmpY + angle;
 
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             ofs = yawX;
-            if (ofs < 0) {
+            if (ofs < 0)
+            {
                 ofs += 0xFF;
             }
             ofs >>= 8;
             pt.x = tmp - ofs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             ofs = yawX;
-            if (ofs < 0) {
+            if (ofs < 0)
+            {
                 ofs += 0xFF;
             }
             ofs >>= 8;
@@ -372,26 +395,30 @@ void obj_spring_turn_points_3388(struct PointObj *obj)
         }
         tmp = obj->posY;
         ofs = pt.y;
-        if (ofs < 0) {
+        if (ofs < 0)
+        {
             ofs += 0xFF;
         }
         ofs >>= 8;
         pt.y = tmp + ofs;
         tmp = obj->posZ;
         ofs = pt.z;
-        if (ofs < 0) {
+        if (ofs < 0)
+        {
             ofs += 0xFF;
         }
         ofs >>= 8;
         pt.z = tmp + ofs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     /* spring: the angle accelerates back towards 0 */
@@ -447,7 +474,8 @@ void obj_spring_turn_points_35f0(struct PointObj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < 2; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         srcY = *data++;
@@ -480,18 +508,23 @@ void obj_spring_turn_points_35f0(struct PointObj *obj)
         pt.y = ry;
         pt.z = ((rz * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * sy)) / 0x100;
         pt.y = ry + spring;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = rx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = rx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -499,26 +532,30 @@ void obj_spring_turn_points_35f0(struct PointObj *obj)
         }
         tmp = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = tmp + offs;
         tmp = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = tmp + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     spring += springVel;
@@ -563,24 +600,30 @@ void obj_scroll_point_3858(struct PointObj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         pt.y = *data++;
         pt.z = *data++;
         pt.x = srcX + drift;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = pt.x;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = pt.x;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -588,26 +631,30 @@ void obj_scroll_point_3858(struct PointObj *obj)
         }
         tmp = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = tmp + offs;
         tmp = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = tmp + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     drift += 0x300;
@@ -660,7 +707,8 @@ void obj_scroll_bounce_point_3978(struct PointObj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         srcY = *data++;
@@ -668,18 +716,23 @@ void obj_scroll_bounce_point_3978(struct PointObj *obj)
         pt.z = *data++;
         pt.x = srcX + drift;
         pt.y = srcY + bounce;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = pt.x;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = pt.x;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -687,32 +740,37 @@ void obj_scroll_bounce_point_3978(struct PointObj *obj)
         }
         tmp = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = tmp + offs;
         tmp = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = tmp + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     drift += 0x200;
     bounce += bounceVel;
     bounceVel += 0x80;
-    if (bounce > 0) {
+    if (bounce > 0)
+    {
         bounceVel = -0x600;
     }
     scale += 4;
@@ -770,7 +828,8 @@ void obj_grow_turn_points_3ac0(struct PointObj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 3; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         srcY = *data++;
@@ -803,18 +862,23 @@ void obj_grow_turn_points_3ac0(struct PointObj *obj)
         pt.y = ry;
         pt.z = ((rz * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * sy)) / 0x100;
         pt.y = ry + height;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = rx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = rx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -822,26 +886,30 @@ void obj_grow_turn_points_3ac0(struct PointObj *obj)
         }
         tmp = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = tmp + offs;
         tmp = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = tmp + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += 0x100;
@@ -897,7 +965,8 @@ void obj_damped_zoom_turn_points_3d24(struct PointObj *obj)
     pz = &pt.z;
     pmodel = &pt.oam;
     /* each piece: its offset (x, y, z) follows the state words */
-    for (piece = 0; piece < 3; piece++) {
+    for (piece = 0; piece < 3; piece++)
+    {
         x = *state++;
         pt.x = x;
         y = *state++;
@@ -927,18 +996,23 @@ void obj_damped_zoom_turn_points_3d24(struct PointObj *obj)
         pt.z = ((rz * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * sy)) / 0x100;
         pt.y = ry + yOffset;
         /* bit 7: mirrored */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -946,26 +1020,30 @@ void obj_damped_zoom_turn_points_3d24(struct PointObj *obj)
         }
         t = obj->posY;
         pos = pt.y;
-        if (pos < 0) {
+        if (pos < 0)
+        {
             pos += 0xFF;
         }
         pos >>= 8;
         pt.y = t + pos;
         t = obj->posZ;
         pos = pt.z;
-        if (pos < 0) {
+        if (pos < 0)
+        {
             pos += 0xFF;
         }
         pos >>= 8;
         pt.z = t + pos;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleStep;
@@ -1015,25 +1093,31 @@ void obj_bounce_point_3fb0(struct PointObj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         srcY = *data++;
         pt.y = srcY;
         pt.z = *data++;
         pt.y = srcY + height;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -1041,34 +1125,40 @@ void obj_bounce_point_3fb0(struct PointObj *obj)
         }
         tmp = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = tmp + offs;
         tmp = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = tmp + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     height += velocity;
     velocity += 0x40;
-    if (height > 0) {
+    if (height > 0)
+    {
         height = 0;
         launch++;
-        if (launch > 0) {
+        if (launch > 0)
+        {
             launch = 0;
         }
         velocity = launch << 8;
@@ -1116,25 +1206,31 @@ void obj_bounce_point_40dc(struct PointObj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         srcY = *data++;
         pt.y = srcY;
         pt.z = *data++;
         pt.y = srcY + height;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -1142,34 +1238,40 @@ void obj_bounce_point_40dc(struct PointObj *obj)
         }
         tmp = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = tmp + offs;
         tmp = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = tmp + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     height += heightVel;
     heightVel += 0x40;
-    if (height > 0) {
+    if (height > 0)
+    {
         height = 0;
         rebound++;
-        if (rebound > 0) {
+        if (rebound > 0)
+        {
             rebound = 0;
         }
         heightVel = rebound << 8;

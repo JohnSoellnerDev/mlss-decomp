@@ -17,49 +17,70 @@
 extern const u8 gAppearCallback40Class[];
 
 // Constructs r from its 16 entries, row by row (the callback word first).
-static inline void mat4_build(struct Mat4 *r,
-                              s32 m0, s32 m1, s32 m2, s32 m3,
-                              s32 m4, s32 m5, s32 m6, s32 m7,
-                              s32 m8, s32 m9, s32 m10, s32 m11,
-                              s32 m12, s32 m13, s32 m14, s32 m15)
+static inline void mat4_build(struct Mat4 *r, s32 m0, s32 m1, s32 m2, s32 m3, s32 m4, s32 m5, s32 m6, s32 m7,
+                              s32 m8, s32 m9, s32 m10, s32 m11, s32 m12, s32 m13, s32 m14, s32 m15)
 {
     r->cb40 = gAppearCallback40Class;
-    r->m[0] = m0; r->m[1] = m1; r->m[2] = m2; r->m[3] = m3;
-    r->m[4] = m4; r->m[5] = m5; r->m[6] = m6; r->m[7] = m7;
-    r->m[8] = m8; r->m[9] = m9; r->m[10] = m10; r->m[11] = m11;
-    r->m[12] = m12; r->m[13] = m13; r->m[14] = m14; r->m[15] = m15;
+    r->m[0] = m0;
+    r->m[1] = m1;
+    r->m[2] = m2;
+    r->m[3] = m3;
+    r->m[4] = m4;
+    r->m[5] = m5;
+    r->m[6] = m6;
+    r->m[7] = m7;
+    r->m[8] = m8;
+    r->m[9] = m9;
+    r->m[10] = m10;
+    r->m[11] = m11;
+    r->m[12] = m12;
+    r->m[13] = m13;
+    r->m[14] = m14;
+    r->m[15] = m15;
 }
 
 /* Multiplies two 4x4 matrices (row-major m[]): out = lhs * rhs, stored through mat4_build. */
 struct Mat4 *mat4_mul(struct Mat4 *out, struct Mat4 *lhs, struct Mat4 *rhs)
 {
-    mat4_build(out,
-               lhs->m[0] * rhs->m[0] + lhs->m[1] * rhs->m[4] + lhs->m[2] * rhs->m[8] + lhs->m[3] * rhs->m[12],
-               lhs->m[0] * rhs->m[1] + lhs->m[1] * rhs->m[5] + lhs->m[2] * rhs->m[9] + lhs->m[3] * rhs->m[13],
-               lhs->m[0] * rhs->m[2] + lhs->m[1] * rhs->m[6] + lhs->m[2] * rhs->m[10] + lhs->m[3] * rhs->m[14],
-               lhs->m[0] * rhs->m[3] + lhs->m[1] * rhs->m[7] + lhs->m[2] * rhs->m[11] + lhs->m[3] * rhs->m[15],
-               lhs->m[4] * rhs->m[0] + lhs->m[5] * rhs->m[4] + lhs->m[6] * rhs->m[8] + lhs->m[7] * rhs->m[12],
-               lhs->m[4] * rhs->m[1] + lhs->m[5] * rhs->m[5] + lhs->m[6] * rhs->m[9] + lhs->m[7] * rhs->m[13],
-               lhs->m[4] * rhs->m[2] + lhs->m[5] * rhs->m[6] + lhs->m[6] * rhs->m[10] + lhs->m[7] * rhs->m[14],
-               lhs->m[4] * rhs->m[3] + lhs->m[5] * rhs->m[7] + lhs->m[6] * rhs->m[11] + lhs->m[7] * rhs->m[15],
-               lhs->m[8] * rhs->m[0] + lhs->m[9] * rhs->m[4] + lhs->m[10] * rhs->m[8] + lhs->m[11] * rhs->m[12],
-               lhs->m[8] * rhs->m[1] + lhs->m[9] * rhs->m[5] + lhs->m[10] * rhs->m[9] + lhs->m[11] * rhs->m[13],
-               lhs->m[8] * rhs->m[2] + lhs->m[9] * rhs->m[6] + lhs->m[10] * rhs->m[10] + lhs->m[11] * rhs->m[14],
-               lhs->m[8] * rhs->m[3] + lhs->m[9] * rhs->m[7] + lhs->m[10] * rhs->m[11] + lhs->m[11] * rhs->m[15],
-               lhs->m[12] * rhs->m[0] + lhs->m[13] * rhs->m[4] + lhs->m[14] * rhs->m[8] + lhs->m[15] * rhs->m[12],
-               lhs->m[12] * rhs->m[1] + lhs->m[13] * rhs->m[5] + lhs->m[14] * rhs->m[9] + lhs->m[15] * rhs->m[13],
-               lhs->m[12] * rhs->m[2] + lhs->m[13] * rhs->m[6] + lhs->m[14] * rhs->m[10] + lhs->m[15] * rhs->m[14],
-               lhs->m[12] * rhs->m[3] + lhs->m[13] * rhs->m[7] + lhs->m[14] * rhs->m[11] + lhs->m[15] * rhs->m[15]);
+    mat4_build(
+        out, lhs->m[0] * rhs->m[0] + lhs->m[1] * rhs->m[4] + lhs->m[2] * rhs->m[8] + lhs->m[3] * rhs->m[12],
+        lhs->m[0] * rhs->m[1] + lhs->m[1] * rhs->m[5] + lhs->m[2] * rhs->m[9] + lhs->m[3] * rhs->m[13],
+        lhs->m[0] * rhs->m[2] + lhs->m[1] * rhs->m[6] + lhs->m[2] * rhs->m[10] + lhs->m[3] * rhs->m[14],
+        lhs->m[0] * rhs->m[3] + lhs->m[1] * rhs->m[7] + lhs->m[2] * rhs->m[11] + lhs->m[3] * rhs->m[15],
+        lhs->m[4] * rhs->m[0] + lhs->m[5] * rhs->m[4] + lhs->m[6] * rhs->m[8] + lhs->m[7] * rhs->m[12],
+        lhs->m[4] * rhs->m[1] + lhs->m[5] * rhs->m[5] + lhs->m[6] * rhs->m[9] + lhs->m[7] * rhs->m[13],
+        lhs->m[4] * rhs->m[2] + lhs->m[5] * rhs->m[6] + lhs->m[6] * rhs->m[10] + lhs->m[7] * rhs->m[14],
+        lhs->m[4] * rhs->m[3] + lhs->m[5] * rhs->m[7] + lhs->m[6] * rhs->m[11] + lhs->m[7] * rhs->m[15],
+        lhs->m[8] * rhs->m[0] + lhs->m[9] * rhs->m[4] + lhs->m[10] * rhs->m[8] + lhs->m[11] * rhs->m[12],
+        lhs->m[8] * rhs->m[1] + lhs->m[9] * rhs->m[5] + lhs->m[10] * rhs->m[9] + lhs->m[11] * rhs->m[13],
+        lhs->m[8] * rhs->m[2] + lhs->m[9] * rhs->m[6] + lhs->m[10] * rhs->m[10] + lhs->m[11] * rhs->m[14],
+        lhs->m[8] * rhs->m[3] + lhs->m[9] * rhs->m[7] + lhs->m[10] * rhs->m[11] + lhs->m[11] * rhs->m[15],
+        lhs->m[12] * rhs->m[0] + lhs->m[13] * rhs->m[4] + lhs->m[14] * rhs->m[8] + lhs->m[15] * rhs->m[12],
+        lhs->m[12] * rhs->m[1] + lhs->m[13] * rhs->m[5] + lhs->m[14] * rhs->m[9] + lhs->m[15] * rhs->m[13],
+        lhs->m[12] * rhs->m[2] + lhs->m[13] * rhs->m[6] + lhs->m[14] * rhs->m[10] + lhs->m[15] * rhs->m[14],
+        lhs->m[12] * rhs->m[3] + lhs->m[13] * rhs->m[7] + lhs->m[14] * rhs->m[11] + lhs->m[15] * rhs->m[15]);
     return out;
 }
 
 // Copies the 16 entries of the temporary p into m, then resets p's callback word.
 static inline void mat4_copy_temp(struct Mat4 *m, struct Mat4 *p)
 {
-    m->m[0] = p->m[0]; m->m[1] = p->m[1]; m->m[2] = p->m[2]; m->m[3] = p->m[3];
-    m->m[4] = p->m[4]; m->m[5] = p->m[5]; m->m[6] = p->m[6]; m->m[7] = p->m[7];
-    m->m[8] = p->m[8]; m->m[9] = p->m[9]; m->m[10] = p->m[10]; m->m[11] = p->m[11];
-    m->m[12] = p->m[12]; m->m[13] = p->m[13]; m->m[14] = p->m[14]; m->m[15] = p->m[15];
+    m->m[0] = p->m[0];
+    m->m[1] = p->m[1];
+    m->m[2] = p->m[2];
+    m->m[3] = p->m[3];
+    m->m[4] = p->m[4];
+    m->m[5] = p->m[5];
+    m->m[6] = p->m[6];
+    m->m[7] = p->m[7];
+    m->m[8] = p->m[8];
+    m->m[9] = p->m[9];
+    m->m[10] = p->m[10];
+    m->m[11] = p->m[11];
+    m->m[12] = p->m[12];
+    m->m[13] = p->m[13];
+    m->m[14] = p->m[14];
+    m->m[15] = p->m[15];
     p->cb40 = gAppearCallback40Class;
 }
 
@@ -115,18 +136,9 @@ void mat4_apply_rotate_zxy(struct Mat4 *m, s32 angleX, s32 angleY, s32 angleZ)
     s32 sinZ = gSineTable[angleZ & 0xFF] / 0x40;
     s32 cosZ = gCosineTable[angleZ & 0xFF] / 0x40;
 
-    mat4_build(&rotX, 0x100, 0, 0, 0,
-                      0, cosX, sinX, 0,
-                      0, -sinX, cosX, 0,
-                      0, 0, 0, 0x100);
-    mat4_build(&rotY, cosY, 0, -sinY, 0,
-                      0, 0x100, 0, 0,
-                      sinY, 0, cosY, 0,
-                      0, 0, 0, 0x100);
-    mat4_build(&rotZ, cosZ, sinZ, 0, 0,
-                      -sinZ, cosZ, 0, 0,
-                      0, 0, 0x100, 0,
-                      0, 0, 0, 0x100);
+    mat4_build(&rotX, 0x100, 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, 0x100);
+    mat4_build(&rotY, cosY, 0, -sinY, 0, 0, 0x100, 0, 0, sinY, 0, cosY, 0, 0, 0, 0, 0x100);
+    mat4_build(&rotZ, cosZ, sinZ, 0, 0, -sinZ, cosZ, 0, 0, 0, 0, 0x100, 0, 0, 0, 0, 0x100);
     mat4_mul(&rotZX, &rotZ, &rotX);
     mat4_mul(&rotZXY, &rotZX, &rotY);
     mat4_mul_into(m, &rotZXY);
@@ -153,18 +165,9 @@ void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z)
     s32 sinZ = gSineTable[z & 0xFF] / 0x40;
     s32 cosZ = gCosineTable[z & 0xFF] / 0x40;
 
-    mat4_set(&rx, 0x100, 0, 0, 0,
-                  0, cosX, sinX, 0,
-                  0, -sinX, cosX, 0,
-                  0, 0, 0, 0x100);
-    mat4_set(&ry, cosY, 0, -sinY, 0,
-                  0, 0x100, 0, 0,
-                  sinY, 0, cosY, 0,
-                  0, 0, 0, 0x100);
-    mat4_set(&rz, cosZ, sinZ, 0, 0,
-                  -sinZ, cosZ, 0, 0,
-                  0, 0, 0x100, 0,
-                  0, 0, 0, 0x100);
+    mat4_set(&rx, 0x100, 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, 0x100);
+    mat4_set(&ry, cosY, 0, -sinY, 0, 0, 0x100, 0, 0, sinY, 0, cosY, 0, 0, 0, 0, 0x100);
+    mat4_set(&rz, cosZ, sinZ, 0, 0, -sinZ, cosZ, 0, 0, 0, 0, 0x100, 0, 0, 0, 0, 0x100);
     mat4_mul(&ryx, &ry, &rx);
     mat4_mul(&ryxz, &ryx, &rz);
     mat4_mul_into(m, &ryxz);
@@ -192,8 +195,8 @@ struct T3dFace
     s32 depth;
     struct Vec3 unk10;
 };
-extern const u8 gAppearCallback10Class[];
 
+extern const u8 gAppearCallback10Class[];
 
 static inline void vec3_clear(struct Vec3 *v)
 {
@@ -329,11 +332,13 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
     u8 *block;
     u8 *end;
 
-    if (node->child4 != NULL) {
+    if (node->child4 != NULL)
+    {
         t3d_node_free(node->child4, 3);
         node->child4 = NULL;
     }
-    if (node->child8 != NULL) {
+    if (node->child8 != NULL)
+    {
         t3d_node_free(node->child8, 3);
         node->child8 = NULL;
     }
@@ -345,9 +350,11 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
     vec34 = &t3d->unk34;
     vec20 = &t3d->unk20;
     vecRoot = (struct Vec3 *)&t3d->root;
-    if (block != NULL) {
+    if (block != NULL)
+    {
         end = block + ((u32 *)block)[-1] * 0x34;
-        while ((u8 *)t3d->unkD4 != end) {
+        while ((u8 *)t3d->unkD4 != end)
+        {
             end -= 0x34;
             ((struct Vec3 *)(end + 0x14))->cb10 = gAppearCallback10Class;
             ((struct Vec3 *)end)->cb10 = gAppearCallback10Class;
@@ -356,9 +363,11 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
         *verticesSlot = NULL;
     }
     block = (u8 *)*facesSlot;
-    if (block != NULL) {
+    if (block != NULL)
+    {
         end = block + ((u32 *)block)[-1] * 0x24;
-        while (*(void **)facesSlot != end) {
+        while (*(void **)facesSlot != end)
+        {
             end -= 0x24;
             ((struct Vec3 *)(end + 0x10))->cb10 = gAppearCallback10Class;
         }
@@ -373,8 +382,10 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
     if (flags & 1)
         heap_free_b(node);
 }
+
 extern const u8 gHeapTagT3dv[];
 extern const u8 gHeapTagT3dp[];
+
 void t3d_load_nodes(struct T3dF *f, s32 nVerts, u32 *verts, s32 nFaces, u16 *const volatile *faces)
 {
     s32 i;
@@ -453,12 +464,17 @@ void t3d_load_nodes(struct T3dF *f, s32 nVerts, u32 *verts, s32 nFaces, u16 *con
         }
     }
 }
+
 void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
 {
     struct Vec3 p;
-    union {
+
+    union
+    {
         struct Mat4 world;
-        struct {
+
+        struct
+        {
             struct Vec3 ret;
             struct Vec3 tmp;
         } v;
@@ -497,7 +513,8 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
     mat4_apply_translate(local, v->x, v->y, v->z);
     mat4_mul(&t.world, local, m);
     mat4_copy_temp(&node->world, &t.world);
-    for (i = 0; i < node->vertexCount; i++) {
+    for (i = 0; i < node->vertexCount; i++)
+    {
         s32 scale;
 
         vec3_init_xform(&t.v.tmp, &node->vertices[i].pos, &node->world);
@@ -515,8 +532,10 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
     n = node->faceCount;
     count = &node->faceCount;
     child = node->child4;
-    if (i < n) {
-        do {
+    if (i < n)
+    {
+        do
+        {
             u16 a = node->faces[i].idx[0];
             u16 b = node->faces[i].idx[1];
             u16 c = node->faces[i].idx[2];
@@ -524,11 +543,15 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
             node->faces[i].flags = 0;
             if (node->vertices[a].pos.z < 0 || node->vertices[b].pos.z < 0 || node->vertices[c].pos.z < 0)
                 node->faces[i].flags |= 0x10;
-            else if ((node->vertices[a].screenX - node->vertices[b].screenX) * (node->vertices[c].screenY - node->vertices[a].screenY)
-                     - (node->vertices[a].screenY - node->vertices[b].screenY) * (node->vertices[c].screenX - node->vertices[a].screenX) > 0)
+            else if ((node->vertices[a].screenX - node->vertices[b].screenX) *
+                             (node->vertices[c].screenY - node->vertices[a].screenY) -
+                         (node->vertices[a].screenY - node->vertices[b].screenY) *
+                             (node->vertices[c].screenX - node->vertices[a].screenX) >
+                     0)
                 node->faces[i].flags |= 0x10;
             else
-                node->faces[i].depth = (node->vertices[a].pos.z + node->vertices[b].pos.z + node->vertices[c].pos.z) << 8;
+                node->faces[i].depth =
+                    (node->vertices[a].pos.z + node->vertices[b].pos.z + node->vertices[c].pos.z) << 8;
         } while (++i < *count);
     }
     if (child != NULL)
@@ -537,10 +560,10 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
         t3d_node_update(node->child8, &node->world);
     p.cb10 = gAppearCallback10Class;
 }
+
 extern const u8 gHeapTagT3dc[];
 extern const u8 gHeapTagT3dl[];
 extern const u8 gHeapTagT3df[];
-
 
 /* Constructs a T3dModel in place: identity base matrix, plus a freshly allocated
  * T3dC and T3dL (vectors zeroed, matrices identity) and a T3dF node tree. */
@@ -593,6 +616,7 @@ struct T3dModel *t3d_model_new(struct T3dModel *model)
     model->unkC = (struct T3dNode *)t3d_f_init(heap_alloc2(sizeof(struct T3dF), 1, gHeapTagT3df, 0));
     return model;
 }
+
 /* Frees a T3dModel's T3dC, T3dL and node tree, resetting each pointer to NULL. The model
  * itself is freed too when bit 0 of flags is set. */
 void t3d_model_free(struct T3dModel *model, u32 flags)
@@ -685,7 +709,8 @@ void t3d_model_update(struct T3dModel *model)
     base.cb40 = gAppearCallback40Class;
 }
 
-/* Walks the nodes hanging off the T3d root: the root's next sibling (child4) and its first child (child8) subtrees. */
+/* Walks the nodes hanging off the T3d root: the root's next sibling (child4) and its first child (child8)
+ * subtrees. */
 void t3d_f_walk(struct T3dF *t3d)
 {
     struct T3dNode *node = t3d->root;
@@ -795,7 +820,8 @@ void t3d_c_release(struct T3dC *obj, u32 flags)
         heap_free_b(obj);
 }
 
-/* Initialises a T3dC in place: its four vectors get the appear callback and are zeroed, and its matrix becomes identity. Returns t3dc. */
+/* Initialises a T3dC in place: its four vectors get the appear callback and are zeroed, and its matrix
+ * becomes identity. Returns t3dc. */
 struct T3dC *t3d_c_init(struct T3dC *t3dc)
 {
     struct Vec3 *vec = &t3dc->unk8;
@@ -902,7 +928,6 @@ struct Mat4 *mat4_mul_inplace(struct Mat4 *lhs, struct Mat4 *rhs)
     return lhs;
 }
 
-
 /* Element-wise sum of two 4x4 matrices: dst = a + b (row-major m[]), and dst gets the
  * matrix's callback class. Returns dst. */
 struct Mat4 *mat4_add(struct Mat4 *dst, struct Mat4 *a, struct Mat4 *b)
@@ -992,7 +1017,8 @@ void obj_callback_40_free(struct Mat4 *obj, u32 flags)
 
 /* Fills all 16 words of the matrix from the arguments, in order (e0 first, e15 last), and sets its
    callback class to gAppearCallback40Class. Returns the matrix. */
-struct Mat4 *mat4_init_words(struct Mat4 *m, s32 e0, s32 e1, s32 e2, s32 e3, s32 e4, s32 e5, s32 e6, s32 e7, s32 e8, s32 e9, s32 e10, s32 e11, s32 e12, s32 e13, s32 e14, s32 e15)
+struct Mat4 *mat4_init_words(struct Mat4 *m, s32 e0, s32 e1, s32 e2, s32 e3, s32 e4, s32 e5, s32 e6, s32 e7,
+                             s32 e8, s32 e9, s32 e10, s32 e11, s32 e12, s32 e13, s32 e14, s32 e15)
 {
     m->cb40 = gAppearCallback40Class;
     m->m[0] = e0;
@@ -1013,7 +1039,6 @@ struct Mat4 *mat4_init_words(struct Mat4 *m, s32 e0, s32 e1, s32 e2, s32 e3, s32
     m->m[15] = e15;
     return m;
 }
-
 
 /* Copies the 16 entries of matrix src into dst, and tags dst with the Mat4 callback class
  * (gAppearCallback40Class). */
@@ -1038,7 +1063,8 @@ void mat4_clone(struct Mat4 *dst, struct Mat4 *src)
     dst->m[15] = src->m[15];
 }
 
-/* Initialises m as an identity matrix with the appearance-matrix class (gAppearCallback40Class) and returns m. */
+/* Initialises m as an identity matrix with the appearance-matrix class (gAppearCallback40Class) and
+ * returns m. */
 struct Mat4 *mat4_new_identity(struct Mat4 *m)
 {
     m->cb40 = gAppearCallback40Class;
@@ -1079,14 +1105,16 @@ struct Vec3 *vec3_xform_inplace(struct Vec3 *point, struct Mat4 *matrix)
 /* Scales v to unit length in Q8 (length 0x100): v = v * (0x10000 / |v|) / 0x100. */
 void vec3_normalize_q24(struct Vec3 *v)
 {
-    s32 invLength = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v->x * v->x + v->y * v->y + v->z * v->z));
+    s32 invLength = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+        0x10000, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v->x * v->x + v->y * v->y + v->z * v->z));
 
     v->x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->x * invLength, 0x100);
     v->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->y * invLength, 0x100);
     v->z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->z * invLength, 0x100);
 }
 
-/* Length of a fixed-point 3D vector: the square root (from the game's math routine table) of x*x + y*y + z*z. */
+/* Length of a fixed-point 3D vector: the square root (from the game's math routine table) of x*x + y*y +
+ * z*z. */
 s32 vec3_length(struct Vec3 *v)
 {
     return MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v->x * v->x + v->y * v->y + v->z * v->z);
@@ -1256,7 +1284,8 @@ void obj_callback_10_free(struct Vec3 *obj, u32 flags)
         heap_free_b(obj);
 }
 
-/* Copies the vector src into dst, and tags dst with the Vec3 callback class (gAppearCallback10Class). Returns dst. */
+/* Copies the vector src into dst, and tags dst with the Vec3 callback class (gAppearCallback10Class).
+ * Returns dst. */
 struct Vec3 *vec3_clone(struct Vec3 *dst, struct Vec3 *src)
 {
     dst->cb10 = gAppearCallback10Class;

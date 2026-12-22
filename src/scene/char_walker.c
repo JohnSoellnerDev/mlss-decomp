@@ -9,9 +9,9 @@
 #include "struct/char_obj.h"
 #include "globals.h"
 
-
 /* A transition object that matches hero A's speed (obj_track_char_a): unk14 is its speed, unk38 its state. */
-struct CharTracker {
+struct CharTracker
+{
     u8 filler0[4];
     u32 unk04;
     u8 filler8[0xC];
@@ -21,7 +21,8 @@ struct CharTracker {
 };
 
 /* An object that walks after char A and hops once it passes WALKER_JUMP_X. */
-struct StateObj {
+struct StateObj
+{
     void *sprite;
     s32 x; /* 24.8 fixed point */
     u8 filler08[0xC];
@@ -34,7 +35,8 @@ struct StateObj {
     u16 timer; /* frames left in the current jump phase */
 };
 
-enum WalkerState {
+enum WalkerState
+{
     WALKER_STAND = 0,
     WALKER_WALK = 1,
     WALKER_JUMP_START = 2,
@@ -44,7 +46,8 @@ enum WalkerState {
 };
 
 /* Sprite animations used by the walker. */
-enum WalkerAnim {
+enum WalkerAnim
+{
     WALKER_ANIM_WALK = 0,
     WALKER_ANIM_STAND = 1,
     WALKER_ANIM_JUMP_START = 2,
@@ -64,7 +67,8 @@ void obj_state_load_step(struct StateObj *obj)
     s32 vx;
     s32 timer;
 
-    switch (obj->state) {
+    switch (obj->state)
+    {
     case WALKER_STAND:
         if (obj->vx == 0)
             break;
@@ -75,7 +79,8 @@ void obj_state_load_step(struct StateObj *obj)
             obj->state = WALKER_WALK;
         break;
     case WALKER_WALK:
-        if (obj->x >= WALKER_JUMP_X) {
+        if (obj->x >= WALKER_JUMP_X)
+        {
             obj->vy = -gGamePtr->jumpSpeed;
             obj_load_record(obj->sprite, WALKER_ANIM_JUMP_START, 0, 0, 0);
             obj->timer = 10;
@@ -86,7 +91,7 @@ void obj_state_load_step(struct StateObj *obj)
         goto check_stopped;
     case WALKER_WALK_PAST:
         vx = obj->vx;
-check_stopped:
+    check_stopped:
         if (vx != 0)
             break;
         obj_load_record(obj->sprite, WALKER_ANIM_STAND, 0, 0, 0);
@@ -161,4 +166,3 @@ void obj_track_char_a(struct CharTracker *obj)
         break;
     }
 }
-

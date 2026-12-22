@@ -6,7 +6,8 @@
 struct Actor;
 struct Actor;
 
-/* Traveller and walker actors that walk home from their owner, the shot children they spawn, and their timed wait-and-act sequences. */
+/* Traveller and walker actors that walk home from their owner, the shot children they spawn, and their
+ * timed wait-and-act sequences. */
 
 void spawn_child_405a(struct Actor *obj);
 void finish_child_and_move(struct Actor *obj);

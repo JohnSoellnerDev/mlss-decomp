@@ -149,7 +149,8 @@ struct FieldObj
     u16 width; /* second box (8.8 fixed point px): X width; used for the ceiling probes */
     u16 box2Height; /* second box: Z height */
     u16 height; /* second box: Y depth */
-    u16 box2InnerWidth; /* second box width, 8 px narrower unless flags20E & 0x38; used for the floor probes */
+    /* second box width, 8 px narrower unless flags20E & 0x38; used for the floor probes */
+    u16 box2InnerWidth;
     u16 box2InnerDepth; /* second box depth, 2 px shallower unless flags20E & 0x38 */
     u8 unk282; /* width in whole px */
     u8 unk283; /* height in whole px */
@@ -206,7 +207,9 @@ struct FieldObj
     u16 axisBSpeed;
     u16 axisCSpeed;
     u16 axisDSpeed;
-    s16 axisEBase; /* rotation tween (axis E of field/obj_move.c's tweens, mode in flags2B6 bits 4-5) base: sub->unk0C (rotation) when it started */
+    /* rotation tween (axis E of field/obj_move.c's tweens, mode in flags2B6 bits 4-5) base: sub->unk0C
+     * (rotation) when it started */
+    s16 axisEBase;
     s16 axisEStep; /* step per frame (TWEEN_STEP) */
     u8 filler326[0x328 - 0x326];
     s32 axisETarget; /* target offset from the base, 8.8 */
@@ -250,7 +253,9 @@ struct FieldObj
     u8 attrOfsY;
     u8 attrOfsDepth;
     u8 filler375[0x378 - 0x375];
-    u8 savedAttrFlags; /* attr sprite state kept while the sprite is gone (obj_copy_sprite_attrs saves it) bit 0 valid, 1 attr 0x11 bit 6, 2-3/4-5 attr 0x1F bits 0-1/2-3, 6-7 attr 0x12 bits 1-2 */
+    /* attr sprite state kept while the sprite is gone (obj_copy_sprite_attrs saves it) bit 0 valid, 1 attr
+     * 0x11 bit 6, 2-3/4-5 attr 0x1F bits 0-1/2-3, 6-7 attr 0x12 bits 1-2 */
+    u8 savedAttrFlags;
     u8 savedAttrFlags2; /* bits 0-1: attr 0x12 bits 3-4 */
     u8 filler37A;
     u8 savedAnim;

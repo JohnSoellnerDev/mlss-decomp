@@ -33,12 +33,14 @@ struct HitFlagsBits
 struct HitFlagsView
 {
     u8 filler0[0x134];
+
     struct
     {
         struct HitFlagsBits flags;
         u8 filler1[0xC - 1];
     } hits[16];
 };
+
 // Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
 // and copies it into the palette buffer unless `noCopy`; `slot` -1 takes any free slot.
 // Writes the mask of the slots used to *slotMask.
@@ -90,7 +92,8 @@ void build_scene_children(struct Room *obj, u32 def)
         switch (kind)
         {
         case 0:
-            entry = (struct SceneItem *)obj_init_defaults(heap_alloc2(0x38C, 1, gHeapTagItemKind0, 1), def, index);
+            entry = (struct SceneItem *)obj_init_defaults(heap_alloc2(0x38C, 1, gHeapTagItemKind0, 1), def,
+                                                          index);
             if (obj->flagsFB & 4)
                 obj_set_motion_params((struct FieldObj *)entry, 0x100, 0x100, 0xD2, 0xD);
             else
@@ -111,7 +114,8 @@ void build_scene_children(struct Room *obj, u32 def)
             obj->listACount++;
             break;
         case 3:
-            obj->entries[index] = obj_init_with_child(heap_alloc2(0x348, 1, gSceneObjKind3Tag, 1), def, index);
+            obj->entries[index] =
+                obj_init_with_child(heap_alloc2(0x348, 1, gSceneObjKind3Tag, 1), def, index);
             if (((struct SceneItem *)obj->entries[index])->child != 0)
                 ((struct SceneItem *)obj->entries[index])->child->index54 = index;
             if (obj->modeStart == 0)
@@ -139,13 +143,15 @@ void build_scene_children(struct Room *obj, u32 def)
             obj->listB2Count++;
             break;
         case 6:
-            obj->entries[index] = (struct SceneItem *)obj_init_flags(heap_alloc2(0x33C, 1, gSceneObjKind6Tag, 1), def, index);
+            obj->entries[index] =
+                (struct SceneItem *)obj_init_flags(heap_alloc2(0x33C, 1, gSceneObjKind6Tag, 1), def, index);
             if (obj->first6 == 0)
                 obj->first6 = index;
             obj->count6++;
             break;
         case 7:
-            obj->entries[index] = (struct SceneItem *)obj_init_state(heap_alloc2(0x350, 1, gSceneObjKind7Tag, 1), def, index);
+            obj->entries[index] =
+                (struct SceneItem *)obj_init_state(heap_alloc2(0x350, 1, gSceneObjKind7Tag, 1), def, index);
             if (obj->animStart == 0)
                 obj->animStart = index;
             obj->animCount++;
@@ -154,7 +160,8 @@ void build_scene_children(struct Room *obj, u32 def)
             obj->entries[index] = 0;
             break;
         }
-        ((struct SceneItem *)obj->entries[index])->bits210.b4 = ((struct SceneItem *)obj->entries[index])->bits20C.b5;
+        ((struct SceneItem *)obj->entries[index])->bits210.b4 =
+            ((struct SceneItem *)obj->entries[index])->bits20C.b5;
         ((struct SceneItem *)obj->entries[index])->mode239 = 0x10 >> ((struct Bits8 *)&obj->flagsFB)->b2;
         ((struct SceneItem *)obj->entries[index])->index54 = index;
     }
@@ -175,6 +182,7 @@ void build_scene_children(struct Room *obj, u32 def)
 }
 
 extern const u8 gTagSblk[];
+
 /*
  * Fills the object's entries from its block table: the header holds the block count, the first
  * block id and the offset back to the 8-byte block entries. Object blocks (type 0, 0x20 or 0x40,
@@ -205,7 +213,8 @@ void build_object_table(struct Room *room)
         case 0:
         case 0x20:
         case 0x40:
-            item = (struct SceneItem *)obj_init_from_entry(heap_alloc2(0x350, 1, gTagSblk, 1), block, blockId, -1, -1);
+            item = (struct SceneItem *)obj_init_from_entry(heap_alloc2(0x350, 1, gTagSblk, 1), block, blockId,
+                                                           -1, -1);
             if ((type & 0x10) && (item->flags33C & 1))
                 item->bits20F.b1 = 0;
             item->index54 = room->entryCount;
@@ -218,10 +227,12 @@ void build_object_table(struct Room *room)
         case 0xA0:
         case 0xC0:
             ((struct HitFlagsView *)room)->hits[room->hitCount].flags.solid = (type != 0xA0);
-            ((struct HitFlagsView *)room)->hits[room->hitCount].flags.blocked = test_flag(gSaveData + 0x38C, 0, blockId + 0x1360);
+            ((struct HitFlagsView *)room)->hits[room->hitCount].flags.blocked =
+                test_flag(gSaveData + 0x38C, 0, blockId + 0x1360);
             room->hits[room->hitCount].tileX = block[1];
             room->hits[room->hitCount].tileY = block[2];
-            room->hits[room->hitCount].tileZ = tag = (block[3] & 0x7F) + ((((block[5] & 0x20) ? 0xFFFFFFE0 : 0) | (block[5] >> 1)) >> 3);
+            room->hits[room->hitCount].tileZ = tag =
+                (block[3] & 0x7F) + ((((block[5] & 0x20) ? 0xFFFFFFE0 : 0) | (block[5] >> 1)) >> 3);
             room->hits[room->hitCount].half4 = blockId;
             room->hits[room->hitCount].data = block;
             room->hitCount++;

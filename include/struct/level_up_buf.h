@@ -19,11 +19,13 @@ struct LevelUpStats
 struct LevelUpBuf
 {
     u8 filler0[0x8E10 - 0x0];
+
     union
     {
         struct LevelUpStats stat;
         u16 list[6];
     } before;
+
     u16 stats[6]; /* LEVELUP_STATS */
     u16 hpGain : 16;
     u16 bpGain : 16;

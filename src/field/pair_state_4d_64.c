@@ -17,7 +17,6 @@
 #include "struct/pair_vtbl.h"
 #include "struct/pair_sub.h"
 
-
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
 static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
@@ -86,6 +85,7 @@ void init_sub_pair(struct Room *obj)
 
 extern const u16 gTableEntriesOther4d[];
 extern const u16 gTableEntries904d[];
+
 /* Pair states 0x4D-0x50 (and 0x61-0x64): the timed join of part B onto part A. While the
    timer (field26E) runs it plays the table of effects, then moves B onto A and, once B has
    arrived, finishes the join and hands the pair back to the normal states. */
@@ -138,8 +138,8 @@ void pair_b_state_4d_64_step(struct Room *pair)
             ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 3;
             obj_set_id((struct FieldObj *)(*slotB), pair->subA->byte54 == 0 ? 0x1002 : 0x1001);
             ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 0;
-            contacts_obj_start_move((struct MoveObj *)(*slotB), 1, 0, pair->subA->posX / 0x100, pair->subA->posY / 0x100,
-                pair->subA->posZ / 0x100, (*slotB)->move23E);
+            contacts_obj_start_move((struct MoveObj *)(*slotB), 1, 0, pair->subA->posX / 0x100,
+                                    pair->subA->posY / 0x100, pair->subA->posZ / 0x100, (*slotB)->move23E);
             (*slotB)->state4 += 3;
             pair->subA->state4 += 3;
         }
@@ -148,7 +148,8 @@ void pair_b_state_4d_64_step(struct Room *pair)
             sound_stop_song((*slotB)->byte54 == 0 ? 0x158 : 0x156);
             (*slotB)->state4++;
             pair->subA->state4++;
-            ((struct PairVtbl *)(*slotB)->routines)->step38.fn((u8 *)*slotB + ((struct PairVtbl *)(*slotB)->routines)->step38.offset, 1);
+            ((struct PairVtbl *)(*slotB)->routines)
+                ->step38.fn((u8 *)*slotB + ((struct PairVtbl *)(*slotB)->routines)->step38.offset, 1);
             ((struct Bits12 *)&((u8 *)(*slotB)->sprite)[0x12])->b12 = 1;
             set_slot_value((*slotB)->byte54 == 0 ? 0x9C : 0x9A, -1);
         }
@@ -184,8 +185,8 @@ void pair_b_state_4d_64_step(struct Room *pair)
             unlink_d54((struct Sprite *)(*slotB)->attached36C);
             ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 3;
             obj_set_id((struct FieldObj *)(*slotB), pair->subA->byte54 == 0 ? 0x1002 : 0x1001);
-            contacts_obj_start_move((struct MoveObj *)(*slotB), 1, 0, pair->subA->posX / 0x100, pair->subA->posY / 0x100, 0,
-                (*slotB)->move23E);
+            contacts_obj_start_move((struct MoveObj *)(*slotB), 1, 0, pair->subA->posX / 0x100,
+                                    pair->subA->posY / 0x100, 0, (*slotB)->move23E);
             (*slotB)->state4++;
             pair->subA->state4++;
             sound_stop_song((*slotB)->byte54 == 0 ? 0x157 : 0x87);
@@ -197,8 +198,8 @@ void pair_b_state_4d_64_step(struct Room *pair)
     {
         struct PairSub **slot = &pair->subB;
 
-        if ((overlaps_entry_lists(pair, (*slot)) == 0 && ((*slot)->posZB == 0 || (*slot)->unk01 != -1))
-            || obj_flags_2b5_07_set((struct FieldObj *)(*slot)) == 0)
+        if ((overlaps_entry_lists(pair, (*slot)) == 0 && ((*slot)->posZB == 0 || (*slot)->unk01 != -1)) ||
+            obj_flags_2b5_07_set((struct FieldObj *)(*slot)) == 0)
         {
             struct PairSub **slotA;
             struct PairSub **slotB;

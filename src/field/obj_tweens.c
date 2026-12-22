@@ -42,11 +42,11 @@ struct ModeBits01
  * 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts
  * nothing) if the scale is already there, else 1. */
 u32 obj_set_motion_a_08046AA4(obj, mode, relative, value, speed)
-    struct FieldObj *obj;
-    u32 mode;
-    u32 relative;
-    u16 value;
-    u16 speed;
+struct FieldObj *obj;
+u32 mode;
+u32 relative;
+u16 value;
+u16 speed;
 {
     s32 now;
     s32 goal;
@@ -86,11 +86,11 @@ u32 obj_set_motion_a_08046AA4(obj, mode, relative, value, speed)
  * 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts
  * nothing) if the scale is already there, else 1. */
 u32 obj_set_motion_b(obj, mode, relative, value, speed)
-    struct FieldObj *obj;
-    u32 mode;
-    u32 relative;
-    u16 value;
-    u16 speed;
+struct FieldObj *obj;
+u32 mode;
+u32 relative;
+u16 value;
+u16 speed;
 {
     s32 now;
     s32 goal;
@@ -235,7 +235,10 @@ void obj_advance_axes(struct FieldObj *obj)
         else if ((obj->moveFlags2B5 & 0x30) == TWEEN_TIMED << 4)
         {
             obj->axisACount++;
-            obj->sub->unk04 = obj->axisACur + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)obj->axisATarget - (s16)obj->axisACur) * obj->axisACount, obj->axisASpeed);
+            obj->sub->unk04 =
+                obj->axisACur +
+                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+                    ((s16)obj->axisATarget - (s16)obj->axisACur) * obj->axisACount, obj->axisASpeed);
         }
         if ((obj->moveFlags2B5 & 0xC0) == TWEEN_STEP << 6)
         {
@@ -255,7 +258,10 @@ void obj_advance_axes(struct FieldObj *obj)
         else if ((obj->moveFlags2B5 & 0xC0) == TWEEN_TIMED << 6)
         {
             obj->axisBCount++;
-            obj->sub->scale = obj->axisBCur + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)obj->axisBTarget - (s16)obj->axisBCur) * obj->axisBCount, obj->axisBSpeed);
+            obj->sub->scale =
+                obj->axisBCur +
+                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+                    ((s16)obj->axisBTarget - (s16)obj->axisBCur) * obj->axisBCount, obj->axisBSpeed);
         }
         if ((obj->flags2B6 & 3) == TWEEN_STEP)
         {
@@ -275,7 +281,10 @@ void obj_advance_axes(struct FieldObj *obj)
         else if ((obj->flags2B6 & 3) == TWEEN_TIMED)
         {
             obj->axisCCount++;
-            obj->sub->unk08 = obj->axisCCur + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)obj->axisCTarget - (s16)obj->axisCCur) * obj->axisCCount, obj->axisCSpeed);
+            obj->sub->unk08 =
+                obj->axisCCur +
+                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+                    ((s16)obj->axisCTarget - (s16)obj->axisCCur) * obj->axisCCount, obj->axisCSpeed);
         }
         if ((obj->flags2B6 & 0xC) == TWEEN_STEP << 2)
         {
@@ -295,7 +304,10 @@ void obj_advance_axes(struct FieldObj *obj)
         else if ((obj->flags2B6 & 0xC) == TWEEN_TIMED << 2)
         {
             obj->axisDCount++;
-            obj->sub->unk0A = obj->axisDCur + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)obj->axisDTarget - (s16)obj->axisDCur) * obj->axisDCount, obj->axisDSpeed);
+            obj->sub->unk0A =
+                obj->axisDCur +
+                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+                    ((s16)obj->axisDTarget - (s16)obj->axisDCur) * obj->axisDCount, obj->axisDSpeed);
         }
         if ((obj->flags2B6 & 0x30) == TWEEN_STEP << 4)
         {
@@ -317,7 +329,8 @@ void obj_advance_axes(struct FieldObj *obj)
         else if ((obj->flags2B6 & 0x30) == TWEEN_TIMED << 4)
         {
             obj->axisECount++;
-            offset = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->axisETarget - obj->axisEBase) * obj->axisECount, obj->axisESpeed);
+            offset = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+                (obj->axisETarget - obj->axisEBase) * obj->axisECount, obj->axisESpeed);
             obj->axisEOffset = offset;
             obj->sub->rotation = obj->axisEBase + offset;
         }

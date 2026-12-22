@@ -10,7 +10,8 @@ struct TextBox;
 struct TextboxObj;
 struct WinObj;
 
-/* Window tasks (the map screen window, scroll clamp, window frames) and the text box task: open, step, draw, place and free. */
+/* Window tasks (the map screen window, scroll clamp, window frames) and the text box task: open, step,
+ * draw, place and free. */
 
 struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData, u16 id);
 void window_state_step(struct MapWindow *window);

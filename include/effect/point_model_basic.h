@@ -5,7 +5,8 @@
 
 struct Point1Obj;
 
-/* Basic point and model effect updates, and the large block of spawn functions for the point-model effects. */
+/* Basic point and model effect updates, and the large block of spawn functions for the point-model
+ * effects. */
 
 void obj_spin_model5(struct Point1Obj *obj);
 void obj_fall_point(struct Point1Obj *obj);

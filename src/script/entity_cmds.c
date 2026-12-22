@@ -385,7 +385,8 @@ u32 dispatch_object_command(u8 *owner, u8 *obj, u32 unused, u32 *args)
     switch (*args++)
     {
     case 0:
-        obj_step_index((struct FieldObj *)obj, (struct FieldObj *)((u8 **)(*(u8 **)(owner + 0x14) + 0x28))[operand], args[0]);
+        obj_step_index((struct FieldObj *)obj,
+                       (struct FieldObj *)((u8 **)(*(u8 **)(owner + 0x14) + 0x28))[operand], args[0]);
         break;
     case 1:
         if (*args++ != 0)
@@ -497,10 +498,11 @@ struct EntityParams
 typedef void (*ObjMethod)(void *self, u32 arg);
 
 /* Record.unkA0 flags */
-#define REC_MOVE_RUNNING   0x02 /* a move started by a script command is running (set_flag_a0_2) */
+#define REC_MOVE_RUNNING 0x02 /* a move started by a script command is running (set_flag_a0_2) */
 #define REC_MOTION_RUNNING 0x40 /* a motion is running (obj_stop_motion ends it) */
-#define REC_MODE_SET       0x400 /* unk140 holds a mode from gEntityModeDataTable (set_entity_mode) */
-#define REC_ANIM_THEN_IDLE 0x200 /* when that animation ends, the entity goes back to state 0 (update_obj_sub_state) */
+#define REC_MODE_SET 0x400 /* unk140 holds a mode from gEntityModeDataTable (set_entity_mode) */
+#define REC_ANIM_THEN_IDLE \
+    0x200 /* when that animation ends, the entity goes back to state 0 (update_obj_sub_state) */
 
 /* Arguments of set_obj_via_ptr's script command (ListObjArgs without the slot). */
 struct ObjStateArgs
@@ -556,8 +558,6 @@ struct Mid5Half
     u16 mid5 : 5;
     u16 rest : 6;
 };
-
-
 
 struct Sub11Bits
 {
@@ -783,13 +783,14 @@ u32 set_host_flags(struct OwnerObj *owner, void *unused1, u32 *args)
     }
     else
     {
-        u32 leadIndex = ((u32)*((u8 *)owner->room + SCENE_LEAD_FLAGS) << 29) >> 31;
+        u32 leadIndex = ((u32) * ((u8 *)owner->room + SCENE_LEAD_FLAGS) << 29) >> 31;
         ((struct Mid5Half *)((u8 *)owner->room + SCENE_CAMERA_TARGET))->mid5 = leadIndex;
         set_bit6_f8(owner->room, args[1]);
     }
     if ((*((u8 *)owner->room + SCENE_CAMERA_FLAGS) & SCENE_CAMERA_FOLLOW) != 0)
-        camera_track_entity(owner->room, ((u32)*(u16 *)((u8 *)owner->room + SCENE_CAMERA_TARGET) << 22) >> 27, 0);
-    *(u32 *)(gEffectState + 0x530) = ((u32)*(u16 *)((u8 *)owner->room + SCENE_CAMERA_TARGET) << 22) >> 27;
+        camera_track_entity(owner->room,
+                            ((u32) * (u16 *)((u8 *)owner->room + SCENE_CAMERA_TARGET) << 22) >> 27, 0);
+    *(u32 *)(gEffectState + 0x530) = ((u32) * (u16 *)((u8 *)owner->room + SCENE_CAMERA_TARGET) << 22) >> 27;
     return 1;
 }
 
@@ -837,7 +838,8 @@ u32 set_obj_via_ptr(struct OwnerObj *owner, struct Entity *obj, struct Record *r
     method->fn((u8 *)obj + method->offset, args->methodArg);
     obj_set_cell_coord((struct FieldObj *)obj, args->cell, 0);
     rec->unkA0 = rec->unkA0 | REC_ANIM_THEN_IDLE;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, (struct FlagRec *)obj->sub294, *&args->wait, args->flip);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec,
+                                    (struct FlagRec *)obj->sub294, *&args->wait, args->flip);
 }
 
 /* Arguments of set_list_obj_state's script command. */
@@ -876,9 +878,9 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
     method->fn((u8 *)obj + method->offset, args->methodArg);
     obj_set_cell_coord((struct FieldObj *)obj, args->cell, 0);
     obj->unkF8 = obj->unkF8 | 0x200; /* flags of the script record at +0x58 */
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58), (struct FlagRec *)obj->sub294, *&args->wait, args->flip);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58),
+                                    (struct FlagRec *)obj->sub294, *&args->wait, args->flip);
 }
-
 
 /* gEffectState's key filters (+0x554) and the flag bits after them (+0x55A). */
 struct EffectKeyState
@@ -896,7 +898,6 @@ struct EffectKeyState
     u16 motionSlots : 4; /* motion slots (+0x2A0) in use, see set_motion_slot */
     u16 rest55B : 3;
 };
-
 
 /* Script command: args = { slot, entry, frame, unk3, unk4, flip }. Sets party sprite record `slot`
    (gPartySpriteRecs) to sprite `entry` of the owner list's record set (gRecordPtrTable), decodes `frame`
@@ -941,7 +942,8 @@ u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *a
             }
             else
             {
-                ((struct EffectKeyState *)gEffectState)->mode = ((struct EffectKeyState *)gEffectState)->unk548;
+                ((struct EffectKeyState *)gEffectState)->mode =
+                    ((struct EffectKeyState *)gEffectState)->unk548;
             }
         }
         ((struct EffectKeyState *)gEffectState)->slot0 = (slot == 0);
@@ -950,8 +952,10 @@ u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *a
     else
     {
         apply_key_filter(owner->room, ((struct EffectKeyState *)gEffectState)->keys[0]);
-        ((struct EffectKeyState *)gEffectState)->keySet = -((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
-        ((struct EffectKeyState *)gEffectState)->mode = (u32)-((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
+        ((struct EffectKeyState *)gEffectState)->keySet =
+            -((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
+        ((struct EffectKeyState *)gEffectState)->mode =
+            (u32) - ((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
     }
     return 1;
 }
@@ -983,14 +987,18 @@ u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args)
         passed = (record->unkA0 & 1) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 2:
-        passed = ((((u32)entity->byte24 << 25) >> 28) | (((u32)*(u16 *)&entity->byte24 << 23) >> 30)) ? test[0] & 1 : (test[0] ^ 1) & 1;
+        passed = ((((u32)entity->byte24 << 25) >> 28) | (((u32) * (u16 *)&entity->byte24 << 23) >> 30))
+                     ? test[0] & 1
+                     : (test[0] ^ 1) & 1;
         break;
     case 3:
         passed = (entity->unk25 & 0x78) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 4:
-        passed = ((((struct Entity *)owner->room->subA)->unk33C << 25) >> 25 == entity->unk54
-            || (((struct Entity *)owner->room->subB)->unk33C << 25) >> 25 == entity->unk54) ? test[0] & 1 : (test[0] ^ 1) & 1;
+        passed = ((((struct Entity *)owner->room->subA)->unk33C << 25) >> 25 == entity->unk54 ||
+                  (((struct Entity *)owner->room->subB)->unk33C << 25) >> 25 == entity->unk54)
+                     ? test[0] & 1
+                     : (test[0] ^ 1) & 1;
         break;
     case 5:
         passed = (test[0] & 1) == ((u32)entity->unk20C << 31) >> 31;
@@ -1082,9 +1090,10 @@ u32 cmd_move_toward(struct OwnerObj *owner, struct Entity *ent, u8 *record, stru
         if (args->speed != 0)
             set_half_23e(ent, (s16)args->speed);
     }
-    started = cell_motion_obj_move_toward_target((struct FieldObj *)ent, (((s32)args->flags >> 2) & 3) + MOTION_BY_SPEED,
-        ((s32)args->flags >> 1) & 1, x, y, z, skip_x << 8, skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100,
-        args->unk10, *&args->speed, (args->flags & 1) ? 1 : -1, -1);
+    started = cell_motion_obj_move_toward_target(
+        (struct FieldObj *)ent, (((s32)args->flags >> 2) & 3) + MOTION_BY_SPEED, ((s32)args->flags >> 1) & 1,
+        x, y, z, skip_x << 8, skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->unk10, *&args->speed,
+        (args->flags & 1) ? 1 : -1, -1);
     if (started != 0)
     {
         set_flag_a0_2(owner, ent, record, 0);
@@ -1160,9 +1169,10 @@ u32 cmd_move_slot(struct OwnerObj *owner, struct Entity *ent, u8 *record, struct
         if (args->speed != 0)
             set_half_23e(ent, *(s16 *)&args->slot);
     }
-    started = cell_motion_obj_move_toward_target((struct FieldObj *)ent, (((s32)args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z,
-        skip_x << 8, skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->unkC,
-        *&args->speed, (args->flags & 1) ? 1 : -1, args->slot);
+    started = cell_motion_obj_move_toward_target(
+        (struct FieldObj *)ent, (((s32)args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, skip_x << 8,
+        skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->unkC, *&args->speed, (args->flags & 1) ? 1 : -1,
+        args->slot);
     if (started != 0)
     {
         set_flag_a0_2(owner, ent, record, 0);
@@ -1569,8 +1579,8 @@ u32 set_entity_mode_and_link(void *unused0, struct Entity *entity, void *unused2
     return 1;
 }
 
-
-/* Starts a scripted camera move to a track's offset from the camera. Whole-pixel values are shifted to 1/16 units, and a packed speed is unpacked, then the move is handed to the sprite list. */
+/* Starts a scripted camera move to a track's offset from the camera. Whole-pixel values are shifted to
+ * 1/16 units, and a packed speed is unpacked, then the move is handed to the sprite list. */
 u32 start_track_move(struct OwnerObj *owner, struct Record *rec, struct Track *track)
 {
     s32 camX;
@@ -1592,8 +1602,8 @@ u32 start_track_move(struct OwnerObj *owner, struct Record *rec, struct Track *t
         track->z = speed;
     }
     entity_camera_offset(owner->room, track->mode, &camX, &camY);
-    sprites_obj_set_move_target(owner->room, (track->flags >> 1) & 3, 1,
-        camX + track->x - 0x78, camY + track->y - 0x70, *(s16 *)&track->z);
+    sprites_obj_set_move_target(owner->room, (track->flags >> 1) & 3, 1, camX + track->x - 0x78,
+                                camY + track->y - 0x70, *(s16 *)&track->z);
     rec->unkA0 = rec->unkA0 | 0x100;
     return 0;
 }

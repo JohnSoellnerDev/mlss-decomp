@@ -25,7 +25,6 @@ struct Bit01Byte
     u8 rest : 6;
 };
 
-
 /* Picks one of the enemy's 4 moves at random and sets its speed, palette and pose. Then it steps
  * along its route to the next point (the direction alternates; at the path's end it wraps, bounces
  * or stops, as route->lo2 says) and starts a quarter-tile move to that point. The move's handler
@@ -55,8 +54,8 @@ void obj_random_pose(void *ctx, struct Enemy *obj, u32 *out)
     obj->unk23E = route->speed[pick];
     obj->index = pick;
     route->bit3 ^= 1;
-    if ((route->bit3 == 0 && route->bit2 == 0)
-        || (route->bit2 && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
+    if ((route->bit3 == 0 && route->bit2 == 0) ||
+        (route->bit2 && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
     {
         if (++route->next == route->count)
         {
@@ -341,6 +340,7 @@ void obj_random_target_b(struct Room *owner, struct Enemy *obj, u32 *next)
         obj->unkF8 &= 0xFBFF;
     }
 }
+
 /* Move handler: steps the object toward its move target and stops it where it lines up with the
    hero it follows (the active one, else the leader) on the axis it walks along (gFrameAttrTable by
    facing: 0/2 = x, 1 = y). The stop is the hero's coordinate when it lies within one step of
@@ -476,7 +476,8 @@ static inline u32 obj_try_link_anchor(struct Enemy *anchor, struct Enemy *obj)
     }
     obj_set_sprite_link((struct FieldObj *)anchor, 1);
     obj_set_active((struct FieldObj *)anchor, 1);
-    obj_set_or_add_pos((struct FieldObj *)anchor, obj->posX, obj->posY + 0x100, obj->posZ + obj->unk18 + 0x1000, 1, lock);
+    obj_set_or_add_pos((struct FieldObj *)anchor, obj->posX, obj->posY + 0x100,
+                       obj->posZ + obj->unk18 + 0x1000, 1, lock);
     return 1;
 }
 
@@ -612,8 +613,8 @@ void obj_random_offset_step(struct Enemy *obj)
     obj->vecY = route->y[route->cur];
     obj->unk1BC = (obj->posZ + obj->unk18) / 256;
     ((struct Bits1D6 *)&obj->unk1D6)->bit0 = 0;
-    if ((route->bit3 == 0 && route->bit2 == 0)
-        || (route->bit2 && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
+    if ((route->bit3 == 0 && route->bit2 == 0) ||
+        (route->bit2 && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
     {
         if (++route->cur == route->count)
         {
@@ -947,7 +948,9 @@ void obj_start_move_to_target(struct Enemy *obj, u8 mode, s32 targetX, s32 targe
 
     /* moveFrames = iwram_sqrt(dx * dx + dy * dy); unkF8 |= 0x800 */
     routines = &gMathRoutines;
-    *(s32 *)(base + 0x174) = ((s32 (*)(s32))*routines)((obj->targetX - obj->startX) * (obj->targetX - obj->startX) + (obj->targetY - obj->startY) * (obj->targetY - obj->startY));
+    *(s32 *)(base + 0x174) =
+        ((s32 (*)(s32))*routines)((obj->targetX - obj->startX) * (obj->targetX - obj->startX) +
+                                  (obj->targetY - obj->startY) * (obj->targetY - obj->startY));
     flagp = (u16 *)(base + 0xA0);
     flagValue = *flagp | 0x800;
     *flagp = flagValue;
@@ -997,7 +1000,8 @@ void obj_start_move_quarter(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY
     // length = sqrt(x * x + y * y); duration = length / speed, both scaled back up by 4
     routines = &gMathRoutines;
     len = ((s32 (*)(s32))*routines)(*velX * *velX + *velY * *velY);
-    obj->unk2E0 = ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(len, (s16)obj->unk23E) << 2;
+    obj->unk2E0 = ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(len, (s16)obj->unk23E)
+                  << 2;
     obj->moveFrames = len << 2;
     obj->steps = 0;
     rawVelX = *velX;

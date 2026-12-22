@@ -6,7 +6,8 @@
 struct Actor;
 struct Actor;
 
-/* Companion that seeks a free hero: pairs with it, its strike and rise animations, and the barrage of shots aimed at the heroes. */
+/* Companion that seeks a free hero: pairs with it, its strike and rise animations, and the barrage of
+ * shots aimed at the heroes. */
 
 void spawn_two_children(struct Actor *body);
 void update_pose_timers(struct Actor *body);

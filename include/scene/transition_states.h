@@ -23,7 +23,8 @@ struct TransRecD;
 struct TransSlotObj;
 struct TransStep;
 
-/* Transition state machines and their transition object classes: setup, per-frame steps, sprites and state changes. */
+/* Transition state machines and their transition object classes: setup, per-frame steps, sprites and state
+ * changes. */
 
 u32 obj_anim_fall_step(struct SlideSprite *obj);
 void obj_create_sprite_record(struct SlideSprite *obj);
@@ -50,12 +51,14 @@ void obj_add_value(struct TransSlotObj *obj, s16 value);
 s32 obj_get_value(struct TransSlotObj *obj);
 void obj_set_value(struct TransSlotObj *obj, s16 value);
 void obj_release_all(struct TransSlotObj *obj, u32 flags);
-s32 transition_states_obj_move_step(struct TransObj *obj, struct TileObj *view, u16 speed, u32 unused, u8 mode);
+s32 transition_states_obj_move_step(struct TransObj *obj, struct TileObj *view, u16 speed, u32 unused,
+                                    u8 mode);
 s32 obj_byte24_is_zero(struct TransObj *obj);
 void obj_init_timed_state(struct TransObj *obj);
 void set_class_df80(struct TransObj *obj, u32 flags);
 struct TransObj *set_class_df80_ex(struct TransObj *obj, u32 recAddr, u16 kind);
-s32 transition_states_obj_move_step_b(struct TransObj *obj, struct TileObj *ctx, u16 baseSpeed, u32 unused, u8 mode);
+s32 transition_states_obj_move_step_b(struct TransObj *obj, struct TileObj *ctx, u16 baseSpeed, u32 unused,
+                                      u8 mode);
 void set_class_dfc0(struct TransObj *obj, u32 arg);
 struct TransObj *set_class_dfc0_ex(struct TransObj *obj, u32 recAddr, u16 kind);
 void stub_nop_0815939C(void);

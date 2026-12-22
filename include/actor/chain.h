@@ -6,7 +6,8 @@
 struct Actor;
 struct Actor;
 
-/* Chained actors: chain link growth and aim, the chain's end state, and the child spawns and placement effects. */
+/* Chained actors: chain link growth and aim, the chain's end state, and the child spawns and placement
+ * effects. */
 
 void obj_begin_chain(struct Actor *obj);
 s32 chain_metric(struct Actor *obj);

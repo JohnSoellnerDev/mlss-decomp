@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Sprite effects of the partner jumps and link hits, then the hand-over of the partner to hero B and its end states. */
+/* Sprite effects of the partner jumps and link hits, then the hand-over of the partner to hero B and its
+ * end states. */
 
 void hero_a_sprite_place_partner(struct Actor *body);
 void hero_a_partner_action_b054(struct Actor *owner);

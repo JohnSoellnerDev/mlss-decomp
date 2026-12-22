@@ -31,7 +31,6 @@
 #include "hero/hero_inline.h"
 #include "globals.h"
 
-
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
@@ -67,8 +66,8 @@ void hero_a_active_copy_pos_fx(struct Actor *body)
             sprite_set_action(body_b, 3, 0x205F, 0);
             body_b->sprite->flags.bits.mode = 1;
         }
-        effect_spawn_at(0x2F90, body_a->posX / 0x100, body_a->posY / 0x100,
-                        body_a->posZ / 0x100 + 0x17, body_a);
+        effect_spawn_at(0x2F90, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100 + 0x17,
+                        body_a);
         body->state = hero_a_active_place_partner_anims;
     }
 }
@@ -124,7 +123,6 @@ void hero_a_active_place_partner_anims(struct Actor *body)
         body->state = hero_a_walk_to_partner_then_pair;
     }
 }
-
 
 /* Actor.flags: set by state_stack_advance_progress once progress passes 0x3FFF */
 #define HERO_MOTION_DONE 0x20
@@ -286,9 +284,11 @@ after_zero:
                 return;
             }
             if (timer_mode > 1)
-                effect_spawn_at(0x2E47, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, partner);
+                effect_spawn_at(0x2E47, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100,
+                                partner);
             else
-                effect_spawn_at(0x70B, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, partner);
+                effect_spawn_at(0x70B, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100,
+                                partner);
             HERO_WORK(body_a)->timing &= 0xFFF;
             body_a->flags.bits.absTarget = 1;
         }
@@ -326,8 +326,6 @@ after_zero:
 
 /* Actor.flags bit: the body's motion (step_motion etc.) has reached its target. */
 #define BODY_FLAG_MOTION_DONE 0x20
-
-
 
 /* Waits for hero A's animation to end, then sends hero B home in an arc 0x28 above its home target
    and starts B's action 4; plays sound 0x2B and does the same for hero A. */
@@ -476,8 +474,7 @@ void hero_b_active_start_step(struct Actor *body)
     step_motion(body_b);
     if ((body_b->flags.byte & BODY_FLAG_MOTION_DONE) != 0)
     {
-        effect_spawn_at(0x2F7D, body_a->posX / 0x100, body_a->posY / 0x100,
-                        body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0x2F7D, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
         set_slot_value(0x54, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
@@ -599,7 +596,6 @@ void hero_a_active_follow_b(struct Actor *body)
         body->state = hero_pair_follow_step;
     }
 }
-
 
 /* Hero A follows the partner: hero B's sprite scale from hero A's height, frame and layer values
    at the marks of the step, hero B's pose on the keys, then hero A is placed on the partner. */
@@ -730,8 +726,8 @@ after_zero:
     modeBits = body_a->mode & 6;
     if (modeBits == 2 || modeBits == 4)
     {
-        place_targets(body_a, partner->baseX / 0x100 + partner->ofsX - 8, partner->baseY / 0x100 + partner->ofsY,
-                      partner->baseZ / 0x100 + partner->ofsZ - 8, -1);
+        place_targets(body_a, partner->baseX / 0x100 + partner->ofsX - 8,
+                      partner->baseY / 0x100 + partner->ofsY, partner->baseZ / 0x100 + partner->ofsZ - 8, -1);
         if (partner == &(partner->part)->body)
             height = partner->ofsZ;
         else
@@ -761,8 +757,6 @@ after_zero:
 
 /* Actor.flags bit: the body's motion/progress step has finished. */
 #define HERO_FLAG_PROGRESS_DONE 0x20
-
-
 
 /* Steps hero A's motion while hero B's sprite grows back to full size (0x10 a frame); once A's motion is
    done, sets both heroes' poses and resolves A's contact with this body's partner. If that hands A over
@@ -845,8 +839,7 @@ void hero_a_active_set_targets(struct Actor *body)
         set_slot_value(0x30, -1);
         if (HERO_MODE_ACTIVE(hero_a->body.mode))
         {
-            place_targets(body_a,
-                          (body_a->baseX / 0x100) + body_a->ofsX - 0x3C,
+            place_targets(body_a, (body_a->baseX / 0x100) + body_a->ofsX - 0x3C,
                           (body_a->baseY / 0x100) + body_a->ofsY, 0, -1);
             body_a->arcHeight = (body_a->baseZ / 0x100) + 0x28;
             set_motion_offsets(body_a, 0x500);
@@ -974,8 +967,7 @@ void hero_a_on_partner(struct Actor *body)
     effect_spawn_at(0x2F9E, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
     if (HERO_MODE_ACTIVE(hero_a->body.mode))
     {
-        place_targets(body_a,
-                      (partner->baseX / 0x100) + partner->ofsX,
+        place_targets(body_a, (partner->baseX / 0x100) + partner->ofsX,
                       (partner->baseY / 0x100) + partner->ofsY,
                       (partner->baseZ / 0x100) + partner->ofsZ + 0x3C, -1);
         // The partner's top: its own z offset if it is its object's main body, else its frame's.
@@ -989,7 +981,8 @@ void hero_a_on_partner(struct Actor *body)
             arcHeight = partner->boxMaxZ;
         }
         arcHeight += partner->baseZ / 0x100;
-        arcHeight += MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x1000, (arcHeight * arcHeight) / 0x40 + 0x40);
+        arcHeight +=
+            MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x1000, (arcHeight * arcHeight) / 0x40 + 0x40);
         body_a->arcHeight = arcHeight;
         set_motion_offsets(body_a, 0x600);
     }
@@ -1055,8 +1048,7 @@ void hero_a_active_follow_b_aux(struct Actor *body)
     {
         if (HERO_MODE_ACTIVE(hero_a->body.mode))
         {
-            place_targets(body_a,
-                          (partner->baseX / 0x100) + partner->ofsX,
+            place_targets(body_a, (partner->baseX / 0x100) + partner->ofsX,
                           (partner->baseY / 0x100) + partner->ofsY,
                           (partner->baseZ / 0x100) + partner->ofsZ - 4, -1);
             set_motion_speed_aux(body_a, 0, 0xCC); /* start speed 0, acceleration 0xCC */
@@ -1065,9 +1057,6 @@ void hero_a_active_follow_b_aux(struct Actor *body)
         body->state = hero_a_step_threshold_c16c;
     }
 }
-
-
-
 
 struct StepFlagBits
 {
@@ -1082,7 +1071,6 @@ struct StepSpriteBits
     u8 mode : 2;
     u8 unk3 : 5;
 } __attribute__((packed));
-
 
 /* Reset the contact bits and scale, then start the contact action on the partner. */
 static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 cb)
@@ -1214,9 +1202,11 @@ after_zero:
                 return;
             }
             if (tmode > 1)
-                effect_spawn_at(0x2E47, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, partner);
+                effect_spawn_at(0x2E47, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100,
+                                partner);
             else
-                effect_spawn_at(0x70B, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, partner);
+                effect_spawn_at(0x70B, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100,
+                                partner);
             HERO_WORK(heroA)->timing &= 0xFFF;
             heroA->flags.bits.absTarget = 1;
         }
@@ -1252,8 +1242,7 @@ void hero_a_sprite_set_targets(struct Actor *body)
         set_slot_value(0x2B, -1);
         if ((heroA->body.mode & 6) == 2 || (heroA->body.mode & 6) == 4)
         {
-            place_targets(bodyA,
-                          (bodyA->baseX / 0x100) + bodyA->ofsX - 60,
+            place_targets(bodyA, (bodyA->baseX / 0x100) + bodyA->ofsX - 60,
                           (bodyA->baseY / 0x100) + bodyA->ofsY, 0, -1);
             bodyA->arcHeight = (bodyA->baseZ / 0x100) + 40; /* the arc's peak */
             set_motion_offsets(bodyA, 0x500);
@@ -1309,8 +1298,6 @@ void hero_a_step_stage_fx(struct Actor *body)
 
 /* HeroSprite.flags bit 3: the current animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 8
-
-
 
 /*
  * Once hero A's animation has finished (sound 0x53), sends hero B and then hero A back to
@@ -1569,7 +1556,8 @@ void hero_b_on_object(struct Actor *body)
     /* hero B: walk to the object, play the arrive action and rebuild */
     if (HERO_MODE_ACTIVE(bodyB->mode))
     {
-        place_targets(bodyB, (s16)obj_last_x(tracked_obj()) + 0x50, (s16)obj_last_y(tracked_obj()) + 0x6E, 0, -1);
+        place_targets(bodyB, (s16)obj_last_x(tracked_obj()) + 0x50, (s16)obj_last_y(tracked_obj()) + 0x6E, 0,
+                      -1);
         set_motion_start(bodyB, 0x200);
     }
     if (HERO_MODE_ACTIVE(bodyB->mode))
@@ -1590,7 +1578,8 @@ void hero_b_on_object(struct Actor *body)
     /* hero A: walk to the object and play the arrive action */
     if (HERO_MODE_ACTIVE(bodyA->mode))
     {
-        place_targets(bodyA, (s16)obj_last_x(tracked_obj()) + 0x28, (s16)obj_last_y(tracked_obj()) + 0x6E, 0, -1);
+        place_targets(bodyA, (s16)obj_last_x(tracked_obj()) + 0x28, (s16)obj_last_y(tracked_obj()) + 0x6E, 0,
+                      -1);
         set_motion_start(bodyA, 0x200);
     }
     if (HERO_MODE_ACTIVE(bodyA->mode))

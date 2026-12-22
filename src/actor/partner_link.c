@@ -45,7 +45,6 @@ void actor_slide_to_owner_part(struct Actor *obj)
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
 
-
 /* Actor state: counts frames (sound 0x125 on frame 30) and, once the current animation is done,
  * plays action 6 with effect 0xD7A and spawns a 0x408A child next to the actor that inherits its
  * owner, tag and facing and drifts off (actor_drift_left_release); then plays sound 0x58 and
@@ -62,8 +61,8 @@ void obj_spawn_part_child(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0xD7A, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
-        child = obj_spawn(obj->part, 0x408A, obj->baseX / 256 - 17, obj->baseY / 256 + 2,
-                          obj->baseZ / 256, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+        child = obj_spawn(obj->part, 0x408A, obj->baseX / 256 - 17, obj->baseY / 256 + 2, obj->baseZ / 256,
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 4;
         child->param9C = obj->param9C;
@@ -82,7 +81,8 @@ void obj_spawn_part_child(struct Actor *obj)
     }
 }
 
-/* Waits for the current animation to end (the pose's flag 8). Then it plays sprite action 0 and clears the object's state to 0 (no state). */
+/* Waits for the current animation to end (the pose's flag 8). Then it plays sprite action 0 and clears the
+ * object's state to 0 (no state). */
 void jump_obj_pose_active_clear_state(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)
@@ -380,7 +380,8 @@ void obj_timer_place_sprite_index_zero(struct Actor *obj)
     }
 }
 
-/* Contact handler (handler5C) of a part: returns the contact query_contact finds. When there is none, the part releases itself and returns 0. */
+/* Contact handler (handler5C) of a part: returns the contact query_contact finds. When there is none, the
+ * part releases itself and returns 0. */
 u32 obj_query_part_finish(struct Actor *obj, struct Actor *other, u32 kind)
 {
     u32 result = query_contact(obj, other, kind);
@@ -513,10 +514,8 @@ void actor_timed_effect_then_child(struct Actor *obj)
     }
 }
 
-
 /* ActorPose.flags: the current animation has ended */
 #define POSE_FLAG_ANIM_END 8
-
 
 /* Part step: hands the object over to actor_action2_then_move_high and reports 1 (done). */
 u32 actor_start_action2_then_move_high(struct Actor *obj)
@@ -549,7 +548,8 @@ u32 actor_init_side_mode(struct Actor *obj)
     return 1;
 }
 
-/* Gives the object a default value of 0x180 for param9C if it has none, then switches it to actor_action5_then_spawn_child. Returns 1. */
+/* Gives the object a default value of 0x180 for param9C if it has none, then switches it to
+ * actor_action5_then_spawn_child. Returns 1. */
 u32 actor_default_speed(struct Actor *obj)
 {
     if (obj->param9C == 0)
@@ -789,7 +789,8 @@ void actor_arc_move_step(struct Actor *obj)
             partner = (struct Actor *)(entry + 8);
             if ((entry[0x7E] & 6) == 4)
             {
-                resolve_contact_action(partObj->owner, partner, partner->posX / 0x100, partner->posZ / 0x100, contactKind);
+                resolve_contact_action(partObj->owner, partner, partner->posX / 0x100, partner->posZ / 0x100,
+                                       contactKind);
                 sprite_set_action(partner, 1, 0, 0);
             }
             odd = i + 1;
@@ -797,7 +798,8 @@ void actor_arc_move_step(struct Actor *obj)
             partner = (struct Actor *)(entry + 8);
             if ((entry[0x7E] & 6) == 4)
             {
-                resolve_contact_action(partObj->owner, partner, partner->posX / 0x100, partner->posZ / 0x100, contactKind);
+                resolve_contact_action(partObj->owner, partner, partner->posX / 0x100, partner->posZ / 0x100,
+                                       contactKind);
                 sprite_set_action(partner, 1, 0, 0);
             }
         }
@@ -859,8 +861,8 @@ void actor_spawn_counted_child(struct Actor *obj)
                 sprite_set_action(obj, 7, 0, 0);
             else
                 sprite_set_action(obj, 0xF, 0, 0);
-            child = obj_spawn(obj->part, 0x40D0, obj->baseX / 0x100, obj->baseY / 0x100,
-                              obj->baseZ / 0x100, obj->sprite->mirror.bits.flip, 1);
+            child = obj_spawn(obj->part, 0x40D0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
+                              obj->sprite->mirror.bits.flip, 1);
             obj->child = child;
             child->flags.bits.bit0 = 1;
             copy_flags77_bits(obj, child);
@@ -912,8 +914,8 @@ void actor_finish_with_child_effect(struct Actor *obj)
         }
     }
 }
-#define ACTOR_HOME_OFFSET_X 0x4800 /* home point is this far left of the base position */
 
+#define ACTOR_HOME_OFFSET_X 0x4800 /* home point is this far left of the base position */
 
 /* Actor state: once the animation has finished and the timer runs out, flags this as the last
    round (targetX = 1, read by actor_link_partner_then_step), clears slot 0x119, plays the finishing

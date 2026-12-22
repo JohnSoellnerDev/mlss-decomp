@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Anchor-slide actors: dives to the owner, orbiting chains, the rotating duo and the spawn of linked child chains. */
+/* Anchor-slide actors: dives to the owner, orbiting chains, the rotating duo and the spawn of linked child
+ * chains. */
 
 void spawn_child_at_base(struct Actor *obj);
 void timer_then_target_from_owner(struct Actor *obj);

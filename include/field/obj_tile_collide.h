@@ -6,7 +6,8 @@
 struct FieldObj;
 struct TileObj;
 
-/* Tile collision for objects: stepping toward the target height against the map, corner checks and snapping to tile edges. */
+/* Tile collision for objects: stepping toward the target height against the map, corner checks and
+ * snapping to tile edges. */
 
 void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force);
 u8 obj_on_tile_18(struct TileObj *obj);

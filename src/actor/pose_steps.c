@@ -263,7 +263,6 @@ s32 obj_query_part_settle(struct Actor *obj, struct Actor *other, u32 kind)
 
 #define POSE_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 
-
 /* Waits while query_contact reports a contact (returns it). Otherwise the object leaves its
    list and starts an absolute motion to its stored target (param9C/paramA0) at speed 0x300,
    with sprite action 7, and then runs obj_index_zero_reset_x. Returns 0. */
@@ -418,7 +417,8 @@ void obj_pose_active_callback_clear_link(struct Actor *obj)
     }
 }
 
-/* Waits until the world is free (is_state_busy() is 0), then sets the sprite to action 2 and moves on to map_obj_place_owner_sprite. */
+/* Waits until the world is free (is_state_busy() is 0), then sets the sprite to action 2 and moves on to
+ * map_obj_place_owner_sprite. */
 void obj_wait_ready_action2_external(struct Actor *obj)
 {
     if (!is_state_busy())
@@ -556,7 +556,8 @@ void obj_pose_active_action1_timer8(struct Actor *obj)
     }
 }
 
-/* For the object in index slot 0: stop song 0x5C, switch to sprite action 4 and move on to obj_pose_active_action0c_timer8. */
+/* For the object in index slot 0: stop song 0x5C, switch to sprite action 4 and move on to
+ * obj_pose_active_action0c_timer8. */
 void obj_index_zero_slot_action4(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
@@ -567,7 +568,8 @@ void obj_index_zero_slot_action4(struct Actor *obj)
     }
 }
 
-/* Runs for the object in slot 0: stops song 0x5C, sets sprite action 4 and moves on to obj_pose_active_action8. */
+/* Runs for the object in slot 0: stops song 0x5C, sets sprite action 4 and moves on to
+ * obj_pose_active_action8. */
 void obj_index_zero_slot_action4_b(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
@@ -643,7 +645,8 @@ s32 pose_steps_obj_wait_mode2(struct Actor *obj)
     return 1;
 }
 
-/* Puts the object into wait mode 1 (param9C = 1) and hands it to pose_steps_obj_wait_ready_action2_b. Returns 1. */
+/* Puts the object into wait mode 1 (param9C = 1) and hands it to pose_steps_obj_wait_ready_action2_b.
+ * Returns 1. */
 s32 pose_steps_obj_wait_mode1(struct Actor *obj)
 {
     obj->param9C = 1;
@@ -709,7 +712,8 @@ void pose_steps_obj_index_zero_action4(struct Actor *obj)
     }
 }
 
-/* While the object's pose has flag 8 set, plays sprite action 5 and moves it on to the action 6 timer state. */
+/* While the object's pose has flag 8 set, plays sprite action 5 and moves it on to the action 6 timer
+ * state. */
 void obj_pose_active_action5(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)
@@ -930,6 +934,7 @@ void obj_arc_step_timer(struct Actor *obj)
 extern s16 gBuildAnimPoints[][2];
 extern const s16 gAnimOffsetTable[][4][2];
 extern const u8 gHeapTagAnimRecord[];
+
 /* Runs when the object's build timer runs out: sets up the 5-point path (its own base point, then four points
  * around its owner's target, offset by gAnimOffsetTable) in gBuildAnimPoints, starts it on a new anim record in
  * gBuildAnimRecord, and switches the object to polling that record. */
@@ -947,8 +952,10 @@ void obj_timer_end_build_anim_record(struct Actor *obj)
         gBuildAnimPoints[0][1] = obj->baseY / 0x100;
         for (i = 1; i <= 4; i++)
         {
-            gBuildAnimPoints[i][0] = (obj->owner)->part->targetX / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][0];
-            gBuildAnimPoints[i][1] = (obj->owner)->part->targetY / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][1];
+            gBuildAnimPoints[i][0] =
+                (obj->owner)->part->targetX / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][0];
+            gBuildAnimPoints[i][1] =
+                (obj->owner)->part->targetY / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][1];
         }
         init_anim_record(gBuildAnimRecord, gBuildAnimPoints, 5, 0x100);
         obj->state = obj_poll_anim_buffer;

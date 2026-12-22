@@ -73,7 +73,8 @@ struct ScrollWindow
 u16 *obj_draw_scroll_list(struct ScrollWindow *obj, u16 *oam)
 {
     /* the member's worn gear of each kind */
-    u8 sel[3] = { gParty->bros[obj->member].gear[1], gParty->bros[obj->member].gear[0], gParty->bros[obj->member].gear[2] };
+    u8 sel[3] = { gParty->bros[obj->member].gear[1], gParty->bros[obj->member].gear[0],
+                  gParty->bros[obj->member].gear[2] };
     u8 *lists[3] = { obj->gear, obj->gearC, obj->gear8 };
     u8 statA;
     u8 statB;
@@ -139,11 +140,12 @@ u16 *obj_draw_scroll_list(struct ScrollWindow *obj, u16 *oam)
     {
         /* raised by 8 with flag 0x222 and by 16 more with flag 0x220 */
         oam = draw_sprite(oam, 0x60,
-                          0x20 - test_flag(gSaveData + 0x38C, 0, 0x220) * 16
-                              - test_flag(gSaveData + 0x38C, 0, 0x222) * 8,
+                          0x20 - test_flag(gSaveData + 0x38C, 0, 0x220) * 16 -
+                              test_flag(gSaveData + 0x38C, 0, 0x222) * 8,
                           0, 2, 2, 0x260, 2, 2, 0, 0);
         if (test_flag(gSaveData + 0x38C, 0, 0x220))
-            oam = draw_sprite(oam, 0x60, 0x30 - test_flag(gSaveData + 0x38C, 0, 0x222) * 16, 0, 2, 2, 0x268, 2, 2, 0, 0);
+            oam = draw_sprite(oam, 0x60, 0x30 - test_flag(gSaveData + 0x38C, 0, 0x222) * 16, 0, 2, 2, 0x268,
+                              2, 2, 0, 0);
         if (test_flag(gSaveData + 0x38C, 0, 0x222))
             oam = draw_sprite(oam, 0x60, 0x38, 0, 2, 2, 0x270, 2, 2, 0, 0);
     }
@@ -176,7 +178,8 @@ u16 *obj_draw_scroll_list(struct ScrollWindow *obj, u16 *oam)
             else if ((obj->mode & 0x7F) == 1)
             {
                 rowTile = 0x1DA;
-                if (obj->gearC[slot] == gParty->bros[0].gear[0] && obj->gearC[slot] == gParty->bros[1].gear[0])
+                if (obj->gearC[slot] == gParty->bros[0].gear[0] &&
+                    obj->gearC[slot] == gParty->bros[1].gear[0])
                     mark = 3;
                 else if (obj->gearC[slot] == gParty->bros[0].gear[0])
                     mark = 1;
@@ -186,7 +189,8 @@ u16 *obj_draw_scroll_list(struct ScrollWindow *obj, u16 *oam)
             else if ((obj->mode & 0x7F) == 2)
             {
                 rowTile = 0x1DE;
-                if (obj->gear8[slot] == gParty->bros[0].gear[2] && obj->gear8[slot] == gParty->bros[1].gear[2])
+                if (obj->gear8[slot] == gParty->bros[0].gear[2] &&
+                    obj->gear8[slot] == gParty->bros[1].gear[2])
                     mark = 3;
                 else if (obj->gear8[slot] == gParty->bros[0].gear[2])
                     mark = 1;
@@ -199,7 +203,8 @@ u16 *obj_draw_scroll_list(struct ScrollWindow *obj, u16 *oam)
                 slot--;
                 /* Mario's marker at x 0x56, Luigi's at 0x5C */
                 for (i = 0; i < 2; i++)
-                    oam = draw_sprite(oam, 0x56 + i * 6, (s16)(row * 11 + 0x18), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
+                    oam =
+                        draw_sprite(oam, 0x56 + i * 6, (s16)(row * 11 + 0x18), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
             }
             else
             {
@@ -217,7 +222,8 @@ u16 *obj_draw_scroll_list(struct ScrollWindow *obj, u16 *oam)
             oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].maxHp, oam, 0x28, 0x64, 3, -1, -1);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].speed, oam, 0x90, 0x64, 3, -1, -1);
-            oam = draw_party_stats(oam, obj->member, sel[obj->mode & 0x7F], lists[obj->mode & 0x7F][obj->cursor], 0);
+            oam = draw_party_stats(oam, obj->member, sel[obj->mode & 0x7F],
+                                   lists[obj->mode & 0x7F][obj->cursor], 0);
         }
         else if ((obj->mode & 0x7F) == 1)
         {
@@ -225,7 +231,8 @@ u16 *obj_draw_scroll_list(struct ScrollWindow *obj, u16 *oam)
             oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD0, 2, 2, 0, 0);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].maxBp, oam, 0x28, 0x64, 3, -1, -1);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].pow, oam, 0x90, 0x64, 3, -1, -1);
-            oam = draw_party_stats_2(oam, obj->member, sel[obj->mode & 0x7F], lists[obj->mode & 0x7F][obj->cursor], 0);
+            oam = draw_party_stats_2(oam, obj->member, sel[obj->mode & 0x7F],
+                                     lists[obj->mode & 0x7F][obj->cursor], 0);
         }
         else if (sel[obj->mode & 0x7F] != 0xFF)
         {
@@ -267,7 +274,8 @@ u16 *draw_member_status_page(struct StatusScreen *screen, u16 *oam)
     oam = draw_sprite(oam, 0x18, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
     if (test_flag(gSaveData + 0x38C, 0, 0x203))
     {
-        u8 palette = test_flag(gSaveData + 0x38C, 0, 0x204) + (u8)(test_flag(gSaveData + 0x38C, 0, 0x205) + 5);
+        u8 palette =
+            test_flag(gSaveData + 0x38C, 0, 0x204) + (u8)(test_flag(gSaveData + 0x38C, 0, 0x205) + 5);
 
         oam = draw_sprite(oam, 0x30, 0x80, 0, 0, 2, 0x1F0, 2, palette, 0, 0);
         oam = draw_sprite(oam, 0x38, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
@@ -301,16 +309,21 @@ u16 *draw_member_status_page(struct StatusScreen *screen, u16 *oam)
     }
     else
     {
-        oam = draw_decimal_sprites(0x10, gLevelExpTable[screen->member][gParty->bros[screen->member].level - 1].exp
-                                             - gParty->bros[screen->member].exp,
-                                   oam, 0xB0, 0x80, 6, -1, -1);
+        oam =
+            draw_decimal_sprites(0x10,
+                                 gLevelExpTable[screen->member][gParty->bros[screen->member].level - 1].exp -
+                                     gParty->bros[screen->member].exp,
+                                 oam, 0xB0, 0x80, 6, -1, -1);
     }
     if (gParty->bros[screen->member].gear[1] != 0xFF)
     {
         /* raised by 6 with flag 0x222 and by 5 more with flag 0x220 */
-        s32 y = 0x6C - test_flag(gSaveData + 0x38C, 0, 0x220) * 5 - test_flag(gSaveData + 0x38C, 0, 0x222) * 6;
+        s32 y =
+            0x6C - test_flag(gSaveData + 0x38C, 0, 0x220) * 5 - test_flag(gSaveData + 0x38C, 0, 0x222) * 6;
 
-        oam = draw_sprite(oam, 0xD, y, 0, 0, 0, (u16)(0x1DA + gRowTable[gParty->bros[screen->member].gear[1]].wearers11), 2, 2, 0, 0);
+        oam =
+            draw_sprite(oam, 0xD, y, 0, 0, 0,
+                        (u16)(0x1DA + gRowTable[gParty->bros[screen->member].gear[1]].wearers11), 2, 2, 0, 0);
     }
     if (gParty->bros[screen->member].gear[0] != 0xFF)
     {
@@ -347,15 +360,15 @@ u16 *screen_helpers_obj_draw_grid(struct GridWindow *obj, u16 *oam)
             {
                 for (col = 0; col < obj->gridWidth[block] >> 3; col++)
                 {
-                    oam = draw_sprite(oam, (s16)(col * 8 + obj->gridX[block]), (s16)(obj->gridY[block] + row * 8),
-                                      0, 0, 0, (u16)(base + row * (obj->gridWidth[block] >> 3) + col), 0, 0, 0, 0);
+                    oam = draw_sprite(oam, (s16)(col * 8 + obj->gridX[block]),
+                                      (s16)(obj->gridY[block] + row * 8), 0, 0, 0,
+                                      (u16)(base + row * (obj->gridWidth[block] >> 3) + col), 0, 0, 0, 0);
                 }
             }
         }
     }
     return oam;
 }
-
 
 /* A background layer of a menu screen (16 bytes). The first one of a screen is its slider,
  * which uses pos and state the same way. */
@@ -464,10 +477,7 @@ struct ScreenTextList
 
 extern struct ScreenTextList *gScreenRedrawLangList[];
 
-
 #define MEM_FILL(dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, dst, size)
-
-
 
 /* One step of the screen's slider. State 1 moves it down to 0 (then state 2, result 1),
  * state 3 moves it up to 0x60 (past 0x5F: state 0, result 2). The speed grows by one per
@@ -547,12 +557,12 @@ u32 bg_layer_step(struct MenuScreen *screen, struct BgLayer *layer, u8 bg)
             if (++layer->pos > layer->step)
                 layer->state = 2;
         }
-        else if ((layer->target < 0 && layer->pos > layer->target)
-                 || (layer->target > 0 && layer->pos < layer->target))
+        else if ((layer->target < 0 && layer->pos > layer->target) ||
+                 (layer->target > 0 && layer->pos < layer->target))
         {
             layer->pos += layer->step;
-            if ((layer->target < 0 && layer->pos < layer->target)
-                || (layer->target > 0 && layer->pos > layer->target))
+            if ((layer->target < 0 && layer->pos < layer->target) ||
+                (layer->target > 0 && layer->pos > layer->target))
                 layer->pos = layer->target;
         }
         else
@@ -634,13 +644,13 @@ void menu_transition_step(struct MenuScreen *obj)
         obj->layers[1].pos = 0;
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0x60;
-    {
-        vu16 *cnt = &gBg3CntShadow;
+        {
+            vu16 *cnt = &gBg3CntShadow;
 
-        *cnt = ((obj->bg3Base >> 11) << 8) | 3;
-        cnt--;
-        *cnt = ((obj->bg2Base >> 11) << 8) | 2;
-    }
+            *cnt = ((obj->bg3Base >> 11) << 8) | 3;
+            cnt--;
+            *cnt = ((obj->bg2Base >> 11) << 8) | 2;
+        }
         gBg0CntShadow = 0x1A08;
         obj->dispcnt = 0x1D40;
         obj->transActive = 0;
@@ -881,7 +891,7 @@ void screen_pending_redraw(struct MenuScreen *screen)
             MEM_FILL(screen->textA, 0xA20);
             MEM_FILL(screen->textA - TEXT_VRAM_BASE(screen), 0xA20);
             fill_tile_rect(screen->tilemap, 0x10, 0x88, 0x1B, 3,
-                vram_tile_index((u32)(screen->textA - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
+                           vram_tile_index((u32)(screen->textA - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
         }
         screen->transPending = 0;
         break;
@@ -899,7 +909,7 @@ void screen_pending_redraw(struct MenuScreen *screen)
             MEM_FILL(screen->textB, 0x1440);
             MEM_FILL(screen->textB - TEXT_VRAM_BASE(screen), 0x1440);
             fill_tile_rect(screen->tilemap, 0x30, 8, 0x12, 9,
-                vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
+                           vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
         }
         screen->transPending = 1;
         screen->pendingStep = 1;
@@ -916,26 +926,33 @@ void screen_pending_redraw(struct MenuScreen *screen)
             u8 *lang;
 
             if (idx < 0)
-                idx = screen->slotCount[screen->cursor] + (screen->slots[screen->cursor] & 0x7F)
-                    - screen->slotShift[screen->cursor];
+                idx = screen->slotCount[screen->cursor] + (screen->slots[screen->cursor] & 0x7F) -
+                      screen->slotShift[screen->cursor];
             y = 6;
             if (screen->pendingStep == 1)
             {
                 MEM_FILL(screen->textA, 0xA20);
                 if (screen->cursor == 0 && screen->slotCount[0] != 0)
-                    draw_text(screen->textA, 0x1B, 0, 6,
-                        gItemTable[screen->items[screen->slots[screen->cursor] & 0x7F]].names[gSys.lang][1], 1);
+                    draw_text(
+                        screen->textA, 0x1B, 0, 6,
+                        gItemTable[screen->items[screen->slots[screen->cursor] & 0x7F]].names[gSys.lang][1],
+                        1);
                 else if (screen->cursor == 1 && screen->slotCount[1] != 0)
                     draw_text(screen->textA, 0x1B, 0, y,
-                        gSymbolTable[screen->badges[screen->slots[screen->cursor] & 0x7F]].names[gSys.lang][1], 1);
+                              gSymbolTable[screen->badges[screen->slots[screen->cursor] & 0x7F]]
+                                  .names[gSys.lang][1],
+                              1);
                 else if (screen->cursor == 2 && screen->slotCount[2] != 0)
                     draw_text(screen->textA, 0x1B, 0, y,
-                        gStringTable12[screen->pieces[screen->slots[screen->cursor] & 0x7F]].names[gSys.lang][1], 1);
+                              gStringTable12[screen->pieces[screen->slots[screen->cursor] & 0x7F]]
+                                  .names[gSys.lang][1],
+                              1);
                 dma_copy_or_queue(screen->textA, screen->textA - TEXT_VRAM_BASE(screen), 0xA20, 0x20, 0);
             }
             if (screen->pendingStep == 1)
                 MEM_FILL(screen->textB, 0x1440);
-            for (row = 0, lang = &gSysLang; row < (screen->slotCount[screen->cursor] > 5 ? 6 : screen->slotCount[screen->cursor]); row++)
+            for (row = 0, lang = &gSysLang;
+                 row < (screen->slotCount[screen->cursor] > 5 ? 6 : screen->slotCount[screen->cursor]); row++)
             {
                 u16 savedHp = 0;
                 s32 pal = 1;
@@ -960,21 +977,26 @@ void screen_pending_redraw(struct MenuScreen *screen)
                 if (screen->cursor == 0)
                 {
                     if (screen->pendingStep == 1)
-                        vram_slots_draw_number(screen->textB, 0x12, 0x90, row * 11, gParty->items[ids[screen->cursor]], pal, 1, 0);
+                        vram_slots_draw_number(screen->textB, 0x12, 0x90, row * 11,
+                                               gParty->items[ids[screen->cursor]], pal, 1, 0);
                     if (screen->pendingStep == 2)
-                        draw_text(screen->textB, 0x12, 0x20, row * 11, gItemTable[ids[screen->cursor]].names[*lang][0], pal);
+                        draw_text(screen->textB, 0x12, 0x20, row * 11,
+                                  gItemTable[ids[screen->cursor]].names[*lang][0], pal);
                 }
                 else if (screen->cursor == 1)
                 {
                     if (screen->pendingStep == 2)
-                        draw_text(screen->textB, 0x12, 0x20, row * 11, gSymbolTable[ids[screen->cursor]].names[*lang][0], pal);
+                        draw_text(screen->textB, 0x12, 0x20, row * 11,
+                                  gSymbolTable[ids[screen->cursor]].names[*lang][0], pal);
                 }
                 else if (screen->cursor == 2)
                 {
                     if (screen->pendingStep == 1)
-                        vram_slots_draw_number(screen->textB, 0x12, 0x90, row * 11, gParty->pieces[ids[screen->cursor]], pal, 1, 0);
+                        vram_slots_draw_number(screen->textB, 0x12, 0x90, row * 11,
+                                               gParty->pieces[ids[screen->cursor]], pal, 1, 0);
                     if (screen->pendingStep == 2)
-                        draw_text(screen->textB, 0x12, 0x20, row * 11, gStringTable12[ids[screen->cursor]].names[*lang][0], pal);
+                        draw_text(screen->textB, 0x12, 0x20, row * 11,
+                                  gStringTable12[ids[screen->cursor]].names[*lang][0], pal);
                 }
                 idx++;
                 if (idx >= screen->slotCount[screen->cursor])
@@ -997,12 +1019,12 @@ void screen_pending_redraw(struct MenuScreen *screen)
             MEM_FILL(screen->textA, 0xA20);
             MEM_FILL(screen->textA - TEXT_VRAM_BASE(screen), 0xA20);
             fill_tile_rect(screen->tilemap, 0x10, 0x88, 0x1B, 3,
-                vram_tile_index((u32)(screen->textA - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
+                           vram_tile_index((u32)(screen->textA - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
             screen->textB = (u8 *)free_list_alloc(screen->heap, 0x1440) + TEXT_VRAM_BASE(screen);
             MEM_FILL(screen->textB, 0x1440);
             MEM_FILL(screen->textB - TEXT_VRAM_BASE(screen), 0x1440);
             fill_tile_rect(screen->tilemap, 0x30, 8, 0x12, 9,
-                vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
+                           vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
         }
         if (screen->pendingStep == 0 || screen->pendingStep == 2)
         {
@@ -1034,12 +1056,12 @@ void screen_pending_redraw(struct MenuScreen *screen)
             MEM_FILL(screen->textB, 0x1980);
             MEM_FILL(screen->textB - TEXT_VRAM_BASE(screen), 0x1980);
             fill_tile_rect(screen->tilemap, 0x58, 0, 0x11, 0xC,
-                vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
+                           vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
             screen->textC = (u8 *)free_list_alloc(screen->heap, 0x680) + TEXT_VRAM_BASE(screen);
             MEM_FILL(screen->textC, 0x680);
             MEM_FILL(screen->textC - TEXT_VRAM_BASE(screen), 0x680);
             fill_tile_rect(screen->tilemap, 0x10, 0x78, 0x1A, 2,
-                vram_tile_index((u32)(screen->textC - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
+                           vram_tile_index((u32)(screen->textC - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
         }
         screen->transPending = 1;
         screen->pendingStep = 1;
@@ -1053,7 +1075,8 @@ void screen_pending_redraw(struct MenuScreen *screen)
         {
             u8 worn[3] = { gParty->bros[screen->member].gear[1], gParty->bros[screen->member].gear[0],
                            gParty->bros[screen->member].gear[2] };
-            u8 wornOther[3] = { gParty->bros[screen->member ^ 1].gear[1], gParty->bros[screen->member ^ 1].gear[0],
+            u8 wornOther[3] = { gParty->bros[screen->member ^ 1].gear[1],
+                                gParty->bros[screen->member ^ 1].gear[0],
                                 gParty->bros[screen->member ^ 1].gear[2] };
             u8 *counts[3] = { gParty->gearCount, gParty->gearCCount, gParty->gear8Count };
             u8 icons[3] = { gRowTable[gParty->bros[screen->member].gear[1]].stat2,
@@ -1077,18 +1100,25 @@ void screen_pending_redraw(struct MenuScreen *screen)
                 {
                     if ((screen->gearMode & 0x7F) == 0)
                     {
-                        const struct GearRow *e = &gRowTable[lists[screen->gearMode & 0x7F][screen->gearCursor]];
+                        const struct GearRow *e =
+                            &gRowTable[lists[screen->gearMode & 0x7F][screen->gearCursor]];
 
                         if ((e->wearers11 >> screen->member) & 1)
                             draw_text(screen->textA, 0x1B, 0, 6, e->names[gSysLang][1], 1);
                     }
                     else if ((screen->gearMode & 0x7F) == 1)
                     {
-                        draw_text(screen->textA, 0x1B, 0, 6, gRowTableC[lists[screen->gearMode & 0x7F][screen->gearCursor]].names[gSysLang][1], 1);
+                        draw_text(
+                            screen->textA, 0x1B, 0, 6,
+                            gRowTableC[lists[screen->gearMode & 0x7F][screen->gearCursor]].names[gSysLang][1],
+                            1);
                     }
                     else if ((screen->gearMode & 0x7F) == 2)
                     {
-                        draw_text(screen->textA, 0x1B, 0, 6, gRowTable8[lists[screen->gearMode & 0x7F][screen->gearCursor]].names[gSysLang][1], 1);
+                        draw_text(
+                            screen->textA, 0x1B, 0, 6,
+                            gRowTable8[lists[screen->gearMode & 0x7F][screen->gearCursor]].names[gSysLang][1],
+                            1);
                     }
                 }
                 else if (!(worn[screen->gearMode] & 0x80))
@@ -1110,10 +1140,14 @@ void screen_pending_redraw(struct MenuScreen *screen)
                     if (screen->gearCursor + screen->gearScroll < screen->gearCount[screen->gearMode & 0x7F])
                         idx = screen->gearCursor + screen->gearScroll;
                     else
-                        idx = screen->gearScroll - (screen->gearCount[screen->gearMode & 0x7F] - screen->gearCursor);
+                        idx = screen->gearScroll -
+                              (screen->gearCount[screen->gearMode & 0x7F] - screen->gearCursor);
                     if (!(worn[screen->gearMode & 0x7F] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20, 7, names[screen->gearMode & 0x7F], 5);
-                    for (row = 0, lang = &gSysLang; row < (screen->gearCount[screen->gearMode & 0x7F] > 5 ? 6 : screen->gearCount[screen->gearMode & 0x7F]); row++)
+                    for (row = 0, lang = &gSysLang; row < (screen->gearCount[screen->gearMode & 0x7F] > 5
+                                                               ? 6
+                                                               : screen->gearCount[screen->gearMode & 0x7F]);
+                         row++)
                     {
                         s32 pal = 1;
 
@@ -1125,23 +1159,29 @@ void screen_pending_redraw(struct MenuScreen *screen)
                             id = screen->gear8[idx];
                         if (!owner->together && owner->lead != screen->member)
                             pal = 3;
-                        if (counts[screen->gearMode & 0x7F][id] == 1 && wornOther[screen->gearMode & 0x7F] == id)
+                        if (counts[screen->gearMode & 0x7F][id] == 1 &&
+                            wornOther[screen->gearMode & 0x7F] == id)
                             pal = 3;
                         if ((screen->gearMode & 0x7F) == 0)
                         {
                             if (!((gRowTable[id].wearers11 >> screen->member) & 1))
                                 pal = 3;
-                            vram_slots_draw_number(screen->textB, 0x11, 0x80, row * 11 + 0x18, gParty->gearCount[id], pal, 1, 0);
-                            draw_text(screen->textB, 0x11, 0x18, row * 11 + 0x18, gRowTable[id].names[*lang][0], pal);
+                            vram_slots_draw_number(screen->textB, 0x11, 0x80, row * 11 + 0x18,
+                                                   gParty->gearCount[id], pal, 1, 0);
+                            draw_text(screen->textB, 0x11, 0x18, row * 11 + 0x18,
+                                      gRowTable[id].names[*lang][0], pal);
                         }
                         else if ((screen->gearMode & 0x7F) == 1)
                         {
-                            vram_slots_draw_number(screen->textB, 0x11, 0x80, row * 11 + 0x18, gParty->gearCCount[id], pal, 1, 0);
-                            draw_text(screen->textB, 0x11, 0x18, row * 11 + 0x18, gRowTableC[id].names[*lang][0], pal);
+                            vram_slots_draw_number(screen->textB, 0x11, 0x80, row * 11 + 0x18,
+                                                   gParty->gearCCount[id], pal, 1, 0);
+                            draw_text(screen->textB, 0x11, 0x18, row * 11 + 0x18,
+                                      gRowTableC[id].names[*lang][0], pal);
                         }
                         else if ((screen->gearMode & 0x7F) == 2)
                         {
-                            draw_text(screen->textB, 0x11, 0x18, row * 11 + 0x18, gRowTable8[id].names[*lang][0], pal);
+                            draw_text(screen->textB, 0x11, 0x18, row * 11 + 0x18,
+                                      gRowTable8[id].names[*lang][0], pal);
                         }
                         idx--;
                         if (idx < 0)
@@ -1152,15 +1192,18 @@ void screen_pending_redraw(struct MenuScreen *screen)
                 {
                     if (!(gParty->bros[screen->member].gear[1] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20,
-                            0x27 - test_flag(gSaveData + 0x38C, 0, 0x220) * 16
-                                 - test_flag(gSaveData + 0x38C, 0, 0x222) * 8,
-                            gRowTable[gParty->bros[screen->member].gear[1]].names[gSys.lang][0], 5);
-                    if (test_flag(gSaveData + 0x38C, 0, 0x220) && !(gParty->bros[screen->member].gear[0] & 0x80))
-                        draw_text(screen->textB, 0x11, 0x20, 0x37 - test_flag(gSaveData + 0x38C, 0, 0x222) * 16,
-                            gRowTableC[gParty->bros[screen->member].gear[0]].names[gSys.lang][0], 5);
-                    if (test_flag(gSaveData + 0x38C, 0, 0x222) && !(gParty->bros[screen->member].gear[2] & 0x80))
+                                  0x27 - test_flag(gSaveData + 0x38C, 0, 0x220) * 16 -
+                                      test_flag(gSaveData + 0x38C, 0, 0x222) * 8,
+                                  gRowTable[gParty->bros[screen->member].gear[1]].names[gSys.lang][0], 5);
+                    if (test_flag(gSaveData + 0x38C, 0, 0x220) &&
+                        !(gParty->bros[screen->member].gear[0] & 0x80))
+                        draw_text(screen->textB, 0x11, 0x20,
+                                  0x37 - test_flag(gSaveData + 0x38C, 0, 0x222) * 16,
+                                  gRowTableC[gParty->bros[screen->member].gear[0]].names[gSys.lang][0], 5);
+                    if (test_flag(gSaveData + 0x38C, 0, 0x222) &&
+                        !(gParty->bros[screen->member].gear[2] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20, 0x3F,
-                            gRowTable8[gParty->bros[screen->member].gear[2]].names[gSys.lang][0], 5);
+                                  gRowTable8[gParty->bros[screen->member].gear[2]].names[gSys.lang][0], 5);
                 }
                 dma_copy_or_queue(screen->textB, screen->textB - TEXT_VRAM_BASE(screen), 0x1980, 0x20, 0);
             }
@@ -1173,7 +1216,9 @@ void screen_pending_redraw(struct MenuScreen *screen)
 
                     if ((screen->gearMode & 0x7F) == 0)
                     {
-                        if ((gRowTable[lists[screen->gearMode & 0x7F][screen->gearCursor]].wearers11 >> screen->member) & 1)
+                        if ((gRowTable[lists[screen->gearMode & 0x7F][screen->gearCursor]].wearers11 >>
+                             screen->member) &
+                            1)
                             icon = gRowTable[lists[screen->gearMode & 0x7F][screen->gearCursor]].stat2;
                     }
                     else if ((screen->gearMode & 0x7F) == 1)
@@ -1196,7 +1241,8 @@ void screen_pending_redraw(struct MenuScreen *screen)
                 {
                     u8 x = gTileInfoTbl[icons[screen->gearMode & 0x7F]].unk4 ? 0x18 : 3;
 
-                    draw_text(screen->textC, 0x1A, x, 2, gTileInfoTbl[icons[screen->gearMode & 0x7F]].names[gSys.lang][0], 5);
+                    draw_text(screen->textC, 0x1A, x, 2,
+                              gTileInfoTbl[icons[screen->gearMode & 0x7F]].names[gSys.lang][0], 5);
                 }
                 dma_copy_or_queue(screen->textC, screen->textC - TEXT_VRAM_BASE(screen), 0x680, 0x20, 0);
             }
@@ -1217,17 +1263,17 @@ void screen_pending_redraw(struct MenuScreen *screen)
             MEM_FILL(screen->textA, 0xA20);
             MEM_FILL(screen->textA - TEXT_VRAM_BASE(screen), 0xA20);
             fill_tile_rect(screen->tilemap, 0x10, 0x88, 0x1B, 3,
-                vram_tile_index((u32)(screen->textA - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
+                           vram_tile_index((u32)(screen->textA - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
             screen->textB = (u8 *)free_list_alloc(screen->heap, 0x1980) + TEXT_VRAM_BASE(screen);
             MEM_FILL(screen->textB, 0x1980);
             MEM_FILL(screen->textB - TEXT_VRAM_BASE(screen), 0x1980);
             fill_tile_rect(screen->tilemap, 0x58, 0, 0x11, 0xC,
-                vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
+                           vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
             screen->textC = (u8 *)free_list_alloc(screen->heap, 0x680) + TEXT_VRAM_BASE(screen);
             MEM_FILL(screen->textC, 0x680);
             MEM_FILL(screen->textC - TEXT_VRAM_BASE(screen), 0x680);
             fill_tile_rect(screen->tilemap, 0x10, 0x78, 0x1A, 2,
-                vram_tile_index((u32)(screen->textC - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
+                           vram_tile_index((u32)(screen->textC - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
         }
         if (screen->pendingStep == 0 || screen->pendingStep == 2)
         {
@@ -1253,7 +1299,7 @@ void screen_pending_redraw(struct MenuScreen *screen)
             MEM_FILL(screen->textB, 0xB40);
             MEM_FILL(screen->textB - TEXT_VRAM_BASE(screen), 0xB40);
             fill_tile_rect(screen->tilemap, 8, 0x58, 0xF, 6,
-                vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
+                           vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
         }
         screen->transPending = 1;
         break;
@@ -1268,15 +1314,16 @@ void screen_pending_redraw(struct MenuScreen *screen)
             MEM_FILL(screen->textB, 0xB40);
             if (gParty->bros[screen->statusMember].gear[1] != 0xFF)
                 draw_text(screen->textB, 0xF, 0x10,
-                    0x12 - test_flag(gSaveData + 0x38C, 0, 0x220) * 5
-                         - test_flag(gSaveData + 0x38C, 0, 0x222) * 6,
-                    gRowTable[gParty->bros[screen->statusMember].gear[1]].names[gSys.lang][0], 5);
+                          0x12 - test_flag(gSaveData + 0x38C, 0, 0x220) * 5 -
+                              test_flag(gSaveData + 0x38C, 0, 0x222) * 6,
+                          gRowTable[gParty->bros[screen->statusMember].gear[1]].names[gSys.lang][0], 5);
             if (gParty->bros[screen->statusMember].gear[0] != 0xFF)
-                draw_text(screen->textB, 0xF, 0x10, 0x12 - status_row_shift(test_flag(gSaveData + 0x38C, 0, 0x222)),
-                    gRowTableC[gParty->bros[screen->statusMember].gear[0]].names[gSys.lang][0], 5);
+                draw_text(screen->textB, 0xF, 0x10,
+                          0x12 - status_row_shift(test_flag(gSaveData + 0x38C, 0, 0x222)),
+                          gRowTableC[gParty->bros[screen->statusMember].gear[0]].names[gSys.lang][0], 5);
             if (gParty->bros[screen->statusMember].gear[2] != 0xFF)
                 draw_text(screen->textB, 0xF, 0x10, 0x1D,
-                    gRowTable8[gParty->bros[screen->statusMember].gear[2]].names[gSys.lang][0], 5);
+                          gRowTable8[gParty->bros[screen->statusMember].gear[2]].names[gSys.lang][0], 5);
             dma_copy_or_queue(screen->textB, screen->textB - TEXT_VRAM_BASE(screen), 0xB40, 0x20, 0);
         }
         else if (step == 2)
@@ -1293,12 +1340,12 @@ void screen_pending_redraw(struct MenuScreen *screen)
             MEM_FILL(screen->textA, 0xA20);
             MEM_FILL(screen->textA - TEXT_VRAM_BASE(screen), 0xA20);
             fill_tile_rect(screen->tilemap, 0x10, 0x88, 0x1B, 3,
-                vram_tile_index((u32)(screen->textA - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
+                           vram_tile_index((u32)(screen->textA - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
             screen->textB = (u8 *)free_list_alloc(screen->heap, 0xB40) + TEXT_VRAM_BASE(screen);
             MEM_FILL(screen->textB, 0xB40);
             MEM_FILL(screen->textB - TEXT_VRAM_BASE(screen), 0xB40);
             fill_tile_rect(screen->tilemap, 8, 0x58, 0xF, 6,
-                vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
+                           vram_tile_index((u32)(screen->textB - TEXT_VRAM_BASE(screen))) | 0xE000, 1);
         }
         screen->transPending = 0;
         break;

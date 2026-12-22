@@ -41,7 +41,6 @@
 #include "struct/save_ctl.h"
 #include "struct/key_flag_bits.h"
 
-
 struct Bits2A8
 {
     u8 idx : 5;
@@ -220,8 +219,8 @@ struct Bits1C246
 void apply_display_state(struct Room *obj)
 {
     // REG_DISPCNT shadow
-    *(u16 *)0x02000000 = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON
-                       | DISPCNT_BG0_ON | DISPCNT_OBJ_1D_MAP;
+    *(u16 *)0x02000000 = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_BG0_ON |
+                         DISPCNT_OBJ_1D_MAP;
     if (obj->flags291 & 2)
     {
         gBg0CntShadow = obj->half294; // REG_BG0CNT shadow
@@ -280,20 +279,18 @@ struct FcModeBits
     u8 bit7 : 1;
 };
 
-
 /* Switches the scene object to a display mode (kept in flagsFC bits 3-6).
    1: restore the normal display setup, then as 2: sync and draw the object with the given
    32-byte block mask (1 flushes its pending blocks, 2 loads the masked ones).
    4: publish the object's pending block mask (unkF0, the dirty mask) to gSys (all ones when there
    is none), flush them, restore the display, save gBgPalette15Color9Shadow and set flagsFD bit 3; then as
    3 and 5: set up the background view (view mode = mode - 3). */
-void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi)
-    struct Room *obj;
-    u32 mode;
-    u32 drawArgA;
-    u16 drawArgB;
-    u16 blockMaskLo;
-    u16 blockMaskHi;
+void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi) struct Room *obj;
+u32 mode;
+u32 drawArgA;
+u16 drawArgB;
+u16 blockMaskLo;
+u16 blockMaskHi;
 {
     switch (mode)
     {
@@ -342,12 +339,11 @@ extern const u8 gTagWipe[];
 /* Starts a circle wipe centred on (x, y): clears the BG tile data, sets up the wipe
  * sprite and its radius, and for mode 6 first stores the saved window values and marks the
  * object. The radius is the distance from (x, y) to the farthest screen corner. */
-void object_setup_wipe(obj, mode, duration, x, y)
-    struct Room *obj;
-    u32 mode;
-    u32 duration;
-    u16 x;
-    u16 y;
+void object_setup_wipe(obj, mode, duration, x, y) struct Room *obj;
+u32 mode;
+u32 duration;
+u16 x;
+u16 y;
 {
     s16 pos;
     u16 dist_x;
@@ -394,8 +390,9 @@ void object_setup_wipe(obj, mode, duration, x, y)
         dist_y = pos < 0x50 ? 0xA0 - pos : pos;
         obj->half106 = ((s32 (*)(s32))gMathRoutines)((s16)dist_x * (s16)dist_x + (s16)dist_y * (s16)dist_y);
         wipe_slot = &obj->sub318;
-        *wipe_slot = spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, (u8 *)gTagWipe, mode + 8, duration,
-                                       (u32)(&obj->half102), 3, 0x3E, (void (*)(u32))(void (*)(void *))clear_bd4_bit6);
+        *wipe_slot =
+            spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, (u8 *)gTagWipe, mode + 8, duration,
+                              (u32)(&obj->half102), 3, 0x3E, (void (*)(u32))(void (*)(void *))clear_bd4_bit6);
         obj->half128 = 0;
         break;
     }
@@ -434,7 +431,6 @@ u32 object_mode_check(struct Room *obj)
         return (u8)task_is_linked(obj->sub318);
     }
 }
-
 
 /* flags at +0x120, copied from the system flags at +0x78 */
 struct ObjFlags120
@@ -700,7 +696,8 @@ static inline void set_flags2a9_bits67(u8 *flags, u32 v)
     ((struct Bits2A9 *)flags)->bit7 = ((struct Bits2A9 *)flags)->bit6 = v;
 }
 
-void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lead, struct PartObj *other, ByteArg flag)
+void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lead, struct PartObj *other,
+                                 ByteArg flag)
 {
     struct EntrySlot *entry;
     u8 f = flag.value;
@@ -754,9 +751,18 @@ static inline void set_flags2a8_bit5(u8 *flags, u32 v)
 /* Stores the setup of the next battle in the scene object: the id and two bytes at 0x2AC (the block
  * obj_start_battle hands to the battle), and the bit fields of flags2A8/2A9 (obj_start_battle copies
  * flags2A9's 3-bit field to 0x2B0). Then sets flags2A8 bit 6. */
-void obj_set_draw_attrs(obj, id, index, bit5, field2, byte2AE, byte2AF, bit7, bit1, bit0, bit5Of2A9)
-    struct Room *obj; u16 id; u8 index; u8 bit5;
-    u32 field2; u32 byte2AE; u32 byte2AF; u32 bit7; u32 bit1; u32 bit0; u32 bit5Of2A9;
+void obj_set_draw_attrs(obj, id, index, bit5, field2, byte2AE, byte2AF, bit7, bit1, bit0,
+                        bit5Of2A9) struct Room *obj;
+u16 id;
+u8 index;
+u8 bit5;
+u32 field2;
+u32 byte2AE;
+u32 byte2AF;
+u32 bit7;
+u32 bit1;
+u32 bit0;
+u32 bit5Of2A9;
 {
     obj->saved2AC = id;
     obj->byte2AE = byte2AE;
@@ -826,7 +832,6 @@ void obj_start_battle(struct Room *obj)
     effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (void *)gTagBtl, (u8 *)(&obj->saved2AC));
 }
 
-
 /* Calls each child entity's destroy method with code 3 (the loop destroy_obj_children has, inlined). */
 static inline void obj_destroy_children(struct Room *obj)
 {
@@ -846,6 +851,7 @@ static inline void obj_destroy_children(struct Room *obj)
 }
 
 extern const u16 gSpriteKeyTable[];
+
 /* Places the entity's sprite from its sprite record (sub0E4): a tile position in 1/4096 units
  * plus an offset (or, for a record with mode 0, a fixed offset by facing) is handed to obj_reinit,
  * with the record's frame id, flip flag and direction. Entities whose key matches gSpriteKeyTable
@@ -868,6 +874,7 @@ void draw_entity_sprite(struct Room *obj)
         u8 offY : 4;
         u8 flag : 1;
     } *rec;
+
     s32 posX;
     s32 posY;
     u32 i;
@@ -905,23 +912,24 @@ void draw_entity_sprite(struct Room *obj)
         }
     }
     obj_reinit(obj, ((struct EntitySpriteRec *)obj->e4)->id, ((struct EntitySpriteRec *)obj->e4)->flag,
-               ((struct EntitySpriteRec *)obj->e4)->dir, posX, posY, ((struct EntitySpriteRec *)obj->e4)->bit5 == 0 ? -1 : -2,
-               ((struct Sub200 *)obj->subA)->unk18 > 0x1E00 ? 0x1E00 : ((struct Sub200 *)obj->subA)->unk18, 0, -3, (u8)1);
+               ((struct EntitySpriteRec *)obj->e4)->dir, posX, posY,
+               ((struct EntitySpriteRec *)obj->e4)->bit5 == 0 ? -1 : -2,
+               ((struct Sub200 *)obj->subA)->unk18 > 0x1E00 ? 0x1E00 : ((struct Sub200 *)obj->subA)->unk18, 0,
+               -3, (u8)1);
     obj->e4 = 0;
 }
 
-void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f)
-    struct Room *obj;
-    u16 id;
-    u16 flag;
-    u8 dir;
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 zero;
-    s32 w;
-    u8 v;
-    ByteArg f;
+void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f) struct Room *obj;
+u16 id;
+u16 flag;
+u8 dir;
+s32 x;
+s32 y;
+s32 z;
+s32 zero;
+s32 w;
+u8 v;
+ByteArg f;
 {
     u32 keep = f.value;
     s32 i;
@@ -1054,7 +1062,9 @@ void scene_transition_step(struct Room *obj)
     }
 }
 
-void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
+void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust,
+                 ByteArg flag);
+
 // Copies the scene object's position, layer and flags into the entity it drives and refreshes
 // the entity's sprite. A fixed height (unk2C4 >= 0) is used as is; otherwise the height comes
 // from the tile under the position. A partner entity follows the object's anchor, and two
@@ -1102,7 +1112,8 @@ void update_entity_render(struct Room *obj)
     entity->unk40 = entity->unk18;
     ((struct Low3Bits *)&entity->byte24)->low3 = ((u32)obj->flags2B8 << 28) >> 29;
     entity->byte2 = (((u32)obj->flags2B8 << 28) >> 29) << 5;
-    ((struct EntityClass *)entity->unk338)->refresh((u8 *)entity + ((struct EntityClass *)entity->unk338)->refreshThisAdj, 1);
+    ((struct EntityClass *)entity->unk338)
+        ->refresh((u8 *)entity + ((struct EntityClass *)entity->unk338)->refreshThisAdj, 1);
     if (partner != NULL)
     {
         partner->unk18 = entity->unk18;
@@ -1111,7 +1122,8 @@ void update_entity_render(struct Room *obj)
             ((struct Low3Bits *)&partner->byte24)->low3 = ((u32)entity->byte24 << 29) >> 29;
             ((struct Bits8 *)&obj->flags208)->b4 = 0;
             follow_anchor(obj, 1);
-            ((struct EntityClass *)partner->unk338)->refresh((u8 *)partner + ((struct EntityClass *)partner->unk338)->refreshThisAdj, 1);
+            ((struct EntityClass *)partner->unk338)
+                ->refresh((u8 *)partner + ((struct EntityClass *)partner->unk338)->refreshThisAdj, 1);
             obj->flags2D8 |= 0x1F;
         }
         else
@@ -1122,7 +1134,8 @@ void update_entity_render(struct Room *obj)
             {
                 if (obj->unk2DA == obj->room)
                 {
-                    obj_set_or_add_pos((struct FieldObj *)partner, obj->unk2DC, obj->unk2E0, obj->unk2E4 + obj->unk2E8, 1, add);
+                    obj_set_or_add_pos((struct FieldObj *)partner, obj->unk2DC, obj->unk2E0,
+                                       obj->unk2E4 + obj->unk2E8, 1, add);
                     ((struct Low3Bits *)&partner->byte24)->low3 = obj->flags2D8 >> 5;
                     obj->flags2D8 |= 0x1F;
                 }
@@ -1147,82 +1160,82 @@ void update_entity_render(struct Room *obj)
 
 void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
 {
-  struct Entity *ent;
-  s32 oldX;
-  s32 oldY;
-  s32 newX;
-  s32 camY;
-  s16 relX;
-  s16 relY;
-  s16 dx;
-  s16 dy;
-  s32 base;
-  s32 h;
-  if (idx >= 0)
-  {
-    oldX = obj->scrollX;
-    oldY = obj->scrollY;
-    ent = obj->entries[idx];
-    relX = (ent->unkC / 0x100) - oldX;
-    relY = (((ent->unk10 - ent->unk14) - ent->unk18) / 0x100) - oldY;
-    if ((relX < obj->byte28A) || (relX > obj->byte28B))
+    struct Entity *ent;
+    s32 oldX;
+    s32 oldY;
+    s32 newX;
+    s32 camY;
+    s16 relX;
+    s16 relY;
+    s16 dx;
+    s16 dy;
+    s32 base;
+    s32 h;
+    if (idx >= 0)
     {
-      obj->scrollX = (relX + oldX) - 0x78;
-    }
-    if ((relY < obj->byte28C) || (relY > obj->byte28D))
-    {
-      camY = obj->scrollY;
-      obj->scrollY = (relY + camY) - 0x60;
-    }
-    camera_update(obj, -1);
-    if (snap != 0)
-    {
-      obj_set_scroll_target(obj->map304, obj->scrollX, obj->scrollY);
-    }
-    else
-    {
-      {
-        newX = obj->scrollX;
-      }
-      if ((((s16) oldX) != ((s16) obj->scrollX)) || (((s16) oldY) != ((s16) obj->scrollY)))
-      {
-        s32 d = ((s16) oldX) - newX;
-        s32 newY;
-        s32 e;
-
-        dx = d;
-        newY = obj->scrollY;
-        e = ((s16) oldY) - newY;
-        dy = e;
-        if ((((dx >= 0x20) || (dx <= (-0x20))) || (dy >= 0x20)) || (dy <= (-0x20)))
+        oldX = obj->scrollX;
+        oldY = obj->scrollY;
+        ent = obj->entries[idx];
+        relX = (ent->unkC / 0x100) - oldX;
+        relY = (((ent->unk10 - ent->unk14) - ent->unk18) / 0x100) - oldY;
+        if ((relX < obj->byte28A) || (relX > obj->byte28B))
         {
-          obj_set_scroll_target(obj->map304, obj->scrollX, obj->scrollY);
+            obj->scrollX = (relX + oldX) - 0x78;
+        }
+        if ((relY < obj->byte28C) || (relY > obj->byte28D))
+        {
+            camY = obj->scrollY;
+            obj->scrollY = (relY + camY) - 0x60;
+        }
+        camera_update(obj, -1);
+        if (snap != 0)
+        {
+            obj_set_scroll_target(obj->map304, obj->scrollX, obj->scrollY);
         }
         else
         {
-          clamp_camera_to_map(obj->map304, (s16) obj->scrollX, (s16) obj->scrollY);
+            {
+                newX = obj->scrollX;
+            }
+            if ((((s16)oldX) != ((s16)obj->scrollX)) || (((s16)oldY) != ((s16)obj->scrollY)))
+            {
+                s32 d = ((s16)oldX) - newX;
+                s32 newY;
+                s32 e;
+
+                dx = d;
+                newY = obj->scrollY;
+                e = ((s16)oldY) - newY;
+                dy = e;
+                if ((((dx >= 0x20) || (dx <= (-0x20))) || (dy >= 0x20)) || (dy <= (-0x20)))
+                {
+                    obj_set_scroll_target(obj->map304, obj->scrollX, obj->scrollY);
+                }
+                else
+                {
+                    clamp_camera_to_map(obj->map304, (s16)obj->scrollX, (s16)obj->scrollY);
+                }
+            }
         }
-      }
+        obj->unk274 = relX;
+        if (ent->unk25C >= 0)
+        {
+            base = ent->unk24C;
+        }
+        else
+        {
+            base = ent->unk14;
+        }
+        if (ent->unk18 < 0)
+        {
+            base += ent->unk18;
+        }
+        h = (ent->unk10 - base) / 0x100;
+        obj->unk278 = h;
+        obj->unk276 = h - (((ent->unk14 + ent->unk18) - base) / 0x100);
     }
-    obj->unk274 = relX;
-    if (ent->unk25C >= 0)
-    {
-      base = ent->unk24C;
-    }
-    else
-    {
-      base = ent->unk14;
-    }
-    if (ent->unk18 < 0)
-    {
-      base += ent->unk18;
-    }
-    h = (ent->unk10 - base) / 0x100;
-    obj->unk278 = h;
-    obj->unk276 = h - (((ent->unk14 + ent->unk18) - base) / 0x100);
-  }
-  obj->camX = obj->scrollX + obj->half12E;
-  obj->camY = obj->scrollY + obj->half130;
+    obj->camX = obj->scrollX + obj->half12E;
+    obj->camY = obj->scrollY + obj->half130;
 }
 
 struct ByteBit5
@@ -1240,7 +1253,8 @@ struct PendingBits
 
 extern const u8 gTagEndd[];
 
-/* Scroll the map so the focus entity stays inside the camera's dead zone (the window's edges, set per scene): the view moves only when the entity crosses an edge, and is clamped to the map. */
+/* Scroll the map so the focus entity stays inside the camera's dead zone (the window's edges, set per
+ * scene): the view moves only when the entity crosses an edge, and is clamped to the map. */
 void camera_update(struct Room *obj, s32 focus_idx)
 {
     struct Entity *focus;
@@ -1412,13 +1426,15 @@ void apply_anim_state(struct AnimActor *actor, struct AnimObj *obj, struct AnimS
         }
     }
 
-    register_effect_entry((u32 *)actor->anim, (s8)(obj->animC << 1) >> 1, src->word, facing, altFacing, (s8)obj->animB != 0x10, (s8)obj->animB);
+    register_effect_entry((u32 *)actor->anim, (s8)(obj->animC << 1) >> 1, src->word, facing, altFacing,
+                          (s8)obj->animB != 0x10, (s8)obj->animB);
 }
 
 /* Starts scrolling the view to (targetX, targetY), relative to the current scroll when relative is 1,
    clamped so the screen stays on the map. Mode 1 moves at `speed` (8.8 pixels a frame, so the
    duration is distance / speed + 1 frames); other modes take `speed` as the duration itself. */
-void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, s32 speed)
+void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 targetX, s32 targetY,
+                                 s32 speed)
 {
     u16 spd = speed;
 
@@ -1464,7 +1480,8 @@ void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 t
         obj->scrollDuration = spd;
     }
     obj->scrollTime = 0;
-    obj->scrollAngle = arc_tan2((s16)(obj->scrollFromY - obj->scrollToY), (s16)(obj->scrollToX - obj->scrollFromX)) >> 8;
+    obj->scrollAngle =
+        arc_tan2((s16)(obj->scrollFromY - obj->scrollToY), (s16)(obj->scrollToX - obj->scrollFromX)) >> 8;
     ((struct PendingBits *)&obj->flagsF9)->low2 = mode;
 }
 
@@ -1479,17 +1496,19 @@ void sprites_obj_step_move(struct Room *obj)
     if (obj->flagsF9 & 3)
     {
         obj->scrollTime++;
-        obj->scrollX = obj->scrollFromX + ((s16)obj->scrollToX - (s16)obj->scrollFromX) * obj->scrollTime / obj->scrollDuration;
-        obj->scrollY = obj->scrollFromY + ((s16)obj->scrollToY - (s16)obj->scrollFromY) * obj->scrollTime / obj->scrollDuration;
+        obj->scrollX = obj->scrollFromX +
+                       ((s16)obj->scrollToX - (s16)obj->scrollFromX) * obj->scrollTime / obj->scrollDuration;
+        obj->scrollY = obj->scrollFromY +
+                       ((s16)obj->scrollToY - (s16)obj->scrollFromY) * obj->scrollTime / obj->scrollDuration;
         arrived = 0;
-        if (((s16)obj->scrollToX >= (s16)obj->scrollFromX && (s16)obj->scrollToX <= (s16)obj->scrollX)
-         || ((s16)obj->scrollToX <= (s16)obj->scrollFromX && (s16)obj->scrollToX >= (s16)obj->scrollX))
+        if (((s16)obj->scrollToX >= (s16)obj->scrollFromX && (s16)obj->scrollToX <= (s16)obj->scrollX) ||
+            ((s16)obj->scrollToX <= (s16)obj->scrollFromX && (s16)obj->scrollToX >= (s16)obj->scrollX))
         {
             obj->scrollX = obj->scrollToX;
             arrived = 1;
         }
-        if (((s16)obj->scrollToY >= (s16)obj->scrollFromY && (s16)obj->scrollToY <= (s16)obj->scrollY)
-         || ((s16)obj->scrollToY <= (s16)obj->scrollFromY && (s16)obj->scrollToY >= (s16)obj->scrollY))
+        if (((s16)obj->scrollToY >= (s16)obj->scrollFromY && (s16)obj->scrollToY <= (s16)obj->scrollY) ||
+            ((s16)obj->scrollToY <= (s16)obj->scrollFromY && (s16)obj->scrollToY >= (s16)obj->scrollY))
         {
             obj->scrollY = obj->scrollToY;
             arrived |= 2;
@@ -1505,32 +1524,33 @@ void sprites_obj_step_move(struct Room *obj)
    With bit 5 set, the held words are copied from the raw key state for the blocked keys. Sets bit 5. */
 void apply_key_filter(struct Room *obj, u16 keepMask)
 {
-  u16 blockMask;
-  u16 oldEnableBlocked;
-  struct Sys *keys;
-  blockMask = (~keepMask) & 0x3FF;
-  keys = &gSys;
-  oldEnableBlocked = keys->keyMask & blockMask;
-  keys->keyMask = (~keepMask) & 0x3FF;
-  if ((obj->flagsF8 & 0x20) == 0)
-  {
-    keys->keys[1].held |= keepMask;
-    poll_keys();
-    keys->keys[1].pressed &= oldEnableBlocked;
-    keys->keys[1].released &= oldEnableBlocked;
-    keys->keys[1].fired &= oldEnableBlocked;
-  }
-  else
-  {
-    keys->keys[1].held = keys->keys[0].held & blockMask;
-    keys->keys[1].pressed = keys->keys[0].pressed & blockMask;
-    keys->keys[1].released = keys->keys[0].released & blockMask;
-    keys->keys[1].fired = keys->keys[0].fired & blockMask;
-  }
-  ((struct ByteBit5 *) (&obj->flagsF8))->bit5 = 1;
+    u16 blockMask;
+    u16 oldEnableBlocked;
+    struct Sys *keys;
+    blockMask = (~keepMask) & 0x3FF;
+    keys = &gSys;
+    oldEnableBlocked = keys->keyMask & blockMask;
+    keys->keyMask = (~keepMask) & 0x3FF;
+    if ((obj->flagsF8 & 0x20) == 0)
+    {
+        keys->keys[1].held |= keepMask;
+        poll_keys();
+        keys->keys[1].pressed &= oldEnableBlocked;
+        keys->keys[1].released &= oldEnableBlocked;
+        keys->keys[1].fired &= oldEnableBlocked;
+    }
+    else
+    {
+        keys->keys[1].held = keys->keys[0].held & blockMask;
+        keys->keys[1].pressed = keys->keys[0].pressed & blockMask;
+        keys->keys[1].released = keys->keys[0].released & blockMask;
+        keys->keys[1].fired = keys->keys[0].fired & blockMask;
+    }
+    ((struct ByteBit5 *)(&obj->flagsF8))->bit5 = 1;
 }
 
-/* Frees the given slot if there is one (slot != -1), then finds or allocates the object slots for bank and index. */
+/* Frees the given slot if there is one (slot != -1), then finds or allocates the object slots for bank and
+ * index. */
 void free_slot_and_call_1588(s32 unused, u32 bank, u32 index, s32 slot)
 {
     u32 slotMask;
@@ -1540,7 +1560,8 @@ void free_slot_and_call_1588(s32 unused, u32 bank, u32 index, s32 slot)
     find_or_alloc_obj_slots(bank, index, 0, 0, 0, &slotMask, slot);
 }
 
-/* Clears the object's scroll state: unk2F8, the scroll duration, and the scroll mode in the low 2 bits of pending. */
+/* Clears the object's scroll state: unk2F8, the scroll duration, and the scroll mode in the low 2 bits of
+ * pending. */
 void clear_obj_state_2f8(struct Room *obj)
 {
     obj->unk2F8 = 0;

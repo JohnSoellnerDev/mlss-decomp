@@ -61,7 +61,8 @@ struct WindowObj
     s32 size178;
     u16 vram17C;
     u16 blend17E;
-    struct MenuKeys *keys180; /* gKeySettings: [8] key repeat delay, [9] repeat rate, +0x3C enabled keys (10 bits) */
+    /* gKeySettings: [8] key repeat delay, [9] repeat rate, +0x3C enabled keys (10 bits) */
+    struct MenuKeys *keys180;
     u16 shadow184; /* enabled keys before the window opened */
     u8 unk186; /* key repeat delay before the window opened */
     u8 unk187; /* key repeat rate before the window opened */

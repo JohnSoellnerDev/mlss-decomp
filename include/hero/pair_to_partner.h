@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Hero B walks to its partner, hero B lands beside hero A, and hero A copies the partner position and drops onto it. */
+/* Hero B walks to its partner, hero B lands beside hero A, and hero A copies the partner position and
+ * drops onto it. */
 
 void hero_b_take_target_pose(struct Actor *body);
 void hero_b_wait_ratio_then_fx(struct Actor *body);

@@ -39,8 +39,6 @@
 /* Actor.rate that takes progress from 0 to 0x4000 in `frames` frames. */
 #define HERO_RATE_FRAMES(frames) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, frames)
 
-
-
 /* Start of the hero pair's pose: copies the party's pose value for this pair into its data, shares the
  * partner, animation and frame 0x100 between both heroes and the partner body, clears their counters
  * and motion, schedules the pose task and hands over to hero_a_go_to_partner_random. */
@@ -199,10 +197,8 @@ void hero_a_spawn_node(struct Actor *body)
     }
 }
 
-
 #define KEY_A 1
 #define KEY_B 2
-
 
 /* Hero A holds a node: moves the node with the sprite, takes the A/B press that drops it on the
    partner, and, once the link flag (0x20) is set, releases the node and hands over to
@@ -1031,7 +1027,6 @@ after_zero:
 /* sprite_set_action arguments for a hero standing still, without and with a pose. */
 #define HERO_ACTION_STAND 0x2002
 #define HERO_ACTION_STAND_POSED 0x204F
-
 
 /* Hero pair state: stops songs 0x87 and 0x156, plays sound 0x9B (set_slot_value) and releases the
    node hero B carries. While B is active it gets action 2 of 0x2055 with sprite mode 1, and its

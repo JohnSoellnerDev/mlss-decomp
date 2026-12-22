@@ -30,7 +30,6 @@
 extern const u8 gObjTaskHandler[];
 extern const u8 gOwnerStateTag[];
 
-
 /* The task owner_init_state sets up and free_task_state tears down. */
 struct ObjTask
 {
@@ -122,7 +121,6 @@ void free_task_state(struct ObjTask *task, u32 kind)
     task_remove((struct ListNode *)task, kind);
 }
 
-
 /* Inline copies of slot_countdown and update_slot_bounds (text/text_window.c): a slot table's
    sprite entries are 0x10 bytes (+0 sprite, +4/+6 base, +8/+0xA offset, +0xC object index,
    +0xD lifetime, +0xE follow, +0xF in use). */
@@ -157,7 +155,7 @@ static inline void update_slot_bounds_inline(u8 **table, u8 idx)
 
     obj[0] = *(u16 *)(entry + 4) + *(u16 *)(entry + 8);
     sum = *(u16 *)(entry + 0xA);
-    entry = (u8 *)(u32)*(u16 *)(entry + 6);
+    entry = (u8 *)(u32) * (u16 *)(entry + 6);
     sum += (u32)entry;
     obj[1] = sum;
     obj[7] = 0x7FFF - sum;
@@ -189,7 +187,11 @@ void task_update(u8 *task)
     {
         if ((*(u16 *)(scene + 0xA0) & 0x1E34) == 0)
         {
-            *(u32 *)(*(u8 **)(task + 0x2C) + 0x177C) = ((struct { u8 filler0[0xFD]; u8 slot : 4; } *)scene)->slot;
+            *(u32 *)(*(u8 **)(task + 0x2C) + 0x177C) = ((struct {
+                                                           u8 filler0[0xFD];
+                                                           u8 slot : 4;
+                                                       } *)scene)
+                                                           ->slot;
             cmd_node_stream((struct OwnerObj *)task, scene);
         }
         scene += 0x100;
@@ -200,7 +202,11 @@ void task_update(u8 *task)
     {
         if ((*(u16 *)(scene + 0xA0) & 0x436) == 0)
         {
-            *(u32 *)(*(u8 **)(task + 0x2C) + 0x178C) = ((struct { u8 filler0[0xFD]; u8 slot : 4; } *)scene)->slot;
+            *(u32 *)(*(u8 **)(task + 0x2C) + 0x178C) = ((struct {
+                                                           u8 filler0[0xFD];
+                                                           u8 slot : 4;
+                                                       } *)scene)
+                                                           ->slot;
             cmd_node_stream((struct OwnerObj *)task, scene);
         }
         scene += 0x100;
@@ -208,7 +214,8 @@ void task_update(u8 *task)
     }
     world_target_motion(task);
     if (*(*(u8 **)(*(u8 **)(task + 0x30) + 4) + 0x1B2) != 0)
-        *(*(u8 **)(*(u8 **)(task + 0x30) + 4) + 0x1B2) = text_layer_step((struct TextHolder *)(*(u8 **)(task + 0x30)));
+        *(*(u8 **)(*(u8 **)(task + 0x30) + 4) + 0x1B2) =
+            text_layer_step((struct TextHolder *)(*(u8 **)(task + 0x30)));
     i = 0;
     hudEntry = **(u8 ***)(task + 0x28);
     do
@@ -223,8 +230,18 @@ void task_update(u8 *task)
                 else
                     slotObj = (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + hudEntry[0xC] - 8);
                 y -= *(s8 *)(slotObj + 0xC5);
-                ((struct { u8 filler0[8]; u16 offsetX; u16 offsetY; } *)hudEntry)->offsetX = x;
-                ((struct { u8 filler0[8]; u16 offsetX; u16 offsetY; } *)hudEntry)->offsetY = y;
+                ((struct {
+                    u8 filler0[8];
+                    u16 offsetX;
+                    u16 offsetY;
+                } *)hudEntry)
+                    ->offsetX = x;
+                ((struct {
+                    u8 filler0[8];
+                    u16 offsetX;
+                    u16 offsetY;
+                } *)hudEntry)
+                    ->offsetY = y;
             }
             update_slot_bounds_inline(*(u8 ***)(task + 0x28), i);
         }
@@ -405,6 +422,7 @@ void cmd_update_kind(u8 *owner, u8 *arg, u8 kind)
         }
     }
 }
+
 #define WORLD_SCROLL_SPEED 0x35C     /* u16, 12.4 fixed point: distance per frame */
 #define WORLD_SCROLL_PROGRESS 0x35E  /* u16, 12.4 fixed point: distance so far */
 
@@ -499,12 +517,14 @@ void world_target_motion(u8 *task)
         }
         period = ((struct ShakePeriod *)(*(u8 **)(task + 0x2C) + SHAKE_PERIOD))->period;
         ((struct ShakeTimer *)(*(u8 **)(task + 0x2C) + SHAKE_TIMING))->timer = period;
-        ((struct ShakeAmp *)(*(u8 **)(task + 0x2C) + SHAKE_TIMING))->amplitude = -((struct ShakeAmp *)(*(u8 **)(task + 0x2C) + SHAKE_TIMING))->amplitude;
+        ((struct ShakeAmp *)(*(u8 **)(task + 0x2C) + SHAKE_TIMING))->amplitude =
+            -((struct ShakeAmp *)(*(u8 **)(task + 0x2C) + SHAKE_TIMING))->amplitude;
     }
     cur_state = *(u8 **)(task + 0x2C);
     /* stopping, and a swing has just ended */
-    if (((struct ShakeCtrl *)(cur_state + SHAKE_CTRL))->stop == 1
-        && ((struct ShakeTimer *)(cur_state + SHAKE_TIMING))->timer == ((struct ShakePeriod *)(cur_state + SHAKE_PERIOD))->period)
+    if (((struct ShakeCtrl *)(cur_state + SHAKE_CTRL))->stop == 1 &&
+        ((struct ShakeTimer *)(cur_state + SHAKE_TIMING))->timer ==
+            ((struct ShakePeriod *)(cur_state + SHAKE_PERIOD))->period)
     {
         set_obj_target((*&gWorld->focus24C), 0, 0);
         ((struct ShakeCtrl *)(*(u8 **)(task + 0x2C) + SHAKE_CTRL))->stop = 0;
@@ -557,7 +577,8 @@ u32 node_step(u8 *task, u8 *node)
                 if ((*(u8 **)(task + 0x2C))[0x179C] - 1 <= 7)
                     entry = ((u8 *)gWorld->slots[(*(u8 **)(task + 0x2C))[0x179C] - 1]) + 8;
                 else
-                    entry = (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + ((*(u8 **)(task + 0x2C))[0x179C] - 1) - 8);
+                    entry = (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) +
+                                   ((*(u8 **)(task + 0x2C))[0x179C] - 1) - 8);
                 flags = *(u16 *)(node + 0xA0);
                 if (*(u32 *)(entry + 0x4C) == 0 || (entry[0x76] & 6) != 4)
                 {
@@ -594,12 +615,15 @@ u32 node_step(u8 *task, u8 *node)
             }
             node += 0x100;
         }
-        ((struct { u8 lo : 2; u8 bit2 : 1; } *)&gWorld->flags2BF.byte)->bit2 = 0;
+        ((struct {
+             u8 lo : 2;
+             u8 bit2 : 1;
+         } *)&gWorld->flags2BF.byte)
+            ->bit2 = 0;
     }
 busy:
     return 1;
 }
-
 
 /* Runs one command of a node record. The opcode is the byte at node[0xA7]; the handler's
  * result is returned, and unknown opcodes return 1. */
@@ -607,153 +631,309 @@ s8 run_node_command(u8 *owner, u8 *node, u32 *buf)
 {
     switch (node[0xA7])
     {
-    case 0x00: return reset_cursor(owner + 0x1C, (struct ScriptObj *)node);
-    case 0x01: return restore_obj_word0(owner + 0x1C, (struct ScriptObj *)node);
-    case 0x02: return set_obj_word0_saved(owner + 0x1C, (struct ScriptObj *)node, buf);
-    case 0x03: return set_obj_word9c_flag(owner + 0x1C, (struct ScriptObj *)node, buf);
-    case 0x04: return cmd_reset_slot_node((struct Owner *)owner, (struct ScriptSlot *)node, (struct Cmd *)buf, (*(u8 **)(owner + 0x2C))[0x179C]);
-    case 0x05: return cmd_part_flag4((struct OwnerObj *)owner, node, buf);
-    case 0x06: return cmd_find_part_copy((struct OwnerObj *)owner, (u32 *)node, buf, (*(u8 **)(owner + 0x2C))[0x179C]);
-    case 0x07: return cmd_part_shift((struct OwnerObj *)owner, node, buf);
-    case 0x09: return cmd_reset_obj_part((struct OwnerObj *)owner, node, buf, 0xFF);
-    case 0x0A: return cmd_owner_part_reset((struct OwnerObj *)owner, node, buf);
-    case 0x0B: return cmd_owner_part_copy((struct OwnerObj *)owner, (u32 *)node, buf);
-    case 0x0C: return cmd_owner_set_var((struct OwnerObj *)owner, node, buf, *(u8 **)(owner + 0x2C) + 0x1700);
-    case 0x0D: return cmd_slot_set_stream((struct OwnerObj *)owner, node, buf);
-    case 0x0E: return cmd_slot_restart((struct Owner *)owner, (struct ScriptSlot *)node, (struct Cmd *)buf);
-    case 0x0F: return cmd_slot_resync_pos((struct OwnerObj *)owner, node, (s16 *)buf);
-    case 0x10: return cmd_slot_apply_state((struct Owner *)owner, node, (struct SlotActionWaitCmd *)buf);
-    case 0x11: return cmd_slot_reset_record((struct Owner *)owner, node, (struct SlotRecordCmd *)buf);
-    case 0x12: return cmd_slot_set_cmd_state((struct Owner *)owner, node, (struct SlotStateCmd *)buf);
-    case 0x13: return cmd_slot_reload_flagged((struct Owner *)owner, node, (struct SlotReloadCmd *)buf);
-    case 0x14: return cmd_slot_refresh((struct OwnerObj *)owner, node, (s16 *)buf);
-    case 0x15: return draw_text_item_raw(owner + 0x1C, *(u8 **)(owner + 0x30), node, (struct TextItemRec *)buf);
-    case 0x17: return draw_list_item(owner, (u32)(*(u8 **)(owner + 0x30)), (u32)node, buf);
-    case 0x16: return draw_text_item(owner + 0x1C, *(u8 **)(owner + 0x30), node, buf);
-    case 0x18: return branch_if_state_bit(owner + 0x1C, (struct ScriptObj *)(*(u8 **)(owner + 0x30)), (struct BranchState *)node, buf);
-    case 0x19: return map_rects_cmd(owner + 0x1C, (struct ScriptObj *)(*(u8 **)(owner + 0x30)), node, buf);
-    case 0x1A: return bump_or_branch_record(owner + 0x1C, (u32 *)(*(u8 **)(owner + 0x30)), (u32 *)node, buf);
-    case 0x1F: return set_text_window_32(owner + 0x1C, *(u8 **)(owner + 0x30), buf);
-    case 0x23: return slot_target_cmd(owner + 0x1C, (struct BranchState *)node, buf);
-    case 0x24: return set_slot_param(owner + 0x1C, node, buf);
-    case 0x25: return slot_value_cmd(owner + 0x1C, (struct BranchState *)node, buf);
-    case 0x26: return set_ramp0_if_zero(owner + 0x1C, node, buf);
-    case 0x1C: return copy_if_slot_bit(owner + 0x1C, (struct ScriptObj *)(*(u8 **)(owner + 0x30)), (u32 *)node, buf);
-    case 0x1D: return store_if_text_byte(owner + 0x1C, (u32 *)node, buf);
-    case 0x1E: return set_var_from_text_byte(owner + 0x1C, (struct ScriptObj *)node, (s16 *)buf, (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
-    case 0x20: return ring_release_key((struct Actor *)owner, node, buf);
-    case 0x21: return cmd_spawn_item(owner, (u32)node, buf);
-    case 0x22: return ring_find_entry((struct Actor *)owner, (struct CopyNode *)node, buf);
-    case 0x27: return cur_obj_bbf8(owner + 0x1C, node, buf);
-    case 0x28: return set_cur_obj_29(owner + 0x1C, node, buf);
-    case 0x29: return set_cur_obj_26_27(owner + 0x1C, node, buf);
-    case 0x2A: return apply_obj_mode((u32)(owner + 0x1C), (u32)node, buf);
-    case 0x2B: return store_obj_byte_to_var(owner + 0x1C, (struct ScriptObj *)node, buf, (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
-    case 0x2C: return cmd_sub_start(owner, node, (struct SubStartCmd *)buf);
-    case 0x2D: return cmd_sub_start_ext(owner, node, (struct SubStartCmd *)buf);
-    case 0x2F: return world_state_copy(owner, (struct CopyNode *)node);
-    case 0x30: return cmd_mode_switch(owner, node, buf);
-    case 0x31: return update_obj_counters((u32)(owner + 0x1C), (u32)node, buf);
-    case 0x32: return set_obj_flag(owner + 0x1C, node, buf);
-    case 0x33: return cmd_store_obj_field(owner + 0x1C, (struct ScriptObj *)node, buf, (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
-    case 0x34: return cmd_reward_or_update((struct OwnerObj *)owner, (u32)node, buf, (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
-    case 0x35: return cmd_read_store(owner + 0x1C, (struct ScriptObj *)node, buf, (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
+    case 0x00:
+        return reset_cursor(owner + 0x1C, (struct ScriptObj *)node);
+    case 0x01:
+        return restore_obj_word0(owner + 0x1C, (struct ScriptObj *)node);
+    case 0x02:
+        return set_obj_word0_saved(owner + 0x1C, (struct ScriptObj *)node, buf);
+    case 0x03:
+        return set_obj_word9c_flag(owner + 0x1C, (struct ScriptObj *)node, buf);
+    case 0x04:
+        return cmd_reset_slot_node((struct Owner *)owner, (struct ScriptSlot *)node, (struct Cmd *)buf,
+                                   (*(u8 **)(owner + 0x2C))[0x179C]);
+    case 0x05:
+        return cmd_part_flag4((struct OwnerObj *)owner, node, buf);
+    case 0x06:
+        return cmd_find_part_copy((struct OwnerObj *)owner, (u32 *)node, buf,
+                                  (*(u8 **)(owner + 0x2C))[0x179C]);
+    case 0x07:
+        return cmd_part_shift((struct OwnerObj *)owner, node, buf);
+    case 0x09:
+        return cmd_reset_obj_part((struct OwnerObj *)owner, node, buf, 0xFF);
+    case 0x0A:
+        return cmd_owner_part_reset((struct OwnerObj *)owner, node, buf);
+    case 0x0B:
+        return cmd_owner_part_copy((struct OwnerObj *)owner, (u32 *)node, buf);
+    case 0x0C:
+        return cmd_owner_set_var((struct OwnerObj *)owner, node, buf, *(u8 **)(owner + 0x2C) + 0x1700);
+    case 0x0D:
+        return cmd_slot_set_stream((struct OwnerObj *)owner, node, buf);
+    case 0x0E:
+        return cmd_slot_restart((struct Owner *)owner, (struct ScriptSlot *)node, (struct Cmd *)buf);
+    case 0x0F:
+        return cmd_slot_resync_pos((struct OwnerObj *)owner, node, (s16 *)buf);
+    case 0x10:
+        return cmd_slot_apply_state((struct Owner *)owner, node, (struct SlotActionWaitCmd *)buf);
+    case 0x11:
+        return cmd_slot_reset_record((struct Owner *)owner, node, (struct SlotRecordCmd *)buf);
+    case 0x12:
+        return cmd_slot_set_cmd_state((struct Owner *)owner, node, (struct SlotStateCmd *)buf);
+    case 0x13:
+        return cmd_slot_reload_flagged((struct Owner *)owner, node, (struct SlotReloadCmd *)buf);
+    case 0x14:
+        return cmd_slot_refresh((struct OwnerObj *)owner, node, (s16 *)buf);
+    case 0x15:
+        return draw_text_item_raw(owner + 0x1C, *(u8 **)(owner + 0x30), node, (struct TextItemRec *)buf);
+    case 0x17:
+        return draw_list_item(owner, (u32)(*(u8 **)(owner + 0x30)), (u32)node, buf);
+    case 0x16:
+        return draw_text_item(owner + 0x1C, *(u8 **)(owner + 0x30), node, buf);
+    case 0x18:
+        return branch_if_state_bit(owner + 0x1C, (struct ScriptObj *)(*(u8 **)(owner + 0x30)),
+                                   (struct BranchState *)node, buf);
+    case 0x19:
+        return map_rects_cmd(owner + 0x1C, (struct ScriptObj *)(*(u8 **)(owner + 0x30)), node, buf);
+    case 0x1A:
+        return bump_or_branch_record(owner + 0x1C, (u32 *)(*(u8 **)(owner + 0x30)), (u32 *)node, buf);
+    case 0x1F:
+        return set_text_window_32(owner + 0x1C, *(u8 **)(owner + 0x30), buf);
+    case 0x23:
+        return slot_target_cmd(owner + 0x1C, (struct BranchState *)node, buf);
+    case 0x24:
+        return set_slot_param(owner + 0x1C, node, buf);
+    case 0x25:
+        return slot_value_cmd(owner + 0x1C, (struct BranchState *)node, buf);
+    case 0x26:
+        return set_ramp0_if_zero(owner + 0x1C, node, buf);
+    case 0x1C:
+        return copy_if_slot_bit(owner + 0x1C, (struct ScriptObj *)(*(u8 **)(owner + 0x30)), (u32 *)node, buf);
+    case 0x1D:
+        return store_if_text_byte(owner + 0x1C, (u32 *)node, buf);
+    case 0x1E:
+        return set_var_from_text_byte(owner + 0x1C, (struct ScriptObj *)node, (s16 *)buf,
+                                      (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
+    case 0x20:
+        return ring_release_key((struct Actor *)owner, node, buf);
+    case 0x21:
+        return cmd_spawn_item(owner, (u32)node, buf);
+    case 0x22:
+        return ring_find_entry((struct Actor *)owner, (struct CopyNode *)node, buf);
+    case 0x27:
+        return cur_obj_bbf8(owner + 0x1C, node, buf);
+    case 0x28:
+        return set_cur_obj_29(owner + 0x1C, node, buf);
+    case 0x29:
+        return set_cur_obj_26_27(owner + 0x1C, node, buf);
+    case 0x2A:
+        return apply_obj_mode((u32)(owner + 0x1C), (u32)node, buf);
+    case 0x2B:
+        return store_obj_byte_to_var(owner + 0x1C, (struct ScriptObj *)node, buf,
+                                     (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
+    case 0x2C:
+        return cmd_sub_start(owner, node, (struct SubStartCmd *)buf);
+    case 0x2D:
+        return cmd_sub_start_ext(owner, node, (struct SubStartCmd *)buf);
+    case 0x2F:
+        return world_state_copy(owner, (struct CopyNode *)node);
+    case 0x30:
+        return cmd_mode_switch(owner, node, buf);
+    case 0x31:
+        return update_obj_counters((u32)(owner + 0x1C), (u32)node, buf);
+    case 0x32:
+        return set_obj_flag(owner + 0x1C, node, buf);
+    case 0x33:
+        return cmd_store_obj_field(owner + 0x1C, (struct ScriptObj *)node, buf,
+                                   (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
+    case 0x34:
+        return cmd_reward_or_update((struct OwnerObj *)owner, (u32)node, buf,
+                                    (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
+    case 0x35:
+        return cmd_read_store(owner + 0x1C, (struct ScriptObj *)node, buf,
+                              (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
     case 0x36:
-        return binary_op_and_set_var(owner + 0x1C, node, (struct BinaryOpArgs *)buf, (u32)(*(u8 **)(owner + 0x2C) + 0x1700),
-                                     *(u8 **)(owner + 0x2C) + 0x1794, (u32)(node + 0xA8));
-    case 0x37: return set_shadow_bits(owner + 0x1C, node, buf);
-    case 0x38: return set_key_mode_bits(owner + 0x1C, node, (u8 *)buf);
-    case 0x39: return set_var_from_key_group(owner + 0x1C, (struct ScriptObj *)node, (struct KeyGroupRecord *)buf, (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
-    case 0x3A: return set_var_from_keys(owner + 0x1C, (struct ScriptObj *)node, (struct VarCmd *)buf, (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
-    case 0x3B: return copy_on_key_match_b(owner + 0x1C, (u32 *)node, (struct KeyMatchRecord *)buf);
-    case 0x3C: return copy_on_key_match_a(owner + 0x1C, (u32 *)node, (struct KeyMatchRecord *)buf);
-    case 0x3D: return cmd_world_flag_2b4(owner, node, buf);
-    case 0x3F: return copy_if_cmp_match(owner + 0x1C, (u32 *)node, (struct CmpMatchRecord *)buf);
-    case 0x41: return random_obj_placement(owner + 0x1C, (struct ScriptObj *)node, (struct VarCmd *)buf, (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
-    case 0x42: return pick_random_entry(owner + 0x1C, (u32 *)node, buf);
-    case 0x43: return push_obj_entry(owner + 0x1C, (struct ScriptObj *)node, buf);
-    case 0x46: return set_obj_word_98(owner + 0x1C, (struct ScriptObj *)node, buf);
-    case 0x44: return pop_obj_entry(owner + 0x1C, (struct ScriptObj *)node);
-    case 0x45: return counter_step_and_branch(owner + 0x1C, (struct ScriptObj *)node, (struct CounterRec *)buf);
-    case 0x47: return set_obj_if_cmp(owner + 0x1C, (struct ScriptObj *)node, (struct CmpRecord *)buf);
-    case 0x48: return dispatch_obj_mode_call(owner + 0x1C, node, buf);
-    case 0x49: return request_if_idle(owner + 0x1C, node, buf);
-    case 0x4A: return cmd_set_var_lang(owner + 0x1C, (struct ScriptObj *)node, (struct VarCmd *)buf, (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
-    case 0x4D: return cmd_restore_word0(owner, node, buf);
-    case 0x4E: return cmd_copy_if_active((struct Owner *)owner, (u32 *)node, buf);
-    case 0x4F: return cmd_owner_flag_copy((struct OwnerObj *)owner, (u32 *)node, buf);
-    case 0x50: return cmd_wait_flag_copy((struct OwnerObj *)owner, (u32 *)node, buf);
-    case 0x51: return entry_flag_command((struct Owner *)owner, node, (struct Cmd *)buf);
-    case 0x52: return entry_value_command((struct Owner *)owner, node, buf);
-    case 0x53: return entry_mode_command(owner, node, (struct Cmd *)buf);
-    case 0x54: return entry_flag_store((struct Owner *)owner, node, buf);
-    case 0x56: return owner_entry_cmds_cmd_slot_set_motion((struct Owner *)owner, (struct ScriptSlot *)node, (struct Cmd *)buf);
-    case 0x57: return cmd_slot_set_position((struct Owner *)owner, (u32)node, (struct Cmd *)buf);
-    case 0x59: return cmd_slot_set_step((struct Owner *)owner, node, buf);
-    case 0x5A: return cmd_copy_slot_flag((struct Owner *)owner, (u32 *)node, buf);
-    case 0x5B: return cmd_slot_flag_copy((struct OwnerObj *)owner, (u32 *)node, buf);
-    case 0x58: return cmd_slot_shift_pos((struct OwnerObj *)owner, node, buf);
-    case 0x5C: return cmd_slot_set_object_state((struct Owner *)owner, node, (struct SlotStateCmd *)buf);
-    case 0x5D: return cmd_slot_set_flags((struct Owner *)owner, node, (struct SlotActionCmd *)buf);
-    case 0x5E: return cmd_slot_set_record_state((struct Owner *)owner, node, (struct Cmd *)buf);
-    case 0x5F: return cmd_slot_reload_object((struct Owner *)owner, node, (struct Cmd *)buf);
-    case 0x60: return cmd_slot_mode_owner((struct Owner *)owner, node, (struct Cmd *)buf);
-    case 0x61: return cmd_slot_mode_cmd((struct Owner *)owner, node, buf);
-    case 0x55: return cmd_slot_copy_tile((struct Owner *)owner, (struct ScriptSlot *)node, (struct Cmd *)buf);
-    case 0x62: return cmd_world_flag_2f8(owner, node, buf);
-    case 0x63: return cmd_flag_op((struct OwnerObj *)owner, (u32 *)node, buf);
-    case 0x64: return cmd_slot_get_set_var((struct OwnerObj *)owner, node, (s16 *)buf, *(u8 **)(owner + 0x2C) + 0x1700);
-    case 0x65: return cmd_set_var_distance((struct Owner *)owner, node, (struct Cmd *)buf, *(u8 **)(owner + 0x2C) + 0x1700);
-    case 0x66: return cmd_set_var_from_source((struct Owner *)owner, node, (struct Cmd *)buf, *(u8 **)(owner + 0x2C) + 0x1700);
-    case 0x67: return cmd_find_slot_set_var((struct OwnerObj *)owner, node, (s16 *)buf, *(u8 **)(owner + 0x2C) + 0x1700);
-    case 0x68: return cmd_set_var_from_slot_field((struct Owner *)owner, node, buf, *(u8 **)(owner + 0x2C) + 0x1700);
-    case 0x69: return cmd_slot_set_field((u32)owner, (u32)node, buf);
-    case 0x6A: return cmd_slot_link_list((u32)owner, (u32)node, buf);
-    case 0x6B: return slot_cmds_cmd_slot_set_motion((u32)owner, (u32)node, buf);
-    case 0x6C: return cmd_effect_mode(owner, node, buf);
-    case 0x6D: return world_cmds_cmd_world_mode(owner, node, buf);
-    case 0x6E: return cmd_swap_slots(owner, node, buf);
-    case 0x6F: return cmd_key_word(owner, node, buf);
-    case 0x71: return cmd_slot_spawn_a((struct Owner *)owner, (struct ScriptThread *)node, buf);
-    case 0x72: return cmd_slot_spawn_b((struct Owner *)owner, (struct ScriptThread *)node, buf);
-    case 0x73: return cmd_obj_chain((struct OwnerObj *)owner, node, buf);
-    case 0x74: return cmd_call_cf0(owner, node, buf);
-    case 0x75: return obj_slot_set_fields((struct OwnerObj *)owner, node, buf);
-    case 0x76: return cmd_slot_set_fields((struct OwnerObj *)owner, node, buf);
-    case 0x77: return cmd_slot_release((u32)owner, (struct ScriptThread *)node, buf);
-    case 0x78: return cmd_slot_move_step((u32)owner, (struct ScriptThread *)node, buf);
-    case 0x79: return cmd_slot_flag_20(owner, node, buf);
-    case 0x7A: return cmd_slot_set_bits((u32)owner, (u32)node, buf);
-    case 0x7B: return cmd_call_ca04(owner, node, buf);
-    case 0x7C: return buf_obj_call_if_state(owner, node, buf);
-    case 0x7D: return cmd_slot_ring_pos(owner, node, buf);
-    case 0x7E: return cmd_slot_copy_pos(owner, node, buf);
-    case 0x7F: return cmd_slot_offset_row(owner, node, buf);
-    case 0x80: return cmd_slot_set_bit_pair((u32)owner, node, buf);
-    case 0x81: return cmd_world_bits318(owner, node, buf);
-    case 0x82: return cmd_obj_flags(owner, (struct ObjFlags *)node, buf);
-    case 0x83: return cmd_effect_set(owner, node, buf);
-    case 0x84: return cmd_world_set_byte350(owner, node, buf);
-    case 0x85: return cmd_world_slot((u32)owner, (u32)node, buf);
-    case 0x86: return cmd_slot_table((u32)owner, (u32)node, buf);
-    case 0x87: return busy_state_copy(owner, (struct CopyNode *)node);
-    case 0x88: return cmd_noop(owner, node, buf);
-    case 0x89: return cmd_slot_start_table(owner, node, buf);
+        return binary_op_and_set_var(owner + 0x1C, node, (struct BinaryOpArgs *)buf,
+                                     (u32)(*(u8 **)(owner + 0x2C) + 0x1700), *(u8 **)(owner + 0x2C) + 0x1794,
+                                     (u32)(node + 0xA8));
+    case 0x37:
+        return set_shadow_bits(owner + 0x1C, node, buf);
+    case 0x38:
+        return set_key_mode_bits(owner + 0x1C, node, (u8 *)buf);
+    case 0x39:
+        return set_var_from_key_group(owner + 0x1C, (struct ScriptObj *)node, (struct KeyGroupRecord *)buf,
+                                      (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
+    case 0x3A:
+        return set_var_from_keys(owner + 0x1C, (struct ScriptObj *)node, (struct VarCmd *)buf,
+                                 (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
+    case 0x3B:
+        return copy_on_key_match_b(owner + 0x1C, (u32 *)node, (struct KeyMatchRecord *)buf);
+    case 0x3C:
+        return copy_on_key_match_a(owner + 0x1C, (u32 *)node, (struct KeyMatchRecord *)buf);
+    case 0x3D:
+        return cmd_world_flag_2b4(owner, node, buf);
+    case 0x3F:
+        return copy_if_cmp_match(owner + 0x1C, (u32 *)node, (struct CmpMatchRecord *)buf);
+    case 0x41:
+        return random_obj_placement(owner + 0x1C, (struct ScriptObj *)node, (struct VarCmd *)buf,
+                                    (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
+    case 0x42:
+        return pick_random_entry(owner + 0x1C, (u32 *)node, buf);
+    case 0x43:
+        return push_obj_entry(owner + 0x1C, (struct ScriptObj *)node, buf);
+    case 0x46:
+        return set_obj_word_98(owner + 0x1C, (struct ScriptObj *)node, buf);
+    case 0x44:
+        return pop_obj_entry(owner + 0x1C, (struct ScriptObj *)node);
+    case 0x45:
+        return counter_step_and_branch(owner + 0x1C, (struct ScriptObj *)node, (struct CounterRec *)buf);
+    case 0x47:
+        return set_obj_if_cmp(owner + 0x1C, (struct ScriptObj *)node, (struct CmpRecord *)buf);
+    case 0x48:
+        return dispatch_obj_mode_call(owner + 0x1C, node, buf);
+    case 0x49:
+        return request_if_idle(owner + 0x1C, node, buf);
+    case 0x4A:
+        return cmd_set_var_lang(owner + 0x1C, (struct ScriptObj *)node, (struct VarCmd *)buf,
+                                (u32)(*(u8 **)(owner + 0x2C) + 0x1700));
+    case 0x4D:
+        return cmd_restore_word0(owner, node, buf);
+    case 0x4E:
+        return cmd_copy_if_active((struct Owner *)owner, (u32 *)node, buf);
+    case 0x4F:
+        return cmd_owner_flag_copy((struct OwnerObj *)owner, (u32 *)node, buf);
+    case 0x50:
+        return cmd_wait_flag_copy((struct OwnerObj *)owner, (u32 *)node, buf);
+    case 0x51:
+        return entry_flag_command((struct Owner *)owner, node, (struct Cmd *)buf);
+    case 0x52:
+        return entry_value_command((struct Owner *)owner, node, buf);
+    case 0x53:
+        return entry_mode_command(owner, node, (struct Cmd *)buf);
+    case 0x54:
+        return entry_flag_store((struct Owner *)owner, node, buf);
+    case 0x56:
+        return owner_entry_cmds_cmd_slot_set_motion((struct Owner *)owner, (struct ScriptSlot *)node,
+                                                    (struct Cmd *)buf);
+    case 0x57:
+        return cmd_slot_set_position((struct Owner *)owner, (u32)node, (struct Cmd *)buf);
+    case 0x59:
+        return cmd_slot_set_step((struct Owner *)owner, node, buf);
+    case 0x5A:
+        return cmd_copy_slot_flag((struct Owner *)owner, (u32 *)node, buf);
+    case 0x5B:
+        return cmd_slot_flag_copy((struct OwnerObj *)owner, (u32 *)node, buf);
+    case 0x58:
+        return cmd_slot_shift_pos((struct OwnerObj *)owner, node, buf);
+    case 0x5C:
+        return cmd_slot_set_object_state((struct Owner *)owner, node, (struct SlotStateCmd *)buf);
+    case 0x5D:
+        return cmd_slot_set_flags((struct Owner *)owner, node, (struct SlotActionCmd *)buf);
+    case 0x5E:
+        return cmd_slot_set_record_state((struct Owner *)owner, node, (struct Cmd *)buf);
+    case 0x5F:
+        return cmd_slot_reload_object((struct Owner *)owner, node, (struct Cmd *)buf);
+    case 0x60:
+        return cmd_slot_mode_owner((struct Owner *)owner, node, (struct Cmd *)buf);
+    case 0x61:
+        return cmd_slot_mode_cmd((struct Owner *)owner, node, buf);
+    case 0x55:
+        return cmd_slot_copy_tile((struct Owner *)owner, (struct ScriptSlot *)node, (struct Cmd *)buf);
+    case 0x62:
+        return cmd_world_flag_2f8(owner, node, buf);
+    case 0x63:
+        return cmd_flag_op((struct OwnerObj *)owner, (u32 *)node, buf);
+    case 0x64:
+        return cmd_slot_get_set_var((struct OwnerObj *)owner, node, (s16 *)buf,
+                                    *(u8 **)(owner + 0x2C) + 0x1700);
+    case 0x65:
+        return cmd_set_var_distance((struct Owner *)owner, node, (struct Cmd *)buf,
+                                    *(u8 **)(owner + 0x2C) + 0x1700);
+    case 0x66:
+        return cmd_set_var_from_source((struct Owner *)owner, node, (struct Cmd *)buf,
+                                       *(u8 **)(owner + 0x2C) + 0x1700);
+    case 0x67:
+        return cmd_find_slot_set_var((struct OwnerObj *)owner, node, (s16 *)buf,
+                                     *(u8 **)(owner + 0x2C) + 0x1700);
+    case 0x68:
+        return cmd_set_var_from_slot_field((struct Owner *)owner, node, buf, *(u8 **)(owner + 0x2C) + 0x1700);
+    case 0x69:
+        return cmd_slot_set_field((u32)owner, (u32)node, buf);
+    case 0x6A:
+        return cmd_slot_link_list((u32)owner, (u32)node, buf);
+    case 0x6B:
+        return slot_cmds_cmd_slot_set_motion((u32)owner, (u32)node, buf);
+    case 0x6C:
+        return cmd_effect_mode(owner, node, buf);
+    case 0x6D:
+        return world_cmds_cmd_world_mode(owner, node, buf);
+    case 0x6E:
+        return cmd_swap_slots(owner, node, buf);
+    case 0x6F:
+        return cmd_key_word(owner, node, buf);
+    case 0x71:
+        return cmd_slot_spawn_a((struct Owner *)owner, (struct ScriptThread *)node, buf);
+    case 0x72:
+        return cmd_slot_spawn_b((struct Owner *)owner, (struct ScriptThread *)node, buf);
+    case 0x73:
+        return cmd_obj_chain((struct OwnerObj *)owner, node, buf);
+    case 0x74:
+        return cmd_call_cf0(owner, node, buf);
+    case 0x75:
+        return obj_slot_set_fields((struct OwnerObj *)owner, node, buf);
+    case 0x76:
+        return cmd_slot_set_fields((struct OwnerObj *)owner, node, buf);
+    case 0x77:
+        return cmd_slot_release((u32)owner, (struct ScriptThread *)node, buf);
+    case 0x78:
+        return cmd_slot_move_step((u32)owner, (struct ScriptThread *)node, buf);
+    case 0x79:
+        return cmd_slot_flag_20(owner, node, buf);
+    case 0x7A:
+        return cmd_slot_set_bits((u32)owner, (u32)node, buf);
+    case 0x7B:
+        return cmd_call_ca04(owner, node, buf);
+    case 0x7C:
+        return buf_obj_call_if_state(owner, node, buf);
+    case 0x7D:
+        return cmd_slot_ring_pos(owner, node, buf);
+    case 0x7E:
+        return cmd_slot_copy_pos(owner, node, buf);
+    case 0x7F:
+        return cmd_slot_offset_row(owner, node, buf);
+    case 0x80:
+        return cmd_slot_set_bit_pair((u32)owner, node, buf);
+    case 0x81:
+        return cmd_world_bits318(owner, node, buf);
+    case 0x82:
+        return cmd_obj_flags(owner, (struct ObjFlags *)node, buf);
+    case 0x83:
+        return cmd_effect_set(owner, node, buf);
+    case 0x84:
+        return cmd_world_set_byte350(owner, node, buf);
+    case 0x85:
+        return cmd_world_slot((u32)owner, (u32)node, buf);
+    case 0x86:
+        return cmd_slot_table((u32)owner, (u32)node, buf);
+    case 0x87:
+        return busy_state_copy(owner, (struct CopyNode *)node);
+    case 0x88:
+        return cmd_noop(owner, node, buf);
+    case 0x89:
+        return cmd_slot_start_table(owner, node, buf);
     case 0x8A:
         effect_spawn_at(buf[0], buf[1], buf[2], buf[3], 0);
         return 1;
-    case 0x8B: return cmd_slot_place(owner, node, buf);
-    case 0x8C: return slot_follow_source((struct Owner *)owner, node, buf);
+    case 0x8B:
+        return cmd_slot_place(owner, node, buf);
+    case 0x8C:
+        return slot_follow_source((struct Owner *)owner, node, buf);
     case 0x8D:
         ((u16 *)gWorld->oldEffect)[3] = buf[0];
         return 1;
-    case 0x8E: return cmd_set_ctx_fields((struct Owner *)owner, node, buf);
-    case 0x8F: return owner_state_set((struct Owner *)owner, node);
-    case 0x90: return owner_state_copy((struct Owner *)owner, (struct CopyNode *)node);
-    case 0x91: return cmd_world_scroll((u32)owner, node, buf);
-    case 0x92: return cmd_set_scroll((u32)owner, node, buf);
-    case 0x93: return cmd_flags_show((u32)owner, (u32)node, buf);
-    case 0x94: return list_slot_ops_cmd_world_mode((u32)owner, (u32)node, buf);
+    case 0x8E:
+        return cmd_set_ctx_fields((struct Owner *)owner, node, buf);
+    case 0x8F:
+        return owner_state_set((struct Owner *)owner, node);
+    case 0x90:
+        return owner_state_copy((struct Owner *)owner, (struct CopyNode *)node);
+    case 0x91:
+        return cmd_world_scroll((u32)owner, node, buf);
+    case 0x92:
+        return cmd_set_scroll((u32)owner, node, buf);
+    case 0x93:
+        return cmd_flags_show((u32)owner, (u32)node, buf);
+    case 0x94:
+        return list_slot_ops_cmd_world_mode((u32)owner, (u32)node, buf);
     }
     return 1;
 }
@@ -800,7 +980,8 @@ u32 cmd_reset_slot_node(struct Owner *owner, struct ScriptSlot *node, struct Cmd
     {
     case 0:
     case 1:
-        reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)node, cmd->unk8, resetMode, sub);
+        reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)node, cmd->unk8, resetMode,
+                           sub);
         *(u32 *)node = cmd->unk8;
         break;
     case 2:
@@ -810,9 +991,11 @@ u32 cmd_reset_slot_node(struct Owner *owner, struct ScriptSlot *node, struct Cmd
     case 4:
     case 5:
         if (((slot[0xA0] ^ 1) & 1) != 0)
-            reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)node, cmd->unk8, resetMode, sub);
+            reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)node, cmd->unk8,
+                               resetMode, sub);
         else
-            reset_obj_params_a((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)node, cmd->unk8, resetMode, sub);
+            reset_obj_params_a((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)node, cmd->unk8,
+                               resetMode, sub);
         *(u32 *)node = cmd->unk8;
         break;
     case 6:
@@ -898,22 +1081,23 @@ u32 entry_flag_command(struct Owner *owner, void *unused, struct Cmd *cmd)
         }
         break;
     case 1:
-        {
-            struct Entry *entry;
+    {
+        struct Entry *entry;
 
-            if (idx <= 7)
-                entry = WORLD_SLOT_ENTRY(idx);
-            else
-                entry = WORK_SLOT_ENTRY(idx);
-            ((struct FlagBit0At79 *)entry)->bit0 = (cmd->unk0 & 1) ^ 1;
-        }
-        break;
+        if (idx <= 7)
+            entry = WORLD_SLOT_ENTRY(idx);
+        else
+            entry = WORK_SLOT_ENTRY(idx);
+        ((struct FlagBit0At79 *)entry)->bit0 = (cmd->unk0 & 1) ^ 1;
+    }
+    break;
     case 2:
         ((struct FlagBit7At110 *)gWorld->slots[idx])->bit7 = arg & 1;
         break;
     }
     return 1;
 }
+
 /*
  * Script command that sets one value of the slot the owner runs on. The first argument picks what:
  * 0 sets the entry's 8.8 value (unk90), 1 the object's unk20 (a fraction in sixteenths, or a whole
@@ -1069,16 +1253,16 @@ u32 entry_mode_command(void *unused0, void *unused1, struct Cmd *cmd)
         }
         break;
     case 1:
-        {
-            struct Entry *entry;
+    {
+        struct Entry *entry;
 
-            if (cmd->unk4 <= 7)
-                entry = WORLD_SLOT_ENTRY(cmd->unk4);
-            else
-                entry = WORK_SLOT_ENTRY(cmd->unk4);
-            ((struct FlagBit0At79 *)entry)->bit0 = (cmd->unk0 & 1) ^ 1;
-        }
-        break;
+        if (cmd->unk4 <= 7)
+            entry = WORLD_SLOT_ENTRY(cmd->unk4);
+        else
+            entry = WORK_SLOT_ENTRY(cmd->unk4);
+        ((struct FlagBit0At79 *)entry)->bit0 = (cmd->unk0 & 1) ^ 1;
+    }
+    break;
     case 2:
         ((struct FlagBit7At110 *)gWorld->slots[cmd->unk4])->bit7 = arg & 1;
         break;

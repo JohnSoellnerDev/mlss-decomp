@@ -17,7 +17,6 @@
 #include "globals.h"
 #include "actor/tween_groups.h"
 
-
 struct HudObj
 {
     u8 filler0[0x14];
@@ -105,12 +104,10 @@ struct ChildB
     struct FnSlotB *tbl;
 };
 
-
 struct BigObj;
 void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 extern const u8 gSlidePartCTimerScript[];
 extern const u8 gSlidePartBTimerScript[];
-
 
 // The slot HUD object (minigame/slot_puzzle.c's struct SlotObj).
 struct SlideHud
@@ -169,6 +166,7 @@ static inline void slide_part_c_setup_inline(struct HudSprite *obj)
 
 extern const u8 gSlideOwnerJitterTableStage0[];
 extern const u8 gSlideOwnerJitterTableStage8[];
+
 void obj_phase_slide_a(struct SlideHud *obj)
 {
     s16 *spot;
@@ -188,7 +186,8 @@ void obj_phase_slide_a(struct SlideHud *obj)
     obj_update_slot_2(obj->scriptB, (struct SlotObj *)obj->board);
     owner_update_children((struct HudCounter *)obj->board, obj->list1C);
     obj_tween_step(obj->tween38);
-    obj_update_sprite_mode((struct SlotObj *)obj->sprites34, (struct SlotOwner *)obj->board, obj->scriptA->base.unk18, obj->scriptB->base.unk20);
+    obj_update_sprite_mode((struct SlotObj *)obj->sprites34, (struct SlotOwner *)obj->board,
+                           obj->scriptA->base.unk18, obj->scriptB->base.unk20);
     switch (obj->stage48)
     {
     case 0:
@@ -360,6 +359,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
 
 extern const u8 gCountOwnerJitterTable[];
 extern const u8 gOwnerInnerScript[];
+
 /* Counting phase of the bonus screen, one step per frame (stage48 holds the step). The bonus counter
  * (counter3C) ticks down one per 60 frames and its digits are redrawn while it runs. When it reaches
  * zero the sprites are released and the stage moves on. Stages 3-8 and 10-13 print the result
@@ -380,7 +380,8 @@ void obj_phase_count_b(struct SlideHud *obj)
     obj_update_slot_2(obj->scriptB, (struct SlotObj *)obj->board);
     owner_update_children((struct HudCounter *)obj->board, obj->list1C);
     obj_tween_step(obj->tween38);
-    obj_update_sprite_mode((struct SlotObj *)obj->sprites34, (struct SlotOwner *)obj->board, obj->scriptA->base.unk18, obj->scriptB->base.unk20);
+    obj_update_sprite_mode((struct SlotObj *)obj->sprites34, (struct SlotOwner *)obj->board,
+                           obj->scriptA->base.unk18, obj->scriptB->base.unk20);
     switch (obj->stage48)
     {
     case 0:
@@ -643,8 +644,7 @@ void slot_hud_obj_list_pass_store(void)
     void *listBuf;
 
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C,
-        gObjLists.buf3C + 0xA14);
+    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     list = &gObjLists;
     emitHook = &gSpriteEmitRoutine;
     listBuf = list->buf3C;
@@ -711,7 +711,8 @@ void obj_update_sprites_6c_70(struct HudSprite *obj)
     obj_update_sprites((void *)obj->unk70);
 }
 
-/* Destroy handler for the HUD sprite pair (class gClassEc78): sets the object's class to the pair's class, then frees its sprites. */
+/* Destroy handler for the HUD sprite pair (class gClassEc78): sets the object's class to the pair's class,
+ * then frees its sprites. */
 void obj_destroy_ec78(struct HudSprite *obj, u32 flags)
 {
     obj->base.unkC = gClassEc78;
@@ -731,7 +732,8 @@ void slide_part_c_setup(struct HudSprite *obj)
     obj->unk6C = 0;
 }
 
-/* Sets the HUD object's class to gClassSpriteB, then releases its sprites (flags as for obj_destroy_sprites). */
+/* Sets the HUD object's class to gClassSpriteB, then releases its sprites (flags as for
+ * obj_destroy_sprites). */
 void obj_destroy_ec88(struct HudSprite *obj, u32 flags)
 {
     obj->base.unkC = gClassSpriteB;
@@ -967,7 +969,8 @@ void obj_frame_timer_step(struct HudSprite *counter)
     }
 }
 
-/* Destroys a HUD object: sets its class to gClassCounter, then obj_destroy_sprites (which frees it when flags bit 0 is set). */
+/* Destroys a HUD object: sets its class to gClassCounter, then obj_destroy_sprites (which frees it when
+ * flags bit 0 is set). */
 void obj_destroy_eca8(struct HudSprite *obj, u32 flags)
 {
     obj->base.unkC = gClassCounter;

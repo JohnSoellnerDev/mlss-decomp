@@ -18,7 +18,6 @@
 #include "field/pair_units.h"
 #include "struct/pair_sub.h"
 
-
 extern const u8 gPairUnitStepTable[];
 extern const u16 gPairUnitSpriteTable[];
 

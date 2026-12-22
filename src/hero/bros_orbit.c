@@ -28,17 +28,10 @@
 #include "system/agb_main.h"
 #include "globals.h"
 
-
-
-
-
 typedef s32 (*MathFunc)(s32, s32);
-
 
 /* Data.slot of the two heroes: the bitwise NOT of their gParty index */
 #define HERO_INDEX_MARIO -1
-
-
 
 // Shared epilogue of an action: unlock the data slot, drop the child, reset the pose and
 // return to action 0. Inlined into its callers (the argument order of the call differs from
@@ -593,15 +586,11 @@ void orbit_slots_orbit_step_d(struct Actor *obj)
     obj->timer -= 3;
 }
 
-
-
 #define ACT_MODE_MASK 0x06 // ActBits.mode
 #define ACT_KIND_MASK 0x38 // ActBits.kind: set when the action is interrupted
 
 #define POSE_HOLD_MASK 0x10 // PoseFlagBits.hold: keep the current animation frame
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
-
-
 
 static inline void clear_switches(struct Actor *obj)
 {
@@ -901,7 +890,8 @@ void jump_arc_fall_b(struct Actor *obj)
     obj->state = finish_fall;
 }
 
-/* Once the pose's animation has finished, plays sprite action 0 (with its arg) and clears the state so the actor stops here. */
+/* Once the pose's animation has finished, plays sprite action 0 (with its arg) and clears the state so the
+ * actor stops here. */
 void finish_fall(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
@@ -1670,7 +1660,8 @@ s32 jump_orbit_dispatch_slot_pause_jump(struct Actor *obj)
     return 1;
 }
 
-/* Spawns the orbit child for the actor's slot: slot -1 is the lead member (spawn_orbit_child_a), any other slot the second one (spawn_orbit_child_b). */
+/* Spawns the orbit child for the actor's slot: slot -1 is the lead member (spawn_orbit_child_a), any other
+ * slot the second one (spawn_orbit_child_b). */
 void jump_orbit_dispatch_slot_spawn(struct Actor *obj)
 {
     if (obj->part->slot == -1)
@@ -1729,7 +1720,8 @@ void jump_orbit_jump_timer_arc_a(struct Actor *obj)
     }
 }
 
-/* Counts the pause jump's timer down; when it runs out, sets the pose result to 0x10 and starts the rising half of the orbit jump. */
+/* Counts the pause jump's timer down; when it runs out, sets the pose result to 0x10 and starts the rising
+ * half of the orbit jump. */
 void jump_orbit_jump_timer_arc_b(struct Actor *obj)
 {
     s32 timer = obj->param9C - 1;
@@ -2088,7 +2080,11 @@ void hold_orbit_circle_a(struct Actor *obj)
     child = obj->child;
     ((struct ActionBits *)&child->mode)->mode = 1;
     child->paramA0 += child->paramA4;
-    child->posX = obj->baseX + 22 * (gCosineTable[tableIdx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(child->paramA0, 360) & 0xFF] / 64);
+    child->posX =
+        obj->baseX +
+        22 *
+            (gCosineTable[tableIdx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(child->paramA0, 360) & 0xFF] /
+             64);
     centerH = obj->baseZ + 0x1600;
     child->posZ = centerH + 22 * (gSineTable[tableIdx] / 64);
     if ((obj->sprite)->mirror.byte & 0x40)
@@ -2214,7 +2210,6 @@ void orbit_start_a(struct Actor *obj)
     ((struct PoseHoldBit *)&(obj->sprite)->flags.byte)->hold = 1;
     obj->timer++;
 }
-
 
 #define POSE_ANIM_DONE 0x08 // HoldPose.flags: the current animation has finished
 
@@ -2342,7 +2337,10 @@ void hold_orbit_circle_b(struct Actor *obj)
     ((struct ActionBits *)&child->mode)->mode = 1;
     child->paramA0 += child->paramA4;
     // childAngle / 360 is the angle in 256ths of a turn.
-    child->posX = obj->baseX + 24 * (gCosineTable[angle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(child->paramA0, 0x168) & 0xFF] / 64);
+    child->posX =
+        obj->baseX +
+        24 * (gCosineTable[angle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(child->paramA0, 0x168) & 0xFF] /
+              64);
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + 24 * (gSineTable[angle] / 64);
     if ((obj->sprite)->mirror.byte & 0x40)
@@ -2542,7 +2540,8 @@ s32 slot_begin_b(struct Actor *obj)
     return 1;
 }
 
-/* Counts the timer down one frame. When it runs out, sets the pose result to 0x10 and starts the first hold-orbit jump. */
+/* Counts the timer down one frame. When it runs out, sets the pose result to 0x10 and starts the first
+ * hold-orbit jump. */
 void timer_wait_a(struct Actor *obj)
 {
     s32 timer = obj->param9C - 1;
@@ -2555,7 +2554,8 @@ void timer_wait_a(struct Actor *obj)
     }
 }
 
-/* Counts obj->timer down one frame at a time. When it runs out, sets the pose result to 0x10 and starts the hold-orbit jump arc. */
+/* Counts obj->timer down one frame at a time. When it runs out, sets the pose result to 0x10 and starts
+ * the hold-orbit jump arc. */
 void timer_wait_b(struct Actor *obj)
 {
     s32 timer = obj->param9C - 1;
@@ -2645,7 +2645,9 @@ void hold_orbit_arc_rise_b(struct Actor *obj)
     }
 }
 
-/* Falling step of an orbit arc: adds speed to the vertical speed dh and moves the actor to baseH + dh. On reaching the ground it stops the arc phase, snaps to the ground height, plays action 8 (sprite 0x204D) and waits in hold_orbit_finish_if_pose_visible_a. */
+/* Falling step of an orbit arc: adds speed to the vertical speed dh and moves the actor to baseH + dh. On
+ * reaching the ground it stops the arc phase, snaps to the ground height, plays action 8 (sprite 0x204D)
+ * and waits in hold_orbit_finish_if_pose_visible_a. */
 void hold_orbit_arc_land_a(struct Actor *obj)
 {
     s32 height;
@@ -2683,7 +2685,8 @@ void hold_orbit_arc_land_b(struct Actor *obj)
 
 void hold_orbit_finish_if_pose_visible_a(struct Actor *obj)
 {
-    /* Once the pose's animation is done, plays sprite action 0 with image 0x204D (the standing pose) and clears the state. */
+    /* Once the pose's animation is done, plays sprite action 0 with image 0x204D (the standing pose) and
+     * clears the state. */
     if ((obj->sprite)->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
@@ -2691,7 +2694,8 @@ void hold_orbit_finish_if_pose_visible_a(struct Actor *obj)
     }
 }
 
-/* Ends the hold once the pose's animation has finished: plays action 0x2000 and returns the actor to state 0. */
+/* Ends the hold once the pose's animation has finished: plays action 0x2000 and returns the actor to state
+ * 0. */
 void hold_orbit_finish_if_pose_visible_b(struct Actor *obj)
 {
     if ((obj->sprite)->flags.byte & POSE_ANIM_DONE)

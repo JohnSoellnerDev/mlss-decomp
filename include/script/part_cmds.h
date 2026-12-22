@@ -26,7 +26,8 @@ void cmd_slot_clear_flag2(struct OwnerObj *owner, u8 *node, u8 idx);
 void cmd_part_scan(struct OwnerObj *obj, u8 *node, u8 idx);
 void clear_node_bit9(struct OwnerObj *obj, u8 *node);
 void slot_clear_flag800_if_idle(struct OwnerObj *obj, u8 *node);
-void setup_bg_entry(struct OwnerObj *obj, u8 idx, u8 layer, u8 pal, void *gfx, u16 bgArg, u16 curWord20, u8 curMid4);
+void setup_bg_entry(struct OwnerObj *obj, u8 idx, u8 layer, u8 pal, void *gfx, u16 bgArg, u16 curWord20,
+                    u8 curMid4);
 u32 create_text_entry(u8 *owner, u8 idx, u32 regionBase, u32 regionSize, u32 recordCount);
 u16 read_entry_half_1a0(struct OwnerObj *owner, u8 idx);
 void set_state_word_1784(struct OwnerObj *owner, u8 value);

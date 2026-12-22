@@ -8,7 +8,8 @@
 #include "scene/transition_states.h"
 
 /* A three-digit counter on screen (obj_create_digits, obj_add_value, obj_update_digits). */
-struct DigitObj {
+struct DigitObj
+{
     struct Sprite *unk00; /* hundreds digit */
     struct Sprite *unk04; /* tens digit */
     struct Sprite *unk08; /* ones digit */
@@ -24,7 +25,6 @@ struct DigitObj {
     u32 unk30; /* first digit record: 0, or 10 for the other colour while blinking */
     u32 unk34; /* blink: frames until the colour flips */
 };
-
 
 /* Sets up a three-digit counter at 0: clears its state and creates one sprite per digit, 8 pixels
  * apart from (0xD8, 0x10), then shows the value. */
@@ -46,7 +46,8 @@ struct DigitObj *obj_create_digits(struct DigitObj *obj)
     obj->unk30 = 0;
     obj->unk34 = 0;
 
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 3; i++)
+    {
         digit = (struct Sprite **)obj + i; /* unk00, unk04, unk08 */
         *digit = create_obj_de4(4, 0x500C, 0, -1, -1, -1, -1);
         obj_load_record((*digit), 0xA, -1, NULL, 0);
@@ -66,7 +67,8 @@ struct DigitObj *obj_create_digits(struct DigitObj *obj)
  */
 void obj_shake_or_countdown(struct DigitObj *obj)
 {
-    if (obj->unk20 != 1) {
+    if (obj->unk20 != 1)
+    {
         if ((s32)obj->unk20 <= 1)
             return;
         if (obj->unk20 == 2)
@@ -74,9 +76,12 @@ void obj_shake_or_countdown(struct DigitObj *obj)
         return;
     }
     obj->unk24 -= 1;
-    if ((s32)obj->unk24 <= 0) {
+    if ((s32)obj->unk24 <= 0)
+    {
         obj->unk20 = 0;
-    } else {
+    }
+    else
+    {
         obj->unk28 = 4 - obj->unk28;
         {
             s32 x = (u16)obj->unk00->x - 2;
@@ -94,14 +99,18 @@ void obj_shake_or_countdown(struct DigitObj *obj)
     return;
 blink:
     obj->unk24 -= 1;
-    if ((s32)obj->unk24 <= 0) {
+    if ((s32)obj->unk24 <= 0)
+    {
         obj->unk34 = 0;
         obj->unk30 = 0;
         obj->unk20 = 0;
         obj_update_digits((struct TransSlotObj *)obj);
-    } else {
+    }
+    else
+    {
         obj->unk34 -= 1;
-        if ((s32)obj->unk34 < 0) {
+        if ((s32)obj->unk34 < 0)
+        {
             obj->unk30 = 0xA - obj->unk30;
             obj->unk34 = 5;
             obj_update_digits((struct TransSlotObj *)obj);
@@ -109,4 +118,3 @@ blink:
         obj->unk2C += 1;
     }
 }
-

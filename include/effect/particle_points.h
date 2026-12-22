@@ -38,7 +38,8 @@ struct StripObj;
 struct StripRec;
 struct ViewModel;
 
-/* Pair-of-hero item and fall states at its start, then effect spawning, particles, the iris window effect and 3D point lists. */
+/* Pair-of-hero item and fall states at its start, then effect spawning, particles, the iris window effect
+ * and 3D point lists. */
 
 void obj_pair_midpoint_move_then_f3b4(struct Actor *obj);
 void obj_timer_move_to_owner_then_f358(struct Actor *obj);
@@ -81,7 +82,8 @@ void obj_pose_active_action11(struct Actor *obj);
 void obj_pose_active_action11_notify(struct Actor *obj);
 void obj_wait_idle_then_action12(struct Actor *obj);
 void obj_pose_active_arrive_idle(struct Actor *obj);
-void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u32 flag, u32 count, u32 bit7Arg, u32 bit6Arg, u32 *src, u32 words);
+void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u32 flag, u32 count,
+                  u32 bit7Arg, u32 bit6Arg, u32 *src, u32 words);
 void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner);
 void fx_script_step(struct FxSpawnList *fx);
 void fx_spawn_list_step(struct FxSpawnList *fx);
@@ -130,10 +132,12 @@ void update_scroll_shadows(struct ScrollObj *obj);
 void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3);
 void release_or_update_rec(struct StreamObj *obj);
 void run_command_stream(struct StreamObj *obj);
-struct ViewModel *view_model_init_from_tris(struct ViewModel *model, struct ModelEntryB *tris, s32 count, u32 unkC, u32 unkE, u32 unkF);
+struct ViewModel *view_model_init_from_tris(struct ViewModel *model, struct ModelEntryB *tris, s32 count,
+                                            u32 unkC, u32 unkE, u32 unkF);
 void view_model_project_faces(struct ViewModel *model, u32 *slotCounter);
 void owner_obj_free_bufs_4_8(struct OwnerObj *obj, u32 flags);
-struct SpinModel *spin_model_build_from_tris(struct SpinModel *model, struct ModelEntryB *tris, s32 count, u32 b8, u32 b9);
+struct SpinModel *spin_model_build_from_tris(struct SpinModel *model, struct ModelEntryB *tris, s32 count,
+                                             u32 b8, u32 b9);
 void spin_model_draw(struct SpinModel *arg, u32 *arg1);
 void owner_obj_free_bufs_4_c(struct OwnerObj *obj, u32 flags);
 void spin_cell_grid(struct CellObj *obj);
@@ -153,7 +157,8 @@ void run_obj_entry(u32 arg);
 void clear_obj_bg_vram(void);
 u8 poll_flag_bd0(void);
 void clear_ewram_from_obj(void);
-s32 arc_coeffs_from_endpoints(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 endX, s32 endY, s32 groundY, s32 scale);
+s32 arc_coeffs_from_endpoints(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 endX, s32 endY, s32 groundY,
+                              s32 scale);
 void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s32 color, u8 *data);
 u8 *set_text_buffer(u8 *buf);
 u8 *iwram_copy_var_routines(u8 *buf);

@@ -51,7 +51,8 @@ struct DefObj
 
 extern const u8 gTeeheeValleyRodsAndOrbsAnim[];
 
-/* Fill an object from entry `index` of object definition `def`: its start position (each axis is a 4.8 fixed-point value: 11 bits of tile and 5 of fraction, with a sign bit), its flags and its layer count. */
+/* Fill an object from entry `index` of object definition `def`: its start position (each axis is a 4.8
+ * fixed-point value: 11 bits of tile and 5 of fraction, with a sign bit), its flags and its layer count. */
 struct DefObj *load_object_def(u16 def, u8 index, struct DefObj *obj)
 {
     u8 *table_hdr;
@@ -166,6 +167,7 @@ void init_object_from_def(u8 index, struct DefObj *source, struct DefObj *obj)
 
 extern const u32 gEffectArgTable[];
 extern const u32 gSceneObjDataPtrTable[];
+
 /* Looks up the object's def key (the halfword at its record's table, indexed by the object's byte
    0x222) in the 9-byte rows of gTeeheeValleyRodsAndOrbsAnim from 0x15E1E, up to a zero row. Returns
    1 with the row number in *index when the key is found, 0 otherwise. */

@@ -315,6 +315,7 @@ s32 anim_bit2_chance(struct AnimObj *obj, s32 chance)
 }
 
 extern s8 gAnimPhaseBasePct[];
+
 s32 anim_bit100_step(struct AnimObj *obj, s32 value)
 {
     u8 *party;
@@ -428,6 +429,7 @@ s32 anim_bit100_step(struct AnimObj *obj, s32 value)
     obj->bits = (obj->bits & (~(ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200))) | ANIM_STATUS_BIT100;
     return 1;
 }
+
 extern s8 gPoseKindPct[];
 
 /* Rolls the ANIM_STATUS_BIT200 status for a figure's party member: it can't be
@@ -971,7 +973,8 @@ void state_countdown_slot(struct AnimTask *owner)
  * Luigi), plays the ready sound slot (0xF0 or 0xFE) and counts 16 frames in state_countdown_slot. */
 void state_wait_ready(struct AnimTask *owner)
 {
-    if (!(u8)is_state_busy()) {
+    if (!(u8)is_state_busy())
+    {
         struct AnimObj *obj = owner->obj;
         struct AnimPic *pic = &obj->pic;
         u32 action;
@@ -1063,7 +1066,8 @@ void anim_bit8_scale10a(struct AnimObj *obj)
     }
 }
 
-/* Clears the four high status bits (0xF000: the 0x1000 to 0x8000 flags) of obj->bits and keeps the low 12 bits. */
+/* Clears the four high status bits (0xF000: the 0x1000 to 0x8000 flags) of obj->bits and keeps the low 12
+ * bits. */
 void anim_clear_high_bits(struct AnimObj *obj)
 {
     obj->bits &= 0xFFF;
@@ -1216,9 +1220,9 @@ void figure_select_action(s32 slot)
     }
     pose = hero->pic.pose;
     kind = pose->kind21;
-    if ((kind == 0 || kind == 0xE || kind == 1)
-        && ((heroIndex = hero->index) != HERO_INDEX_MARIO || POSE_ANIM_ID(pose) == MARIO_ANIM_BASE)
-        && (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(pose) == LUIGI_ANIM_BASE))
+    if ((kind == 0 || kind == 0xE || kind == 1) &&
+        ((heroIndex = hero->index) != HERO_INDEX_MARIO || POSE_ANIM_ID(pose) == MARIO_ANIM_BASE) &&
+        (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(pose) == LUIGI_ANIM_BASE))
     {
         gWorld->flags0B.bits.bit2 = 1;
         task_create_list_4c(state_figure_wait, (u8 *)hero + 8);
@@ -1238,10 +1242,10 @@ void state_figure_wait(struct AnimTask *owner)
     gWorld->flags0B.bits.bit2 = 1;
     sprite = obj->pic.sprite;
     kind = sprite->kind21;
-    if (!((kind == 0 || kind == 0xE || kind == 1)
-          && ((heroIndex = *(s16 *)(((u8 *)obj->rows[2]) + 0xEC)) != HERO_INDEX_MARIO
-              || POSE_ANIM_ID(sprite) == MARIO_ANIM_BASE)
-          && (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(sprite) == LUIGI_ANIM_BASE)))
+    if (!((kind == 0 || kind == 0xE || kind == 1) &&
+          ((heroIndex = *(s16 *)(((u8 *)obj->rows[2]) + 0xEC)) != HERO_INDEX_MARIO ||
+           POSE_ANIM_ID(sprite) == MARIO_ANIM_BASE) &&
+          (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(sprite) == LUIGI_ANIM_BASE)))
     {
         owner->state = 0;
         gWorld->flags0B.bits.bit2 = 0;
@@ -1431,7 +1435,8 @@ void status_slots_setup(struct StatusTask *task)
         slot = (struct StatusSlot *)gWorld->table2FC[i];
         if (slot == NULL)
         {
-            slot = (struct StatusSlot *)obj_spawn(NULL, 0x7001, *(s32 *)(gWorld->active + 0x40) / 0x100, *(s32 *)(gWorld->active + 0x44) / 0x100, 0x30, 0, 1);
+            slot = (struct StatusSlot *)obj_spawn(NULL, 0x7001, *(s32 *)(gWorld->active + 0x40) / 0x100,
+                                                  *(s32 *)(gWorld->active + 0x44) / 0x100, 0x30, 0, 1);
             slot->listSlot = 0xFF;
             ((struct Flags78Hi3 *)&slot->flags78)->hi3 = 1;
             gWorld->table2FC[i] = (struct BattleObj *)slot;
@@ -1455,7 +1460,8 @@ void status_slots_setup(struct StatusTask *task)
     }
     task->shown = count;
     gWorld->counter314 = 0;
-    gWorld->scroll316 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((struct StatusMarker *)gWorld->statusObj)->index << 8, count);
+    gWorld->scroll316 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+        ((struct StatusMarker *)gWorld->statusObj)->index << 8, count);
     task->state = (void (*)(struct StatusTask *))state_status_wait_slot;
 }
 
@@ -1526,7 +1532,6 @@ extern u8 gSlotTableX[];
 extern u8 gSlotTableZ[];
 extern u8 gGaugeTableC[];
 extern u8 gGaugeTableD[];
-
 
 /* Like oam_write_tiles (gfx/sprite_objects.c), inlined, with OBJ palette 11 built in: writes the BCD
  * digits of `tiles` right to left as 8x8 OBJs (tile 0x49 + 2 * digit) ending at x. The palette is
@@ -1730,7 +1735,9 @@ void status_slots_update(struct BattleOwner *owner)
             break;
         case 1:
             fig = (struct BattleObj *)gWorld->fig[0];
-            if ((fig->ctrl & 6) != 2 || (((struct BattleObj *)gWorld->fig[1])->ctrl & 6) != 2 || gWorld->hero340 == 0 || (fig->bits & 0x300) != 0 || (((struct BattleObj *)gWorld->fig[1])->bits & 0x300) != 0)
+            if ((fig->ctrl & 6) != 2 || (((struct BattleObj *)gWorld->fig[1])->ctrl & 6) != 2 ||
+                gWorld->hero340 == 0 || (fig->bits & 0x300) != 0 ||
+                (((struct BattleObj *)gWorld->fig[1])->bits & 0x300) != 0)
             {
                 state = 1;
             }
@@ -1742,9 +1749,11 @@ void status_slots_update(struct BattleOwner *owner)
             }
             break;
         case 3:
-            if ((*gWorld->unk1C & 0x80) != 0
-                || ((((struct BattleObj *)gWorld->fig[0])->ctrl & 6) == 2 && (((struct BattleObj *)gWorld->fig[0])->bits & 0x300) != 0)
-                || ((((struct BattleObj *)gWorld->fig[1])->ctrl & 6) == 2 && (((struct BattleObj *)gWorld->fig[1])->bits & 0x300) != 0))
+            if ((*gWorld->unk1C & 0x80) != 0 ||
+                ((((struct BattleObj *)gWorld->fig[0])->ctrl & 6) == 2 &&
+                 (((struct BattleObj *)gWorld->fig[0])->bits & 0x300) != 0) ||
+                ((((struct BattleObj *)gWorld->fig[1])->ctrl & 6) == 2 &&
+                 (((struct BattleObj *)gWorld->fig[1])->bits & 0x300) != 0))
             {
                 state = 1;
             }
@@ -2369,7 +2378,6 @@ struct PicBits1F
     u8 hi2 : 2;
 };
 
-
 /* Places the world's one object (kept at world + 0x278) at tile position (x, y, z), spawning it on first
    use. Its action is set from mode (+1 while the world is active at its limit); if the position changed,
    its motion restarts and its state-release task is queued. */
@@ -2580,11 +2588,11 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
 
 /* A 2-frame OBJ tile animation: each frame is 8 tiles (0x100 bytes) of a 16-tile block in gWorkBuf,
  * copied to the same OBJ VRAM tiles. gWorld->uploadState counts the frames down. */
-#define ANIM_TILES_SRC      0x4E70     /* gWorkBuf offset of the animation's tile blocks */
-#define ANIM_TILES_VRAM     0x060113A0 /* OBJ VRAM the current frame is copied to */
-#define ANIM_FRAME_BYTES    0x100      /* 8 tiles of 4bpp */
-#define ANIM_PERIOD         0x26       /* frames per animation cycle */
-#define ANIM_SECOND_HALF    0x13       /* countdown value that shows the second frame */
+#define ANIM_TILES_SRC 0x4E70     /* gWorkBuf offset of the animation's tile blocks */
+#define ANIM_TILES_VRAM 0x060113A0 /* OBJ VRAM the current frame is copied to */
+#define ANIM_FRAME_BYTES 0x100      /* 8 tiles of 4bpp */
+#define ANIM_PERIOD 0x26       /* frames per animation cycle */
+#define ANIM_SECOND_HALF 0x13       /* countdown value that shows the second frame */
 
 /* One frame of the 2-frame OBJ tile animation of tile block `block`: when the countdown runs out it
  * copies the block's first 8 tiles to OBJ VRAM and restarts at ANIM_PERIOD; halfway it copies the
@@ -2598,12 +2606,14 @@ void tile_upload_step(u16 block)
     countdown = world->uploadState;
     if (countdown == 0)
     {
-        dma_copy_or_queue(gWorkBuf + ((block << 9) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
+        dma_copy_or_queue(gWorkBuf + ((block << 9) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM,
+                          ANIM_FRAME_BYTES, 0x20, 0);
         gWorld->uploadState = ANIM_PERIOD;
     }
     else if (countdown == ANIM_SECOND_HALF)
     {
-        dma_copy_or_queue(gWorkBuf + ((((block << 4) + 8) << 5) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
+        dma_copy_or_queue(gWorkBuf + ((((block << 4) + 8) << 5) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM,
+                          ANIM_FRAME_BYTES, 0x20, 0);
     }
     gWorld->uploadState = gWorld->uploadState - 1;
 }
@@ -2826,7 +2836,6 @@ static inline struct Fig *fig_handle(struct Fig *f)
     return (struct Fig *)((u8 *)f + 8);
 }
 
-
 extern u32 *gTextLangTable[];
 
 struct EffRow
@@ -2906,8 +2915,8 @@ void draw_world_effect_rows(struct EffRow *obj)
             struct Fig *active = (struct Fig *)gWorld->active;
             u32 pal;
 
-            if ((row == 0 && (active->h11E & 0x1000)) || (row == 1 && (active->h11E & 0x2000))
-                || (row == 2 && (active->h11E & 0x4000)))
+            if ((row == 0 && (active->h11E & 0x1000)) || (row == 1 && (active->h11E & 0x2000)) ||
+                (row == 2 && (active->h11E & 0x4000)))
             {
                 pal = 3;
             }
@@ -2934,8 +2943,8 @@ void draw_world_effect_rows(struct EffRow *obj)
             {
                 frame = rec->unk10;
             }
-            if ((s32)frame > active->unkFC
-                || (((active->h11E & 0xF000) >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
+            if ((s32)frame > active->unkFC ||
+                (((active->h11E & 0xF000) >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
             {
                 pal = 3;
             }
@@ -3084,8 +3093,8 @@ void draw_world_effect_rows(struct EffRow *obj)
                     break;
                 }
                 }
-                set_tile_slot(gWorld->slot4, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1, gGaugeTableC[kind],
-                              gGaugeTableD[kind] - 2 < units ? 9 : units + 2);
+                set_tile_slot(gWorld->slot4, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1,
+                              gGaugeTableC[kind], gGaugeTableD[kind] - 2 < units ? 9 : units + 2);
                 draw_slot_frame(gWorld->slot4, 3, 2, 2);
                 fill_slot(gWorld->slot4, 2, 0x90);
                 obj->unk4 = (void (*)(void *))copy_gauge_tiles;
@@ -3360,6 +3369,7 @@ void retract_window_panel(struct BattlePanel *obj)
         *win0 = winV;
     }
 }
+
 /* Returns the marker task for world slot `index`, creating it on first use. Returns 0 if the slot has no
    figure. The marker follows the figure's panel; its speed depends on whether the second figure is
    present, and on whether the figure has no fixed position (unkEC == -1). */
@@ -3400,7 +3410,6 @@ struct BattlePanel *spawn_slot_marker(u32 index)
     gWorld->marks[index] = marker;
     return marker;
 }
-
 
 /* Draws the BCD number `value` as 8x8 digit sprites (tiles 0x49 + 2 * digit, palette 11) ending at x. */
 static inline void draw_digits_49(u32 value, u32 x, s32 y)
@@ -3766,7 +3775,8 @@ void update_slot_display(u32 index)
     }
     else
     {
-        created = (struct BattlePanel *)list_add_task((struct TaskNode **)((u8 *)world + 0x48), step_slot_object);
+        created =
+            (struct BattlePanel *)list_add_task((struct TaskNode **)((u8 *)world + 0x48), step_slot_object);
         created->unk8 = slot;
         created->unk16 = 0;
         slotBase = (u8 *)gWorld + 0x284;
@@ -4069,7 +4079,8 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
                     }
                     else
                     {
-                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
+                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+                            along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
                         if (score > bestBehindScore)
                         {
                             bestBehindScore = score;
@@ -4105,7 +4116,8 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
                     }
                     else
                     {
-                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
+                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+                            along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
                         if (score > bestBehindScore)
                         {
                             bestBehindScore = score;
@@ -4147,7 +4159,8 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
                         }
                         else
                         {
-                            score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
+                            score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+                                along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
                             if (score > bestBehindScore)
                             {
                                 bestBehindScore = score;
@@ -4184,7 +4197,8 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
                     }
                     else
                     {
-                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
+                        score = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+                            along * along, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distSq));
                         if (score > bestBehindScore)
                         {
                             bestBehindScore = score;
@@ -4227,8 +4241,6 @@ struct Flags79
     u8 bit4 : 1;
     u8 high : 3;
 };
-
-
 
 /* Releases the objects of both battle-slot markers and clears their entries in gWorld->slotObjs. */
 void release_slot_objects(void)
@@ -4320,7 +4332,8 @@ void set_slot_state(u32 state)
     update_slot_markers();
 }
 
-/* Points the callback of the slot mark at index (gWorld->marks[index], if there is one) at panel_slide_end, so that mark's panel slides closed. */
+/* Points the callback of the slot mark at index (gWorld->marks[index], if there is one) at
+ * panel_slide_end, so that mark's panel slides closed. */
 void slot_mark_set_panel_callback(u32 index)
 {
     struct BattlePanel *mark = gWorld->marks[index];
@@ -4357,7 +4370,8 @@ void set_mark_state(u32 index, u32 state)
         if ((s16)mark->unk16 != state)
         {
             mark->unk16 = state;
-            dma_copy_or_queue(gWorld->tileBank + (((state * 3) << 8) + 0x1880), (void *)0x06010DE0, 0x300, 0x20, 0);
+            dma_copy_or_queue(gWorld->tileBank + (((state * 3) << 8) + 0x1880), (void *)0x06010DE0, 0x300,
+                              0x20, 0);
             switch ((s32)state)
             {
             case 0:
@@ -4465,7 +4479,8 @@ void spawn_timer_child(void)
     child->unk14 = 0;
 }
 
-/* Adds the background slide-in raster line at line 0, and the restore line at line 0x18 that points back to it. */
+/* Adds the background slide-in raster line at line 0, and the restore line at line 0x18 that points back
+ * to it. */
 void spawn_linked_children(void)
 {
     struct BattlePanel *first = raster_line_add(bg_slide_in, 0, 0);
@@ -4510,7 +4525,8 @@ void copy_gauge_tiles(struct BattlePanel *obj)
     obj->unk4 = draw_obj_display;
 }
 
-/* Removes the timer task: clears its window line's handler and its own handler, and forgets the task in gWorld->timerObj. */
+/* Removes the timer task: clears its window line's handler and its own handler, and forgets the task in
+ * gWorld->timerObj. */
 void timer_object_state_db08(struct BattlePanel *obj)
 {
     obj->unkC->unk4 = 0;
@@ -4518,7 +4534,8 @@ void timer_object_state_db08(struct BattlePanel *obj)
     gWorld->timerObj = 0;
 }
 
-/* Frees the two tile slots of the timer panel and points the timer task at timer_object_state_db08, so it is removed on its next run. Does nothing when no timer task exists. */
+/* Frees the two tile slots of the timer panel and points the timer task at timer_object_state_db08, so it
+ * is removed on its next run. Does nothing when no timer task exists. */
 void release_timer_tiles(void)
 {
     if (gWorld->timerObj != 0)
@@ -4552,8 +4569,8 @@ void timer_window_setup(struct BattlePanel *obj)
     *hofs = left | (((s16)obj->unk16 - 6) << 16);
     *(vu32 *)REG_ADDR_WININ = 0x3F3B3F3F;
     *(vu32 *)REG_ADDR_WIN0H = 0x7FF07FF0;
-    *(vu32 *)REG_ADDR_WIN0V = (gBg2VOfsShadow + 0x99) | ((gBg2VOfsShadow + 0x8E) << 8)
-        | (((gBg2VOfsShadow + 0x99) | ((gBg2VOfsShadow + 0x8E) << 8)) << 16);
+    *(vu32 *)REG_ADDR_WIN0V = (gBg2VOfsShadow + 0x99) | ((gBg2VOfsShadow + 0x8E) << 8) |
+                              (((gBg2VOfsShadow + 0x99) | ((gBg2VOfsShadow + 0x8E) << 8)) << 16);
 }
 
 /* Slides the voice-message panel up 3 units a frame until it reaches the BG2 scroll (gBg2VOfsShadow,
@@ -4663,11 +4680,13 @@ void upload_obj_tiles(u32 block)
 
     if (countdown > ANIM_SECOND_HALF)
     {
-        dma_copy_or_queue(gWorkBuf + ((blockIdx << 9) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
+        dma_copy_or_queue(gWorkBuf + ((blockIdx << 9) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM,
+                          ANIM_FRAME_BYTES, 0x20, 0);
     }
     else if ((u8)(countdown - 1) <= 0x11)
     {
-        dma_copy_or_queue(gWorkBuf + ((((blockIdx << 4) + 8) << 5) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
+        dma_copy_or_queue(gWorkBuf + ((((blockIdx << 4) + 8) << 5) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM,
+                          ANIM_FRAME_BYTES, 0x20, 0);
     }
 }
 
@@ -4721,7 +4740,8 @@ void place_at_active(struct BattlePanel *obj)
 {
     struct Fig *active = (struct Fig *)gWorld->active;
 
-    place_world_object(active->x40 / 0x100 - 4, active->y44 / 0x100, active->unkE0 / 0x100 + 0x18, (s32)obj, 0x7001);
+    place_world_object(active->x40 / 0x100 - 4, active->y44 / 0x100, active->unkE0 / 0x100 + 0x18, (s32)obj,
+                       0x7001);
 }
 
 /* Moves the world's marker to (x, y, z), given in whole pixels. Each axis is stored in 8.8 fixed point
@@ -4870,7 +4890,8 @@ u32 status_anim_wait(void)
     while (held == NULL)
     {
     }
-    return (u32)obj_motion_start(held, ((struct Fig *)gWorld->active)->x40, ((struct Fig *)gWorld->active)->y44, 0x3000, 0x3800);
+    return (u32)obj_motion_start(held, ((struct Fig *)gWorld->active)->x40,
+                                 ((struct Fig *)gWorld->active)->y44, 0x3000, 0x3800);
 }
 
 /* Takes the object out of the status slot (slots[statusObj->unk10]), keeps it in held[0] and
@@ -5033,7 +5054,8 @@ void countdown_world_counter(struct BattlePanel *obj)
     }
 }
 
-/* Scrolls BG2 and BG3 vertically: each RAM scroll copy plus the object's slide (unk14). Then clears the object's handler (unk4). */
+/* Scrolls BG2 and BG3 vertically: each RAM scroll copy plus the object's slide (unk14). Then clears the
+ * object's handler (unk4). */
 void bg_slide_offset_callback(struct BattlePanel *obj)
 {
     REG_BG2VOFS = gBg2VOfsShadow + obj->unk14;

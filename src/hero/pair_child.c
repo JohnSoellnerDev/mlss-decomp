@@ -28,7 +28,6 @@
 #include "gfx/model_parts.h"
 #include "globals.h"
 
-
 /* Bits 1-2 of Actor.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
@@ -38,8 +37,8 @@
 /* HeroSprite.flags bit 3: the sprite's current animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 0x08
 
-
-/* Idle step: once hero B is idle, hero A (if on the field) restarts its rate and progress and loses its active flag, then hands the body to hero_a_spawn_child. */
+/* Idle step: once hero B is idle, hero A (if on the field) restarts its rate and progress and loses its
+ * active flag, then hands the body to hero_a_spawn_child. */
 void hero_a_step16_when_b_idle(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -263,8 +262,7 @@ after_zero:
                 struct Actor *child;
                 u16 height;
                 s32 dx = (b->posX - a->posX) / 0x200;
-                place_targets(a->child, a->baseX / 0x100 + a->ofsX + dx,
-                              a->baseY / 0x100 + a->ofsY, 0, -1);
+                place_targets(a->child, a->baseX / 0x100 + a->ofsX + dx, a->baseY / 0x100 + a->ofsY, 0, -1);
                 child = a->child;
                 height = 0x28;
                 child->arcHeight = height;
@@ -280,7 +278,6 @@ after_zero:
 
 /* Actor.rate that takes progress from 0 to 0x4000 in `frames` frames. */
 #define HERO_RATE_FRAMES(frames) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, frames)
-
 
 /* Moves hero A's child until its motion is done. Then sound 0x9C plays and an active child jumps
    (height 0x28, offsets 0x500) to hero B's spot: 6 px right of hero B's target plus its offsets, at
@@ -375,7 +372,6 @@ void hero_b_follow_tracked(struct Actor *body)
 /* sprite_set_action arguments for a hero standing still, without and with a pose. */
 #define HERO_ACTION_STAND 0x2002
 #define HERO_ACTION_STAND_POSED 0x204F
-
 
 /* Hero B moves toward its target, carrying hero A's child along in X. On arrival an active hero A
  * starts action 3 (0x2036); hero B and hero A's child jump 0x10E pixels to the right and onto the
@@ -576,8 +572,6 @@ void hero_a_spawn_linked_child(struct Actor *body)
     HERO_WORK(body_a->child)->timing = HERO_WORK(body_a->child)->timing & 0xFFF;
     body->state = hero_a_child_window_eb9c;
 }
-
-
 
 struct HeroBit0
 {
@@ -956,8 +950,8 @@ void hero_pair_place_partner_height(struct Actor *body)
         if (HERO_MODE_ACTIVE(body->mode))
         {
             place_targets(body, partner->baseX / 0x100 + partner->ofsX,
-                          partner->baseY / 0x100 + partner->ofsY,
-                          partner->baseZ / 0x100 + partner->ofsZ - 10, -1);
+                          partner->baseY / 0x100 + partner->ofsY, partner->baseZ / 0x100 + partner->ofsZ - 10,
+                          -1);
             /* the partner's own top: its offset when it is its data's main body, else its frame's */
             if ((u8 *)partner == (u8 *)partner->part + 8)
             {
@@ -1123,7 +1117,8 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     resolve_contact_action(body, partner, 0, 0, 0x0413428C);
     body->count++;
     if (partner->part->hp > 0 || (partner->part->unk111 & 2))
-        effect_spawn_at(0x6A, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY, 0, partner);
+        effect_spawn_at(0x6A, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY,
+                        0, partner);
     obj_release(body);
     if (body_a->child != 0)
         return;
@@ -1136,7 +1131,8 @@ void hero_a_release_body_cf9f4(struct Actor *body)
 
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
-        place_targets(body_b, body_b->part->targetX / 0x100, body_b->part->targetY / 0x100, body_b->part->targetH / 0x100, -1);
+        place_targets(body_b, body_b->part->targetX / 0x100, body_b->part->targetY / 0x100,
+                      body_b->part->targetH / 0x100, -1);
         set_motion_start(body_b, 0x400);
     }
     if (HERO_MODE_ACTIVE(body_b->mode))
@@ -1158,7 +1154,8 @@ void hero_a_release_body_cf9f4(struct Actor *body)
 
     if (HERO_MODE_ACTIVE(body_a->mode))
     {
-        place_targets(body_a, body_a->part->targetX / 0x100, body_a->part->targetY / 0x100, body_a->part->targetH / 0x100, -1);
+        place_targets(body_a, body_a->part->targetX / 0x100, body_a->part->targetY / 0x100,
+                      body_a->part->targetH / 0x100, -1);
         set_motion_start(body_a, 0x400);
     }
     if (HERO_MODE_ACTIVE(body_a->mode))
@@ -1184,8 +1181,6 @@ struct HeroStepBits
     u8 low : 5;
     u8 step : 3;
 };
-
-
 
 /*
  * State of an object hero A threw: it glides towards hero A in x/y (by 26/256 every frame) and
@@ -1579,7 +1574,6 @@ void hero_a_child_finish_place(struct Actor *body)
     }
 }
 
-
 /*
  * Steps hero A's child until its motion reaches the target. Then clears slot 0x9C and, for each of
  * hero A and its child that is in an active mode, places it on its partner (hero A plays action 5
@@ -1668,7 +1662,6 @@ void hero_pair_place_both_finish_a_idle(struct Actor *body)
     }
 }
 
-
 /* Child state set by hero_a_child_wait_active: if hero A's child is in play, it jumps (height 0x20,
  * speed 0x800) onto its partner's target plus the partner's offsets, 8 px lower. Then it goes on to
  * hero_a_child_link_partner_fx. */
@@ -1726,7 +1719,6 @@ void hero_a_child_link_partner_fx(struct Actor *body)
         body->state = (void (*)(struct Actor *))hero_a_child_remove;
     }
 }
-
 
 /* Plays sound 0xAF; hero B (if active) takes action 2 (0x2054) in sprite mode 1 and starts a new
  * progress over 8 frames (rate 0x4000 / 8), then the state goes on with
@@ -1958,7 +1950,6 @@ struct ActiveBit
 
 /* Body flags bit set by step_motion / state_stack_advance_progress once the motion has finished. */
 #define BODY_FLAG_MOTION_DONE 0x20
-
 
 /* Hero A jumps onto hero B's head: plays sound 0x2B (set_slot_value queues a sound
  * id/volume), sets A's jump animation, aims its motion at B's target position (0x14 below
@@ -2343,7 +2334,7 @@ void hero_a_step_scaled_fx(struct Actor *body)
             sprite_set_action(heroA, 0xC, 0x2036, 0);
             heroA->sprite->flags.bits.mode = 0;
         }
-        body->state = (void (*))hero_pair_place_both_rebuild;
+        body->state = (void(*))hero_pair_place_both_rebuild;
     }
 }
 
@@ -2446,7 +2437,8 @@ void hero_pair_place_both_rebuild(void)
     }
 }
 
-/* When the body is active, places it at the midpoint of its own and its partner's targets, sets its jump arc from the Z target, then moves to body_place_at_midpoint_arc. */
+/* When the body is active, places it at the midpoint of its own and its partner's targets, sets its jump
+ * arc from the Z target, then moves to body_place_at_midpoint_arc. */
 void body_place_at_midpoint(struct Actor *body)
 {
     s32 midX;
@@ -2529,7 +2521,8 @@ void body_place_at_midpoint_arc(struct Actor *body)
             if (partnerTargetZ < 0)
                 partnerTargetZ += 0xff;
             height += partnerTargetZ >> 8;
-            height += MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(clearance * clearance, clearance + height * height / 0x40);
+            height += MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(clearance * clearance,
+                                                                 clearance + height * height / 0x40);
             body->arcHeight = height;
             set_motion_offsets(body, 0x500);
         }
@@ -2694,7 +2687,7 @@ void hero_a_step_scaled_fx_pose(struct Actor *body)
             }
             heroA->sprite->flags.bits.mode = 1;
         }
-        body->state = (void (*))hero_pair_place_both_rebuild_alt;
+        body->state = (void(*))hero_pair_place_both_rebuild_alt;
     }
 }
 
@@ -2986,8 +2979,7 @@ void body_step_if_near_hero_a(struct Actor *body)
 
     hbody = &gWorld->slots[HERO_SLOT_A]->body;
     ax = hbody->posX;
-    if (body->posX < ax - 0x800
-        || (hbody->posZ + (hbody->ofsZ << 8) < body->posZ && ax + 0x800 < body->posX))
+    if (body->posX < ax - 0x800 || (hbody->posZ + (hbody->ofsZ << 8) < body->posZ && ax + 0x800 < body->posX))
     {
         step_motion(body);
         return;
@@ -2995,8 +2987,6 @@ void body_step_if_near_hero_a(struct Actor *body)
     set_slot_value(0x9C, -1);
     body->state = hero_body_blend_to_a;
 }
-
-
 
 /* Once hero B's animation has finished, frees hero A's child object, clears slot 0x38, and
  * (when hero B is drawn) starts its stand action 0x2009 in sprite mode 1, then waits in

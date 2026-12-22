@@ -5,7 +5,8 @@
 
 struct Point1Obj;
 
-/* Sprite-list draw and the zoom-grow and zoom-spin point-model updates, with single points and four- to six-piece bursts. */
+/* Sprite-list draw and the zoom-grow and zoom-spin point-model updates, with single points and four- to
+ * six-piece bursts. */
 
 void sprite_list_draw(struct Point1Obj *self);
 void sprite_list_draw_copy(struct Point1Obj *self);

@@ -22,7 +22,6 @@
 #include "system/mt19937.h"
 #include "globals.h"
 
-
 /* Once the pose's flags bit 3 is set: spawns object 0x40B5 at the base point, mirrored like
    this one (pose unk11 bit 6), as obj->child; it takes over unk74 and unk75 - 1, gets flags bit 3
    and no state of its own. Both play action 2 (this one with sprite 0x40B4), the pose held by
@@ -34,7 +33,8 @@ void spawn_child_and_arm(struct Actor *obj)
 
     if (obj->sprite->flags.byte & 8)
     {
-        child = obj_spawn(obj->part, 0x40B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+        child = obj_spawn(obj->part, 0x40B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
@@ -48,7 +48,8 @@ void spawn_child_and_arm(struct Actor *obj)
     }
 }
 
-/* If the pose's flag 8 is set, aim the wave at the owner part's target (X offset 0xA000), start the motion and wait 8 frames before moving. */
+/* If the pose's flag 8 is set, aim the wave at the owner part's target (X offset 0xA000), start the motion
+ * and wait 8 frames before moving. */
 void start_move_to_part_target(struct Actor *obj)
 {
     u8 *flags;
@@ -287,8 +288,6 @@ u32 obj_setup_and_place(struct Actor *obj)
 /* pose->flags bit 3: the current animation has finished */
 #define POSE_ANIM_DONE 8
 
-
-
 /* Drops the object onto its owner's depth layer and resets its motion: it snaps the
    height to 0, takes the target point from its part, and starts a short motion
    toward that point, then waits for the timer before placing it. */
@@ -329,8 +328,8 @@ void spawn_child_and_place(struct Actor *obj)
         partner = (struct Actor *)((u8 *)gWorld->slots[0] + 8);
         obj_detach_active(partner->sprite);
         /* bit 6 of pose->unk11: facing (mirrored) */
-        child = obj_spawn(obj->part, 0x40B8, obj->baseX / 0x100, obj->baseY / 0x100,
-                          obj->baseZ / 0x100, (((u32)obj->sprite->mirror.byte << 25) >> 31), 1);
+        child = obj_spawn(obj->part, 0x40B8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
+                          (((u32)obj->sprite->mirror.byte << 25) >> 31), 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         zero = 0;
@@ -387,8 +386,8 @@ void timer_spawn_grandchild(struct Actor *obj)
         obj->param9C = 0x66;
         obj->paramA0 = 0x33;
         /* bit 6 of pose->unk11: facing (mirrored) */
-        rider = obj_spawn(obj->part, 0x40BB, obj->baseX / 0x100, obj->baseY / 0x100,
-                          obj->baseZ / 0x100, (((u32)obj->sprite->mirror.byte << 25) >> 31), 1);
+        rider = obj_spawn(obj->part, 0x40BB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
+                          (((u32)obj->sprite->mirror.byte << 25) >> 31), 1);
         (obj->child)->child = rider;
         rider->drawGroup = obj->drawGroup;
         rider->drawDepth = obj->drawDepth + 10;
@@ -424,8 +423,7 @@ void obj_fall_and_split(struct Actor *obj)
         effect_spawn_at(0x220C, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
         obj->timer = 0x14;
 
-        leftA = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
-                          obj->posZ / 0x100, 1, 1);
+        leftA = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, 1, 1);
         (obj->child)->child = leftA;
         leftA->drawGroup = obj->drawGroup;
         leftA->drawDepth = 0x7F;
@@ -443,8 +441,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->timer = 0x3C;
         leftA->state = timer_then_step_2b35;
 
-        rightA = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
-                           obj->posZ / 0x100, 0, 1);
+        rightA = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, 0, 1);
         leftA->child = rightA;
         rightA->drawGroup = obj->drawGroup;
         rightA->drawDepth = 0x7F;
@@ -453,8 +450,7 @@ void obj_fall_and_split(struct Actor *obj)
         rightA->timer = 0x3C;
         rightA->state = timer_then_step_2b35;
 
-        leftB = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
-                          obj->posZ / 0x100, 1, 1);
+        leftB = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, 1, 1);
         rightA->child = leftB;
         leftB->drawGroup = obj->drawGroup;
         leftB->drawDepth = 0x7F;
@@ -472,8 +468,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->handlers[0] = roll_action_chance;
         leftB->handlers[1] = 0;
 
-        rightB = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
-                           obj->posZ / 0x100, 0, 1);
+        rightB = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, 0, 1);
         leftB->child = rightB;
         rightB->drawGroup = obj->drawGroup;
         rightB->drawDepth = 0x7F;
@@ -524,7 +519,8 @@ void anim_track_slot(struct Actor *obj)
             partner->dh = partner->posZ / 0x100;
             partnerDistX = partner->targetX - (partner->dx << 8);
             partnerDistY = partner->targetY - (partner->dy << 8);
-            dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(partnerDistX * partnerDistX + partnerDistY * partnerDistY);
+            dist = MATH_ROUTINE(s32 (*)(s32),
+                                iwram_sqrt)(partnerDistX * partnerDistX + partnerDistY * partnerDistY);
             frames = dist / 0x66;
             half = frames / 2;
             /* starts and ends at the base height, 0x3000 above it halfway */
@@ -684,7 +680,6 @@ u32 roll_action_chance(struct Actor *obj, struct Actor *target)
     obj->state = scroll_obj_out;
 }
 
-
 /* Binds the object to a part with partner_link_update, then makes scroll_obj_out_and_free its next state. */
 u32 bind_part_then_step(struct Actor *obj, struct Actor *part)
 {
@@ -834,14 +829,16 @@ void timer_then_anim5(struct Actor *obj)
     }
 }
 
-/* Arms the state that follows the slot after its action 0x2F plays (slot_anim_2f_then_follow); returns 1 (done). */
+/* Arms the state that follows the slot after its action 0x2F plays (slot_anim_2f_then_follow); returns 1
+ * (done). */
 s32 arm_slot_anim_2f_then_follow(struct Actor *obj)
 {
     obj->state = slot_anim_2f_then_follow;
     return 1;
 }
 
-/* Puts the actor into the slot-animation state that runs the 0x2f animation, then the 0x2e0d step. Returns 1. */
+/* Puts the actor into the slot-animation state that runs the 0x2f animation, then the 0x2e0d step. Returns
+ * 1. */
 s32 arm_slot_anim_2f_then_step_2e0d(struct Actor *obj)
 {
     obj->state = slot_anim_2f_then_step_2e0d;
@@ -962,7 +959,8 @@ void advance_offset_then_notify(struct Actor *obj)
     }
 }
 
-/* Once the pose's flag 8 is set, switches the sprite to action 0x15 and hands the object over to spawn_child_and_arm. */
+/* Once the pose's flag 8 is set, switches the sprite to action 0x15 and hands the object over to
+ * spawn_child_and_arm. */
 void pose_action15_then_exit(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)

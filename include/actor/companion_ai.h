@@ -8,7 +8,8 @@ struct CompanionObj;
 struct Enemy;
 struct Room;
 
-/* Companion AI and the object behaviour state machine (set_state, timers, hops and falls), with the companion's follow, chase, strike and dash states. */
+/* Companion AI and the object behaviour state machine (set_state, timers, hops and falls), with the
+ * companion's follow, chase, strike and dash states. */
 
 void enemy_seek_partner_axis_alt(struct Room *owner, struct Enemy *ent, u32 *stateOut);
 u8 entry_box_check(struct Room *owner, struct Enemy *ent);

@@ -26,9 +26,11 @@ struct ProjObj;
 struct TilemapObj;
 struct TimeBar;
 
-/* Jump-rope minigame: its text windows and tiles, rope and grid lines, the turners and brothers, shots and orbiters, and the screen state machine. */
+/* Jump-rope minigame: its text windows and tiles, rope and grid lines, the turners and brothers, shots and
+ * orbiters, and the screen state machine. */
 
-struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra);
+struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charBlock, u16 screenBlock,
+                                    u16 palette, s32 pool, ByteArg hasExtra);
 s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 palette);
 void window_build_tiles(s32 *win, u32 (*gfx)[8]);
 void window_layout_plain(s32 *win, u8 *src, s32 x, s32 y);
@@ -98,10 +100,12 @@ void obj_place_child(struct GridObj *obj, u32 mode, u32 angle, s32 *center, u32 
 struct GridGroup *create_obj_group_main(struct GridGroup *group, void *objList, s32 x, s32 y, s32 z);
 void obj_place_pair(struct GridGroup *group, u32 mode);
 void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *list);
-struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, struct PosXY *dst, u32 fromPlayer);
+struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, struct PosXY *dst,
+                                    u32 fromPlayer);
 void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void *orbiterList);
 u8 obj_check_contact(struct ProjObj *shot, struct GridPart *target);
-struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerY, s32 angle, u32 radiusX, u32 radiusY, s32 moveTime);
+struct Orbiter *obj_init_bullet(struct Orbiter *obj, s32 centerX, s32 centerY, s32 angle, u32 radiusX,
+                                u32 radiusY, s32 moveTime);
 u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *list);
 struct TimeBar *obj_init_counter(struct TimeBar *bar);
 void obj_counter_step(struct TimeBar *bar);

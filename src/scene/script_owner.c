@@ -24,7 +24,6 @@
 
 struct ScriptObj;
 
-
 static inline u8 *rd_ctx(u8 *owner)
 {
     return owner + 0x1C;
@@ -151,10 +150,10 @@ struct OwnerFlag9A2
 };
 struct TextHolder;
 
-
 struct Owner;
 struct ScriptThread;
 struct SlotTimer;
+
 // Flags of a script thread (+0xA0). run_record runs a thread only while THREAD_ACTIVE is set;
 // owner_tick_records counts the waits down.
 enum ScriptThreadFlags
@@ -206,7 +205,8 @@ void owner_step(struct Owner *owner)
     end = thread + 12;
     while (thread != end)
     {
-        if ((thread->flags & (THREAD_WAIT_TWEEN | THREAD_PAUSED | THREAD_WAIT_TIMER | THREAD_WAIT_SLOT_TIMER)) == 0)
+        if ((thread->flags &
+             (THREAD_WAIT_TWEEN | THREAD_PAUSED | THREAD_WAIT_TIMER | THREAD_WAIT_SLOT_TIMER)) == 0)
         {
             owner->unk24->curSlot = *cur - 1;
             run_record(owner, (u8 *)thread);
@@ -252,169 +252,164 @@ void owner_step(struct Owner *owner)
 
 void text_bubble_show_at(struct Owner *owner, s32 x, s32 y, u32 arg)
 {
-  u16 sx16;
-  u32 attr;
-  u32 idx;
-  u8 *ent;
-  s32 cx;
-  s32 cy;
-  u32 mode;
-  s32 d;
-  s32 w;
-  s32 lim;
-  s32 tail;
-  s32 len;
-  sx16 = x;
-  attr = 9;
-  idx = (((u32) ((u8 *) owner->list)[0x208]) << 29) >> 31;
-  ent = ((u8 **) (((u8 *) owner->list) + 0x28))[idx];
-  entity_camera_offset((struct Room *)owner->list, idx, &cx, &cy);
-  if (y > 0x54)
-  {
-    mode = 2;
-    if (((y - 8) + ent[0x283]) > cy)
+    u16 sx16;
+    u32 attr;
+    u32 idx;
+    u8 *ent;
+    s32 cx;
+    s32 cy;
+    u32 mode;
+    s32 d;
+    s32 w;
+    s32 lim;
+    s32 tail;
+    s32 len;
+    sx16 = x;
+    attr = 9;
+    idx = (((u32)((u8 *)owner->list)[0x208]) << 29) >> 31;
+    ent = ((u8 **)(((u8 *)owner->list) + 0x28))[idx];
+    entity_camera_offset((struct Room *)owner->list, idx, &cx, &cy);
+    if (y > 0x54)
     {
-      mode = 0x82;
-      if ((0xA0 - y) > 0x30)
-      {
-        mode = 1;
-      }
-    }
-  }
-  else
-  {
-    mode = 1;
-    if (y < cy)
-    {
-      mode = 0x81;
-      if ((y - 8) > 0x30)
-      {
         mode = 2;
-      }
+        if (((y - 8) + ent[0x283]) > cy)
+        {
+            mode = 0x82;
+            if ((0xA0 - y) > 0x30)
+            {
+                mode = 1;
+            }
+        }
     }
-  }
-  if (mode & 0x80)
-  {
-    d = cx - x;
-    if (d >= 0)
+    else
     {
-      if (d <= 0xF)
-      {
+        mode = 1;
+        if (y < cy)
+        {
+            mode = 0x81;
+            if ((y - 8) > 0x30)
+            {
+                mode = 2;
+            }
+        }
+    }
+    if (mode & 0x80)
+    {
+        d = cx - x;
+        if (d >= 0)
+        {
+            if (d <= 0xF)
+            {
+                attr |= 0xC0;
+                sx16 = (((sx16 << 16)) - 0x180000) >> 16;
+            }
+        }
+        else if (d > (-0x10))
+        {
+            attr = (u16)(attr | 0x40);
+            sx16 = (((sx16 << 16)) + 0x180000) >> 16;
+        }
+    }
+    attr |= (u16)((mode << 8) & 0x300);
+    if ((u16)(attr & 0x300) == 0x200)
+    {
+        y -= 0x3D;
+    }
+    else
+    {
+        y -= 2;
+    }
+    if (y < 0)
+    {
+        y = 0;
+        if (attr & 0x100)
+        {
+            y = 0x10;
+            attr = (u16)(attr | 0x40);
+        }
+    }
+    else if ((y + 0x2C) > 0x9F)
+    {
+        y = 0x78;
+        if (attr & 0x200)
+        {
+            y = 0x68;
+            attr = (u16)(attr | 0x40);
+        }
+    }
+    w = (lang_table_pair((u32)owner->entry, (u8 **)arg) >> 16) & 0xFF;
+    if (x < 0)
+    {
+        sx16 = 0x20;
+        attr &= 0xFF7F;
+        attr |= 0x40;
+    }
+    else if (x > 0xEF)
+    {
+        sx16 = 0xD0;
         attr |= 0xC0;
-        sx16 = (((sx16 << 16)) - 0x180000) >> 16;
-      }
     }
-    else
-      if (d > (-0x10))
+    x = x - ((w << 2) + 0x10);
+    if ((x + 0x18) > ((s16)sx16))
     {
-      attr = (u16) (attr | 0x40);
-      sx16 = (((sx16 << 16)) + 0x180000) >> 16;
+        x = ((s16)sx16) - 0x18;
     }
-  }
-  attr |= (u16) ((mode << 8) & 0x300);
-  if ((u16) (attr & 0x300) == 0x200)
-  {
-    y -= 0x3D;
-  }
-  else
-  {
-    y -= 2;
-  }
-  if (y < 0)
-  {
-    y = 0;
-    if (attr & 0x100)
+    else if (((x + (w << 3)) + 8) < ((s16)sx16))
     {
-      y = 0x10;
-      attr = (u16) (attr | 0x40);
+        x = ((s16)sx16) - ((w << 3) + 8);
     }
-  }
-  else
-    if ((y + 0x2C) > 0x9F)
-  {
-    y = 0x78;
-    if (attr & 0x200)
+    lim = (s16)sx16;
+    if (lim <= 0x17)
     {
-      y = 0x68;
-      attr = (u16) (attr | 0x40);
+        register u32 side asm("r1") = 0xC0;
+        if ((attr & side) == 0xC0)
+        {
+            sx16 = lim + 0x30;
+        }
+        else
+        {
+            sx16 = 0x18;
+        }
+        x = 0;
+        attr = (attr & 0xFF7F) | 0x40;
+        tail = (((s16)sx16) - (w << 1)) - 0x18;
+        if (x < tail)
+        {
+            x = tail;
+        }
     }
-  }
-  w = (lang_table_pair((u32)owner->entry, (u8 **)arg) >> 16) & 0xFF;
-  if (x < 0)
-  {
-    sx16 = 0x20;
-    attr &= 0xFF7F;
-    attr |= 0x40;
-  }
-  else
-    if (x > 0xEF)
-  {
-    sx16 = 0xD0;
-    attr |= 0xC0;
-  }
-  x = x - ((w << 2) + 0x10);
-  if ((x + 0x18) > ((s16) sx16))
-  {
-    x = ((s16) sx16) - 0x18;
-  }
-  else
-    if (((x + (w << 3)) + 8) < ((s16) sx16))
-  {
-    x = ((s16) sx16) - ((w << 3) + 8);
-  }
-  lim = (s16) sx16;
-  if (lim <= 0x17)
-  {
-    register u32 side asm("r1") = 0xC0;
-    if ((attr & side) == 0xC0)
+    else if (lim > 0xD7)
     {
-      sx16 = lim + 0x30;
+        register u32 side asm("r1") = 0xC0;
+        if ((attr & side) == 0x40)
+        {
+            sx16 = lim - 0x30;
+        }
+        else
+        {
+            sx16 = 0xC8;
+        }
+        x = 0xD0 - (w << 3);
+        attr |= 0xC0;
+        tail = ((s16)sx16) - 0x18;
+        if (x > tail)
+        {
+            x = tail;
+        }
     }
-    else
+    if (x < 0)
     {
-      sx16 = 0x18;
+        x = 0;
     }
-    x = 0;
-    attr = (attr & 0xFF7F) | 0x40;
-    tail = (((s16) sx16) - (w << 1)) - 0x18;
-    if (x < tail)
+    else if (((x + (w << 3)) + 0x20) > 0xF0)
     {
-      x = tail;
+        x = 0xD0 - (w << 3);
     }
-  }
-  else
-    if (lim > 0xD7)
-  {
-    register u32 side asm("r1") = 0xC0;
-    if ((attr & side) == 0x40)
-    {
-      sx16 = lim - 0x30;
-    }
-    else
-    {
-      sx16 = 0xC8;
-    }
-    x = 0xD0 - (w << 3);
-    attr |= 0xC0;
-    tail = ((s16) sx16) - 0x18;
-    if (x > tail)
-    {
-      x = tail;
-    }
-  }
-  if (x < 0)
-  {
-    x = 0;
-  }
-  else
-    if (((x + (w << 3)) + 0x20) > 0xF0)
-  {
-    x = 0xD0 - (w << 3);
-  }
-  len = ((s16) sx16) - x;
-  attr = (u16) (attr - 0x100);
-  draw_text_prim((struct TextHolder *)owner->entry, 4, (s16) x, (s16) y, w, 3, (u16) len, attr, 0, (u8 **)arg);
+    len = ((s16)sx16) - x;
+    attr = (u16)(attr - 0x100);
+    draw_text_prim((struct TextHolder *)owner->entry, 4, (s16)x, (s16)y, w, 3, (u16)len, attr, 0, (u8 **)arg);
 }
+
 extern const u8 gOwnerEntryTag[];
 extern const u8 gOwnerAuxTag[];
 
@@ -429,7 +424,8 @@ struct Bit1Byte
  * at owner+0x28 with its BG layer (layer, pal, gfx), and a fresh slot table at owner+0x20. Unless
  * keep_slots is set, the state is marked fresh and the 12 0x40-byte slots are reset (cleared, scale
  * 0x100, enabled). Returns the holder's record chain. */
-u32 owner_init_entry(u8 *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, void *gfx, u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots)
+u32 owner_init_entry(u8 *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, void *gfx, u16 bgArg,
+                     u32 curWord20, u8 curMid4, u8 keep_slots)
 {
     u8 *state = *(u8 **)(owner + 0x24);
     u8 *cur = gCurObj;
@@ -442,7 +438,8 @@ u32 owner_init_entry(u8 *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, vo
     ((struct CurFlags28 *)(cur + 0x28))->mid4 = curMid4;
     holder = (u8 *)init_text_obj(heap_alloc2(8, 0, gOwnerEntryTag, 0), vramAddr, textSize, 0xA);
     *(u8 **)(owner + 0x28) = holder;
-    flags_vars_setup_bg_layer((struct TextHolder *)holder, layer, pal, gfx, 2, bgArg, (u32)(state + 0x998), zero, zero);
+    flags_vars_setup_bg_layer((struct TextHolder *)holder, layer, pal, gfx, 2, bgArg, (u32)(state + 0x998),
+                              zero, zero);
     ((struct Bit1Byte *)(*(u8 **)(*(u8 **)(owner + 0x28) + 4) + 0x1B8))->bit1 = 0;
     *(void **)(owner + 0x20) = init_slot_table(heap_alloc2(4, 0, gOwnerAuxTag, 0));
     {
@@ -547,7 +544,8 @@ void owner_reset(struct Owner *owner)
             count--;
         } while (count > 0);
     }
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, owner->unk24->params, sizeof(owner->unk24->params));
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, owner->unk24->params,
+                                                        sizeof(owner->unk24->params));
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, owner->unk24->vars, 0x99C - 0x908);
     owner->unk24->mode9A1 = 0;
 }
@@ -719,7 +717,8 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = draw_text_item(rd_ctx(owner), rd_entry(owner), rec, args);
         break;
     case RCMD_BRANCH_IF_STATE_BIT:
-        result = branch_if_state_bit(rd_ctx(owner), (struct ScriptObj *)rd_entry(owner), (struct BranchState *)rec, args);
+        result = branch_if_state_bit(rd_ctx(owner), (struct ScriptObj *)rd_entry(owner),
+                                     (struct BranchState *)rec, args);
         break;
     case RCMD_MAP_RECTS:
         result = map_rects_cmd(rd_ctx(owner), (struct ScriptObj *)rd_entry(owner), rec, args);
@@ -749,7 +748,8 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = store_if_text_byte(rd_ctx(owner), (u32 *)rec, args);
         break;
     case RCMD_SET_VAR_FROM_TEXT_BYTE:
-        result = set_var_from_text_byte(rd_ctx(owner), (struct ScriptObj *)rec, (s16 *)args, (u32)rd_vars(owner));
+        result =
+            set_var_from_text_byte(rd_ctx(owner), (struct ScriptObj *)rec, (s16 *)args, (u32)rd_vars(owner));
         break;
     case RCMD_CLEAR_LIST_ENTRY:
         result = clear_list_entry(rd_ctx(owner), (struct SlotListEntry **)rd_aux(owner), (u32 *)rec, args);
@@ -758,7 +758,8 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = cmd_aux_entry((struct Owner *)owner, (u32)rec, args);
         break;
     case RCMD_BRANCH_IF_LIST_ENTRY:
-        result = branch_if_list_entry(rd_ctx(owner), (struct SlotListEntry **)rd_aux(owner), (struct BranchState *)rec, args);
+        result = branch_if_list_entry(rd_ctx(owner), (struct SlotListEntry **)rd_aux(owner),
+                                      (struct BranchState *)rec, args);
         break;
     case RCMD_CUR_OBJ_BBF8:
         result = cur_obj_bbf8(rd_ctx(owner), rec, args);
@@ -797,16 +798,19 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = cmd_read_store(rd_ctx(owner), (struct ScriptObj *)rec, args, (u32)rd_vars(owner));
         break;
     case RCMD_BINARY_OP:
-        result = binary_op_and_set_var(rd_ctx(owner), rec, (struct BinaryOpArgs *)args, (u32)rd_vars(owner), rd_params(owner), 0);
+        result = binary_op_and_set_var(rd_ctx(owner), rec, (struct BinaryOpArgs *)args, (u32)rd_vars(owner),
+                                       rd_params(owner), 0);
         break;
     case RCMD_SET_SHADOW_BITS:
         result = set_shadow_bits(rd_ctx(owner), rec, args);
         break;
     case RCMD_SET_VAR_FROM_KEY_GROUP:
-        result = set_var_from_key_group(rd_ctx(owner), (struct ScriptObj *)rec, (struct KeyGroupRecord *)args, (u32)rd_vars(owner));
+        result = set_var_from_key_group(rd_ctx(owner), (struct ScriptObj *)rec, (struct KeyGroupRecord *)args,
+                                        (u32)rd_vars(owner));
         break;
     case RCMD_SET_VAR_FROM_KEYS:
-        result = set_var_from_keys(rd_ctx(owner), (struct ScriptObj *)rec, (struct VarCmd *)args, (u32)rd_vars(owner));
+        result = set_var_from_keys(rd_ctx(owner), (struct ScriptObj *)rec, (struct VarCmd *)args,
+                                   (u32)rd_vars(owner));
         break;
     case RCMD_COPY_ON_KEY_MATCH_B:
         result = copy_on_key_match_b(rd_ctx(owner), (u32 *)rec, (struct KeyMatchRecord *)args);
@@ -824,7 +828,8 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = copy_if_cmp_match(rd_ctx(owner), (u32 *)rec, (struct CmpMatchRecord *)args);
         break;
     case RCMD_RANDOM_OBJ_PLACEMENT:
-        result = random_obj_placement(rd_ctx(owner), (struct ScriptObj *)rec, (struct VarCmd *)args, (u32)rd_vars(owner));
+        result = random_obj_placement(rd_ctx(owner), (struct ScriptObj *)rec, (struct VarCmd *)args,
+                                      (u32)rd_vars(owner));
         break;
     case RCMD_PICK_RANDOM_ENTRY:
         result = pick_random_entry(rd_ctx(owner), (u32 *)rec, args);
@@ -851,7 +856,8 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = request_if_idle(rd_ctx(owner), rec, args);
         break;
     case RCMD_SET_VAR_LANG:
-        result = cmd_set_var_lang(rd_ctx(owner), (struct ScriptObj *)rec, (struct VarCmd *)args, (u32)rd_vars(owner));
+        result = cmd_set_var_lang(rd_ctx(owner), (struct ScriptObj *)rec, (struct VarCmd *)args,
+                                  (u32)rd_vars(owner));
         break;
     case RCMD_SLOT_VALUE_BY_KIND:
         result = cmd_slot_value_by_kind((struct Owner *)owner, (u32)rec, args);
@@ -906,7 +912,6 @@ invalid:
     return 1;
 }
 
-
 struct CmdRec
 {
     u8 filler0[0xA0];
@@ -918,7 +923,6 @@ struct CmdRec
 
 /* CmdRec.flagsA0 bit: the script is waiting for a slot it started; its command returns 0. */
 #define CMD_FLAG_WAITING 4
-
 
 struct ScreenView;
 
@@ -1155,7 +1159,8 @@ u32 cmd_place_object(struct Owner *owner, u32 a2, u32 *args)
     sprite = owner->list->slots[args[0]].obj;
     sprite->flags.bits.hold = 0;
     sprite_set_flip(sprite, args[3]);
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)a2, (struct FlagRec *)sprite, args[4], 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)a2, (struct FlagRec *)sprite,
+                                    args[4], 0);
 }
 
 /* Script command: moves the current slot's object (cur9A0 - 1) to (data[2], data[3]) pixels, in units
@@ -1383,8 +1388,8 @@ u32 cmd_place_sprite(struct Owner *owner, u32 unused1, u32 unused2, u32 *args)
     }
     drawW = (s16)boxX - x;
     attr = (u16)(attr - 0x100);
-    draw_text_prim((struct TextHolder *)owner->entry, (u8)args[0], (s16)x, (s16)y, tileW, tileH, (u16)drawW, attr,
-                   (u8)args[4], (u8 **)args[5]);
+    draw_text_prim((struct TextHolder *)owner->entry, (u8)args[0], (s16)x, (s16)y, tileW, tileH, (u16)drawW,
+                   attr, (u8)args[4], (u8 **)args[5]);
     return 1;
 }
 
@@ -1412,8 +1417,8 @@ u32 cmd_aux_entry(struct Owner *owner, u32 unused, u32 *data)
     }
     if (data[5] == 0xFF)
         data[5] = gClaimKindTable[data[1]];
-    slot = claim_table_slot((void *)owner->aux, *(u8 *)data, (u8)data[1], *(u8 *)&data[2],
-                            *(s16 *)&data[3], *(s16 *)&data[4], *(u8 *)&data[5]);
+    slot = claim_table_slot((void *)owner->aux, *(u8 *)data, (u8)data[1], *(u8 *)&data[2], *(s16 *)&data[3],
+                            *(s16 *)&data[4], *(u8 *)&data[5]);
     if (slot != 0x3F)
     {
         struct SlotEntry *entry = (struct SlotEntry *)(*(u8 **)owner->aux + (slot << 4));
@@ -1425,7 +1430,8 @@ u32 cmd_aux_entry(struct Owner *owner, u32 unused, u32 *data)
     return 1;
 }
 
-// Script command: waits until the list's object is busy (stats_sub_obj_busy nonzero). Then it copies cmd[5] into
+// Script command: waits until the list's object is busy (stats_sub_obj_busy nonzero). Then it copies cmd[5]
+// into
 // cmd[0] and returns 0 (done). Until then it returns 1 so the script keeps waiting.
 u32 cmd_latch_when_ready(struct Owner *owner, u32 *cmd)
 {
@@ -1447,7 +1453,6 @@ u32 cmd_list_toggle(struct Owner *owner, u32 unused, u32 *args)
         start_sub_obj_display((struct StatsCtx *)owner->list);
     return 1;
 }
-
 
 /* Command handler. If the owner's list check (stub_return_0, a placeholder that returns 0)
  * isn't 1, copies cmd[5] into cmd[0] and returns 0. Otherwise sets the owner state's mode9A1
@@ -1480,7 +1485,8 @@ u32 cmd_start_move(struct Owner *owner, struct CmdRec *rec, u32 *data)
     return 0;
 }
 
-/* Script command: args[0] picks the list mode. 0 releases the list's slots, 1 updates its sprite objects. Returns 1 to go on with the next command. */
+/* Script command: args[0] picks the list mode. 0 releases the list's slots, 1 updates its sprite objects.
+ * Returns 1 to go on with the next command. */
 u32 cmd_list_mode(struct Owner *owner, u32 unused, u32 *args)
 {
     switch (*args)
@@ -1537,7 +1543,6 @@ u32 cmd_push_handle(struct Owner *owner, u32 unused, u32 *args)
     ((struct HandleCount *)&owner->unk24->busy9A2)->busy = 1;
     return 0;
 }
-
 
 /* Script command: for the slot cmd[0] in the owner's object list, keeps its current animation (the sprite's
  * unk24) and sets the tween argument to cmd[1], sets the mirror bit from cmd[2], and sets the sprite's hold
@@ -1646,7 +1651,8 @@ u32 cmd_place_obj_flags3(struct Owner *owner, struct ScriptObj *rec, u32 *cmd)
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, (struct FlagRec *)spr, cmd[3], 0);
 }
 
-/* Script command: resets the global effect slot at gEffectState + 0x1F8 with the object word cmd[1] (flags 1, mask 0xFF). */
+/* Script command: resets the global effect slot at gEffectState + 0x1F8 with the object word cmd[1] (flags
+ * 1, mask 0xFF). */
 u32 cmd_obj_setup_global(struct Owner *owner, u32 unused, u32 *cmd)
 {
     reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)(gEffectState + 0x1F8), cmd[1], 0, 1, 0xFF);
@@ -1668,7 +1674,6 @@ u32 cmd_reset_next_record(struct Owner *owner, u32 unused, u32 *cmd)
     obj->flags.bits.mode = 1;
     return 1;
 }
-
 
 struct SlotTimer
 {
@@ -1730,7 +1735,8 @@ u32 cmd_find_record(struct Owner *owner, u32 *cmd, u32 *args, u8 key)
     return 1;
 }
 
-/* Script command: cmd[0] == 0 sets bit 4 of record cmd[1]'s u16 flags at +0x148, 1 clears it; other values do nothing. Returns 1. */
+/* Script command: cmd[0] == 0 sets bit 4 of record cmd[1]'s u16 flags at +0x148, 1 clears it; other values
+ * do nothing. Returns 1. */
 u32 cmd_set_next_flag4(struct Owner *owner, u32 unused, u32 *cmd)
 {
     u16 flagBit = 4;
@@ -1766,8 +1772,8 @@ u32 run_record(struct Owner *owner, u8 *rec)
         return 0;
     while ((advanced = (u8)record_advance(owner, (struct ScriptThread *)rec)) == 0)
     {
-        decode_stream_run(rec, words, gSaveData, (u8 *)owner->unk24 + 0x908,
-                          (u8 *)owner->unk24 + 0x99C, advanced);
+        decode_stream_run(rec, words, gSaveData, (u8 *)owner->unk24 + 0x908, (u8 *)owner->unk24 + 0x99C,
+                          advanced);
         if ((u8)record_dispatch((u8 *)owner, rec, words) == 0)
             break;
     }
@@ -1838,13 +1844,15 @@ void toggle_on_motion_done(struct Owner *owner, u8 *thread, u8 slot)
         *(u16 *)(thread + 0xA0) ^= 2;
 }
 
-/* Returns the owner state's mode byte (mode9A1): begin_state_mode sets it to 2, and the state scripts set it to 1 or 2. */
+/* Returns the owner state's mode byte (mode9A1): begin_state_mode sets it to 2, and the state scripts set
+ * it to 1 or 2. */
 u8 state_mode(struct Owner *owner)
 {
     return owner->unk24->mode9A1;
 }
 
-/* Stops the owner: resets it, releases its handles, and clears bit 0 of the word at +0x100 in the save block (gSaveData). */
+/* Stops the owner: resets it, releases its handles, and clears bit 0 of the word at +0x100 in the save
+ * block (gSaveData). */
 void owner_stop(struct Owner *owner)
 {
     u32 *word;

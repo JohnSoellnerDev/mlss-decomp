@@ -37,6 +37,7 @@ struct ChainMember
     u8 fillerR14[0xF0 - 0x14];
     struct MemberData *mdata;
 };
+
 extern s32 step_motion(struct Actor *body);
 void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
 extern s32 candidates_advance_progress(struct Actor *body);
@@ -49,7 +50,8 @@ extern void set_motion_start(struct Actor *body, u32 speed);
 #define ELLIPSE_SLOT_B 40
 /* Offset of an ellipse point from the centre, scaled by the table's 0x4000 unit. */
 #define ELLIPSE_OFFSET_X(slot) (((gCosineTable[slot] / 0x40) * ELLIPSE_RADIUS_X) / 0x100)
-#define ELLIPSE_OFFSET_Y(slot) ((((gSineTable[slot] / 0x40) * ELLIPSE_RADIUS_X) / 0x100) * ELLIPSE_RADIUS_Y / 0x100)
+#define ELLIPSE_OFFSET_Y(slot) \
+    ((((gSineTable[slot] / 0x40) * ELLIPSE_RADIUS_X) / 0x100) * ELLIPSE_RADIUS_Y / 0x100)
 extern s8 gScriptA[];
 
 /* If the body's sprite has flag 8 set, the body starts action 0x19 and spawns linked parts
@@ -106,11 +108,9 @@ void build_part_chain(struct Actor *body)
 void arrange_group_on_ellipse(struct Actor *body)
 {
     place_targets(body, body->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
-                  body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A),
-                  0x3C, 0x100);
+                  body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A), 0x3C, 0x100);
     place_targets(body->child, body->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
-                  body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B),
-                  0x3C, 0x100);
+                  body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B), 0x3C, 0x100);
     set_motion_start(body, 0x200);
     set_motion_start(body->child, 0x200);
     body->state = settle_members_then_orbit;
@@ -303,7 +303,8 @@ void orbit_parts_sway(struct Actor *body)
 
     (body->child)->targetX = ((body->child)->targetX * 0xCC + (body->targetX - 0x8000) * 0x34) / 0x100;
     (body->child)->posX = group->baseX - gCosineTable[((body->child)->targetX / 0x100) & 0xFF] / 0x40 * 160;
-    (body->child)->posY = group->baseY - gSineTable[((body->child)->targetX / 0x100) & 0xFF] / 0x40 * 0x5780 / 0x100;
+    (body->child)->posY =
+        group->baseY - gSineTable[((body->child)->targetX / 0x100) & 0xFF] / 0x40 * 0x5780 / 0x100;
     (body->child)->posZ = ((body->child)->posZ * 0xF3 + (body->child)->dh * 0xD00) / 0x100;
 
     if (body->dy < 0)
@@ -362,7 +363,8 @@ void orbit_parts_sway(struct Actor *body)
     else
     {
         place_targets(body, body->part->body.baseX / 0x100, body->part->body.baseY / 0x100, 0x20, 0x100);
-        place_targets(body->child, body->part->body.baseX / 0x100, body->part->body.baseY / 0x100, 0x20, 0x100);
+        place_targets(body->child, body->part->body.baseX / 0x100, body->part->body.baseY / 0x100, 0x20,
+                      0x100);
         set_motion_start(body, 0x400);
         set_motion_start(body->child, 0x400);
         body->state = land_group_with_effect;
@@ -518,7 +520,7 @@ void build_twin_part_chain(struct Actor *body)
         sprite = partA->sprite;
         sprite->scale = 4;
         sprite->unk04 = 4;
-        partA->state = (void (*))start_script_step;
+        partA->state = (void(*))start_script_step;
 
         /* partB sits half a turn (0x80 of 0x100) from partA */
         partB = obj_spawn_linked(partA, 0x4034, 0);
@@ -529,7 +531,7 @@ void build_twin_part_chain(struct Actor *body)
         sprite = partB->sprite;
         sprite->scale = 4;
         sprite->unk04 = 4;
-        partB->state = (void (*))place_members_on_orbit;
+        partB->state = (void(*))place_members_on_orbit;
 
         /* the trail's node list: 20 nodes, each placed on the part it follows */
         trail = obj_spawn_linked(partB, 0x4034, 0);
@@ -896,7 +898,8 @@ void end_anim_when_active(struct Actor *body)
     }
 }
 
-/* Same as end_anim_when_active: once the sprite's active flag (8) is set, resets it to action 0 and clears the body's state. */
+/* Same as end_anim_when_active: once the sprite's active flag (8) is set, resets it to action 0 and clears
+ * the body's state. */
 void end_anim_when_active_b(struct Actor *body)
 {
     if (body->sprite->flags.byte & 8)

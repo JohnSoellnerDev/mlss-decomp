@@ -14,7 +14,8 @@ struct StateOwner;
 
 void state_heroes_walk_to_end(struct StateOwner *owner);
 void state_draw_rows(struct ResultOwner *owner);
-struct DisplayEntry *create_display_entry(void *data, u32 value, u32 stat, u32 mode, HalfArg s0, HalfArg s1, HalfArg s2, HalfArg s3, u32 s4, u32 s5, u32 s6, u32 s7, s32 width);
+struct DisplayEntry *create_display_entry(void *data, u32 value, u32 stat, u32 mode, HalfArg s0, HalfArg s1,
+                                          HalfArg s2, HalfArg s3, u32 s4, u32 s5, u32 s6, u32 s7, s32 width);
 void state_display_entry_draw(struct DisplayEntry *entry);
 void state_create_display_entries(struct ResultOwner *owner);
 void obj_apply_world_mode(struct Figure *fig);

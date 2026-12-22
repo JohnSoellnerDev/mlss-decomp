@@ -50,11 +50,9 @@ void spawn_child_pose(struct Actor *body)
             sprite_set_action(body, 8, 0, 0);
         body->state = update_pose_if_shown_b;
         if (body->param9C < 0)
-            effect_spawn_at(0xF69, body->baseX / 0x100, body->baseY / 0x100,
-                            body->baseZ / 0x100, body);
+            effect_spawn_at(0xF69, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
         else
-            effect_spawn_at(0xF75, body->baseX / 0x100, body->baseY / 0x100,
-                            body->baseZ / 0x100, body);
+            effect_spawn_at(0xF75, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
         spawnX = body->baseX / 0x100 - 0x12;
         spawnY = body->baseY / 0x100 + 1;
         spawnZ = body->baseZ / 0x100 + 0x1D;
@@ -144,8 +142,10 @@ void child_jump_to_pose(struct Actor *body)
             break;
         }
     }
-    body->targetX = body->baseX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * ((arcBias << 6) + dist), dist) * 4;
-    body->targetY = body->baseY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * ((arcBias << 6) + dist), dist) * 4;
+    body->targetX =
+        body->baseX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * ((arcBias << 6) + dist), dist) * 4;
+    body->targetY =
+        body->baseY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * ((arcBias << 6) + dist), dist) * 4;
     body->targetZ = partner->part->targetH + 0x400;
     switch (body->ground & 3)
     {
@@ -181,7 +181,8 @@ void child_jump_to_pose(struct Actor *body)
         break;
     }
     body->dhStep = jump_velocity(&body->dx, &body->dy, &body->dh, body->targetX - body->baseX,
-                                body->targetY - body->baseY, body->targetZ - body->baseZ, riseHeight, gravity, 0x100, 0);
+                                 body->targetY - body->baseY, body->targetZ - body->baseZ, riseHeight,
+                                 gravity, 0x100, 0);
     body->state = apply_velocity_step;
 }
 
@@ -242,8 +243,7 @@ u32 try_lookup_slot(struct Actor *body, struct Actor *arg)
 u32 finish_and_remove(struct Actor *body)
 {
     change_item_count(body->param9C & 0x7F, 1);
-    effect_spawn_at(0xF93, body->baseX / 0x100, body->baseY / 0x100,
-                    body->baseZ / 0x100, body);
+    effect_spawn_at(0xF93, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
     set_slot_value(0x152, -1);
     obj_release(body);
     return 0;

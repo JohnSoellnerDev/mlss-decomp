@@ -13,7 +13,8 @@ struct MenuTable
     u8 filler25[0x28 - 0x25];
     u32 flags28;
     void *entries2C; /* count24 struct TableEntry */
-    u16 unk30; /* Palette fade (started by display_start_fade, drawn with obj_draw_tile_rows): fade colour (BGR555) */
+    /* Palette fade (started by display_start_fade, drawn with obj_draw_tile_rows): fade colour (BGR555) */
+    u16 unk30;
     u8 unk32; /* PALETTE_FADE_* flags */
     u8 filler33;
     u16 unk34; /* fade length in frames, nonzero while a fade runs */

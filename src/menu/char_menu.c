@@ -37,9 +37,6 @@
 #include "struct/window_obj.h"
 #include "struct/menu_keys.h"
 
-
-
-
 #define BRO(i) (gParty->bros[i])
 
 #define STAT_MAX 999
@@ -48,10 +45,13 @@
 #define ITEM_AMOUNT_HALF 0xFFFE
 #define ITEM_AMOUNT_FULL 0xFFFF
 
-/* Equips gear item `item` of kind `slotKind` (0 and 1 are the two gear rows, 2 is the stache) on party member `member`, updating the member's stats. Returns 0 if the item can't go there (already worn by the other member, or the member can't wear it); with `probeOnly` set it only tests that and changes nothing. */
+/* Equips gear item `item` of kind `slotKind` (0 and 1 are the two gear rows, 2 is the stache) on party
+ * member `member`, updating the member's stats. Returns 0 if the item can't go there (already worn by the
+ * other member, or the member can't wear it); with `probeOnly` set it only tests that and changes nothing. */
 u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 {
-    u8 *slots[3] = { (u8 *)gParty + member * 0x3C + 0x32, (u8 *)gParty + member * 0x3C + 0x31, (u8 *)gParty + member * 0x3C + 0x33 };
+    u8 *slots[3] = { (u8 *)gParty + member * 0x3C + 0x32, (u8 *)gParty + member * 0x3C + 0x31,
+                     (u8 *)gParty + member * 0x3C + 0x33 };
     u8 otherGear[3] = { BRO(member ^ 1).gear[1], BRO(member ^ 1).gear[0], BRO(member ^ 1).gear[2] };
     u8 *owned[3] = { gParty->gearCount, gParty->gearCCount, gParty->gear8Count };
     u8 stats[2];
@@ -98,6 +98,7 @@ u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 }
 
 extern const u8 gCharMenuEntryCounts[];
+
 /* Lists the gear of one kind (0-2) that a gear menu offers, into out (up to the list's entry
  * count, padded with 0xFF). Items that are not owned are left out. With skipWorn set, the gear
  * the brothers are wearing (Mario's and Luigi's, by the owned state) is left out too. Returns
@@ -292,7 +293,6 @@ s32 menu_cursor_pos(s32 points, s32 maxPoints, s32 amount)
     return points;
 }
 
-
 /* The window's parent (WindowObj.unk14) as window_obj_step reads it */
 struct WindowParent
 {
@@ -320,7 +320,6 @@ struct SelEntry
     u8 page;
     u8 fillerD[0x10 - 0xD];
 };
-
 
 #define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gKeySettings */
 #define KEYS_ALL 0x3FF              /* all 10 GBA buttons */
@@ -387,10 +386,10 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
         owner_destroy(obj->owner24, 3);
     run_pending_obj_callbacks();
     buf88 = (void **)&obj->slide88;
-            if (obj->labelGfx[1] != NULL)
-            heap_free_a(obj->labelGfx[1]);
-        if (obj->labelGfx[0] != NULL)
-            heap_free_a(obj->labelGfx[0]);
+    if (obj->labelGfx[1] != NULL)
+        heap_free_a(obj->labelGfx[1]);
+    if (obj->labelGfx[0] != NULL)
+        heap_free_a(obj->labelGfx[0]);
     if (obj->buf158 != NULL)
         heap_free_a(obj->buf158);
     if (*buf88 != NULL)
@@ -422,6 +421,7 @@ extern const struct LayoutPos gLayoutTable[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern const u8 gWindowRowIds[];
 extern u8 gBgPalette7Shadow[];
+
 /* Fills a menu tab's item list; the items tab (mode 0) accepts both item flags. */
 static inline u8 menu_items(u8 mode, u8 *out)
 {
@@ -461,25 +461,25 @@ void window_obj_step(struct WindowObj *obj)
         }
         gWinLineTableBase = gWinLineTablePtr = obj->lineTable;
         {
-        s32 i;
-        for (i = 0; i < 160; i++)
-        {
-            u16 dy = i;
-            s32 halfWidth;
-            u16 win;
+            s32 i;
+            for (i = 0; i < 160; i++)
+            {
+                u16 dy = i;
+                s32 halfWidth;
+                u16 win;
 
-            if (dy <= 46)
-                dy = 46 - dy;
-            else
-                dy = dy - 46;
-            halfWidth = 0;
-            if (dy < 30)
-                halfWidth = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(841 - dy * dy);
-            win = 0;
-            if (halfWidth < 40)
-                win = ((40 - halfWidth) << 8) | (40 + halfWidth);
-            gWinLineTablePtr[i] = win;
-        }
+                if (dy <= 46)
+                    dy = 46 - dy;
+                else
+                    dy = dy - 46;
+                halfWidth = 0;
+                if (dy < 30)
+                    halfWidth = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(841 - dy * dy);
+                win = 0;
+                if (halfWidth < 40)
+                    win = ((40 - halfWidth) << 8) | (40 + halfWidth);
+                gWinLineTablePtr[i] = win;
+            }
         }
         gWinLineTablePtr = gWinLineTableBase;
         {
@@ -521,23 +521,23 @@ void window_obj_step(struct WindowObj *obj)
         obj->count191[2] = menu_items(2, &obj->kindA6[52]);
         obj->place194 = 0;
         {
-        s32 i;
-        for (i = 0; i < 3; i++)
-        {
-            obj->symbol18B[i] = 0;
-            obj->row18E[i] = 0;
-        }
-        }
-        {
-        s32 i;
-        for (i = 0; i < 3; i++)
-        {
-            if (obj->count191[i] != 0)
+            s32 i;
+            for (i = 0; i < 3; i++)
             {
-                obj->place194 = i;
-                break;
+                obj->symbol18B[i] = 0;
+                obj->row18E[i] = 0;
             }
         }
+        {
+            s32 i;
+            for (i = 0; i < 3; i++)
+            {
+                if (obj->count191[i] != 0)
+                {
+                    obj->place194 = i;
+                    break;
+                }
+            }
         }
         obj->rebuild197 = 0;
         obj->mode198 = 0;
@@ -620,7 +620,8 @@ void window_obj_step(struct WindowObj *obj)
                                 continue;
                             c = *text++;
                         }
-                        obj->labelWidth[n] += ((((u32 *)fonts[font])[(c / 8) + 1] >> ((c & 7) * 4)) & 0xF) + 1;
+                        obj->labelWidth[n] +=
+                            ((((u32 *)fonts[font])[(c / 8) + 1] >> ((c & 7) * 4)) & 0xF) + 1;
                     }
                     if (obj->labelWidth[n] == 0)
                     {
@@ -664,7 +665,8 @@ void window_obj_step(struct WindowObj *obj)
                     obj->labelY1C5[1] = gLayoutTable[read_var(0x1BC8)].y + 4;
                     if (obj->labelY1C5[1] + 0xC > 0x9F)
                         obj->labelY1C5[1] = gLayoutTable[read_var(0x1BC8)].y - 4;
-                    if (obj->labelY1C5[1] - obj->labelY1C5[0] > -12 && obj->labelY1C5[1] - obj->labelY1C5[0] < 12)
+                    if (obj->labelY1C5[1] - obj->labelY1C5[0] > -12 &&
+                        obj->labelY1C5[1] - obj->labelY1C5[0] < 12)
                     {
                         if (obj->labelY1C5[0] < 0x50)
                         {
@@ -690,14 +692,14 @@ void window_obj_step(struct WindowObj *obj)
             obj->labelGfx[1] = NULL;
         }
         {
-        s32 i, j, k;
-        for (i = 0; i < 2; i++)
-            obj->words4C[i] = 0;
-        obj->unk54 = 0;
-        for (j = 0; j < 4; j++)
-            obj->words58[j] = 0;
-        for (k = 0; k < 7; k++)
-            obj->words68[k] = 0;
+            s32 i, j, k;
+            for (i = 0; i < 2; i++)
+                obj->words4C[i] = 0;
+            obj->unk54 = 0;
+            for (j = 0; j < 4; j++)
+                obj->words58[j] = 0;
+            for (k = 0; k < 7; k++)
+                obj->words68[k] = 0;
         }
         obj->b14D = 0;
         obj->b14E = 4;
@@ -732,12 +734,14 @@ void window_obj_step(struct WindowObj *obj)
         break;
     case 5:
     {
-        struct WindowChild *owner = (struct WindowChild *)owner_create(heap_alloc2(0x2C, 0, gTagTmev, 0), 7, (u8 *)gTagTmev);
+        struct WindowChild *owner =
+            (struct WindowChild *)owner_create(heap_alloc2(0x2C, 0, gTagTmev, 0), 7, (u8 *)gTagTmev);
 
         obj->owner24 = owner;
         owner->unk14 = obj;
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06008000, 0x4000);
-        obj->unk15C = (void *)owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->ptr220, 0, 0x7000, 0xF, 0);
+        obj->unk15C = (void *)owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->ptr220, 0,
+                                               0x7000, 0xF, 0);
         obj->redraw152 = 3;
         screen_pending_redraw((struct MenuScreen *)obj);
         if (!test_flag(gSaveData + 0x38C, 0, 0x225) || obj->flags151 != 0xFF)
@@ -747,7 +751,8 @@ void window_obj_step(struct WindowObj *obj)
         break;
     }
     case 6:
-        obj->sub28 = (struct MapLoaderObj *)obj_init_task_and_buffers(heap_alloc2(0x80, 0, gTagTmap, 1), 8, (u8 *)gTagTmap, 0x200, 7);
+        obj->sub28 = (struct MapLoaderObj *)obj_init_task_and_buffers(heap_alloc2(0x80, 0, gTagTmap, 1), 8,
+                                                                      (u8 *)gTagTmap, 0x200, 7);
         obj->state = 7;
         break;
     case 7:
@@ -761,7 +766,8 @@ void window_obj_step(struct WindowObj *obj)
         obj->state = 8;
         break;
     case 8:
-        cpu_set(obj->work174, (void *)(obj->vram17C + 0x06000000), ((obj->size178 / 4) & 0x1FFFFF) | 0x04000000);
+        cpu_set(obj->work174, (void *)(obj->vram17C + 0x06000000),
+                ((obj->size178 / 4) & 0x1FFFFF) | 0x04000000);
         heap_free(obj->work174);
         obj->vram17C += obj->size178;
         if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(obj->vram17C, 0x800) != 0)
@@ -779,11 +785,13 @@ void window_obj_step(struct WindowObj *obj)
         {
             obj->packed170 = (void *)rom_table_entry(ids[i], NULL);
             obj->h1C8[i] = obj->vram17C;
-            MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)(obj->vram17C + 0x06000000), 0x800);
+            MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)(obj->vram17C + 0x06000000),
+                                                                0x800);
             obj->size178 = unpack_to_block(obj->packed170, (void *)(obj->vram17C + 0x06000000), 0);
             obj->vram17C += obj->size178;
             if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(obj->vram17C, 0x800) != 0)
-                obj->vram17C = (MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->vram17C, 0x800) << 11) + 0x800;
+                obj->vram17C =
+                    (MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->vram17C, 0x800) << 11) + 0x800;
         }
         for (i = 0; i <= 10; i++, k++)
         {
@@ -807,7 +815,6 @@ void window_obj_step(struct WindowObj *obj)
     }
     case 10:
     {
-
         if (!gSys.linkMode)
             obj->packed170 = (void *)rom_table_entry(0x13, &size);
         else
@@ -936,4 +943,3 @@ void window_obj_step(struct WindowObj *obj)
         break;
     }
 }
-

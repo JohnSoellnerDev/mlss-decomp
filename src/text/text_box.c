@@ -102,47 +102,54 @@ struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 
    frees the object and its text block. keep bit 0 also frees the holder itself. */
 void release_obj_parts(struct TextHolder *holder, u32 keep)
 {
-  struct TextObj *obj;
-  u8 *base;
-  s32 index;
-  if (holder->records != 0)
-  {
-    free_text_pair(holder->records, 3);
-  }
-  holder->records = 0;
-  obj = holder->obj;
-  if (obj != 0)
-  {
-    index = 0;
-    base = (u8 *) obj;
-    for (; index < 5; index++, base += 0x4C)
+    struct TextObj *obj;
+    u8 *base;
+    s32 index;
+    if (holder->records != 0)
     {
-      if (((((u8) (holder->obj->flags1B2 >> index)) ^ 1) & 1) == 0)
-      {
-        const u16 *songTable = gTextModeTable;
-        u8 *partMode = base + 0x41;
-do { if ((u8) sound_is_playing(songTable[(*partMode) >> 5])) { sound_stop_song(songTable[(*partMode) >> 5]); } } while (0);
-      }
+        free_text_pair(holder->records, 3);
     }
+    holder->records = 0;
+    obj = holder->obj;
+    if (obj != 0)
+    {
+        index = 0;
+        base = (u8 *)obj;
+        for (; index < 5; index++, base += 0x4C)
+        {
+            if (((((u8)(holder->obj->flags1B2 >> index)) ^ 1) & 1) == 0)
+            {
+                const u16 *songTable = gTextModeTable;
+                u8 *partMode = base + 0x41;
+                do
+                {
+                    if ((u8)sound_is_playing(songTable[(*partMode) >> 5]))
+                    {
+                        sound_stop_song(songTable[(*partMode) >> 5]);
+                    }
+                } while (0);
+            }
+        }
 
-    if (holder->obj->textBlock != 0)
-    {
-      heap_free(holder->obj->textBlock);
+        if (holder->obj->textBlock != 0)
+        {
+            heap_free(holder->obj->textBlock);
+        }
+        heap_free(holder->obj);
+        holder->obj = 0;
     }
-    heap_free(holder->obj);
-    holder->obj = 0;
-  }
-  if (keep & 1)
-  {
-    heap_free_b(holder);
-  }
+    if (keep & 1)
+    {
+        heap_free_b(holder);
+    }
 }
 
 /* Binds the text object to background layer `layer`: points bgCnt/bgHofs/bgVofs at that layer's
    shadow registers (plain EWRAM addresses), stores the layer, palette row, a3, a5 and the a4 flags,
    clears the counters at 0x1B2-0x1B4 and hands a6..a8 to the insert-code variables. A palette row
    below 16 is copied from ROM to the palette shadow and marked dirty in gSys + 2. */
-void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u16 *tileMap, u8 a4, u16 a5, u32 a6, u32 a7, u32 a8)
+void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u16 *tileMap, u8 a4, u16 a5,
+                               u32 a6, u32 a7, u32 a8)
 {
     const u8 *src;
     u32 *vars;
@@ -184,22 +191,21 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
     }
 }
 
-
 /* Draws one text box into a slot of the text holder: sizes the box (w/h are in tiles, 0 w = measure the
  * text from the language table), clears the slot's old box, allocates and clears its tile buffer,
  * draws the frame in the style given by flags & 7, and DMAs the buffer to VRAM (or queues the DMA
  * when the slot is in the queue mask). */
-void draw_text_prim(holder, slotIndex, left, top, width, height, a6, flags, sound, langTable)
-    struct TextHolder *holder;
-    u8 slotIndex;
-    u16 left;
-    u16 top;
-    u8 width;
-    u8 height;
-    u16 a6;
-    u16 flags;
-    u8 sound;
-    u8 **langTable;
+void draw_text_prim(holder, slotIndex, left, top, width, height, a6, flags, sound,
+                    langTable) struct TextHolder *holder;
+u8 slotIndex;
+u16 left;
+u16 top;
+u8 width;
+u8 height;
+u16 a6;
+u16 flags;
+u8 sound;
+u8 **langTable;
 {
     struct TextSlot *slot;
     struct TextObj *obj;
@@ -257,8 +263,10 @@ void draw_text_prim(holder, slotIndex, left, top, width, height, a6, flags, soun
     text += 2;
     left = sx % 8;
     top = sy % 8;
-    text_printer_setup((struct TextPrinter *)slot, (void *)tileBuf, width + 1, left + 16, 24 - left, 0, 0, 6, 1, holder->obj->unk1B7_hi);
-    text_set_string((struct TextPrinter *)slot, 0, (s16)top + 9 + (height - 4 <= 5 ? gHeightTable[height - 4] : 3), text);
+    text_printer_setup((struct TextPrinter *)slot, (void *)tileBuf, width + 1, left + 16, 24 - left, 0, 0, 6,
+                       1, holder->obj->unk1B7_hi);
+    text_set_string((struct TextPrinter *)slot, 0,
+                    (s16)top + 9 + (height - 4 <= 5 ? gHeightTable[height - 4] : 3), text);
     holder->obj->unk1B4 |= holder->obj->flags1B2 |= 1 << slotIndex;
     switch (flags & 7)
     {
@@ -281,7 +289,8 @@ void draw_text_prim(holder, slotIndex, left, top, width, height, a6, flags, soun
     obj = holder->obj;
     if ((obj->unk1B3 >> slotIndex) & 1)
     {
-        dma_copy_or_queue((const void *)tileBuf, (void *)(tileBuf - obj->bufferOffset), (width + 1) * 4 * (height + 1) * 8, 0x20, 0);
+        dma_copy_or_queue((const void *)tileBuf, (void *)(tileBuf - obj->bufferOffset),
+                          (width + 1) * 4 * (height + 1) * 8, 0x20, 0);
     }
     else
     {
@@ -292,12 +301,14 @@ void draw_text_prim(holder, slotIndex, left, top, width, height, a6, flags, soun
         dma[2];
     }
 }
+
 /*
  * Sets up text box `index` of the holder at (x, y), sized in 8x8 tiles (width, height): fills in the
  * slot's geometry, flags and sound, clears its tile buffer, lays the text out, draws the box frame for
  * its style (flags & 7) and queues the tiles for DMA upload.
  */
-void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, u8 height, u16 a6, u16 flags, u8 sound, u8 *text)
+void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, u8 height, u16 a6, u16 flags,
+                   u8 sound, u8 *text)
 {
     struct TextSlot *slot;
     struct TextObj *obj;
@@ -351,7 +362,8 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
     text += 2;
     x = sx % 8;
     y = sy % 8;
-    text_printer_setup((struct TextPrinter *)slot, (void *)tiles, width + 1, x + 16, 24 - x, 0, 0, 6, 1, holder->obj->unk1B7_hi);
+    text_printer_setup((struct TextPrinter *)slot, (void *)tiles, width + 1, x + 16, 24 - x, 0, 0, 6, 1,
+                       holder->obj->unk1B7_hi);
     row = y + 9;
     if (height - 4 <= 5)
     {
@@ -386,7 +398,8 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
     obj = holder->obj;
     if ((obj->unk1B3 >> index) & 1)
     {
-        dma_copy_or_queue((const void *)tiles, (void *)(tiles - obj->bufferOffset), (width + 1) * 4 * (height + 1) * 8, 0x20, 0);
+        dma_copy_or_queue((const void *)tiles, (void *)(tiles - obj->bufferOffset),
+                          (width + 1) * 4 * (height + 1) * 8, 0x20, 0);
     }
     else
     {
@@ -400,6 +413,7 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
 
 extern u8 *gStrEqual;
 extern u8 *gStrNotEqual;
+
 u16 text_layer_step(struct TextHolder *holder)
 {
     struct TextScratch *st;
@@ -743,7 +757,8 @@ u16 text_layer_step(struct TextHolder *holder)
     flush:
         if (slot->dirty)
         {
-            dma_copy_or_queue((const void *)slot->buffer, (void *)(slot->buffer - holder->obj->bufferOffset), (slot->width + 1) * (slot->height + 1) * 32, 0x20, 0);
+            dma_copy_or_queue((const void *)slot->buffer, (void *)(slot->buffer - holder->obj->bufferOffset),
+                              (slot->width + 1) * (slot->height + 1) * 32, 0x20, 0);
             slot->dirty = 0;
         }
         emit_oam_entry((struct ObjWithState *)holder, slot, i);
@@ -770,6 +785,7 @@ struct FlagBits8
     u8 bit2 : 1;
     u8 hi5 : 5;
 };
+
 #define TEXT_SLOT_STYLE_SHOWN 0x38 // any of bits 3-5: the pointer sprite is drawn
 
 // One animated box sprite: position, which box kind, its frame and a frame timer.
@@ -784,9 +800,8 @@ struct BoxEnt
     u16 hi : 2;
 };
 
-#define OAM_ATTR1_SIZE_1  0x4000 // 16x16 for a square sprite
+#define OAM_ATTR1_SIZE_1 0x4000 // 16x16 for a square sprite
 #define OAM_ATTR2_PALETTE(n) ((n) << 12)
-
 
 /* Fills row y of the slot map, columns x to xEnd - 1, with the fill tile. */
 static inline void fill_map_row(struct ObjWithState *obj, u16 y, u16 x, u8 xEnd)

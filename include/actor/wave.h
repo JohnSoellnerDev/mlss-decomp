@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Wave actors: arc throws and spawn sequences, leftward and rightward waves, random launches and the wave's cleanup. */
+/* Wave actors: arc throws and spawn sequences, leftward and rightward waves, random launches and the
+ * wave's cleanup. */
 
 void obj_spawn_child_arc(struct Actor *obj);
 void obj_arc_step_clamped(struct Actor *obj);

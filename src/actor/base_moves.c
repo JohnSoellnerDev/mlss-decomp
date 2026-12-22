@@ -476,7 +476,8 @@ void obj_tick_action4_timer(struct Actor *obj)
     }
 }
 
-/* Sets the wait mode (param9C) to 1 and moves the object on to base_moves_obj_wait_ready_place_sprite. Returns 1. */
+/* Sets the wait mode (param9C) to 1 and moves the object on to base_moves_obj_wait_ready_place_sprite.
+ * Returns 1. */
 s32 step_wait_mode1_ready(struct Actor *obj)
 {
     obj->param9C = 1;
@@ -484,7 +485,8 @@ s32 step_wait_mode1_ready(struct Actor *obj)
     return 1;
 }
 
-/* Puts the object into wait variant 0 (param9C = 0) and hands it to base_moves_obj_wait_ready_place_sprite. Returns 1. */
+/* Puts the object into wait variant 0 (param9C = 0) and hands it to
+ * base_moves_obj_wait_ready_place_sprite. Returns 1. */
 s32 step_wait_mode0_ready(struct Actor *obj)
 {
     obj->param9C = 0;
@@ -782,7 +784,9 @@ void obj_action0_then_spawn(struct Actor *obj)
     }
 }
 
-/* One frame of a leftward scroll: advances the pose's counter, moves posX left by 2.5 pixels (0x280 in 8.8 fixed point), puts posY on the line through the object's target and dx/dy, and releases the object once it is off the left edge. */
+/* One frame of a leftward scroll: advances the pose's counter, moves posX left by 2.5 pixels (0x280 in 8.8
+ * fixed point), puts posY on the line through the object's target and dx/dy, and releases the object once
+ * it is off the left edge. */
 void obj_update_scroll_left(struct Actor *obj)
 {
     s32 newX;
@@ -798,7 +802,8 @@ void obj_update_scroll_left(struct Actor *obj)
     }
 }
 
-/* While the object's pose has flag 8 set, plays sprite action 0 and moves it to wait_for_index. Same as obj_action0_to_idle. */
+/* While the object's pose has flag 8 set, plays sprite action 0 and moves it to wait_for_index. Same as
+ * obj_action0_to_idle. */
 void obj_action0_to_idle_b(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)
@@ -977,7 +982,6 @@ void obj_wait_ready_action_flag(struct Actor *obj)
     }
 }
 
-
 /* Once the current animation has finished (pose flag 8): joins the contact list, with
  * obj_release_link_idle (handler58) and obj_try_link_slot (handler60) as its callbacks, starts
  * moving to the owner's target point (its own height kept) at speed 0x199, plays action 9,
@@ -1009,15 +1013,12 @@ void obj_begin_linked_wait(struct Actor *obj)
     }
 }
 
-
-
 static inline void set_rebuild_flag(struct Actor *obj)
 {
     u8 *flags = &obj->flags.byte;
 
     *flags = *flags | 0x20;
 }
-
 
 /* Counts the object's wait timer up. Past 15 it spawns effect 0xED2 at the object's
    base and starts the count again. Object 0 also stops song 0x81, sets the timer to 8

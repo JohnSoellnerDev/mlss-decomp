@@ -14,7 +14,6 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 
-
 extern const u8 gSpriteObjectTag[];
 
 struct SysBase
@@ -24,8 +23,6 @@ struct SysBase
     u8 filler4[0x888 - 4];
     u8 flags888;   /* bits 1-2 set: use the alternate palettes */
 };
-
-
 
 // Sets up a window tilemap manager: allocates and clears its RAM tilemap, clears the tile
 // slots and threads the span and node pools onto their free lists.
@@ -89,7 +86,6 @@ void load_vram_tiles(void *p)
 #define DISPCNT_SHADOW 0x02000000
 
 extern u32 gSavedDispcnt;
-
 
 static inline struct TileSlot *slot_at(u8 *obj, u32 idx)
 {
@@ -249,7 +245,6 @@ void alloc_tile_slot(u8 *obj, u8 idx, u8 palette)
         insert_span(obj, slot->pos, slot->end);
     }
 }
-
 
 /* Draws one window frame into the slot's tile map: the rectangle record `rect_index` of `obj` gives the
  * frame's x, y, width and height in tiles, `kind` picks the frame style (0 plain, 1 with a notched right
@@ -633,7 +628,8 @@ void flush_copy_queue(struct TileWindow *win)
         {
             mapVram = 0x0600F300;
         }
-        cpu_set((u8 *)win->tilemap + span->start * 2, (void *)(mapVram + span->start * 2), span->len & 0x1FFFFF);
+        cpu_set((u8 *)win->tilemap + span->start * 2, (void *)(mapVram + span->start * 2),
+                span->len & 0x1FFFFF);
         win->dirtySpans = span->next;
         span->next = win->freeSpans;
         win->freeSpans = span;
@@ -659,6 +655,7 @@ void free_slot_blocks(u8 *obj)
         }
     }
 }
+
 /*
  * Saves DISPCNT (for restore_display) and sets the display up in the register buffer: every layer
  * and both windows on, BG2 and BG3 unscrolled, both windows covering the whole screen with every
@@ -669,10 +666,10 @@ void reset_display(u32 a)
     vu16 *reg;
 
     gSavedDispcnt = REG_BUF_DISPCNT;
-    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON
-                    | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
-    REG_BUF_BLDCNT = BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2
-                   | BLDCNT_TGT2_OBJ | BLDCNT_TGT2_BD;
+    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON |
+                      DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
+    REG_BUF_BLDCNT = BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 |
+                     BLDCNT_TGT2_OBJ | BLDCNT_TGT2_BD;
     REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(30);
     REG_BUF_BG3CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(31);

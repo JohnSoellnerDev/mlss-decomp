@@ -77,7 +77,7 @@ struct ObjShadow298
 };
 
 /* object flag bits at 0x33C that obj_replace_sprite tests */
-#define OBJ_FLAG_HIDDEN      1 /* no pending sprite takes over the old one's attributes */
+#define OBJ_FLAG_HIDDEN 1 /* no pending sprite takes over the old one's attributes */
 #define OBJ_FLAG_REPLACE_NOW 4 /* the sprite is replaced at once, no pending sprite */
 
 /* animation level in bits 10-16 of the word at 0x33C (a hit block: how many of its drop it gave) */
@@ -89,7 +89,8 @@ struct ObjAnimWord33C
     u32 rest : 15;
 };
 
-/* animation frame in bits 6-9 of the halfword at 0x33C (a hit block: what its drop looks like, drop_roll bits 0-3) */
+/* animation frame in bits 6-9 of the halfword at 0x33C (a hit block: what its drop looks like, drop_roll
+ * bits 0-3) */
 struct ObjAnimHalf33C
 {
     u8 filler0[0x33C];
@@ -97,7 +98,6 @@ struct ObjAnimHalf33C
     u16 frame : 4;
     u16 rest : 6;
 };
-
 
 /* a hit block's repeat hits (obj_apply_anim_code) */
 struct ObjTimers340
@@ -457,7 +457,8 @@ void obj_activate_sprite(u8 *obj)
     }
     else
     {
-        obj_load_record(*(void **)(obj + 0x294), gSpriteSelectAnimTable[(((u32)armed << 26) >> 29) * 2 + 1], 1, 0, 0);
+        obj_load_record(*(void **)(obj + 0x294), gSpriteSelectAnimTable[(((u32)armed << 26) >> 29) * 2 + 1],
+                        1, 0, 0);
         set_flag(GAME_FLAGS, 0, BLOCK_HIT_FLAG(*(u16 *)(obj + 0x344)), 0);
         block = (struct ObjInitS *)obj;
         ((struct Mid4At6 *)&block->flags)->mid4 = 0;
@@ -506,6 +507,7 @@ void obj_commit_sprite(u8 *obj)
         obj_load_record(*(void **)(obj + 0x294), 3, 0, 0, (u32)*pending);
     }
 }
+
 extern const u8 gObjAnimOffsetTable[];
 extern u8 gObjAnimWaveTable[]; /* not const: its frames are tested as plain bytes */
 
@@ -563,7 +565,8 @@ void obj_step_anim(u8 *obj, u32 frame)
     {
         if (test_flag(GAME_FLAGS, 0, BLOCK_HIT_FLAG(*(u16 *)(obj + 0x344))) == 0)
         {
-            obj_load_record(*(void **)(obj + 0x294), gSpriteSelectAnimTable[(((u32)*blockFlags << 26) >> 29) * 2 + 1], 0, 0, 0);
+            obj_load_record(*(void **)(obj + 0x294),
+                            gSpriteSelectAnimTable[(((u32)*blockFlags << 26) >> 29) * 2 + 1], 0, 0, 0);
         }
     }
 }

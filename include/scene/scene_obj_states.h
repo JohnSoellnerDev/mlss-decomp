@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Scene object state handlers: node chains, waves and orbits, placement on owners, and thrown-object flights. */
+/* Scene object state handlers: node chains, waves and orbits, placement on owners, and thrown-object
+ * flights. */
 
 void obj_spawn_part_chain(struct Actor *obj);
 void obj_layout_node_chain(struct Actor *obj);

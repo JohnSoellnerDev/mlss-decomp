@@ -51,6 +51,7 @@ u8 zone_hit_sub_full(u8 *list, struct SceneSlot *slot)
     entry = *(struct FieldObj **)(list + 0x28 + (index << 2));
     return boxes_overlap_oriented(box, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
 }
+
 /* Zone hit test for a scene slot: if the slot's box contains its object, the slot's sub box
  * (at +0x1C) is tested against the party member it points at. A negative index in the box
  * means "the active party member" (or the one picked by owner flags 0x208 bit 1 when the
@@ -92,6 +93,7 @@ u8 zone_hit_sub_offsets(u8 *owner, struct SceneSlot *slot)
     entry = *(struct FieldObj **)(owner + 0x28 + (index << 2));
     return boxes_overlap_oriented(bounds, obj, entry, bounds[4], bounds[5]) & 0xFF;
 }
+
 /* Zone hit test for a scene slot: the list entry the slot's index picks (a negative index means
  * the list's active entry, or the lead entry when slot flag 2 is set) must lie inside the slot's
  * zone box; then the slot's oriented box (at +0x10 of the zone box) must overlap the slot's object.
@@ -282,16 +284,18 @@ fail:
  * front and back reach from self's position (in 8.8 fixed point); zAbove and zBelow are the
  * z margins over self's top and under its bottom (dz is added to z for both). */
 u32 boxes_overlap(extents, self, other, zAbove, zBelow)
-    s16 *extents;
-    struct FieldObj *self;
-    struct FieldObj *other;
-    s16 zAbove;
-    s16 zBelow;
+s16 *extents;
+struct FieldObj *self;
+struct FieldObj *other;
+s16 zAbove;
+s16 zBelow;
 {
-    if (self->posX / 0x100 - extents[0] <= other->posX / 0x100 && self->posX / 0x100 + extents[1] >= other->posX / 0x100
-        && self->posY / 0x100 - extents[3] <= other->posY / 0x100 && self->posY / 0x100 + extents[2] >= other->posY / 0x100
-        && (self->posZ + self->unk18) / 0x100 - zBelow <= (other->posZ + other->unk18) / 0x100
-        && (self->posZ + self->unk18) / 0x100 + zAbove >= (other->posZ + other->unk18) / 0x100)
+    if (self->posX / 0x100 - extents[0] <= other->posX / 0x100 &&
+        self->posX / 0x100 + extents[1] >= other->posX / 0x100 &&
+        self->posY / 0x100 - extents[3] <= other->posY / 0x100 &&
+        self->posY / 0x100 + extents[2] >= other->posY / 0x100 &&
+        (self->posZ + self->unk18) / 0x100 - zBelow <= (other->posZ + other->unk18) / 0x100 &&
+        (self->posZ + self->unk18) / 0x100 + zAbove >= (other->posZ + other->unk18) / 0x100)
     {
         return 1;
     }
@@ -302,11 +306,11 @@ u32 boxes_overlap(extents, self, other, zAbove, zBelow)
  * hitBox holds the four extents in the order the facing table gives; the z test uses
  * zAbove over a's top and zBelow under its bottom (dz is added to z for both). */
 u32 boxes_overlap_oriented(hitBox, self, other, zAbove, zBelow)
-    s16 *hitBox;
-    struct FieldObj *self;
-    struct FieldObj *other;
-    s16 zAbove;
-    s16 zBelow;
+s16 *hitBox;
+struct FieldObj *self;
+struct FieldObj *other;
+s16 zAbove;
+s16 zBelow;
 {
     s16 left;
     s16 right;
@@ -340,10 +344,12 @@ u32 boxes_overlap_oriented(hitBox, self, other, zAbove, zBelow)
         front = hitBox[0];
         break;
     }
-    if (self->posX / 0x100 - left <= other->posX / 0x100 && self->posX / 0x100 + right >= other->posX / 0x100
-        && self->posY / 0x100 - back <= other->posY / 0x100 && self->posY / 0x100 + front >= other->posY / 0x100
-        && (self->posZ + self->unk18) / 0x100 - zBelow <= (other->posZ + other->unk18) / 0x100
-        && (self->posZ + self->unk18) / 0x100 + zAbove >= (other->posZ + other->unk18) / 0x100)
+    if (self->posX / 0x100 - left <= other->posX / 0x100 &&
+        self->posX / 0x100 + right >= other->posX / 0x100 &&
+        self->posY / 0x100 - back <= other->posY / 0x100 &&
+        self->posY / 0x100 + front >= other->posY / 0x100 &&
+        (self->posZ + self->unk18) / 0x100 - zBelow <= (other->posZ + other->unk18) / 0x100 &&
+        (self->posZ + self->unk18) / 0x100 + zAbove >= (other->posZ + other->unk18) / 0x100)
     {
         return 1;
     }
@@ -363,8 +369,8 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
     select = room->flags208;
     sel = (select << 29) >> 31;
     entry = *(room->entries + sel);
-    if (((((u32)entry->flags20C << 31) >> 31) & (((u32)entry->unk352 << 28) >> 31)
-         & (((u32)entry->flags20D.byte << 30) >> 31)) == 0)
+    if (((((u32)entry->flags20C << 31) >> 31) & (((u32)entry->unk352 << 28) >> 31) &
+         (((u32)entry->flags20D.byte << 30) >> 31)) == 0)
     {
         slot = room->entries;
         if ((select & 4) == 0)

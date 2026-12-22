@@ -13,21 +13,26 @@ struct TransSlotObj
         u16 half;
         s32 word;
     } unk00;
+
     s32 unk04;
+
     union
     {
         u16 half;
         s32 word;
     } unk08;
+
     s32 unk0C;
     s32 unk10;
     s32 unk14;
     s32 unk18;
+
     union
     {
         s16 half;
         s32 word;
     } unk1C;
+
     s32 unk20;
     s32 unk24;
     u8 filler28[0x30 - 0x28];

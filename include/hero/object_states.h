@@ -6,7 +6,8 @@
 struct Actor;
 struct Actor;
 
-/* Hero B's object-link states: the timed partner place, the walk back home, and its hits and knock-backs on linked objects. */
+/* Hero B's object-link states: the timed partner place, the walk back home, and its hits and knock-backs
+ * on linked objects. */
 
 void hero_a_mode_place_finish(struct Actor *body);
 void hero_b_start_step32_then_next(struct Actor *body);

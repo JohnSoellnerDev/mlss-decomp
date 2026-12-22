@@ -26,7 +26,8 @@ struct TransIrisStep;
 struct TransObj;
 struct TransScene;
 
-/* Transition scene: camera and water effects, the transition scene task with its spawned objects, banners and children, plus sprite helpers and near-screen flags. */
+/* Transition scene: camera and water effects, the transition scene task with its spawned objects, banners
+ * and children, plus sprite helpers and near-screen flags. */
 
 void *obj_init_ext_fields(void *obj);
 void cam_pan_by_keys(struct CamObj *cam);
@@ -105,7 +106,8 @@ s32 obj_move_dispatch(struct TransObj *obj, struct TileObj *ctx, u16 speed, u32 
 void set_class_e4e0(struct TransObj *obj, u32 flags);
 struct TransObj *set_class_e4e0_ex(struct TransObj *obj, u32 record, u16 kind);
 void stub_nop_0815fbf4(void);
-s32 transition_children_obj_dispatch_by_mode(struct TransObj *obj, u32 unused1, u32 unused2, u32 unused3, u8 mode);
+s32 transition_children_obj_dispatch_by_mode(struct TransObj *obj, u32 unused1, u32 unused2, u32 unused3,
+                                             u8 mode);
 void set_class_e560(struct TransObj *obj, u32 flags);
 struct TransObj *set_class_e560_ex(struct TransObj *obj, u32 recAddr, u16 kind);
 void set_class_e520(struct TransObj *obj, u32 flags);

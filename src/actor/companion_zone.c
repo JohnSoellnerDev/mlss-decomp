@@ -271,7 +271,6 @@ void zone_entry_handler(struct Room *parent, struct Enemy *obj)
     }
 }
 
-
 /*
  * State that starts the move out of the zone: the sprite stretches back to full width (0x100)
  * over one of four random durations, then the object is set to zone_move_handler. Its
@@ -352,7 +351,6 @@ void enter_zone_entry(s32 unused, struct Enemy *obj, void **handler_slot)
         *handler_slot = zone_entry_handler;
     }
 }
-
 
 /* Loads the first half of the object's parameter table (tbl) from its animation record (animTbl):
  * tbl[0..3] by a 4-halfword copy, tbl[4..7] and tbl[20..23] from single bytes, and the record's
@@ -796,10 +794,13 @@ void obj_after_run(struct Room *owner, struct Enemy *obj, void **slot)
         aiFlags = &ai->flags17E;
         if (((struct Bits *)aiFlags)->b4 == 0)
         {
-            if ((u8)boxes_overlap(box, (struct FieldObj *)obj, (struct FieldObj *)target, 0x7FFF, 0x7FFF) == 0)
+            if ((u8)boxes_overlap(box, (struct FieldObj *)obj, (struct FieldObj *)target, 0x7FFF, 0x7FFF) ==
+                0)
                 ((struct Bits *)aiFlags)->b4 = 1;
         }
-        else if ((u8)boxes_overlap(box, (struct FieldObj *)obj, (struct FieldObj *)target, 0x7FFF, 0x7FFF) != 0 && ai->index178 == 0)
+        else if ((u8)boxes_overlap(box, (struct FieldObj *)obj, (struct FieldObj *)target, 0x7FFF, 0x7FFF) !=
+                     0 &&
+                 ai->index178 == 0)
         {
             dx = target->posX - obj->body->posX;
             dy = target->posY - obj->body->posY;
@@ -828,7 +829,8 @@ void obj_after_run(struct Room *owner, struct Enemy *obj, void **slot)
         {
             ((struct Bits *)&ai->flags17E)->b3 = 0;
             ((struct Bits *)&ai->flags17E)->b2 = 0;
-            obj_set_or_add_pos((struct FieldObj *)obj->body, obj->posX, obj->posY, obj->posZ + obj->unk18, 1, 0);
+            obj_set_or_add_pos((struct FieldObj *)obj->body, obj->posX, obj->posY, obj->posZ + obj->unk18, 1,
+                               0);
             obj_set_active((struct FieldObj *)obj->body, 0);
             obj_set_sprite_link((struct FieldObj *)obj->body, 0);
             ai->wait17A = table[rand_below(4, mt19937_next()) + 20];
@@ -860,7 +862,8 @@ void obj_after_run(struct Room *owner, struct Enemy *obj, void **slot)
             obj->unk20D.bits.bit2 = 1;
             ((struct Bits *)&ai->flags17E)->b3 = 0;
             ((struct Bits *)&ai->flags17E)->b2 = 0;
-            obj_set_or_add_pos((struct FieldObj *)obj->body, obj->posX, obj->posY, obj->posZ + obj->unk18, 1, 0);
+            obj_set_or_add_pos((struct FieldObj *)obj->body, obj->posX, obj->posY, obj->posZ + obj->unk18, 1,
+                               0);
             obj_set_active((struct FieldObj *)obj->body, 0);
             obj_set_sprite_link((struct FieldObj *)obj->body, 0);
             ai->wait17A = table[rand_below(4, mt19937_next()) + 20];
@@ -911,7 +914,8 @@ void obj_init_from_link(struct Enemy *obj)
     s8 *rec;
 
     tbl = obj->wanderDist;
-    obj_set_or_add_pos((struct FieldObj *)obj, obj->body->posX, obj->body->posY, obj->body->posZ + obj->body->unk18, 1, 0);
+    obj_set_or_add_pos((struct FieldObj *)obj, obj->body->posX, obj->body->posY,
+                       obj->body->posZ + obj->body->unk18, 1, 0);
     obj->unk214.bits.mode = 4;
     obj_load_record(obj->sprite, 0xC, -1, NULL, 0);
     obj->unk20D.bits.bit3 = 1;
@@ -938,7 +942,6 @@ void obj_init_from_link(struct Enemy *obj)
     tbl[23] = rec[0x2F];
     cpu_set(rec + 0x30, tbl, 4);
 }
-
 
 // Starts one stage (mode 0, 1 or 2) of the object's run animation: picks one of the four
 // random values in tbl[4..7] for the cell, and if face_target is set first turns the
@@ -997,15 +1000,18 @@ void obj_start_walk(struct Room *owner, struct Enemy *obj, u16 mode, u8 face_tar
     switch (mode)
     {
     case 0:
-        frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
+        frame =
+            gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
         frame += 4;
         break;
     case 1:
-        frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
+        frame =
+            gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
         frame += 8;
         break;
     case 2:
-        frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
+        frame =
+            gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
         frame += 0xC;
         break;
     default:
@@ -1028,7 +1034,8 @@ void obj_place_linked(struct Enemy *obj, u8 alt)
     linked = obj->body;
     if (alt != 0)
     {
-        facing = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
+        facing =
+            gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
         switch (facing)
         {
         case FACING_RIGHT:
@@ -1051,7 +1058,8 @@ void obj_place_linked(struct Enemy *obj, u8 alt)
     }
     else
     {
-        facing = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
+        facing =
+            gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
         switch (facing)
         {
         case FACING_UP:
@@ -1085,7 +1093,6 @@ void obj_place_linked(struct Enemy *obj, u8 alt)
     obj_set_active((struct FieldObj *)linked, 1);
     obj_set_sprite_link((struct FieldObj *)linked, 1);
 }
-
 
 /* Scale for the box depth (unk276) of a cell at `depth` (cell->scaleY6): the first of the three band
  * tables (see depth_scale_b). Bands end at depths 208, 256, 304, 352, 400, 448 and 512; deeper gives 0. */
@@ -1164,7 +1171,6 @@ u32 kind_value(s8 kind)
         return 0x160;
     return 0x10;
 }
-
 
 /* Returns 1 if self's hit box (flags 0x28, index 8) overlaps other's box within a 0x30 z-range, else 0. */
 u32 obj_near(void *self, void *other)
@@ -1279,7 +1285,10 @@ void obj_random_cell(struct Enemy *obj, s32 baseKind)
     value = table[idx + 4];
     cell[0x20] = value;
     obj->unk214.bits.mode = 1;
-    obj_set_cell_coord((struct FieldObj *)obj, kind + gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8], 0);
+    obj_set_cell_coord(
+        (struct FieldObj *)obj,
+        kind + gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8],
+        0);
 }
 
 /* Checks obj against its zone: if it has left the zone it halts. If it is still in the zone but out
@@ -1410,13 +1419,16 @@ void spawn_small_handler(s32 unused0, s32 unused1, void **next)
     next[0] = obj_jump_step;
 }
 
-/* Handler for a big spawn (see obj_roll_spawn): puts obj_apply_speed_xy in the slot, so the object moves by its speed in x and y next. */
+/* Handler for a big spawn (see obj_roll_spawn): puts obj_apply_speed_xy in the slot, so the object moves
+ * by its speed in x and y next. */
 void spawn_big_handler(s32 unused0, s32 unused1, void **slot)
 {
     *slot = obj_apply_speed_xy;
 }
 
-/* Picks the handler for an object in a zone: entry_switch_handler when the object is not linked; otherwise obj_load_kind_record, for the active entry if it is within reach, else for the other entry, or nothing when neither is. The chosen handler goes to *out. */
+/* Picks the handler for an object in a zone: entry_switch_handler when the object is not linked; otherwise
+ * obj_load_kind_record, for the active entry if it is within reach, else for the other entry, or nothing
+ * when neither is. The chosen handler goes to *out. */
 void zone_pick_handler(void *owner, struct Enemy *obj, void **out)
 {
     u8 entry;

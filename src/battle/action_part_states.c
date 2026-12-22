@@ -112,7 +112,8 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         /* the owner's position in pixels (8.8 fixed point, rounded toward zero) */
         x = owner->posX / 0x100;
         y = owner->posY / 0x100;
-        child = obj_spawn(obj->part, childKind, x, y, 0, ((u32)((struct ActionRecord *)obj->sprite)->unk11 << 25) >> 31, 1);
+        child = obj_spawn(obj->part, childKind, x, y, 0,
+                          ((u32)((struct ActionRecord *)obj->sprite)->unk11 << 25) >> 31, 1);
         obj->child = child;
         sprite_set_action(child, 2, 0, 0);
         ((struct ActionFlagBits *)&((struct ActionRecord *)child->sprite)->flags)->mode = 1;
@@ -262,7 +263,6 @@ static inline void place_left_targets(struct Actor *obj, s32 y, s32 z)
     place_targets(obj, -0x20, y, z, 0x100);
 }
 
-
 /*
  * When the record's flags have 0x08 set, the object starts its offset effect: its left targets
  * go to the owner part's target Y and Z (8.8 values, rounded to whole pixels), it moves at speed
@@ -345,8 +345,8 @@ void wait_move_then_place(struct Actor *obj)
     }
 }
 
-
-/* Action handler that ignores its object and returns -1 (no result). start_part_offset_effect installs it while the object's offset effect runs. */
+/* Action handler that ignores its object and returns -1 (no result). start_part_offset_effect installs it
+ * while the object's offset effect runs. */
 u32 action_handler_return_minus1(void)
 {
     return -1;
@@ -367,7 +367,6 @@ s32 link_to_slot(struct Actor *obj)
 
 /* ActionRecord.flags: the current animation has finished. */
 #define ACTION_RECORD_ANIM_DONE 0x08
-
 
 /* Steps the object's motion; once it has finished, starts sprite action 8, sets the record's mode
  * bits to 1, and moves on to end_action_clear. Until then it does nothing. */
@@ -725,7 +724,8 @@ void arc_step(struct Actor *obj)
 
     obj->posX = ((obj->dx * (s16)obj->timer) << 8) / obj->dh + ((struct ActionPart *)obj->part)->targetX;
     obj->posY = ((obj->dy * (s16)obj->timer) << 8) / obj->dh + ((struct ActionPart *)obj->part)->targetY;
-    obj->posZ = ((s16)obj->timer * (s16)obj->timer) * obj->paramA8 + ((struct ActionPart *)obj->part)->targetZ;
+    obj->posZ =
+        ((s16)obj->timer * (s16)obj->timer) * obj->paramA8 + ((struct ActionPart *)obj->part)->targetZ;
     frame = obj->timer;
     frame = frame + 1;
     obj->timer = frame;
@@ -818,7 +818,6 @@ void ease_step(struct Actor *obj)
 #define SPRITE_FLYER 0x4136       /* the object thrown in timed_effect_then_step */
 #define SPRITE_FLYER_TRAIL 0x4137 /* the afterimages it leaves */
 #define FLYER_TRAIL_INTERVAL 3    /* frames between afterimages */
-
 
 /*
  * One frame of the object's throw: it flies along a parabola from (unk1C, unk1E), speeding up
@@ -955,7 +954,8 @@ void linear_step_then_arrive(struct Actor *obj)
 
     obj->posX = ((obj->dx * (s16)obj->timer) << 8) / obj->dh + obj->targetX;
     obj->posY = ((obj->dy * (s16)obj->timer) << 8) / obj->dh + obj->targetY;
-    obj->posZ = (((s16)obj->timer - obj->dh) * ((s16)obj->timer - obj->dh)) * obj->paramA8 + ((struct ActionPart *)obj->part)->targetZ;
+    obj->posZ = (((s16)obj->timer - obj->dh) * ((s16)obj->timer - obj->dh)) * obj->paramA8 +
+                ((struct ActionPart *)obj->part)->targetZ;
     counter = obj->timer;
     counter = counter + 1;
     obj->timer = counter;
@@ -1107,7 +1107,8 @@ u32 sprite_state_pair_b(struct Actor *obj)
     return 1;
 }
 
-/* Enter step for a hero marker: hands the object to hero_marker_reset, which resets the marker; returns 1 (step done). */
+/* Enter step for a hero marker: hands the object to hero_marker_reset, which resets the marker; returns 1
+ * (step done). */
 u32 sprite_state_pair_e(struct Actor *obj)
 {
     obj->state = hero_marker_reset;

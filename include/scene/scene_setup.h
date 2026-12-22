@@ -12,7 +12,8 @@ struct IrisObj;
 struct PlacementRecord;
 struct SceneState;
 
-/* Scene start and teardown, the iris and camera updates, scene object creation, and the hero and dropping-object message handlers. */
+/* Scene start and teardown, the iris and camera updates, scene object creation, and the hero and
+ * dropping-object message handlers. */
 
 void scene_setup(s32 scene);
 void store_byte_base_53c(s32 index, u8 value);

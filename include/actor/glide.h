@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Gliding actors: flights back to the owner, their child sequence, link timers, and the pair child and arc motions. */
+/* Gliding actors: flights back to the owner, their child sequence, link timers, and the pair child and arc
+ * motions. */
 
 void obj_active_move_to_owner(struct Actor *obj);
 void obj_active_spawn_child_5(struct Actor *obj);

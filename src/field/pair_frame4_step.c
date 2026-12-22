@@ -31,8 +31,6 @@
 #include "struct/pair_sub.h"
 #include "struct/cell24_bits.h"
 
-
-
 /* bit 1 of the sub object byte +0x26 */
 struct Type26Bits
 {
@@ -54,7 +52,6 @@ static inline struct Sub20CBits *sub_bits20c(struct PairSub *sub)
 {
     return (struct Sub20CBits *)&sub->filler55[0x20C - 0x55];
 }
-
 
 enum MoveKind
 {
@@ -172,8 +169,9 @@ void pair_frame4_step(struct Room *obj)
     if ((s16)obj->subA->state4 != 0x22)
         update_linked_pos(obj->subA, obj->entries, 0, 0);
 
-    if ((obj->subB->state4 >= 0x21 && obj->subB->state4 <= 0x24) || (obj->subB->state4 >= 0x27 && obj->subB->state4 <= 0x29)
-        || (obj->subB->state4 >= 0x2A && obj->subB->state4 <= 0x2C))
+    if ((obj->subB->state4 >= 0x21 && obj->subB->state4 <= 0x24) ||
+        (obj->subB->state4 >= 0x27 && obj->subB->state4 <= 0x29) ||
+        (obj->subB->state4 >= 0x2A && obj->subB->state4 <= 0x2C))
     {
         if ((s16)obj->subB->state4 > 0x21)
         {
@@ -221,7 +219,7 @@ void pair_frame4_step(struct Room *obj)
         {
             struct PairSub *sub = obj->subB;
 
-            if (((((u32)*(u16 *)&sub->dir24) << 23) >> 30) & 1 || ((*(u32 *)&sub->dir24 << 15) >> 30) & 1)
+            if (((((u32) * (u16 *)&sub->dir24) << 23) >> 30) & 1 || ((*(u32 *)&sub->dir24 << 15) >> 30) & 1)
             {
                 u16 frames;
 
@@ -229,7 +227,8 @@ void pair_frame4_step(struct Room *obj)
                 sub->state4 = 0x20;
                 frames = obj->subB->frames2DE;
                 obj_finish_move_step((struct FieldObj *)obj->subB);
-                contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0, frames);
+                contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY,
+                                        0, frames);
                 ((struct StateLo3 *)&obj->subB->stateBits214)->lo3 = 2;
             }
             else
@@ -264,9 +263,10 @@ void pair_frame4_step(struct Room *obj)
     case 0x21:
         if ((obj->flags20A & 2) || obj_test_mode(obj, 0))
         {
-            motion_obj_set_move_target((struct FieldObj *)obj->subB, 4, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
+            motion_obj_set_move_target((struct FieldObj *)obj->subB, 4,
+                                       PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
             contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
-                (obj->flagsFB & PAIR_SLOW_JUMP) ? 0xE : 8);
+                                    (obj->flagsFB & PAIR_SLOW_JUMP) ? 0xE : 8);
             sub_bits20c(obj->subB)->mode = 1;
             ((struct StateLo3 *)&obj->subB->stateBits214)->lo3 = 2;
             obj->subA->dir2 = *(u8 *)&obj->subA->dir24 << 5;
@@ -376,7 +376,8 @@ void pair_frame4_step(struct Room *obj)
 
         if (obj->subA->path25C != -1)
             break;
-        if (obj->subA->unk01 != -1 && (((struct PairSub *)obj->entries[obj->subA->unk01])->state20E & 0x38) == 0x18)
+        if (obj->subA->unk01 != -1 &&
+            (((struct PairSub *)obj->entries[obj->subA->unk01])->state20E & 0x38) == 0x18)
             break;
         {
             struct PairSub *subB = obj->subB;
@@ -397,8 +398,10 @@ void pair_frame4_step(struct Room *obj)
             y = baseY + vy / 32;
         else
             y = baseY + vy / 16;
-        motion_obj_set_move_target((struct FieldObj *)obj->subB, 4, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
-        contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 0, x, y, 0, (obj->flagsFB & PAIR_SLOW_JUMP) ? 0xE : 8);
+        motion_obj_set_move_target((struct FieldObj *)obj->subB, 4,
+                                   PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
+        contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 0, x, y, 0,
+                                (obj->flagsFB & PAIR_SLOW_JUMP) ? 0xE : 8);
         sub_bits20c(obj->subB)->mode = 1;
         {
             struct PairSub *subB = obj->subB;
@@ -427,7 +430,7 @@ void pair_frame4_step(struct Room *obj)
         {
             obj_finish_move_step((struct FieldObj *)obj->subB);
             contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
-                (obj->flagsFB & PAIR_SLOW_JUMP) ? 0xE : 8);
+                                    (obj->flagsFB & PAIR_SLOW_JUMP) ? 0xE : 8);
             ((struct StateLo3 *)&obj->subB->stateBits214)->lo3 = 2;
         }
     case 0x25:
@@ -442,7 +445,8 @@ void pair_frame4_step(struct Room *obj)
         u8 turn;
         u32 zero;
 
-        if (!(obj->state246.byte & 2) && obj_compare_depth((struct FieldObj *)obj->subB, (struct FieldObj *)obj->subA))
+        if (!(obj->state246.byte & 2) &&
+            obj_compare_depth((struct FieldObj *)obj->subB, (struct FieldObj *)obj->subA))
         {
             obj->subB->posX = obj->subB->unk34 & ~0xFF;
             obj->subB->posY = obj->subB->unk38 & ~0xFF;
@@ -608,7 +612,8 @@ void pair_start_state_3b(struct Room *obj)
     /* B starts its move */
     ((struct StateLo3 *)&obj->subB->stateBits214)->lo3 = 4;
     obj_set_id((struct FieldObj *)obj->subB, 0x1025);
-    motion_obj_set_move_target((struct FieldObj *)obj->subB, 0x10, 0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
+    motion_obj_set_move_target((struct FieldObj *)obj->subB, 0x10, 0xEE >> (((u32)obj->flagsFB << 29) >> 31),
+                               obj->move100);
     obj->subB->sprite->flags12.bits.mode = 1;
     obj->subA->frames[0x12] = obj->subA->frames[0x10];
     obj->subA->frames[0x10] = 0;

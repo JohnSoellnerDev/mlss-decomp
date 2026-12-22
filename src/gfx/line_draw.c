@@ -383,7 +383,6 @@ void draw_line_clipped(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
     }
 }
 
-
 /* Sets pixel (x, y) of the 4bpp 256-pixel-wide bitmap at *obj to `color`. */
 static inline void plot_pixel(u8 **obj, s16 x, s16 y, s16 color)
 {
@@ -394,7 +393,6 @@ static inline void plot_pixel(u8 **obj, s16 x, s16 y, s16 color)
     else
         *p = (*p & 0xF0) | color;
 }
-
 
 /* Draws a line from (x0, y0) to (x1, y1) in colour `color` from both ends towards the middle
    (Bresenham), after clipping it to the screen rows. */

@@ -91,10 +91,13 @@ void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg
 s8 wander_to_edge(struct Enemy *obj, u16 dist, s32 speed);
 s8 wander_diag(struct Enemy *obj, u16 dist, s32 speed);
 /* Old-style definition: callers pass the arguments as full words. */
-s8 collide_react(u32 unused, struct Enemy *obj, struct Enemy *other, s32 dist, s32 speed, s32 chanceX, s32 chanceY, s32 boxFlags, s32 boxIndex);
-s8 collide_wander_diag(u32 unused, struct Enemy *obj, struct Enemy *other, u16 dist, u16 speed, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex);
+s8 collide_react(u32 unused, struct Enemy *obj, struct Enemy *other, s32 dist, s32 speed, s32 chanceX,
+                 s32 chanceY, s32 boxFlags, s32 boxIndex);
+s8 collide_wander_diag(u32 unused, struct Enemy *obj, struct Enemy *other, u16 dist, u16 speed, s8 chanceX,
+                       s8 chanceY, u16 boxFlags, u16 boxIndex);
 u8 z_approach(struct Enemy *obj);
-u8 collide_boxes(struct Enemy *obj, struct Enemy *other, u16 margin, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex);
+u8 collide_boxes(struct Enemy *obj, struct Enemy *other, u16 margin, s8 chanceX, s8 chanceY, u16 boxFlags,
+                 u16 boxIndex);
 void random_cell_setup(struct Enemy *obj, void (*callback)(struct Enemy *, u32, u32));
 u32 box_contains_fixed(struct Box6 *box, struct Enemy *center, struct Enemy *point);
 u32 distance_xyz(struct Enemy *from, struct Enemy *to);

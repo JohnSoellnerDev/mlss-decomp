@@ -6,7 +6,8 @@
 struct Actor;
 struct MapObj;
 
-/* Orbit actors: the wait, move and slide states of map objects, and the chain head's orbit, slide and drop moves. */
+/* Orbit actors: the wait, move and slide states of map objects, and the chain head's orbit, slide and drop
+ * moves. */
 
 void map_view_map_obj_setup_sprites(struct MapObj *obj);
 void slide_in_step(struct MapObj *obj);

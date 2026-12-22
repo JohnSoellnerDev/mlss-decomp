@@ -25,7 +25,6 @@
 #include "globals.h"
 #include "struct/pair_sub.h"
 
-
 struct Lo3BitsU
 {
     u32 lo3 : 3;
@@ -49,16 +48,15 @@ struct PairPartBits
     u8 filler215[0x2B6 - 0x215];
     struct Bits8P flags2B6;
 };
+
 #define PART_BITS(p) ((struct PairPartBits *)(p))
 
-
-  struct PairFlags2B8
-  {
-      u8 lo4 : 4;
-      u8 bit4 : 1;
-      u8 rest : 3;
-  };
-
+struct PairFlags2B8
+{
+    u8 lo4 : 4;
+    u8 bit4 : 1;
+    u8 rest : 3;
+};
 
 static inline void set_bit1_26A(struct Room *obj, u32 v)
 {
@@ -270,6 +268,7 @@ extern u16 gCellPatternKeyTable[];
 extern u16 gCellSpeedKeyTable[];
 extern u16 gCellPatternByKey[];
 u8 try_engage_pair(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
+
 void pair_state_a1_b2_step(struct Room *obj)
 {
     s32 i;
@@ -282,7 +281,8 @@ void pair_state_a1_b2_step(struct Room *obj)
     {
         if (obj->subB->path25C < 0)
             goto L_adv;
-        ((struct PairVtbl *)obj->subB->routines)->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
+        ((struct PairVtbl *)obj->subB->routines)
+            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
         goto L_adv;
     }
 
@@ -316,7 +316,8 @@ void pair_state_a1_b2_step(struct Room *obj)
         PART_BITS(obj->subB)->flags210.b3 = PART_BITS(obj->subA)->flags210.b3 = 0;
         obj->subA->move23E = obj->subA->move260 = 0;
         obj->subB->state4 = obj->subA->state4 = 0xA2;
-        ((struct PairVtbl *)obj->subB->routines)->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
+        ((struct PairVtbl *)obj->subB->routines)
+            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
         ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
         obj->timer26E = 0;
         goto L_post;
@@ -325,7 +326,8 @@ void pair_state_a1_b2_step(struct Room *obj)
         if ((((u8 *)obj->subA->sprite)[0x12] & 8) == 0)
             goto L_post;
         obj->subB->state4 = obj->subA->state4 = 0xA3;
-        ((struct PairVtbl *)obj->subB->routines)->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
+        ((struct PairVtbl *)obj->subB->routines)
+            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
         ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
         set_slot_value(0x58, -1);
         goto L_post;
@@ -409,7 +411,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             if (dirv != 0xFF)
                 ((struct Lo3BitsP *)&obj->subA->dir24)->lo3 = dirv >> 5;
         }
-L_54e:
+    L_54e:
         if ((s16)obj->subA->state4 == 0xA4 && (s8)obj->field261 == 0)
             obj->subA->dir2 = *(u8 *)&obj->subA->dir24 << 5;
         ((struct Bits8 *)&obj->slotUse.bytes[0])->b2 = 0;
@@ -437,7 +439,7 @@ L_54e:
         obj->subA->move23E += 0x19;
         if (obj->subA->move23E > 0x300)
             obj->subA->move23E = 0x300;
-L_668:
+    L_668:
         if ((s8)obj->field261 == 0)
             goto L_7ca;
         obj->field268 = arc_tan2(obj->subA->move23E, 0x1D);
@@ -471,13 +473,13 @@ L_668:
         if ((s8)obj->field261 < 0 && ((s8)obj->field261 << 8) >= (s32)obj->field264)
             goto L_788;
         goto L_7ca;
-L_788:
+    L_788:
         obj->subA->dir2 = obj->field260 + obj->field261;
         PART_BITS(obj->subA)->cell24.lo3 = obj->subA->dir2 >> 5;
         obj->field261 = 0;
         obj->field268 = 0;
         obj->field264 = 0;
-L_7ca:
+    L_7ca:
         obj->subA->ofsX242 = obj->subA->move23E * gSineTable[obj->subA->dir2] / 0x4000;
         obj->subA->ofsY244 = -obj->subA->move23E * gCosineTable[obj->subA->dir2] / 0x4000;
         child_forward_obj_step_motion(obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
@@ -503,10 +505,13 @@ L_7ca:
                 obj->subB->state4 = obj->subA->state4 = 0xA5;
             break;
         }
-        if ((s16)obj->subA->state4 == obj->subA->prevState2C && PART_BITS(obj->subA)->cell24.lo3 == PART_BITS(obj->subA)->prevCell4C.lo3)
+        if ((s16)obj->subA->state4 == obj->subA->prevState2C &&
+            PART_BITS(obj->subA)->cell24.lo3 == PART_BITS(obj->subA)->prevCell4C.lo3)
             goto L_post;
-        ((struct PairVtbl *)obj->subA->routines)->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->routines)->step38.offset, 1);
-        ((struct PairVtbl *)obj->subB->routines)->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
+        ((struct PairVtbl *)obj->subA->routines)
+            ->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->routines)->step38.offset, 1);
+        ((struct PairVtbl *)obj->subB->routines)
+            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
         if ((s16)obj->subA->state4 != 0xA7)
             goto L_post;
         ((struct Bits12 *)((u8 *)obj->subA->sprite + 0x12))->b12 = 1;
@@ -587,11 +592,12 @@ L_7ca:
             ((struct Lo3Bits *)&obj->subA->stateBits214)->lo3 = 3;
             obj_set_id((struct FieldObj *)obj->subB, 0x1001);
             contacts_obj_start_move((struct MoveObj *)obj->subB, 2, 1,
-                -(gSineTable[obj->subA->dir2] * 24) / 0x4000,
-                gCosineTable[obj->subA->dir2] * 24 / 0x4000, 0, 0x19);
+                                    -(gSineTable[obj->subA->dir2] * 24) / 0x4000,
+                                    gCosineTable[obj->subA->dir2] * 24 / 0x4000, 0, 0x19);
             obj_set_move((struct FieldObj *)obj->subB, 1, 0x20);
             obj->subB->state4 = obj->subA->state4 = 0xAC;
-            ((struct PairVtbl *)obj->subB->routines)->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
+            ((struct PairVtbl *)obj->subB->routines)
+                ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
             set_slot_value(0x2B, -1);
         }
         goto L_post;
@@ -600,10 +606,11 @@ L_7ca:
         if (obj->subB->moveLeft258 >= 0)
             goto L_bd3e;
         obj->subB->state4 = obj->subA->state4 = 0xAD;
-        ((struct PairVtbl *)obj->subB->routines)->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
+        ((struct PairVtbl *)obj->subB->routines)
+            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
         /* fall through */
     case 12:
-L_bd3e:
+    L_bd3e:
         advance_obj_motion((struct FieldObj *)obj->subB, (struct ShapeRef **)((u8 *)obj + 0x28));
         obj_advance_motion((struct FieldObj *)obj->subB);
         update_linked_pos(obj->subB, (void **)((u8 *)obj + 0x28), 0, 0);
@@ -614,7 +621,8 @@ L_bd3e:
         ((struct Lo3Bits *)&obj->subB->stateBits214)->lo3 = 3;
         ((struct Lo3Bits *)&obj->subA->stateBits214)->lo3 = 1;
         obj->subB->state4 = obj->subA->state4 = 0xAE;
-        ((struct PairVtbl *)obj->subA->routines)->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->routines)->step38.offset, 1);
+        ((struct PairVtbl *)obj->subA->routines)
+            ->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->routines)->step38.offset, 1);
         ((struct Bits12 *)((u8 *)obj->subA->sprite + 0x12))->b12 = 1;
         goto L_post;
 
@@ -625,7 +633,8 @@ L_bd3e:
         ((struct Lo3Bits *)&obj->subA->stateBits214)->lo3 = 0;
         obj->subB->state4 = obj->subA->state4 = 0xAF;
         obj_set_id((struct FieldObj *)obj->subB, 0x1038);
-        ((struct PairVtbl *)obj->subB->routines)->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
+        ((struct PairVtbl *)obj->subB->routines)
+            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
         ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
         goto L_post;
 
@@ -635,8 +644,10 @@ L_bd3e:
         ((struct Lo3Bits *)&obj->subB->stateBits214)->lo3 = 1;
         ((struct Lo3Bits *)&obj->subA->stateBits214)->lo3 = 1;
         obj->subB->state4 = obj->subA->state4 = 0xB0;
-        ((struct PairVtbl *)obj->subB->routines)->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
-        ((struct PairVtbl *)obj->subA->routines)->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->routines)->step38.offset, 1);
+        ((struct PairVtbl *)obj->subB->routines)
+            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
+        ((struct PairVtbl *)obj->subA->routines)
+            ->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->routines)->step38.offset, 1);
         ((struct Bits12 *)((u8 *)obj->subA->sprite + 0x12))->b12 = 1;
         set_slot_value(0xD7, -1);
         goto L_post;
@@ -659,7 +670,8 @@ L_bd3e:
 
             px += gSineTable[dir] * spd / 0x4000;
             py -= gCosineTable[dir] * spd / 0x4000;
-            contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, px / 256, py / 256, 0, obj->subB->move23E);
+            contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, px / 256, py / 256, 0,
+                                    obj->subB->move23E);
         }
         {
             struct PairPartBits *bits = PART_BITS(obj->subB);
@@ -711,12 +723,16 @@ L_post:
             {
                 s32 ok;
 
-                if (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 0 || ((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 6 || ((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 2)
+                if (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 0 ||
+                    ((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 6 ||
+                    ((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 2)
                 {
                     s32 tv, nx, ny;
                     s32 px = obj->subA->posX;
 
-                    nx = px + (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 2 ? obj->subA->field278 : -obj->subA->field278) / 2;
+                    nx = px + (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 2 ? obj->subA->field278
+                                                                                : -obj->subA->field278) /
+                                  2;
                     ny = obj->subA->posY + obj->subA->field270 - obj->subA->field27C;
                     switch ((u32)((struct Lo3BitsP *)&obj->subA->dir24)->lo3)
                     {
@@ -737,10 +753,10 @@ L_post:
                     {
                         u8 *tile = (u8 *)tile_ptr_at(*(u8 **)((u8 *)obj + 0x304), nx / 0x1000, ny / 0x1000);
 
-                        if ((*tile & 0x78) != 0x10
-                         || (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 0 && (*tile & 7) != 6)
-                         || (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 6 && (*tile & 7) != 5)
-                         || (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 2 && (*tile & 7) != 4))
+                        if ((*tile & 0x78) != 0x10 ||
+                            (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 0 && (*tile & 7) != 6) ||
+                            (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 6 && (*tile & 7) != 5) ||
+                            (((struct Lo3BitsP *)&obj->subA->dir24)->lo3 == 2 && (*tile & 7) != 4))
                         {
                             ok = FALSE;
                             break;
@@ -761,8 +777,12 @@ L_post:
                     obj->subA->ofsY244 = -(gCosineTable[obj->subA->dir2] * 0x200) / 0x4000;
                     obj->subA->move260 = obj->subA->move23E = 0x200;
                     obj->subB->state4 = obj->subA->state4 = 0xAB;
-                    ((struct PairVtbl *)obj->subB->routines)->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
-                    ((struct PairVtbl *)obj->subA->routines)->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->routines)->step38.offset, 1);
+                    ((struct PairVtbl *)obj->subB->routines)
+                        ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset,
+                                    1);
+                    ((struct PairVtbl *)obj->subA->routines)
+                        ->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->routines)->step38.offset,
+                                    1);
                     set_slot_value(0x8A, -1);
                 }
                 else

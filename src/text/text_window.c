@@ -52,12 +52,12 @@ static inline void box_dma_copy(vu32 *dma, u8 *src, u8 *dst)
 }
 
 /* box_dma_copy as a macro: the source is stored before the destination is computed. */
-#define BOX_DMA_COPY(dma, src, dst)       \
-    {                                     \
-        (dma)[0] = (u32)(src);            \
-        (dma)[1] = (u32)(dst);            \
-        (dma)[2] = 0x84000008;            \
-        (void)(dma)[2];                   \
+#define BOX_DMA_COPY(dma, src, dst) \
+    {                               \
+        (dma)[0] = (u32)(src);      \
+        (dma)[1] = (u32)(dst);      \
+        (dma)[2] = 0x84000008;      \
+        (void)(dma)[2];             \
     }
 
 void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h)
@@ -86,34 +86,43 @@ void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w
     box_dma_copy(dma, src + 0x40, buf);
     box_dma_copy(dma, src + 0x100, buf + 0x20);
     box_dma_copy(dma, src + 0x120, buf + 0x40);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, (u16)((w - 3) * 8 + ((s32)((u32)x << 16) >> 16)), (u16)(((s32)((u32)y << 16) >> 16) + 4), wp1, 3);
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
+        target, buf, (u16)((w - 3) * 8 + ((s32)((u32)x << 16) >> 16)), (u16)(((s32)((u32)y << 16) >> 16) + 4),
+        wp1, 3);
 
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_column_copy - (u32)tile_shift_copy)))(target, buf, 0x18, (u16)(((s32)((u32)y << 16) >> 16) + 4), wp1, (u16)(w - 5));
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_column_copy - (u32)tile_shift_copy)))(
+        target, buf, 0x18, (u16)(((s32)((u32)y << 16) >> 16) + 4), wp1, (u16)(w - 5));
 
     box_dma_copy(dma, src + 0x140, buf);
     box_dma_copy(dma, src + 0x160, buf + 0x20);
     box_dma_copy(dma, src + 0x60, buf + 0x40);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8 - 4), wp1, 3);
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
+        target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8 - 4), wp1, 3);
 
     box_dma_copy(dma, src + 0x60, buf);
     box_dma_copy(dma, src + 0x180, buf + 0x20);
     box_dma_copy(dma, src + 0x1A0, buf + 0x40);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, (u16)((w - 3) * 8 + ((s32)((u32)x << 16) >> 16)), (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8 - 4), wp1, 3);
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
+        target, buf, (u16)((w - 3) * 8 + ((s32)((u32)x << 16) >> 16)),
+        (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8 - 4), wp1, 3);
 
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_column_copy - (u32)tile_shift_copy)))(target, buf, 0x18, (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8 - 4), wp1, (u16)(w - 5));
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_column_copy - (u32)tile_shift_copy)))(
+        target, buf, 0x18, (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8 - 4), wp1, (u16)(w - 5));
 
     box_dma_copy(dma, src + 0x80, buf);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_column - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + 0xC), wp1, (u16)(h - 3));
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_column - (u32)tile_shift_copy)))(
+        target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + 0xC), wp1, (u16)(h - 3));
 
     box_dma_copy(dma, src + 0xA0, buf);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_column - (u32)tile_shift_copy)))(target, buf, (u16)(((s32)((u32)x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)((u32)y << 16) >> 16) + 0xC), wp1, (u16)(h - 3));
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_column - (u32)tile_shift_copy)))(
+        target, buf, (u16)(((s32)((u32)x << 16) >> 16) + (w - 1) * 8),
+        (u16)(((s32)((u32)y << 16) >> 16) + 0xC), wp1, (u16)(h - 3));
 
     heap_free(buf);
 }
+
 extern u8 tile_shift_merge[];
 extern u8 tile_shift_copy_wide[];
-
-
 
 void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
@@ -140,15 +149,18 @@ void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, 
     }
 
     BOX_DMA_COPY(dma, src + 0x300, buf);
-    ((void (*)())gTileShiftCodeRam)(target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + 8), wp1);
+    ((void (*)())gTileShiftCodeRam)(target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + 8),
+                                    wp1);
 
     BOX_DMA_COPY(dma, src + 0x3E0, buf);
     BOX_DMA_COPY(dma, src + 0x400, buf + 0x20);
     BOX_DMA_COPY(dma, src + 0x220, buf + 0x40);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8), wp1, 3);
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
+        target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8), wp1, 3);
 
     BOX_DMA_COPY(dma, src + 0x3C0, buf);
-    ((void (*)())gTileShiftCodeRam)(target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + (h - 2) * 8), wp1);
+    ((void (*)())gTileShiftCodeRam)(target, buf, ((u32)x << 16) >> 16,
+                                    (u16)(((s32)((u32)y << 16) >> 16) + (h - 2) * 8), wp1);
 
     BOX_DMA_COPY(dma, src + 0x200, buf);
     BOX_DMA_COPY(dma, src + 0x360, buf + 0x20);
@@ -158,36 +170,49 @@ void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, 
     fn(target, buf, (u16)(((s32)((u32)x << 16) >> 16) + col), ((u32)y << 16) >> 16, wp1, 3);
 
     BOX_DMA_COPY(dma, src + 0x3A0, buf);
-    ((void (*)())gTileShiftCodeRam)(target, buf, (u16)(((s32)((u32)x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)((u32)y << 16) >> 16) + 8), wp1);
+    ((void (*)())gTileShiftCodeRam)(target, buf, (u16)(((s32)((u32)x << 16) >> 16) + (w - 1) * 8),
+                                    (u16)(((s32)((u32)y << 16) >> 16) + 8), wp1);
 
     BOX_DMA_COPY(dma, src + 0x260, buf);
     BOX_DMA_COPY(dma, src + 0x420, buf + 0x20);
     BOX_DMA_COPY(dma, src + 0x440, buf + 0x40);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, (u16)(((s32)((u32)x << 16) >> 16) + col), (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8), wp1, 3);
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
+        target, buf, (u16)(((s32)((u32)x << 16) >> 16) + col),
+        (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8), wp1, 3);
 
     BOX_DMA_COPY(dma, src + 0x460, buf);
-    ((void (*)())gTileShiftCodeRam)(target, buf, (u16)(((s32)((u32)x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)((u32)y << 16) >> 16) + (h - 2) * 8), wp1);
+    ((void (*)())gTileShiftCodeRam)(target, buf, (u16)(((s32)((u32)x << 16) >> 16) + (w - 1) * 8),
+                                    (u16)(((s32)((u32)y << 16) >> 16) + (h - 2) * 8), wp1);
 
     BOX_DMA_COPY(dma, src + 0x280, buf);
     BOX_DMA_COPY(dma, src + 0x2A0, buf + 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_copy_wide - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + 0x10), wp1, 2, (u16)((u32)(h - 3) >> 1));
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_copy_wide - (u32)tile_shift_copy)))(
+        target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + 0x10), wp1, 2,
+        (u16)((u32)(h - 3) >> 1));
 
     BOX_DMA_COPY(dma, src + 0x1C0, buf);
     BOX_DMA_COPY(dma, src + 0x1E0, buf + 0x20);
     BOX_DMA_COPY(dma, src + 0x200, buf + 0x40);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_merge - (u32)tile_shift_copy)))(target, buf, (u16)(((s32)((u32)x << 16) >> 16) + 0x18), ((u32)y << 16) >> 16, wp1, 3, (u16)((w - 4) / 3));
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_merge - (u32)tile_shift_copy)))(
+        target, buf, (u16)(((s32)((u32)x << 16) >> 16) + 0x18), ((u32)y << 16) >> 16, wp1, 3,
+        (u16)((w - 4) / 3));
 
     BOX_DMA_COPY(dma, src + 0x220, buf);
     BOX_DMA_COPY(dma, src + 0x240, buf + 0x20);
     BOX_DMA_COPY(dma, src + 0x260, buf + 0x40);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_merge - (u32)tile_shift_copy)))(target, buf, (u16)(((s32)((u32)x << 16) >> 16) + 0x18), (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8), wp1, 3, (u16)((w - 4) / 3));
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_merge - (u32)tile_shift_copy)))(
+        target, buf, (u16)(((s32)((u32)x << 16) >> 16) + 0x18),
+        (u16)(((s32)((u32)y << 16) >> 16) + (h - 1) * 8), wp1, 3, (u16)((w - 4) / 3));
 
     BOX_DMA_COPY(dma, src + 0x2C0, buf);
     BOX_DMA_COPY(dma, src + 0x2E0, buf + 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_copy_wide - (u32)tile_shift_copy)))(target, buf, (u16)(((s32)((u32)x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)((u32)y << 16) >> 16) + 0x10), wp1, 2, (u16)((u32)(h - 3) >> 1));
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_copy_wide - (u32)tile_shift_copy)))(
+        target, buf, (u16)(((s32)((u32)x << 16) >> 16) + (w - 1) * 8),
+        (u16)(((s32)((u32)y << 16) >> 16) + 0x10), wp1, 2, (u16)((u32)(h - 3) >> 1));
 
     heap_free(buf);
 }
+
 void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
     vu32 *dma;
@@ -202,29 +227,39 @@ void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u
 
     box_dma_copy(dma, src + 0x480, buf);
     BOX_DMA_COPY(dma, src + 0x4A0, buf + 0x20);
-    ((void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, ((u32)y << 16) >> 16, wp1, 2);
+    ((void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy)))(
+        target, buf, ((u32)x << 16) >> 16, ((u32)y << 16) >> 16, wp1, 2);
 
     box_dma_copy(dma, src + 0x4A0, buf);
     box_dma_copy(dma, src + 0x4C0, buf + 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, (u16)((w - 2) * 8 + ((s32)((u32)x << 16) >> 16)), ((u32)y << 16) >> 16, wp1, 2);
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
+        target, buf, (u16)((w - 2) * 8 + ((s32)((u32)x << 16) >> 16)), ((u32)y << 16) >> 16, wp1, 2);
 
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_column_copy - (u32)tile_shift_copy)))(target, buf, 0x10, ((u32)y << 16) >> 16, wp1, (u16)(w - 3));
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_column_copy - (u32)tile_shift_copy)))(
+        target, buf, 0x10, ((u32)y << 16) >> 16, wp1, (u16)(w - 3));
 
     box_dma_copy(dma, src + 0x540, buf);
     box_dma_copy(dma, src + 0x560, buf + 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, (u16)((h - 1) * 8 + ((s32)((u32)y << 16) >> 16)), wp1, 2);
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
+        target, buf, ((u32)x << 16) >> 16, (u16)((h - 1) * 8 + ((s32)((u32)y << 16) >> 16)), wp1, 2);
 
     box_dma_copy(dma, src + 0x560, buf);
     box_dma_copy(dma, src + 0x580, buf + 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, (u16)((w - 2) * 8 + ((s32)((u32)x << 16) >> 16)), (u16)((h - 1) * 8 + ((s32)((u32)y << 16) >> 16)), wp1, 2);
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
+        target, buf, (u16)((w - 2) * 8 + ((s32)((u32)x << 16) >> 16)),
+        (u16)((h - 1) * 8 + ((s32)((u32)y << 16) >> 16)), wp1, 2);
 
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_column_copy - (u32)tile_shift_copy)))(target, buf, 0x10, (u16)((h - 1) * 8 + ((s32)((u32)y << 16) >> 16)), wp1, (u16)(w - 3));
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_column_copy - (u32)tile_shift_copy)))(
+        target, buf, 0x10, (u16)((h - 1) * 8 + ((s32)((u32)y << 16) >> 16)), wp1, (u16)(w - 3));
 
     box_dma_copy(dma, src + 0x4E0, buf);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_column - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + 8), wp1, (u16)(h - 2));
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_column - (u32)tile_shift_copy)))(
+        target, buf, ((u32)x << 16) >> 16, (u16)(((s32)((u32)y << 16) >> 16) + 8), wp1, (u16)(h - 2));
 
     box_dma_copy(dma, src + 0x520, buf);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_column - (u32)tile_shift_copy)))(target, buf, (u16)(((s32)((u32)x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)((u32)y << 16) >> 16) + 8), wp1, (u16)(h - 2));
+    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_column - (u32)tile_shift_copy)))(
+        target, buf, (u16)(((s32)((u32)x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)((u32)y << 16) >> 16) + 8),
+        wp1, (u16)(h - 2));
 
     heap_free(buf);
 }
@@ -299,14 +334,14 @@ extern void (*gRectFillRoutinePtr)(u32, u32, u32, u32, u32, u32, u32);
  * inlined: fill the tile rectangle at (x, y), cols x rows tiles, with a pattern. */
 static inline void slot_fill_55(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8,
-                  x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8, 0x55555555);
+    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
+                        0x55555555);
 }
 
 static inline void slot_fill_88(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8,
-                  x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8, 0x88888888);
+    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
+                        0x88888888);
 }
 
 static inline void slot_fill_0(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
@@ -349,8 +384,6 @@ void slot_tile_upload_draw_obj_tiles(struct ObjWithState *obj, struct SlotRec *r
     ((struct SlotRecFlags12 *)&slot->flags12)->b4 = 1;
 }
 
-
-
 struct TextPair
 {
     u8 filler0[0xC];
@@ -358,7 +391,6 @@ struct TextPair
 };
 
 #define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
-
 
 #define PARTY_HERO_COUNT 2
 
@@ -383,7 +415,6 @@ struct VarBlock
     u8 *mode;       /* gTextModePtrs[set]: 1: the arg is signed */
     u16 *half;      /* gTextHalfPtrs[set]: offset of the command's args in kind/mode */
 };
-
 
 extern u8 gTagSlots[];
 extern u32 gDecPowers[];
@@ -422,14 +453,13 @@ void *init_slot_table(void **tablePtr)
 /* Takes the first free one of the table's 4 sprite slots: loads animation record `record` into its
  * sprite and places it at (x, y), following slot object objIndex when `follow` is set, for
  * `lifetime` frames (0: until cleared). Returns the slot's index, or 0xFF when all are in use. */
-u8 claim_table_slot(table, objIndex, record, follow, x, y, lifetime)
-    void *table;
-    u8 objIndex;
-    u8 record;
-    u8 follow;
-    u16 x;
-    u16 y;
-    u8 lifetime;
+u8 claim_table_slot(table, objIndex, record, follow, x, y, lifetime) void *table;
+u8 objIndex;
+u8 record;
+u8 follow;
+u16 x;
+u16 y;
+u8 lifetime;
 {
     struct SlotEntry *entry;
     struct SlotSprite *obj;
@@ -578,7 +608,8 @@ u32 layout_text_run(struct TextPrinter printer, u32 mode)
                     lineHeight = glyphH;
                 printer.x += ((struct TextSpacing *)&printer.unk10)->charGap;
                 if (TEXT_FLAGS(&printer)->bit4)
-                    printer.x += (((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1) << TEXT_FLAGS(&printer)->bit1;
+                    printer.x += (((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1)
+                                 << TEXT_FLAGS(&printer)->bit1;
                 else
                     printer.x += ((glyphHeader >> 2) & 0xFC) << TEXT_FLAGS(&printer)->bit1;
             }
@@ -751,7 +782,8 @@ char *text_copy_entry(char *dst, u16 idx)
     return dst;
 }
 
-/* Frees the text window's insert state (gTextInsertState, see text_state_alloc) if it exists, and clears the pointer. */
+/* Frees the text window's insert state (gTextInsertState, see text_state_alloc) if it exists, and clears
+ * the pointer. */
 void text_state_free(void)
 {
     if (gTextInsertState != 0)
@@ -881,7 +913,8 @@ u32 slot_countdown(u8 **table, u32 idx)
     return 0;
 }
 
-/* Frees slot entry `idx` of a slot table: releases the sprite slots held by its object, then marks the entry unused. */
+/* Frees slot entry `idx` of a slot table: releases the sprite slots held by its object, then marks the
+ * entry unused. */
 void slot_obj_clear(u8 **table, u8 idx)
 {
     u32 offset = idx << 4;
@@ -956,7 +989,8 @@ void fill_tile_map_rect(struct SlotState *st, u8 *obj, u16 x, u16 y, u8 width, u
     u16 row;
     u16 col;
 
-    tile = (((struct TextObj *)st->unk4)->palette << 12) | slot_column(st, *(u32 *)(obj + 0x2C) - ((struct TextObj *)st->unk4)->bufferOffset);
+    tile = (((struct TextObj *)st->unk4)->palette << 12) |
+           slot_column(st, *(u32 *)(obj + 0x2C) - ((struct TextObj *)st->unk4)->bufferOffset);
     x >>= 3;
     y >>= 3;
     width += x;
@@ -1002,23 +1036,24 @@ void text_window_extent_set(void *unused, u8 *state, s16 base, s16 step, s16 end
    rect-fill routine. The rectangle is inset by 8 pixels from its corner, and the last row and column are 8 pixels per tile apart. */
 void fill_rect_88(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8,
-                  x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8, 0x88888888);
+    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
+                        0x88888888);
 }
 
 /* Fills the tile rectangle at (x, y), cols x rows tiles, with the 0x55 pattern.
  * Calls through gRectFillRoutinePtr, the RAM copy of rect_fill_routine. */
 void fill_rect_55_copy(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8,
-                  x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8, 0x55555555);
+    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
+                        0x55555555);
 }
 
-/* Fills a cols x rows rectangle of 8-pixel tiles at (x, y) with pattern 0x55, through the rect fill routine pointer gRectFillRoutinePtr (it takes the start and the far corner). */
+/* Fills a cols x rows rectangle of 8-pixel tiles at (x, y) with pattern 0x55, through the rect fill
+ * routine pointer gRectFillRoutinePtr (it takes the start and the far corner). */
 void fill_rect_55(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
-    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8,
-                  x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8, 0x55555555);
+    gRectFillRoutinePtr(tiles, (u8)(cols + 1), x + 8, y + 8, x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8,
+                        0x55555555);
 }
 
 /* Clears a cols x rows rectangle of 8-pixel tiles at (x, y) in tile buffer tiles (pattern 0), through the
@@ -1036,7 +1071,8 @@ void fill_rect_origin_pattern(u32 unused0, u32 tiles, u32 unused2, u32 unused3, 
     gRectFillRoutinePtr(tiles, (u8)(cols + 1), 0, 0, cols << 3, rows << 3, pattern);
 }
 
-/* Reads the 32-bit word at p. Used where the address is only known at run time (e.g. a value stored in an object). */
+/* Reads the 32-bit word at p. Used where the address is only known at run time (e.g. a value stored in an
+ * object). */
 u32 load_u32(u32 *p)
 {
     return *p;
@@ -1048,8 +1084,7 @@ u32 text_run_layout(struct SlotState *state, void *data, u32 mode)
 {
     struct TextPrinter voice[2];
 
-    text_printer_setup(&voice[0], 0, 0x20, 0, 0, 0, 0, 6, 1,
-                       ((struct TextObj *)state->unk4)->unk1B7_hi);
+    text_printer_setup(&voice[0], 0, 0x20, 0, 0, 0, 0, 6, 1, ((struct TextObj *)state->unk4)->unk1B7_hi);
     text_set_string(&voice[0], 0, 0, data);
     memcpy(&voice[1], &voice[0], 0x14);
     return layout_text_run(voice[1], mode);
@@ -1072,7 +1107,14 @@ void bump_record(struct SlotState *st, u16 k)
 {
     u8 *table;
     s32 flags;
-    struct __attribute__((packed)) { u8 low : 2; u8 pending : 1; u8 counter : 4; u8 high : 1; } *rec;
+
+    struct __attribute__((packed))
+    {
+        u8 low : 2;
+        u8 pending : 1;
+        u8 counter : 4;
+        u8 high : 1;
+    } *rec;
 
     table = st->unk4;
     flags = table[0x1B2] >> k;
@@ -1244,6 +1286,7 @@ void free_text_pair(struct TextPair *pair, u32 flags)
 }
 
 extern u8 gRecordChainTag[];
+
 /* Sets up a free list over a new heap array of `count` descriptors: the first one holds the region
    [start, start + size), and the others are chained up as spare descriptors. Leaves the list empty when
    size or count is 0. */
@@ -1335,7 +1378,14 @@ u16 angle_of_vector16(s32 x, s32 y)
  * byte 7 (bits 2-7), 1 the one in its byte 8 (bits 0-5), 2 the one in its halfword at 8 (bits 6-11). */
 void party_field_bit_set(s16 slot, s16 field, u16 bitIndex)
 {
-    struct { u8 unused[7]; u8 low : 2; u8 first : 6; u16 second : 6; u16 third : 6; } *record;
+    struct
+    {
+        u8 unused[7];
+        u8 low : 2;
+        u8 first : 6;
+        u16 second : 6;
+        u16 third : 6;
+    } *record;
 
     record = (void *)&gParty->bros[slot];
     switch (field)
@@ -1366,7 +1416,14 @@ void party_field_bit_set(s16 slot, s16 field, u16 bitIndex)
  * byte 8 (bits 0-5), 2 the one in its halfword at 8 (bits 6-11). */
 void party_field_bit_clear(s16 slot, s16 field, u16 bitIndex)
 {
-    struct { u8 unused[7]; u8 low : 2; u8 first : 6; u16 second : 6; u16 third : 6; } *record;
+    struct
+    {
+        u8 unused[7];
+        u8 low : 2;
+        u8 first : 6;
+        u16 second : 6;
+        u16 third : 6;
+    } *record;
 
     record = (void *)&gParty->bros[slot];
     switch (field)
@@ -1610,6 +1667,7 @@ void free_var_block(void)
 {
     heap_free(gVarBitsDecodeFn);
 }
+
 /* Allocates the variable-block routine in the heap and copies it there from ROM: the code runs from
    var_block_routine up to tile_shift_copy. The buffer's pointer is stored in gVarBitsDecodeFn. */
 void alloc_var_block(void)
@@ -1822,12 +1880,12 @@ u32 draw_text_item(void *ctx, void *obj, void *unused, s32 *args)
         top = 10;
     else if (top > 0x94 - height * 8)
         top = 0x94 - height * 8;
-    draw_text_prim(obj, (u8)args[0], (s16)left, (s16)top, width, (u8)height, 0, drawFlags, (u8)args[4], (u8 **)args[5]);
+    draw_text_prim(obj, (u8)args[0], (s16)left, (s16)top, width, (u8)height, 0, drawFlags, (u8)args[4],
+                   (u8 **)args[5]);
     return 1;
 }
 
 /* The on-screen timer task (anim_global_create); byte 2 holds its task flags. */
-
 
 /* Script command for the on-screen timer gCurObj, args[0]: 0 clears flag bit 0, 1 sets it and
  * reloads the timer's glyph graphics with its palette, 2 clears flag bit 1, 3 sets it. Commands 1

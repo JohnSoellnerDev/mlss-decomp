@@ -20,7 +20,6 @@
 #include "globals.h"
 #include "battle/battle_display.h"
 
-
 struct Flags0B
 {
     u8 low6 : 6;
@@ -111,6 +110,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
         u32 padB0 : 16;
         u32 accel : 16;
     };
+
     struct MoodField
     {
         u8 pad[0xC8];
@@ -280,12 +280,14 @@ strength:
 
             if (drops->weight0 <= rand_below(drops->weight0 + drops->weight1, mt19937_next()))
             {
-                ((struct PartnerState *)target->part)->rewardFlags = (((struct PartnerState *)target->part)->rewardFlags & ~0x180) | 0x100;
+                ((struct PartnerState *)target->part)->rewardFlags =
+                    (((struct PartnerState *)target->part)->rewardFlags & ~0x180) | 0x100;
                 apply_slot_reward(drops->item0, 1);
             }
             else
             {
-                ((struct PartnerState *)target->part)->rewardFlags = (((struct PartnerState *)target->part)->rewardFlags & ~0x180) | 0x80;
+                ((struct PartnerState *)target->part)->rewardFlags =
+                    (((struct PartnerState *)target->part)->rewardFlags & ~0x180) | 0x80;
                 apply_slot_reward(drops->item1, 1);
             }
         }
@@ -307,13 +309,13 @@ strength:
         break;
     }
 
-    if (((flags & 0x4000) != 0 && (((struct ActionDrops *)data)->modifiers & 0xC0) == 0x40)
-        || ((flags & 0x8000) != 0 && (((struct ActionDrops *)data)->modifiers & 0x30) == 0x10))
+    if (((flags & 0x4000) != 0 && (((struct ActionDrops *)data)->modifiers & 0xC0) == 0x40) ||
+        ((flags & 0x8000) != 0 && (((struct ActionDrops *)data)->modifiers & 0x30) == 0x10))
     {
         mode = 2;
     }
-    else if (((flags & 0x4000) != 0 && (((struct ActionDrops *)data)->modifiers & 0xC0) == 0x80)
-             || ((flags & 0x8000) != 0 && (((struct ActionDrops *)data)->modifiers & 0x30) == 0x20))
+    else if (((flags & 0x4000) != 0 && (((struct ActionDrops *)data)->modifiers & 0xC0) == 0x80) ||
+             ((flags & 0x8000) != 0 && (((struct ActionDrops *)data)->modifiers & 0x30) == 0x20))
     {
         mode = 3;
     }
@@ -459,8 +461,8 @@ l_e9ea:
     if ((flags & 0x18) == 0 && effect != 1)
     {
         kind = aPart->unk12B;
-        if ((kind == 4 && (flags & 6) == 0) || (kind == 5 && (flags & 6) == 2)
-            || (kind == 6 && (flags &= 6) == 4))
+        if ((kind == 4 && (flags & 6) == 0) || (kind == 5 && (flags & 6) == 2) ||
+            (kind == 6 && (flags &= 6) == 4))
         {
             ((struct WorldContact *)gWorld)->unk2D6 = target->damage;
         }
@@ -613,7 +615,6 @@ u32 hero_random_offset(struct Actor *obj)
     return 1;
 }
 
-
 /* `value` plus the bonus from the party's four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x40,
  * 0x4C, / 0x100; minus it when `sub` is set. */
 static inline s32 party_gear_apply(s32 value, s32 sub)
@@ -636,9 +637,11 @@ static inline s32 party_gear_apply(s32 value, s32 sub)
     return value + sum / 0x100;
 }
 
-
-/* Apply one hit from attacker to target: scale the damage by the attacker's bonus, subtract it from the target's HP (negative amounts heal, capped at max HP), then play the hit animation and queue the hit's marker and sound codes. */
-void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amount, s32 code_idx, s32 pos_x, s32 pos_z, s32 extra)
+/* Apply one hit from attacker to target: scale the damage by the attacker's bonus, subtract it from the
+ * target's HP (negative amounts heal, capped at max HP), then play the hit animation and queue the hit's
+ * marker and sound codes. */
+void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amount, s32 code_idx, s32 pos_x,
+                          s32 pos_z, s32 extra)
 {
     struct PartnerState *attacker_stats;
     u16 *codes;
@@ -683,7 +686,8 @@ void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amou
         }
         else if (attacker->unkC8 != 0)
         {
-            anim_dispatch((struct AnimObj *)target->part, attacker->unkC8, attacker->cc.bits.low, attacker->scale);
+            anim_dispatch((struct AnimObj *)target->part, attacker->unkC8, attacker->cc.bits.low,
+                          attacker->scale);
         }
         attacker->unkC8 = 0;
         attacker->cc.bits.low = 0;
@@ -733,7 +737,8 @@ struct ActionHero
 /* Applies a marker's hit from obj to the part it touched: scales and subtracts the damage from the
    part's hp (knocking the hero out when it runs out), picks the marker's action code, and sets
    the hit's animation and flags. */
-void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, s32 column, s32 arg5, s32 arg6, s32 arg7)
+void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, s32 column, s32 arg5,
+                           s32 arg6, s32 arg7)
 {
     struct ActionPart *part = (struct ActionPart *)marker->part;
     struct ActionPart *obj_part;
@@ -784,7 +789,8 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
             set_slot_value(0x72, -1);
     }
     part_flags = part->flags11E;
-    if (part->hp != 0 && obj->unkC8 != 0 && (u8)anim_dispatch((struct AnimObj *)part, obj->unkC8, obj->cc.bits.low, obj->scale))
+    if (part->hp != 0 && obj->unkC8 != 0 &&
+        (u8)anim_dispatch((struct AnimObj *)part, obj->unkC8, obj->cc.bits.low, obj->scale))
     {
         switch (obj->unkC8)
         {
@@ -962,22 +968,40 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                 scale = 0x80;
                 break;
             case 2:
-                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 == ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34 ? 0x180 : 0x100;
+                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 ==
+                                ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34
+                            ? 0x180
+                            : 0x100;
                 break;
             case 3:
-                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 == ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34 ? 0x280 : 0x180;
+                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 ==
+                                ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34
+                            ? 0x280
+                            : 0x180;
                 break;
             case 4:
-                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 == ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34 ? 0x180 : 0x100;
+                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 ==
+                                ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34
+                            ? 0x180
+                            : 0x100;
                 break;
             case 5:
-                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 == ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34 ? 0x300 : 0x200;
+                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 ==
+                                ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34
+                            ? 0x300
+                            : 0x200;
                 break;
             case 6:
-                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 == ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34 ? 0x180 : 0x100;
+                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 ==
+                                ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34
+                            ? 0x180
+                            : 0x100;
                 break;
             case 7:
-                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 == ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34 ? 0x400 : 0x280;
+                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 ==
+                                ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34
+                            ? 0x400
+                            : 0x280;
                 break;
             case 8:
                 scale = 0x33;
@@ -1474,11 +1498,13 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             mult = 0x66;
             break;
         case 0x102:
-            mult = (((u32)rand_below(3, mt19937_next()) * 0.1 + 0.9) * (1 - test_flag(gSaveData + 0x38C, 0, 0x204))
-                    + ((u32)rand_below(3, mt19937_next()) * 0.2 + 0.8)
-                          * (test_flag(gSaveData + 0x38C, 0, 0x204) - test_flag(gSaveData + 0x38C, 0, 0x205))
-                    + ((u32)rand_below(3, mt19937_next()) * 0.25 + 0.8) * test_flag(gSaveData + 0x38C, 0, 0x205))
-                   * 256.0;
+            mult =
+                (((u32)rand_below(3, mt19937_next()) * 0.1 + 0.9) *
+                     (1 - test_flag(gSaveData + 0x38C, 0, 0x204)) +
+                 ((u32)rand_below(3, mt19937_next()) * 0.2 + 0.8) *
+                     (test_flag(gSaveData + 0x38C, 0, 0x204) - test_flag(gSaveData + 0x38C, 0, 0x205)) +
+                 ((u32)rand_below(3, mt19937_next()) * 0.25 + 0.8) * test_flag(gSaveData + 0x38C, 0, 0x205)) *
+                256.0;
             break;
         case 0x202:
             mult = 0x219;
@@ -1487,11 +1513,13 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             mult = 0x66;
             break;
         case 0x103:
-            mult = (((u32)rand_below(3, mt19937_next()) * 0.15 + 1.0) * (1 - test_flag(gSaveData + 0x38C, 0, 0x204))
-                    + ((u32)rand_below(3, mt19937_next()) * 0.23 + 0.9)
-                          * (test_flag(gSaveData + 0x38C, 0, 0x204) - test_flag(gSaveData + 0x38C, 0, 0x205))
-                    + ((u32)rand_below(3, mt19937_next()) * 0.3 + 0.8) * test_flag(gSaveData + 0x38C, 0, 0x205))
-                   * 256.0;
+            mult =
+                (((u32)rand_below(3, mt19937_next()) * 0.15 + 1.0) *
+                     (1 - test_flag(gSaveData + 0x38C, 0, 0x204)) +
+                 ((u32)rand_below(3, mt19937_next()) * 0.23 + 0.9) *
+                     (test_flag(gSaveData + 0x38C, 0, 0x204) - test_flag(gSaveData + 0x38C, 0, 0x205)) +
+                 ((u32)rand_below(3, mt19937_next()) * 0.3 + 0.8) * test_flag(gSaveData + 0x38C, 0, 0x205)) *
+                256.0;
             break;
         case 0x203:
             mult = 0x280;

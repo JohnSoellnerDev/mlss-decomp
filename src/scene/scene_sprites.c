@@ -204,13 +204,13 @@ struct DescHolder
     struct DescSlot slots[4];
 };
 
-
 extern u8 gSlotByCount[];
 
 /* Shows a description entry for `count` (1-4) of obj: uses the holder slot whose record has flags12 bit 5 set,
  * or else the one with the highest draw order (order23). It loads record count - 1 into that slot, places it at
  * (x, y - z - h) in 1/256 units, and plays the entry's sound when flagArg is set. */
-void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, ByteArg unused, ByteArg flagArg)
+void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, ByteArg unused,
+                           ByteArg flagArg)
 {
     struct DescSlot *slot;
     s32 i;

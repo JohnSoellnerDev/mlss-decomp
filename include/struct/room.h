@@ -130,7 +130,8 @@ struct Room
     void *block1FC;
     struct PairSub *subA;
     struct PairSub *subB;
-    u8 flags208; /* flags208-flags20B are also cleared as one word (pair_units) or halfword (pair_sub_actions) */
+    /* flags208-flags20B are also cleared as one word (pair_units) or halfword (pair_sub_actions) */
+    u8 flags208;
     u8 flags209;
     u8 flags20A;
     u8 flags20B;

@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Ellipse group of orbiting bodies: spiral in and out around a centre, the twin part chain and the link effects. */
+/* Ellipse group of orbiting bodies: spiral in and out around a centre, the twin part chain and the link
+ * effects. */
 
 void build_part_chain(struct Actor *body);
 void arrange_group_on_ellipse(struct Actor *body);

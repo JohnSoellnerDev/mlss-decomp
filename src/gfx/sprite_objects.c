@@ -55,7 +55,6 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 
-
 /* A rising number's position and motion; taken from World.nodePool, back there when it's gone. */
 struct PopupNode
 {
@@ -115,7 +114,6 @@ struct ModeBits76
 };
 
 #define OBJ_SLOT_PART(slot) ((struct SpritePart *)((u8 *)(slot) + 8))
-
 
 typedef s32 (*ObjHandler)(struct Actor *obj, struct SpritePart *part);
 /* obj_run_part calls the same handlers with the search_frame_pairs result as well */
@@ -193,7 +191,6 @@ static inline void oam_write_tiles_inline(u32 tiles, s32 x, s32 y, u32 prio, u32
     gSys.oamCur = oam;
 }
 
-
 /* Shows `value` as a number that pops up from the world point (x, y, z) in OBJ palette `kind` and
  * sets *out to 1 until it's gone. Side 1 is number_popup_spawn's (up and to the left); otherwise
  * it starts 8 px right of and 16 px above the point, flies up and right, and slows down for 14
@@ -240,7 +237,8 @@ struct Task *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8
     return task;
 }
 
-/* One frame of a rising number: its horizontal speed decays and it accelerates downward, it's drawn at its position, and once its life runs out it switches to popup_fade_step for 0x18 frames. */
+/* One frame of a rising number: its horizontal speed decays and it accelerates downward, it's drawn at its
+ * position, and once its life runs out it switches to popup_fade_step for 0x18 frames. */
 void popup_rise_step(struct Task *task)
 {
     struct PopupNode *node = task->node;
@@ -436,6 +434,7 @@ struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     task->node = node;
     return task;
 }
+
 /*
  * Moves a rising number in its wave step: gravity pulls vy down by 0xB4 each frame, the number moves up,
  * and it is drawn at its position with a value from its remaining life. Once it has risen above the
@@ -452,7 +451,8 @@ void popup_wave_step(struct Task *task)
     life = node->life - 1;
     node->life = life;
     digits = task->data;
-    oam_write_number((u32)digits, node->x / 0x100, node->y / 0x100, ((s16)node->life * 2 + (s16)node->life) * 4, 0);
+    oam_write_number((u32)digits, node->x / 0x100, node->y / 0x100,
+                     ((s16)node->life * 2 + (s16)node->life) * 4, 0);
     gWorld->flags0B.bits.bit1 = 1;
     if (node->y / 0x100 <= -16)
     {
@@ -774,10 +774,11 @@ void obj_draw_part(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
             number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, &obj->popupShown);
         else
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, &obj->popupShown);
-                  copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
+        copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
         table = (const u8 *)gGlyphIndexTable;
         paletteEntry = (gSys.linkMode != 0) ? 0x24 : 0x22;
-        copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(const u16 *)(table + paletteEntry) << 2)), gObjPalette14Shadow, 0x20);
+        copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(const u16 *)(table + paletteEntry) << 2)),
+             gObjPalette14Shadow, 0x20);
         gSys.objPalDirty |= 0x4000;
         break;
     case 3:
@@ -838,7 +839,9 @@ void draw_obj_pose(struct Actor *obj)
             copyFn = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
             glyphTable = (const u8 *)gGlyphIndexTable;
             paletteEntry = (gSys.linkMode != 0) ? 0x24 : 0x22;
-            copyFn((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(const u16 *)(glyphTable + paletteEntry) << 2)), gObjPalette14Shadow, 0x20);
+            copyFn((u8 *)gMapTable +
+                       *(u32 *)((u8 *)gMapTable + (*(const u16 *)(glyphTable + paletteEntry) << 2)),
+                   gObjPalette14Shadow, 0x20);
             gSys.objPalDirty |= 0x4000;
             break;
         case 3:
@@ -1021,6 +1024,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
             (*worldSlot)->slots[HERO_SLOT_A]->body.state = obj_start_pose;
     }
 }
+
 /* A task's one-shot start for its object: clears flags76's middle bits; when the object's ring has
  * f6 == 0 it sets bit 0 of the ring's flags111, hands the object to task_release_obj and loads 0x24
  * table entries. Otherwise it plays action 0 (0x2000 for a ring of kind -1, else 0x204D), plays
@@ -1454,8 +1458,6 @@ struct SpriteNode;
    (slot: -1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
 #define HERO_PART_SLOT(obj) ((obj)->part->slot + 2)
 
-
-
 struct Lo77
 {
     u8 lo3 : 3;
@@ -1490,7 +1492,6 @@ struct DispObj
     u16 unk4A;
 };
 
-
 /* Draws the world display's palette fade into the BG palette shadow for this frame. A fade that is running
    is reversed (resuming it with its remaining frames kept), an idle one is started, and the rows it covers
    are then drawn and marked for the next palette upload. Nothing happens unless the display is enabled. */
@@ -1511,15 +1512,17 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 
             if (zero != 0)
                 return;
-            display_start_fade((void *)gWorld->menu248, 4, 0,
-                         (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((tileRow << 8) + ((s32)tileCol / 2), tileCol),
-                         0xFF, zero, zero, zero);
+            display_start_fade(
+                (void *)gWorld->menu248, 4, 0,
+                (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((tileRow << 8) + ((s32)tileCol / 2), tileCol),
+                0xFF, zero, zero, zero);
         }
         ((struct DispObj *)gWorld->menu248)->unk4A = tileRow;
-        obj_draw_tile_rows((void *)gWorld->menu248, ((struct DispObj *)gWorld->menu248)->rows, gBgPaletteShadow,
-                           MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((struct DispObj *)gWorld->menu248)->unk4A << 5,
-                                                                         ((struct DispObj *)gWorld->menu248)->unk34),
-                           ((struct DispObj *)gWorld->menu248)->unk36, ((struct DispObj *)gWorld->menu248)->unk30, 0);
+        obj_draw_tile_rows(
+            (void *)gWorld->menu248, ((struct DispObj *)gWorld->menu248)->rows, gBgPaletteShadow,
+            MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((struct DispObj *)gWorld->menu248)->unk4A << 5,
+                                                       ((struct DispObj *)gWorld->menu248)->unk34),
+            ((struct DispObj *)gWorld->menu248)->unk36, ((struct DispObj *)gWorld->menu248)->unk30, 0);
         gSys.bgPalDirty |= ((struct DispObj *)gWorld->menu248)->unk36;
         display_save_frame_count((void *)gWorld->menu248);
         gWorld->flagsC.bits.bit1 = 1;
@@ -1920,32 +1923,32 @@ u32 hero_select_index(void)
         switch (gWorld->pick34A[1][0])
         {
         case 0:
-            if (indices[0] != 0 && !(((struct BroAttackFlags *)gParty)->open0 & 1)
-                && !(((struct BroAttackFlags *)gParty)->done0 & 1) && thresholds[0] <= count)
+            if (indices[0] != 0 && !(((struct BroAttackFlags *)gParty)->open0 & 1) &&
+                !(((struct BroAttackFlags *)gParty)->done0 & 1) && thresholds[0] <= count)
             {
                 ((struct BroAttackFlags *)gParty)->open0 |= 1;
                 return indices[0];
             }
             break;
         case 1:
-            if (indices[1] != 0 && !(((struct BroAttackFlags *)gParty)->open0 & 2)
-                && !(((struct BroAttackFlags *)gParty)->done0 & 2) && thresholds[1] <= count)
+            if (indices[1] != 0 && !(((struct BroAttackFlags *)gParty)->open0 & 2) &&
+                !(((struct BroAttackFlags *)gParty)->done0 & 2) && thresholds[1] <= count)
             {
                 ((struct BroAttackFlags *)gParty)->open0 |= 2;
                 return indices[1];
             }
             break;
         case 3:
-            if (indices[2] != 0 && !(((struct BroAttackFlags *)gParty)->open1 & 1)
-                && !flags_test(((struct BroAttackFlags *)gParty)->done1, 1) && thresholds[2] <= count)
+            if (indices[2] != 0 && !(((struct BroAttackFlags *)gParty)->open1 & 1) &&
+                !flags_test(((struct BroAttackFlags *)gParty)->done1, 1) && thresholds[2] <= count)
             {
                 ((struct BroAttackFlags *)gParty)->open1 |= 1;
                 return indices[2];
             }
             break;
         case 6:
-            if (indices[3] != 0 && !(((struct BroAttackFlags *)gParty)->open2 & 1)
-                && !flags_test(((struct BroAttackFlags *)gParty)->done2, 1) && thresholds[3] <= count)
+            if (indices[3] != 0 && !(((struct BroAttackFlags *)gParty)->open2 & 1) &&
+                !flags_test(((struct BroAttackFlags *)gParty)->done2, 1) && thresholds[3] <= count)
             {
                 ((struct BroAttackFlags *)gParty)->open2 |= 1;
                 return indices[3];
@@ -1958,32 +1961,32 @@ u32 hero_select_index(void)
         switch (gWorld->pick34A[1][1])
         {
         case 0:
-            if (indices[4] != 0 && !(((struct BroAttackFlags *)gParty)[1].open0 & 1)
-                && !(((struct BroAttackFlags *)gParty)[1].done0 & 1) && thresholds[4] <= count)
+            if (indices[4] != 0 && !(((struct BroAttackFlags *)gParty)[1].open0 & 1) &&
+                !(((struct BroAttackFlags *)gParty)[1].done0 & 1) && thresholds[4] <= count)
             {
                 ((struct BroAttackFlags *)gParty)[1].open0 |= 1;
                 return indices[4];
             }
             break;
         case 3:
-            if (indices[5] != 0 && !(((struct BroAttackFlags *)gParty)[1].open1 & 1)
-                && !flags_test(((struct BroAttackFlags *)gParty)[1].done1, 1) && thresholds[5] <= count)
+            if (indices[5] != 0 && !(((struct BroAttackFlags *)gParty)[1].open1 & 1) &&
+                !flags_test(((struct BroAttackFlags *)gParty)[1].done1, 1) && thresholds[5] <= count)
             {
                 ((struct BroAttackFlags *)gParty)[1].open1 |= 1;
                 return indices[5];
             }
             break;
         case 4:
-            if (indices[6] != 0 && !(((struct BroAttackFlags *)gParty)[1].open1 & 2)
-                && !flags_test(((struct BroAttackFlags *)gParty)[1].done1, 2) && thresholds[6] <= count)
+            if (indices[6] != 0 && !(((struct BroAttackFlags *)gParty)[1].open1 & 2) &&
+                !flags_test(((struct BroAttackFlags *)gParty)[1].done1, 2) && thresholds[6] <= count)
             {
                 ((struct BroAttackFlags *)gParty)[1].open1 |= 2;
                 return indices[6];
             }
             break;
         case 6:
-            if (indices[7] != 0 && !(((struct BroAttackFlags *)gParty)[1].open2 & 1)
-                && !flags_test(((struct BroAttackFlags *)gParty)[1].done2, 1) && thresholds[7] <= count)
+            if (indices[7] != 0 && !(((struct BroAttackFlags *)gParty)[1].open2 & 1) &&
+                !flags_test(((struct BroAttackFlags *)gParty)[1].done2, 1) && thresholds[7] <= count)
             {
                 ((struct BroAttackFlags *)gParty)[1].open2 |= 1;
                 return indices[7];
@@ -2022,7 +2025,6 @@ struct HitOwner
 };
 
 #define HIT_EFFECT_DEFAULT 0x193
-
 
 /* Hits `victim` (or, when it has no sprite record, its owner's main body) for `damage` from
    `attacker` via apply_partner_effect, at the body's hit point. Once the owner's HP is down to 0
@@ -2227,7 +2229,8 @@ s32 number_popup_raster(void)
     return REG_DISPSTAT & DISPSTAT_HBLANK_FLAG;
 }
 
-/* Default raster (HBlank) interrupt handler: does nothing. Used for nodes that have no handler of their own. */
+/* Default raster (HBlank) interrupt handler: does nothing. Used for nodes that have no handler of their
+ * own. */
 void raster_irq_default(void)
 {
 }
@@ -2272,6 +2275,7 @@ void task_anim_countdown(struct Task *task)
         flags |= 2;
         gWorld->flags0B.byte = flags;
     }
+
     {
         s32 framesLeft = data->count - 1;
 
@@ -2441,7 +2445,8 @@ struct SpriteNode *sprite_node_release(struct SpriteNode *node)
     return rest;
 }
 
-/* Takes a node from the world's free pool, clears its 0x1C-byte block through the RAM routine table, and stores the position (x, y, z) in it. */
+/* Takes a node from the world's free pool, clears its 0x1C-byte block through the RAM routine table, and
+ * stores the position (x, y, z) in it. */
 struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
 {
     struct SpriteNode *node = (struct SpriteNode *)gWorld->nodePool;
@@ -2506,7 +2511,8 @@ void offset_words_camera(s32 *x, s32 *y, s32 *z, u32 w)
     offset_words_by_camera(gWorld->focus24C, x, y, z, w);
 }
 
-/* Runs offset_three_words on the three words at x, y and z (their addresses) with the world's camera (gWorld->camera); hide is passed through. */
+/* Runs offset_three_words on the three words at x, y and z (their addresses) with the world's camera
+ * (gWorld->camera); hide is passed through. */
 void offset_three_words_camera(s32 *x, s32 *y, s32 *z, u32 hide)
 {
     offset_three_words(gWorld->focus24C, x, y, z, hide);
@@ -2668,12 +2674,14 @@ struct SpriteTask;
 struct MapObj;
 struct PartObj;
 extern const u8 gMapObjTag[];
+
 struct ObjBit2
 {
     u8 lo2 : 2;
     u8 b2 : 1;
     u8 rest : 5;
 };
+
 extern u8 gObjPalette10Shadow[];
 
 /* Counts the world's 8 battle parts whose mode (bits 1-2 of byte 0x7E: 1 = on the field, so
@@ -2907,7 +2915,8 @@ struct TaskNode *task_create_list_40(void *fn)
     return node;
 }
 
-/* Takes a node off the world's free list, sets its per-frame callback fn and timer, and pushes it onto the front of *list. */
+/* Takes a node off the world's free list, sets its per-frame callback fn and timer, and pushes it onto the
+ * front of *list. */
 struct TaskNode *list_add_task(struct TaskNode **list, void *fn)
 {
     struct World *world = gWorld;
@@ -3137,6 +3146,7 @@ void task_slide_back(struct TaskNode *task)
 
 extern const u8 gSpriteInitTag[];
 extern const u8 gSpritePoolTag[];
+
 void task_init_sprites(struct TaskNode *task)
 {
     struct Menu **slot;
@@ -3301,7 +3311,8 @@ void task_init_map(struct TaskNode *task)
     {
         if ((parts[idx].flags & 0xE) == 0)
         {
-            partTiles[0] = (u32)lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles, ((struct PickMask *)maskPtr)->tiles0, 1);
+            partTiles[0] = (u32)lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles,
+                                                     ((struct PickMask *)maskPtr)->tiles0, 1);
             goto done1;
         }
         if (idx == 5)
@@ -3316,7 +3327,8 @@ done1:
     {
         if ((parts[idx].flags & 0xE) == 2)
         {
-            partTiles[1] = (u32)lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles, ((struct PickMask *)maskPtr)->tiles2, 1);
+            partTiles[1] = (u32)lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles,
+                                                     ((struct PickMask *)maskPtr)->tiles2, 1);
             goto done2;
         }
         if (idx == 5)
@@ -3331,7 +3343,8 @@ done2:
     {
         if ((parts[idx].flags & 0xE) == 4)
         {
-            partTiles[2] = (u32)lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles, maskCopy.tiles4, 1);
+            partTiles[2] =
+                (u32)lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles, maskCopy.tiles4, 1);
             goto done3;
         }
         if (idx == 5)
@@ -3441,14 +3454,16 @@ void task_run_parts(struct TaskNode *task)
     gWorld->scene = lookup_or_alloc_13b4(0, 0x700A, -1, 1);
     task->fn = task_spawn_objects;
     task->timer = 0;
-    queue_display_entry(2, (u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (gTileHalfTable[54] << 2)),
-        (void *)0x06016800, 0x200, 0, 0);
+    queue_display_entry(2,
+                        (u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (gTileHalfTable[54] << 2)),
+                        (void *)0x06016800, 0x200, 0, 0);
     {
         void (*copy)(u8 *, u8 *, u32);
         u8 *paletteSrc;
 
         copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-        paletteSrc = (u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (gTileHalfTable[gSys.linkMode != 0 ? 56 : 55] << 2));
+        paletteSrc = (u8 *)gPictureArchiveData +
+                     *(u32 *)(gPictureArchiveData + (gTileHalfTable[gSys.linkMode != 0 ? 56 : 55] << 2));
         copy(paletteSrc, gObjPalette10Shadow, 0x20);
     }
     gSys.objPalDirty |= 0x400;
@@ -3532,10 +3547,10 @@ void task_spawn_objects(struct TaskNode *task)
                 sprite_set_action(pose, 0, 0, randomPose);
             }
             {
-            s32 oddIndex = i + 1;
+                s32 oddIndex = i + 1;
 
-            part = (struct SpritePart *)gWorld->slots[oddIndex];
-        }
+                part = (struct SpritePart *)gWorld->slots[oddIndex];
+            }
             if ((part->mode & 6) == 4 || (part->mode & 6) == 2)
             {
                 pose = (struct Actor *)((u8 *)part + 8);
@@ -3654,11 +3669,15 @@ void task_free_blocks(struct TaskNode *task)
 
         release_block(((struct SubState *)(*world)->scene)->inner48->block8);
         set_flags_2_3((u8 *)(*world)->cur);
-        *(u32 *)((*world)->slot4 + 0x280) = create_text_entry((u8 *)(*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
-        *(u32 *)((*world)->slot4 + 0x284) = create_text_entry((u8 *)(*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
-        setup_bg_entry((struct OwnerObj *)(*world)->cur, 0, 2, 0xF, (void *)(*(u32 *)((*world)->slot4 + 0x288)), busy, 0x7000, 0xF);
+        *(u32 *)((*world)->slot4 + 0x280) =
+            create_text_entry((u8 *)(*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
+        *(u32 *)((*world)->slot4 + 0x284) =
+            create_text_entry((u8 *)(*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
+        setup_bg_entry((struct OwnerObj *)(*world)->cur, 0, 2, 0xF,
+                       (void *)(*(u32 *)((*world)->slot4 + 0x288)), busy, 0x7000, 0xF);
         (*world)->flags2BF.bits.bit5 = 0;
-        reset_root_params((struct OwnerObj *)(*world)->cur, *(u32 *)(task_pick_table() + paramOffset + ((*world)->unk2B6 << 5)));
+        reset_root_params((struct OwnerObj *)(*world)->cur,
+                          *(u32 *)(task_pick_table() + paramOffset + ((*world)->unk2B6 << 5)));
         task->fn = (void *)state_clear_mode_bit;
     }
 }
@@ -3890,8 +3909,8 @@ struct DispKindBits
 
 /* Copy modes in DispEntry.tileInfo bits 0-1 */
 #define UPLOAD_NONE 0 /* unpacked straight into VRAM */
-#define UPLOAD_CPU  1
-#define UPLOAD_DMA  2
+#define UPLOAD_CPU 1
+#define UPLOAD_DMA 2
 
 /*
  * A tile upload: packed graphics are decompressed into unpackBuf, then
@@ -3970,7 +3989,8 @@ void move_slots_toward(struct Actor *obj)
         target = (struct Actor *)((u8 *)slotPart + 8);
         if ((slotPart->mode & 6) == 4)
         {
-            damage = hit_damage(((struct SpriteHead *)obj->part)->unk102, ((struct SpriteHead *)target->part)->unk104);
+            damage = hit_damage(((struct SpriteHead *)obj->part)->unk102,
+                                ((struct SpriteHead *)target->part)->unk104);
             if (obj->param9C != 0)
                 damage *= 2;
             if (((struct SpriteHead *)obj->part)->unk12B == 9)
@@ -3986,8 +4006,10 @@ void move_slots_toward(struct Actor *obj)
             {
                 ((struct SpriteHead *)target->part)->timerF6 -= damage;
             }
-            number_popup(damage, target->baseX / 0x100, target->baseY / 0x100, target->baseZ / 0x100 + target->ofsZ, 0, 0xB, 0);
-            effect_spawn_at(0x17B, target->baseX / 0x100, target->baseY / 0x100, target->baseZ / 0x100, target);
+            number_popup(damage, target->baseX / 0x100, target->baseY / 0x100,
+                         target->baseZ / 0x100 + target->ofsZ, 0, 0xB, 0);
+            effect_spawn_at(0x17B, target->baseX / 0x100, target->baseY / 0x100, target->baseZ / 0x100,
+                            target);
             hitAction = ((struct SpriteHead *)target->part)->unkE4[8];
             if (hitAction != -1)
                 hitAction = 1;
@@ -4100,13 +4122,13 @@ void state_random_step(struct SpriteTask *task)
     homeX = &((struct SpriteHead *)obj->part)->unkD8;
     three = 3;
     hopX = div((*homeX + obj->baseX * three) / 0x100, 4);
-    hopY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((((struct SpriteHead *)obj->part)->unkDC + obj->baseY * three) / 0x100, 4);
+    hopY = MATH_ROUTINE(s32 (*)(s32, s32),
+                        iwram_div)((((struct SpriteHead *)obj->part)->unkDC + obj->baseY * three) / 0x100, 4);
     place_targets(obj, hopX, hopY, 0, 0x100);
     set_step_and_offsets(obj, 0x700, obj->baseZ / 0x100 + 0x18);
     task->timer--;
     task->next = state_start_motion;
 }
-
 
 /* Task state after state_random_step: once the current hop has landed, hop again 1/n of the way
    from the object's position (unk38/unk3C) back home (head->unkD8/unkDC), n being the hops left
@@ -4126,8 +4148,10 @@ void state_timed_motion(struct SpriteTask *task)
     {
         hopsLeft = (s16)task->timer;
         /* (home + position * (n - 1)) / n, in whole pixels */
-        hopX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((((struct SpriteHead *)obj->part)->unkD8 + obj->baseX * (hopsLeft - 1)) / 0x100, hopsLeft);
-        hopY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((((struct SpriteHead *)obj->part)->unkDC + obj->baseY * (hopsLeft - 1)) / 0x100, hopsLeft);
+        hopX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+            (((struct SpriteHead *)obj->part)->unkD8 + obj->baseX * (hopsLeft - 1)) / 0x100, hopsLeft);
+        hopY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+            (((struct SpriteHead *)obj->part)->unkDC + obj->baseY * (hopsLeft - 1)) / 0x100, hopsLeft);
         place_targets(obj, hopX, hopY, 0, 0x100);
         set_step_and_offsets(obj, 0x700, obj->baseZ / 0x100 + 0x14);
         task->timer--;
@@ -4488,8 +4512,8 @@ void run_slot_script(s32 slot)
         return;
     }
     part = (struct SpritePart *)gWorld->slots[slot];
-    if (((struct SpriteRecordBits *)&part->mode)->mode == 2
-        || ((struct SpriteRecordBits *)&part->mode)->mode == 1)
+    if (((struct SpriteRecordBits *)&part->mode)->mode == 2 ||
+        ((struct SpriteRecordBits *)&part->mode)->mode == 1)
     {
         if (part->table != 0)
         {
@@ -4563,7 +4587,8 @@ void state_fill_table_and_spawn(struct SpriteTask *task)
     {
         for (i = 0; i < 8; i++)
         {
-            ((struct SpriteState *)gWorld)->partsByUnit[i] = (struct Sprite *)spawn_obj_by_id(0x2084, 0, 2, 1);
+            ((struct SpriteState *)gWorld)->partsByUnit[i] =
+                (struct Sprite *)spawn_obj_by_id(0x2084, 0, 2, 1);
         }
         sceneObj = (u8 *)create_obj_de4(0, 0x7000, 0, -1, -1, -1, -1);
         obj_load_record((struct Sprite *)sceneObj, 0, -1, NULL, 0);
@@ -4636,7 +4661,8 @@ void state_countdown_start(struct SpriteTask *task)
     task->next = state_move_then_check;
 }
 
-/* Counts the task's timer down one frame; once it has run out, the task moves on to state_set_flags_and_run. */
+/* Counts the task's timer down one frame; once it has run out, the task moves on to
+ * state_set_flags_and_run. */
 void state_countdown_next(struct SpriteTask *task)
 {
     u16 timer = task->timer;
@@ -4849,14 +4875,17 @@ void refresh_sprite_display(void)
         }
         else
         {
-            mode = (((u32)*(u8 *)upload) << 30) >> 30;
+            mode = (((u32) * (u8 *)upload) << 30) >> 30;
             switch (mode)
             {
             case UPLOAD_CPU:
-                MEM_ROUTINE(void (*)(u8 *, u32, s32), iwram_copy)((u8 *)upload->unpackBuf + upload->srcOffset, upload->dstAddr, (((s16)upload->tileInfo) >> 2) << 5);
+                MEM_ROUTINE(void (*)(u8 *, u32, s32), iwram_copy)((u8 *)upload->unpackBuf + upload->srcOffset,
+                                                                  upload->dstAddr,
+                                                                  (((s16)upload->tileInfo) >> 2) << 5);
                 break;
             case UPLOAD_DMA: /* at the next VBlank */
-                dma_copy_or_queue((u8 *)upload->unpackBuf + upload->srcOffset, (void *)upload->dstAddr, (((s16)upload->tileInfo) >> 2) << 5, 0x20, state);
+                dma_copy_or_queue((u8 *)upload->unpackBuf + upload->srcOffset, (void *)upload->dstAddr,
+                                  (((s16)upload->tileInfo) >> 2) << 5, 0x20, state);
                 break;
             case UPLOAD_NONE:
                 break;
@@ -5373,7 +5402,8 @@ s32 obj_last_x(struct MapObj *obj)
     return obj->lastX;
 }
 
-/* Destroys a map object: resets its descriptor to gMapObjDescriptor, then tears it down (map_loader_map_obj_destroy) under the given task kind. */
+/* Destroys a map object: resets its descriptor to gMapObjDescriptor, then tears it down
+ * (map_loader_map_obj_destroy) under the given task kind. */
 void destroy_map_obj(struct MapObj *obj, u32 kind)
 {
     obj->posH = (u32)gMapObjDescriptor;
@@ -5442,7 +5472,6 @@ struct PosePart
     u16 flags;
 };
 
-
 static inline void sprite_update_part(struct Sprite *p, s32 mode, u32 flags, s32 flip, s32 bit4, s32 anim)
 {
     u16 img = p->unkE;
@@ -5477,8 +5506,10 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     s32 state;
     struct PosePart *ring;
 
-    if (obj->mode & 0x38) {
-        if (((struct PosePart *)obj->part)->anim < 0) {
+    if (obj->mode & 0x38)
+    {
+        if (((struct PosePart *)obj->part)->anim < 0)
+        {
             return;
         }
     }
@@ -5489,147 +5520,259 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     defMode = obj->defMode;
     bit4 = 0;
     flip = ((u32)part->mirror.byte << 25) >> 31;
-    if (obj->part == 0 || obj != (struct Actor *)((u8 *)obj->part + 8)) {
+    if (obj->part == 0 || obj != (struct Actor *)((u8 *)obj->part + 8))
+    {
         headImage = 0;
-    } else {
+    }
+    else
+    {
         headImage = ((struct PosePart *)obj->part)->imgEntry->image;
-        if (headImage == 0) {
+        if (headImage == 0)
+        {
             scan = ((struct PosePart *)obj->part)->next;
-            while (!(scan->block->flags & 0x80)) {
+            while (!(scan->block->flags & 0x80))
+            {
                 scan = scan->next;
             }
             headImage = scan->imgEntry->image;
         }
     }
 
-    if (image < 0) {
+    if (image < 0)
+    {
         image = headImage;
     }
-    if (image == 0) {
+    if (image == 0)
+    {
         image = defImage;
     }
-    if (mode < 0) {
+    if (mode < 0)
+    {
         mode = defMode;
     }
 
-    if (obj == (struct Actor *)((u8 *)obj->part + 8)) {
+    if (obj == (struct Actor *)((u8 *)obj->part + 8))
+    {
         state = obj->mode & 6;
-        if (state == 2) {
+        if (state == 2)
+        {
             s16 anim;
 
             /* Looks up the ring head and its first child; both are set again before the ring
              * walk below, so this leaves no code. */
-            if (obj->part != 0) {
+            if (obj->part != 0)
+            {
                 node = (struct PosePart *)obj->part;
                 child = node->children;
-            } else {
+            }
+            else
+            {
                 node = 0;
                 child = 0;
             }
             anim = ((struct PosePart *)obj->part)->anim;
-            if (anim == -1) {
+            if (anim == -1)
+            {
                 altA = 0x2029;
                 altB = 0x2028;
-            } else if (anim == -2) {
+            }
+            else if (anim == -2)
+            {
                 altA = 0x2058;
                 altB = 0x2057;
             }
-            if (image == headImage) {
-                if (mode == 0) {
-                    if (((struct PosePart *)obj->part)->flags & 0x200) {
+            if (image == headImage)
+            {
+                if (mode == 0)
+                {
+                    if (((struct PosePart *)obj->part)->flags & 0x200)
+                    {
                         image = altA;
-                    } else if (((struct PosePart *)obj->part)->flags & 0x100) {
+                    }
+                    else if (((struct PosePart *)obj->part)->flags & 0x100)
+                    {
                         image = altB;
                     }
                 }
-                if (image == headImage) {
-                    if (((struct PosePart *)obj->part)->speed * 100 < ((struct PosePart *)obj->part)->size * 15 && mode == 0) {
+                if (image == headImage)
+                {
+                    if (((struct PosePart *)obj->part)->speed * 100 <
+                            ((struct PosePart *)obj->part)->size * 15 &&
+                        mode == 0)
+                    {
                         mode = 0xE;
                     }
                 }
             }
 
-            if (gWorld->flagsC.byte & 0x80) {
-                switch (image) {
-                case 0x2000: image = 0x203A; break;
-                case 0x204D: image = 0x2069; break;
-                case 0x2025: image = 0x203C; break;
-                case 0x2054: image = 0x206B; break;
+            if (gWorld->flagsC.byte & 0x80)
+            {
+                switch (image)
+                {
+                case 0x2000:
+                    image = 0x203A;
+                    break;
+                case 0x204D:
+                    image = 0x2069;
+                    break;
+                case 0x2025:
+                    image = 0x203C;
+                    break;
+                case 0x2054:
+                    image = 0x206B;
+                    break;
                 }
-                if (image != 0 && image != defImage) {
+                if (image != 0 && image != defImage)
+                {
                     obj_setup_load(part, image);
                 }
 
                 sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
 
-                if (obj != (struct Actor *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8)) {
+                if (obj != (struct Actor *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8))
+                {
                     part = ((struct PosePart *)gWorld->slots[HERO_SLOT_A])->part;
-                } else {
+                }
+                else
+                {
                     part = ((struct PosePart *)gWorld->slots[HERO_SLOT_B])->part;
                 }
 
                 defImage = part->key16 | ((((u32)part->b1E.byte << 28) >> 16) + 0x1000);
-                switch (image) {
-                case 0x203A: image = 0x206A; break;
-                case 0x2069: image = 0x203B; break;
+                switch (image)
+                {
+                case 0x203A:
+                    image = 0x206A;
+                    break;
+                case 0x2069:
+                    image = 0x203B;
+                    break;
                 case 0x203C:
-                    if (mode == 6) {
+                    if (mode == 6)
+                    {
                         return;
                     }
                     image = 0x206C;
                     break;
                 case 0x206B:
-                    if (mode == 6) {
+                    if (mode == 6)
+                    {
                         return;
                     }
                     image = 0x203D;
                     break;
-                case 0x2029: image = 0x206E; break;
-                case 0x2058: image = 0x203F; break;
-                case 0x2028: image = 0x206D; break;
-                case 0x2057: image = 0x203E; break;
-                case 0x2027: image = 0x2075; break;
-                case 0x2056: image = 0x2046; break;
-                case 0x2010: image = 0x206F; break;
-                case 0x2011: image = 0x2040; break;
-                case 0x2008: image = 0x2070; break;
-                case 0x2009: image = 0x2041; break;
-                case 0x200C: image = 0x2071; break;
-                case 0x200D: image = 0x2042; break;
-                case 0x2006: image = 0x2072; break;
-                case 0x2007: image = 0x2043; break;
-                case 0x200A: image = 0x2073; break;
-                case 0x200B: image = 0x2044; break;
-                case 0x200E: image = 0x2074; break;
-                case 0x200F: image = 0x2045; break;
-                case 0x2016: image = 0x2077; break;
-                case 0x201A: image = 0x2078; break;
-                case 0x2014: image = 0x2079; break;
-                case 0x2018: image = 0x207A; break;
-                case 0x201C: image = 0x207B; break;
+                case 0x2029:
+                    image = 0x206E;
+                    break;
+                case 0x2058:
+                    image = 0x203F;
+                    break;
+                case 0x2028:
+                    image = 0x206D;
+                    break;
+                case 0x2057:
+                    image = 0x203E;
+                    break;
+                case 0x2027:
+                    image = 0x2075;
+                    break;
+                case 0x2056:
+                    image = 0x2046;
+                    break;
+                case 0x2010:
+                    image = 0x206F;
+                    break;
+                case 0x2011:
+                    image = 0x2040;
+                    break;
+                case 0x2008:
+                    image = 0x2070;
+                    break;
+                case 0x2009:
+                    image = 0x2041;
+                    break;
+                case 0x200C:
+                    image = 0x2071;
+                    break;
+                case 0x200D:
+                    image = 0x2042;
+                    break;
+                case 0x2006:
+                    image = 0x2072;
+                    break;
+                case 0x2007:
+                    image = 0x2043;
+                    break;
+                case 0x200A:
+                    image = 0x2073;
+                    break;
+                case 0x200B:
+                    image = 0x2044;
+                    break;
+                case 0x200E:
+                    image = 0x2074;
+                    break;
+                case 0x200F:
+                    image = 0x2045;
+                    break;
+                case 0x2016:
+                    image = 0x2077;
+                    break;
+                case 0x201A:
+                    image = 0x2078;
+                    break;
+                case 0x2014:
+                    image = 0x2079;
+                    break;
+                case 0x2018:
+                    image = 0x207A;
+                    break;
+                case 0x201C:
+                    image = 0x207B;
+                    break;
                 case 0x2012:
-                case 0x201E: image = 0x2076; break;
-                case 0x2017: image = 0x2048; break;
-                case 0x201B: image = 0x2049; break;
-                case 0x2015: image = 0x204A; break;
-                case 0x2019: image = 0x204B; break;
-                case 0x201D: image = 0x204C; break;
+                case 0x201E:
+                    image = 0x2076;
+                    break;
+                case 0x2017:
+                    image = 0x2048;
+                    break;
+                case 0x201B:
+                    image = 0x2049;
+                    break;
+                case 0x2015:
+                    image = 0x204A;
+                    break;
+                case 0x2019:
+                    image = 0x204B;
+                    break;
+                case 0x201D:
+                    image = 0x204C;
+                    break;
                 case 0x2013:
-                case 0x201F: image = 0x2047; break;
+                case 0x201F:
+                    image = 0x2047;
+                    break;
                 default:
                     return;
                 }
-                if (image != defImage) {
+                if (image != defImage)
+                {
                     obj_setup_load(part, image);
                 }
                 sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
                 return;
             }
-        } else if (state == 4) {
-            if (image == headImage && mode == 0) {
-                if (((struct PosePart *)obj->part)->flags & 0x100) {
+        }
+        else if (state == 4)
+        {
+            if (image == headImage && mode == 0)
+            {
+                if (((struct PosePart *)obj->part)->flags & 0x100)
+                {
                     mode = ((struct PosePart *)obj->part)->imgEntry->mode8;
-                    if (mode == -1) {
+                    if (mode == -1)
+                    {
                         mode = 1;
                     }
                     bit4 = 1;
@@ -5639,32 +5782,41 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         }
     }
 
-    if (image != defImage) {
+    if (image != defImage)
+    {
         obj_setup_load(part, image);
     }
     ring = (struct PosePart *)obj->part;
-    if (ring == 0) {
+    if (ring == 0)
+    {
         goto update;
     }
-    if ((struct Actor *)((u8 *)ring + 8) != obj && !(obj->flags.byte & 8)) {
+    if ((struct Actor *)((u8 *)ring + 8) != obj && !(obj->flags.byte & 8))
+    {
         goto update;
     }
 
     sprite_update_part(ring->part, mode, flags, flip, bit4, poseAnim);
-    for (child = ring->children; child != 0; child = child->child) {
-        if (child->flags.byte & 8) {
+    for (child = ring->children; child != 0; child = child->child)
+    {
+        if (child->flags.byte & 8)
+        {
             sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
         }
     }
 
     node = ring->next;
-    if (node == 0) {
+    if (node == 0)
+    {
         return;
     }
-    while (node != ring) {
+    while (node != ring)
+    {
         sprite_update_part(node->part, mode, flags, flip, bit4, poseAnim);
-        for (child = node->children; child != 0; child = child->child) {
-            if (child->flags.byte & 8) {
+        for (child = node->children; child != 0; child = child->child)
+        {
+            if (child->flags.byte & 8)
+            {
                 sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
             }
         }
@@ -5677,7 +5829,8 @@ update:
 }
 
 /* Gives part p the pose values of another part (see apply_pose_to_parts). */
-static inline void sprite_copy_pose(struct Sprite *p, s32 a, s32 b, s32 c, s32 d, s32 e, s32 flip, s32 mid, s32 bit4, s32 anim)
+static inline void sprite_copy_pose(struct Sprite *p, s32 a, s32 b, s32 c, s32 d, s32 e, s32 flip, s32 mid,
+                                    s32 bit4, s32 anim)
 {
     p->unk04 = a;
     p->scale = b;
@@ -5689,7 +5842,6 @@ static inline void sprite_copy_pose(struct Sprite *p, s32 a, s32 b, s32 c, s32 d
     p->flags.bits.hold = bit4;
     p->animSpeed = anim;
 }
-
 
 /* Copies the object's pose (its part values, flip, mid and bit4 flags and anim)
  * onto every part of its sprite ring: the ring's head part, then the children of each

@@ -13,7 +13,8 @@ struct SlotTimer;
 
 void owner_step(struct Owner *owner);
 void text_bubble_show_at(struct Owner *owner, s32 x, s32 y, u32 arg);
-u32 owner_init_entry(u8 *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, void *gfx, u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots);
+u32 owner_init_entry(u8 *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, void *gfx, u16 bgArg,
+                     u32 curWord20, u8 curMid4, u8 keep_slots);
 void owner_tick_records(struct Owner *owner);
 void owner_reset(struct Owner *owner);
 void slot_load_object(struct Owner *owner, u32 index);

@@ -26,7 +26,6 @@
 #include "battle/partner_contact.h"
 #include "globals.h"
 
-
 /* Starts the pose for both heroes of the pair: reads the pose value from the party record, gives the
    partner and both heroes the same animation, partner and frame, and resets their counters. Then it
    hands over to hero_pair_place_mirror and schedules the partner's pose task. Returns 1. */
@@ -68,10 +67,8 @@ s32 hero_pair_start_c(struct Actor *body)
     return 1;
 }
 
-
 /* HeroSprite.flags: the current animation has finished */
 #define HERO_SPRITE_ANIM_DONE 8
-
 
 /*
  * Ends a pair move: sets the world mode bits from the party flags, then, once each hero's
@@ -89,8 +86,7 @@ void hero_pair_place_mirror(struct Actor *body)
 
     gWorld->unk0E = 2;
     /* world mode bits 6-7 from bit 0 of Mario's flag sets 3 and 6 */
-    gWorld->mode.bits.hi2 =
-        (gParty->bros[0].flags3 & 1) + (gParty->bros[0].flags6 & 1) * 2;
+    gWorld->mode.bits.hi2 = (gParty->bros[0].flags3 & 1) + (gParty->bros[0].flags6 & 1) * 2;
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     set_slot_value(0x53, -1);
@@ -99,7 +95,8 @@ void hero_pair_place_mirror(struct Actor *body)
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
     {
         data = heroB->part;
-        place_targets(heroB, data->targetX / 0x100 + 0x14, data->targetY / 0x100 - 0x10, data->targetH / 0x100, -1);
+        place_targets(heroB, data->targetX / 0x100 + 0x14, data->targetY / 0x100 - 0x10,
+                      data->targetH / 0x100, -1);
         set_motion_start(heroB, 0x200);
     }
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
@@ -125,7 +122,8 @@ void hero_pair_place_mirror(struct Actor *body)
     if ((heroA->mode & 6) == 2 || (heroA->mode & 6) == 4)
     {
         data = heroA->part;
-        place_targets(heroA, data->targetX / 0x100 - 0x14, data->targetY / 0x100 + 0x10, data->targetH / 0x100, -1);
+        place_targets(heroA, data->targetX / 0x100 - 0x14, data->targetY / 0x100 + 0x10,
+                      data->targetH / 0x100, -1);
         set_motion_start(heroA, 0x200);
     }
     if ((heroA->mode & 6) == 2 || (heroA->mode & 6) == 4)
@@ -323,9 +321,6 @@ after_zero:
 /* Actor.flags bit set once the body's current motion has finished. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
-
-
-
 /* Hero pair state: once hero A's animation has finished, sets slot 0xAF (set_slot_value), starts
    A's action 2 of 0x2033 and B's action 7 of 0x2062 (each only while active, sprite mode 1) and
    goes on to hero_b_sprite_fx_partner_target. */
@@ -374,7 +369,8 @@ void hero_b_sprite_fx_partner_target(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            place_targets(body_b, partner->baseX / 0x100 + partner->ofsX - 8, partner->baseY / 0x100 + partner->ofsY, 8, -1);
+            place_targets(body_b, partner->baseX / 0x100 + partner->ofsX - 8,
+                          partner->baseY / 0x100 + partner->ofsY, 8, -1);
             set_motion_start(body_b, 0x200);
         }
         body->state = hero_b_active_link_partner;
@@ -432,7 +428,8 @@ void hero_b_sprite_place_height(struct Actor *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             /* 24.8 fixed point to whole units */
-            place_targets(body_b, body_b->baseX / 0x100 + body_b->ofsX - 0xC, body_b->baseY / 0x100 + body_b->ofsY, 0, -1);
+            place_targets(body_b, body_b->baseX / 0x100 + body_b->ofsX - 0xC,
+                          body_b->baseY / 0x100 + body_b->ofsY, 0, -1);
             body_b->arcHeight = body_b->baseZ / 0x100 + 4;
             set_motion_offsets(body_b, 0x500);
         }
@@ -536,6 +533,7 @@ void hero_pair_fx_anim_a_b(struct Actor *body)
         sprite_set_action(body_b, 1, 0x2062, 0);
         body_b->sprite->flags.bits.mode = 1;
     }
-    effect_spawn_at(0x2FE6, body_a->posX / 0x100 + 0x18, body_a->posY / 0x100, body_a->posZ / 0x100 + 0x18, body_b);
+    effect_spawn_at(0x2FE6, body_a->posX / 0x100 + 0x18, body_a->posY / 0x100, body_a->posZ / 0x100 + 0x18,
+                    body_b);
     body->state = hero_a_wait_visible_anim_24;
 }

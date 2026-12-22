@@ -10,7 +10,8 @@ struct AnimTick;
 struct SplinePath;
 struct TimerObj;
 
-/* Link window scene with its session buffers, link key checks, on-screen timer and animation tasks, and the vector math in the same run. */
+/* Link window scene with its session buffers, link key checks, on-screen timer and animation tasks, and
+ * the vector math in the same run. */
 
 void link_window_open(u32 mode);
 void serial_free_buffers(void);
@@ -19,13 +20,15 @@ void serial_realloc_buffers(void);
 void start_scene_or_textbox(void);
 void update_link_slot(void);
 void set_link_slot_mask(u32 mask);
-struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *data, u16 arg4, u16 index, u8 pal, u8 arg7);
+struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *data, u16 arg4, u16 index,
+                                      u8 pal, u8 arg7);
 /* Moves a spline path on by its speed and writes the current position; returns 1 while the path runs on. */
 u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y);
 void vec4_normalize(s32 *v);
 void rotate_vec(s32 *v, u32 angle, s32 *outX, s32 *outY, s32 *outZ);
 void vec3_normalize_0801B540(s32 *vec);
-void store_record(u32 *rec, u32 dx, u32 dy, u32 dz, u32 skipX, u32 skipY, u32 skipZ, u16 scaleX, u16 scaleY, u16 scaleZ);
+void store_record(u32 *rec, u32 dx, u32 dy, u32 dz, u32 skipX, u32 skipY, u32 skipZ, u16 scaleX, u16 scaleY,
+                  u16 scaleZ);
 void quat_mul_pure_fixed(s32 *q, s32 vx, s32 vy, s32 vz);
 void quat_mul_fixed(s32 *q, s32 *p);
 u32 *record4_set(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3);

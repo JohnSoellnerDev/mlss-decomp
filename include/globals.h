@@ -105,7 +105,8 @@ extern struct World *gWorld;
 extern u8 *gWorkBuf;
 extern u16 *gWinLineTablePtr;
 extern struct Party *gParty; /* the party block: the bros' records, money, items and gear */
-extern struct PartySpriteRec *gPartySpriteRecs; /* the two sprite records in the party block (gParty->sprites) */
+/* the two sprite records in the party block (gParty->sprites) */
+extern struct PartySpriteRec *gPartySpriteRecs;
 extern u8 *gSaveImageBuf;
 extern u8 gGameMode[];
 extern u8 *gIrisHblankBuf;

@@ -8,7 +8,8 @@ struct Actor;
 struct Sprite;
 struct Actor;
 
-/* Link-animation actors: the pair-link shots and their hit handlers, plus the sprite callbacks that drive them. */
+/* Link-animation actors: the pair-link shots and their hit handlers, plus the sprite callbacks that drive
+ * them. */
 
 void countdown_set_anim_0b_place_part(struct Actor *obj);
 void link_actor_pair_start(struct Actor *obj);

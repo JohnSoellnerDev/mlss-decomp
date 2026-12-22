@@ -11,7 +11,8 @@ struct LogoScene;
 struct Room;
 struct TextBoxObj;
 
-/* Overlay menu and scene objects: their create, step and free functions, the map scene update, and the serial link setup at its end. */
+/* Overlay menu and scene objects: their create, step and free functions, the map scene update, and the
+ * serial link setup at its end. */
 
 struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style);
 void overlay_update(struct OverlayObj *obj);

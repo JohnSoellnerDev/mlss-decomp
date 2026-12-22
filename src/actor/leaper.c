@@ -15,7 +15,6 @@
 
 struct InitRecord;
 
-
 struct SubObj *obj_get_sprite(void *obj);
 
 void obj_init_from_record(void *obj, struct InitRecord *arg);
@@ -23,7 +22,8 @@ void obj_create_sprite(void *obj, u32 zero);
 void obj_set_sprite_kind(void *obj, u32 kind);
 
 /* Messages an object's behavior gets besides the per-frame update (0). */
-enum {
+enum
+{
     OBJ_MSG_START = 3,
     OBJ_MSG_FREE = 4,
     OBJ_MSG_JUMP_TO_HERO_A = 6, // jump so it comes down where hero A will be in 90 frames
@@ -31,14 +31,15 @@ enum {
 };
 
 // What a behavior function returns.
-enum {
+enum
+{
     OBJ_KEEP = 0,
     OBJ_DONE = 1,     // remove it
     OBJ_MISSED = 2,   // left behind by the bros
 };
 
-
-struct SpriteMode11 {
+struct SpriteMode11
+{
     u8 low2 : 2;
     u8 mode : 2;
     u8 high : 4;
@@ -46,7 +47,8 @@ struct SpriteMode11 {
 
 /* Class E080 object (made by obj_init_e080): a sprite with a hidden overlay sprite at the
    screen centre. */
-struct E080Obj {
+struct E080Obj
+{
     struct SubObj *sprite;
     u8 filler04[0x2C];
     const void *klass;
@@ -87,7 +89,8 @@ struct E080Obj *obj_init_e080(struct E080Obj *obj, u32 initArg, u16 kind)
 
 /* An enemy (class E060) that sways from side to side under the surface until hero A comes
    near, then leaps out with a splash and falls back. Positions are 8.8 pixels. */
-struct Leaper {
+struct Leaper
+{
     struct SubObj *sprite;  /* unk11 bit 6: mirror, unk1F: the parts' priorities */
     s32 posX;
     s32 posY;
@@ -107,7 +110,8 @@ struct Leaper {
     u16 flags;              /* bit 0: the splash has been shown */
 };
 
-enum {
+enum
+{
     LEAPER_IDLE = 0,
     LEAPER_SWAY = 1,
     LEAPER_LEAP = 2,
@@ -129,7 +133,8 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
     u16 phase;
     s32 dv;
 
-    switch (msg) {
+    switch (msg)
+    {
     case OBJ_MSG_START:
         obj->klass->unk34((u8 *)obj + obj->klass->unk30);
         obj->state = LEAPER_SWAY;
@@ -139,7 +144,8 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
         obj->splash->unk12.bits.bit5 = 1;
         break;
     default:
-        switch (obj->state) {
+        switch (obj->state)
+        {
         case LEAPER_IDLE:
             break;
         case LEAPER_SWAY:
@@ -151,7 +157,8 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
                 obj_get_sprite(obj)->unk11.bits.bit6 = 1;
             else
                 obj_get_sprite(obj)->unk11.bits.bit6 = 0;
-            if (((struct E0E0Char *)gGamePtr->charA)->unk04 - obj->posX > -LEAPER_TRIGGER_DIST) {
+            if (((struct E0E0Char *)gGamePtr->charA)->unk04 - obj->posX > -LEAPER_TRIGGER_DIST)
+            {
                 obj_set_sprite_kind(obj, 0x35);
                 obj->phase = 0;
                 obj->fallAccel = 0;
@@ -166,18 +173,24 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
             obj->velY = obj->velY + dv;
             obj->posX += obj->velX;
             obj->posY += (s16)obj->velY;
-            if ((s16)obj->velY > 0) {
+            if ((s16)obj->velY > 0)
+            {
                 obj_get_sprite(obj)->unk1F.bits.f0 = 2;
                 obj_get_sprite(obj)->unk1F.bits.f2 = 2;
                 obj_get_sprite(obj)->unk1F.bits.f4 = 2;
                 obj_get_sprite(obj)->unk1F.bits.f6 = 2;
-            } else if ((obj->posY >> 8) < *(s16 *)gIrisHblankBuf) {
-                if ((((u8)obj->flags ^ 1) & 1) != 0) {
+            }
+            else if ((obj->posY >> 8) < *(s16 *)gIrisHblankBuf)
+            {
+                if ((((u8)obj->flags ^ 1) & 1) != 0)
+                {
                     /* first time above the surface: show the splash */
                     obj->splash->unk12.bits.bit5 = 0;
                     obj->sprite->unk11.bits.mode = 0;
                     obj->flags |= 1;
-                } else if (obj->splash->unk12.byte & 8) {
+                }
+                else if (obj->splash->unk12.byte & 8)
+                {
                     obj->splash->unk12.byte |= 0x20;
                 }
             }
@@ -191,17 +204,20 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
     }
     return OBJ_KEEP;
 }
+
 // Upward speed (-0x1F4 in velY's 8.8 fixed point) a hopper jumps with.
 #define HOPPER_JUMP_SPEED 0xFE0C
 
-enum {
+enum
+{
     HOPPER_IDLE = 0,
     HOPPER_HOPPING = 1,
     HOPPER_FREED = 2,
 };
 
 // An object that keeps hopping on its home spot (obj_behavior_dfe0).
-struct DfeObj {
+struct DfeObj
+{
     u8 filler0[4];
     s32 x;              // 24.8 fixed point
     s32 y;
@@ -268,4 +284,3 @@ u32 obj_behavior_dfe0(struct DfeObj *obj, u32 unused1, u16 gravity, u32 unused3,
     }
     return OBJ_KEEP;
 }
-

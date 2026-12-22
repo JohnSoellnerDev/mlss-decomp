@@ -15,7 +15,6 @@
 #include "struct/pair_vtbl.h"
 #include "struct/pair_sub.h"
 
-
 /* Per tick of timer26E: A's sprite scale (half4 = entry << 4, half6 = (entry << 8) / divisor). */
 struct RampEntry
 {
@@ -102,8 +101,9 @@ void pair_state_80_start(struct Room *obj)
     ((struct Bits8 *)&obj->flags20B)->b7 = 1;
     ((struct Lo3Bits *)&(*pb)->stateBits214)->lo3 = 4;
     obj_set_id((struct FieldObj *)(*pb), (*pb)->byte54 == 0 ? 0x1025 : 0x103F);
-    motion_obj_set_move_target((struct FieldObj *)(*pb), ((*pa)->posZ + (*pa)->posZB - ((*pb)->posZ + (*pb)->posZB)) / 0x100 + 0x10,
-        0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
+    motion_obj_set_move_target((struct FieldObj *)(*pb),
+                               ((*pa)->posZ + (*pa)->posZB - ((*pb)->posZ + (*pb)->posZB)) / 0x100 + 0x10,
+                               0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
     (*pb)->sprite->flags12.bits.mode = 1;
     obj->timer26E = 0;
     obj->timer272 = 0x1E;
@@ -310,6 +310,7 @@ void pair_b_state_80_8f(struct Room *obj)
             struct PairSub **slotB = &obj->subB;
             struct PairSub **slotA;
             struct PairSub **slot;
+
             struct PairSub *b;
 
             {
@@ -318,6 +319,7 @@ void pair_b_state_80_8f(struct Room *obj)
                 ((struct Lo3Bits *)&(*slotA)->stateBits214)->lo3 = 3;
                 ((struct Lo3Bits *)&b2->stateBits214)->lo3 = 3;
             }
+
             b = *slotB;
             if (b->byte54 == 0)
             {
@@ -337,8 +339,8 @@ void pair_b_state_80_8f(struct Room *obj)
                 struct PairSub *mover = *slot;
 
                 a = obj->subA;
-                contacts_obj_start_move((struct MoveObj *)mover, 1, 0, a->posX / 0x100, a->posY / 0x100, a->posZ / 0x100,
-                    mover->move23E);
+                contacts_obj_start_move((struct MoveObj *)mover, 1, 0, a->posX / 0x100, a->posY / 0x100,
+                                        a->posZ / 0x100, mover->move23E);
             }
             obj->subA->state4++;
             obj->subB->state4++;
@@ -349,8 +351,8 @@ void pair_b_state_80_8f(struct Room *obj)
     {
         struct PairSub **slotB = &obj->subB;
 
-        if (!((overlaps_entry_lists(obj, (*slotB)) || ((*slotB)->posZB != 0 && (*slotB)->unk01 == -1))
-            && obj_flags_2b5_07_set((struct FieldObj *)(*slotB))))
+        if (!((overlaps_entry_lists(obj, (*slotB)) || ((*slotB)->posZB != 0 && (*slotB)->unk01 == -1)) &&
+              obj_flags_2b5_07_set((struct FieldObj *)(*slotB))))
         {
             struct PairSub **slotB2 = &obj->subB;
             struct PairSub **slotA;

@@ -32,10 +32,8 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 
-
 #define KEY_A 1
 #define KEY_B 2
-
 
 // World.flags: slow everything down while a timed press is due.
 #define WORLD_SLOW_TIMING 8
@@ -45,8 +43,8 @@
 
 // The top four bits of HeroWork.timing hold the result of a timed button press.
 #define TIMING_PENDING 0
-#define TIMING_MISSED  1
-#define TIMING_HIT     2
+#define TIMING_MISSED 1
+#define TIMING_HIT 2
 #define TIMING_RESULT(timer) (((timer) >> 12) & 0xF)
 #define WITH_TIMING_RESULT(timer, result) (((timer) & 0xFFF) | ((result) << 12))
 
@@ -58,7 +56,6 @@
 
 // Actor.mode: the hero is in play (bits 1-2 are 1 or 2).
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-
 
 /* Step 16 of hero A, once hero B is idle: if A is in one of its two walking modes (mode & 6 is 2 or 4)
    it restarts its move at rate 0x4000 / 0x10 from progress 0 and clears its active flag; then this body
@@ -347,13 +344,15 @@ void hero_b_follow_tracked_object(struct Actor *body)
             x = (s16)obj_last_x(tracked_obj()) - 0x18;
             y = (s16)obj_last_y(tracked_obj()) + spriteOfsY;
             place_targets(body_b, x, y, 0, -1);
-            { u16 height = 0x28; body_b->arcHeight = height; }
+            {
+                u16 height = 0x28;
+                body_b->arcHeight = height;
+            }
             set_motion_offsets(body_b, 0x600);
         }
         body->state = hero_b_enter_side;
     }
 }
-
 
 /*
  * Starts hero B's move at its target (body->partner). A target more than 45 px to B's left is out
@@ -385,8 +384,7 @@ void hero_b_place_beside_partner(struct Actor *body)
     {
         if ((hero_b->body.mode & 6) == 2 || (hero_b->body.mode & 6) == 4)
         {
-            place_targets(body_b, target->baseX / 0x100 + target->ofsX,
-                          target->baseY / 0x100 + target->ofsY,
+            place_targets(body_b, target->baseX / 0x100 + target->ofsX, target->baseY / 0x100 + target->ofsY,
                           target->baseZ / 0x100 + target->ofsZ, -1);
             {
                 u16 height = 0x28;
@@ -944,7 +942,6 @@ void pair_action_pick_partner(struct Actor *body)
 /* Actor.flags bit step_motion sets when the body has reached its motion target. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
-
 /* Softer frame values (0x66) for the three body chains, layer 6 for every listed sprite. */
 static inline void frames_soft(struct Actor *a, struct Actor *b, struct Actor *partner)
 {
@@ -1050,7 +1047,7 @@ void pair_action_approach(struct Actor *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             place_targets(body_b, partner->baseX / 0x100 + partner->ofsX,
-                partner->baseY / 0x100 + partner->ofsY, 0, -1);
+                          partner->baseY / 0x100 + partner->ofsY, 0, -1);
             {
                 u16 height = 0x28;
                 body_b->arcHeight = height;
@@ -1111,8 +1108,7 @@ done:
     if ((body_b->flags.byte & HERO_FLAG_MOTION_DONE) != 0)
     {
         set_slot_value(0x30, -1);
-        effect_spawn_at(0x2FF9, body_b->posX / 0x100, body_b->posY / 0x100,
-            body_b->posZ / 0x100, body_b);
+        effect_spawn_at(0x2FF9, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             sprite_set_action(body_b, 0xB, 0x2061, 0);
@@ -1197,8 +1193,7 @@ done:
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
         motion = body_b->part;
-        place_targets(body_b, motion->targetX / 0x100, motion->targetY / 0x100,
-            motion->targetH / 0x100, -1);
+        place_targets(body_b, motion->targetX / 0x100, motion->targetY / 0x100, motion->targetH / 0x100, -1);
         set_motion_start(body_b, 0x400);
     }
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -1207,8 +1202,7 @@ done:
             sprite_set_action(body_b, 0, 0x2002, 0);
         else
             sprite_set_action(body_b, 0, 0x204F, 0);
-        body_b->sprite->mirror.bits.flip =
-            (span_p = &HERO_WORK(body_b)->span.a)[0] >= span_p[1];
+        body_b->sprite->mirror.bits.flip = (span_p = &HERO_WORK(body_b)->span.a)[0] >= span_p[1];
         body_b->sprite->flags.bits.mode = 0;
     }
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -1219,8 +1213,7 @@ done:
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
         motion = body_a->part;
-        place_targets(body_a, motion->targetX / 0x100, motion->targetY / 0x100,
-            motion->targetH / 0x100, -1);
+        place_targets(body_a, motion->targetX / 0x100, motion->targetY / 0x100, motion->targetH / 0x100, -1);
         set_motion_start(body_a, 0x400);
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
@@ -1229,8 +1222,7 @@ done:
             sprite_set_action(body_a, 0, 0x2002, 0);
         else
             sprite_set_action(body_a, 0, 0x204F, 0);
-        body_a->sprite->mirror.bits.flip =
-            (span_p = &HERO_WORK(body_a)->span.a)[0] >= span_p[1];
+        body_a->sprite->mirror.bits.flip = (span_p = &HERO_WORK(body_a)->span.a)[0] >= span_p[1];
         body_a->sprite->flags.bits.mode = 0;
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
@@ -1273,8 +1265,8 @@ void pair_action_b_follow_partner(struct Actor *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             place_targets(body_b, partner->baseX / 0x100 + partner->ofsX - 0x18,
-                partner->baseY / 0x100 + partner->ofsY,
-                partner->baseZ / 0x100 + partner->ofsZ - 0xC, -1);
+                          partner->baseY / 0x100 + partner->ofsY,
+                          partner->baseZ / 0x100 + partner->ofsZ - 0xC, -1);
             set_motion_start(body_b, 0x380);
         }
         HERO_WORK(body_b)->timing = HERO_WORK(body_b)->timing & 0xFFF;
@@ -1482,8 +1474,8 @@ void hero_b_to_partner_slow(struct Actor *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             place_targets(body_b, partner->baseX / 0x100 + partner->ofsX - 24,
-                partner->baseY / 0x100 + partner->ofsY,
-                partner->baseZ / 0x100 + partner->ofsZ - 12, -1);
+                          partner->baseY / 0x100 + partner->ofsY, partner->baseZ / 0x100 + partner->ofsZ - 12,
+                          -1);
             set_motion_start(body_b, 0x480);
         }
         HERO_WORK(body_b)->timing = HERO_WORK(body_b)->timing & 0xFFF;

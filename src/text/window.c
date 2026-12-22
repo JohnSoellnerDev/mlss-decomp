@@ -28,7 +28,6 @@
 #include "globals.h"
 #include "struct/byte_bits.h"
 
-
 struct FramePos
 {
     u16 x;
@@ -58,7 +57,6 @@ struct MapWindow
     u8 *fader;          /* fades the screen in and out */
 };
 
-
 /* window task header: state, linked block and class pointer */
 struct WinHead
 {
@@ -73,13 +71,13 @@ extern s8 gWindowScrollTable[];
 struct MenuTable;
 struct MapObj;
 
-
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
 extern u8 gWindowCreateBlockTag[];
 extern u8 gWindowCreateBlock2Tag[];
 extern u8 gWindowCreateSpriteTag[];
 extern u16 gWindowSizeTable[];
+
 /* Sets up the map screen task: blanks the display, looks up the map layout and marker
    position for this id, then creates its sub-task, the screen fader and the map object. */
 struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData, u16 id)
@@ -120,12 +118,13 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
     window->block = block;
     *(struct MapWindow **)(block + 0x14) = window;
     set_flag_2_2(block);
-    fader = (u8 *)menu_obj_init(heap_alloc2(0x5C, 0, gWindowCreateBlock2Tag, 0), 8, gWindowCreateBlock2Tag, 8);
+    fader =
+        (u8 *)menu_obj_init(heap_alloc2(0x5C, 0, gWindowCreateBlock2Tag, 0), 8, gWindowCreateBlock2Tag, 8);
     window->fader = fader;
     *(struct MapWindow **)(fader + 0x14) = window;
     set_flag_2_2(fader);
     map = (u8 *)map_obj_start(heap_alloc2(0x59C, 0, gWindowCreateSpriteTag, 0), 8, gWindowCreateSpriteTag,
-                        window->mapLayout, window->scrollX, window->scrollY, window->fader);
+                              window->mapLayout, window->scrollX, window->scrollY, window->fader);
     window->map = map;
     *(struct MapWindow **)(map + 0x14) = window;
     init_obj_09a8(0x15C0, 0, 1, 0x80);
@@ -192,8 +191,8 @@ void window_state_step(struct MapWindow *window)
         sys = &gSys;
         sys->palMask = -1; /* reload every palette */
         display_start_fade((struct MenuTable *)window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
-        *(u16 *)0x02000000 = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON
-                           | DISPCNT_OBJ_1D_MAP;
+        *(u16 *)0x02000000 =
+            DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_1D_MAP;
         ((struct WinHead *)window)->state = 3;
         break;
     case 3:
@@ -495,7 +494,8 @@ void window_free(struct WinObj *w, u32 kind)
     task_remove((struct ListNode *)w, kind);
 }
 
-/* Sets a window sub-block's class (+0x18) to gWindowSubBlockClass, then removes it from its task list with the given kind. */
+/* Sets a window sub-block's class (+0x18) to gWindowSubBlockClass, then removes it from its task list with
+ * the given kind. */
 void window_sub_block_remove(void *block, u32 kind)
 {
     *(u32 *)(block + 0x18) = (u32)gWindowSubBlockClass;
@@ -513,14 +513,13 @@ void *window_sub_block_init(void *obj, u8 kind, u8 *data)
 /* Sets up a message window at tile (x, y), w by h tiles: draws its frame into the tile map (corner, edge
  * and fill tiles, the flipped ones on the right), copies the map to VRAM and starts the window's
  * open animation with its window-layer registers. */
-void window_place(window, map, x, y, w, h, vram)
-    void *window;
-    u16 *map;
-    u8 x;
-    u8 y;
-    u8 w;
-    u8 h;
-    u16 vram;
+void window_place(window, map, x, y, w, h, vram) void *window;
+u16 *map;
+u8 x;
+u8 y;
+u8 w;
+u8 h;
+u16 vram;
 {
     s32 i;
     s32 j;
@@ -641,177 +640,175 @@ void window_anim_step(struct AnimWin *win)
 
 struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
 {
-  struct TextChild *child;
-  u8 *buf;
-  u16 *map;
-  vu16 *bg;
-  vu16 *ofs;
-  u32 aligned;
-  u32 zeroWord;
-  task_insert((struct ListNode *)tb, prio, tag);
-  tb->unk18 = gDescTextbox;
-  gBldCntShadow = 0xBF;
-  gBldYShadow = 0x10;
-  *((u16 *) (((u8 *) (&gBldYShadow)) - 0x54)) = 0;
-  frame_update();
-  gSys.keys[0].interval = 8;
-  ((struct BoxOpts *) (&tb->unk3C))->mode = mode;
-  serial_link_enable();
-  child = heap_alloc2(0x1C, 0, gTagOtdr, 0);
-  task_insert((struct ListNode *)child, 8, gTagOtdr);
-  child->desc = gDescChild;
-  tb->unk20 = child;
-  child->owner = tb;
-  tb->unk3D = 0;
-  tb->unk1C = 0x10;
-  tb->unk40 = heap_alloc(0x800, 1, gTagWinMap, 0);
-  ((struct BoxOpts *) (&tb->unk3C))->lang = gSys.lang;
-  ((struct BoxOpts *) (&tb->unk3C))->opts = (gSys.optA | (gSys.optB << 1)) | (((((u32) gSaveImageBuf[8]) << 26) >> 31) << 2);
-  tb->unk1D = 0;
-  ((void (*)(u32, u8 *, u32)) gMemRoutines)(0, tb->unk48, 8);
-  buf = heap_alloc(0x8000, 1, gTagDecomp, 0);
-  gRamDecompressRoutine(gSharedBg083a26d4, buf);
-  cpu_fast_set(buf, (void *) 0x06000000, (read_varlen_plus1(gSharedBg083a26d4) >> 2) & 0x1FFFFF);
-  gRamDecompressRoutine(gOptionsMenuSheet, buf);
-  cpu_fast_set(buf, (void *) 0x06010000, (read_varlen_plus1(gOptionsMenuSheet) >> 2) & 0x1FFFFF);
-  if (mode == 0)
-  {
-    u16 *row;
-    s32 count;
-    cpu_fast_set(gTextboxFrameTilemap, buf, 0x200);
-    for (row = ((u16 *) buf) + 0xA0, count = 4; count != 0; count--, row += 0x60)
-    {
-      u16 *a;
-      u16 *b;
-      s32 k;
-      row[4] = 1;
-      row[0x24] = 3;
-      row[0x19] = 0x401;
-      row[0x39] = 0x403;
-      b = row + 0x25;
-      a = row + 5;
-      for (k = 0; k < 20; k++)
-      {
-        a[k] = 2;
-        b[k] = 0x11;
-      }
-
-    }
-
-    cpu_fast_set(buf, (void *) 0x0600D800, 0x200);
-  }
-  if (buf != NULL)
-  {
-    heap_free_a(buf);
-  }
-  init_obj_09a8(0x3000, 8, 0, 0x80);
-  tb->unk50 = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-  obj_load_record(tb->unk50, 0, -1, 0, 0);
-  if (mode == 0)
-  {
-    sprite_update_cd0(tb->unk50);
-    ((struct SpritePos *) tb->unk50)->x = 0x28;
-    ((struct SpritePos *) tb->unk50)->y = 0x2F;
-  }
-  if (gSys.linkMode == 0)
-  {
-    cpu_fast_set(gTextboxObjPaletteA, gObjPaletteShadow, 0x10);
-    cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
-  }
-  else
-  {
-    cpu_fast_set(gTextboxObjPaletteB, gObjPaletteShadow, 0x10);
-    cpu_fast_set(gPaletteRomB, gBgPaletteShadow, 0x78);
-  }
-  if (mode == 1)
-  {
-    *(u16 *)gBgPaletteShadow = 0x7FFF;
-  }
-  gSys.objPalDirty = 0xFFFF;
-  gSys.bgPalDirty = 0xFFFF;
-  tb->unk34 = heap_alloc(((u32) umull_high) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
-  text_printer_init(tb->unk34, gDriverParams);
-  tb->unk38 = heap_alloc2(0x14, 0, gTagVoice, 1);
-  tb->unk24 = heap_alloc(0x0001C21F, 1, gTagTextBuf, 1);
-  aligned = (((u32) tb->unk24) + 0x1F) & (~0x1F);
-  tb->unk28 = (void *) aligned;
-  tb->unk2C = (void *) (aligned + 0xE100);
-  tb->unk30 = heap_alloc(0xF00, 1, gTagBwsw, 1);
-  {
-    u16 *row;
-    s32 i;
-    for (row = ((u16 *) tb->unk30) + 0xA0, i = 0, map = tb->unk30; i <= 3; i++, bg = (row += 0x60))
-    {
-      u16 tile = ((i << 6) + 0x80) | 0xE000;
-      u16 *a;
-      u16 *b;
-      s32 k;
-      b = row + 0x24;
-      a = row + 4;
-      for (k = 0; k < 22; k++, tile++)
-      {
-        a[k] = tile;
-        b[k] = tile + 0x20;
-      }
-
-    }
-
-  }
-  cpu_fast_set(map, (void *) 0x0600D000, 0x200);
-  zeroWord = 0;
-  cpu_fast_set(&zeroWord, (void *) 0x06004000, 0x01000008);
-  load_tiles_and_voice((struct WinObj *) tb, 0);
-  ((void (*)(u32, u8 *, u32)) gMemRoutines)(0, tb->unk2C, 0xE100);
-  textbox_draw_rows(tb, 1);
-  frame_update();
-  textbox_draw_rows(tb, 2);
-  frame_update();
-  textbox_draw_rows(tb, 3);
-  frame_update();
-  textbox_draw_rows(tb, 4);
-  frame_update();
-  textbox_draw_rows(tb, 5);
-  frame_update();
-  textbox_draw_rows(tb, 6);
-  frame_update();
-  textbox_draw_rows(tb, 7);
-  frame_update();
-  if (mode == 0)
-  {
+    struct TextChild *child;
+    u8 *buf;
+    u16 *map;
+    vu16 *bg;
+    vu16 *ofs;
+    u32 aligned;
+    u32 zeroWord;
+    task_insert((struct ListNode *)tb, prio, tag);
+    tb->unk18 = gDescTextbox;
+    gBldCntShadow = 0xBF;
+    gBldYShadow = 0x10;
+    *((u16 *)(((u8 *)(&gBldYShadow)) - 0x54)) = 0;
+    frame_update();
+    gSys.keys[0].interval = 8;
+    ((struct BoxOpts *)(&tb->unk3C))->mode = mode;
     serial_link_enable();
-  }
-  else
-  {
-    window_place(tb->unk48, tb->unk40, 9, 4, 0xC, 0xD, 0xC800);
-    tb->unk3E = (((u32) tb->unk3C) << 28) >> 29;
-    tb->state = 2;
-  }
-  bg = &gBg0CntShadow;
-  *(bg++) = 0x1805;
-  *(bg++) = 0x1901;
-  *(bg++) = 0x1A03;
-  *(bg++) = 0x1B03;
-  ofs = &gBg0HOfsShadow;
-  *(ofs++) = 0;
-  *(ofs++) = 0;
-  *(ofs++) = 0;
-  *(ofs++) = 0;
-  *(ofs++) = 0;
-  *(ofs++) = 0;
-  *(ofs++) = 0;
-  *(ofs++) = 0;
-  if (mode == 0)
-  {
-    *((u16 *) 0x02000000) = 0x1C40;
-    set_slot_target(0, 0x1E, -1);
-    set_slot_fields(0, 0xFF, 0x10);
-  }
-  else
-  {
-    *((u16 *) 0x02000000) = 0x3240;
-    *((u16 *) 0x02000054) = 0;
-  }
-  return tb;
+    child = heap_alloc2(0x1C, 0, gTagOtdr, 0);
+    task_insert((struct ListNode *)child, 8, gTagOtdr);
+    child->desc = gDescChild;
+    tb->unk20 = child;
+    child->owner = tb;
+    tb->unk3D = 0;
+    tb->unk1C = 0x10;
+    tb->unk40 = heap_alloc(0x800, 1, gTagWinMap, 0);
+    ((struct BoxOpts *)(&tb->unk3C))->lang = gSys.lang;
+    ((struct BoxOpts *)(&tb->unk3C))->opts =
+        (gSys.optA | (gSys.optB << 1)) | (((((u32)gSaveImageBuf[8]) << 26) >> 31) << 2);
+    tb->unk1D = 0;
+    ((void (*)(u32, u8 *, u32))gMemRoutines)(0, tb->unk48, 8);
+    buf = heap_alloc(0x8000, 1, gTagDecomp, 0);
+    gRamDecompressRoutine(gSharedBg083a26d4, buf);
+    cpu_fast_set(buf, (void *)0x06000000, (read_varlen_plus1(gSharedBg083a26d4) >> 2) & 0x1FFFFF);
+    gRamDecompressRoutine(gOptionsMenuSheet, buf);
+    cpu_fast_set(buf, (void *)0x06010000, (read_varlen_plus1(gOptionsMenuSheet) >> 2) & 0x1FFFFF);
+    if (mode == 0)
+    {
+        u16 *row;
+        s32 count;
+        cpu_fast_set(gTextboxFrameTilemap, buf, 0x200);
+        for (row = ((u16 *)buf) + 0xA0, count = 4; count != 0; count--, row += 0x60)
+        {
+            u16 *a;
+            u16 *b;
+            s32 k;
+            row[4] = 1;
+            row[0x24] = 3;
+            row[0x19] = 0x401;
+            row[0x39] = 0x403;
+            b = row + 0x25;
+            a = row + 5;
+            for (k = 0; k < 20; k++)
+            {
+                a[k] = 2;
+                b[k] = 0x11;
+            }
+        }
+
+        cpu_fast_set(buf, (void *)0x0600D800, 0x200);
+    }
+    if (buf != NULL)
+    {
+        heap_free_a(buf);
+    }
+    init_obj_09a8(0x3000, 8, 0, 0x80);
+    tb->unk50 = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+    obj_load_record(tb->unk50, 0, -1, 0, 0);
+    if (mode == 0)
+    {
+        sprite_update_cd0(tb->unk50);
+        ((struct SpritePos *)tb->unk50)->x = 0x28;
+        ((struct SpritePos *)tb->unk50)->y = 0x2F;
+    }
+    if (gSys.linkMode == 0)
+    {
+        cpu_fast_set(gTextboxObjPaletteA, gObjPaletteShadow, 0x10);
+        cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
+    }
+    else
+    {
+        cpu_fast_set(gTextboxObjPaletteB, gObjPaletteShadow, 0x10);
+        cpu_fast_set(gPaletteRomB, gBgPaletteShadow, 0x78);
+    }
+    if (mode == 1)
+    {
+        *(u16 *)gBgPaletteShadow = 0x7FFF;
+    }
+    gSys.objPalDirty = 0xFFFF;
+    gSys.bgPalDirty = 0xFFFF;
+    tb->unk34 = heap_alloc(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
+    text_printer_init(tb->unk34, gDriverParams);
+    tb->unk38 = heap_alloc2(0x14, 0, gTagVoice, 1);
+    tb->unk24 = heap_alloc(0x0001C21F, 1, gTagTextBuf, 1);
+    aligned = (((u32)tb->unk24) + 0x1F) & (~0x1F);
+    tb->unk28 = (void *)aligned;
+    tb->unk2C = (void *)(aligned + 0xE100);
+    tb->unk30 = heap_alloc(0xF00, 1, gTagBwsw, 1);
+    {
+        u16 *row;
+        s32 i;
+        for (row = ((u16 *)tb->unk30) + 0xA0, i = 0, map = tb->unk30; i <= 3; i++, bg = (row += 0x60))
+        {
+            u16 tile = ((i << 6) + 0x80) | 0xE000;
+            u16 *a;
+            u16 *b;
+            s32 k;
+            b = row + 0x24;
+            a = row + 4;
+            for (k = 0; k < 22; k++, tile++)
+            {
+                a[k] = tile;
+                b[k] = tile + 0x20;
+            }
+        }
+    }
+    cpu_fast_set(map, (void *)0x0600D000, 0x200);
+    zeroWord = 0;
+    cpu_fast_set(&zeroWord, (void *)0x06004000, 0x01000008);
+    load_tiles_and_voice((struct WinObj *)tb, 0);
+    ((void (*)(u32, u8 *, u32))gMemRoutines)(0, tb->unk2C, 0xE100);
+    textbox_draw_rows(tb, 1);
+    frame_update();
+    textbox_draw_rows(tb, 2);
+    frame_update();
+    textbox_draw_rows(tb, 3);
+    frame_update();
+    textbox_draw_rows(tb, 4);
+    frame_update();
+    textbox_draw_rows(tb, 5);
+    frame_update();
+    textbox_draw_rows(tb, 6);
+    frame_update();
+    textbox_draw_rows(tb, 7);
+    frame_update();
+    if (mode == 0)
+    {
+        serial_link_enable();
+    }
+    else
+    {
+        window_place(tb->unk48, tb->unk40, 9, 4, 0xC, 0xD, 0xC800);
+        tb->unk3E = (((u32)tb->unk3C) << 28) >> 29;
+        tb->state = 2;
+    }
+    bg = &gBg0CntShadow;
+    *(bg++) = 0x1805;
+    *(bg++) = 0x1901;
+    *(bg++) = 0x1A03;
+    *(bg++) = 0x1B03;
+    ofs = &gBg0HOfsShadow;
+    *(ofs++) = 0;
+    *(ofs++) = 0;
+    *(ofs++) = 0;
+    *(ofs++) = 0;
+    *(ofs++) = 0;
+    *(ofs++) = 0;
+    *(ofs++) = 0;
+    *(ofs++) = 0;
+    if (mode == 0)
+    {
+        *((u16 *)0x02000000) = 0x1C40;
+        set_slot_target(0, 0x1E, -1);
+        set_slot_fields(0, 0xFF, 0x10);
+    }
+    else
+    {
+        *((u16 *)0x02000000) = 0x3240;
+        *((u16 *)0x02000054) = 0;
+    }
+    return tb;
 }
 
 void textbox_task_step(struct TextBox *tb)
@@ -892,8 +889,9 @@ void textbox_task_step(struct TextBox *tb)
                 if ((gSys.keys[0].pressed & 0x20) == 0)
                     break;
                 ((struct BoxOpts *)&tb->unk3C)->opts |= 1;
-                textbox_place_anchor((struct TextboxObj *)tb, gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6],
-                    gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 1]);
+                textbox_place_anchor((struct TextboxObj *)tb,
+                                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6],
+                                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 1]);
                 set_slot_value(0x5F, -1);
                 tb->state = 3;
                 break;
@@ -911,8 +909,9 @@ void textbox_task_step(struct TextBox *tb)
                 if ((gSys.keys[0].pressed & 0x20) == 0)
                     break;
                 ((struct BoxOpts *)&tb->unk3C)->opts |= 2;
-                textbox_place_anchor((struct TextboxObj *)tb, gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 2],
-                    gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 3]);
+                textbox_place_anchor((struct TextboxObj *)tb,
+                                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 2],
+                                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 3]);
                 set_slot_value(0x5F, -1);
                 tb->state = 4;
                 break;
@@ -929,8 +928,9 @@ void textbox_task_step(struct TextBox *tb)
                 if ((gSys.keys[0].pressed & 0x20) == 0)
                     break;
                 ((struct BoxOpts *)&tb->unk3C)->opts |= 4;
-                textbox_place_anchor((struct TextboxObj *)tb, gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 4],
-                    gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 5]);
+                textbox_place_anchor((struct TextboxObj *)tb,
+                                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 4],
+                                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 5]);
                 set_slot_value(0x5F, -1);
                 tb->state = 5;
                 break;
@@ -1244,7 +1244,7 @@ void load_tiles_and_voice(struct WinObj *obj, u32 queue)
         }
         /* x 0, y = item * 16 + 2; the string's 2-byte header is skipped */
         text_set_string(obj->unk38, 0, ((item << 4) + 2),
-                           gVoiceListTable[item][((u32)obj->unk3C << 28) >> 29] + 2);
+                        gVoiceListTable[item][((u32)obj->unk3C << 28) >> 29] + 2);
         item++;
         do
         {
@@ -1409,6 +1409,7 @@ struct VoiceTrack
 };
 
 extern const u8 gBoxStyleVoice[];
+
 /*
  * Prepares a textbox's tiles and map: clears its tile buffer and map, lays out the text of
  * the box style chosen by unk3C for the box's width, then writes the map entries of a
@@ -1476,6 +1477,7 @@ void textbox_place(struct TextboxObj *obj)
 extern const u8 gOamStyleBytes[];
 extern const u16 gOamTextHalves[];
 extern const u16 gOamArrowHalves[];
+
 /*
  * Appends the textbox's sprites at the shadow OAM pointer (gSys + 0x880). While unk48[1] is 0 it
  * adds one sprite at (unk44, unk45) in box states 3-5, or five rows of two in state 2. Then the
@@ -1485,271 +1487,268 @@ extern const u16 gOamArrowHalves[];
  */
 void textbox_emit_oam(struct TextboxObj *task)
 {
-  struct TextboxObj *box;
-  u16 *oam;
-  u8 x;
-  s32 i;
-  u16 bit;
-  box = task->unk14;
-  oam = gSys.oamCur;
-  x = 0x40;
-  if (((s8) box->unk48[1]) == 0)
-  {
-    switch (box->state)
+    struct TextboxObj *box;
+    u16 *oam;
+    u8 x;
+    s32 i;
+    u16 bit;
+    box = task->unk14;
+    oam = gSys.oamCur;
+    x = 0x40;
+    if (((s8)box->unk48[1]) == 0)
     {
-      case 3:
-      case 4:
-      case 5:
-        oam[0] = box->unk45 | 0x4000;
-        oam[1] = box->unk44 | 0x8000;
-        oam[2] = 0x78;
-        oam += 4;
-        break;
-
-      case 2:
-        for (i = 0; i < 5; i++)
+        switch (box->state)
         {
-          oam[0] = (0x28 + (i * 0x12)) | 0x4000;
-          oam[1] = 0x8058;
-          oam[2] = 0x28 + (i * 0x10);
-          oam += 4;
-          oam[0] = (0x28 + (i * 0x12)) | 0x4000;
-          oam[1] = 0x8078;
-          oam[2] = 0x30 + (i * 0x10);
-          oam += 4;
-        }
-        break;
-    }
-  }
-  obj_list_pass_0a8c();
-  gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-  oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
-  if ((box->unk3C & 1) == 0)
-  {
-    oam[0] = 0x4028;
-    oam[1] = gOamStyleBytes[(((u32) box->unk3C) << 28) >> 29] | 0x8000;
-    oam[2] = ((((((u32) box->unk3C) << 28) >> 29) * 16) + 0x28) | 0xC00;
-    oam += 4;
-    oam[0] = 0x4028;
-    oam[1] = ((u16) (gOamStyleBytes[(((u32) box->unk3C) << 28) >> 29] + 0x20)) | 0x8000;
-    oam[2] = ((((((u32) box->unk3C) << 28) >> 29) * 16) + 0x30) | 0xC00;
-    oam += 4;
-    for (i = 0; i < 3; i++, x += 0x18)
-    {
-      if ((gSys.linkMode != 1) && (i == 1))
-      {
-        bit = 1;
-      }
-      else
-      {
-        bit = ((u8) ((((struct TextboxFlags *) &box->unk3C)->marks >> i) ^ 1)) & 1;
-      }
-      oam[0] = x | 0x4000;
-      oam[1] = 0x8098;
-      oam[2] = ((bit << 12) | 0xC00) | gOamTextHalves[((struct TextboxFlags *) &box->unk3C)->style];
-      oam += 4;
-      if ((gSys.linkMode == 1) || (i != 1))
-      {
-        bit ^= 1;
-      }
-      oam[0] = x | 0x4000;
-      oam[1] = 0x80B0;
-      oam[2] = ((bit << 12) | 0xC00) | (gOamTextHalves[((struct TextboxFlags *) &box->unk3C)->style] + 8);
-      oam += 4;
-    }
+        case 3:
+        case 4:
+        case 5:
+            oam[0] = box->unk45 | 0x4000;
+            oam[1] = box->unk44 | 0x8000;
+            oam[2] = 0x78;
+            oam += 4;
+            break;
 
-    oam[0] = 0x4052;
-    oam[1] = 0x4020;
-    oam[2] = 0xC20;
-    oam += 4;
-    oam[0] = 0x4052;
-    oam[1] = 0x4040;
-    oam[2] = 0xC24;
-    oam += 4;
-    oam[0] = 0x406A;
-    oam[1] = 0x4020;
-    oam[2] = 0xCC0;
-    oam += 4;
-    oam[0] = 0x406A;
-    oam[1] = 0x4040;
-    oam[2] = 0xCC4;
-    oam += 4;
-    oam[0] = 0x4000;
-    oam[1] = 0x8010;
-    oam[2] = gOamArrowHalves[((struct TextboxFlags *) &box->unk3C)->style] | 0x1C00;
-    oam += 4;
-    oam[0] = 0x4000;
-    oam[1] = 0x8030;
-    oam[2] = (gOamArrowHalves[((struct TextboxFlags *) &box->unk3C)->style] + 8) | 0x1C00;
-    oam += 4;
-  }
-  gSys.oamCur = oam;
+        case 2:
+            for (i = 0; i < 5; i++)
+            {
+                oam[0] = (0x28 + (i * 0x12)) | 0x4000;
+                oam[1] = 0x8058;
+                oam[2] = 0x28 + (i * 0x10);
+                oam += 4;
+                oam[0] = (0x28 + (i * 0x12)) | 0x4000;
+                oam[1] = 0x8078;
+                oam[2] = 0x30 + (i * 0x10);
+                oam += 4;
+            }
+            break;
+        }
+    }
+    obj_list_pass_0a8c();
+    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
+    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
+    if ((box->unk3C & 1) == 0)
+    {
+        oam[0] = 0x4028;
+        oam[1] = gOamStyleBytes[(((u32)box->unk3C) << 28) >> 29] | 0x8000;
+        oam[2] = ((((((u32)box->unk3C) << 28) >> 29) * 16) + 0x28) | 0xC00;
+        oam += 4;
+        oam[0] = 0x4028;
+        oam[1] = ((u16)(gOamStyleBytes[(((u32)box->unk3C) << 28) >> 29] + 0x20)) | 0x8000;
+        oam[2] = ((((((u32)box->unk3C) << 28) >> 29) * 16) + 0x30) | 0xC00;
+        oam += 4;
+        for (i = 0; i < 3; i++, x += 0x18)
+        {
+            if ((gSys.linkMode != 1) && (i == 1))
+            {
+                bit = 1;
+            }
+            else
+            {
+                bit = ((u8)((((struct TextboxFlags *)&box->unk3C)->marks >> i) ^ 1)) & 1;
+            }
+            oam[0] = x | 0x4000;
+            oam[1] = 0x8098;
+            oam[2] = ((bit << 12) | 0xC00) | gOamTextHalves[((struct TextboxFlags *)&box->unk3C)->style];
+            oam += 4;
+            if ((gSys.linkMode == 1) || (i != 1))
+            {
+                bit ^= 1;
+            }
+            oam[0] = x | 0x4000;
+            oam[1] = 0x80B0;
+            oam[2] =
+                ((bit << 12) | 0xC00) | (gOamTextHalves[((struct TextboxFlags *)&box->unk3C)->style] + 8);
+            oam += 4;
+        }
+
+        oam[0] = 0x4052;
+        oam[1] = 0x4020;
+        oam[2] = 0xC20;
+        oam += 4;
+        oam[0] = 0x4052;
+        oam[1] = 0x4040;
+        oam[2] = 0xC24;
+        oam += 4;
+        oam[0] = 0x406A;
+        oam[1] = 0x4020;
+        oam[2] = 0xCC0;
+        oam += 4;
+        oam[0] = 0x406A;
+        oam[1] = 0x4040;
+        oam[2] = 0xCC4;
+        oam += 4;
+        oam[0] = 0x4000;
+        oam[1] = 0x8010;
+        oam[2] = gOamArrowHalves[((struct TextboxFlags *)&box->unk3C)->style] | 0x1C00;
+        oam += 4;
+        oam[0] = 0x4000;
+        oam[1] = 0x8030;
+        oam[2] = (gOamArrowHalves[((struct TextboxFlags *)&box->unk3C)->style] + 8) | 0x1C00;
+        oam += 4;
+    }
+    gSys.oamCur = oam;
 }
 
 struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
 {
-  u32 zero;
-  u8 *track;
-  s32 rowAdd;
-  s32 next;
-  u8 *base;
-  struct SysFlags888 *flags;
-  struct TextboxObj *child;
-  void *gfx;
-  void *sprite;
-  u16 *map;
-  u8 *row8;
-  vu16 *p;
-  vu16 *q;
-  s32 i;
-  s32 channel;
-  u32 lang;
-  u32 trackSrc;
-  u32 offset;
-  u16 voiceId;
-  u16 boxW;
-  u16 tile;
-  s32 row;
-  s32 x;
-  task_insert((struct ListNode *)obj, prio, data);
-  obj->unk18 = gTaskDescrTextbox;
-  p = &gBldCntShadow;
-  *p = 0xBF;
-  gBldYShadow = 0x10;
-  p -= 0x28;
-  *p = 0;
-  frame_update();
-  base = (u8 *)&gSys;
-  gSys.keys[0].interval = 2;
-  flags = (struct SysFlags888 *) (base + 0x888);
-  flags->bit5 = 1;
-  flags->bit6 = 1;
-  if (gSys.lang == 7)
-  {
-    base[0x8C0] = 1;
-  }
-  child = heap_alloc2(0x1C, 0, gTagBoxTask, 0);
-  task_insert((struct ListNode *)child, 8, gTagBoxTask);
-  child->unk18 = gTaskDescrBox;
-  obj->unk34 = child;
-  child->unk14 = obj;
-  obj->unk1C |= 1;
-  *((u16 *) (&obj->unk3C)) = 0;
-  obj->filler1D[0] = 0x10;
-  obj->unk38 = heap_alloc(0x800, 1, gTagWinMap, 0);
-  gfx = heap_alloc(0x8000, 1, gTagDecomp, 0);
-  gRamDecompressRoutine(gSharedBg083a26d4, gfx);
-  cpu_fast_set(gfx, (void *) 0x06000000, (read_varlen_plus1(gSharedBg083a26d4) << 9) >> 11);
-  if (gfx != NULL)
-  {
-    heap_free_a(gfx);
-  }
-  map = heap_alloc(0x800, 1, gTagMapTmp, 1);
-  for (i = 0; i < 16; i++)
-  {
-    map[0x167 + i] = 0x106C + i;
-  }
-
-  cpu_fast_set(map, (void *) 0x0600E800, 0x200);
-  if (map != NULL)
-  {
-    heap_free_a(map);
-  }
-  init_obj_09a8(0x2000, 8, 0, 0);
-  sprite = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-  *((void **) obj->unk48) = sprite;
-  obj_load_record(sprite, 0, -1, 0, 0);
-  sprite_update_cd0(*((void **) obj->unk48));
-  ((union 
-  {
-    u16 raw;
-  } *) (*((void **) obj->unk48)))->raw = gLangSpriteAttr[(gSys.lang * 2) + 1];
-  ((u16 *) (*((void **) obj->unk48)))[1] = 0x5A;
-  if (gSys.linkMode == 0)
-  {
-    cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
-  }
-  else
-  {
-    cpu_fast_set(gPaletteRomB, gBgPaletteShadow, 0x78);
-  }
-  *(u16 *)gBgPaletteShadow = 0x7FFF;
-  gSys.bgPalDirty = 0xFFFF;
-  obj->unk2C = heap_alloc(((u32) umull_high) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
-  text_printer_init(obj->unk2C, gDriverParams);
-  obj->unk30 = heap_alloc2(0x14, 0, gTagVoice, 1);
-  obj->unk20 = heap_alloc(0x12C1F, 1, gTagTextBuf, 1);
-  obj->unk24 = (void *) ((((u32) obj->unk20) + 0x1F) & 0xFFFFFFE0);
-  obj->unk28 = heap_alloc(0x2800, 1, gTagBwsw, 1);
-  zero = 0;
-  cpu_fast_set(&zero, (void *) 0x06004000, 0x01000008);
-  track = heap_alloc(0x100, 0, gTagTrack, 0);
-  for (channel = 0; channel < 5; channel = next)
-  {
-    lang = gSys.lang;
-    voiceId = gLangVoiceId[(lang * 5) + channel];
-    boxW = gLangBoxSize[(lang * 10) + (channel * 2)];
-    trackSrc = ((u32 *) gLangTrackPtrs[channel])[lang];
-    track[0] = 0xFF;
-    track[1] = 0x35;
-    cpu_set(((u8 *) trackSrc) + 2, track + 2, 0x7F);
-    text_printer_setup(obj->unk30, obj->unk24 + (channel * 0x3C00), (s16) boxW, 0, 0, 0, 1, 2, 5, 3);
-    text_set_string(obj->unk30, 0, voiceId, track);
-    offset = channel * 0x800;
-    next = channel + 1;
-    do
+    u32 zero;
+    u8 *track;
+    s32 rowAdd;
+    s32 next;
+    u8 *base;
+    struct SysFlags888 *flags;
+    struct TextboxObj *child;
+    void *gfx;
+    void *sprite;
+    u16 *map;
+    u8 *row8;
+    vu16 *p;
+    vu16 *q;
+    s32 i;
+    s32 channel;
+    u32 lang;
+    u32 trackSrc;
+    u32 offset;
+    u16 voiceId;
+    u16 boxW;
+    u16 tile;
+    s32 row;
+    s32 x;
+    task_insert((struct ListNode *)obj, prio, data);
+    obj->unk18 = gTaskDescrTextbox;
+    p = &gBldCntShadow;
+    *p = 0xBF;
+    gBldYShadow = 0x10;
+    p -= 0x28;
+    *p = 0;
+    frame_update();
+    base = (u8 *)&gSys;
+    gSys.keys[0].interval = 2;
+    flags = (struct SysFlags888 *)(base + 0x888);
+    flags->bit5 = 1;
+    flags->bit6 = 1;
+    if (gSys.lang == 7)
     {
-      struct VoiceTrack *tr = obj->unk30;
-      u8 *d = tr->data;
-      if (((d[0] == 0xFF) && (d[1] == 0x0B)) && (d[2] == 1))
-      {
-        tr->data = d + 3;
-      }
+        base[0x8C0] = 1;
     }
-    while ((text_print_char(obj->unk30) << 16) != 0);
-    row8 = obj->unk28 + offset;
-    tile = 0xE001;
-    for (row = 0; row < 16; row++)
+    child = heap_alloc2(0x1C, 0, gTagBoxTask, 0);
+    task_insert((struct ListNode *)child, 8, gTagBoxTask);
+    child->unk18 = gTaskDescrBox;
+    obj->unk34 = child;
+    child->unk14 = obj;
+    obj->unk1C |= 1;
+    *((u16 *)(&obj->unk3C)) = 0;
+    obj->filler1D[0] = 0x10;
+    obj->unk38 = heap_alloc(0x800, 1, gTagWinMap, 0);
+    gfx = heap_alloc(0x8000, 1, gTagDecomp, 0);
+    gRamDecompressRoutine(gSharedBg083a26d4, gfx);
+    cpu_fast_set(gfx, (void *)0x06000000, (read_varlen_plus1(gSharedBg083a26d4) << 9) >> 11);
+    if (gfx != NULL)
     {
-      row8 += ((0x1E - (s16) boxW) / 2) * 2;
-      for (x = 0; x < (s16) boxW; x++)
-      {
-        *((u16 *) row8) = tile++;
-        row8 += 2;
-      }
-      rowAdd = ((0x1E - (s16) boxW) / 2) * 2 + 4;
-      row8 += rowAdd;
+        heap_free_a(gfx);
     }
-  }
+    map = heap_alloc(0x800, 1, gTagMapTmp, 1);
+    for (i = 0; i < 16; i++)
+    {
+        map[0x167 + i] = 0x106C + i;
+    }
 
-  heap_free_a(track);
-  cpu_fast_set(obj->unk24, (void *) 0x06004020, 0xF00);
-  cpu_fast_set(obj->unk28, (void *) 0x06002000, 0x200);
-  p = &gBg0CntShadow;
-  *p = 0x406;
-  p++;
-  *p = 0x1C02;
-  p++;
-  *p = 0x1D01;
-  q = &gBg0HOfsShadow;
-  *q = 0;
-  q++;
-  *q = 0;
-  q++;
-  *q = 0;
-  q++;
-  *q = 0;
-  q++;
-  *q = 0;
-  q++;
-  *q = 0;
-  textbox_place_rect(obj, gLangBoxSize[gSys.lang * 10], gLangBoxSize[(gSys.lang * 10) + 1]);
-  p = &gBldCntShadow;
-  *p = 0xBF;
-  gBldYShadow = 0;
-  p -= 0x28;
-  *p = 0x3340;
-  return obj;
+    cpu_fast_set(map, (void *)0x0600E800, 0x200);
+    if (map != NULL)
+    {
+        heap_free_a(map);
+    }
+    init_obj_09a8(0x2000, 8, 0, 0);
+    sprite = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+    *((void **)obj->unk48) = sprite;
+    obj_load_record(sprite, 0, -1, 0, 0);
+    sprite_update_cd0(*((void **)obj->unk48));
+    ((union { u16 raw; } *)(*((void **)obj->unk48)))->raw = gLangSpriteAttr[(gSys.lang * 2) + 1];
+    ((u16 *)(*((void **)obj->unk48)))[1] = 0x5A;
+    if (gSys.linkMode == 0)
+    {
+        cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
+    }
+    else
+    {
+        cpu_fast_set(gPaletteRomB, gBgPaletteShadow, 0x78);
+    }
+    *(u16 *)gBgPaletteShadow = 0x7FFF;
+    gSys.bgPalDirty = 0xFFFF;
+    obj->unk2C = heap_alloc(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
+    text_printer_init(obj->unk2C, gDriverParams);
+    obj->unk30 = heap_alloc2(0x14, 0, gTagVoice, 1);
+    obj->unk20 = heap_alloc(0x12C1F, 1, gTagTextBuf, 1);
+    obj->unk24 = (void *)((((u32)obj->unk20) + 0x1F) & 0xFFFFFFE0);
+    obj->unk28 = heap_alloc(0x2800, 1, gTagBwsw, 1);
+    zero = 0;
+    cpu_fast_set(&zero, (void *)0x06004000, 0x01000008);
+    track = heap_alloc(0x100, 0, gTagTrack, 0);
+    for (channel = 0; channel < 5; channel = next)
+    {
+        lang = gSys.lang;
+        voiceId = gLangVoiceId[(lang * 5) + channel];
+        boxW = gLangBoxSize[(lang * 10) + (channel * 2)];
+        trackSrc = ((u32 *)gLangTrackPtrs[channel])[lang];
+        track[0] = 0xFF;
+        track[1] = 0x35;
+        cpu_set(((u8 *)trackSrc) + 2, track + 2, 0x7F);
+        text_printer_setup(obj->unk30, obj->unk24 + (channel * 0x3C00), (s16)boxW, 0, 0, 0, 1, 2, 5, 3);
+        text_set_string(obj->unk30, 0, voiceId, track);
+        offset = channel * 0x800;
+        next = channel + 1;
+        do
+        {
+            struct VoiceTrack *tr = obj->unk30;
+            u8 *d = tr->data;
+            if (((d[0] == 0xFF) && (d[1] == 0x0B)) && (d[2] == 1))
+            {
+                tr->data = d + 3;
+            }
+        } while ((text_print_char(obj->unk30) << 16) != 0);
+        row8 = obj->unk28 + offset;
+        tile = 0xE001;
+        for (row = 0; row < 16; row++)
+        {
+            row8 += ((0x1E - (s16)boxW) / 2) * 2;
+            for (x = 0; x < (s16)boxW; x++)
+            {
+                *((u16 *)row8) = tile++;
+                row8 += 2;
+            }
+            rowAdd = ((0x1E - (s16)boxW) / 2) * 2 + 4;
+            row8 += rowAdd;
+        }
+    }
+
+    heap_free_a(track);
+    cpu_fast_set(obj->unk24, (void *)0x06004020, 0xF00);
+    cpu_fast_set(obj->unk28, (void *)0x06002000, 0x200);
+    p = &gBg0CntShadow;
+    *p = 0x406;
+    p++;
+    *p = 0x1C02;
+    p++;
+    *p = 0x1D01;
+    q = &gBg0HOfsShadow;
+    *q = 0;
+    q++;
+    *q = 0;
+    q++;
+    *q = 0;
+    q++;
+    *q = 0;
+    q++;
+    *q = 0;
+    q++;
+    *q = 0;
+    textbox_place_rect(obj, gLangBoxSize[gSys.lang * 10], gLangBoxSize[(gSys.lang * 10) + 1]);
+    p = &gBldCntShadow;
+    *p = 0xBF;
+    gBldYShadow = 0;
+    p -= 0x28;
+    *p = 0x3340;
+    return obj;
 }
 
 /* Frees a textbox: its voice and buffers, the sound and display state it set up
@@ -1800,7 +1799,6 @@ void textbox_free(struct TextboxObj *obj, u32 taskKind)
 #define SAVE_INDEX_END 0x400
 #define LANG_RESET 7
 
-
 /* TextboxObj of the save screen (textbox_step): unk3C is the next save block to write */
 struct SaveTextbox
 {
@@ -1810,7 +1808,10 @@ struct SaveTextbox
 };
 
 extern const u8 gTagSceneKind[];
-/* One frame of a text box: state 0 is the open box (A or left/right answers the prompt), 1 is the answer box, 2 writes the save block and moves the window, 3-4 wait and close, 5 frees the box and starts the next scene. */
+
+/* One frame of a text box: state 0 is the open box (A or left/right answers the prompt), 1 is the answer
+ * box, 2 writes the save block and moves the window, 3-4 wait and close, 5 frees the box and starts the
+ * next scene. */
 void textbox_step(struct TextboxObj *obj)
 {
     u32 nextIndex;
@@ -1847,7 +1848,8 @@ void textbox_step(struct TextboxObj *obj)
             set_slot_value(0x5F, 0xFFFFFFFF);
         }
         spriteAttr = *(u16 **)obj->unk48;
-        *spriteAttr = (obj->unk1C & 1) == 0 ? gLangSpriteAttr[gSys.lang * 2] : gLangSpriteAttr[gSys.lang * 2 + 1];
+        *spriteAttr =
+            (obj->unk1C & 1) == 0 ? gLangSpriteAttr[gSys.lang * 2] : gLangSpriteAttr[gSys.lang * 2 + 1];
         break;
     case 1:
         if (((s8 *)&obj->unk40)[1] > 0)
@@ -1884,7 +1886,8 @@ void textbox_step(struct TextboxObj *obj)
             set_slot_value(0x5F, 0xFFFFFFFF);
         }
         spriteAttr = *(u16 **)obj->unk48;
-        *spriteAttr = (obj->unk1C & 1) == 0 ? gLangSpriteAttr[gSys.lang * 2] : gLangSpriteAttr[gSys.lang * 2 + 1];
+        *spriteAttr =
+            (obj->unk1C & 1) == 0 ? gLangSpriteAttr[gSys.lang * 2] : gLangSpriteAttr[gSys.lang * 2 + 1];
         break;
     case 2:
         if (((s8 *)&obj->unk40)[1] > 0)
@@ -1981,7 +1984,8 @@ void textbox_step(struct TextboxObj *obj)
     update_obj_list();
 }
 
-/* Set up a textbox task: its font tiles and palette, the voice/text player for the box's language, and the box's tilemap (a 16-row window centred in the 30-column screen). */
+/* Set up a textbox task: its font tiles and palette, the voice/text player for the box's language, and the
+ * box's tilemap (a 16-row window centred in the 30-column screen). */
 struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *tag)
 {
     u32 zero_word;

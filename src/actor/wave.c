@@ -23,7 +23,6 @@
 #include "system/mt19937.h"
 #include "globals.h"
 
-
 struct ObjBits78
 {
     u8 low5 : 5;
@@ -33,7 +32,6 @@ struct ObjBits78
 extern u8 gWaveSeqRow;
 extern u8 gWaveSeqStep;
 extern const u8 gStepSequenceTable[];
-
 
 static inline s32 arc_px(s32 v)
 {
@@ -61,8 +59,8 @@ void obj_spawn_child_arc(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x2041, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        child = obj_spawn(obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100,
-                          obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+        child = obj_spawn(obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100, obj->baseZ / 0x100,
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth;
@@ -228,9 +226,8 @@ void obj_spawn_child_from_table(struct Actor *obj)
     slot = gStepSequenceTable[gWaveSeqStep + gWaveSeqRow * 6];
     target = (struct Actor *)((u8 *)gWorld->slots[slot + 6] + 8);
     part = obj->part;
-    child = obj_spawn(part, 0x40E8, target->part->targetX / 0x100,
-                      target->part->targetY / 0x100 + 4, target->part->targetH / 0x100,
-                      ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+    child = obj_spawn(part, 0x40E8, target->part->targetX / 0x100, target->part->targetY / 0x100 + 4,
+                      target->part->targetH / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     obj->child = child;
     child->drawGroup = obj->drawGroup;
     child->drawDepth = obj->drawDepth;
@@ -402,7 +399,6 @@ void obj_arc_to_base_sprite(struct Actor *obj)
     }
 }
 
-
 /*
  * Waits on the partner in party slot targetX + 5 (its actor body, 8 bytes into the slot's entry): once that
  * partner's state at +0x18 is idle, links to it one time (dx is set after the link). Then counts the timer
@@ -428,7 +424,6 @@ void obj_link_then_finish(struct Actor *obj)
     }
 }
 
-
 /* Starts the leftward wave: keeps the object's cell-aligned position, aims it at the owner's part
  * (the offsets from that cell to the target are stored for the wave's movement), and switches to obj_wave_left. */
 void obj_start_wave_left(struct Actor *obj)
@@ -445,7 +440,6 @@ void obj_start_wave_left(struct Actor *obj)
     set_slot_value(0x6C, -1);
     obj->state = obj_wave_left;
 }
-
 
 /* State set by obj_start_wave_left: the object glides left along the straight line from its start
    pixel (dx, dy) to its owner's spot (slope paramA8 / paramA4), bobbing around height 0xE00 on a
@@ -478,7 +472,6 @@ void obj_wave_left(struct Actor *obj)
     }
 }
 
-
 /* State set by obj_wave_left once the object has come back in from the right edge: it glides left
  * along its own spot's row, bobbing around height 0xE00 on the same wave (phase targetH, 8.8,
  * 0x100 per cycle; faster in the first half of each cycle). Once it reaches its part's target x it
@@ -504,7 +497,6 @@ void obj_wave_left_to_target(struct Actor *obj)
     }
 }
 
-
 /* Raises the wave's target height by 4 pixels (8.8 fixed point) a frame and sets its height from the sine
    table. When the target height stops rising, the wave ends its action and stops its sound. */
 void obj_wave_rise_stop(struct Actor *obj)
@@ -525,7 +517,6 @@ void obj_wave_rise_stop(struct Actor *obj)
         sound_stop_song(0x6C);
     }
 }
-
 
 /* State set by obj_lookup_slot_start: the mirror of obj_wave_left. The object glides right along
    the straight line from its start pixel (dx, dy) to its own spot (paramA4, paramA8 is the span),
@@ -556,7 +547,6 @@ void obj_wave_right(struct Actor *obj)
     }
 }
 
-
 /* One step of a wave's fall: lowers targetH by 0x0C00, sets the pose phase and
  * the sprite's height offset (posH) from the sine table. When the high byte of
  * the height wraps around (did not drop), the fall is over: action 0, state 0. */
@@ -577,7 +567,6 @@ void obj_wave_fall_stop(struct Actor *obj)
         obj->state = 0;
     }
 }
-
 
 /* Falls under gravity (param9C is the vertical speed, paramA0 the gravity). On landing it plays
    action 3, then heads for a spot 64 px right of its owner, on the row of one of the two heroes
@@ -615,7 +604,6 @@ void obj_land_random_target(struct Actor *obj)
     }
 }
 
-
 /* Release timer: while the pose's flag 8 is set, counts obj->timer down. At zero it plays the release
    action (3 when the part has no slot, 0x21 otherwise), clears the pose's bit6, restarts the timer at
    60 frames and hands over to obj_timer_to_move. */
@@ -641,7 +629,6 @@ void obj_timer_release(struct Actor *obj)
     }
 }
 
-
 /* Counts the actor's wait timer down. When it runs out, the actor leaves its
  * anchor point: it marks its pose, stops the sound slot, starts the fall
  * animation, records its base position as the start of the move, and
@@ -666,7 +653,6 @@ void obj_timer_to_move(struct Actor *obj)
     }
 }
 
-
 /* Plays action 0x19 and sets up a jump from where the obj is to the fixed point (0x70, 0x68) for
    obj_move_by_path: one frame per 2.5 pixels of ground distance, and a height arc factor that peaks
    0x30 pixels above the start halfway through (at least 2 in size). param9C is kept in targetH
@@ -688,7 +674,8 @@ void obj_launch_to_target(struct Actor *obj)
     obj->dh = obj->posZ / 0x100;
     distX = obj->targetX - (obj->dx << 8);
     distY = obj->targetY - (obj->dy << 8);
-    frames = (s32)MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(distX * distX + distY * distY) / 0x280; /* 2.5 px per frame */
+    /* 2.5 px per frame */
+    frames = (s32)MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(distX * distX + distY * distY) / 0x280;
     halfFrames = frames / 2;
     arcFactor = 0x3000 / (halfFrames * halfFrames);
     if (arcFactor == 1)
@@ -827,22 +814,22 @@ void random_launch_step(struct Actor *obj)
         switch (kind)
         {
         case 0:
-            launched = obj_spawn(obj->part, 0x4188, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                              obj->sprite->mirror.bits.flip, 1);
+            launched = obj_spawn(obj->part, 0x4188, obj->baseX / 0x100, obj->baseY / 0x100,
+                                 obj->baseZ / 0x100, obj->sprite->mirror.bits.flip, 1);
             break;
         case 1:
-            launched = obj_spawn(obj->part, 0x2089, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                              obj->sprite->mirror.bits.flip, 1);
+            launched = obj_spawn(obj->part, 0x2089, obj->baseX / 0x100, obj->baseY / 0x100,
+                                 obj->baseZ / 0x100, obj->sprite->mirror.bits.flip, 1);
             break;
         case 2:
         case 4:
-            launched = obj_spawn(obj->part, 0x40B1, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                              obj->sprite->mirror.bits.flip, 1);
+            launched = obj_spawn(obj->part, 0x40B1, obj->baseX / 0x100, obj->baseY / 0x100,
+                                 obj->baseZ / 0x100, obj->sprite->mirror.bits.flip, 1);
             break;
         case 3:
         case 5:
-            launched = obj_spawn(obj->part, 0x40B2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                              obj->sprite->mirror.bits.flip, 1);
+            launched = obj_spawn(obj->part, 0x40B2, obj->baseX / 0x100, obj->baseY / 0x100,
+                                 obj->baseZ / 0x100, obj->sprite->mirror.bits.flip, 1);
             break;
         }
         launched->drawGroup = obj->drawGroup;
@@ -929,7 +916,6 @@ void random_launch_step(struct Actor *obj)
         obj->state = obj_pose_action_27;
     }
 }
-
 
 /* State after a launch (random_launch_step), once the animation has finished and the timer has run
  * out: with launches left it winds up again (action 0x25) and launches the next one; after the last
@@ -1117,7 +1103,8 @@ void obj_idle_when_index_zero(struct Actor *obj)
     }
 }
 
-/* When the object's index is 0, counts one more in its select field and moves it on to obj_setup_motion_slot. */
+/* When the object's index is 0, counts one more in its select field and moves it on to
+ * obj_setup_motion_slot. */
 void obj_index_zero_count(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
@@ -1227,7 +1214,6 @@ void obj_index_action_18(struct Actor *obj)
     }
 }
 
-
 /* Moves the wave object along its fall: the fall speed (param4) grows by 0x1CC a frame and x and y
    follow it (x is in 1/256 px). Once x has gone 32 px past its start, song 0x11C stops, the object
    snaps to x 0x12C00 and its part's target y, and it goes back to actor_wave_steps. */
@@ -1328,7 +1314,8 @@ u32 obj_link_owner_go(struct Actor *obj)
     return 0;
 }
 
-/* Part step: hands the wave to obj_action5_notify46 (action 5 and sound 0x46) and reports the step done (1). */
+/* Part step: hands the wave to obj_action5_notify46 (action 5 and sound 0x46) and reports the step done
+ * (1). */
 u32 obj_step_action5_notify46(struct Actor *obj)
 {
     obj->state = obj_action5_notify46;
@@ -1454,7 +1441,8 @@ void obj_timer_finish(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has finished (POSE_FLAG_ANIM_DONE), goes back to action 0 and clears the state. */
+/* Once the pose's animation has finished (POSE_FLAG_ANIM_DONE), goes back to action 0 and clears the
+ * state. */
 void obj_pose_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
@@ -1773,7 +1761,8 @@ u32 arm_wait(struct Actor *obj)
     return 0;
 }
 
-/* Once the wave object's index is 0, stops song 0xA7, takes the object off the active list and releases its part. */
+/* Once the wave object's index is 0, stops song 0xA7, takes the object off the active list and releases
+ * its part. */
 void release_part_when_idle(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
@@ -1785,7 +1774,8 @@ void release_part_when_idle(struct Actor *obj)
     }
 }
 
-/* Puts the object's sprite down at its base: spawns effect 0x209E there, sets sprite action 2, starts the counter at 0x300 and param0 at 0x33, then hands over to obj_land_random_target. */
+/* Puts the object's sprite down at its base: spawns effect 0x209E there, sets sprite action 2, starts the
+ * counter at 0x300 and param0 at 0x33, then hands over to obj_land_random_target. */
 void place_sprite_at_base(struct Actor *obj)
 {
     effect_spawn_at(0x209E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -1886,7 +1876,8 @@ u32 finish_owner_pose(struct Actor *obj)
     return 0;
 }
 
-/* Counts the wave object's timer down one frame. When it runs out, plays animation 7 and waits for its index. */
+/* Counts the wave object's timer down one frame. When it runs out, plays animation 7 and waits for its
+ * index. */
 void timer_then_anim7(struct Actor *obj)
 {
     obj->timer--;

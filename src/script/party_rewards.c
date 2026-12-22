@@ -13,10 +13,7 @@
 #include "struct/gear_row.h"
 #include "globals.h"
 
-
-
 extern const struct BroStats gPartyDefaultRecords[];
-
 
 /* gRowTableC kinds of a gear bonus: 101 adds to the member's max BP, 102 to its unk1A stat. */
 #define KEY_B 2

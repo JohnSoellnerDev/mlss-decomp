@@ -14,7 +14,8 @@ u32 text_measure_line(struct TextPrinter printer);
 u32 text_measure_block(struct TextPrinter printer);
 u32 text_set_font(u32 *printer, u32 font);
 void *text_set_string(struct TextPrinter *printer, u8 x, u8 y, void *text);
-s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, u8 hi, u8 table, u8 level, u8 font);
+s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin,
+                       u8 lo, u8 hi, u8 table, u8 level, u8 font);
 /* Old-style definition: callers pass the arguments as full words. */
 void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, s32 ch, u32 color, s32 flags);
 void text_set_control_handler(void *fn);

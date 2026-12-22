@@ -44,7 +44,6 @@ extern const u16 gModeStartY[];
 extern const u16 gSceneStartHeights[];
 extern const u32 gSlotAngle[];
 
-
 /*
  * On the sprite's event flag (8): plays action 0x1C and hands this object's owner and parameters
  * (unk9C..unkA4) to both world links (A and B, held by gWorld). Link B gets the world entry at the
@@ -81,7 +80,9 @@ void obj_setup_world_links(struct LinkObj *obj)
         link->velocity = obj->velocity;
         if (obj->scene->mode == 3)
         {
-            link->owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)->entries[(s16)owner->entry->slot + 2] + 8);
+            link->owner =
+                (struct Owner *)(((struct LinkWorldEntries *)gWorld)->entries[(s16)owner->entry->slot + 2] +
+                                 8);
         }
         if (((struct SpriteBits *)&link->action)->mode == 2)
         {
@@ -185,7 +186,9 @@ void world_link_a_setup(struct LinkObj *obj, u16 moveToTarget)
     link->level = obj->level - 1;
     link->callback = NULL;
     ((struct KindBits *)&link->kind)->kind = 3;
-    chainObj = (struct LinkObj *)obj_spawn((struct ActorPart *)obj->scene, 0x4033, obj->posX / 0x100 - 8, obj->posY / 0x100 - 4, obj->posZ / 0x100 + 0x28, obj->pose->mirror.bits.flip, 1);
+    chainObj = (struct LinkObj *)obj_spawn((struct ActorPart *)obj->scene, 0x4033, obj->posX / 0x100 - 8,
+                                           obj->posY / 0x100 - 4, obj->posZ / 0x100 + 0x28,
+                                           obj->pose->mirror.bits.flip, 1);
     sprite_set_action((struct Actor *)chainObj, 1, 0, 0);
     chainObj->flags79 |= 1;
     chainObj->callback = obj_spread_chain_to_hold;
@@ -218,7 +221,6 @@ void world_link_a_setup(struct LinkObj *obj, u16 moveToTarget)
     }
 }
 
-
 /* Sets up world link B, the mirror of world_link_a_setup: spawns its linked sprite (0x4032) offset
  * to the right of obj, and a chain object (0x4033) whose four sprite nodes are spread between it
  * and the object obj held before. With moveToTarget set, obj then moves to the scene's target;
@@ -248,7 +250,9 @@ void world_link_b_setup(struct LinkObj *obj, u16 moveToTarget)
     link->level = obj->level - 1;
     link->callback = NULL;
     ((struct KindBits *)&link->kind)->kind = 3;
-    chainObj = (struct LinkObj *)obj_spawn((struct ActorPart *)obj->scene, 0x4033, obj->posX / 0x100 + 8, obj->posY / 0x100 + 4, obj->posZ / 0x100 + 0x28, obj->pose->mirror.bits.flip, 1);
+    chainObj = (struct LinkObj *)obj_spawn((struct ActorPart *)obj->scene, 0x4033, obj->posX / 0x100 + 8,
+                                           obj->posY / 0x100 + 4, obj->posZ / 0x100 + 0x28,
+                                           obj->pose->mirror.bits.flip, 1);
     sprite_set_action((struct Actor *)chainObj, 1, 0, 0);
     chainObj->flags79 |= 1;
     chainObj->callback = obj_spread_chain_to_hold;
@@ -322,13 +326,13 @@ void obj_spawn_effect_part(struct LinkObj *obj)
         piece->z = piece->posY = gModeStartY[*sceneMode] << 8;
         piece->dz = piece->posZ = gSceneStartHeights[*sceneMode] << 8;
         piece->callback = obj_start_anim1_timer;
-        effect_spawn_at(0x2AED, piece->posX / 0x100, piece->posY / 0x100, piece->posZ / 0x100, (struct Actor *)piece);
+        effect_spawn_at(0x2AED, piece->posX / 0x100, piece->posY / 0x100, piece->posZ / 0x100,
+                        (struct Actor *)piece);
         obj->callback = obj_stop_anim;
         sound_stop_song(0xD5);
         set_slot_value(0x118, -1);
     }
 }
-
 
 /* Moves the object round the right half of an ellipse centred on (0x50, 0x6C) px, 0x18 wide and
  * 0x10 high per cosine unit: the angle in unk98 (from 0xC000 or 0x4000, set by obj_finish_motion)
@@ -386,7 +390,6 @@ void obj_circle_step(struct LinkObj *obj)
         obj->callback = obj_release_when_motion_done;
     }
 }
-
 
 /* Contact handler (cb60) of an object running off to the left: only the scene's main object
  * counts (1 for any other). Unless obj is left of scene->unk40, or posX is still left of dispX,
@@ -497,7 +500,8 @@ u32 obj_link_to_partner(struct LinkObj *obj, struct LinkObj *partner)
         return 1;
     }
     set_slot_value(0x7D, -1);
-    resolve_contact_action((struct Actor *)partner, (struct Actor *)obj, 0, 0, (s16)partner->scene->slot == -1 ? 0x8032012 : 0x8032013);
+    resolve_contact_action((struct Actor *)partner, (struct Actor *)obj, 0, 0,
+                           (s16)partner->scene->slot == -1 ? 0x8032012 : 0x8032013);
     obj->timerLong = 0x1B58;
     obj->phase = 1;
     obj->callback = NULL;
@@ -524,7 +528,8 @@ u32 obj_claim_partner(struct LinkObj *obj, struct LinkObj *partner)
     obj->scene->mode = 1;
     if ((gWorld->flagsC.byte & 0x80) != 0)
     {
-        entry = (struct WorldEntry *)((struct LinkWorldEntries *)gWorld)->entries[(s16)partner->scene->slot + 2];
+        entry =
+            (struct WorldEntry *)((struct LinkWorldEntries *)gWorld)->entries[(s16)partner->scene->slot + 2];
         entry->level7D = partner->level + 1;
         entry->cb54 = obj_place_target_a;
         gWorld->flagsC.byte = gWorld->flagsC.byte & 0x7F;
@@ -532,7 +537,6 @@ u32 obj_claim_partner(struct LinkObj *obj, struct LinkObj *partner)
     set_slot_value(0x85, -1);
     return -1;
 }
-
 
 /* Starts an object's target placement at its scene's position (x, y, z in 0x100 units). The
  * sprite action is 0xC with flags 0x204D, or 0x2000 when the scene slot is unset (-1). Then
@@ -632,7 +636,8 @@ void obj_move_to_scene_target(struct LinkObj *obj)
     obj_list_push_default((struct Actor *)obj);
     obj->cb58 = (void (*)(struct LinkObj *))obj_claim_partner;
     obj->cb60 = (void (*)(struct LinkObj *))obj_link_to_partner;
-    place_targets((struct Actor *)obj, scene->x / 0x100 + 0x1C, scene->y / 0x100 + 1, scene->z / 0x100 + 0x18, 0x100);
+    place_targets((struct Actor *)obj, scene->x / 0x100 + 0x1C, scene->y / 0x100 + 1, scene->z / 0x100 + 0x18,
+                  0x100);
     set_motion_start((struct Actor *)obj, 0x400);
     set_slot_value(0xD5, -1);
 }
@@ -670,7 +675,8 @@ void world_links_idle_step(struct LinkObj *obj)
                         : (void (*)(struct LinkObj *))world_links_release;
 }
 
-/* Step: points the object's callback at obj_begin_effect, which starts its effect on the next update; returns 1 (step done). */
+/* Step: points the object's callback at obj_begin_effect, which starts its effect on the next update;
+ * returns 1 (step done). */
 u32 sprite_state_step_c(struct LinkObj *obj)
 {
     obj->callback = obj_begin_effect;
@@ -686,7 +692,9 @@ u32 obj_attach_to_scene(struct LinkObj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
+        owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)
+                                     ->entries[*(s16 *)&obj->owner->entry->slot + 2] +
+                                 8);
     }
     else
     {
@@ -712,7 +720,9 @@ u32 scene_attach_mode1(struct LinkObj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
+        owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)
+                                     ->entries[*(s16 *)&obj->owner->entry->slot + 2] +
+                                 8);
     }
     else
     {
@@ -743,7 +753,9 @@ u32 scene_attach_mode3(struct LinkObj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
+        owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)
+                                     ->entries[*(s16 *)&obj->owner->entry->slot + 2] +
+                                 8);
     }
     else
     {
@@ -907,7 +919,8 @@ void obj_begin_wait(struct MenuSpriteObj *obj)
  * obj_place_from_entry if unk9C is set, else obj_end_wait. */
 void obj_select_callback(struct MenuSpriteObj *obj)
 {
-    if (step_motion((struct Actor *)obj->owner->target) == 0) {
+    if (step_motion((struct Actor *)obj->owner->target) == 0)
+    {
         obj->callback = (obj->unk9C != 0) ? obj_place_from_entry : obj_end_wait;
     }
 }
@@ -923,12 +936,14 @@ void world_links_release(struct MenuSpriteObj *obj)
     sprite_set_action((struct Actor *)obj, 0x1D, 0, 0);
     ((struct MenuTaskBits *)obj->task)->mode = 1;
     cursor = &((struct MenuLink *)gWorld->slots[2])->cursor;
-    while (cursor->entry30 != NULL) {
+    while (cursor->entry30 != NULL)
+    {
         obj_release(cursor->entry30);
     }
     ((struct MenuTaskBits *)cursor->task)->mode = 1;
     cursor = &((struct MenuLink *)gWorld->slots[3])->cursor;
-    while (cursor->entry30 != NULL) {
+    while (cursor->entry30 != NULL)
+    {
         obj_release(cursor->entry30);
     }
     ((struct MenuTaskBits *)cursor->task)->mode = 1;
@@ -952,11 +967,13 @@ u32 obj_step_path(struct MenuSpriteObj *obj, u32 partner)
 {
     u32 result = partner_link_update((struct Actor *)obj, (struct Actor *)partner, 0xFF);
 
-    if (result != 0) {
+    if (result != 0)
+    {
         return result;
     }
     obj->stepAE++;
-    if ((s16)obj->stepAE >= obj->unk9C) {
+    if ((s16)obj->stepAE >= obj->unk9C)
+    {
         sprite_set_action((struct Actor *)obj, 3, 0, 0);
         ((struct MenuTaskBits *)obj->task)->mode = 1;
         obj->callback = screen_helpers_obj_release_when_idle;
@@ -969,7 +986,8 @@ u32 obj_step_path(struct MenuSpriteObj *obj, u32 partner)
  * finished (MENU_TASK_ANIM_DONE). Stops song 0x10C first. */
 void screen_helpers_obj_release_when_idle(struct MenuSpriteObj *obj)
 {
-    if (step_motion((struct Actor *)obj) == 0 || (obj->task->flags12 & MENU_TASK_ANIM_DONE) != 0) {
+    if (step_motion((struct Actor *)obj) == 0 || (obj->task->flags12 & MENU_TASK_ANIM_DONE) != 0)
+    {
         sound_stop_song(0x10C);
         obj_release((struct Actor *)obj);
     }
@@ -979,13 +997,15 @@ void screen_helpers_obj_release_when_idle(struct MenuSpriteObj *obj)
  * set, it clears the callback and the scene's mode113 flag so the menu can go on. */
 void obj_clear_when_unflagged(struct MenuSpriteObj *obj)
 {
-    if ((obj->flags76 & 0x38) == 0) {
+    if ((obj->flags76 & 0x38) == 0)
+    {
         obj->callback = NULL;
         obj->entry->scene->mode113 = 0;
     }
 }
 
-/* Ends the object's wait: starts the wait state (obj_begin_wait), then clears the scene's mode113 flag so the menu can go on. */
+/* Ends the object's wait: starts the wait state (obj_begin_wait), then clears the scene's mode113 flag so
+ * the menu can go on. */
 void obj_end_wait(struct MenuSpriteObj *obj)
 {
     obj_begin_wait(obj);
@@ -1005,7 +1025,8 @@ void obj_place_from_entry(struct MenuSpriteObj *obj)
     cursor = &((struct MenuCell *)gWorld->fig[((struct MenuIndex *)obj->entry->scene)->index + 2])->cursor;
     obj->entry = (struct MenuEntry *)cursor;
     sub = cursor->sub;
-    place_targets((struct Actor *)obj, sub->unkD8 / 0x100 + 0x1C, sub->unkDC / 0x100 + 1, sub->unkE0 / 0x100 + 0x18, 0x100);
+    place_targets((struct Actor *)obj, sub->unkD8 / 0x100 + 0x1C, sub->unkDC / 0x100 + 1,
+                  sub->unkE0 / 0x100 + 0x18, 0x100);
     set_motion_start((struct Actor *)obj, 0x200);
 }
 
@@ -1014,7 +1035,8 @@ void obj_place_from_entry(struct MenuSpriteObj *obj)
  * link64), stops the object's sprite action and drops the callback, so this runs only once. */
 void obj_unlink_if_flagged(struct MenuSpriteObj *obj)
 {
-    if ((obj->task->flags12 & 8) != 0) {
+    if ((obj->task->flags12 & 8) != 0)
+    {
         ((struct MenuLink *)gWorld->slots[2])->unk54 = 0;
         ((struct MenuLink *)gWorld->slots[3])->unk54 = 0;
         sprite_set_action((struct Actor *)obj, -1, -1, 0);

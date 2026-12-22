@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Bros carrying a node: walking to the partner with it, the input steps that hold and drop it, and the node drop and link. */
+/* Bros carrying a node: walking to the partner with it, the input steps that hold and drop it, and the
+ * node drop and link. */
 
 s32 hero_pair_start_pose_done(struct Actor *body);
 void hero_a_go_to_partner_random(struct Actor *body);

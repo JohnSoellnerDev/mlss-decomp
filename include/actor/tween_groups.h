@@ -11,7 +11,8 @@ struct PairBanner;
 struct Timer;
 struct TweenObj;
 
-/* Tween groups: object scripts, jump tweens, child objects and their lists, sprite creation, flags and timers. */
+/* Tween groups: object scripts, jump tweens, child objects and their lists, sprite creation, flags and
+ * timers. */
 
 struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
 void update_obj_sprite_pos(struct GroupObj *obj, u32 camX, u32 camY);
@@ -72,7 +73,8 @@ void obj_release_sprites(struct GroupObj *obj);
 void obj_update_sprites(struct GroupObj *obj);
 void obj_set_fields_18(struct GroupObj *obj, s32 x, s32 y, s32 z);
 void obj_copy_mode_fields(struct GroupObj *obj);
-void obj_create_sprite_14(struct GroupObj *obj, u32 bank, u32 spriteIndex, u32 withSize, u32 recordId, u32 prio);
+void obj_create_sprite_14(struct GroupObj *obj, u32 bank, u32 spriteIndex, u32 withSize, u32 recordId,
+                          u32 prio);
 void obj_create_sprite_10(struct GroupObj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
 void obj_set_frame_table(struct GroupObj *obj, void *table);
 void obj_destroy_sprites(struct GroupObj *obj, u32 flags);

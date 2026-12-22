@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Hero A's jump onto hero B and the place actions that finish a pair attack, including the new partner pick. */
+/* Hero A's jump onto hero B and the place actions that finish a pair attack, including the new partner
+ * pick. */
 
 void hero_a_place_at_b(struct Actor *body);
 void hero_a_join_b(struct Actor *body);

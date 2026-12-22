@@ -23,7 +23,8 @@ struct HudSprite
     u16 unk74;      /* cursor/parts: bit 0 no shifting, bit 1 no moving; counter: nonzero = drawn */
 };
 
-/* Slot puzzle minigame: the 6x6 grid of sliding tiles, its HUD counters, cursor, bonus phase and countdown. */
+/* Slot puzzle minigame: the 6x6 grid of sliding tiles, its HUD counters, cursor, bonus phase and
+ * countdown. */
 
 void obj_draw_counter(struct EffectObj *obj);
 void obj_restore_counter_tiles(struct EffectObj *obj);

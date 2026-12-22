@@ -18,10 +18,12 @@ struct MenuSpriteObj *menu_obj_insert_sprite_class(struct MenuSpriteObj *obj, u8
 struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 entryCount);
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
-void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
+void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows,
+                        s32 extraSrc, s32 extraDst);
 u32 find_entry_code(u32 unused, u32 key);
 void menu_table_update(struct MenuTable *obj);
-void obj_draw_tile_rows(struct PaletteFadeObj *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour, u8 fill);
+void obj_draw_tile_rows(struct PaletteFadeObj *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour,
+                        u8 fill);
 void display_run_update(struct MenuTable *obj, u32 fade);
 void display_save_frame_count(struct MenuTable *obj);
 u32 display_fade_running(struct MenuTable *menu);

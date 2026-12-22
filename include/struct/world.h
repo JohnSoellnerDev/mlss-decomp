@@ -197,7 +197,8 @@ struct World
     struct Task *list4C;
     struct Task *frameTasks;
     struct Actor *objs;
-    struct ActorPart *slots[8]; /* 0-5: party slots (in battle the six enemy parts), HERO_SLOT_A/B: the two heroes */
+    /* 0-5: party slots (in battle the six enemy parts), HERO_SLOT_A/B: the two heroes */
+    struct ActorPart *slots[8];
     struct Actor *layers; /* bodies whose sprites get the draw layer */
     u8 *active;
     struct Figure *fig[2];
@@ -215,7 +216,8 @@ struct World
     struct Sprite *partsA[2];
     struct DrawNode *nodeFree;
     struct DrawNode *nodeUsed;
-    struct PopupNode *nodePool; /* free 0x1C-byte nodes: struct SpriteNode (sprite_node_alloc) or a number popup */
+    /* free 0x1C-byte nodes: struct SpriteNode (sprite_node_alloc) or a number popup */
+    struct PopupNode *nodePool;
     struct Owner *cur;
     struct Menu *menu248;
     void *focus24C;
@@ -224,7 +226,8 @@ struct World
     struct RasterNode *rasterCur;
     void (*frameHook)(void);
     u32 saved260; /* IRQ 2 callback saved by enter_special_mode; nonzero while that mode is on */
-    void (*savedState[2])(struct Actor *); /* each hero's state while it is parked (try_park_in_slot), by ~Data.slot */
+    /* each hero's state while it is parked (try_park_in_slot), by ~Data.slot */
+    void (*savedState[2])(struct Actor *);
     u16 tile26C;
     u16 tile26E;
     u8 count270; /* number of special-mode points (RecXYZ at gWorkBuf + 0x52F0) */

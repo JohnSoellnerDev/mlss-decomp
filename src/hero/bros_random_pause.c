@@ -20,8 +20,6 @@
 
 #define POSE_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 
-
-
 /* Jump set-up for the party member in slot -1 (gParty entry 0; called by
  * dispatch_slot_random_jump_a): animation gAnim278, copies the member's u16 at +0x2A into
  * data->slotValue and waits a random 4..9 frames in action 4 (hold_decay_jump_timer_arc_d)
@@ -336,7 +334,8 @@ void hold_decay_start_jump_arc_e(struct Actor *obj)
     obj->state = hold_decay_arc_rise_e;
 }
 
-/* Counts the jump timer down one frame; when it runs out, sets the pose result to 0x10 and starts jump arc e. */
+/* Counts the jump timer down one frame; when it runs out, sets the pose result to 0x10 and starts jump arc
+ * e. */
 void hold_decay_jump_timer_arc_e(struct Actor *obj)
 {
     obj->param9C--;
@@ -374,7 +373,8 @@ u32 dispatch_slot_random_jump_b(struct Actor *obj)
 {
     s16 slot = obj->part->slot;
 
-    /* Starts the random jump for the hero in the object's slot (-1 Mario, -2 Luigi), then sets the arrival handler. */
+    /* Starts the random jump for the hero in the object's slot (-1 Mario, -2 Luigi), then sets the arrival
+     * handler. */
     if (slot == -1)
     {
         random_jump_e(obj);
@@ -466,7 +466,8 @@ void charge_release_arc_land_d(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has finished, plays sprite action 0 (with its arg) and clears the state so the actor stops here. */
+/* Once the pose's animation has finished, plays sprite action 0 (with its arg) and clears the state so the
+ * actor stops here. */
 void charge_release_finish_if_pose_visible_c(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
@@ -590,7 +591,8 @@ void charge_release_start_jump_arc_d(struct Actor *obj)
     obj->state = charge_release_arc_rise_d;
 }
 
-/* Counts obj->timer down one frame at a time. When it runs out, sets the pose result to 0x10 and starts the charge-release jump arc. */
+/* Counts obj->timer down one frame at a time. When it runs out, sets the pose result to 0x10 and starts
+ * the charge-release jump arc. */
 void timer_start_jump_d(struct Actor *obj)
 {
     obj->param9C--;
@@ -711,7 +713,8 @@ void visible_action_204d(struct Actor *obj)
 
 #define HERO_SPRITE_ANIM_DONE 8 // HeroSprite.flags: the current animation has finished
 
-/* Ends the hero's hold once its sprite's animation has finished: plays action 0x2000 and returns the body to state 0. */
+/* Ends the hero's hold once its sprite's animation has finished: plays action 0x2000 and returns the body
+ * to state 0. */
 void visible_action_2000(struct Actor *body)
 {
     if (body->sprite->flags.byte & HERO_SPRITE_ANIM_DONE)

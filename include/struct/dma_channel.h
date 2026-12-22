@@ -8,6 +8,7 @@
 union DmaCnt
 {
     vu32 word;
+
     struct
     {
         vu16 count;

@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Pose-driven actor states for shots and drifts: contact checks, timers, and spawning of effects and child projectiles. */
+/* Pose-driven actor states for shots and drifts: contact checks, timers, and spawning of effects and child
+ * projectiles. */
 
 void map_obj_place_owner_sprite(struct Actor *obj);
 void map_obj_spawn_child(struct Actor *obj);

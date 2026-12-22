@@ -22,12 +22,10 @@
 #include "battle/partner_contact.h"
 #include "globals.h"
 
-
 static inline void *world_focus(struct World *world)
 {
     return world->focus24C;
 }
-
 
 /* Pushes a new sprite part, placed at the body's target, onto the front of its part list. */
 static inline void body_push_part(struct Actor *body)
@@ -37,6 +35,7 @@ static inline void body_push_part(struct Actor *body)
     node->next = head;
     body->nodes = node;
 }
+
 extern const s8 gChildChainOffsetTable[];
 
 /* Spawns the five linked parts of this actor (object types 0x40EA-0x40EE, in order), each with
@@ -254,7 +253,8 @@ void place_beside_partner(struct Actor *body)
     body->state = float_above_focus;
 }
 
-/* Drops the body's state once its sprite's animation has ended (sprite flags bit 3), so the next step can take over. */
+/* Drops the body's state once its sprite's animation has ended (sprite flags bit 3), so the next step can
+ * take over. */
 void clear_state_if_sprite_active(struct Actor *body)
 {
     if (((struct ActorSprite *)body->sprite)->flags & 0x8)
@@ -263,7 +263,8 @@ void clear_state_if_sprite_active(struct Actor *body)
     }
 }
 
-/* Enter step: switches the body to start_pose_2, which sets sprite action 2 on the next frame. Returns 1 (step done). */
+/* Enter step: switches the body to start_pose_2, which sets sprite action 2 on the next frame. Returns 1
+ * (step done). */
 u32 enter_start_pose_2(struct Actor *body)
 {
     body->state = start_pose_2;
@@ -310,7 +311,8 @@ void start_pose_2(struct Actor *body)
     body->state = start_child_chain;
 }
 
-/* Moves body->index on by 5, spawns the five child parts that spawn_five_children numbers below it, then plays sprite action 0 and clears the state so the body stops here. */
+/* Moves body->index on by 5, spawns the five child parts that spawn_five_children numbers below it, then
+ * plays sprite action 0 and clears the state so the body stops here. */
 void stop_after_index_bump(struct Actor *body)
 {
     body->drawDepth += 5;
@@ -321,7 +323,8 @@ void stop_after_index_bump(struct Actor *body)
 
 void anim_stop_if_sprite_active(struct Actor *body)
 {
-    /* Waits for the sprite's animation to end (bit 3, "visible" in the pose flags); then stops the action and clears the state. */
+    /* Waits for the sprite's animation to end (bit 3, "visible" in the pose flags); then stops the action
+     * and clears the state. */
     if (((struct ActorSprite *)body->sprite)->flags & 0x8)
     {
         sprite_set_action(body, 0, 0, 0);
@@ -343,7 +346,8 @@ void float_parts_spawn_part_child(struct Actor *body)
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 7, 0, 0);
         effect_spawn_at(0x1E47, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
-        child = obj_spawn(body->part, 0x410C, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1, body->baseZ / 0x100, 1, 1);
+        child = obj_spawn(body->part, 0x410C, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
+                          body->baseZ / 0x100, 1, 1);
         child->child = body->child;
         body->child = child;
         *((u8 *)child + 0x79) |= 1; /* child->flags */
@@ -365,7 +369,6 @@ void float_parts_spawn_part_child(struct Actor *body)
         body->state = pose_update_b;
     }
 }
-
 
 #define ACTOR_SPRITE_ANIM_DONE 8 // ActorSprite.flags: the current animation has finished
 
@@ -409,10 +412,10 @@ void orbit_parts_falling(struct Actor *body)
         angle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((part_index * 3) << 5, 6) + 0x50;
         x = body->targetX + height_px * (gCosineTable[angle & 0xFF] / 0x40);
         y = body->targetY + (height_px * (gSineTable[angle & 0xFF] / 0x40)) / 2;
-        if ((((s16)obj_last_x(gWorld->focus24C) << 8) - 0x1000) < x
-            && (((s16)obj_last_x(gWorld->focus24C) << 8) + 0x10000) > x
-            && ((s16)obj_last_y(gWorld->focus24C) << 8) < y
-            && (((s16)obj_last_y(gWorld->focus24C) << 8) + 0xC000) > y)
+        if ((((s16)obj_last_x(gWorld->focus24C) << 8) - 0x1000) < x &&
+            (((s16)obj_last_x(gWorld->focus24C) << 8) + 0x10000) > x &&
+            ((s16)obj_last_y(gWorld->focus24C) << 8) < y &&
+            (((s16)obj_last_y(gWorld->focus24C) << 8) + 0xC000) > y)
         {
             on_screen |= 1;
         }
@@ -443,7 +446,8 @@ void orbit_parts_falling(struct Actor *body)
     dx = (partner->baseX - body->targetX) / 0x100;
     dy = (partner->baseY - body->targetY) / 0x100;
     dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
-    if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF && (partner->mode & 0x86) == 2)
+    if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF &&
+        (partner->mode & 0x86) == 2)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -545,10 +549,10 @@ void orbit_parts_gentle(struct Actor *body)
         angle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((part_index * 3) << 5, 4) + 0x50;
         x = body->targetX + (gCosineTable[angle & 0xFF] / 0x40) * height_px;
         y = body->targetY + ((gSineTable[angle & 0xFF] / 0x40) * height_px) / 2;
-        if ((((s16)obj_last_x(gWorld->focus24C) << 8) - 0x1000) < x
-            && (((s16)obj_last_x(gWorld->focus24C) << 8) + 0x10000) > x
-            && ((s16)obj_last_y(gWorld->focus24C) << 8) < y
-            && (((s16)obj_last_y(gWorld->focus24C) << 8) + 0xC000) > y)
+        if ((((s16)obj_last_x(gWorld->focus24C) << 8) - 0x1000) < x &&
+            (((s16)obj_last_x(gWorld->focus24C) << 8) + 0x10000) > x &&
+            ((s16)obj_last_y(gWorld->focus24C) << 8) < y &&
+            (((s16)obj_last_y(gWorld->focus24C) << 8) + 0xC000) > y)
         {
             on_screen |= 1;
         }
@@ -575,7 +579,8 @@ void orbit_parts_gentle(struct Actor *body)
     dx = (partner->baseX - body->targetX) / 0x100;
     dy = (partner->baseY - body->targetY) / 0x100;
     dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
-    if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF && (partner->mode & 0x86) == 2)
+    if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF &&
+        (partner->mode & 0x86) == 2)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -586,7 +591,8 @@ void orbit_parts_gentle(struct Actor *body)
         dx = (cand->baseX - body->targetX) / 0x100;
         dy = (cand->baseY - body->targetY) / 0x100;
         dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
-        if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF && (candData->body.mode & 0x86) == 2)
+        if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF &&
+            (candData->body.mode & 0x86) == 2)
         {
             partner_link_update(body, cand, 0xFF);
         }
@@ -597,7 +603,8 @@ void orbit_parts_gentle(struct Actor *body)
     }
 }
 
-/* Waits for the actor's sprite animation to finish (ACTOR_SPRITE_ANIM_DONE), then hands the body to on_arrive. */
+/* Waits for the actor's sprite animation to finish (ACTOR_SPRITE_ANIM_DONE), then hands the body to
+ * on_arrive. */
 void pose_update_a(struct Actor *body)
 {
     if (((struct ActorSprite *)body->sprite)->flags & ACTOR_SPRITE_ANIM_DONE)
@@ -675,7 +682,9 @@ void spawn_child_and_stop(struct Actor *body)
     body->state = 0;
 }
 
-/* Starts the pair's animations once the body's sprite has finished (flag bit 3): animation 0x410A on the body and 0x410B on its child, both with their mode bits cleared, then waits 50 frames before pair_wait_then_spawn_small. */
+/* Starts the pair's animations once the body's sprite has finished (flag bit 3): animation 0x410A on the
+ * body and 0x410B on its child, both with their mode bits cleared, then waits 50 frames before
+ * pair_wait_then_spawn_small. */
 void start_pair_anims_a(struct Actor *body)
 {
     if (((struct ActorSprite *)body->sprite)->flags & 8)
@@ -705,7 +714,8 @@ void start_pair_anims_b(struct Actor *body)
     }
 }
 
-/* Counts body->wait down one frame at a time. When it runs out, starts the 0x4108 animation on the body and 0x4109 on its child, then switches to spawn_small_child. */
+/* Counts body->wait down one frame at a time. When it runs out, starts the 0x4108 animation on the body
+ * and 0x4109 on its child, then switches to spawn_small_child. */
 void pair_wait_then_spawn_small(struct Actor *body)
 {
     u16 frames = body->timer;
@@ -791,7 +801,8 @@ void hero_helper_spawn(struct Actor *body)
     s32 waitTicks;
     s32 slot;
 
-    if ((((struct ActorSprite *)body->sprite)->flags & 8) != 0 && ((struct ActorSprite *)body->sprite)->kind == 9)
+    if ((((struct ActorSprite *)body->sprite)->flags & 8) != 0 &&
+        ((struct ActorSprite *)body->sprite)->kind == 9)
     {
         sprite_set_action(body, 10, 0, 0);
         ((struct SpriteFlagBits *)&((struct ActorSprite *)body->sprite)->flags)->mode = 0;
@@ -864,12 +875,14 @@ void hero_pair_link(struct Actor *body)
             {
                 if (((struct ActorSprite *)attachment->sprite)->scale == 0x100)
                 {
-                    effect_spawn_at(0xE8, attachment->baseX / 0x100, attachment->baseY / 0x100, attachment->baseZ / 0x100, hero);
+                    effect_spawn_at(0xE8, attachment->baseX / 0x100, attachment->baseY / 0x100,
+                                    attachment->baseZ / 0x100, hero);
                     partner_link_update(body, hero, 0xFF);
                 }
                 else
                 {
-                    effect_spawn_at(0xDF, attachment->baseX / 0x100, attachment->baseY / 0x100, attachment->baseZ / 0x100, hero);
+                    effect_spawn_at(0xDF, attachment->baseX / 0x100, attachment->baseY / 0x100,
+                                    attachment->baseZ / 0x100, hero);
                 }
                 if (hero->child != 0)
                 {
@@ -929,6 +942,7 @@ void slide_and_settle(struct Actor *body)
     body->part->body.posZ = (body->posZ += 0x200);
     body->state = lower_height_then_slide;
 }
+
 /* Drops the body by 0xCC per frame, never below the ground (z 0), and keeps its data's z in step. On
  * landing, the data's mode is cleared, action 0 is started on the sprite at +8 of the data, the mode is
  * set back to 1, and the body moves on to slide_and_settle. */

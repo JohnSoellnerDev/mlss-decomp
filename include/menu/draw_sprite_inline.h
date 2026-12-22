@@ -9,7 +9,8 @@ void *memcpy(void *dst, const void *src, unsigned long n);
 /* draw_sprite, inlined where it's called with constants: writes one OAM entry and returns the
  * next one, unless the sprite is entirely above the screen (y negative and below its height
  * from gTimeTemplate[shape][size]). */
-static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
+static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio,
+                                      u8 palette, u8 flipH, u8 flipV)
 {
     u8 heights[3][4];
 

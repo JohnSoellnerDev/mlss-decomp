@@ -18,7 +18,8 @@ struct SpriteTask;
 struct Task;
 struct TaskNode;
 
-/* Object and sprite-task framework as one large run: number popups, frame task runner, raster interrupts, object drawing, hero body and task states, and pose application to parts. */
+/* Object and sprite-task framework as one large run: number popups, frame task runner, raster interrupts,
+ * object drawing, hero body and task states, and pose application to parts. */
 
 struct Task *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *out);
 void popup_rise_step(struct Task *task);

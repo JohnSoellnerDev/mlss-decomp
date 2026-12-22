@@ -24,8 +24,6 @@
 #include "globals.h"
 #include "struct/actor.h"
 
-
-
 extern const u8 gVtDe08[];
 extern const u8 gAppearSubClass[];
 extern const u8 gAppearCallback8Class[];
@@ -33,7 +31,6 @@ extern const u8 gUnknownObjInitTableA[];
 extern const u8 gUnknownObjInitTableB[];
 extern const u16 gBldcntModeTable[];
 extern const s32 gZoneTable[];
-
 
 struct ObjVt
 {
@@ -91,7 +88,6 @@ struct AnimSub
     s32 unk3C;
     const void *vtable;
 };
-
 
 /* Gives a newly appearing object its follow mode: on first use it picks a random mode (0-3) and direction, then
  * sets its position and motion for that mode: 0 and 1 fall beside a part of the world, 2 orbits the midpoint of
@@ -435,7 +431,8 @@ struct FxBits1FLow
     u8 d : 2;
 };
 
-/* Replaces the item's sprite with a new one from the given bank and index, plays record anim on it and gives all four of its priority fields prio. */
+/* Replaces the item's sprite with a new one from the given bank and index, plays record anim on it and
+ * gives all four of its priority fields prio. */
 void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim, u32 prio)
 {
     struct FxBits1FLow *bits;
@@ -463,7 +460,8 @@ void anim_update_frame(struct AnimSub *sub)
     {
         u8 *frames = (u8 *)sub->unk10;
 
-        if (frames != NULL && (*((s8 *)sub + 0x1C) != *((s8 *)sub + 0x1D) || (sub->unk1E >> 8) != (sub->unk20 >> 8)))
+        if (frames != NULL &&
+            (*((s8 *)sub + 0x1C) != *((s8 *)sub + 0x1D) || (sub->unk1E >> 8) != (sub->unk20 >> 8)))
         {
             s32 mode = *((s8 *)sub + 0x1C);
 
@@ -475,7 +473,8 @@ void anim_update_frame(struct AnimSub *sub)
                     u32 record = 0x7F & frame;
                     u32 mirror = frame >> 7;
 
-                    obj_load_record((struct Sprite *)sub->unk08, record + recordBases[mode], 0, (void (*)(void *, s32))sub->unk38, sub->unk3C);
+                    obj_load_record((struct Sprite *)sub->unk08, record + recordBases[mode], 0,
+                                    (void (*)(void *, s32))sub->unk38, sub->unk3C);
                     ((struct RecFlags11 *)sub->unk08)->bit6 = mirror;
                     if (*((s8 *)sub + 0x1C) == 0)
                         sub->unk23 = 1;
@@ -522,8 +521,7 @@ void scene_obj_list_pass(struct ObjList *head)
     }
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine((list = &gObjLists)->buf3C,
-        list->buf3C + 0xA14);
+    gSpriteSortRoutine((list = &gObjLists)->buf3C, list->buf3C + 0xA14);
     emitHook = &gSpriteEmitRoutine;
     owner = list->buf3C;
     sys = &gSys;
@@ -708,24 +706,36 @@ static inline void item_load_record(struct ItemObj *item, s32 record, s32 b, u32
 // sprite updated; zone 3 (past the last threshold) releases the item's slots.
 void obj_zone_update(struct AnimSub *sub)
 {
- struct ItemObj *item = sub->unk0C;
- if (item != NULL) {
-  s32 zone = 0;
-  const s32 *zoneTable = gZoneTable;
-  s32 pos = sub->unk34;
-  register s32 cbArg asm("r5") = 0;
-  if (pos < zoneTable[0]) {
-   if (item->unk21 != zoneTable[1]) item_load_record(item, zoneTable[1], -1, 0, 0);
-   sprite_update_cd0((struct Sprite *)sub->unk0C);
-  } else if ((zone = 1), pos < zoneTable[2]) {
-   if (item->unk21 != zoneTable[3]) item_load_record(item, zoneTable[3], -1, 0, cbArg);
-   sprite_update_cd0((struct Sprite *)sub->unk0C);
-  } else if ((zone = 2), pos < zoneTable[4]) {
-   if (item->unk21 != zoneTable[5]) item_load_record(item, zoneTable[5], -1, 0, cbArg);
-   sprite_update_cd0((struct Sprite *)sub->unk0C);
-  } else zone = 3;
-  if (zone > 2) obj_release_slots((struct Sprite *)sub->unk0C);
- }
+    struct ItemObj *item = sub->unk0C;
+    if (item != NULL)
+    {
+        s32 zone = 0;
+        const s32 *zoneTable = gZoneTable;
+        s32 pos = sub->unk34;
+        register s32 cbArg asm("r5") = 0;
+        if (pos < zoneTable[0])
+        {
+            if (item->unk21 != zoneTable[1])
+                item_load_record(item, zoneTable[1], -1, 0, 0);
+            sprite_update_cd0((struct Sprite *)sub->unk0C);
+        }
+        else if ((zone = 1), pos < zoneTable[2])
+        {
+            if (item->unk21 != zoneTable[3])
+                item_load_record(item, zoneTable[3], -1, 0, cbArg);
+            sprite_update_cd0((struct Sprite *)sub->unk0C);
+        }
+        else if ((zone = 2), pos < zoneTable[4])
+        {
+            if (item->unk21 != zoneTable[5])
+                item_load_record(item, zoneTable[5], -1, 0, cbArg);
+            sprite_update_cd0((struct Sprite *)sub->unk0C);
+        }
+        else
+            zone = 3;
+        if (zone > 2)
+            obj_release_slots((struct Sprite *)sub->unk0C);
+    }
 }
 
 /* Refreshes an animated sub-object: advances its frame, updates the record it shows for its zone, and
@@ -769,7 +779,8 @@ u32 anim_sub_get_bottom(struct AnimSub *sub)
     return sub->unk2C + sub->unk30;
 }
 
-// Returns the sub's height (unk30). anim_sub_set_pos_size sets it together with the x (unk28) and y (unk2C) position.
+// Returns the sub's height (unk30). anim_sub_set_pos_size sets it together with the x (unk28) and y (unk2C)
+// position.
 u32 anim_sub_get_height(struct AnimSub *sub)
 {
     return sub->unk30;
@@ -803,7 +814,8 @@ void anim_sub_set_pos_size(struct AnimSub *sub, u32 x, u32 y, u32 h)
     sub->unk30 = h;
 }
 
-/* Returns the sub's 16-bit field at 0x1E (set by anim_sub_set_field_1e; anim_sub_get_field_1e_hi reads its high byte). */
+/* Returns the sub's 16-bit field at 0x1E (set by anim_sub_set_field_1e; anim_sub_get_field_1e_hi reads its
+ * high byte). */
 u16 anim_sub_get_field_1e(struct AnimSub *sub)
 {
     return sub->unk1E;
@@ -860,7 +872,6 @@ void release_item_8(struct AnimSub *sub)
     }
 }
 
-
 /* Replaces the item sprite attached to sub: releases the old one, creates a sprite from (bank, index, withSize),
    loads record recordId into it, updates it, and sets its low two flag bits from p5&3. The sprite's unkE is set to -1. */
 void item_attach_sprite_c(struct AnimSub *sub, u32 bank, u32 index, u32 withSize, u32 recordId, u32 flags)
@@ -912,7 +923,8 @@ void release_items_free(struct AnimSub *sub, u32 flags)
 
 /* Sets up an appear sub as an item: vtable, base fields, then an item sprite from (bank, index, with_size) that
  * plays anim at priority prio. Returns sub. */
-struct AnimSub *init_appear_sub_item(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim, u32 prio)
+struct AnimSub *init_appear_sub_item(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim,
+                                     u32 prio)
 {
     sub->vtable = gAppearSubClass;
     init_appear_obj_base(sub);
@@ -985,7 +997,8 @@ void obj_callback_8_start_fade(struct ObjCallback8 *obj, u16 mode, u16 frames)
     }
 }
 
-/* Resets an ObjCallback8's blend: BLDCNT mode 0 and elapsed frames 0, with the total set to 0x10 frames. Used by init_obj_callback_8. */
+/* Resets an ObjCallback8's blend: BLDCNT mode 0 and elapsed frames 0, with the total set to 0x10 frames.
+ * Used by init_obj_callback_8. */
 void obj_callback_8_reset_blend(struct ObjCallback8 *obj)
 {
     obj->unk0 = 0;
@@ -1003,7 +1016,8 @@ void obj_callback_8_free(struct ObjCallback8 *obj, u32 flags)
     }
 }
 
-/* Sets up an ObjCallback8 as a blend callback and starts a fade (mode, frames) on it, see obj_callback_8_start_fade. */
+/* Sets up an ObjCallback8 as a blend callback and starts a fade (mode, frames) on it, see
+ * obj_callback_8_start_fade. */
 struct ObjCallback8 *init_obj_callback_8_timer(struct ObjCallback8 *obj, u16 mode, u16 frames)
 {
     obj->vtable = gAppearCallback8Class;
@@ -1011,7 +1025,8 @@ struct ObjCallback8 *init_obj_callback_8_timer(struct ObjCallback8 *obj, u16 mod
     return obj;
 }
 
-/* Sets the callback class of obj and resets its state (obj_callback_8_reset_blend): counters cleared, unk4 = 0x10. Returns obj. */
+/* Sets the callback class of obj and resets its state (obj_callback_8_reset_blend): counters cleared, unk4
+ * = 0x10. Returns obj. */
 struct ObjCallback8 *init_obj_callback_8(struct ObjCallback8 *obj)
 {
     obj->vtable = gAppearCallback8Class;

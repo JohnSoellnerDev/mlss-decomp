@@ -43,7 +43,7 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
             u32 tab = (u32)gDropRollTable;
             const u8 *look = (const u8 *)(index * 4 + tab);
             drop = ((u32)look[0] << 26) >> 28;
-            amount = ((u32)*(u16 *)look << 19) >> 25;
+            amount = ((u32) * (u16 *)look << 19) >> 25;
         }
         else
         {
@@ -64,7 +64,7 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
         {
             /* DropRoll.item1, amount1 */
             drop = ((u32)entry[0] << 26) >> 28;
-            amount = ((u32)*(u16 *)entry << 19) >> 25;
+            amount = ((u32) * (u16 *)entry << 19) >> 25;
         }
         else
         {
@@ -116,6 +116,7 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 }
 
 extern const u16 gMenuListModeCounts[];
+
 /* Collects the ids of list `mode` that are present: modes 0 and 2 read one byte per id (gParty+0x8A
  * and +0xAA) and take ids whose byte is neither 0 nor 0xFF, mode 1 takes ids whose bit is set at
  * gParty+0xB2. Mode 0 also needs a bit of `mask` in byte 4 of the item's gItemTable entry. Writes the
@@ -219,7 +220,8 @@ u32 text_block_busy(void)
     luigiScaled = luigiSide[PARTY_LUIGI].bp * 100;
     luigiPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(luigiScaled, luigiSide[PARTY_LUIGI].maxBp);
     if (marioPercent == 0 && luigiPercent == 0)
-        result = ((struct BroStats *)*party)[PARTY_MARIO].maxBp > ((struct BroStats *)*party)[PARTY_LUIGI].maxBp;
+        result =
+            ((struct BroStats *)*party)[PARTY_MARIO].maxBp > ((struct BroStats *)*party)[PARTY_LUIGI].maxBp;
     else
         result = marioPercent > luigiPercent;
     return result;
@@ -248,10 +250,10 @@ u32 text_slot_status(u8 id)
         if (id >= 4 && id <= 7)
         {
             heroes = gParty->bros;
-            if ((heroes[0].hp == heroes[0].maxHp && heroes[1].hp == heroes[1].maxHp)
-                || (heroes[0].hp == 0 && heroes[1].hp == 0)
-                || (heroes[0].hp == heroes[0].maxHp && heroes[1].hp == 0)
-                || (heroes[0].hp == 0 && heroes[1].hp == heroes[1].maxHp))
+            if ((heroes[0].hp == heroes[0].maxHp && heroes[1].hp == heroes[1].maxHp) ||
+                (heroes[0].hp == 0 && heroes[1].hp == 0) ||
+                (heroes[0].hp == heroes[0].maxHp && heroes[1].hp == 0) ||
+                (heroes[0].hp == 0 && heroes[1].hp == heroes[1].maxHp))
                 result = 0xFF;
             else
                 result = 0xFD;
@@ -519,8 +521,8 @@ u32 text_slot_set(u8 id, u8 target, u8 stat)
         BRO(target).bp = text_raise(&BRO(target).bp, BRO(target).maxBp, item->amount);
         break;
     case ITEM_KIND_HEAL_HP_BP:
-        if (BRO(target).hp == 0
-            || (BRO(target).maxHp <= BRO(target).hp && BRO(target).maxBp <= BRO(target).bp))
+        if (BRO(target).hp == 0 ||
+            (BRO(target).maxHp <= BRO(target).hp && BRO(target).maxBp <= BRO(target).bp))
             return 0;
         if (BRO(target).maxHp > BRO(target).hp)
             BRO(target).hp = text_raise(&BRO(target).hp, BRO(target).maxHp, item->amount);

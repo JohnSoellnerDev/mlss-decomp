@@ -22,7 +22,6 @@
 #include "struct/anim_task.h"
 #include "struct/list_node.h"
 
-
 extern u32 gIrqHandlerTable[];
 extern u8 gSoundInfo[];
 extern u8 gHeapBase[];
@@ -125,132 +124,134 @@ struct SysInitFlags
 
 void agb_main(void)
 {
-  u32 tmp;
-  s32 i;
-  u64 *oam;
-  void *p;
-  u32 valid;
-  REG_WAITCNT = 0x4014;
-  if (RESET_INFO->bootMode == 1)
-  {
-    __mb_rom_entry_branch_from_thumb();
-  }
-  REG_SOUNDCNT_L = 0;
-  REG_SOUNDCNT_H &= 0xCCFF;
-  register_ram_reset(0xFC);
-  REG_WAITCNT = 0x4014;
-  tmp = 0;
-  cpu_set(&tmp, (void *) 0x03000000, 0x05000000 | ((((*((const u32 *) (((u32) gRomBootWords) + 4))) - 0x03000200) / 4) & 0x1FFFFF));
-  tmp = 0;
-  cpu_set(&tmp, (void *) 0x02000000, 0x0500FFFE);
-  SYS_INIT->linkMode = RESET_INFO->unk7_7;
-  gSys.unk88A_5 = 0;
-  REG_IME = 0;
-  REG_IE = 0x2000;
-  REG_IME = 1;
-  REG_DISPCNT = 0x80;
-  *((vu16 *) 0x02000000) = 0x80;
-  tmp = (u32) irq_nop;
-  cpu_set(&tmp, gIrqHandlerTable, 0x0500000E);
-  cpu_set(irq_handler, gIrqHandlerCode, 0x180);
-  gIrqHandlerTable[2] = (u32) vblank_irq_callback;
-  gSys.irqCallback = (u32) irq_nop;
-  *((u32 *) 0x03007FFC) = (u32) gIrqHandlerCode;
-  init_heaps();
-  p = heap_alloc(0x800, 1, gHeapTags + 8, 0);
-  gSys.dmaQueue = p;
-  tmp = 0;
-  cpu_set(&tmp, p, 0x05000200);
-  oam = (u64 *) gSys.oam;
-  for (i = 0x100; i != 0; i--)
-  {
-    *(oam++) = 0x200;
-  }
-
-  gSys.oamBank = 0;
-  gSys.oamCur = (u16 *)gSys.oam[0];
-  gSys.keyMask = 0x3FF;
-  for (i = 0; i < 4; i++)
-  {
-    gSys.keys[i].delay = 10;
-    gSys.keys[i].interval = 2;
-  }
-
-  gSys.keyPeriod = 1;
-  gSys.keyTimer = 0;
-  if (gSys.mathRoutines == NULL)
-  {
-    /* iwram_math_start: second name of iwram_sqrt, the start of the math block */
-    gSys.mathRoutines = heap_alloc(((u32) gSineTable) - ((u32) iwram_math_start), 0, gHeapTags + 0x10, 0);
-  }
-  math_routines_init(gSys.mathRoutines);
-  if (gSys.memRoutines == NULL)
-  {
-    gSys.memRoutines = heap_alloc(((u32) iwram_sqrt) - ((u32) iwram_fill), 0, gHeapTags + 0x18, 0);
-  }
-  mem_routines_init(gSys.memRoutines);
-  if (gSys.mt == NULL)
-  {
-    gSys.mt = heap_alloc(0x9C8, 1, gHeapTags + 0x20, 0);
-  }
-  mt19937_seed(gSys.mt, 0x49895963);
-  valid = save_data_verify();
-  gSys.saveValid = valid;
-  RESET_INFO->warmReset = 0;
-  if (gSys.saveValid && (RESET_INFO->bootMode == 2))
-  {
-    RESET_INFO->warmReset = check_warm_reset_counter();
-  }
-  init_sys_defaults();
-  reset_state_0c28();
-  load_rom_table();
-  REG_IME = 0;
-  gDispStatShadow |= 8;
-  REG_IE |= 1;
-  REG_IF |= 1;
-  REG_IME = 1;
-  *((vu16 *) gBgPaletteShadow) = 0x7FFF;
-  gSys.palMask = 0xFFFFFFFF;
-  gSys.objPalDirty = 0xFFFF;
-  gSys.bgPalDirty = 0xFFFF;
-  flush_palette_blocks();
-  copy_shadow_to_io();
-  frame_update();
-  gSys.resetCombo = 1;
-  if (RESET_INFO->bootMode == 2)
-  {
-    update_key_state((u16) (~REG_KEYINPUT), 0);
-    if (gSys.lang == 7)
+    u32 tmp;
+    s32 i;
+    u64 *oam;
+    void *p;
+    u32 valid;
+    REG_WAITCNT = 0x4014;
+    if (RESET_INFO->bootMode == 1)
     {
-      gSys.lang = RESET_INFO->unk7_4;
+        __mb_rom_entry_branch_from_thumb();
     }
-    RESET_INFO->bootMode = 0;
-    if (!RESET_INFO->warmReset)
+    REG_SOUNDCNT_L = 0;
+    REG_SOUNDCNT_H &= 0xCCFF;
+    register_ram_reset(0xFC);
+    REG_WAITCNT = 0x4014;
+    tmp = 0;
+    cpu_set(&tmp, (void *)0x03000000,
+            0x05000000 | ((((*((const u32 *)(((u32)gRomBootWords) + 4))) - 0x03000200) / 4) & 0x1FFFFF));
+    tmp = 0;
+    cpu_set(&tmp, (void *)0x02000000, 0x0500FFFE);
+    SYS_INIT->linkMode = RESET_INFO->unk7_7;
+    gSys.unk88A_5 = 0;
+    REG_IME = 0;
+    REG_IE = 0x2000;
+    REG_IME = 1;
+    REG_DISPCNT = 0x80;
+    *((vu16 *)0x02000000) = 0x80;
+    tmp = (u32)irq_nop;
+    cpu_set(&tmp, gIrqHandlerTable, 0x0500000E);
+    cpu_set(irq_handler, gIrqHandlerCode, 0x180);
+    gIrqHandlerTable[2] = (u32)vblank_irq_callback;
+    gSys.irqCallback = (u32)irq_nop;
+    *((u32 *)0x03007FFC) = (u32)gIrqHandlerCode;
+    init_heaps();
+    p = heap_alloc(0x800, 1, gHeapTags + 8, 0);
+    gSys.dmaQueue = p;
+    tmp = 0;
+    cpu_set(&tmp, p, 0x05000200);
+    oam = (u64 *)gSys.oam;
+    for (i = 0x100; i != 0; i--)
     {
-      RESET_INFO->warmReset = 0;
-      textbox_create(heap_alloc2(0x40, 0, gHeapTagBootTextbox, 0), 8, gHeapTagBootScene);
+        *(oam++) = 0x200;
+    }
+
+    gSys.oamBank = 0;
+    gSys.oamCur = (u16 *)gSys.oam[0];
+    gSys.keyMask = 0x3FF;
+    for (i = 0; i < 4; i++)
+    {
+        gSys.keys[i].delay = 10;
+        gSys.keys[i].interval = 2;
+    }
+
+    gSys.keyPeriod = 1;
+    gSys.keyTimer = 0;
+    if (gSys.mathRoutines == NULL)
+    {
+        /* iwram_math_start: second name of iwram_sqrt, the start of the math block */
+        gSys.mathRoutines = heap_alloc(((u32)gSineTable) - ((u32)iwram_math_start), 0, gHeapTags + 0x10, 0);
+    }
+    math_routines_init(gSys.mathRoutines);
+    if (gSys.memRoutines == NULL)
+    {
+        gSys.memRoutines = heap_alloc(((u32)iwram_sqrt) - ((u32)iwram_fill), 0, gHeapTags + 0x18, 0);
+    }
+    mem_routines_init(gSys.memRoutines);
+    if (gSys.mt == NULL)
+    {
+        gSys.mt = heap_alloc(0x9C8, 1, gHeapTags + 0x20, 0);
+    }
+    mt19937_seed(gSys.mt, 0x49895963);
+    valid = save_data_verify();
+    gSys.saveValid = valid;
+    RESET_INFO->warmReset = 0;
+    if (gSys.saveValid && (RESET_INFO->bootMode == 2))
+    {
+        RESET_INFO->warmReset = check_warm_reset_counter();
+    }
+    init_sys_defaults();
+    reset_state_0c28();
+    load_rom_table();
+    REG_IME = 0;
+    gDispStatShadow |= 8;
+    REG_IE |= 1;
+    REG_IF |= 1;
+    REG_IME = 1;
+    *((vu16 *)gBgPaletteShadow) = 0x7FFF;
+    gSys.palMask = 0xFFFFFFFF;
+    gSys.objPalDirty = 0xFFFF;
+    gSys.bgPalDirty = 0xFFFF;
+    flush_palette_blocks();
+    copy_shadow_to_io();
+    frame_update();
+    gSys.resetCombo = 1;
+    if (RESET_INFO->bootMode == 2)
+    {
+        update_key_state((u16)(~REG_KEYINPUT), 0);
+        if (gSys.lang == 7)
+        {
+            gSys.lang = RESET_INFO->unk7_4;
+        }
+        RESET_INFO->bootMode = 0;
+        if (!RESET_INFO->warmReset)
+        {
+            RESET_INFO->warmReset = 0;
+            textbox_create(heap_alloc2(0x40, 0, gHeapTagBootTextbox, 0), 8, gHeapTagBootScene);
+        }
+        else
+        {
+            scene_start_task(heap_alloc2(0xE4, 0, gHeapTagBootScene, 0), 8, (u8 *)gHeapTagBootScene, 2);
+        }
     }
     else
     {
-      scene_start_task(heap_alloc2(0xE4, 0, gHeapTagBootScene, 0), 8, (u8 *)gHeapTagBootScene, 2);
+        obj_init_gfx(heap_alloc2(0x30, 0, gHeapTagBootGfx, 0), 1, (u8 *)gHeapTagBootGfx,
+                     start_scene_or_textbox);
     }
-  }
-  else
-  {
-    obj_init_gfx(heap_alloc2(0x30, 0, gHeapTagBootGfx, 0), 1, (u8 *)gHeapTagBootGfx, start_scene_or_textbox);
-  }
-  for (;;)
-  {
-    run_tasks();
-    __irq_registry_hook_from_thumb();
-    frame_update();
-  }
-
+    for (;;)
+    {
+        run_tasks();
+        __irq_registry_hook_from_thumb();
+        frame_update();
+    }
 }
 
 extern u8 gUnpackStatusFlag;
 struct LinkState;
 extern struct LinkState *gSerialLinkState;
+
 /* End-of-frame work: handles the soft reset and sleep key combos, waits for vblank, counts frames,
    reads the keys every keyPeriod frames, flips the double-buffered OAM shadow (clearing the new
    one) and polls the keys while no serial link (gSerialLinkState) is open. */
@@ -263,7 +264,8 @@ void frame_update(void)
 
     serial_timer_tick();
     update_meter_ramps();
-    if (gSys.resetCombo && (gSys.keys[0].held & SOFT_RESET_KEYS) == SOFT_RESET_KEYS && (gSys.keys[0].pressed & SOFT_RESET_KEYS) != 0)
+    if (gSys.resetCombo && (gSys.keys[0].held & SOFT_RESET_KEYS) == SOFT_RESET_KEYS &&
+        (gSys.keys[0].pressed & SOFT_RESET_KEYS) != 0)
         dma_stop_and_reset();
 
     /* sleep: hold L+R+Select (no other key), then release them; after waking, asleep stays set
@@ -352,7 +354,8 @@ void vblank_irq_callback(void)
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)((u8 *)gSys.oam[gSys.oamBank ^ gSys.oamSwap], (u8 *)OAM, 0x400);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)((u8 *)gSys.oam[gSys.oamBank ^ gSys.oamSwap],
+                                                           (u8 *)OAM, 0x400);
     }
     flush_palette_blocks();
     dma_queue_drain();
@@ -364,7 +367,6 @@ void vblank_irq_callback(void)
     INTR_CHECK |= IRQ_VBLANK;
     REG_IME = 1;
 }
-
 
 /* Copies every 16-colour palette marked dirty (and allowed by palMask) from the palette shadow
  * gBgPaletteShadow to palette RAM, by DMA3 or (cpuCopy) with CpuFastSet, then clears the
@@ -621,6 +623,7 @@ u32 dma_cancel_request(u32 dst)
     }
     return 0;
 }
+
 void dma_queue_drain(void)
 {
     struct DmaQueueEntry *e;
@@ -771,7 +774,6 @@ void copy_shadow_to_io(void)
     *dst++ = *src++;
     *(u16 *)dst = *(u16 *)src;
 }
-
 
 /* Reads the held keys into the system key state: the d-pad is rotated by dpadTurns quarter turns and
  * swapped per the up/down and left/right settings, then the keys, plus forced and once-only presses,
@@ -1036,7 +1038,8 @@ void init_heaps(void)
     gHeapInitTags[3] = tag3;
 }
 
-/* Frees a heap block: marks it free and tags it, then merges it with a free block after it and with one before it, so the pool keeps no two free blocks side by side. */
+/* Frees a heap block: marks it free and tags it, then merges it with a free block after it and with one
+ * before it, so the pool keeps no two free blocks side by side. */
 void heap_free(void *p)
 {
     struct HeapBlock *blk;
@@ -1137,8 +1140,8 @@ void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag)
     return NULL;
 }
 
-
-/* Frees a block from heap_alloc / heap_alloc_raw. Thin wrapper around heap_free; kept as its own entry point. */
+/* Frees a block from heap_alloc / heap_alloc_raw. Thin wrapper around heap_free; kept as its own entry
+ * point. */
 void heap_free_a(void *block)
 {
     heap_free(block);
@@ -1150,7 +1153,8 @@ void heap_free_b(void *block)
     heap_free(block);
 }
 
-/* Allocates a block of size bytes from pool with heap_alloc_raw. If clear is set, the block is zeroed by a 32-bit CpuSet fill (bit 24 fill, bit 26 word size) of size/4 words. */
+/* Allocates a block of size bytes from pool with heap_alloc_raw. If clear is set, the block is zeroed by a
+ * 32-bit CpuSet fill (bit 24 fill, bit 26 word size) of size/4 words. */
 void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear)
 {
     void *block;
@@ -1245,14 +1249,14 @@ void update_meter_ramps(void)
 {
     if (gSys.songVolRamping)
     {
-        gSys.songVolRamping = ramp_step(&gSys.songVol, &gSys.songVolCount,
-            gSys.songVolStep, gSys.songVolTarget, gSys.songVolPeriod);
+        gSys.songVolRamping = ramp_step(&gSys.songVol, &gSys.songVolCount, gSys.songVolStep,
+                                        gSys.songVolTarget, gSys.songVolPeriod);
         queue_player_volume(0, gSys.songVol >> 8);
     }
     if (gSys.slot0VolRamping)
     {
-        gSys.slot0VolRamping = ramp_step(&gSys.slotVol[0], &gSys.slotVolCount[0],
-            gSys.slotVolStep[0], gSys.slotVolTarget[0], gSys.slotVolPeriod[0]);
+        gSys.slot0VolRamping = ramp_step(&gSys.slotVol[0], &gSys.slotVolCount[0], gSys.slotVolStep[0],
+                                         gSys.slotVolTarget[0], gSys.slotVolPeriod[0]);
         queue_player_volume(1, gSys.slotVol[0] >> 8);
         gSys.slotSavedVol[0] = gSys.slotVol[0];
         if (!gSys.slot0VolRamping && gSys.slotSavedVol[0] == 0)
@@ -1260,8 +1264,8 @@ void update_meter_ramps(void)
     }
     if (gSys.slot1VolRamping)
     {
-        gSys.slot1VolRamping = ramp_step(&gSys.slotVol[1], &gSys.slotVolCount[1],
-            gSys.slotVolStep[1], gSys.slotVolTarget[1], gSys.slotVolPeriod[1]);
+        gSys.slot1VolRamping = ramp_step(&gSys.slotVol[1], &gSys.slotVolCount[1], gSys.slotVolStep[1],
+                                         gSys.slotVolTarget[1], gSys.slotVolPeriod[1]);
         queue_player_volume(2, gSys.slotVol[1] >> 8);
         gSys.slotSavedVol[1] = gSys.slotVol[1];
         if (!gSys.slot1VolRamping && gSys.slotSavedVol[1] == 0)
@@ -1269,14 +1273,14 @@ void update_meter_ramps(void)
     }
     if (gSys.slot0WordRamping)
     {
-        gSys.slot0WordRamping = ramp_step(&gSys.slotWord[0], &gSys.slotWordCount[0],
-            gSys.slotWordStep[0], gSys.slotWordTarget[0], gSys.slotWordPeriod[0]);
+        gSys.slot0WordRamping = ramp_step(&gSys.slotWord[0], &gSys.slotWordCount[0], gSys.slotWordStep[0],
+                                          gSys.slotWordTarget[0], gSys.slotWordPeriod[0]);
         queue_player_word(1, gSys.slotWord[0] >> 8);
     }
     if (gSys.slot1WordRamping)
     {
-        gSys.slot1WordRamping = ramp_step(&gSys.slotWord[1], &gSys.slotWordCount[1],
-            gSys.slotWordStep[1], gSys.slotWordTarget[1], gSys.slotWordPeriod[1]);
+        gSys.slot1WordRamping = ramp_step(&gSys.slotWord[1], &gSys.slotWordCount[1], gSys.slotWordStep[1],
+                                          gSys.slotWordTarget[1], gSys.slotWordPeriod[1]);
         queue_player_word(2, gSys.slotWord[1] >> 8);
     }
 }
@@ -1348,9 +1352,9 @@ struct UnpackJob
 };
 
 /* UnpackJob.state */
-#define UNPACK_DONE    0 /* unpacked */
+#define UNPACK_DONE 0 /* unpacked */
 #define UNPACK_PENDING 1 /* to submit */
-#define UNPACK_QUEUED  2 /* waiting in gUnpackQueue */
+#define UNPACK_QUEUED 2 /* waiting in gUnpackQueue */
 
 /* Size of the decompression queue gUnpackQueue (a ring) */
 #define UNPACK_QUEUE_SIZE 32
@@ -1387,7 +1391,7 @@ struct SysArea
 };
 
 /* SysArea.rampFlags bits, stepped once a frame by update_meter_ramps */
-#define RAMP_SONG_VOL  0x04
+#define RAMP_SONG_VOL 0x04
 #define RAMP_SLOT0_VOL 0x08
 #define RAMP_SLOT1_VOL 0x10
 #define RAMP_SLOT0_WORD 0x20
@@ -1399,53 +1403,54 @@ struct SysArea
 struct LinkState
 {
     u8 unk0;               /* SIO_MULTI_SD (8) on the parent GBA, 0 on a child */
-    u8 unk1;               /* phase (serial_frame): 0 handshake, 1 settling (unk8 counts up to 8), 2 linked */
+    u8 unk1; /* phase (serial_frame): 0 handshake, 1 settling (unk8 counts up to 8), 2 linked */
     u8 unk2;
     u8 unk3;
-    u8 unk4;               /* buf1C holds a finished packet (serial_packet_checksum_write) */
+    u8 unk4; /* buf1C holds a finished packet (serial_packet_checksum_write) */
     u8 filler5;
-    u8 unk6;               /* parent: a transfer was requested (serial_flag6_if_active) */
-    u8 unk7;               /* SIOCNT's error bit when the last transfer started */
+    u8 unk6; /* parent: a transfer was requested (serial_flag6_if_active) */
+    u8 unk7; /* SIOCNT's error bit when the last transfer started */
     u8 unk8;
     u8 unk9;
     u8 unkA;
-    u8 unkB;               /* packet counter, written as each packet's first byte */
+    u8 unkB; /* packet counter, written as each packet's first byte */
     u8 filler0C[0x14 - 0x0C];
-    u32 unk14;             /* position in buf20, reset when the packets swap */
+    u32 unk14; /* position in buf20, reset when the packets swap */
     u32 unk18;
-    u8 *buf1C;             /* packet being built */
-    u8 *buf20;             /* packet being sent */
+    u8 *buf1C; /* packet being built */
+    u8 *buf20; /* packet being sent */
     u32 unk24;
     u32 unk28;
     u8 *recs2C;
     u8 filler30[0x180 - 0x30];
-    u32 *code;             /* heap copy of the serial IRQ handlers irq_handler_2 and irq_handler_3 */
-    u32 *code2;            /* irq_handler_3's copy inside it: the serial IRQ callback */
+    u32 *code; /* heap copy of the serial IRQ handlers irq_handler_2 and irq_handler_3 */
+    u32 *code2; /* irq_handler_3's copy inside it: the serial IRQ callback */
 };
+
 extern u32 gUnpackBootWord;
 extern u8 *gLinkTransferBuf;
 extern const u8 decompress_routine[];
-extern const u8 decompress_routine_end[];  /* = decompress_routine_tail, the end of the routine block */
-extern void (*gRamDecompressRoutine)(const void *src, void *dst);   /* decompress function: the RAM copy of decompress_routine, (src, dst) */
-extern u8 gUnpackQueueHead;    /* unpack queue head: the slot the search for a free one starts at */
+extern const u8 decompress_routine_end[]; /* = decompress_routine_tail, the end of the routine block */
+/* decompress function: the RAM copy of decompress_routine, (src, dst) */
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
+extern u8 gUnpackQueueHead; /* unpack queue head: the slot the search for a free one starts at */
 extern u8 gSerialLinkBits[];
 extern u8 gSerialHandshake[];
-
 
 /* gLinkTransferBuf, the link's transfer buffer (0x54 bytes); serial_frame fills in the status bits
    at its start once a frame */
 struct LinkBuf
 {
-    u16 id : 2;        /* SIOCNT's multiplayer ID */
-    u16 idValid : 1;   /* id was read */
-    u32 recvd : 4;     /* gSerialLinkState->unk3 */
-    u16 isParent : 1;  /* gSerialLinkState->unk0 is SIO_MULTI_SD */
+    u16 id : 2; /* SIOCNT's multiplayer ID */
+    u16 idValid : 1; /* id was read */
+    u32 recvd : 4; /* gSerialLinkState->unk3 */
+    u16 isParent : 1; /* gSerialLinkState->unk0 is SIO_MULTI_SD */
     u32 connected : 4; /* gSerialLinkState->unk2 */
-    u8 error : 1;      /* gSerialLinkState->unk7 */
+    u8 error : 1; /* gSerialLinkState->unk7 */
     u32 badId : 1;
-    u16 settled : 1;   /* gSerialLinkState->unk8 reached 8 */
+    u16 settled : 1; /* gSerialLinkState->unk8 reached 8 */
     u16 rest : 1;
-    u8 send[0x10];    /* copied into each packet */
+    u8 send[0x10]; /* copied into each packet */
     u8 recv[4][0x10]; /* the packets received from each GBA (move_complete_records) */
     u8 filler52[2];
 };
@@ -1456,18 +1461,17 @@ struct LinkBuf
 struct SioMultiCnt
 {
     u16 baudRate : 2;
-    u16 si : 1;        /* 0 on the parent GBA */
-    u16 sd : 1;        /* 1 once every GBA is ready */
-    u16 id : 2;        /* this GBA's multiplayer ID */
+    u16 si : 1; /* 0 on the parent GBA */
+    u16 sd : 1; /* 1 once every GBA is ready */
+    u16 id : 2; /* this GBA's multiplayer ID */
     u16 error : 1;
-    u16 busy : 1;      /* SIO_START: a transfer is running */
+    u16 busy : 1; /* SIO_START: a transfer is running */
     u16 unused8 : 4;
     u16 mode : 2;
     u16 irqEnable : 1;
     u16 unused15 : 1;
-    u16 send;          /* REG_SIOMLT_SEND */
+    u16 send; /* REG_SIOMLT_SEND */
 };
-
 
 /* Plays `song` on music player slot+1 (song 0 stops it), unless the player already plays it. A
  * started song gets volume `volume` (0xFFFFFFFF: the slot's last volume, slot8A0, or full volume
@@ -1578,7 +1582,8 @@ void set_ramp0_target(u8 level, u8 period)
     }
 }
 
-/* Returns 1 while the sound driver has any track playing (the track mask from sound_player0_tracks_on_song is non-zero), else 0. */
+/* Returns 1 while the sound driver has any track playing (the track mask from sound_player0_tracks_on_song
+ * is non-zero), else 0. */
 u32 sound_is_playing(u32 kind)
 {
     s32 trackMask = sound_player0_tracks_on_song(kind);
@@ -1790,25 +1795,24 @@ u32 table_register(struct UnpackJob *job)
  * (6 low bits, then 8 bits per extra byte, little-endian). Returns the length plus one. */
 u32 read_varlen_plus1(const u8 *src)
 {
-  u32 value = src[0];
-  u32 extra = value >> 6;
-  s32 shift;
-  u32 count;
-  value &= 0x3F;
-  if (extra != 0)
-  {
-    shift = 6;
-    count = extra;
-    do
+    u32 value = src[0];
+    u32 extra = value >> 6;
+    s32 shift;
+    u32 count;
+    value &= 0x3F;
+    if (extra != 0)
     {
-      extra = *(++src);
-      value += extra << shift;
-      shift += 8;
+        shift = 6;
+        count = extra;
+        do
+        {
+            extra = *(++src);
+            value += extra << shift;
+            shift += 8;
+        } while ((--count) != 0);
     }
-    while ((--count) != 0);
-  }
-  value += 1;
-  return value;
+    value += 1;
+    return value;
 }
 
 /* Copies the RAM decompress routine (decompress_routine .. decompress_routine_end) into a heap buffer, makes
@@ -1945,7 +1949,8 @@ void run_tasks(void)
                             if (gSys.current != NULL)
                             {
                                 task->unk4++;
-                                if (++((struct TaskHeader *)task)->unk2_6 >= ((struct TaskHeader *)task)->unk2_2)
+                                if (++((struct TaskHeader *)task)->unk2_6 >=
+                                    ((struct TaskHeader *)task)->unk2_2)
                                     ((struct TaskHeader *)task)->ranThisFrame = 1;
                                 else
                                     done = FALSE;
@@ -2014,7 +2019,8 @@ void obj_list_update_flags(void)
     }
 }
 
-/* Resumes a task: sets its active bit (1) and its ran-this-frame bit (2) in the flag byte at offset 2 of the task header. */
+/* Resumes a task: sets its active bit (1) and its ran-this-frame bit (2) in the flag byte at offset 2 of
+ * the task header. */
 void set_flags_2_3(u8 *task)
 {
     int flags = task[2];
@@ -2054,9 +2060,10 @@ void task_remove(struct ListNode *task, u32 flags)
 }
 
 extern u8 irq_handler_2[];
-extern u8 irq_handler_2_end[];  /* = irq_handler_3: the end of the first handler's code */
+extern u8 irq_handler_2_end[]; /* = irq_handler_3: the end of the first handler's code */
 extern u8 irq_handler_3[];
-extern u8 gIrqHandler3End[];      /* the end of irq_handler_3's code */
+extern u8 gIrqHandler3End[]; /* the end of irq_handler_3's code */
+
 /* Opens the multiplayer serial link: masks the timer 3 and serial IRQs, puts SIO in multiplayer mode
    at 115200 bps, allocates and clears the link state and the transfer buffer, copies the two serial
    IRQ handlers into a heap block (the second becomes the serial IRQ callback) and unmasks the serial IRQ.
@@ -2247,7 +2254,7 @@ u8 move_complete_records(u8 *base)
     u32 zeroWord;
     u8 ready;
 
-    ready = (*(u8 (**)(void))((u8 *)gSerialLinkState + 0x180))();
+    ready = (*(u8(**)(void))((u8 *)gSerialLinkState + 0x180))();
     gSerialLinkState->unk3 = 0;
     if (ready)
     {
@@ -2303,7 +2310,7 @@ void serial_link_update(void)
                 gSerialLinkState->unk7 = ((*(vu32 *)REG_ADDR_SIOCNT) << 25) >> 31; /* SIOCNT bit 6: error */
                 sio = (vu16 *)REG_ADDR_SIOCNT;
                 sync = 0xFEFE;
-                sio[1] = sync;                 /* REG_SIOMLT_SEND */
+                sio[1] = sync; /* REG_SIOMLT_SEND */
                 sio[0] = sio[0] | SIO_START;
                 REG_TM3CNT_H = TIMER_ENABLE | TIMER_IRQ_ENABLE;
             }
@@ -2341,60 +2348,60 @@ extern const u8 gScreenMapObjInit[];
  * for the picture. */
 struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void *data)
 {
-  struct Sys *sys;
-  struct GfxObj *gfx;
-  u32 mask;
-  u32 flags;
-  int zero;
-  task_insert(obj, kind, taskData);
-  gfx = (struct GfxObj *) obj;
-  gfx->handler = (void *) gObjHandler;
-  sys = &gSys;
-  sys->resetCombo = 0;
-  gfx->unk1C = 0x10;
-  gfx->data2C = data;
-  gfx->unk1E = 0;
-  gfx->unk20 = 0;
-  gfx->unk24 = 0;
-  zero = 0;
-  gfx->unk28 = zero;
-  cpu_fast_set(gObjInitBgPalette, gBgPaletteShadow, 0x80);
-  dma_copy_or_queue(gObjInitBgTiles, (void *) 0x06008000, 0x4000, 0x20, 0);
-  dma_copy_or_queue(gScreenMapObjInit, (void *) 0x06000000, 0x500, 0x20, 0);
-  flags = sys->palMask;
-  sys->palMask = flags | (mask = 0xFFFF);
-  sys->bgPalDirty = mask | (sys->bgPalDirty);
-  frame_update();
-  *(vu16 *)0x02000050 = 0xBF; /* BLDCNT shadow */
-  gBldYShadow = 0x10;
-  *(vu16 *)0x02000008 = 0x88; /* BG0CNT shadow */
-  *(vu16 *)0x02000000 = 0x140; /* DISPCNT shadow */
-  return obj;
+    struct Sys *sys;
+    struct GfxObj *gfx;
+    u32 mask;
+    u32 flags;
+    int zero;
+    task_insert(obj, kind, taskData);
+    gfx = (struct GfxObj *)obj;
+    gfx->handler = (void *)gObjHandler;
+    sys = &gSys;
+    sys->resetCombo = 0;
+    gfx->unk1C = 0x10;
+    gfx->data2C = data;
+    gfx->unk1E = 0;
+    gfx->unk20 = 0;
+    gfx->unk24 = 0;
+    zero = 0;
+    gfx->unk28 = zero;
+    cpu_fast_set(gObjInitBgPalette, gBgPaletteShadow, 0x80);
+    dma_copy_or_queue(gObjInitBgTiles, (void *)0x06008000, 0x4000, 0x20, 0);
+    dma_copy_or_queue(gScreenMapObjInit, (void *)0x06000000, 0x500, 0x20, 0);
+    flags = sys->palMask;
+    sys->palMask = flags | (mask = 0xFFFF);
+    sys->bgPalDirty = mask | (sys->bgPalDirty);
+    frame_update();
+    *(vu16 *)0x02000050 = 0xBF; /* BLDCNT shadow */
+    gBldYShadow = 0x10;
+    *(vu16 *)0x02000008 = 0x88; /* BG0CNT shadow */
+    *(vu16 *)0x02000000 = 0x140; /* DISPCNT shadow */
+    return obj;
 }
 
 /* The task that shows the full-screen picture obj_init_gfx loads (it sets BLDCNT to brighten and
    BLDY to 16, so the screen starts white). */
 struct PictureTask
 {
-    u8 state;           /* a PICTURE_* state */
+    u8 state; /* a PICTURE_* state */
     u8 filler1[3];
-    u32 counter;        /* task header word, cleared by task_insert */
+    u32 counter; /* task header word, cleared by task_insert */
     u8 filler8[0x18 - 0x8];
     void *handler;
-    s8 timer;           /* frames left in the current state */
+    s8 timer; /* frames left in the current state */
     u8 filler1D;
-    u16 keys;           /* d-pad keys held this frame */
+    u16 keys; /* d-pad keys held this frame */
     u16 prevKeys;
     u8 filler22[2];
-    u32 dpadPressTime;      /* counter when all four directions were last pressed together */
+    u32 dpadPressTime; /* counter when all four directions were last pressed together */
     u32 prevDpadPressTime;
-    void (*onDone)(void);   /* runs once the picture has faded out */
+    void (*onDone)(void); /* runs once the picture has faded out */
 };
 
 enum
 {
-    PICTURE_FADE_IN,  /* BLDY 16 -> 0 */
-    PICTURE_HOLD,     /* 50 frames */
+    PICTURE_FADE_IN, /* BLDY 16 -> 0 */
+    PICTURE_HOLD, /* 50 frames */
     PICTURE_FADE_OUT, /* BLDY 0 -> 16 */
 };
 
@@ -2587,8 +2594,8 @@ void serial_irq_handler(void)
             {
                 if (((struct SerialHandshake *)gSerialHandshake)->count <= 3)
                 {
-                    if (mine == (u16)~((struct SerialHandshake *)gSerialHandshake)->sendA
-                        && other == (u16)~last)
+                    if (mine == (u16) ~((struct SerialHandshake *)gSerialHandshake)->sendA &&
+                        other == (u16)~last)
                         ((struct SerialHandshake *)gSerialHandshake)->count++;
                 }
                 else
@@ -2597,7 +2604,8 @@ void serial_irq_handler(void)
                     if (other == 0x8002)
                     {
                         ((struct SerialLink32 *)gSerialLinkBits)->phase = 2;
-                        ((struct SerialLink32 *)gSerialLinkBits)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gSerialLinkBits)->phase);
+                        ((struct SerialLink32 *)gSerialLinkBits)->tx = ((u32 (*)(u8))serial_make_packet)(
+                            ((struct SerialLink32 *)gSerialLinkBits)->phase);
                         REG_SIODATA32 = ((struct SerialLink32 *)gSerialLinkBits)->tx;
                         ((struct SerialHandshake *)gSerialHandshake)->count = 0;
                         break;
@@ -2617,8 +2625,10 @@ void serial_irq_handler(void)
             send = 0x8000;
         ((struct SerialHandshake *)gSerialHandshake)->sendA = send;
         ((struct SerialHandshake *)gSerialHandshake)->sendB = ~other;
-        REG_SIODATA32 = (((struct SerialHandshake *)gSerialHandshake)->sendA << ((1 - ((struct SerialHandshake *)gSerialHandshake)->side) * 16))
-                      + (((struct SerialHandshake *)gSerialHandshake)->sendB << (((struct SerialHandshake *)gSerialHandshake)->side * 16));
+        REG_SIODATA32 = (((struct SerialHandshake *)gSerialHandshake)->sendA
+                         << ((1 - ((struct SerialHandshake *)gSerialHandshake)->side) * 16)) +
+                        (((struct SerialHandshake *)gSerialHandshake)->sendB
+                         << (((struct SerialHandshake *)gSerialHandshake)->side * 16));
         break;
     case 2:
         if (serial_check_packet(((struct SerialLink32 *)gSerialLinkBits)->phase))
@@ -2634,7 +2644,8 @@ void serial_irq_handler(void)
         }
         if (!((struct SerialLink32 *)gSerialLinkBits)->b0)
             ((struct SerialLink32 *)gSerialLinkBits)->phase = 5;
-        ((struct SerialLink32 *)gSerialLinkBits)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gSerialLinkBits)->phase);
+        ((struct SerialLink32 *)gSerialLinkBits)->tx =
+            ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gSerialLinkBits)->phase);
         REG_SIODATA32 = ((struct SerialLink32 *)gSerialLinkBits)->tx;
         break;
     case 3:
@@ -2651,7 +2662,8 @@ void serial_irq_handler(void)
         }
         if (!((struct SerialLink32 *)gSerialLinkBits)->b0)
             ((struct SerialLink32 *)gSerialLinkBits)->phase = 5;
-        ((struct SerialLink32 *)gSerialLinkBits)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gSerialLinkBits)->phase);
+        ((struct SerialLink32 *)gSerialLinkBits)->tx =
+            ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gSerialLinkBits)->phase);
         REG_SIODATA32 = ((struct SerialLink32 *)gSerialLinkBits)->tx;
         break;
     case 4:
@@ -2664,7 +2676,8 @@ void serial_irq_handler(void)
         }
         if (!((struct SerialLink32 *)gSerialLinkBits)->b0)
             ((struct SerialLink32 *)gSerialLinkBits)->phase = 5;
-        ((struct SerialLink32 *)gSerialLinkBits)->tx = ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gSerialLinkBits)->phase);
+        ((struct SerialLink32 *)gSerialLinkBits)->tx =
+            ((u32 (*)(u8))serial_make_packet)(((struct SerialLink32 *)gSerialLinkBits)->phase);
         REG_SIODATA32 = ((struct SerialLink32 *)gSerialLinkBits)->tx;
         break;
     case 5:
@@ -2718,7 +2731,6 @@ struct LinkRam
     u8 filler1[0xB];
     u32 rx2;
 };
-
 
 /*
  * Builds the link cable packet for a message kind (kind - 2 selects it): a 28-bit payload word with its
@@ -2812,6 +2824,7 @@ struct SchedBits
     u8 bit2 : 1;
     u8 hi5 : 5;
 };
+
 extern u8 gLinkTimerSchedule[];
 
 /* Schedules the link timer in gLinkTimerSchedule (see the tick below) while the link is in mode 2:
@@ -3004,7 +3017,8 @@ u8 serial_rx_error(void)
     u32 n = 6;
     u32 mask = 15;
     u32 diff;
-    do {
+    do
+    {
         register u32 shift asm("r2") = --n * 4;
         register u32 nibble asm("r1") = payload;
         nibble >>= shift;

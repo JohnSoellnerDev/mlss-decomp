@@ -6,7 +6,8 @@
 struct Actor;
 struct Actor;
 
-/* Companion item hop: a thrown body's hop toward its target pose, its pose choice and its removal once off screen. */
+/* Companion item hop: a thrown body's hop toward its target pose, its pose choice and its removal once off
+ * screen. */
 
 void spawn_child_pose(struct Actor *body);
 void child_jump_to_pose(struct Actor *body);

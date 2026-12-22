@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Base-move actors: approach and move-to-owner flights, drop to base, hover and linked waits, with their sprite actions. */
+/* Base-move actors: approach and move-to-owner flights, drop to base, hover and linked waits, with their
+ * sprite actions. */
 
 void obj_pose_active_aim_at_owner_part(struct Actor *obj);
 void obj_begin_approach(struct Actor *obj);

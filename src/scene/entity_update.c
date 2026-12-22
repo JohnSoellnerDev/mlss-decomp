@@ -22,7 +22,6 @@
 #include "struct/field_obj.h"
 #include "struct/room.h"
 
-
 extern const u16 gInputSequenceKeys[];
 // Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
 // and copies it into the palette buffer unless `noCopy`; `slot` -1 takes any free slot.
@@ -66,140 +65,142 @@ struct EntObj
     u8 state246;
 };
 
-
 void obj_update_entities(struct EntObj *obj)
 {
-  struct RecBits12
-  {
-    u8 b0 : 1;
-    u8 b12 : 2;
-    u8 b3 : 1;
-    u8 rest : 4;
-  };
-  s32 first;
-  struct FieldObj **slot;
-  if (obj->listPStart != 0)
-  {
-    u32 remaining;
-    slot = &obj->entries[obj->listPStart];
-    remaining = obj->listPCount;
-    while (remaining != 0)
+    struct RecBits12
     {
-      if (!((struct Bits8 *) (&obj->flags209))->b0)
-      {
-        if ((obj->state246 & 0x1C) != 0xC)
+        u8 b0 : 1;
+        u8 b12 : 2;
+        u8 b3 : 1;
+        u8 rest : 4;
+    };
+
+    s32 first;
+    struct FieldObj **slot;
+    if (obj->listPStart != 0)
+    {
+        u32 remaining;
+        slot = &obj->entries[obj->listPStart];
+        remaining = obj->listPCount;
+        while (remaining != 0)
         {
-          struct FieldObj *e = *slot;
-          struct EntDesc *d = &((struct EntClass *)e->data)->desc;
-          d->cb(((u8 *) e) + d->viewOff, &obj->entries[((struct Bits8 *) (&obj->flags208))->b2], 1, 0);
+            if (!((struct Bits8 *)(&obj->flags209))->b0)
+            {
+                if ((obj->state246 & 0x1C) != 0xC)
+                {
+                    struct FieldObj *e = *slot;
+                    struct EntDesc *d = &((struct EntClass *)e->data)->desc;
+                    d->cb(((u8 *)e) + d->viewOff, &obj->entries[((struct Bits8 *)(&obj->flags208))->b2], 1,
+                          0);
+                }
+                if (((obj->flags208 & 0x10) == 0) || ((obj->state246 & 0x1C) == 0xC))
+                {
+                    struct FieldObj *e = *slot;
+                    struct EntDesc *d = &((struct EntClass *)e->data)->desc;
+                    u8 *view = ((u8 *)e) + d->viewOff;
+                    u32 sel = ((struct Bits8 *)(&obj->flags208))->b2;
+                    d->cb(view, &obj->entries[sel ^ 1], 1, 0);
+                }
+            }
+            {
+                struct FieldObj *e = *slot++;
+                struct EntDesc *d = &((struct EntClass *)e->data)->desc;
+                d->cb(((u8 *)e) + d->viewOff, &obj->entries[2], obj->entryCount - 2, 0);
+            }
+            remaining--;
         }
-        if (((obj->flags208 & 0x10) == 0) || ((obj->state246 & 0x1C) == 0xC))
+    }
+    if (obj->listAStart != 0)
+    {
+        struct FieldObj **slot = &obj->entries[obj->listAStart];
+        u32 remaining = obj->listACount;
+        while (remaining != 0)
         {
-          struct FieldObj *e = *slot;
-          struct EntDesc *d = &((struct EntClass *)e->data)->desc;
-          u8 *view = ((u8 *) e) + d->viewOff;
-          u32 sel = ((struct Bits8 *) (&obj->flags208))->b2;
-          d->cb(view, &obj->entries[sel ^ 1], 1, 0);
+            u32 sel;
+            u32 count;
+            if ((obj->state246 & 0x1C) == 0xC)
+            {
+                struct FieldObj *e = *slot;
+                struct EntDesc *d = &((struct EntClass *)e->data)->desc;
+                d->cb(((u8 *)e) + d->viewOff, obj->entries, 1, 0);
+                sel = 2;
+                count = obj->entryCount - 2;
+            }
+            else
+            {
+                sel = 0;
+                count = obj->entryCount;
+            }
+            {
+                struct FieldObj *e = *slot;
+                struct EntDesc *d = &((struct EntClass *)e->data)->desc;
+                d->cb(((u8 *)e) + d->viewOff, &obj->entries[sel], count, 0);
+            }
+            remaining--;
+            slot++;
         }
-      }
-      {
-        struct FieldObj *e = *slot++;
-        struct EntDesc *d = &((struct EntClass *)e->data)->desc;
-        d->cb(((u8 *) e) + d->viewOff, &obj->entries[2], obj->entryCount - 2, 0);
-      }
-      remaining--;
     }
-  }
-  if (obj->listAStart != 0)
-  {
-    struct FieldObj **slot = &obj->entries[obj->listAStart];
-    u32 remaining = obj->listACount;
-    while (remaining != 0)
+    if (obj->listCStart != 0)
     {
-      u32 sel;
-      u32 count;
-      if ((obj->state246 & 0x1C) == 0xC)
-      {
-        struct FieldObj *e = *slot;
-        struct EntDesc *d = &((struct EntClass *)e->data)->desc;
-        d->cb(((u8 *) e) + d->viewOff, obj->entries, 1, 0);
-        sel = 2;
-        count = obj->entryCount - 2;
-      }
-      else
-      {
-        sel = 0;
-        count = obj->entryCount;
-      }
-      {
-        struct FieldObj *e = *slot;
-        struct EntDesc *d = &((struct EntClass *)e->data)->desc;
-        d->cb(((u8 *) e) + d->viewOff, &obj->entries[sel], count, 0);
-      }
-      remaining--;
-      slot++;
+        struct FieldObj **slot = &obj->entries[obj->listCStart];
+        u32 remaining = obj->listCCount;
+        while (remaining != 0)
+        {
+            u32 sel;
+            u32 count;
+            if ((obj->state246 & 0x1C) == 0x10)
+            {
+                sel = 1;
+                count = obj->entryCount - 1;
+            }
+            else
+            {
+                sel = 2;
+                count = obj->entryCount - 2;
+            }
+            {
+                struct FieldObj *e = *slot;
+                struct EntDesc *d = &((struct EntClass *)e->data)->desc;
+                d->cb(((u8 *)e) + d->viewOff, &obj->entries[sel], count, 0);
+            }
+            obj_update_flags_from_child((u8 *)(*slot));
+            remaining--;
+            slot++;
+        }
     }
-  }
-  if (obj->listCStart != 0)
-  {
-    struct FieldObj **slot = &obj->entries[obj->listCStart];
-    u32 remaining = obj->listCCount;
-    while (remaining != 0)
+    if (obj->listB1Start != 0)
     {
-      u32 sel;
-      u32 count;
-      if ((obj->state246 & 0x1C) == 0x10)
-      {
-        sel = 1;
-        count = obj->entryCount - 1;
-      }
-      else
-      {
-        sel = 2;
-        count = obj->entryCount - 2;
-      }
-      {
-        struct FieldObj *e = *slot;
-        struct EntDesc *d = &((struct EntClass *)e->data)->desc;
-        d->cb(((u8 *) e) + d->viewOff, &obj->entries[sel], count, 0);
-      }
-      obj_update_flags_from_child((u8 *)(*slot));
-      remaining--;
-      slot++;
+        first = obj->listB1Start;
     }
-  }
-  if (obj->listB1Start != 0)
-  {
-    first = obj->listB1Start;
-  }
-  else if (obj->listB2Start != 0)
-  {
-    first = obj->listB2Start;
-  }
-  else
-  {
-    first = 0;
-  }
-  if (first > 0)
-  {
-    u32 remaining;
-    slot = &obj->entries[first];
-    remaining = obj->listB1Count + obj->listB2Count;
-    while (remaining != 0)
+    else if (obj->listB2Start != 0)
     {
-      struct FieldObj *e = *slot;
-      if ((((struct EntRecord *)e->sub)->kind21 == 1) && ((((struct EntRecord *)e->sub)->flags12 & 8) != 0))
-      {
-        obj_set_sprite_link(e, 0);
-        ((struct Lo3Bits *) (&(*slot)->state214))->lo3 = 0;
-        obj_load_record((*slot)->sub, 0, 0, NULL, 0);
-        ((struct RecBits12 *) (&((struct EntRecord *)(*slot)->sub)->flags12))->b12 = 0;
-        ((struct RecBits12 *) (&((struct EntRecord *)(*slot)->sub)->flags12))->b3 = 0;
-      }
-      remaining--;
-      slot++;
+        first = obj->listB2Start;
     }
-  }
+    else
+    {
+        first = 0;
+    }
+    if (first > 0)
+    {
+        u32 remaining;
+        slot = &obj->entries[first];
+        remaining = obj->listB1Count + obj->listB2Count;
+        while (remaining != 0)
+        {
+            struct FieldObj *e = *slot;
+            if ((((struct EntRecord *)e->sub)->kind21 == 1) &&
+                ((((struct EntRecord *)e->sub)->flags12 & 8) != 0))
+            {
+                obj_set_sprite_link(e, 0);
+                ((struct Lo3Bits *)(&(*slot)->state214))->lo3 = 0;
+                obj_load_record((*slot)->sub, 0, 0, NULL, 0);
+                ((struct RecBits12 *)(&((struct EntRecord *)(*slot)->sub)->flags12))->b12 = 0;
+                ((struct RecBits12 *)(&((struct EntRecord *)(*slot)->sub)->flags12))->b3 = 0;
+            }
+            remaining--;
+            slot++;
+        }
+    }
 }
 
 // Updates every entity from the first one of the first non-empty group (P, A, C, B1, B2, E; group D

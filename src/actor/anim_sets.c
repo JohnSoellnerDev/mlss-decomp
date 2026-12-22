@@ -25,7 +25,6 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 
-
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
 
@@ -44,8 +43,9 @@ void spawn_actor_children(struct Actor *obj)
         for (i = 0; i < 2; i++)
         {
             bro = (struct ActorCand *)((struct ActorCands *)gWorld)->actors[i + 6];
-            children[i] = obj_spawn(obj->part, 0x4047, bro->obj.part->targetX / 0x100,
-                                    bro->obj.part->targetY / 0x100, bro->obj.part->targetH / 0x100 + 0x28, 0, 1);
+            children[i] =
+                obj_spawn(obj->part, 0x4047, bro->obj.part->targetX / 0x100, bro->obj.part->targetY / 0x100,
+                          bro->obj.part->targetH / 0x100 + 0x28, 0, 1);
             sprite_set_action(children[i], obj->param9C, 0, 0);
             children[i]->child = obj->child;
             obj->child = children[i];
@@ -125,13 +125,11 @@ extern const s32 gAimTargetY[];
 extern const s32 gSpawnTargetX[];
 extern const s32 gSpawnTargetY[];
 
-
 // Spawns effect `id` at the object's base position (each axis divided by 0x100).
 static inline void place_effect_at_base(struct Actor *obj, u32 id)
 {
     effect_spawn_at(id, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
 }
-
 
 /* Actor state after set_anim_06_place_part: once the pose has finished (flag 8) it takes action 7,
    spawns effect 0x2503 5 px below its base and an object 0x4046 72 px left of (and 2 px below) its
@@ -145,9 +143,8 @@ void spawn_child_4046(struct Actor *obj)
     {
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x2503, obj->baseX / 0x100, obj->baseY / 0x100 + 5, obj->baseZ / 0x100, obj);
-        child = obj_spawn(obj->part, 0x4046, obj->part->targetX / 0x100 - 72,
-                          obj->part->targetY / 0x100 + 2, obj->part->targetH / 0x100,
-                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+        child = obj_spawn(obj->part, 0x4046, obj->part->targetX / 0x100 - 72, obj->part->targetY / 0x100 + 2,
+                          obj->part->targetH / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;
         child->flags.bits.bit0 = 1;
@@ -204,9 +201,9 @@ void spawn_child_4048_aim(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         place_effect_at_base(obj, 0x2539);
-        child = obj_spawn(obj->part, 0x4048, obj->part->targetX / 0x100 - 0x10,
-                          obj->part->targetY / 0x100 + 8, obj->part->targetH / 0x100 + 0x10,
-                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+        child =
+            obj_spawn(obj->part, 0x4048, obj->part->targetX / 0x100 - 0x10, obj->part->targetY / 0x100 + 8,
+                      obj->part->targetH / 0x100 + 0x10, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         sprite_set_action(child, 2, 0, 0);
         child->child = obj->child;
         obj->child = child;
@@ -312,19 +309,17 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     switch (kind)
     {
     case 0:
-        child = obj_spawn(obj->part, 0x404A, obj->part->targetX / 0x100 + 0x40,
-                          obj->part->targetY / 0x100, obj->part->targetH / 0x100 + 0xA0,
-                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+        child = obj_spawn(obj->part, 0x404A, obj->part->targetX / 0x100 + 0x40, obj->part->targetY / 0x100,
+                          obj->part->targetH / 0x100 + 0xA0, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         break;
     case 1:
-        child = obj_spawn(obj->part, 0x404B, obj->part->targetX / 0x100 + 0x40,
-                          obj->part->targetY / 0x100, obj->part->targetH / 0x100 + 0xA0,
-                          ((u32)obj->sprite->mirror.byte << 25) >> 31, kind);
+        child =
+            obj_spawn(obj->part, 0x404B, obj->part->targetX / 0x100 + 0x40, obj->part->targetY / 0x100,
+                      obj->part->targetH / 0x100 + 0xA0, ((u32)obj->sprite->mirror.byte << 25) >> 31, kind);
         break;
     default:
-        child = obj_spawn(obj->part, 0x404C, obj->part->targetX / 0x100 + 0x40,
-                          obj->part->targetY / 0x100, obj->part->targetH / 0x100 + 0xA0,
-                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+        child = obj_spawn(obj->part, 0x404C, obj->part->targetX / 0x100 + 0x40, obj->part->targetY / 0x100,
+                          obj->part->targetH / 0x100 + 0xA0, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         break;
     }
     child->child = obj->child;
@@ -649,7 +644,8 @@ void step_countdown_then_select(struct Actor *obj)
     }
 }
 
-/* Waits in the idle pose: once the pose's animation has ended (ACTOR_POSE_ANIM_DONE), goes back to action 0 and clears the state. */
+/* Waits in the idle pose: once the pose's animation has ended (ACTOR_POSE_ANIM_DONE), goes back to action
+ * 0 and clears the state. */
 void reset_anim_if_active_b(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & ACTOR_POSE_ANIM_DONE)
@@ -802,21 +798,24 @@ void set_anim_04_place_part(struct Actor *obj)
     }
 }
 
-/* Switches the object to the random-animation step (step_random_anim_3_or_5, which picks action 3 or 5); returns 1. */
+/* Switches the object to the random-animation step (step_random_anim_3_or_5, which picks action 3 or 5);
+ * returns 1. */
 s32 step_goto_random_anim(struct Actor *obj)
 {
     obj->state = step_random_anim_3_or_5;
     return 1;
 }
 
-/* Arms the state that plays animation 0xD and places its effect (set_anim_0d_place_part); returns 1 (done). */
+/* Arms the state that plays animation 0xD and places its effect (set_anim_0d_place_part); returns 1
+ * (done). */
 s32 step_goto_anim_0d(struct Actor *obj)
 {
     obj->state = set_anim_0d_place_part;
     return 1;
 }
 
-/* Part step: hands the object to step_remove_children_then_idle (releases its children) and reports the step done (1). */
+/* Part step: hands the object to step_remove_children_then_idle (releases its children) and reports the
+ * step done (1). */
 s32 step_goto_remove_children(struct Actor *obj)
 {
     obj->state = step_remove_children_then_idle;

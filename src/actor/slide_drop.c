@@ -59,7 +59,6 @@ void obj_spawn_child_412b(struct Actor *obj)
     }
 }
 
-
 /* State: once the child's timer is set, stops song 0x81, plays action 2 and parks the child off
  * screen (x = 0x100 px). Remembers its base position (px) in dx/dy and moves, at speed 0x166 and
  * at its base height, to 0x30-0x5F px (random) right of the owner's part target. Plays sound
@@ -308,7 +307,8 @@ u32 actor_init_mode1(struct Actor *obj)
     return 1;
 }
 
-/* Mode 0 init: clears the paramA8 flag, and if no param9C mode is set yet, starts mode 2 with a 0x30 countdown in paramA0. Then hands the actor over to obj_spawn_child_412b. Returns 1 (done). */
+/* Mode 0 init: clears the paramA8 flag, and if no param9C mode is set yet, starts mode 2 with a 0x30
+ * countdown in paramA0. Then hands the actor over to obj_spawn_child_412b. Returns 1 (done). */
 u32 actor_init_mode0(struct Actor *obj)
 {
     obj->paramA8 = 0;
@@ -355,7 +355,8 @@ void actor_begin_action_c_or_f(struct Actor *obj)
     }
 }
 
-/* Drifts the actor 2 pixels right (posX is 8.8 fixed point) and releases it once its pixel x goes past 0xFF. */
+/* Drifts the actor 2 pixels right (posX is 8.8 fixed point) and releases it once its pixel x goes past
+ * 0xFF. */
 void part_drift_right(struct Actor *obj)
 {
     s32 newX = obj->posX + 0x200;
@@ -365,7 +366,8 @@ void part_drift_right(struct Actor *obj)
         obj_release(obj);
 }
 
-/* While the pose's flag 8 is set, counts the actor's timer down. When it runs out, plays action 0xD (or 0x10 if paramA8 is set) and moves to obj_timer_wave_state. */
+/* While the pose's flag 8 is set, counts the actor's timer down. When it runs out, plays action 0xD (or
+ * 0x10 if paramA8 is set) and moves to obj_timer_wave_state. */
 void actor_wait_then_action_d(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)
@@ -635,7 +637,6 @@ void actor_action_b_idle(struct Actor *obj)
     }
 }
 
-
 /* ActorPose.flags bit 3: the current animation has finished. */
 #define ACTOR_POSE_ANIM_DONE 0x08
 
@@ -836,7 +837,8 @@ u32 actor_lookup_slot_wait(struct Actor *obj, struct Actor *partner)
     return found;
 }
 
-/* Counts the actor's timer down one frame; when it runs out, releases its part and removes it from the task list. */
+/* Counts the actor's timer down one frame; when it runs out, releases its part and removes it from the
+ * task list. */
 void actor_timeout_release(struct Actor *obj)
 {
     s32 framesLeft = --obj->timer << 16;
@@ -867,7 +869,8 @@ void actor_wait_index_action4(struct Actor *obj)
     }
 }
 
-/* Sets dx to 1 (the flag actor_init_pose_wait clears) and moves the actor on to actor_wait_ready_then_fly. Returns 1. */
+/* Sets dx to 1 (the flag actor_init_pose_wait clears) and moves the actor on to actor_wait_ready_then_fly.
+ * Returns 1. */
 u32 actor_set_dx1_wait_fly(struct Actor *obj)
 {
     obj->dx = 1;
@@ -889,7 +892,8 @@ u32 actor_init_pose_wait(struct Actor *obj)
     return 1;
 }
 
-/* When the pose's flag bit 3 is set, switches the sprite to action 9 and waits for the index (wait_for_index). */
+/* When the pose's flag bit 3 is set, switches the sprite to action 9 and waits for the index
+ * (wait_for_index). */
 void actor_action9_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)

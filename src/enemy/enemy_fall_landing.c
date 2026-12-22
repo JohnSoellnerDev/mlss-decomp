@@ -23,7 +23,8 @@ void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, SlotFla
 s8 wander_to_edge(struct Enemy *obj, u16 dist, s32 speed);
 void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
 void start_axis_move(struct Enemy *ent, s32 a, s32 b, s32 c);
-s8 collide_react(u32 unused, struct Enemy *obj, struct Enemy *other, s32 dist, s32 speed, s32 chanceX, s32 chanceY, s32 boxFlags, s32 boxIndex);
+s8 collide_react(u32 unused, struct Enemy *obj, struct Enemy *other, s32 dist, s32 speed, s32 chanceX,
+                 s32 chanceY, s32 boxFlags, s32 boxIndex);
 
 /*
  * Enemy state: lunges at a bro. Picks a random entry (0-3) of the enemy's parameter table at +0x100
@@ -61,7 +62,8 @@ void enemy_move_axis(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     }
     /* owner->party[broIdx] */
     bro = *(owner->entries + broIdx);
-    collide_react((u32)owner, ent, (struct Enemy *)bro, kick, speed, (s8)params[0x40], (s8)params[0x41], 0x22, 0);
+    collide_react((u32)owner, ent, (struct Enemy *)bro, kick, speed, (s8)params[0x40], (s8)params[0x41], 0x22,
+                  0);
     start_axis_move(ent, ent->posZ + (rise << 8), ent->steps, 0);
     obj_set_cell_coord((struct FieldObj *)ent, 0, 2);
     ent->unk214.bits.mode = 1;
@@ -240,7 +242,9 @@ void enemy_update_draw_flags(struct Room *owner, struct Enemy *ent)
     flags = &ent->unk1D8;
     sprite->animSpeed = (*flags << 30) >> 31 ? 0x40 : 0x20;
     set_box_flag_1d8(owner, ent, (u32 *)ent->unk1A0);
-    if ((((*flags << 29) >> 31) == 0 && ((*flags << 30) >> 31) == 0 && ((struct FieldObj *)owner->entries[0])->action == 4) || ((struct FieldObj *)owner->entries[1])->action == 4)
+    if ((((*flags << 29) >> 31) == 0 && ((*flags << 30) >> 31) == 0 &&
+         ((struct FieldObj *)owner->entries[0])->action == 4) ||
+        ((struct FieldObj *)owner->entries[1])->action == 4)
     {
         if (find_active_entry(owner, &broIdx) != 0)
         {
@@ -306,8 +310,8 @@ void enemy_start_fall(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     chance[0] = 3; /* percent */
     roll = &chance[1];
     *roll = rand_below(100, mt19937_next());
-    percent = (s8)*(volatile u8 *)chance;
-    if ((s8)*(volatile u8 *)roll - percent < 0)
+    percent = (s8) * (volatile u8 *)chance;
+    if ((s8) * (volatile u8 *)roll - percent < 0)
         ent->unk2D4 = 0x1800;
     else
         ent->unk2D4 = ent->posZ + ent->unk18 - 0x2400;
@@ -332,8 +336,7 @@ void fall_landing_pick_1d8(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     ent->unk18 = ent->unk18 - ent->unk2DC;
     if ((*(u32 *)&ent->unk24 & 0x18000) != 0)
     {
-        if ((ent->unk1D8 << 31) != 0 && (ent->unk1D8 << 30) < 0
-            && find_active_entry(owner, &broIdx) != 0)
+        if ((ent->unk1D8 << 31) != 0 && (ent->unk1D8 << 30) < 0 && find_active_entry(owner, &broIdx) != 0)
         {
             *stateOut = (u32)enemy_seek_partner_axis;
             return;
@@ -405,6 +408,7 @@ void enemy_seek_partner_axis(struct Room *owner, struct Enemy *ent, u32 *stateOu
         *stateOut = (u32)advance_and_step_z_alt;
     }
 }
+
 /* Sensor check for one enemy: its facing size is set from the flags, and while the owner has an
    active party member in its sensor box, bit 1 of the enemy's AI block (ai + 0x180) is set. The bit is
    cleared once both of the owner's unk200 partners are idle. Then the enemy's state handler (ai + 0x148)
@@ -428,8 +432,8 @@ void enemy_check_owner_box(struct Room *owner, struct Enemy *ent)
     flags = &ent->unk1D8;
     sprite->animSpeed = (*flags << 30) < 0 ? 0x40 : 0x20;
     set_box_flag_1d8(owner, ent, (u32 *)ent->unk1A0);
-    if (((*flags << 29) >= 0 && (*flags << 30) >= 0 && ((struct FieldObj *)owner->entries[0])->action == 4)
-        || ((struct FieldObj *)owner->entries[1])->action == 4)
+    if (((*flags << 29) >= 0 && (*flags << 30) >= 0 && ((struct FieldObj *)owner->entries[0])->action == 4) ||
+        ((struct FieldObj *)owner->entries[1])->action == 4)
     {
         if (find_active_entry(owner, &slot) != 0)
         {
@@ -471,8 +475,8 @@ void enemy_start_fall_alt(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     chance[0] = 3; /* percent */
     roll = &chance[1];
     *roll = rand_below(100, mt19937_next());
-    percent = (s8)*(volatile u8 *)chance;
-    if ((s8)*(volatile u8 *)roll - percent < 0)
+    percent = (s8) * (volatile u8 *)chance;
+    if ((s8) * (volatile u8 *)roll - percent < 0)
         ent->unk2D4 = 0x1800;
     else
         ent->unk2D4 = ent->posZ + ent->unk18 - 0x2400;

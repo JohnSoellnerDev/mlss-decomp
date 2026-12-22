@@ -111,7 +111,6 @@ static inline void pose_set_mode_one(struct Actor *obj)
     obj->sprite->flags.bits.mode = 1;
 }
 
-
 /* Each frame: moves the object by its dx/dy offsets and height step. While its timer runs it counts
    the timer down. When the timer runs out and spawnLeft is above 0, it spawns one child (0x417E) at
    the target, gives it state obj_begin_fall_to_owner_alt and timer 2, then sets the state to
@@ -530,7 +529,8 @@ void obj_child_trail_update(struct Actor *obj)
     }
 }
 
-/* Counts the effect task's frame counter up; after 10 frames it releases the task's object (unk8) and clears unk4. */
+/* Counts the effect task's frame counter up; after 10 frames it releases the task's object (unk8) and
+ * clears unk4. */
 void fx_task_tick_release(struct FxTask *task)
 {
     s32 count = task->counter + 1;
@@ -573,10 +573,9 @@ void obj_begin_fall_to_owner(struct Actor *obj)
     s32 offH = -8;
 
     *ground = targetH;
-    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh,
-                                ownerPart->targetX - obj->baseX,
-                                ownerPart->targetY - (obj->baseY + offY),
-                                targetH - (obj->baseZ + offH), 0x4800, obj->param9C, 0x100, 0);
+    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, ownerPart->targetX - obj->baseX,
+                                ownerPart->targetY - (obj->baseY + offY), targetH - (obj->baseZ + offH),
+                                0x4800, obj->param9C, 0x100, 0);
     obj->state = obj_fall_spawn_fx_then_finish;
 }
 
@@ -593,21 +592,19 @@ void obj_begin_fall_to_owner_alt(struct Actor *obj)
 
     *ground = targetH;
     /* ground + 0x18 is obj->dy: the arc's Y velocity is reached through the ground pointer */
-    obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh,
-                                data->targetX - obj->baseX,
-                                data->targetY - (obj->baseY + offY),
-                                targetH - (obj->baseZ + offH), 0x4800, obj->param9C, 0x100, 0);
+    obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->targetX - obj->baseX,
+                                data->targetY - (obj->baseY + offY), targetH - (obj->baseZ + offH), 0x4800,
+                                obj->param9C, 0x100, 0);
     obj->state = obj_timed_spawn_child;
 }
 
 #define POSE_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
-
 static inline void obj_base_effect(struct Actor *obj)
 {
-    effect_spawn_at(0xCAC, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 + 1, obj->baseZ / 0x100 + 0x10, obj->owner);
+    effect_spawn_at(0xCAC, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 + 1, obj->baseZ / 0x100 + 0x10,
+                    obj->owner);
 }
-
 
 /* Idle wait of an object that has just been sent to action 15 (see move_states_obj_pose_active_spawn_child):
  * once the pose's animation has finished (POSE_ANIM_DONE), plays standing action 0 and hands the object
@@ -679,14 +676,16 @@ u32 obj_slot_found_recoil_kids(struct Actor *obj, struct Actor *slot)
     return found;
 }
 
-/* Entry step: moves the actor into obj_wait_free_then_df7c, which waits until the state is free and then runs the action-d pose. */
+/* Entry step: moves the actor into obj_wait_free_then_df7c, which waits until the state is free and then
+ * runs the action-d pose. */
 u32 sprite_state_chain_d(struct Actor *obj)
 {
     obj->state = obj_wait_free_then_df7c;
     return 1;
 }
 
-/* Step: switches the object to obj_wait_free_then_dfa8, which waits for the object to be free before its next move; returns 1 (step done). */
+/* Step: switches the object to obj_wait_free_then_dfa8, which waits for the object to be free before its
+ * next move; returns 1 (step done). */
 u32 step_goto_wait_free_dfa8(struct Actor *obj)
 {
     obj->state = obj_wait_free_then_dfa8;
@@ -702,7 +701,8 @@ u32 step_goto_wait_free_dfd4(struct Actor *obj)
     return 1;
 }
 
-/* Step: switches the object to obj_wait_free_then_e000, which waits for the object to be free before its next move; returns 1 (step done). */
+/* Step: switches the object to obj_wait_free_then_e000, which waits for the object to be free before its
+ * next move; returns 1 (step done). */
 u32 step_goto_wait_free_e000(struct Actor *obj)
 {
     obj->state = obj_wait_free_then_e000;
@@ -746,7 +746,8 @@ void obj_wait_free_then_df7c(struct Actor *obj)
     }
 }
 
-/* Waits while the state is busy (is_state_busy); once it is free, moves obj on to obj_action_d_pose_mode1_then_e0b4. */
+/* Waits while the state is busy (is_state_busy); once it is free, moves obj on to
+ * obj_action_d_pose_mode1_then_e0b4. */
 void obj_wait_free_then_dfa8(struct Actor *obj)
 {
     if (!is_state_busy())

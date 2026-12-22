@@ -25,7 +25,6 @@
 #include "struct/pair_vtbl.h"
 #include "struct/pair_sub.h"
 
-
 /* A key tick of timer26E and the record B loads at that tick. */
 struct TimerEntry
 {
@@ -381,7 +380,8 @@ void pair_state_7a_7f(struct Room *obj)
                 }
                 {
                     struct PairSub *b = *slotB;
-                    ((struct PairVtbl *)b->routines)->step38.fn((u8 *)b + ((struct PairVtbl *)b->routines)->step38.offset, 1);
+                    ((struct PairVtbl *)b->routines)
+                        ->step38.fn((u8 *)b + ((struct PairVtbl *)b->routines)->step38.offset, 1);
                 }
                 (*slotB)->sprite->flags12.bits.mode = 1;
                 set_slot_value(0xDA, -1);
@@ -453,8 +453,8 @@ void pair_state_7a_7f(struct Room *obj)
 
             if (obj->phase12A <= 1)
                 break;
-            if (obj_test_mode(obj, 4) || obj_test_mode(obj, 0) || obj_test_mode(obj, 1) || obj_test_mode(obj, 2)
-                || obj_test_mode(obj, 3))
+            if (obj_test_mode(obj, 4) || obj_test_mode(obj, 0) || obj_test_mode(obj, 1) ||
+                obj_test_mode(obj, 2) || obj_test_mode(obj, 3))
                 reset_slot_50(obj);
 
             {
@@ -550,8 +550,8 @@ void pair_state_7a_7f(struct Room *obj)
         {
             struct PairSub **slotB = &obj->subB;
 
-            if (!((overlaps_entry_lists(obj, (*slotB)) || ((*slotB)->posZB != 0 && (*slotB)->unk01 == -1))
-                && obj_flags_2b5_07_set((struct FieldObj *)(*slotB))))
+            if (!((overlaps_entry_lists(obj, (*slotB)) || ((*slotB)->posZB != 0 && (*slotB)->unk01 == -1)) &&
+                  obj_flags_2b5_07_set((struct FieldObj *)(*slotB))))
             {
                 struct PairSub **slotB2 = &obj->subB;
 
@@ -615,7 +615,8 @@ void pair_state_7a_7f(struct Room *obj)
             {
                 struct PairSub *b = *slotB;
                 struct PairSub *a = *slotA;
-                contacts_obj_start_move((struct MoveObj *)b, 1, 0, a->posX / 0x100, a->posY / 0x100, (a->posZ + a->posZB) / 0x100, *move);
+                contacts_obj_start_move((struct MoveObj *)b, 1, 0, a->posX / 0x100, a->posY / 0x100,
+                                        (a->posZ + a->posZB) / 0x100, *move);
             }
             {
                 struct PairSub *b = *slotB;

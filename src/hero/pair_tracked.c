@@ -31,8 +31,6 @@
 #include "hero/object_states.h"
 #include "globals.h"
 
-
-
 /* Starts a hero pair like hero_pair_start: the pose value comes from the party entry of the body's pose
  * index, both hero bodies (A and B) share the partner and animation and get their counters and frame
  * scale reset, then the state moves to hero_pair_place_both_tracked. Schedules the partner's pose task. */
@@ -87,15 +85,14 @@ void hero_pair_place_both_tracked(struct Actor *body)
 
     world->unk0E = 7;
     /* world mode bits 6-7 from bit 0 of Luigi's flag sets 4 and 7 */
-    gWorld->mode.bits.hi2 =
-        (gParty->bros[1].flags4 & 1) + (gParty->bros[1].flags7 & 1) * 2;
+    gWorld->mode.bits.hi2 = (gParty->bros[1].flags4 & 1) + (gParty->bros[1].flags7 & 1) * 2;
     set_slot_value(0x53, -1);
 
     /* hero A */
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
-        place_targets(body_a, (s16)obj_last_x(focus_obj()) + 0x40,
-                      (s16)obj_last_y(focus_obj()) + 0x6E, 0, -1);
+        place_targets(body_a, (s16)obj_last_x(focus_obj()) + 0x40, (s16)obj_last_y(focus_obj()) + 0x6E, 0,
+                      -1);
         set_motion_start(body_a, 0x200);
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
@@ -124,8 +121,8 @@ void hero_pair_place_both_tracked(struct Actor *body)
     /* hero B */
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
-        place_targets(body_b, (s16)obj_last_x(focus_obj()) + 0x1E,
-                      (s16)obj_last_y(focus_obj()) + 0x6E, 0, -1);
+        place_targets(body_b, (s16)obj_last_x(focus_obj()) + 0x1E, (s16)obj_last_y(focus_obj()) + 0x6E, 0,
+                      -1);
         set_motion_start(body_b, 0x200);
     }
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -363,13 +360,12 @@ finish:
     modeBits = body_b->mode & 6;
     if (modeBits == 2 || modeBits == 4)
     {
-        place_targets(body_b, body_a->baseX / 0x100 + body_a->ofsX - 0x14, body_a->baseY / 0x100 + body_a->ofsY, 0, -1);
+        place_targets(body_b, body_a->baseX / 0x100 + body_a->ofsX - 0x14,
+                      body_a->baseY / 0x100 + body_a->ofsY, 0, -1);
         set_motion_start(body_b, 0x200);
     }
     body->state = hero_pair_anim_place_b_at_partner;
 }
-
-
 
 /* Hero pair state: steps hero B's motion and, once it has finished (flag 0x20), gives hero A action
    0x2037 and hero B action 0x2055, sends hero B (speed 0x200) to 10 pixels left of the partner's
@@ -659,7 +655,8 @@ void hero_b_place_at_a_height(struct Actor *body)
             if (fixedZ < 0)
                 fixedZ += 0xFF;
             height = height + (fixedZ >> 8);
-            height = height + MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x400, (height * height) / 64 + 0x20);
+            height =
+                height + MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x400, (height * height) / 64 + 0x20);
             body_b->arcHeight = height;
             set_motion_offsets(body_b, 0x400);
         }
@@ -667,7 +664,6 @@ void hero_b_place_at_a_height(struct Actor *body)
         body->state = hero_b_step_keys_d4a18;
     }
 }
-
 
 /* Per frame while hero B is in its key-driven phase: steps B, moves its child body along with it, and
  * when world mode bits 6-7 are set, watches two step marks 26 steps before B's end. At the first mark it
@@ -804,7 +800,6 @@ finish:
     HERO_WORK(body_b)->timing &= 0xFFF;
     body->state = hero_b_window_d5114;
 }
-
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -951,7 +946,8 @@ after_zero:
                 body_a->sprite->flags.bits.mode = 0;
             }
         }
-        body_a->sprite->scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body_b->posZ, body_a->posZ / 0x100 + body_a->ofsZ);
+        body_a->sprite->scale =
+            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body_b->posZ, body_a->posZ / 0x100 + body_a->ofsZ);
     }
 
     if ((body_b->flags.byte & 0x20) != 0)
@@ -995,7 +991,6 @@ after_zero:
 
 /* HeroSprite.flags bit set when the current animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 8
-
 
 // Moves hero B (carrying its child object along) while hero A's sprite grows back to full size;
 // once A is full size it returns to its idle action. When B's motion ends, B drops the child,
@@ -1117,7 +1112,7 @@ void hero_pair_place_both_finish_step(struct Actor *body)
         if (HERO_MODE_ACTIVE(hero_a->body.mode))
         {
             place_targets(body_a, body_a->part->targetX / 0x100, body_a->part->targetY / 0x100,
-                body_a->part->targetH / 0x100, -1);
+                          body_a->part->targetH / 0x100, -1);
             set_motion_start(body_a, 0x400);
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
@@ -1145,7 +1140,7 @@ void hero_pair_place_both_finish_step(struct Actor *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             place_targets(body_b, body_b->part->targetX / 0x100, body_b->part->targetY / 0x100,
-                body_b->part->targetH / 0x100, -1);
+                          body_b->part->targetH / 0x100, -1);
             set_motion_start(body_b, 0x400);
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
@@ -1175,8 +1170,6 @@ void hero_pair_place_both_finish_step(struct Actor *body)
 
 /* Actor.flags bit set by state_stack_advance_progress once progress passes 0x3FFF. */
 #define HERO_FLAG_PROGRESS_DONE 0x20
-
-
 
 /*
  * Spawns effect 0x2F7D at the owner, puts hero B (if active) and its child into action 4, sends
@@ -1381,7 +1374,8 @@ after_zero:
         }
         if (HERO_MODE_ACTIVE(b_body->mode))
         {
-            place_targets(b_body, b_body->baseX / 0x100 + b_body->ofsX, b_body->baseY / 0x100 + b_body->ofsY, 0, -1);
+            place_targets(b_body, b_body->baseX / 0x100 + b_body->ofsX, b_body->baseY / 0x100 + b_body->ofsY,
+                          0, -1);
             set_motion_speed_aux(b_body, 0, 0x100);
         }
         owner->state = hero_b_link_ready_objs;
@@ -1470,7 +1464,7 @@ void hero_pair_place_both_finish_adv_alt(struct Actor *body)
         if (HERO_MODE_ACTIVE(hero_a->body.mode))
         {
             place_targets(body_a, body_a->part->targetX / 0x100, body_a->part->targetY / 0x100,
-                body_a->part->targetH / 0x100, -1);
+                          body_a->part->targetH / 0x100, -1);
             set_motion_start(body_a, 0x400);
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
@@ -1498,7 +1492,7 @@ void hero_pair_place_both_finish_adv_alt(struct Actor *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             place_targets(body_b, body_b->part->targetX / 0x100, body_b->part->targetY / 0x100,
-                body_b->part->targetH / 0x100, -1);
+                          body_b->part->targetH / 0x100, -1);
             set_motion_start(body_b, 0x400);
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
@@ -1525,7 +1519,6 @@ void hero_pair_place_both_finish_adv_alt(struct Actor *body)
         }
     }
 }
-
 
 /* Plays sound 0x15E, starts action 8 on hero B (0x2066) and on its child (0x2095), releases the
  * child and spawns effect 0x69F at hero B's position, then waits in hero_b_start_step_14th. */

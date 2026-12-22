@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Hero partner chase and item throw: the thrown body flies to its partner, the pose switch, and the item's effect on the target. */
+/* Hero partner chase and item throw: the thrown body flies to its partner, the pose switch, and the item's
+ * effect on the target. */
 
 u32 actor_init_linked(struct Actor *body);
 void pick_random_partner(struct Actor *body);

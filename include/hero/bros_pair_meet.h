@@ -6,7 +6,8 @@
 struct Actor;
 struct Actor;
 
-/* Hero pair meeting: the pair pose start, each hero's go-to-partner and step states, and the pair's meet and release. */
+/* Hero pair meeting: the pair pose start, each hero's go-to-partner and step states, and the pair's meet
+ * and release. */
 
 u32 hero_pair_start(struct Actor *body);
 void hero_a_go_to_partner(struct Actor *body);

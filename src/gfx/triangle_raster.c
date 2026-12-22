@@ -230,7 +230,6 @@ void fill_span_rows(void *obj, u8 color)
     }
 }
 
-
 /* DmaObj.buf4 is uploaded to VRAM + vramOff in 4 chunks of this many bytes (0x5000 in all). */
 #define DMA_OBJ_CHUNK_SIZE 0x1400
 
@@ -262,16 +261,18 @@ void anim_dma_upload(struct DmaObj *obj)
     dma_copy_or_queue(obj->buf4, (void *)(VRAM + obj->vramOff), DMA_OBJ_CHUNK_SIZE, 0x20, 0);
     REG_IME = 1;
     REG_IME = 0;
-    dma_copy_or_queue(obj->buf4 + DMA_OBJ_CHUNK_SIZE, (void *)(VRAM + DMA_OBJ_CHUNK_SIZE + obj->vramOff), DMA_OBJ_CHUNK_SIZE, 0x20, 0);
+    dma_copy_or_queue(obj->buf4 + DMA_OBJ_CHUNK_SIZE, (void *)(VRAM + DMA_OBJ_CHUNK_SIZE + obj->vramOff),
+                      DMA_OBJ_CHUNK_SIZE, 0x20, 0);
     REG_IME = 1;
     REG_IME = 0;
-    dma_copy_or_queue(obj->buf4 + 2 * DMA_OBJ_CHUNK_SIZE, (void *)(VRAM + 2 * DMA_OBJ_CHUNK_SIZE + obj->vramOff), DMA_OBJ_CHUNK_SIZE, 0x20, 0);
+    dma_copy_or_queue(obj->buf4 + 2 * DMA_OBJ_CHUNK_SIZE,
+                      (void *)(VRAM + 2 * DMA_OBJ_CHUNK_SIZE + obj->vramOff), DMA_OBJ_CHUNK_SIZE, 0x20, 0);
     REG_IME = 1;
     REG_IME = 0;
-    dma_copy_or_queue(obj->buf4 + 3 * DMA_OBJ_CHUNK_SIZE, (void *)(VRAM + 3 * DMA_OBJ_CHUNK_SIZE + obj->vramOff), DMA_OBJ_CHUNK_SIZE, 0x20, 0);
+    dma_copy_or_queue(obj->buf4 + 3 * DMA_OBJ_CHUNK_SIZE,
+                      (void *)(VRAM + 3 * DMA_OBJ_CHUNK_SIZE + obj->vramOff), DMA_OBJ_CHUNK_SIZE, 0x20, 0);
     REG_IME = 1;
 }
-
 
 /* Fills the 0x5000-byte buffer at *dstSlot with a word that repeats the 4-bit value in every nibble
    (one colour index across a whole 8bpp-free tile block), using CpuFastSet's fill mode. */
@@ -311,7 +312,8 @@ void obj_call_hook_14(struct HookObj14 *obj)
 /* Draws a quad into obj's bitmap: the outline runs 0 -> 1 -> 3 -> 2 -> 0 (the vertices are given in Z order), then
  * the inside is filled with color. With cull enabled, a quad whose first two edges turn the wrong way (facing away)
  * is skipped. The object's begin hook (vtable slot 6) runs before the first edge. */
-void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color, struct CullFlag cull)
+void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color,
+                    struct CullFlag cull)
 {
     if (cull.enabled)
     {
@@ -331,10 +333,10 @@ void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s
     fill_span_rows(obj, color);
 }
 
-
 /* Draws the triangle (x0, y0), (x1, y1), (x2, y2) into the span table of `raster`: its three edges, then
    the rows between them. With cull.enabled set, a back-facing triangle (negative cross product) is skipped. */
-void draw_triangle_checked(void *raster, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, struct CullFlag cull)
+void draw_triangle_checked(void *raster, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color,
+                           struct CullFlag cull)
 {
     if (cull.enabled)
     {

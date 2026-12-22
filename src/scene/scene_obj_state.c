@@ -29,7 +29,6 @@
 #include "scene/scene_sprites.h"
 #include "struct/bro_slot.h"
 
-
 struct DmaSource
 {
     u8 filler0[8];
@@ -120,7 +119,8 @@ void set_scene_state(struct Room *obj, u32 flag, u32 mode)
     bits->mode = mode;
 }
 
-/* Sets bit 1 (0x2) of the object's state12C byte, the flag script command 156 raises. The menu id in the top six bits is kept. */
+/* Sets bit 1 (0x2) of the object's state12C byte, the flag script command 156 raises. The menu id in the
+ * top six bits is kept. */
 void set_obj_flags_12c_bit1(struct Room *obj)
 {
     s32 state = obj->state12C;
@@ -150,7 +150,8 @@ void enter_scene_mode2(struct Room *obj)
     obj->state12C = (obj->state12C & 3) | 0xF8;
 }
 
-/* Sets the menu id (the top six bits of state12C, read back as state12C >> 2 by create_menu_object); the two low flag bits are kept. */
+/* Sets the menu id (the top six bits of state12C, read back as state12C >> 2 by create_menu_object); the
+ * two low flag bits are kept. */
 void set_obj_12c_field(struct Room *obj, u32 menuId)
 {
     ((struct StateByteBits *)&obj->state12C)->field = menuId;
@@ -261,8 +262,8 @@ void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5,
     }
     obj->unkF4 = p5;
     obj->unkF6 = p6;
-    display_start_fade(obj->menu314, loadBlocks, p3, (u16)p2, p5, p6,
-        (p5 & 1) ? (s32)gBg3GradientColors : 0, (p5 & 1) ? (s32)gBg3GradientLines : 0);
+    display_start_fade(obj->menu314, loadBlocks, p3, (u16)p2, p5, p6, (p5 & 1) ? (s32)gBg3GradientColors : 0,
+                       (p5 & 1) ? (s32)gBg3GradientLines : 0);
 }
 
 struct BdObj
@@ -313,7 +314,6 @@ void destroy_obj_children(struct Room *obj)
     heap_free_b(obj->heapBufs[7]);
 }
 
-
 /* Updates the item children of a scene object: when itemFlag is set, each of the itemCount objects
  * stored from entities[2] on gets obj_update_child. */
 void process_obj_item_list(struct Room *obj)
@@ -328,7 +328,6 @@ void process_obj_item_list(struct Room *obj)
             obj_update_child(*child++);
     }
 }
-
 
 /* Resolves each id in obj->idTable to its tile block (found or decompressed by lookup_or_alloc_14b8)
  * and stores the block pointers in obj->table->ids15C. The counterpart of load_id_table_13b4, which
@@ -358,7 +357,6 @@ void load_id_table_13b4(struct Room *obj, u16 bank)
         obj->table->ids5C[i] = lookup_or_alloc_13b4(0, *idPtr, -1, 1);
     gUnpackTailRoutine = decompress_routine_tail;
 }
-
 
 /* Queues the DMA of the scene's two OBJ tile blocks (table->unk0 and table->unk0C, set by
    load_table_13b4) into OBJ VRAM at 0x06010400 and 0x060108C0. */
@@ -444,7 +442,8 @@ void draw_desc_with_offset(void *obj, void *desc, u32 count, ByteArg flag, s32 o
 {
     u32 *words = desc;
 
-    obj_draw_desc_entries(obj, words[3], words[4], words[5], (s32)((u8 *)words[6] + ((offset << 8) + 0xF00)), count, flag, flagB);
+    obj_draw_desc_entries(obj, words[3], words[4], words[5], (s32)((u8 *)words[6] + ((offset << 8) + 0xF00)),
+                          count, flag, flagB);
 }
 
 /* Ends the object's fc mode (its 4-bit field): if the mode is 0 (idle) the resource stops its
@@ -456,7 +455,8 @@ void finish_obj_fc(struct Room *obj)
     ((struct FcHalfBits *)&obj->flagsFC)->field = 0xF;
 }
 
-/* If the object's fc mode (its 4-bit field) is 0 (idle), re-initialises its display resource (map_obj_init_display_b). */
+/* If the object's fc mode (its 4-bit field) is 0 (idle), re-initialises its display resource
+ * (map_obj_init_display_b). */
 void release_obj_resource_if_idle(struct Room *obj)
 {
     if ((((*(u16 *)&obj->flagsFC) << 21) >> 28) == 0)

@@ -1,0 +1,30 @@
+# clang-format -i src/FILE.c (the vendored sources in src/libc and src/libgcc keep their own style)
+Language: Cpp
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 110
+BreakBeforeBraces: Allman
+PointerAlignment: Right
+SortIncludes: Never
+ReflowComments: Never
+IndentCaseLabels: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AlignAfterOpenBracket: Align
+AlignOperands: Align
+AlignEscapedNewlines: Left
+AlignTrailingComments:
+  Kind: Leave
+BinPackArguments: true
+BinPackParameters: BinPack
+BreakStringLiterals: false
+Cpp11BracedListStyle: false
+KeepEmptyLines:
+  AtStartOfBlock: false
+MaxEmptyLinesToKeep: 1
+PenaltyReturnTypeOnItsOwnLine: 1000
+SeparateDefinitionBlocks: Always
+SpaceAfterCStyleCast: false

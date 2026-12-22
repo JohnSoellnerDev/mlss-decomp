@@ -33,7 +33,6 @@
 #include "globals.h"
 #include "struct/pair_sub.h"
 
-
 enum MoveKind
 {
     MOVE_BY_SPEED = 1,  /* a fixed step every frame */
@@ -120,7 +119,8 @@ void pair_ab_jump_start(struct Room *obj)
     if (obj->subA->byte54 == 1)
         mover->dir24.dir += 4;
     obj_set_id((struct FieldObj *)mover, 0x103F);
-    motion_obj_set_move_target((struct FieldObj *)mover, 16, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
+    motion_obj_set_move_target((struct FieldObj *)mover, 16,
+                               PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
     mover->sprite->flags12.bits.mode = 1;
     mover->sprite->prio20 = (obj->flagsFB >> 3) << (((u32)obj->flags20A << 30) >> 31);
     obj->state246.bits.mode = 2;
@@ -150,8 +150,8 @@ void pair_b_jump_to_a_65(struct Room *obj)
     obj->subB->posY &= ~0xFF;
     obj->subB->unk34 = obj->subB->posX;
     obj->subB->unk38 = obj->subB->posY;
-    if (obj->subB->posX >= obj->subA->posX - 0x400 && obj->subB->posX <= obj->subA->posX + 0x400
-        && obj->subB->posY >= obj->subA->posY - 0x400 && obj->subB->posY <= obj->subA->posY + 0x400)
+    if (obj->subB->posX >= obj->subA->posX - 0x400 && obj->subB->posX <= obj->subA->posX + 0x400 &&
+        obj->subB->posY >= obj->subA->posY - 0x400 && obj->subB->posY <= obj->subA->posY + 0x400)
     {
         obj->subB->posX = obj->subA->posX;
         obj->subB->posY = obj->subA->posY;
@@ -181,9 +181,10 @@ void pair_b_jump_to_a_65(struct Room *obj)
     height = ((obj->subA->posZ + obj->subA->posZB) - (obj->subB->posZ + obj->subB->posZB)) / 0x100 + 0x30;
     if (height > limit)
         height = limit;
-    motion_obj_set_move_target((struct FieldObj *)obj->subB, height, (obj->flagsFB & PAIR_SLOW_JUMP) ? 0x35 : 0x6B, obj->move100);
-    contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
-        (obj->flagsFB & PAIR_SLOW_JUMP) ? 16 : 10);
+    motion_obj_set_move_target((struct FieldObj *)obj->subB, height,
+                               (obj->flagsFB & PAIR_SLOW_JUMP) ? 0x35 : 0x6B, obj->move100);
+    contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100,
+                            obj->subA->posY / 0x100, 0, (obj->flagsFB & PAIR_SLOW_JUMP) ? 16 : 10);
     ((struct Bit7 *)&obj->flags20B)->bit7 = 1;
     set_slot_value(0x2B, -1);
 }
@@ -262,9 +263,8 @@ void pair_ab_step_59_6a(struct Room *obj)
                     struct PairSub **slotB2 = &obj->subB;
                     struct PairSub *subB2 = *slotB2;
 
-                    if (subB2->moveLeft258 < 0
-                        && ((((struct Input24Half *)&subB2->dir24)->b7 & 1)
-                            || (((struct Input24Bits *)&subB2->dir24)->b15 & 1)))
+                    if (subB2->moveLeft258 < 0 && ((((struct Input24Half *)&subB2->dir24)->b7 & 1) ||
+                                                   (((struct Input24Bits *)&subB2->dir24)->b15 & 1)))
                     {
                         u16 frames;
 
@@ -272,7 +272,8 @@ void pair_ab_step_59_6a(struct Room *obj)
                         subB2->state4 = 0x67;
                         frames = (*slotB2)->frames2DE;
                         obj_finish_move_step((struct FieldObj *)(*slotB2));
-                        contacts_obj_start_move((struct MoveObj *)(*slotB2), MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0, frames);
+                        contacts_obj_start_move((struct MoveObj *)(*slotB2), MOVE_BY_FRAMES, 0, obj->pixX,
+                                                obj->pixY, 0, frames);
                         obj_set_id((struct FieldObj *)(*slotB2), 0x1002);
                         ((struct StateLo3 *)&(*slotB2)->stateBits214)->lo3 = 2;
                     }
@@ -310,8 +311,8 @@ void pair_ab_step_59_6a(struct Room *obj)
                         break;
                     slotA = &obj->subA;
                     subA2 = *slotA;
-                    if (subA2->path25C != -1 && subB2->path25C != -1
-                        && subB2->posZ + subB2->posZB <= subA2->posZ + subA2->posZB)
+                    if (subA2->path25C != -1 && subB2->path25C != -1 &&
+                        subB2->posZ + subB2->posZB <= subA2->posZ + subA2->posZB)
                     {
                         s32 height;
 
@@ -319,8 +320,9 @@ void pair_ab_step_59_6a(struct Room *obj)
                         subB2->dir24.dir = subA2->dir24.dir;
                         (*slotB2)->dir2 = (*slotA)->dir2;
                         obj_set_id((struct FieldObj *)(*slotB2), 0x104A);
-                        motion_obj_set_move_target((struct FieldObj *)(*slotB2), height, (obj->flagsFB & PAIR_SLOW_JUMP) ? 0x30 : 0x61,
-                            obj->move100);
+                        motion_obj_set_move_target((struct FieldObj *)(*slotB2), height,
+                                                   (obj->flagsFB & PAIR_SLOW_JUMP) ? 0x30 : 0x61,
+                                                   obj->move100);
                         (*slotA)->moveLeft258 = 0;
                         if (gParty->bros[1].hp > 1)
                         {
@@ -342,7 +344,8 @@ void pair_ab_step_59_6a(struct Room *obj)
                     struct PairSub *subA2;
                     struct PairSub *subB2;
 
-                    ((struct PairVtbl *)(*slotA)->routines)->step38.fn((u8 *)*slotA + ((struct PairVtbl *)(*slotA)->routines)->step38.offset, 1);
+                    ((struct PairVtbl *)(*slotA)->routines)
+                        ->step38.fn((u8 *)*slotA + ((struct PairVtbl *)(*slotA)->routines)->step38.offset, 1);
                     subA2 = *slotA;
                     if (subA2->path25C != -1)
                         break;
@@ -353,7 +356,8 @@ void pair_ab_step_59_6a(struct Room *obj)
                     if (subB2->posZ + subB2->posZB > subA2->posZ + subA2->posZB + subA2->shadow274)
                         break;
                     obj_set_id((struct FieldObj *)subB2, 0x1002);
-                    obj->subB->posZB = obj->subA->posZ + obj->subA->posZB + obj->subA->shadow274 - obj->subB->posZ;
+                    obj->subB->posZB =
+                        obj->subA->posZ + obj->subA->posZB + obj->subA->shadow274 - obj->subB->posZ;
                     {
                         struct PairSub *subB3 = *slotB2;
                         struct PairSub *subA3 = *slotA;
@@ -376,10 +380,11 @@ void pair_ab_step_59_6a(struct Room *obj)
                 {
                     struct PairSub **slotB2 = &obj->subB;
 
-                    motion_obj_set_move_target((struct FieldObj *)(*slotB2), 4, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31),
-                        obj->move100);
-                    contacts_obj_start_move((struct MoveObj *)(*slotB2), MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
-                        (obj->flagsFB & PAIR_SLOW_JUMP) ? 16 : 10);
+                    motion_obj_set_move_target((struct FieldObj *)(*slotB2), 4,
+                                               PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31),
+                                               obj->move100);
+                    contacts_obj_start_move((struct MoveObj *)(*slotB2), MOVE_BY_FRAMES, 0, obj->pixX,
+                                            obj->pixY, 0, (obj->flagsFB & PAIR_SLOW_JUMP) ? 16 : 10);
                 }
                 {
                     struct PairSub **slotB2 = &obj->subB;
@@ -558,8 +563,9 @@ void pair_ab_step_59_6a(struct Room *obj)
             ((struct Bit6 *)&(*slotB)->flags212)->bit6 = 0;
             ((struct Bit6 *)&(*slotB)->flags20D)->bit6 = 0;
             if (!(obj->flags209 & 0x40))
-                contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100, (*slotA)->posY / 0x100,
-                    ((*slotA)->posZ + (*slotA)->posZB) / 0x100, obj->move100);
+                contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100,
+                                        (*slotA)->posY / 0x100, ((*slotA)->posZ + (*slotA)->posZB) / 0x100,
+                                        obj->move100);
             subB2 = obj->subB;
             subA2 = obj->subA;
             subA2->state4 = 0x5B;
@@ -571,8 +577,8 @@ void pair_ab_step_59_6a(struct Room *obj)
             struct PairSub **slot;
 
             slot = &obj->subB;
-            if ((overlaps_entry_lists(obj, (*slot)) == 0 && ((*slot)->posZB == 0 || (*slot)->unk01 != -1))
-                || obj_flags_2b5_07_set((struct FieldObj *)(*slot)) == 0)
+            if ((overlaps_entry_lists(obj, (*slot)) == 0 && ((*slot)->posZB == 0 || (*slot)->unk01 != -1)) ||
+                obj_flags_2b5_07_set((struct FieldObj *)(*slot)) == 0)
             {
                 struct PairSub **slotA;
                 struct PairSub **slotB;
@@ -730,16 +736,17 @@ void pair_ab_step_59_6a(struct Room *obj)
                 if ((*slotA)->byte54 == 0 && !(obj->flags209 & 0x40))
                 {
                     ((struct Bit6 *)&mover->flags20D)->bit6 = 0;
-                    contacts_obj_start_move((struct MoveObj *)mover, MOVE_BY_SPEED, 0, partner->posX / 0x100, partner->posY / 0x100,
-                        (partner->posZ + partner->posZB) / 0x100, obj->move100);
+                    contacts_obj_start_move((struct MoveObj *)mover, MOVE_BY_SPEED, 0, partner->posX / 0x100,
+                                            partner->posY / 0x100, (partner->posZ + partner->posZB) / 0x100,
+                                            obj->move100);
                 }
                 partner->state4 = 0x60;
                 mover->state4 = 0x60;
             }
             break;
         case 0x60:
-            if ((overlaps_entry_lists(obj, mover) == 0 && (mover->posZB == 0 || mover->unk01 != -1))
-                || obj_flags_2b5_07_set((struct FieldObj *)mover) == 0)
+            if ((overlaps_entry_lists(obj, mover) == 0 && (mover->posZB == 0 || mover->unk01 != -1)) ||
+                obj_flags_2b5_07_set((struct FieldObj *)mover) == 0)
             {
                 if (obj_flags_2b5_07_set((struct FieldObj *)mover) == 1)
                 {

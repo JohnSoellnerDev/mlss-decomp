@@ -8,7 +8,8 @@ struct AnimTask;
 struct ListNode;
 struct UnpackJob;
 
-/* Boot entry agb_main, the frame and VBlank loop, DMA, keys, heap, sound defaults, task list and serial link setup. */
+/* Boot entry agb_main, the frame and VBlank loop, DMA, keys, heap, sound defaults, task list and serial
+ * link setup. */
 
 void agb_main(void);
 void frame_update(void);

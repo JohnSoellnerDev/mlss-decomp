@@ -222,7 +222,6 @@ void obj_spawn_linked_child(struct Actor *obj)
 #define CHILD_SEQ_STEP_SPAWN 0x00 /* obj_respawn_child_6 */
 #define CHILD_SEQ_STEP_MOVE 0x10  /* obj_respawn_child_7_move */
 
-
 /* After the actor lost its link in the child sequence (obj_link_lookup_action1 waits 8 frames):
  * the first time in a step it restarts that step (action 5 for obj_respawn_child_6, action 6 for
  * obj_respawn_child_7_move) and counts the retry in param9C; a second loss, or a later step, gives
@@ -462,7 +461,8 @@ void glide_obj_timer_action8(struct Actor *obj)
     }
 }
 
-/* Puts the sprite into action 2, sets the pose's cmd20 to 0x10, and moves the object on to obj_active_move_to_owner. */
+/* Puts the sprite into action 2, sets the pose's cmd20 to 0x10, and moves the object on to
+ * obj_active_move_to_owner. */
 void obj_action2_cmd10(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
@@ -592,7 +592,8 @@ void obj_timer_remove_action_f(struct Actor *obj)
     }
 }
 
-/* Counts the objects in obj's child chain. With no children, plays action 0xC on obj and waits for the next index. */
+/* Counts the objects in obj's child chain. With no children, plays action 0xC on obj and waits for the
+ * next index. */
 void obj_no_child_action_c(struct Actor *obj)
 {
     u8 childCount = 0;
@@ -887,7 +888,8 @@ void obj_set_target_xyh(struct Actor *obj, s32 x, s32 y, s32 h)
     obj->targetZ = h;
 }
 
-/* Moves the child object to this object's position each frame; once the index reaches 0, releases both the child and this object. */
+/* Moves the child object to this object's position each frame; once the index reaches 0, releases both the
+ * child and this object. */
 void obj_track_child_then_finish(struct Actor *obj)
 {
     obj_set_target_xyh(obj->child, obj->posX, obj->posY, obj->posZ);

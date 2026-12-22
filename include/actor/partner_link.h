@@ -6,7 +6,8 @@
 struct Actor;
 struct Actor;
 
-/* Partner-link actors: links to heroes, spawn of motion children, retarget to the owner's part and side-action states. */
+/* Partner-link actors: links to heroes, spawn of motion children, retarget to the owner's part and
+ * side-action states. */
 
 void actor_slide_to_owner_part(struct Actor *obj);
 void obj_spawn_part_child(struct Actor *obj);

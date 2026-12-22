@@ -28,7 +28,6 @@
 #include "hero/world_mode.h"
 #include "globals.h"
 
-
 /* Bits 1-2 of Actor.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
@@ -37,9 +36,6 @@
 
 /* Actor.flags bit 5: the body's motion has reached its target. */
 #define HERO_FLAG_MOTION_DONE 0x20
-
-
-
 
 /* Where on the jump's arc (in progress units, 0x4000 = landing) the mark at total out of dist is. */
 static inline s32 arc_mark(s32 dist, s32 total)
@@ -78,7 +74,8 @@ struct PartyFlags44
     u32 set4 : 6;
 };
 
-/* Hero pair start: the pair takes the pose value from its party record, shares the body's partner, anim and frame speed, zeroes the counts, then moves to hero_pair_place_offset and schedules the pose task. */
+/* Hero pair start: the pair takes the pose value from its party record, shares the body's partner, anim
+ * and frame speed, zeroes the counts, then moves to hero_pair_place_offset and schedules the pose task. */
 u32 pair_arrive_hero_pair_start_b(struct Actor *body)
 {
     struct ActorPart *data;
@@ -696,9 +693,11 @@ after_zero:
                 return;
             }
             if (timerMode > 1)
-                effect_spawn_at(0x2E10, bodyB->posX / 0x100, bodyB->posY / 0x100, bodyB->posZ / 0x100, partner);
+                effect_spawn_at(0x2E10, bodyB->posX / 0x100, bodyB->posY / 0x100, bodyB->posZ / 0x100,
+                                partner);
             else
-                effect_spawn_at(0x6E3, bodyB->posX / 0x100, bodyB->posY / 0x100, bodyB->posZ / 0x100, partner);
+                effect_spawn_at(0x6E3, bodyB->posX / 0x100, bodyB->posY / 0x100, bodyB->posZ / 0x100,
+                                partner);
             HERO_WORK(bodyB)->timing &= 0xFFF;
             bodyB->flags.bits.absTarget = 1;
         }
@@ -798,7 +797,6 @@ done:
     }
 }
 
-
 /* step_reached with the early exit going straight to the end. */
 static inline u8 step_reached_2(struct Actor *a, s32 x)
 {
@@ -870,8 +868,6 @@ done:
 
 /* Actor.flags: the motion started with place_targets has arrived */
 #define BODY_MOTION_DONE 0x20
-
-
 
 /*
  * Sends hero B, from standstill and speeding up (accel 0xB3), to hero A's target point plus
@@ -1673,8 +1669,6 @@ after_zero:
     if ((b->flags.byte & 0x20) != 0)
         body->state = (void (*)(struct Actor *))hero_pair_settle;
 }
-
-
 
 /* Once hero B's sprite has flag 8 set, each active hero jumps back to its home position
    (an arc 0x28 above it, duration 0x7CC) and starts action 4; sound 0x2B plays in between.

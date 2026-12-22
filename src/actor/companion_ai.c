@@ -38,7 +38,6 @@
 #include "actor/companion_zone.h"
 #include "struct/room.h"
 
-
 void enemy_seek_partner_axis_alt(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     s32 wanderDist = 0x200;
@@ -178,10 +177,12 @@ void enemy_follow_or_hop(struct Room *owner, struct Enemy *ent, u32 *stateOut)
             /* owner->party[partyIndex] */
             partner = *(owner->entries + partyIndex);
             /* ai + 0x184.. is ent->homeX, homeY, homeZ, homeDZ */
-            obj_set_or_add_pos((struct FieldObj *)ent, *(s32 *)(ai + 0x184), *(s32 *)(ai + 0x188), *(s32 *)(ai + 0x18C) + *(s32 *)(ai + 0x190), 1, 0);
+            obj_set_or_add_pos((struct FieldObj *)ent, *(s32 *)(ai + 0x184), *(s32 *)(ai + 0x188),
+                               *(s32 *)(ai + 0x18C) + *(s32 *)(ai + 0x190), 1, 0);
             dx = partner->posX - ent->posX;
             dy = partner->posY - ent->posY;
-            dist = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy), 0x100);
+            dist = MATH_ROUTINE(s32 (*)(s32, s32),
+                                iwram_div)(MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy), 0x100);
             dz = partner->posZ + ((u16)sensor[5] << 8) - (ent->posZ + ent->unk18);
             /* ai + 0x178 is ent->index */
             speed = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 0x10);
@@ -247,7 +248,8 @@ void enemy_aim_at_entry(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     *stateOut = (u32)behavior_fall_step;
 }
 
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
+u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust,
+               SlotFlagArg flag);
 
 /* Starts a tile-by-tile move of enemy ent toward the active party member: a step of the record's speed along the
  * direction to him, or straight to him when the tile in front of the enemy is blocked. Sets the state to step
@@ -284,7 +286,8 @@ void enemy_tile_move(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     }
     dx = partner->posX - ent->posX;
     dy = partner->posY - ent->posY;
-    dist = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy), 0x100);
+    dist = MATH_ROUTINE(s32 (*)(s32, s32),
+                        iwram_div)(MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy), 0x100);
     rise = (u16)sensor[5] << 8;
     dz = partner->posZ + rise - (ent->posZ + ent->unk18);
     /* ai + 0x178 is ent->index */
@@ -292,7 +295,8 @@ void enemy_tile_move(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist) * speed;
     dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist) * speed;
     frames = *(u16 *)(*(u16 *)(ai + 0x178) * 2 + (u32)rec + 0x20);
-    if (*tile_query(*(u8 **)((u8 *)owner + 0x304), ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1) & 0x80)
+    if (*tile_query(*(u8 **)((u8 *)owner + 0x304), ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1) &
+        0x80)
     {
         start_move_to_3d(ent, partner->posX, partner->posY, partner->posZ + rise, frames, (u8)0);
     }
@@ -304,7 +308,6 @@ void enemy_tile_move(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     ent->sprite->animSpeed = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 0x1C);
     *stateOut = (u32)step_xyz_or_set_handler;
 }
-
 
 struct CellBits12
 {
@@ -321,10 +324,12 @@ typedef void (*StateFn)(struct Room *parent, struct Enemy *obj, u32 *slot);
  * inside a point, enemy_pose_move otherwise. */
 void enemy_box_reset(struct Room *parent, struct Enemy *obj, u32 *slot)
 {
-    struct {
+    struct
+    {
         s16 box[8];
         u8 idx;
     } probe;
+
     u8 *ai;
     u8 *tab;
     s16 *sensor;
@@ -392,7 +397,8 @@ void enemy_pose_move(struct Room *parent, struct Enemy *obj, u32 *slot)
     rec = (u8 *)obj->rec;
     dx = obj->homeX - obj->posX;
     dy = obj->homeY - obj->posY;
-    dist = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy), 0x100);
+    dist = MATH_ROUTINE(s32 (*)(s32, s32),
+                        iwram_div)(MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy), 0x100);
     stepLen = rec[obj->index + 0x40];
     dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist) * stepLen;
     dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist) * stepLen;
@@ -414,6 +420,7 @@ void enemy_pose_move(struct Room *parent, struct Enemy *obj, u32 *slot)
     slot[0] = (u32)enemy_axis_limit_step;
     slot[1] = (u32)start_drop_slot;
 }
+
 /*
  * Steps the enemy along its move back home (enemy_pose_move started it). Once its
  * body (width x height, x centred, y at its feet) overlaps a 50 x 38 px box around the
@@ -456,11 +463,9 @@ void enemy_axis_limit_step(struct Room *parent, struct Enemy *obj, u32 *slot)
     homeBox[3] = homeY - 0x13;
     homeBox[1] = homeX + 0x19;
     homeBox[2] = homeY + 0x13;
-    if (slot[1] != (u32)start_vertical_move
-        && x + halfWidth >= homeBox[0]
-        && x - halfWidth <= homeBox[1]
-        && y >= homeBox[3]
-        && y - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk272[5], 0x100) <= homeBox[2])
+    if (slot[1] != (u32)start_vertical_move && x + halfWidth >= homeBox[0] && x - halfWidth <= homeBox[1] &&
+        y >= homeBox[3] &&
+        y - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk272[5], 0x100) <= homeBox[2])
     {
         slot[1] = (u32)start_vertical_move;
     }
@@ -469,6 +474,7 @@ void enemy_axis_limit_step(struct Room *parent, struct Enemy *obj, u32 *slot)
         slot[0] = slot[1];
     }
 }
+
 /*
  * Phase 1 (from start_vertical_move): sinks the enemy by zspeed each frame until it is back at
  * its home height, then plays the landing animation (record 2, hold the last frame) and goes to
@@ -820,7 +826,7 @@ chase:
     if ((u8)position_blocked(parent, obj, obj->posX + *(s16 *)((u8 *)obj + 0x242),
                              obj->posY + *(s16 *)((u8 *)obj + 0x244), obj->posZ + obj->unk18) != 0)
     {
-to_idle:
+    to_idle:
         set_state(parent, obj, 0);
     }
     else
@@ -828,6 +834,7 @@ to_idle:
         step_pos_xy_plain(obj);
     }
 }
+
 /*
  * Shakes the object sideways: every 4th frame it jumps 4 pixels right or left (bit 2 of unk1D6,
  * flipped each time) and counts the shake in phase. After 30 shakes it switches to state 0xD as soon
@@ -930,7 +937,8 @@ void hop_fall(struct Room *parent, struct Enemy *obj)
     }
 }
 
-/* Switch a child object (obj, whose parent is parent) to behaviour `state`: set its per-state step function, and for the moves that need it, its timer, speed, and a jump toward the parent's target. */
+/* Switch a child object (obj, whose parent is parent) to behaviour `state`: set its per-state step
+ * function, and for the moves that need it, its timer, speed, and a jump toward the parent's target. */
 void behavior_set_obj_state(struct Room *parent, struct Enemy *obj, u8 state)
 {
     u16 *speeds;
@@ -963,7 +971,8 @@ void behavior_set_obj_state(struct Room *parent, struct Enemy *obj, u8 state)
     {
         speed = 0x580;
         target_ptr = (u32 *)&parent->subA;
-        start_move_to(obj, ((struct Enemy *)*target_ptr)->posX, ((struct Enemy *)*target_ptr)->posY, speed, (u8)0);
+        start_move_to(obj, ((struct Enemy *)*target_ptr)->posX, ((struct Enemy *)*target_ptr)->posY, speed,
+                      (u8)0);
         target = (struct Enemy *)*target_ptr;
         obj->vx = target->posX + target->vx * 6 - obj->posX;
         obj->vy = target->posY + target->vy * 6 - obj->posY;
@@ -1331,6 +1340,7 @@ void save_home_and_wander(struct Room *parent, struct Enemy *obj)
     obj->unk198 = run_state_handler;
     obj->index = rand_below(4, mt19937_next());
 }
+
 /* Puts an enemy into its idle wait: the wait length comes from the box table entry for its index (byte
    0x50 of the table), its sprite link is cleared, and its handler slot gets tick_store to count the wait
    down. slot[3] keeps the handler that runs after the wait. */
@@ -1449,7 +1459,6 @@ struct Bits1D8
     u8 rest : 5;
 };
 
-
 /* Enemy mode 36: the enemy takes its current position as its home (homeX/Y/Z, and homeDZ from dz), clears bit 4 of
  * unk33E, and then runs with run_state_handler, its handler at 0x1A0 being reset_to_home (back to that home). */
 void entity_mode_36(struct Enemy *parent, struct Enemy *obj)
@@ -1480,7 +1489,9 @@ void advance_and_step_z(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlo
     }
 }
 
-/* Falling enemy: applies one frame of gravity (dz loses unk2DC), clears the cell's flag bit when the cell has it, and on the way down picks the next state: when a partner or entry box is set, seek it, otherwise wander; once it reaches the ground (unk2D4), go to fall_landing_state. */
+/* Falling enemy: applies one frame of gravity (dz loses unk2DC), clears the cell's flag bit when the cell
+ * has it, and on the way down picks the next state: when a partner or entry box is set, seek it, otherwise
+ * wander; once it reaches the ground (unk2D4), go to fall_landing_state. */
 void fall_landing(struct Room *parent, struct Enemy *obj, u32 *handlerSlot)
 {
     s32 unused[4];
@@ -1580,6 +1591,7 @@ void fall_landing_active(struct Room *parent, struct Enemy *obj, u32 *handlerSlo
         s16 box[8];
         u8 idx;
     } local;
+
     s32 height;
 
     if (((struct Cell *)obj->sprite)->unk12 & 8)
@@ -1590,8 +1602,8 @@ void fall_landing_active(struct Room *parent, struct Enemy *obj, u32 *handlerSlo
     obj->unk18 = height;
     if (*(u32 *)&obj->unk24 & 0x18000)
     {
-        if ((obj->unk1D8 << 31) != 0 && (obj->unk1D8 << 30) < 0
-            && (find_active_entry(parent, &local.idx) << 24))
+        if ((obj->unk1D8 << 31) != 0 && (obj->unk1D8 << 30) < 0 &&
+            (find_active_entry(parent, &local.idx) << 24))
         {
             *handlerSlot = (u32)enemy_seek_partner_axis;
         }
@@ -1696,7 +1708,8 @@ void hit_active_entry(struct Room *owner, struct Enemy *ent, u32 *out)
         partner = *(owner->entries + idx);
         obj_box_to_stack(box, ent, 0x22, 0);
         z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posZ + ent->unk18, 0x100);
-        if (point_in_box(box, (struct FieldObj *)partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
+        if (point_in_box(box, (struct FieldObj *)partner, (z * 0x10000 + 0x200000) >> 16,
+                         (z * 0x10000 - 0x200000) >> 16))
         {
             *out = (u32)enemy_pick_entry_sprite;
         }
@@ -1958,7 +1971,8 @@ void entry_overlap_or_zone(struct Room *owner, struct Enemy *obj, u32 *slot)
         box[1] = (s8)params[0x2B] << 4;
         box[3] = (s8)params[0x2C] << 4;
         box[5] = (s8)params[0x2D] << 4;
-        if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)obj, (struct FieldObj *)target, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)obj, (struct FieldObj *)target, box[4],
+                                       box[5]))
         {
             *slot = (u32)face_entry;
             return;
@@ -2047,7 +2061,8 @@ void aim_at_entry_move(struct Room *owner, struct Enemy *obj, u32 *slot)
     }
     ((struct Flags8 *)(motion + 0x17E))->bit2 = 0;
     ((struct Flags8 *)(motion + 0x17E))->bit3 = 0;
-    start_move_to(obj, aimX, aimY, ((u16 *)(*(u8 **)(motion + 0x158) + 0x22))[rand_below(2, mt19937_next())], one);
+    start_move_to(obj, aimX, aimY, ((u16 *)(*(u8 **)(motion + 0x158) + 0x22))[rand_below(2, mt19937_next())],
+                  one);
     ((struct Cell *)obj->sprite)->unk20 = ((u16 *)(params + 8))[rand_below(4, mt19937_next())];
     frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
     obj_set_cell_coord((struct FieldObj *)obj, frame, 0);
@@ -2086,18 +2101,19 @@ void entry_overlap_flags_zone(struct Room *owner, struct Enemy *obj, u32 *slot)
         box[1] = (s8)params[0x2B] << 4;
         box[3] = (s8)params[0x2C] << 4;
         box[5] = (s8)params[0x2D] << 4;
-        if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)obj, (struct FieldObj *)target, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)obj, (struct FieldObj *)target, box[4],
+                                       box[5]))
         {
             obj->unk20D.bits.bit2 = 0;
             *slot = (u32)face_entry;
             return;
         }
     }
-    if ((((u32)*((u8 *)obj + 0x4D) << 25) >> 28) & 0xA)
+    if ((((u32) * ((u8 *)obj + 0x4D) << 25) >> 28) & 0xA)
     {
         ((struct Flags8 *)(base + 0x17E))->bit2 = 1;
     }
-    if ((((u32)*((u8 *)obj + 0x4D) << 25) >> 28) & 5)
+    if ((((u32) * ((u8 *)obj + 0x4D) << 25) >> 28) & 5)
     {
         ((struct Flags8 *)(base + 0x17E))->bit3 = 1;
     }
@@ -2237,7 +2253,8 @@ void ai_face_target_tick(struct Room *leader, struct Enemy *obj, u32 *nextAi)
         }
         ((struct BitsMode *)((u8 *)obj + 0x4C))->low = (*facingBits << 29) >> 29;
     }
-    if (*(u16 *)(ai + 0x17C) == 4 && ((struct Cell *)obj->sprite)->unk23 == 1 && obj->sprite->unk2A <= ((struct Cell *)obj->sprite)->unk20)
+    if (*(u16 *)(ai + 0x17C) == 4 && ((struct Cell *)obj->sprite)->unk23 == 1 &&
+        obj->sprite->unk2A <= ((struct Cell *)obj->sprite)->unk20)
     {
         roll = rand_below(100, mt19937_next());
         aiParams = *(u8 **)(ai + 0x158);
@@ -2253,7 +2270,9 @@ void ai_face_target_tick(struct Room *leader, struct Enemy *obj, u32 *nextAi)
             *(u16 *)(ai + 0x17A) = wait;
             *(u16 *)(ai + 0x178) = wait;
         }
-        obj_set_cell_coord((struct FieldObj *)obj, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)obj->unk24 << 29) >> 29, 2) + 8, 0);
+        obj_set_cell_coord((struct FieldObj *)obj,
+                           MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)obj->unk24 << 29) >> 29, 2) + 8,
+                           0);
         ((struct Cell *)obj->sprite)->unk20 = (*(u8 **)(ai + 0x158) + 0x2E)[rand_below(2, mt19937_next())];
         *(u16 *)(ai + 0x17C) = 8;
     }
@@ -2269,17 +2288,23 @@ void ai_face_target_tick(struct Room *leader, struct Enemy *obj, u32 *nextAi)
             }
             else
             {
-                obj_set_cell_coord((struct FieldObj *)obj, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)obj->unk24 << 29) >> 29, 2) + 0xC, 0);
+                obj_set_cell_coord(
+                    (struct FieldObj *)obj,
+                    MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)obj->unk24 << 29) >> 29, 2) + 0xC, 0);
                 *(u16 *)(ai + 0x17C) = 0xC;
             }
         }
     }
-    else if (((struct Cell *)obj->sprite)->unk21 != 0xC && *(u16 *)(ai + 0x17C) == 0xC && ((struct Cell *)obj->sprite)->unk23 == 1 && obj->sprite->unk2A <= ((struct Cell *)obj->sprite)->unk20)
+    else if (((struct Cell *)obj->sprite)->unk21 != 0xC && *(u16 *)(ai + 0x17C) == 0xC &&
+             ((struct Cell *)obj->sprite)->unk23 == 1 &&
+             obj->sprite->unk2A <= ((struct Cell *)obj->sprite)->unk20)
     {
         ((struct CellMode12 *)&((struct Cell *)obj->sprite)->unk12)->mode = 1;
         *nextAi = (u32)ai_start_dash;
     }
-    else if (((struct Cell *)obj->sprite)->unk21 == 0xC && *(u16 *)(ai + 0x17C) == 0xC && ((struct Cell *)obj->sprite)->unk23 == 2 && obj->sprite->unk2A <= ((struct Cell *)obj->sprite)->unk20)
+    else if (((struct Cell *)obj->sprite)->unk21 == 0xC && *(u16 *)(ai + 0x17C) == 0xC &&
+             ((struct Cell *)obj->sprite)->unk23 == 2 &&
+             obj->sprite->unk2A <= ((struct Cell *)obj->sprite)->unk20)
     {
         *nextAi = (u32)ai_start_hop;
     }
@@ -2358,6 +2383,7 @@ void ai_start_dash(struct Enemy *unused, struct Enemy *obj, u32 *slot)
     ((struct CellMode12 *)&((struct Cell *)obj->sprite)->unk12)->mode = 1;
     *slot = (u32)ai_dash_step;
 }
+
 /* AI state after ai_start_dash: moves obj's projectile (obj->unk344) by its speed each frame
  * (obj's state bits clear once obj's cell flags the end of its animation). When the projectile is
  * hidden, its hit check (method at +0x68 of its class) reports a hit, it is flagged in unk24 or it
@@ -2382,7 +2408,8 @@ void ai_dash_step(struct Enemy *parent, struct Enemy *obj, u32 *slot)
         method = (struct VtblEntry *)(shot->methods + 0x68);
         hit = ((u8 (*)(void *))method->fn)((u8 *)shot + method->off);
         /* 0x20C: the layers it is on */
-        if (!hit && !(*(u32 *)&shot->unk24 & 0x18000) && (*(u32 *)((u8 *)shot + 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
+        if (!hit && !(*(u32 *)&shot->unk24 & 0x18000) &&
+            (*(u32 *)((u8 *)shot + 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
         {
             return;
         }
@@ -2484,12 +2511,10 @@ void ai_airborne(struct Enemy *parent, struct Enemy *obj, u32 *slot)
         }
     }
     /* 0x20C: the layers it is on, 0x52: its screen y */
-    if ((shot->unk216 & 0x20)
-        || (((u8 *)shot)[0x25] & 0x78)
-        || (*(u32 *)((u8 *)shot + 0x20C) & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow
-        || shot->posZ + shot->unk18 >= higher->posZ + higher->unk18 + 0xF000
-        || *(s16 *)((u8 *)shot + 0x52) < 0
-        || *(s16 *)((u8 *)shot + 0x52) > 0x9F)
+    if ((shot->unk216 & 0x20) || (((u8 *)shot)[0x25] & 0x78) ||
+        (*(u32 *)((u8 *)shot + 0x20C) & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow ||
+        shot->posZ + shot->unk18 >= higher->posZ + higher->unk18 + 0xF000 ||
+        *(s16 *)((u8 *)shot + 0x52) < 0 || *(s16 *)((u8 *)shot + 0x52) > 0x9F)
     {
         obj_set_sprite_link((struct FieldObj *)shot, 0);
         roll = rand_below(2, mt19937_next());
@@ -2638,7 +2663,6 @@ struct MethodSlot
     ChaseMethod fn;
 };
 
-
 struct BoxVol
 {
     u8 filler0[0xC];
@@ -2647,7 +2671,6 @@ struct BoxVol
     s32 z;
     s32 dz;
 };
-
 
 struct Room;
 struct Enemy;
@@ -2766,7 +2789,8 @@ void ai_choose_move_target(struct Room *owner, struct CompanionObj *obj, u32 *sl
     ByteArg zero2 = { 0 };
     ByteArg zero3 = { 0 };
 
-    if ((((struct CompanionObj *)owner->entries[0])->flags20C.byte & 1) == 0 || (((struct CompanionObj *)owner->entries[1])->flags20C.byte & 1) == 0)
+    if ((((struct CompanionObj *)owner->entries[0])->flags20C.byte & 1) == 0 ||
+        (((struct CompanionObj *)owner->entries[1])->flags20C.byte & 1) == 0)
     {
         obj_set_part_sizes((struct FieldObj *)obj, 0, 0xE, 2, 8);
         *slot = (u32)ai_wander_random;
@@ -2794,7 +2818,8 @@ void ai_choose_move_target(struct Room *owner, struct CompanionObj *obj, u32 *sl
     seed = mt19937_next();
     if ((u32)rand_below(1001, seed) <= chance * 10)
     {
-        ((void (*)(struct Enemy *, s32, s32, s32, ByteArg))start_move_to)((struct Enemy *)obj, target->x, target->y, tbl[rand_below(4, mt19937_next())], zero1);
+        ((void (*)(struct Enemy *, s32, s32, s32, ByteArg))start_move_to)(
+            (struct Enemy *)obj, target->x, target->y, tbl[rand_below(4, mt19937_next())], zero1);
     }
     else
     {
@@ -2805,9 +2830,11 @@ void ai_choose_move_target(struct Room *owner, struct CompanionObj *obj, u32 *sl
         if (dy < 0)
             dy = -dy;
         if (dx >= dy)
-            ((void (*)(struct Enemy *, s32, s32, s32, ByteArg))start_move_to)((struct Enemy *)obj, target->x, obj->y, tbl[rand_below(4, mt19937_next())], zero2);
+            ((void (*)(struct Enemy *, s32, s32, s32, ByteArg))start_move_to)(
+                (struct Enemy *)obj, target->x, obj->y, tbl[rand_below(4, mt19937_next())], zero2);
         else
-            ((void (*)(struct Enemy *, s32, s32, s32, ByteArg))start_move_to)((struct Enemy *)obj, obj->x, target->y, tbl[rand_below(4, mt19937_next())], zero3);
+            ((void (*)(struct Enemy *, s32, s32, s32, ByteArg))start_move_to)(
+                (struct Enemy *)obj, obj->x, target->y, tbl[rand_below(4, mt19937_next())], zero3);
     }
     ai->homeX = obj->x;
     ai->homeY = obj->y;
@@ -2841,8 +2868,10 @@ void ai_move_or_return(struct Room *owner, struct CompanionObj *obj, u32 *slot)
     obj->size272 = 0x800;
     obj->size274 = 0x400;
     obj->size276 = 0x600;
-    if ((widths_overlap_x((struct Enemy *)obj, (struct Enemy *)owner->subA) != 0 && heights_overlap_y((struct Enemy *)obj, (struct Enemy *)owner->subA) != 0)
-        || (widths_overlap_x((struct Enemy *)obj, (struct Enemy *)owner->subB) != 0 && heights_overlap_y((struct Enemy *)obj, (struct Enemy *)owner->subB) != 0))
+    if ((widths_overlap_x((struct Enemy *)obj, (struct Enemy *)owner->subA) != 0 &&
+         heights_overlap_y((struct Enemy *)obj, (struct Enemy *)owner->subA) != 0) ||
+        (widths_overlap_x((struct Enemy *)obj, (struct Enemy *)owner->subB) != 0 &&
+         heights_overlap_y((struct Enemy *)obj, (struct Enemy *)owner->subB) != 0))
     {
         obj->size272 = savedSizeX;
         obj->size274 = savedSizeY;
@@ -3099,14 +3128,14 @@ void ai_set_facing_from_velocity(struct Room *owner, struct CompanionObj *obj)
     vyp = &obj->vy;
     {
         u32 vx = (u16)vxp[0];
-    if ((vx | (u16)vyp[0]) != 0)
-    {
-        vecAngle = angle_of_vector16(vxp[0], vyp[0]);
-        /* nearest of 8 directions (0x2000 of the 0x10000 circle each) */
-        dir = ((((u16)vecAngle + 0x1000)) >> 13) & 7;
-    }
-    else
-        dir = -1;
+        if ((vx | (u16)vyp[0]) != 0)
+        {
+            vecAngle = angle_of_vector16(vxp[0], vyp[0]);
+            /* nearest of 8 directions (0x2000 of the 0x10000 circle each) */
+            dir = ((((u16)vecAngle + 0x1000)) >> 13) & 7;
+        }
+        else
+            dir = -1;
     }
     obj->facing.bits.dir = dir;
     cell = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->facing.bits.dir, 2);
@@ -3124,7 +3153,6 @@ void ai_set_facing_from_velocity(struct Room *owner, struct CompanionObj *obj)
         angle = 0xFF;
     obj->angle = angle;
 }
-
 
 /* Mirrored sprite reload: loads obj's sprite again from record 5 (using the sprite's own record
    id), sets obj's state low3 to 1 and the sprite's flags mode to 1, and negates the sprite's anim. */
@@ -3173,6 +3201,7 @@ void ai_set_anim_by_mode(struct CompanionObj *obj, u8 mode)
         break;
     }
 }
+
 /* Wander state: walks toward a random edge of the roaming box or a random diagonal (50/50), sets the
  * state bits to 1 and hands the next frame to pick_next_handler. */
 void ai_wander_random(void *parent, struct CompanionObj *obj, u32 *nextState)
@@ -3192,7 +3221,9 @@ u32 obj_inside_area(struct CompanionObj *obj)
     u32 inside;
 
     obj_box_to_stack((s16 *)box, (struct Enemy *)obj, 0x22, 0);
-    inside = ((u32 (*)(s16 *, struct FieldObj *, s32, s32))point_in_box)((s16 *)box, (struct FieldObj *)obj, 0x7FFF, 0); /* the whole return register */
+    /* the whole return register */
+    inside = ((u32 (*)(s16 *, struct FieldObj *, s32, s32))point_in_box)((s16 *)box, (struct FieldObj *)obj,
+                                                                         0x7FFF, 0);
     if ((u8)inside != 0)
         inside = 1;
     return inside;
@@ -3308,7 +3339,6 @@ void enter_owner_follow(struct Room *parent, struct CompanionObj *obj)
     }
 }
 
-
 /* Ticks a companion that chases its owner: runs the companion's own handler and then the handler of its
    body (child). When the body's move method reports done and the probe allows it, the body is
    deactivated and the companion goes back to idle wait. */
@@ -3335,7 +3365,8 @@ void companion_chase_tick(void *owner, struct CompanionObj *companion)
         locked = body->flags216 & 0x20;
         if (locked == 0 && (body->flags20C.byte & 1) != 0)
         {
-            if (probe_body_hit(owner, (struct Enemy *)body, body->x, body->y, body->z + body->dz, 1, (u16 *)(u32)locked) == 0)
+            if (probe_body_hit(owner, (struct Enemy *)body, body->x, body->y, body->z + body->dz, 1,
+                               (u16 *)(u32)locked) == 0)
                 return;
         }
     }
@@ -3621,21 +3652,24 @@ void spawn_random_offset(struct CompanionObj *obj, u8 kind)
         parent = obj->child;
         if ((parent->sprite->mirror.byte & 0x40) != 0)
         {
-            obj_set_or_add_pos((struct FieldObj *)obj, parent->x - 0x1400, parent->y, parent->z + parent->dz + 0xB00, 1, variant);
+            obj_set_or_add_pos((struct FieldObj *)obj, parent->x - 0x1400, parent->y,
+                               parent->z + parent->dz + 0xB00, 1, variant);
             obj->vx = -speed;
             obj->vy = variant;
         }
         else
         {
             zOff = 0xB00;
-            obj_set_or_add_pos((struct FieldObj *)obj, parent->x + 0x1400, parent->y, parent->z + zOff + parent->dz, 1, variant);
+            obj_set_or_add_pos((struct FieldObj *)obj, parent->x + 0x1400, parent->y,
+                               parent->z + zOff + parent->dz, 1, variant);
             obj->vx = speed;
             obj->vy = variant;
         }
         break;
     case 1:
         zOff = 0xB00;
-        obj_set_or_add_pos((struct FieldObj *)obj, obj->child->x, obj->child->y + 0x800, obj->child->z + zOff + obj->child->dz, variant, 0);
+        obj_set_or_add_pos((struct FieldObj *)obj, obj->child->x, obj->child->y + 0x800,
+                           obj->child->z + zOff + obj->child->dz, variant, 0);
         obj->vx = 0;
         obj->vy = speed;
         break;
@@ -3694,9 +3728,9 @@ u32 box_fx8_div_and_dispatch(void *self, struct CompanionObj *obj, struct BoxVol
         zDown = 0;
         break;
     }
-    if (obj->x + xPlus >= box->x && obj->x - xMinus <= box->x && obj->y + yPlus >= box->y
-        && obj->y - yMinus <= box->y && obj->z + obj->dz + zUp >= box->z + box->dz
-        && obj->z + obj->dz - zDown <= box->z + box->dz)
+    if (obj->x + xPlus >= box->x && obj->x - xMinus <= box->x && obj->y + yPlus >= box->y &&
+        obj->y - yMinus <= box->y && obj->z + obj->dz + zUp >= box->z + box->dz &&
+        obj->z + obj->dz - zDown <= box->z + box->dz)
         return 1;
     return 0;
 }

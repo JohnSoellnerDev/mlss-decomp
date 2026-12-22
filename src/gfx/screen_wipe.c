@@ -36,7 +36,6 @@ struct WipeVertex
 
 #define WIPE_VERTS(task) ((struct WipeVertex *)(task)->buffer)
 
-
 extern const u8 gShapeTaskClass[];
 
 /* sprite_release, for iris_timer_step to inline. */
@@ -58,7 +57,7 @@ static inline void shape_task_release(struct ShapeTask *obj, u32 freeMem)
     task_remove((struct ListNode *)obj, freeMem);
 }
 
-#define SCREEN_WIDTH  240
+#define SCREEN_WIDTH 240
 #define SCREEN_HEIGHT 160
 #define FX8(n) ((n) << 8)
 extern const u8 gHeapTagKindSpriteBuf[];
@@ -71,7 +70,8 @@ extern const u8 gHeapTagKindSpriteBuf[];
  * without vertices, and 16-17 a polygon from the callback in releaseArg (called with -1 for
  * its vertex count). If the window buffer can't be had, the task is released at once.
  */
-struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *taskData, u8 kind, u16 duration, u32 releaseArg, u32 window, u32 windowArg, void (*release)(u32 arg))
+struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *taskData, u8 kind, u16 duration,
+                                    u32 releaseArg, u32 window, u32 windowArg, void (*release)(u32 arg))
 {
     task_insert((struct ListNode *)obj, taskKind, taskData);
     obj->cls = (void *)gShapeTaskClass;
@@ -176,8 +176,10 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
 
 extern s16 gShapeTable[];
 /* Corner (a, b) rotated by the 256-step angle ang, in 1/256 pixels. */
-#define WIPE_ROT_X(a, b, ang) ((a) * (gCosineTable[(ang) & 0xFF] / 64) - (b) * (gSineTable[(ang) & 0xFF] / 64))
-#define WIPE_ROT_Y(a, b, ang) ((b) * (gCosineTable[(ang) & 0xFF] / 64) + (a) * (gSineTable[(ang) & 0xFF] / 64))
+#define WIPE_ROT_X(a, b, ang) \
+    ((a) * (gCosineTable[(ang) & 0xFF] / 64) - (b) * (gSineTable[(ang) & 0xFF] / 64))
+#define WIPE_ROT_Y(a, b, ang) \
+    ((b) * (gCosineTable[(ang) & 0xFF] / 64) + (a) * (gSineTable[(ang) & 0xFF] / 64))
 
 /* Redraws the wipe shape for the frame, or releases the task when framesLeft runs out. */
 void iris_timer_step(struct ShapeTask *task)
@@ -383,7 +385,7 @@ void iris_timer_step(struct ShapeTask *task)
             t = task->framesLeft;
         else
             t = task->duration - task->framesLeft;
-        pts = ((s16 *(*)(s32))task->releaseArg)(t);
+        pts = ((s16 * (*)(s32)) task->releaseArg)(t);
         for (i = 0; i < task->vertexCount; i++)
         {
             v = &WIPE_VERTS(task)[i];

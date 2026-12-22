@@ -42,7 +42,6 @@
 #include "struct/work_slot.h"
 #include "script/object_cmds.h"
 
-
 /* Arguments of cmd_slot_set_flags. */
 struct SlotActionCmd
 {
@@ -61,6 +60,7 @@ struct SlotRecordCmd
     u8 filler06[0x08 - 0x06];
     s8 flag6;
 };
+
 #define SLOT_ACTION_CURRENT 0xFF
 
 /* Arguments of cmd_slot_apply_state. */
@@ -106,8 +106,6 @@ struct SlotReloadCmd
 /* Script arguments for a fixed-point value: either a whole number, or ARG_FRACTION | n for n/16. */
 #define ARG_FRACTION 0x40
 #define ARG_FRACTION_MASK 0xF
-
-
 
 /* Script command: cmd[0] is a slot, cmd[1] what to set from cmd[2]: 0 the entry's 8.8 value
  * at +0x90, 1 its object's 12.4 value at +0x20, 2 the object's three 2-bit fields at +0x1F
@@ -336,7 +334,6 @@ u32 cmd_slot_restart(struct Owner *owner, struct ScriptSlot *dst, struct Cmd *cm
     return 0;
 }
 
-
 /* Script command: applies a state to the slot a script owner runs on. Sets the slot's sprite
  * action and flag6, then the object's state; the object keeps its previous unk20 value
  * (the default 0x10 when it has no object). */
@@ -438,7 +435,6 @@ u32 cmd_slot_apply_state(struct Owner *owner, void *script, struct SlotActionWai
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, script, (struct FlagRec *)obj, cmd->wait, 0);
 }
 
-
 /* Script command on the running script's own slot: refreshes its view, sets its sprite action
  * (SLOT_ACTION_CURRENT re-runs the object's current one, written back into the command), reloads
  * its record and sets its flag 6, then sets the object's status bit 4. */
@@ -473,7 +469,6 @@ u32 cmd_slot_reset_record(struct Owner *owner, void *dst, struct SlotRecordCmd *
         ((struct StatusBits *)&obj->flags.byte)->bit4 = 1;
     return 1;
 }
-
 
 /* Script command: moves the slot cmd->unk0 onto its sprite action (cmd->unk8, cmd->unk4), keeps the object's
  * shade (unk20) and clears its bit4 status, then sets its object state with cmd->unk10. When cmd->unk10 is set
@@ -513,8 +508,10 @@ u32 cmd_slot_set_record_state(struct Owner *owner, u8 *dst, struct Cmd *cmd)
     obj = entry->obj8;
     obj->animSpeed = savedShade;
     ((struct StatusBits *)&obj->flags.byte)->bit4 = 0;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst, (struct FlagRec *)obj, (u8)cmd->unk10, 0);
+    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst, (struct FlagRec *)obj,
+                                        (u8)cmd->unk10, 0);
 }
+
 /* Script command, like cmd_slot_set_flags but on slot cmd->unk0: sets the slot's sprite action
  * (cmd->unk8, with anim cmd->unk4), reloads its record (s16 at +0xC) and sets its flag 6 (s8 at
  * +0x10), keeping the object's byte at +0x20 across the action change, and sets the object's
@@ -579,7 +576,8 @@ u32 cmd_slot_set_cmd_state(struct Owner *owner, u8 *script, struct SlotStateCmd 
         entry = WORK_SLOT_ENTRY((s32)cmd->slot);
     obj = entry->obj8;
     ((struct StatusBits *)&obj->flags.byte)->bit4 = 0;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)script, (struct FlagRec *)obj, *(u8 *)&cmd->state, 0);
+    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)script, (struct FlagRec *)obj,
+                                        *(u8 *)&cmd->state, 0);
 }
 
 /* Script command on slot cmd->slot: sets the slot's sprite action, reloads its record and sets
@@ -684,6 +682,7 @@ u32 cmd_slot_mode_owner(struct Owner *owner, void *unused, struct Cmd *cmd)
     }
     return 1;
 }
+
 /* Script command on the slot given in args[1], like cmd_slot_mode_owner: args[0] 0 sets and 1 clears
  * status bit 4 of the slot's object (slots 0-15, 16: gWorld->entry278, 17-18: gWorld->entries284,
  * 19: gWorld->obj368); 2 applies the pose to the slot entry's parts. */
@@ -774,6 +773,7 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
     }
     return 1;
 }
+
 u32 cmd_slot_copy_tile(struct Owner *owner, struct ScriptSlot *dst, struct Cmd *cmd)
 {
     struct Entry *entry;
@@ -827,12 +827,15 @@ u32 cmd_set_var_distance(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8 *f
         posB[1] = posB[1] / 0x10;
         posB[2] = posB[2] / 0x10;
         posB[3] = posB[3] / 0x10;
-        distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(
-            (posB[1] - pos[1]) * (posB[1] - pos[1]) + (posB[2] - pos[2]) * (posB[2] - pos[2]) + (posB[3] - pos[3]) * (posB[3] - pos[3])) / 0x10;
+        distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)((posB[1] - pos[1]) * (posB[1] - pos[1]) +
+                                                          (posB[2] - pos[2]) * (posB[2] - pos[2]) +
+                                                          (posB[3] - pos[3]) * (posB[3] - pos[3])) /
+                   0x10;
     }
     set_var(frame, thread + 0x18, (u8 *)owner->unk2C + 0x1794, thread + 0xA8, *(s16 *)cmd, distance);
     return 1;
 }
+
 /* Script command: stores a value from one of ten battle sources (cmd->unk4) into script
  * variable *(s16 *)cmd (set_var: <= 60 a local word, then a flag, then a global var).
  * gWorld->cur is the acting battle object; its +0xEC is >= 0 for an enemy and ~party
@@ -847,17 +850,17 @@ u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8
         value = gWorld->unk2BB;
         break;
     case 1: /* the actor's id: an enemy's own, a hero's party index + 6 */
-        {
-            s16 *actorIndex = (s16 *)(gWorld->active + 0xEC);
-            if (*actorIndex >= 0)
-                value = *actorIndex;
-            else
-                value = 5 - *actorIndex;
-        }
-        break;
+    {
+        s16 *actorIndex = (s16 *)(gWorld->active + 0xEC);
+        if (*actorIndex >= 0)
+            value = *actorIndex;
+        else
+            value = 5 - *actorIndex;
+    }
+    break;
     case 2: /* a hero's low 5 bits at +0x110, -1 for an enemy */
         if (*(s16 *)((u8 *)gWorld->active + 0xEC) < 0)
-            value = ((u32)*((u8 *)gWorld->active + 0x110) << 27) >> 27;
+            value = ((u32) * ((u8 *)gWorld->active + 0x110) << 27) >> 27;
         else
             value = -1;
         break;
@@ -889,7 +892,6 @@ u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8
     set_var(frame, thread + 0x18, (u8 *)owner->unk2C + 0x1794, thread + 0xA8, *(s16 *)cmd, value);
     return 1;
 }
-
 
 /* The object in one of gWorld's slots (0x130 bytes; its sprite object starts at +8). */
 struct WorldSlotObj
@@ -1006,7 +1008,8 @@ struct SlotBits7E
     u8 hi5 : 5;
 };
 
-/* Inline copy of owner_set_flags_1788 (script/slot_values.c): sets `mask` in the owner state's word at 0x1788. */
+/* Inline copy of owner_set_flags_1788 (script/slot_values.c): sets `mask` in the owner state's word at
+ * 0x1788. */
 static inline void owner_state_set_flags(struct Owner *owner, u32 mask)
 {
     *(u32 *)((u8 *)owner->unk2C + 0x1788) |= mask;
@@ -1038,7 +1041,6 @@ static inline u8 *slot_entity(s32 idx)
         return ((u8 *)gWorld->slots[idx]) + 8;
     return (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + idx - 8);
 }
-
 
 /*
  * Script command: sets variable cmd[0] (set_var) to a value of slot cmd[2], picked by cmd[1]:
@@ -1087,16 +1089,16 @@ u32 cmd_set_var_from_slot_field(struct Owner *owner, u8 *dst, s32 *cmd, u8 *extr
         value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].z;
         break;
     case 7:
-        value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].x
-              + *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 4);
+        value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].x +
+                *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 4);
         break;
     case 8:
-        value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].y
-              + *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 5);
+        value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].y +
+                *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 5);
         break;
     case 9:
-        value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].z
-              + *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 6);
+        value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].z +
+                *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 6);
         break;
     }
     set_var(extra, dst + 0x18, (u8 *)owner->unk2C + 0x1794, dst + 0xA8, *(s16 *)cmd, (s16)value);
@@ -1131,11 +1133,11 @@ u32 cmd_slot_set_field(u32 unused0, u32 unused1, u32 *cmd)
     switch (field)
     {
     case SLOT_FIELD_HP:
-        {
-            u32 value = cmd[1];
-            slot->hp = value;
-        }
-        break;
+    {
+        u32 value = cmd[1];
+        slot->hp = value;
+    }
+    break;
     case SLOT_FIELD_102:
         if (slot->partId < 0)
         {
@@ -1146,11 +1148,11 @@ u32 cmd_slot_set_field(u32 unused0, u32 unused1, u32 *cmd)
         }
         break;
     case SLOT_FIELD_106:
-        {
-            u32 value = cmd[1];
-            slot->unk106 = value;
-        }
-        break;
+    {
+        u32 value = cmd[1];
+        slot->unk106 = value;
+    }
+    break;
     case SLOT_FIELD_FC:
         if (slot->partId < 0)
         {
@@ -1161,11 +1163,11 @@ u32 cmd_slot_set_field(u32 unused0, u32 unused1, u32 *cmd)
         }
         break;
     case SLOT_FIELD_DEFENSE:
-        {
-            u32 value = cmd[1];
-            slot->defense = value;
-        }
-        break;
+    {
+        u32 value = cmd[1];
+        slot->defense = value;
+    }
+    break;
     case SLOT_FIELD_A4:
         slot->unkA4 = cmd[1];
         break;
@@ -1176,20 +1178,20 @@ u32 cmd_slot_set_field(u32 unused0, u32 unused1, u32 *cmd)
         slot->unkAC = cmd[1];
         break;
     case SLOT_FIELD_10E:
-        {
-            u32 value = cmd[1];
-            slot->unk10E = value;
-        }
-        break;
+    {
+        u32 value = cmd[1];
+        slot->unk10E = value;
+    }
+    break;
     case SLOT_FIELD_LOCK:
-        {
-            u32 value = cmd[1];
+    {
+        u32 value = cmd[1];
 
-            flags = &slot->flags7E;
-            bits = (value & 3) << 1;
-            *flags = (*flags & mask) | bits;
-        }
-        break;
+        flags = &slot->flags7E;
+        bits = (value & 3) << 1;
+        *flags = (*flags & mask) | bits;
+    }
+    break;
     case SLOT_FIELD_ANIM:
         anim_dispatch((struct AnimObj *)slot, cmd[1], 0xC8, 0);
         break;
@@ -1288,9 +1290,11 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
         thread->start = (u8 *)thread->cmdStart;
         return 0;
     }
-    if (cmd[6] != 0 && (gWorld->figMode2C0.byte & 0x10) == 0 && (koState = gWorld->figMode2C0.byte & 3) != 0
-        && (gWorld->flagsC.byte & 0x80) == 0
-        && ((((struct WorldSlotObj *)((u8 *)gWorld->fig[0]))->motionFlags | ((struct WorldSlotObj *)((u8 *)gWorld->fig[1]))->motionFlags) & 0x300) == 0)
+    if (cmd[6] != 0 && (gWorld->figMode2C0.byte & 0x10) == 0 &&
+        (koState = gWorld->figMode2C0.byte & 3) != 0 && (gWorld->flagsC.byte & 0x80) == 0 &&
+        ((((struct WorldSlotObj *)((u8 *)gWorld->fig[0]))->motionFlags |
+          ((struct WorldSlotObj *)((u8 *)gWorld->fig[1]))->motionFlags) &
+         0x300) == 0)
     {
         if (koState != 3)
         {
@@ -1324,7 +1328,8 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
     }
     gWorld->figMode2C0.bits.spawned = 1;
     if (cmd[2] & 2)
-        obj_attach_entry((struct Actor *)attachObj, (struct Actor *)(((u8 *)gWorld->slots[cmd[0]]) + 8), cmd[1]);
+        obj_attach_entry((struct Actor *)attachObj, (struct Actor *)(((u8 *)gWorld->slots[cmd[0]]) + 8),
+                         cmd[1]);
     else
         obj_attach((struct Actor *)attachObj, (struct Actor *)(((u8 *)gWorld->slots[cmd[0]]) + 8), cmd[1]);
     if (cmd[2] & 1)
@@ -1375,9 +1380,11 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
         thread->start = (u8 *)thread->cmdStart;
         return 0;
     }
-    if (args[6] != 0 && (gWorld->figMode2C0.byte & 0x10) == 0 && (koState = gWorld->figMode2C0.byte & 3) != 0
-        && (gWorld->flagsC.byte & 0x80) == 0
-        && ((((struct WorldSlotObj *)((u8 *)gWorld->fig[0]))->motionFlags | ((struct WorldSlotObj *)((u8 *)gWorld->fig[1]))->motionFlags) & 0x300) == 0)
+    if (args[6] != 0 && (gWorld->figMode2C0.byte & 0x10) == 0 &&
+        (koState = gWorld->figMode2C0.byte & 3) != 0 && (gWorld->flagsC.byte & 0x80) == 0 &&
+        ((((struct WorldSlotObj *)((u8 *)gWorld->fig[0]))->motionFlags |
+          ((struct WorldSlotObj *)((u8 *)gWorld->fig[1]))->motionFlags) &
+         0x300) == 0)
     {
         if (koState != 3)
         {
@@ -1585,7 +1592,7 @@ u32 cmd_slot_set_bits(u32 unused0, u32 unused1, u32 *cmd)
             }
         }
     }
-        break;
+    break;
     case 1:
     case 3:
     {
@@ -1607,7 +1614,7 @@ u32 cmd_slot_set_bits(u32 unused0, u32 unused1, u32 *cmd)
             }
         }
     }
-        break;
+    break;
     }
     return 1;
 }
@@ -1650,7 +1657,7 @@ u32 cmd_slot_set_bit_pair(u32 unused0, u8 *dst, u32 *cmd)
         flags = (flags & -3) | lo;
         *flags80 = flags;
     }
-        break;
+    break;
     case 1:
     {
         s32 flags;
@@ -1672,7 +1679,7 @@ u32 cmd_slot_set_bit_pair(u32 unused0, u8 *dst, u32 *cmd)
         flags = (flags & -9) | both;
         *slot = flags;
     }
-        break;
+    break;
     }
     return 1;
 }
@@ -1720,8 +1727,8 @@ u32 cmd_world_slot(u32 unused0, u32 unused1, u32 *cmd)
     case 2:
         home = (struct WorldSlotObj *)gWorld->slots[args[1]];
         /* value: the place flag */
-        place_part_in_slot(args[1], args[0], home->homeX / 0x100, home->homeY / 0x100,
-                           home->homeZ / 0x100, 1, value = (args[2] == 0));
+        place_part_in_slot(args[1], args[0], home->homeX / 0x100, home->homeY / 0x100, home->homeZ / 0x100, 1,
+                           value = (args[2] == 0));
         run_slot_script(args[1]);
         break;
     }
@@ -2016,7 +2023,8 @@ u32 cmd_flags_show(u32 unused0, u32 unused1, u32 *cmd)
             {
                 colour = 0;
             }
-            display_start_fade((struct MenuTable *)fader, 4 /* PALETTE_FADE_OUT */, colour, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade((struct MenuTable *)fader, 4 /* PALETTE_FADE_OUT */, colour, 0x10, 0xFFFF,
+                               0xFFFF, 0, 0);
         }
         else
         {
@@ -2072,6 +2080,7 @@ u32 list_slot_ops_cmd_world_mode(u32 unused0, u32 unused1, s32 *cmd)
 }
 
 struct TextHolder;
+
 /* Draws one list entry, data[0..5]: data[0] the text, data[1] the slot it sits by, data[2] its width
    index and column count, data[3] its attribute bits, data[4] and data[5] the language text. The box
    goes beside its slot, or above/below it when there is no room, and is kept on screen. */
@@ -2225,8 +2234,8 @@ u32 draw_list_item(u8 *owner, u32 unused1, u32 unused2, u32 *data)
     drawX = left;
     boxW = (s16)boxX - drawX;
     flags = (u16)(flags - 0x100);
-    draw_text_prim((struct TextHolder *)(*(u8 **)(owner + 0x30)), (u8)data[0], (s16)drawX, (s16)top, colsByte, tileW, (u16)boxW, flags,
-                   (u8)data[4], (u8 **)data[5]);
+    draw_text_prim((struct TextHolder *)(*(u8 **)(owner + 0x30)), (u8)data[0], (s16)drawX, (s16)top, colsByte,
+                   tileW, (u16)boxW, flags, (u8)data[4], (u8 **)data[5]);
     return 1;
 }
 
@@ -2252,8 +2261,8 @@ u32 cmd_spawn_item(u8 *owner, u32 unused, s32 *args)
     {
         args[5] = gClaimKindTable[args[1]];
     }
-    slot = cmd_spawn_obj(*(u8 **)(owner + 0x28), args[0], args[1], args[2],
-                         *(s16 *)((u8 *)args + 0xC), *(s16 *)((u8 *)args + 0x10), args[5]);
+    slot = cmd_spawn_obj(*(u8 **)(owner + 0x28), args[0], args[1], args[2], *(s16 *)((u8 *)args + 0xC),
+                         *(s16 *)((u8 *)args + 0x10), args[5]);
     if (slot != 0x3F)
     {
         struct SlotEntry *entry = (struct SlotEntry *)(**(u8 ***)(owner + 0x28) + (slot << 4));
@@ -2321,6 +2330,7 @@ void refresh_slot_view(void *unused0, s16 idx)
             ((struct SlotState76 *)obj)->savedFlip = ((struct SlotFlag110 *)gWorld->slots[idx])->flip;
     }
 }
+
 /* Puts back what refresh_slot_view saved for slot idx (0-7: a slot's object in gWorld->slots,
    otherwise object idx of gWorkBuf): its flip flag on the slot and its sprite, and its animation
        set (savedAnimSet) and action (savedAction), which are then cleared. */
@@ -2357,10 +2367,9 @@ void slot_apply_anim(void *unused0, s16 idx)
 
 /* Reloads the animation record of a slot's sprite (slot 0-7 in the world's slot table, 8 and up in the object pool)
    and keeps the sprite's flip, callback and flag state across the reload. */
-void slot_reload_record(unused0, idx, record)
-    void *unused0;
-    s16 idx;
-    u16 record;
+void slot_reload_record(unused0, idx, record) void *unused0;
+s16 idx;
+u16 record;
 {
     s32 slot = idx;
     struct Actor *obj;

@@ -24,7 +24,6 @@
 #include "struct/slot_buf.h"
 #include "struct/flag7_byte.h"
 
-
 struct LinkBits20F
 {
     u8 bit0 : 1;
@@ -252,9 +251,8 @@ void obj_set_stage(struct FieldObj *obj, u8 stage)
 }
 
 /* Sets an object's mode and copies it to the object's main sprite (sub->unk20). */
-void flags_obj_set_mode(obj, mode)
-    struct FieldObj *obj;
-    u8 mode;
+void flags_obj_set_mode(obj, mode) struct FieldObj *obj;
+u8 mode;
 {
     obj->unk239 = mode;
     obj->sub->animSpeed = mode;
@@ -267,7 +265,8 @@ void obj_refresh_sub_attr(struct FieldObj *obj)
     obj_load_record(obj->sub, obj->sub->anim, 0, NULL, 0);
 }
 
-/* Sets the object's current move speed (moveSpeed, 8.8 px a frame). The target speed (unk260) is not touched. */
+/* Sets the object's current move speed (moveSpeed, 8.8 px a frame). The target speed (unk260) is not
+ * touched. */
 void set_half_23e(struct FieldObj *obj, s16 speed)
 {
     obj->moveSpeed = speed;
@@ -376,11 +375,11 @@ u8 obj_flags_2b5_30_set(struct FieldObj *obj)
  * sprite's current rotation, by `stepOrFrames` per frame (mode 1, TWEEN_STEP) or over `stepOrFrames`
  * frames (mode 2, TWEEN_TIMED). A timed tween of angle 0 isn't started: returns 0, else 1. */
 u32 obj_set_move_params(obj, mode, angle, dir, stepOrFrames)
-    struct FieldObj *obj;
-    u32 mode;
-    u16 angle;
-    s32 dir;
-    u16 stepOrFrames;
+struct FieldObj *obj;
+u32 mode;
+u16 angle;
+s32 dir;
+u16 stepOrFrames;
 {
     if (mode == 2 && angle == 0)
         return 0;
@@ -442,6 +441,7 @@ u8 obj_flags_2b5_07_set(struct FieldObj *obj)
 }
 
 extern const u8 gObjMoveTableMode1[];
+
 /* Sets the object's motion mode. Copies the sub-object's two motion bits into flags213, stores mode in
    flags212, points moveTable at the matching move list (mode 1 uses the other one), loads the first
    move entry into unk2B4 and re-links the sprite. */
@@ -662,7 +662,8 @@ void obj_sync_sprite_link(struct FieldObj *obj)
     }
 }
 
-/* Points the object's data at the base class table (gObjBaseClass), then frees the object when flags bit 0 is set. */
+/* Points the object's data at the base class table (gObjBaseClass), then frees the object when flags bit 0
+ * is set. */
 void obj_set_base_table(struct FieldObj *obj, u32 flags)
 {
     obj->data = (struct FieldData *)gObjBaseClass;
@@ -825,7 +826,6 @@ struct FieldBits34
     u8 high3 : 3;
 };
 
-
 static inline void store_low7(u8 *p, u32 v)
 {
     ((struct FieldBit7 *)p)->low = v;
@@ -873,7 +873,6 @@ void obj_store_attrs(struct FieldObj *obj)
     merge_hi(&obj->unk368->unk17, ((u32)obj->unk368->unk16 >> 7) << 7);
     store_low7(&obj->unk368->unk16, 0);
 }
-
 
 /* Places the object's sprites for a camera at (camX, camY). Objects flagged for simple placement
  * (unk352 bit 6) get their screen position straight from x, y and unk14, and their main sprite is
@@ -950,7 +949,6 @@ void init_pos_obj_refresh_sprite(struct FieldObj *obj, const u16 *ids, const u16
     }
 }
 
-
 static inline void set_flags378_b1(u8 *p, u32 v)
 {
     ((struct FieldBits378 *)p)->b1 = v;
@@ -969,12 +967,16 @@ void obj_copy_sprite_attrs(struct FieldObj *obj)
     obj_copy_sub_fields(obj);
     if ((obj->attr->flags.byte & 0x20) == 0)
     {
-        set_flags378_b1(&obj->savedAttrFlags, ((u32)obj->attr->mirror.byte << 25) >> 31);                     // unk11 bit 6
-        ((struct FieldBits378 *)&obj->savedAttrFlags)->b23 = ((u32)obj->attr->unk1F.byte << 30) >> 30;      // unk1F bits 0-1
-        ((struct FieldBits378 *)&obj->savedAttrFlags)->b45 = ((u32)obj->attr->unk1F.byte << 28) >> 30;      // unk1F bits 2-3
-        ((struct FieldBits378 *)&obj->savedAttrFlags)->b67 = ((u32)obj->attr->flags.byte << 29) >> 30;      // unk12 bits 1-2
-        set_flags379_b0(&obj->savedAttrFlags2, ((u32)obj->attr->flags.byte << 28) >> 31);                   // unk12 bit 3
-        ((struct FieldBits379 *)&obj->savedAttrFlags2)->b1 = ((u32)obj->attr->flags.byte << 27) >> 31;      // unk12 bit 4
+        set_flags378_b1(&obj->savedAttrFlags, ((u32)obj->attr->mirror.byte << 25) >> 31); // unk11 bit 6
+        ((struct FieldBits378 *)&obj->savedAttrFlags)->b23 =
+            ((u32)obj->attr->unk1F.byte << 30) >> 30; // unk1F bits 0-1
+        ((struct FieldBits378 *)&obj->savedAttrFlags)->b45 =
+            ((u32)obj->attr->unk1F.byte << 28) >> 30; // unk1F bits 2-3
+        ((struct FieldBits378 *)&obj->savedAttrFlags)->b67 =
+            ((u32)obj->attr->flags.byte << 29) >> 30; // unk12 bits 1-2
+        set_flags379_b0(&obj->savedAttrFlags2, ((u32)obj->attr->flags.byte << 28) >> 31); // unk12 bit 3
+        ((struct FieldBits379 *)&obj->savedAttrFlags2)->b1 =
+            ((u32)obj->attr->flags.byte << 27) >> 31; // unk12 bit 4
         obj->savedAnim = obj->attr->anim;
         obj->savedFrame = obj->attr->frame;
         obj->savedAttr2A = obj->attr->unk2A;
@@ -1010,20 +1012,24 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
         }
         else
         {
-            u8 attr = gFrameAttrTable[(((flags << 28) >> 30) << 4) + (((flags << 27) >> 31) << 3) + (((u32)obj->unk24 << 29) >> 29)];
+            u8 attr = gFrameAttrTable[(((flags << 28) >> 30) << 4) + (((flags << 27) >> 31) << 3) +
+                                      (((u32)obj->unk24 << 29) >> 29)];
             frameIndex = attr & 0x7F;
             dirBit = attr >> 7;
             bit7 = 0x80;
             bit7 &= flags;
-            if (bit7
-                && (((struct FieldBit3 *)&obj->state214)->low3 == 2 || ((struct FieldBit3 *)&obj->state214)->low3 == 3)
-                && (obj->action == 2 || obj->action == 3))
+            if (bit7 &&
+                (((struct FieldBit3 *)&obj->state214)->low3 == 2 ||
+                 ((struct FieldBit3 *)&obj->state214)->low3 == 3) &&
+                (obj->action == 2 || obj->action == 3))
                 frameIndex += (obj->action - 1) * 5;
         }
-        if (obj->action == 1 && obj->unk2C == 0
-            && (((struct FieldBit3 *)&obj->state214)->low3 == 2 || ((struct FieldBit3 *)&obj->state214)->low3 == 3))
+        if (obj->action == 1 && obj->unk2C == 0 &&
+            (((struct FieldBit3 *)&obj->state214)->low3 == 2 ||
+             ((struct FieldBit3 *)&obj->state214)->low3 == 3))
             extraFlag = 1;
-        if (obj->sub->anim != frameIndex || (((u32)obj->sub->mirror.byte << 25) >> 31) != dirBit || force != 0)
+        if (obj->sub->anim != frameIndex || (((u32)obj->sub->mirror.byte << 25) >> 31) != dirBit ||
+            force != 0)
         {
             obj_load_record(obj->sub, frameIndex, extraFlag, NULL, 0);
             ((struct FieldBit6 *)&obj->sub->mirror.byte)->bit6 = dirBit;
@@ -1031,7 +1037,9 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
     }
     else
     {
-        u8 attr = gFrameAttrTable[((((u32)obj->flags216 << 28) >> 30) << 4) + ((((u32)obj->flags216 << 27) >> 31) << 3) + (((u32)obj->unk24 << 29) >> 29)];
+        u8 attr =
+            gFrameAttrTable[((((u32)obj->flags216 << 28) >> 30) << 4) +
+                            ((((u32)obj->flags216 << 27) >> 31) << 3) + (((u32)obj->unk24 << 29) >> 29)];
         frameIndex = attr & 0x7F;
         dirBit = attr >> 7;
         if (obj->unk352 & 0x80)
@@ -1234,7 +1242,8 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
                 break;
             }
         }
-        if (obj->sub->anim != frameIndex || (((u32)obj->sub->mirror.byte << 25) >> 31) != dirBit || force != 0)
+        if (obj->sub->anim != frameIndex || (((u32)obj->sub->mirror.byte << 25) >> 31) != dirBit ||
+            force != 0)
         {
             obj_load_record(obj->sub, frameIndex, 0, NULL, 0);
             ((struct FieldBit6 *)&obj->sub->mirror.byte)->bit6 = dirBit;
@@ -1695,7 +1704,7 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
             spriteId = 0x104B;
         obj_set_id(obj, spriteId);
     }
-        break;
+    break;
     }
 }
 

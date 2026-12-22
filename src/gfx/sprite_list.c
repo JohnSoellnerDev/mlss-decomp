@@ -38,7 +38,6 @@
 #include "struct/sprite.h"
 #include "struct/obj_list_head.h"
 
-
 struct SlotHero
 {
     u8 filler0[0x10];
@@ -155,7 +154,6 @@ struct FrameRecTable
 /* gAnimStepTable: (dx, dy, until) triples, the step to add until the frame counter passes `until`;
    until == -1 ends the table. */
 extern const s16 gAnimStepTable[];
-
 
 void sprite_frame_update(void)
 {
@@ -538,6 +536,7 @@ struct PoolRecord
     u32 unk5C;
     u32 unk60;
 };
+
 struct ChildBits
 {
     u8 f0 : 2;
@@ -599,8 +598,6 @@ struct RecFlags13
 /* pool_slot_init's height that leaves the object's height at 0 */
 #define OBJ_HEIGHT_NONE 0xFFFFFF00
 
-
-
 /* struct DrawNode.bits */
 
 struct SpriteWorld
@@ -616,8 +613,8 @@ struct SpriteWorld
     u8 unkD;
     u8 unkE[0x12 - 0xE];
     u16 unk12;
-          u16 unk14; /* bit i set: sprite slot i is taken (alloc_slot_for_node) */
-      u16 scrollX;
+    u16 unk14; /* bit i set: sprite slot i is taken (alloc_slot_for_node) */
+    u16 scrollX;
     u16 scrollY;
     u8 unk1A[0x1C - 0x1A];
     struct SpriteInfo *info;
@@ -666,7 +663,6 @@ struct StateBits
     u8 kind : 3;
     u8 top : 2;
 };
-
 
 struct MenuTable;
 struct MenuTable;
@@ -723,7 +719,6 @@ void update_sprite_list(void)
         } while (node != NULL);
     }
 }
-
 
 struct PartSlotBits7E
 {
@@ -837,15 +832,18 @@ struct SlotPartRec
     u8 filler111[0x11C - 0x111];
     u16 unk11C;
     u8 filler11E[0x120 - 0x11E];
+
     union
     {
         u32 word;
+
         struct
         {
             u16 lo;
             struct PartKindBits hi;
         } half;
     } u120;
+
     u8 filler124[0x12B - 0x124];
     u8 unk12B;
     u8 kind;
@@ -874,9 +872,9 @@ static inline void part_add_bonus(struct SlotPartRec *h)
 {
     if (h != NULL && h->kind == 0x19)
     {
-        s32 acc = ((gParty->items[0] != 0xFF) ? gParty->items[0] * 51 : 0)
-                + ((gParty->items[1] != 0xFF) ? gParty->items[1] * 51 : 0)
-                + ((gParty->items[2] != 0xFF) ? gParty->items[2] * 0x4C : 0);
+        s32 acc = ((gParty->items[0] != 0xFF) ? gParty->items[0] * 51 : 0) +
+                  ((gParty->items[1] != 0xFF) ? gParty->items[1] * 51 : 0) +
+                  ((gParty->items[2] != 0xFF) ? gParty->items[2] * 0x4C : 0);
         s32 val;
         u32 base = gParty->bros[~h->mode].stache;
 
@@ -889,7 +887,6 @@ static inline void part_add_bonus(struct SlotPartRec *h)
             h->unk108 = 999;
     }
 }
-
 
 u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep)
 {
@@ -1048,7 +1045,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
         }
         if ((gWorld->mode.byte & 3) != 0 && *(void **)(entry + 0x10) != NULL)
         {
-            ((void (*)(void *))*(void **)(entry + 0x10))(h);
+            ((void (*)(void *)) * (void **)(entry + 0x10))(h);
             while (h->hook != NULL)
                 ((void (*)(void *))h->hook)(&h->link8);
         }
@@ -1171,12 +1168,9 @@ u32 place_from_table(s32 slot, s32 mode, s32 flag)
         {
             u32 layout = ((struct SpriteInfo *)gWorld->unk1C)->unk1;
             u8 *motion = (u8 *)gRomMotionTable[0] + (((layout << 1) + layout) << 3) + (slot << 2);
-            result = place_part_in_slot(slot, mode,
-                ((*(u16 *)motion << 22)) >> 22,
-                ((s32)(*(u32 *)motion << 12)) >> 22,
-                ((*(u16 *)(motion + 2) << 18)) >> 22,
-                (*(u32 *)motion << 1) >> 31,
-                0);
+            result = place_part_in_slot(slot, mode, ((*(u16 *)motion << 22)) >> 22,
+                                        ((s32)(*(u32 *)motion << 12)) >> 22,
+                                        ((*(u16 *)(motion + 2) << 18)) >> 22, (*(u32 *)motion << 1) >> 31, 0);
         }
     }
     return result;
@@ -1209,7 +1203,8 @@ void alloc_slot_for_node(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    entryKey = (u16)find_entry_code((u32)gWorld->menu248, (u16)(((((u32)ent->b1E.byte << 28) >> 16) + 0x1000) | ent->key16));
+    entryKey = (u16)find_entry_code((u32)gWorld->menu248,
+                                    (u16)(((((u32)ent->b1E.byte << 28) >> 16) + 0x1000) | ent->key16));
     palIndex = 0;
     while (((((u16)(ent->slotMask >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
@@ -1385,8 +1380,8 @@ void sprite_entry_update(struct Sprite *ent)
             {
                 do
                 {
-                    if (!(other->flags.byte & 0x20) && other != ent && other->slotMask == ent->slotMask
-                        && other->flags13.bits.slots != 0)
+                    if (!(other->flags.byte & 0x20) && other != ent && other->slotMask == ent->slotMask &&
+                        other->flags13.bits.slots != 0)
                     {
                         return;
                     }
@@ -1454,7 +1449,8 @@ void obj_bind_slots(struct PoolRecord *rec)
     {
         for (other = gModelCtx->first; other != NULL; other = other->next)
         {
-            if (!(other->flags.byte & 0x20) && other != (struct Sprite *)rec && ((other->slotMask >> firstSlot) & 1))
+            if (!(other->flags.byte & 0x20) && other != (struct Sprite *)rec &&
+                ((other->slotMask >> firstSlot) & 1))
             {
                 // an exclusive slot is shared: stop here
                 for (;;)
@@ -1492,7 +1488,8 @@ void obj_bind_slots(struct PoolRecord *rec)
                     menu_entry_refresh((struct MenuTable *)gWorld->menu248, i, 0);
                     break;
                 }
-                if (!(other->flags.byte & 0x20) && other != (struct Sprite *)rec && ((other->slotMask >> firstSlot) & 1))
+                if (!(other->flags.byte & 0x20) && other != (struct Sprite *)rec &&
+                    ((other->slotMask >> firstSlot) & 1))
                 {
                     break;
                 }
@@ -1585,7 +1582,7 @@ struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
         at = src;
     }
     child = obj_spawn(src->part, type, at->baseX / 0x100, at->baseY / 0x100, at->baseZ / 0x100,
-        ((u32)((struct PoolRecord *)src->sprite)->flags11 << 25) >> 31, 1);
+                      ((u32)((struct PoolRecord *)src->sprite)->flags11 << 25) >> 31, 1);
     child->child = src->child;
     src->child = child;
     ((struct PoolBits76 *)child)->busy = ((struct PoolBits76 *)src)->busy;
@@ -1627,7 +1624,7 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
     }
     if (((struct PoolFlags *)&obj->mode)->mode == OBJ_MODE_FIXED)
     {
-none:
+    none:
         return NULL;
     }
     rec = (struct PoolRecord *)obj->sprite;
@@ -1845,7 +1842,8 @@ void draw_sprite_nodes(void)
             z = child->z / 256;
             offset_three_words(gWorld->focus24C, &x, &y, &z, hidden);
             oamAttr = (((u32)child->flags.byte << 26) >> 30) << 10;
-            oam_place_points(&oamCursor, oamCount, x, y, z << 14, oamAttr, ((u32)child->flags.byte << 25) >> 31);
+            oam_place_points(&oamCursor, oamCount, x, y, z << 14, oamAttr,
+                             ((u32)child->flags.byte << 25) >> 31);
             if (!anyPlaced)
             {
                 oamCursor = gModelCtx->oamCur;
@@ -1949,8 +1947,9 @@ struct PartKids
     u8 flags;
 };
 
-
-/* Writes the OAM entries for every visible pool object, from the top layer down: multi-part objects emit each child part, single objects emit their frame, and objects with a height (posZ) above zero are drawn scaled through an affine slot. Returns the OAM position after the last entry. */
+/* Writes the OAM entries for every visible pool object, from the top layer down: multi-part objects emit
+ * each child part, single objects emit their frame, and objects with a height (posZ) above zero are drawn
+ * scaled through an affine slot. Returns the OAM position after the last entry. */
 u16 *emit_active_parts_oam(u16 *oam)
 {
     u16 *out = oam;

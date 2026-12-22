@@ -111,7 +111,6 @@ struct Word20CBits
     u32 hi14 : 14;
 };
 
-
 extern const u8 gSpriteFacingTable[];
 
 /* Constructor of a field object (0x33C bytes): installs the base class's vtable, sets the
@@ -372,7 +371,6 @@ void obj_update_state(struct FieldObj *obj)
     }
 }
 
-
 void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
 {
     struct Sprite *sub;
@@ -428,9 +426,9 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
 
         ((struct Lo3Bits *)&obj->unk24)->lo3 = dir;
         obj->unk02 = obj->unk24 << 5;
-        attr = gFrameAttrTable[(((struct Flags216Bits *)obj)->dirMode << 4)
-                               + (((struct Flags216Bits *)obj)->allDirsDrawn << 3)
-                               + (((u32)obj->unk24 << 29) >> 29)];
+        attr = gFrameAttrTable[(((struct Flags216Bits *)obj)->dirMode << 4) +
+                               (((struct Flags216Bits *)obj)->allDirsDrawn << 3) +
+                               (((u32)obj->unk24 << 29) >> 29)];
         record = attr & 0x7F;
         flip = attr >> 7;
     }
@@ -516,7 +514,8 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 
     if (mode == 0)
     {
-        obj->spriteId = find_entry_code((u32)obj->table334, (u16)(((((u32)obj->sub->b1E.byte << 28) >> 16) + 0x1000) | obj->sub->key16));
+        obj->spriteId = find_entry_code(
+            (u32)obj->table334, (u16)(((((u32)obj->sub->b1E.byte << 28) >> 16) + 0x1000) | obj->sub->key16));
         ((struct Flags216Bits *)obj)->bit6 = 0;
     }
     {
@@ -525,9 +524,9 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
         ((struct Flags216Bits *)obj)->dirMode = (*entry << 1) >> 30;
         ((struct Flags216Bits *)obj)->allDirsDrawn = (*entry << 3) >> 31;
     }
-    attr = gFrameAttrTable[(((struct Flags216Bits *)obj)->dirMode << 4)
-                           + (((struct Flags216Bits *)obj)->allDirsDrawn << 3)
-                           + (((u32)obj->unk24 << 29) >> 29)];
+    attr =
+        gFrameAttrTable[(((struct Flags216Bits *)obj)->dirMode << 4) +
+                        (((struct Flags216Bits *)obj)->allDirsDrawn << 3) + (((u32)obj->unk24 << 29) >> 29)];
     if (record == -1)
         record = attr & 0x7F;
     if (flip == -1)
@@ -701,7 +700,8 @@ void obj_sync_sub_state(struct FieldObj *obj, u8 force)
     else
     {
         /* [dirMode][allDirsDrawn][facing] */
-        attr = gFrameAttrTable[((((flags << 28) >> 30) << 4)) + ((((flags << 27) >> 31) << 3)) + (((u32)obj->unk24 << 29) >> 29)];
+        attr = gFrameAttrTable[((((flags << 28) >> 30) << 4)) + ((((flags << 27) >> 31) << 3)) +
+                               (((u32)obj->unk24 << 29) >> 29)];
         record = attr & 0x7F;
         flip = attr >> 7;
     }
@@ -713,6 +713,7 @@ void obj_sync_sub_state(struct FieldObj *obj, u8 force)
 }
 
 extern const s8 gMovementModeYOffsetTable[];
+
 /* Places an object on screen from its world position minus the camera (camX, camY), with a y offset
    for its movement mode, and puts that position and depth on its sub. An object linked to another
    (linkIndex) takes its height from that object. An object still in view is queued for the sub update
@@ -728,11 +729,12 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
     if (obj->unk222 == 0xFF)
         return;
     obj->screenX = obj->posX / 256 - camX;
-    obj->screenY = (obj->posY - obj->posZ) / 256 - camY
-        - gMovementModeYOffsetTable[((struct Word20CBits *)&obj->flags20C)->moveMode];
+    obj->screenY = (obj->posY - obj->posZ) / 256 - camY -
+                   gMovementModeYOffsetTable[((struct Word20CBits *)&obj->flags20C)->moveMode];
     subX = obj->screenX + obj->unk23A;
-    subY = obj->screenY - obj->unk18 / 256 + gMovementModeYOffsetTable[((struct Word20CBits *)&obj->flags20C)->moveMode]
-        + (s16)(obj->unk23B + 1);
+    subY = obj->screenY - obj->unk18 / 256 +
+           gMovementModeYOffsetTable[((struct Word20CBits *)&obj->flags20C)->moveMode] +
+           (s16)(obj->unk23B + 1);
     obj->sub->x = subX;
     obj->sub->y = subY;
     obj->sub->unkE = (((struct Word214Bits *)&obj->state214)->f13 << 12) | (0x800 - obj->posY / 256);
@@ -753,8 +755,8 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
         return;
     if (!(obj->flags211 & 1))
     {
-        if (subX < -16 - obj->unk282 || subX > obj->unk282 + 0x100 || subY > obj->unk283 + 0xD0
-            || (obj->screenY > subY && obj->screenY < -16 - obj->unk283))
+        if (subX < -16 - obj->unk282 || subX > obj->unk282 + 0x100 || subY > obj->unk283 + 0xD0 ||
+            (obj->screenY > subY && obj->screenY < -16 - obj->unk283))
             goto offscreen;
     }
     ((struct Flags216Bits *)obj)->bit5 = 0;
@@ -791,11 +793,11 @@ struct PartShapeSrc
     u8 filler0[0x16];
     u16 row16;
     u8 filler18[0x1E - 0x18];
-    u8 table1E:4;
-    u8 unk1E_4:4;
-    u8 prio1F_0:2; /* the two OAM priority limits of a group's shape */
-    u8 prio1F_2:2;
-    u8 unk1F_4:4;
+    u8 table1E : 4;
+    u8 unk1E_4 : 4;
+    u8 prio1F_0 : 2; /* the two OAM priority limits of a group's shape */
+    u8 prio1F_2 : 2;
+    u8 unk1F_4 : 4;
     u8 filler20[0x34 - 0x20];
     u32 *affine34; /* [2]: affine slot + 1 */
 };
@@ -828,7 +830,8 @@ struct MoveBits25
 
 #define MOVE_BITS(obj) ((struct MoveBits25 *)&(obj)->unk25)
 
-/* The height of the object's base: posZ, plus posZB when it is raised or sinking below a target that is too */
+/* The height of the object's base: posZ, plus posZB when it is raised or sinking below a target that is
+ * too */
 static inline s32 contact_base_z(struct FieldObj *obj)
 {
     s32 z = obj->posZ;
@@ -837,7 +840,6 @@ static inline s32 contact_base_z(struct FieldObj *obj)
         z += obj->unk18;
     return z;
 }
-
 
 extern u8 gFieldObjFlagMask[];
 
@@ -861,8 +863,8 @@ void obj_update_cell_levels(struct FieldObj *obj)
         return;
     if (obj->flags216 & 0x20)
         return;
-    if (!(obj->flags217 & 1) && obj->posX == obj->tgtX && obj->posY == obj->tgtY && obj->posZ == obj->unk3C
-        && obj->unk18 == obj->unk40)
+    if (!(obj->flags217 & 1) && obj->posX == obj->tgtX && obj->posY == obj->tgtY && obj->posZ == obj->unk3C &&
+        obj->unk18 == obj->unk40)
         return;
 
     w = obj->width >> 8;
@@ -880,8 +882,9 @@ void obj_update_cell_levels(struct FieldObj *obj)
                 tile = (u8 *)tile_ptr_at(obj->owner, x, y);
                 if (tile[3] & 0x10)
                 {
-                    ((struct PartShapeSrc *)obj->sub)->prio1F_0 = ((struct PartShapeSrc *)obj->sub)->prio1F_2 = obj->unk23C
-                        = (obj->flags26 & 2) ? (*(u32 *)tile << 4) >> 30 : (*(u32 *)tile << 6) >> 30;
+                    ((struct PartShapeSrc *)obj->sub)->prio1F_0 =
+                        ((struct PartShapeSrc *)obj->sub)->prio1F_2 = obj->unk23C =
+                            (obj->flags26 & 2) ? (*(u32 *)tile << 4) >> 30 : (*(u32 *)tile << 6) >> 30;
                     return;
                 }
             }
@@ -967,9 +970,9 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
     if ((flags & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow || (obj->flags216 & 0x20))
         return oam;
 
-    if ((flags & 0x38000) && (obj->flags20F & 4)
-        && (((obj->flags212 & 0x40) && obj->unk18 >= 0)
-            || (obj->unk18 > 0 && (((flags << 14) >> 29) > 2 || (s8)obj->unk01 == -1))))
+    if ((flags & 0x38000) && (obj->flags20F & 4) &&
+        (((obj->flags212 & 0x40) && obj->unk18 >= 0) ||
+         (obj->unk18 > 0 && (((flags << 14) >> 29) > 2 || (s8)obj->unk01 == -1))))
     {
         switch ((*(u32 *)&obj->flags20C << 14) >> 29)
         {
@@ -1092,13 +1095,16 @@ void obj_set_part_sizes(struct FieldObj *obj, u32 boxNo, u8 width, u8 depth, u8 
         if (boxNo == 0)
         {
             obj->boxWidth = width ? width << 8 : ((((sizeRow[0] >> 3) << 1) & 0x3F) + 2) * 0x100;
-            obj->boxHeight = height ? height << 8 : ((((sizeRow[0] << 3) | (sizeRow[1] >> 5)) & 0x3F) + 1) * 0x100;
-            obj->boxDepth = depth ? depth << 8 : ((((sizeRow[1] << 1) | (sizeRow[2] >> 7)) & 0x3F) + 1) * 0x100;
+            obj->boxHeight =
+                height ? height << 8 : ((((sizeRow[0] << 3) | (sizeRow[1] >> 5)) & 0x3F) + 1) * 0x100;
+            obj->boxDepth =
+                depth ? depth << 8 : ((((sizeRow[1] << 1) | (sizeRow[2] >> 7)) & 0x3F) + 1) * 0x100;
         }
         else
         {
             obj->width = width ? width << 8 : ((((sizeRow[2] >> 2) << 1) & 0x3F) + 2) * 0x100;
-            obj->box2Height = height ? height << 8 : ((((sizeRow[2] << 4) | (sizeRow[3] >> 4)) & 0x3F) + 1) * 0x100;
+            obj->box2Height =
+                height ? height << 8 : ((((sizeRow[2] << 4) | (sizeRow[3] >> 4)) & 0x3F) + 1) * 0x100;
             obj->height = depth ? depth << 8 : ((((sizeRow[3] << 2) | (sizeRow[4] >> 6)) & 0x3F) + 1) * 0x100;
         }
     }
@@ -1194,357 +1200,349 @@ void obj_try_ride_platform(struct FieldObj *obj, struct FieldObj **list)
 
 void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 count, u8 flag)
 {
-  struct FieldObj *other;
-  s32 objLeft;
-  s32 objPosY;
-  s32 objTopZ;
-  s32 remain;
-  if (!(obj->flags20C & 1))
-  {
-    return;
-  }
-  if (obj->flags216 & 0x20)
-  {
-    return;
-  }
-  if (!(CONTACT_BITS(obj)->blockedLow | CONTACT_BITS(obj)->blocked))
-  {
-    return;
-  }
-  objLeft = obj->posX - (obj->boxWidth >> 1);
-  objPosY = obj->posY;
-  objTopZ = obj->posZ;
-  if ((obj->unk18 > 0) || ((obj->unk18 < 0) && (obj->unk40 < 0)))
-  {
-    objTopZ += obj->unk18;
-  }
-  if (obj->flags20D.byte & 1)
-  {
-    remain = count;
-  }
-  else
-  {
-    remain = 2;
-  }
-  for (; remain != 0; remain--, list++)
-  {
-    other = *list;
-    if (((((obj->unk54 != other->unk54) && ((flag == 0) || (other->flags210.byte & 0x20))) && (other->flags20C & 1)) && ((!(other->flags216 & 0x20)) || (other->unk54 == obj->unk29))) && (other->unk29 != obj->unk54))
+    struct FieldObj *other;
+    s32 objLeft;
+    s32 objPosY;
+    s32 objTopZ;
+    s32 remain;
+    if (!(obj->flags20C & 1))
     {
-      u8 touch;
-      u16 otherW;
-      u16 otherH;
-      u16 objW;
-      u16 objH;
-      u32 sideOther;
-      u32 kind;
-      u32 kindOther;
-      u8 ctact;
-      u32 side;
-      u32 dir;
-      s32 otherLeft;
-      s32 otherTopZ;
-      s32 objY;
-      s32 otherY;
-      s32 objCoord; /* first the Y of the box (posY + partOff270), later tgtZ + tgtZB */
-      s32 ov;
-      s32 ovZ;
-      s32 tgtX;
-      s32 otherTgtX;
-      s32 otherTgtY;
-      s32 objPart;
-      s32 otherPart;
-      s32 v;
-      if (!(other->flags20E & 0x38))
-      {
-        ctact = CONTACT_BITS(obj)->blockedLow & CONTACT_BITS(other)->pushes;
-        touch = CONTACT_BITS(other)->blocked & CONTACT_BITS(obj)->pushesLow;
-      }
-      else
-      {
-        ctact = CONTACT_BITS(obj)->blocked & CONTACT_BITS(other)->pushes;
-        touch = CONTACT_BITS(other)->blocked & CONTACT_BITS(obj)->pushes;
-      }
-      if (!ctact)
-      {
-        continue;
-      }
-      otherW = other->boxWidth;
-      otherLeft = other->posX - (otherW >> 1);
-      objW = obj->boxWidth;
-      if (otherLeft < objLeft)
-      {
-        ov = (otherLeft + otherW) - objLeft;
-      }
-      else
-      {
-        ov = (objLeft + objW) - otherLeft;
-      }
-      if (ov <= 0)
-      {
-        break;
-      }
-      otherPart = other->boxOfsY;
-      otherH = other->boxDepth;
-      otherY = other->posY + otherPart;
-      objPart = obj->boxOfsY;
-      objH = obj->boxDepth;
-      objCoord = objPosY + objPart;
-      if (otherY > objCoord)
-      {
-        ov = objCoord - (otherY - otherH);
-      }
-      else
-      {
-        ov = otherY - (objCoord - objH);
-      }
-      if (ov <= 0)
-      {
-        break;
-      }
-      ovZ = objTopZ;
-      otherTopZ = contact_base_z(other);
-      if (otherTopZ <= ovZ)
-      {
-        ovZ = (otherTopZ + other->boxHeight) - ovZ;
-      }
-      else
-      {
-        ovZ = (ovZ + obj->boxHeight) - otherTopZ;
-      }
-      if (ovZ < 0)
-      {
-        break;
-      }
-      side = 0;
-      sideOther = 0;
-      kind = 0;
-      kindOther = 0;
-      if (obj->unk29 == other->unk54)
-      {
-        kind = 2;
-        kindOther = 1;
-      }
-      else
-      {
-        objCoord = obj->unk3C + obj->unk40;
-        if ((objCoord + obj->boxHeight) <= otherTopZ)
+        return;
+    }
+    if (obj->flags216 & 0x20)
+    {
+        return;
+    }
+    if (!(CONTACT_BITS(obj)->blockedLow | CONTACT_BITS(obj)->blocked))
+    {
+        return;
+    }
+    objLeft = obj->posX - (obj->boxWidth >> 1);
+    objPosY = obj->posY;
+    objTopZ = obj->posZ;
+    if ((obj->unk18 > 0) || ((obj->unk18 < 0) && (obj->unk40 < 0)))
+    {
+        objTopZ += obj->unk18;
+    }
+    if (obj->flags20D.byte & 1)
+    {
+        remain = count;
+    }
+    else
+    {
+        remain = 2;
+    }
+    for (; remain != 0; remain--, list++)
+    {
+        other = *list;
+        if (((((obj->unk54 != other->unk54) && ((flag == 0) || (other->flags210.byte & 0x20))) &&
+              (other->flags20C & 1)) &&
+             ((!(other->flags216 & 0x20)) || (other->unk54 == obj->unk29))) &&
+            (other->unk29 != obj->unk54))
         {
-          kind = 1;
-          kindOther = 2;
-        }
-        else
-          if (objCoord >= (otherTopZ + other->boxHeight))
-        {
-          kind = 2;
-          kindOther = 1;
-        }
-      }
-      if (kind == 2)
-      {
-        if (obj->unk29 != other->unk54)
-        {
-          obj->unk18 = (obj->unk18 + ovZ) & 0xFFFFFF00;
-        }
-        obj->linkIndex = other->unk54;
-        obj->unk01 = other->unk54;
-        if (obj->moveFlags2B5 & 8)
-        {
-          obj_stop_motion(obj);
-        }
-        else
-          if (obj->jumpFrame >= 0)
-        {
-          obj->jumpFrame = -1;
-          CONTACT_BITS(obj)->change213_5 = 0;
-          obj->jumpStartZ = (obj->jumpStartHeight = -1);
-          obj->moveSpeed = obj->savedMoveSpeed;
-        }
-      }
-      else
-        if (kind == 1)
-      {
-        if ((((struct FieldBits4C *)&obj->unk4C)->b7 != 1) && (other->unk29 != obj->unk54))
-        {
-          obj->unk18 -= ovZ;
-          if ((obj->jumpFrame >= 0) && (obj->velocityZ > 0))
-          {
-            obj->velocityZ = -obj->velocityZ;
-          }
-        }
-      }
-      else
-      {
-        s32 y = obj->tgtY;
-        s32 oy = other->tgtY;
-        tgtX = obj->tgtX;
-        otherTgtX = other->tgtX;
-        ovZ = y;
-        otherTgtY = oy;
-        if ((tgtX == otherTgtX) && (ovZ == otherTgtY))
-        {
-          dir = (u8)CONTACT_BITS(obj)->dir & 7;
-          if (dir <= 1)
-          {
-            side = 1;
-            sideOther = 4;
-          }
-          else
-            if (dir <= 2)
-          {
-            side = 8;
-            sideOther = 2;
-          }
-          else
-            if (dir <= 5)
-          {
-            side = 4;
-            sideOther = 1;
-          }
-          else
-            if (dir <= 6)
-          {
-            side = 2;
-            sideOther = 8;
-          }
-          else
-          {
-            side = 1;
-            sideOther = 4;
-          }
-        }
-        else
-        {
-          objY = y + objPart;
-          if (((objY - objH) < (oy += otherPart)) && (objY > (oy - otherH)))
-          {
-            if (tgtX < otherTgtX)
+            u8 touch;
+            u16 otherW;
+            u16 otherH;
+            u16 objW;
+            u16 objH;
+            u32 sideOther;
+            u32 kind;
+            u32 kindOther;
+            u8 ctact;
+            u32 side;
+            u32 dir;
+            s32 otherLeft;
+            s32 otherTopZ;
+            s32 objY;
+            s32 otherY;
+            s32 objCoord; /* first the Y of the box (posY + partOff270), later tgtZ + tgtZB */
+            s32 ov;
+            s32 ovZ;
+            s32 tgtX;
+            s32 otherTgtX;
+            s32 otherTgtY;
+            s32 objPart;
+            s32 otherPart;
+            s32 v;
+            if (!(other->flags20E & 0x38))
             {
-              side = 2;
-              sideOther = 8;
+                ctact = CONTACT_BITS(obj)->blockedLow & CONTACT_BITS(other)->pushes;
+                touch = CONTACT_BITS(other)->blocked & CONTACT_BITS(obj)->pushesLow;
             }
             else
             {
-              side = 8;
-              sideOther = 2;
+                ctact = CONTACT_BITS(obj)->blocked & CONTACT_BITS(other)->pushes;
+                touch = CONTACT_BITS(other)->blocked & CONTACT_BITS(obj)->pushes;
             }
-          }
-          else
-            if (ovZ > otherTgtY)
-          {
-            side = 1;
-            sideOther = 4;
-          }
-          else
-          {
-            side = 4;
-            sideOther = 1;
-          }
-        }
-        if (side == 8)
-        {
-          if (obj->posX < tgtX)
-          {
-            v = other->posX + ((otherW + objW) >> 1);
-            if (v > tgtX)
+            if (!ctact)
             {
-              v = tgtX;
+                continue;
             }
-            if (v > obj->posX)
+            otherW = other->boxWidth;
+            otherLeft = other->posX - (otherW >> 1);
+            objW = obj->boxWidth;
+            if (otherLeft < objLeft)
             {
-              obj->posX = v;
+                ov = (otherLeft + otherW) - objLeft;
             }
-          }
-        }
-        else
-          if (side == 2)
-        {
-          if (obj->posX > tgtX)
-          {
-            v = other->posX - ((otherW + objW) >> 1);
-            if (v < tgtX)
+            else
             {
-              v = tgtX;
+                ov = (objLeft + objW) - otherLeft;
             }
-            if (v < obj->posX)
+            if (ov <= 0)
             {
-              obj->posX = v;
+                break;
             }
-          }
-        }
-        else
-          if (side == 1)
-        {
-          if (obj->posY < ovZ)
-          {
-            v = other->posY + ((objH + otherPart) - objPart);
-            if (v > ovZ)
+            otherPart = other->boxOfsY;
+            otherH = other->boxDepth;
+            otherY = other->posY + otherPart;
+            objPart = obj->boxOfsY;
+            objH = obj->boxDepth;
+            objCoord = objPosY + objPart;
+            if (otherY > objCoord)
             {
-              v = ovZ;
+                ov = objCoord - (otherY - otherH);
             }
-            if (v > obj->posY)
+            else
             {
-              obj->posY = v;
+                ov = otherY - (objCoord - objH);
             }
-          }
+            if (ov <= 0)
+            {
+                break;
+            }
+            ovZ = objTopZ;
+            otherTopZ = contact_base_z(other);
+            if (otherTopZ <= ovZ)
+            {
+                ovZ = (otherTopZ + other->boxHeight) - ovZ;
+            }
+            else
+            {
+                ovZ = (ovZ + obj->boxHeight) - otherTopZ;
+            }
+            if (ovZ < 0)
+            {
+                break;
+            }
+            side = 0;
+            sideOther = 0;
+            kind = 0;
+            kindOther = 0;
+            if (obj->unk29 == other->unk54)
+            {
+                kind = 2;
+                kindOther = 1;
+            }
+            else
+            {
+                objCoord = obj->unk3C + obj->unk40;
+                if ((objCoord + obj->boxHeight) <= otherTopZ)
+                {
+                    kind = 1;
+                    kindOther = 2;
+                }
+                else if (objCoord >= (otherTopZ + other->boxHeight))
+                {
+                    kind = 2;
+                    kindOther = 1;
+                }
+            }
+            if (kind == 2)
+            {
+                if (obj->unk29 != other->unk54)
+                {
+                    obj->unk18 = (obj->unk18 + ovZ) & 0xFFFFFF00;
+                }
+                obj->linkIndex = other->unk54;
+                obj->unk01 = other->unk54;
+                if (obj->moveFlags2B5 & 8)
+                {
+                    obj_stop_motion(obj);
+                }
+                else if (obj->jumpFrame >= 0)
+                {
+                    obj->jumpFrame = -1;
+                    CONTACT_BITS(obj)->change213_5 = 0;
+                    obj->jumpStartZ = (obj->jumpStartHeight = -1);
+                    obj->moveSpeed = obj->savedMoveSpeed;
+                }
+            }
+            else if (kind == 1)
+            {
+                if ((((struct FieldBits4C *)&obj->unk4C)->b7 != 1) && (other->unk29 != obj->unk54))
+                {
+                    obj->unk18 -= ovZ;
+                    if ((obj->jumpFrame >= 0) && (obj->velocityZ > 0))
+                    {
+                        obj->velocityZ = -obj->velocityZ;
+                    }
+                }
+            }
+            else
+            {
+                s32 y = obj->tgtY;
+                s32 oy = other->tgtY;
+                tgtX = obj->tgtX;
+                otherTgtX = other->tgtX;
+                ovZ = y;
+                otherTgtY = oy;
+                if ((tgtX == otherTgtX) && (ovZ == otherTgtY))
+                {
+                    dir = (u8)CONTACT_BITS(obj)->dir & 7;
+                    if (dir <= 1)
+                    {
+                        side = 1;
+                        sideOther = 4;
+                    }
+                    else if (dir <= 2)
+                    {
+                        side = 8;
+                        sideOther = 2;
+                    }
+                    else if (dir <= 5)
+                    {
+                        side = 4;
+                        sideOther = 1;
+                    }
+                    else if (dir <= 6)
+                    {
+                        side = 2;
+                        sideOther = 8;
+                    }
+                    else
+                    {
+                        side = 1;
+                        sideOther = 4;
+                    }
+                }
+                else
+                {
+                    objY = y + objPart;
+                    if (((objY - objH) < (oy += otherPart)) && (objY > (oy - otherH)))
+                    {
+                        if (tgtX < otherTgtX)
+                        {
+                            side = 2;
+                            sideOther = 8;
+                        }
+                        else
+                        {
+                            side = 8;
+                            sideOther = 2;
+                        }
+                    }
+                    else if (ovZ > otherTgtY)
+                    {
+                        side = 1;
+                        sideOther = 4;
+                    }
+                    else
+                    {
+                        side = 4;
+                        sideOther = 1;
+                    }
+                }
+                if (side == 8)
+                {
+                    if (obj->posX < tgtX)
+                    {
+                        v = other->posX + ((otherW + objW) >> 1);
+                        if (v > tgtX)
+                        {
+                            v = tgtX;
+                        }
+                        if (v > obj->posX)
+                        {
+                            obj->posX = v;
+                        }
+                    }
+                }
+                else if (side == 2)
+                {
+                    if (obj->posX > tgtX)
+                    {
+                        v = other->posX - ((otherW + objW) >> 1);
+                        if (v < tgtX)
+                        {
+                            v = tgtX;
+                        }
+                        if (v < obj->posX)
+                        {
+                            obj->posX = v;
+                        }
+                    }
+                }
+                else if (side == 1)
+                {
+                    if (obj->posY < ovZ)
+                    {
+                        v = other->posY + ((objH + otherPart) - objPart);
+                        if (v > ovZ)
+                        {
+                            v = ovZ;
+                        }
+                        if (v > obj->posY)
+                        {
+                            obj->posY = v;
+                        }
+                    }
+                }
+                else if (obj->posY > ovZ)
+                {
+                    v = other->posY + ((otherPart - otherH) - objPart);
+                    if (v < ovZ)
+                    {
+                        v = ovZ;
+                    }
+                    if (v < obj->posY)
+                    {
+                        obj->posY = v;
+                    }
+                }
+            }
+            if (ctact)
+            {
+                CONTACT_BITS(obj)->sides |= side;
+                CONTACT_BITS(obj)->kind |= kind;
+                if (((s8)obj->unk00) == (-1))
+                {
+                    obj->unk00 = other->unk54;
+                }
+                if (!(other->flags20E & 0x38))
+                {
+                    MOVE_BITS(obj)->contactLow = 1;
+                }
+                else
+                {
+                    MOVE_BITS(obj)->contact = 1;
+                }
+            }
+            if (touch)
+            {
+                CONTACT_BITS(other)->sides |= sideOther;
+                CONTACT_BITS(other)->kind |= kindOther;
+                if (((s8)obj->unk00) == (-1))
+                {
+                    obj->unk00 = other->unk54;
+                }
+                MOVE_BITS(other)->contact = 1;
+            }
         }
-        else
-          if (obj->posY > ovZ)
-        {
-          v = other->posY + ((otherPart - otherH) - objPart);
-          if (v < ovZ)
-          {
-            v = ovZ;
-          }
-          if (v < obj->posY)
-          {
-            obj->posY = v;
-          }
-        }
-      }
-      if (ctact)
-      {
-        CONTACT_BITS(obj)->sides |= side;
-        CONTACT_BITS(obj)->kind |= kind;
-        if (((s8) obj->unk00) == (-1))
-        {
-          obj->unk00 = other->unk54;
-        }
-        if (!(other->flags20E & 0x38))
-        {
-          MOVE_BITS(obj)->contactLow = 1;
-        }
-        else
-        {
-          MOVE_BITS(obj)->contact = 1;
-        }
-      }
-      if (touch)
-      {
-        CONTACT_BITS(other)->sides |= sideOther;
-        CONTACT_BITS(other)->kind |= kindOther;
-        if (((s8) obj->unk00) == (-1))
-        {
-          obj->unk00 = other->unk54;
-        }
-        MOVE_BITS(other)->contact = 1;
-      }
     }
-  }
 
-  if (CONTACT_BITS(obj)->sides)
-  {
-    if (obj->moveFlags2B5 & 7)
+    if (CONTACT_BITS(obj)->sides)
     {
-      if (obj->flags2B6 & 0x40)
-      {
-        obj_finish_move_step(obj);
-        obj_stop_motion(obj);
-      }
+        if (obj->moveFlags2B5 & 7)
+        {
+            if (obj->flags2B6 & 0x40)
+            {
+                obj_finish_move_step(obj);
+                obj_stop_motion(obj);
+            }
+        }
     }
-  }
 }
-
 
 /* FieldObj.unk25 and flags26 as bit fields, laid over a FieldObj. */
 struct StepBits
@@ -1656,760 +1654,1006 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
     dir = idx;
 
     {
-    s32 pass;
-    const s8 *list;
-    s32 newX;
-    s32 newY;
-    u32 flags;
-    s32 step;
+        s32 pass;
+        const s8 *list;
+        s32 newX;
+        s32 newY;
+        u32 flags;
+        s32 step;
 
-    for (pass = 0; pass < 2; pass++)
-    {
-        list = gDirStepLists[dir];
-        for (;;)
+        for (pass = 0; pass < 2; pass++)
         {
-            newX = obj->posX;
-            newY = obj->posY;
-            flags = 0;
-            step = *list++;
-            if (step > 3 && (pass == 0 || STEP_BITS(obj)->sides))
-                break;
-            switch (step)
+            list = gDirStepLists[dir];
+            for (;;)
             {
-            case 0:
-            {
-                s32 row;
-                s32 end;
-                struct Tile *tile;
-                s32 sub;
-                s32 x0;
-                s32 x1;
-                s32 y1;
-                s32 ok;
-
-                i = tgtLeft / 0x1000;
-                row = tgtFront / 0x1000 - pass;
-                end = (tgtRight - 1) / 0x1000;
-                for (; i <= end; i++)
+                newX = obj->posX;
+                newY = obj->posY;
+                flags = 0;
+                step = *list++;
+                if (step > 3 && (pass == 0 || STEP_BITS(obj)->sides))
+                    break;
+                switch (step)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
-                    if (pass != 0)
-                    {
-                        sub = 0;
-                        if (tile->kindA > 3u)
-                        {
-                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                                hBase += 0x400;
-                            else if (tile->mode & STEP_BITS(obj)->art)
-                                sub = 0x1000;
-                            else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
-                            {
-                                if (tile->kindA == 4)
-                                    hBase += obj->posX & 0xF00;
-                                else if (tile->kindA == 5)
-                                    hBase += 0x1000 - (obj->posX & 0xF00);
-                            }
-                            else
-                                sub = obj->width >> 1;
-                        }
-                        else if (tile->mode & STEP_BITS(obj)->art)
-                            sub = 0x1000;
-                        if ((hBase - sub > obj->unk3C && hBase - sub > curBase)
-                            || (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 && tile->shape == 1))
-                        {
-                            s32 edge;
+                case 0:
+                {
+                    s32 row;
+                    s32 end;
+                    struct Tile *tile;
+                    s32 sub;
+                    s32 x0;
+                    s32 x1;
+                    s32 y1;
+                    s32 ok;
 
-                            edge = (row + 1) << 12;
-                            if (edge > curFront)
-                            {
-                                newY = edge + (obj->height - 0x100);
-                                flags |= 2;
-                                obj->hitTile = (u8 *)tile;
-                                STEP_SIDES(obj)->sides |= 1;
-                                break;
-                            }
-                        }
-                    }
-                    if (obj->flags210.byte & 0x40)
+                    i = tgtLeft / 0x1000;
+                    row = tgtFront / 0x1000 - pass;
+                    end = (tgtRight - 1) / 0x1000;
+                    for (; i <= end; i++)
                     {
-                        sub = 0;
+                        tile = (struct Tile *)obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
                         if (pass != 0)
                         {
-                            if ((u32)tile->kindC - 4 <= 2)
+                            sub = 0;
+                            if (tile->kindA > 3u)
                             {
                                 if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                                    hHigh += 0x400;
+                                    hBase += 0x400;
                                 else if (tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
                                 else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
                                 {
-                                    if (tile->kindC == 4)
-                                        hHigh += obj->posX & 0xF00;
-                                    else if (tile->kindC == 5)
-                                        hHigh += 0x1000 - (obj->posX & 0xF00);
+                                    if (tile->kindA == 4)
+                                        hBase += obj->posX & 0xF00;
+                                    else if (tile->kindA == 5)
+                                        hBase += 0x1000 - (obj->posX & 0xF00);
                                 }
                                 else
                                     sub = obj->width >> 1;
                             }
                             else if (tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
-                        }
-                        if ((pass != 0 || tile->kindC > 7)
-                            && ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop
-                                 && hHigh - sub > obj->unk3C)
-                                || (!(obj->flags210.byte & 2) && hHigh == obj->unk3C && tile->shape == 1 && tile->kindC == 1)))
-                        {
-                            x0 = i << 12;
-                            x1 = (i + 1) << 12;
-                            y1 = (row + 1) << 12;
-                            if (tile->kindC == 14 && i == tgtLeft / 0x1000)
+                            if ((hBase - sub > obj->unk3C && hBase - sub > curBase) ||
+                                (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 &&
+                                 tile->shape == 1))
                             {
-                                if (y1 - curFront - (curLeft - x0) > 0)
-                                {
-                                    s32 y0;
-                                    s32 a;
-                                    s32 b;
+                                s32 edge;
 
-                                    a = curLeft - x0;
-                                    y0 = y1 - 0x1000;
-                                    b = curFront - y0;
-                                    newX = a + (0x1000 - a - b) / 2 + x0 + (obj->width >> 1);
-                                    newY = b + (0x1000 - b - a) / 2 + y0 + (obj->height - 0x100);
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 1;
-                                }
-                            }
-                            else if (tile->kindC == 12 && i == end)
-                            {
-                                if (y1 - curFront - (x1 - curRight) > 0)
+                                edge = (row + 1) << 12;
+                                if (edge > curFront)
                                 {
-                                    s32 y0;
-                                    s32 a;
-                                    s32 b;
-
-                                    y0 = y1 - 0x1000;
-                                    a = curRight - x0;
-                                    b = curFront - y0;
-                                    newX = b + (a - b) / 2 + x0 - (obj->width >> 1);
-                                    newY = a + (b - a) / 2 + y0 + (obj->height - 0x100);
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 1;
-                                }
-                            }
-                            else if ((obj->flags210.byte & 4) || (tile->shape != 5 && tile->shape != 7))
-                            {
-                                ok = pass;
-                                switch ((u32)tile->kindC)
-                                {
-                                case 8:
-                                    y1 -= 0x800;
-                                    ok = 1;
-                                    break;
-                                case 9:
-                                    break;
-                                case 10:
-                                    x0 += 0x800;
-                                    ok = 1;
-                                    break;
-                                case 11:
-                                    x1 -= 0x800;
-                                    ok = 1;
-                                    break;
-                                }
-                                if (ok && ((x0 < tgtRight && x1 > curLeft) || (x1 > tgtLeft && x0 < curRight))
-                                    && y1 <= tgtFront && y1 > curFront)
-                                {
-                                    newY = y1 + (obj->height - 0x100);
+                                    newY = edge + (obj->height - 0x100);
                                     flags |= 2;
                                     obj->hitTile = (u8 *)tile;
                                     STEP_SIDES(obj)->sides |= 1;
+                                    break;
+                                }
+                            }
+                        }
+                        if (obj->flags210.byte & 0x40)
+                        {
+                            sub = 0;
+                            if (pass != 0)
+                            {
+                                if ((u32)tile->kindC - 4 <= 2)
+                                {
+                                    if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                        hHigh += 0x400;
+                                    else if (tile->mode & STEP_BITS(obj)->art)
+                                        sub = 0x1000;
+                                    else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
+                                    {
+                                        if (tile->kindC == 4)
+                                            hHigh += obj->posX & 0xF00;
+                                        else if (tile->kindC == 5)
+                                            hHigh += 0x1000 - (obj->posX & 0xF00);
+                                    }
+                                    else
+                                        sub = obj->width >> 1;
+                                }
+                                else if (tile->mode & STEP_BITS(obj)->art)
+                                    sub = 0x1000;
+                            }
+                            if ((pass != 0 || tile->kindC > 7) &&
+                                ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
+                                  hHigh - sub > obj->unk3C) ||
+                                 (!(obj->flags210.byte & 2) && hHigh == obj->unk3C && tile->shape == 1 &&
+                                  tile->kindC == 1)))
+                            {
+                                x0 = i << 12;
+                                x1 = (i + 1) << 12;
+                                y1 = (row + 1) << 12;
+                                if (tile->kindC == 14 && i == tgtLeft / 0x1000)
+                                {
+                                    if (y1 - curFront - (curLeft - x0) > 0)
+                                    {
+                                        s32 y0;
+                                        s32 a;
+                                        s32 b;
+
+                                        a = curLeft - x0;
+                                        y0 = y1 - 0x1000;
+                                        b = curFront - y0;
+                                        newX = a + (0x1000 - a - b) / 2 + x0 + (obj->width >> 1);
+                                        newY = b + (0x1000 - b - a) / 2 + y0 + (obj->height - 0x100);
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 1;
+                                    }
+                                }
+                                else if (tile->kindC == 12 && i == end)
+                                {
+                                    if (y1 - curFront - (x1 - curRight) > 0)
+                                    {
+                                        s32 y0;
+                                        s32 a;
+                                        s32 b;
+
+                                        y0 = y1 - 0x1000;
+                                        a = curRight - x0;
+                                        b = curFront - y0;
+                                        newX = b + (a - b) / 2 + x0 - (obj->width >> 1);
+                                        newY = a + (b - a) / 2 + y0 + (obj->height - 0x100);
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 1;
+                                    }
+                                }
+                                else if ((obj->flags210.byte & 4) || (tile->shape != 5 && tile->shape != 7))
+                                {
+                                    ok = pass;
+                                    switch ((u32)tile->kindC)
+                                    {
+                                    case 8:
+                                        y1 -= 0x800;
+                                        ok = 1;
+                                        break;
+                                    case 9:
+                                        break;
+                                    case 10:
+                                        x0 += 0x800;
+                                        ok = 1;
+                                        break;
+                                    case 11:
+                                        x1 -= 0x800;
+                                        ok = 1;
+                                        break;
+                                    }
+                                    if (ok &&
+                                        ((x0 < tgtRight && x1 > curLeft) ||
+                                         (x1 > tgtLeft && x0 < curRight)) &&
+                                        y1 <= tgtFront && y1 > curFront)
+                                    {
+                                        newY = y1 + (obj->height - 0x100);
+                                        flags |= 2;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 1;
+                                    }
+                                }
+                            }
+                        }
+                        if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C &&
+                            !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
+                        {
+                            if (hLow == -1 || hHigh != obj->unk3C)
+                            {
+                                s32 edge;
+
+                                edge = (row + 1) << 12;
+                                if (edge > curFront)
+                                {
+                                    newY = edge + (obj->height - 0x100);
+                                    flags |= 2;
+                                    obj->hitTile = (u8 *)tile;
+                                    STEP_SIDES(obj)->sides |= 1;
+                                    break;
+                                }
+                            }
+                            else if (obj->flags210.byte & 0x40)
+                            {
+                                x0 = i << 12;
+                                x1 = (i + 1) << 12;
+                                y1 = (row + 1) << 12;
+                                if (tile->kindC == 13 && i == tgtLeft / 0x1000)
+                                {
+                                    if (y1 - curFront - (curLeft - x0) > 0)
+                                    {
+                                        s32 y0;
+                                        s32 a;
+                                        s32 b;
+
+                                        a = curLeft - x0;
+                                        y0 = y1 - 0x1000;
+                                        b = curFront - y0;
+                                        newX = a + (0x1000 - a - b) / 2 + x0 + (obj->width >> 1);
+                                        newY = b + (0x1000 - b - a) / 2 + y0 + (obj->height - 0x100);
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 1;
+                                    }
+                                }
+                                else if (tile->kindC == 15 && i == end)
+                                {
+                                    if (y1 - curFront - (x1 - curRight) > 0)
+                                    {
+                                        s32 y0;
+                                        s32 a;
+                                        s32 b;
+
+                                        y0 = y1 - 0x1000;
+                                        a = curRight - x0;
+                                        b = curFront - y0;
+                                        newX = b + (a - b) / 2 + x0 - (obj->width >> 1);
+                                        newY = a + (b - a) / 2 + y0 + (obj->height - 0x100);
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 1;
+                                    }
+                                }
+                                else
+                                {
+                                    switch ((u32)tile->kindC)
+                                    {
+                                    case 9:
+                                        y1 -= 0x800;
+                                        break;
+                                    case 10:
+                                        x1 -= 0x800;
+                                        break;
+                                    case 11:
+                                        x0 += 0x800;
+                                        break;
+                                    default:
+                                        continue;
+                                    }
+                                    if (((x0 < tgtRight && x1 > curLeft) ||
+                                         (x1 > tgtLeft && x0 < curRight)) &&
+                                        y1 <= tgtFront && y1 > curFront)
+                                    {
+                                        newY = y1 + (obj->height - 0x100);
+                                        flags |= 2;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 1;
+                                    }
                                 }
                             }
                         }
                     }
-                    if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C
-                        && !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
-                    {
-                        if (hLow == -1 || hHigh != obj->unk3C)
-                        {
-                            s32 edge;
-
-                            edge = (row + 1) << 12;
-                            if (edge > curFront)
-                            {
-                                newY = edge + (obj->height - 0x100);
-                                flags |= 2;
-                                obj->hitTile = (u8 *)tile;
-                                STEP_SIDES(obj)->sides |= 1;
-                                break;
-                            }
-                        }
-                        else if (obj->flags210.byte & 0x40)
-                        {
-                            x0 = i << 12;
-                            x1 = (i + 1) << 12;
-                            y1 = (row + 1) << 12;
-                            if (tile->kindC == 13 && i == tgtLeft / 0x1000)
-                            {
-                                if (y1 - curFront - (curLeft - x0) > 0)
-                                {
-                                    s32 y0;
-                                    s32 a;
-                                    s32 b;
-
-                                    a = curLeft - x0;
-                                    y0 = y1 - 0x1000;
-                                    b = curFront - y0;
-                                    newX = a + (0x1000 - a - b) / 2 + x0 + (obj->width >> 1);
-                                    newY = b + (0x1000 - b - a) / 2 + y0 + (obj->height - 0x100);
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 1;
-                                }
-                            }
-                            else if (tile->kindC == 15 && i == end)
-                            {
-                                if (y1 - curFront - (x1 - curRight) > 0)
-                                {
-                                    s32 y0;
-                                    s32 a;
-                                    s32 b;
-
-                                    y0 = y1 - 0x1000;
-                                    a = curRight - x0;
-                                    b = curFront - y0;
-                                    newX = b + (a - b) / 2 + x0 - (obj->width >> 1);
-                                    newY = a + (b - a) / 2 + y0 + (obj->height - 0x100);
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 1;
-                                }
-                            }
-                            else
-                            {
-                                switch ((u32)tile->kindC)
-                                {
-                                case 9:
-                                    y1 -= 0x800;
-                                    break;
-                                case 10:
-                                    x1 -= 0x800;
-                                    break;
-                                case 11:
-                                    x0 += 0x800;
-                                    break;
-                                default:
-                                    continue;
-                                }
-                                if (((x0 < tgtRight && x1 > curLeft) || (x1 > tgtLeft && x0 < curRight))
-                                    && y1 <= tgtFront && y1 > curFront)
-                                {
-                                    newY = y1 + (obj->height - 0x100);
-                                    flags |= 2;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 1;
-                                }
-                            }
-                        }
-                    }
+                    break;
                 }
-                break;
-            }
-            case 1:
-            {
-                s32 row;
-                s32 end;
-                struct Tile *tile;
-                s32 sub;
-                s32 x0;
-                s32 x1;
-                s32 y0;
-                s32 ok;
-
-                i = tgtLeft / 0x1000;
-                row = (tgtBack - 1) / 0x1000 + pass;
-                end = (tgtRight - 1) / 0x1000;
-                for (; i <= end; i++)
+                case 1:
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
-                    if (pass != 0)
-                    {
-                        sub = 0;
-                        if (tile->kindA > 3u)
-                        {
-                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                                hBase += 0x400;
-                            else if (tile->mode & STEP_BITS(obj)->art)
-                                sub = 0x1000;
-                            else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
-                            {
-                                if (tile->kindA == 4)
-                                    hBase += obj->posX & 0xF00;
-                                else if (tile->kindA == 5)
-                                    hBase += 0x1000 - (obj->posX & 0xF00);
-                            }
-                            else
-                                sub = obj->width >> 1;
-                        }
-                        else if (tile->mode & STEP_BITS(obj)->art)
-                            sub = 0x1000;
-                        if ((hBase - sub > obj->unk3C && hBase - sub > curBase)
-                            || (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 && tile->shape == 1))
-                        {
-                            s32 edge;
+                    s32 row;
+                    s32 end;
+                    struct Tile *tile;
+                    s32 sub;
+                    s32 x0;
+                    s32 x1;
+                    s32 y0;
+                    s32 ok;
 
-                            edge = row << 12;
-                            if (edge < curBack)
-                            {
-                                newY = edge - 0x100;
-                                flags |= 2;
-                                obj->hitTile = (u8 *)tile;
-                                STEP_SIDES(obj)->sides |= 4;
-                                break;
-                            }
-                        }
-                    }
-                    if (obj->flags210.byte & 0x40)
+                    i = tgtLeft / 0x1000;
+                    row = (tgtBack - 1) / 0x1000 + pass;
+                    end = (tgtRight - 1) / 0x1000;
+                    for (; i <= end; i++)
                     {
-                        sub = 0;
+                        tile = (struct Tile *)obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
                         if (pass != 0)
                         {
-                            if ((u32)tile->kindC - 4 <= 2)
+                            sub = 0;
+                            if (tile->kindA > 3u)
                             {
                                 if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                                    hHigh += 0x400;
+                                    hBase += 0x400;
                                 else if (tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
                                 else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
                                 {
-                                    if (tile->kindC == 4)
-                                        hHigh += obj->posX & 0xF00;
-                                    else if (tile->kindC == 5)
-                                        hHigh += 0x1000 - (obj->posX & 0xF00);
+                                    if (tile->kindA == 4)
+                                        hBase += obj->posX & 0xF00;
+                                    else if (tile->kindA == 5)
+                                        hBase += 0x1000 - (obj->posX & 0xF00);
                                 }
                                 else
                                     sub = obj->width >> 1;
                             }
                             else if (tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
-                        }
-                        if ((pass != 0 || tile->kindC > 7)
-                            && ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop
-                                 && hHigh - sub > obj->unk3C)
-                                || (!(obj->flags210.byte & 2) && hHigh == obj->unk3C && tile->shape == 1 && tile->kindC == 1)))
-                        {
-                            x0 = i << 12;
-                            x1 = (i + 1) << 12;
-                            y0 = row << 12;
-                            if (tile->kindC == 15 && i == tgtLeft / 0x1000)
+                            if ((hBase - sub > obj->unk3C && hBase - sub > curBase) ||
+                                (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 &&
+                                 tile->shape == 1))
                             {
-                                if ((curBack - y0) - (curLeft - x0) > 0)
-                                {
-                                    s32 a;
-                                    s32 b;
+                                s32 edge;
 
-                                    a = curBack - y0;
-                                    b = curLeft - x0;
-                                    newX = a + (b - a) / 2 + x0 + (obj->width >> 1);
-                                    newY = b + (a - b) / 2 + y0 - 0x100;
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 4;
-                                }
-                            }
-                            else if (tile->kindC == 13 && i == end)
-                            {
-                                if ((curBack - y0) - (x1 - curRight) > 0)
+                                edge = row << 12;
+                                if (edge < curBack)
                                 {
-                                    s32 a;
-                                    s32 b;
-
-                                    a = curBack - y0;
-                                    b = curRight - x0;
-                                    newX = b + (0x1000 - b - a) / 2 + x0 - (obj->width >> 1);
-                                    newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 4;
-                                }
-                            }
-                            else if ((obj->flags210.byte & 4) || (tile->shape != 5 && tile->shape != 7))
-                            {
-                                ok = pass;
-                                switch ((u32)tile->kindC)
-                                {
-                                case 8:
-                                    break;
-                                case 9:
-                                    y0 += 0x800;
-                                    ok = 1;
-                                    break;
-                                case 10:
-                                    x0 += 0x800;
-                                    ok = 1;
-                                    break;
-                                case 11:
-                                    x1 -= 0x800;
-                                    ok = 1;
-                                    break;
-                                }
-                                if (ok && ((x0 < tgtRight && x1 > curLeft) || (x1 > tgtLeft && x0 < curRight))
-                                    && y0 >= tgtBack && y0 < curBack)
-                                {
-                                    newY = y0 - 0x100;
+                                    newY = edge - 0x100;
                                     flags |= 2;
                                     obj->hitTile = (u8 *)tile;
                                     STEP_SIDES(obj)->sides |= 4;
+                                    break;
+                                }
+                            }
+                        }
+                        if (obj->flags210.byte & 0x40)
+                        {
+                            sub = 0;
+                            if (pass != 0)
+                            {
+                                if ((u32)tile->kindC - 4 <= 2)
+                                {
+                                    if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                        hHigh += 0x400;
+                                    else if (tile->mode & STEP_BITS(obj)->art)
+                                        sub = 0x1000;
+                                    else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
+                                    {
+                                        if (tile->kindC == 4)
+                                            hHigh += obj->posX & 0xF00;
+                                        else if (tile->kindC == 5)
+                                            hHigh += 0x1000 - (obj->posX & 0xF00);
+                                    }
+                                    else
+                                        sub = obj->width >> 1;
+                                }
+                                else if (tile->mode & STEP_BITS(obj)->art)
+                                    sub = 0x1000;
+                            }
+                            if ((pass != 0 || tile->kindC > 7) &&
+                                ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
+                                  hHigh - sub > obj->unk3C) ||
+                                 (!(obj->flags210.byte & 2) && hHigh == obj->unk3C && tile->shape == 1 &&
+                                  tile->kindC == 1)))
+                            {
+                                x0 = i << 12;
+                                x1 = (i + 1) << 12;
+                                y0 = row << 12;
+                                if (tile->kindC == 15 && i == tgtLeft / 0x1000)
+                                {
+                                    if ((curBack - y0) - (curLeft - x0) > 0)
+                                    {
+                                        s32 a;
+                                        s32 b;
+
+                                        a = curBack - y0;
+                                        b = curLeft - x0;
+                                        newX = a + (b - a) / 2 + x0 + (obj->width >> 1);
+                                        newY = b + (a - b) / 2 + y0 - 0x100;
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 4;
+                                    }
+                                }
+                                else if (tile->kindC == 13 && i == end)
+                                {
+                                    if ((curBack - y0) - (x1 - curRight) > 0)
+                                    {
+                                        s32 a;
+                                        s32 b;
+
+                                        a = curBack - y0;
+                                        b = curRight - x0;
+                                        newX = b + (0x1000 - b - a) / 2 + x0 - (obj->width >> 1);
+                                        newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 4;
+                                    }
+                                }
+                                else if ((obj->flags210.byte & 4) || (tile->shape != 5 && tile->shape != 7))
+                                {
+                                    ok = pass;
+                                    switch ((u32)tile->kindC)
+                                    {
+                                    case 8:
+                                        break;
+                                    case 9:
+                                        y0 += 0x800;
+                                        ok = 1;
+                                        break;
+                                    case 10:
+                                        x0 += 0x800;
+                                        ok = 1;
+                                        break;
+                                    case 11:
+                                        x1 -= 0x800;
+                                        ok = 1;
+                                        break;
+                                    }
+                                    if (ok &&
+                                        ((x0 < tgtRight && x1 > curLeft) ||
+                                         (x1 > tgtLeft && x0 < curRight)) &&
+                                        y0 >= tgtBack && y0 < curBack)
+                                    {
+                                        newY = y0 - 0x100;
+                                        flags |= 2;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 4;
+                                    }
+                                }
+                            }
+                        }
+                        if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C &&
+                            !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
+                        {
+                            if (hLow == -1 || hHigh != obj->unk3C)
+                            {
+                                s32 edge;
+
+                                edge = row << 12;
+                                if (edge < curBack)
+                                {
+                                    newY = edge - 0x100;
+                                    flags |= 2;
+                                    obj->hitTile = (u8 *)tile;
+                                    STEP_SIDES(obj)->sides |= 4;
+                                    break;
+                                }
+                            }
+                            else if (obj->flags210.byte & 0x40)
+                            {
+                                x0 = i << 12;
+                                x1 = (i + 1) << 12;
+                                y0 = row << 12;
+                                if (tile->kindC == 12 && i == tgtLeft / 0x1000)
+                                {
+                                    if ((curBack - y0) - (curLeft - x0) > 0)
+                                    {
+                                        s32 a;
+                                        s32 b;
+
+                                        a = curBack - y0;
+                                        b = curLeft - x0;
+                                        newX = a + (b - a) / 2 + x0 + (obj->width >> 1);
+                                        newY = b + (a - b) / 2 + y0 - 0x100;
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 4;
+                                    }
+                                }
+                                else if (tile->kindC == 14 && i == end)
+                                {
+                                    if ((curBack - y0) - (x1 - curRight) > 0)
+                                    {
+                                        s32 a;
+                                        s32 b;
+
+                                        a = curBack - y0;
+                                        b = curRight - x0;
+                                        newX = b + (0x1000 - b - a) / 2 + x0 - (obj->width >> 1);
+                                        newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 4;
+                                    }
+                                }
+                                else
+                                {
+                                    switch ((u32)tile->kindC)
+                                    {
+                                    case 8:
+                                        y0 += 0x800;
+                                        break;
+                                    case 10:
+                                        x1 -= 0x800;
+                                        break;
+                                    case 11:
+                                        x0 += 0x800;
+                                        break;
+                                    default:
+                                        continue;
+                                    }
+                                    if (((x0 < tgtRight && x1 > curLeft) ||
+                                         (x1 > tgtLeft && x0 < curRight)) &&
+                                        y0 >= tgtBack && y0 < curBack)
+                                    {
+                                        newY = y0 - 0x100;
+                                        flags |= 2;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 4;
+                                    }
                                 }
                             }
                         }
                     }
-                    if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C
-                        && !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
-                    {
-                        if (hLow == -1 || hHigh != obj->unk3C)
-                        {
-                            s32 edge;
-
-                            edge = row << 12;
-                            if (edge < curBack)
-                            {
-                                newY = edge - 0x100;
-                                flags |= 2;
-                                obj->hitTile = (u8 *)tile;
-                                STEP_SIDES(obj)->sides |= 4;
-                                break;
-                            }
-                        }
-                        else if (obj->flags210.byte & 0x40)
-                        {
-                            x0 = i << 12;
-                            x1 = (i + 1) << 12;
-                            y0 = row << 12;
-                            if (tile->kindC == 12 && i == tgtLeft / 0x1000)
-                            {
-                                if ((curBack - y0) - (curLeft - x0) > 0)
-                                {
-                                    s32 a;
-                                    s32 b;
-
-                                    a = curBack - y0;
-                                    b = curLeft - x0;
-                                    newX = a + (b - a) / 2 + x0 + (obj->width >> 1);
-                                    newY = b + (a - b) / 2 + y0 - 0x100;
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 4;
-                                }
-                            }
-                            else if (tile->kindC == 14 && i == end)
-                            {
-                                if ((curBack - y0) - (x1 - curRight) > 0)
-                                {
-                                    s32 a;
-                                    s32 b;
-
-                                    a = curBack - y0;
-                                    b = curRight - x0;
-                                    newX = b + (0x1000 - b - a) / 2 + x0 - (obj->width >> 1);
-                                    newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 4;
-                                }
-                            }
-                            else
-                            {
-                                switch ((u32)tile->kindC)
-                                {
-                                case 8:
-                                    y0 += 0x800;
-                                    break;
-                                case 10:
-                                    x1 -= 0x800;
-                                    break;
-                                case 11:
-                                    x0 += 0x800;
-                                    break;
-                                default:
-                                    continue;
-                                }
-                                if (((x0 < tgtRight && x1 > curLeft) || (x1 > tgtLeft && x0 < curRight))
-                                    && y0 >= tgtBack && y0 < curBack)
-                                {
-                                    newY = y0 - 0x100;
-                                    flags |= 2;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 4;
-                                }
-                            }
-                        }
-                    }
+                    break;
                 }
-                break;
-            }
-            case 2:
-            {
-                s32 col;
-                s32 end;
-                struct Tile *tile;
-                s32 sub;
-                s32 x1;
-                s32 y0;
-                s32 y1;
-                s32 ok;
-
-                col = tgtLeft / 0x1000 - pass;
-                i = tgtFront / 0x1000;
-                end = (tgtBack - 1) / 0x1000;
-                for (; i <= end; i++)
+                case 2:
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
-                    if (pass != 0)
-                    {
-                        sub = 0;
-                        if (tile->kindA > 3u)
-                        {
-                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                                hBase += 0x400;
-                            else if (tile->mode & STEP_BITS(obj)->art)
-                                sub = 0x1000;
-                            else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
-                            {
-                                if (tile->kindA == 6)
-                                    hBase += 0x1000 - (obj->posY & 0xF00);
-                                else if (tile->kindA == 4)
-                                    hBase += 0x1000;
-                            }
-                            else
-                                sub = obj->height;
-                        }
-                        else if (tile->mode & STEP_BITS(obj)->art)
-                            sub = 0x1000;
-                        if ((hBase - sub > obj->unk3C && hBase - sub > curBase)
-                            || (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 && tile->shape == 1))
-                        {
-                            s32 edge;
+                    s32 col;
+                    s32 end;
+                    struct Tile *tile;
+                    s32 sub;
+                    s32 x1;
+                    s32 y0;
+                    s32 y1;
+                    s32 ok;
 
-                            edge = (col + 1) << 12;
-                            if (edge > curLeft)
-                            {
-                                newX = edge + (obj->width >> 1);
-                                flags |= 1;
-                                obj->hitTile = (u8 *)tile;
-                                STEP_SIDES(obj)->sides |= 8;
-                                break;
-                            }
-                        }
-                    }
-                    if (obj->flags210.byte & 0x40)
+                    col = tgtLeft / 0x1000 - pass;
+                    i = tgtFront / 0x1000;
+                    end = (tgtBack - 1) / 0x1000;
+                    for (; i <= end; i++)
                     {
-                        sub = 0;
+                        tile = (struct Tile *)obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
                         if (pass != 0)
                         {
-                            if ((u32)tile->kindC - 4 <= 2)
+                            sub = 0;
+                            if (tile->kindA > 3u)
                             {
                                 if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                                    hHigh += 0x400;
+                                    hBase += 0x400;
                                 else if (tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
                                 else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
                                 {
-                                    if (tile->kindC == 6)
-                                        hHigh += 0x1000 - (obj->posY & 0xF00);
-                                    else if (tile->kindC == 4)
-                                        hHigh += 0x1000;
+                                    if (tile->kindA == 6)
+                                        hBase += 0x1000 - (obj->posY & 0xF00);
+                                    else if (tile->kindA == 4)
+                                        hBase += 0x1000;
                                 }
                                 else
                                     sub = obj->height;
                             }
                             else if (tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
-                        }
-                        if ((pass != 0 || tile->kindC > 7)
-                            && ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop
-                                 && hHigh - sub > obj->unk3C)
-                                || (!(obj->flags210.byte & 2) && hHigh == obj->unk3C && tile->shape == 1 && tile->kindC == 1)))
-                        {
-                            y0 = i << 12;
-                            y1 = (i + 1) << 12;
-                            x1 = (col + 1) << 12;
-                            if (tile->kindC == 14 && i == tgtFront / 0x1000)
+                            if ((hBase - sub > obj->unk3C && hBase - sub > curBase) ||
+                                (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 &&
+                                 tile->shape == 1))
                             {
-                                if ((x1 - curLeft) - (curFront - y0) > 0)
-                                {
-                                    s32 x0;
-                                    s32 a;
-                                    s32 b;
+                                s32 edge;
 
-                                    a = curFront - y0;
-                                    x0 = x1 - 0x1000;
-                                    b = curLeft - x0;
-                                    newX = b + (0x1000 - b - a) / 2 + (obj->width >> 1) + x0;
-                                    newY = a + (0x1000 - a - b) / 2 + (obj->height - 0x100) + y0;
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 8;
-                                }
-                            }
-                            else if (tile->kindC == 15 && i == end)
-                            {
-                                if ((x1 - curLeft) - (y1 - curBack) > 0)
+                                edge = (col + 1) << 12;
+                                if (edge > curLeft)
                                 {
-                                    s32 x0;
-                                    s32 a;
-                                    s32 b;
-
-                                    x0 = x1 - 0x1000;
-                                    b = curLeft - x0;
-                                    a = curBack - y0;
-                                    newX = a + (b - a) / 2 + x0 + (obj->width >> 1);
-                                    newY = b + (a - b) / 2 + y0 - 0x100;
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 8;
-                                }
-                            }
-                            else if ((obj->flags210.byte & 4) || (tile->shape != 5 && tile->shape != 7))
-                            {
-                                ok = pass;
-                                switch ((u32)tile->kindC)
-                                {
-                                case 8:
-                                    y1 -= 0x800;
-                                    ok = 1;
-                                    break;
-                                case 9:
-                                    y0 += 0x800;
-                                    ok = 1;
-                                    break;
-                                case 10:
-                                    break;
-                                case 11:
-                                    x1 -= 0x800;
-                                    ok = 1;
-                                    break;
-                                }
-                                if (ok && ((y0 < tgtBack && y1 > curFront) || (y1 > tgtFront && y0 < curBack))
-                                    && x1 <= tgtLeft && x1 > curLeft)
-                                {
-                                    newX = x1 + (obj->width >> 1);
+                                    newX = edge + (obj->width >> 1);
                                     flags |= 1;
                                     obj->hitTile = (u8 *)tile;
                                     STEP_SIDES(obj)->sides |= 8;
+                                    break;
+                                }
+                            }
+                        }
+                        if (obj->flags210.byte & 0x40)
+                        {
+                            sub = 0;
+                            if (pass != 0)
+                            {
+                                if ((u32)tile->kindC - 4 <= 2)
+                                {
+                                    if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                        hHigh += 0x400;
+                                    else if (tile->mode & STEP_BITS(obj)->art)
+                                        sub = 0x1000;
+                                    else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
+                                    {
+                                        if (tile->kindC == 6)
+                                            hHigh += 0x1000 - (obj->posY & 0xF00);
+                                        else if (tile->kindC == 4)
+                                            hHigh += 0x1000;
+                                    }
+                                    else
+                                        sub = obj->height;
+                                }
+                                else if (tile->mode & STEP_BITS(obj)->art)
+                                    sub = 0x1000;
+                            }
+                            if ((pass != 0 || tile->kindC > 7) &&
+                                ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
+                                  hHigh - sub > obj->unk3C) ||
+                                 (!(obj->flags210.byte & 2) && hHigh == obj->unk3C && tile->shape == 1 &&
+                                  tile->kindC == 1)))
+                            {
+                                y0 = i << 12;
+                                y1 = (i + 1) << 12;
+                                x1 = (col + 1) << 12;
+                                if (tile->kindC == 14 && i == tgtFront / 0x1000)
+                                {
+                                    if ((x1 - curLeft) - (curFront - y0) > 0)
+                                    {
+                                        s32 x0;
+                                        s32 a;
+                                        s32 b;
+
+                                        a = curFront - y0;
+                                        x0 = x1 - 0x1000;
+                                        b = curLeft - x0;
+                                        newX = b + (0x1000 - b - a) / 2 + (obj->width >> 1) + x0;
+                                        newY = a + (0x1000 - a - b) / 2 + (obj->height - 0x100) + y0;
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 8;
+                                    }
+                                }
+                                else if (tile->kindC == 15 && i == end)
+                                {
+                                    if ((x1 - curLeft) - (y1 - curBack) > 0)
+                                    {
+                                        s32 x0;
+                                        s32 a;
+                                        s32 b;
+
+                                        x0 = x1 - 0x1000;
+                                        b = curLeft - x0;
+                                        a = curBack - y0;
+                                        newX = a + (b - a) / 2 + x0 + (obj->width >> 1);
+                                        newY = b + (a - b) / 2 + y0 - 0x100;
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 8;
+                                    }
+                                }
+                                else if ((obj->flags210.byte & 4) || (tile->shape != 5 && tile->shape != 7))
+                                {
+                                    ok = pass;
+                                    switch ((u32)tile->kindC)
+                                    {
+                                    case 8:
+                                        y1 -= 0x800;
+                                        ok = 1;
+                                        break;
+                                    case 9:
+                                        y0 += 0x800;
+                                        ok = 1;
+                                        break;
+                                    case 10:
+                                        break;
+                                    case 11:
+                                        x1 -= 0x800;
+                                        ok = 1;
+                                        break;
+                                    }
+                                    if (ok &&
+                                        ((y0 < tgtBack && y1 > curFront) ||
+                                         (y1 > tgtFront && y0 < curBack)) &&
+                                        x1 <= tgtLeft && x1 > curLeft)
+                                    {
+                                        newX = x1 + (obj->width >> 1);
+                                        flags |= 1;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 8;
+                                    }
+                                }
+                            }
+                        }
+                        if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C &&
+                            !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
+                        {
+                            if (hLow == -1 || hHigh != obj->unk3C)
+                            {
+                                s32 edge;
+
+                                edge = (col + 1) << 12;
+                                if (edge > curLeft)
+                                {
+                                    newX = edge + (obj->width >> 1);
+                                    flags |= 1;
+                                    obj->hitTile = (u8 *)tile;
+                                    STEP_SIDES(obj)->sides |= 8;
+                                    break;
+                                }
+                            }
+                            else if (obj->flags210.byte & 0x40)
+                            {
+                                y0 = i << 12;
+                                y1 = (i + 1) << 12;
+                                x1 = (col + 1) << 12;
+                                if (tile->kindC == 13 && i == tgtFront / 0x1000)
+                                {
+                                    if ((x1 - curLeft) - (curFront - y0) > 0)
+                                    {
+                                        s32 x0;
+                                        s32 a;
+                                        s32 b;
+
+                                        a = curFront - y0;
+                                        x0 = x1 - 0x1000;
+                                        b = curLeft - x0;
+                                        newX = b + (0x1000 - b - a) / 2 + (obj->width >> 1) + x0;
+                                        newY = a + (0x1000 - a - b) / 2 + (obj->height - 0x100) + y0;
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 8;
+                                    }
+                                }
+                                else if (tile->kindC == 12 && i == end)
+                                {
+                                    if ((x1 - curLeft) - (y1 - curBack) > 0)
+                                    {
+                                        s32 x0;
+                                        s32 a;
+                                        s32 b;
+
+                                        x0 = x1 - 0x1000;
+                                        b = curLeft - x0;
+                                        a = curBack - y0;
+                                        newX = a + (b - a) / 2 + x0 + (obj->width >> 1);
+                                        newY = b + (a - b) / 2 + y0 - 0x100;
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 8;
+                                    }
+                                }
+                                else
+                                {
+                                    switch ((u32)tile->kindC)
+                                    {
+                                    case 8:
+                                        y0 += 0x800;
+                                        break;
+                                    case 9:
+                                        y1 -= 0x800;
+                                        break;
+                                    case 10:
+                                        x1 -= 0x800;
+                                        break;
+                                    default:
+                                        continue;
+                                    }
+                                    if (((y0 < tgtBack && y1 > curFront) ||
+                                         (y1 > tgtFront && y0 < curBack)) &&
+                                        x1 <= tgtLeft && x1 > curLeft)
+                                    {
+                                        newX = x1 + (obj->width >> 1);
+                                        flags |= 1;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 8;
+                                    }
                                 }
                             }
                         }
                     }
-                    if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C
-                        && !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
-                    {
-                        if (hLow == -1 || hHigh != obj->unk3C)
-                        {
-                            s32 edge;
-
-                            edge = (col + 1) << 12;
-                            if (edge > curLeft)
-                            {
-                                newX = edge + (obj->width >> 1);
-                                flags |= 1;
-                                obj->hitTile = (u8 *)tile;
-                                STEP_SIDES(obj)->sides |= 8;
-                                break;
-                            }
-                        }
-                        else if (obj->flags210.byte & 0x40)
-                        {
-                            y0 = i << 12;
-                            y1 = (i + 1) << 12;
-                            x1 = (col + 1) << 12;
-                            if (tile->kindC == 13 && i == tgtFront / 0x1000)
-                            {
-                                if ((x1 - curLeft) - (curFront - y0) > 0)
-                                {
-                                    s32 x0;
-                                    s32 a;
-                                    s32 b;
-
-                                    a = curFront - y0;
-                                    x0 = x1 - 0x1000;
-                                    b = curLeft - x0;
-                                    newX = b + (0x1000 - b - a) / 2 + (obj->width >> 1) + x0;
-                                    newY = a + (0x1000 - a - b) / 2 + (obj->height - 0x100) + y0;
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 8;
-                                }
-                            }
-                            else if (tile->kindC == 12 && i == end)
-                            {
-                                if ((x1 - curLeft) - (y1 - curBack) > 0)
-                                {
-                                    s32 x0;
-                                    s32 a;
-                                    s32 b;
-
-                                    x0 = x1 - 0x1000;
-                                    b = curLeft - x0;
-                                    a = curBack - y0;
-                                    newX = a + (b - a) / 2 + x0 + (obj->width >> 1);
-                                    newY = b + (a - b) / 2 + y0 - 0x100;
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 8;
-                                }
-                            }
-                            else
-                            {
-                                switch ((u32)tile->kindC)
-                                {
-                                case 8:
-                                    y0 += 0x800;
-                                    break;
-                                case 9:
-                                    y1 -= 0x800;
-                                    break;
-                                case 10:
-                                    x1 -= 0x800;
-                                    break;
-                                default:
-                                    continue;
-                                }
-                                if (((y0 < tgtBack && y1 > curFront) || (y1 > tgtFront && y0 < curBack))
-                                    && x1 <= tgtLeft && x1 > curLeft)
-                                {
-                                    newX = x1 + (obj->width >> 1);
-                                    flags |= 1;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 8;
-                                }
-                            }
-                        }
-                    }
+                    break;
                 }
-                break;
-            }
-            case 3:
-            {
-                s32 col;
-                s32 end;
-                struct Tile *tile;
-                s32 sub;
-                s32 x0;
-                s32 y0;
-                s32 y1;
-                s32 ok;
-
-                col = (tgtRight - 1) / 0x1000 + pass;
-                i = tgtFront / 0x1000;
-                end = (tgtBack - 1) / 0x1000;
-                for (; i <= end; i++)
+                case 3:
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
-                    if (pass != 0)
+                    s32 col;
+                    s32 end;
+                    struct Tile *tile;
+                    s32 sub;
+                    s32 x0;
+                    s32 y0;
+                    s32 y1;
+                    s32 ok;
+
+                    col = (tgtRight - 1) / 0x1000 + pass;
+                    i = tgtFront / 0x1000;
+                    end = (tgtBack - 1) / 0x1000;
+                    for (; i <= end; i++)
                     {
+                        tile = (struct Tile *)obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
+                        if (pass != 0)
+                        {
+                            sub = 0;
+                            if ((u16)tile->kindA > 3u)
+                            {
+                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                    hBase += 0x400;
+                                else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                    sub = 0x1000;
+                                else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
+                                {
+                                    if ((u16)tile->kindA == 6)
+                                        hBase += 0x1000 - (obj->posY & 0xF00);
+                                    else if ((u16)tile->kindA == 5)
+                                        hBase += 0x1000;
+                                }
+                                else
+                                    sub = obj->height;
+                            }
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                sub = 0x1000;
+                            if ((hBase - sub > obj->unk3C && hBase - sub > curBase) ||
+                                (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 &&
+                                 tile->shape == 1))
+                            {
+                                s32 edge;
+
+                                edge = col << 12;
+                                if (edge < curRight)
+                                {
+                                    newX = edge - (obj->width >> 1);
+                                    flags |= 1;
+                                    obj->hitTile = (u8 *)tile;
+                                    STEP_SIDES(obj)->sides |= 2;
+                                    break;
+                                }
+                            }
+                        }
+                        if (obj->flags210.byte & 0x40)
+                        {
+                            sub = 0;
+                            if (pass != 0)
+                            {
+                                if ((u32)tile->kindC - 4 <= 2)
+                                {
+                                    if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                        hHigh += 0x400;
+                                    else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                        sub = 0x1000;
+                                    else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
+                                    {
+                                        if ((u16)tile->kindC == 6)
+                                            hHigh += 0x1000 - (obj->posY & 0xF00);
+                                        else if ((u16)tile->kindC == 5)
+                                            hHigh += 0x1000;
+                                    }
+                                    else
+                                        sub = obj->height;
+                                }
+                                else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                    sub = 0x1000;
+                            }
+                            if ((pass != 0 || tile->kindC > 7) &&
+                                ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
+                                  hHigh - sub > obj->unk3C) ||
+                                 (!(obj->flags210.byte & 2) && hHigh == obj->unk3C && tile->shape == 1 &&
+                                  tile->kindC == 1)))
+                            {
+                                y0 = i << 12;
+                                y1 = (i + 1) << 12;
+                                x0 = col << 12;
+                                if ((u16)tile->kindC == 12 && i == tgtFront / 0x1000)
+                                {
+                                    if ((curRight - x0) - (curFront - y0) > 0)
+                                    {
+                                        s32 a;
+                                        s32 b;
+
+                                        a = curRight - x0;
+                                        b = curFront - y0;
+                                        newX = b + (a - b) / 2 + x0 - (obj->width >> 1);
+                                        newY = a + (b - a) / 2 + y0 + (obj->height - 0x100);
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 2;
+                                    }
+                                }
+                                else if ((u16)tile->kindC == 13 && i == end)
+                                {
+                                    if ((curRight - x0) - (y1 - curBack) > 0)
+                                    {
+                                        s32 a;
+                                        s32 b;
+
+                                        a = curRight - x0;
+                                        b = curBack - y0;
+                                        newX = a + (0x1000 - a - b) / 2 + x0 - (obj->width >> 1);
+                                        newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 2;
+                                    }
+                                }
+                                else if ((obj->flags210.byte & 4) || (tile->shape != 5 && tile->shape != 7))
+                                {
+                                    ok = pass;
+                                    switch ((u32)tile->kindC)
+                                    {
+                                    case 8:
+                                        y1 -= 0x800;
+                                        ok = 1;
+                                        break;
+                                    case 9:
+                                        y0 += 0x800;
+                                        ok = 1;
+                                        break;
+                                    case 10:
+                                        x0 += 0x800;
+                                        ok = 1;
+                                        break;
+                                    case 11:
+                                        break;
+                                    }
+                                    if (ok &&
+                                        ((y0 < tgtBack && y1 > curFront) ||
+                                         (y1 > tgtFront && y0 < curBack)) &&
+                                        x0 >= tgtRight && x0 < curRight)
+                                    {
+                                        newX = x0 - (obj->width >> 1);
+                                        flags |= 1;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 2;
+                                    }
+                                }
+                            }
+                        }
+                        if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C &&
+                            !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
+                        {
+                            if (hLow == -1 || hHigh != obj->unk3C)
+                            {
+                                s32 edge;
+
+                                edge = col << 12;
+                                if (edge < curRight)
+                                {
+                                    newX = edge - (obj->width >> 1);
+                                    flags |= 1;
+                                    obj->hitTile = (u8 *)tile;
+                                    STEP_SIDES(obj)->sides |= 2;
+                                    break;
+                                }
+                            }
+                            else if (obj->flags210.byte & 0x40)
+                            {
+                                y0 = i << 12;
+                                y1 = (i + 1) << 12;
+                                x0 = col << 12;
+                                if ((u16)tile->kindC == 15 && i == tgtFront / 0x1000)
+                                {
+                                    if ((curRight - x0) - (curFront - y0) > 0)
+                                    {
+                                        s32 a;
+                                        s32 b;
+
+                                        a = curRight - x0;
+                                        b = curFront - y0;
+                                        newX = b + (a - b) / 2 + x0 - (obj->width >> 1);
+                                        newY = a + (b - a) / 2 + y0 + (obj->height - 0x100);
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 2;
+                                    }
+                                }
+                                else if ((u16)tile->kindC == 14 && i == end)
+                                {
+                                    if ((curRight - x0) - (y1 - curBack) > 0)
+                                    {
+                                        s32 a;
+                                        s32 b;
+
+                                        a = curRight - x0;
+                                        b = curBack - y0;
+                                        newX = a + (0x1000 - a - b) / 2 + x0 - (obj->width >> 1);
+                                        newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
+                                        flags = 3;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 2;
+                                    }
+                                }
+                                else
+                                {
+                                    switch ((u32)tile->kindC)
+                                    {
+                                    case 8:
+                                        y0 += 0x800;
+                                        break;
+                                    case 9:
+                                        y1 -= 0x800;
+                                        break;
+                                    case 11:
+                                        x0 += 0x800;
+                                        break;
+                                    default:
+                                        continue;
+                                    }
+                                    if (((y0 < tgtBack && y1 > curFront) ||
+                                         (y1 > tgtFront && y0 < curBack)) &&
+                                        x0 >= tgtRight && x0 < curRight)
+                                    {
+                                        newX = x0 - (obj->width >> 1);
+                                        flags |= 1;
+                                        obj->hitTile = (u8 *)tile;
+                                        STEP_SIDES(obj)->sides |= 2;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    break;
+                }
+                case 4:
+                {
+                    s32 cx;
+                    s32 cy;
+                    struct Tile *tile;
+                    s32 sub;
+
+                    cx = tgtLeft / 0x1000 - 1;
+                    cy = tgtFront / 0x1000 - 1;
+                    if (((cx + 1) << 12) > curLeft && ((cy + 1) << 12) > curFront)
+                    {
+                        tile = (struct Tile *)obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                         sub = 0;
                         if ((u16)tile->kindA > 3u)
                         {
@@ -2417,449 +2661,223 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 hBase += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
-                            else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
-                            {
-                                if ((u16)tile->kindA == 6)
-                                    hBase += 0x1000 - (obj->posY & 0xF00);
-                                else if ((u16)tile->kindA == 5)
-                                    hBase += 0x1000;
-                            }
-                            else
-                                sub = obj->height;
                         }
                         else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
-                        if ((hBase - sub > obj->unk3C && hBase - sub > curBase)
-                            || (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 && tile->shape == 1))
+                        if (hBase - sub > obj->unk3C && hBase - sub > curBase && ((cy + 1) << 12) > curFront)
                         {
-                            s32 edge;
-
-                            edge = col << 12;
-                            if (edge < curRight)
-                            {
-                                newX = edge - (obj->width >> 1);
-                                flags |= 1;
-                                obj->hitTile = (u8 *)tile;
-                                STEP_SIDES(obj)->sides |= 2;
-                                break;
-                            }
+                            newY = ((cy + 1) << 12) + (obj->height - 0x100);
+                            flags |= 2;
+                            obj->hitTile = (u8 *)tile;
+                            STEP_SIDES(obj)->sides |= 1;
+                            break;
                         }
-                    }
-                    if (obj->flags210.byte & 0x40)
-                    {
-                        sub = 0;
-                        if (pass != 0)
+                        if (obj->flags210.byte & 0x40)
                         {
+                            sub = 0;
                             if ((u32)tile->kindC - 4 <= 2)
                             {
                                 if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                     hHigh += 0x400;
                                 else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
-                                else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
-                                {
-                                    if ((u16)tile->kindC == 6)
-                                        hHigh += 0x1000 - (obj->posY & 0xF00);
-                                    else if ((u16)tile->kindC == 5)
-                                        hHigh += 0x1000;
-                                }
-                                else
-                                    sub = obj->height;
                             }
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
-                        }
-                        if ((pass != 0 || tile->kindC > 7)
-                            && ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop
-                                 && hHigh - sub > obj->unk3C)
-                                || (!(obj->flags210.byte & 2) && hHigh == obj->unk3C && tile->shape == 1 && tile->kindC == 1)))
-                        {
-                            y0 = i << 12;
-                            y1 = (i + 1) << 12;
-                            x0 = col << 12;
-                            if ((u16)tile->kindC == 12 && i == tgtFront / 0x1000)
+                            if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->unk3C && hLow < curTop &&
+                                hHigh - sub > curBase && ((cy + 1) << 12) > curFront)
                             {
-                                if ((curRight - x0) - (curFront - y0) > 0)
-                                {
-                                    s32 a;
-                                    s32 b;
-
-                                    a = curRight - x0;
-                                    b = curFront - y0;
-                                    newX = b + (a - b) / 2 + x0 - (obj->width >> 1);
-                                    newY = a + (b - a) / 2 + y0 + (obj->height - 0x100);
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 2;
-                                }
-                            }
-                            else if ((u16)tile->kindC == 13 && i == end)
-                            {
-                                if ((curRight - x0) - (y1 - curBack) > 0)
-                                {
-                                    s32 a;
-                                    s32 b;
-
-                                    a = curRight - x0;
-                                    b = curBack - y0;
-                                    newX = a + (0x1000 - a - b) / 2 + x0 - (obj->width >> 1);
-                                    newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 2;
-                                }
-                            }
-                            else if ((obj->flags210.byte & 4) || (tile->shape != 5 && tile->shape != 7))
-                            {
-                                ok = pass;
-                                switch ((u32)tile->kindC)
-                                {
-                                case 8:
-                                    y1 -= 0x800;
-                                    ok = 1;
-                                    break;
-                                case 9:
-                                    y0 += 0x800;
-                                    ok = 1;
-                                    break;
-                                case 10:
-                                    x0 += 0x800;
-                                    ok = 1;
-                                    break;
-                                case 11:
-                                    break;
-                                }
-                                if (ok && ((y0 < tgtBack && y1 > curFront) || (y1 > tgtFront && y0 < curBack))
-                                    && x0 >= tgtRight && x0 < curRight)
-                                {
-                                    newX = x0 - (obj->width >> 1);
-                                    flags |= 1;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 2;
-                                }
-                            }
-                        }
-                    }
-                    if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C
-                        && !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
-                    {
-                        if (hLow == -1 || hHigh != obj->unk3C)
-                        {
-                            s32 edge;
-
-                            edge = col << 12;
-                            if (edge < curRight)
-                            {
-                                newX = edge - (obj->width >> 1);
-                                flags |= 1;
+                                newY = ((cy + 1) << 12) + (obj->height - 0x100);
+                                flags |= 2;
                                 obj->hitTile = (u8 *)tile;
-                                STEP_SIDES(obj)->sides |= 2;
-                                break;
-                            }
-                        }
-                        else if (obj->flags210.byte & 0x40)
-                        {
-                            y0 = i << 12;
-                            y1 = (i + 1) << 12;
-                            x0 = col << 12;
-                            if ((u16)tile->kindC == 15 && i == tgtFront / 0x1000)
-                            {
-                                if ((curRight - x0) - (curFront - y0) > 0)
-                                {
-                                    s32 a;
-                                    s32 b;
-
-                                    a = curRight - x0;
-                                    b = curFront - y0;
-                                    newX = b + (a - b) / 2 + x0 - (obj->width >> 1);
-                                    newY = a + (b - a) / 2 + y0 + (obj->height - 0x100);
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 2;
-                                }
-                            }
-                            else if ((u16)tile->kindC == 14 && i == end)
-                            {
-                                if ((curRight - x0) - (y1 - curBack) > 0)
-                                {
-                                    s32 a;
-                                    s32 b;
-
-                                    a = curRight - x0;
-                                    b = curBack - y0;
-                                    newX = a + (0x1000 - a - b) / 2 + x0 - (obj->width >> 1);
-                                    newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
-                                    flags = 3;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 2;
-                                }
-                            }
-                            else
-                            {
-                                switch ((u32)tile->kindC)
-                                {
-                                case 8:
-                                    y0 += 0x800;
-                                    break;
-                                case 9:
-                                    y1 -= 0x800;
-                                    break;
-                                case 11:
-                                    x0 += 0x800;
-                                    break;
-                                default:
-                                    continue;
-                                }
-                                if (((y0 < tgtBack && y1 > curFront) || (y1 > tgtFront && y0 < curBack))
-                                    && x0 >= tgtRight && x0 < curRight)
-                                {
-                                    newX = x0 - (obj->width >> 1);
-                                    flags |= 1;
-                                    obj->hitTile = (u8 *)tile;
-                                    STEP_SIDES(obj)->sides |= 2;
-                                }
+                                STEP_SIDES(obj)->sides |= 1;
                             }
                         }
                     }
+                    break;
                 }
-                break;
-            }
-            case 4:
-            {
-                s32 cx;
-                s32 cy;
-                struct Tile *tile;
-                s32 sub;
-
-                cx = tgtLeft / 0x1000 - 1;
-                cy = tgtFront / 0x1000 - 1;
-                if (((cx + 1) << 12) > curLeft && ((cy + 1) << 12) > curFront)
+                case 5:
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
-                    sub = 0;
-                    if ((u16)tile->kindA > 3u)
+                    s32 cx;
+                    s32 cy;
+                    struct Tile *tile;
+                    s32 sub;
+
+                    cx = (tgtRight - 0x100) / 0x1000 + 1;
+                    cy = tgtFront / 0x1000 - 1;
+                    if ((cx << 12) < curRight && ((cy + 1) << 12) > curFront)
                     {
-                        if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                            hBase += 0x400;
-                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
-                            sub = 0x1000;
-                    }
-                    else if ((u32)tile->mode & STEP_BITS(obj)->art)
-                        sub = 0x1000;
-                    if (hBase - sub > obj->unk3C && hBase - sub > curBase && ((cy + 1) << 12) > curFront)
-                    {
-                        newY = ((cy + 1) << 12) + (obj->height - 0x100);
-                        flags |= 2;
-                        obj->hitTile = (u8 *)tile;
-                        STEP_SIDES(obj)->sides |= 1;
-                        break;
-                    }
-                    if (obj->flags210.byte & 0x40)
-                    {
+                        tile = (struct Tile *)obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                         sub = 0;
-                        if ((u32)tile->kindC - 4 <= 2)
+                        if ((u16)tile->kindA > 3u)
                         {
                             if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                                hHigh += 0x400;
+                                hBase += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
                         else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
-                        if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->unk3C && hLow < curTop
-                            && hHigh - sub > curBase && ((cy + 1) << 12) > curFront)
+                        if (hBase - sub > obj->unk3C && hBase - sub > curBase && ((cy + 1) << 12) > curFront)
                         {
                             newY = ((cy + 1) << 12) + (obj->height - 0x100);
                             flags |= 2;
                             obj->hitTile = (u8 *)tile;
                             STEP_SIDES(obj)->sides |= 1;
+                            break;
+                        }
+                        if (obj->flags210.byte & 0x40)
+                        {
+                            sub = 0;
+                            if ((u32)tile->kindC - 4 <= 2)
+                            {
+                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                    hHigh += 0x400;
+                                else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                    sub = 0x1000;
+                            }
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                sub = 0x1000;
+                            if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->unk3C && hLow < curTop &&
+                                hHigh - sub > curBase && ((cy + 1) << 12) > curFront)
+                            {
+                                newY = ((cy + 1) << 12) + (obj->height - 0x100);
+                                flags |= 2;
+                                obj->hitTile = (u8 *)tile;
+                                STEP_SIDES(obj)->sides |= 1;
+                            }
                         }
                     }
+                    break;
                 }
-                break;
-            }
-            case 5:
-            {
-                s32 cx;
-                s32 cy;
-                struct Tile *tile;
-                s32 sub;
-
-                cx = (tgtRight - 0x100) / 0x1000 + 1;
-                cy = tgtFront / 0x1000 - 1;
-                if ((cx << 12) < curRight && ((cy + 1) << 12) > curFront)
+                case 6:
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
-                    sub = 0;
-                    if ((u16)tile->kindA > 3u)
+                    s32 cx;
+                    s32 cy;
+                    struct Tile *tile;
+                    s32 sub;
+
+                    cx = tgtLeft / 0x1000 - 1;
+                    cy = (tgtBack - 0x100) / 0x1000 + 1;
+                    if (((cx + 1) << 12) > curLeft && (cy << 12) < curBack)
                     {
-                        if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                            hBase += 0x400;
-                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
-                            sub = 0x1000;
-                    }
-                    else if ((u32)tile->mode & STEP_BITS(obj)->art)
-                        sub = 0x1000;
-                    if (hBase - sub > obj->unk3C && hBase - sub > curBase && ((cy + 1) << 12) > curFront)
-                    {
-                        newY = ((cy + 1) << 12) + (obj->height - 0x100);
-                        flags |= 2;
-                        obj->hitTile = (u8 *)tile;
-                        STEP_SIDES(obj)->sides |= 1;
-                        break;
-                    }
-                    if (obj->flags210.byte & 0x40)
-                    {
+                        tile = (struct Tile *)obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                         sub = 0;
-                        if ((u32)tile->kindC - 4 <= 2)
+                        if ((u16)tile->kindA > 3u)
                         {
                             if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                                hHigh += 0x400;
+                                hBase += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
                         else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
-                        if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->unk3C && hLow < curTop
-                            && hHigh - sub > curBase && ((cy + 1) << 12) > curFront)
-                        {
-                            newY = ((cy + 1) << 12) + (obj->height - 0x100);
-                            flags |= 2;
-                            obj->hitTile = (u8 *)tile;
-                            STEP_SIDES(obj)->sides |= 1;
-                        }
-                    }
-                }
-                break;
-            }
-            case 6:
-            {
-                s32 cx;
-                s32 cy;
-                struct Tile *tile;
-                s32 sub;
-
-                cx = tgtLeft / 0x1000 - 1;
-                cy = (tgtBack - 0x100) / 0x1000 + 1;
-                if (((cx + 1) << 12) > curLeft && (cy << 12) < curBack)
-                {
-                    tile = (struct Tile *)obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
-                    sub = 0;
-                    if ((u16)tile->kindA > 3u)
-                    {
-                        if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                            hBase += 0x400;
-                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
-                            sub = 0x1000;
-                    }
-                    else if ((u32)tile->mode & STEP_BITS(obj)->art)
-                        sub = 0x1000;
-                    if (hBase - sub > obj->unk3C && hBase - sub > curBase && (cy << 12) < curBack)
-                    {
-                        newY = (cy << 12) - 0x100;
-                        flags |= 2;
-                        obj->hitTile = (u8 *)tile;
-                        STEP_SIDES(obj)->sides |= 4;
-                        break;
-                    }
-                    if (obj->flags210.byte & 0x40)
-                    {
-                        sub = 0;
-                        if ((u32)tile->kindC - 4 <= 2)
-                        {
-                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                                hHigh += 0x400;
-                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
-                                sub = 0x1000;
-                        }
-                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
-                            sub = 0x1000;
-                        if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->unk3C && hLow < curTop
-                            && hHigh - sub > curBase && (cy << 12) < curBack)
+                        if (hBase - sub > obj->unk3C && hBase - sub > curBase && (cy << 12) < curBack)
                         {
                             newY = (cy << 12) - 0x100;
                             flags |= 2;
                             obj->hitTile = (u8 *)tile;
                             STEP_SIDES(obj)->sides |= 4;
+                            break;
+                        }
+                        if (obj->flags210.byte & 0x40)
+                        {
+                            sub = 0;
+                            if ((u32)tile->kindC - 4 <= 2)
+                            {
+                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                    hHigh += 0x400;
+                                else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                    sub = 0x1000;
+                            }
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                sub = 0x1000;
+                            if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->unk3C && hLow < curTop &&
+                                hHigh - sub > curBase && (cy << 12) < curBack)
+                            {
+                                newY = (cy << 12) - 0x100;
+                                flags |= 2;
+                                obj->hitTile = (u8 *)tile;
+                                STEP_SIDES(obj)->sides |= 4;
+                            }
                         }
                     }
+                    break;
                 }
-                break;
-            }
-            case 7:
-            {
-                s32 cx;
-                s32 cy;
-                struct Tile *tile;
-                s32 sub;
-
-                cx = (tgtRight - 0x100) / 0x1000 + 1;
-                cy = (tgtBack - 0x100) / 0x1000 + 1;
-                if ((cx << 12) < curRight && (cy << 12) < curBack)
+                case 7:
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
-                    sub = 0;
-                    if ((u16)tile->kindA > 3u)
+                    s32 cx;
+                    s32 cy;
+                    struct Tile *tile;
+                    s32 sub;
+
+                    cx = (tgtRight - 0x100) / 0x1000 + 1;
+                    cy = (tgtBack - 0x100) / 0x1000 + 1;
+                    if ((cx << 12) < curRight && (cy << 12) < curBack)
                     {
-                        if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                            hBase += 0x400;
-                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
-                            sub = 0x1000;
-                    }
-                    else if ((u32)tile->mode & STEP_BITS(obj)->art)
-                        sub = 0x1000;
-                    if (hBase - sub > obj->unk3C && hBase - sub > curBase && (cy << 12) < curBack)
-                    {
-                        newY = (cy << 12) - 0x100;
-                        flags |= 2;
-                        obj->hitTile = (u8 *)tile;
-                        STEP_SIDES(obj)->sides |= 4;
-                        break;
-                    }
-                    if (obj->flags210.byte & 0x40)
-                    {
+                        tile = (struct Tile *)obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                         sub = 0;
-                        if ((u32)tile->kindC - 4 <= 2)
+                        if ((u16)tile->kindA > 3u)
                         {
                             if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
-                                hHigh += 0x400;
+                                hBase += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
                         else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
-                        if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->unk3C && hLow < curTop
-                            && hHigh - sub > curBase && (cy << 12) < curBack)
+                        if (hBase - sub > obj->unk3C && hBase - sub > curBase && (cy << 12) < curBack)
                         {
                             newY = (cy << 12) - 0x100;
                             flags |= 2;
                             obj->hitTile = (u8 *)tile;
                             STEP_SIDES(obj)->sides |= 4;
+                            break;
+                        }
+                        if (obj->flags210.byte & 0x40)
+                        {
+                            sub = 0;
+                            if ((u32)tile->kindC - 4 <= 2)
+                            {
+                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                    hHigh += 0x400;
+                                else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                    sub = 0x1000;
+                            }
+                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                sub = 0x1000;
+                            if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->unk3C && hLow < curTop &&
+                                hHigh - sub > curBase && (cy << 12) < curBack)
+                            {
+                                newY = (cy << 12) - 0x100;
+                                flags |= 2;
+                                obj->hitTile = (u8 *)tile;
+                                STEP_SIDES(obj)->sides |= 4;
+                            }
                         }
                     }
+                    break;
                 }
-                break;
-            }
-            }
-            if (flags & 1)
-            {
-                u32 width;
+                }
+                if (flags & 1)
+                {
+                    u32 width;
 
-                obj->posX = newX;
-                width = obj->width;
-                curLeft = newX - (width >> 1);
-                curRight = curLeft + width;
+                    obj->posX = newX;
+                    width = obj->width;
+                    curLeft = newX - (width >> 1);
+                    curRight = curLeft + width;
+                }
+                if (flags & 2)
+                {
+                    obj->posY = newY;
+                    curFront = newY - (obj->height - 0x100);
+                    curBack = curFront + obj->height;
+                }
+                if (*list == -1)
+                    break;
             }
-            if (flags & 2)
-            {
-                obj->posY = newY;
-                curFront = newY - (obj->height - 0x100);
-                curBack = curFront + obj->height;
-            }
-            if (*list == -1)
-                break;
         }
-    }
     }
     if (STEP_BITS(obj)->sides && (obj->moveFlags2B5 & 7) && (obj->flags2B6 & 0x80))
         obj_finish_move_step(obj);

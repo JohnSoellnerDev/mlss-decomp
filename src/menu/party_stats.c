@@ -30,7 +30,6 @@
 #include "globals.h"
 #include "struct/sprite.h"
 
-
 // A sprite a menu screen moves around (ScreenView.tweens[12], 0x40 bytes each).
 struct TweenEntry
 {
@@ -147,7 +146,6 @@ enum SlideState
     SLIDE_MOVE_RIGHT = 3,
 };
 
-
 // One OAM entry (attributes 0-2 and the affine parameter), as draw_number_tiles writes it
 struct OamAttrs
 {
@@ -180,7 +178,8 @@ extern const u8 gTimeTemplate[];
 /* draw_sprite, inlined where it's called with constants: writes one OAM entry and returns the
  * next one, unless the sprite is entirely above the screen (y negative and below its height
  * from gTimeTemplate[shape][size]). */
-static inline u16 *draw_sprite_inline_u(u16 *oam, s16 x, u16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
+static inline u16 *draw_sprite_inline_u(u16 *oam, s16 x, u16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio,
+                                        u8 palette, u8 flipH, u8 flipV)
 {
     u8 heights[3][4];
     u16 attrY;
@@ -201,6 +200,7 @@ static inline u16 *draw_sprite_inline_u(u16 *oam, s16 x, u16 y, u8 mode, u8 shap
 }
 
 extern const u8 gWindowWaveTable[];
+
 /* One frame of the screen's window wave (drawn while waveFlag is set). The I/O register shadows at
    0x02000000 get: WIN0V (gWin0VShadow) top = gWindowWaveTable[frame of waveSrc] down to line 160;
    every 5th frame BLDALPHA (gBldAlphaShadow) one more step of EVB (blendHi, up to 8); and BG0VOFS
@@ -251,14 +251,13 @@ u32 screen_wave_frame(struct ScreenView *screen)
     return phase;
 }
 
-void tween_move_to(screen, index, mode, relative, x, y, speed)
-    struct ScreenView *screen;
-    u8 index;
-    u32 mode;
-    u32 relative;
-    s32 x;
-    s32 y;
-    u16 speed;
+void tween_move_to(screen, index, mode, relative, x, y, speed) struct ScreenView *screen;
+u8 index;
+u32 mode;
+u32 relative;
+s32 x;
+s32 y;
+u16 speed;
 {
     s32 dx;
     s32 dy;
@@ -300,9 +299,11 @@ void tween_move_to(screen, index, mode, relative, x, y, speed)
         else
             s = spd;
         vel = (s16)s;
-        v = (gSineTable[screen->tweens[index].angle] * vel) / 0x4000 + (((gSineTable[screen->tweens[index].angle] * vel) / 0x2000) & 1);
+        v = (gSineTable[screen->tweens[index].angle] * vel) / 0x4000 +
+            (((gSineTable[screen->tweens[index].angle] * vel) / 0x2000) & 1);
         screen->tweens[index].velX = v;
-        v = -((gCosineTable[screen->tweens[index].angle] * vel) / 0x4000 + (((gCosineTable[screen->tweens[index].angle] * vel) / 0x2000) & 1));
+        v = -((gCosineTable[screen->tweens[index].angle] * vel) / 0x4000 +
+              (((gCosineTable[screen->tweens[index].angle] * vel) / 0x2000) & 1));
         screen->tweens[index].velY = v;
         screen->tweens[index].unk36 = screen->tweens[index].velX;
         screen->tweens[index].unk38 = screen->tweens[index].velY;
@@ -312,7 +313,8 @@ void tween_move_to(screen, index, mode, relative, x, y, speed)
         s32 vel;
 
         screen->tweens[index].duration = spd;
-        vel = (s16)((MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dxPixels * dxPixels + dyPixels * dyPixels) << 8) / screen->tweens[index].duration);
+        vel = (s16)((MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dxPixels * dxPixels + dyPixels * dyPixels) << 8) /
+                    screen->tweens[index].duration);
         screen->tweens[index].unk36 = (gSineTable[screen->tweens[index].angle] * vel) / 0x4000;
         screen->tweens[index].unk38 = -((gCosineTable[screen->tweens[index].angle] * vel) / 0x4000);
     }
@@ -338,8 +340,16 @@ u8 tween_step(struct ScreenView *screen, u8 index)
         screen->tweens[index].frame++;
         if ((screen->tweens[index].flags3C & 6) == 4)
         {
-            screen->tweens[index].x = screen->tweens[index].startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((screen->tweens[index].endX - screen->tweens[index].startX) * screen->tweens[index].frame, screen->tweens[index].duration);
-            screen->tweens[index].y = screen->tweens[index].startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((screen->tweens[index].endY - screen->tweens[index].startY) * screen->tweens[index].frame, screen->tweens[index].duration);
+            screen->tweens[index].x =
+                screen->tweens[index].startX +
+                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+                    (screen->tweens[index].endX - screen->tweens[index].startX) * screen->tweens[index].frame,
+                    screen->tweens[index].duration);
+            screen->tweens[index].y =
+                screen->tweens[index].startY +
+                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+                    (screen->tweens[index].endY - screen->tweens[index].startY) * screen->tweens[index].frame,
+                    screen->tweens[index].duration);
             screen->tweens[index].sprite->x = screen->tweens[index].x / 256;
             screen->tweens[index].sprite->y = screen->tweens[index].y / 256;
             if (screen->tweens[index].frame >= screen->tweens[index].duration)
@@ -358,15 +368,19 @@ u8 tween_step(struct ScreenView *screen, u8 index)
             screen->tweens[index].sprite->x = screen->tweens[index].x / 256;
             screen->tweens[index].sprite->y = screen->tweens[index].y / 256;
             done = 0;
-            if ((screen->tweens[index].endX >= screen->tweens[index].startX && screen->tweens[index].endX - 0x100 <= screen->tweens[index].x)
-                || (screen->tweens[index].endX <= screen->tweens[index].startX && screen->tweens[index].endX + 0x100 >= screen->tweens[index].x))
+            if ((screen->tweens[index].endX >= screen->tweens[index].startX &&
+                 screen->tweens[index].endX - 0x100 <= screen->tweens[index].x) ||
+                (screen->tweens[index].endX <= screen->tweens[index].startX &&
+                 screen->tweens[index].endX + 0x100 >= screen->tweens[index].x))
             {
                 screen->tweens[index].x = screen->tweens[index].endX;
                 screen->tweens[index].sprite->x = screen->tweens[index].x / 256;
                 done = 1;
             }
-            if ((screen->tweens[index].endY >= screen->tweens[index].startY && screen->tweens[index].endY - 0x100 <= screen->tweens[index].y)
-                || (screen->tweens[index].endY <= screen->tweens[index].startY && screen->tweens[index].endY + 0x100 >= screen->tweens[index].y))
+            if ((screen->tweens[index].endY >= screen->tweens[index].startY &&
+                 screen->tweens[index].endY - 0x100 <= screen->tweens[index].y) ||
+                (screen->tweens[index].endY <= screen->tweens[index].startY &&
+                 screen->tweens[index].endY + 0x100 >= screen->tweens[index].y))
             {
                 screen->tweens[index].y = screen->tweens[index].endY;
                 screen->tweens[index].sprite->y = screen->tweens[index].y / 256;
@@ -398,27 +412,32 @@ void tween_save_sprite_state(struct ScreenView *screen)
         {
             screen->tweens[i].savedX = screen->tweens[i].sprite->x;
             screen->tweens[i].savedY = screen->tweens[i].sprite->y;
-            screen->tweens[i].savedAttr2 = ((((u32)screen->tweens[i].sprite->b1E.byte << 28) >> 16) + 0x1000) | screen->tweens[i].sprite->key16;
+            screen->tweens[i].savedAttr2 =
+                ((((u32)screen->tweens[i].sprite->b1E.byte << 28) >> 16) + 0x1000) |
+                screen->tweens[i].sprite->key16;
             screen->tweens[i].savedUnkA = screen->tweens[i].unk3A;
             screen->tweens[i].savedUnk24 = screen->tweens[i].sprite->unk24;
             screen->tweens[i].savedUnk25 = screen->tweens[i].sprite->unk25;
             screen->tweens[i].savedUnk3D = screen->tweens[i].unk3D;
             screen->tweens[i].savedUnk20 = screen->tweens[i].sprite->animSpeed;
-            ((struct TweenSavedBits8 *)&screen->tweens[i])->active = ((struct TweenFlags *)&screen->tweens[i].flags3C)->active;
-            ((struct TweenSavedBits16 *)&screen->tweens[i])->flag12_4 = screen->tweens[i].sprite->flags.bits.hold;
-            ((struct TweenSavedBits16 *)&screen->tweens[i])->flag11_6 = screen->tweens[i].sprite->mirror.bits.flip;
+            ((struct TweenSavedBits8 *)&screen->tweens[i])->active =
+                ((struct TweenFlags *)&screen->tweens[i].flags3C)->active;
+            ((struct TweenSavedBits16 *)&screen->tweens[i])->flag12_4 =
+                screen->tweens[i].sprite->flags.bits.hold;
+            ((struct TweenSavedBits16 *)&screen->tweens[i])->flag11_6 =
+                screen->tweens[i].sprite->mirror.bits.flip;
             bits = ((struct SprBits1F *)&screen->tweens[i].sprite->unk1F.byte)->f0 & 3;
             ((struct TweenSavedBits8 *)&screen->tweens[i])->bits1F_0 = bits;
             bits = ((struct SprBits1F *)&screen->tweens[i].sprite->unk1F.byte)->f2 & 3;
             ((struct TweenSavedBits8 *)&screen->tweens[i])->bits1F_2 = bits;
-            ((struct TweenSavedBits16 *)&screen->tweens[i])->bits1F_4 = ((struct SprBits1F *)&screen->tweens[i].sprite->unk1F.byte)->f4 & 3;
+            ((struct TweenSavedBits16 *)&screen->tweens[i])->bits1F_4 =
+                ((struct SprBits1F *)&screen->tweens[i].sprite->unk1F.byte)->f4 & 3;
             bits = ((struct SprBits1F *)&screen->tweens[i].sprite->unk1F.byte)->f6 & 3;
             ((struct TweenSavedBits8 *)&screen->tweens[i])->bits1F_6 = bits;
             screen->tweens[i].savedUnkE = screen->tweens[i].sprite->unkE;
         }
     }
 }
-
 
 /* Draws the level of both brothers (party entries 0x3C bytes apart). */
 static inline u16 *bro_levels_draw(u16 *oam)
@@ -517,7 +536,8 @@ void screen_view_update(struct ViewOwner *owner)
                 {
                     s32 left = 0x2C;
 
-                    screen->cursor->y = left - (u8)flag222a * 8 - (u8)flag220 * 16 + screen->category * (0x20 - (u8)flag222b * 8);
+                    screen->cursor->y = left - (u8)flag222a * 8 - (u8)flag220 * 16 +
+                                        screen->category * (0x20 - (u8)flag222b * 8);
                 }
                 sprite_update_cd0(screen->cursor);
                 break;
@@ -561,8 +581,7 @@ void screen_view_update(struct ViewOwner *owner)
                 }
                 break;
             case SCREEN_MODE_PARTY_OVERVIEW:
-                if (screen->cursor->key16 == (langTiles[gSys.lang] & 0xFFF)
-                    && screen->pick != 0xFF)
+                if (screen->cursor->key16 == (langTiles[gSys.lang] & 0xFFF) && screen->pick != 0xFF)
                 {
                     setup_obj_10bc(screen->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
                 }
@@ -583,7 +602,8 @@ void screen_view_update(struct ViewOwner *owner)
             }
         }
 
-        if (screen->mode == SCREEN_MODE_PARTY_OVERVIEW && !(screen->slide->state % 2) && screen->waveFlag == 0)
+        if (screen->mode == SCREEN_MODE_PARTY_OVERVIEW && !(screen->slide->state % 2) &&
+            screen->waveFlag == 0)
         {
             oam = bro_levels_draw(oam);
         }
@@ -673,7 +693,8 @@ void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 
     }
 }
 
-/* Returns the 4bpp tile number (0-1023, 32 bytes each) of VRAM address addr, relative to the char base block that BG0CNT selects. Same as vram_tile_index in system/save_game.c. */
+/* Returns the 4bpp tile number (0-1023, 32 bytes each) of VRAM address addr, relative to the char base
+ * block that BG0CNT selects. Same as vram_tile_index in system/save_game.c. */
 u32 vram_addr_to_tile_num(u32 unused, u32 addr)
 {
     return ((addr - ((gBg0CntShadow & 0xC) << 12)) << 17) >> 22;
@@ -722,7 +743,8 @@ void ensure_tween_sprite(struct StatsCtx *ctx, u8 idx, s32 spriteId)
     }
 }
 
-/* Returns 1 when the unpack queue is empty (gUnpackQueueCount is the number of jobs waiting in it), else 0. */
+/* Returns 1 when the unpack queue is empty (gUnpackQueueCount is the number of jobs waiting in it), else
+ * 0. */
 u32 unpack_queue_empty(void)
 {
     if (gUnpackQueueCount == 0)
@@ -732,7 +754,8 @@ u32 unpack_queue_empty(void)
     return 0;
 }
 
-/* Gives stats tween `index` a sprite for resource id `resourceId` (bits 12-15: bank + 1, bits 0-11: entry). */
+/* Gives stats tween `index` a sprite for resource id `resourceId` (bits 12-15: bank + 1, bits 0-11:
+ * entry). */
 void stats_tween_create_sprite(struct StatsCtx *stats, u8 index, s32 resourceId)
 {
     stats->tweens[index].sprite = create_obj_de4((resourceId >> 12) - 1, resourceId, 1, -1, -1, -1, -1);
@@ -807,7 +830,8 @@ u16 *draw_bro_levels(void *unused, u16 *oam)
     return bro_levels_draw(oam);
 }
 
-/* HBlank interrupt: stops DMA0, then restarts it to write the window value at gWinLineTablePtr into WIN0H (0x04000040) on every line (repeat, destination fixed). */
+/* HBlank interrupt: stops DMA0, then restarts it to write the window value at gWinLineTablePtr into WIN0H
+ * (0x04000040) on every line (repeat, destination fixed). */
 void window_irq_callback(void)
 {
     vu32 *dma = (vu32 *)REG_ADDR_DMA0SAD;
@@ -985,19 +1009,21 @@ u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value)
    tile 0xC0 and palette 2. Returns the advanced OAM pointer. */
 u16 *draw_member_status(u16 *oam, u8 member0Active, u8 member1Active)
 {
-  u16 tiles[2] = {(member0Active) ? (0xD4) : (0xC0), (member1Active) ? (0xD4) : (0xC0)};
-  u8 pals[2] = {(member0Active) ? (3) : (2), (member1Active) ? (3) : (2)};
-  s32 i;
-  int flip;
-  flip = 0;
-  for (i = 0; i < 2; i++)
-  {
-    oam = draw_sprite_inline_u(oam, 0xAC - (i * 0x28), 0x44, 0, flip, 2, tiles[i] + 0x20, 3, pals[i], 0, 0);
-    oam = draw_sprite_inline_u(oam, 0xAC - (i * 0x28), 0x64, 0, 1, 1, tiles[i] + 0x30, 3, pals[i], 0, 0);
-  }
+    u16 tiles[2] = { (member0Active) ? (0xD4) : (0xC0), (member1Active) ? (0xD4) : (0xC0) };
+    u8 pals[2] = { (member0Active) ? (3) : (2), (member1Active) ? (3) : (2) };
+    s32 i;
+    int flip;
+    flip = 0;
+    for (i = 0; i < 2; i++)
+    {
+        oam =
+            draw_sprite_inline_u(oam, 0xAC - (i * 0x28), 0x44, 0, flip, 2, tiles[i] + 0x20, 3, pals[i], 0, 0);
+        oam = draw_sprite_inline_u(oam, 0xAC - (i * 0x28), 0x64, 0, 1, 1, tiles[i] + 0x30, 3, pals[i], 0, 0);
+    }
 
-  return oam;
+    return oam;
 }
+
 /* Draws the two values as number boxes, the first one at the right (x 0xA0), the second 0x28 to its left.
  * With onlyFirst set, only the first is drawn. Returns the OAM pointer after the last sprite. */
 u16 *draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
@@ -1018,8 +1044,6 @@ u16 *draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
     }
     return oam;
 }
-
-
 
 /* GearRow.stat1 / stat2 kinds used here: the max HP bonus. Kind 103 is the other bonus shown
    on the stats screen (unk22 plus gear). */
@@ -1048,6 +1072,7 @@ u16 *draw_stat(u16 *oam, u8 member, u8 stat)
     oam = draw_sprite_inline(oam, x + 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
     return oam;
 }
+
 // Draws the stats screen's two numbers for one bro in a gear row: max HP and the unk22 stat, each
 // with the gear's bonus added, and an arrow up or down when it differs from the value in effect.
 // The row's markers come last. Skipped when the bro doesn't wear that gear, or when it is
@@ -1102,6 +1127,7 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
     oam = draw_markers(oam, gRowTable[prevGear].stat2, gRowTable[gear].stat2);
     return oam;
 }
+
 extern const u8 gPartyMenuObjTag[];
 extern const u8 gMenuObjTagFlagged[];
 #define GEAR_KIND_BP_MAX 101
@@ -1198,7 +1224,17 @@ void refresh_hud_tiles(u8 *ctx)
    sprite lies entirely above the screen: y is negative and above the limit gTimeTemplate[shape][size]
    (sprite heights, indexed by shape and size). */
 u16 *draw_sprite(oam, x, y, mode, shape, size, tile, prio, palette, flipH, flipV)
-    u16 *oam; s16 x; s16 y; u8 mode; u8 shape; u8 size; u16 tile; u8 prio; u8 palette; u8 flipH; u8 flipV;
+u16 *oam;
+s16 x;
+s16 y;
+u8 mode;
+u8 shape;
+u8 size;
+u16 tile;
+u8 prio;
+u8 palette;
+u8 flipH;
+u8 flipV;
 {
     u8 heights[3][4];
     u16 attrY;
@@ -1220,7 +1256,8 @@ u16 *draw_sprite(oam, x, y, mode, shape, size, tile, prio, palette, flipH, flipV
 
 /* Packs one GBA OAM entry's three attributes into oam[0..2] and returns the next entry (oam + 4,
  * skipping the affine parameter halfword). Each field is ORed in as given, unmasked. */
-u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 is8bpp, u8 shape, u16 x, u8 matrixOrFlip, u8 size, u16 tile, u8 priority, u8 palette)
+u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 is8bpp, u8 shape, u16 x,
+                     u8 matrixOrFlip, u8 size, u16 tile, u8 priority, u8 palette)
 {
     /* attr0: Y 0-7, affine/double-size 8-9, mode 10-11, mosaic 12, 256 colours 13, shape 14-15 */
     oam[0] = y | (shape << 14 | is8bpp << 13 | mosaic << 12 | objMode << 10 | affineMode << 8);

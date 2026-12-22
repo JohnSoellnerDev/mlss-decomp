@@ -21,11 +21,13 @@ struct MenuSprite
     u8 pal10 : 5;
     u8 hi10 : 2;
     u8 filler11;
+
     union
     {
         u8 byte; /* bit 3: animation done */
         struct MenuSpriteBits12 bits;
     } __attribute__((packed)) flags12;
+
     u8 filler13[0x1F - 0x13];
     u8 lo1F : 2;
     u8 b2_1F : 2;

@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Side-walk actors: walks by side, the pair motion and partner pose, fall and launch steps, and drifts off the left edge. */
+/* Side-walk actors: walks by side, the pair motion and partner pose, fall and launch steps, and drifts off
+ * the left edge. */
 
 void actor_wait_then_side_action(struct Actor *obj);
 void actor_spawn_effect_set_cmd(struct Actor *obj);

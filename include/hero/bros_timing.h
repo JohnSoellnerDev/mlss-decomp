@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Bros move timing and cutscene steps: pair pose start and clear, the A/B press windows, and the step ends that set each pose. */
+/* Bros move timing and cutscene steps: pair pose start and clear, the A/B press windows, and the step ends
+ * that set each pose. */
 
 s32 pair_start_pose_then_place(struct Actor *body);
 void hero_pair_place_then_a_clear(struct Actor *body);

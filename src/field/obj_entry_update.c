@@ -39,7 +39,6 @@
 #include "struct/party.h"
 #include "struct/pair_sub.h"
 
-
 /* Room.flags208, the low byte of the flag word at 0x208. */
 struct Word208Bits
 {
@@ -185,11 +184,13 @@ void update_obj_gfx_state(struct Room *obj)
         if (obj->flags208 & 0x50)
             set_slot_value(gSlotValueTable[((struct Field2A9Bits *)&obj->flags2A9)->slot], -1);
         else if (obj->flags291 & 4)
-            set_slot_value(gSlotValueTable[(((struct Field2A9Bits *)&obj->flags2A9)->b5 + 1) * 6
-                                           + ((struct Field2A9Bits *)&obj->flags2A9)->slot], -1);
+            set_slot_value(gSlotValueTable[(((struct Field2A9Bits *)&obj->flags2A9)->b5 + 1) * 6 +
+                                           ((struct Field2A9Bits *)&obj->flags2A9)->slot],
+                           -1);
         else
-            set_slot_value(gSlotValueTable[(((struct Word208Bits *)&obj->flags208)->b2 + 1) * 6
-                                           + ((struct Field2A9Bits *)&obj->flags2A9)->slot], -1);
+            set_slot_value(gSlotValueTable[(((struct Word208Bits *)&obj->flags208)->b2 + 1) * 6 +
+                                           ((struct Field2A9Bits *)&obj->flags2A9)->slot],
+                           -1);
         obj->gfxState++;
         break;
     case 3:
@@ -211,15 +212,23 @@ void update_obj_gfx_state(struct Room *obj)
             v = gPointModelVerts[0];
             for (vtx = 0; vtx < 20; vtx++)
             {
-                v[1] = (gCosineTable[gPointModelAngleX] * (a = v[1]) + gSineTable[gPointModelAngleX] * (b = v[2])) / 0x4000;
+                v[1] = (gCosineTable[gPointModelAngleX] * (a = v[1]) +
+                        gSineTable[gPointModelAngleX] * (b = v[2])) /
+                       0x4000;
                 v[2] = (gSineTable[gPointModelAngleX] * -a + gCosineTable[gPointModelAngleX] * b) / 0x4000;
-                v[0] = (gCosineTable[gPointModelAngleY] * (a = v[0]) - gSineTable[gPointModelAngleY] * (b = v[2])) / 0x4000;
+                v[0] = (gCosineTable[gPointModelAngleY] * (a = v[0]) -
+                        gSineTable[gPointModelAngleY] * (b = v[2])) /
+                       0x4000;
                 v[2] = (gSineTable[gPointModelAngleY] * a + gCosineTable[gPointModelAngleY] * b) / 0x4000;
-                v[0] = (gCosineTable[gPointModelAngleZ] * (a = v[0]) - gSineTable[gPointModelAngleZ] * (b = v[1])) / 0x4000;
+                v[0] = (gCosineTable[gPointModelAngleZ] * (a = v[0]) -
+                        gSineTable[gPointModelAngleZ] * (b = v[1])) /
+                       0x4000;
                 v[1] = (gSineTable[gPointModelAngleZ] * a + gCosineTable[gPointModelAngleZ] * b) / 0x4000;
                 v[2] -= 0x800;
-                v[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-(v[0] << 11), v[2]) * gPointModelScale / 16;
-                v[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-(v[1] << 11), v[2]) * gPointModelScale / 16;
+                v[0] =
+                    MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-(v[0] << 11), v[2]) * gPointModelScale / 16;
+                v[1] =
+                    MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-(v[1] << 11), v[2]) * gPointModelScale / 16;
                 v[0] += 0x78;
                 v[1] += 0x50;
                 v += 3;
@@ -232,13 +241,15 @@ void update_obj_gfx_state(struct Room *obj)
                 *order++ = fc;
                 if (face[0] == 0)
                 {
-                    *depth++ = (gPointModelVerts[face[1]][2] + gPointModelVerts[face[2]][2] + gPointModelVerts[face[3]][2]) / 3;
+                    *depth++ = (gPointModelVerts[face[1]][2] + gPointModelVerts[face[2]][2] +
+                                gPointModelVerts[face[3]][2]) /
+                               3;
                 }
                 else
                 {
                     s16 *d = depth;
-                    s32 sum = gPointModelVerts[face[1]][2] + gPointModelVerts[face[2]][2] + gPointModelVerts[face[3]][2]
-                            + gPointModelVerts[face[4]][2];
+                    s32 sum = gPointModelVerts[face[1]][2] + gPointModelVerts[face[2]][2] +
+                              gPointModelVerts[face[3]][2] + gPointModelVerts[face[4]][2];
 
                     depth = d + 1;
                     if (sum < 0)
@@ -275,14 +286,13 @@ void update_obj_gfx_state(struct Room *obj)
             if (face[0] == 0)
             {
                 cull2.enabled = FALSE;
-                draw_triangle_checked(gPointModelGfx,
-                                      gPointModelVerts[face[1]][0], gPointModelVerts[face[1]][1],
-                                      gPointModelVerts[face[2]][0], gPointModelVerts[face[2]][1],
-                                      gPointModelVerts[face[3]][0], gPointModelVerts[face[3]][1], 0xF, cull);
+                draw_triangle_checked(gPointModelGfx, gPointModelVerts[face[1]][0],
+                                      gPointModelVerts[face[1]][1], gPointModelVerts[face[2]][0],
+                                      gPointModelVerts[face[2]][1], gPointModelVerts[face[3]][0],
+                                      gPointModelVerts[face[3]][1], 0xF, cull);
             }
             else
-                draw_quad_face(gPointModelGfx,
-                               gPointModelVerts[face[1]][0], gPointModelVerts[face[1]][1],
+                draw_quad_face(gPointModelGfx, gPointModelVerts[face[1]][0], gPointModelVerts[face[1]][1],
                                gPointModelVerts[face[2]][0], gPointModelVerts[face[2]][1],
                                gPointModelVerts[face[3]][0], gPointModelVerts[face[3]][1],
                                gPointModelVerts[face[4]][0], gPointModelVerts[face[4]][1], 8, cull2);
@@ -316,7 +326,6 @@ u8 obj_flag_291_bit0(struct Room *obj)
 {
     return obj->flags291 & 1;
 }
-
 
 /* Byte 0x20A of the pair: bits 5-6 say which unit an effect is pending for. */
 struct PairFlags20A
@@ -367,6 +376,7 @@ struct SubLo3
 u8 object_mode_check(void *obj);
 void apply_anim_state(void *actor, void *obj, void *src);
 void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
+
 void obj_update_entry(u8 *task)
 {
     u8 *obj;
@@ -420,7 +430,8 @@ void obj_update_entry(u8 *task)
         if (((struct PairFlags20A *)(obj + 0x20A))->pending != 0 && !(obj[0x20A] & 2))
         {
             start_effect_slot(*(void **)(obj + 0x31C),
-                              effect_entry_script(pair_effect_entry(obj, ((struct PairFlags20A *)(obj + 0x20A))->pending != 1 ? 4 : 0)),
+                              effect_entry_script(pair_effect_entry(
+                                  obj, ((struct PairFlags20A *)(obj + 0x20A))->pending != 1 ? 4 : 0)),
                               subA[0x54], (s8)subA[0x344]);
             ((struct PairFlags20A *)(obj + 0x20A))->pending = 0;
         }
@@ -454,8 +465,8 @@ void obj_update_entry(u8 *task)
             hi = e[4] >> 7;
             if (type > 1 && !obj_test_mode((struct Room *)obj, i))
                 goto clear;
-            if (hi != 1 && *(s8 *)(sub + 0x344) == *(s8 *)(sub + 0x345)
-                && (*(u8 **)(obj + 0xE8) == e || *(u8 **)(obj + 0xEC) == e))
+            if (hi != 1 && *(s8 *)(sub + 0x344) == *(s8 *)(sub + 0x345) &&
+                (*(u8 **)(obj + 0xE8) == e || *(u8 **)(obj + 0xEC) == e))
                 goto clear;
             if (!(obj[0x2B8] & 0x10) && !(obj[0x209] & 0x20) && (hi == 1 || !(obj[0x20A] & 0x18)))
             {
@@ -467,7 +478,8 @@ void obj_update_entry(u8 *task)
                 }
                 else
                 {
-                    start_effect_slot(*(void **)(obj + 0x31C), effect_entry_script(e), sub[0x54], (s8)sub[0x344]);
+                    start_effect_slot(*(void **)(obj + 0x31C), effect_entry_script(e), sub[0x54],
+                                      (s8)sub[0x344]);
                 }
             }
             slots[i] = e;
@@ -502,32 +514,32 @@ void obj_update_entry(u8 *task)
                 if (obj[0x208] & 8)
                     break;
             case 1:
-                if (*(u32 *)(ent + 0x22C) != 0 && (ent[0x20F] & 1) && (unit[0x352] & 1)
-                    && (((ent[0x20C] & 0xE) == 0
-                         && ((unit[0x33C] << 25) != (unit[0x33D] << 25)
-                             || (*(s8 *)(unit + 0x342) != -1 && *(s8 *)(unit + 0x342) != (s8)unit[0x343])))
-                        || ((ent[0x20C] & 0xE) == 8
-                            && ((unit[0x33C] << 25) != (unit[0x33D] << 25)
-                                || *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345)))
-                        || (ent[0x20C] & 0xE) == 2
-                        || ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) || ((ent[0x20C] & 0xE) == 6 && kind[2] == 6))
-                            && obj_test_mode((struct Room *)obj, i))))
+                if (*(u32 *)(ent + 0x22C) != 0 && (ent[0x20F] & 1) && (unit[0x352] & 1) &&
+                    (((ent[0x20C] & 0xE) == 0 &&
+                      ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
+                       (*(s8 *)(unit + 0x342) != -1 && *(s8 *)(unit + 0x342) != (s8)unit[0x343]))) ||
+                     ((ent[0x20C] & 0xE) == 8 && ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
+                                                  *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345))) ||
+                     (ent[0x20C] & 0xE) == 2 ||
+                     ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) ||
+                       ((ent[0x20C] & 0xE) == 6 && kind[2] == 6)) &&
+                      obj_test_mode((struct Room *)obj, i))))
                 {
                     apply_anim_state(obj, unit, ent);
                     i = 2;
                 }
                 break;
             case 2:
-                if (*(u32 *)(ent + 0x22C) != 0 && (ent[0x20F] & 1) && (unit[0x352] & 2)
-                    && (((ent[0x20C] & 0xE) == 0
-                         && ((unit[0x33C] << 25) != (unit[0x33D] << 25)
-                             || (*(s8 *)(unit + 0x342) != -1 && *(s8 *)(unit + 0x342) != (s8)unit[0x343])))
-                        || ((ent[0x20C] & 0xE) == 8
-                            && ((unit[0x33C] << 25) != (unit[0x33D] << 25)
-                                || *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345)))
-                        || (ent[0x20C] & 0xE) == 2
-                        || ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) || ((ent[0x20C] & 0xE) == 6 && kind[2] == 6))
-                            && obj_test_mode((struct Room *)obj, i))))
+                if (*(u32 *)(ent + 0x22C) != 0 && (ent[0x20F] & 1) && (unit[0x352] & 2) &&
+                    (((ent[0x20C] & 0xE) == 0 &&
+                      ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
+                       (*(s8 *)(unit + 0x342) != -1 && *(s8 *)(unit + 0x342) != (s8)unit[0x343]))) ||
+                     ((ent[0x20C] & 0xE) == 8 && ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
+                                                  *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345))) ||
+                     (ent[0x20C] & 0xE) == 2 ||
+                     ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) ||
+                       ((ent[0x20C] & 0xE) == 6 && kind[2] == 6)) &&
+                      obj_test_mode((struct Room *)obj, i))))
                 {
                     apply_anim_state(obj, unit, ent);
                     i = 2;
@@ -538,20 +550,21 @@ void obj_update_entry(u8 *task)
                     break;
                 if (!(unit[0x352] & 4))
                     break;
-                if ((((u32)*(u16 *)(unit + 0x24) << 23) >> 30) & 1)
+                if ((((u32) * (u16 *)(unit + 0x24) << 23) >> 30) & 1)
                     obj_clear_mask_if_timer(ent);
                 if (ent[0x33C] & 4)
                 {
                     if (*(s16 *)(ent + 0x340) <= 0)
                         break;
-                    if (!((((u32)*(u16 *)(unit + 0x24) << 23) >> 30) & 1))
+                    if (!((((u32) * (u16 *)(unit + 0x24) << 23) >> 30) & 1))
                         break;
                     if (ent[0x20F] & 2)
                     {
                         u8 code = obj_apply_anim_code(ent, unit[0x54]);
 
-                        draw_desc_with_offset(obj, ent, ((u32)*(u16 *)(ent + 0x33C) << 22) >> 28, code, 0, (u8)1);
-                        obj_build_message((struct Room *)obj, 0, ((u32)*(u16 *)(ent + 0x33C) << 22) >> 28,
+                        draw_desc_with_offset(obj, ent, ((u32) * (u16 *)(ent + 0x33C) << 22) >> 28, code, 0,
+                                              (u8)1);
+                        obj_build_message((struct Room *)obj, 0, ((u32) * (u16 *)(ent + 0x33C) << 22) >> 28,
                                           (*(u32 *)(ent + 0x33C) << 15) >> 25,
                                           *(s16 *)(*(u8 **)(ent + 0x294) + 2) < 0x40);
                     }
@@ -559,11 +572,11 @@ void obj_update_entry(u8 *task)
                     {
                         u8 *tbl = *(u8 **)(ent + 0x338);
 
-                        ((void (*)(void *))*(u32 *)(tbl + 0x24))(ent + *(s16 *)(tbl + 0x20));
+                        ((void (*)(void *)) * (u32 *)(tbl + 0x24))(ent + *(s16 *)(tbl + 0x20));
                         set_slot_value(0x95, -1);
                     }
                 }
-                else if ((((u32)*(u16 *)(unit + 0x24) << 23) >> 30) & 1)
+                else if ((((u32) * (u16 *)(unit + 0x24) << 23) >> 30) & 1)
                 {
                     apply_anim_state(obj, unit, ent);
                 }
@@ -666,12 +679,11 @@ tail:
         u8 *o = *entries;
         u8 *tbl = *(u8 **)(o + 0x338);
 
-        ((void (*)(void *))*(u32 *)(tbl + 0x2C))(o + *(s16 *)(tbl + 0x28));
+        ((void (*)(void *)) * (u32 *)(tbl + 0x2C))(o + *(s16 *)(tbl + 0x28));
     }
     for (i = 0; i < 8; i++)
         save_prev_position((struct TileObj *)blocks[i]);
 }
-
 
 extern u8 gBgPalette4Color8Shadow[];
 extern const u8 gCarrierTrackStepTable[];
@@ -714,8 +726,7 @@ void obj_update_oam(u8 *ent)
         s32 parts;
         u32 flip;
 
-        if (((obj[0x2D8] & 0x1F) == 0x1F && (gSys.keyMask & 8) != 0)
-            || (*(u16 *)(obj + 0x208) & 0x110) != 0)
+        if (((obj[0x2D8] & 0x1F) == 0x1F && (gSys.keyMask & 8) != 0) || (*(u16 *)(obj + 0x208) & 0x110) != 0)
             parts = 2;
         else
             parts = 1;
@@ -746,9 +757,9 @@ void obj_update_oam(u8 *ent)
         carrier = rideB;
     if (carrier)
     {
-        if ((u16)(*(u16 *)(carrier + 4) - 8) <= 1 || (u16)(*(u16 *)(carrier + 4) - 0x59) <= 6
-            || (u16)(*(u16 *)(carrier + 4) - 0x3B) <= 1 || (u16)(*(u16 *)(carrier + 4) - 0x80) <= 3
-            || (u16)(*(u16 *)(carrier + 4) - 0x88) <= 3)
+        if ((u16)(*(u16 *)(carrier + 4) - 8) <= 1 || (u16)(*(u16 *)(carrier + 4) - 0x59) <= 6 ||
+            (u16)(*(u16 *)(carrier + 4) - 0x3B) <= 1 || (u16)(*(u16 *)(carrier + 4) - 0x80) <= 3 ||
+            (u16)(*(u16 *)(carrier + 4) - 0x88) <= 3)
         {
             kind = ((struct ObjKind24 *)carrier)->kind;
             if (kind > 1)
@@ -785,7 +796,8 @@ void obj_update_oam(u8 *ent)
                                 row = 0;
                         }
                         node = *(u8 **)(*(u8 **)(carrier + 0x294) + 0x34);
-                        for (n = gCarrierTrackStepTable[row + ((struct ObjKind24 *)carrier)->kind]; n != 0; n--)
+                        for (n = gCarrierTrackStepTable[row + ((struct ObjKind24 *)carrier)->kind]; n != 0;
+                             n--)
                             node = *(u8 **)(node + 0x10);
                         *(u32 *)(node + 8) = *(u32 *)(*(u8 **)(*(u8 **)(target + 0x294) + 0x34) + 8) - 1;
                     }
@@ -807,7 +819,8 @@ void obj_update_oam(u8 *ent)
             {
                 u8 *desc = *(u8 **)(child + 0x338) + 0x50;
 
-                list = ((u32 (*)(u8 *, u32, u8 *))*(u32 *)(desc + 4))(child + *(s16 *)desc, list, obj + 0x28);
+                list =
+                    ((u32 (*)(u8 *, u32, u8 *)) * (u32 *)(desc + 4))(child + *(s16 *)desc, list, obj + 0x28);
             }
         }
         head->oamCur = (struct OamNode *)list;
@@ -869,6 +882,7 @@ extern const s16 gOamPartBaseOffsetTable[];
 extern const s16 gOamPartRingOffsetTable[];
 extern const s8 gOamPartOffsetTable[];
 extern const u16 gOamPartAttrTable[];
+
 /* Writes the OAM entries for one part of a pair object's sprite at oam and returns the next free
    entry: an optional extra entry above the sprite, the sprite and its second half, and, when the
    part is flipped, the affine matrix in the bank being built. */
@@ -934,7 +948,8 @@ u16 *build_sprite_oam(u8 *ent, u16 *oam, u32 part_index, u32 flip)
     return oam;
 }
 
-struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg)
+struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg,
+                           ByteArg flagArg)
 {
     struct MapTile *tile;
     long adjust = adjustArg.value;
@@ -985,7 +1000,8 @@ struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *o
         }
         if (blocked)
         {
-            do {
+            do
+            {
                 *outB = -1;
             } while (0);
             *outC = -1;
@@ -998,7 +1014,8 @@ struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *o
                 c = *outB + ((tile->top << 11) << tile->doubled);
             else
                 c = 0x7FFFFFFF;
-            do {
+            do
+            {
                 *outC = c;
             } while (0);
         }
@@ -1096,7 +1113,8 @@ void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFli
     }
 }
 
-/* Tags obj with the entry-update task class (gEntryUpdateTaskClass) and removes it from the task list of the given kind. */
+/* Tags obj with the entry-update task class (gEntryUpdateTaskClass) and removes it from the task list of
+ * the given kind. */
 void entry_update_task_remove(struct TaskObj *obj, u32 kind)
 {
     obj->cb18 = gEntryUpdateTaskClass;

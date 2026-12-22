@@ -46,7 +46,8 @@ void motion_begin(struct Part *obj)
     obj->state = motion_step_1;
 }
 
-/* Motion state 1: once step_motion reports the current move done, sets up the motion with value 0xA and moves on to motion_step_2. */
+/* Motion state 1: once step_motion reports the current move done, sets up the motion with value 0xA and
+ * moves on to motion_step_2. */
 void motion_step_1(struct Part *obj)
 {
     if (step_motion((struct Actor *)obj) == 0)
@@ -77,7 +78,8 @@ void motion_step_3(struct Part *part)
 {
     if (step_motion((struct Actor *)part) == 0)
     {
-        place_targets((struct Actor *)part, part->owner->unkD8 / 0x100, part->owner->unkDC / 0x100, part->owner->unkE0 / 0x100, 0x100);
+        place_targets((struct Actor *)part, part->owner->unkD8 / 0x100, part->owner->unkDC / 0x100,
+                      part->owner->unkE0 / 0x100, 0x100);
         set_motion_start((struct Actor *)part, 0x380);
         obj_list_remove((struct Actor *)part);
         part->state = motion_end;
@@ -109,9 +111,11 @@ void part_launch_a(struct Part *obj)
     {
         sprite_set_action((struct Actor *)obj, 7, 0, 0);
         set_slot_value(0x85, -1);
-        effect_spawn_at(0x2177, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, (struct Actor *)obj);
-        shot = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0x4103, obj->baseA / 256 - 0x11, obj->baseB / 256 + 5,
-                         obj->baseH / 256 + 0x17, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
+        effect_spawn_at(0x2177, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256,
+                        (struct Actor *)obj);
+        shot = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0x4103, obj->baseA / 256 - 0x11,
+                                        obj->baseB / 256 + 5, obj->baseH / 256 + 0x17,
+                                        ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
         part_child_flags(obj, shot);
@@ -150,9 +154,11 @@ void part_launch_b(struct Part *obj)
     {
         sprite_set_action((struct Actor *)obj, 0xB, 0, 0);
         set_slot_value(0x62, -1);
-        effect_spawn_at(0x217F, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, (struct Actor *)obj);
-        shot = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0x4104, obj->baseA / 256 - 0x18, obj->baseB / 256 + 5,
-                         obj->baseH / 256 + 0x1D, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
+        effect_spawn_at(0x217F, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256,
+                        (struct Actor *)obj);
+        shot = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0x4104, obj->baseA / 256 - 0x18,
+                                        obj->baseB / 256 + 5, obj->baseH / 256 + 0x1D,
+                                        ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
         part_child_flags(obj, shot);
@@ -187,7 +193,8 @@ void part_flight_a(struct Part *shot)
     shot->sprite->anim += 0x1200;
     shot->posA -= 0x400;
     shot->posB = ((shot->posA - (shot->velA << 8)) * shot->targetB) / shot->targetA + (shot->velB << 8);
-    shot->height = ((shot->posA - (shot->velA << 8)) * shot->targetH) / shot->targetA + ((s16)shot->velH << 8);
+    shot->height =
+        ((shot->posA - (shot->velA << 8)) * shot->targetH) / shot->targetA + ((s16)shot->velH << 8);
     if (shot->posA < (shot->velA << 8) + shot->targetA)
     {
         set_slot_value(0xAD, -1);
@@ -206,7 +213,8 @@ void part_flight_b(struct Part *shot)
     shot->sprite->anim += 0x1000;
     shot->posA -= 0x280;
     shot->posB = ((shot->posA - (shot->velA << 8)) * shot->targetB) / shot->targetA + (shot->velB << 8);
-    shot->height = ((shot->posA - (shot->velA << 8)) * shot->targetH) / shot->targetA + ((s16)shot->velH << 8);
+    shot->height =
+        ((shot->posA - (shot->velA << 8)) * shot->targetH) / shot->targetA + ((s16)shot->velH << 8);
     if (shot->height <= 0x5FF)
     {
         shot->stepH = jump_velocity(&shot->velA, &shot->velB, &shot->velH, -0xA000,
@@ -233,13 +241,12 @@ void part_fall(struct Part *shot)
         shot->posA = 0x10000;
         shot->posB = shot->owner->unk44;
         shot->height = shot->owner->unk48;
-        shot->stepH = jump_velocity(&shot->velA, &shot->velB, &shot->velH, shot->owner->baseH - 0xE900,
-                                    0x500, 0x2300, 0x4000, 0x280, 0x100, 0);
+        shot->stepH = jump_velocity(&shot->velA, &shot->velB, &shot->velH, shot->owner->baseH - 0xE900, 0x500,
+                                    0x2300, 0x4000, 0x280, 0x100, 0);
         obj_list_remove((struct Actor *)shot);
         shot->state = part_sink;
     }
 }
-
 
 struct Flags11Bits
 {
@@ -268,8 +275,6 @@ void part_sink(struct Part *part)
     }
 }
 
-
-
 /* Settling part: steps its sprite animation, adds the gravity step (stepH) to its vertical
    velocity and moves it by its velocities, and releases it once posA has gone below -0x1000. */
 void part_settle(struct Part *obj)
@@ -287,7 +292,8 @@ void part_settle(struct Part *obj)
 
 void part_rest_idle(struct Part *obj)
 {
-    /* Once the part's sprite reports its idle bit (flags12 bit 3), stop the sprite's motion and wait for the next index. */
+    /* Once the part's sprite reports its idle bit (flags12 bit 3), stop the sprite's motion and wait for
+     * the next index. */
     if (obj->sprite->flags12 & 8)
     {
         sprite_set_action((struct Actor *)obj, 0, 0, 0);
@@ -455,8 +461,9 @@ void part_launch_c(struct Part *obj)
             sprite_set_action((struct Actor *)obj, 6, 0, 0);
         else
             sprite_set_action((struct Actor *)obj, 9, 0, 0);
-        shot = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0x4135, obj->baseA / 256 - 0x20, obj->baseB / 256 + 5,
-                         obj->baseH / 256 + 0x14, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
+        shot = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0x4135, obj->baseA / 256 - 0x20,
+                                        obj->baseB / 256 + 5, obj->baseH / 256 + 0x14,
+                                        ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
         part_child_flags(obj, shot);
@@ -480,7 +487,6 @@ void part_launch_c(struct Part *obj)
     }
 }
 
-
 /* The task part_setup_render starts (task_create_list_48) to run part_refresh_tiles. */
 struct PartTileTask
 {
@@ -488,9 +494,6 @@ struct PartTileTask
     u32 active;             /* 0 ends the task */
     struct Part *part;
 };
-
-
-
 
 /* State of the shot part_launch_c fires: each frame it moves velA left and takes the y on the line
  * from its launch point (limA4, countA8) to its target (targetA, targetB). Once it is more than 32 px
@@ -737,11 +740,12 @@ void part_fly_drop(struct Part *obj)
     obj->targetH -= obj->stepH;
     if (obj->height <= 0)
     {
-        effect_spawn_at(0x273D, obj->baseA / 0x100, obj->baseB / 0x100 + 2, obj->baseH / 0x100, (struct Actor *)obj);
+        effect_spawn_at(0x273D, obj->baseA / 0x100, obj->baseB / 0x100 + 2, obj->baseH / 0x100,
+                        (struct Actor *)obj);
         set_slot_value(0x8B, -1);
 
-        chain = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0, obj->baseA / 0x100 - 0x14, obj->baseB / 0x100 - 8,
-                          obj->baseH / 0x100, 1, 1);
+        chain = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0, obj->baseA / 0x100 - 0x14,
+                                         obj->baseB / 0x100 - 8, obj->baseH / 0x100, 1, 1);
         chain->next = obj->next;
         obj->next = chain;
         chain->limA4 = 0;
@@ -829,8 +833,8 @@ void part_spawn_timed(struct Part *obj)
         obj->timer += 1;
         if ((s16)obj->timer <= obj->flag9C)
         {
-            chain = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0, obj->baseA / 0x100 - 0x14, obj->baseB / 0x100 - 8,
-                              obj->baseH / 0x100, 1, 1);
+            chain = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0, obj->baseA / 0x100 - 0x14,
+                                             obj->baseB / 0x100 - 8, obj->baseH / 0x100, 1, 1);
             chain->next = obj->next;
             obj->next = chain;
             chain->flag9C = 0;
@@ -918,7 +922,8 @@ void part_update_nodes(struct Part *obj)
     dxp = (partner->baseA - *centerX) / 0x100;
     dyp = (partner->baseB - *centerY) / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
-    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF && obj->limA0 == 0)
+    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF &&
+        obj->limA0 == 0)
     {
         partner_link_update((struct Actor *)obj, (struct Actor *)partner, 0xFF);
         obj->limA0 = 1;
@@ -930,7 +935,8 @@ void part_update_nodes(struct Part *obj)
         dxp = (partner->baseA - *centerX) / 0x100;
         dyp = (partner->baseB - *centerY) / 0x100;
         dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
-        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF && obj->limA4 == 0)
+        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF &&
+            obj->limA4 == 0)
         {
             partner_link_update((struct Actor *)obj, (struct Actor *)partner, 0xFF);
             obj->limA4 = 1;
@@ -941,6 +947,7 @@ void part_update_nodes(struct Part *obj)
         obj_release((struct Actor *)obj);
     }
 }
+
 /* Once the object's pose shows (flag 8), plays action 0x10 and moves on to wait_for_index. */
 void enter_wait_index_state(struct Actor *obj)
 {
@@ -1025,7 +1032,8 @@ void part_drop_wait(struct Actor *obj)
     }
 }
 
-/* When the pose's flag 0x08 is set: spawns effect 0x2734 at the object's position in pixels (y + 2), sets its unk8C and unk94 values, plays action 0xB, clears slot value 0x69 and hands over to part_drop_wait. */
+/* When the pose's flag 0x08 is set: spawns effect 0x2734 at the object's position in pixels (y + 2), sets
+ * its unk8C and unk94 values, plays action 0xB, clears slot value 0x69 and hands over to part_drop_wait. */
 void obj_appear_sprite(struct Actor *obj)
 {
     if (((struct PartObj *)obj->sprite)->flags12 & 8)
@@ -1039,7 +1047,8 @@ void obj_appear_sprite(struct Actor *obj)
     }
 }
 
-/* Init for an appear object with no pending entry (unk80 == 0): starts sprite action 0xA and sets its callback to obj_appear_sprite. */
+/* Init for an appear object with no pending entry (unk80 == 0): starts sprite action 0xA and sets its
+ * callback to obj_appear_sprite. */
 void obj_init_unindexed(struct Actor *obj)
 {
     if (obj->motionLeft == 0)

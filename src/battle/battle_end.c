@@ -27,8 +27,6 @@
 #include "struct/world_part.h"
 #include "struct/bro_stats.h"
 
-
-
 struct ChooseBit0
 {
     u8 b0 : 1;
@@ -78,7 +76,6 @@ struct FigSlot
     u8 filler0[4];
     struct FigInner *inner;
 };
-
 
 /* gWorkBuf at the end of a battle */
 struct WorkResults
@@ -222,7 +219,6 @@ void world_mode_step(struct StateOwner *owner)
     set_cur_flags(8);
 }
 
-
 /* Hero markers: while a hero can be picked (level2BF bit 0, no hero selected yet), A and B pick the figure in
  * their slot (list58[6] for A, list58[7] for B) and set it up or dispatch it. Keys on an empty or blocked slot
  * buzz. Then a frame with no busy mode resets the pick and starts the hero animation or chooses a hero. */
@@ -245,8 +241,8 @@ void state_update_hero_markers(struct StateOwner *owner)
             if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & KEY_A))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
-        else if (hero->unk54 == 0 && !(hero->ctrl7E & 0x38) && !(hero->bits11E & 0x300)
-                 && (gSys.keys[1].pressed & KEY_A))
+        else if (hero->unk54 == 0 && !(hero->ctrl7E & 0x38) && !(hero->bits11E & 0x300) &&
+                 (gSys.keys[1].pressed & KEY_A))
         {
             switch (gWorld->stateByte)
             {
@@ -277,8 +273,8 @@ void state_update_hero_markers(struct StateOwner *owner)
             if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & KEY_B))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
-        else if (hero->unk54 == 0 && !(hero->ctrl7E & 0x38) && !(hero->bits11E & 0x300)
-                 && (gSys.keys[1].pressed & KEY_B))
+        else if (hero->unk54 == 0 && !(hero->ctrl7E & 0x38) && !(hero->bits11E & 0x300) &&
+                 (gSys.keys[1].pressed & KEY_B))
         {
             switch (gWorld->stateByte)
             {
@@ -414,7 +410,8 @@ void state_choose_hero(struct StateOwner *owner)
             figA = (struct WorldObj *)world->fig[0];
             figB = (struct WorldObj *)world->fig[1];
             pick = 0;
-            if ((figA->ctrl7E & 6) == 2 && (figB->ctrl7E & 6) == 2 && !(figA->bits11E & 0x300) && !(figB->bits11E & 0x300))
+            if ((figA->ctrl7E & 6) == 2 && (figB->ctrl7E & 6) == 2 && !(figA->bits11E & 0x300) &&
+                !(figB->bits11E & 0x300))
             {
                 pick = (u16)hero_select_index();
             }
@@ -482,7 +479,6 @@ void state_check_slots(struct StateOwner *owner)
     }
     set_cur_flags_pending(0x4000000);
 }
-
 
 /*
  * Battle-end state (state_check_slots goes here once world unk4 or unk5 has run out): waits until
@@ -573,7 +569,6 @@ void state_hero_fx_dispatch(struct StateOwner *owner)
     }
     next(owner);
 }
-
 
 /* The results of a finished battle: the two figures that won (ctrl bits 6 == 2) give their kind and
    item, a figure of kind 10 adds to the bonus and item 0x20 makes the symbol draws sure. Each beaten

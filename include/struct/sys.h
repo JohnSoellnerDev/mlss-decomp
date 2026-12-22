@@ -63,43 +63,43 @@ struct Sys
     u8 linkMode : 2;
     u32 oamBank : 1;           /* the OAM buffer being filled */
     u8 oamHold : 1;
-    u32 oamSwap : 1;           /* set: the buffers swap every frame (the other one is shown); scene_init_display
+    u32 oamSwap : 1; /* set: the buffers swap every frame (the other one is shown); scene_init_display
                                   also picks the palette bank of freshly loaded sprite records by it */
-    u8 cpuCopy : 1;            /* copy OAM and palettes with the CPU instead of DMA3 */
+    u8 cpuCopy : 1; /* copy OAM and palettes with the CPU instead of DMA3 */
     u8 waitIntr : 1;
-    u32 tickOn : 1;            /* the play-time counter is running */
+    u32 tickOn : 1; /* the play-time counter is running */
     u32 keyTimer : 4;
     u32 keyPeriod : 4;
     u8 unk88A_1 : 1;
-    u8 saveValid : 1;          /* save_data_verify passed */
+    u8 saveValid : 1; /* save_data_verify passed */
     u8 resetCombo : 1;
-    u8 optA : 1;               /* save option bit 3 */
+    u8 optA : 1; /* save option bit 3 */
     u8 unk88A_5 : 1;
     u8 sleepArmed : 1;
     u8 asleep : 1;
-    u8 optB : 1;               /* save option bit 4 */
+    u8 optB : 1; /* save option bit 4 */
     u8 unk88B_1 : 7;
     u8 unk88C_0 : 1;
-    u8 vcountMode : 2;         /* 1: the VCOUNT interrupt is on (set_vcount_mode) */
-    u16 vcountLine : 7;        /* its scanline */
+    u8 vcountMode : 2; /* 1: the VCOUNT interrupt is on (set_vcount_mode) */
+    u16 vcountLine : 7; /* its scanline */
     /* Fades in progress, stepped once a frame by update_meter_ramps. */
-    u8 songVolRamping : 1;     /* player 0 volume */
-    u8 slot0VolRamping : 1;    /* player 1 volume */
-    u8 slot1VolRamping : 1;    /* player 2 volume */
-    u8 slot0WordRamping : 1;   /* player 1 word (sound command 8) */
-    u8 slot1WordRamping : 1;   /* player 2 word */
+    u8 songVolRamping : 1; /* player 0 volume */
+    u8 slot0VolRamping : 1; /* player 1 volume */
+    u8 slot1VolRamping : 1; /* player 2 volume */
+    u8 slot0WordRamping : 1; /* player 1 word (sound command 8) */
+    u8 slot1WordRamping : 1; /* player 2 word */
     u8 rampUnk7 : 1;
     u8 filler88E[0x890 - 0x88E];
     /* Levels are 8.8 fixed point: the high byte goes to the sound driver. */
     u16 songVol;
-    u8 songVolPeriod;          /* frames the fade takes */
-    u8 songVolCount;           /* frames done */
+    u8 songVolPeriod; /* frames the fade takes */
+    u8 songVolCount; /* frames done */
     u16 songVolTarget;
-    s16 songVolStep;           /* added each frame */
-    u16 songSlot[2];           /* song playing on players 1 and 2 */
+    s16 songVolStep; /* added each frame */
+    u16 songSlot[2]; /* song playing on players 1 and 2 */
     u16 slotVol[2];
-    u16 slotSavedVol[2];       /* volume to restore when the slot restarts */
-    u16 slotWord[2];           /* default 0x4B00 */
+    u16 slotSavedVol[2]; /* volume to restore when the slot restarts */
+    u16 slotWord[2]; /* default 0x4B00 */
     u8 slotVolPeriod[2];
     u8 slotVolCount[2];
     u16 slotVolTarget[2];
@@ -108,13 +108,13 @@ struct Sys
     u8 slotWordCount[2];
     u16 slotWordTarget[2];
     s16 slotWordStep[2];
-    u8 lang;                   /* language of the text */
+    u8 lang; /* language of the text */
     u8 vblankCount;
     u8 filler8C2[0x8C4 - 0x8C2];
     u32 irqCallback;
-    u8 *mathRoutines;          /* IWRAM copy of the math routines */
-    u8 *memRoutines;           /* IWRAM copy of the memory routines */
-    struct Mt19937 *mt;        /* state of the random number generator */
+    u8 *mathRoutines; /* IWRAM copy of the math routines */
+    u8 *memRoutines; /* IWRAM copy of the memory routines */
+    struct Mt19937 *mt; /* state of the random number generator */
     u8 filler8D4[0x8D8 - 0x8D4];
 };
 

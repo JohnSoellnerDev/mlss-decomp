@@ -20,6 +20,7 @@ struct StatusScroll
         u8 byte;
         struct StatusScrollBits bits;
     } __attribute__((packed)) flags;
+
     u8 filler1;
     u16 top;
     s32 scroll[4];

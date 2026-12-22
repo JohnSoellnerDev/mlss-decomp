@@ -10,7 +10,8 @@ struct Actor;
 struct ObjCallback8;
 struct ObjList;
 
-/* Appearing objects: follow modes, motion steps, sub-sprite animation, object lists, blend fades and interpolation. */
+/* Appearing objects: follow modes, motion steps, sub-sprite animation, object lists, blend fades and
+ * interpolation. */
 
 u32 obj_pick_follow_mode(struct Actor *obj);
 void appear_motion_obj_fall_step(struct Actor *obj);
@@ -57,7 +58,8 @@ void release_item_8(struct AnimSub *sub);
 void item_attach_sprite_c(struct AnimSub *sub, u32 bank, u32 index, u32 withSize, u32 recordId, u32 flags);
 void init_appear_obj_base(struct AnimSub *sub);
 void release_items_free(struct AnimSub *sub, u32 flags);
-struct AnimSub *init_appear_sub_item(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim, u32 prio);
+struct AnimSub *init_appear_sub_item(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim,
+                                     u32 prio);
 struct AnimSub *init_appear_sub_base(struct AnimSub *sub);
 s8 blend_fade_step(struct ObjCallback8 *obj);
 s8 blend_timer_done(struct ObjCallback8 *obj);

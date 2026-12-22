@@ -18,7 +18,8 @@ u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot);
 /* Old-style definition: callers pass the arguments as full words. */
 u32 boxes_overlap(s16 *extents, struct FieldObj *self, struct FieldObj *other, s32 zAbove, s32 zBelow);
 /* Old-style definition: callers pass the arguments as full words. */
-u32 boxes_overlap_oriented(s16 *hitBox, struct FieldObj *self, struct FieldObj *other, s32 zAbove, s32 zBelow);
+u32 boxes_overlap_oriented(s16 *hitBox, struct FieldObj *self, struct FieldObj *other, s32 zAbove,
+                           s32 zBelow);
 u8 find_active_entry(struct Room *room, u8 *chosen);
 u8 point_in_box(s16 *bounds, struct FieldObj *obj, s32 zMaxIn, s32 zMinIn);
 u32 slot_obj_flag_1d6(u32 owner, struct SceneSlot *slot);

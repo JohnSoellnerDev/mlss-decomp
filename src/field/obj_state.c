@@ -10,7 +10,6 @@
 #include "struct/move_bits.h"
 #include "field/obj_motion.h"
 
-
 struct Flags11
 {
     u8 lo6 : 6;
@@ -80,8 +79,8 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
         ((struct MoveBits *)&obj->unk24)->lo3 = index;
         ((struct MoveBits *)&obj->unk4C)->lo3 = index;
         /* [flags216 bits 2-3][flags216 bit 4][direction] */
-        attr = gFrameAttrTable[((((u32)obj->flags216 << 28) >> 30) << 4)
-            + ((((u32)obj->flags216 << 27) >> 31) << 3) + index];
+        attr = gFrameAttrTable[((((u32)obj->flags216 << 28) >> 30) << 4) +
+                               ((((u32)obj->flags216 << 27) >> 31) << 3) + index];
         index = attr & 0x7F;
         flipped = attr >> 7;
     }
@@ -245,7 +244,8 @@ void obj_apply_state_a(struct FieldObj *obj)
     obj_refresh_anim_state(obj, idOverridden, anim, flip);
     obj->state214 &= 0x7F;
     *(s8 *)&obj->flags215 &= -3;
-    ((void (*)(void *, u32))((struct ObjClass *)obj->data)->fn3C)((u8 *)obj + ((struct ObjClass *)obj->data)->thisOffset38, 1);
+    ((void (*)(void *, u32))((struct ObjClass *)obj->data)->fn3C)(
+        (u8 *)obj + ((struct ObjClass *)obj->data)->thisOffset38, 1);
 }
 
 /*

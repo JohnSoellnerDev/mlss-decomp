@@ -10,11 +10,13 @@ struct AnimSrc;
 struct PartObj;
 struct Room;
 
-/* Scene display modes, circle wipe, teardown, screen starts for party, flag, sign and battle, and the camera and scroll code. */
+/* Scene display modes, circle wipe, teardown, screen starts for party, flag, sign and battle, and the
+ * camera and scroll code. */
 
 void apply_display_state(struct Room *obj);
 /* Old-style definition: callers pass the arguments as full words. */
-void set_object_mode(struct Room *obj, u32 mode, u32 drawArgA, s32 drawArgB, s32 blockMaskLo, s32 blockMaskHi);
+void set_object_mode(struct Room *obj, u32 mode, u32 drawArgA, s32 drawArgB, s32 blockMaskLo,
+                     s32 blockMaskHi);
 /* Old-style definition: callers pass the arguments as full words. */
 void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s32 x, s32 y);
 u32 object_mode_check(struct Room *obj);
@@ -23,17 +25,21 @@ void object_start_kind(struct Room *obj);
 void object_start_flag(struct Room *obj);
 void object_start_sign(struct Room *obj);
 void obj_start_scene_mode2(struct Room *obj);
-void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lead, struct PartObj *other, ByteArg flag);
-void obj_set_draw_attrs(struct Room *obj, s32 id, s32 index, s32 bit5, u32 field2, u32 byte2AE, u32 byte2AF, u32 bit7, u32 bit1, u32 bit0, u32 bit5Of2A9);
+void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lead, struct PartObj *other,
+                                 ByteArg flag);
+void obj_set_draw_attrs(struct Room *obj, s32 id, s32 index, s32 bit5, u32 field2, u32 byte2AE, u32 byte2AF,
+                        u32 bit7, u32 bit1, u32 bit0, u32 bit5Of2A9);
 void obj_start_battle(struct Room *obj);
 void draw_entity_sprite(struct Room *obj);
-void obj_reinit(struct Room *obj, u16 id, s32 flag, u8 dir, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v, ByteArg f);
+void obj_reinit(struct Room *obj, u16 id, s32 flag, u8 dir, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v,
+                ByteArg f);
 void scene_transition_step(struct Room *obj);
 void update_entity_render(struct Room *obj);
 void camera_track_entity(struct Room *obj, s32 idx, u32 snap);
 void camera_update(struct Room *obj, s32 focus_idx);
 void apply_anim_state(struct AnimActor *actor, struct AnimObj *obj, struct AnimSrc *src);
-void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, s32 speed);
+void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 targetX, s32 targetY,
+                                 s32 speed);
 void sprites_obj_step_move(struct Room *obj);
 void apply_key_filter(struct Room *obj, u16 keepMask);
 void free_slot_and_call_1588(s32 unused, u32 bank, u32 index, s32 slot);

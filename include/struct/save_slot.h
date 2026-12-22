@@ -30,11 +30,13 @@ struct SaveSlot
     u8 index; /* slot number 0-2 */
     u8 sum; /* low byte of the sum of the 0x6F0 bytes from data */
     u8 tag[2]; /* "AD" once written */
+
     union
     {
         u8 bytes[0x6EC];
         struct SaveSlotData fields;
     } data;
+
     u32 playTime; /* gSys.playTime when saved */
     u8 tail[4];
 };

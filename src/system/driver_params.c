@@ -4,8 +4,8 @@
 #include "system/driver_params.h"
 #include "globals.h"
 
-
-/* Returns word number index of the driver parameter table gDriverParams (the font code takes its font lists from entries 1 and 3). */
+/* Returns word number index of the driver parameter table gDriverParams (the font code takes its font
+ * lists from entries 1 and 3). */
 u32 table_085213b8(u32 index)
 {
     return gDriverParams[index];

@@ -21,7 +21,6 @@
 #include "struct/pair_vtbl.h"
 #include "struct/pair_sub.h"
 
-
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
 static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
@@ -146,6 +145,7 @@ void pair_start_linked_parts(struct Room *obj)
 
 extern const u16 gTableEntries90[];
 extern const u16 gTableEntries98[];
+
 /* One frame of the pair's sequence for states 0x90-0x9F. SubA and subB are the two bros.
  * States 0x90/0x98 play the timed table steps (field26E counts to 60 ticks) and end on a held key
  * or the timeout; the other states wait for each part's sprite or motion to finish, then move on. */
@@ -205,7 +205,8 @@ void pair_b_state_90_9f_step(struct Room *obj)
             sound_stop_song((*slotB)->byte54 == 0 ? 0x158 : 0x156);
             (*slotB)->state4++;
             obj->subA->state4++;
-            ((struct PairVtbl *)(*slotB)->routines)->step38.fn((u8 *)*slotB + ((struct PairVtbl *)(*slotB)->routines)->step38.offset, 1);
+            ((struct PairVtbl *)(*slotB)->routines)
+                ->step38.fn((u8 *)*slotB + ((struct PairVtbl *)(*slotB)->routines)->step38.offset, 1);
             ((struct Bits12 *)&((u8 *)(*slotB)->sprite)[0x12])->b12 = 1;
             set_slot_value((*slotB)->byte54 == 0 ? 0x9C : 0x9A, -1);
         }
@@ -326,8 +327,8 @@ void pair_b_state_90_9f_step(struct Room *obj)
     {
         struct PairSub **slotB = &obj->subB;
 
-        if ((overlaps_entry_lists(obj, (*slotB)) == 0 && ((*slotB)->posZB == 0 || (*slotB)->unk01 != -1))
-            || obj_flags_2b5_07_set((struct FieldObj *)(*slotB)) == 0)
+        if ((overlaps_entry_lists(obj, (*slotB)) == 0 && ((*slotB)->posZB == 0 || (*slotB)->unk01 != -1)) ||
+            obj_flags_2b5_07_set((struct FieldObj *)(*slotB)) == 0)
         {
             struct PairSub **slotA;
             struct PairSub **slotB2;
@@ -411,7 +412,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         subA3->field239 = subA3->sprite->prio20 = obj->flagsFB >> 3;
         ((struct Bits8 *)&obj->subB->flags20D)->b6 = 0;
         if (!(obj->flags209 & 0x40))
-            contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100,
-                obj->subA->posZ / 0x100, obj->move100);
+            contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, obj->subA->posX / 0x100,
+                                    obj->subA->posY / 0x100, obj->subA->posZ / 0x100, obj->move100);
     }
 }

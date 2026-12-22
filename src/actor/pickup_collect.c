@@ -15,7 +15,8 @@
 
 struct TileObj;
 
-struct CharSpeedS {
+struct CharSpeedS
+{
     u8 filler0[0x14];
     s16 unk14;
 };
@@ -26,7 +27,8 @@ void obj_set_sprite_kind(void *obj, u32 kind);
 void obj_release_sprite(void *obj);
 
 /* Messages an object's behavior gets besides the per-frame update (0). */
-enum {
+enum
+{
     OBJ_MSG_START = 3,
     OBJ_MSG_FREE = 4,
     OBJ_MSG_JUMP_TO_HERO_A = 6, // jump so it comes down where hero A will be in 90 frames
@@ -34,13 +36,15 @@ enum {
 };
 
 // What a behavior function returns.
-enum {
+enum
+{
     OBJ_KEEP = 0,
     OBJ_DONE = 1,     // remove it
     OBJ_MISSED = 2,   // left behind by the bros
 };
 
-enum {
+enum
+{
     PICKUP_IDLE = 0,
     PICKUP_COLLECTED = 1, // pops up out of the hero that took it
     PICKUP_WAITING = 2,   // lies on the ground until its hero touches it
@@ -63,7 +67,8 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     struct CharObj *hero;
     struct GameState *game;
 
-    switch (msg) {
+    switch (msg)
+    {
     case OBJ_MSG_START:
         obj->klass->unk34((u8 *)obj + obj->klass->unk30);
         *((u8 *)obj_get_sprite(obj) + 0x20) = 8;
@@ -84,10 +89,12 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
         return OBJ_KEEP;
     }
 
-    switch (obj->state) {
+    switch (obj->state)
+    {
     case PICKUP_IDLE:
         return OBJ_KEEP;
-    case PICKUP_COLLECTED: {
+    case PICKUP_COLLECTED:
+    {
         s32 fall;
 
         obj->velX = obj->velX + obj->accelX;
@@ -97,15 +104,19 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
         // Done at the top of the jump (velY's high byte reaches 0).
-        if (*(s8 *)((u8 *)obj + 0x19) == 0) {
+        if (*(s8 *)((u8 *)obj + 0x19) == 0)
+        {
             obj->state = PICKUP_IDLE;
             return OBJ_DONE;
         }
         return OBJ_KEEP;
     }
-    case PICKUP_WAITING: {
-        if (obj->collector == 0) {
-            if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)gGamePtr->charA) != 0) {
+    case PICKUP_WAITING:
+    {
+        if (obj->collector == 0)
+        {
+            if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)gGamePtr->charA) != 0)
+            {
                 set_slot_value(SE_PICKUP, -1);
                 obj_add_value(gGamePtr->mainObj, 1);
                 obj->velY = 0xFE70;
@@ -118,8 +129,11 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
             }
             game = gGamePtr;
             hero = game->charA;
-        } else if (obj->collector == 1) {
-            if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)gGamePtr->charB) != 0) {
+        }
+        else if (obj->collector == 1)
+        {
+            if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)gGamePtr->charB) != 0)
+            {
                 set_slot_value(SE_PICKUP, -1);
                 obj_add_value(gGamePtr->mainObj, 1);
                 obj->velY = 0xFE70;
@@ -132,14 +146,17 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
             }
             game = gGamePtr;
             hero = game->charB;
-        } else {
+        }
+        else
+        {
             return OBJ_KEEP;
         }
         if (hero->x - obj->x > 0x3000 && (game->flags & 0x20) != 0)
             return OBJ_MISSED;
         return OBJ_KEEP;
     }
-    case PICKUP_LEAVING: {
+    case PICKUP_LEAVING:
+    {
         s32 fall;
 
         obj->velX = obj->velX + obj->accelX;
@@ -152,7 +169,8 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
             return OBJ_DONE;
         return OBJ_KEEP;
     }
-    case PICKUP_LANDING: {
+    case PICKUP_LANDING:
+    {
         s32 fall;
 
         obj->velX = obj->velX + obj->accelX;
@@ -161,7 +179,8 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
         obj->velY = obj->velY + fall;
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
-        if (obj->y > (view_coord(ctx, obj->x) << 16) >> 8) {
+        if (obj->y > (view_coord(ctx, obj->x) << 16) >> 8)
+        {
             obj->y = (view_coord(ctx, obj->x) << 16) >> 8;
             obj->state = PICKUP_WAITING;
         }
@@ -178,7 +197,8 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
    never missed. `gravity` is the frame's fall speed step, `ctx` gives the ground height. */
 u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 unused3, u8 msg)
 {
-    switch (msg) {
+    switch (msg)
+    {
     case OBJ_MSG_START:
         obj_create_sprite(obj, 0);
         obj->klass->unk34((u8 *)obj + obj->klass->unk30);
@@ -201,10 +221,12 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
         return OBJ_KEEP;
     }
 
-    switch (obj->state) {
+    switch (obj->state)
+    {
     case PICKUP_IDLE:
         return OBJ_KEEP;
-    case PICKUP_COLLECTED: {
+    case PICKUP_COLLECTED:
+    {
         s32 fall;
 
         obj->velX = obj->velX + obj->accelX;
@@ -214,14 +236,16 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
         // Done at the top of the jump (velY's high byte reaches 0).
-        if (*(s8 *)((u8 *)obj + 0x19) == 0) {
+        if (*(s8 *)((u8 *)obj + 0x19) == 0)
+        {
             obj->state = PICKUP_IDLE;
             return OBJ_DONE;
         }
         return OBJ_KEEP;
     }
     case PICKUP_WAITING:
-        if (obj->collector == 0) {
+        if (obj->collector == 0)
+        {
             if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)gGamePtr->charA) == 0)
                 return OBJ_KEEP;
             set_slot_value(SE_PICKUP, -1);
@@ -232,7 +256,9 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
             obj_get_sprite(obj)->unkE = 0x13;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
-        } else if (obj->collector == 1) {
+        }
+        else if (obj->collector == 1)
+        {
             if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)gGamePtr->charB) == 0)
                 return OBJ_KEEP;
             set_slot_value(SE_PICKUP, -1);
@@ -245,7 +271,8 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
             obj->state = PICKUP_COLLECTED;
         }
         return OBJ_KEEP;
-    case PICKUP_LEAVING: {
+    case PICKUP_LEAVING:
+    {
         s32 fall;
 
         obj->velX = obj->velX + obj->accelX;
@@ -259,7 +286,8 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
             return OBJ_DONE;
         return OBJ_KEEP;
     }
-    case PICKUP_LANDING: {
+    case PICKUP_LANDING:
+    {
         s32 fall;
 
         obj->velX = obj->velX + obj->accelX;
@@ -269,7 +297,8 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->y > (view_coord(ctx, obj->x) << 16) >> 8) {
+        if (obj->y > (view_coord(ctx, obj->x) << 16) >> 8)
+        {
             obj->y = (view_coord(ctx, obj->x) << 16) >> 8;
             obj->state = PICKUP_WAITING;
         }

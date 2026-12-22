@@ -24,7 +24,6 @@
 #include "globals.h"
 #include "struct/actor_flags78.h"
 
-
 extern s32 gArcSpanX[];
 extern s32 gArcSpanY[];
 
@@ -46,8 +45,8 @@ void obj_spawn_part_start(struct Actor *obj)
         return;
     sprite_set_action(obj, 8, 0, 0);
     effect_spawn_at(0xCFA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    child = obj_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100,
-                      obj->posZ / 0x100 + 0xC, ((u32)obj->sprite->mirror.byte << 25) >> 31, one = 1);
+    child = obj_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100, obj->posZ / 0x100 + 0xC,
+                      ((u32)obj->sprite->mirror.byte << 25) >> 31, one = 1);
     if (obj->child != NULL)
     {
         ((struct ActorFlags78 *)&child->flags78)->kind = 1;
@@ -61,7 +60,8 @@ void obj_spawn_part_start(struct Actor *obj)
         child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
     }
     child->handler68 = on_arrive;
-    do {
+    do
+    {
         child->anim = obj->anim;
         child->owner = obj->owner;
     } while (0);
@@ -111,7 +111,6 @@ void obj_spawn_part_start(struct Actor *obj)
     set_slot_value(0x128, -1);
 }
 
-
 static inline s32 base_to_px(s32 v)
 {
     if (v < 0)
@@ -120,7 +119,6 @@ static inline s32 base_to_px(s32 v)
     }
     return v >> 8;
 }
-
 
 /* Flies the part along a parabolic arc (paramA0 frames, paramA4/paramA8 the total X/Y travel,
    param9C the curve, targetH the apex height). On landing it plays sound 0x7C and either
@@ -152,7 +150,7 @@ void part_arc_move(struct Actor *obj)
             obj->dh = 0;
             obj->targetZ = 2;
             /* square root routine: length of the 0x800 hop, over a speed of 0x299 per frame */
-                          frames = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(0x400000) / 0x299;
+            frames = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(0x400000) / 0x299;
             halfFrames = frames / 2;
             curve = (obj->targetZ << 8) / (halfFrames * halfFrames);
             if (curve == 1)
@@ -197,7 +195,8 @@ void obj_start_countdown_action9(struct Actor *obj)
     }
 }
 
-/* Drop init, variant 1: marks the part as dropping (param9C = 1) and hands it to the wait-for-free-action state. */
+/* Drop init, variant 1: marks the part as dropping (param9C = 1) and hands it to the wait-for-free-action
+ * state. */
 u32 obj_drop_init_flag1(struct Actor *obj)
 {
     obj->param9C = 1;
@@ -205,7 +204,8 @@ u32 obj_drop_init_flag1(struct Actor *obj)
     return 1;
 }
 
-/* Starts the drop with variant 0 (param9C = 0) and hands the object to obj_wait_free_action2_drop. Returns 1. */
+/* Starts the drop with variant 0 (param9C = 0) and hands the object to obj_wait_free_action2_drop. Returns
+ * 1. */
 u32 obj_drop_init_flag0(struct Actor *obj)
 {
     obj->param9C = 0;
@@ -406,7 +406,7 @@ void obj_follow_owner_step(struct Actor *obj)
             obj->dh = base_to_px(obj->baseZ);
             toTargetX = obj->targetX - (obj->dx << 8);
             toTargetY = obj->targetY - (obj->dy << 8);
-                          dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(toTargetX * toTargetX + toTargetY * toTargetY);
+            dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(toTargetX * toTargetX + toTargetY * toTargetY);
             if (dist < 0)
             {
                 dist += 0xFF;
@@ -445,7 +445,8 @@ void obj_follow_owner_step(struct Actor *obj)
     }
 }
 
-static inline struct Actor *spawn_land_child(struct Actor *obj, struct ActorPart *ownerData, u32 kind, s32 sp8)
+static inline struct Actor *spawn_land_child(struct Actor *obj, struct ActorPart *ownerData, u32 kind,
+                                             s32 sp8)
 {
     struct ActorPart *part = obj->part;
     return obj_spawn(part, kind, base_to_px(ownerData->targetX), base_to_px(ownerData->targetY),
@@ -495,86 +496,86 @@ void part_arc_land_spawn(struct Actor *obj)
             variant = obj->targetX;
             switch (variant)
             {
-                case 0:
-                    if (obj->targetZ == 0)
+            case 0:
+                if (obj->targetZ == 0)
+                {
+                    if (ownerAltMode == 0)
                     {
-                        if (ownerAltMode == 0)
-                        {
-                            child = spawn_land_child(obj, ownerData, 0x4096, 1);
-                        }
-                        else
-                        {
-                            child = spawn_land_child(obj, ownerData, 0x4098, 1);
-                        }
-                        land_effect(obj, child, 0x114F);
+                        child = spawn_land_child(obj, ownerData, 0x4096, 1);
                     }
                     else
                     {
-                        if (ownerAltMode == 0)
-                        {
-                            child = spawn_land_child(obj, ownerData, 0x4097, 1);
-                        }
-                        else
-                        {
-                            child = spawn_land_child(obj, ownerData, 0x4099, 1);
-                        }
-                        land_effect(obj, child, 0x115C);
+                        child = spawn_land_child(obj, ownerData, 0x4098, 1);
                     }
-                    break;
-                case 1:
-                    if (obj->targetZ == 0)
+                    land_effect(obj, child, 0x114F);
+                }
+                else
+                {
+                    if (ownerAltMode == 0)
                     {
-                        if (ownerAltMode == 0)
-                        {
-                            child = spawn_land_child(obj, ownerData, 0x409A, variant);
-                        }
-                        else
-                        {
-                            child = spawn_land_child(obj, ownerData, 0x409C, variant);
-                        }
-                        land_effect(obj, child, 0x1172);
+                        child = spawn_land_child(obj, ownerData, 0x4097, 1);
                     }
                     else
                     {
-                        if (ownerAltMode == 0)
-                        {
-                            child = spawn_land_child(obj, ownerData, 0x409B, variant);
-                        }
-                        else
-                        {
-                            child = spawn_land_child(obj, ownerData, 0x409D, variant);
-                        }
-                        land_effect(obj, child, 0x117F);
+                        child = spawn_land_child(obj, ownerData, 0x4099, 1);
                     }
-                    break;
-                case 2:
-                    if (obj->targetZ == 0)
+                    land_effect(obj, child, 0x115C);
+                }
+                break;
+            case 1:
+                if (obj->targetZ == 0)
+                {
+                    if (ownerAltMode == 0)
                     {
-                        if (ownerAltMode == 0)
-                        {
-                            child = spawn_land_child(obj, ownerData, 0x409E, 1);
-                        }
-                        else
-                        {
-                            child = spawn_land_child(obj, ownerData, 0x40A0, 1);
-                        }
-                        land_effect(obj, child, 0x1195);
+                        child = spawn_land_child(obj, ownerData, 0x409A, variant);
                     }
                     else
                     {
-                        if (ownerAltMode == 0)
-                        {
-                            child = spawn_land_child(obj, ownerData, 0x409F, 1);
-                        }
-                        else
-                        {
-                            child = spawn_land_child(obj, ownerData, 0x40A1, 1);
-                        }
-                        land_effect(obj, child, 0x11A2);
+                        child = spawn_land_child(obj, ownerData, 0x409C, variant);
                     }
-                    break;
-                default:
-                    break;
+                    land_effect(obj, child, 0x1172);
+                }
+                else
+                {
+                    if (ownerAltMode == 0)
+                    {
+                        child = spawn_land_child(obj, ownerData, 0x409B, variant);
+                    }
+                    else
+                    {
+                        child = spawn_land_child(obj, ownerData, 0x409D, variant);
+                    }
+                    land_effect(obj, child, 0x117F);
+                }
+                break;
+            case 2:
+                if (obj->targetZ == 0)
+                {
+                    if (ownerAltMode == 0)
+                    {
+                        child = spawn_land_child(obj, ownerData, 0x409E, 1);
+                    }
+                    else
+                    {
+                        child = spawn_land_child(obj, ownerData, 0x40A0, 1);
+                    }
+                    land_effect(obj, child, 0x1195);
+                }
+                else
+                {
+                    if (ownerAltMode == 0)
+                    {
+                        child = spawn_land_child(obj, ownerData, 0x409F, 1);
+                    }
+                    else
+                    {
+                        child = spawn_land_child(obj, ownerData, 0x40A1, 1);
+                    }
+                    land_effect(obj, child, 0x11A2);
+                }
+                break;
+            default:
+                break;
             }
 
             obj->child = child;
@@ -593,7 +594,6 @@ void part_arc_land_spawn(struct Actor *obj)
         }
     }
 }
-
 
 /* Flies the object back along its arc (see obj_spawn_arc_child), one frame per call with the
  * timer counting down: x and y go linearly from the start toward the target, the height follows
@@ -849,7 +849,6 @@ void obj_spawn_arc_child(struct Actor *obj)
     }
 }
 
-
 // Flight of a child thrown by obj_spawn_arc_child: over paramA0 frames it moves in a straight line
 // from (dx, dy) by (paramA4, paramA8) and along a parabola that peaks 0x30 units above dh, spinning
 // its pose by targetH each frame. Once it is down to 8 units it lands next to its owner's target
@@ -1025,7 +1024,8 @@ u32 obj_link_owner_callback(struct Actor *obj)
     return 0;
 }
 
-/* Drifts the object left by 0x133 (8.8 fixed point) per frame, wrapping back by 0x34 when it goes negative; releases it once it is 32 pixels off the left edge. */
+/* Drifts the object left by 0x133 (8.8 fixed point) per frame, wrapping back by 0x34 when it goes
+ * negative; releases it once it is 32 pixels off the left edge. */
 void obj_drift_left_child(struct Actor *obj)
 {
     s32 x;
@@ -1094,7 +1094,8 @@ void obj_drift_by_target_x(struct Actor *obj)
     }
 }
 
-// While the object's pose has flag 0x08 set, the object moves to wait_for_index. Does nothing while the flag is clear.
+// While the object's pose has flag 0x08 set, the object moves to wait_for_index. Does nothing while the flag
+// is clear.
 void obj_idle_when_pose_active(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 0x08)
@@ -1116,7 +1117,8 @@ u32 obj_init_curve_then_action5(struct Actor *obj)
     return 1;
 }
 
-/* Enters the arc wait state: obj_wait_free_action2_arc runs next (it waits until the object is free, then plays action 2). Returns 1 (step done). */
+/* Enters the arc wait state: obj_wait_free_action2_arc runs next (it waits until the object is free, then
+ * plays action 2). Returns 1 (step done). */
 u32 obj_arc_init_wait(struct Actor *obj)
 {
     obj->state = obj_wait_free_action2_arc;
@@ -1186,7 +1188,8 @@ void obj_dx_timer_then_action7(struct Actor *obj)
     }
 }
 
-/* State handler that releases the object (obj_release); set by obj_owner_check_place once the owner is gone. */
+/* State handler that releases the object (obj_release); set by obj_owner_check_place once the owner is
+ * gone. */
 void obj_remove_callback(struct Actor *obj)
 {
     obj_release(obj);

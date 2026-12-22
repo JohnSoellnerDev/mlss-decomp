@@ -7,7 +7,8 @@ struct FrameObj;
 struct Sprite;
 struct PartObj;
 
-/* Part sprite placement, text and number drawing, the active part list in the model context, and spawning a part object by id. */
+/* Part sprite placement, text and number drawing, the active part list in the model context, and spawning
+ * a part object by id. */
 
 void part_set_screen_position(struct PartObj *obj, s32 x, s32 y);
 void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);

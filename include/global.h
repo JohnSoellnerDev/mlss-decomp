@@ -12,12 +12,12 @@
 #ifdef REPORT
 #define ASM_FUNC(path, decl)
 #else
-#define ASM_FUNC(path, decl)                                                                \
-    NAKED decl                                                                              \
-    {                                                                                       \
-        asm(".syntax unified\n"                                                             \
-            ".include \"" path "\"\n"                                                       \
-            ".syntax divided");                                                             \
+#define ASM_FUNC(path, decl)          \
+    NAKED decl                        \
+    {                                 \
+        asm(".syntax unified\n"       \
+            ".include \"" path "\"\n" \
+            ".syntax divided");       \
     }
 #endif
 
@@ -33,12 +33,12 @@
 #define NONMATCH(path, decl) decl
 #define END_NONMATCH
 #else
-#define NONMATCH(path, decl)                                                                \
-    NAKED decl                                                                              \
-    {                                                                                       \
-        asm(".syntax unified\n"                                                             \
-            ".include \"" path "\"\n"                                                       \
-            ".syntax divided");                                                             \
+#define NONMATCH(path, decl)          \
+    NAKED decl                        \
+    {                                 \
+        asm(".syntax unified\n"       \
+            ".include \"" path "\"\n" \
+            ".syntax divided");       \
         if (0)
 #define END_NONMATCH }
 #endif

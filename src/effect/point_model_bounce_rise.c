@@ -15,8 +15,6 @@
 #include "effect/point_model_bounce_rise.h"
 #include "globals.h"
 
-
-
 /*
  * Draws 1 sprite that bounces while it zooms. obj->data holds a scale, its per-frame step, a
  * height above the ground (negative is up), the falling velocity and a bounce counter (negative,
@@ -64,7 +62,8 @@ void obj_bounce_zoom_point_a(struct PointObj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         srcY = *data++;
@@ -87,18 +86,23 @@ void obj_bounce_zoom_point_a(struct PointObj *obj)
         pt.y = ry;
         pt.z = ((sz * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * sy)) / 0x100;
         pt.y = ry + height;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = sx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = sx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -106,37 +110,43 @@ void obj_bounce_zoom_point_a(struct PointObj *obj)
         }
         tmp = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = tmp + offs;
         tmp = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = tmp + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleStep;
     height += fallVel;
     fallVel += 0x40;
-    if (height > 0) {
+    if (height > 0)
+    {
         /* landed: bounce back up, a little less each time */
         scaleStep = scaleStep / 2;
         height = 0;
         bounce++;
-        if (bounce > 0) {
+        if (bounce > 0)
+        {
             bounce = 0;
         }
         fallVel = bounce << 8;
@@ -190,7 +200,8 @@ void obj_bounce_zoom_point_b(struct PointObj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         x = *data++;
         pt.x = x;
         y = *data++;
@@ -213,18 +224,23 @@ void obj_bounce_zoom_point_b(struct PointObj *obj)
         pt.y = ry + height;
 
         /* place it around the object, mirrored if the object faces left */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = sx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = sx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -232,14 +248,16 @@ void obj_bounce_zoom_point_b(struct PointObj *obj)
         }
         tmp = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = tmp + offs;
         tmp = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
@@ -248,12 +266,14 @@ void obj_bounce_zoom_point_b(struct PointObj *obj)
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
 
         /* the first copy uses the sprite's own OAM rows, any others take free ones */
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
 
@@ -261,11 +281,13 @@ void obj_bounce_zoom_point_b(struct PointObj *obj)
     height += fallVel;
     fallVel += 0x40;
     /* landed (heights are negative upwards): bounce with the next, weaker speed */
-    if (height > 0) {
+    if (height > 0)
+    {
         scaleStep = scaleStep / 2;
         height = 0;
         bounce++;
-        if (bounce > 0) {
+        if (bounce > 0)
+        {
             bounce = 0;
         }
         fallVel = bounce << 8;
@@ -326,7 +348,8 @@ void obj_bounce_zoom_model10(struct PointObj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 10; i++) {
+    for (i = 0; i < 10; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         srcY = *data++;
@@ -349,18 +372,23 @@ void obj_bounce_zoom_model10(struct PointObj *obj)
         pt.y = ry;
         pt.z = ((sz * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * sy)) / 0x100;
         pt.y = ry + height;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = sx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = sx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -368,37 +396,43 @@ void obj_bounce_zoom_model10(struct PointObj *obj)
         }
         tmp = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = tmp + offs;
         tmp = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = tmp + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleStep;
     height += fallVel;
     fallVel += 0x40;
-    if (height > 0) {
+    if (height > 0)
+    {
         /* landed: bounce back up, a little less each time */
         scaleStep = scaleStep / 2;
         height = 0;
         bounce++;
-        if (bounce > 0) {
+        if (bounce > 0)
+        {
             bounce = 0;
         }
         fallVel = bounce << 8;
@@ -410,7 +444,6 @@ void obj_bounce_zoom_model10(struct PointObj *obj)
     *data++ = fallVel;
     *data = bounce;
 }
-
 
 // Single point that bounces: its height (8.8 fixed, negative is up) falls by the speed and the
 // speed grows by gravity (0x40). On landing the height clamps to 0 and the bounce count rises
@@ -444,25 +477,31 @@ void obj_bounce_point_plain(struct Point1Obj *obj)
     py = &l.y;
     pz = &l.z;
     cursor = &l.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         srcX = *words++;
         l.x = srcX;
         srcY = *words++;
         l.y = srcY;
         l.z = *words++;
         l.y = srcY + height;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             l.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -470,34 +509,40 @@ void obj_bounce_point_plain(struct Point1Obj *obj)
         }
         tmp = obj->posY;
         offs = l.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         l.y = tmp + offs;
         tmp = obj->posZ;
         offs = l.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         l.z = tmp + offs;
         offset_words_camera(&l.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, l.x, l.y, l.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             l.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = l.oam;
     }
     height += speed;
     speed += 0x40;
-    if (height > 0) {
+    if (height > 0)
+    {
         height = 0;
         bounce++;
-        if (bounce > 0) {
+        if (bounce > 0)
+        {
             bounce = 0;
         }
         speed = bounce << 8;
@@ -554,7 +599,8 @@ void obj_spin_rise_model3_fast(struct Point1Obj *obj)
     pz = &pt.z;
     pmodel = &pt.oam;
     /* each piece: its offset (x, y, z) follows the state words */
-    for (piece = 0; piece < 3; piece++) {
+    for (piece = 0; piece < 3; piece++)
+    {
         srcX = *state++;
         pt.x = srcX;
         pt.y = *state++;
@@ -585,18 +631,23 @@ void obj_spin_rise_model3_fast(struct Point1Obj *obj)
         pt.y = ry + yOffset;
 
         /* bit 7: mirrored */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -606,12 +657,14 @@ void obj_spin_rise_model3_fast(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleStep;
@@ -671,7 +724,8 @@ void obj_spin_rise_model3_a(struct Point1Obj *obj)
     pz = &pt.z;
     pmodel = &pt.oam;
     /* each piece: its offset (x, y, z) follows the state words */
-    for (piece = 0; piece < 3; piece++) {
+    for (piece = 0; piece < 3; piece++)
+    {
         srcX = *state++;
         pt.x = srcX;
         pt.y = *state++;
@@ -702,18 +756,23 @@ void obj_spin_rise_model3_a(struct Point1Obj *obj)
         pt.y = ry + yOffset;
 
         /* bit 7: mirrored */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -723,12 +782,14 @@ void obj_spin_rise_model3_a(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleStep;
@@ -788,7 +849,8 @@ void obj_spin_rise_model3_b(struct Point1Obj *obj)
     pY = &pt.y;
     pZ = &pt.z;
     pModel = &pt.oam;
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 3; i++)
+    {
         // The point's offset from the object, zoomed.
         px = *words++;
         pt.x = px;
@@ -819,18 +881,23 @@ void obj_spin_rise_model3_b(struct Point1Obj *obj)
         pt.z = ((yawZ * (gCosineTable[12] / 0x40)) + ((sinTab[12] / 0x40) * zy)) / 0x100;
         pt.y = tiltY + lift;
 
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = yawX;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = yawX;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -840,12 +907,14 @@ void obj_spin_rise_model3_b(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, pY, pZ, 0);
         oam_place_points(pModel, oamFlags, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     zoom += zoomVel;
@@ -905,7 +974,8 @@ void obj_spin_rise_model3_c(struct Point1Obj *obj)
     pz = &pt.z;
     pmodel = &pt.oam;
     /* each piece: its offset (x, y, z) follows the state words */
-    for (piece = 0; piece < 3; piece++) {
+    for (piece = 0; piece < 3; piece++)
+    {
         srcX = *state++;
         pt.x = srcX;
         pt.y = *state++;
@@ -936,18 +1006,23 @@ void obj_spin_rise_model3_c(struct Point1Obj *obj)
         pt.y = ry + yOffset;
 
         /* bit 7: mirrored */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -957,12 +1032,14 @@ void obj_spin_rise_model3_c(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleStep;
@@ -1022,7 +1099,8 @@ void obj_spin_rise_model12(struct Point1Obj *obj)
     pz = &pt.z;
     pmodel = &pt.oam;
     /* each piece: its offset (x, y, z) follows the state words */
-    for (piece = 0; piece < 12; piece++) {
+    for (piece = 0; piece < 12; piece++)
+    {
         srcX = *state++;
         pt.x = srcX;
         pt.y = *state++;
@@ -1053,18 +1131,23 @@ void obj_spin_rise_model12(struct Point1Obj *obj)
         pt.y = ry + yOffset;
 
         /* bit 7: mirrored */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -1074,12 +1157,14 @@ void obj_spin_rise_model12(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleStep;

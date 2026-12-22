@@ -24,7 +24,6 @@
 #include "actor/actor_motion.h"
 #include "globals.h"
 
-
 #define ACTOR_SPRITE_ANIM_DONE 8 // ActorSprite.flags: the current animation has finished
 
 typedef void (*BodyFunc)(struct Actor *body);
@@ -409,8 +408,9 @@ void approach_heroes_step(struct Actor *body)
                 toY = hero->baseY - 0x1400;
                 toZ = 0;
                 offset_three_words(gWorld->focus24C, &toX, &toY, &toZ, 0);
-                dot = ((toX - fromX) * (gSineTable[(tick / 0x100) & 0xFF] / 0x40)
-                       + (toY - fromY) * (gCosineTable[(tick / 0x100) & 0xFF] / 0x40)) / 0x2000;
+                dot = ((toX - fromX) * (gSineTable[(tick / 0x100) & 0xFF] / 0x40) +
+                       (toY - fromY) * (gCosineTable[(tick / 0x100) & 0xFF] / 0x40)) /
+                      0x2000;
                 if (dot * dot <= 0xFFF)
                     partner_link_update(body, hero, 0xFF);
             }
@@ -505,8 +505,8 @@ void countdown_then_next_state(struct Actor *body)
     }
 }
 
-
-/* Advances the body's motion one step; once step_motion reports it has finished (returns 0), the body is released. */
+/* Advances the body's motion one step; once step_motion reports it has finished (returns 0), the body is
+ * released. */
 void step_motion_or_remove(struct Actor *body)
 {
     if (step_motion(body) == 0)
@@ -535,7 +535,8 @@ void anim_b_then_wait(struct Actor *body)
     }
 }
 
-/* Part step: hands the body to spawn_hero_children, which spawns the hero's child objects. Returns 1 (step done). */
+/* Part step: hands the body to spawn_hero_children, which spawns the hero's child objects. Returns 1 (step
+ * done). */
 s32 part_step_spawn_hero_children(struct Actor *body)
 {
     body->state = spawn_hero_children;
@@ -630,11 +631,8 @@ void spawn_child_part(struct Actor *body)
         {
             art--;
         }
-        child = obj_spawn(body->part, art,
-                          body->baseX / 0x100 - 0xA,
-                          body->baseY / 0x100,
-                          body->baseZ / 0x100 + 0xD,
-                          ((u32)spr->mirror.byte << 25) >> 31, 1);
+        child = obj_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
+                          body->baseZ / 0x100 + 0xD, ((u32)spr->mirror.byte << 25) >> 31, 1);
         body->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
@@ -686,11 +684,9 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
     s32 aimHeight = 0x500;
 
     *speed += body->dy;
-    move_step(&offsetX, &offsetY, &offsetZ,
-              partner->part->targetX - data->body.baseX,
+    move_step(&offsetX, &offsetY, &offsetZ, partner->part->targetX - data->body.baseX,
               partner->part->targetY - data->body.baseY,
-              partner->part->targetH - (data->body.baseZ + aimHeight),
-              *speed);
+              partner->part->targetH - (data->body.baseZ + aimHeight), *speed);
     body->posX = body->baseX + offsetX;
     body->posY = body->baseY + offsetY;
     body->posZ = body->baseZ + offsetZ;
@@ -706,7 +702,6 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
         obj_release(body);
     }
 }
-
 
 /* Hit from `attacker` on `target`: if query_contact reports a hit (0), the damage is
    (pow * 0.4 * powScale - defense * 0.2 * defScale) / 2, times the attacker's damageScale when that is
@@ -795,18 +790,18 @@ s32 slot_contact_effect(struct Actor *body, struct Actor *other)
         u16 defScale = defender->defScale;
         s32 product;
         s32 damage;
-                  s32 defensePart;
+        s32 defensePart;
 
-          damage = pow * 0x66;
-          product = damage * powScale;
-          if (product < 0)
-          {
-              product += 0xFF;
-          }
-          damage = product >> 8;
-          defensePart = defense * 3;
-          defensePart = defensePart + (defensePart << 4);
-          product = defScale * defensePart;
+        damage = pow * 0x66;
+        product = damage * powScale;
+        if (product < 0)
+        {
+            product += 0xFF;
+        }
+        damage = product >> 8;
+        defensePart = defense * 3;
+        defensePart = defensePart + (defensePart << 4);
+        product = defScale * defensePart;
         if (product < 0)
         {
             product += 0xFF;
@@ -917,7 +912,8 @@ void fall_step_then_remove(struct Actor *body)
     }
 }
 
-/* Clears the body's unk80, then sets it to wait out its counter before counter_then_begin_motion starts the motion. */
+/* Clears the body's unk80, then sets it to wait out its counter before counter_then_begin_motion starts
+ * the motion. */
 void reset_to_counter_state(struct Actor *body)
 {
     body->motionLeft = 0;
@@ -1185,7 +1181,8 @@ void remove_when_group_idle(struct Actor *body)
     }
 }
 
-/* Steps the body's motion one frame. Once the motion is done (BODY_FLAG_MOTION_DONE), the body is released. */
+/* Steps the body's motion one frame. Once the motion is done (BODY_FLAG_MOTION_DONE), the body is
+ * released. */
 void step_then_remove_if_flagged(struct Actor *body)
 {
     step_motion(body);

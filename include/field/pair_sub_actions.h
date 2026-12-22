@@ -7,7 +7,8 @@ struct PairSub;
 struct Room;
 struct TileCtx;
 
-/* Pair state checks and helpers, sub-action start and stop, the pair's animation update and the step of both members. */
+/* Pair state checks and helpers, sub-action start and stop, the pair's animation update and the step of
+ * both members. */
 
 void set_sub_pair_state_b2(struct Room *obj);
 u32 test_sub_a_kind_1c_15(struct Room *pair);

@@ -81,7 +81,6 @@ struct AnimFrameRec
     u8 unk21;
 };
 
-
 extern const u8 gAnimDescA[];
 extern const u8 gClassD758[];
 extern const u8 gTimerDesc[];
@@ -90,6 +89,7 @@ extern const u8 gLowBitMasks8[];
 extern const u8 gTagCgdw[];
 extern const u8 gHeapTagTextboxScene[];
 extern const u8 gHeapTagSceneCreate[];
+
 // A BLKmode one-byte aggregate (the zero-length array keeps it out of a register), so the
 // byte is stored straight into its stack slot: slot address first, then the value.
 struct SceneByte
@@ -97,7 +97,13 @@ struct SceneByte
     u8 value;
     u8 end[0];
 } __attribute__((packed));
-typedef union __attribute__((packed)) { struct SceneByte b; u8 value; } SceneByteArg __attribute__((transparent_union));
+
+typedef union __attribute__((packed))
+{
+    struct SceneByte b;
+    u8 value;
+} SceneByteArg __attribute__((transparent_union));
+
 extern const u8 gFontGlyphParts[];
 extern const u8 gHeapTagAnimTask[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
@@ -120,7 +126,9 @@ extern const u8 gHeapTagAnimTableA[];
 extern const u8 gHeapTagAnimTableB[];
 
 void init_scene_obj(void *obj, u32 n, const void *tag, s32 arg, SceneByteArg a5, SceneByteArg a6);
-/* Opens the link window: allocates its scene object and starts it. mode 0 passes speed 0x73, other modes -1. */
+
+/* Opens the link window: allocates its scene object and starts it. mode 0 passes speed 0x73, other modes
+ * -1. */
 void link_window_open(u32 mode)
 {
     void *scene;
@@ -215,7 +223,8 @@ void set_link_slot_mask(u32 mask)
 
 /* Sets up a 8x8 tile object: adds the task, stores its fields, builds the tile's 32 bytes of 4bpp pixels
  * from the 1bpp mask table gLowBitMasks8 in colour pal & 0xF, and copies them to VRAM at index. */
-struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *data, u16 arg4, u16 index, u8 pal, u8 arg7)
+struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *data, u16 arg4, u16 index,
+                                      u8 pal, u8 arg7)
 {
     u8 *tile;
     u8 *out;
@@ -396,7 +405,8 @@ void vec3_normalize_0801B540(s32 *vec)
 
 /* Fills the move record rec: the three offsets dx, dy, dz and the three skip values skipX, skipY, skipZ
  * as 32-bit words (rec[0..5]), then the three scales as 16-bit values (bytes 24..29). */
-void store_record(u32 *rec, u32 dx, u32 dy, u32 dz, u32 skipX, u32 skipY, u32 skipZ, u16 scaleX, u16 scaleY, u16 scaleZ)
+void store_record(u32 *rec, u32 dx, u32 dy, u32 dz, u32 skipX, u32 skipY, u32 skipZ, u16 scaleX, u16 scaleY,
+                  u16 scaleZ)
 {
     rec[0] = dx;
     rec[1] = dy;
@@ -458,7 +468,8 @@ void record4_zero(u32 *rec)
     rec[3] = 0;
 }
 
-/* Starts a spline path: its point table, the number of points, the speed, and the position at -1.0 (one segment before the first point). */
+/* Starts a spline path: its point table, the number of points, the speed, and the position at -1.0 (one
+ * segment before the first point). */
 void init_anim_record(struct SplinePath *path, const void *points, u16 count, s16 speed)
 {
     path->points = points;
@@ -739,7 +750,8 @@ void anim_set_gfx(struct AnimTask *timer, u16 firstTile, u8 palette)
     ((struct GfxBits *)&timer->unk28)->pal = palette;
 }
 
-/* Frees a timer task: resets its description, frees its glyph block (unk1C) and removes it from the task list. */
+/* Frees a timer task: resets its description, frees its glyph block (unk1C) and removes it from the task
+ * list. */
 void anim_task_free(struct AnimTask *task, u32 prio)
 {
     task->unk18 = gTimerDesc;
@@ -799,6 +811,7 @@ void anim_global_create(u32 prio)
    here from the symbol before it (sprite_hook_c, 0x080008F0) until config/symbols.txt gets a
    `dup=serial_routine_b_end` on serial_routine_a, as decompress_routine_end has. */
 #define SERIAL_ROUTINE_B_END (sprite_hook_c + 0x9C)
+
 /* Sets up an animation's graphics: the 0xA000-byte bitmap buffer (its second half is copied to VRAM at
    vramOfs), a 0x280-byte buffer, and RAM copies of the two serial routines (tableA, tableB). Returns obj. */
 struct AnimGfx *anim_load_gfx(struct AnimGfx *obj, u16 vramOfs, u16 b, u8 c)

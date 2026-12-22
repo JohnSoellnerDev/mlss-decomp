@@ -23,6 +23,7 @@ struct HookObj
     u8 filler19C[4];
     void (*hook1A0)();
 };
+
 extern const u8 gObjFlagsClass[];
 
 /* Constructs an object of class gObjFlagsClass: the base object (obj_init, loading definition def
@@ -59,7 +60,8 @@ void script_init_obj_sync_sprite_pos(u8 *obj)
     }
 }
 
-/* Creates the object's sprite from the sprite ids, anim ids and codes (obj_create_sub), then clears the sprite's two priority fields. */
+/* Creates the object's sprite from the sprite ids, anim ids and codes (obj_create_sub), then clears the
+ * sprite's two priority fields. */
 void script_init_obj_setup_sprite(u8 *obj, const u16 *spriteIds, const u16 *animIds, void *codes)
 {
     struct Sprite *sprite;
@@ -181,7 +183,8 @@ void obj_bind_callbacks_entry(u32 owner, u8 *obj)
     obj_bind_callbacks(owner, obj);
 }
 
-/* Runs the state handler stored at hook1A0 of obj (the slot at +0x1A0), passing arg, obj and the slot's address. */
+/* Runs the state handler stored at hook1A0 of obj (the slot at +0x1A0), passing arg, obj and the slot's
+ * address. */
 void obj_call_hook_1a0(u32 arg, u8 *obj)
 {
     u8 *slot = obj + 0x1A0;

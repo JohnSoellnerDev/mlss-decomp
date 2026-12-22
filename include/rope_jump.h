@@ -77,7 +77,13 @@ struct Phase4Obj
     void *unk44; // freed with obj_free_pair_bufs
     void *win48; // the text window
     void *unk4C;
-    struct { u16 limit; u16 counter; } wait; // counted up by timer_tick in phases 1 and 6
+
+    struct
+    {
+        u16 limit;
+        u16 counter;
+    } wait; // counted up by timer_tick in phases 1 and 6
+
     u32 unk54; // phase, ROPE_JUMP_PHASE_*
     u32 state; // step within the phase
     s32 unk5C; // goes up by one, within 1..5, each time a level 1-4 is cleared
@@ -88,25 +94,25 @@ struct Phase4Obj
 };
 
 // Phase4Obj.unk54
-#define ROPE_JUMP_PHASE_START     0 // reload the palettes, start the music
-#define ROPE_JUMP_PHASE_FADE_IN   1 // wait for the timer
-#define ROPE_JUMP_PHASE_MENU      2 // obj_panel_sequence
-#define ROPE_JUMP_PHASE_TUTORIAL  3 // obj_key_state_update
-#define ROPE_JUMP_PHASE_PLAY      4 // playing a level: obj_phase4_step
-#define ROPE_JUMP_PHASE_PAUSED    5 // START goes back to playing: obj_set_mode_if_flag8
-#define ROPE_JUMP_PHASE_FADE_OUT  6 // wait for the timer
-#define ROPE_JUMP_PHASE_EXIT      7 // black screen, stop the music, destroy the minigame
+#define ROPE_JUMP_PHASE_START 0 // reload the palettes, start the music
+#define ROPE_JUMP_PHASE_FADE_IN 1 // wait for the timer
+#define ROPE_JUMP_PHASE_MENU 2 // obj_panel_sequence
+#define ROPE_JUMP_PHASE_TUTORIAL 3 // obj_key_state_update
+#define ROPE_JUMP_PHASE_PLAY 4 // playing a level: obj_phase4_step
+#define ROPE_JUMP_PHASE_PAUSED 5 // START goes back to playing: obj_set_mode_if_flag8
+#define ROPE_JUMP_PHASE_FADE_OUT 6 // wait for the timer
+#define ROPE_JUMP_PHASE_EXIT 7 // black screen, stop the music, destroy the minigame
 
 // Phase4Obj.flags
-#define ROPE_JUMP_ROPE_FOLLOWS    0x01 // the rope's ends follow the turners' hands
-#define ROPE_JUMP_NO_MISS_MARKS   0x02 // a miss isn't shown on the miss marks
-#define ROPE_JUMP_JUMP_INPUT      0x04 // A and B make the brothers jump
-#define ROPE_JUMP_FACE_ROPE       0x08 // everyone turns towards the rope's middle
-#define ROPE_JUMP_NO_HITS         0x10 // the rope can't hit the brothers
-#define ROPE_JUMP_ALT_ENDING      0x20 // after the result: the other scripts and one more text
+#define ROPE_JUMP_ROPE_FOLLOWS 0x01 // the rope's ends follow the turners' hands
+#define ROPE_JUMP_NO_MISS_MARKS 0x02 // a miss isn't shown on the miss marks
+#define ROPE_JUMP_JUMP_INPUT 0x04 // A and B make the brothers jump
+#define ROPE_JUMP_FACE_ROPE 0x08 // everyone turns towards the rope's middle
+#define ROPE_JUMP_NO_HITS 0x10 // the rope can't hit the brothers
+#define ROPE_JUMP_ALT_ENDING 0x20 // after the result: the other scripts and one more text
 
-#define ROPE_JUMP_MAX_MISSES      2 // one more ends the try
-#define ROPE_JUMP_LEVELS          5
-#define ROPE_JUMP_FINAL_PATTERNS  4 // patterns of level 5 (gPhase4ChildCTable[0..3])
+#define ROPE_JUMP_MAX_MISSES 2 // one more ends the try
+#define ROPE_JUMP_LEVELS 5
+#define ROPE_JUMP_FINAL_PATTERNS 4 // patterns of level 5 (gPhase4ChildCTable[0..3])
 
 #endif // GUARD_ROPE_JUMP_H

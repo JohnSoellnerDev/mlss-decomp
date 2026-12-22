@@ -157,7 +157,8 @@ void init_node_list(struct NodeRec *node, u32 count)
 #define SPRITE_CMD_HANDLER_COUNT 6
 #define THUMB_BIT 1 /* set in the address of a Thumb routine */
 
-/* Writes the four-word record at src->rec: a type word of 1, the two source values (unk50, then unk4C) and a zero word. */
+/* Writes the four-word record at src->rec: a type word of 1, the two source values (unk50, then unk4C) and
+ * a zero word. */
 void fill_record_08f4(struct RecordSource *src)
 {
     u32 *rec = src->rec;
@@ -195,7 +196,12 @@ void release_timers_0908(void)
 }
 
 /* Stores v into a byte start value and into the cursor that begins at it. */
-#define SET_BYTE_PAIR(start, cursor, v) do { (start) = (v); (cursor) = (v); } while (0)
+#define SET_BYTE_PAIR(start, cursor, v) \
+    do                                  \
+    {                                   \
+        (start) = (v);                  \
+        (cursor) = (v);                 \
+    } while (0)
 
 /* Sets up the object list and the heap: gModelCtx points at the list head, the heap's first block
    record becomes one free block covering EWRAM up to the list, the head is cleared and gets its
@@ -256,15 +262,14 @@ void obj_list_pass_0a8c(void)
                     earlier = list->first;
                     while (earlier != obj)
                     {
-                        if (!(earlier->flags.byte & 0x20)
-                            && (earlier->b1E.byte & 0xF) == (obj->b1E.byte & 0xF)
-                            && ((struct ObjId1A *)&earlier->unk1A)->lo == ((struct ObjId1A *)&obj->unk1A)->lo
-                            && ((struct ObjId1A *)&earlier->unk1A)->hi == ((struct ObjId1A *)&obj->unk1A)->hi
-                            && earlier->unk22 == obj->unk22
-                            && *(u32 *)&earlier->unk04 == *(u32 *)&obj->unk04
-                            && *(u32 *)&earlier->unk08 == *(u32 *)&obj->unk08
-                            && earlier->rotation == obj->rotation
-                            && (earlier->mirror.byte & 0xC0) == (obj->mirror.byte & 0xC0))
+                        if (!(earlier->flags.byte & 0x20) &&
+                            (earlier->b1E.byte & 0xF) == (obj->b1E.byte & 0xF) &&
+                            ((struct ObjId1A *)&earlier->unk1A)->lo == ((struct ObjId1A *)&obj->unk1A)->lo &&
+                            ((struct ObjId1A *)&earlier->unk1A)->hi == ((struct ObjId1A *)&obj->unk1A)->hi &&
+                            earlier->unk22 == obj->unk22 && *(u32 *)&earlier->unk04 == *(u32 *)&obj->unk04 &&
+                            *(u32 *)&earlier->unk08 == *(u32 *)&obj->unk08 &&
+                            earlier->rotation == obj->rotation &&
+                            (earlier->mirror.byte & 0xC0) == (obj->mirror.byte & 0xC0))
                         {
                             palShared = 1;
                             break;
@@ -297,11 +302,10 @@ void obj_list_pass_0a8c(void)
                         earlier = list->first;
                         while (earlier != obj)
                         {
-                            if (*earlier->block48 == 0 && !(earlier->flags.byte & 0x20)
-                                && (earlier->b1E.byte & 0xF) == (obj->b1E.byte & 0xF)
-                                && earlier->unk18 == obj->unk18
-                                && earlier->unk1A == obj->unk1A
-                                && earlier->unk22 == obj->unk22)
+                            if (*earlier->block48 == 0 && !(earlier->flags.byte & 0x20) &&
+                                (earlier->b1E.byte & 0xF) == (obj->b1E.byte & 0xF) &&
+                                earlier->unk18 == obj->unk18 && earlier->unk1A == obj->unk1A &&
+                                earlier->unk22 == obj->unk22)
                             {
                                 rangeShared = 1;
                                 break;
@@ -328,7 +332,7 @@ void obj_list_pass_0a8c(void)
                     }
                 }
                 oamPos = obj_gfx_step((struct GfxSprite *)obj, oamPos, (u32)(&list->oamUsed));
-                palNext += ((u32)*(u16 *)&obj->unk10 << 22) >> 28;
+                palNext += ((u32) * (u16 *)&obj->unk10 << 22) >> 28;
                 if (obj->block44 != NULL && !rangeShared)
                     rangeNext += obj->rangeLen;
             }

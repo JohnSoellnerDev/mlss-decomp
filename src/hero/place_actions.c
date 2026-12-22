@@ -30,7 +30,6 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 
-
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
@@ -39,7 +38,6 @@
 
 /* HeroWork.timing bits 0-11 count how often the current move has repeated; the upper bits are flags. */
 #define HERO_TIMER_COUNT_MASK 0xFFF
-
 
 /* Starts hero A's move onto hero B: sets the top two bits of gWorld->mode.byte, plays sound
    0x2B and, if A is active, sends it to B's position plus B's offset (A's height offset
@@ -61,9 +59,7 @@ void hero_a_place_at_b(struct Actor *body)
     if (HERO_MODE_ACTIVE(hero_a->mode))
     {
         ofsZ = -hero_a->boxMaxZ;
-        place_targets(hero_a,
-                      (hero_b->baseX / 0x100) + hero_b->ofsX,
-                      (hero_b->baseY / 0x100) + hero_b->ofsY,
+        place_targets(hero_a, (hero_b->baseX / 0x100) + hero_b->ofsX, (hero_b->baseY / 0x100) + hero_b->ofsY,
                       (hero_b->baseZ / 0x100) + ofsZ, -1);
         set_motion_start(hero_a, 0x300);
     }
@@ -108,10 +104,7 @@ void hero_a_join_b(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(b->mode))
         {
-            place_targets(b,
-                          (b->baseX / 0x100) + b->ofsX + 0x10,
-                          (b->baseY / 0x100) + b->ofsY,
-                          0, -1);
+            place_targets(b, (b->baseX / 0x100) + b->ofsX + 0x10, (b->baseY / 0x100) + b->ofsY, 0, -1);
             b->arcHeight = b->baseZ / 0x100 + 4;
             set_motion_offsets(b, 0x600);
         }
@@ -260,7 +253,6 @@ after_zero:
     }
 }
 
-
 /*
  * Once hero B's animation has finished: plays sound 0x130, puts both heroes in
  * action 4, and sends hero B on an arc onto its target (higher the higher the
@@ -289,10 +281,8 @@ void hero_b_settle_on_partner(struct Actor *body)
         }
         if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
         {
-            place_targets(heroB,
-                          (target->baseX / 0x100) + target->ofsX,
-                          (target->baseY / 0x100) + target->ofsY,
-                          (target->baseZ / 0x100) + target->ofsZ, -1);
+            place_targets(heroB, (target->baseX / 0x100) + target->ofsX,
+                          (target->baseY / 0x100) + target->ofsY, (target->baseZ / 0x100) + target->ofsZ, -1);
             /* the target's own body uses its offset, a part its current frame */
             if (target == (struct Actor *)((u8 *)target->part + 8))
             {
@@ -386,8 +376,8 @@ void hero_pair_link_fx(struct Actor *self)
         /* Each hero jumps home, 0x10 above the target height, then starts action 4. */
         if ((a->mode & 6) == 2 || (a->mode & 6) == 4)
         {
-            place_targets(a, a->part->targetX / 0x100, a->part->targetY / 0x100,
-                          a->part->targetH / 0x100, -1);
+            place_targets(a, a->part->targetX / 0x100, a->part->targetY / 0x100, a->part->targetH / 0x100,
+                          -1);
             a->arcHeight = a->baseZ / 0x100 + 0x10;
             set_motion_offsets(a, 0x700);
         }
@@ -398,8 +388,8 @@ void hero_pair_link_fx(struct Actor *self)
         }
         if ((b->mode & 6) == 2 || (b->mode & 6) == 4)
         {
-            place_targets(b, b->part->targetX / 0x100, b->part->targetY / 0x100,
-                          b->part->targetH / 0x100, -1);
+            place_targets(b, b->part->targetX / 0x100, b->part->targetY / 0x100, b->part->targetH / 0x100,
+                          -1);
             b->arcHeight = b->baseZ / 0x100 + 0x10;
             set_motion_offsets(b, 0x700);
         }
@@ -438,9 +428,7 @@ void hero_pair_settle_b(struct Actor *body)
     }
     if (HERO_MODE_ACTIVE(heroB->mode))
     {
-        place_targets(heroB,
-                      (target->baseX / 0x100) + target->ofsX,
-                      (target->baseY / 0x100) + target->ofsY,
+        place_targets(heroB, (target->baseX / 0x100) + target->ofsX, (target->baseY / 0x100) + target->ofsY,
                       (target->baseZ / 0x100) + target->ofsZ, -1);
         /* the target's own body uses its offset, a part its current frame */
         if (target == (struct Actor *)((u8 *)target->part + 8))
@@ -621,7 +609,6 @@ after_zero:
 /* Actor.mode bits 1-2 say where it is: 2 or 4 = on the field. */
 #define HERO_ON_FIELD(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
-
 /* State: once hero B's animation has finished, and if it is on the field, gives it action 0xB with
    animation 0x204D and sets up its jump home: targets its data's position (in pixels), with an arc
    32 pixels above the target's height (motion offsets 0x700). Continues in hero_b_step_slot_anim. */
@@ -761,8 +748,7 @@ void hero_a_pick_partner(struct Actor *body)
     for (index = 0; index < 6; index += 2)
     {
         enemy = gWorld->slots[index];
-        if ((enemy->body.mode & 6) == 4 && (enemy->flags110 & 0x20) == 0
-            && enemy != (body->owner)->part)
+        if ((enemy->body.mode & 6) == 4 && (enemy->flags110 & 0x20) == 0 && enemy != (body->owner)->part)
         {
             candidates++;
             if (rand_below(candidates, mt19937_next()) == 0)
@@ -770,8 +756,7 @@ void hero_a_pick_partner(struct Actor *body)
         }
         next = index + 1;
         enemy = gWorld->slots[next];
-        if ((enemy->body.mode & 6) == 4 && (enemy->flags110 & 0x20) == 0
-            && enemy != (body->owner)->part)
+        if ((enemy->body.mode & 6) == 4 && (enemy->flags110 & 0x20) == 0 && enemy != (body->owner)->part)
         {
             candidates++;
             if (rand_below(candidates, mt19937_next()) == 0)
@@ -827,8 +812,6 @@ void hero_a_pick_partner(struct Actor *body)
     HERO_WORK(hero_a)->timing &= 0xFFF;
     body->state = hero_a_approach_91e0;
 }
-
-
 
 void hero_a_approach_91e0(struct Actor *body)
 {

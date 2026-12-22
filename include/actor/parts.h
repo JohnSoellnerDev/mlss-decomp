@@ -6,7 +6,8 @@
 struct Actor;
 struct Actor;
 
-/* Part actors: spawn and fall of part sprites, their timers, and the throw of spinning projectiles at the owner's part. */
+/* Part actors: spawn and fall of part sprites, their timers, and the throw of spinning projectiles at the
+ * owner's part. */
 
 void obj_spawn_part_sprite(struct Actor *obj);
 void obj_slide_step_then_cull(struct Actor *obj);

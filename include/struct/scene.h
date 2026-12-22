@@ -9,11 +9,13 @@ struct Scene
     struct Owner *entry;
     struct LinkObj *main;
     u8 filler3C[0x40 - 0x3C];
+
     union ScenePos
     {
         s32 x;      /* left edge the link objects stop at */
         u16 scroll; /* menu scroll position */
     } pos40;
+
     u8 filler44[0x54 - 0x44];
     void (*cb54)(struct LinkObj *);
     u8 filler58[0x5C - 0x58];

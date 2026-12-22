@@ -69,7 +69,8 @@ void zoom_bounce_94fc(struct Point1Obj *obj)
     pZ = &pt.z;
     pModel = &pt.oam;
     pointsLeft = 3;
-    for (;;) {
+    for (;;)
+    {
         // The point's offset from the object.
         px = *words++;
         pt.x = px;
@@ -104,18 +105,23 @@ void zoom_bounce_94fc(struct Point1Obj *obj)
         pt.z = tiltZ;
         pt.y = tiltY + bounceY;
 
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = yawX;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = yawX;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -125,32 +131,38 @@ void zoom_bounce_94fc(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, pY, pZ, 0);
         oam_place_points(pModel, oamFlags, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
         pointsLeft--;
-        if (pointsLeft < 0) {
+        if (pointsLeft < 0)
+        {
             break;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     zoom += zoomVel;
     bounceY += bounceVel;
     bounceVel += 0x60; // gravity
-    if (bounceY > 0) {
+    if (bounceY > 0)
+    {
         // Landed: bounce back up, weaker each time.
         zoomVel = zoomVel / 2;
         bounceY = 0;
         rebound += 2;
-        if (rebound > 0) {
+        if (rebound > 0)
+        {
             rebound = 0;
         }
         bounceVel = rebound << 8;
         spinSpeed -= 2;
-        if (spinSpeed < 0) {
+        if (spinSpeed < 0)
+        {
             spinSpeed = 0;
         }
     }
@@ -226,7 +238,8 @@ void zoom_bounce_97bc(struct Point1Obj *obj)
     ptZ = &pt.z;
     ptModel = &pt.oam;
     pointsLeft = 3;
-    for (;;) {
+    for (;;)
+    {
         modelX = *words++;
         pt.x = modelX;
         modelY = *words++;
@@ -257,18 +270,23 @@ void zoom_bounce_97bc(struct Point1Obj *obj)
         pt.z = pitchZ;
         pt.y = pitchY + bounceY;
 
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = yawX;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = yawX;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -278,32 +296,38 @@ void zoom_bounce_97bc(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, ptY, ptZ, 0);
         oam_place_points(ptModel, oamFlags, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
         pointsLeft--;
-        if (pointsLeft < 0) {
+        if (pointsLeft < 0)
+        {
             break;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleSpeed;
     bounceY += bounceVel;
     bounceVel += 0x60; /* gravity */
-    if (bounceY > 0) {
+    if (bounceY > 0)
+    {
         /* hit the ground */
         scaleSpeed = scaleSpeed / 2;
         bounceY = 0;
         rebound += 2;
-        if (rebound > 0) {
+        if (rebound > 0)
+        {
             rebound = 0;
         }
         bounceVel = rebound << 8;
         spinSpeed -= 2;
-        if (spinSpeed < 0) {
+        if (spinSpeed < 0)
+        {
             spinSpeed = 0;
         }
     }
@@ -366,7 +390,8 @@ void spin_scroll_9a7c(struct Point1Obj *obj)
     zPtr = &pt.z;
     oamPtr = &pt.oam;
     remaining = 3;
-    for (;;) {
+    for (;;)
+    {
         srcX = *data++;
         pt.x = srcX;
         srcY = *data++;
@@ -426,6 +451,7 @@ void spin_scroll_9a7c(struct Point1Obj *obj)
     *data++ = height;
     *data = angle;
 }
+
 /*
  * Draws the 4 sprites of a ring that spins in place at a fixed height: obj->data holds the ring's
  * height and spin angle (256 to a turn). Each point is scaled by 24, turned in the screen plane by
@@ -471,7 +497,8 @@ void spin_scroll_9c94(struct Point1Obj *obj)
     pz = &pt.z;
     cursor = &pt.oam;
     remaining = 3;
-    for (;;) {
+    for (;;)
+    {
         srcX = *words++;
         pt.x = srcX;
         srcY = *words++;
@@ -500,7 +527,8 @@ void spin_scroll_9c94(struct Point1Obj *obj)
         pt.y = ry + height;
         tmp = obj->posX;
         dx = rx;
-        if (dx < 0) {
+        if (dx < 0)
+        {
             dx += 0xFF;
         }
         dx >>= 8;
@@ -509,16 +537,19 @@ void spin_scroll_9c94(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
         remaining--;
-        if (remaining < 0) {
+        if (remaining < 0)
+        {
             break;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     angle += 0xB;
@@ -526,6 +557,7 @@ void spin_scroll_9c94(struct Point1Obj *obj)
     *words++ = height;
     *words = angle;
 }
+
 /*
  * Draws 4 sprites on a ring that spins and drifts: obj->data holds an x and a y offset that move the
  * ring away from the object, the spin angle (256 to a turn), then 4 x/y/z points. Each point is
@@ -574,7 +606,8 @@ void spin_offset_9ea4(struct Point1Obj *obj)
     pz = &pt.z;
     cursor = &pt.oam;
     left = 3;
-    for (;;) {
+    for (;;)
+    {
         srcX = *words++;
         pt.x = srcX;
         srcY = *words++;
@@ -604,7 +637,8 @@ void spin_offset_9ea4(struct Point1Obj *obj)
         pt.y = ry + offY;
         tmp = obj->posX;
         dx = pt.x;
-        if (dx < 0) {
+        if (dx < 0)
+        {
             dx += 0xFF;
         }
         dx >>= 8;
@@ -613,16 +647,19 @@ void spin_offset_9ea4(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
         left--;
-        if (left < 0) {
+        if (left < 0)
+        {
             break;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     angle += 0xB;
@@ -633,6 +670,7 @@ void spin_offset_9ea4(struct Point1Obj *obj)
     *words++ = offY;
     *words = angle;
 }
+
 /*
  * Draws 4 sprites on a ring that spins and drifts: obj->data holds an x and a y offset that move the
  * ring away from the object, the spin angle (256 to a turn), then 4 x/y/z points. Each point is
@@ -681,7 +719,8 @@ void spin_offset_a0cc(struct Point1Obj *obj)
     pz = &pt.z;
     cursor = &pt.oam;
     left = 3;
-    for (;;) {
+    for (;;)
+    {
         srcX = *words++;
         pt.x = srcX;
         srcY = *words++;
@@ -711,7 +750,8 @@ void spin_offset_a0cc(struct Point1Obj *obj)
         pt.y = ry + offY;
         tmp = obj->posX;
         dx = pt.x;
-        if (dx < 0) {
+        if (dx < 0)
+        {
             dx += 0xFF;
         }
         dx >>= 8;
@@ -720,16 +760,19 @@ void spin_offset_a0cc(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
         left--;
-        if (left < 0) {
+        if (left < 0)
+        {
             break;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     angle += 0xB;
@@ -785,7 +828,8 @@ void zoom_turn_a2f8(struct Point1Obj *obj)
     pZ = &pt.z;
     pModel = &pt.oam;
     pointsLeft = 7;
-    for (;;) {
+    for (;;)
+    {
         inX = *words++;
         pt.x = inX;
         inY = *words++;
@@ -809,18 +853,23 @@ void zoom_turn_a2f8(struct Point1Obj *obj)
         acc = pt.x;
         tiltX = (acc * (gCosineTable[82] / 0x40) + (gSineTable[82] / 0x40) * turnZ) / 0x100 + xOff;
         pt.x = tiltX;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             acc = obj->posX;
             pix = tiltX;
-            if (pix < 0) {
+            if (pix < 0)
+            {
                 pix += 0xFF;
             }
             pix >>= 8;
             pt.x = acc - pix;
-        } else {
+        }
+        else
+        {
             acc = obj->posX;
             pix = tiltX;
-            if (pix < 0) {
+            if (pix < 0)
+            {
                 pix += 0xFF;
             }
             pix >>= 8;
@@ -828,30 +877,35 @@ void zoom_turn_a2f8(struct Point1Obj *obj)
         }
         acc = obj->posY;
         pix = pt.y;
-        if (pix < 0) {
+        if (pix < 0)
+        {
             pix += 0xFF;
         }
         pix >>= 8;
         pt.y = acc + pix;
         acc = obj->posZ;
         pix = pt.z;
-        if (pix < 0) {
+        if (pix < 0)
+        {
             pix += 0xFF;
         }
         pix >>= 8;
         pt.z = acc + pix;
         offset_words_camera(&pt.x, pY, pZ, 0);
         oam_place_points(pModel, blockFlags, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
         pointsLeft--;
-        if (pointsLeft < 0) {
+        if (pointsLeft < 0)
+        {
             break;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     zoom += zoomStep;
@@ -907,7 +961,8 @@ void zoom_turn_a534(struct Point1Obj *obj)
     p2 = &l.z;
     pslot = &l.oam;
     pointsLeft = 7;
-    for (;;) {
+    for (;;)
+    {
         srcX = *words++;
         l.x = srcX;
         srcY = *words++;
@@ -931,18 +986,23 @@ void zoom_turn_a534(struct Point1Obj *obj)
         pos = l.x;
         yawX = (pos * (gCosineTable[82] / 0x40) + (gSineTable[82] / 0x40) * pitchZ) / 0x100 + xOff;
         l.x = yawX;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             pos = obj->posX;
             t = yawX;
-            if (t < 0) {
+            if (t < 0)
+            {
                 t += 0xFF;
             }
             t >>= 8;
             l.x = pos - t;
-        } else {
+        }
+        else
+        {
             pos = obj->posX;
             t = yawX;
-            if (t < 0) {
+            if (t < 0)
+            {
                 t += 0xFF;
             }
             t >>= 8;
@@ -950,30 +1010,35 @@ void zoom_turn_a534(struct Point1Obj *obj)
         }
         pos = obj->posY;
         t = l.y;
-        if (t < 0) {
+        if (t < 0)
+        {
             t += 0xFF;
         }
         t >>= 8;
         l.y = pos + t;
         pos = obj->posZ;
         t = l.z;
-        if (t < 0) {
+        if (t < 0)
+        {
             t += 0xFF;
         }
         t >>= 8;
         l.z = pos + t;
         offset_words_camera(&l.x, p1, p2, 0);
         oam_place_points(pslot, blockFlags, l.x, l.y, l.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             l.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
         pointsLeft--;
-        if (pointsLeft < 0) {
+        if (pointsLeft < 0)
+        {
             break;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = l.oam;
     }
     zoom += vel;

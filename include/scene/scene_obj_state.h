@@ -7,7 +7,8 @@
 struct BdObj;
 struct Room;
 
-/* Scene object state helpers: unload, state and flag setters, palette and table loads, tile DMA, entry sprites and frame handler slots. */
+/* Scene object state helpers: unload, state and flag setters, palette and table loads, tile DMA, entry
+ * sprites and frame handler slots. */
 
 void unload_scene(struct Room *obj);
 void set_scene_slot(struct Room *obj, s32 slot);

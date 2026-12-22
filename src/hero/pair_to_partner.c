@@ -35,12 +35,8 @@
 #include "struct/item_entry.h"
 #include "globals.h"
 
-
-
 /* Bits 1-2 of Actor.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-
-
 
 /* step_reached with an early exit: the label in front of the second test keeps the progress
    address from being derived from the step address. */
@@ -273,8 +269,8 @@ void hero_pair_place_b_beside_a(struct Actor *body)
         {
             u16 arcHeight;
 
-            place_targets(bodyA, bodyB->baseX / 0x100 + bodyB->ofsX,
-                          bodyB->baseY / 0x100 + bodyB->ofsY, bodyB->baseZ / 0x100 + 0x18, -1);
+            place_targets(bodyA, bodyB->baseX / 0x100 + bodyB->ofsX, bodyB->baseY / 0x100 + bodyB->ofsY,
+                          bodyB->baseZ / 0x100 + 0x18, -1);
             arcHeight = 0x20;
             bodyA->arcHeight = arcHeight;
             set_motion_offsets(bodyA, 0x600);
@@ -531,7 +527,6 @@ struct Hero78Bits
 /* HeroSprite.flags bit: the current animation has finished. */
 #define SPRITE_FLAG_ANIM_DONE 0x08
 
-
 /* Window frame values (0x99) for the three body chains, layer 9 for every listed sprite. */
 static inline void frames_win(struct Actor *a, struct Actor *b, struct Actor *partner)
 {
@@ -664,15 +659,15 @@ void hero_a_walk_toward_partner(struct Actor *body)
     body_a->dx = body_a->posX - body_a->baseX;
     body_a->dy = body_a->posY - body_a->baseY;
 
-    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(body_a->dx * body_a->dx
-                                                  + body_a->dy * body_a->dy);
+    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(body_a->dx * body_a->dx + body_a->dy * body_a->dy);
     if (dist < 0x10 && (body_a->timer2 & 0xFFF))
     {
         /* the low 12 bits are the "effect pending" count hero_a_copy_partner_pos set */
         u32 high_bits = 0xFFFFF000;
 
         body_a->timer2 &= high_bits;
-        effect_spawn_at(0x2FBA, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100 - 14, body_a);
+        effect_spawn_at(0x2FBA, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100 - 14,
+                        body_a);
     }
     if (dist < 9)
     {
@@ -769,7 +764,8 @@ void hero_a_fall_settle_211c(struct Actor *body)
     bodyA->dh = newVel;
     bodyA->posZ += bodyA->dh;
     bodyB->posZ = bodyA->posZ;
-    partner->sprite->scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(bodyB->posZ - partner->posZ, partner->ofsZ);
+    partner->sprite->scale =
+        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(bodyB->posZ - partner->posZ, partner->ofsZ);
 
     if (bodyA->paramA8 == 0)
         goto flags;
@@ -1140,6 +1136,7 @@ void hero_a_key_toggle_step(struct Actor *body)
 }
 
 extern const u8 gAttachPhaseTable[];
+
 /* Attach step of a hero pair: while A is pressed, body_a presses its way to the
    partner's drop, and when the press count is high enough the partner gives up
    an item (a reward for the slot machine), and the attach ends with the pair arriving. */
@@ -1168,8 +1165,9 @@ void hero_pair_attach_2dac(struct Actor *body)
         body_a->param9C++;
         body_a->paramA0 ^= A_BUTTON | B_BUTTON;
         memcpy(phase, gAttachPhaseTable, 3);
-        if ((partner->part->dropState & 0x180) == 0
-            && MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(phase[gWorld->flags2BF.byte >> 6] * 8, weight_total + 4) < body_a->param9C)
+        if ((partner->part->dropState & 0x180) == 0 &&
+            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(phase[gWorld->flags2BF.byte >> 6] * 8,
+                                                       weight_total + 4) < body_a->param9C)
         {
             body_a->paramA0 = 0;
             if ((gWorld->flagsC.byte & 8) != 0)
@@ -1365,9 +1363,6 @@ in_range_done:
 /* Actor.flags bit 5: the body's motion has reached its target. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
-
-
-
 /*
  * Once hero B's animation has finished (sound 0x53), sends hero B and then hero A back to
  * their home positions (data->target, in pixels) at speed 0x400, each in its standing pose
@@ -1526,6 +1521,7 @@ void body_step_reset_pose(struct Actor *body)
 void hero_a_start_anim_2032(struct Actor *body)
 {
     struct World *world = gWorld;
+
     struct Actor *bodyA;
 
     {
@@ -1534,6 +1530,7 @@ void hero_a_start_anim_2032(struct Actor *body)
         mode |= 0xC0;
         world->mode.byte = mode;
     }
+
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     if (HERO_MODE_ACTIVE(bodyA->mode))
     {

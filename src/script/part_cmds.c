@@ -19,7 +19,6 @@
 #include "struct/work_rec.h"
 #include "struct/slot_entry.h"
 
-
 struct PartCtl
 {
     u8 filler0[0x1A0];
@@ -34,7 +33,6 @@ struct HeapOwner
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
-
 
 struct SlotIdxLo4
 {
@@ -243,6 +241,7 @@ u32 cmd_owner_part_copy(struct OwnerObj *owner, u32 *dst, u32 *args)
     }
     return 1;
 }
+
 /* Command: resets one of the owner's part records. Arg 0 picks the owner's base record, arg 1 picks
  * the record at the offset given by the next word, anything else uses `addr` directly. The record's
  * first word is copied to the one after it, its ready flag (+0xA0) is set, then a short delay runs. */
@@ -341,6 +340,7 @@ u32 cmd_find_part_copy(struct OwnerObj *obj, u32 *dst, u32 *args, u8 key)
     }
     return 1;
 }
+
 /* Script command: args[0] == 0 sets, == 1 clears, bit 0x4 of the u16 flags at +0x7A0 of part record
  * args[1] (records are 0x100 bytes from the owner's state). Any other op does nothing. Returns 1. */
 u32 cmd_part_flag4(struct OwnerObj *obj, void *unused, u32 *args)
@@ -515,7 +515,8 @@ void slot_clear_flag800_if_idle(struct OwnerObj *obj, u8 *node)
  * mode 2, state at state+0x1790) and makes it the owner's bgEntry, after setting gCurObj's
  * halfword 0x20 (curWord20) and the 4-bit field at 0x28 (curMid4). Then gives the owner a fresh
  * slot table. */
-void setup_bg_entry(struct OwnerObj *obj, u8 idx, u8 layer, u8 pal, void *gfx, u16 bgArg, u16 curWord20, u8 curMid4)
+void setup_bg_entry(struct OwnerObj *obj, u8 idx, u8 layer, u8 pal, void *gfx, u16 bgArg, u16 curWord20,
+                    u8 curMid4)
 {
     u8 *state = obj->state;
     u8 *cur = gCurObj;
@@ -532,10 +533,12 @@ void setup_bg_entry(struct OwnerObj *obj, u8 idx, u8 layer, u8 pal, void *gfx, u
     entries = obj->textEntries;
     entry = *(u8 **)((u8 *)entries + off);
     obj->bgEntry = entry;
-    flags_vars_setup_bg_layer((struct TextHolder *)entry, layer, pal, gfx, 2, bgArg, (u32)(state + 0x1790), zero, zero);
+    flags_vars_setup_bg_layer((struct TextHolder *)entry, layer, pal, gfx, 2, bgArg, (u32)(state + 0x1790),
+                              zero, zero);
     mem = heap_alloc2(4, 0, gLayerEntryTag, 0);
     obj->slotTable = init_obj_slot_table((u8 **)mem);
 }
+
 /* Makes a text holder over the region [regionBase, regionBase + regionSize) with recordCount
  * records (init_text_obj), stores it in the owner's textEntries[idx] and returns its records pointer. */
 u32 create_text_entry(u8 *owner, u8 idx, u32 regionBase, u32 regionSize, u32 recordCount)
@@ -553,7 +556,8 @@ u32 create_text_entry(u8 *owner, u8 idx, u32 regionBase, u32 regionSize, u32 rec
     return load_u32((u32 *)holder);
 }
 
-/* Returns the halfword at offset 0x1A0 of entry idx of the owner's state block (entries are 0x100 bytes apart). */
+/* Returns the halfword at offset 0x1A0 of entry idx of the owner's state block (entries are 0x100 bytes
+ * apart). */
 u16 read_entry_half_1a0(struct OwnerObj *owner, u8 idx)
 {
     return *(u16 *)(owner->state + (idx << 8) + 0x1A0);
@@ -578,14 +582,16 @@ void set_state_word_1780(struct OwnerObj *obj, u8 value)
     *(u32 *)(obj->state + 0x1780) = value;
 }
 
-/* Sets the bits in mask in both of obj's owner-state flag words (+0x1788 and +0x1798). Same as set_cur_flags_both, for an owner given as a parameter. */
+/* Sets the bits in mask in both of obj's owner-state flag words (+0x1788 and +0x1798). Same as
+ * set_cur_flags_both, for an owner given as a parameter. */
 void owner_set_flags_both(struct OwnerObj *obj, u32 mask)
 {
     *(u32 *)(obj->state + 0x1788) |= mask;
     *(u32 *)(obj->state + 0x1798) |= mask;
 }
 
-/* Clears the bits in mask in obj's owner-state flag word at +0x1788 (the counterpart of owner_set_flags_1788). */
+/* Clears the bits in mask in obj's owner-state flag word at +0x1788 (the counterpart of
+ * owner_set_flags_1788). */
 void owner_clear_flags_1788(struct OwnerObj *obj, u32 mask)
 {
     *(u32 *)(obj->state + 0x1788) &= ~mask;
@@ -626,7 +632,8 @@ void reset_entry_part(struct OwnerObj *obj, u8 idx, u32 arg)
     cmd_reset_obj_part(obj, obj->state, params, idx);
 }
 
-/* Resets the root parameter block of owner (at +0x1C, on owner's state) for a new use, with arg as its first word. */
+/* Resets the root parameter block of owner (at +0x1C, on owner's state) for a new use, with arg as its
+ * first word. */
 void reset_root_params(struct OwnerObj *owner, u32 arg)
 {
     reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)owner->state, arg, 0, 1, 0xFF);

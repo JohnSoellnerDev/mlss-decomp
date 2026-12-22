@@ -28,7 +28,8 @@ void update_object_effects(u8 **obj);
 void show_text_window(u32 unused, u16 y, u8 *text, u16 width);
 void update_effect_slots(u8 **task);
 void start_effect(u8 **task, u32 script);
-void register_effect_entry(u32 *owner, u8 memberIdx, u32 script, u8 stage, u8 varArg, u8 stageMask, u16 scriptId);
+void register_effect_entry(u32 *owner, u8 memberIdx, u32 script, u8 stage, u8 varArg, u8 stageMask,
+                           u16 scriptId);
 void update_setup_bg_layer(u32 unused, u16 screenOfs, u16 charOfs);
 void reset_effect_state(void *effect);
 void update_object_states(u8 **task);

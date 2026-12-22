@@ -27,8 +27,6 @@
 #include "system/mt19937.h"
 #include "globals.h"
 
-
-
 /* State: every 8 frames spawns the phase's effect at the base (phase 0: 0x242B, phase 1: 0x2434,
    phase 2: both). Once the pose's animation has finished, counts targetX down; at 0 stops song
    0x6C, plays the phase's action (4, 8 or 0xC) and goes on to spawn_phase_child. */
@@ -38,22 +36,28 @@ void place_parts_by_phase_then_wait(struct Actor *obj)
     s32 wait;
     timer = obj->timer - 1;
     obj->timer = timer;
-    if ((s16)timer <= 0) {
-        if (obj->dx == 0 || obj->dx == 2) {
+    if ((s16)timer <= 0)
+    {
+        if (obj->dx == 0 || obj->dx == 2)
+        {
             effect_spawn_at(0x242B, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         }
         /* phase 1 or 2 */
-        if ((u16)(obj->dx - 1) <= 1) {
+        if ((u16)(obj->dx - 1) <= 1)
+        {
             effect_spawn_at(0x2434, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         }
         obj->timer = 8;
     }
-    if (obj->sprite->flags.byte & 8) {
+    if (obj->sprite->flags.byte & 8)
+    {
         wait = obj->targetX - 1;
         obj->targetX = wait;
-        if (wait <= 0) {
+        if (wait <= 0)
+        {
             sound_stop_song(0x6C);
-            switch (obj->dx) {
+            switch (obj->dx)
+            {
             case 0:
                 sprite_set_action(obj, 4, 0, 0);
                 break;
@@ -187,7 +191,6 @@ void spawn_phase_child(struct Actor *obj)
 
 /* ActorPose.flags bit: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
-
 
 /* Actor state: in mode 0 (timer == 0) the sprite spins; every 10 frames a trail effect is spawned at the
    base position. Once index reaches 0, mode 0 goes on to slide off screen; any other mode starts a move
@@ -451,7 +454,6 @@ void place_steps_spawn_random_child(struct Actor *obj)
  */
 void slide_step_to_target(struct Actor *obj)
 {
-
     if (obj->param9C == 2)
     {
         obj->paramA0 += -0x600;
@@ -580,7 +582,6 @@ s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner)
  * (28 px along x from it), then waits 8 frames before timer_place_then_fire takes over. */
 void start_move_then_wait_slot(struct Actor *obj)
 {
-
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 3, 0, 0);
@@ -750,9 +751,6 @@ void loop_targets_then_move(struct Actor *obj)
         }
     }
 }
-
-
-
 
 /* State: once obj's animation ends (pose flag 8), lifts it 12 px (posH += 0xC00), starts action 0xB
  * and sound 0x8C (stopped again in drift_then_wait_index), and starts a move at speed 0x380 to its
@@ -956,7 +954,8 @@ s32 unlink_then_step_64c8(struct Actor *obj, struct Actor *partner)
 
 void stop_when_pose_active_c(struct Actor *obj)
 {
-    /* Waits until the current pose animation has finished; then stops the sprite and returns the object to idle (state 0). */
+    /* Waits until the current pose animation has finished; then stops the sprite and returns the object to
+     * idle (state 0). */
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
@@ -1049,7 +1048,6 @@ struct Actor;
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
-
 
 /* Counts the wait down; each time it runs out, spawns effect 0x23CC at the object's base position and
  * restarts the wait at 10. For index 0 it then switches to slide_finish_then_fire. */
@@ -1145,7 +1143,8 @@ s32 step_to_anim_0e(struct Actor *obj)
     return 1;
 }
 
-/* Sets the object's phase to 2 and moves it on to set_anim_by_phase_a (the phase-driven animation). Returns 1 (step done). */
+/* Sets the object's phase to 2 and moves it on to set_anim_by_phase_a (the phase-driven animation).
+ * Returns 1 (step done). */
 s32 set_anim_phase2_step(struct Actor *obj)
 {
     obj->dx = 2;
@@ -1170,7 +1169,8 @@ s32 set_anim_phase0_step(struct Actor *obj)
     return 1;
 }
 
-/* Plays sprite action 0xA and sound 0xAF (set_slot_value with -1), then hands over to place_then_start_move. */
+/* Plays sprite action 0xA and sound 0xAF (set_slot_value with -1), then hands over to
+ * place_then_start_move. */
 void set_anim_0a_notify_af(struct Actor *obj)
 {
     sprite_set_action(obj, 0xA, 0, 0);

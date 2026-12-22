@@ -28,7 +28,6 @@
 #include "gfx/model_parts.h"
 #include "globals.h"
 
-
 /* Starts a hero pair like hero_pair_start: the pose value comes from the party entry, both hero bodies
  * (A and B) share the partner and animation and get their counters and frame scale reset, then the
  * state moves to hero_pair_place_then_a_clear. Schedules the partner's pose task. */
@@ -70,7 +69,6 @@ s32 pair_start_pose_then_place(struct Actor *body)
     return 1;
 }
 
-
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
@@ -89,8 +87,6 @@ struct PartyFlags
     u32 set3 : 6 __attribute__((packed));
     u32 set4 : 6;
 };
-
-
 
 /* Cutscene step: copies bit 0 of party flag sets 0 and 3 into world mode bits 6-7, then sends
    hero B to 20 px right and 16 px up of its target and hero A to 34 px left and 16 px down of its
@@ -180,7 +176,8 @@ void hero_pair_place_then_a_clear(struct Actor *body)
     body->state = hero_a_active_clear_anim;
 }
 
-/* Idle step: once hero B is idle, hero A (if on the field) restarts its rate and progress and loses its active flag, then hands the body to hero_a_active_anims_pair. */
+/* Idle step: once hero B is idle, hero A (if on the field) restarts its rate and progress and loses its
+ * active flag, then hands the body to hero_a_active_anims_pair. */
 void hero_a_step_16_b_idle_alt(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -406,10 +403,9 @@ struct HeroSpriteFlagBits
     u8 bit4 : 1;
     u8 unk5 : 3;
 };
+
 /* Actor.flags: set by state_stack_advance_progress once progress passes 0x3FFF */
 #define HERO_MOTION_DONE 0x20
-
-
 
 /* Grows hero B's sprite back to full size (0x10 a frame). Once it is full: if A's unk9C is 1, A goes
    on in hero_b_ready_a_place_anim; otherwise A takes jump frame 8, plays sound 0x2B and jumps in an
@@ -490,8 +486,6 @@ void hero_b_sprite_grow_a_place(struct Actor *body)
     HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & 0xFFF;
     body->state = hero_a_step_end_82ec;
 }
-
-
 
 /* step_reached with an early exit: the label in front of the second test keeps the progress
    address from being derived from the step address. */
@@ -648,9 +642,11 @@ after_zero:
                 return;
             }
             if (timing_mode > 1)
-                effect_spawn_at(0x2E10, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, partner);
+                effect_spawn_at(0x2E10, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100,
+                                partner);
             else
-                effect_spawn_at(0x6E3, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, partner);
+                effect_spawn_at(0x6E3, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100,
+                                partner);
             HERO_WORK(body_a)->timing &= 0xFFF;
             body_a->flags.bits.absTarget = 1;
         }
@@ -1237,9 +1233,11 @@ after_zero:
                 return;
             }
             if (timer_mode > 1)
-                effect_spawn_at(0x2E29, a_body->posX / 0x100, a_body->posY / 0x100, a_body->posZ / 0x100, partner);
+                effect_spawn_at(0x2E29, a_body->posX / 0x100, a_body->posY / 0x100, a_body->posZ / 0x100,
+                                partner);
             else
-                effect_spawn_at(0x6F7, a_body->posX / 0x100, a_body->posY / 0x100, a_body->posZ / 0x100, partner);
+                effect_spawn_at(0x6F7, a_body->posX / 0x100, a_body->posY / 0x100, a_body->posZ / 0x100,
+                                partner);
             HERO_WORK(a_body)->timing &= 0xFFF;
             a_body->flags.bits.absTarget = 1;
         }
@@ -1261,7 +1259,6 @@ after_zero:
 
 /* HeroSprite.flags bit: the current animation has finished. */
 #define SPRITE_FLAG_ANIM_DONE 0x08
-
 
 /* Waits for hero A's animation to end, then sends hero B back to its home target, puts it in its
    idle pose facing along its span and hands it over to the finish-rebuild state; plays sound 0x2B

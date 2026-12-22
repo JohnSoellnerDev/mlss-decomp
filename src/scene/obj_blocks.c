@@ -15,13 +15,11 @@
 #include "struct/block_rec.h"
 #include "struct/record_source.h"
 
-
 /* ObjListHead.palSlots: 16 slot words, OBJ_SLOT_FREE when unused, otherwise the owner's kind
    (bits 10-13) and id (bits 0-9). */
 #define OBJ_SLOT_FREE 0xFFFF
 #define OBJ_SLOT_KIND(slot) (((slot) >> 10) & 0xF)
 #define OBJ_SLOT_ID(slot) ((slot) & 0x3FF)
-
 
 /* Sprite.flags13: the object allocated the block itself (obj_setup_blocks), so it frees it, or
  * hands it on to another object that shares it. */
@@ -35,7 +33,6 @@ extern u16 gObjTileBumpPtr;
 
 extern u16 **gBankRecordTablePtrs[];
 extern u8 *gPartCounts[];
-
 
 /* When the object's refresh flag (flags bit 5) is set, clears it and the object's lo12 field, and if the object
  * has a unk54 link, claims its object slots again. Its lo2 field (flags13) is then set from the outcome: 0 when
@@ -51,7 +48,8 @@ void sprite_update_cd0(struct Sprite *obj)
         obj->flags.bits.mode = 0;
         if (obj->unk54 != 0)
         {
-            result = find_or_alloc_obj_slots(obj->b1E.byte >> 4, obj->unk1C, ((u32)obj->flags29.byte << 27) >> 31, 1, 1, &obj->slotMask, -1);
+            result = find_or_alloc_obj_slots(obj->b1E.byte >> 4, obj->unk1C,
+                                             ((u32)obj->flags29.byte << 27) >> 31, 1, 1, &obj->slotMask, -1);
             if (result == 2)
                 obj->flags13.bits.slots = 0;
             else
@@ -242,7 +240,8 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
 // Gives an object the sprite of table entry `index` in `bank` (an index above 0xFFF names its
 // own bank): frees the object's old blocks, looks up the entry's record, graphics data, palette
 // and part list, works out how many tiles and bytes the object needs, and allocates its blocks.
-void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 tiles, s32 unused, s32 size, s32 index2)
+void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 tiles, s32 unused, s32 size,
+                    s32 index2)
 {
     u32 entryWord;
     u32 noData;
@@ -556,7 +555,8 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
         {
             struct Sys *sys = &gSys;
 
-            if (sys->linkMode == 1 && gPartListsA[bank] != NULL && !(((struct ObjListHead *)0x0203FFB8)->mode & 4))
+            if (sys->linkMode == 1 && gPartListsA[bank] != NULL &&
+                !(((struct ObjListHead *)0x0203FFB8)->mode & 4))
                 src = (u8 *)gPartListsB[bank][index];
             else
                 src = (u8 *)gPartListsA[bank][index];
@@ -661,8 +661,8 @@ u32 find_obj_1a2c(struct Sprite *obj, u32 mode)
     {
         do
         {
-            if (other != obj && !(other->flags.byte & 0x20) && !(other->flags29.byte & 0x10)
-                && (*(u32 *)&other->unk1C & 0x00F0FFFF) == (*(u32 *)&obj->unk1C & 0x00F0FFFF))
+            if (other != obj && !(other->flags.byte & 0x20) && !(other->flags29.byte & 0x10) &&
+                (*(u32 *)&other->unk1C & 0x00F0FFFF) == (*(u32 *)&obj->unk1C & 0x00F0FFFF))
                 return (u32)other;
             other = other->next;
         } while (other != NULL);
@@ -672,10 +672,9 @@ u32 find_obj_1a2c(struct Sprite *obj, u32 mode)
     {
         if (other != obj && (other->b1E.byte & 0xF) == (obj->b1E.byte & 0xF))
         {
-            if ((mode == 0 && other->unk18 == obj->unk18)
-                || (mode == 1 && other->unk1A == obj->unk1A)
-                || (mode == 3 && other->rangeStart == obj->rangeStart)
-                || (mode == 4 && other->unk18 == obj->unk18 && other->block44 == NULL))
+            if ((mode == 0 && other->unk18 == obj->unk18) || (mode == 1 && other->unk1A == obj->unk1A) ||
+                (mode == 3 && other->rangeStart == obj->rangeStart) ||
+                (mode == 4 && other->unk18 == obj->unk18 && other->block44 == NULL))
                 return (u32)other;
         }
         other = other->next;
@@ -700,7 +699,8 @@ static inline u8 *find_block_kind(u32 kind, u8 sub, u16 id)
  * (find_block_kind) or allocates one, and points obj's data at it. A link block (kind 3) holds the
  * object's offset table, or table - w when the table carries one. Without a link block, obj takes
  * a range from the bump allocator (gObjTileBumpPtr), or the range of an object sharing its data. */
-void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, u16 *partList, s32 tileBytes, s32 linkBytes, s32 inPlace, s32 noRange)
+void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, u16 *partList, s32 tileBytes, s32 linkBytes,
+                      s32 inPlace, s32 noRange)
 {
     u8 *sharedBlk;
     u8 *linkBlk;
@@ -934,6 +934,7 @@ u32 rom_table_ptr(u32 bank, u32 index)
     }
     return gTableEntryRows[bank] + (index << 2);
 }
+
 /* Queues an object whose refresh flag (OBJ_FLAG_REFRESH) is set: if it is not in the object list
    yet, it is appended to the end of gObjLists, then its sprite is refreshed (sprite_update_cd0). */
 void obj_queue_update(struct Sprite *obj)

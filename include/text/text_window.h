@@ -56,7 +56,8 @@ void fill_rect_88(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
 void fill_rect_55_copy(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
 void fill_rect_55(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
 void fill_rect_clear(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
-void fill_rect_origin_pattern(u32 unused0, u32 tiles, u32 unused2, u32 unused3, u8 cols, u8 rows, u32 pattern);
+void fill_rect_origin_pattern(u32 unused0, u32 tiles, u32 unused2, u32 unused3, u8 cols, u8 rows,
+                              u32 pattern);
 u32 load_u32(u32 *p);
 u32 text_run_layout(struct SlotState *state, void *data, u32 mode);
 u32 lang_table_pair(u32 unused0, u8 **table);
@@ -93,7 +94,8 @@ u32 counter_step_and_branch(void *ctx, struct ScriptObj *obj, struct CounterRec 
 void set_obj_params_a(void *ctx, struct ScriptObj *obj, u32 word8, u32 wordC, u16 halfA2, u8 byteA5);
 void set_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4);
 void clear_obj_fields(void *ctx, struct ScriptObj *obj, struct ScriptObj *linked);
-void reset_obj_params_a(void *ctx, struct ScriptObj *obj, u32 first, u32 second, u16 halfA2Value, u8 byteA5Value);
+void reset_obj_params_a(void *ctx, struct ScriptObj *obj, u32 first, u32 second, u16 halfA2Value,
+                        u8 byteA5Value);
 void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4);
 u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *sub, u8 wait, u8 flip);
 u32 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y);

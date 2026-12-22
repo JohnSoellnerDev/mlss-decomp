@@ -31,7 +31,6 @@
 #include "struct/obj_list_head.h"
 #include "globals.h"
 
-
 #define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 
 /* gMenuStageTables: per stage, the list of its entries (an entry < 0 marks a stage). */
@@ -46,6 +45,7 @@ struct SysKeyMask
     u16 keys : 10;
     u16 rest : 6;
 };
+
 extern const u8 gScreenCallbacks[];
 extern const u8 gScreenTagTask[];
 extern const u8 gScreenTagMenu[];
@@ -55,7 +55,8 @@ extern const u8 gScreenTagAnim[];
  * (enabled keys, repeat delay and rate) and switches to all keys with repeat 10/8, stores the two
  * flag bytes, and creates its sub-task, menu object and animation record (both children point
  * back at the screen). menu_screen_destroy is its destructor. */
-struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag, u32 flagsBD, u32 flagsBE, s32 neg)
+struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag, u32 flagsBD, u32 flagsBE,
+                                 s32 neg)
 {
     struct SubObj *subTask;
     struct SubObj *menuBlock;
@@ -297,7 +298,8 @@ void menu_screen_state_step(struct MenuObj *obj)
                         if ((tables.list[obj->flagsBE][j] >> 7) == 1)
                         {
                             obj->unk44[nC] = tables.list[obj->flagsBE][j] & 0x7F;
-                            obj->unk4C[nC] = menu_item_value(obj, gRowTableC[obj->unk44[nC]].price4, gRowTableC[obj->unk44[nC]].indexE, 3, 0);
+                            obj->unk4C[nC] = menu_item_value(obj, gRowTableC[obj->unk44[nC]].price4,
+                                                             gRowTableC[obj->unk44[nC]].indexE, 3, 0);
                             if (mark)
                                 obj->unk44[nC] |= 0x80;
                             nC++;
@@ -305,7 +307,9 @@ void menu_screen_state_step(struct MenuObj *obj)
                         else
                         {
                             obj->unk48[nB] = tables.list[obj->flagsBE][j] & 0x7F;
-                            obj->unk50[nB] = menu_item_value(obj, gRowTable[obj->unk48[nB]].price4, gRowTable[obj->unk48[nB]].indexE, gRowTable[obj->unk48[nB]].wearers11, 0);
+                            obj->unk50[nB] = menu_item_value(obj, gRowTable[obj->unk48[nB]].price4,
+                                                             gRowTable[obj->unk48[nB]].indexE,
+                                                             gRowTable[obj->unk48[nB]].wearers11, 0);
                             if (mark)
                                 obj->unk48[nB] |= 0x80;
                             nB++;
@@ -332,7 +336,8 @@ void menu_screen_state_step(struct MenuObj *obj)
                     if (tables.list[obj->flagsBE][j] > -1)
                     {
                         obj->unk40[n] = tables.list[obj->flagsBE][j] & 0x7F;
-                        obj->unk58[n] = menu_item_value(obj, gItemTable[obj->unk40[n]].amountA, gItemTable[obj->unk40[n]].index3, 3, 0);
+                        obj->unk58[n] = menu_item_value(obj, gItemTable[obj->unk40[n]].amountA,
+                                                        gItemTable[obj->unk40[n]].index3, 3, 0);
                         if (mark)
                             obj->unk40[n] |= 0x80;
                         n++;
@@ -345,7 +350,8 @@ void menu_screen_state_step(struct MenuObj *obj)
                             mark = 1;
                     }
                 }
-                obj->valueB0 = menu_item_value(obj, 0, gItemTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].index3, 3, 0);
+                obj->valueB0 =
+                    menu_item_value(obj, 0, gItemTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].index3, 3, 0);
             }
         }
         obj->unkC6 = 0;
@@ -387,7 +393,8 @@ void menu_screen_state_step(struct MenuObj *obj)
         obj->owner24 = owner_create(heap_alloc2(0x2C, 0, gMenuOwnerTag, 0), 7, (u8 *)gMenuOwnerTag);
         ((struct SubObj *)obj->owner24)->owner14 = obj;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x4000);
-        obj->entry34 = owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->block38, 0, 0x7000, 0xF, 1);
+        obj->entry34 =
+            owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->block38, 0, 0x7000, 0xF, 1);
         obj->flagB8 = 3;
         menu_redraw_step((struct ViewFrame *)obj);
         obj->state0 = 6;
@@ -424,7 +431,8 @@ void menu_screen_state_step(struct MenuObj *obj)
                 obj->sizeA0 = unpack_to_block(obj->data98, (void *)(obj->vramA4 + 0x06000000), 0);
                 obj->vramA4 += obj->sizeA0;
                 if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramA4, 0x800) != 0)
-                    obj->vramA4 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramA4, 0x800) * 0x800 + 0x800;
+                    obj->vramA4 =
+                        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramA4, 0x800) * 0x800 + 0x800;
             }
             obj->state0 = 9;
         }
@@ -670,10 +678,10 @@ void menu_screen_state_step(struct MenuObj *obj)
     }
 }
 
-
 /* A sprite of the menu screen (create_obj_de4): the cursor and the hand. */
 /* The screen that owns a menu (MenuObj.parent14). */
-u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV);
+u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH,
+                 u8 flipV);
 u16 *draw_decimal_sprites(u8 flags, u32 value, u16 *oam, s16 x, u16 y, u8 width, s8 palette, s8 spacing);
 u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 force);
 u16 *draw_party_stats_2(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 force);
@@ -708,30 +716,30 @@ u8 menu_list_input(struct MenuObj *obj)
                 if (gParty->items[obj->unk40[obj->cursorC4 & 0x7F]] == 0)
                     list = 1;
             }
-            else if (obj->countAA <= (obj->cursorC4 & 0x7F) && (obj->cursorC4 & 0x7F) < obj->countAA + obj->countAE
-                     && obj->countAE != 0)
+            else if (obj->countAA <= (obj->cursorC4 & 0x7F) &&
+                     (obj->cursorC4 & 0x7F) < obj->countAA + obj->countAE && obj->countAE != 0)
             {
                 gParty->gearCount[obj->unk40[obj->cursorC4 & 0x7F]] -= obj->amountC2;
-                if (gParty->gearCount[obj->unk40[obj->cursorC4 & 0x7F]] == 0
-                    || (gParty->gearCount[obj->unk40[obj->cursorC4 & 0x7F]] == 2
-                        && gParty->bros[0].gear[1] == obj->unk40[obj->cursorC4 & 0x7F]
-                        && gParty->bros[0].gear[1] == gParty->bros[1].gear[1])
-                    || (gParty->gearCount[obj->unk40[obj->cursorC4 & 0x7F]] == 1
-                        && (gParty->bros[0].gear[1] == obj->unk40[obj->cursorC4 & 0x7F]
-                            || gParty->bros[1].gear[1] == obj->unk40[obj->cursorC4 & 0x7F])))
+                if (gParty->gearCount[obj->unk40[obj->cursorC4 & 0x7F]] == 0 ||
+                    (gParty->gearCount[obj->unk40[obj->cursorC4 & 0x7F]] == 2 &&
+                     gParty->bros[0].gear[1] == obj->unk40[obj->cursorC4 & 0x7F] &&
+                     gParty->bros[0].gear[1] == gParty->bros[1].gear[1]) ||
+                    (gParty->gearCount[obj->unk40[obj->cursorC4 & 0x7F]] == 1 &&
+                     (gParty->bros[0].gear[1] == obj->unk40[obj->cursorC4 & 0x7F] ||
+                      gParty->bros[1].gear[1] == obj->unk40[obj->cursorC4 & 0x7F])))
                     list = 2;
             }
-            else if (obj->countAA + obj->countAE <= (obj->cursorC4 & 0x7F) && (obj->cursorC4 & 0x7F) < obj->countA8
-                     && obj->countAC != 0)
+            else if (obj->countAA + obj->countAE <= (obj->cursorC4 & 0x7F) &&
+                     (obj->cursorC4 & 0x7F) < obj->countA8 && obj->countAC != 0)
             {
                 gParty->gearCCount[obj->unk40[obj->cursorC4 & 0x7F]] -= obj->amountC2;
-                if (gParty->gearCCount[obj->unk40[obj->cursorC4 & 0x7F]] == 0
-                    || (gParty->gearCCount[obj->unk40[obj->cursorC4 & 0x7F]] == 2
-                        && gParty->bros[0].gear[0] == obj->unk40[obj->cursorC4 & 0x7F]
-                        && gParty->bros[0].gear[0] == gParty->bros[1].gear[0])
-                    || (gParty->gearCCount[obj->unk40[obj->cursorC4 & 0x7F]] == 1
-                        && (gParty->bros[0].gear[0] == obj->unk40[obj->cursorC4 & 0x7F]
-                            || gParty->bros[1].gear[0] == obj->unk40[obj->cursorC4 & 0x7F])))
+                if (gParty->gearCCount[obj->unk40[obj->cursorC4 & 0x7F]] == 0 ||
+                    (gParty->gearCCount[obj->unk40[obj->cursorC4 & 0x7F]] == 2 &&
+                     gParty->bros[0].gear[0] == obj->unk40[obj->cursorC4 & 0x7F] &&
+                     gParty->bros[0].gear[0] == gParty->bros[1].gear[0]) ||
+                    (gParty->gearCCount[obj->unk40[obj->cursorC4 & 0x7F]] == 1 &&
+                     (gParty->bros[0].gear[0] == obj->unk40[obj->cursorC4 & 0x7F] ||
+                      gParty->bros[1].gear[0] == obj->unk40[obj->cursorC4 & 0x7F])))
                     list = 3;
             }
             gParty->coins += obj->priceB2 * obj->amountC2;
@@ -826,7 +834,8 @@ u8 menu_list_input(struct MenuObj *obj)
             obj->maxC3 = gParty->items[obj->unk40[obj->cursorC4]];
             obj->priceB2 = obj->unk58[obj->cursorC4];
         }
-        else if (obj->countAA <= obj->cursorC4 && obj->cursorC4 < obj->countAA + obj->countAE && obj->countAE != 0)
+        else if (obj->countAA <= obj->cursorC4 && obj->cursorC4 < obj->countAA + obj->countAE &&
+                 obj->countAE != 0)
         {
             obj->maxC3 = gParty->gearCount[obj->unk40[obj->cursorC4]];
             if (gParty->bros[0].gear[1] == obj->unk40[obj->cursorC4])
@@ -835,7 +844,8 @@ u8 menu_list_input(struct MenuObj *obj)
                 obj->maxC3--;
             obj->priceB2 = obj->unk58[obj->cursorC4];
         }
-        else if (obj->countAA + obj->countAE <= obj->cursorC4 && obj->cursorC4 < obj->countA8 && obj->countAC != 0)
+        else if (obj->countAA + obj->countAE <= obj->cursorC4 && obj->cursorC4 < obj->countA8 &&
+                 obj->countAC != 0)
         {
             obj->maxC3 = gParty->gearCCount[obj->unk40[obj->cursorC4]];
             if (gParty->bros[0].gear[0] == obj->unk40[obj->cursorC4])
@@ -1001,7 +1011,8 @@ u8 menu_amount_input(struct MenuObj *obj)
         else if (obj->rowC5 != 0)
             obj->rowC5--;
         obj->cursor2C->y = obj->rowC5 * 11 + 0x1C;
-        obj->valueB0 = menu_item_value(obj, 0, gItemTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].index3, 3, 0);
+        obj->valueB0 =
+            menu_item_value(obj, 0, gItemTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].index3, 3, 0);
         obj->flagB8 = 1;
         obj->stepB9 = 1;
         set_slot_value(0x5F, -1);
@@ -1017,7 +1028,8 @@ u8 menu_amount_input(struct MenuObj *obj)
         else if (obj->rowC5 != 5)
             obj->rowC5++;
         obj->cursor2C->y = obj->rowC5 * 11 + 0x1C;
-        obj->valueB0 = menu_item_value(obj, 0, gItemTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].index3, 3, 0);
+        obj->valueB0 =
+            menu_item_value(obj, 0, gItemTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].index3, 3, 0);
         obj->flagB8 = 1;
         obj->stepB9 = 1;
         set_slot_value(0x5F, -1);
@@ -1095,7 +1107,8 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                     obj->points70[4] = 0x10;
                     obj->points70[5] = 0x48;
                     obj->points70[2] = 0;
-                    obj->points70[3] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->points70[1] + obj->points70[5], 2);
+                    obj->points70[3] =
+                        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->points70[1] + obj->points70[5], 2);
                     set_slot_value(0x60, -1);
                 }
                 else
@@ -1158,8 +1171,9 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 {
                     u8 flags = parent->flags208.byte;
 
-                    if (!(flags & 0x50)
-                        && (gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11 >> ((u32)(flags << 29) >> 31)) & 1)
+                    if (!(flags & 0x50) && (gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11 >>
+                                            ((u32)(flags << 29) >> 31)) &
+                                               1)
                     {
                         if ((obj->unkC6 & 0x7F) != 1)
                         {
@@ -1167,7 +1181,8 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                             obj->cursor2C->x = (obj->unkC6 & 0x7F) * 62 + 0x18;
                         }
                     }
-                    else if ((obj->unkC6 & 0x7F) != (gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11 + 1) >> 1)
+                    else if ((obj->unkC6 & 0x7F) !=
+                             (gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11 + 1) >> 1)
                     {
                         obj->unkC6++;
                         obj->cursor2C->x = (obj->unkC6 & 0x7F) * 62 + 0x18;
@@ -1207,8 +1222,10 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 {
                     u8 flags = parent->flags208.byte;
 
-                    if (!(flags & 0x50) && !(obj->unkC0 & 0x7F)
-                        && !((gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11 >> ((u32)(flags << 29) >> 31)) & 1))
+                    if (!(flags & 0x50) && !(obj->unkC0 & 0x7F) &&
+                        !((gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11 >>
+                           ((u32)(flags << 29) >> 31)) &
+                          1))
                     {
                         obj->broBC = 0xFF;
                         obj->modeBB = 1;
@@ -1272,8 +1289,8 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
             input = obj->keys3C;
             if (input->newKeys2 & A_BUTTON)
             {
-                if (carried[obj->unkC0 & 0x7F][obj->unk40[obj->cursorC4] & 0x7F] != 9
-                    && obj->unk58[obj->cursorC4] <= gParty->coins)
+                if (carried[obj->unkC0 & 0x7F][obj->unk40[obj->cursorC4] & 0x7F] != 9 &&
+                    obj->unk58[obj->cursorC4] <= gParty->coins)
                 {
                     obj->unkC6 = chosen;
                     obj->cursorC4 |= 0x80;
@@ -1331,14 +1348,14 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                     obj->cursor2C->y = obj->rowC5 * 11 + 0xC;
                     set_slot_value(0x5F, -1);
                     if (obj->unkC0 & 0x7F)
-                {
-                    obj->kindB6 = 3;
-                    obj->indexB4 = gRowTableC[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].indexE;
-                }
-                else
-                {
-                    obj->kindB6 = gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11;
-                    obj->indexB4 = gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].indexE;
+                    {
+                        obj->kindB6 = 3;
+                        obj->indexB4 = gRowTableC[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].indexE;
+                    }
+                    else
+                    {
+                        obj->kindB6 = gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11;
+                        obj->indexB4 = gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].indexE;
                     }
                     obj->valueB0 = menu_item_value(obj, 0, obj->indexB4, obj->kindB6, 0);
                     obj->flagB8 = 1;
@@ -1502,8 +1519,9 @@ u16 *draw_party_panel(struct MenuObj *obj, u16 *oam)
         oam = draw_sprite(oam, 0xA5, 0xD, 0, 1, 1, 0x144, 1, 0, 0, 0);
         if (obj->flagsBD == 0)
         {
-            oam = draw_decimal_sprites(9, MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->unk54[obj->cursorC4 & 0x7F], 4),
-                                       oam, 0xA8, 8, 3, -1, -1);
+            oam = draw_decimal_sprites(
+                9, MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->unk54[obj->cursorC4 & 0x7F], 4), oam, 0xA8,
+                8, 3, -1, -1);
             oam = draw_decimal_sprites(0x12, obj->valueB0, oam, 0xBF, 5, 3, 6, 6);
             oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, 0xF5, 2, 1, 0, 0);
             oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, 0xF2, 2, 1, 0, 0);
@@ -1602,7 +1620,8 @@ u16 *draw_party_panel(struct MenuObj *obj, u16 *oam)
     if (obj->countA8 > 6)
     {
         for (i = 0; i < 2; i++)
-            oam = draw_sprite(oam, 0x50, i * 0x48 + ((obj->unkC0 & 0x80) ? 0 : 0x10), 0, 0, 0, 0x67, 0, 2, 0, i);
+            oam = draw_sprite(oam, 0x50, i * 0x48 + ((obj->unkC0 & 0x80) ? 0 : 0x10), 0, 0, 0, 0x67, 0, 2, 0,
+                              i);
     }
 
 rows:
@@ -1717,7 +1736,8 @@ rows:
                 if (role == 3)
                 {
                     for (i = 0; i < 2; i++)
-                        oam = draw_sprite(oam, 0xE + i * 6, (listRow * 11 + 8), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
+                        oam =
+                            draw_sprite(oam, 0xE + i * 6, (listRow * 11 + 8), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
                 }
                 else if (role != 0)
                 {
@@ -1770,7 +1790,8 @@ rows:
                 oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0, 0x1DA, 2, 2, 0, 0);
             else
                 oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0,
-                                  0x1DA + gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11, 2, 2, 0, 0);
+                                  0x1DA + gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11, 2, 2,
+                                  0, 0);
             count = &carried[obj->unkC0 & 0x7F][obj->unk40[obj->cursorC4 & 0x7F] & 0x7F];
             if (*count == 0xFF)
                 oam = draw_decimal_sprites(9, 0, oam, 0xC0, 0x30, 2, -1, -1);
@@ -1784,8 +1805,8 @@ rows:
             if (gParty->items[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F] == 0xFF)
                 oam = draw_decimal_sprites(9, 0, oam, 0xC0, 0x30, 2, -1, -1);
             else
-                oam = draw_decimal_sprites(9, gParty->items[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F], oam, 0xC0,
-                                           0x30, 2, -1, -1);
+                oam = draw_decimal_sprites(9, gParty->items[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F], oam,
+                                           0xC0, 0x30, 2, -1, -1);
         }
     }
     else
@@ -1797,14 +1818,14 @@ rows:
             tailTile = 0x1CC + gItemTable[item].icon;
             carriedCount = gParty->items[item];
         }
-        else if (obj->countAA <= (obj->cursorC4 & 0x7F) && (obj->cursorC4 & 0x7F) < obj->countAA + obj->countAE
-                 && obj->countAE != 0)
+        else if (obj->countAA <= (obj->cursorC4 & 0x7F) &&
+                 (obj->cursorC4 & 0x7F) < obj->countAA + obj->countAE && obj->countAE != 0)
         {
             tailTile = 0x1DA + gRowTable[item].wearers11;
             carriedCount = gParty->gearCount[item];
         }
-        else if (obj->countAA + obj->countAE <= (obj->cursorC4 & 0x7F) && (obj->cursorC4 & 0x7F) < obj->countA8
-                 && obj->countAC != 0)
+        else if (obj->countAA + obj->countAE <= (obj->cursorC4 & 0x7F) &&
+                 (obj->cursorC4 & 0x7F) < obj->countA8 && obj->countAC != 0)
         {
             tailTile = 0x1DA;
             carriedCount = gParty->gearCCount[item];

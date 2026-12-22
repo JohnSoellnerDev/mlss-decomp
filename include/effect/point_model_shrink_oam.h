@@ -5,7 +5,8 @@
 
 struct Point1Obj;
 
-/* Zoom and shrink point-model effects in their OAM size variants, with the spawn functions for the zoom and shrink effects. */
+/* Zoom and shrink point-model effects in their OAM size variants, with the spawn functions for the zoom
+ * and shrink effects. */
 
 void obj_point_shrink_5b20(struct Point1Obj *obj);
 void obj_point_shrink140_5c34(struct Point1Obj *obj);

@@ -6,7 +6,8 @@
 struct EntObj;
 struct Room;
 
-/* Entity update for a scene object: per-entity steps, collision masks, the key test and the button-sequence check. */
+/* Entity update for a scene object: per-entity steps, collision masks, the key test and the
+ * button-sequence check. */
 
 void obj_update_entities(struct EntObj *obj);
 void process_obj_entries(struct EntObj *obj);

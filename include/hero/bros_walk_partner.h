@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Hero A walking toward its partner, then pairing with it, with the active copy and place-on-partner states. */
+/* Hero A walking toward its partner, then pairing with it, with the active copy and place-on-partner
+ * states. */
 
 void hero_a_active_copy_pos_fx(struct Actor *body);
 void hero_a_active_place_partner_anims(struct Actor *body);

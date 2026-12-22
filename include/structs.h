@@ -150,7 +150,11 @@ struct AnimPoseFlags
 };
 
 // One of the rope's 15 points (as in minigame/jump_rope.c).
-struct AvgSample { s32 v; s32 pad[2]; };
+struct AvgSample
+{
+    s32 v;
+    s32 pad[2];
+};
 
 struct Bit0Byte
 {
@@ -305,7 +309,8 @@ struct DirByte
     u8 rest : 5;
 } __attribute__((packed));
 
-struct E0E0Table {
+struct E0E0Table
+{
     u8 filler0[0x10];
     s16 unk10;
     u8 filler12[2];
@@ -473,7 +478,8 @@ struct HalfBit6
     u16 hi : 9;
 };
 
-/* OwnerState.busy9A2: bit 0 set while handles are pushed, bits 1-7 the number of handles (cmd_push_handle). */
+/* OwnerState.busy9A2: bit 0 set while handles are pushed, bits 1-7 the number of handles
+ * (cmd_push_handle). */
 struct HandleCount
 {
     u8 busy : 1;
@@ -574,11 +580,11 @@ struct ItemCounts
     u8 count[1];
 };
 
-    struct KeyWord
-    {
-        u16 low : 10;
-        u16 high : 6;
-    };
+struct KeyWord
+{
+    u16 low : 10;
+    u16 high : 6;
+};
 
 struct LayerSetupRec
 {
@@ -1099,7 +1105,11 @@ struct SysHead0
     u16 unk0;
 };
 
-struct SysKeys2A { u8 filler0[0x2A]; u16 keys; };
+struct SysKeys2A
+{
+    u8 filler0[0x2A];
+    u16 keys;
+};
 
 struct SysKeys3E
 {

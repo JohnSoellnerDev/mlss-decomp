@@ -20,7 +20,8 @@ struct SideBits
     u32 b7 : 1;
 } __attribute__((packed));
 
-struct Tile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
+struct Tile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust,
+                        ByteArg flag);
 /* Per facing: the direction to push the box out to when only corner 1, 2, 4 or 8 is blocked. */
 extern const u8 gTileFacingDirATable[];
 extern const u8 gTileFacingDirBTable[];
@@ -79,7 +80,11 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
     s32 zb;
     s32 lim;
     s32 found;
-    struct { u8 raw; } __attribute__((packed)) flags;
+
+    struct
+    {
+        u8 raw;
+    } __attribute__((packed)) flags;
 
     if (cellStep == 0)
     {
@@ -105,7 +110,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                 if (zb0 == tzb)
                     goto corners;
             }
-            obj->ptr20 = (u32 *)tile_query(obj->owner, x, y, &surf, &lo, &hi, (u8)0, (u8)((obj->flags20D.byte >> 3) & 1));
+            obj->ptr20 = (u32 *)tile_query(obj->owner, x, y, &surf, &lo, &hi, (u8)0,
+                                           (u8)((obj->flags20D.byte >> 3) & 1));
             on = 0;
             if (hi != -1 && obj->posZ + obj->unk18 >= hi)
                 on = 1;
@@ -145,7 +151,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
         topCurExt = topCur + obj->box2Height;
 
         /* probe 0: the object's position */
-        tile = tile_query(obj->owner, obj->posX, obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+        tile = tile_query(obj->owner, obj->posX, obj->posY, &outA, &outB, &outC, (u8)1,
+                          (u8)((obj->flags20D.byte >> 3) & 1));
         candA = outA;
         if (tile->kindA > 3u)
             candA += 0x1000;
@@ -183,7 +190,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
         /* probe 1: left edge */
         probeX = bestAX - (obj->box2InnerWidth >> 1);
         probeY = bestAY;
-        tile = tile_query(obj->owner, probeX, probeY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+        tile = tile_query(obj->owner, probeX, probeY, &outA, &outB, &outC, (u8)1,
+                          (u8)((obj->flags20D.byte >> 3) & 1));
         if (tile->kindA == 5)
             outA -= obj->box2InnerWidth >> 1;
         if (candA < outA && candB <= outA && bestA < outA)
@@ -210,7 +218,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                 if ((u32)(bestTile->kindC - 4) <= 2)
                     candB = bestC + 0x1000;
             }
-            tile_query(obj->owner, obj->posX - (obj->width >> 1), obj->posY, &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D.byte >> 3) & 1));
+            tile_query(obj->owner, obj->posX - (obj->width >> 1), obj->posY, &outA, &outB, &outC, (u8)0,
+                       (u8)((obj->flags20D.byte >> 3) & 1));
             if (outB >= 0 && bestB > outB)
                 bestB = outB;
         }
@@ -218,7 +227,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
         /* probe 2: right edge */
         probeX = obj->posX + ((obj->box2InnerWidth >> 1) - 0x100);
         probeY = obj->posY;
-        tile = tile_query(obj->owner, probeX, probeY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+        tile = tile_query(obj->owner, probeX, probeY, &outA, &outB, &outC, (u8)1,
+                          (u8)((obj->flags20D.byte >> 3) & 1));
         if (tile->kindA == 4)
             outA = outA - ((obj->box2InnerWidth >> 1) - 0x100);
         if (candA < outA && candB <= outA && bestA < outA)
@@ -245,13 +255,15 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                 if ((u32)(bestTile->kindC - 4) <= 2)
                     candB = bestC + 0x1000;
             }
-            tile_query(obj->owner, obj->posX + ((obj->width >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D.byte >> 3) & 1));
+            tile_query(obj->owner, obj->posX + ((obj->width >> 1) - 0x100), obj->posY, &outA, &outB, &outC,
+                       (u8)0, (u8)((obj->flags20D.byte >> 3) & 1));
             if (outB >= 0 && bestB > outB)
                 bestB = outB;
         }
 
         /* the cell at the back edge */
-        cell = (struct Tile *)tile_ptr_at(obj->owner, (obj->posX & ~0xFFF) / 0x1000, ((obj->posY - (obj->box2InnerDepth - 0x100)) & ~0xFFF) / 0x1000);
+        cell = (struct Tile *)tile_ptr_at(obj->owner, (obj->posX & ~0xFFF) / 0x1000,
+                                          ((obj->posY - (obj->box2InnerDepth - 0x100)) & ~0xFFF) / 0x1000);
 
         {
             s32 modeA;
@@ -261,7 +273,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             modeA = 0;
             probeX = obj->posX - (obj->box2InnerWidth >> 1);
             probeY = obj->posY - (obj->box2InnerDepth - 0x100);
-            tile = tile_query(obj->owner, probeX, probeY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+            tile = tile_query(obj->owner, probeX, probeY, &outA, &outB, &outC, (u8)1,
+                              (u8)((obj->flags20D.byte >> 3) & 1));
             if (tile->mode != 0 && (tile->kindA != 3 || tile->shape != 8 || tile->kindC != 3))
                 modeA = tile->mode;
             if (tile->kindA == 5)
@@ -302,7 +315,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                     bestTile = tile;
                     kindC = 3;
                 }
-                tile_query(obj->owner, obj->posX - (obj->width >> 1), obj->posY - (obj->height - 0x100), &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D.byte >> 3) & 1));
+                tile_query(obj->owner, obj->posX - (obj->width >> 1), obj->posY - (obj->height - 0x100),
+                           &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D.byte >> 3) & 1));
                 if (outB >= 0 && bestB > outB)
                     bestB = outB;
             }
@@ -311,7 +325,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             modeB = 0;
             probeX = obj->posX + ((obj->box2InnerWidth >> 1) - 0x100);
             probeY = obj->posY - (obj->box2InnerDepth - 0x100);
-            tile = tile_query(obj->owner, probeX, probeY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+            tile = tile_query(obj->owner, probeX, probeY, &outA, &outB, &outC, (u8)1,
+                              (u8)((obj->flags20D.byte >> 3) & 1));
             if (tile->mode != 0 && (tile->kindA != 3 || tile->shape != 8 || tile->kindC != 3))
                 modeB = tile->mode;
             adj = 0;
@@ -363,7 +378,9 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                     bestTile = tile;
                     kindC = 4;
                 }
-                tile_query(obj->owner, obj->posX + ((obj->width >> 1) - 0x100), obj->posY - (obj->height - 0x100), &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D.byte >> 3) & 1));
+                tile_query(obj->owner, obj->posX + ((obj->width >> 1) - 0x100),
+                           obj->posY - (obj->height - 0x100), &outA, &outB, &outC, (u8)0,
+                           (u8)((obj->flags20D.byte >> 3) & 1));
                 if (outB >= 0 && bestB > outB)
                     bestB = outB;
             }
@@ -431,7 +448,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                     }
                     else if (bestTile->kindC == 6)
                     {
-                        tile_query(obj->owner, obj->posX - (obj->box2InnerWidth >> 1), obj->posY, &outA, &outB, &outC, (u8)kindC, (u8)((obj->flags20D.byte >> 3) & 1));
+                        tile_query(obj->owner, obj->posX - (obj->box2InnerWidth >> 1), obj->posY, &outA,
+                                   &outB, &outC, (u8)kindC, (u8)((obj->flags20D.byte >> 3) & 1));
                         bestC = outC;
                     }
                     break;
@@ -443,14 +461,16 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                     }
                     else if (bestTile->kindC == 6)
                     {
-                        tile_query(obj->owner, obj->posX + ((obj->box2InnerWidth >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+                        tile_query(obj->owner, obj->posX + ((obj->box2InnerWidth >> 1) - 0x100), obj->posY,
+                                   &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
                         bestC = outC;
                     }
                     break;
                 case 3:
                     if (bestTile->kindC == 4 || bestTile->kindC == 5)
                     {
-                        tile = tile_query(obj->owner, obj->posX, obj->posY - (obj->box2InnerDepth - 0x100), &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+                        tile = tile_query(obj->owner, obj->posX, obj->posY - (obj->box2InnerDepth - 0x100),
+                                          &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
                         if (bestTile->mode & tile->mode)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
@@ -467,7 +487,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                     }
                     else if (bestTile->kindC == 6)
                     {
-                        tile = tile_query(obj->owner, obj->posX - (obj->box2InnerWidth >> 1), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+                        tile = tile_query(obj->owner, obj->posX - (obj->box2InnerWidth >> 1), obj->posY,
+                                          &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
                         if (bestTile->mode & tile->mode)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
@@ -482,7 +503,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                 case 4:
                     if (bestTile->kindC == 4 || bestTile->kindC == 5)
                     {
-                        tile = tile_query(obj->owner, obj->posX, obj->posY - (obj->box2InnerDepth - 0x100), &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+                        tile = tile_query(obj->owner, obj->posX, obj->posY - (obj->box2InnerDepth - 0x100),
+                                          &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
                         if (bestTile->mode & tile->mode)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
@@ -499,7 +521,9 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                     }
                     else if (bestTile->kindC == 6)
                     {
-                        tile = tile_query(obj->owner, obj->posX + ((obj->box2InnerWidth >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+                        tile = tile_query(obj->owner, obj->posX + ((obj->box2InnerWidth >> 1) - 0x100),
+                                          obj->posY, &outA, &outB, &outC, (u8)1,
+                                          (u8)((obj->flags20D.byte >> 3) & 1));
                         if (bestTile->mode & tile->mode)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
@@ -521,8 +545,9 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                 lim = obj->moveSpeed + 0x100;
             else
                 lim = 0;
-            if (cellStep == 0 && obj->unk18 <= 0 && zb <= lim
-                && ((obj->flags20D.byte & 8) || (obj->unk40 == 0 && (bestTile->mode & ((struct GroundBits *)&obj->flags26)->art))))
+            if (cellStep == 0 && obj->unk18 <= 0 && zb <= lim &&
+                ((obj->flags20D.byte & 8) ||
+                 (obj->unk40 == 0 && (bestTile->mode & ((struct GroundBits *)&obj->flags26)->art))))
                 zb = 0;
             if (zb > 0 && obj->unk18 == 0 && -obj->velocityZ >= zb && (obj->flags20D.byte & 0x40))
                 zb = 0;
@@ -532,8 +557,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             obj->unk230 = bestCX;
             obj->unk234 = bestCY;
             obj->ptr20 = (u32 *)bestTile;
-            if (((obj->flags20D.bits.b5 ^ 1) | obj->flags210.bits.b0) == 0
-                || bestTile->mode == 0 || bestTile->kindA == 3 || bestTile->kindC == 3 || bestTile->shape == 8)
+            if (((obj->flags20D.bits.b5 ^ 1) | obj->flags210.bits.b0) == 0 || bestTile->mode == 0 ||
+                bestTile->kindA == 3 || bestTile->kindC == 3 || bestTile->shape == 8)
                 ((struct GroundBits *)&obj->flags26)->art = 0;
             else
                 ((struct GroundBits *)&obj->flags26)->art = bestTile->mode;
@@ -556,7 +581,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                     }
                     else if (bestATile->kindA == 6)
                     {
-                        tile_query(obj->owner, obj->posX - (obj->box2InnerWidth >> 1), obj->posY, &outA, &outB, &outC, (u8)kindA, (u8)((obj->flags20D.byte >> 3) & 1));
+                        tile_query(obj->owner, obj->posX - (obj->box2InnerWidth >> 1), obj->posY, &outA,
+                                   &outB, &outC, (u8)kindA, (u8)((obj->flags20D.byte >> 3) & 1));
                         bestA = outA;
                     }
                     break;
@@ -568,14 +594,16 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                     }
                     else if (bestATile->kindA == 6)
                     {
-                        tile_query(obj->owner, obj->posX + ((obj->box2InnerWidth >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+                        tile_query(obj->owner, obj->posX + ((obj->box2InnerWidth >> 1) - 0x100), obj->posY,
+                                   &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
                         bestA = outA;
                     }
                     break;
                 case 3:
                     if (bestATile->kindA == 4 || bestATile->kindA == 5)
                     {
-                        tile = tile_query(obj->owner, obj->posX, obj->posY - (obj->box2InnerDepth - 0x100), &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+                        tile = tile_query(obj->owner, obj->posX, obj->posY - (obj->box2InnerDepth - 0x100),
+                                          &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
                         if (bestATile->mode & tile->mode)
                         {
                             if (outA >= bestA - 0x1000 && outA < bestA + 0x1000)
@@ -592,14 +620,16 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                     }
                     else if (bestATile->kindA == 6)
                     {
-                        tile_query(obj->owner, obj->posX - (obj->box2InnerWidth >> 1), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+                        tile_query(obj->owner, obj->posX - (obj->box2InnerWidth >> 1), obj->posY, &outA,
+                                   &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
                         bestA = outA;
                     }
                     break;
                 case 4:
                     if (bestATile->kindA == 4 || bestATile->kindA == 5)
                     {
-                        tile = tile_query(obj->owner, obj->posX, obj->posY - (obj->box2InnerDepth - 0x100), &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+                        tile = tile_query(obj->owner, obj->posX, obj->posY - (obj->box2InnerDepth - 0x100),
+                                          &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
                         if (bestATile->mode & tile->mode)
                         {
                             if (outA >= bestA - 0x1000 && outA < bestA + 0x1000)
@@ -616,7 +646,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                     }
                     else if (bestATile->kindA == 6)
                     {
-                        tile_query(obj->owner, obj->posX + ((obj->box2InnerWidth >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
+                        tile_query(obj->owner, obj->posX + ((obj->box2InnerWidth >> 1) - 0x100), obj->posY,
+                                   &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
                         bestA = outA;
                     }
                     break;
@@ -630,8 +661,9 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                 lim = obj->moveSpeed + 0x100;
             else
                 lim = 0;
-            if (cellStep == 0 && obj->unk18 <= 0 && zb <= lim
-                && ((obj->flags20D.byte & 8) || (obj->unk40 == 0 && (bestATile->mode & ((struct GroundBits *)&obj->flags26)->art))))
+            if (cellStep == 0 && obj->unk18 <= 0 && zb <= lim &&
+                ((obj->flags20D.byte & 8) ||
+                 (obj->unk40 == 0 && (bestATile->mode & ((struct GroundBits *)&obj->flags26)->art))))
                 zb = 0;
             if (zb > 0 && obj->unk18 == 0 && -obj->velocityZ >= zb && (obj->flags20D.byte & 0x40))
                 zb = 0;
@@ -646,8 +678,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             obj->unk230 = bestAX;
             obj->unk234 = bestAY;
             obj->ptr20 = (u32 *)bestATile;
-            if (((obj->flags20D.bits.b5 ^ 1) | obj->flags210.bits.b0) == 0
-                || bestATile->mode == 0 || bestATile->kindA == 3 || bestATile->kindC == 3 || bestATile->shape == 8)
+            if (((obj->flags20D.bits.b5 ^ 1) | obj->flags210.bits.b0) == 0 || bestATile->mode == 0 ||
+                bestATile->kindA == 3 || bestATile->kindC == 3 || bestATile->shape == 8)
                 ((struct GroundBits *)&obj->flags26)->art = 0;
             else
                 ((struct GroundBits *)&obj->flags26)->art = bestATile->mode;
@@ -661,7 +693,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             ((struct FieldBits24 *)&obj->unk24)->b15 = 2;
     }
 
-    if (obj->unk18 > 0 && obj->jumpFrame == -1 && (obj->flags20D.byte & 0x40) && (s8)obj->unk01 == -1 && cellStep == 0)
+    if (obj->unk18 > 0 && obj->jumpFrame == -1 && (obj->flags20D.byte & 0x40) && (s8)obj->unk01 == -1 &&
+        cellStep == 0)
     {
         if (obj->unk18 <= obj->moveSpeed && ((struct GroundBits *)&obj->flags26)->art)
             obj->unk18 = 0;
@@ -670,7 +703,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
     }
 
 corners:
-    if (cellStep == 0 && ((obj->flags20D.byte & 0x20) || force) && !(obj->flags210.byte & 1) && obj_tile_corners_check((struct TileObj *)obj))
+    if (cellStep == 0 && ((obj->flags20D.byte & 0x20) || force) && !(obj->flags210.byte & 1) &&
+        obj_tile_corners_check((struct TileObj *)obj))
     {
         obj->posZ += obj->unk18;
         obj->unk18 = 0;
@@ -729,7 +763,8 @@ corners:
 
             /* corner 1: front left */
             tile0 = tile_query(obj->owner, pxLo, pyLo, &cA, &cB, &cC, (u8)1, (u8)((flags.raw >> 3) & 1));
-            if (((obj->flags26 & 0xC) >> 2) == 0 && !(tile0->mode & ((struct GroundBits *)&obj->flags26)->art))
+            if (((obj->flags26 & 0xC) >> 2) == 0 &&
+                !(tile0->mode & ((struct GroundBits *)&obj->flags26)->art))
             {
                 if (tile0->kindA > 3u)
                     cA = (cA + 0x1000) & 0xFFFFF000;
@@ -771,8 +806,10 @@ corners:
             if (slope == 0)
             {
                 /* corner 2: front right */
-                tile1 = tile_query(obj->owner, pxHi, pyLo, &cA, &cB, &cC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
-                if (((obj->flags26 & 0xC) >> 2) == 0 && !(tile1->mode & ((struct GroundBits *)&obj->flags26)->art))
+                tile1 = tile_query(obj->owner, pxHi, pyLo, &cA, &cB, &cC, (u8)1,
+                                   (u8)((obj->flags20D.byte >> 3) & 1));
+                if (((obj->flags26 & 0xC) >> 2) == 0 &&
+                    !(tile1->mode & ((struct GroundBits *)&obj->flags26)->art))
                 {
                     if (tile1->kindA > 3u)
                         cA = (cA + 0x1000) & 0xFFFFF000;
@@ -814,8 +851,10 @@ corners:
                 if (slope == 0)
                 {
                     /* corner 4: back left */
-                    tile2 = tile_query(obj->owner, pxLo, pyHi, &cA, &cB, &cC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
-                    if (((obj->flags26 & 0xC) >> 2) == 0 && !(tile2->mode & ((struct GroundBits *)&obj->flags26)->art))
+                    tile2 = tile_query(obj->owner, pxLo, pyHi, &cA, &cB, &cC, (u8)1,
+                                       (u8)((obj->flags20D.byte >> 3) & 1));
+                    if (((obj->flags26 & 0xC) >> 2) == 0 &&
+                        !(tile2->mode & ((struct GroundBits *)&obj->flags26)->art))
                     {
                         if (tile2->kindA > 3u)
                             cA = (cA + 0x1000) & 0xFFFFF000;
@@ -857,8 +896,10 @@ corners:
                     if (slope == 0)
                     {
                         /* corner 8: back right */
-                        tile3 = tile_query(obj->owner, pxHi, pyHi, &cA, &cB, &cC, (u8)1, (u8)((obj->flags20D.byte >> 3) & 1));
-                        if (((obj->flags26 & 0xC) >> 2) == 0 && !(tile3->mode & ((struct GroundBits *)&obj->flags26)->art))
+                        tile3 = tile_query(obj->owner, pxHi, pyHi, &cA, &cB, &cC, (u8)1,
+                                           (u8)((obj->flags20D.byte >> 3) & 1));
+                        if (((obj->flags26 & 0xC) >> 2) == 0 &&
+                            !(tile3->mode & ((struct GroundBits *)&obj->flags26)->art))
                         {
                             if (tile3->kindA > 3u)
                                 cA = (cA + 0x1000) & 0xFFFFF000;
@@ -1069,7 +1110,19 @@ s32 snap_to_tile_edge(struct TileObj *obj)
     s32 posX;
     s32 snapX;
     u32 w;
-    union { u8 raw; struct { u8 lo : 3; u8 dir : 4; u8 hi : 1; } __attribute__((packed)) bits; } __attribute__((packed)) move;
+
+    union
+    {
+        u8 raw;
+
+        struct
+        {
+            u8 lo : 3;
+            u8 dir : 4;
+            u8 hi : 1;
+        } __attribute__((packed)) bits;
+    } __attribute__((packed)) move;
+
     u32 nibble;
     u32 bit;
     u32 left;
@@ -1128,14 +1181,16 @@ s32 snap_to_tile_edge(struct TileObj *obj)
         probeY = y - obj->unk27C;
         snapY = ((y + 0xFF) & 0xFFFFFF00) - 0x100;
 
-        tile_query(obj->layer290, probeX, probeY, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
-        if (zTop < outA || (outB >= 0 && top > outB && zTop < outC)
-            || ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
+        tile_query(obj->layer290, probeX, probeY, &outA, &outB, &outC, (u8)1,
+                   (u8)((obj->unk20D.byte >> 3) & 1));
+        if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
+            ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
             hits = 1;
 
-        tile_query(obj->layer290, probeX, snapY, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
-        if (zTop < outA || (outB >= 0 && top > outB && zTop < outC)
-            || ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
+        tile_query(obj->layer290, probeX, snapY, &outA, &outB, &outC, (u8)1,
+                   (u8)((obj->unk20D.byte >> 3) & 1));
+        if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
+            ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
             hits |= 8;
 
         if (hits == 1)
@@ -1167,23 +1222,24 @@ s32 snap_to_tile_edge(struct TileObj *obj)
 
         tile_query(obj->layer290, x, edgeY, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
     }
-    if (zTop < outA || (outB >= 0 && top > outB && zTop < outC)
-        || ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
+    if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
+        ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
         hits = 1;
 
-    tile_query(obj->layer290, posX - 0x100, edgeY, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
-    if (zTop < outA || (outB >= 0 && top > outB && zTop < outC)
-        || ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
+    tile_query(obj->layer290, posX - 0x100, edgeY, &outA, &outB, &outC, (u8)1,
+               (u8)((obj->unk20D.byte >> 3) & 1));
+    if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
+        ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
         hits |= 2;
 
     tile_query(obj->layer290, posX, edgeY, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
-    if (zTop < outA || (outB >= 0 && top > outB && zTop < outC)
-        || ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
+    if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
+        ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
         hits |= 4;
 
     tile_query(obj->layer290, snapX, edgeY, &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
-    if (zTop < outA || (outB >= 0 && top > outB && zTop < outC)
-        || ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
+    if (zTop < outA || (outB >= 0 && top > outB && zTop < outC) ||
+        ((obj->unk20D.byte & 0x20) != 0 && zTop > outA && zTop != outC))
         hits |= 8;
 
     if (hits == 1)

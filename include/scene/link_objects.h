@@ -6,7 +6,8 @@
 struct MenuSpriteObj;
 struct LinkObj;
 
-/* World link objects that join scene objects to their partners, with their effects and hand-over callbacks. */
+/* World link objects that join scene objects to their partners, with their effects and hand-over
+ * callbacks. */
 
 void obj_setup_world_links(struct LinkObj *obj);
 void obj_timer_release_hold(struct LinkObj *obj);

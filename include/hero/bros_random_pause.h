@@ -6,7 +6,8 @@
 struct Actor;
 struct Actor;
 
-/* Random pause jumps and their jump-arc setup for the lead and second hero, including the hold-decay and charge-release arcs. */
+/* Random pause jumps and their jump-arc setup for the lead and second hero, including the hold-decay and
+ * charge-release arcs. */
 
 u32 random_jump_c(struct Actor *obj);
 u32 random_jump_d(struct Actor *obj);

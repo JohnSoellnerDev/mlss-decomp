@@ -18,7 +18,6 @@
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
 
-
 /* The hop this actor flies in (height speed in targetH, gravity paramA8). On landing it
  * plays action 3 and walks at speed 0x180 to 48 px beside the owner's part, back on the ground
  * (baseH), with handlers obj_link_owner_then_wait / obj_query_part_then_idle; sound 0x81 plays while
@@ -377,8 +376,9 @@ void obj_jump_arc_land(struct Actor *obj)
         arcX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
         obj->posX = arcX;
         obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-        obj->posZ = ((s16)obj->timer - obj->paramA0 / 2) * ((s16)obj->timer - obj->paramA0 / 2) * obj->param9C
-            + (obj->targetZ << 8) + (obj->dh << 8);
+        obj->posZ =
+            ((s16)obj->timer - obj->paramA0 / 2) * ((s16)obj->timer - obj->paramA0 / 2) * obj->param9C +
+            (obj->targetZ << 8) + (obj->dh << 8);
         child->posX = arcX;
         child->posY = obj->posY;
         child->posZ = obj->posZ;
@@ -486,8 +486,8 @@ void obj_jump_arc_fly(struct Actor *obj)
 
     obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
     obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-    obj->posZ = ((s16)obj->timer - obj->paramA0 / 2) * ((s16)obj->timer - obj->paramA0 / 2) * obj->param9C
-        + (obj->targetZ << 8) + (obj->dh << 8);
+    obj->posZ = ((s16)obj->timer - obj->paramA0 / 2) * ((s16)obj->timer - obj->paramA0 / 2) * obj->param9C +
+                (obj->targetZ << 8) + (obj->dh << 8);
     obj->timer++;
     child = obj->child;
     child->posX = obj->posX;
@@ -893,7 +893,8 @@ void obj_fall_to_idle(struct Actor *obj)
     }
 }
 
-/* An object with index 0 stops: its sprite goes to action 0, and its state handler is cleared (0 stored as the state). */
+/* An object with index 0 stops: its sprite goes to action 0, and its state handler is cleared (0 stored as
+ * the state). */
 void obj_index_zero_clear_state(struct Actor *obj)
 {
     s32 index = obj->motionLeft;
@@ -905,7 +906,8 @@ void obj_index_zero_clear_state(struct Actor *obj)
     }
 }
 
-/* Sets the object's state to obj_set_action2_then_state (plays sprite action 2 on the next step); returns 1. */
+/* Sets the object's state to obj_set_action2_then_state (plays sprite action 2 on the next step); returns
+ * 1. */
 u32 step_goto_set_action2(struct Actor *obj)
 {
     obj->state = obj_set_action2_then_state;
@@ -919,7 +921,8 @@ u32 obj_notify_lookup_part(struct Actor *obj, u32 a, u32 b)
     return lookup_part(obj, a, b);
 }
 
-/* Stops the current song, links the partner to this object, then moves to wait_for_index. Always returns 0. */
+/* Stops the current song, links the partner to this object, then moves to wait_for_index. Always returns
+ * 0. */
 u32 obj_link_other_then_idle(struct Actor *obj, struct Actor *partner)
 {
     sound_stop_song(0x81);
@@ -964,7 +967,8 @@ u32 jump_part_step_done(void)
     return 1;
 }
 
-/* Switches the jump object to its wait-until-ready state for action 2 (jump_obj_wait_ready_action2); returns 1. */
+/* Switches the jump object to its wait-until-ready state for action 2 (jump_obj_wait_ready_action2);
+ * returns 1. */
 u32 step_goto_jump_action2_wait(struct Actor *obj)
 {
     obj->state = jump_obj_wait_ready_action2;

@@ -54,7 +54,6 @@ typedef void (*BodyFunc)(struct Actor *);
 
 extern u32 gPoseTable[];
 
-
 /* Once start_anim4_fx's animation has finished: holds action 5 of 0x40BE and spawns two linked
  * children with art 0x40C0, one per hero (unk20 = 0 / 1), each starting on its hero's first pose
  * record in gPoseTable (rows of 18 pointers per hero) and running init_random_timer. Then plays sound
@@ -192,7 +191,10 @@ void init_random_timer(struct Actor *body)
     body->state = hide_and_reset_slot;
 }
 
-/* Looks for a free hero close to this body (in the two hero slots 6 and 7): when one is near enough and not yet attached, it pairs with the hero and spawns the link sprite. Without a partner, a body with the pose flag set rolls a new pose from its pose table, or starts its pose-change action once the countdown runs out. */
+/* Looks for a free hero close to this body (in the two hero slots 6 and 7): when one is near enough and
+ * not yet attached, it pairs with the hero and spawns the link sprite. Without a partner, a body with the
+ * pose flag set rolls a new pose from its pose table, or starts its pose-change action once the countdown
+ * runs out. */
 void seek_hero(struct Actor *body)
 {
     s32 i;
@@ -422,7 +424,8 @@ void random_timers_init(struct Actor *body)
     }
 }
 
-/* Part step: resets the body's sub-state and its progress speed (unk7C, 0x100 = one step a frame), then starts the animation (start_anim_mode2). */
+/* Part step: resets the body's sub-state and its progress speed (unk7C, 0x100 = one step a frame), then
+ * starts the animation (start_anim_mode2). */
 u32 part_step_start_anim_mode2(struct Actor *body)
 {
     body->savedState = 0;
@@ -612,7 +615,6 @@ void wait_child_gone(struct Actor *body)
         body->state = 0;
 }
 
-
 /* Once the motion has started (flags bit 5 set), spawns the rising child (art 0x40C2) linked
    to the partner and starts its rise. A body with an effect gives up its handle and active flag,
    then moves on to choose_hero_target. */
@@ -674,7 +676,8 @@ void follow_hero_anim(struct Actor *body)
 /* the art (sprite set) of the strike attach_to_heroes drops on each hero */
 #define ART_HERO_STRIKE 0x40C2
 
-/* Part step: switches the body to start_anim_by_hero at normal speed (0x100) and returns 1 to say it changed state. */
+/* Part step: switches the body to start_anim_by_hero at normal speed (0x100) and returns 1 to say it
+ * changed state. */
 u32 part_step_start_anim_by_hero(struct Actor *body)
 {
     body->savedState = 0;
@@ -919,7 +922,8 @@ void wait_child_idle(struct Actor *body)
     }
 }
 
-/* Part step that hands the body over to animation step 8 (fx_anim8), clearing unk50 and setting unk7C to 0x100 first. Returns 1. */
+/* Part step that hands the body over to animation step 8 (fx_anim8), clearing unk50 and setting unk7C to
+ * 0x100 first. Returns 1. */
 u32 part_step_fx_anim8(struct Actor *body)
 {
     body->savedState = 0;
@@ -928,7 +932,8 @@ u32 part_step_fx_anim8(struct Actor *body)
     return 1;
 }
 
-/* Once the sprite's current animation has ended, releases the body (the name says "draw", but it only frees). */
+/* Once the sprite's current animation has ended, releases the body (the name says "draw", but it only
+ * frees). */
 void draw_if_visible_d(struct Actor *body)
 {
     if (((struct ActorSprite *)body->sprite)->flags & SPRITE_FLAG_ANIM_OVER)
@@ -1184,7 +1189,8 @@ void release_fx_b(struct Actor *body)
     struct World **world = &gWorld;
     struct Actor *partner = body->owner;
 
-    /* Steps the effect. Once its release flag (0x20) is set, it notifies the partner if there is one, moves to the spot over the focus if it has an effect, then hands over to check_offscreen. */
+    /* Steps the effect. Once its release flag (0x20) is set, it notifies the partner if there is one,
+     * moves to the spot over the focus if it has an effect, then hands over to check_offscreen. */
     step_motion(body);
     if (body->flags.byte & 0x20)
     {
@@ -1319,7 +1325,8 @@ void fx_only_c(struct Actor *body)
     }
 }
 
-/* Final state of a body whose child has gone: releases its data object and removes that object from the task list. */
+/* Final state of a body whose child has gone: releases its data object and removes that object from the
+ * task list. */
 void free_data_done(struct Actor *body)
 {
     if (body->child == 0)
@@ -1329,7 +1336,8 @@ void free_data_done(struct Actor *body)
     }
 }
 
-/* Part step: switches the body to set_anim_0b_mode1 at normal speed (0x100) and returns 1 to say it changed state. */
+/* Part step: switches the body to set_anim_0b_mode1 at normal speed (0x100) and returns 1 to say it
+ * changed state. */
 u32 part_step_set_anim_0b_mode1(struct Actor *body)
 {
     body->savedState = 0;

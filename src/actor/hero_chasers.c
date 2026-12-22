@@ -81,7 +81,8 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
         if (obj->state == 3)
         {
             obj->bobPhase += 4;
-            ((struct BobSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+            ((struct BobSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY =
+                (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
             if (obj->unk26 == 1)
             {
                 if (obj->x - gGamePtr->charA->x <= 0xB3FF)
@@ -199,16 +200,17 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
     return 0;
 }
 
-
 /* Messages an object's behavior gets besides the per-frame update (0). */
-enum {
+enum
+{
     OBJ_MSG_START = 3,
     OBJ_MSG_FREE = 4,
     OBJ_MSG_JUMP_TO_HERO_A = 6, // jump so it comes down where hero A will be in 90 frames
     OBJ_MSG_JUMP_AWAY = 0x12,   // jump and fall out of the screen
 };
 
-enum HomingState {
+enum HomingState
+{
     HOMING_GONE,
     HOMING_CHASE,
     HOMING_WAIT,
@@ -257,7 +259,8 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
                 else
                 {
                     obj->bobPhase += 4;
-                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY =
+                        (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
                 }
             }
             else
@@ -272,7 +275,8 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
                 else
                 {
                     obj->bobPhase += 4;
-                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY =
+                        (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
                 }
             }
             break;

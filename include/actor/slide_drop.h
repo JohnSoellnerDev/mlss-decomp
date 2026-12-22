@@ -6,7 +6,8 @@
 struct Actor;
 struct Actor;
 
-/* Slide-and-drop actors: slides, hops to the ground, scroll-outs and countdown starts for the jump sequence. */
+/* Slide-and-drop actors: slides, hops to the ground, scroll-outs and countdown starts for the jump
+ * sequence. */
 
 void obj_spawn_child_412b(struct Actor *obj);
 void obj_wait_child_then_place(struct Actor *obj);

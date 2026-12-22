@@ -43,7 +43,8 @@ struct Mat4 *mat4_mul_inplace(struct Mat4 *lhs, struct Mat4 *rhs);
 struct Mat4 *mat4_add(struct Mat4 *dst, struct Mat4 *a, struct Mat4 *b);
 void mat4_copy(struct Mat4 *dst, struct Mat4 *src);
 void obj_callback_40_free(struct Mat4 *obj, u32 flags);
-struct Mat4 *mat4_init_words(struct Mat4 *m, s32 e0, s32 e1, s32 e2, s32 e3, s32 e4, s32 e5, s32 e6, s32 e7, s32 e8, s32 e9, s32 e10, s32 e11, s32 e12, s32 e13, s32 e14, s32 e15);
+struct Mat4 *mat4_init_words(struct Mat4 *m, s32 e0, s32 e1, s32 e2, s32 e3, s32 e4, s32 e5, s32 e6, s32 e7,
+                             s32 e8, s32 e9, s32 e10, s32 e11, s32 e12, s32 e13, s32 e14, s32 e15);
 void mat4_clone(struct Mat4 *dst, struct Mat4 *src);
 struct Mat4 *mat4_new_identity(struct Mat4 *m);
 struct Vec3 *vec3_xform_to(struct Vec3 *dst, struct Vec3 *v, struct Mat4 *m);

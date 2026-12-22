@@ -17,9 +17,7 @@
 #include "struct/sprite.h"
 #include "globals.h"
 
-
 #define POSE_ANIM_DONE 0x08 // HoldPose.flags: the current animation has finished
-
 
 // Rising half of hero A's jump while holding something (images 0x2000, button A): the rise above
 // baseH (dh) moves by the vertical speed each frame, and holding A eases the speed toward the fall
@@ -120,7 +118,8 @@ void fall_b(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has finished, plays sprite action 0 (with its arg) and clears the state so the actor stops here. */
+/* Once the pose's animation has finished, plays sprite action 0 (with its arg) and clears the state so the
+ * actor stops here. */
 void hold_orbit_finish_if_pose_visible_c(struct Actor *obj)
 {
     if ((obj->sprite)->flags.byte & POSE_ANIM_DONE)
@@ -352,7 +351,6 @@ s32 dispatch_slot_list(struct Actor *obj)
 #define HERO_ACTION_LAND 8
 #define POSE_MODE_HOLD_LAST 1
 
-
 /* Starts the random jump for the list slot of Luigi (gParty's second hero record): uses the
  * animation gAnim374, copies his u16 at 0x2A into the actor's slotValue and sets the first jump state. */
 u32 random_jump_setup_list_slot_a(struct Actor *obj)
@@ -398,10 +396,10 @@ void random_jump_start_jump_arc_a(struct Actor *obj)
     mathFn = (s32 (*)(u32))gMathRoutines;
     riseTime = mathFn(0x0096F390);
     obj->dh = (riseTime - 0xAC) / 2;
-          obj->dhStep = -0xAC;
-      sprite_set_action(obj, HERO_ACTION_JUMP, LUIGI_ANIM_BASE, 0);
-      obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
-      obj->state = random_jump_arc_rise_a;
+    obj->dhStep = -0xAC;
+    sprite_set_action(obj, HERO_ACTION_JUMP, LUIGI_ANIM_BASE, 0);
+    obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
+    obj->state = random_jump_arc_rise_a;
 }
 
 /* Starts the rising half of the random jump (variant B): slot 0x2B is set to -1, the starting height
@@ -417,10 +415,10 @@ void random_jump_start_jump_arc_b(struct Actor *obj)
     fn = (s32 (*)(u32))gMathRoutines;
     start = fn(0x00A50A10);
     obj->dh = (start - 0xBC) / 2;
-          obj->dhStep = -0xBC;
-      sprite_set_action(obj, HERO_ACTION_JUMP, MARIO_ANIM_BASE, 0);
-      obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
-      obj->state = random_jump_arc_rise_b;
+    obj->dhStep = -0xBC;
+    sprite_set_action(obj, HERO_ACTION_JUMP, MARIO_ANIM_BASE, 0);
+    obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
+    obj->state = random_jump_arc_rise_b;
 }
 
 /* Rising part of a random jump: the vertical speed (dh) grows by speed each frame and the height
@@ -495,7 +493,8 @@ void random_jump_arc_land_b(struct Actor *obj)
     }
 }
 
-/* Landing wait of the _a jump: once the pose's animation has reached its end (visible), plays sprite action 0 with image 0x204D and drops the state. */
+/* Landing wait of the _a jump: once the pose's animation has reached its end (visible), plays sprite
+ * action 0 with image 0x204D and drops the state. */
 void random_jump_finish_if_pose_visible_a(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -584,7 +583,8 @@ void random_jump_timer_arc_c(struct Actor *obj)
     }
 }
 
-/* Counts the jump timer down one frame; when it runs out, sets the pose result to 0x10 and starts jump arc d. */
+/* Counts the jump timer down one frame; when it runs out, sets the pose result to 0x10 and starts jump arc
+ * d. */
 void random_jump_timer_arc_d(struct Actor *obj)
 {
     obj->param9C = obj->param9C - 1;

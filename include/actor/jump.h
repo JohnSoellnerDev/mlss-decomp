@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Jump actors: hops along an arc to a target and back, arc descent, fall to idle, and their index-0 timers. */
+/* Jump actors: hops along an arc to a target and back, arc descent, fall to idle, and their index-0
+ * timers. */
 
 void actor_fly_then_land_ext(struct Actor *obj);
 void actor_move_countdown_next(struct Actor *obj);

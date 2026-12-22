@@ -5,7 +5,8 @@
 
 struct FieldObj;
 
-/* Field object flag, id and move-parameter setters, sprite entry allocation, link fields and constructor defaults. */
+/* Field object flag, id and move-parameter setters, sprite entry allocation, link fields and constructor
+ * defaults. */
 
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
 void obj_set_active(struct FieldObj *obj, u32 on);

@@ -19,8 +19,6 @@
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
 
-
-
 extern u8 gObjPalette13Shadow[];
 extern const u8 gModelPartWidthTable[];
 extern const u8 gModelPartHeightTable[];
@@ -155,7 +153,9 @@ void vram_slots_draw_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 p
         value *= 10;
         digit = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place);
         glyph = digit + '0';
-        text_draw_glyph((u32 *)base, maxTiles, x + ((6 - ((font[glyph / 8 + 1] >> ((glyph & 7) << 2)) & 0xF)) >> 1), y, font, (u8)glyph, palette, 0);
+        text_draw_glyph((u32 *)base, maxTiles,
+                        x + ((6 - ((font[glyph / 8 + 1] >> ((glyph & 7) << 2)) & 0xF)) >> 1), y, font,
+                        (u8)glyph, palette, 0);
         x += 7;
         value -= digit * place;
     }
@@ -259,7 +259,8 @@ void refresh_sprite_state(void)
         if (i >= 1 && i <= 12)
         {
             gModelCtx->palSlots[i] = gModelCtx->palSlots[13];
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette13Shadow, gObjPaletteShadow + i * 0x20, 0x20);
+            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette13Shadow,
+                                                               gObjPaletteShadow + i * 0x20, 0x20);
             gSys.objPalDirty |= 1 << i;
             for (obj = gModelCtx->first; obj != NULL; obj = obj->next)
                 if (!(obj->flags.byte & 0x20) && (obj->slotMask & 0x2000))
@@ -276,7 +277,8 @@ void refresh_sprite_state(void)
             }
         }
         gModelCtx->palSlots[13] = gModelCtx->palSlots[12];
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3C90, gObjPaletteShadow + 13 * 0x20, 0x20);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3C90, gObjPaletteShadow + 13 * 0x20,
+                                                           0x20);
         gSys.objPalDirty |= 0x2000;
     }
 }
@@ -465,6 +467,7 @@ void sprite_set_camera_offset(struct PartObj *obj, s32 x, s32 y, s32 h)
 }
 
 u8 filler0[0x40];
+
 /* Returns a sprite block's first byte (block[0]): its row/piece count or attribute bits, as the
  * caller reads it. When bit 7 of block[0] is set, the value is block[7] instead. */
 u32 block_flag_byte(struct PartObj *obj)
@@ -573,6 +576,7 @@ void list_append_active(struct Sprite *node)
     gModelCtx->count++;
     gModelCtx->last = node;
 }
+
 /* Puts node at the head of the active list in gModelCtx, unless node is NULL, is already the head, or
  * its next and prev links differ (it is already on a list). */
 void list_push_active(struct Sprite *node)

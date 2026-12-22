@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Floating parts: five linked parts above a body with their pair animations and falls, and the hero helper attachments. */
+/* Floating parts: five linked parts above a body with their pair animations and falls, and the hero helper
+ * attachments. */
 
 void spawn_five_children(struct Actor *body);
 void start_child_chain(struct Actor *body);

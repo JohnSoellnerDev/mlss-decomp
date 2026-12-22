@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Animation-set actors: spawns of child actors and projectiles, phase animations, and countdown steps for their sets. */
+/* Animation-set actors: spawns of child actors and projectiles, phase animations, and countdown steps for
+ * their sets. */
 
 void spawn_actor_children(struct Actor *obj);
 void spawn_child_8031(struct Actor *obj);

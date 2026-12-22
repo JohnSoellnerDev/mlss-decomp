@@ -27,11 +27,10 @@
 #include "globals.h"
 #include "struct/pose_mode.h"
 
-
-
 #define ACTOR_ACTION_MASK 0x38  /* Actor.flags76 bits 3-5: set when the action must end */
 #define ANIM_ORBIT_CHARGE 0x2025 /* sprite_set_action arg: the orbit's charge animation (frames 0-3) */
-#define ANIM_ORBIT_WINDUP 0x2054 /* sprite_set_action arg: the second orbit's wind-up animation (frames 0-3) */
+#define ANIM_ORBIT_WINDUP \
+    0x2054 /* sprite_set_action arg: the second orbit's wind-up animation (frames 0-3) */
 #define MARIO_ANIM_BASE 0x2000   /* sprite_set_action arg: Mario's battle animation set */
 #define LUIGI_ANIM_BASE 0x204D   /* sprite_set_action arg: Luigi's battle animation set */
 #define PARTY_HERO_SIZE 0x3C     /* one hero's record in gParty: Mario's at 0, Luigi's at 0x3C */
@@ -45,7 +44,6 @@
 /* Pose.mode */
 #define POSE_MODE_LOOP 0
 #define POSE_MODE_HOLD_LAST 1
-
 
 /*
  * Mario's jump after a random wait (slot HERO_SLOT_MARIO of random_jump_dispatch_slot_random_jump):
@@ -415,14 +413,14 @@ void random_jump_orbit_step_c(struct Actor *obj)
         end_action(obj);
         return;
     }
-          if ((s16)obj->timer == 0)
-          sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 0);
-      if ((s16)obj->timer == 2)
-          sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 1);
-      if ((s16)obj->timer == 4)
-          sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 2);
-      if ((s16)obj->timer == 6)
-          sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 3);
+    if ((s16)obj->timer == 0)
+        sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 0);
+    if ((s16)obj->timer == 2)
+        sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 1);
+    if ((s16)obj->timer == 4)
+        sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 2);
+    if ((s16)obj->timer == 6)
+        sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 3);
     if ((s16)obj->timer != 8)
     {
         sys = &gSys;
@@ -575,8 +573,8 @@ void random_jump_orbit_circle_b(struct Actor *obj)
         child->paramA4 += 0x998;
     else
         child->paramA4 -= 0x998;
-                  if ((s16)obj->timer == 3)
-          sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 1);
+    if ((s16)obj->timer == 3)
+        sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 1);
     if ((s16)obj->timer == 5)
         sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 2);
     if ((s16)obj->timer == 6)
@@ -628,7 +626,9 @@ void random_jump_orbit_end_b(struct Actor *obj)
     }
 }
 
-/* Orbit step, timer phase: ends the action when its flags say so, otherwise counts the timer down. When the timer runs out, the orbiting child starts a half turn (0xB400 at speed 0xA00), the actor takes sprite action 2, its pose gets the hold bit, and the orbit moves on to random_jump_orbit_circle_b. */
+/* Orbit step, timer phase: ends the action when its flags say so, otherwise counts the timer down. When
+ * the timer runs out, the orbiting child starts a half turn (0xB400 at speed 0xA00), the actor takes
+ * sprite action 2, its pose gets the hold bit, and the orbit moves on to random_jump_orbit_circle_b. */
 void orbit_timer_b(struct Actor *obj)
 {
     struct Actor *child;
@@ -772,7 +772,8 @@ void random_jump_start_jump_arc_e(struct Actor *obj)
     obj->state = hold_orbit_arc_rise_e;
 }
 
-/* Counts the crouch timer down one frame; when it runs out, sets the pose result to 0x10 and starts the random jump. */
+/* Counts the crouch timer down one frame; when it runs out, sets the pose result to 0x10 and starts the
+ * random jump. */
 void random_jump_timer_arc_e(struct Actor *obj)
 {
     obj->param9C = obj->param9C - 1;
@@ -899,7 +900,8 @@ void hold_orbit_arc_land_e(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has finished, plays sprite action 0 (with its arg) and clears the state so the actor stops here. */
+/* Once the pose's animation has finished, plays sprite action 0 (with its arg) and clears the state so the
+ * actor stops here. */
 void finish_if_pose_visible_g(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
@@ -909,7 +911,8 @@ void finish_if_pose_visible_g(struct Actor *obj)
     }
 }
 
-/* Waits for the landing pose's animation to finish, then plays sprite action 0 (arg 0x2000) and clears the state so the object stops here. */
+/* Waits for the landing pose's animation to finish, then plays sprite action 0 (arg 0x2000) and clears the
+ * state so the object stops here. */
 void finish_if_pose_visible_h(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
@@ -1639,7 +1642,8 @@ void charge_release_start_jump_arc_a(struct Actor *obj)
     obj->state = charge_release_arc_rise_a;
 }
 
-/* Counts the timer down one frame. When it runs out, sets the pose result to 0x10 and starts the charged jump off the ground. */
+/* Counts the timer down one frame. When it runs out, sets the pose result to 0x10 and starts the charged
+ * jump off the ground. */
 void timer_start_jump_a(struct Actor *obj)
 {
     s32 timer;
@@ -1668,7 +1672,8 @@ void charge_release_start_jump_arc_b(struct Actor *obj)
     obj->state = charge_release_arc_rise_b;
 }
 
-/* Counts obj->param9C down one frame at a time. When it runs out, sets the pose result to 0x10 and starts the charge-release jump arc. */
+/* Counts obj->param9C down one frame at a time. When it runs out, sets the pose result to 0x10 and starts
+ * the charge-release jump arc. */
 void timer_start_jump_b(struct Actor *obj)
 {
     s32 remaining;
@@ -1701,7 +1706,8 @@ s32 charge_release_dispatch_slot_random_jump(struct Actor *obj)
     return 1;
 }
 
-/* Picks the spawn step by the party slot: slot -1 (the first hero) spawns its orbit child via hold_orbit_spawn_orbit_child_b, any other slot via charge_release_spawn_orbit_child_a. */
+/* Picks the spawn step by the party slot: slot -1 (the first hero) spawns its orbit child via
+ * hold_orbit_spawn_orbit_child_b, any other slot via charge_release_spawn_orbit_child_a. */
 void charge_release_dispatch_slot_spawn(struct Actor *obj)
 {
     if (obj->part->slot == -1)
@@ -2419,7 +2425,8 @@ void hold_decay_timer_start_orbit_a(struct Actor *obj)
     }
 }
 
-/* Ends the hold-decay action when it has been interrupted (action bits 3-5 set) or when the pose's animation has reached its end (visible). */
+/* Ends the hold-decay action when it has been interrupted (action bits 3-5 set) or when the pose's
+ * animation has reached its end (visible). */
 void hold_decay_end_action_if_busy(struct Actor *obj)
 {
     if (obj->mode & 0x38)
@@ -2471,7 +2478,8 @@ u32 hold_decay_dispatch_slot_pause_jump(struct Actor *obj)
     return 1;
 }
 
-/* Spawns the orbit child for the actor's slot: slot -1 is the lead member (charge_release_spawn_orbit_child_c), any other slot the second one (hold_decay_spawn_orbit_child). */
+/* Spawns the orbit child for the actor's slot: slot -1 is the lead member
+ * (charge_release_spawn_orbit_child_c), any other slot the second one (hold_decay_spawn_orbit_child). */
 void hold_decay_dispatch_slot_spawn(struct Actor *obj)
 {
     if (obj->part->slot == -1)

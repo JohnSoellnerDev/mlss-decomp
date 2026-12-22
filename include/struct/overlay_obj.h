@@ -63,9 +63,11 @@ struct OverlayObj
     void *heap28; /* 0x28 */
     void *heap2C; /* 0x2C: the text voice */
     void *task30; /* 0x30 */
+
     union
     {
         u8 byte;
+
         struct
         {
             u8 hasSave : 1;
@@ -73,6 +75,7 @@ struct OverlayObj
             u8 rest : 6;
         } __attribute__((packed)) bits;
     } __attribute__((packed)) flags34; /* 0x34 */
+
     u8 style35; /* 0x35 */
     s8 sel36; /* 0x36: selected choice */
     u8 selMin37; /* 0x37 */

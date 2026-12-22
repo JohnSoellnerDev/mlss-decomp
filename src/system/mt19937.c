@@ -130,6 +130,7 @@ void mt19937_seed(struct Mt19937 *mt, u32 seed)
     gRandomState = mt;
     mt->state[0] = seed;
     for (i = 1; i < MT_N; i++)
-        gRandomState->state[i] = 0x6C078965 * (gRandomState->state[i - 1] ^ (gRandomState->state[i - 1] >> 30)) + i;
+        gRandomState->state[i] =
+            0x6C078965 * (gRandomState->state[i - 1] ^ (gRandomState->state[i - 1] >> 30)) + i;
     gRandomState->left = 1;
 }

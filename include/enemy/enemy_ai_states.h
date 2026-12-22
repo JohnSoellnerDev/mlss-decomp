@@ -99,7 +99,8 @@ void enemy_start_chase(struct Room *owner, struct Enemy *ent, struct StateOut *s
 void enemy_start_wait(struct Room *owner, struct Enemy *ent, struct StateOut *state_out);
 void enemy_wait_count(struct Room *owner, struct Enemy *ent, struct StateOut *state_out);
 u8 companion_in_sight(struct Room *owner, struct Enemy *ent);
-void enemy_start_move_3d(struct Enemy *enemy, s32 x, s32 y, s32 z, u32 arg4, ByteArg arg5, struct StateOut *state_out, void *handler_next);
+void enemy_start_move_3d(struct Enemy *enemy, s32 x, s32 y, s32 z, u32 arg4, ByteArg arg5,
+                         struct StateOut *state_out, void *handler_next);
 void enemy_approach_z(struct Room *owner, struct Enemy *ent, struct StateOut *state_out);
 void body_contact_enemy_reset_idle(struct Room *owner, struct Enemy *ent);
 void enemy_after_contact(struct Room *owner, struct Enemy *ent, struct StateOut *state_out);

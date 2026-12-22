@@ -27,7 +27,6 @@
 /* ActorObj.flags79 bit set once the current motion (or state-stack progress) has finished. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
-
 /* Hero B's state after its hit: steps its body, copies the body's position to its child part, and
  * once the body's motion has finished moves on to hero_b_start_step32_then_next. */
 void hero_b_copy_pos(struct Actor *actor)
@@ -146,14 +145,16 @@ void obj_wait_index_a(struct Actor *obj)
     }
 }
 
-/* Part step: hands the object to obj_start_move_b, which starts its move toward the owner's part on the next frame. Returns 1 (step done). */
+/* Part step: hands the object to obj_start_move_b, which starts its move toward the owner's part on the
+ * next frame. Returns 1 (step done). */
 u32 part_step_obj_start_move_b(struct Actor *obj)
 {
     obj->state = obj_start_move_b;
     return 1;
 }
 
-/* Starts the object's move to the owner's part target (offset 0x2800 in X), at speed 0x200, then hands over to obj_spawn_part. */
+/* Starts the object's move to the owner's part target (offset 0x2800 in X), at speed 0x200, then hands
+ * over to obj_spawn_part. */
 void obj_start_move_b(struct Actor *obj)
 {
     set_slot_value(0x81, -1);
@@ -178,7 +179,8 @@ void obj_spawn_part(struct Actor *obj)
     {
         sound_stop_song(0x81);
         set_slot_value(0x30, -1);
-        obj->dhStep = jump_velocity((&obj->dx), (&obj->dy), (&obj->dh), 0, 0, 0, 0x1400, 0x4CC, 0x104, (s32 *)index);
+        obj->dhStep =
+            jump_velocity((&obj->dx), (&obj->dy), (&obj->dh), 0, 0, 0, 0x1400, 0x4CC, 0x104, (s32 *)index);
         sprite_set_action(obj, 3, 0, 0);
         obj_list_push_default(obj);
         obj->handlers[0] = obj_lookup_part;
@@ -219,8 +221,8 @@ void obj_spawn_child_a(struct Actor *obj)
 
     if ((obj->sprite->flags.byte & 8) != 0)
     {
-        child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
-                          obj->baseZ / 0x100 + 0xC, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+        child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
@@ -246,15 +248,14 @@ void obj_spawn_child_a(struct Actor *obj)
         dhp = &child->dh;
         thirdX = (ownerPart->targetX - child->baseX) / 3;
         thirdY = (ownerPart->targetY - child->baseY) / 3;
-        child->dhStep = jump_velocity(dxp, dyp, dhp, thirdX, thirdY,
-                                          *limitp - child->baseZ, 0x3C00, 0x4CC, 0xFD, 0);
+        child->dhStep =
+            jump_velocity(dxp, dyp, dhp, thirdX, thirdY, *limitp - child->baseZ, 0x3C00, 0x4CC, 0xFD, 0);
         obj->anim = 0;
         sprite_set_action(obj, ((obj->owner)->part->slot == -1) ? 5 : 9, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_pose_update_if_active;
     }
 }
-
 
 /* Moves the jumping child of obj_spawn_child_a one frame (partHandle is the per-frame change of dh
  * that jump_velocity gave). When it comes down to limitH it bounces with sound 0x65 (set_slot_value):
@@ -280,8 +281,8 @@ void obj_retarget_a(struct Actor *obj)
         obj->ground = landH;
         halfX = (ownerPart->targetX - obj->baseX) / 2;
         halfY = (ownerPart->targetY - obj->baseY) / 2;
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, halfX, halfY, landH - obj->baseZ,
-                                        0x1400, 0x4CC, 0xFD, 0);
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, halfX, halfY, landH - obj->baseZ, 0x1400,
+                                    0x4CC, 0xFD, 0);
         obj->state = obj_handoff_b;
     }
 }
@@ -395,8 +396,8 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
 
     if ((obj->sprite->flags.byte & 8) != 0)
     {
-        child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
-                          obj->baseZ / 0x100 + 0xC, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+        child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
@@ -422,8 +423,8 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
         dhp = &child->dh;
         thirdX = (ownerPart->targetX - child->baseX) / 3;
         thirdY = (ownerPart->targetY - child->baseY) / 3;
-        child->dhStep = jump_velocity(dxp, dyp, dhp, thirdX, thirdY,
-                                          obj->ground - child->baseZ, 0x3C00, 0x4CC, 0xFD, 0);
+        child->dhStep =
+            jump_velocity(dxp, dyp, dhp, thirdX, thirdY, obj->ground - child->baseZ, 0x3C00, 0x4CC, 0xFD, 0);
         obj->anim = 0;
         sprite_set_action(obj, ((obj->owner)->part->slot == -1) ? 5 : 9, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -455,8 +456,8 @@ void obj_retarget_b(struct Actor *obj)
         obj->ground = landH;
         halfX = (ownerPart->targetX - obj->baseX) / 2;
         halfY = (ownerPart->targetY - obj->baseY) / 2;
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, halfX, halfY, landH - obj->baseZ,
-                                        0x2800, 0x4CC, 0xFD, 0);
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, halfX, halfY, landH - obj->baseZ, 0x2800,
+                                    0x4CC, 0xFD, 0);
         obj->part->body.paramA8 = 1;
         obj->state = obj_retarget_c;
     }
@@ -488,8 +489,9 @@ void obj_retarget_c(struct Actor *obj)
         obj->posZ = obj->ground;
         target = (obj->owner)->part;
         obj->ground = (targetH = target->targetH);
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, target->targetX - obj->baseX,
-                                    target->targetY - obj->baseY, targetH - obj->baseZ, 0x1400, 0x4CC, 0xFD, 0);
+        obj->dhStep =
+            jump_velocity(&obj->dx, &obj->dy, &obj->dh, target->targetX - obj->baseX,
+                          target->targetY - obj->baseY, targetH - obj->baseZ, 0x1400, 0x4CC, 0xFD, 0);
         obj->state = obj_place_finish;
     }
 }
@@ -537,7 +539,7 @@ void owner_moves_obj_prepare_b(struct Actor *obj)
 /* Once the object's pose animation has finished (POSE_ANIM_DONE), runs the object's arrival handler. */
 void obj_pose_update_if_active(struct Actor *obj)
 {
-            if (obj->sprite->flags.byte & POSE_FLAG_ANIM_END)
+    if (obj->sprite->flags.byte & POSE_FLAG_ANIM_END)
     {
         on_arrive(obj);
     }
@@ -614,7 +616,8 @@ void obj_create_part_then_action3(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         obj->ground = (targetH = obj->part->targetH);
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, 0x1400, 0x4CC, 0x104, 0);
+        obj->dhStep =
+            jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, 0x1400, 0x4CC, 0x104, 0);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = obj_move_clamp_b;
     }

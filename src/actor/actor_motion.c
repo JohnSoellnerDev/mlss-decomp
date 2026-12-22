@@ -14,7 +14,8 @@
  * writes the per-frame velocities (outVx, outVy, outVh) that land it on the target. Returns the
  * gravity (per frame) the arc needs; extra, when not NULL, gets distance_step of the vertical
  * velocity, the gravity and startH. */
-s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, s32 startH, s32 airTime, s32 gravity, s32 damping, s32 *extra)
+s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, s32 startH, s32 airTime,
+                  s32 gravity, s32 damping, s32 *extra)
 {
     s32 dist;
     s32 discriminant;
@@ -36,7 +37,8 @@ s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, 
     halfFtSq = (flightTime * (flightTime / 2)) / 2;
     radicand = halfFtSq + (dist * (dist / 4)) / 4;
     scaledRoot = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(radicand) * 4;
-    *outVh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((gravity * flightTime) << 1) + (scaledRoot >> 1), scaledRoot);
+    *outVh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((gravity * flightTime) << 1) + (scaledRoot >> 1),
+                                                        scaledRoot);
     steps = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(scaledRoot + gravity / 2, gravity);
 
     dampSum = 0;
@@ -54,7 +56,8 @@ s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, 
     *outVy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((targetY << 14) + dampSum / 2, dampSum);
 
     triSteps = steps * (steps + 1);
-    accel = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(2 * (startH - (s16)*outVh * steps) + triSteps / 2, triSteps);
+    accel = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(2 * (startH - (s16)*outVh * steps) + triSteps / 2,
+                                                       triSteps);
     if (extra != NULL)
     {
         *extra = distance_step((s16)*outVh, accel, startH);
@@ -62,7 +65,8 @@ s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, 
     return accel;
 }
 
-s32 plan_jump_deltas_damped(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, s32 dH, s32 peak, s32 speed, s32 damp, s32 *outLandFrame)
+s32 plan_jump_deltas_damped(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, s32 dH, s32 peak, s32 speed,
+                            s32 damp, s32 *outLandFrame)
 {
     s32 dist;
     s32 riseSq;
@@ -106,7 +110,8 @@ s32 plan_jump_deltas_damped(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, 
     *outDy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dY << 14) + travel / 2, travel);
 
     frameProduct = frames * (frames + 1);
-    gravity = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(2 * (dH - (s16)*outDh * frames) + frameProduct / 2, frameProduct);
+    gravity = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(2 * (dH - (s16)*outDh * frames) + frameProduct / 2,
+                                                         frameProduct);
     if (outLandFrame != NULL)
     {
         *outLandFrame = distance_step((s16)*outDh, gravity, dH);
@@ -133,7 +138,8 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
     *outVelH = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed * apex * 0x10 + path / 2, path) << 3;
     frames = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(path * 4 + speed / 2, speed);
     frameProduct = frames * (frames + 1);
-    gravity = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((height << 8) - *outVelH * frames) * 2 + frameProduct / 2, frameProduct);
+    gravity = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
+        ((height << 8) - *outVelH * frames) * 2 + frameProduct / 2, frameProduct);
     *outLandFrame = distance_step(*outVelH, gravity, height);
     return gravity;
 }
@@ -266,7 +272,6 @@ u32 glide_step_to_base(u8 *obj)
 }
 
 #define POSE_FLIPPED 0x40 // Pose.flags11: drawn mirrored horizontally
-
 
 /*
  * Starts a jump to (x, y, z), in pixels, that peaks at height peakH. A peak

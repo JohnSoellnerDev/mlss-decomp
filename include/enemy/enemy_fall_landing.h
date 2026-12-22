@@ -6,7 +6,8 @@
 struct Enemy;
 struct Room;
 
-/* Enemy lunge and fall states: the fall that ends in a landing, the hop to a partner and the per-frame draw flags. */
+/* Enemy lunge and fall states: the fall that ends in a landing, the hop to a partner and the per-frame
+ * draw flags. */
 
 void enemy_move_axis(struct Room *owner, struct Enemy *ent, u32 *stateOut);
 void enemy_fall_landing_step(struct Room *owner, struct Enemy *ent, u32 *stateOut);

@@ -27,7 +27,6 @@
 #include "globals.h"
 #include "struct/high_bit_byte.h"
 
-
 // Sets the top two bits of the world's mode byte, then (when hero A is in mode 2 or 4) sends
 // hero A 30 px back from its target point at speed 0x300 in its idle pose, facing right, and
 // lets it finish its turn. Hero B copies positions next (hero_b_copy_pos).
@@ -104,8 +103,6 @@ void hero_b_start_step32_then_next(struct Actor *body)
         body->state = hero_b_step_window_d72e4;
     }
 }
-
-
 
 /* Hero B steps through the window: frame and layer values when the progress passes the first mark,
    a body part and pose for hero A on the A key, the timer mode at the end of the step, then the
@@ -259,7 +256,6 @@ finish:
 
 // Actor.mode: the body is shown and can be animated.
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-
 
 /* Advances hero B's state-stack progress. When its motion ends: plays sound slot 0x11F, hero B (if on
  * the field) and its child take action 0xE, and hero B walks to 10 px left of the partner's target
@@ -532,7 +528,6 @@ void hero_b_active_partner_anim_place(struct Actor *body)
     }
 }
 
-
 /* Hero B steps: its chain follows its position, frame and layer values at the marks around the
    end of the step, a body part and pose on the B key, then the link states for both heroes. */
 void hero_b_step_d8164(struct Actor *body)
@@ -706,8 +701,6 @@ struct ActorInfo
 #define HERO_ACTION_STAND_POSED 0x204F
 extern u8 gRoom149Layer0[];
 
-
-
 /*
  * Hero B state: advances B's progress and, once obj's owner has a partner and B has risen above the
  * owner's base height (progress * B's height offset), links the owner (hero_b_link_a). When B's
@@ -734,8 +727,8 @@ void hero_b_partner_place_height(struct Actor *obj)
         mode = body->mode & 6;
         if (mode == 2 || mode == 4)
         {
-            place_targets(body, owner->baseX / 0x100 + owner->ofsX - 24,
-                          owner->baseY / 0x100 + owner->ofsY, 0, -1);
+            place_targets(body, owner->baseX / 0x100 + owner->ofsX - 24, owner->baseY / 0x100 + owner->ofsY,
+                          0, -1);
             body->arcHeight = 0x20; /* arc height */
             set_motion_offsets(body, 0x600);
         }
@@ -1013,8 +1006,8 @@ void hero_b_active_a(struct Actor *obj)
         mode = body->mode & 6;
         if (mode == 2 || mode == 4)
         {
-            place_targets(body, body->baseX / 0x100 + body->ofsX - 24,
-                          body->baseY / 0x100 + body->ofsY, 0, -1);
+            place_targets(body, body->baseX / 0x100 + body->ofsX - 24, body->baseY / 0x100 + body->ofsY, 0,
+                          -1);
             arcHeight = 0x30;
             body->arcHeight = arcHeight;
             set_motion_offsets(body, 0x600);

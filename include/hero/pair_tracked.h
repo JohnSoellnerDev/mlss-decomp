@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Cutscene-style tracked pair: both heroes are placed at the focus object and hero B's child chain is linked. */
+/* Cutscene-style tracked pair: both heroes are placed at the focus object and hero B's child chain is
+ * linked. */
 
 u32 hero_pair_start_with_pose(struct Actor *body);
 void hero_pair_place_both_tracked(struct Actor *body);

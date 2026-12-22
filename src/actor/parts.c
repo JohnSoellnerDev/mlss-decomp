@@ -92,7 +92,8 @@ void obj_slide_step_then_cull(struct Actor *obj)
     s32 xPixels;
     s32 offsetX;
 
-    /* Slides the object one step left, puts its Y on the line from its start to its target, and releases it once it is well off the left edge. */
+    /* Slides the object one step left, puts its Y on the line from its start to its target, and releases
+     * it once it is well off the left edge. */
     if (obj->sprite->flags.byte & 8)
     {
         if (obj->dx != 0)
@@ -173,8 +174,6 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
 
 /* ActorPose.flags: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
-
-
 
 /* State of the shot thrown at the owner's part (set up in actor/chain.c): spins its sprite (pose
  * unkC += 0x400) and flies along an arc, timer frames in. X and Y go linearly from the start
@@ -290,7 +289,8 @@ u32 obj_start_restart_action6(struct Actor *obj)
     return 1;
 }
 
-/* Starts the choose-one wait: sets param9C to 1 and hands the object to obj_wait_ready_choose_state. Returns 1. */
+/* Starts the choose-one wait: sets param9C to 1 and hands the object to obj_wait_ready_choose_state.
+ * Returns 1. */
 u32 obj_start_choose_one(struct Actor *obj)
 {
     obj->param9C = 1;
@@ -488,9 +488,6 @@ void obj_active_place_then_wait(struct Actor *obj)
     }
 }
 
-
-
-
 /*
  * Once the object's current animation has finished: play its throw action (6, or 0xA when
  * paramA0 is set), spawn the projectile sprite 0x40F6 in front of it, which inherits the
@@ -576,6 +573,7 @@ void obj_setup_point_buffer(struct Actor *obj)
     init_anim_record(gBuildAnimRecord, gPartsNodePosTable, 5, 0x300);
     obj->state = obj_poll_buffer_or_free;
 }
+
 extern s32 gSplineTrackX;
 extern s32 gSplineTrackZ;
 
@@ -742,7 +740,8 @@ void obj_glide_step_finish(struct Actor *obj)
     }
 }
 
-/* Advances the pose's 16-bit angle by 0x1000 each frame. The index-zero object marks its part as done (unkB4 = 1) and is released. */
+/* Advances the pose's 16-bit angle by 0x1000 each frame. The index-zero object marks its part as done
+ * (unkB4 = 1) and is released. */
 void obj_wait_flag_then_cull(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
@@ -852,7 +851,8 @@ void parts_obj_pose_active_idle(struct Actor *obj)
     }
 }
 
-/* Once the world is free (is_state_busy() is 0), plays sprite action 2 and moves on to obj_active_place_then_wait. */
+/* Once the world is free (is_state_busy() is 0), plays sprite action 2 and moves on to
+ * obj_active_place_then_wait. */
 void parts_obj_wait_ready_action2(struct Actor *obj)
 {
     if (is_state_busy() == 0)
@@ -872,16 +872,13 @@ void obj_pose_active_place_sprite_a(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0xEDB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0x4A;
-        effect_spawn_at(0xEEA, (obj->owner)->part->targetX / 0x100 + 0x30, (obj->owner)->part->targetY / 0x100,
-                        obj->baseZ / 0x100 + 0x48, obj);
+        effect_spawn_at(0xEEA, (obj->owner)->part->targetX / 0x100 + 0x30,
+                        (obj->owner)->part->targetY / 0x100, obj->baseZ / 0x100 + 0x48, obj);
         obj->timer = 0x4A;
         set_slot_value(0x10C, -1); /* plays sound 0x10C */
         obj->state = obj_timer_spawn_child_a;
     }
 }
-
-
-
 
 /* Counts the timer down; when it runs out, switches to action 4 and throws a child sprite (kind 0x40DC)
    from 0x30 px right of the owner's target point, 0x48 px above this object. The child takes over the
@@ -894,8 +891,9 @@ void obj_timer_spawn_child_a(struct Actor *obj)
     if ((s16)--obj->timer > 0)
         return;
     sprite_set_action(obj, 4, 0, 0);
-    child = obj_spawn(obj->part, 0x40DC, (obj->owner)->part->targetX / 256 + 0x30, (obj->owner)->part->targetY / 256,
-                      obj->baseZ / 256 + 0x48, obj->sprite->mirror.bits.flip, 1);
+    child = obj_spawn(obj->part, 0x40DC, (obj->owner)->part->targetX / 256 + 0x30,
+                      (obj->owner)->part->targetY / 256, obj->baseZ / 256 + 0x48,
+                      obj->sprite->mirror.bits.flip, 1);
     obj->child = child;
     obj_child_flags(obj, child, 0x40);
     child->handler68 = on_arrive;
@@ -921,8 +919,9 @@ void obj_timer_spawn_child_b(struct Actor *obj)
 
     if ((s16)--obj->timer > 0)
         return;
-    child = obj_spawn(obj->part, 0x40DD, (obj->owner)->part->targetX / 256, (obj->owner)->part->targetY / 256 + 2,
-                      obj->baseZ / 256, obj->sprite->mirror.bits.flip, 1);
+    child =
+        obj_spawn(obj->part, 0x40DD, (obj->owner)->part->targetX / 256, (obj->owner)->part->targetY / 256 + 2,
+                  obj->baseZ / 256, obj->sprite->mirror.bits.flip, 1);
     obj->child = child;
     obj_child_flags(obj, child, 0x20);
     child->handler68 = on_arrive;
@@ -935,7 +934,8 @@ void obj_timer_spawn_child_b(struct Actor *obj)
     obj->state = obj_no_sprite_idle;
 }
 
-/* While the pose's flag 8 is set, counts the object's timer down; when it runs out, plays action 1, spawns the placement effects, hands the object to obj_lookup_place_cull and moves to obj_pose_active_effect_b. */
+/* While the pose's flag 8 is set, counts the object's timer down; when it runs out, plays action 1, spawns
+ * the placement effects, hands the object to obj_lookup_place_cull and moves to obj_pose_active_effect_b. */
 void obj_timer_spawn_effect_place(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)
@@ -1071,7 +1071,8 @@ s32 glide_obj_part_step_wait_ready(struct Actor *obj)
     return 1;
 }
 
-/* Queries contact for obj; when there is none (result 0), switches the sprite to action 3 and moves on to obj_pose_active_finish. Returns the query result. */
+/* Queries contact for obj; when there is none (result 0), switches the sprite to action 3 and moves on to
+ * obj_pose_active_finish. Returns the query result. */
 s32 obj_query_part_action3(struct Actor *obj, s32 a, s32 b)
 {
     s32 result = query_contact(obj, a, b);
@@ -1106,7 +1107,8 @@ void obj_place_sprite_finish_b(struct Actor *obj)
     obj_release(obj);
 }
 
-/* Chain step: once the object is no longer busy, plays animation action 2 and moves to obj_active_place_wait. */
+/* Chain step: once the object is no longer busy, plays animation action 2 and moves to
+ * obj_active_place_wait. */
 void obj_wait_ready_action2_c(struct Actor *obj)
 {
     if (!is_state_busy())
@@ -1127,7 +1129,8 @@ void glide_obj_wait_ready_action2(struct Actor *obj)
     }
 }
 
-/* Contact handler (handler5C) for an object: passes the query_contact result for the other object and kind back to the caller. */
+/* Contact handler (handler5C) for an object: passes the query_contact result for the other object and kind
+ * back to the caller. */
 s32 obj_query_contact(struct Actor *obj, s32 other, s32 kind)
 {
     return query_contact(obj, other, kind);

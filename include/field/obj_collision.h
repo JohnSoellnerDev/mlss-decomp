@@ -5,7 +5,8 @@
 
 struct TileObj;
 
-/* Object contact scans, attached sprite setup, projectile step, overlap resolution, wall snapping and motion sweep across tiles. */
+/* Object contact scans, attached sprite setup, projectile step, overlap resolution, wall snapping and
+ * motion sweep across tiles. */
 
 u8 find_obj_contact(struct TileObj *obj, u32 mode, struct TileObj **list, u32 count);
 u8 probe_obj_cells(struct TileObj *obj, u32 mode);

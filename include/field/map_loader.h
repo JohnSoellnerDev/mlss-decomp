@@ -10,9 +10,11 @@ struct MetatileMapObj;
 struct ScrollObj;
 struct TrackObj;
 
-/* Map loader object: tilemap and layer loading, scroll and line-scroll drawing, tile animations, layer-3 edits and palette upload. */
+/* Map loader object: tilemap and layer loading, scroll and line-scroll drawing, tile animations, layer-3
+ * edits and palette upload. */
 
-struct MapLayers *map_obj_start(struct MapLayers *obj, s32 kind, u8 *data, s32 selector, s32 x, s32 y, void *extra);
+struct MapLayers *map_obj_start(struct MapLayers *obj, s32 kind, u8 *data, s32 selector, s32 x, s32 y,
+                                void *extra);
 void obj_release_parts(struct MapObj *obj, u32 mode);
 void init_obj_bg_layers(u8 *obj);
 u8 clamp_camera_to_map(struct TrackObj *obj, s16 target_x, s16 target_y);
@@ -61,7 +63,8 @@ void stub_nop_destroy_08cddc68(void);
 void map_obj_task_destroy(u8 *obj, u32 kind);
 u8 *init_vt_08cddc68(u8 *obj, u8 kind, u8 *data);
 /* Old-style definition: callers pass the arguments as full words. */
-struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, s32 kind, u8 *data, s32 selector, s32 x, s32 y, void *spriteCtx);
+struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, s32 kind, u8 *data, s32 selector, s32 x,
+                                          s32 y, void *spriteCtx);
 void map_obj_update(struct MapLoaderObj *obj);
 void map_obj_draw(u8 *obj);
 void map_load_chunks(struct MapLoaderObj *loader);
@@ -110,7 +113,8 @@ u32 map_view_transition_step(u8 *obj);
 void map_obj_free_bufs(u8 *view);
 void free_block_if_bit0(void *block, u32 destroyFlags);
 u8 *clear_byte_0a(u8 *block);
-struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u16 selector, u16 y, u16 x, u32 extra);
+struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u16 selector, u16 y, u16 x,
+                                  u32 extra);
 void map_obj_loader_step(struct MapLoaderObj *obj);
 void upload_map_palettes(u8 *obj);
 void load_layer_columns(u8 *obj);

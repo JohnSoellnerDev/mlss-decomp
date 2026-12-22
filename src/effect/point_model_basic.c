@@ -31,8 +31,6 @@
 #include "effect/point_model_zoom_fall.h"
 #include "globals.h"
 
-
-
 /* Draws a five-point model that spins and zooms: each point is scaled by zoom, turned by yaw
    and then tilted by a fixed angle, moved to the object's position and placed as an OAM point.
    The spin state (zoom, yaw, offset) is then advanced and written back to obj->data. */
@@ -81,7 +79,8 @@ void obj_spin_model5(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.oam;
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < 5; i++)
+    {
         baseX = *cursor++;
         pt.x = baseX;
         pt.y = *cursor++;
@@ -110,18 +109,23 @@ void obj_spin_model5(struct Point1Obj *obj)
         pt.z = tiltZ;
         pt.y = tiltY + offY;
 
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = yawX;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = yawX;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -131,12 +135,14 @@ void obj_spin_model5(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     zoom += zoomVel;
@@ -188,7 +194,8 @@ void obj_fall_point(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         pieceX = *state++;
         pt.x = pieceX;
         pt.y = *state++;
@@ -197,18 +204,23 @@ void obj_fall_point(struct Point1Obj *obj)
         pieceX += offX;
         pt.x = pieceX;
         /* flags bit 7: mirrored in x */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             base = obj->posX;
             ofs = pieceX;
-            if (ofs < 0) {
+            if (ofs < 0)
+            {
                 ofs += 0xFF;
             }
             ofs >>= 8;
             pt.x = base - ofs;
-        } else {
+        }
+        else
+        {
             base = obj->posX;
             ofs = pieceX;
-            if (ofs < 0) {
+            if (ofs < 0)
+            {
                 ofs += 0xFF;
             }
             ofs >>= 8;
@@ -216,26 +228,30 @@ void obj_fall_point(struct Point1Obj *obj)
         }
         base = obj->posY;
         ofs = pt.y;
-        if (ofs < 0) {
+        if (ofs < 0)
+        {
             ofs += 0xFF;
         }
         ofs >>= 8;
         pt.y = base + ofs;
         base = obj->posZ;
         ofs = pt.z;
-        if (ofs < 0) {
+        if (ofs < 0)
+        {
             ofs += 0xFF;
         }
         ofs >>= 8;
         pt.z = base + ofs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     offY += velY;
@@ -248,7 +264,6 @@ void obj_fall_point(struct Point1Obj *obj)
     *state++ = offX;
     *state = velX;
 }
-
 
 /*
  * Effect update, a copy of obj_fall_point for another effect: draws 1 piece that falls. Its y
@@ -289,7 +304,8 @@ void obj_fall_point_b(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         pieceX = *state++;
         pt.x = pieceX;
         pt.y = *state++;
@@ -298,18 +314,23 @@ void obj_fall_point_b(struct Point1Obj *obj)
         pieceX += offX;
         pt.x = pieceX;
         /* flags bit 7: mirrored in x */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             base = obj->posX;
             ofs = pieceX;
-            if (ofs < 0) {
+            if (ofs < 0)
+            {
                 ofs += 0xFF;
             }
             ofs >>= 8;
             pt.x = base - ofs;
-        } else {
+        }
+        else
+        {
             base = obj->posX;
             ofs = pieceX;
-            if (ofs < 0) {
+            if (ofs < 0)
+            {
                 ofs += 0xFF;
             }
             ofs >>= 8;
@@ -317,26 +338,30 @@ void obj_fall_point_b(struct Point1Obj *obj)
         }
         base = obj->posY;
         ofs = pt.y;
-        if (ofs < 0) {
+        if (ofs < 0)
+        {
             ofs += 0xFF;
         }
         ofs >>= 8;
         pt.y = base + ofs;
         base = obj->posZ;
         ofs = pt.z;
-        if (ofs < 0) {
+        if (ofs < 0)
+        {
             ofs += 0xFF;
         }
         ofs >>= 8;
         pt.z = base + ofs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     offY += velY;
@@ -349,7 +374,6 @@ void obj_fall_point_b(struct Point1Obj *obj)
     *state++ = offX;
     *state = velX;
 }
-
 
 // One point that flies off, falls (gravity 0x40 per frame) and bounces while it spins 16/256 of a
 // turn per frame (the other way when mirrored by flags bit 7). On each landing (yOff > 0) its x speed
@@ -391,7 +415,8 @@ void obj_bounce_point(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         srcX = *state++;
         pt.x = srcX;
         pt.y = *state++;
@@ -400,18 +425,23 @@ void obj_bounce_point(struct Point1Obj *obj)
         pt.x = srcX;
         pt.y += yOff;
         /* 8.8 offsets to whole pixels around the object; bit 7: mirrored in x */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             base = obj->posX;
             whole = srcX;
-            if (whole < 0) {
+            if (whole < 0)
+            {
                 whole += 0xFF;
             }
             whole >>= 8;
             pt.x = base - whole;
-        } else {
+        }
+        else
+        {
             base = obj->posX;
             whole = srcX;
-            if (whole < 0) {
+            if (whole < 0)
+            {
                 whole += 0xFF;
             }
             whole >>= 8;
@@ -419,45 +449,54 @@ void obj_bounce_point(struct Point1Obj *obj)
         }
         base = obj->posY;
         whole = pt.y;
-        if (whole < 0) {
+        if (whole < 0)
+        {
             whole += 0xFF;
         }
         whole >>= 8;
         pt.y = base + whole;
         base = obj->posZ;
         whole = pt.z;
-        if (whole < 0) {
+        if (whole < 0)
+        {
             whole += 0xFF;
         }
         whole >>= 8;
         pt.z = base + whole;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rows, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     xOff += xVel;
     yOff += yVel;
     yVel += 0x40;
-    if (yOff > 0) {
+    if (yOff > 0)
+    {
         /* landed: bounce */
         xVel = xVel / 2;
         yOff = 0;
         bounceSpeed++;
-        if (bounceSpeed > 0) {
+        if (bounceSpeed > 0)
+        {
             bounceSpeed = 0;
         }
         yVel = bounceSpeed << 8;
     }
     angle += 0x10;
-    if (obj->flags & 0x80) {
+    if (obj->flags & 0x80)
+    {
         rec->unkC = (-angle) << 8;
-    } else {
+    }
+    else
+    {
         rec->unkC = angle << 8;
     }
     state = obj->data;
@@ -501,23 +540,29 @@ void obj_slide_point(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         pt.y = *data++;
         pt.z = *data++;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             pos = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = pos - offs;
-        } else {
+        }
+        else
+        {
             pos = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -525,26 +570,30 @@ void obj_slide_point(struct Point1Obj *obj)
         }
         pos = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = pos + offs;
         pos = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = pos + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += 0x20;
@@ -553,7 +602,6 @@ void obj_slide_point(struct Point1Obj *obj)
     data = obj->data;
     *data = scale;
 }
-
 
 // Spawns a point-model object. Parameters 5 to 13 are passed on the stack as one block.
 
@@ -591,23 +639,29 @@ void obj_fixed_point(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         pt.y = *data++;
         pt.z = *data++;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             base = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = base - offs;
-        } else {
+        }
+        else
+        {
             base = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -615,26 +669,30 @@ void obj_fixed_point(struct Point1Obj *obj)
         }
         base = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = base + offs;
         base = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = base + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     rec->unk4 = 0x80;
@@ -668,23 +726,29 @@ void obj_fixed_point_b(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     pModel = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         offsetX = *data++;
         pt.x = offsetX;
         pt.y = *data++;
         pt.z = *data++;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             pos = obj->posX;
             whole = offsetX;
-            if (whole < 0) {
+            if (whole < 0)
+            {
                 whole += 0xFF;
             }
             whole >>= 8;
             pt.x = pos - whole;
-        } else {
+        }
+        else
+        {
             pos = obj->posX;
             whole = offsetX;
-            if (whole < 0) {
+            if (whole < 0)
+            {
                 whole += 0xFF;
             }
             whole >>= 8;
@@ -692,14 +756,16 @@ void obj_fixed_point_b(struct Point1Obj *obj)
         }
         pos = obj->posY;
         whole = pt.y;
-        if (whole < 0) {
+        if (whole < 0)
+        {
             whole += 0xFF;
         }
         whole >>= 8;
         pt.y = pos + whole;
         pos = obj->posZ;
         whole = pt.z;
-        if (whole < 0) {
+        if (whole < 0)
+        {
             whole += 0xFF;
         }
         whole >>= 8;
@@ -707,12 +773,14 @@ void obj_fixed_point_b(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pModel, drawFlags, pt.x, pt.y, pt.z << 14, 0, 0);
         /* keep the model context as the first point left it */
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     rec->unk4 = 0x80;
@@ -746,23 +814,29 @@ void obj_place_point(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     pModel = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         offsetX = *data++;
         pt.x = offsetX;
         pt.y = *data++;
         pt.z = *data++;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             pos = obj->posX;
             whole = offsetX;
-            if (whole < 0) {
+            if (whole < 0)
+            {
                 whole += 0xFF;
             }
             whole >>= 8;
             pt.x = pos - whole;
-        } else {
+        }
+        else
+        {
             pos = obj->posX;
             whole = offsetX;
-            if (whole < 0) {
+            if (whole < 0)
+            {
                 whole += 0xFF;
             }
             whole >>= 8;
@@ -770,14 +844,16 @@ void obj_place_point(struct Point1Obj *obj)
         }
         pos = obj->posY;
         whole = pt.y;
-        if (whole < 0) {
+        if (whole < 0)
+        {
             whole += 0xFF;
         }
         whole >>= 8;
         pt.y = pos + whole;
         pos = obj->posZ;
         whole = pt.z;
-        if (whole < 0) {
+        if (whole < 0)
+        {
             whole += 0xFF;
         }
         whole >>= 8;
@@ -785,12 +861,14 @@ void obj_place_point(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pModel, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         /* keep the model context as the first point left it */
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
 }
@@ -821,23 +899,29 @@ void obj_place_point_b(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     pModel = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         offsetX = *data++;
         pt.x = offsetX;
         pt.y = *data++;
         pt.z = *data++;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             pos = obj->posX;
             whole = offsetX;
-            if (whole < 0) {
+            if (whole < 0)
+            {
                 whole += 0xFF;
             }
             whole >>= 8;
             pt.x = pos - whole;
-        } else {
+        }
+        else
+        {
             pos = obj->posX;
             whole = offsetX;
-            if (whole < 0) {
+            if (whole < 0)
+            {
                 whole += 0xFF;
             }
             whole >>= 8;
@@ -845,14 +929,16 @@ void obj_place_point_b(struct Point1Obj *obj)
         }
         pos = obj->posY;
         whole = pt.y;
-        if (whole < 0) {
+        if (whole < 0)
+        {
             whole += 0xFF;
         }
         whole >>= 8;
         pt.y = pos + whole;
         pos = obj->posZ;
         whole = pt.z;
-        if (whole < 0) {
+        if (whole < 0)
+        {
             whole += 0xFF;
         }
         whole >>= 8;
@@ -860,12 +946,14 @@ void obj_place_point_b(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pModel, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         /* keep the model context as the first point left it */
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
 }
@@ -896,23 +984,29 @@ void obj_place_point_c(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     pModel = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         offsetX = *data++;
         pt.x = offsetX;
         pt.y = *data++;
         pt.z = *data++;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             pos = obj->posX;
             whole = offsetX;
-            if (whole < 0) {
+            if (whole < 0)
+            {
                 whole += 0xFF;
             }
             whole >>= 8;
             pt.x = pos - whole;
-        } else {
+        }
+        else
+        {
             pos = obj->posX;
             whole = offsetX;
-            if (whole < 0) {
+            if (whole < 0)
+            {
                 whole += 0xFF;
             }
             whole >>= 8;
@@ -920,14 +1014,16 @@ void obj_place_point_c(struct Point1Obj *obj)
         }
         pos = obj->posY;
         whole = pt.y;
-        if (whole < 0) {
+        if (whole < 0)
+        {
             whole += 0xFF;
         }
         whole >>= 8;
         pt.y = pos + whole;
         pos = obj->posZ;
         whole = pt.z;
-        if (whole < 0) {
+        if (whole < 0)
+        {
             whole += 0xFF;
         }
         whole >>= 8;
@@ -935,12 +1031,14 @@ void obj_place_point_c(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pModel, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         /* keep the model context as the first point left it */
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
 }
@@ -979,24 +1077,30 @@ void obj_fall_floor_point(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         pt.y = *data++;
         pt.z = *data++;
         pt.y += fallY;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             base = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = base - offs;
-        } else {
+        }
+        else
+        {
             base = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -1004,30 +1108,35 @@ void obj_fall_floor_point(struct Point1Obj *obj)
         }
         base = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = base + offs;
         base = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = base + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     fallY += fallSpeed;
-    if (fallY > 0) {
+    if (fallY > 0)
+    {
         fallY = 0;
     }
     fallSpeed += 0x40;
@@ -1075,7 +1184,8 @@ void obj_bounce_point_b(struct Point1Obj *obj)
     py = &l.y;
     pz = &l.z;
     pmodel = &l.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         /* the point's own offset (8.8 fixed point), mirrored when the object faces left */
         x = *words++;
         l.x = x;
@@ -1084,18 +1194,23 @@ void obj_bounce_point_b(struct Point1Obj *obj)
         x += xOff;
         l.x = x;
         l.y += yOff;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             pos = obj->posX;
             t = x;
-            if (t < 0) {
+            if (t < 0)
+            {
                 t += 0xFF;
             }
             t >>= 8;
             l.x = pos - t;
-        } else {
+        }
+        else
+        {
             pos = obj->posX;
             t = x;
-            if (t < 0) {
+            if (t < 0)
+            {
                 t += 0xFF;
             }
             t >>= 8;
@@ -1103,44 +1218,53 @@ void obj_bounce_point_b(struct Point1Obj *obj)
         }
         pos = obj->posY;
         t = l.y;
-        if (t < 0) {
+        if (t < 0)
+        {
             t += 0xFF;
         }
         t >>= 8;
         l.y = pos + t;
         pos = obj->posZ;
         t = l.z;
-        if (t < 0) {
+        if (t < 0)
+        {
             t += 0xFF;
         }
         t >>= 8;
         l.z = pos + t;
         offset_words_camera(&l.x, py, pz, 0);
         oam_place_points(pmodel, h, l.x, l.y, l.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             l.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = l.oam;
     }
     xOff += velX;
     yOff += velY;
     velY += 0x20;
-    if (yOff > -0x800) {
+    if (yOff > -0x800)
+    {
         /* hit the floor: bounce */
         yOff = -0x800;
         bounce++;
-        if (bounce > 0) {
+        if (bounce > 0)
+        {
             bounce = 0;
         }
         velY = bounce << 8;
     }
     angle += 6;
-    if (obj->flags & 0x80) {
+    if (obj->flags & 0x80)
+    {
         rec->unkC = (-angle) << 8;
-    } else {
+    }
+    else
+    {
         rec->unkC = angle << 8;
     }
     words = obj->data;
@@ -1187,7 +1311,8 @@ void obj_pulse_model6_b(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.oam;
-    for (piece = 0; piece < 6; piece++) {
+    for (piece = 0; piece < 6; piece++)
+    {
         srcX = *state++;
         pt.x = srcX;
         pt.y = *state++;
@@ -1206,18 +1331,23 @@ void obj_pulse_model6_b(struct Point1Obj *obj)
         pt.z = ((sz * (gCosineTable[64] / 0x40)) + ((gSineTable[64] / 0x40) * sy)) / 0x100;
 
         /* bit 7: mirrored */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = sx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = sx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -1227,12 +1357,14 @@ void obj_pulse_model6_b(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleSpeed;
@@ -1291,7 +1423,8 @@ void obj_spin_model6(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < 6; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         pt.y = *data++;
@@ -1321,18 +1454,23 @@ void obj_spin_model6(struct Point1Obj *obj)
         pt.y = (tmp - (gSineTable[64] / 0x40) * rz) / 0x100;
         pt.z = ((rz * (gCosineTable[64] / 0x40)) + ((gSineTable[64] / 0x40) * sy)) / 0x100;
 
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = rx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = rx;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -1342,18 +1480,21 @@ void obj_spin_model6(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleStep;
     angle -= 3;
     size += 8;
-    if (size > 0x200) {
+    if (size > 0x200)
+    {
         size = 0x200;
     }
     rec->unk4 = size;
@@ -1397,23 +1538,29 @@ void obj_rise_point(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         srcX = *data++;
         pt.x = srcX;
         pt.y = *data++;
         pt.z = *data++;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             tmp = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
             pt.x = tmp - offs;
-        } else {
+        }
+        else
+        {
             tmp = obj->posX;
             offs = srcX;
-            if (offs < 0) {
+            if (offs < 0)
+            {
                 offs += 0xFF;
             }
             offs >>= 8;
@@ -1421,34 +1568,41 @@ void obj_rise_point(struct Point1Obj *obj)
         }
         tmp = obj->posY;
         offs = pt.y;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.y = tmp + offs;
         tmp = obj->posZ;
         offs = pt.z;
-        if (offs < 0) {
+        if (offs < 0)
+        {
             offs += 0xFF;
         }
         offs >>= 8;
         pt.z = tmp + offs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved) {
+        if (!cursorSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
-    if (cursorSaved) {
+    if (cursorSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += growth;
-    if (scale > 0x180) {
+    if (scale > 0x180)
+    {
         growth--;
     }
-    if (growth < 0) {
-        if (scale <= 0xFF) {
+    if (growth < 0)
+    {
+        if (scale <= 0xFF)
+        {
             scale = 0x100;
         }
     }
@@ -1502,7 +1656,8 @@ void obj_spin_model10(struct Point1Obj *obj)
     pz = &pt.z;
     pmodel = &pt.oam;
     /* each piece: its offset (x, y, z) follows the state words */
-    for (piece = 0; piece < 10; piece++) {
+    for (piece = 0; piece < 10; piece++)
+    {
         srcX = *state++;
         pt.x = srcX;
         pt.y = *state++;
@@ -1531,18 +1686,23 @@ void obj_spin_model10(struct Point1Obj *obj)
         pt.z = ((rz * (gCosineTable[12] / 0x40)) + ((gSineTable[12] / 0x40) * sy)) / 0x100;
 
         /* bit 7: mirrored */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -1552,12 +1712,14 @@ void obj_spin_model10(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleSpeed;
@@ -1604,7 +1766,8 @@ void obj_pulse_model8(struct Point1Obj *obj)
     pz = &pt.z;
     pmodel = &pt.oam;
     /* each piece: its offset (x, y, z) follows the state words */
-    for (piece = 0; piece < 8; piece++) {
+    for (piece = 0; piece < 8; piece++)
+    {
         srcX = *state++;
         pt.x = srcX;
         pt.y = *state++;
@@ -1623,18 +1786,23 @@ void obj_pulse_model8(struct Point1Obj *obj)
         pt.z = ((sz * (gCosineTable[64] / 0x40)) + ((gSineTable[64] / 0x40) * sy)) / 0x100;
 
         /* bit 7: mirrored */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = sx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = sx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -1644,12 +1812,14 @@ void obj_pulse_model8(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleSpeed;
@@ -1704,7 +1874,8 @@ void obj_tilt45_model4(struct Point1Obj *obj)
     pz = &pt.z;
     pmodel = &pt.oam;
     /* each piece: its offset (x, y, z) follows the state words */
-    for (piece = 0; piece < 4; piece++) {
+    for (piece = 0; piece < 4; piece++)
+    {
         srcX = *state++;
         pt.x = srcX;
         pt.y = *state++;
@@ -1735,18 +1906,23 @@ void obj_tilt45_model4(struct Point1Obj *obj)
         pt.y = ((ry * (*cosp2 / 0x40)) + ((*sinp2 / 0x40) * sx)) / 0x100;
 
         /* bit 7: mirrored */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = rx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -1756,12 +1932,14 @@ void obj_tilt45_model4(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleSpeed;
@@ -1808,7 +1986,8 @@ void obj_pulse_model6(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.oam;
-    for (piece = 0; piece < 6; piece++) {
+    for (piece = 0; piece < 6; piece++)
+    {
         srcX = *state++;
         pt.x = srcX;
         pt.y = *state++;
@@ -1827,18 +2006,23 @@ void obj_pulse_model6(struct Point1Obj *obj)
         pt.z = ((sz * (gCosineTable[64] / 0x40)) + ((gSineTable[64] / 0x40) * sy)) / 0x100;
 
         /* bit 7: mirrored */
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             t = obj->posX;
             pos = sx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
             pt.x = t - pos;
-        } else {
+        }
+        else
+        {
             t = obj->posX;
             pos = sx;
-            if (pos < 0) {
+            if (pos < 0)
+            {
                 pos += 0xFF;
             }
             pos >>= 8;
@@ -1848,12 +2032,14 @@ void obj_pulse_model6(struct Point1Obj *obj)
         pt.z = obj->posZ + pt.z / 0x100;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     scale += scaleSpeed;
@@ -1896,23 +2082,29 @@ void obj_grow_point1(struct Point1Obj *obj)
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.oam;
-    for (i = 0; i < 1; i++) {
+    for (i = 0; i < 1; i++)
+    {
         x = *state++;
         pt.x = x;
         pt.y = *state++;
         pt.z = *state++;
-        if (obj->flags & 0x80) {
+        if (obj->flags & 0x80)
+        {
             pos = obj->posX;
             ofs = x;
-            if (ofs < 0) {
+            if (ofs < 0)
+            {
                 ofs += 0xFF;
             }
             ofs >>= 8;
             pt.x = pos - ofs;
-        } else {
+        }
+        else
+        {
             pos = obj->posX;
             ofs = x;
-            if (ofs < 0) {
+            if (ofs < 0)
+            {
                 ofs += 0xFF;
             }
             ofs >>= 8;
@@ -1920,32 +2112,39 @@ void obj_grow_point1(struct Point1Obj *obj)
         }
         pos = obj->posY;
         ofs = pt.y;
-        if (ofs < 0) {
+        if (ofs < 0)
+        {
             ofs += 0xFF;
         }
         ofs >>= 8;
         pt.y = pos + ofs;
         pos = obj->posZ;
         ofs = pt.z;
-        if (ofs < 0) {
+        if (ofs < 0)
+        {
             ofs += 0xFF;
         }
         ofs >>= 8;
         pt.z = pos + ofs;
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rows, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved) {
+        if (!modelSaved)
+        {
             pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
-    if (modelSaved) {
+    if (modelSaved)
+    {
         gModelCtx->oamCur = pt.oam;
     }
     angle += 0x10;
-    if (obj->flags & 0x80) {
+    if (obj->flags & 0x80)
+    {
         rec->unkC = (-angle) << 8;
-    } else {
+    }
+    else
+    {
         rec->unkC = angle << 8;
     }
     scale -= 8;
@@ -1960,60 +2159,55 @@ void obj_grow_point1(struct Point1Obj *obj)
  * step function. flag sets both of the spawned object's flag bits (bit 7 and bit 6). */
 void spawn_tbl_6b60(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x20, obj_grow_point1, 0x4027, 0, 0, 1, flag, flag,
-                 (u32 *)gSpawnStartGrowPoint1, 2);
+    fx_obj_spawn(x, y, z, 0x20, obj_grow_point1, 0x4027, 0, 0, 1, flag, flag, (u32 *)gSpawnStartGrowPoint1,
+                 2);
 }
 
 /* Spawns a pulse-model-6 effect at (x, y, z): 6 points, attribute 0x415D, mode 1, start table
  * gSpawnStartPulseModel6. `flag` goes in the first flag slot; the second is 0. */
 void spawn_tbl_6b58(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_pulse_model6, 0x415D, 1, 0, 6, flag, 0,
-                 (u32 *)gSpawnStartPulseModel6, 2);
+    fx_obj_spawn(x, y, z, 0, obj_pulse_model6, 0x415D, 1, 0, 6, flag, 0, (u32 *)gSpawnStartPulseModel6, 2);
 }
 
-/* Spawns the tilt-45 point effect (model 4, 4 points) at x, y, z, using the start table gSpawnStartTilt45Model4. */
+/* Spawns the tilt-45 point effect (model 4, 4 points) at x, y, z, using the start table
+ * gSpawnStartTilt45Model4. */
 void spawn_tbl_6b50(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_tilt45_model4, 0x415D, 1, 0, 4, flag, 0,
-                 (u32 *)gSpawnStartTilt45Model4, 2);
+    fx_obj_spawn(x, y, z, 0, obj_tilt45_model4, 0x415D, 1, 0, 4, flag, 0, (u32 *)gSpawnStartTilt45Model4, 2);
 }
 
 /* Spawns the pulsing 8-point model effect (obj_pulse_model8, start table gSpawnStartPulseModel8) at
  * (x, y, z). flag is passed through as the first flag. */
 void spawn_tbl_6b48(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_pulse_model8, 0x415D, 1, 0, 8, flag, 0,
-                 (u32 *)gSpawnStartPulseModel8, 2);
+    fx_obj_spawn(x, y, z, 0, obj_pulse_model8, 0x415D, 1, 0, 8, flag, 0, (u32 *)gSpawnStartPulseModel8, 2);
 }
 
 // Spawns the spin-model-10 point effect at (x, y, z), with 10 points that start from the
 // gSpawnStartSpinModel10 table; flag is the first of the two flag arguments.
 void spawn_tbl_6b3c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_spin_model10, 0x415B, 5, 0, 0xA, flag, 0,
-                 (u32 *)gSpawnStartSpinModel10, 3);
+    fx_obj_spawn(x, y, z, 0, obj_spin_model10, 0x415B, 5, 0, 0xA, flag, 0, (u32 *)gSpawnStartSpinModel10, 3);
 }
 
 /* Spawns the rising-point effect obj_rise_point (1 point, start data gSpawnStartRisePoint) at x, y, z.
  * flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_tbl_6b34(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x8D, obj_rise_point, 0x402B, 1, 0, 1, flag, flag,
-                 (u32 *)gSpawnStartRisePoint, 2);
+    fx_obj_spawn(x, y, z, 0x8D, obj_rise_point, 0x402B, 1, 0, 1, flag, flag, (u32 *)gSpawnStartRisePoint, 2);
 }
 
 /* Spawns the spinning-model effect at (x, y, z), type 0x22: its update is obj_spin_model6 (six
  * model pieces that spin), set up from gSpawnStartSpinModel6. flag goes to both flag arguments. */
 void spawn_tbl_6b24(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x22, obj_spin_model6, 0x404D, 0, 0, 6, flag, flag,
-                 (u32 *)gSpawnStartSpinModel6, 4);
+    fx_obj_spawn(x, y, z, 0x22, obj_spin_model6, 0x404D, 0, 0, 6, flag, flag, (u32 *)gSpawnStartSpinModel6,
+                 4);
 }
 
 // Spawns a point-model object. Parameters 5 to 13 are passed on the stack as one block:
 // callback, attribute, mode, a zero word, point count, two flag words, start data, count.
-
 
 extern const u8 gPointModelStartFallAccel00cc[];
 extern const u8 gPointModelStartFallAccelFd84[];
@@ -2118,8 +2312,7 @@ extern const u8 gSpawnStartGrowSpinPointA1d4[];
  * passed as the first flag argument of fx_obj_spawn. */
 void spawn_tbl_6b1c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_pulse_model6_b, 0x4159, 1, 0, 6, flag, 0,
-                 (u32 *)gSpawnStartPulseModel6B, 2);
+    fx_obj_spawn(x, y, z, 0, obj_pulse_model6_b, 0x4159, 1, 0, 6, flag, 0, (u32 *)gSpawnStartPulseModel6B, 2);
 }
 
 // Spawns the bounce-point effect obj_bounce_point_b (1 point, start data gSpawnStartBouncePointB, 6 entries)
@@ -2142,48 +2335,42 @@ void spawn_tbl_6afc(u32 x, u32 y, u32 z, u32 flag)
  * goes in both flag words. */
 void spawn_cb_ae89(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_place_point_c, 0x417A, 0, 0, 1, flag, flag,
-                 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_place_point_c, 0x417A, 0, 0, 1, flag, flag, 0, 0);
 }
 
 /* Spawns the point effect (attr 0x4179) at x, y, z with callback obj_place_point_b; flag is passed as both
  * of the spawn's flag arguments. */
 void spawn_cb_ad95(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_place_point_b, 0x4179, 0, 0, 1, flag, flag,
-                 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_place_point_b, 0x4179, 0, 0, 1, flag, flag, 0, 0);
 }
 
 /* Spawns the point effect (attr 0x4178) at x, y, z with callback obj_place_point; flag is passed as
  * both of the spawn's flag arguments. */
 void spawn_cb_aca1(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_place_point, 0x4178, 0, 0, 1, flag, flag,
-                 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_place_point, 0x4178, 0, 0, 1, flag, flag, 0, 0);
 }
 
 /* Spawns a point-model effect at (x, y, z) that runs obj_fixed_point_b; flag
  * goes in both flag words. */
 void spawn_cb_ab9d(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_fixed_point_b, 0x4179, 0, 0, 1, flag, flag,
-                 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_fixed_point_b, 0x4179, 0, 0, 1, flag, flag, 0, 0);
 }
 
 /* Spawns a point-model effect at (x, y, z) that runs obj_fixed_point; flag
  * goes in both flag words. */
 void spawn_cb_aa99(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_fixed_point, 0x4178, 0, 0, 1, flag, flag,
-                 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_fixed_point, 0x4178, 0, 0, 1, flag, flag, 0, 0);
 }
 
 /* Spawns a sliding point effect (1 point, delay 9, key 0x416B) at x, y, z with obj_slide_point as its
  * step function. flag sets both of the spawned object's flag bits (bit 7 and bit 6). */
 void spawn_tbl_6af8(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 9, obj_slide_point, 0x416B, 1, 0, 1, flag, flag,
-                 (u32 *)gSpawnStartSlidePoint, 1);
+    fx_obj_spawn(x, y, z, 9, obj_slide_point, 0x416B, 1, 0, 1, flag, flag, (u32 *)gSpawnStartSlidePoint, 1);
 }
 
 /* Spawns a bouncing point effect (1 point, delay 0x65, key 0x4043) at x, y, z with obj_bounce_point as
@@ -2191,31 +2378,29 @@ void spawn_tbl_6af8(u32 x, u32 y, u32 z, u32 flag)
  * is the mirror flag). */
 void spawn_tbl_6ae0(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x65, obj_bounce_point, 0x4043, 0, 0, 1, flag, flag,
-                 (u32 *)gSpawnStartBouncePoint, 6);
+    fx_obj_spawn(x, y, z, 0x65, obj_bounce_point, 0x4043, 0, 0, 1, flag, flag, (u32 *)gSpawnStartBouncePoint,
+                 6);
 }
 
 /* Spawns the falling-point effect obj_fall_point_b (start data gStartObjFallPointB) at x, y, z.
  * flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_tbl_6ad0(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x79, obj_fall_point_b, 0x400B, 1, 0, 1, flag, flag,
-                 (u32 *)gStartObjFallPointB, 4);
+    fx_obj_spawn(x, y, z, 0x79, obj_fall_point_b, 0x400B, 1, 0, 1, flag, flag, (u32 *)gStartObjFallPointB, 4);
 }
 
 /* Spawns the falling point effect obj_fall_point (1 point, start data gStartObjFallPoint) at x, y, z.
  * flag goes to both flag arguments of fx_obj_spawn. */
 void spawn_tbl_6ac0(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x79, obj_fall_point, 0x4002, 1, 0, 1, flag, flag,
-                 (u32 *)gStartObjFallPoint, 4);
+    fx_obj_spawn(x, y, z, 0x79, obj_fall_point, 0x4002, 1, 0, 1, flag, flag, (u32 *)gStartObjFallPoint, 4);
 }
 
-// Spawns the spin-model5 effect (obj_spin_model5) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the spin-model5 effect (obj_spin_model5) at x, y, z. flag goes to both of fx_obj_spawn's flag
+// arguments.
 void spawn_tbl_6aac(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x21, obj_spin_model5, 0x4177, 0, 0, 5, flag, flag,
-                 (u32 *)gStartObjSpinModel5, 5);
+    fx_obj_spawn(x, y, z, 0x21, obj_spin_model5, 0x4177, 0, 0, 5, flag, flag, (u32 *)gStartObjSpinModel5, 5);
 }
 
 /* Spawns the grow-spin point effect (obj_grow_spin_point_a1d4, type 0x15, 1 point, start data
@@ -2271,8 +2456,8 @@ void spawn_tbl_6a44(u32 x, u32 y, u32 z, u32 flag)
  * gStartObjDriftGrow9664) at x, y, z. flag goes to fx_obj_spawn's first flag argument; the second is 0. */
 void spawn_tbl_6a30(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x14, obj_drift_grow_9664, 0x415F, 1, 0, 1, flag, 0,
-                 (u32 *)gStartObjDriftGrow9664, 5);
+    fx_obj_spawn(x, y, z, 0x14, obj_drift_grow_9664, 0x415F, 1, 0, 1, flag, 0, (u32 *)gStartObjDriftGrow9664,
+                 5);
 }
 
 // Spawns the zoom-tilt effect obj_zoom_tilt_model2_948c (2 points, start data gStartObjZoomTiltModel2948c)
@@ -2295,8 +2480,8 @@ void spawn_tbl_6a20(u32 x, u32 y, u32 z, u32 flag)
  * flag goes to the first flag argument of fx_obj_spawn; the second is 0. */
 void spawn_tbl_6a10(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_9190, 0x415A, 0, 0, 1, flag, 0,
-                 (u32 *)gStartObjDriftPoint9190, 4);
+    fx_obj_spawn(x, y, z, 0, obj_drift_point_9190, 0x415A, 0, 0, 1, flag, 0, (u32 *)gStartObjDriftPoint9190,
+                 4);
 }
 
 /* Spawns the drift-shrink effect (obj_drift_shrink_9050, type 0x11, 1 point, 5 start entries from
@@ -2407,19 +2592,20 @@ void spawn_tbl_6924(u32 x, u32 y, u32 z, u32 flag)
 // 2 entries) at x, y, z. flag goes to fx_obj_spawn's first flag argument; the second flag argument is 0.
 void spawn_tbl_691c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_3060_7e24, 0x4183, 0, 0, 1, flag, 0,
-                 (u32 *)gSpawnStateDriftY691c, 2);
+    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_3060_7e24, 0x4183, 0, 0, 1, flag, 0, (u32 *)gSpawnStateDriftY691c,
+                 2);
 }
 
 /* Spawns the drifting point effect obj_drift_y_60c0_7d08 (1 point, start state gSpawnStateDriftY6914) at
  * x, y, z. flag goes to fx_obj_spawn's first flag argument; the second is 0. */
 void spawn_tbl_6914(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_60c0_7d08, 0x4183, 0, 0, 1, flag, 0,
-                 (u32 *)gSpawnStateDriftY6914, 2);
+    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_60c0_7d08, 0x4183, 0, 0, 1, flag, 0, (u32 *)gSpawnStateDriftY6914,
+                 2);
 }
 
-// Spawns the slide-speed point effect (obj_slide_speed_point) at x, y, z. flag goes to fx_obj_spawn's first flag argument; the second is 0.
+// Spawns the slide-speed point effect (obj_slide_speed_point) at x, y, z. flag goes to fx_obj_spawn's first
+// flag argument; the second is 0.
 void spawn_tbl_690c(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x1A, obj_slide_speed_point, 0x4183, 0, 0, 1, flag, 0,
@@ -2450,7 +2636,8 @@ void spawn_tbl_68cc(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStateBounceTurn68cc, 6);
 }
 
-// Spawns the spin-tilt model5 effect (obj_spin_tilt67_model5) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the spin-tilt model5 effect (obj_spin_tilt67_model5) at x, y, z. flag goes to both of fx_obj_spawn's
+// flag arguments.
 void spawn_tbl_68b8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x22, obj_spin_tilt67_model5, 0x4165, 0, 0, 5, flag, flag,
@@ -2465,7 +2652,8 @@ void spawn_tbl_68a4(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStateSpinSwap68a4, 5);
 }
 
-// Spawns the spin-hop effect obj_spin_hop_rot45_model5 at x, y, z, using the start state in gSpawnStateSpinHop456890 (5 words). flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the spin-hop effect obj_spin_hop_rot45_model5 at x, y, z, using the start state in
+// gSpawnStateSpinHop456890 (5 words). flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_6890(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x22, obj_spin_hop_rot45_model5, 0x4165, 0, 0, 5, flag, flag,
@@ -2480,11 +2668,11 @@ void spawn_tbl_687c(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStateSpinHop90687c, 5);
 }
 
-// Spawns the swinging point effect (obj_swing_point) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the swinging point effect (obj_swing_point) at x, y, z. flag goes to both of fx_obj_spawn's flag
+// arguments.
 void spawn_tbl_686c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x51, obj_swing_point, 0x416C, 0, 0, 1, flag, flag,
-                 (u32 *)gSpawnStateSwing686c, 4);
+    fx_obj_spawn(x, y, z, 0x51, obj_swing_point, 0x416C, 0, 0, 1, flag, flag, (u32 *)gSpawnStateSwing686c, 4);
 }
 
 /* Spawns the hopping point effect (obj_bounce_reverse_point, 4 start entries from gSpawnStateBounceReverse685c)
@@ -2495,80 +2683,78 @@ void spawn_tbl_685c(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStateBounceReverse685c, 4);
 }
 
-/* Spawns the turn-zoom-4 point effect at (x, y, z), with four points that start from the gSpawnStateTurnZoom46854 data. */
+/* Spawns the turn-zoom-4 point effect at (x, y, z), with four points that start from the
+ * gSpawnStateTurnZoom46854 data. */
 void spawn_tbl_6854(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_turn_zoom4_6748, 0x415B, 1, 0, 4, flag, 0,
-                 (u32 *)gSpawnStateTurnZoom46854, 2);
+    fx_obj_spawn(x, y, z, 0, obj_turn_zoom4_6748, 0x415B, 1, 0, 4, flag, 0, (u32 *)gSpawnStateTurnZoom46854,
+                 2);
 }
 
 // Spawns the tilt-zoom-8 point effect at (x, y, z), with 8 points that start from the
 // gSpawnStateTiltZoom8684c table; flag is the first of the two flag arguments.
 void spawn_tbl_684c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom8_6560, 0x415B, 1, 0, 8, flag, 0,
-                 (u32 *)gSpawnStateTiltZoom8684c, 2);
+    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom8_6560, 0x415B, 1, 0, 8, flag, 0, (u32 *)gSpawnStateTiltZoom8684c,
+                 2);
 }
 
 /* Spawns the turning, zooming 4-point effect (obj_turn_zoom4_6310, start table
  * gSpawnStateTurnZoom46844) at (x, y, z). flag is passed as the first flag only. */
 void spawn_tbl_6844(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_turn_zoom4_6310, 0x4159, 1, 0, 4, flag, 0,
-                 (u32 *)gSpawnStateTurnZoom46844, 2);
+    fx_obj_spawn(x, y, z, 0, obj_turn_zoom4_6310, 0x4159, 1, 0, 4, flag, 0, (u32 *)gSpawnStateTurnZoom46844,
+                 2);
 }
 
 /* Spawns a tilt-zoom point effect at (x, y, z) with callback obj_tilt_zoom8_6128, attribute 0x4159, mode 1
  * and 8 points, using `flag` for the first flag and 0 for the second, and gSpawnStateTiltZoom8683c as the start table. */
 void spawn_tbl_683c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom8_6128, 0x4159, 1, 0, 8, flag, 0,
-                 (u32 *)gSpawnStateTiltZoom8683c, 2);
+    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom8_6128, 0x4159, 1, 0, 8, flag, 0, (u32 *)gSpawnStateTiltZoom8683c,
+                 2);
 }
 
-// Spawns the falling point effect (obj_fall_y_1830) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the falling point effect (obj_fall_y_1830) at x, y, z. flag goes to both of fx_obj_spawn's flag
+// arguments.
 void spawn_tbl_6834(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x29, obj_fall_y_1830, 0x4183, 0, 0, 1, flag, flag,
-                 (u32 *)gSpawnStateFallY6834, 2);
+    fx_obj_spawn(x, y, z, 0x29, obj_fall_y_1830, 0x4183, 0, 0, 1, flag, flag, (u32 *)gSpawnStateFallY6834, 2);
 }
 
-// Spawns the falling point effect (obj_fall_y_3060, start data gSpawnStateFallY682c) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the falling point effect (obj_fall_y_3060, start data gSpawnStateFallY682c) at x, y, z. flag goes to
+// both of fx_obj_spawn's flag arguments.
 void spawn_tbl_682c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x24, obj_fall_y_3060, 0x4183, 0, 0, 1, flag, flag,
-                 (u32 *)gSpawnStateFallY682c, 2);
+    fx_obj_spawn(x, y, z, 0x24, obj_fall_y_3060, 0x4183, 0, 0, 1, flag, flag, (u32 *)gSpawnStateFallY682c, 2);
 }
 
 // Spawns the fall point effect obj_fall_y_60c0 (1 point, start data gSpawnStateFallY6824, 2 entries)
 // at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_6824(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x20, obj_fall_y_60c0, 0x4183, 0, 0, 1, flag, flag,
-                 (u32 *)gSpawnStateFallY6824, 2);
+    fx_obj_spawn(x, y, z, 0x20, obj_fall_y_60c0, 0x4183, 0, 0, 1, flag, flag, (u32 *)gSpawnStateFallY6824, 2);
 }
 
 /* Spawns the drifting point effect obj_drift_y_1830 (1 point, start state gSpawnStateDriftY681c) at x, y, z.
  * flag goes to fx_obj_spawn's first flag argument; the second is 0. */
 void spawn_tbl_681c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_1830, 0x4183, 0, 0, 1, flag, 0,
-                 (u32 *)gSpawnStateDriftY681c, 2);
+    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_1830, 0x4183, 0, 0, 1, flag, 0, (u32 *)gSpawnStateDriftY681c, 2);
 }
 
-// Spawns the drifting point effect (obj_drift_y_3060) at x, y, z. flag goes to fx_obj_spawn's first flag argument; the second is 0.
+// Spawns the drifting point effect (obj_drift_y_3060) at x, y, z. flag goes to fx_obj_spawn's first flag
+// argument; the second is 0.
 void spawn_tbl_6814(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_3060, 0x4183, 0, 0, 1, flag, 0,
-                 (u32 *)gSpawnStateDriftY6814, 2);
+    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_3060, 0x4183, 0, 0, 1, flag, 0, (u32 *)gSpawnStateDriftY6814, 2);
 }
 
 /* Spawns the drifting point effect (obj_drift_y_60c0, 2 start entries from gSpawnStateDriftY680c) at x, y, z.
  * flag goes to fx_obj_spawn's first flag argument; the second is 0. */
 void spawn_tbl_680c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_60c0, 0x4183, 0, 0, 1, flag, 0,
-                 (u32 *)gSpawnStateDriftY680c, 2);
+    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_60c0, 0x4183, 0, 0, 1, flag, 0, (u32 *)gSpawnStateDriftY680c, 2);
 }
 
 /* Spawns the turn-and-zoom effect obj_turn_zoom4_5830 (type 0x15, 4 points, 2 start entries from
@@ -2579,11 +2765,12 @@ void spawn_tbl_6804(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStateTurnZoom46804, 2);
 }
 
-// Spawns the growing, zooming point effect (obj_grow_zoom_point) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the growing, zooming point effect (obj_grow_zoom_point) at x, y, z. flag goes to both of
+// fx_obj_spawn's flag arguments.
 void spawn_tbl_6800(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 5, obj_grow_zoom_point, 0x40D3, 0, 0, 1, flag, flag,
-                 (u32 *)gSpawnStateGrowZoom6800, 1);
+    fx_obj_spawn(x, y, z, 5, obj_grow_zoom_point, 0x40D3, 0, 0, 1, flag, flag, (u32 *)gSpawnStateGrowZoom6800,
+                 1);
 }
 
 /* Spawns the pulsing-zoom point effect obj_pulse_zoom_point (1 point, start state gSpawnStatePulseZoom67f8)
@@ -2594,7 +2781,8 @@ void spawn_tbl_67f8(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStatePulseZoom67f8, 2);
 }
 
-// Spawns the spin-rise model12 effect (obj_spin_rise_model12) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the spin-rise model12 effect (obj_spin_rise_model12) at x, y, z. flag goes to both of fx_obj_spawn's
+// flag arguments.
 void spawn_tbl_67e8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x47, obj_spin_rise_model12, 0x40C4, 0, 0, 0xC, flag, flag,
@@ -2609,7 +2797,8 @@ void spawn_tbl_67d8(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStartSpinRiseModel3C, 4);
 }
 
-// Spawns the spin-rise model3 effect (obj_spin_rise_model3_b) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the spin-rise model3 effect (obj_spin_rise_model3_b) at x, y, z. flag goes to both of fx_obj_spawn's
+// flag arguments.
 void spawn_tbl_67c8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x47, obj_spin_rise_model3_b, 0x40C4, 0, 0, 3, flag, flag,
@@ -2632,7 +2821,8 @@ void spawn_tbl_67a8(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStartSpinRiseModel3Fast, 4);
 }
 
-// Spawns the plain bouncing point effect (obj_bounce_point_plain) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the plain bouncing point effect (obj_bounce_point_plain) at x, y, z. flag goes to both of
+// fx_obj_spawn's flag arguments.
 void spawn_tbl_679c(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x29, obj_bounce_point_plain, 0x416D, 0, 0, 1, flag, flag,
@@ -2679,7 +2869,8 @@ void spawn_tbl_6748(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStartBouncePoint3fb0, 3);
 }
 
-// Spawns the damped zoom-turn point effect (obj_damped_zoom_turn_points_3d24) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the damped zoom-turn point effect (obj_damped_zoom_turn_points_3d24) at x, y, z. flag goes to both
+// of fx_obj_spawn's flag arguments.
 void spawn_tbl_6738(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x47, obj_damped_zoom_turn_points_3d24, 0x416C, 0, 0, 3, flag, flag,
@@ -2702,21 +2893,24 @@ void spawn_tbl_671c(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStartScrollBouncePoint3978, 4);
 }
 
-/* Spawns the scroll point effect obj_scroll_point_3858 at (x, y, z), using the start table gSpawnStartScrollPoint3858 (2 entries). flag goes to both of fx_obj_spawn's flag arguments. */
+/* Spawns the scroll point effect obj_scroll_point_3858 at (x, y, z), using the start table
+ * gSpawnStartScrollPoint3858 (2 entries). flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_tbl_6714(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x25, obj_scroll_point_3858, 0x415F, 0, 0, 1, flag, flag,
                  (u32 *)gSpawnStartScrollPoint3858, 2);
 }
 
-// Spawns the spring-turn point effect (obj_spring_turn_points_35f0) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the spring-turn point effect (obj_spring_turn_points_35f0) at x, y, z. flag goes to both of
+// fx_obj_spawn's flag arguments.
 void spawn_tbl_6708(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0xA1, obj_spring_turn_points_35f0, 0x415F, 0, 0, 2, flag, flag,
                  (u32 *)gSpawnStartSpringTurnPoints35f0, 3);
 }
 
-// Spawns the spring-turn effect obj_spring_turn_points_3388 at x, y, z for 2 points, using the start data in gSpawnStartSpringTurnPoints3388 (3 words). flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the spring-turn effect obj_spring_turn_points_3388 at x, y, z for 2 points, using the start data in
+// gSpawnStartSpringTurnPoints3388 (3 words). flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_66fc(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0xA1, obj_spring_turn_points_3388, 0x415F, 0, 0, 2, flag, flag,
@@ -2747,21 +2941,24 @@ void spawn_tbl_66d8(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStartSpringTurnPoints2c50, 3);
 }
 
-// Spawns the grow-spin point effect (obj_grow_spin_points_2980) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the grow-spin point effect (obj_grow_spin_points_2980) at x, y, z. flag goes to both of
+// fx_obj_spawn's flag arguments.
 void spawn_tbl_66d4(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0xF1, obj_grow_spin_points_2980, 0x4165, 0, 0, 8, flag, flag,
                  (u32 *)gSpawnStartGrowSpinPoints2980, 1);
 }
 
-// Spawns the grow-spin effect obj_grow_spin_points_26d0 at x, y, z for 8 points, using the start data in gSpawnStartGrowSpinPoints26d0 (1 word). flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the grow-spin effect obj_grow_spin_points_26d0 at x, y, z for 8 points, using the start data in
+// gSpawnStartGrowSpinPoints26d0 (1 word). flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_66d0(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0xF1, obj_grow_spin_points_26d0, 0x415F, 0, 0, 8, flag, flag,
                  (u32 *)gSpawnStartGrowSpinPoints26d0, 1);
 }
 
-// Spawns the grow-spin point effect (obj_grow_spin_points_2428) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the grow-spin point effect (obj_grow_spin_points_2428) at x, y, z. flag goes to both of
+// fx_obj_spawn's flag arguments.
 void spawn_tbl_66cc(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0xF1, obj_grow_spin_points_2428, 0x415F, 0, 0, 8, flag, flag,
@@ -2784,7 +2981,8 @@ void spawn_tbl_66c0(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStartRiseTurnPoints1f4c, 2);
 }
 
-// Spawns the jump-zoom-turn effect (obj_jump_zoom_turn_points_1cb8, 8 points, start data gSpawnStartJumpZoomTurnPoints1cb8,
+// Spawns the jump-zoom-turn effect (obj_jump_zoom_turn_points_1cb8, 8 points, start data
+// gSpawnStartJumpZoomTurnPoints1cb8,
 // 5 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_66ac(u32 x, u32 y, u32 z, u32 flag)
 {
@@ -2792,28 +2990,32 @@ void spawn_tbl_66ac(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStartJumpZoomTurnPoints1cb8, 5);
 }
 
-// Spawns the zoom-tilt-rise effect obj_zoom_tilt_rise8_1a5c at x, y, z for 8 points, using the start data in gSpawnStartZoomTiltRise81a5c (3 words). flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the zoom-tilt-rise effect obj_zoom_tilt_rise8_1a5c at x, y, z for 8 points, using the start data in
+// gSpawnStartZoomTiltRise81a5c (3 words). flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_66a0(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x79, obj_zoom_tilt_rise8_1a5c, 0x4165, 0, 0, 8, flag, flag,
                  (u32 *)gSpawnStartZoomTiltRise81a5c, 3);
 }
 
-// Spawns the zoom-quarter-spin point effect (obj_zoom_quarter_spin8_1804) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the zoom-quarter-spin point effect (obj_zoom_quarter_spin8_1804) at x, y, z. flag goes to both of
+// fx_obj_spawn's flag arguments.
 void spawn_tbl_6694(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x79, obj_zoom_quarter_spin8_1804, 0x4165, 0, 0, 8, flag, flag,
                  (u32 *)gSpawnStartZoomQuarterSpin81804, 3);
 }
 
-// Spawns the zoom-tilt effect obj_zoom_tilt10_1620 at x, y, z for 10 points, using the start data in gSpawnStartZoomTilt101620 (2 words). flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the zoom-tilt effect obj_zoom_tilt10_1620 at x, y, z for 10 points, using the start data in
+// gSpawnStartZoomTilt101620 (2 words). flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_668c(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x1F, obj_zoom_tilt10_1620, 0x4165, 0, 0, 0xA, flag, flag,
                  (u32 *)gSpawnStartZoomTilt101620, 2);
 }
 
-// Spawns the quarter-zoom, 10-point effect (obj_zoom_quarter10_1440, start data gSpawnStartZoomQuarter101440, 2 entries)
+// Spawns the quarter-zoom, 10-point effect (obj_zoom_quarter10_1440, start data gSpawnStartZoomQuarter101440,
+// 2 entries)
 // at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_6684(u32 x, u32 y, u32 z, u32 flag)
 {
@@ -2829,21 +3031,25 @@ void spawn_tbl_6678(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gSpawnStartZoomTiltRise811dc, 3);
 }
 
-// Spawns the zoom-quarter-spin point effect (obj_zoom_quarter_spin8_0f78) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the zoom-quarter-spin point effect (obj_zoom_quarter_spin8_0f78) at x, y, z. flag goes to both of
+// fx_obj_spawn's flag arguments.
 void spawn_tbl_666c(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x47, obj_zoom_quarter_spin8_0f78, 0x4165, 0, 0, 8, flag, flag,
                  (u32 *)gPointModelStartZoomQuarterSpin80f78, 3);
 }
 
-// Spawns the zoom-quarter-spin effect obj_zoom_quarter_spin8_0d14 at x, y, z for 8 points, using the point-model start data in gPointModelStartZoomQuarterSpin80d14 (3 words). flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the zoom-quarter-spin effect obj_zoom_quarter_spin8_0d14 at x, y, z for 8 points, using the point-
+// model start data in gPointModelStartZoomQuarterSpin80d14 (3 words). flag goes to both of fx_obj_spawn's
+// flag arguments.
 void spawn_tbl_6660(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x1F, obj_zoom_quarter_spin8_0d14, 0x4165, 0, 0, 8, flag, flag,
                  (u32 *)gPointModelStartZoomQuarterSpin80d14, 3);
 }
 
-// Spawns the zoom-fall effect (obj_zoom_fall6_0a80, 6 points, start data gPointModelStartZoomFall60a80, 5 entries)
+// Spawns the zoom-fall effect (obj_zoom_fall6_0a80, 6 points, start data gPointModelStartZoomFall60a80, 5
+// entries)
 // at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_664c(u32 x, u32 y, u32 z, u32 flag)
 {
@@ -2851,14 +3057,16 @@ void spawn_tbl_664c(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gPointModelStartZoomFall60a80, 5);
 }
 
-// Spawns the zoom-spin point effect (obj_zoom_spin8_07fc) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the zoom-spin point effect (obj_zoom_spin8_07fc) at x, y, z. flag goes to both of fx_obj_spawn's
+// flag arguments.
 void spawn_tbl_6640(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin8_07fc, 0x4159, 0, 0, 8, flag, flag,
                  (u32 *)gPointModelStartZoomSpin807fc, 3);
 }
 
-// Spawns the zoom-spin effect obj_zoom_spin8_0578 at x, y, z for 8 points, using the point-model start data in gPointModelStartZoomSpin80578 (3 words). flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the zoom-spin effect obj_zoom_spin8_0578 at x, y, z for 8 points, using the point-model start data
+// in gPointModelStartZoomSpin80578 (3 words). flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_6634(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin8_0578, 0x4159, 0, 0, 8, flag, flag,
@@ -2881,7 +3089,8 @@ void spawn_tbl_6620(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gPointModelStartRecXDrift01d8, 2);
 }
 
-// Spawns the falling-acceleration point effect (obj_fall_accel_00cc, start data gPointModelStartFallAccel00cc, 2 entries)
+// Spawns the falling-acceleration point effect (obj_fall_accel_00cc, start data
+// gPointModelStartFallAccel00cc, 2 entries)
 // at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_6618(u32 x, u32 y, u32 z, u32 flag)
 {
@@ -2905,7 +3114,8 @@ void spawn_tbl_6608(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gPointModelStartRecXDriftFe90, 2);
 }
 
-// Spawns the falling-accelerating effect obj_fall_accel_fd84 at x, y, z for 1 point, using the point-model start data in gPointModelStartFallAccelFd84 (2 words). flag goes to both of fx_obj_spawn's flag arguments.
+// Spawns the falling-accelerating effect obj_fall_accel_fd84 at x, y, z for 1 point, using the point-model
+// start data in gPointModelStartFallAccelFd84 (2 words). flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_6600(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0xC, obj_fall_accel_fd84, 0x4184, 1, 0, 1, flag, flag,
@@ -2914,7 +3124,6 @@ void spawn_tbl_6600(u32 x, u32 y, u32 z, u32 flag)
 
 // Spawns a point-model object. Parameters 5 to 13 are passed on the stack as one block:
 // callback, attribute, mode, a zero word, point count, two flag words, start data, count.
-
 
 extern const u8 gDriftPointDataCeac[];
 extern const u8 gDriftPointDataCfe0[];
@@ -2980,83 +3189,87 @@ extern const u8 gZoomTilt2DataBcd4[];
 extern const u8 gZoomTilt2DataBea8[];
 extern const u8 gZoomTilt2OamC0DataBaf4[];
 
-
 // Spawns the fall-accel point effect obj_fall_accel_fc78 (1 point, attr 0x4184, start data
 // gPointModelStartFallAccelFc78, 2 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_65f8(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0xC, obj_fall_accel_fc78, 0x4184, 0, 0, 1, flag,
-                 flag, (u32 *)gPointModelStartFallAccelFc78, 2);
+    fx_obj_spawn(x, y, z, 0xC, obj_fall_accel_fc78, 0x4184, 0, 0, 1, flag, flag,
+                 (u32 *)gPointModelStartFallAccelFc78, 2);
 }
 
-// Spawns the rising OAM effect (obj_rise_oam_fb70, 1 point, start data gRisingOamStartEntry, 1 entry) at x, y, z.
+// Spawns the rising OAM effect (obj_rise_oam_fb70, 1 point, start data gRisingOamStartEntry, 1 entry) at x,
+// y, z.
 // flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_65f4(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x41, obj_rise_oam_fb70, 0x40DC, 0, 0, 1, flag,
-                 flag, (u32 *)gRisingOamStartEntry, 1);
+    fx_obj_spawn(x, y, z, 0x41, obj_rise_oam_fb70, 0x40DC, 0, 0, 1, flag, flag, (u32 *)gRisingOamStartEntry,
+                 1);
 }
 
 /* Spawns obj_sink_oam_fa68 at (x, y, z) with one start entry from gPointModelStartSinkOamFa68.
  * flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_tbl_65f0(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 9, obj_sink_oam_fa68, 0x4182, 0, 0, 1, flag,
-                 flag, (u32 *)gPointModelStartSinkOamFa68, 1);
+    fx_obj_spawn(x, y, z, 9, obj_sink_oam_fa68, 0x4182, 0, 0, 1, flag, flag,
+                 (u32 *)gPointModelStartSinkOamFa68, 1);
 }
 
 // Spawns the glide-x point effect at (x, y, z), with one point that starts from the
 // gPointModelStartGlideXF958 table; flag is passed as both flag arguments.
 void spawn_tbl_65e8(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x79, obj_glide_x_f958, 0x400C, 5, 0, 1, flag,
-                 flag, (u32 *)gPointModelStartGlideXF958, 2);
+    fx_obj_spawn(x, y, z, 0x79, obj_glide_x_f958, 0x400C, 5, 0, 1, flag, flag,
+                 (u32 *)gPointModelStartGlideXF958, 2);
 }
 
 // Spawns the zoom-tilt point model at (x, y, z) with the start data in gPointModelStartZoomTilt4F6dc.
 // flags goes to both flag arguments of fx_obj_spawn.
 void spawn_tbl_65dc(u32 x, u32 y, u32 z, u32 flags)
 {
-    fx_obj_spawn(x, y, z, 0, obj_zoom_tilt4_f6dc, 0x415C, 5, 0, 4, flags,
-                 0, (u32 *)gPointModelStartZoomTilt4F6dc, 3);
+    fx_obj_spawn(x, y, z, 0, obj_zoom_tilt4_f6dc, 0x415C, 5, 0, 4, flags, 0,
+                 (u32 *)gPointModelStartZoomTilt4F6dc, 3);
 }
 
-/* Spawns the accelerating tilt effect obj_accel_tilt5_f4e4 (5 points, start table gPointModelStartAccelTilt5F4e4 with 6 entries) at (x, y, z). flag goes to both of fx_obj_spawn's flag arguments. */
+/* Spawns the accelerating tilt effect obj_accel_tilt5_f4e4 (5 points, start table
+ * gPointModelStartAccelTilt5F4e4 with 6 entries) at (x, y, z). flag goes to both of fx_obj_spawn's flag
+ * arguments. */
 void spawn_tbl_65c4(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_accel_tilt5_f4e4, 0x4165, 0, 0, 5, flag,
-                 flag, (u32 *)gPointModelStartAccelTilt5F4e4, 6);
+    fx_obj_spawn(x, y, z, 0x13, obj_accel_tilt5_f4e4, 0x4165, 0, 0, 5, flag, flag,
+                 (u32 *)gPointModelStartAccelTilt5F4e4, 6);
 }
 
 /* Spawns the drifting point effect (obj_drift_point_f3c4, start table gPointModelStartDriftPointF3c4)
  * at (x, y, z). This spawn takes no flags, so flag is unused. */
 void spawn_tbl_65b4(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_f3c4, 0x4159, 5, 0, 1, 0,
-                 0, (u32 *)gPointModelStartDriftPointF3c4, 4);
+    fx_obj_spawn(x, y, z, 0, obj_drift_point_f3c4, 0x4159, 5, 0, 1, 0, 0,
+                 (u32 *)gPointModelStartDriftPointF3c4, 4);
 }
 
 // Spawns the drift-point effect at (x, y, z): one point, with the gPointModelStartDriftPointF2a4
 // table (4 entries). The flag argument is unused.
 void spawn_tbl_65a4(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_f2a4, 0x4159, 5, 0, 1, 0,
-                 0, (u32 *)gPointModelStartDriftPointF2a4, 4);
+    fx_obj_spawn(x, y, z, 0, obj_drift_point_f2a4, 0x4159, 5, 0, 1, 0, 0,
+                 (u32 *)gPointModelStartDriftPointF2a4, 4);
 }
 
-// Spawns the rotate-x zoom effect obj_rotx_zoom12_f0c0 at x, y, z for 12 points, using the point-model start data in gPointModelStartRotxZoom12F0c0 (2 words). flag goes to the first flag argument of fx_obj_spawn; the second is 0.
+// Spawns the rotate-x zoom effect obj_rotx_zoom12_f0c0 at x, y, z for 12 points, using the point-model start
+// data in gPointModelStartRotxZoom12F0c0 (2 words). flag goes to the first flag argument of fx_obj_spawn; the
+// second is 0.
 void spawn_tbl_659c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_rotx_zoom12_f0c0, 0x415B, 0, 0, 0xC, flag,
-                 0, (u32 *)gPointModelStartRotxZoom12F0c0, 2);
+    fx_obj_spawn(x, y, z, 0, obj_rotx_zoom12_f0c0, 0x415B, 0, 0, 0xC, flag, 0,
+                 (u32 *)gPointModelStartRotxZoom12F0c0, 2);
 }
 
 // Spawns the turn-and-zoom point model (obj_turn_zoom12_ee84) at (x, y, z).
 // flag sets the object's bit 7; its bit 6 is cleared.
 void spawn_tbl_6594(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_turn_zoom12_ee84, 0x415B, 1, 0, 0xC, flag,
-                 0, (u32 *)gPointModelStartTurnZoom12Ee84, 2);
+    fx_obj_spawn(x, y, z, 0, obj_turn_zoom12_ee84, 0x415B, 1, 0, 0xC, flag, 0,
+                 (u32 *)gPointModelStartTurnZoom12Ee84, 2);
 }
 
 // Spawns the angle-zoom point effect obj_angle_zoom8_ec14 (8 points, attr 0x415B, start data
@@ -3064,39 +3277,43 @@ void spawn_tbl_6594(u32 x, u32 y, u32 z, u32 flag)
 // arguments; the second is always 0.
 void spawn_tbl_6588(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_angle_zoom8_ec14, 0x415B, 0, 0, 8, flag,
-                 0, (u32 *)gPointModelStartAngleZoom8Ec14, 3);
+    fx_obj_spawn(x, y, z, 0, obj_angle_zoom8_ec14, 0x415B, 0, 0, 8, flag, 0,
+                 (u32 *)gPointModelStartAngleZoom8Ec14, 3);
 }
 
-// Spawns the angle-zoom effect (obj_angle_zoom4_e998, 4 points, start data gPointModelStartAngleZoom4E998, 3 entries)
+// Spawns the angle-zoom effect (obj_angle_zoom4_e998, 4 points, start data gPointModelStartAngleZoom4E998, 3
+// entries)
 // at x, y, z. flag is passed as the first flag argument only.
 void spawn_tbl_657c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_angle_zoom4_e998, 0x4159, 0, 0, 4, flag,
-                 0, (u32 *)gPointModelStartAngleZoom4E998, 3);
+    fx_obj_spawn(x, y, z, 0, obj_angle_zoom4_e998, 0x4159, 0, 0, 4, flag, 0,
+                 (u32 *)gPointModelStartAngleZoom4E998, 3);
 }
 
 /* Spawns obj_angle_zoom4_e71c at (x, y, z) with three start entries from gPointModelStartAngleZoom4E71c.
  * flag goes to the first flag argument of fx_obj_spawn; the second is 0. */
 void spawn_tbl_6570(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_angle_zoom4_e71c, 0x415B, 0, 0, 4, flag,
-                 0, (u32 *)gPointModelStartAngleZoom4E71c, 3);
+    fx_obj_spawn(x, y, z, 0, obj_angle_zoom4_e71c, 0x415B, 0, 0, 4, flag, 0,
+                 (u32 *)gPointModelStartAngleZoom4E71c, 3);
 }
 
-/* Spawns the accelerating tilt effect obj_accel_tilt9_e4f0 (9 points, start table gPointModelStartAccelTilt9E4f0 with 6 entries) at (x, y, z). flag goes to both of fx_obj_spawn's flag arguments. */
+/* Spawns the accelerating tilt effect obj_accel_tilt9_e4f0 (9 points, start table
+ * gPointModelStartAccelTilt9E4f0 with 6 entries) at (x, y, z). flag goes to both of fx_obj_spawn's flag
+ * arguments. */
 void spawn_tbl_6558(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_accel_tilt9_e4f0, 0x417D, 0, 0, 9, flag,
-                 flag, (u32 *)gPointModelStartAccelTilt9E4f0, 6);
+    fx_obj_spawn(x, y, z, 0x1A, obj_accel_tilt9_e4f0, 0x417D, 0, 0, 9, flag, flag,
+                 (u32 *)gPointModelStartAccelTilt9E4f0, 6);
 }
 
-// Spawns the accelerating tilt effect (obj_accel_tilt9_e2c4, 9 points, start data gPointModelStartAccelTilt9E2c4,
+// Spawns the accelerating tilt effect (obj_accel_tilt9_e2c4, 9 points, start data
+// gPointModelStartAccelTilt9E2c4,
 // 6 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_6540(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_accel_tilt9_e2c4, 0x417C, 0, 0, 9, flag,
-                 flag, (u32 *)gPointModelStartAccelTilt9E2c4, 6);
+    fx_obj_spawn(x, y, z, 0x1A, obj_accel_tilt9_e2c4, 0x417C, 0, 0, 9, flag, flag,
+                 (u32 *)gPointModelStartAccelTilt9E2c4, 6);
 }
 
 // Spawns the permanent spin point effect obj_perm_spin8_e08c (8 points, attr 0x4175, start data
@@ -3104,62 +3321,59 @@ void spawn_tbl_6540(u32 x, u32 y, u32 z, u32 flag)
 // the first is always 0.
 void spawn_tbl_6534(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x15, obj_perm_spin8_e08c, 0x4175, 0, 0, 8, 0,
-                 flag, (u32 *)gPermSpin8DataE08c, 3);
+    fx_obj_spawn(x, y, z, 0x15, obj_perm_spin8_e08c, 0x4175, 0, 0, 8, 0, flag, (u32 *)gPermSpin8DataE08c, 3);
 }
 
 /* Spawns a fixed point effect (obj_fixed_point_df7c) at the given position. */
 void spawn_cb_df7d(u32 posX, u32 posY, u32 posZ, u32 flag)
 {
-    fx_obj_spawn(posX, posY, posZ, 0, obj_fixed_point_df7c, 0x415B, 5, 0, 1, flag,
-                 0, 0, 0);
+    fx_obj_spawn(posX, posY, posZ, 0, obj_fixed_point_df7c, 0x415B, 5, 0, 1, flag, 0, 0, 0);
 }
 
-// Spawns the fixed point effect obj_fixed_point_de6c (1 point, attr 0x4159, mode 5, no start data) at x, y, z.
+// Spawns the fixed point effect obj_fixed_point_de6c (1 point, attr 0x4159, mode 5, no start data) at x, y,
+// z.
 // flag goes to the first flag argument of fx_obj_spawn; the second is 0.
 void spawn_cb_de6d(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_fixed_point_de6c, 0x4159, 5, 0, 1, flag,
-                 0, 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_fixed_point_de6c, 0x4159, 5, 0, 1, flag, 0, 0, 0);
 }
 
 /* Spawns a zoom-model8 point object at (x, y, z) that runs obj_zoom_model8_dbf0. The angle
    table is filled only when flag is 0. */
 void spawn_tbl_6528(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_zoom_model8_dbf0, 0x415B, 1, 0, 8, flag,
-                 0, (u32 *)gZoomModel8DataDbf0, 3);
+    fx_obj_spawn(x, y, z, 0, obj_zoom_model8_dbf0, 0x415B, 1, 0, 8, flag, 0, (u32 *)gZoomModel8DataDbf0, 3);
 }
 
-/* Spawns the spinning model effect obj_spin_model4_d990 (4 points, start table gSpinModel4DataD990 with 4 entries) at (x, y, z). flag is passed as fx_obj_spawn's second flag argument; the first is 0. */
+/* Spawns the spinning model effect obj_spin_model4_d990 (4 points, start table gSpinModel4DataD990 with 4
+ * entries) at (x, y, z). flag is passed as fx_obj_spawn's second flag argument; the first is 0. */
 void spawn_tbl_6518(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x17, obj_spin_model4_d990, 0x4175, 0, 0, 4, 0,
-                 flag, (u32 *)gSpinModel4DataD990, 4);
+    fx_obj_spawn(x, y, z, 0x17, obj_spin_model4_d990, 0x4175, 0, 0, 4, 0, flag, (u32 *)gSpinModel4DataD990,
+                 4);
 }
 
 // Spawns the five-point grow-and-fall effect (obj_tilt_model5_d798, start table
 // gTiltModel5DataD798) at (x, y, z); flag is passed as both flag arguments.
 void spawn_tbl_6500(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_tilt_model5_d798, 0x4172, 3, 0, 5, flag,
-                 flag, (u32 *)gTiltModel5DataD798, 6);
+    fx_obj_spawn(x, y, z, 0x13, obj_tilt_model5_d798, 0x4172, 3, 0, 5, flag, flag, (u32 *)gTiltModel5DataD798,
+                 6);
 }
 
 // Spawns a tilt-model-5 point object at (x, y, z). The start data gTiltModel5DataD5a0
 // (6 words) seeds the per-object state, and flag goes to both flag arguments of fx_obj_spawn.
 void spawn_tbl_64e8(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_tilt_model5_d5a0, 0x4172, 3, 0, 5, flag,
-                 flag, (u32 *)gTiltModel5DataD5a0, 6);
+    fx_obj_spawn(x, y, z, 0x13, obj_tilt_model5_d5a0, 0x4172, 3, 0, 5, flag, flag, (u32 *)gTiltModel5DataD5a0,
+                 6);
 }
 
 /* Spawns obj_sized_point_d494 at (x, y, z) with the single start entry in gSizedPointDataD494.
  * flag goes to the first flag argument of fx_obj_spawn; the second is 0. */
 void spawn_tbl_64e4(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_sized_point_d494, 0x4159, 4, 0, 1, flag,
-                 0, (u32 *)gSizedPointDataD494, 1);
+    fx_obj_spawn(x, y, z, 0, obj_sized_point_d494, 0x4159, 4, 0, 1, flag, 0, (u32 *)gSizedPointDataD494, 1);
 }
 
 // Spawns the drifting point effect obj_drift_x_point_d37c (1 point, attr 0x415B, start data
@@ -3167,32 +3381,32 @@ void spawn_tbl_64e4(u32 x, u32 y, u32 z, u32 flag)
 // the second is always 0.
 void spawn_tbl_64dc(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_x_point_d37c, 0x415B, 0, 0, 1, flag,
-                 0, (u32 *)gDriftXPointDataD37c, 2);
+    fx_obj_spawn(x, y, z, 0, obj_drift_x_point_d37c, 0x415B, 0, 0, 1, flag, 0, (u32 *)gDriftXPointDataD37c,
+                 2);
 }
 
 // Spawns the drifting point effect (obj_drift_point_d248, 1 point, drift data gDriftPointDataD248, 4 entries)
 // at x, y, z. flag is passed as the first flag argument only.
 void spawn_tbl_64cc(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_d248, 0x4159, 0, 0, 1, flag,
-                 0, (u32 *)gDriftPointDataD248, 4);
+    fx_obj_spawn(x, y, z, 0, obj_drift_point_d248, 0x4159, 0, 0, 1, flag, 0, (u32 *)gDriftPointDataD248, 4);
 }
 
-// Spawns the drifting point effect obj_drift_point_d114 (1 point, attr 0x4159, drift data gDriftPointDataD114,
-// 4 words: offset and velocity for X and Y) at x, y, z. flag goes to the first of fx_obj_spawn's flag arguments;
+// Spawns the drifting point effect obj_drift_point_d114 (1 point, attr 0x4159, drift data
+// gDriftPointDataD114,
+// 4 words: offset and velocity for X and Y) at x, y, z. flag goes to the first of fx_obj_spawn's flag
+// arguments;
 // the second is always 0.
 void spawn_tbl_64bc(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_d114, 0x4159, 0, 0, 1, flag,
-                 0, (u32 *)gDriftPointDataD114, 4);
+    fx_obj_spawn(x, y, z, 0, obj_drift_point_d114, 0x4159, 0, 0, 1, flag, 0, (u32 *)gDriftPointDataD114, 4);
 }
 
-/* Spawns the drifting point effect obj_drift_point_cfe0 (1 point, start table gDriftPointDataCfe0 with 4 entries) at (x, y, z). flag is passed as fx_obj_spawn's first flag argument; the second is 0. */
+/* Spawns the drifting point effect obj_drift_point_cfe0 (1 point, start table gDriftPointDataCfe0 with 4
+ * entries) at (x, y, z). flag is passed as fx_obj_spawn's first flag argument; the second is 0. */
 void spawn_tbl_64ac(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_cfe0, 0x415B, 0, 0, 1, flag,
-                 0, (u32 *)gDriftPointDataCfe0, 4);
+    fx_obj_spawn(x, y, z, 0, obj_drift_point_cfe0, 0x415B, 0, 0, 1, flag, 0, (u32 *)gDriftPointDataCfe0, 4);
 }
 
 // Spawns the drifting point effect obj_drift_point_ceac (1 point, attr 0x415B, start data
@@ -3200,102 +3414,98 @@ void spawn_tbl_64ac(u32 x, u32 y, u32 z, u32 flag)
 // the second is always 0.
 void spawn_tbl_649c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_ceac, 0x415B, 0, 0, 1, flag,
-                 0, (u32 *)gDriftPointDataCeac, 4);
+    fx_obj_spawn(x, y, z, 0, obj_drift_point_ceac, 0x415B, 0, 0, 1, flag, 0, (u32 *)gDriftPointDataCeac, 4);
 }
 
 /* Spawns obj_point_slide_x_oam_160_cd9c at (x, y, z) with the single start entry in gPointSlideXStartEntryB.
  * flag goes to the first flag argument of fx_obj_spawn; the second is 0. */
 void spawn_tbl_6498(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_point_slide_x_oam_160_cd9c, 0x4159, 1, 0, 1, flag,
-                 0, (u32 *)gPointSlideXStartEntryB, 1);
+    fx_obj_spawn(x, y, z, 0, obj_point_slide_x_oam_160_cd9c, 0x4159, 1, 0, 1, flag, 0,
+                 (u32 *)gPointSlideXStartEntryB, 1);
 }
 
-/* Spawns the sliding point effect obj_point_slide_x_oam_a0_cc8c (mode 1, 1 point, start table gPointSlideXStartEntryA with 1 entry) at (x, y, z). flag is passed as fx_obj_spawn's first flag argument; the second is 0. */
+/* Spawns the sliding point effect obj_point_slide_x_oam_a0_cc8c (mode 1, 1 point, start table
+ * gPointSlideXStartEntryA with 1 entry) at (x, y, z). flag is passed as fx_obj_spawn's first flag
+ * argument; the second is 0. */
 void spawn_tbl_6494(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_point_slide_x_oam_a0_cc8c, 0x4159, 1, 0, 1, flag,
-                 0, (u32 *)gPointSlideXStartEntryA, 1);
+    fx_obj_spawn(x, y, z, 0, obj_point_slide_x_oam_a0_cc8c, 0x4159, 1, 0, 1, flag, 0,
+                 (u32 *)gPointSlideXStartEntryA, 1);
 }
 
 // Spawns the point-shrink effect obj_point_shrink_cb70 (1 point, attr 0x416B, start data
 // gPointShrinkDataCb70, 1 entry) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_6490(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0xC, obj_point_shrink_cb70, 0x416B, 0, 0, 1, flag,
-                 flag, (u32 *)gPointShrinkDataCb70, 1);
+    fx_obj_spawn(x, y, z, 0xC, obj_point_shrink_cb70, 0x416B, 0, 0, 1, flag, flag,
+                 (u32 *)gPointShrinkDataCb70, 1);
 }
 
 /* Spawns the fixed point effect (type 3, attr 0x416A) at x, y, z with callback obj_point_fixed_ca54; flag is
  * passed as both of the spawn's flag arguments. */
 void spawn_cb_ca55(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 3, obj_point_fixed_ca54, 0x416A, 0, 0, 1, flag,
-                 flag, 0, 0);
+    fx_obj_spawn(x, y, z, 3, obj_point_fixed_ca54, 0x416A, 0, 0, 1, flag, flag, 0, 0);
 }
 
 // Spawns the model-8 zoom effect at (x, y, z), with 8 points that start from the
 // gZoomModel8Oam180DataC85c table (2 entries). flag is the first of the two flag arguments.
 void spawn_tbl_6488(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_oam_180_c85c, 0x4159, 1, 0, 8, flag,
-                 0, (u32 *)gZoomModel8Oam180DataC85c, 2);
+    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_oam_180_c85c, 0x4159, 1, 0, 8, flag, 0,
+                 (u32 *)gZoomModel8Oam180DataC85c, 2);
 }
 
 // Spawns the 8-model zoom point (obj_model8_zoom_oam_190_c664) at (x, y, z) with the start data in
 // gZoomModel8Oam190DataC664. flags goes to both flag arguments of fx_obj_spawn.
 void spawn_tbl_6480(u32 x, u32 y, u32 z, u32 flags)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_oam_190_c664, 0x4159, 1, 0, 8, flags,
-                 0, (u32 *)gZoomModel8Oam190DataC664, 2);
+    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_oam_190_c664, 0x4159, 1, 0, 8, flags, 0,
+                 (u32 *)gZoomModel8Oam190DataC664, 2);
 }
 
 // Spawns the model-8 zoom effect at (x, y, z), with 8 points that start from the
 // gZoomModel8DataC46c table (2 entries). flag is the first of the two flag arguments.
 void spawn_tbl_6478(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_c46c, 0x4159, 1, 0, 8, flag,
-                 0, (u32 *)gZoomModel8DataC46c, 2);
+    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_c46c, 0x4159, 1, 0, 8, flag, 0, (u32 *)gZoomModel8DataC46c, 2);
 }
 
 // Spawns the 8-model zoom point (obj_model8_zoom_c274) at (x, y, z) with the start data in
 // gZoomModel8DataC274. flags goes to both flag arguments of fx_obj_spawn.
 void spawn_tbl_6470(u32 x, u32 y, u32 z, u32 flags)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_c274, 0x415A, 1, 0, 8, flags,
-                 0, (u32 *)gZoomModel8DataC274, 2);
+    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_c274, 0x415A, 1, 0, 8, flags, 0, (u32 *)gZoomModel8DataC274, 2);
 }
 
 // Spawns the 8-model zoom point (obj_model8_zoom_c07c) at (x, y, z) with the start data in
 // gZoomModel8DataC07c. flag goes to both flag arguments of fx_obj_spawn.
 void spawn_tbl_6468(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_c07c, 0x4159, 1, 0, 8, flag,
-                 0, (u32 *)gZoomModel8DataC07c, 2);
+    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_c07c, 0x4159, 1, 0, 8, flag, 0, (u32 *)gZoomModel8DataC07c, 2);
 }
 
 // Spawns the tilt-zoom point effect obj_tilt_zoom2_bea8 (2 points, attr 0x4159, start data
 // gZoomTilt2DataBea8, 2 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_6460(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom2_bea8, 0x4159, 0, 0, 2, flag,
-                 flag, (u32 *)gZoomTilt2DataBea8, 2);
+    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom2_bea8, 0x4159, 0, 0, 2, flag, flag, (u32 *)gZoomTilt2DataBea8, 2);
 }
 
 /* Spawns obj_tilt_zoom2_bcd4 at (x, y, z) with the two start entries in gZoomTilt2DataBcd4.
  * flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_tbl_6458(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom2_bcd4, 0x4159, 0, 0, 2, flag,
-                 flag, (u32 *)gZoomTilt2DataBcd4, 2);
+    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom2_bcd4, 0x4159, 0, 0, 2, flag, flag, (u32 *)gZoomTilt2DataBcd4, 2);
 }
 
-/* Spawns the tilting zoom effect obj_tilt_zoom2_oam_c0_baf4 (2 points, start table gZoomTilt2OamC0DataBaf4 with 2 entries) at (x, y, z). flag is passed as fx_obj_spawn's first flag argument; the second is 0. */
+/* Spawns the tilting zoom effect obj_tilt_zoom2_oam_c0_baf4 (2 points, start table gZoomTilt2OamC0DataBaf4
+ * with 2 entries) at (x, y, z). flag is passed as fx_obj_spawn's first flag argument; the second is 0. */
 void spawn_tbl_6450(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom2_oam_c0_baf4, 0x4159, 0, 0, 2, flag,
-                 0, (u32 *)gZoomTilt2OamC0DataBaf4, 2);
+    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom2_oam_c0_baf4, 0x4159, 0, 0, 2, flag, 0,
+                 (u32 *)gZoomTilt2OamC0DataBaf4, 2);
 }
 
 // Spawns the tilt-zoom point effect obj_tilt_zoom2_b920 (2 points, attr 0x4159, start data
@@ -3303,107 +3513,108 @@ void spawn_tbl_6450(u32 x, u32 y, u32 z, u32 flag)
 // the second is always 0.
 void spawn_tbl_6448(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom2_b920, 0x4159, 0, 0, 2, flag,
-                 0, (u32 *)gZoomTilt2DataB920, 2);
+    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom2_b920, 0x4159, 0, 0, 2, flag, 0, (u32 *)gZoomTilt2DataB920, 2);
 }
 
 /* Spawns obj_model8_zoom_vel9_b708 at (x, y, z) with the two start entries in gZoomModel8Vel9DataB708.
  * flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_tbl_6440(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x15, obj_model8_zoom_vel9_b708, 0x4175, 0, 0, 8, flag,
-                 flag, (u32 *)gZoomModel8Vel9DataB708, 2);
+    fx_obj_spawn(x, y, z, 0x15, obj_model8_zoom_vel9_b708, 0x4175, 0, 0, 8, flag, flag,
+                 (u32 *)gZoomModel8Vel9DataB708, 2);
 }
 
 /* Spawns the zoom-velocity model effect obj_model8_zoom_vel9_b4f0 (type 0x13, 8 points, start data
  * gZoomModel8Vel9DataB4f0, 2 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_tbl_6438(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_model8_zoom_vel9_b4f0, 0x4175, 0, 0, 8, flag,
-                 flag, (u32 *)gZoomModel8Vel9DataB4f0, 2);
+    fx_obj_spawn(x, y, z, 0x13, obj_model8_zoom_vel9_b4f0, 0x4175, 0, 0, 8, flag, flag,
+                 (u32 *)gZoomModel8Vel9DataB4f0, 2);
 }
 
-/* Spawns the zoom effect obj_model8_zoom_vel9_b2d8 (8 points, start table gZoomModel8Vel9DataB2d8 with 2 entries) at (x, y, z). flag goes to both of fx_obj_spawn's flag arguments. */
+/* Spawns the zoom effect obj_model8_zoom_vel9_b2d8 (8 points, start table gZoomModel8Vel9DataB2d8 with 2
+ * entries) at (x, y, z). flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_tbl_6430(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x11, obj_model8_zoom_vel9_b2d8, 0x4175, 0, 0, 8, flag,
-                 flag, (u32 *)gZoomModel8Vel9DataB2d8, 2);
+    fx_obj_spawn(x, y, z, 0x11, obj_model8_zoom_vel9_b2d8, 0x4175, 0, 0, 8, flag, flag,
+                 (u32 *)gZoomModel8Vel9DataB2d8, 2);
 }
 
 /* Spawns the model-5 zoom-fall effect at (x, y, z): five points that start from gZoomFallModel5DataB0e0. */
 void spawn_tbl_6418(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_model5_zoom_fall_oam_b0e0, 0x4172, 3, 0, 5, flag,
-                 flag, (u32 *)gZoomFallModel5DataB0e0, 6);
+    fx_obj_spawn(x, y, z, 0x13, obj_model5_zoom_fall_oam_b0e0, 0x4172, 3, 0, 5, flag, flag,
+                 (u32 *)gZoomFallModel5DataB0e0, 6);
 }
 
-/* Spawns the model-5 zoom-drop effect obj_model5_zoom_drop_af10 at (x, y, z): five points that start from gStartDataObjModel5ZoomDropAf10 (4 entries). flag goes to both of fx_obj_spawn's flag arguments. */
+/* Spawns the model-5 zoom-drop effect obj_model5_zoom_drop_af10 at (x, y, z): five points that start from
+ * gStartDataObjModel5ZoomDropAf10 (4 entries). flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_tbl_6408(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_model5_zoom_drop_af10, 0x4175, 0, 0, 5, flag,
-                 flag, (u32 *)gStartDataObjModel5ZoomDropAf10, 4);
+    fx_obj_spawn(x, y, z, 0x13, obj_model5_zoom_drop_af10, 0x4175, 0, 0, 5, flag, flag,
+                 (u32 *)gStartDataObjModel5ZoomDropAf10, 4);
 }
 
 /* Spawns obj_model8_zoom_vel7_oam_130_acd8 at (x, y, z) with the three start entries in
  * gStartDataObjModel8ZoomVel7Oam130Acd8. flag goes to the first flag argument of fx_obj_spawn; the second is 0. */
 void spawn_tbl_63fc(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_vel7_oam_130_acd8, 0x415B, 0, 0, 8, flag,
-                 0, (u32 *)gStartDataObjModel8ZoomVel7Oam130Acd8, 3);
+    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_vel7_oam_130_acd8, 0x415B, 0, 0, 8, flag, 0,
+                 (u32 *)gStartDataObjModel8ZoomVel7Oam130Acd8, 3);
 }
 
 // Spawns the 8-model zoom point (obj_model8_zoom_vel7_oam_130_aaa0) at (x, y, z) with the start data in
 // gStartDataObjModel8ZoomVel7Oam130Aaa0. flags goes to both flag arguments of fx_obj_spawn.
 void spawn_tbl_63f0(u32 x, u32 y, u32 z, u32 flags)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_vel7_oam_130_aaa0, 0x415B, 4, 0, 8, flags,
-                 0, (u32 *)gStartDataObjModel8ZoomVel7Oam130Aaa0, 3);
+    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_vel7_oam_130_aaa0, 0x415B, 4, 0, 8, flags, 0,
+                 (u32 *)gStartDataObjModel8ZoomVel7Oam130Aaa0, 3);
 }
 
 /* Spawns one static-OAM point object (obj_point_static_oam_160_a99c, one point, no start data) at
  * (x, y, z). flag is passed as fx_obj_spawn's first flag argument; the second is 0. */
 void spawn_cb_a99d(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_point_static_oam_160_a99c, 0x415B, 5, 0, 1, flag,
-                 0, 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_point_static_oam_160_a99c, 0x415B, 5, 0, 1, flag, 0, 0, 0);
 }
 
-/* Spawns the zoom-and-slide effect obj_model8_zoom_xslide_a770 (8 points, start table gStartDataObjModel8ZoomXslideA770 with 3 entries) at (x, y, z). flag is passed as fx_obj_spawn's first flag argument; the second is 0. */
+/* Spawns the zoom-and-slide effect obj_model8_zoom_xslide_a770 (8 points, start table
+ * gStartDataObjModel8ZoomXslideA770 with 3 entries) at (x, y, z). flag is passed as fx_obj_spawn's first
+ * flag argument; the second is 0. */
 void spawn_tbl_63e4(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_xslide_a770, 0x4159, 0, 0, 8, flag,
-                 0, (u32 *)gStartDataObjModel8ZoomXslideA770, 3);
+    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_xslide_a770, 0x4159, 0, 0, 8, flag, 0,
+                 (u32 *)gStartDataObjModel8ZoomXslideA770, 3);
 }
 
 /* Spawns zoom_turn_a534 at (x, y, z) with the three start entries in gStartDataZoomTurnA534.
  * flag goes to the first flag argument of fx_obj_spawn; the second is 0. */
 void spawn_tbl_63d8(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, zoom_turn_a534, 0x4159, 0, 0, 8, flag,
-                 0, (u32 *)gStartDataZoomTurnA534, 3);
+    fx_obj_spawn(x, y, z, 0, zoom_turn_a534, 0x4159, 0, 0, 8, flag, 0, (u32 *)gStartDataZoomTurnA534, 3);
 }
 
 /* Spawns the zoom-turn effect zoom_turn_a2f8 (type 0, 8 points, start data gStartDataZoomTurnA2f8,
  * 3 entries) at x, y, z. flag goes to fx_obj_spawn's first flag argument; the second is 0. */
 void spawn_tbl_63cc(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, zoom_turn_a2f8, 0x4159, 0, 0, 8, flag,
-                 0, (u32 *)gStartDataZoomTurnA2f8, 3);
+    fx_obj_spawn(x, y, z, 0, zoom_turn_a2f8, 0x4159, 0, 0, 8, flag, 0, (u32 *)gStartDataZoomTurnA2f8, 3);
 }
 
-/* Spawns the spinning offset effect spin_offset_a0cc (4 points, start table gStartDataSpinOffsetA0cc with 3 entries) at (x, y, z). flag is passed as fx_obj_spawn's second flag argument; the first is 0. */
+/* Spawns the spinning offset effect spin_offset_a0cc (4 points, start table gStartDataSpinOffsetA0cc with
+ * 3 entries) at (x, y, z). flag is passed as fx_obj_spawn's second flag argument; the first is 0. */
 void spawn_tbl_63c0(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0xF, spin_offset_a0cc, 0x4174, 0, 0, 4, 0,
-                 flag, (u32 *)gStartDataSpinOffsetA0cc, 3);
+    fx_obj_spawn(x, y, z, 0xF, spin_offset_a0cc, 0x4174, 0, 0, 4, 0, flag, (u32 *)gStartDataSpinOffsetA0cc,
+                 3);
 }
 
 /* Spawns the spinning-offset point effect spin_offset_9ea4 at x, y, z (type 0xF, 4 points, start data
  * gStartDataSpinOffset9ea4, 3 entries). flag goes to fx_obj_spawn's second flag argument; the first is 0. */
 void spawn_tbl_63b4(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0xF, spin_offset_9ea4, 0x4174, 0, 0, 4, 0,
-                 flag, (u32 *)gStartDataSpinOffset9ea4, 3);
+    fx_obj_spawn(x, y, z, 0xF, spin_offset_9ea4, 0x4174, 0, 0, 4, 0, flag, (u32 *)gStartDataSpinOffset9ea4,
+                 3);
 }
 
 // Spawns the spin-scroll point effect spin_scroll_9c94 (4 points, attr 0x4174, start data
@@ -3411,101 +3622,105 @@ void spawn_tbl_63b4(u32 x, u32 y, u32 z, u32 flag)
 // the first is 0.
 void spawn_tbl_63ac(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x13, spin_scroll_9c94, 0x4174, 0, 0, 4, 0,
-                 flag, (u32 *)gStartDataSpinScroll9c94, 2);
+    fx_obj_spawn(x, y, z, 0x13, spin_scroll_9c94, 0x4174, 0, 0, 4, 0, flag, (u32 *)gStartDataSpinScroll9c94,
+                 2);
 }
 
 /* Spawns the spin-scroll effect spin_scroll_9a7c (type 0xF, 4 points, start data gStartDataSpinScroll9a7c,
  * 2 entries) at x, y, z. flag goes to fx_obj_spawn's second flag argument; the first is 0. */
 void spawn_spin_scroll_9a7c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0xF, spin_scroll_9a7c, 0x4174, 0, 0, 4, 0,
-                 flag, (u32 *)gStartDataSpinScroll9a7c, 2);
+    fx_obj_spawn(x, y, z, 0xF, spin_scroll_9a7c, 0x4174, 0, 0, 4, 0, flag, (u32 *)gStartDataSpinScroll9a7c,
+                 2);
 }
 
 // Spawns the zoom-bounce effect zoom_bounce_97bc (type 0, mode 4, 4 points, start data
 // gStartDataZoomBounce97bc, 7 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_zoom_bounce_97bc(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, zoom_bounce_97bc, 0x4173, 4, 0, 4, flag,
-                 flag, (u32 *)gStartDataZoomBounce97bc, 7);
+    fx_obj_spawn(x, y, z, 0, zoom_bounce_97bc, 0x4173, 4, 0, 4, flag, flag, (u32 *)gStartDataZoomBounce97bc,
+                 7);
 }
 
 /* Spawns the zoom-bounce effect zoom_bounce_94fc (type 0, mode 4, 4 points, start data
  * gStartDataZoomBounce94fc, 7 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_zoom_bounce_94fc(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, zoom_bounce_94fc, 0x4173, 4, 0, 4, flag,
-                 flag, (u32 *)gStartDataZoomBounce94fc, 7);
+    fx_obj_spawn(x, y, z, 0, zoom_bounce_94fc, 0x4173, 4, 0, 4, flag, flag, (u32 *)gStartDataZoomBounce94fc,
+                 7);
 }
 
 /* Spawns the zoom effect obj_zoom_fixed10_accel_9304 at x, y, z (type 0x1A, 10 points, start data
  * gStartDataObjZoomFixed10Accel9304, 5 entries). flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_obj_zoom_fixed10_accel_9304(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_zoom_fixed10_accel_9304, 0x4172, 0, 0, 0xA, flag,
-                 flag, (u32 *)gStartDataObjZoomFixed10Accel9304, 5);
+    fx_obj_spawn(x, y, z, 0x1A, obj_zoom_fixed10_accel_9304, 0x4172, 0, 0, 0xA, flag, flag,
+                 (u32 *)gStartDataObjZoomFixed10Accel9304, 5);
 }
 
 /* Spawns the fixed-zoom accelerating effect obj_zoom_fixed6_accel_910c (type 0x10, 6 points, start data
  * gStartDataObjZoomFixed6Accel910c, 6 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_obj_zoom_fixed6_accel_910c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x10, obj_zoom_fixed6_accel_910c, 0x4172, 0, 0, 6, flag,
-                 flag, (u32 *)gStartDataObjZoomFixed6Accel910c, 6);
+    fx_obj_spawn(x, y, z, 0x10, obj_zoom_fixed6_accel_910c, 0x4172, 0, 0, 6, flag, flag,
+                 (u32 *)gStartDataObjZoomFixed6Accel910c, 6);
 }
 
 /* Spawns the zoom-spin-shrink effect obj_zoom_spin6_shrink_8ea0 at x, y, z (type 0x25, 6 points, start data
  * gStartDataObjZoomSpin6Shrink8ea0, 5 entries). flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_obj_zoom_spin6_shrink_8ea0(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x25, obj_zoom_spin6_shrink_8ea0, 0x4165, 0, 0, 6, flag,
-                 flag, (u32 *)gStartDataObjZoomSpin6Shrink8ea0, 5);
+    fx_obj_spawn(x, y, z, 0x25, obj_zoom_spin6_shrink_8ea0, 0x4165, 0, 0, 6, flag, flag,
+                 (u32 *)gStartDataObjZoomSpin6Shrink8ea0, 5);
 }
 
 // Spawns the zoom-spin-shrink effect obj_zoom_spin6_shrink_8c30 (6 points, start data
-// gStartDataObjZoomSpin6Shrink8c30, 5 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// gStartDataObjZoomSpin6Shrink8c30, 5 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag
+// arguments.
 void spawn_obj_zoom_spin6_shrink_8c30(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x1B, obj_zoom_spin6_shrink_8c30, 0x4165, 0, 0, 6, flag,
-                 flag, (u32 *)gStartDataObjZoomSpin6Shrink8c30, 5);
+    fx_obj_spawn(x, y, z, 0x1B, obj_zoom_spin6_shrink_8c30, 0x4165, 0, 0, 6, flag, flag,
+                 (u32 *)gStartDataObjZoomSpin6Shrink8c30, 5);
 }
 
 /* Spawns the zoom-spin-shrink effect obj_zoom_spin6_shrink_89c0 at x, y, z (type 0x1B, 6 points, start data
  * gStartDataObjZoomSpin6Shrink89c0, 5 entries). flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_obj_zoom_spin6_shrink_89c0(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x1B, obj_zoom_spin6_shrink_89c0, 0x4165, 0, 0, 6, flag,
-                 flag, (u32 *)gStartDataObjZoomSpin6Shrink89c0, 5);
+    fx_obj_spawn(x, y, z, 0x1B, obj_zoom_spin6_shrink_89c0, 0x4165, 0, 0, 6, flag, flag,
+                 (u32 *)gStartDataObjZoomSpin6Shrink89c0, 5);
 }
 
 // Spawns the zoom-and-spin effect obj_zoom_spin6_shrink_8754 (6 points, attr 0x4165, start data
-// gStartDataObjZoomSpin6Shrink8754, 5 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// gStartDataObjZoomSpin6Shrink8754, 5 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag
+// arguments.
 void spawn_obj_zoom_spin6_shrink_8754(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x1B, obj_zoom_spin6_shrink_8754, 0x4165, 0, 0, 6, flag,
-                 flag, (u32 *)gStartDataObjZoomSpin6Shrink8754, 5);
+    fx_obj_spawn(x, y, z, 0x1B, obj_zoom_spin6_shrink_8754, 0x4165, 0, 0, 6, flag, flag,
+                 (u32 *)gStartDataObjZoomSpin6Shrink8754, 5);
 }
 
 /* Spawns the zoom-spin effect obj_zoom_spin5_size200_84cc (type 0x22, 5 points, start data
  * gStartDataObjZoomSpin5Size20084cc, 5 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_obj_zoom_spin5_size200_84cc(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x22, obj_zoom_spin5_size200_84cc, 0x4165, 0, 0, 5, flag,
-                 flag, (u32 *)gStartDataObjZoomSpin5Size20084cc, 5);
+    fx_obj_spawn(x, y, z, 0x22, obj_zoom_spin5_size200_84cc, 0x4165, 0, 0, 5, flag, flag,
+                 (u32 *)gStartDataObjZoomSpin5Size20084cc, 5);
 }
 
 // Spawns the zoom burst obj_zoom_fixed5_size100_8254 (type 0x1A, 5 points, start data
-// gStartDataObjZoomFixed5Size1008254, 4 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag arguments.
+// gStartDataObjZoomFixed5Size1008254, 4 entries) at x, y, z. flag goes to both of fx_obj_spawn's flag
+// arguments.
 void spawn_obj_zoom_fixed5_size100_8254(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_zoom_fixed5_size100_8254, 0x4164, 0, 0, 5, flag,
-                 flag, (u32 *)gStartDataObjZoomFixed5Size1008254, 4);
+    fx_obj_spawn(x, y, z, 0x1A, obj_zoom_fixed5_size100_8254, 0x4164, 0, 0, 5, flag, flag,
+                 (u32 *)gStartDataObjZoomFixed5Size1008254, 4);
 }
 
-/* Spawns the point-grow effect obj_point_grow_814c (one point, attr 0x4169, one start entry from gPointGrowStartEntry) at (x, y, z). flag goes to both of fx_obj_spawn's flag arguments. */
+/* Spawns the point-grow effect obj_point_grow_814c (one point, attr 0x4169, one start entry from
+ * gPointGrowStartEntry) at (x, y, z). flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_obj_point_grow_814c(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 5, obj_point_grow_814c, 0x4169, 0, 0, 1, flag,
-                 flag, (u32 *)gPointGrowStartEntry, 1);
+    fx_obj_spawn(x, y, z, 5, obj_point_grow_814c, 0x4169, 0, 0, 1, flag, flag, (u32 *)gPointGrowStartEntry,
+                 1);
 }

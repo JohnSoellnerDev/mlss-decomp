@@ -25,7 +25,8 @@ struct ActorFlagsBits
     u8 bit2 : 1;
     u8 bit3 : 1;
     u8 b4 : 1;
-    u8 absTarget : 1; /* start_motion's target is absolute, not relative to the position (start_motion clears it) */
+    /* start_motion's target is absolute, not relative to the position (start_motion clears it) */
+    u8 absTarget : 1;
     u8 unused6 : 2;
 } __attribute__((packed));
 
@@ -41,9 +42,11 @@ struct OamNode;
 struct Actor
 {
     struct Actor *next; /* next entry when listed in World.nodes */
-    struct DrawNode *node; /* its entry in the draw list; actors placed by place_part_sprite keep their routine here */
+    /* its entry in the draw list; actors placed by place_part_sprite keep their routine here */
+    struct DrawNode *node;
     struct Sprite *sprite;
-    struct SpriteNode *nodes; /* list of extra sprite parts (each node starts with its next pointer); given back on release */
+    /* list of extra sprite parts (each node starts with its next pointer); given back on release */
+    struct SpriteNode *nodes;
     s32 posX;
     s32 posY;
     s32 posZ; /* drawn height: baseZ + dh while an arc runs */
@@ -55,13 +58,19 @@ struct Actor
     u16 timer2;
     struct ActorPart *part; /* pool objects: obj_spawn's parent; the owner's own object sits at part + 8 */
     struct Actor *owner;
-    struct Actor *child; /* pool objects: the next object of the same owner, chained from the owner's object */
+    /* pool objects: the next object of the same owner, chained from the owner's object */
+    struct Actor *child;
+
     union
     {
-        struct Actor *activeNext; /* next object on the world's active list (gWorld->objs, obj_list_push_default) */
-        struct HeroNode *heroNode; /* hero bodies: the sprite they carry; companion children: their pose record */
-        struct OamNode *oamStart; /* pool objects (obj_spawn): the first OAM node draw_sprite_nodes fills for it */
+        /* next object on the world's active list (gWorld->objs, obj_list_push_default) */
+        struct Actor *activeNext;
+        /* hero bodies: the sprite they carry; companion children: their pose record */
+        struct HeroNode *heroNode;
+        /* pool objects (obj_spawn): the first OAM node draw_sprite_nodes fills for it */
+        struct OamNode *oamStart;
     } link;
+
     s32 baseX;
     s32 baseY;
     s32 baseZ; /* height the current jump arc started from */
@@ -75,7 +84,9 @@ struct Actor
     void (*state)(struct Actor *);
     void (*savedState)(struct Actor *);
     void *handler54;
-    void *handlers[4]; /* contact handlers: [0] runs on every contact (the link handler), [1..3] are picked by the touching part's index (obj_run_part) */
+    /* contact handlers: [0] runs on every contact (the link handler), [1..3] are picked by the touching
+     * part's index (obj_run_part) */
+    void *handlers[4];
     void (*handler68)(struct Actor *); /* pool objects: run with the object when it is released (0: none) */
     const u8 *anim;
     u16 unk70;

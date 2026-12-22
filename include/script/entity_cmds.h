@@ -23,7 +23,8 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args);
 u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args);
 u32 set_host_flags(struct OwnerObj *owner, void *unused1, u32 *args);
 u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args);
-u32 set_obj_via_ptr(struct OwnerObj *owner, struct Entity *obj, struct Record *rec, struct ObjStateArgs *args);
+u32 set_obj_via_ptr(struct OwnerObj *owner, struct Entity *obj, struct Record *rec,
+                    struct ObjStateArgs *args);
 u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs *args);
 u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args);
 u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *args);

@@ -26,8 +26,6 @@
 #include "struct/world_slot_rec.h"
 #include "struct/world_state.h"
 
-
-
 /* The high byte of gSys's key flags (0x79) as bits, the way effect_start clears them. */
 struct SysKeyFlagsHi
 {
@@ -48,12 +46,12 @@ struct TaskOwner
 extern const u8 gTypeB[];
 extern const u8 gEffectIndexTable[];
 
-
 extern void (*gWorldFrameFunc)(void);
 void run_task_list(void *list);
 void refresh_sprite_display(u8 mode);
 struct MapObj;
 void destroy_map_obj(struct MapObj *obj, u32 kind);
+
 struct FlagBit6
 {
     u8 lo6 : 6;
@@ -79,6 +77,7 @@ struct WorldSys
     u8 oamHold : 1;
     u8 unk888_5 : 3;
 };
+
 #define WORLD_SYS ((struct WorldSys *)&gSys)
 
 // GBA key bits (REG_KEYINPUT).
@@ -206,6 +205,7 @@ void owner_release(u8 *owner, u32 mode)
 void task_init_sprites(u32 *task);
 extern const u8 gWorldTag[];
 extern const u8 gEffectTag[];
+
 /*
  * Creates the world: the WorldState, then its 0x8E5C-byte work buffer. The scene record
  * sitting at the start of the old work buffer is kept as unk2D8 and its header values are
@@ -242,6 +242,7 @@ void world_init(void)
 
 void sync_obj_impulse(void *mapObj);
 void update_active_objs(void);
+
 // One frame of the running world: reads the keys (buzzing for blocked ones), waits out a display hold,
 // runs the task lists, draws the sprites and models into OAM and, unless paused, runs the world's
 // state function and objects. Once the state function is NULL the world ends and the frame

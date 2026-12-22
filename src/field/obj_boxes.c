@@ -114,7 +114,6 @@ struct ContactLink
     struct FieldObj *next;
 };
 
-
 /* One zone of a table find_zone_offset searches: a box in tiles, the layer it is on and the
    direction class it wants; flagsA bit 1 marks the table's last entry. */
 struct ZoneEntry
@@ -134,6 +133,7 @@ struct ZoneEntry
 
 extern const u16 gTableCornerMask;
 extern const u8 gTableDirClass[];
+
 void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 count)
 {
     s32 i;
@@ -166,53 +166,51 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
             continue;
         if (y <= other->sub->y - other->unk283)
             continue;
-        if ((obj->posY / 0x100 >= other->posY / 0x100
-             || obj->posZ + obj->unk18 >= other->posZ + other->unk18 + other->boxHeight)
-            && !(obj->unk352 & 0x40))
+        if ((obj->posY / 0x100 >= other->posY / 0x100 ||
+             obj->posZ + obj->unk18 >= other->posZ + other->unk18 + other->boxHeight) &&
+            !(obj->unk352 & 0x40))
         {
             if (y - 0x10 < other->sub->y && obj->sub->unk1F.bits.prio1 > other->sub->unk1F.bits.prio1)
                 obj->sub->unk1F.bits.prio1 = other->sub->unk1F.bits.prio1;
-            if (obj->sub->y - obj->unk283 < other->sub->y - 0x10
-                && obj->sub->unk1F.bits.prio0 > other->sub->unk1F.bits.prio0)
+            if (obj->sub->y - obj->unk283 < other->sub->y - 0x10 &&
+                obj->sub->unk1F.bits.prio0 > other->sub->unk1F.bits.prio0)
                 obj->sub->unk1F.bits.prio0 = other->sub->unk1F.bits.prio0;
-            if (obj->sub->y - 0x10 > other->sub->y
-                && obj->sub->unk1F.bits.prio0 > other->sub->unk1F.bits.prio1)
+            if (obj->sub->y - 0x10 > other->sub->y &&
+                obj->sub->unk1F.bits.prio0 > other->sub->unk1F.bits.prio1)
                 obj->sub->unk1F.bits.prio0 = other->sub->unk1F.bits.prio1;
-            if (obj->sub->y < other->sub->y
-                && obj->sub->unk1F.bits.prio1 > other->sub->unk1F.bits.prio0)
+            if (obj->sub->y < other->sub->y && obj->sub->unk1F.bits.prio1 > other->sub->unk1F.bits.prio0)
                 obj->sub->unk1F.bits.prio1 = other->sub->unk1F.bits.prio0;
-            if ((*(u32 *)&obj->state214 & 0x1E000) == (*(u32 *)&other->state214 & 0x1E000)
-                && obj->sub->unkE >= other->sub->unkE)
+            if ((*(u32 *)&obj->state214 & 0x1E000) == (*(u32 *)&other->state214 & 0x1E000) &&
+                obj->sub->unkE >= other->sub->unkE)
                 obj->sub->unkE = other->sub->unkE - 1;
         }
         else
         {
-            if (other->sub->y - 0x10 < obj->sub->y
-                && other->sub->unk1F.bits.prio1 > obj->sub->unk1F.bits.prio1)
+            if (other->sub->y - 0x10 < obj->sub->y &&
+                other->sub->unk1F.bits.prio1 > obj->sub->unk1F.bits.prio1)
             {
                 other->sub->unk1F.bits.prio1 = obj->sub->unk1F.bits.prio1;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if (other->sub->y - other->unk283 < obj->sub->y - 0x10
-                && other->sub->unk1F.bits.prio0 > obj->sub->unk1F.bits.prio0)
+            if (other->sub->y - other->unk283 < obj->sub->y - 0x10 &&
+                other->sub->unk1F.bits.prio0 > obj->sub->unk1F.bits.prio0)
             {
                 other->sub->unk1F.bits.prio0 = obj->sub->unk1F.bits.prio0;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if (other->sub->y - 0x10 > obj->sub->y
-                && other->sub->unk1F.bits.prio0 > obj->sub->unk1F.bits.prio1)
+            if (other->sub->y - 0x10 > obj->sub->y &&
+                other->sub->unk1F.bits.prio0 > obj->sub->unk1F.bits.prio1)
             {
                 other->sub->unk1F.bits.prio0 = obj->sub->unk1F.bits.prio1;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if (other->sub->y < obj->sub->y
-                && other->sub->unk1F.bits.prio1 > obj->sub->unk1F.bits.prio0)
+            if (other->sub->y < obj->sub->y && other->sub->unk1F.bits.prio1 > obj->sub->unk1F.bits.prio0)
             {
                 other->sub->unk1F.bits.prio1 = obj->sub->unk1F.bits.prio0;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((*(u32 *)&other->state214 & 0x1E000) == (*(u32 *)&obj->state214 & 0x1E000)
-                && other->sub->unkE >= obj->sub->unkE)
+            if ((*(u32 *)&other->state214 & 0x1E000) == (*(u32 *)&obj->state214 & 0x1E000) &&
+                other->sub->unkE >= obj->sub->unkE)
                 other->sub->unkE = obj->sub->unkE - 1;
         }
     }
@@ -279,7 +277,8 @@ u8 *find_table_entry(struct FieldObj *obj, u8 *boxTable)
                 lastX = right - 5;
                 top += 7;
             }
-            if (unitX < left || unitX > lastX || unitY < top || unitY > lastY || unitZ < zBase || unitZ > zTop)
+            if (unitX < left || unitX > lastX || unitY < top || unitY > lastY || unitZ < zBase ||
+                unitZ > zTop)
                 continue;
             if (zSpan == 0 && obj->unk18 > 0)
                 continue;
@@ -289,7 +288,8 @@ u8 *find_table_entry(struct FieldObj *obj, u8 *boxTable)
     return 0;
 }
 
-struct ZoneEntry *find_zone_offset(struct FieldObj *obj, struct ZoneEntry *e, s32 *outX, s32 *outY, ByteArg groundedArg, ByteArg useDirArg)
+struct ZoneEntry *find_zone_offset(struct FieldObj *obj, struct ZoneEntry *e, s32 *outX, s32 *outY,
+                                   ByteArg groundedArg, ByteArg useDirArg)
 {
     u32 grounded = groundedArg.value;
     u32 useDir = useDirArg.value;
@@ -379,8 +379,8 @@ struct ZoneEntry *find_zone_offset(struct FieldObj *obj, struct ZoneEntry *e, s3
         dir = &gTableDirClass[(u32)obj->unk24 << 29 >> 29];
     for (;;)
     {
-        if ((u32)x0 >= e->x0 && (u32)x1 <= e->x1 && (u32)y0 >= e->y0 && (u32)y1 <= e->y1
-            && ((u32)obj->flags26 << 30 >> 31) == e->layer)
+        if ((u32)x0 >= e->x0 && (u32)x1 <= e->x1 && (u32)y0 >= e->y0 && (u32)y1 <= e->y1 &&
+            ((u32)obj->flags26 << 30 >> 31) == e->layer)
         {
             if (useDir)
             {
@@ -460,7 +460,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
         return;
     if (obj->flags216 & 0x20)
         return;
-    if (!(((struct Pushable20C *)&obj->flags20C)->pushable | ((struct Pushable20D *)&obj->flags20D)->pushable))
+    if (!(((struct Pushable20C *)&obj->flags20C)->pushable |
+          ((struct Pushable20D *)&obj->flags20D)->pushable))
         return;
     left = obj->posX - (obj->boxWidth >> 1);
     top = obj->posY;
@@ -468,8 +469,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
     if (obj->unk18 > 0 || (obj->unk18 < 0 && obj->unk40 < 0))
         z += obj->unk18;
     best = (obj->linkIndex != -1)
-        ? obj->posZ + obj->unk18 - (list[obj->linkIndex]->posZ + list[obj->linkIndex]->unk18)
-        : 0;
+               ? obj->posZ + obj->unk18 - (list[obj->linkIndex]->posZ + list[obj->linkIndex]->unk18)
+               : 0;
     {
         s32 n;
         struct FieldObj *e;
@@ -496,13 +497,17 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                         goto skip;
                     if (!(e->flags20E & 0x38))
                     {
-                        push = ((struct PushBits *)&obj->flags20C)->pushable & ((struct PushBits *)&e->flags20C)->pushes;
-                        pushed = ((struct PushBits *)&e->flags20C)->pushable & ((struct PushBits *)&obj->flags20C)->pushes;
+                        push = ((struct PushBits *)&obj->flags20C)->pushable &
+                               ((struct PushBits *)&e->flags20C)->pushes;
+                        pushed = ((struct PushBits *)&e->flags20C)->pushable &
+                                 ((struct PushBits *)&obj->flags20C)->pushes;
                     }
                     else
                     {
-                        push = ((struct PushBits20D *)&obj->flags20D)->pushable & ((struct PushBits *)&e->flags20C)->pushes;
-                        pushed = ((struct PushBits *)&e->flags20C)->pushable & ((struct PushBits20D *)&obj->flags20D)->pushes;
+                        push = ((struct PushBits20D *)&obj->flags20D)->pushable &
+                               ((struct PushBits *)&e->flags20C)->pushes;
+                        pushed = ((struct PushBits *)&e->flags20C)->pushable &
+                                 ((struct PushBits20D *)&obj->flags20D)->pushes;
                     }
                     if (push)
                     {
@@ -537,8 +542,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                         if (ez <= oz)
                         {
                             dz = ez + e->boxHeight - oz;
-                            if (dz <= 0 && ez + e->boxHeight >= obj->posZ
-                                && (obj->linkIndex == -1 || -dz < (s16)best))
+                            if (dz <= 0 && ez + e->boxHeight >= obj->posZ &&
+                                (obj->linkIndex == -1 || -dz < (s16)best))
                             {
                                 best = -dz;
                                 obj->linkIndex = e->unk54;
@@ -601,19 +606,25 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                 {
                                     if (ez <= oz && obj->unk40 > 0)
                                     {
-                                        ew = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ew * dz, e->boxHeight);
+                                        ew =
+                                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ew * dz, e->boxHeight);
                                         ex = e->posX - ew / 2;
-                                        eh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eh * dz, e->boxHeight);
-                                        eyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eyo * dz, e->boxHeight);
+                                        eh =
+                                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eh * dz, e->boxHeight);
+                                        eyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eyo * dz,
+                                                                                         e->boxHeight);
                                         ey = e->posY + eyo;
                                         kind = 1;
                                     }
                                     else if (vert == 0 && oz <= ez && e->unk40 > 0)
                                     {
-                                        ow = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ow * dz, obj->boxHeight);
+                                        ow = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ow * dz,
+                                                                                        obj->boxHeight);
                                         ox = obj->posX - ow / 2;
-                                        oh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oh * dz, obj->boxHeight);
-                                        oyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oyo * dz, obj->boxHeight);
+                                        oh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oh * dz,
+                                                                                        obj->boxHeight);
+                                        oyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oyo * dz,
+                                                                                         obj->boxHeight);
                                         oy = obj->posY + oyo;
                                         kind = 2;
                                     }
@@ -679,8 +690,10 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                         s32 eb = e->unk3C + e->unk40;
                                         s32 d = eb + e->boxHeight - ob;
 
-                                        eh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->boxDepth * d, e->boxHeight);
-                                        eyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->boxOfsY * d, e->boxHeight);
+                                        eh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->boxDepth * d,
+                                                                                         e->boxHeight);
+                                        eyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->boxOfsY * d,
+                                                                                          e->boxHeight);
                                     }
                                     else if (kind == 2)
                                     {
@@ -688,8 +701,10 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                         s32 eb = e->unk3C + e->unk40;
                                         s32 d = ob + obj->boxHeight - eb;
 
-                                        oh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->boxDepth * d, obj->boxHeight);
-                                        oyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->boxOfsY * d, obj->boxHeight);
+                                        oh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->boxDepth * d,
+                                                                                         obj->boxHeight);
+                                        oyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->boxOfsY * d,
+                                                                                          obj->boxHeight);
                                     }
                                     if (sy + oyo2 - oh2 < esy + eyo2 && sy + oyo2 > esy + eyo2 - eh2)
                                     {
@@ -721,7 +736,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed || ((obj->flags20D.byte & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
+                                        if (pushed || ((obj->flags20D.byte & 0x40) &&
+                                                       (obj->unk18 > 0 || obj->unk40 > 0)))
                                             lim = e->posX + ((e->boxWidth + obj->boxWidth) >> 1);
                                         else
                                             lim = obj->tgtX;
@@ -738,7 +754,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed || ((obj->flags20D.byte & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
+                                        if (pushed || ((obj->flags20D.byte & 0x40) &&
+                                                       (obj->unk18 > 0 || obj->unk40 > 0)))
                                             lim = e->posX - ((e->boxWidth + obj->boxWidth) >> 1);
                                         else
                                             lim = obj->tgtX;
@@ -755,7 +772,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed || ((obj->flags20D.byte & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
+                                        if (pushed || ((obj->flags20D.byte & 0x40) &&
+                                                       (obj->unk18 > 0 || obj->unk40 > 0)))
                                             lim = e->posY + (e->boxOfsY + obj->boxDepth - obj->boxOfsY);
                                         else
                                             lim = obj->tgtY;
@@ -772,7 +790,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed || ((obj->flags20D.byte & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
+                                        if (pushed || ((obj->flags20D.byte & 0x40) &&
+                                                       (obj->unk18 > 0 || obj->unk40 > 0)))
                                             lim = e->posY + (e->boxOfsY - e->boxDepth - obj->boxOfsY);
                                         else
                                             lim = obj->tgtY;

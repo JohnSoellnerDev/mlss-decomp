@@ -130,7 +130,8 @@ void triple_set(struct Triple *dst, s32 x, s32 y, s32 z)
     dst->z = z;
 }
 
-/* Returns the sum of the object's unk1C, unk3C and unk20 fields (the same as obj_sum_unk1c_unk3c plus unk20). */
+/* Returns the sum of the object's unk1C, unk3C and unk20 fields (the same as obj_sum_unk1c_unk3c plus
+ * unk20). */
 s32 obj_field_getters(struct GroupObj *obj)
 {
     return obj->unk1C + obj->unk3C + obj->unk20;

@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Place-step actors: phase-based placements, approach and slide-fire states, random child throws and placement moves. */
+/* Place-step actors: phase-based placements, approach and slide-fire states, random child throws and
+ * placement moves. */
 
 void place_parts_by_phase_then_wait(struct Actor *obj);
 void spawn_phase_child(struct Actor *obj);

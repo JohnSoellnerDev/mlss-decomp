@@ -44,7 +44,6 @@
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
-
 /* How a bro shows on the Game Over screen: 8 bytes per bro at +0x78 of the party data
    (gParty, or the copy in a save slot). */
 struct OverlayBroLook
@@ -98,6 +97,7 @@ extern const u8 gTagBbww[];
 extern const u8 gOverlayPalA[];
 extern const u8 gOverlayPalB[];
 extern u16 gObjPalette12Shadow[];
+
 struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style)
 {
     struct OverlayChoice *choice;
@@ -135,7 +135,10 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     sys = (u8 *)&gSys;
     ((struct ByteBits *)&sys[0x889])->b0 = 0;
     obj->flags34.bits.hasSave = save_slot_in_use();
-    obj->save40 = obj->flags34.bits.hasSave ? &((struct OverlaySaveFile *)gSaveImageBuf)->slots[(gSaveSlotCtl.word << 28) >> 30].data[4] : NULL;
+    obj->save40 =
+        obj->flags34.bits.hasSave
+            ? &((struct OverlaySaveFile *)gSaveImageBuf)->slots[(gSaveSlotCtl.word << 28) >> 30].data[4]
+            : NULL;
     obj->style35 = style;
     obj->selMin37 = !obj->flags34.bits.hasSave;
     obj->selMax38 = 1;
@@ -209,8 +212,10 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         else
             id = 0x6006;
         obj->sprites48[i] = (struct OverlaySprite *)create_obj_de4(0, id, 1, -1, -1, -1, -1);
-        obj_load_record((struct Sprite *)obj->sprites48[i], !hide ? member->looks[i & 1].anim : (i & 1), -1, NULL, 0);
-        obj_load_record((struct Sprite *)obj->sprites48[i], obj->sprites48[i]->anim21, !hide ? member->looks[i & 1].frame : 0, NULL, 0);
+        obj_load_record((struct Sprite *)obj->sprites48[i], !hide ? member->looks[i & 1].anim : (i & 1), -1,
+                        NULL, 0);
+        obj_load_record((struct Sprite *)obj->sprites48[i], obj->sprites48[i]->anim21,
+                        !hide ? member->looks[i & 1].frame : 0, NULL, 0);
         {
             struct OverlaySprite *s = obj->sprites48[i];
             u32 flip = member->looks[i & 1].flipH;
@@ -251,10 +256,12 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     obj->heap20 = heap_alloc(0x201F, 1, gTagBbww, 1);
     obj->tiles24 = (void *)(((u32)obj->heap20 + 0x1F) & 0xFFFFFFE0);
     /* This call passes the margins and the spacing as full words. */
-    ((void (*)(struct TextPrinter *, void *, u32, u32, u32, u32, u32, u32, u32, u32))text_printer_setup)(obj->heap2C, obj->tiles24, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
+    ((void (*)(struct TextPrinter *, void *, u32, u32, u32, u32, u32, u32, u32, u32))text_printer_setup)(
+        obj->heap2C, obj->tiles24, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
     if (obj->flags34.bits.hasSave)
     {
-        text_set_string(obj->heap2C, 0, 0x2B, (((const struct LangText *)(gText + 0x110DE4))->text[gSys.lang] + 2));
+        text_set_string(obj->heap2C, 0, 0x2B,
+                        (((const struct LangText *)(gText + 0x110DE4))->text[gSys.lang] + 2));
         do
         {
             struct TextPrinter *voice = obj->heap2C;
@@ -373,6 +380,7 @@ done:
     *(u16 *)0x02000000 = 0x1C40;
     return obj;
 }
+
 extern void *gMapScrollBuf; /* map scroll buffer (gMapScrollTag): see struct HblankScroll */
 extern const u8 gScrollGroupEnd[]; /* last scanline of each scroll group */
 
@@ -428,12 +436,12 @@ struct CfgFlags8
     u8 hi : 2;
 } __attribute__((packed));
 
-
 struct TextBoxObj
 {
     u8 filler0[0x14];
     u8 *owner14;
 };
+
 extern u8 gMapSceneClass[];
 extern u8 gMapScrollTag[];
 extern u8 gDigitsObjTag[];
@@ -465,155 +473,156 @@ static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
 
 void overlay_update(struct OverlayObj *obj)
 {
-  switch (obj->state)
-  {
+    switch (obj->state)
+    {
     case 0:
-      obj->state = 1;
-      break;
+        obj->state = 1;
+        break;
 
     case 1:
     {
-      s32 timer = obj->timer1C - 1;
+        s32 timer = obj->timer1C - 1;
 
-      obj->timer1C = timer;
-      gBgRequestPtr->evy = timer;
-      if (gBgRequestPtr->evy == 0)
-      {
-        obj->timer1C = 60;
-        obj->state++;
-      }
-      break;
+        obj->timer1C = timer;
+        gBgRequestPtr->evy = timer;
+        if (gBgRequestPtr->evy == 0)
+        {
+            obj->timer1C = 60;
+            obj->state++;
+        }
+        break;
     }
 
     case 2:
-      if (gSys.keys[0].pressed & 1)
-      {
-        obj->timer1C = 0x10;
-        set_slot_fields(1, 0, 0x20);
-        set_slot_value(10, -1);
-        obj->state = (obj->sel36 == 0) ? (3) : (4);
-      }
-      else
-      {
-        s32 prev = obj->sel36;
-        u32 old;
-        s32 idx;
+        if (gSys.keys[0].pressed & 1)
+        {
+            obj->timer1C = 0x10;
+            set_slot_fields(1, 0, 0x20);
+            set_slot_value(10, -1);
+            obj->state = (obj->sel36 == 0) ? (3) : (4);
+        }
+        else
+        {
+            s32 prev = obj->sel36;
+            u32 old;
+            s32 idx;
 
-        if (gSys.keys[0].fired & 0x40)
-        {
-          if ((--obj->sel36) < obj->selMin37)
-          {
-            obj->sel36 = obj->selMax38;
-          }
-          set_slot_value(0x5F, -1);
+            if (gSys.keys[0].fired & 0x40)
+            {
+                if ((--obj->sel36) < obj->selMin37)
+                {
+                    obj->sel36 = obj->selMax38;
+                }
+                set_slot_value(0x5F, -1);
+            }
+            else if (gSys.keys[0].fired & 0x80)
+            {
+                if ((++obj->sel36) > obj->selMax38)
+                {
+                    obj->sel36 = obj->selMin37;
+                }
+                set_slot_value(0x5F, -1);
+            }
+            old = obj->flags34.byte >> 1;
+            old = old & 1;
+            obj->flags34.bits.notFirst = obj->sel36 != 0;
+            if (obj->flags34.bits.notFirst != old)
+            {
+                idx = obj->flags34.bits.notFirst * 2;
+                sprite_update_cd0((struct Sprite *)obj->sprites48[idx]);
+                sprite_update_cd0((struct Sprite *)obj->sprites48[(obj->flags34.bits.notFirst * 2) + 1]);
+                obj_release_slots((struct Sprite *)obj->sprites48[old * 2]);
+                obj_release_slots((struct Sprite *)obj->sprites48[(old * 2) + 1]);
+            }
+            if (prev != obj->sel36)
+            {
+                dma_copy_or_queue(obj->heap20 + (obj->sel36 * 0x80), (void *)0x0600C400, 0x80, 0x20, 0);
+            }
+            obj->cursor44->y = (obj->sel36 * 0x1A) + 0x31;
         }
-        else if (gSys.keys[0].fired & 0x80)
-        {
-          if ((++obj->sel36) > obj->selMax38)
-          {
-            obj->sel36 = obj->selMin37;
-          }
-          set_slot_value(0x5F, -1);
-        }
-        old = obj->flags34.byte >> 1;
-        old = old & 1;
-        obj->flags34.bits.notFirst = obj->sel36 != 0;
-        if (obj->flags34.bits.notFirst != old)
-        {
-          idx = obj->flags34.bits.notFirst * 2;
-          sprite_update_cd0((struct Sprite *)obj->sprites48[idx]);
-          sprite_update_cd0((struct Sprite *)obj->sprites48[(obj->flags34.bits.notFirst * 2) + 1]);
-          obj_release_slots((struct Sprite *)obj->sprites48[old * 2]);
-          obj_release_slots((struct Sprite *)obj->sprites48[(old * 2) + 1]);
-        }
-        if (prev != obj->sel36)
-        {
-          dma_copy_or_queue(obj->heap20 + (obj->sel36 * 0x80), (void *) 0x0600C400, 0x80, 0x20, 0);
-        }
-        obj->cursor44->y = (obj->sel36 * 0x1A) + 0x31;
-      }
-      break;
+        break;
 
     case 3:
     {
-      s32 timer = obj->timer1C - 1;
+        s32 timer = obj->timer1C - 1;
 
-      obj->timer1C = timer;
-      if (obj->timer1C == 0)
-      {
-        slot_reset(1);
-        if (obj != 0)
+        obj->timer1C = timer;
+        if (obj->timer1C == 0)
         {
-          overlay_delete(obj, 3);
+            slot_reset(1);
+            if (obj != 0)
+            {
+                overlay_delete(obj, 3);
+            }
+            if (obj->owner14 != 0)
+            {
+                obj_teardown_subs(obj->owner14, 3);
+            }
+            state_free();
+            gBgRequestPtr->effect = 0;
+            gSaveSlotCtl.bits.bit1 = 1;
+            ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, 0x570);
+            load_save_slot();
+            state_load();
+            set_sys24_request(
+                ((struct SaveFile *)gSaveImageBuf)->slots[(gSaveSlotCtl.word << 28) >> 30].playTime);
+            link_window_open(1);
+            return;
         }
-        if (obj->owner14 != 0)
-        {
-          obj_teardown_subs(obj->owner14, 3);
-        }
-        state_free();
-        gBgRequestPtr->effect = 0;
-        gSaveSlotCtl.bits.bit1 = 1;
-        ((void (*)(u32, void *, u32)) gMemRoutines)(0, gSaveData, 0x570);
-        load_save_slot();
-        state_load();
-        set_sys24_request(((struct SaveFile *) gSaveImageBuf)->slots[(gSaveSlotCtl.word << 28) >> 30].playTime);
-        link_window_open(1);
-        return;
-      }
-      gBgRequestPtr->evy = 0x10 - timer;
-      break;
+        gBgRequestPtr->evy = 0x10 - timer;
+        break;
     }
 
     case 4:
     {
-      s32 timer = obj->timer1C - 1;
+        s32 timer = obj->timer1C - 1;
 
-      obj->timer1C = timer;
-      if (obj->timer1C == 0)
-      {
-        struct OverlayChoice *rec = &gStyleRecordPtrs[obj->style35][obj->sel36 - 1];
-        u8 *owner = obj->owner14;
-        struct BroStats *bros;
-        u16 *wait;
-        s32 zero;
+        obj->timer1C = timer;
+        if (obj->timer1C == 0)
+        {
+            struct OverlayChoice *rec = &gStyleRecordPtrs[obj->style35][obj->sel36 - 1];
+            u8 *owner = obj->owner14;
+            struct BroStats *bros;
+            u16 *wait;
+            s32 zero;
 
-        slot_reset(1);
-        if (obj != 0)
-        {
-          overlay_delete(obj, 3);
+            slot_reset(1);
+            if (obj != 0)
+            {
+                overlay_delete(obj, 3);
+            }
+            set_flags_2_3(owner);
+            *((struct OverlayChoice **)(owner + 0xE4)) = rec;
+            wait = (u16 *)(owner + 0x128);
+            zero = 0;
+            *wait = zero;
+            ((struct ByteBits *)(owner + 0x2A8))->b6 = 0;
+            ((struct ByteBits *)(owner + 0xF9))->b7 = 0;
+            if ((*(*((u8 **)(owner + 0x20)))) & 1)
+            {
+                obj_pack_attrs((struct PackObj *)owner);
+            }
+            if ((owner[0x208] & 0x90) == 0x80)
+            {
+                follow_anchor((struct Room *)owner, 1);
+            }
+            pair_set_mode((struct Room *)owner, 0, 0);
+            draw_entity_sprite((struct Room *)owner);
+            ((struct ByteBits *)(owner + 0xF8))->b2 = 1;
+            gSys.tickOn = 1;
+            bros = (struct BroStats *)gParty;
+            bros[0].hp = bros[0].maxHp;
+            bros[0].bp = bros[0].maxBp;
+            bros[1].hp = bros[1].maxHp;
+            bros[1].bp = bros[1].maxBp;
+            return;
         }
-        set_flags_2_3(owner);
-        *((struct OverlayChoice **) (owner + 0xE4)) = rec;
-        wait = (u16 *) (owner + 0x128);
-        zero = 0;
-        *wait = zero;
-        ((struct ByteBits *) (owner + 0x2A8))->b6 = 0;
-        ((struct ByteBits *) (owner + 0xF9))->b7 = 0;
-        if ((*(*((u8 **) (owner + 0x20)))) & 1)
-        {
-          obj_pack_attrs((struct PackObj *)owner);
-        }
-        if ((owner[0x208] & 0x90) == 0x80)
-        {
-          follow_anchor((struct Room *)owner, 1);
-        }
-        pair_set_mode((struct Room *)owner, 0, 0);
-        draw_entity_sprite((struct Room *)owner);
-        ((struct ByteBits *) (owner + 0xF8))->b2 = 1;
-        gSys.tickOn = 1;
-        bros = (struct BroStats *) gParty;
-        bros[0].hp = bros[0].maxHp;
-        bros[0].bp = bros[0].maxBp;
-        bros[1].hp = bros[1].maxHp;
-        bros[1].bp = bros[1].maxBp;
-        return;
-      }
-      gBgRequestPtr->evy = 0x10 - timer;
-      break;
+        gBgRequestPtr->evy = 0x10 - timer;
+        break;
     }
-  }
+    }
 
-  update_obj_list();
+    update_obj_list();
 }
 
 /* Draws the text box's HUD sprites into the OAM buffer: the two corner tiles (mode 4 uses the
@@ -657,7 +666,8 @@ void textbox_draw_oam(struct TextBoxObj *obj)
     oam = draw_two_values(oam, member[0x30], member[0x6C], 0);
     hours = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(playSeconds, 0xE10);
     oam = text_sprites_b(oam, MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(hours, 0x3C),
-                         MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(hours, 0x3C), *(u16 *)(member + 0x88));
+                         MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(hours, 0x3C),
+                         *(u16 *)(member + 0x88));
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
@@ -726,7 +736,12 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     *(struct LogoScene **)(child + 0x14) = obj;
     gUnpackTailRoutine = 0;
     init_obj_09a8(0, 0, 0, 0x80);
-    ((struct { u8 lo2 : 2; u8 b2 : 1; u8 rest : 5; } *)&gObjLists)->b2 = 1;
+    ((struct {
+        u8 lo2 : 2;
+        u8 b2 : 1;
+        u8 rest : 5;
+    } *)&gObjLists)
+        ->b2 = 1;
     obj->sprite40 = create_obj_de4(2, 0x1001, 1, -1, -1, -1, -1);
     obj_load_record(obj->sprite40, 0xC, -1, NULL, 0);
     obj->sprite40->x = 0x50;
@@ -753,7 +768,8 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     fill = 0;
     cpu_fast_set(&fill, (void *)0x0600E500, 0x010000C0);
     gRamDecompressRoutine(gDeveloperLogoCorporationMap, block);
-    cpu_fast_set(block, (void *)0x0600C000, (read_varlen_plus1(gDeveloperLogoCorporationMap) >> 2) & 0x1FFFFF);
+    cpu_fast_set(block, (void *)0x0600C000,
+                 (read_varlen_plus1(gDeveloperLogoCorporationMap) >> 2) & 0x1FFFFF);
     cpu_fast_set(gSceneBgMapB, (void *)0x0600E800, 0x140);
     heap_free_b(block);
     gUnpackTailRoutine = decompress_routine_tail;
@@ -780,7 +796,11 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     sprite_update_cd0(obj->sprite44);
     obj->unk38 = 0;
     obj->unk34 = 0x75;
-    ((struct { u8 b0 : 1; u8 rest : 7; } *)&obj->flags1D)->b0 = 1;
+    ((struct {
+         u8 b0 : 1;
+         u8 rest : 7;
+     } *)&obj->flags1D)
+        ->b0 = 1;
     obj->flags0 = 0;
     *(u16 *)0x02000000 = 0x1140;
     return obj;
@@ -789,6 +809,7 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
 extern const u8 gTextboxScenePalette[];
 extern const u8 gSceneNextTaskTag[];
 extern const u8 gTextboxOpenTag[];
+
 /* One frame of a scene object. flags0 is its stage: 0-2 slide the two sprites in with a flicker and
  * the 0x86/0xDD sound cues, 3-4 fade the palette and show the textbox scene's graphics, 5-6 wait
  * (a key press skips it) and then remove the object and open the next textbox or scene task. While
@@ -934,13 +955,22 @@ void scene_step(struct LogoScene *obj)
                 setup_obj_10bc(obj->sprite40, 2, 0x100D, 1, -1, -1, -1, -1);
                 obj_load_record(obj->sprite40, 0, -1, NULL, 0);
                 sprite_update_cd0(obj->sprite40);
-                ((struct { u32 lo6 : 6; u32 b6 : 1; u32 b7 : 1; } __attribute__((packed)) *)((u8 *)obj->sprite40 + 0x11))->b6 ^= 1;
+                ((struct {
+                    u32 lo6 : 6;
+                    u32 b6 : 1;
+                    u32 b7 : 1;
+                } __attribute__((packed)) *)((u8 *)obj->sprite40 + 0x11))
+                    ->b6 ^= 1;
                 obj->sprite40->flags.bits.mode = 1;
                 setup_obj_10bc(obj->sprite44, 2, 0x100E, 1, -1, -1, -1, -1);
                 obj_load_record(obj->sprite44, 0, -1, NULL, 0);
                 sprite_update_cd0(obj->sprite44);
                 obj->sprite44->flags.bits.mode = 1;
-                ((struct { u8 b0 : 1; u8 rest : 7; } *)&obj->flags1D)->b0 = 0;
+                ((struct {
+                     u8 b0 : 1;
+                     u8 rest : 7;
+                 } *)&obj->flags1D)
+                    ->b0 = 0;
             }
         }
         bgY = obj->unk20 / 256;
@@ -966,7 +996,6 @@ struct BgAffineSrc
     u8 filler12[2];
 };
 
-
 struct BgAffineDst
 {
     s16 pa;
@@ -977,7 +1006,6 @@ struct BgAffineDst
     s32 dy;
 };
 
-
 /* A zooming logo part of the map scene: velocity, y position and scale (0x100 = 1:1). */
 struct MapTween
 {
@@ -987,7 +1015,6 @@ struct MapTween
     s32 scaleX;
     s32 scaleY;
 };
-
 
 /* The map scene (scene_start_task, gMapSceneClass, 0xE4 bytes). */
 struct MapScene
@@ -1026,131 +1053,131 @@ struct MapScene
     struct Sprite *sprites[9];   /* 0xC0 */
 };
 
-
 struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 mode)
 {
-  struct Sys *sys;
-  u8 *save;
-  struct SaveFlags7 *flags;
-  struct CfgFlags8 *cfg;
-  void **digitsSlot;
-  void *block;
-  u16 *first;
-  u16 *tbl;
-  u32 code;
-  u32 i;
-  u8 *palette;
-  task_insert((struct ListNode *)obj, prio, tag);
-  obj->vtable = gMapSceneClass;
-  *(u16 *)gBgPaletteShadow = 0x7FFF;
-  sys = &gSys;
-  sys->bgPalDirty = 1;
-  *((u16 *) 0x02000000) = 0;
-  frame_update();
-  sys->keys[0].interval = 8;
-  save = ptr_03000ffc_plus_1ff8();
-  *((u32 *) gResetInfo) = *((u32 *) save);
-  gResetInfo[4] = save[4];
-  flags = (struct SaveFlags7 *) (&gResetInfo[7]);
-  flags->lo2 = 0;
-  cfg = (struct CfgFlags8 *) (gSaveImageBuf + 8);
-  flags->b2 = cfg->b3;
-  flags->b3 = cfg->b5;
-  flags->b4 = cfg->lo3;
-  flags->b7 = sys->linkMode;
-  gMapScrollBuf = (u8 *) heap_alloc2(0x154, 0, gMapScrollTag, 1);
-  digitsSlot = (void **) (((u8 *) obj) + 0xB8);
-  *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag, *((u32 *) gResetInfo), gResetInfo[4]);
-  ((struct TextBoxObj *) (*digitsSlot))->owner14 = (u8 *) obj;
-  obj->cursor = (mode != 0) ? (mode - 1) : (0);
-  obj->menuAnim = 0;
-  obj->timer = 0x10;
-  obj->closing = 0;
-  obj->canSkip = 1;
-  obj->parts[0] = 0;
-  for (i = 1; i < 6; i++)
-    obj->parts[i] = 0xFF;
-  gUnpackTailRoutine = 0;
-  block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
-  gRamDecompressRoutine(gTitleSkyCopyright, block);
-  cpu_fast_set(block, (void *) 0x06000000, (read_varlen_plus1(gTitleSkyCopyright) >> 2) & 0x1FFFFF);
-  gRamDecompressRoutine(gSharedBg083a61ec, block);
-  cpu_fast_set(block, (void *) 0x06004000, (read_varlen_plus1(gSharedBg083a61ec) >> 2) & 0x1FFFFF);
-  cpu_fast_set(gMapStartBg0Map, (void *) 0x0600C000, 0x140);
-  cpu_fast_set(gMapStartBg1Map, (void *) 0x0600D000, 0x400);
-  cpu_fast_set(gMapStartBg2Map, (void *) 0x0600C800, 0x138);
-  heap_free_b(block);
-  init_obj_09a8(0, 0, 0, 0);
-  first = (u16 *) gMapStartFirstObjectByLang;
-  code = first[gSys.lang];
-  tbl = (u16 *) gMapStartObjectTable;
-  obj->sprites[0] = create_obj_de4(0, code, tbl[1], -1, -1, -1, -1);
-  obj_load_record(obj->sprites[0], 0, -1, 0, 0);
-  for (i = 1; i < 9; i++)
-  {
-    *(obj->sprites + i) = create_obj_de4(0, tbl[i * 2], tbl[(i * 2) + 1], -1, -1, -1, -1);
-    obj_load_record(*(obj->sprites + i), 0, -1, 0, 0);
-  }
-
-  if (mode == 0)
-  {
-    obj->x = 0x7800;
-    obj->y = 0;
+    struct Sys *sys;
+    u8 *save;
+    struct SaveFlags7 *flags;
+    struct CfgFlags8 *cfg;
+    void **digitsSlot;
+    void *block;
+    u16 *first;
+    u16 *tbl;
+    u32 code;
+    u32 i;
+    u8 *palette;
+    task_insert((struct ListNode *)obj, prio, tag);
+    obj->vtable = gMapSceneClass;
+    *(u16 *)gBgPaletteShadow = 0x7FFF;
+    sys = &gSys;
+    sys->bgPalDirty = 1;
+    *((u16 *)0x02000000) = 0;
+    frame_update();
+    sys->keys[0].interval = 8;
+    save = ptr_03000ffc_plus_1ff8();
+    *((u32 *)gResetInfo) = *((u32 *)save);
+    gResetInfo[4] = save[4];
+    flags = (struct SaveFlags7 *)(&gResetInfo[7]);
+    flags->lo2 = 0;
+    cfg = (struct CfgFlags8 *)(gSaveImageBuf + 8);
+    flags->b2 = cfg->b3;
+    flags->b3 = cfg->b5;
+    flags->b4 = cfg->lo3;
+    flags->b7 = sys->linkMode;
+    gMapScrollBuf = (u8 *)heap_alloc2(0x154, 0, gMapScrollTag, 1);
+    digitsSlot = (void **)(((u8 *)obj) + 0xB8);
+    *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag,
+                                 *((u32 *)gResetInfo), gResetInfo[4]);
+    ((struct TextBoxObj *)(*digitsSlot))->owner14 = (u8 *)obj;
+    obj->cursor = (mode != 0) ? (mode - 1) : (0);
+    obj->menuAnim = 0;
+    obj->timer = 0x10;
+    obj->closing = 0;
+    obj->canSkip = 1;
+    obj->parts[0] = 0;
+    for (i = 1; i < 6; i++)
+        obj->parts[i] = 0xFF;
+    gUnpackTailRoutine = 0;
+    block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
+    gRamDecompressRoutine(gTitleSkyCopyright, block);
+    cpu_fast_set(block, (void *)0x06000000, (read_varlen_plus1(gTitleSkyCopyright) >> 2) & 0x1FFFFF);
+    gRamDecompressRoutine(gSharedBg083a61ec, block);
+    cpu_fast_set(block, (void *)0x06004000, (read_varlen_plus1(gSharedBg083a61ec) >> 2) & 0x1FFFFF);
+    cpu_fast_set(gMapStartBg0Map, (void *)0x0600C000, 0x140);
+    cpu_fast_set(gMapStartBg1Map, (void *)0x0600D000, 0x400);
+    cpu_fast_set(gMapStartBg2Map, (void *)0x0600C800, 0x138);
+    heap_free_b(block);
+    init_obj_09a8(0, 0, 0, 0);
+    first = (u16 *)gMapStartFirstObjectByLang;
+    code = first[gSys.lang];
+    tbl = (u16 *)gMapStartObjectTable;
+    obj->sprites[0] = create_obj_de4(0, code, tbl[1], -1, -1, -1, -1);
+    obj_load_record(obj->sprites[0], 0, -1, 0, 0);
+    for (i = 1; i < 9; i++)
     {
-      u32 scale = 0x200;
-      *((u16 *) (((u8 *) obj) + 0x2A)) = scale;
+        *(obj->sprites + i) = create_obj_de4(0, tbl[i * 2], tbl[(i * 2) + 1], -1, -1, -1, -1);
+        obj_load_record(*(obj->sprites + i), 0, -1, 0, 0);
     }
-    obj_load_record(obj->sprites[5], 0, 0, NULL, 0);
-    obj->sprites[5]->x = 0x78;
-    obj->sprites[5]->y = 0;
-    obj->sprites[5]->unk1F.bits.prio0 = 0;
-    obj->sprites[5]->unk1F.bits.prio1 = 1;
-    obj->sprites[5]->unkE = 2;
-    sprite_update_cd0(obj->sprites[5]);
-  }
-  else
-  {
-    map_obj_draw_obj_setup_sprites(obj, mode);
-  }
-  gUnpackTailRoutine = decompress_routine_tail;
-  *(vu16 *)0x02000050 = 0xBF;
-  *(vu16 *)0x02000054 = 0x10;
-  *(vu16 *)0x02000008 = 0x1802;
-  *(vu16 *)0x0200000A = 0x5A03;
-  *(vu16 *)0x0200000C = 0x5984;
-  *(vu16 *)0x02000010 = 0;
-  *(vu16 *)0x02000012 = 0;
-  *(vu16 *)0x02000014 = 0;
-  *(vu16 *)0x02000016 = 0;
-  if (gSys.linkMode == 0)
-  {
-    palette = gMapPaletteB;
-  }
-  else
-  {
-    palette = gMapPaletteA;
-  }
-  cpu_fast_set(palette, gBgPaletteShadow, 0x70);
-  *(u16 *)gBgPaletteShadow = 0x7FFF;
-  gSys.bgPalDirty = 0xFFFF;
-  ((struct 
-  {
-    s16 unk0;
-    u16 unk2;
-  } *) (&gSys))->unk0 = -1;
-  set_irq_callback(2, hblank_scroll_table_dma);
-  set_slot_target(0, 0x29, -1);
-  if (mode == 0)
-  {
-    obj->fadeNext = 0;
-    *((u16 *) 0x02000000) |= 0x1241;
-  }
-  else
-  {
-    obj->fadeNext = 2;
-    *((u16 *) 0x02000000) |= 0x1741;
-  }
-  return obj;
+
+    if (mode == 0)
+    {
+        obj->x = 0x7800;
+        obj->y = 0;
+        {
+            u32 scale = 0x200;
+            *((u16 *)(((u8 *)obj) + 0x2A)) = scale;
+        }
+        obj_load_record(obj->sprites[5], 0, 0, NULL, 0);
+        obj->sprites[5]->x = 0x78;
+        obj->sprites[5]->y = 0;
+        obj->sprites[5]->unk1F.bits.prio0 = 0;
+        obj->sprites[5]->unk1F.bits.prio1 = 1;
+        obj->sprites[5]->unkE = 2;
+        sprite_update_cd0(obj->sprites[5]);
+    }
+    else
+    {
+        map_obj_draw_obj_setup_sprites(obj, mode);
+    }
+    gUnpackTailRoutine = decompress_routine_tail;
+    *(vu16 *)0x02000050 = 0xBF;
+    *(vu16 *)0x02000054 = 0x10;
+    *(vu16 *)0x02000008 = 0x1802;
+    *(vu16 *)0x0200000A = 0x5A03;
+    *(vu16 *)0x0200000C = 0x5984;
+    *(vu16 *)0x02000010 = 0;
+    *(vu16 *)0x02000012 = 0;
+    *(vu16 *)0x02000014 = 0;
+    *(vu16 *)0x02000016 = 0;
+    if (gSys.linkMode == 0)
+    {
+        palette = gMapPaletteB;
+    }
+    else
+    {
+        palette = gMapPaletteA;
+    }
+    cpu_fast_set(palette, gBgPaletteShadow, 0x70);
+    *(u16 *)gBgPaletteShadow = 0x7FFF;
+    gSys.bgPalDirty = 0xFFFF;
+    ((struct {
+        s16 unk0;
+        u16 unk2;
+    } *)(&gSys))
+        ->unk0 = -1;
+    set_irq_callback(2, hblank_scroll_table_dma);
+    set_slot_target(0, 0x29, -1);
+    if (mode == 0)
+    {
+        obj->fadeNext = 0;
+        *((u16 *)0x02000000) |= 0x1241;
+    }
+    else
+    {
+        obj->fadeNext = 2;
+        *((u16 *)0x02000000) |= 0x1741;
+    }
+    return obj;
 }
 
 void scene_reset_sprites(struct MapScene *obj)
@@ -1197,86 +1224,88 @@ void scene_reset_sprites(struct MapScene *obj)
     obj->tweens[0].scaleY = 0x100;
     obj->parts[0] = 0xFF;
 }
+
 extern const u8 gAnimTable083a8e38[];
+
 void map_obj_draw_obj_setup_sprites(struct MapScene *obj, u32 count)
 {
-  u8 i;
-  s32 j;
-  s32 y;
-  struct Sprite **slot;
-  const u8 *table;
-  u8 *lang;
-  obj_release_slots(obj->sprites[6]);
-  obj_release_slots(obj->sprites[0]);
-  i = 2;
-  j = 0;
-  table = gAnimTable083a8e38;
-  lang = &gSysLang;
-  for (y = 0x64; y < 0xA0; i++, j++, y += 20)
-  {
-    slot = &obj->sprites[i];
-    obj_load_record((*slot), table[((*lang) * 3) + j], 0, NULL, 0);
-    (*slot)->x = 0xB4;
-    (*slot)->y = y;
-    sprite_update_cd0((*slot));
-  }
+    u8 i;
+    s32 j;
+    s32 y;
+    struct Sprite **slot;
+    const u8 *table;
+    u8 *lang;
+    obj_release_slots(obj->sprites[6]);
+    obj_release_slots(obj->sprites[0]);
+    i = 2;
+    j = 0;
+    table = gAnimTable083a8e38;
+    lang = &gSysLang;
+    for (y = 0x64; y < 0xA0; i++, j++, y += 20)
+    {
+        slot = &obj->sprites[i];
+        obj_load_record((*slot), table[((*lang) * 3) + j], 0, NULL, 0);
+        (*slot)->x = 0xB4;
+        (*slot)->y = y;
+        sprite_update_cd0((*slot));
+    }
 
-  obj_load_record(obj->sprites[1], 0xD, 0, NULL, 0);
-  obj->sprites[1]->x = 0x70;
-  obj->sprites[1]->y = (obj->cursor * 20) + 0x5C;
-  sprite_update_cd0(obj->sprites[1]);
-  obj_load_record(obj->sprites[8], 0, 0, NULL, 0);
-  obj->sprites[8]->x = 0x79;
-  obj->sprites[8]->y = 0x50;
-  obj->sprites[8]->unk04 = 0x100;
-  obj->sprites[8]->scale = 0x100;
-  obj->sprites[8]->unk1F.bits.prio0 = 0;
-  obj->sprites[8]->unk1F.bits.prio1 = 0;
-  obj->sprites[8]->unkE = 2;
-  sprite_update_cd0(obj->sprites[8]);
-  obj_load_record(obj->sprites[5], 4, 0, NULL, 0);
-  obj->sprites[5]->x = 0x40;
-  obj->sprites[5]->y = 0x8C;
-  obj->sprites[5]->unk1F.bits.prio0 = 0;
-  obj->sprites[5]->unk1F.bits.prio1 = 1;
-  obj->sprites[5]->unkE = 2;
-  sprite_update_cd0(obj->sprites[5]);
-  obj_load_record(obj->sprites[7], ((count - 1) * 3) + 1, 0, NULL, 0);
-  obj->sprites[7]->x = 0x40;
-  obj->sprites[7]->y = 0x8C;
-  obj->sprites[7]->unk1F.bits.prio0 = 1;
-  obj->sprites[7]->unkE = 1;
-  sprite_update_cd0(obj->sprites[7]);
-  obj->menuAnim = 1;
-  gBgRequestPtr->win0On = 1;
-  gBgRequestPtr->win0Right = 0xF0;
-  gBgRequestPtr->win0Left = 0;
-  gBgRequestPtr->win0Bottom = 0xA0;
-  gBgRequestPtr->win0Top = 0x90;
-  gBgRequestPtr->in0Bg0 = 1;
-  gBgRequestPtr->in0Bg1 = 1;
-  gBgRequestPtr->in0Bg2 = 1;
-  gBgRequestPtr->in0Bg3 = 1;
-  gBgRequestPtr->in0Obj = 0;
-  gBgRequestPtr->in0Eff = 1;
-  gBgRequestPtr->outBg0 = 1;
-  gBgRequestPtr->outBg1 = 1;
-  gBgRequestPtr->outBg2 = 1;
-  gBgRequestPtr->outBg3 = 1;
-  gBgRequestPtr->outObj = 1;
-  gBgRequestPtr->outEff = 1;
-  *(u16 *)0x02000018 = 0;
-  *(u16 *)0x0200001A = 0;
-  *(u16 *)0x02000020 = 0x100;
-  *(u16 *)0x02000022 = 0;
-  *(u16 *)0x02000024 = 0;
-  *(u16 *)0x02000026 = 0x100;
-  *(u32 *)0x02000028 = 0;
-  *(u32 *)0x0200002C = 0;
-  obj->tweens[0].y = 0;
-  obj->tweens[0].scaleX = 0x100;
-  obj->tweens[0].scaleY = 0x100;
-  sio_multi_setup();
+    obj_load_record(obj->sprites[1], 0xD, 0, NULL, 0);
+    obj->sprites[1]->x = 0x70;
+    obj->sprites[1]->y = (obj->cursor * 20) + 0x5C;
+    sprite_update_cd0(obj->sprites[1]);
+    obj_load_record(obj->sprites[8], 0, 0, NULL, 0);
+    obj->sprites[8]->x = 0x79;
+    obj->sprites[8]->y = 0x50;
+    obj->sprites[8]->unk04 = 0x100;
+    obj->sprites[8]->scale = 0x100;
+    obj->sprites[8]->unk1F.bits.prio0 = 0;
+    obj->sprites[8]->unk1F.bits.prio1 = 0;
+    obj->sprites[8]->unkE = 2;
+    sprite_update_cd0(obj->sprites[8]);
+    obj_load_record(obj->sprites[5], 4, 0, NULL, 0);
+    obj->sprites[5]->x = 0x40;
+    obj->sprites[5]->y = 0x8C;
+    obj->sprites[5]->unk1F.bits.prio0 = 0;
+    obj->sprites[5]->unk1F.bits.prio1 = 1;
+    obj->sprites[5]->unkE = 2;
+    sprite_update_cd0(obj->sprites[5]);
+    obj_load_record(obj->sprites[7], ((count - 1) * 3) + 1, 0, NULL, 0);
+    obj->sprites[7]->x = 0x40;
+    obj->sprites[7]->y = 0x8C;
+    obj->sprites[7]->unk1F.bits.prio0 = 1;
+    obj->sprites[7]->unkE = 1;
+    sprite_update_cd0(obj->sprites[7]);
+    obj->menuAnim = 1;
+    gBgRequestPtr->win0On = 1;
+    gBgRequestPtr->win0Right = 0xF0;
+    gBgRequestPtr->win0Left = 0;
+    gBgRequestPtr->win0Bottom = 0xA0;
+    gBgRequestPtr->win0Top = 0x90;
+    gBgRequestPtr->in0Bg0 = 1;
+    gBgRequestPtr->in0Bg1 = 1;
+    gBgRequestPtr->in0Bg2 = 1;
+    gBgRequestPtr->in0Bg3 = 1;
+    gBgRequestPtr->in0Obj = 0;
+    gBgRequestPtr->in0Eff = 1;
+    gBgRequestPtr->outBg0 = 1;
+    gBgRequestPtr->outBg1 = 1;
+    gBgRequestPtr->outBg2 = 1;
+    gBgRequestPtr->outBg3 = 1;
+    gBgRequestPtr->outObj = 1;
+    gBgRequestPtr->outEff = 1;
+    *(u16 *)0x02000018 = 0;
+    *(u16 *)0x0200001A = 0;
+    *(u16 *)0x02000020 = 0x100;
+    *(u16 *)0x02000022 = 0;
+    *(u16 *)0x02000024 = 0;
+    *(u16 *)0x02000026 = 0x100;
+    *(u32 *)0x02000028 = 0;
+    *(u32 *)0x0200002C = 0;
+    obj->tweens[0].y = 0;
+    obj->tweens[0].scaleX = 0x100;
+    obj->tweens[0].scaleY = 0x100;
+    sio_multi_setup();
 }
 
 /* gResetInfo (scene_create copies the save header there) */
@@ -1350,6 +1379,7 @@ extern const s16 gMapZoomTweenTable[];
 extern const s16 gObjTweenSlot2[];
 extern const s16 gObjTweenSlot3[];
 extern const u8 gMapFadeOpenScreenTag[];
+
 void map_scene_update(struct MapScene *obj)
 {
     update_obj_list();
@@ -1736,7 +1766,8 @@ void map_scene_update(struct MapScene *obj)
                 case 1:
                     if (obj->y68 / 256 <= obj->row * 20 + 0x5C)
                     {
-                        obj_load_record(obj->sprites[obj->row + 2], gAnimTable083a8e38[gSys.lang * 3 + obj->row], 0, NULL, 0);
+                        obj_load_record(obj->sprites[obj->row + 2],
+                                        gAnimTable083a8e38[gSys.lang * 3 + obj->row], 0, NULL, 0);
                         obj->sprites[obj->row + 2]->x = 0xB4;
                         obj->sprites[obj->row + 2]->y = obj->row * 20 + 0x64;
                         sprite_update_cd0(obj->sprites[obj->row + 2]);
@@ -1859,7 +1890,8 @@ void map_scene_update(struct MapScene *obj)
             sio_reset_and_ack();
             serial_alloc_buffers(0);
             gBldCntShadow = 0;
-            open_screen(heap_alloc2(0x164, 0, gMapFadeOpenScreenTag, 0), 8, (u8 *)gMapFadeOpenScreenTag, 0xFFFF);
+            open_screen(heap_alloc2(0x164, 0, gMapFadeOpenScreenTag, 0), 8, (u8 *)gMapFadeOpenScreenTag,
+                        0xFFFF);
             break;
         case 1:
             ((struct SaveHeader *)gResetInfo)->flags7.lo2 = 1;
@@ -1909,47 +1941,47 @@ extern u8 gObjDigitsClass[];
 
 void oam_draw_unit_markers(struct DigitsObj *obj)
 {
-  u8 *parent = obj->parent;
-  u16 *oam;
-  struct ObjListHead *lists;
-  struct OamNode *node;
-  s32 i;
-  s32 j;
-  s16 top;
-  s16 bottom;
-  obj_list_pass_0a8c();
-  oam = gSys.oamCur;
-  lists = &gObjLists;
-  if (((u8) ((*((u8 **) (parent + 0xDC)))[0x21] - 3)) <= 2)
-  {
-    node = lists->oamCur;
-    top = gUnitMarkerTopY[(*(u8 **) (parent + 0xDC))[0x22] - 10];
-    for (i = 0; i < 6; i++)
+    u8 *parent = obj->parent;
+    u16 *oam;
+    struct ObjListHead *lists;
+    struct OamNode *node;
+    s32 i;
+    s32 j;
+    s16 top;
+    s16 bottom;
+    obj_list_pass_0a8c();
+    oam = gSys.oamCur;
+    lists = &gObjLists;
+    if (((u8)((*((u8 **)(parent + 0xDC)))[0x21] - 3)) <= 2)
     {
-      node->attr0 = top - 0x22;
-      node->attr1 = (i * 7) + 0x2B;
-      node->attr2 = (obj->digits[i] + 0x2C) | 0x2400;
-      node->attr3 = 0;
-      node->key = 0x40000000;
-      node = node->next;
-    }
+        node = lists->oamCur;
+        top = gUnitMarkerTopY[(*(u8 **)(parent + 0xDC))[0x22] - 10];
+        for (i = 0; i < 6; i++)
+        {
+            node->attr0 = top - 0x22;
+            node->attr1 = (i * 7) + 0x2B;
+            node->attr2 = (obj->digits[i] + 0x2C) | 0x2400;
+            node->attr3 = 0;
+            node->key = 0x40000000;
+            node = node->next;
+        }
 
-    bottom = gUnitMarkerBottomY[(*(u8 **) (parent + 0xDC))[0x22] - 10];
-    for (j = 0; j < 2; j++)
-    {
-      node->attr0 = bottom - 0x15;
-      node->attr1 = (j * 7) + 0x40;
-      node->attr2 = (obj->smallDigits[j] + 0x2C) | 0x2400;
-      node->attr3 = 0;
-      node->key = 0x40000000;
-      node = node->next;
-    }
+        bottom = gUnitMarkerBottomY[(*(u8 **)(parent + 0xDC))[0x22] - 10];
+        for (j = 0; j < 2; j++)
+        {
+            node->attr0 = bottom - 0x15;
+            node->attr1 = (j * 7) + 0x40;
+            node->attr2 = (obj->smallDigits[j] + 0x2C) | 0x2400;
+            node->attr3 = 0;
+            node->key = 0x40000000;
+            node = node->next;
+        }
 
-    lists->oamCur = node;
-  }
-  gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
-  oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
-  gSys.oamCur = oam;
+        lists->oamCur = node;
+    }
+    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
+    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
+    gSys.oamCur = oam;
 }
 
 /* Starts a digits task (struct DigitsObj, priority kind) showing `value` as 6 decimal digits and
@@ -2045,7 +2077,8 @@ struct LogoScene *scene_child_init(struct LogoScene *obj, u8 prio, u8 *data)
     return obj;
 }
 
-/* Serial IRQ callback (slot 1): loads the idle word 0xFEFE into the multi-play send register for the next exchange. */
+/* Serial IRQ callback (slot 1): loads the idle word 0xFEFE into the multi-play send register for the next
+ * exchange. */
 void sio_send_callback(void)
 {
     REG_SIOMLT_SEND = 0xFEFE;

@@ -62,7 +62,6 @@ struct HitRec
     u16 h26;
 };
 
-
 // Slot.flags7E bits 1-2: the lock bits
 struct SlotFlags7E
 {
@@ -120,7 +119,6 @@ struct SubStartCmd
     u16 unkC;
 };
 
-
 struct WorkHits
 {
     u8 filler0[0x8E3E];
@@ -133,8 +131,6 @@ struct WorkHits
 #define WORLD_SLOT_COUNT 8
 #define WORK_SLOT_OBJS 0x300
 #define WORK_SLOT_OBJ_SIZE 0xD0
-
-
 
 // Sets slot idx. Slots 0-7 are the world's slot objects; the others are records in the work
 // buffer (0xD0 bytes each, from +0x300). With mode 0 it sets the slot's timer (slot_set_timer);
@@ -423,81 +419,80 @@ static inline void bro_recalc_both(void)
 
 u32 change_item_count(u8 index, s16 amount)
 {
-  u8 *entry = gWorld->table32C;
-  u8 *counters = gParty->items;
-  s16 left = gWorld->count2;
-  u8 *counter;
-  for (; left != 0; left--, entry++)
-  {
-    if ((*entry) == index)
+    u8 *entry = gWorld->table32C;
+    u8 *counters = gParty->items;
+    s16 left = gWorld->count2;
+    u8 *counter;
+    for (; left != 0; left--, entry++)
     {
-      break;
-    }
-  }
-
-  if (((s16) amount) > 0)
-  {
-    counter = counters + index;
-    if (left == 0)
-    {
-      left = gWorld->count2;
-      entry = gWorld->table32C + left;
-      for (; left != 0; left--, entry--)
-      {
-        if ((*entry) < index)
+        if ((*entry) == index)
         {
-          break;
+            break;
         }
-        entry[1] = *entry;
-      }
+    }
 
-      if (left != 0)
-      {
-        entry[1] = index;
-      }
-      else
-      {
-        *entry = index;
-      }
-      *counter = 0;
-      gWorld->count2++;
-    }
-    if (((*counter) + ((s16) amount)) > 99)
+    if (((s16)amount) > 0)
     {
-      amount = 99 - *counter;
+        counter = counters + index;
+        if (left == 0)
+        {
+            left = gWorld->count2;
+            entry = gWorld->table32C + left;
+            for (; left != 0; left--, entry--)
+            {
+                if ((*entry) < index)
+                {
+                    break;
+                }
+                entry[1] = *entry;
+            }
+
+            if (left != 0)
+            {
+                entry[1] = index;
+            }
+            else
+            {
+                *entry = index;
+            }
+            *counter = 0;
+            gWorld->count2++;
+        }
+        if (((*counter) + ((s16)amount)) > 99)
+        {
+            amount = 99 - *counter;
+        }
+        give_reward(4, index, (u8)amount);
+        if (gItemTable[index].icon == 0)
+        {
+            bro_recalc_both();
+        }
+        return 1;
     }
-    give_reward(4, index, (u8) amount);
-    if (gItemTable[index].icon == 0)
+    if (left != 0)
     {
-      bro_recalc_both();
+        if ((counters[index] + ((s16)amount)) > 0)
+        {
+            counters[index] += amount;
+        }
+        else
+        {
+            do
+            {
+                *entry = entry[1];
+                left--;
+                entry++;
+            } while (left != 0);
+            counters[index] = 0;
+            gWorld->count2--;
+        }
+        if (gItemTable[index].icon == 0)
+        {
+            bro_recalc_both();
+        }
+        return 1;
     }
-    return 1;
-  }
-  if (left != 0)
-  {
-    if ((counters[index] + ((s16) amount)) > 0)
-    {
-      counters[index] += amount;
-    }
-    else
-    {
-      do
-      {
-        *entry = entry[1];
-        left--;
-        entry++;
-      }
-      while (left != 0);
-      counters[index] = 0;
-      gWorld->count2--;
-    }
-    if (gItemTable[index].icon == 0)
-    {
-      bro_recalc_both();
-    }
-    return 1;
-  }
-  return 0;
+    return 0;
 }
 
 /* Script command (cmd_obj_flags kind 0) for a battle object: adds its record's two u16 values (h24,
@@ -643,13 +638,13 @@ struct Bit5Of79
     u8 hi2 : 2;
 };
 
-/* Sets the position of slot object idx: slots 0-7 are found through the world's slot table, the rest in the work buffer. x, y and z are stored in 8.8 fixed point, flag goes to bit 5 of flag79. */
-void slot_set_vec(idx, x, y, z, flag)
-    s16 idx;
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 flag;
+/* Sets the position of slot object idx: slots 0-7 are found through the world's slot table, the rest in
+ * the work buffer. x, y and z are stored in 8.8 fixed point, flag goes to bit 5 of flag79. */
+void slot_set_vec(idx, x, y, z, flag) s16 idx;
+s32 x;
+s32 y;
+s32 z;
+u8 flag;
 {
     struct Actor *obj;
     s32 i = idx;
@@ -687,7 +682,9 @@ void obj_task_attach(struct TaskObj *obj)
     gWorld->flags2BF.byte = flags;
 }
 
-/* Attaches the object's part slot (index unkF4) to the current task: clears the slot's 0xA0 field, restarts it through cmd_reset_obj_part with params {1, unkE8}, then sets bit 2 (0x4) of gWorld->flags2BF. */
+/* Attaches the object's part slot (index unkF4) to the current task: clears the slot's 0xA0 field,
+ * restarts it through cmd_reset_obj_part with params {1, unkE8}, then sets bit 2 (0x4) of
+ * gWorld->flags2BF. */
 void obj_task_attach_idx(struct TaskObj *obj)
 {
     struct TaskPartRec
@@ -710,6 +707,7 @@ void obj_task_attach_idx(struct TaskObj *obj)
     flags |= 4;
     gWorld->flags2BF.byte = flags;
 }
+
 /* Returns the index (0-5) of the slot in lock state 2 whose span (unkF8 - unkF6) is widest and
    above threshold, or 0xFFFFFFFF when no slot is. */
 u32 slot_widest_span(void *unused0, s32 threshold)
@@ -889,7 +887,9 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
 
 /* Sets the 6-bit field (bit6 = flag) in the byte at 0x110 of slot `idx` (its world slot entry, when
  * idx <= 7), and the same field in the sprite object that goes with it, when there is one. */
-void slot_set_flag6(unused0, idx, flag) void *unused0; s16 idx; u8 flag;
+void slot_set_flag6(unused0, idx, flag) void *unused0;
+s16 idx;
+u8 flag;
 {
     struct SlotBits110
     {
@@ -898,6 +898,7 @@ void slot_set_flag6(unused0, idx, flag) void *unused0; s16 idx; u8 flag;
         s8 bit6 : 1;
         s8 bit7 : 1;
     };
+
     s32 i = idx;
     struct Actor *obj;
     struct SprBits11 *sprite;
@@ -928,7 +929,9 @@ void slot_set_flag6(unused0, idx, flag) void *unused0; s16 idx; u8 flag;
 }
 /* Sets the bias byte (biasC5) of slot idx's object. Slots 0-7 are gWorld->slots' objects, higher
  * ones objects of gWorkBuf, as in slot_set_timer. */
-void slot_set_bias(unused0, idx, bias) void *unused0; s16 idx; u8 bias;
+void slot_set_bias(unused0, idx, bias) void *unused0;
+s16 idx;
+u8 bias;
 {
     s32 slot = idx;
     struct Actor *obj;
@@ -1037,15 +1040,15 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
 {
     switch ((s32)cmd[0])
     {
-        case 0:
-            display_finish(0, -1);
-            break;
-        case 1:
-            display_finish(1, -1);
-            break;
-        case 2:
-            display_pause();
-            break;
+    case 0:
+        display_finish(0, -1);
+        break;
+    case 1:
+        display_finish(1, -1);
+        break;
+    case 2:
+        display_pause();
+        break;
     }
     return 1;
 }
@@ -1055,8 +1058,8 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
  * otherwise carry on with the next command (return 1). */
 u32 world_state_copy(void *unused0, struct CopyNode *node)
 {
-    if ((u8)display_fade_running((struct MenuTable *)gWorld->menu248) != 0 || world_entry_ready() != 0
-        || (gWorld->flags2BF.byte & 0x20) != 0 || gWorld->word2F0 != 0)
+    if ((u8)display_fade_running((struct MenuTable *)gWorld->menu248) != 0 || world_entry_ready() != 0 ||
+        (gWorld->flags2BF.byte & 0x20) != 0 || gWorld->word2F0 != 0)
     {
         node->unk0 = node->unk14;
         return 0;
@@ -1108,6 +1111,7 @@ u32 owner_state_set(struct Owner *owner, void *unused)
     owner->unk2C->shakeCtrl.bits.stop = 1;
     return 1;
 }
+
 /* Script command: spawns effect args[1] at the position of slot args[0] plus the offsets args[2..4] (in pixels).
  * Slots 0-7 keep their object at slot + 8; higher indices use the SlotObj records in gWorkBuf (0xD0 bytes each,
  * starting at +0x300). Returns 1. */
@@ -1142,6 +1146,7 @@ u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
     effect_spawn_at(effectId, x, y, z, obj);
     return 1;
 }
+
 /* Script command: records a hit on slot args[0], places that slot's part at its spot in gRomMotionTable
  * for the current layout, runs the slot's script and refreshes its sprite. Returns 1. */
 u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
@@ -1155,12 +1160,9 @@ u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
     slotInfo = gWorld->unk1C;
     layout = slotInfo[1];
     motion = (u8 *)gRomMotionTable[0] + (((layout << 1) + layout) << 3) + (args[0] << 2);
-    place_part_in_slot(args[0], *(u16 *)((args[0] << 2) + slotInfo + 8),
-        ((s32)(*(u16 *)motion << 22)) >> 22,
-        ((s32)(*(u32 *)motion << 12)) >> 22,
-        ((s32)(*(u16 *)(motion + 2) << 18)) >> 22,
-        (*(u32 *)motion << 1) >> 31,
-        0);
+    place_part_in_slot(args[0], *(u16 *)((args[0] << 2) + slotInfo + 8), ((s32)(*(u16 *)motion << 22)) >> 22,
+                       ((s32)(*(u32 *)motion << 12)) >> 22, ((s32)(*(u16 *)(motion + 2) << 18)) >> 22,
+                       (*(u32 *)motion << 1) >> 31, 0);
     run_slot_script(args[0]);
     sprite_entry_update((void *)(u32)slot->body.sprite);
     return 1;
@@ -1215,19 +1217,20 @@ u32 cmd_obj_flags(void *unused0, struct ObjFlags *obj, u32 *args)
     u32 subcmd = *args++;
     switch (subcmd)
     {
-        case 0:
-        {
-            u32 slotIndex = *args;
-            u32 worldAddr = (u32)gWorld;
-            record_slot_hit(*(struct ActorPart **)((slotIndex << 2) + worldAddr + 0x58), (struct World *)worldAddr);
-            break;
-        }
-        case 1:
-        {
-            obj->level = *args;
-            obj->flagsA0 |= 0x1000;
-            return 0;
-        }
+    case 0:
+    {
+        u32 slotIndex = *args;
+        u32 worldAddr = (u32)gWorld;
+        record_slot_hit(*(struct ActorPart **)((slotIndex << 2) + worldAddr + 0x58),
+                        (struct World *)worldAddr);
+        break;
+    }
+    case 1:
+    {
+        obj->level = *args;
+        obj->flagsA0 |= 0x1000;
+        return 0;
+    }
     }
     return 1;
 }
@@ -1252,7 +1255,8 @@ u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-/* Script command: applies offset row args[1] (gOffsetRows) to the object in slot args[0]. Always returns 1. */
+/* Script command: applies offset row args[1] (gOffsetRows) to the object in slot args[0]. Always returns
+ * 1. */
 u32 cmd_slot_offset_row(void *unused0, void *unused1, u32 *args)
 {
     apply_offset_row((struct PartObj *)(u32)gWorld->slots[args[0]]->body.sprite, args[1]);
@@ -1280,16 +1284,16 @@ u32 cmd_slot_ring_pos(void *unused0, void *unused1, u32 *block)
     u32 mode = *block++;
     switch (mode)
     {
-        case 0:
-            slot->targetX = block[1] << 8;
-            slot->targetY = block[2] << 8;
-            slot->targetH = block[3] << 8;
-            break;
-        case 1:
-            slot->targetX += block[1] << 8;
-            slot->targetY += block[3] << 8;
-            slot->targetH += block[2] << 8;
-            break;
+    case 0:
+        slot->targetX = block[1] << 8;
+        slot->targetY = block[2] << 8;
+        slot->targetH = block[3] << 8;
+        break;
+    case 1:
+        slot->targetX += block[1] << 8;
+        slot->targetY += block[3] << 8;
+        slot->targetH += block[2] << 8;
+        break;
     }
     return 1;
 }
@@ -1316,9 +1320,6 @@ u32 cmd_call_ca04(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-
-
-
 struct Flags110
 {
     u8 lo5 : 5;
@@ -1326,7 +1327,8 @@ struct Flags110
     u8 hi2 : 2;
 };
 
-/* Script command 0x79: sets bit 5 of the byte at +0x110 of slot args[1] to 1 when args[0] is 0, else to 0. Returns 1 (done). */
+/* Script command 0x79: sets bit 5 of the byte at +0x110 of slot args[1] to 1 when args[0] is 0, else to 0.
+ * Returns 1 (done). */
 u32 cmd_slot_flag_20(void *obj, void *unused, u32 *args)
 {
     u8 *slot = ((u8 *)gWorld->slots[args[1]]);
@@ -1452,7 +1454,8 @@ u32 cmd_obj_chain(struct OwnerObj *owner, u8 *rec, u32 *args)
     return 0;
 }
 
-/* Script command: stores args[0] in the u16 at gWorld + 0x2B4 and sets bit 3 of the byte at gWorld + 0x2C1. Always returns 1. */
+/* Script command: stores args[0] in the u16 at gWorld + 0x2B4 and sets bit 3 of the byte at gWorld +
+ * 0x2C1. Always returns 1. */
 u32 cmd_world_flag_2b4(void *obj, void *unused, u32 *args)
 {
     u8 *world = (u8 *)gWorld;
@@ -1576,7 +1579,6 @@ u32 cmd_effect_mode(void *obj, void *unused, u32 *args)
     *(void **)&gWorld->callback24 = state_apply_hero_stats;
     return 1;
 }
-
 
 /* Script command 0x34 (reward / item change): a record whose first field is 0 and whose kind
  * (bits 7 and up of the flag word) is 4 changes an item count. The item is the flag word's low

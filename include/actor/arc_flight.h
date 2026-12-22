@@ -6,7 +6,8 @@
 struct Actor;
 struct Actor;
 
-/* Arc-flying actors: parabolic flights, landing and spawn of arc children, follow chains, and falls with bounces. */
+/* Arc-flying actors: parabolic flights, landing and spawn of arc children, follow chains, and falls with
+ * bounces. */
 
 void obj_spawn_part_start(struct Actor *obj);
 void part_arc_move(struct Actor *obj);

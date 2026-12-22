@@ -289,11 +289,13 @@ void obj_setup_slots_6x3(struct HudCounter *counter)
         for (col = 0; col < 6; col++)
         {
             if (counter->slots[row][col] != NULL)
-                obj_setup_slot(counter->slots[row][col], 0x4600 + col * 0x1000, 0, 0x9A00, (6 - row) * 16, (u8)0);
+                obj_setup_slot(counter->slots[row][col], 0x4600 + col * 0x1000, 0, 0x9A00, (6 - row) * 16,
+                               (u8)0);
         }
     }
     counter->unkC0[0] = 1;
 }
+
 /*
  * Refills one row of the board: each cell gets a random key and a value picked by level
  * (levels 0-7 use the low table, 8-15 the mid table, above that a table that rotates with
@@ -451,12 +453,18 @@ static inline void piece_set_value(struct Piece *piece, u8 value)
 }
 
 /* Starts a piece's clear animation. */
-#define START_CLEAR_ANIM(piece) do { obj_load_record((piece)->base.unk10, 4, 0, 0, 0); } while (0)
+#define START_CLEAR_ANIM(piece)                           \
+    do                                                    \
+    {                                                     \
+        obj_load_record((piece)->base.unk10, 4, 0, 0, 0); \
+    } while (0)
 
-void obj_setup_move(void *obj, u32 x, u32 z, u32 y, s32 dist, s32 target, SlotFlagArg flag, SlotFlagArg useRam);
+void obj_setup_move(void *obj, u32 x, u32 z, u32 y, s32 dist, s32 target, SlotFlagArg flag,
+                    SlotFlagArg useRam);
 extern const u8 gHeapTagSpawnChild[];
 extern const u8 gCounterScriptStage3[];
 extern const u8 gCounterScriptStage4[];
+
 void owner_update_children(struct HudCounter *obj, void *list)
 {
     s32 result;
@@ -515,12 +523,14 @@ void owner_update_children(struct HudCounter *obj, void *list)
             col = obj->unkC0[2];
             if (obj->grid[row][col] != 0)
             {
-                struct Piece *child = (struct Piece *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpawnChild, 0), 0);
+                struct Piece *child =
+                    (struct Piece *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpawnChild, 0), 0);
 
                 list_insert(list, &child->base);
                 obj_create_sprite_10(&child->base, 4, 0x5009, 0, 0, 2);
                 obj_set_fields_18(&child->base, 0xC800, 0, 0x3400);
-                obj_setup_move(child, col * 0x1000 + 0x4600, 0, row * 0x1000 + 0x3A00, -0x20, 0x20, (u8)0, (u8)0);
+                obj_setup_move(child, col * 0x1000 + 0x4600, 0, row * 0x1000 + 0x3A00, -0x20, 0x20, (u8)0,
+                               (u8)0);
                 child->base.unk50 = 5 - col;
                 child->base.unk52 = 1;
                 piece_set_value(child, obj->grid[row][col]);
@@ -582,14 +592,16 @@ void owner_update_children(struct HudCounter *obj, void *list)
                             piece_set_value(piece, obj->grid[row][col]);
                             ((struct PieceSprite *)piece->base.unk10)->vis = 2;
                             obj_set_fields_18(&piece->base, 0xC800, 0, 0x3400);
-                            obj_setup_move(piece, 0x4600, 0, row * 0x1000 + 0x3A00, -0x20, 0x20, (u8)0, (u8)0);
+                            obj_setup_move(piece, 0x4600, 0, row * 0x1000 + 0x3A00, -0x20, 0x20, (u8)0,
+                                           (u8)0);
                             piece->base.unk50 = 5 - col;
                             piece->base.unk52 = 2;
                             result = 1;
                             break;
                         case 2:
                             ((struct PieceSprite *)piece->base.unk10)->vis = 3;
-                            obj_setup_slot(piece, col * 0x1000 + 0x4600, 0, row * 0x1000 + 0x3A00, col * 16, (u8)0);
+                            obj_setup_slot(piece, col * 0x1000 + 0x4600, 0, row * 0x1000 + 0x3A00, col * 16,
+                                           (u8)0);
                             piece->base.unk52 = 0;
                             break;
                         }
@@ -634,14 +646,16 @@ void owner_update_children(struct HudCounter *obj, void *list)
                             piece_set_value(piece, obj->grid[row][col]);
                             ((struct PieceSprite *)piece->base.unk10)->vis = 2;
                             obj_set_fields_18(&piece->base, 0xC800, 0, 0x3400);
-                            obj_setup_move(piece, col * 0x1000 + 0x4600, 0, 0x3A00, -0x20, 0x20, (u8)0, (u8)0);
+                            obj_setup_move(piece, col * 0x1000 + 0x4600, 0, 0x3A00, -0x20, 0x20, (u8)0,
+                                           (u8)0);
                             piece->base.unk50 = 5 - col;
                             piece->base.unk52 = 2;
                             result = 1;
                             break;
                         case 2:
                             ((struct PieceSprite *)piece->base.unk10)->vis = 3;
-                            obj_setup_slot(piece, col * 0x1000 + 0x4600, 0, row * 0x1000 + 0x3A00, row * 16, (u8)0);
+                            obj_setup_slot(piece, col * 0x1000 + 0x4600, 0, row * 0x1000 + 0x3A00, row * 16,
+                                           (u8)0);
                             piece->base.unk52 = 0;
                             break;
                         }
@@ -717,7 +731,8 @@ void owner_update_children(struct HudCounter *obj, void *list)
                 {
                     obj->slots[row][col]->base.unk0 = 8;
                     START_CLEAR_ANIM(obj->slots[row][col]);
-                    obj_setup_slot(obj->slots[row][col], 0xA600, 0, row * 0x1000 + 0x3A00, (6 - col) * 16, (u8)0);
+                    obj_setup_slot(obj->slots[row][col], 0xA600, 0, row * 0x1000 + 0x3A00, (6 - col) * 16,
+                                   (u8)0);
                     obj->slots[row][col]->base.unk52 = 1;
                 }
                 obj->unkA8[row] = 0x82;
@@ -748,7 +763,8 @@ void owner_update_children(struct HudCounter *obj, void *list)
                 {
                     obj->slots[row][col]->base.unk0 = 8;
                     START_CLEAR_ANIM(obj->slots[row][col]);
-                    obj_setup_slot(obj->slots[row][col], col * 0x1000 + 0x4600, 0, 0x9A00, (6 - row) * 16, (u8)0);
+                    obj_setup_slot(obj->slots[row][col], col * 0x1000 + 0x4600, 0, 0x9A00, (6 - row) * 16,
+                                   (u8)0);
                     obj->slots[row][col]->base.unk52 = 1;
                 }
                 obj->unkC0[col] = 0x82;
@@ -1121,7 +1137,6 @@ void obj_fill_slot_group(struct SlotObj *obj, s32 group)
     }
 }
 
-
 /* Draws the HUD's two numbers (numD8 and numDC, 0-999) as three 2-tile-tall digits each, copied
    from the digit tiles at HUD_DIGITS: the upper one at row 5, the lower one at row 15, column 2. */
 void draw_two_numbers(struct SlotObj *obj)
@@ -1217,21 +1232,21 @@ void hud_update_tiles(struct SlotObj *obj)
         *HUD_MAP_AT(4, 2) = label[0x22];
         *HUD_MAP_AT(4, 3) = label[0x23];
     }
-    {
-        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
-        u16 *dst;
+        {
+            u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
+            u16 *dst;
 
-        label += 8;
-        dst = HUD_MAP_AT(13, 0);
-        dst[0] = label[0];
-        dst[1] = label[1];
-        dst[2] = label[2];
-        dst[3] = label[3];
-        *HUD_MAP_AT(14, 0) = label[0x20];
-        *HUD_MAP_AT(14, 1) = label[0x21];
-        *HUD_MAP_AT(14, 2) = label[0x22];
-        *HUD_MAP_AT(14, 3) = label[0x23];
-    }
+            label += 8;
+            dst = HUD_MAP_AT(13, 0);
+            dst[0] = label[0];
+            dst[1] = label[1];
+            dst[2] = label[2];
+            dst[3] = label[3];
+            *HUD_MAP_AT(14, 0) = label[0x20];
+            *HUD_MAP_AT(14, 1) = label[0x21];
+            *HUD_MAP_AT(14, 2) = label[0x22];
+            *HUD_MAP_AT(14, 3) = label[0x23];
+        }
         break;
     default:
     {
@@ -1249,36 +1264,36 @@ void hud_update_tiles(struct SlotObj *obj)
         *HUD_MAP_AT(4, 2) = label[0x22];
         *HUD_MAP_AT(4, 3) = label[0x23];
     }
-    {
-        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
-        u16 *dst;
+        {
+            u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
+            u16 *dst;
 
-        label += 8;
-        dst = HUD_MAP_AT(11, 0);
-        dst[0] = label[0];
-        dst[1] = label[1];
-        dst[2] = label[2];
-        dst[3] = label[3];
-        *HUD_MAP_AT(12, 0) = label[0x20];
-        *HUD_MAP_AT(12, 1) = label[0x21];
-        *HUD_MAP_AT(12, 2) = label[0x22];
-        *HUD_MAP_AT(12, 3) = label[0x23];
-    }
-    {
-        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
-        u16 *dst;
+            label += 8;
+            dst = HUD_MAP_AT(11, 0);
+            dst[0] = label[0];
+            dst[1] = label[1];
+            dst[2] = label[2];
+            dst[3] = label[3];
+            *HUD_MAP_AT(12, 0) = label[0x20];
+            *HUD_MAP_AT(12, 1) = label[0x21];
+            *HUD_MAP_AT(12, 2) = label[0x22];
+            *HUD_MAP_AT(12, 3) = label[0x23];
+        }
+        {
+            u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
+            u16 *dst;
 
-        label += 0xC;
-        dst = HUD_MAP_AT(13, 0);
-        dst[0] = label[0];
-        dst[1] = label[1];
-        dst[2] = label[2];
-        dst[3] = label[3];
-        *HUD_MAP_AT(14, 0) = label[0x20];
-        *HUD_MAP_AT(14, 1) = label[0x21];
-        *HUD_MAP_AT(14, 2) = label[0x22];
-        *HUD_MAP_AT(14, 3) = label[0x23];
-    }
+            label += 0xC;
+            dst = HUD_MAP_AT(13, 0);
+            dst[0] = label[0];
+            dst[1] = label[1];
+            dst[2] = label[2];
+            dst[3] = label[3];
+            *HUD_MAP_AT(14, 0) = label[0x20];
+            *HUD_MAP_AT(14, 1) = label[0x21];
+            *HUD_MAP_AT(14, 2) = label[0x22];
+            *HUD_MAP_AT(14, 3) = label[0x23];
+        }
         break;
     }
     draw_two_numbers(obj);
@@ -1881,6 +1896,7 @@ void slot_hud_obj_run_state(struct SlotObj *obj)
 
 extern const u8 gPartBScriptModes34[];
 extern const u8 gPartCScriptModes34[];
+
 /*
  * Runs the slot HUD's message stages: each stage waits for the window and the scripts to finish,
  * draws one line of text (from the language table in gText) above the board, then moves on.

@@ -24,8 +24,6 @@
 #include "battle/partner_contact.h"
 #include "globals.h"
 
-
-
 /* Starts a hero pair: the body's pose value is taken from its party entry, both hero bodies (A and B)
  * get the same partner and animation, their slot50 and speed are reset, and the state moves on to
  * hero_a_go_to_partner. Schedules the partner's pose task. */
@@ -61,6 +59,7 @@ u32 hero_pair_start(struct Actor *body)
     schedule_pose_task(partner);
     return 1;
 }
+
 // Pair-pose state: sets the pose's speed and sprite frame (data flag 0x400: slow, 0x800: fast),
 // plays sound 0x3F, and when hero A is in mode 2 or 4 sends it to 0x20 px left of the partner's
 // target (plus the partner's x/y offsets, speed 0x300) and starts its run animation, facing along
@@ -121,14 +120,11 @@ void hero_a_go_to_partner(struct Actor *body)
     body->state = hero_a_begin_step;
 }
 
-
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
 /* Actor.flags bit set by state_stack_advance_progress once progress passes 0x3FFF. */
 #define HERO_FLAG_PROGRESS_DONE 0x20
-
-
 
 /* Step of hero A's begin state: advances its body. Once the body's flag 0x20 is set, a walking
  * or jumping mode (2 or 4) starts a progress over 8 frames (0x4000 / 8 per frame), the hero's
@@ -268,9 +264,6 @@ after_zero:
 
 /* HeroSprite.flags: the current animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 8
-
-
-
 
 /* Advances hero A's state-stack progress. Once hero A's body has flag 0x20 set (its link to this body is
  * made), clears slot 0x7E, resets its cc low bits and scale (0x100 = 1.0), resolves the contact action
@@ -651,7 +644,6 @@ void pair_meet_hero_pair_place_finish_b(struct Actor *body)
     }
 }
 
-
 /* Advances hero A's progress. Once it is done (flag 0x20) and hero A is in an active mode, hero A
  * plays action 5 with animation 0x2024 and sprite mode 1. Then this body moves on to hero_a_sprite_step_2. */
 void hero_a_show_anim_5(struct Actor *body)
@@ -853,7 +845,6 @@ void hero_b_begin_slow_step(struct Actor *body)
     }
 }
 
-
 /* Hero B's step while it waits for the player: its progress advances, and inside the step window
    the keys set the top nibble of the body's timer (a pending command, low 12 bits kept). A pending
    command with a high enough value steps the hero (hero_b_step_once); otherwise, once the step
@@ -920,7 +911,6 @@ after_zero:
     }
     body->state = hero_b_link_to_partner;
 }
-
 
 /*
  * State step for hero B: advances hero B's progress, and once its flag 0x20 is set, clears slot 0x7E,
@@ -1071,7 +1061,6 @@ void hero_pair_place_a_then_b(struct Actor *body)
         }
     }
 }
-
 
 /* Hero B (if it is in mode 2 or 4) takes action 2 (0x2053) with sprite mode 1 and starts a new
    progress over a single frame (rate 0x4000 / 1); the state goes on with hero_b_link_to_partner_b. */

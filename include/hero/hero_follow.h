@@ -9,7 +9,8 @@ struct FollowObj;
 struct PairSub;
 struct Room;
 
-/* Brother follow motion: room contacts, the follower step, facing and anchors, sub-object states, pair ring movement and the test-level check. */
+/* Brother follow motion: room contacts, the follower step, facing and anchors, sub-object states, pair
+ * ring movement and the test-level check. */
 
 void obj_update_contacts(struct CtPair *room, struct CtObj *bro, u8 skipEntities);
 u32 obj_follow_step(struct FollowObj *obj);

@@ -26,8 +26,6 @@
 #include "actor/actor_candidates.h"
 #include "globals.h"
 
-
-
 /* An orbiting body keeps its angle in targetX (8.8 fixed point, 256 = a full turn), its angular
    speed in targetY and its radius in targetZ. */
 
@@ -37,7 +35,8 @@ struct PoseTable
     u16 value2A;
 };
 
-/* Pairs hero A and hero B with the body's partner: they share its pose value, anim and speed, get count 0, then the body moves to hero_pose_and_fx and the partner's pose task is scheduled. */
+/* Pairs hero A and hero B with the body's partner: they share its pose value, anim and speed, get count 0,
+ * then the body moves to hero_pose_and_fx and the partner's pose task is scheduled. */
 u32 pair_heroes_with_partner(struct Actor *body)
 {
     struct ActorPart *heroB;
@@ -232,7 +231,6 @@ void hero_a_move_to_partner_target(struct Actor *body)
         body->state = hero_a_move_to_partner_step;
     }
 }
-
 
 /* Step length within x and progress at least x (x not clamped). */
 static inline u32 step_reached_at(struct Actor *a, s32 x)
@@ -863,6 +861,7 @@ void enter_body_speed_z_step(struct Actor *body)
     body->dh = BODY_SPEED_Z_START;
     body->state = body_speed_z_step;
 }
+
 /* Starts a pose for the hero pair: takes the pose value from the party record the body's pose
  * selects (u16 at 0x2A), gives both heroes the body's partner, anim and speed 0x100 with a zero
  * slot50 and count, sets hero_b_place_with_effect as the state, and schedules the pose task. */
@@ -898,6 +897,7 @@ u32 hero_pair_setup_pose(struct Actor *body)
     schedule_pose_task(partner);
     return 1;
 }
+
 // Pair-pose state: sets the pose's speed and sprite frame (data flag 0x400: fast, 0x800: slow),
 // spawns effect 1 at hero B, and when hero B is in mode 2 or 4 sends it to 0x23 px right of its
 // data target (speed 0x200) and starts its run animation, facing along its span. Next state:
@@ -971,6 +971,7 @@ void hero_b_place_with_effect(struct Actor *body)
     }
     body->state = hero_b_begin_step_rate2;
 }
+
 /* Steps hero B's motion. When its flag 0x20 is set, a hero in mode 2 or 4 gets a half-speed rate
  * (0x4000 / 2), its progress is reset and its active bit cleared; then the body moves on to hero_b_advance_anim4. */
 void hero_b_begin_step_rate2(struct Actor *body)
@@ -991,7 +992,8 @@ void hero_b_begin_step_rate2(struct Actor *body)
     }
 }
 
-/* Hero B's walk-in animation: once its motion ends, set the walk-in pose (pose -1 uses the plain action) and hand over to hero_b_move_to_partner_target. */
+/* Hero B's walk-in animation: once its motion ends, set the walk-in pose (pose -1 uses the plain action)
+ * and hand over to hero_b_move_to_partner_target. */
 void hero_b_advance_anim4(struct Actor *body)
 {
     struct ActorPart *hero;
@@ -1078,6 +1080,7 @@ void hero_b_move_to_partner_target(struct Actor *body)
         body->state = hero_b_move_to_partner_step;
     }
 }
+
 /*
  * Step of hero B walking to its partner: B's body moves along the step window (lo..hi around the
  * 0x4000 midpoint); the walk and the key press set the body's timer, the flags and the sprite
@@ -1184,7 +1187,9 @@ after:
         body->state = hero_b_arm_full_step;
 }
 
-/* Once hero B's sprite flag 8 is set: if its mode is 2 or 4, resets the step rate to 0x4000 and progress to 0 and clears the active bit; then moves the body on to hero_b_advance_and_place. Mirror of hero_a_arm_full_step. */
+/* Once hero B's sprite flag 8 is set: if its mode is 2 or 4, resets the step rate to 0x4000 and progress
+ * to 0 and clears the active bit; then moves the body on to hero_b_advance_and_place. Mirror of
+ * hero_a_arm_full_step. */
 void hero_b_arm_full_step(struct Actor *body)
 {
     struct ActorPart *hero;
@@ -1295,10 +1300,12 @@ done:
             sprite_set_action(heroBody, 0, 0x2005, 0);
             heroBody->sprite->flags.bits.mode = 1;
         }
-        effect_spawn_at(0x33, heroBody->posX / 0x100, heroBody->posY / 0x100, heroBody->posZ / 0x100, heroBody);
+        effect_spawn_at(0x33, heroBody->posX / 0x100, heroBody->posY / 0x100, heroBody->posZ / 0x100,
+                        heroBody);
         body->state = (void (*)(struct Actor *))hero_pair_place_both_finish_t399;
     }
 }
+
 // Once hero B's sprite has flag 8 set, both heroes (each only in body mode 2 or 4) are put at
 // their data's target (8.8 fixed point), start moving at speed 0x399, take the standing action
 // (0x2002 unposed, 0x204F posed) facing along their span, and hand over to finish_rebuild_checked.
@@ -1687,7 +1694,8 @@ void body_fall_with_speed(struct Actor *body)
     body->state = body_step_then_end;
 }
 
-/* Steps the body's motion each frame. Once its motion has reached the target (flag 0x20), clears the body's state and unk74 so it stops. */
+/* Steps the body's motion each frame. Once its motion has reached the target (flag 0x20), clears the
+ * body's state and unk74 so it stops. */
 void body_step_then_end(struct Actor *body)
 {
     step_motion(body);
@@ -1698,7 +1706,8 @@ void body_step_then_end(struct Actor *body)
     }
 }
 
-/* Starts the body falling: speedZ is set to -0x1B3 (0xFE4D as u16), then body_fall_with_speed eases it up each frame. */
+/* Starts the body falling: speedZ is set to -0x1B3 (0xFE4D as u16), then body_fall_with_speed eases it up
+ * each frame. */
 void enter_body_fall_with_speed(struct Actor *body)
 {
     body->dh = 0xFE4D;

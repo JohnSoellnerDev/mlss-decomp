@@ -7,7 +7,8 @@ struct Actor;
 struct Actor;
 struct LayerTileTask;
 
-/* Hero focus follow: the orbit-node and animation chain around the focus, and the walk toward the partner with its focus drops. */
+/* Hero focus follow: the orbit-node and animation chain around the focus, and the walk toward the partner
+ * with its focus drops. */
 
 void focus_follow_spawn_orbit_child_a(struct Actor *body);
 void orbit_nodes_a(struct Actor *body);

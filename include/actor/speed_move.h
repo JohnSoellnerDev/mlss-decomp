@@ -5,7 +5,8 @@
 
 struct Actor;
 
-/* Speed-move actors: spawn of slot sprites, timed hops and falls, scroll-outs, and the start of the anchor slide. */
+/* Speed-move actors: spawn of slot sprites, timed hops and falls, scroll-outs, and the start of the anchor
+ * slide. */
 
 void spawn_child_and_arm(struct Actor *obj);
 void start_move_to_part_target(struct Actor *obj);

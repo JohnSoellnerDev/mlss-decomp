@@ -9,7 +9,6 @@
 #include "struct/sys.h"
 #include "globals.h"
 
-
 extern const u8 gFadeClass[];
 extern const u8 gTaskRemoveClass[];
 extern const u8 gHeapTagHdrw[];

@@ -9,7 +9,8 @@ struct MenuScreen;
 struct ScrollWindow;
 struct StatusScreen;
 
-/* Per-frame drawing of menu screens: gear lists, member status page, slider, background layers, transitions and page redraws. */
+/* Per-frame drawing of menu screens: gear lists, member status page, slider, background layers,
+ * transitions and page redraws. */
 
 u16 *obj_draw_scroll_list(struct ScrollWindow *obj, u16 *oam);
 u16 *draw_member_status_page(struct StatusScreen *screen, u16 *oam);

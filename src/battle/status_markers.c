@@ -13,7 +13,6 @@
 #include "struct/oam_node.h"
 #include "struct/obj_list_head.h"
 
-
 struct MarkerLink
 {
     u16 unk0; /* the unit sprite's screen x */
@@ -223,6 +222,7 @@ void marker_flag100_update(struct MarkerObj *obj)
         }
     }
 }
+
 /*
  * Animates and draws the status marker of a unit with flags11E bit 0: one OAM sprite (tile 0xB899)
  * above the unit that swings up and down over 8 frames of 12 ticks each, linked into the unit's

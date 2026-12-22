@@ -24,8 +24,6 @@
 #include "globals.h"
 #include "struct/hero_data.h"
 
-
-
 /* sprite flags: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
 
@@ -71,7 +69,6 @@ struct LayerTileTask
     struct Actor *owner;
 };
 
-
 static inline void push_sprite_node(struct Actor *child)
 {
     struct SpriteNode *node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
@@ -96,7 +93,8 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 0x14, 0, 0);
         effect_spawn_at(0x28DF, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
-        orbit = obj_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x32, body->baseY / 0x100, body->baseZ / 0x100, 1, 1);
+        orbit = obj_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x32, body->baseY / 0x100,
+                          body->baseZ / 0x100, 1, 1);
         body->child = orbit;
         orbit->flags.bits.bit0 = 1;
         orbit->param9C = 0;
@@ -192,7 +190,8 @@ void orbit_nodes_a(struct Actor *body)
     dy = partner->baseY - *cy;
     dyp = dy / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
-    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF && (partner->mode & 0x80) == 0)
+    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
+        (partner->mode & 0x80) == 0)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -203,7 +202,8 @@ void orbit_nodes_a(struct Actor *body)
         dxp = (partner->baseX - *cx) / 0x100;
         dyp = (partner->baseY - *cy) / 0x100;
         dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
-        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF && (partner->mode & 0x86) == 2)
+        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
+            (partner->mode & 0x86) == 2)
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -214,7 +214,8 @@ void orbit_nodes_a(struct Actor *body)
     }
 }
 
-/* Waits for the sprite's current animation to finish (POSE_FLAG_ANIM_DONE), then hands the body to on_arrive. */
+/* Waits for the sprite's current animation to finish (POSE_FLAG_ANIM_DONE), then hands the body to
+ * on_arrive. */
 void pose_update_if_active_a(struct Actor *body)
 {
     if (body->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
@@ -267,7 +268,8 @@ void focus_follow_spawn_orbit_child_b(struct Actor *body)
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 0x11, 0, 0);
         effect_spawn_at(0x28C6, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
-        orbit = obj_spawn(body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100, body->baseZ / 0x100, 1, 1);
+        orbit = obj_spawn(body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100,
+                          body->baseZ / 0x100, 1, 1);
         body->child = orbit;
         orbit->param9C = 0;
         orbit->node = sprite_node_take();
@@ -356,7 +358,8 @@ void orbit_nodes_b(struct Actor *body)
     dy = partner->baseY - *cy;
     dyp = dy / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
-    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF && (partner->mode & 0x80) == 0)
+    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
+        (partner->mode & 0x80) == 0)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -364,7 +367,8 @@ void orbit_nodes_b(struct Actor *body)
     if (cand != 0)
     {
         partner = &cand->body;
-        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF && (partner->mode & 0x86) == 2)
+        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
+            (partner->mode & 0x86) == 2)
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -427,7 +431,8 @@ void focus_follow_spawn_orbit_child_c(struct Actor *body)
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 0xE, 0, 0);
         effect_spawn_at(0x28AD, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
-        orbit = obj_spawn(body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100, body->baseZ / 0x100, 1, 1);
+        orbit = obj_spawn(body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100,
+                          body->baseZ / 0x100, 1, 1);
         body->child = orbit;
         orbit->param9C = 0;
         orbit->node = sprite_node_take();
@@ -516,7 +521,8 @@ void orbit_nodes_c(struct Actor *body)
     dy = partner->baseY - *cy;
     dyp = dy / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
-    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF && (partner->mode & 0x80) == 0)
+    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
+        (partner->mode & 0x80) == 0)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -524,7 +530,8 @@ void orbit_nodes_c(struct Actor *body)
     if (cand != 0)
     {
         partner = &cand->body;
-        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF && (partner->mode & 0x86) == 2)
+        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
+            (partner->mode & 0x86) == 2)
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -627,8 +634,10 @@ void start_parts_after_32(struct Actor *body)
             part->owner = body->owner;
             ((struct HeroFlags77Bits *)&part->flags77.byte)->bit3 = 0;
             ((struct HeroFlags77Bits *)&part->flags77.byte)->bit4 = 0;
-            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit6 = ((struct Flags77Packed *)&body->flags77.byte)->bit6;
-            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit5 = ((struct Flags77Packed *)&body->flags77.byte)->bit5;
+            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit6 =
+                ((struct Flags77Packed *)&body->flags77.byte)->bit6;
+            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit5 =
+                ((struct Flags77Packed *)&body->flags77.byte)->bit5;
             part->anim = body->anim;
             ((struct HeroData *)part->part)->unk110 = ((struct HeroData *)body->part)->unk110;
             part->param9C = body->param9C;
@@ -789,8 +798,10 @@ void start_parts_after_16(struct Actor *body)
             part->owner = body->owner;
             ((struct HeroFlags77Bits *)&part->flags77.byte)->bit3 = 0;
             ((struct HeroFlags77Bits *)&part->flags77.byte)->bit4 = 0;
-            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit6 = ((struct Flags77Packed *)&body->flags77.byte)->bit6;
-            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit5 = ((struct Flags77Packed *)&body->flags77.byte)->bit5;
+            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit6 =
+                ((struct Flags77Packed *)&body->flags77.byte)->bit6;
+            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit5 =
+                ((struct Flags77Packed *)&body->flags77.byte)->bit5;
             part->anim = body->anim;
             ((struct HeroData *)part->part)->unk110 = ((struct HeroData *)body->part)->unk110;
             part->param9C = body->param9C;
@@ -924,7 +935,8 @@ void spawn_trail_part(struct Actor *body)
     struct SpriteNode *head;
     s32 i;
 
-    if (body->sprite->flags.byte & 0x8) {
+    if (body->sprite->flags.byte & 0x8)
+    {
         sprite_set_action(body, 0xB, 0, 0);
         effect_spawn_at(0xD5F, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
         trail = obj_spawn(body->part, 0, body->baseX / 0x100 - 0x14, body->baseY / 0x100 - 8,
@@ -1004,8 +1016,8 @@ void trail_follow_partner(struct Actor *body)
     dxp = (partner->baseX - *centerX) / 0x100;
     dyp = (partner->baseY - *centerY) / 0x100;
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
-    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF
-        && (partner->mode & 0x80) == 0)
+    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
+        (partner->mode & 0x80) == 0)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -1016,8 +1028,8 @@ void trail_follow_partner(struct Actor *body)
         dxp = (partner->baseX - *centerX) / 0x100;
         dyp = (partner->baseY - *centerY) / 0x100;
         dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
-        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF
-            && (cand->body.mode & 0x80) == 0)
+        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
+            (cand->body.mode & 0x80) == 0)
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -1054,21 +1066,24 @@ u32 lookup_part_or_wait(struct Actor *body, struct Actor *arg1, u32 arg2)
     return found;
 }
 
-/* Step that moves the hero body on to start_anim6_then_effect (sprite action 6, then its effect). Returns 1 (step done). */
+/* Step that moves the hero body on to start_anim6_then_effect (sprite action 6, then its effect). Returns
+ * 1 (step done). */
 u32 hero_step_start_anim6(struct Actor *body)
 {
     body->state = start_anim6_then_effect;
     return 1;
 }
 
-/* Hero step: switches the body to start_approach_anim2, which starts the approach animation (action 2) and then hands over to approach_partner; returns 1 (step done). */
+/* Hero step: switches the body to start_approach_anim2, which starts the approach animation (action 2) and
+ * then hands over to approach_partner; returns 1 (step done). */
 u32 hero_step_start_approach(struct Actor *body)
 {
     body->state = start_approach_anim2;
     return 1;
 }
 
-/* Entry step: moves the hero into reset_anim2_then_9c85, which plays sprite action 2 and resets the counter. */
+/* Entry step: moves the hero into reset_anim2_then_9c85, which plays sprite action 2 and resets the
+ * counter. */
 u32 hero_step_reset_anim2(struct Actor *body)
 {
     body->state = reset_anim2_then_9c85;
@@ -1082,7 +1097,8 @@ void update_pose_if_shown(struct Actor *body)
         on_arrive(body);
 }
 
-/* Plays sprite action 6 on the body, then waits in effect_0d26_then_wait until the sprite is shown and spawns effect 0xD26. */
+/* Plays sprite action 6 on the body, then waits in effect_0d26_then_wait until the sprite is shown and
+ * spawns effect 0xD26. */
 void start_anim6_then_effect(struct Actor *body)
 {
     sprite_set_action(body, 6, 0, 0);
@@ -1132,14 +1148,14 @@ void reset_anim2_then_9c85(struct Actor *body)
     body->state = focus_follow_step_toward_partner;
 }
 
-/* Once the sprite's flag 8 is set: plays action 7, spawns effect 0xD26 at the body's target position and waits in anim8_when_shown. */
+/* Once the sprite's flag 8 is set: plays action 7, spawns effect 0xD26 at the body's target position and
+ * waits in anim8_when_shown. */
 void effect_0d26_then_wait(struct Actor *body)
 {
     if (body->sprite->flags.byte & 8)
     {
         sprite_set_action(body, 7, 0, 0);
-        effect_spawn_at(0xD26, body->baseX / 0x100, body->baseY / 0x100,
-                        body->baseZ / 0x100, body);
+        effect_spawn_at(0xD26, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
         body->state = anim8_when_shown;
     }
 }

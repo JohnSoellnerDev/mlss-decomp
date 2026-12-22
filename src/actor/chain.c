@@ -27,8 +27,6 @@
 #include "system/mt19937.h"
 #include "globals.h"
 
-
-
 struct HalfBits1_2
 {
     u16 lo : 1;
@@ -103,7 +101,7 @@ void obj_begin_chain(struct Actor *obj)
 static inline struct OamAffineParams *chain_oam_matrix(struct Actor *obj)
 {
     u8 *sys = (u8 *)&gSys;
-    u32 bankOffset = (((u32)*(sys + SYS_OAM_BANK) << 28) >> 31) << 10;
+    u32 bankOffset = (((u32) * (sys + SYS_OAM_BANK) << 28) >> 31) << 10;
     u32 matrixOffset = obj->node->layer << 5;
     u8 *oamBuffer = sys + SYS_OAM_BUFFER;
 
@@ -179,7 +177,8 @@ s32 chain_metric(struct Actor *obj)
         s32 ofsY = endY - startY;
         s32 ofsH = endH - startH;
 
-        for (node = (struct SpriteNode *)&obj->nodes, weight = 1; node != NULL; node = node->next, weight += 2)
+        for (node = (struct SpriteNode *)&obj->nodes, weight = 1; node != NULL;
+             node = node->next, weight += 2)
         {
             node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsX * weight, 0x1A);
             node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsY * weight, 0x1A);
@@ -204,7 +203,8 @@ s32 chain_metric(struct Actor *obj)
         stepY *= grow;
         stepH *= grow;
         chainLen *= 13;
-        for (node = (struct SpriteNode *)&obj->nodes, weight = 1; node != NULL; node = node->next, weight += 2)
+        for (node = (struct SpriteNode *)&obj->nodes, weight = 1; node != NULL;
+             node = node->next, weight += 2)
         {
             node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * weight, chainLen);
             node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepY * weight, chainLen);
@@ -265,8 +265,8 @@ void chain_link_end(struct Actor *obj)
     {
         cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dx * 18, (s16)obj->timer);
         sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dy * 18, (s16)obj->timer);
-                  matrix = (u8 *)chain_oam_matrix(obj);
-          ((struct OamAffineParams *)matrix)->pa = cosScaled;
+        matrix = (u8 *)chain_oam_matrix(obj);
+        ((struct OamAffineParams *)matrix)->pa = cosScaled;
         ((struct OamAffineParams *)matrix)->pb = sinScaled;
         ((struct OamAffineParams *)matrix)->pc = -sinScaled;
         ((struct OamAffineParams *)matrix)->pd = cosScaled;
@@ -287,7 +287,6 @@ static inline void set_rebuild_flag(struct Actor *obj)
 
     *flags = *flags | 0x20;
 }
-
 
 /* Per-frame update of a chained effect object: while its owner is not hidden (unk76 bit 7) and has
    no height, it is linked to the owner (partner_link_update). Its timer counts down, and when it
@@ -415,7 +414,8 @@ void obj_place_and_notify(struct Actor *obj)
     }
 }
 
-/* Chain step: waits until the object is no longer busy, then plays animation action 2 and moves to obj_motion_fast_start. */
+/* Chain step: waits until the object is no longer busy, then plays animation action 2 and moves to
+ * obj_motion_fast_start. */
 void chain_obj_wait_ready_action2(struct Actor *obj)
 {
     if (is_state_busy() == 0)
@@ -537,6 +537,7 @@ extern s16 gChainNodePosTable[][2];
 extern const s16 gAnimOffsetTableA[][4][2];
 extern const s16 gAnimTableSpeed[];
 extern const u8 gHeapTagAnimBuf[];
+
 /* Starts the object's animation: a new anim record (gBuildAnimRecord) is set up with five points, the base
  * position (in 1/256 units) and four points offset from the owner's part target, picked by paramA8. The
  * object then polls that record in obj_poll_anim. */
@@ -549,8 +550,10 @@ void obj_alloc_anim(struct Actor *obj)
     gChainNodePosTable[0][1] = obj->baseY / 0x100;
     for (i = 1; i <= 4; i++)
     {
-        gChainNodePosTable[i][0] = (obj->owner)->part->targetX / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][0];
-        gChainNodePosTable[i][1] = (obj->owner)->part->targetY / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][1];
+        gChainNodePosTable[i][0] =
+            (obj->owner)->part->targetX / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][0];
+        gChainNodePosTable[i][1] =
+            (obj->owner)->part->targetY / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][1];
     }
     init_anim_record(gBuildAnimRecord, gChainNodePosTable, 5, gAnimTableSpeed[obj->paramA8]);
     obj->state = obj_poll_anim;
@@ -919,7 +922,8 @@ void obj_sync_target_place(struct Actor *obj)
     }
 }
 
-/* Once the object is index 0 of its chain, plays sprite action 5 and moves on to chain_obj_spawn_child_launch. */
+/* Once the object is index 0 of its chain, plays sprite action 5 and moves on to
+ * chain_obj_spawn_child_launch. */
 void obj_index_action5(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
@@ -938,7 +942,8 @@ u32 step_wait_mode1_action3(struct Actor *obj)
     return 1;
 }
 
-/* Sets the object's wait mode (param9C) to 0 and moves it on to obj_wait_ready_action3. Returns 1 (step done). */
+/* Sets the object's wait mode (param9C) to 0 and moves it on to obj_wait_ready_action3. Returns 1 (step
+ * done). */
 u32 step_wait_mode0_action3(struct Actor *obj)
 {
     obj->param9C = 0;
