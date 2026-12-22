@@ -377,37 +377,16 @@ u32 item_use_start(struct Actor *self)
 
 void item_use_bros_go_home(struct Actor *self)
 {
-    struct ActorPart *marioPart;
-    struct Actor *mario;
-    struct Actor *luigi;
-    u8 *modeA;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    do
+    if (mario->mode.bits.side == SIDE_HERO)
     {
-        marioPart = gWorld->slots[SLOT_MARIO];
-        mario = &marioPart->body;
-        luigi = &gWorld->slots[SLOT_LUIGI]->body;
-        modeA = &mario->mode.byte;
-        if ((*modeA & 6) != 2)
-            goto luigi_goes;
-    } while (0);
-    HERO_WALK_HOME(mario, 0x200);
-    do
-    {
-        if ((*modeA & 6) == 2 || (*modeA & 6) == 4)
-        {
-            HERO_REST_POSE(mario);
-        }
-        if ((*modeA & 6) == 2 || (*modeA & 6) == 4)
-        {
-            HERO_END_ACTION(mario);
-        }
-    } while (0);
-luigi_goes:
+        HERO_RETURN_HOME(mario, 0x200);
+    }
     if (luigi->mode.bits.side == SIDE_HERO)
     {
-        HERO_WALK_HOME(luigi, 0x200);
-        HERO_REST_AND_END(luigi);
+        HERO_RETURN_HOME(luigi, 0x200);
     }
     self->savedState = item_use_get_ready;
 }

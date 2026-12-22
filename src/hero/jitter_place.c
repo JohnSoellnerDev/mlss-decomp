@@ -574,6 +574,13 @@ void knockback_bros_shoot(struct Actor *self)
     self->state = knockback_bros_fly;
 }
 
+/* The hammer hits Mario's target with Mario: a weak hit shows its effect in front of him. */
+#define KNOCKBACK_HIT(mario, start, end, target)                                                           \
+    PRESS_HIT_AT(mario, start, end, target,                                                                \
+                 HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY, \
+                 2, 3, 0x6F7, IN_FRONT_OF(mario), 0x2E7A)
+#define IN_FRONT_OF(mario) (mario)->posX / 0x100 + 4, (mario)->posY / 0x100, (mario)->posZ / 0x100 + 0x14
+
 /* The press can already come while Mario still unrolls ... */
 void knockback_bros_fly(struct Actor *self)
 {
@@ -581,19 +588,16 @@ void knockback_bros_fly(struct Actor *self)
     struct Actor *luigi;
     struct Actor *target;
     s32 pressEnd;
-    s32 full;
+    s32 pathEnd;
     s32 perFrame;
     s32 slowStart;
     s32 pressStart;
-    u32 hit;
-    s32 link;
-    s32 result;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     pressEnd = PATH_END;
-    full = PATH_END;
+    pathEnd = PATH_END;
     path_step(mario);
     perFrame = mario->motionStart;
     slowStart = pressEnd - perFrame * 10;
@@ -602,36 +606,7 @@ void knockback_bros_fly(struct Actor *self)
 
     TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, mario,
                 luigi, target);
-    result = TIMING_RESULT(mario);
-
-    if (result != TIMING_PENDING && step_in_window(mario, full, pressEnd))
-    {
-        if (result > TIMING_MISSED)
-        {
-            hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_PIERCES | HIT_REACHES |
-                  HIT_POPUP_ON_BODY;
-            link = hit_target(mario, target, hit);
-        }
-        else
-        {
-            hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_PIERCES | HIT_REACHES |
-                  HIT_POPUP_ON_BODY;
-            link = hit_target(mario, target, hit);
-        }
-        mario->count++;
-        if (!(hit & HIT_PIERCES) && link == 1)
-        {
-            hero_start_return(mario);
-            return;
-        }
-        if (result > TIMING_MISSED)
-            effect_spawn_at(0x2E7A, POS_PX(mario), target);
-        else
-            effect_spawn_at(0x6F7, mario->posX / 0x100 + 4, mario->posY / 0x100, mario->posZ / 0x100 + 0x14,
-                            target);
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        mario->flags.bits.absTarget = 1;
-    }
+    KNOCKBACK_HIT(mario, pathEnd, pressEnd, target);
 
     if (mario->sprite->flags.bits.animDone)
     {
@@ -652,9 +627,6 @@ void knockback_bros_fly_on(struct Actor *self)
     s32 perFrame;
     s32 slowStart;
     s32 pressStart;
-    u32 hit;
-    s32 linked;
-    s32 result;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -669,36 +641,7 @@ void knockback_bros_fly_on(struct Actor *self)
 
     TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, mario,
                 luigi, target);
-    result = TIMING_RESULT(mario);
-
-    if (result != TIMING_PENDING && step_in_window(mario, pathEnd, pressEnd))
-    {
-        if (result > TIMING_MISSED)
-        {
-            hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_PIERCES | HIT_REACHES |
-                  HIT_POPUP_ON_BODY;
-            linked = hit_target(mario, target, hit);
-        }
-        else
-        {
-            hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_PIERCES | HIT_REACHES |
-                  HIT_POPUP_ON_BODY;
-            linked = hit_target(mario, target, hit);
-        }
-        mario->count++;
-        if (!(hit & HIT_PIERCES) && linked == 1)
-        {
-            hero_start_return(mario);
-            return;
-        }
-        if (result > TIMING_MISSED)
-            effect_spawn_at(0x2E7A, POS_PX(mario), target);
-        else
-            effect_spawn_at(0x6F7, mario->posX / 0x100 + 4, mario->posY / 0x100, mario->posZ / 0x100 + 0x14,
-                            target);
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        mario->flags.bits.absTarget = 1;
-    }
+    KNOCKBACK_HIT(mario, pathEnd, pressEnd, target);
 
     if (step_reached(mario, PATH_END))
         play_sound(SE_BRO_BUMP, -1);

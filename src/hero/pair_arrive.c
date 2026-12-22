@@ -29,12 +29,6 @@
 #include "hero/pair_start.h"
 #include "actor/actor_inline.h"
 
-/* Where on the jump's arc (in progress units, 0x4000 = landing) the mark at total out of dist is. */
-static inline s32 arc_mark(s32 dist, s32 total)
-{
-    return DIV(total << 14, dist);
-}
-
 /* The first state of the attack */
 u32 bounce_bros_start(struct Actor *self)
 {
@@ -343,26 +337,6 @@ void bounce_bros_high_jump(struct Actor *self)
     }
 }
 
-/* step_reached without the clamps, for a mark already in range. */
-static inline u8 step_reached_in_range(struct Actor *a, s32 x)
-{
-    u32 r;
-    s32 t;
-
-    if (a->timer > x)
-    {
-        r = 0;
-        goto done;
-    }
-    t = a->progress;
-    r = 1;
-    if (t >= x)
-        goto done;
-    r = 0;
-done:
-    return r;
-}
-
 /* Mario springs back to his size and walks half the way to the target; A at the top of Luigi's jump makes him
  * follow. */
 void bounce_bros_high_rise(struct Actor *self)
@@ -397,7 +371,7 @@ void bounce_bros_high_rise(struct Actor *self)
         }
     }
 
-    if (step_reached_in_range(luigi, arc_mark(luigi->dhStep, luigi->ground)) && ACTOR_ACTIVE(luigi))
+    if (arc_mark_reached_byte(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
         luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -436,10 +410,7 @@ void bounce_bros_high_fall(struct Actor *self)
     s32 perFrame;
     s32 slowStart;
     s32 pressStart;
-    s32 full;
-    s32 result;
-    u32 hit;
-    s32 link;
+    s32 pathEnd;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -454,44 +425,17 @@ void bounce_bros_high_fall(struct Actor *self)
     }
 
     perFrame = luigi->motionStart;
-    slowStart = perFrame * -10 + PATH_END;
-    pressStart = perFrame * -7 + PATH_END;
-    full = PATH_END;
-    pressEnd = full + perFrame * 5;
+    slowStart = PATH_END + perFrame * -10;
+    pressStart = PATH_END + perFrame * -7;
+    pathEnd = PATH_END;
+    pressEnd = pathEnd + perFrame * 5;
 
     TIMED_PRESS(luigi, slowStart, 50, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, -0x2A, 0, mario,
                 luigi, target);
-    result = TIMING_RESULT(luigi);
-
-    if (result != TIMING_PENDING && step_in_window(luigi, full, pressEnd))
-    {
-        if (result > TIMING_MISSED)
-        {
-            hit = HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_AS_JUMP | HIT_REACHES |
-                  HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            luigi->statusArg.bits.value = 0;
-        }
-        else
-        {
-            hit = HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_AS_JUMP | HIT_REACHES |
-                  HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            luigi->statusArg.bits.value = 0;
-        }
-        luigi->statusExtra = 0x100;
-        link = bro_attack_hit(luigi, target, 0, 0, hit);
-        luigi->count++;
-        if (!(hit & HIT_PIERCES) && link == 1)
-        {
-            hero_start_return(luigi);
-            return;
-        }
-        if (result > TIMING_MISSED)
-            effect_spawn_at(0x2E29, POS_PX(luigi), target);
-        else
-            effect_spawn_at(0x6F7, POS_PX(luigi), target);
-        SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        luigi->flags.bits.absTarget = 1;
-    }
+    PRESS_HIT(luigi, pathEnd, pressEnd, target,
+              HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
+                  HIT_POPUP_ON_BODY,
+              2, 3, 0x6F7, 0x2E29);
 
     if (!luigi->flags.motion.done)
         return;

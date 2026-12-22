@@ -171,7 +171,7 @@ void fire_bros_load(struct Actor *self)
         }
     }
     result = TIMING_RESULT(mario);
-    if (result != TIMING_PENDING && step_in_window(mario, pressStart, pressEnd) && result == TIMING_HIT)
+    if (GOOD_PRESS_IN(result, mario, pressStart, pressEnd))
     {
         s32 n = mario->work.press.hits++;
         s32 limit;
@@ -405,7 +405,7 @@ void fire_bros_strike(struct Actor *self)
     }
     result = TIMING_RESULT(mario->child);
 
-    if (result != TIMING_PENDING && step_in_window(mario->child, goOnFrom, pressEnd) && result == TIMING_HIT)
+    if (GOOD_PRESS_IN(result, mario->child, goOnFrom, pressEnd))
     {
         if (luigi->work.press.stage <= 1)
         {
@@ -596,7 +596,7 @@ void fire_bros_ball_fly(struct Actor *self)
         }
         result = TIMING_RESULT(mario);
 
-        if (result != TIMING_PENDING && step_in_window(mario, goOnFrom, pressEnd) && result == TIMING_HIT)
+        if (GOOD_PRESS_IN(result, mario, goOnFrom, pressEnd))
         {
             if (ACTOR_ACTIVE(self))
                 self->state = fire_adv_ball_reach_mario;
@@ -807,7 +807,7 @@ void fire_adv_strike(struct Actor *self)
     }
     result = TIMING_RESULT(mario->child);
 
-    if (result != TIMING_PENDING && step_in_window(mario->child, goOnFrom, pressEnd) && result == TIMING_HIT)
+    if (GOOD_PRESS_IN(result, mario->child, goOnFrom, pressEnd))
     {
         if (luigi->work.press.stage <= 1)
         {
@@ -988,7 +988,7 @@ void fire_adv_ball_fly(struct Actor *self)
                 mario, luigi, target);
     result = TIMING_RESULT(mario);
 
-    if (result != TIMING_PENDING && step_in_window(mario, goOnFrom, pressEnd) && result == TIMING_HIT)
+    if (GOOD_PRESS_IN(result, mario, goOnFrom, pressEnd))
     {
         if (ACTOR_ACTIVE(self))
             self->state = fire_adv_ball_reach_mario;

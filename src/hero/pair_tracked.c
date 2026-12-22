@@ -266,7 +266,6 @@ void thunder_bros_mario_fall(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    struct Actor *child;
     s32 pressEnd;
     s32 perFrame;
     s32 pressStart;
@@ -277,18 +276,17 @@ void thunder_bros_mario_fall(struct Actor *self)
     target = self->target;
     pressEnd = PATH_END;
     path_step(luigi);
-    child = luigi->child;
-    PUT_AT_ACTOR(child, luigi);
+    PUT_AT_ACTOR(luigi->child, luigi);
 
     if (gWorld->mode.bits.advance != ADVANCE_NONE)
     {
         perFrame = luigi->motionStart;
         /* both marks lie 26 frames before the end of the path */
-        goOnFrom = PATH_END + perFrame * -26;
-        pressStart = PATH_END + perFrame * -26;
+        goOnFrom = pressEnd + perFrame * -26;
+        pressStart = pressEnd + perFrame * -26;
         pressEnd -= perFrame * 14;
 
-        if (luigi->progress < pressEnd)
+        if (actor_progress(luigi) < pressEnd)
         {
             luigi->flags.bits.absTarget = 0;
         }
@@ -303,53 +301,10 @@ void thunder_bros_mario_fall(struct Actor *self)
                     body_speed_100(mario, luigi, target);
                 bros_dim_background(0x4C, 0xC);
             }
-
-            if (step_in_window(luigi, pressStart, pressEnd))
-            {
-                if (gWorld->mode.bits.advance == ADVANCE_KNOWN)
-                    hero_show_button(mario, 1, -22, 0, 0);
-                else if (gWorld->mode.bits.advance == ADVANCE_HINT)
-                    hero_show_button(mario, 0xFF000000, -22, 0, 0);
-                if ((gSys.keys[1].pressed & A_BUTTON) != 0)
-                {
-                    battle_word_show(7, mario, 8, -0x28);
-                    hero_hide_button(mario);
-                    press_mark_a_done();
-                    if ((gWorld->mode.bits.pressOpen & ~1) == 0)
-                    {
-                        body_speed_reset(mario, luigi, target);
-                        bros_undim_background();
-                    }
-                    SET_TIMING_RESULT(luigi, TIMING_HIT);
-                }
-            }
-
+            PRESS_WINDOW_ADVANCE(luigi, pressStart, pressEnd, -22, 0, 8, -0x28, mario, luigi, target);
             if (TIMING_RESULT(luigi) == TIMING_PENDING)
             {
-                if (step_reached(luigi, pressEnd))
-                {
-                    press_mark_a_done();
-                    SET_TIMING_RESULT(luigi, TIMING_MISSED);
-                    body_speed_reset(mario, luigi, target);
-                    bros_undim_background();
-                    hero_hide_button(mario);
-                }
-                else if (luigi->progress <= pressEnd)
-                {
-                    if ((gSys.keys[1].pressed & A_BUTTON) != 0 ||
-                        (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
-                    {
-                        press_mark_a_done();
-                        if ((gWorld->mode.bits.pressOpen & ~1) == 0)
-                        {
-                            SET_TIMING_RESULT(luigi, TIMING_MISSED);
-                            body_speed_reset(mario, luigi, target);
-                            bros_undim_background();
-                            hero_hide_button(mario);
-                            battle_word_show(6, mario, 8, -0x28);
-                        }
-                    }
-                }
+                PRESS_MISSED(luigi, pressEnd, mario, A_BUTTON, 8, -0x28, mario, luigi, target);
             }
         }
         ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, thunder_adv_start)

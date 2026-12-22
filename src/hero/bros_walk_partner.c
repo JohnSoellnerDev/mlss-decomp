@@ -401,9 +401,6 @@ void splash_adv_dive(struct Actor *self)
     s32 perFrame;
     s32 slowStart;
     s32 pressStart;
-    u32 hit;
-    s32 linked;
-    s32 result;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -418,35 +415,10 @@ void splash_adv_dive(struct Actor *self)
 
     TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, 2, 0x2E, 0, mario,
                 luigi, target);
-    result = TIMING_RESULT(mario);
-
-    if (result != TIMING_PENDING && step_in_window(mario, pathEnd, pressEnd))
-    {
-        if (result > TIMING_MISSED)
-        {
-            hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(8) | HIT_AS_JUMP | HIT_PIERCES |
-                  HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            linked = hit_target(mario, target, hit);
-        }
-        else
-        {
-            hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(7) | HIT_AS_JUMP | HIT_PIERCES |
-                  HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            linked = hit_target(mario, target, hit);
-        }
-        mario->count++;
-        if (!(hit & HIT_PIERCES) && linked == 1)
-        {
-            hero_start_return(mario);
-            return;
-        }
-        if (result > TIMING_MISSED)
-            effect_spawn_at(0x2E47, POS_PX(mario), target);
-        else
-            effect_spawn_at(0x70B, POS_PX(mario), target);
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        mario->flags.bits.absTarget = 1;
-    }
+    PRESS_HIT(mario, pathEnd, pressEnd, target,
+              HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES |
+                  HIT_LANDS_ON | HIT_POPUP_ON_BODY,
+              7, 8, 0x70B, 0x2E47);
 
     if (mario->flags.bits.absTarget == 0)
         return;

@@ -56,7 +56,7 @@ void swing_bros_weak_land(struct Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    if (arc_mark_passed(luigi) && ACTOR_ACTIVE(luigi))
+    if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
         luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;

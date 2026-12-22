@@ -5,75 +5,57 @@
 #include "struct/actor.h"
 #include "system/ram_routines.h"
 
-/* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
-static inline u32 step_reached(struct Actor *a, s32 x)
-{
-    u32 r;
-    s32 t;
-
-    if (x < 0)
-        x = 0;
-    if (x > 0x7FFF)
-        x = 0x7FFF;
-    if (a->timer > x)
-    {
-        r = 0;
-        goto fail;
-    }
-    t = a->progress;
-    r = 1;
-    if (t >= x)
-        goto done;
-fail:
-    r = 0;
-done:
-    return r;
-}
-
-/* The same as a byte, which the compiler tests in another way */
-static inline u8 step_reached_byte(struct Actor *a, s32 x)
-{
-    u32 r;
-    s32 t;
-
-    if (x < 0)
-        x = 0;
-    if (x > 0x7FFF)
-        x = 0x7FFF;
-    if (a->timer > x)
-    {
-        r = 0;
-        goto done;
-    }
-    t = a->progress;
-    r = 1;
-    if (t >= x)
-        goto done;
-    r = 0;
-done:
-    return r;
-}
-
-/* step_reached for a mark that is known to be in range */
+/* The last step passed the mark x of the path (`timer`: where it began, `progress`: where it ended). The jumps
+ * give the code of the original; plain returns do not. */
 static inline u32 step_reached_at(struct Actor *a, s32 x)
 {
-    u32 r;
+    u32 reached;
     s32 progress;
-    s16 timer = a->timer;
 
-    if (timer > x)
+    if (a->timer > x)
     {
-        r = 0;
+        reached = 0;
         goto fail;
     }
-    progress = a->progress;
-    r = 1;
+    progress = actor_progress(a);
+    reached = 1;
     if (progress >= x)
         goto done;
 fail:
-    r = 0;
+    reached = 0;
 done:
-    return r;
+    return reached;
+}
+
+/* A mark that may lie outside of the path is moved to its start or end. */
+#define CLAMP_TO_PATH(x) \
+    if (x < 0)           \
+        x = 0;           \
+    if (x > 0x7FFF)      \
+    {                    \
+        x = 0x7FFF;      \
+    }
+
+static inline u32 step_reached(struct Actor *a, s32 x)
+{
+    CLAMP_TO_PATH(x);
+    return step_reached_at(a, x);
+}
+
+/* The same as bytes, which the compiler tests in another way */
+static inline u32 step_covers(struct Actor *a, s32 x)
+{
+    if (a->timer > x)
+        return 0;
+    if (a->progress < x)
+        return 0;
+    return 1;
+}
+
+static inline u8 step_reached_byte(struct Actor *a, s32 x)
+{
+    CLAMP_TO_PATH(x);
+    return step_covers(a, x);
 }
 
 /* The step reached the arc mark: the ground height over the height per step (2.14 fixed point). */
@@ -85,25 +67,12 @@ static inline u32 arc_mark_reached(struct Actor *a)
     return step_reached_at(a, DIV(total << 14, dist));
 }
 
-/* The same in the falls of Swing and Cyclone Bros. */
-static inline u32 arc_mark_passed(struct Actor *a)
+static inline u8 arc_mark_reached_byte(struct Actor *a)
 {
     s32 dist = a->dhStep;
     s32 total = a->ground;
-    s32 mark = DIV(total << 14, dist);
-    u32 r;
-    s32 progress;
 
-    if (a->timer <= mark)
-    {
-        progress = actor_progress(a);
-        r = 1;
-        if (progress >= mark)
-            goto done;
-    }
-    r = 0;
-done:
-    return r;
+    return step_covers(a, DIV(total << 14, dist));
 }
 
 /* Progress at least lo and step length within hi (both clamped, lo at most hi). */
@@ -122,7 +91,7 @@ static inline u32 step_in_window(struct Actor *a, s32 lo, s32 hi)
         hi = 0x7FFF;
     if (hi < lo)
         lo = hi;
-    if (a->progress >= lo)
+    if (actor_progress(a) >= lo)
     {
         t = a->timer;
         r = 1;

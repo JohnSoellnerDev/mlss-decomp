@@ -78,6 +78,10 @@
             SET_TIMING_RESULT(mover, TIMING_HIT);                      \
     }
 
+/* `press` (TIMING_RESULT) was a hit, and `mover` is between the progresses `start` and `end` */
+#define GOOD_PRESS_IN(press, mover, start, end) \
+    ((press) != TIMING_PENDING && step_in_window(mover, start, end) && (press) == TIMING_HIT)
+
 /* Between the progresses `start` and `end`: a hit on time leads to the state `next` at once */
 #define ON_GOOD_PRESS(mover, start, end, next)                                                       \
     {                                                                                                \
@@ -175,28 +179,28 @@
     }
 
 /* A miss in such a window */
-#define PRESS_FORK_MISSED(mover, end, poseX, poseY, mario, luigi, target)                  \
-    if (step_reached(mover, end))                                                          \
-    {                                                                                      \
-        press_mark_b_done();                                                               \
-        SET_TIMING_RESULT(mover, TIMING_MISSED);                                           \
-        body_speed_reset(mario, luigi, target);                                            \
-        bros_undim_background();                                                           \
-        hero_hide_button(luigi);                                                           \
-        hero_hide_button(mario);                                                           \
-    }                                                                                      \
-    else if ((mover)->progress <= (end) && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))) \
-    {                                                                                      \
-        press_mark_b_done();                                                               \
-        if (!press_a_open())                                                               \
-        {                                                                                  \
-            SET_TIMING_RESULT(mover, TIMING_MISSED);                                       \
-            hero_hide_button(mario);                                                       \
-            body_speed_reset(mario, luigi, target);                                        \
-            bros_undim_background();                                                       \
-            hero_hide_button(luigi);                                                       \
-            battle_word_show(6, luigi, poseX, poseY);                                      \
-        }                                                                                  \
+#define PRESS_FORK_MISSED(mover, end, poseX, poseY, mario, luigi, target)                      \
+    if (step_reached(mover, end))                                                              \
+    {                                                                                          \
+        press_mark_b_done();                                                                   \
+        SET_TIMING_RESULT(mover, TIMING_MISSED);                                               \
+        body_speed_reset(mario, luigi, target);                                                \
+        bros_undim_background();                                                               \
+        hero_hide_button(luigi);                                                               \
+        hero_hide_button(mario);                                                               \
+    }                                                                                          \
+    else if (actor_progress(mover) <= (end) && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))) \
+    {                                                                                          \
+        press_mark_b_done();                                                                   \
+        if (!press_a_open())                                                                   \
+        {                                                                                      \
+            SET_TIMING_RESULT(mover, TIMING_MISSED);                                           \
+            hero_hide_button(mario);                                                           \
+            body_speed_reset(mario, luigi, target);                                            \
+            bros_undim_background();                                                           \
+            hero_hide_button(luigi);                                                           \
+            battle_word_show(6, luigi, poseX, poseY);                                          \
+        }                                                                                      \
     }
 
 /* A miss: no press until the progress `end`, or one before the window (or the other hero's button) */
@@ -209,7 +213,7 @@
         bros_undim_background();                                            \
         hero_hide_button(presser);                                          \
     }                                                                       \
-    else if ((mover)->progress <= (end))                                    \
+    else if (actor_progress(mover) <= (end))                                \
     {                                                                       \
         if ((gSys.keys[1].pressed & (key)) || (gSys.keys[1].pressed & 3))   \
         {                                                                   \
@@ -235,7 +239,7 @@
         bros_undim_background();                                          \
         hero_hide_button(presser);                                        \
     }                                                                     \
-    else if ((mover)->progress <= (end))                                  \
+    else if (actor_progress(mover) <= (end))                              \
     {                                                                     \
         if ((gSys.keys[1].pressed & (key)) || (gSys.keys[1].pressed & 3)) \
         {                                                                 \
@@ -254,7 +258,7 @@
  * hit, and later or earlier it is a miss. The path of `mover` goes on until `pressEnd`, if that lies behind its end. */
 #define TIMED_PRESS(mover, slowStart, percent, pressStart, pressEnd, presser, key, promptX, promptY, pose,   \
                     poseX, poseY, mario, luigi, target)                                                      \
-    if ((mover)->progress < pressEnd)                                                                        \
+    if (actor_progress(mover) < pressEnd)                                                                    \
         (mover)->flags.bits.absTarget = 0;                                                                   \
     if (TIMING_RESULT(mover) == TIMING_PENDING)                                                              \
     {                                                                                                        \
@@ -269,41 +273,43 @@
 
 /* The blow after such a window (`start` to `end`): a hit counts as step `goodStep` of the attack and shows
  * `goodEffect`, a miss as `weakStep` with `weakEffect`; `hits` are the other HIT_ flags. Leaves the state when the
- * hero is hurt by it. */
-#define PRESS_HIT(hero, start, end, target, hits, weakStep, goodStep, weakEffect, goodEffect) \
-    {                                                                                         \
-        s32 result = TIMING_RESULT(hero);                                                     \
-                                                                                              \
-        if (result != TIMING_PENDING && step_in_window(hero, start, end))                     \
-        {                                                                                     \
-            s32 hit;                                                                          \
-            s32 contact;                                                                      \
-                                                                                              \
-            if (result > TIMING_MISSED)                                                       \
-            {                                                                                 \
-                hit = (hits) | HIT_STEP(goodStep);                                            \
-                SET_HIT_STATUS(hero, 0, 0x100);                                               \
-            }                                                                                 \
-            else                                                                              \
-            {                                                                                 \
-                hit = (hits) | HIT_STEP(weakStep);                                            \
-                SET_HIT_STATUS(hero, 0, 0x100);                                               \
-            }                                                                                 \
-            contact = bro_attack_hit(hero, target, 0, 0, hit);                                \
-            (hero)->count++;                                                                  \
-            if (!(hit & HIT_PIERCES) && contact == 1)                                         \
-            {                                                                                 \
-                hero_start_return(hero);                                                      \
-                return;                                                                       \
-            }                                                                                 \
-            if (result > TIMING_MISSED)                                                       \
-                effect_spawn_at(goodEffect, POS_PX(hero), target);                            \
-            else                                                                              \
-                effect_spawn_at(weakEffect, POS_PX(hero), target);                            \
-            SET_TIMING_RESULT(hero, TIMING_PENDING);                                          \
-            (hero)->flags.bits.absTarget = 1;                                                 \
-        }                                                                                     \
+ * hero is hurt by it. `weakPos` (x, y, z) is where the effect of a miss appears. */
+#define PRESS_HIT_AT(hero, start, end, target, hits, weakStep, goodStep, weakEffect, weakPos, goodEffect) \
+    {                                                                                                     \
+        s32 result = TIMING_RESULT(hero);                                                                 \
+                                                                                                          \
+        if (result != TIMING_PENDING && step_in_window(hero, start, end))                                 \
+        {                                                                                                 \
+            s32 hit;                                                                                      \
+            s32 contact;                                                                                  \
+                                                                                                          \
+            if (result > TIMING_MISSED)                                                                   \
+            {                                                                                             \
+                hit = (hits) | HIT_STEP(goodStep);                                                        \
+                SET_HIT_STATUS(hero, 0, 0x100);                                                           \
+            }                                                                                             \
+            else                                                                                          \
+            {                                                                                             \
+                hit = (hits) | HIT_STEP(weakStep);                                                        \
+                SET_HIT_STATUS(hero, 0, 0x100);                                                           \
+            }                                                                                             \
+            contact = bro_attack_hit(hero, target, 0, 0, hit);                                            \
+            (hero)->count++;                                                                              \
+            if (!(hit & HIT_PIERCES) && contact == 1)                                                     \
+            {                                                                                             \
+                hero_start_return(hero);                                                                  \
+                return;                                                                                   \
+            }                                                                                             \
+            if (result > TIMING_MISSED)                                                                   \
+                effect_spawn_at(goodEffect, POS_PX(hero), target);                                        \
+            else                                                                                          \
+                effect_spawn_at(weakEffect, weakPos, target);                                             \
+            SET_TIMING_RESULT(hero, TIMING_PENDING);                                                      \
+            (hero)->flags.bits.absTarget = 1;                                                             \
+        }                                                                                                 \
     }
+#define PRESS_HIT(hero, start, end, target, hits, weakStep, goodStep, weakEffect, goodEffect) \
+    PRESS_HIT_AT(hero, start, end, target, hits, weakStep, goodStep, weakEffect, POS_PX(hero), goodEffect)
 
 /* The one press of a solo attack: `key` between the progresses `start` and `end`. Nothing slows down or shows the
  * button. */

@@ -93,64 +93,16 @@ void bounce_adv_land(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     pressEnd = PATH_END;
-    pathEnd = PATH_END;
+    pathEnd = pressEnd;
     path_step(luigi);
     PUT_AT_ACTOR(mario, luigi);
     perFrame = luigi->motionStart;
-    slowStart = pressEnd - perFrame * 10;
-    pressStart = pressEnd - perFrame * 6;
+    slowStart = pressEnd + perFrame * -10;
+    pressStart = pressEnd + perFrame * -6;
     pressEnd += perFrame * 8;
 
-    if (luigi->progress < pressEnd)
-    {
-        luigi->flags.bits.absTarget = 0;
-    }
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_SLOW_DOWN(luigi, slowStart, 20, mario, luigi, target);
-
-        if (step_in_window(luigi, pressStart, pressEnd))
-        {
-            hero_show_button(luigi, 2, 0x18, 0, 0);
-            if ((gSys.keys[1].pressed & B_BUTTON) != 0)
-            {
-                battle_word_show(1, luigi, 0x2E, 0);
-                hero_hide_button(luigi);
-                press_mark_b_done();
-                if ((gWorld->mode.bits.pressOpen & ~2) == 0)
-                {
-                    body_speed_reset(mario, luigi, target);
-                    bros_undim_background();
-                }
-                SET_TIMING_RESULT(luigi, TIMING_HIT);
-            }
-        }
-
-        if (TIMING_RESULT(luigi) == TIMING_PENDING)
-        {
-            if (step_reached(luigi, pressEnd))
-            {
-                press_mark_b_done();
-                SET_TIMING_RESULT(luigi, TIMING_MISSED);
-                body_speed_reset(mario, luigi, target);
-                bros_undim_background();
-                hero_hide_button(luigi);
-            }
-            else if (luigi->progress <= pressEnd && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
-            {
-                press_mark_b_done();
-                if ((gWorld->mode.bits.pressOpen & ~2) == 0)
-                {
-                    SET_TIMING_RESULT(luigi, TIMING_MISSED);
-                    body_speed_reset(mario, luigi, target);
-                    bros_undim_background();
-                    hero_hide_button(luigi);
-                    battle_word_show(6, luigi, 0x2E, 0);
-                }
-            }
-        }
-    }
+    TIMED_PRESS(luigi, slowStart, 20, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, 0x2E, 0, mario,
+                luigi, target);
     ON_GOOD_PRESS(luigi, pathEnd, pressEnd, bounce_adv_split)
 
     if (step_reached(luigi, PATH_END))

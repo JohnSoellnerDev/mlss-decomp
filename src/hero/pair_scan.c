@@ -321,7 +321,7 @@ void cyclone_bros_wind_up(struct Actor *self)
     }
     result = TIMING_RESULT(luigi);
 
-    if (result != TIMING_PENDING && step_in_window(luigi, pressStart, pressEnd) && result == TIMING_HIT)
+    if (GOOD_PRESS_IN(result, luigi, pressStart, pressEnd))
     {
         mario->work.press.hits++;
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -646,7 +646,7 @@ void cyclone_bros_luigi_fall(struct Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    if (arc_mark_passed(luigi) && ACTOR_ACTIVE(luigi))
+    if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
         luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;

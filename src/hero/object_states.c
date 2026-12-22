@@ -78,7 +78,7 @@ void thunder_adv_swing(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
-    pressStart = 0x4000;
+    pressStart = PATH_END;
     pressEnd = PATH_END;
     path_advance_flagged(luigi);
     perFrame = luigi->motionStart;
@@ -86,25 +86,8 @@ void thunder_adv_swing(struct Actor *self)
     pressStart -= perFrame * 12;
     goOnFrom = pressStart;
 
-    if (luigi->progress < pressEnd)
-    {
-        luigi->flags.bits.absTarget = 0;
-    }
-    do
-    {
-        if (TIMING_RESULT(luigi) != TIMING_PENDING)
-            break;
-
-        PRESS_SLOW_DOWN(luigi, slowStart, 30, mario, luigi, target);
-
-        PRESS_WINDOW(luigi, pressStart, pressEnd, mario, A_BUTTON, -8, -0x24, 1, 0x2E, -8, mario, luigi,
-                     target);
-    } while (0);
-
-    if (TIMING_RESULT(luigi) == TIMING_PENDING)
-    {
-        PRESS_MISSED(luigi, pressEnd, mario, A_BUTTON, 0x2E, -8, mario, luigi, target);
-    }
+    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, mario, A_BUTTON, -8, -0x24, 1, 0x2E, -8, mario,
+                luigi, target);
     ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, thunder_adv_bat)
 
     if (step_reached(luigi, pressStart) && ACTOR_ACTIVE(mario))

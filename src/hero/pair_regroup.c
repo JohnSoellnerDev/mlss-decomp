@@ -612,7 +612,7 @@ void swing_bros_slip_hit(struct Actor *self)
             PRESS_MISSED(luigi, end, luigi, B_BUTTON, 0x2E, 0, mario, luigi, target);                       \
         }                                                                                                   \
         press = TIMING_RESULT(luigi);                                                                       \
-        if (press != TIMING_PENDING && step_in_window(luigi, arrival, end) && press == TIMING_HIT)          \
+        if (GOOD_PRESS_IN(press, luigi, arrival, end))                                                      \
         {                                                                                                   \
             actor_release(mario->child);                                                                    \
             HERO_PLAY_ONCE(luigi, 0xD, SPRITE_LUIGI_SWING);                                                 \

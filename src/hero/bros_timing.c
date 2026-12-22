@@ -121,32 +121,33 @@ void splash_bros_land_on_luigi(struct Actor *self)
     struct Actor *target;
     s32 slowStart;
     s32 pressStart;
-    s32 full;
+    s32 pathEnd;
     s32 perFrame;
     s32 pressEnd;
-    s32 result;
     s32 ofs;
-    u8 sprFlags;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     pressStart = PATH_END;
-    full = PATH_END;
+    pathEnd = PATH_END;
     path_step(mario);
     perFrame = mario->motionStart;
     slowStart = pressStart - perFrame * 8;
     pressStart -= perFrame * 4;
-    pressEnd = perFrame * 6 + 0x4000;
+    pressEnd = pathEnd + perFrame * 6;
 
     TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, 3, 0x2E, 0, mario,
                 luigi, target);
-    result = TIMING_RESULT(mario);
-    if (result != TIMING_PENDING && step_in_window(mario, full, pressEnd) && result == TIMING_HIT)
     {
-        if (mario->work.press.hits == 0)
-            effect_spawn_at(0x2F7D, POS_PX(mario), mario);
-        mario->work.press.hits = 1;
+        s32 result = TIMING_RESULT(mario);
+
+        if (GOOD_PRESS_IN(result, mario, pathEnd, pressEnd))
+        {
+            if (mario->work.press.hits == 0)
+                effect_spawn_at(0x2F7D, POS_PX(mario), mario);
+            mario->work.press.hits = 1;
+        }
     }
 
     if (step_reached(mario, slowStart))
@@ -157,8 +158,7 @@ void splash_bros_land_on_luigi(struct Actor *self)
     {
         play_sound(0x7C, -1);
         sprite_set_action(mario, 1, SPRITE_MARIO_SPLASH, 0);
-        sprFlags = mario->sprite->flags.byte;
-        mario->sprite->flags.byte = sprFlags | 0x10;
+        mario->sprite->flags.bits.hold = 1;
     }
 
     ofs = luigi->ofsZ - 9;

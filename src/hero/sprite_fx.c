@@ -289,7 +289,7 @@ void chopper_bros_rise(struct Actor *self)
         }
     }
     result = TIMING_RESULT(mario) & 0xF;
-    if (((result != TIMING_PENDING) && step_in_window(mario, goOnFrom, landing)) && (result == TIMING_HIT))
+    if (GOOD_PRESS_IN(result, mario, goOnFrom, landing))
     {
         if (ACTOR_ACTIVE(mario))
         {
@@ -744,40 +744,20 @@ void chopper_adv_luigi_jump(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    u32 dhStep;
-    u32 ground;
-    u32 *partnerLink;
-    s32 reached;
-    s32 releaseStep;
-    s32 progress;
 
     path_step(luigi);
-    dhStep = luigi->dhStep;
-    ground = luigi->ground;
-    releaseStep = DIV(ground << 14, dhStep);
-    if (luigi->timer > releaseStep)
+    if (arc_mark_reached_byte(luigi))
     {
-        reached = FALSE;
-    }
-    else
-    {
-        progress = luigi->progress;
-        reached = TRUE;
-        if (progress < releaseStep)
-            reached = FALSE;
-    }
-    partnerLink = &target->work.partner.joined;
-    if (reached != FALSE)
-    {
-        if (*partnerLink != 0)
+        if (target->work.partner.joined != 0)
         {
-            *partnerLink = 0;
+            target->work.partner.joined = 0;
             battle_word_show(6, luigi, 0x2E, 8);
             target->part->battleFlags.bits.staysUp = 0;
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);
     }
-    if (*partnerLink != 0 && target->baseZ < (luigi->posZ + luigi->ofsZ) && ACTOR_ACTIVE(target))
+    if (target->work.partner.joined != 0 && target->baseZ < (luigi->posZ + luigi->ofsZ) &&
+        ACTOR_ACTIVE(target))
         target->state = chopper_adv_target_launch;
     if (luigi->flags.motion.done)
     {
@@ -1206,40 +1186,20 @@ void chopper_adv_luigi_jump_again(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    u32 dhStep;
-    u32 ground;
-    u32 *link;
-    s32 reached;
-    s32 releaseStep;
-    s32 progress;
 
     path_step(luigi);
-    dhStep = luigi->dhStep;
-    ground = luigi->ground;
-    releaseStep = DIV(ground << 14, dhStep);
-    if (luigi->timer > releaseStep)
+    if (arc_mark_reached_byte(luigi))
     {
-        reached = FALSE;
-    }
-    else
-    {
-        progress = luigi->progress;
-        reached = TRUE;
-        if (progress < releaseStep)
-            reached = FALSE;
-    }
-    link = &target->work.partner.joined;
-    if (reached != FALSE)
-    {
-        if (*link != 0)
+        if (target->work.partner.joined != 0)
         {
-            *link = 0;
+            target->work.partner.joined = 0;
             battle_word_show(6, luigi, 0x2E, 8);
             target->part->battleFlags.bits.staysUp = 0;
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);
     }
-    if (*link != 0 && target->baseZ < (luigi->posZ + luigi->ofsZ) && ACTOR_ACTIVE(target))
+    if (target->work.partner.joined != 0 && target->baseZ < (luigi->posZ + luigi->ofsZ) &&
+        ACTOR_ACTIVE(target))
         target->state = chopper_adv_target_launch;
     if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
     {
