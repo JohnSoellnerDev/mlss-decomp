@@ -30,6 +30,7 @@
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/menu_sound.h"
 #include "struct/task.h"
 #include "struct/field_map.h"
 #include "struct/map_picture.h"
@@ -37,15 +38,15 @@
 
 #define BRO(i) (gParty->bros[i])
 
-#define STAT_MAX 999
-
 /* Equips gear item `item` of kind `slotKind` (0 and 1 are the two gear rows, 2 is the stache) on party
  * member `member`, updating the member's stats. Returns 0 if the item can't go there (already worn by the
  * other member, or the member can't wear it); with `probeOnly` set it only tests that and changes nothing. */
 u8 gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 {
-    u8 *slots[3] = { &BRO(member).gear[1], &BRO(member).gear[0], &BRO(member).gear[2] };
-    u8 otherGear[3] = { BRO(member ^ 1).gear[1], BRO(member ^ 1).gear[0], BRO(member ^ 1).gear[2] };
+    u8 *slots[3] = { &BRO(member).gear[WORN_PANTS], &BRO(member).gear[WORN_BADGE],
+                     &BRO(member).gear[WORN_ACCESSORY] };
+    u8 otherGear[3] = { BRO(member ^ 1).gear[WORN_PANTS], BRO(member ^ 1).gear[WORN_BADGE],
+                        BRO(member ^ 1).gear[WORN_ACCESSORY] };
     u8 *owned[3] = { gParty->pantsCount, gParty->badgeCount, gParty->accessoryCount };
     u8 stats[2];
     u8 amounts[2];
@@ -99,8 +100,10 @@ extern const u8 gGearListSizes[];
 u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
 {
     u8 count = 0;
-    u8 marioGear[3] = { gParty->bros[0].gear[1], gParty->bros[0].gear[0], gParty->bros[0].gear[2] };
-    u8 luigiGear[3] = { gParty->bros[1].gear[1], gParty->bros[1].gear[0], gParty->bros[1].gear[2] };
+    u8 marioGear[3] = { gParty->bros[0].gear[WORN_PANTS], gParty->bros[0].gear[WORN_BADGE],
+                        gParty->bros[0].gear[WORN_ACCESSORY] };
+    u8 luigiGear[3] = { gParty->bros[1].gear[WORN_PANTS], gParty->bros[1].gear[WORN_BADGE],
+                        gParty->bros[1].gear[WORN_ACCESSORY] };
     u8 *itemLists[3] = { gParty->pantsOrder, gParty->badgeOrder, gParty->accessoryOrder };
     u8 *itemState[3] = { gParty->pantsCount, gParty->badgeCount, gParty->accessoryCount };
     u8 entryCounts[3];
@@ -136,8 +139,6 @@ u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
     return count;
 }
 
-#define GEAR_NONE 0xFF /* BroStats.gear: nothing is worn */
-
 /* Returns the stat kind of the first bonus of the gear bro `idx` wears in slot `kind` (0: gPantsTable,
  * 1: gBadgeTable), or GEAR_NONE when the slot is empty. Slot 2 has no first bonus: always GEAR_NONE. */
 u8 gear_first_bonus_stat(u8 kind, u8 idx)
@@ -147,16 +148,16 @@ u8 gear_first_bonus_stat(u8 kind, u8 idx)
     switch (kind)
     {
     case 0:
-        if (BRO(idx).gear[1] == GEAR_NONE)
+        if (BRO(idx).gear[WORN_PANTS] == GEAR_NONE)
             statKind = GEAR_NONE;
         else
-            statKind = gPantsTable[BRO(idx).gear[1]].stat1;
+            statKind = gPantsTable[BRO(idx).gear[WORN_PANTS]].stat1;
         break;
     case 1:
-        if (BRO(idx).gear[0] == GEAR_NONE)
+        if (BRO(idx).gear[WORN_BADGE] == GEAR_NONE)
             statKind = GEAR_NONE;
         else
-            statKind = gBadgeTable[BRO(idx).gear[0]].stat1;
+            statKind = gBadgeTable[BRO(idx).gear[WORN_BADGE]].stat1;
         break;
     case 2:
         statKind = GEAR_NONE;
@@ -175,22 +176,22 @@ u8 gear_second_bonus_stat(u8 slot, u8 bro)
     switch (slot)
     {
     case 0:
-        if (BRO(bro).gear[1] == GEAR_NONE)
+        if (BRO(bro).gear[WORN_PANTS] == GEAR_NONE)
             statKind = GEAR_NONE;
         else
-            statKind = gPantsTable[BRO(bro).gear[1]].stat2;
+            statKind = gPantsTable[BRO(bro).gear[WORN_PANTS]].stat2;
         break;
     case 1:
-        if (BRO(bro).gear[0] == GEAR_NONE)
+        if (BRO(bro).gear[WORN_BADGE] == GEAR_NONE)
             statKind = GEAR_NONE;
         else
-            statKind = gBadgeTable[BRO(bro).gear[0]].stat2;
+            statKind = gBadgeTable[BRO(bro).gear[WORN_BADGE]].stat2;
         break;
     case 2:
-        if (BRO(bro).gear[2] == GEAR_NONE)
+        if (BRO(bro).gear[WORN_ACCESSORY] == GEAR_NONE)
             statKind = GEAR_NONE;
         else
-            statKind = gAccessoryTable[BRO(bro).gear[2]].stat;
+            statKind = gAccessoryTable[BRO(bro).gear[WORN_ACCESSORY]].stat;
         break;
     }
     return statKind;
@@ -289,8 +290,7 @@ void pause_menu_destroy(struct PauseMenu *obj, u32 flags)
         if (obj->pageMaps[i] != NULL)
             heap_delete_array(obj->pageMaps[i]);
     }
-    if (test_flag(gGameVars->roomFlags, NULL, 0x225) << 24 != 0 && obj->mode == 0xFF &&
-        obj->mapPicture != NULL)
+    if (GAME_FLAG(FLAG_MAP) << 24 != 0 && obj->mode == PAUSE_MODE_PLAYER && obj->mapPicture != NULL)
         map_picture_destroy(obj->mapPicture, 3);
     if (obj->script != NULL)
         owner_destroy(obj->script, 3);
@@ -395,11 +395,11 @@ void pause_menu_step(struct PauseMenu *obj)
             struct TweenEntry **slot = &obj->tweens;
             *slot = heap_new_array(0x300, 1, gHeapTagPauseMenuTweens, 1);
         }
-        if (obj->mode == 0xFF)
+        if (obj->mode == PAUSE_MODE_PLAYER)
         {
             obj->page = PAUSE_PAGE_OVERVIEW;
             obj->row = 0;
-            obj->rowCount = test_flag(gGameVars->roomFlags, NULL, 0x225) ? 4 : 3;
+            obj->rowCount = GAME_FLAG(FLAG_MAP) ? 4 : 3;
         }
         else
         {
@@ -413,7 +413,7 @@ void pause_menu_step(struct PauseMenu *obj)
                 obj->row = 0;
                 break;
             }
-            obj->rowCount = test_flag(gGameVars->roomFlags, NULL, 0x225) ? 4 : 3;
+            obj->rowCount = GAME_FLAG(FLAG_MAP) ? 4 : 3;
         }
         obj->slideSpeed = 1;
         obj->slidePhase = 0;
@@ -462,7 +462,7 @@ void pause_menu_step(struct PauseMenu *obj)
         obj->statusState = 0;
         obj->busy = 0;
         obj->mapForm = 0;
-        if (test_flag(gGameVars->roomFlags, NULL, 0x225) && obj->mode == 0xFF)
+        if (GAME_FLAG(FLAG_MAP) && obj->mode == PAUSE_MODE_PLAYER)
         {
             u32 **fonts = get_font(1);
             u8 *text;
@@ -486,22 +486,22 @@ void pause_menu_step(struct PauseMenu *obj)
                     obj->labelWidth[n] = 0;
                     if (n != 0)
                     {
-                        if (read_var(0x1BC8) == 0 || obj->area[room->leader] == read_var(0x1BC8))
+                        if (read_var(VAR_MAP_GOAL) == 0 || obj->area[room->leader] == read_var(VAR_MAP_GOAL))
                         {
                             obj->labelGfx[n] = NULL;
                             break;
                         }
-                        if (obj->area[room->leader] == 0x35 && read_var(0x1BC8) == 0x10)
+                        if (obj->area[room->leader] == 0x35 && read_var(VAR_MAP_GOAL) == 0x10)
                         {
                             obj->labelGfx[n] = NULL;
                             break;
                         }
-                        if (obj->area[room->leader] == 2 && read_var(0x1BC8) == 3)
+                        if (obj->area[room->leader] == 2 && read_var(VAR_MAP_GOAL) == 3)
                         {
                             obj->labelGfx[n] = NULL;
                             break;
                         }
-                        text = area_name(gMapPlaces[read_var(0x1BC8)].text);
+                        text = area_name(gMapPlaces[read_var(VAR_MAP_GOAL)].text);
                     }
                     else
                     {
@@ -548,7 +548,7 @@ void pause_menu_step(struct PauseMenu *obj)
                             dst = ((u32)*slot + 0x1F) & ~0x1F;
                         }
                         if (n != 0)
-                            text = map_place_name(read_var(0x1BC8));
+                            text = map_place_name(read_var(VAR_MAP_GOAL));
                         else
                             text = room_area_name(room->room);
                         draw_text_line((void *)dst, obj->labelWidth[n] >> 3, 0, 0, text, 2);
@@ -565,12 +565,12 @@ void pause_menu_step(struct PauseMenu *obj)
                 }
                 if (obj->labelGfx[1] != NULL)
                 {
-                    obj->labelX[1] = gMapPlaces[read_var(0x1BC8)].x;
+                    obj->labelX[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].x;
                     if (obj->labelX[1] + obj->labelWidth[1] > 0xEF)
                         obj->labelX[1] = 0xEF - obj->labelWidth[1];
-                    obj->labelY[1] = gMapPlaces[read_var(0x1BC8)].y + 4;
+                    obj->labelY[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].y + 4;
                     if (obj->labelY[1] + 0xC > 0x9F)
-                        obj->labelY[1] = gMapPlaces[read_var(0x1BC8)].y - 4;
+                        obj->labelY[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].y - 4;
                     if (obj->labelY[1] - obj->labelY[0] > -12 && obj->labelY[1] - obj->labelY[0] < 12)
                     {
                         if (obj->labelY[0] < 0x50)
@@ -646,7 +646,7 @@ void pause_menu_step(struct PauseMenu *obj)
             owner_init_entry(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->textMap, 0, 0x7000, 0xF, 0);
         obj->redraw = 3;
         pause_texts_redraw(obj);
-        if (!test_flag(gGameVars->roomFlags, NULL, 0x225) || obj->mode != 0xFF)
+        if (!GAME_FLAG(FLAG_MAP) || obj->mode != PAUSE_MODE_PLAYER)
             obj->task.state = 7;
         else
             obj->task.state = 6;
@@ -701,9 +701,9 @@ void pause_menu_step(struct PauseMenu *obj)
             *slot = heap_new_array(0x800, 1, gHeapTagPauseMenuPage, 1);
             if (i == 10)
             {
-                if (test_flag(gGameVars->roomFlags, NULL, 0x220))
+                if (GAME_FLAG(FLAG_BADGES))
                     i = 11;
-                if (test_flag(gGameVars->roomFlags, NULL, 0x222))
+                if (GAME_FLAG(FLAG_ACCESSORIES))
                     i++;
             }
             obj->packed = menu_gfx_get(ids[i + 3], NULL);
@@ -727,9 +727,9 @@ void pause_menu_step(struct PauseMenu *obj)
         REG_BUF_BG3HOFS = obj->layers->x = 0;
         REG_BUF_BG3VOFS = obj->layers->pos = 0x60;
         REG_BUF_BG0CNT = (obj->bgBase[2] >> 11) << 8;
-        REG_BUF_BG3CNT = ((obj->bgBase[0] >> 11) << 8) | 3;
-        REG_BUF_BG2CNT = ((obj->bgBase[1] >> 11) << 8) | 2;
-        obj->dispcnt = 0x3D40;
+        REG_BUF_BG3CNT = PAUSE_BGCNT(obj->bgBase[0], 3);
+        REG_BUF_BG2CNT = PAUSE_BGCNT(obj->bgBase[1], 2);
+        obj->dispcnt = PAUSE_DISPCNT(DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
         REG_BUF_WIN0H = 0xF0;
         REG_BUF_WIN0V = 0x90A0;
         REG_BUF_WININ = 0x3F;
@@ -741,7 +741,7 @@ void pause_menu_step(struct PauseMenu *obj)
     case 11:
         if (gUnpackQueueCount != 0)
             break;
-        if (test_flag(gGameVars->roomFlags, NULL, 0x225) && obj->mode == 0xFF)
+        if (GAME_FLAG(FLAG_MAP) && obj->mode == PAUSE_MODE_PLAYER)
         {
             if (obj->mapPicture->phase != 0)
                 break;
@@ -751,7 +751,7 @@ void pause_menu_step(struct PauseMenu *obj)
         gUnpackMode = decompress_routine_tail;
         obj->task.state = 14;
         obj->redraw = 1;
-        if (obj->mode != 0xFF)
+        if (obj->mode != PAUSE_MODE_PLAYER)
         {
             begin_state_mode(obj->script, (u32)gPauseMenuScripts[obj->mode].script0);
             obj->task.state = 19;
@@ -760,7 +760,7 @@ void pause_menu_step(struct PauseMenu *obj)
     case 14:
         if (obj->pageTitle->flags.bits.hold)
         {
-            play_sound(0x64, -1);
+            play_sound(SE_MENU_OPEN, -1);
             pause_fade_in(obj);
             obj->pageTitle->flags.bits.hold = 0;
             obj->waveFlag = 1;

@@ -10,6 +10,7 @@
 #include "system/interwork_glue.h"
 #include "struct/items.h"
 #include "globals.h"
+#include "struct/menu_sound.h"
 
 /* What a hit block drops: one of two rewards, each a kind and an amount */
 struct DropRoll
@@ -433,8 +434,6 @@ static inline s32 points_raised(u16 *p, s32 range, s32 step)
 }
 
 #define BRO(i) (gParty->bros[i])
-
-#define STAT_MAX 999
 
 #define ITEM_TARGET_BOTH 0xFD // item_apply target: both bros
 #define ITEM_STAT_NONE 0xFF   // item_apply stat: none chosen

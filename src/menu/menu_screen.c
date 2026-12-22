@@ -180,14 +180,16 @@ void menu_redraw_step(struct ShopMenu *menu)
                 }
                 if (menu->gearList & 0x7F)
                 {
-                    if (gParty->bros[menu->gearMap].gear[0] != 0xFF)
-                        draw_text(menu->textB, 0x12, 0xD, 0x4D,
-                                  gBadgeTable[gParty->bros[menu->gearMap].gear[0]].names[gSys.lang][0], 5);
+                    if (gParty->bros[menu->gearMap].gear[WORN_BADGE] != GEAR_NONE)
+                        draw_text(
+                            menu->textB, 0x12, 0xD, 0x4D,
+                            gBadgeTable[gParty->bros[menu->gearMap].gear[WORN_BADGE]].names[gSys.lang][0], 5);
                 }
                 else
                 {
                     draw_text(menu->textB, 0x12, 0xD, 0x4D,
-                              gPantsTable[gParty->bros[menu->gearMap].gear[1]].names[gSys.lang][0], 5);
+                              gPantsTable[gParty->bros[menu->gearMap].gear[WORN_PANTS]].names[gSys.lang][0],
+                              5);
                 }
             }
             else
@@ -278,10 +280,10 @@ void menu_redraw_step(struct ShopMenu *menu)
                     }
                     else
                     {
-                        u8 ids[2] = { gParty->bros[menu->gearMap].gear[1],
-                                      gParty->bros[menu->gearMap].gear[0] };
-                        u8 icons[2] = { gPantsTable[gParty->bros[menu->gearMap].gear[1]].stat2,
-                                        gBadgeTable[gParty->bros[menu->gearMap].gear[0]].stat2 };
+                        u8 ids[2] = { gParty->bros[menu->gearMap].gear[WORN_PANTS],
+                                      gParty->bros[menu->gearMap].gear[WORN_BADGE] };
+                        u8 icons[2] = { gPantsTable[gParty->bros[menu->gearMap].gear[WORN_PANTS]].stat2,
+                                        gBadgeTable[gParty->bros[menu->gearMap].gear[WORN_BADGE]].stat2 };
                         u32 icon;
 
                         if (menu->gearList & 0x80)
@@ -1141,8 +1143,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     u32 idx = obj->cue->a;
 
                     if (idx == 0x11)
-                        sprite_set_anim(obj->sprites[0x11],
-                                        (1 - test_flag(gGameVars->roomFlags, NULL, 0x297)) * 3, 0, NULL, 0);
+                        sprite_set_anim(obj->sprites[0x11], (1 - GAME_FLAG(0x297)) * 3, 0, NULL, 0);
                     sprite_turn_on(obj->sprites[idx]);
                     obj->sprites[idx]->palMask <<= gRomObjRecords[idx * 6 + 5]; /* paletteShift */
                     switch (idx)

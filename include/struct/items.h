@@ -41,6 +41,24 @@ struct ItemEntry
     u8 ***names;
 };
 
+/* Whom an item can be used on (item_find_target) besides Mario (0) and Luigi (1) */
+#define ITEM_TARGET_BOTH 0xFD
+#define ITEM_TARGET_EITHER 0xFE
+#define ITEM_TARGET_NONE 0xFF
+
+/* The kinds of gear as the menus list them */
+enum GearList
+{
+    GEAR_PANTS, /* gPantsTable */
+    GEAR_BADGES, /* gBadgeTable */
+    GEAR_ACCESSORIES, /* gAccessoryTable */
+    GEAR_LISTS
+};
+
+/* gearList of a menu: the list is open */
+#define GEAR_LIST_OPEN 0x80
+#define GEAR_LIST(menu) ((menu)->gearList & 0x7F)
+
 /* What a piece of gear does besides raising a stat, in the order of the texts of gGearEffectTexts. ActorPart.gearEffect
  * holds these numbers; GearRow.stat1 / stat2, AccessoryRow.stat and BroStats.gearStat hold them less 1 (or a GEAR_STAT_*, or
  * 0xFF for none). */

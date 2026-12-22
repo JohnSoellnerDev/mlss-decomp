@@ -39,6 +39,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "struct/menu_sound.h"
 #include "struct/actor.h"
 #include "struct/sprite_node.h"
 #include "menu/menu_objects.h"
@@ -523,7 +524,7 @@ void state_result_wait_confirm(struct TaskNode *owner)
 
     if (owner->timer <= 0x6D)
     {
-        if (gSys.keys[1].pressed & 1)
+        if (gSys.keys[1].pressed & A_BUTTON)
         {
             if (gWorld->fig[1] != NULL)
             {
@@ -1204,7 +1205,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
     if (signedTimer <= 0x5B)
     {
         owner->timer = timer + 1;
-        if (gSys.keys[1].pressed & 1)
+        if (gSys.keys[1].pressed & A_BUTTON)
         {
             owner->timer = 0x5C;
             tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC,
@@ -1214,7 +1215,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
     else if (signedTimer == 0x5C)
     {
         sound_stop_song(0x36);
-        if (gSys.keys[1].pressed & 1)
+        if (gSys.keys[1].pressed & A_BUTTON)
         {
             play_sound(0x79, -1);
             owner->timer++;
@@ -1223,7 +1224,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
     else if (signedTimer <= 0xA4)
     {
         owner->timer = timer + 1;
-        if (gSys.keys[1].pressed & 1)
+        if (gSys.keys[1].pressed & A_BUTTON)
             owner->timer = 0xA5;
     }
     else
@@ -1325,12 +1326,12 @@ void state_select_pose(struct TaskNode *owner)
 
     if (gSys.keys[1].fired & DPAD_UP)
     {
-        play_sound(0x5F, -1);
+        play_sound(SE_MENU_MOVE, -1);
         row--;
     }
     if (gSys.keys[1].fired & DPAD_DOWN)
     {
-        play_sound(0x5F, -1);
+        play_sound(SE_MENU_MOVE, -1);
         row++;
     }
     if (row < 0)
@@ -1382,7 +1383,7 @@ void state_select_pose(struct TaskNode *owner)
         if (arrows->sprite->anim != 0)
             sprite_set_action(arrows, 0, 0, 0);
         sprite_set_action(cursor, 6, 0, 0);
-        play_sound(0x60, -1);
+        play_sound(SE_MENU_CONFIRM, -1);
         owner->fn = state_show_hero_panel;
     }
 }
@@ -1625,14 +1626,14 @@ void state_digit_input_wait(struct TaskNode *owner)
     if (gSys.keys[1].pressed & A_BUTTON)
     {
         owner->y = 1;
-        play_sound(0x60, -1);
+        play_sound(SE_MENU_CONFIRM, -1);
         owner->fn = state_fx_step_counter;
     }
     else if (gSys.keys[1].pressed & B_BUTTON)
     {
         sprite_set_action(cursor, 6, 0, 0xB);
         cursor->sprite->animSpeed = 0xF0;
-        play_sound(0x61, -1);
+        play_sound(SE_MENU_BACK, -1);
         owner->fn = state_obj_anim_5_when_active;
         sound_stop_song(0x123);
     }

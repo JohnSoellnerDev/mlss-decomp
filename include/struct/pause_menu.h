@@ -106,12 +106,12 @@ struct PauseMenu
     struct Sprite *neonEggs[7];
     struct Sprite *badge;
     struct BgLayer *layers; /* the slider, then the layers of BG2, BG1 and BG0 */
-    u8 items[26]; /* item list 0: gItemTable ids */
-    u8 keyItems[52]; /* item list 1: gKeyItemTable ids */
-    u8 beans[4]; /* item list 2: gBeanTable ids */
-    u8 pants[46]; /* gear list 0: gPantsTable ids */
-    u8 badges[44]; /* gear list 1: gBadgeTable ids */
-    u8 accessories[12]; /* gear list 2: gAccessoryTable ids */
+    u8 items[26]; /* the lists of enum PauseItemList */
+    u8 keyItems[52];
+    u8 beans[4];
+    u8 pants[46]; /* the lists of enum GearList */
+    u8 badges[44];
+    u8 accessories[12];
     void *lineTable; /* WIN0H per line */
     u16 slotMask; /* what obj_palettes_load returned, not read */
     u8 slideMax;
@@ -121,8 +121,8 @@ struct PauseMenu
     u8 blendHi;
     u8 page; /* enum PauseMenuPage */
     u8 filler150;
-    u8 mode; /* 0xFF: opened by the player, else row of gPauseMenuScripts (opened by a script) */
-    u8 redraw; /* 1: redraw the texts, 2: free their buffers, 3: allocate them */
+    u8 mode; /* PAUSE_MODE_PLAYER, else row of gPauseMenuScripts (opened by a script) */
+    u8 redraw; /* enum PauseRedraw */
     u8 redrawStep;
     u8 transActive;
     u8 transTicks;
@@ -149,21 +149,21 @@ struct PauseMenu
     u8 waveFlag;
     u8 row; /* overview: entry under the cursor */
     u8 rowCount;
-    u8 itemPick[3]; /* per item list: entry under the cursor, bit 7: chosen */
+    u8 itemPick[3]; /* per item list: entry under the cursor, bit 7: ITEM_CHOSEN */
     u8 itemRow[3]; /* per item list: rows it is scrolled by */
     u8 itemCount[3]; /* per item list: number of entries */
-    u8 itemList; /* the item list shown */
+    u8 itemList; /* enum PauseItemList: the one shown */
     u8 filler195;
-    u8 target; /* target of the chosen item (0xFD both bros, 0xFF none) */
+    u8 target; /* bro the chosen item is for, or ITEM_TARGET_* */
     u8 rebuildItem; /* the item's sprite has to be set up again */
-    u8 reelMode; /* 0 rolling, 1 stopped, 2 holding */
+    u8 reelMode; /* enum StatReel */
     u8 reelStat; /* stat picked by the reel (0xFF: none) */
     u8 reelPrev;
     u8 reelTimer;
     u8 filler19C[0x19E - 0x19C];
-    u8 gearList; /* bits 0-6 the gear list, bit 7 set while it is open */
+    u8 gearList; /* bits 0-6 enum GearList, bit 7 GEAR_LIST_OPEN */
     u8 gearBro; /* the bro whose gear is shown */
-    u8 gearState; /* 0 browse, 1 switch the bro, 2 open */
+    u8 gearState; /* enum PauseBroState */
     u8 gearCount[3]; /* entries per gear list */
     u8 gearCursor;
     u8 gearScroll;
@@ -173,7 +173,7 @@ struct PauseMenu
     s32 iconY;
     s16 iconPath[3][2];
     u8 statusBro; /* the bro whose status is shown */
-    u8 statusState; /* 1 switch the bro, 2 leave */
+    u8 statusState; /* enum PauseBroState */
     u8 mapForm; /* frame of the bros' mark, 0xFF: no map */
     u8 area[2]; /* area ids of the two map labels */
     u8 labelWidth[2]; /* pixel width of each label, rounded up */
@@ -189,6 +189,68 @@ struct PauseMenu
     u8 *textB;
     u8 *textC;
     void *labelGfx[2]; /* rendered label tiles, 0x20-aligned inside */
+};
+
+/* BgLayer.state of the slider */
+enum SlideState
+{
+    SLIDE_OVERVIEW, /* rests at 0x60 */
+    SLIDE_TO_PAGE,
+    SLIDE_PAGE, /* rests at 0 */
+    SLIDE_TO_OVERVIEW
+};
+
+/* PauseMenu.mode of the menu that the player opened */
+#define PAUSE_MODE_PLAYER 0xFF
+
+/* DISPCNT with the sprites, the slider's layer (BG3) and other layers */
+#define PAUSE_DISPCNT(layers) (DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON | DISPCNT_BG3_ON | (layers))
+
+/* BGxCNT of a layer whose tilemap lies at `base` in VRAM */
+#define PAUSE_BGCNT(base, priority) (((base) >> 11) << 8 | (priority))
+
+/* the lists of the items page */
+enum PauseItemList
+{
+    PAUSE_ITEMS,
+    PAUSE_KEY_ITEMS,
+    PAUSE_BEANS,
+    PAUSE_ITEM_LISTS
+};
+
+/* PauseMenu.itemPick: the item is chosen, now its target is */
+#define ITEM_CHOSEN 0x80
+
+/* PauseMenu.reelMode */
+enum StatReel
+{
+    STAT_REEL_ROLLS,
+    STAT_REEL_STOPPED,
+    STAT_REEL_HOLDS /* shows the stat that is raised */
+};
+
+/* PauseMenu.gearState, statusState */
+enum PauseBroState
+{
+    PAUSE_BRO_SHOWN,
+    PAUSE_BRO_TURNS, /* to the other bro */
+    PAUSE_BRO_LEAVES /* back to the overview */
+};
+
+#define STAT_REEL_NONE 0xFF /* PauseMenu.reelStat */
+
+/* Puts the cursor of the gear page on the list it chooses from. The lists stand further apart as long as some are missing. */
+#define GEAR_CURSOR_PLACE(menu)                                                                      \
+    ((menu)->cursor->y = 0x2C - (GAME_FLAG(FLAG_BADGES) << 4) - (GAME_FLAG(FLAG_ACCESSORIES) << 3) + \
+                         (menu)->gearList * (0x20 - (GAME_FLAG(FLAG_ACCESSORIES) << 3)))
+
+/* PauseMenu.redraw */
+enum PauseRedraw
+{
+    PAUSE_REDRAW_NONE,
+    PAUSE_REDRAW_TEXTS,
+    PAUSE_REDRAW_FREE, /* frees the buffers of the texts */
+    PAUSE_REDRAW_ALLOC
 };
 
 /* A place on the world map (gMapPlaces) */

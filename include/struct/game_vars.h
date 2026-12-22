@@ -40,10 +40,22 @@ struct GameVars
 #define VAR_GAME_LAST 60
 
 /* Flags and variables the code itself uses */
+#define FLAG_HAMMERS 0x203
+#define FLAG_SUPER_HAMMERS 0x204
+#define FLAG_ULTRA_HAMMERS 0x205
+#define FLAG_HAND(bro) ((bro) + 0x208) /* Mario's Firebrand, Luigi's Thunderhand */
+#define FLAG_BADGES 0x220 /* the bros can wear badges */
+#define FLAG_ACCESSORIES 0x222
+#define FLAG_MAP 0x225 /* the menu has a map */
+#define FLAG_MAP_BG0 0x226 /* the map uses a third background layer */
 #define FLAG_MENU_ON 0x224 /* the menu can be opened */
 #define FLAG_ACTIONS_OFF 0x2A2 /* the bros can do nothing with their buttons */
 #define FLAG_ROCK_BROKEN(id) ((id) + 0x1160)
 #define FLAG_BLOCK_HIT(id) ((id) + 0x1360) /* blocks and bean spots */
+#define VAR_STAR_PIECES \
+    0x1B9A /* pieces of the Beanstar: bits 0-3 found, 6 where the first one is, 7 they are searched */
+#define VAR_NEON_EGGS 0x1B9E /* bits 0-6 found, 7 they are searched */
+#define VAR_MAP_GOAL 0x1BC8 /* place on the map where to go, 0: none */
 #define VAR_GAME_OVER 0x1BE5 /* which Game Over screen comes, 0: none */
 
 extern struct GameVars *gGameVars;

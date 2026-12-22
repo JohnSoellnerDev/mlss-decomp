@@ -1,6 +1,5 @@
 /* agbcc: -fno-builtin */
-/* Cursor and reel state machines of the list and character menus, and the save window's
- * sprites. */
+/* The pause menu: what the keys do on its pages, and its sprites. */
 
 #include "global.h"
 #include "struct/pause_menu.h"
@@ -28,11 +27,96 @@
 #include "struct/obj_list_head.h"
 #include "struct/field_map.h"
 #include "globals.h"
+#include "struct/menu_sound.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/map_picture.h"
 
-struct PauseMenu;
+/* A page is about to slide in or out: the palettes fade away meanwhile. */
+#define PAUSE_PAGE_FADE(menu)                                                                  \
+    {                                                                                          \
+        palette_fade_start((menu)->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL); \
+        (menu)->busy = 1;                                                                      \
+    }
+
+/* Copies the tilemap of a page to the n-th screen block of those behind the graphics */
+#define PAUSE_LOAD_MAP(menu, map, n) \
+    MEM_COPY((menu)->pageMaps[map], (void *)((menu)->vramEnd + (VRAM + (n) * 0x800)), 0x800)
+
+/* Moves a layer to `to` and back from `from` with the new tilemap at `base` */
+#define PAUSE_LAYER_START(layer, base, to, stepTo, from, stepFrom, visible) \
+    {                                                                       \
+        (layer).charBase = (base);                                          \
+        (layer).state = 1;                                                  \
+        (layer).target = (to);                                              \
+        (layer).step = (stepTo);                                            \
+        (layer).end = (from);                                               \
+        (layer).stepBack = (stepFrom);                                      \
+        (layer).on = (visible);                                             \
+    }
+
+/* The same, written in another order */
+#define PAUSE_LAYER_BACK(layer, base, to, stepTo, from, stepFrom, visible) \
+    {                                                                      \
+        (layer).charBase = (base);                                         \
+        (layer).state = 1;                                                 \
+        (layer).end = (from);                                              \
+        (layer).stepBack = (stepFrom);                                     \
+        (layer).target = (to);                                             \
+        (layer).step = (stepTo);                                           \
+        (layer).on = (visible);                                            \
+    }
+
+/* The title of the chosen page moves from its row to the top. */
+#define PAUSE_TITLE_TO_TOP(menu)                                     \
+    {                                                                \
+        (menu)->slideSpeed = 1;                                      \
+        (menu)->slidePhase = 0;                                      \
+        sprite_set_anim((menu)->title, (menu)->row + 1, 0, NULL, 0); \
+        (menu)->title->flags.bits.hold = 1;                          \
+        play_sound(SE_MENU_CONFIRM, -1);                             \
+        (menu)->slideMax = (menu)->title->y;                         \
+        (menu)->slideStep = ((menu)->title->y + 16) / 16;            \
+        (menu)->slideMin = 0xF0;                                     \
+    }
+
+/* The texts of the page are drawn again, in two steps. */
+#define PAUSE_REDRAW(menu)                   \
+    {                                        \
+        (menu)->redraw = PAUSE_REDRAW_TEXTS; \
+        (menu)->redrawStep = 1;              \
+    }
+
+/* L or R on the gear and the status page: the picture of the bro turns to the other one (backwards to Mario). */
+#define BRO_TURN_START(menu, state, frame, speed)        \
+    {                                                    \
+        state = PAUSE_BRO_TURNS;                         \
+        sprite_set_anim((menu)->bro, 0, frame, NULL, 0); \
+        sprite_turn_on((menu)->bro);                     \
+        (menu)->bro->animSpeed = (speed);                \
+        (menu)->bro->flags.bits.mode = ANIM_HOLD_LAST;   \
+    }
+
+/* The voice for that, which depends on who is there */
+#define BRO_TURN_VOICE(room, onlyMario, onlyLuigi, both) \
+    {                                                    \
+        if (!(room->together || room->switching))        \
+        {                                                \
+            if (!ROOM_LUIGI_LEADS(room))                 \
+                play_sound(onlyMario, -1);               \
+            else                                         \
+                play_sound(onlyLuigi, -1);               \
+        }                                                \
+        else                                             \
+        {                                                \
+            play_sound(both, -1);                        \
+        }                                                \
+    }
+
+#define MENU_SPRITE_DEPTH 0xEFFF
+
+/* The row under the cursor on the overview */
+#define PAUSE_ROW_Y(menu) ((menu)->row * 24 - ((menu)->rowCount * 8 - 0x46))
 
 static inline u8 pause_menu_leave(u32 se)
 {
@@ -40,11 +124,8 @@ static inline u8 pause_menu_leave(u32 se)
     return 2;
 }
 
-/*
- * Runs one frame of the open pause menu. While a page is opening or closing (busy) it waits for the
- * fade to finish. Otherwise it runs the page; on the gear page the icon of a newly chosen gear flies to its
- * place first. Returns 2 when the menu is to close.
- */
+/* One frame of the open menu: waits while a page slides in or out, else runs the page. On the gear page the icon of a
+ * gear that is put on flies to its place first. Returns 2 when the menu is to close. */
 u8 pause_menu_input(struct PauseMenu *obj)
 {
     struct PaletteFader *menu;
@@ -70,13 +151,13 @@ u8 pause_menu_input(struct PauseMenu *obj)
             if ((u8)palette_fade_state(obj->fader) == 0)
             {
                 obj->busy = 0;
-                if (obj->page == PAUSE_PAGE_ITEMS && obj->itemList == 1)
+                if (obj->page == PAUSE_PAGE_ITEMS && obj->itemList == PAUSE_KEY_ITEMS)
                     sprite_turn_on(obj->item);
             }
         }
         return 0;
     }
-    if (obj->mode != 0xFF && state_mode(obj->script) == 0)
+    if (obj->mode != PAUSE_MODE_PLAYER && state_mode(obj->script) == 0)
     {
         clear_slot_marks(obj->script);
         return 2;
@@ -104,12 +185,11 @@ u8 pause_menu_input(struct PauseMenu *obj)
                 sprite_set_anim(obj->badge, 6, -1, NULL, 0);
                 sprite_turn_on(obj->badge);
                 obj->badge->flags.bits.mode = ANIM_VANISH;
-                row = obj->gearList & 0x7F;
+                row = GEAR_LIST(obj);
                 gear_equip(row, rows[row][obj->gearCursor], obj->gearBro, 0);
                 obj->gearSwap = 2;
-                obj->redraw = 1;
-                obj->redrawStep = 1;
-                play_sound(0x67, -1);
+                PAUSE_REDRAW(obj);
+                play_sound(SE_ITEM_USED, -1);
             }
         }
         else if (obj->gearSwap == 2)
@@ -132,167 +212,105 @@ u8 pause_menu_input(struct PauseMenu *obj)
     return 0;
 }
 
-/* Menu cursor, state 0: the up and down keys move the cursor over the list and slide its marker
-   sprites to the new row; A opens the chosen entry (its screen's tiles are loaded and its state is
-   set), B returns 2, and the last check returns pause_menu_leave's result. */
+/* The overview: Up and Down choose a page, A opens it, B or Select closes the menu (returns 2). */
 u8 pause_overview_input(struct PauseMenu *obj)
 {
     struct KeyRecord *menuKeys = obj->keys;
 
-    if (menuKeys->fired & 0x40)
+    if (menuKeys->fired & DPAD_UP)
     {
         if (obj->row == 0)
             obj->row = obj->rowCount - 1;
         else
             obj->row--;
-        play_sound(0x5F, -1);
-        obj->redraw = 1;
-        obj->cursor->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
-        obj->title->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
-        if (!test_flag(gGameVars->roomFlags, NULL, 0x225) && obj->row == obj->rowCount)
+        play_sound(SE_MENU_MOVE, -1);
+        obj->redraw = PAUSE_REDRAW_TEXTS;
+        obj->cursor->y = PAUSE_ROW_Y(obj);
+        obj->title->y = PAUSE_ROW_Y(obj);
+        if (!GAME_FLAG(FLAG_MAP) && obj->row == obj->rowCount)
             sprite_set_anim(obj->title, obj->row + 2, 0, NULL, 0);
         else
             sprite_set_anim(obj->title, obj->row + 1, 0, NULL, 0);
     }
-    else if (menuKeys->fired & 0x80)
+    else if (menuKeys->fired & DPAD_DOWN)
     {
         if (obj->row == obj->rowCount - 1)
             obj->row = 0;
         else
             obj->row++;
-        play_sound(0x5F, -1);
-        obj->redraw = 1;
-        obj->cursor->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
-        obj->title->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
-        if (!test_flag(gGameVars->roomFlags, NULL, 0x225) && obj->row == obj->rowCount)
+        play_sound(SE_MENU_MOVE, -1);
+        obj->redraw = PAUSE_REDRAW_TEXTS;
+        obj->cursor->y = PAUSE_ROW_Y(obj);
+        obj->title->y = PAUSE_ROW_Y(obj);
+        if (!GAME_FLAG(FLAG_MAP) && obj->row == obj->rowCount)
             sprite_set_anim(obj->title, obj->row + 2, 0, NULL, 0);
         else
             sprite_set_anim(obj->title, obj->row + 1, 0, NULL, 0);
     }
-    else if (menuKeys->pressed & 1)
+    else if (menuKeys->pressed & A_BUTTON)
     {
         if (obj->row == 0 && (*(u32 *)&obj->itemRow[2] & 0xFFFFFF00)) /* any menu list non-empty */
         {
-            palette_fade_start(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
-            obj->busy = 1;
+            PAUSE_PAGE_FADE(obj);
             obj->page = PAUSE_SLIDE_ITEMS;
-            MEM_COPY(obj->pageMaps[0], (void *)(obj->vramEnd + 0x06000000), 0x800);
-            MEM_COPY(obj->pageMaps[1], (void *)(obj->vramEnd + 0x06000800), 0x800);
-            MEM_COPY(obj->pageMaps[2], (void *)(obj->vramEnd + 0x06001000), 0x800);
-            obj->dispcnt = 0x3C40;
+            PAUSE_LOAD_MAP(obj, 0, 0);
+            PAUSE_LOAD_MAP(obj, 1, 1);
+            PAUSE_LOAD_MAP(obj, 2, 2);
+            obj->dispcnt = PAUSE_DISPCNT(DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             obj->transActive = 1;
-            obj->layers->state = 1;
-            obj->layers[1].charBase = obj->vramEnd;
-            obj->layers[1].state = 1;
-            obj->layers[1].target = -0x88;
-            obj->layers[1].step = -0x10;
-            obj->layers[1].end = -0x50;
-            obj->layers[1].stepBack = 9;
-            obj->layers[1].on = 1;
-            obj->layers[2].charBase = obj->vramEnd + 0x1000;
-            obj->layers[2].state = 1;
-            obj->layers[2].target = 0;
-            obj->layers[2].step = 2;
-            obj->layers[2].end = 0x50;
-            obj->layers[2].stepBack = -0x6;
-            obj->layers[2].on = 0;
-            obj->redraw = 3;
-            obj->slideSpeed = 1;
-            obj->slidePhase = 0;
-            sprite_set_anim(obj->title, obj->row + 1, 0, NULL, 0);
-            obj->title->flags.bits.hold = 1;
-            play_sound(0x60, -1);
-            obj->slideMax = obj->title->y;
-            obj->slideStep = (obj->title->y + 16) / 16;
-            obj->slideMin = 0xF0;
+            obj->layers->state = SLIDE_TO_PAGE;
+            PAUSE_LAYER_START(obj->layers[1], obj->vramEnd, -0x88, -0x10, -0x50, 9, 1);
+            PAUSE_LAYER_START(obj->layers[2], obj->vramEnd + 0x1000, 0, 2, 0x50, -0x6, 0);
+            obj->redraw = PAUSE_REDRAW_ALLOC;
+            PAUSE_TITLE_TO_TOP(obj);
         }
         else if (obj->row == 1)
         {
-            palette_fade_start(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
-            obj->busy = 1;
+            PAUSE_PAGE_FADE(obj);
             obj->page = PAUSE_SLIDE_GEAR;
-            MEM_COPY(obj->pageMaps[7], (void *)(obj->vramEnd + 0x06000000), 0x800);
-            MEM_COPY(obj->pageMaps[8], (void *)(obj->vramEnd + 0x06000800), 0x800);
-            MEM_COPY(obj->pageMaps[9], (void *)(obj->vramEnd + 0x06001000), 0x800);
-            MEM_COPY(obj->pageMaps[10], (void *)(obj->vramEnd + 0x06001800), 0x800);
+            PAUSE_LOAD_MAP(obj, 7, 0);
+            PAUSE_LOAD_MAP(obj, 8, 1);
+            PAUSE_LOAD_MAP(obj, 9, 2);
+            PAUSE_LOAD_MAP(obj, 10, 3);
             obj->bgBase[3] = obj->vramEnd;
             obj->bgBase[4] = obj->vramEnd + 0x800;
             obj->bgBase[5] = obj->vramEnd + 0x1000;
             obj->bgBase[6] = obj->vramEnd + 0x1800;
-            obj->dispcnt = 0x3C40;
+            obj->dispcnt = PAUSE_DISPCNT(DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             obj->transActive = 1;
-            obj->layers->state = 1;
-            obj->layers[1].charBase = obj->bgBase[obj->gearBro + 3];
-            obj->layers[1].state = 1;
-            obj->layers[1].target = -0x88;
-            obj->layers[1].step = -0x10;
-            obj->layers[1].end = -0xA0;
-            obj->layers[1].stepBack = 0x14;
-            obj->layers[1].on = 1;
-            obj->layers[2].charBase = obj->bgBase[6];
-            obj->layers[2].state = 1;
-            obj->layers[2].target = 0;
-            obj->layers[2].step = 2;
-            obj->layers[2].end = 0x50;
-            obj->layers[2].stepBack = -0x8;
-            obj->layers[2].on = 0;
-            obj->redraw = 3;
-            obj->slideSpeed = 1;
-            obj->slidePhase = 0;
-            sprite_set_anim(obj->title, obj->row + 1, 0, NULL, 0);
-            obj->title->flags.bits.hold = 1;
-            play_sound(0x60, -1);
-            obj->slideMax = obj->title->y;
-            obj->slideStep = (obj->title->y + 16) / 16;
-            obj->slideMin = 0xF0;
+            obj->layers->state = SLIDE_TO_PAGE;
+            PAUSE_LAYER_START(obj->layers[1], obj->bgBase[obj->gearBro + 3], -0x88, -0x10, -0xA0, 0x14, 1);
+            PAUSE_LAYER_START(obj->layers[2], obj->bgBase[6], 0, 2, 0x50, -0x8, 0);
+            obj->redraw = PAUSE_REDRAW_ALLOC;
+            PAUSE_TITLE_TO_TOP(obj);
         }
         else if (obj->row == 2)
         {
-            palette_fade_start(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
-            obj->busy = 1;
+            PAUSE_PAGE_FADE(obj);
             obj->page = PAUSE_SLIDE_STATUS;
-            MEM_COPY(obj->pageMaps[3], (void *)(obj->vramEnd + 0x06000000), 0x800);
-            MEM_COPY(obj->pageMaps[4], (void *)(obj->vramEnd + 0x06000800), 0x800);
-            MEM_COPY(obj->pageMaps[5], (void *)(obj->vramEnd + 0x06001000), 0x800);
-            MEM_COPY(obj->pageMaps[6], (void *)(obj->vramEnd + 0x06001800), 0x800);
+            PAUSE_LOAD_MAP(obj, 3, 0);
+            PAUSE_LOAD_MAP(obj, 4, 1);
+            PAUSE_LOAD_MAP(obj, 5, 2);
+            PAUSE_LOAD_MAP(obj, 6, 3);
             obj->bgBase[3] = obj->vramEnd;
             obj->bgBase[4] = obj->vramEnd + 0x800;
             obj->bgBase[5] = obj->vramEnd + 0x1000;
             obj->bgBase[6] = obj->vramEnd + 0x1800;
-            obj->dispcnt = 0x3C40;
+            obj->dispcnt = PAUSE_DISPCNT(DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             obj->transActive = 1;
-            obj->layers->state = 1;
-            obj->layers[1].charBase = obj->bgBase[obj->statusBro * 2 + 4];
-            obj->layers[1].state = 1;
-            obj->layers[1].target = -0x78;
-            obj->layers[1].step = -0xF;
-            obj->layers[1].end = -0xA0;
-            obj->layers[1].stepBack = 0x14;
-            obj->layers[1].on = 1;
-            obj->layers[2].charBase = obj->bgBase[obj->statusBro * 2 + 3];
-            obj->layers[2].state = 1;
-            obj->layers[2].target = 0;
-            obj->layers[2].step = 8;
-            obj->layers[2].end = -0xA0;
-            obj->layers[2].stepBack = 0x14;
-            obj->layers[2].on = 0;
-            obj->redraw = 3;
-            obj->slideSpeed = 1;
-            obj->slidePhase = 0;
-            sprite_set_anim(obj->title, obj->row + 1, 0, NULL, 0);
-            obj->title->flags.bits.hold = 1;
-            play_sound(0x60, -1);
-            obj->slideMax = obj->title->y;
-            obj->slideStep = (obj->title->y + 16) / 16;
-            obj->slideMin = 0xF0;
+            obj->layers->state = SLIDE_TO_PAGE;
+            PAUSE_LAYER_START(obj->layers[1], obj->bgBase[obj->statusBro * 2 + 4], -0x78, -0xF, -0xA0, 0x14,
+                              1);
+            PAUSE_LAYER_START(obj->layers[2], obj->bgBase[obj->statusBro * 2 + 3], 0, 8, -0xA0, 0x14, 0);
+            obj->redraw = PAUSE_REDRAW_ALLOC;
+            PAUSE_TITLE_TO_TOP(obj);
         }
-        else if (obj->row == obj->rowCount - 1 && test_flag(gGameVars->roomFlags, NULL, 0x225))
+        else if (obj->row == obj->rowCount - 1 && GAME_FLAG(FLAG_MAP))
         {
-            palette_fade_start(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
-            obj->busy = 1;
+            PAUSE_PAGE_FADE(obj);
             obj->page = PAUSE_SLIDE_MAP;
             dma_copy_or_queue(obj->mapPicture->tileBuf, (void *)0x06008000, 0x6000, 0x20, 0);
             dma_copy_or_queue(obj->mapPicture->bgBuf, (void *)0x0600E000, 0x1800, 0x20, 0);
@@ -303,51 +321,26 @@ u8 pause_overview_input(struct PauseMenu *obj)
                 cpu_fast_set((void *)(((u32)obj->labelGfx[1] + 0x1F) & ~0x1F),
                              (void *)(0x06018000 - obj->labelWidth[0] * 8 - obj->labelWidth[1] * 8),
                              obj->labelWidth[1] * 2);
-            obj->dispcnt = 0x3C40;
+            obj->dispcnt = PAUSE_DISPCNT(DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             obj->transActive = 1;
-            obj->layers->state = 1;
-            obj->layers[1].charBase = 0xF600;
-            obj->layers[1].state = 1;
-            obj->layers[1].target = -0x78;
-            obj->layers[1].step = -0xF;
-            obj->layers[1].end = 0xA0;
-            obj->layers[1].stepBack = -0x14;
-            obj->layers[1].on = 1;
-            obj->layers[2].charBase = 0xE800;
-            obj->layers[2].state = 1;
-            obj->layers[2].target = 0;
-            obj->layers[2].step = 8;
-            obj->layers[2].end = 0xA0;
-            obj->layers[2].stepBack = -0x14;
-            obj->layers[2].on = 0;
-            if (test_flag(gGameVars->roomFlags, NULL, 0x226))
+            obj->layers->state = SLIDE_TO_PAGE;
+            PAUSE_LAYER_START(obj->layers[1], 0xF600, -0x78, -0xF, 0xA0, -0x14, 1);
+            PAUSE_LAYER_START(obj->layers[2], 0xE800, 0, 8, 0xA0, -0x14, 0);
+            if (GAME_FLAG(FLAG_MAP_BG0))
             {
-                obj->layers[3].charBase = 0xE000;
-                obj->layers[3].state = 1;
-                obj->layers[3].target = 0;
-                obj->layers[3].step = 8;
-                obj->layers[3].end = 0xA0;
-                obj->layers[3].stepBack = -0x14;
-                obj->layers[3].on = 0;
+                PAUSE_LAYER_START(obj->layers[3], 0xE000, 0, 8, 0xA0, -0x14, 0);
             }
             REG_BUF_WININ = WIN_BG3 | WIN_OBJ;
-            obj->slideSpeed = 1;
-            obj->slidePhase = 0;
-            sprite_set_anim(obj->title, obj->row + 1, 0, NULL, 0);
-            obj->title->flags.bits.hold = 1;
-            play_sound(0x60, -1);
-            obj->slideMax = obj->title->y;
-            obj->slideStep = (obj->title->y + 16) / 16;
-            obj->slideMin = 0xF0;
+            PAUSE_TITLE_TO_TOP(obj);
         }
         else
         {
-            play_sound(0x50, -1);
+            play_sound(SE_MENU_INVALID, -1);
         }
     }
-    else if (menuKeys->pressed & 2)
+    else if (menuKeys->pressed & B_BUTTON)
     {
-        play_sound(0x61, -1);
+        play_sound(SE_MENU_BACK, -1);
         return 2;
     }
     else if (*(u32 *)menuKeys == 0x40004)
@@ -357,7 +350,7 @@ u8 pause_overview_input(struct PauseMenu *obj)
     return 0;
 }
 
-/* The two marker images (one per bro) */
+/* x of the cursor on Mario and on Luigi, when an item is used */
 struct BroCursorX
 {
     u32 image[2];
@@ -365,18 +358,7 @@ struct BroCursorX
 
 extern const struct BroCursorX gBroCursorX;
 
-struct Sprite;
-
-/* Reads one of the game flags of the save block */
-#define menu_flag(id) test_flag(gGameVars->roomFlags, 0, id)
-
-/* Puts the cursor on the current category; the flags 0x220 and 0x222 decide which categories exist. */
-#define GEAR_CURSOR_PLACE(obj)                                                             \
-    ((obj)->cursor->y = 0x2C - ((u8)menu_flag(0x220) << 4) - ((u8)menu_flag(0x222) << 3) + \
-                        (obj)->gearList * (0x20 - ((u8)menu_flag(0x222) << 3)))
-
-/* After the entries of the current place were collected again: clamps the chosen entry and the
- * cursor row to the new count (oldCount is the count before). */
+/* After an item was used the list has been filled again: puts the cursor on an item that is still there. */
 #define ITEM_LIST_FIX_CURSOR(obj, oldCount)                                               \
     {                                                                                     \
         if ((obj)->itemCount[(obj)->itemList] == 0)                                       \
@@ -402,14 +384,14 @@ struct Sprite;
         }                                                                                 \
     }
 
-/* Puts the marker on the cursor row of the current place */
+/* Puts the cursor on the row of the item under it. */
 static inline void item_cursor_place(struct PauseMenu *obj)
 {
     obj->cursor->x = 0x4E;
     obj->cursor->y = obj->itemRow[obj->itemList] * 11 + 12;
 }
 
-/* Shows the marker again if the current place has entries, then puts it on the cursor row */
+/* The same, and shows the cursor if the list is not empty. */
 static inline void item_cursor_show(struct PauseMenu *obj)
 {
     if (obj->itemCount[obj->itemList] != 0)
@@ -418,36 +400,36 @@ static inline void item_cursor_show(struct PauseMenu *obj)
     obj->cursor->y = obj->itemRow[obj->itemList] * 11 + 12;
 }
 
-/* BG2 control value of place 0 for the entry kinds 4 to 9, which use the second tile block */
+/* BG2CNT with the tilemap for items that raise a stat, which shows one number per bro instead of HP and BP. */
 static inline u16 item_details_bgcnt(struct PauseMenu *obj)
 {
     return ((((obj->vramEnd + 0x800) / 0x800) & 0x1F) << 8) | 2;
 }
 
-/* The same marker placement, written out where the place address is shared with the code around it */
+/* item_cursor_place as a macro */
 #define ITEM_CURSOR_PLACE(obj)                                        \
     {                                                                 \
         (obj)->cursor->x = 0x4E;                                      \
         (obj)->cursor->y = (obj)->itemRow[(obj)->itemList] * 11 + 12; \
     }
 
-/* The kind of the entry chosen in the current place */
+/* enum ItemKind of the item under the cursor */
 #define CHOSEN_ITEM_KIND(obj) (gItemTable[(obj)->items[(obj)->itemPick[(obj)->itemList] & 0x7F]].kind)
 
-/* After the entry of a place changed: redraws its marker, background or icon */
+/* The cursor is on another item. */
 #define ITEM_ENTRY_CHANGED(obj, oldSprite)                                                                   \
     {                                                                                                        \
         if ((obj)->itemCount[(obj)->itemList] != 1)                                                          \
-            play_sound(0x5F, -1);                                                                            \
+            play_sound(SE_MENU_MOVE, -1);                                                                    \
         ITEM_CURSOR_PLACE(obj);                                                                              \
-        if ((obj)->itemList == 0)                                                                            \
+        if ((obj)->itemList == PAUSE_ITEMS)                                                                  \
         {                                                                                                    \
             if ((u8)(CHOSEN_ITEM_KIND(obj) - 4) <= 5)                                                        \
                 REG_BUF_BG2CNT = item_details_bgcnt(obj);                                                    \
             else                                                                                             \
                 REG_BUF_BG2CNT = (((obj)->vramEnd / 0x800) << 8) | 2;                                        \
         }                                                                                                    \
-        else if ((obj)->itemList == 1)                                                                       \
+        else if ((obj)->itemList == PAUSE_KEY_ITEMS)                                                         \
         {                                                                                                    \
             if ((oldSprite) != gKeyItemTable[(obj)->keyItems[(obj)->itemPick[(obj)->itemList]]].sprite)      \
             {                                                                                                \
@@ -461,37 +443,34 @@ static inline u16 item_details_bgcnt(struct PauseMenu *obj)
                 sprite_turn_on((obj)->item);                                                                 \
             }                                                                                                \
         }                                                                                                    \
-        (obj)->redraw = 1;                                                                                   \
-        (obj)->redrawStep = 1;                                                                               \
-        (obj)->reelMode = 0;                                                                                 \
+        PAUSE_REDRAW(obj);                                                                                   \
+        (obj)->reelMode = STAT_REEL_ROLLS;                                                                   \
     }
 
-/* After L or R switched the place: shows its marker, icon and background */
-#define ITEM_LIST_CHANGED(obj)                                                              \
-    {                                                                                       \
-        u8 kind_;                                                                           \
-                                                                                            \
-        if ((obj)->itemCount[(obj)->itemList] == 0)                                         \
-            sprite_turn_off((obj)->cursor);                                                 \
-        else                                                                                \
-            sprite_turn_on((obj)->cursor);                                                  \
-        if ((obj)->itemList == 1)                                                           \
-            sprite_turn_on((obj)->item);                                                    \
-        else if ((obj)->itemList == 0 && (kind_ = CHOSEN_ITEM_KIND(obj)) > 3 && kind_ <= 9) \
-            REG_BUF_BG2CNT = item_details_bgcnt(obj);                                       \
-        else                                                                                \
-            REG_BUF_BG2CNT = (((obj)->vramEnd / 0x800) << 8) | 2;                           \
-        play_sound(0x5F, -1);                                                               \
-        ITEM_CURSOR_PLACE(obj);                                                             \
-        (obj)->redraw = 1;                                                                  \
-        (obj)->redrawStep = 1;                                                              \
-        (obj)->reelMode = 0;                                                                \
+/* Another list is shown. */
+#define ITEM_LIST_CHANGED(obj)                                                                        \
+    {                                                                                                 \
+        u8 kind_;                                                                                     \
+                                                                                                      \
+        if ((obj)->itemCount[(obj)->itemList] == 0)                                                   \
+            sprite_turn_off((obj)->cursor);                                                           \
+        else                                                                                          \
+            sprite_turn_on((obj)->cursor);                                                            \
+        if ((obj)->itemList == PAUSE_KEY_ITEMS)                                                       \
+            sprite_turn_on((obj)->item);                                                              \
+        else if ((obj)->itemList == PAUSE_ITEMS && (kind_ = CHOSEN_ITEM_KIND(obj)) > 3 && kind_ <= 9) \
+            REG_BUF_BG2CNT = item_details_bgcnt(obj);                                                 \
+        else                                                                                          \
+            REG_BUF_BG2CNT = (((obj)->vramEnd / 0x800) << 8) | 2;                                     \
+        play_sound(SE_MENU_MOVE, -1);                                                                 \
+        ITEM_CURSOR_PLACE(obj);                                                                       \
+        PAUSE_REDRAW(obj);                                                                            \
+        (obj)->reelMode = STAT_REEL_ROLLS;                                                            \
     }
 
-/* State 1 of the character menu: the reel of the three places (entry, row and count each). Mode 0
- * rolls a random stat every sixth frame; mode 2 waits 60 frames, then uses the chosen entry and
- * collects the entries again. Then the keys move the cursor, choose entries and targets, switch
- * places with L and R, or close the menu with B (returns 2 then, otherwise 0). */
+/* The items page with its three lists. Up and Down choose an item, L and R another list, A picks an item and then the bro
+ * it is for, B goes back. An item that raises a random stat shows a reel with the stats, which stops when the item is
+ * used; the stat stays for 60 frames. Returns 2 when the page closes. */
 u8 pause_items_input(struct PauseMenu *obj)
 {
     struct Room *room;
@@ -532,15 +511,14 @@ u8 pause_items_input(struct PauseMenu *obj)
             ITEM_LIST_FIX_CURSOR(obj, oldCount);
             sprite_set_anim(obj->cursor, 0, 0, NULL, 0);
             item_cursor_show(obj);
-            play_sound(0x67, -1);
-            obj->redraw = 1;
-            obj->redrawStep = 1;
-            obj->reelMode = 1;
+            play_sound(SE_ITEM_USED, -1);
+            PAUSE_REDRAW(obj);
+            obj->reelMode = STAT_REEL_STOPPED;
             obj->reelTimer = 0;
         }
         return 0;
     }
-    /* the icon sprite of place 1 is set up again once the redraw is done */
+    /* the picture of the key item changes once the texts are drawn */
     if (obj->rebuildItem != 0 && (done = obj->redraw) == 0)
     {
         sprite_change(obj->item, 7, gKeyItemTable[obj->keyItems[obj->itemPick[obj->itemList]]].sprite, 1, -1,
@@ -550,32 +528,32 @@ u8 pause_items_input(struct PauseMenu *obj)
         sprite_turn_on(obj->item);
         obj->rebuildItem = done;
     }
-    else if (obj->itemPick[obj->itemList] & 0x80)
+    else if (obj->itemPick[obj->itemList] & ITEM_CHOSEN)
     {
-        /* an entry is chosen: R and L pick the target, A uses it, B takes the choice back */
-        if ((obj->keys->pressed & 0x20) && obj->target != 0xFD)
+        /* an item is chosen: Left and Right pick the bro, A uses it, B takes the choice back */
+        if ((obj->keys->pressed & DPAD_LEFT) && obj->target != ITEM_TARGET_BOTH)
         {
             if (obj->target != 1)
             {
                 obj->target = 1;
-                play_sound(0x5F, -1);
+                play_sound(SE_MENU_MOVE, -1);
                 obj->cursor->x = icons.image[obj->target];
                 obj->cursor->y = 0x5D;
             }
         }
-        else if ((obj->keys->pressed & 0x10) && obj->target != 0xFD)
+        else if ((obj->keys->pressed & DPAD_RIGHT) && obj->target != ITEM_TARGET_BOTH)
         {
             if (obj->target != 0)
             {
                 obj->target = 0;
-                play_sound(0x5F, -1);
+                play_sound(SE_MENU_MOVE, -1);
                 obj->cursor->x = icons.image[obj->target];
                 obj->cursor->y = 0x5D;
             }
         }
         else
         {
-            pressed = obj->keys->pressed & 1;
+            pressed = obj->keys->pressed & A_BUTTON;
             if (pressed)
             {
                 u16 stats[6] = {
@@ -585,12 +563,13 @@ u8 pause_items_input(struct PauseMenu *obj)
                 };
 
                 result = 0;
-                if (gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind == 0xA)
+                if (gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind ==
+                    ITEM_KIND_RAISE_CHOSEN)
                 {
-                    /* the reel: stop at a stat that is not maxed out yet */
+                    /* the reel stops at a stat that is not at its maximum yet */
                     if (!room->together && room->leader == obj->target)
                     {
-                        obj->reelStat = 0xFF;
+                        obj->reelStat = STAT_REEL_NONE;
                     }
                     else
                     {
@@ -598,32 +577,32 @@ u8 pause_items_input(struct PauseMenu *obj)
 
                         for (tries = 0; tries < 6; tries++)
                         {
-                            if (stats[obj->reelStat] <= 0x3E6)
+                            if (stats[obj->reelStat] < STAT_MAX)
                             {
-                                obj->reelMode = 1;
+                                obj->reelMode = STAT_REEL_STOPPED;
                                 break;
                             }
                             if (++obj->reelStat == 6)
                                 obj->reelStat = 0;
                         }
                         if (tries == 6)
-                            obj->reelStat = 0xFF;
+                            obj->reelStat = STAT_REEL_NONE;
                     }
-                    if (obj->reelStat == 0xFF)
+                    if (obj->reelStat == STAT_REEL_NONE)
                     {
-                        play_sound(0x50, -1);
+                        play_sound(SE_MENU_INVALID, -1);
                     }
                     else
                     {
-                        play_sound(0x67, -1);
+                        play_sound(SE_ITEM_USED, -1);
                         sprite_turn_off(obj->cursor);
-                        obj->reelMode = 2;
+                        obj->reelMode = STAT_REEL_HOLDS;
                         obj->reelTimer = 0;
                     }
                 }
                 else
                 {
-                    obj->reelStat = 0xFF;
+                    obj->reelStat = STAT_REEL_NONE;
                     if (!room->together)
                     {
                         if (room->leader == obj->target &&
@@ -644,11 +623,10 @@ u8 pause_items_input(struct PauseMenu *obj)
                     }
                     if (!result)
                     {
-                        play_sound(0x50, -1);
+                        play_sound(SE_MENU_INVALID, -1);
                     }
                     else
                     {
-                        /* the entry was used: collect the entries again */
                         {
                             u8 oldCount = obj->itemCount[obj->itemList];
 
@@ -658,33 +636,30 @@ u8 pause_items_input(struct PauseMenu *obj)
                         }
                         sprite_set_anim(obj->cursor, 0, 0, NULL, 0);
                         item_cursor_place(obj);
-                        play_sound(0x67, -1);
-                        obj->redraw = 1;
-                        obj->redrawStep = 1;
+                        play_sound(SE_ITEM_USED, -1);
+                        PAUSE_REDRAW(obj);
                     }
                 }
             }
-            else if (obj->keys->pressed & 2)
+            else if (obj->keys->pressed & B_BUTTON)
             {
                 obj->itemPick[obj->itemList] &= 0x7F;
                 obj->target = pressed;
-                play_sound(0x61, -1);
+                play_sound(SE_MENU_BACK, -1);
                 sprite_set_anim(obj->cursor, 0, 0, NULL, pressed);
                 ITEM_CURSOR_PLACE(obj);
-                obj->redraw = 1;
-                obj->redrawStep = 1;
+                PAUSE_REDRAW(obj);
             }
         }
     }
     else
     {
-        /* up: the previous entry of the place */
-        if ((obj->keys->fired & 0x40) && (count = obj->itemCount[obj->itemList]) != 0)
+        if ((obj->keys->fired & DPAD_UP) && (count = obj->itemCount[obj->itemList]) != 0)
         {
             u16 oldSprite;
             u8 place;
 
-            if (obj->itemList == 1)
+            if (obj->itemList == PAUSE_KEY_ITEMS)
                 oldSprite = gKeyItemTable[obj->keyItems[obj->itemPick[obj->itemList]]].sprite;
             if (obj->itemPick[obj->itemList] == 0)
                 obj->itemPick[obj->itemList] = count - 1;
@@ -699,13 +674,12 @@ u8 pause_items_input(struct PauseMenu *obj)
         }
         else
         {
-            /* down: the next entry of the place */
-            if ((obj->keys->fired & 0x80) && obj->itemCount[obj->itemList] != 0)
+            if ((obj->keys->fired & DPAD_DOWN) && obj->itemCount[obj->itemList] != 0)
             {
                 u16 oldSprite;
                 u8 place;
 
-                if (obj->itemList == 1)
+                if (obj->itemList == PAUSE_KEY_ITEMS)
                     oldSprite = gKeyItemTable[obj->keyItems[obj->itemPick[obj->itemList]]].sprite;
                 if (obj->itemPick[obj->itemList] == obj->itemCount[obj->itemList] - 1)
                     obj->itemPick[obj->itemList] = 0;
@@ -720,8 +694,8 @@ u8 pause_items_input(struct PauseMenu *obj)
             }
             else
             {
-                /* A on place 0: choose the entry and find out whom it can be used on */
-                if ((obj->keys->pressed & 1) && (aPlace = obj->itemList) == 0)
+                /* choose an item; a bro who is not there counts as fallen */
+                if ((obj->keys->pressed & A_BUTTON) && (aPlace = obj->itemList) == 0)
                 {
                     u32 savedHp = 0;
                     u32 side;
@@ -736,11 +710,11 @@ u8 pause_items_input(struct PauseMenu *obj)
                         obj->target |= 0xFF;
                     if (gParty->bros[(side = room->leader) ^ 1].hp == 0)
                         gParty->bros[side ^ 1].hp = savedHp;
-                    if (obj->target == 0xFF)
+                    if (obj->target == ITEM_TARGET_NONE)
                     {
-                        play_sound(0x50, -1);
+                        play_sound(SE_MENU_INVALID, -1);
                     }
-                    else if (obj->target == 0xFD)
+                    else if (obj->target == ITEM_TARGET_BOTH)
                     {
                         if (!room->together)
                         {
@@ -754,17 +728,15 @@ u8 pause_items_input(struct PauseMenu *obj)
                             obj->cursor->y = 0x35;
                             sprite_set_anim(obj->cursor, 5, 0, NULL, aPlace);
                         }
-                        obj->itemPick[obj->itemList] |= 0x80;
-                        play_sound(0x60, -1);
-                        obj->redraw = 1;
-                        obj->redrawStep = 1;
+                        obj->itemPick[obj->itemList] |= ITEM_CHOSEN;
+                        play_sound(SE_MENU_CONFIRM, -1);
+                        PAUSE_REDRAW(obj);
                     }
                     else
                     {
-                        obj->itemPick[obj->itemList] |= 0x80;
-                        play_sound(0x60, -1);
-                        obj->redraw = 1;
-                        obj->redrawStep = 1;
+                        obj->itemPick[obj->itemList] |= ITEM_CHOSEN;
+                        play_sound(SE_MENU_CONFIRM, -1);
+                        PAUSE_REDRAW(obj);
                         obj->reelMode = aPlace;
                         obj->cursor->x = icons.image[obj->target];
                         obj->cursor->y = 0x5D;
@@ -772,54 +744,39 @@ u8 pause_items_input(struct PauseMenu *obj)
                 }
                 else
                 {
-                    /* B: close the menu */
-                    if (obj->keys->pressed & 2)
+                    if (obj->keys->pressed & B_BUTTON)
                     {
-                        palette_fade_start(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
-                        obj->busy = 1;
-                        if (obj->itemList == 1)
+                        PAUSE_PAGE_FADE(obj);
+                        if (obj->itemList == PAUSE_KEY_ITEMS)
                             sprite_turn_off(obj->item);
                         obj->page = PAUSE_SLIDE_ITEMS;
-                        obj->dispcnt = 0x3E40;
+                        obj->dispcnt = PAUSE_DISPCNT(DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
                         obj->transActive = 1;
-                        play_sound(0x61, -1);
-                        obj->layers->state = 3;
-                        obj->layers[1].charBase = obj->bgBase[1];
-                        obj->layers[1].state = 1;
-                        obj->layers[1].end = -0x80;
-                        obj->layers[1].stepBack = 0x10;
-                        obj->layers[1].target = -0x50;
-                        obj->layers[1].step = -0x8;
-                        obj->layers[1].on = 1;
-                        obj->layers[2].charBase = 0;
-                        obj->layers[2].state = 1;
-                        obj->layers[2].target = 0x50;
-                        obj->layers[2].step = 6;
-                        obj->layers[2].end = 0;
-                        obj->layers[2].stepBack = 0;
-                        obj->layers[2].on = 1;
-                        obj->redraw = 2;
+                        play_sound(SE_MENU_BACK, -1);
+                        obj->layers->state = SLIDE_TO_OVERVIEW;
+                        PAUSE_LAYER_BACK(obj->layers[1], obj->bgBase[1], -0x50, -0x8, -0x80, 0x10, 1);
+                        PAUSE_LAYER_START(obj->layers[2], 0, 0x50, 6, 0, 0, 1);
+                        obj->redraw = PAUSE_REDRAW_FREE;
                         obj->slideSpeed = 1;
                         obj->slidePhase = 0;
-                        obj->reelMode = 0;
+                        obj->reelMode = STAT_REEL_ROLLS;
                         return 2;
                     }
-                    /* L and R: the previous or next place */
-                    if (obj->keys->pressed & 0x200)
+                    if (obj->keys->pressed & L_BUTTON)
                     {
-                        if (obj->itemList == 1)
+                        if (obj->itemList == PAUSE_KEY_ITEMS)
                             sprite_turn_off(obj->item);
-                        if (obj->itemList == 0)
+                        if (obj->itemList == PAUSE_ITEMS)
                             obj->itemList = 2;
                         else
                             obj->itemList--;
                         ITEM_LIST_CHANGED(obj);
                     }
-                    else if (obj->keys->pressed & 0x100)
+                    else if (obj->keys->pressed & R_BUTTON)
                     {
-                        if (obj->itemList == 1)
+                        if (obj->itemList == PAUSE_KEY_ITEMS)
                             sprite_turn_off(obj->item);
-                        if (obj->itemList == 2)
+                        if (obj->itemList == PAUSE_BEANS)
                             obj->itemList = 0;
                         else
                             obj->itemList++;
@@ -832,8 +789,7 @@ u8 pause_items_input(struct PauseMenu *obj)
     return 0;
 }
 
-/* One frame of the character menu cursor. Mode 0 browses the categories and their cells, mode 1
- * flips the page side once the page sprite is idle, mode 2 opens the menu. */
+/* The gear page: A opens a list and puts a gear on, B closes the list or the page, L and R turn to the other bro. */
 u8 pause_gear_input(struct PauseMenu *obj)
 {
     struct Room *room;
@@ -844,61 +800,47 @@ u8 pause_gear_input(struct PauseMenu *obj)
     mode = obj->gearState;
     if (mode != 0)
     {
-        if (mode == 2)
+        if (mode == PAUSE_BRO_LEAVES)
         {
-            palette_fade_start(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
-            obj->busy = 1;
+            PAUSE_PAGE_FADE(obj);
             obj->page = PAUSE_SLIDE_GEAR;
-            obj->dispcnt = 0x3E40;
+            obj->dispcnt = PAUSE_DISPCNT(DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             REG_BUF_WIN0H = WIN_RANGE(0, 240);
             REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
             obj->transActive = 1;
-            play_sound(0x61, -1);
-            obj->layers->state = 3;
-            obj->layers[1].charBase = obj->bgBase[1];
-            obj->layers[1].state = 1;
-            obj->layers[1].end = -0x88;
-            obj->layers[1].stepBack = 0x10;
-            obj->layers[1].target = -0xA0;
-            obj->layers[1].step = -0x14;
-            obj->layers[1].on = 1;
-            obj->layers[2].charBase = 0;
-            obj->layers[2].state = 1;
-            obj->layers[2].target = 0x50;
-            obj->layers[2].step = 8;
-            obj->layers[2].end = 0;
-            obj->layers[2].stepBack = 0;
-            obj->layers[2].on = 1;
+            play_sound(SE_MENU_BACK, -1);
+            obj->layers->state = SLIDE_TO_OVERVIEW;
+            PAUSE_LAYER_BACK(obj->layers[1], obj->bgBase[1], -0xA0, -0x14, -0x88, 0x10, 1);
+            PAUSE_LAYER_START(obj->layers[2], 0, 0x50, 8, 0, 0, 1);
             obj->redraw = mode;
             set_irq_callback(2, NULL);
             DmaStop(0);
             obj->slideSpeed = 1;
             obj->slidePhase = 0;
-            obj->gearState = 0;
+            obj->gearState = PAUSE_BRO_SHOWN;
         }
         else
         {
             struct Sprite *page = obj->bro;
             if (page->flags.bits.animDone || (page->frame == 0 && page->animSpeed < 0))
             {
-                obj->gearState = 0;
+                obj->gearState = PAUSE_BRO_SHOWN;
                 obj->gearBro ^= 1;
                 sprite_set_anim(obj->bro, obj->gearBro + 1, -1, NULL, 0);
                 sprite_turn_on(obj->bro);
-                REG_BUF_BG2CNT = ((obj->bgBase[obj->gearBro + 3] >> 11) << 8) | 2;
-                obj->redraw = 1;
-                obj->redrawStep = 1;
+                REG_BUF_BG2CNT = PAUSE_BGCNT(obj->bgBase[obj->gearBro + 3], 2);
+                PAUSE_REDRAW(obj);
             }
         }
     }
     else
     {
-        u8 entered = obj->gearList & 0x80;
+        u8 entered = obj->gearList & GEAR_LIST_OPEN;
 
         if (entered)
         {
-            if (obj->keys->pressed & 1)
+            if (obj->keys->pressed & A_BUTTON)
             {
                 u8 cat;
                 tables[0] = obj->pants;
@@ -906,10 +848,9 @@ u8 pause_gear_input(struct PauseMenu *obj)
                 tables[2] = obj->accessories;
                 if (!room->together && room->leader != obj->gearBro)
                 {
-                    play_sound(0x50, -1);
+                    play_sound(SE_MENU_INVALID, -1);
                 }
-                else if (cat = obj->gearList & 0x7F,
-                         gear_equip(cat, tables[cat][obj->gearCursor], obj->gearBro, 1))
+                else if (cat = GEAR_LIST(obj), gear_equip(cat, tables[cat][obj->gearCursor], obj->gearBro, 1))
                 {
                     obj->gearSwap = 1;
                     obj->iconPath[0][0] = 0x64;
@@ -921,81 +862,77 @@ u8 pause_gear_input(struct PauseMenu *obj)
                     spline_path_start(obj->spline, obj->iconPath[0], 3, 0x1000);
                     obj->iconX = 0x6400;
                     obj->iconY = (obj->gearScroll * 11 + 0x18) << 8;
-                    play_sound(0x60, -1);
+                    play_sound(SE_MENU_CONFIRM, -1);
                 }
                 else
                 {
-                    play_sound(0x50, -1);
+                    play_sound(SE_MENU_INVALID, -1);
                 }
             }
-            else if (obj->keys->pressed & 2)
+            else if (obj->keys->pressed & B_BUTTON)
             {
-                obj->gearList = obj->gearList & 0x7F;
-                REG_BUF_BG1CNT = ((obj->bgBase[6] >> 11) << 8) | 2;
+                obj->gearList = GEAR_LIST(obj);
+                REG_BUF_BG1CNT = PAUSE_BGCNT(obj->bgBase[6], 2);
                 GEAR_CURSOR_PLACE(obj);
-                obj->redraw = 1;
-                obj->redrawStep = 1;
-                play_sound(0x61, -1);
+                PAUSE_REDRAW(obj);
+                play_sound(SE_MENU_BACK, -1);
             }
-            else if (obj->keys->fired & 0x40)
+            else if (obj->keys->fired & DPAD_UP)
             {
                 u8 row = obj->gearCursor;
                 u8 count;
-                if (row == obj->gearCount[obj->gearList & 0x7F] - 1)
+                if (row == obj->gearCount[GEAR_LIST(obj)] - 1)
                     obj->gearCursor = 0;
                 else
                     obj->gearCursor = row + 1;
-                count = obj->gearCount[obj->gearList & 0x7F];
+                count = obj->gearCount[GEAR_LIST(obj)];
                 if (count <= 6 && obj->gearCursor == 0)
                     obj->gearScroll = count - 1;
                 else if (obj->gearScroll != 0)
                     obj->gearScroll--;
-                play_sound(0x5F, -1);
+                play_sound(SE_MENU_MOVE, -1);
                 obj->cursor->y = obj->gearScroll * 11 + 0x1C;
-                obj->redraw = 1;
-                obj->redrawStep = 1;
+                PAUSE_REDRAW(obj);
             }
-            else if (obj->keys->fired & 0x80)
+            else if (obj->keys->fired & DPAD_DOWN)
             {
                 if (obj->gearCursor == 0)
-                    obj->gearCursor = obj->gearCount[obj->gearList & 0x7F] - 1;
+                    obj->gearCursor = obj->gearCount[GEAR_LIST(obj)] - 1;
                 else
                     obj->gearCursor--;
-                if (obj->gearCount[obj->gearList & 0x7F] <= 6 &&
-                    obj->gearCursor == obj->gearCount[obj->gearList & 0x7F] - 1)
+                if (obj->gearCount[GEAR_LIST(obj)] <= 6 &&
+                    obj->gearCursor == obj->gearCount[GEAR_LIST(obj)] - 1)
                     obj->gearScroll = 0;
                 else if (obj->gearScroll != 5)
                     obj->gearScroll++;
-                play_sound(0x5F, -1);
+                play_sound(SE_MENU_MOVE, -1);
                 obj->cursor->y = obj->gearScroll * 11 + 0x1C;
-                obj->redraw = 1;
-                obj->redrawStep = 1;
+                PAUSE_REDRAW(obj);
             }
         }
-        else if (obj->keys->pressed & 1)
+        else if (obj->keys->pressed & A_BUTTON)
         {
             obj->gearCursor = obj->gearCount[obj->gearList] - 1;
             obj->gearScroll = 0;
-            obj->gearList |= 0x80;
+            obj->gearList |= GEAR_LIST_OPEN;
             obj->cursor->y = obj->gearScroll * 11 + 0x1C;
-            REG_BUF_BG1CNT = ((obj->bgBase[5] >> 11) << 8) | 2;
-            obj->redraw = 1;
-            obj->redrawStep = 1;
-            play_sound(0x5F, -1);
+            REG_BUF_BG1CNT = PAUSE_BGCNT(obj->bgBase[5], 2);
+            PAUSE_REDRAW(obj);
+            play_sound(SE_MENU_MOVE, -1);
         }
-        else if (obj->keys->pressed & 2)
+        else if (obj->keys->pressed & B_BUTTON)
         {
-            obj->gearState = 2;
+            obj->gearState = PAUSE_BRO_LEAVES;
             sprite_turn_off(obj->bro);
         }
         else
         {
-            if (obj->keys->fired & 0x40)
+            if (obj->keys->fired & DPAD_UP)
             {
                 u8 before = obj->gearList;
-                if (menu_flag(0x220))
+                if (GAME_FLAG(FLAG_BADGES))
                 {
-                    if (menu_flag(0x222) && obj->gearList == 0)
+                    if (GAME_FLAG(FLAG_ACCESSORIES) && obj->gearList == 0)
                         obj->gearList = 2;
                     else if (obj->gearList == 0)
                         obj->gearList = 1;
@@ -1004,90 +941,58 @@ u8 pause_gear_input(struct PauseMenu *obj)
                 }
                 if (before != obj->gearList)
                 {
-                    play_sound(0x5F, -1);
-                    obj->redraw = 1;
-                    obj->redrawStep = 1;
+                    play_sound(SE_MENU_MOVE, -1);
+                    PAUSE_REDRAW(obj);
                     GEAR_CURSOR_PLACE(obj);
                 }
             }
-            else if (obj->keys->fired & 0x80)
+            else if (obj->keys->fired & DPAD_DOWN)
             {
                 u8 before = obj->gearList;
-                if (menu_flag(0x220))
+                if (GAME_FLAG(FLAG_BADGES))
                 {
-                    if (menu_flag(0x222) && obj->gearList == 2)
+                    if (GAME_FLAG(FLAG_ACCESSORIES) && obj->gearList == 2)
                     {
                         obj->gearList = 0;
-                        obj->redraw = 1;
-                        obj->redrawStep = 1;
+                        PAUSE_REDRAW(obj);
                     }
-                    else if (!menu_flag(0x222) && obj->gearList == 1)
+                    else if (!GAME_FLAG(FLAG_ACCESSORIES) && obj->gearList == 1)
                     {
                         obj->gearList = 0;
-                        obj->redraw = 1;
-                        obj->redrawStep = 1;
+                        PAUSE_REDRAW(obj);
                     }
                     else
                     {
                         obj->gearList++;
-                        obj->redraw = 1;
-                        obj->redrawStep = 1;
+                        PAUSE_REDRAW(obj);
                     }
                 }
                 if (before != obj->gearList)
                 {
-                    play_sound(0x5F, -1);
-                    obj->redraw = 1;
-                    obj->redrawStep = 1;
+                    play_sound(SE_MENU_MOVE, -1);
+                    PAUSE_REDRAW(obj);
                     GEAR_CURSOR_PLACE(obj);
                 }
             }
         }
-        if (obj->keys->pressed & 0x300)
+        if (obj->keys->pressed & (L_BUTTON | R_BUTTON))
         {
             if (obj->gearBro == 1)
             {
-                if (!(room->together || room->switching))
-                {
-                    if (!ROOM_LUIGI_LEADS(room))
-                        play_sound(6, -1);
-                    else
-                        play_sound(0x15, -1);
-                }
-                else
-                {
-                    play_sound(6, -1);
-                }
-                obj->gearState = 1;
-                sprite_set_anim(obj->bro, 0, 5, NULL, 0);
-                sprite_turn_on(obj->bro);
-                obj->bro->animSpeed = 0xF0;
-                obj->bro->flags.bits.mode = ANIM_HOLD_LAST;
+                BRO_TURN_VOICE(room, SE_MARIO_HERE, SE_LUIGI_MISSES_MARIO, SE_MARIO_HERE);
+                BRO_TURN_START(obj, obj->gearState, 5, 0xF0);
             }
-            if ((obj->keys->pressed & 0x300) && obj->gearBro == 0)
+            if ((obj->keys->pressed & (L_BUTTON | R_BUTTON)) && obj->gearBro == 0)
             {
-                if (!(room->together || room->switching))
-                {
-                    if (!ROOM_LUIGI_LEADS(room))
-                        play_sound(3, -1);
-                    else
-                        play_sound(0x19, -1);
-                }
-                else
-                {
-                    play_sound(0x19, -1);
-                }
-                obj->gearState = 1;
-                sprite_set_anim(obj->bro, 0, 0, NULL, 0);
-                sprite_turn_on(obj->bro);
-                obj->bro->animSpeed = 0x10;
-                obj->bro->flags.bits.mode = ANIM_HOLD_LAST;
+                BRO_TURN_VOICE(room, SE_MARIO_MISSES_LUIGI, SE_LUIGI_HERE, SE_LUIGI_HERE);
+                BRO_TURN_START(obj, obj->gearState, 0, 0x10);
             }
         }
     }
     return 0;
 }
 
+/* The status page: B closes it, L and R turn to the other bro. */
 u32 pause_status_input(struct PauseMenu *obj)
 {
     struct Room *room;
@@ -1097,107 +1002,67 @@ u32 pause_status_input(struct PauseMenu *obj)
     room = (struct Room *)obj->task.parent;
     if (obj->statusState != 0)
     {
-        if (obj->statusState == 2)
+        if (obj->statusState == PAUSE_BRO_LEAVES)
         {
-            palette_fade_start(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
-            obj->busy = 1;
+            PAUSE_PAGE_FADE(obj);
             obj->page = PAUSE_SLIDE_STATUS;
-            obj->dispcnt = 0x3E40;
+            obj->dispcnt = PAUSE_DISPCNT(DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             REG_BUF_WIN0H = WIN_RANGE(0, 240);
             REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
             obj->transActive = 1;
-            play_sound(0x61, -1);
+            play_sound(SE_MENU_BACK, -1);
             layers = &obj->layers;
-            (*layers)->state = 3;
-            (*layers)[1].charBase = obj->bgBase[1];
-            (*layers)[1].state = 1;
-            (*layers)[1].end = -0x78;
-            (*layers)[1].stepBack = 0xF;
-            (*layers)[1].target = -0xA0;
-            (*layers)[1].step = -0x10;
-            (*layers)[1].on = 1;
-            (*layers)[2].charBase = 0;
-            (*layers)[2].state = 1;
-            (*layers)[2].target = -0xA0;
-            (*layers)[2].step = -0x10;
-            (*layers)[2].end = 0;
-            (*layers)[2].stepBack = 0;
-            (*layers)[2].on = 1;
-            obj->redraw = 2;
+            (*layers)->state = SLIDE_TO_OVERVIEW;
+            PAUSE_LAYER_BACK((*layers)[1], obj->bgBase[1], -0xA0, -0x10, -0x78, 0xF, 1);
+            PAUSE_LAYER_START((*layers)[2], 0, -0xA0, -0x10, 0, 0, 1);
+            obj->redraw = PAUSE_REDRAW_FREE;
             set_irq_callback(2, NULL);
             DmaStop(0);
             obj->slideSpeed = 1;
             obj->slidePhase = 0;
-            obj->statusState = 0;
+            obj->statusState = PAUSE_BRO_SHOWN;
         }
         else
         {
             sprite = obj->bro;
             if (sprite->flags.bits.animDone || (sprite->frame == 0 && sprite->animSpeed < 0))
             {
-                obj->statusState = 0;
+                obj->statusState = PAUSE_BRO_SHOWN;
                 obj->statusBro ^= 1;
                 sprite_set_anim(obj->bro, obj->statusBro + 1, -1, NULL, 0);
                 sprite_turn_on(obj->bro);
-                REG_BUF_BG2CNT = ((obj->bgBase[obj->statusBro * 2 + 4] >> 11) << 8) | 2;
-                REG_BUF_BG1CNT = ((obj->bgBase[obj->statusBro * 2 + 3] >> 11) << 8) | 2;
-                obj->redraw = 1;
+                REG_BUF_BG2CNT = PAUSE_BGCNT(obj->bgBase[obj->statusBro * 2 + 4], 2);
+                REG_BUF_BG1CNT = PAUSE_BGCNT(obj->bgBase[obj->statusBro * 2 + 3], 2);
+                obj->redraw = PAUSE_REDRAW_TEXTS;
             }
         }
     }
     else
     {
-        if (obj->keys->pressed & 2)
+        if (obj->keys->pressed & B_BUTTON)
         {
-            obj->statusState = 2;
+            obj->statusState = PAUSE_BRO_LEAVES;
             sprite_turn_off(obj->bro);
         }
-        if (obj->keys->pressed & 0x300)
+        if (obj->keys->pressed & (L_BUTTON | R_BUTTON))
         {
             if (obj->statusBro == 0)
             {
-                if (!room->together && !room->switching)
-                {
-                    if (!ROOM_LUIGI_LEADS(room))
-                        play_sound(3, -1);
-                    else
-                        play_sound(0x19, -1);
-                }
-                else
-                {
-                    play_sound(0x19, -1);
-                }
-                obj->statusState = 1;
-                sprite_set_anim(obj->bro, 0, 0, NULL, 0);
-                sprite_turn_on(obj->bro);
-                obj->bro->animSpeed = 0x10;
-                obj->bro->flags.bits.mode = ANIM_HOLD_LAST;
+                BRO_TURN_VOICE(room, SE_MARIO_MISSES_LUIGI, SE_LUIGI_HERE, SE_LUIGI_HERE);
+                BRO_TURN_START(obj, obj->statusState, 0, 0x10);
             }
-            if ((obj->keys->pressed & 0x300) && obj->statusBro == 1)
+            if ((obj->keys->pressed & (L_BUTTON | R_BUTTON)) && obj->statusBro == 1)
             {
-                if (!room->together && !room->switching)
-                {
-                    if (!ROOM_LUIGI_LEADS(room))
-                        play_sound(6, -1);
-                    else
-                        play_sound(0x15, -1);
-                }
-                else
-                {
-                    play_sound(6, -1);
-                }
-                obj->statusState = 1;
-                sprite_set_anim(obj->bro, 0, 5, NULL, 0);
-                sprite_turn_on(obj->bro);
-                obj->bro->animSpeed = 0xF0;
-                obj->bro->flags.bits.mode = ANIM_HOLD_LAST;
+                BRO_TURN_VOICE(room, SE_MARIO_HERE, SE_LUIGI_MISSES_MARIO, SE_MARIO_HERE);
+                BRO_TURN_START(obj, obj->statusState, 5, 0xF0);
             }
         }
     }
     return 0;
 }
 
+/* The map page: B closes it, A shows and hides the names of the places. */
 s32 pause_map_input(struct PauseMenu *obj)
 {
     s32 j;
@@ -1210,7 +1075,7 @@ s32 pause_map_input(struct PauseMenu *obj)
     u8 *form;
 
     keys = obj->keys;
-    pressed = keys->pressed & 2;
+    pressed = keys->pressed & B_BUTTON;
     if (pressed)
     {
         beans = obj->neonEggs;
@@ -1226,49 +1091,30 @@ s32 pause_map_input(struct PauseMenu *obj)
             if (beans[j + 2] != NULL)
                 sprite_turn_off(beans[j + 2]);
         }
-        palette_fade_start(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
-        obj->busy = 1;
+        PAUSE_PAGE_FADE(obj);
         obj->page = PAUSE_SLIDE_MAP;
-        if (test_flag(gGameVars->roomFlags, NULL, 0x226))
-            obj->dispcnt = 0x3F40;
+        if (GAME_FLAG(FLAG_MAP_BG0))
+            obj->dispcnt = PAUSE_DISPCNT(DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
         else
-            obj->dispcnt = 0x3E40;
+            obj->dispcnt = PAUSE_DISPCNT(DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
         obj->transActive = 1;
-        play_sound(0x61, -1);
-        (*layers)->state = 3;
-        (*layers)[1].charBase = obj->bgBase[1];
-        (*layers)[1].state = 1;
-        (*layers)[1].end = -0x78;
-        (*layers)[1].stepBack = 0xF;
-        (*layers)[1].target = 0xA0;
-        (*layers)[1].step = 0x14;
-        (*layers)[1].on = 1;
-        (*layers)[2].charBase = 0;
-        (*layers)[2].state = 1;
-        (*layers)[2].target = 0xA0;
-        (*layers)[2].step = 0x14;
-        (*layers)[2].end = 0;
-        (*layers)[2].stepBack = 0;
-        (*layers)[2].on = 1;
-        if (test_flag(gGameVars->roomFlags, NULL, 0x226))
+        play_sound(SE_MENU_BACK, -1);
+        (*layers)->state = SLIDE_TO_OVERVIEW;
+        PAUSE_LAYER_BACK((*layers)[1], obj->bgBase[1], 0xA0, 0x14, -0x78, 0xF, 1);
+        PAUSE_LAYER_START((*layers)[2], 0, 0xA0, 0x14, 0, 0, 1);
+        if (GAME_FLAG(FLAG_MAP_BG0))
         {
-            (*layers)[3].charBase = 0;
-            (*layers)[3].state = 1;
-            (*layers)[3].target = 0xA0;
-            (*layers)[3].step = 0x14;
-            (*layers)[3].end = 0;
-            (*layers)[3].stepBack = 0;
-            (*layers)[3].on = 1;
+            PAUSE_LAYER_START((*layers)[3], 0, 0xA0, 0x14, 0, 0, 1);
         }
         obj->slideSpeed = 1;
         obj->slidePhase = 0;
     }
-    else if (keys->pressed & 1)
+    else if (keys->pressed & A_BUTTON)
     {
         form = &obj->mapForm;
         if (*form != 0xFF)
         {
-            play_sound(0x5F, -1);
+            play_sound(SE_MENU_MOVE, -1);
             *form ^= 1;
             sprite_set_anim(obj->cursor, *form, -1, NULL, 0);
             sprite_turn_on(obj->cursor);
@@ -1278,9 +1124,8 @@ s32 pause_map_input(struct PauseMenu *obj)
 
 extern const struct MapPlace gMapPlaces[];
 
-// Creates the sprites of the save/status window: the cursor and page sprites, then (when the
-// save has the extra items on) the key marks, the beans and the item sprite, the brother
-// sprites and the title, and finally refreshes the object list.
+/* Creates the sprites of the menu: the cursor, the titles, the bros, the picture of the key item and what stands on the
+ * map: the bros, the goal, the missing pieces of the Beanstar and neon eggs. */
 void pause_menu_create_sprites(struct PauseMenu *obj)
 {
     struct Room *room;
@@ -1292,75 +1137,69 @@ void pause_menu_create_sprites(struct PauseMenu *obj)
     obj->cursor = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->cursor, 0, -1, NULL, 0);
     sprite_turn_on(obj->cursor);
-    if (obj->mode != 0xFF)
+    if (obj->mode != PAUSE_MODE_PLAYER)
     {
         if (obj->page == PAUSE_PAGE_OVERVIEW)
         {
             obj->cursor->x = 0x18;
-            obj->cursor->y = 0x46 - obj->rowCount * 8 + obj->row * 24;
+            obj->cursor->y = PAUSE_ROW_Y(obj);
             SPRITE_SET_PRIORITIES(obj->cursor, 1);
         }
     }
     else
     {
         obj->cursor->x = 0x18;
-        obj->cursor->y = 0x46 - obj->rowCount * 8 + obj->row * 24;
+        obj->cursor->y = PAUSE_ROW_Y(obj);
         SPRITE_SET_PRIORITIES(obj->cursor, 1);
     }
-    obj->cursor->depth = 0xEFFF;
-    obj->cursor->oam.bits.affineSlot = 0;
-    obj->cursor->gfx.bits.callAlways = 0;
-    obj->cursor->gfx.bits.unpackNow = 0;
+    obj->cursor->depth = MENU_SPRITE_DEPTH;
+    SPRITE_PLAIN(obj->cursor);
 
     obj->title = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
-    if (obj->mode != 0xFF && obj->page != PAUSE_PAGE_OVERVIEW)
+    if (obj->mode != PAUSE_MODE_PLAYER && obj->page != PAUSE_PAGE_OVERVIEW)
         sprite_set_anim(obj->title, obj->page + 1, -1, NULL, 0);
     else
         sprite_set_anim(obj->title, 1, -1, NULL, 0);
     sprite_turn_on(obj->title);
     obj->title->x = 0x18;
-    if (obj->mode != 0xFF && obj->page != PAUSE_PAGE_OVERVIEW)
+    if (obj->mode != PAUSE_MODE_PLAYER && obj->page != PAUSE_PAGE_OVERVIEW)
     {
         obj->title->y = 0x10;
         obj->title->flags.bits.hold = 1;
     }
     else
     {
-        obj->title->y = 0x46 - obj->rowCount * 8 + obj->row * 24;
+        obj->title->y = PAUSE_ROW_Y(obj);
     }
-    obj->title->depth = 0xEFFF;
+    obj->title->depth = MENU_SPRITE_DEPTH;
     SPRITE_SET_PRIORITIES(obj->title, 1);
-    obj->title->oam.bits.affineSlot = 0;
-    obj->title->gfx.bits.callAlways = 0;
-    obj->title->gfx.bits.unpackNow = 0;
+    SPRITE_PLAIN(obj->title);
 
     obj->badge = sprite_new(5, 0x6000, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->badge, 6, -1, NULL, 0);
     obj->badge->x = 0x6C;
     obj->badge->y = 0x10;
-    obj->badge->depth = 0xEFFF;
+    obj->badge->depth = MENU_SPRITE_DEPTH;
     SPRITE_SET_PRIORITIES(obj->badge, 0);
-    obj->badge->oam.bits.affineSlot = 0;
-    obj->badge->gfx.bits.callAlways = 0;
-    obj->badge->gfx.bits.unpackNow = 0;
+    SPRITE_PLAIN(obj->badge);
     obj->badge->flags.bits.mode = ANIM_VANISH;
 
-    if (test_flag(gGameVars->roomFlags, NULL, 0x225) && obj->mode == 0xFF && obj->mapForm != 0xFF)
+    if (GAME_FLAG(FLAG_MAP) && obj->mode == PAUSE_MODE_PLAYER && obj->mapForm != 0xFF)
     {
         obj_palettes_load(7, 0x80B2, 0, 0, 0, &obj->slotMask, -1);
         for (i = 0; i < 2; i++)
         {
             obj->marks[i] = sprite_new(7, 0x80D8, 1, -1, -1, -1, -1);
-            if ((read_var(0x1BC8) == 0x16 || read_var(0x1BC8) == 0x19) && i == 0)
+            if ((read_var(VAR_MAP_GOAL) == 0x16 || read_var(VAR_MAP_GOAL) == 0x19) && i == 0)
                 sprite_set_anim(obj->marks[i], 2, -1, NULL, 0);
             else
                 sprite_set_anim(obj->marks[i], i, -1, NULL, 0);
-            if (read_var(0x1BC8) == 0x16 && i == 0)
+            if (read_var(VAR_MAP_GOAL) == 0x16 && i == 0)
             {
                 obj->marks[i]->x = gMapPlaces[21].x;
                 obj->marks[i]->y = gMapPlaces[21].y;
             }
-            else if (read_var(0x1BC8) == 0x19 && i == 0)
+            else if (read_var(VAR_MAP_GOAL) == 0x19 && i == 0)
             {
                 obj->marks[i]->x = gMapPlaces[25].x;
                 obj->marks[i]->y = gMapPlaces[25].y;
@@ -1383,15 +1222,13 @@ void pause_menu_create_sprites(struct PauseMenu *obj)
             if (i == room->leader)
                 obj->marks[i]->depth = 0xDFFF;
             else
-                obj->marks[i]->depth = 0xEFFF;
+                obj->marks[i]->depth = MENU_SPRITE_DEPTH;
             SPRITE_SET_PRIORITIES(obj->marks[i], 0);
-            obj->marks[i]->oam.bits.affineSlot = 0;
-            obj->marks[i]->gfx.bits.callAlways = 0;
-            obj->marks[i]->gfx.bits.unpackNow = 0;
+            SPRITE_PLAIN(obj->marks[i]);
         }
 
         obj_palettes_load(7, 0x80B4, 0, 0, 0, &obj->slotMask, -1);
-        if ((read_var(0x1B9A) & 0x80) != 0)
+        if ((read_var(VAR_STAR_PIECES) & 0x80) != 0)
         {
             u8 bit = 1;
             s32 j;
@@ -1400,11 +1237,11 @@ void pause_menu_create_sprites(struct PauseMenu *obj)
             {
                 s32 slot = j + 26;
 
-                if ((read_var(0x1B9A) & bit) == 0)
+                if ((read_var(VAR_STAR_PIECES) & bit) == 0)
                 {
                     obj->starPieces[j] = sprite_new(7, 0x80DA, 1, -1, -1, -1, -1);
                     sprite_set_anim(obj->starPieces[j], j, -1, NULL, 0);
-                    if (j == 0 && (read_var(0x1B9A) & 0x40))
+                    if (j == 0 && (read_var(VAR_STAR_PIECES) & 0x40))
                     {
                         obj->starPieces[j]->x = gMapPlaces[slot + 4].x;
                         obj->starPieces[j]->y = gMapPlaces[slot + 4].y;
@@ -1415,27 +1252,23 @@ void pause_menu_create_sprites(struct PauseMenu *obj)
                         obj->starPieces[j]->y = gMapPlaces[slot].y;
                     }
                     SPRITE_SET_PRIORITIES(obj->starPieces[j], 1);
-                    obj->starPieces[j]->depth = 0xEFFF;
-                    obj->starPieces[j]->oam.bits.affineSlot = 0;
-                    obj->starPieces[j]->gfx.bits.callAlways = 0;
-                    obj->starPieces[j]->gfx.bits.unpackNow = 0;
+                    obj->starPieces[j]->depth = MENU_SPRITE_DEPTH;
+                    SPRITE_PLAIN(obj->starPieces[j]);
                 }
             }
         }
-        else if (read_var(0x1BC8) != 0 && read_var(0x1BC8) != 0x19)
+        else if (read_var(VAR_MAP_GOAL) != 0 && read_var(VAR_MAP_GOAL) != 0x19)
         {
             obj->mark = sprite_new(7, 0x80DB, 1, -1, -1, -1, -1);
             sprite_set_anim(obj->mark, 0, -1, NULL, 0);
-            obj->mark->x = gMapPlaces[read_var(0x1BC8)].x;
-            obj->mark->y = gMapPlaces[read_var(0x1BC8)].y;
+            obj->mark->x = gMapPlaces[read_var(VAR_MAP_GOAL)].x;
+            obj->mark->y = gMapPlaces[read_var(VAR_MAP_GOAL)].y;
             SPRITE_SET_PRIORITIES(obj->mark, 1);
-            obj->mark->depth = 0xEFFF;
-            obj->mark->oam.bits.affineSlot = 0;
-            obj->mark->gfx.bits.callAlways = 0;
-            obj->mark->gfx.bits.unpackNow = 0;
+            obj->mark->depth = MENU_SPRITE_DEPTH;
+            SPRITE_PLAIN(obj->mark);
         }
 
-        if (read_var(0x1B9E) & 0x80)
+        if (read_var(VAR_NEON_EGGS) & 0x80)
         {
             u8 bit = 1;
             s32 j;
@@ -1445,17 +1278,15 @@ void pause_menu_create_sprites(struct PauseMenu *obj)
             {
                 s32 slot = j + 31;
 
-                if ((read_var(0x1B9E) & bit) == 0)
+                if ((read_var(VAR_NEON_EGGS) & bit) == 0)
                 {
                     obj->neonEggs[j] = sprite_new(7, 0x80D9, 1, -1, -1, -1, -1);
                     sprite_set_anim(obj->neonEggs[j], j, -1, NULL, 0);
                     obj->neonEggs[j]->x = gMapPlaces[slot].x;
                     obj->neonEggs[j]->y = gMapPlaces[slot].y;
                     SPRITE_SET_PRIORITIES(obj->neonEggs[j], 1);
-                    obj->neonEggs[j]->depth = 0xEFFF;
-                    obj->neonEggs[j]->oam.bits.affineSlot = 0;
-                    obj->neonEggs[j]->gfx.bits.callAlways = 0;
-                    obj->neonEggs[j]->gfx.bits.unpackNow = 0;
+                    obj->neonEggs[j]->depth = MENU_SPRITE_DEPTH;
+                    SPRITE_PLAIN(obj->neonEggs[j]);
                 }
             }
         }
@@ -1476,11 +1307,9 @@ void pause_menu_create_sprites(struct PauseMenu *obj)
     sprite_set_anim(obj->bro, 1, -1, NULL, 0);
     obj->bro->x = 0x28;
     obj->bro->y = 0x2E;
-    obj->bro->depth = 0xEFFF;
+    obj->bro->depth = MENU_SPRITE_DEPTH;
     SPRITE_SET_PRIORITIES(obj->bro, 1);
-    obj->bro->oam.bits.affineSlot = 0;
-    obj->bro->gfx.bits.callAlways = 0;
-    obj->bro->gfx.bits.unpackNow = 0;
+    SPRITE_PLAIN(obj->bro);
 
     if (obj->itemCount[1] != 0)
     {
@@ -1490,11 +1319,9 @@ void pause_menu_create_sprites(struct PauseMenu *obj)
                         NULL, 0);
         obj->item->x = 0xC8;
         obj->item->y = 0x34;
-        obj->item->depth = 0xEFFF;
+        obj->item->depth = MENU_SPRITE_DEPTH;
         SPRITE_SET_PRIORITIES(obj->item, 1);
-        obj->item->oam.bits.affineSlot = 0;
-        obj->item->gfx.bits.callAlways = 0;
-        obj->item->gfx.bits.unpackNow = 0;
+        SPRITE_PLAIN(obj->item);
     }
 
     for (k = 0; k < 2; k++)
@@ -1507,11 +1334,9 @@ void pause_menu_create_sprites(struct PauseMenu *obj)
             sprite_turn_on(obj->bros[k]);
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
-            obj->bros[k]->depth = 0xEFFF;
+            obj->bros[k]->depth = MENU_SPRITE_DEPTH;
             SPRITE_SET_PRIORITIES(obj->bros[k], 3);
-            obj->bros[k]->oam.bits.affineSlot = 0;
-            obj->bros[k]->gfx.bits.callAlways = 0;
-            obj->bros[k]->gfx.bits.unpackNow = 0;
+            SPRITE_PLAIN(obj->bros[k]);
         }
         else
         {
@@ -1523,11 +1348,9 @@ void pause_menu_create_sprites(struct PauseMenu *obj)
             sprite_turn_on(obj->bros[k]);
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
-            obj->bros[k]->depth = 0xEFFF;
+            obj->bros[k]->depth = MENU_SPRITE_DEPTH;
             SPRITE_SET_PRIORITIES(obj->bros[k], 3);
-            obj->bros[k]->oam.bits.affineSlot = 0;
-            obj->bros[k]->gfx.bits.callAlways = 0;
-            obj->bros[k]->gfx.bits.unpackNow = 0;
+            SPRITE_PLAIN(obj->bros[k]);
             obj->bros[k]->flags.bits.hold = 1;
             obj->bros[k]->flags.bits.mode = ANIM_HOLD_LAST;
         }
@@ -1538,11 +1361,9 @@ void pause_menu_create_sprites(struct PauseMenu *obj)
     sprite_turn_on(obj->pageTitle);
     obj->pageTitle->x = 0x78;
     obj->pageTitle->y = 0x20;
-    obj->pageTitle->depth = 0xEFFF;
+    obj->pageTitle->depth = MENU_SPRITE_DEPTH;
     SPRITE_SET_PRIORITIES(obj->pageTitle, 0);
-    obj->pageTitle->oam.bits.affineSlot = 0;
-    obj->pageTitle->gfx.bits.callAlways = 0;
-    obj->pageTitle->gfx.bits.unpackNow = 0;
+    SPRITE_PLAIN(obj->pageTitle);
     obj->pageTitle->flags.bits.mode = ANIM_HOLD_LAST;
     obj->pageTitle->flags.bits.hold = 1;
     sprites_step_anims();

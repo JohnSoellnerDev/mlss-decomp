@@ -50,6 +50,14 @@ struct BroStats
     u8 filler39[0x3C - 0x39];
 };
 
+/* BroStats.gear: what a bro wears, or GEAR_NONE */
+#define WORN_BADGE 0
+#define WORN_PANTS 1
+#define WORN_ACCESSORY 2
+#define GEAR_NONE 0xFF
+
+#define STAT_MAX 999
+
 /* One level of gLevelExpTable (99 per bro, 12 bytes): the stat gains of reaching it and the
    experience the next level needs. */
 struct LevelExp

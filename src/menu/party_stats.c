@@ -18,20 +18,15 @@
 #include "menu/screen_redraw.h"
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
+#include "text/text_window.h"
 #include "system/agb_main.h"
 #include "agb/libagbsyscall.h"
 #include "menu/char_menu.h"
 #include "system/save_game.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
+#include "struct/menu_sound.h"
 #include "struct/sprite.h"
-
-// BgLayer.state of the slider: odd while the slider moves, even while it rests.
-enum SlideState
-{
-    SLIDE_MOVE_LEFT = 1,
-    SLIDE_MOVE_RIGHT = 3,
-};
 
 // One OAM entry (attributes 0-2 and the affine parameter), as draw_number_attrs writes it
 struct OamAttrs
@@ -59,7 +54,6 @@ struct DigitTileBases
 extern const struct DigitTileBases gDigitTileBases;
 
 extern const u16 gMapButtonSprites[];
-u32 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag);
 extern const u8 gSpriteHeights[];
 
 /* draw_sprite, inlined where it's called with constants: writes one OAM entry and returns the
@@ -327,10 +321,6 @@ void pause_menu_draw(struct Task *task)
     s32 i;
     s32 j;
     s32 k;
-    u32 flag222a;
-    u32 flag220;
-    u32 flag222b;
-    s32 left;
 
     memcpy(langTiles, gMapButtonSprites, 0xA);
     screen = (struct PauseMenu *)task->parent;
@@ -349,7 +339,7 @@ void pause_menu_draw(struct Task *task)
     }
     if (!gSys.oamHold)
     {
-        if (screen->layers->state == SLIDE_MOVE_LEFT)
+        if (screen->layers->state == SLIDE_TO_PAGE)
         {
             if (!screen->cursor->flags.bits.hidden)
             {
@@ -363,7 +353,7 @@ void pause_menu_draw(struct Task *task)
                 screen->title->y = screen->slideMin;
             }
         }
-        else if (screen->layers->state == SLIDE_MOVE_RIGHT)
+        else if (screen->layers->state == SLIDE_TO_OVERVIEW)
         {
             sprite_turn_off(screen->cursor);
             for (num = 0; num < 2; num++)
@@ -397,13 +387,7 @@ void pause_menu_draw(struct Task *task)
                 sprite_set_anim(screen->bro, screen->gearBro + 1, 0, NULL, 0);
                 sprite_turn_on(screen->bro);
                 screen->cursor->x = 0x68;
-                flag222a = test_flag(gGameVars->roomFlags, NULL, 0x222);
-                flag220 = test_flag(gGameVars->roomFlags, NULL, 0x220);
-                flag222b = test_flag(gGameVars->roomFlags, NULL, 0x222);
-                left = 0x2C;
-
-                screen->cursor->y =
-                    left - (u8)flag222a * 8 - (u8)flag220 * 16 + screen->gearList * (0x20 - (u8)flag222b * 8);
+                GEAR_CURSOR_PLACE(screen);
                 sprite_turn_on(screen->cursor);
                 break;
             case PAUSE_PAGE_STATUS:
@@ -479,7 +463,7 @@ void pause_menu_draw(struct Task *task)
         {
             oam = pause_map_draw_labels(screen, oam);
         }
-        if (screen->mode != 0xFF)
+        if (screen->mode != PAUSE_MODE_PLAYER)
         {
             for (j = 0; j < 12; j++)
             {
@@ -930,7 +914,7 @@ u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 {
     s32 value;
 
-    if (gParty->pantsCount[gear] == 1 && gParty->bros[bro ^ 1].gear[1] == gear && !forceDraw)
+    if (gParty->pantsCount[gear] == 1 && gParty->bros[bro ^ 1].gear[WORN_PANTS] == gear && !forceDraw)
         return oam;
     if (((gPantsTable[gear].wearers >> bro) & 1) == 0)
         return oam;
@@ -997,7 +981,7 @@ u16 *draw_badge_stats(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
 {
     s32 value;
 
-    if (gParty->badgeCount[row] == 1 && gParty->bros[member ^ 1].gear[0] == row && !force)
+    if (gParty->badgeCount[row] == 1 && gParty->bros[member ^ 1].gear[WORN_BADGE] == row && !force)
         return oam;
 
     if (gBadgeTable[row].stat1 == GEAR_KIND_BP_MAX)

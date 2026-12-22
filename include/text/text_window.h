@@ -69,6 +69,8 @@ void bros_attack_disable(s16 slot, s16 field, u16 bitIndex);
 u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars *unused, u32 *vars,
                          u32 *localFlags, u32 *threadFlags);
 u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag);
+/* A flag of the game */
+#define GAME_FLAG(flag) test_flag(gGameVars->roomFlags, NULL, flag)
 void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value);
 u16 read_var(u16 id);
 void write_var(u16 id, u16 value);
