@@ -44,7 +44,7 @@ void spawn_actor_children(struct Actor *obj)
             children[i]->flags.bits.noShadow = 1;
             children[i]->touchFlags.bits.hitOnce = 0;
             children[i]->touchFlags.bits.skipHurt = 0;
-            children[i]->handler68 = on_arrive;
+            children[i]->handler68 = actor_end_attack;
             children[i]->attack = obj->attack;
             children[i]->target = obj->target;
             obj_list_push_default(children[i]);
@@ -85,7 +85,7 @@ void spawn_child_8031(struct Actor *obj)
         digit->flags.bits.noShadow = 1;
         digit->touchFlags.bits.hitOnce = 0;
         digit->touchFlags.bits.skipHurt = 0;
-        digit->handler68 = on_arrive;
+        digit->handler68 = actor_end_attack;
         share_attack(digit, obj);
         digit->timer = obj->work.vars[1];
         digit->work.vars[0] = 60;
@@ -178,7 +178,7 @@ void spawn_child_4048_aim(struct Actor *obj)
         child->showFlags.bits.shadow = 1;
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->state = update_pose_index;
@@ -297,7 +297,7 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     start_motion(child);
     child->touchFlags.bits.hitOnce = 0;
     child->touchFlags.bits.skipHurt = 0;
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     share_attack(child, obj);
     obj_list_push_default(child);
 
@@ -310,7 +310,7 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     return kind;
 }
 
-// Contact handler of the thrown projectiles: once lookup_slot reports the hit (0), plays effect 0x25D5 and
+// Contact handler of the thrown projectiles: once hammer_contact_check reports the hit (0), plays effect 0x25D5 and
 // sends the projectile back to the home position saved in phase/dy along a parabola. It flies at 4 px per
 // frame (arc.frames frames, arc.dx/arc.dy the whole move) and peaks 0x38 px above its start halfway there;
 // arc.curve is the parabola's (negative) curvature. step_move_and_finish flies it.
@@ -322,7 +322,7 @@ s32 move_to_target_if_found(struct Actor *obj, struct Actor *partner, s32 kind)
     s32 dy;
     s32 curve;
 
-    result = lookup_slot(obj, partner, kind);
+    result = hammer_contact_check(obj, partner, kind);
     if (result != 0)
     {
         return result;
@@ -468,7 +468,7 @@ void spawn_child_4049_move(struct Actor *obj)
         child->showFlags.bits.shadow = 1;
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
 
@@ -577,7 +577,7 @@ void step_countdown_then_select(struct Actor *obj)
     {
         if (obj->part->hp == 0)
         {
-            obj_stop(obj);
+            enemy_defeat(obj);
         }
         else
         {

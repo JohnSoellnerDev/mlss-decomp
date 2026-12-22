@@ -23,7 +23,7 @@
         (actor)->sprite->flags.bits.mode = ANIM_LOOP; \
     }
 
-/* Bends the path the actor has just got (place_targets) into a jump onto the target's top. The higher that
+/* Bends the path the actor has just got (path_set_end) into a jump onto the target's top. The higher that
  * is, the less the jump rises above it: by rise / (top * top / 64 + flat) pixels. */
 #define JUMP_ON_TOP(actor, target, rise, flat, speed) \
     {                                                 \
@@ -39,7 +39,7 @@
         top += (target)->baseZ / 0x100;               \
         top += DIV(rise, top * top / 64 + (flat));    \
         (actor)->arcHeight = top;                     \
-        set_motion_offsets(actor, speed);             \
+        path_set_jump_speed(actor, speed);            \
     }
 
 /* What a hero does as long as it is in play */
@@ -88,11 +88,11 @@
     }
 
 /* Sends the hero back to its place in the line-up */
-#define HERO_WALK_HOME(body, speed)             \
-    {                                           \
-        struct ActorPart *home = (body)->part;  \
-        place_targets(body, HOME_PX(home), -1); \
-        set_motion_start(body, speed);          \
+#define HERO_WALK_HOME(body, speed)            \
+    {                                          \
+        struct ActorPart *home = (body)->part; \
+        path_set_end(body, HOME_PX(home), -1); \
+        path_set_speed(body, speed);           \
     }
 
 #define HERO_GO_HOME(body, speed)        \
@@ -127,10 +127,10 @@
     }
 
 /* Ends the hero's action once its last move is over */
-#define HERO_END_ACTION(body)       \
-    {                               \
-        (body)->state = NULL;       \
-        enter_finish_rebuild(body); \
+#define HERO_END_ACTION(body)   \
+    {                           \
+        (body)->state = NULL;   \
+        hero_finish_walk(body); \
     }
 
 #define HERO_END(body)             \

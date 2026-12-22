@@ -26,17 +26,17 @@ void start_part_place(struct Actor *obj)
         obj->drawDepth = obj->target->drawDepth - 1;
         if (obj->work.vars[0] != 0)
         {
-            place_targets(obj, ownerPart->homeX / 0x100 + 0x2A, ownerPart->homeY / 0x100,
-                          ownerPart->homeZ / 0x1000, 0x100);
+            path_set_end(obj, ownerPart->homeX / 0x100 + 0x2A, ownerPart->homeY / 0x100,
+                         ownerPart->homeZ / 0x1000, 0x100);
             obj->state = wait_move_then_place_base_b;
         }
         else
         {
-            place_targets(obj, ownerPart->homeX / 0x100 + 0x22, ownerPart->homeY / 0x100,
-                          ownerPart->homeZ / 0x100, 0x100);
+            path_set_end(obj, ownerPart->homeX / 0x100 + 0x22, ownerPart->homeY / 0x100,
+                         ownerPart->homeZ / 0x100, 0x100);
             obj->state = wait_move_then_action_15;
         }
-        set_motion_start(obj, obj->work.entrance.start);
+        path_set_speed(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         play_sound(0x112, -1);
@@ -52,8 +52,8 @@ void start_part_place_b(struct Actor *obj)
     {
         struct ActorPart *part = obj->target->part;
 
-        place_targets(obj, part->homeX / 0x100 + 0x22, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
-        set_motion_start(obj, obj->work.entrance.start);
+        path_set_end(obj, part->homeX / 0x100 + 0x22, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
+        path_set_speed(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         play_sound(0x112, -1);
@@ -102,7 +102,7 @@ void wait_child_then_place(struct Actor *obj)
     struct Actor *target = obj->target;
     if (!target->mode.bits.hurt && target->posZ == 0)
         partner_link_update(obj, target, 0xFF);
-    if (candidates_advance_progress(obj) == 0)
+    if (path_advance(obj) == 0)
     {
         struct Actor *child = obj->child;
         struct ActorPart *part;
@@ -118,8 +118,8 @@ void wait_child_then_place(struct Actor *obj)
         obj_release(child);
         sound_stop_song(0x10F);
         part = obj->part;
-        place_targets(obj, HOME_PX(part), 0x100);
-        set_motion_start(obj, 0x300);
+        path_set_end(obj, HOME_PX(part), 0x100);
+        path_set_speed(obj, 0x300);
         play_sound(0x11B, -1);
         obj->state = wait_move_then_clear;
     }
@@ -138,17 +138,17 @@ void start_part_place_list(struct Actor *obj)
         obj->drawDepth = obj->target->drawDepth - 1;
         if (obj->work.vars[0] != 0)
         {
-            place_targets(obj, ownerPart->homeX / 0x100 + 0x2A, ownerPart->homeY / 0x100,
-                          ownerPart->homeZ / 0x100, 0x100);
+            path_set_end(obj, ownerPart->homeX / 0x100 + 0x2A, ownerPart->homeY / 0x100,
+                         ownerPart->homeZ / 0x100, 0x100);
             obj->state = wait_move_then_place_base;
         }
         else
         {
-            place_targets(obj, ownerPart->homeX / 0x100 + 0x22, ownerPart->homeY / 0x100,
-                          ownerPart->homeZ / 0x100, 0x100);
+            path_set_end(obj, ownerPart->homeX / 0x100 + 0x22, ownerPart->homeY / 0x100,
+                         ownerPart->homeZ / 0x100, 0x100);
             obj->state = wait_move_then_start_progress;
         }
-        set_motion_start(obj, obj->work.entrance.start);
+        path_set_speed(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         play_sound(0x112, -1);
@@ -165,9 +165,9 @@ void start_part_place_c(struct Actor *obj)
     {
         struct ActorPart *ownerPart = obj->target->part;
 
-        place_targets(obj, ownerPart->homeX / 0x100 + 0x22, ownerPart->homeY / 0x100,
-                      ownerPart->homeZ / 0x100, 0x100);
-        set_motion_start(obj, obj->work.entrance.start);
+        path_set_end(obj, ownerPart->homeX / 0x100 + 0x22, ownerPart->homeY / 0x100, ownerPart->homeZ / 0x100,
+                     0x100);
+        path_set_speed(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         play_sound(0x112, -1);
@@ -177,7 +177,7 @@ void start_part_place_c(struct Actor *obj)
 
 static inline void place_left_targets(struct Actor *obj, s32 y, s32 z)
 {
-    place_targets(obj, -0x20, y, z, 0x100);
+    path_set_end(obj, -0x20, y, z, 0x100);
 }
 
 /*
@@ -193,10 +193,10 @@ void start_part_offset_effect(struct Actor *obj)
         struct ActorPart *part = obj->target->part;
 
         place_left_targets(obj, part->homeY / 0x100, part->homeZ / 0x100);
-        set_motion_start(obj, 0x300);
+        path_set_speed(obj, 0x300);
         sprite_set_action(obj, 0xC, 0, 0);
         obj->drawDepth = obj->target->drawDepth - 1;
-        effect_from_table_obj(obj, 0x1830);
+        actor_spawn_hitbox(obj, 0x1830);
         obj->handlers[2] = action_handler_return_minus1;
         play_sound(0x86, -1);
         obj->state = wait_move_then_place;
@@ -208,7 +208,7 @@ void start_part_offset_effect(struct Actor *obj)
  * part's target at speed 0x200 playing action 5, and waits in wait_move_then_action_8. */
 void wait_move_then_place(struct Actor *obj)
 {
-    if (!step_motion(obj))
+    if (!path_step(obj))
     {
         struct ActorPart *part;
         s32 fixed;
@@ -238,8 +238,8 @@ void wait_move_then_place(struct Actor *obj)
         fixed = part->homeZ;
         if (fixed < 0)
             fixed += 0xFF;
-        place_targets(obj, x, y, fixed >> 8, 0x100);
-        set_motion_start(obj, 0x200);
+        path_set_end(obj, x, y, fixed >> 8, 0x100);
+        path_set_speed(obj, 0x200);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         obj->state = wait_move_then_action_8;
@@ -257,10 +257,10 @@ s32 action_handler_return_minus1(struct Actor *obj, struct Actor *partner, s32 k
  * with action 1, clears obj->motionLeft and returns 0. */
 s32 link_to_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    s32 slot = lookup_link_slot(obj, partner, kind);
+    s32 slot = enemy_hit_by_hammer(obj, partner, kind);
     if (slot != 0)
         return slot;
-    set_motion_start(obj, 0x300);
+    path_set_speed(obj, 0x300);
     sprite_set_action(obj, 1, 0, 0);
     obj->motionLeft = slot;
     return 0;
@@ -270,7 +270,7 @@ s32 link_to_slot(struct Actor *obj, struct Actor *partner, s32 kind)
  * bits to 1, and moves on to end_action_clear. Until then it does nothing. */
 void wait_move_then_action_8(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -278,25 +278,25 @@ void wait_move_then_action_8(struct Actor *obj)
     }
 }
 
-/* Waits while the object walks (step_motion) to its place; once it arrives, sets the record's mode to 1,
+/* Waits while the object walks (path_step) to its place; once it arrives, sets the record's mode to 1,
  * sets the motion to 0x28, stops song 0x112 and moves on to wait_progress_then_action_11. */
 void wait_move_then_start_progress(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        set_motion_from_value(obj, 0x28);
+        path_set_frames(obj, 0x28);
         sound_stop_song(0x112);
         obj->state = wait_progress_then_action_11;
     }
 }
 
-/* Waits while the object walks (step_motion) back to its base point; once it arrives, plays
+/* Waits while the object walks (path_step) back to its base point; once it arrives, plays
  * action 6, sets the record's mode to 1, stops song 0x112, spawns effect 0x215C at the base
  * position (in whole pixels) and moves on to start_progress_30_then_wait. */
 void wait_move_then_place_base(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -306,11 +306,11 @@ void wait_move_then_place_base(struct Actor *obj)
     }
 }
 
-/* Waits while the object walks (step_motion); once it has arrived, ends the sprite action (-1),
+/* Waits while the object walks (path_step); once it has arrived, ends the sprite action (-1),
  * stops song 0x11B and clears the state so the object does nothing more. */
 void wait_move_then_clear(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
         sound_stop_song(0x11B);
@@ -325,7 +325,7 @@ void wait_child_then_progress(struct Actor *obj)
     if (obj->child->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj->child, 0, 0, 0);
-        set_motion_from_value(obj, 0xC);
+        path_set_frames(obj, 0xC);
         play_sound(0x10F, -1);
         obj->state = wait_child_then_place;
     }
@@ -335,7 +335,7 @@ void wait_child_then_progress(struct Actor *obj)
  * stops song 0x112 and moves on to set_step_counter_12. */
 void wait_move_then_action_15(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, 0xF, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -348,7 +348,7 @@ void wait_move_then_action_15(struct Actor *obj)
  * spawns effect 0x215C at the actor's base position, and moves on to start_progress_30_then_wait_b. */
 void wait_move_then_place_base_b(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -386,7 +386,7 @@ void end_action_clear(struct Actor *obj)
     }
 }
 
-/* Waits for candidates_advance_progress to finish. While the record's unk23 is 1, flag 0x10 is set on
+/* Waits for path_advance to finish. While the record's unk23 is 1, flag 0x10 is set on
  * the record first. When the progress is done: plays action 0xB, sets the record's mode to 1 and moves on
  * to start_part_offset_effect. */
 void wait_progress_then_action_11(struct Actor *obj)
@@ -395,7 +395,7 @@ void wait_progress_then_action_11(struct Actor *obj)
     {
         obj->sprite->flags.bits.hold = 1;
     }
-    if (candidates_advance_progress(obj) == 0)
+    if (path_advance(obj) == 0)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -410,7 +410,7 @@ void start_progress_30_then_wait(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xE, 0, 0);
-        set_motion_from_value(obj, 0x1E);
+        path_set_frames(obj, 0x1E);
         obj->state = wait_progress_then_action_7;
     }
 }
@@ -441,7 +441,7 @@ void start_progress_30_then_wait_b(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xE, 0, 0);
-        set_motion_from_value(obj, 0x1E);
+        path_set_frames(obj, 0x1E);
         obj->state = wait_progress_then_action_7_b;
     }
 }
@@ -454,11 +454,11 @@ void start_action_2_then_wait_b(struct Actor *obj)
     obj->state = start_place_on_part_44_b;
 }
 
-/* Waits until candidates_advance_progress is done (it returns 0), then plays action 7, sets the
+/* Waits until path_advance is done (it returns 0), then plays action 7, sets the
  * record's mode to 1 and moves on to start_part_place_c. */
 void wait_progress_then_action_7(struct Actor *obj)
 {
-    if (candidates_advance_progress(obj) == 0)
+    if (path_advance(obj) == 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -477,8 +477,8 @@ void start_place_on_part_44(struct Actor *obj)
     {
         struct ActorPart *part = obj->target->part;
 
-        place_targets(obj, part->homeX / 0x100 + 0x44, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
-        set_motion_start(obj, 0x280);
+        path_set_end(obj, part->homeX / 0x100 + 0x44, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
+        path_set_speed(obj, 0x280);
         sprite_set_action(obj, 3, 0, 0);
         play_sound(0x11B, -1);
         obj->state = wait_move_then_action_4;
@@ -501,11 +501,11 @@ void count_down_then_action_16(struct Actor *obj)
     }
 }
 
-/* Waits for candidates_advance_progress to finish; then plays sprite action 7, sets the record's
+/* Waits for path_advance to finish; then plays sprite action 7, sets the record's
  * mode to 1 and moves on to start_part_place_b. */
 void wait_progress_then_action_7_b(struct Actor *obj)
 {
-    if (candidates_advance_progress(obj) == 0)
+    if (path_advance(obj) == 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -521,8 +521,8 @@ void start_place_on_part_44_b(struct Actor *obj)
     {
         struct ActorPart *part = obj->target->part;
 
-        place_targets(obj, part->homeX / 0x100 + 0x44, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
-        set_motion_start(obj, 0x280);
+        path_set_end(obj, part->homeX / 0x100 + 0x44, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
+        path_set_speed(obj, 0x280);
         sprite_set_action(obj, 3, 0, 0);
         play_sound(0x11B, -1);
         obj->state = wait_move_then_action_4_b;
@@ -533,7 +533,7 @@ void start_place_on_part_44_b(struct Actor *obj)
  * stops song 0x11B and moves on to start_part_place_list. */
 void wait_move_then_action_4(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -546,7 +546,7 @@ void wait_move_then_action_4(struct Actor *obj)
  * stops song 0x11B and moves on to start_part_place. */
 void wait_move_then_action_4_b(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -733,7 +733,7 @@ void timed_effect_then_step(struct Actor *obj)
             trail->sprite->frame = obj->sprite->frame;
             trail->sprite->flags.bits.hold = 1;
             trail->state = wait_progress_then_return_or_destroy;
-            set_motion_from_value(trail, 0xC);
+            path_set_frames(trail, 0xC);
             obj->arcHeight = FLYER_TRAIL_INTERVAL;
             obj->ground--;
         }
@@ -861,7 +861,7 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
     s32 z;
     s32 anim;
 
-    if (candidates_advance_progress(obj) == 0)
+    if (path_advance(obj) == 0)
     {
         flyer = &obj->part->body;
         if (obj->work.vars[3] == 0 && flyer->posX < flyer->part->homeX)
@@ -888,7 +888,7 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
             sprite_set_action(obj, anim, 0, 0);
             obj->sprite->frame = flyer->sprite->frame;
             obj->sprite->flags.bits.hold = 1;
-            set_motion_from_value(obj, 0xC);
+            path_set_frames(obj, 0xC);
         }
         else
         {
@@ -932,7 +932,7 @@ s32 mark_chain_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
     struct Actor *node;
     u32 result;
 
-    result = lookup_part(obj, partner, kind);
+    result = enemy_hit_by_jump(obj, partner, kind);
     if (result == 0)
     {
         for (node = obj->child; node != NULL; node = node->child)
@@ -983,7 +983,7 @@ void hero_marker_begin(struct Actor *obj)
 }
 
 /* Falls the object down by 0x200 per frame (posZ is its height). Once it reaches the ground (height <= 0), it
- * lands at 0 and moves to wait_for_index. */
+ * lands at 0 and moves to enemy_go_home_when_there. */
 void countdown_anim_18(struct Actor *obj)
 {
     s32 remaining = obj->posZ - 0x200;
@@ -992,7 +992,7 @@ void countdown_anim_18(struct Actor *obj)
     if (remaining <= 0)
     {
         obj->posZ = 0;
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -1013,7 +1013,7 @@ void hero_marker_arrive(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        set_motion_from_value(obj, 0x20);
+        path_set_frames(obj, 0x20);
         obj->posX = obj->target->part->homeX + 0x2000;
         obj->baseX = obj->posX;
         obj->posY = obj->target->part->homeY;
@@ -1026,12 +1026,12 @@ void hero_marker_arrive(struct Actor *obj)
     }
 }
 
-/* Waits while candidates_advance_progress reports busy. When it is done, plays action 0x10, updates
+/* Waits while path_advance reports busy. When it is done, plays action 0x10, updates
  * the record, sets its mode to 1, spawns effect 0x219E, adds the object to the default list, switches
  * its handler to obj_lookup_link_or_move, clears slot 0xD5 and moves on to obj_start_anim11_if_active. */
 void obj_wait_motion_spawn_part(struct Actor *obj)
 {
-    u8 busy = candidates_advance_progress(obj);
+    u8 busy = path_advance(obj);
 
     if (busy == 0)
     {
@@ -1046,14 +1046,14 @@ void obj_wait_motion_spawn_part(struct Actor *obj)
     }
 }
 
-/* Returns the object's link slot when lookup_link_slot finds one. Otherwise the object starts moving at
+/* Returns the object's link slot when enemy_hit_by_hammer finds one. Otherwise the object starts moving at
  * speed 0x300, plays action 1, has its link cleared, and returns 0 so the caller waits. */
 s32 obj_lookup_link_or_move(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = lookup_link_slot(obj, partner, kind);
+    u32 slot = enemy_hit_by_hammer(obj, partner, kind);
     if (slot != 0)
         return slot;
-    set_motion_start(obj, 0x300);
+    path_set_speed(obj, 0x300);
     sprite_set_action(obj, 1, 0, 0);
     obj->motionLeft = slot;
     return 0;
@@ -1066,22 +1066,22 @@ void obj_start_anim11_if_active(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x11, 0, 0);
-        set_motion_from_value(obj, 0x10);
+        path_set_frames(obj, 0x10);
         obj->drawDepth = obj->target->drawDepth + 1;
         sound_stop_song(0xD5);
         obj->state = obj_slide_in_from_left;
     }
 }
 
-/* Slide-in step: once candidates_advance_progress returns 0 (done), place the object 0x20 px left of
+/* Slide-in step: once path_advance returns 0 (done), place the object 0x20 px left of
  * its base row and column, start the slide at speed 0x200 with action 0x12, set the record's mode to 1,
  * clear slot 0x83, and hand over to obj_fly_to_scene_target. */
 void obj_slide_in_from_left(struct Actor *obj)
 {
-    if (candidates_advance_progress(obj) == 0)
+    if (path_advance(obj) == 0)
     {
-        place_targets(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
-        set_motion_start(obj, 0x200);
+        path_set_end(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+        path_set_speed(obj, 0x200);
         sprite_set_action(obj, 0x12, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         play_sound(0x83, -1);
@@ -1100,7 +1100,7 @@ void obj_fly_to_scene_target(struct Actor *obj)
     s32 targetY;
     s32 targetZ;
 
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         obj_list_remove(obj);
         part = obj->part;
@@ -1113,18 +1113,18 @@ void obj_fly_to_scene_target(struct Actor *obj)
         obj->posZ = targetZ;
         obj->baseZ = targetZ;
         sprite_set_action(obj, 3, 0, 0);
-        place_targets(obj, HOME_PX(part), 0x100);
-        set_motion_start(obj, 0x300);
+        path_set_end(obj, HOME_PX(part), 0x100);
+        path_set_speed(obj, 0x300);
         sound_stop_song(0x83);
         obj->state = obj_finish_when_idle;
     }
 }
 
-/* Waits for a flying object's motion to end. While step_motion reports it moving, nothing happens. Once
+/* Waits for a flying object's motion to end. While path_step reports it moving, nothing happens. Once
  * it has stopped, the object drops its action (-1) and its state handler is cleared. */
 void obj_finish_when_idle(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;

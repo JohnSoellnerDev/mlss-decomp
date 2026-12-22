@@ -42,14 +42,16 @@ struct Attack
     u8 fillerB;
 };
 
-/* An attack in an enemy's list; the enemy runs its routine once it is attached to it (obj_attach). */
+/* An attack in an enemy's list; the enemy runs its routine once it is attached to it (enemy_start_attack). */
 struct EnemyAttack
 {
     struct Attack attack;
     u16 power;
-    s16 offE;
-    s16 off10;
-    u16 unk12;
+    /* what the routine finds in Actor.work.args */
+    s16 delay;
+    s16 speed;
+    s16 x : 15;
+    u16 unused12 : 1;
 };
 
 /* How likely the statuses are to take hold on an enemy: classes 0-3 for 0 (immune), 30, 60 and 100% */

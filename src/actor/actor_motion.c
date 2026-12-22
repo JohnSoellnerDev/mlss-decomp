@@ -12,7 +12,7 @@
 /* Solves a jump from height startH over the offset (targetX, targetY): from the air time, the
  * gravity and the per-frame damping, it works out the number of frames and the damped step sum, and
  * writes the per-frame velocities (outVx, outVy, outVh) that land it on the target. Returns the
- * gravity (per frame) the arc needs; extra, when not NULL, gets distance_step of the vertical
+ * gravity (per frame) the arc needs; extra, when not NULL, gets fall_frames of the vertical
  * velocity, the gravity and startH. */
 s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, s32 startH, s32 airTime,
                   s32 gravity, s32 damping, s32 *extra)
@@ -56,7 +56,7 @@ s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, 
     accel = DIV(2 * (startH - (s16)*outVh * steps) + triSteps / 2, triSteps);
     if (extra != NULL)
     {
-        *extra = distance_step((s16)*outVh, accel, startH);
+        *extra = fall_frames((s16)*outVh, accel, startH);
     }
     return accel;
 }
@@ -107,14 +107,14 @@ s32 plan_jump_deltas_damped(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, 
     gravity = DIV(2 * (dH - (s16)*outDh * frames) + frameProduct / 2, frameProduct);
     if (outLandFrame != NULL)
     {
-        *outLandFrame = distance_step((s16)*outDh, gravity, dH);
+        *outLandFrame = fall_frames((s16)*outDh, gravity, dH);
     }
     return gravity;
 }
 
 /* Plans a jump (like jump_velocity, along one axis): it covers `distance` at `speed` per frame,
    rises over `peak` and lands `height` above the start. Returns the gravity per frame, with the
-   starting vertical speed in *outVelH and the frame it reaches `height` again (distance_step)
+   starting vertical speed in *outVelH and the frame it reaches `height` again (fall_frames)
    in *outLandFrame. */
 s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s32 peak, s32 speed)
 {
@@ -132,7 +132,7 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
     frames = DIV(path * 4 + speed / 2, speed);
     frameProduct = frames * (frames + 1);
     gravity = DIV(((height << 8) - *outVelH * frames) * 2 + frameProduct / 2, frameProduct);
-    *outLandFrame = distance_step(*outVelH, gravity, height);
+    *outLandFrame = fall_frames(*outVelH, gravity, height);
     return gravity;
 }
 
@@ -266,7 +266,7 @@ u32 glide_step_to_base(struct Actor *mover)
  * Starts a jump to (x, y, z), in pixels, that peaks at height peakH. A peak
  * below the landing or the current height makes it a straight move. Otherwise
  * dhStep / ground get the square roots of the fall and rise (the arc's shape for
- * the height curve). The move takes 0x20 frames (set_speed_from_divisor sets the speed).
+ * the height curve). The move takes 0x20 frames (actor_set_glide_frames sets the speed).
  */
 void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
 {
@@ -325,7 +325,7 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
         }
     }
     obj->progress = 0x4000;
-    set_speed_from_divisor(obj, 0x20);
+    actor_set_glide_frames(obj, 0x20);
 }
 
 /* Returns the face code of the first axis on which the hit boxes of self and other touch (0 if they don't

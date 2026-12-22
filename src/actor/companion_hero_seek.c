@@ -177,7 +177,7 @@ void seek_hero(struct Actor *body)
 
     if (body->target != NULL)
         return;
-    step_motion(body);
+    path_step(body);
     for (i = 0; i < 2; i++)
     {
         s32 dx16;
@@ -297,8 +297,8 @@ void place_at_focus_y(struct Actor *body)
         body->baseZ = body->posZ = (obj_last_y(gWorld->battleMap) << 8) + body->part->homeY;
         if (body->part->hp != 0)
         {
-            place_targets(body, body->baseX / 0x100, body->baseY / 0x100, 0, -1);
-            set_motion_speed_aux(body, 0, 0x66);
+            path_set_end(body, body->baseX / 0x100, body->baseY / 0x100, 0, -1);
+            path_set_accel(body, 0, 0x66);
         }
         body->state = update_pair_link;
     }
@@ -310,7 +310,7 @@ void update_pair_link(struct Actor *body)
 {
     struct Actor *partner = body->target;
 
-    step_motion_scaled(body);
+    path_accel_step(body);
     if (body->flags.motion.done)
     {
         partner_link_update(partner, body, 0xFF);
@@ -338,10 +338,10 @@ void follow_focus_then_pose(struct Actor *body)
         u8 offX = follow[1];
         u8 offY = follow[2];
 
-        place_targets(body, obj_last_x(world->battleMap) + offX, obj_last_y(focus_obj()) + offY, 0, -1);
-        set_motion_start(body, 0);
+        path_set_end(body, obj_last_x(world->battleMap) + offX, obj_last_y(focus_obj()) + offY, 0, -1);
+        path_set_speed(body, 0);
     }
-    set_motion_start(body, follow[0] << 2);
+    path_set_speed(body, follow[0] << 2);
     body->state = seek_hero;
 }
 
@@ -485,7 +485,7 @@ void start_anim_by_partner(struct Actor *body)
  */
 void fx_then_stop(struct Actor *body)
 {
-    state_stack_advance_progress(body);
+    path_advance_flagged(body);
     if (body->flags.motion.done)
     {
         effect_spawn_at(0x11F0, POS_PX(body), body);
@@ -509,7 +509,7 @@ void choose_hero_target(struct Actor *body)
     struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = body->target;
 
-    state_stack_advance_progress(body);
+    path_advance_flagged(body);
     if (body->sprite->anim != 0 && body->sprite->flags.bits.animDone)
         sprite_set_action(body, 0, 0, 0);
     if (body->flags.motion.done)
@@ -570,7 +570,7 @@ void spawn_child_anim(struct Actor *body)
     struct Actor *child;
     void (*riseAnim)(struct Actor *body);
 
-    state_stack_advance_progress(body);
+    path_advance_flagged(body);
     if (body->flags.motion.done)
     {
         child = obj_spawn_linked(body, 0x40C2, partner);
@@ -626,11 +626,11 @@ u32 part_step_start_anim_by_hero(struct Actor *body)
     return 1;
 }
 
-/* Advances the body's motion (state_stack_advance_progress). Once that motion has finished, plays animation 1
+/* Advances the body's motion (path_advance_flagged). Once that motion has finished, plays animation 1
  * with flag 0x40C2 and sprite mode 1, clears slot 0x15D to -1 and moves on to fx_at_partner_a. */
 void start_anim1(struct Actor *body)
 {
-    state_stack_advance_progress(body);
+    path_advance_flagged(body);
     if (body->flags.motion.done)
     {
         sprite_set_action(body, 1, 0x40C2, 0);
@@ -768,7 +768,7 @@ void attach_to_heroes(struct Actor *body)
     struct Actor *strike;
     void (*firstState)(struct Actor *body);
 
-    state_stack_advance_progress(body);
+    path_advance_flagged(body);
     if (body->flags.motion.done)
     {
         effect_spawn_at(0x11F0, POS_PX(body), body);
@@ -883,7 +883,7 @@ void draw_if_visible_d(struct Actor *body)
  * sprite's mode to 1, sets slot 0x15D to -1 and hands over to fx_at_partner_link. */
 void start_anim1_b(struct Actor *body)
 {
-    state_stack_advance_progress(body);
+    path_advance_flagged(body);
     if (body->flags.motion.done)
     {
         sprite_set_action(body, 1, 0x40C2, 0);
@@ -969,7 +969,7 @@ void wander_step(struct Actor *body)
 
     heroA = &gWorld->slots[SLOT_MARIO]->body;
     heroB = &gWorld->slots[SLOT_LUIGI]->body;
-    state_stack_advance_progress(body);
+    path_advance_flagged(body);
     if (body->flags.motion.done)
     {
         if ((u8)body->vx != 0)
@@ -1045,8 +1045,8 @@ void set_focus_pos_a(struct Actor *body)
     if (body->part->hp != 0)
     {
         destX = obj_last_x(gWorld->battleMap) + 0xE0;
-        place_targets(body, destX, obj_last_y(gWorld->battleMap) + 0x5C, 0x3C, -1);
-        set_motion_start(body, 0x140);
+        path_set_end(body, destX, obj_last_y(gWorld->battleMap) + 0x5C, 0x3C, -1);
+        path_set_speed(body, 0x140);
     }
     play_sound(0x88, -1);
     play_sound(0x8D, -1);
@@ -1066,7 +1066,7 @@ void release_fx_a(struct Actor *body)
     struct World **world = &gWorld;
     struct Actor *partner = body->target;
 
-    step_motion(body);
+    path_step(body);
     if (body->flags.motion.done)
     {
         if (partner != NULL)
@@ -1075,9 +1075,9 @@ void release_fx_a(struct Actor *body)
         }
         if (body->part->hp != 0)
         {
-            place_targets(body, obj_last_x(world_focus(*world)) + 0x36,
-                          obj_last_y(world_focus(*world)) + 0x5c, 10, -1);
-            set_motion_start(body, 0x2c0);
+            path_set_end(body, obj_last_x(world_focus(*world)) + 0x36, obj_last_y(world_focus(*world)) + 0x5c,
+                         10, -1);
+            path_set_speed(body, 0x2c0);
         }
         body->state = check_offscreen_b;
     }
@@ -1100,8 +1100,8 @@ void set_focus_pos_b(struct Actor *body)
     if (body->part->hp != 0)
     {
         x = obj_last_x(gWorld->battleMap) + 0xD2;
-        place_targets(body, x, obj_last_y(gWorld->battleMap) + 0x7C, 0x3C, -1);
-        set_motion_start(body, 0x140);
+        path_set_end(body, x, obj_last_y(gWorld->battleMap) + 0x7C, 0x3C, -1);
+        path_set_speed(body, 0x140);
     }
     play_sound(0x88, -1);
     play_sound(0x8D, -1);
@@ -1115,7 +1115,7 @@ void release_fx_b(struct Actor *body)
 
     /* Steps the effect. Once its release flag (0x20) is set, it notifies the partner if there is one,
      * moves to the spot over the focus if it has an effect, then hands over to check_offscreen. */
-    step_motion(body);
+    path_step(body);
     if (body->flags.motion.done)
     {
         if (partner != NULL)
@@ -1124,9 +1124,9 @@ void release_fx_b(struct Actor *body)
         }
         if (body->part->hp != 0)
         {
-            place_targets(body, obj_last_x(world_focus(*world)) + 0x28,
-                          obj_last_y(world_focus(*world)) + 0x7c, 10, -1);
-            set_motion_start(body, 0x2c0);
+            path_set_end(body, obj_last_x(world_focus(*world)) + 0x28, obj_last_y(world_focus(*world)) + 0x7c,
+                         10, -1);
+            path_set_speed(body, 0x2c0);
         }
         body->state = check_offscreen;
     }
@@ -1149,8 +1149,8 @@ void set_focus_pos_c(struct Actor *body)
     if (body->part->hp != 0)
     {
         x = obj_last_x(gWorld->battleMap) + 0xD9;
-        place_targets(body, x, obj_last_y(gWorld->battleMap) + 0x6C, 0x3C, -1);
-        set_motion_start(body, 0xC0);
+        path_set_end(body, x, obj_last_y(gWorld->battleMap) + 0x6C, 0x3C, -1);
+        path_set_speed(body, 0xC0);
     }
     play_sound(0x88, -1);
     play_sound(0x8D, -1);
@@ -1163,14 +1163,14 @@ void fx_only_a(struct Actor *body)
 {
     struct World **world = &gWorld;
 
-    step_motion(body);
+    path_step(body);
     if (body->flags.motion.done)
     {
         if (body->part->hp != 0)
         {
-            place_targets(body, obj_last_x(world_focus(*world)) + 0xb1,
-                          obj_last_y(world_focus(*world)) + 0x6c, 0x18, -1);
-            set_motion_start(body, 0x100);
+            path_set_end(body, obj_last_x(world_focus(*world)) + 0xb1, obj_last_y(world_focus(*world)) + 0x6c,
+                         0x18, -1);
+            path_set_speed(body, 0x100);
         }
         body->state = follow_focus_while_effect;
     }
@@ -1180,7 +1180,7 @@ void fx_only_a(struct Actor *body)
  * (the sprite has gone off screen). */
 void check_offscreen(struct Actor *body)
 {
-    step_motion_d(body);
+    path_coarse_step(body);
     if (body->sprite->x + body->boxMaxX <= 0)
     {
         obj_release(body);
@@ -1194,14 +1194,14 @@ void fx_only_b(struct Actor *body)
     struct World **world = &gWorld;
     s32 focusX;
 
-    step_motion(body);
+    path_step(body);
     if (body->flags.motion.done)
     {
         if (body->part->hp != 0)
         {
             focusX = obj_last_x(world_focus(*world)) + 0xaa;
-            place_targets(body, focusX, obj_last_y(world_focus(*world)) + 0x7c, 0x18, -1);
-            set_motion_start(body, 0x180);
+            path_set_end(body, focusX, obj_last_y(world_focus(*world)) + 0x7c, 0x18, -1);
+            path_set_speed(body, 0x180);
         }
         body->state = place_on_focus_a;
     }
@@ -1211,7 +1211,7 @@ void fx_only_b(struct Actor *body)
  * screen edge (<= 0). Same as check_offscreen. */
 void check_offscreen_b(struct Actor *body)
 {
-    step_motion_d(body);
+    path_coarse_step(body);
     if (body->sprite->x + body->boxMaxX <= 0)
     {
         obj_release(body);
@@ -1226,14 +1226,14 @@ void fx_only_c(struct Actor *body)
     struct World **world = &gWorld;
     s32 focusX;
 
-    step_motion(body);
+    path_step(body);
     if (body->flags.motion.done)
     {
         if (body->part->hp != 0)
         {
             focusX = obj_last_x(world_focus(*world)) + 0xb8;
-            place_targets(body, focusX, obj_last_y(world_focus(*world)) + 0x5c, 0x18, -1);
-            set_motion_start(body, 0x180);
+            path_set_end(body, focusX, obj_last_y(world_focus(*world)) + 0x5c, 0x18, -1);
+            path_set_speed(body, 0x180);
         }
         body->state = place_on_focus_b;
     }
@@ -1268,14 +1268,14 @@ void follow_focus_while_effect(struct Actor *body)
     struct World **world = &gWorld;
     s32 spotX;
 
-    step_motion(body);
+    path_step(body);
     if (body->flags.motion.done)
     {
         if (body->part->hp != 0)
         {
             spotX = obj_last_x(world_focus(*world)) + 0x89;
-            place_targets(body, spotX, obj_last_y(world_focus(*world)) + 0x6c, 10, -1);
-            set_motion_start(body, 0x140);
+            path_set_end(body, spotX, obj_last_y(world_focus(*world)) + 0x6c, 10, -1);
+            path_set_speed(body, 0x140);
         }
         body->state = place_on_focus_c;
     }
@@ -1289,15 +1289,15 @@ void place_on_focus_a(struct Actor *body)
     s32 x;
     s32 y;
 
-    step_motion(body);
+    path_step(body);
     if (body->flags.motion.done)
     {
         if (body->part->hp != 0)
         {
             x = obj_last_x(world_focus(*worldRef)) + 0x82;
             y = obj_last_y(world_focus(*worldRef)) + 0x7c;
-            place_targets(body, x, y, 10, -1);
-            set_motion_start(body, 0x200);
+            path_set_end(body, x, y, 10, -1);
+            path_set_speed(body, 0x200);
         }
         body->state = release_fx_b;
     }
@@ -1311,14 +1311,14 @@ void place_on_focus_b(struct Actor *body)
     struct World **world = &gWorld;
     s32 targetX;
 
-    step_motion(body);
+    path_step(body);
     if (body->flags.motion.done)
     {
         if (body->part->hp != 0)
         {
             targetX = obj_last_x(world_focus(*world)) + 0x90;
-            place_targets(body, targetX, obj_last_y(world_focus(*world)) + 0x5c, 10, -1);
-            set_motion_start(body, 0x200);
+            path_set_end(body, targetX, obj_last_y(world_focus(*world)) + 0x5c, 10, -1);
+            path_set_speed(body, 0x200);
         }
         body->state = release_fx_a;
     }
@@ -1341,15 +1341,15 @@ void place_on_focus_c(struct Actor *body)
     s32 focusX;
     s32 focusY;
 
-    step_motion(body);
+    path_step(body);
     if (body->flags.motion.done)
     {
         if (body->part->hp != 0)
         {
             focusX = obj_last_x(world_focus(*worldPtr)) + 0x2F;
             focusY = obj_last_y(world_focus(*worldPtr)) + 0x6C;
-            place_targets(body, focusX, focusY, 10, -1);
-            set_motion_start(body, 0x14C);
+            path_set_end(body, focusX, focusY, 10, -1);
+            path_set_speed(body, 0x14C);
         }
         body->state = remove_when_expired;
     }
@@ -1373,7 +1373,7 @@ void anim_0c_fx_at_pos(struct Actor *body)
  * remaining lifetime) is 0 or less. */
 void remove_when_expired(struct Actor *body)
 {
-    step_motion_d(body);
+    path_coarse_step(body);
     if (body->sprite->x + body->boxMaxX <= 0)
     {
         obj_release(body);

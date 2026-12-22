@@ -40,7 +40,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         obj->child = upper;
         obj_child_flags(obj, upper, 2);
         upper->state = slide_in_step;
-        upper->handler68 = on_arrive;
+        upper->handler68 = actor_end_attack;
         share_attack(upper, obj);
         obj_list_push_default(upper);
         upper->u.dx = 0x100;
@@ -54,7 +54,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         upper->child = lower;
         obj_child_flags(obj, lower, 2);
         lower->state = slide_in_step;
-        lower->handler68 = on_arrive;
+        lower->handler68 = actor_end_attack;
         share_attack(lower, obj);
         obj_list_push_default(lower);
         lower->u.dx = 0x100;
@@ -119,13 +119,13 @@ void slide_out_step(struct Actor *obj)
     }
 }
 
-/* Hides a map object whose animation has ended: plays sprite action 2 and moves it to wait_for_index. */
+/* Hides a map object whose animation has ended: plays sprite action 2 and moves it to enemy_go_home_when_there. */
 void map_obj_hide_step(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -241,7 +241,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         obj->child = head;
         head->flags.bits.noShadow = 1;
         pass_hit_flags(head, obj);
-        head->handler68 = on_arrive;
+        head->handler68 = actor_end_attack;
         share_attack(head, obj);
         head->drawGroup = obj->drawGroup;
 
@@ -321,7 +321,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         holder->child = piece0;
         piece0->flags.bits.noShadow = 1;
         pass_hit_flags(piece0, obj);
-        piece0->handler68 = on_arrive;
+        piece0->handler68 = actor_end_attack;
         share_attack(piece0, obj);
         obj_list_push_default(piece0);
         piece0->drawGroup = obj->drawGroup;
@@ -337,7 +337,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         piece0->child = piece1;
         piece1->flags.bits.noShadow = 1;
         pass_hit_flags(piece1, obj);
-        piece1->handler68 = on_arrive;
+        piece1->handler68 = actor_end_attack;
         share_attack(piece1, obj);
         obj_list_push_default(piece1);
         piece1->drawGroup = obj->drawGroup;
@@ -879,7 +879,7 @@ void map_obj_settle(struct Actor *obj)
         sprite_set_action(obj, 0, 0, 0);
         if (obj->work.pick.variant == 0)
         {
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
         }
         else
         {
@@ -921,12 +921,12 @@ s32 map_obj_wait_mode0(struct Actor *obj)
     return 1;
 }
 
-/* Counts down pick.frame one frame. When it runs out, the object goes to wait_for_index. */
+/* Counts down pick.frame one frame. When it runs out, the object goes to enemy_go_home_when_there. */
 void map_obj_settle_count(struct Actor *obj)
 {
     if (--obj->work.pick.frame < 0)
     {
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 

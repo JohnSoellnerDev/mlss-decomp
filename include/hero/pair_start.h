@@ -38,7 +38,7 @@
         (obj)->state = next;                              \
         heroB->count = 0;                                 \
         heroA->count = 0;                                 \
-        schedule_pose_task(partner);                      \
+        heroes_draw_in_front(partner);                    \
     }
 
 #endif /* GUARD_HERO_PAIR_START_H */

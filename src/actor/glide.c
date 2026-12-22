@@ -136,7 +136,7 @@ void obj_spawn_linked_child(struct Actor *obj)
         walk = walk->child;
     }
     obj_child_flags(obj, child, 1);
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     share_attack(child, obj);
     obj_list_push_default(child);
     child->handlers[2] = obj_lookup_slot_or_finish;
@@ -174,7 +174,7 @@ void obj_spawn_linked_child(struct Actor *obj)
 /* After the actor lost its link in the child sequence (obj_link_lookup_action1 waits 8 frames):
  * the first time in a step it restarts that step (action 5 for obj_respawn_child_6, action 6 for
  * obj_respawn_child_7_move) and counts the retry in vars[0]; a second loss, or a later step, gives
- * up with action 0xC and waits in wait_for_index. */
+ * up with action 0xC and waits in enemy_go_home_when_there. */
 void obj_timer_next_action(struct Actor *obj)
 {
     if (--obj->timer <= 0)
@@ -191,7 +191,7 @@ void obj_timer_next_action(struct Actor *obj)
             else
             {
                 sprite_set_action(obj, 0xC, 0, 0);
-                obj->state = wait_for_index;
+                obj->state = enemy_go_home_when_there;
             }
             break;
         case CHILD_SEQ_STEP_MOVE:
@@ -204,13 +204,13 @@ void obj_timer_next_action(struct Actor *obj)
             else
             {
                 sprite_set_action(obj, 0xC, 0, 0);
-                obj->state = wait_for_index;
+                obj->state = enemy_go_home_when_there;
             }
             break;
         default:
             sprite_set_action(obj, 0xC, 0, 0);
             obj->sprite->animSpeed = 0x10;
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
             break;
         }
     }
@@ -266,7 +266,7 @@ void obj_index_wait_slot_then_state(struct Actor *obj)
  * the object and returns 0. Otherwise returns the slot status unchanged. */
 s32 obj_lookup_slot_or_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 status = lookup_slot(obj, partner, kind);
+    u32 status = hammer_contact_check(obj, partner, kind);
     if (status != 0)
     {
         return status;
@@ -280,7 +280,7 @@ s32 obj_lookup_slot_or_finish(struct Actor *obj, struct Actor *partner, s32 kind
 // the child, switches to sprite action 1 and waits 8 frames in obj_timer_next_action; returns 0.
 s32 obj_link_lookup_action1(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_link_slot(obj, partner, kind);
+    u32 result = enemy_hit_by_hammer(obj, partner, kind);
     if (result != 0)
     {
         return result;
@@ -510,7 +510,7 @@ void obj_timer_remove_action_f(struct Actor *obj)
     {
         obj_list_remove(obj);
         sprite_set_action(obj, 0xF, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -527,7 +527,7 @@ void obj_no_child_action_c(struct Actor *obj)
     if (childCount == 0)
     {
         sprite_set_action(obj, 0xC, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -589,7 +589,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     else
         obj->child = child;
     obj_child_flags(obj, child, 1);
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     share_attack(child, obj);
     obj_list_push_default(child);
     child->handlers[1] = obj_query_contact_action1;
@@ -600,7 +600,7 @@ void obj_spawn_pair_child(struct Actor *obj)
                      obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
     child->child = tail;
     obj_child_flags(obj, tail, 0);
-    tail->handler68 = on_arrive;
+    tail->handler68 = actor_end_attack;
     tail->attack = obj->attack;
     tail->target = child;
     tail->drawGroup = obj->drawGroup;
@@ -645,7 +645,7 @@ void obj_motion_init_600(struct Actor *obj)
 }
 
 /* Keeps the child on obj while the timer runs down. When it expires, hands obj's link to the
- * part's object (with on_arrive as its arrival handler). If the part's hp is 0, that object
+ * part's object (with actor_end_attack as its arrival handler). If the part's hp is 0, that object
  * stops and obj and its child are released; otherwise obj moves back to its start point
  * (dx, dy, dh) at speed 0x600 and obj_track_child_then_finish releases them on arrival. */
 void obj_child_timer_finish(struct Actor *obj)
@@ -656,12 +656,12 @@ void obj_child_timer_finish(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         partObj = &obj->part->body;
-        partObj->handler68 = on_arrive;
+        partObj->handler68 = actor_end_attack;
         partObj->attack = obj->attack;
         obj->attack = NULL;
         if (partObj->part->hp == 0)
         {
-            obj_stop(partObj);
+            enemy_defeat(partObj);
             obj_release(obj->child);
             obj_release(obj);
         }
@@ -750,11 +750,11 @@ void obj_fan_out_children(struct Actor *obj)
     }
 }
 
-/* Contact handler for kind 3: if query_contact refuses, pass its result on. Otherwise resolve the contact
+/* Contact handler for kind 3: if jump_contact_check refuses, pass its result on. Otherwise resolve the contact
  * on owner, play action 1, and start the 8-tick timer that ends in obj_child_timer_finish. */
 s32 obj_query_contact_action1(struct Actor *obj, struct Actor *owner, s32 kind)
 {
-    s32 result = query_contact(obj, owner, kind);
+    s32 result = jump_contact_check(obj, owner, kind);
     if (result != 0)
     {
         return result;
@@ -950,12 +950,12 @@ void obj_spawn_effect_child(struct Actor *obj)
     obj->state = NULL;
 }
 
-/* Chain step: when the object's index is 0, plays animation action 0 and moves to wait_for_index. */
+/* Chain step: when the object's index is 0, plays animation action 0 and moves to enemy_go_home_when_there. */
 void obj_index_wait_idle_action0(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }

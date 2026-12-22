@@ -310,11 +310,11 @@ u32 step_random_wait_ready(struct Actor *obj)
     return 1;
 }
 
-/* Plays sprite action 0xE on obj and moves it to wait_for_index. */
+/* Plays sprite action 0xE on obj and moves it to enemy_go_home_when_there. */
 void obj_action_e_idle(struct Actor *obj)
 {
     sprite_set_action(obj, 0xE, 0, 0);
-    obj->state = wait_for_index;
+    obj->state = enemy_go_home_when_there;
 }
 
 /* Counts the object's place timer down one frame at a time. When it runs out, plays
@@ -453,7 +453,7 @@ void obj_spawn_child_11c(struct Actor *obj)
                           obj->baseZ / 0x100 + 16, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[0] = obj_unlink_end;
@@ -525,11 +525,11 @@ void obj_poll_anim(struct Actor *obj)
     }
 }
 
-/* Contact handler of a child object: while query_contact finds a contact, returns it. Otherwise the object
+/* Contact handler of a child object: while jump_contact_check finds a contact, returns it. Otherwise the object
  * switches to obj_free_place_remove, stops song 0x11C and returns 0. */
 s32 obj_query_part3(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 contact = query_contact(obj);
+    u32 contact = jump_contact_check(obj);
 
     if (contact != 0)
     {
@@ -551,14 +551,14 @@ s32 obj_unlink_end(struct Actor *obj, struct Actor *partner, s32 kind)
 }
 
 /* Idle step for an object whose animation has ended: sets slot 0xD8 to -1, starts sprite action 8 and moves
- * the object to wait_for_index. Does nothing while the flag is clear. */
+ * the object to enemy_go_home_when_there. Does nothing while the flag is clear. */
 void obj_idle_action8(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         play_sound(0xD8, -1);
         sprite_set_action(obj, 8, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -706,7 +706,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             child = obj_spawn(obj->part, 0x40F8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
             obj_child_flags(obj, child, 1);
-            child->handler68 = on_arrive;
+            child->handler68 = actor_end_attack;
             share_attack(child, obj);
             obj_list_push_default(child);
             child->handlers[2] = obj_lookup_action1;
@@ -787,7 +787,7 @@ void obj_arc_motion_step(struct Actor *obj)
  * obj_counter_release before it moves on. */
 s32 obj_lookup_action1(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 status = lookup_slot(obj, partner, kind);
+    u32 status = hammer_contact_check(obj, partner, kind);
 
     if (status != 0)
     {
@@ -875,7 +875,7 @@ void obj_counter_release(struct Actor *obj)
     {
         struct Actor *sub = &obj->part->body;
 
-        sub->handler68 = on_arrive;
+        sub->handler68 = actor_end_attack;
         sub->attack = obj->attack;
         obj->attack = NULL;
         if (sub->part->hp != 0)
@@ -885,7 +885,7 @@ void obj_counter_release(struct Actor *obj)
         }
         else
         {
-            obj_stop(sub);
+            enemy_defeat(sub);
             obj_release(obj);
         }
     }
@@ -903,7 +903,7 @@ void obj_timer_effect_b(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 0xB, 0, 0);
-            effect_from_table_obj(obj, 0x1471);
+            actor_spawn_hitbox(obj, 0x1471);
             obj->handlers[1] = obj_query_effect;
             play_sound(0x83, -1);
             obj->state = obj_effect_action_c;
@@ -932,11 +932,11 @@ void obj_wait_ready_action3(struct Actor *obj)
     }
 }
 
-/* Handler for an effect object's query: returns lookup_part's result. When lookup_part finds nothing
+/* Handler for an effect object's query: returns enemy_hit_by_jump's result. When enemy_hit_by_jump finds nothing
  * (0), the object switches to the 3-frame countdown state that then runs obj_countdown_then_action1. */
 s32 obj_query_effect(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_part(obj, partner, kind);
+    u32 result = enemy_hit_by_jump(obj, partner, kind);
 
     if (result == 0)
     {
@@ -953,7 +953,7 @@ void obj_effect_action_c(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xC, 0, 0);
-        effect_from_table_obj(obj, 0x1485);
+        actor_spawn_hitbox(obj, 0x1485);
         obj->handlers[1] = obj_query_effect;
         obj->timer = 3;
         obj->state = parts_obj_pose_active_timer_action_d;
@@ -961,7 +961,7 @@ void obj_effect_action_c(struct Actor *obj)
 }
 
 /* Drifts the object left by 2 pixels (0x200 in 8.8 fixed point) per frame. Once it is 32 pixels past
- * the left edge it jumps to x = 0x10000 and goes back to wait_for_index. */
+ * the left edge it jumps to x = 0x10000 and goes back to enemy_go_home_when_there. */
 void obj_drift_left(struct Actor *obj)
 {
     s32 x;
@@ -973,7 +973,7 @@ void obj_drift_left(struct Actor *obj)
     if (pixel < -0x20)
     {
         obj->posX = 0x10000;
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -992,13 +992,13 @@ void obj_countdown_then_action1(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation is done, plays sprite action 0 and moves on to set_targets_from_record. */
+/* Once the pose's animation is done, plays sprite action 0 and moves on to enemy_go_home. */
 void obj_pose_active_action0_ext(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = set_targets_from_record;
+        obj->state = enemy_go_home;
     }
 }
 

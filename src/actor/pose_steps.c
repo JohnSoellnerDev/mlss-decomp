@@ -61,7 +61,7 @@ void map_obj_spawn_child(struct Actor *obj)
                          obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 2);
-        shot->handler68 = on_arrive;
+        shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[1] = obj_query_part_settle;
@@ -111,7 +111,7 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
         effect = obj_spawn(obj->part, 0x4131, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         effect->flags.bits.noShadow = 1;
         pass_hit_flags(effect, obj);
-        effect->handler68 = on_arrive;
+        effect->handler68 = actor_end_attack;
         share_attack(effect, obj);
         effect->drawGroup = obj->drawGroup;
         effect->state = obj_part_ba_zero_finish;
@@ -207,10 +207,10 @@ void obj_drift_slow(struct Actor *obj)
 
 /* Runs the contact check for a shot. With no contact (0) it halves the sideways speed, stops the
    vertical speeds, switches the sprite to action 1 and hands the object over to obj_move_and_cull.
-   Otherwise it passes query_contact's code back unchanged. */
+   Otherwise it passes jump_contact_check's code back unchanged. */
 s32 obj_query_part_settle(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    s32 contact = query_contact(obj, other, kind);
+    s32 contact = jump_contact_check(obj, other, kind);
     s32 result;
 
     if (contact == 0)
@@ -229,14 +229,14 @@ s32 obj_query_part_settle(struct Actor *obj, struct Actor *other, s32 kind)
     return result;
 }
 
-/* Waits while query_contact reports a contact (returns it). Otherwise the object leaves its
+/* Waits while jump_contact_check reports a contact (returns it). Otherwise the object leaves its
    list and starts an absolute motion to its stored target (line.homeX/line.homeY) at speed 0x300,
    with sprite action 7, and then runs obj_index_zero_reset_x. Returns 0. */
 s32 obj_query_part_start_motion(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 found;
 
-    found = query_contact(obj);
+    found = jump_contact_check(obj);
     if (found != 0)
         return found;
     obj_list_remove(obj);
@@ -460,7 +460,7 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
         shot->flags.bits.noShadow = 1;
         pass_hit_flags(shot, obj);
         shot->state = obj_pose_active_action1_timer8;
-        shot->handler68 = on_arrive;
+        shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[0] = obj_place_sprite_1118_and_finish;
@@ -471,11 +471,11 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
     }
 }
 
-/* Handler of a shot in flight: while query_contact finds something, returns the contact. Once it finds none,
+/* Handler of a shot in flight: while jump_contact_check finds something, returns the contact. Once it finds none,
  * plays the miss effect (0x110F) at the shot's base and releases it, returning 0. */
 s32 obj_query_part_place_and_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    s32 contact = query_contact(obj);
+    s32 contact = jump_contact_check(obj);
     s32 ret;
 
     if (contact == 0)
@@ -571,7 +571,7 @@ void obj_index_zero_setup_action4(struct Actor *obj)
    switches to action 1 and waits 30 frames before going idle; it returns 0 then. */
 s32 obj_query_link_slot_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    s32 slot = lookup_link_slot(obj, partner, kind);
+    s32 slot = enemy_hit_by_hammer(obj, partner, kind);
     s32 result;
 
     if (slot == 0)
@@ -629,7 +629,7 @@ void obj_pos_x_dec_then_cull(struct Actor *obj)
         obj_release(obj);
 }
 
-/* The effect object most recently started by effect_from_table_obj (kept by the pose and jump states). */
+/* The effect object most recently started by actor_spawn_hitbox (kept by the pose and jump states). */
 
 /* Pose-active step: once the pose's animation has ended, switches the sprite to action 0xC, starts an 8-frame
  * timer and hands the object over to pose_steps_obj_pose_active_timer_action_d. */
@@ -687,12 +687,12 @@ void pose_steps_obj_wait_ready_action2_b(struct Actor *obj)
 }
 
 /* Counts the object's timer down one frame. Once it reaches zero, the object goes back to
- * wait_for_index. */
+ * enemy_go_home_when_there. */
 void obj_timer_down_then_idle(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -782,7 +782,7 @@ void obj_pose_active_timer_action7_effect(struct Actor *obj)
         if (--obj->timer < 0)
         {
             sprite_set_action(obj, 7, 0, 0);
-            gEffectFollower = effect_from_table_obj(obj, 0x1428);
+            gEffectFollower = actor_spawn_hitbox(obj, 0x1428);
             obj->handlers[2] = obj_query_link_slot_wait;
             play_sound(0x83, -1);
             obj->state = obj_pose_active_action2;
@@ -949,13 +949,13 @@ void obj_poll_anim_buffer(struct Actor *obj)
     }
 }
 
-/* Counts obj->timer down one frame. When it runs out, obj plays action 7 and goes back to wait_for_index. */
+/* Counts obj->timer down one frame. When it runs out, obj plays action 7 and goes back to enemy_go_home_when_there. */
 void obj_timer_down_action7_then_idle(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -1041,7 +1041,7 @@ s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner
     u32 found;
     struct Actor *target;
 
-    found = lookup_slot(obj, partner, kind);
+    found = hammer_contact_check(obj, partner, kind);
     if (found != 0)
     {
         return found;
@@ -1056,14 +1056,14 @@ s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner
     return 0;
 }
 
-/* Pose-steps state: for the object with index 0, plays sprite action 9 and goes back to wait_for_index
+/* Pose-steps state: for the object with index 0, plays sprite action 9 and goes back to enemy_go_home_when_there
  * (idle until the index reaches zero). Other indices do nothing. */
 void obj_index_zero_action9_then_idle(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 9, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -1086,7 +1086,7 @@ void obj_timer_down_action4_then_idle(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 

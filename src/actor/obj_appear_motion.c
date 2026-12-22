@@ -373,12 +373,12 @@ void appear_motion_obj_track_step(struct Actor *obj)
     {
         if (part[1].hp != 0)
         {
-            obj_track_target(&part[1].body);
+            actor_walk_home(&part[1].body);
         }
     }
     else if (part[-1].hp != 0)
     {
-        obj_track_target(&part[-1].body);
+        actor_walk_home(&part[-1].body);
     }
 }
 

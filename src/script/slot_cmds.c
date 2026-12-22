@@ -1243,9 +1243,9 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
     }
     gWorld->ko.bits.acted = 1;
     if (cmd[2] & 2)
-        obj_attach_entry(&slot->body, &gWorld->slots[cmd[0]]->body, cmd[1]);
+        enemy_start_attack_alone(&slot->body, &gWorld->slots[cmd[0]]->body, cmd[1]);
     else
-        obj_attach(&slot->body, &gWorld->slots[cmd[0]]->body, cmd[1]);
+        enemy_start_attack(&slot->body, &gWorld->slots[cmd[0]]->body, cmd[1]);
     if (cmd[2] & 1)
     {
         u16 *flags = &thread->thread.flags;
@@ -1326,9 +1326,9 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
     }
     gWorld->ko.bits.acted = 1;
     if (args[2] & 2)
-        obj_attach_entry(&slot->body, &gWorld->slots[args[0]]->body, args[1]);
+        enemy_start_attack_alone(&slot->body, &gWorld->slots[args[0]]->body, args[1]);
     else
-        obj_attach(&slot->body, &gWorld->slots[args[0]]->body, args[1]);
+        enemy_start_attack(&slot->body, &gWorld->slots[args[0]]->body, args[1]);
     if (args[2] & 1)
     {
         u16 *flags = &thread->flags;
@@ -1353,8 +1353,8 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
 
 /* Script command: cmd[0] picks what to do with the object in slot cmd[1]:
    0: place its part again at its home position and rerun its script, 1: stop it, 2: release it and
-   take it off the task list, 3: release_object_data, 4: release_object, 5: stop it and every object
-   linked in its ring (process_record_ring). 1 and 5 wait (run the command again next frame) while
+   take it off the task list, 3: part_remove, 4: release_object, 5: stop it and every object
+   linked in its ring (enemy_defeat_all_parts). 1 and 5 wait (run the command again next frame) while
    it is busy; returns 0 then, 1 when done. */
 u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
 {
@@ -1380,11 +1380,11 @@ u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
             thread->pc = thread->cmdStart;
             return 0;
         }
-        obj_stop(&slot->body);
+        enemy_defeat(&slot->body);
         slot->status = 0;
         break;
     case 3:
-        release_object_data(gWorld->slots[args[0]]);
+        part_remove(gWorld->slots[args[0]]);
         break;
     case 2:
         slot = gWorld->slots[args[0]];
@@ -1401,7 +1401,7 @@ u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
             thread->pc = thread->cmdStart;
             return 0;
         }
-        process_record_ring(&slot->body);
+        enemy_defeat_all_parts(&slot->body);
         slot->status = 0;
         break;
     }
@@ -1435,7 +1435,7 @@ u32 cmd_slot_move_step(void *unused0, struct ScriptThread *thread, u32 *cmd)
                 thread->pc = thread->cmdStart;
                 return 0;
             }
-            obj_stop(&slot->body);
+            enemy_defeat(&slot->body);
             slot->hp = kind;
             slot->status = kind;
         }
@@ -1865,7 +1865,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
 /* Script command: cmd[0] picks what to do. 0 sets gWorld bytes 0x350/0x351 to 0x80. 1 ends the
  * current turn's display: releases the status display and the marker, respawns the linked and
  * timer children, resets the active object's sprite, sends each battle figure that still has hp
- * back to its home spot (obj_track_target) and hands gWorld back to state_update_hero_markers.
+ * back to its home spot (actor_walk_home) and hands gWorld back to state_update_hero_markers.
  * 2 clears gWorld->blockedKeys and bit 3 of the byte at 0x2C1. Always returns 1 (done). */
 u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
 {
@@ -1889,7 +1889,7 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
             fig = gWorld->fig[i];
             if (fig != NULL && fig->hp != 0)
             {
-                obj_track_target(&fig->body);
+                actor_walk_home(&fig->body);
             }
         }
         gWorld->stateTask.fn = state_update_hero_markers;

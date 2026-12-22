@@ -85,7 +85,7 @@ struct ActorFlagsBits
 struct ActorMotionBits
 {
     u8 : 5;
-    u8 done : 1; /* step_motion has reached the end (the same bit as absTarget) */
+    u8 done : 1; /* path_step has reached the end (the same bit as absTarget) */
     u8 : 2;
 } __attribute__((packed));
 
@@ -357,7 +357,7 @@ union ActorWork
 
 struct Actor;
 
-/* What obj does when it touches partner; kind: how (search_frame_pairs). Returns 0 when obj is to leave the
+/* What obj does when it touches partner; kind: how (actors_touch). Returns 0 when obj is to leave the
  * list of active objects, -1 when nothing else is to happen; else handlers[0] runs, too. */
 typedef s32 (*ContactHandler)(struct Actor *obj, struct Actor *partner, s32 kind);
 
@@ -428,11 +428,11 @@ struct Actor
     s32 targetY;
     s32 targetZ;
     u16 baseSpeed; /* what a script starts its moves with */
-    s16 arcHeight; /* height of a jump arc set up by place_targets / set_motion_offsets */
+    s16 arcHeight; /* height of a jump arc set up by path_set_end / path_set_jump_speed */
     s32 dhStep; /* vertical velocity, added to dh every step */
     s32 ground;
     union ActorWork work;
-    s16 timer; /* frames in the current state; step_motion keeps the progress before its last step here */
+    s16 timer; /* frames in the current state; path_step keeps the progress before its last step here */
 
     union
     {
@@ -511,7 +511,7 @@ static inline s16 actor_progress(struct Actor *actor)
 #define AIM_Z(actor) ((actor)->baseZ / 0x100 + (actor)->ofsZ)
 #define AIM_PX(actor) AIM_X(actor), AIM_Y(actor), AIM_Z(actor)
 
-/* The moves along a path (place_targets, step_motion) keep both ends of an axis, in pixels, in targetX, targetY and
+/* The moves along a path (path_set_end, path_step) keep both ends of an axis, in pixels, in targetX, targetY and
  * targetZ: PATH_ENDS(actor->targetX) */
 struct PathEnds
 {
@@ -520,6 +520,9 @@ struct PathEnds
 };
 
 #define PATH_ENDS(target) ((struct PathEnds *)&(target))
+/* the same as values */
+#define PATH_TO(target) ((target) >> 16)
+#define PATH_FROM(target) ((s16)(target))
 /* Actor.progress at the end of a path, and the start of one that takes `frames` frames at normal speed */
 #define PATH_END 0x4000
 #define START_PATH(actor, frames)                     \

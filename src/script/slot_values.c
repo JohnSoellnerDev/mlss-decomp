@@ -1063,7 +1063,7 @@ u32 obj_slot_set_fields(struct BattleScript *owner, struct BattleThread *thread,
 
 /* Script command 0x74: when args[0] is negative, takes the current record (world +0x7C); otherwise
  * takes slot args[0] of the world's slot table. If that record's +0x54 word is set, its target at +8
- * goes to set_targets_from_record. Always returns 1. */
+ * goes to enemy_go_home. Always returns 1. */
 u32 cmd_call_cf0(void *obj, void *unused, s32 *args)
 {
     if (gWorld->active != NULL)
@@ -1076,7 +1076,7 @@ u32 cmd_call_cf0(void *obj, void *unused, s32 *args)
         else
             part = gWorld->slots[slot];
         if (part->body.state != NULL)
-            set_targets_from_record(&part->body);
+            enemy_go_home(&part->body);
     }
     return 1;
 }

@@ -54,8 +54,8 @@ void mario_hand_walk(struct Actor *self)
     play_sound(0x3F, -1);
     if (ACTOR_ACTIVE(mario))
     {
-        place_targets(mario, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
-        set_motion_start(mario, 0x300);
+        path_set_end(mario, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
+        path_set_speed(mario, 0x300);
     }
     HERO_REST(mario);
     self->state = mario_hand_raise;
@@ -65,7 +65,7 @@ void mario_hand_raise(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    step_motion(mario);
+    path_step(mario);
     if (mario->flags.motion.done)
     {
         play_sound(0x157, -1);
@@ -90,7 +90,7 @@ void mario_hand_charge(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     progressEnd = 0x4000;
     progressStart = 0;
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     node = mario->link.heroNode;
     sprite_entry_update(node);
     node->x = mario->sprite->x + 0x14;
@@ -130,7 +130,7 @@ void mario_hand_charged(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     windowEnd = PATH_END;
     windowStart = 0;
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     node = mario->link.heroNode;
     sprite_entry_update(node);
     node->x = mario->sprite->x + 0x14;
@@ -180,7 +180,7 @@ void mario_hand_weak_end(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         HERO_STAND(mario);
@@ -194,7 +194,7 @@ void mario_hand_weak_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         /* hero A */
@@ -232,7 +232,7 @@ void mario_hand_good_end(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         HERO_STAND(mario);
@@ -246,7 +246,7 @@ void mario_hand_good_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         HERO_RETURN_HOME(mario, 0x400);
@@ -260,7 +260,7 @@ void mario_hand_good_hit(struct Actor *self)
     struct Actor *target;
 
     target = self->target;
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         SET_HIT_STATUS(mario, 0, 0x100);
@@ -278,7 +278,7 @@ void mario_hand_weak_hit(struct Actor *self)
     struct Actor *target;
 
     target = self->target;
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         SET_HIT_STATUS(mario, 0, 0x100);
@@ -314,8 +314,8 @@ void luigi_hand_walk(struct Actor *self)
     play_sound(0x3F, -1);
     if (ACTOR_ACTIVE(luigi))
     {
-        place_targets(luigi, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
-        set_motion_start(luigi, 0x300);
+        path_set_end(luigi, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
+        path_set_speed(luigi, 0x300);
     }
     HERO_REST(luigi);
     self->state = luigi_hand_raise;
@@ -325,7 +325,7 @@ void luigi_hand_raise(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    step_motion(luigi);
+    path_step(luigi);
     if (luigi->flags.motion.done)
     {
         play_sound(0x87, -1);
@@ -349,7 +349,7 @@ void luigi_hand_charge(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     progressEnd = PATH_END;
     progressStart = 0;
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     node = luigi->link.heroNode;
     sprite_entry_update(node);
     node->x = luigi->sprite->x + 0x14;
@@ -389,7 +389,7 @@ void luigi_hand_charged(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     progressEnd = PATH_END;
     progressStart = 0;
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     node = luigi->link.heroNode;
     sprite_entry_update(node);
     node->x = luigi->sprite->x + 0x14;
@@ -441,7 +441,7 @@ void luigi_hand_weak_end(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         HERO_STAND(luigi);
@@ -455,7 +455,7 @@ void luigi_hand_weak_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         /* hero A */
@@ -509,7 +509,7 @@ void luigi_hand_good_end(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         HERO_STAND(luigi);
@@ -523,7 +523,7 @@ void luigi_hand_good_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         /* hero A */
@@ -554,7 +554,7 @@ void luigi_hand_good_hit(struct Actor *self)
     struct Actor *target;
 
     target = self->target;
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         SET_HIT_STATUS(luigi, 0, 0x100);
@@ -572,7 +572,7 @@ void luigi_hand_weak_hit(struct Actor *self)
     struct Actor *target;
 
     target = self->target;
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         SET_HIT_STATUS(luigi, 0, 0x100);

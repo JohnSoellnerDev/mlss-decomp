@@ -32,7 +32,7 @@
 #define FLEE (gWorkBuf->flee)
 
 // Actor.handle for a motion of `frames` frames: the progress added per frame, 0x4000 being the
-// whole motion (see state_stack_advance_progress). Evaluates `frames` twice.
+// whole motion (see path_advance_flagged). Evaluates `frames` twice.
 #define MOTION_RATE(frames) ((frames) != 0 ? DIV(PATH_END, (frames)) : 0x4000)
 
 /* Starts a bros move with state_pair_setup_motion. */
@@ -177,17 +177,17 @@ void pair_end_heroes(struct Actor *self)
     {
         if (ACTOR_ACTIVE(&hero7C->body))
         {
-            place_targets(self, self->baseX / 0x100 + hero7C->body.ofsX + 10,
-                          self->baseY / 0x100 + hero7C->body.ofsY, 0, -1);
+            path_set_end(self, self->baseX / 0x100 + hero7C->body.ofsX + 10,
+                         self->baseY / 0x100 + hero7C->body.ofsY, 0, -1);
             hero7C->body.arcHeight = self->baseZ / 0x100 + 0xe;
-            set_motion_offsets(self, 0x200);
+            path_set_jump_speed(self, 0x200);
         }
     }
     else if (ACTOR_ACTIVE(self))
     {
-        place_targets(self, AIM_X(self) + 0xe, AIM_Y(self), 0, -1);
+        path_set_end(self, AIM_X(self) + 0xe, AIM_Y(self), 0, -1);
         self->arcHeight = self->baseZ / 0x100 + 0xe;
-        set_motion_offsets(self, 0x200);
+        path_set_jump_speed(self, 0x200);
     }
     play_sound(0x2b, -1);
     self->state = hero_motion_done;
@@ -275,8 +275,8 @@ void hero_random_walk(struct Actor *self)
         {
             s32 offsetY = self->sprite->y;
 
-            place_targets(self, obj_last_x(walk_focus()) - 0xC, obj_last_y(walk_focus()) + offsetY, 0, -1);
-            set_motion_start(self, 0x200);
+            path_set_end(self, obj_last_x(walk_focus()) - 0xC, obj_last_y(walk_focus()) + offsetY, 0, -1);
+            path_set_speed(self, 0x200);
         }
         self->state = hero_detach_wait;
     }
@@ -332,7 +332,7 @@ void pair_repeat_countdown(struct Actor *self)
     struct Actor *curA;
     struct Actor *curB;
 
-    state_stack_advance_progress(self);
+    path_advance_flagged(self);
     if (self->work.flee.stumbles != 0)
     {
         if (--self->work.flee.frames <= 0)
@@ -458,7 +458,7 @@ void pair_switch_wait(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(self);
+    path_advance_flagged(self);
     if (self->flags.motion.done)
     {
         if (self == mario && luigi->state == hero_random_walk)
@@ -505,7 +505,7 @@ void hero_detach_wait(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    step_motion(self);
+    path_step(self);
     if (self->flags.motion.done)
     {
         obj_detach_active(self->sprite);
@@ -543,7 +543,7 @@ void hero_motion_done(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    step_motion(self);
+    path_step(self);
     if (self->flags.motion.done)
     {
         if (self == mario)
@@ -653,17 +653,17 @@ void follow_focus_settle(struct Actor *self)
     {
         if (ACTOR_ACTIVE(hero7C))
         {
-            place_targets(self, self->baseX / 0x100 + hero7C->ofsX + 10, self->baseY / 0x100 + hero7C->ofsY,
-                          0, -1);
+            path_set_end(self, self->baseX / 0x100 + hero7C->ofsX + 10, self->baseY / 0x100 + hero7C->ofsY, 0,
+                         -1);
             hero7C->arcHeight = self->baseZ / 0x100 + 14;
-            set_motion_offsets(self, 0x200);
+            path_set_jump_speed(self, 0x200);
         }
     }
     else if (ACTOR_ACTIVE(self))
     {
-        place_targets(self, AIM_X(self) + 14, AIM_Y(self), 0, -1);
+        path_set_end(self, AIM_X(self) + 14, AIM_Y(self), 0, -1);
         self->arcHeight = self->baseZ / 0x100 + 14;
-        set_motion_offsets(self, 0x200);
+        path_set_jump_speed(self, 0x200);
     }
     self->state = end_hero_follow;
 }
@@ -747,8 +747,8 @@ void follow_focus_x(struct Actor *self)
         {
             s32 offsetY = self->sprite->y;
 
-            place_targets(self, obj_last_x(focus_obj()) - 0x30, obj_last_y(focus_obj()) + offsetY, 0, -1);
-            set_motion_start(self, 0x200);
+            path_set_end(self, obj_last_x(focus_obj()) - 0x30, obj_last_y(focus_obj()) + offsetY, 0, -1);
+            path_set_speed(self, 0x200);
         }
         self->state = release_other_hero;
     }
@@ -798,7 +798,7 @@ void follow_focus_wait(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 delay;
 
-    state_stack_advance_progress(self);
+    path_advance_flagged(self);
     if (self->work.flee.stumbles != 0)
     {
         delay = self->work.flee.frames - 1;
@@ -857,7 +857,7 @@ void set_follow_handle(struct Actor *self)
     self->state = follow_focus_end;
 }
 
-/* Ends the approach to the focus: state_stack_advance_progress runs the motion, and once it finishes the
+/* Ends the approach to the focus: path_advance_flagged runs the motion, and once it finishes the
  * other hero, if it is still sliding in (follow_focus_x), is set to prepare_follow_focus. This hero then
  * moves on to follow_focus_settle. */
 void follow_focus_end(struct Actor *self)
@@ -865,7 +865,7 @@ void follow_focus_end(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(self);
+    path_advance_flagged(self);
     if (self->flags.motion.done)
     {
         if (self == mario && luigi->state == follow_focus_x)
@@ -912,7 +912,7 @@ void release_other_hero(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    step_motion(self);
+    path_step(self);
     if (self->flags.motion.done)
     {
         if (self == mario && luigi->state != NULL)
@@ -948,7 +948,7 @@ void end_hero_follow(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    step_motion(self);
+    path_step(self);
     if (self->flags.motion.done)
     {
         if (self == mario)

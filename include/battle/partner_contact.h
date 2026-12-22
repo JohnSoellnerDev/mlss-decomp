@@ -31,8 +31,7 @@ struct Actor;
 /* ... and what it does */
 #define HIT_PIERCES 0x10000 /* spikes don't hurt the hero, the hit counts double instead */
 #define HIT_REACHES 0x20000 /* also hits a target that would get out of the way */
-#define HIT_AVOIDED_WAITS \
-    0x40000 /* a target that got out of the way goes on to candidates_countdown_then_state */
+#define HIT_AVOIDED_WAITS 0x40000 /* a target that got out of the way goes on to actor_spring_home_delayed */
 #define HIT_LANDS_ON 0x80000 /* the hero lands on the target (World.hitFlags.landedOn) */
 #define HIT_EXTRA \
     0x3F00000 /* mask of the next six: the status it inflicts, or the item it gets out of the target */

@@ -606,7 +606,7 @@ void set_anim_14_spawn_child(struct Actor *obj)
         child->showFlags.bits.shadow = 4;
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[0] = actor_link_anim_minus1;
@@ -667,7 +667,7 @@ void tick_mode_and_remove_when_low(struct Actor *shot)
 }
 
 /*
- * Hit handler of the shot set_anim_14_spawn_child spawns. lookup_slot decides whether the hero that touched
+ * Hit handler of the shot set_anim_14_spawn_child spawns. hammer_contact_check decides whether the hero that touched
  * it faces it; if not, its result (1 or -1) is returned unchanged. Otherwise the hero knocks the shot back up
  * (vertical speed -0x700, falling in tick_mode_and_remove_when_low) with spark 0x29F1. Once the hit timer has
  * run out, each hit also counts in dh and shrinks the shot (sprites 0x402C, 0x402D, 0x402E); the fourth one
@@ -677,7 +677,7 @@ s32 slot_step_or_remove(struct Actor *shot, struct Actor *hero, s32 kind)
 {
     s32 result;
 
-    result = lookup_slot(shot, hero, kind);
+    result = hammer_contact_check(shot, hero, kind);
     if (result != 0)
         return result;
     if (--shot->timer <= 0)
@@ -742,7 +742,7 @@ void timer_spawn_child_402f(struct Actor *obj)
             child->showFlags.bits.shadow = 1;
             child->touchFlags.bits.hitOnce = 0;
             child->touchFlags.bits.skipHurt = 0;
-            child->handler68 = on_arrive;
+            child->handler68 = actor_end_attack;
             share_attack(child, obj);
             child->drawGroup = obj->drawGroup;
             child->state = set_anim1_mode4;
@@ -838,7 +838,7 @@ void spawn_child_4030_with_nodes(struct Actor *obj)
     }
 }
 
-/* Starts a link shot from obj: once the shot is in the list (lookup_slot), it's removed from the
+/* Starts a link shot from obj: once the shot is in the list (hammer_contact_check), it's removed from the
    previous shot's children, placed at the main object's position and aimed at a sprite picked at
    random from the other slots (gLinkShotTarget). Its callback flies it there. */
 s32 slot_place_and_move(struct Actor *obj, struct Actor *other, s32 kind)
@@ -861,7 +861,7 @@ s32 slot_place_and_move(struct Actor *obj, struct Actor *other, s32 kind)
     u16 *velX;
     s32 *posH;
 
-    found = lookup_slot(obj, other, kind);
+    found = hammer_contact_check(obj, other, kind);
     if (found != 0)
         return found;
     gPartnerShotPtr = other;
@@ -966,7 +966,7 @@ void set_anim_10_spawn_child_random(struct Actor *obj)
         child->state = finish_when_no_target;
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         side = mt19937_next() & 1;
         gSpotSide = side;
@@ -1089,7 +1089,7 @@ void spawn_child_4059_moving(struct Actor *obj)
     MOVE_TO(child, destX, destY, 0, 0x400);
     child->touchFlags.bits.hitOnce = 0;
     child->touchFlags.bits.skipHurt = 0;
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     share_attack(child, obj);
     obj_list_push_default(child);
 }
@@ -1499,7 +1499,7 @@ u32 set_cb_random_anim_mode(struct Actor *obj)
     return 1;
 }
 
-/* Tries to find a free slot for obj with lookup_slot. If none is found, takes obj off its list, clears slot
+/* Tries to find a free slot for obj with hammer_contact_check. If none is found, takes obj off its list, clears slot
  * 0xE3, spawns effect 0x2AA6 at obj's position (pixels), releases obj, and sets its main object's phase timer
  * to 1 and enemyState to 1. Returns -1 in that case, else the slot lookup's result. */
 s32 check_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
@@ -1507,7 +1507,7 @@ s32 check_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
     struct ActorPart *part;
     u32 result;
 
-    result = lookup_slot(obj, partner, kind);
+    result = hammer_contact_check(obj, partner, kind);
     if (result != 0)
     {
         return result;

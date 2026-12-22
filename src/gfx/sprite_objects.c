@@ -66,7 +66,7 @@ struct PopupNode
    are copied down into them at the end of each draw. */
 #define OBJ_SLOT_PART(slot) (&(slot)->body)
 
-/* obj_run_part calls the same handlers with the search_frame_pairs result as well */
+/* obj_run_part calls the same handlers with the actors_touch result as well */
 
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
 
@@ -896,8 +896,8 @@ void task_release_obj(struct TaskNode *task)
         play_sound(0x71, -1);
     }
     obj->sprite->flags.bits.mode = ANIM_LOOP;
-    place_targets(obj, obj->baseX / 0x100 - 0x16, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
-    set_motion_start(obj, 0x80);
+    path_set_end(obj, obj->baseX / 0x100 - 0x16, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+    path_set_speed(obj, 0x80);
     task->fn = obj_update_pose;
 }
 
@@ -917,7 +917,7 @@ void obj_run_part(struct Actor *obj, struct Actor *part)
     s32 handlerResult;
     u32 levelBit;
 
-    if (obj->state == effect_follow)
+    if (obj->state == hitbox_follow)
         owner = obj->child;
     else
         owner = obj;
@@ -940,7 +940,7 @@ void obj_run_part(struct Actor *obj, struct Actor *part)
                 return;
         }
     }
-    frames = search_frame_pairs(obj, part);
+    frames = actors_touch(obj, part);
     if (frames == 0)
         return;
     if (owner != obj)
@@ -1039,8 +1039,8 @@ void obj_run_part(struct Actor *obj, struct Actor *part)
 
 /*
  * Runs part's contact handler on obj: part->index (low 3 bits) picks the handler slot of obj, or
- * of its parent when obj is an effect following it (effect_follow). Only when that slot is set and
- * the two touch (search_frame_pairs) is the handler called; if the handler returns 0, obj is taken
+ * of its parent when obj is an effect following it (hitbox_follow). Only when that slot is set and
+ * the two touch (actors_touch) is the handler called; if the handler returns 0, obj is taken
  * off the active list with its handlers cleared. Returns 1 when the handler ran and returned 0, else 0.
  */
 s32 obj_try_run_part(struct Actor *obj, struct Actor *part)
@@ -1054,14 +1054,14 @@ s32 obj_try_run_part(struct Actor *obj, struct Actor *part)
 
     if (part->touchFlags.bits.contact != 0)
     {
-        if (obj->state == effect_follow)
+        if (obj->state == hitbox_follow)
             owner = obj->child;
         else
             owner = obj;
         handler = owner->handlers[part->touchFlags.bits.contact];
         if (handler != NULL)
         {
-            kind = search_frame_pairs(obj, part);
+            kind = actors_touch(obj, part);
             if (kind != 0)
             {
                 if (owner != obj)
@@ -1748,7 +1748,7 @@ u16 hero_select_index(void)
 
 /* Hits `victim` (or, when it has no sprite record, its owner's main body) for `damage` from
    `attacker` via apply_partner_effect, at the body's hit point. Once the owner's HP is down to 0
-   and it isn't being stopped already, obj_stop()s it and returns -1; otherwise returns 0. */
+   and it isn't being stopped already, enemy_defeat()s it and returns -1; otherwise returns 0. */
 s32 sprite_objects_obj_show_at(void *attacker, struct Actor *victim, u32 damage)
 {
     struct ActorPart *owner;
@@ -1767,7 +1767,7 @@ s32 sprite_objects_obj_show_at(void *attacker, struct Actor *victim, u32 damage)
         return 0;
     if (owner->hp != 0)
         return 0;
-    obj_stop(&owner->body);
+    enemy_defeat(&owner->body);
     return -1;
 }
 
@@ -1835,8 +1835,8 @@ void obj_list_push_default(struct Actor *obj)
         obj->link.activeNext = gWorld->objs;
         gWorld->objs = obj;
         obj->handlers[0] = partner_link_update;
-        obj->handlers[1] = lookup_part;
-        obj->handlers[2] = lookup_link_slot;
+        obj->handlers[1] = enemy_hit_by_jump;
+        obj->handlers[2] = enemy_hit_by_hammer;
         obj->touchFlags.bits.contact = CONTACT_BODY;
     }
 }
@@ -1848,8 +1848,8 @@ void obj_start_pose(struct Actor *obj)
 {
     sprite_set_action(obj, 0xB, obj->part->id == PART_ID_MARIO ? 0x2039 : 0x2068, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    place_targets(obj, obj->baseX / 0x100 - 0x18, obj->baseY / 0x100 + 6, 0, 0x100);
-    set_step_and_offsets(obj, 0x400, 0x10);
+    path_set_end(obj, obj->baseX / 0x100 - 0x18, obj->baseY / 0x100 + 6, 0, 0x100);
+    path_set_jump(obj, 0x400, 0x10);
     obj->state = obj_start_anim;
 }
 
@@ -1860,7 +1860,7 @@ void obj_update_pose(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
 
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         if (obj->part->id == PART_ID_MARIO)
             sprite_set_action(obj, 0, 0x2039, 0);
@@ -2376,7 +2376,7 @@ void task_wait_idle(struct TaskNode *task)
     {
         obj->flags.bits.taskMoves = 1;
     }
-    if (obj->dhStep != 0 && advance_height(obj) == 0)
+    if (obj->dhStep != 0 && actor_fall_step(obj) == 0)
     {
         obj->flags.bits.taskMoves = 1;
     }
@@ -2532,7 +2532,7 @@ void obj_start_anim(struct Actor *obj)
 {
     u32 anim;
 
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         if (obj->part->id == -1)
         {
@@ -3342,7 +3342,7 @@ void move_slots_toward(struct Actor *obj)
             if (target->part->hp <= damage)
             {
                 target->part->hp = 0;
-                obj_stop(target);
+                enemy_defeat(target);
             }
             else
             {
@@ -3458,8 +3458,8 @@ void state_random_step(struct SpriteTask *task)
     three = 3;
     hopX = div((*homeX + obj->baseX * three) / 0x100, 4);
     hopY = DIV((obj->part->homeY + obj->baseY * three) / 0x100, 4);
-    place_targets(obj, hopX, hopY, 0, 0x100);
-    set_step_and_offsets(obj, 0x700, obj->baseZ / 0x100 + 0x18);
+    path_set_end(obj, hopX, hopY, 0, 0x100);
+    path_set_jump(obj, 0x700, obj->baseZ / 0x100 + 0x18);
     task->timer--;
     task->next = state_start_motion;
 }
@@ -3474,7 +3474,7 @@ void state_timed_motion(struct SpriteTask *task)
     s32 hopsLeft;
     s32 hopX;
     s32 hopY;
-    if (step_motion(obj) != 0)
+    if (path_step(obj) != 0)
     {
         return;
     }
@@ -3484,8 +3484,8 @@ void state_timed_motion(struct SpriteTask *task)
         /* (home + position * (n - 1)) / n, in whole pixels */
         hopX = DIV((obj->part->homeX + obj->baseX * (hopsLeft - 1)) / 0x100, hopsLeft);
         hopY = DIV((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / 0x100, hopsLeft);
-        place_targets(obj, hopX, hopY, 0, 0x100);
-        set_step_and_offsets(obj, 0x700, obj->baseZ / 0x100 + 0x14);
+        path_set_end(obj, hopX, hopY, 0, 0x100);
+        path_set_jump(obj, 0x700, obj->baseZ / 0x100 + 0x14);
         task->timer--;
     }
     else
@@ -3592,8 +3592,8 @@ void state_set_anim_and_draw(struct SpriteTask *task)
     head = obj->part;
     x = head->homeX / 0x100;
     y = head->homeY / 0x100;
-    place_targets(obj, x, y, 0, 0x100);
-    set_step_and_offsets(obj, 0x600, obj->baseZ / 0x100 + 0x20);
+    path_set_end(obj, x, y, 0, 0x100);
+    path_set_jump(obj, 0x600, obj->baseZ / 0x100 + 0x20);
     sprite_set_action(obj, 5, 0, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     task->timer = 0x14;
@@ -3983,7 +3983,7 @@ void state_move_then_check(struct SpriteTask *task)
     struct Actor *obj = task->obj;
     u16 timer;
 
-    step_motion(obj);
+    path_step(obj);
     timer = task->timer;
 
     if ((s16)task->timer > 0)
@@ -4022,7 +4022,7 @@ void state_move_then_image(struct SpriteTask *task)
             move_slots_toward(obj);
         }
     }
-    if (!step_motion(obj))
+    if (!path_step(obj))
     {
         sprite_set_action(obj, 8, 0, 0);
         task->next = state_move_then_check_bit3;

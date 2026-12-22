@@ -146,14 +146,14 @@ void start_child_chain(struct Actor *body)
 }
 
 /* State after place_beside_partner: runs the body's motion, dropping effect 0xE89 at its position every 7
- * frames (link counts them). Once the motion is done it joins the object list with approach_contact /
- * approach_slot as handlers and vspeed 0xFE00; if its data has an effect it then moves on to the world
+ * frames (link counts them). Once the motion is done it joins the object list with bullet_bill_hit_by_jump /
+ * bullet_bill_hit_by_hammer as handlers and vspeed 0xFE00; if its data has an effect it then moves on to the world
  * focus's x (same row and height) at speed 0x100. Goes on to draw_while_group_busy. */
 void float_above_focus(struct Actor *body)
 {
     s32 toFocus;
 
-    step_motion(body);
+    path_step(body);
     if (body->work.vars[3]++ > 5)
     {
         body->work.vars[3] = 0;
@@ -162,15 +162,15 @@ void float_above_focus(struct Actor *body)
     if (body->flags.motion.done)
     {
         obj_list_push_default(body);
-        body->handlers[1] = approach_contact;
-        body->handlers[2] = approach_slot;
+        body->handlers[1] = bullet_bill_hit_by_jump;
+        body->handlers[2] = bullet_bill_hit_by_hammer;
         body->u.dx = 0xFE00;
         if (body->part->hp != 0)
         {
             /* positions are 24.8 fixed point */
             toFocus = (obj_last_x(world_focus(gWorld))) - body->baseX / 0x100;
-            place_targets(body, body->baseX / 0x100 + toFocus, body->baseY / 0x100, body->baseZ / 0x100, -1);
-            set_motion_speed_aux(body, 0x100, 0xC);
+            path_set_end(body, body->baseX / 0x100 + toFocus, body->baseY / 0x100, body->baseZ / 0x100, -1);
+            path_set_accel(body, 0x100, 0xC);
         }
         body->state = draw_while_group_busy;
     }
@@ -183,7 +183,7 @@ void draw_while_group_busy(struct Actor *body)
 {
     struct Actor *member;
 
-    step_motion_scaled(body);
+    path_accel_step(body);
     if (body->work.vars[3]++ > 5)
     {
         body->work.vars[3] = 0;
@@ -236,8 +236,8 @@ void place_beside_partner(struct Actor *body)
 
     if (body->part->hp != 0)
     {
-        place_targets(body, partner->baseX / 0x100 + 0x48, partner->baseY / 0x100, 0x14, -1);
-        set_motion_start(body, 0x200);
+        path_set_end(body, partner->baseX / 0x100 + 0x48, partner->baseY / 0x100, 0x14, -1);
+        path_set_speed(body, 0x200);
     }
     body->work.vars[3] = 0;
     body->state = float_above_focus;
@@ -424,7 +424,7 @@ void orbit_parts_falling(struct Actor *body)
     {
         partner_link_update(body, partner, 0xFF);
     }
-    cand_data = active_candidate(partner->part);
+    cand_data = other_active_hero(partner->part);
     if (cand_data != NULL)
     {
         cand = &cand_data->body;
@@ -551,7 +551,7 @@ void orbit_parts_gentle(struct Actor *body)
     {
         partner_link_update(body, partner, 0xFF);
     }
-    candData = active_candidate(partner->part);
+    candData = other_active_hero(partner->part);
     if (candData != NULL)
     {
         cand = &candData->body;
@@ -571,12 +571,12 @@ void orbit_parts_gentle(struct Actor *body)
 }
 
 /* Waits for the actor's sprite animation to finish (SPRITE_ANIM_DONE), then hands the body to
- * on_arrive. */
+ * actor_end_attack. */
 void pose_update_a(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
-        on_arrive(body);
+        actor_end_attack(body);
     }
 }
 
@@ -588,12 +588,12 @@ s32 enter_start_anim4_fx_a(struct Actor *body)
     return 1;
 }
 
-/* Arrival check for a body: once its sprite's current animation has finished, run on_arrive. */
+/* Arrival check for a body: once its sprite's current animation has finished, run actor_end_attack. */
 void pose_update_b(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
-        on_arrive(body);
+        actor_end_attack(body);
     }
 }
 
@@ -732,8 +732,8 @@ void place_by_heroes(struct Actor *body)
         /* the midpoint, in pixels */
         y = (heroA->baseY + heroB->baseY) / 0x200;
     }
-    place_targets(body, body->target->baseX / 0x100 + 0x38, y, 0, 0x100);
-    set_motion_start(body, 0x180);
+    path_set_end(body, body->target->baseX / 0x100 + 0x38, y, 0, 0x100);
+    path_set_speed(body, 0x180);
     play_sound(0x99, -1);
     body->state = step_then_effect;
 }
@@ -823,7 +823,7 @@ void hero_pair_link(struct Actor *body)
             }
         }
     }
-    body->state = wait_for_index;
+    body->state = enemy_go_home_when_there;
 }
 
 /*
@@ -866,7 +866,7 @@ void slide_and_settle(struct Actor *body)
         body->sprite->scaleY = 2;
     }
     effect_spawn_at(0xDF, BASE_PX(body), body);
-    place_targets(body, POS_PX(body), fullScale);
+    path_set_end(body, POS_PX(body), fullScale);
     /* the hero hops: action 5, lifted by 2 pixels */
     body->part->body.mode.bits.hold = 0;
     sprite_set_action(&body->part->body, 5, 0, 0);
@@ -898,12 +898,12 @@ void lower_height_then_slide(struct Actor *body)
     }
 }
 
-/* A helper that has finished its move to the target: when step_motion reports it done, plays action 9,
+/* A helper that has finished its move to the target: when path_step reports it done, plays action 9,
  * sets the two slot values 0x118 and 0x127 to -1, spawns landing effect 0x1E8A at the target and waits 150
  * frames before hero_helper_spawn takes over. */
 void step_then_effect(struct Actor *body)
 {
-    if (step_motion(body) == 0)
+    if (path_step(body) == 0)
     {
         sprite_set_action(body, 9, 0, 0);
         play_sound(0x118, -1);

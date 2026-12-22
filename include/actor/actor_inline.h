@@ -91,7 +91,7 @@ static inline void get_screen_pos(const struct Actor *obj, s32 *screen)
 #define PLAY_THEN(obj, action, frames, next) \
     {                                        \
         (obj)->timer = frames;               \
-        motion_timed(obj, action, 0);        \
+        actor_play_timed(obj, action, 0);    \
         (obj)->savedState = next;            \
     }
 

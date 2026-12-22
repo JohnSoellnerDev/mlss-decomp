@@ -222,13 +222,13 @@ s32 obj_store_base_as_params(struct Actor *obj)
     return 1;
 }
 
-/* While the object's animation has ended, plays sprite action 0 and moves it to wait_for_index. */
+/* While the object's animation has ended, plays sprite action 0 and moves it to enemy_go_home_when_there. */
 void obj_action0_to_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -422,14 +422,14 @@ s32 step_wait_mode0_ready(struct Actor *obj)
 }
 
 /* Each frame: runs the placement counter, then counts the timer down. When it reaches zero, starts
-   action 7 and waits for the index to reach zero (wait_for_index). */
+   action 7 and waits for the index to reach zero (enemy_go_home_when_there). */
 void obj_timer_down_idle7(struct Actor *obj)
 {
     obj_tick_counter_place(obj);
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -513,7 +513,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
         }
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
-        shot->handler68 = on_arrive;
+        shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[1] = NULL;
@@ -579,7 +579,7 @@ void obj_spawn_child_glide(struct Actor *obj)
                           obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[1] = NULL;
@@ -634,7 +634,7 @@ void obj_spawn_child_glide(struct Actor *obj)
 
 // Waits until the object thrown by obj_spawn_child_glide is gone (obj->child is NULL again), then
 // plays sound 0xAE and effect 0xC95 and spawns object 0x4011 with action 0xC where it landed
-// (place.x, place.y), facing the way obj's sprite does, as obj's new child. Goes on to wait_for_index.
+// (place.x, place.y), facing the way obj's sprite does, as obj's new child. Goes on to enemy_go_home_when_there.
 void obj_spawn_child_when_none(struct Actor *obj)
 {
     struct Actor *spawned;
@@ -648,11 +648,11 @@ void obj_spawn_child_when_none(struct Actor *obj)
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
         obj_child_flags(obj, spawned, 1);
-        spawned->handler68 = on_arrive;
+        spawned->handler68 = actor_end_attack;
         spawned->target = obj->target;
         spawned->attack = NULL; /* 0 */
         obj->timer = 1;
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -710,14 +710,14 @@ void obj_update_scroll_left(struct Actor *obj)
     }
 }
 
-/* While the object's animation has ended, plays sprite action 0 and moves it to wait_for_index. Same as
+/* While the object's animation has ended, plays sprite action 0 and moves it to enemy_go_home_when_there. Same as
  * obj_action0_to_idle. */
 void obj_action0_to_idle_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -819,24 +819,24 @@ s32 obj_param_from_slot_b(struct Actor *obj)
     return 1;
 }
 
-/* Releases the child object if there is one, then switches obj to the wait_for_index state. */
+/* Releases the child object if there is one, then switches obj to the enemy_go_home_when_there state. */
 void obj_remove_child_idle(struct Actor *obj)
 {
     if (obj->child != NULL)
     {
         obj_release(obj->child);
     }
-    obj->state = wait_for_index;
+    obj->state = enemy_go_home_when_there;
 }
 
-/* Waits for the actor's child to be gone. While a child is still out, waits for it (wait_for_index).
+/* Waits for the actor's child to be gone. While a child is still out, waits for it (enemy_go_home_when_there).
  * Once the child is gone and the state machine is free, plays action 0xA and moves on to
  * obj_spawn_child_glide, which throws the next child. */
 void obj_wait_ready_spawn_glide(struct Actor *obj)
 {
     if (obj->child != NULL)
     {
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
     else if (is_state_busy() == 0)
     {
@@ -911,12 +911,12 @@ void obj_wait_timer_sprite_notify(struct Actor *obj)
     }
 }
 
-/* Links obj to a slot through partner. If lookup_slot already finds one, that result is returned.
+/* Links obj to a slot through partner. If hammer_contact_check already finds one, that result is returned.
    Otherwise the song 0x81 is stopped and the contact action is resolved (0x13 when partner's part
    has a slot, 0x12 when it doesn't). obj then waits for its index and 0 is returned. */
 s32 obj_try_link_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner, kind);
+    u32 found = hammer_contact_check(obj, partner, kind);
 
     if (found != 0)
     {
@@ -925,28 +925,28 @@ s32 obj_try_link_slot(struct Actor *obj, struct Actor *partner, s32 kind)
     sound_stop_song(0x81);
     resolve_contact_action(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                            HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
-    obj->state = wait_for_index;
+    obj->state = enemy_go_home_when_there;
     return 0;
 }
 
 /* Releases the link to partner while the object is idle: stops song 0x81, clears the link (mode 0xFF)
- * and goes back to wait_for_index. Returns 0. */
+ * and goes back to enemy_go_home_when_there. Returns 0. */
 s32 obj_release_link_idle(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     partner_link_update(obj, partner, 0xFF);
-    obj->state = wait_for_index;
+    obj->state = enemy_go_home_when_there;
     return 0;
 }
 
 /* Counts obj->timer down one frame. When it runs out, obj plays action 0xA and goes back to
- * wait_for_index. */
+ * enemy_go_home_when_there. */
 void obj_timer_action_a_idle(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 

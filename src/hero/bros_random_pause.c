@@ -120,7 +120,7 @@ void hold_decay_jump_timer_arc_d(struct Actor *self)
 }
 
 /* Picks the random-jump state from the actor's slot: slot -1 starts random_jump_c,
-   slot -2 starts random_jump_d (other slots start nothing). The callback becomes on_arrive. Returns 1. */
+   slot -2 starts random_jump_d (other slots start nothing). The callback becomes actor_end_attack. Returns 1. */
 u32 dispatch_slot_random_jump_a(struct Actor *self)
 {
     s16 slot = self->part->id;
@@ -133,7 +133,7 @@ u32 dispatch_slot_random_jump_a(struct Actor *self)
     {
         random_jump_d(self);
     }
-    self->handler68 = on_arrive;
+    self->handler68 = actor_end_attack;
     return 1;
 }
 
@@ -350,7 +350,7 @@ u32 dispatch_slot_random_jump_b(struct Actor *self)
     {
         random_jump_f(self);
     }
-    self->handler68 = on_arrive;
+    self->handler68 = actor_end_attack;
     return 1;
 }
 
@@ -554,7 +554,7 @@ void timer_start_jump_d(struct Actor *self)
 
 /* Picks the random pause-then-jump state from the actor's slot: slot -1 starts
    random_pause_jump_c, slot -2 starts random_pause_jump_d (other slots start nothing).
-   The callback becomes on_arrive. Returns 1. */
+   The callback becomes actor_end_attack. Returns 1. */
 u32 dispatch_slot_random_pause_jump(struct Actor *self)
 {
     s16 slot = self->part->id;
@@ -567,7 +567,7 @@ u32 dispatch_slot_random_pause_jump(struct Actor *self)
     {
         random_pause_jump_d(self);
     }
-    self->handler68 = on_arrive;
+    self->handler68 = actor_end_attack;
     return 1;
 }
 

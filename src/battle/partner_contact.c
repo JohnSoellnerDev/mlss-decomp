@@ -108,7 +108,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
                 else
                 {
                     if (hit & HIT_AVOIDED_WAITS)
-                        target->state = candidates_countdown_then_state;
+                        target->state = actor_spring_home_delayed;
                     body_set_pose(6, actor, -0x20, -0x18);
                     if (HIT_GET_STEP(hit) == 1)
                     {
@@ -335,7 +335,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
 
     if (!tPart->battleFlags.bits.staysUp && tPart->hp == 0)
     {
-        obj_stop(&tPart->body);
+        enemy_defeat(&tPart->body);
         tPart->status = 0;
         return -1;
     }
@@ -402,7 +402,7 @@ s32 partner_link_update(struct Actor *obj, struct Actor *partner, s32 kind)
     apply_partner_effect(obj, partner, amount, effect, partner->posX / 0x100, partner->posZ / 0x100, 0);
     if (!partner->part->battleFlags.bits.staysUp && partner->part->hp == 0)
     {
-        obj_stop(partner);
+        enemy_defeat(partner);
         partner->part->status = 0;
         return 1;
     }
@@ -437,7 +437,7 @@ u32 hero_random_offset(struct Actor *obj)
         state->hp -= amount;
     if (!state->battleFlags.bits.staysUp && state->hp == 0)
     {
-        obj_stop(obj);
+        enemy_defeat(obj);
         state->status = 0;
     }
     obj->damage = amount;

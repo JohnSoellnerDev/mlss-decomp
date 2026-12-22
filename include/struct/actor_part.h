@@ -33,7 +33,7 @@ enum HeroAction
 /* ActorPart.attackFlags as bits */
 struct ActorPartAttackFlagsBits
 {
-    u8 attack : 5; /* entry of template->attacks it was attached to last (obj_attach) */
+    u8 attack : 5; /* entry of template->attacks it was attached to last (enemy_start_attack) */
     u8 untargetable : 1; /* can't be picked as a target */
     u8 flip : 1; /* the sprite is mirrored (place_part_in_slot) */
     u8 hadTurn : 1; /* has had its turn in this round (state_select_target) */
@@ -233,7 +233,7 @@ struct ActorPart
      * (obj_random_slot_link_then_next: 0x80 | item, 0xFF nothing) */
     u8 enemyState;
     s32 damageScale; /* 8.8 multiplier on the damage dealt, used only above 1.0 */
-    struct Sprite *lowestPose; /* the sprite of the ring drawn lowest (find_lowest_order_pose) */
+    struct Sprite *lowestPose; /* the sprite of the ring drawn lowest (enemy_front_sprite) */
     u16 speedScale; /* 8.8 multiplier set by STATUS_SPEED */
     u16 status; /* enum BattleStatus */
     union ActorPartTurnsWord turns;

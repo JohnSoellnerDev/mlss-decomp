@@ -56,8 +56,8 @@ void hero_pair_place_mirror(struct Actor *self)
     if (ACTOR_ACTIVE(luigi))
     {
         data = luigi->part;
-        place_targets(luigi, data->homeX / 0x100 + 0x14, data->homeY / 0x100 - 0x10, data->homeZ / 0x100, -1);
-        set_motion_start(luigi, 0x200);
+        path_set_end(luigi, data->homeX / 0x100 + 0x14, data->homeY / 0x100 - 0x10, data->homeZ / 0x100, -1);
+        path_set_speed(luigi, 0x200);
     }
     HERO_REST_AND_END(luigi);
 
@@ -65,8 +65,8 @@ void hero_pair_place_mirror(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         data = mario->part;
-        place_targets(mario, data->homeX / 0x100 - 0x14, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
-        set_motion_start(mario, 0x200);
+        path_set_end(mario, data->homeX / 0x100 - 0x14, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
+        path_set_speed(mario, 0x200);
     }
     HERO_REST(mario);
     self->state = hero_a_active_anim_none;
@@ -121,7 +121,7 @@ void hero_a_move_ba294(struct Actor *self)
     target = self->target;
     stepStart = 0;
     stepEnd = PATH_END;
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
 
     if (mario->progress < stepEnd)
     {
@@ -189,8 +189,8 @@ void hero_b_sprite_fx_partner_target(struct Actor *self)
         HERO_PLAY_LOOP(luigi, 8, 0x2062);
         if (ACTOR_ACTIVE(luigi))
         {
-            place_targets(luigi, AIM_X(target) - 8, AIM_Y(target), 8, -1);
-            set_motion_start(luigi, 0x200);
+            path_set_end(luigi, AIM_X(target) - 8, AIM_Y(target), 8, -1);
+            path_set_speed(luigi, 0x200);
         }
         self->state = hero_b_active_link_partner;
     }
@@ -208,7 +208,7 @@ void hero_b_active_link_partner(struct Actor *self)
     s32 fxX;
     s32 fxY;
 
-    step_motion(luigi);
+    path_step(luigi);
     if (luigi->flags.motion.done)
     {
         play_sound(0x63, -1);
@@ -240,9 +240,9 @@ void hero_b_sprite_place_height(struct Actor *self)
     {
         if (ACTOR_ACTIVE(luigi))
         {
-            place_targets(luigi, AIM_X(luigi) - 0xC, AIM_Y(luigi), 0, -1);
+            path_set_end(luigi, AIM_X(luigi) - 0xC, AIM_Y(luigi), 0, -1);
             luigi->arcHeight = luigi->baseZ / 0x100 + 4;
-            set_motion_offsets(luigi, 0x500);
+            path_set_jump_speed(luigi, 0x500);
         }
         HERO_PLAY_ONCE(luigi, 0, 0x2005);
         self->state = hero_b_active_fx;
@@ -250,7 +250,7 @@ void hero_b_sprite_place_height(struct Actor *self)
 }
 
 /* Once hero B's animation has finished, sends each active hero (B first, then A) back to its home
-   spot, gives it its idle pose facing along its span, and hands it to enter_finish_rebuild. */
+   spot, gives it its idle pose facing along its span, and hands it to hero_finish_walk. */
 void hero_pair_place_finish_b_sprite(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;

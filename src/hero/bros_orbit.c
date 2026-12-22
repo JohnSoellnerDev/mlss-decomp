@@ -54,7 +54,7 @@ static inline void actor_end_action(struct Actor *self)
  * gWorld brosFlags bits 7 (0x80) and 4 (0x10) pick one of four handler sets, and within a set the
  * hero's STATUS_HEAVY / STATUS_LIGHT pick the variant.
  * The plain case sets up hero A's (slot -1) or hero B's (slot -2) move here and arrives through
- * on_arrive. Returns 1 (handled).
+ * actor_end_attack. Returns 1 (handled).
  */
 s32 dispatch_slot_by_flags(struct Actor *self)
 {
@@ -90,7 +90,7 @@ s32 dispatch_slot_by_flags(struct Actor *self)
         jump_orbit_setup_list_slot_b(self);
     else if (self->part->id == PART_ID_LUIGI)
         jump_orbit_setup_list_slot_a(self);
-    self->handler68 = on_arrive;
+    self->handler68 = actor_end_attack;
     return 1;
 }
 
@@ -199,7 +199,7 @@ void end_action_if_done(struct Actor *self)
 
 // Starts the first orbit move: spawns the orbiting child at obj's base point (in whole pixels), in action
 // mode 3 with its box bytes (boxMinX-boxMaxY: -10, 8, -10, 10, -12, 4), aiming at obj's base X and its own
-// base height, with animation gMarioSoloAttacksHammer and on_arrive as its callback. Then resets the timer, clears slot
+// base height, with animation gMarioSoloAttacksHammer and actor_end_attack as its callback. Then resets the timer, clears slot
 // value 0x7C and runs the first wind-up frame (orbit_slots_orbit_step_a).
 void orbit_slots_spawn_orbit_child(struct Actor *self)
 {
@@ -219,7 +219,7 @@ void orbit_slots_spawn_orbit_child(struct Actor *self)
     child->targetZ = child->baseZ;
     child->attack = gMarioSoloAttacksHammer;
     child->mode.bits.noContact = 1;
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     child->flags.bits.noShadow = 1;
     self->timer = 0;
     play_sound(0x7C, -1);
@@ -424,7 +424,7 @@ void finish_orbit(struct Actor *self)
 }
 
 /* Start of the second orbit move: spawns the child the actor holds at its base position (action
- * mode 3, hit box x -10/8, y -10/10, h -12/4, animation gMarioSoloAttacksHammer, on_arrive when it lands), plays
+ * mode 3, hit box x -10/8, y -10/10, h -12/4, animation gMarioSoloAttacksHammer, actor_end_attack when it lands), plays
  * sound 0x7C and runs the wind-up, orbit_slots_orbit_step_c, from frame 0. */
 void orbit_slots_spawn_orbit_child_b(struct Actor *self)
 {
@@ -444,7 +444,7 @@ void orbit_slots_spawn_orbit_child_b(struct Actor *self)
     child->targetZ = child->baseZ;
     child->attack = gMarioSoloAttacksHammer;
     child->mode.bits.noContact = 1;
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     child->flags.bits.noShadow = 1;
     self->timer = 0;
     play_sound(0x7C, -1);
@@ -994,7 +994,7 @@ void jump_orbit_finish_if_pose_visible_b(struct Actor *self)
 
 // Starts the jump orbit move: spawns the orbiting child at obj's base point (in whole pixels), in action mode
 // 3 with its box bytes (boxMinX-boxMaxY: -10, 8, -10, 10, -3, 3), phase 2, aiming at obj's base X and its own
-// base height, with animation gMarioSoloAttacksHammer and on_arrive as its callback. Then resets the step, clears slot value
+// base height, with animation gMarioSoloAttacksHammer and actor_end_attack as its callback. Then resets the step, clears slot value
 // 0x7C and runs the first wind-up frame (jump_orbit_step_a).
 void jump_orbit_spawn_orbit_child_a(struct Actor *self)
 {
@@ -1014,7 +1014,7 @@ void jump_orbit_spawn_orbit_child_a(struct Actor *self)
     child->targetZ = child->baseZ;
     child->attack = gMarioSoloAttacksHammer;
     child->mode.bits.noContact = 1;
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     child->flags.bits.noShadow = 1;
     self->timer = 0;
     play_sound(0x7C, -1);
@@ -1210,7 +1210,7 @@ void jump_orbit_circle_a(struct Actor *self)
 }
 
 /* Start of jump orbit b: spawns the child the actor holds at its base position (action mode 3, hit
- * box x -10/8, y -10/10, h -3/3, target x/h = targetX/targetZ, animation gMarioSoloAttacksHammer, on_arrive when it
+ * box x -10/8, y -10/10, h -3/3, target x/h = targetX/targetZ, animation gMarioSoloAttacksHammer, actor_end_attack when it
  * lands), plays sound 0x7C and runs the wind-up, jump_orbit_step_c, from step 0. */
 void jump_orbit_spawn_orbit_child_b(struct Actor *self)
 {
@@ -1230,7 +1230,7 @@ void jump_orbit_spawn_orbit_child_b(struct Actor *self)
     child->targetZ = child->baseZ;
     child->attack = gMarioSoloAttacksHammer;
     child->mode.bits.noContact = 1;
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     child->flags.bits.noShadow = 1;
     self->timer = 0;
     play_sound(0x7C, -1);
@@ -1468,7 +1468,7 @@ s32 jump_orbit_setup_slot_spawn(struct Actor *self)
 }
 
 /* Starts the pause jump for the party member the actor's slot names: slot -1 is the lead member
-   (pause_jump_a), slot -2 the second one (pause_jump_b). Then on_arrive runs when the jump ends. */
+   (pause_jump_a), slot -2 the second one (pause_jump_b). Then actor_end_attack runs when the jump ends. */
 s32 jump_orbit_dispatch_slot_pause_jump(struct Actor *self)
 {
     s16 slot = self->part->id;
@@ -1477,7 +1477,7 @@ s32 jump_orbit_dispatch_slot_pause_jump(struct Actor *self)
         pause_jump_a(self);
     else if (slot == -2)
         pause_jump_b(self);
-    self->handler68 = on_arrive;
+    self->handler68 = actor_end_attack;
     return 1;
 }
 
@@ -1672,7 +1672,7 @@ void jump_orbit_finish_if_pose_visible_d(struct Actor *self)
 
 /* Starts the orbit move: spawns the orbiting child at obj's base point (in whole pixels) in action mode 3
  * with a collision box of x -10..8, y -10..10, h -3..3, aimed at obj's base X and its own base height, with
- * animation gMarioSoloAttacksHammer and on_arrive as its callback. Then resets the step, plays song 0x7C at the current
+ * animation gMarioSoloAttacksHammer and actor_end_attack as its callback. Then resets the step, plays song 0x7C at the current
  * volume and runs the first wind-up frame (orbit_step_e). */
 void jump_orbit_spawn_orbit_child_c(struct Actor *self)
 {
@@ -1692,7 +1692,7 @@ void jump_orbit_spawn_orbit_child_c(struct Actor *self)
     child->targetZ = child->baseZ;
     child->attack = gMarioSoloAttacksHammer;
     child->mode.bits.noContact = 1;
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     child->flags.bits.noShadow = 1;
     self->timer = 0;
     play_sound(0x7C, -1);
@@ -1915,7 +1915,7 @@ void hold_orbit_circle_a(struct Actor *self)
 }
 
 /* Start of hold orbit a: spawns the child the actor holds at its base position (action mode 3, hit
- * box x -10/8, y -10/10, h -3/3, animation gMarioSoloAttacksHammer, on_arrive when it lands), plays sound 0x7C and
+ * box x -10/8, y -10/10, h -3/3, animation gMarioSoloAttacksHammer, actor_end_attack when it lands), plays sound 0x7C and
  * runs the wind-up, orbit_start_a, from step 0. */
 void hold_orbit_spawn_orbit_child_a(struct Actor *self)
 {
@@ -1935,7 +1935,7 @@ void hold_orbit_spawn_orbit_child_a(struct Actor *self)
     child->targetZ = child->baseZ;
     child->attack = gMarioSoloAttacksHammer;
     child->mode.bits.noContact = 1;
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     child->flags.bits.noShadow = 1;
     self->timer = 0;
     play_sound(0x7C, -1);
@@ -2222,7 +2222,7 @@ s32 list_slot_start(struct Actor *self)
 }
 
 /* Starts the hold for the slot in obj->data: slot -1 (party member 0) begins with slot_begin_b, slot -2
-   (member 1) with slot_begin_a. Either way the object's callback becomes on_arrive. */
+   (member 1) with slot_begin_a. Either way the object's callback becomes actor_end_attack. */
 s32 dispatch_slot_hold(struct Actor *self)
 {
     if (self->part->id == PART_ID_MARIO)
@@ -2233,7 +2233,7 @@ s32 dispatch_slot_hold(struct Actor *self)
     {
         slot_begin_a(self);
     }
-    self->handler68 = on_arrive;
+    self->handler68 = actor_end_attack;
     return 1;
 }
 

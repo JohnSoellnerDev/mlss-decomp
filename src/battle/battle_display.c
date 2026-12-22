@@ -38,7 +38,7 @@ static inline void anim_cache_lowest_pose(struct ActorPart *obj)
 {
     if (!obj->turns.b.flags.bits.poseCached)
     {
-        obj->lowestPose = find_lowest_order_pose(&obj->body);
+        obj->lowestPose = enemy_front_sprite(&obj->body);
         obj->turns.b.flags.bits.poseCached = 1;
     }
 }
@@ -421,7 +421,7 @@ s32 anim_bit400_step(struct ActorPart *obj, s32 chance)
     {
         if (!obj->turns.b.flags.bits.poseCached)
         {
-            obj->lowestPose = find_lowest_order_pose(&obj->body);
+            obj->lowestPose = enemy_front_sprite(&obj->body);
             obj->turns.bits.poseCached = 1;
         }
         obj->markFrame = 0xFF;
@@ -458,7 +458,7 @@ s32 anim_chance_start(struct ActorPart *obj, s32 chance)
     {
         if (!obj->turns.b.flags.bits.poseCached)
         {
-            obj->lowestPose = find_lowest_order_pose(&obj->body);
+            obj->lowestPose = enemy_front_sprite(&obj->body);
             obj->turns.bits.poseCached = 1;
         }
         obj->markFrame = 0xFF;
@@ -478,7 +478,7 @@ static inline void motion_prepare(struct ActorPart *obj)
 {
     if (!obj->turns.b.flags.bits.poseCached)
     {
-        obj->lowestPose = find_lowest_order_pose(&obj->body);
+        obj->lowestPose = enemy_front_sprite(&obj->body);
         obj->turns.b.flags.bits.poseCached = 1;
     }
     obj->statMark = 0xFF;
@@ -1019,7 +1019,7 @@ void anim_ensure_pose(struct ActorPart *anim)
 {
     if (!anim->turns.b.flags.bits.poseCached)
     {
-        anim->lowestPose = find_lowest_order_pose(&anim->body);
+        anim->lowestPose = enemy_front_sprite(&anim->body);
         anim->turns.bits.poseCached = 1;
     }
 }
@@ -1687,7 +1687,7 @@ struct MotionTask *obj_motion_start(struct Actor *obj, s32 x, s32 y, s32 height,
         motion = task_create_list_4c(state_motion_step, obj);
         obj->state = (void (*)(struct Actor *))motion;
     }
-    clamp_reflect_offsets(&offsetX, &offsetY, obj->posZ, height, kind);
+    arc_through_peak(&offsetX, &offsetY, obj->posZ, height, kind);
     obj->work.vars[2] = offsetX;
     obj->work.vars[3] = offsetY;
     obj->motionSpeed = DIV(0x2CC000, offsetX / 32 * offsetX / 64);
@@ -3500,7 +3500,7 @@ u8 pick_target_by_input(struct ActorPart *actor, s32 mode)
         {
             if (gSys.keys[1].fired & 0x80)
             {
-                target = fig_handle(candidate_for_slot(actor));
+                target = fig_handle(other_hero(actor));
             }
         }
         else if (gSys.keys[1].fired & 0x40)

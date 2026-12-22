@@ -83,7 +83,7 @@ void actor_spawn_effect_set_cmd(struct Actor *obj)
                 sprite_set_action(obj, 0x10, 0, 0);
                 effectId = 0x16BC;
             }
-            gEffectFollower = effect_from_table_obj(obj, effectId);
+            gEffectFollower = actor_spawn_hitbox(obj, effectId);
             obj->touchFlags.bits.hitOnce = 1;
             obj->handlers[0] = actor_set_speed_link;
             obj->handlers[1] = actor_link_contact_partner;
@@ -128,7 +128,7 @@ void actor_spawn_lift_child(struct Actor *obj)
             shot->showFlags.bits.shadow = 2;
             shot->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
             shot->touchFlags.bits.skipHurt = 0;
-            shot->handler68 = on_arrive;
+            shot->handler68 = actor_end_attack;
             share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
@@ -223,7 +223,7 @@ void actor_linear_wave_step(struct Actor *obj)
  * is returned. */
 s32 actor_vanish_if_slot_missing(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 status = lookup_slot(obj, partner, kind);
+    u32 status = hammer_contact_check(obj, partner, kind);
     if (status == 0)
     {
         effect_spawn_at(0x1DF8, BASE_PX(obj), obj);
@@ -266,7 +266,7 @@ void actor_countdown_then_timer(struct Actor *obj)
     }
 }
 
-/* Returns query_contact's result if there was contact. Otherwise `other` reacts to the party
+/* Returns jump_contact_check's result if there was contact. Otherwise `other` reacts to the party
    partner picked by obj->work.turn.side (gWorld->slots[2], or [1]): action 0x11 when `other` has a
    part slot, else 0x10. Returns 0. */
 s32 actor_link_contact_partner(struct Actor *obj, struct Actor *other, s32 kind)
@@ -275,7 +275,7 @@ s32 actor_link_contact_partner(struct Actor *obj, struct Actor *other, s32 kind)
     struct Actor *partner;
     u32 result;
 
-    result = query_contact(obj, other, kind);
+    result = jump_contact_check(obj, other, kind);
     if (result != 0)
     {
         return result;
@@ -323,7 +323,7 @@ void obj_start_effect_by_side(struct Actor *obj)
             sprite_set_action(obj, 0x12, 0, 0);
             effectId = 0x16E2;
         }
-        gEffectFollower = effect_from_table_obj(obj, effectId);
+        gEffectFollower = actor_spawn_hitbox(obj, effectId);
         obj->handlers[0] = actor_set_speed_link;
         obj->handlers[1] = actor_link_contact_partner;
         obj->state = obj_stop_clear_state;
@@ -523,7 +523,7 @@ void obj_fall_and_launch(struct Actor *obj)
 
 /*
  * Once the pose's animation has ended, counts timer down; at 0 plays action 5 and sound 0xD2, sets handler68
- * to on_arrive and handlers to obj_lookup_part_to_drift, clears mode bits 5-6, pushes the object on the
+ * to actor_end_attack and handlers to obj_lookup_part_to_drift, clears mode bits 5-6, pushes the object on the
  * default list and starts the swing of obj_wave_drift: the x radius (targetX) is the distance from baseX to
  * the centre (80 px when dx is set, else 48 px), the y radius (targetY) 18, phase 0, first effect in 10
  * frames.
@@ -536,7 +536,7 @@ void obj_timer_exit_left(struct Actor *obj)
         {
             sprite_set_action(obj, 5, 0, 0);
             play_sound(0xD2, -1);
-            obj->handler68 = on_arrive;
+            obj->handler68 = actor_end_attack;
             obj->touchFlags.bits.hitOnce = 0;
             obj->touchFlags.bits.skipHurt = 0;
             obj_list_push_default(obj);
@@ -837,7 +837,7 @@ void obj_timer_clear_slot_action6(struct Actor *obj)
     {
         sound_stop_song(0xD2);
         sprite_set_action(obj, 6, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -849,7 +849,7 @@ void obj_timer_clear_slot_action6_alt(struct Actor *obj)
     {
         sound_stop_song(0xD2);
         sprite_set_action(obj, 6, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -901,7 +901,7 @@ u32 obj_random_side_init_b(struct Actor *obj)
 
 /* Once the pose's animation has finished, counts the timer down. At zero it plays sound 0xD2, plays
    action 5, clears mode bits 5 and 6, adds the object to the default list, sets its handlers
-   (on_arrive, obj_lookup_part_pick_state) and moves to obj_start_motion_timer. */
+   (actor_end_attack, obj_lookup_part_pick_state) and moves to obj_start_motion_timer. */
 void obj_timer_action5_setup(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -910,7 +910,7 @@ void obj_timer_action5_setup(struct Actor *obj)
         {
             play_sound(0xD2, -1); /* plays sound 0xD2 */
             sprite_set_action(obj, 5, 0, 0);
-            obj->handler68 = on_arrive;
+            obj->handler68 = actor_end_attack;
             obj->touchFlags.bits.hitOnce = 0;
             obj->touchFlags.bits.skipHurt = 0;
             obj_list_push_default(obj);
@@ -1006,7 +1006,7 @@ void obj_timer_follow_owner(struct Actor *obj)
 }
 
 /* State: once the current animation has finished, counts the timer down; at zero both sprites take
-   action 7, arriving calls on_arrive, effect 0x178E is spawned (gEffectFollower), and obj walks with
+   action 7, arriving calls actor_end_attack, effect 0x178E is spawned (gEffectFollower), and obj walks with
    actor_side_walk_steps to 0x18 pixels right of the owner's part's target at speed 0x199, then keeps
    the effect on itself (obj_effect_sync_bytes). */
 void side_walk_obj_timer_spawn_effect(struct Actor *obj)
@@ -1019,8 +1019,8 @@ void side_walk_obj_timer_spawn_effect(struct Actor *obj)
             sprite_set_action(obj->child, 7, 0, 0);
             obj->touchFlags.bits.hitOnce = 1;
             obj->touchFlags.bits.skipHurt = 1;
-            obj->handler68 = on_arrive;
-            gEffectFollower = effect_from_table_obj(obj, 0x178E);
+            obj->handler68 = actor_end_attack;
+            gEffectFollower = actor_spawn_hitbox(obj, 0x178E);
             obj->handlers[0] = actor_side_walk_steps;
             obj->work.vars[3] = 0;
             obj->targetX = obj->target->part->homeX + 0x1800;
@@ -1407,7 +1407,7 @@ void obj_arc_land(struct Actor *obj)
     }
 }
 
-/* the last effect object spawned by effect_from_table_obj (game symbol gEffectFollower) */
+/* the last effect object spawned by actor_spawn_hitbox (game symbol gEffectFollower) */
 
 /* One frame of the jump set up by obj_arc_start: x and y move linearly from the start over
  * arc.frames frames, the height follows a parabola peaking 0x28 px above the start at half time.
@@ -1432,7 +1432,7 @@ void obj_arc_step(struct Actor *obj)
     obj->timer++;
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -1561,9 +1561,9 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         companion->flags.bits.noShadow = 1;
         companion->state = obj_finish_if_active;
         pass_hit_flags(companion, obj);
-        companion->handler68 = on_arrive;
+        companion->handler68 = actor_end_attack;
         share_attack(companion, obj);
-        gEffectFollower = effect_from_table_obj(companion, 0x173E);
+        gEffectFollower = actor_spawn_hitbox(companion, 0x173E);
         companion->handlers[2] = NULL;
 
         /* walk to 0x40 pixels right of the owner's part */
@@ -1589,14 +1589,14 @@ void obj_finish_if_active(struct Actor *obj)
 }
 
 /* While the object's animation has ended, clears the owner's state, plays action 7 and waits in
- * wait_for_index. */
+ * enemy_go_home_when_there. */
 void obj_idle_when_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         obj->target->state = NULL;
         sprite_set_action(obj, 7, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -1618,7 +1618,7 @@ void obj_prepare_when_index_clear(struct Actor *obj)
    sets slot value 0x40 to -1 and returns 0; otherwise returns the found slot. */
 s32 obj_lookup_slot_step(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner, kind);
+    u32 found = hammer_contact_check(obj, partner, kind);
 
     if (found == 0)
     {
@@ -1886,7 +1886,7 @@ void obj_anim_a_wait60(struct Actor *obj)
 }
 
 /* While the pose's timed flag (0x8) is set, count obj->timer down. When it reaches
-   zero, switch the sprite to action 0xB and move on to wait_for_index. */
+   zero, switch the sprite to action 0xB and move on to enemy_go_home_when_there. */
 void obj_countdown_then_anim_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1894,7 +1894,7 @@ void obj_countdown_then_anim_b(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 0xB, 0, 0);
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
         }
     }
 }

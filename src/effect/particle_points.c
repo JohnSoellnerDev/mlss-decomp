@@ -347,8 +347,8 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
     itemObj->motionSpeed = obj->motionSpeed;
     if (itemObj->mode.bits.side == SIDE_HERO || itemObj->mode.bits.side == SIDE_ENEMY)
     {
-        place_targets(itemObj, receiver->baseX / 0x100 + receiver->ofsX,
-                      receiver->baseY / 0x100 + receiver->ofsY, receiver->baseZ / 0x100 + receiver->ofsZ, -1);
+        path_set_end(itemObj, receiver->baseX / 0x100 + receiver->ofsX,
+                     receiver->baseY / 0x100 + receiver->ofsY, receiver->baseZ / 0x100 + receiver->ofsZ, -1);
         /* a hero's own body (embedded at its data + 8) uses its Z offset */
         if (receiver == &receiver->part->body)
         {
@@ -363,7 +363,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
         heightSq = height * height;
         height += DIV(0x640, heightSq / 0x40 + 0x28);
         itemObj->arcHeight = height;
-        set_motion_offsets(itemObj, 0x480);
+        path_set_jump_speed(itemObj, 0x480);
     }
     itemObj->state = obj_rebuild_after_motion;
 }
@@ -376,7 +376,7 @@ void obj_rebuild_after_motion(struct Actor *item)
     struct Actor *target = item->target;
     s32 cursor;
 
-    step_motion(item);
+    path_step(item);
     if (item->flags.bits.absTarget)
     {
         effect_spawn_at(gEffectCodeTable[(*pw)->item], target->posX / 0x100, target->posY / 0x100 + 2,
@@ -514,7 +514,7 @@ void obj_state_spawn_child(struct Actor *obj)
             item->showFlags.bits.shadow = 0;
             pass_hit_flags(item, obj);
             item->state = obj_begin_jump_to_data;
-            item->handler68 = on_arrive;
+            item->handler68 = actor_end_attack;
             item->attack = obj->attack;
             item->target = obj->target;
             obj_list_push_default(item);
@@ -618,12 +618,12 @@ void obj_timer_release_move_pair(struct Actor *obj)
     }
 }
 
-/* An object with no link (obj->link == 0) switches to wait_for_index. */
+/* An object with no link (obj->link == 0) switches to enemy_go_home_when_there. */
 void obj_state_idle_if_unlinked(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -631,7 +631,7 @@ void obj_state_idle_if_unlinked(struct Actor *obj)
 s32 part_lookup_clear_11a(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x11A);
-    return lookup_part(obj, partner, kind);
+    return enemy_hit_by_jump(obj, partner, kind);
 }
 
 /* Stops sound 0x11A (started by obj_timer_begin_move_to_data) and unlinks obj from partner. */
@@ -682,14 +682,14 @@ void obj_begin_jump_to_data(struct Actor *obj)
     obj->state = obj_fall_settle_step;
 }
 
-/* Once the pose's animation has finished, plays sprite action 0 and calls on_arrive, the arrival hook for
+/* Once the pose's animation has finished, plays sprite action 0 and calls actor_end_attack, the arrival hook for
  * the object's state. */
 void obj_pose_active_arrive(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -706,14 +706,14 @@ void obj_lower_height_512(struct Actor *obj)
     }
 }
 
-/* Once obj's motion is over, plays action 0 with the sprite turned round, then calls on_arrive. */
+/* Once obj's motion is over, plays action 0 with the sprite turned round, then calls actor_end_attack. */
 void obj_arrive_toggle_pose(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->sprite->oam.flip.x ^= 1;
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -730,11 +730,11 @@ void obj_action8_slot126_timer(struct Actor *obj)
     }
 }
 
-/* Stops sound 0x11C, then looks up obj's link slot with lookup_link_slot. */
+/* Stops sound 0x11C, then looks up obj's link slot with enemy_hit_by_hammer. */
 s32 link_slot_lookup_clear_11c(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x11C);
-    return lookup_link_slot(obj, partner, kind);
+    return enemy_hit_by_hammer(obj, partner, kind);
 }
 
 /* Once the object has no link, starts its partner's action (6 when the owner has a partner, else 4),
@@ -948,13 +948,13 @@ void obj_wait_idle_then_action12(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has finished, starts idle action 0 and runs on_arrive. */
+/* Once the pose's animation has finished, starts idle action 0 and runs actor_end_attack. */
 void obj_pose_active_arrive_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 

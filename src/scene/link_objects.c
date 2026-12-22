@@ -85,7 +85,7 @@ void obj_timer_release_hold(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x2ABF, BASE_PX(obj), obj);
-        effect_from_table_obj(obj, 0x18CE);
+        actor_spawn_hitbox(obj, 0x18CE);
         obj->handlers[0] = obj_claim_partner;
         obj->handlers[2] = obj_link_to_partner;
         sound_stop_song(0x120);
@@ -341,8 +341,8 @@ void obj_circle_step(struct Actor *obj)
     *angleOut = next;
     if ((u32)(obj->ground - 0x4000) > 0x8000)
     {
-        place_targets(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
-        set_motion_start(obj, gSlotMotion[obj->u.dx]);
+        path_set_end(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+        path_set_speed(obj, gSlotMotion[obj->u.dx]);
         obj->state = obj_release_when_motion_done;
     }
 }
@@ -366,8 +366,8 @@ s32 obj_partner_step(struct Actor *obj, struct Actor *other, s32 kind)
     {
         return -1;
     }
-    place_targets(obj, 0x50, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
-    set_motion_start(obj, gSlotMotion[obj->u.dx]);
+    path_set_end(obj, 0x50, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+    path_set_speed(obj, gSlotMotion[obj->u.dx]);
     obj->part->enemyState ^= 1;
     obj->state = obj_finish_motion;
     (&obj->u.dx)[0] = (&obj->u.dx)[0] + 1; // one more knock
@@ -399,7 +399,7 @@ void obj_finish_motion(struct Actor *obj)
             return;
         }
     }
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         angle = &obj->ground;
         sceneMode = obj->part->enemyState;
@@ -416,7 +416,7 @@ void obj_finish_motion(struct Actor *obj)
 /* Advances the object's motion. When the motion has finished, releases the object and stops song 0x10C. */
 void obj_release_when_motion_done(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         obj_release(obj);
         sound_stop_song(0x10C);
@@ -515,8 +515,8 @@ void obj_place_target_a(struct Actor *obj)
     sprite_set_action(obj, 0xC, flags, 0);
     obj->sprite->animSpeed = 0xF0;
     scene = obj->part;
-    place_targets(obj, scene->homeX / 0x100 - 0xC, scene->homeY / 0x100, scene->homeZ / 0x100, 0x100);
-    set_step_and_offsets(obj, 0x800, 0x50);
+    path_set_end(obj, scene->homeX / 0x100 - 0xC, scene->homeY / 0x100, scene->homeZ / 0x100, 0x100);
+    path_set_jump(obj, 0x800, 0x50);
     obj->state = obj_close_if_free;
 }
 
@@ -539,8 +539,8 @@ void obj_place_target_b(struct Actor *obj)
     sprite_set_action(obj, 0xC, actionFlags, 0);
     obj->sprite->animSpeed = 0xF0;
     scene = obj->part;
-    place_targets(obj, HOME_PX(scene), 0x100);
-    set_step_and_offsets(obj, 0x800, 0x50);
+    path_set_end(obj, HOME_PX(scene), 0x100);
+    path_set_jump(obj, 0x800, 0x50);
     obj->state = obj_begin_when_free;
 }
 
@@ -551,8 +551,8 @@ void obj_remove_target(struct Actor *obj)
 {
     struct Actor *link = obj->child->child;
 
-    place_targets(link, link->vx, link->vy, link->vz, 0x100);
-    set_motion_start(link, 0x400);
+    path_set_end(link, link->vx, link->vy, link->vz, 0x100);
+    path_set_speed(link, 0x400);
     sprite_set_action(link, 7, 0, 0);
     obj_list_remove(link);
     obj->state = obj_reset_when_free;
@@ -592,9 +592,9 @@ void obj_move_to_scene_target(struct Actor *obj)
     obj_list_push_default(obj);
     obj->handlers[0] = obj_claim_partner;
     obj->handlers[2] = obj_link_to_partner;
-    place_targets(obj, scene->homeX / 0x100 + 0x1C, scene->homeY / 0x100 + 1, scene->homeZ / 0x100 + 0x18,
-                  0x100);
-    set_motion_start(obj, 0x400);
+    path_set_end(obj, scene->homeX / 0x100 + 0x1C, scene->homeY / 0x100 + 1, scene->homeZ / 0x100 + 0x18,
+                 0x100);
+    path_set_speed(obj, 0x400);
     play_sound(0xD5, -1);
 }
 
@@ -736,8 +736,8 @@ void obj_timer_show(struct Actor *obj)
     obj->timer = remaining;
     if ((u16)remaining == 0)
     {
-        place_targets(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
-        set_motion_start(obj, gSlotMotion[obj->u.dx]);
+        path_set_end(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+        path_set_speed(obj, gSlotMotion[obj->u.dx]);
         obj_list_push_default(obj);
         obj->handlers[0] = obj_step_path;
         obj->handlers[2] = obj_partner_step;
@@ -750,7 +750,7 @@ void obj_timer_show(struct Actor *obj)
  * stops the sprite action, sets its animation speed to 0x10 and drops the callback. */
 void obj_close_if_free(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         gWorld->brosFlags.bits.carrying = 1;
         sprite_set_action(obj, -1, -1, 0);
@@ -759,7 +759,7 @@ void obj_close_if_free(struct Actor *obj)
     }
 }
 
-/* Steps the object's motion. When step_motion returns 0, the object takes
+/* Steps the object's motion. When path_step returns 0, the object takes
  * obj_clear_when_unflagged as its callback and its owner's partner link is updated. If the
  * scene's hp is 0, the owner's target gets obj_remove_target and mode 1. Finally the
  * owner's vars[3] is set to the step result (0). */
@@ -767,7 +767,7 @@ void obj_begin_when_free(struct Actor *obj)
 {
     struct Actor *target;
 
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         target = obj->target;
         obj->state = obj_clear_when_unflagged;
@@ -786,7 +786,7 @@ void obj_begin_when_free(struct Actor *obj)
  * the scene mode to 0 and parks both callbacks on callback_noop_idle. */
 void obj_reset_when_free(struct Actor *obj)
 {
-    if (step_motion(obj->child->child) == 0)
+    if (path_step(obj->child->child) == 0)
     {
         obj->part->enemyState = 0;
         obj->savedState = callback_noop_idle;
@@ -820,7 +820,7 @@ void obj_begin_wait(struct Actor *obj)
  * obj_place_from_entry if vars[0] is set, else obj_end_wait. */
 void obj_select_callback(struct Actor *obj)
 {
-    if (step_motion(obj->child->child) == 0)
+    if (path_step(obj->child->child) == 0)
     {
         obj->state = (obj->work.vars[0] != 0) ? obj_place_from_entry : obj_end_wait;
     }
@@ -883,11 +883,11 @@ s32 obj_step_path(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Releases this object once its motion is over (step_motion returns 0) or its task's animation has
+/* Releases this object once its motion is over (path_step returns 0) or its task's animation has
  * finished (SPRITE_ANIM_DONE). Stops song 0x10C first. */
 void screen_helpers_obj_release_when_idle(struct Actor *obj)
 {
-    if (step_motion(obj) == 0 || obj->sprite->flags.bits.animDone)
+    if (path_step(obj) == 0 || obj->sprite->flags.bits.animDone)
     {
         sound_stop_song(0x10C);
         obj_release(obj);
@@ -926,9 +926,8 @@ void obj_place_from_entry(struct Actor *obj)
     cursor = &OTHER_HERO(obj->target->part)->body;
     obj->target = cursor;
     part = cursor->part;
-    place_targets(obj, part->homeX / 0x100 + 0x1C, part->homeY / 0x100 + 1, part->homeZ / 0x100 + 0x18,
-                  0x100);
-    set_motion_start(obj, 0x200);
+    path_set_end(obj, part->homeX / 0x100 + 0x1C, part->homeY / 0x100 + 1, part->homeZ / 0x100 + 0x18, 0x100);
+    path_set_speed(obj, 0x200);
 }
 
 /* Callback set by world_links_release: once the menu object's animation is done (which
@@ -949,7 +948,7 @@ void obj_unlink_if_flagged(struct Actor *obj)
  * stopped, stops song 0xD5 and moves on to obj_end_wait, running it at once. */
 void obj_start_if_free(struct Actor *obj)
 {
-    if (step_motion(obj->child->child) == 0)
+    if (path_step(obj->child->child) == 0)
     {
         sound_stop_song(0xD5);
         obj->state = obj_end_wait;

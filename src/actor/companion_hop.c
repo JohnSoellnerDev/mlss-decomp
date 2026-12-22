@@ -50,7 +50,7 @@ void spawn_child_pose(struct Actor *body)
             child = obj_spawn(body->part, (body->work.vars[0] & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
         body->child = child;
         child->target = body->target;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         child->attack = body->attack;
         obj_list_push_default(child);
         child->drawGroup = 0xFF;
@@ -204,7 +204,7 @@ void apply_velocity_step(struct Actor *body)
    cleared, and it leaves the object list. Returns 0 in either case. */
 s32 try_lookup_slot(struct Actor *body, struct Actor *partner, s32 kind)
 {
-    if (lookup_slot(body, partner, kind) == 0)
+    if (hammer_contact_check(body, partner, kind) == 0)
     {
         body->state = move_and_remove_offscreen;
         body->u.dx /= 2;
@@ -226,19 +226,19 @@ s32 finish_and_remove(struct Actor *body, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Once the sprite's current animation has ended, the body has arrived: calls on_arrive. */
+/* Once the sprite's current animation has ended, the body has arrived: calls actor_end_attack. */
 void update_pose_if_shown_b(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
-        on_arrive(body);
+        actor_end_attack(body);
 }
 
-/* Sets the body to play its arrival animation (anim2_then_play_flag1) and its arrival handler (on_arrive).
+/* Sets the body to play its arrival animation (anim2_then_play_flag1) and its arrival handler (actor_end_attack).
    Its ground is 7 unless the partner has no pose offset (-1), in which case it is 6. Always returns 1. */
 u32 set_pose_mode_6_or_7(struct Actor *body)
 {
     body->state = anim2_then_play_flag1;
-    body->handler68 = on_arrive;
+    body->handler68 = actor_end_attack;
     if (body->target->part->id == PART_ID_MARIO)
         body->ground = 6;
     else
@@ -253,7 +253,7 @@ u32 set_pose_mode_0_or_1(struct Actor *body)
     u32 mode;
 
     body->state = anim2_then_play_flag1;
-    body->handler68 = on_arrive;
+    body->handler68 = actor_end_attack;
     mode = 1;
     if (body->target->part->id == PART_ID_MARIO)
         body->ground = 0;

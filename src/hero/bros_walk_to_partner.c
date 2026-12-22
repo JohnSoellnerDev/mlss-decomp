@@ -43,9 +43,9 @@ void mario_jump_step_forward(struct Actor *self)
     effect_spawn_at(1, POS_PX(mario), mario);
     if (ACTOR_ACTIVE(mario))
     {
-        place_targets(mario, mario->part->homeX / 0x100 + 0x18, mario->part->homeY / 0x100,
-                      mario->part->homeZ / 0x100, -1);
-        set_motion_start(mario, 0x300);
+        path_set_end(mario, mario->part->homeX / 0x100 + 0x18, mario->part->homeY / 0x100,
+                     mario->part->homeZ / 0x100, -1);
+        path_set_speed(mario, 0x300);
     }
     HERO_REST(mario);
     self->state = mario_jump_arrive;
@@ -56,7 +56,7 @@ void mario_jump_arrive(struct Actor *self)
     struct Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    step_motion(mario);
+    path_step(mario);
     if (mario->flags.motion.done)
     {
         HERO_START_PATH(mario, 2);
@@ -69,7 +69,7 @@ void mario_jump_wind_up(struct Actor *self)
     struct Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         HERO_ACT_ONCE(mario, HERO_WIND_UP);
@@ -91,7 +91,7 @@ void mario_jump_leap(struct Actor *self)
         /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(mario))
         {
-            place_targets(mario, AIM_PX(target), -1);
+            path_set_end(mario, AIM_PX(target), -1);
             /* the target's own self uses its offset, a part its current frame */
             JUMP_ON_TOP(mario, target, 0x5A4, 0x26, 0x680);
         }
@@ -121,7 +121,7 @@ void mario_jump_fly(struct Actor *self)
     target = self->target;
     lo = 0x4000;
     end = PATH_END;
-    step_motion(mario);
+    path_step(mario);
     rate = mario->motionStart;
     lo -= rate * 8;
     hi = rate * 4 + end;
@@ -171,7 +171,7 @@ void mario_jump_fly(struct Actor *self)
                                         HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     mario->count++;
     if (result == 1)
-        obj_slot_update(mario);
+        hero_start_return(mario);
     else
         self->state = mario_jump_weak_pause;
 }
@@ -198,15 +198,15 @@ void mario_jump_weak_bounce(struct Actor *self)
     struct Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(mario))
         {
-            place_targets(mario, AIM_X(mario) - 0x2E, AIM_Y(mario), 0, -1);
+            path_set_end(mario, AIM_X(mario) - 0x2E, AIM_Y(mario), 0, -1);
             mario->arcHeight = mario->baseZ / 0x100 + 0x10;
-            set_motion_offsets(mario, 0x633);
+            path_set_jump_speed(mario, 0x633);
         }
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = mario_jump_weak_land;
@@ -218,13 +218,13 @@ void mario_jump_weak_land(struct Actor *self)
     struct Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    step_motion(mario);
+    path_step(mario);
     if (arc_mark_reached(mario))
     {
         /* mode bits 1-2 are 2 or 4 while the self is on the field */
         HERO_ACT_ONCE(mario, HERO_FALL);
     }
-    /* flags bit 5: step_motion has reached the end of the motion */
+    /* flags bit 5: path_step has reached the end of the motion */
     if (mario->flags.motion.done)
     {
         play_sound(0x2E, -1); /* plays sound 0x2E */
@@ -276,7 +276,7 @@ void mario_jump_good_hit(struct Actor *self)
     mario->count++;
     if (result == 1)
     {
-        obj_slot_update(mario);
+        hero_start_return(mario);
     }
     else
     {
@@ -302,16 +302,16 @@ void mario_jump_good_bounce(struct Actor *self)
     struct Actor *mario;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(mario))
         {
             /* the data's target, from 8.8 fixed point to pixels */
-            place_targets(mario, HOME_PX(mario->part), -1);
+            path_set_end(mario, HOME_PX(mario->part), -1);
             mario->arcHeight = mario->baseZ / 0x100 + 0x16;
-            set_motion_offsets(mario, 0x833);
+            path_set_jump_speed(mario, 0x833);
         }
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = mario_jump_good_land;
@@ -326,7 +326,7 @@ void mario_jump_good_land(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    step_motion(mario);
+    path_step(mario);
     if (arc_mark_reached(mario))
     {
         HERO_ACT_ONCE(mario, HERO_FALL);
@@ -380,7 +380,7 @@ void mario_jump_target_sink(struct Actor *self)
 
 void mario_jump_target_return(struct Actor *self)
 {
-    step_motion(self);
+    path_step(self);
     if (self->flags.motion.done)
     {
         self->state = NULL;
@@ -411,8 +411,8 @@ void luigi_jump_step_forward(struct Actor *self)
     if (ACTOR_ACTIVE(luigi))
     {
         data = luigi->part;
-        place_targets(luigi, data->homeX / 0x100 + 0x23, data->homeY / 0x100, data->homeZ / 0x100, -1);
-        set_motion_start(luigi, 0x200);
+        path_set_end(luigi, data->homeX / 0x100 + 0x23, data->homeY / 0x100, data->homeZ / 0x100, -1);
+        path_set_speed(luigi, 0x200);
     }
     HERO_REST(luigi);
     self->state = luigi_jump_arrive;
@@ -423,7 +423,7 @@ void luigi_jump_arrive(struct Actor *self)
     struct Actor *luigi;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    step_motion(luigi);
+    path_step(luigi);
     if (luigi->flags.motion.done)
     {
         HERO_START_PATH(luigi, 2);
@@ -436,7 +436,7 @@ void luigi_jump_wind_up(struct Actor *self)
     struct Actor *luigi;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         HERO_ACT_ONCE(luigi, HERO_WIND_UP);
@@ -456,7 +456,7 @@ void luigi_jump_leap(struct Actor *self)
         /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(luigi))
         {
-            place_targets(luigi, AIM_PX(target), -1);
+            path_set_end(luigi, AIM_PX(target), -1);
             /* the target's own self uses its offset, a part its current frame */
             JUMP_ON_TOP(luigi, target, 0x6E4, 0x2A, 0x680);
         }
@@ -481,7 +481,7 @@ void luigi_jump_fly(struct Actor *self)
     target = self->target;
     lo = 0x4000;
     mid = 0x4000;
-    step_motion(luigi);
+    path_step(luigi);
     rate = luigi->motionStart;
     lo -= rate * 8;
     hi = rate * 4 + mid;
@@ -522,7 +522,7 @@ void luigi_jump_fly(struct Actor *self)
                                         HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     luigi->count++;
     if (result == 1)
-        obj_slot_update(luigi);
+        hero_start_return(luigi);
     else
         self->state = luigi_jump_weak_pause;
 }
@@ -549,16 +549,16 @@ void luigi_jump_weak_bounce(struct Actor *self)
     struct Actor *luigi;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(luigi))
         {
             /* targetX / 0x100, rounded towards 0 */
-            place_targets(luigi, AIM_X(luigi) - 0x38, AIM_Y(luigi), 0, -1);
+            path_set_end(luigi, AIM_X(luigi) - 0x38, AIM_Y(luigi), 0, -1);
             luigi->arcHeight = luigi->baseZ / 0x100 + 0x10;
-            set_motion_offsets(luigi, 0x600);
+            path_set_jump_speed(luigi, 0x600);
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = luigi_jump_weak_land;
@@ -570,7 +570,7 @@ void luigi_jump_weak_land(struct Actor *self)
     struct Actor *luigi;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    step_motion(luigi);
+    path_step(luigi);
     if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
@@ -628,7 +628,7 @@ void luigi_jump_good_hit(struct Actor *self)
     luigi->count++;
     if (result == 1)
     {
-        obj_slot_update(luigi);
+        hero_start_return(luigi);
     }
     else
     {
@@ -653,14 +653,14 @@ void luigi_jump_good_bounce(struct Actor *self)
     struct Actor *luigi;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         if (ACTOR_ACTIVE(luigi))
         {
-            place_targets(luigi, HOME_PX(luigi->part), -1);
+            path_set_end(luigi, HOME_PX(luigi->part), -1);
             luigi->arcHeight = luigi->baseZ / 0x100 + 26;
-            set_motion_offsets(luigi, 0x880);
+            path_set_jump_speed(luigi, 0x880);
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = luigi_jump_good_land;
@@ -674,7 +674,7 @@ void luigi_jump_good_land(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    step_motion(luigi);
+    path_step(luigi);
     if (arc_mark_reached(luigi))
     {
         HERO_ACT_ONCE(luigi, HERO_FALL);
@@ -727,7 +727,7 @@ void luigi_jump_target_sink(struct Actor *self)
 
 void luigi_jump_target_return(struct Actor *self)
 {
-    step_motion(self);
+    path_step(self);
     if (self->flags.motion.done)
     {
         self->state = NULL;

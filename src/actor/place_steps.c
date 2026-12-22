@@ -119,7 +119,7 @@ void spawn_phase_child(struct Actor *obj)
             child->state = approach_then_place_a;
             obj->child = child;
             obj_child_flags(obj, child, 1);
-            child->handler68 = on_arrive;
+            child->handler68 = actor_end_attack;
             share_attack(child, obj);
             obj_list_push_default(child);
             child->handlers[2] = lookup_slot_place_finish;
@@ -151,7 +151,7 @@ void spawn_phase_child(struct Actor *obj)
             child->child = obj->child;
             obj->child = child;
             obj_child_flags(obj, child, 1);
-            child->handler68 = on_arrive;
+            child->handler68 = actor_end_attack;
             share_attack(child, obj);
             obj_list_push_default(child);
             child->handlers[2] = lookup_slot_place_finish;
@@ -377,7 +377,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
     child->child = obj->child;
     obj->child = child;
     pass_hit_flags(child, obj);
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     share_attack(child, obj);
     obj_list_push_default(child);
     child->handlers[0] = kind_place_or_finish;
@@ -564,7 +564,7 @@ void effect_timer_step(struct Actor *obj)
             sprite_set_action(obj, 6, 0, 0);
             play_sound(0xAF, -1);
             effect_spawn_at(0x2470, BASE_PX(obj), obj);
-            gEffectFollower = effect_from_table_obj(obj, 0x183E);
+            gEffectFollower = actor_spawn_hitbox(obj, 0x183E);
             obj->handlers[0] = unlink_then_step_64c8;
             obj->handlers[2] = lookup_part_b_then_prep;
             obj->state = pose_action7_place_then_move;
@@ -771,7 +771,7 @@ void keep_index_then_wait(struct Actor *obj)
    sprite action 1 and into action_move_speed300_then_wait with a 30-frame wait, and returns 0. */
 s32 lookup_part_then_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    s32 slot = lookup_part(obj, partner, kind);
+    s32 slot = enemy_hit_by_jump(obj, partner, kind);
 
     if (slot != 0)
     {
@@ -808,11 +808,11 @@ void stop_when_pose_active_b(struct Actor *obj)
     }
 }
 
-/* Returns the object's link slot if lookup_link_slot finds one. Otherwise it leaves the object list,
+/* Returns the object's link slot if enemy_hit_by_hammer finds one. Otherwise it leaves the object list,
  * plays action 1, waits 30 frames and hands over to loop_targets_then_move, returning 0. */
 s32 lookup_part_b_then_prep(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = lookup_link_slot(obj, partner, kind);
+    u32 slot = enemy_hit_by_hammer(obj, partner, kind);
 
     if (slot != 0)
     {
@@ -868,7 +868,7 @@ void pose_action5_prep_then_effect(struct Actor *obj)
         obj->timer = 4;
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
-        obj->handler68 = on_arrive;
+        obj->handler68 = actor_end_attack;
         obj_list_push_default(obj);
         obj->handlers[2] = lookup_part_b_then_prep;
         obj->state = effect_timer_step;
@@ -961,7 +961,7 @@ void place_then_wait_slide_a(struct Actor *obj)
  * is spawned at its base position (in whole units, /0x100), song 0x8C stops, and the object is released. */
 s32 lookup_slot_place_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner, kind);
+    u32 found = hammer_contact_check(obj, partner, kind);
 
     if (found != 0)
     {

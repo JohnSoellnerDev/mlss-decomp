@@ -37,18 +37,18 @@ u32 set_state_motion_begin(struct Actor *obj)
  * to whole units) plus 0x28 on the first axis, starts a 0x280 motion and moves on to motion_step_1. */
 void motion_begin(struct Actor *obj)
 {
-    place_targets(obj, obj->target->baseX / 0x100 + 0x28, obj->target->baseY / 0x100, 0, 0x100);
-    set_motion_start(obj, 0x280);
+    path_set_end(obj, obj->target->baseX / 0x100 + 0x28, obj->target->baseY / 0x100, 0, 0x100);
+    path_set_speed(obj, 0x280);
     obj->state = motion_step_1;
 }
 
-/* Motion state 1: once step_motion reports the current move done, sets up the motion with value 0xA and
+/* Motion state 1: once path_step reports the current move done, sets up the motion with value 0xA and
  * moves on to motion_step_2. */
 void motion_step_1(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
-        set_motion_from_value(obj, 0xA);
+        path_set_frames(obj, 0xA);
         obj->state = motion_step_2;
     }
 }
@@ -58,10 +58,10 @@ void motion_step_1(struct Actor *obj)
    returns it to the default object list and moves it on to motion_step_3. */
 void motion_step_2(struct Actor *obj)
 {
-    if (candidates_advance_progress(obj) == 0)
+    if (path_advance(obj) == 0)
     {
-        place_targets(obj, obj->target->baseX / 0x100, obj->target->baseY / 0x100, 0, 0x100);
-        set_motion_start(obj, 0x300);
+        path_set_end(obj, obj->target->baseX / 0x100, obj->target->baseY / 0x100, 0, 0x100);
+        path_set_speed(obj, 0x300);
         obj_list_push_default(obj);
         obj->state = motion_step_3;
     }
@@ -71,20 +71,20 @@ void motion_step_2(struct Actor *obj)
    leaves the object list, and its state moves on to motion_end. */
 void motion_step_3(struct Actor *part)
 {
-    if (step_motion(part) == 0)
+    if (path_step(part) == 0)
     {
-        place_targets(part, HOME_PX(part->part), 0x100);
-        set_motion_start(part, 0x380);
+        path_set_end(part, HOME_PX(part->part), 0x100);
+        path_set_speed(part, 0x380);
         obj_list_remove(part);
         part->state = motion_end;
     }
 }
 
-/* Motion finisher: while step_motion reports the part still moving, does nothing; once it has
+/* Motion finisher: while path_step reports the part still moving, does nothing; once it has
    stopped, resets its sprite action (-1, -1) and clears its state handler. */
 void motion_end(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;
@@ -110,7 +110,7 @@ void part_launch_a(struct Actor *obj)
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
         part_child_flags(obj, shot);
-        shot->handler68 = on_arrive;
+        shot->handler68 = actor_end_attack;
         shot->attack = obj->attack;
         target = obj->target;
         shot->target = target;
@@ -151,7 +151,7 @@ void part_launch_b(struct Actor *obj)
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
         part_child_flags(obj, shot);
-        shot->handler68 = on_arrive;
+        shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         obj_list_push_default(shot);
         for (i = 1; i < 4; i++)
@@ -270,7 +270,7 @@ void part_rest_idle(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -286,13 +286,13 @@ void part_stop(struct Actor *obj)
 }
 
 /* Once the part's sprite is active, plays action 0 with its default image and moves on
- * to wait_for_index, where the part rests until its index is set. */
+ * to enemy_go_home_when_there, where the part rests until its index is set. */
 void part_rest_idle_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -436,7 +436,7 @@ void part_launch_c(struct Actor *obj)
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
         part_child_flags(obj, shot);
-        shot->handler68 = on_arrive;
+        shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[1] = part_check_contact;
@@ -492,7 +492,7 @@ void part_track(struct Actor *obj)
    goes to part_offscreen. Returns the contact result (0 when it landed). */
 s32 part_check_contact(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 contact = query_contact(obj);
+    u32 contact = jump_contact_check(obj);
     u32 ret;
 
     if (contact == 0)
@@ -549,13 +549,13 @@ void part_owner_watch(struct Actor *obj)
 }
 
 /* Once the owner's sprite animation has finished, plays action 0xD and moves on to
- * wait_for_index. */
+ * enemy_go_home_when_there. */
 void part_owner_idle(struct Actor *owner)
 {
     if (owner->sprite->flags.bits.animDone)
     {
         sprite_set_action(owner, 0xD, 0, 0);
-        owner->state = wait_for_index;
+        owner->state = enemy_go_home_when_there;
     }
 }
 
@@ -609,13 +609,13 @@ void part_offscreen(struct Actor *obj)
 }
 
 /* Waits while the part is still in its list (next is set). Once it has been unlinked, plays action 0xD
- * and moves on to wait_for_index. */
+ * and moves on to enemy_go_home_when_there. */
 void part_unlinked_idle(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
         sprite_set_action(obj, 0xD, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -757,7 +757,7 @@ void part_refresh_tiles(struct PartTileTask *task)
 
 /* After the drop, every vars[1] frames (counted in vars[3]) spawns one more chain object 20 px left
    and 8 px up of the base position with 19 sprite nodes (run by part_update_nodes), counting the
-   chains in timer; once timer passes vars[0], plays action 0x10 and goes on to wait_for_index. */
+   chains in timer; once timer passes vars[0], plays action 0x10 and goes on to enemy_go_home_when_there. */
 void part_spawn_timed(struct Actor *obj)
 {
     struct Actor *chain;
@@ -794,7 +794,7 @@ void part_spawn_timed(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 0x10, 0, 0);
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
         }
     }
 }
@@ -855,7 +855,7 @@ void part_update_nodes(struct Actor *obj)
         partner_link_update(obj, partner, 0xFF);
         obj->work.vars[1] = 1;
     }
-    cand = active_candidate(partner->part);
+    cand = other_active_hero(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
@@ -875,13 +875,13 @@ void part_update_nodes(struct Actor *obj)
     }
 }
 
-/* Once the object's pose shows, plays action 0x10 and moves on to wait_for_index. */
+/* Once the object's pose shows, plays action 0x10 and moves on to enemy_go_home_when_there. */
 void enter_wait_index_state(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x10, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 

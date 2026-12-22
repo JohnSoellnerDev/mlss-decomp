@@ -35,8 +35,8 @@ void hero_a_mode_place_finish(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (ACTOR_ACTIVE(mario))
     {
-        place_targets(mario, AIM_X(mario) - 0x1E, AIM_Y(mario), 0, -1);
-        set_motion_start(mario, 0x300);
+        path_set_end(mario, AIM_X(mario) - 0x1E, AIM_Y(mario), 0, -1);
+        path_set_speed(mario, 0x300);
     }
     if (ACTOR_ACTIVE(mario))
     {
@@ -93,7 +93,7 @@ void hero_b_step_window_d72e4(struct Actor *self)
     target = self->target;
     mark = 0x4000;
     full = PATH_END;
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     rate = luigi->motionStart;
     lead14 = mark - rate * 14;
     mark -= rate * 12;
@@ -192,7 +192,7 @@ void hero_b_active_place_at_partner(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         play_sound(0x11F, -1);
@@ -205,8 +205,8 @@ void hero_b_active_place_at_partner(struct Actor *self)
         }
         if (ACTOR_ACTIVE(luigi))
         {
-            place_targets(luigi, AIM_X(target) - 10, AIM_Y(target), 0, -1);
-            set_motion_start(luigi, 0x300);
+            path_set_end(luigi, AIM_X(target) - 10, AIM_Y(target), 0, -1);
+            path_set_speed(luigi, 0x300);
         }
         self->state = hero_b_link_partner_child_fx;
     }
@@ -222,7 +222,7 @@ void hero_b_link_partner_child_fx(struct Actor *self)
     s32 x;
     s32 y;
 
-    step_motion(luigi);
+    path_step(luigi);
     luigi->child->posX = luigi->posX;
     luigi->child->posY = luigi->posY;
     luigi->child->posZ = luigi->posZ;
@@ -273,7 +273,7 @@ void hero_pair_active_place_a_finish(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         play_sound(0x53, -1);
@@ -343,7 +343,7 @@ void hero_b_active_partner_anim_place(struct Actor *self)
     s32 x;
     s32 y;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         play_sound(0x41, -1);
@@ -359,8 +359,8 @@ void hero_b_active_partner_anim_place(struct Actor *self)
             x += target->ofsX;
             y = target->baseY / 0x100;
             y += target->ofsY;
-            place_targets(luigi, x, y, 0, -1);
-            set_motion_start(luigi, 0x300);
+            path_set_end(luigi, x, y, 0, -1);
+            path_set_speed(luigi, 0x300);
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = hero_b_step_d8164;
@@ -386,7 +386,7 @@ void hero_b_step_d8164(struct Actor *self)
     target = self->target;
     stepEnd = PATH_END;
     stepStart = PATH_END;
-    step_motion(luigi);
+    path_step(luigi);
     child = luigi->child;
     child->posX = luigi->posX;
     child->posY = luigi->posY;
@@ -451,7 +451,7 @@ void hero_b_partner_place_height(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (target->work.partner.joined != 0 && (target->baseZ << 6) < luigi->ofsZ * luigi->progress &&
         ACTOR_ACTIVE(target))
     {
@@ -461,9 +461,9 @@ void hero_b_partner_place_height(struct Actor *self)
     {
         if (ACTOR_ACTIVE(luigi))
         {
-            place_targets(luigi, AIM_X(target) - 24, AIM_Y(target), 0, -1);
+            path_set_end(luigi, AIM_X(target) - 24, AIM_Y(target), 0, -1);
             luigi->arcHeight = 0x20; /* arc height */
-            set_motion_offsets(luigi, 0x600);
+            path_set_jump_speed(luigi, 0x600);
         }
         HERO_PLAY_ONCE(luigi, 0x13, 0x2066);
         if (luigi->child != NULL)
@@ -486,7 +486,7 @@ void hero_b_follow_child_pos_then_next(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    step_motion(luigi);
+    path_step(luigi);
     luigi->child->posX = luigi->posX;
     luigi->child->posY = luigi->posY;
     luigi->child->posZ = luigi->posZ;
@@ -506,7 +506,7 @@ void hero_b_follow_child_pos_then_next(struct Actor *self)
  * Hero pair state: once hero B's pose has finished, releases B's child, clears slot 0x53 and, for hero A and
  * then hero B (each only in mode 2 or 4), sends the hero to its part's target position (8.8 fixed point,
  * speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a slot), faces
- * it along the two halves of its targetX word, clears its pose mode and hands it to enter_finish_rebuild.
+ * it along the two halves of its targetX word, clears its pose mode and hands it to hero_finish_walk.
  */
 void hero_pair_active_finish_both(struct Actor *self)
 {
@@ -592,9 +592,9 @@ void hero_b_link_a(struct Actor *self)
     if (ACTOR_ACTIVE(self))
     {
         part = self->part;
-        place_targets(self, HOME_PX(part), -1);
+        path_set_end(self, HOME_PX(part), -1);
         self->arcHeight = self->part->homeZ / 0x100 + 0x30;
-        set_motion_offsets(self, 0x600);
+        path_set_jump_speed(self, 0x600);
     }
     self->state = obj_stop_b;
 }
@@ -646,10 +646,10 @@ void hero_b_active_a(struct Actor *self)
         }
         if (ACTOR_ACTIVE(luigi))
         {
-            place_targets(luigi, AIM_X(luigi) - 24, AIM_Y(luigi), 0, -1);
+            path_set_end(luigi, AIM_X(luigi) - 24, AIM_Y(luigi), 0, -1);
             arcHeight = 0x30;
             luigi->arcHeight = arcHeight;
-            set_motion_offsets(luigi, 0x600);
+            path_set_jump_speed(luigi, 0x600);
         }
         self->state = hero_b_flagged_a;
     }
@@ -665,7 +665,7 @@ void hero_b_flagged_a(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    step_motion(luigi);
+    path_step(luigi);
     if (luigi->flags.motion.done)
     {
         play_sound(0x2E, -1);
@@ -680,7 +680,7 @@ void hero_b_flagged_a(struct Actor *self)
  * Hero pair state: once hero B's pose animation has played out, plays sound 0x53 and sends hero A
  * and then hero B (each only while active) to the rest position in its part (8.8 fixed point, speed
  * 0x400), gives it the standing action, faces it along its move, clears its pose mode and hands it
- * to enter_finish_rebuild.
+ * to hero_finish_walk.
  */
 void heroes_step(struct Actor *self)
 {
@@ -775,9 +775,9 @@ void hero_b_link_b(struct Actor *self)
     if (ACTOR_ACTIVE(self))
     {
         part = self->part;
-        place_targets(self, HOME_PX(part), -1);
+        path_set_end(self, HOME_PX(part), -1);
         self->arcHeight = self->part->homeZ / 0x100 + 0x40;
-        set_motion_offsets(self, 0x580);
+        path_set_jump_speed(self, 0x580);
     }
     self->state = obj_stop_a;
 }
@@ -788,7 +788,7 @@ void hero_b_link_b(struct Actor *self)
 void obj_stop_a(struct Actor *self)
 {
     struct Actor *target = self->target;
-    step_motion(self);
+    path_step(self);
     if (self->flags.motion.done)
     {
         play_sound(0x2E, -1);
@@ -796,7 +796,7 @@ void obj_stop_a(struct Actor *self)
         target->part->battleFlags.bits.staysUp = 0;
         if (target->part->hp == 0)
         {
-            obj_stop(target);
+            enemy_defeat(target);
         }
         else
         {
@@ -812,7 +812,7 @@ void obj_stop_b(struct Actor *self)
 {
     struct Actor *target = self->target;
 
-    step_motion(self);
+    path_step(self);
     if (self->flags.motion.done)
     {
         play_sound(0x2E, -1);
@@ -820,7 +820,7 @@ void obj_stop_b(struct Actor *self)
         target->part->battleFlags.bits.staysUp = 0;
         if (target->part->hp == 0)
         {
-            obj_stop(target);
+            enemy_defeat(target);
         }
         else
         {

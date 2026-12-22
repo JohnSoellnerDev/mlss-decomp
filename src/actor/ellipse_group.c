@@ -15,10 +15,10 @@
 #include "battle/partner_contact.h"
 #include "actor/actor_inline.h"
 
-extern s32 step_motion(struct Actor *body);
-void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
-extern s32 candidates_advance_progress(struct Actor *body);
-extern void set_motion_start(struct Actor *body, u32 speed);
+extern s32 path_step(struct Actor *body);
+void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
+extern s32 path_advance(struct Actor *body);
+extern void path_set_speed(struct Actor *body, u32 speed);
 
 /* Ellipse radii in 1/256 pixel units, and the table index of each orbit slot. */
 #define ELLIPSE_RADIUS_X 0xA0
@@ -83,12 +83,12 @@ void build_part_chain(struct Actor *body)
  * position, starts both moving there, then hands the body to settle_members_then_orbit. */
 void arrange_group_on_ellipse(struct Actor *body)
 {
-    place_targets(body, body->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
-                  body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A), 0x3C, 0x100);
-    place_targets(body->child, body->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
-                  body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B), 0x3C, 0x100);
-    set_motion_start(body, 0x200);
-    set_motion_start(body->child, 0x200);
+    path_set_end(body, body->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
+                 body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A), 0x3C, 0x100);
+    path_set_end(body->child, body->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
+                 body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B), 0x3C, 0x100);
+    path_set_speed(body, 0x200);
+    path_set_speed(body->child, 0x200);
     body->state = settle_members_then_orbit;
 }
 
@@ -111,7 +111,7 @@ void orbit_parts_step(struct Actor *body)
     child->targetX = (child->targetX * 0xCC + 0xD0000) / 0x100;
     child->posX = group->baseX - (gCosineTable[(child->targetX / 0x100) & 0xFF] / 0x40) * 0xA0;
     child->posY = group->baseY - ((gSineTable[(child->targetX / 0x100) & 0xFF] / 0x40) * 0x5780) / 0x100;
-    if ((candidates_advance_progress(body) << 24) != 0)
+    if ((path_advance(body) << 24) != 0)
         return;
     pos = 0;
     for (count = body->work.vars[0]; count > 0; count--)
@@ -309,11 +309,11 @@ void orbit_parts_sway(struct Actor *body)
     }
     else
     {
-        place_targets(body, body->part->body.baseX / 0x100, body->part->body.baseY / 0x100, 0x20, 0x100);
-        place_targets(body->child, body->part->body.baseX / 0x100, body->part->body.baseY / 0x100, 0x20,
-                      0x100);
-        set_motion_start(body, 0x400);
-        set_motion_start(body->child, 0x400);
+        path_set_end(body, body->part->body.baseX / 0x100, body->part->body.baseY / 0x100, 0x20, 0x100);
+        path_set_end(body->child, body->part->body.baseX / 0x100, body->part->body.baseY / 0x100, 0x20,
+                     0x100);
+        path_set_speed(body, 0x400);
+        path_set_speed(body->child, 0x400);
         body->state = land_group_with_effect;
     }
 }
@@ -324,11 +324,11 @@ void orbit_parts_sway(struct Actor *body)
    end_anim_when_active_b. */
 void land_group_with_effect(struct Actor *body)
 {
-    s32 bodyMoving = step_motion(body);
-    s32 childMoving = step_motion(body->child);
+    s32 bodyMoving = path_step(body);
+    s32 childMoving = path_step(body->child);
     s32 negBody;
 
-    /* both step_motion calls returned 0 (arrived) */
+    /* both path_step calls returned 0 (arrived) */
     negBody = -(u8)bodyMoving;
     if ((-(u8)childMoving | negBody) >= 0)
     {
@@ -348,7 +348,7 @@ void land_group_with_effect(struct Actor *body)
 
 extern u8 gEllipseStepScript[];
 
-void set_motion_from_value(struct Actor *body, u32 value);
+void path_set_frames(struct Actor *body, u32 value);
 
 void place_chain_nodes(struct Actor *body)
 {
@@ -787,14 +787,14 @@ void settle_members_then_orbit(struct Actor *body)
     s32 bodyBusy;
 
     body->vx = 0;
-    bodyMoved = step_motion(body);
-    childMoved = step_motion(body->child);
+    bodyMoved = path_step(body);
+    childMoved = path_step(body->child);
     bodyBusy = -(u8)bodyMoved;
     if ((-(u8)childMoved | bodyBusy) >= 0)
     {
         body->targetX = 0xD800;
         body->child->targetX = 0x2800;
-        set_motion_from_value(body, 0x3C);
+        path_set_frames(body, 0x3C);
         body->state = orbit_parts_step;
     }
 }

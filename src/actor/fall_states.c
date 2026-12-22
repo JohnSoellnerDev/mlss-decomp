@@ -53,7 +53,7 @@ void obj_drop_clamp_to_limit(struct Actor *obj)
     {
         obj->posZ = obj->ground;
         sprite_set_action(obj, 0, 0, 0);
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -75,7 +75,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = obj_begin_fall_to_owner_alt;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[2] = obj_slot_found_recoil_kids;
@@ -126,7 +126,7 @@ void obj_timed_spawn_child(struct Actor *obj)
         child->flags.bits.noShadow = 1;
         pass_hit_flags(child, obj);
         child->state = obj_begin_fall_to_owner_alt;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         pass_work(child, obj);
         child->drawGroup = 0xFF;
@@ -140,7 +140,7 @@ void obj_timed_spawn_child(struct Actor *obj)
 }
 
 /* One frame of the fall: adds dhStep to the height offset and places obj at its base point plus the
- * offsets. While the timer runs it counts down; when it runs out and lookup_slot finds nothing, obj
+ * offsets. While the timer runs it counts down; when it runs out and hammer_contact_check finds nothing, obj
  * bounces back (X offset halved and reversed, Y and height offsets cleared), gives its child a timer of
  * 8 and floats off in obj_float_offscreen_finish with action 0. Otherwise, once it falls to the ground
  * it stops sound 0x117 and is released. */
@@ -159,7 +159,7 @@ void obj_timed_bounce_or_finish(struct Actor *obj)
         obj->timer--;
         if (obj->timer == 0)
         {
-            if (lookup_slot(obj, 0, 0) != 0)
+            if (hammer_contact_check(obj, 0, 0) != 0)
             {
                 return;
             }
@@ -211,7 +211,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     obj->child = child;
     obj_child_flags(obj, child, 1);
     child->state = obj_begin_fall_to_owner;
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     share_attack(child, obj);
     obj_list_push_default(child);
     child->handlers[2] = obj_slot_found_recoil;
@@ -228,7 +228,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
 /* One frame of the settle after obj_drop_land_spawn_child: slows the X/Y offsets to 253/256, adds
  * dhStep to the height offset and places obj at its base point plus the offsets. Once it is no longer
  * rising and has come down to its part's target height, it lands there, sets slot 0x69 to -1, plays
- * action 0 and arrives (on_arrive). */
+ * action 0 and arrives (actor_end_attack). */
 void obj_settle_step_land_slot69(struct Actor *obj)
 {
     s32 scaledX = obj->u.dx * 253;
@@ -252,7 +252,7 @@ void obj_settle_step_land_slot69(struct Actor *obj)
     obj->posZ = obj->part->homeZ;
     play_sound(0x69, -1);
     sprite_set_action(obj, 0, 0, 0);
-    on_arrive(obj);
+    actor_end_attack(obj);
 }
 
 /* Lets `ghost` show the object's current frame where the object is; fx_task_tick_release frees it after 10
@@ -487,10 +487,10 @@ void fx_task_tick_release(struct TaskNode *task)
 
 /* Checks the object against a slot. When the lookup finds nothing, the object bounces back: its
  * horizontal speed is reversed and halved, its vertical speed and height offset are cleared, it
- * falls with the offscreen-FX state and plays action 0. Returns what lookup_slot returned. */
+ * falls with the offscreen-FX state and plays action 0. Returns what hammer_contact_check returned. */
 s32 obj_slot_found_recoil(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner, kind);
+    u32 found = hammer_contact_check(obj, partner, kind);
 
     if (found == 0)
     {
@@ -547,13 +547,13 @@ static inline void obj_base_effect(struct Actor *obj)
 }
 
 /* Idle wait of an object that has just been sent to action 15 (see move_states_obj_pose_active_spawn_child):
- * once the pose's animation has finished, plays standing action 0 and hands the object to on_arrive. */
+ * once the pose's animation has finished, plays standing action 0 and hands the object to actor_end_attack. */
 void obj_pose_active_idle_arrive(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -579,7 +579,7 @@ void obj_float_offscreen_finish(struct Actor *obj)
  * 8-frame timer, and it switches to obj_float_offscreen_finish. Returns the lookup result. */
 s32 obj_slot_found_recoil_kids(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner, kind);
+    u32 found = hammer_contact_check(obj, partner, kind);
 
     if (found == 0)
     {
@@ -830,13 +830,13 @@ void obj_active_pair_action_c_then_e2f8(struct Actor *obj)
     }
 }
 
-/* Once the pose is done, sets sprite action 0 back to idle and calls on_arrive. Ends the state set by
+/* Once the pose is done, sets sprite action 0 back to idle and calls actor_end_attack. Ends the state set by
  * obj_active_pair_action_c_then_e2f8. */
 void obj_pose_active_idle_arrive_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }

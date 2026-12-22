@@ -46,7 +46,7 @@ void update_world_objects(void)
             /* the cached pose is only valid while the unit is linked to itself */
             if (unit != unit->link || unit->body.sprite != unit->lowestPose)
             {
-                unit->lowestPose = find_lowest_order_pose(&unit->body);
+                unit->lowestPose = enemy_front_sprite(&unit->body);
             }
             marker_flag100_update(unit);
             if (!unit->turns.b.flags.bits.poseCached)
@@ -145,7 +145,7 @@ void marker_flag100_update(struct ActorPart *obj)
         sprB->attr2 = 0xB89C;
         if (obj->lowestPose == NULL)
         {
-            obj->lowestPose = find_lowest_order_pose(&obj->body);
+            obj->lowestPose = enemy_front_sprite(&obj->body);
         }
         sprA->prev->next = sprB->next;
         sprB->next->prev = sprA->prev;
@@ -210,7 +210,7 @@ void marker_flag1_update(struct ActorPart *obj)
         cache = &obj->lowestPose;
         if (*cache == NULL)
         {
-            *cache = find_lowest_order_pose(&obj->body);
+            *cache = enemy_front_sprite(&obj->body);
         }
         /* move the entry from the free list into the pose's ring */
         oam->prev->next = oam->next;
@@ -288,7 +288,7 @@ void marker_flag2_update(struct ActorPart *obj)
         cache = &obj->lowestPose;
         if (*cache == NULL)
         {
-            *cache = find_lowest_order_pose(&obj->body);
+            *cache = enemy_front_sprite(&obj->body);
         }
         /* move the entry from the free list into the pose's ring */
         oam->prev->next = oam->next;
@@ -357,7 +357,7 @@ void marker_cursor_update(struct ActorPart *obj)
         b->attr2 = (sel * 2 + 0x95) | 0xB800;
         if (obj->lowestPose == NULL)
         {
-            obj->lowestPose = find_lowest_order_pose(&obj->body);
+            obj->lowestPose = enemy_front_sprite(&obj->body);
         }
         /* move the two entries from the free list into the pose's ring */
         a->prev->next = b->next;

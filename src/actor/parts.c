@@ -41,7 +41,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             shot->sprite->scaleY = 0x80;
             obj->child = shot;
             obj_child_flags(obj, shot, 1);
-            shot->handler68 = on_arrive;
+            shot->handler68 = actor_end_attack;
             share_attack(shot, obj);
             obj_list_push_default(shot);
             shot->handlers[1] = obj_query_part_then_state;
@@ -55,7 +55,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             shot->sprite->scaleY = 0x100;
             obj->child = shot;
             obj_child_flags(obj, shot, 1);
-            shot->handler68 = on_arrive;
+            shot->handler68 = actor_end_attack;
             share_attack(shot, obj);
             obj_list_push_default(shot);
             shot->handlers[2] = obj_lookup_slot_then_state;
@@ -116,7 +116,7 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
                          obj->baseZ / 0x100 + 0xF, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
-        shot->handler68 = on_arrive;
+        shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[2] = obj_slot_check_action1;
@@ -177,7 +177,7 @@ void obj_update_position_timer(struct Actor *shot)
  * on the object, moves on to obj_move_xh_then_cull and returns 0. */
 s32 obj_slot_check_action1(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_slot(obj, partner, kind);
+    u32 result = hammer_contact_check(obj, partner, kind);
 
     if (result != 0)
     {
@@ -198,11 +198,11 @@ void obj_pose_active_stop(struct Actor *obj)
     }
 }
 
-/* Checks the object for contact (query_contact). If something is found, returns it. Otherwise the
+/* Checks the object for contact (jump_contact_check). If something is found, returns it. Otherwise the
  * object starts falling (parts_obj_fall_step) and returns 0. */
 s32 obj_query_part_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = query_contact(obj);
+    u32 result = jump_contact_check(obj);
 
     if (result != 0)
     {
@@ -216,7 +216,7 @@ s32 obj_query_part_then_state(struct Actor *obj, struct Actor *partner, s32 kind
    is put in the place-sprite state and finishes with 0. */
 s32 obj_lookup_slot_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_slot(obj, partner, kind);
+    u32 result = hammer_contact_check(obj, partner, kind);
 
     if (result != 0)
     {
@@ -476,7 +476,7 @@ void parts_obj_spawn_child_b(struct Actor *obj)
                          obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
-        shot->handler68 = on_arrive;
+        shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->drawGroup = obj->drawGroup;
@@ -768,13 +768,13 @@ u32 obj_check_flag_a0_one(struct Actor *obj)
     return 1;
 }
 
-/* While the object's animation has ended, plays sprite action 0 and moves it to wait_for_index. */
+/* While the object's animation has ended, plays sprite action 0 and moves it to enemy_go_home_when_there. */
 void parts_obj_pose_active_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -823,7 +823,7 @@ void obj_timer_spawn_child_a(struct Actor *obj)
                   obj->baseZ / 256 + 0x48, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 2);
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     share_attack(child, obj);
     obj_list_push_default(child);
     child->handlers[2] = obj_lookup_slot_then_state_bc0;
@@ -849,7 +849,7 @@ void obj_timer_spawn_child_b(struct Actor *obj)
                       obj->baseZ / 256, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 1);
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     share_attack(child, obj);
     obj_list_push_default(child);
     child->timer = 8;
@@ -868,7 +868,7 @@ void obj_timer_spawn_effect_place(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 1, 0, 0);
-            gEffectFollower = effect_from_table_obj(obj, 0x14F2);
+            gEffectFollower = actor_spawn_hitbox(obj, 0x14F2);
             obj->handlers[1] = obj_lookup_place_cull;
             effect_spawn_at(0xF16, BASE_PX(obj), obj);
             obj->state = obj_pose_active_effect_b;
@@ -876,11 +876,11 @@ void obj_timer_spawn_effect_place(struct Actor *obj)
     }
 }
 
-/* Checks the object's contact (query_contact). If there is none, spawns effect 0xF24 at the object's
+/* Checks the object's contact (jump_contact_check). If there is none, spawns effect 0xF24 at the object's
    base position, releases the object and puts it in its finish pose. Returns the contact result. */
 s32 obj_lookup_place_cull(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 contact = query_contact(obj);
+    u32 contact = jump_contact_check(obj);
 
     if (contact == 0)
     {
@@ -907,17 +907,17 @@ void obj_pose_active_effect_b(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 2, 0, 0);
-        gEffectFollower = effect_from_table_obj(obj, 0x1509);
+        gEffectFollower = actor_spawn_hitbox(obj, 0x1509);
         obj->handlers[1] = obj_query_part_action3;
         obj->state = obj_pose_active_effect_c;
     }
 }
 
-/* Returns the object's slot if lookup_slot finds one. Otherwise moves the object to
+/* Returns the object's slot if hammer_contact_check finds one. Otherwise moves the object to
    obj_place_sprite_finish_b and returns 0. */
 s32 obj_lookup_slot_then_state_bc0(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = lookup_slot(obj, partner, kind);
+    u32 slot = hammer_contact_check(obj, partner, kind);
 
     if (slot != 0)
     {
@@ -949,13 +949,13 @@ void obj_move_place_cull(struct Actor *obj)
     }
 }
 
-/* State handler: once the object's child is gone, resets its sprite action and moves to wait_for_index. */
+/* State handler: once the object's child is gone, resets its sprite action and moves to enemy_go_home_when_there. */
 void obj_no_sprite_idle(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -963,13 +963,13 @@ void obj_no_sprite_idle(struct Actor *obj)
 
 /* Effect 0x151D spawned by obj_pose_active_effect_c; the effect's object is kept here. */
 
-/* Once the object has no child left, plays sprite action 0 (idle) and moves it to wait_for_index. */
+/* Once the object has no child left, plays sprite action 0 (idle) and moves it to enemy_go_home_when_there. */
 void obj_no_sprite_idle_b(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -991,7 +991,7 @@ s32 glide_obj_part_step_wait_ready(struct Actor *obj)
  * obj_pose_active_finish. Returns the query result. */
 s32 obj_query_part_action3(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    s32 result = query_contact(obj, partner, kind);
+    s32 result = jump_contact_check(obj, partner, kind);
     if (result == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
@@ -1007,7 +1007,7 @@ void obj_pose_active_effect_c(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        gEffectFollower = effect_from_table_obj(obj, 0x151D);
+        gEffectFollower = actor_spawn_hitbox(obj, 0x151D);
         obj->handlers[1] = obj_query_contact;
         obj->state = obj_pose_active_finish;
     }
@@ -1044,11 +1044,11 @@ void glide_obj_wait_ready_action2(struct Actor *obj)
     }
 }
 
-/* Contact handler for an object: passes the query_contact result for the other object and kind back to the
+/* Contact handler for an object: passes the jump_contact_check result for the other object and kind back to the
  * caller. */
 s32 obj_query_contact(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    return query_contact(obj, other, kind);
+    return jump_contact_check(obj, other, kind);
 }
 
 /* Once the object's animation has ended, switches it to sprite action 3, plays the burst effect, sets a

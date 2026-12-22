@@ -26,7 +26,7 @@ void hero_b_copy_pos(struct Actor *actor)
     struct ActorPart *heroB = gWorld->slots[SLOT_LUIGI];
     struct Actor *body = &heroB->body;
 
-    step_motion_checked(body);
+    path_jump_step(body);
     body->child->posX = body->posX;
     body->child->posY = body->posY;
     body->child->posZ = body->posZ;
@@ -42,7 +42,7 @@ void hero_b_end_a(struct Actor *obj)
 {
     struct Actor *body = &gWorld->slots[SLOT_LUIGI]->body;
 
-    step_motion(body);
+    path_step(body);
     if (body->flags.motion.done)
     {
         if (ACTOR_ACTIVE(body))
@@ -57,7 +57,7 @@ void hero_b_end_a(struct Actor *obj)
 
 /* Moves the object one frame along the jump obj_spawn_part started: the horizontal offsets from its base grow
  * by 1/64 a frame and dh by the jump's per-frame change (dhStep). Once it comes down to its part's target
- * height it lands there, waits args.delay frames (motion_timed) and then goes on with obj_start_move_a. */
+ * height it lands there, waits args.delay frames (actor_play_timed) and then goes on with obj_start_move_a. */
 void obj_move_clamp_a(struct Actor *obj)
 {
     obj->u.dx = obj->u.dx * 0x104 / 0x100;
@@ -105,14 +105,14 @@ void obj_timed_move_a(struct Actor *obj)
     }
 }
 
-/* For an object at index 0: stops song 0x81, plays action 2 and waits in wait_for_index. */
+/* For an object at index 0: stops song 0x81, plays action 2 and waits in enemy_go_home_when_there. */
 void obj_wait_index_a(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -155,11 +155,11 @@ void obj_spawn_part(struct Actor *obj)
     }
 }
 
-/* Stops song 0x81, then returns the link slot that lookup_link_slot finds for obj with the given a and b. */
+/* Stops song 0x81, then returns the link slot that enemy_hit_by_hammer finds for obj with the given a and b. */
 s32 obj_lookup_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return lookup_link_slot(obj, partner, kind);
+    return enemy_hit_by_hammer(obj, partner, kind);
 }
 
 /* Stops song 0x81 (the part spawn song), then links partner to obj through partner_link_update with the given
@@ -192,7 +192,7 @@ void obj_spawn_child_a(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = obj_retarget_a;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero;
@@ -258,7 +258,7 @@ void obj_handoff_b(struct Actor *obj)
     {
         obj->posZ = obj->ground;
         spawned = place_from_table(obj->work.vars[2], 0x16, 1);
-        obj_attach(&spawned->body, obj->target, 0);
+        enemy_start_attack(&spawned->body, obj->target, 0);
         spawned->attackFlags.bits.hadTurn = 1;
         sprite_set_action(&spawned->body, 0, -1, 0);
         spawned->body.posX = obj->posX;
@@ -272,7 +272,7 @@ void obj_handoff_b(struct Actor *obj)
 
 /* Moves the object one frame along the jump obj_create_part_then_action3 started: the horizontal offsets from
  * its base grow by 1/64 a frame and dh by the jump's per-frame change (dhStep). Once it comes down to
- * `ground` (its data's target height) it lands there, waits args.delay frames (motion_timed) and then goes on
+ * `ground` (its data's target height) it lands there, waits args.delay frames (actor_play_timed) and then goes on
  * with obj_start_move_c. Like obj_move_clamp_a. */
 void obj_move_clamp_b(struct Actor *obj)
 {
@@ -302,7 +302,7 @@ void obj_start_move_c(struct Actor *obj)
 }
 
 /* Waits 16 frames (set by obj_start_move_c) once the object has arrived (index 0), then leaves its list and
- * moves 0x2800 px right of its base at speed 0x400, plays action 5 and waits for the move to end (wait_for_index). */
+ * moves 0x2800 px right of its base at speed 0x400, plays action 5 and waits for the move to end (enemy_go_home_when_there). */
 void obj_timed_move_b(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
@@ -312,7 +312,7 @@ void obj_timed_move_b(struct Actor *obj)
             obj_list_remove(obj);
             MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
             sprite_set_action(obj, 5, 0, 0);
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
         }
     }
 }
@@ -340,7 +340,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = obj_retarget_b;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero;
@@ -442,12 +442,12 @@ void obj_place_finish(struct Actor *obj)
     }
 }
 
-/* Once the current animation has ended, the object has arrived: calls on_arrive. */
+/* Once the current animation has ended, the object has arrived: calls actor_end_attack. */
 void obj_pose_update_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -466,16 +466,16 @@ void obj_pose_update_if_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
-/* Looks up the slot for obj (lookup_slot). When that returns 0, halves the object's x speed,
+/* Looks up the slot for obj (hammer_contact_check). When that returns 0, halves the object's x speed,
  * stops its y and height speed, starts the move steps (anim_steps_obj_move_step) and releases
  * the sprite action. Returns the lookup result. */
 s32 obj_start_move_if_zero(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_slot(obj, partner, kind);
+    u32 result = hammer_contact_check(obj, partner, kind);
 
     if (result == 0)
     {

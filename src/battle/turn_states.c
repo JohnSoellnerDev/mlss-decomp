@@ -316,7 +316,7 @@ void state_start(struct TaskNode *owner)
         battler->turns.bits.down = left;
         if ((left & 7) == 0)
         {
-            place_and_start_action5(&battler->body, 0x10, 0x500);
+            hero_jump_in_place(&battler->body, 0x10, 0x500);
             gWorkBuf->savedState = owner->fn;
             owner->fn = state_call_active_callback;
             battler->status &= ~STATUS_NO_TURN;
@@ -543,7 +543,7 @@ void state_camera(struct TaskNode *owner)
             /* the saved state, run by state_call_saved_if_flag and the like */
             gWorkBuf->savedState = state_menu_open_active;
             owner->fn = state_menu_open_active;
-            /* find_lowest_order_pose has to look again */
+            /* enemy_front_sprite has to look again */
             for (i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.b.flags.bits.poseCached = 0;
             gWorld->ko.bits.marksHeld = 1;
@@ -606,8 +606,8 @@ void state_setup_menu(struct TaskNode *owner)
         images = IMAGES_HERO_B;
     }
     sprite_set_action(body, 3, images, 0);
-    place_targets(body, dest_x, dest_y, 0, 0x100);
-    set_step_and_offsets(body, 0x400, 0x20);
+    path_set_end(body, dest_x, dest_y, 0, 0x100);
+    path_set_jump(body, 0x400, 0x20);
     enter_task_state(owner, state_show_figs);
     play_sound(0x2B, -1);
 }
@@ -679,9 +679,9 @@ void figure_pair_place(struct TaskNode *owner)
         part_active = &gWorld->fig[gWorld->ko.bits.hero]->body;
         sprite_set_action(part_other, 6, 0, 0);
         sprite_set_action(part_active, 1, 0, 0);
-        place_targets(part_other, gWorld->ko.bits.hero ? 0x36 : 0x28, gWorld->ko.bits.hero ? 0x5C : 0x7C, 0,
-                      0x100);
-        set_step_and_offsets(part_other, 0x400, 0x20);
+        path_set_end(part_other, gWorld->ko.bits.hero ? 0x36 : 0x28, gWorld->ko.bits.hero ? 0x5C : 0x7C, 0,
+                     0x100);
+        path_set_jump(part_other, 0x400, 0x20);
         enter_task_state(owner, figure_pair_step);
         play_sound(0x2B, -1); /* plays sound 0x2B */
     }
@@ -696,7 +696,7 @@ void figure_pair_step(struct TaskNode *obj)
 {
     struct Actor *hero = &gWorld->fig[1 ^ gWorld->ko.bits.hero]->body;
 
-    if (!step_motion(hero))
+    if (!path_step(hero))
     {
         sprite_set_action(hero, 0, -1, 0);
         hero->part->homeX = hero->posX;
@@ -1632,7 +1632,7 @@ void hero_select_frame(struct TaskNode *owner)
             }
             else
             {
-                fig = candidate_for_slot(active);
+                fig = other_hero(active);
                 if (active->hp < active->maxHp || fig == NULL || fig->body.mode.bits.side == SIDE_OUT)
                     target = active;
                 else
@@ -1643,14 +1643,14 @@ void hero_select_frame(struct TaskNode *owner)
             owner->fn = hero_marker_create;
             break;
         case ITEM_KIND_REVIVE:
-            target = candidate_for_slot(active);
+            target = other_hero(active);
             active->body.target = &target->body;
             gWorld->targetMode = SIDE_OUT;
             owner->fn = hero_marker_create;
             break;
         case ITEM_KIND_HEAL_BP:
         {
-            struct ActorPart *cand = candidate_for_slot(active);
+            struct ActorPart *cand = other_hero(active);
 
             if (active->bp < active->maxBp || cand == NULL || cand->body.mode.bits.side == SIDE_OUT)
                 target = active;
@@ -1663,7 +1663,7 @@ void hero_select_frame(struct TaskNode *owner)
         }
         case 12:
         {
-            struct ActorPart *cand = candidate_for_slot(active);
+            struct ActorPart *cand = other_hero(active);
 
             if (active->hp < active->maxHp || active->bp < active->maxBp || cand == NULL ||
                 cand->body.mode.bits.side == SIDE_OUT)
@@ -1676,7 +1676,7 @@ void hero_select_frame(struct TaskNode *owner)
             break;
         }
         case 2:
-            fig = candidate_for_slot(active);
+            fig = other_hero(active);
             if ((active->status & STATUS_CURABLE) || fig == NULL || fig->body.mode.bits.side == SIDE_OUT)
                 target = active;
             else
@@ -1702,7 +1702,7 @@ void hero_select_frame(struct TaskNode *owner)
             break;
         case 13:
         case 14:
-            candidate_for_slot(active);
+            other_hero(active);
             target = active;
             active->body.target = &active->body;
             gWorld->targetMode = SIDE_HERO;
@@ -1868,7 +1868,7 @@ void hero_marker_create(struct TaskNode *owner)
     panel->hopSpeed = 0;
     if (gWorld->targetMode & TARGET_BOTH)
     {
-        cand = active_candidate(gWorld->active);
+        cand = other_active_hero(gWorld->active);
         if (cand != NULL)
         {
             sprite = spawn_obj_by_id(0x7001, gWorld->cursorObj->sprite->anim, 2, 1);

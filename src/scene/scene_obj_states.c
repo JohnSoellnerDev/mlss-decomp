@@ -129,8 +129,8 @@ void obj_place_at_owner_target(struct Actor *obj)
 {
     struct ActorPart *part = obj->target->part;
 
-    place_targets(obj, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100 + 4, 0x100);
-    set_motion_start(obj, 0x300);
+    path_set_end(obj, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100 + 4, 0x100);
+    path_set_speed(obj, 0x300);
     obj->drawDepth = part->body.drawDepth - 1;
     obj_list_push_default(obj);
     obj->handlers[1] = callback_return_1;
@@ -188,10 +188,10 @@ void obj_motion_then_place_part(struct Actor *obj)
     u32 effectId;
     s32 partKind;
 
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, 1, 0, 0);
-        set_motion_from_value(obj, 4);
+        path_set_frames(obj, 4);
         partKind = -obj->target->part->id;
         effectId = 0x20CD;
         if (partKind != 1)
@@ -250,19 +250,18 @@ void obj_anim_15_or_16(struct Actor *obj)
     play_sound(0x89, -1);
 }
 
-/* Once candidates_advance_progress is done, places obj at its part's base position in pixels (offset
+/* Once path_advance is done, places obj at its part's base position in pixels (offset
  * -0x1B, +2 and +0xF), sets the motion speed to 0x600, sets action 0, hands over to
  * node_chain_obj_release_when_idle and stops song 0x41. */
 void obj_place_at_scene_offset(struct Actor *obj)
 {
     struct Actor *src;
 
-    if (candidates_advance_progress(obj) == 0)
+    if (path_advance(obj) == 0)
     {
         src = &obj->part->body;
-        place_targets(obj, src->baseX / 0x100 - 0x1B, src->baseY / 0x100 + 2, src->baseZ / 0x100 + 0xF,
-                      0x100);
-        set_motion_start(obj, 0x600);
+        path_set_end(obj, src->baseX / 0x100 - 0x1B, src->baseY / 0x100 + 2, src->baseZ / 0x100 + 0xF, 0x100);
+        path_set_speed(obj, 0x600);
         sprite_set_action(obj, 0, 0, 0);
         obj->state = node_chain_obj_release_when_idle;
         sound_stop_song(0x41);
@@ -308,11 +307,11 @@ void obj_anim_4_or_7_if_active(struct Actor *obj)
     }
 }
 
-/* State handler: steps obj's motion. Once the motion has stopped (step_motion returns 0), releases the
+/* State handler: steps obj's motion. Once the motion has stopped (path_step returns 0), releases the
  * child, then obj. */
 void node_chain_obj_release_when_idle(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         obj_release(obj->child);
         obj_release(obj);
@@ -328,8 +327,8 @@ void obj_place_at_slot_offset(struct Actor *obj)
     {
         obj->u.dx = 0x17;
         obj->dy = 0;
-        place_targets(obj, 0x60 - obj->u.dx / 2, 0x6C, 0, 0x100);
-        set_motion_start(obj, 0x300);
+        path_set_end(obj, 0x60 - obj->u.dx / 2, 0x6C, 0, 0x100);
+        path_set_speed(obj, 0x300);
         sprite_set_action(obj, 0xA, 0, 0);
         effect_spawn_at(0x2669, BASE_PX(obj), obj);
         obj->state = obj_wait_motion_then_flags;
@@ -343,7 +342,7 @@ void obj_wait_motion_then_flags(struct Actor *obj)
 {
     s32 *accum;
 
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         obj_list_push_default(obj);
         obj->handlers[0] = callback_return_0;
@@ -675,9 +674,9 @@ void obj_place_by_owner_kind(struct Actor *part)
     ownerData = part->target->part;
     kind = part->part->body.work.scene.phase;
     /* positions are in 1/256 pixels */
-    place_targets(part, ownerData->homeX / 0x100 - 8, ownerData->homeY / 0x100,
-                  ownerData->homeZ / 0x100 + 0x10, -1);
-    set_step_and_offsets(part, gNodeChainStepTable[kind], 0x50);
+    path_set_end(part, ownerData->homeX / 0x100 - 8, ownerData->homeY / 0x100,
+                 ownerData->homeZ / 0x100 + 0x10, -1);
+    path_set_jump(part, gNodeChainStepTable[kind], 0x50);
     part->part->onceScale = gNodeChainSceneScale[kind];
     sprite = part->sprite;
     sprite->scaleY = gNodeChainSpriteScale[kind];
@@ -687,25 +686,25 @@ void obj_place_by_owner_kind(struct Actor *part)
     part->state = obj_phase_countdown;
 }
 
-/* Hit callback (handler60) of a thrown part: when `hitter` strikes it from the front (lookup_slot
+/* Hit callback (handler60) of a thrown part: when `hitter` strikes it from the front (hammer_contact_check
    returns 0), the part flies back to its thrower's spot (4 px right, 1 px down and 40 px up from the
    object embedded at data + 8) at the chain speed for its kind, effect 0x2661 appears on the hitter,
    the sprite is no longer flipped and the part counts down in obj_phase_countdown. Returns
-   lookup_slot's result. */
+   hammer_contact_check's result. */
 s32 obj_lookup_slot_or_place(struct Actor *part, struct Actor *hitter, s32 kind)
 {
     u32 result;
 
-    result = lookup_slot(part, hitter, kind);
+    result = hammer_contact_check(part, hitter, kind);
     if (result == 0)
     {
         struct ActorPart *data = part->part;
         struct Actor *thrower = &data->body;
 
         /* positions are in 1/256 pixels */
-        place_targets(part, thrower->baseX / 0x100 + 4, thrower->baseY / 0x100 + 1,
-                      thrower->baseZ / 0x100 + 0x28, -1);
-        set_step_and_offsets(part, gNodeChainStepTable[data->body.work.scene.phase], 0x50);
+        path_set_end(part, thrower->baseX / 0x100 + 4, thrower->baseY / 0x100 + 1,
+                     thrower->baseZ / 0x100 + 0x28, -1);
+        path_set_jump(part, gNodeChainStepTable[data->body.work.scene.phase], 0x50);
         effect_spawn_at(0x2661, BASE_PX(hitter), hitter);
         part->sprite->oam.bits.flipX = 0;
         part->work.scene.phase = 0;
@@ -871,7 +870,7 @@ void obj_spawn_two_linked(struct Actor *obj, void *owner, s32 dx, s32 dy, s32 dz
     childB->flags.bits.noShadow = 1;
 }
 
-/* Clamps the Y key pair (obj + 0x88, low / high s16 halves) with clamp_reflect_offsets (the result
+/* Clamps the Y key pair (obj + 0x88, low / high s16 halves) with arc_through_peak (the result
    goes to arcHeight, the two offsets to dhStep / ground) and sets the step speed from the length of the
    X / clamped Y / Z vector: (speed << 6) / length, rounded, or 0x4000 for length 0. Clears bit 5 of
    flags. */
@@ -890,7 +889,7 @@ void obj_set_motion_from_keys(struct Actor *obj, u32 speed, u32 b)
 
     x = (s16)obj->targetY << 8;
     y = (s16)(obj->targetY >> 16) << 8;
-    clamped = clamp_reflect_offsets(&out1, &out2, x, y, b << 8);
+    clamped = arc_through_peak(&out1, &out2, x, y, b << 8);
     obj->arcHeight = clamped;
     b = (s16)clamped;
     {
@@ -975,8 +974,8 @@ void obj_wait_scene_mode(struct Actor *obj)
    motion keys 0x280 / 0x3C. */
 void obj_place_owner_target_a(struct Actor *obj)
 {
-    place_targets(obj, obj->target->part->homeX / 0x100, obj->target->part->homeY / 0x100, obj->baseZ / 0x100,
-                  0x100);
+    path_set_end(obj, obj->target->part->homeX / 0x100, obj->target->part->homeY / 0x100, obj->baseZ / 0x100,
+                 0x100);
     obj_set_motion_from_keys(obj, 0x380, 0xA4);
     obj->state = obj_wait_blend_then_detach;
 }
@@ -986,8 +985,8 @@ void obj_place_owner_target_a(struct Actor *obj)
  * for the blend to finish and detaches. The _a variant moves at 0x380 for 0xA4 frames. */
 void obj_place_owner_target_b(struct Actor *obj)
 {
-    place_targets(obj, obj->target->part->homeX / 0x100, obj->target->part->homeY / 0x100, obj->baseZ / 0x100,
-                  0x100);
+    path_set_end(obj, obj->target->part->homeX / 0x100, obj->target->part->homeY / 0x100, obj->baseZ / 0x100,
+                 0x100);
     obj_set_motion_from_keys(obj, 0x280, 0x3C);
     obj->state = obj_wait_blend_then_detach;
 }
@@ -1015,7 +1014,7 @@ void obj_phase_countdown(struct Actor *obj)
         obj->work.scene.phase = 4;
     }
     obj->work.scene.phase--;
-    step_motion(obj);
+    path_step(obj);
     if (obj->flags.motion.done)
     {
         obj_release(obj);
@@ -1030,8 +1029,8 @@ void obj_place_scene_target(struct Actor *obj)
 {
     if (gWorld->blockingTasks == NULL)
     {
-        place_targets(obj, HOME_PX(obj->part), 0x100);
-        set_motion_start(obj, 0x400);
+        path_set_end(obj, HOME_PX(obj->part), 0x100);
+        path_set_speed(obj, 0x400);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_release_when_idle_a;
         play_sound(0x11B, -1);
@@ -1100,7 +1099,7 @@ void world_set_link_callback(void (*callback)(struct Actor *obj))
  * (it is placed in the scene instead) and 0 is returned. */
 s32 obj_link_or_cancel(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = lookup_link_slot(obj, partner, kind);
+    u32 slot = enemy_hit_by_hammer(obj, partner, kind);
     if (slot != 0)
     {
         return slot;
@@ -1120,8 +1119,8 @@ s32 callback_return_0(struct Actor *obj, struct Actor *partner, s32 kind)
  * over to obj_idle_anim_b_part. */
 void obj_start_scene_move(struct Actor *obj)
 {
-    place_targets(obj, HOME_PX(obj->part), 0x100);
-    set_motion_start(obj, 0x300);
+    path_set_end(obj, HOME_PX(obj->part), 0x100);
+    path_set_speed(obj, 0x300);
     obj->work.scene.phase = 0;
     obj->state = obj_idle_anim_b_part;
 }
@@ -1180,18 +1179,18 @@ void obj_anim_stop_timer_up(struct Actor *obj)
    action 0xA. Then it waits in obj_idle_anim_b and clears slot 0x11B. */
 void obj_place_fixed_a(struct Actor *obj)
 {
-    place_targets(obj, 0x8A, 0x6C, 0, 0x100);
-    set_motion_start(obj, 0x380);
+    path_set_end(obj, 0x8A, 0x6C, 0, 0x100);
+    path_set_speed(obj, 0x380);
     sprite_set_action(obj, 0xA, 0, 0);
     obj->state = obj_idle_anim_b;
     play_sound(0x11B, -1);
 }
 
-/* Steps the object's motion (step_motion returns 1 while it is still moving). Once the motion is done,
+/* Steps the object's motion (path_step returns 1 while it is still moving). Once the motion is done,
    clears the sprite action, drops the state handler and stops song 0x11B. */
 void obj_release_when_idle_a(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;
@@ -1214,8 +1213,8 @@ void obj_anim_e_if_active(struct Actor *obj)
  * at 0x300, plays action 2, sets slot 0x11B to -1, and moves on to obj_idle_anim_3. */
 void obj_place_stored_xy(struct Actor *obj)
 {
-    place_targets(obj, obj->work.place.x, obj->work.place.y, 0, 0x100);
-    set_motion_start(obj, 0x300);
+    path_set_end(obj, obj->work.place.x, obj->work.place.y, 0, 0x100);
+    path_set_speed(obj, 0x300);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = obj_idle_anim_3;
     play_sound(0x11B, -1);
@@ -1231,8 +1230,8 @@ void callback_noop(struct Actor *obj)
    sets its motion start to 0x300, plays action 0xC, and moves on to obj_release_when_idle_c. */
 void obj_place_scene_anim_c(struct Actor *obj)
 {
-    place_targets(obj, HOME_PX(obj->part), 0x100);
-    set_motion_start(obj, 0x300);
+    path_set_end(obj, HOME_PX(obj->part), 0x100);
+    path_set_speed(obj, 0x300);
     sprite_set_action(obj, 0xC, 0, 0);
     obj->state = obj_release_when_idle_c;
 }
@@ -1242,7 +1241,7 @@ void obj_place_scene_anim_c(struct Actor *obj)
  * the world's link callback, then waits in obj_wait_world_then_flags. */
 void obj_idle_anim_b_part(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -1297,8 +1296,8 @@ void obj_place_scene_hold(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        place_targets(obj, HOME_PX(obj->part), 0x100);
-        set_motion_start(obj, 0x400);
+        path_set_end(obj, HOME_PX(obj->part), 0x100);
+        path_set_speed(obj, 0x400);
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = obj_release_when_idle_b;
         play_sound(0x11B, -1);
@@ -1309,7 +1308,7 @@ void obj_place_scene_hold(struct Actor *obj)
  * to 1, hands over to obj_anim_c_link_pair and stops song 0x11B (the one obj_place_fixed_a started). */
 void obj_idle_anim_b(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -1318,11 +1317,11 @@ void obj_idle_anim_b(struct Actor *obj)
     }
 }
 
-/* Idle step 3 of a scene object: while its motion runs it does nothing; once step_motion is done it plays
+/* Idle step 3 of a scene object: while its motion runs it does nothing; once path_step is done it plays
    sprite action 3, sets the sprite's mode to 1, hands over to obj_place_part_timer and stops song 0x11B. */
 void obj_idle_anim_3(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -1344,7 +1343,7 @@ void obj_detach_from_scene(struct Actor *obj)
 /* Steps the object's motion; once the motion has finished, drops its sprite action and state. */
 void obj_release_when_idle_c(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;
@@ -1392,11 +1391,11 @@ void obj_move_toward_owner(struct Actor *obj)
     }
 }
 
-/* Steps the object's motion (step_motion returns 1 while it is still moving). Once the motion is done,
+/* Steps the object's motion (path_step returns 1 while it is still moving). Once the motion is done,
    clears the sprite action, drops the state handler and stops song 0x11B. */
 void obj_release_when_idle_b(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;
@@ -1431,16 +1430,16 @@ void obj_set_scene_state(struct Actor *obj)
     if (obj->part->enemyState != 0)
     {
         obj->u.dx = ownerData->homeX / 0x100 + 0x2E;
-        place_targets(obj, ownerData->homeX / 0x100 + 0x2E, ownerData->homeY / 0x100 - 2,
-                      ownerData->homeZ / 0x100, 0x100);
+        path_set_end(obj, ownerData->homeX / 0x100 + 0x2E, ownerData->homeY / 0x100 - 2,
+                     ownerData->homeZ / 0x100, 0x100);
     }
     else
     {
         obj->u.dx = ownerData->homeX / 0x100 + 0x40;
-        place_targets(obj, ownerData->homeX / 0x100 + 0x40, ownerData->homeY / 0x100,
-                      ownerData->homeZ / 0x100, 0x100);
+        path_set_end(obj, ownerData->homeX / 0x100 + 0x40, ownerData->homeY / 0x100, ownerData->homeZ / 0x100,
+                     0x100);
     }
-    set_motion_start(obj, 0x100);
+    path_set_speed(obj, 0x100);
     sprite_set_action(obj, 0x19, 0, 0);
     obj->work.scene.phase = 0;
     obj->state = obj_track_scene_part;
@@ -1448,7 +1447,7 @@ void obj_set_scene_state(struct Actor *obj)
 
 /* Runs the move obj_set_scene_state started: while obj's x still differs from its move's packed x
  * (targetX, compared above the low byte), it leaves a trail effect every 10 frames, 0x297A left of
- * the destination x (dx) and 0x2971 from there on. When step_motion finishes the move, obj
+ * the destination x (dx) and 0x2971 from there on. When path_step finishes the move, obj
  * starts action modeByte + 4 and waits in obj_anim_mode5_timer3. */
 void obj_track_scene_part(struct Actor *obj)
 {
@@ -1471,7 +1470,7 @@ void obj_track_scene_part(struct Actor *obj)
         }
         obj->work.scene.phase--;
     }
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, obj->part->enemyState + 4, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -1501,7 +1500,7 @@ void obj_timer_anim_6(struct Actor *obj)
             {
                 effectId += 0x14;
             }
-            effect_from_table_obj(obj, effectId);
+            actor_spawn_hitbox(obj, effectId);
             obj->handlers[2] = obj_link_flag_set;
             obj->state = obj_place_part_mode_anim7;
             sound_stop_song(0x8A);
@@ -1546,8 +1545,8 @@ void obj_scene_move_or_stop(struct Actor *obj)
     {
         if (obj->work.vars[0] != 0)
         {
-            place_targets(obj, HOME_PX(obj->part), 0x100);
-            set_motion_start(obj, 0x200);
+            path_set_end(obj, HOME_PX(obj->part), 0x100);
+            path_set_speed(obj, 0x200);
             sprite_set_action(obj, 0x19, 0, 0);
             obj->work.scene.phase = 0;
             obj->state = obj_phase_wait_idle;
@@ -1703,7 +1702,7 @@ void obj_place_sprite_part(struct Actor *obj)
     play_sound(0xAD, -1);
 }
 
-/* Contact callback of a thrown child object: returns query_contact's result while it has one.
+/* Contact callback of a thrown child object: returns jump_contact_check's result while it has one.
    Otherwise the object is put on the ground (height 0x800, no vertical speed) and, for slots
    above 2, a part is placed into its slot from the world's motion table; the object then flies
    from its position to that part's target in a straight line (one step per 0x280 of distance,
@@ -1721,7 +1720,7 @@ s32 obj_query_contact_step(struct Actor *obj, struct Actor *other, s32 kind)
     s32 *phase;
     u32 contact;
 
-    contact = query_contact(obj, other, kind);
+    contact = jump_contact_check(obj, other, kind);
     if (contact != 0)
     {
         return contact;
@@ -1787,7 +1786,7 @@ s32 obj_link_flag_set(struct Actor *obj, struct Actor *other, s32 kind)
     u32 slot;
     struct ActorPart *part;
 
-    slot = lookup_link_slot(obj, other, kind);
+    slot = enemy_hit_by_hammer(obj, other, kind);
     if (slot == 0)
     {
         part = other->part;
@@ -1810,7 +1809,7 @@ void obj_phase_wait_idle(struct Actor *obj)
         obj->work.scene.phase = 10;
     }
     obj->work.scene.phase -= 1;
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;

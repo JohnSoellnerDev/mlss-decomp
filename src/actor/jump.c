@@ -99,7 +99,7 @@ void actor_spawn_child_4072(struct Actor *obj)
         child->flags.bits.noShadow = 1;
         child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
         child->flags.bits.attached = 0;
@@ -545,14 +545,14 @@ void obj_land_pose_link(struct Actor *obj)
         resolve_contact_action(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
                                HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(obj, 6, 0x4071, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
-/* Returns the slot lookup_slot finds for obj. If there is none, sets obj's aim.hero to 1 and returns 0. */
+/* Returns the slot hammer_contact_check finds for obj. If there is none, sets obj's aim.hero to 1 and returns 0. */
 s32 obj_find_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner, kind);
+    u32 found = hammer_contact_check(obj, partner, kind);
 
     if (found != 0)
     {
@@ -562,27 +562,27 @@ s32 obj_find_slot(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Once the current animation has ended, starts idle action 0 (sprite 0x4071) and moves on to wait_for_index. */
+/* Once the current animation has ended, starts idle action 0 (sprite 0x4071) and moves on to enemy_go_home_when_there. */
 void jump_obj_pose_active_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x4071, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
-/* Checks the object for contact with other (query_contact, kind). If something is found, returns it.
- * Otherwise the object waits for its index (wait_for_index) and returns 0. */
+/* Checks the object for contact with other (jump_contact_check, kind). If something is found, returns it.
+ * Otherwise the object waits for its index (enemy_go_home_when_there) and returns 0. */
 s32 obj_query_part_then_idle(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    u32 result = query_contact(obj, other, kind);
+    u32 result = jump_contact_check(obj, other, kind);
 
     if (result != 0)
     {
         return result;
     }
-    obj->state = wait_for_index;
+    obj->state = enemy_go_home_when_there;
     return 0;
 }
 
@@ -595,13 +595,13 @@ s32 obj_link_owner_then_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 }
 
 /* Idle state for an object with index 0: once it has been picked, it switches its sprite to
- * action 6 and waits in wait_for_index. */
+ * action 6 and waits in enemy_go_home_when_there. */
 void obj_index_zero_idle(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 6, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -661,7 +661,7 @@ void obj_timer_effect_then_state(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        gEffectFollower = effect_from_table_obj(obj, 0x1810);
+        gEffectFollower = actor_spawn_hitbox(obj, 0x1810);
         obj->state = actor_move_countdown_next;
         play_sound(0xAF, -1);
     }
@@ -801,7 +801,7 @@ s32 obj_lookup_part_then_wait(struct Actor *obj, struct Actor *partner, s32 kind
     u32 result;
 
     sound_stop_song(0x111);
-    result = lookup_part(obj, partner, kind);
+    result = enemy_hit_by_jump(obj, partner, kind);
     if (result != 0)
     {
         return result;
@@ -819,14 +819,14 @@ s32 obj_link_owner_then_descend(struct Actor *obj, struct Actor *partner, s32 ki
 }
 
 /* Falls one step: lowers the object's height (posH) by 0x200 a frame. When it reaches the ground (0 or
-   below) it lands at height 0 and moves to wait_for_index. */
+   below) it lands at height 0 and moves to enemy_go_home_when_there. */
 void obj_fall_to_idle(struct Actor *obj)
 {
     obj->posZ += -0x200;
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -849,20 +849,20 @@ u32 step_goto_set_action2(struct Actor *obj)
     return 1;
 }
 
-/* Stops song 0x81, then returns the result of lookup_part for obj with the same a and b. */
+/* Stops song 0x81, then returns the result of enemy_hit_by_jump for obj with the same a and b. */
 s32 obj_notify_lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return lookup_part(obj, partner, kind);
+    return enemy_hit_by_jump(obj, partner, kind);
 }
 
-/* Stops the current song, links the partner to this object, then moves to wait_for_index. Always returns
+/* Stops the current song, links the partner to this object, then moves to enemy_go_home_when_there. Always returns
  * 0. */
 s32 obj_link_other_then_idle(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     partner_link_update(obj, partner, 0xFF);
-    obj->state = wait_for_index;
+    obj->state = enemy_go_home_when_there;
     return 0;
 }
 
@@ -912,13 +912,13 @@ void obj_set_action2_then_state(struct Actor *obj)
     obj->state = obj_pose_active_move_to_base;
 }
 
-/* Counts obj->timer down one frame. When it runs out, obj plays action 6 and goes back to wait_for_index. */
+/* Counts obj->timer down one frame. When it runs out, obj plays action 6 and goes back to enemy_go_home_when_there. */
 void obj_timer_action6_idle(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 6, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 

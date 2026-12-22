@@ -116,7 +116,7 @@ void spawn_slot_sprite(struct Actor *obj)
         shot->state = move_by_velocity;
         shooter->body.touchFlags.bits.hitOnce = 0;
         shooter->body.touchFlags.bits.skipHurt = 0;
-        shot->handler68 = on_arrive;
+        shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[0] = obj_setup_and_place;
@@ -147,7 +147,7 @@ void spawn_slot_sprite(struct Actor *obj)
  * gWorld->slots[0], 0 while it is still flying). 1: plays action 7 (0x40B4) on the actor and on what it
  * carries, and remove_child_and_move drops it once that animation ends. Anything else: drops what it carries
  * at once, plays action 2 (0x40B3) and moves back to its part's target (phase is the target height) at speed
- * 0x200, then waits in wait_for_index. */
+ * 0x200, then waits in enemy_go_home_when_there. */
 void handle_group_mode(struct Actor *obj)
 {
     s32 result = gWorld->slots[0]->body.work.vars[0];
@@ -171,7 +171,7 @@ void handle_group_mode(struct Actor *obj)
             obj->flags.bits.absTarget = 1;
             obj->motionStart = 0;
             start_motion(obj);
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
         }
     }
 }
@@ -179,7 +179,7 @@ void handle_group_mode(struct Actor *obj)
 /* Arc step of the object spawn_slot_sprite throws: over arc.frames frames, x goes linearly from dx (whole
  * pixels) by arc.dx, and the height follows a parabola that starts and ends at dh and peaks 0x40 pixels
  * higher halfway (arc.curve is the negative curvature). dy counts down alongside.
- * On landing: action 0 (0x40AA), counter 2, then waits in wait_for_index. */
+ * On landing: action 0 (0x40AA), counter 2, then waits in enemy_go_home_when_there. */
 void move_by_velocity(struct Actor *obj)
 {
     s32 fromMid;
@@ -199,7 +199,7 @@ void move_by_velocity(struct Actor *obj)
     {
         sprite_set_action(obj, 0, 0x40AA, 0);
         obj->work.hop.phase = 2;
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -394,7 +394,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->flags.bits.noShadow = 1;
         leftA->touchFlags.bits.hitOnce = 0;
         leftA->touchFlags.bits.skipHurt = 0;
-        leftA->handler68 = on_arrive;
+        leftA->handler68 = actor_end_attack;
         share_attack(leftA, obj);
         obj_list_push_default(leftA);
         leftA->handlers[0] = bind_part_then_step;
@@ -422,7 +422,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->state = scroll_obj_out;
         leftB->touchFlags.bits.hitOnce = 0;
         leftB->touchFlags.bits.skipHurt = 0;
-        leftB->handler68 = on_arrive;
+        leftB->handler68 = actor_end_attack;
         share_attack(leftB, obj);
         obj_list_push_default(leftB);
         leftB->handlers[0] = roll_action_chance;
@@ -548,7 +548,7 @@ void move_by_speed_xy(struct Actor *obj)
  * (arc.dx, arc.dy) over arc.frames frames, on a parabola (coefficient arc.curve) 0x30 px above the
  * start height at its middle. Once past the middle and down to the ground, it lands on its
  * part's target height, spawns effect 0x2214 there, shows sprite 0x40B3, releases its child and
- * waits (wait_for_index). */
+ * waits (enemy_go_home_when_there). */
 void move_by_speed_then_land(struct Actor *obj)
 {
     s32 fromMiddle;
@@ -570,7 +570,7 @@ void move_by_speed_then_land(struct Actor *obj)
         effect_spawn_at(0x2214, obj->posX / 0x100, obj->posY / 0x100, groundH / 0x100, obj);
         sprite_set_action(obj, 0, 0x40B3, 0);
         obj_release(obj->child);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -712,11 +712,11 @@ void count_dx_and_notify(struct Actor *obj)
     }
 }
 
-/* Returns the object's link slot when lookup_link_slot finds one. Otherwise the object sets its target
+/* Returns the object's link slot when enemy_hit_by_hammer finds one. Otherwise the object sets its target
  * height to 0x300, moves on to reset_height_motion and returns 0. */
 s32 lookup_part_b_then_step(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = lookup_link_slot(obj, partner, kind);
+    u32 slot = enemy_hit_by_hammer(obj, partner, kind);
     if (slot == 0)
     {
         obj->targetZ = 0x300;
@@ -741,7 +741,7 @@ void remove_child_and_move(struct Actor *obj)
         obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 

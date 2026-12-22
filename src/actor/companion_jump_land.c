@@ -165,9 +165,9 @@ void spawn_twelve_parts(struct Actor *body)
  * value in height), and goes on to focus_follow_fall_step. */
 void pose_offset_place(struct Actor *body)
 {
-    place_targets(body, body->baseX / 0x100, body->baseY / 0x100,
-                  (body->target->part->id == PART_ID_MARIO) ? 0x22 : 0x26, 0x100);
-    set_motion_start(body, 0x300);
+    path_set_end(body, body->baseX / 0x100, body->baseY / 0x100,
+                 (body->target->part->id == PART_ID_MARIO) ? 0x22 : 0x26, 0x100);
+    path_set_speed(body, 0x300);
     play_sound(0xA3, -1); /* plays sound 0xA3 */
     obj_list_push_default(body);
     body->handlers[0] = tick_timer_or_remove;
@@ -178,15 +178,15 @@ void pose_offset_place(struct Actor *body)
     body->state = focus_follow_fall_step;
 }
 
-/* Bounce step while the body is in the air: step_motion moves it along, and while its tick is set
+/* Bounce step while the body is in the air: path_step moves it along, and while its tick is set
  * gravity pulls the speed down and the tick follows it, which moves the body's height. When the tick
- * falls to zero the body lands and goes idle. Once step_motion reports the motion over, it drops the
+ * falls to zero the body lands and goes idle. Once path_step reports the motion over, it drops the
  * partner count and hands over to body_fall_and_land. */
 void focus_follow_fall_step(struct Actor *body)
 {
     u8 moving;
 
-    moving = step_motion(body);
+    moving = path_step(body);
     if (body->work.vars[3] != 0)
     {
         body->dh = body->dh - 0xA0;
@@ -238,8 +238,8 @@ void body_fall_and_land(struct Actor *body)
     if (body->part->enemyState == 0)
     {
         obj_list_remove(body);
-        place_targets(body, body->baseX / 0x100, body->baseY / 0x100, 0xA0, 0x100);
-        set_motion_start(body, 0x400);
+        path_set_end(body, body->baseX / 0x100, body->baseY / 0x100, 0xA0, 0x100);
+        path_set_speed(body, 0x400);
         PLAY_LOOP(body, 2);
         play_sound(0xA3, -1);
         body->state = step_motion_or_remove;
@@ -431,11 +431,11 @@ void countdown_then_next_state(struct Actor *body)
     }
 }
 
-/* Advances the body's motion one step; once step_motion reports it has finished (returns 0), the body is
+/* Advances the body's motion one step; once path_step reports it has finished (returns 0), the body is
  * released. */
 void step_motion_or_remove(struct Actor *body)
 {
-    if (step_motion(body) == 0)
+    if (path_step(body) == 0)
     {
         obj_release(body);
     }
@@ -546,7 +546,7 @@ void spawn_child_part(struct Actor *body)
         body->child = child;
         obj_child_flags(body, child, 1);
         child->state = companion_jump_land_step_toward_partner;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         child->handler54 = reset_to_counter_state;
         child->attack = body->attack;
         obj_list_push_default(child);
@@ -571,7 +571,7 @@ void spawn_child_part(struct Actor *body)
 }
 
 /* One frame of a part's jump toward the partner's home spot: adds the acceleration dy to the speed dx and
- * places the body that far (move_step) from its target position, in the direction of the partner's home spot
+ * places the body that far (set_velocity_3d) from its target position, in the direction of the partner's home spot
  * seen from 0x500 above the data's position. Once the speed has come down to -vars[0] (the launch speed,
  * negated) it lands: the body inside the data (at +8) takes over attack, plays action 0x13 and waits in
  * set_state_when_shown, and this part is released. */
@@ -586,9 +586,9 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
     s32 aimHeight = 0x500;
 
     *speed += body->dy;
-    move_step(&offsetX, &offsetY, &offsetZ, partner->part->homeX - data->body.baseX,
-              partner->part->homeY - data->body.baseY, partner->part->homeZ - (data->body.baseZ + aimHeight),
-              *speed);
+    set_velocity_3d(&offsetX, &offsetY, &offsetZ, partner->part->homeX - data->body.baseX,
+                    partner->part->homeY - data->body.baseY,
+                    partner->part->homeZ - (data->body.baseZ + aimHeight), *speed);
     body->posX = body->baseX + offsetX;
     body->posY = body->baseY + offsetY;
     body->posZ = body->baseZ + offsetZ;
@@ -597,7 +597,7 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
         struct Actor *owner = &data->body;
 
         owner->state = set_state_when_shown;
-        owner->handler68 = on_arrive;
+        owner->handler68 = actor_end_attack;
         owner->attack = body->attack;
         sprite_set_action(owner, 0x13, 0, 0);
         body->attack = NULL;
@@ -605,13 +605,13 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
     }
 }
 
-/* Hit from `attacker` on `target`: if query_contact reports a hit (0), the damage is
+/* Hit from `attacker` on `target`: if jump_contact_check reports a hit (0), the damage is
    (pow * 0.4 * powScale - defense * 0.2 * defScale) / 2, times the attacker's damageScale when that is
    above 1.0, and at least 1. It's dealt through apply_partner_effect at the attacker's position, and the
-   target is stunned for 8 frames. Returns query_contact's result. */
+   target is stunned for 8 frames. Returns jump_contact_check's result. */
 s32 contact_effect(struct Actor *target, struct Actor *attacker, s32 kind)
 {
-    s32 contact = query_contact(target, attacker, kind);
+    s32 contact = jump_contact_check(target, attacker, kind);
 
     if (contact == 0)
     {
@@ -624,12 +624,12 @@ s32 contact_effect(struct Actor *target, struct Actor *attacker, s32 kind)
     return contact;
 }
 
-/* Contact handler: when other hits body (lookup_slot returns 0), deals other's damage to body:
+/* Contact handler: when other hits body (hammer_contact_check returns 0), deals other's damage to body:
    (pow * 0.4 * powScale - defense * 0.2 * defScale) / 2, times other's damageScale when it's above
-   1.0, at least 1. Then body goes back to its counter state for 8 frames. Returns lookup_slot's result. */
+   1.0, at least 1. Then body goes back to its counter state for 8 frames. Returns hammer_contact_check's result. */
 s32 slot_contact_effect(struct Actor *body, struct Actor *other, s32 kind)
 {
-    s32 slot = lookup_slot(body, other, kind);
+    s32 slot = hammer_contact_check(body, other, kind);
 
     if (slot == 0)
     {
@@ -663,7 +663,7 @@ void counter_then_begin_motion(struct Actor *body)
 }
 
 /* One frame of a falling body: its fall speed (dh) eases toward the target height and is added to posZ. Once
- * the fall ends (motionLeft is 0), the linked body (at body->data + 8) takes over with on_arrive and either
+ * the fall ends (motionLeft is 0), the linked body (at body->data + 8) takes over with actor_end_attack and either
  * shows its landing pose or stops, and this body is released. */
 void fall_step_then_remove(struct Actor *body)
 {
@@ -676,7 +676,7 @@ void fall_step_then_remove(struct Actor *body)
     {
         struct Actor *linked = &body->part->body;
 
-        linked->handler68 = on_arrive;
+        linked->handler68 = actor_end_attack;
         linked->attack = body->attack;
         body->attack = NULL;
         if (linked->part->hp != 0)
@@ -686,7 +686,7 @@ void fall_step_then_remove(struct Actor *body)
         }
         else
         {
-            obj_stop(linked);
+            enemy_defeat(linked);
         }
         obj_release(body);
     }
@@ -706,7 +706,7 @@ void set_state_when_shown(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
-        body->state = wait_for_index;
+        body->state = enemy_go_home_when_there;
     }
 }
 
@@ -825,13 +825,13 @@ void anim4_with_effect_rate(struct Actor *body)
     }
 }
 
-/* State after anim4_with_effect_rate: steps the body's motion (state_stack_advance_progress) and every 13
+/* State after anim4_with_effect_rate: steps the body's motion (path_advance_flagged) and every 13
  * frames (vars[3] counts them) spawns effect 0x2622 at its position plus its (landX, landY, landZ) pixel
  * offset. Once the motion is done it plays sound 0x85, starts action 5 in sprite mode 1 and goes on to
  * spawn_effect_child. */
 void advance_and_fx_when_ready(struct Actor *body)
 {
-    state_stack_advance_progress(body);
+    path_advance_flagged(body);
     body->work.vars[3] += 1;
     if (body->work.vars[3] > 12)
     {
@@ -887,9 +887,9 @@ void setup_group_motion(struct Actor *body)
     {
         s32 height = body->work.vars[0];
 
-        place_targets(body, partner->baseX / 0x100, partner->baseY / 0x100, height, -1);
+        path_set_end(body, partner->baseX / 0x100, partner->baseY / 0x100, height, -1);
         body->arcHeight = body->work.vars[2];
-        set_motion_offsets(body, body->work.vars[1] << 8);
+        path_set_jump_speed(body, body->work.vars[1] << 8);
     }
     body->state = step_then_remove_if_flagged;
 }
@@ -902,7 +902,7 @@ void step_and_detach_child(struct Actor *body)
 {
     struct Actor *partner = body->target;
 
-    step_motion(body);
+    path_step(body);
     if (body->flags.motion.done)
     {
         struct Actor *member = body->part->body.target;
@@ -930,7 +930,7 @@ void remove_when_group_idle(struct Actor *body)
 /* Steps the body's motion one frame. Once the motion is done (flags.motion.done), the body is released. */
 void step_then_remove_if_flagged(struct Actor *body)
 {
-    step_motion(body);
+    path_step(body);
     if (body->flags.motion.done)
     {
         obj_release(body);
@@ -942,7 +942,7 @@ void step_then_remove_if_flagged(struct Actor *body)
    group_targets_then_step. Returns the slot. */
 s32 slot_effect_then_detach(struct Actor *body, struct Actor *other, s32 kind)
 {
-    s32 slot = lookup_slot(body, other, kind);
+    s32 slot = hammer_contact_check(body, other, kind);
 
     if (slot == 0)
     {
@@ -996,10 +996,10 @@ void group_targets_then_step(struct Actor *body)
     {
         u16 offset;
 
-        place_targets(body, partner->baseX / 0x100, partner->baseY / 0x100, 0x10, -1);
+        path_set_end(body, partner->baseX / 0x100, partner->baseY / 0x100, 0x10, -1);
         offset = 0x10;
         body->arcHeight = offset;
-        set_motion_offsets(body, 0x600);
+        path_set_jump_speed(body, 0x600);
     }
     body->state = step_and_detach_child;
 }

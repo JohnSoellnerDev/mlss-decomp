@@ -33,7 +33,7 @@ void obj_spawn_child_412b(struct Actor *obj)
         obj->child = child;
         child->flags.bits.noShadow = 1;
         pass_hit_flags(child, obj);
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
         child->targetX = obj->baseX + 0x2200;
@@ -133,7 +133,7 @@ void actor_start_pair(struct Actor *obj)
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
             obj_child_flags(obj, shot, 1);
-            shot->handler68 = on_arrive;
+            shot->handler68 = actor_end_attack;
             share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
@@ -148,7 +148,7 @@ void actor_start_pair(struct Actor *obj)
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
             obj_child_flags(obj, shot, 1);
-            shot->handler68 = on_arrive;
+            shot->handler68 = actor_end_attack;
             share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
@@ -527,7 +527,7 @@ s32 actor_link_owner_scroll(struct Actor *obj, struct Actor *partner, s32 kind)
 /* Looks up obj's part. If there is none, obj goes to actor_fire_event_idle and 0 is returned. */
 s32 actor_lookup_part_then_idle(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 part = lookup_part(obj, partner, kind);
+    u32 part = enemy_hit_by_jump(obj, partner, kind);
 
     if (part == 0)
     {
@@ -550,27 +550,27 @@ void actor_slide_left_to_part_x(struct Actor *obj)
     {
         obj->posX = stopX;
         sprite_set_action(obj, 0xA, 0, 0);
-        gEffectFollower = effect_from_table_obj(obj, 0x1608);
+        gEffectFollower = actor_spawn_hitbox(obj, 0x1608);
         play_sound(0xAF, -1);
         obj->state = actor_action_b_idle;
     }
 }
 
-/* Stops song 0x11A, then waits for the object's index (wait_for_index). */
+/* Stops song 0x11A, then waits for the object's index (enemy_go_home_when_there). */
 void actor_fire_event_idle(struct Actor *obj)
 {
     sound_stop_song(0x11A);
-    obj->state = wait_for_index;
+    obj->state = enemy_go_home_when_there;
 }
 
-/* Once the pose's animation has played out, plays action 0xB and goes back to wait_for_index. The idle step
+/* Once the pose's animation has played out, plays action 0xB and goes back to enemy_go_home_when_there. The idle step
  * after actor_slide_left_to_part_x. */
 void actor_action_b_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -748,7 +748,7 @@ void actor_fall_place_sprite(struct Actor *obj)
  * switches to actor_wait_index_action6 at index 0. Returns the slot found, or 0. */
 s32 actor_lookup_slot_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner, kind);
+    u32 found = hammer_contact_check(obj, partner, kind);
 
     if (found == 0)
     {
@@ -817,13 +817,13 @@ u32 actor_init_pose_wait(struct Actor *obj)
 }
 
 /* When the pose's animation has ended, switches the sprite to action 9 and waits for the index
- * (wait_for_index). */
+ * (enemy_go_home_when_there). */
 void actor_action9_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 9, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 

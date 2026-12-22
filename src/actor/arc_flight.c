@@ -49,7 +49,7 @@ void obj_spawn_part_start(struct Actor *obj)
     {
         obj_child_flags(obj, child, 1);
     }
-    child->handler68 = on_arrive;
+    child->handler68 = actor_end_attack;
     do
     {
         share_attack(child, obj);
@@ -226,7 +226,7 @@ void obj_action11_then_idle(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -514,7 +514,7 @@ void part_arc_land_spawn(struct Actor *obj)
 
         obj->child = child;
         obj_child_flags(obj, child, 1);
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
         child->timer = 30;
@@ -529,7 +529,7 @@ void part_arc_land_spawn(struct Actor *obj)
 /* Flies the object back along its arc (see obj_spawn_arc_child), one frame per call with the
  * timer counting down: x and y go linearly from the start toward the target, the height follows
  * the parabola arc.curve * (timer - duration / 2)^2 on top of the start height + 0x30. Past the
- * start it plays action 7 and waits in wait_for_index. */
+ * start it plays action 7 and waits in enemy_go_home_when_there. */
 void obj_drift_step(struct Actor *obj)
 {
     s32 fromPeak;
@@ -546,7 +546,7 @@ void obj_drift_step(struct Actor *obj)
     if (--obj->timer < 0)
     {
         sprite_set_action(obj, 7, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -557,11 +557,11 @@ s32 actor_arc_flight_callback(struct Actor *obj, struct Actor *partner, s32 kind
     return -1;
 }
 
-/* Returns the object's link slot if lookup_link_slot finds one. Otherwise the object waits: it plays
+/* Returns the object's link slot if enemy_hit_by_hammer finds one. Otherwise the object waits: it plays
    sprite action 1, starts a 20-frame countdown in targetX (obj_count_then_wait) and returns 0. */
 s32 obj_find_link_or_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_link_slot(obj, partner, kind);
+    u32 found = enemy_hit_by_hammer(obj, partner, kind);
     u32 result;
     if (found == 0)
     {
@@ -685,7 +685,7 @@ void obj_fall_bounce_step(struct Actor *obj)
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -709,7 +709,7 @@ void obj_spawn_arc_child(struct Actor *obj)
                           obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[2] = obj_owner_check_place;
@@ -823,7 +823,7 @@ void obj_spawn_child_append(struct Actor *obj)
         }
         tail->child = spawned;
         obj_child_flags(obj, spawned, 1);
-        spawned->handler68 = on_arrive;
+        spawned->handler68 = actor_end_attack;
         share_attack(spawned, obj);
         obj_list_push_default(spawned);
         spawned->handlers[0] = obj_link_owner_callback;
@@ -838,7 +838,7 @@ void obj_spawn_child_append(struct Actor *obj)
 
 /* Plays the wait animation while dx counts down: when dx runs out, the timer ticks. While the
    timer is left, it plays action 7 and goes on to obj_spawn_child_append; when the timer is
-   used up it plays action 9 and waits for the index to reach zero (wait_for_index). */
+   used up it plays action 9 and waits for the index to reach zero (enemy_go_home_when_there). */
 void obj_timer_dx_steps(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -846,7 +846,7 @@ void obj_timer_dx_steps(struct Actor *obj)
         if (obj->timer == 0)
         {
             sprite_set_action(obj, 9, 0, 0);
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
             return;
         }
         sprite_set_action(obj, 6, 0, 0);
@@ -861,15 +861,15 @@ void obj_timer_dx_steps(struct Actor *obj)
     else
     {
         sprite_set_action(obj, 9, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
-// Contact callback: if query_contact returns nothing (0), the actor starts falling and removes itself,
-// with effect 0x10C6 spawned at its base point. Otherwise returns query_contact's answer.
+// Contact callback: if jump_contact_check returns nothing (0), the actor starts falling and removes itself,
+// with effect 0x10C6 spawned at its base point. Otherwise returns jump_contact_check's answer.
 s32 obj_contact_callback(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = query_contact(obj, partner, kind);
+    u32 result = jump_contact_check(obj, partner, kind);
 
     if (result != 0)
     {
@@ -951,13 +951,13 @@ void obj_drift_by_target_x(struct Actor *obj)
     }
 }
 
-// While the object's animation has ended, the object moves to wait_for_index. Does nothing while the flag is
+// While the object's animation has ended, the object moves to enemy_go_home_when_there. Does nothing while the flag is
 // clear.
 void obj_idle_when_pose_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 

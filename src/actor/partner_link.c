@@ -53,7 +53,7 @@ void obj_spawn_part_child(struct Actor *obj)
         child->work.velocity.x = obj->work.velocity.x;
         child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
         child->touchFlags.bits.skipHurt = 0;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[0] = obj_pair_link_state;
@@ -100,7 +100,7 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
             obj->child = child;
             child->showFlags.bits.shadow = 4;
             pass_hit_flags(child, obj);
-            child->handler68 = on_arrive;
+            child->handler68 = actor_end_attack;
             share_attack(child, obj);
             child->targetX = obj->baseX;
             child->drawGroup = obj->drawGroup;
@@ -154,7 +154,7 @@ void obj_spawn_child_by_slot(struct Actor *obj)
             child->showFlags.bits.shadow = 2;
             child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
             child->touchFlags.bits.skipHurt = 0;
-            child->handler68 = on_arrive;
+            child->handler68 = actor_end_attack;
             share_attack(child, obj);
             child->drawGroup = obj->drawGroup;
             obj_list_push_default(child);
@@ -263,11 +263,11 @@ void obj_timer_move_part_target(struct Actor *obj)
 }
 
 /* Handler for a charging attacker (its contact handler while it dashes, see obj_timer_move_sprite). If
- * lookup_link_slot finds a link, returns it. Otherwise plays action 1, starts a 20-frame timer and moves on
+ * enemy_hit_by_hammer finds a link, returns it. Otherwise plays action 1, starts a 20-frame timer and moves on
  * to obj_timer_move_part_target, returning 0. */
 s32 obj_lookup_part_b_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_link_slot(obj, partner, kind);
+    u32 found = enemy_hit_by_hammer(obj, partner, kind);
 
     if (found != 0)
         return found;
@@ -306,11 +306,11 @@ void obj_timer_place_sprite_index_zero(struct Actor *obj)
     }
 }
 
-/* Contact handler of a part: returns the contact query_contact finds. When there is none, the part releases
+/* Contact handler of a part: returns the contact jump_contact_check finds. When there is none, the part releases
  * itself and returns 0. */
 s32 obj_query_part_finish(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    u32 result = query_contact(obj, other, kind);
+    u32 result = jump_contact_check(obj, other, kind);
 
     if (result != 0)
     {
@@ -352,11 +352,11 @@ void actor_idle_reset_alt(struct Actor *obj)
     }
 }
 
-/* If lookup_slot finds the slot, return it. Otherwise spawn the 0xD82 effect at the actor's
+/* If hammer_contact_check finds the slot, return it. Otherwise spawn the 0xD82 effect at the actor's
  * position, release the actor and stop song 0x58. */
 s32 actor_lookup_or_remove(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner, kind);
+    u32 found = hammer_contact_check(obj, partner, kind);
 
     if (found != 0)
     {
@@ -471,7 +471,7 @@ void actor_action2_then_move_high(struct Actor *obj)
     obj->state = obj_pose_active_move_high;
 }
 
-/* State: releases obj once its index is 0 (its turn in the index queue, as in wait_for_index). Until
+/* State: releases obj once its index is 0 (its turn in the index queue, as in enemy_go_home_when_there). Until
  * then the object does nothing. */
 void actor_release_when_free(struct Actor *obj)
 {
@@ -564,7 +564,7 @@ void actor_spawn_motion_child(struct Actor *obj)
         obj->child = child;
         child->showFlags.bits.shadow = 6;
         pass_hit_flags(child, obj);
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[0] = actor_unlink_partners_and_release;
@@ -714,7 +714,7 @@ void actor_effect_then_wait_index(struct Actor *obj)
 /*
  * State: each time the animation ends, counts the timer down; at 0 plays action 7 (0xF in the
  * turn.side variant) and spawns object 0x40D0 at the base with the pose's facing. The child gets
- * flags79 bit 0, this object's skipHurt and hitOnce, on_arrive as its arrival handler, attack and the
+ * flags79 bit 0, this object's skipHurt and hitOnce, actor_end_attack as its arrival handler, attack and the
  * owner, and a counter one higher than this one's. Then goes to actor_action8_or_10_timer.
  */
 void actor_spawn_counted_child(struct Actor *obj)
@@ -733,7 +733,7 @@ void actor_spawn_counted_child(struct Actor *obj)
             obj->child = child;
             child->flags.bits.noShadow = 1;
             pass_hit_flags(child, obj);
-            child->handler68 = on_arrive;
+            child->handler68 = actor_end_attack;
             share_attack(child, obj);
             child->drawDepth = obj->drawDepth + 1;
             obj->state = actor_action8_or_10_timer;
@@ -770,7 +770,7 @@ void actor_finish_with_child_effect(struct Actor *obj)
                 sprite_set_action(obj->child, 0x11, 0, 0);
                 effectId = 0x159E;
             }
-            gEffectFollower = effect_from_table_obj(obj, effectId);
+            gEffectFollower = actor_spawn_hitbox(obj, effectId);
             obj->handlers[0] = actor_link_partner_then_step;
             obj->state = actor_action_a_or_12_child;
         }
@@ -806,7 +806,7 @@ void actor_finish_child_effect_b(struct Actor *obj)
                 sprite_set_action(obj->child, 0x13, 0, 0);
                 effectId = 0x15D3;
             }
-            gEffectFollower = effect_from_table_obj(obj, effectId);
+            gEffectFollower = actor_spawn_hitbox(obj, effectId);
             obj->handlers[0] = actor_link_partner_then_step;
             obj->state = actor_countdown_release_child;
         }
@@ -941,11 +941,11 @@ void actor_action8_or_10_timer(struct Actor *obj)
     }
 }
 
-/* Waits for a slot: returns the slot lookup_slot finds. If there is none, the actor moves on to
+/* Waits for a slot: returns the slot hammer_contact_check finds. If there is none, the actor moves on to
  * actor_plan_arc_path and returns 0. */
 s32 actor_wait_for_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner, kind);
+    u32 found = hammer_contact_check(obj, partner, kind);
     if (found == 0)
     {
         obj->state = actor_plan_arc_path;
@@ -1014,7 +1014,7 @@ void actor_countdown_release_partners(struct Actor *obj)
                 }
                 else
                 {
-                    obj_stop(partner);
+                    enemy_defeat(partner);
                 }
             }
         }

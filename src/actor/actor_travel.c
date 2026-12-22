@@ -121,7 +121,7 @@ void spawn_child_4059_b(struct Actor *obj)
 
 /* While the object's index is 0, counts its timer down; when it runs out the object leaves
  * the list and starts moving 0x3000 to the right of its base, set to action 2 and state
- * wait_for_index. */
+ * enemy_go_home_when_there. */
 void release_then_move(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
@@ -131,7 +131,7 @@ void release_then_move(struct Actor *obj)
             obj_list_remove(obj);
             MOVE_TO(obj, obj->baseX + 0x3000, obj->baseY, obj->baseZ, 0x600);
             PLAY_LOOP(obj, 2);
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
         }
     }
 }
@@ -625,7 +625,7 @@ void wait_then_spawn_walker(struct Actor *obj)
             firstData--;
         secondData = firstData + 1;
         dy = -0x20;
-        move_step(&offsetX, &offsetY, &offsetH, 0xE, dy, 0, 0x2000);
+        set_velocity_3d(&offsetX, &offsetY, &offsetH, 0xE, dy, 0, 0x2000);
         if (obj->target->part == secondData)
         {
             offsetX = -offsetX;
@@ -1025,12 +1025,12 @@ void part_landing_step(struct Actor *obj)
     }
 }
 
-/* Calls on_arrive for the actor when its animation has ended; otherwise does nothing. */
+/* Calls actor_end_attack for the actor when its animation has ended; otherwise does nothing. */
 void pose_update_if_visible_a(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -1144,11 +1144,11 @@ void wait_then_remove_part(struct Actor *obj)
     }
 }
 
-/* Once the actor's state timer has run out, the actor has arrived: calls on_arrive. */
+/* Once the actor's state timer has run out, the actor has arrived: calls actor_end_attack. */
 void arrive_when_timer_done(struct Actor *obj)
 {
     if (obj->timer == 0)
-        on_arrive(obj);
+        actor_end_attack(obj);
 }
 
 /* Part step: hands the object to arm_slot_motions, which times its slot motions on the next frame. Returns
@@ -1163,7 +1163,7 @@ s32 part_step_arm_slot_motions(struct Actor *obj)
 void pose_update_if_visible_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-        on_arrive(obj);
+        actor_end_attack(obj);
 }
 
 /* Switches the actor to the arm_timed_motion_art6_v5 state handler; the state runs on later frames. */
@@ -1173,11 +1173,11 @@ s32 enter_arm_timed_motion_art6_v5(struct Actor *obj)
     return 1;
 }
 
-/* Once the pose's animation has finished, the object arrives (on_arrive). */
+/* Once the pose's animation has finished, the object arrives (actor_end_attack). */
 void pose_update_if_visible_c(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-        on_arrive(obj);
+        actor_end_attack(obj);
 }
 
 /* Switches the actor to the arm_timed_motion_art2_v5 state handler (a 5-frame action 2 motion); returns 1. */
@@ -1187,11 +1187,11 @@ s32 enter_arm_timed_motion_art2_v5(struct Actor *obj)
     return 1;
 }
 
-/* State for a visible actor playing action 9: once the pose's animation is over, runs on_arrive. */
+/* State for a visible actor playing action 9: once the pose's animation is over, runs actor_end_attack. */
 void pose_update_if_visible_d(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-        on_arrive(obj);
+        actor_end_attack(obj);
 }
 
 /* Part step: switches the object to arm_timed_motion_art6_v5_b (sprite motion 6 for 5 frames, then begin_wait_act7_b).
@@ -1202,12 +1202,12 @@ s32 enter_arm_timed_motion_art6_v5_b(struct Actor *obj)
     return 1;
 }
 
-/* Calls on_arrive for the actor when its animation has ended; otherwise does nothing. */
+/* Calls actor_end_attack for the actor when its animation has ended; otherwise does nothing. */
 void pose_update_if_visible_e(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -1245,7 +1245,7 @@ s32 part_step_move_to_owner_base_3000(struct Actor *obj)
 void pose_update_if_visible_f(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-        on_arrive(obj);
+        actor_end_attack(obj);
 }
 
 /* Step: switches the actor to arm_timed_motion_art7_v3, which plays the timed arm motion; returns 1 (step
@@ -1256,11 +1256,11 @@ s32 enter_arm_timed_motion_art7_v3(struct Actor *obj)
     return 1;
 }
 
-/* Calls on_arrive for the actor when its pose's current animation has ended. */
+/* Calls actor_end_attack for the actor when its pose's current animation has ended. */
 void pose_update_if_visible_g(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-        on_arrive(obj);
+        actor_end_attack(obj);
 }
 
 /* Enter step: switches the object to arm_timed_motion_art2_v3, which starts timed motion 2 on the next
@@ -1284,14 +1284,14 @@ void remove_if_no_index(struct Actor *obj)
     }
 }
 
-/* For the object at index 0: stops song 0x6C, sets the pose's turn bit, then calls on_arrive. */
+/* For the object at index 0: stops song 0x6C, sets the pose's turn bit, then calls actor_end_attack. */
 void turn_and_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x6C);
         obj->sprite->oam.bits.flipX = 1;
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -1341,9 +1341,9 @@ void arm_wait_by_mode(struct Actor *obj)
     }
     obj->timer = frames;
     if (target->part->id == PART_ID_MARIO)
-        motion_timed(obj, 2, 8);
+        actor_play_timed(obj, 2, 8);
     if (target->part->id == PART_ID_LUIGI)
-        motion_timed(obj, 6, 8);
+        actor_play_timed(obj, 6, 8);
     obj->savedState = set_action_by_mode;
 }
 
@@ -1359,11 +1359,11 @@ void clear_record_b4(struct Actor *obj)
     }
 }
 
-/* Once the current animation has ended, the actor has arrived: calls on_arrive. */
+/* Once the current animation has ended, the actor has arrived: calls actor_end_attack. */
 void on_arrive_if_posed_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-        on_arrive(obj);
+        actor_end_attack(obj);
 }
 
 /* Sets the actor's timer to 12 frames, starts timed motion 2 over those 12 frames, and moves on to
@@ -1371,7 +1371,7 @@ void on_arrive_if_posed_b(struct Actor *obj)
 void arm_timed_motion_art2_v12(struct Actor *obj)
 {
     obj->timer = 12;
-    motion_timed(obj, 2, 12);
+    actor_play_timed(obj, 2, 12);
     obj->savedState = wait_then_spawn_walker;
 }
 
@@ -1381,18 +1381,18 @@ void arm_slot_motions(struct Actor *obj)
 {
     obj->timer = 0x18;
     if (obj->target->part->id == PART_ID_MARIO)
-        motion_timed(obj, 4, 0);
+        actor_play_timed(obj, 4, 0);
     if (obj->target->part->id == PART_ID_LUIGI)
-        motion_timed(obj, 6, 0);
+        actor_play_timed(obj, 6, 0);
     obj->savedState = wait_then_spawn_traveler;
 }
 
-/* Arms a 5-frame timer and starts timed motion 6 (motion_timed), then moves the actor on to
+/* Arms a 5-frame timer and starts timed motion 6 (actor_play_timed), then moves the actor on to
    begin_wait_act7. */
 void arm_timed_motion_art6_v5(struct Actor *obj)
 {
     obj->timer = 5;
-    motion_timed(obj, 6, 5);
+    actor_play_timed(obj, 6, 5);
     obj->savedState = begin_wait_act7;
 }
 
@@ -1401,7 +1401,7 @@ void arm_timed_motion_art6_v5(struct Actor *obj)
 void arm_timed_motion_art2_v5(struct Actor *obj)
 {
     obj->timer = 5;
-    motion_timed(obj, 2, 5);
+    actor_play_timed(obj, 2, 5);
     obj->savedState = begin_wait_act3;
 }
 
@@ -1410,7 +1410,7 @@ void arm_timed_motion_art2_v5(struct Actor *obj)
 void arm_timed_motion_art6_v5_b(struct Actor *obj)
 {
     obj->timer = 5;
-    motion_timed(obj, 6, 5);
+    actor_play_timed(obj, 6, 5);
     obj->savedState = begin_wait_act7_b;
 }
 
@@ -1419,7 +1419,7 @@ void arm_timed_motion_art6_v5_b(struct Actor *obj)
 void arm_timed_motion_art2_v5_b(struct Actor *obj)
 {
     obj->timer = 5;
-    motion_timed(obj, 2, 5);
+    actor_play_timed(obj, 2, 5);
     obj->savedState = begin_wait_act3_b;
 }
 
@@ -1451,7 +1451,7 @@ void arm_timed_motion_art7_v3(struct Actor *obj)
 {
     /* Starts sprite action 7 as a timed motion lasting 3 frames, then waits in begin_wait_act8. */
     obj->timer = 3;
-    motion_timed(obj, 7, 3);
+    actor_play_timed(obj, 7, 3);
     obj->savedState = begin_wait_act8;
 }
 
@@ -1460,7 +1460,7 @@ void arm_timed_motion_art2_v3(struct Actor *obj)
     /* Starts timed motion 2 over 3 frames (the timer is its divisor), then the actor moves on to
      * begin_wait_act3_c. */
     obj->timer = 3;
-    motion_timed(obj, 2, 3);
+    actor_play_timed(obj, 2, 3);
     obj->savedState = begin_wait_act3_c;
 }
 
@@ -1587,7 +1587,7 @@ void begin_motion_wait_b(struct Actor *obj)
     {
         sound_stop_song(0x6C);
         obj->timer = 0x18;
-        motion_timed(obj, 3, 0x20);
+        actor_play_timed(obj, 3, 0x20);
         obj->savedState = begin_wait_act4;
     }
 }

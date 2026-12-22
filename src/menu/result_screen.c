@@ -1851,7 +1851,7 @@ void state_toggle_map_tiles(struct TaskNode *owner)
     }
 }
 
-/* Task state: moves the owner's figure toward its destination at 4 pixels a frame (move_step). Once
+/* Task state: moves the owner's figure toward its destination at 4 pixels a frame (set_velocity_3d). Once
  * it is within 18 pixels it snaps onto the destination, sets all four 2-bit fields of its sprite's
  * byte 0x1F to 2 and ends the task. */
 void state_move_to_target(struct TaskNode *owner)
@@ -1862,8 +1862,8 @@ void state_move_to_target(struct TaskNode *owner)
     s16 stepH;
 
     obj = owner->data;
-    if (move_step(&stepX, &stepY, &stepH, obj->homeX - obj->body.posX, obj->homeY - obj->body.posY,
-                  obj->homeZ - obj->body.posZ, 0x400) > 0x480)
+    if (set_velocity_3d(&stepX, &stepY, &stepH, obj->homeX - obj->body.posX, obj->homeY - obj->body.posY,
+                        obj->homeZ - obj->body.posZ, 0x400) > 0x480)
     {
         obj->body.posX += stepX;
         obj->body.posY += stepY;
@@ -3158,7 +3158,7 @@ void state_show_figs(struct TaskNode *owner)
 
     movingIdx ^= figSide;
     moving = &gWorld->fig[movingIdx]->body;
-    if (step_motion(moving) == 0)
+    if (path_step(moving) == 0)
     {
         struct Actor *selected = &gWorld->fig[gWorld->ko.bits.hero]->body;
 
@@ -3297,7 +3297,7 @@ void state_wait_result_then_close(struct TaskNode *owner)
         struct ActorPart *cand;
 
         set_mark_callbacks();
-        cand = active_candidate(target);
+        cand = other_active_hero(target);
         if (cand != NULL)
         {
             draw_sprite_block(4, 0, 0x20, 0, cand->body.sprite->palMask);
@@ -3326,12 +3326,12 @@ void state_cursor_anim_step(struct TaskNode *owner)
 }
 
 /* Waits while the world's flag 4 is set or the state is busy. Once both are clear, runs
- * candidate_dispatch and moves the owner to state_fig_flags_reset. */
+ * bros_start_setup and moves the owner to state_fig_flags_reset. */
 void state_wait_free_then_2199(struct TaskNode *owner)
 {
     if (!gWorld->displayFlags.bits.heroJumps && !(u8)is_state_busy())
     {
-        candidate_dispatch();
+        bros_start_setup();
         owner->fn = state_fig_flags_reset;
     }
 }

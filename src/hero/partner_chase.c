@@ -39,7 +39,7 @@
 struct Actor;
 struct Actor;
 
-/* Links the body to the partner that touched it (lookup_part sets body->partner first): flags the
+/* Links the body to the partner that touched it (enemy_hit_by_jump sets body->partner first): flags the
  * world as moving, runs the body's leave callback (keeping its partner and anim), puts it back on the
  * object list with the partner's contact handlers, resets its jump, rate and side, and waits in
  * partner_wait_after_connect. Returns 1. */
@@ -110,13 +110,13 @@ void pick_random_partner(struct Actor *self)
     self->target = partner;
     if (partner != NULL)
     {
-        place_targets(self, partner->baseX / 0x100, partner->baseY / 0x100, 0, -1);
+        path_set_end(self, partner->baseX / 0x100, partner->baseY / 0x100, 0, -1);
     }
     else
     {
-        place_targets(self, self->baseX / 0x100 + 100, self->baseY / 0x100, 0, -1);
+        path_set_end(self, self->baseX / 0x100 + 100, self->baseY / 0x100, 0, -1);
     }
-    set_motion_start(self, self->vx);
+    path_set_speed(self, self->vx);
     self->vx += 0x4C;
     if (self->vx > 0x380)
     {
@@ -145,7 +145,7 @@ void partner_move_a(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
 
-    step_motion_d(self);
+    path_coarse_step(self);
     if (--self->vz < 0)
     {
         effect_spawn_at(0x1CF0, POS_PX(self), self);
@@ -158,7 +158,7 @@ void partner_move_a(struct Actor *self)
         gWorld->brosFlags.bits.showButtons = 0;
         return;
     }
-    if (search_frame_pairs(self, target) == 0)
+    if (actors_touch(self, target) == 0)
     {
         return;
     }
@@ -181,13 +181,13 @@ void partner_move_a(struct Actor *self)
     self->target = target;
     if (target != NULL)
     {
-        place_targets(self, target->baseX / 0x100, target->baseY / 0x100, 0, -1);
+        path_set_end(self, target->baseX / 0x100, target->baseY / 0x100, 0, -1);
     }
     else
     {
-        place_targets(self, self->baseX / 0x100 - 0x64, self->baseY / 0x100, 0, -1);
+        path_set_end(self, self->baseX / 0x100 - 0x64, self->baseY / 0x100, 0, -1);
     }
-    set_motion_start(self, self->vx);
+    path_set_speed(self, self->vx);
     self->vx += 0x4C;
     if (self->vx > 0x380)
     {
@@ -204,7 +204,7 @@ void move_until_offscreen(struct Actor *self)
 {
     s32 screenY;
 
-    step_motion_d(self);
+    path_coarse_step(self);
     if (--self->vz < 0)
     {
         effect_spawn_at(0x1CE7, POS_PX(self), self);
@@ -224,7 +224,7 @@ void partner_wait_after_connect(struct Actor *self)
     self->state = visible_action_8;
 }
 
-// Hero contact check: a non-zero query_contact result is returned as it is. Otherwise the
+// Hero contact check: a non-zero jump_contact_check result is returned as it is. Otherwise the
 // body's side comes from the other body's slot (-1 means side 0), the body picks a random
 // partner if the other is to its left (else it starts its motion at rate + 0x4C), its link
 // count goes up and its action is cleared. Returns -2.
@@ -234,7 +234,7 @@ s32 contact_check(struct Actor *body, struct Actor *other, s32 kind)
     s16 rate;
     s32 speed;
 
-    result = query_contact(body, other, kind);
+    result = jump_contact_check(body, other, kind);
     if (result != 0)
     {
         return result;
@@ -257,7 +257,7 @@ s32 contact_check(struct Actor *body, struct Actor *other, s32 kind)
         speed = rate + 0x4C;
         if (speed > 0x380)
             speed = 0x380;
-        set_motion_start(body, rate + 0x4C);
+        path_set_speed(body, rate + 0x4C);
     }
     body->work.vars[3]++;
     body->mode.bits.hold = 0;
@@ -308,7 +308,7 @@ u32 pair_begin(struct Actor *self)
 
 /* For each hero body whose mode bits 1-2 are 2: places its targets from its data (X, Y, height
  * divided by 0x100), starts the motion at 0x200, picks action SPRITE_MARIO_REST or SPRITE_LUIGI_REST by the data slot,
- * faces it along its span and clears the sprite mode, then hands it to enter_finish_rebuild. The
+ * faces it along its span and clears the sprite mode, then hands it to hero_finish_walk. The
  * calling body resumes with hold_roll_handle. */
 void pair_place_targets(struct Actor *self)
 {
@@ -370,7 +370,7 @@ void move_progress_check(struct Actor *self)
     const struct ItemEntry *item;
     s32 action;
 
-    state_stack_advance_progress(self);
+    path_advance_flagged(self);
     if (self->flags.motion.done)
     {
         item = gWorld->usedItem;
@@ -524,7 +524,7 @@ void partner_chase_pair_step(struct Actor *self)
     s32 order;
     s32 height;
 
-    state_stack_advance_progress(self);
+    path_advance_flagged(self);
     if (self->flags.motion.done)
     {
         order = 0;
@@ -535,7 +535,7 @@ void partner_chase_pair_step(struct Actor *self)
             {
                 if (ACTOR_ACTIVE(child))
                 {
-                    place_targets(child, AIM_X(self) + 4, AIM_Y(self), AIM_Z(self) - 8, -1);
+                    path_set_end(child, AIM_X(self) + 4, AIM_Y(self), AIM_Z(self) - 8, -1);
                     /* a hero's own self (embedded at Hero + 8) uses its Z offset */
                     if (self == &self->part->body)
                     {
@@ -549,12 +549,12 @@ void partner_chase_pair_step(struct Actor *self)
                     height += partner->baseZ / 0x100;
                     height += DIV(0x640, (height * height) / 0x40 + 0x28);
                     child->arcHeight = height;
-                    set_motion_offsets(child, 0x480);
+                    path_set_jump_speed(child, 0x480);
                 }
             }
             else if (ACTOR_ACTIVE(child))
             {
-                place_targets(child, AIM_X(partner) + 4, AIM_Y(partner), AIM_Z(partner) - 8, -1);
+                path_set_end(child, AIM_X(partner) + 4, AIM_Y(partner), AIM_Z(partner) - 8, -1);
                 JUMP_ON_TOP(child, partner, 0x640, 0x28, 0x480);
             }
             /* handle / (1 - order * handle * 18 / 0x4000), 1.14 fixed point */
@@ -577,7 +577,7 @@ void partner_step_wait(struct Actor *self)
 
     heroA = &gWorld->slots[6]->body;
     target = self->target;
-    step_motion(self);
+    path_step(self);
     if (self->flags.motion.done)
     {
         switch (gWorld->usedItem->icon)
@@ -757,8 +757,8 @@ void hero_start_move(struct Actor *self)
         ACTOR_PLAY_ONCE(self, 3, action);
     }
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    place_targets(self, target == mario ? 0x36 : 0x28, target == mario ? 0x5C : 0x7C, 0, 0x100);
-    set_step_and_offsets(self, 0x400, 0x28);
+    path_set_end(self, target == mario ? 0x36 : 0x28, target == mario ? 0x5C : 0x7C, 0, 0x100);
+    path_set_jump(self, 0x400, 0x28);
     play_sound(0x2B, -1);
     self->state = step_motion_arrive;
 }
@@ -771,7 +771,7 @@ void step_motion_arrive(struct Actor *self)
     struct Actor *target = self->target;
     s32 action;
 
-    if (step_motion(self) == 0)
+    if (path_step(self) == 0)
     {
         if (self->mode.bits.side == SIDE_HERO)
         {
@@ -847,8 +847,8 @@ void pose_switch(struct Actor *self)
         self->baseX = self->posX;
         self->posY = (self == mario) ? 0x7C00 : 0x5C00;
         self->baseY = self->posY;
-        place_targets(self, (self == mario) ? 0x36 : 0x28, (self == mario) ? 0x5C : 0x7C, 0, 0x100);
-        set_step_and_offsets(self, 0x400, 0x28);
+        path_set_end(self, (self == mario) ? 0x36 : 0x28, (self == mario) ? 0x5C : 0x7C, 0, 0x100);
+        path_set_jump(self, 0x400, 0x28);
         self->state = wait_motion_end;
     }
 }
@@ -927,8 +927,8 @@ void menu_cursor_follow(struct Actor *self)
     gWorld->ko.bits.state = KO_NONE;
     play_sound(0x2B, -1);
     ACTOR_PLAY_ONCE(self, 5, -1);
-    place_targets(self, (self == mario) ? 0x36 : 0x28, (self == mario) ? 0x5C : 0x7C, 0, 0x100);
-    set_step_and_offsets(self, 0x300, 0x20);
+    path_set_end(self, (self == mario) ? 0x36 : 0x28, (self == mario) ? 0x5C : 0x7C, 0, 0x100);
+    path_set_jump(self, 0x300, 0x20);
     self->state = land_at_target_height;
 }
 
@@ -1020,7 +1020,7 @@ static inline void child_place(struct Actor *child, struct Actor *src, struct Ac
     s32 py = src->baseY / 0x100 + (s8)(u8)src->ofsY;
     s32 offZ;
 
-    place_targets(child, px, py, src->baseZ / 0x100 + (s8)(u8)src->ofsZ - 8, -1);
+    path_set_end(child, px, py, src->baseZ / 0x100 + (s8)(u8)src->ofsZ - 8, -1);
     if (src == &src->part->body)
     {
         offZ = (s8)(u8)src->ofsZ;
@@ -1033,7 +1033,7 @@ static inline void child_place(struct Actor *child, struct Actor *src, struct Ac
     offZ += partner->baseZ / 0x100;
     offZ += DIV(0x640, (offZ * offZ) / 0x40 + 0x28);
     child->arcHeight = offZ;
-    set_motion_offsets(child, 0x480);
+    path_set_jump_speed(child, 0x480);
 }
 
 // Waits for the pair's motion to finish, then releases the last actor of the child chain and sends
@@ -1043,7 +1043,7 @@ void pair_children_end(struct Actor *self)
 {
     struct Actor *child;
 
-    state_stack_advance_progress(self);
+    path_advance_flagged(self);
     if (self->flags.motion.done)
     {
         struct Actor *last = self->child;
@@ -1084,7 +1084,7 @@ void child_hold_settle(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
 
-    step_motion(self);
+    path_step(self);
     if (arc_mark_reached(self) && ACTOR_ACTIVE(self))
     {
         ACTOR_PLAY_ONCE(self, 2, 0);
@@ -1140,7 +1140,7 @@ void spawn_marker_child(struct Actor *self)
    motion_done_start_wait. */
 void land_at_target_height(struct Actor *self)
 {
-    step_motion(self);
+    path_step(self);
     if (self->baseZ >= self->posZ)
     {
         ACTOR_PLAY_ONCE(self, 6, -1);
@@ -1148,11 +1148,11 @@ void land_at_target_height(struct Actor *self)
     }
 }
 
-/* Move-end state (set by pose_switch): steps the motion each frame. Once step_motion reports it has
+/* Move-end state (set by pose_switch): steps the motion each frame. Once path_step reports it has
  * stopped, clears the sprite action (-1, -1) and drops the state. */
 void wait_motion_end(struct Actor *self)
 {
-    if (step_motion(self) == 0)
+    if (path_step(self) == 0)
     {
         sprite_set_action(self, -1, -1, 0);
         self->state = NULL;
@@ -1197,7 +1197,7 @@ void motion_done_start_wait(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    if (step_motion(self) == 0)
+    if (path_step(self) == 0)
     {
         u32 action = 0x2050;
 

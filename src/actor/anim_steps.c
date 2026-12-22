@@ -48,7 +48,7 @@ void obj_wait_then_effect(struct Actor *obj)
         {
             obj->work.vars[3] = 0;
             sprite_set_action(obj, 9, 0, 0);
-            effect_from_table_obj(obj, 0x138A);
+            actor_spawn_hitbox(obj, 0x138A);
             play_sound(0xAF, -1);
             obj->handlers[1] = obj_lookup_part_then_check;
             obj->handler54 = (void(*))index;
@@ -63,7 +63,7 @@ void obj_wait_then_effect(struct Actor *obj)
 s32 obj_lookup_part_then_check(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *link = &obj->part->body;
-    u32 found = lookup_part(link, partner, kind);
+    u32 found = enemy_hit_by_jump(link, partner, kind);
 
     if (found == 0)
     {
@@ -155,7 +155,7 @@ void obj_action_a_or_b_then_state(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 0xB, 0, 0);
-            effect_from_table_obj(obj, 0x13CA);
+            actor_spawn_hitbox(obj, 0x13CA);
             obj->handlers[1] = obj_lookup_part_then_check;
             obj->handler54 = (void(*))flag;
         }
@@ -318,7 +318,7 @@ void obj_anim5_if_active_then_state(struct Actor *obj)
 s32 obj_lookup_part_b(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *link = &obj->part->body;
-    u32 result = lookup_link_slot(link, partner, kind);
+    u32 result = enemy_hit_by_hammer(link, partner, kind);
 
     if (result == 0)
     {
@@ -336,13 +336,13 @@ void obj_to_state_aba4_if_active(struct Actor *obj)
     }
 }
 
-/* Once the object's pose animation has finished, switches it to action 6 and runs on_arrive. */
+/* Once the object's pose animation has finished, switches it to action 6 and runs actor_end_attack. */
 void obj_anim6_pose_update_if_active(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -391,7 +391,7 @@ void obj_wait_action8_notify_effect(struct Actor *obj)
         sprite_set_action(obj, 8, 0, 0);
         play_sound(0x83, -1);
         pose_set_mode_2(obj);
-        effect_from_table_obj(obj, 0x1349);
+        actor_spawn_hitbox(obj, 0x1349);
         obj->handlers[2] = obj_lookup_part_b;
         obj->handler54 = NULL;
         obj->state = obj_clear_timer_to_acbc_if_active;
@@ -440,7 +440,7 @@ void obj_spawn_child_part(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = anim_steps_obj_fall_step;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero_b;
@@ -507,7 +507,7 @@ void obj_damp_and_spawn_child(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = obj_fall_step_b;
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[2] = obj_start_move_if_zero_b;
@@ -566,21 +566,21 @@ void obj_fall_step_b(struct Actor *obj)
     }
 }
 
-/* Once the object's pose has its done bit (0x08) set, runs on_arrive for the object. */
+/* Once the object's pose has its done bit (0x08) set, runs actor_end_attack for the object. */
 void obj_pose_update_if_active_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
-/* Calls on_arrive for the object when its pose's animation has ended. */
+/* Calls actor_end_attack for the object when its pose's animation has ended. */
 void obj_pose_update_if_active_c(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -589,7 +589,7 @@ void obj_pose_update_if_active_c(struct Actor *obj)
  * Returns the lookup result. */
 s32 obj_start_move_if_zero_b(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_slot(obj, partner, kind);
+    u32 result = hammer_contact_check(obj, partner, kind);
 
     if (result == 0)
     {
@@ -636,7 +636,7 @@ u32 obj_random_timed_motion_pick(struct Actor *obj)
 void obj_start_timed_motion_4(struct Actor *obj)
 {
     obj->timer = 0x30;
-    motion_timed(obj, 4, 0x1B);
+    actor_play_timed(obj, 4, 0x1B);
     obj->savedState = obj_create_part_notify_then_state;
 }
 
@@ -645,7 +645,7 @@ void obj_start_timed_motion_4(struct Actor *obj)
 void obj_start_timed_motion_2(struct Actor *obj)
 {
     obj->timer = 0x30;
-    motion_timed(obj, 2, 0x1B);
+    actor_play_timed(obj, 2, 0x1B);
     obj->savedState = obj_action2_pose2_then_spawn;
 }
 
@@ -809,12 +809,12 @@ u32 obj_random_notify_pick(struct Actor *obj)
     return 1;
 }
 
-/* Once the object's index is 0, runs its arrival handler (on_arrive); otherwise does nothing. */
+/* Once the object's index is 0, runs its arrival handler (actor_end_attack); otherwise does nothing. */
 void obj_pose_update_if_index_zero(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -829,13 +829,13 @@ void obj_wait_ready_notify_8d_then_state(struct Actor *obj)
     }
 }
 
-/* State: once the actor's index reaches 0 (it has arrived), finishes it through on_arrive.
+/* State: once the actor's index reaches 0 (it has arrived), finishes it through actor_end_attack.
  * Otherwise does nothing and waits. */
 void obj_pose_update_if_index_zero_b(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -916,18 +916,18 @@ void obj_list_setup_anim7(struct Actor *obj)
     }
 }
 
-/* Stops song 0x81, then looks up the link slot for obj with lookup_link_slot. */
+/* Stops song 0x81, then looks up the link slot for obj with enemy_hit_by_hammer. */
 s32 obj_cb_lookup_link_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return lookup_link_slot(obj, partner, kind);
+    return enemy_hit_by_hammer(obj, partner, kind);
 }
 
-/* Stops song 0x81, then looks up the object's part (lookup_part). Used as an object callback. */
+/* Stops song 0x81, then looks up the object's part (enemy_hit_by_jump). Used as an object callback. */
 s32 part_lookup_clear_81(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return lookup_part(obj, partner, kind);
+    return enemy_hit_by_jump(obj, partner, kind);
 }
 
 /* Stops song 0x81, then calls partner_link_update(obj, a, b) and returns its result. */
@@ -1091,7 +1091,7 @@ void obj_wait_timer_release_hop_then_bed0(struct Actor *obj)
 
 /* One settle step of a bouncing object: damps its horizontal and vertical speed
  * by 0xFD/256, adds the height step, moves it from its base position, and calls
- * on_arrive once it is falling and at or below the ground. */
+ * actor_end_attack once it is falling and at or below the ground. */
 void obj_settle_step_land_arrive(struct Actor *obj)
 {
     obj->u.dx = obj->u.dx * 0xFD / 0x100;
@@ -1100,7 +1100,7 @@ void obj_settle_step_land_arrive(struct Actor *obj)
     apply_velocity(obj);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -1305,7 +1305,7 @@ s32 obj_await_part(struct Actor *obj, struct Actor *partner, s32 kind)
     u32 result;
 
     obj->handler54 = obj->state;
-    result = lookup_part(obj, partner, kind);
+    result = enemy_hit_by_jump(obj, partner, kind);
     if (result == 0)
     {
         obj->state = obj_await_part_done;
@@ -1324,14 +1324,14 @@ void obj_await_part_done(struct Actor *obj)
     }
 }
 
-/* Once the actor is first in its index slot, stops song 0x11A and hands the actor to on_arrive.
+/* Once the actor is first in its index slot, stops song 0x11A and hands the actor to actor_end_attack.
  * Other actors do nothing. */
 void obj_wait_index_release_11a(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x11A);
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -1379,14 +1379,14 @@ u32 sprite_state_random_chain_a(struct Actor *obj)
 }
 
 /* Waits for motion index 0, then stops song 0x11A and sets POSE_MIRROR to the inverse of bit 7 of the pose's
- * oam (mirrored while bit 7 is clear), and hands over to on_arrive. */
+ * oam (mirrored while bit 7 is clear), and hands over to actor_end_attack. */
 void obj_wait_index_pose_toggle(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x11A);
         obj->sprite->oam.flip.x ^= 1;
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
@@ -1534,13 +1534,13 @@ void obj_wait_index_then_slot84(struct Actor *obj)
     }
 }
 
-/* Once obj's index is 0, releases obj's data and then calls on_arrive(obj). */
+/* Once obj's index is 0, releases obj's data and then calls actor_end_attack(obj). */
 void obj_wait_index_release_data(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        release_object_data(obj->part);
-        on_arrive(obj);
+        part_remove(obj->part);
+        actor_end_attack(obj);
     }
 }
 
@@ -1593,8 +1593,9 @@ void move_states_obj_move_toward_target(struct Actor *obj)
     s16 h;
 
     obj->u.dx += obj->dy;
-    move_step(&x, &y, &h, obj->target->part->homeX - obj->targetX, obj->target->part->homeY - obj->targetY,
-              obj->target->part->homeZ - obj->targetZ, obj->u.dx);
+    set_velocity_3d(&x, &y, &h, obj->target->part->homeX - obj->targetX,
+                    obj->target->part->homeY - obj->targetY, obj->target->part->homeZ - obj->targetZ,
+                    obj->u.dx);
     obj->posX = obj->baseX + x;
     obj->posY = obj->baseY + y;
     obj->posZ = obj->baseZ + h;
@@ -1644,13 +1645,13 @@ void obj_wait_index_then_release_move(struct Actor *obj)
     }
 }
 
-/* State handler: once the object's index has reached zero, it goes back to wait_for_index (idle).
+/* State handler: once the object's index has reached zero, it goes back to enemy_go_home_when_there (idle).
    Does nothing while the index is set. */
 void obj_wait_index_go_idle(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -1724,12 +1725,12 @@ void obj_wait_free_then_move_d(struct Actor *obj)
     }
 }
 
-/* Waits until the object's index reaches 0, then runs its on_arrive handler. */
+/* Waits until the object's index reaches 0, then runs its actor_end_attack handler. */
 void obj_wait_index_pose_update(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 

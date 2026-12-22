@@ -146,7 +146,7 @@ void orbit_nodes_a(struct Actor *self)
     {
         partner_link_update(self, partner, 0xFF);
     }
-    cand = active_candidate(partner->part);
+    cand = other_active_hero(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
@@ -166,12 +166,12 @@ void orbit_nodes_a(struct Actor *self)
 }
 
 /* Waits for the sprite's current animation to finish (SPRITE_ANIM_DONE), then hands the body to
- * on_arrive. */
+ * actor_end_attack. */
 void pose_update_if_active_a(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
-        on_arrive(self);
+        actor_end_attack(self);
     }
 }
 
@@ -293,7 +293,7 @@ void orbit_nodes_b(struct Actor *self)
     {
         partner_link_update(self, partner, 0xFF);
     }
-    cand = active_candidate(partner->part);
+    cand = other_active_hero(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
@@ -314,7 +314,7 @@ void pose_update_if_active_b(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
-        on_arrive(self);
+        actor_end_attack(self);
     }
 }
 
@@ -435,7 +435,7 @@ void orbit_nodes_c(struct Actor *self)
     {
         partner_link_update(self, partner, 0xFF);
     }
-    cand = active_candidate(partner->part);
+    cand = other_active_hero(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
@@ -451,12 +451,12 @@ void orbit_nodes_c(struct Actor *self)
     }
 }
 
-/* Once the sprite's animation has finished, the hero body arrives (on_arrive). */
+/* Once the sprite's animation has finished, the hero body arrives (actor_end_attack). */
 void pose_update_if_active_c(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
     {
-        on_arrive(self);
+        actor_end_attack(self);
     }
 }
 
@@ -489,7 +489,7 @@ void anim_0d_fx_then_spawn_c(struct Actor *self)
 }
 
 // Moves the body from 0x50 px left of its center toward its partner's target, 0x80 further
-// each frame (step_vector gives the offset in quarter units and the distance). On arrival it
+// each frame (set_velocity_2d gives the offset in quarter units and the distance). On arrival it
 // plays sound 0xD5 and action 3, snaps 0x50 px right of the partner's target and goes on to
 // start_parts_after_32.
 void focus_follow_step_toward_partner(struct Actor *self)
@@ -504,8 +504,8 @@ void focus_follow_step_toward_partner(struct Actor *self)
     offsetY = &offset[1];
     target = self->target;
     startX = self->targetX - 0x5000;
-    dist = step_vector(&offset[0], offsetY, target->baseX - startX, target->baseY - self->targetY,
-                       self->timer << 7);
+    dist = set_velocity_2d(&offset[0], offsetY, target->baseX - startX, target->baseY - self->targetY,
+                           self->timer << 7);
     self->posX = self->targetX + (offset[0] << 2);
     self->posY = self->targetY + (*offsetY << 2);
     if ((self->timer << 7) >= dist)
@@ -647,9 +647,9 @@ void approach_partner(struct Actor *self)
     offsetY = &offset[1];
     target = self->target;
     fromX = self->targetX - PARTNER_SIDE_OFFSET;
-    /* step_vector works in quarter units: offset and distance are 1/4 of the real ones */
-    distance = step_vector(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
-                           self->timer << 7);
+    /* set_velocity_2d works in quarter units: offset and distance are 1/4 of the real ones */
+    distance = set_velocity_2d(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
+                               self->timer << 7);
     self->posX = self->targetX + (offset[0] << 2);
     self->posY = self->targetY + (*offsetY << 2);
     if ((self->timer << 7) >= distance)
@@ -885,7 +885,7 @@ void trail_follow_partner(struct Actor *self)
     {
         partner_link_update(self, partner, 0xFF);
     }
-    cand = active_candidate(partner->part);
+    cand = other_active_hero(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
@@ -924,7 +924,7 @@ s32 lookup_part_or_wait(struct Actor *body, struct Actor *partner, s32 kind)
     u32 found;
 
     body->savedState = body->state;
-    found = lookup_part(body, partner, kind);
+    found = enemy_hit_by_jump(body, partner, kind);
     if (found == 0)
         body->state = run_sub_state;
     return found;
@@ -958,7 +958,7 @@ u32 hero_step_reset_anim2(struct Actor *self)
 void update_pose_if_shown(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
-        on_arrive(self);
+        actor_end_attack(self);
 }
 
 /* Plays sprite action 6 on the body, then waits in effect_0d26_then_wait until the sprite is shown and

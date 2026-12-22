@@ -689,7 +689,7 @@ void wave_obj_timer_spawn_effect(struct Actor *obj)
             sprite_set_action(obj, 0x1E, 0, 0);
             play_sound(0xAF, -1);
             effect_spawn_at(0x200A, BASE_PX(obj), obj);
-            gEffectFollower = effect_from_table_obj(obj, 0x17D2);
+            gEffectFollower = actor_spawn_hitbox(obj, 0x17D2);
             obj->handlers[0] = obj_notify_and_show;
             obj->handlers[2] = obj_lookup_part_move;
             obj->state = obj_count_down_exit;
@@ -707,7 +707,7 @@ void obj_count_down_exit(struct Actor *obj)
         if (--obj->work.vars[0] <= 0)
         {
             sprite_set_action(obj, 0x20, 0, 0);
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
         }
         else
         {
@@ -854,7 +854,7 @@ void random_launch_step(struct Actor *obj)
         launched->targetZ = kind;
         launched->state = obj_move_by_velocity_b;
         launched->attack = obj->attack;
-        launched->handler68 = on_arrive;
+        launched->handler68 = actor_end_attack;
         launched->touchFlags.bits.hitOnce = 1;
         launched->touchFlags.bits.skipHurt = 0;
         obj_list_push_default(launched);
@@ -1000,7 +1000,7 @@ void obj_pose_action_27(struct Actor *obj)
  */
 s32 obj_lookup_part_move(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 linkResult = lookup_link_slot(obj, partner, kind);
+    u32 linkResult = enemy_hit_by_hammer(obj, partner, kind);
 
     if (linkResult != 0)
     {
@@ -1087,11 +1087,11 @@ void obj_random_pick_start(struct Actor *obj)
     }
 }
 
-/* Starts the wave object's move to its part's target, unless lookup_link_slot finds a link first
+/* Starts the wave object's move to its part's target, unless enemy_hit_by_hammer finds a link first
    (its result is returned then). Stops song 0x11C, sets the move speed to 0x280 and flags bit 0x20. */
 s32 obj_lookup_part_setup(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_link_slot(obj, partner, kind);
+    u32 result = enemy_hit_by_hammer(obj, partner, kind);
 
     if (result != 0)
     {
@@ -1218,7 +1218,7 @@ void obj_setup_part_motion(struct Actor *obj)
 s32 obj_lookup_slot_start(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct ActorPart *home;
-    u32 slotStatus = lookup_slot(obj, partner, kind);
+    u32 slotStatus = hammer_contact_check(obj, partner, kind);
 
     if (slotStatus == 0)
     {
@@ -1530,7 +1530,7 @@ void obj_gravity_bounce(struct Actor *obj)
 
 // State: once the pose's done flag (0x8) is set, plays action 6 and effect 0x2061 at the object's
 // base point, runs partner_link_update (mode 0xFF) and refreshes the owner's pose sprite, then
-// hands the owner to wait_for_index and the object to anim7_then_idle.
+// hands the owner to enemy_go_home_when_there and the object to anim7_then_idle.
 void obj_pose_action_6_finish(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1540,7 +1540,7 @@ void obj_pose_action_6_finish(struct Actor *obj)
         effect_spawn_at(0x2061, BASE_PX(obj), obj);
         partner_link_update(obj, obj->target, 0xFF);
         sprite_entry_update(obj->target->sprite);
-        obj->target->state = wait_for_index;
+        obj->target->state = enemy_go_home_when_there;
         obj->state = anim7_then_idle;
     }
 }
@@ -1625,7 +1625,7 @@ void start_anim_16_when_idle(struct Actor *obj)
  * and moves the object into wait_slot_then_place, arms slot 0x55 and returns 0. */
 s32 query_or_arm_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 contact = query_contact(obj);
+    u32 contact = jump_contact_check(obj);
 
     if (contact != 0)
     {
@@ -1675,14 +1675,14 @@ void place_sprite_at_base(struct Actor *obj)
     obj->state = obj_land_random_target;
 }
 
-/* Once obj's current animation is over, plays action 7, goes back to wait_for_index and clears the owner's
+/* Once obj's current animation is over, plays action 7, goes back to enemy_go_home_when_there and clears the owner's
  * state. */
 void anim7_then_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
         obj->target->state = NULL;
     }
 }
@@ -1732,12 +1732,12 @@ void wait_slot_then_place(struct Actor *obj)
     }
 }
 
-/* Callback for a wave object that waits for its link slot: while lookup_link_slot finds none, it stops
+/* Callback for a wave object that waits for its link slot: while enemy_hit_by_hammer finds none, it stops
    song 0xD2, plays animation 1 and sets its target X to 0x3C, then moves itself to timer_then_anim7 and
-   its owner to wait_for_index. Returns the slot otherwise. */
+   its owner to enemy_go_home_when_there. Returns the slot otherwise. */
 s32 obj_cb_link_or_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = lookup_link_slot(obj, partner, kind);
+    u32 slot = enemy_hit_by_hammer(obj, partner, kind);
 
     if (slot == 0)
     {
@@ -1745,7 +1745,7 @@ s32 obj_cb_link_or_wait(struct Actor *obj, struct Actor *partner, s32 kind)
         sprite_set_action(obj, 1, 0, 0);
         obj->targetX = 0x3C;
         obj->state = timer_then_anim7;
-        obj->target->state = wait_for_index;
+        obj->target->state = enemy_go_home_when_there;
         return 0;
     }
     return slot;
@@ -1773,7 +1773,7 @@ void timer_then_anim7(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 

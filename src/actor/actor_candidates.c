@@ -1,5 +1,6 @@
-/* Actor link candidates and their pose tasks: attaching actors to record slots, arbitrating
- * candidate pairs, and the motion and state-stack steps they run. */
+/* What all battle actors share: starting an enemy's attack, going home after it, being defeated, moves along a
+ * path (path_*), and the contact handlers of attacks the heroes can hit back.
+ * Then the attacks of the Goomba, Fighter Fly, Bill Blaster, Beanie, Dry Bones and Rex. */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -28,13 +29,10 @@
 #include "hero/hero_moves.h"
 #include "actor/actor_inline.h"
 
-#define POSE_FREE 0x20 // the record has been released
+#define POSE_FREE 0x20 /* Sprite.flags: it has been released */
 
-/* Springs the object toward its record's target on x and h: the distance from the base point / 32
- * is added to the velocity (offX/offZ), which is then damped to 0xF2/0x100 and added to the
- * position. Once velocity and pull are both small (v*v + a*a <= 0x40 on each axis) it snaps to the
- * target and stops. */
-void obj_step_velocity(struct Actor *obj)
+/* Swings back to its home position (x and height) on a damped spring. */
+void actor_spring_home(struct Actor *obj)
 {
     struct ActorPart *rec = obj->part;
     s32 distX = rec->homeX - obj->baseX;
@@ -57,27 +55,25 @@ void obj_step_velocity(struct Actor *obj)
     }
 }
 
-// Attaches an actor to entry `entryIndex` of its record's slot table. It takes the owner and the
-// entry's offsets and link flags, and, when it is the record's head (or a flagged part), links the
-// flagged parts and every piece of the record's ring to that entry. It then starts the link routine.
-void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
+/* Starts attack `index` of the enemy's template on `target`. Everything attached to the enemy and the
+ * other parts of its ring do the attack's damage, too. */
+void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
 {
-    struct EnemyAttack *slot;
+    struct EnemyAttack *attack;
     struct ActorPart *rec;
     s32 unset;
 
     if (obj->mode.bits.side != SIDE_ENEMY)
         return;
     gWorld->turnFlags.bits.canDodge = 1;
-    obj->target = owner;
+    obj->target = target;
     obj->touchFlags.bits.hitMario = 0;
     obj->touchFlags.bits.hitLuigi = 0;
-    slot = &obj->part->template->attacks[entryIndex];
-    /* entry flag bits 5 and 6 that are clear */
-    unset = (slot->attack.flags8 & 0x60) ^ 0x60;
+    attack = &obj->part->template->attacks[index];
+    unset = (attack->attack.flags8 & 0x60) ^ 0x60;
     obj->touchFlags.bits.hitOnce = (unset >> 5) & 1;
     obj->touchFlags.bits.skipHurt = (unset >> 6) & 1;
-    obj->attack = &slot->attack;
+    obj->attack = &attack->attack;
     rec = obj->part;
     if (rec != NULL && (&rec->body == obj || obj->flags.bits.attached))
     {
@@ -87,31 +83,30 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
         for (; part != NULL; part = part->child)
         {
             if (part->flags.bits.attached)
-                part->attack = &slot->attack;
+                part->attack = &attack->attack;
         }
         cur = rec->link;
         if (cur != NULL && cur != rec)
         {
             do
             {
-                cur->body.attack = &slot->attack;
+                cur->body.attack = &attack->attack;
                 part = cur->body.child;
                 for (; part != NULL; part = part->child)
                 {
                     if (part->flags.bits.attached)
-                        part->attack = &slot->attack;
+                        part->attack = &attack->attack;
                 }
                 cur = cur->link;
             } while (cur != rec);
         }
     }
-    obj->part->attackFlags.bits.attack = entryIndex;
-    obj->handler68 = on_arrive;
-    obj->handler54 = set_targets_from_record;
-    obj->work.args.delay = slot->offE;
-    obj->work.args.speed = slot->off10;
-    /* low 15 bits, sign-extended */
-    obj->work.args.x = (slot->unk12 << 17) >> 17;
+    obj->part->attackFlags.bits.attack = index;
+    obj->handler68 = actor_end_attack;
+    obj->handler54 = enemy_go_home;
+    obj->work.args.delay = attack->delay;
+    obj->work.args.speed = attack->speed;
+    obj->work.args.x = attack->x;
     if (obj->statusArg.bits.keep != 0)
     {
         obj->statusArg.bits.keep = 0;
@@ -124,40 +119,32 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
     }
     copy_obj_mode_to_world(obj);
     run_sequence_of_obj(obj);
-    obj->state = poll_link_routine;
+    obj->state = enemy_wait_attack;
 }
 
-/*
- * Attaches an actor in mode 4 (bits 1-2 of mode) to entry `index` of its
- * record's slot table, under `owner`: takes the entry's flags and offsets,
- * records the index in the record's status, sets the arrive / retarget
- * callbacks, starts the actor's sequence and then waits to run the entry's
- * routine (poll_link_routine).
- */
-void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
+/* The same for this object only: the rest of the enemy stays as it is. */
+void enemy_start_attack_alone(struct Actor *obj, struct Actor *target, s32 index)
 {
-    struct EnemyAttack *ent;
-    s32 cleared;
+    struct EnemyAttack *attack;
+    s32 unset;
 
     if (obj->mode.bits.side != SIDE_ENEMY)
         return;
     gWorld->turnFlags.bits.canDodge = 1;
-    obj->target = owner;
+    obj->target = target;
     obj->touchFlags.bits.hitMario = 0;
     obj->touchFlags.bits.hitLuigi = 0;
-    ent = &obj->part->template->attacks[index];
-    /* entry flag bits 5 and 6 that are clear */
-    cleared = (ent->attack.flags8 & 0x60) ^ 0x60;
-    obj->touchFlags.bits.hitOnce = (cleared >> 5) & 1;
-    obj->touchFlags.bits.skipHurt = (cleared >> 6) & 1;
-    obj->attack = &ent->attack;
+    attack = &obj->part->template->attacks[index];
+    unset = (attack->attack.flags8 & 0x60) ^ 0x60;
+    obj->touchFlags.bits.hitOnce = (unset >> 5) & 1;
+    obj->touchFlags.bits.skipHurt = (unset >> 6) & 1;
+    obj->attack = &attack->attack;
     obj->part->attackFlags.bits.attack = index;
-    obj->handler68 = on_arrive;
-    obj->handler54 = set_targets_from_record;
-    obj->work.args.delay = ent->offE;
-    obj->work.args.speed = ent->off10;
-    /* low 15 bits, sign-extended */
-    obj->work.args.x = (ent->unk12 << 17) >> 17;
+    obj->handler68 = actor_end_attack;
+    obj->handler54 = enemy_go_home;
+    obj->work.args.delay = attack->delay;
+    obj->work.args.speed = attack->speed;
+    obj->work.args.x = attack->x;
     if (obj->statusArg.bits.keep != 0)
     {
         obj->statusArg.bits.keep = 0;
@@ -169,7 +156,7 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
         obj->statusExtra = 0;
     }
     run_sequence_of_obj(obj);
-    obj->state = poll_link_routine;
+    obj->state = enemy_wait_attack;
 }
 
 /* Sets the step (stepX/Y/Z) to the direction (dx, dy, dh) scaled to length 0x200. */
@@ -196,10 +183,9 @@ static inline void set_step_toward(s16 *stepX, s16 *stepY, s16 *stepZ, s32 dx, s
     }
 }
 
-/* Sets the actor's step (offX/offY/offZ) to length 0x200 toward its record's target. Without a step
-   it stops walking and returns to savedState; otherwise it picks the walk animation for slots -1 and
-   -2, faces the step's direction and continues in obj_arrive_check. */
-void obj_track_target(struct Actor *obj)
+/* Turns towards its home position and walks there; when it is there already, goes back to the state it had
+ * before. */
+void actor_walk_home(struct Actor *obj)
 {
     struct ActorPart *rec = obj->part;
     s32 none = -1;
@@ -220,18 +206,15 @@ void obj_track_target(struct Actor *obj)
             sprite_set_action(obj, HERO_STAND, SPRITE_MARIO_REST, 0);
         if (obj->part->id == PART_ID_LUIGI && SPRITE_ID(obj->sprite) != SPRITE_LUIGI_REST)
             sprite_set_action(obj, HERO_STAND, SPRITE_LUIGI_REST, 0);
-        /* walking left: draw the pose mirrored */
         if (obj->u.dx < 0)
             obj->sprite->oam.bits.flipX = 1;
-        obj->state = obj_arrive_check;
+        obj->state = actor_walk_home_step;
     }
 }
 
-/* State run while an actor walks to its record's target (obj_track_target sets the step
-   offX/offY/offZ): places it one step from its base, and once that step gets it no closer to the
-   target (squared distances in 1/16 units, so they don't overflow) snaps it onto the target,
-   stops its walk action, unflips its pose and returns to the state it had saved. */
-void obj_arrive_check(struct Actor *obj)
+/* One step home. It is there once a step no longer brings it closer (the distances are in 1/16 units, their
+ * squares would overflow). */
+void actor_walk_home_step(struct Actor *obj)
 {
     struct ActorPart *rec;
     s32 nextX;
@@ -273,7 +256,6 @@ void obj_arrive_check(struct Actor *obj)
         obj->posY = rec->homeY;
         obj->posZ = rec->homeZ;
         sprite_set_action(obj, -1, -1, 0);
-        /* bit 6: flipped horizontally (obj_track_target sets it when walking left) */
         obj->sprite->oam.bits.flipX = 0;
         obj->handlers[0] = NULL;
         obj->state = obj->savedState;
@@ -281,86 +263,76 @@ void obj_arrive_check(struct Actor *obj)
     }
 }
 
-/* Stops an actor that is attached to an owner record. Does nothing while the actor is in mode 2
-   or 6, when it has no owner, or when the owner is busy (status bit 1). Otherwise switches the actor
-   to its no-op state, queues obj_stop_step on the owner, sets the owner's status bit 0, releases the
-   object and returns 1. */
-s32 obj_stop(struct Actor *obj)
+/* Takes an enemy out of the battle. Does nothing for heroes, for what is out already and while the part stays
+ * up in spite of its last hit. Returns 1 when it is out. */
+s32 enemy_defeat(struct Actor *obj)
 {
-    struct ActorPart *owner;
+    struct ActorPart *part;
 
     if (obj->mode.bits.side == SIDE_OUT)
         return 0;
     if (obj->mode.bits.side == SIDE_HERO)
         return 0;
-    owner = obj->part;
-    if (owner == NULL)
+    part = obj->part;
+    if (part == NULL)
         return 0;
-    if (owner->battleFlags.bits.staysUp)
+    if (part->battleFlags.bits.staysUp)
         return 0;
-    obj->state = noop_state_08087c7c;
+    obj->state = enemy_defeated_wait;
     obj->motionLeft = 0;
-    task_create_list_4c(obj_stop_step, owner);
-    owner->battleFlags.bits.goingDown = 1;
+    task_create_list_4c(enemy_defeat_land, part);
+    part->battleFlags.bits.goingDown = 1;
     release_object(obj->part);
     return 1;
 }
 
-/* Starts a hero's placement and nudges its partner. The pair is (first, second) = the slot -2 hero and the
- * slot -1 hero (data->slot); the partner is gWorld->slots[slot + 8], or NULL while gWorld->targetX is 0. If
- * the partner is on the heroes' side it walks to its target (obj_track_target) when its baseZ is not above 0,
- * else starts its placement when gWorld's bothReturn is set. Then clears bothReturn and moves on to
- * obj_place_start. */
-void obj_slot_update(struct Actor *obj)
+/* Starts a hero's way back after a bros attack. The partner goes home as well: on foot when it is on the
+ * ground, else it drops off the hero when both are to return. */
+void hero_start_return(struct Actor *obj)
 {
-    struct ActorPart *first;
-    struct ActorPart *second;
+    struct ActorPart *luigi;
+    struct ActorPart *mario;
 
     if (obj->part->id == PART_ID_MARIO)
     {
-        second = obj->part;
+        mario = obj->part;
         if (gWorld->fig[1] != NULL)
-            first = OTHER_HERO_SLOT(obj->part);
+            luigi = OTHER_HERO_SLOT(obj->part);
         else
-            first = NULL;
+            luigi = NULL;
     }
     else
     {
-        first = obj->part;
+        luigi = obj->part;
         if (gWorld->fig[1] != NULL)
-            second = OTHER_HERO_SLOT(obj->part);
+            mario = OTHER_HERO_SLOT(obj->part);
         else
-            second = NULL;
+            mario = NULL;
     }
-    // The partner is whichever of the two this actor isn't.
-    if (obj->part == second)
+    if (obj->part == mario)
     {
-        if (first->body.mode.bits.side == SIDE_HERO)
+        if (luigi->body.mode.bits.side == SIDE_HERO)
         {
-            if (first->body.baseZ <= 0)
-                obj_track_target(&first->body);
+            if (luigi->body.baseZ <= 0)
+                actor_walk_home(&luigi->body);
             else if (gWorld->brosFlags.bits.bothReturn)
-                first->body.state = start_placement;
+                luigi->body.state = hero_drop_back;
         }
     }
-    else if (second->body.mode.bits.side == SIDE_HERO)
+    else if (mario->body.mode.bits.side == SIDE_HERO)
     {
-        if (second->body.baseZ <= 0)
-            obj_track_target(&second->body);
+        if (mario->body.baseZ <= 0)
+            actor_walk_home(&mario->body);
         else if (gWorld->brosFlags.bits.bothReturn)
-            second->body.state = start_placement;
+            mario->body.state = hero_drop_back;
     }
     gWorld->brosFlags.bits.bothReturn = 0;
-    obj->state = obj_place_start;
+    obj->state = hero_hop_home;
 }
 
-/*
- * Spawns a follower for obj from the gOffsetRows row at halfword `row`: the row's first 6 values go to
- * boxMinX-boxMaxY, and after them come x/y/z offsets per animation frame. The follower stays at obj's current
- * position plus the offset for obj's frame (mirrored with obj's flip) while obj keeps playing the same
- * animation (effect_follow). It is placed right away, and obj takes its contact handlers.
- */
-struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
+/* Spawns an invisible object that does the attack's damage where obj's current action has its weapon. The row
+ * of gOffsetRows gives its box and its offset from obj for every picture of the action. */
+struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
 {
     s32 i;
     struct Actor *follower;
@@ -380,13 +352,13 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     follower->targetX = obj->posX;
     follower->targetY = obj->posY;
     follower->targetZ = obj->posZ;
-    follower->motionSpeed = obj->sprite->anim; /* the animation it follows */
+    follower->motionSpeed = obj->sprite->anim; /* the action it belongs to */
     follower->child = obj;
     follower->motionStart = row;
     follower->sprite->oam.bits.flipX = obj->sprite->oam.bits.flipX;
     follower->flags.bits.noShadow = 1;
     follower->attack = obj->attack;
-    follow = effect_follow;
+    follow = hitbox_follow;
     follower->state = follow;
     obj_list_push_default(follower);
     follow(follower);
@@ -398,11 +370,9 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     return follower;
 }
 
-/* State of a follower made by effect_from_table_obj: released once the object it follows (child) is gone,
- * plays another animation, or no other live object is left in gWorld->layers. Otherwise placed at its anchor
- * (targetX/Y/H) plus the gOffsetRows offset for the followed pose's current frame (pose->frame), mirrored in
- * x when that pose is flipped. */
-void effect_follow(struct Actor *obj)
+/* Stays with the picture its actor shows; gone once the actor plays another action or no other attack object is
+ * left. */
+void hitbox_follow(struct Actor *obj)
 {
     struct Sprite *pose;
     struct Actor *cur;
@@ -442,10 +412,8 @@ void effect_follow(struct Actor *obj)
     obj->posZ = obj->targetZ + (offset[2] << 8);
 }
 
-/* Starts a hero's hop to its placement target (data->targetX/Y) in three jumps: plays action
- * gActionCodes[0][1][2] (the next code for the slot -2 hero), aims the first jump a third of the way from
- * base to target at speed 0x700 and 24 px above baseZ, and leaves the other two to obj_place_step. */
-void obj_place_start(struct Actor *obj)
+/* A hero goes home in three hops. */
+void hero_hop_home(struct Actor *obj)
 {
     s32 action = gActionCodes[0][1][2];
     s32 x;
@@ -458,62 +426,57 @@ void obj_place_start(struct Actor *obj)
     obj->work.vars[3] = 3;
     x = DIV((obj->part->homeX + obj->baseX * 2) / 0x100, 3);
     y = DIV((obj->part->homeY + obj->baseY * 2) / 0x100, 3);
-    place_targets(obj, x, y, 0, 0x100);
-    set_step_and_offsets(obj, 0x700, (obj->baseZ / 0x100) + 0x18);
+    path_set_end(obj, x, y, 0, 0x100);
+    path_set_jump(obj, 0x700, (obj->baseZ / 0x100) + 0x18);
     obj->work.vars[3]--;
-    obj->state = obj_place_step;
+    obj->state = hero_hop_home_step;
 }
 
-/* One frame of the placement hops started by obj_place_start: when a jump lands and jumps are left, aims the
- * next one 1/n of the way from base to data->targetX/Y (n = jumps left) at speed 0x700 and 20 px above baseZ;
- * after the last one, waits 20 frames in timed_wait_step. */
-void obj_place_step(struct Actor *obj)
+/* Each hop covers an equal part of the way that is left. */
+void hero_hop_home_step(struct Actor *obj)
 {
     s32 jumpsLeft;
     s32 x;
     s32 y;
 
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         jumpsLeft = obj->work.vars[3];
         if (jumpsLeft != 0)
         {
             x = DIV((obj->part->homeX + obj->baseX * (jumpsLeft - 1)) / 0x100, jumpsLeft);
             y = DIV((obj->part->homeY + obj->baseY * (jumpsLeft - 1)) / 0x100, jumpsLeft);
-            place_targets(obj, x, y, 0, 0x100);
-            set_step_and_offsets(obj, 0x700, (obj->baseZ / 0x100) + 0x14);
+            path_set_end(obj, x, y, 0, 0x100);
+            path_set_jump(obj, 0x700, (obj->baseZ / 0x100) + 0x14);
             obj->work.vars[3]--;
         }
         else
         {
             obj->work.vars[3] = 0x14;
-            obj->state = timed_wait_step;
+            obj->state = hero_hop_home_wait;
         }
     }
 }
 
-/* State after the placement hops: once the pose's animation ends, sends the hero (speed 0x400) to its
-   record's target point, plays its stand action (0x2002 for the slot -1 hero, else 0x204F) mirrored
-   (PoseFlags11.bit6 is POSE_FLIPPED), and runs the move through enter_finish_rebuild with no state
-   to return to. */
-void obj_finish_placement(struct Actor *obj)
+/* Gets up and walks home. */
+void hero_drop_back_walk(struct Actor *obj)
 {
     struct ActorPart *hero;
 
     if (obj->sprite->flags.bits.animDone)
     {
         hero = obj->part;
-        place_targets(obj, HOME_PX(hero), 0x100);
-        set_motion_start(obj, 0x400);
+        path_set_end(obj, HOME_PX(hero), 0x100);
+        path_set_speed(obj, 0x400);
         sprite_set_action(obj, 0, (hero->id == PART_ID_MARIO) ? 0x2002 : 0x204F, 0);
         obj->sprite->oam.bits.flipX = 1;
         obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = NULL;
-        enter_finish_rebuild(obj);
+        hero_finish_walk(obj);
     }
 }
 
-/* inlined copy of query_contact (defined further down) */
+/* inlined copy of jump_contact_check (defined further down) */
 static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s32 kind)
 {
     if (kind != 3)
@@ -532,12 +495,9 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
     return 0;
 }
 
-/* Contact handler: when a partner touches the object with contact kind 3, records the contact
- * (query_contact), resolves the hit (Mario's for slot -1, Luigi's otherwise) and, if the object is its
- * record's main actor or one of the parts chained from it, links it to the partner (actor_init_linked), or
- * makes it wait for its pose while gWorld->dodge is 1. Returns query_contact's or the action's result when
- * they handle it, -1 once linked, else 0. */
-s32 lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
+/* Contact handler of an attack that can be jumped on: the enemy takes the counter hit and breaks off its
+ * attack. */
+s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct ActorPart *rec;
     struct Actor *part;
@@ -572,7 +532,7 @@ s32 lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->motionLeft = 0;
     if (gWorld->dodge == DODGE_JUMP)
     {
-        obj->state = wait_pose_flag;
+        obj->state = enemy_go_home_when_standing;
         return 0;
     }
     obj->target = partner;
@@ -580,11 +540,9 @@ s32 lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
     return -1;
 }
 
-/* Contact check that only counts hits from the front: returns 1 when `partner` isn't its record's main
-   actor, -1 when `obj` lies outside the half-turn in front of the partner's facing angle (partner->work.vars[1],
-   degrees in 8.8; flipped by half a turn when the partner's pose is mirrored), and otherwise records the
-   contact (slot value 0x7D, gWorld's status nibble 1 for slot -1, 4 for slot -2) and returns 0. */
-s32 lookup_slot(struct Actor *obj, struct Actor *partner, s32 kind)
+/* Whether a hero's hammer (partner, its angle is in work.vars[1]) hits obj: only in the half circle in front of
+ * it. 0: yes, 1: not a hammer, -1: missed. */
+s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 partnerX;
     s32 partnerH;
@@ -620,9 +578,8 @@ s32 lookup_slot(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Returns the pose with the lowest depth among the actor's visible children and those of every record in its
- * ring; the actor's own pose is the starting candidate. */
-struct Sprite *find_lowest_order_pose(struct Actor *obj)
+/* The sprite drawn in front of all others of an enemy that consists of several. */
+struct Sprite *enemy_front_sprite(struct Actor *obj)
 {
     struct Sprite *lowest = obj->sprite;
     struct Actor *child;
@@ -654,134 +611,125 @@ struct Sprite *find_lowest_order_pose(struct Actor *obj)
     return lowest;
 }
 
-/* Settles the two link candidates in the candidate manager (candA, candB). A candidate still waiting for a
-   pose (mode bits 1-2 == 2) takes its pose order from the owner's; when both wait, the one with the lower
-   score is moved one step ahead in the order. Unless a waiting candidate is still busy, both are cleared
-   and the owner drops its routine. */
-void arbitrate_candidates(struct Actor *owner)
+/* Keeps the heroes in front of the sprite task->obj, the lower one on the screen before the other, until both
+ * have finished what they do. */
+void heroes_in_front_step(struct TaskNode *task)
 {
-    struct Sprite *ownerPose;
-    struct Actor *actorA;
-    struct Actor *actorB;
-    struct ActorPart *candA;
-    struct ActorPart *candB;
-    s32 scoreA;
-    s32 scoreB;
+    struct Sprite *sprite;
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct ActorPart *marioPart;
+    struct ActorPart *luigiPart;
+    s32 marioDepth;
+    s32 luigiDepth;
 
-    ownerPose = owner->sprite;
-    candA = gWorld->slots[SLOT_MARIO];
-    actorA = &candA->body;
-    candB = gWorld->slots[SLOT_LUIGI];
-    actorB = &candB->body;
-    if (actorA->mode.bits.side == SIDE_HERO)
-        actorA->sprite->depth = ownerPose->depth - 2;
-    if (actorB->mode.bits.side == SIDE_HERO)
-        actorB->sprite->depth = ownerPose->depth - 2;
-    if (actorA->mode.bits.side == SIDE_HERO)
+    sprite = task->obj;
+    marioPart = gWorld->slots[SLOT_MARIO];
+    mario = &marioPart->body;
+    luigiPart = gWorld->slots[SLOT_LUIGI];
+    luigi = &luigiPart->body;
+    if (mario->mode.bits.side == SIDE_HERO)
+        mario->sprite->depth = sprite->depth - 2;
+    if (luigi->mode.bits.side == SIDE_HERO)
+        luigi->sprite->depth = sprite->depth - 2;
+    if (mario->mode.bits.side == SIDE_HERO)
     {
-        if (actorB->mode.bits.side == SIDE_HERO)
+        if (luigi->mode.bits.side == SIDE_HERO)
         {
-            scoreA = candA->body.drawGroup + (s8)candA->body.drawDepth;
-            scoreB = candB->body.drawGroup + (s8)candB->body.drawDepth;
-            if (scoreA < scoreB)
-                actorB->sprite->depth++;
-            else if (scoreB < scoreA)
-                actorA->sprite->depth++;
-            else if (actorA->posY < actorB->posY)
-                actorA->sprite->depth++;
+            marioDepth = marioPart->body.drawGroup + (s8)marioPart->body.drawDepth;
+            luigiDepth = luigiPart->body.drawGroup + (s8)luigiPart->body.drawDepth;
+            if (marioDepth < luigiDepth)
+                luigi->sprite->depth++;
+            else if (luigiDepth < marioDepth)
+                mario->sprite->depth++;
+            else if (mario->posY < luigi->posY)
+                mario->sprite->depth++;
             else
-                actorB->sprite->depth++;
+                luigi->sprite->depth++;
         }
-        if (actorA->mode.bits.side == SIDE_HERO && actorA->state != NULL)
+        if (mario->mode.bits.side == SIDE_HERO && mario->state != NULL)
             return;
     }
-    if (actorB->mode.bits.side == SIDE_HERO && actorB->state != NULL)
+    if (luigi->mode.bits.side == SIDE_HERO && luigi->state != NULL)
         return;
-    actorA->drawGroup = 0;
-    actorA->drawDepth = 0;
-    actorB->drawGroup = 0;
-    actorB->drawDepth = 0;
-    actorA->flags.bits.ownDepth = 0;
-    actorB->flags.bits.ownDepth = 0;
-    owner->node = NULL;
+    mario->drawGroup = 0;
+    mario->drawDepth = 0;
+    luigi->drawGroup = 0;
+    luigi->drawDepth = 0;
+    mario->flags.bits.ownDepth = 0;
+    luigi->flags.bits.ownDepth = 0;
+    task->fn = NULL;
 }
 
-/* Ends the candidate pair (gWorld->slots[SLOT_MARIO] and candB) that obj was waiting on: nothing changes
- * while either record is still locked (on the heroes' side) with an active actor; otherwise both records'
- * counters and their ownDepth flags are cleared and obj's routine is dropped. */
-void clear_candidate_pair(struct Actor *obj)
+/* Gives the heroes their normal depth back once both have finished what they do. */
+void heroes_in_front_end(struct TaskNode *task)
 {
-    struct ActorPart *recA = gWorld->slots[SLOT_MARIO];
-    struct Actor *actorA = &recA->body;
-    struct ActorPart *recB = gWorld->slots[SLOT_LUIGI];
-    struct Actor *actorB = &recB->body;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
+    struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
+    struct Actor *luigi = &luigiPart->body;
 
-    if (recA->body.mode.bits.side == SIDE_HERO && actorA->state != NULL)
+    if (marioPart->body.mode.bits.side == SIDE_HERO && mario->state != NULL)
         return;
-    if (recB->body.mode.bits.side == SIDE_HERO && actorB->state != NULL)
+    if (luigiPart->body.mode.bits.side == SIDE_HERO && luigi->state != NULL)
         return;
-    recA->body.drawGroup = 0;
-    recA->body.drawDepth = 0;
-    recB->body.drawGroup = 0;
-    recB->body.drawDepth = 0;
-    recA->body.flags.bits.ownDepth = 0;
-    recB->body.flags.bits.ownDepth = 0;
-    obj->node = NULL;
+    marioPart->body.drawGroup = 0;
+    marioPart->body.drawDepth = 0;
+    luigiPart->body.drawGroup = 0;
+    luigiPart->body.drawDepth = 0;
+    marioPart->body.flags.bits.ownDepth = 0;
+    luigiPart->body.flags.bits.ownDepth = 0;
+    task->fn = NULL;
 }
 
-/* Queues the pose task for obj. idle bit 1 is set when the actor's record ring is empty, bit 2 when none of its
-   children is active (flags 8). When both are idle there is nothing to wait for and the candidate pair is
-   cleared; otherwise the lowest-order pose among the children and the ring is queued for marking. */
-void schedule_pose_task(struct Actor *obj)
+/* Draws the heroes in front of an enemy they touch. Only an enemy of several sprites needs the task that
+ * watches its frontmost one. */
+void heroes_draw_in_front(struct Actor *obj)
 {
-    struct ActorPart *ringHead;
+    struct ActorPart *part;
     struct Actor *child;
-    s32 idle;
+    s32 single; /* bit 0: no other parts, bit 1: no attached objects */
 
     if (obj == NULL)
         return;
-    idle = 0;
-    ringHead = obj->part;
-    if (ringHead->link == NULL)
-        idle = 1;
-    else if (ringHead->link == ringHead)
-        idle = 1;
-    child = obj->child;
-    for (;;)
+    single = 0;
+    part = obj->part;
+    if (part->link == NULL)
+        single = 1;
+    else if (part->link == part)
+        single = 1;
+    for (child = obj->child;; child = child->child)
     {
         if (child == NULL)
         {
-            idle |= 2;
+            single |= 2;
             break;
         }
         if (child->flags.bits.attached)
             break;
-        child = child->child;
     }
-    if (idle == 3)
-        task_create_list_4c(clear_candidate_pair, obj);
+    if (single == 3)
+        task_create_list_4c(heroes_in_front_end, obj);
     else
-        task_create_list_4c(mark_candidate_pair, find_lowest_order_pose(obj));
+        task_create_list_4c(heroes_in_front_start, enemy_front_sprite(obj));
 }
 
-/* A state step that clears the actor's state (state, 0x4C), so nothing runs next frame; returns 1. */
-s32 state_clear_08087958(struct Actor *obj)
+/* Routine of an attack that does nothing. */
+s32 attack_routine_none(struct Actor *obj)
 {
     obj->state = NULL;
     return 1;
 }
 
-/* Looks up the slot linking actor a to b. Returns a found slot, or else the contact action's result
-   when positive. Otherwise, if a is the record's head or one of its children, puts a back to
-   wait_pose_flag. Returns 0 in every other case. */
-s32 lookup_link_slot(struct Actor *a, struct Actor *partner, s32 kind)
+/* Contact handler of an attack that can be hit back with the hammer. */
+s32 enemy_hit_by_hammer(struct Actor *a, struct Actor *partner, s32 kind)
 {
     struct ActorPart *rec;
     struct Actor *cur;
     s32 result;
     u8 found;
 
-    result = lookup_slot(a, partner, kind);
+    result = hammer_contact_check(a, partner, kind);
     if (result != 0)
         return result;
     result = resolve_contact_action(partner, a, 0, 0,
@@ -807,15 +755,13 @@ s32 lookup_link_slot(struct Actor *a, struct Actor *partner, s32 kind)
                 return 0;
         }
         a->motionLeft = 0;
-        a->state = wait_pose_flag;
+        a->state = enemy_go_home_when_standing;
     }
     return 0;
 }
 
-// Contact check for other hitting obj. Only kind 3 counts: returns 1 (no contact) when obj is
-// already linked to a live partner. Otherwise it plays the contact sound and marks the world's
-// candidate status with the touched slot (-1 sets 1, -2 sets 4) and returns 0 (contact).
-u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
+/* Whether a hero comes down on obj (kind 3) while obj's attack can be jumped on. 0: yes, 1: no. */
+u32 jump_contact_check(struct Actor *obj, struct Actor *other, u32 kind)
 {
     if (kind != 3)
         return 1;
@@ -833,24 +779,18 @@ u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
     return 0;
 }
 
-/* Starts the placement jump of an actor that has come on to the field: it is placed 0x40 columns left of its
- * base position and jumps with step 0x700, landing at its base height plus 0x18. It plays the action
- * gActionCodes[0][0][0] + ~slot, holds the pose and hands over to finish_step_and_place. */
-void start_placement(struct Actor *obj)
+/* The hero on top of the other falls off backwards and lands on the ground. */
+void hero_drop_back(struct Actor *obj)
 {
-    place_targets(obj, (obj->baseX / 0x100) - 0x40, obj->baseY / 0x100, 0, 0x100);
-    set_step_and_offsets(obj, 0x700, (obj->baseZ / 0x100) + 0x18);
+    path_set_end(obj, (obj->baseX / 0x100) - 0x40, obj->baseY / 0x100, 0, 0x100);
+    path_set_jump(obj, 0x700, (obj->baseZ / 0x100) + 0x18);
     sprite_set_action(obj, 0, gActionCodes[0][0][0] + ~obj->part->id, 0);
     obj->sprite->flags.bits.hold = 1;
-    obj->state = finish_step_and_place;
+    obj->state = hero_drop_back_land;
 }
 
-/*
- * Per-frame state that waits out a placement. With the record's timer at 0 it marks the record done
- * (goingDown), queues its release and goes idle. Otherwise it counts its wait down one frame at a time; when
- * that runs out it resets the sprite to action 0 (arg -1), clears the pose's mode and drops the state.
- */
-void timed_wait_step(struct Actor *obj)
+/* Stands up after the hops; a hero without HP is taken out of the battle instead. */
+void hero_hop_home_wait(struct Actor *obj)
 {
     void (*nextState)(struct Actor *);
 
@@ -859,7 +799,7 @@ void timed_wait_step(struct Actor *obj)
         obj->part->battleFlags.bits.goingDown = 1;
         task_create_list_4c(task_release_obj, obj);
         obj->work.vars[3] = 0;
-        nextState = noop_state_080883dc;
+        nextState = hero_defeated_wait;
     }
     else
     {
@@ -875,19 +815,17 @@ void timed_wait_step(struct Actor *obj)
     obj->state = nextState;
 }
 
-/* Puts the actor on its own base position (no movement), sets its height step and motion
- * offsets, clears its state and starts action 5. */
-void place_and_start_action5(struct Actor *obj, u32 heightStep, u32 offsets)
+/* Jumps up and lands on the same spot. */
+void hero_jump_in_place(struct Actor *obj, u32 heightStep, u32 offsets)
 {
-    place_targets(obj, obj->baseX / 0x100, obj->baseY / 0x100, 0, 0x100);
-    set_step_and_offsets(obj, offsets, heightStep);
+    path_set_end(obj, obj->baseX / 0x100, obj->baseY / 0x100, 0, 0x100);
+    path_set_jump(obj, offsets, heightStep);
     obj->state = NULL;
-    start_action_5(obj);
+    hero_jump(obj);
 }
 
-/* Starts the pair setup for the chosen candidate: the second variant when brosFlags bit 7 (pending joint
- * move) is set. */
-void candidate_dispatch(void)
+/* Starts the bros attack: from the ground, or with the partner already carried. */
+void bros_start_setup(void)
 {
     if (gWorld->brosFlags.bits.carrying)
         pair_begin_setup_b(&gWorld->active->body);
@@ -895,9 +833,8 @@ void candidate_dispatch(void)
         pair_begin_setup(&gWorld->active->body);
 }
 
-/* Releases the actor's object and task-list entry, then clears its data pointer if its counter is 5 or
- * less. */
-void release_object_data(struct ActorPart *obj)
+/* Takes a part out of the battle for good; the copy of its template is free again. */
+void part_remove(struct ActorPart *obj)
 {
     if (obj != NULL)
     {
@@ -908,11 +845,9 @@ void release_object_data(struct ActorPart *obj)
     }
 }
 
-/* Plays sprite action `action`, then sets the pose's blend amount from the
- * duration (duration << 4 over the actor's timer, clamped to 1..0x7F) in timed
- * mode; with duration 0 the pose is set to untimed mode. Then waits in
- * timed_motion_done. */
-void motion_timed(struct Actor *obj, s32 action, s32 duration)
+/* Plays an action for obj->timer frames and then goes on to savedState. With a duration the action is stretched
+ * to it and played once, else it is repeated. */
+void actor_play_timed(struct Actor *obj, s32 action, s32 duration)
 {
     struct Sprite *pose;
 
@@ -932,26 +867,22 @@ void motion_timed(struct Actor *obj, s32 action, s32 duration)
     {
         pose->flags.bits.mode = ANIM_LOOP;
     }
-    obj->state = timed_motion_done;
+    obj->state = actor_play_timed_wait;
 }
 
-/* Frame task that obj_stop starts on the part (task->obj): puts the actor on the ground and leaves the
- * rest to place_part_sprite in the next frame. */
-void obj_stop_step(struct TaskNode *task)
+/* Task of a defeated enemy, first frame. */
+void enemy_defeat_land(struct TaskNode *task)
 {
     ((struct ActorPart *)task->obj)->body.dh = 0;
-    task->fn = place_part_sprite;
+    task->fn = enemy_defeat_effect;
 }
 
-/* Empty state: the object does nothing each frame until another state replaces it. */
-void noop_state_08087c7c(struct Actor *obj)
+void enemy_defeated_wait(struct Actor *obj)
 {
 }
 
-/* Stops every actor in the record ring that obj belongs to: each other record, then obj's own record. A
- * record with staysUp set is stopped later through stop_unless_flagged (queued as a task); the rest are
- * stopped right away. Returns 1. */
-s32 process_record_ring(struct Actor *obj)
+/* Defeats all parts of an enemy, those that stay up in spite of their last hit when that ends. */
+s32 enemy_defeat_all_parts(struct Actor *obj)
 {
     register struct ActorPart *next asm("r1");
     struct ActorPart *head = obj->part;
@@ -962,46 +893,41 @@ s32 process_record_ring(struct Actor *obj)
         {
             cur = next;
             if (cur->battleFlags.bits.staysUp)
-                task_create_list_4c(stop_unless_flagged, cur);
+                task_create_list_4c(enemy_defeat_when_down, cur);
             else
-                obj_stop(&cur->body);
+                enemy_defeat(&cur->body);
         } while ((next = cur->link) != head);
     }
     if (head->battleFlags.bits.staysUp)
-        task_create_list_4c(stop_unless_flagged, head);
+        task_create_list_4c(enemy_defeat_when_down, head);
     else
-        obj_stop(obj);
+        enemy_defeat(obj);
     return 1;
 }
 
-/* Sets the actor's target to the position in its record, marks the target as absolute
- * (flags bit 0x20: start_motion reads it as a position, not an offset), and starts a
- * full-speed move there. The state then links the actor's index once it arrives. */
-void set_targets_from_record(struct Actor *obj)
+/* Slides back to its home position; that ends the attack. */
+void enemy_go_home(struct Actor *obj)
 {
     MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x800);
-    obj->state = link_index_state;
+    obj->state = enemy_go_home_wait;
 }
 
-/* Waits while the object's index is nonzero; once it reaches 0, the object moves on to
- * set_targets_from_record. */
-void wait_for_index(struct Actor *obj)
+/* Goes home once the move under way has ended. */
+void enemy_go_home_when_there(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
-        obj->state = set_targets_from_record;
+        obj->state = enemy_go_home;
 }
 
-/* Waits while the pose's anim is set; once it clears, obj moves on to set_targets_from_record. */
-void wait_pose_flag(struct Actor *obj)
+/* Goes home once the enemy stands (action 0) again after a hit. */
+void enemy_go_home_when_standing(struct Actor *obj)
 {
     if (obj->sprite->anim == 0)
-        obj->state = set_targets_from_record;
+        obj->state = enemy_go_home;
 }
 
-/* Arrival at the end of an action: if this actor is the record's own actor (at +8) and has a pose,
- * clears the record's arrived flag and resets the pose. Then the actor leaves the active list,
- * drops its state, link and owner, and sets the flags for a mode-2 actor. */
-void on_arrive(struct Actor *obj)
+/* Ends an attack: the actor stands again, touches nobody any more and is ready for its next action. */
+void actor_end_attack(struct Actor *obj)
 {
     struct ActorPart *rec = obj->part;
 
@@ -1020,25 +946,23 @@ void on_arrive(struct Actor *obj)
         set_cur_flags_both(0x40000);
 }
 
-/* Once the link is no longer busy, runs the link's routine on obj. */
-void poll_link_routine(struct Actor *obj)
+/* Runs the routine of the attack as soon as the battle is not busy. */
+void enemy_wait_attack(struct Actor *obj)
 {
     if (is_state_busy() == 0)
         obj->attack->routine(obj);
 }
 
-/* Counts the timer down to zero, then moves on to obj_step_velocity. */
-void candidates_countdown_then_state(struct Actor *obj)
+void actor_spring_home_delayed(struct Actor *obj)
 {
     if (obj->timer > 0)
         obj->timer--;
     else
-        obj->state = obj_step_velocity;
+        obj->state = actor_spring_home;
 }
 
-/* Tries every frame entry of self against every frame entry of other until contact_face reports a
- * contact face for one pair. Returns that face, or 0 when no pair touches. */
-u32 search_frame_pairs(struct Actor *self, struct Actor *other)
+/* The face on which one of self's boxes touches one of other's, 0: none do. */
+u32 actors_touch(struct Actor *self, struct Actor *other)
 {
     s32 selfIdx;
     s32 otherIdx;
@@ -1060,18 +984,16 @@ u32 search_frame_pairs(struct Actor *self, struct Actor *other)
     return 0;
 }
 
-/* Returns the candidate held in obj's slot (the slot table is indexed by obj->slot + 8), or NULL
- * while the manager has no target. */
-struct ActorPart *candidate_for_slot(struct ActorPart *obj)
+/* The other hero, NULL when there is only one. */
+struct ActorPart *other_hero(struct ActorPart *obj)
 {
     if (gWorld->fig[1] != NULL)
         return OTHER_HERO_SLOT(obj);
     return NULL;
 }
 
-/* Returns the candidate to use for rec: the manager's current candidate, or its target when the current one
- * is rec itself. Only a candidate on the heroes' side counts as active; otherwise returns NULL. */
-struct ActorPart *active_candidate(struct ActorPart *rec)
+/* The other hero when it can still act, else NULL. For an enemy's part: Mario, or whoever leads. */
+struct ActorPart *other_active_hero(struct ActorPart *rec)
 {
     struct ActorPart *cand = gWorld->fig[0];
 
@@ -1082,9 +1004,8 @@ struct ActorPart *active_candidate(struct ActorPart *rec)
     return NULL;
 }
 
-/* Height of the actor for its current frame: the frame's height value ofsZ in pixels, scaled by the pose's
- * two scale factors (scaleY, stretchY) when it has a pose (1/256 px), plus the actor's h. */
-s32 height_from_frame_scale(struct Actor *obj)
+/* Height of the top of the actor's sprite as it is scaled at the moment (8.8). */
+s32 actor_top_z(struct Actor *obj)
 {
     s32 height = obj->part->setup->ofsZ;
 
@@ -1101,26 +1022,22 @@ s32 height_from_frame_scale(struct Actor *obj)
     return height;
 }
 
-/* Copies the actor's position (x, y, h) onto the active candidate's record, the one active_candidate()
- * returns for the actor's data. */
-void copy_pos_to_active_candidate(struct Actor *actor)
+void actor_carry_other_hero(struct Actor *actor)
 {
-    struct Actor *body = &active_candidate(actor->part)->body;
+    struct Actor *body = &other_active_hero(actor->part)->body;
 
     body->posX = actor->posX;
     body->posY = actor->posY;
     body->posZ = actor->posZ;
 }
 
-/* Sets the actor's progress counter (its 16-bit progress field) to the given value. */
-void set_progress(struct Actor *obj, s32 progress)
+void actor_set_progress(struct Actor *obj, s32 progress)
 {
     obj->progress = progress;
 }
 
-/* Counts the actor's progress down by one while it is above zero. Returns 1 once it has reached zero, else
- * 0. */
-u32 tick_progress(struct Actor *obj)
+/* Counts down; returns 1 at the end. */
+u32 actor_tick_progress(struct Actor *obj)
 {
     s32 value;
     u32 done;
@@ -1138,33 +1055,29 @@ u32 tick_progress(struct Actor *obj)
     return done;
 }
 
-/* Condition check: returns 1 once the actor's progress counter has run down to zero, else 0. */
-u32 progress_is_zero(struct Actor *obj)
+u32 actor_progress_done(struct Actor *obj)
 {
     if (obj->progress != 0)
         return 0;
     return 1;
 }
 
-/* Sets motionSpeed to speed / |delta| in 12-bit fixed point, where delta is the actor's (dx, dy, dh)
- * offset. The move's speed is scaled so that it is 'speed' per length of the offset. */
-void set_speed_from_delta(struct Actor *obj, s32 speed)
+/* Speed of a glide (glide_step_to_base) that covers `speed` a frame of the way (dx, dy, dh). */
+void actor_set_glide_speed(struct Actor *obj, s32 speed)
 {
     s32 len = SQRT(obj->u.dx * obj->u.dx + obj->dy * obj->dy + obj->dh * obj->dh);
 
     obj->motionSpeed = DIV(speed << 12, len);
 }
 
-/* Sets motionSpeed to 4 / divisor in 12-bit fixed point (the same as speed / |delta| below, with
- * speed 4: 0x4000 = 4 << 12), so a divisor of 0x4000 gives motionSpeed 0x1000 = 1.0. */
-void set_speed_from_divisor(struct Actor *obj, s32 divisor)
+/* Speed of a glide that takes `divisor` frames. */
+void actor_set_glide_frames(struct Actor *obj, s32 divisor)
 {
     obj->motionSpeed = DIV(0x4000, divisor);
 }
 
-/* Raises the object's height by one frame: adds the speed dhStep to heightStep and sets h to baseZ plus it.
- * Returns 0 while h is still below ground; otherwise clamps h there, stops the speed and returns 1. */
-u8 advance_height(struct Actor *obj)
+/* One frame of a fall: returns 1 once it has landed on `ground`. */
+u8 actor_fall_step(struct Actor *obj)
 {
     obj->arcHeight += obj->dhStep;
     obj->posZ = obj->baseZ + obj->arcHeight;
@@ -1175,10 +1088,8 @@ u8 advance_height(struct Actor *obj)
     return 1;
 }
 
-/* Height of a parabolic arc at fraction `fraction` (0x4000 = the end) of a span `span`, from
-   base height `baseHeight` with offset `offset`. A negative offset makes the arc a two-sided curve
-   (sums the three squared terms); otherwise it is the single squared term. Fixed-point: 14 fraction
-   bits, 8 for the square. */
+/* Height on a jump's curve at `fraction` (0x4000: the end) of the way. span and offset are the square roots of
+ * the fall and rise around its top; a negative offset turns the curve upside down. */
 s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
 {
     s32 sq;
@@ -1216,10 +1127,10 @@ s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
     }
 }
 
-// Folds the position v into the range [lo, hi], works out two distances from its ends with
-// iwram_sqrt (8.8 fixed point) and returns v in whole units. outA gets the sum of the two
-// distances and outB the one from lo; both are negated when v was folded.
-u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
+/* Works out the curve of a jump from height lo to height hi over the peak v: outA gets the square roots of fall
+ * and rise added up, outB that of the rise, both negative for a curve that hangs through. Returns the peak in
+ * pixels, at least the higher end. */
+u32 arc_through_peak(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
 {
     s32 flip = 0;
     s32 distHi;
@@ -1253,9 +1164,9 @@ u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
     return v / 0x100;
 }
 
-/* Returns t, the root of y*t*t + (2x + y)*t - 2z = 0 that takes the minus sign on the square root. The square
-   root and the division go through gMathRoutines (iwram_sqrt, iwram_div). */
-s32 distance_step(s32 x, s32 y, s32 z)
+/* Frames until something with the speed x and the acceleration y has moved by z (the later root of the
+ * quadratic equation). */
+s32 fall_frames(s32 x, s32 y, s32 z)
 {
     s32 halfB = (x << 1) + y;
     u32 root = SQRT(halfB * halfB + ((z * y) << 3));
@@ -1264,17 +1175,14 @@ s32 distance_step(s32 x, s32 y, s32 z)
     return DIV(numer, y << 1);
 }
 
-/* Frames the object takes to rise from its base height to `ground`, given its vertical speed (dh) and gravity
- * (dhStep). Uses distance_step. */
-s32 distance_step_for_height(struct Actor *obj)
+s32 actor_fall_frames(struct Actor *obj)
 {
-    return distance_step(obj->dh, obj->dhStep, obj->ground - obj->baseZ);
+    return fall_frames(obj->dh, obj->dhStep, obj->ground - obj->baseZ);
 }
 
-/* Velocity of length `speed` pointing along (dx, dy, dh): the delta is scaled down by 4 so the squares
- * can't overflow, each component becomes delta * speed / |delta|. Returns |delta| (in quarter units),
- * or 0 with a zero velocity when the delta is too small to move. */
-s32 move_step(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32 speed)
+/* Sets the velocity to `speed` in the direction (dx, dy, dh); returns the distance / 4. The distances are taken
+ * / 4 so that their squares don't overflow. */
+s32 set_velocity_3d(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32 speed)
 {
     s32 qx = dx;
     s32 qy = dy;
@@ -1298,10 +1206,8 @@ s32 move_step(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32 speed
     return dist;
 }
 
-/* Scales the vector (dx, dy) to length `speed`: writes that step to *outX / *outY and returns the
-   vector's length. dx and dy are quartered first so their squares stay within 32 bits (the length
-   is in those quarter units); a zero vector gives a zero step and length 0. */
-s32 step_vector(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed)
+/* The same on the ground. */
+s32 set_velocity_2d(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed)
 {
     s32 qx = dx;
     s32 qy = dy;
@@ -1321,46 +1227,39 @@ s32 step_vector(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed)
     return length;
 }
 
-/* One step of a link-candidate pair: each candidate still waiting (on the heroes' side) gets its own depth,
- * then the object moves on to arbitrate_candidates. */
-void mark_candidate_pair(struct Actor *obj)
+void heroes_in_front_start(struct TaskNode *task)
 {
-    struct ActorPart *candA = gWorld->slots[SLOT_MARIO];
-    struct ActorPart *candB = gWorld->slots[SLOT_LUIGI];
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
 
-    if (candA->body.mode.bits.side == SIDE_HERO)
+    if (marioPart->body.mode.bits.side == SIDE_HERO)
     {
-        candA->body.flags.bits.ownDepth = 1;
+        marioPart->body.flags.bits.ownDepth = 1;
     }
-    if (candB->body.mode.bits.side == SIDE_HERO)
+    if (luigiPart->body.mode.bits.side == SIDE_HERO)
     {
-        candB->body.flags.bits.ownDepth = 1;
+        luigiPart->body.flags.bits.ownDepth = 1;
     }
-    obj->node = (struct DrawNode *)arbitrate_candidates;
+    task->fn = heroes_in_front_step;
 }
 
-/* Runs the object's step motion. When it's done (returns 0), clears the pose's bit 4, spawns the
- * placement effect 0x33 at the object's base, sets the pose mode to 1 and goes on to obj_finish_placement. */
-void finish_step_and_place(struct Actor *obj)
+void hero_drop_back_land(struct Actor *obj)
 {
-    if (step_motion(obj) == 0)
+    if (path_step(obj) == 0)
     {
         play_sound(0x2E, -1);
         obj->sprite->flags.bits.hold = 0;
         effect_spawn_at(0x33, BASE_PX(obj), obj);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_finish_placement;
+        obj->state = hero_drop_back_walk;
     }
 }
 
-/* Idle state: the actor does nothing. timed_wait_step switches to it once the placement wait is over. */
-void noop_state_080883dc(struct Actor *obj)
+void hero_defeated_wait(struct Actor *obj)
 {
 }
 
-/* Counts the timer down each frame. When it reaches 1, the pose's blend amount goes back to 0x10
- * and the actor returns to the state it saved in motion_timed. */
-void timed_motion_done(struct Actor *obj)
+void actor_play_timed_wait(struct Actor *obj)
 {
     if (--obj->timer <= 1)
     {
@@ -1370,9 +1269,8 @@ void timed_motion_done(struct Actor *obj)
     }
 }
 
-/* Second step of obj_stop's task: spawns the part's stop effect at its base position, if its class names
- * one, drops the actor's state and ends the task. */
-void place_part_sprite(struct TaskNode *task)
+/* Second frame: the enemy bursts. */
+void enemy_defeat_effect(struct TaskNode *task)
 {
     struct ActorPart *part = task->obj;
 
@@ -1385,21 +1283,19 @@ void place_part_sprite(struct TaskNode *task)
     task->fn = NULL;
 }
 
-/* Frame task: waits until the part is no longer knocked back (staysUp), then stops its actor. */
-void stop_unless_flagged(struct TaskNode *task)
+/* Task: waits until the part no longer stays up, then defeats it. */
+void enemy_defeat_when_down(struct TaskNode *task)
 {
     struct ActorPart *part = task->obj;
 
     if (!part->battleFlags.bits.staysUp)
     {
-        obj_stop(&part->body);
+        enemy_defeat(&part->body);
         task->fn = NULL;
     }
 }
 
-/* Waits for the object's index to reach 0. Then it runs handler68 if the object has one, and sets link to 0
- * (the index value). */
-void link_index_state(struct Actor *obj)
+void enemy_go_home_wait(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1409,11 +1305,9 @@ void link_index_state(struct Actor *obj)
     }
 }
 
-/* Waits for the motion to finish, then plays the rebuild action (image 0x2000 for a free slot,
-   0x204D otherwise) and hands the actor over to finish_rebuild. */
-void start_rebuild(struct Actor *obj)
+void hero_jump_wait_landing(struct Actor *obj)
 {
-    step_motion(obj);
+    path_step(obj);
     if (obj->flags.motion.done)
     {
         if (ACTOR_ACTIVE(obj))
@@ -1421,15 +1315,13 @@ void start_rebuild(struct Actor *obj)
             HERO_SET_ACTION(obj, HERO_LAND);
             obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        obj->state = finish_rebuild;
+        obj->state = hero_jump_landed;
     }
 }
 
-/* Advances obj's motion by motionStart * motionSpeed and moves it from the start point (low halves of
- * targetX/Y/H, in pixels) straight to the end point (high halves); with a ground the height follows a
- * parabola (parabola_height) instead. Once progress passes 0x3FFF (or there is no motion) obj snaps to the
- * end point, gets its "motion done" flag and 0 is returned; 1 while it is still moving. */
-u8 step_motion(struct Actor *obj)
+/* One step along the path from PATH_ENDS()->from to ->to, straight or, with `ground` set, on a jump's curve.
+ * Returns 0 at the end. */
+u8 path_step(struct Actor *obj)
 {
     s32 progress;
     s32 height;
@@ -1439,10 +1331,11 @@ u8 step_motion(struct Actor *obj)
     obj->progress = progress;
     if (progress <= 0x3FFF && obj->motionStart != 0)
     {
-        obj->posX = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (0x4000 - progress)) / 0x40;
-        obj->posY = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (0x4000 - progress)) / 0x40;
+        obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (0x4000 - progress)) / 0x40;
+        obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (0x4000 - progress)) / 0x40;
         if (obj->ground == 0)
-            height = ((obj->targetZ >> 16) * progress + (s16)obj->targetZ * (0x4000 - progress)) / 0x40;
+            height =
+                (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (0x4000 - progress)) / 0x40;
         else
             height = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
         obj->posZ = height;
@@ -1455,12 +1348,8 @@ u8 step_motion(struct Actor *obj)
     return 0;
 }
 
-/* Jump step: advances obj's motion by motionStart * motionSpeed and moves it in x/y from the
- * start point (low halves of targetX/Y, in pixels) to the end point (high halves), with the
- * height on a parabola (parabola_height). Past the end point obj stays there and keeps falling
- * until its height drops below 0: then it lands at height 0, gets its "motion done" flag and 0
- * is returned. Returns 1 while it is still in the air. */
-u32 step_motion_checked(struct Actor *obj)
+/* The same for a jump that may end above the ground: past the end of the path the actor goes on falling. */
+u32 path_jump_step(struct Actor *obj)
 {
     s32 progress;
     s32 height;
@@ -1470,8 +1359,8 @@ u32 step_motion_checked(struct Actor *obj)
     obj->progress = progress;
     if (progress <= 0x3FFF)
     {
-        obj->posX = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (0x4000 - progress)) / 0x40;
-        obj->posY = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (0x4000 - progress)) / 0x40;
+        obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (0x4000 - progress)) / 0x40;
+        obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (0x4000 - progress)) / 0x40;
         obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
         return 1;
     }
@@ -1492,12 +1381,8 @@ u32 step_motion_checked(struct Actor *obj)
     return 1;
 }
 
-/* Advances obj's motion by motionStart * motionSpeed and moves it from the start point (low halves of
- * targetX/Y/H, in pixels) towards the end point (high halves) along an eased curve: the distance covered is
- * ground * p^2 + dhStep * p (8.8 weights, p = progress / 0x4000). Once progress passes 0x3FFF (or there is no
- * motion) obj snaps to the end point, gets its "motion done" flag and 0 is returned; 1 while it is still
- * moving. */
-u32 step_motion_scaled(struct Actor *obj)
+/* The same with a changing speed: the way covered is ground * p^2 + dhStep * p (path_set_accel). */
+u32 path_accel_step(struct Actor *obj)
 {
     s32 p;
     s32 dist;
@@ -1515,27 +1400,23 @@ u32 step_motion_scaled(struct Actor *obj)
         quadWeight = obj->ground;
         linWeight = obj->dhStep;
         dist = ((quadWeight * p) / 0x100 * p) / 0x40 + linWeight * p;
-        dx = (obj->targetX >> 16) - (s16)obj->targetX;
-        dy = (obj->targetY >> 16) - (s16)obj->targetY;
-        dh = (obj->targetZ >> 16) - (s16)obj->targetZ;
-        obj->posX = ((s16)obj->targetX << 8) + (dx * dist) / 0x4000;
-        obj->posY = ((s16)obj->targetY << 8) + (dy * dist) / 0x4000;
-        obj->posZ = ((s16)obj->targetZ << 8) + (dh * dist) / 0x4000;
+        dx = PATH_TO(obj->targetX) - PATH_FROM(obj->targetX);
+        dy = PATH_TO(obj->targetY) - PATH_FROM(obj->targetY);
+        dh = PATH_TO(obj->targetZ) - PATH_FROM(obj->targetZ);
+        obj->posX = (PATH_FROM(obj->targetX) << 8) + (dx * dist) / 0x4000;
+        obj->posY = (PATH_FROM(obj->targetY) << 8) + (dy * dist) / 0x4000;
+        obj->posZ = (PATH_FROM(obj->targetZ) << 8) + (dh * dist) / 0x4000;
         return 1;
     }
     obj->posX = PATH_ENDS(obj->targetX)->to << 8;
     obj->posY = PATH_ENDS(obj->targetY)->to << 8;
     obj->posZ = PATH_ENDS(obj->targetZ)->to << 8;
-    obj->flags.bits.absTarget = 1; /* FlagsBits.rebuild: the motion is done */
+    obj->flags.bits.absTarget = 1;
     return 0;
 }
 
-/* Coarse variant of step_motion: progress runs to 0x800 (motionStart * motionSpeed / 0x800 per
- * frame) and obj moves straight from the start point (low halves of targetX/Y/H, in pixels) to the
- * end point (high halves); each coordinate is the weighted sum / 8 (rounded towards 0).
- * It neither snaps to the end nor sets the "motion done" flag.
- * Returns 1 while progress is below 0x800, 0 once it got there. */
-u32 step_motion_d(struct Actor *obj)
+/* A straight path whose end is at progress 0x800. The actor isn't put on the end point. */
+u32 path_coarse_step(struct Actor *obj)
 {
     s32 progress;
 
@@ -1544,26 +1425,23 @@ u32 step_motion_d(struct Actor *obj)
     obj->timer = obj->progress;
     obj->progress = progress;
 
-    obj->posX = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (0x800 - progress)) / 0x8;
+    obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (0x800 - progress)) / 0x8;
 
-    obj->posY = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (0x800 - progress)) / 0x8;
+    obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (0x800 - progress)) / 0x8;
 
-    obj->posZ = ((obj->targetZ >> 16) * progress + (s16)obj->targetZ * (0x800 - progress)) / 0x8;
+    obj->posZ = (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (0x800 - progress)) / 0x8;
 
     if (progress <= 0x7FF)
         return 1;
     return 0;
 }
 
-/* Sets obj's motion rate (motionStart) so the straight move from the start point (low halves of
- * targetX/Y/H) to the end point (high halves) runs at `speed`: rate = speed * 0x40 / distance,
- * rounded, capped at 0x4000 (the whole path in one step; also used for a zero distance).
- * Clears the "motion done" flag. */
-void set_motion_start(struct Actor *obj, u32 speed)
+/* Sets the progress per frame for a straight path at `speed`. */
+void path_set_speed(struct Actor *obj, u32 speed)
 {
-    s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
-    s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
-    s32 dh = (obj->targetZ >> 16) - (s16)obj->targetZ;
+    s32 dx = PATH_TO(obj->targetX) - PATH_FROM(obj->targetX);
+    s32 dy = PATH_TO(obj->targetY) - PATH_FROM(obj->targetY);
+    s32 dh = PATH_TO(obj->targetZ) - PATH_FROM(obj->targetZ);
     s32 distance = SQRT(dx * dx + dy * dy + dh * dh);
     s32 rate;
 
@@ -1577,9 +1455,9 @@ void set_motion_start(struct Actor *obj, u32 speed)
     obj->flags.bits.absTarget = 0;
 }
 
-/* Clamps the height offsets with clamp_reflect_offsets and stores the new height step, then starts the
- * motion at `value` over the X/Y distance plus a height term built from the clamped offsets. */
-void set_motion_offsets(struct Actor *obj, u32 value)
+/* Works out the curve of a jump to the height arcHeight and the progress per frame at the speed `value`,
+ * measured along the ground and over the peak. */
+void path_set_jump_speed(struct Actor *obj, u32 value)
 {
     s32 outA;
     s32 outB;
@@ -1597,7 +1475,7 @@ void set_motion_offsets(struct Actor *obj, u32 value)
     lo = th->from << 8;
     hi = th->to << 8;
     step = obj->arcHeight;
-    clamped = clamp_reflect_offsets(&outA, &outB, lo, hi, step << 8);
+    clamped = arc_through_peak(&outA, &outB, lo, hi, step << 8);
     obj->arcHeight = clamped;
     step = (s16)clamped;
     {
@@ -1620,17 +1498,12 @@ void set_motion_offsets(struct Actor *obj, u32 value)
     obj->ground = outB;
 }
 
-/* Sets up an accelerated move along the path in targetX/Y/H (each packed as to << 16 | from, in pixels):
- * starting at startSpeed (1/256 px per frame) and speeding up by accel per frame, the end speed is
- * sqrt(startSpeed^2 + 2 * accel * distance). The progress curve gets a linear part (dhStep, 2 * start /
- * (start + end)) and a squared part (ground, (end - start) / (start + end)), both 8.8 and adding up to 1, and
- * the progress per frame (0x4000 = the whole path, at most 0x600) goes to motionStart. Clears the motion-done
- * flag. */
-void set_motion_speed_aux(struct Actor *obj, u32 startSpeed, u32 accel)
+/* Sets up a path that begins at startSpeed and gets faster by accel every frame (8.8). */
+void path_set_accel(struct Actor *obj, u32 startSpeed, u32 accel)
 {
-    s32 dx = (obj->targetX >> 16) - (s16)obj->targetX;
-    s32 dy = (obj->targetY >> 16) - (s16)obj->targetY;
-    s32 dz = (obj->targetZ >> 16) - (s16)obj->targetZ;
+    s32 dx = PATH_TO(obj->targetX) - PATH_FROM(obj->targetX);
+    s32 dy = PATH_TO(obj->targetY) - PATH_FROM(obj->targetY);
+    s32 dz = PATH_TO(obj->targetZ) - PATH_FROM(obj->targetZ);
     s32 dist = SQRT(dx * dx + dy * dy + dz * dz);
     s32 endSpeed = SQRT((((dist << 1) * accel) << 8) + startSpeed * startSpeed);
     s32 gain;
@@ -1660,9 +1533,8 @@ void set_motion_speed_aux(struct Actor *obj, u32 startSpeed, u32 accel)
     obj->flags.bits.absTarget = 0;
 }
 
-/* Starts a move that takes value frames: restarts the progress and sets the per-frame step to
- * 0x4000 / value (0x4000 is the whole path). Does nothing when value is 0. */
-void set_motion_from_value(struct Actor *obj, s32 value)
+/* Makes the path take `value` frames. */
+void path_set_frames(struct Actor *obj, s32 value)
 {
     if (value != 0)
     {
@@ -1672,9 +1544,8 @@ void set_motion_from_value(struct Actor *obj, s32 value)
     }
 }
 
-/* Advances the actor's motion progress (8.8 fixed point, 0x4000 is the end) by motionStart * motionSpeed
- * / 256, rounded toward zero. Returns 1 while the progress is still below 0x4000, 0 once it has reached it. */
-u8 candidates_advance_progress(struct Actor *actor)
+/* Advances only the progress; returns 0 at the end. */
+u8 path_advance(struct Actor *actor)
 {
     u16 *progress = &actor->progress;
     s32 step = actor->motionStart * actor->motionSpeed;
@@ -1690,17 +1561,15 @@ u8 candidates_advance_progress(struct Actor *actor)
     return 0;
 }
 
-/* Sets the object's height step, then its motion offsets (the jump arc, see set_motion_offsets). */
-void set_step_and_offsets(struct Actor *obj, s32 offsets, s32 heightStep)
+/* Makes the path a jump over the height heightStep. */
+void path_set_jump(struct Actor *obj, s32 offsets, s32 heightStep)
 {
     obj->arcHeight = heightStep;
-    set_motion_offsets(obj, offsets);
+    path_set_jump_speed(obj, offsets);
 }
 
-/* Sets the move's targets. Each of targetX/Y/H packs the destination (to, in pixels) in the high half and the
- * base position (from, baseX/Y/H in 1/256 px, here in pixels) in the low half: (to << 16) | from. Clears
- * ground and progress, and sets motionSpeed when speed > 0. */
-void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
+/* Sets a path from the current position to (toX, toY, toH), in pixels. */
+void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 {
     obj->targetX = (toX << 16) | ((obj->baseX / 0x100) & 0xFFFF);
     obj->targetY = (toY << 16) | ((obj->baseY / 0x100) & 0xFFFF);
@@ -1711,10 +1580,8 @@ void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
         obj->motionSpeed = speed;
 }
 
-/* Advances obj->progress by motionStart * motionSpeed in 1/256 steps (rounded toward zero) and
- * keeps the previous progress in timer. Returns 1 while progress stays at or below 0x3FFF;
- * past that, flags the object for rebuild and returns 0. */
-u32 state_stack_advance_progress(struct Actor *obj)
+/* Advances only the progress; returns 0 and marks the move as done at the end. */
+u32 path_advance_flagged(struct Actor *obj)
 {
     s32 current = obj->progress;
     s32 step = obj->motionStart * obj->motionSpeed;
@@ -1729,9 +1596,7 @@ u32 state_stack_advance_progress(struct Actor *obj)
     return 0;
 }
 
-/* When the actor's rebuild flag (0x20) is set: if its mode is 2 or 4, resets its pose to action 0 with no
- * mirror and mode 0, then restores the state saved before the rebuild. */
-void finish_rebuild(struct Actor *obj)
+void hero_jump_landed(struct Actor *obj)
 {
     if (obj->flags.motion.done)
     {
@@ -1746,23 +1611,19 @@ void finish_rebuild(struct Actor *obj)
     }
 }
 
-/* Starts action 5 when the actor's move mode is 2 or 4: the action's argument depends on the
- * record's slot (-1: 0x2000, otherwise 0x204D), and the pose's mode is set to 1. Then the actor
- * goes on to start_rebuild. */
-void start_action_5(struct Actor *obj)
+/* A hero jumps along its path; the state it has comes back after the landing. */
+void hero_jump(struct Actor *obj)
 {
     if (ACTOR_ACTIVE(obj))
     {
         HERO_SET_ACTION(obj, HERO_JUMP);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
-    obj->state = start_rebuild;
+    obj->state = hero_jump_wait_landing;
 }
 
-/* For an actor in move mode 2 or 4, starts action 4 (0x2000 when its record has no slot, else
-   0x204D) and marks its pose as playing. The current state is saved, and start_action_6_if_posed
-   takes over the actor from here. */
-void start_action_4(struct Actor *obj)
+/* The same with a crouch before it. */
+void hero_crouch_and_jump(struct Actor *obj)
 {
     if (ACTOR_ACTIVE(obj))
     {
@@ -1770,28 +1631,24 @@ void start_action_4(struct Actor *obj)
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     obj->savedState = obj->state;
-    obj->state = start_action_6_if_posed;
+    obj->state = hero_crouch_release;
 }
 
-/* Parks the actor: remembers its current state in savedState and switches to finish_if_flagged,
-   which waits for the flag (0x20) and then puts the saved state back. */
-void enter_finish_flag(struct Actor *obj)
+/* Moves to the end of the path, then goes back to its state. */
+void actor_finish_path(struct Actor *obj)
 {
     obj->savedState = obj->state;
-    obj->state = finish_if_flagged;
+    obj->state = actor_finish_path_wait;
 }
 
-/* Parks the current state in savedState and switches the object to finish_rebuild_checked; the saved state
- * is restored when that step ends. */
-void enter_finish_rebuild(struct Actor *obj)
+/* The same for a walking hero, who stands at the end. */
+void hero_finish_walk(struct Actor *obj)
 {
     obj->savedState = obj->state;
-    obj->state = finish_rebuild_checked;
+    obj->state = hero_finish_walk_wait;
 }
 
-/* Once the pose's animation has ended, starts action 6 for an actor in move mode 2 or 4 (0x2000 when its
- * record has no slot, else 0x204D), marks the pose's mode as 1, and hands the actor over to start_rebuild. */
-void start_action_6_if_posed(struct Actor *obj)
+void hero_crouch_release(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1800,15 +1657,13 @@ void start_action_6_if_posed(struct Actor *obj)
             HERO_SET_ACTION(obj, HERO_FALL);
             obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        obj->state = start_rebuild;
+        obj->state = hero_jump_wait_landing;
     }
 }
 
-/* Runs one motion step. Once the motion-done flag (0x20) is set, the actor goes back to the state it saved
- * before the motion. */
-void finish_if_flagged(struct Actor *obj)
+void actor_finish_path_wait(struct Actor *obj)
 {
-    step_motion(obj);
+    path_step(obj);
     if (obj->flags.motion.done)
     {
         obj->state = obj->savedState;
@@ -1816,12 +1671,9 @@ void finish_if_flagged(struct Actor *obj)
     }
 }
 
-/* Runs one motion step. When the rebuild flag (0x20) is set, leaves the rebuild: in mode 2 or 4
- * the actor takes sprite action 0 again with its default image and its pose stops mirroring
- * and loses its mode bits. Then the saved state comes back as the actor's state. */
-void finish_rebuild_checked(struct Actor *obj)
+void hero_finish_walk_wait(struct Actor *obj)
 {
-    step_motion(obj);
+    path_step(obj);
     if (obj->flags.motion.done)
     {
         if (ACTOR_ACTIVE(obj))
@@ -1835,13 +1687,8 @@ void finish_rebuild_checked(struct Actor *obj)
     }
 }
 
-/*
- * Places the object at its base plus its offset (dx, dy, dh) and compares the squared distances (in 1/16
- * units, so they don't overflow) from there and from the base to the owner's target. Unless the offset
- * position is the closer one, it sets a new offset heading from the base to its own record's target at
- * speed 0x500 and goes on to snap_to_target.
- */
-void approach_target(struct Actor *obj)
+/* Turns back once it no longer comes closer to the target. */
+void attack_ram_fly(struct Actor *obj)
 {
     struct Actor *target;
     struct ActorPart *targetPart;
@@ -1895,19 +1742,13 @@ void approach_target(struct Actor *obj)
     {
         struct ActorPart *rec = obj->part;
 
-        move_step(dxPtr, dyPtr, dhPtr, rec->homeX - obj->baseX, rec->homeY - obj->baseY,
-                  rec->homeZ - obj->baseZ, 0x500);
-        obj->state = snap_to_target;
+        set_velocity_3d(dxPtr, dyPtr, dhPtr, rec->homeX - obj->baseX, rec->homeY - obj->baseY,
+                        rec->homeZ - obj->baseZ, 0x500);
+        obj->state = attack_ram_return;
     }
 }
 
-/*
- * State after approach_target: places the object at its base plus its offset (dx, dy, dh), then
- * compares the squared distances (in 1/16 units, so they don't overflow) from its record's position
- * and from the record's base to the record's target. Once the position is no longer the closer one
- * (the target is reached or overshot), the object is put on the target and on_arrive runs.
- */
-void snap_to_target(struct Actor *obj)
+void attack_ram_return(struct Actor *obj)
 {
     struct ActorPart *rec;
     s32 targetX;
@@ -1942,14 +1783,11 @@ void snap_to_target(struct Actor *obj)
         obj->posX = targetX;
         obj->posY = rec->homeY;
         obj->posZ = rec->homeZ;
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
-/* Starts a motion toward the owner's data target at speed 0x200, with the rebuild flag set. It also sets the timer from
-   args.delay, adds the object to the default list, plays action 7, clears the pose mode, stops song 0x81, sets slot 0x83 to -1,
-   and then waits in timed_move_3000. */
-void setup_motion_from_owner(struct Actor *obj)
+void goomba_charge_run(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
@@ -1959,12 +1797,11 @@ void setup_motion_from_owner(struct Actor *obj)
     PLAY_LOOP(obj, 7);
     sound_stop_song(0x81);
     play_sound(0x83, -1);
-    obj->state = timed_move_3000;
+    obj->state = goomba_charge_back_off;
 }
 
-/* Counts down the actor's timer while it waits at index 0. When it runs out, the actor leaves its
- * list and moves 0x3000 along X from its base position, then waits for its index. */
-void timed_move_3000(struct Actor *obj)
+/* A little after it has run into the hero, it steps back 48 pixels and goes home. */
+void goomba_charge_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1973,33 +1810,26 @@ void timed_move_3000(struct Actor *obj)
             obj_list_remove(obj);
             MOVE_TO(obj, obj->baseX + 0x3000, obj->baseY, obj->baseZ, 0x400);
             PLAY_LOOP(obj, 2);
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
         }
     }
 }
 
-/*
- * Spawns object 0x4004 32 px behind and 14 px above the actor's base position (mirrored like the
- * actor's pose), hands it the actor's link, owner, skipHurt and hitOnce and parameters, and lets it
- * slide 1 px left before slide_left_cull takes over. Plays effect 0xBDA at the actor, switches it
- * to action 3 and waits in on_arrive_if_posed.
- */
-void spawn_pose_child(struct Actor *obj)
+/* Fires a Bullet Bill (0x4004) that carries the attack from here on. */
+void bill_blaster_fire_shoot(struct Actor *obj)
 {
     struct Actor *child;
 
-    /* positions are 24.8 fixed point; spawning works in whole pixels. The 6th argument is whether the pose is
-     * mirrored. */
     child = obj_spawn(obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
                       obj->baseZ / 0x100 + 0xE, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 1);
-    child->state = slide_x_timed;
-    child->handler68 = on_arrive;
+    child->state = bullet_bill_start;
+    child->handler68 = actor_end_attack;
     share_attack(child, obj);
     obj_list_push_default(child);
-    child->handlers[1] = approach_contact;
-    child->handlers[2] = approach_slot;
+    child->handlers[1] = bullet_bill_hit_by_jump;
+    child->handlers[2] = bullet_bill_hit_by_hammer;
     child->u.dx = -0x100;
     child->timer = 0;
     child->work.args.delay = obj->work.args.delay;
@@ -2010,30 +1840,21 @@ void spawn_pose_child(struct Actor *obj)
     effect_spawn_at(0xBDA, BASE_PX(obj), obj);
     sprite_set_action(obj, 3, 0, 0);
     obj->attack = NULL;
-    obj->state = on_arrive_if_posed;
+    obj->state = bill_blaster_fire_end;
 }
 
-/*
- * Starts the wait before the actor's walk to the owner's data target: sets the motion (`speed` px per frame,
- * rebuild flag), plays action 4, sets the countdown timer to 16 and hands over to countdown_then_move_2800.
- */
-void begin_countdown(struct Actor *obj)
+void beanie_rush_run(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    obj->state = countdown_then_move_2800;
+    obj->state = beanie_rush_back_off;
     MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, obj->work.args.speed << 8);
     obj->timer = 0x10;
     PLAY_LOOP(obj, 4);
-    obj->state = countdown_then_move_2800;
+    obj->state = beanie_rush_back_off;
 }
 
-/*
- * Once the actor is first in its index (index 0), counts timer down. When it runs out, stops song
- * 0x81, takes the actor off the object list and walks it 0x2800 along X (speed 0x400) with action 2.
- * The pose's mode is cleared and the actor waits in wait_for_index.
- */
-void countdown_then_move_2800(struct Actor *obj)
+void beanie_rush_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -2043,15 +1864,13 @@ void countdown_then_move_2800(struct Actor *obj)
             obj_list_remove(obj);
             MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
             PLAY_LOOP(obj, 2);
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
         }
     }
 }
 
-/* Starts a jump for the first actor of a group (index 0; other indices do nothing): aims it 0x3000 to the
-   right of its owner's target point, rebuilds its motion, gives it an upward speed of 0x300, plays action 5,
-   stops song 0x81, sets slot 0x84 to -1, and hands over to state_stack_fall_step. */
-void start_jump(struct Actor *obj)
+/* Jumps back before it has reached the hero. */
+void beanie_feint_hop_back(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -2068,17 +1887,12 @@ void start_jump(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         sound_stop_song(0x81);
         play_sound(0x84, -1);
-        obj->state = state_stack_fall_step;
+        obj->state = beanie_feint_run;
     }
 }
 
-/*
- * The jump started by start_jump: each frame gravity (0x5E) is taken off the vertical speed dh and the height
- * follows it, not going below the floor (data->targetH). Once the jump's move has ended (index 0), the actor
- * lands, heads back to its owner's spot at `speed` px per frame with action 4 and sound 0x81, and goes on
- * with timed_move_3800.
- */
-void state_stack_fall_step(struct Actor *obj)
+/* Lands and runs again, all the way this time. */
+void beanie_feint_run(struct Actor *obj)
 {
     struct ActorPart *data = obj->part;
 
@@ -2090,25 +1904,22 @@ void state_stack_fall_step(struct Actor *obj)
     {
         struct Actor *target = obj->target;
 
-        obj->dh = 0; // 0
+        obj->dh = 0;
         obj->posZ = obj->part->homeZ;
         obj->targetX = target->part->homeX;
         obj->targetY = target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = obj->work.args.speed << 8;
-        obj->motionStart = 0; // 0
+        obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 4, 0, 0);
-        play_sound(0x81, -1); // plays sound 0x81
-        obj->state = timed_move_3800;
+        play_sound(0x81, -1);
+        obj->state = beanie_feint_back_off;
     }
 }
 
-/* For an actor at index 0: counts its wait timer down, and when it runs out takes the actor off the
- * object list, stops song 0x81, and starts a move 56 px along x from its base (action 2), then
- * waits in wait_for_index. */
-void timed_move_3800(struct Actor *obj)
+void beanie_feint_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -2118,17 +1929,13 @@ void timed_move_3800(struct Actor *obj)
             sound_stop_song(0x81);
             MOVE_TO(obj, obj->baseX + 0x3800, obj->baseY, obj->baseZ, 0x400);
             PLAY_LOOP(obj, 2);
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
         }
     }
 }
 
-/* Moves toward the bros: the owner's part is one of the two bro records, which lie 0x130 bytes
-   apart (slot -1 first, slot -2 second). Targets the midpoint of their targets when both have a
-   slot, else the base point of the one that does, args.x px to the right and 2 px down, at the
-   owner's part's height. Then starts the motion (speed 0x600) with action 2 and waits in
-   start_motion_by_owner_slot. */
-void set_target_from_records(struct Actor *obj)
+/* Goes to a place in front of the two heroes, or of the only one. */
+void dry_bones_throw_approach(struct Actor *obj)
 {
     struct Actor *target = obj->target;
     struct ActorPart *part = target->part;
@@ -2164,15 +1971,17 @@ void set_target_from_records(struct Actor *obj)
         obj->targetY = second->body.baseY + 0x200;
     }
     obj->targetZ = target->part->homeZ;
-    obj->flags.bits.absTarget = 1; /* flags79 bit 5 */
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x600;
     obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = start_motion_by_owner_slot;
+    obj->state = dry_bones_throw_wind_up;
 }
 
-void spawn_child_with_offsets(struct Actor *obj)
+/* Throws its head: the red one at Mario, the green one at Luigi. It slows down so that it turns around just
+ * behind the hero. */
+void dry_bones_throw_release(struct Actor *obj)
 {
     struct Actor *target;
     struct Actor *child;
@@ -2211,13 +2020,13 @@ void spawn_child_with_offsets(struct Actor *obj)
                           obj->baseZ / 0x100 + 0xD, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
-        child->state = offset_and_move_child;
-        child->handler68 = on_arrive;
-        child->handler54 = hit_react;
+        child->state = dry_bones_head_fly;
+        child->handler68 = actor_end_attack;
+        child->handler54 = dry_bones_head_knocked_back;
         child->attack = obj->attack;
         obj_list_push_default(child);
-        child->handlers[1] = contact_step_79e4;
-        child->handlers[2] = contact_step_75bc;
+        child->handlers[1] = dry_bones_head_hit_by_jump;
+        child->handlers[2] = dry_bones_head_hit_by_hammer;
         child->work.args.delay = obj->work.args.delay;
         child->work.args.speed = obj->work.args.speed;
         child->work.args.x = obj->work.args.x;
@@ -2239,12 +2048,8 @@ void spawn_child_with_offsets(struct Actor *obj)
     }
 }
 
-/* State of the child spawned by spawn_child_with_offsets: each frame its distance (dx, 24.8)
- * changes by dy, and it is placed that far from its base along the line from its part's base
- * (5 px higher) to the owner's part's target. When dx reaches -vars[0] it hands attack and
- * on_arrive back to its spawner (the object at part + 8), which plays action 6 and waits in
- * wait_pose_then_index, and the child is released. */
-void offset_and_move_child(struct Actor *obj)
+/* Flies out and back; the body puts it on again. */
+void dry_bones_head_fly(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
     struct Actor *target = obj->target;
@@ -2254,9 +2059,9 @@ void offset_and_move_child(struct Actor *obj)
     s32 heightOffset = 0x500;
 
     obj->u.dx += obj->dy;
-    move_step(&stepX, &stepY, &stepH, target->part->homeX - part->body.baseX,
-              target->part->homeY - part->body.baseY, target->part->homeZ - (part->body.baseZ + heightOffset),
-              obj->u.dx);
+    set_velocity_3d(&stepX, &stepY, &stepH, target->part->homeX - part->body.baseX,
+                    target->part->homeY - part->body.baseY,
+                    target->part->homeZ - (part->body.baseZ + heightOffset), obj->u.dx);
     obj->posX = obj->baseX + stepX;
     obj->posY = obj->baseY + stepY;
     obj->posZ = obj->baseZ + stepH;
@@ -2264,8 +2069,8 @@ void offset_and_move_child(struct Actor *obj)
     {
         struct Actor *spawner = &part->body;
 
-        spawner->state = wait_pose_then_index;
-        spawner->handler68 = on_arrive;
+        spawner->state = dry_bones_throw_end;
+        spawner->handler68 = actor_end_attack;
         spawner->attack = obj->attack;
         sprite_set_action(spawner, 6, 0, 0);
         obj->attack = NULL;
@@ -2273,46 +2078,38 @@ void offset_and_move_child(struct Actor *obj)
     }
 }
 
-/* Contact handler: when other hits body (query_contact returns 0), deals other's damage to body:
-   (pow * 0.4 * powScale - defense * 0.2 * defScale) / 2, times other's damageScale when it's above
-   1.0, at least 1. Then body reacts to the hit for 8 frames. Returns query_contact's result. */
-s32 contact_step_79e4(struct Actor *body, struct Actor *other, s32 kind)
+/* Hitting the head hurts the Dry Bones itself. */
+s32 dry_bones_head_hit_by_jump(struct Actor *body, struct Actor *other, s32 kind)
 {
-    s32 contact = query_contact(body, other, kind);
+    s32 contact = jump_contact_check(body, other, kind);
 
     if (contact == 0)
     {
         s32 damage = counter_damage(other, body, other->part->damageScale);
 
         apply_partner_effect(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
-        hit_react(body);
+        dry_bones_head_knocked_back(body);
         body->timer = 8;
     }
     return contact;
 }
 
-/* Contact handler: unless lookup_slot reports an existing contact, deals contact damage from other
-   to obj. Damage = (other's power * 0.4 * powerScale - obj's defense * 0.2 * defenseScale) / 2 in
-   8.8, times other's damageScale when that is above 1.0, at least 1. Then obj reacts to the hit
-   and its timer is set to 8. Returns lookup_slot's result. */
-s32 contact_step_75bc(struct Actor *obj, struct Actor *other, s32 kind)
+s32 dry_bones_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    s32 contact = lookup_slot(obj, other, kind);
+    s32 contact = hammer_contact_check(obj, other, kind);
 
     if (contact == 0)
     {
         s32 damage = counter_damage(other, obj, other->part->damageScale);
 
         apply_partner_effect(other, obj, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
-        hit_react(obj);
+        dry_bones_head_knocked_back(obj);
         obj->timer = 8;
     }
     return contact;
 }
 
-/* Counts the object's timer down one frame at a time. When it runs out, and the pose's flag is clear,
- * starts the move to the side of the part (the offsets are the part's base position) and enters height_step_finish. */
-void tick_timer_then_move(struct Actor *obj)
+void dry_bones_head_fly_back(struct Actor *obj)
 {
     if (obj->timer != 0)
     {
@@ -2325,31 +2122,26 @@ void tick_timer_then_move(struct Actor *obj)
         MOVE_TO(obj, part->body.baseX - 0xA00, part->body.baseY, part->body.baseZ + 0xD00, 0x400);
         obj->dy = part->body.baseZ + 0x680;
         obj->dh = 0;
-        obj->state = height_step_finish;
+        obj->state = dry_bones_head_return;
     }
 }
 
-/* Sets the object up to move to its owner's part target (height kept at its base height): starts the motion at speed
-   0x200 with a 10-frame timer, installs the link, part and link-slot handlers, sets action 4, and hands over to
-   timed_move_3400. */
-void setup_motion_with_callbacks(struct Actor *obj)
+void rex_charge_run(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
     MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, 0x200);
     obj->timer = 0xA;
     obj_list_push_default(obj);
-    obj->handlers[0] = link_pair_6c;
-    obj->handlers[1] = find_part_6c;
-    obj->handlers[2] = find_link_slot_6c;
+    obj->handlers[0] = rex_touch;
+    obj->handlers[1] = rex_hit_by_jump;
+    obj->handlers[2] = rex_hit_by_hammer;
     PLAY_LOOP(obj, 4);
-    obj->state = timed_move_3400;
+    obj->state = rex_charge_back_off;
 }
 
-void timed_move_3400(struct Actor *obj)
+void rex_charge_back_off(struct Actor *obj)
 {
-    /* Waits for the actor's countdown, then slides it +0x3400 in X and hands over to wait_for_index. */
-
     if (obj->motionLeft == 0)
     {
         if (--obj->timer <= 0)
@@ -2358,17 +2150,12 @@ void timed_move_3400(struct Actor *obj)
             obj_list_remove(obj);
             MOVE_TO(obj, obj->baseX + 0x3400, obj->baseY, obj->baseZ, 0x400);
             PLAY_LOOP(obj, 2);
-            obj->state = wait_for_index;
+            obj->state = enemy_go_home_when_there;
         }
     }
 }
 
-/*
- * Flight step for a drifting part: adds the vertical velocity (dh) and gravity (dhStep) and moves the part by
- * its velocity (dx, dy, dh). Once it reaches its target height it snaps to the target and lands (pose 0x10,
- * action 4, timer 0x20), then hands over to wait_then_spawn_part.
- */
-void drift_step(struct Actor *obj)
+void fighter_fly_hop_approach_fly(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
     add_velocity(obj);
@@ -2381,16 +2168,12 @@ void drift_step(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 0x20;
         obj->ground = 0;
-        obj->state = wait_then_spawn_part;
+        obj->state = fighter_fly_hop_halfway;
     }
 }
 
-/*
- * State after landing: counts the timer down, then either hops in place (while the hop
- * counter ground is negative; bounce_step counts it up and comes back here) or jumps to the
- * point halfway between its start and the owner's part target, playing sound 0x8D.
- */
-void wait_then_spawn_part(struct Actor *obj)
+/* Hops in place as often as `ground` says, then half the way to the hero. */
+void fighter_fly_hop_halfway(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -2400,7 +2183,7 @@ void wait_then_spawn_part(struct Actor *obj)
             /* small hop in place, 4 px high */
             obj->dh = 0x80;
             obj->dhStep = stop_accel(0x80, 4 << 8);
-            obj->state = bounce_step;
+            obj->state = fighter_fly_hop_in_place;
             play_sound(0x8D, -1);
         }
         else
@@ -2416,15 +2199,12 @@ void wait_then_spawn_part(struct Actor *obj)
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200,
                                         0x100, NULL);
             play_sound(0x8D, -1);
-            obj->state = drift_settle;
+            obj->state = fighter_fly_hop_halfway_fly;
         }
     }
 }
 
-/* Flight step for a drifting part: adds its vertical speed (dh, which gravity dhStep changes each frame) and
- * moves it by its X and Y speeds. Once it reaches the target height it snaps onto the target, takes action 4,
- * and waits 0x20 frames before wait_then_spawn_part_short. */
-void drift_settle(struct Actor *obj)
+void fighter_fly_hop_halfway_fly(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
     add_velocity(obj);
@@ -2435,14 +2215,12 @@ void drift_settle(struct Actor *obj)
         obj->posY = obj->targetY;
         obj->posZ = obj->targetZ;
         obj->timer = 0x20;
-        obj->state = wait_then_spawn_part_short;
+        obj->state = fighter_fly_hop_at_hero;
     }
 }
 
-/* Counts the timer down (set by drift_settle on landing). Then the object takes pose 3 and jumps
-   from its base position to 2 px past its owner's part's target (jump_velocity arc with 0x400 and
-   gravity 0x200), plays sound 0x8D and flies there in drift_settle_short. */
-void wait_then_spawn_part_short(struct Actor *obj)
+/* The last hop goes at the hero. */
+void fighter_fly_hop_at_hero(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -2457,15 +2235,12 @@ void wait_then_spawn_part_short(struct Actor *obj)
             jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                           obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200, 0x100, NULL);
         play_sound(0x8D, -1);
-        obj->state = drift_settle_short;
+        obj->state = fighter_fly_hop_at_hero_fly;
     }
 }
 
-void drift_settle_short(struct Actor *obj)
+void fighter_fly_hop_at_hero_fly(struct Actor *obj)
 {
-    /* One drift frame: applies gravity to the vertical speed and moves the object by
-       its velocity. Once it has fallen to its target height, snaps onto the target,
-       takes action 4 and counts down 0xA frames before going idle. */
     obj->dh += obj->dhStep;
     add_velocity(obj);
     if (obj->targetZ >= obj->posZ)
@@ -2475,25 +2250,20 @@ void drift_settle_short(struct Actor *obj)
         obj->posY = obj->targetY;
         obj->posZ = obj->targetZ;
         obj->timer = 0xA;
-        obj->state = count_down_then_idle;
+        obj->state = fighter_fly_hop_end;
     }
 }
 
-/* Counts obj->timer down once per frame. When it reaches zero, plays action 2, clears
-   the pose's mode bits and moves on to wait_for_index. */
-void count_down_then_idle(struct Actor *obj)
+void fighter_fly_hop_end(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         PLAY_LOOP(obj, 2);
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
-/* One bounce frame: gravity (dhStep) adds to the vertical speed dh, and the object rises or falls by it. When
- * it comes down to its target height, it lands (action 4), counts its bounce in ground, waits 8 frames and
- * then hands over to wait_then_spawn_part. */
-void bounce_step(struct Actor *obj)
+void fighter_fly_hop_in_place(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
     obj->posZ += obj->dh;
@@ -2503,50 +2273,45 @@ void bounce_step(struct Actor *obj)
         obj->posZ = obj->targetZ;
         obj->ground++;
         obj->timer = 8;
-        obj->state = wait_then_spawn_part;
+        obj->state = fighter_fly_hop_halfway;
     }
 }
 
-/* Part step: switches the object to start_drift, which sets up the drift jump on the next frame. Returns 1
- * (step done). */
-s32 part_step_start_drift(struct Actor *obj)
+/* The Fighter Fly's attack: hops towards the hero and at last onto it. */
+s32 fighter_fly_hop(struct Actor *obj)
 {
-    obj->state = start_drift;
+    obj->state = fighter_fly_hop_approach;
     return 1;
 }
 
-/* Stops song 0x6C, then returns the object's link slot (lookup_link_slot). Used as an object callback. */
-s32 find_link_slot_6c(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 rex_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x6C);
-    return lookup_link_slot(obj, partner, kind);
+    return enemy_hit_by_hammer(obj, partner, kind);
 }
 
-/* Stops song 0x6C, then returns the part that lookup_part finds for obj with the given a and b. */
-s32 find_part_6c(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 rex_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x6C);
-    return lookup_part(obj, partner, kind);
+    return enemy_hit_by_jump(obj, partner, kind);
 }
 
-/* Stops song 0x6C, then links obj with a and b through partner_link_update. */
-s32 link_pair_6c(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 rex_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x6C);
     return partner_link_update(obj, partner, kind);
 }
 
-/* Arms the state that starts the 0x3400 move (start_move_3400); returns 1 (done). */
-s32 enter_start_move_3400(struct Actor *obj)
+/* The Rex's attack: walks up to the hero and charges. */
+s32 rex_charge(struct Actor *obj)
 {
-    obj->state = start_move_3400;
+    obj->state = rex_charge_approach;
     return 1;
 }
 
-void height_step_finish(struct Actor *obj)
+/* The head lands on the body, which goes on with the attack's end, or falls apart when the hit has defeated it. */
+void dry_bones_head_return(struct Actor *obj)
 {
-    /* Moves the object's height by its velocity (dh, with a fall correction from dy and baseZ); when index is
-     * 0 it hands the record's partner to on_arrive and releases this object. */
     u16 *heightVel = &obj->dh;
 
     *heightVel += (obj->dy - obj->baseZ) / 8;
@@ -2555,84 +2320,77 @@ void height_step_finish(struct Actor *obj)
     {
         struct Actor *partner = &obj->part->body;
 
-        partner->handler68 = on_arrive;
+        partner->handler68 = actor_end_attack;
         partner->attack = obj->attack;
         obj->attack = NULL;
         if (partner->part->hp != 0)
         {
-            partner->state = wait_pose_then_index;
+            partner->state = dry_bones_throw_end;
             sprite_set_action(partner, 6, 0, 0);
         }
         else
         {
-            obj_stop(partner);
+            enemy_defeat(partner);
         }
         obj_release(obj);
     }
 }
 
-/* Reacts to a hit: clears the object's index and timer and hands it to tick_timer_then_move. */
-void hit_react(struct Actor *obj)
+void dry_bones_head_knocked_back(struct Actor *obj)
 {
     obj->motionLeft = 0;
-    obj->state = tick_timer_then_move;
+    obj->state = dry_bones_head_fly_back;
     obj->timer = 0;
 }
 
-/* Once obj's pose has finished its animation, obj waits for its index. */
-void wait_pose_then_index(struct Actor *obj)
+void dry_bones_throw_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
-/* For the first object of its owner (index 0): starts a timed motion of kind 2 - (the owner part's slot),
-   runs owner_slot_actions after it, and plays sound 0x62 at the current volume. */
-void start_motion_by_owner_slot(struct Actor *obj)
+/* The action tells who it throws at. */
+void dry_bones_throw_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         struct Actor *target = obj->target;
 
-        PLAY_THEN(obj, 2 - target->part->id, obj->work.args.speed, owner_slot_actions);
+        PLAY_THEN(obj, 2 - target->part->id, obj->work.args.speed, dry_bones_throw_swing);
         play_sound(0x62, -1);
     }
 }
 
-/* Step handler: switch the object to set_target_from_records, which picks its
- * target position from the owner's part records. Returns 1 so the step runs once. */
-s32 part_step_set_target(struct Actor *obj)
+/* The Dry Bones' attack: throws its head, which comes back like a boomerang. */
+s32 dry_bones_throw_head(struct Actor *obj)
 {
-    obj->state = set_target_from_records;
+    obj->state = dry_bones_throw_approach;
     return 1;
 }
 
-/* Part step: hands the object over to start_move_3800 (the 0x3800 offset move) and returns 1 (step done). */
-s32 part_step_start_move_3800(struct Actor *obj)
+/* The Beanie's second attack: runs at the hero, hops back and runs again. */
+s32 beanie_feint(struct Actor *obj)
 {
-    obj->state = start_move_3800;
+    obj->state = beanie_feint_approach;
     return 1;
 }
 
-/* Part step: hands the object over to start_move_2800 (the 0x2800 offset move) and returns 1 (step done). */
-s32 part_step_start_move_2800(struct Actor *obj)
+/* The Beanie's first attack: runs at the hero. */
+s32 beanie_rush(struct Actor *obj)
 {
-    obj->state = start_move_2800;
+    obj->state = beanie_rush_approach;
     return 1;
 }
 
-/* Looks up other's slot for obj. If nothing was found (0), obj starts flying: its horizontal
- * speed is halved, dy and dh are cleared, it plays action 1 and moves to fly_step_cull.
- * Returns the lookup result. */
-s32 approach_slot(struct Actor *obj, struct Actor *other, s32 kind)
+s32 bullet_bill_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    u32 found = lookup_slot(obj, other, kind);
+    u32 found = hammer_contact_check(obj, other, kind);
 
     if (found == 0)
     {
-        obj->state = fly_step_cull;
+        obj->state = bullet_bill_fall;
         obj->u.dx /= 2;
         obj->dy = 0;
         obj->dh = 0;
@@ -2641,15 +2399,13 @@ s32 approach_slot(struct Actor *obj, struct Actor *other, s32 kind)
     return found;
 }
 
-/* Contact handler: returns query_contact's result. When there is no contact (0), the object switches to
-   fly_step_cull, halves its dx, stops its dy and dh, and plays sprite action 1. */
-s32 approach_contact(struct Actor *obj, struct Actor *other, s32 kind)
+s32 bullet_bill_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    u32 contact = query_contact(obj, other, kind);
+    u32 contact = jump_contact_check(obj, other, kind);
 
     if (contact == 0)
     {
-        obj->state = fly_step_cull;
+        obj->state = bullet_bill_fall;
         obj->u.dx /= 2;
         obj->dy = 0;
         obj->dh = 0;
@@ -2658,76 +2414,67 @@ s32 approach_contact(struct Actor *obj, struct Actor *other, s32 kind)
     return contact;
 }
 
-/* Slides the actor's X by its dx offset from the base position, counts the timer down, and once it runs
- * out hands over to slide_left_cull. */
-void slide_x_timed(struct Actor *obj)
+void bullet_bill_start(struct Actor *obj)
 {
     obj->posX = obj->baseX + obj->u.dx;
     if (--obj->timer <= 0)
     {
-        obj->state = slide_left_cull;
+        obj->state = bullet_bill_fly;
     }
 }
 
-/* Once the pose's animation is over, runs on_arrive. Otherwise does nothing and is called again. */
-void on_arrive_if_posed(struct Actor *obj)
+void bill_blaster_fire_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        on_arrive(obj);
+        actor_end_attack(obj);
     }
 }
 
-/* Starts a 16-frame timed motion (motion_timed mode 2) and saves spawn_pose_child as the state to
- * run when it ends. Returns 1 to report that the object was armed. */
-s32 arm_spawn_after_motion(struct Actor *obj)
+/* The Bill Blaster's attack. */
+s32 bill_blaster_fire(struct Actor *obj)
 {
-    PLAY_THEN(obj, 2, 0x10, spawn_pose_child);
+    PLAY_THEN(obj, 2, 0x10, bill_blaster_fire_shoot);
     return 1;
 }
 
-/* Part step: hands the object over to start_move_3000 (the 0x3000 offset move) and returns 1 (step done). */
-s32 part_step_start_move_3000(struct Actor *obj)
+/* The Goomba's attack: walks up to the hero, winds up and runs into it. */
+s32 goomba_charge(struct Actor *obj)
 {
-    obj->state = start_move_3000;
+    obj->state = goomba_charge_approach;
     return 1;
 }
 
-/* Part step: sets the object's timer to 16 and moves it on to move_toward_owner. Returns 1 (step done). */
-s32 part_step_move_toward_owner(struct Actor *obj)
+/* An unused attack: flies straight at the hero and home again. */
+s32 attack_ram(struct Actor *obj)
 {
     obj->timer = 0x10;
-    obj->state = move_toward_owner;
+    obj->state = attack_ram_start;
     return 1;
 }
 
-/* Part step: hands the object to state_clear_0808a8c8, which clears its state for good. Returns 1 (step
- * done). */
-s32 part_step_clear_state(struct Actor *obj)
+/* Routine of an attack that is over at once. */
+s32 attack_end(struct Actor *obj)
 {
-    obj->state = state_clear_0808a8c8;
+    obj->state = attack_end_state;
     return 1;
 }
 
-/* Part step: hands the object over to noop_state_b, which does nothing (the object idles); returns 1. */
-s32 part_step_noop(struct Actor *obj)
+/* Routine of an attack that does nothing until something else changes the enemy's state. */
+s32 attack_wait(struct Actor *obj)
 {
-    obj->state = noop_state_b;
+    obj->state = attack_wait_state;
     return 1;
 }
 
-/* Part step: switches the actor to prep_idle, the idle state that readies it for the next move; returns 1
- * (step done). */
-s32 part_step_prep_idle(struct Actor *obj)
+/* Routine of an attack that only hurts who touches the enemy. */
+s32 attack_touch(struct Actor *obj)
 {
-    obj->state = prep_idle;
+    obj->state = attack_touch_start;
     return 1;
 }
 
-/* Starts the drift: aims the actor at a point 0x3000 to the side of its owner's
- * part, computes the jump velocity from its base position toward that point,
- * plays sound slot 0x8D and hands over to drift_step. */
-void start_drift(struct Actor *obj)
+void fighter_fly_hop_approach(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
@@ -2738,24 +2485,20 @@ void start_drift(struct Actor *obj)
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, 0x400, 0x400, 0x100, NULL);
     play_sound(0x8D, -1);
-    obj->state = drift_step;
+    obj->state = fighter_fly_hop_approach_fly;
 }
 
-/* Starts the object moving 0x3400 to the right of its owner's part target at a speed of 0x600,
- * switches it to sprite action 2, sets slot 0x6C to -1, and waits in arm_timed_motion_art3. */
-void start_move_3400(struct Actor *obj)
+void rex_charge_approach(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
     MOVE_TO(obj, target->part->homeX + 0x3400, target->part->homeY, target->part->homeZ, 0x600);
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x6C, -1);
-    obj->state = arm_timed_motion_art3;
+    obj->state = rex_charge_wind_up;
 }
 
-/* Saved state set by start_motion_by_owner_slot. Sets action 7 when the owner's part slot is -1 and
-   action 8 when it is -2, then hands the object on to spawn_child_with_offsets. */
-void owner_slot_actions(struct Actor *obj)
+void dry_bones_throw_swing(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
@@ -2767,39 +2510,30 @@ void owner_slot_actions(struct Actor *obj)
     {
         sprite_set_action(obj, 8, 0, 0);
     }
-    obj->state = spawn_child_with_offsets;
+    obj->state = dry_bones_throw_release;
 }
 
-/* Starts this actor's move to a point 0x3800 (56 px) right of its owner's part target, level with it, at speed
- * 0x400. Plays action 2 and clears slot 0x81, then hands over to arm_callbacks_then_jump. */
-void start_move_3800(struct Actor *obj)
+void beanie_feint_approach(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
     MOVE_TO(obj, target->part->homeX + 0x3800, target->part->homeY, target->part->homeZ, 0x400);
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x81, -1);
-    obj->state = arm_callbacks_then_jump;
+    obj->state = beanie_feint_wind_up;
 }
 
-/*
- * Starts the move to the owner's part, offset 0x2800 along x: targets the part's position, sets the
- * motion speed (0x400), starts the motion, plays action 2, clears slot 0x81 and moves on to
- * arm_callbacks_then_countdown.
- */
-void start_move_2800(struct Actor *obj)
+void beanie_rush_approach(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
     MOVE_TO(obj, target->part->homeX + 0x2800, target->part->homeY, target->part->homeZ, 0x400);
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x81, -1);
-    obj->state = arm_callbacks_then_countdown;
+    obj->state = beanie_rush_wind_up;
 }
 
-// Flight step for a flying object: move it by its speed, pull its height down
-// (gravity), and release it once it leaves the camera's visible area.
-void fly_step_cull(struct Actor *obj)
+void bullet_bill_fall(struct Actor *obj)
 {
     s32 camPos[3];
 
@@ -2817,9 +2551,7 @@ void fly_step_cull(struct Actor *obj)
     }
 }
 
-/* Slides the object 8 units left per frame (dx), converts its position to screen pixels
-   (rounding negatives up before the shift by 8), and releases it once it is past the left edge. */
-void slide_left_cull(struct Actor *obj)
+void bullet_bill_fly(struct Actor *obj)
 {
     s32 screen[3];
     s32 pos;
@@ -2837,140 +2569,112 @@ void slide_left_cull(struct Actor *obj)
     }
 }
 
-/* Starts the object moving 0x3000 to the right of its owner's part target at a speed of 0x200,
- * switches it to sprite action 2, sets slot 0x81 to -1, and waits in arm_timed_motion_art6. */
-void start_move_3000(struct Actor *obj)
+void goomba_charge_approach(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
     MOVE_TO(obj, target->part->homeX + 0x3000, target->part->homeY, target->part->homeZ, 0x200);
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x81, -1);
-    obj->state = arm_timed_motion_art6;
+    obj->state = goomba_charge_wind_up;
 }
 
-/* Sets the object's height from its part's target, then steps it at speed 0x300 toward its
-   owner's position relative to the object's base. It then plays sprite action 2, joins the
-   default object list and moves on to approach_target. */
-void move_toward_owner(struct Actor *obj)
+void attack_ram_start(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
     struct Actor *target = obj->target;
 
     obj->posZ = part->homeZ;
-    move_step(&obj->u.dx, &obj->dy, &obj->dh, target->posX - obj->baseX, target->posY - obj->baseY,
-              target->posZ - obj->baseZ, 0x300);
+    set_velocity_3d(&obj->u.dx, &obj->dy, &obj->dh, target->posX - obj->baseX, target->posY - obj->baseY,
+                    target->posZ - obj->baseZ, 0x300);
     sprite_set_action(obj, 2, 0, 0);
     obj_list_push_default(obj);
-    obj->state = approach_target;
+    obj->state = attack_ram_fly;
 }
 
-/* Clears the object's state for good: with no state set, the object's per-frame step does nothing. */
-void state_clear_0808a8c8(struct Actor *obj)
+void attack_end_state(struct Actor *obj)
 {
     obj->state = NULL;
 }
 
-/* Idle state, the second copy: does nothing each frame, so the object stays put until its next state is
- * set. */
-void noop_state_b(struct Actor *obj)
+void attack_wait_state(struct Actor *obj)
 {
 }
 
-/* Adds the object to the default object list and sets its state to noop_state (it does nothing until the
- * next state is set). */
-void prep_idle(struct Actor *obj)
+void attack_touch_start(struct Actor *obj)
 {
     obj_list_push_default(obj);
-    obj->state = noop_state;
+    obj->state = attack_touch_state;
 }
 
-/* For the index-zero object: sets the timer to 30, starts sprite action 3 with no timed motion, and saves
- * setup_motion_with_callbacks as the next state. */
-void arm_timed_motion_art3(struct Actor *obj)
+void rex_charge_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        PLAY_THEN(obj, 3, 0x1E, setup_motion_with_callbacks);
+        PLAY_THEN(obj, 3, 0x1E, rex_charge_run);
     }
 }
 
-/* Arms the actor's three callbacks (link, part lookup, link-slot lookup) and then starts its jump,
- * but only for actor index 0: it puts the actor on the active list, sets a zero-duration timed motion
- * (action 3), and leaves prepare_jump as the next state. */
-void arm_callbacks_then_jump(struct Actor *obj)
+void beanie_feint_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         obj_list_push_default(obj);
-        obj->handlers[0] = link_pair_81;
-        obj->handlers[1] = find_part_81;
-        obj->handlers[2] = find_link_slot_81;
-        PLAY_THEN(obj, 3, obj->work.args.delay, prepare_jump);
+        obj->handlers[0] = beanie_touch;
+        obj->handlers[1] = beanie_hit_by_jump;
+        obj->handlers[2] = beanie_hit_by_hammer;
+        PLAY_THEN(obj, 3, obj->work.args.delay, beanie_feint_first_run);
     }
 }
 
-/* Once the object is at its place (index 0): pushes it to the default object list, installs the link,
-   part and link-slot handlers (each stops song 0x81), starts a 3-step timed motion with the object's
-   args.delay as its timer, and moves on to begin_countdown. */
-void arm_callbacks_then_countdown(struct Actor *obj)
+void beanie_rush_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         obj_list_push_default(obj);
-        obj->handlers[0] = link_pair_81;
-        obj->handlers[1] = find_part_81;
-        obj->handlers[2] = find_link_slot_81;
-        PLAY_THEN(obj, 3, obj->work.args.delay, begin_countdown);
+        obj->handlers[0] = beanie_touch;
+        obj->handlers[1] = beanie_hit_by_jump;
+        obj->handlers[2] = beanie_hit_by_hammer;
+        PLAY_THEN(obj, 3, obj->work.args.delay, beanie_rush_run);
     }
 }
 
-/* Stops song 0x81, then looks up the link slot for obj with lookup_link_slot. */
-s32 find_link_slot_81(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 beanie_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return lookup_link_slot(obj, partner, kind);
+    return enemy_hit_by_hammer(obj, partner, kind);
 }
 
-/* Stops song 0x81, then looks up obj's part for a and b through lookup_part. */
-s32 find_part_81(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 beanie_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return lookup_part(obj, partner, kind);
+    return enemy_hit_by_jump(obj, partner, kind);
 }
 
-/* Stops song 0x81, then links the object with its partner (partner_link_update). Used as an object
- * callback. */
-s32 link_pair_81(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 beanie_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     return partner_link_update(obj, partner, kind);
 }
 
-/* For index-0 actors: plays sprite action 6 and arms a 24-frame timer. When the timer runs out
- * (timed_motion_done), the actor goes to setup_motion_from_owner. */
-void arm_timed_motion_art6(struct Actor *obj)
+void goomba_charge_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        PLAY_THEN(obj, 6, 0x18, setup_motion_from_owner);
+        PLAY_THEN(obj, 6, 0x18, goomba_charge_run);
     }
 }
 
-/* Idle state: does nothing each frame. An object parks here until its next state is set. */
-void noop_state(struct Actor *obj)
+void attack_touch_state(struct Actor *obj)
 {
 }
 
-/* Readies the object's jump: its target becomes an offset of 0x3400 (8.8) from its owner's part target,
-   at the owner's Y and the object's base height. The motion runs for args.speed frames, the object takes action 4,
-   and the jump itself begins in start_jump. */
-void prepare_jump(struct Actor *obj)
+void beanie_feint_first_run(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    obj->state = start_jump;
+    obj->state = beanie_feint_hop_back;
     MOVE_TO(obj, target->part->homeX + 0x3400, target->part->homeY, obj->baseZ, obj->work.args.speed << 8);
     PLAY_LOOP(obj, 4);
-    obj->state = start_jump;
+    obj->state = beanie_feint_hop_back;
 }

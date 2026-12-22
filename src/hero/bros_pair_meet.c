@@ -40,8 +40,8 @@ void mario_hammer_walk(struct Actor *self)
     play_sound(0x3F, -1);
     if (ACTOR_ACTIVE(mario))
     {
-        place_targets(mario, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
-        set_motion_start(mario, 0x300);
+        path_set_end(mario, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
+        path_set_speed(mario, 0x300);
     }
     HERO_REST(mario);
     self->state = mario_hammer_arrive;
@@ -51,7 +51,7 @@ void mario_hammer_arrive(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    step_motion(mario);
+    path_step(mario);
     if (mario->flags.motion.done)
     {
         HERO_START_PATH(mario, 8);
@@ -79,7 +79,7 @@ void mario_hammer_hold(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         set_cur_flags_both(0x40000000);
@@ -102,7 +102,7 @@ void mario_hammer_wait_press(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     stepEnd = PATH_END;
     stepStart = 0;
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->progress < stepEnd)
         mario->flags.bits.absTarget = 0;
     PRESS_ALONE(mario, A_BUTTON, stepStart, stepEnd);
@@ -125,7 +125,7 @@ void mario_hammer_weak_hit(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
 
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         play_sound(0x7E, -1);
@@ -153,7 +153,7 @@ void mario_hammer_weak_end(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         HERO_STAND(mario);
@@ -167,7 +167,7 @@ void mario_hammer_weak_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         /* hero A */
@@ -192,7 +192,7 @@ void mario_hammer_good_hit(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
 
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         play_sound(0x7D, -1);
@@ -238,7 +238,7 @@ void mario_hammer_good_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         HERO_RETURN_HOME(mario, 0x400);
@@ -250,7 +250,7 @@ void mario_hammer_good_put_away(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         HERO_PLAY_ONCE(mario, 5, 0x2024);
@@ -262,7 +262,7 @@ void mario_hammer_raise(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    state_stack_advance_progress(mario);
+    path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
         HERO_PLAY_ONCE(mario, 0, 0x2024);
@@ -285,8 +285,8 @@ void luigi_hammer_walk(struct Actor *self)
     play_sound(0x3F, -1);
     if (ACTOR_ACTIVE(luigi))
     {
-        place_targets(luigi, AIM_X(target) - 0x28, AIM_Y(target), 0, -1);
-        set_motion_start(luigi, 0x300);
+        path_set_end(luigi, AIM_X(target) - 0x28, AIM_Y(target), 0, -1);
+        path_set_speed(luigi, 0x300);
     }
     HERO_REST(luigi);
     self->state = luigi_hammer_arrive;
@@ -296,7 +296,7 @@ void luigi_hammer_arrive(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    step_motion(luigi);
+    path_step(luigi);
     if (luigi->flags.motion.done)
     {
         HERO_START_PATH(luigi, 0xB);
@@ -319,7 +319,7 @@ void luigi_hammer_hold(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         set_cur_flags_both(0x40000000);
@@ -341,7 +341,7 @@ void luigi_hammer_wait_press(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     stepEnd = PATH_END;
     stepStart = 0;
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->progress < stepEnd)
         luigi->flags.bits.absTarget = 0;
     PRESS_ALONE(luigi, B_BUTTON, stepStart, stepEnd);
@@ -364,7 +364,7 @@ void luigi_hammer_weak_hit(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         play_sound(0x7E, -1);
@@ -392,7 +392,7 @@ void luigi_hammer_weak_end(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         HERO_STAND(luigi);
@@ -406,7 +406,7 @@ void luigi_hammer_weak_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         HERO_RETURN_HOME(mario, 0x400);
@@ -428,7 +428,7 @@ void luigi_hammer_good_hit(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         play_sound(0x7D, -1);
@@ -470,7 +470,7 @@ void luigi_hammer_good_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         /* hero B */
@@ -485,7 +485,7 @@ void luigi_hammer_good_put_away(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         HERO_PLAY_ONCE(luigi, 5, 0x2053);
@@ -497,7 +497,7 @@ void luigi_hammer_raise(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(luigi);
+    path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
         HERO_PLAY_ONCE(luigi, 0, 0x2053);

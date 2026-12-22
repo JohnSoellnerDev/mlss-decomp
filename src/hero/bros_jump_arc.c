@@ -137,7 +137,7 @@ void hold_orbit_finish_if_pose_visible_d(struct Actor *self)
 }
 
 /* Starts the jump state that matches the actor's slot: slot -1 begins jump "d", slot -2
-   begins jump "c" (other slots start nothing). Then the actor's callback becomes on_arrive. Returns 1. */
+   begins jump "c" (other slots start nothing). Then the actor's callback becomes actor_end_attack. Returns 1. */
 s32 dispatch_slot_jump(struct Actor *self)
 {
     if (self->part->id == PART_ID_MARIO)
@@ -148,7 +148,7 @@ s32 dispatch_slot_jump(struct Actor *self)
     {
         slot_begin_c(self);
     }
-    self->handler68 = on_arrive;
+    self->handler68 = actor_end_attack;
     return 1;
 }
 
@@ -300,7 +300,7 @@ void finish_if_pose_visible_f(struct Actor *self)
 
 /* Starts a random jump for the list slot the actor's data names: slot -1 uses
    random_jump_setup_list_slot_b, slot -2 uses random_jump_setup_list_slot_a. Any
-   other slot does nothing here. Then the arrival callback is set to on_arrive. */
+   other slot does nothing here. Then the arrival callback is set to actor_end_attack. */
 s32 dispatch_slot_list(struct Actor *self)
 {
     if (self->part->id == PART_ID_MARIO)
@@ -311,7 +311,7 @@ s32 dispatch_slot_list(struct Actor *self)
     {
         random_jump_setup_list_slot_a(self);
     }
-    self->handler68 = on_arrive;
+    self->handler68 = actor_end_attack;
     return 1;
 }
 
@@ -457,7 +457,7 @@ void random_jump_finish_if_pose_visible_b(struct Actor *self)
 }
 
 /* Starts a hero actor's hold, chosen by which hero the actor is: Mario (PART_ID_MARIO) uses
- * begin_hold_b, Luigi (PART_ID_LUIGI) uses begin_hold_a. Then the actor's callback becomes on_arrive. */
+ * begin_hold_b, Luigi (PART_ID_LUIGI) uses begin_hold_a. Then the actor's callback becomes actor_end_attack. */
 u32 dispatch_slot_begin_hold(struct Actor *self)
 {
     s16 slot;
@@ -471,7 +471,7 @@ u32 dispatch_slot_begin_hold(struct Actor *self)
     {
         begin_hold_a(self);
     }
-    self->handler68 = on_arrive;
+    self->handler68 = actor_end_attack;
     return 1;
 }
 

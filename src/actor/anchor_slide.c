@@ -43,7 +43,7 @@ void spawn_child_at_base(struct Actor *obj)
                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 3);
-        child->handler68 = on_arrive;
+        child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
         child->handlers[0] = notify_effect_unlink_finish;
@@ -288,7 +288,7 @@ void hover_bob_step(struct Actor *obj)
             sprite_set_action(obj, 4, 0, 0);
             obj->sprite->rotation = reset;
         }
-        obj->state = wait_for_index;
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -499,7 +499,7 @@ void spawn_orbit_chain(struct Actor *obj)
     e->target = obj->target;
     e->touchFlags.bits.hitOnce = 0;
     e->touchFlags.bits.skipHurt = 0;
-    e->handler68 = on_arrive;
+    e->handler68 = actor_end_attack;
     e->attack = obj->attack;
 
     f = obj_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
@@ -509,7 +509,7 @@ void spawn_orbit_chain(struct Actor *obj)
     f->target = obj->target;
     f->touchFlags.bits.hitOnce = 0;
     f->touchFlags.bits.skipHurt = 0;
-    f->handler68 = on_arrive;
+    f->handler68 = actor_end_attack;
     f->attack = obj->attack;
 
     switch (obj->work.vars[0])
@@ -749,7 +749,7 @@ void spawn_child_chain(struct Actor *obj)
         link->target = obj->target;
         link->touchFlags.bits.hitOnce = 0;
         link->touchFlags.bits.skipHurt = 0;
-        link->handler68 = on_arrive;
+        link->handler68 = actor_end_attack;
         link->attack = obj->attack;
         link->work.vars[0] = 0;
         link->work.vars[2] = 0;
@@ -771,7 +771,7 @@ void spawn_child_chain(struct Actor *obj)
             link->target = obj->target;
             link->touchFlags.bits.hitOnce = 0;
             link->touchFlags.bits.skipHurt = 0;
-            link->handler68 = on_arrive;
+            link->handler68 = actor_end_attack;
             link->attack = obj->attack;
             link->work.vars[0] = i;
             link->work.vars[2] = ((i << 8) / *chainLen) << 8;
@@ -921,12 +921,12 @@ void orbit_step_finish(struct Actor *obj)
     }
 }
 
-/* Per-frame handler of an orbit link: looks up its slot. When lookup_slot returns 0 (the link
+/* Per-frame handler of an orbit link: looks up its slot. When hammer_contact_check returns 0 (the link
  * has reached its slot), spawns effect 0x22F0 at its base, releases the object and returns 0.
  * Otherwise the lookup result (1 or -1) is returned unchanged. */
 s32 lookup_then_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner, kind);
+    u32 found = hammer_contact_check(obj, partner, kind);
     if (found == 0)
     {
         effect_spawn_at(0x22F0, BASE_PX(obj), obj);
@@ -1003,11 +1003,11 @@ void link_owner_then_wait(struct Actor *obj)
     }
 }
 
-/* Looks the actor up with lookup_slot. If that returns 0, starts the slide to its part's target
+/* Looks the actor up with hammer_contact_check. If that returns 0, starts the slide to its part's target
  * (height 0xC000) and moves to the settle state; otherwise returns the lookup result unchanged. */
 s32 lookup_then_slide(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 lookup = lookup_slot(obj, partner, kind);
+    u32 lookup = hammer_contact_check(obj, partner, kind);
     u32 result;
     if (lookup == 0)
     {
@@ -1035,11 +1035,11 @@ void notify_when_index_zero(struct Actor *obj)
     }
 }
 
-/* Returns lookup_slot's result. When nothing is found (0), the object moves to prepare_slide_timing and
+/* Returns hammer_contact_check's result. When nothing is found (0), the object moves to prepare_slide_timing and
  * slot 0xAD is set to -1 to signal it. */
 s32 lookup_then_notify(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner, kind);
+    u32 found = hammer_contact_check(obj, partner, kind);
 
     if (found == 0)
     {
