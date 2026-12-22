@@ -95,13 +95,13 @@ void reset_sub_pair(struct Room *obj)
     }
     {
         struct FieldObj *sub1 = obj->subB;
-        obj->subA->u.bro.flags.bits.unk358_3 = 1;
-        sub1->u.bro.flags.bits.unk358_3 = 1;
+        obj->subA->u.bro.unk358_3 = 1;
+        sub1->u.bro.unk358_3 = 1;
     }
     {
         struct FieldObj *sub1 = obj->subB;
-        obj->subA->flags.bits.state = 1;
-        sub1->flags.bits.state = 1;
+        obj->subA->state = 1;
+        sub1->state = 1;
     }
     obj_set_id(obj->subB, 0x1037);
     obj_set_id(obj->subA, 0x104F);
@@ -109,13 +109,13 @@ void reset_sub_pair(struct Room *obj)
     obj_refresh_anim_state(obj->subA, 1, 2, -1);
     {
         struct FieldObj *sub1 = obj->subB;
-        obj->subA->flags.bits.stoppedByTiles = 0;
-        sub1->flags.bits.stoppedByTiles = 0;
+        obj->subA->stoppedByTiles = 0;
+        sub1->stoppedByTiles = 0;
     }
     obj->subA->speedX = 0x99;
     obj->subA->speedY = 0;
     obj->subA->cellX = obj->subA->cellY = obj->subB->cellX = obj->subB->cellY = -1;
-    obj->subB->flags.bits.depthLayer = 0xe;
+    obj->subB->depthLayer = 0xe;
     obj->timer26E = 0;
     obj->field264 = 0;
     obj->field268 = 0;
@@ -156,8 +156,8 @@ void shift_sub_pair_frames(struct Room *obj)
     }
     {
         struct FieldObj *part = *partB;
-        (*partA)->u.bro.flags.bits.unk358_3 = 1;
-        part->u.bro.flags.bits.unk358_3 = 1;
+        (*partA)->u.bro.unk358_3 = 1;
+        part->u.bro.unk358_3 = 1;
     }
     ((u8 *)(*partA)->u.bro.slot)[0x12] = ((u8 *)(*partA)->u.bro.slot)[0x10];
     ((u8 *)(*partA)->u.bro.slot)[0x10] = zero;
@@ -187,7 +187,7 @@ void probe_sub_pair_target(struct Room *obj, u8 flag)
     obj->subA->action = 0xA8;
     sub1->action = 0xA8;
     sub0 = obj->subA;
-    entryOffset = (sub0->u.bro.contact.byte << 25) >> 23;
+    entryOffset = (FIELD_OBJ_BYTE(sub0, 0x33C) << 25) >> 23;
     base = (u8 *)obj + 0x28;
     entry = *(struct PairEntry **)(base + entryOffset);
     targetX = entry->posX / 0x100;
@@ -227,30 +227,30 @@ void clear_sub_pair(struct Room *obj)
     }
     {
         struct FieldObj *partB = *subB;
-        (*subA)->u.bro.touch.bits.unk351_6 = 0;
-        partB->u.bro.touch.bits.unk351_6 = 0;
+        (*subA)->u.bro.unk351_6 = 0;
+        partB->u.bro.unk351_6 = 0;
     }
     {
         struct FieldObj *partB = *subB;
-        (*subA)->u.bro.flags.bits.unk358_3 = 0;
-        partB->u.bro.flags.bits.unk358_3 = 0;
+        (*subA)->u.bro.unk358_3 = 0;
+        partB->u.bro.unk358_3 = 0;
     }
     {
         struct FieldObj *partB = *subB;
-        (*subA)->flags.bits.unk210_3 = 1;
-        partB->flags.bits.unk210_3 = 1;
+        (*subA)->unk210_3 = 1;
+        partB->unk210_3 = 1;
     }
     {
         struct FieldObj *partB = *subB;
-        (*subA)->flags.bits.airborne = 0;
-        partB->flags.bits.airborne = 0;
+        (*subA)->airborne = 0;
+        partB->airborne = 0;
     }
     partA = *subA;
     partA->moveSpeed = obj->move100;
     partA->walkSpeed = obj->move100;
     *flags |= 1;
-    (*subB)->flags.bits.state = 3;
-    (*subA)->flags.bits.state = 3;
+    (*subB)->state = 3;
+    (*subA)->state = 3;
     *(u32 *)flags &= 0xFFFE7FFF;
     obj->state246.bits.mode = 0;
 
@@ -288,15 +288,15 @@ void pair_state_a1_b2_step(struct Room *obj)
 
     if (obj->phase12A != 0 && (obj->flags2B8 & 0x10) != 0)
     {
-        obj->subA->flags.bits.stoppedByTiles = 0;
+        obj->subA->stoppedByTiles = 0;
         advance_obj_motion(obj->subA, (struct ShapeRef **)((u8 *)obj + 0x28));
         obj_advance_motion(obj->subA);
         ((struct PairFlags2B8 *)&obj->flags2B8)->bit4 = obj_flags_2b5_07_set(obj->subA);
         if (((struct PairFlags2B8 *)&obj->flags2B8)->bit4 == 0)
         {
-            obj->subA->flags.bits.stoppedByTiles = 1;
-            obj->subA->flags.bits.unk20D_6 = 1;
-            obj->subA->flags.bits.airborne = 0;
+            obj->subA->stoppedByTiles = 1;
+            obj->subA->unk20D_6 = 1;
+            obj->subA->airborne = 0;
             PART_BITS(obj->subB)->flags20F.b2 = PART_BITS(obj->subA)->flags20F.b2 = 1;
         }
     }
@@ -371,7 +371,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             s32 spd = obj->subA->moveSpeed;
             s32 slowed;
 
-            if (((struct Lo3BitsU *)&obj->subA->touch)->lo3 == (obj->subA->heading >> 5))
+            if (((struct Lo3BitsU *)&FIELD_OBJ_BYTE(obj->subA, 0x24))->lo3 == (obj->subA->heading >> 5))
                 slowed = spd - 0xC;
             else
                 slowed = spd - 0x80;
@@ -391,14 +391,14 @@ void pair_state_a1_b2_step(struct Room *obj)
             goto L_54e;
         if ((s16)obj->subA->action == 0xA4)
         {
-            u16 *row = &gCellPatternKeyTable[obj->subA->touch.bits.dir * 4];
+            u16 *row = &gCellPatternKeyTable[obj->subA->dir * 4];
             s32 j;
 
             for (j = 0; j < 4; j++, row++)
             {
                 if ((*obj->keys & 0xF0) == *row)
                 {
-                    ((struct Lo3BitsU *)&obj->subA->touch)->lo3 += gCellStepTable[j] / 32;
+                    ((struct Lo3BitsU *)&FIELD_OBJ_BYTE(obj->subA, 0x24))->lo3 += gCellStepTable[j] / 32;
                     break;
                 }
             }
@@ -409,15 +409,15 @@ void pair_state_a1_b2_step(struct Room *obj)
             u8 dirv = *(gNibbleDirTable + ((*obj->keys & 0xF0) >> 4));
 
             if (dirv != 0xFF)
-                obj->subA->touch.bits.dir = dirv >> 5;
+                obj->subA->dir = dirv >> 5;
         }
     L_54e:
         if ((s16)obj->subA->action == 0xA4 && (s8)obj->field261 == 0)
-            obj->subA->heading = obj->subA->touch.bytes.b24 << 5;
+            obj->subA->heading = FIELD_OBJ_BYTE(obj->subA, 0x24) << 5;
         ((struct Bits8 *)&obj->slotUse.bytes[0])->b2 = 0;
         if (obj->subA->moveSpeed > 0xFF && (s8)obj->field261 == 0)
         {
-            u16 *row = &gCellSpeedKeyTable[obj->subA->touch.bits.dir * 3];
+            u16 *row = &gCellSpeedKeyTable[obj->subA->dir * 3];
             s32 j;
 
             for (j = 0; j < 3; j++, row++)
@@ -528,7 +528,7 @@ void pair_state_a1_b2_step(struct Room *obj)
 
     case 8:
         if ((obj->timer26E % 2) == 0)
-            obj->subA->touch.bits.dir += 1;
+            obj->subA->dir += 1;
         if (obj->timer26E > 0)
             obj->timer26E--;
         if (obj->timer26E != 0)
@@ -553,9 +553,9 @@ void pair_state_a1_b2_step(struct Room *obj)
             obj_set_sprite_link(obj->subB, 0);
             obj_set_active(obj->subB, 0);
         }
-        if (obj->subA->flags.bits.visible)
+        if (obj->subA->visible)
             goto L_post;
-        if (obj->subB->flags.bits.visible)
+        if (obj->subB->visible)
             goto L_post;
         if ((obj->slotUse.bytes[0] & 2) == 0)
             goto L_post;
@@ -568,8 +568,8 @@ void pair_state_a1_b2_step(struct Room *obj)
         }
         clear_sub_pair(obj);
         set_object_mode(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
-        obj->subA->u.bro.touch.bits.unk351_6 = 1;
-        obj->subB->u.bro.touch.bits.unk351_6 = 1;
+        obj->subA->u.bro.unk351_6 = 1;
+        obj->subB->u.bro.unk351_6 = 1;
         ((struct Bits8 *)&obj->flags20B)->b7 = 0;
         obj->phase12A = 8;
         goto L_post;
@@ -589,7 +589,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         {
             PART_BITS(obj->subB)->flags210.b3 = PART_BITS(obj->subA)->flags210.b3 = 1;
             PART_BITS(obj->subB)->flags20D.b5 = PART_BITS(obj->subA)->flags20D.b5 = 0;
-            obj->subA->flags.bits.state = 3;
+            obj->subA->state = 3;
             obj_set_id(obj->subB, 0x1001);
             contacts_obj_start_move(obj->subB, 2, 1, -(gSineTable[obj->subA->heading] * 24) / 0x4000,
                                     gCosineTable[obj->subA->heading] * 24 / 0x4000, 0, 0x19);
@@ -616,9 +616,9 @@ void pair_state_a1_b2_step(struct Room *obj)
         if (obj->subB->jumpFrame != -1)
             goto L_post;
         obj_finish_move_step(obj->subB);
-        obj->subB->heading = obj->subB->touch.bytes.b24 << 5;
-        obj->subB->flags.bits.state = 3;
-        obj->subA->flags.bits.state = 1;
+        obj->subB->heading = FIELD_OBJ_BYTE(obj->subB, 0x24) << 5;
+        obj->subB->state = 3;
+        obj->subA->state = 1;
         obj->subB->action = obj->subA->action = 0xAE;
         ((struct PairVtbl *)obj->subA->klass)
             ->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->klass)->step38.offset, 1);
@@ -628,8 +628,8 @@ void pair_state_a1_b2_step(struct Room *obj)
     case 13:
         if ((((u8 *)obj->subA->sprite)[0x12] & 8) == 0)
             goto L_post;
-        obj->subB->flags.bits.state = 1;
-        obj->subA->flags.bits.state = 0;
+        obj->subB->state = 1;
+        obj->subA->state = 0;
         obj->subB->action = obj->subA->action = 0xAF;
         obj_set_id(obj->subB, 0x1038);
         ((struct PairVtbl *)obj->subB->klass)
@@ -640,8 +640,8 @@ void pair_state_a1_b2_step(struct Room *obj)
     case 14:
         if ((((u8 *)obj->subB->sprite)[0x12] & 8) == 0)
             goto L_post;
-        obj->subB->flags.bits.state = 1;
-        obj->subA->flags.bits.state = 1;
+        obj->subB->state = 1;
+        obj->subA->state = 1;
         obj->subB->action = obj->subA->action = 0xB0;
         ((struct PairVtbl *)obj->subB->klass)
             ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->klass)->step38.offset, 1);
@@ -654,17 +654,17 @@ void pair_state_a1_b2_step(struct Room *obj)
     case 15:
         if ((((u8 *)obj->subA->sprite)[0x12] & 8) == 0)
             goto L_post;
-        obj->subB->flags.bits.state = 3;
-        obj->subA->flags.bits.state = 3;
-        obj->subA->touch.bits.dir += 4;
-        obj->subA->heading = obj->subA->touch.bytes.b24 << 5;
+        obj->subB->state = 3;
+        obj->subA->state = 3;
+        obj->subA->dir += 4;
+        obj->subA->heading = FIELD_OBJ_BYTE(obj->subA, 0x24) << 5;
         obj_set_id(obj->subB, 0x1001);
         obj_set_id(obj->subA, 0x1002);
         sound_stop_song(0xD7);
         {
             s32 px = obj->subA->posX;
             s32 py = obj->subA->posY;
-            u8 dir = (obj->subA->touch.bits.dir ^ 4) << 5;
+            u8 dir = (obj->subA->dir ^ 4) << 5;
             s32 spd = obj->speed240;
 
             px += gSineTable[dir] * spd / 0x4000;
@@ -677,7 +677,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             bits->flags2B6.b7 = 1;
             bits->flags2B6.b6 = 1;
         }
-        obj->subA->u.bro.touch.bits.unk351_6 = 1;
+        obj->subA->u.bro.unk351_6 = 1;
         obj->subA->speedX = obj->subA->speedY = 0;
         obj->subB->action = obj->subA->action = 0xB1;
         goto L_post;
@@ -715,23 +715,20 @@ L_post:
     obj->subA->zOffset = saved18;
     if ((s16)obj->subB->action == 0xA4 && f != 0)
     {
-        if (((obj->subA->touch.bits.dir ^ 1) & 1) != 0)
+        if (((obj->subA->dir ^ 1) & 1) != 0)
         {
-            if (((f >> (obj->subA->touch.bits.dir >> 1)) & 1) != 0)
+            if (((f >> (obj->subA->dir >> 1)) & 1) != 0)
             {
                 s32 ok;
 
-                if (obj->subA->touch.bits.dir == 0 || obj->subA->touch.bits.dir == 6 ||
-                    obj->subA->touch.bits.dir == 2)
+                if (obj->subA->dir == 0 || obj->subA->dir == 6 || obj->subA->dir == 2)
                 {
                     s32 nx, ny;
                     s32 px = obj->subA->posX;
 
-                    nx = px + (obj->subA->touch.bits.dir == 2 ? obj->subA->tileBoxWidth
-                                                              : -obj->subA->tileBoxWidth) /
-                                  2;
+                    nx = px + (obj->subA->dir == 2 ? obj->subA->tileBoxWidth : -obj->subA->tileBoxWidth) / 2;
                     ny = obj->subA->posY + obj->subA->boxOfsY - obj->subA->tileBoxDepth;
-                    switch ((u32)obj->subA->touch.bits.dir)
+                    switch ((u32)obj->subA->dir)
                     {
                     case 0:
                         ny -= 0x100;
@@ -750,14 +747,14 @@ L_post:
                     {
                         u8 *tile = (u8 *)tile_ptr_at(obj->map304, nx / 0x1000, ny / 0x1000);
 
-                        if ((*tile & 0x78) != 0x10 || (obj->subA->touch.bits.dir == 0 && (*tile & 7) != 6) ||
-                            (obj->subA->touch.bits.dir == 6 && (*tile & 7) != 5) ||
-                            (obj->subA->touch.bits.dir == 2 && (*tile & 7) != 4))
+                        if ((*tile & 0x78) != 0x10 || (obj->subA->dir == 0 && (*tile & 7) != 6) ||
+                            (obj->subA->dir == 6 && (*tile & 7) != 5) ||
+                            (obj->subA->dir == 2 && (*tile & 7) != 4))
                         {
                             ok = FALSE;
                             break;
                         }
-                        if (obj->subA->touch.bits.dir == 0)
+                        if (obj->subA->dir == 0)
                             nx += obj->subA->tileBoxWidth;
                         else
                             ny += obj->subA->tileBoxDepth;
@@ -768,7 +765,7 @@ L_post:
                 if (ok)
                 {
                     obj->timer26E = 0;
-                    obj->subA->heading = obj->subA->touch.bytes.b24 << 5;
+                    obj->subA->heading = FIELD_OBJ_BYTE(obj->subA, 0x24) << 5;
                     obj->subA->speedX = gSineTable[obj->subA->heading] * 0x200 / 0x4000;
                     obj->subA->speedY = -(gCosineTable[obj->subA->heading] * 0x200) / 0x4000;
                     obj->subA->walkSpeed = obj->subA->moveSpeed = 0x200;

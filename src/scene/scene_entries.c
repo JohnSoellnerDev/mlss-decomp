@@ -131,10 +131,10 @@ void build_scene_children(struct Room *obj, u32 def)
             // Its story flag (0x1160 + id) set: start with these bits cleared.
             if (test_flag(gSaveData + 0x38C, NULL, entry->defWord1.bits.flagId + 0x1160) == 1)
             {
-                entry->flags.bits.active = 0;
-                entry->flags.bits.visible = 0;
+                entry->active = 0;
+                entry->visible = 0;
             }
-            entry->flags.bits.unk210_5 = 1;
+            entry->unk210_5 = 1;
             obj->entries[index] = entry;
             if (obj->listB2Start == 0)
                 obj->listB2Start = index;
@@ -158,13 +158,13 @@ void build_scene_children(struct Room *obj, u32 def)
             obj->entries[index] = NULL;
             break;
         }
-        ((struct FieldObj *)obj->entries[index])->flags.bits.savedSolidToBros =
-            ((struct FieldObj *)obj->entries[index])->flags.bits.solidToBros;
+        ((struct FieldObj *)obj->entries[index])->savedSolidToBros =
+            ((struct FieldObj *)obj->entries[index])->solidToBros;
         ((struct FieldObj *)obj->entries[index])->animSpeed = 0x10 >> ((struct Bits8 *)&obj->flagsFB)->b2;
         ((struct FieldObj *)obj->entries[index])->index = index;
     }
 
-    ((struct FieldObj *)obj->entries[((struct Bits8 *)&obj->flags208)->b2])->u.bro.touch.bits.unk352_7 = 1;
+    ((struct FieldObj *)obj->entries[((struct Bits8 *)&obj->flags208)->b2])->u.bro.unk352_7 = 1;
     firstTarget = obj->first1;
     if (firstTarget == 0)
     {
@@ -213,8 +213,8 @@ void build_object_table(struct Room *room)
         case 0x40:
             item = (struct FieldObj *)obj_init_from_entry(heap_alloc2(0x350, 1, gTagSblk, 1), block, blockId,
                                                           -1, -1);
-            if ((type & 0x10) && (item->u.bro.contact.byte & 1))
-                item->flags.bits.visible = 0;
+            if ((type & 0x10) && (item->u.block.flags & 1))
+                item->visible = 0;
             item->index = room->entryCount;
             room->entries[room->entryCount] = item;
             if (room->animStart == 0)

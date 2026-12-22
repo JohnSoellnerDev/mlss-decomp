@@ -586,7 +586,7 @@ void script_init_obj_refresh_sprite(u8 *obj)
 
     o = (struct FieldObj *)obj;
 
-    o->flags.bits.visible = 1;
+    o->visible = 1;
     obj_queue_update(o->sprite);
     o->icon = 7;
 }

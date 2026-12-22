@@ -123,8 +123,8 @@ void pair_frame4_step(struct Room *obj)
 
             obj->field258 = pad;
             subB = obj->subB;
-            obj->subA->u.bro.touch.bits.unk351_6 = 0;
-            subB->u.bro.touch.bits.unk351_6 = 0;
+            obj->subA->u.bro.unk351_6 = 0;
+            subB->u.bro.unk351_6 = 0;
         }
         if ((s16)obj->subB->action == 0x29)
         {
@@ -163,7 +163,7 @@ void pair_frame4_step(struct Room *obj)
         {
             if (--obj->field252 == 0)
             {
-                obj->subA->touch.bits.dir++;
+                obj->subA->dir++;
                 if ((s16)obj->subB->action > 0x29)
                 {
                     obj->field252 = 2;
@@ -175,9 +175,9 @@ void pair_frame4_step(struct Room *obj)
                 }
             }
         }
-        obj->subB->touch.bits.onUpperFloor = obj->subA->touch.bits.onUpperFloor;
+        obj->subB->onUpperFloor = obj->subA->onUpperFloor;
         obj->subB->heading = obj->subA->heading;
-        obj->subB->touch.bits.dir = obj->subA->touch.bits.dir;
+        obj->subB->dir = obj->subA->dir;
         obj->subB->posX = obj->subA->posX;
         obj->subB->posY = obj->subA->posY;
         obj->subB->posZ = obj->subA->posZ;
@@ -205,7 +205,7 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *sub = obj->subB;
 
-            if (((((u32) * (u16 *)&sub->touch) << 23) >> 30) & 1 || (sub->touch.bits.tileContact) & 1)
+            if (((((u32) * (u16 *)&FIELD_OBJ_BYTE(sub, 0x24)) << 23) >> 30) & 1 || (sub->tileContact) & 1)
             {
                 u16 frames;
 
@@ -214,7 +214,7 @@ void pair_frame4_step(struct Room *obj)
                 frames = obj->subB->moveTime;
                 obj_finish_move_step(obj->subB);
                 contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0, frames);
-                obj->subB->flags.bits.state = 2;
+                obj->subB->state = 2;
             }
             else
             {
@@ -224,7 +224,7 @@ void pair_frame4_step(struct Room *obj)
         }
         if ((s16)obj->subB->action == 0x20)
             break;
-        if (!obj->subB->touch.bits.objSides && !obj->subB->touch.bits.tileSides)
+        if (!obj->subB->objSides && !obj->subB->tileSides)
             break;
         {
             struct FieldObj *subB = obj->subB;
@@ -253,9 +253,9 @@ void pair_frame4_step(struct Room *obj)
             contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
                                     (obj->flagsFB & PAIR_SLOW_JUMP) ? 0xE : 8);
             sub_bits20c(obj->subB)->mode = 1;
-            obj->subB->flags.bits.state = 2;
-            obj->subA->heading = obj->subA->touch.bytes.b24 << 5;
-            obj->subA->flags.bits.state = 3;
+            obj->subB->state = 2;
+            obj->subA->heading = FIELD_OBJ_BYTE(obj->subA, 0x24) << 5;
+            obj->subA->state = 3;
             obj->subB->linkIndex = obj->subA->linkIndex;
             {
                 struct FieldObj *subB = obj->subB;
@@ -269,24 +269,24 @@ void pair_frame4_step(struct Room *obj)
         {
             obj->field252 = 2 << (((u32)obj->flagsFB << 29) >> 31);
             obj->field254 = obj->subA->posZ + obj->subA->zOffset + 0xC00;
-            obj->subA->flags.bits.unk20D_6 = 0;
+            obj->subA->unk20D_6 = 0;
             {
                 struct FieldObj *subB = obj->subB;
 
-                obj->subA->u.bro.touch.bits.unk353_3 = 0;
-                subB->u.bro.touch.bits.unk353_3 = 0;
+                obj->subA->u.bro.unk353_3 = 0;
+                subB->u.bro.unk353_3 = 0;
             }
             {
                 struct FieldObj *subB = obj->subB;
 
-                obj->subA->u.bro.touch.bits.slowdown = 0;
-                subB->u.bro.touch.bits.slowdown = 0;
+                obj->subA->u.bro.slowdown = 0;
+                subB->u.bro.slowdown = 0;
             }
             {
                 struct FieldObj *subB = obj->subB;
 
-                obj->subA->flags.bits.state = 2;
-                subB->flags.bits.state = 2;
+                obj->subA->state = 2;
+                subB->state = 2;
             }
             {
                 struct FieldObj *subB = obj->subB;
@@ -309,8 +309,8 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *subB = obj->subB;
 
-            obj->subA->u.bro.touch.bits.unk351_6 = 0;
-            subB->u.bro.touch.bits.unk351_6 = 0;
+            obj->subA->u.bro.unk351_6 = 0;
+            subB->u.bro.unk351_6 = 0;
         }
         obj->subA->jumpStartZ = obj->subA->posZ;
         obj->subA->jumpStartOffset = obj->subA->zOffset;
@@ -326,21 +326,21 @@ void pair_frame4_step(struct Room *obj)
         break;
     }
     case 0x29:
-        if ((obj->subA->u.bro.contact.byte & 0x7F) == 0x7F)
+        if ((FIELD_OBJ_BYTE(obj->subA, 0x33C) & 0x7F) == 0x7F)
         {
-            obj->subB->flags.bits.autoPriority = 1;
-            obj->subA->flags.bits.autoPriority = 1;
+            obj->subB->autoPriority = 1;
+            obj->subA->autoPriority = 1;
         }
     case 0x23:
         if ((obj->flags20A & 2) == 0 && (s8)obj->count251 != 0)
             break;
-        obj->subA->flags.bits.unk20D_6 = 1;
+        obj->subA->unk20D_6 = 1;
         obj->subA->moveSpeed = obj->move100;
         {
             struct FieldObj *subB = obj->subB;
 
-            obj->subA->u.bro.touch.bits.unk351_6 = 1;
-            subB->u.bro.touch.bits.unk351_6 = 1;
+            obj->subA->u.bro.unk351_6 = 1;
+            subB->u.bro.unk351_6 = 1;
         }
         {
             struct FieldObj *subB = obj->subB;
@@ -362,12 +362,12 @@ void pair_frame4_step(struct Room *obj)
         if (obj->subA->jumpFrame != -1)
             break;
         if (obj->subA->standingOn != -1 &&
-            ((struct FieldObj *)obj->entries[obj->subA->standingOn])->flags.bits.type == 3)
+            ((struct FieldObj *)obj->entries[obj->subA->standingOn])->type == 3)
             break;
         {
             struct FieldObj *subB = obj->subB;
 
-            subB->touch.bits.dir = obj->subA->touch.bits.dir = obj->state246.bits.hi3;
+            subB->dir = obj->subA->dir = obj->state246.bits.hi3;
         }
         {
             struct FieldObj *subB = obj->subB;
@@ -376,10 +376,10 @@ void pair_frame4_step(struct Room *obj)
         }
         update_facing_bits(obj->subA);
         sub = obj->subB;
-        x = sub->posX / 0x100 + gDirVectors[(dir = sub->touch.bits.dir, dir ^= 4) * 2] / 16;
+        x = sub->posX / 0x100 + gDirVectors[(dir = sub->dir, dir ^= 4) * 2] / 16;
         vy = gDirVectors[dir * 2 + 1];
         baseY = sub->posY / 0x100;
-        if (obj->subA->u.bro.touch.bits.slowdown)
+        if (obj->subA->u.bro.slowdown)
             y = baseY + vy / 32;
         else
             y = baseY + vy / 16;
@@ -391,15 +391,15 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *subB = obj->subB;
 
-            obj->subA->u.bro.touch.bits.unk353_3 = 1;
-            subB->u.bro.touch.bits.unk353_3 = 1;
+            obj->subA->u.bro.unk353_3 = 1;
+            subB->u.bro.unk353_3 = 1;
         }
         obj->subB->speedX = obj->subB->speedY = 0;
         obj->subA->speedX = obj->subA->speedY = 0;
         obj->subA->boxHeight = obj->subA->boxHeight - obj->subB->boxHeight + 0x800;
         obj->subA->tileBoxHeight = obj->subA->tileBoxHeight - obj->subB->tileBoxHeight + 0x800;
-        obj->subA->heading = obj->subA->touch.bytes.b24 << 5;
-        obj->subA->flags.bits.state = 3;
+        obj->subA->heading = FIELD_OBJ_BYTE(obj->subA, 0x24) << 5;
+        obj->subA->state = 3;
         obj->subB->linkIndex = obj->subA->linkIndex;
         {
             struct FieldObj *subB = obj->subB;
@@ -416,7 +416,7 @@ void pair_frame4_step(struct Room *obj)
             obj_finish_move_step(obj->subB);
             contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
                                     (obj->flagsFB & PAIR_SLOW_JUMP) ? 0xE : 8);
-            obj->subB->flags.bits.state = 2;
+            obj->subB->state = 2;
         }
     case 0x25:
         if (obj->subB->speedZ < 0)
@@ -451,18 +451,18 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *subB = obj->subB;
 
-            obj->subA->u.bro.flags.bits.unk358_3 = 0;
-            subB->u.bro.flags.bits.unk358_3 = 0;
+            obj->subA->u.bro.unk358_3 = 0;
+            subB->u.bro.unk358_3 = 0;
         }
         {
             struct FieldObj *subB = obj->subB;
 
-            obj->subA->u.bro.touch.bits.unk351_6 = 0;
-            subB->u.bro.touch.bits.unk351_6 = 0;
+            obj->subA->u.bro.unk351_6 = 0;
+            subB->u.bro.unk351_6 = 0;
         }
-        obj->subB->flags.bits.state = 3;
+        obj->subB->state = 3;
         obj_finish_move_step(obj->subB);
-        obj->subB->heading = obj->subB->touch.bytes.b24 << 5;
+        obj->subB->heading = FIELD_OBJ_BYTE(obj->subB, 0x24) << 5;
         ((struct Bit7Bits *)&obj->flags20B)->bit7 = 0;
         if (turn)
             pair_turn_and_sample(obj, 0);
@@ -520,17 +520,17 @@ void pair_frame4_step(struct Room *obj)
                 obj->subA->action = 0x2C;
                 subB->action = 0x2C;
             }
-            obj->subA->flags.bits.unk20D_6 = 1;
-            ((struct FieldObj *)obj->entries[obj->field25C])->flags.bits.autoPriority = 1;
-            ((struct FieldObj *)obj->entries[obj->field25C])->flags.bits.updateLevels = 1;
-            obj->subB->flags.bits.autoPriority = 1;
-            obj->subA->flags.bits.autoPriority = 1;
+            obj->subA->unk20D_6 = 1;
+            ((struct FieldObj *)obj->entries[obj->field25C])->autoPriority = 1;
+            ((struct FieldObj *)obj->entries[obj->field25C])->updateLevels = 1;
+            obj->subB->autoPriority = 1;
+            obj->subA->autoPriority = 1;
             obj_init_motion(obj->subA, 0x11A, 10, -1);
             {
                 struct FieldObj *subB = obj->subB;
 
-                obj->subA->u.bro.touch.bits.unk351_6 = 0;
-                subB->u.bro.touch.bits.unk351_6 = 0;
+                obj->subA->u.bro.unk351_6 = 0;
+                subB->u.bro.unk351_6 = 0;
             }
             break;
         }
@@ -573,28 +573,28 @@ void pair_start_state_3b(struct Room *obj)
     }
     {
         struct FieldObj *subB = obj->subB;
-        obj->subA->u.bro.touch.bits.unk351_6 = 1;
-        subB->u.bro.touch.bits.unk351_6 = 1;
+        obj->subA->u.bro.unk351_6 = 1;
+        subB->u.bro.unk351_6 = 1;
     }
     {
         struct FieldObj *subB = obj->subB;
-        obj->subA->u.bro.flags.bits.unk358_3 = 1;
-        subB->u.bro.flags.bits.unk358_3 = 1;
+        obj->subA->u.bro.unk358_3 = 1;
+        subB->u.bro.unk358_3 = 1;
     }
     /* A's flags */
-    obj->subA->u.bro.flags.bits.unk35B_4 = 1;
-    obj->subA->flags.bits.airborne = 1;
-    obj->subA->flags.bits.unk210_1 = 0;
-    obj->subA->flags.bits.passesLedges = 0;
+    obj->subA->u.bro.unk35B_4 = 1;
+    obj->subA->airborne = 1;
+    obj->subA->unk210_1 = 0;
+    obj->subA->passesLedges = 0;
     /* B's flags */
-    obj->subB->flags.bits.unk212_6 = 1;
-    obj->subB->flags.bits.airborne = 1;
-    obj->subB->u.bro.flags.bits.onTileCorners = 1;
+    obj->subB->unk212_6 = 1;
+    obj->subB->airborne = 1;
+    obj->subB->u.bro.onTileCorners = 1;
     /* the pair's flags */
     ((struct Bit0Bits *)&obj->flags208)->bit0 = 0;
     ((struct Bit7Bits *)&obj->flags20B)->bit7 = 1;
     /* B starts its move */
-    obj->subB->flags.bits.state = 4;
+    obj->subB->state = 4;
     obj_set_id(obj->subB, 0x1025);
     motion_obj_set_move_target(obj->subB, 0x10, 0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
     obj->subB->sprite->flags.bits.mode = 1;

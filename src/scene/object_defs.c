@@ -33,42 +33,42 @@ struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
     z = (((entry[2] & 0x7F) << 3) + ((entry[4] & 0x40) ? (frac_z | ~0x1F) : frac_z)) << 8;
     obj_set_or_add_pos(obj, x, y, z, 1, 0);
     enabled = entry[0x10] & 1;
-    obj->flags.word.active = enabled;
-    obj->flags.word.visible = enabled;
-    obj->flags.word.contactKind = (entry[0x10] >> 1) & 7;
-    obj->flags.word.unk20C_4 = (entry[0x10] >> 4) & 1;
-    obj->flags.word.solidToBros = (entry[0x10] >> 5) & 1;
-    obj->flags.word.stoppedByBros = (entry[0x10] >> 6) & 1;
-    obj->flags.word.touchable = (entry[0x10] >> 7) & 1;
-    obj->flags.word.stoppedByObjs = entry[0x11] & 1;
-    obj->flags.word.solidToObjs = (entry[0x11] >> 1) & 1;
-    obj->flags.word.stoppedByTiles = (entry[0x11] >> 2) & 1;
-    obj->flags.word.autoPriority = (entry[0x11] >> 3) & 1;
-    obj->flags.word.unk20D_2 = (entry[0x12] >> 7) & 1;
-    obj->flags.word.airborne = (entry[0x11] >> 4) & 1;
-    obj->flags.word.unk20D_6 = (entry[0x11] >> 5) & 1;
-    obj->flags.word.unk20E_2 = (entry[0x11] >> 6) & 1;
-    obj->flags.word.type = (entry[0x12] >> 3) & 7;
-    obj->flags.word.ownEntry = (entry[0x11] >> 7) & 1;
-    obj->flags.word.unk20E_7 = (entry[0x12] >> 6) & 1;
+    ((struct FieldObjFlagWord *)obj)->active = enabled;
+    ((struct FieldObjFlagWord *)obj)->visible = enabled;
+    ((struct FieldObjFlagWord *)obj)->contactKind = (entry[0x10] >> 1) & 7;
+    ((struct FieldObjFlagWord *)obj)->unk20C_4 = (entry[0x10] >> 4) & 1;
+    ((struct FieldObjFlagWord *)obj)->solidToBros = (entry[0x10] >> 5) & 1;
+    ((struct FieldObjFlagWord *)obj)->stoppedByBros = (entry[0x10] >> 6) & 1;
+    ((struct FieldObjFlagWord *)obj)->touchable = (entry[0x10] >> 7) & 1;
+    ((struct FieldObjFlagWord *)obj)->stoppedByObjs = entry[0x11] & 1;
+    ((struct FieldObjFlagWord *)obj)->solidToObjs = (entry[0x11] >> 1) & 1;
+    ((struct FieldObjFlagWord *)obj)->stoppedByTiles = (entry[0x11] >> 2) & 1;
+    ((struct FieldObjFlagWord *)obj)->autoPriority = (entry[0x11] >> 3) & 1;
+    ((struct FieldObjFlagWord *)obj)->unk20D_2 = (entry[0x12] >> 7) & 1;
+    ((struct FieldObjFlagWord *)obj)->airborne = (entry[0x11] >> 4) & 1;
+    ((struct FieldObjFlagWord *)obj)->unk20D_6 = (entry[0x11] >> 5) & 1;
+    ((struct FieldObjFlagWord *)obj)->unk20E_2 = (entry[0x11] >> 6) & 1;
+    ((struct FieldObjFlagWord *)obj)->type = (entry[0x12] >> 3) & 7;
+    ((struct FieldObjFlagWord *)obj)->ownEntry = (entry[0x11] >> 7) & 1;
+    ((struct FieldObjFlagWord *)obj)->unk20E_7 = (entry[0x12] >> 6) & 1;
     v = entry[5] & 0x7F;
     obj->spriteKindIndex = (v == 0x7F) ? 0xFF : v;
     v = entry[6] & 0x3F;
     obj->spriteExtraIndex = (v == 0x3F) ? 0xFF : v;
-    obj->flags.bits.unk216_1 = (entry[2] >> 7) & 1;
+    obj->unk216_1 = (entry[2] >> 7) & 1;
     obj->defaultRecord = entry[7];
     obj->defWord0 = (entry[0xB] << 24) | (entry[0xA] << 16) | (entry[9] << 8) | entry[8];
     obj->defWord1.word = (entry[0xF] << 24) | (entry[0xE] << 16) | (entry[0xD] << 8) | entry[0xC];
-    if ((obj->flags.bits.priority = entry[0x12] & 7) == 0)
+    if ((obj->priority = entry[0x12] & 7) == 0)
     {
-        obj->flags.bits.priority = 1;
-        obj->flags.word.fixedPriority = 0;
+        obj->priority = 1;
+        ((struct FieldObjFlagWord *)obj)->fixedPriority = 0;
     }
     else
     {
-        obj->flags.word.fixedPriority = 1;
+        ((struct FieldObjFlagWord *)obj)->fixedPriority = 1;
     }
-    obj->flags.word.unk20F_0 = 1;
+    ((struct FieldObjFlagWord *)obj)->unk20F_0 = 1;
     return obj;
 }
 
@@ -80,46 +80,46 @@ void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *ob
     const u8 *entry;
 
     entry = gTeeheeValleyRodsAndOrbsAnim + 0x15E1E + index * 9;
-    obj->flags.word.active = 0;
-    obj->flags.word.visible = 0;
+    ((struct FieldObjFlagWord *)obj)->active = 0;
+    ((struct FieldObjFlagWord *)obj)->visible = 0;
     obj->tileBoxWidth = entry[5] << 8;
     obj->tileBoxHeight = entry[6] << 8;
     obj->tileBoxDepth = entry[7] << 8;
     obj->boxWidth = entry[2] << 8;
     obj->boxHeight = entry[3] << 8;
     obj->boxDepth = entry[4] << 8;
-    obj->flags.word.contactKind = source->flags.word.contactKind;
-    obj->flags.word.unk20C_4 = source->flags.word.unk20C_4;
-    obj->flags.word.solidToBros = source->flags.word.solidToBros;
-    obj->flags.word.stoppedByBros = source->flags.word.stoppedByBros;
-    obj->flags.word.touchable = source->flags.word.touchable;
-    obj->flags.word.stoppedByObjs = source->flags.word.stoppedByObjs;
-    obj->flags.word.solidToObjs = source->flags.word.solidToObjs;
-    obj->flags.word.stoppedByTiles = source->flags.word.stoppedByTiles;
-    obj->flags.word.autoPriority = source->flags.word.autoPriority;
-    obj->flags.word.unk20D_2 = source->flags.word.unk20D_2;
-    obj->flags.word.airborne = source->flags.word.airborne;
-    obj->flags.word.unk20D_6 = source->flags.word.unk20D_6;
-    obj->flags.word.unk20E_2 = source->flags.word.unk20E_2;
-    obj->flags.word.type = source->flags.word.type;
-    obj->flags.word.ownEntry = source->flags.word.ownEntry;
-    obj->flags.word.unk20E_7 = source->flags.word.unk20E_7;
+    ((struct FieldObjFlagWord *)obj)->contactKind = ((struct FieldObjFlagWord *)source)->contactKind;
+    ((struct FieldObjFlagWord *)obj)->unk20C_4 = ((struct FieldObjFlagWord *)source)->unk20C_4;
+    ((struct FieldObjFlagWord *)obj)->solidToBros = ((struct FieldObjFlagWord *)source)->solidToBros;
+    ((struct FieldObjFlagWord *)obj)->stoppedByBros = ((struct FieldObjFlagWord *)source)->stoppedByBros;
+    ((struct FieldObjFlagWord *)obj)->touchable = ((struct FieldObjFlagWord *)source)->touchable;
+    ((struct FieldObjFlagWord *)obj)->stoppedByObjs = ((struct FieldObjFlagWord *)source)->stoppedByObjs;
+    ((struct FieldObjFlagWord *)obj)->solidToObjs = ((struct FieldObjFlagWord *)source)->solidToObjs;
+    ((struct FieldObjFlagWord *)obj)->stoppedByTiles = ((struct FieldObjFlagWord *)source)->stoppedByTiles;
+    ((struct FieldObjFlagWord *)obj)->autoPriority = ((struct FieldObjFlagWord *)source)->autoPriority;
+    ((struct FieldObjFlagWord *)obj)->unk20D_2 = ((struct FieldObjFlagWord *)source)->unk20D_2;
+    ((struct FieldObjFlagWord *)obj)->airborne = ((struct FieldObjFlagWord *)source)->airborne;
+    ((struct FieldObjFlagWord *)obj)->unk20D_6 = ((struct FieldObjFlagWord *)source)->unk20D_6;
+    ((struct FieldObjFlagWord *)obj)->unk20E_2 = ((struct FieldObjFlagWord *)source)->unk20E_2;
+    ((struct FieldObjFlagWord *)obj)->type = ((struct FieldObjFlagWord *)source)->type;
+    ((struct FieldObjFlagWord *)obj)->ownEntry = ((struct FieldObjFlagWord *)source)->ownEntry;
+    ((struct FieldObjFlagWord *)obj)->unk20E_7 = ((struct FieldObjFlagWord *)source)->unk20E_7;
     obj->spriteKindIndex = source->spriteKindIndex;
     obj->spriteExtraIndex = source->spriteExtraIndex;
-    obj->flags.bits.unk216_1 = source->flags.bits.unk216_1;
+    obj->unk216_1 = source->unk216_1;
     obj->defaultRecord = source->defaultRecord;
     obj->defWord0 = source->defWord0;
     obj->defWord1.word = source->defWord1.word;
-    if ((obj->flags.bits.priority = entry[0x12] & 7) == 0)
+    if ((obj->priority = entry[0x12] & 7) == 0)
     {
-        obj->flags.bits.priority = 1;
-        obj->flags.word.fixedPriority = 0;
+        obj->priority = 1;
+        ((struct FieldObjFlagWord *)obj)->fixedPriority = 0;
     }
     else
     {
-        obj->flags.word.fixedPriority = 1;
+        ((struct FieldObjFlagWord *)obj)->fixedPriority = 1;
     }
-    obj->flags.word.unk20F_0 = source->flags.word.unk20F_0;
+    ((struct FieldObjFlagWord *)obj)->unk20F_0 = ((struct FieldObjFlagWord *)source)->unk20F_0;
 }
 
 extern const u32 gEffectArgTable[];

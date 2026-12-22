@@ -115,7 +115,7 @@ u8 update_if_active(struct FieldObj *obj)
 {
     u8 moved = 0;
 
-    if ((obj->flags.bits.active && obj->flags.bits.stoppedByTiles) && (obj->u.bro.flags.bytes.b35A & 2) == 0)
+    if ((obj->active && obj->stoppedByTiles) && (FIELD_OBJ_BYTE(obj, 0x35A) & 2) == 0)
     {
         obj->u.bro.slideX = obj->posX;
         obj->u.bro.slideY = obj->posY;
@@ -130,8 +130,8 @@ void update_facing_bits(struct FieldObj *obj)
 {
     if (obj->jumpFrame == -1 && obj->moveMode == 0)
     {
-        u32 facing = gFacingTable[((obj->heading >> 5) << 2) + obj->touch.bits.slopeDir];
-        obj->u.bro.touch.bits.slowdown = facing;
+        u32 facing = gFacingTable[((obj->heading >> 5) << 2) + obj->slopeDir];
+        obj->u.bro.slowdown = facing;
     }
 }
 
@@ -143,7 +143,7 @@ void obj_shift_state_slots(struct FieldObj *obj)
     if (obj->u.bro.slot->savedPos[1] != -1)
     {
         obj->u.bro.slot->actionSet = obj->u.bro.slot->nextActionSet;
-        obj->u.bro.slot->listPos[(obj->u.bro.touch.bytes.b352 >> 7) ^ 1] = obj->u.bro.slot->savedPos[1];
+        obj->u.bro.slot->listPos[(FIELD_OBJ_BYTE(obj, 0x352) >> 7) ^ 1] = obj->u.bro.slot->savedPos[1];
         obj->u.bro.slot->savedPos[1] = -1;
     }
 }
@@ -154,10 +154,10 @@ void obj_start_state(struct FieldObj *obj)
 {
     u32 spriteId;
 
-    obj->flags.bits.state = 3;
+    obj->state = 3;
     if (obj->index == 0)
     {
-        if (obj->u.bro.flags.bits.unk35B_3)
+        if (obj->u.bro.unk35B_3)
         {
             spriteId = 0x1028;
         }
@@ -172,7 +172,7 @@ void obj_start_state(struct FieldObj *obj)
     }
     obj_set_id(obj, spriteId);
     obj->action = 0;
-    obj->flags.bits.unk212_6 = 0;
+    obj->unk212_6 = 0;
 }
 
 /* Starts state 4: sets the state bits at 0x214 to 4, gives the object sprite 0x1053 (0x103E when
@@ -181,7 +181,7 @@ void obj_start_state_4(struct FieldObj *obj)
 {
     u32 spriteId;
 
-    obj->flags.bits.state = 4;
+    obj->state = 4;
     if (obj->index != 0)
     {
         spriteId = 0x1053;
@@ -192,15 +192,15 @@ void obj_start_state_4(struct FieldObj *obj)
         spriteId -= 0x15;
     }
     obj_set_id(obj, spriteId);
-    obj->u.bro.flags.bits.unk35A_2 = 1;
+    obj->u.bro.unk35A_2 = 1;
 }
 
 // Sets the table id, after restoring the stage (stateBits214 bits 0-2) and facing (dir24 bits 0-2)
 // that the kind's own entry code may have changed. Kinds 5-9 and 10-12 run that entry code first.
 void obj_set_state_flags(struct FieldObj *obj, u8 table_id)
 {
-    u32 stage = obj->flags.bits.state;
-    u32 facing = obj->touch.bits.dir;
+    u32 stage = obj->state;
+    u32 facing = obj->dir;
     u16 kind = obj->action;
 
     if ((u16)(kind - 5) <= 4)
@@ -211,8 +211,8 @@ void obj_set_state_flags(struct FieldObj *obj, u8 table_id)
     {
         obj_enter_stage3_unlink(obj);
     }
-    obj->flags.bits.state = stage;
-    obj->touch.bits.dir = facing;
+    obj->state = stage;
+    obj->dir = facing;
     obj_set_table_id(obj, table_id);
 }
 
@@ -220,8 +220,8 @@ void obj_set_state_flags(struct FieldObj *obj, u8 table_id)
  * kinds 5-9 or the stage-3 unlink for kinds 10-12, then sets the table id with flag 7 to value. */
 void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
 {
-    u32 state = obj->flags.bits.state;
-    u32 dir = obj->touch.bits.dir;
+    u32 state = obj->state;
+    u32 dir = obj->dir;
     u16 kind = obj->action;
 
     if ((u16)(kind - 5) <= 4)
@@ -232,8 +232,8 @@ void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
     {
         obj_enter_stage3_unlink(obj);
     }
-    obj->flags.bits.state = state;
-    obj->touch.bits.dir = dir;
+    obj->state = state;
+    obj->dir = dir;
     obj_set_table_id_flag7(obj, value);
 }
 
@@ -242,7 +242,7 @@ void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
  * bit 3 is set. */
 void child_forward_obj_step_motion(struct FieldObj *obj, struct FieldObj **entries)
 {
-    if (obj->flags.bits.active != 0)
+    if (obj->active != 0)
     {
         if (obj->moveMode == 0)
         {
@@ -266,7 +266,7 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
 
     obj_init(obj, defId, childArg);
     obj->klass = (struct FieldObjClass *)gObjForwardChildClass;
-    obj->flags.bits.climbsInAir = 0;
+    obj->climbsInAir = 0;
     if ((u8)find_def_index(defId, &defIndex, (u8 *)obj) != 0)
     {
         struct FieldObj **childSlot = (struct FieldObj **)((u8 *)obj + 0x344);
@@ -274,16 +274,16 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
 
         *childSlot = (struct FieldObj *)obj_attach_child(block, -1, childArg, defIndex, (u8 *)obj);
     }
-    obj->u.enemy.flags.bits.unk33C_0 = 1;
-    obj->u.enemy.flags.bits.linkMode = 0;
+    obj->u.enemy.unk33C_0 = 1;
+    obj->u.enemy.linkMode = 0;
     if (test_flag(gSaveData + 0x38C, NULL, obj->defWord1.bits.flagId + 0x960) == 1)
     {
-        obj->flags.bits.active = 0;
-        obj->flags.bits.visible = 0;
+        obj->active = 0;
+        obj->visible = 0;
         if (obj->u.enemy.body != NULL)
         {
-            obj->u.enemy.body->flags.bits.active = 0;
-            obj->u.enemy.body->flags.bits.visible = 0;
+            obj->u.enemy.body->active = 0;
+            obj->u.enemy.body->visible = 0;
         }
     }
     return obj;
@@ -295,17 +295,17 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
    0x20D bit 5 and slot33C bit 0, sets state 5 and makes the object hop (height 0x40, gravity 0x20). */
 void obj_reset_movement(struct FieldObj *obj)
 {
-    obj->u.enemy.flags.bits.spinStep = 1;
-    obj->u.enemy.flags.bits.savedAirborne = obj->flags.bits.airborne & 1;
-    obj->flags.bits.airborne = 0;
-    obj->u.enemy.flags.bits.unk33C_0 = 0;
+    obj->u.enemy.spinStep = 1;
+    obj->u.enemy.savedAirborne = obj->airborne & 1;
+    obj->airborne = 0;
+    obj->u.enemy.unk33C_0 = 0;
     obj->u.enemy.savedHeading = obj->heading;
-    if (obj->u.enemy.flags.bits.stateSaved == 0)
+    if (obj->u.enemy.stateSaved == 0)
     {
-        obj->u.enemy.flags.bits.stateSaved = 1;
-        obj->u.enemy.flags.bits.savedState = obj->flags.bits.state;
+        obj->u.enemy.stateSaved = 1;
+        obj->u.enemy.savedState = obj->state;
     }
-    obj->flags.bits.state = 5;
+    obj->state = 5;
     motion_obj_set_move_target(obj, 0x40, 0x20, -1);
 }
 
@@ -323,9 +323,9 @@ void obj_update_mode(struct FieldObj *obj)
 {
     u32 mode;
 
-    if ((*(u32 *)&obj->flags.bytes.b20C & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
+    if ((*(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
     {
-        mode = obj->u.enemy.flags.bits.spinStep;
+        mode = obj->u.enemy.spinStep;
         switch (mode)
         {
         case 1:
@@ -334,7 +334,7 @@ void obj_update_mode(struct FieldObj *obj)
                 obj->heading = 0x80;
                 obj->zOffset = 0;
                 obj->u.bro.contactKind = 3;
-                obj->u.enemy.flags.bits.spinStep = 2;
+                obj->u.enemy.spinStep = 2;
             }
             else
             {
@@ -349,7 +349,7 @@ void obj_update_mode(struct FieldObj *obj)
             if ((timer << 24) == 0)
             {
                 obj->u.bro.contactKind = 60;
-                obj->u.enemy.flags.bits.spinStep = 3;
+                obj->u.enemy.spinStep = 3;
             }
             break;
         }
@@ -362,22 +362,22 @@ void obj_update_mode(struct FieldObj *obj)
             left = (s8)timer;
             if (left == 0)
             {
-                u32 savedBit5 = obj->u.enemy.flags.bits.savedAirborne;
+                u32 savedBit5 = obj->u.enemy.savedAirborne;
 
-                obj->flags.bits.airborne = savedBit5;
+                obj->airborne = savedBit5;
                 obj->heading = obj->u.enemy.savedHeading;
                 obj->spriteOfsX = left;
-                obj->u.enemy.flags.bits.unk33C_0 = 1;
-                if (obj->u.enemy.flags.bits.statePending)
+                obj->u.enemy.unk33C_0 = 1;
+                if (obj->u.enemy.statePending)
                 {
-                    obj->u.enemy.flags.bits.pendingState = obj->u.enemy.flags.bits.savedState;
+                    obj->u.enemy.pendingState = obj->u.enemy.savedState;
                 }
                 else
                 {
-                    obj->flags.bits.state = obj->u.enemy.flags.bits.savedState;
+                    obj->state = obj->u.enemy.savedState;
                 }
-                obj->u.enemy.flags.bits.stateSaved = 0;
-                obj->u.enemy.flags.bits.spinStep = 0;
+                obj->u.enemy.stateSaved = 0;
+                obj->u.enemy.spinStep = 0;
             }
             else
             {
@@ -410,18 +410,18 @@ void obj_refresh_child_sprite(struct FieldObj *obj)
     struct FieldObj *child;
     struct VtEntry *refreshSlot;
 
-    obj->flags.bits.active = 0;
-    obj->u.enemy.flags.bits.linkMode = 1;
+    obj->active = 0;
+    obj->u.enemy.linkMode = 1;
     obj->sprite->flags.bits.hold = 1;
     refreshSlot = (struct VtEntry *)((u8 *)obj->klass + 0x80);
     refreshSlot->fn((u8 *)obj + refreshSlot->off, 2);
     child = obj->u.enemy.body;
-    if (child != NULL && child->flags.bits.visible)
+    if (child != NULL && child->visible)
     {
         struct FieldObj *linked;
         struct VtEntry *childRefresh;
 
-        child->flags.bits.active = 0;
+        child->active = 0;
         obj->u.enemy.body->sprite->flags.bits.hold = 1;
         linked = obj->u.enemy.body;
         childRefresh = (struct VtEntry *)((u8 *)linked->klass + 0x80);

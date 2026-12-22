@@ -243,7 +243,7 @@ void scene_obj_update(struct Room *obj)
         }
         update_link_slot();
         obj_sequence_step(obj);
-        if (!obj->subA->u.bro.flags.bits.unk358_3 && obj_test_mode(obj, 6))
+        if (!obj->subA->u.bro.unk358_3 && obj_test_mode(obj, 6))
             advance_pair_frames(obj, 3);
         if (*(u32 *)&obj->flags208 & 0x10000100)
             break;
@@ -363,7 +363,7 @@ void scene_obj_update(struct Room *obj)
         case 8:
             if (MEMBER(obj, 0x246, SceneField246).field == 7 && obj->phase12A != 8)
             {
-                obj->byte2BB = obj->subA->touch.bits.dir;
+                obj->byte2BB = obj->subA->dir;
                 obj->byte2BA = obj->subA->heading;
             }
             MEMBER(obj->subA, 0x351, SceneBits8).b6 = 0;
@@ -423,7 +423,7 @@ void scene_obj_update(struct Room *obj)
 
                 MEMBER(obj, 0x2D8, SceneBits2D8).lo5 = one[0] ^ MEMBER(obj, 0x208, SceneBitsW).b2;
                 obj->unk2DA = obj->room;
-                MEMBER(obj, 0x2D8, SceneBits2D8).hi3 = obj->subB->touch.bits.dir;
+                MEMBER(obj, 0x2D8, SceneBits2D8).hi3 = obj->subB->dir;
                 obj->unk2DC = obj->subB->posX;
                 obj->unk2E0 = obj->subB->posY;
                 obj->unk2E4 = obj->subB->posZ;
@@ -536,7 +536,7 @@ void scene_obj_update(struct Room *obj)
 
             for (; j != 0; j--, list++)
             {
-                if (!(*list)->flags.bits.disabled)
+                if (!(*list)->disabled)
                     obj_step_anim((u8 *)(*list), obj->task.runCount);
             }
         }
@@ -558,7 +558,7 @@ void scene_obj_update(struct Room *obj)
         {
             if (obj->flags291 & 1)
                 step_sub_pair(obj);
-            else if (obj->subA->u.bro.flags.bits.unk358_3)
+            else if (obj->subA->u.bro.unk358_3)
                 obj_pair_tick(obj);
             else
                 pair_frame_update((struct CtPair *)obj);
@@ -726,7 +726,7 @@ void scene_obj_update(struct Room *obj)
         }
         update_entry_sprites(obj);
         update_obj_list();
-        if (obj->subA->u.bro.touch.bits.sides || obj->subA->u.bro.touch.bits.kind)
+        if (obj->subA->u.bro.sides || obj->subA->u.bro.kind)
             obj->half11E = *obj->keys;
     }
 

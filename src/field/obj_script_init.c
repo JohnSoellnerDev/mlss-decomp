@@ -44,7 +44,7 @@ u32 obj_init_flags(u8 *obj, u32 def, u32 index)
     ((struct ObjMoveWord *)(obj + 0x20C))->mv = 0;
     ((struct Bits8 *)(obj + 0x20E))->b2 = 1;
     ((struct Bits8 *)(obj + 0x20F))->b0 = 0;
-    ((struct FieldObj *)obj)->flags.bits.depthLayer = 0;
+    ((struct FieldObj *)obj)->depthLayer = 0;
     return (u32)obj;
 }
 
@@ -52,11 +52,11 @@ u32 obj_init_flags(u8 *obj, u32 def, u32 index)
    sprite's unkE from unk214_13) when flags20F bit 1 is set. */
 void script_init_obj_sync_sprite_pos(u8 *obj)
 {
-    if (((struct FieldObj *)obj)->flags.bits.visible)
+    if (((struct FieldObj *)obj)->visible)
     {
         ((struct FieldObj *)obj)->sprite->x = ((struct FieldObj *)obj)->posX / 0x100;
         ((struct FieldObj *)obj)->sprite->y = ((struct FieldObj *)obj)->posY / 0x100;
-        ((struct FieldObj *)obj)->sprite->depth = ((struct FieldObj *)obj)->flags.bits.depthLayer << 12;
+        ((struct FieldObj *)obj)->sprite->depth = ((struct FieldObj *)obj)->depthLayer << 12;
     }
 }
 

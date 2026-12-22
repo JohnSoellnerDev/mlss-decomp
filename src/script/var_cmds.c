@@ -1636,7 +1636,7 @@ void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptObj *oth
         {
             if (other->halfA0 & 0x200)
             {
-                obj->flags.bits.state = 0;
+                obj->state = 0;
                 other->halfA0 &= 0xFDDF;
                 return;
             }
@@ -1846,8 +1846,8 @@ u32 step_effect_slot(u8 *owner, u32 index, u8 *state)
             obj->ai.thread.flags &= ~0x80;
             obj->prev.heading = es->slotValue[n];
             obj->heading = es->slotValue[n];
-            if (obj->flags.bits.unk20C_4 || obj->flags.bits.state == 3 || obj->flags.bits.state == 4)
-                obj->touch.bits.dir = ((struct EffectSlotState *)gEffectState)->slotValue[n] >> 5;
+            if (obj->unk20C_4 || obj->state == 3 || obj->state == 4)
+                obj->dir = ((struct EffectSlotState *)gEffectState)->slotValue[n] >> 5;
         }
     }
     if (slot->halfA0 & ~0x403)

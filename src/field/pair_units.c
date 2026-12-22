@@ -32,10 +32,10 @@ void pair_sub_load_record(struct Room *owner, struct FieldObj *unit)
     u8 recA = unit->sprite->anim;
     u8 recB = unit->sprite->frame;
     u32 entry = step & 0x7F;
-    u16 id = gPairUnitSpriteTable[entry + ((unit->u.bro.flags.bytes.b359 >> 5) << 1)];
+    u16 id = gPairUnitSpriteTable[entry + ((FIELD_OBJ_BYTE(unit, 0x359) >> 5) << 1)];
     obj_set_id(unit, id);
     obj_load_record(unit->sprite, recA, recB, NULL, 0);
-    unit->sprite->scaleY = gPairUnitSpriteTable[(entry + ((unit->u.bro.flags.bytes.b359 >> 5) << 1)) + 1];
+    unit->sprite->scaleY = gPairUnitSpriteTable[(entry + ((FIELD_OBJ_BYTE(unit, 0x359) >> 5) << 1)) + 1];
     if (last != 0)
     {
         owner->gfxState = 0;
@@ -54,14 +54,14 @@ void pair_sub_load_record(struct Room *owner, struct FieldObj *unit)
 void setup_sub_unit(struct Room *obj, struct FieldObj *brother)
 {
     update_pair_facing((struct FollowObj *)obj, 1, 1);
-    brother->u.bro.flags.bits.unk35B_4 = 0;
-    brother->flags.bits.unk210_1 = 1;
-    brother->flags.bits.passesLedges = 1;
+    brother->u.bro.unk35B_4 = 0;
+    brother->unk210_1 = 1;
+    brother->passesLedges = 1;
     brother->action = 0x3E;
-    brother->u.bro.touch.bits.unk351_6 = 1;
+    brother->u.bro.unk351_6 = 1;
     brother->spriteOfsY = 0;
-    brother->u.bro.touch.bits.unk352_6 = 0;
-    brother->flags.bits.state = 4;
+    brother->u.bro.unk352_6 = 0;
+    brother->state = 4;
     obj_set_id(brother, 0x1044);
     brother->sprite->flags.bits.mode = 1;
     set_slot_value(0x38, -1);
@@ -96,21 +96,21 @@ void set_unit_table_flags(struct Room *obj, struct FieldObj *unit)
     {
         if (gUnitStatusIdTable[i] == unit->spriteKind)
         {
-            unit->u.bro.flags.bytes.b359 =
-                (i << UNIT_STATUS_INDEX_SHIFT) | (unit->u.bro.flags.bytes.b359 & UNIT_STATUS_LOW_MASK);
+            FIELD_OBJ_BYTE(unit, 0x359) =
+                (i << UNIT_STATUS_INDEX_SHIFT) | (FIELD_OBJ_BYTE(unit, 0x359) & UNIT_STATUS_LOW_MASK);
             break;
         }
     }
     update_pair_facing((struct FollowObj *)obj, 1, 1);
 
-    unit->flags.bits.state = 0;
+    unit->state = 0;
     unit->action = 0x6B;
-    unit->u.bro.touch.bits.unk351_6 = 1;
+    unit->u.bro.unk351_6 = 1;
     unit->spriteOfsY = 0;
-    if (unit->u.bro.flags.bits.unk358_3)
+    if (unit->u.bro.unk358_3)
     {
         unit->u.bro.partner->action = 0x6B;
-        unit->u.bro.partner->u.bro.touch.bits.unk351_6 = 1;
+        unit->u.bro.partner->u.bro.unk351_6 = 1;
         unit->u.bro.partner->spriteOfsY = 0;
     }
     unit->u.bro.counter = 0;
@@ -131,12 +131,12 @@ void setup_unit_move(struct Room *obj, struct FieldObj *unit)
 
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     unit->action = 0x48;
-    unit->u.bro.touch.bits.unk351_6 = 1;
+    unit->u.bro.unk351_6 = 1;
     unit->spriteOfsY = 0;
-    if (unit->u.bro.flags.bits.unk358_3)
+    if (unit->u.bro.unk358_3)
     {
         unit->u.bro.partner->action = 0x48;
-        unit->u.bro.partner->u.bro.touch.bits.unk351_6 = 1;
+        unit->u.bro.partner->u.bro.unk351_6 = 1;
         unit->u.bro.partner->spriteOfsY = 0;
     }
     obj_set_id(unit, 0x1002);
@@ -171,8 +171,8 @@ void setup_pair_move_58(struct Room *obj)
         struct FieldObj *b = obj->subB;
         struct FieldObj *a = obj->subA;
 
-        a->u.bro.touch.bits.unk351_6 = 1;
-        b->u.bro.touch.bits.unk351_6 = 1;
+        a->u.bro.unk351_6 = 1;
+        b->u.bro.unk351_6 = 1;
     }
     {
         struct FieldObj *b = obj->subB;
@@ -208,9 +208,9 @@ void init_sub_unit_table(struct Room *obj, struct FieldObj *unit)
 
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     unit->action = 0x3A;
-    unit->u.bro.touch.bits.unk351_6 = 1;
+    unit->u.bro.unk351_6 = 1;
     unit->spriteOfsY = 0;
-    unit->flags.bits.state = 4;
+    unit->state = 4;
     obj_set_id(unit, 0x1030);
     sprite = unit->sprite;
     frame = obj->flagsFB >> 3;
@@ -233,7 +233,7 @@ void release_unit(struct Room *obj, struct FieldObj *unit)
     struct Sprite *sprite;
 
     unit->action = 0xF;
-    if (unit->u.bro.flags.bits.unk358_3)
+    if (unit->u.bro.unk358_3)
         unit->u.bro.partner->action = 0xF;
     for (i = 0; i < 8; i++)
         obj_release_oam(obj->heapBufs[i]);

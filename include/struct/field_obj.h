@@ -23,34 +23,6 @@ enum FieldObjType
     FIELD_OBJ_BLOCK
 };
 
-/* Facing, and what the object touched this frame. Sides are bit masks: 1 front, 2, 4, 8. */
-struct FieldObjTouchBits
-{
-    u8 dir : 3; /* facing direction 0-7, 45 degrees each */
-    u16 objSides : 4; /* the sides another object is touched on */
-    u16 objContact : 2; /* 1: that object is above it, 2: it stands on it */
-    u8 touchedBro : 1;
-    u8 touchedObj : 1; /* touched an object that is no bro */
-    u32 tileSides : 4; /* the sides a blocking map cell was hit on */
-    u32 tileContact : 2; /* 1: blocked by a cell above it, 2: stands on the ground */
-    u8 onUpperFloor : 1; /* stands on the cell's upper floor */
-    u8 slopeDir : 2;
-    u32 layers : 2; /* the cell's collision layers */
-    u8 unk26_6 : 2;
-};
-
-union FieldObjTouch
-{
-    struct
-    {
-        u8 b24;
-        u8 b25;
-        u8 b26;
-        u8 b27;
-    } bytes;
-    struct FieldObjTouchBits bits;
-};
-
 /* The part of the object that is also kept from the frame before (obj_refresh_dirty copies it). */
 struct FieldObjPose
 {
@@ -68,7 +40,17 @@ struct FieldObjPose
     s32 zOffset;
     s32 depth;
     u32 *tile;
-    union FieldObjTouch touch;
+    u8 dir : 3; /* facing direction 0-7, 45 degrees each */
+    u16 objSides : 4; /* the sides another object is touched on */
+    u16 objContact : 2; /* 1: that object is above it, 2: it stands on it */
+    u8 touchedBro : 1;
+    u8 touchedObj : 1; /* touched an object that is no bro */
+    u32 tileSides : 4; /* the sides a blocking map cell was hit on */
+    u32 tileContact : 2; /* 1: blocked by a cell above it, 2: stands on the ground */
+    u8 onUpperFloor : 1; /* stands on the cell's upper floor */
+    u8 slopeDir : 2;
+    u32 layers : 2; /* the cell's collision layers */
+    u8 unk26_6 : 2;
 };
 
 /* What an enemy is told about its area and its moves (loaded from its record); the four entries
@@ -157,9 +139,245 @@ struct FieldObjAi
     } __attribute__((packed)) flags;
 };
 
-/* FieldObj.flags */
-struct FieldObjFlagBits
+/* The flag bits of FieldObj from active to fixedPriority again, for code that treats it as one word (object_defs) */
+struct FieldObjFlagWord
 {
+    u8 filler0[0x20C];
+    u32 active : 1;
+    u32 contactKind : 3;
+    u32 unk20C_4 : 1;
+    u32 solidToBros : 1;
+    u32 stoppedByBros : 1;
+    u32 touchable : 1;
+    u32 stoppedByObjs : 1;
+    u32 solidToObjs : 1;
+    u32 unk20D_2 : 1;
+    u32 stoppedByTiles : 1;
+    u32 autoPriority : 1;
+    u32 airborne : 1;
+    u32 unk20D_6 : 1;
+    u32 priority : 3;
+    u32 unk20E_2 : 1;
+    u32 type : 3;
+    u32 ownEntry : 1;
+    u32 unk20E_7 : 1;
+    u32 unk20F_0 : 1;
+    u32 visible : 1;
+    u32 fixedPriority : 1;
+    u32 unk20F_3 : 5;
+};
+
+struct SpriteSaveBits
+{
+    u8 valid : 1;
+    u8 flip : 1; /* Sprite 0x11 bit 6 */
+    u8 prio0 : 2; /* 0x1F bits 0-1 */
+    u8 prio1 : 2; /* 0x1F bits 2-3 */
+    u8 bits12 : 2; /* 0x12 bits 1-2 */
+    u8 bit12_3 : 1;
+    u8 bit12_4 : 1;
+    u8 rest1 : 6;
+} __attribute__((packed));
+
+/* State of a sprite, kept while the sprite is gone. */
+struct SpriteSave
+{
+    union
+    {
+        u8 bytes[2];
+        struct SpriteSaveBits bits;
+    } __attribute__((packed)) flags;
+
+    u8 filler2;
+    u8 anim;
+    u8 frame;
+    u8 filler5;
+    u16 unk2A; /* the Sprite field at that offset */
+    u16 unk2C;
+    u16 unk04;
+    u16 unk06;
+};
+
+/* What only the two bros have (FIELD_OBJ_BRO). The prev fields are the frame before's
+ * (obj_store_attrs). */
+struct FieldObjBro
+{
+    /* 0x33C */
+    s8 contactIndex : 7; /* entry of the object touched, -1: none */
+    u8 contactChild : 1; /* its child (FieldObjEnemy.body) is meant */
+    s8 prevContactIndex : 7;
+    u8 prevContactChild : 1;
+    s8 blockIndex; /* 0x33E: entry of the block hit, -1: none */
+    s8 prevBlockIndex;
+    u8 contactKind; /* 0x340: contactKind of the object touched */
+    u8 prevContactKind;
+    s8 unk342;
+    s8 prevUnk342;
+    s8 pose; /* 0x344: which special animation he shows, 0: none */
+    s8 prevPose;
+    u8 zoneWidth; /* 0x346: pixels around him checked for blocking cells (find_zone_offset) */
+    u8 zoneHeight;
+    s32 slideX; /* 0x348: where the bro slid from a slanted cell */
+    s32 slideY;
+    /* 0x350 */
+    u8 sides : 4; /* sides the contact is on */
+    u8 kind : 2; /* 0 beside, 1 below, 2 on top of it */
+    u8 unk350_6 : 1;
+    u8 unk350_7 : 1;
+    /* 0x351 */
+    u8 prevSides : 4;
+    u8 prevKind : 2;
+    u8 unk351_6 : 1;
+    u8 unk351_7 : 1;
+    /* 0x352 */
+    u8 unk352_0 : 1;
+    u8 unk352_1 : 1;
+    u8 unk352_2 : 4;
+    u8 unk352_6 : 1;
+    u8 unk352_7 : 1;
+    /* 0x353 */
+    u8 unk353_0 : 1;
+    u8 unk353_1 : 1;
+    u8 unk353_2 : 1;
+    u8 unk353_3 : 1;
+    u8 slowdown : 2; /* walks at moveSpeed >> slowdown */
+    u8 unk353_6 : 1;
+    u8 unk353_7 : 1;
+    s8 prevLinkIndex;
+    s8 counter; /* 0x355 */
+    u16 savedSpriteKind; /* 0x356 */
+    /* 0x358 */
+    u8 unk358_0 : 3;
+    u8 unk358_3 : 1;
+    u16 unk358_4 : 8;
+    /* 0x359 */
+    u8 unk359_4 : 1;
+    u8 statusIndex : 3;
+    /* 0x35A */
+    u8 unk35A_0 : 1;
+    u32 onTileCorners : 1; /* obj_tile_corners_check */
+    u8 unk35A_2 : 1;
+    u8 unk35A_3 : 5;
+    /* 0x35B */
+    u8 unk35B_0 : 3;
+    u8 unk35B_3 : 1;
+    u8 unk35B_4 : 1;
+    u8 unk35B_5 : 1;
+    u8 unk35B_6 : 1;
+    u8 unk35B_7 : 1;
+    s32 maxZ; /* 0x35C: he does not rise above it */
+    u8 filler24[0x362 - 0x360];
+    s16 prevSpeedX; /* 0x362 */
+    s16 prevSpeedY;
+    u8 filler2A[2];
+    struct BroSlot *slot; /* 0x368 */
+    struct Sprite *attached; /* 0x36C: a second sprite drawn with him */
+    u16 attachedKind;
+    s8 attachedX; /* its position relative to his */
+    s8 attachedY;
+    s8 attachedDepth;
+    u8 filler39[0x378 - 0x375];
+    struct SpriteSave attachedSave; /* 0x378 */
+    struct FieldObj *partner; /* 0x388 */
+};
+
+/* What only enemies have (FIELD_OBJ_ENEMY). */
+struct FieldObjEnemy
+{
+    /* 0x33C */
+    u8 unk33C_0 : 1;
+    u8 linkMode : 2; /* 1, 2: its body is active in its place */
+    u8 stateSaved : 1; /* savedState holds the state from before the spin */
+    u8 savedState : 3;
+    u8 statePending : 1;
+    /* 0x33D */
+    u8 pendingState : 3; /* the state to take when linkMode ends */
+    u8 unk33D_3 : 1;
+    u8 unk33D_4 : 4;
+    /* 0x33E */
+    u8 spinStep : 2; /* step of the spin-and-recover sequence (obj_update_mode), 0: none */
+    u8 savedAirborne : 1; /* airborne from before the spin */
+    u8 unk33E_3 : 1;
+    u8 unk33E_4 : 1;
+    u8 unk33E_5 : 3;
+    u8 savedHeading; /* 0x33F: from before the spin */
+    u8 spinTimer; /* 0x340 */
+    u8 filler5[3];
+    struct FieldObj *body; /* 0x344: the second object it is made of */
+};
+
+/* What only blocks have (FIELD_OBJ_BLOCK). */
+struct FieldObjBlock
+{
+    u8 flags;
+    u8 unk33D;
+    u16 mask; /* 0x33E */
+    s16 timer; /* 0x340 */
+    u16 timerB;
+    s16 unk344;
+    u8 fillerA[2];
+    u32 unk348;
+    u32 unk34C;
+};
+
+union FieldObjDefWord1
+{
+    u32 word;
+
+    struct
+    {
+        u32 lo10 : 10;
+        u32 flagId : 12; /* event flag that keeps it away, counted from 0x960 or 0x1160 (blocks) */
+        u32 hi10 : 10;
+    } bits;
+};
+
+/* An object on the map: a bro, enemy, person, item or block. Positions are 24.8 fixed point pixels,
+ * 0x1000 is one map cell. The game allocates 0x33C bytes, plus the part of u its type has. */
+struct FieldObj
+{
+    s8 touchedIndex; /* entry of the first object touched this frame, -1: none */
+    s8 standingOn; /* entry of the object it rides on, -1: none */
+    u8 heading; /* 0-0xFF, facing direction * 32 */
+    u8 pitch;
+    u16 action; /* 0 standing, 1 walking, 2 rising, 3 falling; the bros have about 0x90 more */
+    s16 screenX; /* screen position in pixels, without zOffset */
+    s16 screenY;
+    s16 screenZ; /* zOffset in pixels */
+    s32 posX;
+    s32 posY;
+    s32 posZ; /* height of the ground below it */
+    s32 zOffset; /* height above posZ: jumps, hovering */
+    s32 depth; /* 0x1C: order among linked objects */
+    u32 *tile; /* the map cell it stands on */
+    /* 0x24 */
+    u8 dir : 3; /* facing direction 0-7, 45 degrees each */
+    u16 objSides : 4; /* the sides another object is touched on */
+    u16 objContact : 2; /* 1: that object is above it, 2: it stands on it */
+    u8 touchedBro : 1;
+    u8 touchedObj : 1; /* touched an object that is no bro */
+    u32 tileSides : 4; /* the sides a blocking map cell was hit on */
+    u32 tileContact : 2; /* 1: blocked by a cell above it, 2: stands on the ground */
+    u8 onUpperFloor : 1; /* stands on the cell's upper floor */
+    u8 slopeDir : 2;
+    u32 layers : 2; /* the cell's collision layers */
+    u8 unk26_6 : 2;
+    struct FieldObjPose prev; /* 0x28: the frame before; its last word holds the sprite position */
+    u16 prevSpriteX; /* 0x50 */
+    u16 prevSpriteY;
+    u8 index; /* its place in Room.entries */
+    u8 defaultRecord; /* 0x55 */
+    u8 filler56[2];
+    struct FieldObjAi ai; /* 0x58 */
+    u8 unk1D8; /* bit 0: a party member is in reach, bit 1: seek along an axis, bit 2: z step running */
+    u8 unk1D9;
+    u8 filler1DA[2];
+    s32 homeX; /* 0x1DC */
+    s32 homeY;
+    s32 homeZ;
+    s32 homeZOffset;
+    s32 pivotVec[3]; /* 0x1EC: from the pivot to the start of a swinging move */
+    u8 filler1F8[0x20C - 0x1F8];
     /* 0x20C */
     u8 active : 1; /* takes part in contacts, moves and tile checks */
     u8 contactKind : 3; /* the action it offers a bro who touches it */
@@ -229,319 +447,6 @@ struct FieldObjFlagBits
     /* 0x217 */
     u8 updateLevels : 1; /* look at the map cell even when not moving */
     u8 unk217_1 : 7;
-};
-
-/* The first word of FieldObj.flags again, for code that treats it as one word (object_defs) */
-struct FieldObjFlagWord
-{
-    u32 active : 1;
-    u32 contactKind : 3;
-    u32 unk20C_4 : 1;
-    u32 solidToBros : 1;
-    u32 stoppedByBros : 1;
-    u32 touchable : 1;
-    u32 stoppedByObjs : 1;
-    u32 solidToObjs : 1;
-    u32 unk20D_2 : 1;
-    u32 stoppedByTiles : 1;
-    u32 autoPriority : 1;
-    u32 airborne : 1;
-    u32 unk20D_6 : 1;
-    u32 priority : 3;
-    u32 unk20E_2 : 1;
-    u32 type : 3;
-    u32 ownEntry : 1;
-    u32 unk20E_7 : 1;
-    u32 unk20F_0 : 1;
-    u32 visible : 1;
-    u32 fixedPriority : 1;
-    u32 unk20F_3 : 5;
-};
-
-union FieldObjFlags
-{
-    struct
-    {
-        u8 b20C;
-        u8 b20D;
-        u8 b20E;
-        u8 b20F;
-        u8 b210;
-        u8 b211;
-        u8 b212;
-        u8 b213;
-        u8 b214;
-        u8 b215;
-        u8 b216;
-        u8 b217;
-    } bytes;
-    struct FieldObjFlagBits bits;
-    struct FieldObjFlagWord word;
-};
-
-struct SpriteSaveBits
-{
-    u8 valid : 1;
-    u8 flip : 1; /* Sprite 0x11 bit 6 */
-    u8 prio0 : 2; /* 0x1F bits 0-1 */
-    u8 prio1 : 2; /* 0x1F bits 2-3 */
-    u8 bits12 : 2; /* 0x12 bits 1-2 */
-    u8 bit12_3 : 1;
-    u8 bit12_4 : 1;
-    u8 rest1 : 6;
-} __attribute__((packed));
-
-/* State of a sprite, kept while the sprite is gone. */
-struct SpriteSave
-{
-    union
-    {
-        u8 bytes[2];
-        struct SpriteSaveBits bits;
-    } __attribute__((packed)) flags;
-
-    u8 filler2;
-    u8 anim;
-    u8 frame;
-    u8 filler5;
-    u16 unk2A; /* the Sprite field at that offset */
-    u16 unk2C;
-    u16 unk04;
-    u16 unk06;
-};
-
-/* FieldObjBro.contact */
-union FieldObjBroContact
-{
-    u8 byte;
-
-    struct
-    {
-        s8 index : 7; /* entry of the object touched, -1: none */
-        u8 child : 1; /* its child (FieldObjEnemy.body) is meant */
-    } __attribute__((packed)) bits;
-} __attribute__((packed));
-
-/* FieldObjBro.touch */
-struct FieldObjBroTouchBits
-{
-    /* 0x350 */
-    u8 sides : 4; /* sides the contact is on */
-    u8 kind : 2; /* 0 beside, 1 below, 2 on top of it */
-    u8 unk350_6 : 1;
-    u8 unk350_7 : 1;
-    /* 0x351 */
-    u8 prevSides : 4;
-    u8 prevKind : 2;
-    u8 unk351_6 : 1;
-    u8 unk351_7 : 1;
-    /* 0x352 */
-    u8 unk352_0 : 1;
-    u8 unk352_1 : 1;
-    u8 unk352_2 : 4;
-    u8 unk352_6 : 1;
-    u8 unk352_7 : 1;
-    /* 0x353 */
-    u8 unk353_0 : 1;
-    u8 unk353_1 : 1;
-    u8 unk353_2 : 1;
-    u8 unk353_3 : 1;
-    u8 slowdown : 2; /* walks at moveSpeed >> slowdown */
-    u8 unk353_6 : 1;
-    u8 unk353_7 : 1;
-};
-
-union FieldObjBroTouch
-{
-    struct
-    {
-        u8 b350;
-        u8 b351;
-        u8 b352;
-        u8 b353;
-    } bytes;
-    struct FieldObjBroTouchBits bits;
-};
-
-/* FieldObjBro.flags */
-struct FieldObjBroFlagBits
-{
-    /* 0x358 */
-    u8 unk358_0 : 3;
-    u8 unk358_3 : 1;
-    u16 unk358_4 : 8;
-    /* 0x359 */
-    u8 unk359_4 : 1;
-    u8 statusIndex : 3;
-    /* 0x35A */
-    u8 unk35A_0 : 1;
-    u32 onTileCorners : 1; /* obj_tile_corners_check */
-    u8 unk35A_2 : 1;
-    u8 unk35A_3 : 5;
-    /* 0x35B */
-    u8 unk35B_0 : 3;
-    u8 unk35B_3 : 1;
-    u8 unk35B_4 : 1;
-    u8 unk35B_5 : 1;
-    u8 unk35B_6 : 1;
-    u8 unk35B_7 : 1;
-};
-
-union FieldObjBroFlags
-{
-    struct
-    {
-        u8 b358;
-        u8 b359;
-        u8 b35A;
-        u8 b35B;
-    } bytes;
-    struct FieldObjBroFlagBits bits;
-};
-
-/* What only the two bros have (FIELD_OBJ_BRO). The prev fields are the frame before's
- * (obj_store_attrs). */
-struct FieldObjBro
-{
-    union FieldObjBroContact contact; /* 0x33C */
-    union FieldObjBroContact prevContact;
-    s8 blockIndex; /* 0x33E: entry of the block hit, -1: none */
-    s8 prevBlockIndex;
-    u8 contactKind; /* 0x340: contactKind of the object touched */
-    u8 prevContactKind;
-    s8 unk342;
-    s8 prevUnk342;
-    s8 pose; /* 0x344: which special animation he shows, 0: none */
-    s8 prevPose;
-    u8 zoneWidth; /* 0x346: pixels around him checked for blocking cells (find_zone_offset) */
-    u8 zoneHeight;
-    s32 slideX; /* 0x348: where the bro slid from a slanted cell */
-    s32 slideY;
-    union FieldObjBroTouch touch; /* 0x350 */
-    s8 prevLinkIndex;
-    s8 counter; /* 0x355 */
-    u16 savedSpriteKind; /* 0x356 */
-    union FieldObjBroFlags flags; /* 0x358 */
-    s32 maxZ; /* 0x35C: he does not rise above it */
-    u8 filler24[0x362 - 0x360];
-    s16 prevSpeedX; /* 0x362 */
-    s16 prevSpeedY;
-    u8 filler2A[2];
-    struct BroSlot *slot; /* 0x368 */
-    struct Sprite *attached; /* 0x36C: a second sprite drawn with him */
-    u16 attachedKind;
-    s8 attachedX; /* its position relative to his */
-    s8 attachedY;
-    s8 attachedDepth;
-    u8 filler39[0x378 - 0x375];
-    struct SpriteSave attachedSave; /* 0x378 */
-    struct FieldObj *partner; /* 0x388 */
-};
-
-/* FieldObjEnemy.flags */
-struct FieldObjEnemyFlagBits
-{
-    /* 0x33C */
-    u8 unk33C_0 : 1;
-    u8 linkMode : 2; /* 1, 2: its body is active in its place */
-    u8 stateSaved : 1; /* savedState holds the state from before the spin */
-    u8 savedState : 3;
-    u8 statePending : 1;
-    /* 0x33D */
-    u8 pendingState : 3; /* the state to take when linkMode ends */
-    u8 unk33D_3 : 1;
-    u8 unk33D_4 : 4;
-    /* 0x33E */
-    u8 spinStep : 2; /* step of the spin-and-recover sequence (obj_update_mode), 0: none */
-    u8 savedAirborne : 1; /* airborne from before the spin */
-    u8 unk33E_3 : 1;
-    u8 unk33E_4 : 1;
-    u8 unk33E_5 : 3;
-} __attribute__((packed));
-
-union FieldObjEnemyFlags
-{
-    struct
-    {
-        u8 b33C;
-        u8 b33D;
-        u8 b33E;
-    } __attribute__((packed)) bytes;
-    struct FieldObjEnemyFlagBits bits;
-} __attribute__((packed));
-
-/* What only enemies have (FIELD_OBJ_ENEMY). */
-struct FieldObjEnemy
-{
-    union FieldObjEnemyFlags flags; /* 0x33C */
-    u8 savedHeading; /* 0x33F: from before the spin */
-    u8 spinTimer; /* 0x340 */
-    u8 filler5[3];
-    struct FieldObj *body; /* 0x344: the second object it is made of */
-};
-
-/* What only blocks have (FIELD_OBJ_BLOCK). */
-struct FieldObjBlock
-{
-    u8 flags;
-    u8 unk33D;
-    u16 mask; /* 0x33E */
-    s16 timer; /* 0x340 */
-    u16 timerB;
-    s16 unk344;
-    u8 fillerA[2];
-    u32 unk348;
-    u32 unk34C;
-};
-
-union FieldObjDefWord1
-{
-    u32 word;
-
-    struct
-    {
-        u32 lo10 : 10;
-        u32 flagId : 12; /* event flag that keeps it away, counted from 0x960 or 0x1160 (blocks) */
-        u32 hi10 : 10;
-    } bits;
-};
-
-/* An object on the map: a bro, enemy, person, item or block. Positions are 24.8 fixed point pixels,
- * 0x1000 is one map cell. The game allocates 0x33C bytes, plus the part of u its type has. */
-struct FieldObj
-{
-    s8 touchedIndex; /* entry of the first object touched this frame, -1: none */
-    s8 standingOn; /* entry of the object it rides on, -1: none */
-    u8 heading; /* 0-0xFF, facing direction * 32 */
-    u8 pitch;
-    u16 action; /* 0 standing, 1 walking, 2 rising, 3 falling; the bros have about 0x90 more */
-    s16 screenX; /* screen position in pixels, without zOffset */
-    s16 screenY;
-    s16 screenZ; /* zOffset in pixels */
-    s32 posX;
-    s32 posY;
-    s32 posZ; /* height of the ground below it */
-    s32 zOffset; /* height above posZ: jumps, hovering */
-    s32 depth; /* 0x1C: order among linked objects */
-    u32 *tile; /* the map cell it stands on */
-    union FieldObjTouch touch; /* 0x24 */
-    struct FieldObjPose prev; /* 0x28: the frame before; its last word holds the sprite position */
-    u16 prevSpriteX; /* 0x50 */
-    u16 prevSpriteY;
-    u8 index; /* its place in Room.entries */
-    u8 defaultRecord; /* 0x55 */
-    u8 filler56[2];
-    struct FieldObjAi ai; /* 0x58 */
-    u8 unk1D8; /* bit 0: a party member is in reach, bit 1: seek along an axis, bit 2: z step running */
-    u8 unk1D9;
-    u8 filler1DA[2];
-    s32 homeX; /* 0x1DC */
-    s32 homeY;
-    s32 homeZ;
-    s32 homeZOffset;
-    s32 pivotVec[3]; /* 0x1EC: from the pivot to the start of a swinging move */
-    u8 filler1F8[0x20C - 0x1F8];
-    union FieldObjFlags flags; /* 0x20C */
     u16 spriteKind; /* 0x218: what sprite table entry it shows */
     u16 nextSpriteKind;
     u16 prevSpriteKind;
@@ -670,5 +575,8 @@ struct FieldObj
         struct FieldObjBlock block;
     } u; /* 0x33C */
 };
+
+/* A byte that several flags are in */
+#define FIELD_OBJ_BYTE(obj, offset) (((u8 *)(obj))[offset])
 
 #endif // GUARD_STRUCT_FIELD_OBJ_H

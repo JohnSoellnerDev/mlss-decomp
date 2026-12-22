@@ -181,7 +181,7 @@ void obj_find_active_state(void *ctx, struct FieldObj *obj, u32 *out)
         member = ((u32)((u8 *)ctx)[0x208] << 29) >> 31;
     }
     target = (struct FieldObj *)((u32 *)(ctx + 0x28))[member];
-    axis = gFrameAttrTable[(obj->flags.bits.dirMode << 4) + obj->touch.bits.dir + 8];
+    axis = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     switch (axis)
     {
     case 0:
@@ -344,7 +344,7 @@ void obj_move_to_target(struct Room *owner, struct FieldObj *obj, u32 *out)
         if (find_active_entry(owner, &heroSlot) == 0)
             heroSlot = ((u32)owner->flags208 << 29) >> 31;
         hero = *(owner->entries + heroSlot);
-        switch (gFrameAttrTable[(obj->flags.bits.dirMode << 4) + obj->touch.bits.dir + 8])
+        switch (gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8])
         {
         case 0:
         case 2:
@@ -449,11 +449,11 @@ static inline u32 obj_try_link_anchor(struct FieldObj *anchor, struct FieldObj *
 {
     u32 lock;
 
-    if ((anchor->flags.bytes.b20C & 1) != 0)
+    if ((FIELD_OBJ_BYTE(anchor, 0x20C) & 1) != 0)
     {
         return 0;
     }
-    lock = anchor->u.bro.contact.byte & 6;
+    lock = FIELD_OBJ_BYTE(anchor, 0x33C) & 6;
     if (lock != 0)
     {
         return 0;
@@ -666,7 +666,7 @@ void obj_random_facing_target(struct FieldObj *obj)
     obj->moveSpeed = *(u16 *)((u8 *)speeds + (pick << 1));
     obj->ai.index = pick;
 
-    facing = obj->touch.bits.dir;
+    facing = obj->dir;
     if ((facing & 2) != 0)
     {
         turns[0] = DIR8_UP;
@@ -682,7 +682,7 @@ void obj_random_facing_target(struct FieldObj *obj)
     obj->moveDestY = obj->posY;
 
     /* the edges unk138-unk13E, read through the speed table's pointer */
-    switch (((u32)obj->touch.bytes.b24 << 29) >> 29)
+    switch (((u32)FIELD_OBJ_BYTE(obj, 0x24) << 29) >> 29)
     {
     case DIR8_UP:
         obj->moveDestY = *(s16 *)((u8 *)speeds + 0x38) << 8;

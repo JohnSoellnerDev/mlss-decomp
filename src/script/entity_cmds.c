@@ -574,10 +574,10 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
         obj_set_sprite_link(ent, *args);
         break;
     case 1:
-        ent->flags.word.unk20E_2 = *args;
+        ((struct FieldObjFlagWord *)ent)->unk20E_2 = *args;
         break;
     case 2:
-        ent->flags.word.unk20C_4 = *args;
+        ((struct FieldObjFlagWord *)ent)->unk20C_4 = *args;
         break;
     case 3:
     {
@@ -596,18 +596,18 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
             top_bits |= 1 << ent->index;
             top_bits <<= 6;
             *marks = (*marks & 0x3F) | top_bits;
-            ent->flags.word.solidToBros = 0;
-            ent->flags.word.stoppedByBros = 0;
-            ent->flags.word.touchable = 0;
+            ((struct FieldObjFlagWord *)ent)->solidToBros = 0;
+            ((struct FieldObjFlagWord *)ent)->stoppedByBros = 0;
+            ((struct FieldObjFlagWord *)ent)->touchable = 0;
         }
         else
         {
-            ent->flags.word.solidToBros = *args ? (rec[0x10] >> 5) & 1 : 0;
-            ent->flags.word.stoppedByBros = *args ? (rec[0x10] >> 6) & 1 : 0;
-            ent->flags.word.touchable = *args ? (rec[0x10] >> 7) & 1 : 0;
+            ((struct FieldObjFlagWord *)ent)->solidToBros = *args ? (rec[0x10] >> 5) & 1 : 0;
+            ((struct FieldObjFlagWord *)ent)->stoppedByBros = *args ? (rec[0x10] >> 6) & 1 : 0;
+            ((struct FieldObjFlagWord *)ent)->touchable = *args ? (rec[0x10] >> 7) & 1 : 0;
         }
-        ent->flags.word.stoppedByObjs = *args ? rec[0x11] & 1 : 0;
-        ent->flags.word.solidToObjs = *args ? (rec[0x11] >> 1) & 1 : 0;
+        ((struct FieldObjFlagWord *)ent)->stoppedByObjs = *args ? rec[0x11] & 1 : 0;
+        ((struct FieldObjFlagWord *)ent)->solidToObjs = *args ? (rec[0x11] >> 1) & 1 : 0;
         break;
     }
     case 4:
@@ -706,15 +706,15 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
                 *marks = (*marks & 0x3F) | topBits;
             }
             if (((s32)args[0] >> 4) & 1)
-                ent->flags.bits.solidToBros = on;
+                ent->solidToBros = on;
             if (((s32)args[0] >> 3) & 1)
-                ent->flags.bits.stoppedByBros = on;
+                ent->stoppedByBros = on;
             if (((s32)args[0] >> 2) & 1)
-                ent->flags.bits.touchable = on;
+                ent->touchable = on;
             if (((s32)args[0] >> 1) & 1)
-                ent->flags.bits.stoppedByObjs = on;
+                ent->stoppedByObjs = on;
             if (args[0] & 1)
-                ent->flags.bits.solidToObjs = on;
+                ent->solidToObjs = on;
         }
         break;
     }
@@ -769,8 +769,8 @@ u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
 
     obj_set_state(entry, 0);
     obj_load_record(entry->sprite, ((struct SubObj *)entry->sprite)->unk21, args[1], NULL, 0);
-    entry->flags.bits.idOverridden = 0;
-    entry->flags.bits.hasAnim0 = 0;
+    entry->idOverridden = 0;
+    entry->hasAnim0 = 0;
     ((struct SubObj *)entry->sprite)->unk12.bits.mode = 0;
     {
         u32 bit = ((struct SubObj *)entry->sprite)->unk11.bits.bit6;
@@ -795,7 +795,7 @@ u32 set_obj_via_ptr(struct OwnerObj *owner, struct FieldObj *obj, struct Record 
     {
         obj->prevSpriteKind = obj->spriteKind;
         {
-            obj->flags.bits.prevIdOverridden = 1;
+            obj->prevIdOverridden = 1;
         }
     }
     method = (struct MethodEntry *)(((u8 *)obj->klass) + 0x90);
@@ -833,7 +833,7 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
     {
         obj->prevSpriteKind = obj->spriteKind;
         {
-            obj->flags.bits.prevIdOverridden = 1;
+            obj->prevIdOverridden = 1;
         }
     }
     method = (struct MethodEntry *)(((u8 *)obj->klass) + 0x90);
@@ -943,26 +943,25 @@ u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args)
     switch ((s32)test[0] >> 1)
     {
     case 0:
-        passed = (test[0] & 1) == entity->flags.bits.visible;
+        passed = (test[0] & 1) == entity->visible;
         break;
     case 1:
         passed = (record->unkA0 & 1) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 2:
-        passed =
-            (entity->touch.bits.objSides | entity->touch.bits.objContact) ? test[0] & 1 : (test[0] ^ 1) & 1;
+        passed = (entity->objSides | entity->objContact) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 3:
-        passed = (entity->touch.bytes.b25 & 0x78) ? test[0] & 1 : (test[0] ^ 1) & 1;
+        passed = (FIELD_OBJ_BYTE(entity, 0x25) & 0x78) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 4:
-        passed = (owner->room->subA->u.bro.contact.bits.index == entity->index ||
-                  owner->room->subB->u.bro.contact.bits.index == entity->index)
+        passed = (owner->room->subA->u.bro.contactIndex == entity->index ||
+                  owner->room->subB->u.bro.contactIndex == entity->index)
                      ? test[0] & 1
                      : (test[0] ^ 1) & 1;
         break;
     case 5:
-        passed = (test[0] & 1) == entity->flags.bits.active;
+        passed = (test[0] & 1) == entity->active;
         break;
     }
     if (passed)
@@ -1167,7 +1166,7 @@ u32 apply_stage_command(struct OwnerObj *owner, struct FieldObj *obj, struct Rec
         dir = *(u8 *)args;
         break;
     case 1:
-        dir = (obj->touch.bits.dir + *args) & 7; /* unk24 bits 0-2: current direction */
+        dir = (obj->dir + *args) & 7; /* unk24 bits 0-2: current direction */
         break;
     case 2:
         if (*args == -1)

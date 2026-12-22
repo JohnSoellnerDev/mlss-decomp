@@ -60,9 +60,9 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
 {
     s32 i;
 
-    if (obj->flags.bits.disabled)
+    if (obj->disabled)
         return;
-    if (!obj->flags.bits.autoPriority || !obj->flags.bits.visible)
+    if (!obj->autoPriority || !obj->visible)
         return;
     for (i = 0; i < count; i++, list++)
     {
@@ -73,9 +73,9 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
 
         if (obj->index == other->index)
             continue;
-        if (other->flags.bits.disabled)
+        if (other->disabled)
             continue;
-        if (!other->flags.bits.autoPriority || !other->flags.bits.visible)
+        if (!other->autoPriority || !other->visible)
             continue;
         x = obj->screenX;
         halfW = obj->spriteWidth >> 1;
@@ -90,7 +90,7 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
             continue;
         if ((obj->posY / 0x100 >= other->posY / 0x100 ||
              obj->posZ + obj->zOffset >= other->posZ + other->zOffset + other->boxHeight) &&
-            !obj->u.bro.touch.bits.unk352_6)
+            !obj->u.bro.unk352_6)
         {
             if (y - 0x10 < other->sprite->y &&
                 obj->sprite->priority.bits.prio1 > other->sprite->priority.bits.prio1)
@@ -104,7 +104,8 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
             if (obj->sprite->y < other->sprite->y &&
                 obj->sprite->priority.bits.prio1 > other->sprite->priority.bits.prio0)
                 obj->sprite->priority.bits.prio1 = other->sprite->priority.bits.prio0;
-            if ((*(u32 *)&obj->flags.bytes.b214 & 0x1E000) == (*(u32 *)&other->flags.bytes.b214 & 0x1E000) &&
+            if ((*(u32 *)&FIELD_OBJ_BYTE(obj, 0x214) & 0x1E000) ==
+                    (*(u32 *)&FIELD_OBJ_BYTE(other, 0x214) & 0x1E000) &&
                 obj->sprite->depth >= other->sprite->depth)
                 obj->sprite->depth = other->sprite->depth - 1;
         }
@@ -114,27 +115,28 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
                 other->sprite->priority.bits.prio1 > obj->sprite->priority.bits.prio1)
             {
                 other->sprite->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
-                other->flags.bits.updateLevels = 1;
+                other->updateLevels = 1;
             }
             if (other->sprite->y - other->spriteHeight < obj->sprite->y - 0x10 &&
                 other->sprite->priority.bits.prio0 > obj->sprite->priority.bits.prio0)
             {
                 other->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
-                other->flags.bits.updateLevels = 1;
+                other->updateLevels = 1;
             }
             if (other->sprite->y - 0x10 > obj->sprite->y &&
                 other->sprite->priority.bits.prio0 > obj->sprite->priority.bits.prio1)
             {
                 other->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio1;
-                other->flags.bits.updateLevels = 1;
+                other->updateLevels = 1;
             }
             if (other->sprite->y < obj->sprite->y &&
                 other->sprite->priority.bits.prio1 > obj->sprite->priority.bits.prio0)
             {
                 other->sprite->priority.bits.prio1 = obj->sprite->priority.bits.prio0;
-                other->flags.bits.updateLevels = 1;
+                other->updateLevels = 1;
             }
-            if ((*(u32 *)&other->flags.bytes.b214 & 0x1E000) == (*(u32 *)&obj->flags.bytes.b214 & 0x1E000) &&
+            if ((*(u32 *)&FIELD_OBJ_BYTE(other, 0x214) & 0x1E000) ==
+                    (*(u32 *)&FIELD_OBJ_BYTE(obj, 0x214) & 0x1E000) &&
                 other->sprite->depth >= obj->sprite->depth)
                 other->sprite->depth = obj->sprite->depth - 1;
         }
@@ -165,7 +167,7 @@ u8 *find_table_entry(struct FieldObj *obj, u8 *boxTable)
     s32 zHeight;
     u8 *box;
 
-    if (obj->flags.bits.active && obj->flags.bits.unk20F_0)
+    if (obj->active && obj->unk20F_0)
     {
         unitX = obj->posX / 0x100;
         unitY = obj->posY / 0x100;
@@ -246,16 +248,16 @@ struct ZoneEntry *find_zone_offset(struct FieldObj *obj, struct ZoneEntry *e, s3
     mask = 0;
     z = obj->posZ / 0x1000;
 
-    tile_query(obj->map, x0, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->flags.bits.stoppedByTiles != 0));
+    tile_query(obj->map, x0, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 1;
-    tile_query(obj->map, x1, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->flags.bits.stoppedByTiles != 0));
+    tile_query(obj->map, x1, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 2;
-    tile_query(obj->map, x0, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->flags.bits.stoppedByTiles != 0));
+    tile_query(obj->map, x0, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 4;
-    tile_query(obj->map, x1, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->flags.bits.stoppedByTiles != 0));
+    tile_query(obj->map, x1, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 8;
 
@@ -301,11 +303,11 @@ struct ZoneEntry *find_zone_offset(struct FieldObj *obj, struct ZoneEntry *e, s3
     }
 
     if (useDir)
-        dir = &gTableDirClass[obj->touch.bits.dir];
+        dir = &gTableDirClass[obj->dir];
     for (;;)
     {
         if ((u32)x0 >= e->x0 && (u32)x1 <= e->x1 && (u32)y0 >= e->y0 && (u32)y1 <= e->y1 &&
-            ((u32)obj->touch.bytes.b26 << 30 >> 31) == e->layer)
+            ((u32)FIELD_OBJ_BYTE(obj, 0x26) << 30 >> 31) == e->layer)
         {
             if (useDir)
             {
@@ -347,31 +349,31 @@ void obj_reset_anim_code(struct FieldObj *unit)
     s32 one;
 
     obj_reset_link_fields(unit);
-    unit->u.bro.contact.bits.index = 0x7F;
-    unit->u.bro.touch.bits.unk350_6 = 0;
-    unit->u.enemy.flags.bits.statePending = 0;
-    unit->u.bro.touch.bits.sides = 0;
-    unit->u.bro.touch.bits.kind = 0;
+    unit->u.bro.contactIndex = 0x7F;
+    unit->u.bro.unk350_6 = 0;
+    unit->u.enemy.statePending = 0;
+    unit->u.bro.sides = 0;
+    unit->u.bro.kind = 0;
     unit->u.bro.blockIndex = 0xFF;
     unit->u.bro.contactKind = 0;
     unit->u.bro.unk342 = 0xFF;
-    unit->u.bro.touch.bits.unk353_6 = 0;
-    if (unit->u.bro.touch.bits.unk351_7)
+    unit->u.bro.unk353_6 = 0;
+    if (unit->u.bro.unk351_7)
         code = 2;
     else
-        code = gAttachedSpriteCodePtrTable[(unit->u.bro.touch.bytes.b352 >> 7) ^ 1][((s16)unit->action)];
+        code = gAttachedSpriteCodePtrTable[(FIELD_OBJ_BYTE(unit, 0x352) >> 7) ^ 1][((s16)unit->action)];
     one = 1;
-    ((struct Bits6Low *)&unit->u.bro.touch.bytes.b352)->b0 = code & one;
+    ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b0 = code & one;
     code >>= 1;
-    unit->u.bro.touch.bits.unk352_1 = code & one;
+    unit->u.bro.unk352_1 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->u.bro.touch.bytes.b352)->b2 = code & one;
+    ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b2 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->u.bro.touch.bytes.b352)->b3 = code & one;
+    ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b3 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->u.bro.touch.bytes.b352)->b4 = code & one;
+    ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b4 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->u.bro.touch.bytes.b352)->b5 = code & one;
+    ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b5 = code & one;
 }
 
 void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s32 count, u8 flag)
@@ -381,11 +383,11 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
     s32 z;
     u16 best;
 
-    if (!obj->flags.bits.active)
+    if (!obj->active)
         return;
-    if (obj->flags.bits.disabled)
+    if (obj->disabled)
         return;
-    if (!(obj->flags.bits.stoppedByBros | obj->flags.word.stoppedByObjs))
+    if (!(obj->stoppedByBros | ((struct FieldObjFlagWord *)obj)->stoppedByObjs))
         return;
     left = obj->posX - (obj->boxWidth >> 1);
     top = obj->posY;
@@ -399,11 +401,11 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
         s32 n;
         struct FieldObj *e;
 
-        n = obj->flags.bits.stoppedByObjs ? count : 2;
+        n = obj->stoppedByObjs ? count : 2;
         for (; n != 0; n--, list++)
         {
             e = *list;
-            if (obj->index != e->index && (flag == 0 || e->flags.bits.unk210_5))
+            if (obj->index != e->index && (flag == 0 || e->unk210_5))
             {
                 s32 hops;
                 u32 push;
@@ -413,21 +415,21 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                 hops = 0;
                 while (1)
                 {
-                    if (!e->flags.bits.active)
+                    if (!e->active)
                         goto skip;
-                    if (e->flags.bits.disabled && e->index != obj->prev.standingOn)
+                    if (e->disabled && e->index != obj->prev.standingOn)
                         goto skip;
                     if (e->prev.standingOn == obj->index)
                         goto skip;
-                    if (!e->flags.bits.type)
+                    if (!e->type)
                     {
-                        push = obj->flags.bits.stoppedByBros & e->flags.bits.solidToBros;
-                        pushed = e->flags.bits.stoppedByBros & obj->flags.bits.solidToBros;
+                        push = obj->stoppedByBros & e->solidToBros;
+                        pushed = e->stoppedByBros & obj->solidToBros;
                     }
                     else
                     {
-                        push = obj->flags.bits.stoppedByObjs & e->flags.bits.solidToBros;
-                        pushed = e->flags.bits.stoppedByBros & obj->flags.bits.solidToObjs;
+                        push = obj->stoppedByObjs & e->solidToBros;
+                        pushed = e->stoppedByBros & obj->solidToObjs;
                     }
                     if (push)
                     {
@@ -498,7 +500,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                 vert = 2;
                                 evert = 1;
                             }
-                            if (e->flags.bits.unk20E_7 && vert == 2)
+                            if (e->unk20E_7 && vert == 2)
                             {
                                 if (obj->prev.standingOn != e->index)
                                     obj->zOffset = (obj->zOffset + dz) & ~0xFF;
@@ -512,7 +514,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                             }
                             else if (vert == 1)
                             {
-                                if (obj->prev.touch.bits.objContact != 1 && e->prev.standingOn != obj->index)
+                                if (obj->prev.objContact != 1 && e->prev.standingOn != obj->index)
                                 {
                                     obj->zOffset -= dz;
                                     if (obj->jumpFrame >= 0 && obj->speedZ > 0)
@@ -522,7 +524,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                             else
                             {
                                 kind = 0;
-                                if (!e->flags.bits.unk20E_7)
+                                if (!e->unk20E_7)
                                 {
                                     if (ez <= oz && obj->prev.zOffset > 0)
                                     {
@@ -570,7 +572,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                 esy = e->prev.posY;
                                 if (sx == esx && sy == esy)
                                 {
-                                    dir = obj->touch.bits.dir;
+                                    dir = obj->dir;
                                     if (dir < 2)
                                     {
                                         side = 1;
@@ -656,8 +658,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed || (obj->flags.bits.unk20D_6 &&
-                                                       (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                        if (pushed ||
+                                            (obj->unk20D_6 && (obj->zOffset > 0 || obj->prev.zOffset > 0)))
                                             lim = e->posX + ((e->boxWidth + obj->boxWidth) >> 1);
                                         else
                                             lim = obj->prev.posX;
@@ -674,8 +676,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed || (obj->flags.bits.unk20D_6 &&
-                                                       (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                        if (pushed ||
+                                            (obj->unk20D_6 && (obj->zOffset > 0 || obj->prev.zOffset > 0)))
                                             lim = e->posX - ((e->boxWidth + obj->boxWidth) >> 1);
                                         else
                                             lim = obj->prev.posX;
@@ -692,8 +694,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed || (obj->flags.bits.unk20D_6 &&
-                                                       (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                        if (pushed ||
+                                            (obj->unk20D_6 && (obj->zOffset > 0 || obj->prev.zOffset > 0)))
                                             lim = e->posY + (e->boxOfsY + obj->boxDepth - obj->boxOfsY);
                                         else
                                             lim = obj->prev.posY;
@@ -710,8 +712,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed || (obj->flags.bits.unk20D_6 &&
-                                                       (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                        if (pushed ||
+                                            (obj->unk20D_6 && (obj->zOffset > 0 || obj->prev.zOffset > 0)))
                                             lim = e->posY + (e->boxOfsY - e->boxDepth - obj->boxOfsY);
                                         else
                                             lim = obj->prev.posY;
@@ -725,30 +727,30 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                             }
                             if (push)
                             {
-                                obj->touch.bits.objSides |= side;
-                                obj->touch.bits.objContact |= vert;
+                                obj->objSides |= side;
+                                obj->objContact |= vert;
                                 if (obj->touchedIndex == -1)
                                     obj->touchedIndex = e->index;
-                                if (!e->flags.bits.type)
-                                    obj->touch.bits.touchedBro = 1;
+                                if (!e->type)
+                                    obj->touchedBro = 1;
                                 else
-                                    obj->touch.bits.touchedObj = 1;
+                                    obj->touchedObj = 1;
                             }
                             if (pushed)
                             {
-                                e->touch.bits.objSides |= eside;
-                                e->touch.bits.objContact |= evert;
+                                e->objSides |= eside;
+                                e->objContact |= evert;
                                 if (obj->touchedIndex == -1)
                                     obj->touchedIndex = e->index;
-                                e->touch.bits.touchedBro = 1;
+                                e->touchedBro = 1;
                             }
                         }
                     }
                 skip:
-                    if (e->flags.bits.type != 3)
+                    if (e->type != 3)
                         break;
                     next = e->u.enemy.body;
-                    if (next == NULL || !next->flags.bits.active)
+                    if (next == NULL || !next->active)
                         break;
                     e = next;
                     if (++hops > 1)
@@ -757,7 +759,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
             }
         }
     }
-    if (obj->touch.bits.objSides && obj->moveMode && obj->unk2B6_6)
+    if (obj->objSides && obj->moveMode && obj->unk2B6_6)
     {
         obj_finish_move_step(obj);
         obj_stop_motion(obj);
@@ -785,7 +787,7 @@ u8 obj_push_out(struct FieldObj *obj, struct FieldObj *other)
     u8 bits;
     u32 facing;
 
-    if (other->flags.bits.active && !other->flags.bits.disabled && other->flags.bits.touchable)
+    if (other->active && !other->disabled && other->touchable)
     {
         aw = obj->boxWidth;
         ad = obj->boxDepth;
@@ -839,7 +841,7 @@ u8 obj_push_out(struct FieldObj *obj, struct FieldObj *other)
                     yB = other->prev.posY + other->boxOfsY - (bd >> 1);
                     if (obj->prev.posX == bx34 && yA == yB)
                     {
-                        facing = obj->touch.bits.dir;
+                        facing = obj->dir;
                         if (facing <= 1)
                             bits |= 1;
                         else if (facing <= 2)
@@ -867,9 +869,9 @@ u8 obj_push_out(struct FieldObj *obj, struct FieldObj *other)
                             bits |= 4;
                     }
 
-                    obj->u.bro.contact.bits.index = other->index;
-                    ((struct HitKind350 *)&obj->u.bro.touch.bytes.b350)->dir = bits;
-                    obj->u.bro.touch.bits.kind = kind;
+                    obj->u.bro.contactIndex = other->index;
+                    ((struct HitKind350 *)&FIELD_OBJ_BYTE(obj, 0x350))->dir = bits;
+                    obj->u.bro.kind = kind;
                     return bits | (kind << 4);
                 }
             }
@@ -886,11 +888,11 @@ u8 objects_overlap(struct FieldObj *obj, struct FieldObj *other)
     u32 bw;
     s32 left, limX, ox, top, limY, oy, z, zd, limZ, oz;
 
-    if (!other->flags.bits.active)
+    if (!other->active)
         return 0;
-    if (other->flags.bits.disabled)
+    if (other->disabled)
         return 0;
-    if (!other->flags.bits.solidToBros)
+    if (!other->solidToBros)
         return 0;
     if (obj->standingOn == other->index)
         return 0;

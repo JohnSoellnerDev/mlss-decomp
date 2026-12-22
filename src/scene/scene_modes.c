@@ -924,7 +924,7 @@ ByteArg f;
         {
             ((struct Bits2D8 *)&obj->flags2D8)->slot = (((u32)flags << 29) >> 31) ^ 1;
             obj->unk2DA = obj->room;
-            ((struct Bits2D8 *)&obj->flags2D8)->pal = obj->subB->touch.bits.dir;
+            ((struct Bits2D8 *)&obj->flags2D8)->pal = obj->subB->dir;
             obj->unk2DC = obj->subB->posX;
             obj->unk2E0 = obj->subB->posY;
             obj->unk2E4 = obj->subB->posZ;
@@ -1076,12 +1076,12 @@ void update_entity_render(struct Room *obj)
         if (obj->unk2C4 == -2)
         {
             height = outC;
-            entity->touch.bits.onUpperFloor = 1;
+            entity->onUpperFloor = 1;
         }
         else
         {
             height = outA;
-            entity->touch.bits.onUpperFloor = 0;
+            entity->onUpperFloor = 0;
         }
         entity->posZ = height;
         entity->tile = tile;
@@ -1090,7 +1090,7 @@ void update_entity_render(struct Room *obj)
     entity->prev.posY = entity->posY;
     entity->prev.posZ = entity->posZ;
     entity->prev.zOffset = entity->zOffset;
-    entity->touch.bits.dir = (obj->flags2B8 << 28) >> 29;
+    entity->dir = (obj->flags2B8 << 28) >> 29;
     entity->heading = (((u32)obj->flags2B8 << 28) >> 29) << 5;
     ((struct EntityClass *)entity->klass)
         ->refresh((u8 *)entity + ((struct EntityClass *)entity->klass)->refreshThisAdj, 1);
@@ -1099,7 +1099,7 @@ void update_entity_render(struct Room *obj)
         partner->zOffset = entity->zOffset;
         if (obj->flags208 & 0x50)
         {
-            partner->touch.bits.dir = ((u32)entity->touch.bytes.b24 << 29) >> 29;
+            partner->dir = ((u32)FIELD_OBJ_BYTE(entity, 0x24) << 29) >> 29;
             ((struct Bits8 *)&obj->flags208)->b4 = 0;
             follow_anchor(obj, 1);
             ((struct EntityClass *)partner->klass)
@@ -1115,7 +1115,7 @@ void update_entity_render(struct Room *obj)
                 if (obj->unk2DA == obj->room)
                 {
                     obj_set_or_add_pos(partner, obj->unk2DC, obj->unk2E0, obj->unk2E4 + obj->unk2E8, 1, add);
-                    partner->touch.bits.dir = obj->flags2D8 >> 5;
+                    partner->dir = obj->flags2D8 >> 5;
                     obj->flags2D8 |= 0x1F;
                 }
                 else
@@ -1130,8 +1130,8 @@ void update_entity_render(struct Room *obj)
     {
         u8 pal = obj->byte2BB;
 
-        partner->touch.bits.dir = pal;
-        entity->touch.bits.dir = pal;
+        partner->dir = pal;
+        entity->dir = pal;
         partner->heading = obj->byte2BA;
         entity->heading = obj->byte2BA;
     }

@@ -195,7 +195,7 @@ void obj_advance_axes(struct FieldObj *obj)
     s32 offset;
     s32 target;
 
-    if (obj->flags.bits.visible)
+    if (obj->visible)
     {
         if (obj->scaleXMode == TWEEN_STEP)
         {

@@ -120,9 +120,9 @@ u32 obj_state_entry(struct OwnerObj *owner, void *unused, u32 *args)
     obj_sync_sub_slot(target, args[3]);
     obj_set_cell_coord(target, args[1], 0);
     if (args[3] != 0)
-        target->flags.bits.prevIdOverridden = 0;
+        target->prevIdOverridden = 0;
     else
-        target->flags.bits.idOverridden = 0;
+        target->idOverridden = 0;
     {
         struct
         {
@@ -145,9 +145,9 @@ u32 obj_state_direct(struct OwnerObj *owner, struct FieldObj *obj, u8 *dst, s32 
     obj_sync_sub_slot(obj, block[2]);
     obj_set_cell_coord(obj, block[0], 0);
     if (block[2] != 0)
-        obj->flags.bits.prevIdOverridden = 0;
+        obj->prevIdOverridden = 0;
     else
-        obj->flags.bits.idOverridden = 0;
+        obj->idOverridden = 0;
     {
         struct
         {
@@ -173,7 +173,7 @@ u32 obj_reset_command(struct OwnerObj *owner, u32 unused, u32 *args)
     obj_set_state(obj, 0);
     obj_sync_sub_slot(obj, 0);
     obj_set_cell_coord(obj, args[1], args[2]);
-    obj->flags.bits.idOverridden = 0;
+    obj->idOverridden = 0;
     obj->sprite->flags.bits.mode = 0;
     {
         u32 bit = obj->sprite->oam.flip.x;
@@ -194,9 +194,9 @@ u32 obj_state_entry_plain(struct OwnerObj *owner, void *unused, u32 *block)
     obj_sync_sub_slot(obj, block[3]);
     obj_set_cell_coord(obj, block[1], 0);
     if (block[3] != 0)
-        obj->flags.bits.prevIdOverridden = 0;
+        obj->prevIdOverridden = 0;
     else
-        obj->flags.bits.idOverridden = 0;
+        obj->idOverridden = 0;
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58),
                                     (struct FlagRec *)obj->sprite, block[3], block[2]);
 }
@@ -325,7 +325,7 @@ u32 obj_state_read_command(void *unused0, struct FieldObj *obj, void *unused2, u
         block[0] = obj->sprite->anim;
     obj_sync_sub_slot(obj, 0);
     obj_set_cell_coord(obj, block[0], block[1]);
-    obj->flags.bits.idOverridden = 0;
+    obj->idOverridden = 0;
     {
         u32 bit = obj->sprite->oam.flip.x;
         bit ^= block[2];
@@ -343,9 +343,9 @@ u32 cmd_set_obj_state(struct OwnerObj *owner, struct FieldObj *obj, u8 *dst, u32
     obj_sync_sub_slot(obj, args[2]);
     obj_set_cell_coord(obj, args[0], 0);
     if (args[2] != 0)
-        obj->flags.bits.prevIdOverridden = 0;
+        obj->prevIdOverridden = 0;
     else
-        obj->flags.bits.idOverridden = 0;
+        obj->idOverridden = 0;
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst,
                                     (struct FlagRec *)obj->sprite, args[2], args[1]);
 }

@@ -70,7 +70,7 @@ void obj_fill_sprite_entry(struct Room *obj)
 
     lead = &field->bros[((struct Bits8 *)&obj->flags208)->b2];
     lead->room = obj->room;
-    lead->dir = obj->subA->touch.bits.dir;
+    lead->dir = obj->subA->dir;
     lead->x = obj->subA->posX / 0x100;
     lead->y = obj->subA->posY / 0x100;
     lead->z = obj->subA->posZ / 0x100;
@@ -80,7 +80,7 @@ void obj_fill_sprite_entry(struct Room *obj)
     if (((struct SceneBits2D8 *)&obj->flags2D8)->lo5 == 0x1F)
     {
         partner->room = obj->room;
-        partner->dir = obj->subB->touch.bits.dir;
+        partner->dir = obj->subB->dir;
         partner->x = obj->subB->posX / 0x100;
         partner->y = obj->subB->posY / 0x100;
         partner->z = obj->subB->posZ / 0x100;
