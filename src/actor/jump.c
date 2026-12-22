@@ -1,5 +1,5 @@
-/* Jump actors: hops along an arc to a target and back, arc descent, fall to idle, and their
- * index-0 timers. */
+/* Attacks of the Tanoomba (runs up and strikes, or jumps at the hero disguised as a bro), the Troopeas and the
+ * Dry Bones (run into the hero) and the Paratroopeas (dive at it). */
 
 #include "global.h"
 #include "struct/actor.h"
@@ -17,30 +17,74 @@
 #include "system/mt19937.h"
 #include "actor/actor_inline.h"
 
-/* The hop this actor flies in (height speed in targetH, gravity vars[3]). On landing it plays action 3 and
- * walks at speed 0x180 to 48 px beside the owner's part, back on the ground (baseZ), with handlers
- * obj_link_owner_then_wait / obj_query_part_then_idle; sound 0x81 plays while obj_pick_random_target waits
- * for it to arrive. */
-void actor_fly_then_land_ext(struct Actor *obj)
+/* The tail was hit: the disguised Tanoomba falls down. */
+static inline void tanoomba_unmask(struct Actor *obj, struct Actor *tail)
 {
-    obj->posZ += obj->targetZ;    /* targetH: height speed while hopping */
-    obj->targetZ -= obj->work.vars[3]; /* gravity */
+    obj->work.fall.speed = 0x300;
+    obj->work.fall.gravity = 0x66;
+    obj->state = tanoomba_mimic_fall;
+    obj_release(tail);
+}
+
+/* The disguised Tanoomba uses the pictures of the hero it looks like. */
+#define MIMIC_ACTION(obj, action)                            \
+    {                                                        \
+        if ((obj)->targetY == 1)                             \
+            sprite_set_action(obj, action, SPRITE_MARIO, 0); \
+        else                                                 \
+            sprite_set_action(obj, action, SPRITE_LUIGI, 0); \
+    }
+
+/* The same; the last picture stays. */
+#define MIMIC_ONCE(obj, action)                              \
+    {                                                        \
+        if ((obj)->targetY == 1)                             \
+        {                                                    \
+            sprite_set_action(obj, action, SPRITE_MARIO, 0); \
+            (obj)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
+        }                                                    \
+        else                                                 \
+        {                                                    \
+            sprite_set_action(obj, action, SPRITE_LUIGI, 0); \
+            (obj)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
+        }                                                    \
+    }
+
+/* 40 frames from (u.dx, dy) to the goal, peak pixels high */
+#define START_HOP(obj, goalX, goalY, peak)        \
+    {                                             \
+        s32 distX = (goalX) - ((obj)->u.dx << 8); \
+        s32 distY = (goalY) - ((obj)->dy << 8);   \
+        s32 curve;                                \
+                                                  \
+        SQRT(distX * distX + distY * distY);      \
+        curve = ((peak) << 8) / (20 * 20);        \
+        if (curve == 1)                           \
+            curve = 2;                            \
+        (obj)->work.arc.curve = -curve;           \
+        (obj)->work.arc.frames = 40;              \
+        (obj)->work.arc.dx = distX;               \
+        (obj)->work.arc.dy = distY;               \
+    }
+
+void tanoomba_strike_hop_down(struct Actor *obj)
+{
+    obj->posZ += obj->targetZ;
+    obj->targetZ -= obj->work.strike.timer;
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0, 0);
-        MOVE_TO(obj, obj->target->part->homeX + (48 << 8), obj->target->part->homeY, obj->baseZ, 0x180);
+        MOVE_TO(obj, obj->target->part->homeX + 0x3000, obj->target->part->homeY, obj->baseZ, 0x180);
         obj_list_push_default(obj);
-        obj->handlers[0] = obj_link_owner_then_wait;
-        obj->handlers[1] = obj_query_part_then_idle;
-        obj->state = obj_pick_random_target;
+        obj->handlers[0] = tanoomba_strike_touch;
+        obj->handlers[1] = tanoomba_strike_hit_by_jump;
+        obj->state = tanoomba_strike_choose_wait;
         play_sound(0x81, -1);
     }
 }
 
-/* When the pose's animation has ended, starts the next move of a counted run: heads for the owner's part,
- * then goes back to the random-target state while moves are left, else to the idle state. */
-void actor_move_countdown_next(struct Actor *obj)
+void tanoomba_strike_step_back(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -48,16 +92,13 @@ void actor_move_countdown_next(struct Actor *obj)
 
         sprite_set_action(obj, 4, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x3000, obj->target->part->homeY, obj->baseZ, 0x180);
-        movesLeft = obj->work.vars[0] - 1;
-        obj->work.vars[0] = movesLeft;
-        obj->state = movesLeft > 0 ? obj_pick_random_target : obj_index_zero_idle;
+        movesLeft = obj->work.strike.count - 1;
+        obj->work.strike.count = movesLeft;
+        obj->state = movesLeft > 0 ? tanoomba_strike_choose_wait : tanoomba_strike_end;
     }
 }
 
-/* Waits until the state system is free, then queues sound 0x55 and shows the actor picking up its
-   child: variant 1 (aim.hero == 1) plays action 7 with effect 0x1D5A, the other plays action 9 with
-   effect 0x1D6E, both at its base position. Then actor_spawn_child_4072 spawns the child. */
-void actor_wait_ready_show_sprite(struct Actor *obj)
+void tanoomba_mimic_start(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
@@ -72,15 +113,13 @@ void actor_wait_ready_show_sprite(struct Actor *obj)
             sprite_set_action(obj, 9, 0, 0);
             effect_spawn_at(0x1D6E, BASE_PX(obj), obj);
         }
-        obj->state = actor_spawn_child_4072;
+        obj->state = tanoomba_mimic_ready;
     }
 }
 
-/* Once the animation is done, plays action 4 (variant by aim.hero) and spawns the carried child
-   (object 0x4072) at the actor's base position, set up like the actor (owner, link, facing),
-   its aim.hero (hit flag) cleared. Then starts 3 hops toward the owner's part
-   (actor_aim_and_count; targetX counts the hops left, targetY keeps the sprite variant). */
-void actor_spawn_child_4072(struct Actor *obj)
+/* Its tail is an actor of its own: the hammer has to hit it. targetX counts the hops left, targetY is the hero
+ * it looks like. */
+void tanoomba_mimic_ready(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -105,31 +144,22 @@ void actor_spawn_child_4072(struct Actor *obj)
         child->flags.bits.attached = 0;
         obj_list_push_default(child);
         child->handlers[0] = NULL;
-        child->handlers[2] = obj_find_slot;
+        child->handlers[2] = tanoomba_tail_hit_by_hammer;
         child->state = NULL;
         child->work.aim.hero = 0;
-        /* hops left, sprite variant */
         obj->targetX = 3;
         obj->targetY = obj->work.aim.hero;
-        obj->state = actor_aim_and_count;
+        obj->state = tanoomba_mimic_next_hop;
     }
 }
 
-/* Between hops toward the owner's part (targetX counts the hops left, targetY picks the sprite
-   variant). If the child (0x4072) was hit (its vars[0] set), drops it and falls
-   (jump_obj_fall_step). Otherwise, once the animation is done, plays action 5 and starts the next
-   hop: actor_jump_to_target_a with more than one left, actor_jump_to_target_b with one, and with
-   none a 40-frame arc of random height 0x30-0x3F straight to the owner's part (obj_jump_arc_land). */
-void actor_aim_and_count(struct Actor *obj)
+void tanoomba_mimic_next_hop(struct Actor *obj)
 {
     struct Actor *child = obj->child;
 
-    if (child->work.vars[0] != 0)
+    if (child->work.aim.hero != 0)
     {
-        obj->work.fall.speed = 0x300;
-        obj->work.fall.gravity = 0x66;
-        obj->state = jump_obj_fall_step;
-        obj_release(child);
+        tanoomba_unmask(obj, child);
         return;
     }
     if (obj->sprite->flags.bits.animDone)
@@ -137,18 +167,12 @@ void actor_aim_and_count(struct Actor *obj)
         s32 peak;
         s32 goalX;
         s32 goalY;
-        s32 distX;
-        s32 distY;
-        s32 curve;
 
-        if (obj->targetY == 1)
-            sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
-        else
-            sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
+        MIMIC_ACTION(obj, HERO_JUMP);
         if (obj->targetX > 1)
-            obj->state = actor_jump_to_target_a;
+            obj->state = tanoomba_mimic_hop_closer;
         else if (obj->targetX == 1)
-            obj->state = actor_jump_to_target_b;
+            obj->state = tanoomba_mimic_hop_in_front;
         else
         {
             play_sound(0x30, -1);
@@ -156,41 +180,24 @@ void actor_aim_and_count(struct Actor *obj)
             obj->targetZ = peak;
             goalX = obj->target->part->homeX;
             goalY = obj->target->part->homeY;
-            /* start point, whole pixels */
             obj->u.dx = obj->baseX / 0x100;
             obj->dy = obj->baseY / 0x100;
-            distX = goalX - (obj->u.dx << 8);
-            distY = goalY - (obj->dy << 8);
-            SQRT(distX * distX + distY * distY); /* result unused */
-            /* height = (t - 20)^2 * -curve + peak: 0 at both ends of the 40 frames */
-            curve = (peak << 8) / 400;
-            if (curve == 1)
-                curve = 2;
-            obj->work.arc.curve = -curve;
-            obj->work.fall.gravity = 0x28;
-            obj->work.arc.dx = distX;
-            obj->work.arc.dy = distY;
+            START_HOP(obj, goalX, goalY, peak);
             obj->timer = 0;
-            obj->state = obj_jump_arc_land;
+            obj->state = tanoomba_mimic_stomp;
         }
     }
 }
 
-/* One of several hops toward the owner's part (targetX counts the hops left). If the child (0x4072)
-   was hit (its vars[0] set), drops it and falls (jump_obj_fall_step). Otherwise starts a 40-frame
-   arc (obj_jump_arc) of random height 0x30-0x3F that covers an even share of the x distance to
-   16 px right of the owner's part, landing at a random y of 0x50-0x8F px. */
-void actor_jump_to_target_a(struct Actor *obj)
+/* A part of the way, into a row that chance picks. */
+void tanoomba_mimic_hop_closer(struct Actor *obj)
 {
     struct Actor *child = obj->child;
     s32 landY;
 
-    if (child->work.vars[0] != 0)
+    if (child->work.aim.hero != 0)
     {
-        obj->work.fall.speed = 0x300;
-        obj->work.fall.gravity = 0x66;
-        obj->state = jump_obj_fall_step;
-        obj_release(child);
+        tanoomba_unmask(obj, child);
     }
     else
     {
@@ -209,84 +216,56 @@ void actor_jump_to_target_a(struct Actor *obj)
         obj->targetZ = peak;
         distX = obj->baseX - hopX;
         landY = ((mt19937_next() & 0x3F) + 0x50) << 8;
-        /* start point, whole pixels */
         ARC_FROM_BASE(obj);
         distX = distX - (obj->u.dx << 8);
         distY = landY - (obj->dy << 8);
-        SQRT(distX * distX + distY * distY); /* result unused */
-        /* height = (t - 20)^2 * -curve + peak: 0 at both ends of the 40 frames */
+        SQRT(distX * distX + distY * distY);
         curve = (peak << 8) / 400;
         if (curve == 1)
             curve = 2;
         obj->work.arc.curve = -curve;
-        obj->work.fall.gravity = 0x28;
+        obj->work.arc.frames = 40;
         obj->work.arc.dx = distX;
         obj->work.arc.dy = distY;
         obj->timer = 0;
-        obj->state = obj_jump_arc;
+        obj->state = tanoomba_mimic_hop_fly;
     }
 }
 
-/* The last hop toward the owner's part. If the child (0x4072) was hit (its vars[0] set), drops
-   it and falls (jump_obj_fall_step). Otherwise starts a 40-frame arc (obj_jump_arc) of random
-   height 0x30-0x3F that lands 28 px right of the owner's part, on its y. */
-void actor_jump_to_target_b(struct Actor *obj)
+void tanoomba_mimic_hop_in_front(struct Actor *obj)
 {
     struct Actor *child = obj->child;
 
-    if (child->work.vars[0] != 0)
+    if (child->work.aim.hero != 0)
     {
-        obj->work.fall.speed = 0x300;
-        obj->work.fall.gravity = 0x66;
-        obj->state = jump_obj_fall_step;
-        obj_release(child);
+        tanoomba_unmask(obj, child);
     }
     else
     {
         s32 peak;
         s32 goalX;
         s32 goalY;
-        s32 distX;
-        s32 distY;
-        s32 curve;
 
         play_sound(0x30, -1);
         peak = (mt19937_next() & 0xF) + 0x30;
         obj->targetZ = peak;
         goalX = obj->target->part->homeX + 0x1C00;
         goalY = obj->target->part->homeY;
-        /* start point, whole pixels */
         ARC_FROM_BASE(obj);
-        distX = goalX - (obj->u.dx << 8);
-        distY = goalY - (obj->dy << 8);
-        SQRT(distX * distX + distY * distY); /* result unused */
-        /* height = (t - 20)^2 * -curve + peak: 0 at both ends of the 40 frames */
-        curve = (peak << 8) / 400;
-        if (curve == 1)
-            curve = 2;
-        obj->work.arc.curve = -curve;
-        obj->work.fall.gravity = 0x28;
-        obj->work.arc.dx = distX;
-        obj->work.arc.dy = distY;
+        START_HOP(obj, goalX, goalY, peak);
         obj->timer = 0;
-        obj->state = obj_jump_arc;
+        obj->state = tanoomba_mimic_hop_fly;
     }
 }
 
-/* Moves a jumping actor along its arc toward the target, with the child it carries following it.
- * Once the child has been let go, the actor starts its fall instead. The pose changes at the apex
- * and again when the arc ends, and then the actor goes back to aiming. */
-void obj_jump_arc(struct Actor *obj)
+void tanoomba_mimic_hop_fly(struct Actor *obj)
 {
     struct Actor *child = obj->child;
     s32 fromPeak;
 
-    if (child->work.vars[0] != 0)
+    if (child->work.aim.hero != 0)
     {
-        obj->work.fall.speed = 0x300;
-        obj->work.fall.gravity = 0x66;
-        obj->state = jump_obj_fall_step;
-        obj_release(child);
+        tanoomba_unmask(obj, child);
     }
     else
     {
@@ -306,48 +285,27 @@ void obj_jump_arc(struct Actor *obj)
         obj->timer++;
         if (obj->timer == obj->work.arc.frames / 2)
         {
-            if (obj->targetY == 1)
-            {
-                sprite_set_action(obj, 6, SPRITE_MARIO, 0);
-                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            }
-            else
-            {
-                sprite_set_action(obj, 6, SPRITE_LUIGI, 0);
-                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            }
+            MIMIC_ONCE(obj, 6);
         }
         if (obj->timer > obj->work.arc.frames)
         {
-            if (obj->targetY == 1)
-                sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
-            else
-                sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
+            MIMIC_ACTION(obj, HERO_WIND_UP);
             obj->targetX--;
             obj->posZ = 0;
-            obj->state = actor_aim_and_count;
+            obj->state = tanoomba_mimic_next_hop;
         }
     }
 }
 
-/*
- * One frame of a jump arc. If the child was hit it drops away and the jump falls
- * (jump_obj_fall_step). Otherwise obj and its child move along the arc from the start point
- * to the target. At the apex the pose changes; past it, once obj is near its owner's part, the
- * child is released, obj lands on the part and goes back to obj_jump_setup.
- */
-void obj_jump_arc_land(struct Actor *obj)
+void tanoomba_mimic_stomp(struct Actor *obj)
 {
     struct Actor *child;
     s32 arcX;
 
     child = obj->child;
-    if (child->work.vars[0] != 0)
+    if (child->work.aim.hero != 0)
     {
-        obj->work.fall.speed = 0x300;
-        obj->work.fall.gravity = 0x66;
-        obj->state = jump_obj_fall_step;
-        obj_release(child);
+        tanoomba_unmask(obj, child);
     }
     else
     {
@@ -363,39 +321,21 @@ void obj_jump_arc_land(struct Actor *obj)
         obj->timer++;
         if (obj->timer == obj->work.arc.frames / 2)
         {
-            register u32 variant asm("r2");
-
-            if (obj->targetY == 1)
-                variant = 0x2000;
-            else
-                variant = 0x204D;
-            sprite_set_action(obj, 6, variant, 0);
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            MIMIC_ONCE(obj, 6);
         }
         if (obj->timer > obj->work.arc.frames / 2 && obj->posZ < obj->target->part->homeZ + 0x1800)
         {
-            register u32 variant asm("r2");
-
             obj_release(obj->child);
             obj->timer = 10;
             obj->posY = obj->target->part->homeY;
             obj->posX = obj->target->part->homeX;
-            if (obj->targetY == 1)
-                variant = 0x2000;
-            else
-                variant = 0x204D;
-            sprite_set_action(obj, 7, variant, 0);
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            obj->state = obj_jump_setup;
+            MIMIC_ONCE(obj, 7);
+            obj->state = tanoomba_mimic_jump_home;
         }
     }
 }
 
-/* Waits out obj->timer, then starts a jump from the object's base position to its part's target:
- * links to its owner, takes the jump pose (action 5), and sets up the parabola obj_jump_arc_fly
- * follows: apex 0x40 px high, 4 px of ground covered per frame, curvature chosen so the arc peaks
- * halfway (never 1, which is bumped to 2). */
-void obj_jump_setup(struct Actor *obj)
+void tanoomba_mimic_jump_home(struct Actor *obj)
 {
     s32 targetX;
     s32 targetY;
@@ -411,14 +351,7 @@ void obj_jump_setup(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         partner_link_update(obj, obj->target, 0xFF);
-        if (obj->targetY == 1)
-        {
-            sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
-        }
-        else
-        {
-            sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
-        }
+        MIMIC_ACTION(obj, HERO_JUMP);
         apex = 0x40;
         obj->targetZ = apex;
         targetX = obj->part->homeX;
@@ -432,7 +365,6 @@ void obj_jump_setup(struct Actor *obj)
         {
             dist += 0x3FF;
         }
-        /* 1/256 px -> frames at 4 px per frame */
         duration = dist >> 10;
         sign = (u32)dist >> 31;
         half = (duration + sign) >> 1;
@@ -446,15 +378,11 @@ void obj_jump_setup(struct Actor *obj)
         obj->work.arc.dx = spanX;
         obj->work.arc.dy = spanY;
         obj->timer = 0;
-        obj->state = obj_jump_arc_fly;
+        obj->state = tanoomba_mimic_fly_home;
     }
 }
 
-/* One frame of the jump set up by obj_jump_setup: moves obj (and its child with it) along a
- * parabola over arc.frames frames; at the apex it takes the falling pose (action 6), and when the
- * time is up it lands with action 8 and effect 0x1D82 (targetY == 1) or action 0xA and effect
- * 0x1D90 at its part's target, then waits in jump_obj_pose_active_idle. */
-void obj_jump_arc_fly(struct Actor *obj)
+void tanoomba_mimic_fly_home(struct Actor *obj)
 {
     struct Actor *child;
     struct ActorPart *part;
@@ -466,16 +394,7 @@ void obj_jump_arc_fly(struct Actor *obj)
     child->posZ = obj->posZ;
     if (obj->timer == obj->work.arc.frames / 2)
     {
-        if (obj->targetY == 1)
-        {
-            sprite_set_action(obj, 6, SPRITE_MARIO, 0);
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        }
-        else
-        {
-            sprite_set_action(obj, 6, SPRITE_LUIGI, 0);
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        }
+        MIMIC_ONCE(obj, 6);
     }
     if (obj->timer > obj->work.arc.frames)
     {
@@ -491,16 +410,11 @@ void obj_jump_arc_fly(struct Actor *obj)
             part = obj->part;
             effect_spawn_at(0x1D90, part->homeX / 256, part->homeY / 256, part->homeZ / 256, obj);
         }
-        obj->state = jump_obj_pose_active_idle;
+        obj->state = tanoomba_mimic_end;
     }
 }
 
-/* Knocked out of a hop (its child was hit): drifts right 0x133 a frame while the height follows
-   the vertical speed (fall.speed) and the gravity (fall.gravity) slows it. On the ground: plays the
-   landing action and effect for its sprite variant (targetY 1: Mario's, action 8 and effect
-   0x1D82; otherwise Luigi's, action 0xA and effect 0x1D90) at its base position, then waits in
-   obj_land_pose_link. */
-void jump_obj_fall_step(struct Actor *obj)
+void tanoomba_mimic_fall(struct Actor *obj)
 {
     if (obj->posZ > 0)
     {
@@ -521,13 +435,11 @@ void jump_obj_fall_step(struct Actor *obj)
             sprite_set_action(obj, 0xA, 0, 0);
             effect_spawn_at(0x1D90, BASE_PX(obj), obj);
         }
-        obj->state = obj_land_pose_link;
+        obj->state = tanoomba_mimic_unmasked;
     }
 }
 
-/* Once the landed pose's animation has ended: links the object to its owner's contact (kind 0x13 when the
- * owner's part has a slot, else 0x12), plays sprite action 6, and waits for the index. */
-void obj_land_pose_link(struct Actor *obj)
+void tanoomba_mimic_unmasked(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -540,8 +452,7 @@ void obj_land_pose_link(struct Actor *obj)
     }
 }
 
-/* Returns the slot hammer_contact_check finds for obj. If there is none, sets obj's aim.hero to 1 and returns 0. */
-s32 obj_find_slot(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 tanoomba_tail_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found = hammer_contact_check(obj, partner, kind);
 
@@ -553,8 +464,7 @@ s32 obj_find_slot(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Once the current animation has ended, starts idle action 0 (sprite 0x4071) and moves on to enemy_go_home_when_there. */
-void jump_obj_pose_active_idle(struct Actor *obj)
+void tanoomba_mimic_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -563,9 +473,7 @@ void jump_obj_pose_active_idle(struct Actor *obj)
     }
 }
 
-/* Checks the object for contact with other (jump_contact_check, kind). If something is found, returns it.
- * Otherwise the object waits for its index (enemy_go_home_when_there) and returns 0. */
-s32 obj_query_part_then_idle(struct Actor *obj, struct Actor *other, s32 kind)
+s32 tanoomba_strike_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
 {
     u32 result = jump_contact_check(obj, other, kind);
 
@@ -577,17 +485,14 @@ s32 obj_query_part_then_idle(struct Actor *obj, struct Actor *other, s32 kind)
     return 0;
 }
 
-/* Unlinks obj from its owner (partner_link_update mode 0xFF), then moves obj on to obj_index_zero_timer. */
-s32 obj_link_owner_then_wait(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 tanoomba_strike_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->target, 0xFF);
-    obj->state = obj_index_zero_timer;
+    obj->state = tanoomba_strike_arrive;
     return 0;
 }
 
-/* Idle state for an object with index 0: once it has been picked, it switches its sprite to
- * action 6 and waits in enemy_go_home_when_there. */
-void obj_index_zero_idle(struct Actor *obj)
+void tanoomba_strike_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -596,133 +501,107 @@ void obj_index_zero_idle(struct Actor *obj)
     }
 }
 
-/* Waiting state for the index-0 object: once it is picked, it starts a 12-frame timer and moves on
- * to obj_timer_effect_then_state. Other objects stay put. */
-void obj_index_zero_timer(struct Actor *obj)
+void tanoomba_strike_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         obj->timer = 0xC;
-        obj->state = obj_timer_effect_then_state;
+        obj->state = tanoomba_strike_hit;
     }
 }
 
-/* For the index-0 object: stops song 0x81, picks a random target between vars[1] and vars[2]
- * into vars[3], and moves on to obj_counter_motion_to_owner. */
-void obj_pick_random_target(struct Actor *obj)
+void tanoomba_strike_choose_wait(struct Actor *obj)
 {
     s32 range;
 
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
-        range = obj->work.vars[2] - obj->work.vars[1];
-        obj->work.vars[3] = obj->work.vars[1] + mt19937_next() % range;
-        obj->state = obj_counter_motion_to_owner;
+        range = obj->work.strike.maxWait - obj->work.strike.minWait;
+        obj->work.strike.timer = obj->work.strike.minWait + mt19937_next() % range;
+        obj->state = tanoomba_strike_run;
     }
 }
 
-/* Records in aim.hero whether the owner's part holds a slot (1) or none (0, slot == -1), then moves the
- * object to actor_wait_ready_show_sprite. Always returns 1. */
-u32 obj_check_owner_slot(struct Actor *obj)
+u32 tanoomba_mimic(struct Actor *obj)
 {
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->state = actor_wait_ready_show_sprite;
+    obj->state = tanoomba_mimic_start;
     return 1;
 }
 
-/* First-run setup for a random step sequence: when vars[0] is unset, picks 1-4 at random and sets the 20 and
- * 60 frame counters (vars[1], vars[2]). Then the object waits in obj_wait_busy_then_state. */
-u32 obj_init_random_steps(struct Actor *obj)
+/* The arguments: how many strikes (0: 1 to 4) and the shortest and longest wait before each. */
+u32 tanoomba_strike(struct Actor *obj)
 {
-    if (obj->work.vars[0] == 0)
+    if (obj->work.strike.count == 0)
     {
-        obj->work.vars[0] = (mt19937_next() & 3) + 1;
-        obj->work.vars[1] = 0x14;
-        obj->work.vars[2] = 0x3C;
+        obj->work.strike.count = (mt19937_next() & 3) + 1;
+        obj->work.strike.minWait = 0x14;
+        obj->work.strike.maxWait = 0x3C;
     }
-    obj->state = obj_wait_busy_then_state;
+    obj->state = tanoomba_strike_hop_up;
     return 1;
 }
 
-/* Counts the object's timer down one frame. When it runs out: sets action 5, spawns effect 0x1810
- * (kept in gEffectFollower), moves on to actor_move_countdown_next and queues sound 0xAF. */
-void obj_timer_effect_then_state(struct Actor *obj)
+void tanoomba_strike_hit(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x1810);
-        obj->state = actor_move_countdown_next;
+        obj->state = tanoomba_strike_step_back;
         play_sound(0xAF, -1);
     }
 }
 
-/* Counts down vars[3] each frame. When it runs out, the counter sprite switches to action 4 and
- * starts moving to a spot 0x1600 to the right of its owner's part target, at the owner's
- * target Y and its base height, then waits in obj_index_zero_timer. */
-void obj_counter_motion_to_owner(struct Actor *obj)
+void tanoomba_strike_run(struct Actor *obj)
 {
-    s32 timer = obj->work.vars[3];
-
-    timer--;
-    obj->work.vars[3] = timer;
-    if (timer <= 0)
+    if (--obj->work.strike.timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x1600, obj->target->part->homeY, obj->baseZ, 0x199);
-        obj->state = obj_index_zero_timer;
+        obj->state = tanoomba_strike_arrive;
     }
 }
 
-/* Waits until the world is free (is_state_busy is 0), then starts the hop: sprite action 2, height speed 0x300
- * (targetH), gravity 0x66 (vars[3]). The state then becomes actor_fly_then_land_ext. */
-void obj_wait_busy_then_state(struct Actor *obj)
+void tanoomba_strike_hop_up(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->targetZ = 0x300;
-        obj->work.vars[3] = 0x66;
-        obj->state = actor_fly_then_land_ext;
+        obj->work.strike.timer = 0x66;
+        obj->state = tanoomba_strike_hop_down;
     }
 }
 
-/* Once the pose is active (flags & 8), starts the object's motion to its owner's part target, vars[2] px to
- * the side (<< 8 for 1/256 px), at height baseZ and speed 0x200, then waits in obj_index_zero_random_wait.
- * Sound slot 0x81 is set to its current volume (-1) at the same time. */
-void obj_pose_active_move_to_owner(struct Actor *obj)
+void troopea_charge_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        MOVE_TO(obj, obj->target->part->homeX + (obj->work.vars[2] << 8), obj->target->part->homeY,
+        MOVE_TO(obj, obj->target->part->homeX + (obj->work.ambush.distance << 8), obj->target->part->homeY,
                 obj->baseZ, 0x200);
-        obj->state = obj_index_zero_random_wait;
+        obj->state = troopea_charge_arrive;
         play_sound(0x81, -1);
     }
 }
 
-/* Counts the object's timer down; when it runs out, the object starts moving to its owner's part
- * (a 0x800 offset to the right), switches to action 5 and hands over to the idle state. */
-void obj_timer_move_then_sprite(struct Actor *obj)
+void troopea_charge_run(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x800, obj->target->part->homeY, obj->baseZ, 0x200);
         obj_list_push_default(obj);
-        obj->handlers[0] = obj_link_other_then_idle;
-        obj->handlers[1] = obj_notify_lookup_part;
-        obj->state = obj_index_zero_slot_timer;
+        obj->handlers[0] = troopea_touch;
+        obj->handlers[1] = troopea_hit_by_jump;
+        obj->state = troopea_charge_missed;
         play_sound(0x81, -1);
     }
 }
 
-/* Counts the timer down; when it runs out, plans a parabolic jump from the current position to the owner's
- * part target: duration = horizontal distance / speed (vars[0]), height curve = baseZ / duration^2, then
- * hands over to obj_arc_descend and plays sound 0x111 (play_sound queues a song). */
-void obj_timer_arc_setup(struct Actor *obj)
+void paratroopea_dive_down(struct Actor *obj)
 {
     s32 spanX;
     s32 spanY;
@@ -738,7 +617,7 @@ void obj_timer_arc_setup(struct Actor *obj)
         ARC_FROM_BASE(obj);
         spanX = obj->targetX - (obj->u.dx << 8);
         spanY = obj->targetY - (obj->dy << 8);
-        duration = SQRT(spanX * spanX + spanY * spanY) / obj->work.vars[0];
+        duration = SQRT(spanX * spanX + spanY * spanY) / obj->work.fall.speed;
         curve = obj->baseZ / (duration * duration);
         if (curve == 1)
         {
@@ -751,19 +630,15 @@ void obj_timer_arc_setup(struct Actor *obj)
         obj->timer = 0;
         obj->touchFlags.bits.hitOnce = 1;
         obj_list_push_default(obj);
-        obj->handlers[0] = obj_link_owner_then_descend;
-        obj->handlers[1] = obj_lookup_part_then_wait;
-        obj->state = obj_arc_descend;
+        obj->handlers[0] = paratroopea_touch;
+        obj->handlers[1] = paratroopea_hit_by_jump;
+        obj->state = paratroopea_dive_fly;
         play_sound(0x111, -1);
     }
 }
 
-/* Flies the arc obj_timer_arc_setup planned: x/y move linearly by (arc.dx, arc.dy) per arc.frames
- * frames from (dx, dy), and the height is arc.curve * (t - arc.frames)^2, so the object comes down on
- * the target at t = arc.frames and swings back up past it. After 2 * arc.frames frames it leaves the
- * update list, re-enters from x = 0x100 at its part's target y and height, moves (speed 0x180)
- * onto its part's target, stops sound 0x111 and waits in obj_index_zero_clear_state. */
-void obj_arc_descend(struct Actor *obj)
+/* Down to the hero, up again and off the screen, then home from the right. */
+void paratroopea_dive_fly(struct Actor *obj)
 {
     obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
     obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
@@ -773,19 +648,17 @@ void obj_arc_descend(struct Actor *obj)
     if (obj->timer > obj->work.arc.frames * 2)
     {
         obj_list_remove(obj);
-        obj->posX = 0x100 << 8;
+        obj->posX = 0x10000;
         obj->posY = obj->part->homeY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 5, 0, 0);
         MOVE_HOME(obj, 0x180);
-        obj->state = obj_index_zero_clear_state;
+        obj->state = paratroopea_dive_end;
         sound_stop_song(0x111);
     }
 }
 
-/* Stops song 0x111, then looks up the part for obj. If it is found, returns it. Otherwise the object
-   falls to idle (obj_fall_to_idle) and 0 is returned. */
-s32 obj_lookup_part_then_wait(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 paratroopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result;
 
@@ -795,23 +668,20 @@ s32 obj_lookup_part_then_wait(struct Actor *obj, struct Actor *partner, s32 kind
     {
         return result;
     }
-    obj->state = obj_fall_to_idle;
+    obj->state = paratroopea_dive_fall;
     return 0;
 }
 
-/* Links obj to its owner (partner_link_update mode 0xFF), then hands obj over to obj_arc_descend. */
-s32 obj_link_owner_then_descend(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 paratroopea_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->target, 0xFF);
-    obj->state = obj_arc_descend;
+    obj->state = paratroopea_dive_fly;
     return 0;
 }
 
-/* Falls one step: lowers the object's height (posH) by 0x200 a frame. When it reaches the ground (0 or
-   below) it lands at height 0 and moves to enemy_go_home_when_there. */
-void obj_fall_to_idle(struct Actor *obj)
+void paratroopea_dive_fall(struct Actor *obj)
 {
-    obj->posZ += -0x200;
+    obj->posZ -= 0x200;
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -819,9 +689,7 @@ void obj_fall_to_idle(struct Actor *obj)
     }
 }
 
-/* An object with index 0 stops: its sprite goes to action 0, and its state handler is cleared (0 stored as
- * the state). */
-void obj_index_zero_clear_state(struct Actor *obj)
+void paratroopea_dive_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -830,24 +698,19 @@ void obj_index_zero_clear_state(struct Actor *obj)
     }
 }
 
-/* Sets the object's state to obj_set_action2_then_state (plays sprite action 2 on the next step); returns
- * 1. */
-u32 step_goto_set_action2(struct Actor *obj)
+u32 paratroopea_dive(struct Actor *obj)
 {
-    obj->state = obj_set_action2_then_state;
+    obj->state = paratroopea_dive_start;
     return 1;
 }
 
-/* Stops song 0x81, then returns the result of enemy_hit_by_jump for obj with the same a and b. */
-s32 obj_notify_lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 troopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     return enemy_hit_by_jump(obj, partner, kind);
 }
 
-/* Stops the current song, links the partner to this object, then moves to enemy_go_home_when_there. Always returns
- * 0. */
-s32 obj_link_other_then_idle(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 troopea_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     partner_link_update(obj, partner, 0xFF);
@@ -855,54 +718,46 @@ s32 obj_link_other_then_idle(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* For the index-0 object of a slot: stops the slot's song (0x81), then starts the 0xFF-frame countdown
-   in obj_timer_action6_idle. */
-void obj_index_zero_slot_timer(struct Actor *obj)
+void troopea_charge_missed(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
         obj->timer = 0xFF;
-        obj->state = obj_timer_action6_idle;
+        obj->state = troopea_charge_end;
     }
 }
 
-/* For the object at index 0: stops song 0x81, switches to sprite action 4 and waits a random
-   time, vars[0] plus a random amount below vars[1] frames, before obj_timer_move_then_sprite. */
-void obj_index_zero_random_wait(struct Actor *obj)
+void troopea_charge_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
         sprite_set_action(obj, 4, 0, 0);
-        obj->timer = obj->work.vars[0] + mt19937_next() % obj->work.vars[1];
-        obj->state = obj_timer_move_then_sprite;
+        obj->timer = obj->work.ambush.minWait + mt19937_next() % obj->work.ambush.waitRange;
+        obj->state = troopea_charge_run;
     }
 }
 
-/* Part step that has nothing to do: always reports the step as done (returns 1). */
-u32 jump_part_step_done(void)
+u32 attack_skip(void)
 {
     return 1;
 }
 
-/* Switches the jump object to its wait-until-ready state for action 2 (jump_obj_wait_ready_action2);
- * returns 1. */
-u32 step_goto_jump_action2_wait(struct Actor *obj)
+/* The arguments: shortest wait, how much longer it can be, and the distance from the hero in pixels. */
+u32 troopea_charge(struct Actor *obj)
 {
-    obj->state = jump_obj_wait_ready_action2;
+    obj->state = troopea_charge_start;
     return 1;
 }
 
-/* Plays sprite action 2, then moves the object to obj_pose_active_move_to_base. */
-void obj_set_action2_then_state(struct Actor *obj)
+void paratroopea_dive_start(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = obj_pose_active_move_to_base;
+    obj->state = paratroopea_dive_rise;
 }
 
-/* Counts obj->timer down one frame. When it runs out, obj plays action 6 and goes back to enemy_go_home_when_there. */
-void obj_timer_action6_idle(struct Actor *obj)
+void troopea_charge_end(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -911,37 +766,31 @@ void obj_timer_action6_idle(struct Actor *obj)
     }
 }
 
-/* Waits until no state is busy (is_state_busy), then starts sprite action 2 (the ready pose) and moves
- * on to obj_pose_active_move_to_owner. */
-void jump_obj_wait_ready_action2(struct Actor *obj)
+void troopea_charge_start(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_pose_active_move_to_owner;
+        obj->state = troopea_charge_approach;
     }
 }
 
-/* If the pose's animation has ended, sends the actor back to its base position (plus 0x8000 in height) with
- * its own motion and then waits on a timer; the slot 0x112 sound is cleared on the way. */
-void obj_pose_active_move_to_base(struct Actor *obj)
+void paratroopea_dive_rise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ + 0x8000, 0x180);
-        obj->state = obj_index_zero_timer30;
+        obj->state = paratroopea_dive_hover;
         play_sound(0x112, -1);
     }
 }
 
-/* For the lead object (index 0): starts a 30-frame timer and moves its state on to
- * obj_timer_arc_setup. Other indices do nothing. */
-void obj_index_zero_timer30(struct Actor *obj)
+void paratroopea_dive_hover(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         obj->timer = 0x1E;
-        obj->state = obj_timer_arc_setup;
+        obj->state = paratroopea_dive_down;
     }
 }

@@ -1,5 +1,5 @@
-/* Partner-link actors: links to heroes, spawn of motion children, retarget to the owner's part
- * and side-action states. */
+/* Attacks of the Chuckolator (a wave along the ground, a shot from one of its arms, a charge) and Mom Piranha
+ * (a fireball, and lashes from close up). */
 
 #include "global.h"
 #include "struct/actor_part.h"
@@ -18,25 +18,20 @@
 #include "system/ram_routines.h"
 #include "globals.h"
 
-/* Pose active, move-to-owner step: once the pose's animation has finished (flags & 8), starts
-   action 4 and moves the actor to the owner's part, offset 0x5000 in x, at the same height as
-   the base. Then waits 10 frames in actor_timed_effect_then_child. */
-void actor_slide_to_owner_part(struct Actor *obj)
+/* No attack starts with this: the Chuckolator walks up to the hero before it sends the wave, and back
+ * afterwards. */
+void chuckolator_wave_walk(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x5000, obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 0xA;
-        obj->state = actor_timed_effect_then_child;
+        obj->state = chuckolator_wave_walk_on;
     }
 }
 
-/* Actor state: counts frames (sound 0x125 on frame 30) and, once the current animation is done,
- * plays action 6 with effect 0xD7A and spawns a 0x408A child next to the actor that inherits its
- * owner, tag and facing and drifts off (actor_drift_left_release); then plays sound 0x58 and
- * waits for the next animation to end (jump_obj_pose_active_clear_state). */
-void obj_spawn_part_child(struct Actor *obj)
+void chuckolator_wave_release(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -56,18 +51,16 @@ void obj_spawn_part_child(struct Actor *obj)
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
-        child->handlers[0] = obj_pair_link_state;
-        child->handlers[2] = actor_lookup_or_remove;
+        child->handlers[0] = chuckolator_wave_touch;
+        child->handlers[2] = chuckolator_wave_hit_by_hammer;
         child->drawGroup = obj->drawGroup;
-        child->state = actor_drift_left_release;
+        child->state = chuckolator_wave_roll;
         play_sound(0x58, -1);
-        obj->state = jump_obj_pose_active_clear_state;
+        obj->state = chuckolator_wave_end;
     }
 }
 
-/* Waits for the current animation to end. Then it plays sprite action 0 and clears the object's state to 0
- * (no state). */
-void jump_obj_pose_active_clear_state(struct Actor *obj)
+void chuckolator_wave_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -76,12 +69,7 @@ void jump_obj_pose_active_clear_state(struct Actor *obj)
     }
 }
 
-/* Actor state while moving: spawns effect 0xDB2 at the actor every 10 frames. Once its motion is
- * done (index, the frames left, is 0) it goes back to action 0 and, if vars[1] is set, spawns a
- * 0x408A child at x 1 that inherits its owner, tag and facing and slides along x until it reaches
- * the actor (obj_slide_x_finish); the actor then waits for the child to go
- * (actor_action8_if_no_child). Without vars[1] the actor's state ends. */
-void actor_timed_effect_spawn_slide_child(struct Actor *obj)
+void chuckolator_wave_walk_home(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -93,7 +81,7 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
-        if (obj->work.vars[1] != 0)
+        if (obj->work.velocity.y != 0)
         {
             child = obj_spawn(obj->part, 0x408A, 1, obj->baseY / 256 + 2, obj->baseZ / 256,
                               obj->sprite->oam.bits.flipX, 1);
@@ -104,8 +92,8 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
             share_attack(child, obj);
             child->targetX = obj->baseX;
             child->drawGroup = obj->drawGroup;
-            child->state = obj_slide_x_finish;
-            obj->state = actor_action8_if_no_child;
+            child->state = chuckolator_wave_roll_home;
+            obj->state = chuckolator_wave_wait_home;
         }
         else
         {
@@ -114,12 +102,8 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
     }
 }
 
-/* State step: once the pose's animation is done, counts the timer down; at 0 it plays the throw
- * (action turn.action + 3 with effect 0xD92, or with turn.side set action turn.action + 6 and effect
- * 0xD9A), then spawns its projectile (0x408B, or 0x408C) in front of it. The projectile flies
- * at speed 0x300 to the owner's part target and then on to a point as far past it as it
- * started before it (actor_begin_offset_motion). Plays sound 0x85. */
-void obj_spawn_child_by_slot(struct Actor *obj)
+/* u.dx, dy and dh: the point as far behind the hero as the muzzle is in front. */
+void chuckolator_shoot_fire(struct Actor *obj)
 {
     struct Actor *child;
     s32 pastX;
@@ -139,7 +123,7 @@ void obj_spawn_child_by_slot(struct Actor *obj)
                 sprite_set_action(obj, obj->work.turn.action + 6, 0, 0);
                 effect_spawn_at(0xD9A, BASE_PX(obj), obj);
             }
-            obj->state = actor_idle_reset_alt;
+            obj->state = chuckolator_shoot_end;
             if (obj->work.turn.side == 0)
             {
                 child = obj_spawn(obj->part, 0x408B, obj->baseX / 0x100 - 0x40, obj->baseY / 0x100 + 2,
@@ -158,14 +142,10 @@ void obj_spawn_child_by_slot(struct Actor *obj)
             share_attack(child, obj);
             child->drawGroup = obj->drawGroup;
             obj_list_push_default(child);
-            child->handlers[0] = obj_link_owner;
-            child->handlers[1] = obj_query_part_finish;
-
-            /* fly to the owner's part target */
+            child->handlers[0] = chuckolator_shot_touch;
+            child->handlers[1] = chuckolator_shot_hit_by_jump;
             MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x300);
-            child->state = actor_begin_offset_motion;
-
-            /* then on past it: the start point mirrored across the target */
+            child->state = chuckolator_shot_pass;
             pastY = obj->target->part->homeY - child->baseY;
             pastX = obj->target->part->homeX - child->baseX;
             child->dh = child->baseZ / 0x100;
@@ -176,10 +156,7 @@ void obj_spawn_child_by_slot(struct Actor *obj)
     }
 }
 
-/* While the pose's animation has ended, moves the object 0x4000 to the right of its owner's part target, at
- * its base height, with speed 0x100, and sets the timer to 10 (action 3, slot 0x6C) before it waits in
- * obj_timer_place_sprite_then_wait. */
-void obj_pose_active_move_high(struct Actor *obj)
+void chuckolator_charge_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -187,14 +164,11 @@ void obj_pose_active_move_high(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + 0x4000, obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 0xA;
         play_sound(0x6C, -1);
-        obj->state = obj_timer_place_sprite_then_wait;
+        obj->state = chuckolator_charge_walk;
     }
 }
 
-/* Counts the object's timer down. When it runs out, spawns effect 0xDB2 at the object's base and
- * restarts it at 10 frames. The first object of the group (index 0) also stops song 0x6C, waits 20
- * frames and goes on to obj_timer_move_sprite. */
-void obj_timer_place_sprite_then_wait(struct Actor *obj)
+void chuckolator_charge_walk(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -205,36 +179,26 @@ void obj_timer_place_sprite_then_wait(struct Actor *obj)
     {
         sound_stop_song(0x6C);
         obj->timer = 0x14;
-        obj->state = obj_timer_move_sprite;
+        obj->state = chuckolator_charge_strike;
     }
 }
 
-/*
- * Attacker state after its dash: counts the timer down, then charges (action 4, speed 0x200) to
- * 16 px past the target's position and joins the attack list (obj_list_push_default), so that
- * reaching the target (obj_link_owner_move_part) or being countered
- * (obj_lookup_part_b_then_state) decides what happens next. Plays sound 0x83 and leaves dust
- * behind it while it moves (obj_timer_place_sprite_index).
- */
-void obj_timer_move_sprite(struct Actor *obj)
+void chuckolator_charge_strike(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x1000, obj->target->part->homeY, obj->baseZ, 0x200);
         obj->timer = 10;
-        obj->state = obj_timer_place_sprite_index;
+        obj->state = chuckolator_charge_slide;
         obj_list_push_default(obj);
-        obj->handlers[0] = obj_link_owner_move_part;
-        obj->handlers[2] = obj_lookup_part_b_then_state;
+        obj->handlers[0] = chuckolator_charge_touch;
+        obj->handlers[2] = chuckolator_hit_by_hammer;
         play_sound(0x83, -1);
     }
 }
 
-/* Counts the timer down. Each time it runs out, effect 0xDB2 appears at the base position and
- * the timer reloads to 10 frames. Part 0 then waits 20 frames and moves on to
- * obj_timer_move_part_target. */
-void obj_timer_place_sprite_index(struct Actor *obj)
+void chuckolator_charge_slide(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -244,28 +208,22 @@ void obj_timer_place_sprite_index(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         obj->timer = 0x14;
-        obj->state = obj_timer_move_part_target;
+        obj->state = chuckolator_charge_go_home;
     }
 }
 
-/* Counts the object's timer down. When it runs out, the object switches to action 5, takes its part's target
- * position (height stays at baseZ), starts a motion at speed 0x400 and waits 10 frames before placing its
- * sprite (obj_timer_place_sprite_index_zero). */
-void obj_timer_move_part_target(struct Actor *obj)
+void chuckolator_charge_go_home(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x400);
         obj->timer = 0xA;
-        obj->state = obj_timer_place_sprite_index_zero;
+        obj->state = chuckolator_charge_walk_home;
     }
 }
 
-/* Handler for a charging attacker (its contact handler while it dashes, see obj_timer_move_sprite). If
- * enemy_hit_by_hammer finds a link, returns it. Otherwise plays action 1, starts a 20-frame timer and moves on
- * to obj_timer_move_part_target, returning 0. */
-s32 obj_lookup_part_b_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found = enemy_hit_by_hammer(obj, partner, kind);
 
@@ -274,25 +232,21 @@ s32 obj_lookup_part_b_then_state(struct Actor *obj, struct Actor *partner, s32 k
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x14;
     obj->motionLeft = found;
-    obj->state = obj_timer_move_part_target;
+    obj->state = chuckolator_charge_go_home;
     return 0;
 }
 
-/* Linked to its owner: the actor steps onto its part's target (action 5, absolute position)
- * and waits 10 frames before obj_timer_place_sprite_index_zero takes over. */
-s32 obj_link_owner_move_part(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->target, 0xFF);
     sprite_set_action(obj, 5, 0, 0);
     MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x400);
     obj->timer = 0xA;
-    obj->state = obj_timer_place_sprite_index_zero;
+    obj->state = chuckolator_charge_walk_home;
     return 0;
 }
 
-/* Counts the timer down. Each time it runs out, effect 0xDBB is spawned at the base and the timer is
- * reloaded with 10 frames. For object 0 the sprite is then placed: action 0, and the state is cleared. */
-void obj_timer_place_sprite_index_zero(struct Actor *obj)
+void chuckolator_charge_walk_home(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -306,9 +260,7 @@ void obj_timer_place_sprite_index_zero(struct Actor *obj)
     }
 }
 
-/* Contact handler of a part: returns the contact jump_contact_check finds. When there is none, the part releases
- * itself and returns 0. */
-s32 obj_query_part_finish(struct Actor *obj, struct Actor *other, s32 kind)
+s32 chuckolator_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
 {
     u32 result = jump_contact_check(obj, other, kind);
 
@@ -320,30 +272,24 @@ s32 obj_query_part_finish(struct Actor *obj, struct Actor *other, s32 kind)
     return 0;
 }
 
-/* Unlinks obj from its owner (partner_link_update mode 0xFF). Used as a handler: returns 0. */
-s32 obj_link_owner(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 chuckolator_shot_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->target, 0xFF);
     return 0;
 }
 
-/* Starts an actor's move from its offset (dx, dy, dh, in pixels; the target is that shifted to 1/256 units)
- * for index 0 only: plays action 1, sets the motion (speed 0x300, flag 0x20 in flags79), then waits for the
- * motion to end in actor_release_when_free and plays sound 0xD5. */
-void actor_begin_offset_motion(struct Actor *obj)
+void chuckolator_shot_pass(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 1, 0, 0);
         MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->dh << 8, 0x300);
-        obj->state = actor_release_when_free;
+        obj->state = chuckolator_shot_gone;
         play_sound(0xD5, -1);
     }
 }
 
-/* Once the pose's animation has finished (SPRITE_ANIM_DONE), plays sprite action 0 and clears the
-   object's state to 0 (no state). */
-void actor_idle_reset_alt(struct Actor *obj)
+void chuckolator_shoot_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -352,9 +298,7 @@ void actor_idle_reset_alt(struct Actor *obj)
     }
 }
 
-/* If hammer_contact_check finds the slot, return it. Otherwise spawn the 0xD82 effect at the actor's
- * position, release the actor and stop song 0x58. */
-s32 actor_lookup_or_remove(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found = hammer_contact_check(obj, partner, kind);
 
@@ -368,18 +312,14 @@ s32 actor_lookup_or_remove(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Unlinks the object from its owner (partner_link_update, mode 0xFF), then switches it to
- * actor_drift_left_release. */
-s32 obj_pair_link_state(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 chuckolator_wave_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->target, 0xFF);
-    obj->state = actor_drift_left_release;
+    obj->state = chuckolator_wave_roll;
     return 0;
 }
 
-/* Slides the object left by its velocity.x speed each frame. Once its x reaches targetX (the spawning
- * actor's x), the object is released. */
-void obj_slide_x_finish(struct Actor *obj)
+void chuckolator_wave_roll_home(struct Actor *obj)
 {
     obj->posX -= obj->work.velocity.x;
     if (obj->posX <= obj->targetX)
@@ -388,9 +328,7 @@ void obj_slide_x_finish(struct Actor *obj)
     }
 }
 
-/* Moves the actor left by its velocity.x speed (8.8 units). Once it is 0x40 tiles past the left
-   edge of the map, it stops its song (0x58) and is released. */
-void actor_drift_left_release(struct Actor *obj)
+void chuckolator_wave_roll(struct Actor *obj)
 {
     obj->posX -= obj->work.velocity.x;
     if (obj->posX / 0x100 <= -0x40)
@@ -400,21 +338,16 @@ void actor_drift_left_release(struct Actor *obj)
     }
 }
 
-/* Waiting for the child spawned by actor_timed_effect_spawn_slide_child to go: once obj->child is cleared, plays sprite
- * action 8 and moves the actor to actor_stop_when_pose_active. Does nothing while the child is still there. */
-void actor_action8_if_no_child(struct Actor *obj)
+void chuckolator_wave_wait_home(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
         sprite_set_action(obj, 8, 0, 0);
-        obj->state = actor_stop_when_pose_active;
+        obj->state = chuckolator_wave_caught;
     }
 }
 
-/* Actor state: counts obj->timer down. Each time it runs out, spawns effect 0xDB2 at the actor's base
-   position and reloads the timer with 10 frames. Once the move is done (index 0), plays action 5 and
-   hands the actor over to obj_spawn_part_child. */
-void actor_timed_effect_then_child(struct Actor *obj)
+void chuckolator_wave_walk_on(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -424,22 +357,20 @@ void actor_timed_effect_then_child(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        obj->state = obj_spawn_part_child;
+        obj->state = chuckolator_wave_release;
     }
 }
 
-/* Part step: hands the object over to actor_action2_then_move_high and reports 1 (done). */
-u32 actor_start_action2_then_move_high(struct Actor *obj)
+u32 chuckolator_charge(struct Actor *obj)
 {
-    obj->state = actor_action2_then_move_high;
+    obj->state = chuckolator_charge_start;
     return 1;
 }
 
-/* Sets the actor's side mode (3, or 9 when vars[0] is set) and whether its owner's part
-   has a sprite slot (turn.side), then switches it to actor_action_from_a4_notify. */
-u32 actor_init_side_mode(struct Actor *obj)
+/* turn.side is the hero it shoots at, turn.action the first of the seven pictures. */
+u32 chuckolator_shoot(struct Actor *obj)
 {
-    if (obj->work.vars[0] == 0)
+    if (obj->work.turn.time == 0)
     {
         obj->work.turn.action = 3;
     }
@@ -448,32 +379,28 @@ u32 actor_init_side_mode(struct Actor *obj)
         obj->work.turn.action = 9;
     }
     SET_ATTACKED_HERO(obj->work.turn.side, obj);
-    obj->state = actor_action_from_a4_notify;
+    obj->state = chuckolator_shoot_start;
     return 1;
 }
 
-/* Gives the object a default value of 0x180 for velocity.x if it has none, then switches it to
- * actor_action5_then_spawn_child. Returns 1. */
-u32 actor_default_speed(struct Actor *obj)
+/* The argument is the speed of the wave (0: 1.5 pixels per frame). */
+u32 chuckolator_wave(struct Actor *obj)
 {
     if (obj->work.velocity.x == 0)
     {
         obj->work.velocity.x = 0x180;
     }
-    obj->state = actor_action5_then_spawn_child;
+    obj->state = chuckolator_wave_start;
     return 1;
 }
 
-/* Plays the actor's action 2, then hands the actor to the high-move pose state. */
-void actor_action2_then_move_high(struct Actor *obj)
+void chuckolator_charge_start(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = obj_pose_active_move_high;
+    obj->state = chuckolator_charge_approach;
 }
 
-/* State: releases obj once its index is 0 (its turn in the index queue, as in enemy_go_home_when_there). Until
- * then the object does nothing. */
-void actor_release_when_free(struct Actor *obj)
+void chuckolator_shot_gone(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -481,16 +408,14 @@ void actor_release_when_free(struct Actor *obj)
     }
 }
 
-/* Plays the side action chosen in turn.action, clears slot 0x88, then waits in actor_side_action_when_active. */
-void actor_action_from_a4_notify(struct Actor *obj)
+void chuckolator_shoot_start(struct Actor *obj)
 {
     sprite_set_action(obj, obj->work.turn.action, 0, 0);
     play_sound(0x88, -1);
-    obj->state = actor_side_action_when_active;
+    obj->state = chuckolator_shoot_raise;
 }
 
-/* Once the current animation has ended, clears the actor's state so it stops running its state handler. */
-void actor_stop_when_pose_active(struct Actor *obj)
+void chuckolator_wave_caught(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -498,17 +423,14 @@ void actor_stop_when_pose_active(struct Actor *obj)
     }
 }
 
-/* Plays sprite action 5 on the actor, then hands it over to obj_spawn_part_child with its timer reset. */
-void actor_action5_then_spawn_child(struct Actor *obj)
+void chuckolator_wave_start(struct Actor *obj)
 {
     sprite_set_action(obj, 5, 0, 0);
-    obj->state = obj_spawn_part_child;
+    obj->state = chuckolator_wave_release;
     obj->timer = 0;
 }
 
-/* Once the current animation has ended, plays the side action of the actor's turn.action base: base + 1 when
- * turn.side is 0, otherwise base + 4. Then the actor waits in actor_side_action_timer8_child. */
-void actor_side_action_when_active(struct Actor *obj)
+void chuckolator_shoot_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -520,13 +442,11 @@ void actor_side_action_when_active(struct Actor *obj)
         {
             sprite_set_action(obj, obj->work.turn.action + 4, 0, 0);
         }
-        obj->state = actor_side_action_timer8_child;
+        obj->state = chuckolator_shoot_aim;
     }
 }
 
-/* Once the pose's animation has ended, starts a side action (turn.action + 2, or + 5 when turn.side is
- * set) and hands the actor to obj_spawn_child_by_slot after 8 frames. */
-void actor_side_action_timer8_child(struct Actor *obj)
+void chuckolator_shoot_aim(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -534,23 +454,19 @@ void actor_side_action_timer8_child(struct Actor *obj)
         {
             sprite_set_action(obj, obj->work.turn.action + 2, 0, 0);
             obj->timer = 8;
-            obj->state = obj_spawn_child_by_slot;
+            obj->state = chuckolator_shoot_fire;
         }
         else
         {
             sprite_set_action(obj, obj->work.turn.action + 5, 0, 0);
             obj->timer = 8;
-            obj->state = obj_spawn_child_by_slot;
+            obj->state = chuckolator_shoot_fire;
         }
     }
 }
 
-/*
- * When the pose's animation has ended: play action 4, sound 0x86 and effect 0x1C07, then spawn object 0x40D3
- * just above this one and send it (speed 0x400) to 128 pixels above the owner's part target. The child shares
- * this object's owner, tag and flag bits; this object then idles.
- */
-void actor_spawn_motion_child(struct Actor *obj)
+/* Up above the hero, then straight down. */
+void mom_piranha_fireball_spit(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -567,33 +483,26 @@ void actor_spawn_motion_child(struct Actor *obj)
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
-        child->handlers[0] = actor_unlink_partners_and_release;
-        child->handlers[2] = actor_wait_for_slot;
+        child->handlers[0] = mom_fireball_touch;
+        child->handlers[2] = mom_fireball_hit_by_hammer;
         MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0x8000,
                 0x400);
         child->drawGroup = obj->drawGroup;
-        child->state = actor_wait_index_then_timer;
-        obj->state = actor_idle_when_pose_active;
+        child->state = mom_fireball_top;
+        obj->state = mom_piranha_fireball_end;
     }
 }
 
-// Counts the object's timer down; once it's up (the signed 16-bit timer is <= 0), aims the object at its
-// owner's part's target, makes the target absolute, starts motion speed 0x166 and moves on to
-// actor_release_when_free_b.
-void actor_retarget_to_owner_part(struct Actor *obj)
+void mom_fireball_fall(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x166);
-        obj->state = actor_release_when_free_b;
+        obj->state = mom_fireball_gone;
     }
 }
 
-// Plans a jump from the actor's base position (dx, dy, dh, in px) to its part's target: one step
-// per 5 px of ground distance (arc.frames), the X/Y distance to cover (arc.dx, arc.dy), and the
-// parabola's curvature (arc.curve, negative) so the height peaks 0x38 px up halfway and is back at dh
-// on landing. actor_arc_move_step then runs the jump.
-void actor_plan_arc_path(struct Actor *obj)
+void mom_fireball_fly_back(struct Actor *obj)
 {
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
@@ -601,63 +510,41 @@ void actor_plan_arc_path(struct Actor *obj)
     ARC_FROM_BASE(obj);
     START_ARC(obj, 0x3800, 0x500);
     obj->timer = 0;
-    obj->state = actor_arc_move_step;
+    obj->state = mom_fireball_return;
 }
 
-// One frame of the jump planned by actor_plan_arc_path: X/Y move linearly from the
-// start point (dx, dy) by (arc.dx, arc.dy) over arc.frames steps, and the height follows a
-// parabola peaking 0x38 above dh. On landing it spawns the impact effect at the part's
-// target, makes every partner in state 4 react to the hit, then counts down 30 frames in
-// actor_countdown_release_partners. play_sound(0x40, -1) plays sound 0x40.
-void actor_arc_move_step(struct Actor *obj)
+/* Hit with the hammer it goes back to Mom Piranha and hurts every enemy. */
+void mom_fireball_return(struct Actor *obj)
 {
-    s32 slot;
-    s32 noSlot;
+    struct Actor *enemy;
+    struct Actor *body;
     u32 hit;
-    struct Actor *partObj;
-    struct ActorPart *part;
-    struct Actor *partner;
-    struct ActorPart *entry;
     s32 i;
 
     FLY_ARC(obj, 0x3800);
     if (obj->timer > obj->work.arc.frames)
     {
-        part = obj->part;
-        effect_spawn_at(0x1C19, HOME_PX(part), obj);
-        partObj = &obj->part->body;
-        slot = obj->target->part->id;
-        noSlot = -1;
-        hit = HIT_MARIO | HIT_HAMMER | HIT_COUNTER;
-        if (slot != noSlot)
+        effect_spawn_at(0x1C19, HOME_PX(obj->part), obj);
+        body = &obj->part->body;
+        hit = HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER;
+        for (i = 0; i < SLOT_MARIO; i++)
         {
-            hit = HIT_LUIGI | HIT_HAMMER | HIT_COUNTER;
-        }
-        for (i = 0; i < 6; i++)
-        {
-            entry = gWorld->slots[i];
-            partner = &entry->body;
-            if (entry->body.mode.bits.side == SIDE_ENEMY)
+            enemy = &gWorld->slots[i]->body;
+            if (enemy->mode.bits.side == SIDE_ENEMY)
             {
-                resolve_contact_action(partObj->target, partner, partner->posX / 0x100, partner->posZ / 0x100,
-                                       hit);
-                sprite_set_action(partner, 1, 0, 0);
+                resolve_contact_action(body->target, enemy, enemy->posX / 0x100, enemy->posZ / 0x100, hit);
+                sprite_set_action(enemy, 1, 0, 0);
             }
         }
         obj->targetX = 30;
-        obj->state = actor_countdown_release_partners;
+        obj->state = mom_fireball_enemies_wait;
         obj->sprite->flags.bits.refresh = 1;
         obj->posX = 0x12C00;
         play_sound(0x40, -1);
     }
 }
 
-/*
- * State: counts the timer down. Every 10 frames it spawns effect 0x1C52 at the base position. When
- * the object's index is 0, it stops song 0x6C, sets action 6 (action 0xE if turn.side is set), and
- * moves on to actor_spawn_counted_child.
- */
-void actor_effect_then_wait_index(struct Actor *obj)
+void mom_piranha_lash_walk(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -676,17 +563,12 @@ void actor_effect_then_wait_index(struct Actor *obj)
             sprite_set_action(obj, 0xE, 0, 0);
         }
         obj->timer = 0;
-        obj->state = actor_spawn_counted_child;
+        obj->state = mom_piranha_lash_ready;
     }
 }
 
-/*
- * State: each time the animation ends, counts the timer down; at 0 plays action 7 (0xF in the
- * turn.side variant) and spawns object 0x40D0 at the base with the pose's facing. The child gets
- * flags79 bit 0, this object's skipHurt and hitOnce, actor_end_attack as its arrival handler, attack and the
- * owner, and a counter one higher than this one's. Then goes to actor_action8_or_10_timer.
- */
-void actor_spawn_counted_child(struct Actor *obj)
+/* The child is a second picture that lies over Mom Piranha's. */
+void mom_piranha_lash_ready(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -705,16 +587,12 @@ void actor_spawn_counted_child(struct Actor *obj)
             child->handler68 = actor_end_attack;
             share_attack(child, obj);
             child->drawDepth = obj->drawDepth + 1;
-            obj->state = actor_action8_or_10_timer;
+            obj->state = mom_piranha_lash_wind_up;
         }
     }
 }
 
-/* State: each time the animation ends, counts the timer down; at 0 clears skipHurt and
- * targetX, plays sound 0x119, puts this object and its child on action 9 (0x11 in the turn.side
- * variant), starts effect 0x1534 (0x159E) into gEffectFollower, and goes on to
- * actor_action_a_or_12_child with actor_link_partner_then_step as its contact handler. */
-void actor_finish_with_child_effect(struct Actor *obj)
+void mom_piranha_lash_first(struct Actor *obj)
 {
     u32 effectId;
 
@@ -722,7 +600,6 @@ void actor_finish_with_child_effect(struct Actor *obj)
     {
         if (--obj->timer <= 0)
         {
-            /* the original rewrites bit 6 with itself */
             obj->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
             obj->touchFlags.bits.skipHurt = 0;
             obj->targetX = 0;
@@ -740,20 +617,13 @@ void actor_finish_with_child_effect(struct Actor *obj)
                 effectId = 0x159E;
             }
             gEffectFollower = actor_spawn_hitbox(obj, effectId);
-            obj->handlers[0] = actor_link_partner_then_step;
-            obj->state = actor_action_a_or_12_child;
+            obj->handlers[0] = mom_piranha_lash_touch;
+            obj->state = mom_piranha_lash_swing_back;
         }
     }
 }
 
-#define ACTOR_HOME_OFFSET_X 0x4800 /* home point is this far left of the base position */
-
-/* Actor state: once the animation has finished and the timer runs out, flags this as the last
-   round (targetX = 1, read by actor_link_partner_then_step), clears slot 0x119, plays the finishing
-   action on the actor and its child (0xB, or 0x13 for the turn.side variant), starts the matching
-   effect (kept in gEffectFollower) and moves on to actor_countdown_release_child, with
-   actor_link_partner_then_step as the partner-contact handler. */
-void actor_finish_child_effect_b(struct Actor *obj)
+void mom_piranha_lash_second(struct Actor *obj)
 {
     u32 effectId;
 
@@ -776,19 +646,13 @@ void actor_finish_child_effect_b(struct Actor *obj)
                 effectId = 0x15D3;
             }
             gEffectFollower = actor_spawn_hitbox(obj, effectId);
-            obj->handlers[0] = actor_link_partner_then_step;
-            obj->state = actor_countdown_release_child;
+            obj->handlers[0] = mom_piranha_lash_touch;
+            obj->state = mom_piranha_lash_repeat;
         }
     }
 }
 
-/*
- * Once the current animation has finished, counts turn.time down. While counts remain it plays
- * action 8 (0x10 when turn.side is set) and goes back to actor_finish_with_child_effect after 8
- * frames. When the count runs out it releases the child, plays action 0xC (0x14 when turn.side is
- * set) and moves on to actor_start_motion_to_part.
- */
-void actor_countdown_release_child(struct Actor *obj)
+void mom_piranha_lash_repeat(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -803,7 +667,7 @@ void actor_countdown_release_child(struct Actor *obj)
                 sprite_set_action(obj, 0x10, 0, 0);
             }
             obj->timer = 8;
-            obj->state = actor_finish_with_child_effect;
+            obj->state = mom_piranha_lash_first;
         }
         else
         {
@@ -816,47 +680,38 @@ void actor_countdown_release_child(struct Actor *obj)
             {
                 sprite_set_action(obj, 0x14, 0, 0);
             }
-            obj->state = actor_start_motion_to_part;
+            obj->state = mom_piranha_lash_go_home;
         }
     }
 }
 
-/*
- * Once the current animation has finished, starts the walk to the actor's part: plays action 0xD,
- * copies the part's target position, sets the motion speed (0x180) and start, starts the motion, and
- * waits 10 frames before actor_effect_then_clear_index.
- */
-void actor_start_motion_to_part(struct Actor *obj)
+void mom_piranha_lash_go_home(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         MOVE_HOME(obj, 0x180);
         obj->timer = 0xA;
-        obj->state = actor_effect_then_clear_index;
+        obj->state = mom_piranha_lash_walk_home;
     }
 }
 
-/* Partner-contact handler: spawns the link effect at the partner, links the actor to it, then
-   either goes to the release countdown (targetX set: the last round) or back to the action step. */
-s32 actor_link_partner_then_step(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 mom_piranha_lash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     effect_spawn_at(0x1C4A, BASE_PX(partner), obj);
     partner_link_update(obj, partner, 0xFF);
     if (obj->targetX == 0)
     {
-        obj->state = actor_action_a_or_12_child;
+        obj->state = mom_piranha_lash_swing_back;
     }
     else
     {
-        obj->state = actor_countdown_release_child;
+        obj->state = mom_piranha_lash_repeat;
     }
     return 0;
 }
 
-/* Counts the object's timer down. When it runs out, the timer restarts at 10 and effect 0x1C5B
- * plays at the object. An object at index 0 then goes back to action 0 and state 0. */
-void actor_effect_then_clear_index(struct Actor *obj)
+void mom_piranha_lash_walk_home(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -870,9 +725,7 @@ void actor_effect_then_clear_index(struct Actor *obj)
     }
 }
 
-/* Once the pose has finished, plays the finishing action on the actor and its child (0xA, or 0x12 when
- * turn.side is set), starts an 8-frame timer and moves to actor_finish_child_effect_b. */
-void actor_action_a_or_12_child(struct Actor *obj)
+void mom_piranha_lash_swing_back(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -887,13 +740,11 @@ void actor_action_a_or_12_child(struct Actor *obj)
             sprite_set_action(obj->child, 0x12, 0, 0);
         }
         obj->timer = 8;
-        obj->state = actor_finish_child_effect_b;
+        obj->state = mom_piranha_lash_second;
     }
 }
 
-/* Once the current animation has finished, plays action 8 (action 0x10 when turn.side is set),
-   sets an 8-frame timer and moves the actor on to actor_finish_with_child_effect. */
-void actor_action8_or_10_timer(struct Actor *obj)
+void mom_piranha_lash_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -906,84 +757,64 @@ void actor_action8_or_10_timer(struct Actor *obj)
             sprite_set_action(obj, 0x10, 0, 0);
         }
         obj->timer = 8;
-        obj->state = actor_finish_with_child_effect;
+        obj->state = mom_piranha_lash_first;
     }
 }
 
-/* Waits for a slot: returns the slot hammer_contact_check finds. If there is none, the actor moves on to
- * actor_plan_arc_path and returns 0. */
-s32 actor_wait_for_slot(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 mom_fireball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = hammer_contact_check(obj, partner, kind);
-    if (found == 0)
+    u32 contact = hammer_contact_check(obj, partner, kind);
+
+    if (contact != 0)
     {
-        obj->state = actor_plan_arc_path;
-        return 0;
+        return contact;
     }
-    return found;
+    obj->state = mom_fireball_fly_back;
+    return 0;
 }
 
-/* gWorld->slots[0..5]: the party slots before the two heroes (6 and 7) */
-#define PARTY_SLOT_COUNT 6
-
-/* Impact of the actor's attack: spawns effect 0x1C19 at its owner's part, plays sound 0x40, hits
- * each of the two heroes that is in play (partner_link_update), then removes itself. */
-s32 actor_unlink_partners_and_release(struct Actor *obj, struct Actor *partner, s32 kind)
+/* Bursts and hurts both heroes. */
+s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    struct ActorPart *part;
-    struct ActorPart *entryA;
-    struct Actor *heroA;
-    struct ActorPart *entryB;
-    struct Actor *heroB;
+    struct Actor *mario;
+    struct Actor *luigi;
 
-    part = obj->target->part;
-    effect_spawn_at(0x1C19, HOME_PX(part), obj);
+    effect_spawn_at(0x1C19, HOME_PX(obj->target->part), obj);
     play_sound(0x40, -1);
-    entryA = gWorld->slots[SLOT_MARIO];
-    heroA = &entryA->body;
-    entryB = gWorld->slots[SLOT_LUIGI];
-    heroB = &entryB->body;
-    if (entryA->body.mode.bits.side == SIDE_HERO)
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    if (mario->mode.bits.side == SIDE_HERO)
     {
-        partner_link_update(obj, heroA, 0xFF);
+        partner_link_update(obj, mario, 0xFF);
     }
-    if (entryB->body.mode.bits.side == SIDE_HERO)
+    if (luigi->mode.bits.side == SIDE_HERO)
     {
-        partner_link_update(obj, heroB, 0xFF);
+        partner_link_update(obj, luigi, 0xFF);
     }
     obj->state = NULL;
     obj_release(obj);
     return 0;
 }
 
-/*
- * Counts targetX down (actor_arc_move_step sets it to 30 on landing); at zero, every party
- * member the landing knocked returns to its idle action (or just stops), and the actor goes away.
- */
-void actor_countdown_release_partners(struct Actor *obj)
+void mom_fireball_enemies_wait(struct Actor *obj)
 {
-    struct ActorPart *entry;
-    struct Actor *partner;
+    struct Actor *enemy;
     s32 i;
-    s32 countdown;
 
-    countdown = obj->targetX - 1;
-    obj->targetX = countdown;
-    if (countdown <= 0)
+    if (--obj->targetX <= 0)
     {
-        for (i = 0; i < PARTY_SLOT_COUNT; i++)
+        for (i = 0; i < SLOT_MARIO; i++)
         {
-            entry = gWorld->slots[i];
-            partner = &entry->body;
-            if (entry->body.mode.bits.side == SIDE_ENEMY)
+            enemy = &gWorld->slots[i]->body;
+            if (enemy->mode.bits.side == SIDE_ENEMY)
             {
-                if (partner->part->hp != 0)
+                if (enemy->part->hp != 0)
                 {
-                    sprite_set_action(partner, 0, 0, 0);
+                    sprite_set_action(enemy, 0, 0, 0);
                 }
                 else
                 {
-                    enemy_defeat(partner);
+                    enemy_defeat(enemy);
                 }
             }
         }
@@ -992,9 +823,7 @@ void actor_countdown_release_partners(struct Actor *obj)
     }
 }
 
-/* Frees the actor once it has arrived, if it's the index-0 one; the other actors stay in this
- * state. Set by actor_retarget_to_owner_part when the actor's timer runs out. */
-void actor_release_when_free_b(struct Actor *obj)
+void mom_fireball_gone(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1002,19 +831,16 @@ void actor_release_when_free_b(struct Actor *obj)
     }
 }
 
-/* An actor with index 0 waits 8 frames, then retargets to its owner's part (actor_retarget_to_owner_part). */
-void actor_wait_index_then_timer(struct Actor *obj)
+void mom_fireball_top(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         obj->timer = 8;
-        obj->state = actor_retarget_to_owner_part;
+        obj->state = mom_fireball_fall;
     }
 }
 
-/* Idle state: once the current pose's animation is over (SPRITE_ANIM_DONE), resets the sprite action and
- * goes back to state 0. */
-void actor_idle_when_pose_active(struct Actor *obj)
+void mom_piranha_fireball_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1023,60 +849,49 @@ void actor_idle_when_pose_active(struct Actor *obj)
     }
 }
 
-/* Sets the home side (turn.side) to 1, the counterpart of actor_set_home_side0, and moves the actor on to
- * actor_set_home_and_motion. Returns 1. */
-u32 actor_set_home_side1(struct Actor *obj)
+u32 mom_piranha_lash_other_hand(struct Actor *obj)
 {
     obj->work.turn.side = 1;
-    obj->state = actor_set_home_and_motion;
+    obj->state = mom_piranha_lash_approach;
     return 1;
 }
 
-/* Sets the actor's home side to 0 (turn.side = 0) and hands it to actor_set_home_and_motion. Returns 1. */
-u32 actor_set_home_side0(struct Actor *obj)
+/* turn.time, the argument, is how often it lashes twice; turn.side the leaf it uses. */
+u32 mom_piranha_lash(struct Actor *obj)
 {
     obj->work.turn.side = 0;
-    obj->state = actor_set_home_and_motion;
+    obj->state = mom_piranha_lash_approach;
     return 1;
 }
 
-/* Switches the actor to the state that plays action 2, then action 3; returns 1 to report the change. */
-u32 actor_start_action2_then_action3(struct Actor *obj)
+u32 mom_piranha_fireball(struct Actor *obj)
 {
-    obj->state = actor_action2_then_action3;
+    obj->state = mom_piranha_fireball_start;
     return 1;
 }
 
-/* Sends the actor back to its home point: plays action 5, sets an absolute motion target
-   ACTOR_HOME_OFFSET_X left of the base position, starts the move at speed 0x180, then plays
-   the wait-and-effect state (song 0x6C) for 10 frames. */
-void actor_set_home_and_motion(struct Actor *obj)
+void mom_piranha_lash_approach(struct Actor *obj)
 {
     sprite_set_action(obj, 5, 0, 0);
-    MOVE_TO(obj, obj->baseX - ACTOR_HOME_OFFSET_X, obj->baseY, obj->baseZ, 0x180);
+    MOVE_TO(obj, obj->baseX - 0x4800, obj->baseY, obj->baseZ, 0x180);
     obj->timer = 0xA;
     play_sound(0x6C, -1);
-    obj->state = actor_effect_then_wait_index;
+    obj->state = mom_piranha_lash_walk;
 }
 
-/* Plays sprite action 2 on the actor and moves it to actor_action3_spawn_effect, which waits for
-   that animation to finish before switching to action 3. */
-void actor_action2_then_action3(struct Actor *obj)
+void mom_piranha_fireball_start(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = actor_action3_spawn_effect;
+    obj->state = mom_piranha_fireball_inhale;
 }
 
-/* Actor state: once the current animation has finished, switches the actor to action 3, plays
-   slot 0x10C, spawns effect 0x1BFE at the base position (each coordinate divided by 0x100) with
-   the actor as owner, and moves on to actor_spawn_motion_child. */
-void actor_action3_spawn_effect(struct Actor *obj)
+void mom_piranha_fireball_inhale(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         play_sound(0x10C, -1);
         effect_spawn_at(0x1BFE, BASE_PX(obj), obj);
-        obj->state = actor_spawn_motion_child;
+        obj->state = mom_piranha_fireball_spit;
     }
 }

@@ -532,7 +532,7 @@ void obj_timer_exit_left(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if ((--obj->timer << 16) <= 0)
+        if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 5, 0, 0);
             play_sound(0xD2, -1);
@@ -570,7 +570,7 @@ void obj_wave_drift(struct Actor *obj)
 {
     s32 limit;
 
-    if ((--obj->timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         if (obj->targetZ > 0x80)
         {

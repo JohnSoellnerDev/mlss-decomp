@@ -1,5 +1,5 @@
-/* Arc-flying actors: parabolic flights, landing and spawn of arc children, follow chains, and
- * falls with bounces. */
+/* Attacks of the Fuzzbush (throws burrs that bounce past the heroes), the Blue, Red and Yellow Virus (jump into
+ * the hero) and the Ice Snifit (a block of ice that slides at the hero, or a volley of shots). */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -19,10 +19,11 @@
 #include "system/mt19937.h"
 #include "globals.h"
 
-extern s32 gArcSpanX[];
-extern s32 gArcSpanY[];
+extern const s32 gHeroHomeX[];
+extern const s32 gHeroHomeY[];
 
-void obj_spawn_part_start(struct Actor *obj)
+/* Aims 40 pixels in front of a hero who is still up. */
+void fuzzbush_throw_release(struct Actor *obj)
 {
     struct Actor *child;
     struct Actor *a;
@@ -56,7 +57,7 @@ void obj_spawn_part_start(struct Actor *obj)
     } while (0);
     obj_list_push_default(child);
     child->drawGroup = obj->drawGroup;
-    child->handlers[0] = obj_link_place_remove;
+    child->handlers[0] = burr_touch;
     child->handlers[1] = NULL;
     child->handlers[2] = NULL;
     ARC_FROM_BASE(child);
@@ -78,8 +79,8 @@ void obj_spawn_part_start(struct Actor *obj)
     }
     else
     {
-        dx = gArcSpanX[obj->work.vars[1] & one] - (child->u.dx << 8);
-        dy = gArcSpanY[obj->work.vars[1] & one] - (child->dy << 8);
+        dx = gHeroHomeX[obj->work.volley.next & one] - (child->u.dx << 8);
+        dy = gHeroHomeY[obj->work.volley.next & one] - (child->dy << 8);
     }
     duration = SQRT(dx * dx + dy * dy) / 0x1CC;
     half = duration / 2;
@@ -92,15 +93,13 @@ void obj_spawn_part_start(struct Actor *obj)
     child->work.arc.dy = dy;
     child->timer = 0;
     child->targetZ = 8;
-    child->state = part_arc_move;
-    obj->state = obj_start_countdown_action9;
+    child->state = burr_fly;
+    obj->state = fuzzbush_throw_recover;
     play_sound(0x128, -1);
 }
 
-/* Flies the part along a parabolic arc (arc.frames frames, arc.dx/arc.dy the total X/Y travel,
-   arc.curve the curve, targetH the apex height). On landing it plays sound 0x7C and either
-   disappears once it is past the left edge or starts a small 8-pixel hop to the left. */
-void part_arc_move(struct Actor *obj)
+/* Every bounce after the first is a small hop of 8 pixels to the left. */
+void burr_fly(struct Actor *obj)
 {
     s32 frames;
     s32 halfFrames;
@@ -137,9 +136,7 @@ void part_arc_move(struct Actor *obj)
     }
 }
 
-/* Ends a linked object: unlinks it from the partner, spawns effect 0xD0C at its position (base
-   coordinates converted to pixels) and releases it. Returns 0. */
-s32 obj_link_place_remove(struct Actor *obj, struct Actor *other, s32 kind)
+s32 burr_touch(struct Actor *obj, struct Actor *other, s32 kind)
 {
     partner_link_update(obj, other, 0xFF);
     effect_spawn_at(0xD0C, BASE_PX(obj), obj);
@@ -147,73 +144,61 @@ s32 obj_link_place_remove(struct Actor *obj, struct Actor *other, s32 kind)
     return 0;
 }
 
-/* Once the pose's animation has ended, plays action 9, sets the timer to 2 and moves on to
- * obj_countdown_step. */
-void obj_start_countdown_action9(struct Actor *obj)
+void fuzzbush_throw_recover(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->timer = 2;
-        obj->state = obj_countdown_step;
+        obj->state = fuzzbush_throw_next;
     }
 }
 
-/* Drop init, variant 1: marks the part as dropping (pick.variant = 1) and hands it to the wait-for-free-action
- * state. */
-u32 obj_drop_init_flag1(struct Actor *obj)
+u32 fuzzbush_throw_other_first(struct Actor *obj)
 {
-    obj->work.pick.variant = 1;
-    obj->state = obj_wait_free_action2_drop;
+    obj->work.volley.first = 1;
+    obj->state = fuzzbush_throw_start;
     return 1;
 }
 
-/* Starts the drop with variant 0 (pick.variant = 0) and hands the object to obj_wait_free_action2_drop. Returns
- * 1. */
-u32 obj_drop_init_flag0(struct Actor *obj)
+u32 fuzzbush_throw(struct Actor *obj)
 {
-    obj->work.pick.variant = 0;
-    obj->state = obj_wait_free_action2_drop;
+    obj->work.volley.first = 0;
+    obj->state = fuzzbush_throw_start;
     return 1;
 }
 
-/* Once the current animation has finished, counts the timer down. When it runs out, vars[1] goes up by one
- * and vars[2] down by one: while vars[2] is still above 0 the object plays action 7 and goes back to
- * obj_spawn_part_start, otherwise it plays action 0xA and moves on to obj_action11_then_idle. */
-void obj_countdown_step(struct Actor *obj)
+void fuzzbush_throw_next(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         if (--obj->timer <= 0)
         {
-            obj->work.vars[1]++;
-            if (--obj->work.vars[2] > 0)
+            obj->work.volley.next++;
+            if (--obj->work.volley.left > 0)
             {
                 sprite_set_action(obj, 7, 0, 0);
-                obj->state = obj_spawn_part_start;
+                obj->state = fuzzbush_throw_release;
             }
             else
             {
                 sprite_set_action(obj, 0xA, 0, 0);
-                obj->state = obj_action11_then_idle;
+                obj->state = fuzzbush_throw_end;
             }
         }
     }
 }
 
-/* Waits until the world is free (is_state_busy() is 0), then starts the ready action (2) and moves
- * the object's state on to obj_begin_drop_motion, which makes it fall. */
-void obj_wait_free_action2_drop(struct Actor *obj)
+void fuzzbush_throw_start(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_begin_drop_motion;
+        obj->state = fuzzbush_throw_walk;
     }
 }
 
-/* While the object's animation has ended, plays sprite action 0xB and waits for the index state. */
-void obj_action11_then_idle(struct Actor *obj)
+void fuzzbush_throw_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -222,26 +207,21 @@ void obj_action11_then_idle(struct Actor *obj)
     }
 }
 
-// Starts the drop: while the pose's animation has ended, aims the object at (0x7800, 0x6800) at its own
-// height, marks it as moving, starts the motion and the action 3 sprite, then waits for it in
-// obj_wait_index_then_action.
-void obj_begin_drop_motion(struct Actor *obj)
+void fuzzbush_throw_walk(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         MOVE_TO(obj, 0x7800, 0x6800, obj->baseZ, 0x180);
         sprite_set_action(obj, 3, 0, 0);
-        obj->state = obj_wait_index_then_action;
+        obj->state = fuzzbush_throw_arrive;
     }
 }
 
-/* For the first object in its chain (index 0): plays action 4, or action 5 when pick.variant is set, with a 4-frame timer
- * before obj_timer_random_jump, and plays sound 0xD5. Other objects in the chain do nothing. */
-void obj_wait_index_then_action(struct Actor *obj)
+void fuzzbush_throw_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        if (obj->work.pick.variant == 0)
+        if (obj->work.volley.first == 0)
         {
             sprite_set_action(obj, 4, 0, 0);
         }
@@ -250,80 +230,64 @@ void obj_wait_index_then_action(struct Actor *obj)
             sprite_set_action(obj, 5, 0, 0);
         }
         obj->timer = 4;
-        obj->state = obj_timer_random_jump;
+        obj->state = fuzzbush_throw_shake;
         play_sound(0xD5, -1);
     }
 }
 
-/* While the part's animation has ended, counts its timer down. When it runs out, the part is set to action 6,
- * takes its stored vars[0] as vars[1], picks a random vars[2] of 3 or 4, and goes back to waiting in
- * obj_reset_to_spawn. */
-void obj_timer_random_jump(struct Actor *obj)
+/* Three or four burrs. */
+void fuzzbush_throw_shake(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 6, 0, 0);
-            obj->work.vars[1] = obj->work.vars[0];
-            obj->work.vars[2] = (mt19937_next() & 1) + 3;
-            obj->state = obj_reset_to_spawn;
+            obj->work.volley.next = obj->work.volley.first;
+            obj->work.volley.left = (mt19937_next() & 1) + 3;
+            obj->state = fuzzbush_throw_raise;
         }
     }
 }
 
-/* Once the pose's animation has played out, plays action 7 and goes on to obj_spawn_part_start. Reached from
- * obj_timer_random_jump when the part's timer runs out. */
-void obj_reset_to_spawn(struct Actor *obj)
+void fuzzbush_throw_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
-        obj->state = obj_spawn_part_start;
+        obj->state = fuzzbush_throw_release;
     }
 }
 
-/* When the pose's animation has ended, walks the part from its base height to 0x38 px right of its owner's
- * target point, plays action 3, starts slot 0x11C and hands over to obj_wait_slot_then_follow. */
-void obj_aim_at_owner_then_wait(struct Actor *obj)
+void virus_infect_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         MOVE_TO(obj, obj->target->part->homeX + 0x3800, obj->target->part->homeY, obj->baseZ, 0x200);
         sprite_set_action(obj, 3, 0, 0);
-        obj->state = obj_wait_slot_then_follow;
+        obj->state = virus_infect_arrive;
         play_sound(0x11C, -1);
     }
 }
 
-/* Once the walk started by obj_aim_at_owner_then_wait has arrived (index counts its frames down to 0),
-   stops that walk's song 0x11C, walks to 0x16 px right of the owner's target, joins the active
-   object list with the arc-flight / link-lookup callbacks and waits 1-4 frames before following. */
-void obj_wait_slot_then_follow(struct Actor *obj)
+/* Goes back and forth one to four times before it jumps, so that the hero cannot know when. */
+void virus_infect_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x11C);
         sprite_set_action(obj, 4, 0, 0);
-        obj->targetX = obj->target->part->homeX + 0x1600;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1; /* target is absolute, not relative to the current position */
-        obj->motionSpeed = 0x200;
-        obj->motionStart = 0;
-        start_motion(obj);
+        MOVE_TO(obj, obj->target->part->homeX + 0x1600, obj->target->part->homeY, obj->baseZ, 0x200);
         obj_list_push_default(obj);
-        obj->handlers[0] = actor_arc_flight_callback;
-        obj->handlers[2] = obj_find_link_or_wait;
+        obj->handlers[0] = virus_ignore_touch;
+        obj->handlers[2] = virus_hit_by_hammer;
         obj->timer = (mt19937_next() & 3) + 1;
-        obj->state = obj_follow_owner_step;
+        obj->state = virus_infect_step;
     }
 }
 
-/* Follow step of a part (index 0 only): once its timer runs out it flies in an arc from where it
-   is to its owner's target point; until then it picks a random spot beside that target, moves
-   there and goes back to following. */
-void obj_follow_owner_step(struct Actor *obj)
+/* targetX and targetZ keep the kind of virus and the hero, as the arc takes their place in work. */
+void virus_infect_step(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -331,55 +295,46 @@ void obj_follow_owner_step(struct Actor *obj)
         {
             s32 toTargetX;
             s32 toTargetY;
-            s32 dist;
-            s32 distPx;
-            s32 halfDist;
+            s32 frames;
             s32 curve;
 
             sprite_set_action(obj, 5, 0, 0);
-            obj->targetZ = obj->work.vars[0];
+            obj->targetZ = obj->work.aim.hero;
             obj->targetX = obj->target->part->homeX;
             obj->targetY = obj->target->part->homeY;
             ARC_FROM_BASE(obj);
             toTargetX = obj->targetX - (obj->u.dx << 8);
             toTargetY = obj->targetY - (obj->dy << 8);
-            dist = SQRT(toTargetX * toTargetX + toTargetY * toTargetY);
-            if (dist < 0)
-            {
-                dist += 0xFF;
-            }
-            distPx = dist >> 8;
-            halfDist = (s32)(distPx + ((u32)dist >> 31)) >> 1;
-            curve = 0x3000 / (halfDist * halfDist);
+            frames = SQRT(toTargetX * toTargetX + toTargetY * toTargetY) / 0x100;
+            curve = 0x3000 / ((frames / 2) * (frames / 2));
             if (curve == 1)
             {
                 curve = 2;
             }
             obj->work.arc.curve = -curve;
-            obj->targetX = obj->work.arc.frames;
-            obj->work.arc.frames = distPx;
+            obj->targetX = obj->work.aim.variant;
+            obj->work.arc.frames = frames;
             obj->work.arc.dx = toTargetX;
             obj->work.arc.dy = toTargetY;
             obj->timer = 0;
-            obj->state = part_arc_land_spawn;
+            obj->state = virus_infect_enter;
         }
         else
         {
             MOVE_TO(obj, obj->target->part->homeX + 0x2600 + ((mt19937_next() & 0x1D) << 8),
                     obj->target->part->homeY, obj->baseZ, 0x200);
-            obj->state = obj_restart_follow;
+            obj->state = virus_infect_step_back;
         }
     }
 }
 
-static inline struct Actor *spawn_land_child(struct Actor *obj, struct ActorPart *ownerData, u32 kind,
-                                             s32 sp8)
+static inline struct Actor *virus_spawn_effect(struct Actor *obj, struct ActorPart *target, u32 kind, s32 sp8)
 {
     struct ActorPart *part = obj->part;
-    return obj_spawn(part, kind, HOME_PX(ownerData), obj->sprite->oam.bits.flipX, sp8);
+    return obj_spawn(part, kind, HOME_PX(target), obj->sprite->oam.bits.flipX, sp8);
 }
 
-static inline void land_effect(struct Actor *obj, struct Actor *child, u32 id)
+static inline void virus_spawn_sparks(struct Actor *obj, struct Actor *child, u32 id)
 {
     s32 x = child->baseX / 0x100;
     s32 y = child->baseY / 0x100;
@@ -387,17 +342,14 @@ static inline void land_effect(struct Actor *obj, struct Actor *child, u32 id)
     effect_spawn_at(id, x, y, h, obj);
 }
 
-// Flies the part along a parabolic arc (timer frames out of arc.frames, apex 0x3000 above
-// the start) toward its owner's target. Once it comes down there, it spawns the landed
-// child (kind chosen by variant, targetH and the owner's mode), plays its effect and
-// hands the owner and the child over to their next states.
-void part_arc_land_spawn(struct Actor *obj)
+/* Takes the hero's place for 30 frames: one picture for every virus, hero and state of health. */
+void virus_infect_enter(struct Actor *obj)
 {
     struct Actor *child;
     struct Actor *target;
     struct ActorPart *targetPart;
     s32 variant;
-    s32 ownerAltMode;
+    s32 poisoned;
 
     FLY_ARC(obj, 0x3000);
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0x1000)
@@ -407,88 +359,88 @@ void part_arc_land_spawn(struct Actor *obj)
             obj->target->handler68(obj->target);
         }
         target = obj->target;
-        target->state = actor_landing_idle;
+        target->state = virus_host_wait;
         targetPart = target->part;
-        ownerAltMode = (targetPart->status & STATUS_POISONED) != 0;
+        poisoned = (targetPart->status & STATUS_POISONED) != 0;
         variant = obj->targetX;
         switch (variant)
         {
         case 0:
             if (obj->targetZ == 0)
             {
-                if (ownerAltMode == 0)
+                if (poisoned == 0)
                 {
-                    child = spawn_land_child(obj, targetPart, 0x4096, 1);
+                    child = virus_spawn_effect(obj, targetPart, 0x4096, 1);
                 }
                 else
                 {
-                    child = spawn_land_child(obj, targetPart, 0x4098, 1);
+                    child = virus_spawn_effect(obj, targetPart, 0x4098, 1);
                 }
-                land_effect(obj, child, 0x114F);
+                virus_spawn_sparks(obj, child, 0x114F);
             }
             else
             {
-                if (ownerAltMode == 0)
+                if (poisoned == 0)
                 {
-                    child = spawn_land_child(obj, targetPart, 0x4097, 1);
+                    child = virus_spawn_effect(obj, targetPart, 0x4097, 1);
                 }
                 else
                 {
-                    child = spawn_land_child(obj, targetPart, 0x4099, 1);
+                    child = virus_spawn_effect(obj, targetPart, 0x4099, 1);
                 }
-                land_effect(obj, child, 0x115C);
+                virus_spawn_sparks(obj, child, 0x115C);
             }
             break;
         case 1:
             if (obj->targetZ == 0)
             {
-                if (ownerAltMode == 0)
+                if (poisoned == 0)
                 {
-                    child = spawn_land_child(obj, targetPart, 0x409A, variant);
+                    child = virus_spawn_effect(obj, targetPart, 0x409A, variant);
                 }
                 else
                 {
-                    child = spawn_land_child(obj, targetPart, 0x409C, variant);
+                    child = virus_spawn_effect(obj, targetPart, 0x409C, variant);
                 }
-                land_effect(obj, child, 0x1172);
+                virus_spawn_sparks(obj, child, 0x1172);
             }
             else
             {
-                if (ownerAltMode == 0)
+                if (poisoned == 0)
                 {
-                    child = spawn_land_child(obj, targetPart, 0x409B, variant);
+                    child = virus_spawn_effect(obj, targetPart, 0x409B, variant);
                 }
                 else
                 {
-                    child = spawn_land_child(obj, targetPart, 0x409D, variant);
+                    child = virus_spawn_effect(obj, targetPart, 0x409D, variant);
                 }
-                land_effect(obj, child, 0x117F);
+                virus_spawn_sparks(obj, child, 0x117F);
             }
             break;
         case 2:
             if (obj->targetZ == 0)
             {
-                if (ownerAltMode == 0)
+                if (poisoned == 0)
                 {
-                    child = spawn_land_child(obj, targetPart, 0x409E, 1);
+                    child = virus_spawn_effect(obj, targetPart, 0x409E, 1);
                 }
                 else
                 {
-                    child = spawn_land_child(obj, targetPart, 0x40A0, 1);
+                    child = virus_spawn_effect(obj, targetPart, 0x40A0, 1);
                 }
-                land_effect(obj, child, 0x1195);
+                virus_spawn_sparks(obj, child, 0x1195);
             }
             else
             {
-                if (ownerAltMode == 0)
+                if (poisoned == 0)
                 {
-                    child = spawn_land_child(obj, targetPart, 0x409F, 1);
+                    child = virus_spawn_effect(obj, targetPart, 0x409F, 1);
                 }
                 else
                 {
-                    child = spawn_land_child(obj, targetPart, 0x40A1, 1);
+                    child = virus_spawn_effect(obj, targetPart, 0x40A1, 1);
                 }
-                land_effect(obj, child, 0x11A2);
+                virus_spawn_sparks(obj, child, 0x11A2);
             }
             break;
         default:
@@ -501,30 +453,26 @@ void part_arc_land_spawn(struct Actor *obj)
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
         child->timer = 30;
-        child->state = obj_timer_remove;
+        child->state = virus_effect_wait;
         obj_detach_active(obj->sprite);
         obj_detach_active(obj->target->sprite);
-        obj->state = obj_child_lost_recover;
+        obj->state = virus_infect_leave;
         play_sound(0x83, -1);
     }
 }
 
-/* Flies the object back along its arc (see obj_spawn_arc_child), one frame per call with the
- * timer counting down: x and y go linearly from the start toward the target, the height follows
- * the parabola arc.curve * (timer - duration / 2)^2 on top of the start height + 0x30. Past the
- * start it plays action 7 and waits in enemy_go_home_when_there. */
-void obj_drift_step(struct Actor *obj)
+/* The same arc backwards. */
+void virus_infect_fly_back(struct Actor *obj)
 {
     s32 fromPeak;
-    s32 fromPeakSq;
     s32 drop;
     s32 peakH;
     obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
     obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
     fromPeak = obj->timer - obj->work.arc.frames / 2;
-    fromPeakSq = fromPeak * fromPeak;
-    drop = obj->work.arc.curve * fromPeakSq;
-    peakH = (obj->dh << 8) + 0x3000;
+    drop = fromPeak * fromPeak * obj->work.arc.curve;
+    peakH = obj->dh << 8;
+    peakH += 0x3000;
     obj->posZ = drop + peakH;
     if (--obj->timer < 0)
     {
@@ -533,36 +481,27 @@ void obj_drift_step(struct Actor *obj)
     }
 }
 
-/* Contact handler of an arc-flying actor: a flight never catches anything, so it always reports -1 (no
- * contact). */
-s32 actor_arc_flight_callback(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 virus_ignore_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     return -1;
 }
 
-/* Returns the object's link slot if enemy_hit_by_hammer finds one. Otherwise the object waits: it plays
-   sprite action 1, starts a 20-frame countdown in targetX (obj_count_then_wait) and returns 0. */
-s32 obj_find_link_or_wait(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = enemy_hit_by_hammer(obj, partner, kind);
-    u32 result;
-    if (found == 0)
+    u32 contact = enemy_hit_by_hammer(obj, partner, kind);
+
+    if (contact != 0)
     {
-        sprite_set_action(obj, 1, 0, 0);
-        obj->motionLeft = 0;
-        obj->targetX = 0x14;
-        obj->state = obj_count_then_wait;
-        result = 0;
+        return contact;
     }
-    else
-    {
-        result = found;
-    }
-    return result;
+    sprite_set_action(obj, 1, 0, 0);
+    obj->motionLeft = 0;
+    obj->targetX = 0x14;
+    obj->state = virus_hit_wait;
+    return 0;
 }
 
-/* Counts the object's timer down a frame; once it runs out, the object is released. */
-void obj_timer_remove(struct Actor *obj)
+void virus_effect_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -570,9 +509,7 @@ void obj_timer_remove(struct Actor *obj)
     }
 }
 
-/* Once the object's child is gone: stops song 0x83, resets the owner's state, refreshes both poses,
- * plays sprite action 6, counts the timer down, unlinks from the owner, and drifts on. */
-void obj_child_lost_recover(struct Actor *obj)
+void virus_infect_leave(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -583,84 +520,67 @@ void obj_child_lost_recover(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         obj->timer--;
         partner_link_update(obj, obj->target, 0xFF);
-        obj->state = obj_drift_step;
+        obj->state = virus_infect_fly_back;
     }
 }
 
-/* Idle state for an actor that has just landed: does nothing each frame until the owner changes its state. */
-void actor_landing_idle(struct Actor *obj)
+/* State of the hero while the virus is in it. */
+void virus_host_wait(struct Actor *obj)
 {
 }
 
-/* For the first actor of a follow chain (index 0): aims it at its owner's target, 22 px to the
- * right (8.8 fixed point), sets the follow flag and restarts its motion with the follow step. */
-void obj_restart_follow(struct Actor *obj)
+void virus_infect_step_back(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         MOVE_TO(obj, obj->target->part->homeX + 0x1600, obj->target->part->homeY, obj->baseZ, 0x200);
-        obj->state = obj_follow_owner_step;
+        obj->state = virus_infect_step;
     }
 }
 
-u32 obj_owner_slot_mode2(struct Actor *obj)
+u32 yellow_virus_infect(struct Actor *obj)
 {
-    /* Mode 2: store it in aim.variant, record in aim.hero whether the owner's data
-       has a slot (1) or none (0, slot == -1), then wait for the owner to free up
-       in obj_wait_free_action2_follow. Returns 1. */
     obj->work.aim.variant = 2;
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->state = obj_wait_free_action2_follow;
+    obj->state = virus_infect_start;
     return 1;
 }
 
-/* Mode 1 of the owner-slot check: aim.hero records whether the owner has a slot (1) or not (0),
-   then the object follows its owner in action 2. Returns 1. */
-u32 obj_owner_slot_mode1(struct Actor *obj)
+u32 red_virus_infect(struct Actor *obj)
 {
     obj->work.aim.variant = 1;
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->state = obj_wait_free_action2_follow;
+    obj->state = virus_infect_start;
     return 1;
 }
 
-/* Mode 0 of the owner-slot check: aim.variant = 0, and aim.hero records whether the owner has a slot
- * (1) or not (0, slot == -1). Then moves on to obj_wait_free_action2_follow. Returns 1. */
-u32 obj_owner_slot_mode0(struct Actor *obj)
+u32 blue_virus_infect(struct Actor *obj)
 {
     obj->work.aim.variant = 0;
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->state = obj_wait_free_action2_follow;
+    obj->state = virus_infect_start;
     return 1;
 }
 
-/* Counts down the frames left in obj->targetX; when none are left, sets the target height to 0x300
- * and moves on to obj_fall_bounce_step. */
-void obj_count_then_wait(struct Actor *obj)
+void virus_hit_wait(struct Actor *obj)
 {
-    s32 remaining = obj->targetX - 1;
-    obj->targetX = remaining;
-    if (remaining <= 0)
+    if (--obj->targetX <= 0)
     {
         obj->targetZ = 0x300;
-        obj->state = obj_fall_bounce_step;
+        obj->state = virus_knocked_back;
     }
 }
 
-/* Waits until the world is no longer busy (is_state_busy), then starts sprite action 2
-   and hands the object to obj_aim_at_owner_then_wait. */
-void obj_wait_free_action2_follow(struct Actor *obj)
+void virus_infect_start(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_aim_at_owner_then_wait;
+        obj->state = virus_infect_approach;
     }
 }
 
-/* One frame of a falling bounce: moves right by 0x200, drops the height h by the fall speed
-   targetH, which gains gravity 0x66 each frame; on touching the ground (h <= 0) it lands and waits. */
-void obj_fall_bounce_step(struct Actor *obj)
+void virus_knocked_back(struct Actor *obj)
 {
     obj->posX += 0x200;
     obj->posZ -= obj->targetZ;
@@ -672,17 +592,9 @@ void obj_fall_bounce_step(struct Actor *obj)
     }
 }
 
-/* Once the object's animation ends: plays action 4 and effect 0x1092 and throws a child object 0x4106 to 0x36
- * units right of its owner's target. The child flies along a parabola (obj_child_arc_land) that lasts one
- * frame per 2 units of distance and peaks 0x30 units high, spinning by the object's vars[0] each frame. */
-void obj_spawn_arc_child(struct Actor *obj)
+void ice_snifit_toss_throw(struct Actor *obj)
 {
     struct Actor *child;
-    s32 dx;
-    s32 dy;
-    s32 duration;
-    s32 half;
-    s32 curve;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -695,43 +607,24 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
         obj_list_push_default(child);
-        child->handlers[2] = obj_owner_check_place;
+        child->handlers[2] = ice_block_hit_by_hammer;
         child->drawGroup = obj->drawGroup;
         child->timer = 0;
-
-        // Start (dx, dy, dh, whole units) and target (8.8 fixed point) of the flight.
         child->targetX = obj->target->part->homeX + 0x3600;
         child->targetY = obj->target->part->homeY;
         child->targetZ = child->baseZ;
         ARC_FROM_BASE(child);
-        dx = child->targetX - (child->u.dx << 8);
-        dy = child->targetY - (child->dy << 8);
-
-        // Height = 0x30 - curve * (timer - duration / 2)^2, so curve = 0x30 / half^2.
-        duration = SQRT(dx * dx + dy * dy) / 0x200;
-        half = duration / 2;
-        curve = 0x3000 / (half * half);
-        if (curve == 1)
-        {
-            curve = 2;
-        }
-        child->work.arc.curve = -curve;
-        child->work.arc.frames = duration;
-        child->work.arc.dx = dx;
-        child->work.arc.dy = dy;
+        START_ARC(child, 0x3000, 0x200);
         child->timer = 0;
-        child->state = obj_child_arc_land;
-        child->targetZ = obj->work.vars[0]; // spin per frame while in flight
+        child->state = ice_block_fly;
+        child->targetZ = obj->work.vars[0];
         play_sound(0x57, -1);
-        obj->state = obj_idle_when_pose_active;
+        obj->state = ice_snifit_toss_end;
     }
 }
 
-// Flight of a child thrown by obj_spawn_arc_child: over arc.frames frames it moves in a straight line
-// from (dx, dy) by (arc.dx, arc.dy) and along a parabola that peaks 0x30 units above dh, spinning
-// its pose by targetH each frame. Once it is down to 8 units it lands next to its owner's target
-// with effect 0x10A5 and action 1, and drifts left faster the faster it spun.
-void obj_child_arc_land(struct Actor *obj)
+/* targetZ is the attack's argument, targetX the speed of the slide. */
+void ice_block_fly(struct Actor *obj)
 {
     obj->sprite->rotation += obj->targetZ;
     FLY_ARC(obj, 0x3000);
@@ -754,28 +647,24 @@ void obj_child_arc_land(struct Actor *obj)
             obj->targetX = 0x300;
             break;
         }
-        obj->state = obj_drift_by_target_x;
+        obj->state = ice_block_slide;
         play_sound(0x3B, -1);
     }
 }
 
-// When the state is free, starts the object's wait-for-input action: sets action 5 aimed at
-// the owner's target, flags it, starts its motion and switches it to obj_wait_index_then_dx.
-void obj_wait_free_action5(struct Actor *obj)
+void ice_snifit_shoot_approach(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x3800, obj->target->part->homeY, obj->baseZ, 0x200);
-        obj->timer = obj->work.vars[0];
+        obj->timer = obj->work.burst.shots;
         play_sound(0x81, -1);
-        obj->state = obj_wait_index_then_dx;
+        obj->state = ice_snifit_shoot_arrive;
     }
 }
 
-/* When the pose's animation has ended, the actor plays its action and spawns an effect, then appends a new
- * child (0x4107) at the end of its child chain. The child gets the owner's link and drifts left. */
-void obj_spawn_child_append(struct Actor *obj)
+void ice_snifit_shoot_fire(struct Actor *obj)
 {
     struct Actor *spawned;
     struct Actor *tail;
@@ -786,7 +675,7 @@ void obj_spawn_child_append(struct Actor *obj)
         effect_spawn_at(0x10B5, BASE_PX(obj), obj);
         spawned = obj_spawn(obj->part, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                             obj->baseZ / 0x100 + 4, obj->sprite->oam.bits.flipX, 1);
-        /* the walk always ends at NULL, so the store below goes to address 0x30, as in the original */
+        /* the walk always ends at NULL: a bug of the original, the store goes to address 0x30 */
         tail = obj->child;
         while (tail != NULL)
         {
@@ -797,20 +686,17 @@ void obj_spawn_child_append(struct Actor *obj)
         spawned->handler68 = actor_end_attack;
         share_attack(spawned, obj);
         obj_list_push_default(spawned);
-        spawned->handlers[0] = obj_link_owner_callback;
-        spawned->handlers[1] = obj_contact_callback;
+        spawned->handlers[0] = ice_shot_touch;
+        spawned->handlers[1] = ice_shot_hit_by_jump;
         spawned->drawGroup = obj->drawGroup;
-        spawned->state = obj_drift_left_child;
-        obj->u.dx = obj->work.vars[1];
+        spawned->state = ice_shot_fly;
+        obj->u.dx = obj->work.burst.pause;
         play_sound(0x85, -1);
-        obj->state = obj_timer_dx_steps;
+        obj->state = ice_snifit_shoot_next;
     }
 }
 
-/* Plays the wait animation while dx counts down: when dx runs out, the timer ticks. While the
-   timer is left, it plays action 7 and goes on to obj_spawn_child_append; when the timer is
-   used up it plays action 9 and waits for the index to reach zero (enemy_go_home_when_there). */
-void obj_timer_dx_steps(struct Actor *obj)
+void ice_snifit_shoot_next(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -827,7 +713,7 @@ void obj_timer_dx_steps(struct Actor *obj)
     if (--obj->timer > 0)
     {
         sprite_set_action(obj, 7, 0, 0);
-        obj->state = obj_spawn_child_append;
+        obj->state = ice_snifit_shoot_fire;
     }
     else
     {
@@ -836,9 +722,7 @@ void obj_timer_dx_steps(struct Actor *obj)
     }
 }
 
-// Contact callback: if jump_contact_check returns nothing (0), the actor starts falling and removes itself,
-// with effect 0x10C6 spawned at its base point. Otherwise returns jump_contact_check's answer.
-s32 obj_contact_callback(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 ice_shot_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = jump_contact_check(obj, partner, kind);
 
@@ -846,85 +730,58 @@ s32 obj_contact_callback(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         return result;
     }
-    obj->state = obj_fall_and_remove;
+    obj->state = ice_shot_fall;
     effect_spawn_at(0x10C6, BASE_PX(obj), obj);
     return 0;
 }
 
-// Unlinks the object from its owner (partner link 0xFF), then sets its state to place its sprite
-// and remove it. Returns 0.
-s32 obj_link_owner_callback(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 ice_shot_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->target, 0xFF);
-    obj->state = obj_place_sprite_and_remove;
+    obj->state = ice_shot_burst;
     return 0;
 }
 
-/* Drifts the object left by 0x133 (8.8 fixed point) per frame, wrapping back by 0x34 when it goes
- * negative; releases it once it is 32 pixels off the left edge. */
-void obj_drift_left_child(struct Actor *obj)
+void ice_shot_fly(struct Actor *obj)
 {
-    s32 x;
-    s32 oldX = obj->posX;
-
-    x = oldX + -0x133;
-    obj->posX = x;
-    if (x < 0)
-    {
-        x = oldX - 0x34;
-    }
-    oldX = x >> 8;
-    if (oldX <= -0x20)
+    obj->posX -= 0x133;
+    if (obj->posX / 0x100 <= -0x20)
     {
         obj_release(obj);
     }
 }
 
-/* Waits until the object's index reaches 0, then switches the sprite to action 6, takes the jump arc's
-   height curve (vars[0]) as its dx and hands over to obj_dx_timer_then_action7. */
-void obj_wait_index_then_dx(struct Actor *obj)
+void ice_snifit_shoot_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 6, 0, 0);
-        obj->u.dx = obj->work.vars[0];
-        obj->state = obj_dx_timer_then_action7;
+        obj->u.dx = obj->work.burst.shots;
+        obj->state = ice_snifit_shoot_charge;
     }
 }
 
-/* Returns 1 while other is not this object's reference (data->child). Once it is, spawns effect 0x10AD at the
- * object's base position, switches the object to obj_remove_callback and returns 0. */
-s32 obj_owner_check_place(struct Actor *obj, struct Actor *other, s32 kind)
+s32 ice_block_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    u32 result;
     if (other != other->part->body.child)
     {
-        result = 1;
+        return 1;
     }
-    else
-    {
-        effect_spawn_at(0x10AD, BASE_PX(obj), obj);
-        obj->state = obj_remove_callback;
-        result = 0;
-    }
-    return result;
+    effect_spawn_at(0x10AD, BASE_PX(obj), obj);
+    obj->state = ice_block_remove;
+    return 0;
 }
 
-/* Drift step: obj->x becomes its offset from targetX (x - targetX, stored back in obj->x). The object is
- * released once that offset puts it more than 32 pixels past the left edge. */
-void obj_drift_by_target_x(struct Actor *obj)
+void ice_block_slide(struct Actor *obj)
 {
-    s32 x = obj->posX - obj->targetX;
-    obj->posX = x;
-    if (x / 0x100 < -0x20)
+    obj->posX -= obj->targetX;
+    if (obj->posX / 0x100 < -0x20)
     {
         obj_release(obj);
     }
 }
 
-// While the object's animation has ended, the object moves to enemy_go_home_when_there. Does nothing while the flag is
-// clear.
-void obj_idle_when_pose_active(struct Actor *obj)
+void ice_snifit_toss_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -932,108 +789,71 @@ void obj_idle_when_pose_active(struct Actor *obj)
     }
 }
 
-/* Starts the curve when the object has no curve counter yet: sets it to 2 and vars[1] to 1. Then moves
- * on to obj_wait_free_action5. Always returns 1. */
-u32 obj_init_curve_then_action5(struct Actor *obj)
+/* The arguments: how many shots (0: 2) and the frames between them. */
+u32 ice_snifit_shoot(struct Actor *obj)
 {
-    if (obj->work.vars[0] == 0)
+    if (obj->work.burst.shots == 0)
     {
-        obj->work.vars[0] = 2;
-        obj->work.vars[1] = 1;
+        obj->work.burst.shots = 2;
+        obj->work.burst.pause = 1;
     }
-    obj->state = obj_wait_free_action5;
+    obj->state = ice_snifit_shoot_approach;
     return 1;
 }
 
-/* Enters the arc wait state: obj_wait_free_action2_arc runs next (it waits until the object is free, then
- * plays action 2). Returns 1 (step done). */
-u32 obj_arc_init_wait(struct Actor *obj)
+u32 ice_snifit_toss(struct Actor *obj)
 {
-    obj->state = obj_wait_free_action2_arc;
+    obj->state = ice_snifit_toss_start;
     return 1;
 }
 
-/* Falls the actor: moves it left by 0x133 and down by 0x200 each frame, and releases it once it
-   is off the left edge or has dropped to the floor. */
-void obj_fall_and_remove(struct Actor *obj)
+void ice_shot_fall(struct Actor *obj)
 {
-    s32 xOld = obj->posX;
-    s32 xNew = xOld - 0x133;
-    s32 hOld;
-    s32 hNew;
-    s32 xChk;
-    s32 hChk;
-
-    obj->posX = xNew;
-    hOld = obj->posZ;
-    hNew = hOld - 0x200;
-    obj->posZ = hNew;
-    xChk = xNew;
-    if (xChk < 0)
+    obj->posX -= 0x133;
+    obj->posZ -= 0x200;
+    if (obj->posX / 0x100 <= -0x20 || obj->posZ / 0x100 <= 0)
     {
-        xChk = xOld - 0x34;
+        obj_release(obj);
     }
-    if ((xChk >> 8) > -0x20)
-    {
-        hChk = hNew;
-        if (hChk < 0)
-        {
-            hChk = hOld - 0x101;
-        }
-        if ((hChk >> 8) > 0)
-        {
-            return;
-        }
-    }
-    obj_release(obj);
 }
 
-/* Spawns effect 0x10BE at the object's base position (in pixels), owned by the object, then
-   releases the object. */
-void obj_place_sprite_and_remove(struct Actor *obj)
+void ice_shot_burst(struct Actor *obj)
 {
     effect_spawn_at(0x10BE, BASE_PX(obj), obj);
     obj_release(obj);
 }
 
-void obj_dx_timer_then_action7(struct Actor *obj)
+void ice_snifit_shoot_charge(struct Actor *obj)
 {
-    /* While the pose's timed flag (0x8) is set, count dx down. When it reaches
-       zero, switch the sprite to action 7 and move on to obj_spawn_child_append. */
     if (obj->sprite->flags.bits.animDone)
     {
         if (--obj->u.dx <= 0)
         {
             sprite_set_action(obj, 7, 0, 0);
-            obj->state = obj_spawn_child_append;
+            obj->state = ice_snifit_shoot_fire;
         }
     }
 }
 
-/* State handler that releases the object (obj_release); set by obj_owner_check_place once the owner is
- * gone. */
-void obj_remove_callback(struct Actor *obj)
+void ice_block_remove(struct Actor *obj)
 {
     obj_release(obj);
 }
 
-/* Waits until the world is free (is_state_busy() is 0), then starts the ready action (2) and moves
- * the object's state on to obj_pose_then_spawn_arc. */
-void obj_wait_free_action2_arc(struct Actor *obj)
+void ice_snifit_toss_start(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_pose_then_spawn_arc;
+        obj->state = ice_snifit_toss_raise;
     }
 }
 
-/* When the pose's animation has ended, switches the sprite to action 3 and starts obj_spawn_arc_child. */
-void obj_pose_then_spawn_arc(struct Actor *obj)
+void ice_snifit_toss_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->state = obj_spawn_arc_child;
+        obj->state = ice_snifit_toss_throw;
     }
 }

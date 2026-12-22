@@ -402,6 +402,44 @@ union ActorWork
         s32 count; /* of drops or threats */
     } eeker;
 
+    /* throws one thing after the other */
+    struct
+    {
+        s32 first; /* index of the hero it starts with */
+        s32 next;
+        s32 left; /* throws still to come */
+    } volley;
+
+    struct
+    {
+        s32 shots;
+        s32 pause; /* frames between them */
+    } burst;
+
+    /* waits for a while that chance picks, then attacks */
+    struct
+    {
+        s32 count;
+        s32 minWait; /* frames */
+        s32 maxWait;
+        s32 timer; /* before that: the gravity of its hop */
+    } strike;
+
+    struct
+    {
+        s32 minWait; /* frames */
+        s32 waitRange;
+        s32 distance; /* how far from the hero it waits, in pixels */
+    } ambush;
+
+    struct
+    {
+        s32 delay; /* frames */
+        s32 speed;
+        s32 unused;
+        s32 variant; /* which of the enemy's two attacks */
+    } charge;
+
     /* a Malibut's bubble */
     struct
     {
