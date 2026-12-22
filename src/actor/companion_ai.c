@@ -39,40 +39,40 @@
         (obj)->ai.busy = 1;     \
     } while (0)
 
-void drifter_start_chase(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
+void drifter_start_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s32 wanderDist = 0x200;
     s32 height = 0x6C00;
     u8 relative = MOVE_RELATIVE;
     u8 idx;
 
-    if (find_active_entry(owner, &idx) == 0)
+    if (find_active_entry(room, &idx) == 0)
     {
-        enemy_wander_straight(ent, 0x40, wanderDist);
-        enemy_start_timed_move_z(ent, height, 0, MOVE_RELATIVE);
-        DRIFTER_START_MOVE(ent);
-        *stateOut = drifter_wander;
+        enemy_wander_straight(enemy, 0x40, wanderDist);
+        enemy_start_timed_move_z(enemy, height, 0, MOVE_RELATIVE);
+        DRIFTER_START_MOVE(enemy);
+        steps->now = drifter_wander;
     }
     else
     {
-        struct FieldObj *partner = room_entry(owner, idx);
-        s32 dx = partner->posX - ent->posX;
-        s32 dy = partner->posY - ent->posY;
+        struct FieldObj *partner = room_entry(room, idx);
+        s32 dx = partner->posX - enemy->posX;
+        s32 dy = partner->posY - enemy->posY;
         s32 scale = SQRT(dx * dx + dy * dy + 0x6C00 * 0x6C00) / 0x100;
         s32 zTarget;
 
         dx = dx / scale * 0xA0;
         dy = dy / scale * 0xA0;
         zTarget = partner->posZ + partner->zOffset + 0x2000;
-        enemy_start_timed_move(ent, dx, dy, 0x28, relative);
-        enemy_start_timed_move_z(ent, zTarget, 0x28, MOVE_RELATIVE);
-        DRIFTER_START_MOVE(ent);
-        ent->ai.movesInZ = 1;
-        *stateOut = drifter_chase;
+        enemy_start_timed_move(enemy, dx, dy, 0x28, relative);
+        enemy_start_timed_move_z(enemy, zTarget, 0x28, MOVE_RELATIVE);
+        DRIFTER_START_MOVE(enemy);
+        enemy->ai.movesInZ = 1;
+        steps->now = drifter_chase;
     }
 }
 
-u8 drifter_bro_in_reach(struct Room *owner, struct FieldObj *ent)
+u8 drifter_bro_in_reach(struct Room *room, struct FieldObj *enemy)
 {
     const struct DiveSensor *sensor;
     s16 box[8];
@@ -81,22 +81,22 @@ u8 drifter_bro_in_reach(struct Room *owner, struct FieldObj *ent)
     s16 x;
     s16 y;
 
-    sensor = ent->ai.sensor;
-    if (!ent->ai.broInReach)
+    sensor = enemy->ai.sensor;
+    if (!enemy->ai.broInReach)
     {
         return 0;
     }
-    if (find_active_entry(owner, &slot) == 0)
+    if (find_active_entry(room, &slot) == 0)
     {
         return 0;
     }
-    if (!ent->ai.chasesBro)
+    if (!enemy->ai.chasesBro)
     {
         return 0;
     }
-    member = room_entry(owner, slot);
-    x = ent->posX / 0x100;
-    y = ent->posY / 0x100;
+    member = room_entry(room, slot);
+    x = enemy->posX / 0x100;
+    y = enemy->posY / 0x100;
     box[0] = x - sensor->reach.left * 0x10;
     box[3] = y - sensor->reach.top * 0x10;
     box[1] = x + sensor->reach.right * 0x10;
@@ -104,69 +104,69 @@ u8 drifter_bro_in_reach(struct Room *owner, struct FieldObj *ent)
     return point_in_box(box, member, 0x7FFF, 0) == 1;
 }
 
-void hidden_blooper_appear(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
+void hidden_blooper_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    const struct DiveParams *params = ent->ai.rec;
+    const struct DiveParams *params = enemy->ai.rec;
 
-    ent->ai.index = RANDOM(4);
-    obj_set_visible(ent, 1);
-    ent->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    ent->state = 1;
-    sprite_set_anim(ent->sprite, 1, -1, NULL, 0);
-    sprite_step_anim(ent->sprite);
-    ent->sprite->animSpeed = params->appearAnimSpeed[ent->ai.index];
-    ent->touchable = 0;
-    ent->stoppedByBros = 0;
-    ent->solidToBros = 0;
-    ent->ai.bit4 = 1;
-    stateOut[0] = hidden_blooper_first_dive;
-    stateOut[1] = hidden_blooper_first_chase;
+    enemy->ai.index = RANDOM(4);
+    obj_set_visible(enemy, 1);
+    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    enemy->state = 1;
+    sprite_set_anim(enemy->sprite, 1, -1, NULL, 0);
+    sprite_step_anim(enemy->sprite);
+    enemy->sprite->animSpeed = params->appearAnimSpeed[enemy->ai.index];
+    enemy->touchable = 0;
+    enemy->stoppedByBros = 0;
+    enemy->solidToBros = 0;
+    enemy->ai.bit4 = 1;
+    steps->now = hidden_blooper_first_dive;
+    steps->next = hidden_blooper_first_chase;
 }
 
-void hidden_blooper_first_dive(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
+void hidden_blooper_first_dive(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &ent->ai;
-    const struct DiveParams *params = ent->ai.rec;
-    const struct DiveSensor *sensor = ent->ai.sensor;
+    struct FieldObjAi *ai = &enemy->ai;
+    const struct DiveParams *params = enemy->ai.rec;
+    const struct DiveSensor *sensor = enemy->ai.sensor;
     s32 dx;
     s32 dy;
     s32 dist;
     s32 dz;
     u8 speed;
 
-    if (ent->ai.bit4)
+    if (enemy->ai.bit4)
     {
-        if (ent->sprite->flags.bits.animDone)
+        if (enemy->sprite->flags.bits.animDone)
         {
-            struct FieldObj *partner = enemy_target_bro(owner);
+            struct FieldObj *partner = enemy_target_bro(room);
 
-            obj_place(ent, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, 1, 0);
-            dx = partner->posX - ent->posX;
-            dy = partner->posY - ent->posY;
+            obj_place(enemy, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, 1, 0);
+            dx = partner->posX - enemy->posX;
+            dy = partner->posY - enemy->posY;
             dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
-            dz = partner->posZ + (sensor->flyHeight << 8) - (ent->posZ + ent->zOffset);
+            dz = partner->posZ + (sensor->flyHeight << 8) - (enemy->posZ + enemy->zOffset);
             speed = *(params->diveLength + ai->index);
             dx = speed * DIV(dx, dist);
             dy = speed * DIV(dy, dist);
-            enemy_start_move_xyz(ent, dx, dy, dz, *(params->diveSpeed + ai->index), MOVE_RELATIVE);
-            sprite_set_anim(ent->sprite, 0, 2, NULL, 0);
-            sprite_step_anim(ent->sprite);
-            ent->sprite->animSpeed = *(params->diveAnimSpeed + ai->index);
-            ent->touchable = 1;
-            ent->stoppedByBros = 1;
-            ent->solidToBros = 1;
+            enemy_start_move_xyz(enemy, dx, dy, dz, *(params->diveSpeed + ai->index), MOVE_RELATIVE);
+            sprite_set_anim(enemy->sprite, 0, 2, NULL, 0);
+            sprite_step_anim(enemy->sprite);
+            enemy->sprite->animSpeed = *(params->diveAnimSpeed + ai->index);
+            enemy->touchable = 1;
+            enemy->stoppedByBros = 1;
+            enemy->solidToBros = 1;
             ai->bit4 = 0;
         }
     }
     else
     {
-        if (ent->sprite->animTime > 0xFF)
+        if (enemy->sprite->animTime > 0xFF)
         {
-            ent->state = 5;
+            enemy->state = 5;
         }
-        if (enemy_move_step_xyz(ent) == 0)
+        if (enemy_move_step_xyz(enemy) == 0)
         {
-            *stateOut = hidden_blooper_first_drop;
+            steps->now = hidden_blooper_first_drop;
         }
     }
 }
@@ -191,20 +191,20 @@ void hidden_blooper_first_dive(struct Room *owner, struct FieldObj *ent, EnemyFn
         (obj)->state = 4;                                 \
     }
 
-void hidden_blooper_first_drop(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
+void hidden_blooper_first_drop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    HIDDEN_BLOOPER_AIM_DROP(owner, ent, dropSpeed);
-    *stateOut = hidden_blooper_drop;
+    HIDDEN_BLOOPER_AIM_DROP(room, enemy, dropSpeed);
+    steps->now = hidden_blooper_drop;
 }
 
-void hidden_blooper_start_chase(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
+void hidden_blooper_start_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &ent->ai;
-    const struct DiveParams *params = ent->ai.rec;
-    const struct DiveSensor *sensor = ent->ai.sensor;
-    struct FieldObj *partner = enemy_target_bro(owner);
-    s32 dx = partner->posX - ent->posX;
-    s32 dy = partner->posY - ent->posY;
+    struct FieldObjAi *ai = &enemy->ai;
+    const struct DiveParams *params = enemy->ai.rec;
+    const struct DiveSensor *sensor = enemy->ai.sensor;
+    struct FieldObj *partner = enemy_target_bro(room);
+    s32 dx = partner->posX - enemy->posX;
+    s32 dy = partner->posY - enemy->posY;
     s32 dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
     s32 dz;
     u8 speed;
@@ -214,51 +214,52 @@ void hidden_blooper_start_chase(struct Room *owner, struct FieldObj *ent, EnemyF
     s32 outC;
     s32 rise = sensor->flyHeight << 8;
 
-    dz = partner->posZ + rise - (ent->posZ + ent->zOffset);
+    dz = partner->posZ + rise - (enemy->posZ + enemy->zOffset);
     speed = *(params->chaseLength + ai->index);
     dx = DIV(dx, dist) * speed;
     dy = DIV(dy, dist) * speed;
     frames = *(params->chaseSpeed + ai->index);
-    if (TILE_QUERY_CONST(owner->map, ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1)->openTop)
+    if (TILE_QUERY_CONST(room->map, enemy->posX, enemy->posY, &outA, &outB, &outC, (u8)0, (u8)1)->openTop)
     {
-        enemy_start_move_xyz(ent, partner->posX, partner->posY, partner->posZ + rise, frames, MOVE_ABSOLUTE);
+        enemy_start_move_xyz(enemy, partner->posX, partner->posY, partner->posZ + rise, frames,
+                             MOVE_ABSOLUTE);
     }
     else
     {
-        enemy_start_move_xyz(ent, dx, dy, dz, frames, MOVE_RELATIVE);
+        enemy_start_move_xyz(enemy, dx, dy, dz, frames, MOVE_RELATIVE);
     }
-    ent->state = 4;
-    ent->sprite->animSpeed = *(params->chaseAnimSpeed + ai->index);
-    *stateOut = hidden_blooper_chase;
+    enemy->state = 4;
+    enemy->sprite->animSpeed = *(params->chaseAnimSpeed + ai->index);
+    steps->now = hidden_blooper_chase;
 }
 
-void hidden_blooper_start_drop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_start_drop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[8];
 
-    HIDDEN_BLOOPER_AIM_DROP(parent, obj, sinkSpeed);
-    slot[0] = hidden_blooper_drop;
-    enemy_load_box(box, obj, BOX_IN_PARAMS | BOX_U16, 0);
-    if (point_in_box(box, obj, 0x7FFF, 0) != 0)
+    HIDDEN_BLOOPER_AIM_DROP(room, enemy, sinkSpeed);
+    steps->now = hidden_blooper_drop;
+    enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U16, 0);
+    if (point_in_box(box, enemy, 0x7FFF, 0) != 0)
     {
-        slot[1] = hidden_blooper_start_chase;
+        steps->next = hidden_blooper_start_chase;
     }
     else
     {
-        slot[1] = hidden_blooper_start_home;
+        steps->next = hidden_blooper_start_home;
     }
 }
 
-void hidden_blooper_start_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_start_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s32 hoverOffset = -0x2000;
     u8 relative = MOVE_RELATIVE;
-    struct FieldObjAi *ai = &obj->ai;
-    const struct DiveParams *params = obj->ai.rec;
-    s32 dx = obj->ai.homeX - obj->posX;
-    s32 dy = obj->ai.homeY - obj->posY;
+    struct FieldObjAi *ai = &enemy->ai;
+    const struct DiveParams *params = enemy->ai.rec;
+    s32 dx = enemy->ai.homeX - enemy->posX;
+    s32 dy = enemy->ai.homeY - enemy->posY;
     s32 dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
-    u8 stepLen = *(params->homeLength + obj->ai.index);
+    u8 stepLen = *(params->homeLength + enemy->ai.index);
     s32 curZ;
     s32 homeZ;
     s32 zTarget;
@@ -266,8 +267,8 @@ void hidden_blooper_start_home(struct Room *parent, struct FieldObj *obj, EnemyF
 
     dx = DIV(dx, dist) * stepLen;
     dy = DIV(dy, dist) * stepLen;
-    curZ = obj->posZ + obj->zOffset;
-    homeZ = obj->ai.homeZ + obj->ai.homeZOffset;
+    curZ = enemy->posZ + enemy->zOffset;
+    homeZ = enemy->ai.homeZ + enemy->ai.homeZOffset;
     if (curZ > homeZ)
     {
         zTarget = 0x2000;
@@ -277,14 +278,14 @@ void hidden_blooper_start_home(struct Room *parent, struct FieldObj *obj, EnemyF
         zTarget = homeZ - (curZ + hoverOffset);
     }
     speed = *(params->homeSpeed + ai->index);
-    enemy_start_move_xyz(obj, dx, dy, zTarget, speed, relative);
-    obj->state = 4;
-    obj->sprite->animSpeed = *(params->homeAnimSpeed + ai->index);
-    slot[0] = hidden_blooper_go_home;
-    slot[1] = hidden_blooper_drop_on_way_home;
+    enemy_start_move_xyz(enemy, dx, dy, zTarget, speed, relative);
+    enemy->state = 4;
+    enemy->sprite->animSpeed = *(params->homeAnimSpeed + ai->index);
+    steps->now = hidden_blooper_go_home;
+    steps->next = hidden_blooper_drop_on_way_home;
 }
 
-void hidden_blooper_go_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_go_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 homeBox[8];
     s16 homeY;
@@ -294,57 +295,57 @@ void hidden_blooper_go_home(struct Room *parent, struct FieldObj *obj, EnemyFn *
     s16 y;
     u16 halfWidth;
 
-    homeX = obj->ai.homeX / 0x100;
-    homeY = obj->ai.homeY / 0x100;
-    x = DIV(obj->posX, 0x100);
-    y = DIV(obj->posY, 0x100);
-    halfWidth = DIV(obj->tileBoxWidth, 0x200);
-    if (obj->sprite->frame == 2)
+    homeX = enemy->ai.homeX / 0x100;
+    homeY = enemy->ai.homeY / 0x100;
+    x = DIV(enemy->posX, 0x100);
+    y = DIV(enemy->posY, 0x100);
+    halfWidth = DIV(enemy->tileBoxWidth, 0x200);
+    if (enemy->sprite->frame == 2)
     {
-        obj->state = 5;
+        enemy->state = 5;
     }
-    moving = enemy_move_step_xyz(obj);
+    moving = enemy_move_step_xyz(enemy);
     homeBox[0] = homeX - 0x19;
     homeBox[3] = homeY - 0x13;
     homeBox[1] = homeX + 0x19;
     homeBox[2] = homeY + 0x13;
-    if (slot[1] != hidden_blooper_start_leave && x + halfWidth >= homeBox[0] && x - halfWidth <= homeBox[1] &&
-        y >= homeBox[3] && y - DIV(obj->tileBoxDepth, 0x100) <= homeBox[2])
+    if (steps->next != hidden_blooper_start_leave && x + halfWidth >= homeBox[0] &&
+        x - halfWidth <= homeBox[1] && y >= homeBox[3] && y - DIV(enemy->tileBoxDepth, 0x100) <= homeBox[2])
     {
-        slot[1] = hidden_blooper_start_leave;
+        steps->next = hidden_blooper_start_leave;
     }
     if (moving == 0)
     {
-        slot[0] = slot[1];
+        steps->now = steps->next;
     }
 }
 
-void hidden_blooper_leave(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_leave(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    const struct DiveParams *params = obj->ai.rec;
+    const struct DiveParams *params = enemy->ai.rec;
 
-    if (obj->ai.timer != 0)
+    if (enemy->ai.timer != 0)
     {
-        obj->zOffset -= obj->moveStepZ;
-        if (obj->posZ + obj->zOffset <= obj->moveDestZ)
+        enemy->zOffset -= enemy->moveStepZ;
+        if (enemy->posZ + enemy->zOffset <= enemy->moveDestZ)
         {
-            obj->state = 1;
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            sprite_set_anim(obj->sprite, 2, -1, NULL, 0);
-            sprite_step_anim(obj->sprite);
-            obj->sprite->animSpeed = *(params->leaveAnimSpeed + obj->ai.index);
-            obj->touchable = 0;
-            obj->stoppedByBros = 0;
-            obj->solidToBros = 0;
-            obj->ai.timer = 0;
+            enemy->state = 1;
+            enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_anim(enemy->sprite, 2, -1, NULL, 0);
+            sprite_step_anim(enemy->sprite);
+            enemy->sprite->animSpeed = *(params->leaveAnimSpeed + enemy->ai.index);
+            enemy->touchable = 0;
+            enemy->stoppedByBros = 0;
+            enemy->solidToBros = 0;
+            enemy->ai.timer = 0;
         }
     }
-    else if (obj->sprite->animTime > 0x84F)
+    else if (enemy->sprite->animTime > 0x84F)
     {
-        obj->state = 0;
-        slot[0] = hidden_blooper_hide;
-        slot[1] = hidden_blooper_reset;
-        hidden_blooper_hide(parent, obj, slot);
+        enemy->state = 0;
+        steps->now = hidden_blooper_hide;
+        steps->next = hidden_blooper_reset;
+        hidden_blooper_hide(room, enemy, steps);
     }
 }
 
@@ -367,178 +368,178 @@ enum BuriedFishState
     BURIED_FISH_HOP_OFF,
 };
 
-void buried_fish_chase_unused(struct Room *parent, struct FieldObj *obj)
+void buried_fish_chase_unused(struct Room *room, struct FieldObj *enemy)
 {
-    struct FieldObjAi *ai = &obj->ai;
+    struct FieldObjAi *ai = &enemy->ai;
     u8 activeIdx;
     struct FieldObj *bro;
     u16 speed;
     const struct SandCheepSensor *sensor;
 
-    if (find_active_entry(parent, &activeIdx) == 0 || enemy_bros_in_home(parent, obj, 0) == -1)
+    if (find_active_entry(room, &activeIdx) == 0 || enemy_bros_in_home(room, enemy, 0) == -1)
     {
-        buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
+        buried_fish_set_state(room, enemy, BURIED_FISH_WANDER);
         return;
     }
-    sensor = obj->ai.sensor;
-    if (sensor->strikes != 0 && (u8)buried_fish_bro_in_reach(parent, obj) != 0 &&
-        (parent->front->action == ACTION_RISE || parent->back->action == ACTION_RISE))
+    sensor = enemy->ai.sensor;
+    if (sensor->strikes != 0 && (u8)buried_fish_bro_in_reach(room, enemy) != 0 &&
+        (room->front->action == ACTION_RISE || room->back->action == ACTION_RISE))
     {
-        buried_fish_set_state(parent, obj, BURIED_FISH_EMERGE);
+        buried_fish_set_state(room, enemy, BURIED_FISH_EMERGE);
         return;
     }
-    bro = room_entry(parent, activeIdx);
+    bro = room_entry(room, activeIdx);
     speed = *(ENEMY_PARAMS(ai, SandCheepParams)->chaseSpeed + ai->index);
-    obj->heading = vector_heading(bro->posX - obj->posX, bro->posY - obj->posY);
-    enemy_start_move(obj, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
-    enemy_move_step_5(obj);
+    enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
+    enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
+    enemy_move_step_5(enemy);
 }
 
-void buried_fish_emerge(struct Room *parent, struct FieldObj *obj)
+void buried_fish_emerge(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct Sprite *cell = obj->sprite;
+    struct Sprite *cell = enemy->sprite;
 
-    if (obj->ai.timer != 0)
+    if (enemy->ai.timer != 0)
     {
         if (cell->frame > 8)
         {
-            obj->solidToBros = 0;
-            obj->touchable = 0;
-            obj->stoppedByBros = 0;
+            enemy->solidToBros = 0;
+            enemy->touchable = 0;
+            enemy->stoppedByBros = 0;
         }
         /* on the last tick of the frame */
         if (cell->frame > 13 && cell->frameTime - cell->animSpeed <= 0)
         {
-            obj->solidToBros = 1;
-            obj->touchable = 1;
-            obj->stoppedByBros = 1;
-            buried_fish_play_state(parent, obj, BURIED_FISH_JUMP_UP);
-            obj->ai.timer = 0;
+            enemy->solidToBros = 1;
+            enemy->touchable = 1;
+            enemy->stoppedByBros = 1;
+            buried_fish_play_state(room, enemy, BURIED_FISH_JUMP_UP);
+            enemy->ai.timer = 0;
         }
     }
     else if (cell->frame > 1 && cell->frameTime - cell->animSpeed <= 0)
     {
-        buried_fish_set_state(parent, obj, BURIED_FISH_LEAP);
+        buried_fish_set_state(room, enemy, BURIED_FISH_LEAP);
     }
 }
 
 /* On the ground it digs itself in; on a hidden Luigi it shakes. */
-static inline void buried_fish_land(struct Room *parent, struct FieldObj *obj)
+static inline void buried_fish_land(struct Room *room, struct FieldObj *enemy)
 {
-    obj->zOffset = 0;
-    obj->hasShadow = 0;
-    if (enemy_on_buried_luigi(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) != 0)
+    enemy->zOffset = 0;
+    enemy->hasShadow = 0;
+    if (enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset) != 0)
     {
-        buried_fish_set_state(parent, obj, BURIED_FISH_SHAKE);
+        buried_fish_set_state(room, enemy, BURIED_FISH_SHAKE);
     }
     else
     {
-        buried_fish_set_state(parent, obj, BURIED_FISH_DIG_IN);
+        buried_fish_set_state(room, enemy, BURIED_FISH_DIG_IN);
     }
 }
 
 /* It flies along with a quarter of the bro's own speed. */
-void buried_fish_leap(struct Room *parent, struct FieldObj *obj)
+void buried_fish_leap(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    s32 dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
+    s32 dir = DIV(enemy->moveDestZ - enemy->moveStartZ, 4);
     struct FieldObj *target;
     s32 vx;
 
     if (dir != 0)
     {
         s32 absDir = SQRT(dir * dir);
-        s32 rise = DIV(dir * obj->moveStepZ, absDir);
+        s32 rise = DIV(dir * enemy->moveStepZ, absDir);
 
-        obj->zOffset += rise;
+        enemy->zOffset += rise;
     }
-    obj->moveStepZ -= obj->gravity;
-    if (obj->moveStepZ < 0)
+    enemy->moveStepZ -= enemy->gravity;
+    if (enemy->moveStepZ < 0)
     {
-        if (obj->ai.bit4)
+        if (enemy->ai.bit4)
         {
-            buried_fish_play_state(parent, obj, BURIED_FISH_FALL);
-            obj->ai.bit4 = 0;
+            buried_fish_play_state(room, enemy, BURIED_FISH_FALL);
+            enemy->ai.bit4 = 0;
         }
-        if (obj->zOffset <= 0x400)
+        if (enemy->zOffset <= 0x400)
         {
-            buried_fish_land(parent, obj);
+            buried_fish_land(room, enemy);
             return;
         }
     }
-    vx = obj->speedX;
-    target = parent->front;
-    obj->posX += vx + target->speedX / 4;
-    obj->posY += obj->speedY + target->speedY / 4;
+    vx = enemy->speedX;
+    target = room->front;
+    enemy->posX += vx + target->speedX / 4;
+    enemy->posY += enemy->speedY + target->speedY / 4;
 }
 
-void buried_fish_dig_in(struct Room *parent, struct FieldObj *obj)
+void buried_fish_dig_in(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[8];
-    struct Sprite *cell = obj->sprite;
+    struct Sprite *cell = enemy->sprite;
 
-    if (obj->ai.timer != 0)
+    if (enemy->ai.timer != 0)
     {
         if (cell->frame > 2)
         {
-            obj->solidToBros = 0;
-            obj->touchable = 0;
-            obj->stoppedByBros = 0;
+            enemy->solidToBros = 0;
+            enemy->touchable = 0;
+            enemy->stoppedByBros = 0;
         }
         /* on the last tick of the frame */
         if (cell->frame > 3 && cell->frameTime - cell->animSpeed <= 0)
         {
-            buried_fish_play_state(parent, obj, BURIED_FISH_UNDER);
-            obj->ai.timer = 0;
+            buried_fish_play_state(room, enemy, BURIED_FISH_UNDER);
+            enemy->ai.timer = 0;
         }
     }
     else
     {
         if (cell->frame != 0)
         {
-            obj->solidToBros = 1;
-            obj->touchable = 1;
-            obj->stoppedByBros = 1;
+            enemy->solidToBros = 1;
+            enemy->touchable = 1;
+            enemy->stoppedByBros = 1;
         }
         if (cell->frame > 2 && cell->frameTime - cell->animSpeed <= 0)
         {
-            obj->state = 0;
-            enemy_load_box(box, obj, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-            if (point_in_box(box, obj, 0x7FFF, 0))
+            enemy->state = 0;
+            enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
+            if (point_in_box(box, enemy, 0x7FFF, 0))
             {
-                buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
+                buried_fish_set_state(room, enemy, BURIED_FISH_WANDER);
             }
             else
             {
-                buried_fish_set_state(parent, obj, BURIED_FISH_GO_HOME);
+                buried_fish_set_state(room, enemy, BURIED_FISH_GO_HOME);
             }
         }
     }
 }
 
-void buried_fish_wander(struct Room *parent, struct FieldObj *obj)
+void buried_fish_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjWander *wander = &obj->ai.params.wander;
+    struct FieldObjWander *wander = &enemy->ai.params.wander;
 
-    if (obj->ai.waitTimer == 0)
+    if (enemy->ai.waitTimer == 0)
     {
-        if ((u8)buried_fish_bro_in_reach(parent, obj))
+        if ((u8)buried_fish_bro_in_reach(room, enemy))
         {
-            buried_fish_set_state(parent, obj, BURIED_FISH_CHASE);
+            buried_fish_set_state(room, enemy, BURIED_FISH_CHASE);
             return;
         }
-        obj->ai.waitTimer = 0x28;
+        enemy->ai.waitTimer = 0x28;
     }
     else
     {
-        (obj->ai.waitTimer)--;
+        (enemy->ai.waitTimer)--;
     }
-    if (!enemy_move_step_4(obj))
+    if (!enemy_move_step_4(enemy))
     {
-        enemy_wander_straight(obj, RANDOM_OF(wander->length, 2), (s16)RANDOM_OF(wander->speed, 4));
+        enemy_wander_straight(enemy, RANDOM_OF(wander->length, 2), (s16)RANDOM_OF(wander->speed, 4));
     }
 }
 
-void buried_fish_chase(struct Room *parent, struct FieldObj *obj)
+void buried_fish_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[8];
     u8 heroSlot;
@@ -546,66 +547,66 @@ void buried_fish_chase(struct Room *parent, struct FieldObj *obj)
     struct FieldObj *hero;
     u16 speed;
 
-    ai = &obj->ai;
-    if (find_active_entry(parent, &heroSlot) == 0)
+    ai = &enemy->ai;
+    if (find_active_entry(room, &heroSlot) == 0)
     {
-        enemy_load_box(box, obj, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        if (point_in_box(box, obj, 0x7FFF, 0) != 0)
+        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
+        if (point_in_box(box, enemy, 0x7FFF, 0) != 0)
         {
-            buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
+            buried_fish_set_state(room, enemy, BURIED_FISH_WANDER);
             return;
         }
-        buried_fish_set_state(parent, obj, BURIED_FISH_GO_HOME);
+        buried_fish_set_state(room, enemy, BURIED_FISH_GO_HOME);
         return;
     }
     else
     {
-        enemy_load_box(box, obj, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        if (point_in_box(box, obj, 0x7FFF, 0) == 0)
+        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
+        if (point_in_box(box, enemy, 0x7FFF, 0) == 0)
         {
-            buried_fish_set_state(parent, obj, BURIED_FISH_GO_HOME);
+            buried_fish_set_state(room, enemy, BURIED_FISH_GO_HOME);
             return;
         }
     }
-    if (parent->pairMove != PAIR_MOVE_UNDERGROUND &&
-        ((const struct SandCheepSensor *)obj->ai.sensor)->strikes != 0 &&
-        (u8)buried_fish_bro_in_reach(parent, obj) != 0)
+    if (room->pairMove != PAIR_MOVE_UNDERGROUND &&
+        ((const struct SandCheepSensor *)enemy->ai.sensor)->strikes != 0 &&
+        (u8)buried_fish_bro_in_reach(room, enemy) != 0)
     {
-        buried_fish_set_state(parent, obj, BURIED_FISH_EMERGE);
+        buried_fish_set_state(room, enemy, BURIED_FISH_EMERGE);
         return;
     }
-    hero = room_entry(parent, heroSlot);
+    hero = room_entry(room, heroSlot);
     speed = *(ENEMY_PARAMS(ai, SandCheepParams)->chaseSpeed + ai->index);
-    obj->heading = vector_heading(hero->posX - obj->posX, hero->posY - obj->posY);
-    enemy_start_move(obj, hero->posX, hero->posY, speed, MOVE_ABSOLUTE);
-    if (enemy_on_buried_luigi(parent, obj, obj->posX + obj->speedX, obj->posY + obj->speedY,
-                              obj->posZ + obj->zOffset) != 0)
+    enemy->heading = vector_heading(hero->posX - enemy->posX, hero->posY - enemy->posY);
+    enemy_start_move(enemy, hero->posX, hero->posY, speed, MOVE_ABSOLUTE);
+    if (enemy_on_buried_luigi(room, enemy, enemy->posX + enemy->speedX, enemy->posY + enemy->speedY,
+                              enemy->posZ + enemy->zOffset) != 0)
     {
-        buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
+        buried_fish_set_state(room, enemy, BURIED_FISH_WANDER);
     }
     else
     {
-        enemy_move_step_5(obj);
+        enemy_move_step_5(enemy);
     }
 }
 
 /* On top of buried Luigi it shakes for two seconds at least and until he is gone. */
-void buried_fish_shake(struct Room *parent, struct FieldObj *obj)
+void buried_fish_shake(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &obj->ai;
+    struct FieldObjAi *ai = &enemy->ai;
 
-    if (++obj->moveTime > 3)
+    if (++enemy->moveTime > 3)
     {
-        if (obj->ai.bit2)
+        if (enemy->ai.bit2)
         {
-            obj->posX += 0x400;
+            enemy->posX += 0x400;
         }
         else
         {
-            obj->posX -= 0x400;
+            enemy->posX -= 0x400;
         }
-        obj->speedX = obj->posX - obj->prev.posX;
-        obj->moveTime = 0;
+        enemy->speedX = enemy->posX - enemy->prev.posX;
+        enemy->moveTime = 0;
         if (ai->timer <= 0xFFFE)
         {
             ai->timer++;
@@ -613,9 +614,9 @@ void buried_fish_shake(struct Room *parent, struct FieldObj *obj)
         ai->bit2 = !ai->bit2;
     }
     if (ai->timer > 0x1D &&
-        enemy_on_buried_luigi(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) == 0)
+        enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset) == 0)
     {
-        buried_fish_set_state(parent, obj, BURIED_FISH_HOP_OFF);
+        buried_fish_set_state(room, enemy, BURIED_FISH_HOP_OFF);
     }
 }
 
@@ -628,46 +629,46 @@ static inline s32 hop_step_len(s32 height, s32 speed, s32 gravity)
     return DIV((sum >> 1) - gravity, sum);
 }
 
-void buried_fish_hop_off(struct Room *parent, struct FieldObj *obj)
+void buried_fish_hop_off(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s32 scale;
 
-    if (obj->ai.timer == 0)
+    if (enemy->ai.timer == 0)
     {
-        obj->moveDestZ = obj->posZ + 0xA00;
-        obj->moveStartZ = obj->posZ + obj->zOffset;
-        obj->ai.zSpan = obj->moveDestZ - obj->moveStartZ;
-        obj->moveStepZ = 0x200;
-        obj->moveSpeed = 0x200;
-        obj->gravity = -hop_step_len(obj->ai.zSpan, 0x200, 0x40000);
-        if (obj->gravity == 0)
+        enemy->moveDestZ = enemy->posZ + 0xA00;
+        enemy->moveStartZ = enemy->posZ + enemy->zOffset;
+        enemy->ai.zSpan = enemy->moveDestZ - enemy->moveStartZ;
+        enemy->moveStepZ = 0x200;
+        enemy->moveSpeed = 0x200;
+        enemy->gravity = -hop_step_len(enemy->ai.zSpan, 0x200, 0x40000);
+        if (enemy->gravity == 0)
         {
-            obj->gravity = 1;
+            enemy->gravity = 1;
         }
-        obj->ai.timer = 1;
+        enemy->ai.timer = 1;
         return;
     }
-    if (obj->ai.timer != 1)
+    if (enemy->ai.timer != 1)
     {
         return;
     }
-    scale = DIV(obj->moveDestZ - obj->moveStartZ, 4);
+    scale = DIV(enemy->moveDestZ - enemy->moveStartZ, 4);
     if (scale != 0)
     {
         s32 dzPart = SQRT(scale * scale);
 
-        obj->zOffset += DIV(scale * obj->moveStepZ, dzPart);
+        enemy->zOffset += DIV(scale * enemy->moveStepZ, dzPart);
     }
-    obj->moveStepZ -= obj->gravity;
-    if (obj->moveStepZ < 0 && obj->zOffset <= 0x400)
+    enemy->moveStepZ -= enemy->gravity;
+    if (enemy->moveStepZ < 0 && enemy->zOffset <= 0x400)
     {
-        buried_fish_land(parent, obj);
+        buried_fish_land(room, enemy);
     }
 }
 
-void buried_fish_set_handler(struct Room *parent, struct FieldObj *obj, u8 state)
+void buried_fish_set_handler(struct Room *room, struct FieldObj *enemy, u8 state)
 {
-    struct FieldObjWander *wander = &obj->ai.params.wander;
+    struct FieldObjWander *wander = &enemy->ai.params.wander;
     u16 speed;
     s32 z_sum;
     s32 step;
@@ -677,185 +678,185 @@ void buried_fish_set_handler(struct Room *parent, struct FieldObj *obj, u8 state
 
     if (state == BURIED_FISH_WANDER)
     {
-        obj->stopsBuried = 1;
-        obj->ai.waitTimer = 0x50;
+        enemy->stopsBuried = 1;
+        enemy->ai.waitTimer = 0x50;
         speed = RANDOM_OF(wander->speed, 4);
-        enemy_wander_straight(obj, RANDOM_OF(wander->length, 2), speed);
-        obj->ai.handler[0] = buried_fish_wander;
+        enemy_wander_straight(enemy, RANDOM_OF(wander->length, 2), speed);
+        enemy->ai.steps.now = buried_fish_wander;
     }
     else if (state == BURIED_FISH_CHASE)
     {
-        obj->stopsBuried = 1;
-        obj->ai.handler[0] = buried_fish_chase;
+        enemy->stopsBuried = 1;
+        enemy->ai.steps.now = buried_fish_chase;
     }
     else if (state == BURIED_FISH_EMERGE)
     {
-        obj->ai.handler[0] = buried_fish_emerge;
+        enemy->ai.steps.now = buried_fish_emerge;
     }
     else if (state == BURIED_FISH_LEAP)
     {
         speed = 0x580;
-        enemy_start_move(obj, parent->front->posX, parent->front->posY, speed, MOVE_ABSOLUTE);
-        target = parent->front;
-        obj->speedX = target->posX + target->speedX * 6 - obj->posX;
-        obj->speedY = target->posY + target->speedY * 6 - obj->posY;
-        enemy_distance_xy(obj, target);
-        obj->speedX = DIV(obj->speedX, 0x20);
-        obj->speedY = DIV(obj->speedY, 0x20);
-        obj->moveDestZ = obj->posZ + obj->zOffset + 0x2800;
-        obj->moveStartZ = obj->posZ + obj->zOffset;
-        obj->ai.zSpan = DIV(obj->moveDestZ - obj->moveStartZ, 1);
-        obj->moveStepZ = speed;
-        obj->moveSpeed = speed;
-        z_sum = obj->ai.zSpan * 2 + speed;
+        enemy_start_move(enemy, room->front->posX, room->front->posY, speed, MOVE_ABSOLUTE);
+        target = room->front;
+        enemy->speedX = target->posX + target->speedX * 6 - enemy->posX;
+        enemy->speedY = target->posY + target->speedY * 6 - enemy->posY;
+        enemy_distance_xy(enemy, target);
+        enemy->speedX = DIV(enemy->speedX, 0x20);
+        enemy->speedY = DIV(enemy->speedY, 0x20);
+        enemy->moveDestZ = enemy->posZ + enemy->zOffset + 0x2800;
+        enemy->moveStartZ = enemy->posZ + enemy->zOffset;
+        enemy->ai.zSpan = DIV(enemy->moveDestZ - enemy->moveStartZ, 1);
+        enemy->moveStepZ = speed;
+        enemy->moveSpeed = speed;
+        z_sum = enemy->ai.zSpan * 2 + speed;
         step = DIV((z_sum >> 1) - 0x1E4000, z_sum);
-        obj->gravity = -step;
-        if (obj->gravity == 0)
+        enemy->gravity = -step;
+        if (enemy->gravity == 0)
         {
-            obj->gravity = 1;
+            enemy->gravity = 1;
         }
-        obj->hasShadow = 1;
-        buried_fish_play_state(parent, obj, BURIED_FISH_LEAP);
+        enemy->hasShadow = 1;
+        buried_fish_play_state(room, enemy, BURIED_FISH_LEAP);
         roll = RANDOM(0x64);
         if (roll > 0x13)
         {
-            obj->ai.handler[0] = buried_fish_leap;
+            enemy->ai.steps.now = buried_fish_leap;
         }
         else
         {
-            obj->ai.handler[0] = buried_fish_leap_upright;
+            enemy->ai.steps.now = buried_fish_leap_upright;
         }
     }
     else if (state == BURIED_FISH_DIG_IN)
     {
-        obj->stopsBuried = 1;
-        obj->ai.handler[0] = buried_fish_dig_in;
+        enemy->stopsBuried = 1;
+        enemy->ai.steps.now = buried_fish_dig_in;
     }
     else if (state == BURIED_FISH_GO_HOME)
     {
         speed = RANDOM_OF(wander->speed, 4);
-        enemy_start_move(obj, obj->ai.homeX, obj->ai.homeY, speed, MOVE_ABSOLUTE);
-        obj->ai.handler[0] = buried_fish_go_home;
+        enemy_start_move(enemy, enemy->ai.homeX, enemy->ai.homeY, speed, MOVE_ABSOLUTE);
+        enemy->ai.steps.now = buried_fish_go_home;
     }
     else if (state == BURIED_FISH_WAIT)
     {
-        obj->ai.waitTimer = RANDOM_OF(wander->wait, 4);
-        obj->ai.handler[0] = enemy_wait;
-        obj->ai.nextHandler = buried_fish_wander;
+        enemy->ai.waitTimer = RANDOM_OF(wander->wait, 4);
+        enemy->ai.steps.now = enemy_wait;
+        enemy->ai.steps.afterWait = buried_fish_wander;
     }
     else if (state == BURIED_FISH_LEAP_UPRIGHT)
     {
-        obj->ai.handler[0] = buried_fish_leap_upright;
+        enemy->ai.steps.now = buried_fish_leap_upright;
     }
     else if (state == BURIED_FISH_SHAKE)
     {
-        obj->stopsBuried = 0;
-        obj->ai.handler[0] = buried_fish_shake;
+        enemy->stopsBuried = 0;
+        enemy->ai.steps.now = buried_fish_shake;
     }
     else if (state == BURIED_FISH_HOP_OFF)
     {
-        obj->stopsBuried = 0;
-        obj->ai.handler[0] = buried_fish_hop_off;
+        enemy->stopsBuried = 0;
+        enemy->ai.steps.now = buried_fish_hop_off;
     }
 }
 
-void buried_fish_play_state(struct Room *parent, struct FieldObj *obj, u8 state)
+void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
 {
-    struct FieldObjAi *ai = &obj->ai;
+    struct FieldObjAi *ai = &enemy->ai;
 
     if (state == BURIED_FISH_WANDER)
     {
-        struct FieldObjWander *wander = &obj->ai.params.wander;
+        struct FieldObjWander *wander = &enemy->ai.params.wander;
 
-        obj->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
-        obj->state = 4;
+        enemy->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
+        enemy->sprite->flags.bits.mode = ANIM_LOOP;
+        enemy->state = 4;
     }
     else if (state == BURIED_FISH_CHASE)
     {
         struct FieldObj *target;
 
-        obj->sprite->animSpeed = 0x30;
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
-        obj->state = 4;
-        target = parent->front;
-        obj_set_dir_anim(obj, vector_dir4(target->posX - obj->posX, target->posY - obj->posY), 0);
+        enemy->sprite->animSpeed = 0x30;
+        enemy->sprite->flags.bits.mode = ANIM_LOOP;
+        enemy->state = 4;
+        target = room->front;
+        obj_set_dir_anim(enemy, vector_dir4(target->posX - enemy->posX, target->posY - enemy->posY), 0);
     }
     else if (state == BURIED_FISH_EMERGE)
     {
-        obj->sprite->animSpeed = 0x31;
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = 1;
-        sprite_set_anim(obj->sprite, 3, 0, NULL, 0);
-        sprite_step_anim(obj->sprite);
+        enemy->sprite->animSpeed = 0x31;
+        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->state = 1;
+        sprite_set_anim(enemy->sprite, 3, 0, NULL, 0);
+        sprite_step_anim(enemy->sprite);
     }
     else if (state == BURIED_FISH_JUMP_UP)
     {
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = 1;
-        if (obj->moveDestX >= obj->posX)
+        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->state = 1;
+        if (enemy->moveDestX >= enemy->posX)
         {
-            obj->sprite->oam.bits.flipX = 0;
+            enemy->sprite->oam.bits.flipX = 0;
         }
         else
         {
-            obj->sprite->oam.bits.flipX = 1;
+            enemy->sprite->oam.bits.flipX = 1;
         }
-        sprite_set_anim(obj->sprite, 4, 0, NULL, 0);
-        sprite_step_anim(obj->sprite);
+        sprite_set_anim(enemy->sprite, 4, 0, NULL, 0);
+        sprite_step_anim(enemy->sprite);
     }
     else if (state == BURIED_FISH_LEAP)
     {
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = 0;
-        sprite_set_anim(obj->sprite, 5, 0, NULL, 0);
-        if (obj->moveDestX >= obj->posX)
+        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->state = 0;
+        sprite_set_anim(enemy->sprite, 5, 0, NULL, 0);
+        if (enemy->moveDestX >= enemy->posX)
         {
-            obj->sprite->oam.bits.flipX = 0;
+            enemy->sprite->oam.bits.flipX = 0;
         }
         else
         {
-            obj->sprite->oam.bits.flipX = 1;
+            enemy->sprite->oam.bits.flipX = 1;
         }
-        sprite_step_anim(obj->sprite);
+        sprite_step_anim(enemy->sprite);
     }
     else if (state == BURIED_FISH_5)
     {
     }
     else if (state == BURIED_FISH_FALL)
     {
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = 0;
-        sprite_set_anim(obj->sprite, 7, 0, NULL, 0);
-        sprite_step_anim(obj->sprite);
+        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->state = 0;
+        sprite_set_anim(enemy->sprite, 7, 0, NULL, 0);
+        sprite_step_anim(enemy->sprite);
     }
     else if (state == BURIED_FISH_DIG_IN)
     {
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = 1;
-        sprite_set_anim(obj->sprite, 8, 0, NULL, 0);
-        sprite_step_anim(obj->sprite);
+        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->state = 1;
+        sprite_set_anim(enemy->sprite, 8, 0, NULL, 0);
+        sprite_step_anim(enemy->sprite);
     }
     else if (state == BURIED_FISH_UNDER)
     {
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = 1;
-        sprite_set_anim(obj->sprite, 9, 0, NULL, 0);
-        sprite_step_anim(obj->sprite);
+        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->state = 1;
+        sprite_set_anim(enemy->sprite, 9, 0, NULL, 0);
+        sprite_step_anim(enemy->sprite);
     }
     else if (state == BURIED_FISH_GO_HOME)
     {
-        obj->heading = vector_heading(obj->ai.homeX - obj->posX, obj->ai.homeY - obj->posY);
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
-        obj->state = 4;
-        obj_set_dir_anim(obj, vector_dir4(ai->homeX - obj->posX, ai->homeY - obj->posY), 0);
+        enemy->heading = vector_heading(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY);
+        enemy->sprite->flags.bits.mode = ANIM_LOOP;
+        enemy->state = 4;
+        obj_set_dir_anim(enemy, vector_dir4(ai->homeX - enemy->posX, ai->homeY - enemy->posY), 0);
     }
     else if (state == BURIED_FISH_WAIT)
     {
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
-        obj->state = 1;
-        sprite_set_anim(obj->sprite, speed_dir8(&obj->speedX, &obj->speedY), -1, NULL, 0);
-        sprite_step_anim(obj->sprite);
+        enemy->sprite->flags.bits.mode = ANIM_LOOP;
+        enemy->state = 1;
+        sprite_set_anim(enemy->sprite, speed_dir8(&enemy->speedX, &enemy->speedY), -1, NULL, 0);
+        sprite_step_anim(enemy->sprite);
     }
     else if (state == BURIED_FISH_LEAP_UPRIGHT)
     {
@@ -865,34 +866,34 @@ void buried_fish_play_state(struct Room *parent, struct FieldObj *obj, u8 state)
     }
     else if (state == BURIED_FISH_HOP_OFF)
     {
-        obj->sprite->animSpeed = 0x11;
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = 1;
-        sprite_set_anim(obj->sprite, 5, 0, NULL, 0);
-        sprite_step_anim(obj->sprite);
+        enemy->sprite->animSpeed = 0x11;
+        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->state = 1;
+        sprite_set_anim(enemy->sprite, 5, 0, NULL, 0);
+        sprite_step_anim(enemy->sprite);
     }
 }
 
-void buried_fish_set_timers(struct Room *parent, struct FieldObj *obj, u8 state)
+void buried_fish_set_timers(struct Room *room, struct FieldObj *enemy, u8 state)
 {
     if (state == BURIED_FISH_WANDER)
     {
-        obj->ai.waitTimer = 0x50;
+        enemy->ai.waitTimer = 0x50;
     }
     else if (state == BURIED_FISH_CHASE)
     {
-        obj->ai.waitTimer = 0x41;
+        enemy->ai.waitTimer = 0x41;
     }
     else if (state == BURIED_FISH_EMERGE)
     {
-        obj->ai.timer = 1;
+        enemy->ai.timer = 1;
     }
     else if (state == BURIED_FISH_JUMP_UP)
     {
     }
     else if (state == BURIED_FISH_LEAP)
     {
-        obj->ai.bit4 = 1;
+        enemy->ai.bit4 = 1;
     }
     else if (state == BURIED_FISH_5)
     {
@@ -902,7 +903,7 @@ void buried_fish_set_timers(struct Room *parent, struct FieldObj *obj, u8 state)
     }
     else if (state == BURIED_FISH_DIG_IN)
     {
-        obj->ai.timer = 1;
+        enemy->ai.timer = 1;
     }
     else if (state == BURIED_FISH_UNDER)
     {
@@ -921,25 +922,25 @@ void buried_fish_set_timers(struct Room *parent, struct FieldObj *obj, u8 state)
     }
     else if (state == BURIED_FISH_HOP_OFF)
     {
-        obj->ai.timer = 0;
+        enemy->ai.timer = 0;
     }
 }
 
-void buried_fish_set_state(struct Room *parent, struct FieldObj *obj, u8 state)
+void buried_fish_set_state(struct Room *room, struct FieldObj *enemy, u8 state)
 {
-    buried_fish_set_timers(parent, obj, state);
-    buried_fish_set_handler(parent, obj, state);
-    buried_fish_play_state(parent, obj, state);
+    buried_fish_set_timers(room, enemy, state);
+    buried_fish_set_handler(room, enemy, state);
+    buried_fish_play_state(room, enemy, state);
 }
 
-u32 buried_fish_bro_in_reach(struct Room *owner, struct FieldObj *other)
+u32 buried_fish_bro_in_reach(struct Room *room, struct FieldObj *enemy)
 {
     s16 box[8];
     u32 hit;
 
-    enemy_load_box_mirrored(box, other, BOX_IN_SENSOR | BOX_S8,
+    enemy_load_box_mirrored(box, enemy, BOX_IN_SENSOR | BOX_S8,
                             OFFSET_OF(struct SandCheepSensor, strikeReach));
-    hit = boxes_overlap(box, other, owner->front, 0x30, 0x30);
+    hit = boxes_overlap(box, enemy, room->front, 0x30, 0x30);
     if ((hit << 24) != 0)
     {
         hit = 1;
@@ -947,119 +948,120 @@ u32 buried_fish_bro_in_reach(struct Room *owner, struct FieldObj *other)
     return hit;
 }
 
-void buried_fish_leap_upright(struct Room *parent, struct FieldObj *obj)
+void buried_fish_leap_upright(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    s32 dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
+    s32 dir = DIV(enemy->moveDestZ - enemy->moveStartZ, 4);
 
     if (dir != 0)
     {
         s32 absDir = SQRT(dir * dir);
 
-        obj->zOffset += DIV(dir * obj->moveStepZ, absDir);
+        enemy->zOffset += DIV(dir * enemy->moveStepZ, absDir);
     }
-    obj->moveStepZ -= obj->gravity;
-    if (obj->moveStepZ < 0 && obj->zOffset <= 0)
+    enemy->moveStepZ -= enemy->gravity;
+    if (enemy->moveStepZ < 0 && enemy->zOffset <= 0)
     {
-        obj->zOffset = 0;
-        buried_fish_set_state(parent, obj, BURIED_FISH_SHAKE);
+        enemy->zOffset = 0;
+        buried_fish_set_state(room, enemy, BURIED_FISH_SHAKE);
     }
 }
 
-void buried_fish_go_home(struct Room *parent, struct FieldObj *obj)
+void buried_fish_go_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (!enemy_move_step_5(obj))
+    if (!enemy_move_step_5(enemy))
     {
-        buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
+        buried_fish_set_state(room, enemy, BURIED_FISH_WANDER);
     }
 }
 
-void buried_fish_start(struct Room *parent, struct FieldObj *obj)
+void buried_fish_start(struct Room *room, struct FieldObj *enemy)
 {
-    obj->u.enemy.startsWithBody = 1;
-    enemy_load_wander_raw(obj);
-    obj->allowsActions = 0;
-    obj->ai.homeX = obj->posX;
-    obj->ai.homeY = obj->posY;
-    obj->ai.homeZ = obj->posZ;
-    obj->ai.homeZOffset = obj->zOffset;
-    buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
-    obj->ai.state = enemy_run;
-    obj->ai.index = RANDOM(4);
+    enemy->u.enemy.startsWithBody = 1;
+    enemy_load_wander_raw(enemy);
+    enemy->allowsActions = 0;
+    enemy->ai.homeX = enemy->posX;
+    enemy->ai.homeY = enemy->posY;
+    enemy->ai.homeZ = enemy->posZ;
+    enemy->ai.homeZOffset = enemy->zOffset;
+    buried_fish_set_state(room, enemy, BURIED_FISH_WANDER);
+    enemy->ai.state = enemy_run;
+    enemy->ai.index = RANDOM(4);
 }
 
-void hidden_blooper_hide(struct Room *parent, struct FieldObj *obj, EnemyFn *handlers)
+void hidden_blooper_hide(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    const struct DiveParams *params = obj->ai.rec;
+    const struct DiveParams *params = enemy->ai.rec;
 
-    obj->ai.waitTimer = *(params->leaveWait + obj->ai.index);
-    obj_set_visible(obj, 0);
-    obj->activeOffscreen = 0;
-    handlers[0] = enemy_wait;
-    handlers[3] = handlers[1];
+    enemy->ai.waitTimer = *(params->leaveWait + enemy->ai.index);
+    obj_set_visible(enemy, 0);
+    enemy->activeOffscreen = 0;
+    steps->now = enemy_wait;
+    steps->afterWait = steps->next;
 }
 
-void hidden_blooper_start_leave(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_start_leave(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    const struct DiveParams *params = obj->ai.rec;
+    const struct DiveParams *params = enemy->ai.rec;
 
-    obj->moveStartZ = obj->posZ + obj->zOffset;
-    obj->moveDestZ = obj->ai.homeZ + obj->ai.homeZOffset;
-    obj->moveStepZ = *(params->leaveSpeed + obj->ai.index);
-    obj->ai.timer = 1;
-    slot[0] = hidden_blooper_leave;
+    enemy->moveStartZ = enemy->posZ + enemy->zOffset;
+    enemy->moveDestZ = enemy->ai.homeZ + enemy->ai.homeZOffset;
+    enemy->moveStepZ = *(params->leaveSpeed + enemy->ai.index);
+    enemy->ai.timer = 1;
+    steps->now = hidden_blooper_leave;
 }
 
-void hidden_blooper_drop_on_way_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_drop_on_way_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    const struct DiveParams *params = obj->ai.rec;
+    const struct DiveParams *params = enemy->ai.rec;
 
-    obj->moveStartZ = obj->posZ + obj->zOffset;
-    obj->moveDestZ = obj->posZ + obj->zOffset - 0x3000;
-    obj->moveStepZ = *(params->leaveSpeed + obj->ai.index);
-    obj->state = 4;
-    slot[0] = hidden_blooper_drop;
-    slot[1] = hidden_blooper_start_home;
+    enemy->moveStartZ = enemy->posZ + enemy->zOffset;
+    enemy->moveDestZ = enemy->posZ + enemy->zOffset - 0x3000;
+    enemy->moveStepZ = *(params->leaveSpeed + enemy->ai.index);
+    enemy->state = 4;
+    steps->now = hidden_blooper_drop;
+    steps->next = hidden_blooper_start_home;
 }
 
-void hidden_blooper_drop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_drop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (enemy->sprite->flags.bits.animDone)
     {
-        obj->state = 0;
+        enemy->state = 0;
     }
-    obj->zOffset -= obj->moveStepZ;
-    if (!(obj->tileContact & 1) && !(obj->tileContact & 2) && obj->posZ + obj->zOffset > obj->moveDestZ)
+    enemy->zOffset -= enemy->moveStepZ;
+    if (!(enemy->tileContact & 1) && !(enemy->tileContact & 2) &&
+        enemy->posZ + enemy->zOffset > enemy->moveDestZ)
     {
         return;
     }
-    slot[0] = slot[1];
+    steps->now = steps->next;
 }
 
-void hidden_blooper_chase(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (obj->sprite->frame == 2)
+    if (enemy->sprite->frame == 2)
     {
-        obj->state = 5;
+        enemy->state = 5;
     }
-    if (!enemy_move_step_xyz(obj))
+    if (!enemy_move_step_xyz(enemy))
     {
-        slot[0] = hidden_blooper_start_drop;
+        steps->now = hidden_blooper_start_drop;
     }
 }
 
-void hidden_blooper_first_chase(struct Room *parent, struct FieldObj *obj, EnemyFn *stateOut)
+void hidden_blooper_first_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    obj->activeOffscreen = 1;
-    stateOut[0] = hidden_blooper_start_chase;
-    hidden_blooper_start_chase(parent, obj, stateOut);
+    enemy->activeOffscreen = 1;
+    steps->now = hidden_blooper_start_chase;
+    hidden_blooper_start_chase(room, enemy, steps);
 }
 
-void hidden_blooper_reset(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_reset(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    obj->state = 0;
-    obj_set_visible(obj, 0);
-    obj_place(obj, obj->ai.homeX, obj->ai.homeY, obj->ai.homeZ + obj->ai.homeZOffset, 0, 0);
-    slot[0] = hidden_blooper_wait;
+    enemy->state = 0;
+    obj_set_visible(enemy, 0);
+    obj_place(enemy, enemy->ai.homeX, enemy->ai.homeY, enemy->ai.homeZ + enemy->ai.homeZOffset, 0, 0);
+    steps->now = hidden_blooper_wait;
 }
 
 void hidden_blooper_start(struct FieldObj *parent, struct FieldObj *obj)
@@ -1070,63 +1072,63 @@ void hidden_blooper_start(struct FieldObj *parent, struct FieldObj *obj)
     obj->ai.homeZ = obj->posZ;
     obj->ai.homeZOffset = obj->zOffset;
     obj->ai.state = enemy_run;
-    obj->ai.handler[0] = hidden_blooper_reset;
-    obj->ai.handler[1] = NULL;
+    obj->ai.steps.now = hidden_blooper_reset;
+    obj->ai.steps.next = NULL;
 }
 
-void drifter_chase(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (obj->sprite->frame == 2)
+    if (enemy->sprite->frame == 2)
     {
-        obj->state = 5;
+        enemy->state = 5;
     }
-    enemy_move_step_6(obj);
-    if ((enemy_move_step_z_2(obj) << 24) == 0)
+    enemy_move_step_6(enemy);
+    if ((enemy_move_step_z_2(enemy) << 24) == 0)
     {
-        obj->ai.movesInZ = 0;
-        *handlerSlot = drifter_start_drop;
+        enemy->ai.movesInZ = 0;
+        steps->now = drifter_start_drop;
     }
 }
 
-void drifter_sink(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_sink(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s32 unused[4];
 
-    if (obj->sprite->flags.bits.animDone)
-        obj->state = 0;
-    obj->zOffset -= obj->moveStepZ;
-    if ((obj->tileContact & 1) || (obj->tileContact & 2))
+    if (enemy->sprite->flags.bits.animDone)
+        enemy->state = 0;
+    enemy->zOffset -= enemy->moveStepZ;
+    if ((enemy->tileContact & 1) || (enemy->tileContact & 2))
     {
-        if (drifter_bro_in_reach(parent, obj))
-            *handlerSlot = drifter_start_chase;
+        if (drifter_bro_in_reach(room, enemy))
+            steps->now = drifter_start_chase;
         else
-            *handlerSlot = drifter_start_wander;
+            steps->now = drifter_start_wander;
     }
-    else if (obj->posZ + obj->zOffset <= obj->moveDestZ)
-        *handlerSlot = drifter_start_sink_on;
+    else if (enemy->posZ + enemy->zOffset <= enemy->moveDestZ)
+        steps->now = drifter_start_sink_on;
 }
 
-void drifter_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (obj->sprite->frame == 2 && obj->sprite->frameTime <= obj->sprite->animSpeed)
+    if (enemy->sprite->frame == 2 && enemy->sprite->frameTime <= enemy->sprite->animSpeed)
     {
-        obj->state = 5;
+        enemy->state = 5;
     }
-    enemy_move_step_4(obj);
-    if ((enemy_move_step_z_2(obj) << 24) == 0)
+    enemy_move_step_4(enemy);
+    if ((enemy_move_step_z_2(enemy) << 24) == 0)
     {
-        *handlerSlot = drifter_start_sink;
+        steps->now = drifter_start_sink;
     }
 }
 
-void drifter_start_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    enemy_wander_straight(obj, 0x40, 0x200);
-    enemy_start_timed_move_z(obj, 0x6C00, 0, 1);
-    obj->state = 4;
-    obj->ai.ready = 0;
-    obj->ai.busy = 1;
-    *handlerSlot = drifter_wander;
+    enemy_wander_straight(enemy, 0x40, 0x200);
+    enemy_start_timed_move_z(enemy, 0x6C00, 0, 1);
+    enemy->state = 4;
+    enemy->ai.ready = 0;
+    enemy->ai.busy = 1;
+    steps->now = drifter_wander;
 }
 
 void drifter_start(struct FieldObj *parent, struct FieldObj *obj)
@@ -1137,24 +1139,24 @@ void drifter_start(struct FieldObj *parent, struct FieldObj *obj)
     obj->sprite->frame = 0;
     obj->sprite->animSpeed = 0x20;
     obj->ai.state = drifter_run;
-    obj->ai.handler[0] = drifter_start_wander;
+    obj->ai.steps.now = drifter_start_wander;
 }
 
-void drifter_chase_unused(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_chase_unused(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (obj->sprite->frame == 2)
+    if (enemy->sprite->frame == 2)
     {
-        obj->state = 5;
+        enemy->state = 5;
     }
-    enemy_move_step_6(obj);
-    if ((enemy_move_step_z_2(obj) << 24) == 0)
+    enemy_move_step_6(enemy);
+    if ((enemy_move_step_z_2(enemy) << 24) == 0)
     {
-        obj->ai.movesInZ = 0;
-        *handlerSlot = drifter_start_drop_unused;
+        enemy->ai.movesInZ = 0;
+        steps->now = drifter_start_drop_unused;
     }
 }
 
-void drifter_drop_low_unused(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_drop_low_unused(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct
     {
@@ -1162,49 +1164,49 @@ void drifter_drop_low_unused(struct Room *parent, struct FieldObj *obj, EnemyFn 
         u8 idx;
     } local;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (enemy->sprite->flags.bits.animDone)
     {
-        obj->state = 0;
+        enemy->state = 0;
     }
-    obj->zOffset -= obj->moveStepZ;
-    if ((obj->tileContact & 1) || (obj->tileContact & 2))
+    enemy->zOffset -= enemy->moveStepZ;
+    if ((enemy->tileContact & 1) || (enemy->tileContact & 2))
     {
-        if (obj->ai.broInReach && (obj->ai.chasesBro && find_active_entry(parent, &local.idx)))
+        if (enemy->ai.broInReach && (enemy->ai.chasesBro && find_active_entry(room, &local.idx)))
         {
-            *handlerSlot = drifter_start_chase_unused;
+            steps->now = drifter_start_chase_unused;
         }
         else
         {
-            *handlerSlot = drifter_start_wander_unused;
+            steps->now = drifter_start_wander_unused;
         }
     }
-    else if (obj->posZ + obj->zOffset <= obj->moveDestZ)
+    else if (enemy->posZ + enemy->zOffset <= enemy->moveDestZ)
     {
-        *handlerSlot = drifter_start_sink_on_unused;
+        steps->now = drifter_start_sink_on_unused;
     }
 }
 
-void drifter_wander_unused(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_wander_unused(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (obj->sprite->frame == 2)
+    if (enemy->sprite->frame == 2)
     {
-        obj->state = 5;
+        enemy->state = 5;
     }
-    enemy_move_step_4(obj);
-    if ((enemy_move_step_z_2(obj) << 24) == 0)
+    enemy_move_step_4(enemy);
+    if ((enemy_move_step_z_2(enemy) << 24) == 0)
     {
-        *handlerSlot = drifter_start_sink_unused;
+        steps->now = drifter_start_sink_unused;
     }
 }
 
-void drifter_start_wander_unused(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_start_wander_unused(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    enemy_wander_straight(obj, 0x40, 0x200);
-    enemy_start_timed_move_z(obj, 0x6C00, 0, 1);
-    obj->state = 4;
-    obj->ai.ready = 0;
-    obj->ai.busy = 1;
-    *handlerSlot = drifter_wander_unused;
+    enemy_wander_straight(enemy, 0x40, 0x200);
+    enemy_start_timed_move_z(enemy, 0x6C00, 0, 1);
+    enemy->state = 4;
+    enemy->ai.ready = 0;
+    enemy->ai.busy = 1;
+    steps->now = drifter_wander_unused;
 }
 
 void blooper_start(struct FieldObj *parent, struct FieldObj *obj)
@@ -1213,62 +1215,62 @@ void blooper_start(struct FieldObj *parent, struct FieldObj *obj)
     enemy_load_wander_raw(obj);
     obj->ai.timer = 0;
     obj->ai.state = enemy_run;
-    obj->ai.handler[0] = blooper_start_rise;
+    obj->ai.steps.now = blooper_start_rise;
 }
 
-void hidden_blooper_wait(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
+void hidden_blooper_wait(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[8];
     u8 idx;
     s32 z;
 
-    if (find_active_entry(owner, &idx))
+    if (find_active_entry(room, &idx))
     {
-        struct FieldObj *partner = room_entry(owner, idx);
+        struct FieldObj *partner = room_entry(room, idx);
 
-        enemy_load_box(box, ent, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        z = DIV(ent->posZ + ent->zOffset, 0x100);
+        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
+        z = DIV(enemy->posZ + enemy->zOffset, 0x100);
         if (point_in_box(box, partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
         {
-            *out = hidden_blooper_appear;
+            steps->now = hidden_blooper_appear;
         }
     }
 }
 
-void drifter_start_drop(struct Room *parent, struct FieldObj *obj, EnemyFn *stateOut)
+void drifter_start_drop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    obj->moveStartZ = obj->posZ + obj->zOffset;
-    obj->moveDestZ = parent->front->posZ + parent->front->zOffset;
-    obj->moveStepZ = 0x300;
-    DRIFTER_START_MOVE(obj);
-    *stateOut = drifter_drop;
+    enemy->moveStartZ = enemy->posZ + enemy->zOffset;
+    enemy->moveDestZ = room->front->posZ + room->front->zOffset;
+    enemy->moveStepZ = 0x300;
+    DRIFTER_START_MOVE(enemy);
+    steps->now = drifter_drop;
 }
 
-void drifter_start_sink_on(struct Room *parent, struct FieldObj *obj, EnemyFn *nextState)
+void drifter_start_sink_on(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    obj->ai.ready = 0;
-    obj->ai.busy = 1;
-    *nextState = drifter_sink_on;
+    enemy->ai.ready = 0;
+    enemy->ai.busy = 1;
+    steps->now = drifter_sink_on;
 }
 
-void drifter_start_drop_unused(struct Room *parent, struct FieldObj *ent, EnemyFn *nextState)
+void drifter_start_drop_unused(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    ent->moveStartZ = ent->posZ + ent->zOffset;
-    ent->moveDestZ = parent->front->posZ + parent->front->zOffset;
-    ent->moveStepZ = 0x300;
-    DRIFTER_START_MOVE(ent);
-    *nextState = drifter_drop_unused;
+    enemy->moveStartZ = enemy->posZ + enemy->zOffset;
+    enemy->moveDestZ = room->front->posZ + room->front->zOffset;
+    enemy->moveStepZ = 0x300;
+    DRIFTER_START_MOVE(enemy);
+    steps->now = drifter_drop_unused;
 }
 
-void drifter_start_sink_on_unused(struct Room *parent, struct FieldObj *ent, EnemyFn *nextState)
+void drifter_start_sink_on_unused(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    ent->ai.ready = 0;
-    ent->ai.busy = 1;
-    *nextState = drifter_sink_unused;
+    enemy->ai.ready = 0;
+    enemy->ai.busy = 1;
+    steps->now = drifter_sink_unused;
 }
 
 /* Drops until it reaches its height or a tile; then it goes for a bro in reach, if its kind does so, or on its way. */
-#define DRIFTER_DROP(obj, slot, chase, wander)                         \
+#define DRIFTER_DROP(obj, steps, chase, wander)                        \
     {                                                                  \
         if ((obj)->sprite->flags.bits.animDone)                        \
         {                                                              \
@@ -1284,65 +1286,65 @@ void drifter_start_sink_on_unused(struct Room *parent, struct FieldObj *ent, Ene
         {                                                              \
             if ((obj)->ai.chasesBro)                                   \
             {                                                          \
-                *slot = chase;                                         \
+                steps->now = chase;                                    \
             }                                                          \
             else                                                       \
             {                                                          \
-                *slot = wander;                                        \
+                steps->now = wander;                                   \
             }                                                          \
         }                                                              \
         else                                                           \
         {                                                              \
-            *slot = wander;                                            \
+            steps->now = wander;                                       \
         }                                                              \
     }
 
-void drifter_drop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void drifter_drop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    DRIFTER_DROP(obj, slot, drifter_start_chase, drifter_start_wander);
+    DRIFTER_DROP(enemy, steps, drifter_start_chase, drifter_start_wander);
 }
 
-void drifter_sink_on(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
+void drifter_sink_on(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     u8 heroIdx;
     struct FieldObj *hero;
 
-    obj->zOffset -= obj->moveStepZ;
-    if ((obj->tileContact & 1) || (obj->tileContact & 2))
+    enemy->zOffset -= enemy->moveStepZ;
+    if ((enemy->tileContact & 1) || (enemy->tileContact & 2))
     {
-        if (drifter_bro_in_reach(owner, obj))
+        if (drifter_bro_in_reach(room, enemy))
         {
-            *nextHandler = drifter_start_chase;
+            steps->now = drifter_start_chase;
         }
         else
         {
-            *nextHandler = drifter_start_wander;
+            steps->now = drifter_start_wander;
         }
         return;
     }
-    if (!find_active_entry(owner, &heroIdx))
+    if (!find_active_entry(room, &heroIdx))
     {
-        obj->ai.broInReach = 0;
+        enemy->ai.broInReach = 0;
         return;
     }
-    hero = room_entry(owner, heroIdx);
-    if (obj->posZ + obj->zOffset > hero->posZ + hero->zOffset + 0x2D00)
+    hero = room_entry(room, heroIdx);
+    if (enemy->posZ + enemy->zOffset > hero->posZ + hero->zOffset + 0x2D00)
     {
         return;
     }
-    if (drifter_bro_in_reach(owner, obj))
+    if (drifter_bro_in_reach(room, enemy))
     {
-        *nextHandler = drifter_start_chase;
+        steps->now = drifter_start_chase;
     }
     else
     {
-        *nextHandler = drifter_start_wander;
+        steps->now = drifter_start_wander;
     }
 }
 
-void drifter_drop_unused(struct Room *parent, struct FieldObj *ent, EnemyFn *stateOut)
+void drifter_drop_unused(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    DRIFTER_DROP(ent, stateOut, drifter_start_chase_unused, drifter_start_wander_unused);
+    DRIFTER_DROP(enemy, steps, drifter_start_chase_unused, drifter_start_wander_unused);
 }
 
 void ice_snifit_shot_init(struct FieldObj *ent)
@@ -1371,56 +1373,56 @@ void ice_snifit_shot_init(struct FieldObj *ent)
         (obj)->heading = speed_heading(&(obj)->speedX, &(obj)->speedY); \
     }
 
-void ice_snifit_start_stroll(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_start_stroll(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjWander *wander = &obj->ai.params.wander;
+    struct FieldObjWander *wander = &enemy->ai.params.wander;
     s16 distance = RANDOM_OF(wander->length, 2);
     s16 speed = RANDOM_OF(wander->speed, 4);
 
-    enemy_wander_straight(obj, distance, speed);
-    ICE_SNIFIT_SHOW_WALK(obj, wander);
-    *slot = ice_snifit_stroll;
+    enemy_wander_straight(enemy, distance, speed);
+    ICE_SNIFIT_SHOW_WALK(enemy, wander);
+    steps->now = ice_snifit_stroll;
 }
 
-void ice_snifit_stroll(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_stroll(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[8];
     u8 idx;
-    void **recPtr = &obj->ai.rec;
+    void **recPtr = &enemy->ai.rec;
 
-    if (find_active_entry(owner, &idx))
+    if (find_active_entry(room, &idx))
     {
-        struct FieldObj *target = room_entry(owner, idx);
+        struct FieldObj *target = room_entry(room, idx);
         const struct IceSnifitParams *rec = *recPtr;
 
         enemy_edges_to_pixels(box, &rec->sight.x0);
-        if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, enemy, target, box[4], box[5]))
         {
-            *slot = ice_snifit_face_bro;
+            steps->now = ice_snifit_face_bro;
             return;
         }
     }
-    if (enemy_move_step_4(obj))
+    if (enemy_move_step_4(enemy))
     {
         return;
     }
-    if (enemy_bros_in_home(owner, obj, 0) != -1)
+    if (enemy_bros_in_home(room, enemy, 0) != -1)
     {
-        *slot = ice_snifit_start_chase;
+        steps->now = ice_snifit_start_chase;
     }
     else
     {
-        *slot = ice_snifit_start_stroll;
+        steps->now = ice_snifit_start_stroll;
     }
 }
 
 /* Along one axis only: the one on which the bro is farther away, or after a wall either. */
-void ice_snifit_start_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_start_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &obj->ai;
-    struct FieldObjWander *wander = &obj->ai.params.wander;
-    u8 entryIdx = find_active_entry(owner, &entryIdx) ? entryIdx : owner->playerSteers;
-    struct FieldObj *target = room_entry(owner, entryIdx);
+    struct FieldObjAi *ai = &enemy->ai;
+    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    u8 entryIdx = find_active_entry(room, &entryIdx) ? entryIdx : room->playerSteers;
+    struct FieldObj *target = room_entry(room, entryIdx);
     s32 aimX;
     s32 aimY;
     s32 absDy;
@@ -1431,26 +1433,26 @@ void ice_snifit_start_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *s
 
         if (rand_below(10000, seed) & 1)
         {
-            aimX = obj->posX;
+            aimX = enemy->posX;
             aimY = target->posY;
         }
         else
         {
             aimX = target->posX;
-            aimY = obj->posY;
+            aimY = enemy->posY;
         }
-        aimX -= obj->posX;
-        aimY -= obj->posY;
+        aimX -= enemy->posX;
+        aimY -= enemy->posY;
     }
     else
     {
-        s32 absDx = target->posX - obj->posX;
+        s32 absDx = target->posX - enemy->posX;
 
         if (absDx < 0)
         {
             absDx = -absDx;
         }
-        absDy = target->posY - obj->posY;
+        absDy = target->posY - enemy->posY;
         if (absDy < 0)
         {
             absDy = -absDy;
@@ -1458,68 +1460,68 @@ void ice_snifit_start_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *s
         if (absDx >= absDy)
         {
             aimX = target->posX;
-            aimY = obj->posY;
+            aimY = enemy->posY;
         }
         else
         {
-            aimX = obj->posX;
+            aimX = enemy->posX;
             aimY = target->posY;
         }
-        aimX = DIV(aimX - obj->posX, 2);
-        aimY = DIV(aimY - obj->posY, 2);
+        aimX = DIV(aimX - enemy->posX, 2);
+        aimY = DIV(aimY - enemy->posY, 2);
     }
     ai->bit2 = 0;
     ai->bit3 = 0;
-    enemy_start_move(obj, aimX, aimY, RANDOM_OF(ENEMY_PARAMS(ai, IceSnifitParams)->walkSpeed, 2),
+    enemy_start_move(enemy, aimX, aimY, RANDOM_OF(ENEMY_PARAMS(ai, IceSnifitParams)->walkSpeed, 2),
                      MOVE_RELATIVE);
-    ICE_SNIFIT_SHOW_WALK(obj, wander);
-    *slot = ice_snifit_chase;
+    ICE_SNIFIT_SHOW_WALK(enemy, wander);
+    steps->now = ice_snifit_chase;
 }
 
-void ice_snifit_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[8];
     u8 idx;
     struct FieldObjAi *ai;
 
-    ai = &obj->ai;
-    if (find_active_entry(owner, &idx))
+    ai = &enemy->ai;
+    if (find_active_entry(room, &idx))
     {
-        struct FieldObj *target = room_entry(owner, idx);
-        const struct IceSnifitParams *params = obj->ai.rec;
+        struct FieldObj *target = room_entry(room, idx);
+        const struct IceSnifitParams *params = enemy->ai.rec;
 
         enemy_edges_to_pixels(box, &params->sight.x0);
-        if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, enemy, target, box[4], box[5]))
         {
-            obj->allowsActions = 0;
-            *slot = ice_snifit_face_bro;
+            enemy->allowsActions = 0;
+            steps->now = ice_snifit_face_bro;
             return;
         }
     }
-    if (obj->prev.tileSides & OBJ_SIDES_X)
+    if (enemy->prev.tileSides & OBJ_SIDES_X)
     {
         ai->bit2 = 1;
     }
-    if (obj->prev.tileSides & OBJ_SIDES_Y)
+    if (enemy->prev.tileSides & OBJ_SIDES_Y)
     {
         ai->bit3 = 1;
     }
     if (ai->bit2 || ai->bit3)
     {
-        *slot = ice_snifit_start_stroll;
+        steps->now = ice_snifit_start_stroll;
         return;
     }
-    if (enemy_move_step_5(obj))
+    if (enemy_move_step_5(enemy))
     {
         return;
     }
-    if (enemy_bros_in_home(owner, obj, 0) != -1)
+    if (enemy_bros_in_home(room, enemy, 0) != -1)
     {
-        *slot = ice_snifit_start_chase;
+        steps->now = ice_snifit_start_chase;
     }
     else
     {
-        *slot = ice_snifit_start_stroll;
+        steps->now = ice_snifit_start_stroll;
     }
 }
 
@@ -1544,11 +1546,11 @@ void ice_snifit_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         (obj)->dir = side;                  \
     }
 
-void ice_snifit_face_bro(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
+void ice_snifit_face_bro(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &obj->ai;
-    u8 targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
-    struct FieldObj *target = room_entry(owner, targetIdx);
+    struct FieldObjAi *ai = &enemy->ai;
+    u8 targetIdx = find_active_entry(room, &targetIdx) ? targetIdx : room->playerSteers;
+    struct FieldObj *target = room_entry(room, targetIdx);
     s32 dx;
     s32 dy;
     s32 absDx;
@@ -1556,25 +1558,25 @@ void ice_snifit_face_bro(struct Room *owner, struct FieldObj *obj, EnemyFn *next
     s32 dir;
     u32 cell;
 
-    obj_set_anim_speed(obj, 0x28);
-    dx = target->posX - obj->posX;
-    dy = target->posY - obj->posY;
-    TURN_TO_SIDE(obj, absDx, absDy, dir);
-    cell = DIV(obj->dir, 2);
-    obj_set_dir_anim(obj, cell + 4, 0);
-    obj->state = 1;
-    obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
+    obj_set_anim_speed(enemy, 0x28);
+    dx = target->posX - enemy->posX;
+    dy = target->posY - enemy->posY;
+    TURN_TO_SIDE(enemy, absDx, absDy, dir);
+    cell = DIV(enemy->dir, 2);
+    obj_set_dir_anim(enemy, cell + 4, 0);
+    enemy->state = 1;
+    enemy->heading = vector_heading(target->posX - enemy->posX, target->posY - enemy->posY);
     ai->waitTimer = 6;
     ai->timer = 4;
-    *nextHandler = ice_snifit_aim;
+    steps->now = ice_snifit_aim;
 }
 
 /* ai.timer is the step: 4 turns to the bro, 8 waits, 12 throws. The longer wait means that the shot goes up. */
-void ice_snifit_aim(struct Room *leader, struct FieldObj *obj, EnemyFn *nextAi)
+void ice_snifit_aim(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &obj->ai;
-    u8 targetIdx = find_active_entry(leader, &targetIdx) ? targetIdx : leader->playerSteers;
-    struct FieldObj *target = room_entry(leader, targetIdx);
+    struct FieldObjAi *ai = &enemy->ai;
+    u8 targetIdx = find_active_entry(room, &targetIdx) ? targetIdx : room->playerSteers;
+    struct FieldObj *target = room_entry(room, targetIdx);
     s32 adx;
     s32 ady;
     s32 facing;
@@ -1582,13 +1584,13 @@ void ice_snifit_aim(struct Room *leader, struct FieldObj *obj, EnemyFn *nextAi)
 
     if (ai->timer != 0xC)
     {
-        s32 dx = target->posX - obj->posX;
-        s32 dy = target->posY - obj->posY;
+        s32 dx = target->posX - enemy->posX;
+        s32 dy = target->posY - enemy->posY;
 
-        TURN_TO_SIDE(obj, adx, ady, facing);
-        obj->prev.dir = obj->dir;
+        TURN_TO_SIDE(enemy, adx, ady, facing);
+        enemy->prev.dir = enemy->dir;
     }
-    if (ai->timer == 4 && obj->sprite->frame == 1 && obj->sprite->frameTime <= obj->sprite->animSpeed)
+    if (ai->timer == 4 && enemy->sprite->frame == 1 && enemy->sprite->frameTime <= enemy->sprite->animSpeed)
     {
         u32 roll = RANDOM(100);
         const struct IceSnifitParams *params = ai->rec;
@@ -1605,41 +1607,41 @@ void ice_snifit_aim(struct Room *leader, struct FieldObj *obj, EnemyFn *nextAi)
             ai->waitTimer = wait;
             ai->index = wait;
         }
-        obj_set_dir_anim(obj, DIV(obj->dir, 2) + 8, 0);
-        obj->sprite->animSpeed = RANDOM_OF(ENEMY_PARAMS(ai, IceSnifitParams)->throwAnimSpeed, 2);
+        obj_set_dir_anim(enemy, DIV(enemy->dir, 2) + 8, 0);
+        enemy->sprite->animSpeed = RANDOM_OF(ENEMY_PARAMS(ai, IceSnifitParams)->throwAnimSpeed, 2);
         ai->timer = 8;
     }
-    else if (obj->sprite->flags.bits.animDone && ai->timer == 8)
+    else if (enemy->sprite->flags.bits.animDone && ai->timer == 8)
     {
         if (--ai->waitTimer == 0)
         {
             if (ai->index == ENEMY_PARAMS(ai, IceSnifitParams)->longThrowWait)
             {
-                obj->sprite->anim = 0xC;
-                sprite_set_anim(obj->sprite, obj->sprite->anim, -1, NULL, 0);
+                enemy->sprite->anim = 0xC;
+                sprite_set_anim(enemy->sprite, enemy->sprite->anim, -1, NULL, 0);
                 ai->timer = 0xC;
             }
             else
             {
-                obj_set_dir_anim(obj, DIV(obj->dir, 2) + 0xC, 0);
+                obj_set_dir_anim(enemy, DIV(enemy->dir, 2) + 0xC, 0);
                 ai->timer = 0xC;
             }
         }
     }
-    else if (obj->sprite->anim != 0xC && ai->timer == 0xC && obj->sprite->frame == 1 &&
-             obj->sprite->frameTime <= obj->sprite->animSpeed)
+    else if (enemy->sprite->anim != 0xC && ai->timer == 0xC && enemy->sprite->frame == 1 &&
+             enemy->sprite->frameTime <= enemy->sprite->animSpeed)
     {
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        *nextAi = ice_snifit_throw_ahead;
+        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        steps->now = ice_snifit_throw_ahead;
     }
-    else if (obj->sprite->anim == 0xC && ai->timer == 0xC && obj->sprite->frame == 2 &&
-             obj->sprite->frameTime <= obj->sprite->animSpeed)
+    else if (enemy->sprite->anim == 0xC && ai->timer == 0xC && enemy->sprite->frame == 2 &&
+             enemy->sprite->frameTime <= enemy->sprite->animSpeed)
     {
-        *nextAi = ice_snifit_throw_up;
+        steps->now = ice_snifit_throw_up;
     }
 }
 
-void ice_snifit_throw_ahead(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_throw_ahead(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObj *child;
     u8 dir;
@@ -1649,10 +1651,10 @@ void ice_snifit_throw_ahead(struct Room *unused, struct FieldObj *obj, EnemyFn *
     s32 z;
     s32 pad[4];
 
-    child = obj->u.enemy.body;
-    dir = OBJ_ANIM_DIR(obj);
-    speed = RANDOM_OF(ENEMY_PARAMS(&obj->ai, IceSnifitParams)->throwSpeed, 2);
-    obj->allowsActions = 0;
+    child = enemy->u.enemy.body;
+    dir = OBJ_ANIM_DIR(enemy);
+    speed = RANDOM_OF(ENEMY_PARAMS(&enemy->ai, IceSnifitParams)->throwSpeed, 2);
+    enemy->allowsActions = 0;
     switch (dir)
     {
     case 0:
@@ -1676,8 +1678,8 @@ void ice_snifit_throw_ahead(struct Room *unused, struct FieldObj *obj, EnemyFn *
     }
     obj_set_active(child, 1);
     obj_set_visible(child, 1);
-    x = obj->posX;
-    y = obj->posY;
+    x = enemy->posX;
+    y = enemy->posY;
     switch (dir)
     {
     case 0:
@@ -1693,8 +1695,8 @@ void ice_snifit_throw_ahead(struct Room *unused, struct FieldObj *obj, EnemyFn *
         x -= 0x1500;
         break;
     }
-    z = obj->posZ + 0x600;
-    z += obj->zOffset;
+    z = enemy->posZ + 0x600;
+    z += enemy->zOffset;
     obj_place(child, x, y, z, 1, 0);
     child->tileBoxWidth = 0x800;
     child->boxWidth = 0x800;
@@ -1703,18 +1705,18 @@ void ice_snifit_throw_ahead(struct Room *unused, struct FieldObj *obj, EnemyFn *
     child->tileBoxDepth = 0x800;
     child->boxDepth = 0x800;
     sprite_set_anim(child->sprite, 0xD, -1, NULL, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    *slot = ice_snifit_shot_slide;
+    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    steps->now = ice_snifit_shot_slide;
 }
 
-void ice_snifit_shot_slide(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_shot_slide(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObj *shot = obj->u.enemy.body;
+    struct FieldObj *shot = enemy->u.enemy.body;
 
-    DIV(obj->spriteWidth, 2); /* result unused */
-    if (obj->sprite->flags.bits.animDone)
+    DIV(enemy->spriteWidth, 2); /* result unused */
+    if (enemy->sprite->flags.bits.animDone)
     {
-        obj->state = 0;
+        enemy->state = 0;
     }
     shot->posX += shot->speedX;
     shot->posY += shot->speedY;
@@ -1727,37 +1729,37 @@ void ice_snifit_shot_slide(struct Room *parent, struct FieldObj *obj, EnemyFn *s
             return;
         }
     }
-    obj->allowsActions = 1;
+    enemy->allowsActions = 1;
     obj_set_active(shot, 0);
     obj_set_visible(shot, 0);
-    *slot = slot[1];
+    steps->now = steps->next;
 }
 
-void ice_snifit_throw_up(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_throw_up(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &obj->ai;
-    struct FieldObj *shot = obj->u.enemy.body;
+    struct FieldObjAi *ai = &enemy->ai;
+    struct FieldObj *shot = enemy->u.enemy.body;
     s32 offsetX;
     s32 x;
     s32 y;
     s32 z;
 
-    obj->allowsActions = 0;
+    enemy->allowsActions = 0;
     obj_set_active(shot, 1);
     obj_set_visible(shot, 1);
-    if (obj->sprite->oam.bits.flipX)
+    if (enemy->sprite->oam.bits.flipX)
     {
         offsetX = -0x300;
-        x = obj->posX + offsetX;
+        x = enemy->posX + offsetX;
     }
     else
     {
         offsetX = 0x300;
-        x = obj->posX + offsetX;
+        x = enemy->posX + offsetX;
     }
-    y = obj->posY;
-    z = obj->posZ + 0x1900;
-    z += obj->zOffset;
+    y = enemy->posY;
+    z = enemy->posZ + 0x1900;
+    z += enemy->zOffset;
     obj_place(shot, x, y, z, 1, 0);
     shot->tileBoxWidth = 0x1000;
     shot->boxWidth = 0x1000;
@@ -1766,19 +1768,19 @@ void ice_snifit_throw_up(struct Room *parent, struct FieldObj *obj, EnemyFn *slo
     shot->tileBoxDepth = 0x800;
     shot->boxDepth = 0x800;
     shot->moveStepZ = RANDOM_OF(ENEMY_PARAMS(ai, IceSnifitParams)->riseSpeed, 2);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     sprite_set_anim(shot->sprite, 0xE, -1, NULL, 0);
-    obj->activeOffscreen = 1;
-    *slot = ice_snifit_shot_rise;
+    enemy->activeOffscreen = 1;
+    steps->now = ice_snifit_shot_rise;
 }
 
-void ice_snifit_shot_rise(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_shot_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &obj->ai;
-    struct FieldObj *shot = obj->u.enemy.body;
-    struct FieldObj *heroA = parent->front;
+    struct FieldObjAi *ai = &enemy->ai;
+    struct FieldObj *shot = enemy->u.enemy.body;
+    struct FieldObj *heroA = room->front;
     s32 heroAZ = heroA->posZ + heroA->zOffset;
-    struct FieldObj *heroB = parent->back;
+    struct FieldObj *heroB = room->back;
     s32 heroBZ = heroB->posZ + heroB->zOffset;
     struct FieldObj *higher = heroB;
     struct Sprite *cell;
@@ -1788,7 +1790,7 @@ void ice_snifit_shot_rise(struct Room *parent, struct FieldObj *obj, EnemyFn *sl
         higher = heroA;
     }
     shot->zOffset += shot->moveStepZ;
-    cell = obj->sprite;
+    cell = enemy->sprite;
     if (cell->frame > 4)
     {
         s32 timer = cell->frameTime - cell->animSpeed;
@@ -1796,7 +1798,7 @@ void ice_snifit_shot_rise(struct Room *parent, struct FieldObj *obj, EnemyFn *sl
         if (timer <= 0)
         {
             cell->frame = 6;
-            obj->state = 0;
+            enemy->state = 0;
         }
     }
     if (shot->disabled || HIT_TILE(shot) || !shot->active || !shot->visible ||
@@ -1805,28 +1807,28 @@ void ice_snifit_shot_rise(struct Room *parent, struct FieldObj *obj, EnemyFn *sl
     {
         obj_set_visible(shot, 0);
         ai->waitTimer = RANDOM_OF(ENEMY_PARAMS(ai, IceSnifitParams)->riseWait, 2);
-        obj->state = 0;
-        *slot = enemy_wait;
-        slot[3] = ice_snifit_shot_aim;
+        enemy->state = 0;
+        steps->now = enemy_wait;
+        steps->afterWait = ice_snifit_shot_aim;
     }
 }
 
 /* It comes down where the bro will be in 24 frames, or behind them when there is no floor. */
-void ice_snifit_shot_aim(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_shot_aim(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &obj->ai;
-    struct FieldObj *shot = obj->u.enemy.body;
+    struct FieldObjAi *ai = &enemy->ai;
+    struct FieldObj *shot = enemy->u.enemy.body;
     u8 idx;
     s32 floorZ;
     s32 lowZ;
     s32 highZ;
     s32 dz;
 
-    if (find_active_entry(parent, &idx))
+    if (find_active_entry(room, &idx))
     {
-        struct FieldObj *target = room_entry(parent, idx);
+        struct FieldObj *target = room_entry(room, idx);
         s32 tileX = (target->posX + target->speedX * 24) / 0x1000;
-        obj_tile_heights(obj, tileX, (target->posY + target->speedY * 24) / 0x1000, &floorZ, &lowZ, &highZ);
+        obj_tile_heights(enemy, tileX, (target->posY + target->speedY * 24) / 0x1000, &floorZ, &lowZ, &highZ);
         if (floorZ == 0x7FFFFFFF || (lowZ != 0x7FFFFFFF && highZ == 0x7FFFFFFF))
         {
             shot->posX = target->posX - target->speedX * 24;
@@ -1842,21 +1844,21 @@ void ice_snifit_shot_aim(struct Room *parent, struct FieldObj *obj, EnemyFn *slo
     }
     else
     {
-        shot->posX = obj->posX + 0x2000;
-        shot->posY = obj->posY;
-        shot->posZ = obj->posZ;
-        dz = obj->zOffset + 0xF000;
+        shot->posX = enemy->posX + 0x2000;
+        shot->posY = enemy->posY;
+        shot->posZ = enemy->posZ;
+        dz = enemy->zOffset + 0xF000;
     }
     shot->zOffset = dz;
     obj_set_visible(shot, 1);
     shot->gravity = RANDOM_OF(ENEMY_PARAMS(ai, IceSnifitParams)->fallGravity, 2);
     shot->moveStepZ = RANDOM_OF(ENEMY_PARAMS(ai, IceSnifitParams)->fallSpeed, 2);
-    *slot = ice_snifit_shot_drop;
+    steps->now = ice_snifit_shot_drop;
 }
 
-void ice_snifit_shot_drop(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_shot_drop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObj *shot = obj->u.enemy.body;
+    struct FieldObj *shot = enemy->u.enemy.body;
 
     if (shot->active)
     {
@@ -1876,159 +1878,159 @@ void ice_snifit_shot_drop(struct Room *unused, struct FieldObj *obj, EnemyFn *sl
         {
             return;
         }
-        obj->allowsActions = 1;
-        shot->posX = obj->posX;
-        shot->posY = obj->posY;
-        shot->posZ = obj->posZ;
-        shot->zOffset = obj->zOffset;
+        enemy->allowsActions = 1;
+        shot->posX = enemy->posX;
+        shot->posY = enemy->posY;
+        shot->posZ = enemy->posZ;
+        shot->zOffset = enemy->zOffset;
         shot->blinkMode = 0;
-        obj->moveStepZ = 0;
-        obj->activeOffscreen = 0;
+        enemy->moveStepZ = 0;
+        enemy->activeOffscreen = 0;
         obj_set_visible(shot, 0);
-        *slot = slot[2];
+        steps->now = steps->extra;
     }
 }
 
 struct Room;
 struct FieldObj;
 
-void glurp_start(void *parent, struct FieldObj *obj)
+void glurp_start(struct Room *room, struct FieldObj *enemy)
 {
-    obj->u.enemy.startsWithBody = 0;
-    glurp_load_params(obj);
-    sprite_set_anim(obj->sprite, 9, -1, NULL, 0);
-    obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x10, 1);
-    obj_tween_scale_y(obj, TWEEN_TIMED, 0, 0x10, 1);
-    obj_step_tweens(obj);
-    obj_stop_scale_x_tween(obj);
-    obj_stop_scale_y_tween(obj);
-    obj_set_visible(obj, 0);
-    obj->touchable = 0;
-    obj->stoppedByBros = 0;
-    obj->solidToBros = 0;
-    obj->allowsActions = 0;
-    obj->ai.state = enemy_run;
-    obj->ai.handler[0] = glurp_lurk;
+    enemy->u.enemy.startsWithBody = 0;
+    glurp_load_params(enemy);
+    sprite_set_anim(enemy->sprite, 9, -1, NULL, 0);
+    obj_tween_scale_x(enemy, TWEEN_TIMED, 0, 0x10, 1);
+    obj_tween_scale_y(enemy, TWEEN_TIMED, 0, 0x10, 1);
+    obj_step_tweens(enemy);
+    obj_stop_scale_x_tween(enemy);
+    obj_stop_scale_y_tween(enemy);
+    obj_set_visible(enemy, 0);
+    enemy->touchable = 0;
+    enemy->stoppedByBros = 0;
+    enemy->solidToBros = 0;
+    enemy->allowsActions = 0;
+    enemy->ai.state = enemy_run;
+    enemy->ai.steps.now = glurp_lurk;
 }
 
-void glurp_lurk(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void glurp_lurk(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[8];
     u8 activeIdx;
 
-    if (find_active_entry(owner, &activeIdx) != 0)
+    if (find_active_entry(room, &activeIdx) != 0)
     {
-        struct FieldObj *partner = room_entry(owner, activeIdx);
+        struct FieldObj *partner = room_entry(room, activeIdx);
 
-        enemy_load_box(box, obj, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GlurpSensor, zone));
+        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GlurpSensor, zone));
         if (point_in_box(box, partner, 0x7FFF, 0) != 0)
         {
             s8 speed;
 
-            obj_set_visible(obj, 1);
-            speed = RANDOM_OF(ENEMY_PARAMS(&obj->ai, GlurpParams)->growSpeed, 4);
-            obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x100, speed);
-            obj_tween_scale_y(obj, TWEEN_TIMED, 0, 0x100, speed);
-            obj_step_tweens(obj);
-            *slot = glurp_grow;
+            obj_set_visible(enemy, 1);
+            speed = RANDOM_OF(ENEMY_PARAMS(&enemy->ai, GlurpParams)->growSpeed, 4);
+            obj_tween_scale_x(enemy, TWEEN_TIMED, 0, 0x100, speed);
+            obj_tween_scale_y(enemy, TWEEN_TIMED, 0, 0x100, speed);
+            obj_step_tweens(enemy);
+            steps->now = glurp_grow;
         }
     }
 }
 
-void glurp_grow(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void glurp_grow(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    u8 moving = obj_scale_x_tween_running(obj);
+    u8 moving = obj_scale_x_tween_running(enemy);
     struct FieldObjAi *ai;
 
     if (moving == 0)
     {
-        obj_stop_scale_x_tween(obj);
-        obj->ai.bit2 = 1;
+        obj_stop_scale_x_tween(enemy);
+        enemy->ai.bit2 = 1;
     }
-    moving = obj_scale_y_tween_running(obj);
-    ai = &obj->ai;
+    moving = obj_scale_y_tween_running(enemy);
+    ai = &enemy->ai;
     if (moving == 0)
     {
-        obj_stop_scale_y_tween(obj);
+        obj_stop_scale_y_tween(enemy);
         ai->bit3 = 1;
     }
     if (ai->bit2 & ai->bit3)
     {
-        obj->solidToBros = 1;
-        obj->stoppedByBros = 1;
-        obj->touchable = 1;
-        obj->allowsActions = 1;
+        enemy->solidToBros = 1;
+        enemy->stoppedByBros = 1;
+        enemy->touchable = 1;
+        enemy->allowsActions = 1;
         ai->bit3 = 0;
         ai->bit2 = 0;
-        obj->boxWidth = 0xE00;
-        obj->boxHeight = 0x100;
-        obj->boxDepth = 0x800;
-        *slot = glurp_start_crawl;
+        enemy->boxWidth = 0xE00;
+        enemy->boxHeight = 0x100;
+        enemy->boxDepth = 0x800;
+        steps->now = glurp_start_crawl;
     }
 }
 
 /* Straight at the bro or, by chance, along one axis only. */
-void glurp_start_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void glurp_start_crawl(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &obj->ai;
-    struct FieldObjSeek *seek = &obj->ai.params.seek;
+    struct FieldObjAi *ai = &enemy->ai;
+    struct FieldObjSeek *seek = &enemy->ai.params.seek;
     struct FieldObj *target;
     s16 box[8];
     u8 chance;
     u32 seed;
     s32 dy;
 
-    if (!owner->entries[0]->active || !owner->entries[1]->active)
+    if (!room->entries[0]->active || !room->entries[1]->active)
     {
-        obj_set_box_size(obj, 0, 0xE, 2, 8);
-        *slot = glurp_start_wander;
+        obj_set_box_size(enemy, 0, 0xE, 2, 8);
+        steps->now = glurp_start_wander;
         return;
     }
-    switch (enemy_bros_in_home(owner, obj, 0))
+    switch (enemy_bros_in_home(room, enemy, 0))
     {
     case -1:
-        target = owner->front;
-        enemy_load_box(box, obj, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct GlurpSensor, reach));
+        target = room->front;
+        enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct GlurpSensor, reach));
         box[0] = -box[0];
         box[3] = -box[3];
-        if ((u8)boxes_overlap(box, obj, target, 0x7FFF, 0) == 0)
+        if ((u8)boxes_overlap(box, enemy, target, 0x7FFF, 0) == 0)
             return;
         break;
     case 0:
     case 2:
-        target = owner->entries[0];
+        target = room->entries[0];
         break;
     case 1:
-        target = owner->entries[1];
+        target = room->entries[1];
         break;
     }
-    chance = RANDOM_OF(ENEMY_PARAMS(&obj->ai, GlurpParams)->straightChance, 2);
+    chance = RANDOM_OF(ENEMY_PARAMS(&enemy->ai, GlurpParams)->straightChance, 2);
     seed = mt19937_next();
     if ((u32)rand_below(1001, seed) <= chance * 10)
     {
-        enemy_start_move(obj, target->posX, target->posY, RANDOM_OF(seek->speed, 4), MOVE_ABSOLUTE);
+        enemy_start_move(enemy, target->posX, target->posY, RANDOM_OF(seek->speed, 4), MOVE_ABSOLUTE);
     }
     else
     {
-        s32 dx = obj->posX - target->posX;
+        s32 dx = enemy->posX - target->posX;
 
         if (dx < 0)
             dx = -dx;
-        dy = obj->posY - target->posY;
+        dy = enemy->posY - target->posY;
         if (dy < 0)
             dy = -dy;
         if (dx >= dy)
-            enemy_start_move(obj, target->posX, obj->posY, RANDOM_OF(seek->speed, 4), MOVE_ABSOLUTE);
+            enemy_start_move(enemy, target->posX, enemy->posY, RANDOM_OF(seek->speed, 4), MOVE_ABSOLUTE);
         else
-            enemy_start_move(obj, obj->posX, target->posY, RANDOM_OF(seek->speed, 4), MOVE_ABSOLUTE);
+            enemy_start_move(enemy, enemy->posX, target->posY, RANDOM_OF(seek->speed, 4), MOVE_ABSOLUTE);
     }
-    ai->homeX = obj->posX;
-    ai->homeY = obj->posY;
-    glurp_play_crawl(obj, 1);
-    *slot = glurp_crawl;
+    ai->homeX = enemy->posX;
+    ai->homeY = enemy->posY;
+    glurp_play_crawl(enemy, 1);
+    steps->now = glurp_crawl;
 }
 
-void glurp_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void glurp_crawl(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s32 unused[4];
     struct FieldObjAi *ai;
@@ -2037,129 +2039,129 @@ void glurp_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     u16 savedSizeY;
     u16 savedSizeZ;
 
-    ai = &obj->ai;
-    seek = &obj->ai.params.seek;
-    savedSizeX = obj->boxWidth;
-    savedSizeY = obj->boxHeight;
-    savedSizeZ = obj->boxDepth;
-    obj->boxWidth = 0x800;
-    obj->boxHeight = 0x400;
-    obj->boxDepth = 0x600;
-    if ((objs_overlap_x_1(obj, owner->front) != 0 && objs_overlap_y_1(obj, owner->front) != 0) ||
-        (objs_overlap_x_1(obj, owner->back) != 0 && objs_overlap_y_1(obj, owner->back) != 0))
+    ai = &enemy->ai;
+    seek = &enemy->ai.params.seek;
+    savedSizeX = enemy->boxWidth;
+    savedSizeY = enemy->boxHeight;
+    savedSizeZ = enemy->boxDepth;
+    enemy->boxWidth = 0x800;
+    enemy->boxHeight = 0x400;
+    enemy->boxDepth = 0x600;
+    if ((objs_overlap_x_1(enemy, room->front) != 0 && objs_overlap_y_1(enemy, room->front) != 0) ||
+        (objs_overlap_x_1(enemy, room->back) != 0 && objs_overlap_y_1(enemy, room->back) != 0))
     {
-        obj->boxWidth = savedSizeX;
-        obj->boxHeight = savedSizeY;
-        obj->boxDepth = savedSizeZ;
-        *slot = glurp_start_bite;
+        enemy->boxWidth = savedSizeX;
+        enemy->boxHeight = savedSizeY;
+        enemy->boxDepth = savedSizeZ;
+        steps->now = glurp_start_bite;
     }
     else
     {
-        obj->boxWidth = savedSizeX;
-        obj->boxHeight = savedSizeY;
-        obj->boxDepth = savedSizeZ;
-        if (enemy_move_step_5(obj) == 0)
+        enemy->boxWidth = savedSizeX;
+        enemy->boxHeight = savedSizeY;
+        enemy->boxDepth = savedSizeZ;
+        if (enemy_move_step_5(enemy) == 0)
         {
-            if ((u8)glurp_is_in_home(obj) == 0)
+            if ((u8)glurp_is_in_home(enemy) == 0)
             {
-                enemy_start_move(obj, ai->homeX, ai->homeY, RANDOM_OF(seek->homeSpeed, 4), MOVE_ABSOLUTE);
-                glurp_play_crawl(obj, 2);
-                *slot = glurp_go_home;
+                enemy_start_move(enemy, ai->homeX, ai->homeY, RANDOM_OF(seek->homeSpeed, 4), MOVE_ABSOLUTE);
+                glurp_play_crawl(enemy, 2);
+                steps->now = glurp_go_home;
             }
             else
             {
-                glurp_play_crawl(obj, 0);
-                *slot = glurp_start_crawl;
+                glurp_play_crawl(enemy, 0);
+                steps->now = glurp_start_crawl;
             }
         }
     }
 }
 
-void glurp_start_bite(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
+void glurp_start_bite(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjSeek *seek;
     u8 targetIdx;
     struct FieldObj *target;
     u32 cell;
 
-    glurp_face_movement(owner, obj);
-    seek = &obj->ai.params.seek;
-    targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
-    target = room_entry(owner, targetIdx);
-    obj->dir = vector_dir8(target->posX - obj->posX, target->posY - obj->posY);
-    cell = UDIV(obj->dir, 2);
-    obj_set_dir_anim(obj, cell, 0);
-    obj->state = 1;
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj->sprite->animSpeed = RANDOM_OF(seek->strikeAnimSpeed, 4);
-    obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
-    *nextHandler = glurp_bite;
+    glurp_face_movement(room, enemy);
+    seek = &enemy->ai.params.seek;
+    targetIdx = find_active_entry(room, &targetIdx) ? targetIdx : room->playerSteers;
+    target = room_entry(room, targetIdx);
+    enemy->dir = vector_dir8(target->posX - enemy->posX, target->posY - enemy->posY);
+    cell = UDIV(enemy->dir, 2);
+    obj_set_dir_anim(enemy, cell, 0);
+    enemy->state = 1;
+    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    enemy->sprite->animSpeed = RANDOM_OF(seek->strikeAnimSpeed, 4);
+    enemy->heading = vector_heading(target->posX - enemy->posX, target->posY - enemy->posY);
+    steps->now = glurp_bite;
 }
 
-void glurp_bite(struct Room *parent, struct FieldObj *obj, EnemyFn *nextHandler)
+void glurp_bite(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    u8 spriteState = obj->sprite->frame;
+    u8 spriteState = enemy->sprite->frame;
 
     if (spriteState > 1)
     {
-        obj->boxWidth = 0xC00;
-        obj->boxHeight = 0xC00;
-        obj->boxDepth = 0x800;
+        enemy->boxWidth = 0xC00;
+        enemy->boxHeight = 0xC00;
+        enemy->boxDepth = 0x800;
     }
     else if (spriteState != 0)
     {
-        obj->boxWidth = 0xC00;
-        obj->boxHeight = 0x800;
-        obj->boxDepth = 0x800;
+        enemy->boxWidth = 0xC00;
+        enemy->boxHeight = 0x800;
+        enemy->boxDepth = 0x800;
     }
-    if (obj->sprite->flags.bits.animDone)
+    if (enemy->sprite->flags.bits.animDone)
     {
-        obj->state = 0;
-        *nextHandler = glurp_bite_end;
+        enemy->state = 0;
+        steps->now = glurp_bite_end;
     }
 }
 
-void glurp_bite_back_down(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void glurp_bite_back_down(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &obj->ai;
-    struct FieldObjSeek *seek = &obj->ai.params.seek;
+    struct FieldObjAi *ai = &enemy->ai;
+    struct FieldObjSeek *seek = &enemy->ai.params.seek;
     s32 timer;
     s32 step;
 
-    if (obj->sprite->frame == 0)
+    if (enemy->sprite->frame == 0)
     {
-        obj->boxWidth = 0xC00;
-        obj->boxHeight = 0x600;
-        obj->boxDepth = 0x800;
+        enemy->boxWidth = 0xC00;
+        enemy->boxHeight = 0x600;
+        enemy->boxDepth = 0x800;
     }
     else
     {
-        if (obj->sprite->frame > 1)
+        if (enemy->sprite->frame > 1)
             return;
-        obj->boxWidth = 0xC00;
-        obj->boxHeight = 0x800;
-        obj->boxDepth = 0x800;
+        enemy->boxWidth = 0xC00;
+        enemy->boxHeight = 0x800;
+        enemy->boxDepth = 0x800;
     }
-    if (obj->sprite->frame > 1)
+    if (enemy->sprite->frame > 1)
         return;
-    timer = obj->sprite->frameTime;
-    step = obj->sprite->animSpeed;
+    timer = enemy->sprite->frameTime;
+    step = enemy->sprite->animSpeed;
     if (step < 0)
         step = -step;
     if (timer > step)
         return;
-    obj->state = 0;
-    sprite_set_anim(obj->sprite, 9, -1, NULL, 0);
-    obj->boxWidth = 0xE00;
-    obj->boxHeight = 0x100;
-    obj->boxDepth = 0x800;
-    if ((u8)glurp_is_in_home(obj) == 0)
+    enemy->state = 0;
+    sprite_set_anim(enemy->sprite, 9, -1, NULL, 0);
+    enemy->boxWidth = 0xE00;
+    enemy->boxHeight = 0x100;
+    enemy->boxDepth = 0x800;
+    if ((u8)glurp_is_in_home(enemy) == 0)
     {
-        enemy_start_move(obj, ai->homeX, ai->homeY, RANDOM_OF(seek->homeSpeed, 4), MOVE_ABSOLUTE);
-        *slot = glurp_go_home;
+        enemy_start_move(enemy, ai->homeX, ai->homeY, RANDOM_OF(seek->homeSpeed, 4), MOVE_ABSOLUTE);
+        steps->now = glurp_go_home;
     }
     else
-        *slot = glurp_start_crawl;
+        steps->now = glurp_start_crawl;
 }
 
 void glurp_load_params(struct FieldObj *obj)
@@ -2191,28 +2193,28 @@ void glurp_load_params(struct FieldObj *obj)
     seek->strikeAnimSpeed[3] = *bytes++;
 }
 
-void glurp_face_movement(struct Room *owner, struct FieldObj *obj)
+void glurp_face_movement(struct Room *room, struct FieldObj *enemy)
 {
-    struct FieldObjSeek *seek = &obj->ai.params.seek;
-    u8 targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
-    struct FieldObj *target = room_entry(owner, targetIdx);
+    struct FieldObjSeek *seek = &enemy->ai.params.seek;
+    u8 targetIdx = find_active_entry(room, &targetIdx) ? targetIdx : room->playerSteers;
+    struct FieldObj *target = room_entry(room, targetIdx);
     u32 cell;
 
-    obj->state = 1;
-    obj->dir = speed_dir8(&obj->speedX, &obj->speedY);
-    cell = UDIV(obj->dir, 2);
-    obj_set_dir_anim(obj, cell, 0);
-    obj->sprite->animSpeed = RANDOM_OF(seek->strikeAnimSpeed, 4);
-    obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
+    enemy->state = 1;
+    enemy->dir = speed_dir8(&enemy->speedX, &enemy->speedY);
+    cell = UDIV(enemy->dir, 2);
+    obj_set_dir_anim(enemy, cell, 0);
+    enemy->sprite->animSpeed = RANDOM_OF(seek->strikeAnimSpeed, 4);
+    enemy->heading = vector_heading(target->posX - enemy->posX, target->posY - enemy->posY);
 }
 
-void glurp_play_bite_backwards(struct Room *parent, struct FieldObj *obj)
+void glurp_play_bite_backwards(struct Room *room, struct FieldObj *enemy)
 {
-    struct Sprite **sprp = &obj->sprite;
+    struct Sprite **sprp = &enemy->sprite;
     u32 zero = 0;
 
     sprite_set_anim(*sprp, (*sprp)->anim, 5, NULL, zero);
-    obj->state = 1;
+    enemy->state = 1;
     (*sprp)->flags.bits.mode = ANIM_HOLD_LAST;
     (*sprp)->animSpeed = -(*sprp)->animSpeed;
 }
@@ -2241,14 +2243,14 @@ void glurp_play_crawl(struct FieldObj *obj, u8 mode)
     }
 }
 
-void glurp_start_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *nextState)
+void glurp_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     if ((RANDOM(100) & 1) != 0)
-        enemy_wander_straight(obj, 0x10, 0x100);
+        enemy_wander_straight(enemy, 0x10, 0x100);
     else
-        enemy_wander_diagonal(obj, 0x10, 0x100);
-    obj->state = 1;
-    *nextState = glurp_wander;
+        enemy_wander_diagonal(enemy, 0x10, 0x100);
+    enemy->state = 1;
+    steps->now = glurp_wander;
 }
 
 u32 glurp_is_in_home(struct FieldObj *obj)
@@ -2264,16 +2266,16 @@ u32 glurp_is_in_home(struct FieldObj *obj)
     return inside;
 }
 
-void glurp_bite_end(struct Room *parent, struct FieldObj *obj, EnemyFn *nextHandler)
+void glurp_bite_end(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    glurp_play_bite_backwards(parent, obj);
-    *nextHandler = glurp_bite_back_down;
+    glurp_play_bite_backwards(room, enemy);
+    steps->now = glurp_bite_back_down;
 }
 
-void glurp_go_home(struct Room *parent, struct FieldObj *obj, EnemyFn *next_handler)
+void glurp_go_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy_move_step_5(obj) == 0)
-        *next_handler = glurp_start_crawl;
+    if (enemy_move_step_5(enemy) == 0)
+        steps->now = glurp_start_crawl;
 }
 
 /* Entity mode 42 (the mode table's entry for it) does nothing. */
@@ -2288,161 +2290,161 @@ void entity_mode_42_noop(void)
         (obj)->u.enemy.hidesBodyForBattle = 1; \
         ice_snifit_shot_init(obj);             \
         (obj)->ai.state = enemy_run;           \
-        (obj)->ai.handler[0] = start;          \
-        (obj)->ai.handler[1] = start;          \
-        (obj)->ai.prep = start;                \
+        (obj)->ai.steps.now = start;           \
+        (obj)->ai.steps.next = start;          \
+        (obj)->ai.steps.extra = start;         \
     }
 
-void ice_snifit_start_standing(void *parent, struct FieldObj *obj)
+void ice_snifit_start_standing(struct Room *room, struct FieldObj *enemy)
 {
-    ICE_SNIFIT_INIT(obj, ice_snifit_face_bro);
+    ICE_SNIFIT_INIT(enemy, ice_snifit_face_bro);
 }
 
-void ice_snifit_start(void *parent, struct FieldObj *obj)
+void ice_snifit_start(struct Room *room, struct FieldObj *enemy)
 {
-    ICE_SNIFIT_INIT(obj, ice_snifit_start_stroll);
+    ICE_SNIFIT_INIT(enemy, ice_snifit_start_stroll);
 }
 
-void glurp_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *nextHandler)
+void glurp_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (parent->entries[0]->active && parent->entries[1]->active)
-        *nextHandler = glurp_start_crawl;
-    else if (enemy_move_step_4(obj) == 0)
-        *nextHandler = glurp_start_wander;
+    if (room->entries[0]->active && room->entries[1]->active)
+        steps->now = glurp_start_crawl;
+    else if (enemy_move_step_4(enemy) == 0)
+        steps->now = glurp_start_wander;
 }
 
 static inline void clear_child_handler(struct FieldObj *c)
 {
-    c->ai.handler[0] = 0;
+    c->ai.steps.now = 0;
 }
 
-void gunner_guy_start(struct Room *parent, struct FieldObj *obj)
+void gunner_guy_start(struct Room *room, struct FieldObj *enemy)
 {
-    struct FieldObj *child = obj->u.enemy.body;
+    struct FieldObj *child = enemy->u.enemy.body;
     s32 facing;
     struct Sprite *spr;
     const struct GunnerGuySensor *sensor;
 
-    obj->u.enemy.startsWithBody = 1;
-    if (obj->sprite->anim == 1)
+    enemy->u.enemy.startsWithBody = 1;
+    if (enemy->sprite->anim == 1)
     {
-        obj->boxWidth = 0xA00;
-        obj->boxHeight = 0x1000;
-        obj->boxDepth = 0xA00;
+        enemy->boxWidth = 0xA00;
+        enemy->boxHeight = 0x1000;
+        enemy->boxDepth = 0xA00;
     }
-    gunner_guy_load_params(obj);
-    obj->state = 1;
-    obj->u.enemy.hidesBodyForBattle = 1;
+    gunner_guy_load_params(enemy);
+    enemy->state = 1;
+    enemy->u.enemy.hidesBodyForBattle = 1;
     gunner_shot_init(child);
-    spr = obj->sprite;
-    sensor = obj->ai.sensor;
+    spr = enemy->sprite;
+    sensor = enemy->ai.sensor;
     facing = sensor->flipX;
     spr->oam.bits.flipX = facing;
-    obj->ai.hopHeight = obj->sprite->anim;
-    obj->ai.homeX = obj->posX;
-    obj->ai.homeY = obj->posY;
-    obj->ai.index = RANDOM(4);
+    enemy->ai.hopHeight = enemy->sprite->anim;
+    enemy->ai.homeX = enemy->posX;
+    enemy->ai.homeY = enemy->posY;
+    enemy->ai.index = RANDOM(4);
     clear_child_handler(child);
-    obj->ai.state = gunner_guy_run;
-    obj->ai.handler[0] = gunner_guy_watch;
-    if (parent->room == 0x197)
+    enemy->ai.state = gunner_guy_run;
+    enemy->ai.steps.now = gunner_guy_watch;
+    if (room->room == 0x197)
     {
-        obj->ai.waitTimer = 0xF;
-        obj->ai.handler[0] = enemy_wait;
-        obj->ai.nextHandler = gunner_guy_watch;
+        enemy->ai.waitTimer = 0xF;
+        enemy->ai.steps.now = enemy_wait;
+        enemy->ai.steps.afterWait = gunner_guy_watch;
     }
 }
 
 /* The Gunner Guy and its shot run at the same time. */
-void gunner_guy_run(struct Room *owner, struct FieldObj *companion)
+void gunner_guy_run(struct Room *room, struct FieldObj *enemy)
 {
-    struct FieldObj *body = companion->u.enemy.body;
-    struct FieldObjAi *ai = &companion->ai;
+    struct FieldObj *body = enemy->u.enemy.body;
+    struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjAi *bodyAi = &body->ai;
     u8 moveResult;
 
-    ai->handler[0](owner, companion, ai->handler);
-    if (bodyAi->handler[0] == NULL)
+    ai->steps.now(room, enemy, &ai->steps);
+    if (bodyAi->steps.now == NULL)
         return;
-    bodyAi->handler[0](owner, body, bodyAi->handler);
+    bodyAi->steps.now(room, body, &bodyAi->steps);
     moveResult = OBJ_CALL(body, stopAtTiles);
     if (moveResult == 0 && !body->disabled && body->active &&
-        enemy_body_blocked(owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1, 0) == 0)
+        enemy_body_blocked(room, body, body->posX, body->posY, body->posZ + body->zOffset, 1, 0) == 0)
         return;
-    bodyAi->handler[0] = NULL;
+    bodyAi->steps.now = NULL;
     body->stoppedByTiles = 1;
     gunner_shot_hide(body);
-    gunner_guy_rest(companion, ai->handler);
+    gunner_guy_rest(enemy, &ai->steps);
 }
 
-void gunner_guy_watch(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void gunner_guy_watch(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     u8 unused[0x10];
     u8 broIdx;
 
-    if (find_active_entry(owner, &broIdx) != 0)
+    if (find_active_entry(room, &broIdx) != 0)
     {
-        struct FieldObj *bro = room_entry(owner, broIdx);
+        struct FieldObj *bro = room_entry(room, broIdx);
 
-        if (gunner_guy_bro_beside(obj, bro) != 0)
+        if (gunner_guy_bro_beside(enemy, bro) != 0)
         {
-            *slot = gunner_guy_start_follow;
+            steps->now = gunner_guy_start_follow;
             return;
         }
         broIdx = !broIdx;
-        bro = room_entry(owner, broIdx);
-        if (bro->active & bro->u.bro.meetsEnemies && gunner_guy_bro_beside(obj, bro) != 0)
+        bro = room_entry(room, broIdx);
+        if (bro->active & bro->u.bro.meetsEnemies && gunner_guy_bro_beside(enemy, bro) != 0)
         {
-            *slot = gunner_guy_start_follow;
+            steps->now = gunner_guy_start_follow;
             return;
         }
-        if (obj->u.enemy.body->ai.handler[0] == 0)
-            *slot = gunner_guy_start_shot;
+        if (enemy->u.enemy.body->ai.steps.now == 0)
+            steps->now = gunner_guy_start_shot;
     }
 }
 
-void gunner_guy_start_shot(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void gunner_guy_start_shot(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjAi *ai = &obj->ai;
-    struct FieldObjWander *wander = &obj->ai.params.wander;
+    struct FieldObjAi *ai = &enemy->ai;
+    struct FieldObjWander *wander = &enemy->ai.params.wander;
 
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
-    switch (obj->ai.hopHeight)
+    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    enemy->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
+    switch (enemy->ai.hopHeight)
     {
     case 0:
-        sprite_set_anim(obj->sprite, 4, -1, NULL, 0);
+        sprite_set_anim(enemy->sprite, 4, -1, NULL, 0);
         break;
     case 1:
-        sprite_set_anim(obj->sprite, 5, -1, NULL, 0);
+        sprite_set_anim(enemy->sprite, 5, -1, NULL, 0);
         break;
     }
-    sprite_step_anim(obj->sprite);
+    sprite_step_anim(enemy->sprite);
     ai->index = RANDOM(4);
-    *slot = gunner_guy_shoot;
+    steps->now = gunner_guy_shoot;
 }
 
 /* Follows the other bro when the active one is not beside the Gunner Guy, and gives up when neither is. */
-#define GUNNER_GUY_CHOOSE_BRO(owner, obj, partner, partnerIdx, handler) \
-    {                                                                   \
-        if (gunner_guy_bro_beside(obj, partner) == 0)                   \
-        {                                                               \
-            partnerIdx = !partnerIdx;                                   \
-            partner = *((owner)->entries + partnerIdx);                 \
-            if (!((partner)->active & (partner)->u.bro.meetsEnemies))   \
-            {                                                           \
-                *handler = gunner_guy_watch;                            \
-                return;                                                 \
-            }                                                           \
-            if (gunner_guy_bro_beside(obj, partner) == 0)               \
-            {                                                           \
-                *handler = gunner_guy_watch;                            \
-                return;                                                 \
-            }                                                           \
-        }                                                               \
+#define GUNNER_GUY_CHOOSE_BRO(owner, obj, partner, partnerIdx, steps) \
+    {                                                                 \
+        if (gunner_guy_bro_beside(obj, partner) == 0)                 \
+        {                                                             \
+            partnerIdx = !partnerIdx;                                 \
+            partner = *((owner)->entries + partnerIdx);               \
+            if (!((partner)->active & (partner)->u.bro.meetsEnemies)) \
+            {                                                         \
+                steps->now = gunner_guy_watch;                        \
+                return;                                               \
+            }                                                         \
+            if (gunner_guy_bro_beside(obj, partner) == 0)             \
+            {                                                         \
+                steps->now = gunner_guy_watch;                        \
+                return;                                               \
+            }                                                         \
+        }                                                             \
     }
 
-void gunner_guy_follow_bro(struct Room *owner, struct FieldObj *obj, EnemyFn *handler)
+void gunner_guy_follow_bro(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     u8 unused[0x10];
     u8 partnerIdx;
@@ -2450,40 +2452,40 @@ void gunner_guy_follow_bro(struct Room *owner, struct FieldObj *obj, EnemyFn *ha
     struct FieldObjWander *wander;
     struct FieldObj *partner;
 
-    ai = &obj->ai;
-    wander = &obj->ai.params.wander;
-    if (find_active_entry(owner, &partnerIdx) == 0)
+    ai = &enemy->ai;
+    wander = &enemy->ai.params.wander;
+    if (find_active_entry(room, &partnerIdx) == 0)
     {
-        *handler = gunner_guy_watch;
+        steps->now = gunner_guy_watch;
         return;
     }
-    partner = room_entry(owner, partnerIdx);
-    switch (obj->ai.hopHeight)
+    partner = room_entry(room, partnerIdx);
+    switch (enemy->ai.hopHeight)
     {
     case 0:
-        GUNNER_GUY_CHOOSE_BRO(owner, obj, partner, partnerIdx, handler);
+        GUNNER_GUY_CHOOSE_BRO(room, enemy, partner, partnerIdx, steps);
         break;
     case 1:
-        GUNNER_GUY_CHOOSE_BRO(owner, obj, partner, partnerIdx, handler);
+        GUNNER_GUY_CHOOSE_BRO(room, enemy, partner, partnerIdx, steps);
         break;
     }
     switch (ai->hopHeight)
     {
     case 0:
-        if (obj->posY <= partner->posY)
-            obj->speedY = wander->speed[ai->index];
+        if (enemy->posY <= partner->posY)
+            enemy->speedY = wander->speed[ai->index];
         else
-            obj->speedY = -wander->speed[ai->index];
-        obj->posY += obj->speedY;
+            enemy->speedY = -wander->speed[ai->index];
+        enemy->posY += enemy->speedY;
         break;
     case 1:
-        if (partner->posY > obj->posY)
+        if (partner->posY > enemy->posY)
         {
-            if (obj->posX <= partner->posX)
-                obj->speedX = wander->speed[ai->index];
+            if (enemy->posX <= partner->posX)
+                enemy->speedX = wander->speed[ai->index];
             else
-                obj->speedX = -wander->speed[ai->index];
-            obj->posX += obj->speedX;
+                enemy->speedX = -wander->speed[ai->index];
+            enemy->posX += enemy->speedX;
         }
         break;
     }
@@ -2519,7 +2521,7 @@ void gunner_guy_load_params(struct FieldObj *obj)
     wander->wait[3] = *bytes++;
 }
 
-void gunner_guy_rest(struct FieldObj *obj, EnemyFn *handlers)
+void gunner_guy_rest(struct FieldObj *obj, struct EnemySteps *steps)
 {
     struct FieldObjWander *wander = &obj->ai.params.wander;
 
@@ -2529,8 +2531,8 @@ void gunner_guy_rest(struct FieldObj *obj, EnemyFn *handlers)
     sprite_set_anim(obj->sprite, obj->ai.hopHeight, -1, NULL, 0);
     sprite_step_anim(obj->sprite);
     obj->ai.waitTimer = RANDOM_OF(wander->wait, 4);
-    *handlers = enemy_wait;
-    handlers[3] = gunner_guy_watch;
+    steps->now = enemy_wait;
+    steps->afterWait = gunner_guy_watch;
 }
 
 void gunner_shot_init(struct FieldObj *obj)
@@ -2612,7 +2614,7 @@ void gunner_shot_launch(struct FieldObj *obj, u8 kind)
 }
 
 /* Whether the bro is within 100 pixels before the barrel. */
-u32 gunner_guy_bro_ahead_unused(void *self, struct FieldObj *obj, struct FieldObj *other)
+u32 gunner_guy_bro_ahead_unused(struct Room *room, struct FieldObj *enemy, struct FieldObj *other)
 {
     s32 xMinus;
     s32 xPlus;
@@ -2621,16 +2623,16 @@ u32 gunner_guy_bro_ahead_unused(void *self, struct FieldObj *obj, struct FieldOb
     s32 zUp;
     s32 zDown;
 
-    DIV(obj->posX, 0x100);
-    DIV(obj->posY, 0x100);
-    DIV(obj->posZ + obj->zOffset, 0x100);
+    DIV(enemy->posX, 0x100);
+    DIV(enemy->posY, 0x100);
+    DIV(enemy->posZ + enemy->zOffset, 0x100);
     DIV(other->posX, 0x100);
     DIV(other->posY, 0x100);
     DIV(other->posZ + other->zOffset, 0x100);
-    switch (obj->ai.hopHeight)
+    switch (enemy->ai.hopHeight)
     {
     case 0:
-        if (obj->sprite->oam.bits.flipX)
+        if (enemy->sprite->oam.bits.flipX)
         {
             xMinus = 0x6400;
             xPlus = 0;
@@ -2658,10 +2660,10 @@ u32 gunner_guy_bro_ahead_unused(void *self, struct FieldObj *obj, struct FieldOb
         zDown = 0;
         break;
     }
-    if (obj->posX + xPlus >= other->posX && obj->posX - xMinus <= other->posX &&
-        obj->posY + yPlus >= other->posY && obj->posY - yMinus <= other->posY &&
-        obj->posZ + obj->zOffset + zUp >= other->posZ + other->zOffset &&
-        obj->posZ + obj->zOffset - zDown <= other->posZ + other->zOffset)
+    if (enemy->posX + xPlus >= other->posX && enemy->posX - xMinus <= other->posX &&
+        enemy->posY + yPlus >= other->posY && enemy->posY - yMinus <= other->posY &&
+        enemy->posZ + enemy->zOffset + zUp >= other->posZ + other->zOffset &&
+        enemy->posZ + enemy->zOffset - zDown <= other->posZ + other->zOffset)
         return 1;
     return 0;
 }

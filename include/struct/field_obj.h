@@ -13,6 +13,8 @@ struct MapTile;
 struct FieldMap;
 
 struct FieldObj;
+struct Room;
+struct EnemySteps;
 struct Sprite;
 
 /* FieldObj.dir, clockwise; the map is seen from the south, so down is towards the player. */
@@ -178,16 +180,27 @@ struct Swing
     u16 scale[3]; /* 1.0 = 0x10000; flattens the circle */
 };
 
+/* What an enemy does is a state machine in two layers: the state runs every frame and calls the current step (a
+ * move, a wait, ...); the steps choose which one follows. */
+typedef void (*EnemyState)(struct Room *room, struct FieldObj *enemy);
+typedef void (*EnemyStep)(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
+struct EnemySteps
+{
+    EnemyStep now; /* the one that runs */
+    EnemyStep next; /* the one after a move */
+    EnemyStep extra; /* after a rush; for some enemies one that runs beside `now` */
+    EnemyStep afterWait; /* the one once waitTimer is over (enemy_wait) */
+};
+
 /* What drives the object: its script thread and, for enemies, their behaviour. */
 struct FieldObjAi
 {
     struct ScriptThread thread;
     union FieldObjAiParams params;
-    EnemyFn state; /* runs each frame */
-    EnemyFn nextState; /* the state to go on to when this one is done */
-    EnemyFn handler[2]; /* the state's step functions */
-    EnemyFn prep; /* a wander set-up step */
-    EnemyFn nextHandler; /* the step to go on to once waitTimer is over */
+    EnemyState state;
+    EnemyState nextState; /* the state to go on to when this one is done */
+    struct EnemySteps steps;
     void *rec; /* the parameters of its behaviour in the ROM (their layout depends on it) */
     void *sensor; /* more of them: often the box a bro has to be in to be noticed */
     s16 vecX; /* point of a move back, pixels */

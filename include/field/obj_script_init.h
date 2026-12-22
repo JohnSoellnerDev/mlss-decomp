@@ -5,6 +5,7 @@
 #include "struct/vtable.h"
 
 struct FieldObj;
+struct EnemySteps;
 struct Room;
 
 /* The objects drawn over the map without a place on it (overlay_obj_*), the methods that do nothing, and an
@@ -19,8 +20,8 @@ void nop_method_3(void);
 void nop_method_4(void);
 void nop_method_5(void);
 void nop_method_6(void);
-void wanderer_pick_way(struct Room *room, struct FieldObj *obj, EnemyFn *state);
-void wanderer_walk(struct Room *room, struct FieldObj *obj, EnemyFn *state);
+void wanderer_pick_way(struct Room *room, struct FieldObj *obj, struct EnemySteps *steps);
+void wanderer_walk(struct Room *room, struct FieldObj *obj, struct EnemySteps *steps);
 void wanderer_start(struct Room *room, struct FieldObj *obj);
 void wanderer_start_2(struct Room *room, struct FieldObj *obj);
 void wanderer_run(struct Room *room, struct FieldObj *obj);

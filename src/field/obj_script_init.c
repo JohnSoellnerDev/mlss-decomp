@@ -76,7 +76,7 @@ void nop_method_6(void)
 }
 
 /* Goes off into a random free direction, for one of two times and at one of four speeds. */
-void wanderer_pick_way(struct Room *room, struct FieldObj *obj, EnemyFn *state)
+void wanderer_pick_way(struct Room *room, struct FieldObj *obj, struct EnemySteps *steps)
 {
     struct FieldObjWander *w = &obj->ai.params.wander;
     u32 dist = (u16)w->length[RANDOM(2)];
@@ -85,12 +85,12 @@ void wanderer_pick_way(struct Room *room, struct FieldObj *obj, EnemyFn *state)
     enemy_wander_straight(obj, dist, speed);
     obj->heading = speed_heading(&obj->speedX, &obj->speedY);
     obj->state = 3;
-    *state = wanderer_walk;
+    steps->now = wanderer_walk;
 }
 
 /* Walks. At the end of the way it waits for one of four times and picks the next one; near the bros it only
  * walks on the spot. */
-void wanderer_walk(struct Room *room, struct FieldObj *obj, EnemyFn *state)
+void wanderer_walk(struct Room *room, struct FieldObj *obj, struct EnemySteps *steps)
 {
     u8 moving = enemy_move_step_4(obj);
 
@@ -103,8 +103,8 @@ void wanderer_walk(struct Room *room, struct FieldObj *obj, EnemyFn *state)
         obj->ai.waitTimer = obj->ai.params.wander.wait[RANDOM(4)];
         obj->speedY = moving;
         obj->speedX = moving;
-        *state = enemy_wait;
-        state[3] = wanderer_pick_way;
+        steps->now = enemy_wait;
+        steps->afterWait = wanderer_pick_way;
     }
 }
 
@@ -113,7 +113,7 @@ void wanderer_start(struct Room *room, struct FieldObj *obj)
 {
     enemy_load_wander_raw(obj);
     obj->ai.state = wanderer_run;
-    obj->ai.handler[0] = wanderer_pick_way;
+    obj->ai.steps.now = wanderer_pick_way;
 }
 
 void wanderer_start_2(struct Room *room, struct FieldObj *obj)
@@ -124,5 +124,5 @@ void wanderer_start_2(struct Room *room, struct FieldObj *obj)
 /* Runs the character's state. */
 void wanderer_run(struct Room *room, struct FieldObj *obj)
 {
-    obj->ai.handler[0](room, obj, &obj->ai.handler[0]);
+    obj->ai.steps.now(room, obj, &obj->ai.steps);
 }

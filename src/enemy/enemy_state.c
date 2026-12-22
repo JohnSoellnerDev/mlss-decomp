@@ -19,7 +19,7 @@
 
 /* Sends the enemy to the next point of its path with one of its four speeds; with every move it changes the
  * way round the path. At the path's end it wraps, bounces or stops, as path.mode says. */
-void enemy_path_start_move_reversing(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+void enemy_path_start_move_reversing(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *back;
     union FieldObjAiParams *params;
@@ -80,15 +80,15 @@ void enemy_path_start_move_reversing(struct Room *room, struct FieldObj *enemy, 
     back->floorHeight = (enemy->posZ + enemy->zOffset) / 256;
     enemy_start_straight_move(enemy, 0, back->vecX << 8, back->vecY << 8);
     enemy_straight_move_step(enemy);
-    handler[0] = enemy_path_move;
+    steps->now = enemy_path_move;
 }
 
 /* Wandering in hops. Once the move is over the enemy waits one of its four times and goes on with
- * handler[1]; with no wait it goes on at once. */
-void enemy_wander_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+ * steps->next; with no wait it goes on at once. */
+void enemy_wander_hop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     u8 done;
-    EnemyFn next;
+    EnemyStep next;
 
     done = 0;
     if (enemy_check_move(room, enemy) == 1)
@@ -122,15 +122,15 @@ void enemy_wander_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
         }
         else
         {
-            next = handler[1];
+            next = steps->next;
         }
-        handler[0] = next;
+        steps->now = next;
     }
 }
 
 /* Starts walking along the axis across its facing until it is level with the active bro; if it is already,
- * goes straight on to handler[1]. */
-void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+ * goes straight on to steps->next. */
+void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *base58 = &enemy->ai;
     u8 member;
@@ -157,7 +157,7 @@ void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, EnemyFn
         {
             base58->busy = 0;
             base58->ready = 1;
-            handler[0] = handler[1];
+            steps->now = steps->next;
             return;
         }
         break;
@@ -171,7 +171,7 @@ void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, EnemyFn
         {
             base58->busy = 0;
             base58->ready = 1;
-            handler[0] = handler[1];
+            steps->now = steps->next;
             return;
         }
         else
@@ -181,7 +181,7 @@ void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, EnemyFn
         break;
     }
     enemy_walk_step(enemy);
-    handler[0] = laser_snifit_align;
+    steps->now = laser_snifit_align;
     base58->busy = 1;
     base58->ready = 0;
 }
@@ -192,7 +192,7 @@ static inline void set_flip_x(struct Sprite *spr, u32 v)
 }
 
 /* Lies down after its dash for one of the four waits, then gets up (beanie_get_up). */
-void beanie_start_rest(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+void beanie_start_rest(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct Sprite *sprite = enemy->sprite;
     u32 bit6 = sprite->oam.bits.flipX;
@@ -204,8 +204,8 @@ void beanie_start_rest(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
     enemy->ai.waitTimer = enemy->ai.params.wander.wait[RANDOM(4)];
     if (enemy->ai.waitTimer != 0)
     {
-        handler[0] = enemy_wait_then_run;
-        enemy->ai.nextHandler = beanie_get_up;
+        steps->now = enemy_wait_then_run;
+        enemy->ai.steps.afterWait = beanie_get_up;
         enemy->ai.busy = 1;
         enemy->ai.ready = 0;
     }
@@ -227,7 +227,7 @@ enum Side
 };
 
 /* Picks the speeds of the chase and waits one of the four times before it, facing the bro it has seen. */
-void enemy_start_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+void enemy_start_notice(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     enemy_pick_speed(enemy);
     enemy->ai.waitTimer = enemy->ai.params.wander.wait[RANDOM(4)];
@@ -235,8 +235,8 @@ void enemy_start_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     enemy->ai.ready = 0;
     if (enemy->ai.waitTimer != 0)
     {
-        handler[0] = enemy_wait;
-        enemy->ai.nextHandler = handler[1];
+        steps->now = enemy_wait;
+        enemy->ai.steps.afterWait = steps->next;
     }
     else
     {
@@ -248,7 +248,7 @@ void enemy_start_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 
 /* Walks until it is level with the active bro on the axis across its facing. When less than a step is left
  * the move is cut short to end exactly there. */
-void laser_snifit_align(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+void laser_snifit_align(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     u8 heroSlot;
     struct FieldObj *bro;
@@ -322,12 +322,12 @@ void laser_snifit_align(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     {
         enemy->ai.ready = 1;
         enemy->ai.busy = 0;
-        handler[0] = handler[1];
+        steps->now = steps->next;
     }
 }
 
 /* Heads straight back to where the dash started, at one of the four speeds. */
-void beanie_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+void beanie_start_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     u16 *speed = enemy->ai.params.wander.speed;
     u32 pick;
@@ -342,7 +342,7 @@ void beanie_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     enemy_straight_move_step(enemy);
     enemy->ai.ready = 0;
     enemy->ai.busy = 1;
-    handler[0] = enemy_dash;
+    steps->now = enemy_dash;
 }
 
 /* Brings the hidden enemy `spawned` out on top of the spawner; 0 if it is in use already. */

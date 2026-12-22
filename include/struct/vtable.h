@@ -34,7 +34,4 @@ struct BaseObj
     const struct BaseObjClass *klass;
 };
 
-/* An enemy behaviour handler. */
-typedef void (*EnemyFn)();
-
 #endif // GUARD_STRUCT_VTABLE_H

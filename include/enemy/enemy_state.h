@@ -5,17 +5,18 @@
 #include "struct/vtable.h"
 
 struct FieldObj;
+struct EnemySteps;
 struct Room;
 
 /* Starts of enemy states that begin with a random choice: where to wander, when to rest. */
 
-void enemy_path_start_move_reversing(struct Room *room, struct FieldObj *enemy, EnemyFn *handler);
-void enemy_wander_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handler);
-void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, EnemyFn *handler);
-void beanie_start_rest(struct Room *room, struct FieldObj *enemy, EnemyFn *handler);
-void enemy_start_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler);
-void laser_snifit_align(struct Room *room, struct FieldObj *enemy, EnemyFn *handler);
-void beanie_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler);
+void enemy_path_start_move_reversing(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+void enemy_wander_hop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+void beanie_start_rest(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+void enemy_start_notice(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+void laser_snifit_align(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+void beanie_start_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void enemy_spawner_spawn(struct Room *room, struct FieldObj *enemy);
 void enemy_pick_wander_move(struct FieldObj *enemy, u16 side);
 void enemy_pick_path_point(struct FieldObj *enemy);
