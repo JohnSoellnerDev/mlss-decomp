@@ -2286,24 +2286,6 @@ void glurp_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         steps->now = glurp_start_wander;
 }
 
-/* The Gunner Guy, a cannon that shoots to its side or towards the viewer. Its body is the shot, which has steps of its
- * own. */
-enum GunDirection
-{
-    GUN_SIDEWAYS,
-    GUN_DOWN,
-};
-
-enum GunnerGuyAnim /* GUN_SIDEWAYS and GUN_DOWN: it waits */
-{
-    GUNNER_GUY_ANIM_SHOOT_SIDEWAYS = 4,
-    GUNNER_GUY_ANIM_SHOOT_DOWN,
-    GUNNER_GUY_ANIM_SHOT = 8,
-};
-
-/* Where the cannon points: the value has the place of the hop height, which it does not need. */
-#define GUN_DIRECTION(ai) ((ai)->hopHeight)
-
 /* The room in which it does not shoot at once */
 #define ROOM_GUNNER_GUY_WAITS 0x197
 

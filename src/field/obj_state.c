@@ -77,6 +77,8 @@ void obj_save_anim(struct FieldObj *obj, s32 slot)
     }
 }
 
+#define FRONT_DEPTH_LAYER 15
+
 /* FieldObj.depthLayer as a field of a whole word */
 struct FieldObjDepthWord
 {
@@ -97,14 +99,14 @@ void obj_set_depth_layer(struct FieldObj *obj, struct FieldObj *src, u32 advance
         depth->layer = src->depthLayer;
         if (advance)
         {
-            if ((u32)depth->layer < 15)
+            if ((u32)depth->layer < FRONT_DEPTH_LAYER)
                 depth->layer++;
         }
         else if (obj->depthLayer != 0)
             depth->layer--;
     }
     else if (advance)
-        depth->layer = 15;
+        depth->layer = FRONT_DEPTH_LAYER;
     else
         depth->layer = 0;
 }
@@ -121,23 +123,17 @@ void obj_set_state(struct FieldObj *obj, u8 state)
         obj->heading = DIR8_HEADING(obj->dir);
         bits = FIELD_OBJ_BYTE(obj, 0x214);
         {
-            register u32 state3 asm("r0") = 7;
-            state3 &= bits;
-            if (state3 == 3)
+            register u32 newState asm("r0") = 7; /* obj->state, read once more */
+            newState &= bits;
+            if (newState == OBJ_STATE_TURN_WALK)
                 sprite_set_anim(obj->sprite, obj->sprite->anim, 0, NULL, 0);
         }
     }
     obj->stateChanged = 1;
 }
 
-/* Puts back what was there before a temporary change: the state, the sprite of obj_override_table_sprite and
- * the animation in slot 0. */
-void obj_undo_override_0(struct FieldObj *obj)
+static inline void obj_back_to_prev_state(struct FieldObj *obj)
 {
-    s32 anim;
-    s32 flip;
-    u8 idOverridden;
-
     if (obj->stateChanged)
     {
         /* state changed: cur = prev */
@@ -146,21 +142,20 @@ void obj_undo_override_0(struct FieldObj *obj)
             obj->heading = DIR8_HEADING(obj->dir);
         obj->stateChanged = 0;
     }
+}
+
+/* Puts back what was there before a temporary change: the state, the sprite of obj_override_table_sprite and
+ * the animation in slot 0. */
+void obj_undo_override_0(struct FieldObj *obj)
+{
+    obj_back_to_prev_state(obj);
     if (obj->idOverridden && obj->nextSpriteKind != obj->spriteKind)
     {
         obj->spriteKind = obj->nextSpriteKind;
         obj_load_sprite(obj);
     }
-    idOverridden = obj->idOverridden;
-    if (obj->hasAnim0)
-        anim = obj->slotAnim[0];
-    else
-        anim = -1;
-    if (obj->hasAnim0)
-        flip = obj->flipAnim0;
-    else
-        flip = -1;
-    obj_restart_anim(obj, idOverridden, anim, flip);
+    obj_restart_anim(obj, obj->idOverridden, obj->hasAnim0 ? obj->slotAnim[0] : -1,
+                     obj->hasAnim0 ? obj->flipAnim0 : -1);
     obj->idOverridden = 0;
     obj->hasAnim0 = 0;
     OBJ_CALL(obj, syncFacing, 1);
@@ -169,33 +164,14 @@ void obj_undo_override_0(struct FieldObj *obj)
 /* The same for the sprite of obj_set_table_sprite and slot 1. */
 void obj_undo_override_1(struct FieldObj *obj)
 {
-    u8 idOverridden;
-    s32 anim;
-    s32 flip;
-
-    if (obj->stateChanged)
-    {
-        /* state changed: cur = prev */
-        obj->state = obj->prevState;
-        if (obj->state >= OBJ_STATE_TURN_WALK)
-            obj->heading = DIR8_HEADING(obj->dir);
-        obj->stateChanged = 0;
-    }
+    obj_back_to_prev_state(obj);
     if (obj->prevIdOverridden && obj->prevSpriteKind != obj->spriteKind)
     {
         obj->spriteKind = obj->prevSpriteKind;
         obj_load_sprite(obj);
     }
-    idOverridden = obj->prevIdOverridden != 0;
-    if (obj->hasAnim1)
-        anim = obj->slotAnim[1];
-    else
-        anim = -1;
-    if (obj->hasAnim1)
-        flip = obj->flipAnim1;
-    else
-        flip = -1;
-    obj_restart_anim(obj, idOverridden, anim, flip);
+    obj_restart_anim(obj, obj->prevIdOverridden != 0, obj->hasAnim1 ? obj->slotAnim[1] : -1,
+                     obj->hasAnim1 ? obj->flipAnim1 : -1);
     obj->prevIdOverridden = 0;
     obj->hasAnim1 = 0;
 }
@@ -203,7 +179,7 @@ void obj_undo_override_1(struct FieldObj *obj)
 /* Gives the sprite the palette of table entry `slot` (ObjListHead.palSlots) and marks the palettes it takes up from there on. */
 void obj_set_palette_slot(struct FieldObj *obj, u32 slot)
 {
-    u16 key = *(slot + gObjLists.palSlots);
+    u16 key = *(gObjLists.palSlots + slot);
     u32 kind = PAL_SLOT_BANK(key);
     u16 id = PAL_SLOT_ID(key);
     u32 i;

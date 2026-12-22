@@ -97,6 +97,27 @@ void entity_mode_42_noop(void);
 void ice_snifit_start_standing(struct Room *room, struct FieldObj *enemy);
 void ice_snifit_start(struct Room *room, struct FieldObj *enemy);
 void glurp_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
+/* The Gunner Guy, a cannon that shoots to its side or towards the viewer. Its body is the shot, which has steps of its
+ * own. The second half is in companion_zone.c. */
+enum GunDirection
+{
+    GUN_SIDEWAYS,
+    GUN_DOWN,
+};
+
+enum GunnerGuyAnim /* GUN_SIDEWAYS and GUN_DOWN: it waits */
+{
+    GUNNER_GUY_ANIM_SHOOT_SIDEWAYS = 4,
+    GUNNER_GUY_ANIM_SHOOT_DOWN,
+    GUNNER_GUY_ANIM_FOLLOW_SIDEWAYS,
+    GUNNER_GUY_ANIM_FOLLOW_DOWN,
+    GUNNER_GUY_ANIM_SHOT
+};
+
+/* Where the cannon points: the value has the place of the hop height, which it does not need. */
+#define GUN_DIRECTION(ai) ((ai)->hopHeight)
+
 void gunner_guy_start(struct Room *room, struct FieldObj *enemy);
 void gunner_guy_run(struct Room *room, struct FieldObj *enemy);
 void gunner_guy_watch(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
