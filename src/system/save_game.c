@@ -22,7 +22,6 @@
 #include "struct/save_slot_info.h"
 #include "struct/sys_keys78.h"
 #include "struct/sys_bits888.h"
-#include "struct/sub_obj.h"
 #include "system/ram_routines.h"
 #include "system/agb_main.h"
 #include "system/save_slot.h"

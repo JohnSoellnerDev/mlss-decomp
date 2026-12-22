@@ -10,7 +10,6 @@
 #include "struct/vt_slot.h"
 #include "struct/lang_text.h"
 #include "struct/sprite_mode_bits.h"
-#include "struct/sub_obj.h"
 #include "struct/vt_obj_ref.h"
 #include "struct/group_obj.h"
 #include "struct/big_obj.h"
@@ -3821,7 +3820,7 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
             shot->unk80 = 120;
             obj_load_record(shot->base.unk10, 8, 0, NULL, 0);
             obj_load_record(pair->unk8->base.unk10, 0, 0, NULL, 0);
-            ((struct SubObj *)pair->unk8->base.unk10)->unk12.bits.mode = 1;
+            ((struct Sprite *)pair->unk8->base.unk10)->flags.bits.mode = 1;
             dx = pair->lineB.x - pair->lineA.x;
             dy = pair->lineB.y - pair->lineA.y;
             proj = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((shot->unk70 * dx + shot->unk78 * dy) << 4,
@@ -3928,7 +3927,7 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
     case PROJ_FADE:
         if (++shot->unk80 > 9)
             goto destroy;
-        ((struct SubObj *)shot->base.unk10)->unk04 = ((struct SubObj *)shot->base.unk10)->unk06 =
+        ((struct Sprite *)shot->base.unk10)->scaleX = ((struct Sprite *)shot->base.unk10)->scaleY =
             smoothstep_lerp(0x100, 0x10, 10, shot->unk80);
         break;
     case PROJ_HIT:
@@ -3945,7 +3944,7 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
                 ((struct VtA *)shot->base.unkC)->fn((u8 *)shot + ((struct VtA *)shot->base.unkC)->thisOff, 3);
             return;
         }
-        ((struct SubObj *)shot->base.unk10)->unk04 = ((struct SubObj *)shot->base.unk10)->unk06 =
+        ((struct Sprite *)shot->base.unk10)->scaleX = ((struct Sprite *)shot->base.unk10)->scaleY =
             smoothstep_lerp(0x200, 0x10, 20, shot->unk80);
         break;
     }
@@ -4298,9 +4297,9 @@ void obj_counter_step(struct TimeBar *bar)
         }
     }
     update_obj_sprite_pos(&bar->icon->base, 0, 0);
-    ((struct SubObj *)bar->icon->base.unk10)->unkE = 0;
+    ((struct Sprite *)bar->icon->base.unk10)->depth = 0;
     update_obj_sprite_pos(&bar->label->base, 0, 0);
-    ((struct SubObj *)bar->label->base.unk10)->unkE = 4;
+    ((struct Sprite *)bar->label->base.unk10)->depth = 4;
 }
 
 void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)

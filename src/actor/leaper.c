@@ -1,7 +1,6 @@
 /* Leaper that sways and then leaps at hero A, and the object that keeps hopping on its home spot. */
 
 #include "global.h"
-#include "struct/sub_obj.h"
 #include "struct/sprite.h"
 #include "struct/game_state.h"
 #include "structs.h"
@@ -15,7 +14,7 @@
 
 struct InitRecord;
 
-struct SubObj *obj_get_sprite(void *obj);
+struct Sprite *obj_get_sprite(void *obj);
 
 void obj_init_from_record(void *obj, struct InitRecord *arg);
 void obj_create_sprite(void *obj, u32 zero);
@@ -42,10 +41,10 @@ enum
    screen centre. */
 struct E080Obj
 {
-    struct SubObj *sprite;
+    struct Sprite *sprite;
     u8 filler04[0x2C];
     const void *klass;
-    struct SubObj *overlay;
+    struct Sprite *overlay;
     u16 kind;
 };
 
@@ -54,29 +53,29 @@ struct E080Obj
    2-bit fields at +0x1F copied one by one. */
 struct E080Obj *obj_init_e080(struct E080Obj *obj, u32 initArg, u16 kind)
 {
-    struct SubObj *sprite;
+    struct Sprite *sprite;
 
     obj_init_from_record(obj, (struct InitRecord *)initArg);
     obj->klass = gTransitionClassE080;
     obj->kind = kind;
     obj_create_sprite(obj, 0);
-    obj->sprite->unk11.bits.mode = 1;
-    obj->overlay = (struct SubObj *)create_obj_de4(4, 0x500A, 0, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->overlay, 2, -1, NULL, 0);
-    sprite_update_cd0((struct Sprite *)obj->overlay);
-    obj->overlay->unk12.bits.bit5 = 1; /* hidden */
-    obj->overlay->unk00 = 0x78;
-    obj->overlay->unk02 = 0x50;
-    obj->overlay->unkE = 0x13;
+    obj->sprite->oam.bits.objMode = 1;
+    obj->overlay = create_obj_de4(4, 0x500A, 0, -1, -1, -1, -1);
+    obj_load_record(obj->overlay, 2, -1, NULL, 0);
+    sprite_update_cd0(obj->overlay);
+    obj->overlay->flags.bits.refresh = 1; /* hidden */
+    obj->overlay->x = 0x78;
+    obj->overlay->y = 0x50;
+    obj->overlay->depth = 0x13;
 
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk1F.bits.f0 = sprite->unk1F.bits.f0;
+    obj->overlay->priority.bits.prio0 = sprite->priority.bits.prio0;
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk1F.bits.f2 = (sprite->unk1F.byte & 0xC) >> 2;
+    obj->overlay->priority.bits.prio1 = (sprite->priority.byte & 0xC) >> 2;
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk1F.bits.f4 = (sprite->unk1F.byte & 0x30) >> 4;
+    obj->overlay->priority.bits.prio2 = (sprite->priority.byte & 0x30) >> 4;
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk1F.bits.f6 = sprite->unk1F.byte >> 6;
+    obj->overlay->priority.bits.prio3 = sprite->priority.byte >> 6;
     return obj;
 }
 
@@ -84,7 +83,7 @@ struct E080Obj *obj_init_e080(struct E080Obj *obj, u32 initArg, u16 kind)
    near, then leaps out with a splash and falls back. Positions are 8.8 pixels. */
 struct Leaper
 {
-    struct SubObj *sprite;  /* unk11 bit 6: mirror, unk1F: the parts' priorities */
+    struct Sprite *sprite;  /* unk11 bit 6: mirror, unk1F: the parts' priorities */
     s32 posX;
     s32 posY;
     u8 filler0C[8];
@@ -99,7 +98,7 @@ struct Leaper
     u8 state;               /* LEAPER_* */
     u8 filler25[0xB];
     struct E0E0Table *klass;
-    struct SubObj *splash;  /* shown once where it breaks the surface */
+    struct Sprite *splash;  /* shown once where it breaks the surface */
     u16 flags;              /* bit 0: the splash has been shown */
 };
 
@@ -134,7 +133,7 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
         break;
     case OBJ_MSG_FREE:
         obj->klass->unk3C((u8 *)obj + obj->klass->unk38);
-        obj->splash->unk12.bits.bit5 = 1;
+        obj->splash->flags.bits.refresh = 1;
         break;
     default:
         switch (obj->state)
@@ -147,9 +146,9 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
             obj->velX = gCosineTable[(u8)phase] / 64 * 2 / 3;
             obj->phase = (phase + 1) & 0xFF;
             if (obj->velX > 0)
-                obj_get_sprite(obj)->unk11.bits.bit6 = 1;
+                obj_get_sprite(obj)->oam.flip.x = 1;
             else
-                obj_get_sprite(obj)->unk11.bits.bit6 = 0;
+                obj_get_sprite(obj)->oam.flip.x = 0;
             if (gGamePtr->charA->x - obj->posX > -LEAPER_TRIGGER_DIST)
             {
                 obj_set_sprite_kind(obj, 0x35);
@@ -168,29 +167,29 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
             obj->posY += (s16)obj->velY;
             if ((s16)obj->velY > 0)
             {
-                obj_get_sprite(obj)->unk1F.bits.f0 = 2;
-                obj_get_sprite(obj)->unk1F.bits.f2 = 2;
-                obj_get_sprite(obj)->unk1F.bits.f4 = 2;
-                obj_get_sprite(obj)->unk1F.bits.f6 = 2;
+                obj_get_sprite(obj)->priority.bits.prio0 = 2;
+                obj_get_sprite(obj)->priority.bits.prio1 = 2;
+                obj_get_sprite(obj)->priority.bits.prio2 = 2;
+                obj_get_sprite(obj)->priority.bits.prio3 = 2;
             }
             else if ((obj->posY >> 8) < *(s16 *)gIrisHblankBuf)
             {
                 if ((((u8)obj->flags ^ 1) & 1) != 0)
                 {
                     /* first time above the surface: show the splash */
-                    obj->splash->unk12.bits.bit5 = 0;
-                    obj->sprite->unk11.bits.mode = 0;
+                    obj->splash->flags.bits.refresh = 0;
+                    obj->sprite->oam.bits.objMode = 0;
                     obj->flags |= 1;
                 }
-                else if (obj->splash->unk12.byte & 8)
+                else if (obj->splash->flags.byte & 8)
                 {
-                    obj->splash->unk12.bits.bit5 = 1;
+                    obj->splash->flags.bits.refresh = 1;
                 }
             }
             if (gGamePtr->charA->x - obj->posX > 0)
-                obj_get_sprite(obj)->unk11.bits.bit6 = 1;
+                obj_get_sprite(obj)->oam.flip.x = 1;
             else
-                obj_get_sprite(obj)->unk11.bits.bit6 = 0;
+                obj_get_sprite(obj)->oam.flip.x = 0;
             break;
         }
         break;

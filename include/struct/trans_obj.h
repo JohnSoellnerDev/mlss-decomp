@@ -5,7 +5,6 @@
 
 struct Pos16;
 struct Sprite;
-struct SubObj;
 
 /* An object of the transition scenes (transition_scene.c, transition_states.c, scene_setup.c): a
  * sprite moving with speed and acceleration, stepped by its behavior class; slot34..slot40 hold
@@ -83,7 +82,6 @@ struct TransObj
         u16 half;
         struct TransObj *child;
         struct Sprite *sprite;
-        struct SubObj *sub; /* sub-sprite object from create_obj_de4, released on reset */
         struct Pos16 *pos;
 
         struct

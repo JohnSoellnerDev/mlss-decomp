@@ -5,7 +5,6 @@
 #include "struct/flag_bit0.h"
 #include "struct/script_thread.h"
 #include "struct/flags8.h"
-#include "struct/sub_obj.h"
 #include "struct/record.h"
 #include "struct/bits1.h"
 #include "struct/flags20_c.h"
@@ -674,9 +673,9 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
         slot = *args++;
         ent = *(owner->room->entries + slot);
         {
-            struct SubObj *sub = (struct SubObj *)ent->sprite;
+            struct Sprite *sub = ent->sprite;
             s32 value = args[0];
-            sub->unk11.bits.mode = value & 3;
+            sub->oam.bits.objMode = value & 3;
         }
         break;
     case 2:
@@ -768,14 +767,14 @@ u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
     struct FieldObj *entry = *(room->entries + index);
 
     obj_set_state(entry, 0);
-    obj_load_record(entry->sprite, ((struct SubObj *)entry->sprite)->unk21, args[1], NULL, 0);
+    obj_load_record(entry->sprite, entry->sprite->anim, args[1], NULL, 0);
     entry->idOverridden = 0;
     entry->hasAnim0 = 0;
-    ((struct SubObj *)entry->sprite)->unk12.bits.mode = 0;
+    entry->sprite->flags.bits.mode = 0;
     {
-        u32 bit = ((struct SubObj *)entry->sprite)->unk11.bits.bit6;
+        u32 bit = entry->sprite->oam.flip.x;
         bit = bit ^ args[2];
-        ((struct SubObj *)entry->sprite)->unk11.bits.bit6 = bit;
+        entry->sprite->oam.flip.x = bit;
     }
     return 1;
 }

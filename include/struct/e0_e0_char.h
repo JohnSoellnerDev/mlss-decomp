@@ -12,7 +12,7 @@ struct E0E0Char
     u8 unk24;
     u8 filler25[0x30 - 0x25];
     struct E0E0Table *unk30;
-    struct SubObj *unk34;
+    struct Sprite *unk34;
     u16 unk38;
     u8 filler3A[0x3C - 0x3A];
 };

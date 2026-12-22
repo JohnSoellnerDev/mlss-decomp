@@ -1,7 +1,6 @@
 /* Pickups that fall to the ground and are collected by either hero. */
 
 #include "global.h"
-#include "struct/sub_obj.h"
 #include "struct/pickup.h"
 #include "struct/game_state.h"
 #include "effect/effect_scene.h"
@@ -12,10 +11,11 @@
 #include "scene/transition_states.h"
 #include "struct/char_obj.h"
 #include "globals.h"
+#include "struct/sprite.h"
 
 struct TileObj;
 
-struct SubObj *obj_get_sprite(void *obj);
+struct Sprite *obj_get_sprite(void *obj);
 void obj_create_sprite(void *obj, u32 zero);
 void obj_set_sprite_kind(void *obj, u32 kind);
 void obj_release_sprite(void *obj);
@@ -116,7 +116,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
                 obj->velY = 0xFE70;
                 obj->velX = gGamePtr->charA->unk14;
                 obj->x = gGamePtr->charA->x;
-                obj_get_sprite(obj)->unkE = 0x13;
+                obj_get_sprite(obj)->depth = 0x13;
                 obj_set_sprite_kind(obj, 0x26);
                 obj->state = PICKUP_COLLECTED;
                 return OBJ_KEEP;
@@ -133,7 +133,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
                 obj->velY = 0xFE70;
                 obj->velX = gGamePtr->charB->unk14;
                 obj->x = gGamePtr->charB->x;
-                obj_get_sprite(obj)->unkE = 0x1D;
+                obj_get_sprite(obj)->depth = 0x1D;
                 obj_set_sprite_kind(obj, 0x26);
                 obj->state = PICKUP_COLLECTED;
                 return OBJ_KEEP;
@@ -247,7 +247,7 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
             obj->velY = PICKUP_JUMP_SPEED;
             obj->velX = gGamePtr->charA->unk14;
             obj->x = gGamePtr->charA->x;
-            obj_get_sprite(obj)->unkE = 0x13;
+            obj_get_sprite(obj)->depth = 0x13;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         }
@@ -260,7 +260,7 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
             obj->velY = PICKUP_JUMP_SPEED;
             obj->velX = gGamePtr->charB->unk14;
             obj->x = gGamePtr->charB->x;
-            obj_get_sprite(obj)->unkE = 0x1D;
+            obj_get_sprite(obj)->depth = 0x1D;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         }

@@ -18,7 +18,6 @@
 #include "struct/ent_desc3.h"
 #include "struct/ent_desc10.h"
 #include "struct/ent_class.h"
-#include "struct/sub_obj.h"
 #include "struct/field_obj.h"
 #include "struct/room.h"
 #include "struct/sprite.h"

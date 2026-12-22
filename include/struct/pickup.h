@@ -6,7 +6,7 @@
 /* A thing on the ground that one of the heroes collects (obj_behavior_e160, obj_behavior_e1a0). */
 struct Pickup
 {
-    struct SubObj *unk00;
+    struct Sprite *unk00;
     s32 x;
     s32 y;
     u8 fillerC[0x14 - 0xC];

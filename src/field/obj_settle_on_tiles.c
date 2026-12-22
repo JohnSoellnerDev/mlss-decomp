@@ -2,7 +2,6 @@
  * sequence. */
 
 #include "global.h"
-#include "struct/sub_obj.h"
 #include "struct/field_bits24.h"
 #include "structs.h"
 #include "field/map_loader.h"
@@ -13,6 +12,7 @@
 #include "struct/tile.h"
 #include "struct/byte_bits.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 #define SEQ_DIR_MASK 0x180     /* SeqBits.dir as a mask of the u16 */
 #define SEQ_DIR_BACKWARD 0x080 /* SeqBits.dir == 1 */
@@ -754,7 +754,7 @@ void obj_step_sequence(struct FieldObj *obj)
                 link = 1;
             obj_set_sprite_link(obj, link);
             obj->blinkMode = 0;
-            ((struct SubObj *)obj->sprite)->unk12.bits.mode = FIELD_OBJ_BYTE(obj, 0x213) >> 6;
+            obj->sprite->flags.bits.mode = FIELD_OBJ_BYTE(obj, 0x213) >> 6;
         }
     }
 }

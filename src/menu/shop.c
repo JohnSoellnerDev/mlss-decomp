@@ -6,7 +6,6 @@
 #include "struct/party.h"
 #include "struct/menu_keys.h"
 #include "struct/gear_row.h"
-#include "struct/sub_obj.h"
 #include "struct/sys.h"
 #include "struct/menu_obj.h"
 #include "struct/bro_stats.h"

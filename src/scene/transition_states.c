@@ -11,7 +11,6 @@
 #include "struct/class_vt.h"
 #include "struct/obj_class.h"
 #include "struct/trans_char.h"
-#include "struct/sub_obj.h"
 #include "effect/effect_scene.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
@@ -2850,10 +2849,10 @@ void obj_create_sprite_c0(struct TransObj *obj)
 void obj_reset_e280(struct TransObj *obj, u32 flags)
 {
     obj->behavior = gClassE280;
-    if (obj->slot40.sub != NULL)
+    if (obj->slot40.sprite != NULL)
     {
-        release_obj_131c((struct Sprite *)obj->slot40.sub);
-        obj->slot40.sub = NULL;
+        release_obj_131c(obj->slot40.sprite);
+        obj->slot40.sprite = NULL;
     }
     obj_reset(obj, flags);
 }
@@ -2862,21 +2861,21 @@ void obj_reset_e280(struct TransObj *obj, u32 flags)
    index 0x5008) loaded with record 0x1B, and sets bit 5 of that sub-sprite's flags (unk12). */
 struct TransObj *obj_create_e280(struct TransObj *obj, void *record, u16 kind)
 {
-    struct SubObj *sub;
+    struct Sprite *sub;
 
     obj_init_from_record(obj, record);
     obj->behavior = gClassE280;
     obj->slot34.pair.kind = kind;
     obj->state = 0;
     obj->slot34.pair.unk36 = 0;
-    obj->slot40.sub = NULL;
+    obj->slot40.sprite = NULL;
     obj->slot3C.child = NULL;
     obj_create_sprite_c0(obj);
-    obj->slot40.sub = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->slot40.sub, 0x1B, -1, NULL, 0);
-    sprite_update_cd0((struct Sprite *)obj->slot40.sub);
-    sub = obj->slot40.sub;
-    sub->unk12.bits.bit5 = 1;
+    obj->slot40.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record(obj->slot40.sprite, 0x1B, -1, NULL, 0);
+    sprite_update_cd0(obj->slot40.sprite);
+    sub = obj->slot40.sprite;
+    sub->flags.bits.refresh = 1;
     return obj;
 }
 
@@ -2896,30 +2895,30 @@ void obj_init_from_pair_b(struct TransObj *obj, struct PointXY *pair)
 }
 
 /* Places the object's sprite relative to the camera, then copies the sprite's x and y into the
-   object's sub-object (slot40.sub), so the sub-object follows the sprite on screen. */
+   object's sub-object (slot40.sprite), so the sub-object follows the sprite on screen. */
 void obj_update_sub_pos_e2c0(struct TransObj *obj, struct CamPos *cam)
 {
     struct Sprite *sprite;
 
     sprite_set_pos_rel_cam(obj, cam);
-    if (obj->slot40.sub != NULL)
+    if (obj->slot40.sprite != NULL)
     {
         sprite = obj_get_sprite(obj);
-        obj->slot40.sub->unk00 = sprite->x;
+        obj->slot40.sprite->x = sprite->x;
         sprite = obj_get_sprite(obj);
-        obj->slot40.sub->unk02 = sprite->y;
+        obj->slot40.sprite->y = sprite->y;
     }
 }
 
-/* Resets a scene object to the e2c0 class: sets its class, releases the sprite it holds (slot40.sub) if any, then runs
+/* Resets a scene object to the e2c0 class: sets its class, releases the sprite it holds (slot40.sprite) if any, then runs
    obj_reset with the caller's flags (bit 0 frees the object). */
 void obj_reset_e2c0(struct TransObj *obj, u32 flags)
 {
     obj->behavior = gClassE2c0;
-    if (obj->slot40.sub != NULL)
+    if (obj->slot40.sprite != NULL)
     {
-        release_obj_131c((struct Sprite *)obj->slot40.sub);
-        obj->slot40.sub = NULL;
+        release_obj_131c(obj->slot40.sprite);
+        obj->slot40.sprite = NULL;
     }
     obj_reset(obj, flags);
 }
@@ -2928,7 +2927,7 @@ void obj_reset_e2c0(struct TransObj *obj, u32 flags)
    animation 0x1B, and sets bit 0x20 in the sprite's flags. */
 struct TransObj *obj_create_e2c0(struct TransObj *obj, void *record, u16 kind)
 {
-    struct SubObj *sprite;
+    struct Sprite *sprite;
 
     obj_init_from_record(obj, record);
     obj->behavior = gClassE2c0;
@@ -2936,14 +2935,14 @@ struct TransObj *obj_create_e2c0(struct TransObj *obj, void *record, u16 kind)
     obj->state = 0;
     obj->slot34.pair.unk36 = 0;
     obj->slot38.word = 0;
-    obj->slot40.sub = NULL;
+    obj->slot40.sprite = NULL;
     obj->slot3C.child = NULL;
     obj_create_sprite(obj, 0);
-    obj->slot40.sub = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->slot40.sub, 0x1B, -1, NULL, 0);
-    sprite_update_cd0((struct Sprite *)obj->slot40.sub);
-    sprite = obj->slot40.sub;
-    sprite->unk12.bits.bit5 = 1;
+    obj->slot40.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record(obj->slot40.sprite, 0x1B, -1, NULL, 0);
+    sprite_update_cd0(obj->slot40.sprite);
+    sprite = obj->slot40.sprite;
+    sprite->flags.bits.refresh = 1;
     return obj;
 }
 

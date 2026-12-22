@@ -1,7 +1,6 @@
 /* Light chaser that floats towards hero A, and the marker on the bros' path. */
 
 #include "global.h"
-#include "struct/sub_obj.h"
 #include "struct/sprite.h"
 #include "struct/game_state.h"
 #include "structs.h"
@@ -21,7 +20,7 @@
 struct InitRecord;
 struct TileObj;
 
-struct SubObj *obj_get_sprite(void *obj);
+struct Sprite *obj_get_sprite(void *obj);
 
 void obj_init_from_record(void *obj, struct InitRecord *arg);
 void obj_create_sprite(void *obj, u32 zero);
@@ -49,7 +48,7 @@ enum
    when it stays in the light circle around hero A. Positions are 8.8 pixels. 0x44 bytes. */
 struct LightChaser
 {
-    struct SubObj *sprite;  /* unk04/unk06: scale (0x100 = full size), unk11 bit 6: mirror */
+    struct Sprite *sprite;  /* unk04/unk06: scale (0x100 = full size), unk11 bit 6: mirror */
     s32 posX;
     s32 posY;
     u8 filler0C[8];
@@ -66,7 +65,7 @@ struct LightChaser
     u8 filler2E[2];
     struct E0E0Table *klass;
     u32 unk34;
-    struct SubObj *poof;    /* puff shown where it vanishes */
+    struct Sprite *poof;    /* puff shown where it vanishes */
     u16 kind;
     u16 bobPhase;           /* gSineTable index of the up-and-down bob */
     u8 lightTimer;          /* frames spent in the light */
@@ -97,13 +96,13 @@ struct LightChaser *obj_init_e380(struct LightChaser *obj, u32 initArg, u16 kind
     obj->poof = NULL;
     obj->bobPhase = rand_below(0xFF, mt19937_next());
     obj_create_sprite(obj, 0);
-    obj->poof = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->poof, 0x27, -1, NULL, 0);
-    obj->poof->unkE = obj->unk2C;
-    obj->poof->unk1F.bits.f0 = obj->unk2D;
-    obj->poof->unk1F.bits.f2 = obj->unk2D;
-    obj->poof->unk1F.bits.f4 = obj->unk2D;
-    obj->poof->unk1F.bits.f6 = obj->unk2D;
+    obj->poof = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record(obj->poof, 0x27, -1, NULL, 0);
+    obj->poof->depth = obj->unk2C;
+    obj->poof->priority.bits.prio0 = obj->unk2D;
+    obj->poof->priority.bits.prio1 = obj->unk2D;
+    obj->poof->priority.bits.prio2 = obj->unk2D;
+    obj->poof->priority.bits.prio3 = obj->unk2D;
     return obj;
 }
 
@@ -130,14 +129,14 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
     switch (obj->state)
     {
     case LIGHT_CHASER_POOF:
-        if ((obj->poof->unk12.byte & 8) == 0)
+        if ((obj->poof->flags.byte & 8) == 0)
         {
-            obj->poof->unk00 = obj->sprite->unk00;
-            obj->poof->unk02 = obj->sprite->unk02;
-            obj->sprite->unk12.bits.bit5 = 1;
+            obj->poof->x = obj->sprite->x;
+            obj->poof->y = obj->sprite->y;
+            obj->sprite->flags.bits.refresh = 1;
             return 0;
         }
-        obj->poof->unk12.bits.bit5 = 1;
+        obj->poof->flags.bits.refresh = 1;
         obj->state = LIGHT_CHASER_GONE;
         return 1;
     case LIGHT_CHASER_FALL:
@@ -160,13 +159,13 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
         obj->lightTimer += 1;
         if (obj->lightTimer > 0x1D)
         {
-            obj->sprite->unk04 -= 4;
-            obj->sprite->unk06 -= 4;
-            if ((s16)obj->sprite->unk04 <= 0x20)
+            obj->sprite->scaleX -= 4;
+            obj->sprite->scaleY -= 4;
+            if ((s16)obj->sprite->scaleX <= 0x20)
             {
-                obj->poof->unk00 = obj->sprite->unk00;
-                obj->poof->unk02 = obj->sprite->unk02;
-                sprite_update_cd0((struct Sprite *)obj->poof);
+                obj->poof->x = obj->sprite->x;
+                obj->poof->y = obj->sprite->y;
+                sprite_update_cd0(obj->poof);
                 obj->state = LIGHT_CHASER_POOF;
                 return 0;
             }
@@ -197,11 +196,11 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
             heroClass = ((struct E0E0Char *)gGamePtr->charA)->unk30;
             heroClass->unk14((u8 *)gGamePtr->charA + heroClass->unk10, ctx, (s16)gravity, arg3, 5);
         }
-        if ((s16)obj->sprite->unk04 > 0xFF)
+        if ((s16)obj->sprite->scaleX > 0xFF)
         {
             /* full size: move half a pixel a frame towards hero A */
-            obj->sprite->unk04 = 0x100;
-            obj->sprite->unk06 = 0x100;
+            obj->sprite->scaleX = 0x100;
+            obj->sprite->scaleY = 0x100;
             dx = gGamePtr->charA->x - obj->posX;
             dy = gGamePtr->charA->y - (obj->posY + heightOffset);
             dist = SQRT(dx * dx + dy * dy);
@@ -221,16 +220,16 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
         else
         {
             /* growing in */
-            obj->sprite->unk04 += 4;
-            obj->sprite->unk06 += 4;
+            obj->sprite->scaleX += 4;
+            obj->sprite->scaleY += 4;
         }
         if (obj->velX > 0)
         {
-            obj->sprite->unk11.bits.bit6 = 1;
+            obj->sprite->oam.flip.x = 1;
         }
         else
         {
-            obj->sprite->unk11.bits.bit6 = 0;
+            obj->sprite->oam.flip.x = 0;
         }
         return 0;
     }
@@ -248,10 +247,10 @@ struct GameModeLevel
    state picks. */
 struct E100Obj
 {
-    struct SubObj *sprite;
+    struct Sprite *sprite;
     u8 filler04[0x2C];
     const void *klass;
-    struct SubObj *overlay; /* 0 in game modes above 5 */
+    struct Sprite *overlay; /* 0 in game modes above 5 */
     u16 kind;
 };
 
@@ -261,7 +260,7 @@ struct E100Obj
    scene state 5 and 0x30 for any other. */
 struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
 {
-    struct SubObj *sprite;
+    struct Sprite *sprite;
 
     obj_init_from_record(obj, (struct InitRecord *)initArg);
     obj->klass = gClassE100;
@@ -273,37 +272,37 @@ struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
         obj_set_sprite_kind(obj, 0x3B);
         return obj;
     }
-    obj->overlay = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj->overlay = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     /* gGamePtr->unk1F20: the scene state */
     if ((u8)(gGamePtr->sceneState - 1) <= 4)
     {
         if (gGamePtr->sceneState == 5)
-            obj_load_record((struct Sprite *)obj->overlay, 0xA, -1, NULL, 0);
+            obj_load_record(obj->overlay, 0xA, -1, NULL, 0);
         else
-            obj_load_record((struct Sprite *)obj->overlay, gGamePtr->sceneState + 0x2F, -1, NULL, 0);
+            obj_load_record(obj->overlay, gGamePtr->sceneState + 0x2F, -1, NULL, 0);
     }
     else
     {
-        obj_load_record((struct Sprite *)obj->overlay, 0x30, -1, NULL, 0);
+        obj_load_record(obj->overlay, 0x30, -1, NULL, 0);
     }
-    sprite_update_cd0((struct Sprite *)obj->overlay);
-    obj->overlay->unk12.bits.bit5 = 1; /* hidden */
+    sprite_update_cd0(obj->overlay);
+    obj->overlay->flags.bits.refresh = 1; /* hidden */
 
     /* the overlay sits on the sprite, with its 2-bit fields at +0x1F */
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk00 = sprite->unk00;
+    obj->overlay->x = sprite->x;
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk02 = sprite->unk02;
-    obj->overlay->unkE = 0x13;
+    obj->overlay->y = sprite->y;
+    obj->overlay->depth = 0x13;
 
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk1F.bits.f0 = sprite->unk1F.bits.f0;
+    obj->overlay->priority.bits.prio0 = sprite->priority.bits.prio0;
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk1F.bits.f2 = (sprite->unk1F.byte & 0xC) >> 2;
+    obj->overlay->priority.bits.prio1 = (sprite->priority.byte & 0xC) >> 2;
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk1F.bits.f4 = (sprite->unk1F.byte & 0x30) >> 4;
+    obj->overlay->priority.bits.prio2 = (sprite->priority.byte & 0x30) >> 4;
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk1F.bits.f6 = sprite->unk1F.byte >> 6;
+    obj->overlay->priority.bits.prio3 = sprite->priority.byte >> 6;
     return obj;
 }
 
@@ -327,7 +326,7 @@ enum
 u32 obj_behavior_e0e0(struct E0E0Char *obj, struct TileObj *ctx, u32 unused2, u32 unused3, u8 msg)
 {
     struct E0E0Char *hero;
-    struct SubObj *sprite;
+    struct Sprite *sprite;
 
     switch (msg)
     {
@@ -335,7 +334,7 @@ u32 obj_behavior_e0e0(struct E0E0Char *obj, struct TileObj *ctx, u32 unused2, u3
         obj->unk30->unk34((u8 *)obj + obj->unk30->unk30);
         sprite = obj->unk34;
         if (sprite != NULL)
-            sprite->unk12.bits.bit5 = 0;
+            sprite->flags.bits.refresh = 0;
         obj->unk24 = E0E0_WATCH_HEROES;
         return OBJ_KEEP;
     case OBJ_MSG_FREE:
@@ -380,7 +379,7 @@ u32 obj_behavior_e0e0(struct E0E0Char *obj, struct TileObj *ctx, u32 unused2, u3
             obj_set_sprite_kind(obj, 0x2F);
         else
             obj_set_sprite_kind(obj, 0x3C);
-        obj_get_sprite(obj)->unk12.bits.mode = 1;
+        obj_get_sprite(obj)->flags.bits.mode = 1;
         return OBJ_KEEP;
     }
     return OBJ_KEEP;

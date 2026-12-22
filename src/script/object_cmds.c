@@ -5,7 +5,6 @@
 #include "struct/owner_obj.h"
 #include "struct/sprite_bits12.h"
 #include "struct/method_entry.h"
-#include "struct/sub_obj.h"
 #include "structs.h"
 #include "field/hit_block.h"
 #include "field/obj_state.h"
