@@ -5,7 +5,6 @@
 #include "math/motion.h"
 #include "struct/enemy_params.h"
 #include "struct/field_obj.h"
-#include "struct/record.h"
 #include "struct/script.h"
 #include "struct/sprite.h"
 #include "struct/sensor.h"
@@ -115,7 +114,7 @@ u8 entry_box_check(struct Room *owner, struct FieldObj *ent)
 
 /* Enemy state: the enemy appears. Picks one of its record's 4 variants (index 0-3) at random, links
  * and shows its sprite (sprite mode 1, movement mode 1) with animation record 1, stepped once, and
- * the variant's sprite value from the record's first 4 bytes; clears flags 0x20C bits 5-7, sets
+ * the variant's sprite value from appearAnimSpeed; clears flags 0x20C bits 5-7, sets
  * 0x1D6 bit 4, and goes on to enemy_follow_or_hop with start_handler_acfd as its handler. */
 void enemy_pick_entry_sprite(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
@@ -195,7 +194,7 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
 /* Enemy state: start a fall onto a bro. Takes the active bro (or the one owner->playerSteers
  * names), remembers the enemy's current height (posZ + zOffset) in moveStartZ, aims the fall at sensor[4]
  * pixels above that bro's posZ (moveDestZ), takes the fall speed from the picked variant's u16 at
- * rec + 0x14, sets movement mode 4 and goes on to behavior_fall_step. */
+ * dropSpeed, sets movement mode 4 and goes on to behavior_fall_step. */
 void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai;
@@ -272,45 +271,26 @@ void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
  * inside a point, enemy_pose_move otherwise. */
 void enemy_box_reset(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct
-    {
-        s16 box[8];
-        u8 idx;
-    } probe;
+    s16 box[8];
 
     struct FieldObjAi *ai;
     const struct DiveParams *rec;
     s16 *sensor;
-    u8 ownerIdx;
     u32 height;
     struct FieldObj *partner;
-    register struct Room *self asm("r0");
-    register u8 *arg asm("r1");
 
     ai = &obj->ai;
     rec = obj->ai.rec;
     sensor = obj->ai.sensor;
-    self = parent;
-    arg = (u8 *)&probe;
-    arg += 16;
-    if (find_active_entry(self, arg) != 0)
-    {
-        u8 *ip = &probe.idx;
-        ownerIdx = *ip;
-    }
-    else
-    {
-        ownerIdx = parent->playerSteers;
-    }
-    partner = *(parent->entries + ownerIdx);
+    partner = enemy_target_partner(parent);
     obj->moveStartZ = obj->posZ + obj->zOffset;
     height = *(u16 *)(sensor + 4); /* unk8 and kind read as one halfword */
     obj->moveDestZ = partner->posZ + (height << 8);
     obj->moveStepZ = *(rec->sinkSpeed + ai->index);
     obj->state = 4;
     slot[0] = behavior_fall_step;
-    obj_box_to_stack(probe.box, obj, 0x12, 0);
-    if (point_in_box(probe.box, obj, 0x7FFF, 0) != 0)
+    obj_box_to_stack(box, obj, 0x12, 0);
+    if (point_in_box(box, obj, 0x7FFF, 0) != 0)
     {
         slot[1] = enemy_tile_move;
     }
@@ -702,7 +682,7 @@ void chase_active_entry(struct Room *parent, struct FieldObj *obj)
 }
 
 /*
- * Shakes the object sideways: every 4th frame it jumps 4 pixels right or left (bit 2 of unk1D6,
+ * Shakes the object sideways: every 4th frame it jumps 4 pixels right or left (ai.bit2,
  * flipped each time) and counts the shake in phase. After 30 shakes it switches to state 0xD as soon
  * as its position isn't blocked.
  */
@@ -1018,7 +998,7 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
 
 /* Sets the timer or phase that goes with entering `state` (called from set_state before the behavior
    and state hook run). States 0 and 1 start a timer of 0x50 and 0x41 frames; 2 and 7 set the phase to 1,
-   0xD sets it to 0; 4 sets the flag bit 0x10 in unk1D6. The other states have nothing to set. */
+   0xD sets it to 0; 4 sets the flag ai.bit4. The other states have nothing to set. */
 void set_state_timers(struct Room *parent, struct FieldObj *obj, u8 state)
 {
     if (state == 0)
@@ -1316,7 +1296,7 @@ void walk_step_z(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot
 }
 
 /* Starts a wander along one axis: the enemy wanders to the edge (0x40 steps, distance 0x200), starts an
- * axis move to height 0x6C00, sets its mode to 4, clears bit 0 and sets bit 1 of unk1D6, and then
+ * axis move to height 0x6C00, sets its mode to 4, clears ai.ready and sets ai.busy, and then
  * hands over to walk_step_z. */
 void start_axis_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
@@ -1659,7 +1639,7 @@ void random_cell_walk(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 }
 
 /* Enemy AI step while walking (set by random_cell_walk). If the owner's active entry (a hero)
-   overlaps the enemy's reach box (six s8 values at rec + 0x28, in 16ths), the enemy turns to
+   overlaps the enemy's reach box (ThrowParams.sight, in 16ths), the enemy turns to
    face it (face_entry). Otherwise, once the walk step is done (step_pos_xy_c returns 0), it aims
    at the entry if it is inside a zone, else picks a new random walk. */
 void entry_overlap_or_zone(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
@@ -1667,16 +1647,13 @@ void entry_overlap_or_zone(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
     s16 box[8];
     u8 idx;
     struct FieldObj *target;
-    struct Record **paramsPtr;
-    u8 *params;
+    void **recPtr = &obj->ai.rec;
     const struct ThrowParams *rec;
 
-    paramsPtr = (struct Record **)&obj->ai.rec;
     if (find_active_entry(owner, &idx))
     {
         target = *(owner->entries + idx);
-        params = (u8 *)*paramsPtr;
-        rec = obj->ai.rec;
+        rec = *recPtr;
         enemy_edges_to_pixels(box, &rec->sight.x0);
         if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
         {
@@ -1776,7 +1753,7 @@ void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 }
 
 /* Enemy AI step while walking. If the owner's active entry (a hero) overlaps the enemy's reach box
-   (six s8 values at rec + 0x28, in 16ths), it clears allowsActions and turns to face it
+   (ThrowParams.sight, in 16ths), it clears allowsActions and turns to face it
    (face_entry). Otherwise the collision bits at byte 0x4D (bits 3-6) are latched into unk1D6
    bits 2/3; either one set picks a new random walk. When the walk step is done
    (step_pos_xy_plain returns 0), it aims at the entry if it is inside a zone, else walks again. */
@@ -2539,8 +2516,6 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
 {
     u16 *animTable;
     u8 targetIdx;
-    u8 *targetIdxp;
-    u32 pick;
     struct FieldObj *target;
     u32 facingDir;
     u32 cell;
@@ -2549,12 +2524,7 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
 
     ai_set_facing_from_velocity(owner, obj);
     animTable = (s16 *)&obj->ai.params;
-    targetIdxp = &targetIdx;
-    if (find_active_entry(owner, targetIdxp) == 0)
-        pick = owner->playerSteers;
-    else
-        pick = targetIdx;
-    *targetIdxp = pick;
+    targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
     target = *(owner->entries + targetIdx);
     facingDir = vector_dir8(target->posX - obj->posX, target->posY - obj->posY);
     obj->dir = facingDir;
@@ -2710,20 +2680,13 @@ void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
 {
     s16 *params;
     u8 targetIdx;
-    u8 *targetIdxp;
-    u32 pick;
     struct FieldObj *target;
     u32 cell;
     u32 roll;
     u32 angle;
 
     params = (s16 *)&obj->ai.params;
-    targetIdxp = &targetIdx;
-    if (find_active_entry(owner, targetIdxp) == 0)
-        pick = owner->playerSteers;
-    else
-        pick = targetIdx;
-    *targetIdxp = pick;
+    targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
     /* owner->entries[targetIdx] */
     target = *(owner->entries + targetIdx);
     obj->state = 1;

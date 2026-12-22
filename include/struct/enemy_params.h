@@ -163,9 +163,9 @@ struct MirrorParams
     struct EnemyBox sight;
     u8 noticeAnimSpeed[4];
     u8 noticeTime[4];
-    u8 filler2A[4];
+    u8 jumpAnimSpeed[4];
     u16 chaseSpeed[4];
-    u8 filler36[8];
+    u16 jumpGravity[4];
     u8 wait[4];
 };
 

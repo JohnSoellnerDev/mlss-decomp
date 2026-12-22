@@ -25,14 +25,6 @@
 #include "struct/enemy_params.h"
 #include "struct/field_obj.h"
 
-struct ZoneAnim
-{
-    u8 filler0[0x1A];
-    s16 unk1A;
-    u16 unk1C;
-    s16 unk1E;
-};
-
 struct FieldObj;
 struct Room;
 
@@ -510,7 +502,7 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             if (blocked == 0)
             {
                 obj_start_walk(owner, obj, 0, 1);
-                base58->timer = 0; /* obj->unk1D4 = 0 */
+                base58->timer = 0;
                 *slot = obj_run_step;
                 return;
             }

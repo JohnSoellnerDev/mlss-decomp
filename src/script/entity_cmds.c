@@ -4,7 +4,6 @@
 #include "struct/sprite.h"
 #include "struct/party.h"
 #include "struct/script.h"
-#include "struct/record.h"
 #include "field/obj_state.h"
 #include "text/text_window.h"
 #include "system/ram_routines.h"

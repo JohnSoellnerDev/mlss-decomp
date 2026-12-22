@@ -9,7 +9,6 @@ struct MoveToSlotArgs;
 struct MoveTowardArgs;
 struct ObjStateArgs;
 struct ScriptTask;
-struct Record;
 struct ScriptThread;
 struct Track;
 

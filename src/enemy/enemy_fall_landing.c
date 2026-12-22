@@ -5,7 +5,6 @@
 #include "struct/enemy_params.h"
 #include "struct/field_obj.h"
 #include "struct/room.h"
-#include "struct/record.h"
 #include "struct/sprite.h"
 #include "struct/stack_arg.h"
 #include "system/ram_routines.h"
@@ -60,7 +59,7 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
 }
 
 /*
- * Enemy state after enemy_move_axis: until the landing flag (+0x1D6 bit 0) is set, steps the lunge
+ * Enemy state after enemy_move_axis: until the landing flag (ai.ready) is set, steps the lunge
  * (step_pos_xyz); when it ends, sets the floor height (sensor[4] pixels) and the fall speed (the
  * picked entry's u16 at params + 0x28) and sets the flag. Then drops the height zOffset by zspeed
  * each frame; on reaching the floor it either lunges again or hops to its partner, at random.
@@ -121,7 +120,6 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     u32 speed;
     u32 scale;
     u16 rise;
-    u8 activeIdx;
     struct FieldObj *bro;
     s32 dx;
     s32 dy;
@@ -137,10 +135,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     scale = *(rec->hopLength + ent->ai.index);
     rise = sensor[5];
     /* owner->party[...] */
-    if (find_active_entry(owner, &activeIdx) != 0)
-        bro = *(owner->entries + activeIdx);
-    else
-        bro = *(owner->entries + owner->playerSteers);
+    bro = enemy_target_partner(owner);
     dx = bro->posX - ent->posX;
     dy = bro->posY - ent->posY;
     dx = DIV(dx, 0x10);
@@ -149,10 +144,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     dx = DIV(dx, len) * scale;
     dy = DIV(dy, len) * scale;
     z = bro->posZ + (rise << 8) - (ent->posZ + ent->zOffset);
-    if (find_active_entry(owner, &activeIdx) != 0)
-        bro = *(owner->entries + activeIdx);
-    else
-        bro = *(owner->entries + owner->playerSteers);
+    bro = enemy_target_partner(owner);
     start_move_to_3d(ent, dx, dy, z, speed, (u8)1);
     obj_set_cell_coord(ent, 0, 2);
     ent->state = 1;
@@ -164,8 +156,8 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
 
 /*
  * Enemy state: like enemy_fall_landing_step, but the fall speed comes from the record
- * (rec + 0x32, one u16 per index) and it always goes back to enemy_move_axis. Until the
- * landing flag (+0x1D6 bit 0) is set, steps the lunge (step_pos_xyz); when it ends, sets the
+ * (DropParams.fallSpeed) and it always goes back to enemy_move_axis. Until the
+ * landing flag (ai.ready) is set, steps the lunge (step_pos_xyz); when it ends, sets the
  * floor height (sensor[4] pixels) and the fall speed and sets the flag. Then drops the height
  * zOffset by zspeed each frame until it reaches the floor.
  */
@@ -406,8 +398,8 @@ void enemy_seek_partner_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *
 }
 
 /* Sensor check for one enemy: its facing size is set from the flags, and while the owner has an
-   active party member in its sensor box, bit 1 of the enemy's AI block (ai + 0x180) is set. The bit is
-   cleared once both of the owner's unk200 partners are idle. Then the enemy's state handler (ai + 0x148)
+   active party member in its sensor box, ai.busy is set. The bit is
+   cleared once both of the owner's unk200 partners are idle. Then the enemy's state handler
    runs with the owner, the enemy and its slot. */
 void enemy_check_owner_box(struct Room *owner, struct FieldObj *ent)
 {
@@ -457,7 +449,7 @@ void enemy_check_owner_box(struct Room *owner, struct FieldObj *ent)
 /* Enemy state: enemy_start_fall, but the fall goes on in fall_landing. Starts a slow fall (1 px a
    frame, sprite mode 4), remembers its current height (posZ + zOffset) in moveStartZ and picks where the
    fall ends (moveDestZ): with a 3% chance at height 0x1800, otherwise 0x2400 (36 px) below where it is
-   now. Clears the landing flag (+0x1D6 bit 0) and sets bit 1. */
+   now. Clears the landing flag (ai.ready) and sets bit 1. */
 void enemy_start_fall_alt(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai = &ent->ai;

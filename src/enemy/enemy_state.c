@@ -273,7 +273,7 @@ enum Dir8
 
 /* Picks a random entry for the enemy and a random wait from its table (wander.wait). A non-zero wait
  * makes the enemy busy: the next handler is tick_store, and the one after the wait (next[1]) is
- * kept in ai.nextHandler. With no wait, bit 0 of unk1D6 is set, bit 1 cleared and cameraCentered too. */
+ * kept in ai.nextHandler. With no wait, ai.ready is set, ai.busy cleared and cameraCentered too. */
 void obj_random_target_b(struct Room *owner, struct FieldObj *obj, EnemyFn *next)
 {
     s32 moveFlags;
@@ -451,7 +451,7 @@ void obj_link_sprites(struct Room *owner, struct FieldObj *obj)
         {
             obj_try_link_anchor(*(owner->entries + obj->index + 2), obj);
         }
-        fields58->waitTimer = 120; /* obj->unk1D2 */
+        fields58->waitTimer = 120;
     }
 }
 

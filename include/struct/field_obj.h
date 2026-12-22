@@ -20,7 +20,6 @@ struct BattleMap;
 struct MenuMap;
 
 struct FieldObj;
-struct Record;
 struct Sprite;
 
 /* FieldObjFlagBits.type */
