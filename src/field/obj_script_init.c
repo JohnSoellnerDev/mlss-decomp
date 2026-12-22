@@ -99,7 +99,7 @@ void obj_random_pick(struct Room *room, struct FieldObj *obj, EnemyFn *state)
     w = &obj->ai.params.wander;
     dist = (u16)w->length[rand_below(2, mt19937_next())];
     speed = w->speed[rand_below(4, mt19937_next())];
-    wander_to_edge(obj, dist, speed);
+    enemy_wander_straight(obj, dist, speed);
     heading = speed_heading(&obj->speedX, &obj->speedY);
     obj->heading = heading;
     obj->state = 3;
@@ -111,8 +111,8 @@ void obj_random_enter(struct Room *room, struct FieldObj *obj, EnemyFn *state)
 {
     u8 moving;
 
-    moving = step_pos_xy_c(obj);
-    if (zone_overlap_code(room, obj, 0) != 0)
+    moving = enemy_move_step_4(obj);
+    if (enemy_bros_in_reach(room, obj, 0) != 0)
     {
         obj->state = 4;
     }
@@ -121,7 +121,7 @@ void obj_random_enter(struct Room *room, struct FieldObj *obj, EnemyFn *state)
         obj->ai.waitTimer = obj->ai.params.wander.wait[rand_below(4, mt19937_next())];
         obj->speedY = moving;
         obj->speedX = moving;
-        *state = tick_store;
+        *state = enemy_wait;
         state[3] = obj_random_pick;
     }
 }
@@ -129,7 +129,7 @@ void obj_random_enter(struct Room *room, struct FieldObj *obj, EnemyFn *state)
 /* Makes the object wander about. */
 void obj_bind_callbacks(struct Room *room, struct FieldObj *obj)
 {
-    reset_record_fields(obj);
+    enemy_load_wander_raw(obj);
     obj->ai.state = obj_call_hook_1a0;
     obj->ai.handler[0] = obj_random_pick;
 }

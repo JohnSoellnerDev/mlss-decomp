@@ -17,11 +17,9 @@
 #include "struct/room.h"
 #include "struct/field_obj.h"
 
-/* Picks one of the enemy's 4 moves at random and sets its speed, palette and pose. Then it steps
- * along its route to the next point (the direction alternates; at the path's end it wraps, bounces
- * or stops, as path.mode says) and starts a quarter-tile move to that point. The move's handler
- * goes to out[0]. */
-void obj_random_pose(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
+/* Sends the enemy to the next point of its path with one of its four speeds; with every move it changes the
+ * way round the path. At the path's end it wraps, bounces or stops, as path.mode says. */
+void enemy_path_start_move_reversing(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *back;
     union FieldObjAiParams *params;
@@ -33,16 +31,16 @@ void obj_random_pose(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
     s32 height;
     u32 seed;
 
-    back = &obj->ai;
-    params = &obj->ai.params;
+    back = &enemy->ai;
+    params = &enemy->ai.params;
     roll = rand_below(4, mt19937_next());
-    sprite = obj->sprite;
+    sprite = enemy->sprite;
     pick = roll;
     palette = params->wander.animSpeed[pick];
-    obj->animSpeed = palette;
+    enemy->animSpeed = palette;
     sprite->animSpeed = palette;
-    obj->moveSpeed = params->wander.speed[pick];
-    obj->ai.index = pick;
+    enemy->moveSpeed = params->wander.speed[pick];
+    enemy->ai.index = pick;
     params->path.backward ^= 1;
     if ((params->path.backward == 0 && params->path.random == 0) ||
         (params->path.random && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
@@ -86,20 +84,16 @@ void obj_random_pose(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
     back->vecX = value;
     value = params->path.y[params->path.cur];
     back->vecY = value;
-    height = (obj->posZ + obj->zOffset) / 256;
+    height = (enemy->posZ + enemy->zOffset) / 256;
     back->floorHeight = height;
-    obj_start_move_quarter(obj, 0, back->vecX << 8, back->vecY << 8);
-    obj_move_interp(obj);
-    out[0] = move_handler_timed_callback;
+    enemy_start_straight_move(enemy, 0, back->vecX << 8, back->vecY << 8);
+    enemy_straight_move_step(enemy);
+    handler[0] = enemy_path_move;
 }
 
-/*
- * Enemy state step: moves the enemy on (advance_move_step, and the hop landing while moveHeld
- * is set). Once the move is over it picks one of its 4 waits (wander.wait) at random: a wait takes
- * pose unk137 & 7 and counts down in tick_store; no wait goes straight on to handlers[1].
- * handlers[0] is the enemy's next state handler.
- */
-void obj_pick_next_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *handlers)
+/* Wandering in hops. Once the move is over the enemy waits one of its four times and goes on with
+ * handler[1]; with no wait it goes on at once. */
+void enemy_wander_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 done;
     u32 seed;
@@ -107,149 +101,140 @@ void obj_pick_next_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *handle
     EnemyFn next;
 
     done = 0;
-    if (advance_move_step(ctx, obj) == 1)
+    if (enemy_check_move(room, enemy) == 1)
     {
-        obj_step_toward_target_08138FDC(obj);
+        enemy_walk_step(enemy);
     }
     else
     {
         u8 stopped = 0;
-        if (obj->ai.hopHeight == 0)
+        if (enemy->ai.hopHeight == 0)
         {
             stopped = 1;
         }
         done = stopped;
     }
-    if (obj->moveHeld)
+    if (enemy->moveHeld)
     {
-        obj_hop_landing_step(obj);
+        enemy_hop_step(enemy);
     }
     else
     {
-        done |= obj->ai.hopHeight;
+        done |= enemy->ai.hopHeight;
     }
     if (done != 0)
     {
         seed = mt19937_next();
         pick = rand_below(4, seed);
-        obj->ai.waitTimer = obj->ai.params.wander.wait[pick];
-        if (obj->ai.waitTimer != 0)
+        enemy->ai.waitTimer = enemy->ai.params.wander.wait[pick];
+        if (enemy->ai.waitTimer != 0)
         {
-            obj_set_state(obj, obj->ai.params.wander.waitState);
-            next = tick_store;
+            obj_set_state(enemy, enemy->ai.params.wander.waitState);
+            next = enemy_wait;
         }
         else
         {
-            next = handlers[1];
+            next = handler[1];
         }
-        handlers[0] = next;
+        handler[0] = next;
     }
 }
 
-/*
- * Enemy state step: lines the enemy up with the active member of ctx's pair
- * (find_active_entry, else ctx byte 0x208 bit 2). Along the axis its frame
- * attribute picks (kinds 0, 2: x; others: y) it starts moving toward that
- * member and sets the next state to obj_move_to_target (ai.busy = moving).
- * Already level with it: ai.ready = lined up, and the state goes on to
- * out[1].
- */
-void obj_find_active_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
+/* Starts walking along the axis across its facing until it is level with the active bro; if it is already,
+ * goes straight on to handler[1]. */
+void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 member;
-    struct FieldObj *target;
+    struct FieldObj *bro;
     struct FieldObjAi *base58;
     u8 axis;
 
-    base58 = &obj->ai;
-    if (find_active_entry(ctx, &member) == 0)
+    base58 = &enemy->ai;
+    if (find_active_entry(room, &member) == 0)
     {
-        member = ctx->leader;
+        member = room->leader;
     }
-    target = *(ctx->entries + member);
-    axis = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
+    bro = *(room->entries + member);
+    axis = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
     switch (axis)
     {
     case 0:
     case 2:
-        if (obj->posX > target->posX)
+        if (enemy->posX > bro->posX)
         {
-            obj_start_move_to_target(obj, 1, 0x80000000, 0); /* left */
+            enemy_start_walk(enemy, 1, 0x80000000, 0); /* left */
         }
-        else if (obj->posX < target->posX)
+        else if (enemy->posX < bro->posX)
         {
-            obj_start_move_to_target(obj, 1, 0xFFFFF, 0); /* right */
+            enemy_start_walk(enemy, 1, 0xFFFFF, 0); /* right */
         }
         else
         {
             base58->busy = 0;
             base58->ready = 1;
-            out[0] = out[1];
+            handler[0] = handler[1];
             return;
         }
         break;
     case 1:
     default:
-        if (obj->posY > target->posY)
+        if (enemy->posY > bro->posY)
         {
-            obj_start_move_to_target(obj, 1, 0, 0x80000000); /* up */
+            enemy_start_walk(enemy, 1, 0, 0x80000000); /* up */
         }
-        else if (obj->posY >= target->posY)
+        else if (enemy->posY >= bro->posY)
         {
             base58->busy = 0;
             base58->ready = 1;
-            out[0] = out[1];
+            handler[0] = handler[1];
             return;
         }
         else
         {
-            obj_start_move_to_target(obj, 1, 0, 0xFFFFF); /* down */
+            enemy_start_walk(enemy, 1, 0, 0xFFFFF); /* down */
         }
         break;
     }
-    obj_step_toward_target_08138FDC(obj);
-    out[0] = obj_move_to_target;
+    enemy_walk_step(enemy);
+    handler[0] = laser_snifit_align;
     base58->busy = 1;
     base58->ready = 0;
 }
 
-static inline void set_bit6_flag(struct Sprite *spr, u32 v)
+static inline void set_flip_x(struct Sprite *spr, u32 v)
 {
     spr->oam.bits.flipX = v;
 }
 
-/* Starts an enemy glide: state 1, sub-slot 0, cell from the sprite's unk21 + 4, and the sprite's bit 6
-   is kept. Then one of the 4 waits (wander.wait) is picked at random. With a wait, handlers[0] is tick_fire
-   and the handler to go on to after the wait (ai.nextHandler) is advance_handler_slot; ai.busy is set.
-   With no wait, ai.ready is set and cameraCentered is cleared. */
-void obj_begin_glide(struct Room *ctx, struct FieldObj *obj, EnemyFn *handlers)
+/* Lies down after its dash for one of the four waits, then gets up (beanie_get_up). */
+void beanie_start_rest(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct Sprite *sprite;
     u32 bit6;
 
-    sprite = obj->sprite;
+    sprite = enemy->sprite;
     bit6 = sprite->oam.bits.flipX;
-    obj_set_state(obj, 1);
-    obj_sync_sub_slot(obj, 0);
-    obj_set_cell_coord(obj, sprite->anim + 4, 0);
-    set_bit6_flag(sprite, bit6);
-    obj->ai.waitTimer = obj->ai.params.wander.wait[rand_below(4, mt19937_next())];
-    if (obj->ai.waitTimer != 0)
+    obj_set_state(enemy, 1);
+    obj_sync_sub_slot(enemy, 0);
+    obj_set_cell_coord(enemy, sprite->anim + 4, 0);
+    set_flip_x(sprite, bit6);
+    enemy->ai.waitTimer = enemy->ai.params.wander.wait[rand_below(4, mt19937_next())];
+    if (enemy->ai.waitTimer != 0)
     {
-        handlers[0] = tick_fire;
-        obj->ai.nextHandler = advance_handler_slot;
-        obj->ai.busy = 1;
-        obj->ai.ready = 0;
+        handler[0] = enemy_wait_then_run;
+        enemy->ai.nextHandler = beanie_get_up;
+        enemy->ai.busy = 1;
+        enemy->ai.ready = 0;
     }
     else
     {
-        obj->ai.busy = 0;
-        obj->ai.ready = 1;
-        obj->ai.thread.flags &= 0xFBFF;
+        enemy->ai.busy = 0;
+        enemy->ai.ready = 1;
+        enemy->ai.thread.flags &= 0xFBFF;
     }
 }
 
-/* The sides of the area, in the order obj_random_offset tries them. */
+/* The sides of the area, in the order enemy_pick_wander_move tries them. */
 enum Side
 {
     SIDE_UP,
@@ -271,116 +256,108 @@ enum Dir8
     DIR8_UP_LEFT
 };
 
-/* Picks a random entry for the enemy and a random wait from its table (wander.wait). A non-zero wait
- * makes the enemy busy: the next handler is tick_store, and the one after the wait (next[1]) is
- * kept in ai.nextHandler. With no wait, ai.ready is set, ai.busy cleared and cameraCentered too. */
-void obj_random_target_b(struct Room *owner, struct FieldObj *obj, EnemyFn *next)
+/* Picks the speeds of the chase and waits one of the four times before it, facing the bro it has seen. */
+void enemy_start_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    obj_pick_random_entry(obj);
-    obj->ai.waitTimer = obj->ai.params.wander.wait[rand_below(4, mt19937_next())];
-    obj->ai.busy = 1;
-    obj->ai.ready = 0;
-    if (obj->ai.waitTimer != 0)
+    enemy_pick_speed(enemy);
+    enemy->ai.waitTimer = enemy->ai.params.wander.wait[rand_below(4, mt19937_next())];
+    enemy->ai.busy = 1;
+    enemy->ai.ready = 0;
+    if (enemy->ai.waitTimer != 0)
     {
-        next[0] = tick_store;
-        obj->ai.nextHandler = next[1];
+        handler[0] = enemy_wait;
+        enemy->ai.nextHandler = handler[1];
     }
     else
     {
-        obj->ai.busy = 0;
-        obj->ai.ready = 1;
-        obj->ai.thread.flags &= 0xFBFF;
+        enemy->ai.busy = 0;
+        enemy->ai.ready = 1;
+        enemy->ai.thread.flags &= 0xFBFF;
     }
 }
 
-/* Move handler: steps the object toward its move target and stops it where it lines up with the
-   hero it follows (the active one, else the leader) on the axis it walks along (gFrameAttrTable by
-   facing: 0/2 = x, 1 = y). The stop is the hero's coordinate when it lies within one step of
-   unk34/unk38, else one step short of that. When the move is over (advance_move_step != 1), sets
-   ai.ready, clears bit 1 and continues with the next handler (out[1]). */
-void obj_move_to_target(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
+/* Walks until it is level with the active bro on the axis across its facing. When less than a step is left
+ * the move is cut short to end exactly there. */
+void laser_snifit_align(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 heroSlot;
-    struct FieldObj *hero;
+    struct FieldObj *bro;
     s32 pos;
     s32 heroPos;
     s32 step;
 
-    if (advance_move_step(owner, obj) == 1)
+    if (enemy_check_move(room, enemy) == 1)
     {
-        obj_step_toward_target_08138FDC(obj);
-        if (find_active_entry(owner, &heroSlot) == 0)
-            heroSlot = owner->leader;
-        hero = *(owner->entries + heroSlot);
-        switch (gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8])
+        enemy_walk_step(enemy);
+        if (find_active_entry(room, &heroSlot) == 0)
+            heroSlot = room->leader;
+        bro = *(room->entries + heroSlot);
+        switch (gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8])
         {
         case 0:
         case 2:
             /* walking along x: wait until it has reached or passed the hero */
-            if (obj->moveStepX >= 0)
+            if (enemy->moveStepX >= 0)
             {
-                pos = obj->posX;
-                heroPos = hero->posX;
+                pos = enemy->posX;
+                heroPos = bro->posX;
                 if (pos < heroPos)
                     return;
-                step = obj->moveStepX;
+                step = enemy->moveStepX;
             }
             else
             {
-                pos = obj->posX;
-                heroPos = hero->posX;
+                pos = enemy->posX;
+                heroPos = bro->posX;
                 if (pos >= heroPos)
                     return;
-                step = -obj->moveStepX;
+                step = -enemy->moveStepX;
             }
-            if (obj->prev.posX - step < heroPos && obj->prev.posX + step > heroPos)
-                obj->moveDestX = heroPos;
+            if (enemy->prev.posX - step < heroPos && enemy->prev.posX + step > heroPos)
+                enemy->moveDestX = heroPos;
             else
-                obj->moveDestX = obj->prev.posX - obj->moveStepX;
-            obj->posX = obj->moveDestX;
-            obj->moveDestY = obj->posY;
+                enemy->moveDestX = enemy->prev.posX - enemy->moveStepX;
+            enemy->posX = enemy->moveDestX;
+            enemy->moveDestY = enemy->posY;
             break;
         case 1:
         default:
             /* walking along y */
-            if (obj->moveStepY >= 0)
+            if (enemy->moveStepY >= 0)
             {
-                pos = obj->posY;
-                heroPos = hero->posY;
+                pos = enemy->posY;
+                heroPos = bro->posY;
                 if (pos < heroPos)
                     return;
-                step = obj->moveStepY;
+                step = enemy->moveStepY;
             }
             else
             {
-                pos = obj->posY;
-                heroPos = hero->posY;
+                pos = enemy->posY;
+                heroPos = bro->posY;
                 if (pos >= heroPos)
                     return;
-                step = -obj->moveStepY;
+                step = -enemy->moveStepY;
             }
-            if (obj->prev.posY - step < heroPos && obj->prev.posY + step > heroPos)
-                obj->moveDestY = heroPos;
+            if (enemy->prev.posY - step < heroPos && enemy->prev.posY + step > heroPos)
+                enemy->moveDestY = heroPos;
             else
-                obj->moveDestY = obj->prev.posY - obj->moveStepY;
-            obj->moveDestX = obj->posX;
-            obj->posY = obj->moveDestY;
+                enemy->moveDestY = enemy->prev.posY - enemy->moveStepY;
+            enemy->moveDestX = enemy->posX;
+            enemy->posY = enemy->moveDestY;
             break;
         }
     }
     else
     {
-        obj->ai.ready = 1;
-        obj->ai.busy = 0;
-        out[0] = out[1];
+        enemy->ai.ready = 1;
+        enemy->ai.busy = 0;
+        handler[0] = handler[1];
     }
 }
 
-/* Move handler: heads straight back to where the last move started (ai.moveFromX/ai.moveFromY, kept in
- * ai.vecX/ai.vecY) at a random one of the four speeds in wander.speed, with its palette from wander.animSpeed
- * on the sprite and in animSpeed. Plays the move's first frame, marks it moving (ai.busy) and continues with
- * move_step_handler. */
-void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
+/* Heads straight back to where the dash started, at one of the four speeds. */
+void beanie_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u16 *speed;
     struct Sprite *sprite;
@@ -388,28 +365,27 @@ void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, EnemyFn *ou
     u16 palette;
     u16 startPos;
 
-    speed = obj->ai.params.wander.speed;
-    startPos = obj->ai.moveFromX;
-    obj->ai.vecX = startPos;
-    startPos = obj->ai.moveFromY;
-    obj->ai.vecY = startPos;
+    speed = enemy->ai.params.wander.speed;
+    startPos = enemy->ai.moveFromX;
+    enemy->ai.vecX = startPos;
+    startPos = enemy->ai.moveFromY;
+    enemy->ai.vecY = startPos;
     pick = rand_below(4, mt19937_next());
-    sprite = obj->sprite;
-    palette = obj->ai.params.wander.animSpeed[(u16)pick];
-    obj->animSpeed = palette;
+    sprite = enemy->sprite;
+    palette = enemy->ai.params.wander.animSpeed[(u16)pick];
+    enemy->animSpeed = palette;
     sprite->animSpeed = palette;
     speed += (u16)pick;
-    obj->moveSpeed = *speed;
-    obj_start_move_quarter(obj, 0, obj->ai.vecX << 8, obj->ai.vecY << 8);
-    obj_move_interp(obj);
-    obj->ai.ready = 0;
-    obj->ai.busy = 1;
-    out[0] = move_step_handler;
+    enemy->moveSpeed = *speed;
+    enemy_start_straight_move(enemy, 0, enemy->ai.vecX << 8, enemy->ai.vecY << 8);
+    enemy_straight_move_step(enemy);
+    enemy->ai.ready = 0;
+    enemy->ai.busy = 1;
+    handler[0] = enemy_dash;
 }
 
-/* Shows and activates `anchor` and puts it on top of `obj`, unless it is hidden (active) or
-   busy (linkMode). Returns whether it did. */
-static inline u32 obj_try_link_anchor(struct FieldObj *anchor, struct FieldObj *obj)
+/* Brings the hidden enemy `spawned` out on top of the spawner; 0 if it is in use already. */
+static inline u32 spawner_show_at(struct FieldObj *anchor, struct FieldObj *enemy)
 {
     if (anchor->active || anchor->u.enemy.linkMode != 0)
     {
@@ -417,38 +393,32 @@ static inline u32 obj_try_link_anchor(struct FieldObj *anchor, struct FieldObj *
     }
     obj_set_sprite_link(anchor, 1);
     obj_set_active(anchor, 1);
-    obj_set_or_add_pos(anchor, obj->posX, obj->posY + 0x100, obj->posZ + obj->zOffset + 0x1000, 1, 0);
+    obj_set_or_add_pos(anchor, enemy->posX, enemy->posY + 0x100, enemy->posZ + enemy->zOffset + 0x1000, 1, 0);
     return 1;
 }
 
-/*
- * State: once the sprite signals its event (flags12 bit 3), apply state A, continue with
- * start_linked_state and bring out the first free of the two objects in the owner's slots after
- * this one's (owner->anchors[index], then [index + 1]): it is shown, activated and placed on top
- * of this object (1 px lower on the screen, 16 px above its height). Then waits 120 frames
- * (ai.waitTimer).
- */
-void obj_link_sprites(struct Room *owner, struct FieldObj *obj)
+/* Unused enemy that brings out others: at the end of its animation the first free one of the two room
+ * entries after it appears on top of it, then it waits 120 frames. */
+void enemy_spawner_spawn(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *fields58; /* obj + 0x58, kept from the start: the timer store goes through it */
 
-    fields58 = &obj->ai;
-    if (obj->sprite->flags.bits.animDone)
+    fields58 = &enemy->ai;
+    if (enemy->sprite->flags.bits.animDone)
     {
-        obj_apply_state_a(obj);
-        obj->ai.state = start_linked_state;
-        if (!obj_try_link_anchor(*(owner->entries + obj->index + 1), obj))
+        obj_apply_state_a(enemy);
+        enemy->ai.state = enemy_spawner_open;
+        if (!spawner_show_at(*(room->entries + enemy->index + 1), enemy))
         {
-            obj_try_link_anchor(*(owner->entries + obj->index + 2), obj);
+            spawner_show_at(*(room->entries + enemy->index + 2), enemy);
         }
         fields58->waitTimer = 120;
     }
 }
 
-/* Picks a random move for obj: a length from wander.length, a speed and palette from
- * wander.speed/wander.animSpeed, and the point it moves back to (ai.vecX/ai.vecY). side 0-3 is that side of
- * the area; a larger value picks one of the sides that still has room for the move. */
-void obj_random_offset(struct FieldObj *obj, u16 side)
+/* Picks the next move of a wandering enemy: speed, length and direction into ai.vecX/vecY. side 0-3 is that
+ * side of its home; a larger value picks one of the sides where the move still fits. */
+void enemy_pick_wander_move(struct FieldObj *enemy, u16 side)
 {
     struct FieldObjAi *moveBack;
     struct FieldObjWander *wander;
@@ -461,14 +431,14 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
     struct Sprite *sprite;
     u16 palette;
 
-    moveBack = &obj->ai;
-    wander = &obj->ai.params.wander;
-    x = obj->posX / 0x100;
-    y = obj->posY / 0x100;
-    moveLen = obj->ai.params.wander.length[rand_below(2, mt19937_next())];
+    moveBack = &enemy->ai;
+    wander = &enemy->ai.params.wander;
+    x = enemy->posX / 0x100;
+    y = enemy->posY / 0x100;
+    moveLen = enemy->ai.params.wander.length[rand_below(2, mt19937_next())];
     if (side > SIDE_RIGHT)
     {
-        margin = (obj->ai.params.wander.edgeMargin & 1) * moveLen;
+        margin = (enemy->ai.params.wander.edgeMargin & 1) * moveLen;
         side = 0;
         if (y - margin > wander->areaTop)
             openSides[side++] = SIDE_UP;
@@ -514,21 +484,21 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
         break;
     }
     pick = rand_below(4, mt19937_next());
-    sprite = obj->sprite;
+    sprite = enemy->sprite;
     side = pick;
     palette = wander->animSpeed[side];
-    obj->animSpeed = palette;
+    enemy->animSpeed = palette;
     sprite->animSpeed = palette;
-    obj->moveSpeed = wander->speed[side];
+    enemy->moveSpeed = wander->speed[side];
     moveBack->index = side;
     moveBack->vecX = x;
     moveBack->vecY = y;
     moveBack->floorHeight = 0;
 }
 
-/* Picks one of the enemy's four moves at random (speed, palette, start point), then steps the route
-   one point along its path: forward or back, and the path's end follows path.mode. */
-void obj_random_offset_step(struct FieldObj *obj)
+/* Picks one of the four speeds and steps on to the next point of the enemy's path. The path's end follows
+ * path.mode. */
+void enemy_pick_path_point(struct FieldObj *enemy)
 {
     union FieldObjAiParams *params;
     u32 roll;
@@ -537,20 +507,20 @@ void obj_random_offset_step(struct FieldObj *obj)
     u16 palette;
     u32 seed;
 
-    params = &obj->ai.params;
+    params = &enemy->ai.params;
     roll = rand_below(4, mt19937_next());
-    sprite = obj->sprite;
+    sprite = enemy->sprite;
     pick = roll;
     palette = params->wander.animSpeed[pick];
-    obj->animSpeed = palette;
+    enemy->animSpeed = palette;
     sprite->animSpeed = palette;
-    obj->moveSpeed = params->wander.speed[pick];
-    obj->ai.index = pick;
+    enemy->moveSpeed = params->wander.speed[pick];
+    enemy->ai.index = pick;
     params->path.next = params->path.cur;
-    obj->ai.vecX = params->path.x[params->path.cur];
-    obj->ai.vecY = params->path.y[params->path.cur];
-    obj->ai.floorHeight = (obj->posZ + obj->zOffset) / 256;
-    obj->ai.ready = 0;
+    enemy->ai.vecX = params->path.x[params->path.cur];
+    enemy->ai.vecY = params->path.y[params->path.cur];
+    enemy->ai.floorHeight = (enemy->posZ + enemy->zOffset) / 256;
+    enemy->ai.ready = 0;
     if ((params->path.backward == 0 && params->path.random == 0) ||
         (params->path.random && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
     {
@@ -567,7 +537,7 @@ void obj_random_offset_step(struct FieldObj *obj)
                 break;
             case 2:
                 params->path.cur = params->path.count - 1;
-                obj->ai.ready = 1;
+                enemy->ai.ready = 1;
                 break;
             }
         }
@@ -591,13 +561,9 @@ void obj_random_offset_step(struct FieldObj *obj)
     }
 }
 
-/*
- * Picks a random move: a length from wander.length, a speed (and its palette) from
- * wander.speed/wander.animSpeed, and a new facing at right angles to the current one (up or down when facing
- * sideways, else left or right). The move target is the current position moved to the area's edge in the new
- * facing.
- */
-void obj_random_facing_target(struct FieldObj *obj)
+/* Picks the next move of an enemy that turns by 90 degrees each time: up or down after a sideways move, else
+ * left or right, for a random length but not out of its home. */
+void enemy_pick_turn_move(struct FieldObj *enemy)
 {
     u8 turns[2];
     struct FieldObjWander *wander;
@@ -607,18 +573,18 @@ void obj_random_facing_target(struct FieldObj *obj)
     struct Sprite *sprite;
     u16 palette;
 
-    wander = &obj->ai.params.wander;
-    obj->ai.moveFrames = obj->ai.params.wander.length[rand_below(2, mt19937_next())] << 8;
+    wander = &enemy->ai.params.wander;
+    enemy->ai.moveFrames = enemy->ai.params.wander.length[rand_below(2, mt19937_next())] << 8;
     rnd = rand_below(4, mt19937_next());
-    sprite = obj->sprite;
+    sprite = enemy->sprite;
     pick = rnd;
-    palette = obj->ai.params.wander.animSpeed[pick];
+    palette = enemy->ai.params.wander.animSpeed[pick];
     sprite->animSpeed = palette;
-    obj->animSpeed = palette;
-    obj->moveSpeed = wander->speed[pick];
-    obj->ai.index = pick;
+    enemy->animSpeed = palette;
+    enemy->moveSpeed = wander->speed[pick];
+    enemy->ai.index = pick;
 
-    facing = obj->dir;
+    facing = enemy->dir;
     if ((facing & 2) != 0)
     {
         turns[0] = DIR8_UP;
@@ -629,31 +595,29 @@ void obj_random_facing_target(struct FieldObj *obj)
         turns[0] = DIR8_RIGHT;
         turns[1] = DIR8_LEFT;
     }
-    obj_set_stage(obj, turns[rand_below(2, mt19937_next())]);
-    obj->moveDestX = obj->posX;
-    obj->moveDestY = obj->posY;
+    obj_set_stage(enemy, turns[rand_below(2, mt19937_next())]);
+    enemy->moveDestX = enemy->posX;
+    enemy->moveDestY = enemy->posY;
 
-    switch ((u32)obj->dir)
+    switch ((u32)enemy->dir)
     {
     case DIR8_UP:
-        obj->moveDestY = wander->areaTop << 8;
+        enemy->moveDestY = wander->areaTop << 8;
         break;
     case DIR8_RIGHT:
-        obj->moveDestX = wander->areaRight << 8;
+        enemy->moveDestX = wander->areaRight << 8;
         break;
     case DIR8_DOWN:
-        obj->moveDestY = wander->areaBottom << 8;
+        enemy->moveDestY = wander->areaBottom << 8;
         break;
     case DIR8_LEFT:
-        obj->moveDestX = wander->areaLeft << 8;
+        enemy->moveDestX = wander->areaLeft << 8;
         break;
     }
 }
 
-/* Picks a random move for obj that keeps it inside the area around center: a length from wander.length, a
-   direction among the sides that still have room, and a speed and palette from wander.speed/wander.animSpeed.
-   */
-void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
+/* As enemy_pick_wander_move, but the home lies around `center`. */
+void enemy_pick_move_around(struct FieldObj *enemy, struct FieldObj *center)
 {
     struct FieldObjAi *ai;
     struct FieldObjWander *wander;
@@ -672,17 +636,17 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
     struct Sprite *sprite;
     u16 palette;
 
-    ai = &obj->ai;
-    wander = &obj->ai.params.wander;
-    x = obj->posX / 0x100;
-    y = obj->posY / 0x100;
+    ai = &enemy->ai;
+    wander = &enemy->ai.params.wander;
+    x = enemy->posX / 0x100;
+    y = enemy->posY / 0x100;
     top = center->posY / 0x100 - wander->areaTop;
     bottom = wander->areaBottom + center->posY / 0x100;
     left = center->posX / 0x100 - wander->areaLeft;
     right = wander->areaRight + center->posX / 0x100;
     seed = mt19937_next();
-    len = obj->ai.params.wander.length[rand_below(2, seed)];
-    margin = (obj->ai.params.wander.edgeMargin & 1) * len;
+    len = enemy->ai.params.wander.length[rand_below(2, seed)];
+    margin = (enemy->ai.params.wander.edgeMargin & 1) * len;
     dir = 0;
     if (y - (s16)margin > top)
         dirs[dir++] = 0;
@@ -726,22 +690,21 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
         break;
     }
     r = rand_below(4, mt19937_next());
-    sprite = obj->sprite;
+    sprite = enemy->sprite;
     dir = r;
     palette = wander->animSpeed[dir];
-    obj->animSpeed = palette;
+    enemy->animSpeed = palette;
     sprite->animSpeed = palette;
-    obj->moveSpeed = wander->speed[dir];
+    enemy->moveSpeed = wander->speed[dir];
     ai->index = dir;
     ai->vecX = x;
     ai->vecY = y;
     ai->floorHeight = 0;
 }
 
-/* Puts obj's move-back point on a random spot of a circle around center. The angle is
-   picked with the eight sector weights, the radius from the four radii, and the move
-   speed, sprite palette and speed pick from one random entry of the enemy's table. */
-void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
+/* Picks the spot where the Sworm comes up next: at one of the four radii around `center`, in one of eight
+ * sectors with their own chances. */
+void sworm_pick_spot(struct FieldObj *enemy, struct FieldObj *center)
 {
     struct FieldObjAi *moveBack;
     union FieldObjAiParams *params;
@@ -757,9 +720,9 @@ void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
     struct Sprite *sprite;
     u16 palette;
 
-    moveBack = &obj->ai;
-    params = &obj->ai.params;
-    sectorWeights = obj->ai.params.orbit.sectorWeights;
+    moveBack = &enemy->ai;
+    params = &enemy->ai.params;
+    sectorWeights = enemy->ai.params.orbit.sectorWeights;
     w = sectorWeights;
     sector = 8;
     total = 0;
@@ -782,83 +745,80 @@ void obj_random_orbit_offset(struct FieldObj *obj, struct FieldObj *center)
     radiusY = radiusX;
     moveBack->vecX = center->posX / 0x100 + (gCosineTable[total & 0xFF] * radiusX) / 0x4000;
     moveBack->vecY = center->posY / 0x100 + (gSineTable[total & 0xFF] * radiusY) / 0x4000;
-    moveBack->floorHeight = obj->posZ / 0x100;
+    moveBack->floorHeight = enemy->posZ / 0x100;
     pick = moveBack->index = rand_below(4, mt19937_next());
-    sprite = obj->sprite;
+    sprite = enemy->sprite;
     palette = params->wander.animSpeed[pick];
-    obj->animSpeed = palette;
+    enemy->animSpeed = palette;
     sprite->animSpeed = palette;
     speed = (s16)params->wander.speed[pick];
-    obj->moveSpeed = speed << 4;
+    enemy->moveSpeed = speed << 4;
 }
 
-/* Starts a straight move at moveSpeed speed towards (targetX, targetY), relative to the current position
- * when mode is 1: records the start and target, sets the per-axis velocity (+-speed or 0), the heading
- * (0xFF when not moving), the move's length, and the moving flag 0x800 in ai.thread.flags. */
-void obj_start_move_to_target(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
+/* Starts a walk with moveSpeed on each axis to (targetX, targetY), relative to the enemy if mode is 1. An
+ * axis stops when it has arrived, so the enemy goes diagonally first and then straight. */
+void enemy_start_walk(struct FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
 {
     struct FieldObjAi *base;
     s32 vx;
     s32 vy;
 
-    base = &obj->ai;
-    obj->ai.moveFromX = obj->posX / 0x100;
-    obj->ai.moveFromY = obj->posY / 0x100;
-    obj->ai.moveFromZ = (obj->posZ + obj->zOffset) / 0x100;
+    base = &enemy->ai;
+    enemy->ai.moveFromX = enemy->posX / 0x100;
+    enemy->ai.moveFromY = enemy->posY / 0x100;
+    enemy->ai.moveFromZ = (enemy->posZ + enemy->zOffset) / 0x100;
 
     if (mode == 1)
     {
-        targetX += obj->posX;
-        targetY += obj->posY;
+        targetX += enemy->posX;
+        targetY += enemy->posY;
     }
-    obj->moveStartX = obj->posX;
-    obj->moveStartY = obj->posY;
-    obj->moveDestX = targetX;
-    obj->moveDestY = targetY;
+    enemy->moveStartX = enemy->posX;
+    enemy->moveStartY = enemy->posY;
+    enemy->moveDestX = targetX;
+    enemy->moveDestY = targetY;
 
-    if (targetX > obj->posX)
+    if (targetX > enemy->posX)
     {
-        vx = (u16)obj->moveSpeed;
+        vx = (u16)enemy->moveSpeed;
     }
-    else if (targetX < obj->posX)
+    else if (targetX < enemy->posX)
     {
-        vx = -((u16)obj->moveSpeed);
+        vx = -((u16)enemy->moveSpeed);
     }
     else
     {
         vx = 0;
     }
-    obj->speedX = vx;
-    obj->moveStepX = vx;
+    enemy->speedX = vx;
+    enemy->moveStepX = vx;
 
-    if (targetY > obj->posY)
+    if (targetY > enemy->posY)
     {
-        vy = (u16)obj->moveSpeed;
+        vy = (u16)enemy->moveSpeed;
     }
-    else if (targetY < obj->posY)
+    else if (targetY < enemy->posY)
     {
-        vy = -((u16)obj->moveSpeed);
+        vy = -((u16)enemy->moveSpeed);
     }
     else
     {
         vy = 0;
     }
-    obj->speedY = vy;
-    obj->moveStepY = vy;
-    obj->moveTime = 0;
+    enemy->speedY = vy;
+    enemy->moveStepY = vy;
+    enemy->moveTime = 0;
 
-    obj->heading = speed_heading(&obj->moveStepX, &obj->moveStepY);
+    enemy->heading = speed_heading(&enemy->moveStepX, &enemy->moveStepY);
 
-    base->moveFrames = SQRT((obj->moveDestX - obj->moveStartX) * (obj->moveDestX - obj->moveStartX) +
-                            (obj->moveDestY - obj->moveStartY) * (obj->moveDestY - obj->moveStartY));
+    base->moveFrames = SQRT((enemy->moveDestX - enemy->moveStartX) * (enemy->moveDestX - enemy->moveStartX) +
+                            (enemy->moveDestY - enemy->moveStartY) * (enemy->moveDestY - enemy->moveStartY));
     base->thread.flags |= 0x800;
 }
 
-// Starts a straight move of obj to (targetX, targetY), an offset from its position when mode
-// is 1, that obj_move_interp then plays out: stores the start and target, the distance in
-// quarters (kept small for the interpolation's multiply), the move's length, its duration at
-// obj's speed, turns obj along the move (0xFF when it doesn't move) and sets the moving flag.
-void obj_start_move_quarter(struct FieldObj *obj, u8 mode, s32 targetX, s32 targetY)
+/* Starts a move in a straight line to (targetX, targetY), relative to the enemy if mode is 1;
+ * enemy_straight_move_step runs it. */
+void enemy_start_straight_move(struct FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
 {
     struct FieldObjAi *base58;
     u16 flagValue;
@@ -868,38 +828,38 @@ void obj_start_move_quarter(struct FieldObj *obj, u8 mode, s32 targetX, s32 targ
     u16 rawVelX;
     u16 rawVelY;
 
-    base58 = &obj->ai;
-    obj->ai.moveFromX = obj->posX / 0x100;
-    obj->ai.moveFromY = obj->posY / 0x100;
-    obj->ai.moveFromZ = (obj->posZ + obj->zOffset) / 0x100;
+    base58 = &enemy->ai;
+    enemy->ai.moveFromX = enemy->posX / 0x100;
+    enemy->ai.moveFromY = enemy->posY / 0x100;
+    enemy->ai.moveFromZ = (enemy->posZ + enemy->zOffset) / 0x100;
     if (mode == 1)
     {
-        targetX += obj->posX;
-        targetY += obj->posY;
+        targetX += enemy->posX;
+        targetY += enemy->posY;
     }
-    obj->moveStartX = obj->posX;
-    obj->moveStartY = obj->posY;
-    obj->moveDestX = targetX;
-    obj->moveDestY = targetY;
+    enemy->moveStartX = enemy->posX;
+    enemy->moveStartY = enemy->posY;
+    enemy->moveDestX = targetX;
+    enemy->moveDestY = targetY;
 
-    quarterX = (targetX - obj->posX) / 4;
-    obj->speedX = quarterX;
-    obj->moveStepX = quarterX;
-    quarterY = (targetY - obj->posY) / 4;
-    obj->speedY = quarterY;
-    obj->moveStepY = quarterY;
+    quarterX = (targetX - enemy->posX) / 4;
+    enemy->speedX = quarterX;
+    enemy->moveStepX = quarterX;
+    quarterY = (targetY - enemy->posY) / 4;
+    enemy->speedY = quarterY;
+    enemy->moveStepY = quarterY;
 
     /* duration = length / speed, both scaled back up by 4 */
-    len = SQRT(obj->speedX * obj->speedX + obj->speedY * obj->speedY);
-    obj->moveDuration = DIV(len, obj->moveSpeed) << 2;
-    obj->ai.moveFrames = len << 2;
-    obj->moveTime = 0;
-    rawVelX = obj->speedX;
-    rawVelY = obj->speedY;
+    len = SQRT(enemy->speedX * enemy->speedX + enemy->speedY * enemy->speedY);
+    enemy->moveDuration = DIV(len, enemy->moveSpeed) << 2;
+    enemy->ai.moveFrames = len << 2;
+    enemy->moveTime = 0;
+    rawVelX = enemy->speedX;
+    rawVelY = enemy->speedY;
     if ((rawVelX | rawVelY) != 0)
-        obj->heading = (u32)(angle_of_vector16(obj->speedX, obj->speedY) + 0x10) >> 8;
+        enemy->heading = (u32)(angle_of_vector16(enemy->speedX, enemy->speedY) + 0x10) >> 8;
     else
-        obj->heading = 0xFF;
+        enemy->heading = 0xFF;
     flagValue = base58->thread.flags | 0x800;
     base58->thread.flags = flagValue;
 }

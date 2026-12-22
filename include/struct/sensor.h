@@ -23,7 +23,7 @@ struct TileReach
     s8 bottom;
 } __attribute__((packed));
 
-/* DiveParams, DropParams and the enemies of enemy_fall_landing.c */
+/* DiveParams, BlooperParams and the enemies of enemy_fall_landing.c */
 struct DiveSensor
 {
     struct TileBox home;
@@ -33,7 +33,7 @@ struct DiveSensor
     struct TileBox reach; /* a bro in here is gone for */
 };
 
-/* HuntParams, GlideParams */
+/* HuntParams, BeanieParams */
 struct HuntSensor
 {
     struct TileBox home;
@@ -44,7 +44,7 @@ struct HuntSensor
     s16 nextFloor;
 };
 
-/* DashParams and the enemies that guard (enemy_start_guard) */
+/* TroopeaParams and the enemies that guard (enemy_start_guard) */
 struct GuardSensor
 {
     struct TileBox home;
@@ -52,16 +52,16 @@ struct GuardSensor
     struct TileBox zone; /* a bro in here is gone for */
 } __attribute__((packed, aligned(2)));
 
-/* StompParams */
-struct StompSensor
+/* ParatroopeaParams */
+struct ParatroopeaSensor
 {
     struct TileBox home;
     u16 hasZone;
     u16 onGround; /* 1: starts on the ground */
 };
 
-/* RushParams */
-struct RushSensor
+/* SharpeaParams */
+struct SharpeaSensor
 {
     struct TileBox home;
     u16 hasBarriers;
@@ -70,48 +70,48 @@ struct RushSensor
     struct TileBox barriers[1]; /* it does not go in there; as many as barrierCount says */
 } __attribute__((packed, aligned(2)));
 
-/* GroupParams */
-struct GroupSensor
+/* LakipeaParams */
+struct LakipeaSensor
 {
     u8 others; /* enemies of the group behind the first one */
     u8 barrierCount;
     struct TileBox barriers[1];
 } __attribute__((packed, aligned(2)));
 
-/* PushParams */
-struct SideSensor
+/* VirusParams */
+struct VirusSensor
 {
     struct TileBox home;
     u8 oneSided; /* 0: sees a bro on any side */
     u8 sides; /* bit 0: below it, 1: left, 2: above, 3: any */
 };
 
-/* ChaserParams */
-struct ChaserSensor
+/* SandCheepParams */
+struct SandCheepSensor
 {
     struct TileBox home;
     s16 strikes;
     struct TileReach strikeReach;
 };
 
-/* SpitterParams and what follows its owner (enter_owner_follow) */
-struct FollowSensor
+/* GunnerGuyParams and what follows its owner (enter_owner_follow) */
+struct GunnerGuySensor
 {
     struct TileBox home;
     s8 flipX;
     s8 kind;
 };
 
-/* SeekParams */
-struct SeekSensor
+/* GlurpParams */
+struct GlurpSensor
 {
     struct TileBox home;
     struct TileBox reach; /* to each side of the enemy */
     struct TileBox zone; /* it comes up once a bro is in here */
 };
 
-/* ZoneParams */
-struct ZoneSensor
+/* BooParams */
+struct BooSensor
 {
     struct TileBox home;
     struct TileBox reach; /* to each side of the enemy */
@@ -120,7 +120,7 @@ struct ZoneSensor
     u16 maxHeight;
 };
 
-/* Where obj_box_to_stack, obj_box_mirror_to_stack and load_box_oriented find a box (with its offset there) and
+/* Where enemy_load_box, enemy_load_box_mirrored and enemy_load_box_oriented find a box (with its offset there) and
  * the type of its edges */
 #define BOX_U8 0x1
 #define BOX_U16 0x2

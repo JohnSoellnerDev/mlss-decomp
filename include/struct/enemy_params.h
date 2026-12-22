@@ -4,13 +4,13 @@
 #include "global.h"
 #include "struct/sensor.h"
 
-/* The parameters of the field enemies' behaviours in the ROM (FieldObjAi.rec): one struct per behaviour.
+/* The parameters of the field enemies' behaviours in the ROM (FieldObjAi.rec): one struct per species.
  * The four entries of an array belong to the four moods in FieldObjAi.index. */
 
-/* Where in the parameters load_record_fields and the like start, in u16 */
+/* Where in the parameters enemy_load_wander and the like start, in u16 */
 #define PARAM_INDEX(type, member) (OFFSET_OF(type, member) / 2)
 
-/* How an enemy wanders, loaded into FieldObjAi.params by reset_record_fields. The groups that are not in
+/* How an enemy wanders, loaded into FieldObjAi.params by enemy_load_wander_raw. The groups that are not in
  * the mask are left out; the behaviours below have all of these. */
 struct WanderParams
 {
@@ -23,7 +23,7 @@ struct WanderParams
     s8 stepYChance;
 } __attribute__((packed, aligned(2)));
 
-/* The same with the speeds in one byte each, for load_record_fields_scaled */
+/* The same with the speeds in one byte each, for enemy_load_packed_wander */
 struct PackedWanderParams
 {
     u16 groups;
@@ -63,8 +63,8 @@ struct HoverParams
     u16 speed; /* how fast the height is reached */
 } __attribute__((packed, aligned(2)));
 
-/* Hovers and leaps at a bro (enemy_state_wander_run) */
-struct LeapParams
+/* Hovers over its home and dives at a bro */
+struct ParabeanieParams
 {
     struct WanderParams wander;
     u16 lookInterval; /* frames between two looks for a bro */
@@ -78,8 +78,8 @@ struct LeapParams
     u8 homeWait[4];
 };
 
-/* Follows a bro step by step (enemy_partner_walk_step) */
-struct FollowParams
+/* Runs up to a bro step by step */
+struct TanoombaParams
 {
     struct WanderParams wander;
     u16 lookInterval;
@@ -95,8 +95,8 @@ struct FollowParams
     u8 homeWait[4];
 };
 
-/* Charges at a bro (enemy_charge_handler) */
-struct ChargeParams
+/* Charges at a bro; now and then it wanders while it hovers */
+struct BobOmbParams
 {
     struct WanderParams wander;
     u16 lookInterval;
@@ -120,8 +120,8 @@ struct ChargeParams
     u8 homeWait[4];
 };
 
-/* Dashes at a bro and shrinks (enemy_dash_to_owner_target) */
-struct DashParams
+/* Goes into its shell and dashes at a bro */
+struct TroopeaParams
 {
     struct WanderParams wander;
     u16 lookInterval;
@@ -135,8 +135,8 @@ struct DashParams
     s8 homeWait[4];
 };
 
-/* Chases a bro and hops at it (enemy_aim_and_move) */
-struct BumpParams
+/* Chases a bro through the air and hops at them */
+struct CheepCheepParams
 {
     struct WanderParams wander;
     u16 lookInterval;
@@ -153,8 +153,8 @@ struct BumpParams
     u8 homeWait[4];
 };
 
-/* Swings its body around itself (enemy_after_step_906c) */
-struct SwingParams
+/* Lets its star circle towards a bro */
+struct StarkissParams
 {
     struct WanderParams wander;
     u16 lookInterval;
@@ -168,8 +168,8 @@ struct SwingParams
     u8 wait[4];
 };
 
-/* Mirrors a bro's way (enemy_chase_step) */
-struct MirrorParams
+/* Throws itself at the far side of a bro */
+struct ChuckGuyParams
 {
     struct WanderParams wander;
     u16 lookInterval;
@@ -182,8 +182,8 @@ struct MirrorParams
     u8 wait[4];
 };
 
-/* Jumps on a bro with its body (enemy_jump_partner) */
-struct JumpParams
+/* Its shadow (the body) appears ahead of a bro, then it dives there */
+struct GoomdiverParams
 {
     struct WanderParams wander;
     u16 lookInterval;
@@ -197,8 +197,8 @@ struct JumpParams
     u16 returnSpeed;
 };
 
-/* Pushes the bros, then leaps at one (enemy_push_by_mode, enemy_start_chase) */
-struct PushParams
+/* Wanders around the bros, then leaps at one */
+struct VirusParams
 {
     struct WanderParams wander;
     s16 mode; /* 0: collides, 1: collides or wanders, else wanders */
@@ -212,8 +212,8 @@ struct PushParams
     u8 homeWait[4];
 };
 
-/* Comes out next to a bro, throws its body and runs away (enemy_chase_partner) */
-struct AmbushParams
+/* Comes out next to a bro, throws its body and disappears */
+struct AnubooParams
 {
     struct EnemyBox sight;
     u8 waitAnimSpeed[4];
@@ -224,8 +224,8 @@ struct AmbushParams
     u16 throwSpeed[4];
 };
 
-/* Hops on the spot, then leaps at a bro (enemy_guard_aim) */
-struct GuardParams
+/* Hops on the spot, then leaps at a bro */
+struct GrittyGoombaParams
 {
     struct WanderParams wander;
     u16 unk1A;
@@ -238,8 +238,8 @@ struct GuardParams
     u8 homeWait;
 };
 
-/* Hovers, rises over a bro and drops on it (enemy_hop_jump_to_partner) */
-struct StompParams
+/* Hovers, rises over a bro and drops on them */
+struct ParatroopeaParams
 {
     struct WanderParams wander;
     u16 lookInterval;
@@ -260,8 +260,8 @@ struct StompParams
     u8 homeWait[4];
 };
 
-/* Rises from the ground, then runs at a bro (enemy_approach_partner) */
-struct RushParams
+/* Lands where the Lakipea threw it and rushes at a bro */
+struct SharpeaParams
 {
     struct WanderParams wander;
     u16 lookInterval;
@@ -273,8 +273,8 @@ struct RushParams
     u8 wait[4];
 };
 
-/* Hovers after a bro and sends out the others of its group (enemy_switch_to_free_partner) */
-struct GroupParams
+/* Hovers after a bro and throws its Sharpeas */
+struct LakipeaParams
 {
     struct HoverParams hover;
     u16 followSpeed[4];
@@ -285,8 +285,8 @@ struct GroupParams
     u8 sendBox[4][4]; /* a bro in here has one sent at them: left, top, right, bottom in 16 px tiles */
 };
 
-/* Hops from place to place and at the bros (enemy_hop_to_partner) */
-struct DropParams
+/* Hops from place to place and at the bros */
+struct BlooperParams
 {
     u8 filler0[0x26];
     u16 hopSpeed[4];
@@ -294,8 +294,8 @@ struct DropParams
     u16 fallSpeed[4];
 };
 
-/* Attacks a bro that comes near (enemy_contact_check_state) */
-struct ContactParams
+/* The Spiny that chases: dashes at a bro who comes near */
+struct SpinyParams
 {
     struct WanderParams wander;
     struct EnemyBox sight;
@@ -306,7 +306,7 @@ struct ContactParams
     struct EnemyBox attack;
 };
 
-/* Walks up to a bro and attacks it once it is near (enemy_wait_spot_owner, seek_partner) */
+/* Pestnut, Laser Snifit, Dry Bones: walks up to a bro and attacks once near */
 struct HuntParams
 {
     struct PackedWanderParams wander;
@@ -317,8 +317,8 @@ struct HuntParams
     s8 throwSpeed[4];
 };
 
-/* Walks up to a bro and sometimes glides at it (random_branch_state) */
-struct GlideParams
+/* Walks up to a bro and dashes at them; sometimes lies down after it */
+struct BeanieParams
 {
     struct PackedWanderParams wander;
     u16 lookInterval;
@@ -353,8 +353,8 @@ struct DiveParams
     u8 leaveWait[4];
 };
 
-/* Throws things at a bro (ai_face_target_tick) */
-struct ThrowParams
+/* Throws ice at a bro */
+struct IceSnifitParams
 {
     u8 filler0[0x22];
     u16 walkSpeed[2];
@@ -372,8 +372,8 @@ struct ThrowParams
     u8 fallSpeed[2];
 };
 
-/* Stays in its zone and gets faster the longer it chases a bro (zone_move_handler) */
-struct ZoneParams
+/* Stays in its zone and gets faster the longer it chases a bro */
+struct BooParams
 {
     s16 speed[4];
     s8 animSpeed[4];
@@ -385,8 +385,8 @@ struct ZoneParams
     s16 maxMood;
 };
 
-/* Wanders with its body, which hops along on its own (obj_init_ai) */
-struct HoppingBodyParams
+/* Wanders with its body, which hops along on its own */
+struct MagikoopaParams
 {
     struct WanderParams wander;
     u8 filler1A[2];
@@ -397,16 +397,16 @@ struct HoppingBodyParams
     u16 bodySpeed[4];
 };
 
-/* Runs after a bro from one of its states to the next (chase_active_entry) */
-struct ChaserParams
+/* Runs after a bro from one of its states to the next */
+struct SandCheepParams
 {
     struct WanderParams wander;
     u8 filler1A[0xE];
     u16 chaseSpeed[4];
 };
 
-/* Comes up next to a bro and strikes (ai_seek_target); the first groups are loaded into FieldObjSeek */
-struct SeekParams
+/* Comes up next to a bro and strikes; the first groups are loaded into FieldObjSeek */
+struct GlurpParams
 {
     u16 speed[4];
     u16 homeSpeed[4];
@@ -419,8 +419,8 @@ struct SeekParams
     u8 straightChance[2]; /* percent: how often it goes straight to the bro, else along one axis */
 };
 
-/* Keeps level with a bro and shoots at them (follow_entry_axis) */
-struct SpitterParams
+/* Keeps level with a bro and shoots at them */
+struct GunnerGuyParams
 {
     u16 speed[4];
     s8 animSpeed[4];
