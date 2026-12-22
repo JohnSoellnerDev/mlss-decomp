@@ -28,7 +28,7 @@ struct Bit01Byte
  * along its route to the next point (the direction alternates; at the path's end it wraps, bounces
  * or stops, as route->lo2 says) and starts a quarter-tile move to that point. The move's handler
  * goes to out[0]. */
-void obj_random_pose(void *ctx, struct FieldObj *obj, u32 *out)
+void obj_random_pose(struct Room *ctx, struct FieldObj *obj, u32 *out)
 {
     u8 *back;
     struct EnemyRoute *route;
@@ -113,7 +113,7 @@ void obj_random_pose(void *ctx, struct FieldObj *obj, u32 *out)
  * pose unk137 & 7 and counts down in tick_store; no wait goes straight on to handlers[1].
  * handlers[0] is the enemy's next state handler.
  */
-void obj_pick_next_state(void *ctx, struct FieldObj *obj, u32 *handlers)
+void obj_pick_next_state(struct Room *ctx, struct FieldObj *obj, u32 *handlers)
 {
     u8 done;
     u32 seed;
@@ -168,7 +168,7 @@ void obj_pick_next_state(void *ctx, struct FieldObj *obj, u32 *handlers)
  * Already level with it: unk1D6 bit 0 = lined up, and the state goes on to
  * out[1].
  */
-void obj_find_active_state(void *ctx, struct FieldObj *obj, u32 *out)
+void obj_find_active_state(struct Room *ctx, struct FieldObj *obj, u32 *out)
 {
     u8 member;
     struct FieldObj *target;
@@ -180,7 +180,7 @@ void obj_find_active_state(void *ctx, struct FieldObj *obj, u32 *out)
     {
         member = ((u32)((u8 *)ctx)[0x208] << 29) >> 31;
     }
-    target = (struct FieldObj *)((u32 *)(ctx + 0x28))[member];
+    target = (struct FieldObj *)((u32 *)(((u8 *)ctx) + 0x28))[member];
     axis = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     switch (axis)
     {
@@ -236,7 +236,7 @@ static inline void set_bit6_flag(struct Sprite *spr, u32 v)
    is kept. Then one of the 4 waits (unk128) is picked at random. With a wait, handlers[0] is tick_fire
    and the handler to go on to after the wait (unk1AC) is advance_handler_slot; unk1D6 bit 1 is set.
    With no wait, unk1D6 bit 0 is set and unkF8 bit 10 is cleared. */
-void obj_begin_glide(void *ctx, struct FieldObj *obj, u32 *handlers)
+void obj_begin_glide(struct Room *ctx, struct FieldObj *obj, u32 *handlers)
 {
     struct Sprite *sprite;
     u32 bit6;

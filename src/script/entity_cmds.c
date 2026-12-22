@@ -377,15 +377,14 @@ u32 apply_object_command(u8 *owner, u8 *obj, u32 unused, s32 *args)
  * args[1]; 3: the mode bits of +0x20C; 4: the half at +0x270.
  * Always returns 1 (the script goes on).
  */
-u32 dispatch_object_command(u8 *owner, u8 *obj, u32 unused, u32 *args)
+u32 dispatch_object_command(u8 *owner, struct FieldObj *obj, u32 unused, u32 *args)
 {
     s32 operand = args[2];
 
     switch (*args++)
     {
     case 0:
-        obj_step_index((struct FieldObj *)obj,
-                       (struct FieldObj *)((u8 **)(*(u8 **)(owner + 0x14) + 0x28))[operand], args[0]);
+        obj_step_index(obj, (struct FieldObj *)((u8 **)(*(u8 **)(owner + 0x14) + 0x28))[operand], args[0]);
         break;
     case 1:
         if (*args++ != 0)
@@ -398,7 +397,7 @@ u32 dispatch_object_command(u8 *owner, u8 *obj, u32 unused, u32 *args)
                 mode <<= 28;
                 mode >>= 24;
             }
-            flags_obj_set_mode((struct FieldObj *)obj, mode);
+            flags_obj_set_mode(obj, mode);
         }
         else
         {
@@ -418,12 +417,12 @@ u32 dispatch_object_command(u8 *owner, u8 *obj, u32 unused, u32 *args)
         break;
     case 2:
         /* objects 0 and 1 (the bros) mark themselves in gEffectState[0x55A] bits 6-7 */
-        if (obj[0x54] <= 1)
+        if (((u8 *)obj)[0x54] <= 1)
         {
             {
                 u8 *broMask = gEffectState + 0x55A;
                 u32 bros = *broMask >> 6;
-                bros |= 1 << obj[0x54];
+                bros |= 1 << ((u8 *)obj)[0x54];
                 bros <<= 6;
                 *broMask = (*broMask & 0x3F) | bros;
             }
@@ -432,21 +431,21 @@ u32 dispatch_object_command(u8 *owner, u8 *obj, u32 unused, u32 *args)
         {
             {
                 u32 on = args[0];
-                ((struct CmdFlags20C *)(obj + 0x20C))->bit5 = on & 1;
+                ((struct CmdFlags20C *)(((u8 *)obj) + 0x20C))->bit5 = on & 1;
             }
         }
         if ((operand >> 3) & 1)
         {
             {
                 u32 on = args[0];
-                ((struct CmdFlags20C *)(obj + 0x20C))->bit6 = on & 1;
+                ((struct CmdFlags20C *)(((u8 *)obj) + 0x20C))->bit6 = on & 1;
             }
         }
         if ((operand >> 2) & 1)
         {
             {
                 u32 on = args[0];
-                u8 *flags = obj + 0x20C;
+                u8 *flags = ((u8 *)obj) + 0x20C;
                 on <<= 7;
                 *flags = (*flags & 0x7F) | on;
             }
@@ -455,22 +454,22 @@ u32 dispatch_object_command(u8 *owner, u8 *obj, u32 unused, u32 *args)
         {
             {
                 u32 on = args[0];
-                ((struct CmdFlags20D *)(obj + 0x20D))->bit0 = on & 1;
+                ((struct CmdFlags20D *)(((u8 *)obj) + 0x20D))->bit0 = on & 1;
             }
         }
         if (operand & 1)
         {
             {
                 u32 on = args[0];
-                ((struct CmdFlags20D *)(obj + 0x20D))->bit1 = on & 1;
+                ((struct CmdFlags20D *)(((u8 *)obj) + 0x20D))->bit1 = on & 1;
             }
         }
         break;
     case 3:
-        ((struct CmdFlags20C *)(obj + 0x20C))->mode = operand & 7;
+        ((struct CmdFlags20C *)(((u8 *)obj) + 0x20C))->mode = operand & 7;
         break;
     case 4:
-        *(u16 *)(obj + 0x270) = operand;
+        *(u16 *)(((u8 *)obj) + 0x270) = operand;
         break;
     }
     return 1;
@@ -731,9 +730,9 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
 /* Camera-target argument meaning "follow the leading brother". */
 #define CAMERA_TARGET_LEAD 0xFF
 
-static inline void set_bit6_f8(void *host, u32 v)
+static inline void set_bit6_f8(struct Room *host, u32 v)
 {
-    ((struct Flags8 *)(host + 0xF8))->bit6 = v;
+    ((struct Flags8 *)(((u8 *)host) + 0xF8))->bit6 = v;
 }
 
 /* Script command: chooses the entity the camera follows. args[0] is the entity index (the camera

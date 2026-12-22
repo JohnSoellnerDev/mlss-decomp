@@ -9,7 +9,7 @@ struct FieldObj;
 
 struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj);
 void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *obj);
-u32 find_def_index(u16 bank, u8 *index, u8 *obj);
+u32 find_def_index(u16 bank, u8 *index, struct FieldObj *obj);
 u32 object_def_mode(u16 bank, u8 index);
 u8 bank_byte1_high(u16 bank, u8 *out);
 u8 *bank_data_5bit(u16 bank, u8 *count);

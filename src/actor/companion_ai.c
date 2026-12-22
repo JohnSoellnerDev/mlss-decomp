@@ -607,7 +607,7 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
     s32 dir;
     s32 absDir;
     s32 rise;
-    s32 target;
+    struct FieldObj *target;
     s32 vx;
     s32 targetVx;
     s32 vy;
@@ -646,15 +646,15 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
         }
     }
     vx = obj->speedX;
-    target = (s32)parent->subA;
-    targetVx = *(s16 *)(target + 0x242);
+    target = parent->subA;
+    targetVx = *(s16 *)(((s32)target) + 0x242);
     if (targetVx < 0)
     {
         targetVx += 3;
     }
     obj->posX += vx + (targetVx >> 2);
     vy = obj->speedY;
-    targetVy = *(s16 *)(target + 0x244);
+    targetVy = *(s16 *)(((s32)target) + 0x244);
     if (targetVy < 0)
     {
         targetVy += 3;
@@ -1453,7 +1453,7 @@ void entity_mode_36(struct FieldObj *parent, struct FieldObj *obj)
 
 /* One move step, then one z step. On a cell of type 2 the enemy's mode is set to 5 first. When the
    z step is finished, clears the 1D8 flag and hands the enemy to start_fall_to_target. */
-void advance_and_step_z(struct FieldObj *parent, struct FieldObj *obj, u32 *handlerSlot)
+void advance_and_step_z(struct Room *parent, struct FieldObj *obj, u32 *handlerSlot)
 {
     if (obj->sprite->frame == 2)
     {
@@ -1490,7 +1490,7 @@ void fall_landing(struct Room *parent, struct FieldObj *obj, u32 *handlerSlot)
 
 /* One walking step in x, y and z. On a type-2 cell whose counter (unk2A) has reached its limit (unk20), the
  * enemy's mode goes to 5. When the z step is finished, the handler switches to enemy_start_fall_alt. */
-void walk_step_z(struct FieldObj *parent, struct FieldObj *obj, u32 *handlerSlot)
+void walk_step_z(struct Room *parent, struct FieldObj *obj, u32 *handlerSlot)
 {
     if (obj->sprite->frame == 2)
     {
@@ -1509,7 +1509,7 @@ void walk_step_z(struct FieldObj *parent, struct FieldObj *obj, u32 *handlerSlot
 /* Starts a wander along one axis: the enemy wanders to the edge (0x40 steps, distance 0x200), starts an
  * axis move to height 0x6C00, sets its mode to 4, clears bit 0 and sets bit 1 of unk1D6, and then
  * hands over to walk_step_z. */
-void start_axis_wander(struct FieldObj *parent, struct FieldObj *obj, u32 *handlerSlot)
+void start_axis_wander(struct Room *parent, struct FieldObj *obj, u32 *handlerSlot)
 {
     struct BitsFlag1D6 *bits;
 
@@ -1527,24 +1527,24 @@ void start_axis_wander(struct FieldObj *parent, struct FieldObj *obj, u32 *handl
  * enemy_check_owner_box and start_axis_wander as its handlers (0x198 and 0x1A0). */
 void setup_idle_handlers(struct FieldObj *parent, struct FieldObj *obj)
 {
-    u8 *p = (u8 *)obj;
+    struct FieldObj *p = obj;
     s32 flags;
 
-    flags = *(p + 0x33E);
+    flags = *(((u8 *)p) + 0x33E);
     flags |= 0x10;
-    *(p + 0x33E) = flags;
+    *(((u8 *)p) + 0x33E) = flags;
     load_record_fields(obj, 0);
     load_hit_box_words(obj, 0);
-    *(*(u8 **)(p + 0x294) + 0x23) = 0;
-    *(*(u8 **)(p + 0x294) + 0x20) = 0x20;
-    *(u32 *)(p + 0x198) = (u32)enemy_check_owner_box;
-    *(u32 *)(p + 0x1A0) = (u32)start_axis_wander;
+    *(*(u8 **)(((u8 *)p) + 0x294) + 0x23) = 0;
+    *(*(u8 **)(((u8 *)p) + 0x294) + 0x20) = 0x20;
+    *(u32 *)(((u8 *)p) + 0x198) = (u32)enemy_check_owner_box;
+    *(u32 *)(((u8 *)p) + 0x1A0) = (u32)start_axis_wander;
 }
 
 /* The advance_and_step_z walk state with the alt fall: on a type-2 cell its mode goes to 5, then it
  * advances and steps z. When the z step is done it clears bit 2 of unk1D8 and switches the handler
  * to start_fall_to_target_alt. */
-void advance_and_step_z_alt(struct FieldObj *parent, struct FieldObj *obj, u32 *handlerSlot)
+void advance_and_step_z_alt(struct Room *parent, struct FieldObj *obj, u32 *handlerSlot)
 {
     if (obj->sprite->frame == 2)
     {
@@ -1598,7 +1598,7 @@ void fall_landing_active(struct Room *parent, struct FieldObj *obj, u32 *handler
 
 /* One walking step in x, y and z. On a type-2 cell the enemy's mode goes to 5 first. When the z step
  * is finished, the handler switches to enemy_start_fall. Like walk_step_z, without the counter check. */
-void walk_step_z_plain(struct FieldObj *parent, struct FieldObj *obj, u32 *handlerSlot)
+void walk_step_z_plain(struct Room *parent, struct FieldObj *obj, u32 *handlerSlot)
 {
     if (obj->sprite->frame == 2)
     {
@@ -1614,7 +1614,7 @@ void walk_step_z_plain(struct FieldObj *parent, struct FieldObj *obj, u32 *handl
 /* Alternate of start_axis_wander: wanders to a box edge, starts an axis move at
    speed 0x6C00, sets the enemy's mode to 4, sets flag bit 1 (clearing bit 0) and
    hands over to walk_step_z_plain. */
-void start_axis_wander_alt(struct FieldObj *parent, struct FieldObj *obj, u32 *handlerSlot)
+void start_axis_wander_alt(struct Room *parent, struct FieldObj *obj, u32 *handlerSlot)
 {
     struct BitsFlag1D6 *bits;
 
@@ -1631,16 +1631,16 @@ void start_axis_wander_alt(struct FieldObj *parent, struct FieldObj *obj, u32 *h
  * and installs run_state_handler with enemy_move_axis as the next-state slot. */
 void reset_phase_handlers(struct FieldObj *parent, struct FieldObj *obj)
 {
-    u8 *bytes = (u8 *)obj;
+    struct FieldObj *bytes = obj;
     s32 flags;
 
-    flags = *(bytes + 0x33E);
+    flags = *(((u8 *)bytes) + 0x33E);
     flags |= 0x10;
-    *(bytes + 0x33E) = flags;
+    *(((u8 *)bytes) + 0x33E) = flags;
     reset_record_fields(obj);
-    *(u16 *)(bytes + 0x1D4) = 0;
-    *(u32 *)(bytes + 0x198) = (u32)run_state_handler;
-    *(u32 *)(bytes + 0x1A0) = (u32)enemy_move_axis;
+    *(u16 *)(((u8 *)bytes) + 0x1D4) = 0;
+    *(u32 *)(((u8 *)bytes) + 0x198) = (u32)run_state_handler;
+    *(u32 *)(((u8 *)bytes) + 0x1A0) = (u32)enemy_move_axis;
 }
 
 struct VtblEntry
@@ -1698,7 +1698,7 @@ void start_fall_to_target(struct Room *parent, struct FieldObj *obj, u32 *stateO
 
 /* Enemy state: clears "lined up" (unk1D6 bit 0), sets "moving" (bit 1), and makes fall_landing_entry
  * the next state. */
-void fall_landing_state(struct FieldObj *parent, struct FieldObj *obj, u32 *nextState)
+void fall_landing_state(struct Room *parent, struct FieldObj *obj, u32 *nextState)
 {
     struct BitsFlag1D6 *bits = (struct BitsFlag1D6 *)&obj->ai.flags.byte;
 
@@ -1726,7 +1726,7 @@ void start_fall_to_target_alt(struct Room *parent, struct FieldObj *ent, u32 *ne
 
 /* Landing is done: clears "lined up" (1D6 bit 0), sets "moving" (bit 1), and makes fall_landing_pick_1d8
  * the next state. */
-void fall_landing_active_state(struct FieldObj *parent, struct FieldObj *ent, u32 *nextState)
+void fall_landing_active_state(struct Room *parent, struct FieldObj *ent, u32 *nextState)
 {
     struct BitsFlag1D6 *bits = (struct BitsFlag1D6 *)&ent->ai.flags.byte;
 
@@ -1740,7 +1740,7 @@ void fall_landing_active_state(struct FieldObj *parent, struct FieldObj *ent, u3
  * ground (flags 0x18000 clear and posZ + dz still above unk2D4), picks its next function from the
  * low two bits of unk1D8: enemy_seek_partner_axis_alt when both are set, otherwise start_axis_wander.
  */
-void fall_landing_check_1d8(struct FieldObj *parent, struct FieldObj *obj, u32 *slot)
+void fall_landing_check_1d8(struct Room *parent, struct FieldObj *obj, u32 *slot)
 {
     s32 dz;
 
@@ -1817,7 +1817,7 @@ void fall_landing_entry(struct Room *owner, struct FieldObj *obj, u32 *nextHandl
  * gravity (dz loses unk2DC) and clears the cell's flag bit when the cell has it. Once the enemy has
  * reached its floor (unk2D4), it picks the next state: chase its partner (enemy_seek_partner_axis) when
  * unk1D8 bits 0 and 1 are both set, otherwise wander (start_axis_wander_alt). */
-void fall_landing_check_1d8_alt(struct FieldObj *parent, struct FieldObj *ent, u32 *stateOut)
+void fall_landing_check_1d8_alt(struct Room *parent, struct FieldObj *ent, u32 *stateOut)
 {
     s32 dz;
 
@@ -1873,7 +1873,7 @@ void snap_to_linked(struct FieldObj *ent)
    one of the four values at 0x108. The sprite frame follows the facing (gFrameAttrTable), unk2 becomes
    the direction of travel (angle >> 8, 0xFF when standing still), and the next step is
    entry_overlap_or_zone. */
-void random_cell_walk(struct FieldObj *parent, struct FieldObj *obj, u32 *slot)
+void random_cell_walk(struct Room *parent, struct FieldObj *obj, u32 *slot)
 {
     u8 *params;
     u8 frame;
@@ -2070,11 +2070,11 @@ void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, u32 *slo
             return;
         }
     }
-    if ((obj->prev.tileSides) & 0xA)
+    if (obj->prev.tileSides & 0xA)
     {
         ((struct Flags8 *)(base + 0x17E))->bit2 = 1;
     }
-    if ((obj->prev.tileSides) & 5)
+    if (obj->prev.tileSides & 5)
     {
         ((struct Flags8 *)(base + 0x17E))->bit3 = 1;
     }
@@ -2268,7 +2268,7 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, u32 *nextAi)
 /* Launches obj's child object (obj->unk344) in obj's facing direction: gives it a speed picked at
  * random from obj's table, places it in front of obj, then hands over to ai_dash_step, which moves
  * it until it hits something. */
-void ai_start_dash(struct FieldObj *unused, struct FieldObj *obj, u32 *slot)
+void ai_start_dash(struct Room *unused, struct FieldObj *obj, u32 *slot)
 {
     struct FieldObj *child;
     u8 dir;
@@ -2344,7 +2344,7 @@ void ai_start_dash(struct FieldObj *unused, struct FieldObj *obj, u32 *slot)
  * hidden, its hit check (method at +0x68 of its class) reports a hit, it is flagged in unk24 or it
  * leaves the active layers, it is hidden and unlinked, obj's unk20D bit 2 is set and the AI goes
  * on to the next state (slot[1]). */
-void ai_dash_step(struct FieldObj *parent, struct FieldObj *obj, u32 *slot)
+void ai_dash_step(struct Room *parent, struct FieldObj *obj, u32 *slot)
 {
     struct FieldObj *shot;
     struct VtblEntry *method;
@@ -2379,7 +2379,7 @@ void ai_dash_step(struct FieldObj *parent, struct FieldObj *obj, u32 *slot)
  * in front of obj (behind when obj's cell is flipped) and 0x19 above it, given a rise speed picked at
  * random from obj's parameter table (u16s at +0x38) and record 0xE; obj's cell plays mode 1 and
  * ai_airborne follows the projectile from there. */
-void ai_start_hop(struct FieldObj *parent, struct FieldObj *obj, u32 *slot)
+void ai_start_hop(struct Room *parent, struct FieldObj *obj, u32 *slot)
 {
     struct FieldObj *shot;
     u8 *body;
@@ -2562,7 +2562,7 @@ void ai_leap_to_target(struct Room *parent, struct FieldObj *obj, u32 *slot)
  * ground it is hidden and gets event 2 through its vtable's entry at +0x80. Once it is hidden and
  * its sequence (unk212 bits 7-8) has ended, it goes back to obj's position, is unlinked, and the
  * AI goes on to the state saved in slot[2]. */
-void ai_hop_fall(u32 unused, struct FieldObj *obj, u32 *slot)
+void ai_hop_fall(struct Room *unused, struct FieldObj *obj, u32 *slot)
 {
     struct FieldObj *shot;
     struct Vtbl80 *vt;
@@ -2690,7 +2690,7 @@ void ai_seek_target(struct Room *owner, struct FieldObj *obj, u32 *slot)
    end (flags 0x2B5 bits 4-5 and 6-7), noting each in flags1D6 bits 2 and 3. Once both are done the
    object turns its flags 0x20C bits 5-7 and 0x20D bit 2 back on, gets a 0xE00 x 0x100 x 0x800 box
    and goes on to ai_choose_move_target. */
-void ai_check_flags_c0(void *parent, struct FieldObj *obj, u32 *slot)
+void ai_check_flags_c0(struct Room *parent, struct FieldObj *obj, u32 *slot)
 {
     struct ByteBits *done;
     u8 moving;
@@ -2911,7 +2911,7 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, u32 *nextHandle
 
 /* Sizes the companion's collision box from its sprite's state (state 0 keeps the box it had). When the
    sprite has flag 8 set, the object's state bits are cleared and it hands over to run_e93c_then_handler. */
-void ai_set_box_for_state(void *parent, struct FieldObj *obj, u32 *nextHandler)
+void ai_set_box_for_state(struct Room *parent, struct FieldObj *obj, u32 *nextHandler)
 {
     u8 spriteState;
 
@@ -2944,7 +2944,7 @@ void ai_set_box_for_state(void *parent, struct FieldObj *obj, u32 *nextHandler)
  * speeds tbl[4..7] (step_xy_or_handler) when outside its area, or picks a new move
  * target (ai_choose_move_target).
  */
-void ai_hold_at_home(void *parent, struct FieldObj *obj, u32 *slot)
+void ai_hold_at_home(struct Room *parent, struct FieldObj *obj, u32 *slot)
 {
     s16 *tbl;
     struct Behavior *ai;
@@ -3107,7 +3107,7 @@ void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
 
 /* Mirrored sprite reload: loads obj's sprite again from record 5 (using the sprite's own record
    id), sets obj's state low3 to 1 and the sprite's flags mode to 1, and negates the sprite's anim. */
-void ai_reload_sprite_mirrored(void *parent, struct FieldObj *obj)
+void ai_reload_sprite_mirrored(struct Room *parent, struct FieldObj *obj)
 {
     struct Sprite **sprp;
     u32 zero;
@@ -3155,7 +3155,7 @@ void ai_set_anim_by_mode(struct FieldObj *obj, u8 mode)
 
 /* Wander state: walks toward a random edge of the roaming box or a random diagonal (50/50), sets the
  * state bits to 1 and hands the next frame to pick_next_handler. */
-void ai_wander_random(void *parent, struct FieldObj *obj, u32 *nextState)
+void ai_wander_random(struct Room *parent, struct FieldObj *obj, u32 *nextState)
 {
     if ((rand_below(100, mt19937_next()) & 1) != 0)
         wander_to_edge(obj, 0x10, 0x100);
@@ -3181,7 +3181,7 @@ u32 obj_inside_area(struct FieldObj *obj)
 
 /* Strike finished: reloads the companion's sprite mirrored (ai_reload_sprite_mirrored), then
    makes ai_hold_at_home the object's next handler. */
-void run_e93c_then_handler(void *parent, struct FieldObj *obj, u32 *nextHandler)
+void run_e93c_then_handler(struct Room *parent, struct FieldObj *obj, u32 *nextHandler)
 {
     ai_reload_sprite_mirrored(parent, obj);
     *nextHandler = (u32)ai_hold_at_home;
@@ -3189,7 +3189,7 @@ void run_e93c_then_handler(void *parent, struct FieldObj *obj, u32 *nextHandler)
 
 /* Move handler for walking home: when the companion's step ends (step_pos_xy_plain returns 0),
  * the next handler becomes ai_choose_move_target. */
-void step_xy_or_handler(void *parent, struct FieldObj *obj, u32 *next_handler)
+void step_xy_or_handler(struct Room *parent, struct FieldObj *obj, u32 *next_handler)
 {
     if (step_pos_xy_plain(obj) == 0)
         *next_handler = (u32)ai_choose_move_target;
@@ -3292,7 +3292,7 @@ void enter_owner_follow(struct Room *parent, struct FieldObj *obj)
 /* Ticks a companion that chases its owner: runs the companion's own handler and then the handler of its
    body (child). When the body's move method reports done and the probe allows it, the body is
    deactivated and the companion goes back to idle wait. */
-void companion_chase_tick(void *owner, struct FieldObj *companion)
+void companion_chase_tick(struct Room *owner, struct FieldObj *companion)
 {
     struct FieldObj *body;
     struct AiBlock *bodyAi;
@@ -3304,10 +3304,10 @@ void companion_chase_tick(void *owner, struct FieldObj *companion)
     body = companion->u.enemy.body;
     companionAi = (struct AiBlock *)((u8 *)companion + 0x58);
     bodyAi = (struct AiBlock *)((u8 *)body + 0x58);
-    ((ChaseHandler)companionAi->callback)(owner, companion, &companionAi->callback);
+    ((ChaseHandler)companionAi->callback)(((u8 *)owner), companion, &companionAi->callback);
     if (bodyAi->callback == 0)
         return;
-    ((ChaseHandler)bodyAi->callback)(owner, body, &bodyAi->callback);
+    ((ChaseHandler)bodyAi->callback)(((u8 *)owner), body, &bodyAi->callback);
     method = (struct MethodSlot *)(((u8 *)body->klass) + 0x68);
     moveResult = ((u8 (*)(void *))method->fn)((u8 *)body + method->offset);
     if (moveResult == 0)
@@ -3315,8 +3315,8 @@ void companion_chase_tick(void *owner, struct FieldObj *companion)
         locked = FIELD_OBJ_BYTE(body, 0x216) & 0x20;
         if (locked == 0 && body->active)
         {
-            if (probe_body_hit(owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1,
-                               (u16 *)(u32)locked) == 0)
+            if (probe_body_hit((struct FieldObj *)owner, body, body->posX, body->posY,
+                               body->posZ + body->zOffset, 1, (u16 *)(u32)locked) == 0)
                 return;
         }
     }
@@ -3367,7 +3367,7 @@ void entry_switch_handler(struct Room *owner, struct FieldObj *obj, u32 *slot)
 /* Gives obj a random pose: its sprite (mode 1) takes one of the four animations in tbl[4..7], loads
    record 4 (variant 0) or 5 (variant 1) and steps once; a random index 0-3 goes to index1D0 and the
    handler goes on to obj_roll_spawn. */
-void random_pose(void *owner, struct FieldObj *obj, u32 *slot)
+void random_pose(struct Room *owner, struct FieldObj *obj, u32 *slot)
 {
     struct Sprite **spritePtr;
     struct Behavior *ai;

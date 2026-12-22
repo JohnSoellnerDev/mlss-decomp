@@ -125,7 +125,7 @@ struct ObjInitS
 };
 
 /* the object's pending sprite (ObjInitS.unk34C), built in the background and swapped in later */
-#define OBJ_PENDING_SPRITE(obj) (*(struct Sprite **)((obj) + 0x34C))
+#define OBJ_PENDING_SPRITE(obj) ((obj)->u.block.pendingSprite)
 
 /* the game's flags (test_flag, set_flag) */
 #define GAME_FLAGS (gSaveData + 0x38C)
@@ -137,12 +137,12 @@ extern const u8 gObjStateClass[];
 /* Constructs an object of class gObjStateClass: the base object (obj_init, loading definition def
  * unless it is -1), then clears its state flags, sets the mask bits 1-8, timer340 to 1 and leaves
  * it without a hit block (unk344 -1) or pending sprite. Returns obj. */
-u32 obj_init_state(u8 *obj, u32 def, u32 index)
+u32 obj_init_state(struct FieldObj *obj, u32 def, u32 index)
 {
     struct ObjInitS *self;
     u16 mask;
 
-    obj_init((struct FieldObj *)obj, def, index);
+    obj_init(obj, def, index);
     self = (struct ObjInitS *)obj;
     self->vtable = (struct ObjVtable *)gObjStateClass;
     ((struct Bits33C *)&self->flags)->b0 = 1;
@@ -244,7 +244,7 @@ u32 obj_init_from_entry(u8 *obj, u8 *entry, u16 blockId, u32 a, u32 b)
  * pending. With flag bit 2 set the sprite is replaced at once by the one its kind (flag
  * bits 3-5, gSpriteSelectAnimTable) selects, with the shadow attributes if there are any.
  */
-void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, void *codes)
+void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *anim_ids, void *codes)
 {
     u8 *flags;
     u8 f;
@@ -256,12 +256,12 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
     u32 width;
     u8 *gfx;
 
-    flags = obj + 0x33C;
+    flags = ((u8 *)obj) + 0x33C;
     replace_now = (f = *flags) & 4;
     if (replace_now == 0)
     {
-        obj_create_sub((struct FieldObj *)obj, sprite_ids, anim_ids, codes);
-        if (*(u16 *)(obj + 0x218) == 0x8000)
+        obj_create_sub(obj, sprite_ids, anim_ids, codes);
+        if (*(u16 *)(((u8 *)obj) + 0x218) == 0x8000)
         {
             return;
         }
@@ -271,14 +271,14 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
         {
             return;
         }
-        OBJ_PENDING_SPRITE(obj)->depth = ((struct FieldObj *)obj)->sprite->depth;
-        OBJ_PENDING_SPRITE(obj)->priority.bits.prio0 = ((struct FieldObj *)obj)->sprite->priority.bits.prio0;
-        OBJ_PENDING_SPRITE(obj)->priority.bits.prio1 = ((struct FieldObj *)obj)->sprite->priority.bits.prio1;
-        OBJ_PENDING_SPRITE(obj)->priority.bits.prio2 = ((struct FieldObj *)obj)->sprite->priority.bits.prio2;
-        OBJ_PENDING_SPRITE(obj)->priority.bits.prio3 = ((struct FieldObj *)obj)->sprite->priority.bits.prio3;
+        OBJ_PENDING_SPRITE(obj)->depth = obj->sprite->depth;
+        OBJ_PENDING_SPRITE(obj)->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
+        OBJ_PENDING_SPRITE(obj)->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
+        OBJ_PENDING_SPRITE(obj)->priority.bits.prio2 = obj->sprite->priority.bits.prio2;
+        OBJ_PENDING_SPRITE(obj)->priority.bits.prio3 = obj->sprite->priority.bits.prio3;
         swap = OBJ_PENDING_SPRITE(obj);
-        OBJ_PENDING_SPRITE(obj) = ((struct FieldObj *)obj)->sprite;
-        ((struct FieldObj *)obj)->sprite = swap;
+        OBJ_PENDING_SPRITE(obj) = obj->sprite;
+        obj->sprite = swap;
         return;
     }
     if (f & 1)
@@ -292,8 +292,8 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
         anim = 3;
     }
     spr = create_obj_de4(2, sel, 0, -1, -1, -1, -1);
-    ((struct Lo4Bits *)(obj + 0x216))->b23 = 0;
-    ((struct Bits8 *)(obj + 0x216))->b4 = 0;
+    ((struct Lo4Bits *)(((u8 *)obj) + 0x216))->b23 = 0;
+    ((struct Bits8 *)(((u8 *)obj) + 0x216))->b4 = 0;
     obj_load_record(spr, anim, -1, NULL, 0);
     /* widen the sprite to its graphics' size */
     gfx = *(u8 **)((u8 *)spr + 0x48);
@@ -315,21 +315,21 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
         spr->priority.bits.prio1 = 1;
         spr->priority.bits.prio0 = 1;
     }
-    ((struct FieldObj *)obj)->sprite = spr;
+    obj->sprite = spr;
     ((struct ObjShadow298 *)obj)->active = 0;
-    obj_load_part_shape((struct FieldObj *)obj);
+    obj_load_part_shape(obj);
 }
 
 /* Saves a sprite's attributes into the object's shadow (ObjShadow298): those of the pending
  * sprite when there is one (the object neither hidden nor replacing at once), otherwise
  * obj_copy_sub_fields saves the current sprite's. */
-void obj_apply_pending_sprite(u8 *obj)
+void obj_apply_pending_sprite(struct FieldObj *obj)
 {
     struct ObjShadow298 *saved;
     u8 **pending;
 
     saved = (struct ObjShadow298 *)obj;
-    if ((obj[0x33C] & (OBJ_FLAG_HIDDEN | OBJ_FLAG_REPLACE_NOW)) == 0)
+    if ((((u8 *)obj)[0x33C] & (OBJ_FLAG_HIDDEN | OBJ_FLAG_REPLACE_NOW)) == 0)
     {
         pending = (u8 **)&OBJ_PENDING_SPRITE(obj);
         if (*pending != NULL)
@@ -350,7 +350,7 @@ void obj_apply_pending_sprite(u8 *obj)
             return;
         }
     }
-    obj_copy_sub_fields((struct FieldObj *)obj);
+    obj_copy_sub_fields(obj);
 }
 
 /* A hit block was hit: rolls its drop (drop_roll on its map entry) and keeps what the drop looks
@@ -579,12 +579,12 @@ void obj_clear_mask_if_timer(u8 *obj)
 
 /* Script init for an object: sets flags20F bit 1 (the sprite follows x and y), queues the object's
  * sprite for a refresh (obj_queue_update) and sets unk23D to 7. */
-void script_init_obj_refresh_sprite(u8 *obj)
+void script_init_obj_refresh_sprite(struct FieldObj *obj)
 {
     struct FieldObj *o;
     int flags;
 
-    o = (struct FieldObj *)obj;
+    o = obj;
 
     o->visible = 1;
     obj_queue_update(o->sprite);

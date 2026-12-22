@@ -538,7 +538,7 @@ void pair_frame_update(struct CtPair *room)
             update_sub_state((struct FollowObj *)room, (struct FollowObj *)room->subs[0]);
             break;
         default:
-            follow_obj_move_step((struct FollowObj *)room, (u16 *)room->followD0);
+            follow_obj_move_step((struct FollowObj *)room, room->followD0);
             {
                 struct FieldObj *s = room->subs[0];
 

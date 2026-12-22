@@ -254,7 +254,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
  * over one of four random durations, then the object is set to zone_move_handler. Its
  * flags20C bits 5-7 are set for the whole move.
  */
-void enter_zone_move(s32 unused, struct FieldObj *obj, void **handler_slot)
+void enter_zone_move(struct Room *unused, struct FieldObj *obj, void **handler_slot)
 {
     u16 *params;
     u8 scaling;
@@ -294,7 +294,7 @@ void enter_zone_move(s32 unused, struct FieldObj *obj, void **handler_slot)
  * of four random durations, then warp it back to its home position and leave
  * it hidden there, waiting in zone_entry_handler.
  */
-void enter_zone_entry(s32 unused, struct FieldObj *obj, void **handler_slot)
+void enter_zone_entry(struct Room *unused, struct FieldObj *obj, void **handler_slot)
 {
     u16 *params;
     u8 squashing;
@@ -616,7 +616,7 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, void **slot)
 /* Run handler: plays the three stages of the run animation, starting the next stage each time
  * the cell's animation finishes. Once the last stage's cell counter passes 95, clears the run
  * flags on obj and its linked object and hands over to obj_after_run. */
-void obj_run_step(void *owner, struct FieldObj *obj, void **handler_slot)
+void obj_run_step(struct Room *owner, struct FieldObj *obj, void **handler_slot)
 {
     u16 *stage;
     struct Sprite *cell;
@@ -1147,7 +1147,7 @@ u32 kind_value(s8 kind)
 }
 
 /* Returns 1 if self's hit box (flags 0x28, index 8) overlaps other's box within a 0x30 z-range, else 0. */
-u32 obj_near(void *self, void *other)
+u32 obj_near(struct FieldObj *self, struct FieldObj *other)
 {
     s16 box[8];
     u32 hit;
@@ -1307,7 +1307,7 @@ void obj_deactivate(struct FieldObj *obj)
 
 /* Loads the record for the object's kind (0 or 1) into its cell, marks its low3 state as 1, and hands the
  * object's next step to follow_entry_axis. */
-void obj_load_kind_record(s32 unused, struct FieldObj *obj, void **handler)
+void obj_load_kind_record(struct Room *unused, struct FieldObj *obj, void **handler)
 {
     s32 kind;
 
@@ -1328,7 +1328,7 @@ void obj_load_kind_record(s32 unused, struct FieldObj *obj, void **handler)
 /* Once obj's cell value v2C passes 0xDF, clears obj's and its linked object's flags and starts the
  * linked one at a random offset: 3 times in 4 (roll above 249 of 1000) with flag 1 and
  * spawn_big_handler, else with flag 0 and spawn_small_handler. obj goes on to zone_pick_handler. */
-void obj_roll_spawn(s32 unused, struct FieldObj *obj, void **slot)
+void obj_roll_spawn(struct Room *unused, struct FieldObj *obj, void **slot)
 {
     struct FieldObj *linked = obj->u.enemy.body;
     u32 rnd;
@@ -1355,7 +1355,7 @@ void obj_roll_spawn(s32 unused, struct FieldObj *obj, void **slot)
 
 /* Runs when an object's wait in its zone is over (see zone_timer_step): picks a new random cell (kind 0),
  * puts zone_move_handler in slot[3] for the next wait, and runs that handler now. */
-void zone_start_move(void *parent, struct FieldObj *obj, void **slot)
+void zone_start_move(struct Room *parent, struct FieldObj *obj, void **slot)
 {
     void (*handler)();
 
@@ -1367,7 +1367,7 @@ void zone_start_move(void *parent, struct FieldObj *obj, void **slot)
 
 /* Counts down the wait (timerB) of an object that is still in its zone. If it has left the zone it
    halts. When the wait runs out, the handler in slot[0] is replaced by slot[3] (zone_start_move). */
-void zone_timer_step(void *parent, struct FieldObj *obj, void **slot)
+void zone_timer_step(struct Room *parent, struct FieldObj *obj, void **slot)
 {
     if (zone_point_code(parent, obj, 0) == -1)
     {
@@ -1399,7 +1399,7 @@ void spawn_big_handler(s32 unused0, s32 unused1, void **slot)
 /* Picks the handler for an object in a zone: entry_switch_handler when the object is not linked; otherwise
  * obj_load_kind_record, for the active entry if it is within reach, else for the other entry, or nothing
  * when neither is. The chosen handler goes to *out. */
-void zone_pick_handler(void *owner, struct FieldObj *obj, void **out)
+void zone_pick_handler(struct Room *owner, struct FieldObj *obj, void **out)
 {
     u8 entry;
     void *handler;
@@ -1425,7 +1425,7 @@ void zone_pick_handler(void *owner, struct FieldObj *obj, void **out)
 /* Jump step: each frame the height dz drops by jumpCount, and jumpCount grows by 0x20 (gravity).
    When dz reaches the ground, the object lands: dz is clamped to 0, the bit3 flag in flags20D is
    cleared, and obj_air_step becomes the next handler. */
-void obj_jump_step(s32 unused, struct FieldObj *obj, void **next)
+void obj_jump_step(struct Room *unused, struct FieldObj *obj, void **next)
 {
     obj->zOffset -= obj->gravity;
     if (obj->zOffset <= 0)
@@ -1439,7 +1439,7 @@ void obj_jump_step(s32 unused, struct FieldObj *obj, void **next)
 }
 
 /* Moves the object one frame by its X and Y speeds (speedX, speedY). The first argument is unused. */
-void obj_apply_speed_xy(s32 unused, struct FieldObj *obj)
+void obj_apply_speed_xy(struct Room *unused, struct FieldObj *obj)
 {
     obj->posX += obj->speedX;
     obj->posY += obj->speedY;
@@ -1447,7 +1447,7 @@ void obj_apply_speed_xy(s32 unused, struct FieldObj *obj)
 
 /* Airborne step: while the height dz is above 255 it restarts the jump (jumpCount = jumpInit) and hands over
    to obj_jump_step; below that it just moves the object by its X and Y speeds. */
-void obj_air_step(s32 unused, struct FieldObj *obj, void **next)
+void obj_air_step(struct Room *unused, struct FieldObj *obj, void **next)
 {
     if (obj->zOffset > 255)
     {

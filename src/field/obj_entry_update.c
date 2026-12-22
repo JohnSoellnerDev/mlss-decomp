@@ -378,12 +378,12 @@ void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, B
 
 void obj_update_entry(u8 *task)
 {
-    u8 *obj;
+    struct Room *obj;
     u8 **entries;
     u8 *subA;
     u8 *subB;
     u32 stopped;
-    u8 *sub;
+    struct FieldObj *sub;
     u8 *p368;
     u8 *e;
     u32 saved;
@@ -392,93 +392,97 @@ void obj_update_entry(u8 *task)
     u32 hi;
     u32 mode;
     u8 *unit;
-    u8 *ent;
+    struct FieldObj *ent;
     u32 n;
     u8 **blocks;
 
-    obj = *(u8 **)(task + 0x14);
-    if (obj[0x291] & 1)
+    obj = (struct Room *)*(u8 **)(task + 0x14);
+    if (((u8 *)obj)[0x291] & 1)
         goto tail;
-    if (((struct PairModeFC *)(obj + 0xFC))->mode != 0 && !object_mode_check(obj))
+    if (((struct PairModeFC *)(((u8 *)obj) + 0xFC))->mode != 0 && !object_mode_check(obj))
     {
-        switch (((struct PairModeFC *)(obj + 0xFC))->mode)
+        switch (((struct PairModeFC *)(((u8 *)obj) + 0xFC))->mode)
         {
         case 2:
-            gSys.palMask &= ~((*(u16 *)(obj + 0xF6) << 16) | *(u16 *)(obj + 0xF4));
+            gSys.palMask &= ~((*(u16 *)(((u8 *)obj) + 0xF6) << 16) | *(u16 *)(((u8 *)obj) + 0xF4));
         case 1:
-            *(u16 *)(obj + 0xF6) = 0;
-            *(u16 *)(obj + 0xF4) = 0;
+            *(u16 *)(((u8 *)obj) + 0xF6) = 0;
+            *(u16 *)(((u8 *)obj) + 0xF4) = 0;
         }
-        ((struct PairModeFC *)(obj + 0xFC))->mode = 0;
+        ((struct PairModeFC *)(((u8 *)obj) + 0xFC))->mode = 0;
     }
-    ((struct ByteBits *)(obj + 0xF8))->b5 = 0;
-    entries = (u8 **)(obj + 0x28);
-    subA = *(u8 **)(obj + 0x200);
-    subB = *(u8 **)(obj + 0x204);
+    ((struct ByteBits *)(((u8 *)obj) + 0xF8))->b5 = 0;
+    entries = (u8 **)(((u8 *)obj) + 0x28);
+    subA = *(u8 **)(((u8 *)obj) + 0x200);
+    subB = *(u8 **)(((u8 *)obj) + 0x204);
     stopped = 0;
-    if (obj[0x20A] & 2)
+    if (((u8 *)obj)[0x20A] & 2)
     {
-        stopped = ((struct PairFlags20A *)(obj + 0x20A))->pending != 0;
+        stopped = ((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending != 0;
         if (**(u8 **)(subA + 0x368) <= 2)
         {
-            ((struct ByteBits *)(obj + 0x20A))->b1 = 0;
-            ((struct ByteBits *)(*(u8 **)(obj + 0x200) + 0x351))->b6 = 0;
-            if (*(u8 **)(obj + 0x204) != NULL)
-                ((struct ByteBits *)(*(u8 **)(obj + 0x204) + 0x351))->b6 = 0;
+            ((struct ByteBits *)(((u8 *)obj) + 0x20A))->b1 = 0;
+            ((struct ByteBits *)(*(u8 **)(((u8 *)obj) + 0x200) + 0x351))->b6 = 0;
+            if (*(u8 **)(((u8 *)obj) + 0x204) != NULL)
+                ((struct ByteBits *)(*(u8 **)(((u8 *)obj) + 0x204) + 0x351))->b6 = 0;
         }
-        if (((struct PairFlags20A *)(obj + 0x20A))->pending != 0 && !(obj[0x20A] & 2))
+        if (((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending != 0 && !(((u8 *)obj)[0x20A] & 2))
         {
-            start_effect_slot(*(void **)(obj + 0x31C),
-                              effect_entry_script(pair_effect_entry(
-                                  obj, ((struct PairFlags20A *)(obj + 0x20A))->pending != 1 ? 4 : 0)),
-                              subA[0x54], (s8)subA[0x344]);
-            ((struct PairFlags20A *)(obj + 0x20A))->pending = 0;
+            start_effect_slot(
+                *(void **)(((u8 *)obj) + 0x31C),
+                effect_entry_script(pair_effect_entry(
+                    (u8 *)obj, ((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending != 1 ? 4 : 0)),
+                subA[0x54], (s8)subA[0x344]);
+            ((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending = 0;
         }
     }
-    if ((obj[0x208] & 2) && !stopped && !(obj[0x209] & 1) && !(subA[0x2B5] & 7) && !(subB[0x2B5] & 7))
+    if ((((u8 *)obj)[0x208] & 2) && !stopped && !(((u8 *)obj)[0x209] & 1) && !(subA[0x2B5] & 7) &&
+        !(subB[0x2B5] & 7))
     {
         u8 **slots;
 
-        for (i = 0, slots = (u8 **)(obj + 0xE8); i < 2; i++)
+        for (i = 0, slots = (u8 **)(((u8 *)obj) + 0xE8); i < 2; i++)
         {
             if (i == 0)
-                sub = *(u8 **)(obj + 0x200);
+                sub = (struct FieldObj *)*(u8 **)(((u8 *)obj) + 0x200);
             else
-                sub = *(u8 **)(obj + 0x204);
-            p368 = *(u8 **)(sub + 0x368);
-            if (obj[0x20A] & 8)
+                sub = (struct FieldObj *)*(u8 **)(((u8 *)obj) + 0x204);
+            p368 = *(u8 **)(((u8 *)sub) + 0x368);
+            if (((u8 *)obj)[0x20A] & 8)
             {
-                saved = *(u32 *)(sub + 0x18);
-                *(u32 *)(sub + 0x18) = 0;
+                saved = *(u32 *)(((u8 *)sub) + 0x18);
+                *(u32 *)(((u8 *)sub) + 0x18) = 0;
             }
-            e = find_table_entry((struct FieldObj *)sub, (u8 *)(*(u32 *)(obj + 0xD8)));
-            if (obj[0x20A] & 8)
-                *(u32 *)(sub + 0x18) = saved;
+            e = find_table_entry(sub, (u8 *)(*(u32 *)(((u8 *)obj) + 0xD8)));
+            if (((u8 *)obj)[0x20A] & 8)
+                *(u32 *)(((u8 *)sub) + 0x18) = saved;
             if (e == NULL)
             {
-                e = find_entry_containing(*(void **)(obj + 0xA8), (u8 *)(*(u32 *)(obj + 0xD8)));
+                e = find_entry_containing(*(void **)(((u8 *)obj) + 0xA8),
+                                          (u8 *)(*(u32 *)(((u8 *)obj) + 0xD8)));
                 if (e == NULL)
                     goto notfound;
             }
             type = e[6] & 3;
             hi = e[4] >> 7;
-            if (type > 1 && !obj_test_mode((struct Room *)obj, i))
+            if (type > 1 && !obj_test_mode(obj, i))
                 goto clear;
-            if (hi != 1 && *(s8 *)(sub + 0x344) == *(s8 *)(sub + 0x345) &&
-                (*(u8 **)(obj + 0xE8) == e || *(u8 **)(obj + 0xEC) == e))
+            if (hi != 1 && *(s8 *)(((u8 *)sub) + 0x344) == *(s8 *)(((u8 *)sub) + 0x345) &&
+                (*(u8 **)(((u8 *)obj) + 0xE8) == e || *(u8 **)(((u8 *)obj) + 0xEC) == e))
                 goto clear;
-            if (!(obj[0x2B8] & 0x10) && !(obj[0x209] & 0x20) && (hi == 1 || !(obj[0x20A] & 0x18)))
+            if (!(((u8 *)obj)[0x2B8] & 0x10) && !(((u8 *)obj)[0x209] & 0x20) &&
+                (hi == 1 || !(((u8 *)obj)[0x20A] & 0x18)))
             {
                 hi = e[5] >> 7;
                 if (*p368 > 2 && *p368 != 0xB && hi == 1)
                 {
-                    pair_kind8_step((struct Room *)obj, 0, 0);
-                    ((struct PairFlags20A *)(obj + 0x20A))->pending = hi << i;
+                    pair_kind8_step(obj, 0, 0);
+                    ((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending = hi << i;
                 }
                 else
                 {
-                    start_effect_slot(*(void **)(obj + 0x31C), effect_entry_script(e), sub[0x54],
-                                      (s8)sub[0x344]);
+                    start_effect_slot(*(void **)(((u8 *)obj) + 0x31C), effect_entry_script(e),
+                                      ((u8 *)sub)[0x54], (s8)((u8 *)sub)[0x344]);
                 }
             }
             slots[i] = e;
@@ -494,7 +498,7 @@ void obj_update_entry(u8 *task)
                 break;
         }
     }
-    if ((u8)(obj[0x12A] - 1) > 1)
+    if ((u8)(((u8 *)obj)[0x12A] - 1) > 1)
         goto tail;
     {
         u8 *kind;
@@ -506,72 +510,72 @@ void obj_update_entry(u8 *task)
         {
             if (((struct EntryIndex7 *)(unit + 0x33C))->idx == -1)
                 goto next2;
-            ent = entries[((struct EntryIndex7 *)(unit + 0x33C))->idx];
-            switch (((u32)ent[0x20E] << 26) >> 29)
+            ent = (struct FieldObj *)entries[((struct EntryIndex7 *)(unit + 0x33C))->idx];
+            switch (((u32)((u8 *)ent)[0x20E] << 26) >> 29)
             {
             case 0:
-                if (obj[0x208] & 8)
+                if (((u8 *)obj)[0x208] & 8)
                     break;
             case 1:
-                if (*(u32 *)(ent + 0x22C) != 0 && (ent[0x20F] & 1) && (unit[0x352] & 1) &&
-                    (((ent[0x20C] & 0xE) == 0 &&
+                if (*(u32 *)(((u8 *)ent) + 0x22C) != 0 && (((u8 *)ent)[0x20F] & 1) && (unit[0x352] & 1) &&
+                    (((((u8 *)ent)[0x20C] & 0xE) == 0 &&
                       ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
                        (*(s8 *)(unit + 0x342) != -1 && *(s8 *)(unit + 0x342) != (s8)unit[0x343]))) ||
-                     ((ent[0x20C] & 0xE) == 8 && ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
-                                                  *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345))) ||
-                     (ent[0x20C] & 0xE) == 2 ||
-                     ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) ||
-                       ((ent[0x20C] & 0xE) == 6 && kind[2] == 6)) &&
-                      obj_test_mode((struct Room *)obj, i))))
+                     ((((u8 *)ent)[0x20C] & 0xE) == 8 && ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
+                                                          *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345))) ||
+                     (((u8 *)ent)[0x20C] & 0xE) == 2 ||
+                     ((((((u8 *)ent)[0x20C] & 0xE) == 4 && kind[2] == 5) ||
+                       ((((u8 *)ent)[0x20C] & 0xE) == 6 && kind[2] == 6)) &&
+                      obj_test_mode(obj, i))))
                 {
                     apply_anim_state(obj, unit, ent);
                     i = 2;
                 }
                 break;
             case 2:
-                if (*(u32 *)(ent + 0x22C) != 0 && (ent[0x20F] & 1) && (unit[0x352] & 2) &&
-                    (((ent[0x20C] & 0xE) == 0 &&
+                if (*(u32 *)(((u8 *)ent) + 0x22C) != 0 && (((u8 *)ent)[0x20F] & 1) && (unit[0x352] & 2) &&
+                    (((((u8 *)ent)[0x20C] & 0xE) == 0 &&
                       ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
                        (*(s8 *)(unit + 0x342) != -1 && *(s8 *)(unit + 0x342) != (s8)unit[0x343]))) ||
-                     ((ent[0x20C] & 0xE) == 8 && ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
-                                                  *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345))) ||
-                     (ent[0x20C] & 0xE) == 2 ||
-                     ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) ||
-                       ((ent[0x20C] & 0xE) == 6 && kind[2] == 6)) &&
-                      obj_test_mode((struct Room *)obj, i))))
+                     ((((u8 *)ent)[0x20C] & 0xE) == 8 && ((unit[0x33C] << 25) != (unit[0x33D] << 25) ||
+                                                          *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345))) ||
+                     (((u8 *)ent)[0x20C] & 0xE) == 2 ||
+                     ((((((u8 *)ent)[0x20C] & 0xE) == 4 && kind[2] == 5) ||
+                       ((((u8 *)ent)[0x20C] & 0xE) == 6 && kind[2] == 6)) &&
+                      obj_test_mode(obj, i))))
                 {
                     apply_anim_state(obj, unit, ent);
                     i = 2;
                 }
                 break;
             case 7:
-                if ((*(u32 *)(ent + 0x33C) & 0x01FE0001) != 0x01FE0001)
+                if ((*(u32 *)(((u8 *)ent) + 0x33C) & 0x01FE0001) != 0x01FE0001)
                     break;
                 if (!(unit[0x352] & 4))
                     break;
                 if ((((u32) * (u16 *)(unit + 0x24) << 23) >> 30) & 1)
-                    obj_clear_mask_if_timer(ent);
-                if (ent[0x33C] & 4)
+                    obj_clear_mask_if_timer((u8 *)ent);
+                if (((u8 *)ent)[0x33C] & 4)
                 {
-                    if (*(s16 *)(ent + 0x340) <= 0)
+                    if (*(s16 *)(((u8 *)ent) + 0x340) <= 0)
                         break;
                     if (!((((u32) * (u16 *)(unit + 0x24) << 23) >> 30) & 1))
                         break;
-                    if (ent[0x20F] & 2)
+                    if (((u8 *)ent)[0x20F] & 2)
                     {
-                        u8 code = obj_apply_anim_code(ent, unit[0x54]);
+                        u8 code = obj_apply_anim_code((u8 *)ent, unit[0x54]);
 
-                        draw_desc_with_offset(obj, ent, ((u32) * (u16 *)(ent + 0x33C) << 22) >> 28, code, 0,
-                                              (u8)1);
-                        obj_build_message((struct Room *)obj, 0, ((u32) * (u16 *)(ent + 0x33C) << 22) >> 28,
-                                          (*(u32 *)(ent + 0x33C) << 15) >> 25,
-                                          *(s16 *)(*(u8 **)(ent + 0x294) + 2) < 0x40);
+                        draw_desc_with_offset(obj, ent, ((u32) * (u16 *)(((u8 *)ent) + 0x33C) << 22) >> 28,
+                                              code, 0, (u8)1);
+                        obj_build_message(obj, 0, ((u32) * (u16 *)(((u8 *)ent) + 0x33C) << 22) >> 28,
+                                          (*(u32 *)(((u8 *)ent) + 0x33C) << 15) >> 25,
+                                          *(s16 *)(*(u8 **)(((u8 *)ent) + 0x294) + 2) < 0x40);
                     }
                     else
                     {
-                        u8 *tbl = *(u8 **)(ent + 0x338);
+                        u8 *tbl = *(u8 **)(((u8 *)ent) + 0x338);
 
-                        ((void (*)(void *)) * (u32 *)(tbl + 0x24))(ent + *(s16 *)(tbl + 0x20));
+                        ((void (*)(void *)) * (u32 *)(tbl + 0x24))(((u8 *)ent) + *(s16 *)(tbl + 0x20));
                         set_slot_value(0x95, -1);
                     }
                 }
@@ -581,13 +585,13 @@ void obj_update_entry(u8 *task)
                 }
                 break;
             case 3:
-                if (obj[0x12A] != 2)
+                if (((u8 *)obj)[0x12A] != 2)
                     break;
                 if (!(unit[0x352] & 8))
                 {
                     if (i != 0)
                         break;
-                    if ((obj[0x246] & 0x1C) != 0x10)
+                    if ((((u8 *)obj)[0x246] & 0x1C) != 0x10)
                         break;
                     if (!((((u32)unit[0x350] << 26) >> 30) & 2))
                         break;
@@ -598,7 +602,7 @@ void obj_update_entry(u8 *task)
                 {
                     if (i == 0 && (unit[0x35B] & 0x40))
                         mode = 0;
-                    else if ((ent[0x33D] & 0xF0) == 0x10)
+                    else if ((((u8 *)ent)[0x33D] & 0xF0) == 0x10)
                     {
                         u8 *party = (u8 *)gParty;
 
@@ -612,48 +616,48 @@ void obj_update_entry(u8 *task)
                     mode = 2;
                 else
                 {
-                    u32 f = obj[0x208];
+                    u32 f = ((u8 *)obj)[0x208];
 
-                    if (((f & 0x10) && unit[0x54] != ((f << 29) >> 31)) || (ent[0x33E] & 3) == 1)
+                    if (((f & 0x10) && unit[0x54] != ((f << 29) >> 31)) || (((u8 *)ent)[0x33E] & 3) == 1)
                         mode = 4;
                     else
                         mode = 0;
                 }
                 {
                     u8 flag = 0;
-                    u32 f = obj[0x208];
+                    u32 f = ((u8 *)obj)[0x208];
 
                     if (!(f & 0x10))
                         flag = -(unit[0x54] ^ ((f << 29) >> 31)) >> 31;
                     obj_reset_sprites_and_state(obj, mode, unit, ent, flag);
                 }
-                *(u16 *)(*(u8 **)(obj + 0x200) + 0x244) = 0;
-                *(u16 *)(*(u8 **)(obj + 0x200) + 0x242) = 0;
-                if (*(u8 **)(obj + 0x204) != NULL)
+                *(u16 *)(*(u8 **)(((u8 *)obj) + 0x200) + 0x244) = 0;
+                *(u16 *)(*(u8 **)(((u8 *)obj) + 0x200) + 0x242) = 0;
+                if (*(u8 **)(((u8 *)obj) + 0x204) != NULL)
                 {
-                    *(u16 *)(*(u8 **)(obj + 0x204) + 0x244) = 0;
-                    *(u16 *)(*(u8 **)(obj + 0x204) + 0x242) = 0;
+                    *(u16 *)(*(u8 **)(((u8 *)obj) + 0x204) + 0x244) = 0;
+                    *(u16 *)(*(u8 **)(((u8 *)obj) + 0x204) + 0x242) = 0;
                 }
                 unit[0x33C] |= 0x7F;
                 return;
             case 5:
                 if (*(s8 *)(unit + 0x342) != 0)
                     break;
-                if (test_flag_stage(obj) <= (*(u32 *)(ent + 0x22C) & 3))
+                if (test_flag_stage(obj) <= (*(u32 *)(((u8 *)ent) + 0x22C) & 3))
                     break;
-                ((struct SubLo3 *)(ent + 0x214))->lo3 = 1;
-                obj_load_record(*(void **)(ent + 0x294), 1, 0, NULL, 0);
-                (*(struct Sprite **)(ent + 0x294))->flags.bits.mode = 2;
-                obj_set_active((struct FieldObj *)ent, 0);
-                set_flag(gSaveData + 0x38C, NULL, ((*(u32 *)(ent + 0x22C) << 10) >> 20) + 0x1160, 1);
+                ((struct SubLo3 *)(((u8 *)ent) + 0x214))->lo3 = 1;
+                obj_load_record(*(void **)(((u8 *)ent) + 0x294), 1, 0, NULL, 0);
+                (*(struct Sprite **)(((u8 *)ent) + 0x294))->flags.bits.mode = 2;
+                obj_set_active(ent, 0);
+                set_flag(gSaveData + 0x38C, NULL, ((*(u32 *)(((u8 *)ent) + 0x22C) << 10) >> 20) + 0x1160, 1);
                 break;
             case 4:
                 if (*(s8 *)(unit + 0x342) != 0)
                     break;
-                ((struct SubLo3 *)(ent + 0x214))->lo3 = 1;
-                obj_load_record(*(void **)(ent + 0x294), 1, 0, NULL, 0);
-                (*(struct Sprite **)(ent + 0x294))->flags.bits.mode = 1;
-                obj_set_active((struct FieldObj *)ent, 0);
+                ((struct SubLo3 *)(((u8 *)ent) + 0x214))->lo3 = 1;
+                obj_load_record(*(void **)(((u8 *)ent) + 0x294), 1, 0, NULL, 0);
+                (*(struct Sprite **)(((u8 *)ent) + 0x294))->flags.bits.mode = 1;
+                obj_set_active(ent, 0);
                 break;
             }
         next2:
@@ -662,7 +666,7 @@ void obj_update_entry(u8 *task)
                 break;
             if (i == 1)
             {
-                unit = *(u8 **)(obj + 0x204);
+                unit = *(u8 **)(((u8 *)obj) + 0x204);
                 kind = *(u8 **)(unit + 0x368);
             }
         }
@@ -670,8 +674,8 @@ void obj_update_entry(u8 *task)
 tail:
     ((struct PairHalves *)obj)->h282 = ((struct PairHalves *)obj)->h27A;
     ((struct PairHalves *)obj)->h282 = ((struct PairHalves *)obj)->h27A;
-    entries = (u8 **)(obj + 0x28);
-    n = obj[0x10B];
+    entries = (u8 **)(((u8 *)obj) + 0x28);
+    n = ((u8 *)obj)[0x10B];
     blocks = entries + 32;
     for (; n != 0; n--, entries++)
     {

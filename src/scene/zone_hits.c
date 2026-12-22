@@ -11,7 +11,7 @@
 // Tests whether obj is inside the slot's zone box, then whether it overlaps the oriented
 // box against the list entry the slot points at. A negative index means the list's active
 // entry: the lead entry when the slot's flags bit 1 is set, else find_active_entry's pick.
-u8 zone_hit_sub_full(u8 *list, struct SceneSlot *slot)
+u8 zone_hit_sub_full(struct Room *list, struct SceneSlot *slot)
 {
     s16 *box = slot->box;
     struct FieldObj *obj = slot->obj;
@@ -28,14 +28,14 @@ u8 zone_hit_sub_full(u8 *list, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry((struct Room *)list, &activeIdx) == 0)
+            if (find_active_entry(list, &activeIdx) == 0)
             {
                 return 0;
             }
         }
         else
         {
-            u32 leadIdx = (((u32)list[0x208]) << 29) >> 31;
+            u32 leadIdx = (((u32)((u8 *)list)[0x208]) << 29) >> 31;
 
             activeIdx = leadIdx;
         }
@@ -45,7 +45,7 @@ u8 zone_hit_sub_full(u8 *list, struct SceneSlot *slot)
     {
         index = ((s8 *)box)[12];
     }
-    entry = *(struct FieldObj **)(list + 0x28 + (index << 2));
+    entry = *(struct FieldObj **)(((u8 *)list) + 0x28 + (index << 2));
     return boxes_overlap_oriented(box, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
 }
 
@@ -53,7 +53,7 @@ u8 zone_hit_sub_full(u8 *list, struct SceneSlot *slot)
  * (at +0x1C) is tested against the party member it points at. A negative index in the box
  * means "the active party member" (or the one picked by owner flags 0x208 bit 1 when the
  * slot's flag 2 is set). Returns 1 when the two boxes overlap. */
-u8 zone_hit_sub_offsets(u8 *owner, struct SceneSlot *slot)
+u8 zone_hit_sub_offsets(struct Room *owner, struct SceneSlot *slot)
 {
     s16 *bounds = slot->box;
     struct FieldObj *obj = slot->obj;
@@ -70,14 +70,14 @@ u8 zone_hit_sub_offsets(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry((struct Room *)owner, &partIndex) == 0)
+            if (find_active_entry(owner, &partIndex) == 0)
             {
                 return 0;
             }
         }
         else
         {
-            u32 sel = (((u32)owner[0x208]) << 29) >> 31;
+            u32 sel = (((u32)((u8 *)owner)[0x208]) << 29) >> 31;
 
             partIndex = sel;
         }
@@ -87,7 +87,7 @@ u8 zone_hit_sub_offsets(u8 *owner, struct SceneSlot *slot)
     {
         index = ((s8 *)bounds)[12];
     }
-    entry = *(struct FieldObj **)(owner + 0x28 + (index << 2));
+    entry = *(struct FieldObj **)(((u8 *)owner) + 0x28 + (index << 2));
     return boxes_overlap_oriented(bounds, obj, entry, bounds[4], bounds[5]) & 0xFF;
 }
 
@@ -95,7 +95,7 @@ u8 zone_hit_sub_offsets(u8 *owner, struct SceneSlot *slot)
  * the list's active entry, or the lead entry when slot flag 2 is set) must lie inside the slot's
  * zone box; then the slot's oriented box (at +0x10 of the zone box) must overlap the slot's object.
  * Returns 1 on overlap. */
-u8 zone_hit_box_full(u8 *list, struct SceneSlot *slot)
+u8 zone_hit_box_full(struct Room *list, struct SceneSlot *slot)
 {
     s16 *box = slot->box;
     struct FieldObj *slotObj = slot->obj;
@@ -106,22 +106,22 @@ u8 zone_hit_box_full(u8 *list, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry((struct Room *)list, &activeIdx) == 0)
+            if (find_active_entry(list, &activeIdx) == 0)
             {
                 return 0;
             }
         }
         else
         {
-            u32 leadIdx = (((u32)list[0x208]) << 29) >> 31;
+            u32 leadIdx = (((u32)((u8 *)list)[0x208]) << 29) >> 31;
 
             activeIdx = leadIdx;
         }
-        entry = *(struct FieldObj **)(list + 0x28 + (activeIdx << 2));
+        entry = *(struct FieldObj **)(((u8 *)list) + 0x28 + (activeIdx << 2));
     }
     else
     {
-        entry = *(struct FieldObj **)(list + 0x28 + (((s8 *)box)[12] << 2));
+        entry = *(struct FieldObj **)(((u8 *)list) + 0x28 + (((s8 *)box)[12] << 2));
     }
     if (point_in_box(box, entry, 0x7FFF, 0) == 0)
     {
@@ -135,7 +135,7 @@ u8 zone_hit_box_full(u8 *list, struct SceneSlot *slot)
  * read as bounds[12]) or the owner's active entry. The slot's box is checked against that entry first;
  * if it hits, the box that follows it (+0x10) is tested against the slot's object and that result is
  * returned. Returns 0 when the first box misses. */
-u8 zone_hit_box_offsets(u8 *owner, struct SceneSlot *slot)
+u8 zone_hit_box_offsets(struct Room *owner, struct SceneSlot *slot)
 {
     s16 *bounds = slot->box;
     struct FieldObj *slotObj = slot->obj;
@@ -147,14 +147,14 @@ u8 zone_hit_box_offsets(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry((struct Room *)owner, &activeIdx) == 0)
+            if (find_active_entry(owner, &activeIdx) == 0)
             {
                 return 0;
             }
         }
         else
         {
-            u32 activeSel = (((u32)owner[0x208]) << 29) >> 31;
+            u32 activeSel = (((u32)((u8 *)owner)[0x208]) << 29) >> 31;
 
             activeIdx = activeSel;
         }
@@ -164,7 +164,7 @@ u8 zone_hit_box_offsets(u8 *owner, struct SceneSlot *slot)
     {
         entryIdx = ((s8 *)bounds)[12];
     }
-    target = *(struct FieldObj **)(owner + 0x28 + (entryIdx << 2));
+    target = *(struct FieldObj **)(((u8 *)owner) + 0x28 + (entryIdx << 2));
     if (point_in_box(bounds, target, 0x7FFF, 0) == 0)
     {
         return 0;
@@ -176,7 +176,7 @@ u8 zone_hit_box_offsets(u8 *owner, struct SceneSlot *slot)
 /* Returns 1 if the party member the zone is tied to (slot index, or the active one when it's
  * negative) faces the zone's object: its facing direction is within one octant of the
  * direction from it to the object. */
-u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot)
+u32 zone_facing_entry(struct Room *owner, struct SceneSlot *slot)
 {
     s16 *bounds = slot->box;
     struct FieldObj *obj = slot->obj;
@@ -193,14 +193,14 @@ u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry((struct Room *)owner, &found) == 0)
+            if (find_active_entry(owner, &found) == 0)
             {
                 return 0;
             }
         }
         else
         {
-            u32 sel = (((u32)owner[0x208]) << 29) >> 31;
+            u32 sel = (((u32)((u8 *)owner)[0x208]) << 29) >> 31;
 
             found = sel;
         }
@@ -210,7 +210,7 @@ u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot)
     {
         index = ((s8 *)bounds)[12];
     }
-    member = *(struct FieldObj **)(owner + 0x28 + (index << 2));
+    member = *(struct FieldObj **)(((u8 *)owner) + 0x28 + (index << 2));
     angle = angle_of_vector16(obj->posX - member->posX, obj->posY - member->posY);
     octant = ((u32)angle << 16) >> 29;
     switch (octant)
@@ -475,7 +475,7 @@ u32 slot_obj_not_bits_2_3(u32 owner, struct SceneSlot *slot)
  * means the owner's active entry: the lead entry when the slot's flags bit 1 is set, else
  * find_active_entry's pick) must overlap the slot's object under the oriented box test. Returns 1
  * on overlap. */
-u8 zone_oriented_offsets(u8 *owner, struct SceneSlot *slot)
+u8 zone_oriented_offsets(struct Room *owner, struct SceneSlot *slot)
 {
     s16 *box = slot->box;
     struct FieldObj *slotObj = slot->obj;
@@ -487,14 +487,14 @@ u8 zone_oriented_offsets(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry((struct Room *)owner, &activeIdx) == 0)
+            if (find_active_entry(owner, &activeIdx) == 0)
             {
                 return 0;
             }
         }
         else
         {
-            u32 leadIdx = (((u32)owner[0x208]) << 29) >> 31;
+            u32 leadIdx = (((u32)((u8 *)owner)[0x208]) << 29) >> 31;
 
             activeIdx = leadIdx;
         }
@@ -504,14 +504,14 @@ u8 zone_oriented_offsets(u8 *owner, struct SceneSlot *slot)
     {
         index = ((s8 *)box)[12];
     }
-    entry = *(struct FieldObj **)(owner + 0x28 + (index << 2));
+    entry = *(struct FieldObj **)(((u8 *)owner) + 0x28 + (index << 2));
     return boxes_overlap_oriented(box, slotObj, entry, box[4], box[5]) & 0xFF;
 }
 
 /* Zone test for one slot: finds the list entry the slot points at (the list's active entry when the
    index is negative, or its lead entry when the slot uses flag 2), then returns whether the slot's box
    overlaps that entry with no height limit (0x7FFF). Returns 0 when no entry is active. */
-u8 zone_oriented_full(u8 *owner, struct SceneSlot *slot)
+u8 zone_oriented_full(struct Room *owner, struct SceneSlot *slot)
 {
     s16 *bounds = slot->box;
     struct FieldObj *obj = slot->obj;
@@ -523,14 +523,14 @@ u8 zone_oriented_full(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry((struct Room *)owner, &found) == 0)
+            if (find_active_entry(owner, &found) == 0)
             {
                 return 0;
             }
         }
         else
         {
-            u32 lead = (((u32)owner[0x208]) << 29) >> 31;
+            u32 lead = (((u32)((u8 *)owner)[0x208]) << 29) >> 31;
 
             found = lead;
         }
@@ -540,14 +540,14 @@ u8 zone_oriented_full(u8 *owner, struct SceneSlot *slot)
     {
         index = ((s8 *)bounds)[12];
     }
-    entry = *(struct FieldObj **)(owner + 0x28 + (index << 2));
+    entry = *(struct FieldObj **)(((u8 *)owner) + 0x28 + (index << 2));
     return boxes_overlap_oriented(bounds, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
 }
 
 // Tests a zone slot's box against the entry it's tied to: the owner's lead entry when the slot's
 // flags bit 1 is set, else find_active_entry's pick when its index is negative, else its own index.
 // Returns 1 if they overlap, 0 if the owner has no active entry for it.
-u8 zone_overlap_offsets(u8 *owner, struct SceneSlot *slot)
+u8 zone_overlap_offsets(struct Room *owner, struct SceneSlot *slot)
 {
     s16 *box = slot->box;
     struct FieldObj *obj = slot->obj;
@@ -559,14 +559,14 @@ u8 zone_overlap_offsets(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry((struct Room *)owner, &activeIdx) == 0)
+            if (find_active_entry(owner, &activeIdx) == 0)
             {
                 return 0;
             }
         }
         else
         {
-            u32 leadIdx = (((u32)owner[0x208]) << 29) >> 31;
+            u32 leadIdx = (((u32)((u8 *)owner)[0x208]) << 29) >> 31;
 
             activeIdx = leadIdx;
         }
@@ -576,14 +576,14 @@ u8 zone_overlap_offsets(u8 *owner, struct SceneSlot *slot)
     {
         entryIdx = ((s8 *)box)[12];
     }
-    entry = *(struct FieldObj **)(owner + 0x28 + (entryIdx << 2));
+    entry = *(struct FieldObj **)(((u8 *)owner) + 0x28 + (entryIdx << 2));
     return boxes_overlap(box, obj, entry, box[4], box[5]) & 0xFF;
 }
 
 /* Tests the slot's box against the scene entry it is tied to, with the full 0x7FFF limits. A negative
    index (box byte 12) means the scene's active entry, or its lead entry when slot flag bit 1 is set;
    the test fails when no active entry exists. Returns 1 when the boxes overlap. */
-u8 zone_overlap_full(u8 *scene, struct SceneSlot *slot)
+u8 zone_overlap_full(struct Room *scene, struct SceneSlot *slot)
 {
     s16 *bounds = slot->box;
     struct FieldObj *obj = slot->obj;
@@ -595,14 +595,14 @@ u8 zone_overlap_full(u8 *scene, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry((struct Room *)scene, &found) == 0)
+            if (find_active_entry(scene, &found) == 0)
             {
                 return 0;
             }
         }
         else
         {
-            u32 sel = (((u32)scene[0x208]) << 29) >> 31;
+            u32 sel = (((u32)((u8 *)scene)[0x208]) << 29) >> 31;
 
             found = sel;
         }
@@ -612,14 +612,14 @@ u8 zone_overlap_full(u8 *scene, struct SceneSlot *slot)
     {
         index = ((s8 *)bounds)[12];
     }
-    entry = *(struct FieldObj **)(scene + 0x28 + (index << 2));
+    entry = *(struct FieldObj **)(((u8 *)scene) + 0x28 + (index << 2));
     return boxes_overlap(bounds, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
 }
 
 /* Tests whether a point of the pair's active entry lies inside the zone box. A box index below 0 picks the
  * entry through find_active_entry (or the pair's selector bit when slot flag 2 is set; no entry: returns 0).
  * Otherwise the box's own index picks the entry. Returns 1 when the point is inside the box, else 0. */
-u8 zone_point_offsets(u8 *pair, struct SceneSlot *slot)
+u8 zone_point_offsets(struct Room *pair, struct SceneSlot *slot)
 {
     s16 *bounds = slot->box;
     u8 found;
@@ -630,14 +630,14 @@ u8 zone_point_offsets(u8 *pair, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry((struct Room *)pair, &found) == 0)
+            if (find_active_entry(pair, &found) == 0)
             {
                 return 0;
             }
         }
         else
         {
-            u32 sel = (((u32)pair[0x208]) << 29) >> 31;
+            u32 sel = (((u32)((u8 *)pair)[0x208]) << 29) >> 31;
 
             found = sel;
         }
@@ -647,14 +647,14 @@ u8 zone_point_offsets(u8 *pair, struct SceneSlot *slot)
     {
         index = ((s8 *)bounds)[12];
     }
-    entry = *(struct FieldObj **)(pair + 0x28 + (index << 2));
+    entry = *(struct FieldObj **)(((u8 *)pair) + 0x28 + (index << 2));
     return point_in_box(bounds, entry, bounds[4], bounds[5]) & 0xFF;
 }
 
 /* Tests the slot's object against its box with the full z range. The box's index picks the owner's entry: a
    non-negative index is used as is, a negative one takes the active entry (find_active_entry), or the lead
    entry when the slot's flags bit 1 is set. Returns 1 when the object is inside the box. */
-u8 zone_point_full(u8 *owner, struct SceneSlot *slot)
+u8 zone_point_full(struct Room *owner, struct SceneSlot *slot)
 {
     s16 *bounds = slot->box;
     u8 activeIdx;
@@ -665,14 +665,14 @@ u8 zone_point_full(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry((struct Room *)owner, &activeIdx) == 0)
+            if (find_active_entry(owner, &activeIdx) == 0)
             {
                 return 0;
             }
         }
         else
         {
-            u32 leadIdx = (((u32)owner[0x208]) << 29) >> 31;
+            u32 leadIdx = (((u32)((u8 *)owner)[0x208]) << 29) >> 31;
 
             activeIdx = leadIdx;
         }
@@ -682,7 +682,7 @@ u8 zone_point_full(u8 *owner, struct SceneSlot *slot)
     {
         entryIdx = ((s8 *)bounds)[12];
     }
-    obj = *(struct FieldObj **)(owner + 0x28 + (entryIdx << 2));
+    obj = *(struct FieldObj **)(((u8 *)owner) + 0x28 + (entryIdx << 2));
     return point_in_box(bounds, obj, 0x7FFF, 0) & 0xFF;
 }
 

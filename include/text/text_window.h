@@ -151,8 +151,8 @@ u32 reset_cursor(void *ctx, struct ScriptObj *obj);
 void update_owner_objects(u8 *owner);
 void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptObj *other);
 void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg);
-u32 step_effect_slot(u8 *owner, u32 index, u8 *state);
-u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *args);
-u32 effect_entry_step(u8 *owner, u8 *ent, struct ScriptThread *rec, u32 *args, u8 cur);
+u32 step_effect_slot(u8 *owner, struct FieldObj *index, u8 *state);
+u32 obj_command_dispatch(u8 *owner, struct FieldObj *ent, struct ScriptThread *thread, u32 *args);
+u32 effect_entry_step(u8 *owner, struct FieldObj *ent, struct ScriptThread *rec, u32 *args, u8 cur);
 
 #endif /* GUARD_TEXT_TEXT_WINDOW_H */

@@ -5,6 +5,7 @@
 #include "stack_arg.h"
 
 struct BdObj;
+struct FieldObj;
 struct Room;
 
 /* Scene object state helpers: unload, state and flag setters, palette and table loads, tile DMA, entry
@@ -32,7 +33,8 @@ void load_table_14b8(struct Room *obj);
 void load_table_13b4(struct Room *obj);
 void update_entry_sprites(struct Room *obj);
 void unlink_entry_sprites(struct Room *obj);
-void draw_desc_with_offset(void *obj, void *desc, u32 count, ByteArg flag, s32 offset, ByteArg flagB);
+void draw_desc_with_offset(struct Room *obj, struct FieldObj *desc, u32 count, ByteArg flag, s32 offset,
+                           ByteArg flagB);
 void finish_obj_fc(struct Room *obj);
 void release_obj_resource_if_idle(struct Room *obj);
 void reset_obj_fc(struct Room *obj, s32 flag);

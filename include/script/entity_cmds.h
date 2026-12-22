@@ -18,7 +18,7 @@ struct Track;
 u32 register_effect_slot(u8 *owner, u32 unused, u32 *args);
 u32 reset_state_slot_kind(u8 *owner, struct ScriptThread *thread, s32 *args);
 u32 apply_object_command(u8 *owner, u8 *obj, u32 unused, s32 *args);
-u32 dispatch_object_command(u8 *owner, u8 *obj, u32 unused, u32 *args);
+u32 dispatch_object_command(u8 *owner, struct FieldObj *obj, u32 unused, u32 *args);
 u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args);
 u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args);
 u32 set_host_flags(struct OwnerObj *owner, void *unused1, u32 *args);

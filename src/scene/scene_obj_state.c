@@ -435,9 +435,10 @@ void unlink_entry_sprites(struct Room *obj)
 
 /* Draws descriptor desc through obj_draw_desc_entries. Words 3-6 of desc give the entry's data and position;
    word 6's pointer is moved by (offset << 8) + 0xF00 before the call. */
-void draw_desc_with_offset(void *obj, void *desc, u32 count, ByteArg flag, s32 offset, ByteArg flagB)
+void draw_desc_with_offset(struct Room *obj, struct FieldObj *desc, u32 count, ByteArg flag, s32 offset,
+                           ByteArg flagB)
 {
-    u32 *words = desc;
+    u32 *words = (u32 *)desc;
 
     obj_draw_desc_entries(obj, words[3], words[4], words[5], (s32)((u8 *)words[6] + ((offset << 8) + 0xF00)),
                           count, flag, flagB);

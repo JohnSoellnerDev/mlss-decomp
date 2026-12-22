@@ -586,7 +586,7 @@ void pair_b_state_10_1c(struct Room *obj)
         break;
     case 9:
     case 10:
-        follow_obj_move_step((struct FollowObj *)obj, obj->keys);
+        follow_obj_move_step((struct FollowObj *)obj, (struct FieldObj *)obj->keys);
         child_forward_obj_step_motion(obj->subA, (struct FieldObj **)((u8 *)obj + 0x28));
         break;
     }

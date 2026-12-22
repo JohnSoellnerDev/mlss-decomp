@@ -128,7 +128,7 @@ extern const u32 gSceneObjDataPtrTable[];
 /* Looks up the object's def key (the halfword at its record's table, indexed by the object's byte
    0x222) in the 9-byte rows of gTeeheeValleyRodsAndOrbsAnim from 0x15E1E, up to a zero row. Returns
    1 with the row number in *index when the key is found, 0 otherwise. */
-u32 find_def_index(u16 bank, u8 *index, u8 *obj)
+u32 find_def_index(u16 bank, u8 *index, struct FieldObj *obj)
 {
     u8 *header;
     u8 *base;
@@ -139,7 +139,7 @@ u32 find_def_index(u16 bank, u8 *index, u8 *obj)
     header = *(gRecordPtrTable + bank);
     base = header - ((header[3] << 8) | header[2]);
     entry = (u8 *)(gTeeheeValleyRodsAndOrbsAnim + 0x15E1E);
-    key = *(u16 *)(base + obj[0x222] * 2);
+    key = *(u16 *)(base + ((u8 *)obj)[0x222] * 2);
     cur = entry[1] << 8 | entry[0];
     for (*index = 0; cur != 0; (*index)++)
     {

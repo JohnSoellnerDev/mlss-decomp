@@ -317,7 +317,7 @@ struct FieldObjBlock
     s16 unk344;
     u8 fillerA[2];
     u32 unk348;
-    u32 unk34C;
+    struct Sprite *pendingSprite; /* built in the background, shown once it is loaded */
 };
 
 union FieldObjDefWord1

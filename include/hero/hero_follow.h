@@ -14,7 +14,7 @@ struct Room;
 void obj_update_contacts(struct CtPair *room, struct FieldObj *bro, u8 skipEntities);
 u32 obj_follow_step(struct FollowObj *obj);
 void set_dir_and_offsets(struct FollowObj *obj, u8 dir);
-void follow_obj_move_step(struct FollowObj *obj, u16 *keys);
+void follow_obj_move_step(struct FollowObj *obj, struct FieldObj *keys);
 void anchor_frame_update(struct FollowObj *obj);
 void step_offset_244(struct FollowObj *obj);
 void obj_anim_tick_queue_tiles(struct FollowObj *obj, u32 idx, s32 count);

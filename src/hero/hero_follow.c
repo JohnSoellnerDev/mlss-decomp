@@ -551,7 +551,7 @@ void set_dir_and_offsets(struct FollowObj *obj, u8 dir)
  * With no direction held, a lead in rate 4 slides on with its saved offsets (unk362/unk364),
  * which shrink by 8 towards 0 each frame along with its speed (copied to partB); otherwise
  * it stops. */
-void follow_obj_move_step(struct FollowObj *obj, u16 *keys)
+void follow_obj_move_step(struct FollowObj *obj, struct FieldObj *keys)
 {
     struct FollowObj *lead;
     u32 zero;
@@ -567,7 +567,7 @@ void follow_obj_move_step(struct FollowObj *obj, u16 *keys)
     /* zero: bit 6 of flags351, which is clear inside this block */
     if (obj->unk12A == 2 && (zero = lead->flags351 & 0x40) == 0 && keys != NULL)
     {
-        dpad = (*keys & 0xF0) >> 4;
+        dpad = (*((u16 *)keys) & 0xF0) >> 4;
         dir = gNibbleDirTable[dpad];
         if (dir != 0xFF)
         {

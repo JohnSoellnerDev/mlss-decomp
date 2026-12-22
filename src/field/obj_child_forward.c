@@ -267,12 +267,12 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
     obj_init(obj, defId, childArg);
     obj->klass = (struct FieldObjClass *)gObjForwardChildClass;
     obj->climbsInAir = 0;
-    if ((u8)find_def_index(defId, &defIndex, (u8 *)obj) != 0)
+    if ((u8)find_def_index(defId, &defIndex, obj) != 0)
     {
         struct FieldObj **childSlot = (struct FieldObj **)((u8 *)obj + 0x344);
         void *block = heap_alloc2(0x348, 1, gObjInitChildTag, 1);
 
-        *childSlot = (struct FieldObj *)obj_attach_child(block, -1, childArg, defIndex, (u8 *)obj);
+        *childSlot = (struct FieldObj *)obj_attach_child(block, -1, childArg, defIndex, obj);
     }
     obj->u.enemy.unk33C_0 = 1;
     obj->u.enemy.linkMode = 0;
@@ -542,30 +542,30 @@ void obj_update_flags_from_child(u8 *obj)
 /* Turns obj into an attached child object: runs obj_init on it, sets the attached-child vtable, loads the
  * object definition defIndex into it, clears its flags 20C bit 0 and 20F bit 1, and links it to `linked`.
  * Returns obj. */
-u32 obj_attach_child(u8 *obj, u32 a, u32 b, u32 defIndex, u8 *linked)
+u32 obj_attach_child(struct FieldObj *obj, u32 a, u32 b, u32 defIndex, struct FieldObj *linked)
 {
     u8 d8;
 
     d8 = defIndex;
-    obj_init((struct FieldObj *)obj, a, b);
+    obj_init(obj, a, b);
     ((struct ChildObj *)obj)->unk338 = (struct ObjVtable *)gObjAttachedChildClass;
-    init_object_from_def(d8, (struct FieldObj *)linked, (struct FieldObj *)obj);
-    ((struct Bit0 *)(obj + 0x20C))->b0 = 0;
-    ((struct Bit1 *)(obj + 0x20F))->b1 = 0;
+    init_object_from_def(d8, linked, obj);
+    ((struct Bit0 *)(((u8 *)obj) + 0x20C))->b0 = 0;
+    ((struct Bit1 *)(((u8 *)obj) + 0x20F))->b1 = 0;
     ((struct ChildObj *)obj)->child = (struct ChildObj *)linked;
     return (u32)obj;
 }
 
 /* Updates the link position of obj, then runs the attached child's update: the child's vtable slot
  * at 0x70 is called with the child and the same arguments (b as a byte). */
-void forward_child_70(u8 *obj, u32 a, u32 b)
+void forward_child_70(struct FieldObj *obj, u32 a, u32 b)
 {
     struct ChildObj *child;
     struct VtSlot *slot;
     u8 b8;
 
     b8 = b;
-    obj_update_link_pos((struct FieldObj *)obj, (struct FieldObj **)a, b8);
+    obj_update_link_pos(obj, (struct FieldObj **)a, b8);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -576,13 +576,13 @@ void forward_child_70(u8 *obj, u32 a, u32 b)
 
 /* Steps obj toward its goal, then calls the attached child's vtable slot at 0x68 with the child
  * and returns that result (the step's result if there is no child). */
-u32 forward_child_68(u8 *obj)
+u32 forward_child_68(struct FieldObj *obj)
 {
     struct ChildObj *child;
     struct VtSlot *slot;
     u32 result;
 
-    result = obj_step_toward_goal((struct FieldObj *)obj);
+    result = obj_step_toward_goal(obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -594,14 +594,14 @@ u32 forward_child_68(u8 *obj)
 
 /* Resolves obj's contacts against the list of objects (obj_resolve_contacts), then passes the same
  * call to the attached child through the child's vtable slot at 0x60. */
-void forward_child_60(u8 *obj, u32 list, u32 count, u32 flag)
+void forward_child_60(struct FieldObj *obj, u32 list, u32 count, u32 flag)
 {
     struct ChildObj *child;
     struct VtSlot *entry;
     u8 flag8;
 
     flag8 = flag;
-    obj_resolve_contacts((struct FieldObj *)obj, (struct FieldObj **)list, count, flag8);
+    obj_resolve_contacts(obj, (struct FieldObj **)list, count, flag8);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -612,12 +612,12 @@ void forward_child_60(u8 *obj, u32 list, u32 count, u32 flag)
 
 /* Clears obj's link fields, then passes the event on to its child through the child's vtable
  * slot at 0x58. */
-void forward_child_58(u8 *obj)
+void forward_child_58(struct FieldObj *obj)
 {
     struct ChildObj *child;
     struct VtSlot *entry;
 
-    obj_reset_link_fields((struct FieldObj *)obj);
+    obj_reset_link_fields(obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -628,13 +628,13 @@ void forward_child_58(u8 *obj)
 
 /* Runs obj's own entry step (obj_emit_entry) with a and b, then passes the same call to the attached child
  * through the child's vtable slot at 0x50. If there is a child, its result is returned instead. */
-u32 forward_child_50(u8 *obj, u32 a, u32 b)
+u32 forward_child_50(struct FieldObj *obj, u32 a, u32 b)
 {
     struct ChildObj *child;
     struct VtSlot *entry;
     u32 result;
 
-    result = (u32)obj_emit_entry((struct FieldObj *)obj, (struct OamNode *)a, (struct FieldObj **)b);
+    result = (u32)obj_emit_entry(obj, (struct OamNode *)a, (struct FieldObj **)b);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -646,12 +646,12 @@ u32 forward_child_50(u8 *obj, u32 a, u32 b)
 
 /* Steps obj's animation sequence (obj_step_sequence), then passes the update to the attached child
    through the child's vtable slot at 0x88. */
-void forward_child_88(u8 *obj)
+void forward_child_88(struct FieldObj *obj)
 {
     struct ChildObj *child;
     struct VtSlot *entry;
 
-    obj_step_sequence((struct FieldObj *)obj);
+    obj_step_sequence(obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -662,12 +662,12 @@ void forward_child_88(u8 *obj)
 
 /* Updates obj's cell levels, then, if obj has a child, calls the child's routine in its vtable at
    0x48 (through the slot's offset) on the child. */
-void forward_child_48(u8 *obj)
+void forward_child_48(struct FieldObj *obj)
 {
     struct ChildObj *child;
     struct VtSlot *entry;
 
-    obj_update_cell_levels((struct FieldObj *)obj);
+    obj_update_cell_levels(obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -678,7 +678,7 @@ void forward_child_48(u8 *obj)
 
 /* Moves obj to the camera position (camX, camY) and passes the same update to its attached child
  * through the child's vtable slot at 0x40. */
-void forward_child_40(u8 *obj, u32 camX, u32 camY, u32 objs)
+void forward_child_40(struct FieldObj *obj, u32 camX, u32 camY, u32 objs)
 {
     struct ChildObj *child;
     struct VtSlot *entry;
@@ -687,7 +687,7 @@ void forward_child_40(u8 *obj, u32 camX, u32 camY, u32 objs)
 
     x = (s16)camX;
     y = (s16)camY;
-    obj_update_screen_pos((struct FieldObj *)obj, x, y, (struct FieldObj **)objs);
+    obj_update_screen_pos(obj, x, y, (struct FieldObj **)objs);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -697,12 +697,12 @@ void forward_child_40(u8 *obj, u32 camX, u32 camY, u32 objs)
 }
 
 // Syncs obj's sprite link, then runs the update of its attached child if the child is active.
-void forward_child_flag_20(u8 *obj)
+void forward_child_flag_20(struct FieldObj *obj)
 {
     struct ChildObj *child;
     struct ObjVtable *vt;
 
-    obj_sync_sprite_link((struct FieldObj *)obj);
+    obj_sync_sprite_link(obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -715,12 +715,12 @@ void forward_child_flag_20(u8 *obj)
 }
 
 /* Refreshes obj's dirty state, then calls the child's slot28 method (through the child's vtable). */
-void forward_child_28(u8 *obj)
+void forward_child_28(struct FieldObj *obj)
 {
     struct ChildObj *child;
     struct ObjVtable *vtable;
 
-    obj_refresh_dirty((struct FieldObj *)obj);
+    obj_refresh_dirty(obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -731,12 +731,12 @@ void forward_child_28(u8 *obj)
 
 /* Refreshes obj's motion state with force, then passes the same call on to its child through the
  * child's vtable slot at 0x30. */
-void forward_child_30(u8 *obj, u32 force)
+void forward_child_30(struct FieldObj *obj, u32 force)
 {
     struct ChildObj *child;
     struct ObjVtable *vt;
 
-    obj_refresh_motion_state((struct FieldObj *)obj, force);
+    obj_refresh_motion_state(obj, force);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -746,12 +746,12 @@ void forward_child_30(u8 *obj, u32 force)
 }
 
 /* Saves the object's sub-sprite fields, then calls the attached child's slot 0x18 method on the child. */
-void forward_child_18(u8 *obj)
+void forward_child_18(struct FieldObj *obj)
 {
     struct ChildObj *child;
     struct ObjVtable *vt;
 
-    obj_copy_sub_fields((struct FieldObj *)obj);
+    obj_copy_sub_fields(obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -762,12 +762,12 @@ void forward_child_18(u8 *obj)
 
 // Initialises obj with obj_create_sub, then passes the same arguments on to the child object's slot-10
 // method.
-void forward_child_10(u8 *obj, u32 a, u32 b, u32 d)
+void forward_child_10(struct FieldObj *obj, u32 a, u32 b, u32 d)
 {
     struct ChildObj *child;
     struct ObjVtable *vt;
 
-    obj_create_sub((struct FieldObj *)obj, (const u16 *)a, (const u16 *)b, (void *)d);
+    obj_create_sub(obj, (const u16 *)a, (const u16 *)b, (void *)d);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {

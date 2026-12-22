@@ -29,45 +29,45 @@ extern const u8 gObjFlagsClass[];
 /* Constructs an object of class gObjFlagsClass: the base object (obj_init, loading definition def
  * unless it is -1), then clears most of the object flags at 0x20C-0x20F (0x20E bit 2 set) and the
  * 4-bit field unk214_13 (which goes to bits 12-15 of the sprite's unkE). Returns obj. */
-u32 obj_init_flags(u8 *obj, u32 def, u32 index)
+u32 obj_init_flags(struct FieldObj *obj, u32 def, u32 index)
 {
-    obj_init((struct FieldObj *)obj, def, index);
+    obj_init(obj, def, index);
     ((struct ChildObj *)obj)->unk338 = (struct ObjVtable *)gObjFlagsClass;
-    ((struct Bits8 *)(obj + 0x20C))->b5 = 0;
-    ((struct Bits8 *)(obj + 0x20C))->b6 = 0;
-    ((struct Bits8 *)(obj + 0x20C))->b7 = 0;
-    ((struct Bits8 *)(obj + 0x20D))->b0 = 0;
-    ((struct Bits8 *)(obj + 0x20D))->b1 = 0;
-    ((struct Bits8 *)(obj + 0x20D))->b3 = 0;
-    ((struct Bits8 *)(obj + 0x20D))->b4 = 0;
-    ((struct Bits8 *)(obj + 0x20D))->b6 = 0;
-    ((struct ObjMoveWord *)(obj + 0x20C))->mv = 0;
-    ((struct Bits8 *)(obj + 0x20E))->b2 = 1;
-    ((struct Bits8 *)(obj + 0x20F))->b0 = 0;
-    ((struct FieldObj *)obj)->depthLayer = 0;
+    ((struct Bits8 *)(((u8 *)obj) + 0x20C))->b5 = 0;
+    ((struct Bits8 *)(((u8 *)obj) + 0x20C))->b6 = 0;
+    ((struct Bits8 *)(((u8 *)obj) + 0x20C))->b7 = 0;
+    ((struct Bits8 *)(((u8 *)obj) + 0x20D))->b0 = 0;
+    ((struct Bits8 *)(((u8 *)obj) + 0x20D))->b1 = 0;
+    ((struct Bits8 *)(((u8 *)obj) + 0x20D))->b3 = 0;
+    ((struct Bits8 *)(((u8 *)obj) + 0x20D))->b4 = 0;
+    ((struct Bits8 *)(((u8 *)obj) + 0x20D))->b6 = 0;
+    ((struct ObjMoveWord *)(((u8 *)obj) + 0x20C))->mv = 0;
+    ((struct Bits8 *)(((u8 *)obj) + 0x20E))->b2 = 1;
+    ((struct Bits8 *)(((u8 *)obj) + 0x20F))->b0 = 0;
+    obj->depthLayer = 0;
     return (u32)obj;
 }
 
 /* Copies the object's position into its sprite (whole pixels from the 8.8 x and y, and the
    sprite's unkE from unk214_13) when flags20F bit 1 is set. */
-void script_init_obj_sync_sprite_pos(u8 *obj)
+void script_init_obj_sync_sprite_pos(struct FieldObj *obj)
 {
-    if (((struct FieldObj *)obj)->visible)
+    if (obj->visible)
     {
-        ((struct FieldObj *)obj)->sprite->x = ((struct FieldObj *)obj)->posX / 0x100;
-        ((struct FieldObj *)obj)->sprite->y = ((struct FieldObj *)obj)->posY / 0x100;
-        ((struct FieldObj *)obj)->sprite->depth = ((struct FieldObj *)obj)->depthLayer << 12;
+        obj->sprite->x = obj->posX / 0x100;
+        obj->sprite->y = obj->posY / 0x100;
+        obj->sprite->depth = obj->depthLayer << 12;
     }
 }
 
 /* Creates the object's sprite from the sprite ids, anim ids and codes (obj_create_sub), then clears the
  * sprite's two priority fields. */
-void script_init_obj_setup_sprite(u8 *obj, const u16 *spriteIds, const u16 *animIds, void *codes)
+void script_init_obj_setup_sprite(struct FieldObj *obj, const u16 *spriteIds, const u16 *animIds, void *codes)
 {
     struct Sprite *sprite;
 
-    obj_create_sub((struct FieldObj *)obj, spriteIds, animIds, codes);
-    sprite = ((struct FieldObj *)obj)->sprite;
+    obj_create_sub(obj, spriteIds, animIds, codes);
+    sprite = obj->sprite;
     sprite->priority.bits.prio1 = 0;
     sprite->priority.bits.prio0 = 0;
 }
@@ -105,7 +105,7 @@ void obj_script_slot_nop_5(void)
 /* Wander state: starts a move in a random free direction (wander_to_edge), a random one of the two
  * move distances at +0x130 at a random one of the four speeds at +0x100, faces the object along its
  * velocity (+0x242/+0x244; 0xFF when still), sets walk mode 3 and continues in obj_random_enter. */
-void obj_random_pick(u32 owner, u8 *obj, u32 *state)
+void obj_random_pick(u32 owner, struct FieldObj *obj, u32 *state)
 {
     u32 dist;
     u8 *speeds;
@@ -117,52 +117,53 @@ void obj_random_pick(u32 owner, u8 *obj, u32 *state)
     u16 *vy;
     u16 vxRaw;
 
-    speeds = obj + 0x100;
+    speeds = ((u8 *)obj) + 0x100;
     distOfs = rand_below(2, mt19937_next()) << 1;
-    dists = obj + 0x130;
+    dists = ((u8 *)obj) + 0x130;
     dist = *(u16 *)(dists + distOfs);
     speed = *(s16 *)(speeds + (rand_below(4, mt19937_next()) << 1));
-    wander_to_edge((struct FieldObj *)obj, dist, speed);
-    vx = (u16 *)(obj + 0x242);
-    vy = (u16 *)(obj + 0x244);
+    wander_to_edge(obj, dist, speed);
+    vx = (u16 *)(((u8 *)obj) + 0x242);
+    vy = (u16 *)(((u8 *)obj) + 0x244);
     vxRaw = *vx;
     if (vxRaw | *vy)
     {
         /* 256-step heading, rounded */
-        heading = (angle_of_vector16(*(s16 *)(obj + 0x242), *(s16 *)(obj + 0x244)) + 0x10) >> 8;
+        heading =
+            (angle_of_vector16(*(s16 *)(((u8 *)obj) + 0x242), *(s16 *)(((u8 *)obj) + 0x244)) + 0x10) >> 8;
     }
     else
     {
         heading = 0xFF;
     }
-    obj[2] = heading;
-    ((struct Mode3 *)(obj + 0x214))->mode = 3;
+    ((u8 *)obj)[2] = heading;
+    ((struct Mode3 *)(((u8 *)obj) + 0x214))->mode = 3;
     *state = (u32)obj_random_enter;
 }
 
 /* Walk-mode step: moves the object one frame. Once its walk ends (moving is 0), it either enters zone
  * mode 4 when it overlaps a zone, or picks a random wait from the table at +0x128, stores it in the wait
  * timer at +0x1D2, and hands over to tick_store, which counts the wait down and then calls obj_random_pick. */
-void obj_random_enter(struct FieldObj *owner, u8 *obj, u32 *state)
+void obj_random_enter(struct Room *owner, struct FieldObj *obj, u32 *state)
 {
     u8 moving;
     u32 ofs;
     u16 *waitTimes;
     u16 wait;
 
-    moving = step_pos_xy_c((struct FieldObj *)obj);
-    if (zone_overlap_code((struct Room *)owner, (struct FieldObj *)obj, 0) != 0)
+    moving = step_pos_xy_c(obj);
+    if (zone_overlap_code(owner, obj, 0) != 0)
     {
-        ((struct Mode3 *)(obj + 0x214))->mode = 4;
+        ((struct Mode3 *)(((u8 *)obj) + 0x214))->mode = 4;
     }
     else if (moving == 0)
     {
         ofs = rand_below(4, mt19937_next()) * 2;
-        waitTimes = (u16 *)(obj + 0x128);
+        waitTimes = (u16 *)(((u8 *)obj) + 0x128);
         wait = *(u16 *)((u8 *)waitTimes + ofs);
-        *(u16 *)(obj + 0x1D2) = wait;
-        *(u16 *)(obj + 0x244) = moving;
-        *(u16 *)(obj + 0x242) = moving;
+        *(u16 *)(((u8 *)obj) + 0x1D2) = wait;
+        *(u16 *)(((u8 *)obj) + 0x244) = moving;
+        *(u16 *)(((u8 *)obj) + 0x242) = moving;
         *state = (u32)tick_store;
         *(u32 *)((u8 *)state + 0xC) = (u32)obj_random_pick;
     }
@@ -170,9 +171,9 @@ void obj_random_enter(struct FieldObj *owner, u8 *obj, u32 *state)
 
 /* Resets the object's record fields, then installs its two hooks: hook198 calls obj_call_hook_1a0,
  * and hook1A0 is the random-wait state obj_random_pick. */
-void obj_bind_callbacks(u32 owner, u8 *obj)
+void obj_bind_callbacks(u32 owner, struct FieldObj *obj)
 {
-    reset_record_fields((struct FieldObj *)obj);
+    reset_record_fields(obj);
     ((struct HookObj *)obj)->hook198 = obj_call_hook_1a0;
     ((struct HookObj *)obj)->hook1A0 = obj_random_pick;
 }
@@ -180,7 +181,7 @@ void obj_bind_callbacks(u32 owner, u8 *obj)
 /* Entry point that binds the object's hooks: forwards to obj_bind_callbacks. */
 void obj_bind_callbacks_entry(u32 owner, u8 *obj)
 {
-    obj_bind_callbacks(owner, obj);
+    obj_bind_callbacks(owner, (struct FieldObj *)obj);
 }
 
 /* Runs the state handler stored at hook1A0 of obj (the slot at +0x1A0), passing arg, obj and the slot's

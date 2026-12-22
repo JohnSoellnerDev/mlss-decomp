@@ -102,7 +102,7 @@ void pair_frame4_step(struct Room *obj)
         break;
     case 0x23:
         obj->count251--;
-        follow_obj_move_step((struct FollowObj *)obj, obj->keys);
+        follow_obj_move_step((struct FollowObj *)obj, (struct FieldObj *)obj->keys);
         child_forward_obj_step_motion(obj->subA, (struct FieldObj **)obj->entries);
         if (obj->subA->speedX != 0 || obj->subA->speedY != 0)
             obj->state246.bits.hi3 = obj->subA->heading >> 5;
@@ -137,7 +137,7 @@ void pair_frame4_step(struct Room *obj)
         advance_obj_motion(obj->subA, (struct ShapeRef **)obj->entries);
         break;
     case 0x2C:
-        follow_obj_move_step((struct FollowObj *)obj, obj->keys);
+        follow_obj_move_step((struct FollowObj *)obj, (struct FieldObj *)obj->keys);
         child_forward_obj_step_motion(obj->subA, (struct FieldObj **)obj->entries);
         if (obj->subA->speedX != 0 || obj->subA->speedY != 0)
             obj->state246.bits.hi3 = obj->subA->heading >> 5;

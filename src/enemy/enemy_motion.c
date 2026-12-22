@@ -903,7 +903,7 @@ void load_part_offsets(struct FieldObj *obj, s16 index)
  * finished), else 1. A move blocked on X (unk24 bits 3-6) or Y (unk25 bits 3-6) stops obj; if
  * unk2B6 bit 6 (X) or 7 (Y) says so, the move gives up (returns 0) there. While blocked the wait
  * count steps runs down first; otherwise obj takes the move's velocity (unk2D8, unk2DA) again. */
-u8 advance_move_step(void *ctx, struct FieldObj *obj)
+u8 advance_move_step(struct Room *ctx, struct FieldObj *obj)
 {
     u8 *state = (u8 *)obj + 0x58;
     s32 blocked = 0;
@@ -1196,7 +1196,7 @@ void body_timer_tick(void *ctx, struct FieldObj *ent, EnemyFn *out)
 
 /* Counts down the body's wait timer (unk1D2). When it runs out, the object is lined up (unk1D6 bit 0),
  * stops moving (bit 1), and the body's next handler (unk1AC) is written to *next. */
-void tick_body_timer(void *ctx, struct FieldObj *obj, EnemyFn *next)
+void tick_body_timer(struct Room *ctx, struct FieldObj *obj, EnemyFn *next)
 {
     struct FieldObj *body = obj->u.enemy.body;
     s32 wait = body->ai.waitTimer - 1;
@@ -1269,7 +1269,7 @@ void set_flags_1d6_copy(void *ctx, struct FieldObj *ent, EnemyFn *states)
 
 /* Moves an enemy on to its next handler: if the enemy's 0x40 flag (unk214) is set, its pending state
  * is applied first (obj_apply_state_a). Then the next handler in the pair (slot 1) becomes the current one (slot 0). */
-void advance_handler_slot(void *unused, struct FieldObj *enemy, EnemyFn *handlers)
+void advance_handler_slot(struct Room *unused, struct FieldObj *enemy, EnemyFn *handlers)
 {
     if (enemy->stateChanged)
     {
@@ -1304,7 +1304,7 @@ void link_to_owner_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *next
 /* Runs one step of the enemy's move. While advance_move_step returns 1 the move is still going, so
  * obj_move_interp moves the enemy on. When it's over, unk1D6 bit 1 (moving) is cleared, bit 0 (lined up)
  * is set, and the next handler (out[1]) takes over. */
-void move_step_handler(void *ctx, struct FieldObj *ent, EnemyFn *out)
+void move_step_handler(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
 {
     if (advance_move_step(ctx, ent) == 1)
     {
@@ -1321,7 +1321,7 @@ void move_step_handler(void *ctx, struct FieldObj *ent, EnemyFn *out)
 /* One frame of an enemy's run: calls its movement handler (slot 0 of unk1A0, which may move the
  * next-state slot too). When the handler sets bit 0 of unk1D6 and clears bit 1, the enemy's state
  * switches to the queued state in unk19C. */
-void obj_state_run_advance(void *ctx, struct FieldObj *ent)
+void obj_state_run_advance(struct Room *ctx, struct FieldObj *ent)
 {
     EnemyFn *slot = &ent->ai.handler[0];
     EnemyFn moveFn = slot[0];
@@ -1354,7 +1354,7 @@ void enter_run_state(void *ctx, struct FieldObj *ent)
 /* Picks the direction toward the owner, offsets the enemy randomly in that direction, starts
    its move to the point (vecX, vecY) in 8.8 fixed point, takes the first step and switches
    the enemy's handler to move_handler_timed_settle. */
-void setup_random_offset_state(void *ctx, struct FieldObj *ent, EnemyFn *out)
+void setup_random_offset_state(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
 {
     u32 dir = obj_pick_dir_toward_owner(ctx, ent);
 
@@ -1404,7 +1404,7 @@ void set_flag_enter_idle_hop(void *ctx, struct FieldObj *ent)
 /* Enemy setup: picks a move vector toward the owner entry named by the enemy's link index,
    starts a move to that vector (scaled to 8.8 fixed point), tries a hop, takes one step of
    the move, and makes obj_pick_next_state the enemy's next state. */
-void setup_pick_next_state(void *ctx, struct FieldObj *obj, EnemyFn *nextState)
+void setup_pick_next_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *nextState)
 {
     struct FieldObj *partner = owner_entry(ctx, ((struct HitBox *)((u8 *)obj + 0x100))->linkIndex);
 
@@ -1418,7 +1418,7 @@ void setup_pick_next_state(void *ctx, struct FieldObj *obj, EnemyFn *nextState)
 // Setup state for an enemy that moves relative to its owner: picks the move vector toward the
 // partner its hit box links to, starts a one-step move from its own position (vec << 8), takes
 // the first step, and makes move_handler_timed_settle the next state.
-void setup_owner_offset_state(void *ctx, struct FieldObj *enemy, EnemyFn *nextState)
+void setup_owner_offset_state(struct Room *ctx, struct FieldObj *enemy, EnemyFn *nextState)
 {
     struct FieldObj *partner = owner_entry(ctx, ((struct HitBox *)((u8 *)enemy + 0x100))->linkIndex);
 
@@ -1431,7 +1431,7 @@ void setup_owner_offset_state(void *ctx, struct FieldObj *enemy, EnemyFn *nextSt
 /* Takes one orbit step, then turns the enemy to face its movement: the 16-bit angle of this frame's
  * move is cut into 8 facing stages (0xFFFF when it did not move). A changed stage is stored in unk24's
  * low 3 bits through obj_set_stage. Leaves vx at 1. */
-void update_facing_from_motion(void *ctx, struct FieldObj *obj)
+void update_facing_from_motion(struct Room *ctx, struct FieldObj *obj)
 {
     s32 dx;
     s32 dy;
@@ -1458,7 +1458,7 @@ void update_facing_from_motion(void *ctx, struct FieldObj *obj)
 /* Enemy move handler: moves the enemy on (advance_move_step, plus the hop landing while unk2B5 bit 3
  * is set). Once the move is over it picks one of its 4 waits (unk128) at random; a non-zero wait
  * goes to tick_store to count down, and no wait goes straight on to the next handler. */
-void move_handler_random_wait(void *ctx, struct FieldObj *obj, EnemyFn *out)
+void move_handler_random_wait(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     if (advance_move_step(ctx, obj) == 1)
     {
@@ -1477,7 +1477,7 @@ void move_handler_random_wait(void *ctx, struct FieldObj *obj, EnemyFn *out)
 
 /* Starts a random move: picks a random facing and velocity, tries a hop, steps toward the target, and
  * makes move_handler_random_wait the enemy's next handler. */
-void start_random_move_wait(void *ctx, struct FieldObj *ent, EnemyFn *handlerSlot)
+void start_random_move_wait(struct Room *ctx, struct FieldObj *ent, EnemyFn *handlerSlot)
 {
     obj_random_facing_target(ent);
     obj_velocity_from_facing(ent);
@@ -1488,7 +1488,7 @@ void start_random_move_wait(void *ctx, struct FieldObj *ent, EnemyFn *handlerSlo
 
 /* Enemy update while it hops and lands: runs the current handler from unk1A0[0] (which may move
    on to the next one through the slot), then, if the hop flag (bit 3 of unk2B5) is set, steps the landing. */
-void obj_state_run_hop_landing(void *ctx, struct FieldObj *ent)
+void obj_state_run_hop_landing(struct Room *ctx, struct FieldObj *ent)
 {
     EnemyFn *slot = &ent->ai.handler[0];
     EnemyFn handler = slot[0];
@@ -1502,19 +1502,19 @@ void obj_state_run_hop_landing(void *ctx, struct FieldObj *ent)
 
 /* Enemy state handler: when flag 0x40 of unk214 is set, applies the object's state A first. Then runs
  * the next handler in the slot (slot[1]) with the same arguments. */
-void obj_callback_apply_and_run(void *ctx, struct FieldObj *ent, EnemyFn *slot)
+void obj_callback_apply_and_run(struct Room *ctx, struct FieldObj *ent, EnemyFn *slot)
 {
     if (ent->stateChanged)
     {
         obj_apply_state_a(ent);
     }
-    slot[1](ctx, ent, slot);
+    slot[1](((u8 *)ctx), ent, slot);
 }
 
 /* Enemy setup: picks a random move that fits in the area (obj_random_offset with side 0xFF), then
    starts it along the enemy's current vector (scaled to 8.8 fixed point), tries a hop, takes one step
    and the hop landing, and makes obj_pick_next_state the enemy's next state. */
-void setup_random_offset_settle(void *ctx, struct FieldObj *obj, EnemyFn *nextState)
+void setup_random_offset_settle(struct Room *ctx, struct FieldObj *obj, EnemyFn *nextState)
 {
     obj_random_offset(obj, 0xFF);
     obj_start_move_to_target(obj, 1, obj->ai.vecX << 8, obj->ai.vecY << 8);
@@ -1528,7 +1528,7 @@ void setup_random_offset_settle(void *ctx, struct FieldObj *obj, EnemyFn *nextSt
    along it. When the move ends it picks a random wait from unk128: a nonzero wait switches to tick_store
    and keeps the saved state (unk1AC); a zero wait goes straight to the saved state and marks the enemy
    (unk1D6 bit 0). The next state goes in states[0]. */
-void move_handler_timed_callback(void *ctx, struct FieldObj *obj, EnemyFn *states)
+void move_handler_timed_callback(struct Room *ctx, struct FieldObj *obj, EnemyFn *states)
 {
     if (advance_move_step(ctx, obj) == 1)
     {
@@ -1553,7 +1553,7 @@ void move_handler_timed_callback(void *ctx, struct FieldObj *obj, EnemyFn *state
 
 /* Sets up an enemy's random-offset move: steps the random offset, starts a quarter-speed move from its
  * vecX/vecY position (in 1/256 units), interpolates it once, and hands over to move_handler_timed_callback. */
-void setup_offset_target_state(void *ctx, struct FieldObj *ent, EnemyFn *out)
+void setup_offset_target_state(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
 {
     obj_random_offset_step(ent);
     obj_start_move_quarter(ent, 0, ent->ai.vecX << 8, ent->ai.vecY << 8);
@@ -1565,7 +1565,7 @@ void setup_offset_target_state(void *ctx, struct FieldObj *ent, EnemyFn *out)
  * the enemy keeps stepping toward its target. When the move is over it picks one of its 4 waits (unk128)
  * at random. A non-zero wait hands over to tick_store, and handlers[1] is kept in unk1AC to run after the
  * wait. With no wait it goes straight on to handlers[1], clearing unk1D6 bit 1 (moving) and setting bit 0. */
-void move_handler_timed_settle(void *ctx, struct FieldObj *obj, EnemyFn *handlers)
+void move_handler_timed_settle(struct Room *ctx, struct FieldObj *obj, EnemyFn *handlers)
 {
     if (advance_move_step(ctx, obj) == 1)
     {
@@ -1591,7 +1591,7 @@ void move_handler_timed_settle(void *ctx, struct FieldObj *obj, EnemyFn *handler
 /* Enemy state setup for a short random move: picks a random offset (direction 0xFF), starts a move to
    that spot (vecX / vecY in 8.8 fixed point), takes its first step, then hands over to
    move_handler_timed_settle. */
-void setup_random_offset_short(void *ctx, struct FieldObj *ent, EnemyFn *out)
+void setup_random_offset_short(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
 {
     obj_random_offset(ent, 0xFF);
     obj_start_move_to_target(ent, 1, ent->ai.vecX << 8, ent->ai.vecY << 8);
@@ -1601,7 +1601,7 @@ void setup_random_offset_short(void *ctx, struct FieldObj *ent, EnemyFn *out)
 
 /* Enemy update while it hops: runs the current state handler from unk1A0[0] (which may change the
    state), then turns the hop phase by its step (unk2F8) when the step is set. */
-void obj_state_run_hop_phase(void *ctx, struct FieldObj *ent)
+void obj_state_run_hop_phase(struct Room *ctx, struct FieldObj *ent)
 {
     EnemyFn *handlerSlot = &ent->ai.handler[0];
     EnemyFn handler = handlerSlot[0];
@@ -1614,7 +1614,7 @@ void obj_state_run_hop_phase(void *ctx, struct FieldObj *ent)
 }
 
 /* Calls start_linked_state through the state table: ctx is the owner, passed as void *. */
-void call_start_linked_state(void *owner, struct FieldObj *ent)
+void call_start_linked_state(struct Room *owner, struct FieldObj *ent)
 {
     start_linked_state(owner, ent);
 }
@@ -2455,7 +2455,7 @@ s8 wander_diag(struct FieldObj *obj, u16 dist, s32 speed)
    otherwise it moves through wander_to_edge. Either way it updates the facing and the
    8-way sector from the velocity. */
 s8 collide_react(unused, obj, other, dist, speed, chanceX, chanceY, boxFlags, boxIndex)
-u32 unused;
+struct Room *unused;
 struct FieldObj *obj;
 struct FieldObj *other;
 u16 dist;
@@ -2596,7 +2596,7 @@ wander:
  * (wander_diag); then points obj's 256-step facing and 8-way sector along its velocity.
  * As written, a diagonal needs code to be both a single x bit and a single y bit, so the
  * diagonal branch is never taken and it always wanders. */
-s8 collide_wander_diag(u32 unused, struct FieldObj *obj, struct FieldObj *other, u16 dist, u16 speed,
+s8 collide_wander_diag(struct Room *unused, struct FieldObj *obj, struct FieldObj *other, u16 dist, u16 speed,
                        s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex)
 {
     u8 code;
@@ -2907,7 +2907,7 @@ void box_contacts_aim_at_target(struct Room *owner, struct FieldObj *actor, u32 
 
 /* Starts a random wander: random_cell_setup picks the distance and speed and moves the object with
  * wander_to_edge, then the next state is probe_then_move. */
-void start_wander(u32 unused, struct FieldObj *obj, u32 *nextState)
+void start_wander(struct Room *unused, struct FieldObj *obj, u32 *nextState)
 {
     random_cell_setup(obj, (void (*)(struct FieldObj *, u32, u32))wander_to_edge);
     *nextState = (u32)probe_then_move;
@@ -2946,7 +2946,7 @@ void start_wander_diag_b(u32 unused, struct FieldObj *obj, u32 *nextState)
 
 /* Starts a random wander to the edge (wander_to_edge) for obj, then sets the next state to
  * step_move_set_state_4 in *nextState. */
-void start_wander_b(u32 unused, struct FieldObj *obj, u32 *nextState)
+void start_wander_b(struct Room *unused, struct FieldObj *obj, u32 *nextState)
 {
     random_cell_setup(obj, (void (*)(struct FieldObj *, u32, u32))wander_to_edge);
     *nextState = (u32)step_move_set_state_4;
@@ -3537,7 +3537,7 @@ void active_hit_state(struct Room *owner, struct FieldObj *ent, void **nextState
     u8 activeIdx[4];
     s16 box[8];
     s8 *rect;
-    void *partner;
+    struct FieldObj *partner;
 
     if (find_active_entry(owner, activeIdx) == 0)
     {
@@ -3577,7 +3577,7 @@ void pick_active_target(struct Room *owner, struct FieldObj *obj, void **out)
     u8 activeIdx[4];
     s16 box[8];
     s32 step[2];
-    void *partner;
+    struct FieldObj *partner;
     struct AimSub *sub;
     s32 pixX;
     s32 pixY;
@@ -3642,10 +3642,10 @@ void pick_active_target(struct Room *owner, struct FieldObj *obj, void **out)
  * with the larger gap, or at random between two equal gaps. The step length comes from
  * obj->stepLens. With snap, an axis that didn't move keeps obj's position, and one that moved
  * takes the target's coordinate; without it, the step is added to obj's position. */
-void step_toward(struct FieldObj *obj, void *target, u8 snap, s32 *step)
+void step_toward(struct FieldObj *obj, struct FieldObj *target, u8 snap, s32 *step)
 {
-    s32 dx = ((struct FieldObj *)target)->posX - obj->posX;
-    s32 dy = ((struct FieldObj *)target)->posY - obj->posY;
+    s32 dx = target->posX - obj->posX;
+    s32 dy = target->posY - obj->posY;
     s32 ax;
     s32 ay;
     s32 sign;
@@ -3691,8 +3691,8 @@ void step_toward(struct FieldObj *obj, void *target, u8 snap, s32 *step)
             }
             if (snap)
             {
-                step[0] = step[0] == 0 ? obj->posX : ((struct FieldObj *)target)->posX;
-                step[1] = step[1] == 0 ? obj->posY : ((struct FieldObj *)target)->posY;
+                step[0] = step[0] == 0 ? obj->posX : target->posX;
+                step[1] = step[1] == 0 ? obj->posY : target->posY;
             }
             return;
         }
@@ -3708,8 +3708,8 @@ void step_toward(struct FieldObj *obj, void *target, u8 snap, s32 *step)
     }
     if (snap)
     {
-        step[0] += ((struct FieldObj *)target)->posX;
-        step[1] += ((struct FieldObj *)target)->posY;
+        step[0] += target->posX;
+        step[1] += target->posY;
     }
 }
 
@@ -3855,7 +3855,7 @@ void random_step_pick(struct Room *owner, struct FieldObj *ent, u32 *handlerSlot
  * entry and, once that entry stands inside the sensor box (any height), switches to start_state_d405. */
 void box_hit_state_d4a5(struct Room *owner, struct FieldObj *obj)
 {
-    void *entry;
+    struct FieldObj *entry;
     s16 bounds[8];
     u8 activeIdx;
     struct SensorBox *sensor;
@@ -3884,7 +3884,7 @@ void box_hit_state_d4a5(struct Room *owner, struct FieldObj *obj)
  * centre) and goes back to start_state_d385 once the bro has left it. */
 void box_hit_state_d4ed(struct Room *owner, struct FieldObj *obj)
 {
-    void *bro;
+    struct FieldObj *bro;
     s16 bounds[8];
     u8 broIdx;
     s16 *tile;
@@ -3917,7 +3917,7 @@ void box_hit_state_d4ed(struct Room *owner, struct FieldObj *obj)
     }
 }
 
-void start_state_d405(s32 owner, struct FieldObj *obj)
+void start_state_d405(struct Room *owner, struct FieldObj *obj)
 {
     /* Start state: loads the record and hit box fields, installs box_hit_state_d4ed as the update and
        setup_mode4_with_index as the handler and collide hooks, then runs the update once with the owner. */
@@ -3928,12 +3928,12 @@ void start_state_d405(s32 owner, struct FieldObj *obj)
     fn = (void (*)(s32, struct FieldObj *))box_hit_state_d4ed;
     obj->ai.handler[0] = setup_mode4_with_index;
     obj->ai.handler[1] = setup_mode4_with_index;
-    fn(owner, obj);
+    fn((int)owner, obj);
 }
 
 /* Enters the box-hit state for an actor: loads its record and hit-box words (mode 0), sets box_hit_state_d4a5
  * as the update step, makes setup_mode4_with_cell the handler and collide callback, then runs the update once. */
-void start_state_d385(s32 arg, struct FieldObj *obj)
+void start_state_d385(struct Room *arg, struct FieldObj *obj)
 {
     void (*fn)(s32, struct FieldObj *);
 
@@ -3943,12 +3943,12 @@ void start_state_d385(s32 arg, struct FieldObj *obj)
     fn = (void (*)(s32, struct FieldObj *))box_hit_state_d4a5;
     obj->ai.handler[0] = setup_mode4_with_cell;
     obj->ai.handler[1] = setup_mode4_with_cell;
-    fn(arg, obj);
+    fn((int)arg, obj);
 }
 
 /* Marks the actor (flags33E bit 4 and flags2B6 bit 6 on), then enters its box-hit state
  * (start_state_d385). */
-void flags_then_start_d385(s32 owner, struct FieldObj *obj)
+void flags_then_start_d385(struct Room *owner, struct FieldObj *obj)
 {
     u8 flags2B6;
 
@@ -4024,7 +4024,7 @@ void timer_overlap_state(struct Room *owner, struct FieldObj *obj)
     s16 box[8];
     s32 timer;
     s8 *rect;
-    void *target;
+    struct FieldObj *target;
     void **handler;
 
     handler = (void **)&obj->ai.handler[0];
@@ -4138,7 +4138,7 @@ void timer_overlap_state_b(struct Room *owner, struct FieldObj *obj)
     s16 *bp;
     s16 *zone;
     s8 *rect;
-    void *target;
+    struct FieldObj *target;
     s32 timer;
     s32 v;
     void **handler;
@@ -4271,7 +4271,7 @@ void timer_overlap_state_c(struct Room *owner, struct FieldObj *obj)
     u8 activeIdx[4];
     s16 box[8];
     s8 *rect;
-    void *target;
+    struct FieldObj *target;
     void **handler;
     s32 timer;
 
@@ -4312,7 +4312,7 @@ void timer_overlap_state_c(struct Room *owner, struct FieldObj *obj)
 /* Puts ent's child (its aim part) just outside ent, on the side ent's sector faces, and picks one of the
  * child's four modes and speeds at random. Its wait (waitTimes[pick]) runs first: with none the child's
  * next update runs at once, otherwise it moves toward its partner when the wait is over. */
-void place_child_by_stage(s32 arg, struct FieldObj *ent, u32 *out)
+void place_child_by_stage(struct Room *arg, struct FieldObj *ent, u32 *out)
 {
     struct FieldObj *child = ent->u.enemy.body;
     struct AimSub *sub = (struct AimSub *)((u8 *)child + 0x58);
@@ -4366,7 +4366,7 @@ void place_child_by_stage(s32 arg, struct FieldObj *ent, u32 *out)
     else
     {
         sub->update = sub->update2;
-        ((void (*)(s32, struct FieldObj *))sub->update)(arg, ent);
+        ((void (*)(s32, struct FieldObj *))sub->update)(((s32)arg), ent);
     }
 }
 
@@ -4391,13 +4391,14 @@ struct EnemyMoveTable
  * the enemy's body where it stands, it drops the body's sprite, resets its cell and goes back to
  * enter_state_dbc0; otherwise it moves on toward the active party member (obj_state_run_advance),
  * with enter_state_dbc0 as the state after that. */
-void child_box_state(void *ctx, struct FieldObj *obj)
+void child_box_state(struct Room *ctx, struct FieldObj *obj)
 {
     struct FieldObj *body = obj->u.enemy.body;
     u8 blocked;
 
     owner_entry(ctx, 0xFF);
-    blocked = probe_body_hit(ctx, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL);
+    blocked = probe_body_hit((struct FieldObj *)ctx, body, body->posX, body->posY, body->posZ + body->zOffset,
+                             1, NULL);
     if (blocked != 0)
     {
         obj_set_sprite_link(body, 0);
@@ -4416,7 +4417,7 @@ void child_box_state(void *ctx, struct FieldObj *obj)
 
 /* Starts a hop from the enemy towards its partner, a random step (wanderSteps) long, then
  * hands the enemy's state over to bounce_and_check. */
-void move_toward_partner(void *ctx, struct FieldObj *obj, EnemyFn *slot)
+void move_toward_partner(struct Room *ctx, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *sprite = obj->u.enemy.body;
     struct FieldObj *partner = owner_entry(ctx, 0xFF);
@@ -4446,7 +4447,7 @@ void move_toward_partner(void *ctx, struct FieldObj *obj, EnemyFn *slot)
  * reverses it, a bounce. Then advances the body along its move: while the move has steps left it
  * runs obj_approach_step; when it ends, the body's next function becomes refresh_cell_if_changed.
  */
-void bounce_and_check(void *ctx, struct FieldObj *obj, EnemyFn *out)
+void bounce_and_check(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     struct FieldObj *body = obj->u.enemy.body;
 
@@ -4481,7 +4482,7 @@ struct ZoneLocals
  * active party member inside the enemy's zone (its box words 4-7, in tiles) that also overlaps its
  * record's hit box. When one is found the enemy starts probe_contact_move with place_child_by_stage
  * as its sub-state; until then the countdown goes down by one a frame. */
-void seek_partner(void *ctx, struct FieldObj *obj)
+void seek_partner(struct Room *ctx, struct FieldObj *obj)
 {
     EnemyFn *subState = obj->ai.handler;
     EnemyFn run = subState[0];
@@ -4498,7 +4499,7 @@ void seek_partner(void *ctx, struct FieldObj *obj)
         {
             return;
         }
-        partner = *(struct FieldObj **)(ctx + 0x28 + (loc.idx << 2)); /* ctx->party[loc.idx] */
+        partner = *(struct FieldObj **)(((u8 *)ctx) + 0x28 + (loc.idx << 2)); /* ctx->party[loc.idx] */
         /* the zone: tile coordinates to pixel centres */
         zone = obj->ai.sensor;
         bounds = loc.box;
@@ -4590,7 +4591,7 @@ void probe_contact_move(struct Room *owner, struct FieldObj *ent)
 /* Enters the seek state: loads the enemy's record fields and hit box, sets its timer from
  * table entry 0xB, reloads the body's record fields, then makes seek_partner the state (both
  * stored state slots fall back to setup_random_offset_state) and runs it once. */
-void enter_seek_state(void *ctx, struct FieldObj *obj)
+void enter_seek_state(struct Room *ctx, struct FieldObj *obj)
 {
     EnemyFn run;
 
@@ -4607,7 +4608,7 @@ void enter_seek_state(void *ctx, struct FieldObj *obj)
 
 /* Prepares an enemy for the seek state: sets flag 0x10 in unk33E, clears bit 2 of the body's flags at
  * 0x20D, sets flag 0x40 in unk2B6, then enters the seek state. */
-void set_flags_enter_seek(void *ctx, struct FieldObj *obj)
+void set_flags_enter_seek(struct Room *ctx, struct FieldObj *obj)
 {
     u8 *flags = &FIELD_OBJ_BYTE(obj, 0x33E);
     struct Flags20D *bodyFlags;
@@ -4625,7 +4626,7 @@ void set_flags_enter_seek(void *ctx, struct FieldObj *obj)
  * deactivates it, clears bits 15-17 of the body's unk20C, sets the low 3 bits of unk214 to 3,
  * stores the cell again with obj_set_cell_coord, and sets bit 0 and clears bit 1 of unk1D6.
  */
-void refresh_cell_if_changed(void *ctx, struct FieldObj *obj)
+void refresh_cell_if_changed(struct Room *ctx, struct FieldObj *obj)
 {
     struct FieldObj *body = obj->u.enemy.body;
     u8 *cellByte;
@@ -4650,7 +4651,7 @@ void refresh_cell_if_changed(void *ctx, struct FieldObj *obj)
 /* Enters the timer-overlap state (timer_overlap_state_c): loads the enemy's record fields and hit box,
  * sets its timer from table entry 0xB, reloads the body's record fields, makes timer_overlap_state_c
  * the state (both stored state slots fall back to setup_random_offset_state) and runs it once. */
-void enter_state_dbc0(void *ctx, struct FieldObj *obj)
+void enter_state_dbc0(struct Room *ctx, struct FieldObj *obj)
 {
     EnemyFn run;
 
@@ -4667,7 +4668,7 @@ void enter_state_dbc0(void *ctx, struct FieldObj *obj)
 
 /* Sets the enemy's 0x33E flag 0x10, its body's 0x20D bits 2 and 3, and the 0x2B6 flag 0x40, then
    enters the dbc0 state. */
-void set_flags_enter_dbc0(void *ctx, struct FieldObj *obj)
+void set_flags_enter_dbc0(struct Room *ctx, struct FieldObj *obj)
 {
     u8 *flagByte = &FIELD_OBJ_BYTE(obj, 0x33E);
 
@@ -4681,7 +4682,7 @@ void set_flags_enter_dbc0(void *ctx, struct FieldObj *obj)
 /* Enters the timed-wait state: loads the record's fields and hit box, arms the
    countdown from record table entry 0xB, points the state and wait handlers at
    their routines, then runs the wait once. */
-void enter_state_d8f4(void *ctx, struct FieldObj *obj)
+void enter_state_d8f4(struct Room *ctx, struct FieldObj *obj)
 {
     EnemyFn state;
 
@@ -4696,7 +4697,7 @@ void enter_state_d8f4(void *ctx, struct FieldObj *obj)
 }
 
 /* Sets flag 0x10 in unk33E and flag 0x40 in unk2B6, then enters the timed-wait state (enter_state_d8f4). */
-void set_flags_enter_d8f4(void *ctx, struct FieldObj *obj)
+void set_flags_enter_d8f4(struct Room *ctx, struct FieldObj *obj)
 {
     u8 *flags = &FIELD_OBJ_BYTE(obj, 0x33E);
 
@@ -4708,7 +4709,7 @@ void set_flags_enter_d8f4(void *ctx, struct FieldObj *obj)
 /* Runs the enemy's current sub-state. Once that has finished (flag bit 0 of unk1D6 set),
    it rolls 0-99 against the record's threshold (unk36): under it, the enemy starts a glide
    and both state slots switch to obj_begin_glide; otherwise its next state is unk19C. */
-void random_branch_state(void *ctx, struct FieldObj *obj)
+void random_branch_state(struct Room *ctx, struct FieldObj *obj)
 {
     EnemyFn *stateSlot = obj->ai.handler;
     EnemyFn subState = stateSlot[0];
@@ -4735,7 +4736,7 @@ void random_branch_state(void *ctx, struct FieldObj *obj)
 /* Moves an enemy into its queued next state: loads record fields 0xF, makes the queued state
    current, points both sub-state slots at obj_random_target_b, sets the state flag to 1 and runs
    the new state once. */
-void advance_to_next_state(void *ctx, struct FieldObj *obj)
+void advance_to_next_state(struct Room *ctx, struct FieldObj *obj)
 {
     load_record_fields_scaled(obj, 0xF);
     obj->ai.state = obj->ai.nextState;
@@ -4748,7 +4749,7 @@ void advance_to_next_state(void *ctx, struct FieldObj *obj)
 /* Enters the timer-overlap state (timer_overlap_state): loads the enemy's record fields and hit box,
  * sets its timer from table entry 0xB, makes timer_overlap_state the state (both stored state slots
  * fall back to setup_random_offset_state) and runs it once. */
-void enter_state_d6dc(void *ctx, struct FieldObj *obj)
+void enter_state_d6dc(struct Room *ctx, struct FieldObj *obj)
 {
     EnemyFn run;
 
@@ -4764,7 +4765,7 @@ void enter_state_d6dc(void *ctx, struct FieldObj *obj)
 
 /* Sets the enemy's 0x33E flag 0x10 and its 0x2B6 flag 0x40, then enters the timer-overlap state
  * (timer_overlap_state). */
-void set_flags_enter_d6dc(void *ctx, struct FieldObj *obj)
+void set_flags_enter_d6dc(struct Room *ctx, struct FieldObj *obj)
 {
     u8 *flags = &FIELD_OBJ_BYTE(obj, 0x33E);
 
@@ -4776,7 +4777,7 @@ void set_flags_enter_d6dc(void *ctx, struct FieldObj *obj)
 /* Runs the enemy's current sub-state handler. When that handler sets done flag bit 0 (unk1D6),
    reloads record 0x20 into the enemy and makes both handler slots obj_random_pose_short, with
    obj_state_run_advance as the next state. */
-void obj_sub_state_then_flag(void *ctx, struct FieldObj *obj)
+void obj_sub_state_then_flag(struct Room *ctx, struct FieldObj *obj)
 {
     EnemyFn *slot = obj->ai.handler;
     EnemyFn fn = slot[0];
@@ -4795,7 +4796,7 @@ void obj_sub_state_then_flag(void *ctx, struct FieldObj *obj)
  * (built from posX/posY in 8.8 fixed point but stored as s16, while point_in_box compares pixels).
  * Found: sets unk239 to 0x7F, a 120-frame countdown (unk1D4), marks the enemy busy (unk1D6 bit 1)
  * and continues with partner_seek_countdown_then_state; otherwise with setup_random_offset_state. */
-void enemy_check_entry_in_box(void *ctx, struct FieldObj *obj, EnemyFn *out)
+void enemy_check_entry_in_box(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     s16 box[8];
     u8 slot;
@@ -4804,7 +4805,7 @@ void enemy_check_entry_in_box(void *ctx, struct FieldObj *obj, EnemyFn *out)
 
     if (find_active_entry(ctx, &slot) != 0)
     {
-        partner = *(struct FieldObj **)(ctx + 0x28 + (slot << 2)); /* ctx->party[slot] */
+        partner = *(struct FieldObj **)(((u8 *)ctx) + 0x28 + (slot << 2)); /* ctx->party[slot] */
         zero = 0;
         cpu_set(&zero, box, 0x01000008); /* fill 8 halfwords with 0 */
         box[0] = obj->posX - 0x2000; /* left */
@@ -4828,7 +4829,7 @@ found:
 
 /* If the active partner stands inside the enemy's zone (its box, in 16 px tiles, tested at each tile's
  * centre), the enemy switches to tile_step_probe and flags1D6 is set to bit 1 (bit 0 cleared). */
-void probe_zone_point(void *ctx, struct FieldObj *obj, EnemyFn *out)
+void probe_zone_point(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     s16 *cells = obj->ai.sensor;
     struct ZoneLocals loc;
@@ -4837,7 +4838,7 @@ void probe_zone_point(void *ctx, struct FieldObj *obj, EnemyFn *out)
 
     if (find_active_entry(ctx, &loc.idx) != 0)
     {
-        partner = *(struct FieldObj **)(ctx + 0x28 + (loc.idx << 2));
+        partner = *(struct FieldObj **)(((u8 *)ctx) + 0x28 + (loc.idx << 2));
         bounds = loc.box;
         bounds[0] = *cells * 0x10 + 8;
         cells++;
@@ -4952,7 +4953,7 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
 /* Once the current animation has ended, turns the enemy towards the active party member
  * (8-way facing in the low 3 bits of unk24), plays the matching 4-way cell and hands over to
  * timed_step_state, running it at once. owner_entry(ctx, 0xFF) is the active party member. */
-void face_partner(void *ctx, struct FieldObj *obj, EnemyFn *out)
+void face_partner(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     struct Sprite *sprite = obj->sprite;
     EnemyFn next;
@@ -5014,7 +5015,7 @@ void face_partner(void *ctx, struct FieldObj *obj, EnemyFn *out)
  * loops for a random time picked from the four u16 at Enemy+0x136; when that runs out
  * (or the pick is 0), the closing animation (cell + 8) plays once and finish_state takes over.
  */
-void timed_step_state(void *ctx, struct FieldObj *obj, EnemyFn *out)
+void timed_step_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     struct Sprite *sprite = obj->sprite;
     u16 *holdTimer = &obj->ai.timer;
@@ -5078,7 +5079,7 @@ void timed_step_state(void *ctx, struct FieldObj *obj, EnemyFn *out)
  * flags are cleared). Once the animation ends (sprite flag 8) the sprite is unlinked, and the
  * enemy either goes to tick_store (unk1D2 set) or returns to the state saved in state[1].
  */
-void finish_state(void *ctx, struct FieldObj *enemy, EnemyFn *state)
+void finish_state(struct Room *ctx, struct FieldObj *enemy, EnemyFn *state)
 {
     struct Sprite *sprite = enemy->sprite;
 
@@ -5130,7 +5131,7 @@ void reset_move_state(void *ctx, struct FieldObj *obj)
 
 /* Counts the seek countdown (holdTimer, unk1D4) down one frame. When it runs out, sets unk239 to
    0x7F and moves the enemy on to partner_seek_after_countdown. */
-void partner_seek_countdown_then_state(void *ctx, struct FieldObj *obj, EnemyFn *out)
+void partner_seek_countdown_then_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     s32 timer = obj->ai.timer - 1;
 
@@ -5166,7 +5167,7 @@ void enter_state_c188(void *ctx, struct FieldObj *obj)
 }
 
 /* Seek state entered when the countdown ends: drops the enemy 0x40 units (posY) once. */
-void partner_seek_after_countdown(void *ctx, struct FieldObj *obj)
+void partner_seek_after_countdown(struct Room *ctx, struct FieldObj *obj)
 {
     obj->posY -= 0x40;
 }
@@ -5218,8 +5219,8 @@ void random_collide(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     {
         index = ((u32)owner->flags208 << 30) >> 31;
     }
-    collide_react((u32)owner, ent, *(owner->entries + index), dist, speed, (s8)moves->chanceX,
-                  (s8)moves->chanceY, 0x22, 0);
+    collide_react(owner, ent, *(owner->entries + index), dist, speed, (s8)moves->chanceX, (s8)moves->chanceY,
+                  0x22, 0);
     *out = step_with_box_check;
 }
 
@@ -5227,7 +5228,7 @@ void random_collide(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
  * for the active partner in its sight box (and, when the enemy has a second box, in that one too) and
  * goes to load_record_state if it finds one. When the move ends it waits a random MOVE_WAIT_TIME in
  * tick_store, then moves again with random_collide. */
-void step_with_box_check(void *ctx, struct FieldObj *ent, EnemyFn *out)
+void step_with_box_check(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     u16 *moves = ent->ai.params.wander.speed;
@@ -5274,7 +5275,7 @@ void step_with_box_check(void *ctx, struct FieldObj *ent, EnemyFn *out)
  * random as the enemy's index, sets the sprite's animation from that entry (record byte 0x22 +
  * index), loads animation 3 on the sprite and steps it once. The next state waits for the
  * sprite's flag before loading the record. */
-void load_record_state(u8 *owner, struct FieldObj *ent, EnemyFn *out)
+void load_record_state(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct Record *rec = ent->ai.rec;
 
@@ -5291,7 +5292,7 @@ void load_record_state(u8 *owner, struct FieldObj *ent, EnemyFn *out)
 /* Starts a hover enemy's wait: plays sprite record 4 at this variant's step, sets the wait timer
  * from the record, and makes tick_store the handler that counts the wait down, with
  * enemy_dash_to_owner_target after it. */
-void load_record_state_b(u8 *owner, struct FieldObj *ent, EnemyFn *out)
+void load_record_state_b(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct Record *rec = ent->ai.rec;
 
@@ -5309,7 +5310,7 @@ void load_record_state_b(u8 *owner, struct FieldObj *ent, EnemyFn *out)
 // and the 4-way facing cell toward it, the animation speed (record byte table at +0x36) and
 // the move speed (record u16 table at +0x3A) of the move's variant, and starts the move.
 // Next step: enemy_box_point_then_collide.
-void aim_and_start_move(void *ctx, struct FieldObj *obj, EnemyFn *out)
+void aim_and_start_move(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
     u8 *rec = obj->ai.rec;
@@ -5395,7 +5396,7 @@ void init_state_from_box(void *ctx, struct FieldObj *obj)
    jumping or landing) bobs the enemy: its height above the ground is the hover base plus
    amplitude * sin(phase) / 64, the phase advancing with the sprite's animation speed, and the hover
    base drifts towards Record.unk24 * 16 px above posZ by Record.unk26 per frame. */
-void enemy_hop_state_runner(u8 *owner, struct FieldObj *ent)
+void enemy_hop_state_runner(struct Room *owner, struct FieldObj *ent)
 {
     struct Record *rec = ent->ai.rec;
     EnemyFn *subState = ent->ai.handler;
@@ -5411,7 +5412,7 @@ void enemy_hop_state_runner(u8 *owner, struct FieldObj *ent)
     u16 rate;
     s32 targetHeight;
 
-    (*subState)(owner, ent, subState);
+    (*subState)(((u8 *)owner), ent, subState);
     current = *subState;
     if (current == enemy_hop_prepare_fall || current == enemy_hop_fall_then_next ||
         current == enemy_hop_jump_to_partner || current == enemy_xyz_step_done ||
@@ -5480,7 +5481,7 @@ void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     speed = (moves->words + pick)[MOVE_SPEED];
     pick = rand_below(2, mt19937_next());
     dist = (moves->words + pick)[MOVE_DIST];
-    collide_react((u32)owner, ent, partner, dist, speed, (s8)moves->chanceX, (s8)moves->chanceY, 0x22, 0);
+    collide_react(owner, ent, partner, dist, speed, (s8)moves->chanceX, (s8)moves->chanceY, 0x22, 0);
     *out = enemy_hop_wait_partner;
 }
 
@@ -5787,7 +5788,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         }
         if (owner->room == 0x83)
         {
-            if ((u8)enemy_edge_limit_check((u32)owner, ent, h0, h1, h2) == 0)
+            if ((u8)enemy_edge_limit_check(owner, ent, h0, h1, h2) == 0)
                 return;
             if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->posX <= 0x8000)
                 break;
@@ -5934,7 +5935,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         }
         if (owner->room == 0x83)
         {
-            if ((u8)enemy_edge_limit_check((u32)owner, ent, h0, h1, h2) == 0)
+            if ((u8)enemy_edge_limit_check(owner, ent, h0, h1, h2) == 0)
                 return;
             if (ent->posY > 0x26BFF && ent->posZ + ent->zOffset <= 0x2000)
                 break;
@@ -6029,7 +6030,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         }
         if (owner->room == 0x83)
         {
-            if ((u8)enemy_edge_limit_check((u32)owner, ent, h0, h1, h2) == 0)
+            if ((u8)enemy_edge_limit_check(owner, ent, h0, h1, h2) == 0)
                 return;
             if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
             {
@@ -6141,7 +6142,7 @@ void enemy_hop_fall_to_tile(struct Room *owner, struct FieldObj *ent, EnemyFn *o
 // Turns the enemy toward its home (0xFF when it is already there) and starts moving it home at
 // one of the record's 4 speeds (rec + 0x64, picked at random), with movement mode 4, its
 // movement cell and the record's sprite value for its index; then waits in enemy_wait_after_step_c.
-void enemy_hop_return_home(u32 r0, struct FieldObj *ent, EnemyFn *out)
+void enemy_hop_return_home(struct Room *r0, struct FieldObj *ent, EnemyFn *out)
 {
     // rec, index and homeX/homeY read through ent + 0x58, as the original does.
     u8 *base58 = (u8 *)ent + 0x58;
@@ -6212,7 +6213,7 @@ u8 enemy_partner_in_sensor(struct Room *owner, struct FieldObj *ent)
 /* Returns 1 if the enemy may land on the floor its probe found, 0 at a ledge or past the
  * left map limit (x <= 0x5000). owner is unused. h0..h2 are the probe heights from
  * obj_probe_tile_heights; 0x7FFFFFFF and -1 mark the sentinel values for "no floor". */
-u32 enemy_edge_limit_check(u32 owner, struct FieldObj *ent, s32 h0, s32 h1, s32 h2)
+u32 enemy_edge_limit_check(struct Room *owner, struct FieldObj *ent, s32 h0, s32 h1, s32 h2)
 {
     u32 dir = ent->dir;
 
@@ -6447,7 +6448,7 @@ void enemy_kick_after_probe(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     strength = ((u16 *)table)[pick];
     pick = rand_below(2, mt19937_next());
     offset = ((u16 *)table)[pick + 0x18];
-    collide_react((u32)owner, ent, partner, offset, strength, (s8)table[0x40], (s8)table[0x41], 0x22, 0);
+    collide_react(owner, ent, partner, offset, strength, (s8)table[0x40], (s8)table[0x41], 0x22, 0);
     *out = enemy_run_until_contact;
 }
 
@@ -6808,7 +6809,7 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
  * once at the variant's rate (EnemyRec.frames, byte 0x1E + variant), it shows frame group 1
  * facing its direction (the 8-way facing halved to four directions) and
  * enemy_switch_to_free_partner takes over. */
-void enemy_timer_then_cell(u8 *owner, struct FieldObj *ent, void **out)
+void enemy_timer_then_cell(struct Room *owner, struct FieldObj *ent, void **out)
 {
     struct EnemyRec *rec = ent->ai.rec;
     u16 *timer = &ent->ai.waitTimer;

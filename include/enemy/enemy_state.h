@@ -8,10 +8,10 @@ struct Room;
 
 /* Enemy random-pose and wander choices and the first enemy state handlers. */
 
-void obj_random_pose(void *ctx, struct FieldObj *obj, u32 *out);
-void obj_pick_next_state(void *ctx, struct FieldObj *obj, u32 *handlers);
-void obj_find_active_state(void *ctx, struct FieldObj *obj, u32 *out);
-void obj_begin_glide(void *ctx, struct FieldObj *obj, u32 *handlers);
+void obj_random_pose(struct Room *ctx, struct FieldObj *obj, u32 *out);
+void obj_pick_next_state(struct Room *ctx, struct FieldObj *obj, u32 *handlers);
+void obj_find_active_state(struct Room *ctx, struct FieldObj *obj, u32 *out);
+void obj_begin_glide(struct Room *ctx, struct FieldObj *obj, u32 *handlers);
 void obj_random_target_b(struct Room *owner, struct FieldObj *obj, u32 *next);
 void obj_move_to_target(struct Room *owner, struct FieldObj *obj, u32 *out);
 void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, u32 *out);
