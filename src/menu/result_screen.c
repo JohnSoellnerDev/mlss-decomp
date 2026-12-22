@@ -326,13 +326,13 @@ void state_display_entry_draw(struct ResultCount *count)
             }
         }
         if (now < gainUntil)
-            draw_big_digits_pal12(gainBcd, gainX, gainY, (info->until >> 12) & 1);
+            draw_big_digits_luigi(gainBcd, gainX, gainY, (info->until >> 12) & 1);
         else
-            draw_big_digits_pal11(gainBcd, gainX, gainY, (info->until >> 12) & 1);
+            draw_big_digits_mario(gainBcd, gainX, gainY, (info->until >> 12) & 1);
         if (now < totalUntil)
-            draw_digits_pal12(totalBcd, totalX, totalY, (count->until >> 12) & 1);
+            draw_digits_luigi(totalBcd, totalX, totalY, (count->until >> 12) & 1);
         else
-            draw_digits_pal11(totalBcd, totalX, totalY, (count->until >> 12) & 1);
+            draw_digits_mario(totalBcd, totalX, totalY, (count->until >> 12) & 1);
         if (now < gainUntil)
         {
             u16 *oam;
@@ -795,7 +795,7 @@ void task_countdown_digits(struct TaskNode *obj)
 
     if (obj->timer == 0)
     {
-        draw_digits_pal11(obj->index, obj->x + 8, obj->y - 8, 0);
+        draw_digits_mario(obj->index, obj->x + 8, obj->y - 8, 0);
     }
     else if (--obj->timer != 0)
     {
@@ -823,7 +823,7 @@ void task_countdown_digits(struct TaskNode *obj)
         oam[2] = 0xB390;
         oam[6] = 0xB3A0;
         gSys.oamCur = oam + 8;
-        draw_digits_pal11(obj->index, obj->x + 8, obj->y - 8, 0);
+        draw_digits_mario(obj->index, obj->x + 8, obj->y - 8, 0);
     }
     else
     {
@@ -884,7 +884,7 @@ void state_digits_slide(struct TaskNode *obj)
         oam[2] = 0xB390;
         oam[6] = 0xB3A0;
         gSys.oamCur = oam + 8;
-        draw_digits_pal11(obj->index, obj->x + 8, obj->y - 8, 0);
+        draw_digits_mario(obj->index, obj->x + 8, obj->y - 8, 0);
     }
 }
 
@@ -1653,7 +1653,7 @@ void state_draw_value_step(struct TaskNode *owner)
     s32 rightEdge = number_right_edge(value, 0xB8);
     struct Sprite *sprite;
 
-    draw_big_digits_pal11(value, rightEdge, rowY, 0);
+    draw_big_digits_mario(value, rightEdge, rowY, 0);
     if (++owner->timer > 9)
     {
         sprite = sprite_create(0x7003, 8, 0, 1);
@@ -1681,7 +1681,7 @@ void state_add_points_to_hero(struct TaskNode *owner)
     s32 rightEdge = number_right_edge(points, 0xB8);
     s32 timer;
 
-    draw_big_digits_pal11(points, rightEdge, rowSlot, 0);
+    draw_big_digits_mario(points, rightEdge, rowSlot, 0);
     timer = (u16)owner->timer + 1;
     owner->timer = timer;
     if ((s16)timer > 9)
@@ -2858,7 +2858,7 @@ void state_pose_draw_free(struct TaskNode *owner)
     s32 rightX = number_right_edge(number, 0xB8);
     struct Sprite *sprite;
 
-    draw_big_digits_pal11(number, rightX, rowY, 0);
+    draw_big_digits_mario(number, rightX, rowY, 0);
     sprite = owner->obj;
     if (sprite->flags.bits.animDone)
     {
@@ -2919,7 +2919,7 @@ void state_map_copy_and_list(struct TaskNode *owner)
 // the owner's position.
 void draw_obj_at_xy(struct TaskNode *owner)
 {
-    draw_digits_pal11(owner->index, owner->x + 8, owner->y - 8, 0);
+    draw_digits_mario(owner->index, owner->x + 8, owner->y - 8, 0);
 }
 
 /* Once the world is free, adds a list task (state_wait_result_then_close) that waits for the result,
@@ -2941,7 +2941,7 @@ void state_spawn_list_entry(struct TaskNode *owner)
 /* Draws the total of a count that is done. */
 void draw_entry_flags(struct ResultCount *count)
 {
-    draw_digits_pal11(count->u.total, count->x, count->y, (count->until >> 12) & 1);
+    draw_digits_mario(count->u.total, count->x, count->y, (count->until >> 12) & 1);
 }
 
 void result_screen_wait_load(struct TaskNode *owner)
@@ -3007,7 +3007,7 @@ void turn_wait_enemy_script(struct TaskNode *owner)
         if (gWorld->command == 2)
         {
             for (i = 0; i < 2; i++)
-                hp_panel_set_mode(i, 0);
+                hp_panel_set_mode(i, HP_PANEL_HP_AND_BP);
         }
         owner->fn = turn_end;
     }
@@ -3242,7 +3242,7 @@ void state_cursor_anim_step(struct TaskNode *owner)
     s32 number = owner->index;
     s32 right_x = number_right_edge(number, 0xB8);
 
-    draw_big_digits_pal11(number, right_x, row_y, 0);
+    draw_big_digits_mario(number, right_x, row_y, 0);
     if (++owner->timer > 9)
     {
         task_list_add(&gWorld->lateTasks, state_scroll_clamp_then_finish);

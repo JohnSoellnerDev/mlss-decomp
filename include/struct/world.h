@@ -30,7 +30,10 @@ enum BattleCommand
     COMMAND_SOLO = 0,
     COMMAND_BROS = 1,
     COMMAND_ITEM = 2,
-    COMMAND_FLEE = 3
+    COMMAND_FLEE = 3,
+    /* only blocks of the ring, never in World.command */
+    COMMAND_BLANK = 4,
+    COMMAND_BACK = 5 /* ends the choice of a target or a list entry */
 };
 
 /* The lists behind the first three */
@@ -105,11 +108,11 @@ struct WorldDisplayFlagsBits
     u8 perfect : 1; /* every press of the bros attack was right */
     u8 popupBusy : 1; /* a popup is on the screen (set in every frame it is) */
     u8 heroJumps : 1; /* a hero jumps for fun (bro_jump_try) */
-    u8 hidePanels : 1;
+    u8 hideSigns : 1; /* no signs over the bros in the enemies' turn */
     u8 unpackBusy : 1;
     u8 lineBuffer : 1; /* the half of BattleWork.lines that is shown */
     u8 textChanged : 1;
-    u8 : 1;
+    u8 hidePanels : 1; /* never set */
 } __attribute__((packed));
 
 union WorldDisplayFlagsByte

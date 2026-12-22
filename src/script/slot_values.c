@@ -186,7 +186,7 @@ u32 world_frame_index(struct BattleScript *owner)
             return -1;
         return gWorld->active->body.target->part->slot + 0x11;
     }
-    if (entry->work.icon.kind == 5)
+    if (entry->work.icon.kind == COMMAND_BACK)
         return 0x10;
     if ((gWorld->soloCursor & CURSOR_AWAY) == 0)
         return gWorld->soloCursor + 4;
@@ -216,7 +216,7 @@ u32 world_frame_index_b(struct BattleScript *owner)
             return -1;
         return gWorld->active->body.target->part->slot + 0x11;
     }
-    if (entry->work.icon.kind == 5)
+    if (entry->work.icon.kind == COMMAND_BACK)
         return 0x10;
     if ((gWorld->brosCursor & CURSOR_AWAY) == 0)
         return gWorld->turnFlags.bits.brosLevel;
@@ -1169,7 +1169,7 @@ u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
         set_world_flag0(args[0]);
         break;
     case 2:
-        gWorld->displayFlags.bits.hidePanels = args[0] == 0;
+        gWorld->displayFlags.bits.hideSigns = args[0] == 0;
         if (args[0] != 0)
         {
             dodge_signs_update();

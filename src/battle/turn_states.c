@@ -1344,7 +1344,7 @@ void turn_choose_item(struct TaskNode *owner)
         list_window_close();
         cursor_point_at_active(CURSOR_ON_ACTIVE);
         for (j = 0; j < 2; j++)
-            hp_panel_set_mode(j, 0);
+            hp_panel_set_mode(j, HP_PANEL_HP_AND_BP);
         gWorld->item = 0xFF;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
         hint_window_set_mode(HINT_COMMANDS);
@@ -1363,16 +1363,16 @@ void turn_choose_item(struct TaskNode *owner)
         switch (gWorld->usedItem->kind)
         {
         case ITEM_KIND_HEAL_HP:
-            hp_panel_set_mode(0, 2);
-            hp_panel_set_mode(1, 2);
+            hp_panel_set_mode(0, HP_PANEL_HP);
+            hp_panel_set_mode(1, HP_PANEL_HP);
             break;
         case ITEM_KIND_HEAL_BP:
-            hp_panel_set_mode(0, 1);
-            hp_panel_set_mode(1, 1);
+            hp_panel_set_mode(0, HP_PANEL_BP);
+            hp_panel_set_mode(1, HP_PANEL_BP);
             break;
         default:
-            hp_panel_set_mode(0, 0);
-            hp_panel_set_mode(1, 0);
+            hp_panel_set_mode(0, HP_PANEL_HP_AND_BP);
+            hp_panel_set_mode(1, HP_PANEL_HP_AND_BP);
             break;
         }
     }

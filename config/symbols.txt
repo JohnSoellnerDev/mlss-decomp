@@ -4587,10 +4587,10 @@
 0810DF48 cursor_point_at_active thumb
 0810DF98 cursor_set_position thumb
 0810DFD0 number_right_edge thumb
-0810DFE4 draw_big_digits_pal12 thumb
-0810E050 draw_digits_pal12 thumb
-0810E0BC draw_big_digits_pal11 thumb
-0810E128 draw_digits_pal11 thumb
+0810DFE4 draw_big_digits_luigi thumb
+0810E050 draw_digits_luigi thumb
+0810E0BC draw_big_digits_mario thumb
+0810E128 draw_digits_mario thumb
 0810E194 command_block_put_back thumb
 0810E1D8 command_block_take_out thumb
 0810E234 command_block_hop thumb

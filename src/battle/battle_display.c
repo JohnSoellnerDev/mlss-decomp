@@ -853,19 +853,15 @@ void bro_jump_land(struct TaskNode *task)
     task->fn = NULL;
 }
 
-/* Kinds of command blocks after those of enum BattleCommand */
-#define BLOCK_BLANK 4
-#define BLOCK_BACK 5 /* ends the choice of a target or a list entry */
-
 /* The kind of the i-th block of the ring */
 #define COMMAND_BLOCK_KIND(kind, kinds, i, base) \
     {                                            \
         if (kinds != NULL)                       \
             kind = kinds[i];                     \
         else                                     \
-            kind = BLOCK_BACK;                   \
+            kind = COMMAND_BACK;                 \
         if (kind == 0x7F)                        \
-            kind = BLOCK_BLANK;                  \
+            kind = COMMAND_BLANK;                \
         else if (kinds != NULL)                  \
             kind += base;                        \
     }
@@ -927,9 +923,14 @@ void command_ring_fill(struct CommandRing *ring)
     ring->fn = command_ring_open;
 }
 
-/* Obj.state of a command block (set by command_ring_update) */
+/* work.icon.state of a command block (set by command_ring_update) */
+#define CMD_BLOCK_STATE_NORMAL 0
 #define CMD_BLOCK_STATE_DISABLED 1 /* greyed out: a jump bounces off it but can't pick it */
 #define CMD_BLOCK_STATE_PASS_THROUGH 2 /* a jump goes through it */
+#define COMMAND_GREYED 5 /* the first of the pictures of greyed out blocks */
+#define RING_RADIUS 0x2000 /* when it is open */
+#define RING_EYE_HEIGHT 0x6400 /* of the one who looks at it; blocks further back are drawn higher */
+#define RING_BLOCK_Z 0x3000 /* the blocks float this high above the bro */
 #define CMD_BLOCK_TOP_Z 0x3000 /* height (8.8) a bro's head reaches when it hits a command block */
 
 extern u8 gCommandLabelTiles[];
@@ -983,7 +984,7 @@ void command_ring_open(struct CommandRing *ring)
     command_ring_update(ring);
     if (((gWorld->blockRadius += 0x400) << 16) > 0x1FFF0000)
     {
-        gWorld->blockRadius = 0x2000;
+        gWorld->blockRadius = RING_RADIUS;
         if (gWorld->commandBlocks[gWorld->commandRing->index]->state != NULL)
         {
             ring->fn = command_ring_wait_block;
@@ -1026,6 +1027,12 @@ void command_ring_close(struct CommandRing *ring)
     }
 }
 
+/* The bro fights, but can't act now */
+#define BRO_HELPLESS(bro) ((bro)->body.mode.bits.side == SIDE_HERO && ((bro)->status & STATUS_NO_TURN) != 0)
+
+/* Size (0x1000: normal) of a block `depth` in front of the middle of the ring, or behind it (negative) */
+#define RING_SCALE(depth) DIV(0xC80000, 0xC80 - (depth) / 16)
+
 /* Turns the ring until the chosen block is in front, places the blocks in perspective and greys out the
  * commands that are not possible now. The chosen one bobs. */
 void command_ring_update(struct CommandRing *ring)
@@ -1035,58 +1042,58 @@ void command_ring_update(struct CommandRing *ring)
     struct ActorPart *bro;
     s32 activeX;
     s32 activeY;
-    s32 timer;
-    s32 counter;
-    s32 statusSlot;
-    s32 scroll;
-    s32 scrollTarget;
-    s32 delta;
-    s32 half;
+    s32 count;
+    s32 ringRadius;
+    s32 index;
+    s32 angle;
+    s32 targetAngle;
+    s32 diff;
+    s32 step;
     s32 i;
     s32 state;
     s32 anim;
-    s32 radius;
-    s32 sineIdx;
+    s32 scale;
+    s32 ownAngle;
     s32 dx;
     s32 dy;
 
     active = gWorld->active;
     activeX = active->body.posX;
     activeY = active->body.posY;
-    timer = ring->shown;
-    counter = (s16)gWorld->blockRadius;
-    statusSlot = gWorld->commandRing->index;
-    scroll = (s16)gWorld->blockAngle;
+    count = ring->shown;
+    ringRadius = (s16)gWorld->blockRadius;
+    index = gWorld->commandRing->index;
+    angle = (s16)gWorld->blockAngle;
 
-    scrollTarget = DIV(statusSlot << 8, timer);
-    delta = (scrollTarget - scroll) & 0xFF;
-    half = DIV((timer / 2) + 0x20, timer);
-    if (delta <= 0x7F)
+    targetAngle = DIV(index << 8, count);
+    diff = (targetAngle - angle) & 0xFF;
+    step = DIV((count / 2) + 0x20, count);
+    if (diff <= 0x7F)
     {
-        if (delta < half)
+        if (diff < step)
         {
-            scroll = scrollTarget;
+            angle = targetAngle;
         }
         else
         {
-            scroll += half;
+            angle += step;
         }
     }
     else
     {
-        delta -= 0x100;
-        if (delta > -half)
+        diff -= 0x100;
+        if (diff > -step)
         {
-            scroll = scrollTarget;
+            angle = targetAngle;
         }
         else
         {
-            scroll -= half;
+            angle -= step;
         }
     }
-    scroll &= 0xFF;
-    gWorld->blockAngle = scroll;
-    if (timer > 1)
+    angle &= 0xFF;
+    gWorld->blockAngle = angle;
+    if (count > 1)
     {
         gSys.keys[1].interval = 8;
     }
@@ -1102,42 +1109,40 @@ void command_ring_update(struct CommandRing *ring)
         {
             continue;
         }
-        state = 0;
+        state = CMD_BLOCK_STATE_NORMAL;
         switch (slot->work.icon.kind)
         {
         case COMMAND_SOLO:
-        case 4:
+        case COMMAND_BLANK:
             break;
         case COMMAND_BROS:
             bro = gWorld->fig[0];
-            if (bro->body.mode.bits.side != SIDE_HERO || gWorld->fig[1]->body.mode.bits.side != 1 ||
+            if (bro->body.mode.bits.side != SIDE_HERO || gWorld->fig[1]->body.mode.bits.side != SIDE_HERO ||
                 gWorld->brosCount == 0 || (bro->status & STATUS_NO_TURN) != 0 ||
                 (gWorld->fig[1]->status & STATUS_NO_TURN) != 0)
             {
-                state = 1;
+                state = CMD_BLOCK_STATE_DISABLED;
             }
             break;
         case COMMAND_ITEM:
             if (gWorld->itemCount == 0 || (active->status & STATUS_NO_ITEMS) != 0)
             {
-                state = 1;
+                state = CMD_BLOCK_STATE_DISABLED;
             }
             break;
         case COMMAND_FLEE:
-            if ((gWorld->pickedBattle->flags & BATTLE_NO_FLEE) != 0 ||
-                (gWorld->fig[0]->body.mode.bits.side == 1 &&
-                 (gWorld->fig[0]->status & STATUS_NO_TURN) != 0) ||
-                (gWorld->fig[1]->body.mode.bits.side == 1 && (gWorld->fig[1]->status & STATUS_NO_TURN) != 0))
+            if ((gWorld->pickedBattle->flags & BATTLE_NO_FLEE) != 0 || BRO_HELPLESS(gWorld->fig[0]) ||
+                BRO_HELPLESS(gWorld->fig[1]))
             {
-                state = 1;
+                state = CMD_BLOCK_STATE_DISABLED;
             }
             break;
-        case 5:
+        case COMMAND_BACK:
             gWorld->commandRing->index = 0;
-            statusSlot = 0;
-            if (active->body.target != 0)
+            index = 0;
+            if (active->body.target != NULL)
             {
-                state = 2;
+                state = CMD_BLOCK_STATE_PASS_THROUGH;
             }
             break;
         }
@@ -1147,60 +1152,60 @@ void command_ring_update(struct CommandRing *ring)
             continue;
         }
         anim = slot->work.icon.kind;
-        if (anim == 5)
+        if (anim == COMMAND_BACK)
         {
-            anim = 4;
+            anim = COMMAND_BLANK;
         }
-        if (state == 1)
+        if (state == CMD_BLOCK_STATE_DISABLED)
         {
-            anim += 5;
+            anim += COMMAND_GREYED;
         }
         if (slot->sprite->anim != anim)
         {
             sprite_set_action(slot, anim, 0, 0);
         }
 
-        if (timer > 1)
+        if (count > 1)
         {
-            sineIdx = DIV(i << 8, timer) - scroll;
-            dx = (counter * (gSineTable[sineIdx & 0xFF] / 64)) / 256;
-            dy = (counter * (gCosineTable[sineIdx & 0xFF] / 64)) / 256 - 0x2000;
-            radius = DIV(0xC80000, 0xC80 - dy / 16);
-            slot->posX = activeX + (dx * radius) / 0x1000;
-            slot->posY = activeY + (radius * 25 * 0x400) / 0x1000 - 0x6400;
+            ownAngle = DIV(i << 8, count) - angle;
+            dx = (ringRadius * (gSineTable[ownAngle & 0xFF] / 64)) / 256;
+            dy = (ringRadius * (gCosineTable[ownAngle & 0xFF] / 64)) / 256 - RING_RADIUS;
+            scale = RING_SCALE(dy);
+            slot->posX = activeX + (dx * scale) / 0x1000;
+            slot->posY = activeY + (scale * RING_EYE_HEIGHT) / 0x1000 - RING_EYE_HEIGHT;
             slot->targetX = activeX + dx;
             slot->targetY = activeX + dy;
         }
         else
         {
-            radius = DIV(0xC80000, 0xC80 - (counter - 0x2000) / 16);
+            scale = RING_SCALE(ringRadius - RING_RADIUS);
             slot->posX = activeX;
-            slot->posY = activeY + (radius * 25 * 0x400) / 0x1000 - 0x6400;
+            slot->posY = activeY + (scale * RING_EYE_HEIGHT) / 0x1000 - RING_EYE_HEIGHT;
         }
 
-        if (i == statusSlot && state == 0)
+        if (i == index && state == CMD_BLOCK_STATE_NORMAL)
         {
             if (ring->hopSpeed != 0)
             {
                 slot->posZ += ring->hopSpeed;
                 ring->hopSpeed -= 0x80;
-                if (((gSineTable[1] / 64) * 2 + 0x3000) >= slot->posZ)
+                if (((gSineTable[1] / 64) * 2 + RING_BLOCK_Z) >= slot->posZ)
                 {
-                    slot->timer = state;
-                    ring->hopSpeed = state;
+                    slot->timer = 0;
+                    ring->hopSpeed = 0;
                 }
             }
             else
             {
-                slot->posZ = (gSineTable[(slot->timer++ * 4 + 1) & 0xFF] / 64) * 2 + 0x3000;
+                slot->posZ = (gSineTable[(slot->timer++ * 4 + 1) & 0xFF] / 64) * 2 + RING_BLOCK_Z;
             }
         }
         else
         {
-            slot->posZ = 0x3000;
+            slot->posZ = RING_BLOCK_Z;
         }
 
-        if (state == 2)
+        if (state == CMD_BLOCK_STATE_PASS_THROUGH)
         {
             slot->sprite->oam.bits.objMode = 1;
             slot->sprite->scaleX = 0x80;
@@ -1209,10 +1214,10 @@ void command_ring_update(struct CommandRing *ring)
         else
         {
             slot->sprite->oam.bits.objMode = 0;
-            slot->sprite->scaleX = radius / 0x10;
-            slot->sprite->scaleY = radius / 0x10;
+            slot->sprite->scaleX = scale / 0x10;
+            slot->sprite->scaleY = scale / 0x10;
         }
-        if (i != statusSlot)
+        if (i != index)
         {
             slot->sprite->oam.bits.objMode = 1;
         }
@@ -1244,18 +1249,18 @@ void command_ring_draw_labels(void)
         {
             pic = slot->sprite;
             kind = pic->anim;
-            if (kind == 5)
+            if (kind == COMMAND_BACK)
             {
-                kind = 4;
+                kind = COMMAND_BLANK;
             }
-            if (kind > 4)
+            if (kind > COMMAND_BLANK)
             {
-                kind -= 5;
+                kind -= COMMAND_GREYED;
             }
             posX = pic->x;
             posY = pic->y;
             tile = gCommandLabelTiles[kind] + 0x5D;
-            if (kind == 3)
+            if (kind == COMMAND_FLEE)
             {
                 attrX = (posX - 8) & 0x1FF;
                 entry->attr0 = ((posY - 4) & 0xFF) | 0x4000;
@@ -1434,16 +1439,17 @@ s32 command_block_check_hit(u32 slot)
     {
         return 0;
     }
-    if (block->work.icon.kind == 4)
+    switch (block->work.icon.kind)
     {
+    case COMMAND_SOLO:
+    case COMMAND_BROS:
+    case COMMAND_ITEM:
+    case COMMAND_FLEE:
+        break;
+    case COMMAND_BACK:
         return -1;
-    }
-    if (block->work.icon.kind > 4)
-    {
-        if (block->work.icon.kind == 5)
-        {
-            return -1;
-        }
+    case COMMAND_BLANK:
+        return -1;
     }
     play_sound(SE_MENU_PICK, -1);
     return 1;
@@ -1462,11 +1468,11 @@ static inline void set_affine_height(s32 slot, s32 height)
 
 /* One number rolls over to the next, as on a drum: the old one turns away while the new one turns in (`angle`
  * 0-0x40). */
-void draw_big_number_rolling(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
+void draw_big_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle)
 {
     if (angle == 0)
     {
-        draw_big_digits(hiDigits, x, y);
+        draw_big_digits(oldDigits, x, y);
     }
     else
     {
@@ -1487,104 +1493,104 @@ void draw_big_number_rolling(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle
         y = (y - cosine * 5 / 256) & 0xFF;
         do
         {
-            s32 tile = (hiDigits & 0xF) * 2 + 0xC0;
+            s32 tile = (oldDigits & 0xF) * 2 + BIG_DIGITS;
 
             x = (x - 8) & 0x1FF;
             oam[0] = y | 0x8100;
             oam[1] = x | (affineSlot << 9);
-            oam[2] = tile | 0xB000;
+            oam[2] = tile | (PALETTE_MARIO << 12);
             oam += 4;
-            hiDigits >>= 4;
-        } while (hiDigits != 0);
+            oldDigits >>= 4;
+        } while (oldDigits != 0);
         affineSlot--;
         set_affine_height(affineSlot, cosine);
         y = (startY + sine * 5 / 256) & 0xFF;
         x = startX;
         do
         {
-            s32 tile = (loDigits & 0xF) * 2 + 0xC0;
+            s32 tile = (newDigits & 0xF) * 2 + BIG_DIGITS;
 
             x = (x - 8) & 0x1FF;
             oam[0] = y | 0x8100;
             oam[1] = x | (affineSlot << 9);
-            oam[2] = tile | 0xB000;
+            oam[2] = tile | (PALETTE_MARIO << 12);
             oam += 4;
-            loDigits >>= 4;
-        } while (loDigits != 0);
+            newDigits >>= 4;
+        } while (newDigits != 0);
         gWorld->affine.bits.affineNext = affineSlot - 1;
         gSys.oamCur = oam;
     }
 }
 
 /* The same with small digits, and only the digits that change roll. */
-void draw_number_rolling(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle)
+void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle)
 {
     angle &= 0x3F;
     if (angle == 0)
     {
-        draw_small_digits(hiDigits, x, y, 0);
+        draw_small_digits(oldDigits, x, y, 0);
     }
     else
     {
         u16 *oam;
-        s32 x0;
-        s32 y0;
+        s32 startX;
+        s32 startY;
         s32 sine;
         s32 cosine;
         s32 affineSlot;
         s32 attr0;
-        s32 hiRest;
-        s32 loRest;
+        s32 oldRest;
+        s32 newRest;
 
         oam = gSys.oamCur;
-        x0 = x;
-        y0 = y;
+        startX = x;
+        startY = y;
         sine = gSineTable[angle & 0xFF] / 64;
         cosine = gCosineTable[angle & 0xFF] / 64;
         affineSlot = gWorld->affine.bits.affineNext;
         set_affine_height(affineSlot, sine);
         attr0 = (y - cosine * 7 / 256) & 0xFF;
-        hiRest = hiDigits;
-        loRest = loDigits;
+        oldRest = oldDigits;
+        newRest = newDigits;
         do
         {
-            if ((hiRest & 0xF) != (loRest & 0xF))
+            if ((oldRest & 0xF) != (newRest & 0xF))
             {
-                s32 tile = (hiRest & 0xF) * 2 + 0x49;
+                s32 tile = (oldRest & 0xF) * 2 + SMALL_DIGITS;
 
                 x = (x - 8) & 0x1FF;
                 oam[0] = attr0 | 0x8100;
                 oam[1] = x | (affineSlot << 9);
-                oam[2] = tile | 0xB000;
+                oam[2] = tile | (PALETTE_MARIO << 12);
                 oam += 4;
             }
-            hiRest >>= 4;
-            loRest >>= 4;
-        } while (hiRest != 0);
+            oldRest >>= 4;
+            newRest >>= 4;
+        } while (oldRest != 0);
         affineSlot--;
         set_affine_height(affineSlot, cosine);
-        attr0 = (y0 + sine * 7 / 256) & 0xFF;
-        x = x0;
+        attr0 = (startY + sine * 7 / 256) & 0xFF;
+        x = startX;
         do
         {
-            s32 tile = (loDigits & 0xF) * 2 + 0x49;
+            s32 tile = (newDigits & 0xF) * 2 + SMALL_DIGITS;
 
             x = (x - 8) & 0x1FF;
-            if ((hiDigits & 0xF) != (loDigits & 0xF))
+            if ((oldDigits & 0xF) != (newDigits & 0xF))
             {
                 oam[0] = attr0 | 0x8100;
                 oam[1] = (affineSlot << 9) | x;
             }
             else
             {
-                oam[0] = y0 | 0x8000;
+                oam[0] = startY | 0x8000;
                 oam[1] = x;
             }
-            oam[2] = tile | 0xB000;
+            oam[2] = tile | (PALETTE_MARIO << 12);
             oam += 4;
-            hiDigits >>= 4;
-            loDigits >>= 4;
-        } while (loDigits != 0);
+            oldDigits >>= 4;
+            newDigits >>= 4;
+        } while (newDigits != 0);
         gWorld->affine.bits.affineNext = affineSlot - 1;
         gSys.oamCur = oam;
     }
@@ -1618,12 +1624,12 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRig
         x = number_right_edge(digits, x);
     do
     {
-        s32 glyphTile = (digits & 0xF) * 2 + 0x49;
+        s32 tile = (digits & 0xF) * 2 + SMALL_DIGITS;
 
         x = (x - 8) & 0x1FF;
         oam[0] = y | 0x8300;
         oam[1] = x | (slot << 9);
-        oam[2] = glyphTile | 0xB000;
+        oam[2] = tile | (PALETTE_MARIO << 12);
         oam += 4;
         digits >>= 4;
     } while (digits != 0);
@@ -1724,6 +1730,9 @@ void cursor_point_at_part(struct ActorPart *part, s32 action)
     cursor_place(x, y, z, action, 0x7001);
 }
 
+#define LIST_ROW_HEIGHT 11
+#define LIST_ROWS_SHOWN 5
+
 /* The lists show 5 lines at once and wrap around. */
 void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
 {
@@ -1776,7 +1785,7 @@ void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
     }
     x = (gListWindowX[list] << 3) + 4 + battle_map_camera_x(gWorld->battleMap);
     y = battle_map_camera_y(gWorld->battleMap);
-    rowOffset = index * 0xB + (gListWindowY[list] << 3);
+    rowOffset = index * LIST_ROW_HEIGHT + (gListWindowY[list] << 3);
     cursor_place(x, 0, y - rowOffset - 0x18, mode, 0x7001);
 }
 
@@ -1956,35 +1965,38 @@ static inline struct Actor *fig_handle(struct ActorPart *f)
 
 extern u32 *gTextLangTable[];
 
-static inline struct TileWindow *world_slot4(void)
+static inline struct TileWindow *tile_window(void)
 {
     return gWorld->tileWindow;
 }
 
-/* Pixel height of `rows` list rows (11 pixels each), stored in `dst`. */
-#define LIST_PIXELS(dst, rows) \
-    do                         \
-    {                          \
-        (dst) = (rows);        \
-        (dst) *= 11;           \
+#define TEXT_NORMAL 1 /* palettes of the text */
+#define TEXT_GREY 3
+
+/* Pixel height of `rows` list rows, stored in `dst`. */
+#define LIST_PIXELS(dst, rows)    \
+    do                            \
+    {                             \
+        (dst) = (rows);           \
+        (dst) *= LIST_ROW_HEIGHT; \
     } while (0)
 
 /* Draws the lines of the list, grey when the entry can't be used now, until the scanline is over 0x46 and goes
  * on in the next frame. */
 void list_window_fill(struct ListWindow *list)
 {
-    void *bank;
+    void *tiles;
     s32 count;
     u8 *items;
     s16 scroll;
     s32 kind;
     s32 row;
-    s32 idx;
+    s32 entry;
     s32 item;
-    u32 vslot;
+    u32 line;
 
     kind = list->kind & 0xF;
-    bank = gWorld->tileBank;
+    tiles = gWorld->tileBank;
     row = list->row;
     items = list->items;
     switch (kind)
@@ -2004,18 +2016,18 @@ void list_window_fill(struct ListWindow *list)
     }
     if (row == 0)
     {
-        MEM_FILL(0, bank, 0x10E0);
+        MEM_FILL(0, tiles, 0x10E0);
     }
     scroll = gWorld->listScroll[kind];
 
     while (1)
     {
-        idx = scroll + row;
-        if (idx >= count)
+        entry = scroll + row;
+        if (entry >= count)
         {
-            idx -= count;
+            entry -= count;
         }
-        item = items[idx];
+        item = items[entry];
 
         switch (kind)
         {
@@ -2028,83 +2040,83 @@ void list_window_fill(struct ListWindow *list)
                 (row == 1 && (active->status & STATUS_NO_HAMMER)) ||
                 (row == 2 && (active->status & STATUS_NO_HAND)))
             {
-                pal = 3;
+                pal = TEXT_GREY;
             }
             else
             {
-                pal = 1;
+                pal = TEXT_NORMAL;
             }
-            draw_text(bank, 9, 0, row * 0xB + 1, (u8 *)gTextLangTable[gSys.lang][item], pal);
+            draw_text(tiles, 9, 0, row * LIST_ROW_HEIGHT + 1, (u8 *)gTextLangTable[gSys.lang][item], pal);
             break;
         }
-        case 1:
+        case LIST_BROS:
         {
             struct ActorPart *active = gWorld->active;
             struct BrosAttack *attack = &gWorld->brosAttackRows[item];
             u32 pal;
             u32 y;
-            s32 frame;
+            s32 cost;
 
             if ((gWorld->brosLevels >> (item << 1)) & 2)
             {
-                frame = attack->cost;
+                cost = attack->cost;
             }
             else
             {
-                frame = attack->costEarly;
+                cost = attack->costEarly;
             }
-            if (frame > active->bp ||
+            if (cost > active->bp ||
                 (((active->status & STATUS_SEALED) >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
             {
-                pal = 3;
+                pal = TEXT_GREY;
             }
             else
             {
-                pal = 1;
+                pal = TEXT_NORMAL;
             }
-            y = row * 0xB + 1;
-            draw_text(bank, 0xC, 0, y, (u8 *)attack->text[gSys.lang][0], pal);
-            draw_text_number(bank, 0xC, 0x60, y, frame, pal, 1, NULL);
+            y = row * LIST_ROW_HEIGHT + 1;
+            draw_text(tiles, 0xC, 0, y, (u8 *)attack->text[gSys.lang][0], pal);
+            draw_text_number(tiles, 0xC, 0x60, y, cost, pal, 1, NULL);
             break;
         }
-        case 2:
+        case LIST_ITEMS:
         {
-            u32 heroValue;
+            u32 owned;
             u32 pal;
-            u32 marked;
-            s32 slot;
+            u32 useful;
+            s32 i;
             u32 y;
 
-            heroValue = gParty->items[item];
-            pal = 3;
-            if (heroValue != 0)
+            owned = gParty->items[item];
+            pal = TEXT_GREY;
+            if (owned != 0)
             {
-                pal = 1;
+                pal = TEXT_NORMAL;
             }
-            marked = 0;
-            for (slot = 0; slot < 2; slot++)
+            useful = 0;
+            for (i = 0; i < 2; i++)
             {
-                struct ActorPart *fig = gWorld->fig[slot];
+                struct ActorPart *bro = gWorld->fig[i];
 
-                if (fig == NULL)
+                if (bro == NULL)
                 {
                     continue;
                 }
-                CHECK_ITEM_USEFUL(gItemTable[item].kind, fig, marked);
+                CHECK_ITEM_USEFUL(gItemTable[item].kind, bro, useful);
             }
-            if (marked == 0)
+            if (useful == 0)
             {
-                pal = 3;
+                pal = TEXT_GREY;
             }
-            y = row * 0xB + 1;
-            draw_text(bank, 0xF, 8, y, *gItemTable[item].names[gSys.lang], pal);
-            draw_text_number(bank, 0xF, 0x78, y, heroValue, pal, 1, NULL);
+            y = row * LIST_ROW_HEIGHT + 1;
+            draw_text(tiles, 0xF, 8, y, *gItemTable[item].names[gSys.lang], pal);
+            draw_text_number(tiles, 0xF, 0x78, y, owned, pal, 1, NULL);
             break;
         }
         }
 
         row++;
-        if (count <= row || row > 4)
+        if (count <= row || row > LIST_ROWS_SHOWN - 1)
         {
             if ((s32)list->kind < 0)
             {
@@ -2124,7 +2136,7 @@ void list_window_fill(struct ListWindow *list)
                     units = height >> 3;
                     break;
                 }
-                case 1:
+                case LIST_BROS:
                 {
                     u32 pixels;
 
@@ -2133,7 +2145,7 @@ void list_window_fill(struct ListWindow *list)
                     units = height >> 3;
                     break;
                 }
-                case 2:
+                case LIST_ITEMS:
                 {
                     u32 pixels;
 
@@ -2155,7 +2167,7 @@ void list_window_fill(struct ListWindow *list)
             }
             break;
         }
-        if (vcount_store((u8 *)&vslot) > 0x46)
+        if (vcount_store((u8 *)&line) > 0x46)
         {
             list->row = row;
             break;
@@ -2185,15 +2197,15 @@ void list_window_draw_sprites(struct ListWindow *list)
 
         sel = gWorld->brosCursor & CURSOR_ENTRY;
         oam = gSys.oamCur;
-        top = gListWindowY[1] * 8;
-        *oam++ = ((gWorld->listRow[LIST_BROS] * 11 + top + 6) & 0xFF) | 0x4000;
-        *oam++ = ((gListWindowX[1] * 8 + 0x68) & 0x1FF) | 0x8000;
+        top = gListWindowY[LIST_BROS] * 8;
+        *oam++ = ((gWorld->listRow[LIST_BROS] * LIST_ROW_HEIGHT + top + 6) & 0xFF) | 0x4000;
+        *oam++ = ((gListWindowX[LIST_BROS] * 8 + 0x68) & 0x1FF) | 0x8000;
         *oam++ = 0xD09D;
         oam++;
         gSys.oamCur = oam;
         break;
     }
-    case 2:
+    case LIST_ITEMS:
     {
         u16 *oam;
         s32 shown;
@@ -2201,17 +2213,17 @@ void list_window_draw_sprites(struct ListWindow *list)
 
         oam = gSys.oamCur;
         shown = gWorld->itemCount;
-        if (shown > 5)
-            shown = 5;
+        if (shown > LIST_ROWS_SHOWN)
+            shown = LIST_ROWS_SHOWN;
         for (i = 0; i < shown; i++)
         {
-            s32 y = i * 11;
-            s32 idx = *scroll + i;
+            s32 y = i * LIST_ROW_HEIGHT;
+            s32 entry = *scroll + i;
             u32 icon;
 
-            if (idx >= gWorld->itemCount)
-                idx -= gWorld->itemCount;
-            icon = gItemTable[gWorld->items[idx]].icon;
+            if (entry >= gWorld->itemCount)
+                entry -= gWorld->itemCount;
+            icon = gItemTable[gWorld->items[entry]].icon;
             *oam++ = (y + 0x21) & 0xFF;
             *oam++ = 0x6E;
             *oam = (icon + 0xA8) | (((icon == 5 || icon == 7) ? 1 : 0) + 11) << 12;
@@ -2222,7 +2234,7 @@ void list_window_draw_sprites(struct ListWindow *list)
         break;
     }
     }
-    if ((s16)list->count > 5)
+    if ((s16)list->count > LIST_ROWS_SHOWN)
     {
         u16 *oam;
         u16 x;
@@ -2249,29 +2261,46 @@ void list_window_draw_sprites(struct ListWindow *list)
                 *scroll = sel;
                 list_window_show(list->kind);
             }
-            else if (*scroll < sel - 4)
+            else if (*scroll < sel - (LIST_ROWS_SHOWN - 1))
             {
                 *scroll = sel;
                 list_window_show(list->kind);
             }
         }
-        else if (gWorld->listRow[kind] == 4)
+        else if (gWorld->listRow[kind] == LIST_ROWS_SHOWN - 1)
         {
-            if (sel < *scroll && sel + (s16)list->count - 5 == *scroll)
+            if (sel < *scroll && sel + (s16)list->count - LIST_ROWS_SHOWN == *scroll)
             {
                 (*scroll)++;
                 if (*scroll >= (s16)list->count)
                     *scroll = 0;
                 list_window_show(list->kind);
             }
-            else if (*scroll < sel - 4)
+            else if (*scroll < sel - (LIST_ROWS_SHOWN - 1))
             {
-                *scroll = sel - 4;
+                *scroll = sel - (LIST_ROWS_SHOWN - 1);
                 list_window_show(list->kind);
             }
         }
     }
 }
+
+/* The window of the text and the one of its frame lie side by side: WIN0V and WIN1V in one write, the bottom edge
+ * in the low byte, the top edge in the high byte. */
+#define HINT_WINDOW_SET_EDGES(line)                                                   \
+    {                                                                                 \
+        vu32 *winV = (vu32 *)REG_ADDR_WIN0V;                                          \
+        s32 scroll = REG_BUF_BG2VOFS;                                                 \
+        s16 slide = (line)->slide;                                                    \
+        s32 bottom = slide - 0x99;                                                    \
+        u32 edges = scroll - bottom;                                                  \
+        s32 scroll2 = REG_BUF_BG2VOFS;                                                \
+        s32 top = slide - 0x8E;                                                       \
+                                                                                      \
+        edges |= (scroll2 - top) << 8;                                                \
+        edges |= ((REG_BUF_BG2VOFS - bottom) | ((REG_BUF_BG2VOFS - top) << 8)) << 16; \
+        *winV = edges;                                                                \
+    }
 
 /* At the end it closes the window. */
 void hint_window_slide_out(struct RasterNode *line)
@@ -2279,13 +2308,6 @@ void hint_window_slide_out(struct RasterNode *line)
     s32 height;
     s32 panelY;
     s32 h;
-    s16 slide;
-    s32 bottomOfs;
-    s32 topOfs;
-    s32 scrollA;
-    s32 scrollB;
-    u32 win;
-    vu32 *win0v;
 
     height = line->slide + 3;
     line->slide = height;
@@ -2298,8 +2320,8 @@ void hint_window_slide_out(struct RasterNode *line)
         line->slide = 0x20;
         if (gWorld->hintWindow != NULL)
         {
-            tile_slot_release(world_slot4(), 4);
-            tile_slot_release(world_slot4(), 5);
+            tile_slot_release(tile_window(), 4);
+            tile_slot_release(tile_window(), 5);
             gWorld->hintWindow->fn = hint_window_end;
         }
         line->handler = hint_window_slid_out;
@@ -2307,18 +2329,7 @@ void hint_window_slide_out(struct RasterNode *line)
     panelY = (s16)gWorld->hintWindow->windowLine->scroll;
     REG_BG2VOFS = panelY - ((h = line->slide) + 6);
     REG_BG3VOFS = REG_BUF_BG3VOFS - line->slide;
-
-    /* WIN0V and WIN1V in one write: bottom edge in the low byte, top edge in the high byte. */
-    win0v = (vu32 *)REG_ADDR_WIN0V;
-    scrollA = REG_BUF_BG2VOFS;
-    slide = line->slide;
-    bottomOfs = slide - 0x99;
-    win = scrollA - bottomOfs;
-    scrollB = REG_BUF_BG2VOFS;
-    topOfs = slide - 0x8E;
-    win |= (scrollB - topOfs) << 8;
-    win |= ((REG_BUF_BG2VOFS - bottomOfs) | ((REG_BUF_BG2VOFS - topOfs) << 8)) << 16;
-    *win0v = win;
+    HINT_WINDOW_SET_EDGES(line);
 }
 
 void info_line_open(void)
@@ -2328,16 +2339,16 @@ void info_line_open(void)
 
     zero = 0;
     info_line_release();
-    tile_slot_set(world_slot4(), 0, zero, 0xD, zero, 0x12, 3);
-    tile_slot_draw_frame(world_slot4(), 1, 0, 0);
-    tile_slot_draw_text(world_slot4(), 0, 7, 6, (void *)zero, 0x91);
+    tile_slot_set(tile_window(), 0, zero, 0xD, zero, 0x12, 3);
+    tile_slot_draw_frame(tile_window(), 1, 0, 0);
+    tile_slot_draw_text(tile_window(), 0, 7, 6, (void *)zero, 0x91);
     slideOut = raster_line_add(info_line_slide_in, 0, NULL);
     slideOut->slide = 0x18;
     raster_line_add(info_line_slide_in_gap, 2, NULL)->link = slideOut;
     raster_line_add(info_line_slide_in_end, 0x18, NULL)->link = slideOut;
 }
 
-static inline struct HintWindow *get_voice_task(void)
+static inline struct HintWindow *hint_window(void)
 {
     return gWorld->hintWindow;
 }
@@ -2346,7 +2357,7 @@ void hint_window_open_sliding(void)
 {
     struct RasterNode *windowLine;
 
-    if (get_voice_task() == NULL)
+    if (hint_window() == NULL)
     {
         if (gWorld->hintWindow == NULL)
         {
@@ -2368,13 +2379,6 @@ void hint_window_slide_in(struct RasterNode *line)
     s32 bgBase;
     s32 prevPlus3;
     s32 height;
-    s16 y;
-    s32 winTop;
-    s32 winBottom;
-    s32 leftEdge;
-    s32 rightEdge;
-    u32 winV;
-    vu32 *win0;
 
     prevHeight = line->slide;
     height = prevHeight - 3;
@@ -2388,16 +2392,7 @@ void hint_window_slide_in(struct RasterNode *line)
         bgBase = (s16)gWorld->hintWindow->windowLine->scroll;
         REG_BG2VOFS = bgBase - (prevPlus3 = prevHeight + 3);
         REG_BG3VOFS = REG_BUF_BG3VOFS - line->slide;
-        win0 = (vu32 *)REG_ADDR_WIN0V;
-        leftEdge = REG_BUF_BG2VOFS;
-        y = line->slide;
-        winTop = y - 0x99;
-        winV = leftEdge - winTop;
-        rightEdge = REG_BUF_BG2VOFS;
-        winBottom = y - 0x8E;
-        winV |= (rightEdge - winBottom) << 8;
-        winV |= ((REG_BUF_BG2VOFS - winTop) | ((REG_BUF_BG2VOFS - winBottom) << 8)) << 16;
-        *win0 = winV;
+        HINT_WINDOW_SET_EDGES(line);
     }
 }
 
@@ -2456,19 +2451,19 @@ void hp_panel_draw(struct TaskNode *panel)
     s32 pal;
     s32 x;
     s32 y;
-    s32 numX;
-    s32 nx;
+    s32 rightOfTwo;
+    s32 right;
     u16 *oam;
     u16 bits;
     u16 timer;
 
     if (bro->id == PART_ID_MARIO)
-        pal = 11;
+        pal = PALETTE_MARIO;
     else
-        pal = 12;
+        pal = PALETTE_LUIGI;
     x = panel->x;
     y = panel->y;
-    if (bro->body.mode.bits.side != SIDE_HERO && (gWorld->displayFlags.byte & 0x80))
+    if (bro->body.mode.bits.side != SIDE_HERO && gWorld->displayFlags.bits.hidePanels)
         return;
     if (bro->shownHp != bro->hp)
         draw_number_rolling(to_bcd(bro->shownHp), to_bcd(bro->hp), x + 0x14, y - 6, panel->timer);
@@ -2476,41 +2471,41 @@ void hp_panel_draw(struct TaskNode *panel)
         hp_panel_draw_digits(to_bcd(bro->hp), x + 0x14, y - 6);
     if (bro->shownBp != bro->bp)
     {
-        u32 hi;
-        u32 lo;
+        u32 oldBp;
+        u32 newBp;
 
-        numX = x + 0x28;
-        hi = to_bcd(bro->shownBp);
-        lo = to_bcd(bro->bp);
+        rightOfTwo = x + 0x28;
+        oldBp = to_bcd(bro->shownBp);
+        newBp = to_bcd(bro->bp);
         if (bro->bp < 100)
         {
-            nx = numX;
+            right = rightOfTwo;
             if (bro->bp < 10)
-                nx = x + 0x20;
+                right = x + 0x20;
         }
         else
         {
-            nx = x + 0x30;
+            right = x + 0x30;
         }
-        draw_number_rolling(hi, lo, nx, y + 6, panel->timer);
+        draw_number_rolling(oldBp, newBp, right, y + 6, panel->timer);
     }
     else
     {
         u32 bcd;
 
-        numX = x + 0x28;
+        rightOfTwo = x + 0x28;
         bcd = to_bcd(bro->bp);
         if (bro->bp < 100)
         {
-            nx = numX;
+            right = rightOfTwo;
             if (bro->bp < 10)
-                nx = x + 0x20;
+                right = x + 0x20;
         }
         else
         {
-            nx = x + 0x30;
+            right = x + 0x30;
         }
-        hp_panel_draw_digits(bcd, nx, y + 6);
+        hp_panel_draw_digits(bcd, right, y + 6);
     }
     timer = panel->timer;
     if (panel->timer > 0)
@@ -2527,7 +2522,7 @@ void hp_panel_draw(struct TaskNode *panel)
     {
         panel->timer = 0x3A;
     }
-    if (gWorld->displayFlags.byte & 0x80)
+    if (gWorld->displayFlags.bits.hidePanels)
         return;
     oam = gSys.oamCur;
     bits = bro->status & STATUS_STATS;
@@ -2581,48 +2576,48 @@ void hp_panel_draw(struct TaskNode *panel)
     gSys.oamCur = oam + 2;
 }
 
-/* Only BP (mode 1) or HP (mode 2), with the maximum below */
+/* Only BP or HP, with the maximum below */
 void hp_panel_draw_with_max(struct TaskNode *panel)
 {
     struct ActorPart *bro = panel->obj;
     s32 pal;
     s32 x;
     s32 y;
-    s32 cur;
+    s32 now;
     s32 max;
     s32 shown;
-    s32 numX;
-    s32 base;
+    s32 right;
+    s32 rightOfTwo;
     u32 bcd;
     u16 *oam;
-    u32 value;
-    s32 dx;
-    s32 dy;
+    u32 digits;
+    s32 digitX;
+    s32 digitY;
 
     if (bro->id == PART_ID_MARIO)
-        pal = 11;
+        pal = PALETTE_MARIO;
     else
-        pal = 12;
+        pal = PALETTE_LUIGI;
     x = panel->x;
     y = panel->y;
-    if (bro->body.mode.bits.side != SIDE_HERO && (gWorld->displayFlags.byte & 0x80))
+    if (bro->body.mode.bits.side != SIDE_HERO && gWorld->displayFlags.bits.hidePanels)
         return;
-    if (panel->index == 1)
+    if (panel->index == HP_PANEL_BP)
     {
-        cur = bro->bp;
+        now = bro->bp;
         max = bro->maxBp;
         shown = bro->shownBp;
     }
-    else if (panel->index == 2)
+    else if (panel->index == HP_PANEL_HP)
     {
-        cur = bro->hp;
+        now = bro->hp;
         max = bro->maxHp;
         shown = bro->shownHp;
     }
-    if (shown != cur)
-        draw_number_rolling(to_bcd(shown), to_bcd(cur), x + 0x15, y + 4, panel->timer);
+    if (shown != now)
+        draw_number_rolling(to_bcd(shown), to_bcd(now), x + 0x15, y + 4, panel->timer);
     else
-        hp_panel_draw_digits(to_bcd(cur), x + 0x15, y + 4);
+        hp_panel_draw_digits(to_bcd(now), x + 0x15, y + 4);
 
     if (panel->timer > 0)
     {
@@ -2640,36 +2635,36 @@ void hp_panel_draw_with_max(struct TaskNode *panel)
     }
 
     bcd = to_bcd(max);
-    base = x + 0x29;
+    rightOfTwo = x + 0x29;
     if (max < 100)
     {
-        numX = base;
+        right = rightOfTwo;
         if (max < 10)
-            numX = x + 0x21;
+            right = x + 0x21;
     }
     else
     {
-        numX = x + 0x31;
+        right = x + 0x31;
     }
-    value = bcd;
-    dx = numX;
-    dy = (y + 4) & 0xFF;
+    digits = bcd;
+    digitX = right;
+    digitY = (y + 4) & 0xFF;
 
     oam = gSys.oamCur;
     do
     {
-        s32 tile = (value & 0xF) * 2 + 0x49;
+        s32 tile = (digits & 0xF) * 2 + SMALL_DIGITS;
 
-        dx = (dx - 8) & 0x1FF;
-        oam[0] = dy | 0x8000;
-        oam[1] = dx;
-        oam[2] = tile | 0xB000;
+        digitX = (digitX - 8) & 0x1FF;
+        oam[0] = digitY | 0x8000;
+        oam[1] = digitX;
+        oam[2] = tile | (PALETTE_MARIO << 12);
         oam += 4;
-        value >>= 4;
-    } while (value != 0);
+        digits >>= 4;
+    } while (digits != 0);
     gSys.oamCur = oam;
 
-    if (!(gWorld->displayFlags.byte & 0x80))
+    if (!gWorld->displayFlags.bits.hidePanels)
     {
         oam[0] = (y & 0xFF) | 0x4000;
         oam[1] = (x & 0x1FF) | 0xC000;
@@ -2768,7 +2763,7 @@ void dodge_sign_update(u32 index)
 
     world = gWorld;
     slotOffset = index << 2;
-    if (world->displayFlags.bits.hidePanels)
+    if (world->displayFlags.bits.hideSigns)
     {
         return;
     }
@@ -2867,7 +2862,7 @@ void dodge_sign_idle(struct TaskNode *sign)
     s32 translucent;
 
     index = sign->index & 1;
-    if ((gWorld->displayFlags.byte & 0x80) != 0)
+    if (gWorld->displayFlags.bits.hidePanels)
     {
         dodge_sign_free(index);
     }
@@ -2891,7 +2886,7 @@ void dodge_sign_shrink(struct TaskNode *sign)
 {
     struct Sprite *sprite;
 
-    if (gWorld->displayFlags.byte & 0x80)
+    if (gWorld->displayFlags.bits.hidePanels)
     {
         dodge_sign_free(sign->index & 1);
     }
@@ -2948,7 +2943,8 @@ void dodge_sign_shrink(struct TaskNode *sign)
     }
 
 /* Moves the target to the nearest one in the direction pressed, or the farthest one the other way when there is
- * none. `mode`: 1 one of the bros or going back (NULL), 3 the other bro, 0x81 the bro itself, else the enemies.
+ * none. `mode` (World.targetMode): SIDE_HERO one of the bros or going back (NULL), SIDE_OUT the other bro,
+ * with TARGET_BOTH the bro itself, else the enemies.
  * Returns 1. */
 u8 target_pick_by_dpad(struct ActorPart *actor, s32 mode)
 {
@@ -2979,7 +2975,7 @@ u8 target_pick_by_dpad(struct ActorPart *actor, s32 mode)
         }
     }
 
-    if (mode == 3)
+    if (mode == SIDE_OUT)
     {
         if (target == NULL)
         {
@@ -2993,7 +2989,7 @@ u8 target_pick_by_dpad(struct ActorPart *actor, s32 mode)
             target = NULL;
         }
     }
-    else if (mode == 1)
+    else if (mode == SIDE_HERO)
     {
         self = fig_handle(actor);
         if (target == self && (gSys.keys[1].fired & DPAD_UP))
@@ -3022,7 +3018,7 @@ u8 target_pick_by_dpad(struct ActorPart *actor, s32 mode)
             }
         }
     }
-    else if (mode == 0x81)
+    else if (mode == (SIDE_HERO | TARGET_BOTH))
     {
         if (gSys.keys[1].fired & DPAD_UP)
         {
@@ -3108,7 +3104,7 @@ struct TaskNode *dodge_sign_get(u32 index)
     struct TaskNode *old;
     struct TaskNode *sign;
 
-    if (gWorld->displayFlags.bits.hidePanels)
+    if (gWorld->displayFlags.bits.hideSigns)
     {
         return NULL;
     }
@@ -3126,7 +3122,7 @@ struct TaskNode *dodge_sign_get(u32 index)
 
 void dodge_signs_update(void)
 {
-    if (gWorld->fig[0]->body.mode.bits.side == 1)
+    if (gWorld->fig[0]->body.mode.bits.side == SIDE_HERO)
     {
         dodge_sign_update(0);
     }
@@ -3136,7 +3132,7 @@ void dodge_signs_update(void)
     }
     if (gWorld->fig[1] != NULL)
     {
-        if (gWorld->fig[1]->body.mode.bits.side == 1)
+        if (gWorld->fig[1]->body.mode.bits.side == SIDE_HERO)
         {
             dodge_sign_update(1);
         }
@@ -3148,9 +3144,9 @@ void dodge_signs_update(void)
 }
 
 /* Sets how the attack can be dodged (enum DodgeKind) and shows it. */
-void dodge_signs_show(u32 state)
+void dodge_signs_show(u32 kind)
 {
-    gWorld->dodge = state;
+    gWorld->dodge = kind;
     dodge_signs_update();
 }
 
@@ -3176,26 +3172,25 @@ void hp_panels_close(void)
     }
 }
 
-/* 0: HP and BP, 1: BP and its maximum, 2: HP and its maximum */
-void hp_panel_set_mode(u32 index, u32 state)
+void hp_panel_set_mode(u32 index, u32 mode)
 {
     struct TaskNode *panel = gWorld->hpPanels[index];
     void *callback;
 
-    if (panel != NULL && panel->index != state)
+    if (panel != NULL && panel->index != mode)
     {
-        panel->index = state;
-        dma_copy_or_queue(gWorld->tileBank + (((state * 3) << 8) + 0x1880), (void *)0x06010DE0, 0x300, 0x20,
+        panel->index = mode;
+        dma_copy_or_queue(gWorld->tileBank + (((mode * 3) << 8) + 0x1880), (void *)0x06010DE0, 0x300, 0x20,
                           0);
-        switch ((s32)state)
+        switch ((s32)mode)
         {
-        case 0:
+        case HP_PANEL_HP_AND_BP:
             callback = hp_panel_draw;
             break;
-        case 1:
+        case HP_PANEL_BP:
             callback = hp_panel_draw_with_max;
             break;
-        case 2:
+        case HP_PANEL_HP:
             callback = hp_panel_draw_with_max;
             break;
         default:
@@ -3305,20 +3300,20 @@ void list_window_upload(struct ListWindow *list)
     s32 height;
     void *slot;
 
-    if (rows > 5)
+    if (rows > LIST_ROWS_SHOWN)
     {
-        rows = 5;
+        rows = LIST_ROWS_SHOWN;
     }
     slot = gWorld->tileWindow;
-    height = (rows * 11 + 8) / 8;
+    height = (rows * LIST_ROW_HEIGHT + 8) / 8;
     tile_slot_queue_tiles(slot, 2, bank, 0, gListWindowWidth[list->kind & 0xF] * height);
     list->fn = list_window_draw_sprites;
 }
 
-void hint_window_end(struct HintWindow *line)
+void hint_window_end(struct HintWindow *window)
 {
-    line->windowLine->fn = NULL;
-    line->fn = NULL;
+    window->windowLine->fn = NULL;
+    window->fn = NULL;
     gWorld->hintWindow = NULL;
 }
 
@@ -3353,32 +3348,32 @@ void hint_window_set_registers(struct RasterNode *line)
 }
 
 /* The window slides out, gets the new text and slides in again. */
-void hint_window_change_text(struct HintWindow *line)
+void hint_window_change_text(struct HintWindow *window)
 {
-    struct RasterNode *windowLine = line->windowLine;
+    struct RasterNode *windowLine = window->windowLine;
 
     windowLine->scroll -= 3;
     if (REG_BUF_BG2VOFS - 0xF > (s16)windowLine->scroll)
     {
         windowLine->scroll = REG_BUF_BG2VOFS - 0xF;
-        hint_window_show_text(line);
-        line->fn = hint_window_slide_back;
+        hint_window_show_text(window);
+        window->fn = hint_window_slide_back;
     }
 }
 
-void hint_window_step(struct HintWindow *line)
+void hint_window_step(struct HintWindow *window)
 {
     if (gWorld->displayFlags.bits.textChanged)
     {
-        hint_window_change_text(line);
+        hint_window_change_text(window);
     }
-    else if (line->holdTime > 0)
+    else if (window->holdTime > 0)
     {
-        line->holdTime--;
+        window->holdTime--;
     }
-    else if (line->fits == 0)
+    else if (window->fits == 0)
     {
-        line->scroll += 0x40;
+        window->scroll += 0x40;
     }
 }
 
@@ -3511,29 +3506,29 @@ s32 number_right_edge(u32 value, s32 x)
     return x + width;
 }
 
-/* Digits are 8x8 sprites, drawn from the right end of the number; with `centred` set `x` is the middle. */
-void draw_big_digits_pal12(u32 value, u32 x, s32 y, s32 centred)
+/* Digits are 8x16 sprites in the colours of the bro, drawn from the right end of the number; with `centred` set `x` is the middle. */
+void draw_big_digits_luigi(u32 value, u32 x, s32 y, s32 centred)
 {
     if (centred != 0)
         x = number_right_edge(value, x);
     DRAW_DIGITS(value, x, y, BIG_DIGITS, PALETTE_LUIGI);
 }
 
-void draw_digits_pal12(u32 value, u32 x, s32 y, s32 centred)
+void draw_digits_luigi(u32 value, u32 x, s32 y, s32 centred)
 {
     if (centred != 0)
         x = number_right_edge(value, x);
     DRAW_DIGITS(value, x, y, SMALL_DIGITS, PALETTE_LUIGI);
 }
 
-void draw_big_digits_pal11(u32 value, u32 x, s32 y, s32 centred)
+void draw_big_digits_mario(u32 value, u32 x, s32 y, s32 centred)
 {
     if (centred != 0)
         x = number_right_edge(value, x);
     DRAW_DIGITS(value, x, y, BIG_DIGITS, PALETTE_MARIO);
 }
 
-void draw_digits_pal11(u32 value, u32 x, s32 y, s32 centred)
+void draw_digits_mario(u32 value, u32 x, s32 y, s32 centred)
 {
     if (centred != 0)
         x = number_right_edge(value, x);
@@ -3548,7 +3543,7 @@ u32 command_block_put_back(void)
     while (held == NULL)
     {
     }
-    return (u32)command_block_fly(held, gWorld->active->body.baseX, gWorld->active->body.baseY, 0x3000,
+    return (u32)command_block_fly(held, gWorld->active->body.baseX, gWorld->active->body.baseY, RING_BLOCK_Z,
                                   0x3800);
 }
 

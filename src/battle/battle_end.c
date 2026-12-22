@@ -389,7 +389,7 @@ void battle_end_start(struct TaskNode *owner)
     if (gWorld->command == COMMAND_ITEM)
     {
         for (i = 0; i < 2; i++)
-            hp_panel_set_mode(i, 0);
+            hp_panel_set_mode(i, HP_PANEL_HP_AND_BP);
     }
     hint_window_start_slide_out();
     turn_end(owner);

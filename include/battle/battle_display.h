@@ -182,8 +182,8 @@ struct BlockFlight *command_block_fly(struct Actor *block, s32 x, s32 y, s32 hei
 void command_block_fly_step(struct BlockFlight *task);
 s32 command_ring_move_cursor(u32 cursor, u32 count);
 s32 command_block_check_hit(u32 slot);
-void draw_big_number_rolling(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle);
-void draw_number_rolling(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 angle);
+void draw_big_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle);
+void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle);
 void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight);
 void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture);
 void cursor_point_at_part(struct ActorPart *part, s32 action);
@@ -212,10 +212,19 @@ void dodge_signs_release(void);
 void dodge_sign_release(u32 index);
 struct TaskNode *dodge_sign_get(u32 index);
 void dodge_signs_update(void);
-void dodge_signs_show(u32 state);
+void dodge_signs_show(u32 kind);
 void hp_panel_close(u32 index);
 void hp_panels_close(void);
-void hp_panel_set_mode(u32 index, u32 state);
+
+/* What hp_panel_set_mode shows (TaskNode.index of the panel) */
+enum HpPanelMode
+{
+    HP_PANEL_HP_AND_BP = 0,
+    HP_PANEL_BP = 1, /* with its maximum */
+    HP_PANEL_HP = 2 /* with its maximum */
+};
+
+void hp_panel_set_mode(u32 index, u32 mode);
 void hp_panel_load_tiles(void);
 void hp_panels_create(void);
 void info_line_slide_in_end(struct RasterNode *line);
@@ -226,11 +235,11 @@ void hint_window_start_slide_out(void);
 void info_line_start_slide_out(void);
 void list_window_close(void);
 void list_window_upload(struct ListWindow *list);
-void hint_window_end(struct HintWindow *line);
+void hint_window_end(struct HintWindow *window);
 void hint_window_close(void);
 void hint_window_set_registers(struct RasterNode *line);
-void hint_window_change_text(struct HintWindow *line);
-void hint_window_step(struct HintWindow *line);
+void hint_window_change_text(struct HintWindow *window);
+void hint_window_step(struct HintWindow *window);
 void hint_window_open(void);
 void info_line_show_centered(void *text);
 void info_line_release(void);
@@ -242,10 +251,10 @@ void cursor_glide_step(struct TaskNode *task);
 void cursor_point_at_active(s32 frame);
 void cursor_set_position(s32 x, s32 y, s32 z);
 s32 number_right_edge(u32 value, s32 x);
-void draw_big_digits_pal12(u32 value, u32 x, s32 y, s32 centred);
-void draw_digits_pal12(u32 value, u32 x, s32 y, s32 centred);
-void draw_big_digits_pal11(u32 value, u32 x, s32 y, s32 centred);
-void draw_digits_pal11(u32 value, u32 x, s32 y, s32 centred);
+void draw_big_digits_luigi(u32 value, u32 x, s32 y, s32 centred);
+void draw_digits_luigi(u32 value, u32 x, s32 y, s32 centred);
+void draw_big_digits_mario(u32 value, u32 x, s32 y, s32 centred);
+void draw_digits_mario(u32 value, u32 x, s32 y, s32 centred);
 u32 command_block_put_back(void);
 u32 command_block_take_out(void);
 void command_block_hop(void);
