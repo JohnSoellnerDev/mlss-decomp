@@ -24,6 +24,7 @@
 #include "menu/result_screen.h"
 #include "structs.h"
 #include "stack_arg.h"
+#include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"
 #include "battle/battle_display.h"
@@ -54,6 +55,14 @@
 /* sprite resources of the heroes' figures (SPRITE_MARIO + 3, SPRITE_LUIGI + 3) */
 #define MARIO_FIG_SPRITE 0x2003
 #define LUIGI_FIG_SPRITE 0x2050
+
+/* Cell of the tilemap with the text labels in the current language (32 cells a row). */
+#define LANG_LABELS(row, col)                                            \
+    ((u16 *)MAP_TABLE_ENTRY(gGlyphIndexTable[gSys.lang == 2   ? 0x21     \
+                                             : gSys.lang == 3 ? 0x22     \
+                                             : gSys.lang == 4 ? 0x23     \
+                                                              : 0x20]) + \
+     (row) * 32 + (col))
 
 static inline void fig_sprite_action_0(struct ActorPart *fig, u32 action)
 {
@@ -91,117 +100,28 @@ void state_heroes_walk_to_end(struct TaskNode *owner)
     if (gWorld->fig[1] != NULL)
     {
         if (gWorld->fig[0]->body.mode.bits.side == 1)
-            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                              (u16 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                 : gSys.lang == 3 ? 0x22
-                                                                 : gSys.lang == 4 ? 0x23
-                                                                                  : 0x20]
-                                                << 2) +
-                                               (u32)gMapTable) +
-                                      (u32)gMapTable),
-                              0x9000);
+            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x9000);
         if (gWorld->fig[1]->body.mode.bits.side == 1)
-            copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
-                              (u16 *)((*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                  : gSys.lang == 3 ? 0x22
-                                                                  : gSys.lang == 4 ? 0x23
-                                                                                   : 0x20]
-                                                 << 2) +
-                                                (u32)gMapTable) +
-                                       (u32)gMapTable) +
-                                      0x180),
-                              0x9000);
+            copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x9000);
     }
     else
     {
         anim = gWorld->fig[0]->id;
         if (anim == -1)
-            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                              (u16 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                 : gSys.lang == 3 ? 0x22
-                                                                 : gSys.lang == 4 ? 0x23
-                                                                                  : 0x20]
-                                                << 2) +
-                                               (u32)gMapTable) +
-                                      (u32)gMapTable),
-                              0x9000);
+            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x9000);
         else if (anim == -2)
-            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                              (u16 *)((*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                  : gSys.lang == 3 ? 0x22
-                                                                  : gSys.lang == 4 ? 0x23
-                                                                                   : 0x20]
-                                                 << 2) +
-                                                (u32)gMapTable) +
-                                       (u32)gMapTable) +
-                                      0x180),
-                              0x9000);
+            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, LANG_LABELS(6, 0), 0x9000);
     }
 
     /* Portrait and text rows; n is the number of rows, from the gWorld's mid count (WorldBits2BE). */
     n = 3;
     if (gWorld->status.bits.count != 0)
         n = (gWorld->status.bits.count * 11 + 1) / 8 + 2;
-    copy_map_rect_add(gWorld->slot4, 1, 0xE, 5, 0x10, n - 1,
-                      (u16 *)(({
-                                  u32 gi = gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                            : gSys.lang == 3 ? 0x22
-                                                            : gSys.lang == 4 ? 0x23
-                                                                             : 0x20]
-                                           << 2;
-                                  register u32 m asm("r1") = (u32)gMapTable;
-                                  (m + *(u32 *)(gi + m));
-                              }) +
-                              0xE),
-                      0x8000);
-    copy_map_rect_add(gWorld->slot4, 1, 0xE, n + 4, 0x10, 1,
-                      (u16 *)(({
-                                  u32 gi = gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                            : gSys.lang == 3 ? 0x22
-                                                            : gSys.lang == 4 ? 0x23
-                                                                             : 0x20]
-                                           << 2;
-                                  register u32 m asm("r1") = (u32)gMapTable;
-                                  (m + *(u32 *)(gi + m));
-                              }) +
-                              0x18E),
-                      0x8000);
-    copy_map_rect_add(gWorld->slot4, 1, 0xE, n + 5, 0x10, 1,
-                      (u16 *)(({
-                                  u32 gi = gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                            : gSys.lang == 3 ? 0x22
-                                                            : gSys.lang == 4 ? 0x23
-                                                                             : 0x20]
-                                           << 2;
-                                  register u32 m asm("r1") = (u32)gMapTable;
-                                  (m + *(u32 *)(gi + m));
-                              }) +
-                              0x1CE),
-                      0x8000);
-    copy_map_rect_add(gWorld->slot4, 1, 0xE, 0xD, 7, 4,
-                      (u16 *)(({
-                                  u32 gi = gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                            : gSys.lang == 3 ? 0x22
-                                                            : gSys.lang == 4 ? 0x23
-                                                                             : 0x20]
-                                           << 2;
-                                  register u32 m asm("r1") = (u32)gMapTable;
-                                  (m + *(u32 *)(gi + m));
-                              }) +
-                              0x20E),
-                      0x8000);
-    copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
-                      (u16 *)(({
-                                  u32 gi = gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                            : gSys.lang == 3 ? 0x22
-                                                            : gSys.lang == 4 ? 0x23
-                                                                             : 0x20]
-                                           << 2;
-                                  register u32 m asm("r1") = (u32)gMapTable;
-                                  (m + *(u32 *)(gi + m));
-                              }) +
-                              0x21C),
-                      0x9000);
+    copy_map_rect_add(gWorld->slot4, 1, 0xE, 5, 0x10, n - 1, LANG_LABELS(0, 6) + 1, 0x8000);
+    copy_map_rect_add(gWorld->slot4, 1, 0xE, n + 4, 0x10, 1, LANG_LABELS(6, 7), 0x8000);
+    copy_map_rect_add(gWorld->slot4, 1, 0xE, n + 5, 0x10, 1, LANG_LABELS(7, 7), 0x8000);
+    copy_map_rect_add(gWorld->slot4, 1, 0xE, 0xD, 7, 4, LANG_LABELS(8, 7), 0x8000);
+    copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x9000);
     set_tile_slot(gWorld->slot4, 2, 0, 0xF, 6, 0xF, 0xB);
     fill_slot(gWorld->slot4, 2, 0x90);
 
@@ -628,44 +548,16 @@ void state_result_wait_confirm(struct TaskNode *owner)
         {
             set_slot_value(0x79, -1);
             obj_apply_world_mode(gWorld->fig[0]);
-            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                              (u16 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                 : gSys.lang == 3 ? 0x22
-                                                                 : gSys.lang == 4 ? 0x23
-                                                                                  : 0x20]
-                                                << 2) +
-                                               (u32)gMapTable) +
-                                      (u32)gMapTable),
-                              0x8000);
+            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
         }
         if (gWorld->fig[1]->body.mode.bits.side == 1 && owner->timer == 0x5A)
         {
             obj_apply_world_mode(gWorld->fig[1]);
-            copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
-                              (u16 *)((*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                  : gSys.lang == 3 ? 0x22
-                                                                  : gSys.lang == 4 ? 0x23
-                                                                                   : 0x20]
-                                                 << 2) +
-                                                (u32)gMapTable) +
-                                       (u32)gMapTable) +
-                                      0x180),
-                              0x8000);
+            copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
         }
         if (owner->timer == 0x5A)
         {
-            copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
-                              (u16 *)(({
-                                          u32 gi = gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                    : gSys.lang == 3 ? 0x22
-                                                                    : gSys.lang == 4 ? 0x23
-                                                                                     : 0x20]
-                                                   << 2;
-                                          register u32 m asm("r1") = (u32)gMapTable;
-                                          (m + *(u32 *)(gi + m));
-                                      }) +
-                                      0x21C),
-                              0x8000);
+            copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
         }
     }
     else
@@ -675,38 +567,14 @@ void state_result_wait_confirm(struct TaskNode *owner)
             set_slot_value(0x79, -1);
             obj_apply_world_mode(gWorld->fig[0]);
             if (gWorld->fig[0]->id == PART_ID_MARIO)
-                banner_tiles = (u8 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                 : gSys.lang == 3 ? 0x22
-                                                                 : gSys.lang == 4 ? 0x23
-                                                                                  : 0x20]
-                                                << 2) +
-                                               (u32)gMapTable) +
-                                      (u32)gMapTable);
+                banner_tiles = LANG_LABELS(0, 0);
             else
-                banner_tiles = (u8 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                 : gSys.lang == 3 ? 0x22
-                                                                 : gSys.lang == 4 ? 0x23
-                                                                                  : 0x20]
-                                                << 2) +
-                                               (u32)gMapTable) +
-                                      (u32)gMapTable) +
-                               0x180;
+                banner_tiles = LANG_LABELS(6, 0);
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
         }
         if (owner->timer == 0x3C)
         {
-            copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
-                              (u16 *)(({
-                                          u32 gi = gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                    : gSys.lang == 3 ? 0x22
-                                                                    : gSys.lang == 4 ? 0x23
-                                                                                     : 0x20]
-                                                   << 2;
-                                          register u32 m asm("r1") = (u32)gMapTable;
-                                          (m + *(u32 *)(gi + m));
-                                      }) +
-                                      0x21C),
-                              0x8000);
+            copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
         }
     }
 
@@ -719,44 +587,16 @@ void state_result_wait_confirm(struct TaskNode *owner)
                 if (gWorld->fig[0]->body.mode.bits.side == 1 && owner->timer <= 0x59)
                 {
                     obj_apply_world_mode(gWorld->fig[0]);
-                    copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                                      (u16 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                         : gSys.lang == 3 ? 0x22
-                                                                         : gSys.lang == 4 ? 0x23
-                                                                                          : 0x20]
-                                                        << 2) +
-                                                       (u32)gMapTable) +
-                                              (u32)gMapTable),
-                                      0x8000);
+                    copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
                 }
                 if (gWorld->fig[1]->body.mode.bits.side == 1 && owner->timer <= 0x59)
                 {
                     obj_apply_world_mode(gWorld->fig[1]);
-                    copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
-                                      (u16 *)((*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                          : gSys.lang == 3 ? 0x22
-                                                                          : gSys.lang == 4 ? 0x23
-                                                                                           : 0x20]
-                                                         << 2) +
-                                                        (u32)gMapTable) +
-                                               (u32)gMapTable) +
-                                              0x180),
-                                      0x8000);
+                    copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
                 }
                 if (owner->timer <= 0x59)
                 {
-                    copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
-                                      (u16 *)(({
-                                                  u32 gi = gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                            : gSys.lang == 3 ? 0x22
-                                                                            : gSys.lang == 4 ? 0x23
-                                                                                             : 0x20]
-                                                           << 2;
-                                                  register u32 m asm("r1") = (u32)gMapTable;
-                                                  (m + *(u32 *)(gi + m));
-                                              }) +
-                                              0x21C),
-                                      0x8000);
+                    copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
                 }
             }
             else
@@ -765,38 +605,14 @@ void state_result_wait_confirm(struct TaskNode *owner)
                 {
                     obj_apply_world_mode(gWorld->fig[0]);
                     if (gWorld->fig[0]->id == PART_ID_MARIO)
-                        banner_tiles = (u8 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                         : gSys.lang == 3 ? 0x22
-                                                                         : gSys.lang == 4 ? 0x23
-                                                                                          : 0x20]
-                                                        << 2) +
-                                                       (u32)gMapTable) +
-                                              (u32)gMapTable);
+                        banner_tiles = LANG_LABELS(0, 0);
                     else
-                        banner_tiles = (u8 *)(*(u32 *)((gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                         : gSys.lang == 3 ? 0x22
-                                                                         : gSys.lang == 4 ? 0x23
-                                                                                          : 0x20]
-                                                        << 2) +
-                                                       (u32)gMapTable) +
-                                              (u32)gMapTable) +
-                                       0x180;
+                        banner_tiles = LANG_LABELS(6, 0);
                     copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
                 }
                 if (owner->timer <= 0x3B)
                 {
-                    copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
-                                      (u16 *)(({
-                                                  u32 gi = gGlyphIndexTable[gSys.lang == 2   ? 0x21
-                                                                            : gSys.lang == 3 ? 0x22
-                                                                            : gSys.lang == 4 ? 0x23
-                                                                                             : 0x20]
-                                                           << 2;
-                                                  register u32 m asm("r1") = (u32)gMapTable;
-                                                  (m + *(u32 *)(gi + m));
-                                              }) +
-                                              0x21C),
-                                      0x8000);
+                    copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
                 }
             }
             owner->timer = 0x6E;
@@ -912,9 +728,6 @@ void state_assign_figure(struct TaskNode *owner)
 void state_show_hero_label(struct TaskNode *owner)
 {
     u32 langSpriteSet;
-    u16 *archiveIndex;
-    u32 *archive;
-    u32 entry;
 
     ensure_code_entry(0x7003);
     alloc_code_entry(0x7003);
@@ -940,13 +753,8 @@ void state_show_hero_label(struct TaskNode *owner)
     alloc_code_entry(langSpriteSet);
 
     /* gMapTable holds offsets (from its own start) to compressed data blocks */
-    archiveIndex = gGlyphIndexTable;
-    entry = archiveIndex[1] << 2;
-    archive = gMapTable;
-    queue_display_entry(2, (u8 *)archive + *(u32 *)((u8 *)archive + entry), (void *)0x06008000, 0x920, 0, 0);
-    entry = gSys.lang;
-    entry += 2;
-    queue_display_entry(2, (u8 *)archive + archive[archiveIndex[entry]], (void *)0x06008920, 0x520, 0, 0);
+    queue_display_entry(2, map_table_entry(gGlyphIndexTable[1]), (void *)0x06008000, 0x920, 0, 0);
+    queue_display_entry(2, map_table_entry(gGlyphIndexTable[gSys.lang + 2]), (void *)0x06008920, 0x520, 0, 0);
 
     owner->timer = 0;
     owner->step = 3;
@@ -1386,13 +1194,9 @@ void state_create_result_entries(struct TaskNode *owner)
     gBg3HOfsShadow = 0;
     clear_map_rect(gWorld->slot4, 1, 8, 4, 0xE, 0xD);
     if (fig->id == PART_ID_MARIO)
-        copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD,
-                          (void *)(*(u32 *)((gGlyphIndexTable[0x24] << 2) + (u32)gMapTable) + (u32)gMapTable),
-                          0x8000);
+        copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]), 0x8000);
     else
-        copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD,
-                          (void *)(*(u32 *)((gGlyphIndexTable[0x25] << 2) + (u32)gMapTable) + (u32)gMapTable),
-                          0x8000);
+        copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x25]), 0x8000);
     width = 0xA8;
     i = 0;
     gain_x = 0x2A;
@@ -1481,9 +1285,8 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         if (gSys.keys[1].pressed & 1)
         {
             owner->timer = 0x5C;
-            copy_map_rect_add(
-                gWorld->slot4, 0, 0xC, 5, 6, 0xC,
-                (void *)(*(u32 *)((gGlyphIndexTable[0x26] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x8200);
+            copy_map_rect_add(gWorld->slot4, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]),
+                              0x8200);
         }
     }
     else if (signedTimer == 0x5C)
@@ -2059,14 +1862,6 @@ void state_entry_countdown(struct TaskNode *owner)
 }
 
 struct Scene;
-/* gMapTable entry `id` (an offset from gMapTable), plus `frame` words */
-#define MAP_TABLE_FRAME(id, frame)                                         \
-    ({                                                                     \
-        u32 _off = (u32)(id) << 2;                                         \
-        u8 *_map = (u8 *)gMapTable;                                        \
-        (u8 *)(*(u32 *)(_map + _off) + (u32)(_map + ((s32)(frame) << 2))); \
-    })
-
 extern const u32 gLangTextA[];
 extern const u32 gLangTextB[];
 extern const u32 *gHeroEntryTextTable[][3];
@@ -2119,12 +1914,8 @@ void state_hero_select_confirm(struct TaskNode *owner)
  * (+0x8000), then lets state_toggle_map_tiles flip between its two frames (posX), timer from 0. */
 void state_init_map_tiles(struct TaskNode *owner)
 {
-    copy_map_rect_add(gWorld->slot4, 1, 0, 0, 0x1E, 2,
-                      (u16 *)(*(u32 *)((gGlyphIndexTable[0x27] << 2) + (u32)gMapTable) + (u32)gMapTable),
-                      0x8000);
-    copy_map_rect_add(gWorld->slot4, 1, 0, 0x12, 0x1E, 2,
-                      (u16 *)(*(u32 *)((gGlyphIndexTable[0x27] << 2) + (u32)gMapTable) + (u32)gMapTable),
-                      0x8000);
+    copy_map_rect_add(gWorld->slot4, 1, 0, 0, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]), 0x8000);
+    copy_map_rect_add(gWorld->slot4, 1, 0, 0x12, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]), 0x8000);
     owner->x = 0; /* border frame */
     owner->timer = 0;
     owner->fn = state_toggle_map_tiles;
@@ -2143,9 +1934,9 @@ void state_toggle_map_tiles(struct TaskNode *owner)
         owner->timer = 0;
         owner->x = owner->x ^ 1;
         copy_map_rect_add(gWorld->slot4, 1, 0, 0, 0x1E, 2,
-                          (u16 *)(MAP_TABLE_FRAME(gGlyphIndexTable[0x27], owner->x)), 0x8000);
+                          (u16 *)MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]) + owner->x * 2, 0x8000);
         copy_map_rect_add(gWorld->slot4, 1, 0, 0x12, 0x1E, 2,
-                          (u16 *)(MAP_TABLE_FRAME(gGlyphIndexTable[0x27], owner->x)), 0x8000);
+                          (u16 *)MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]) + owner->x * 2, 0x8000);
     }
 }
 
@@ -2246,15 +2037,11 @@ void state_build_hero_sprites(struct TaskNode *owner)
     }
     if (((struct ActorPart *)owner->data)->id == PART_ID_MARIO)
     {
-        copy_map_rect_add(gWorld->slot4, 1, 8, 4, 0xE, 0xD,
-                          (u16 *)(*(u32 *)((gGlyphIndexTable[0x24] << 2) + (u32)gMapTable) + (u32)gMapTable),
-                          0x8000);
+        copy_map_rect_add(gWorld->slot4, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]), 0x8000);
     }
     else
     {
-        copy_map_rect_add(gWorld->slot4, 1, 8, 4, 0xE, 0xD,
-                          (u16 *)(*(u32 *)((gGlyphIndexTable[0x25] << 2) + (u32)gMapTable) + (u32)gMapTable),
-                          0x8000);
+        copy_map_rect_add(gWorld->slot4, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x25]), 0x8000);
     }
     x = (s16)obj_last_x(gWorld->battleMap) + 0x78;
     y = (s16)obj_last_y(gWorld->battleMap) + 0xA0;
@@ -3481,9 +3268,7 @@ void state_map_copy_and_list(struct TaskNode *owner)
 
     gBg3HOfsShadow = 0;
     mapSrc = gWorld->slot4;
-    copy_map_rect_add(mapSrc, 0, 0xC, 5, 6, 0xC,
-                      (void *)(*(u32 *)((gGlyphIndexTable[0x26] << 2) + (u32)gMapTable) + (u32)gMapTable),
-                      0x9200);
+    copy_map_rect_add(mapSrc, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]), 0x9200);
     gWorld->listOut = list_add_task(&gWorld->list4C, state_init_map_tiles);
     owner->fn = state_hero_entry_timeline;
     set_slot_value(0x36, -1);

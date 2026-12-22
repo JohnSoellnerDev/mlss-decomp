@@ -12,6 +12,7 @@
 #include "struct/sys.h"
 #include "struct/obj_list_head.h"
 #include "struct/actor_flags77_byte.h"
+#include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
@@ -627,18 +628,14 @@ void load_obj_palette_picture(s32 entry, s32 picture)
 {
     s32 paletteMask;
     s32 palette;
-    u16 archiveEntry;
-    void (*copy)(u8 *, u8 *, u32);
 
     paletteMask = gWorld->slots[entry]->body.sprite->palMask; /* bit n set: OBJ palette n is the sprite's */
     palette = 0;
     while (((paletteMask >> palette) & 1) == 0)
         palette++;
     palette += entry;
-    copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    archiveEntry = gTileHalfTable[gSys.gbPlayer != 0 ? picture + 1 : picture];
-    copy((u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (archiveEntry << 2)),
-         gObjPaletteShadow + (palette << 5), 0x20);
+    MEM_COPY(picture_entry(gTileHalfTable[gSys.gbPlayer != 0 ? picture + 1 : picture]),
+             gObjPaletteShadow + (palette << 5), 0x20);
     gSys.objPalDirty |= 1 << palette;
 }
 

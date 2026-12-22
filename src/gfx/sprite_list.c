@@ -17,6 +17,7 @@
 #include "struct/sprite_node.h"
 #include "struct/task_node.h"
 #include "struct/actor_part.h"
+#include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
@@ -299,8 +300,6 @@ void update_slot_sprites(void)
     s32 mask;
     u8 *pal;
     struct ActorPart *hero;
-    void (*copy)(u8 *, u8 *, u32);
-    u32 idx;
 
     if (test_flag(gSaveData->roomFlags, NULL, 0x205) == 0)
     {
@@ -342,30 +341,22 @@ void update_slot_sprites(void)
             hero = gWorld->slots[HERO_SLOT_B];
             if (hero->status & 2)
             {
-                copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-                idx = gGlyphIndexTable[gSys.gbPlayer ? 0x1A : 0x19];
-                copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
+                MEM_COPY(map_table_palette(0x19), pal, 0x20);
             }
             else if (hero->status & 1)
             {
-                copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-                idx = gGlyphIndexTable[gSys.gbPlayer ? 0x18 : 0x17];
-                copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
+                MEM_COPY(map_table_palette(0x17), pal, 0x20);
             }
         }
         else
         {
             if (hero->status & 2)
             {
-                copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-                idx = gGlyphIndexTable[gSys.gbPlayer ? 0x16 : 0x15];
-                copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
+                MEM_COPY(map_table_palette(0x15), pal, 0x20);
             }
             else if (hero->status & 1)
             {
-                copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-                idx = gGlyphIndexTable[gSys.gbPlayer ? 0x14 : 0x13];
-                copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
+                MEM_COPY(map_table_palette(0x13), pal, 0x20);
             }
         }
         if (gSys.gbPlayer == 0)

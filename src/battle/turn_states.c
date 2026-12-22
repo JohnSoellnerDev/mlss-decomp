@@ -19,6 +19,7 @@
 #include "gfx/tile_slots.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
+#include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "gfx/model_parts.h"
@@ -1026,8 +1027,7 @@ void figure_status_enter(struct TaskNode *owner)
             bro->body.sprite->oam.bits.flipX = 0;
         }
     }
-    MEM_COPY((u8 *)gMapTable + *(gMapTable + gGlyphIndexTable[gSys.gbPlayer ? 0x10 : 0xF]),
-             gObjPalette14Shadow, 0x20);
+    MEM_COPY(map_table_palette(0xF), gObjPalette14Shadow, 0x20);
     // The palette shadow changed.
     gSys.objPalDirty |= 0x4000;
     create_status_objects();

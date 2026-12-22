@@ -2,6 +2,7 @@
  * restore. */
 
 #include "global.h"
+#include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "tile_window.h"
 #include "gfx/sprite_objects.h"
@@ -46,27 +47,10 @@ struct TileWindow *init_sprite_object(struct TileWindow *win)
  * 8-13 (gBgPalette8Shadow) and marks those banks for upload. */
 void load_vram_tiles(void *p)
 {
-    u32 archiveIndex;
-    u32 *entryOfs;
-    void (*copy)(u8 *, u8 *, u32);
-    u32 indexOfs;
-    u32 altPalette;
-
     MEM_FILL(0, (u8 *)0x06004000, 0x9000);
     MEM_FILL(0, (u8 *)0x0600F000, 0x1000);
-    archiveIndex = gGlyphIndexTable[0];
-    entryOfs = gMapTable + archiveIndex;
-    queue_display_entry(2, (u8 *)gMapTable + *entryOfs, (u8 *)0x06008000, 0x2C0, 0, 0);
-
-    copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    altPalette = gSys.gbPlayer != 0;
-    /* byte offset into gGlyphIndexTable: entry 9, or 10 for the Game Boy Player's palettes */
-    indexOfs = 0x12;
-    if (altPalette)
-        indexOfs = 0x14;
-    archiveIndex = *(const u16 *)((const u8 *)gGlyphIndexTable + indexOfs);
-    entryOfs = gMapTable + archiveIndex;
-    copy((u8 *)gMapTable + *entryOfs, gBgPalette8Shadow, 0xC0);
+    queue_display_entry(2, map_table_entry(gGlyphIndexTable[0]), (u8 *)0x06008000, 0x2C0, 0, 0);
+    MEM_COPY(map_table_palette(9), gBgPalette8Shadow, 0xC0);
     gSys.bgPalDirty |= 0x3F00; /* BG palette banks 8-13 */
 }
 

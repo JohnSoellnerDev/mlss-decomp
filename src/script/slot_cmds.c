@@ -13,6 +13,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "math/motion.h"
+#include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_objects.h"
 #include "structs.h"
@@ -760,9 +761,6 @@ u32 cmd_slot_copy_tile(struct BattleScript *owner, struct BattleThread *thread, 
     s32 idx;
     s32 paletteMask;
     s32 palette;
-    u16 archiveEntry;
-    u8 *src;
-    void (*copy)(u8 *, u8 *, u32);
     u32 *args = (u32 *)cmd;
 
     if (args[0] == 0x3F)
@@ -778,10 +776,8 @@ u32 cmd_slot_copy_tile(struct BattleScript *owner, struct BattleThread *thread, 
         palette++;
     palette += idx;
     args++;
-    copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    archiveEntry = gTileHalfTable[*args + (gSys.gbPlayer != 0)];
-    src = (u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (archiveEntry << 2));
-    copy(src, gObjPaletteShadow + (palette << 5), 0x20);
+    MEM_COPY(picture_entry(gTileHalfTable[*args + (gSys.gbPlayer != 0)]), gObjPaletteShadow + (palette << 5),
+             0x20);
     gSys.objPalDirty |= 1 << palette;
     return 1;
 }

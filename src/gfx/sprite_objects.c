@@ -22,6 +22,7 @@
 #include "struct/map_obj.h"
 #include "struct/battle_map.h"
 #include "structs.h"
+#include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
@@ -299,18 +300,10 @@ struct TaskNode *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     struct TaskNode *task;
     struct TaskNode *t;
     struct World *state;
-    u32 glyphIndex;
-    u32 glyphTile;
-    const u8 *table;
     void (*fn)(struct TaskNode *);
     u32 zero;
-    void (*copy)(u8 *, u8 *, u32);
 
-    copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    table = (const u8 *)gGlyphIndexTable;
-    glyphIndex = (gSys.gbPlayer != 0) ? 0x1C : 0x1A;
-    glyphTile = *(const u16 *)(table + glyphIndex);
-    copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (glyphTile << 2)), gObjPalette14Shadow, 0x20);
+    MEM_COPY(map_table_palette(13), gObjPalette14Shadow, 0x20);
     gSys.objPalDirty |= 0x4000;
     zero = 0;
     pworld = &gWorld;
@@ -651,10 +644,6 @@ void raster_irq_vcount(void)
  * flies left when the object's ring kind is negative. Nothing for a negative value. */
 void obj_draw_part(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
 {
-    void (*copy)(u8 *, u8 *, u32);
-    const u8 *table;
-    u32 paletteEntry;
-
     if (value < 0)
         return;
     x += obj->baseX / 0x100 + obj->ofsX;
@@ -676,11 +665,7 @@ void obj_draw_part(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
             number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
         else
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
-        copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-        table = (const u8 *)gGlyphIndexTable;
-        paletteEntry = (gSys.gbPlayer != 0) ? 0x24 : 0x22;
-        copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(const u16 *)(table + paletteEntry) << 2)),
-             gObjPalette14Shadow, 0x20);
+        MEM_COPY(map_table_palette(17), gObjPalette14Shadow, 0x20);
         gSys.objPalDirty |= 0x4000;
         break;
     case 3:
@@ -704,9 +689,6 @@ void draw_obj_pose(struct Actor *obj)
     s32 kind;
     s16 *popupPos;
     struct ActorPart *ring;
-    void (*copyFn)(u8 *, u8 *, u32);
-    const u8 *glyphTable;
-    u32 paletteEntry;
     u8 busy;
     s8 action;
     s32 shift;
@@ -737,12 +719,7 @@ void draw_obj_pose(struct Actor *obj)
                 number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_SPECIAL, (u8 *)popupPos);
             else
                 number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, (u8 *)popupPos);
-            copyFn = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-            glyphTable = (const u8 *)gGlyphIndexTable;
-            paletteEntry = (gSys.gbPlayer != 0) ? 0x24 : 0x22;
-            copyFn((u8 *)gMapTable +
-                       *(u32 *)((u8 *)gMapTable + (*(const u16 *)(glyphTable + paletteEntry) << 2)),
-                   gObjPalette14Shadow, 0x20);
+            MEM_COPY(map_table_palette(17), gObjPalette14Shadow, 0x20);
             gSys.objPalDirty |= 0x4000;
             break;
         case 3:
@@ -3114,17 +3091,9 @@ void task_run_parts(struct TaskNode *task)
     gWorld->scene = lookup_or_alloc_13b4(0, 0x700A, -1, 1);
     task->fn = task_spawn_objects;
     task->timer = 0;
-    queue_display_entry(2,
-                        (u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (gTileHalfTable[54] << 2)),
-                        (void *)0x06016800, 0x200, 0, 0);
+    queue_display_entry(2, picture_entry(gTileHalfTable[54]), (void *)0x06016800, 0x200, 0, 0);
     {
-        void (*copy)(u8 *, u8 *, u32);
-        u8 *paletteSrc;
-
-        copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-        paletteSrc = (u8 *)gPictureArchiveData +
-                     *(u32 *)(gPictureArchiveData + (gTileHalfTable[gSys.gbPlayer != 0 ? 56 : 55] << 2));
-        copy(paletteSrc, gObjPalette10Shadow, 0x20);
+        MEM_COPY(picture_entry(gTileHalfTable[gSys.gbPlayer != 0 ? 56 : 55]), gObjPalette10Shadow, 0x20);
     }
     gSys.objPalDirty |= 0x400;
     next_fn = task_spawn_objects;

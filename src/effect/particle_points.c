@@ -26,6 +26,7 @@
 #include "struct/light_ctx.h"
 #include "struct/vt_obj_ref.h"
 #include "structs.h"
+#include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"
 #include "battle/battle_display.h"
@@ -1934,27 +1935,9 @@ void start_obj_frame(struct FrameObj *obj)
 {
     struct FrameRec *rec = obj->rec;
     const u16 *entries = gTileHalfTable; /* archive entry numbers */
-    void (*copy)(u8 *, u8 *, u32);
-    s32 palEntry;
-    u32 palEntryOfs;
 
-    queue_display_entry(
-        2, (void *)(gPictureArchiveData + *(u32 *)(gPictureArchiveData + (entries[rec->index] << 2))),
-        (void *)0x06016800, 0x100, 0, 0);
-    copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    palEntry = rec->index + 1;
-    if (gSys.gbPlayer != 0)
-    {
-        palEntryOfs = (palEntry + 1) << 1;
-    }
-    else
-    {
-        palEntryOfs = palEntry << 1;
-    }
-    /* gObjPalette15Shadow: sprite palette 15 of the palette buffer */
-    copy((u8 *)(gPictureArchiveData +
-                *(u32 *)(gPictureArchiveData + (*(u16 *)((u8 *)entries + palEntryOfs) << 2))),
-         gObjPalette15Shadow, 0x20);
+    queue_display_entry(2, picture_entry(gTileHalfTable[rec->index]), (void *)0x06016800, 0x100, 0, 0);
+    MEM_COPY(picture_palette(rec->index + 1), gObjPalette15Shadow, 0x20);
     gSys.objPalDirty |= 1 << 15;
     gWorld->palette15Users++;
     obj->pose = (struct FramePose *)0;
@@ -2618,42 +2601,15 @@ void advance_path(struct StreamObj *obj)
    tilemap [index+1]. */
 void show_frame_pair(u32 index)
 {
-    u32 *palEndOfs;
-    u32 *palOfs;
-    u32 *srcPalOfs;
     s32 palSize;
-    u32 palEntry;
-    u32 altPalEntry;
-    u32 srcEntry;
-    s32 roundedSize;
-    u8 *tiles;
-    void (*loadCopy)(u8 *, u8 *, u32);
 
     gWorld->tile26C = index;
-    tiles = (u8 *)(gPictureArchiveData + *(u32 *)(gPictureArchiveData + gTileHalfTable[index] * 4));
-    queue_display_entry(2, tiles, (void *)0x06004000, -1, 0, 0);
-    /* byte offsets into gTileHalfTable of entries index+3 and index+2 */
-    altPalEntry = (index + 3) << 1;
-    palEndOfs = (u32 *)(gPictureArchiveData + *(u16 *)((u32)gTileHalfTable + altPalEntry) * 4);
-    palEntry = (index + 2) << 1;
-    palOfs = (u32 *)(gPictureArchiveData + *(u16 *)((u32)gTileHalfTable + palEntry) * 4);
-    palSize = *palEndOfs - *palOfs;
+    queue_display_entry(2, picture_entry(gTileHalfTable[index]), (void *)0x06004000, -1, 0, 0);
+    palSize = picture_palette_size(index);
     MEM_COPY(gBgPalette8Shadow, gWorkBuf->savedPalettes + 0x300, palSize);
-    loadCopy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    srcEntry = palEntry;
-    if (gSys.gbPlayer != 0)
-    {
-        srcEntry = altPalEntry;
-    }
-    srcPalOfs = (u32 *)(gPictureArchiveData + *(u16 *)((u32)gTileHalfTable + srcEntry) * 4);
-    loadCopy((u8 *)(gPictureArchiveData + *srcPalOfs), gBgPalette8Shadow, palSize);
+    MEM_COPY(picture_palette(index + 2), gBgPalette8Shadow, palSize);
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
-    roundedSize = palSize;
-    if (roundedSize < 0)
-    {
-        roundedSize += 0x1F;
-    }
-    gSys.bgPalDirty |= (0xFF00 >> (8 - (roundedSize >> 5))) & 0xFF00;
+    gSys.bgPalDirty |= (0xFF00 >> (8 - palSize / 0x20)) & 0xFF00;
     task_push_list_50(copy_bg_block_flipped, NULL);
 }
 
@@ -2665,35 +2621,23 @@ void frame_copy_fade_clear(void)
 {
     s32 palSize;
     u32 index;
-    u32 *palEndOfs;
-    u32 *palOfs;
     u8 *bgPal;
     struct TaskNode *scroll;
     vu16 *scrollOfs;
-    struct Sys *sys;
 
     index = gWorld->tile26C;
-    palEndOfs = (u32 *)(gPictureArchiveData + gTileHalfTable[index + 3] * 4);
-    palOfs = (u32 *)(gPictureArchiveData + gTileHalfTable[index + 2] * 4);
-    palSize = *palEndOfs;
-    palSize -= *palOfs;
+    palSize = picture_palette_size(index);
     bgPal = gBgPalette8Shadow;
     MEM_COPY(gWorkBuf->savedPalettes + 0x300, bgPal, palSize);
-    sys = &gSys;
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
-    if (palSize < 0)
-    {
-        palSize += 0x1F;
-    }
-    sys->bgPalDirty |= (0xFF00 >> (8 - (palSize >> 5))) & ~0xFF;
+    gSys.bgPalDirty |= (0xFF00 >> (8 - palSize / 0x20)) & 0xFF00;
     scroll = gWorld->scrollBlock;
     if (scroll != NULL)
     {
         scroll->fn = NULL;
         gWorld->scrollBlock = NULL;
         scrollOfs = &gBg2HOfsShadow;
-        *scrollOfs = 0;
-        scrollOfs += 1;
+        *scrollOfs++ = 0;
         *scrollOfs = 0;
     }
     dma_fill_or_queue(0, (void *)0x0600F000, 0x800, 0x20, 0);
@@ -2872,8 +2816,7 @@ void copy_bg_block_flipped(struct StreamObj *obj)
 {
     s32 i;
     u32 tile = gWorld->tile26C;
-    u32 offset = *(u32 *)(gPictureArchiveData + (gTileHalfTable[tile + 1] << 2));
-    u32 *src = (u32 *)(gPictureArchiveData + offset);
+    u32 *src = (u32 *)picture_entry(gTileHalfTable[tile + 1]);
     u32 *dst = (u32 *)0x0600F000;
 
     for (i = 0; i < 0x200; i++)

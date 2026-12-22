@@ -23,6 +23,7 @@
 #include "struct/bros_attack.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
+#include "gfx/archive.h"
 #include "globals.h"
 #include "struct/actor.h"
 #include "struct/bro_stats.h"
@@ -618,7 +619,7 @@ void state_setup_status_display(struct TaskNode *owner)
         draw_sprite_block(4, 0, 0x20, 0xFF, 0);
         glyphIndex = gGlyphIndexTable[0];
     }
-    queue_display_entry(2, (u8 *)gMapTable + *(gMapTable + glyphIndex), (void *)0x06008000, 0xE40, 0, 0);
+    queue_display_entry(2, map_table_entry(glyphIndex), (void *)0x06008000, 0xE40, 0, 0);
     ensure_code_entry(0x7002);
     ensure_code_entry(MARIO_FIG_SPRITE);
     ensure_code_entry(LUIGI_FIG_SPRITE);
