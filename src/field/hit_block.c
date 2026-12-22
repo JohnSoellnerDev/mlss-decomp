@@ -96,7 +96,7 @@ struct FieldObj *obj_init_from_entry(struct FieldObj *obj, u8 *entry, u16 blockI
     obj->defWord0 = 0;
     obj->defWord1.word = 0;
     obj->active = 1;
-    obj->scriptEnabled = 0;
+    obj->interacts = 0;
     obj->state = 1;
 
     if (test_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(blockId)) == 0)
@@ -390,7 +390,7 @@ void obj_clear_mask_if_timer(struct FieldObj *obj)
     }
 }
 
-/* Script init for an object: sets flags20F bit 1 (the sprite follows x and y), queues the object's
+/* Script init for an object: sets visible (the sprite follows x and y), queues the object's
  * sprite for a refresh (obj_queue_update) and sets unk23D to 7. */
 void script_init_obj_refresh_sprite(struct FieldObj *obj)
 {

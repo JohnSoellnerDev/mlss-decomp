@@ -77,71 +77,14 @@ struct SceneFlagBits2A8
     u8 bit7_2A9 : 1;
 };
 
-struct BitsFC16
-{
-    u16 low3 : 3;
-    u16 mode : 4;
-    u16 bit7 : 1;
-} __attribute__((packed));
-
-struct Bits12D
-{
-    u8 low4 : 4;
-    u8 bit4 : 1;
-    u8 rest : 3;
-};
-
-/* Room.flags2B1 */
-struct Bits2B1
-{
-    u8 lo2 : 2;
-    u8 field2 : 2;
-    u8 bit4 : 1;
-    u8 hi : 3;
-};
-
-/* Room.flags2B1 as bits at their own offset */
-struct SceneFlagBits2B1
-{
-    u8 filler0[0x2B1];
-    u8 lo2_2B1 : 2;
-    u8 field2_2B1 : 2;
-    u8 bit4_2B1 : 1;
-    u8 hi_2B1 : 3;
-};
-
-/* Room.flags208 as bits at their own offset (bit 2: which bro leads) */
-struct SceneFlagBits208
-{
-    u8 filler0[0x208];
-    u8 lo2_208 : 2;
-    u8 lead_208 : 1;
-    u8 hi_208 : 5;
-};
-
 extern const u8 gTagBtl[];
 
 extern const u8 gTagSign[];
 extern const u8 gTagOver[];
 extern const u8 gTagLoad[];
 
-struct Bit1Of291
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 rest : 6;
-};
-
-struct Bits3Of8
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 rest : 5;
-};
-
 /* Puts the screen back into the scene's normal display setup: mode 0 with BG0-3 and 1D sprites on;
-   if flagged (flags291 bit 1), restores BG0CNT from half294 and clears BG0's first tile and its map;
+   if flagged (unk291_1), restores BG0CNT from half294 and clears BG0's first tile and its map;
    turns window 0 off; settles pending pair-ring state (flags2B8); then flushes the other pending
    flags (half244, flagsF8, the sound level from timer1FA) and refreshes the current object's gfx. */
 void apply_display_state(struct Room *obj)
@@ -149,49 +92,47 @@ void apply_display_state(struct Room *obj)
     // REG_DISPCNT shadow
     *(u16 *)0x02000000 = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_BG0_ON |
                          DISPCNT_OBJ_1D_MAP;
-    if (obj->flags291 & 2)
+    if (obj->unk291_1)
     {
         gBg0CntShadow = obj->half294; // REG_BG0CNT shadow
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x0600C000, 0x20);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x0600C800, 0x800);
-        ((struct Bit1Of291 *)&obj->flags291)->b1 = 0;
+        obj->unk291_1 = 0;
     }
     // DISPCNT bit 13 (window 0 on) in the buffered I/O copy
     gBgRequestPtr->win0On = 0;
-    if (obj->flags2B8 & 1)
+    if (obj->unk2B8_0)
     {
-        if (obj->flags2B8 & 0x10)
+        if (obj->entering)
         {
             if ((gSys.keyMask & 0xF0) == 0xF0)
             {
                 pair_ring_pair_step(obj);
             }
-            else if (obj->state246.bits.mode == 5)
+            else if (obj->pairMove == 5)
             {
-                obj->state246.bits.mode = 0;
+                obj->pairMove = 0;
                 pair_set_mode(obj, 0, 0);
             }
         }
-        ((struct Bits3Of8 *)&obj->flags2B8)->b0 = 0;
+        obj->unk2B8_0 = 0;
     }
     {
-        u32 bits = (*(u16 *)&obj->flags20A) & 0x180;
-
-        if (bits == 0x100 || (bits == 0 && (gSys.keyMask & 0x33) == 0))
+        if (obj->iconsForce == 2 || (obj->iconsForce == 0 && (gSys.keyMask & 0x33) == 0))
         {
-            obj->half244 = 0xFFC8;
+            obj->iconsY = 0xFFC8;
         }
     }
     if (obj->phase12A == 0)
     {
         obj->phase12A = 1;
-        ((struct Bits3Of8 *)&obj->flagsF8)->b1 = 0;
-        ((struct Bits3Of8 *)&obj->flagsF8)->b2 = 0;
+        obj->unkF8_1 = 0;
+        obj->unkF8_2 = 0;
     }
-    if (obj->flagsFC & 1)
+    if (obj->unkFC_0)
     {
         set_slot_fields(0, obj->timer1FA >> 8, 8);
-        ((struct Bits3Of8 *)&obj->flagsFC)->b0 = 0;
+        obj->unkFC_0 = 0;
     }
     if (((struct ObjFlags28 *)gCurObj)->bit0)
     {
@@ -200,18 +141,11 @@ void apply_display_state(struct Room *obj)
     set_flags_2_3(gCurObj);
 }
 
-struct FcModeBits
-{
-    u8 low3 : 3;
-    u8 mode : 4;
-    u8 bit7 : 1;
-};
-
 /* Switches the scene object to a display mode (kept in flagsFC bits 3-6).
    1: restore the normal display setup, then as 2: sync and draw the object with the given
    32-byte block mask (1 flushes its pending blocks, 2 loads the masked ones).
    4: publish the object's pending block mask (unkF0, the dirty mask) to gSys (all ones when there
-   is none), flush them, restore the display, save gBgPalette15Color9Shadow and set flagsFD bit 3; then as
+   is none), flush them, restore the display, save gBgPalette15Color9Shadow and set unkFD_3; then as
    3 and 5: set up the background view (view mode = mode - 3). */
 void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi) struct Room *obj;
 u32 mode;
@@ -246,10 +180,7 @@ u16 blockMaskHi;
         apply_display_state(obj);
         obj->half0FE = gBgPalette15Color9Shadow;
         {
-            u32 flags = obj->flagsFD;
-
-            flags |= 8;
-            obj->flagsFD = flags;
+            obj->unkFD_3 = 1;
         }
         /* fall through */
     case 3:
@@ -260,7 +191,7 @@ u16 blockMaskHi;
         obj->half128 = 0;
         break;
     }
-    ((struct FcModeBits *)&obj->flagsFC)->mode = mode;
+    obj->fadeMode = mode;
 }
 
 extern const u8 gTagWipe[];
@@ -301,10 +232,7 @@ u16 y;
         apply_display_state(obj);
         obj->half0FE = gBgPalette15Color9Shadow;
         {
-            u32 flags = obj->flagsFD;
-
-            flags |= 8;
-            obj->flagsFD = flags;
+            obj->unkFD_3 = 1;
         }
         /* fall through */
     case 7:
@@ -330,7 +258,7 @@ u16 y;
     gBgRequestPtr->bg0Hofs = 0;
     gBg0CntShadow = 0x190C;
     gBgRequestPtr->bg0On = 1;
-    ((struct FcModeBits *)&obj->flagsFC)->mode = mode;
+    obj->fadeMode = mode;
 }
 
 /* Reports whether the object's current mode is still busy: modes 0-2 wait on its menu,
@@ -339,14 +267,14 @@ u32 object_mode_check(struct Room *obj)
 {
     u32 running;
 
-    if (((struct BitsFC16 *)&obj->flagsFC)->mode <= 2)
+    if (obj->fadeMode <= 2)
     {
         running = display_fade_running(obj->menu314);
         if ((u8)running)
             running = 1;
         return running;
     }
-    else if (((struct BitsFC16 *)&obj->flagsFC)->mode >= 3 && ((struct BitsFC16 *)&obj->flagsFC)->mode <= 5)
+    else if (obj->fadeMode >= 3 && obj->fadeMode <= 5)
     {
         u8 busy = ((u8 *)obj->block1FC)[0xA];
 
@@ -354,57 +282,28 @@ u32 object_mode_check(struct Room *obj)
             busy = 1;
         return busy;
     }
-    else if (((struct BitsFC16 *)&obj->flagsFC)->mode >= 6 && ((struct BitsFC16 *)&obj->flagsFC)->mode <= 7)
+    else if (obj->fadeMode >= 6 && obj->fadeMode <= 7)
     {
         return (u8)task_is_linked(obj->sub318);
     }
 }
 
-/* flags at +0x120, copied from the system flags at +0x78 */
-struct ObjFlags120
-{
-    u8 filler0[0x120];
-    u16 low10 : 10;
-    u16 b10 : 2;
-    u16 b12 : 1;
-    u16 b13 : 1;
-    u16 rest : 2;
-};
-
-/* Room.flags2D8: the partner's pending slot (0x1F: none) and palette */
-struct Bits2D8
-{
-    u8 slot : 5;
-    u8 pal : 3;
-};
-
-/* Room.flags2B8 */
-struct Bits2B8
-{
-    u8 bit0 : 1;
-    u8 dir : 3;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 /* Shuts a scene object down before it switches to another mode: settles its pairs, entities and
    entries, takes over the system flags at +0x78, destroys its bg view (sub1FC), map view (sub308),
    entry-update task (sub310), task (sub30C), effect state and menu (sub314), flushes pending
    callbacks, pauses its effect task (sub31C), task slot (sub320) and itself, runs every child
-   entity's teardown method and marks it torn down (flagsF9 bit 7). */
+   entity's teardown method and marks it torn down (unkF9_7). */
 void object_teardown(struct Room *obj)
 {
     s32 i;
 
     reset_pair_slots(obj);
-    obj_update_entities((struct EntObj *)obj);
-    process_obj_entries((struct EntObj *)obj);
-    ((struct ObjFlags120 *)obj)->low10 = gSys.keyMask;
-    ((struct ObjFlags120 *)obj)->b10 = gSys.dpadTurns;
-    ((struct ObjFlags120 *)obj)->b12 = gSys.swapUpDown;
-    ((struct ObjFlags120 *)obj)->b13 = gSys.swapRightLeft;
+    obj_update_entities(obj);
+    process_obj_entries(obj);
+    obj->savedKeyMask = gSys.keyMask;
+    obj->savedDpadTurns = gSys.dpadTurns;
+    obj->savedSwapUpDown = gSys.swapUpDown;
+    obj->savedSwapRightLeft = gSys.swapRightLeft;
     if (obj->block1FC != NULL)
     {
         free_block_if_bit0(obj->block1FC, 3);
@@ -427,10 +326,10 @@ void object_teardown(struct Room *obj)
         obj->task30C = NULL;
     }
     free_effect_state(obj->effect31C);
-    if (obj->flagsF8 & 1)
+    if (obj->callbacksPending)
     {
         run_pending_obj_callbacks();
-        ((struct Bits3Of8 *)&obj->flagsF8)->b0 = 0;
+        obj->callbacksPending = 0;
     }
     if (obj->menu314 != NULL)
     {
@@ -446,16 +345,13 @@ void object_teardown(struct Room *obj)
         OBJ_CALL(obj->entries[i], saveSprite);
     }
     {
-        u32 flags = obj->flagsF9;
-
-        flags |= 0x80;
-        obj->flagsF9 = flags;
+        obj->unkF9_7 = 1;
     }
 }
 
 /* Leaves the scene for the party menu: pauses the current task, stops the serial link, saves the
  * music volume (sound slot 0, gSys + 0x89C) in timer1FA and fades it to half over 8 frames
- * (flagsFC bit 0: restore it on return), tears the scene down, clears and pauses its parts (sub304),
+ * (unkFC_0: restore it on return), tears the scene down, clears and pauses its parts (sub304),
  * removes the IRQ callback, switches decompression to queued jobs and opens the party menu window
  * with the signed field in state12C bits 2-7. */
 void object_start_kind(struct Room *obj)
@@ -468,10 +364,7 @@ void object_start_kind(struct Room *obj)
     obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
     {
-        u32 flags = obj->flagsFC;
-
-        flags |= 1;
-        obj->flagsFC = flags;
+        obj->unkFC_0 = 1;
     }
     object_teardown(obj);
     obj_clear_vram(obj->map);
@@ -481,11 +374,11 @@ void object_start_kind(struct Room *obj)
     gFlowState = 2;
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail; /* queue decompression jobs */
-    create_menu_object((s8)obj->state12C >> 2, 0);
+    create_menu_object(obj->menuId, 0);
 }
 
 /* Leaves the scene for the flag window: saves the music volume (sound slot 0, gSys + 0x89C) in
- * timer1FA, sets flagsFC bit 0 (the volume is restored on return), tears the scene down and starts
+ * timer1FA, sets unkFC_0 (the volume is restored on return), tears the scene down and starts
  * the flag's menu object. */
 void object_start_flag(struct Room *obj)
 {
@@ -497,10 +390,7 @@ void object_start_flag(struct Room *obj)
     obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
     {
-        u32 flags = obj->flagsFC;
-
-        flags |= 1;
-        obj->flagsFC = flags;
+        obj->unkFC_0 = 1;
     }
     object_teardown(obj);
     obj_clear_vram(obj->map);
@@ -514,7 +404,7 @@ void object_start_flag(struct Room *obj)
 }
 
 /* Leaves the scene for the sign window: saves the music volume (sound slot 0, gSys + 0x89C) in
- * timer1FA and fades it to half over 8 frames (flagsFC bit 0: restore it on return), tears the scene
+ * timer1FA and fades it to half over 8 frames (unkFC_0: restore it on return), tears the scene
  * down and releases its parts, removes the IRQ callback, switches decompression to queued jobs and
  * opens the window (window_create, tag gTagSign) for sign half124. */
 void object_start_sign(struct Room *obj)
@@ -527,10 +417,7 @@ void object_start_sign(struct Room *obj)
     obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
     {
-        u32 flags = obj->flagsFC;
-
-        flags |= 1;
-        obj->flagsFC = flags;
+        obj->unkFC_0 = 1;
     }
     object_teardown(obj);
     if (obj->map != NULL)
@@ -548,7 +435,7 @@ void object_start_sign(struct Room *obj)
 }
 
 /* Leaves the scene for the menu screen: stops the serial link, saves the music volume (sound slot 0,
- * gSys + 0x89C) in timer1FA and fades it to half over 8 frames (flagsFC bit 0: restore it on return),
+ * gSys + 0x89C) in timer1FA and fades it to half over 8 frames (unkFC_0: restore it on return),
  * tears the scene down and releases its parts, removes the IRQ callback, switches decompression to
  * queued jobs and opens the menu screen with the flag and mode set_scene_state left in flags12D
  * (bit 1 and bits 2-3). */
@@ -562,10 +449,7 @@ void obj_start_scene_mode2(struct Room *obj)
     obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
     {
-        u32 flags = obj->flagsFC;
-
-        flags |= 1;
-        obj->flagsFC = flags;
+        obj->unkFC_0 = 1;
     }
     object_teardown(obj);
     if (obj->map != NULL)
@@ -578,8 +462,7 @@ void obj_start_scene_mode2(struct Room *obj)
     gFlowState = 2;
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail; /* queue decompression jobs */
-    request = obj->flags12D;
-    menu_screen_open((request << 30) >> 31, (request << 28) >> 30);
+    menu_screen_open(obj->unk12D_1, obj->unk12D_2);
 }
 
 extern const u16 gSlotValueByMode[];
@@ -607,12 +490,12 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lea
             unlink_d54(entry->sprite);
     }
     obj->byte10A = 0;
-    ((struct Bits3Of8 *)&obj->flagsFC)->b2 = 0;
-    ((struct Bits2A9 *)&obj->flags2A9)->field2 = mode;
+    obj->unkFC_2 = 0;
+    obj->unk2A9_2 = mode;
     ((struct SceneFlagBits2A8 *)obj)->idx = other->unk54;
     ((struct SceneFlagBits2A8 *)obj)->bit5 = lead->flags33C.bits.bit7;
     bit5 = lead->unk54;
-    ((struct Bits2A9 *)&obj->flags2A9)->bit5 = bit5;
+    obj->unk2A9_5 = bit5;
     if (!other->flags33C.bits.bit7)
     {
         u32 saved = ((u32)other->flags214 << 29) >> 29;
@@ -632,8 +515,8 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lea
         ((struct Lo3Bits33 *)&other->body->flags214)->lo3 = 0;
     }
     obj->half2AA = other->unk22C & 0x3FF;
-    set_slot_value(gSlotValueByMode[(((u32)obj->flags2A9 << 27) >> 29) * 2 + lead->unk54], -1);
-    set_flags2a9_bits67(&obj->flags2A9, f);
+    set_slot_value(gSlotValueByMode[(obj->unk2A9_2) * 2 + lead->unk54], -1);
+    set_flags2a9_bits67(&ROOM_BYTE(obj, 0x2A9), f);
     set_sub_pair_action(obj, 0, 1);
 }
 
@@ -644,7 +527,7 @@ static inline void set_flags2a8_bit5(u8 *flags, u32 v)
 
 /* Stores the setup of the next battle in the scene object: the id and two bytes at 0x2AC (the block
  * obj_start_battle hands to the battle), and the bit fields of flags2A8/2A9 (obj_start_battle copies
- * flags2A9's 3-bit field to 0x2B0). Then sets flags2A8 bit 6. */
+ * flags2A9's 3-bit field to 0x2B0). Then sets startsBattle. */
 void obj_set_draw_attrs(obj, id, index, bit5, field2, byte2AE, byte2AF, bit7, bit1, bit0,
                         bit5Of2A9) struct Room *obj;
 u16 id;
@@ -661,14 +544,14 @@ u32 bit5Of2A9;
     obj->saved2AC = id;
     obj->byte2AE = byte2AE;
     obj->byte2AF = byte2AF;
-    ((struct Bits2A8 *)&obj->flags2A8)->bit7 = bit7;
-    ((struct Bits2A9 *)&obj->flags2A9)->bit1 = bit1;
-    ((struct Bits2A9 *)&obj->flags2A9)->bit0 = bit0;
-    ((struct Bits2A8 *)&obj->flags2A8)->idx = index;
-    set_flags2a8_bit5(&obj->flags2A8, bit5);
-    ((struct Bits2A9 *)&obj->flags2A9)->field2 = field2;
-    ((struct Bits2A9 *)&obj->flags2A9)->bit5 = bit5Of2A9;
-    ((struct Bits2A8 *)&obj->flags2A8)->bit6 = 1;
+    obj->unk2A8_7 = bit7;
+    obj->unk2A9_1 = bit1;
+    obj->unk2A9_0 = bit0;
+    obj->unk2A8_0 = index;
+    set_flags2a8_bit5(&ROOM_BYTE(obj, 0x2A8), bit5);
+    obj->unk2A9_2 = field2;
+    obj->unk2A9_5 = bit5Of2A9;
+    obj->startsBattle = 1;
 }
 
 void obj_start_battle(struct Room *obj)
@@ -677,14 +560,14 @@ void obj_start_battle(struct Room *obj)
     s32 i;
 
     serial_link_disable();
-    obj->byte2B0 = ((u32)obj->flags2A9 << 27) >> 29;
-    if (obj->flags208 & 0x10)
-        ((struct SceneFlagBits2B1 *)obj)->field2_2B1 = ((struct SceneFlagBits208 *)obj)->lead_208;
-    else if (obj->flags208 & 0x40)
-        ((struct Bits2B1 *)&obj->flags2B1)->field2 = 0;
+    obj->byte2B0 = obj->unk2A9_2;
+    if (obj->together)
+        obj->unk2B1_2 = obj->leader;
+    else if (obj->switching)
+        obj->unk2B1_2 = 0;
     else
-        ((struct SceneFlagBits2B1 *)obj)->field2_2B1 = (((u32)obj->flags2A9 << 26) >> 31) + 2;
-    ((struct SceneFlagBits2B1 *)obj)->bit4_2B1 = (obj->flags2A9 << 26) >> 31;
+        obj->unk2B1_2 = (obj->unk2A9_5) + 2;
+    obj->unk2B1_4 = obj->unk2A9_5;
     obj->half2B4 = 0xFFFF;
     slot_reset(0);
     for (i = 0; i < 2; i++)
@@ -827,17 +710,15 @@ ByteArg f;
     serial_link_disable();
     if (keep == 1)
     {
-        u8 flags = obj->flags208;
-
-        if ((flags & 0x50) == 0 && (obj->flags2D8 & 0x1F) == 0x1F)
+        if (!obj->together && !obj->switching && obj->leftBro == 31)
         {
-            ((struct Bits2D8 *)&obj->flags2D8)->slot = (((u32)flags << 29) >> 31) ^ 1;
-            obj->unk2DA = obj->room;
-            ((struct Bits2D8 *)&obj->flags2D8)->pal = obj->subB->dir;
-            obj->unk2DC = obj->subB->posX;
-            obj->unk2E0 = obj->subB->posY;
-            obj->unk2E4 = obj->subB->posZ;
-            obj->unk2E8 = obj->subB->zOffset;
+            obj->leftBro = obj->leader ^ 1;
+            obj->leftBroRoom = obj->room;
+            obj->leftBroDir = obj->subB->dir;
+            obj->leftBroX = obj->subB->posX;
+            obj->leftBroY = obj->subB->posY;
+            obj->leftBroZ = obj->subB->posZ;
+            obj->leftBroZOffset = obj->subB->zOffset;
         }
     }
     obj_destroy_children(obj);
@@ -880,28 +761,28 @@ ByteArg f;
     // each of these holds its task node first
     set_flag_2_2(&obj->effect31C->base->task);
     set_flag_2_2(*(void **)obj->taskSlot);
-    ((struct Bits2B8 *)&obj->flags2B8)->bit4 = flag;
-    ((struct Bits2B8 *)&obj->flags2B8)->dir = dir;
-    obj->unk2BC = x;
-    obj->unk2C0 = y;
-    obj->unk2C4 = z;
+    obj->entering = flag;
+    obj->enterDir = dir;
+    obj->enterX = x;
+    obj->enterY = y;
+    obj->enterZ = z;
     obj->unk2C8 = zero;
     obj->unk2CC = w;
     obj->byte2B9 = v;
-    if (obj->flagsF8 & 1)
+    if (obj->callbacksPending)
     {
         run_pending_obj_callbacks();
-        ((struct Bits3Of8 *)&obj->flagsF8)->b0 = 0;
+        obj->callbacksPending = 0;
     }
-    ((struct Bits2B8 *)&obj->flags2B8)->bit0 = 1;
-    ((struct Bits2B8 *)&obj->flags2B8)->bit6 = 0;
+    obj->unk2B8_0 = 1;
+    obj->unk2B8_6 = 0;
     obj->room = id;
-    obj->flagsF9 |= 8;
-    ((struct Bits3Of8 *)&obj->flagsF8)->b1 = 0;
+    obj->unkF9_3 = 1;
+    obj->unkF8_1 = 0;
     obj->task.state = 0;
 }
 
-// Leaves the scene after a defeat: tears down its parts if bit 4 of flags12D asks for it, then
+// Leaves the scene after a defeat: tears down its parts if unk12D_4 asks for it, then
 // opens the Game Over screen (overlay_init) when var 0x1BE5 holds its kind. Otherwise it frees the
 // game state and clears gSaveData (0x570 bytes), then reloads the current save slot if it holds
 // a save, or opens the file screen (open_screen) if it doesn't.
@@ -911,7 +792,7 @@ void scene_transition_step(struct Room *obj)
     void *block;
 
     serial_link_disable();
-    if (obj->flags12D & 0x10)
+    if (obj->unk12D_4)
     {
         object_teardown(obj);
         if (obj->map != NULL)
@@ -920,7 +801,7 @@ void scene_transition_step(struct Room *obj)
             obj->map = NULL;
         }
         set_irq_callback(2, NULL);
-        ((struct Bits12D *)&obj->flags12D)->bit4 = 0;
+        obj->unk12D_4 = 0;
     }
     gameOverKind = read_var(0x1BE5);
     if (gameOverKind != 0)
@@ -965,13 +846,13 @@ void update_entity_render(struct Room *obj)
     s32 x;
     s32 y;
 
-    x = obj->unk2BC;
+    x = obj->enterX;
     entity->posX = x;
-    y = obj->unk2C0;
+    y = obj->enterY;
     entity->posY = y;
     entity->zOffset = obj->unk2C8;
-    if (obj->unk2C4 >= 0)
-        entity->posZ = obj->unk2C4;
+    if (obj->enterZ >= 0)
+        entity->posZ = obj->enterZ;
     else
     {
         s32 outA;
@@ -982,7 +863,7 @@ void update_entity_render(struct Room *obj)
 
         entity->map = obj->map;
         tile = tile_query(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)1);
-        if (obj->unk2C4 == -2)
+        if (obj->enterZ == -2)
         {
             height = outC;
             entity->onUpperFloor = 1;
@@ -999,31 +880,30 @@ void update_entity_render(struct Room *obj)
     entity->prev.posY = entity->posY;
     entity->prev.posZ = entity->posZ;
     entity->prev.zOffset = entity->zOffset;
-    entity->dir = (obj->flags2B8 << 28) >> 29;
-    entity->heading = (((u32)obj->flags2B8 << 28) >> 29) << 5;
+    entity->dir = (ROOM_BYTE(obj, 0x2B8) << 28) >> 29;
+    entity->heading = (obj->enterDir) << 5;
     OBJ_CALL(entity, refreshMotion, 1);
     if (partner != NULL)
     {
         partner->zOffset = entity->zOffset;
-        if (obj->flags208 & 0x50)
+        if ((obj->together || obj->switching))
         {
             partner->dir = ((u32)FIELD_OBJ_BYTE(entity, 0x24) << 29) >> 29;
-            ((struct Bits8 *)&obj->flags208)->b4 = 0;
+            obj->together = 0;
             follow_anchor(obj, 1);
             OBJ_CALL(partner, refreshMotion, 1);
-            obj->flags2D8 |= 0x1F;
+            obj->leftBro = 0x1f;
         }
         else
         {
-            u8 add = obj->flags208 & 0x40;
-
-            if (add == 0 && (obj->flags2D8 & 0x1F) != 0x1F)
+            if (!obj->switching && obj->leftBro != 31)
             {
-                if (obj->unk2DA == obj->room)
+                if (obj->leftBroRoom == obj->room)
                 {
-                    obj_set_or_add_pos(partner, obj->unk2DC, obj->unk2E0, obj->unk2E4 + obj->unk2E8, 1, add);
-                    partner->dir = obj->flags2D8 >> 5;
-                    obj->flags2D8 |= 0x1F;
+                    obj_set_or_add_pos(partner, obj->leftBroX, obj->leftBroY,
+                                       obj->leftBroZ + obj->leftBroZOffset, 1, 0);
+                    partner->dir = ROOM_BYTE(obj, 0x2D8) >> 5;
+                    obj->leftBro = 0x1f;
                 }
                 else
                 {
@@ -1033,7 +913,7 @@ void update_entity_render(struct Room *obj)
             }
         }
     }
-    if (obj->state246.bits.mode == 7 && (s8)obj->field261 != 0)
+    if (obj->pairMove == 7 && (s8)obj->field261 != 0)
     {
         u8 pal = obj->byte2BB;
 
@@ -1124,19 +1004,6 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
     obj->camY = obj->scrollY + obj->shakeY;
 }
 
-struct ByteBit5
-{
-    u8 lo : 5;
-    u8 bit5 : 1;
-    u8 hi : 2;
-};
-
-struct PendingBits
-{
-    u8 low2 : 2;
-    u8 unk2 : 6;
-};
-
 extern const u8 gTagEndd[];
 
 /* Scroll the map so the focus entity stays inside the camera's dead zone (the window's edges, set per
@@ -1166,8 +1033,8 @@ void camera_update(struct Room *obj, s32 focus_idx)
         rel_x = obj->unk274 - obj->scrollX - focus->spriteWidth / 2;
         rel_right = focus->spriteWidth;
         rel_right += rel_x;
-        dead_left = (obj->flagsF9 & 4) == 0 ? obj->byte28A : 0x78;
-        dead_right = (obj->flagsF9 & 4) == 0 ? obj->byte28B : 0x78;
+        dead_left = !obj->cameraCentered ? obj->byte28A : 0x78;
+        dead_right = !obj->cameraCentered ? obj->byte28B : 0x78;
         if ((s16)rel_x < dead_left)
         {
             if (obj->unk274 < prev_cell_x)
@@ -1194,8 +1061,8 @@ void camera_update(struct Room *obj, s32 focus_idx)
         }
         else
         {
-            dead_top = (obj->flagsF9 & 4) == 0 ? obj->byte28C : 100;
-            dead_bottom = (obj->flagsF9 & 4) == 0 ? obj->byte28D : 100;
+            dead_top = !obj->cameraCentered ? obj->byte28C : 100;
+            dead_bottom = !obj->cameraCentered ? obj->byte28D : 100;
         }
         scrolled_y = 0;
         if ((s16)rel_y < (s16)dead_top && obj->unk276 < prev_y)
@@ -1368,7 +1235,7 @@ void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 t
     obj->scrollTime = 0;
     obj->scrollAngle =
         arc_tan2((s16)(obj->scrollFromY - obj->scrollToY), (s16)(obj->scrollToX - obj->scrollFromX)) >> 8;
-    ((struct PendingBits *)&obj->flagsF9)->low2 = mode;
+    obj->cameraAxes = mode;
 }
 
 /* Advances the object's scroll one frame while either axis is pending (bits 0-1 of pending).
@@ -1379,7 +1246,7 @@ void sprites_obj_step_move(struct Room *obj)
 {
     u32 arrived;
 
-    if (obj->flagsF9 & 3)
+    if (obj->cameraAxes)
     {
         obj->scrollTime++;
         obj->scrollX = obj->scrollFromX +
@@ -1417,7 +1284,7 @@ void apply_key_filter(struct Room *obj, u16 keepMask)
     keys = &gSys;
     oldEnableBlocked = keys->keyMask & blockMask;
     keys->keyMask = (~keepMask) & 0x3FF;
-    if ((obj->flagsF8 & 0x20) == 0)
+    if (!obj->unkF8_5)
     {
         keys->keys[1].held |= keepMask;
         poll_keys();
@@ -1432,7 +1299,7 @@ void apply_key_filter(struct Room *obj, u16 keepMask)
         keys->keys[1].released = keys->keys[0].released & blockMask;
         keys->keys[1].fired = keys->keys[0].fired & blockMask;
     }
-    ((struct ByteBit5 *)(&obj->flagsF8))->bit5 = 1;
+    obj->unkF8_5 = 1;
 }
 
 /* Frees the given slot if there is one (slot != -1), then finds or allocates the object slots for bank and
@@ -1452,13 +1319,13 @@ void clear_obj_state_2f8(struct Room *obj)
 {
     obj->unk2F8 = 0;
     obj->scrollDuration = 0;
-    ((struct PendingBits *)&obj->flagsF9)->low2 = 0;
+    obj->cameraAxes = 0;
 }
 
 /* Returns 1 when the object's scroll is still pending on an axis (bits 0-1 of pending), else 0. */
 u16 obj_has_pending_bits(struct Room *obj)
 {
-    u32 pendingAxes = obj->flagsF9 & 0x3;
+    u32 pendingAxes = ROOM_BYTE(obj, 0xF9) & 0x3;
     s32 result = (u8)pendingAxes;
     while (pendingAxes != 0)
     {
@@ -1488,15 +1355,13 @@ void entity_camera_offset(struct Room *obj, u32 index, s32 *screenX, s32 *screen
 /* Clears bit 6 of obj->keyFlags (the scene object's keyFlags byte, at +0xF8). */
 void clear_flags_f8_41(struct Room *obj)
 {
-    ((struct KeyFlagBits *)&obj->flagsF8)->bit6 = 0;
+    obj->cameraFollows = 0;
 }
 
 /* Sets bit 6 (0x40) of the scene object's keyFlags (KeyFlagBits.bit6). */
 void set_flag_f8_40(struct Room *obj)
 {
-    s32 v = obj->flagsF8;
-    v |= 0x40;
-    obj->flagsF8 = v;
+    obj->cameraFollows = 1;
 }
 
 /* Starts the ending: turns the serial link off, tears down the scene object that is running (if any),
@@ -1515,17 +1380,13 @@ void scene_end_begin(struct Room *scene)
 /* Sets bit 5 (0x20) of the scene object's flags12D byte. Other bits of the byte are left as they are. */
 void set_scene_flag_20(struct Room *obj)
 {
-    s32 flags = obj->flags12D;
-    flags |= 0x20;
-    obj->flags12D = flags;
+    obj->unk12D_5 = 1;
 }
 
 /* Marks the scene as loaded: sets bit 4 (0x10) of its flags12D byte. */
 void set_scene_loaded(struct Room *obj)
 {
-    s32 v = obj->flags12D;
-    v |= 0x10;
-    obj->flags12D = v;
+    obj->unk12D_4 = 1;
 }
 
 /* Starts a battle block: saves the scene's pending value (half2B4) into saved2AC and clears half2B4, sets

@@ -108,7 +108,7 @@ void obj_random_pose(struct Room *ctx, struct FieldObj *obj, u32 *out)
 }
 
 /*
- * Enemy state step: moves the enemy on (advance_move_step, and the hop landing while unk2B5 bit 3
+ * Enemy state step: moves the enemy on (advance_move_step, and the hop landing while moveHeld
  * is set). Once the move is over it picks one of its 4 waits (unk128) at random: a wait takes
  * pose unk137 & 7 and counts down in tick_store; no wait goes straight on to handlers[1].
  * handlers[0] is the enemy's next state handler.
@@ -178,7 +178,7 @@ void obj_find_active_state(struct Room *ctx, struct FieldObj *obj, u32 *out)
     base58 = (u8 *)obj + 0x58;
     if (find_active_entry(ctx, &member) == 0)
     {
-        member = ((u32)((u8 *)ctx)[0x208] << 29) >> 31;
+        member = ctx->leader;
     }
     target = (struct FieldObj *)((u32 *)(((u8 *)ctx) + 0x28))[member];
     axis = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
@@ -235,7 +235,7 @@ static inline void set_bit6_flag(struct Sprite *spr, u32 v)
 /* Starts an enemy glide: state 1, sub-slot 0, cell from the sprite's unk21 + 4, and the sprite's bit 6
    is kept. Then one of the 4 waits (unk128) is picked at random. With a wait, handlers[0] is tick_fire
    and the handler to go on to after the wait (unk1AC) is advance_handler_slot; unk1D6 bit 1 is set.
-   With no wait, unk1D6 bit 0 is set and unkF8 bit 10 is cleared. */
+   With no wait, unk1D6 bit 0 is set and cameraCentered is cleared. */
 void obj_begin_glide(struct Room *ctx, struct FieldObj *obj, u32 *handlers)
 {
     struct Sprite *sprite;
@@ -302,7 +302,7 @@ enum Dir8
 
 /* Picks a random entry for the enemy and a random wait from its table (unk128). A non-zero wait
  * makes the enemy busy: the next handler is tick_store, and the one after the wait (next[1]) is
- * kept in unk1AC. With no wait, bit 0 of unk1D6 is set, bit 1 cleared and unkF8 bit 10 too. */
+ * kept in unk1AC. With no wait, bit 0 of unk1D6 is set, bit 1 cleared and cameraCentered too. */
 void obj_random_target_b(struct Room *owner, struct FieldObj *obj, u32 *next)
 {
     s32 moveFlags;
@@ -342,7 +342,7 @@ void obj_move_to_target(struct Room *owner, struct FieldObj *obj, u32 *out)
     {
         obj_step_toward_target_08138FDC(obj);
         if (find_active_entry(owner, &heroSlot) == 0)
-            heroSlot = ((u32)owner->flags208 << 29) >> 31;
+            heroSlot = owner->leader;
         hero = *(owner->entries + heroSlot);
         switch (gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8])
         {
@@ -443,7 +443,7 @@ void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, u32 *out)
     out[0] = (u32)move_step_handler;
 }
 
-/* Shows and activates `anchor` and puts it on top of `obj`, unless it is hidden (unk20C bit 0) or
+/* Shows and activates `anchor` and puts it on top of `obj`, unless it is hidden (active) or
    busy (unk33C bits 1-2). Returns whether it did. */
 static inline u32 obj_try_link_anchor(struct FieldObj *anchor, struct FieldObj *obj)
 {

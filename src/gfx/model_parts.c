@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/battle_work.h"
-#include "struct/bits12.h"
 #include "struct/part_obj.h"
 #include "struct/frame_obj.h"
 #include "system/ram_routines.h"

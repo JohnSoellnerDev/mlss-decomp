@@ -24,35 +24,7 @@ extern const u16 gInputSequenceKeys[];
 
 typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
 
-struct EntObj
-{
-    u8 filler0[0x28];
-    struct FieldObj *entries[0x2B];
-    u8 filler0D4[0x10B - 0xD4];
-    u8 entryCount;
-    u8 filler10C[0x10E - 0x10C];
-    u8 listPStart;
-    u8 listPCount;
-    u8 listAStart;
-    u8 listACount;
-    u8 listCStart;
-    u8 listCCount;
-    u8 listB1Start;
-    u8 listB1Count;
-    u8 listB2Start;
-    u8 listB2Count;
-    u8 listDStart;
-    u8 listDCount;
-    u8 listEStart;
-    u8 listECount;
-    u8 filler11C[0x208 - 0x11C];
-    u8 flags208;
-    u8 flags209;
-    u8 filler20A[0x246 - 0x20A];
-    u8 state246;
-};
-
-void obj_update_entities(struct EntObj *obj)
+void obj_update_entities(struct Room *obj)
 {
     struct RecBits12
     {
@@ -64,27 +36,26 @@ void obj_update_entities(struct EntObj *obj)
 
     s32 first;
     struct FieldObj **slot;
-    if (obj->listPStart != 0)
+    if (obj->charStart != 0)
     {
         u32 remaining;
-        slot = &obj->entries[obj->listPStart];
-        remaining = obj->listPCount;
+        slot = &obj->entries[obj->charStart];
+        remaining = obj->charCount;
         while (remaining != 0)
         {
-            if (!((struct Bits8 *)(&obj->flags209))->b0)
+            if (!obj->changingPlaces)
             {
-                if ((obj->state246 & 0x1C) != 0xC)
+                if (obj->pairMove != 3)
                 {
                     struct FieldObj *e = *slot;
-                    OBJ_CALL(e, resolveContacts, &obj->entries[((struct Bits8 *)(&obj->flags208))->b2], 1, 0);
+                    OBJ_CALL(e, resolveContacts, &obj->entries[obj->leader], 1, 0);
                 }
-                if (((obj->flags208 & 0x10) == 0) || ((obj->state246 & 0x1C) == 0xC))
+                if ((!obj->together) || (obj->pairMove == 3))
                 {
                     struct FieldObj *e = *slot;
                     u32 active;
 
-                    OBJ_CALL(e, resolveContacts,
-                             &obj->entries[(active = ((struct Bits8 *)(&obj->flags208))->b2) ^ 1], 1, 0);
+                    OBJ_CALL(e, resolveContacts, &obj->entries[(active = obj->leader) ^ 1], 1, 0);
                 }
             }
             {
@@ -94,15 +65,15 @@ void obj_update_entities(struct EntObj *obj)
             remaining--;
         }
     }
-    if (obj->listAStart != 0)
+    if (obj->boardStart != 0)
     {
-        struct FieldObj **slot = &obj->entries[obj->listAStart];
-        u32 remaining = obj->listACount;
+        struct FieldObj **slot = &obj->entries[obj->boardStart];
+        u32 remaining = obj->boardCount;
         while (remaining != 0)
         {
             u32 sel;
             u32 count;
-            if ((obj->state246 & 0x1C) == 0xC)
+            if (obj->pairMove == 3)
             {
                 struct FieldObj *e = *slot;
                 OBJ_CALL(e, resolveContacts, obj->entries, 1, 0);
@@ -122,15 +93,15 @@ void obj_update_entities(struct EntObj *obj)
             slot++;
         }
     }
-    if (obj->listCStart != 0)
+    if (obj->enemyStart != 0)
     {
-        struct FieldObj **slot = &obj->entries[obj->listCStart];
-        u32 remaining = obj->listCCount;
+        struct FieldObj **slot = &obj->entries[obj->enemyStart];
+        u32 remaining = obj->enemyCount;
         while (remaining != 0)
         {
             u32 sel;
             u32 count;
-            if ((obj->state246 & 0x1C) == 0x10)
+            if (obj->pairMove == 4)
             {
                 sel = 1;
                 count = obj->entryCount - 1;
@@ -149,13 +120,13 @@ void obj_update_entities(struct EntObj *obj)
             slot++;
         }
     }
-    if (obj->listB1Start != 0)
+    if (obj->barrelStart != 0)
     {
-        first = obj->listB1Start;
+        first = obj->barrelStart;
     }
-    else if (obj->listB2Start != 0)
+    else if (obj->rockStart != 0)
     {
-        first = obj->listB2Start;
+        first = obj->rockStart;
     }
     else
     {
@@ -165,7 +136,7 @@ void obj_update_entities(struct EntObj *obj)
     {
         u32 remaining;
         slot = &obj->entries[first];
-        remaining = obj->listB1Count + obj->listB2Count;
+        remaining = obj->barrelCount + obj->rockCount;
         while (remaining != 0)
         {
             struct FieldObj *e = *slot;
@@ -186,24 +157,24 @@ void obj_update_entities(struct EntObj *obj)
 // Updates every entity from the first one of the first non-empty group (P, A, C, B1, B2, E; group D
 // is not checked) to the end of obj->entries: advances its motion, calls its class's two update
 // methods (+0x68, then +0x70 with the entity list) and updates its state.
-void process_obj_entries(struct EntObj *obj)
+void process_obj_entries(struct Room *obj)
 {
     s32 first;
     u32 remaining;
     struct FieldObj **slot;
 
-    if (obj->listPStart != 0)
-        first = obj->listPStart;
-    else if (obj->listAStart != 0)
-        first = obj->listAStart;
-    else if (obj->listCStart != 0)
-        first = obj->listCStart;
-    else if (obj->listB1Start != 0)
-        first = obj->listB1Start;
-    else if (obj->listB2Start != 0)
-        first = obj->listB2Start;
-    else if (obj->listEStart != 0)
-        first = obj->listEStart;
+    if (obj->charStart != 0)
+        first = obj->charStart;
+    else if (obj->boardStart != 0)
+        first = obj->boardStart;
+    else if (obj->enemyStart != 0)
+        first = obj->enemyStart;
+    else if (obj->barrelStart != 0)
+        first = obj->barrelStart;
+    else if (obj->rockStart != 0)
+        first = obj->rockStart;
+    else if (obj->blockStart != 0)
+        first = obj->blockStart;
     else
         first = 0;
 

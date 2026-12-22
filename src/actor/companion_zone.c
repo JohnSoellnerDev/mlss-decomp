@@ -8,7 +8,6 @@
 #include "struct/script.h"
 #include "struct/bits3.h"
 #include "struct/lo3_bits.h"
-#include "struct/bit5_bits.h"
 #include "struct/bit4_bits.h"
 #include "stack_arg.h"
 #include "text/text_window.h"
@@ -204,7 +203,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
         if (find_active_entry(parent, &idx) != 0)
             pick = idx;
         else
-            pick = ((u32)parent->flags208 << 30) >> 31;
+            pick = parent->playerSteers;
         entry = *(struct FieldObj **)((pick << 2) + (u32)parent + 0x28);
         {
             register s32 lo asm("r0") = sensor->unk18 << 8;
@@ -950,7 +949,7 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
         if (find_active_entry(owner, &activeIdx) != 0)
             targetIdx = activeIdx;
         else
-            targetIdx = ((u32)owner->flags208 << 30) >> 31;
+            targetIdx = owner->playerSteers;
         target = *(struct FieldObj **)((targetIdx << 2) + (u32)owner + 0x28);
         dx = target->posX - obj->posX;
         dy = target->posY - obj->posY;
@@ -1159,7 +1158,7 @@ u32 obj_near(struct FieldObj *self, struct FieldObj *other)
     return hit;
 }
 
-/* Sets an object up as an AI-driven walker: flags33E bit 4 on, its linked object's flags20D bit 2 off,
+/* Sets an object up as an AI-driven walker: flags33E bit 4 on, its linked object's unk20D_2 off,
  * its record fields reset and the linked object initialised, then flags33D bit 3 on and its index and
  * flags1D6 bit 0 cleared; its handlers become run_state_handler, start_wander_b and obj_seek_entry. */
 void obj_init_ai(s32 unused, struct FieldObj *obj)

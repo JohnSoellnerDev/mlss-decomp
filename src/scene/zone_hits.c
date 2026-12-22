@@ -35,7 +35,7 @@ u8 zone_hit_sub_full(struct Room *room, struct ScriptWatch *watch)
         }
         else
         {
-            u32 leadIdx = ((u32)room->flags208 << 29) >> 31;
+            u32 leadIdx = room->leader;
 
             activeIdx = leadIdx;
         }
@@ -77,7 +77,7 @@ u8 zone_hit_sub_offsets(struct Room *room, struct ScriptWatch *watch)
         }
         else
         {
-            u32 sel = ((u32)room->flags208 << 29) >> 31;
+            u32 sel = room->leader;
 
             partIndex = sel;
         }
@@ -113,7 +113,7 @@ u8 zone_hit_box_full(struct Room *room, struct ScriptWatch *watch)
         }
         else
         {
-            u32 leadIdx = ((u32)room->flags208 << 29) >> 31;
+            u32 leadIdx = room->leader;
 
             activeIdx = leadIdx;
         }
@@ -154,7 +154,7 @@ u8 zone_hit_box_offsets(struct Room *room, struct ScriptWatch *watch)
         }
         else
         {
-            u32 activeSel = ((u32)room->flags208 << 29) >> 31;
+            u32 activeSel = room->leader;
 
             activeIdx = activeSel;
         }
@@ -200,7 +200,7 @@ u32 zone_facing_entry(struct Room *room, struct ScriptWatch *watch)
         }
         else
         {
-            u32 sel = ((u32)room->flags208 << 29) >> 31;
+            u32 sel = room->leader;
 
             found = sel;
         }
@@ -363,7 +363,7 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
     struct FieldObj *entry;
     struct FieldObj **slot;
 
-    select = room->flags208;
+    select = ROOM_BYTE(room, 0x208);
     sel = (select << 29) >> 31;
     entry = *(room->entries + sel);
     if ((entry->active & (((u32)FIELD_OBJ_BYTE(entry, 0x352) << 28) >> 31) & entry->solidToObjs) == 0)
@@ -494,7 +494,7 @@ u8 zone_oriented_offsets(struct Room *room, struct ScriptWatch *watch)
         }
         else
         {
-            u32 leadIdx = ((u32)room->flags208 << 29) >> 31;
+            u32 leadIdx = room->leader;
 
             activeIdx = leadIdx;
         }
@@ -530,7 +530,7 @@ u8 zone_oriented_full(struct Room *room, struct ScriptWatch *watch)
         }
         else
         {
-            u32 lead = ((u32)room->flags208 << 29) >> 31;
+            u32 lead = room->leader;
 
             found = lead;
         }
@@ -566,7 +566,7 @@ u8 zone_overlap_offsets(struct Room *room, struct ScriptWatch *watch)
         }
         else
         {
-            u32 leadIdx = ((u32)room->flags208 << 29) >> 31;
+            u32 leadIdx = room->leader;
 
             activeIdx = leadIdx;
         }
@@ -602,7 +602,7 @@ u8 zone_overlap_full(struct Room *room, struct ScriptWatch *watch)
         }
         else
         {
-            u32 sel = ((u32)room->flags208 << 29) >> 31;
+            u32 sel = room->leader;
 
             found = sel;
         }
@@ -637,7 +637,7 @@ u8 zone_point_offsets(struct Room *room, struct ScriptWatch *watch)
         }
         else
         {
-            u32 sel = ((u32)room->flags208 << 29) >> 31;
+            u32 sel = room->leader;
 
             found = sel;
         }
@@ -672,7 +672,7 @@ u8 zone_point_full(struct Room *room, struct ScriptWatch *watch)
         }
         else
         {
-            u32 leadIdx = ((u32)room->flags208 << 29) >> 31;
+            u32 leadIdx = room->leader;
 
             activeIdx = leadIdx;
         }
@@ -717,7 +717,7 @@ u32 slot_kind_matches(struct Room *room, struct ScriptWatch *watch)
     }
     else
     {
-        want = ((u32)room->flags208 << 29) >> 31;
+        want = room->leader;
     }
     if (obj->touchedIndex == want)
     {

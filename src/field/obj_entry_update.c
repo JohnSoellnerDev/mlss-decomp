@@ -43,23 +43,6 @@
 
 struct FieldMap;
 
-/* Room.flags208, the low byte of the flag word at 0x208. */
-struct Word208Bits
-{
-    u8 lo2 : 2;
-    u8 b2 : 1;
-    u8 rest : 5;
-} __attribute__((packed));
-
-/* Room.flags2A9: bits 2-4 pick the sound in a gSlotValueTable row. */
-struct Field2A9Bits
-{
-    u8 lo2 : 2;
-    u8 slot : 3;
-    u8 b5 : 1;
-    u8 rest : 2;
-} __attribute__((packed));
-
 /* The parts of gSys used by update_obj_gfx_state. */
 struct SysRam
 {
@@ -155,10 +138,10 @@ void update_obj_gfx_state(struct Room *obj)
             if (((struct SysRam *)&gSys)->oam[n].priority == 0)
                 ((struct SysRam *)&gSys)->oam[n].priority = 1;
         }
-        if (obj->flagsF8 & 1)
+        if (obj->callbacksPending)
         {
             run_pending_obj_callbacks();
-            ((struct ByteBits *)&obj->flagsF8)->b0 = 0;
+            obj->callbacksPending = 0;
         }
         gPointModelGfx = anim_load_gfx(heap_alloc2(0x1C, 0, gPointModelAnimTag, 1), 0xB000, 0xA800, 0xF);
         gPointModelVerts = heap_alloc(0x78, 0, gPointModelVertsTag, 1);
@@ -178,16 +161,12 @@ void update_obj_gfx_state(struct Room *obj)
         cpu_set(gGradientPaletteTable, gBgPalette15Shadow, 0x04000008);
         gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr->bg0On = 1;
-        if (obj->flags208 & 0x50)
-            set_slot_value(gSlotValueTable[((struct Field2A9Bits *)&obj->flags2A9)->slot], -1);
-        else if (obj->flags291 & 4)
-            set_slot_value(gSlotValueTable[(((struct Field2A9Bits *)&obj->flags2A9)->b5 + 1) * 6 +
-                                           ((struct Field2A9Bits *)&obj->flags2A9)->slot],
-                           -1);
+        if ((obj->together || obj->switching))
+            set_slot_value(gSlotValueTable[obj->unk2A9_2], -1);
+        else if (obj->unk291_2)
+            set_slot_value(gSlotValueTable[(obj->unk2A9_5 + 1) * 6 + obj->unk2A9_2], -1);
         else
-            set_slot_value(gSlotValueTable[(((struct Word208Bits *)&obj->flags208)->b2 + 1) * 6 +
-                                           ((struct Field2A9Bits *)&obj->flags2A9)->slot],
-                           -1);
+            set_slot_value(gSlotValueTable[(obj->leader + 1) * 6 + obj->unk2A9_2], -1);
         obj->gfxState++;
         break;
     case 3:
@@ -309,36 +288,20 @@ void update_obj_gfx_state(struct Room *obj)
         heap_free_b(gPointModelVerts);
         if (gPointModelGfx != NULL)
             obj_dma_cancel_and_free((struct DmaObj *)gPointModelGfx, 3);
-        ((struct ByteBits *)&obj->flags291)->b0 = 0;
+        obj->unk291_0 = 0;
         gSys.oamHold = 0;
         obj->half2B6 = 0x3DE;
-        if (!(obj->flags291 & 4))
+        if (!(obj->unk291_2))
             set_flags_2_3(&obj->effect31C->base->task);
         break;
     }
 }
 
-/* Returns bit 0 of the pair object's flags291 byte. */
+/* Returns unk291_0 byte. */
 u8 obj_flag_291_bit0(struct Room *obj)
 {
-    return obj->flags291 & 1;
+    return obj->unk291_0 != 0;
 }
-
-/* Byte 0x20A of the pair: bits 5-6 say which unit an effect is pending for. */
-struct PairFlags20A
-{
-    u8 lo5 : 5;
-    u8 pending : 2;
-    u8 b7 : 1;
-};
-
-/* Byte 0xFC of the pair: bits 3-6 say what to undo before the next update. */
-struct PairModeFC
-{
-    u8 lo3 : 3;
-    u8 mode : 4;
-    u8 b7 : 1;
-} __attribute__((packed));
 
 /* The unaligned script word at +7 of an effect table entry. */
 static inline u32 effect_entry_script(u8 *entry)
@@ -388,11 +351,11 @@ void obj_update_entry(struct Task *task)
     struct TileObj **blocks;
 
     obj = (struct Room *)task->parent;
-    if (obj->flags291 & 1)
+    if (obj->unk291_0)
         goto tail;
-    if (((struct PairModeFC *)(((u8 *)obj) + 0xFC))->mode != 0 && !object_mode_check(obj))
+    if (obj->fadeMode != 0 && !object_mode_check(obj))
     {
-        switch (((struct PairModeFC *)(((u8 *)obj) + 0xFC))->mode)
+        switch (obj->fadeMode)
         {
         case 2:
             gSys.palMask &= ~((obj->unkF6 << 16) | obj->unkF4);
@@ -400,34 +363,34 @@ void obj_update_entry(struct Task *task)
             obj->unkF6 = 0;
             obj->unkF4 = 0;
         }
-        ((struct PairModeFC *)(((u8 *)obj) + 0xFC))->mode = 0;
+        obj->fadeMode = 0;
     }
-    ((struct ByteBits *)(((u8 *)obj) + 0xF8))->b5 = 0;
+    obj->unkF8_5 = 0;
     entries = obj->entries;
     subA = obj->subA;
     subB = obj->subB;
     stopped = 0;
-    if (obj->flags20A & 2)
+    if (obj->fastMoves)
     {
-        stopped = ((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending != 0;
+        stopped = obj->pendingZone != 0;
         if (subA->u.bro.slot->actionSet <= 2)
         {
-            ((struct ByteBits *)(((u8 *)obj) + 0x20A))->b1 = 0;
+            obj->fastMoves = 0;
             obj->subA->u.bro.busy = 0;
             if (obj->subB != NULL)
                 obj->subB->u.bro.busy = 0;
         }
-        if (((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending != 0 && !(obj->flags20A & 2))
+        if (obj->pendingZone != 0 && !(obj->fastMoves))
         {
             start_effect_slot(
-                *(void **)(((u8 *)obj) + 0x31C),
-                effect_entry_script(pair_effect_entry(
-                    (u8 *)obj, ((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending != 1 ? 4 : 0)),
-                subA->index, (s8)subA->u.bro.pose);
-            ((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending = 0;
+                obj->effect31C,
+                effect_entry_script(pair_effect_entry((u8 *)obj, obj->pendingZone != 1 ? 4 : 0)), subA->index,
+                (s8)subA->u.bro.pose);
+            obj->pendingZone = 0;
         }
     }
-    if ((obj->flags208 & 2) && !stopped && !(obj->flags209 & 1) && !(subA->moveMode) && !(subB->moveMode))
+    if ((ROOM_BYTE(obj, 0x208) & 2) && !stopped && !(obj->changingPlaces) && !(subA->moveMode) &&
+        !(subB->moveMode))
     {
         u8 **slots;
 
@@ -438,13 +401,13 @@ void obj_update_entry(struct Task *task)
             else
                 sub = obj->subB;
             slot = sub->u.bro.slot;
-            if (obj->flags20A & 8)
+            if (obj->unk20A_3)
             {
                 saved = sub->zOffset;
                 sub->zOffset = 0;
             }
             e = find_table_entry(sub, (u8 *)(obj->dataD8));
-            if (obj->flags20A & 8)
+            if (obj->unk20A_3)
                 sub->zOffset = saved;
             if (e == NULL)
             {
@@ -459,17 +422,17 @@ void obj_update_entry(struct Task *task)
             if (hi != 1 && sub->u.bro.pose == sub->u.bro.prevPose &&
                 (*(u8 **)(((u8 *)obj) + 0xE8) == e || *(u8 **)(((u8 *)obj) + 0xEC) == e))
                 goto clear;
-            if (!(obj->flags2B8 & 0x10) && !(obj->flags209 & 0x20) && (hi == 1 || !(obj->flags20A & 0x18)))
+            if (!(obj->entering) && !(obj->unk209_5) && (hi == 1 || !((obj->unk20A_3 || obj->prevUnk20A_3))))
             {
                 hi = e[5] >> 7;
                 if (slot->actionSet > 2 && slot->actionSet != 0xB && hi == 1)
                 {
                     pair_kind8_step(obj, 0, 0);
-                    ((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending = hi << i;
+                    obj->pendingZone = hi << i;
                 }
                 else
                 {
-                    start_effect_slot(*(void **)(((u8 *)obj) + 0x31C), effect_entry_script(e), sub->index,
+                    start_effect_slot(obj->effect31C, effect_entry_script(e), sub->index,
                                       (s8)sub->u.bro.pose);
                 }
             }
@@ -502,16 +465,17 @@ void obj_update_entry(struct Task *task)
             switch (ent->type)
             {
             case 0:
-                if (obj->flags208 & 8)
+                if (obj->unk208_3)
                     break;
             case 1:
-                if (ent->defWord1.word != 0 && (ent->scriptEnabled) && (unit->u.bro.meetsType1) &&
+                if (ent->defWord1.word != 0 && (ent->interacts) && (unit->u.bro.meetsChars) &&
                     ((ent->contactKind == 0 &&
-                      ((((u8 *)unit)[0x33C] << 25) != (((u8 *)unit)[0x33D] << 25) ||
+                      ((FIELD_OBJ_BYTE(unit, 0x33C) << 25) != (FIELD_OBJ_BYTE(unit, 0x33D) << 25) ||
                        (unit->u.bro.contactTool != -1 &&
                         unit->u.bro.contactTool != (s8)unit->u.bro.prevContactTool))) ||
-                     (ent->contactKind == 4 && ((((u8 *)unit)[0x33C] << 25) != (((u8 *)unit)[0x33D] << 25) ||
-                                                unit->u.bro.pose != unit->u.bro.prevPose)) ||
+                     (ent->contactKind == 4 &&
+                      ((FIELD_OBJ_BYTE(unit, 0x33C) << 25) != (FIELD_OBJ_BYTE(unit, 0x33D) << 25) ||
+                       unit->u.bro.pose != unit->u.bro.prevPose)) ||
                      ent->contactKind == 1 ||
                      (((ent->contactKind == 2 && slot->action == 5) ||
                        (ent->contactKind == 3 && slot->action == 6)) &&
@@ -522,13 +486,14 @@ void obj_update_entry(struct Task *task)
                 }
                 break;
             case 2:
-                if (ent->defWord1.word != 0 && (ent->scriptEnabled) && (unit->u.bro.meetsType2) &&
+                if (ent->defWord1.word != 0 && (ent->interacts) && (unit->u.bro.meetsBoards) &&
                     ((ent->contactKind == 0 &&
-                      ((((u8 *)unit)[0x33C] << 25) != (((u8 *)unit)[0x33D] << 25) ||
+                      ((FIELD_OBJ_BYTE(unit, 0x33C) << 25) != (FIELD_OBJ_BYTE(unit, 0x33D) << 25) ||
                        (unit->u.bro.contactTool != -1 &&
                         unit->u.bro.contactTool != (s8)unit->u.bro.prevContactTool))) ||
-                     (ent->contactKind == 4 && ((((u8 *)unit)[0x33C] << 25) != (((u8 *)unit)[0x33D] << 25) ||
-                                                unit->u.bro.pose != unit->u.bro.prevPose)) ||
+                     (ent->contactKind == 4 &&
+                      ((FIELD_OBJ_BYTE(unit, 0x33C) << 25) != (FIELD_OBJ_BYTE(unit, 0x33D) << 25) ||
+                       unit->u.bro.pose != unit->u.bro.prevPose)) ||
                      ent->contactKind == 1 ||
                      (((ent->contactKind == 2 && slot->action == 5) ||
                        (ent->contactKind == 3 && slot->action == 6)) &&
@@ -541,7 +506,7 @@ void obj_update_entry(struct Task *task)
             case 7:
                 if (!ent->u.block.hittable || ent->u.block.bumpStep != -1)
                     break;
-                if (!(((u8 *)unit)[0x352] & 4))
+                if (!(unit->u.bro.meetsBlocks))
                     break;
                 if ((((u32) * (u16 *)((u8 *)unit + 0x24) << 23) >> 30) & 1)
                     obj_clear_mask_if_timer(ent);
@@ -573,22 +538,22 @@ void obj_update_entry(struct Task *task)
             case 3:
                 if (obj->phase12A != 2)
                     break;
-                if (!(((u8 *)unit)[0x352] & 8))
+                if (!(unit->u.bro.meetsEnemies))
                 {
                     if (i != 0)
                         break;
-                    if (obj->state246.bits.mode != 4)
+                    if (obj->pairMove != 4)
                         break;
-                    if (!((((u32)((u8 *)unit)[0x350] << 26) >> 30) & 2))
+                    if (!((((u32)FIELD_OBJ_BYTE(unit, 0x350) << 26) >> 30) & 2))
                         break;
                 }
                 if ((u8)(unit->u.bro.contactTool + 1) > 1)
                     break;
-                if ((((u32)((u8 *)unit)[0x350] << 26) >> 30) & 2)
+                if ((((u32)FIELD_OBJ_BYTE(unit, 0x350) << 26) >> 30) & 2)
                 {
                     if (i == 0 && (unit->u.bro.inBarrel))
                         mode = 0;
-                    else if ((((u8 *)ent)[0x33D] & 0xF0) == 0x10)
+                    else if ((FIELD_OBJ_BYTE(ent, 0x33D) & 0xF0) == 0x10)
                     {
                         u8 *party = (u8 *)gParty;
 
@@ -602,7 +567,7 @@ void obj_update_entry(struct Task *task)
                     mode = 2;
                 else
                 {
-                    u32 f = obj->flags208;
+                    u32 f = ROOM_BYTE(obj, 0x208);
 
                     if (((f & 0x10) && unit->index != ((f << 29) >> 31)) || (ent->u.bro.blockIndex & 3) == 1)
                         mode = 4;
@@ -611,7 +576,7 @@ void obj_update_entry(struct Task *task)
                 }
                 {
                     u8 flag = 0;
-                    u32 f = obj->flags208;
+                    u32 f = ROOM_BYTE(obj, 0x208);
 
                     if (!(f & 0x10))
                         flag = -(unit->index ^ ((f << 29) >> 31)) >> 31;
@@ -674,14 +639,6 @@ tail:
 extern u8 gBgPalette4Color8Shadow[];
 extern const u8 gCarrierTrackStepTable[];
 
-struct ObjFlags209
-{
-    u8 filler0[0x209];
-    u8 bit0 : 1;
-    u8 dirty : 4;
-    u8 hi3 : 3;
-};
-
 void obj_update_oam(struct Task *task)
 {
     struct Room *obj;
@@ -699,14 +656,13 @@ void obj_update_oam(struct Task *task)
     obj = (struct Room *)task->parent;
     update_effect_slots(obj->effect31C);
     oam = gSys.oamCur;
-    if (*(s16 *)((u8 *)obj + 0x244) > -0x38)
+    if (obj->iconsY > -0x38)
     {
-        u32 idx = ((u32)obj->flags208 << 29) >> 31;
+        u32 idx = obj->leader;
         s32 parts;
         u32 flip;
 
-        if (((obj->flags2D8 & 0x1F) == 0x1F && (gSys.keyMask & 8) != 0) ||
-            (*(u16 *)((u8 *)obj + 0x208) & 0x110) != 0)
+        if ((obj->leftBro == 31 && (gSys.keyMask & 8) != 0) || (obj->together || obj->changingPlaces))
             parts = 2;
         else
             parts = 1;
@@ -719,11 +675,11 @@ void obj_update_oam(struct Task *task)
             idx ^= 1;
         }
     }
-    if (((struct ObjFlags209 *)obj)->dirty != 0)
+    if (obj->iconSwap != 0)
     {
-        ((struct ObjFlags209 *)obj)->dirty++;
-        if (((struct ObjFlags209 *)obj)->dirty == 9)
-            ((struct ObjFlags209 *)obj)->dirty = 0;
+        obj->iconSwap++;
+        if (obj->iconSwap == 9)
+            obj->iconSwap = 0;
     }
     obj_list_pass_0a8c();
     carrier = NULL;
@@ -752,7 +708,7 @@ void obj_update_oam(struct Task *task)
                     {
                         if ((u16)(carrier->action - 8) <= 1)
                         {
-                            s32 off = (((u8 *)carrier)[0x33C] << 25) >> 23;
+                            s32 off = (FIELD_OBJ_BYTE(carrier, 0x33C) << 25) >> 23;
                             u8 *list = (u8 *)obj->entries;
 
                             target = *(struct FieldObj **)(list + off);
@@ -823,8 +779,8 @@ u16 *build_sprite_oam(struct Task *task, u16 *oam, u32 part_index, u32 flip)
 {
     struct Room *obj = (struct Room *)task->parent;
     struct FieldObj *part = obj->entries[part_index];
-    s32 side = (FIELD_OBJ_BYTE(part, 0x352) >> 7) ^ 1;
-    u8 anim = obj->flags209;
+    s32 side = !part->u.bro.leads;
+    u8 anim = ROOM_BYTE(obj, 0x209);
     u32 x;
     u32 y;
     u32 pos_x;
@@ -836,13 +792,12 @@ u16 *build_sprite_oam(struct Task *task, u16 *oam, u32 part_index, u32 flip)
     if ((anim & 0x1E) == 0)
     {
         x = *(s16 *)((u8 *)obj + 0x242) + gOamPartBaseOffsetTable[side * 2];
-        y = *(s16 *)((u8 *)obj + 0x244) + gOamPartBaseOffsetTable[side * 2 + 1];
+        y = obj->iconsY + gOamPartBaseOffsetTable[side * 2 + 1];
     }
     else
     {
         x = *(s16 *)((u8 *)obj + 0x242) + gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3];
-        y = *(s16 *)((u8 *)obj + 0x244) +
-            gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3 + 1];
+        y = obj->iconsY + gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3 + 1];
     }
     if (part->u.bro.slot->blocked)
     {

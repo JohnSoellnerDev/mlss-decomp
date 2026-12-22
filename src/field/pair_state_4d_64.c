@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/lo3_bits.h"
-#include "struct/bits12.h"
 #include "structs.h"
 #include "gfx/sprite_parts.h"
 #include "hero/hero_follow.h"
@@ -29,7 +28,7 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     if ((which & 2) != 0)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (obj->flags208 << 27) >> 31, 0);
+        advance_anim_frame(obj, obj->subB, obj->together, 0);
     }
 }
 
@@ -42,7 +41,7 @@ void init_sub_pair(struct Room *obj)
     struct FieldObj **partB;
     u16 zero = 0;
 
-    update_pair_facing((struct FollowObj *)obj, 1, 1);
+    update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
     if (obj->subA->index == 0)
@@ -74,8 +73,8 @@ void init_sub_pair(struct Room *obj)
     (*partB)->u.bro.onTileCorners = 1;
     obj_setup_aux_sprite(*partB, 2);
     obj->timer26E = zero;
-    ((struct Bits8 *)&obj->flags20B)->b7 = 1;
-    ((struct Bits8 *)&obj->flags20A)->b3 = 1;
+    obj->inAction = 1;
+    obj->unk20A_3 = 1;
 
     (*partA)->dir = (*partB)->dir;
     (*partB)->state = 4;
@@ -160,7 +159,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
     {
         struct FieldObj **slot = &pair->subB;
 
-        if ((*slot)->sprite->flags.byte & 8)
+        if ((*slot)->sprite->flags.bits.animDone)
         {
             pair->timer26E = 0x28;
             (*slot)->state = 0;
@@ -177,7 +176,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
         struct Sprite *rec = pair->subB->u.bro.attached;
         struct FieldObj **slotB;
 
-        if (rec->anim == 5 && (rec->flags.byte & 8))
+        if (rec->anim == 5 && (rec->flags.bits.animDone))
             obj_load_record(rec, 6, 0, NULL, 0);
         if (pair->timer26E != 0 && --pair->timer26E == 0)
         {
@@ -234,8 +233,8 @@ void pair_b_state_4d_64_step(struct Room *pair)
             (*slotB)->airborne = 0;
             (*slotB)->followsFloor = 1;
             (*slotB)->u.bro.onTileCorners = 0;
-            ((struct Bits8 *)&pair->flags20B)->b7 = 0;
-            ((struct Bits8 *)&pair->flags20A)->b3 = 0;
+            pair->inAction = 0;
+            pair->unk20A_3 = 0;
             pair_turn_and_sample(pair, 0);
         }
         else

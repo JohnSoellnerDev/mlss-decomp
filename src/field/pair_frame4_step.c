@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/bit5_bits.h"
 #include "struct/bit1_bits.h"
 #include "struct/bit6_bits.h"
 #include "struct/bit4_bits.h"
@@ -44,9 +43,7 @@ enum MoveKind
     MOVE_BY_FRAMES = 2, /* arrive after a fixed number of frames */
 };
 
-/* Room.flagsFB bit 2: half gravity, slower jumps */
-#define PAIR_SLOW_JUMP 4
-/* the gravity of a pair jump, halved by PAIR_SLOW_JUMP */
+/* the gravity of a pair jump, halved under water */
 #define PAIR_JUMP_GRAVITY 0xEE
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
@@ -60,7 +57,7 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     if ((which & 2) != 0)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (obj->flags208 << 27) >> 31, 0);
+        advance_anim_frame(obj, obj->subB, obj->together, 0);
     }
 }
 
@@ -78,7 +75,7 @@ void pair_frame4_step(struct Room *obj)
     case 0x26:
         motion_obj_step_motion(obj->subB);
         advance_obj_motion(obj->subB, obj->entries);
-        if (obj->flags20A & 2)
+        if (obj->fastMoves)
         {
             motion_obj_step_motion(obj->subB);
             advance_obj_motion(obj->subB, obj->entries);
@@ -93,7 +90,7 @@ void pair_frame4_step(struct Room *obj)
         if (dir == 0xFF)
             break;
         obj->subA->heading = dir;
-        obj->state246.bits.hi3 = dir >> 5;
+        obj->savedDir = dir >> 5;
         break;
     }
     case 0x22:
@@ -101,10 +98,10 @@ void pair_frame4_step(struct Room *obj)
         break;
     case 0x23:
         obj->count251--;
-        follow_obj_move_step((struct FollowObj *)obj, (struct FieldObj *)obj->keys);
+        follow_obj_move_step(obj, (struct FieldObj *)obj->keys);
         child_forward_obj_step_motion(obj->subA, obj->entries);
         if (obj->subA->speedX != 0 || obj->subA->speedY != 0)
-            obj->state246.bits.hi3 = obj->subA->heading >> 5;
+            obj->savedDir = obj->subA->heading >> 5;
         break;
     case 0x24:
         motion_obj_step_motion(obj->subA);
@@ -136,10 +133,10 @@ void pair_frame4_step(struct Room *obj)
         advance_obj_motion(obj->subA, obj->entries);
         break;
     case 0x2C:
-        follow_obj_move_step((struct FollowObj *)obj, (struct FieldObj *)obj->keys);
+        follow_obj_move_step(obj, (struct FieldObj *)obj->keys);
         child_forward_obj_step_motion(obj->subA, obj->entries);
         if (obj->subA->speedX != 0 || obj->subA->speedY != 0)
-            obj->state246.bits.hi3 = obj->subA->heading >> 5;
+            obj->savedDir = obj->subA->heading >> 5;
         break;
     }
 
@@ -169,7 +166,7 @@ void pair_frame4_step(struct Room *obj)
                 else
                 {
                     obj->field252 = (s16)obj->subA->action > 0x27 ? 1 : 2;
-                    obj->field252 <<= ((u32)obj->flagsFB << 29) >> 31;
+                    obj->field252 <<= obj->underwater;
                 }
             }
         }
@@ -243,12 +240,11 @@ void pair_frame4_step(struct Room *obj)
         }
         break;
     case 0x21:
-        if ((obj->flags20A & 2) || obj_test_mode(obj, 0))
+        if ((obj->fastMoves) || obj_test_mode(obj, 0))
         {
-            motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31),
-                                       obj->move100);
+            motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> (obj->underwater), obj->move100);
             contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
-                                    (obj->flagsFB & PAIR_SLOW_JUMP) ? 0xE : 8);
+                                    (obj->underwater) ? 0xE : 8);
             sub_bits20c(obj->subB)->mode = 1;
             obj->subB->state = 2;
             obj->subA->heading = FIELD_OBJ_BYTE(obj->subA, 0x24) << 5;
@@ -264,7 +260,7 @@ void pair_frame4_step(struct Room *obj)
         }
         else if (obj_test_mode(obj, 1))
         {
-            obj->field252 = 2 << (((u32)obj->flagsFB << 29) >> 31);
+            obj->field252 = 2 << (obj->underwater);
             obj->field254 = obj->subA->posZ + obj->subA->zOffset + 0xC00;
             obj->subA->followsFloor = 0;
             {
@@ -302,7 +298,7 @@ void pair_frame4_step(struct Room *obj)
         if (z + subA->zOffset < obj->field254)
             break;
         subA->zOffset = obj->field254 - z;
-        obj->count251 = 0x30 << (((u32)obj->flagsFB << 29) >> 31);
+        obj->count251 = 0x30 << (((u32)ROOM_BYTE(obj, 0xFB) << 29) >> 31);
         {
             struct FieldObj *subB = obj->subB;
 
@@ -311,7 +307,7 @@ void pair_frame4_step(struct Room *obj)
         }
         obj->subA->jumpStartZ = obj->subA->posZ;
         obj->subA->jumpStartOffset = obj->subA->zOffset;
-        obj->subA->moveSpeed = 0x200 >> (((u32)obj->flagsFB << 29) >> 31);
+        obj->subA->moveSpeed = 0x200 >> (((u32)ROOM_BYTE(obj, 0xFB) << 29) >> 31);
         obj->subA->boxHeight = obj->subA->boxHeight + obj->subB->boxHeight - 0x800;
         obj->subA->tileBoxHeight = obj->subA->tileBoxHeight + obj->subB->tileBoxHeight - 0x800;
         {
@@ -329,7 +325,7 @@ void pair_frame4_step(struct Room *obj)
             obj->subA->autoPriority = 1;
         }
     case 0x23:
-        if ((obj->flags20A & 2) == 0 && (s8)obj->count251 != 0)
+        if (!obj->fastMoves && (s8)obj->count251 != 0)
             break;
         obj->subA->followsFloor = 1;
         obj->subA->moveSpeed = obj->move100;
@@ -363,12 +359,12 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *subB = obj->subB;
 
-            subB->dir = obj->subA->dir = obj->state246.bits.hi3;
+            subB->dir = obj->subA->dir = obj->savedDir;
         }
         {
             struct FieldObj *subB = obj->subB;
 
-            subB->heading = obj->subA->heading = obj->state246.bits.hi3 << 5;
+            subB->heading = obj->subA->heading = obj->savedDir << 5;
         }
         update_facing_bits(obj->subA);
         sub = obj->subB;
@@ -379,10 +375,8 @@ void pair_frame4_step(struct Room *obj)
             y = baseY + vy / 32;
         else
             y = baseY + vy / 16;
-        motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31),
-                                   obj->move100);
-        contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, x, y, 0,
-                                (obj->flagsFB & PAIR_SLOW_JUMP) ? 0xE : 8);
+        motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> (obj->underwater), obj->move100);
+        contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, x, y, 0, (obj->underwater) ? 0xE : 8);
         sub_bits20c(obj->subB)->mode = 1;
         {
             struct FieldObj *subB = obj->subB;
@@ -411,7 +405,7 @@ void pair_frame4_step(struct Room *obj)
         {
             obj_finish_move_step(obj->subB);
             contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
-                                    (obj->flagsFB & PAIR_SLOW_JUMP) ? 0xE : 8);
+                                    (obj->underwater) ? 0xE : 8);
             obj->subB->state = 2;
         }
     case 0x25:
@@ -426,7 +420,7 @@ void pair_frame4_step(struct Room *obj)
         u8 turn;
         u32 zero;
 
-        if (!obj->state246.bits.bit1 && obj_compare_depth(obj->subB, obj->subA))
+        if (!obj->orderSwitched && obj_compare_depth(obj->subB, obj->subA))
         {
             obj->subB->posX = obj->subB->prev.posX & ~0xFF;
             obj->subB->posY = obj->subB->prev.posY & ~0xFF;
@@ -435,7 +429,7 @@ void pair_frame4_step(struct Room *obj)
             obj->subB->zOffset -= obj->subB->posZ;
             obj_finish_move_step(obj->subB);
             obj->subB->linkIndex = obj->subB->u.bro.prevLinkIndex;
-            obj->state246.bits.bit1 = 1;
+            obj->orderSwitched = 1;
         }
         if (obj->subB->jumpFrame != -1)
             break;
@@ -459,7 +453,7 @@ void pair_frame4_step(struct Room *obj)
         obj->subB->state = 3;
         obj_finish_move_step(obj->subB);
         obj->subB->heading = FIELD_OBJ_BYTE(obj->subB, 0x24) << 5;
-        ((struct Bit7Bits *)&obj->flags20B)->bit7 = 0;
+        obj->inAction = 0;
         if (turn)
             pair_turn_and_sample(obj, 0);
         break;
@@ -488,7 +482,7 @@ void pair_frame4_step(struct Room *obj)
             obj->subA->action = 0x29;
             subB->action = 0x29;
         }
-        obj->subA->moveSpeed = 0x300 >> (((u32)obj->flagsFB << 29) >> 31);
+        obj->subA->moveSpeed = 0x300 >> (obj->underwater);
         obj->count251 = 0x40;
         sound_stop_song(0x8E);
         set_slot_value(0x5D, -1);
@@ -555,7 +549,7 @@ void pair_frame4_step(struct Room *obj)
  */
 void pair_start_state_3b(struct Room *obj)
 {
-    update_pair_facing((struct FollowObj *)obj, 1, 1);
+    update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
     {
         u8 *framesB = (u8 *)obj->subB->u.bro.slot;
@@ -587,16 +581,16 @@ void pair_start_state_3b(struct Room *obj)
     obj->subB->airborne = 1;
     obj->subB->u.bro.onTileCorners = 1;
     /* the pair's flags */
-    ((struct Bit0Bits *)&obj->flags208)->bit0 = 0;
-    ((struct Bit7Bits *)&obj->flags20B)->bit7 = 1;
+    obj->maySwitch = 0;
+    obj->inAction = 1;
     /* B starts its move */
     obj->subB->state = 4;
     obj_set_id(obj->subB, 0x1025);
-    motion_obj_set_move_target(obj->subB, 0x10, 0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
+    motion_obj_set_move_target(obj->subB, 0x10, 0xEE >> (obj->underwater), obj->move100);
     obj->subB->sprite->flags.bits.mode = 1;
-    ((u8 *)obj->subA->u.bro.slot)[0x12] = ((u8 *)obj->subA->u.bro.slot)[0x10];
-    ((u8 *)obj->subA->u.bro.slot)[0x10] = 0;
-    obj->state246.bits.mode = 3;
+    obj->subA->u.bro.slot->savedPos[0] = obj->subA->u.bro.slot->listPos[0];
+    obj->subA->u.bro.slot->listPos[0] = 0;
+    obj->pairMove = 3;
     set_slot_value(0x3C, -1);
-    obj->timer272 = (obj->flagsFB & 4) == 0 ? 0xA : 0x14;
+    obj->timer272 = !obj->underwater ? 0xA : 0x14;
 }

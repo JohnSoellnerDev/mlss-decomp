@@ -42,24 +42,6 @@ struct AvgSample
     s32 pad[2];
 };
 
-struct Bit0Only
-{
-    u8 b0 : 1;
-    u8 rest : 7;
-};
-
-struct Bit7
-{
-    u8 lo7 : 7;
-    u8 bit7 : 1;
-};
-
-struct Bit7Bits
-{
-    u8 lo7 : 7;
-    u8 bit7 : 1;
-};
-
 struct Bits8
 {
     u8 b0 : 1;
@@ -183,27 +165,6 @@ struct GroundBits
     u8 art : 2;
     u8 hi : 2;
 } __attribute__((packed));
-
-struct Half20A
-{
-    u16 lo7 : 7;
-    u16 b78 : 2;
-    u16 rest : 7;
-};
-
-struct HalfBit3
-{
-    u16 lo : 3;
-    u16 bit3 : 1;
-    u16 hi : 12;
-};
-
-struct HalfBit6
-{
-    u16 lo : 6;
-    u16 bit6 : 1;
-    u16 hi : 9;
-};
 
 struct HeroSysKeys
 {
@@ -403,12 +364,6 @@ struct SaveField
     u32 unk30 : 2;
     struct SaveBro bros[2];
 };
-
-struct SceneBits2D8
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-} __attribute__((packed));
 
 /* The same eight flags read as unsigned int bitfields (the value comes out word-sized) */
 struct SceneBitsW

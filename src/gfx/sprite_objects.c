@@ -12,7 +12,6 @@
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/bits12.h"
 #include "struct/task_data.h"
 #include "struct/sprite_state.h"
 #include "struct/sprite.h"

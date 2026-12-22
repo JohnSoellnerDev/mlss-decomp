@@ -189,9 +189,9 @@ u32 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *u
             {
                 gEffectState->brosMarked |= 1 << obj->index;
             }
-            ((struct FieldObjFlagWord *)obj)->solidToBros = 0;
-            ((struct FieldObjFlagWord *)obj)->stoppedByBros = 0;
-            ((struct FieldObjFlagWord *)obj)->touchable = 0;
+            obj->solidToBros = 0;
+            obj->stoppedByBros = 0;
+            obj->touchable = 0;
         }
         else
         {
@@ -208,13 +208,13 @@ u32 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *u
         {
             gEffectState->brosMarked |= 1 << obj->index;
         }
-        ((struct FieldObjFlagWord *)obj)->stoppedByBros = *args;
-        ((struct FieldObjFlagWord *)obj)->touchable = *args;
-        ((struct FieldObjFlagWord *)obj)->stoppedByObjs = *args;
-        ((struct FieldObjFlagWord *)obj)->solidToObjs = *args;
+        obj->stoppedByBros = *args;
+        obj->touchable = *args;
+        obj->stoppedByObjs = *args;
+        obj->solidToObjs = *args;
         break;
     case 6:
-        ((struct FieldObjFlagWord *)obj)->scriptEnabled = *args;
+        ((struct FieldObjFlagWord *)obj)->interacts = *args;
         break;
     case 7:
         ((struct FieldObjFlagWord *)obj)->followsFloor = *args;
@@ -331,7 +331,7 @@ u32 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void
         }
         if ((operand >> 2) & 1)
         {
-            ((struct FieldObjFlagWord *)obj)->touchable = args[0];
+            obj->touchable = args[0];
         }
         if ((operand >> 1) & 1)
         {
@@ -343,7 +343,7 @@ u32 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void
         }
         break;
     case 3:
-        ((struct FieldObjFlagWord *)obj)->contactKind = operand;
+        obj->contactKind = operand;
         break;
     case 4:
         obj->boxOfsY = operand;
@@ -458,9 +458,9 @@ u32 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
         if (ent->index <= 1)
         {
             gEffectState->brosMarked |= 1 << ent->index;
-            ((struct FieldObjFlagWord *)ent)->solidToBros = 0;
-            ((struct FieldObjFlagWord *)ent)->stoppedByBros = 0;
-            ((struct FieldObjFlagWord *)ent)->touchable = 0;
+            ent->solidToBros = 0;
+            ent->stoppedByBros = 0;
+            ent->touchable = 0;
         }
         else
         {
@@ -503,7 +503,7 @@ u32 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
     {
     case 0:
         if (args[0] & 0x40)
-            ent = *(SCRIPT_ROOM(owner)->entries + ((struct Flags20D *)&SCRIPT_ROOM(owner)->flags208)->bit2);
+            ent = *(SCRIPT_ROOM(owner)->entries + SCRIPT_ROOM(owner)->leader);
         else
             ent = *(SCRIPT_ROOM(owner)->entries + args[0]);
         {
@@ -586,18 +586,18 @@ u32 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args)
 {
     if (args[0] != CAMERA_TARGET_LEAD)
     {
-        ROOM_CAMERA_TARGET(SCRIPT_ROOM(owner)) = args[0];
+        SCRIPT_ROOM(owner)->cameraTarget = args[0];
         set_flag_f8_40(SCRIPT_ROOM(owner));
     }
     else
     {
-        u32 leadIndex = ROOM_LEAD_HERO(SCRIPT_ROOM(owner));
-        ROOM_CAMERA_TARGET(SCRIPT_ROOM(owner)) = leadIndex;
+        u32 leadIndex = SCRIPT_ROOM(owner)->leader;
+        SCRIPT_ROOM(owner)->cameraTarget = leadIndex;
         set_bit6_f8(SCRIPT_ROOM(owner), args[1]);
     }
-    if ((SCRIPT_ROOM(owner)->flagsF8 & SCENE_CAMERA_FOLLOW) != 0)
-        camera_track_entity(SCRIPT_ROOM(owner), ROOM_CAMERA_TARGET(SCRIPT_ROOM(owner)), 0);
-    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = ROOM_CAMERA_TARGET(SCRIPT_ROOM(owner));
+    if ((SCRIPT_ROOM(owner)->cameraFollows))
+        camera_track_entity(SCRIPT_ROOM(owner), SCRIPT_ROOM(owner)->cameraTarget, 0);
+    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = SCRIPT_ROOM(owner)->cameraTarget;
     return 1;
 }
 
@@ -624,7 +624,7 @@ u32 reset_host_entry(struct ScriptTask *owner, void *unused, u32 *args)
 
 /* Script command, the running entity's own version of set_list_obj_state: puts obj into state 1,
    syncs its sprite slot, calls its virtual method 0x90 with methodArg and shows frame `cell`.
-   With `wait` set, the entity's id218 is saved in unk21C first (flags215 bit 0) and the animation
+   With `wait` set, the entity's id218 is saved in unk21C first (prevIdOverridden) and the animation
    plays once while the script waits; the entity then goes back to state 0 (REC_ANIM_THEN_IDLE).
    Returns 1 when the command is done at once. */
 u32 set_obj_via_ptr(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
@@ -660,7 +660,7 @@ struct ListObjArgs
 
 /* Script command: puts entity `slot` of the owner's list into state 1, saves its current
    animation in slot 0, calls its virtual method 0x90 with methodArg and shows frame `cell`.
-   With `wait` set, the entity's id218 is saved in unk21C first (flags215 bit 0) and the
+   With `wait` set, the entity's id218 is saved in unk21C first (prevIdOverridden) and the
    animation plays once while the script waits; returns 1 when the command is done at once. */
 u32 set_list_obj_state(struct ScriptTask *owner, void *unused1, struct ListObjArgs *args)
 {
@@ -987,7 +987,7 @@ u32 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct S
         break;
     case 2:
         if (*args == -1)
-            *args = ROOM_LEAD_HERO(SCRIPT_ROOM(owner));
+            *args = SCRIPT_ROOM(owner)->leader;
         target = *(SCRIPT_ROOM(owner)->entries + *args);
         dir = (u8)direction_octant(owner->ctx, obj->posX, obj->posY, target->posX, target->posY);
         break;
@@ -1312,7 +1312,7 @@ u32 set_entity_mode(void *unused0, struct FieldObj *entity, void *unused2, u32 *
 }
 
 /* Script command, set_entity_mode plus two words: args[0] is the mode (0 and 1 also set and clear
- * bit 6 of unk2B6; a mode past the table clears REC_MODE_SET), args[1] and args[2] go to the
+ * moveStopsAtObjs; a mode past the table clears REC_MODE_SET), args[1] and args[2] go to the
  * entity's unk1B0/unk1B4 (Record unk158/unk15C) and to those of the entity linked at link344. */
 u32 set_entity_mode_and_link(void *unused0, struct FieldObj *entity, void *unused2, u32 *args)
 {

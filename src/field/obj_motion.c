@@ -72,7 +72,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     return obj;
 }
 
-/* Unless flags216 bit 5 is set, copies the field object's sprite block with cpu_set, works out which
+/* Unless disabled is set, copies the field object's sprite block with cpu_set, works out which
  * of its four tracked values changed (bit 0: tgtX/posX, bit 1: tgtY/posY, bit 2: unk3C/unk14,
  * bit 3: unk40/unk18) into flags213's dirty field, and copies the sub-object's position to unk50/unk52. */
 void obj_refresh_dirty(struct FieldObj *obj)
@@ -178,7 +178,7 @@ void motion_obj_set_move_target(struct FieldObj *obj, s32 height, s32 gravity, s
 
 /* Starts a jump with a given launch speed: sets gravity and jumpVelocity (-1 takes the object's
    defaults), starts velocityZ at jumpVelocity, records where the jump started, saves moveSpeed and
-   switches it to airSpeed (-1: jumpMoveSpeed), and sets flags213 bit 5 while rising. */
+   switches it to airSpeed (-1: jumpMoveSpeed), and sets rising while rising. */
 void obj_init_motion(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpeed)
 {
     s32 *pGravity;
@@ -403,8 +403,8 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     }
 }
 
-/* Sets flags216 bit 7 when the object's sprite id is one of the default sprites (0x1001, 0x1002,
- * 0x1028), then reloads the object's sub-sprite with that id, flags216 bit 1 and its extra value. */
+/* Sets unk216_7 when the object's sprite id is one of the default sprites (0x1001, 0x1002,
+ * 0x1028), then reloads the object's sub-sprite with that id, unk216_1 and its extra value. */
 void obj_update_special_flag(struct FieldObj *obj)
 {
     u32 isDefault;
@@ -426,7 +426,7 @@ void obj_update_special_flag(struct FieldObj *obj)
 /* Reloads obj's sub-sprite animation: refreshes the sprite id (mode 0), the direction bits from the
    entry table, picks record and flip from gFrameAttrTable when they are -1, loads the record, widens
    the sub's width field to the graphics size (mode 1), then sets flip, the still bit (kinds 0, 2, 3,
-   5) and unk20, requeues the sprite when flags20F bit 1 is set and reloads the part shape. */
+   5) and unk20, requeues the sprite when visible is set and reloads the part shape. */
 void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 {
     u32 kind;
@@ -484,7 +484,7 @@ void obj_copy_sub_fields(struct FieldObj *obj){ SAVE_SPRITE(obj -> spriteSave, o
  * Keeps a field object's animation in step with how it moves: picks its facing from its angle,
  * reloads the animation (through the vtable, keeping the sub's pair12 bits) when the facing or
  * the move state changed or `force` is set, and tells the sprite whether the object stands still.
- * Only for objects whose flags20C bit 0 and flags20F bit 1 are both set (mask 0x02000001).
+ * Only for objects whose active and visible are both set (mask 0x02000001).
  */
 void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
 {
@@ -739,8 +739,7 @@ void obj_update_cell_levels(struct FieldObj *obj)
                 if (tile->prioFinal)
                 {
                     obj->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio1 =
-                        obj->shadowPriority =
-                            obj->onUpperFloor ? tile->prioTop : tile->prio;
+                        obj->shadowPriority = obj->onUpperFloor ? tile->prioTop : tile->prio;
                     return;
                 }
             }

@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/lo3_bits.h"
-#include "struct/bits12.h"
 #include "struct/bit1.h"
 #include "structs.h"
 #include "field/obj_motion.h"
@@ -33,7 +32,7 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     if ((which & 2) != 0)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (obj->flags208 << 27) >> 31, 0);
+        advance_anim_frame(obj, obj->subB, obj->together, 0);
     }
 }
 
@@ -47,7 +46,7 @@ void pair_state_90_start(struct Room *obj)
     u8 *spr;
     u16 zero;
 
-    update_pair_facing((struct FollowObj *)obj, 1, 1);
+    update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
     pb = &obj->subB;
@@ -77,8 +76,8 @@ void pair_state_90_start(struct Room *obj)
     obj_setup_aux_sprite(*pb, 2);
 
     obj->timer26E = zero;
-    ((struct Bit1 *)&obj->flags208)->bit0 = 0;
-    ((struct Bits8 *)&obj->flags20B)->b7 = 1;
+    obj->maySwitch = 0;
+    obj->inAction = 1;
     (*pa)->state = 4;
     obj_set_id(*pa, 0x104D);
     (*pb)->state = 4;
@@ -95,7 +94,7 @@ void pair_state_90_start(struct Room *obj)
 
 /* Sets up a pair of linked parts (obj->subA left, obj->subB right) when the pair
    starts: both show frame 0x11 and the same state, get the same flags, the right part
-   gets its aux sprite, flags208 bit 0 is cleared, both parts get their object
+   gets its aux sprite, maySwitch is cleared, both parts get their object
    ids (0x1034 left, 0x1040 right), and slot 0x87 is set to -1. */
 void pair_start_linked_parts(struct Room *obj)
 {
@@ -105,7 +104,7 @@ void pair_start_linked_parts(struct Room *obj)
     u8 *rightFrames;
     u16 zero;
 
-    update_pair_facing((struct FollowObj *)obj, 1, 1);
+    update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
     right = &obj->subB;
@@ -135,8 +134,8 @@ void pair_start_linked_parts(struct Room *obj)
     obj_setup_aux_sprite(*right, 2);
 
     obj->timer26E = zero;
-    ((struct Bit1 *)&obj->flags208)->bit0 = 0;
-    ((struct Bits8 *)&obj->flags20B)->b7 = 1;
+    obj->maySwitch = 0;
+    obj->inAction = 1;
     (*left)->state = 4;
     obj_set_id(*left, 0x1034);
     (*right)->state = 4;
@@ -207,7 +206,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
             (*slotB)->action++;
             obj->subA->action++;
             OBJ_CALL(*slotB, syncFacing, 1);
-            ((struct Bits12 *)&(*slotB)->sprite->flags.byte)->b12 = 1;
+            (*slotB)->sprite->flags.bits.mode = 1;
             set_slot_value((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
         }
         break;
@@ -217,13 +216,13 @@ void pair_b_state_90_9f_step(struct Room *obj)
     {
         struct FieldObj **slotB = &obj->subB;
 
-        if ((*slotB)->sprite->flags.byte & 8)
+        if ((*slotB)->sprite->flags.bits.animDone)
         {
             (*slotB)->state = 0;
             (*slotB)->action++;
             obj->subA->action++;
             obj_load_record((*slotB)->u.bro.attached, 5, 0, NULL, 0);
-            ((struct Bits12 *)&(*slotB)->u.bro.attached->flags.byte)->b12 = 1;
+            (*slotB)->u.bro.attached->flags.bits.mode = 1;
         }
         break;
     }
@@ -243,7 +242,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         obj_set_id(*slotA, (*slotA)->index == 0 ? 0x1035 : 0x104E);
         unlink_d54((*slotB)->u.bro.attached);
         partA = *slotA;
-        partA->animSpeed = partA->sprite->animSpeed = obj->flagsFB >> 3;
+        partA->animSpeed = partA->sprite->animSpeed = obj->animSpeed;
         obj_init_motion(*slotA, 0x52C, 0x75, -1);
         set_slot_value((*slotA)->index == 0 ? 0x11 : 0x23, -1);
         break;
@@ -369,7 +368,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
             (*slotB2)->airborne = 0;
             (*slotB2)->followsFloor = 1;
             (*slotB2)->u.bro.onTileCorners = 0;
-            ((struct Bits8 *)&obj->flags20A)->b3 = 0;
+            obj->unk20A_3 = 0;
             pair_turn_and_sample(obj, 0);
         }
         else
@@ -388,8 +387,8 @@ void pair_b_state_90_9f_step(struct Room *obj)
         struct FieldObj *subA2;
         struct FieldObj *subA3;
 
-        ((struct Bits8 *)&obj->flags208)->b0 = 1;
-        ((struct Bits8 *)&obj->flags20B)->b7 = 0;
+        obj->maySwitch = 1;
+        obj->inAction = 0;
         subA = obj->subA;
         if (subA->index == 0)
             subA->action = obj->subB->action = 0x9F;
@@ -410,9 +409,9 @@ void pair_b_state_90_9f_step(struct Room *obj)
         }
         unlink_d54(obj->subB->u.bro.attached);
         subA3 = obj->subA;
-        subA3->animSpeed = subA3->sprite->animSpeed = obj->flagsFB >> 3;
+        subA3->animSpeed = subA3->sprite->animSpeed = obj->animSpeed;
         obj->subB->followsFloor = 0;
-        if (!(obj->flags209 & 0x40))
+        if (!(obj->noCombos))
             contacts_obj_start_move(obj->subB, 1, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100,
                                     obj->subA->posZ / 0x100, obj->move100);
     }

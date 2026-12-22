@@ -12,7 +12,6 @@
 #include "struct/flags1_d6.h"
 #include "struct/field_obj.h"
 #include "struct/mode3.h"
-#include "struct/owner_flags.h"
 #include "struct/sensor_box.h"
 #include "struct/flags8.h"
 #include "struct/sensor.h"
@@ -160,14 +159,14 @@ void enemy_aim_at_partner(struct Room *owner, struct FieldObj *ent, void **out)
     s32 dir;
     u32 (*divide)(u32, u32);
 
-    /* the hero in front, or the leading one (flags208 bit 1) */
+    /* the hero in front, or the leading one (playerSteers) */
     if (find_active_entry(owner, &activeIdx) != 0)
     {
         index = activeIdx;
     }
     else
     {
-        index = ((u32)owner->flags208 << 30) >> 31;
+        index = owner->playerSteers;
     }
     partner = *(owner->entries + index);
     variant = rand_below(4, mt19937_next());
@@ -216,14 +215,14 @@ void enemy_move_to_partner_3d(struct Room *owner, struct FieldObj *ent, void **o
 
     if (ent->ai.waitTimer != 0)
     {
-        /* the hero in front, or the leading one (flags208 bit 1) */
+        /* the hero in front, or the leading one (playerSteers) */
         if (find_active_entry(owner, &activeIdx) != 0)
         {
             index = activeIdx;
         }
         else
         {
-            index = ((u32)owner->flags208 << 30) >> 31;
+            index = owner->playerSteers;
         }
         partner = *(owner->entries + index);
         divide = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
@@ -296,7 +295,7 @@ void enemy_collide_random_kick(struct Room *owner, struct FieldObj *ent, void **
     if (find_active_entry(owner, &activeSlot) != 0)
         partner = *(owner->entries + activeSlot);
     else
-        partner = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
+        partner = *(owner->entries + (owner->playerSteers));
     collide_react(owner, ent, partner, kick, speed, (s8) * ((u8 *)table + 0x40), (s8) * ((u8 *)table + 0x41),
                   0x22, 0);
     *out = enemy_touch_partner_or_step;
@@ -382,7 +381,7 @@ void enemy_turn_to_partner(struct Room *owner, struct FieldObj *ent, void **out)
     }
     else
     {
-        index = ((u32)owner->flags208 << 30) >> 31;
+        index = owner->playerSteers;
     }
     partner = *(owner->entries + index);
     divide = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
@@ -441,7 +440,7 @@ void enemy_start_partner_walk(struct Room *owner, struct FieldObj *ent, void **o
     }
     else
     {
-        partnerIdx = ((u32)owner->flags208 << 30) >> 31;
+        partnerIdx = owner->playerSteers;
     }
     owner = *((void **)owner->entries + partnerIdx);
     ent->state = 1;
@@ -701,7 +700,7 @@ static inline u8 touching_partner(struct Room *owner, struct FieldObj *ent, stru
 /* Picks one of four random collide reactions (frame, speed, one of two kicks, push offsets),
  * from the ROM record when flags1D6 bit 4 is set (mode 2, cells +4) or from the actor's own
  * table otherwise (mode 4), knocks the actor back off the active partner (or the default one
- * flags208 bit 1 picks), turns its cell to its facing and goes on to enemy_idle_handler. */
+ * playerSteers picks), turns its cell to its facing and goes on to enemy_idle_handler. */
 void enemy_collide_then_idle(struct Room *owner, struct FieldObj *ent, void **out)
 {
     u16 *table = ent->ai.params.wander.speed;
@@ -743,7 +742,7 @@ void enemy_collide_then_idle(struct Room *owner, struct FieldObj *ent, void **ou
     }
     else
     {
-        partnerIdx = (u32)(owner->flags208 << 30) >> 31; // flags208 bit 1
+        partnerIdx = owner->playerSteers;
     }
     partner = *(owner->entries + partnerIdx);
     collide_react(owner, ent, partner, kick, speed, (s8)offX, (s8)offY, 0x22, 0);
@@ -829,7 +828,7 @@ void enemy_idle_handler(struct Room *owner, struct FieldObj *ent, void **state_o
 }
 
 /*
- * Starts an enemy's charge: picks the active partner (or the default one flags208 bit 1 picks),
+ * Starts an enemy's charge: picks the active partner (or the default one playerSteers picks),
  * sets mode 1 and byte239 to rec[index + 0x40], turns towards the partner, waits rec[index + 0x3C]
  * frames (timerB) and saves where it stands as its home point. enemy_charge_handler takes over.
  */
@@ -850,7 +849,7 @@ void enemy_engage_setup(struct Room *owner, struct FieldObj *ent, void **out)
     }
     else
     {
-        partnerIdx = (u32)(owner->flags208 << 30) >> 31; /* flags208 bit 1 */
+        partnerIdx = owner->playerSteers;
     }
     partner = *(owner->entries + partnerIdx);
     ent->state = 1;
@@ -1213,7 +1212,7 @@ void enemy_sibling_noop_state(void)
 {
 }
 
-/* Activates an enemy: resets its record fields, clears flags20D bit 2 and sets flags210 bit 4, zeroes
+/* Activates an enemy: resets its record fields, clears unk20D_2 and sets savedSolidToBros, zeroes
  * its timer, links its sprite, sets its mode to 1 and loads sprite record 3, then starts it in the run
  * state with enemy_run_move as its handler. */
 void enemy_activate(struct Room *owner, struct FieldObj *ent, void **out)
@@ -1678,7 +1677,7 @@ void enemy_enter_contact_state(struct Room *owner, struct FieldObj *ent)
     enemy_contact_check_state(owner, ent);
 }
 
-/* Sets flags33E bit 4 and flags2B6 bit 6 on the enemy, then enters its contact state. */
+/* Sets flags33E bit 4 and moveStopsAtObjs on the enemy, then enters its contact state. */
 void enemy_mark_and_enter_contact(struct Room *owner, struct FieldObj *ent)
 {
     ent->u.enemy.unk33E_4 = 1;
@@ -1865,7 +1864,7 @@ void enemy_chase_owner_step(struct Room *owner, struct FieldObj *ent)
 
     if (find_active_entry(owner, &leadIdx) == 0)
     {
-        leadIdx = ((struct OwnerFlags *)&owner->flags208)->bit2;
+        leadIdx = owner->leader;
     }
     bro = *(owner->entries + leadIdx);
     dx = bro->posX - ent->posX;
@@ -1927,8 +1926,8 @@ void enemy_chase_owner_step(struct Room *owner, struct FieldObj *ent)
 }
 
 /* Puts the enemy to rest: marks it (unk33E bit 4, unk33D bit 3), clears its record fields and its
- * timer, resets its body's state bits (unk20D bit 2 off, bit 3 on, bits 5-6 off; mode unk214 = 0;
- * unk210 bit 3 off; the 3-bit field at bits 15-17 of the word at +0x20C = 1; unk20F bit 2 on),
+ * timer, resets its body's state bits (unk20D_2 off, bit 3 on, bits 5-6 off; mode unk214 = 0;
+ * unk210_3 off; the 3-bit field at bits 15-17 of the word at +0x20C = 1; hasShadow on),
  * unlinks the body's sprite and deactivates it. The AI then runs run_state_handler with
  * enemy_start_move as its movement handler. */
 void enemy_go_dormant(struct Room *owner, struct FieldObj *ent)
@@ -1982,7 +1981,7 @@ void enemy_start_move(struct Room *owner, struct FieldObj *ent, u32 *state_out)
     if (find_active_entry(owner, &partnerIdx) != 0)
         partner = *(owner->entries + partnerIdx);
     else
-        partner = *(owner->entries + ((struct OwnerFlags *)&owner->flags208)->bit1);
+        partner = *(owner->entries + owner->playerSteers);
     speed = ((u16 *)table)[rand_below(2, mt19937_next()) + 0x18];
     collide_react(owner, ent, partner, speed, ((u16 *)table)[side], (s8)table[0x40], (s8)table[0x41], 0x22,
                   0);
@@ -2142,7 +2141,7 @@ void enemy_approach_bro(struct Room *owner, struct FieldObj *ent, u32 *state_out
     {
         do
         {
-            active = ((struct OwnerFlags *)&owner->flags208)->bit1;
+            active = owner->playerSteers;
         } while (0);
     }
     bro = *((struct FieldObj **)((((u8 *)owner) + (active * 4)) + 0x28));
@@ -2206,7 +2205,7 @@ void enemy_chase_step(struct Room *owner, struct FieldObj *ent, u32 *state_out)
     }
     else
     {
-        active = ((struct OwnerFlags *)&owner->flags208)->bit1;
+        active = owner->playerSteers;
     }
     target = *(owner->entries + active);
     mirrorX = target->posX + (target->posX - ent->posX);
@@ -2279,9 +2278,9 @@ void enemy_move_body(struct Room *owner, struct FieldObj *ent, u32 *state_out)
     body->zOffset += body->moveStepZ;
     body->moveStepZ -= ent->gravity;
     hit = 0;
-    if (owner->listB2Count != 0)
+    if (owner->rockCount != 0)
     {
-        for (i = owner->listB2Start; i < owner->listB2Start + owner->listB2Count; i++)
+        for (i = owner->rockStart; i < owner->rockStart + owner->rockCount; i++)
         {
             struct FieldObj *other = *(owner->entries + i);
 
@@ -2335,7 +2334,7 @@ void enemy_ready_check(struct Room *owner, struct FieldObj *ent, u32 *state_out)
 }
 
 /* Engages the enemy with the party member that is in play (the active one, else the leader from
-   flags208 bit 2): starts a quarter-length move to that member's position, then hands over to
+   leader): starts a quarter-length move to that member's position, then hands over to
    move_step_handler. */
 void enemy_engage(struct Room *owner, struct FieldObj *ent, u32 *state_out)
 {
@@ -2343,7 +2342,7 @@ void enemy_engage(struct Room *owner, struct FieldObj *ent, u32 *state_out)
 
     if (find_active_entry(owner, &partyIdx) == 0)
     {
-        partyIdx = ((struct OwnerFlags *)&owner->flags208)->bit2;
+        partyIdx = owner->leader;
     }
     {
         struct FieldObj *partner = *(owner->entries + partyIdx);
@@ -2510,7 +2509,7 @@ void enemy_idle_runner(struct Room *owner, struct FieldObj *ent)
 
     if (find_active_entry(owner, &broIndex) == 0)
     {
-        broIndex = ((struct OwnerFlags *)&owner->flags208)->bit2;
+        broIndex = owner->leader;
     }
     bro = *(owner->entries + broIndex);
     dx = bro->posX - ent->posX;
@@ -2658,7 +2657,7 @@ void enemy_idle_update(struct Room *owner, struct FieldObj *ent)
 
         if (find_active_entry(owner, &broIndex) == 0)
         {
-            broIndex = ((struct OwnerFlags *)&owner->flags208)->bit2;
+            broIndex = owner->leader;
         }
         bro = *(owner->entries + broIndex);
         sightBox[0] = *boxBytes << 4;
@@ -2827,7 +2826,7 @@ void enemy_push_by_mode(struct Room *owner, struct FieldObj *ent, u32 *state_out
     if (find_active_entry(owner, &active_idx) != 0)
         partner = *(owner->entries + active_idx);
     else
-        partner = *(owner->entries + ((struct OwnerFlags *)&owner->flags208)->bit1);
+        partner = *(owner->entries + owner->playerSteers);
     mode = *(s16 *)(*(u8 **)(ai + 0x158) + 0x1A);
     switch (mode)
     {
@@ -3157,7 +3156,7 @@ void enemy_start_chase(struct Room *owner, struct FieldObj *ent, struct StateOut
     s32 targetX;
     s32 targetY;
 
-    memberIndex = find_active_entry(owner, &activeIndex) ? activeIndex : ((u32)owner->flags208 << 30) >> 31;
+    memberIndex = find_active_entry(owner, &activeIndex) ? activeIndex : owner->playerSteers;
     member = *(owner->entries + memberIndex);
     speed = ((u16 *)(rec + 0x2C))[ai->unk178];
     /* the member's position 6 frames ahead (its speed is at 0x242/0x244) */
@@ -3270,7 +3269,7 @@ u8 companion_in_sight(struct Room *owner, struct FieldObj *ent)
         return 1;
     }
     {
-        u32 slot = find_active_entry(owner, &activeIdx) ? activeIdx : ((u32)owner->flags208 << 30) >> 31;
+        u32 slot = find_active_entry(owner, &activeIdx) ? activeIdx : owner->playerSteers;
         companion = *(owner->entries + slot);
     }
     sides = sensor->kind;
@@ -3347,9 +3346,9 @@ void body_contact_enemy_reset_idle(struct Room *owner, struct FieldObj *ent)
     ent->ai.handler[0] = enemy_push_by_mode;
 }
 
-/* After a contact: if the body's unk20C bit 0 is clear, reports state 0 and stops. Otherwise it clears the mode
-   in unk214 when the body's sprite has unk12 bit 4 set. If unk216 bit 5 or unk25 bits 3-6 are set, it marks the
-   enemy's unk20D bit 2, unlinks and deactivates the body and reports state 0; if not, it drifts the body one step. */
+/* After a contact: if the body's active is clear, reports state 0 and stops. Otherwise it clears the mode
+   in unk214 when the body's sprite has unk12 bit 4 set. If disabled or unk25 bits 3-6 are set, it marks the
+   enemy's unk20D_2, unlinks and deactivates the body and reports state 0; if not, it drifts the body one step. */
 void enemy_after_contact(struct Room *owner, struct FieldObj *ent, struct StateOut *state_out)
 {
     struct FieldObj *body = ent->u.enemy.body;
@@ -3426,7 +3425,7 @@ void enemy_setup_wait_b(struct Room *owner, struct FieldObj *ent)
 }
 
 /* Stops an enemy that was tracking its target (variant b): sets the rest flags (unk33E bit 4, unk33D
-   bit 3), clears bit 2 of the body's 0x20D flags and its first AI state, sets bit 6 of unk2B6, then
+   bit 3), clears bit 2 of the body's 0x20D flags and its first AI state, sets moveStopsAtObjs, then
    enters the wait state with enemy_setup_wait_b. */
 void enemy_stop_tracking_b(struct Room *owner, struct FieldObj *ent)
 {
@@ -3479,7 +3478,7 @@ void enemy_seek_partner(struct Room *owner, struct FieldObj *ent, struct StateOu
         }
         else
         {
-            slot = ((u32)owner->flags208 << 30) >> 31;
+            slot = owner->playerSteers;
         }
         partner = *(owner->entries + slot);
         obj_box_to_stack(scan.box, ent, 0x22, 0xA);
@@ -3524,7 +3523,7 @@ void enemy_guard_aim(struct Room *owner, struct FieldObj *ent, struct StateOut *
     {
         if (ent->ai.timer != 0)
         {
-            u32 heroIndex = find_active_entry(owner, &facing) ? facing : ((u32)owner->flags208 << 30) >> 31;
+            u32 heroIndex = find_active_entry(owner, &facing) ? facing : owner->playerSteers;
             hero = *(owner->entries + heroIndex);
             facingOut = &facing;
             div = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
@@ -3625,7 +3624,7 @@ void enemy_wait_scan(struct Room *owner, struct FieldObj *ent, struct StateOut *
     }
     if ((u8)box_hit_kind(owner, ent, 0x11, 0, 3) != 0)
     {
-        u32 heroIndex = find_active_entry(owner, &heroSlot) ? heroSlot : ((u32)owner->flags208 << 30) >> 31;
+        u32 heroIndex = find_active_entry(owner, &heroSlot) ? heroSlot : owner->playerSteers;
         hero = *(owner->entries + heroIndex);
         div = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div);
         /* unkC, unk10: ent's x and y */
@@ -3650,7 +3649,7 @@ void enemy_wait_scan(struct Room *owner, struct FieldObj *ent, struct StateOut *
 }
 
 /* Starts a run for an enemy: picks one of the four random variants, takes its speed byte from the enemy's
- * record, clears the enemy's flag bits 5-7 and bit 4 of unk210 and bit 2 of unk20D, and hands the state
+ * record, clears the enemy's flag bits 5-7 and savedSolidToBros and unk20D_2, and hands the state
  * over to enemy_run_step. */
 void enemy_start_run(struct Room *owner, struct FieldObj *ent, struct StateOut *state_out)
 {
@@ -3746,7 +3745,7 @@ void enemy_chase_partner(struct Room *owner, struct FieldObj *ent, struct StateO
     obj_set_sprite_link(ent, 1);
     ent->moveTime = record[ent->ai.index + 0xA];
     ent->moveStepZ = 0x200;
-    party_idx = find_active_entry(owner, &active_slot) ? active_slot : ((u32)owner->flags208 << 30) >> 31;
+    party_idx = find_active_entry(owner, &active_slot) ? active_slot : owner->playerSteers;
     partner = *(owner->entries + party_idx);
     for (attempt = 0; attempt < 4; attempt++)
     {
@@ -3921,7 +3920,7 @@ void enemy_face_partner(struct Room *owner, struct FieldObj *ent, struct StateOu
     }
     else
     {
-        heroIndex = ((u32)owner->flags208 << 30) >> 31;
+        heroIndex = owner->playerSteers;
     }
     hero = *(owner->entries + heroIndex);
     ent->state = 1;
@@ -3970,7 +3969,7 @@ void enemy_align_body_to_partner(struct Room *owner, struct FieldObj *ent, struc
     }
     else
     {
-        k = ((u32)owner->flags208 << 30) >> 31;
+        k = owner->playerSteers;
     }
     target = *(owner->entries + k);
     cell = (u8)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(ent->dir, 2);
@@ -4299,7 +4298,7 @@ void enemy_move_to_partner(struct Room *owner, struct FieldObj *ent, u32 *out)
     }
     else
     {
-        partner = *(owner->entries + ((u32)(owner->flags208 << 30) >> 31));
+        partner = *(owner->entries + (owner->playerSteers));
     }
     pick = rand_below(4, mt19937_next());
     speed = *(u16 *)((u8 *)rec + pick * 2 + 0x2E);
@@ -4397,7 +4396,7 @@ void enemy_home_step(struct Room *owner, struct FieldObj *ent, u32 *states)
 
 /* Undoes enemy_go_idle: clears unk33E bit 4, reloads the enemy's record fields and hit box for
    mode 0, clears its body's flags (clear_obj_flags) and its own (movement mode 0, unk20C bits 5-7,
-   unk20F bit 2; unk20E bit 2 set), detaches its sprite link and runs enemy_zone_pick under
+   hasShadow; activeOffscreen set), detaches its sprite link and runs enemy_zone_pick under
    run_state_handler. */
 void enemy_release_body(struct Room *owner, struct FieldObj *ent)
 {
@@ -4435,7 +4434,7 @@ void enemy_jump_partner(struct Room *owner, struct FieldObj *ent, u32 *out)
 
     slot = &idx;
     if (find_active_entry(owner, slot) == 0)
-        index = (u32)(owner->flags208 << 30) >> 31;
+        index = owner->playerSteers;
     else
         index = idx;
     *slot = index;
@@ -4499,7 +4498,7 @@ void enemy_move_checked(struct Room *owner, struct FieldObj *ent, u32 *out)
     slot = &idx;
     if (find_active_entry(owner, slot) == 0)
     {
-        index = (u32)(owner->flags208 << 30) >> 31;
+        index = owner->playerSteers;
     }
     else
     {
@@ -4612,7 +4611,7 @@ void enemy_start_bump(struct Room *owner, struct FieldObj *ent, u32 *out)
     if (find_active_entry(owner, &activeIdx) != 0)
         partner = *(owner->entries + activeIdx);
     else
-        partner = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
+        partner = *(owner->entries + (owner->playerSteers));
     offset = ((u16 *)wanderDist)[rand_below(2, mt19937_next()) + 0x18];
     entry = (u16 *)(pick * 2 + (u32)wanderDist);
     collide_react(owner, ent, partner, offset, entry[0], (s8)wanderDist[0x40], (s8)wanderDist[0x41], 0x22, 0);
@@ -4696,7 +4695,7 @@ void enemy_aim_and_move(struct Room *owner, struct FieldObj *ent, u32 *out)
     }
     else
     {
-        index = (u32)(owner->flags208 << 30) >> 31;
+        index = owner->playerSteers;
     }
     brother = *(owner->entries + index);
     dx = brother->posX - ent->posX;
@@ -4744,7 +4743,7 @@ void enemy_move_to_target(struct Room *owner, struct FieldObj *ent, u32 *stateOu
         partnerIdx = *ip;
     }
     else
-        partnerIdx = (u32)(owner->flags208 << 30) >> 31;
+        partnerIdx = owner->playerSteers;
     partner = *(owner->entries + partnerIdx);
     obj_box_mirror_to_stack(probe.box, ent, 0x14, 0x26);
     if ((u8)boxes_overlap(probe.box, ent, partner, 0x7FFF, 0x7FFF) == 0)
@@ -4782,7 +4781,7 @@ void enemy_hop_start(struct Room *owner, struct FieldObj *ent, u32 *out)
     }
     else
     {
-        index = (u32)(owner->flags208 << 30) >> 31;
+        index = owner->playerSteers;
     }
     partner = *(owner->entries + index);
     speed = *(u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2 + 0x3E);
@@ -4858,7 +4857,7 @@ void enemy_collide_settle(struct Room *owner, struct FieldObj *ent, u32 *out)
     if (find_active_entry(owner, &partyIdx) != 0)
         partner = *(owner->entries + partyIdx);
     else
-        partner = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
+        partner = *(owner->entries + (owner->playerSteers));
     kick = (u16 *)(pick * 2 + (u32)table);
     collide_react(owner, ent, partner, kick[0x18], kick[0], (s8)table[0x40], (s8)table[0x41], 0x22, 0);
     obj_set_cell_coord(ent, gFrameAttrTable[(ent->dirMode << 4) + ent->dir + 8], 0);
@@ -4984,7 +4983,7 @@ void enemy_face_owner(struct Room *owner, struct FieldObj *ent, u32 *out)
         if (find_active_entry(owner, &activeIndex) != 0)
             targetIndex = activeIndex;
         else
-            targetIndex = ((u32)owner->flags208 << 30) >> 31;
+            targetIndex = owner->playerSteers;
         /* owner->party[targetIndex] */
         target = *(struct FieldObj **)((targetIndex << 2) + (u32)owner + 0x28);
         dx = target->posX - ent->posX;
@@ -5456,7 +5455,7 @@ void bump_attack_enemy_reset_idle(struct Room *owner, struct FieldObj *ent)
     ent->ai.handler[0] = enemy_start_bump;
 }
 
-/* Clears the body's motion flags: bit 3 of unk20D, bits 5-7 of unk20C and bit 2 of unk20F. */
+/* Clears the body's motion flags: stoppedByTiles, bits 5-7 of unk20C and hasShadow. */
 void clear_obj_flags(struct FieldObj *body)
 {
     body->stoppedByTiles = 0;

@@ -181,8 +181,8 @@ u32 obj_reset_command(struct ScriptTask *owner, void *unused, u32 *args)
 }
 
 /* State-table entry: takes the object at index block[0] of the owner's list, sets it to state 1, puts it
- * at sub-slot block[3] and cell coordinate block[1], clears its bit (bit 0 of unk215 when block[3] is
- * set, bit 7 of unk214 otherwise), and returns the result of flags_vars_set_obj_state with block[2]. */
+ * at sub-slot block[3] and cell coordinate block[1], clears its bit (prevIdOverridden when block[3] is
+ * set, idOverridden otherwise), and returns the result of flags_vars_set_obj_state with block[2]. */
 u32 obj_state_entry_plain(struct ScriptTask *owner, void *unused, u32 *block)
 {
     struct FieldObj *obj;
@@ -275,18 +275,13 @@ u32 cmd_apply_list_entry(struct ScriptTask *owner, void *unused, u32 *cmd)
 u32 obj_sub_pair_command(struct ScriptTask *owner, void *unused, u32 *block)
 {
     u32 want = block[0];
-    int bit4;
     u32 stored;
 
     if (want != 0xFF)
     {
-        u32 pairFlags = SCRIPT_ROOM(owner)->flags208;
-
-        if (((pairFlags << 29) >> 31) != want)
+        if (SCRIPT_ROOM(owner)->leader != want)
         {
-            bit4 = 0x10;
-            bit4 = pairFlags & bit4;
-            if (bit4 != 0)
+            if (SCRIPT_ROOM(owner)->together)
             {
                 swap_sub_pair(SCRIPT_ROOM(owner), block[1]);
             }
@@ -327,7 +322,7 @@ u32 obj_state_read_command(void *unused0, struct FieldObj *obj, void *unused2, u
 }
 
 /* Script command set-object-state. args: [0] cell (frame index), [1] flip, [2] wait. Puts the object on its
- * cell, syncs its sub-slot to the wait flag, clears the matching flag (bit 0 of unk215 when waiting, bit 7
+ * cell, syncs its sub-slot to the wait flag, clears the matching flag (prevIdOverridden when waiting, bit 7
  * of unk214 otherwise), and returns flags_vars_set_obj_state's result for the script. */
 u32 cmd_set_obj_state(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
 {
@@ -429,7 +424,7 @@ u32 cmd_set_sprite_slot(struct ScriptTask *owner, struct FieldObj *obj, void *un
     return 1;
 }
 
-/* Command 84: block[0] picks flags2B6 bit 7 (nonzero) or bit 6 (zero); block[1] is the bit's new value. */
+/* Command 84: block[0] picks moveStopsAtTiles (nonzero) or bit 6 (zero); block[1] is the bit's new value. */
 u32 cmd_set_obj_bit(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *block)
 {
     if (*block++ != 0)

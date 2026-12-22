@@ -7,7 +7,6 @@
 #include "struct/tile_obj.h"
 #include "struct/lo3_bits.h"
 #include "struct/bit6_bits.h"
-#include "struct/bit0.h"
 #include "struct/vt_entry.h"
 #include "struct/obj_vtable.h"
 #include "struct/vt_slot.h"
@@ -106,7 +105,7 @@ void update_linked_pos(struct FieldObj *obj, struct FieldObj **entries, u32 a, u
 }
 
 /* Saves the object's position (posX, posY) into 0x348/0x34C, then takes one step toward its goal when the object
- * is active (bits 0 and 11 of flags20C set) and not frozen (bit 1 of unk35A clear). Returns 1 if it moved. */
+ * is active (bits 0 and 11 of flags20C set) and not frozen (onTileCorners clear). Returns 1 if it moved. */
 u8 update_if_active(struct FieldObj *obj)
 {
     u8 moved = 0;
@@ -144,7 +143,7 @@ void obj_shift_state_slots(struct FieldObj *obj)
     }
 }
 
-/* Enters stage 3 and sets the sprite: variant 0 gets 0x1001 (0x1028 when flags35B bit 3 is set),
+/* Enters stage 3 and sets the sprite: variant 0 gets 0x1001 (0x1028 when mini is set),
    any other variant gets 0x1002. Then clears the timer state4 and the bit 6 flag of flags212. */
 void obj_start_state(struct FieldObj *obj)
 {
@@ -172,7 +171,7 @@ void obj_start_state(struct FieldObj *obj)
 }
 
 /* Starts state 4: sets the state bits at 0x214 to 4, gives the object sprite 0x1053 (0x103E when
- * byte54 is 0), and sets bit 2 of flags35A. */
+ * byte54 is 0), and sets exhausted. */
 void obj_start_state_4(struct FieldObj *obj)
 {
     u32 spriteId;
@@ -233,7 +232,7 @@ void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
     obj_set_table_id_flag7(obj, value);
 }
 
-/* Moves an object that forwards to a child, while its bit 0 of flags20C is set: unless flags2B5's low three bits are set,
+/* Moves an object that forwards to a child, while its active is set: unless flags2B5's low three bits are set,
  * the position advances by the velocity (ofsX242 on x, ofsY244 on y); then motion_obj_step_motion runs, unless flags2B5
  * bit 3 is set. */
 void child_forward_obj_step_motion(struct FieldObj *obj, struct FieldObj **entries)

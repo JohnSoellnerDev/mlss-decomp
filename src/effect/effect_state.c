@@ -8,7 +8,6 @@
 #include "struct/script.h"
 #include "struct/task.h"
 #include "struct/bit1_bits.h"
-#include "struct/flag_bits5.h"
 #include "struct/sys.h"
 #include "text/text_window.h"
 #include "scene/scene_modes.h"
@@ -42,9 +41,6 @@
 #include "struct/text_obj.h"
 #include "struct/field_obj.h"
 #include "struct/field_obj.h"
-
-/* Room.flags208 bit 2: which of the two heroes (room entries 0 and 1) leads. */
-#define ROOM_LEAD_HERO(room) (((u32)(room)->flags208 << 29) >> 31)
 
 /* Places a text box for a list script command above (or beside) the speaking entity: picks the side
  * the tail points to, keeps the box inside the screen, then draws it in the text holder gEffectTextHolder. */
@@ -83,7 +79,7 @@ u32 place_list_text(struct ScriptTask *owner, void *unused, u32 *args)
     if ((flags & 0x300) == 0)
     {
         struct Room *room = SCRIPT_ROOM(owner);
-        u32 leadIdx = ROOM_LEAD_HERO(room);
+        u32 leadIdx = room->leader;
         struct FieldObj *partner = *(room->entries + leadIdx);
 
         entity_camera_offset(room, leadIdx, &leadX, &leadY);
@@ -306,7 +302,7 @@ u32 claim_effect_slot(struct ScriptTask *owner, void *unused, u32 *args)
 
 /* Script command for the bros' formation: waits while one of them is on his way (phase12A 3-5), then: 0-3
  * set_sub_pair_mode with bits 0 and 1 of the command, 4 / 7 follow_anchor (0 / 1), 5 lets them stand apart, 6
- * and 5 set flags208 bit 3 to command - 5. Returns 1 once done. */
+ * and 5 set unk208_3 to command - 5. Returns 1 once done. */
 u32 apply_anchor_command(struct ScriptTask *owner, struct ScriptThread *thread, u32 *cmds)
 {
     struct Room *room = SCRIPT_ROOM(owner);
@@ -334,13 +330,13 @@ u32 apply_anchor_command(struct ScriptTask *owner, struct ScriptThread *thread, 
         follow_anchor(SCRIPT_ROOM(owner), 0);
         break;
     case 5:
-        ((struct Flags8 *)&SCRIPT_ROOM(owner)->flags208)->bit4 = 0;
+        SCRIPT_ROOM(owner)->together = 0;
         /* fall through */
     case 6:
     {
         struct Room *target = SCRIPT_ROOM(owner);
         u32 bit = cmds[0] - 5;
-        ((struct Flags8 *)&target->flags208)->bit3 = bit & 1;
+        target->unk208_3 = bit;
         break;
     }
     case 7:
@@ -492,14 +488,8 @@ u32 apply_record_setting(void *unused0, void *unused1, u32 *cmds)
     return 1;
 }
 
-struct FlagBits6
-{
-    u16 lo6 : 6;
-    u16 bit6 : 1;
-};
-
 /* Script command: sets one flag on an object of the room, or one of the room's own. cmds[0] is the object's entry
- * index, cmds[1] the kind (0: its onlyMeetsType2, 1-3: the room's bit 6 of flags209, bit 5 of flags20B and bit 6 of
+ * index, cmds[1] the kind (0: its onlyMeetsBoards, 1-3: the room's noCombos, unk20B_5 and bit 6 of
  * unk26A), and the value follows. Always returns 1 (done). */
 u32 entity_setup_set_flag_bit(struct ScriptTask *owner, void *unused, u32 *cmds)
 {
@@ -517,23 +507,23 @@ u32 entity_setup_set_flag_bit(struct ScriptTask *owner, void *unused, u32 *cmds)
     case 0:
     {
         u32 value = *cmds;
-        obj->u.bro.onlyMeetsType2 = value;
+        obj->u.bro.onlyMeetsBoards = value;
         break;
     }
     case 1:
     {
         u32 value = *cmds;
-        ((struct FlagBits6 *)&room->flags209)->bit6 = value;
+        room->noCombos = value;
         break;
     }
     case 2:
     {
         u32 value = *cmds;
-        ((struct FlagBits5 *)&room->flags20B)->bit5 = value;
+        room->unk20B_5 = value;
         break;
     }
     case 3:
-        ((struct FlagBits6 *)&room->slotUse)->bit6 = *cmds;
+        room->unk26A_6 = *cmds;
         break;
     }
     return 1;
@@ -559,7 +549,7 @@ u32 set_var_from_entry(struct ScriptTask *owner, struct ScriptThread *thread, s1
         break;
     case 3:
         set_var(gEffectState->vars, thread->vars, gSaveData->roomFlags, NULL, cmd[0],
-                SCRIPT_ROOM(owner)->slotUse.bytes[1] >> 5);
+                SCRIPT_ROOM(owner)->waterShots);
         break;
     case 4:
         set_var(gEffectState->vars, thread->vars, gSaveData->roomFlags, NULL, cmd[0],
@@ -1488,14 +1478,6 @@ void teardown_effect_task(struct FieldScript *script, u32 flags)
     }
 }
 
-struct Bit2Field
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 rest : 5;
-};
-
 /* Parameter block of the reinit script commands. flags: bit 0 is obj_reinit's flag, bit 1 its keep
  * argument. */
 struct ReinitBlock
@@ -1879,12 +1861,12 @@ u32 obj_mode_dispatch(struct ScriptTask *owner, struct ScriptThread *thread, s32
     return 1;
 }
 
-/* Script command: waits (returns 1) while the pair moves together (Room.flags208 bit 4). Otherwise copies
+/* Script command: waits (returns 1) while the pair moves together (Room.together). Otherwise copies
  * out[5] to out[0] and finishes (returns 0). */
 u32 obj_bit4_copy_word(struct ScriptTask *owner, struct ScriptThread *thread, u32 *args)
 {
     u32 result;
-    if (SCRIPT_ROOM(owner)->flags208 & 0x10)
+    if (SCRIPT_ROOM(owner)->together)
     {
         result = 1;
     }
@@ -1896,13 +1878,13 @@ u32 obj_bit4_copy_word(struct ScriptTask *owner, struct ScriptThread *thread, u3
     return result;
 }
 
-/* Script command: stores the flag at *flag (0 or 1) in bit 0 of the room's flags208, then finishes
+/* Script command: stores the flag at *flag (0 or 1) in maySwitch, then finishes
  * (returns 1). */
 u32 obj_set_bit0_208(struct ScriptTask *owner, void *unused, u32 *flag)
 {
     struct Room *room = SCRIPT_ROOM(owner);
     u32 value = *flag;
-    ((struct Bit0Only *)&room->flags208)->b0 = value;
+    room->maySwitch = value;
     return 1;
 }
 
@@ -2082,7 +2064,7 @@ u32 obj_set_bit2_f9(struct ScriptTask *owner, void *unused, u32 *args)
 {
     if ((((s32)*args >> 1) & 1) == 0)
     {
-        ((struct Bit2Field *)&SCRIPT_ROOM(owner)->flagsF9)->b2 = *args & 1;
+        SCRIPT_ROOM(owner)->cameraCentered = *args;
     }
     return 1;
 }
@@ -2195,7 +2177,7 @@ u32 start_move_to_target(struct ScriptTask *owner, struct ScriptThread *thread, 
     u32 bit;
     if (args[0] == 0)
         args[1] = (args[1] & 0x40) ? ((args[1] & 0xF) << 4) : (args[1] << 8);
-    bit = ((u32)SCRIPT_ROOM(owner)->flags208 << 29) >> 31;
+    bit = SCRIPT_ROOM(owner)->leader;
     entity_camera_offset(SCRIPT_ROOM(owner), bit, &x, &y);
     sprites_obj_set_move_target(SCRIPT_ROOM(owner), args[0] + 1, 1, x - 0x78, y - 0x64, ((s16 *)args)[2]);
     thread->flags |= SCRIPT_WAIT_SCROLL;
@@ -2513,10 +2495,9 @@ u32 place_object_track(struct ScriptTask *owner, struct FieldObj *entity, void *
     obj_set_or_add_pos(entity, entry->posX, entry->posY, entry->posZ + entry->zOffset, 1, 0);
     {
         struct Room *room = SCRIPT_ROOM(owner);
-        if (room->flagsF8 & SCENE_CAMERA_FOLLOW)
+        if (room->cameraFollows)
         {
-            u32 half = *(u16 *)&room->linkFA;
-            u32 field = (half << 22) >> 27;
+            u32 field = room->cameraTarget;
             if (field == entity->index)
                 camera_track_entity(room, field, 0);
         }
@@ -2547,7 +2528,7 @@ u32 place_object_scaled(struct ScriptTask *owner, struct FieldObj *obj, void *un
     }
     obj_set_or_add_pos(obj, args->x << 8, args->y << 8, args->z << 8, args->warp, args->relative);
     listFocus = 0;
-    if (SCRIPT_ROOM(owner)->flagsF8 & SCENE_CAMERA_FOLLOW)
+    if (SCRIPT_ROOM(owner)->cameraFollows)
     {
         u32 field = ((u32) * (u16 *)((u8 *)SCRIPT_ROOM(owner) + 0xFA) << 22) >> 27;
         if (field == obj->index)

@@ -54,72 +54,8 @@ struct PackObj
     struct AttrBits attrs;
 };
 
-struct SceneBits8
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
-/* Room.flags246: the pair formation */
-struct SceneField246
-{
-    u8 lo2 : 2;
-    u8 field : 3;
-    u8 hi3 : 3;
-} __attribute__((packed));
-
-struct SceneBits2A8
-{
-    u8 lo5 : 5;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
-struct SceneBits2A9
-{
-    u8 lo2 : 2;
-    u8 field : 3;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
-struct SceneBitsFA
-{
-    u32 lo5 : 5;
-    u32 field : 5;
-    u32 hi6 : 6;
-} __attribute__((packed));
-
-struct SceneBitsF8
-{
-    u16 lo6 : 6;
-    u16 b6 : 1;
-    u16 b7 : 1;
-    u16 b8 : 1;
-    u16 b9 : 1;
-    u16 hi6 : 6;
-} __attribute__((packed));
-
 /* Room.flags208 read as a word and masked to the field that says which lead is in front
    (bits 15-16): 0x8000 means lead 1, 0x10000 means lead 2 */
-#define SCENE_LEAD_BITS(obj) (*(u32 *)&(obj)->flags208 & 0x18000)
-
-/* the bytes at offset off of o seen as a struct type, accessed as a member of a padded struct
-   (so the address is formed at the access, after the value is computed) */
-#define MEMBER(o, off, type) \
-    (((struct {              \
-         u8 pad[off];        \
-         struct type t;      \
-     } *)(o))                \
-         ->t)
 
 static inline void dma_cnt_stop(u8 *base)
 {
@@ -148,37 +84,37 @@ void scene_obj_update(struct Room *obj)
         unload_scene(obj);
         return;
     }
-    if (obj->flags2A8 & 0x40)
+    if (obj->startsBattle)
     {
         obj_start_battle(obj);
         return;
     }
-    if ((obj->state12C & 0xFC) != 0xF8)
+    if (obj->menuId != -2)
     {
         object_start_kind(obj);
         return;
     }
-    if (obj->state12C & 1)
+    if (obj->unk12C_0)
     {
         object_start_flag(obj);
         return;
     }
-    if (obj->state12C & 2)
+    if (obj->unk12C_1)
     {
         object_start_sign(obj);
         return;
     }
-    if (obj->flags12D & 1)
+    if (obj->unk12D_0)
     {
         obj_start_scene_mode2(obj);
         return;
     }
-    if (obj->flags12D & 0x10)
+    if (obj->unk12D_4)
     {
         scene_transition_step(obj);
         return;
     }
-    if (obj->flags12D & 0x20)
+    if (obj->unk12D_5)
     {
         scene_end_begin(obj);
         return;
@@ -188,14 +124,14 @@ void scene_obj_update(struct Room *obj)
     {
         obj->byte10A--;
         if (obj->phase12A >= 1 && obj->phase12A <= 5 && obj->byte10A == 0)
-            MEMBER(obj, 0xFC, SceneBits8).b2 = 1;
+            obj->unkFC_2 = 1;
     }
-    /* copy bit 3 of flags20A into bit 4, through the word-typed view */
-    MEMBER(obj, 0x20A, SceneBitsW).b4 = MEMBER(obj, 0x20A, SceneBitsW).b3;
-    if (!MEMBER(obj, 0x291, SceneBits8).b0 && (obj->flags2A9 & 0x40))
+    /* copy unk20A_3 into bit 4, through the word-typed view */
+    obj->prevUnk20A_3 = obj->unk20A_3;
+    if (!obj->unk291_0 && (obj->unk2A9_6))
     {
         sprites_obj_step_move(obj);
-        MEMBER(obj, 0x2A9, SceneBits8).b6 = obj_has_pending_bits(obj);
+        obj->unk2A9_6 = obj_has_pending_bits(obj);
     }
 
     switch (obj->phase12A)
@@ -205,66 +141,66 @@ void scene_obj_update(struct Room *obj)
     case 1:
         if ((u8)object_mode_check(obj))
             break;
-        if (obj->flags2B8 & 0x10)
+        if (obj->entering)
             break;
         obj->phase12A = 2;
-        MEMBER(obj, 0xF9, SceneBits8).b4 = 0;
-        MEMBER(obj, 0xF9, SceneBits8).b5 = 0;
+        obj->unkF9_4 = 0;
+        obj->unkF9_5 = 0;
         break;
     case 2:
-        if ((obj->flagsFD & 8) && !(u8)object_mode_check(obj))
+        if ((obj->unkFD_3) && !(u8)object_mode_check(obj))
         {
             gBgPalette15Color9Shadow = obj->half0FE;
-            MEMBER(obj, 0xFD, SceneBits8).b3 = 0;
+            obj->unkFD_3 = 0;
             gSys.bgPalDirty |= 0x8000;
         }
         update_link_slot();
         obj_sequence_step(obj);
         if (!obj->subA->u.bro.joined && obj_test_mode(obj, 6))
             advance_pair_frames(obj, 3);
-        if (*(u32 *)&obj->flags208 & 0x10000100)
+        if ((obj->changingPlaces || obj->unk20B_4))
             break;
         entity_update_obj_update_stage(obj, (u32)obj->keys);
-        obj_step_if_ready((struct FollowObj *)obj, (u32)obj->keys);
+        obj_step_if_ready(obj, (u32)obj->keys);
         break;
     case 3:
         advance_obj_motion(obj->subB, obj->entries);
         if (obj_flags_2b5_07_set(obj->subB))
             break;
         obj->subA->speedX = obj->subA->speedY = obj->subB->speedX = obj->subB->speedY = 0;
-        MEMBER(obj->subA, 0x2B6, SceneBits8).b6 = MEMBER(obj->subA, 0x2B6, SceneBits8).b7 =
-            MEMBER(obj->subB, 0x2B6, SceneBits8).b6 = MEMBER(obj->subB, 0x2B6, SceneBits8).b7 = 0;
-        MEMBER(obj->subA, 0x351, SceneBits8).b6 = MEMBER(obj->subB, 0x351, SceneBits8).b6 = 0;
+        obj->subA->moveStopsAtObjs = obj->subA->moveStopsAtTiles = obj->subB->moveStopsAtObjs =
+            obj->subB->moveStopsAtTiles = 0;
+        obj->subA->u.bro.busy = obj->subB->u.bro.busy = 0;
         obj->subB->moveSpeed = obj->subA->moveSpeed = obj->subA->walkSpeed;
-        MEMBER(obj, 0x208, SceneBitsW).b4 = 1;
+        obj->together = 1;
         pair_turn_and_sample(obj, 0);
-        switch (MEMBER(obj, 0x246, SceneField246).field)
+        switch (obj->pairMove)
         {
         case 2:
             if (obj->subB->index == 0)
             {
-                MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
+                obj->unk20B_4 = 1;
                 pair_ab_jump_start(obj);
             }
             break;
         case 3:
             if (obj->subB->index == 1)
             {
-                MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
+                obj->unk20B_4 = 1;
                 pair_sub_jump_state_3e(obj, obj->subB);
             }
             break;
         case 4:
             if (obj->subB->index == 1)
             {
-                MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
+                obj->unk20B_4 = 1;
                 pair_part_start_move(obj, obj->subB);
-                MEMBER(obj->subA, 0x351, SceneBits8).b6 = 1;
+                obj->subA->u.bro.busy = 1;
             }
             break;
         }
         obj->phase12A = 2;
-        MEMBER(obj, 0xF9, SceneBits8).b4 = 0;
+        obj->unkF9_4 = 0;
         break;
     case 4:
         sprites_obj_step_move(obj);
@@ -277,25 +213,25 @@ void scene_obj_update(struct Room *obj)
         }
         obj->subA->u.bro.slot->savedPosB[0] = obj->subA->u.bro.slot->listPos[0];
         obj->subA->u.bro.slot->listPos[0] = 0;
-        if (MEMBER(obj, 0xFA, SceneBitsFA).field == MEMBER(obj, 0x208, SceneBitsW).b2)
-            MEMBER(obj, 0xFA, SceneBitsFA).field ^= 1;
-        MEMBER(obj, 0x208, SceneBitsW).b2 ^= 1;
+        if (obj->cameraTarget == obj->leader)
+            obj->cameraTarget ^= 1;
+        obj->leader ^= 1;
         {
             struct FieldScriptState *state = gEffectState;
 
-            state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = MEMBER(obj, 0x208, SceneBitsW).b2;
-            state->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = MEMBER(obj, 0xFA, SceneBitsFA).field;
+            state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
+            state->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
         }
-        obj->subA = obj->entries[MEMBER(obj, 0x208, SceneBitsW).b2];
-        obj->subB = obj->entries[MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
-        MEMBER(obj->subA, 0x352, SceneBits8).b7 = 1;
-        MEMBER(obj->subB, 0x352, SceneBits8).b7 = 0;
+        obj->subA = obj->entries[obj->leader];
+        obj->subB = obj->entries[obj->leader ^ 1];
+        obj->subA->u.bro.leads = 1;
+        obj->subB->u.bro.leads = 0;
         obj->subA->u.bro.slot->button = 1;
         obj->subA->u.bro.slot->switchButton = 0x100;
         obj->subB->u.bro.slot->button = 2;
         obj->subB->u.bro.slot->switchButton = 0x200;
-        MEMBER(obj->subA, 0x351, SceneBits8).b6 = 0;
-        MEMBER(obj->subB, 0x351, SceneBits8).b6 = 0;
+        obj->subA->u.bro.busy = 0;
+        obj->subB->u.bro.busy = 0;
         advance_anim_frame(obj, obj->subA, 0, 0);
         advance_anim_frame(obj, obj->subB, 0, 0);
         {
@@ -304,14 +240,14 @@ void scene_obj_update(struct Room *obj)
             obj->unkEC = t;
         }
         obj->phase12A = 2;
-        MEMBER(obj, 0xF9, SceneBits8).b4 = 0;
+        obj->unkF9_4 = 0;
         break;
     case 5:
         if (--obj->timer26E > 0)
             break;
         pair_set_mode(obj, 1, 0);
-        MEMBER(obj->subA, 0x351, SceneBits8).b6 = 0;
-        MEMBER(obj->subB, 0x351, SceneBits8).b6 = 0;
+        obj->subA->u.bro.busy = 0;
+        obj->subB->u.bro.busy = 0;
         obj->phase12A = 2;
         break;
     case 6:
@@ -325,52 +261,52 @@ void scene_obj_update(struct Room *obj)
     case 15:
     case 16:
     case 17:
-        if (!(obj->flagsF9 & 0x40))
+        if (!(obj->fadedOut))
         {
             if ((u8)object_mode_check(obj))
                 break;
             set_0d80_slot(NULL, 0);
             dma_cnt_stop((u8 *)0x040000B0);
-            MEMBER(obj, 0xF9, SceneBits8).b6 = 1;
+            obj->fadedOut = 1;
             break;
         }
         switch (obj->phase12A)
         {
         case 7:
         case 8:
-            if (MEMBER(obj, 0x246, SceneField246).field == 7 && obj->phase12A != 8)
+            if (obj->pairMove == 7 && obj->phase12A != 8)
             {
                 obj->byte2BB = obj->subA->dir;
                 obj->byte2BA = obj->subA->heading;
             }
-            MEMBER(obj->subA, 0x351, SceneBits8).b6 = 0;
+            obj->subA->u.bro.busy = 0;
             draw_entity_sprite(obj);
-            MEMBER(obj, 0x2B8, SceneBits8).b6 = (obj->phase12A == 8);
+            obj->unk2B8_6 = (obj->phase12A == 8);
             break;
         case 9:
             set_scene_slot(obj, 0);
             unload_scene(obj);
-            MEMBER(obj, 0xF9, SceneBits8).b4 = 1;
+            obj->unkF9_4 = 1;
             break;
         case 11:
             set_obj_12c_field(obj, -1);
             object_start_kind(obj);
-            MEMBER(obj, 0xF9, SceneBits8).b4 = 1;
+            obj->unkF9_4 = 1;
             break;
         case 12:
             set_obj_flags_12c_bit0(obj);
             object_start_flag(obj);
-            MEMBER(obj, 0xF9, SceneBits8).b4 = 1;
+            obj->unkF9_4 = 1;
             break;
         case 13:
             set_obj_flags_12c_bit1(obj);
             object_start_sign(obj);
-            MEMBER(obj, 0xF9, SceneBits8).b4 = 1;
+            obj->unkF9_4 = 1;
             break;
         case 14:
             set_scene_state(obj, 0, 0);
             obj_start_scene_mode2(obj);
-            MEMBER(obj, 0xF9, SceneBits8).b4 = 1;
+            obj->unkF9_4 = 1;
             break;
         case 15:
             set_scene_loaded(obj);
@@ -387,29 +323,29 @@ void scene_obj_update(struct Room *obj)
             advance_anim_frame(obj, obj->subA, 0, 0);
             advance_anim_frame(obj, obj->subB, 0, 0);
             one[0] = 1;
-            MEMBER(obj, 0x208, SceneBitsW).b2 ^= 1;
-            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = MEMBER(obj, 0x208, SceneBitsW).b2;
-            obj->subB = obj->entries[MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
+            obj->leader ^= 1;
+            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
+            obj->subB = obj->entries[obj->leader ^ 1];
             {
-                u16 id = obj->unk2DA;
-                u8 dir = MEMBER(obj, 0x2D8, SceneBits2D8).hi3;
-                s32 x = obj->unk2DC;
-                s32 y = obj->unk2E0;
-                s32 z = obj->unk2E4;
-                s32 zb = obj->unk2E8;
+                u16 id = obj->leftBroRoom;
+                u8 dir = obj->leftBroDir;
+                s32 x = obj->leftBroX;
+                s32 y = obj->leftBroY;
+                s32 z = obj->leftBroZ;
+                s32 zb = obj->leftBroZOffset;
 
-                MEMBER(obj, 0x2D8, SceneBits2D8).lo5 = one[0] ^ MEMBER(obj, 0x208, SceneBitsW).b2;
-                obj->unk2DA = obj->room;
-                MEMBER(obj, 0x2D8, SceneBits2D8).hi3 = obj->subB->dir;
-                obj->unk2DC = obj->subB->posX;
-                obj->unk2E0 = obj->subB->posY;
-                obj->unk2E4 = obj->subB->posZ;
-                obj->unk2E8 = obj->subB->zOffset;
-                MEMBER(obj->subA, 0x351, SceneBits8).b6 = 0;
-                MEMBER(obj->subB, 0x351, SceneBits8).b6 = 0;
+                obj->leftBro = one[0] ^ obj->leader;
+                obj->leftBroRoom = obj->room;
+                obj->leftBroDir = obj->subB->dir;
+                obj->leftBroX = obj->subB->posX;
+                obj->leftBroY = obj->subB->posY;
+                obj->leftBroZ = obj->subB->posZ;
+                obj->leftBroZOffset = obj->subB->zOffset;
+                obj->subA->u.bro.busy = 0;
+                obj->subB->u.bro.busy = 0;
                 obj_reinit(obj, id, 0, dir, x, y, z + zb, 0, 0, -1, (u8)1);
-                MEMBER(obj->subA, 0x352, SceneBits8).b7 = 1;
-                MEMBER(obj->subB, 0x352, SceneBits8).b7 = 0;
+                obj->subA->u.bro.leads = 1;
+                obj->subB->u.bro.leads = 0;
             }
             break;
         }
@@ -417,50 +353,49 @@ void scene_obj_update(struct Room *obj)
         obj->phase12A = 0;
         return;
     case 10:
-        if (obj->flagsF9 & 0x40)
+        if (obj->fadedOut)
             break;
         update_obj_pair_anim(obj);
         if (obj_flag_291_bit0(obj))
             break;
-        MEMBER(obj, 0xF9, SceneBits8).b6 = 1;
-        if (!(obj->flags291 & 4))
+        obj->fadedOut = 1;
+        if (!(obj->unk291_2))
             break;
-        obj_set_draw_attrs(obj, obj->half2AA, MEMBER(obj, 0x2A8, SceneBits2A8).lo5, (obj->flags2A8 >> 5) & 1,
-                           MEMBER(obj, 0x2A9, SceneBits2A9).field, -1, -1, 0, 0, 0,
-                           MEMBER(obj, 0x2A9, SceneBits2A9).b5);
+        obj_set_draw_attrs(obj, obj->half2AA, obj->unk2A8_0, obj->unk2A8_5 != 0, obj->unk2A9_2, -1, -1, 0, 0,
+                           0, obj->unk2A9_5);
         obj_start_battle(obj);
         obj->phase12A = 0;
         return;
     }
 
-    update_sub_objects((struct SyncPair *)obj);
-    step_offset_244((struct FollowObj *)obj);
+    update_sub_objects(obj);
+    step_offset_244(obj);
     if (obj->phase12A == 2)
     {
-        if (obj_test_mode(obj, 4) && !(obj->flags209 & 1) && obj->subA->jumpFrame == -1 &&
+        if (obj_test_mode(obj, 4) && !(obj->changingPlaces) && obj->subA->jumpFrame == -1 &&
             obj->subB->jumpFrame == -1 && ((s16)obj->subA->action) <= 1 && ((s16)obj->subB->action) <= 1)
         {
-            if (obj->flags208 & 1)
+            if (obj->maySwitch)
             {
-                if (obj->flags208 & 0x10)
+                if (obj->together)
                 {
                     if (obj_compare_depth(obj->subA, obj->subB) == 0)
                     {
-                        set_slot_value(!(obj->flags208 & 4) ? 0x1B : 9, -1);
+                        set_slot_value(!ROOM_LUIGI_LEADS(obj) ? 0x1B : 9, -1);
                         swap_sub_pair(obj, 0);
                     }
                 }
                 else
                 {
-                    if (MEMBER(obj, 0x2D8, SceneBits2D8).lo5 == 0x1F)
-                        set_slot_value(!(obj->flags208 & 4) ? 0x1B : 9, -1);
+                    if (obj->leftBro == 0x1F)
+                        set_slot_value(!ROOM_LUIGI_LEADS(obj) ? 0x1B : 9, -1);
                     else if (obj->subB->u.bro.slot->savedPosB[0] != -1)
                     {
                         obj->subB->u.bro.slot->listPos[0] = obj->subB->u.bro.slot->savedPosB[0];
                         obj->subB->u.bro.slot->savedPosB[0] = -1;
                     }
                     start_sub_pair_step(obj, 0);
-                    if (MEMBER(obj, 0x2D8, SceneBits2D8).lo5 != 0x1F)
+                    if (obj->leftBro != 0x1F)
                     {
                         obj->subA->u.bro.slot->savedPosB[0] = obj->subA->u.bro.slot->listPos[0];
                         obj->subA->u.bro.slot->listPos[0] = 0;
@@ -472,7 +407,7 @@ void scene_obj_update(struct Room *obj)
         }
         if (obj_test_mode(obj, 5) && test_flag(gSaveData->roomFlags, NULL, 0x224))
         {
-            if (!(obj->flags20B & 0x80))
+            if (!(obj->inAction))
             {
                 set_object_mode(obj, 2, 8, 0, 0xFFFF, 0xFFFF);
                 set_slot_value(0x54, -1);
@@ -483,7 +418,7 @@ void scene_obj_update(struct Room *obj)
         }
     }
 
-    if (!(obj->flags291 & 1) || (s8)obj->gfxState < 0)
+    if (!(obj->unk291_0) || (s8)obj->gfxState < 0)
     {
         parts = obj->entries;
         {
@@ -502,10 +437,10 @@ void scene_obj_update(struct Room *obj)
                 }
             }
         }
-        if (obj->animStart != 0)
+        if (obj->blockStart != 0)
         {
-            struct FieldObj **list = &obj->entries[obj->animStart];
-            s32 j = obj->animCount;
+            struct FieldObj **list = &obj->entries[obj->blockStart];
+            s32 j = obj->blockCount;
 
             for (; j != 0; j--, list++)
             {
@@ -513,36 +448,36 @@ void scene_obj_update(struct Room *obj)
                     obj_step_anim(*list, obj->task.runCount);
             }
         }
-        if (obj->motionStart != 0)
+        if (obj->walkerStart != 0)
         {
             s32 j;
 
-            parts = &obj->entries[obj->motionStart];
-            j = obj->motionCount;
+            parts = &obj->entries[obj->walkerStart];
+            j = obj->walkerCount;
             for (; j != 0; j--, parts++)
             {
                 if (!(*parts)->moveHeld)
                     motion_obj_step_motion(*parts);
             }
         }
-        if (obj->flags209 & 1)
+        if (obj->changingPlaces)
             refresh_sub_pair_lists(obj);
-        if (!(obj->flags2A9 & 0x40))
+        if (!(obj->unk2A9_6))
         {
-            if (obj->flags291 & 1)
+            if (obj->unk291_0)
                 step_sub_pair(obj);
             else if (obj->subA->u.bro.joined)
                 obj_pair_tick(obj);
             else
-                pair_frame_update((struct CtPair *)obj);
+                pair_frame_update(obj);
         }
         update_sub_pair_layers(obj);
-        obj_select_state_code(obj->subA, MEMBER(obj, 0x246, SceneField246).field);
-        obj_select_state_code(obj->subB, MEMBER(obj, 0x246, SceneField246).field);
-        if (obj->modeCount != 0)
+        obj_select_state_code(obj->subA, obj->pairMove);
+        obj_select_state_code(obj->subB, obj->pairMove);
+        if (obj->enemyCount != 0)
         {
-            struct FieldObj **list = &obj->entries[obj->modeStart];
-            s32 j = obj->modeCount;
+            struct FieldObj **list = &obj->entries[obj->enemyStart];
+            s32 j = obj->enemyCount;
 
             for (; j != 0; j--, list++)
                 obj_update_mode(*list);
@@ -556,11 +491,10 @@ void scene_obj_update(struct Room *obj)
         }
     }
 
-    if (!(obj->flags291 & 1) || (s8)obj->gfxState <= 0)
+    if (!(obj->unk291_0) || (s8)obj->gfxState <= 0)
     {
-        if (obj->phase12A != 7 && obj->phase12A != 8 && MEMBER(obj, 0xF8, SceneBitsF8).b6 &&
-            !MEMBER(obj, 0xF8, SceneBitsF8).b8 && !MEMBER(obj, 0xF8, SceneBitsF8).b9)
-            camera_update(obj, MEMBER(obj, 0xFA, SceneBitsFA).field);
+        if (obj->phase12A != 7 && obj->phase12A != 8 && obj->cameraFollows && !obj->cameraAxes)
+            camera_update(obj, obj->cameraTarget);
         obj->camX = obj->scrollX + obj->shakeX;
         obj->camY = obj->scrollY + obj->shakeY;
         if (obj->camX < 0)
@@ -572,7 +506,7 @@ void scene_obj_update(struct Room *obj)
         else if (obj->camY > obj->mapHeight - 0xA0)
             obj->camY = obj->mapHeight - 0xA0;
         parts = obj->entries;
-        if (!(obj->flags291 & 1))
+        if (!(obj->unk291_0))
         {
             s32 j = obj->entryCount;
 
@@ -606,13 +540,13 @@ void scene_obj_update(struct Room *obj)
         }
     }
 
-    if (!(obj->flags291 & 1) || (s8)obj->gfxState < 0)
+    if (!(obj->unk291_0) || (s8)obj->gfxState < 0)
     {
-        if ((obj->flags208 & 0x10) && obj->subA->posY == obj->subB->posY)
+        if ((obj->together) && obj->subA->posY == obj->subB->posY)
         {
-            if (SCENE_LEAD_BITS(obj) == 0x8000)
+            if ((*(u32 *)&ROOM_BYTE(obj, 0x208) & 0x18000) == 0x8000)
                 obj->subA->sprite->depth--;
-            else if (SCENE_LEAD_BITS(obj) == 0x10000)
+            else if ((*(u32 *)&ROOM_BYTE(obj, 0x208) & 0x18000) == 0x10000)
                 obj->subB->sprite->depth--;
         }
         if (obj->subA->standingOn != -1)
@@ -654,7 +588,7 @@ void scene_obj_update(struct Room *obj)
                 obj->subB->u.bro.attached->depth = linked->sprite->depth - 1;
         }
         if ((a = obj->subA->posY) / 256 < (b = obj->subB->posY) / 256 ||
-            (a / 256 == b / 256 && SCENE_LEAD_BITS(obj) == 0x10000))
+            (a / 256 == b / 256 && (*(u32 *)&ROOM_BYTE(obj, 0x208) & 0x18000) == 0x10000))
         {
             sync_levels_with_list(obj->subA, obj->entries, obj->entryCount);
             sync_levels_with_list(obj->subB, obj->entries, obj->entryCount);
@@ -665,9 +599,8 @@ void scene_obj_update(struct Room *obj)
             {
                 struct FieldObj **list = obj->entries;
 
-                sync_levels_with_list(
-                    obj->subA, (MEMBER(obj, 0x246, SceneField246).field == 3 ? list + 1 : list),
-                    MEMBER(obj, 0x246, SceneField246).field == 3 ? obj->entryCount - 1 : obj->entryCount);
+                sync_levels_with_list(obj->subA, (obj->pairMove == 3 ? list + 1 : list),
+                                      obj->pairMove == 3 ? obj->entryCount - 1 : obj->entryCount);
             }
         }
         update_entry_sprites(obj);
@@ -677,12 +610,12 @@ void scene_obj_update(struct Room *obj)
     }
 
     clamp_camera_to_map(obj->map, obj->camX, obj->camY);
-    if (obj->flagsFC & 4)
+    if (obj->unkFC_2)
     {
         u8 *text = (u8 *)obj->table + 0x27C;
 
-        show_text_window((u32)obj->effect31C, !(obj->flagsFC & 2) ? 4 : 0x74, text, 0);
-        MEMBER(obj, 0xFC, SceneBits8).b2 = 0;
+        show_text_window((u32)obj->effect31C, !(obj->unkFC_1) ? 4 : 0x74, text, 0);
+        obj->unkFC_2 = 0;
     }
 }
 

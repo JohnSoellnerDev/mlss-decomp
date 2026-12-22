@@ -7,7 +7,6 @@
 #include "struct/cam_obj.h"
 #include "struct/task_obj.h"
 #include "struct/trans_step.h"
-#include "struct/bits12.h"
 #include "struct/game_mode_flags.h"
 #include "struct/vt_slot.h"
 #include "struct/sprite.h"

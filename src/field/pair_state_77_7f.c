@@ -46,7 +46,7 @@ static inline void pair_shift_advance(struct Room *obj, u8 which)
     if (which > 1)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (obj->flags208 << 27) >> 31, 0);
+        advance_anim_frame(obj, obj->subB, obj->together, 0);
     }
 }
 
@@ -61,7 +61,7 @@ void pair_state_77_start(struct Room *obj)
     u8 *fb;
     u16 zero;
 
-    update_pair_facing((struct FollowObj *)obj, 1, 1);
+    update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
     pb = &obj->subB;
@@ -92,15 +92,15 @@ void pair_state_77_start(struct Room *obj)
     (*pb)->u.bro.onTileCorners = 1;
     obj_setup_aux_sprite(*pb, 2);
 
-    ((struct Bits8 *)&obj->slotUse.bytes[0])->b6 = 0;
+    obj->unk26A_6 = 0;
     obj->timer26E = zero;
-    ((struct Bits8 *)&obj->flags208)->b0 = 0;
-    ((struct Bits8 *)&obj->flags20B)->b7 = 1;
+    obj->maySwitch = 0;
+    obj->inAction = 1;
     (*pa)->state = 4;
     obj_set_id(*pa, 0x1034);
     (*pb)->state = 4;
     obj_set_id(*pb, 0x1040);
-    obj->state246.bits.mode = 6;
+    obj->pairMove = 6;
     set_slot_value(0x87, -1);
 }
 
@@ -112,16 +112,15 @@ static inline void pair_mark_link(struct Room *obj, struct FieldObj *sub)
 
     if (idx >= 0)
     {
-        struct RoomLinkFABits *bits = &obj->linkFA.bits;
         s32 mask;
 
-        if (!(bits->lo4 & (mask = 1 << idx)))
+        if (!(obj->linksReported & (mask = 1 << idx)))
         {
             u32 lo;
 
             layer3_entries_by_attr(obj->map, idx);
-            lo = bits->lo4;
-            bits->lo4 = lo | mask;
+            lo = obj->linksReported;
+            obj->linksReported = lo | mask;
             set_slot_value(0x53, -1);
         }
     }
@@ -192,7 +191,7 @@ void pair_state_7a_7f(struct Room *obj)
         }
         else if ((s16)obj->subA->action == 0x7D || (s16)obj->subB->action == 0x7D)
         {
-            anchor_frame_update((struct FollowObj *)obj);
+            anchor_frame_update(obj);
         }
 
         child_forward_obj_step_motion(obj->subA, obj->entries);
@@ -352,7 +351,7 @@ void pair_state_7a_7f(struct Room *obj)
                     }
                 }
             }
-            if (obj->flags20A & 2)
+            if (obj->fastMoves)
             {
                 settle = 2;
                 break;
@@ -361,7 +360,7 @@ void pair_state_7a_7f(struct Room *obj)
                 u16 *tile = obj->keys;
                 struct FieldObj **slotB = &obj->subB;
 
-                if (*tile & ((u16 *)(*slotB)->u.bro.slot)[2])
+                if (*tile & (*slotB)->u.bro.slot->button)
                     break;
                 if (obj->timer26E <= 0x3B)
                 {
@@ -438,7 +437,7 @@ void pair_state_7a_7f(struct Room *obj)
             }
             if (i == obj->entryCount - 2)
                 obj->subB->u.bro.unk35A_0 = 0;
-            ((struct Bits8 *)&obj->flags20A)->b3 = 0;
+            obj->unk20A_3 = 0;
             break;
         }
         case 0x7A:
@@ -464,7 +463,7 @@ void pair_state_7a_7f(struct Room *obj)
                 {
                     pair_turn_and_sample(obj, 1);
                     (*slotA1)->action = 0x7D;
-                    ((struct Bits8 *)&obj->flags208)->b5 = 1;
+                    obj->catchUp = 1;
                 }
             }
             if (obj->subB->jumpFrame >= 0)
@@ -488,7 +487,7 @@ void pair_state_7a_7f(struct Room *obj)
                     }
                     pair_turn_and_sample(obj, 0);
                     (*slotB1)->action = 0x7D;
-                    ((struct Bits8 *)&obj->flags208)->b5 = 1;
+                    obj->catchUp = 1;
                 }
             }
 
@@ -535,9 +534,9 @@ void pair_state_7a_7f(struct Room *obj)
                 sound_stop_song(0xDA);
                 break;
             }
-            if (!(obj->slotUse.bytes[0] & 0x40))
+            if (!(obj->unk26A_6))
                 obj->timer26E--;
-            if (!(obj->flags20A & 2) && obj->timer26E > 0)
+            if (!(obj->fastMoves) && obj->timer26E > 0)
                 break;
             settle = 2;
             break;
@@ -647,10 +646,10 @@ void pair_state_7a_7f(struct Room *obj)
             (*slotB)->followsFloor = 1;
             (*slotB)->u.bro.unk35A_0 = 0;
             (*slotB)->u.bro.onTileCorners = 0;
-            obj->state246.bits.mode = 0;
-            ((struct Bits8 *)&obj->flags20B)->b7 = 0;
-            ((struct Bits8 *)&obj->flags208)->b0 = 1;
-            ((struct Bits8 *)&obj->flags20A)->b3 = 0;
+            obj->pairMove = 0;
+            obj->inAction = 0;
+            obj->maySwitch = 1;
+            obj->unk20A_3 = 0;
             pair_turn_and_sample(obj, 0);
         }
     }

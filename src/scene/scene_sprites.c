@@ -21,13 +21,6 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 
-struct Mid5FA
-{
-    u16 lo5 : 5;
-    u16 mid5 : 5;
-    u16 hi6 : 6;
-} __attribute__((packed, aligned(2)));
-
 struct Desc
 {
     u8 filler0[0xC];
@@ -52,20 +45,20 @@ void obj_fill_sprite_entry(struct Room *obj)
     struct SaveBro *lead;
     struct SaveBro *partner;
 
-    field->bitF8 = ((struct Bits8 *)&obj->flagsF8)->b6;
-    field->bit208_0 = ((struct Bits8 *)&obj->flags208)->b0;
-    field->bit208_1 = ((struct Bits8 *)&obj->flags208)->b1;
-    field->bit208_2 = ((struct Bits8 *)&obj->flags208)->b2;
-    field->bit208_3 = ((struct Bits8 *)&obj->flags208)->b3;
-    field->bit208_4 = ((struct Bits8 *)&obj->flags208)->b4;
-    field->hi26B = obj->slotUse.bits.count;
-    field->mid246 = (obj->state246.byte & 0x1C) >> 2;
-    field->midFA = ((struct Mid5FA *)&obj->linkFA)->mid5;
-    field->bit208_6 = ((struct Bits8 *)&obj->flags208)->b6;
-    field->bit208_7 = ((struct Bits8 *)&obj->flags208)->b7;
+    field->bitF8 = obj->cameraFollows;
+    field->bit208_0 = obj->maySwitch;
+    field->bit208_1 = obj->playerSteers;
+    field->bit208_2 = obj->leader;
+    field->bit208_3 = obj->unk208_3;
+    field->bit208_4 = obj->together;
+    field->hi26B = obj->waterShots;
+    field->mid246 = obj->pairMove;
+    field->midFA = obj->cameraTarget;
+    field->bit208_6 = obj->switching;
+    field->bit208_7 = obj->unk208_7;
     field->keys = gLinkKeyMask;
 
-    lead = &field->bros[((struct Bits8 *)&obj->flags208)->b2];
+    lead = &field->bros[obj->leader];
     lead->room = obj->room;
     lead->dir = obj->subA->dir;
     lead->x = obj->subA->posX / 0x100;
@@ -73,8 +66,8 @@ void obj_fill_sprite_entry(struct Room *obj)
     lead->z = obj->subA->posZ / 0x100;
     lead->h = obj->subA->zOffset / 0x100;
 
-    partner = &field->bros[((struct SceneBitsW *)&obj->flags208)->b2 ^ 1];
-    if (((struct SceneBits2D8 *)&obj->flags2D8)->lo5 == 0x1F)
+    partner = &field->bros[obj->leader ^ 1];
+    if (obj->leftBro == 0x1F)
     {
         partner->room = obj->room;
         partner->dir = obj->subB->dir;
@@ -87,13 +80,13 @@ void obj_fill_sprite_entry(struct Room *obj)
     {
         s32 dir;
 
-        partner->room = obj->unk2DA;
-        dir = ((struct SceneBits2D8 *)&obj->flags2D8)->hi3;
+        partner->room = obj->leftBroRoom;
+        dir = obj->leftBroDir;
         ((s8 *)partner)[2] = (((s8 *)partner)[2] & ~7) | dir;
-        partner->x = obj->unk2DC / 0x100;
-        partner->y = obj->unk2E0 / 0x100;
-        partner->z = obj->unk2E4 / 0x100;
-        partner->h = obj->unk2E8 / 0x100;
+        partner->x = obj->leftBroX / 0x100;
+        partner->y = obj->leftBroY / 0x100;
+        partner->z = obj->leftBroZ / 0x100;
+        partner->h = obj->leftBroZOffset / 0x100;
     }
 }
 
@@ -228,18 +221,11 @@ void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 cou
 
 extern u8 *gPrefixPtr;
 
-struct FcBits
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 rest : 6;
-};
-
 // Writes the "got an item" message for a block's drop into the text buffer (obj->unk1C + 0x27C):
 // the prefix string, then the drop's name in the current language (kinds 4-11: the item's name
 // from gItemTable; kinds 12 and up: an entry of gStringTable12; kinds 0-3 have no message), then
 // the control codes FF 0C 1E FF 0A. The name's first string is skipped; its second is copied.
-// Sets unkFC bit 1 to flag and starts the message timer (unk10A) at 20.
+// Sets unkFC_1 to flag and starts the message timer (unk10A) at 20.
 void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
 {
     u8 *name = NULL;
@@ -305,7 +291,7 @@ check:
         *dst++ = 0xFF;
         *dst = 0xA;
         dst[1] = 0;
-        ((struct FcBits *)&obj->flagsFC)->b1 = flag;
+        obj->unkFC_1 = flag;
         obj->byte10A = 0x14;
     }
 }
@@ -318,19 +304,17 @@ void obj_load_resources(struct Room *obj, u16 id)
     u32 slotMask;
     u16 *palId;
     s32 i;
-    u32 kind;
 
     palId = obj->resList = (u16 *)bank_data_5bit(id, &obj->resCount);
     for (i = 0; i < obj->resCount; i++, palId++)
     {
         find_or_alloc_obj_slots(0, *palId, 0, 0, 0, &slotMask, -1);
     }
-    kind = obj->state246.byte & 0x1C;
-    if (kind == 0x10)
+    if (obj->pairMove == 4)
     {
         find_or_alloc_obj_slots(0, 0x1003, 0, 0, 0, &slotMask, 0xC);
     }
-    else if (kind == 4)
+    else if (obj->pairMove == 1)
     {
         find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &slotMask, 0xC);
     }
@@ -355,11 +339,11 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
     }
 
     {
-        struct FieldObj *active = obj->entries[((struct Bits8 *)&obj->flags208)->b2];
+        struct FieldObj *active = obj->entries[obj->leader];
         OBJ_CALL(active, createSprite, obj->idTable, obj->resList, obj->menu314);
     }
     {
-        u32 other = ((struct Bits8 *)&obj->flags208)->b2;
+        u32 other = obj->leader;
         struct FieldObj *e;
 
         other ^= 1;

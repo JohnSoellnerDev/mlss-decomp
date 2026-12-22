@@ -4,7 +4,6 @@
 #include "struct/vt_slot.h"
 #include "struct/mode3.h"
 #include "struct/child_obj.h"
-#include "struct/obj_move_word.h"
 #include "structs.h"
 #include "enemy/enemy_motion.h"
 #include "field/obj_motion.h"
@@ -16,14 +15,6 @@
 #include "system/interwork_glue.h"
 #include "struct/field_obj.h"
 
-struct HookObj
-{
-    u8 filler0[0x198];
-    void (*hook198)();
-    u8 filler19C[4];
-    void (*hook1A0)();
-};
-
 /* Constructs an object of class gObjFlagsClass: the base object (obj_init, loading definition def
  * unless it is -1), then clears most of the object flags at 0x20C-0x20F (0x20E bit 2 set) and the
  * 4-bit field unk214_13 (which goes to bits 12-15 of the sprite's unkE). Returns obj. */
@@ -31,23 +22,23 @@ u32 obj_init_flags(struct FieldObj *obj, u32 def, u32 index)
 {
     obj_init(obj, def, index);
     obj->klass = &gObjFlagsClass;
-    ((struct Bits8 *)(((u8 *)obj) + 0x20C))->b5 = 0;
-    ((struct Bits8 *)(((u8 *)obj) + 0x20C))->b6 = 0;
-    ((struct Bits8 *)(((u8 *)obj) + 0x20C))->b7 = 0;
-    ((struct Bits8 *)(((u8 *)obj) + 0x20D))->b0 = 0;
-    ((struct Bits8 *)(((u8 *)obj) + 0x20D))->b1 = 0;
-    ((struct Bits8 *)(((u8 *)obj) + 0x20D))->b3 = 0;
-    ((struct Bits8 *)(((u8 *)obj) + 0x20D))->b4 = 0;
-    ((struct Bits8 *)(((u8 *)obj) + 0x20D))->b6 = 0;
-    ((struct ObjMoveWord *)(((u8 *)obj) + 0x20C))->mv = 0;
-    ((struct Bits8 *)(((u8 *)obj) + 0x20E))->b2 = 1;
-    ((struct Bits8 *)(((u8 *)obj) + 0x20F))->b0 = 0;
+    obj->solidToBros = 0;
+    obj->stoppedByBros = 0;
+    obj->touchable = 0;
+    obj->stoppedByObjs = 0;
+    obj->solidToObjs = 0;
+    obj->stoppedByTiles = 0;
+    obj->autoPriority = 0;
+    obj->followsFloor = 0;
+    obj->shadowKind = 0;
+    obj->activeOffscreen = 1;
+    obj->interacts = 0;
     obj->depthLayer = 0;
     return (u32)obj;
 }
 
 /* Copies the object's position into its sprite (whole pixels from the 8.8 x and y, and the
-   sprite's unkE from unk214_13) when flags20F bit 1 is set. */
+   sprite's unkE from unk214_13) when visible is set. */
 void script_init_obj_sync_sprite_pos(struct FieldObj *obj)
 {
     if (obj->visible)
@@ -127,15 +118,14 @@ void obj_random_pick(u32 owner, struct FieldObj *obj, u32 *state)
     if (vxRaw | *vy)
     {
         /* 256-step heading, rounded */
-        heading =
-            (angle_of_vector16(*(s16 *)(((u8 *)obj) + 0x242), *(s16 *)(((u8 *)obj) + 0x244)) + 0x10) >> 8;
+        heading = (angle_of_vector16(obj->speedX, obj->speedY) + 0x10) >> 8;
     }
     else
     {
         heading = 0xFF;
     }
-    ((u8 *)obj)[2] = heading;
-    ((struct Mode3 *)(((u8 *)obj) + 0x214))->mode = 3;
+    obj->heading = heading;
+    obj->state = 3;
     *state = (u32)obj_random_enter;
 }
 
@@ -152,16 +142,16 @@ void obj_random_enter(struct Room *owner, struct FieldObj *obj, u32 *state)
     moving = step_pos_xy_c(obj);
     if (zone_overlap_code(owner, obj, 0) != 0)
     {
-        ((struct Mode3 *)(((u8 *)obj) + 0x214))->mode = 4;
+        obj->state = 4;
     }
     else if (moving == 0)
     {
         ofs = rand_below(4, mt19937_next()) * 2;
         waitTimes = (u16 *)(((u8 *)obj) + 0x128);
         wait = *(u16 *)((u8 *)waitTimes + ofs);
-        *(u16 *)(((u8 *)obj) + 0x1D2) = wait;
-        *(u16 *)(((u8 *)obj) + 0x244) = moving;
-        *(u16 *)(((u8 *)obj) + 0x242) = moving;
+        obj->ai.waitTimer = wait;
+        obj->speedY = moving;
+        obj->speedX = moving;
         *state = (u32)tick_store;
         *(u32 *)((u8 *)state + 0xC) = (u32)obj_random_pick;
     }
@@ -172,8 +162,8 @@ void obj_random_enter(struct Room *owner, struct FieldObj *obj, u32 *state)
 void obj_bind_callbacks(u32 owner, struct FieldObj *obj)
 {
     reset_record_fields(obj);
-    ((struct HookObj *)obj)->hook198 = obj_call_hook_1a0;
-    ((struct HookObj *)obj)->hook1A0 = obj_random_pick;
+    obj->ai.state = obj_call_hook_1a0;
+    obj->ai.handler[0] = obj_random_pick;
 }
 
 /* Entry point that binds the object's hooks: forwards to obj_bind_callbacks. */

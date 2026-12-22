@@ -28,9 +28,9 @@ extern const u8 gTileFacingDirDTable[];
  * Moves obj from its position toward its target height against the map: probes the cells under
  * the corners of its box for the floor (outA) and the top (outC) heights, picks the height it
  * stands on, works out its new posZ/posZB and the cell it stands on, and bounces it off a
- * ceiling (outB) when it rises into one. With flags20D bit 3 it also pushes the box out of the
+ * ceiling (outB) when it rises into one. With stoppedByTiles it also pushes the box out of the
  * cells its corners ended up in. cellStep != 0 skips the first checks; force runs the corner
- * check obj_tile_corners_check even without flags20D bit 5.
+ * check obj_tile_corners_check even without airborne.
  */
 void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
 {
@@ -1014,7 +1014,7 @@ corners:
 /* Bits 3-6 of a map tile's first byte (tile_ptr_at): the tile's kind. */
 #define TILE_KIND_MASK 0x78
 
-/* Returns 1 when the object (with unk54 0 and flags35B bit 3 set) stands on a map tile of kind 0x18,
+/* Returns 1 when the object (with unk54 0 and mini set) stands on a map tile of kind 0x18,
    either the one at its spot (unk34, unk38) or the one at the far edge of its box (unk38 - unk27C).
    Positions are 8.8 and tiles 16 px, so / 0x1000 gives tile coordinates. */
 u8 obj_on_tile_18(struct TileObj *obj)

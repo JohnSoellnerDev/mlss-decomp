@@ -4,9 +4,6 @@
 #include "struct/room.h"
 #include "struct/vt_slot.h"
 #include "struct/bit1.h"
-#include "struct/bit0.h"
-#include "struct/bit3.h"
-#include "struct/bit4.h"
 #include "struct/pair_vt_slot.h"
 #include "structs.h"
 #include "field/map_loader.h"
@@ -50,7 +47,7 @@ extern u16 gRomCellMasks[];
 /* Facing, slot shift and animation step for A at the start of a pair state. */
 static inline void pair_start_anim(struct Room *obj)
 {
-    update_pair_facing((struct FollowObj *)obj, 1, 1);
+    update_pair_facing(obj, 1, 1);
     obj_shift_state_slots(obj->subA);
     advance_anim_frame(obj, obj->subA, 0, 0);
 }
@@ -86,8 +83,8 @@ void pair_begin_state_6c(struct Room *obj)
     obj->subB->u.bro.onTileCorners = 1;
     obj_setup_aux_sprite(obj->subB, 2);
     obj->timer26E = 0;
-    ((struct Bit0 *)&obj->flags208)->b0 = 0;
-    ((struct Bit7 *)&obj->flags20B)->bit7 = 1;
+    obj->maySwitch = 0;
+    obj->inAction = 1;
     obj->subA->state = 4;
     obj_set_id(obj->subA, 0x104D);
     obj->subB->state = 4;
@@ -97,7 +94,7 @@ void pair_begin_state_6c(struct Room *obj)
         a->sprite->animSpeed = 8;
         a->animSpeed = 8;
     }
-    obj->state246.bits.mode = 5;
+    obj->pairMove = 5;
     set_slot_value(0x157, -1);
 }
 
@@ -115,7 +112,7 @@ void pair_state_6c_76_step(struct Room *obj)
     u8 zero;
 
     moved = 0;
-    if (obj->flags2B8 & 0x10)
+    if (obj->entering)
     {
         obj->subA->stoppedByTiles = 0;
         obj->subB->stoppedByTiles = 0;
@@ -138,14 +135,14 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct FieldObj **slotA = &obj->subA;
 
-        set_dir_and_offsets((struct FollowObj *)obj, (*slotA)->heading);
+        set_dir_and_offsets(obj, (*slotA)->heading);
         child_forward_obj_step_motion(*slotA, obj->entries);
         moved = 1;
         break;
     }
     }
 
-    if (obj->flags2B8 & 0x10)
+    if (obj->entering)
     {
         struct FieldObj *a;
 
@@ -174,13 +171,13 @@ void pair_state_6c_76_step(struct Room *obj)
             idx = obj_link_index(*slotA);
             if (idx >= 0)
             {
-                u32 linked = obj->linkFA.bits.lo4;
+                u32 linked = obj->linksReported;
                 s32 bit = 1 << idx;
 
                 if (!(linked & bit))
                 {
                     layer3_entries_by_attr(obj->map, idx);
-                    obj->linkFA.bits.lo4 |= bit;
+                    obj->linksReported |= bit;
                     play_pair_sound(0x53);
                 }
             }
@@ -243,12 +240,12 @@ void pair_state_6c_76_step(struct Room *obj)
     case 0x70:
     case 0x71:
     case 0x74:
-        anchor_frame_update((struct FollowObj *)obj);
+        anchor_frame_update(obj);
         child_forward_obj_step_motion(obj->subB, obj->entries);
         break;
     }
 
-    if (obj->flags2B8 & 0x10)
+    if (obj->entering)
     {
         struct FieldObj *b = obj->subB;
 
@@ -267,7 +264,7 @@ void pair_state_6c_76_step(struct Room *obj)
         b = *slotB;
         OBJ_CALL(b, stepTowardGoal);
         update_linked_pos(*slotB, obj->entries, 0, 0);
-        sync_mode_353((struct SyncPair *)obj);
+        sync_mode_353(obj);
         a = obj->subA;
         if ((s16)a->action <= 0x73 && a->jumpFrame == -1)
             (*slotB)->jumpFrame = a->jumpFrame;
@@ -301,7 +298,7 @@ void pair_state_6c_76_step(struct Room *obj)
                 }
             }
         }
-        if (obj->flags20A & 2)
+        if (obj->fastMoves)
         {
             mode = 3;
             break;
@@ -388,11 +385,11 @@ void pair_state_6c_76_step(struct Room *obj)
         obj_load_record((*slotB)->u.bro.attached, 7, 0, NULL, 0);
         obj_set_id(*slotA, 0x104E);
         obj_set_id(*slotB, 0x1033);
-        ((struct Bit3 *)&obj->flags20A)->bit3 = 0;
+        obj->unk20A_3 = 0;
         {
             struct FieldObj *a4 = *slotA;
 
-            a4->animSpeed = a4->sprite->animSpeed = obj->flagsFB >> 3;
+            a4->animSpeed = a4->sprite->animSpeed = obj->animSpeed;
         }
         set_slot_value(0xDB, -1);
         break;
@@ -406,7 +403,7 @@ void pair_state_6c_76_step(struct Room *obj)
 
         if ((s16)a->action <= 0x73)
         {
-            if (obj->flags20A & 2)
+            if (obj->fastMoves)
             {
                 struct FieldObj *b = obj->subB;
 
@@ -419,8 +416,7 @@ void pair_state_6c_76_step(struct Room *obj)
             else if (--obj->timer26E == 0)
             {
                 a = *slotA;
-                a->moveSpeed +=
-                    ((s16)obj->subB->action == 0x6F ? 0x100 : -0x100) >> (((u32)obj->flagsFB << 29) >> 31);
+                a->moveSpeed += ((s16)obj->subB->action == 0x6F ? 0x100 : -0x100) >> (obj->underwater);
                 {
                     struct FieldObj **slotB = &obj->subB;
                     struct FieldObj **slotA2;
@@ -449,7 +445,7 @@ void pair_state_6c_76_step(struct Room *obj)
                         b2->walkSpeed = 0;
                         mode = 3;
                     }
-                    else if (a3->moveSpeed == (0x400 >> (((u32)obj->flagsFB << 29) >> 31)))
+                    else if (a3->moveSpeed == (0x400 >> (obj->underwater)))
                     {
                         struct FieldObj *b2 = *slotB;
 
@@ -478,7 +474,7 @@ void pair_state_6c_76_step(struct Room *obj)
             break;
         }
     }
-        if (obj->flags20A & 2)
+        if (obj->fastMoves)
         {
             mode = 3;
             break;
@@ -763,11 +759,11 @@ void pair_state_6c_76_step(struct Room *obj)
             {
                 struct FieldObj *a = *slotA;
 
-                a->animSpeed = a->sprite->animSpeed = obj->flagsFB >> 3;
+                a->animSpeed = a->sprite->animSpeed = obj->animSpeed;
             }
             sound_stop_song(0x158);
             sound_stop_song(0xDB);
-            if (!(obj->flags2B8 & 0x10) && mode == 2)
+            if (!(obj->entering) && mode == 2)
             {
                 (*slotB)->followsFloor = 0;
                 {
@@ -816,14 +812,14 @@ void pair_state_6c_76_step(struct Room *obj)
                 obj->subB->airborne = 0;
                 obj->subB->followsFloor = 1;
                 obj->subB->u.bro.onTileCorners = 0;
-                obj->state246.bits.mode = 0;
-                ((struct Bit0 *)&obj->flags208)->b0 = 1;
-                obj->flags20B &= 0x7F;
-                ((struct HalfBit3 *)&obj->flags20A)->bit3 = 0;
-                if (obj->flags20B & 0x40)
+                obj->pairMove = 0;
+                obj->maySwitch = 1;
+                obj->inAction = 0;
+                obj->unk20A_3 = 0;
+                if (obj->unk20B_6)
                 {
-                    ((struct HalfBit6 *)&obj->flags20B)->bit6 = 0;
-                    ((struct Bit4 *)&obj->flags2B8)->bit4 = 0;
+                    obj->unk20B_6 = 0;
+                    obj->entering = 0;
                     obj->subA->stoppedByTiles = 1;
                     obj->subB->stoppedByTiles = 1;
                 }
@@ -845,6 +841,6 @@ void pair_state_6c_76_step(struct Room *obj)
         if ((u16)(b->action - 0x6F) <= 2)
             b->sprite->animSpeed = b->moveSpeed / 16;
         else
-            b->sprite->animSpeed = obj->flagsFB >> 3;
+            b->sprite->animSpeed = obj->animSpeed;
     }
 }

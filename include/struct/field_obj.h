@@ -27,12 +27,12 @@ struct Sprite;
 enum FieldObjType
 {
     FIELD_OBJ_BRO,
-    FIELD_OBJ_TYPE_1,
-    FIELD_OBJ_TYPE_2,
+    FIELD_OBJ_CHAR, /* the people of the map */
+    FIELD_OBJ_BOARD, /* signs and other things with a text */
     FIELD_OBJ_ENEMY,
-    FIELD_OBJ_TYPE_4,
-    FIELD_OBJ_TYPE_5,
-    FIELD_OBJ_TYPE_6,
+    FIELD_OBJ_BARREL,
+    FIELD_OBJ_ROCK, /* the hammer breaks it */
+    FIELD_OBJ_SCREEN, /* its position is one on the screen, not on the map */
     FIELD_OBJ_BLOCK
 };
 
@@ -174,7 +174,7 @@ struct FieldObjFlagWord
     u32 type : 3;
     u32 ownEntry : 1;
     u32 unk20E_7 : 1;
-    u32 scriptEnabled : 1;
+    u32 interacts : 1;
     u32 visible : 1;
     u32 hasShadow : 1;
     u32 unk20F_3 : 5;
@@ -265,10 +265,10 @@ struct FieldObjBro
     u8 prevSides : 4;
     u8 prevKind : 2;
     u8 busy : 1; /* an action runs: the player does not steer him */
-    u8 onlyMeetsType2 : 1; /* overrules the bits below */
+    u8 onlyMeetsBoards : 1; /* overrules the bits below */
     /* 0x352: the kinds of objects something happens with when he touches them now */
-    u8 meetsType1 : 1;
-    u8 meetsType2 : 1;
+    u8 meetsChars : 1;
+    u8 meetsBoards : 1;
     u8 meetsBlocks : 1;
     u8 meetsEnemies : 1;
     u8 unk352_4 : 1;
@@ -457,7 +457,7 @@ struct FieldObj
     u8 ownEntry : 1; /* has a sprite entry of its own (obj_request_entry) */
     u8 unk20E_7 : 1;
     /* 0x20F */
-    u8 scriptEnabled : 1; /* touching it can start its script */
+    u8 interacts : 1; /* touching it can start something */
     u8 visible : 1; /* its sprite is in the draw list */
     u8 hasShadow : 1; /* draws a shadow below itself */
     u8 unk20F_3 : 5;

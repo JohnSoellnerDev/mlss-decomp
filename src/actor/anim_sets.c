@@ -8,7 +8,6 @@
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/byte_bits.h"
-#include "struct/flag_bits5.h"
 #include "structs.h"
 #include "actor/actor_candidates.h"
 #include "actor/anim_sets.h"

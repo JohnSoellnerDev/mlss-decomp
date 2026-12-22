@@ -167,7 +167,7 @@ u8 *find_table_entry(struct FieldObj *obj, u8 *boxTable)
     s32 zHeight;
     u8 *box;
 
-    if (obj->active && obj->scriptEnabled)
+    if (obj->active && obj->interacts)
     {
         unitX = obj->posX / 0x100;
         unitY = obj->posY / 0x100;
@@ -340,7 +340,7 @@ not_found:
 /*
  * Resets the unit's link and animation fields, then looks up the 6-bit code
  * for its current state (unit->action) in the table of its side of the pair
- * (bit 7 of flags352), or uses 2 when flags351 bit 7 is set, and stores the
+ * (leads), or uses 2 when onlyMeetsBoards is set, and stores the
  * code's bits one by one in flags352 bits 0-5.
  */
 void obj_reset_anim_code(struct FieldObj *unit)
@@ -358,14 +358,14 @@ void obj_reset_anim_code(struct FieldObj *unit)
     unit->u.bro.contactKind = 0;
     unit->u.bro.contactTool = 0xFF;
     unit->u.bro.unk353_6 = 0;
-    if (unit->u.bro.onlyMeetsType2)
+    if (unit->u.bro.onlyMeetsBoards)
         code = 2;
     else
         code = gAttachedSpriteCodePtrTable[(FIELD_OBJ_BYTE(unit, 0x352) >> 7) ^ 1][((s16)unit->action)];
     one = 1;
     ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b0 = code & one;
     code >>= 1;
-    unit->u.bro.meetsType2 = code & one;
+    unit->u.bro.meetsBoards = code & one;
     code >>= 1;
     ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b2 = code & one;
     code >>= 1;
@@ -881,7 +881,7 @@ u8 obj_push_out(struct FieldObj *obj, struct FieldObj *other)
 }
 
 /* Returns 1 when the boxes of obj and other overlap in x, y and z, 0 otherwise. other has to be
- * active (bits 0 and 5 of unk20C set, bit 5 of unk216 clear) and in another group than obj. */
+ * active (bits 0 and 5 of unk20C set, disabled clear) and in another group than obj. */
 u8 objects_overlap(struct FieldObj *obj, struct FieldObj *other)
 {
     s32 aw, ad, ah, bd, bh;

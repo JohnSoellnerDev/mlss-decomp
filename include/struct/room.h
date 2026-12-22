@@ -8,56 +8,7 @@
 #include "struct/task.h"
 
 struct TileObj;
-
-struct MapPicture;
-
 struct FieldMap;
-
-struct BattleMap;
-
-struct MenuMap;
-
-/* Room.state246 as bits */
-struct RoomState246Bits
-{
-    u8 unused0 : 1;
-    u8 bit1 : 1;
-    u8 mode : 3;
-    u8 hi3 : 3;
-} __attribute__((packed));
-
-union RoomState246Byte
-{
-    u8 byte;
-    struct RoomState246Bits bits;
-} __attribute__((packed));
-
-/* Room.linkFA as bits */
-struct RoomLinkFABits
-{
-    u32 lo4 : 4; /* the links already reported */
-    u32 hi4 : 4;
-} __attribute__((packed));
-
-union RoomLinkFA
-{
-    u8 byte;
-    struct RoomLinkFABits bits;
-} __attribute__((packed));
-
-/* Room.slotUse as bits */
-struct RoomSlotUseBits
-{
-    u16 flags : 7;
-    u16 entryIdx : 6; /* an entry index */
-    u16 count : 3; /* how many of the heapBufs slots are in use */
-} __attribute__((packed, aligned(2)));
-
-union RoomSlotUse
-{
-    u8 bytes[2];
-    struct RoomSlotUseBits bits;
-} __attribute__((packed, aligned(2)));
 
 /* The room object: the field's manager for the current room. It holds the room's field objects
  * (entries[0] and entries[1] are the two bros, also kept in subA and subB), the room's data
@@ -83,12 +34,37 @@ struct Room
     u32 dirtyMask;
     u16 unkF4;
     u16 unkF6;
-    u8 flagsF8; /* bit 0: object callbacks pending */
-    u8 flagsF9;
-    union RoomLinkFA linkFA;
-    u8 flagsFB; /* bit 2: half gravity, slower jumps; bits 3-7: sprite priority for A */
-    u8 flagsFC;
-    u8 flagsFD;
+    /* 0xF8 */
+    u8 callbacksPending : 1; /* see run_pending_obj_callbacks */
+    u8 unkF8_1 : 1;
+    u8 unkF8_2 : 1;
+    u8 unkF8_3 : 1;
+    u8 unkF8_4 : 1;
+    u8 unkF8_5 : 1;
+    u8 cameraFollows : 1; /* the camera follows entries[cameraTarget] */
+    u8 savedCameraFollows : 1;
+    /* 0xF9 */
+    u8 cameraAxes : 2; /* the axes the camera still moves on (camera_update) */
+    u8 cameraCentered : 1; /* no dead zone around the bro the camera follows */
+    u8 unkF9_3 : 1;
+    u8 unkF9_4 : 1;
+    u8 unkF9_5 : 1;
+    u8 fadedOut : 1; /* the fade before the room is left is over */
+    u8 unkF9_7 : 1;
+    /* 0xFA */
+    u16 linksReported : 4; /* entries that have been told a bro stands on them (mark_link_entry) */
+    u16 unkFA_4 : 1;
+    u32 cameraTarget : 5; /* entries[] index */
+    u16 underwater : 1; /* everything runs at half speed and with half the gravity */
+    u16 animSpeed : 5; /* speed of the sprites here: 0x10, underwater 8 */
+    /* 0xFC */
+    u16 unkFC_0 : 1;
+    u16 unkFC_1 : 1;
+    u16 unkFC_2 : 1;
+    u16 fadeMode : 4; /* object_mode_check */
+    u16 unkFC_7 : 4;
+    u16 unkFD_3 : 1;
+    u16 unkFD_4 : 4;
     u16 half0FE;
     s16 move100;
     u16 half102;
@@ -99,32 +75,46 @@ struct Room
     u8 entryCount;
     u8 idCount;
     u8 resCount;
-    u8 first1;
-    u8 count1;
-    u8 listAStart; /* entries[] index of list A (0: none) */
-    u8 listACount;
-    u8 modeStart;
-    u8 modeCount;
-    u8 listB1Start; /* lists B1 and B2 lie back to back in entries[] */
-    u8 listB1Count;
-    u8 listB2Start; /* the kind 5 entries (scene_entries): index of the first one */
-    u8 listB2Count; /* and how many there are */
-    u8 first6;
-    u8 count6;
-    u8 animStart;
-    u8 animCount;
-    u8 motionStart;
-    u8 motionCount;
+    /* entries[] is sorted by enum FieldObjType: index of the first one of each kind (0: none) and how many */
+    u8 charStart;
+    u8 charCount;
+    u8 boardStart;
+    u8 boardCount;
+    u8 enemyStart;
+    u8 enemyCount;
+    u8 barrelStart;
+    u8 barrelCount;
+    u8 rockStart;
+    u8 rockCount;
+    u8 screenStart;
+    u8 screenCount;
+    u8 blockStart;
+    u8 blockCount;
+    u8 walkerStart; /* characters, boards and enemies together */
+    u8 walkerCount;
     u16 half11E;
-    u16 half120;
-    u8 filler122[0x124 - 0x122];
+    /* 0x120: gSys.keyMask and the rest of its word, kept while the room is torn down */
+    u16 savedKeyMask : 10;
+    u16 savedDpadTurns : 2;
+    u16 savedSwapUpDown : 1;
+    u16 savedSwapRightLeft : 1;
+    u16 unk122;
     u16 room; /* room id (enemy_motion picks per-room edge rules by it: 0x81, 0x83, 0x157, ...) */
     u16 unk126;
     u16 half128;
     u8 phase12A;
     s8 slot;
-    u8 state12C;
-    u8 flags12D;
+    /* 0x12C */
+    s8 unk12C_0 : 1;
+    s8 unk12C_1 : 1;
+    s8 menuId : 6; /* the menu to open next, -2: none */
+    /* 0x12D */
+    u8 unk12D_0 : 1;
+    u8 unk12D_1 : 1;
+    u8 unk12D_2 : 2;
+    u8 unk12D_4 : 1;
+    u8 unk12D_5 : 1;
+    u8 unk12D_6 : 2;
     s16 shakeX; /* added to the camera's position */
     s16 shakeY;
     u8 filler132[0x134 - 0x132];
@@ -138,17 +128,45 @@ struct Room
     void *block1FC;
     struct FieldObj *subA;
     struct FieldObj *subB;
-    /* flags208-flags20B are also cleared as one word (pair_units) or halfword (pair_sub_actions) */
-    u8 flags208;
-    u8 flags209;
-    u8 flags20A;
-    u8 flags20B;
+    /* 0x208 */
+    u8 maySwitch : 1; /* Start switches the leading bro */
+    u32 playerSteers : 1; /* 0: a script has the bros; enemies take it for the index of a bro to go for */
+    u32 leader : 1; /* index of the bro that walks in front (subA) */
+    u8 unk208_3 : 1;
+    u16 together : 1; /* the two walk together; 0: only the leader moves */
+    u8 catchUp : 1; /* the second bro is still above the first one and walks on */
+    u8 switching : 1; /* apart only while the leader is switched */
+    u8 unk208_7 : 1;
+    /* 0x209 */
+    u8 changingPlaces : 1; /* the bros run to each other's place (swap_sub_pair) */
+    u8 iconSwap : 4; /* frame of the A and B icons changing places */
+    u8 unk209_5 : 1;
+    u8 noCombos : 1; /* actions of both bros are off here */
+    u32 unk209_7 : 2;
+    /* 0x20A */
+    u8 fastMoves : 1; /* the actions run at double speed */
+    u8 unk20A_2 : 1;
+    u16 unk20A_3 : 1;
+    u16 prevUnk20A_3 : 1;
+    u8 pendingZone : 2; /* 1, 2: the script of the zone the bro stands in runs once the action is over */
+    u16 iconsForce : 2; /* the action icons: 1 stay on the screen, 2 stay away */
+    u8 unk20B_1 : 1;
+    u8 subBAhead : 1; /* the queue is walked from subB to subA */
+    u8 forceQueue : 1; /* queue a point although the bro has not moved */
+    u8 unk20B_4 : 1;
+    u8 unk20B_5 : 1;
+    u8 unk20B_6 : 1;
+    u8 inAction : 1; /* the bros are in the middle of an action */
     struct BroSlot slots[2];
     struct Vec2 *queue; /* motion queue, filled by queue_sub_motion */
     s16 speed240;
-    u8 filler242[0x244 - 0x242];
-    u16 half244;
-    union RoomState246Byte state246; /* bits 2-4: the pair's current action (0-6, see pair_kind8_step) */
+    s16 iconsX; /* place of the action icons */
+    s16 iconsY; /* 0, or up to 0x38 above the screen */
+    /* 0x246 */
+    u8 unk246_0 : 1;
+    u8 orderSwitched : 1; /* in this action the second bro has come in front of the first one */
+    u8 pairMove : 3; /* what the bros do together, see pair_set_mode and pair_kind8_step */
+    u8 savedDir : 3;
     u8 filler247;
     s16 pixX;
     s16 pixY;
@@ -168,8 +186,17 @@ struct Room
     u8 filler262[0x264 - 0x262];
     u32 field264;
     u16 field268;
-    union RoomSlotUse slotUse;
-    u8 filler26C[0x26E - 0x26C];
+    /* 0x26A */
+    u16 unk26A_0 : 1;
+    u16 unk26A_1 : 1;
+    u16 unk26A_2 : 1;
+    u16 unk26A_3 : 1;
+    u16 unk26A_4 : 2;
+    u16 unk26A_6 : 1;
+    u16 barrelIndex : 6; /* entry of the barrel a bro is in */
+    u16 waterShots : 3; /* how often the bro who drank can still spit */
+    u8 pushFrames; /* frames the bros have been held up while the player steers */
+    u8 filler26D;
     s16 timer26E;
     s16 count270;
     u16 timer272;
@@ -190,39 +217,66 @@ struct Room
     u8 byte28E;
     u8 byte28F;
     u8 gfxState; /* step of update_obj_gfx_state */
-    u8 flags291;
+    /* 0x291 */
+    u8 unk291_0 : 1;
+    u8 unk291_1 : 1;
+    u8 unk291_2 : 1;
+    u8 unk291_3 : 3;
+    u8 unk291_6 : 2;
     u16 half292;
     u16 half294;
     u8 filler296[0x2A8 - 0x296];
-    u8 flags2A8;
-    u8 flags2A9;
+    /* 0x2A8 */
+    u8 unk2A8_0 : 5;
+    u8 unk2A8_5 : 1;
+    u8 startsBattle : 1;
+    u8 unk2A8_7 : 1;
+    /* 0x2A9 */
+    u8 unk2A9_0 : 1;
+    u8 unk2A9_1 : 1;
+    u8 unk2A9_2 : 3;
+    u8 unk2A9_5 : 1;
+    u8 unk2A9_6 : 1;
+    u8 unk2A9_7 : 1;
     u16 half2AA;
     u16 saved2AC;
     u8 byte2AE;
     u8 byte2AF;
     u8 byte2B0;
-    u8 flags2B1;
-    u8 filler2B2[0x2B4 - 0x2B2];
+    /* 0x2B1 */
+    u8 unk2B1_0 : 2;
+    u8 unk2B1_2 : 2;
+    u8 unk2B1_4 : 1;
+    u8 unk2B1_5 : 3;
+    s16 pendingMenu; /* menu to open once the room runs, -2: none */
     u16 half2B4;
     u16 half2B6;
-    u8 flags2B8;
-    u8 byte2B9;
+    /* 0x2B8 */
+    u8 unk2B8_0 : 1;
+    u8 enterDir : 3; /* the direction the bros come in */
+    u8 entering : 1; /* they walk in from the edge of the map */
+    u8 unk2B8_5 : 1;
+    u8 unk2B8_6 : 1;
+    u8 unk2B8_7 : 1;
+    s8 byte2B9;
     u8 byte2BA;
     u8 byte2BB;
-    s32 unk2BC;
-    s32 unk2C0;
-    s32 unk2C4;
+    s32 enterX; /* 0x2BC: where they come in */
+    s32 enterY;
+    s32 enterZ;
     s32 unk2C8;
     s32 unk2CC;
     s32 zoneOffX; /* the sub's offset inside zone e4 */
     s32 zoneOffY;
-    u8 flags2D8;
+    /* 0x2D8: the bro who was left behind in another room */
+    u8 leftBro : 5; /* 0x1F: none */
+    u16 leftBroDir : 3;
     u8 filler2D9;
-    u16 unk2DA;
-    s32 unk2DC;
-    s32 unk2E0;
-    s32 unk2E4;
-    s32 unk2E8;
+    u16 leftBroRoom;
+    s32 leftBroX;
+    s32 leftBroY;
+    s32 leftBroZ;
+    s32 leftBroZOffset;
     u16 scrollFromX;
     u16 scrollFromY;
     u8 filler2F0[0x2F2 - 0x2F0];
@@ -244,17 +298,10 @@ struct Room
     void *taskSlot;
 };
 
-/* Room.linkFA and flagsFB hold more: bits 5-9 are the entry index of the object the camera follows. */
-struct RoomCameraBits
-{
-    u16 unk0 : 5;
-    u16 target : 5;
-    u16 unkA : 6;
-} __attribute__((packed, aligned(2)));
+/* A byte of the room, for code that handles several of its bit fields at once */
+#define ROOM_BYTE(room, offset) (((u8 *)(room))[offset])
 
-#define ROOM_CAMERA_TARGET(room) (((struct RoomCameraBits *)&(room)->linkFA)->target)
-
-/* Which of the two bros (entries 0 and 1) leads */
-#define ROOM_LEAD_HERO(room) (((u32)(room)->flags208 << 29) >> 31)
+/* The leader field as a condition (entries[0] is Mario, entries[1] Luigi) */
+#define ROOM_LUIGI_LEADS(room) (ROOM_BYTE(room, 0x208) & 4)
 
 #endif // GUARD_STRUCT_ROOM_H

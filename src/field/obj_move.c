@@ -443,7 +443,7 @@ void obj_advance_motion(struct FieldObj *obj)
 }
 
 /* Ends the current move once it has run: when one is active (moveFlags2B5 bits 0-2), snaps the
- * position to whole pixels (Z only unless flags20D bit 6 is set), then clears the move's duration,
+ * position to whole pixels (Z only unless followsFloor is set), then clears the move's duration,
  * the v242/v244 deltas and the move type. */
 void obj_finish_move_step(struct FieldObj *obj)
 {

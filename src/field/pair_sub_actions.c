@@ -5,7 +5,6 @@
 #include "struct/script.h"
 #include "struct/room.h"
 #include "struct/bits2_a9.h"
-#include "struct/bits20_a.h"
 #include "structs.h"
 #include "field/map_loader.h"
 #include "field/obj_entry_update.h"
@@ -32,14 +31,6 @@
 #include "struct/sprite.h"
 #include "struct/bro_slot.h"
 
-struct Bits208
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 rest : 3;
-};
-
 struct TileSrc
 {
     u8 filler0[8];
@@ -56,32 +47,6 @@ struct TileCtx
 {
     u8 filler0[0x1C];
     struct TileCtxX *x;
-};
-
-struct Flags2A9
-{
-    u8 lo2 : 2;
-    u8 st : 3;
-    u8 rest : 3;
-};
-
-/* Room.flags2A8 as bits at their own offset: the entry index of the unit's source and whether to
- * use that entry's f344.ptr instead */
-struct PairFlagBits2A8
-{
-    u8 filler0[0x2A8];
-    u8 srcIdx : 5;
-    u8 srcLinked : 1;
-    u8 hi : 2;
-};
-
-struct Flags291
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 mid : 3;
-    u8 rest : 2;
 };
 
 extern const u8 gEntryValueRemap[];
@@ -124,12 +89,9 @@ u32 wait_sub_a_state_2a_2b(struct Room *obj)
  * of the pair's flags20A-flags20B halfword and returns 0. */
 u32 wait_sub_a_state_27_28(struct Room *pair)
 {
-    u16 *flags;
-    s32 mask = ~0x180;
     if ((u16)(pair->subA->action - 0x27) <= 1)
         return 1;
-    flags = (u16 *)&pair->flags20A;
-    *flags = mask & *flags;
+    pair->iconsForce = 0;
     return 0;
 }
 
@@ -208,10 +170,10 @@ void refresh_sub_pair_lists(struct Room *obj)
     }
 }
 
-/* Sets bit 3 of the pair object's flags208 to value (0 or 1). */
+/* Sets unk208_3 to value (0 or 1). */
 void set_flags_208_bit3(struct Room *obj, u32 value)
 {
-    ((struct Bits208 *)&obj->flags208)->bit3 = value;
+    obj->unk208_3 = value;
 }
 
 /* Stops the songs of the paired sound slots: 0x157/0x87 (the song pair chosen by broIndex) and 0xDB/0xDA.
@@ -243,7 +205,7 @@ void advance_sub_a_state(struct Room *obj)
 
 /* Reads one of the pair's two counters for entry idx. Bit 7 of mode352 picks the counter (cnt10 or cnt11,
  * the bytes at frames + 0x10), and the value is run through gEntryValueRemap when that bit is set, when
- * flags208 bit 4 is clear, or when the frame count is 0xA. */
+ * together is clear, or when the frame count is 0xA. */
 u32 entry_table_value(struct Room *obj, u32 idx)
 {
     struct FieldObj *entry = obj->entries[idx];
@@ -254,13 +216,13 @@ u32 entry_table_value(struct Room *obj, u32 idx)
     u8 value = counters[index];
     u32 flag = 0x80;
     flag &= mode;
-    if (flag != 0 || (obj->flags208 & 0x10) == 0 || frames->actionSet == 0xA)
+    if (flag != 0 || !obj->together || frames->actionSet == 0xA)
         value = gEntryValueRemap[value];
     return value;
 }
 
 /* Updates the pair's sub-objects selected by subMask (bit 0: subA, bit 1: subB): shifts each one's
- * state slots, then advances its animation frame. subB's part index is bit 4 of obj->flags208. */
+ * state slots, then advances its animation frame. subB's part index is together. */
 void shift_and_advance_pair_subs(struct Room *obj, u32 subMask)
 {
     if ((subMask & 1) != 0)
@@ -271,7 +233,7 @@ void shift_and_advance_pair_subs(struct Room *obj, u32 subMask)
     if ((subMask & 2) != 0)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, ((u32)obj->flags208 << 27) >> 31, 0);
+        advance_anim_frame(obj, obj->subB, obj->together, 0);
     }
 }
 
@@ -287,7 +249,7 @@ void advance_pair_frames(struct Room *obj, u32 unitMask)
     if ((unitMask & 2) != 0)
     {
         obj->subB->u.bro.slot->listPos[1] = 0;
-        advance_anim_frame(obj, obj->subB, ((u32)obj->flags208 << 27) >> 31, 0);
+        advance_anim_frame(obj, obj->subB, obj->together, 0);
     }
 }
 
@@ -318,22 +280,21 @@ void mark_link_entry(struct Room *obj, struct FieldObj *idx)
     s32 linkIdx = obj_link_index(idx);
     if (linkIdx >= 0)
     {
-        struct LinkBits *linkMask = (struct LinkBits *)&obj->linkFA.byte;
-        u32 used = linkMask->low;
+        u32 used = obj->linksReported;
         u32 bit = 1 << linkIdx;
         if ((used & bit) == 0)
         {
             u32 value;
             layer3_entries_by_attr(obj->map, linkIdx);
-            value = linkMask->low;
+            value = obj->linksReported;
             value |= bit;
-            linkMask->low = value;
+            obj->linksReported = value;
             set_slot_value(0x53, -1);
         }
     }
 }
 
-/* For a sub of the pair with flags35B bit 4 set: scans its contacts from the pair's own box (at
+/* For a sub of the pair with underground set: scans its contacts from the pair's own box (at
  * +0x30, the height field10B - 2) and, when a ledge is found, sets bit 0 of its frame flags
  * (lo16), unless its frame count is 7. */
 void scan_ledge_contact(struct Room *pair, struct FieldObj *sub)
@@ -365,7 +326,6 @@ void call_9a20_pair(struct Room *obj, u32 mode)
    clears the sprite state; either way byte12A gets 10. */
 void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
 {
-    struct Flags291 *bits;
     struct FieldObj *a;
     struct FieldObj *b;
     struct FieldObj *unit;
@@ -387,12 +347,11 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     u8 *ofs;
 
     active = flag;
-    bits = (struct Flags291 *)&obj->flags291;
-    bits->b0 = 1;
+    obj->unk291_0 = 1;
     obj->half292 = 0;
     obj->gfxState = 0xFE;
-    bits->mid = 2;
-    bits->b2 = active;
+    obj->unk291_3 = 2;
+    obj->unk291_2 = active;
     a = obj->subA;
     b = obj->subB;
     b->u.bro.busy = 1;
@@ -401,18 +360,17 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     if (active != 0)
     {
         set_flag_2_2(&obj->effect31C->base->task);
-        flags = obj->flags2A9;
-        if ((flags & 0x1C) != 0)
+        if (obj->unk2A9_2 != 0)
         {
-            unit = obj->entries[(flags << 26) >> 31];
-            src = obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx];
-            if ((obj->flags2A8 & 0x20) != 0)
+            unit = obj->entries[obj->unk2A9_5];
+            src = obj->entries[obj->unk2A8_0];
+            if (obj->unk2A8_5)
             {
                 src = src->u.enemy.body;
             }
             srcX = src->sprite->x;
             srcY = src->sprite->y;
-            switch ((flags << 27) >> 29)
+            switch (obj->unk2A9_2)
             {
             case 1:
             case 5:
@@ -444,7 +402,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
                 break;
             }
         }
-        if ((obj->flags2A9 & 0x40) != 0)
+        if (obj->unk2A9_6)
         {
             if (obj->subB->linkIndex != -1)
             {
@@ -480,7 +438,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     }
     else
     {
-        ((struct Flags2A9 *)&obj->flags2A9)->st = 0;
+        obj->unk2A9_2 = 0;
     }
     obj->phase12A = 0xA;
 }
@@ -500,34 +458,31 @@ void update_obj_pair_anim(struct Room *obj)
         u8 bit6 : 1;
         u8 bit7 : 1;
     };
-    struct Flags291 *bits;
     struct FieldObj *unit;
     struct FieldObj *src;
     struct FieldObj *a;
     struct FieldObj *b;
     s32 srcX;
     s32 srcY;
-    u8 f;
 
-    bits = (struct Flags291 *)&obj->flags291;
-    if (bits->b0 == 0)
+    if (obj->unk291_0 == 0)
         return;
-    if ((obj->flags2A9 & 0x40) != 0)
+    if (obj->unk2A9_6)
     {
         sprites_obj_step_move(obj);
-        ((struct Bits2A9 *)&obj->flags2A9)->bit6 = obj_has_pending_bits(obj);
+        obj->unk2A9_6 = obj_has_pending_bits(obj);
     }
-    unit = obj->entries[((struct PairFlagBits2A9 *)obj)->bit5];
+    unit = obj->entries[obj->unk2A9_5];
     if ((s8)obj->gfxState == -2)
     {
-        src = obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx];
-        if ((obj->flags2A8 & 0x20) != 0)
+        src = obj->entries[obj->unk2A8_0];
+        if (obj->unk2A8_5)
         {
             src = src->u.enemy.body;
         }
         srcX = src->sprite->x;
         srcY = src->sprite->y;
-        switch (((struct PairFlagBits2A9 *)obj)->st)
+        switch (obj->unk2A9_2)
         {
         case 1:
         case 5:
@@ -543,8 +498,7 @@ void update_obj_pair_anim(struct Room *obj)
             else
             {
                 unit->u.bro.attached->x = srcX + 1;
-                unit->u.bro.attached->y =
-                    srcY - obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx]->spriteHeight + 2;
+                unit->u.bro.attached->y = srcY - obj->entries[obj->unk2A8_0]->spriteHeight + 2;
             }
             break;
         case 2:
@@ -556,8 +510,7 @@ void update_obj_pair_anim(struct Room *obj)
             else
             {
                 unit->u.bro.attached->x = srcX + 1;
-                unit->u.bro.attached->y =
-                    srcY - obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx]->spriteHeight + 2;
+                unit->u.bro.attached->y = srcY - obj->entries[obj->unk2A8_0]->spriteHeight + 2;
             }
             break;
         case 4:
@@ -606,8 +559,7 @@ void update_obj_pair_anim(struct Room *obj)
                     release_unit(obj, obj->entries[1]);
                     break;
                 }
-                f = obj->flags208 & 0x10;
-                if (f != 0 || unit->index == 1)
+                if (obj->together || unit->index == 1)
                 {
                     setup_sub_unit(obj, obj->entries[1]);
                 }
@@ -617,8 +569,7 @@ void update_obj_pair_anim(struct Room *obj)
                 }
                 break;
             case 9:
-                f = obj->flags208 & 0x10;
-                if (f != 0)
+                if (obj->together)
                 {
                     setup_unit_move(obj, obj->entries[1]);
                 }
@@ -641,8 +592,7 @@ void update_obj_pair_anim(struct Room *obj)
                 }
                 else
                 {
-                    f = obj->flags208 & 0x10;
-                    if (f != 0 || unit->index == 0)
+                    if (obj->together || unit->index == 0)
                     {
                         set_unit_table_flags(obj, obj->entries[0]);
                     }
@@ -659,7 +609,7 @@ void update_obj_pair_anim(struct Room *obj)
             case 16:
             case 17:
                 obj->gfxState = 0;
-                ((struct Bit0Only *)&obj->state246.byte)->b0 = 1;
+                obj->unk246_0 = 1;
                 break;
             default:
                 obj->gfxState = 0;
@@ -667,10 +617,10 @@ void update_obj_pair_anim(struct Room *obj)
             }
         }
     }
-    else if ((s8)obj->gfxState != -1 && (obj->flags2A9 & 0x40) == 0)
+    else if ((s8)obj->gfxState != -1 && !obj->unk2A9_6)
     {
         update_obj_gfx_state(obj);
-        if (bits->b0)
+        if (obj->unk291_0)
         {
             obj->half292++;
         }
@@ -827,7 +777,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             obj_set_id(sub, 0x1001);
             obj_release_oam(obj->heapBufs[0]);
             obj->gfxState = 0;
-            ((struct Bit0Only *)&obj->state246.byte)->b0 = 1;
+            obj->unk246_0 = 1;
         }
         break;
     case 0x3E:
@@ -835,7 +785,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             break;
         sub->state = 2;
         sub->dir = 5;
-        motion_obj_set_move_target(sub, 0xC, 0x75 >> (((u32)obj->flagsFB << 29) >> 31), -1);
+        motion_obj_set_move_target(sub, 0xC, 0x75 >> (obj->underwater), -1);
         obj_set_id(sub, 0x1002);
         sub->airborne = 0;
         sub->u.bro.counter = 0;
@@ -843,8 +793,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         break;
     case 0x3F:
         sub->u.bro.counter++;
-        if (sub->u.bro.counter &
-            ((2 << (((u32)obj->flagsFB << 29) >> 31)) >> ((struct Bits20A *)&obj->flags20A)->b1))
+        if (sub->u.bro.counter & ((2 << (obj->underwater)) >> obj->fastMoves))
             sub->dir++;
         motion_obj_step_motion(sub);
         update_linked_pos(sub, obj->entries, 0, 0);
@@ -856,7 +805,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             if (dir == (sub->heading >> 5))
             {
                 obj->gfxState = 0;
-                ((struct Bit0Only *)&obj->state246.byte)->b0 = 1;
+                obj->unk246_0 = 1;
             }
         }
         break;
@@ -870,9 +819,9 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         if (sub->speedZ < 0)
         {
             sub->zOffset = sub->prev.zOffset;
-            sub->u.bro.onlyMeetsType2 = 0;
+            sub->u.bro.onlyMeetsBoards = 0;
             obj->gfxState = 0;
-            ((struct Bit0Only *)&obj->state246.byte)->b0 = 1;
+            obj->unk246_0 = 1;
         }
         break;
     case 0x6B:
@@ -888,7 +837,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         if (last != 0)
         {
             obj->gfxState = 0;
-            ((struct Bit0Only *)&obj->state246.byte)->b0 = 1;
+            obj->unk246_0 = 1;
         }
         else
         {
@@ -899,7 +848,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         if (((s8)sub->blinkTimer) == 0)
         {
             obj->gfxState = 0;
-            ((struct Bit0Only *)&obj->state246.byte)->b0 = 1;
+            obj->unk246_0 = 1;
         }
         break;
     }
@@ -910,7 +859,7 @@ extern const u16 gPairSpriteIdTable[];
 
 /* Moves a pair together (the "moves together" branch of step_sub_pair) for the current
  * state of subB: the states of subB alone, the states where subB follows subA, the
- * sprite-frame states of subA, and the states that end the pair's action (state246 bit 0). */
+ * sprite-frame states of subA, and the states that end the pair's action (unk246_0). */
 void update_sub_pair_d6ec(struct Room *pair)
 {
     u8 frameCode;
@@ -998,7 +947,7 @@ void update_sub_pair_d6ec(struct Room *pair)
         if (lastFrame != 0)
         {
             pair->gfxState = 0;
-            ((struct Bit0Only *)&pair->state246.byte)->b0 = 1;
+            pair->unk246_0 = 1;
         }
         else
         {
@@ -1014,7 +963,7 @@ void update_sub_pair_d6ec(struct Room *pair)
         {
             sub->zOffset = sub->prev.zOffset;
             pair->gfxState = 0;
-            ((struct Bit0Only *)&pair->state246.byte)->b0 = 1;
+            pair->unk246_0 = 1;
         }
         break;
     case 0xF:
@@ -1025,7 +974,7 @@ void update_sub_pair_d6ec(struct Room *pair)
             pair->subB->airborne = 0;
             pair->subB->followsFloor = 1;
             pair->gfxState = 0;
-            ((struct Bit0Only *)&pair->state246.byte)->b0 = 1;
+            pair->unk246_0 = 1;
         }
         break;
     default:

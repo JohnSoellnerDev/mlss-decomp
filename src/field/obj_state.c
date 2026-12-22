@@ -70,7 +70,7 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
         }
         obj->dir = index;
         obj->prev.dir = index;
-        /* [flags216 bits 2-3][flags216 bit 4][direction] */
+        /* [flags216 bits 2-3][allDirsDrawn][direction] */
         attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + index];
         index = attr & 0x7F;
         flipped = attr >> 7;
@@ -232,7 +232,7 @@ void obj_apply_state_a(struct FieldObj *obj)
  * The slot-1 twin of obj_apply_state_a: undoes a temporary override. A pending state change goes
  * back to the previous state (facing reset for states above 2), an id overridden under flags215
  * bit 0 goes back to prevId21C, and the sprite animation is refreshed with the one saved in slot 1
- * (or the default). Then flags215 bit 0 and slot 1 are cleared; no class callback runs.
+ * (or the default). Then prevIdOverridden and slot 1 are cleared; no class callback runs.
  */
 void obj_apply_state_b(struct FieldObj *obj)
 {

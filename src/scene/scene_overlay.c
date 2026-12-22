@@ -7,7 +7,6 @@
 #include "struct/overlay_obj.h"
 #include "struct/sys.h"
 #include "struct/byte_bits.h"
-#include "struct/bit5_bits.h"
 #include "struct/bro_stats.h"
 #include "struct/save_ctl.h"
 #include "struct/save_file.h"
@@ -197,7 +196,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         }
         else
         {
-            u8 b = ((u8 *)obj->task.parent)[0x208];
+            u8 b = ROOM_BYTE(obj->task.parent, 0x208);
 
             if ((b & 0x50) == 0 && (((u32)b << 29) >> 31) != (i & 1))
                 hide = 1;
@@ -591,19 +590,19 @@ void overlay_update(struct OverlayObj *obj)
             wait = (u16 *)((u8 *)owner + 0x128);
             zero = 0;
             *wait = zero;
-            ((struct ByteBits *)((u8 *)owner + 0x2A8))->b6 = 0;
-            ((struct ByteBits *)((u8 *)owner + 0xF9))->b7 = 0;
+            owner->startsBattle = 0;
+            owner->unkF9_7 = 0;
             if ((*(*((u8 **)((u8 *)owner + 0x20)))) & 1)
             {
                 obj_pack_attrs((struct PackObj *)owner);
             }
-            if ((((u8 *)owner)[0x208] & 0x90) == 0x80)
+            if ((!owner->together && owner->unk208_7))
             {
                 follow_anchor(owner, 1);
             }
             pair_set_mode(owner, 0, 0);
             draw_entity_sprite(owner);
-            ((struct ByteBits *)((u8 *)owner + 0xF8))->b2 = 1;
+            owner->unkF8_2 = 1;
             gSys.tickOn = 1;
             bros = (struct BroStats *)gParty;
             bros[0].hp = bros[0].maxHp;

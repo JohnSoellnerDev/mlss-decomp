@@ -33,7 +33,7 @@ static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
 }
 
 // Links (linked != 0) or unlinks a FieldObj's sprite. Linking queues the sprite update and marks or
-// allocates its menu entry when flags20E bit 6 is set; unlinking unmarks the entry, stores the link
+// allocates its menu entry when ownEntry is set; unlinking unmarks the entry, stores the link
 // in unk23D and takes the sprite off the list. Nothing happens if unk222 is 0xFF or the link is unchanged.
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked)
 {
@@ -101,7 +101,7 @@ struct FieldBits379
     u8 rest : 6;
 };
 
-/* Sets the object's active flag (bit 0 of flags20C: it takes part in contacts) to `on`. */
+/* Sets the object's active flag (active: it takes part in contacts) to `on`. */
 void obj_set_active(struct FieldObj *obj, u32 on)
 {
     obj->active = on;
@@ -120,7 +120,7 @@ void obj_mark_dirty(struct FieldObj *obj)
 }
 
 /* Script command 85: sets the two 2-bit fields of the object's sub-object byte (unk1F) to low and high, stores high
- * in unk23C and clears bit 4 of flags20D. */
+ * in unk23C and clears autoPriority. */
 void obj_set_sub_1f_bits(struct FieldObj *obj, u32 low, u32 high)
 {
     obj->autoPriority = 0;
@@ -327,14 +327,14 @@ u16 stepOrFrames;
     return 1;
 }
 
-/* Returns bit 3 of flags2B5 (0 or 1). What the bit means is not known yet. */
+/* Returns moveHeld (0 or 1). What the bit means is not known yet. */
 u32 flag_2b5_bit3(struct FieldObj *obj)
 {
     return obj->moveHeld != 0;
 }
 
 /* Starts a move to `value`: mode 0 goes through obj_init_motion, other modes through
-   motion_obj_set_move_target. The speed (moveSpeed) is kept across the call, and flags2B5 bit 3 is set. */
+   motion_obj_set_move_target. The speed (moveSpeed) is kept across the call, and moveHeld is set. */
 void obj_set_move(struct FieldObj *obj, u32 mode, u32 value)
 {
     s32 speed = obj->moveSpeed;
@@ -454,7 +454,7 @@ void obj_entry_release(struct FieldObj *obj)
     menu_entry_mark_2(obj->spriteTable, obj->entry);
 }
 
-/* Frees the object's menu entry: refreshes it with restorePalette, clears the entry flag (flags20E bit 6)
+/* Frees the object's menu entry: refreshes it with restorePalette, clears the entry flag (ownEntry)
    and marks the entry slot and sprite key as free. */
 void obj_release_entry(struct FieldObj *obj, u8 restorePalette)
 {
@@ -464,7 +464,7 @@ void obj_release_entry(struct FieldObj *obj, u8 restorePalette)
     obj->entrySprite = 0xFFFF;
 }
 
-/* Allocates the object's sprite entry from its key and sets the entry flag (flags216 bit 6).
+/* Allocates the object's sprite entry from its key and sets the entry flag (entryAllocated).
  * The first slot in the object's slot mask gives the palette bank of the entry. */
 void obj_alloc_entry(struct FieldObj *obj, u8 mode)
 {
@@ -480,7 +480,7 @@ void obj_alloc_entry(struct FieldObj *obj, u8 mode)
     }
 }
 
-/* Sets the object's sprite key and its entry flag (flags20E bit 6), then allocates the sprite entry
+/* Sets the object's sprite key and its entry flag (ownEntry), then allocates the sprite entry
  * again using the object's current entry as its mode. */
 void obj_request_entry(struct FieldObj *obj, u32 spriteKey)
 {
@@ -498,7 +498,7 @@ u32 obj_angle_to_saved_pos(struct FieldObj *obj)
     return (u16)arc_tan2((s16)(obj->prev.posY - obj->posY), (s16)(obj->posX - obj->prev.posX));
 }
 
-/* Clears an object's move state: no move counter (-1), bit 5 of flags213 cleared, the two
+/* Clears an object's move state: no move counter (-1), rising cleared, the two
    pending-move words (unk24C, unk250) set to -1 (none), and the current speed (moveSpeed) set back to savedMoveSpeed. */
 void obj_reset_move_state(struct FieldObj *obj)
 {
@@ -565,7 +565,7 @@ void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, 
 
 /* Syncs the object's sub-sprite when it has an entry (unk222 not 0xFF): sets flags20F |= 2,
  * queues the sub-sprite's update with that flag byte, copies the entry's mode into the sub's
- * unk12 bits, and reallocates the sprite entry when the object's entry key is set (flags20E bit 6). */
+ * unk12 bits, and reallocates the sprite entry when the object's entry key is set (ownEntry). */
 void obj_sync_sprite_link(struct FieldObj *obj)
 {
     u32 mode;
@@ -622,8 +622,8 @@ struct FieldObj *obj_init_defaults(struct FieldObj *obj, s32 def, u32 index)
     obj->u.bro.joined = 0;
     obj->u.bro.queuePos = 0;
     obj->u.bro.queueing = 0;
-    obj->u.bro.meetsType1 = 0;
-    obj->u.bro.meetsType2 = 0;
+    obj->u.bro.meetsChars = 0;
+    obj->u.bro.meetsBoards = 0;
     ((struct FieldBits352 *)&FIELD_OBJ_BYTE(obj, 0x352))->b2 = 0;
     ((struct FieldBits352 *)&FIELD_OBJ_BYTE(obj, 0x352))->b3 = 0;
     ((struct FieldBits352 *)&FIELD_OBJ_BYTE(obj, 0x352))->b4 = 0;
@@ -639,7 +639,7 @@ extern u8 *gSelectStateCodePtrTable[];
 
 /* Picks the object's state code (unk344) for `mode`. The base code comes from its character's
    table (gSelectStateCodePtrTable[unk54], 0 or 1) at its action. For actions 0-4 and 0xD,
-   modes 0-4 override it for one character or the other (flags213 bit 5 picks between pairs);
+   modes 0-4 override it for one character or the other (rising picks between pairs);
    in mode 2 character 0 also turns 7 into 0xC and 9 into 0xE. Last, codes 7 and 0xC become
    their variants 8 and 0xD when last frame's code (unk345) was that variant, unk343 is set, or
    unk2C is 6 or 7. */
@@ -767,9 +767,9 @@ void obj_store_attrs(struct FieldObj *obj)
 }
 
 /* Places the object's sprites for a camera at (camX, camY). Objects flagged for simple placement
- * (unk352 bit 6) get their screen position straight from x, y and unk14, and their main sprite is
+ * (drawnBelowAll) get their screen position straight from x, y and unk14, and their main sprite is
  * put there in front (depth 0xFFFF), unless they have no sprite yet or are culled; the rest go
- * through obj_update_screen_pos. Then the attr sprite, if shown and set to follow (unk353 bit 0),
+ * through obj_update_screen_pos. Then the attr sprite, if shown and set to follow (attachedFollows),
  * is moved to the main sprite plus its offsets and takes the main sprite's priority bits. */
 void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
 {
@@ -1134,7 +1134,7 @@ extern u8 gAuxOffsetTable[];
 
 /* Switches the unit's body sprite to `spriteId` (nothing to do when it already has it): gives back
    the palette slot the old sprite held, flags the default sprites (0x1001, 0x1002, 0x1028) in
-   flags216 bit 7, loads the sprite into obj->sub, packs its unk1E/unk1C into pos21E and refreshes
+   unk216_7, loads the sprite into obj->sub, packs its unk1E/unk1C into pos21E and refreshes
    the animation state. */
 void obj_set_id(struct FieldObj *obj, u16 spriteId)
 {
@@ -1215,7 +1215,7 @@ void flags_obj_update_stage(struct FieldObj *obj, u8 switchStage)
 }
 
 // Puts the bro in stage 4 and state UNIT_STATE_4: on entering it, body sprite 0x103B for Mario
-// (variant54 0; 0x103C with flags35B bit 3) or 0x1052 for Luigi; already in it, the animation
+// (variant54 0; 0x103C with mini) or 0x1052 for Luigi; already in it, the animation
 // state is refreshed if the sprite's flags12 bit 4 is set. Then starts the motion toward
 // (unk264, unk266), sets flags355 and queues sound 0xD7 (set_slot_value).
 void obj_enter_stage4(struct FieldObj *obj)
@@ -1242,7 +1242,7 @@ void obj_enter_stage4(struct FieldObj *obj)
     set_slot_value(0xD7, -1);
 }
 
-// Called for a unit whose flags35A bit 2 is set. If it is a stage-3 body sprite already (0x103E for
+// Called for a unit whose exhausted is set. If it is a stage-3 body sprite already (0x103E for
 // Mario, 0x1053 for Luigi), it goes to stage 3 with the default sprite for its variant (0x1028 or
 // 0x1001 for Mario by flags35B bit 3, 0x1002 for Luigi). Either way the flag is cleared.
 void obj_update_stage3_id(struct FieldObj *obj)
@@ -1270,9 +1270,9 @@ done:
 }
 
 // Puts the bro in stage 4 and state 5 (UNIT_STATE_5): body sprite 0x1025 for Mario (variant54 0;
-// 0x1029 with flags35B bit 3) or 0x103F for Luigi, sprite mode 1, sound 0x3C (set_slot_value
-// queues the song; both branches of `flag` play the same one), then sets flags212 bit 6 and
-// clears flags359 bit 4 and flags353 bit 2.
+// 0x1029 with mini) or 0x103F for Luigi, sprite mode 1, sound 0x3C (set_slot_value
+// queues the song; both branches of `flag` play the same one), then sets shadowOnGround and
+// clears queueing and unk353_2.
 void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
 {
     u32 spriteId;
@@ -1297,9 +1297,9 @@ void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
 }
 
 // Puts the bro in stage 4 and state UNIT_STATE_A: body sprite 0x1026 for Mario (variant54 0;
-// 0x102A with flags35B bit 3) or 0x1040 for Luigi, and shows the attached sprite (0x1059 / 0x105A,
+// 0x102A with mini) or 0x1040 for Luigi, and shows the attached sprite (0x1059 / 0x105A,
 // offset set 1 when the unit's slot value is 0xB, else 0). Queues the looping sound 0x157 for
-// Mario or 0x87 for Luigi (obj_enter_stage3_unlink stops it), clears flags355 and flags359 bit 4.
+// Mario or 0x87 for Luigi (obj_enter_stage3_unlink stops it), clears flags355 and queueing.
 void obj_enter_stage4_aux(struct FieldObj *obj)
 {
     u32 spriteId;
@@ -1482,7 +1482,7 @@ void obj_setup_aux_8004(struct FieldObj *obj)
 }
 
 /* Shows sprite 0x800B (bank 2, animation 2) as the unit's attached sprite (aux36C), unlinked from the
- * body (flags353 bit 0 clear) and with no offset: it takes bits 0-3 of the unit's sprite's flags1F and
+ * body (attachedFollows clear) and with no offset: it takes bits 0-3 of the unit's sprite's flags1F and
  * sits at the unit sprite's position, animation mode 2 (stop at the end). */
 void attach_sprite_setup(struct FieldObj *obj)
 {
@@ -1512,10 +1512,10 @@ void attach_sprite_setup(struct FieldObj *obj)
 }
 
 /* Mode 0: shows the attached sprite 0x800B (bank 2) with animation `anim`, unlinked from the body
-   (flags353 bit 0 clear), copying the body sprite's flags1F bits 0-3 and unkE. Mode 1: copies the
+   (attachedFollows clear), copying the body sprite's flags1F bits 0-3 and unkE. Mode 1: copies the
    body sprite's fields back (obj_copy_sub_fields), restores unk356 from id218 and the facing from
    flags24, and sets the unit's own sprite id (0x104B for variant units, else 0x103D or 0x1032 by
-   flags35B bit 3). */
+   mini). */
 void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
 {
     struct Sprite *aux;

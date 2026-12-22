@@ -33,13 +33,13 @@ struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
     z = (((entry[2] & 0x7F) << 3) + ((entry[4] & 0x40) ? (frac_z | ~0x1F) : frac_z)) << 8;
     obj_set_or_add_pos(obj, x, y, z, 1, 0);
     enabled = entry[0x10] & 1;
-    ((struct FieldObjFlagWord *)obj)->active = enabled;
-    ((struct FieldObjFlagWord *)obj)->visible = enabled;
+    obj->active = enabled;
+    obj->visible = enabled;
     ((struct FieldObjFlagWord *)obj)->contactKind = (entry[0x10] >> 1) & 7;
     ((struct FieldObjFlagWord *)obj)->unk20C_4 = (entry[0x10] >> 4) & 1;
     ((struct FieldObjFlagWord *)obj)->solidToBros = (entry[0x10] >> 5) & 1;
     ((struct FieldObjFlagWord *)obj)->stoppedByBros = (entry[0x10] >> 6) & 1;
-    ((struct FieldObjFlagWord *)obj)->touchable = (entry[0x10] >> 7) & 1;
+    obj->touchable = (entry[0x10] >> 7) & 1;
     ((struct FieldObjFlagWord *)obj)->stoppedByObjs = entry[0x11] & 1;
     ((struct FieldObjFlagWord *)obj)->solidToObjs = (entry[0x11] >> 1) & 1;
     ((struct FieldObjFlagWord *)obj)->stoppedByTiles = (entry[0x11] >> 2) & 1;
@@ -50,7 +50,7 @@ struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
     ((struct FieldObjFlagWord *)obj)->activeOffscreen = (entry[0x11] >> 6) & 1;
     ((struct FieldObjFlagWord *)obj)->type = (entry[0x12] >> 3) & 7;
     ((struct FieldObjFlagWord *)obj)->ownEntry = (entry[0x11] >> 7) & 1;
-    ((struct FieldObjFlagWord *)obj)->unk20E_7 = (entry[0x12] >> 6) & 1;
+    obj->unk20E_7 = (entry[0x12] >> 6) & 1;
     v = entry[5] & 0x7F;
     obj->spriteKindIndex = (v == 0x7F) ? 0xFF : v;
     v = entry[6] & 0x3F;
@@ -62,13 +62,13 @@ struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
     if ((obj->shadowKind = entry[0x12] & 7) == 0)
     {
         obj->shadowKind = 1;
-        ((struct FieldObjFlagWord *)obj)->hasShadow = 0;
+        obj->hasShadow = 0;
     }
     else
     {
-        ((struct FieldObjFlagWord *)obj)->hasShadow = 1;
+        obj->hasShadow = 1;
     }
-    ((struct FieldObjFlagWord *)obj)->scriptEnabled = 1;
+    obj->interacts = 1;
     return obj;
 }
 
@@ -80,30 +80,30 @@ void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *ob
     const u8 *entry;
 
     entry = gTeeheeValleyRodsAndOrbsAnim + 0x15E1E + index * 9;
-    ((struct FieldObjFlagWord *)obj)->active = 0;
-    ((struct FieldObjFlagWord *)obj)->visible = 0;
+    obj->active = 0;
+    obj->visible = 0;
     obj->tileBoxWidth = entry[5] << 8;
     obj->tileBoxHeight = entry[6] << 8;
     obj->tileBoxDepth = entry[7] << 8;
     obj->boxWidth = entry[2] << 8;
     obj->boxHeight = entry[3] << 8;
     obj->boxDepth = entry[4] << 8;
-    ((struct FieldObjFlagWord *)obj)->contactKind = ((struct FieldObjFlagWord *)source)->contactKind;
-    ((struct FieldObjFlagWord *)obj)->unk20C_4 = ((struct FieldObjFlagWord *)source)->unk20C_4;
-    ((struct FieldObjFlagWord *)obj)->solidToBros = ((struct FieldObjFlagWord *)source)->solidToBros;
-    ((struct FieldObjFlagWord *)obj)->stoppedByBros = ((struct FieldObjFlagWord *)source)->stoppedByBros;
-    ((struct FieldObjFlagWord *)obj)->touchable = ((struct FieldObjFlagWord *)source)->touchable;
-    ((struct FieldObjFlagWord *)obj)->stoppedByObjs = ((struct FieldObjFlagWord *)source)->stoppedByObjs;
-    ((struct FieldObjFlagWord *)obj)->solidToObjs = ((struct FieldObjFlagWord *)source)->solidToObjs;
-    ((struct FieldObjFlagWord *)obj)->stoppedByTiles = ((struct FieldObjFlagWord *)source)->stoppedByTiles;
-    ((struct FieldObjFlagWord *)obj)->autoPriority = ((struct FieldObjFlagWord *)source)->autoPriority;
-    ((struct FieldObjFlagWord *)obj)->unk20D_2 = ((struct FieldObjFlagWord *)source)->unk20D_2;
-    ((struct FieldObjFlagWord *)obj)->airborne = ((struct FieldObjFlagWord *)source)->airborne;
-    ((struct FieldObjFlagWord *)obj)->followsFloor = ((struct FieldObjFlagWord *)source)->followsFloor;
-    ((struct FieldObjFlagWord *)obj)->activeOffscreen = ((struct FieldObjFlagWord *)source)->activeOffscreen;
-    ((struct FieldObjFlagWord *)obj)->type = ((struct FieldObjFlagWord *)source)->type;
-    ((struct FieldObjFlagWord *)obj)->ownEntry = ((struct FieldObjFlagWord *)source)->ownEntry;
-    ((struct FieldObjFlagWord *)obj)->unk20E_7 = ((struct FieldObjFlagWord *)source)->unk20E_7;
+    obj->contactKind = ((struct FieldObjFlagWord *)source)->contactKind;
+    obj->unk20C_4 = source->unk20C_4;
+    obj->solidToBros = source->solidToBros;
+    obj->stoppedByBros = source->stoppedByBros;
+    obj->touchable = source->touchable;
+    obj->stoppedByObjs = ((struct FieldObjFlagWord *)source)->stoppedByObjs;
+    obj->solidToObjs = source->solidToObjs;
+    obj->stoppedByTiles = source->stoppedByTiles;
+    obj->autoPriority = source->autoPriority;
+    obj->unk20D_2 = source->unk20D_2;
+    obj->airborne = source->airborne;
+    obj->followsFloor = source->followsFloor;
+    obj->activeOffscreen = source->activeOffscreen;
+    obj->type = ((struct FieldObjFlagWord *)source)->type;
+    obj->ownEntry = source->ownEntry;
+    obj->unk20E_7 = source->unk20E_7;
     obj->spriteKindIndex = source->spriteKindIndex;
     obj->spriteExtraIndex = source->spriteExtraIndex;
     obj->unk216_1 = source->unk216_1;
@@ -113,13 +113,13 @@ void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *ob
     if ((obj->shadowKind = entry[0x12] & 7) == 0)
     {
         obj->shadowKind = 1;
-        ((struct FieldObjFlagWord *)obj)->hasShadow = 0;
+        obj->hasShadow = 0;
     }
     else
     {
-        ((struct FieldObjFlagWord *)obj)->hasShadow = 1;
+        obj->hasShadow = 1;
     }
-    ((struct FieldObjFlagWord *)obj)->scriptEnabled = ((struct FieldObjFlagWord *)source)->scriptEnabled;
+    obj->interacts = source->interacts;
 }
 
 extern const u32 gEffectArgTable[];
@@ -139,7 +139,7 @@ u32 find_def_index(u16 bank, u8 *index, struct FieldObj *obj)
     header = *(gRecordPtrTable + bank);
     base = header - ((header[3] << 8) | header[2]);
     entry = (u8 *)(gTeeheeValleyRodsAndOrbsAnim + 0x15E1E);
-    key = *(u16 *)(base + ((u8 *)obj)[0x222] * 2);
+    key = *(u16 *)(base + obj->spriteKindIndex * 2);
     cur = entry[1] << 8 | entry[0];
     for (*index = 0; cur != 0; (*index)++)
     {

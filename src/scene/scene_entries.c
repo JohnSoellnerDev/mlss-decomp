@@ -53,7 +53,7 @@ extern const u8 gSceneObjItemTag[];
 // Creates the scene's entries from object definition `def`. Kind 0 are the bros (entries
 // 0 and 1, each with its slot in slots20C); kinds 1-7 are allocated by kind, and since
 // the definition lists each kind together, first<k>/count<k> record where each kind's
-// run starts and how long it is. Then marks the leading bro (flags208 bit 2), notes the
+// run starts and how long it is. Then marks the leading bro (leader), notes the
 // first entry of kinds 1-3 and their total, and allocates the 8 slot objects.
 void build_scene_children(struct Room *obj, u32 def)
 {
@@ -64,20 +64,20 @@ void build_scene_children(struct Room *obj, u32 def)
     struct FieldObj *entry;
 
     bank_byte1_high(def, &obj->entryCount);
-    obj->first1 = 0;
-    obj->count1 = 0;
-    obj->modeStart = 0;
-    obj->modeCount = 0;
-    obj->animStart = 0;
-    obj->animCount = 0;
-    obj->listB2Start = 0;
-    obj->listB2Count = 0;
-    obj->listB1Start = 0;
-    obj->listB1Count = 0;
-    obj->first6 = 0;
-    obj->count6 = 0;
-    obj->listAStart = 0;
-    obj->listACount = 0;
+    obj->charStart = 0;
+    obj->charCount = 0;
+    obj->enemyStart = 0;
+    obj->enemyCount = 0;
+    obj->blockStart = 0;
+    obj->blockCount = 0;
+    obj->rockStart = 0;
+    obj->rockCount = 0;
+    obj->barrelStart = 0;
+    obj->barrelCount = 0;
+    obj->screenStart = 0;
+    obj->screenCount = 0;
+    obj->boardStart = 0;
+    obj->boardCount = 0;
 
     for (index = 0; index < obj->entryCount; index++)
     {
@@ -86,7 +86,7 @@ void build_scene_children(struct Room *obj, u32 def)
         {
         case 0:
             entry = obj_init_defaults(heap_alloc2(0x38C, 1, gHeapTagItemKind0, 1), def, index);
-            if (obj->flagsFB & 4)
+            if (obj->underwater)
                 obj_set_motion_params(entry, 0x100, 0x100, 0xD2, 0xD);
             else
                 obj_set_motion_params(entry, 0x200, 0x200, 0x52C, 0x75);
@@ -95,30 +95,30 @@ void build_scene_children(struct Room *obj, u32 def)
             break;
         case 1:
             obj->entries[index] = obj_init(heap_alloc2(0x33C, 1, gHeapTagItemKind1, 1), def, index);
-            if (obj->first1 == 0)
-                obj->first1 = index;
-            obj->count1++;
+            if (obj->charStart == 0)
+                obj->charStart = index;
+            obj->charCount++;
             break;
         case 2:
             obj->entries[index] = obj_init(heap_alloc2(0x33C, 1, gHeapTagItemKind2, 1), def, index);
-            if (obj->listAStart == 0)
-                obj->listAStart = index;
-            obj->listACount++;
+            if (obj->boardStart == 0)
+                obj->boardStart = index;
+            obj->boardCount++;
             break;
         case 3:
             obj->entries[index] =
                 obj_init_with_child(heap_alloc2(0x348, 1, gSceneObjKind3Tag, 1), def, index);
             if (obj->entries[index]->u.enemy.body != NULL)
                 obj->entries[index]->u.enemy.body->index = index;
-            if (obj->modeStart == 0)
-                obj->modeStart = index;
-            obj->modeCount++;
+            if (obj->enemyStart == 0)
+                obj->enemyStart = index;
+            obj->enemyCount++;
             break;
         case 4:
             obj->entries[index] = obj_init(heap_alloc2(0x33C, 1, gSceneObjKind4Tag, 1), def, index);
-            if (obj->listB1Start == 0)
-                obj->listB1Start = index;
-            obj->listB1Count++;
+            if (obj->barrelStart == 0)
+                obj->barrelStart = index;
+            obj->barrelCount++;
             break;
         case 5:
             entry = obj_init(heap_alloc2(0x33C, 1, gSceneObjKind5Tag, 1), def, index);
@@ -130,42 +130,42 @@ void build_scene_children(struct Room *obj, u32 def)
             }
             entry->unk210_5 = 1;
             obj->entries[index] = entry;
-            if (obj->listB2Start == 0)
-                obj->listB2Start = index;
-            obj->listB2Count++;
+            if (obj->rockStart == 0)
+                obj->rockStart = index;
+            obj->rockCount++;
             break;
         case 6:
             obj->entries[index] =
                 (struct FieldObj *)obj_init_flags(heap_alloc2(0x33C, 1, gSceneObjKind6Tag, 1), def, index);
-            if (obj->first6 == 0)
-                obj->first6 = index;
-            obj->count6++;
+            if (obj->screenStart == 0)
+                obj->screenStart = index;
+            obj->screenCount++;
             break;
         case 7:
             obj->entries[index] = obj_init_state(heap_alloc2(0x350, 1, gSceneObjKind7Tag, 1), def, index);
-            if (obj->animStart == 0)
-                obj->animStart = index;
-            obj->animCount++;
+            if (obj->blockStart == 0)
+                obj->blockStart = index;
+            obj->blockCount++;
             break;
         default:
             obj->entries[index] = NULL;
             break;
         }
         obj->entries[index]->savedSolidToBros = obj->entries[index]->solidToBros;
-        obj->entries[index]->animSpeed = 0x10 >> ((struct Bits8 *)&obj->flagsFB)->b2;
+        obj->entries[index]->animSpeed = 0x10 >> obj->underwater;
         obj->entries[index]->index = index;
     }
 
-    obj->entries[((struct Bits8 *)&obj->flags208)->b2]->u.bro.leads = 1;
-    firstTarget = obj->first1;
+    obj->entries[obj->leader]->u.bro.leads = 1;
+    firstTarget = obj->charStart;
     if (firstTarget == 0)
     {
-        firstTarget = obj->listAStart;
+        firstTarget = obj->boardStart;
         if (firstTarget == 0)
-            firstTarget = obj->modeStart;
+            firstTarget = obj->enemyStart;
     }
-    obj->motionStart = firstTarget;
-    obj->motionCount = obj->count1 + obj->listACount + obj->modeCount;
+    obj->walkerStart = firstTarget;
+    obj->walkerCount = obj->charCount + obj->boardCount + obj->enemyCount;
 
     for (slot = 0; slot < 8; slot++)
         obj->heapBufs[slot] = set_low3_bits(heap_alloc2(0x4C, 1, gSceneObjItemTag, 1), slot);
@@ -208,9 +208,9 @@ void build_object_table(struct Room *room)
                 item->visible = 0;
             item->index = room->entryCount;
             room->entries[room->entryCount] = item;
-            if (room->animStart == 0)
-                room->animStart = room->entryCount;
-            room->animCount++;
+            if (room->blockStart == 0)
+                room->blockStart = room->entryCount;
+            room->blockCount++;
             room->entryCount++;
             break;
         case 0xA0:

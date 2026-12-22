@@ -241,7 +241,7 @@ void world_main_frame(void)
         set_slot_value(SE_KEY_BLOCKED, -1);
     if ((gWorld->flags2C1.byte & 8) == 0 && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
         set_slot_value(SE_KEY_BLOCKED, -1);
-    gWorld->affine.bits.affineNext = 0x1F;
+    gWorld->affine.bits.affineNext = 0x1f;
     if (gSys.palMask != 0 && gWorld->holdTimer != 0)
     {
         gWorld->holdTimer--;

@@ -1,7 +1,6 @@
 /* Enemy motion steps, hops and jumps, record and hit-box loading, and enemy helper routines. */
 
 #include "global.h"
-#include "struct/bits20_d.h"
 #include "struct/flags8.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
@@ -15,8 +14,6 @@
 #include "struct/flags1_d6.h"
 #include "struct/vt_slot.h"
 #include "struct/mode3.h"
-#include "struct/bit3.h"
-#include "struct/bit4.h"
 #include "struct/bits3.h"
 #include "system/ram_routines.h"
 #include "text/text_window.h"
@@ -240,7 +237,7 @@ void obj_velocity_from_facing(struct FieldObj *obj)
 
 /* When no vertical motion is running (unk25C == -1): with a hop height for the picked speed
  * (unk120[unk1D0]), starts a hop that high over the current move's length (moveFrames) from the current
- * height, at the move speed, and sets the motion bit (unk2B5 bit 3); without one, sets unk2B6 bits
+ * height, at the move speed, and sets the motion bit (moveHeld); without one, sets unk2B6 bits
  * 6 and 7. */
 void obj_try_start_hop(struct FieldObj *obj)
 {
@@ -271,7 +268,7 @@ void obj_try_start_hop(struct FieldObj *obj)
 
 /* When no hop/jump is under way (unk25C == -1): with a jump speed or gravity for the picked speed
  * (unk110[unk1D0] / unk118[unk1D0]), starts a jump from the current height with that vertical speed
- * and gravity (run by obj_jump_arc_step) and sets the jump bit (unk2B5 bit 3); with neither, sets
+ * and gravity (run by obj_jump_arc_step) and sets the jump bit (moveHeld); with neither, sets
  * unk2B6 bits 6 and 7. */
 void obj_try_start_jump(struct FieldObj *obj)
 {
@@ -308,7 +305,7 @@ void obj_try_start_jump(struct FieldObj *obj)
 /* Like obj_try_start_hop, for an arc spread over the current move: when no vertical motion is
  * running (unk25C == -1) and a move length (moveFrames) is set, starts one from height unk1BC whose
  * rise (unk1BE) is the current height in pixels above unk1BC, over twice the move length at half
- * the move speed, and sets the motion bit (unk2B5 bit 3); with no move, sets unk2B6 bits 6 and 7. */
+ * the move speed, and sets the motion bit (moveHeld); with no move, sets unk2B6 bits 6 and 7. */
 void obj_flags_2b6_update(struct FieldObj *obj)
 {
     s32 height;
@@ -344,7 +341,7 @@ void obj_flags_2b6_update(struct FieldObj *obj)
 }
 
 /*
- * One frame of a straight move at a constant step, skipped while bit 5 of unk216 is set: moves the
+ * One frame of a straight move at a constant step, skipped while disabled is set: moves the
  * object by the move step (unk2D8/unk2DA) and counts the frame (steps). On each axis the object
  * snaps to the target (targetX/targetY) once it is within a pixel of it in the direction it moves, or
  * when it doesn't move on that axis.
@@ -374,7 +371,7 @@ void obj_step_toward_target_08138FDC(struct FieldObj *obj)
     }
 }
 
-/* Plays one frame of the straight move obj_start_move_quarter set up (unless unk216 bit 5 holds
+/* Plays one frame of the straight move obj_start_move_quarter set up (unless disabled holds
    it): counts the frame and puts obj at start + elapsed/duration of the distance (stored in
    quarters, so the multiply stays small), or right on the target once the duration is over. */
 void obj_move_interp(struct FieldObj *obj)
@@ -441,7 +438,7 @@ void obj_approach_step(struct FieldObj *obj)
 
 /*
  * One frame of an accelerating move (as started by obj_start_move_zero_anchor), skipped while
- * bit 5 of unk216 is set. Here startX/startY hold the current speed: it moves the object, copies
+ * disabled is set. Here startX/startY hold the current speed: it moves the object, copies
  * it to the velocity (unk242/unk244), grows by the move step (unk2D8/unk2DA) up to 0x600 and counts
  * the frame. On each axis the object snaps to the target (targetX/targetY) once it is within a pixel
  * of it in the direction it moves, or when it doesn't move on that axis.
@@ -551,7 +548,7 @@ struct EnemyPath
 
 /* Advances a hop by one frame while jumpFrames is running: the height comes from the hop curve (div_scaled_fixed
    over the hop distance and speed) plus the hop's base height, less the current position height. On landing
-   (height <= 0) the height is cleared, the hop ends and the motion bit (unk2B5 bit 3) is dropped. */
+   (height <= 0) the height is cleared, the hop ends and the motion bit (moveHeld) is dropped. */
 void obj_hop_landing_step(struct FieldObj *obj)
 {
     if (obj->jumpFrame != -1)
@@ -905,7 +902,7 @@ void load_part_offsets(struct FieldObj *obj, s16 index)
 /* One step of a move started by obj_start_move_* (unkF8 bit 0x800 set): returns 0 when no move is
  * running or when obj has reached the target (orbitRadX/Y hold it during a move; the move is then
  * finished), else 1. A move blocked on X (unk24 bits 3-6) or Y (unk25 bits 3-6) stops obj; if
- * unk2B6 bit 6 (X) or 7 (Y) says so, the move gives up (returns 0) there. While blocked the wait
+ * moveStopsAtObjs (X) or 7 (Y) says so, the move gives up (returns 0) there. While blocked the wait
  * count steps runs down first; otherwise obj takes the move's velocity (unk2D8, unk2DA) again. */
 u8 advance_move_step(struct Room *ctx, struct FieldObj *obj)
 {
@@ -979,7 +976,7 @@ u8 advance_move_step(struct Room *ctx, struct FieldObj *obj)
 
 /* Returns 1 when obj, standing at (x, y, z) (8.8 fixed point), overlaps the box of the owner's
  * second party member: only while the owner's mode (bits 2-4 of unk246) is 3, the partner's
- * unk20C bit 0 is set and both are on the same height. The boxes get 2 px of slack; obj's
+ * active is set and both are on the same height. The boxes get 2 px of slack; obj's
  * height is compared unscaled. */
 u32 position_blocked(struct Room *owner, struct FieldObj *obj, u32 x, u32 y, u32 z)
 {
@@ -1029,7 +1026,7 @@ u32 position_blocked(struct Room *owner, struct FieldObj *obj, u32 x, u32 y, u32
     }
     pz = t >> 8;
 
-    if (owner->state246.bits.mode != 3)
+    if (owner->pairMove != 3)
     {
         return 0;
     }
@@ -1227,7 +1224,7 @@ void update_hop_phase(struct FieldObj *obj)
 
 /* Advances a jump by one frame while jumpFrames runs: the height (unk18) gains jumpVz, jumpVz loses
  * accel (gravity) and jumpFrames counts up. At the ground the jump ends: jumpFrames is -1 and the
- * jump bit (unk2B5 bit 3) is cleared. */
+ * jump bit (moveHeld) is cleared. */
 void obj_jump_arc_step(struct FieldObj *obj)
 {
     if (obj->jumpFrame != -1)
@@ -1291,7 +1288,7 @@ void link_to_owner_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *next
 
     if (find_active_entry(owner, &idx) == 0)
     {
-        idx = (u32)(owner->flags208 << 29) >> 31;
+        idx = owner->leader;
     }
     {
         struct FieldObj *bro = *(owner->entries + idx);
@@ -1390,7 +1387,7 @@ void enter_idle_hop_state(void *ctx, struct FieldObj *ent)
     }
 }
 
-/* Restarts the run state: clears the "give up on X block" flag (unk2B6 bit 6, see advance_move_step),
+/* Restarts the run state: clears the "give up on X block" flag (moveStopsAtObjs, see advance_move_step),
  * then enters the run state again. */
 void restart_run_state(void *ctx, struct FieldObj *ent)
 {
@@ -1459,7 +1456,7 @@ void update_facing_from_motion(struct Room *ctx, struct FieldObj *obj)
     obj->speedX = 1;
 }
 
-/* Enemy move handler: moves the enemy on (advance_move_step, plus the hop landing while unk2B5 bit 3
+/* Enemy move handler: moves the enemy on (advance_move_step, plus the hop landing while moveHeld
  * is set). Once the move is over it picks one of its 4 waits (unk128) at random; a non-zero wait
  * goes to tick_store to count down, and no wait goes straight on to the next handler. */
 void move_handler_random_wait(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
@@ -1491,7 +1488,7 @@ void start_random_move_wait(struct Room *ctx, struct FieldObj *ent, EnemyFn *han
 }
 
 /* Enemy update while it hops and lands: runs the current handler from unk1A0[0] (which may move
-   on to the next one through the slot), then, if the hop flag (bit 3 of unk2B5) is set, steps the landing. */
+   on to the next one through the slot), then, if the hop flag (moveHeld) is set, steps the landing. */
 void obj_state_run_hop_landing(struct Room *ctx, struct FieldObj *ent)
 {
     EnemyFn *slot = &ent->ai.handler[0];
@@ -3949,7 +3946,7 @@ void start_state_d385(struct Room *arg, struct FieldObj *obj)
     fn((int)arg, obj);
 }
 
-/* Marks the actor (flags33E bit 4 and flags2B6 bit 6 on), then enters its box-hit state
+/* Marks the actor (flags33E bit 4 and moveStopsAtObjs on), then enters its box-hit state
  * (start_state_d385). */
 void flags_then_start_d385(struct Room *owner, struct FieldObj *obj)
 {
@@ -3976,7 +3973,7 @@ void setup_mode4_with_cell(struct Room *arg, struct FieldObj *obj, s32 *handlerS
     *handlerSlot = (s32)random_step_pick;
 }
 
-/* Sets the actor's flags33E bit 4, flags136 to 1 and flags2B6 bit 6, then starts its c189 state. */
+/* Sets the actor's flags33E bit 4, flags136 to 1 and moveStopsAtObjs, then starts its c189 state. */
 void flags_then_start_c189(s32 arg, struct FieldObj *obj)
 {
     u8 flags2B6;
@@ -4079,7 +4076,7 @@ void aim_and_check_overlap(struct Room *owner, struct FieldObj *ent)
     sub = (struct AimSub *)((u8 *)ent + 0x58);
     if (find_active_entry(owner, activeIdx) == 0)
     {
-        activeIdx[0] = ((u32)owner->flags208 << 29) >> 31;
+        activeIdx[0] = owner->leader;
     }
     target = *(owner->entries + activeIdx[0]);
     dx = target->posX - ent->posX;
@@ -4211,7 +4208,7 @@ void aim_and_box_state(struct Room *owner, struct FieldObj *ent)
     sub = (struct AimSub *)((u8 *)ent + 0x58);
     if (find_active_entry(owner, entryIdx) == 0)
     {
-        entryIdx[0] = ((u32)owner->flags208 << 29) >> 31;
+        entryIdx[0] = owner->leader;
     }
     target = *(owner->entries + entryIdx[0]);
     dx = target->posX - ent->posX;
@@ -5220,7 +5217,7 @@ void random_collide(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     }
     else
     {
-        index = ((u32)owner->flags208 << 30) >> 31;
+        index = owner->playerSteers;
     }
     collide_react(owner, ent, *(owner->entries + index), dist, speed, (s8)moves->chanceX, (s8)moves->chanceY,
                   0x22, 0);
@@ -5477,7 +5474,7 @@ void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     }
     else
     {
-        index = ((u32)owner->flags208 << 30) >> 31;
+        index = owner->playerSteers;
     }
     partner = *(owner->entries + index);
     pick = rand_below(4, mt19937_next());
@@ -5558,7 +5555,7 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
     }
     else
     {
-        partnerIdx = ((u32)owner->flags208 << 30) >> 31;
+        partnerIdx = owner->playerSteers;
     }
     partner = *(owner->entries + partnerIdx);
 
@@ -5644,14 +5641,14 @@ struct Enemy58
     s32 hopStartDz; /* Enemy+0xE8 */
 };
 
-/* The party member an enemy goes for: the active one, or the one flags208 bit 1 selects. */
+/* The party member an enemy goes for: the active one, or the one playerSteers selects. */
 static inline struct FieldObj *enemy_target_partner(struct Room *owner)
 {
     u8 found;
 
     if (find_active_entry(owner, &found) != 0)
         return *(owner->entries + found);
-    return *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
+    return *(owner->entries + owner->playerSteers);
 }
 
 /* Starts a hop from ent toward the partner it goes for: it aims 16 frames ahead of the partner's
@@ -6250,7 +6247,7 @@ check_floor:
 }
 
 // Starts a hop toward the partner: picks the active party member (or, if none is active, the one
-// flags208 bit 1 selects), turns the enemy's cell to the quarter of the 8-way direction toward it,
+// playerSteers selects), turns the enemy's cell to the quarter of the 8-way direction toward it,
 // sets the rise target to the record's hop height (rec + 0x24, whole units) above the current
 // height, and hands over to enemy_fall_step with movement mode 1.
 void enemy_hop_face_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
@@ -6267,7 +6264,7 @@ void enemy_hop_face_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     if (find_active_entry(owner, &activeIdx) != 0)
         partner = *(owner->entries + activeIdx);
     else
-        partner = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
+        partner = *(owner->entries + (owner->playerSteers));
     divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
     dx = partner->posX - ent->posX;
     dy = partner->posY - ent->posY;
@@ -6438,7 +6435,7 @@ void enemy_kick_after_probe(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     if (find_active_entry(owner, &partyIdx) != 0)
         partner = *(owner->entries + partyIdx);
     else
-        partner = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
+        partner = *(owner->entries + (owner->playerSteers));
     pick = rand_below(4, mt19937_next());
     strength = ((u16 *)table)[pick];
     pick = rand_below(2, mt19937_next());
@@ -6554,7 +6551,7 @@ void enemy_start_approach(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     }
     else
     {
-        partnerIdx = ((u32)owner->flags208 << 30) >> 31;
+        partnerIdx = owner->playerSteers;
     }
     partner = *(owner->entries + partnerIdx);
     dx = partner->posX - ent->posX;
@@ -6617,7 +6614,7 @@ void enemy_approach_partner(struct Room *owner, struct FieldObj *ent, void **out
         }
         else
         {
-            index = ((u32)owner->flags208 << 30) >> 31;
+            index = owner->playerSteers;
         }
         partner = *(owner->entries + index);
         dx = partner->posX - ent->posX;
@@ -6902,7 +6899,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, void
     if (active_entry(owner, &idx) != 0)
         target = *(owner->entries + idx);
     else
-        target = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
+        target = *(owner->entries + (owner->playerSteers));
     obj_box_to_stack(box, ent, 0x11, ai->index + 0x22);
     if ((u8)boxes_overlap(box, ent, target, 0x7FFF, 0x7FFF) == 0)
         return;
@@ -7038,7 +7035,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, void
 
 /* Moves the bro the enemy bumped (owner's entry group + timer) by its velocity. While its push count (steps)
  * runs, a step that would carry it from outside into one of the enemy's sensor boxes is undone and the push
- * ends. When the bro's height move is done (z_approach) its flags20D bit 6 is set, flags20E bit 2 cleared, its
+ * ends. When the bro's height move is done (z_approach) its followsFloor is set, activeOffscreen cleared, its
  * cell reset and the enemy picks a new move. */
 void enemy_step_or_bump_update(struct Room *owner, struct FieldObj *ent)
 {
@@ -7097,7 +7094,7 @@ void enemy_prepare_move_to_partner(struct Room *owner, struct FieldObj *ent, voi
     }
     else
     {
-        partner = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
+        partner = *(owner->entries + owner->playerSteers);
     }
     for (idx = 0; idx < sensor[1]; idx++)
     {

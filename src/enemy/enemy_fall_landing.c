@@ -28,7 +28,7 @@ s8 collide_react(struct Room *unused, struct FieldObj *obj, struct FieldObj *oth
 /*
  * Enemy state: lunges at a bro. Picks a random entry (0-3) of the enemy's parameter table at +0x100
  * for the speed and one of the two values at +0x130 for the kick, aims at the active bro (or the one
- * owner->flags208 bit 1 names) through collide_react with the table's x/y offsets at +0x140, rises by
+ * owner->playerSteers names) through collide_react with the table's x/y offsets at +0x140, rises by
  * sensor[5] pixels along z, takes the entry's sprite value from +0x108, clears the landing flag
  * (+0x1D6 bit 0) and moves on to enemy_fall_landing_step.
  */
@@ -57,7 +57,7 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
     }
     else
     {
-        broIdx = (((u32)owner->flags208) << 30) >> 31;
+        broIdx = owner->playerSteers;
     }
     /* owner->party[broIdx] */
     bro = *(owner->entries + broIdx);
@@ -153,7 +153,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, u32 *stateOu
     if (find_active_entry(owner, &activeIdx) != 0)
         bro = *(owner->entries + activeIdx);
     else
-        bro = *(struct FieldObj **)((u8 *)owner + ((((u32)owner->flags208) << 30) >> 31) * 4 + 0x28);
+        bro = *(struct FieldObj **)((u8 *)owner + (owner->playerSteers) * 4 + 0x28);
     dx = bro->posX - ent->posX;
     dy = bro->posY - ent->posY;
     dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, 0x10);
@@ -165,7 +165,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, u32 *stateOu
     if (find_active_entry(owner, &activeIdx) != 0)
         bro = *(owner->entries + activeIdx);
     else
-        bro = *(struct FieldObj **)(owner + ((owner->flags208 << 30) >> 31) * 4 + 0x28);
+        bro = *(struct FieldObj **)(owner + (owner->playerSteers) * 4 + 0x28);
     start_move_to_3d(ent, dx, dy, z, speed, (u8)1);
     obj_set_cell_coord(ent, 0, 2);
     ent->state = 1;

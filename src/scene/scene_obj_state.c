@@ -32,34 +32,6 @@ struct DmaSource
     void *data;
 };
 
-struct SceneStateBits
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 mode : 2;
-    u8 unk4 : 4;
-};
-
-struct StateByteBits
-{
-    u8 low2 : 2;
-    u8 field : 6;
-};
-
-struct FcByteBits
-{
-    u8 unk0 : 3;
-    u8 mode : 4;
-    u8 unk7 : 1;
-};
-
-struct FcHalfBits
-{
-    u16 unk0 : 7;
-    u16 field : 4;
-    u16 unk11 : 5;
-};
-
 extern void (*gFrameHandlerSlots[])(void);
 
 #define SPRITE_ENTRY_UNLINKED 0x20 // Sprite.flags bit 5: taken off the sprite list (unlink_d54)
@@ -101,28 +73,22 @@ void set_scene_slot(struct Room *obj, s32 slot)
    bit1 and the mode to its 2-bit field. */
 void set_scene_state(struct Room *obj, u32 flag, u32 mode)
 {
-    struct SceneStateBits *bits = (struct SceneStateBits *)&obj->flags12D;
-
-    bits->bit0 = 1;
-    bits->bit1 = flag;
-    bits->mode = mode;
+    obj->unk12D_0 = 1;
+    obj->unk12D_1 = flag;
+    obj->unk12D_2 = mode;
 }
 
 /* Sets bit 1 (0x2) of the object's state12C byte, the flag script command 156 raises. The menu id in the
  * top six bits is kept. */
 void set_obj_flags_12c_bit1(struct Room *obj)
 {
-    s32 state = obj->state12C;
-    state |= 2;
-    obj->state12C = state;
+    obj->unk12C_1 = 1;
 }
 
-/* Sets bit 0 of the object's state12C flags, leaving the other bits as they are. */
+/* Sets unk12C_0 flags, leaving the other bits as they are. */
 void set_obj_flags_12c_bit0(struct Room *obj)
 {
-    s32 flags = obj->state12C;
-    flags |= 1;
-    obj->state12C = flags;
+    obj->unk12C_0 = 1;
 }
 
 /* Enters scene mode 2: sets the scene's 2-2 flag, switches the scene to state 2 and the flow to
@@ -135,15 +101,15 @@ void enter_scene_mode2(struct Room *obj)
     gFlowState = 2;
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail;
-    create_menu_object((s8)obj->state12C >> 2, 0);
-    obj->state12C = (obj->state12C & 3) | 0xF8;
+    create_menu_object(obj->menuId, 0);
+    obj->menuId = 0x3e;
 }
 
 /* Sets the menu id (the top six bits of state12C, read back as state12C >> 2 by create_menu_object); the
  * two low flag bits are kept. */
 void set_obj_12c_field(struct Room *obj, u32 menuId)
 {
-    ((struct StateByteBits *)&obj->state12C)->field = menuId;
+    obj->menuId = menuId;
 }
 
 /* Copies each palette block whose bit is set in obj->dirtyMask (bit n is block n, 0x20 bytes each)
@@ -198,17 +164,15 @@ void load_dirty_blocks(struct Room *obj, u32 maskHi, u16 maskLo)
    2 - value, and the child display is faded with the same value first. */
 void set_obj_fc_state(struct Room *obj, s32 value)
 {
-    struct FcByteBits *fcBits = (struct FcByteBits *)&obj->flagsFC;
-
-    switch ((u32)(*(u8 *)fcBits << 25) >> 28)
+    switch (obj->fadeMode)
     {
     case 1:
         display_run_update(obj->menu314, value);
-        fcBits->mode = value + 1;
+        obj->fadeMode = value + 1;
         break;
     case 2:
         display_run_update(obj->menu314, value);
-        fcBits->mode = 2 - value;
+        obj->fadeMode = 2 - value;
         break;
     }
 }
@@ -217,7 +181,7 @@ void set_obj_fc_state(struct Room *obj, s32 value)
    set_obj_fc_state) is 1 or 2. Other modes do nothing. */
 void call_7380_for_state(struct Room *obj)
 {
-    s32 mode = ((u32)obj->flagsFC << 25) >> 28;
+    s32 mode = obj->fadeMode;
 
     switch (mode)
     {
@@ -308,10 +272,10 @@ void process_obj_item_list(struct Room *obj)
     struct FieldObj **child;
     s32 i;
 
-    if (obj->modeStart != 0)
+    if (obj->enemyStart != 0)
     {
         child = &obj->entries[2];
-        for (i = 0; i < obj->modeCount; i++)
+        for (i = 0; i < obj->enemyCount; i++)
             obj_update_child(*child++);
     }
 }
@@ -438,16 +402,16 @@ void draw_desc_with_offset(struct Room *obj, struct FieldObj *desc, u32 count, B
    line scroll, then the mode is set to 0xF. */
 void finish_obj_fc(struct Room *obj)
 {
-    if ((((*(u16 *)&obj->flagsFC) << 21) >> 28) == 0)
+    if ((((*(u16 *)&ROOM_BYTE(obj, 0xFC)) << 21) >> 28) == 0)
         obj_stop_line_scroll(obj->map);
-    ((struct FcHalfBits *)&obj->flagsFC)->field = 0xF;
+    obj->unkFC_7 = 0xF;
 }
 
 /* If the object's fc mode (its 4-bit field) is 0 (idle), re-initialises its display resource
  * (map_obj_init_display_b). */
 void release_obj_resource_if_idle(struct Room *obj)
 {
-    if ((((*(u16 *)&obj->flagsFC) << 21) >> 28) == 0)
+    if ((((*(u16 *)&ROOM_BYTE(obj, 0xFC)) << 21) >> 28) == 0)
         map_obj_init_display_b(obj->map);
 }
 
@@ -458,22 +422,22 @@ void reset_obj_fc(struct Room *obj, s32 flag)
     if (flag == 0)
     {
         map_obj_init_display(obj->map);
-        ((struct FcHalfBits *)&obj->flagsFC)->field = 0;
+        obj->unkFC_7 = 0;
     }
 }
 
-/* Takes sub A back: clears bit 1 of flags208 and sets sub A's busy bit (flags351 bit 6). */
+/* Takes sub A back: clears playerSteers and sets sub A's busy bit (busy). */
 void clear_208_bit1_set_351_bit6(struct Room *obj)
 {
-    ((struct Bit1Bits *)&obj->flags208)->bit1 = 0;
+    obj->playerSteers = 0;
     obj->subA->u.bro.busy = 1;
 }
 
-/* Releases sub A of the pair: sets bit 1 of flags208, copies the pair's base speed (half100) into sub A's
- * half23E, and clears sub A's busy bit (flags351 bit 6). clear_208_bit1_set_351_bit6 is the opposite. */
+/* Releases sub A of the pair: sets playerSteers, copies the pair's base speed (half100) into sub A's
+ * half23E, and clears sub A's busy bit (busy). clear_208_bit1_set_351_bit6 is the opposite. */
 void set_208_bit1_copy_100(struct Room *obj)
 {
-    ((struct Bit1Bits *)&obj->flags208)->bit1 = 1;
+    obj->playerSteers = 1;
     obj->subA->moveSpeed = obj->move100;
     obj->subA->u.bro.busy = 0;
 }

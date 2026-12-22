@@ -4,25 +4,23 @@
 #include "global.h"
 
 struct FieldObj;
-struct CtPair;
-struct FollowObj;
 struct Room;
 
 /* Brother follow motion: room contacts, the follower step, facing and anchors, sub-object states, pair
  * ring movement and the test-level check. */
 
-void obj_update_contacts(struct CtPair *room, struct FieldObj *bro, u8 skipEntities);
-u32 obj_follow_step(struct FollowObj *obj);
-void set_dir_and_offsets(struct FollowObj *obj, u8 dir);
-void follow_obj_move_step(struct FollowObj *obj, struct FieldObj *keys);
-void anchor_frame_update(struct FollowObj *obj);
-void step_offset_244(struct FollowObj *obj);
-void obj_anim_tick_queue_tiles(struct FollowObj *obj, u32 idx, s32 count);
-void update_pair_facing(struct FollowObj *obj, u8 stopLead, u8 stopFollower);
-void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub);
-void update_sub_state(struct FollowObj *obj, struct FollowObj *sub);
-void reset_sub_object(struct FollowObj *obj, struct FollowObj *sub);
-void obj_step_if_ready(struct FollowObj *obj, u32 animFlag);
+void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntities);
+u32 obj_follow_step(struct Room *obj);
+void set_dir_and_offsets(struct Room *obj, u8 dir);
+void follow_obj_move_step(struct Room *obj, struct FieldObj *keys);
+void anchor_frame_update(struct Room *obj);
+void step_offset_244(struct Room *obj);
+void obj_anim_tick_queue_tiles(struct Room *obj, u32 idx, s32 count);
+void update_pair_facing(struct Room *obj, u8 stopLead, u8 stopFollower);
+void obj_state_tick(struct Room *obj, struct FieldObj *sub);
+void update_sub_state(struct Room *obj, struct FieldObj *sub);
+void reset_sub_object(struct Room *obj, struct FieldObj *sub);
+void obj_step_if_ready(struct Room *obj, u32 animFlag);
 void entity_update_obj_update_stage(struct Room *obj, u32 active);
 void setup_obj_rates(struct Room *obj);
 void dispatch_sub_state(struct Room *obj);

@@ -37,7 +37,7 @@ static inline void pair_shift_advance(struct Room *obj, u8 which)
     if (which > 1)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (obj->flags208 << 27) >> 31, 0);
+        advance_anim_frame(obj, obj->subB, obj->together, 0);
     }
 }
 
@@ -52,7 +52,7 @@ void pair_state_80_start(struct Room *obj)
     struct FieldObj **pb;
     struct FieldObj *a;
 
-    update_pair_facing((struct FollowObj *)obj, 1, 1);
+    update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
     slotA = &obj->subA;
@@ -64,7 +64,7 @@ void pair_state_80_start(struct Room *obj)
 
         slotB = &obj->subB;
         fb = ((u8 *)(*slotB)->u.bro.slot);
-        ((u8 *)a->u.bro.slot)[0] = 0xF;
+        a->u.bro.slot->actionSet = 0xF;
         fb[0] = 0xF;
         b = *slotB;
         (*slotA)->action = 0x88;
@@ -77,7 +77,7 @@ void pair_state_80_start(struct Room *obj)
 
         slotB = &obj->subB;
         fb = ((u8 *)(*slotB)->u.bro.slot);
-        ((u8 *)a->u.bro.slot)[0] = 0xE;
+        a->u.bro.slot->actionSet = 0xE;
         fb[0] = 0xE;
         b = *slotB;
         (*slotA)->action = 0x80;
@@ -98,13 +98,13 @@ void pair_state_80_start(struct Room *obj)
     (*pb)->shadowOnGround = 1;
     (*pb)->airborne = 1;
     (*pb)->u.bro.onTileCorners = 1;
-    ((struct Bits8 *)&obj->flags208)->b0 = 0;
-    ((struct Bits8 *)&obj->flags20B)->b7 = 1;
+    obj->maySwitch = 0;
+    obj->inAction = 1;
     (*pb)->state = 4;
     obj_set_id(*pb, (*pb)->index == 0 ? 0x1025 : 0x103F);
     motion_obj_set_move_target(*pb,
                                ((*pa)->posZ + (*pa)->zOffset - ((*pb)->posZ + (*pb)->zOffset)) / 0x100 + 0x10,
-                               0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
+                               0xEE >> (obj->underwater), obj->move100);
     (*pb)->sprite->flags.bits.mode = 1;
     obj->timer26E = 0;
     obj->timer272 = 0x1E;
@@ -154,7 +154,7 @@ void pair_b_state_80_8f(struct Room *obj)
         struct FieldObj **slotB = &obj->subB;
 
         motion_obj_step_motion(*slotB);
-        if (!(obj->flags209 & 0x40))
+        if (!(obj->noCombos))
         {
             struct FieldObj *b = *slotB;
             s32 z = b->posZ;
@@ -215,7 +215,7 @@ void pair_b_state_80_8f(struct Room *obj)
         if ((*st & 7) == 0)
         {
             motion_obj_step_motion(b);
-            if (!(obj->flags209 & 0x40))
+            if (!(obj->noCombos))
             {
                 s32 z = obj->subB->posZ;
                 s32 topA;
@@ -245,7 +245,7 @@ void pair_b_state_80_8f(struct Room *obj)
         (*slotA)->action++;
         (*slotB2)->action++;
         (*slotB2)->shadowOnGround = 0;
-        ((struct Bits8 *)&obj->flags208)->b0 = 1;
+        obj->maySwitch = 1;
         (*slotA)->sprite->scaleX = 0x100;
         (*slotA)->sprite->scaleY = 0x100;
         (*slotA)->spriteOfsY = 0;
@@ -334,7 +334,7 @@ void pair_b_state_80_8f(struct Room *obj)
             }
             slot = &obj->subB;
             (*slot)->followsFloor = 0;
-            if (!(obj->flags209 & 0x40))
+            if (!(obj->noCombos))
             {
                 struct FieldObj *a;
                 struct FieldObj *mover = *slot;
@@ -391,8 +391,8 @@ void pair_b_state_80_8f(struct Room *obj)
             (*slotB2)->airborne = 0;
             (*slotB2)->followsFloor = 1;
             (*slotB2)->u.bro.onTileCorners = 0;
-            ((struct Bits8 *)&obj->flags20B)->b7 = 0;
-            ((struct Bits8 *)&obj->flags20A)->b3 = 0;
+            obj->inAction = 0;
+            obj->unk20A_3 = 0;
             pair_turn_and_sample(obj, 0);
         }
         else
