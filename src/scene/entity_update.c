@@ -233,7 +233,7 @@ void process_obj_entries(struct EntObj *obj)
         remaining = obj->entryCount - first;
         while (remaining != 0)
         {
-            obj_advance_motion((*slot));
+            obj_advance_motion(*slot);
             {
                 /* virtual call: the method gets the entity adjusted by viewOff */
                 struct FieldObj *ent = *slot;
@@ -245,7 +245,7 @@ void process_obj_entries(struct EntObj *obj)
                 struct EntDesc3 *method = &((struct EntClass *)ent->klass)->desc70;
                 method->cb((u8 *)ent + method->viewOff, obj->entries, 0);
             }
-            obj_update_state((*slot));
+            obj_update_state(*slot);
             remaining--;
             slot++;
         }

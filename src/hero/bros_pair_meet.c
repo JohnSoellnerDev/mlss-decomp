@@ -123,7 +123,7 @@ void hero_a_begin_step(struct Actor *body)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
 
-    step_motion((&hero->body));
+    step_motion(&hero->body);
     if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
     {
         if (ACTOR_ACTIVE(&hero->body))
@@ -773,7 +773,7 @@ void hero_b_begin_step(struct Actor *body)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
 
-    step_motion((&hero->body));
+    step_motion(&hero->body);
     if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
     {
         if (ACTOR_ACTIVE(&hero->body))

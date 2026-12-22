@@ -9,7 +9,7 @@
 
 /*
  * Sprite tweens: axis A moves sub->unk04, B scaleY, C postScaleX, D postScaleY, E rotation
- * (as axisEBase + axisEOffset). Each axis has a 2-bit enum TweenMode, at moveFlags2B5 bits 4-5 (A)
+ * (as rotationStart + rotationOffset). Each axis has a 2-bit enum TweenMode, at moveFlags2B5 bits 4-5 (A)
  * and 6-7 (B), flags2B6 bits 0-1 (C), 2-3 (D) and 4-5 (E).
  */
 enum TweenMode
@@ -40,9 +40,9 @@ u16 speed;
         offset = (s16)value;
         value = (offset + sub->scaleX);
     }
-    obj->axisACur = obj->sprite->scaleX;
-    obj->axisATarget = value;
-    now = (s16)obj->axisACur;
+    obj->scaleXStart = obj->sprite->scaleX;
+    obj->scaleXTarget = value;
+    now = (s16)obj->scaleXStart;
     goal = (s16)value;
     if (now == goal)
         return 0;
@@ -51,14 +51,14 @@ u16 speed;
         step = speed;
         if (now >= goal)
             step = -speed;
-        obj->axisAStep = step;
+        obj->scaleXStep = step;
     }
     else
     {
-        obj->axisASpeed = speed;
+        obj->scaleXFrames = speed;
     }
-    obj->axisACount = 0;
-    obj->move.bits.axisA = mode; /* axis A's TweenMode */
+    obj->scaleXCount = 0;
+    obj->scaleXMode = mode; /* axis A's TweenMode */
     return 1;
 }
 
@@ -84,9 +84,9 @@ u16 speed;
         offset = (s16)value;
         value = (offset + sub->scaleY);
     }
-    obj->axisBCur = obj->sprite->scaleY;
-    obj->axisBTarget = value;
-    now = (s16)obj->axisBCur;
+    obj->scaleYStart = obj->sprite->scaleY;
+    obj->scaleYTarget = value;
+    now = (s16)obj->scaleYStart;
     goal = (s16)value;
     if (now == goal)
         return 0;
@@ -95,14 +95,14 @@ u16 speed;
         step = speed;
         if (now >= goal)
             step = -speed;
-        obj->axisBStep = step;
+        obj->scaleYStep = step;
     }
     else
     {
-        obj->axisBSpeed = speed;
+        obj->scaleYFrames = speed;
     }
-    obj->axisBCount = 0;
-    obj->move.bits.axisB = mode; /* axis B's TweenMode */
+    obj->scaleYCount = 0;
+    obj->scaleYMode = mode; /* axis B's TweenMode */
     return 1;
 }
 
@@ -126,10 +126,10 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
         offset = (s16)value;
         value = (offset + sub->stretchX);
     }
-    obj->axisACur = obj->sprite->stretchX;
-    obj->axisATarget = value;
-    cur = &obj->axisCCur;
-    target = &obj->axisCTarget;
+    obj->scaleXStart = obj->sprite->stretchX;
+    obj->scaleXTarget = value;
+    cur = &obj->stretchXStart;
+    target = &obj->stretchXTarget;
     now = *cur;
     goal = *target;
     if (now == goal)
@@ -139,14 +139,14 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
         step = speed;
         if (now >= goal)
             step = -speed;
-        obj->axisCStep = step;
+        obj->stretchXStep = step;
     }
     else
     {
-        obj->axisCSpeed = speed;
+        obj->stretchXFrames = speed;
     }
-    obj->axisCCount = 0;
-    obj->move.bits.axisC = mode;
+    obj->stretchXCount = 0;
+    obj->stretchXMode = mode;
     return 1;
 }
 
@@ -167,9 +167,9 @@ u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 v
         offset = (s16)value;
         value = (offset + sub->stretchY);
     }
-    obj->axisDCur = obj->sprite->stretchY;
-    obj->axisDTarget = value;
-    now = (s16)obj->axisDCur;
+    obj->stretchYStart = obj->sprite->stretchY;
+    obj->stretchYTarget = value;
+    now = (s16)obj->stretchYStart;
     goal = (s16)value;
     if (now == goal)
         return 0;
@@ -178,14 +178,14 @@ u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 v
         step = speed;
         if (now >= goal)
             step = -speed;
-        obj->axisDStep = step;
+        obj->stretchYStep = step;
     }
     else
     {
-        obj->axisDSpeed = speed;
+        obj->stretchYFrames = speed;
     }
-    obj->axisDCount = 0;
-    obj->move.bits.axisD = mode;
+    obj->stretchYCount = 0;
+    obj->stretchYMode = mode;
     return 1;
 }
 
@@ -197,122 +197,124 @@ void obj_advance_axes(struct FieldObj *obj)
 
     if (obj->flags.bits.visible)
     {
-        if ((obj->move.bytes.b2B5 & 0x30) == TWEEN_STEP << 4)
+        if (obj->scaleXMode == TWEEN_STEP)
         {
-            obj->axisACount++;
-            obj->sprite->scaleX += obj->axisAStep;
-            if ((s16)obj->axisAStep > 0)
+            obj->scaleXCount++;
+            obj->sprite->scaleX += obj->scaleXStep;
+            if ((s16)obj->scaleXStep > 0)
             {
-                if (obj->sprite->scaleX > (s16)obj->axisATarget)
-                    obj->sprite->scaleX = obj->axisATarget;
+                if (obj->sprite->scaleX > (s16)obj->scaleXTarget)
+                    obj->sprite->scaleX = obj->scaleXTarget;
             }
             else
             {
-                if (obj->sprite->scaleX < (s16)obj->axisATarget)
-                    obj->sprite->scaleX = obj->axisATarget;
+                if (obj->sprite->scaleX < (s16)obj->scaleXTarget)
+                    obj->sprite->scaleX = obj->scaleXTarget;
             }
         }
-        else if ((obj->move.bytes.b2B5 & 0x30) == TWEEN_TIMED << 4)
+        else if (obj->scaleXMode == TWEEN_TIMED)
         {
-            obj->axisACount++;
+            obj->scaleXCount++;
             obj->sprite->scaleX =
-                obj->axisACur +
+                obj->scaleXStart +
                 MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                    ((s16)obj->axisATarget - (s16)obj->axisACur) * obj->axisACount, obj->axisASpeed);
+                    ((s16)obj->scaleXTarget - (s16)obj->scaleXStart) * obj->scaleXCount, obj->scaleXFrames);
         }
-        if ((obj->move.bytes.b2B5 & 0xC0) == TWEEN_STEP << 6)
+        if (obj->scaleYMode == TWEEN_STEP)
         {
-            obj->axisBCount++;
-            obj->sprite->scaleY += obj->axisBStep;
-            if ((s16)obj->axisBStep > 0)
+            obj->scaleYCount++;
+            obj->sprite->scaleY += obj->scaleYStep;
+            if ((s16)obj->scaleYStep > 0)
             {
-                if (obj->sprite->scaleY > (s16)obj->axisBTarget)
-                    obj->sprite->scaleY = obj->axisBTarget;
+                if (obj->sprite->scaleY > (s16)obj->scaleYTarget)
+                    obj->sprite->scaleY = obj->scaleYTarget;
             }
             else
             {
-                if (obj->sprite->scaleY < (s16)obj->axisBTarget)
-                    obj->sprite->scaleY = obj->axisBTarget;
+                if (obj->sprite->scaleY < (s16)obj->scaleYTarget)
+                    obj->sprite->scaleY = obj->scaleYTarget;
             }
         }
-        else if ((obj->move.bytes.b2B5 & 0xC0) == TWEEN_TIMED << 6)
+        else if (obj->scaleYMode == TWEEN_TIMED)
         {
-            obj->axisBCount++;
+            obj->scaleYCount++;
             obj->sprite->scaleY =
-                obj->axisBCur +
+                obj->scaleYStart +
                 MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                    ((s16)obj->axisBTarget - (s16)obj->axisBCur) * obj->axisBCount, obj->axisBSpeed);
+                    ((s16)obj->scaleYTarget - (s16)obj->scaleYStart) * obj->scaleYCount, obj->scaleYFrames);
         }
-        if (obj->move.bits.axisC == TWEEN_STEP)
+        if (obj->stretchXMode == TWEEN_STEP)
         {
-            obj->axisCCount++;
-            obj->sprite->stretchX += obj->axisCStep;
-            if ((s16)obj->axisCStep > 0)
+            obj->stretchXCount++;
+            obj->sprite->stretchX += obj->stretchXStep;
+            if ((s16)obj->stretchXStep > 0)
             {
-                if (obj->sprite->stretchX > (s16)obj->axisCTarget)
-                    obj->sprite->stretchX = obj->axisCTarget;
+                if (obj->sprite->stretchX > (s16)obj->stretchXTarget)
+                    obj->sprite->stretchX = obj->stretchXTarget;
             }
             else
             {
-                if (obj->sprite->stretchX < (s16)obj->axisCTarget)
-                    obj->sprite->stretchX = obj->axisCTarget;
+                if (obj->sprite->stretchX < (s16)obj->stretchXTarget)
+                    obj->sprite->stretchX = obj->stretchXTarget;
             }
         }
-        else if (obj->move.bits.axisC == TWEEN_TIMED)
+        else if (obj->stretchXMode == TWEEN_TIMED)
         {
-            obj->axisCCount++;
+            obj->stretchXCount++;
             obj->sprite->stretchX =
-                obj->axisCCur +
+                obj->stretchXStart +
                 MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                    ((s16)obj->axisCTarget - (s16)obj->axisCCur) * obj->axisCCount, obj->axisCSpeed);
+                    ((s16)obj->stretchXTarget - (s16)obj->stretchXStart) * obj->stretchXCount,
+                    obj->stretchXFrames);
         }
-        if ((obj->move.bytes.b2B6 & 0xC) == TWEEN_STEP << 2)
+        if (obj->stretchYMode == TWEEN_STEP)
         {
-            obj->axisDCount++;
-            obj->sprite->stretchY += obj->axisDStep;
-            if ((s16)obj->axisDStep > 0)
+            obj->stretchYCount++;
+            obj->sprite->stretchY += obj->stretchYStep;
+            if ((s16)obj->stretchYStep > 0)
             {
-                if (obj->sprite->stretchY > (s16)obj->axisDTarget)
-                    obj->sprite->stretchY = obj->axisDTarget;
+                if (obj->sprite->stretchY > (s16)obj->stretchYTarget)
+                    obj->sprite->stretchY = obj->stretchYTarget;
             }
             else
             {
-                if (obj->sprite->stretchY < (s16)obj->axisDTarget)
-                    obj->sprite->stretchY = obj->axisDTarget;
+                if (obj->sprite->stretchY < (s16)obj->stretchYTarget)
+                    obj->sprite->stretchY = obj->stretchYTarget;
             }
         }
-        else if ((obj->move.bytes.b2B6 & 0xC) == TWEEN_TIMED << 2)
+        else if (obj->stretchYMode == TWEEN_TIMED)
         {
-            obj->axisDCount++;
+            obj->stretchYCount++;
             obj->sprite->stretchY =
-                obj->axisDCur +
+                obj->stretchYStart +
                 MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                    ((s16)obj->axisDTarget - (s16)obj->axisDCur) * obj->axisDCount, obj->axisDSpeed);
+                    ((s16)obj->stretchYTarget - (s16)obj->stretchYStart) * obj->stretchYCount,
+                    obj->stretchYFrames);
         }
-        if ((obj->move.bytes.b2B6 & 0x30) == TWEEN_STEP << 4)
+        if (obj->rotationMode == TWEEN_STEP)
         {
-            obj->axisECount++;
-            obj->axisEOffset += obj->axisEStep;
-            target = obj->axisETarget;
+            obj->rotationCount++;
+            obj->rotationOffset += obj->rotationStep;
+            target = obj->rotationTarget;
             if (target > 0)
             {
-                if (obj->axisEOffset > target)
-                    obj->axisEOffset = target;
+                if (obj->rotationOffset > target)
+                    obj->rotationOffset = target;
             }
             else if (target < 0)
             {
-                if (obj->axisEOffset < target)
-                    obj->axisEOffset = target;
+                if (obj->rotationOffset < target)
+                    obj->rotationOffset = target;
             }
-            obj->sprite->rotation = obj->axisEBase + obj->axisEOffset;
+            obj->sprite->rotation = obj->rotationStart + obj->rotationOffset;
         }
-        else if ((obj->move.bytes.b2B6 & 0x30) == TWEEN_TIMED << 4)
+        else if (obj->rotationMode == TWEEN_TIMED)
         {
-            obj->axisECount++;
+            obj->rotationCount++;
             offset = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                (obj->axisETarget - obj->axisEBase) * obj->axisECount, obj->axisESpeed);
-            obj->axisEOffset = offset;
-            obj->sprite->rotation = obj->axisEBase + offset;
+                (obj->rotationTarget - obj->rotationStart) * obj->rotationCount, obj->rotationFrames);
+            obj->rotationOffset = offset;
+            obj->sprite->rotation = obj->rotationStart + offset;
         }
     }
 }

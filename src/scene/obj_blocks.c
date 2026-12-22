@@ -661,7 +661,7 @@ u32 find_obj_1a2c(struct Sprite *obj, u32 mode)
     {
         do
         {
-            if (other != obj && !other->flags.bits.refresh && !(other->gfx.bits.ownPalette) &&
+            if (other != obj && !other->flags.bits.refresh && !other->gfx.bits.ownPalette &&
                 (*(u32 *)&other->paletteId & 0x00F0FFFF) == (*(u32 *)&obj->paletteId & 0x00F0FFFF))
                 return (u32)other;
             other = other->next;

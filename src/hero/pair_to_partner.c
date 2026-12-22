@@ -1169,19 +1169,19 @@ void hero_pair_attach_2dac(struct Actor *body)
             if (item_kind == 4)
             {
                 fx_id = gItemTable[item_id & 0x7F].icon + 0x4188;
-                show_slot4_text_left((*gItemTable[item_id & 0x7F].names[gSys.lang]));
+                show_slot4_text_left(*gItemTable[item_id & 0x7F].names[gSys.lang]);
                 set_slot_value(0x67, -1);
             }
             else if (item_kind == 1)
             {
                 fx_id = 0x4193;
-                show_slot4_text_left((*gRowTableC[item_id & 0x7F].names[gSys.lang]));
+                show_slot4_text_left(*gRowTableC[item_id & 0x7F].names[gSys.lang]);
                 set_slot_value(0x67, -1);
             }
             else if (item_kind == 2)
             {
                 fx_id = 0x4194;
-                show_slot4_text_left((*gRowTable[item_id & 0x7F].names[gSys.lang]));
+                show_slot4_text_left(*gRowTable[item_id & 0x7F].names[gSys.lang]);
                 set_slot_value(0x67, -1);
             }
             if (fx_id != 0)

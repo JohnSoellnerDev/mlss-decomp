@@ -1343,7 +1343,7 @@ void redraw_map_column(struct MapLayers *map, u16 layer, s16 col, s16 row, s16 d
     for (i = 0; i < 13; i++)
     {
         mapRow = (s16)(i + row) % map->mapRows[layer];
-        draw_metatile_2x2((struct MetatileMapObj *)map, layer, dstCol, (i + dstRow),
+        draw_metatile_2x2((struct MetatileMapObj *)map, layer, dstCol, i + dstRow,
                           map->tilemap[(layer << 11) + mapRow * layerStride + mapCol]);
     }
 }
@@ -2898,7 +2898,7 @@ void map_loader_map_obj_setup_sprites(struct MapLoaderObj *obj)
                 if ((list[cur].flags & SPRITE_ENTRY_SKIP) == 0)
                 {
                     obj->spriteSlots[cur] =
-                        sprite_alloc(obj->spriteCtx, 0xFF, (list[cur].arg | 0x5000), 0xFF, 0xFFFF, 0xFFFF);
+                        sprite_alloc(obj->spriteCtx, 0xFF, list[cur].arg | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
                 }
                 i = cur + 1;
             } while ((list[cur].flags & SPRITE_ENTRY_LAST) == 0);
@@ -3348,8 +3348,8 @@ void map_obj_setup_state_sprites(struct MapLoaderObj *obj)
                 cur = i;
                 if ((list[cur].flags & SPRITE_ENTRY_SKIP) == 0)
                 {
-                    obj->stateSpriteSlots[cur] = sprite_alloc(obj->stateSpriteCtx, 0xFF,
-                                                              (list[cur].arg | 0x5000), 0xFF, 0xFFFF, 0xFFFF);
+                    obj->stateSpriteSlots[cur] =
+                        sprite_alloc(obj->stateSpriteCtx, 0xFF, list[cur].arg | 0x5000, 0xFF, 0xFFFF, 0xFFFF);
                 }
                 i = cur + 1;
             } while ((list[cur].flags & SPRITE_ENTRY_LAST) == 0);

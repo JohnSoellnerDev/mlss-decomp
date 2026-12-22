@@ -946,8 +946,8 @@ void scene_build_state(struct SceneState *scene)
                     ((s32)(gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16, 0x20, 0, 0,
                     0x0600B800, gSceneStateTable_083CCAC0[scene->stateIndex].extraA);
     obj_setup_tiles((struct TileRing *)scene->bg1, gSceneStateTable_083CCAC0[scene->stateIndex].tilesB,
-                    ((gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16, 0x20, 0, 0,
-                    0x0600E800, gSceneStateTable_083CCAC0[scene->stateIndex].extraB);
+                    (gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21) >> 16, 0x20, 0, 0, 0x0600E800,
+                    gSceneStateTable_083CCAC0[scene->stateIndex].extraB);
 
     dst = (void **)&scene->timer;
     *dst = obj_init_timer(heap_alloc2(0x20, 1, gHeapTagTimer, 0));

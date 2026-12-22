@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/vt_slot.h"
-#include "struct/bit5.h"
 #include "struct/pair_frames.h"
 #include "struct/pair_sprite.h"
 #include "struct/bit1.h"
@@ -143,7 +142,7 @@ void pair_state_6c_76_step(struct Room *obj)
         struct FieldObj **slotA = &obj->subA;
 
         set_dir_and_offsets((struct FollowObj *)obj, (*slotA)->heading);
-        child_forward_obj_step_motion((*slotA), (struct FieldObj **)obj->entries);
+        child_forward_obj_step_motion(*slotA, (struct FieldObj **)obj->entries);
         moved = 1;
         break;
     }
@@ -155,7 +154,7 @@ void pair_state_6c_76_step(struct Room *obj)
 
         update_sub_bounds(obj);
         a = obj->subA;
-        if (!(a->u.bro.touch.bits.unk353_1))
+        if (!a->u.bro.touch.bits.unk353_1)
             update_linked_pos(a, obj->entries, 0, 1);
         queue_sub_motion(obj);
     }
@@ -166,7 +165,7 @@ void pair_state_6c_76_step(struct Room *obj)
         struct PairVtSlot *entry;
 
         pair_call_entry_routine(obj, *slotA);
-        obj_advance_motion((*slotA));
+        obj_advance_motion(*slotA);
         a = *slotA;
         entry = &((struct PairVtbl *)a->klass)->step68;
         entry->fn((u8 *)a + entry->offset);
@@ -175,8 +174,8 @@ void pair_state_6c_76_step(struct Room *obj)
             s32 idx;
 
             snap_to_tile_edge((struct TileObj *)(*slotA));
-            update_linked_pos((*slotA), obj->entries, 0, 0);
-            idx = obj_link_index((*slotA));
+            update_linked_pos(*slotA, obj->entries, 0, 0);
+            idx = obj_link_index(*slotA);
             if (idx >= 0)
             {
                 u32 linked = obj->linkFA.bits.lo4;
@@ -214,7 +213,7 @@ void pair_state_6c_76_step(struct Room *obj)
         {
             a->flags.bits.state = 3;
             (*slotA)->action = 0x74;
-            obj_set_id((*slotA), 0x1002);
+            obj_set_id(*slotA, 0x1002);
             {
                 struct FieldObj **slotB = &obj->subB;
 
@@ -257,7 +256,7 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct FieldObj *b = obj->subB;
 
-        if (!(b->u.bro.touch.bits.unk353_1))
+        if (!b->u.bro.touch.bits.unk353_1)
             update_linked_pos(b, obj->entries, 0, 1);
     }
     else
@@ -268,11 +267,11 @@ void pair_state_6c_76_step(struct Room *obj)
         struct PairVtSlot *entry;
 
         pair_call_entry_routine(obj, *slotB);
-        obj_advance_motion((*slotB));
+        obj_advance_motion(*slotB);
         b = *slotB;
         entry = &((struct PairVtbl *)b->klass)->step68;
         entry->fn((u8 *)b + entry->offset);
-        update_linked_pos((*slotB), obj->entries, 0, 0);
+        update_linked_pos(*slotB, obj->entries, 0, 0);
         sync_mode_353((struct SyncPair *)obj);
         a = obj->subA;
         if ((s16)a->action <= 0x73 && a->jumpFrame == -1)
@@ -393,8 +392,8 @@ void pair_state_6c_76_step(struct Room *obj)
         pair_turn_and_sample(obj, 0);
         (*slotB)->flags.bits.state = 4;
         obj_load_record((*slotB)->u.bro.attached, 7, 0, NULL, 0);
-        obj_set_id((*slotA), 0x104E);
-        obj_set_id((*slotB), 0x1033);
+        obj_set_id(*slotA, 0x104E);
+        obj_set_id(*slotB, 0x1033);
         ((struct Bit3 *)&obj->flags20A)->bit3 = 0;
         {
             struct FieldObj *a4 = *slotA;
@@ -481,7 +480,7 @@ void pair_state_6c_76_step(struct Room *obj)
         {
             b->flags.bits.state = 3;
             (*slotB)->action = 0x74;
-            obj_set_id((*slotB), 0x1001);
+            obj_set_id(*slotB, 0x1001);
             break;
         }
     }
@@ -499,7 +498,8 @@ void pair_state_6c_76_step(struct Room *obj)
 
             if (a->posZ + a->zOffset == a->prev.posZ + a->prev.zOffset &&
                 (a->zOffset == 0 || a->standingOn != -1) &&
-                (obj->subB->zOffset == 0 || obj->subB->standingOn != -1) && (*(u16 *)&a->touch & 0x7878) &&
+                (obj->subB->zOffset == 0 || obj->subB->standingOn != -1) &&
+                (a->touch.bits.objSides || a->touch.bits.tileSides) &&
                 ((a->speedX != 0 && a->speedY != 0) || (a->posX == a->prev.posX && a->posY == a->prev.posY)))
             {
                 struct FieldObj *a2;
@@ -588,7 +588,7 @@ void pair_state_6c_76_step(struct Room *obj)
                         {
                             struct FieldObj **slotA = &obj->subA;
 
-                            obj_set_id((*slotA), 0x1049);
+                            obj_set_id(*slotA, 0x1049);
                             unlink_d54((struct Sprite *)(*slotB)->u.bro.attached);
                             obj->subB->touch.bits.dir = obj->subA->touch.bits.dir;
                             obj->subB->posX =
@@ -675,25 +675,25 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct FieldObj **slotB = &obj->subB;
 
-        if ((overlaps_entry_lists(obj, (*slotB)) == 0 &&
+        if ((overlaps_entry_lists(obj, *slotB) == 0 &&
              ((*slotB)->zOffset == 0 || (*slotB)->standingOn != -1)) ||
-            obj_flags_2b5_07_set((*slotB)) == 0)
+            obj_flags_2b5_07_set(*slotB) == 0)
         {
             struct FieldObj **slotB2 = &obj->subB;
 
-            if (obj_flags_2b5_07_set((*slotB2)) == 1)
+            if (obj_flags_2b5_07_set(*slotB2) == 1)
             {
                 obj->subB->posX &= ~0xFF;
                 obj->subB->posY &= ~0xFF;
             }
-            obj_finish_move_step((*slotB2));
+            obj_finish_move_step(*slotB2);
             mode = 3;
         }
         else
         {
-            advance_obj_motion((*slotB), (struct ShapeRef **)obj->entries);
-            obj_advance_motion((*slotB));
-            update_linked_pos((*slotB), obj->entries, 0, 0);
+            advance_obj_motion(*slotB, (struct ShapeRef **)obj->entries);
+            obj_advance_motion(*slotB);
+            update_linked_pos(*slotB, obj->entries, 0, 0);
         }
         break;
     }
@@ -768,8 +768,8 @@ void pair_state_6c_76_step(struct Room *obj)
             }
             (*slotB)->flags.bits.state = 3;
             (*slotA)->flags.bits.state = 3;
-            obj_set_id((*slotB), 0x1001);
-            obj_set_id((*slotA), 0x1002);
+            obj_set_id(*slotB, 0x1001);
+            obj_set_id(*slotA, 0x1002);
             unlink_d54((struct Sprite *)(*slotB)->u.bro.attached);
             {
                 struct FieldObj *a = *slotA;

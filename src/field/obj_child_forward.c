@@ -7,10 +7,7 @@
 #include "struct/tile_obj.h"
 #include "struct/lo3_bits.h"
 #include "struct/bit6_bits.h"
-#include "struct/bit5.h"
 #include "struct/bit0.h"
-#include "struct/half_bit4.h"
-#include "struct/bits33_e.h"
 #include "struct/slot_state.h"
 #include "struct/vt_entry.h"
 #include "struct/obj_vtable.h"
@@ -48,7 +45,7 @@ void write_oam_entry(struct TileObj *obj, u16 cam_x, u16 cam_y)
 /* Releases the object's OAM block: takes it off the sprite list and clears flag bit 6 of unk0. */
 void obj_release_oam(struct TileObj *obj)
 {
-    unlink_d54(((struct Sprite *)obj->unk44));
+    unlink_d54((struct Sprite *)obj->unk44);
     ((struct Bit6Bits *)&obj->unk0)->bit6 = 0;
 }
 
@@ -118,7 +115,7 @@ u8 update_if_active(struct FieldObj *obj)
 {
     u8 moved = 0;
 
-    if ((*(u16 *)&obj->flags.bytes.b20C & 0x801) == 0x801 && (obj->u.bro.flags.bytes.b35A & 2) == 0)
+    if ((obj->flags.bits.active && obj->flags.bits.stoppedByTiles) && (obj->u.bro.flags.bytes.b35A & 2) == 0)
     {
         obj->u.bro.slideX = obj->posX;
         obj->u.bro.slideY = obj->posY;
@@ -131,9 +128,9 @@ u8 update_if_active(struct FieldObj *obj)
  * 2-bit facing selector from gFacingTable, indexed by dir2's top bits and type26's bits 2-3. */
 void update_facing_bits(struct FieldObj *obj)
 {
-    if (obj->jumpFrame == -1 && obj->move.bits.mode == 0)
+    if (obj->jumpFrame == -1 && obj->moveMode == 0)
     {
-        u32 facing = gFacingTable[((obj->heading >> 5) << 2) + (obj->touch.bits.slopeDir)];
+        u32 facing = gFacingTable[((obj->heading >> 5) << 2) + obj->touch.bits.slopeDir];
         obj->u.bro.touch.bits.slowdown = facing;
     }
 }
@@ -248,12 +245,12 @@ void child_forward_obj_step_motion(struct FieldObj *obj, struct FieldObj **entri
 {
     if (obj->flags.bits.active != 0)
     {
-        if (obj->move.bits.mode == 0)
+        if (obj->moveMode == 0)
         {
             obj->posX += obj->speedX;
             obj->posY += obj->speedY;
         }
-        if (!obj->move.bits.hold)
+        if (!obj->moveHeld)
         {
             motion_obj_step_motion(obj);
         }
@@ -280,14 +277,14 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
     }
     obj->u.enemy.flags.bits.unk33C_0 = 1;
     obj->u.enemy.flags.bits.linkMode = 0;
-    if (test_flag(gSaveData + 0x38C, NULL, ((obj->defWord1.word << 10) >> 20) + 0x960) == 1)
+    if (test_flag(gSaveData + 0x38C, NULL, obj->defWord1.bits.flagId + 0x960) == 1)
     {
         obj->flags.bits.active = 0;
         obj->flags.bits.visible = 0;
         if (obj->u.enemy.body != NULL)
         {
-            (*(struct FieldObj **)((u8 *)obj + 0x344))->flags.bits.active = 0;
-            (*(struct FieldObj **)((u8 *)obj + 0x344))->flags.bits.visible = 0;
+            obj->u.enemy.body->flags.bits.active = 0;
+            obj->u.enemy.body->flags.bits.visible = 0;
         }
     }
     return obj;
@@ -369,7 +366,7 @@ void obj_update_mode(struct FieldObj *obj)
                 u32 savedBit5 = obj->u.enemy.flags.bits.savedAirborne;
 
                 obj->flags.bits.airborne = savedBit5;
-                obj->heading = (obj->u.enemy.savedHeading);
+                obj->heading = obj->u.enemy.savedHeading;
                 obj->spriteOfsX = left;
                 obj->u.enemy.flags.bits.unk33C_0 = 1;
                 if (obj->u.enemy.flags.bits.statePending)
@@ -426,12 +423,12 @@ void obj_refresh_child_sprite(struct FieldObj *obj)
         struct VtEntry *childRefresh;
 
         child->flags.bits.active = 0;
-        (obj->u.enemy.body)->sprite->flags.bits.hold = 1;
+        obj->u.enemy.body->sprite->flags.bits.hold = 1;
         linked = obj->u.enemy.body;
         childRefresh = (struct VtEntry *)((u8 *)linked->klass + 0x80);
         childRefresh->fn((u8 *)linked + childRefresh->off, 2);
     }
-    set_flag(gSaveData + 0x38C, NULL, ((obj->defWord1.word << 10) >> 20) + 0x960, 1);
+    set_flag(gSaveData + 0x38C, NULL, obj->defWord1.bits.flagId + 0x960, 1);
 }
 
 struct Mid2At1

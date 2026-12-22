@@ -261,7 +261,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     if (obj->flags34.bits.hasSave)
     {
         text_set_string(obj->heap2C, 0, 0x2B,
-                        (((const struct LangText *)(gText + 0x110DE4))->text[gSys.lang] + 2));
+                        ((const struct LangText *)(gText + 0x110DE4))->text[gSys.lang] + 2);
         do
         {
             struct TextPrinter *voice = obj->heap2C;
@@ -325,7 +325,7 @@ done:
     for (k = 0; k < obj->selMax38;)
     {
         text = (void *)area_table_lookup_081240AC(gStyleRecordPtrs[obj->style35][k].area);
-        text_set_string(obj->heap2C, 0, (++k << 4), text);
+        text_set_string(obj->heap2C, 0, ++k << 4, text);
         do
         {
             void *voice = obj->heap2C;
@@ -1234,10 +1234,10 @@ void map_obj_draw_obj_setup_sprites(struct MapScene *obj, u32 count)
     for (y = 0x64; y < 0xA0; i++, j++, y += 20)
     {
         slot = &obj->sprites[i];
-        obj_load_record((*slot), table[((*lang) * 3) + j], 0, NULL, 0);
+        obj_load_record(*slot, table[((*lang) * 3) + j], 0, NULL, 0);
         (*slot)->x = 0xB4;
         (*slot)->y = y;
-        sprite_update_cd0((*slot));
+        sprite_update_cd0(*slot);
     }
 
     obj_load_record(obj->sprites[1], 0xD, 0, NULL, 0);

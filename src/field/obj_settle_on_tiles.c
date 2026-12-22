@@ -63,7 +63,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
 
     if (cellStep == 0)
     {
-        if (!(obj->flags.bits.active))
+        if (!obj->flags.bits.active)
             return;
         if (obj->flags.bits.disabled)
             return;
@@ -485,7 +485,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
 
             zb = topLim - bestC;
             if (cellStep == 0 && obj->zOffset == 0 && zb <= obj->moveSpeed + 0x100 &&
-                ((obj->flags.bits.stoppedByTiles) ||
+                (obj->flags.bits.stoppedByTiles ||
                  (obj->prev.zOffset == 0 && (bestTile->mode & obj->touch.bits.layers))))
                 zb = 0;
             obj->zOffset = zb;
@@ -597,7 +597,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
 
             zb = topLim - bestA;
             if (cellStep == 0 && obj->zOffset == 0 && zb <= obj->moveSpeed + 0x100 &&
-                ((obj->flags.bits.stoppedByTiles) ||
+                (obj->flags.bits.stoppedByTiles ||
                  (obj->prev.zOffset == 0 && (bestATile->mode & obj->touch.bits.layers))))
                 zb = 0;
             obj->zOffset = zb;
@@ -621,12 +621,12 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         if (obj->jumpFrame >= 0)
             obj->jumpStartOffset += obj->prev.posZ - obj->posZ;
         if (found)
-            ((struct FieldBits24 *)&obj->touch.bytes.b24)->b15 = 1;
+            obj->touch.bits.tileContact = 1;
         else if (obj->zOffset == 0)
-            ((struct FieldBits24 *)&obj->touch.bytes.b24)->b15 = 2;
+            obj->touch.bits.tileContact = 2;
     }
 
-    if (obj->zOffset > 0 && obj->jumpFrame == -1 && (obj->flags.bits.unk20D_6) && (s8)obj->standingOn == -1 &&
+    if (obj->zOffset > 0 && obj->jumpFrame == -1 && obj->flags.bits.unk20D_6 && (s8)obj->standingOn == -1 &&
         cellStep == 0)
     {
         if (obj->zOffset <= obj->moveSpeed && ((struct GroundBits *)&obj->touch.bytes.b26)->art)

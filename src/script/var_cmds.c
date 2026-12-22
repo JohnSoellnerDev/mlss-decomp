@@ -293,7 +293,7 @@ u32 cmd_update_and_store(void *ctx, struct ScriptObj *obj, s32 *cmd, u32 mid)
             s32 old = value;
 
             value = old + delta;
-            give_reward((sel >> 7), sel & 0x7F, delta);
+            give_reward(sel >> 7, sel & 0x7F, delta);
             ok = *field == value;
         }
         break;
@@ -1438,7 +1438,7 @@ u32 map_rects_cmd(void *ctx, struct ScriptObj *obj, void *unused, u32 *slotArg)
     if ((s32)*slotArg <= 4)
     {
         clear_slot_rect((struct ObjWithState *)obj, *slotArg);
-        copy_map_rects((struct ObjWithState *)obj, ((0x1000000 << *slotArg) >> 24));
+        copy_map_rects((struct ObjWithState *)obj, (0x1000000 << *slotArg) >> 24);
     }
     else
     {
@@ -1574,7 +1574,7 @@ void update_owner_objects(u8 *owner)
         state = obj + 0x58;
         if (*(u16 *)(state + 0xA0) & 0x1B6)
             continue;
-        set_var((gEffectState + 0x4B0), obj + 0x70, gSaveData + 0x38C, NULL, 0x33, i);
+        set_var(gEffectState + 0x4B0, obj + 0x70, gSaveData + 0x38C, NULL, 0x33, i);
         objPtr = *objs;
         if ((state[0xA0] ^ 1) & 1)
             continue;
@@ -1636,7 +1636,7 @@ void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptObj *oth
         {
             if (other->halfA0 & 0x200)
             {
-                ((struct Lo3Bits *)&obj->flags.bytes.b214)->lo3 = 0;
+                obj->flags.bits.state = 0;
                 other->halfA0 &= 0xFDDF;
                 return;
             }
@@ -1846,10 +1846,8 @@ u32 step_effect_slot(u8 *owner, u32 index, u8 *state)
             obj->ai.thread.flags &= ~0x80;
             obj->prev.heading = es->slotValue[n];
             obj->heading = es->slotValue[n];
-            if ((obj->flags.bytes.b20C & 0x10) || (obj->flags.bytes.b214 & 7) == 3 ||
-                (obj->flags.bytes.b214 & 7) == 4)
-                ((struct Lo3Bits *)&obj->touch.bytes.b24)->lo3 =
-                    ((struct EffectSlotState *)gEffectState)->slotValue[n] >> 5;
+            if (obj->flags.bits.unk20C_4 || obj->flags.bits.state == 3 || obj->flags.bits.state == 4)
+                obj->touch.bits.dir = ((struct EffectSlotState *)gEffectState)->slotValue[n] >> 5;
         }
     }
     if (slot->halfA0 & ~0x403)

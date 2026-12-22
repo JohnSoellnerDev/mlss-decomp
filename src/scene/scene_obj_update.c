@@ -243,7 +243,7 @@ void scene_obj_update(struct Room *obj)
         }
         update_link_slot();
         obj_sequence_step(obj);
-        if (!(obj->subA->u.bro.flags.bytes.b358 & 8) && obj_test_mode(obj, 6))
+        if (!obj->subA->u.bro.flags.bits.unk358_3 && obj_test_mode(obj, 6))
             advance_pair_frames(obj, 3);
         if (*(u32 *)&obj->flags208 & 0x10000100)
             break;
@@ -295,13 +295,11 @@ void scene_obj_update(struct Room *obj)
             break;
         if (((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14 != -1)
         {
-            ((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame10 =
-                ((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14;
-            ((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14 = -1;
+            obj->subB->u.bro.slot->unk10 = obj->subB->u.bro.slot->unk12[2];
+            obj->subB->u.bro.slot->unk12[2] = -1;
         }
-        ((struct ScenePartSprite *)obj->subA->u.bro.slot)->frame14 =
-            ((struct ScenePartSprite *)obj->subA->u.bro.slot)->frame10;
-        ((struct ScenePartSprite *)obj->subA->u.bro.slot)->frame10 = 0;
+        obj->subA->u.bro.slot->unk12[2] = obj->subA->u.bro.slot->unk10;
+        obj->subA->u.bro.slot->unk10 = 0;
         if (MEMBER(obj, 0xFA, SceneBitsFA).field == MEMBER(obj, 0x208, SceneBitsW).b2)
             MEMBER(obj, 0xFA, SceneBitsFA).field ^= 1;
         MEMBER(obj, 0x208, SceneBitsW).b2 ^= 1;
@@ -315,10 +313,10 @@ void scene_obj_update(struct Room *obj)
         obj->subB = obj->entries[MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
         MEMBER(obj->subA, 0x352, SceneBits8).b7 = 1;
         MEMBER(obj->subB, 0x352, SceneBits8).b7 = 0;
-        ((struct ScenePartSprite *)obj->subA->u.bro.slot)->half4 = 1;
-        ((struct ScenePartSprite *)obj->subA->u.bro.slot)->half6 = 0x100;
-        ((struct ScenePartSprite *)obj->subB->u.bro.slot)->half4 = 2;
-        ((struct ScenePartSprite *)obj->subB->u.bro.slot)->half6 = 0x200;
+        obj->subA->u.bro.slot->unk4 = 1;
+        obj->subA->u.bro.slot->unk6 = 0x100;
+        obj->subB->u.bro.slot->unk4 = 2;
+        obj->subB->u.bro.slot->unk6 = 0x200;
         MEMBER(obj->subA, 0x351, SceneBits8).b6 = 0;
         MEMBER(obj->subB, 0x351, SceneBits8).b6 = 0;
         advance_anim_frame(obj, obj->subA, 0, 0);
@@ -481,16 +479,14 @@ void scene_obj_update(struct Room *obj)
                         set_slot_value(!(obj->flags208 & 4) ? 0x1B : 9, -1);
                     else if (((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14 != -1)
                     {
-                        ((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame10 =
-                            ((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14;
-                        ((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14 = -1;
+                        obj->subB->u.bro.slot->unk10 = obj->subB->u.bro.slot->unk12[2];
+                        obj->subB->u.bro.slot->unk12[2] = -1;
                     }
                     start_sub_pair_step(obj, 0);
                     if (MEMBER(obj, 0x2D8, SceneBits2D8).lo5 != 0x1F)
                     {
-                        ((struct ScenePartSprite *)obj->subA->u.bro.slot)->frame14 =
-                            ((struct ScenePartSprite *)obj->subA->u.bro.slot)->frame10;
-                        ((struct ScenePartSprite *)obj->subA->u.bro.slot)->frame10 = 0;
+                        obj->subA->u.bro.slot->unk12[2] = obj->subA->u.bro.slot->unk10;
+                        obj->subA->u.bro.slot->unk10 = 0;
                     }
                 }
             }
@@ -540,7 +536,7 @@ void scene_obj_update(struct Room *obj)
 
             for (; j != 0; j--, list++)
             {
-                if (!((*list)->flags.bytes.b216 & 0x20))
+                if (!(*list)->flags.bits.disabled)
                     obj_step_anim((u8 *)(*list), obj->task.runCount);
             }
         }
@@ -552,8 +548,8 @@ void scene_obj_update(struct Room *obj)
             j = obj->motionCount;
             for (; j != 0; j--, parts++)
             {
-                if (!((*parts)->move.bytes.b2B5 & 8))
-                    motion_obj_step_motion((*parts));
+                if (!(*parts)->moveHeld)
+                    motion_obj_step_motion(*parts);
             }
         }
         if (obj->flags209 & 1)
@@ -562,7 +558,7 @@ void scene_obj_update(struct Room *obj)
         {
             if (obj->flags291 & 1)
                 step_sub_pair(obj);
-            else if (obj->subA->u.bro.flags.bytes.b358 & 8)
+            else if (obj->subA->u.bro.flags.bits.unk358_3)
                 obj_pair_tick(obj);
             else
                 pair_frame_update((struct CtPair *)obj);
@@ -730,7 +726,7 @@ void scene_obj_update(struct Room *obj)
         }
         update_entry_sprites(obj);
         update_obj_list();
-        if (obj->subA->u.bro.touch.bytes.b350 & 0x3F)
+        if (obj->subA->u.bro.touch.bits.sides || obj->subA->u.bro.touch.bits.kind)
             obj->half11E = *obj->keys;
     }
 

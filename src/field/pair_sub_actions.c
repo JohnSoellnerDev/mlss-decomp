@@ -277,7 +277,7 @@ void shift_and_advance_pair_subs(struct Room *obj, u32 subMask)
     if ((subMask & 2) != 0)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, obj->subB, ((u32)obj->flags208 << 27) >> 31, 0);
     }
 }
 
@@ -293,7 +293,7 @@ void advance_pair_frames(struct Room *obj, u32 unitMask)
     if ((unitMask & 2) != 0)
     {
         obj->subB->u.bro.slot->unk11 = 0;
-        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, obj->subB, ((u32)obj->flags208 << 27) >> 31, 0);
     }
 }
 
@@ -414,7 +414,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
             src = obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx];
             if ((obj->flags2A8 & 0x20) != 0)
             {
-                src = (src->u.enemy.body);
+                src = src->u.enemy.body;
             }
             srcX = ((struct Sprite *)src->sprite)->x;
             srcY = ((struct Sprite *)src->sprite)->y;
@@ -529,7 +529,7 @@ void update_obj_pair_anim(struct Room *obj)
         src = obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx];
         if ((obj->flags2A8 & 0x20) != 0)
         {
-            src = (src->u.enemy.body);
+            src = src->u.enemy.body;
         }
         srcX = ((struct Sprite *)src->sprite)->x;
         srcY = ((struct Sprite *)src->sprite)->y;

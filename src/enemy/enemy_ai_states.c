@@ -939,8 +939,8 @@ void enemy_sway_then_check(void *owner, struct FieldObj *ent, void **out)
     s16 box[8];
 
     ent->sprite->animSpeed =
-        ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(((s16)ent->axisACur), 0x100);
-    ent->axisACur += ent->axisAStep;
+        ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))((s16)ent->scaleXStart, 0x100);
+    ent->scaleXStart += ent->scaleXStep;
     if (--ent->ai.waitTimer == 0)
     {
         s8 *mode = &ent->flags.bytes.b214;
@@ -1199,7 +1199,7 @@ u8 enemy_sensor_hit(struct FieldObj *ent, struct FieldObj *target)
 
     for (i = 0; i < boxCount; i++)
     {
-        obj_box_to_stack(sensorBox, ent, 0x22, (((i << 19) + 0xC0000) >> 16));
+        obj_box_to_stack(sensorBox, ent, 0x22, ((i << 19) + 0xC0000) >> 16);
         if (point_in_box(sensorBox, target, 0x7FFF, 0))
         {
             return 1;
@@ -1596,7 +1596,7 @@ void enemy_contact_state_handler(struct Room *owner, struct FieldObj *ent, void 
     struct FieldObj *hero;
 
     (*handler)(owner, ent, handler);
-    if (!(ent->ai.flags.bits.b0))
+    if (!ent->ai.flags.bits.b0)
     {
         return;
     }
@@ -1683,7 +1683,7 @@ void enemy_enter_contact_state(void *owner, struct FieldObj *ent)
 void enemy_mark_and_enter_contact(void *owner, struct FieldObj *ent)
 {
     ent->u.enemy.flags.bits.unk33E_4 = 1;
-    ent->move.bits.unk2B6_6 = 1;
+    ent->unk2B6_6 = 1;
     enemy_enter_contact_state(owner, ent);
 }
 
@@ -1880,7 +1880,7 @@ void enemy_chase_owner_step(struct Room *owner, struct FieldObj *ent)
     {
         dir = 0xFFFF;
     }
-    if (dir != (ent->touch.bits.dir))
+    if (dir != ent->touch.bits.dir)
     {
         obj_set_stage(ent, dir);
     }
@@ -2305,9 +2305,9 @@ void enemy_move_body(struct Room *owner, struct FieldObj *ent, u32 *state_out)
         }
     }
     {
-        if ((*(u32 *)&body->flags.bytes.b20C & 0x02000001) == 0 ||
-            (*(u32 *)((u8 *)body + 0x24) & 0x1F800) != 0 || body->flags.bits.disabled ||
-            body->touch.bits.touched || body->prev.touch.bits.objSides != 0 || hit != 0)
+        if ((!body->flags.bits.active && !body->flags.bits.visible) ||
+            (body->touch.bits.tileSides || body->touch.bits.tileContact) || body->flags.bits.disabled ||
+            body->touch.bits.touchedBro || body->prev.touch.bits.objSides != 0 || hit != 0)
         {
             u8 wait;
 
@@ -2437,7 +2437,7 @@ void enemy_stop_tracking(struct Room *owner, struct FieldObj *ent)
     ent->flags.bits.state = 0;
     ent->flags.bits.unk210_3 = 0;
     ent->flags.bits.usesUpperFloor = 0;
-    ent->move.bits.unk2B6_6 = 1;
+    ent->unk2B6_6 = 1;
     enemy_contact_engage(owner, ent);
 }
 
@@ -2526,7 +2526,7 @@ void enemy_idle_runner(struct Room *owner, struct FieldObj *ent)
     {
         dir = 0xFFFF;
     }
-    if (dir != (ent->touch.bits.dir))
+    if (dir != ent->touch.bits.dir)
     {
         obj_set_stage(ent, dir);
     }
@@ -2613,7 +2613,7 @@ void enemy_idle_update(struct Room *owner, struct FieldObj *ent)
             !ent->u.enemy.body->flags.bits.active)
         {
             obj_set_cell_coord(
-                ent, gFrameAttrTable[((ent->flags.bits.dirMode) << 4) + (ent->touch.bits.dir) + 8] + 4, 0);
+                ent, gFrameAttrTable[(ent->flags.bits.dirMode << 4) + ent->touch.bits.dir + 8] + 4, 0);
             flags_obj_set_mode(ent, 0x10);
             *(void **)(ai + 0x140) = enemy_timer_step;
             *(void **)(ai + 0x144) = enemy_run_body_handler;
@@ -2704,8 +2704,7 @@ void enemy_timer_step(struct Room *owner, struct FieldObj *ent)
             if (++*timer == 6)
             {
                 obj_set_cell_coord(
-                    ent, gFrameAttrTable[((ent->flags.bits.dirMode) << 4) + (ent->touch.bits.dir) + 8] + 8,
-                    0);
+                    ent, gFrameAttrTable[(ent->flags.bits.dirMode << 4) + ent->touch.bits.dir + 8] + 8, 0);
                 (*timer)++;
                 ent->sprite->flags.bits.mode = 1;
             }
@@ -2718,7 +2717,7 @@ void enemy_timer_step(struct Room *owner, struct FieldObj *ent)
     idx = rand_below(4, mt19937_next());
     offset = (*(s8 **)(ai + 0x158))[idx + 0x3A];
     ent->flags.bits.unk20D_2 = 0;
-    dir = gFrameAttrTable[((ent->flags.bits.dirMode) << 4) + (ent->touch.bits.dir) + 8];
+    dir = gFrameAttrTable[(ent->flags.bits.dirMode << 4) + ent->touch.bits.dir + 8];
     {
         u8 cell = dir;
 
@@ -2789,7 +2788,7 @@ void enemy_body_contact(struct Room *owner, struct FieldObj *ent, u32 *state_out
         *state_out = 0;
         return;
     }
-    dir = gFrameAttrTable[((ent->flags.bits.dirMode) << 4) + (ent->touch.bits.dir) + 8];
+    dir = gFrameAttrTable[(ent->flags.bits.dirMode << 4) + ent->touch.bits.dir + 8];
     /* a move relative to the body, out to the edge of the coordinate range */
     switch (dir)
     {
@@ -3439,7 +3438,7 @@ void enemy_stop_tracking_b(struct Room *owner, struct FieldObj *ent)
 {
     ent->u.enemy.flags.bits.unk33E_4 = 1;
     ent->u.enemy.body->flags.bits.unk20D_2 = 0;
-    ent->move.bits.unk2B6_6 = 1;
+    ent->unk2B6_6 = 1;
     ent->u.enemy.body->ai.handler[0] = NULL;
     ent->u.enemy.flags.bits.unk33D_3 = 1;
     enemy_setup_wait_b(owner, ent);
@@ -4870,7 +4869,7 @@ void enemy_collide_settle(struct Room *owner, struct FieldObj *ent, u32 *out)
         partner = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
     kick = (u16 *)(pick * 2 + (u32)table);
     collide_react((u32)owner, ent, partner, kick[0x18], kick[0], (s8)table[0x40], (s8)table[0x41], 0x22, 0);
-    obj_set_cell_coord(ent, gFrameAttrTable[((ent->flags.bits.dirMode) << 4) + (ent->touch.bits.dir) + 8], 0);
+    obj_set_cell_coord(ent, gFrameAttrTable[(ent->flags.bits.dirMode << 4) + ent->touch.bits.dir + 8], 0);
     ent->flags.bits.state = 3;
     ent->sprite->animSpeed = kick[4];
     ent->sprite->flags.bits.mode = 0;
@@ -4918,7 +4917,7 @@ void enemy_idle_walk(struct Room *owner, struct FieldObj *ent, u32 *out)
         *(u16 *)(ai + 0x17A) = wait;
         /* the standing cell for (unk216 bits 2-3, direction) */
         obj_set_cell_coord(
-            ent, gFrameAttrTable[((ent->flags.bits.dirMode) << 4) + (ent->touch.bits.dir) + 8] + 0x10, 0);
+            ent, gFrameAttrTable[(ent->flags.bits.dirMode << 4) + ent->touch.bits.dir + 8] + 0x10, 0);
         ent->flags.bits.state = 1;
         ent->sprite->flags.bits.mode = 0;
     }
@@ -4947,8 +4946,7 @@ void enemy_pose_a(struct Room *owner, struct FieldObj *ent, u32 *out)
 
     *variantIndex = variant;
     /* the pose cell for (unk216 bits 2-3, direction) */
-    obj_set_cell_coord(ent, gFrameAttrTable[((ent->flags.bits.dirMode) << 4) + (ent->touch.bits.dir) + 8] + 4,
-                       0);
+    obj_set_cell_coord(ent, gFrameAttrTable[(ent->flags.bits.dirMode << 4) + ent->touch.bits.dir + 8] + 4, 0);
     ent->flags.bits.state = 4;
     ent->sprite->flags.bits.mode = 1;
     /* animation speed: the record's byte at 0x22 + variant */
@@ -4986,7 +4984,7 @@ void enemy_face_owner(struct Room *owner, struct FieldObj *ent, u32 *out)
             ent->ai.waitTimer = *(s8 *)((ent->ai.index + recBase) + 0x26);
             /* the animation cell for (unk216 bits 2-3, direction) */
             obj_set_cell_coord(
-                ent, gFrameAttrTable[((ent->flags.bits.dirMode) << 4) + (ent->touch.bits.dir) + 8] + 8, 0);
+                ent, gFrameAttrTable[(ent->flags.bits.dirMode << 4) + ent->touch.bits.dir + 8] + 8, 0);
             ent->sprite->flags.bits.mode = 0;
             ent->ai.flags.bits.b0 = 0;
         }
@@ -5022,7 +5020,7 @@ void enemy_face_owner(struct Room *owner, struct FieldObj *ent, u32 *out)
             direction->mode = ((~dy) >> 31) & down;
         }
         obj_set_cell_coord(
-            ent, gFrameAttrTable[((ent->flags.bits.dirMode) << 4) + (ent->touch.bits.dir) + 8] + 0xC, 0);
+            ent, gFrameAttrTable[(ent->flags.bits.dirMode << 4) + ent->touch.bits.dir + 8] + 0xC, 0);
         ent->flags.bits.state = 1;
         ent->sprite->flags.bits.mode = 1;
         out[0] = (u32)enemy_place_on_owner;
@@ -5079,18 +5077,18 @@ void enemy_place_on_owner(struct Room *owner, struct FieldObj *ent, u32 *out)
     body->pivotZ = body->posZ;
     body->arcPos = 0;
     body->arcAngle = 0;
-    body->axisAStep = 0x100;
-    body->axisBStep = 0x180;
-    body->axisEOffset = 0;
-    body->axisETarget = 0;
-    body->axisCStep = 0xC0;
-    body->axisDStep = 0x140;
+    body->scaleXStep = 0x100;
+    body->scaleYStep = 0x180;
+    body->rotationOffset = 0;
+    body->rotationTarget = 0;
+    body->stretchXStep = 0xC0;
+    body->stretchYStep = 0x140;
 
     /* swing timer: the record's u16 at 0x2A for this enemy's index */
     timer = *(u16 *)((u8 *)rec + ai[0xBC] * 2 + 0x2A);
     ai[0xBD] = timer;
-    obj_set_cell_coord(
-        ent, gFrameAttrTable[((ent->flags.bits.dirMode) << 4) + (ent->touch.bits.dir) + 8] + 0x10, 0);
+    obj_set_cell_coord(ent, gFrameAttrTable[(ent->flags.bits.dirMode << 4) + ent->touch.bits.dir + 8] + 0x10,
+                       0);
     ent->flags.bits.state = 1;
     ent->sprite->flags.bits.mode = 0;
     *out = (u32)enemy_after_step_906c;
@@ -5130,8 +5128,8 @@ void enemy_after_step_906c(struct Room *owner, struct FieldObj *ent, u32 *next)
     if (widths_overlap_x(body, target) != 0 && heights_overlap_y(body, target) != 0 &&
         ((s16)target->action) == 5)
     {
-        body->axisCStep = 0x500;
-        body->axisDStep = 0x500;
+        body->stretchXStep = 0x500;
+        body->stretchYStep = 0x500;
         body->flags.bits.stoppedByTiles = 0;
         next[0] = (u32)bump_attack_enemy_move_3d_step;
     }
@@ -5150,17 +5148,17 @@ void enemy_after_step_906c(struct Room *owner, struct FieldObj *ent, u32 *next)
         }
         /* the radius rates follow the speed and keep their sign */
         rateX = speed;
-        if ((s16)body->axisAStep < 0)
+        if ((s16)body->scaleXStep < 0)
         {
             rateX = -rateX;
         }
-        body->axisAStep = rateX;
+        body->scaleXStep = rateX;
         rateY = speed + 0x80;
-        if ((s16)body->axisBStep < 0)
+        if ((s16)body->scaleYStep < 0)
         {
             rateY = -rateY;
         }
-        body->axisBStep = rateY;
+        body->scaleYStep = rateY;
 
         /* the angle along the longer axis to the brother turns faster */
         distX = target->posX - body->posX;
@@ -5175,13 +5173,13 @@ void enemy_after_step_906c(struct Room *owner, struct FieldObj *ent, u32 *next)
         }
         if (distX >= distY)
         {
-            body->axisCStep = 0x140;
-            body->axisDStep = 0xC0;
+            body->stretchXStep = 0x140;
+            body->stretchYStep = 0xC0;
         }
         else
         {
-            body->axisCStep = 0xC0;
-            body->axisDStep = 0x140;
+            body->stretchXStep = 0xC0;
+            body->stretchYStep = 0x140;
         }
         start_move_to_3d(body, target->posX, target->posY, targetZ, speed, zero);
 
@@ -5196,36 +5194,36 @@ void enemy_after_step_906c(struct Room *owner, struct FieldObj *ent, u32 *next)
             s32 cosX;
             s32 sinY;
 
-            cosX = gCosineTable[(body->axisEOffset / 0x100) & 0xFF] / 0x40;
-            sinY = gSineTable[(body->axisETarget / 0x100) & 0xFF] / 0x40;
+            cosX = gCosineTable[(body->rotationOffset / 0x100) & 0xFF] / 0x40;
+            sinY = gSineTable[(body->rotationTarget / 0x100) & 0xFF] / 0x40;
             body->posX =
                 body->pivotX + cosX * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->arcPos, 0x100);
             body->posY =
                 body->pivotY + sinY * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->arcAngle, 0x100);
         }
         body->zOffset += body->gravity;
-        body->axisEOffset = (((body->axisEOffset + (s16)body->axisCStep) / 0x100) & 0xFF) << 8;
-        body->axisETarget = ((((s32)body->axisETarget + (s16)body->axisDStep) / 0x100) & 0xFF) << 8;
+        body->rotationOffset = (((body->rotationOffset + (s16)body->stretchXStep) / 0x100) & 0xFF) << 8;
+        body->rotationTarget = ((((s32)body->rotationTarget + (s16)body->stretchYStep) / 0x100) & 0xFF) << 8;
         /* the radii bounce between 0 and 22 * speed */
-        body->arcPos += (s16)body->axisAStep;
+        body->arcPos += (s16)body->scaleXStep;
         if (body->arcPos < 0 || body->arcPos > speed * 0x16)
         {
-            body->move.bits.axisA = 1;
+            body->scaleXMode = 1;
         }
-        body->arcAngle += (s16)body->axisBStep;
+        body->arcAngle += (s16)body->scaleYStep;
         if ((s32)body->arcAngle < 0 || body->arcAngle > speed * 0x16)
         {
-            body->move.bits.axisB = 1;
+            body->scaleYMode = 1;
         }
-        if (body->move.bits.axisA != 0)
+        if (body->scaleXMode != 0)
         {
-            body->axisAStep = -body->axisAStep;
-            body->move.bits.axisA = 0;
+            body->scaleXStep = -body->scaleXStep;
+            body->scaleXMode = 0;
         }
-        if (body->move.bits.axisB != 0)
+        if (body->scaleYMode != 0)
         {
-            body->axisBStep = -body->axisBStep;
-            body->move.bits.axisB = 0;
+            body->scaleYStep = -body->scaleYStep;
+            body->scaleYMode = 0;
         }
         if (!body->flags.bits.active)
         {
@@ -5245,12 +5243,12 @@ void enemy_after_step_906c(struct Room *owner, struct FieldObj *ent, u32 *next)
         body->pivotY = body->posY;
         body->arcPos = 0;
         body->arcAngle = 0;
-        body->axisAStep = 0x100;
-        body->axisBStep = 0x100;
-        body->axisEOffset = 0;
-        body->axisETarget = 0;
-        body->axisCStep = 0x500;
-        body->axisDStep = 0x500;
+        body->scaleXStep = 0x100;
+        body->scaleYStep = 0x100;
+        body->rotationOffset = 0;
+        body->rotationTarget = 0;
+        body->stretchXStep = 0x500;
+        body->stretchYStep = 0x500;
         body->flags.bits.stoppedByTiles = 0;
         next[0] = (u32)bump_attack_enemy_move_3d_step;
     }
@@ -5268,33 +5266,33 @@ void bump_attack_enemy_move_3d_step(struct Room *owner, struct FieldObj *ent, u3
     u16 riseStep;
 
     body = ent->u.enemy.body;
-    cosScaled = gCosineTable[((s32)body->axisEOffset / 0x100) & 0xFF] / 0x40;
-    sinScaled = gSineTable[((s32)body->axisETarget / 0x100) & 0xFF] / 0x40;
+    cosScaled = gCosineTable[((s32)body->rotationOffset / 0x100) & 0xFF] / 0x40;
+    sinScaled = gSineTable[((s32)body->rotationTarget / 0x100) & 0xFF] / 0x40;
     body->posX = body->pivotX + cosScaled * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->arcPos, 0x100);
     body->posY = body->pivotY + sinScaled * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->arcAngle, 0x100);
     riseStep = *(u16 *)(body->ai.index * 2 + (u32)body->ai.rec + 0x42);
     body->zOffset += riseStep;
-    body->axisAStep = riseStep;
-    body->axisBStep = riseStep + 0x80;
-    body->arcPos += (s16)body->axisAStep;
+    body->scaleXStep = riseStep;
+    body->scaleYStep = riseStep + 0x80;
+    body->arcPos += (s16)body->scaleXStep;
     if (body->arcPos < 0 || body->arcPos > riseStep + 0xC00)
     {
         body->arcPos = riseStep + 0xC00;
     }
-    body->arcAngle += (s16)body->axisBStep;
+    body->arcAngle += (s16)body->scaleYStep;
     if (body->arcAngle < 0 || body->arcAngle > riseStep + 0xC00)
     {
         body->arcAngle = riseStep + 0xC00;
     }
-    body->axisEOffset += (s16)body->axisCStep;
-    if ((s32)body->axisEOffset > 0xFF00)
+    body->rotationOffset += (s16)body->stretchXStep;
+    if ((s32)body->rotationOffset > 0xFF00)
     {
-        body->axisEOffset = 0;
+        body->rotationOffset = 0;
     }
-    body->axisETarget += (s16)body->axisDStep;
-    if ((s32)body->axisETarget > 0xFF00)
+    body->rotationTarget += (s16)body->stretchYStep;
+    if ((s32)body->rotationTarget > 0xFF00)
     {
-        body->axisETarget = 0;
+        body->rotationTarget = 0;
     }
     body->speedX = body->posX - body->prev.posX;
     body->speedY = body->posY - body->prev.posY;
@@ -5320,7 +5318,7 @@ void enemy_place_body_quadrant(struct FieldObj *part)
     u8 quarter;
 
     carrier = part->u.enemy.body;
-    quarter = gFrameAttrTable[((carrier->flags.bits.dirMode) << 4) + (carrier->touch.bits.dir) + 8];
+    quarter = gFrameAttrTable[(carrier->flags.bits.dirMode << 4) + carrier->touch.bits.dir + 8];
     switch (quarter)
     {
     case 0:

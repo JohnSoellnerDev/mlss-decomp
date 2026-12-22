@@ -65,7 +65,7 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
     start_axis_move(ent, ent->posZ + (rise << 8), ent->moveTime, 0);
     obj_set_cell_coord(ent, 0, 2);
     ent->flags.bits.state = 1;
-    ((struct Mode3 *)&ent->touch.bytes.b24)->mode = 0;
+    ent->touch.bits.dir = 0;
     /* ai + 0x178 is ent->index */
     ent->sprite->animSpeed = *(u16 *)(params + *(u16 *)(ai + 0x178) * 2 + 8);
     ((struct Flags8 *)(ai + 0x17E))->bit0 = 0;
@@ -86,7 +86,7 @@ void enemy_fall_landing_step(struct Room *owner, struct FieldObj *ent, u32 *stat
 
     params = (u8 *)ent + 0x100;
     sensor = ent->ai.sensor;
-    if (((struct Flags8 *)&ent->ai.flags.byte)->bit0 == 0)
+    if (ent->ai.flags.bits.b0 == 0)
     {
         if (ent->sprite->frame > 1)
         {
@@ -99,8 +99,8 @@ void enemy_fall_landing_step(struct Room *owner, struct FieldObj *ent, u32 *stat
             ent->moveDestZ = (u16)sensor[4] << 8;
             ent->moveStepZ = *(u16 *)(params + ent->ai.index * 2 + 0x28);
             ent->flags.bits.state = 1;
-            ((struct Mode3 *)&ent->touch.bytes.b24)->mode = 0;
-            ((struct Flags8 *)&ent->ai.flags.byte)->bit0 = 1;
+            ent->touch.bits.dir = 0;
+            ent->ai.flags.bits.b0 = 1;
         }
     }
     else
@@ -169,7 +169,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, u32 *stateOu
     start_move_to_3d(ent, dx, dy, z, speed, (u8)1);
     obj_set_cell_coord(ent, 0, 2);
     ent->flags.bits.state = 1;
-    ((struct Mode3 *)&ent->touch.bytes.b24)->mode = 0;
+    ent->touch.bits.dir = 0;
     /* ai + 0x178 is ent->index */
     ent->sprite->animSpeed = *(u16 *)(params + *(u16 *)(ai + 0x178) * 2 + 8);
     ((struct Flags8 *)(ai + 0x17E))->bit0 = 0;
@@ -191,7 +191,7 @@ void enemy_state_step_xyz(struct Room *owner, struct FieldObj *ent, u32 *stateOu
 
     rec = ent->ai.rec;
     sensor = ent->ai.sensor;
-    if (((struct Flags8 *)&ent->ai.flags.byte)->bit0 == 0)
+    if (ent->ai.flags.bits.b0 == 0)
     {
         if (ent->sprite->frame > 1)
         {
@@ -204,8 +204,8 @@ void enemy_state_step_xyz(struct Room *owner, struct FieldObj *ent, u32 *stateOu
             ent->moveDestZ = (u16)sensor[4] << 8;
             ent->moveStepZ = *(u16 *)((u8 *)rec + ent->ai.index * 2 + 0x32);
             ent->flags.bits.state = 1;
-            ((struct Mode3 *)&ent->touch.bytes.b24)->mode = 0;
-            ((struct Flags8 *)&ent->ai.flags.byte)->bit0 = 1;
+            ent->touch.bits.dir = 0;
+            ent->ai.flags.bits.b0 = 1;
         }
     }
     else
@@ -332,7 +332,7 @@ void fall_landing_pick_1d8(struct Room *owner, struct FieldObj *ent, u32 *stateO
     struct FieldObj *bro;
 
     ent->zOffset = ent->zOffset - ent->moveStepZ;
-    if ((*(u32 *)&ent->touch.bytes.b24 & 0x18000) != 0)
+    if ((ent->touch.bits.tileContact & 1) || (ent->touch.bits.tileContact & 2))
     {
         if ((ent->unk1D8 << 31) != 0 && (ent->unk1D8 << 30) < 0 && find_active_entry(owner, &broIdx) != 0)
         {
@@ -375,8 +375,8 @@ void enemy_seek_partner_axis(struct Room *owner, struct FieldObj *ent, u32 *stat
         wander_to_edge(ent, 0x40, wanderDist);
         start_axis_move(ent, height, 0, 1);
         ent->flags.bits.state = 4;
-        ((struct Flags8 *)&ent->ai.flags.byte)->bit0 = 0;
-        ((struct Flags8 *)&ent->ai.flags.byte)->bit1 = 1;
+        ent->ai.flags.bits.b0 = 0;
+        ent->ai.flags.bits.b1 = 1;
         *stateOut = (u32)walk_step_z_plain;
     }
     else
@@ -399,8 +399,8 @@ void enemy_seek_partner_axis(struct Room *owner, struct FieldObj *ent, u32 *stat
         do
         {
             ent->flags.bits.state = 4;
-            ((struct Flags8 *)&ent->ai.flags.byte)->bit0 = 0;
-            ((struct Flags8 *)&ent->ai.flags.byte)->bit1 = 1;
+            ent->ai.flags.bits.b0 = 0;
+            ent->ai.flags.bits.b1 = 1;
             ((struct Flags8 *)&ent->unk1D8)->bit2 = 1;
         } while (0);
         *stateOut = (u32)advance_and_step_z_alt;

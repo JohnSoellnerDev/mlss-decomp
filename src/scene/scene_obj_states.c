@@ -775,7 +775,7 @@ void obj_wait_blend_then_detach(struct Actor *obj)
     s32 count;
     s32 level;
 
-    if ((obj->sprite->flags.byte & 0xE) == 0xA)
+    if (obj->sprite->flags.bits.mode == 1 && obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj_list_push_default(obj);

@@ -959,7 +959,7 @@ u32 cmd_set_value(struct Owner *owner, struct CmdRec *rec, u32 *args, u8 cur)
         break;
     case 4:
     case 5:
-        if (((slot[0xA0] ^ 1) & 1))
+        if ((slot[0xA0] ^ 1) & 1)
             reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)rec, args[2], mode, cur);
         else
             reset_obj_params_a((u8 *)owner + 0x1C, (struct ScriptObj *)slot, *(u32 *)rec, args[2], mode, cur);
@@ -967,7 +967,7 @@ u32 cmd_set_value(struct Owner *owner, struct CmdRec *rec, u32 *args, u8 cur)
         break;
     case 6:
     case 7:
-        if (((slot[0xA0] ^ 1) & 1))
+        if ((slot[0xA0] ^ 1) & 1)
             reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)slot, args[2], 0, mode, cur);
         else
             reset_obj_params_a((u8 *)owner + 0x1C, (struct ScriptObj *)slot, args[2], 0, mode, cur);

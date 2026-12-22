@@ -134,7 +134,7 @@ void obj_pick_next_state(void *ctx, struct FieldObj *obj, u32 *handlers)
         }
         done = stopped;
     }
-    if (obj->move.bytes.b2B5 & 8)
+    if (obj->moveHeld)
     {
         obj_hop_landing_step(obj);
     }
@@ -181,8 +181,7 @@ void obj_find_active_state(void *ctx, struct FieldObj *obj, u32 *out)
         member = ((u32)((u8 *)ctx)[0x208] << 29) >> 31;
     }
     target = (struct FieldObj *)((u32 *)(ctx + 0x28))[member];
-    axis = gFrameAttrTable[(((u32)obj->flags.bytes.b216 << 28) >> 30 << 4) +
-                           (((u32)obj->touch.bytes.b24 << 29) >> 29) + 8];
+    axis = gFrameAttrTable[(obj->flags.bits.dirMode << 4) + obj->touch.bits.dir + 8];
     switch (axis)
     {
     case 0:
@@ -257,21 +256,16 @@ void obj_begin_glide(void *ctx, struct FieldObj *obj, u32 *handlers)
     {
         handlers[0] = (u32)tick_fire;
         obj->ai.nextHandler = advance_handler_slot;
-        obj->ai.flags.byte = (obj->ai.flags.byte | 2) & clearBit0Mask;
+        obj->ai.flags.bits.b1 = 1;
+        obj->ai.flags.bits.b0 = 0;
     }
     else
     {
-        obj->ai.flags.byte = (obj->ai.flags.byte & clearBit1Mask) | 1;
+        obj->ai.flags.bits.b1 = 0;
+        obj->ai.flags.bits.b0 = 1;
         obj->ai.thread.flags &= 0xFBFF;
     }
 }
-
-struct Bits1D6
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 rest : 6;
-};
 
 /* The sides of the area, in the order obj_random_offset tries them. */
 enum Side
@@ -350,8 +344,7 @@ void obj_move_to_target(struct Room *owner, struct FieldObj *obj, u32 *out)
         if (find_active_entry(owner, &heroSlot) == 0)
             heroSlot = ((u32)owner->flags208 << 29) >> 31;
         hero = *(owner->entries + heroSlot);
-        switch (gFrameAttrTable[(((u32)obj->flags.bytes.b216 << 28) >> 30 << 4) +
-                                (((u32)obj->touch.bytes.b24 << 29) >> 29) + 8])
+        switch (gFrameAttrTable[(obj->flags.bits.dirMode << 4) + obj->touch.bits.dir + 8])
         {
         case 0:
         case 2:
@@ -409,8 +402,8 @@ void obj_move_to_target(struct Room *owner, struct FieldObj *obj, u32 *out)
     }
     else
     {
-        ((struct Bits1D6 *)&obj->ai.flags.byte)->bit0 = 1;
-        ((struct Bits1D6 *)&obj->ai.flags.byte)->bit1 = 0;
+        obj->ai.flags.bits.b0 = 1;
+        obj->ai.flags.bits.b1 = 0;
         out[0] = out[1];
     }
 }
@@ -445,8 +438,8 @@ void obj_random_pose_short(struct Room *owner, struct FieldObj *obj, u32 *out)
     obj->moveSpeed = *speed;
     obj_start_move_quarter(obj, 0, *backX << 8, *backY << 8);
     obj_move_interp(obj);
-    ((struct Bits1D6 *)&obj->ai.flags.byte)->bit0 = 0;
-    ((struct Bits1D6 *)&obj->ai.flags.byte)->bit1 = 1;
+    obj->ai.flags.bits.b0 = 0;
+    obj->ai.flags.bits.b1 = 1;
     out[0] = (u32)move_step_handler;
 }
 
@@ -603,7 +596,7 @@ void obj_random_offset_step(struct FieldObj *obj)
     obj->ai.vecX = route->x[route->cur];
     obj->ai.vecY = route->y[route->cur];
     obj->ai.floorHeight = (obj->posZ + obj->zOffset) / 256;
-    ((struct Bits1D6 *)&obj->ai.flags.byte)->bit0 = 0;
+    obj->ai.flags.bits.b0 = 0;
     if ((route->bit3 == 0 && route->bit2 == 0) ||
         (route->bit2 && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
     {
@@ -620,7 +613,7 @@ void obj_random_offset_step(struct FieldObj *obj)
                 break;
             case 2:
                 route->cur = route->count - 1;
-                ((struct Bits1D6 *)&obj->ai.flags.byte)->bit0 = 1;
+                obj->ai.flags.bits.b0 = 1;
                 break;
             }
         }
@@ -673,7 +666,7 @@ void obj_random_facing_target(struct FieldObj *obj)
     obj->moveSpeed = *(u16 *)((u8 *)speeds + (pick << 1));
     obj->ai.index = pick;
 
-    facing = ((u32)obj->touch.bytes.b24 << 29) >> 29;
+    facing = obj->touch.bits.dir;
     if ((facing & 2) != 0)
     {
         turns[0] = DIR8_UP;

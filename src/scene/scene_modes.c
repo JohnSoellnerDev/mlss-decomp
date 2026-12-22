@@ -78,12 +78,6 @@ struct BitsFC16
     u16 bit7 : 1;
 } __attribute__((packed));
 
-struct Sub200
-{
-    u8 filler0[0x18];
-    s32 unk18;
-};
-
 struct Bits12D
 {
     u8 low4 : 4;
@@ -321,7 +315,7 @@ u16 blockMaskHi;
     case 5:
         gBgPalette15Color9Shadow = 0;
         gSys.bgPalDirty |= 0x8000;
-        init_bg_view(obj->block1FC, (mode - 3));
+        init_bg_view(obj->block1FC, mode - 3);
         obj->half128 = 0;
         break;
     }
@@ -901,8 +895,7 @@ void draw_entity_sprite(struct Room *obj)
     obj_reinit(obj, ((struct EntitySpriteRec *)obj->e4)->id, ((struct EntitySpriteRec *)obj->e4)->flag,
                ((struct EntitySpriteRec *)obj->e4)->dir, posX, posY,
                ((struct EntitySpriteRec *)obj->e4)->bit5 == 0 ? -1 : -2,
-               ((struct Sub200 *)obj->subA)->unk18 > 0x1E00 ? 0x1E00 : ((struct Sub200 *)obj->subA)->unk18, 0,
-               -3, (u8)1);
+               obj->subA->zOffset > 0x1E00 ? 0x1E00 : obj->subA->zOffset, 0, -3, (u8)1);
     obj->e4 = NULL;
 }
 
@@ -931,7 +924,7 @@ ByteArg f;
         {
             ((struct Bits2D8 *)&obj->flags2D8)->slot = (((u32)flags << 29) >> 31) ^ 1;
             obj->unk2DA = obj->room;
-            ((struct Bits2D8 *)&obj->flags2D8)->pal = ((u32)obj->subB->touch.bytes.b24 << 29) >> 29;
+            ((struct Bits2D8 *)&obj->flags2D8)->pal = obj->subB->touch.bits.dir;
             obj->unk2DC = obj->subB->posX;
             obj->unk2E0 = obj->subB->posY;
             obj->unk2E4 = obj->subB->posZ;
@@ -1083,12 +1076,12 @@ void update_entity_render(struct Room *obj)
         if (obj->unk2C4 == -2)
         {
             height = outC;
-            ((struct Bits8 *)&entity->touch.bytes.b26)->b1 = 1;
+            entity->touch.bits.onUpperFloor = 1;
         }
         else
         {
             height = outA;
-            ((struct Bits8 *)&entity->touch.bytes.b26)->b1 = 0;
+            entity->touch.bits.onUpperFloor = 0;
         }
         entity->posZ = height;
         entity->tile = tile;
@@ -1097,7 +1090,7 @@ void update_entity_render(struct Room *obj)
     entity->prev.posY = entity->posY;
     entity->prev.posZ = entity->posZ;
     entity->prev.zOffset = entity->zOffset;
-    ((struct Low3Bits *)&entity->touch.bytes.b24)->low3 = (obj->flags2B8 << 28) >> 29;
+    entity->touch.bits.dir = (obj->flags2B8 << 28) >> 29;
     entity->heading = (((u32)obj->flags2B8 << 28) >> 29) << 5;
     ((struct EntityClass *)entity->klass)
         ->refresh((u8 *)entity + ((struct EntityClass *)entity->klass)->refreshThisAdj, 1);
@@ -1106,7 +1099,7 @@ void update_entity_render(struct Room *obj)
         partner->zOffset = entity->zOffset;
         if (obj->flags208 & 0x50)
         {
-            ((struct Low3Bits *)&partner->touch.bytes.b24)->low3 = ((u32)entity->touch.bytes.b24 << 29) >> 29;
+            partner->touch.bits.dir = ((u32)entity->touch.bytes.b24 << 29) >> 29;
             ((struct Bits8 *)&obj->flags208)->b4 = 0;
             follow_anchor(obj, 1);
             ((struct EntityClass *)partner->klass)
@@ -1122,7 +1115,7 @@ void update_entity_render(struct Room *obj)
                 if (obj->unk2DA == obj->room)
                 {
                     obj_set_or_add_pos(partner, obj->unk2DC, obj->unk2E0, obj->unk2E4 + obj->unk2E8, 1, add);
-                    ((struct Low3Bits *)&partner->touch.bytes.b24)->low3 = obj->flags2D8 >> 5;
+                    partner->touch.bits.dir = obj->flags2D8 >> 5;
                     obj->flags2D8 |= 0x1F;
                 }
                 else
@@ -1137,8 +1130,8 @@ void update_entity_render(struct Room *obj)
     {
         u8 pal = obj->byte2BB;
 
-        ((struct Low3Bits *)&partner->touch.bytes.b24)->low3 = pal;
-        ((struct Low3Bits *)&entity->touch.bytes.b24)->low3 = pal;
+        partner->touch.bits.dir = pal;
+        entity->touch.bits.dir = pal;
         partner->heading = obj->byte2BA;
         entity->heading = obj->byte2BA;
     }

@@ -71,8 +71,7 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
         obj->touch.bits.dir = index;
         obj->prev.touch.bits.dir = index;
         /* [flags216 bits 2-3][flags216 bit 4][direction] */
-        attr =
-            gFrameAttrTable[((obj->flags.bits.dirMode) << 4) + ((obj->flags.bits.allDirsDrawn) << 3) + index];
+        attr = gFrameAttrTable[(obj->flags.bits.dirMode << 4) + (obj->flags.bits.allDirsDrawn << 3) + index];
         index = attr & 0x7F;
         flipped = attr >> 7;
     }

@@ -52,7 +52,7 @@ u32 obj_init_flags(u8 *obj, u32 def, u32 index)
    sprite's unkE from unk214_13) when flags20F bit 1 is set. */
 void script_init_obj_sync_sprite_pos(u8 *obj)
 {
-    if (((struct FieldObj *)obj)->flags.bytes.b20F & 2)
+    if (((struct FieldObj *)obj)->flags.bits.visible)
     {
         ((struct FieldObj *)obj)->sprite->x = ((struct FieldObj *)obj)->posX / 0x100;
         ((struct FieldObj *)obj)->sprite->y = ((struct FieldObj *)obj)->posY / 0x100;

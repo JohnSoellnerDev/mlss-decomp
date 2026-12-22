@@ -12,14 +12,6 @@
 #include "stack_arg.h"
 #include "struct/tile.h"
 
-/* FieldObj.unk25 */
-struct SideBits
-{
-    u32 lo : 3;
-    u32 sides : 4;      /* the corners the box was pushed out of (1, 2, 4, 8) */
-    u32 b7 : 1;
-} __attribute__((packed));
-
 struct Tile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust,
                         ByteArg flag);
 /* Per facing: the direction to push the box out to when only corner 1, 2, 4 or 8 is blocked. */
@@ -88,7 +80,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
 
     if (cellStep == 0)
     {
-        if (!(obj->flags.bits.active))
+        if (!obj->flags.bits.active)
             goto corners;
         if (obj->flags.bits.disabled)
             goto corners;
@@ -395,7 +387,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
         found = 0;
         if (topLim > topTgt)
         {
-            if ((obj->flags.bits.stoppedByTiles) && bestB > 0)
+            if (obj->flags.bits.stoppedByTiles && bestB > 0)
             {
                 if (topTgtExt < bestB + 0x800 && topCurExt > bestB)
                 {
@@ -547,10 +539,10 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             else
                 lim = 0;
             if (cellStep == 0 && obj->zOffset <= 0 && zb <= lim &&
-                ((obj->flags.bits.stoppedByTiles) ||
+                (obj->flags.bits.stoppedByTiles ||
                  (obj->prev.zOffset == 0 && (bestTile->mode & obj->touch.bits.layers))))
                 zb = 0;
-            if (zb > 0 && obj->zOffset == 0 && -obj->speedZ >= zb && (obj->flags.bits.unk20D_6))
+            if (zb > 0 && obj->zOffset == 0 && -obj->speedZ >= zb && obj->flags.bits.unk20D_6)
                 zb = 0;
             obj->zOffset = zb;
             obj->posZ = bestC;
@@ -663,10 +655,10 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             else
                 lim = 0;
             if (cellStep == 0 && obj->zOffset <= 0 && zb <= lim &&
-                ((obj->flags.bits.stoppedByTiles) ||
+                (obj->flags.bits.stoppedByTiles ||
                  (obj->prev.zOffset == 0 && (bestATile->mode & obj->touch.bits.layers))))
                 zb = 0;
-            if (zb > 0 && obj->zOffset == 0 && -obj->speedZ >= zb && (obj->flags.bits.unk20D_6))
+            if (zb > 0 && obj->zOffset == 0 && -obj->speedZ >= zb && obj->flags.bits.unk20D_6)
                 zb = 0;
             obj->zOffset = zb;
             obj->posZ = bestA;
@@ -689,12 +681,12 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
         if (obj->jumpFrame >= 0)
             obj->jumpStartOffset += obj->prev.posZ - obj->posZ;
         if (found)
-            ((struct FieldBits24 *)&obj->touch.bytes.b24)->b15 = 1;
+            obj->touch.bits.tileContact = 1;
         else if (obj->zOffset == 0)
-            ((struct FieldBits24 *)&obj->touch.bytes.b24)->b15 = 2;
+            obj->touch.bits.tileContact = 2;
     }
 
-    if (obj->zOffset > 0 && obj->jumpFrame == -1 && (obj->flags.bits.unk20D_6) && obj->standingOn == -1 &&
+    if (obj->zOffset > 0 && obj->jumpFrame == -1 && obj->flags.bits.unk20D_6 && obj->standingOn == -1 &&
         cellStep == 0)
     {
         if (obj->zOffset <= obj->moveSpeed && ((struct GroundBits *)&obj->touch.bytes.b26)->art)
@@ -711,7 +703,7 @@ corners:
         obj->zOffset = 0;
         obj->jumpFrame = -1;
     }
-    if (force && (obj->flags.bits.unk20D_6) && obj->zOffset > 0 && obj->jumpFrame >= 0)
+    if (force && obj->flags.bits.unk20D_6 && obj->zOffset > 0 && obj->jumpFrame >= 0)
     {
         obj->zOffset = 0;
         obj->jumpFrame = -1;
@@ -1009,7 +1001,7 @@ corners:
                     obj->posX = x - (obj->tileBoxWidth >> 1);
                 }
 
-                ((struct SideBits *)&obj->touch.bytes.b25)->sides |= hits;
+                obj->touch.bits.tileSides |= hits;
             }
         }
     }
@@ -1033,10 +1025,10 @@ u8 obj_on_tile_18(struct TileObj *obj)
         return 0;
     map = &obj->layer290;
     layer = *map;
-    tile = (u8 *)tile_ptr_at(layer, (obj->unk34 / 0x1000), (obj->unk38 / 0x1000));
+    tile = (u8 *)tile_ptr_at(layer, obj->unk34 / 0x1000, obj->unk38 / 0x1000);
     if ((*tile & TILE_KIND_MASK) == 0x18)
         return 1;
-    tile = (u8 *)tile_ptr_at(*map, (obj->unk34 / 0x1000), ((obj->unk38 - obj->unk27C) / 0x1000));
+    tile = (u8 *)tile_ptr_at(*map, obj->unk34 / 0x1000, (obj->unk38 - obj->unk27C) / 0x1000);
     if ((*tile & TILE_KIND_MASK) != 0x18)
         return 0;
     return 1;

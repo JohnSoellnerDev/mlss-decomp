@@ -2183,7 +2183,7 @@ void hero_b_wait_idle(struct Actor *body)
 {
     struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
 
-    step_motion((&hero_b->body));
+    step_motion(&hero_b->body);
     if ((hero_b->body.flags.byte & ACTOR_MOTION_DONE) != 0)
     {
         body->state = hero_b_step_rate_16_when_a_idle;

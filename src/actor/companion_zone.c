@@ -805,7 +805,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, void **slot)
             obj_clear_flags_2b5_c0(obj->u.enemy.body);
             ((struct Bits *)&ai->flags17E)->b3 = 1;
         }
-        if (!(obj->u.enemy.body->flags.bits.active) || (obj->u.enemy.body->flags.bits.disabled) ||
+        if (!obj->u.enemy.body->flags.bits.active || obj->u.enemy.body->flags.bits.disabled ||
             (ai->flags17E & 0xC) == 0xC)
         {
             ((struct Bits *)&ai->flags17E)->b3 = 0;
@@ -838,8 +838,8 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, void **slot)
             obj_clear_flags_2b5_c0(obj->u.enemy.body);
             obj->ai.flags.bits.b3 = 1;
         }
-        if (!(obj->u.enemy.body->flags.bits.active) || (obj->u.enemy.body->flags.bits.disabled) ||
-            (obj->ai.flags.byte & 0xC) == 0xC)
+        if (!obj->u.enemy.body->flags.bits.active || obj->u.enemy.body->flags.bits.disabled ||
+            (obj->ai.flags.bits.b2 && obj->ai.flags.bits.b3))
         {
             obj->flags.bits.unk20D_2 = 1;
             ((struct Bits *)&ai->flags17E)->b3 = 0;
@@ -981,15 +981,15 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
     switch (mode)
     {
     case 0:
-        frame = gFrameAttrTable[((obj->flags.bits.dirMode) << 4) + (obj->touch.bits.dir) + 8];
+        frame = gFrameAttrTable[(obj->flags.bits.dirMode << 4) + obj->touch.bits.dir + 8];
         frame += 4;
         break;
     case 1:
-        frame = gFrameAttrTable[((obj->flags.bits.dirMode) << 4) + (obj->touch.bits.dir) + 8];
+        frame = gFrameAttrTable[(obj->flags.bits.dirMode << 4) + obj->touch.bits.dir + 8];
         frame += 8;
         break;
     case 2:
-        frame = gFrameAttrTable[((obj->flags.bits.dirMode) << 4) + (obj->touch.bits.dir) + 8];
+        frame = gFrameAttrTable[(obj->flags.bits.dirMode << 4) + obj->touch.bits.dir + 8];
         frame += 0xC;
         break;
     default:
@@ -1012,7 +1012,7 @@ void obj_place_linked(struct FieldObj *obj, u8 alt)
     linked = obj->u.enemy.body;
     if (alt != 0)
     {
-        facing = gFrameAttrTable[((obj->flags.bits.dirMode) << 4) + (obj->touch.bits.dir) + 8];
+        facing = gFrameAttrTable[(obj->flags.bits.dirMode << 4) + obj->touch.bits.dir + 8];
         switch (facing)
         {
         case FACING_RIGHT:
@@ -1035,7 +1035,7 @@ void obj_place_linked(struct FieldObj *obj, u8 alt)
     }
     else
     {
-        facing = gFrameAttrTable[((obj->flags.bits.dirMode) << 4) + (obj->touch.bits.dir) + 8];
+        facing = gFrameAttrTable[(obj->flags.bits.dirMode << 4) + obj->touch.bits.dir + 8];
         switch (facing)
         {
         case FACING_UP:
@@ -1260,8 +1260,8 @@ void obj_random_cell(struct FieldObj *obj, s32 baseKind)
     value = table[idx + 4];
     cell[0x20] = value;
     obj->flags.bits.state = 1;
-    obj_set_cell_coord(
-        obj, kind + gFrameAttrTable[((obj->flags.bits.dirMode) << 4) + (obj->touch.bits.dir) + 8], 0);
+    obj_set_cell_coord(obj, kind + gFrameAttrTable[(obj->flags.bits.dirMode << 4) + obj->touch.bits.dir + 8],
+                       0);
 }
 
 /* Checks obj against its zone: if it has left the zone it halts. If it is still in the zone but out

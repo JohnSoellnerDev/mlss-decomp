@@ -74,7 +74,7 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     if ((which & 2) != 0)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, obj->subB, ((u32)obj->flags208 << 27) >> 31, 0);
     }
 }
 
@@ -258,8 +258,8 @@ void clear_sub_pair(struct Room *obj)
     ((u8 *)(*subA)->u.bro.slot)[0x12] = 0xFF;
     ((u8 *)(*subB)->u.bro.slot)[0x11] = ((u8 *)(*subB)->u.bro.slot)[0x15];
     ((u8 *)(*subB)->u.bro.slot)[0x15] = zero - 1;
-    obj_set_id((*subB), 0x1001);
-    obj_set_id((*subA), 0x1002);
+    obj_set_id(*subB, 0x1001);
+    obj_set_id(*subA, 0x1002);
     follow_anchor(obj, 1);
 }
 
@@ -383,7 +383,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             obj->timer26E--;
         if (obj->phase12A != 2)
             goto L_668;
-        if ((obj->subA->move.bytes.b2B5 & 0xF) != 0)
+        if (obj->subA->moveMode || obj->subA->moveHeld)
             goto L_668;
         if (obj->timer26E != 0)
             goto L_54e;

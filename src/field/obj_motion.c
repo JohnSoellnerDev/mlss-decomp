@@ -74,9 +74,8 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->flags.bits.passesLedges = 1;
     obj->flags.bits.unk210_3 = 1;
     obj->flags.bits.usesUpperFloor = 1;
-    obj->move.bits.mode = 0;
-    obj->move.bits.unk2B7_3 = 0x1F;
-    ((struct Lo3Bits *)&obj->flags2B8)->lo3 = 7;
+    obj->moveMode = 0;
+    obj->pivotEntry = -1;
     obj->flags.bits.state = 3;
     obj->flags.bits.depthLayer = 0xE;
     obj->flags.bits.unk216_1 = 1;
@@ -104,7 +103,7 @@ void obj_refresh_dirty(struct FieldObj *obj)
 {
     s32 dirty;
 
-    if (!(obj->flags.bits.disabled))
+    if (!obj->flags.bits.disabled)
     {
         cpu_set(obj, &obj->prev, 0x0400000A);
         dirty = obj->prev.posX != obj->posX;
@@ -296,7 +295,7 @@ void obj_update_state(struct FieldObj *obj)
 {
     s32 state;
 
-    if ((obj->flags.bits.active) && !(obj->flags.bits.disabled))
+    if (obj->flags.bits.active && !obj->flags.bits.disabled)
     {
         if (obj->jumpFrame >= 0)
         {
@@ -374,7 +373,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
         obj->touch.bits.dir = dir;
         obj->heading = obj->touch.bytes.b24 << 5;
         attr = gFrameAttrTable[(obj->flags.bits.dirMode << 4) + (obj->flags.bits.allDirsDrawn << 3) +
-                               (obj->touch.bits.dir)];
+                               obj->touch.bits.dir];
         record = attr & 0x7F;
         flip = attr >> 7;
     }
@@ -422,7 +421,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     if (kind == 0 || kind == 2 || kind == 3 || kind == 5)
         sub->flags.bits.hold = 1;
     obj->sprite = sub;
-    if (!(obj->flags.bits.shapeLoaded))
+    if (!obj->flags.bits.shapeLoaded)
     {
         obj_load_part_shape(obj);
         obj->flags.bits.shapeLoaded = 1;
@@ -470,7 +469,7 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
         obj->flags.bits.allDirsDrawn = (*entry << 3) >> 31;
     }
     attr = gFrameAttrTable[(obj->flags.bits.dirMode << 4) + (obj->flags.bits.allDirsDrawn << 3) +
-                           (obj->touch.bits.dir)];
+                           obj->touch.bits.dir];
     if (record == -1)
         record = attr & 0x7F;
     if (flip == -1)
@@ -494,7 +493,7 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 
         obj_queue_update(obj->sprite);
         obj->sprite->flags.bits.mode = pair;
-        if (mode != 0 && (obj->flags.bits.ownEntry))
+        if (mode != 0 && obj->flags.bits.ownEntry)
             obj_alloc_entry(obj, 0xFF);
     }
     obj_load_part_shape(obj);
@@ -555,7 +554,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
         flags216 = obj->flags.bytes.b216;
         if (!(flags216 & FIELD_FLAG216_NO_UPDATE))
         {
-            if ((obj->flags.bits.state) > 2)
+            if (obj->flags.bits.state > 2)
             {
                 /* 16 directions from the angle's high nibble; the second half of the table is
                    for every facing mode but 4 */
@@ -572,7 +571,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
             }
             reload = force;
             still = 0;
-            switch ((obj->flags.bits.state))
+            switch (obj->flags.bits.state)
             {
             case 0:
             case 1:
@@ -641,7 +640,7 @@ void obj_sync_sub_state(struct FieldObj *obj, u8 force)
     {
         /* [dirMode][allDirsDrawn][facing] */
         attr = gFrameAttrTable[(((flags << 28) >> 30) << 4) + (((flags << 27) >> 31) << 3) +
-                               (obj->touch.bits.dir)];
+                               obj->touch.bits.dir];
         record = attr & 0x7F;
         flip = attr >> 7;
     }
@@ -691,7 +690,7 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
 
     if (obj->flags.bits.type == 7 && (obj->u.bro.contact.byte & 4))
         return;
-    if (!(obj->flags.bits.unk211_0))
+    if (!obj->flags.bits.unk211_0)
     {
         if (subX < -16 - obj->spriteWidth || subX > obj->spriteWidth + 0x100 ||
             subY > obj->spriteHeight + 0xD0 ||
@@ -788,7 +787,7 @@ void obj_update_cell_levels(struct FieldObj *obj)
         return;
     if (obj->flags.bits.disabled)
         return;
-    if (!(obj->flags.bits.updateLevels) && obj->posX == obj->prev.posX && obj->posY == obj->prev.posY &&
+    if (!obj->flags.bits.updateLevels && obj->posX == obj->prev.posX && obj->posY == obj->prev.posY &&
         obj->posZ == obj->prev.posZ && obj->zOffset == obj->prev.zOffset)
         return;
 
@@ -808,8 +807,7 @@ void obj_update_cell_levels(struct FieldObj *obj)
                 if (tile[3] & 0x10)
                 {
                     obj->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio1 = obj->iconPriority =
-                        (obj->touch.bits.onUpperFloor) ? (*(u32 *)tile << 4) >> 30
-                                                       : (*(u32 *)tile << 6) >> 30;
+                        obj->touch.bits.onUpperFloor ? (*(u32 *)tile << 4) >> 30 : (*(u32 *)tile << 6) >> 30;
                     return;
                 }
             }
@@ -892,11 +890,11 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
     s32 prio;
 
     flags = *(u32 *)&obj->flags.bytes.b20C;
-    if ((flags & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow || (obj->flags.bits.disabled))
+    if ((flags & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow || obj->flags.bits.disabled)
         return oam;
 
-    if ((flags & 0x38000) && (obj->flags.bits.fixedPriority) &&
-        (((obj->flags.bits.unk212_6) && obj->zOffset >= 0) ||
+    if ((flags & 0x38000) && obj->flags.bits.fixedPriority &&
+        ((obj->flags.bits.unk212_6 && obj->zOffset >= 0) ||
          (obj->zOffset > 0 && (((flags << 14) >> 29) > 2 || (s8)obj->standingOn == -1))))
     {
         switch ((*(u32 *)&obj->flags.bytes.b20C << 14) >> 29)
@@ -1000,7 +998,7 @@ void obj_load_part_shape(struct FieldObj *obj)
     }
     obj->floorBoxWidth = obj->tileBoxWidth;
     obj->floorBoxDepth = obj->tileBoxDepth;
-    if (!(obj->flags.bits.type))
+    if (!obj->flags.bits.type)
     {
         obj->floorBoxWidth = obj->tileBoxWidth - (8 << 8);
         obj->floorBoxDepth = obj->tileBoxDepth - (2 << 8);
@@ -1071,13 +1069,13 @@ void obj_try_ride_platform(struct FieldObj *obj, struct FieldObj **list)
     u16 objDepth;
     u16 platformDepth;
 
-    if (!(obj->flags.bits.active))
+    if (!obj->flags.bits.active)
         return;
     if (obj->flags.bits.disabled)
         return;
     if (obj->prev.standingOn == -1)
         return;
-    if (!(obj->flags.bits.unk20D_6))
+    if (!obj->flags.bits.unk20D_6)
         return;
     if (obj->jumpFrame > 0)
         return;
@@ -1087,7 +1085,7 @@ void obj_try_ride_platform(struct FieldObj *obj, struct FieldObj **list)
         return;
 
     platform = list[obj->prev.standingOn];
-    if (!(platform->flags.bits.active))
+    if (!platform->flags.bits.active)
         return;
 
     obj->posX += platform->posX - platform->prev.posX;
@@ -1131,7 +1129,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
     s32 objPosY;
     s32 objTopZ;
     s32 remain;
-    if (!(obj->flags.bits.active))
+    if (!obj->flags.bits.active)
     {
         return;
     }
@@ -1139,7 +1137,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
     {
         return;
     }
-    if (!(obj->flags.bits.stoppedByBros | ((struct ContactBits *)obj)->blocked))
+    if (!(obj->flags.bits.stoppedByBros | obj->flags.word.stoppedByObjs))
     {
         return;
     }
@@ -1161,9 +1159,9 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
     for (; remain != 0; remain--, list++)
     {
         other = *list;
-        if (((((obj->index != other->index) && ((flag == 0) || (other->flags.bits.unk210_5))) &&
-              (other->flags.bits.active)) &&
-             ((!(other->flags.bits.disabled)) || (other->index == obj->prev.standingOn))) &&
+        if (((((obj->index != other->index) && ((flag == 0) || other->flags.bits.unk210_5)) &&
+              other->flags.bits.active) &&
+             ((!other->flags.bits.disabled) || (other->index == obj->prev.standingOn))) &&
             (other->prev.standingOn != obj->index))
         {
             u8 touch;
@@ -1190,7 +1188,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
             s32 objPart;
             s32 otherPart;
             s32 v;
-            if (!(other->flags.bits.type))
+            if (!other->flags.bits.type)
             {
                 ctact = obj->flags.bits.stoppedByBros & other->flags.bits.solidToObjs;
                 touch = other->flags.bits.stoppedByObjs & obj->flags.bits.solidToBros;
@@ -1282,7 +1280,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                 }
                 obj->linkIndex = other->index;
                 obj->standingOn = other->index;
-                if (obj->move.bits.hold)
+                if (obj->moveHeld)
                 {
                     obj_stop_motion(obj);
                 }
@@ -1429,15 +1427,15 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
             }
             if (ctact)
             {
-                ((struct ContactBits *)obj)->sides |= side;
+                obj->touch.bits.objSides |= side;
                 obj->touch.bits.objContact |= kind;
-                if ((obj->touchedIndex) == (-1))
+                if (obj->touchedIndex == (-1))
                 {
                     obj->touchedIndex = other->index;
                 }
-                if (!(other->flags.bits.type))
+                if (!other->flags.bits.type)
                 {
-                    obj->touch.bits.touched = 1;
+                    obj->touch.bits.touchedBro = 1;
                 }
                 else
                 {
@@ -1446,9 +1444,9 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
             }
             if (touch)
             {
-                ((struct ContactBits *)other)->sides |= sideOther;
+                other->touch.bits.objSides |= sideOther;
                 other->touch.bits.objContact |= kindOther;
-                if ((obj->touchedIndex) == (-1))
+                if (obj->touchedIndex == (-1))
                 {
                     obj->touchedIndex = other->index;
                 }
@@ -1459,9 +1457,9 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
 
     if (obj->touch.bits.objSides)
     {
-        if (obj->move.bits.mode)
+        if (obj->moveMode)
         {
-            if (obj->move.bits.unk2B6_6)
+            if (obj->unk2B6_6)
             {
                 obj_finish_move_step(obj);
                 obj_stop_motion(obj);
@@ -1469,15 +1467,6 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
         }
     }
 }
-
-/* The same blocked-sides field as a 32-bit bit field, the way obj_step_toward_goal sets it. */
-struct StepSides
-{
-    u8 filler0[0x25];
-    u32 low : 3;
-    u32 sides : 4;
-    u32 b7 : 1;
-};
 
 extern const s8 gDirStepLists[][4];
 
@@ -1516,11 +1505,11 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
     u32 climb;
     s32 i;
 
-    if (!(obj->flags.bits.active))
+    if (!obj->flags.bits.active)
         goto done;
     if (obj->flags.bits.disabled)
         goto done;
-    if (!(obj->flags.bits.stoppedByTiles))
+    if (!obj->flags.bits.stoppedByTiles)
         goto done;
     x = obj->posX;
     tx = obj->prev.posX;
@@ -1576,7 +1565,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 newY = obj->posY;
                 flags = 0;
                 step = *list++;
-                if (step > 3 && (pass == 0 || obj->touch.bits.tileSides))
+                if (step > 3 && (pass == 0 || (obj->touch.bytes.b25 & 0x78)))
                     break;
                 switch (step)
                 {
@@ -1630,7 +1619,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newY = edge + (obj->tileBoxDepth - 0x100);
                                     flags |= 2;
                                     obj->hitTile = (u8 *)tile;
-                                    ((struct StepSides *)obj)->sides |= 1;
+                                    obj->touch.bits.tileSides |= 1;
                                     break;
                                 }
                             }
@@ -1701,7 +1690,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                         flags = 3;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 1;
+                                        obj->touch.bits.tileSides |= 1;
                                     }
                                 }
                                 else if (obj->flags.bits.passesLedges ||
@@ -1751,7 +1740,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newY = edge + (obj->tileBoxDepth - 0x100);
                                     flags |= 2;
                                     obj->hitTile = (u8 *)tile;
-                                    ((struct StepSides *)obj)->sides |= 1;
+                                    obj->touch.bits.tileSides |= 1;
                                     break;
                                 }
                             }
@@ -1775,7 +1764,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (0x1000 - b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                         flags = 3;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 1;
+                                        obj->touch.bits.tileSides |= 1;
                                     }
                                 }
                                 else if (tile->kindC == 15 && i == end)
@@ -1793,7 +1782,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                         flags = 3;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 1;
+                                        obj->touch.bits.tileSides |= 1;
                                     }
                                 }
                                 else
@@ -1877,7 +1866,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newY = edge - 0x100;
                                     flags |= 2;
                                     obj->hitTile = (u8 *)tile;
-                                    ((struct StepSides *)obj)->sides |= 4;
+                                    obj->touch.bits.tileSides |= 4;
                                     break;
                                 }
                             }
@@ -1928,7 +1917,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (a - b) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 4;
+                                        obj->touch.bits.tileSides |= 4;
                                     }
                                 }
                                 else if (tile->kindC == 13 && i == end)
@@ -1944,7 +1933,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 4;
+                                        obj->touch.bits.tileSides |= 4;
                                     }
                                 }
                                 else if (obj->flags.bits.passesLedges ||
@@ -1976,7 +1965,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = y0 - 0x100;
                                         flags |= 2;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 4;
+                                        obj->touch.bits.tileSides |= 4;
                                     }
                                 }
                             }
@@ -1994,7 +1983,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newY = edge - 0x100;
                                     flags |= 2;
                                     obj->hitTile = (u8 *)tile;
-                                    ((struct StepSides *)obj)->sides |= 4;
+                                    obj->touch.bits.tileSides |= 4;
                                     break;
                                 }
                             }
@@ -2016,7 +2005,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (a - b) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 4;
+                                        obj->touch.bits.tileSides |= 4;
                                     }
                                 }
                                 else if (tile->kindC == 14 && i == end)
@@ -2032,7 +2021,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 4;
+                                        obj->touch.bits.tileSides |= 4;
                                     }
                                 }
                                 else
@@ -2058,7 +2047,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = y0 - 0x100;
                                         flags |= 2;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 4;
+                                        obj->touch.bits.tileSides |= 4;
                                     }
                                 }
                             }
@@ -2116,7 +2105,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newX = edge + (obj->tileBoxWidth >> 1);
                                     flags |= 1;
                                     obj->hitTile = (u8 *)tile;
-                                    ((struct StepSides *)obj)->sides |= 8;
+                                    obj->touch.bits.tileSides |= 8;
                                     break;
                                 }
                             }
@@ -2363,7 +2352,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newX = edge - (obj->tileBoxWidth >> 1);
                                     flags |= 1;
                                     obj->hitTile = (u8 *)tile;
-                                    ((struct StepSides *)obj)->sides |= 2;
+                                    obj->touch.bits.tileSides |= 2;
                                     break;
                                 }
                             }
@@ -2414,7 +2403,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                         flags = 3;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 2;
+                                        obj->touch.bits.tileSides |= 2;
                                     }
                                 }
                                 else if (tile->kindC == 13 && i == end)
@@ -2430,7 +2419,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 2;
+                                        obj->touch.bits.tileSides |= 2;
                                     }
                                 }
                                 else if (obj->flags.bits.passesLedges ||
@@ -2462,7 +2451,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newX = x0 - (obj->tileBoxWidth >> 1);
                                         flags |= 1;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 2;
+                                        obj->touch.bits.tileSides |= 2;
                                     }
                                 }
                             }
@@ -2480,7 +2469,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     newX = edge - (obj->tileBoxWidth >> 1);
                                     flags |= 1;
                                     obj->hitTile = (u8 *)tile;
-                                    ((struct StepSides *)obj)->sides |= 2;
+                                    obj->touch.bits.tileSides |= 2;
                                     break;
                                 }
                             }
@@ -2502,7 +2491,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - 0x100);
                                         flags = 3;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 2;
+                                        obj->touch.bits.tileSides |= 2;
                                     }
                                 }
                                 else if (tile->kindC == 14 && i == end)
@@ -2518,7 +2507,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
                                         flags = 3;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 2;
+                                        obj->touch.bits.tileSides |= 2;
                                     }
                                 }
                                 else
@@ -2544,7 +2533,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         newX = x0 - (obj->tileBoxWidth >> 1);
                                         flags |= 1;
                                         obj->hitTile = (u8 *)tile;
-                                        ((struct StepSides *)obj)->sides |= 2;
+                                        obj->touch.bits.tileSides |= 2;
                                     }
                                 }
                             }
@@ -2580,7 +2569,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
                             flags |= 2;
                             obj->hitTile = (u8 *)tile;
-                            ((struct StepSides *)obj)->sides |= 1;
+                            obj->touch.bits.tileSides |= 1;
                             break;
                         }
                         if (obj->flags.bits.usesUpperFloor)
@@ -2601,7 +2590,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
                                 flags |= 2;
                                 obj->hitTile = (u8 *)tile;
-                                ((struct StepSides *)obj)->sides |= 1;
+                                obj->touch.bits.tileSides |= 1;
                             }
                         }
                     }
@@ -2635,7 +2624,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
                             flags |= 2;
                             obj->hitTile = (u8 *)tile;
-                            ((struct StepSides *)obj)->sides |= 1;
+                            obj->touch.bits.tileSides |= 1;
                             break;
                         }
                         if (obj->flags.bits.usesUpperFloor)
@@ -2656,7 +2645,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 newY = ((cy + 1) << 12) + (obj->tileBoxDepth - 0x100);
                                 flags |= 2;
                                 obj->hitTile = (u8 *)tile;
-                                ((struct StepSides *)obj)->sides |= 1;
+                                obj->touch.bits.tileSides |= 1;
                             }
                         }
                     }
@@ -2689,7 +2678,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             newY = (cy << 12) - 0x100;
                             flags |= 2;
                             obj->hitTile = (u8 *)tile;
-                            ((struct StepSides *)obj)->sides |= 4;
+                            obj->touch.bits.tileSides |= 4;
                             break;
                         }
                         if (obj->flags.bits.usesUpperFloor)
@@ -2710,7 +2699,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 newY = (cy << 12) - 0x100;
                                 flags |= 2;
                                 obj->hitTile = (u8 *)tile;
-                                ((struct StepSides *)obj)->sides |= 4;
+                                obj->touch.bits.tileSides |= 4;
                             }
                         }
                     }
@@ -2743,7 +2732,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             newY = (cy << 12) - 0x100;
                             flags |= 2;
                             obj->hitTile = (u8 *)tile;
-                            ((struct StepSides *)obj)->sides |= 4;
+                            obj->touch.bits.tileSides |= 4;
                             break;
                         }
                         if (obj->flags.bits.usesUpperFloor)
@@ -2764,7 +2753,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 newY = (cy << 12) - 0x100;
                                 flags |= 2;
                                 obj->hitTile = (u8 *)tile;
-                                ((struct StepSides *)obj)->sides |= 4;
+                                obj->touch.bits.tileSides |= 4;
                             }
                         }
                     }
@@ -2791,7 +2780,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
             }
         }
     }
-    if (obj->touch.bits.tileSides && (obj->move.bits.mode) && (obj->move.bits.unk2B6_7))
+    if ((obj->touch.bytes.b25 & 0x78) && obj->moveMode && obj->unk2B6_7)
         obj_finish_move_step(obj);
 done:
     return obj->touch.bits.tileSides;

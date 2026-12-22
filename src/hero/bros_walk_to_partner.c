@@ -974,7 +974,7 @@ void hero_b_begin_step_rate2(struct Actor *body)
     struct ActorPart *hero;
 
     hero = gWorld->slots[HERO_SLOT_B];
-    step_motion((&hero->body));
+    step_motion(&hero->body);
     if (hero->body.flags.byte & ACTOR_MOTION_DONE)
     {
         if (ACTOR_ACTIVE(&hero->body))

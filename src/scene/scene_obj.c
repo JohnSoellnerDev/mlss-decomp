@@ -844,10 +844,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             if (((struct SceneAnim *)obj->subA->u.bro.slot)->state == 3 ||
                 ((struct SceneAnim *)obj->subA->u.bro.slot)->state == 4 ||
-                ((struct SceneAnim *)obj->subA->u.bro.slot)->state == 14 ||
-                ((struct SceneAnim *)obj->subA->u.bro.slot)->state == 15 ||
-                ((struct SceneAnim *)obj->subA->u.bro.slot)->state == 16 ||
-                ((struct SceneAnim *)obj->subA->u.bro.slot)->state == 17 ||
+                obj->subA->u.bro.slot->unk0 == 14 || obj->subA->u.bro.slot->unk0 == 15 ||
+                obj->subA->u.bro.slot->unk0 == 16 || obj->subA->u.bro.slot->unk0 == 17 ||
                 SCENE_MEMBER(obj, 0x246, SceneBits246).mid3 == 5 ||
                 SCENE_MEMBER(obj, 0x246, SceneBits246).mid3 == 6)
             {
@@ -916,8 +914,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 }
                 break;
             case 7:
-                ((struct SceneAnim *)obj->subB->u.bro.slot)->state =
-                    ((struct SceneAnim *)obj->subA->u.bro.slot)->state = 0x13;
+                obj->subB->u.bro.slot->unk0 = obj->subA->u.bro.slot->unk0 = 0x13;
                 obj->subB->action = obj->subA->action = 0xA4;
                 obj->subB->u.bro.flags.bits.unk358_3 = obj->subA->u.bro.flags.bits.unk358_3 = 1;
                 obj->subB->flags.bits.airborne = obj->subA->flags.bits.airborne = 1;

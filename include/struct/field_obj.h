@@ -27,13 +27,12 @@ enum FieldObjType
 struct FieldObjTouchBits
 {
     u8 dir : 3; /* facing direction 0-7, 45 degrees each */
-    u8 objSides : 4; /* the sides another object is touched on */
-    u16 objContact : 2; /* 0 beside it, 1 below it, 2 on top of it */
-    u8 touched : 1;
-    u8 touchedObj : 1;
-    u8 tileSides : 4; /* the sides a blocking map cell was hit on */
-    u8 unk25_7 : 1;
-    u8 unk26_0 : 1;
+    u16 objSides : 4; /* the sides another object is touched on */
+    u16 objContact : 2; /* 1: that object is above it, 2: it stands on it */
+    u8 touchedBro : 1;
+    u8 touchedObj : 1; /* touched an object that is no bro */
+    u32 tileSides : 4; /* the sides a blocking map cell was hit on */
+    u32 tileContact : 2; /* 1: blocked by a cell above it, 2: stands on the ground */
     u8 onUpperFloor : 1; /* stands on the cell's upper floor */
     u8 slopeDir : 2;
     u32 layers : 2; /* the cell's collision layers */
@@ -310,36 +309,6 @@ struct SpriteSave
     u16 unk04;
     u16 unk06;
 };
-
-/* FieldObj.move: how each axis moves */
-struct FieldObjMoveBits
-{
-    /* 0x2B5 */
-    u8 mode : 3; /* 0: not moving to moveDest */
-    u8 hold : 1;
-    u8 axisA : 2; /* how the tweens A-E run (field/obj_move.c) */
-    u8 axisB : 2;
-    /* 0x2B6 */
-    u8 axisC : 2;
-    u8 axisD : 2;
-    u8 axisE : 2;
-    u8 unk2B6_6 : 1;
-    u8 unk2B6_7 : 1;
-    /* 0x2B7 */
-    u8 lock : 3;
-    u8 unk2B7_3 : 5;
-} __attribute__((packed));
-
-union FieldObjMove
-{
-    struct
-    {
-        u8 b2B5;
-        u8 b2B6;
-        u8 b2B7;
-    } __attribute__((packed)) bytes;
-    struct FieldObjMoveBits bits;
-} __attribute__((packed));
 
 /* FieldObjBro.contact */
 union FieldObjBroContact
@@ -632,8 +601,18 @@ struct FieldObj
     const u16 *spriteExtras;
     u8 *blinkPtr; /* 0x2B0: next {hidden, visible} frames of the blink sequence */
     u8 blinkTimer;
-    union FieldObjMove move; /* 0x2B5 */
-    u8 flags2B8;
+    /* 0x2B5 */
+    u8 moveMode : 3; /* how it moves to moveDest (obj_advance_motion), 0: not at all */
+    u8 moveHeld : 1;
+    u8 scaleXMode : 2; /* TweenMode of the sprite tweens below */
+    u8 scaleYMode : 2;
+    u8 stretchXMode : 2;
+    u8 stretchYMode : 2;
+    u8 rotationMode : 2;
+    u8 unk2B6_6 : 1;
+    u8 unk2B6_7 : 1;
+    u32 moveLock : 3; /* the axes that have arrived: 1 x, 2 y, 4 z */
+    s32 pivotEntry : 8; /* the object a swinging move turns around, < 0: none */
     u8 filler2B9[3];
     s32 moveStartX; /* 0x2BC */
     s32 moveStartY;
@@ -654,33 +633,33 @@ struct FieldObj
     s32 arcAngle; /* 0x2F0: how far to swing, 8.8 angle units */
     s32 arcPos; /* how far it has swung */
     s16 arcStep;
-    u16 axisACur; /* 0x2FA */
-    u16 axisBCur;
-    u16 axisCCur;
-    u16 axisDCur;
-    u16 axisATarget;
-    u16 axisBTarget;
-    u16 axisCTarget;
-    u16 axisDTarget;
-    u16 axisAStep; /* 0x30A */
-    u16 axisBStep;
-    u16 axisCStep;
-    u16 axisDStep;
-    u16 axisACount;
-    u16 axisBCount;
-    u16 axisCCount;
-    u16 axisDCount;
-    u16 axisASpeed;
-    u16 axisBSpeed;
-    u16 axisCSpeed;
-    u16 axisDSpeed;
-    s16 axisEBase; /* 0x322: the sprite's rotation when the tween started */
-    s16 axisEStep; /* step per frame */
+    u16 scaleXStart; /* 0x2FA */
+    u16 scaleYStart;
+    u16 stretchXStart;
+    u16 stretchYStart;
+    u16 scaleXTarget;
+    u16 scaleYTarget;
+    u16 stretchXTarget;
+    u16 stretchYTarget;
+    u16 scaleXStep; /* 0x30A */
+    u16 scaleYStep;
+    u16 stretchXStep;
+    u16 stretchYStep;
+    u16 scaleXCount;
+    u16 scaleYCount;
+    u16 stretchXCount;
+    u16 stretchYCount;
+    u16 scaleXFrames;
+    u16 scaleYFrames;
+    u16 stretchXFrames;
+    u16 stretchYFrames;
+    s16 rotationStart; /* 0x322: the sprite's rotation when the tween started */
+    s16 rotationStep; /* step per frame */
     u8 filler326[2];
-    s32 axisETarget; /* 0x328: target offset from the base, 8.8 */
-    s32 axisEOffset;
-    u16 axisECount; /* frames run */
-    u16 axisESpeed; /* frames to take */
+    s32 rotationTarget; /* 0x328: target offset from the base, 8.8 */
+    s32 rotationOffset;
+    u16 rotationCount; /* frames run */
+    u16 rotationFrames; /* frames to take */
     void *spriteTable; /* 0x334: holds the sprite entry states */
     struct FieldObjClass *klass;
 

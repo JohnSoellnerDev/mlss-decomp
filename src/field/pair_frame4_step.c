@@ -62,7 +62,7 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     if ((which & 2) != 0)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, ((obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, obj->subB, (obj->flags208 << 27) >> 31, 0);
     }
 }
 
@@ -225,7 +225,7 @@ void pair_frame4_step(struct Room *obj)
         }
         if ((s16)obj->subB->action == 0x20)
             break;
-        if ((*(u16 *)&obj->subB->touch & 0x7878) == 0)
+        if (!obj->subB->touch.bits.objSides && !obj->subB->touch.bits.tileSides)
             break;
         {
             struct FieldObj *subB = obj->subB;

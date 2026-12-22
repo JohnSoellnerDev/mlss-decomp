@@ -113,12 +113,6 @@ struct BitsFlag1D6
     u8 rest : 6;
 };
 
-struct BitsMode
-{
-    u8 low : 3;
-    u8 high : 5;
-};
-
 struct Block24
 {
     u8 bytes[24];
@@ -329,12 +323,6 @@ struct LineScroll
 {
     s16 y;
     s16 x;
-};
-
-struct Lo3
-{
-    u8 lo3 : 3;
-    u8 rest : 5;
 };
 
 struct Lo3BitsP

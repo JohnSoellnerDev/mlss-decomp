@@ -216,10 +216,10 @@ u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot)
     switch (octant)
     {
     case 0: /* facing 7, 0 or 1 */
-        dir = (member->touch.bits.dir) - 2;
+        dir = member->touch.bits.dir - 2;
         goto above4;
     case 1: /* facing 0-2 */
-        dir = (member->touch.bits.dir);
+        dir = member->touch.bits.dir;
         goto atmost2;
     case 2: /* facing 1-3 */
         bits = member->touch.bytes.b24;
@@ -236,13 +236,13 @@ u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot)
     ok:
         return 1;
     case 3: /* facing 2-4 */
-        dir = (member->touch.bits.dir) - 2;
+        dir = member->touch.bits.dir - 2;
         goto atmost2;
     case 4: /* facing 3-5 */
-        dir = (member->touch.bits.dir) - 3;
+        dir = member->touch.bits.dir - 3;
         goto atmost2;
     case 5: /* facing 4-6 */
-        dir = (member->touch.bits.dir) - 4;
+        dir = member->touch.bits.dir - 4;
     atmost2:
         if (dir > 2)
         {
@@ -250,7 +250,7 @@ u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot)
         }
         goto ok;
     case 6: /* facing 5-7 */
-        dir = (member->touch.bits.dir);
+        dir = member->touch.bits.dir;
     above4:
         if (dir <= 4)
         {
@@ -314,7 +314,7 @@ s16 zBelow;
     s16 back;
     s16 front;
 
-    switch (gFrameAttrTable[(self->flags.bits.dirMode << 4) + (self->touch.bits.dir) + 8])
+    switch (gFrameAttrTable[(self->flags.bits.dirMode << 4) + self->touch.bits.dir + 8])
     {
     case 0:
         left = hitBox[0];
@@ -366,8 +366,8 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
     select = room->flags208;
     sel = (select << 29) >> 31;
     entry = *(room->entries + sel);
-    if (((entry->flags.bits.active) & (((u32)entry->u.bro.touch.bytes.b352 << 28) >> 31) &
-         (entry->flags.bits.solidToObjs)) == 0)
+    if ((entry->flags.bits.active & (((u32)entry->u.bro.touch.bytes.b352 << 28) >> 31) &
+         entry->flags.bits.solidToObjs) == 0)
     {
         slot = room->entries;
         if ((select & 4) == 0)
@@ -375,7 +375,7 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
             slot++;
         }
         entry = *slot;
-        if (((entry->flags.bits.active) & (((u32)entry->u.bro.touch.bytes.b352 << 28) >> 31)) == 0)
+        if ((entry->flags.bits.active & (((u32)entry->u.bro.touch.bytes.b352 << 28) >> 31)) == 0)
         {
             return 0;
         }

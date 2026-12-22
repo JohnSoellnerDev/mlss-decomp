@@ -360,7 +360,7 @@ u32 apply_slot_reward(u16 id, u16 amount)
     if (delta > 0)
     {
         count += delta;
-        give_reward((id >> 7), id & 0x7F, amount);
+        give_reward(id >> 7, id & 0x7F, amount);
         return *addr == (s16)count;
     }
     {
@@ -1081,7 +1081,7 @@ u32 owner_state_copy(struct Owner *owner, struct CopyNode *node)
 {
     /* Copy step: while the owner's state is busy (low 7 bits of shakeCtrl set), the node takes its saved
      * value (unk14) and the copy waits (returns 0); otherwise returns 1 to go on. */
-    if ((owner->unk2C->shakeCtrl.byte & 0x7F) != 0)
+    if (owner->unk2C->shakeCtrl.bits.stop || owner->unk2C->shakeCtrl.bits.swings)
     {
         node->unk0 = node->unk14;
         return 0;

@@ -431,8 +431,8 @@ void obj_activate_sprite(u8 *obj)
     {
         ((struct Bits33C *)blockFlags)->mid3 = 0;
         current = (struct Sprite **)(obj + 0x294);
-        unlink_d54((*current));
-        obj_queue_update((*pending));
+        unlink_d54(*current);
+        obj_queue_update(*pending);
         (*pending)->depth = (*current)->depth;
         (*pending)->priority.bits.prio0 = (*current)->priority.bits.prio0;
         (*pending)->priority.bits.prio1 = (*current)->priority.bits.prio1;
@@ -482,8 +482,8 @@ void obj_commit_sprite(u8 *obj)
     if (*pending != NULL)
     {
         current = (struct Sprite **)(obj + 0x294);
-        unlink_d54((*current));
-        obj_queue_update((*pending));
+        unlink_d54(*current);
+        obj_queue_update(*pending);
         (*pending)->depth = (*current)->depth;
         (*pending)->priority.bits.prio0 = (*current)->priority.bits.prio0;
         (*pending)->priority.bits.prio1 = (*current)->priority.bits.prio1;
@@ -585,9 +585,8 @@ void script_init_obj_refresh_sprite(u8 *obj)
     int flags;
 
     o = (struct FieldObj *)obj;
-    flags = o->flags.bytes.b20F;
-    flags = flags | 2;
-    o->flags.bytes.b20F = flags;
+
+    o->flags.bits.visible = 1;
     obj_queue_update(o->sprite);
     o->icon = 7;
 }
