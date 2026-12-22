@@ -1008,17 +1008,14 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
  * and tiles 16 px, so / 0x1000 gives tile coordinates. */
 u8 obj_on_tile_18(struct FieldObj *obj)
 {
-    struct MapTile *tile;
-
     if (obj->index != 0)
         return 0;
     if (!obj->u.bro.mini)
         return 0;
-    tile = tile_ptr_at(obj->map, obj->prev.posX / 0x1000, obj->prev.posY / 0x1000);
-    if (tile->kind == 3)
+    if (tile_ptr_at(obj->map, obj->prev.posX / 0x1000, obj->prev.posY / 0x1000)->kind == 3)
         return 1;
-    tile = tile_ptr_at(obj->map, obj->prev.posX / 0x1000, (obj->prev.posY - obj->tileBoxDepth) / 0x1000);
-    if (tile->kind != 3)
+    if ((tile_ptr_at(obj->map, obj->prev.posX / 0x1000, (obj->prev.posY - obj->tileBoxDepth) / 0x1000))
+            ->kind != 3)
         return 0;
     return 1;
 }
@@ -1102,7 +1099,6 @@ s32 snap_to_tile_edge(struct FieldObj *obj)
         } __attribute__((packed)) bits;
     } __attribute__((packed)) hit; /* the byte that holds obj->tileSides */
 
-    u32 nibble;
     u32 bit;
     u32 left;
     u8 dirs;
@@ -1118,14 +1114,13 @@ s32 snap_to_tile_edge(struct FieldObj *obj)
     bit = 1;
     left = 4;
     dirs = (((u32)hit.raw << 25) >> 28) & bit;
-    nibble = ((u32)hit.raw << 25) >> 28;
     while (1)
     {
         bit = (bit << 25) >> 24;
         left--;
         if (left == 0)
             break;
-        if ((nibble & bit) == 0)
+        if (((((u32)hit.raw << 25) >> 28) & bit) == 0)
             continue;
         dirs++;
         if (dirs == 2)

@@ -32,18 +32,16 @@ void blooper_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     u32 speed;
     u16 kick;
     u16 rise;
-    struct FieldObj *bro;
 
     ai = &enemy->ai;
     wander = &enemy->ai.params.wander;
     sensor = enemy->ai.sensor;
-    enemy->ai.index = rand_below(4, mt19937_next());
+    enemy->ai.index = RANDOM(4);
     speed = *(wander->speed + enemy->ai.index);
-    kick = *(wander->length + rand_below(2, mt19937_next()));
+    kick = *(wander->length + RANDOM(2));
     rise = sensor->flyHeight;
-    bro = enemy_target_bro(room);
-    enemy_wander_to(room, enemy, bro, kick, speed, wander->stepXChance, wander->stepYChance,
-                    BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
+    enemy_wander_to(room, enemy, enemy_target_bro(room), kick, speed, wander->stepXChance,
+                    wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     enemy_start_timed_move_z(enemy, enemy->posZ + (rise << 8), enemy->moveTime, 0);
     obj_set_dir_anim(enemy, 0, 2);
     enemy->state = 1;
@@ -58,7 +56,6 @@ void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *h
 {
     struct FieldObjWander *wander;
     const struct DiveSensor *sensor;
-    u8 moving;
 
     wander = &enemy->ai.params.wander;
     sensor = enemy->ai.sensor;
@@ -68,8 +65,7 @@ void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         {
             enemy->state = 0;
         }
-        moving = enemy_move_step_xyz(enemy);
-        if (moving == 0)
+        if (enemy_move_step_xyz(enemy) == 0)
         {
             /* moveDestZ: floor height, 24.8 fixed point */
             enemy->moveDestZ = sensor->dropHeight << 8;
@@ -89,7 +85,7 @@ void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         if (enemy->zOffset <= enemy->moveDestZ)
         {
             enemy->zOffset = enemy->moveDestZ;
-            if (rand_below(0x64, mt19937_next()) & 1)
+            if (RANDOM(0x64) & 1)
             {
                 *handler = blooper_start_rise;
             }
@@ -122,7 +118,7 @@ void blooper_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     wander = &enemy->ai.params.wander;
     rec = enemy->ai.rec;
     sensor = enemy->ai.sensor;
-    enemy->ai.index = rand_below(4, mt19937_next());
+    enemy->ai.index = RANDOM(4);
     speed = *(rec->hopSpeed + enemy->ai.index);
     scale = *(rec->hopLength + enemy->ai.index);
     rise = sensor->flyHeight;
@@ -151,7 +147,6 @@ void blooper_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct BlooperParams *rec;
     const struct DiveSensor *sensor;
-    u8 moving;
 
     rec = enemy->ai.rec;
     sensor = enemy->ai.sensor;
@@ -161,8 +156,7 @@ void blooper_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         {
             enemy->state = 0;
         }
-        moving = enemy_move_step_xyz(enemy);
-        if (moving == 0)
+        if (enemy_move_step_xyz(enemy) == 0)
         {
             /* moveDestZ: floor height, 24.8 fixed point */
             enemy->moveDestZ = sensor->dropHeight << 8;
@@ -191,13 +185,10 @@ void blooper_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 void drifter_run_unused(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *ai;
-    struct Sprite *sprite;
     u8 broIdx;
-    EnemyFn *stateSlot;
 
     ai = &enemy->ai;
-    sprite = enemy->sprite;
-    sprite->animSpeed = enemy_chases_bro(enemy) ? 0x40 : 0x20;
+    enemy->sprite->animSpeed = enemy_chases_bro(enemy) ? 0x40 : 0x20;
     drifter_check_reach(room, enemy, enemy->ai.handler);
     if (((!enemy_moves_in_z(enemy) && !enemy_chases_bro(enemy) && ((s16)room->entries[0]->action) == 4) ||
          ((s16)room->entries[1]->action) == 4) &&
@@ -209,8 +200,7 @@ void drifter_run_unused(struct Room *room, struct FieldObj *enemy)
     {
         ai->chasesBro = 0;
     }
-    stateSlot = ai->handler;
-    (*stateSlot)(room, enemy, stateSlot);
+    ai->handler[0](room, enemy, ai->handler);
 }
 
 /* Sets ai.broInReach while the active bro is in the enemy's home, grown by 32 pixels to each side. */
@@ -257,7 +247,7 @@ void drifter_start_sink_unused(struct Room *room, struct FieldObj *enemy, EnemyF
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
     chance[0] = 3; /* percent */
     roll = &chance[1];
-    *roll = rand_below(100, mt19937_next());
+    *roll = RANDOM(100);
     percent = (s8) * (volatile u8 *)chance;
     if ((s8)*roll - percent < 0)
         enemy->moveDestZ = 0x1800;
@@ -376,18 +366,15 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *ai;
     s16 *sensor;
-    struct Sprite *sprite;
     s16 box[8];
     u8 slot;
     struct FieldObj *bro;
     s16 pixX;
     s16 pixY;
-    EnemyFn *handler;
 
     ai = &enemy->ai;
     sensor = enemy->ai.sensor + 8;
-    sprite = enemy->sprite;
-    sprite->animSpeed = enemy_chases_bro(enemy) ? 0x40 : 0x20;
+    enemy->sprite->animSpeed = enemy_chases_bro(enemy) ? 0x40 : 0x20;
     drifter_check_reach(room, enemy, enemy->ai.handler);
     if (((!enemy_moves_in_z(enemy) && !enemy_chases_bro(enemy) && ((s16)room->entries[0]->action) == 4) ||
          ((s16)room->entries[1]->action) == 4) &&
@@ -411,8 +398,7 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
     {
         ai->chasesBro = 0;
     }
-    handler = ai->handler;
-    (*handler)(room, enemy, handler);
+    ai->handler[0](room, enemy, ai->handler);
 }
 
 /* Sinks 36 pixels at 1 pixel a frame, in 3 of 100 cases down to a height of 24 pixels. */
@@ -426,7 +412,7 @@ void drifter_start_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     enemy->moveStartZ = enemy->posZ + enemy->zOffset;
     chance[0] = 3; /* percent */
     roll = &chance[1];
-    *roll = rand_below(100, mt19937_next());
+    *roll = RANDOM(100);
     percent = (s8) * (volatile u8 *)chance;
     if ((s8)*roll - percent < 0)
         enemy->moveDestZ = 0x1800;

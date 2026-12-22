@@ -3090,7 +3090,7 @@ void put_layer3_rect(struct FieldMap *obj, u8 *rect)
         u16 rowStart = left + (top + row) * obj->gridCols;
 
         for (col = 0; col < width; col++)
-            *(obj->grid + (rowStart + col)) = rect[srcPos++];
+            obj->grid[(rowStart + col)] = rect[srcPos++];
     }
 }
 

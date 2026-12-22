@@ -131,6 +131,9 @@ extern const u8 gRomTileOfsB[];
 /* [dirMode][allDirsDrawn][direction]: the frame within the group (bits 0-6) and whether it is drawn flipped
  * (bit 7). dirMode 0: the frames face one direction, 1: four, 2 and 3: eight. */
 extern const u8 gFrameAttrTable[];
+
+/* the direction number the animations of an object have for the way it faces */
+#define OBJ_ANIM_DIR(obj) gFrameAttrTable[((obj)->dirMode << 4) + (obj)->dir + 8]
 extern const struct AreaEntry gAreaEntryTable[];
 extern const struct Layer3Info gLayer3Table[];
 extern const u8 gRomPaletteStatus[];

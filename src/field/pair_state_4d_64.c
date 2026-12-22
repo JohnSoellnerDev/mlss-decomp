@@ -39,27 +39,15 @@ void init_sub_pair(struct Room *obj)
 
     if (obj->subA->index == 0)
     {
-        struct FieldObj *b = obj->subB;
-        obj->subA->action = 0x61;
-        b->action = 0x61;
+        obj->subB->action = obj->subA->action = 0x61;
     }
     else
     {
-        struct FieldObj *b = obj->subB;
-        obj->subA->action = 0x4D;
-        b->action = 0x4D;
+        obj->subB->action = obj->subA->action = 0x4D;
     }
 
-    {
-        struct FieldObj *b = obj->subB;
-        obj->subA->u.bro.busy = 1;
-        b->u.bro.busy = 1;
-    }
-    {
-        struct FieldObj *b = obj->subB;
-        obj->subA->u.bro.joined = 1;
-        b->u.bro.joined = 1;
-    }
+    obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
+    obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subB->airborne = 1;
     obj->subB->u.bro.onTileCorners = 1;
     bro_attach_glow(obj->subB, 2);
@@ -86,8 +74,6 @@ void pair_b_state_4d_64_step(struct Room *pair)
     {
     case 0x4D:
     case 0x61:
-    {
-        struct FieldObj **slotB;
 
         if (pair->timer26E < 0x3C)
         {
@@ -105,84 +91,70 @@ void pair_b_state_4d_64_step(struct Room *pair)
             {
                 if (entry[0] == pair->timer26E)
                 {
-                    struct FieldObj **slot = &pair->subB;
-                    struct FieldObj *partA;
-
-                    obj_load_record((*slot)->u.bro.attached, entry[1], 0, NULL, 0);
-                    partA = pair->subA;
-                    partA->animSpeed = partA->sprite->animSpeed = entry[2];
+                    obj_load_record(pair->subB->u.bro.attached, entry[1], 0, NULL, 0);
+                    pair->subA->animSpeed = pair->subA->sprite->animSpeed = entry[2];
                     if (pair->timer26E == 0x3B)
                     {
-                        sound_stop_song((*slot)->index == 0 ? 0x157 : 0x87);
-                        play_sound((*slot)->index == 0 ? 0x158 : 0x156, -1);
+                        sound_stop_song(pair->subB->index == 0 ? 0x157 : 0x87);
+                        play_sound(pair->subB->index == 0 ? 0x158 : 0x156, -1);
                     }
                 }
             }
         }
         if (pair->keys->held & pair->subB->u.bro.slot->button)
             break;
-        slotB = &pair->subB;
         if (pair->timer26E < 0x3C)
         {
-            sound_stop_song((*slotB)->index == 0 ? 0x157 : 0x87);
-            unlink_d54((*slotB)->u.bro.attached);
-            (*slotB)->state = 3;
-            bro_set_sprite(*slotB, pair->subA->index == 0 ? 0x1002 : 0x1001);
-            (*slotB)->followsFloor = 0;
-            obj_start_straight_move(*slotB, 1, 0, pair->subA->posX / 0x100, pair->subA->posY / 0x100,
-                                    pair->subA->posZ / 0x100, (*slotB)->moveSpeed);
-            (*slotB)->action += 3;
+            sound_stop_song(pair->subB->index == 0 ? 0x157 : 0x87);
+            unlink_d54(pair->subB->u.bro.attached);
+            pair->subB->state = 3;
+            bro_set_sprite(pair->subB, pair->subA->index == 0 ? 0x1002 : 0x1001);
+            pair->subB->followsFloor = 0;
+            obj_start_straight_move(pair->subB, 1, 0, pair->subA->posX / 0x100, pair->subA->posY / 0x100,
+                                    pair->subA->posZ / 0x100, pair->subB->moveSpeed);
+            pair->subB->action += 3;
             pair->subA->action += 3;
         }
         else
         {
-            sound_stop_song((*slotB)->index == 0 ? 0x158 : 0x156);
-            (*slotB)->action++;
+            sound_stop_song(pair->subB->index == 0 ? 0x158 : 0x156);
+            pair->subB->action++;
             pair->subA->action++;
-            OBJ_CALL(*slotB, syncFacing, 1);
-            (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            play_sound((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
+            OBJ_CALL(pair->subB, syncFacing, 1);
+            pair->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            play_sound(pair->subB->index == 0 ? 0x9C : 0x9A, -1);
         }
         break;
-    }
     case 0x4E:
     case 0x62:
-    {
-        struct FieldObj **slot = &pair->subB;
 
-        if ((*slot)->sprite->flags.bits.animDone)
+        if (pair->subB->sprite->flags.bits.animDone)
         {
             pair->timer26E = 0x28;
-            (*slot)->state = 0;
-            (*slot)->action++;
+            pair->subB->state = 0;
+            pair->subB->action++;
             pair->subA->action++;
-            obj_load_record((*slot)->u.bro.attached, 5, 0, NULL, 0);
-            (*slot)->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
+            obj_load_record(pair->subB->u.bro.attached, 5, 0, NULL, 0);
+            pair->subB->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         }
         break;
-    }
     case 0x4F:
     case 0x63:
-    {
-        struct Sprite *rec = pair->subB->u.bro.attached;
-        struct FieldObj **slotB;
 
-        if (rec->anim == 5 && rec->flags.bits.animDone)
-            obj_load_record(rec, 6, 0, NULL, 0);
+        if (pair->subB->u.bro.attached->anim == 5 && pair->subB->u.bro.attached->flags.bits.animDone)
+            obj_load_record(pair->subB->u.bro.attached, 6, 0, NULL, 0);
         if (pair->timer26E != 0 && --pair->timer26E == 0)
         {
-            slotB = &pair->subB;
-            unlink_d54((*slotB)->u.bro.attached);
-            (*slotB)->state = 3;
-            bro_set_sprite(*slotB, pair->subA->index == 0 ? 0x1002 : 0x1001);
-            obj_start_straight_move(*slotB, 1, 0, pair->subA->posX / 0x100, pair->subA->posY / 0x100, 0,
-                                    (*slotB)->moveSpeed);
-            (*slotB)->action++;
+            unlink_d54(pair->subB->u.bro.attached);
+            pair->subB->state = 3;
+            bro_set_sprite(pair->subB, pair->subA->index == 0 ? 0x1002 : 0x1001);
+            obj_start_straight_move(pair->subB, 1, 0, pair->subA->posX / 0x100, pair->subA->posY / 0x100, 0,
+                                    pair->subB->moveSpeed);
+            pair->subB->action++;
             pair->subA->action++;
-            sound_stop_song((*slotB)->index == 0 ? 0x157 : 0x87);
+            sound_stop_song(pair->subB->index == 0 ? 0x157 : 0x87);
         }
         break;
-    }
     case 0x50:
     case 0x64:
     {
@@ -193,10 +165,6 @@ void pair_b_state_4d_64_step(struct Room *pair)
             obj_move_running(*slot) == 0)
         {
             struct FieldObj **slotB;
-            struct FieldObj *partA;
-            struct FieldObj *partB;
-            struct FieldObj *partB2;
-            struct FieldObj *partB3;
 
             slotB = &pair->subB;
             if (obj_move_running(*slotB) == 1)
@@ -205,16 +173,9 @@ void pair_b_state_4d_64_step(struct Room *pair)
                 pair->subB->posY &= ~0xFF;
             }
             obj_end_move(*slotB);
-            partB = *slotB;
-            partA = pair->subA;
-            partA->action = 0;
-            partB->action = 0;
-            partB2 = *slotB;
-            pair->subA->u.bro.busy = 0;
-            partB2->u.bro.busy = 0;
-            partB3 = *slotB;
-            pair->subA->u.bro.joined = 0;
-            partB3->u.bro.joined = 0;
+            (*slotB)->action = pair->subA->action = 0;
+            (*slotB)->u.bro.busy = pair->subA->u.bro.busy = 0;
+            (*slotB)->u.bro.joined = pair->subA->u.bro.joined = 0;
             (*slotB)->airborne = 0;
             (*slotB)->followsFloor = 1;
             (*slotB)->u.bro.onTileCorners = 0;

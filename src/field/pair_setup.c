@@ -52,35 +52,16 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
  * positions, and clears the pair's own state. */
 void reset_sub_pair(struct Room *obj)
 {
-    struct BroSlot *slotB;
     update_pair_facing(obj, 1, 1);
-    slotB = obj->subB->u.bro.slot;
-    obj->subA->u.bro.slot->actionSet = 0x13;
-    slotB->actionSet = 0x13;
-    {
-        struct FieldObj *sub1 = obj->subB;
-        obj->subA->action = 0xA1;
-        sub1->action = 0xA1;
-    }
-    {
-        struct FieldObj *sub1 = obj->subB;
-        obj->subA->u.bro.joined = 1;
-        sub1->u.bro.joined = 1;
-    }
-    {
-        struct FieldObj *sub1 = obj->subB;
-        obj->subA->state = 1;
-        sub1->state = 1;
-    }
+    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0x13;
+    obj->subB->action = obj->subA->action = 0xA1;
+    obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
+    obj->subB->state = obj->subA->state = 1;
     bro_set_sprite(obj->subB, 0x1037);
     bro_set_sprite(obj->subA, 0x104F);
     obj_refresh_anim_state(obj->subB, 1, 1, -1);
     obj_refresh_anim_state(obj->subA, 1, 2, -1);
-    {
-        struct FieldObj *sub1 = obj->subB;
-        obj->subA->stoppedByTiles = 0;
-        sub1->stoppedByTiles = 0;
-    }
+    obj->subB->stoppedByTiles = obj->subA->stoppedByTiles = 0;
     obj->subA->speedX = 0x99;
     obj->subA->speedY = 0;
     obj->subA->cellX = obj->subA->cellY = obj->subB->cellX = obj->subB->cellY = -1;
@@ -100,26 +81,16 @@ void reset_sub_pair(struct Room *obj)
  * the old slots, then sets the pair's mode bits. */
 void shift_sub_pair_frames(struct Room *obj)
 {
-    u8 *framesA;
     u8 *framesB;
 
     obj->together = 1;
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 3);
     framesB = (u8 *)(obj->subB)->u.bro.slot;
-    framesA = (u8 *)(obj->subA)->u.bro.slot;
-    framesA[0] = 0x12;
+    ((u8 *)(obj->subA)->u.bro.slot)[0] = 0x12;
     framesB[0] = 0x12;
-    {
-        struct FieldObj *part = obj->subB;
-        obj->subA->action = 0xA0;
-        part->action = 0xA0;
-    }
-    {
-        struct FieldObj *part = obj->subB;
-        obj->subA->u.bro.joined = 1;
-        part->u.bro.joined = 1;
-    }
+    obj->subB->action = obj->subA->action = 0xA0;
+    obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subA->u.bro.slot->savedPos[0] = obj->subA->u.bro.slot->listPos[0];
     obj->subA->u.bro.slot->listPos[0] = 0;
     obj->subB->u.bro.slot->savedPosB[1] = obj->subB->u.bro.slot->listPos[1];
@@ -135,20 +106,11 @@ void shift_sub_pair_frames(struct Room *obj)
  * set. */
 void probe_sub_pair_target(struct Room *obj, u8 flag)
 {
-    struct FieldObj *sub0;
-    struct FieldObj *sub1;
     struct FieldObj *entry;
-    s32 targetX;
-    s32 targetY;
 
-    sub1 = obj->subB;
-    obj->subA->action = 0xA8;
-    sub1->action = 0xA8;
-    sub0 = obj->subA;
-    entry = obj->entries[sub0->u.bro.contactIndex];
-    targetX = entry->posX / 0x100;
-    targetY = entry->posY / 0x100;
-    obj_start_straight_move(sub0, 1, 0, targetX, targetY, 0, 0x200);
+    obj->subB->action = obj->subA->action = 0xA8;
+    entry = obj->entries[obj->subA->u.bro.contactIndex];
+    obj_start_straight_move(obj->subA, 1, 0, entry->posX / 0x100, entry->posY / 0x100, 0, 0x200);
     set_bit1_26A(obj, flag);
 
     obj->inAction = 1;
@@ -170,31 +132,11 @@ void clear_sub_pair(struct Room *obj)
     zero = 0;
     frameA[0] = zero;
     frameB[0] = zero;
-    {
-        struct FieldObj *partB = obj->subB;
-        obj->subA->action = zero;
-        partB->action = zero;
-    }
-    {
-        struct FieldObj *partB = obj->subB;
-        obj->subA->u.bro.busy = 0;
-        partB->u.bro.busy = 0;
-    }
-    {
-        struct FieldObj *partB = obj->subB;
-        obj->subA->u.bro.joined = 0;
-        partB->u.bro.joined = 0;
-    }
-    {
-        struct FieldObj *partB = obj->subB;
-        obj->subA->blockedByOpenTop = 1;
-        partB->blockedByOpenTop = 1;
-    }
-    {
-        struct FieldObj *partB = obj->subB;
-        obj->subA->airborne = 0;
-        partB->airborne = 0;
-    }
+    obj->subB->action = obj->subA->action = zero;
+    obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
+    obj->subB->u.bro.joined = obj->subA->u.bro.joined = 0;
+    obj->subB->blockedByOpenTop = obj->subA->blockedByOpenTop = 1;
+    obj->subB->airborne = obj->subA->airborne = 0;
     partA = obj->subA;
     partA->moveSpeed = obj->move100;
     partA->walkSpeed = obj->move100;

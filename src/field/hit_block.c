@@ -55,7 +55,6 @@ struct FieldObj *obj_init_from_entry(struct FieldObj *obj, u8 *entry, u16 blockI
 {
     s32 x;
     s32 y;
-    s32 z;
     s32 fine;
     u32 look;
 
@@ -68,8 +67,7 @@ struct FieldObj *obj_init_from_entry(struct FieldObj *obj, u8 *entry, u16 blockI
     fine = (entry[4] >> 4) | ((entry[5] << 4) & 0x10);
     y = ((entry[2] << 4) + ((entry[5] & 1) ? fine | -0x20 : fine)) << 8;
     fine = entry[5] >> 1;
-    z = (((entry[3] & 0x7F) << 3) + ((entry[5] & 0x20) ? fine | -0x20 : fine)) << 8;
-    obj_place(obj, x, y, z, 0, 0);
+    obj_place(obj, x, y, (((entry[3] & 0x7F) << 3) + ((entry[5] & 0x20) ? fine | -0x20 : fine)) << 8, 0, 0);
 
     obj->visible = 1;
     obj->hasShadow = 1;

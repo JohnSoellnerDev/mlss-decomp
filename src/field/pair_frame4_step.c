@@ -96,12 +96,8 @@ void pair_frame4_step(struct Room *obj)
         pad = (obj->keys->held & DPAD_ANY) >> 4;
         if (gTileCodeOffsets[pad * 2] != 0 || gTileCodeOffsets[pad * 2 + 1] != 0)
         {
-            struct FieldObj *subB;
-
             obj->spinPad = pad;
-            subB = obj->subB;
-            obj->subA->u.bro.busy = 0;
-            subB->u.bro.busy = 0;
+            obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
         }
         if ((s16)obj->subB->action == 0x29)
         {
@@ -123,11 +119,8 @@ void pair_frame4_step(struct Room *obj)
 
     pair_call_entry_routine(obj, obj->subA);
     obj_check_move_end(obj->subA);
-    {
-        struct FieldObj *sub = obj->subA;
 
-        OBJ_CALL(sub, stepTowardGoal);
-    }
+    OBJ_CALL(obj->subA, stepTowardGoal);
     if ((s16)obj->subA->action != 0x22)
         update_linked_pos(obj->subA, obj->entries, 0, 0);
 
@@ -165,11 +158,8 @@ void pair_frame4_step(struct Room *obj)
     {
         pair_call_entry_routine(obj, obj->subB);
         obj_check_move_end(obj->subB);
-        {
-            struct FieldObj *sub = obj->subB;
 
-            OBJ_CALL(sub, stepTowardGoal);
-        }
+        OBJ_CALL(obj->subB, stepTowardGoal);
         update_linked_pos(obj->subB, obj->entries, 0, 0);
     }
 
@@ -178,14 +168,11 @@ void pair_frame4_step(struct Room *obj)
     case 0x1D:
         if (obj->subB->speedZ < 0)
         {
-            struct FieldObj *sub = obj->subB;
-
-            if (HIT_ABOVE(sub))
+            if (HIT_ABOVE(obj->subB))
             {
                 u16 frames;
 
-                obj->subA->action = 0x20;
-                sub->action = 0x20;
+                obj->subB->action = obj->subA->action = 0x20;
                 frames = obj->subB->moveTime;
                 obj_end_move(obj->subB);
                 obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0, frames);
@@ -193,32 +180,21 @@ void pair_frame4_step(struct Room *obj)
             }
             else
             {
-                obj->subA->action = 0x1E;
-                sub->action = 0x1E;
+                obj->subB->action = obj->subA->action = 0x1E;
             }
         }
         if ((s16)obj->subB->action == 0x20)
             break;
         if (!obj->subB->objSides && !obj->subB->tileSides)
             break;
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->action = 0x1F;
-            subB->action = 0x1F;
-        }
+        obj->subB->action = obj->subA->action = 0x1F;
         obj_end_move(obj->subB);
         break;
     case 0x1E:
         if (obj_move_running(obj->subB))
             break;
         obj->subB->shadowKind = 0;
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->action = 0x21;
-            subB->action = 0x21;
-        }
+        obj->subB->action = obj->subA->action = 0x21;
         break;
     case 0x21:
         if (obj->fastMoves || obj_test_mode(obj, 0))
@@ -231,12 +207,7 @@ void pair_frame4_step(struct Room *obj)
             obj->subA->heading = obj->subA->dir << 5;
             obj->subA->state = 3;
             obj->subB->linkIndex = obj->subA->linkIndex;
-            {
-                struct FieldObj *subB = obj->subB;
-
-                obj->subA->action = 0x25;
-                subB->action = 0x25;
-            }
+            obj->subB->action = obj->subA->action = 0x25;
             play_sound(0x2B, -1);
         }
         else if (obj_test_mode(obj, 1))
@@ -244,59 +215,28 @@ void pair_frame4_step(struct Room *obj)
             obj->spinTimer = 2 << obj->underwater;
             obj->spinZ = obj->subA->posZ + obj->subA->zOffset + 0xC00;
             obj->subA->followsFloor = 0;
-            {
-                struct FieldObj *subB = obj->subB;
-
-                obj->subA->u.bro.canTurn = 0;
-                subB->u.bro.canTurn = 0;
-            }
-            {
-                struct FieldObj *subB = obj->subB;
-
-                obj->subA->u.bro.slowdown = 0;
-                subB->u.bro.slowdown = 0;
-            }
-            {
-                struct FieldObj *subB = obj->subB;
-
-                obj->subA->state = 2;
-                subB->state = 2;
-            }
-            {
-                struct FieldObj *subB = obj->subB;
-
-                obj->subA->action = 0x22;
-                subB->action = 0x22;
-            }
+            obj->subB->u.bro.canTurn = obj->subA->u.bro.canTurn = 0;
+            obj->subB->u.bro.slowdown = obj->subA->u.bro.slowdown = 0;
+            obj->subB->state = obj->subA->state = 2;
+            obj->subB->action = obj->subA->action = 0x22;
             play_sound(0x5D, -1);
         }
         break;
     case 0x22:
     {
-        struct FieldObj *subA = obj->subA;
-        s32 z = subA->posZ;
+        s32 z = obj->subA->posZ;
 
-        if (z + subA->zOffset < obj->spinZ)
+        if (z + obj->subA->zOffset < obj->spinZ)
             break;
-        subA->zOffset = obj->spinZ - z;
+        obj->subA->zOffset = obj->spinZ - z;
         obj->count251 = 0x30 << (((u32)ROOM_BYTE(obj, 0xFB) << 29) >> 31);
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->u.bro.busy = 0;
-            subB->u.bro.busy = 0;
-        }
+        obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
         obj->subA->jumpStartZ = obj->subA->posZ;
         obj->subA->jumpStartOffset = obj->subA->zOffset;
         obj->subA->moveSpeed = 0x200 >> (((u32)ROOM_BYTE(obj, 0xFB) << 29) >> 31);
         obj->subA->boxHeight = obj->subA->boxHeight + obj->subB->boxHeight - 0x800;
         obj->subA->tileBoxHeight = obj->subA->tileBoxHeight + obj->subB->tileBoxHeight - 0x800;
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->action = 0x23;
-            subB->action = 0x23;
-        }
+        obj->subB->action = obj->subA->action = 0x23;
         break;
     }
     case 0x29:
@@ -310,23 +250,12 @@ void pair_frame4_step(struct Room *obj)
             break;
         obj->subA->followsFloor = 1;
         obj->subA->moveSpeed = obj->move100;
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->u.bro.busy = 1;
-            subB->u.bro.busy = 1;
-        }
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->action = 0x24;
-            subB->action = 0x24;
-        }
+        obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
+        obj->subB->action = obj->subA->action = 0x24;
         break;
     case 0x24:
     case 0x2C:
     {
-        struct FieldObj *sub;
         s32 x;
         s32 y;
         s32 baseY;
@@ -337,21 +266,14 @@ void pair_frame4_step(struct Room *obj)
             break;
         if (obj->subA->standingOn != -1 && obj->entries[obj->subA->standingOn]->type == 3)
             break;
-        {
-            struct FieldObj *subB = obj->subB;
 
-            subB->dir = obj->subA->dir = obj->savedDir;
-        }
-        {
-            struct FieldObj *subB = obj->subB;
+        obj->subB->dir = obj->subA->dir = obj->savedDir;
 
-            subB->heading = obj->subA->heading = obj->savedDir << 5;
-        }
+        obj->subB->heading = obj->subA->heading = obj->savedDir << 5;
         update_facing_bits(obj->subA);
-        sub = obj->subB;
-        x = sub->posX / 0x100 + gDirVectors[(dir = sub->dir, dir ^= 4) * 2] / 16;
+        x = obj->subB->posX / 0x100 + gDirVectors[(dir = obj->subB->dir, dir ^= 4) * 2] / 16;
         vy = gDirVectors[dir * 2 + 1];
-        baseY = sub->posY / 0x100;
+        baseY = obj->subB->posY / 0x100;
         if (obj->subA->u.bro.slowdown)
             y = baseY + vy / 32;
         else
@@ -359,12 +281,7 @@ void pair_frame4_step(struct Room *obj)
         motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
         obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, x, y, 0, obj->underwater ? 0xE : 8);
         obj->subB->shadowKind = 1;
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->u.bro.canTurn = 1;
-            subB->u.bro.canTurn = 1;
-        }
+        obj->subB->u.bro.canTurn = obj->subA->u.bro.canTurn = 1;
         obj->subB->speedX = obj->subB->speedY = 0;
         obj->subA->speedX = obj->subA->speedY = 0;
         obj->subA->boxHeight = obj->subA->boxHeight - obj->subB->boxHeight + 0x800;
@@ -372,12 +289,7 @@ void pair_frame4_step(struct Room *obj)
         obj->subA->heading = obj->subA->dir << 5;
         obj->subA->state = 3;
         obj->subB->linkIndex = obj->subA->linkIndex;
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->action = 0x25;
-            subB->action = 0x25;
-        }
+        obj->subB->action = obj->subA->action = 0x25;
         play_sound(0x2B, -1);
         break;
     }
@@ -419,18 +331,8 @@ void pair_frame4_step(struct Room *obj)
             turn = 1;
         obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = zero = 0;
         obj->subB->action = obj->subA->action = zero;
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->u.bro.joined = 0;
-            subB->u.bro.joined = 0;
-        }
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->u.bro.busy = 0;
-            subB->u.bro.busy = 0;
-        }
+        obj->subB->u.bro.joined = obj->subA->u.bro.joined = 0;
+        obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
         obj->subB->state = 3;
         obj_end_move(obj->subB);
         obj->subB->heading = obj->subB->dir << 5;
@@ -442,24 +344,14 @@ void pair_frame4_step(struct Room *obj)
     case 0x27:
         if (obj_move_running(obj->subA))
             break;
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->action = 0x28;
-            subB->action = 0x28;
-        }
+        obj->subB->action = obj->subA->action = 0x28;
         obj->count251 = 0x14;
         obj->spinTimer = 1;
         break;
     case 0x28:
         if ((gSys.keys[0].pressed & 0xF0) == 0)
             break;
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->action = 0x29;
-            subB->action = 0x29;
-        }
+        obj->subB->action = obj->subA->action = 0x29;
         obj->subA->moveSpeed = 0x300 >> obj->underwater;
         obj->count251 = 0x40;
         sound_stop_song(0x8E);
@@ -468,12 +360,7 @@ void pair_frame4_step(struct Room *obj)
     case 0x2A:
         if (obj_move_running(obj->subA))
             break;
-        {
-            struct FieldObj *subB = obj->subB;
-
-            obj->subA->action = 0x2B;
-            subB->action = 0x2B;
-        }
+        obj->subB->action = obj->subA->action = 0x2B;
         obj->timer26E = 8;
         obj->speed25A = 0x80;
         break;
@@ -481,24 +368,14 @@ void pair_frame4_step(struct Room *obj)
         obj->subA->zOffset += obj->speed25A;
         if (obj->subA->posZ + obj->subA->zOffset >= obj->spinZ)
         {
-            {
-                struct FieldObj *subB = obj->subB;
-
-                obj->subA->action = 0x2C;
-                subB->action = 0x2C;
-            }
+            obj->subB->action = obj->subA->action = 0x2C;
             obj->subA->followsFloor = 1;
             obj->entries[obj->spinEntry]->autoPriority = 1;
             obj->entries[obj->spinEntry]->updateLevels = 1;
             obj->subB->autoPriority = 1;
             obj->subA->autoPriority = 1;
             obj_init_motion(obj->subA, 0x11A, 10, -1);
-            {
-                struct FieldObj *subB = obj->subB;
-
-                obj->subA->u.bro.busy = 0;
-                subB->u.bro.busy = 0;
-            }
+            obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
             break;
         }
         if (obj->speed25A > 0x1FF)
@@ -526,27 +403,12 @@ void pair_frame4_step(struct Room *obj)
  */
 void pair_start_state_3b(struct Room *obj)
 {
-    struct BroSlot *slotB;
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
-    slotB = obj->subB->u.bro.slot;
-    obj->subA->u.bro.slot->actionSet = 6;
-    slotB->actionSet = 6;
-    {
-        struct FieldObj *subB = obj->subB;
-        obj->subA->action = 0x3B;
-        subB->action = 0x3B;
-    }
-    {
-        struct FieldObj *subB = obj->subB;
-        obj->subA->u.bro.busy = 1;
-        subB->u.bro.busy = 1;
-    }
-    {
-        struct FieldObj *subB = obj->subB;
-        obj->subA->u.bro.joined = 1;
-        subB->u.bro.joined = 1;
-    }
+    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 6;
+    obj->subB->action = obj->subA->action = 0x3B;
+    obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
+    obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     /* A's flags */
     obj->subA->u.bro.underground = 1;
     obj->subA->airborne = 1;

@@ -86,8 +86,7 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
 
     if (!obj->followsFloor)
     {
-        tmp = SQRT(dx * dx + dy * dy);
-        angle = arc_tan2(tmp, dz);
+        angle = arc_tan2(SQRT(dx * dx + dy * dy), dz);
         obj->pitch = DIV_ROUND(angle, 0x100);
     }
 
@@ -127,8 +126,7 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
         /* step = distance / frames */
         obj->moveDuration = speedOrFrames;
         tmp = SQRT(dxPixels * dxPixels + dyPixels * dyPixels + dzPixels * dzPixels);
-        tmp = (tmp << 8) / obj->moveDuration;
-        stepLen = tmp;
+        stepLen = (tmp << 8) / obj->moveDuration;
         obj->speedX = (stepLen * gSineTable[obj->heading]) / 0x4000;
         obj->speedY = -((stepLen * gCosineTable[obj->heading]) / 0x4000);
     }

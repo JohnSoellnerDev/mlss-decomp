@@ -568,15 +568,12 @@ void obj_update_entry(struct Task *task)
             }
         }
     }
-    obj->prevScrollX = obj->scrollX;
-    obj->prevScrollX = obj->scrollX;
+    obj->prevScrollX = obj->prevScrollX = obj->scrollX;
     entries = obj->entries;
     n = obj->entryCount;
     for (; n != 0; n--, entries++)
     {
-        struct FieldObj *o = *entries;
-
-        OBJ_CALL(o, storePrevious);
+        OBJ_CALL(*entries, storePrevious);
     }
     for (i = 0; i < 8; i++)
         save_prev_position(obj->shots[i]);
@@ -645,9 +642,7 @@ void obj_update_oam(struct Task *task)
         {
             if ((u16)kind <= 6)
             {
-                struct Sprite *sprite = carrier->sprite;
-
-                if (sprite->anim > 4 || sprite->frame > 4)
+                if (carrier->sprite->anim > 4 || carrier->sprite->frame > 4)
                 {
                     if ((u16)(carrier->action - 8) <= 1)
                     {
@@ -684,10 +679,8 @@ void obj_update_oam(struct Task *task)
 
         for (j = 0; j < obj->entryCount; j++, slot++)
         {
-            struct FieldObj *child = *slot;
-
-            if (child)
-                list = OBJ_CALL(child, emitShadow, list, obj->entries);
+            if (*slot)
+                list = OBJ_CALL(*slot, emitShadow, list, obj->entries);
         }
         head->oamCur = list;
     }

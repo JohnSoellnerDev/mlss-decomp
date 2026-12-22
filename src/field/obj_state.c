@@ -66,21 +66,16 @@ void obj_set_dir_anim(struct FieldObj *obj, s32 index, u32 loadFlags)
 /* Keeps the sprite's animation and its flip in slot 0 or 1, for obj_undo_override_0 and _1. */
 void obj_save_anim(struct FieldObj *obj, s32 slot)
 {
-    /* Saves the sprite's animation and its flip bit in slot 0 or 1 of the object, and marks the slot as used. */
-    u32 flip;
-
     if (slot == 0)
     {
         obj->slotAnim[0] = obj->sprite->anim;
-        flip = obj->sprite->oam.bits.flipX;
-        obj->flipAnim0 = flip;
+        obj->flipAnim0 = obj->sprite->oam.bits.flipX;
         obj->hasAnim0 = 1;
     }
     else
     {
         obj->slotAnim[1] = obj->sprite->anim;
-        flip = obj->sprite->oam.bits.flipX;
-        obj->flipAnim1 = flip;
+        obj->flipAnim1 = obj->sprite->oam.bits.flipX;
         obj->hasAnim1 = 1;
     }
 }
@@ -124,17 +119,15 @@ void obj_set_state(struct FieldObj *obj, u8 state)
     obj->state = state;
     if (obj->state > 2)
     {
-        u32 v;
+        u32 bits;
+
         obj->heading = obj->dir << 5;
-        v = FIELD_OBJ_BYTE(obj, 0x214);
+        bits = FIELD_OBJ_BYTE(obj, 0x214);
         {
-            register u32 mask asm("r0") = 7;
-            mask &= v;
-            if (mask == 3)
-            {
-                struct Sprite *sub = obj->sprite;
-                obj_load_record(sub, sub->anim, 0, NULL, 0);
-            }
+            register u32 state3 asm("r0") = 7;
+            state3 &= bits;
+            if (state3 == 3)
+                obj_load_record(obj->sprite, obj->sprite->anim, 0, NULL, 0);
         }
     }
     obj->stateChanged = 1;
@@ -144,7 +137,6 @@ void obj_set_state(struct FieldObj *obj, u8 state)
  * the animation in slot 0. */
 void obj_undo_override_0(struct FieldObj *obj)
 {
-    u32 slotFlags;
     s32 anim;
     s32 flip;
     u8 idOverridden;
@@ -181,7 +173,6 @@ void obj_undo_override_0(struct FieldObj *obj)
 void obj_undo_override_1(struct FieldObj *obj)
 {
     u8 idOverridden;
-    u32 slotFlags;
     s32 anim;
     s32 flip;
 

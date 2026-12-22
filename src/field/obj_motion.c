@@ -263,8 +263,6 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     s32 frame;
     u32 flip;
     u8 attr;
-    u16 bits;
-    u32 flags;
 
     obj->spriteKinds = ids;
     obj->spriteExtras = extras;
@@ -330,16 +328,11 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     sub->oam.bits.flipX = flip;
     if (obj->spriteSave.valid)
     {
-        bits = obj->spriteSave.prio0;
-        sub->priority.bits.prio0 = bits;
-        bits = obj->spriteSave.prio1;
-        sub->priority.bits.prio1 = bits;
-        bits = obj->spriteSave.mode;
-        sub->flags.bits.mode = bits;
-        bits = obj->spriteSave.animDone;
-        sub->flags.bits.animDone = bits;
-        bits = obj->spriteSave.hold;
-        sub->flags.bits.hold = bits;
+        sub->priority.bits.prio0 = obj->spriteSave.prio0;
+        sub->priority.bits.prio1 = obj->spriteSave.prio1;
+        sub->flags.bits.mode = obj->spriteSave.mode;
+        sub->flags.bits.animDone = obj->spriteSave.animDone;
+        sub->flags.bits.hold = obj->spriteSave.hold;
         sub->frameTime = obj->spriteSave.frameTime;
         sub->animTime = obj->spriteSave.animTime;
         sub->scaleX = obj->spriteSave.scaleX;
@@ -444,8 +437,6 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
     u32 savedPair;
     u32 dir;
     u32 facing;
-    u32 flags216;
-    u32 facingMode;
     u8 *facingTable;
 
     if (obj->active && obj->visible)

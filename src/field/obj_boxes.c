@@ -380,7 +380,6 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                 s32 hops;
                 u32 push;
                 u32 pushed;
-                struct FieldObj *next;
 
                 hops = 0;
                 while (1)
@@ -720,10 +719,9 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                 skip:
                     if (e->type != 3)
                         break;
-                    next = e->u.enemy.body;
-                    if (next == NULL || !next->active)
+                    if (e->u.enemy.body == NULL || !e->u.enemy.body->active)
                         break;
-                    e = next;
+                    e = e->u.enemy.body;
                     if (++hops > 1)
                         break;
                 }

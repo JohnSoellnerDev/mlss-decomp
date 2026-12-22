@@ -57,10 +57,8 @@ struct WaterShot *set_low3_bits(struct WaterShot *obj, u32 lo3)
 /* The collision layers of the map cell obj stands on, or -1 unless its floor or its block is level 3. */
 s32 obj_link_index(struct FieldObj *obj)
 {
-    struct MapTile *tile = obj->tile;
-
-    if (tile->floorSlope == 3 || tile->blockShape == 3)
-        return tile->layers;
+    if (obj->tile->floorSlope == 3 || obj->tile->blockShape == 3)
+        return obj->tile->layers;
     return -1;
 }
 
@@ -253,9 +251,9 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
     if (find_def_index(defId, &defIndex, obj) != 0)
     {
         struct FieldObj **childSlot = &obj->u.enemy.body;
-        void *block = heap_alloc2(0x348, 1, gObjInitChildTag, 1);
 
-        *childSlot = obj_attach_child(block, -1, childArg, defIndex, obj);
+        *childSlot =
+            obj_attach_child(heap_alloc2(0x348, 1, gObjInitChildTag, 1), -1, childArg, defIndex, obj);
     }
     obj->u.enemy.behaves = 1;
     obj->u.enemy.linkMode = 0;
@@ -385,16 +383,13 @@ void obj_update_mode(struct FieldObj *obj)
  * has flag 2 set), then marks the sprite slot for the object's 12-bit index as in use. */
 void obj_refresh_child_sprite(struct FieldObj *obj)
 {
-    struct FieldObj *child;
-
     obj->active = 0;
     obj->u.enemy.linkMode = 1;
     obj->sprite->flags.bits.hold = 1;
     OBJ_CALL(obj, setMotionMode, 2);
-    child = obj->u.enemy.body;
-    if (child != NULL && child->visible)
+    if (obj->u.enemy.body != NULL && obj->u.enemy.body->visible)
     {
-        child->active = 0;
+        obj->u.enemy.body->active = 0;
         obj->u.enemy.body->sprite->flags.bits.hold = 1;
         OBJ_CALL(obj->u.enemy.body, setMotionMode, 2);
     }
@@ -407,8 +402,6 @@ void obj_refresh_child_sprite(struct FieldObj *obj)
    with 1 on the object and, if one is linked to it (0x20F bit 1), on its child, deactivated too. */
 void obj_set_mode_4(struct FieldObj *obj)
 {
-    struct FieldObj *child;
-
     obj->active = 0;
     obj->u.enemy.linkMode = 2;
     if (obj->u.enemy.spinStep != 0)
@@ -422,10 +415,9 @@ void obj_set_mode_4(struct FieldObj *obj)
         obj->u.enemy.stateSaved = 0;
     }
     OBJ_CALL(obj, setMotionMode, 1);
-    child = obj->u.enemy.body;
-    if (child != NULL && child->visible)
+    if (obj->u.enemy.body != NULL && obj->u.enemy.body->visible)
     {
-        child->active = 0;
+        obj->u.enemy.body->active = 0;
         OBJ_CALL(obj->u.enemy.body, setMotionMode, 1);
     }
 }
@@ -483,28 +475,24 @@ struct FieldObj *obj_attach_child(struct FieldObj *obj, u32 def, u32 index, u32 
  * at 0x70 is called with the child and the same arguments. */
 void forward_child_70(struct FieldObj *obj, struct FieldObj **entries, u32 cellStep)
 {
-    struct FieldObj *child;
     u8 step;
 
     step = cellStep;
     obj_update_depth(obj, entries, step);
-    child = obj->u.enemy.body;
-    if (child != NULL)
-        OBJ_CALL(child, updateLinkPos, entries, step);
+    if (obj->u.enemy.body != NULL)
+        OBJ_CALL(obj->u.enemy.body, updateLinkPos, entries, step);
 }
 
 /* Steps obj toward its goal, then calls the attached child's vtable slot at 0x68 with the child
  * and returns that result (the step's result if there is no child). */
 u32 forward_child_68(struct FieldObj *obj)
 {
-    struct FieldObj *child;
     u32 result;
 
     result = obj_step_toward_goal(obj);
-    child = obj->u.enemy.body;
-    if (child != NULL)
+    if (obj->u.enemy.body != NULL)
     {
-        result = OBJ_CALL(child, stepTowardGoal);
+        result = OBJ_CALL(obj->u.enemy.body, stepTowardGoal);
     }
     return result;
 }
@@ -513,40 +501,33 @@ u32 forward_child_68(struct FieldObj *obj)
  * call to the attached child through the child's vtable slot at 0x60. */
 void forward_child_60(struct FieldObj *obj, struct FieldObj **entries, s32 count, u32 flag)
 {
-    struct FieldObj *child;
     u8 flag8;
 
     flag8 = flag;
     obj_resolve_contacts(obj, entries, count, flag8);
-    child = obj->u.enemy.body;
-    if (child != NULL)
-        OBJ_CALL(child, resolveContacts, entries, count, flag8);
+    if (obj->u.enemy.body != NULL)
+        OBJ_CALL(obj->u.enemy.body, resolveContacts, entries, count, flag8);
 }
 
 /* Clears obj's link fields, then passes the event on to its child through the child's vtable
  * slot at 0x58. */
 void forward_child_58(struct FieldObj *obj)
 {
-    struct FieldObj *child;
-
     obj_clear_contacts(obj);
-    child = obj->u.enemy.body;
-    if (child != NULL)
-        OBJ_CALL(child, resetLinks);
+    if (obj->u.enemy.body != NULL)
+        OBJ_CALL(obj->u.enemy.body, resetLinks);
 }
 
 /* Runs obj's own entry step (obj_emit_entry), then passes the same call to the attached child
  * through the child's vtable slot at 0x50. If there is a child, its result is returned instead. */
 struct OamNode *forward_child_50(struct FieldObj *obj, struct OamNode *oam, struct FieldObj **entries)
 {
-    struct FieldObj *child;
     struct OamNode *next;
 
     next = obj_emit_entry(obj, oam, entries);
-    child = obj->u.enemy.body;
-    if (child != NULL)
+    if (obj->u.enemy.body != NULL)
     {
-        next = OBJ_CALL(child, emitShadow, oam, entries);
+        next = OBJ_CALL(obj->u.enemy.body, emitShadow, oam, entries);
     }
     return next;
 }
@@ -555,99 +536,76 @@ struct OamNode *forward_child_50(struct FieldObj *obj, struct OamNode *oam, stru
    through the child's vtable slot at 0x88. */
 void forward_child_88(struct FieldObj *obj)
 {
-    struct FieldObj *child;
-
     obj_step_sequence(obj);
-    child = obj->u.enemy.body;
-    if (child != NULL)
-        OBJ_CALL(child, stepSequence);
+    if (obj->u.enemy.body != NULL)
+        OBJ_CALL(obj->u.enemy.body, stepSequence);
 }
 
 /* Updates obj's cell levels, then, if obj has a child, calls the child's routine in its vtable at
    0x48 (through the slot's offset) on the child. */
 void forward_child_48(struct FieldObj *obj)
 {
-    struct FieldObj *child;
-
     obj_update_cell_levels(obj);
-    child = obj->u.enemy.body;
-    if (child != NULL)
-        OBJ_CALL(child, updateCellLevels);
+    if (obj->u.enemy.body != NULL)
+        OBJ_CALL(obj->u.enemy.body, updateCellLevels);
 }
 
 /* Moves obj to the camera position (camX, camY) and passes the same update to its attached child
  * through the child's vtable slot at 0x40. */
 void forward_child_40(struct FieldObj *obj, u32 camX, u32 camY, struct FieldObj **entries)
 {
-    struct FieldObj *child;
     s32 x;
     s32 y;
 
     x = (s16)camX;
     y = (s16)camY;
     obj_update_screen_pos(obj, x, y, entries);
-    child = obj->u.enemy.body;
-    if (child != NULL)
-        OBJ_CALL(child, placeSprite, x, y, entries);
+    if (obj->u.enemy.body != NULL)
+        OBJ_CALL(obj->u.enemy.body, placeSprite, x, y, entries);
 }
 
 // Syncs obj's sprite link, then runs the update of its attached child if the child is active.
 void forward_child_flag_20(struct FieldObj *obj)
 {
-    struct FieldObj *child;
-
     obj_show_sprite(obj);
-    child = obj->u.enemy.body;
-    if (child != NULL && child->active)
+    if (obj->u.enemy.body != NULL && obj->u.enemy.body->active)
     {
-        OBJ_CALL(child, syncSpriteLink);
+        OBJ_CALL(obj->u.enemy.body, syncSpriteLink);
     }
 }
 
 /* Refreshes obj's dirty state, then calls the child's storePrevious method (through the child's vtable). */
 void forward_child_28(struct FieldObj *obj)
 {
-    struct FieldObj *child;
-
     obj_refresh_dirty(obj);
-    child = obj->u.enemy.body;
-    if (child != NULL)
-        OBJ_CALL(child, storePrevious);
+    if (obj->u.enemy.body != NULL)
+        OBJ_CALL(obj->u.enemy.body, storePrevious);
 }
 
 /* Refreshes obj's motion state with force, then passes the same call on to its child through the
  * child's vtable slot at 0x30. */
 void forward_child_30(struct FieldObj *obj, u32 force)
 {
-    struct FieldObj *child;
-
     obj_refresh_motion_state(obj, force);
-    child = obj->u.enemy.body;
-    if (child != NULL)
-        OBJ_CALL(child, refreshMotion, force);
+    if (obj->u.enemy.body != NULL)
+        OBJ_CALL(obj->u.enemy.body, refreshMotion, force);
 }
 
 /* Saves the object's sub-sprite fields, then calls the attached child's slot 0x18 method on the child. */
 void forward_child_18(struct FieldObj *obj)
 {
-    struct FieldObj *child;
-
     obj_copy_sub_fields(obj);
-    child = obj->u.enemy.body;
-    if (child != NULL)
-        OBJ_CALL(child, saveSprite);
+    if (obj->u.enemy.body != NULL)
+        OBJ_CALL(obj->u.enemy.body, saveSprite);
 }
 
 // Initialises obj with obj_create_sub, then passes the same arguments on to the child object's slot-10
 // method.
 void forward_child_10(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
 {
-    struct FieldObj *child;
-
     obj_create_sub(obj, ids, extras, table);
-    child = obj->u.enemy.body;
-    if (child != NULL)
-        OBJ_CALL(child, createSprite, ids, extras, table);
+    if (obj->u.enemy.body != NULL)
+        OBJ_CALL(obj->u.enemy.body, createSprite, ids, extras, table);
 }
 
 /* Clears the object's game flag (flagId). When it starts with its body, the body becomes active and
@@ -678,11 +636,8 @@ static inline void obj_base_teardown(struct FieldObj *obj, u32 flags)
  */
 void obj_teardown(struct FieldObj *obj, u32 flags)
 {
-    struct FieldObj *child;
-
     obj->klass = &gObjForwardChildClass;
-    child = obj->u.enemy.body;
-    if (child != NULL)
-        OBJ_CALL(child, destroy, 3);
+    if (obj->u.enemy.body != NULL)
+        OBJ_CALL(obj->u.enemy.body, destroy, 3);
     obj_base_teardown(obj, flags);
 }

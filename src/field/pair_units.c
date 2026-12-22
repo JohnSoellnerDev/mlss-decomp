@@ -29,8 +29,7 @@ void pair_sub_load_record(struct Room *owner, struct FieldObj *unit)
     u8 recA = unit->sprite->anim;
     u8 recB = unit->sprite->frame;
     u32 entry = step & 0x7F;
-    u16 id = gPairUnitSpriteTable[entry + (unit->u.bro.statusIndex << 1)];
-    bro_set_sprite(unit, id);
+    bro_set_sprite(unit, gPairUnitSpriteTable[entry + (unit->u.bro.statusIndex << 1)]);
     obj_load_record(unit->sprite, recA, recB, NULL, 0);
     unit->sprite->scaleY = gPairUnitSpriteTable[(entry + (unit->u.bro.statusIndex << 1)) + 1];
     if (last != 0)
@@ -130,27 +129,9 @@ void setup_unit_move(struct Room *obj, struct FieldObj *unit)
 void setup_pair_move_58(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
-    {
-        struct FieldObj *b = obj->subB;
-        struct FieldObj *a = obj->subA;
-
-        a->action = 0x58;
-        b->action = 0x58;
-    }
-    {
-        struct FieldObj *b = obj->subB;
-        struct FieldObj *a = obj->subA;
-
-        a->u.bro.busy = 1;
-        b->u.bro.busy = 1;
-    }
-    {
-        struct FieldObj *b = obj->subB;
-        struct FieldObj *a = obj->subA;
-
-        a->spriteOfsY = 0;
-        b->spriteOfsY = 0;
-    }
+    obj->subB->action = obj->subA->action = 0x58;
+    obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
+    obj->subB->spriteOfsY = obj->subA->spriteOfsY = 0;
     bro_set_sprite(obj->subA, 0x1002);
     motion_obj_set_move_target(obj->subA, 0x18, 0x75, obj->move100);
     OBJ_CALL(obj->subA, syncFacing, 1);
@@ -167,19 +148,13 @@ void setup_pair_move_58(struct Room *obj)
  */
 void init_sub_unit_table(struct Room *obj, struct FieldObj *unit)
 {
-    struct Sprite *sprite;
-    u8 frame;
-
     update_pair_facing(obj, 1, 1);
     unit->action = 0x3A;
     unit->u.bro.busy = 1;
     unit->spriteOfsY = 0;
     unit->state = 4;
     bro_set_sprite(unit, 0x1030);
-    sprite = unit->sprite;
-    frame = obj->animSpeed;
-    sprite->animSpeed = frame;
-    unit->animSpeed = frame;
+    unit->animSpeed = unit->sprite->animSpeed = obj->animSpeed;
     obj_init_from_table(obj->shots[0], 4, obj->subA, 0);
     unit->u.bro.counter = 0x46;
     play_sound(0x56, -1); /* plays sound 0x56 */

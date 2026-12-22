@@ -33,9 +33,7 @@ extern const u8 gEntryValueRemap[];
 /* Sets both sub-objects of the pair (subA and subB) to state 0xB2. */
 void set_sub_pair_state_b2(struct Room *obj)
 {
-    struct FieldObj *b = obj->subB;
-    obj->subA->action = 0xB2;
-    b->action = 0xB2;
+    obj->subB->action = obj->subA->action = 0xB2;
 }
 
 /* 1 when subA's contactTool is 0x1C or 0x15, otherwise 0. Script condition 8 tests it. */
@@ -166,15 +164,14 @@ void reset_pair_slots(struct Room *obj)
  * states 10-12 enter the unlink stage. */
 void advance_sub_a_state(struct Room *obj)
 {
-    struct FieldObj *sub = obj->subA;
-    u16 state = sub->action;
+    u16 state = obj->subA->action;
     if ((u16)(state - 5) <= 4)
     {
-        obj_start_state(sub);
+        obj_start_state(obj->subA);
     }
     else if ((u16)(state - 0xA) <= 2)
     {
-        bro_end_hand(sub);
+        bro_end_hand(obj->subA);
     }
 }
 
@@ -182,12 +179,11 @@ void advance_sub_a_state(struct Room *obj)
  * for the leading bro, while the bros are apart, or during action set 0xA. */
 u8 entry_table_value(struct Room *obj, u32 idx)
 {
-    struct FieldObj *entry = obj->entries[idx];
-    struct BroSlot *frames = entry->u.bro.slot;
-    u32 index = !entry->u.bro.leads;
+    struct BroSlot *frames = obj->entries[idx]->u.bro.slot;
+    u32 index = !obj->entries[idx]->u.bro.leads;
     u8 *counters = (u8 *)frames + 0x10;
     u8 value = counters[index];
-    if (entry->u.bro.leads || !obj->together || frames->actionSet == 0xA)
+    if (obj->entries[idx]->u.bro.leads || !obj->together || frames->actionSet == 0xA)
         value = gEntryValueRemap[value];
     return value;
 }
@@ -232,9 +228,8 @@ void dma_tile_frame(struct Room *room, struct FieldObj *sub)
     struct UnpackJob *tiles = room->gfx->tiles[4];
     const u8 *firstTileOfs = gRomTileOfsA;
     u32 frame = sub->u.bro.slot->action;
-    u8 *src = tiles->dst + (firstTileOfs[frame] << 5);
-    u32 dst = 0x06010DC0 + (sub->index << 10);
-    dma_copy_or_queue(src, (void *)dst, gRomTileOfsB[frame] << 5, 0x20, 0);
+    dma_copy_or_queue(tiles->dst + (firstTileOfs[frame] << 5), (void *)(0x06010DC0 + (sub->index << 10)),
+                      gRomTileOfsB[frame] << 5, 0x20, 0);
 }
 
 /* Marks the link slot for entry idx as used in obj->linksReported. The first time a slot is marked, its
@@ -268,10 +263,9 @@ void scan_ledge_contact(struct Room *pair, struct FieldObj *sub)
         obj_scan_contacts(sub, &pair->entries[2], pair->entryCount - 2);
         if (obj_probe_ledge(sub) != 0)
         {
-            struct BroSlot *frames = sub->u.bro.slot;
-            if (frames->actionSet != 7)
+            if (sub->u.bro.slot->actionSet != 7)
             {
-                frames->blockReasons |= 1;
+                sub->u.bro.slot->blockReasons |= 1;
             }
         }
     }
@@ -289,13 +283,10 @@ void call_9a20_pair(struct Room *obj, u32 mode)
  * state; either way phase gets 10. */
 void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
 {
-    struct FieldObj *a;
     struct FieldObj *unit;
     struct FieldObj *src;
     struct FieldObj *e;
-    struct Sprite *sprite;
     u8 active;
-    u32 phase;
     s32 srcX;
     s32 srcY;
     s32 refY;
@@ -309,9 +300,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     obj->gfxState = 0xFE;
     obj->unk291_3 = 2;
     obj->transitionToBattle = active;
-    a = obj->subA;
-    obj->subB->u.bro.busy = 1;
-    a->u.bro.busy = 1;
+    obj->subA->u.bro.busy = obj->subB->u.bro.busy = 1;
     music_set_volume(0, 0, 0x10);
     if (active != 0)
     {
@@ -335,9 +324,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
                 unit->u.bro.attached->flags.bits.mode = ANIM_VANISH;
                 if (unit->spriteKind == 0x1001 || unit->spriteKind == 0x1028 || unit->spriteKind == 0x1002)
                 {
-                    sprite = unit->sprite;
-                    phase = sprite->anim % 5;
-                    obj_load_record(sprite, phase + 5, 0, NULL, 0);
+                    obj_load_record(unit->sprite, (unit->sprite->anim % 5) + 5, 0, NULL, 0);
                 }
                 unit->u.bro.attached->x = srcX + 1;
                 unit->u.bro.attached->y = srcY - src->spriteHeight + 2;
@@ -396,7 +383,6 @@ void update_obj_pair_anim(struct Room *obj)
 {
     struct FieldObj *unit;
     struct FieldObj *src;
-    struct FieldObj *a;
     s32 srcX;
     s32 srcY;
 
@@ -563,9 +549,7 @@ void update_obj_pair_anim(struct Room *obj)
         {
             unlink_d54(unit->u.bro.attached);
             obj->phase = ROOM_IDLE;
-            a = obj->subA;
-            obj->subB->u.bro.busy = 0;
-            a->u.bro.busy = 0;
+            obj->subA->u.bro.busy = obj->subB->u.bro.busy = 0;
         }
     }
 }
@@ -651,7 +635,6 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
     u8 recB;
     u8 dir;
     u32 entry;
-    u16 id;
 
     switch ((s16)sub->action)
     {
@@ -763,8 +746,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         recA = sub->sprite->anim;
         recB = sub->sprite->frame;
         entry = step & 0x7F;
-        id = gIdTable14b4[entry + (sub->u.bro.statusIndex << 1)];
-        bro_set_sprite(sub, id);
+        bro_set_sprite(sub, gIdTable14b4[entry + (sub->u.bro.statusIndex << 1)]);
         obj_load_record(sub->sprite, recA, recB, NULL, 0);
         sub->sprite->scaleY = gIdTable14b4[(entry + (sub->u.bro.statusIndex << 1)) + 1];
         if (last != 0)
@@ -800,8 +782,6 @@ void update_sub_pair_d6ec(struct Room *pair)
     u8 recordA;
     u8 recordB;
     u32 spriteIndex;
-    u16 spriteId;
-    struct FieldObj *sub;
 
     switch ((s16)pair->subB->action)
     {
@@ -872,8 +852,7 @@ void update_sub_pair_d6ec(struct Room *pair)
         recordA = pair->subA->sprite->anim;
         recordB = pair->subA->sprite->frame;
         spriteIndex = frameCode & 0x7F;
-        spriteId = gPairSpriteIdTable[spriteIndex + (pair->subA->u.bro.statusIndex << 1)];
-        bro_set_sprite(pair->subA, spriteId);
+        bro_set_sprite(pair->subA, gPairSpriteIdTable[spriteIndex + (pair->subA->u.bro.statusIndex << 1)]);
         obj_load_record(pair->subA->sprite, recordA, recordB, NULL, 0);
         pair->subA->sprite->scaleY =
             gPairSpriteIdTable[(spriteIndex + (pair->subA->u.bro.statusIndex << 1)) + 1];
@@ -891,10 +870,9 @@ void update_sub_pair_d6ec(struct Room *pair)
     case 0x58:
         motion_obj_step_motion(pair->subA);
         update_linked_pos(pair->subA, pair->entries, 0, 0);
-        sub = pair->subA;
-        if (sub->speedZ < 0)
+        if (pair->subA->speedZ < 0)
         {
-            sub->zOffset = sub->prev.zOffset;
+            pair->subA->zOffset = pair->subA->prev.zOffset;
             pair->gfxState = 0;
             pair->resetsAction = 1;
         }

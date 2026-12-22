@@ -42,49 +42,21 @@ static inline void pair_shift_advance(struct Room *obj, u8 which)
  * flags, B gets its id (0x1025 or 0x103F) and jumps onto A, slot 0x3C is set and timer272 starts at 30. */
 void pair_state_80_start(struct Room *obj)
 {
-    struct FieldObj **slotB;
-    struct FieldObj *a;
-
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
-    a = obj->subA;
-    if (a->index == 0)
+    if (obj->subA->index == 0)
     {
-        u8 *fb;
-        struct FieldObj *b;
-
-        slotB = &obj->subB;
-        fb = (u8 *)(*slotB)->u.bro.slot;
-        a->u.bro.slot->actionSet = 0xF;
-        fb[0] = 0xF;
-        b = *slotB;
-        obj->subA->action = 0x88;
-        b->action = 0x88;
+        obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0xF;
+        obj->subB->action = obj->subA->action = 0x88;
     }
     else
     {
-        u8 *fb;
-        struct FieldObj *b;
-
-        slotB = &obj->subB;
-        fb = (u8 *)(*slotB)->u.bro.slot;
-        a->u.bro.slot->actionSet = 0xE;
-        fb[0] = 0xE;
-        b = *slotB;
-        obj->subA->action = 0x80;
-        b->action = 0x80;
+        obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0xE;
+        obj->subB->action = obj->subA->action = 0x80;
     }
-    {
-        struct FieldObj *b = obj->subB;
-        obj->subA->u.bro.busy = 1;
-        b->u.bro.busy = 1;
-    }
-    {
-        struct FieldObj *b = obj->subB;
-        obj->subA->u.bro.joined = 1;
-        b->u.bro.joined = 1;
-    }
+    obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
+    obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subB->shadowOnGround = 1;
     obj->subB->airborne = 1;
     obj->subB->u.bro.onTileCorners = 1;
@@ -109,17 +81,12 @@ void pair_state_80_start(struct Room *obj)
 void pair_b_state_80_8f(struct Room *obj)
 {
     u16 state = obj->subB->action;
-    struct FieldObj *a2;
-    struct FieldObj *b2;
 
     if ((u16)(state - 0x80) <= 3 || (u16)(state - 0x88) <= 3)
     {
-        struct FieldObj **slotA = &obj->subA;
-        struct FieldObj *a = *slotA;
-        u8 group = a->index;
+        u8 group = obj->subA->index;
         struct RampEntry *table;
         s32 divisor;
-        struct Sprite *spr;
         s32 rampEnd = 0x30;
 
         table = gRampTableGroupNonzero;
@@ -128,11 +95,9 @@ void pair_b_state_80_8f(struct Room *obj)
         divisor = 0x24;
         if (group == 0)
             divisor = 0x20;
-        a->sprite->scaleX = table[obj->timer26E].scale4 << 4;
-        spr = (*slotA)->sprite;
-        spr->scaleY = (table[obj->timer26E].scale6 << 8) / divisor;
-        a = *slotA;
-        a->spriteOfsY = a->sprite->scaleY > 0xFF ? 0 : -1;
+        obj->subA->sprite->scaleX = table[obj->timer26E].scale4 << 4;
+        obj->subA->sprite->scaleY = (table[obj->timer26E].scale6 << 8) / divisor;
+        obj->subA->spriteOfsY = obj->subA->sprite->scaleY > 0xFF ? 0 : -1;
         if (obj->timer26E < rampEnd)
             obj->timer26E++;
     }
@@ -147,64 +112,49 @@ void pair_b_state_80_8f(struct Room *obj)
         motion_obj_step_motion(*slotB);
         if (!obj->noCombos)
         {
-            struct FieldObj *b = *slotB;
-            s32 z = b->posZ;
+            s32 z = (*slotB)->posZ;
             s32 topA;
 
-            if (z + b->zOffset < (topA = obj->subA->posZ + obj->subA->zOffset))
-                b->zOffset = topA - z;
+            if (z + (*slotB)->zOffset < (topA = obj->subA->posZ + obj->subA->zOffset))
+                (*slotB)->zOffset = topA - z;
         }
-        {
-            struct FieldObj **slot = &obj->subB;
 
-            if (!(*slot)->sprite->flags.bits.animDone)
-                break;
-            obj->subA->action++;
-            (*slot)->action++;
-            obj->count270 = 0x10;
-            (*slot)->state = 0;
-            (*slot)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        }
+        if (!obj->subB->sprite->flags.bits.animDone)
+            break;
+        obj->subA->action++;
+        obj->subB->action++;
+        obj->count270 = 0x10;
+        obj->subB->state = 0;
+        obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     }
     case 0x81:
     case 0x89:
         if (--obj->count270 == 0)
         {
-            struct FieldObj **slotB;
-
             obj->subA->action++;
-            slotB = &obj->subB;
-            (*slotB)->action++;
-            (*slotB)->state = 0;
+            obj->subB->action++;
+            obj->subB->state = 0;
         }
         break;
     case 0x82:
     case 0x8A:
-    {
-        struct FieldObj **slotB = &obj->subB;
 
-        (*slotB)->zOffset += 0x400;
+        obj->subB->zOffset += 0x400;
         if ((obj->count270 += 0x400) > 0x11FF)
         {
             obj->subA->action++;
-            (*slotB)->action++;
-            (*slotB)->state = 1;
-            (*slotB)->sprite->animSpeed = 0xF0;
+            obj->subB->action++;
+            obj->subB->state = 1;
+            obj->subB->sprite->animSpeed = 0xF0;
         }
         break;
-    }
     case 0x83:
     case 0x8B:
-    {
-        struct FieldObj **slotB = &obj->subB;
-        struct FieldObj *b = *slotB;
-        struct FieldObj **slotA;
-        struct FieldObj **slotB2;
 
-        if (b->state == 0)
+        if (obj->subB->state == 0)
         {
-            motion_obj_step_motion(b);
+            motion_obj_step_motion(obj->subB);
             if (!obj->noCombos)
             {
                 s32 z = obj->subB->posZ;
@@ -217,77 +167,66 @@ void pair_b_state_80_8f(struct Room *obj)
                 }
             }
         }
-        else if (b->sprite->frame == 0)
+        else if (obj->subB->sprite->frame == 0)
         {
-            b->state = 0;
-            bro_set_sprite(*slotB, (*slotB)->index == 0 ? 0x1001 : 0x1002);
-            (*slotB)->shadowOnGround = 0;
-            obj_init_motion(*slotB, 0, -1, -1);
-            (*slotB)->jumpStartZ = obj->subA->posZ;
+            obj->subB->state = 0;
+            bro_set_sprite(obj->subB, obj->subB->index == 0 ? 0x1001 : 0x1002);
+            obj->subB->shadowOnGround = 0;
+            obj_init_motion(obj->subB, 0, -1, -1);
+            obj->subB->jumpStartZ = obj->subA->posZ;
         }
 
         if (obj->timer26E != 0x30)
             break;
-        slotB2 = &obj->subB;
-        if ((*slotB2)->jumpFrame != -1)
+        if (obj->subB->jumpFrame != -1)
             break;
-        slotA = &obj->subA;
-        (*slotA)->action++;
-        (*slotB2)->action++;
-        (*slotB2)->shadowOnGround = 0;
+        obj->subA->action++;
+        obj->subB->action++;
+        obj->subB->shadowOnGround = 0;
         obj->maySwitch = 1;
-        (*slotA)->sprite->scaleX = 0x100;
-        (*slotA)->sprite->scaleY = 0x100;
-        (*slotA)->spriteOfsY = 0;
-        (*slotB2)->state = 3;
-        (*slotA)->state = 3;
-        {
-            struct FieldObj *mover = *slotB2;
+        obj->subA->sprite->scaleX = 0x100;
+        obj->subA->sprite->scaleY = 0x100;
+        obj->subA->spriteOfsY = 0;
+        obj->subB->state = 3;
+        obj->subA->state = 3;
 
-            if (mover->index == 0)
-            {
-                bro_set_sprite(mover, 0x1001);
-                bro_set_sprite(*slotA, 0x1002);
-            }
-            else
-            {
-                bro_set_sprite(mover, 0x1002);
-                bro_set_sprite(*slotA, 0x1001);
-            }
+        if (obj->subB->index == 0)
+        {
+            bro_set_sprite(obj->subB, 0x1001);
+            bro_set_sprite(obj->subA, 0x1002);
+        }
+        else
+        {
+            bro_set_sprite(obj->subB, 0x1002);
+            bro_set_sprite(obj->subA, 0x1001);
         }
         obj->timer26E = 8;
         break;
-    }
     case 0x84:
     case 0x8C:
         if (--obj->timer26E == 0)
         {
-            struct FieldObj **slotA = &obj->subA;
-
-            (*slotA)->action++;
+            obj->subA->action++;
             obj->subB->action++;
-            (*slotA)->dir += 4;
-            obj_init_motion(*slotA, 0x27A, 0x75, -1);
-            (*slotA)->state = 1;
+            obj->subA->dir += 4;
+            obj_init_motion(obj->subA, 0x27A, 0x75, -1);
+            obj->subA->state = 1;
         }
         break;
     case 0x85:
     case 0x8D:
     {
         struct FieldObj **slotA = &obj->subA;
-        struct FieldObj *a;
         s32 entry;
 
         motion_obj_step_motion(*slotA);
         obj_check_move_end(*slotA);
         update_linked_pos(*slotA, obj->entries, 0, 0);
-        a = *slotA;
-        if ((entry = a->jumpFrame) != -1)
+        if ((entry = (*slotA)->jumpFrame) != -1)
             break;
-        a->action++;
+        (*slotA)->action++;
         obj->subB->action++;
-        a2 = *slotA;
-        bro_set_sprite(a2, a2->index == 0 ? 0x1066 : 0x1084);
+        bro_set_sprite(*slotA, (*slotA)->index == 0 ? 0x1066 : 0x1084);
         obj->timer26E = 0x3C;
         play_sound((*slotA)->index == 0 ? 0xF0 : 0xFE, entry);
         break;
@@ -296,38 +235,23 @@ void pair_b_state_80_8f(struct Room *obj)
     case 0x8E:
         if (--obj->timer26E == 0)
         {
-            struct FieldObj **slotB = &obj->subB;
-            struct FieldObj **slotA;
-            struct FieldObj **slot;
+            obj->subB->state = obj->subA->state = 3;
 
-            struct FieldObj *b;
-
-            b2 = *slotB;
-            slotA = &obj->subA;
-            (*slotA)->state = 3;
-            b2->state = 3;
-
-            b = *slotB;
-            if (b->index == 0)
+            if (obj->subB->index == 0)
             {
-                bro_set_sprite(b, 0x1001);
-                bro_set_sprite(*slotA, 0x1002);
+                bro_set_sprite(obj->subB, 0x1001);
+                bro_set_sprite(obj->subA, 0x1002);
             }
             else
             {
-                bro_set_sprite(b, 0x1002);
-                bro_set_sprite(*slotA, 0x1001);
+                bro_set_sprite(obj->subB, 0x1002);
+                bro_set_sprite(obj->subA, 0x1001);
             }
-            slot = &obj->subB;
-            (*slot)->followsFloor = 0;
+            obj->subB->followsFloor = 0;
             if (!obj->noCombos)
             {
-                struct FieldObj *a;
-                struct FieldObj *mover = *slot;
-
-                a = obj->subA;
-                obj_start_straight_move(mover, 1, 0, a->posX / 0x100, a->posY / 0x100, a->posZ / 0x100,
-                                        mover->moveSpeed);
+                obj_start_straight_move(obj->subB, 1, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100,
+                                        obj->subA->posZ / 0x100, obj->subB->moveSpeed);
             }
             obj->subA->action++;
             obj->subB->action++;
@@ -342,7 +266,6 @@ void pair_b_state_80_8f(struct Room *obj)
               obj_move_running(*slotB)))
         {
             struct FieldObj **slotB2 = &obj->subB;
-            struct FieldObj **slotA;
             u8 *fa;
             u8 *fb;
             u16 zero;
@@ -354,26 +277,13 @@ void pair_b_state_80_8f(struct Room *obj)
             }
             obj_end_move(*slotB2);
             fb = (u8 *)(*slotB2)->u.bro.slot;
-            slotA = &obj->subA;
-            fa = (u8 *)(*slotA)->u.bro.slot;
+            fa = (u8 *)obj->subA->u.bro.slot;
             zero = 0;
             fa[0] = zero;
             fb[0] = zero;
-            {
-                struct FieldObj *b = *slotB2;
-                (*slotA)->action = zero;
-                b->action = zero;
-            }
-            {
-                struct FieldObj *b = *slotB2;
-                (*slotA)->u.bro.joined = 0;
-                b->u.bro.joined = 0;
-            }
-            {
-                struct FieldObj *b = *slotB2;
-                (*slotA)->u.bro.busy = 0;
-                b->u.bro.busy = 0;
-            }
+            (*slotB2)->action = obj->subA->action = zero;
+            (*slotB2)->u.bro.joined = obj->subA->u.bro.joined = 0;
+            (*slotB2)->u.bro.busy = obj->subA->u.bro.busy = 0;
             (*slotB2)->airborne = 0;
             (*slotB2)->followsFloor = 1;
             (*slotB2)->u.bro.onTileCorners = 0;

@@ -49,21 +49,9 @@ void pair_state_90_start(struct Room *obj)
     zero = 0;
     fa[0] = 0x10;
     fb[0] = 0x10;
-    {
-        struct FieldObj *b = obj->subB;
-        obj->subA->action = 0x90;
-        b->action = 0x90;
-    }
-    {
-        struct FieldObj *b = obj->subB;
-        obj->subA->u.bro.busy = 1;
-        b->u.bro.busy = 1;
-    }
-    {
-        struct FieldObj *b = obj->subB;
-        obj->subA->u.bro.joined = 1;
-        b->u.bro.joined = 1;
-    }
+    obj->subB->action = obj->subA->action = 0x90;
+    obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
+    obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subB->airborne = 1;
     obj->subB->u.bro.onTileCorners = 1;
     bro_attach_glow(obj->subB, 2);
@@ -101,21 +89,9 @@ void pair_start_linked_parts(struct Room *obj)
     zero = 0;
     leftFrames[0] = 0x11;
     rightFrames[0] = 0x11;
-    {
-        struct FieldObj *b = obj->subB;
-        obj->subA->action = 0x98;
-        b->action = 0x98;
-    }
-    {
-        struct FieldObj *b = obj->subB;
-        obj->subA->u.bro.busy = 1;
-        b->u.bro.busy = 1;
-    }
-    {
-        struct FieldObj *b = obj->subB;
-        obj->subA->u.bro.joined = 1;
-        b->u.bro.joined = 1;
-    }
+    obj->subB->action = obj->subA->action = 0x98;
+    obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
+    obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subB->airborne = 1;
     obj->subB->u.bro.onTileCorners = 1;
     bro_attach_glow(obj->subB, 2);
@@ -146,8 +122,6 @@ void pair_b_state_90_9f_step(struct Room *obj)
     {
     case 0x90:
     case 0x98:
-    {
-        struct FieldObj **slotB;
 
         if (obj->timer26E < 0x3C)
         {
@@ -165,11 +139,8 @@ void pair_b_state_90_9f_step(struct Room *obj)
             {
                 if (entry[0] == obj->timer26E)
                 {
-                    struct FieldObj *partA;
-
                     obj_load_record(obj->subB->u.bro.attached, entry[1], 0, NULL, 0);
-                    partA = obj->subA;
-                    partA->animSpeed = partA->sprite->animSpeed = entry[2];
+                    obj->subA->animSpeed = obj->subA->sprite->animSpeed = entry[2];
                     if (obj->timer26E == 0x3B)
                     {
                         sound_stop_song(obj->subB->index == 0 ? 0x157 : 0x87);
@@ -180,87 +151,72 @@ void pair_b_state_90_9f_step(struct Room *obj)
         }
         if (obj->keys->held & obj->subB->u.bro.slot->button)
             break;
-        slotB = &obj->subB;
         if (obj->timer26E < 0x3C)
         {
-            sound_stop_song((*slotB)->index == 0 ? 0x157 : 0x87);
+            sound_stop_song(obj->subB->index == 0 ? 0x157 : 0x87);
             finished = 1;
         }
         else
         {
-            sound_stop_song((*slotB)->index == 0 ? 0x158 : 0x156);
-            (*slotB)->action++;
+            sound_stop_song(obj->subB->index == 0 ? 0x158 : 0x156);
+            obj->subB->action++;
             obj->subA->action++;
-            OBJ_CALL(*slotB, syncFacing, 1);
-            (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            play_sound((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
+            OBJ_CALL(obj->subB, syncFacing, 1);
+            obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            play_sound(obj->subB->index == 0 ? 0x9C : 0x9A, -1);
         }
         break;
-    }
     case 0x91:
     case 0x99:
-    {
-        struct FieldObj **slotB = &obj->subB;
 
-        if ((*slotB)->sprite->flags.bits.animDone)
+        if (obj->subB->sprite->flags.bits.animDone)
         {
-            (*slotB)->state = 0;
-            (*slotB)->action++;
+            obj->subB->state = 0;
+            obj->subB->action++;
             obj->subA->action++;
-            obj_load_record((*slotB)->u.bro.attached, 5, 0, NULL, 0);
-            (*slotB)->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
+            obj_load_record(obj->subB->u.bro.attached, 5, 0, NULL, 0);
+            obj->subB->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         }
         break;
-    }
     case 0x92:
     case 0x9A:
     {
-        struct FieldObj **slotB = &obj->subB;
-        u8 *rec = (u8 *)(*slotB)->u.bro.attached;
-        struct FieldObj **slotA;
-        struct FieldObj *partA;
+        u8 *rec = (u8 *)obj->subB->u.bro.attached;
 
         if (rec[0x21] != 5 || !(rec[0x12] & 8))
             break;
-        slotA = &obj->subA;
-        (*slotA)->action++;
-        (*slotB)->action++;
-        bro_set_sprite(*slotA, (*slotA)->index == 0 ? 0x1035 : 0x104E);
-        unlink_d54((*slotB)->u.bro.attached);
-        partA = *slotA;
-        partA->animSpeed = partA->sprite->animSpeed = obj->animSpeed;
-        obj_init_motion(*slotA, 0x52C, 0x75, -1);
-        play_sound((*slotA)->index == 0 ? 0x11 : 0x23, -1);
+        obj->subA->action++;
+        obj->subB->action++;
+        bro_set_sprite(obj->subA, obj->subA->index == 0 ? 0x1035 : 0x104E);
+        unlink_d54(obj->subB->u.bro.attached);
+        obj->subA->animSpeed = obj->subA->sprite->animSpeed = obj->animSpeed;
+        obj_init_motion(obj->subA, 0x52C, 0x75, -1);
+        play_sound(obj->subA->index == 0 ? 0x11 : 0x23, -1);
         break;
     }
     case 0x93:
     case 0x9B:
     {
         struct FieldObj **slotA = &obj->subA;
-        struct FieldObj **slotB;
-        struct FieldObj *partA;
 
         motion_obj_step_motion(*slotA);
         obj_check_move_end(*slotA);
         update_linked_pos(*slotA, obj->entries, 0, 0);
-        partA = *slotA;
-        if (partA->jumpFrame == -1)
+        if ((*slotA)->jumpFrame == -1)
         {
-            partA->action++;
-            slotB = &obj->subB;
-            (*slotB)->action++;
-            (*slotB)->state = 3;
+            (*slotA)->action++;
+            obj->subB->action++;
+            obj->subB->state = 3;
             (*slotA)->state = 3;
-            partA = *slotA;
-            if (partA->index == 0)
+            if ((*slotA)->index == 0)
             {
-                bro_set_sprite(partA, 0x1001);
-                bro_set_sprite(*slotB, 0x1002);
+                bro_set_sprite(*slotA, 0x1001);
+                bro_set_sprite(obj->subB, 0x1002);
             }
             else
             {
-                bro_set_sprite(partA, 0x1002);
-                bro_set_sprite(*slotB, 0x1001);
+                bro_set_sprite(*slotA, 0x1002);
+                bro_set_sprite(obj->subB, 0x1001);
             }
             obj->timer26E = 8;
         }
@@ -270,12 +226,10 @@ void pair_b_state_90_9f_step(struct Room *obj)
     case 0x9C:
         if (--obj->timer26E == 0)
         {
-            struct FieldObj **slotA = &obj->subA;
-
-            (*slotA)->dir += 4;
-            obj_init_motion(*slotA, 0x27A, 0x75, -1);
-            (*slotA)->state = 1;
-            (*slotA)->action++;
+            obj->subA->dir += 4;
+            obj_init_motion(obj->subA, 0x27A, 0x75, -1);
+            obj->subA->state = 1;
+            obj->subA->action++;
             obj->subB->action++;
         }
         break;
@@ -283,21 +237,17 @@ void pair_b_state_90_9f_step(struct Room *obj)
     case 0x9D:
     {
         struct FieldObj **slotA = &obj->subA;
-        struct FieldObj **slotB;
-        struct FieldObj *partA;
 
         motion_obj_step_motion(*slotA);
         obj_check_move_end(*slotA);
         update_linked_pos(*slotA, obj->entries, 0, 0);
-        partA = *slotA;
-        if (partA->jumpFrame == -1)
+        if ((*slotA)->jumpFrame == -1)
         {
-            bro_set_sprite(partA, partA->index == 0 ? 0x1066 : 0x1084);
+            bro_set_sprite(*slotA, (*slotA)->index == 0 ? 0x1066 : 0x1084);
             (*slotA)->action++;
-            slotB = &obj->subB;
-            (*slotB)->action++;
+            obj->subB->action++;
             obj->timer26E = 0x3C;
-            sound_stop_song((*slotB)->index == 0 ? 0x9C : 0x9A);
+            sound_stop_song(obj->subB->index == 0 ? 0x9C : 0x9A);
             play_sound((*slotA)->index == 0 ? 0xF0 : 0xFE, -1);
         }
         break;
@@ -316,39 +266,16 @@ void pair_b_state_90_9f_step(struct Room *obj)
              ((*slotB)->zOffset == 0 || (*slotB)->standingOn != -1)) ||
             obj_move_running(*slotB) == 0)
         {
-            struct FieldObj **slotA;
-            struct FieldObj *subA;
-            struct FieldObj *subB;
-            struct FieldObj *subA2;
-            struct FieldObj *subB2;
-            struct FieldObj *subA3;
-            struct FieldObj *subB3;
-            struct BroSlot *framesA;
-            struct BroSlot *framesB;
-
             if (obj_move_running(obj->subB) == 1)
             {
                 obj->subB->posX &= ~0xFF;
                 obj->subB->posY &= ~0xFF;
             }
             obj_end_move(obj->subB);
-            framesB = obj->subB->u.bro.slot;
-            slotA = &obj->subA;
-            framesA = (*slotA)->u.bro.slot;
-            framesA->actionSet = 0;
-            framesB->actionSet = 0;
-            subB = obj->subB;
-            subA = *slotA;
-            subA->action = 0;
-            subB->action = 0;
-            subB2 = obj->subB;
-            subA2 = *slotA;
-            subA2->u.bro.joined = 0;
-            subB2->u.bro.joined = 0;
-            subB3 = obj->subB;
-            subA3 = *slotA;
-            subA3->u.bro.busy = 0;
-            subB3->u.bro.busy = 0;
+            obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0;
+            obj->subB->action = obj->subA->action = 0;
+            obj->subB->u.bro.joined = obj->subA->u.bro.joined = 0;
+            obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
             obj->subB->airborne = 0;
             obj->subB->followsFloor = 1;
             obj->subB->u.bro.onTileCorners = 0;
@@ -367,33 +294,26 @@ void pair_b_state_90_9f_step(struct Room *obj)
 
     if (finished)
     {
-        struct FieldObj *subA;
-        struct FieldObj *subA2;
-        struct FieldObj *subA3;
-
         obj->maySwitch = 1;
         obj->inAction = 0;
-        subA = obj->subA;
-        if (subA->index == 0)
-            subA->action = obj->subB->action = 0x9F;
+        if (obj->subA->index == 0)
+            obj->subA->action = obj->subB->action = 0x9F;
         else
-            subA->action = obj->subB->action = 0x97;
+            obj->subA->action = obj->subB->action = 0x97;
         obj->subB->state = 3;
         obj->subA->state = 3;
-        subA2 = obj->subA;
-        if (subA2->index == 0)
+        if (obj->subA->index == 0)
         {
-            bro_set_sprite(subA2, 0x1001);
+            bro_set_sprite(obj->subA, 0x1001);
             bro_set_sprite(obj->subB, 0x1002);
         }
         else
         {
-            bro_set_sprite(subA2, 0x1002);
+            bro_set_sprite(obj->subA, 0x1002);
             bro_set_sprite(obj->subB, 0x1001);
         }
         unlink_d54(obj->subB->u.bro.attached);
-        subA3 = obj->subA;
-        subA3->animSpeed = subA3->sprite->animSpeed = obj->animSpeed;
+        obj->subA->animSpeed = obj->subA->sprite->animSpeed = obj->animSpeed;
         obj->subB->followsFloor = 0;
         if (!obj->noCombos)
             obj_start_straight_move(obj->subB, 1, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100,

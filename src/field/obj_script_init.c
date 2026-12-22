@@ -94,14 +94,12 @@ void obj_random_pick(struct Room *room, struct FieldObj *obj, EnemyFn *state)
     u32 dist;
     s16 speed;
     struct FieldObjWander *w;
-    u16 heading;
 
     w = &obj->ai.params.wander;
-    dist = (u16)w->length[rand_below(2, mt19937_next())];
-    speed = w->speed[rand_below(4, mt19937_next())];
+    dist = (u16)w->length[RANDOM(2)];
+    speed = w->speed[RANDOM(4)];
     enemy_wander_straight(obj, dist, speed);
-    heading = speed_heading(&obj->speedX, &obj->speedY);
-    obj->heading = heading;
+    obj->heading = speed_heading(&obj->speedX, &obj->speedY);
     obj->state = 3;
     *state = obj_random_enter;
 }
@@ -118,7 +116,7 @@ void obj_random_enter(struct Room *room, struct FieldObj *obj, EnemyFn *state)
     }
     else if (moving == 0)
     {
-        obj->ai.waitTimer = obj->ai.params.wander.wait[rand_below(4, mt19937_next())];
+        obj->ai.waitTimer = obj->ai.params.wander.wait[RANDOM(4)];
         obj->speedY = moving;
         obj->speedX = moving;
         *state = enemy_wait;

@@ -84,7 +84,6 @@ u8 find_obj_contact(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 
     u32 pushes;
     u32 dir;
     struct FieldObj *cur;
-    struct FieldObj *child;
 
     if (mode != 1 && !(obj->u.bro.mini && obj->sprite->frame > 2 && obj->sprite->frame <= 4) &&
         !(obj->sprite->frame == 3 || obj->sprite->frame == 4))
@@ -182,10 +181,9 @@ u8 find_obj_contact(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 
             }
             if (cur->type != FIELD_OBJ_ENEMY)
                 break;
-            child = cur->u.enemy.body;
-            if (child == NULL || !child->active)
+            if (cur->u.enemy.body == NULL || !cur->u.enemy.body->active)
                 break;
-            cur = child;
+            cur = cur->u.enemy.body;
             if (++depth > 1)
                 break;
         }
@@ -479,21 +477,19 @@ void obj_init_from_table(struct WaterShot *obj, u32 kind, struct FieldObj *src, 
  * active. Kind 4 splashes at once, the others fly until they hit something or reach their range. */
 void obj_advance_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
 {
-    struct Sprite *sprite;
     s32 frame;
     u32 travelled;
 
     if (obj->active)
     {
-        sprite = obj->sprite;
-        if (sprite->anim > 4)
+        if (obj->sprite->anim > 4)
         {
-            if ((sprite->flags.byte & 0x20) != 0)
+            if ((obj->sprite->flags.byte & 0x20) != 0)
                 obj->active = 0;
         }
         else if (obj->kind == 4)
         {
-            obj_load_record(sprite, sprite->anim + 5, 0, NULL, 0);
+            obj_load_record(obj->sprite, obj->sprite->anim + 5, 0, NULL, 0);
             resolve_obj_overlap(obj, list, count);
         }
         else
@@ -658,7 +654,6 @@ struct RoomZone *find_entry_containing(struct WaterShot *obj, struct RoomZoneTab
 void resolve_obj_overlap(struct WaterShot *obj, struct FieldObj **list, s32 count)
 {
     struct FieldObj *other;
-    struct FieldObj *next;
     s32 left;
     s32 top;
     s32 z;
@@ -831,10 +826,9 @@ void resolve_obj_overlap(struct WaterShot *obj, struct FieldObj **list, s32 coun
         }
         if (other->type == FIELD_OBJ_ENEMY)
         {
-            next = other->u.enemy.body;
-            if ((next != NULL) && next->active)
+            if ((other->u.enemy.body != NULL) && other->u.enemy.body->active)
             {
-                other = next;
+                other = other->u.enemy.body;
                 if ((++depth) <= 1)
                 {
                     goto again;
@@ -1319,7 +1313,6 @@ void sweep_obj_motion(struct WaterShot *obj)
     s32 ceilZ;
     s32 baseZ;
     s32 headZ;
-    struct MapTile *tile;
     u32 cell;
     u32 kind;
     u8 landed;
@@ -1333,8 +1326,7 @@ void sweep_obj_motion(struct WaterShot *obj)
         register s32 z asm("r1") = obj->posZ;
         hits[3] = z + obj->zOffset;
     }
-    tile = tile_query(obj->map, obj->posX, obj->posY, &hits[0], &hits[1], &hits[2], (u8)1, (u8)1);
-    cell = *(u32 *)tile;
+    cell = *(u32 *)(tile_query(obj->map, obj->posX, obj->posY, &hits[0], &hits[1], &hits[2], (u8)1, (u8)1));
     if (hits[2] >= 0)
     {
         kind = (cell << 12) >> 28;

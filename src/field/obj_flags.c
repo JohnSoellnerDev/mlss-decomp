@@ -1186,7 +1186,6 @@ void bro_attach_barrel_debris(struct FieldObj *obj)
 {
     struct Sprite *aux;
     u32 bits01;
-    u32 bits23;
 
     obj->u.bro.attachedKind = 0x1045;
     setup_obj_10bc(obj->u.bro.attached, 0, 0x1045, 1, -1, -1, -1, -1);
@@ -1200,9 +1199,7 @@ void bro_attach_barrel_debris(struct FieldObj *obj)
     aux = obj->u.bro.attached;
     bits01 = obj->sprite->priority.bits.prio0;
     aux->priority.byte = (aux->priority.byte & ~3) | bits01;
-    aux = obj->u.bro.attached;
-    bits23 = obj->sprite->priority.byte & 0xC;
-    aux->priority.bits.prio1 = bits23 >> 2;
+    obj->u.bro.attached->priority.bits.prio1 = (obj->sprite->priority.byte & 0xC) >> 2;
     /* the offsets aren't added here: the sprite starts right on the unit's sprite */
     obj->u.bro.attached->x = obj->sprite->x;
     obj->u.bro.attached->y = obj->sprite->y;
@@ -1275,9 +1272,6 @@ void bro_attach_sign_unused(struct FieldObj *obj)
 /* Shows the star of a hit where the bro is; it stays there. */
 void bro_attach_hit_star(struct FieldObj *obj)
 {
-    struct Sprite *aux;
-    u32 bits23;
-
     obj->u.bro.attachedKind = 0x800B;
     setup_obj_10bc(obj->u.bro.attached, 2, 0x800B, 1, -1, -1, -1, -1);
     obj_load_record(obj->u.bro.attached, 2, -1, NULL, 0);
@@ -1287,11 +1281,8 @@ void bro_attach_hit_star(struct FieldObj *obj)
     obj->u.bro.attachedY = 0;
     obj->u.bro.attachedDepth = 0;
     obj->u.bro.attached->oam.bits.flipX = 0;
-    aux = obj->u.bro.attached;
-    aux->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
-    aux = obj->u.bro.attached;
-    bits23 = obj->sprite->priority.byte & 0xC;
-    aux->priority.bits.prio1 = bits23 >> 2;
+    obj->u.bro.attached->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
+    obj->u.bro.attached->priority.bits.prio1 = (obj->sprite->priority.byte & 0xC) >> 2;
     obj->u.bro.attached->x = obj->sprite->x;
     obj->u.bro.attached->y = obj->sprite->y;
     obj->u.bro.attached->depth = obj->sprite->depth;
@@ -1302,8 +1293,6 @@ void bro_attach_hit_star(struct FieldObj *obj)
  * 1 the bro himself gets hurt. */
 void bro_show_battle_hit(struct FieldObj *obj, u32 mode, u32 anim)
 {
-    struct Sprite *aux;
-    u32 bits23;
     u32 spriteId;
 
     switch (mode)
@@ -1315,11 +1304,8 @@ void bro_show_battle_hit(struct FieldObj *obj, u32 mode, u32 anim)
         obj_queue_update(obj->u.bro.attached);
         obj->u.bro.attachedFollows = 0;
         obj->u.bro.attached->oam.bits.flipX = 0;
-        aux = obj->u.bro.attached;
-        aux->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
-        aux = obj->u.bro.attached;
-        bits23 = obj->sprite->priority.byte & 0xC;
-        aux->priority.bits.prio1 = bits23 >> 2;
+        obj->u.bro.attached->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
+        obj->u.bro.attached->priority.bits.prio1 = (obj->sprite->priority.byte & 0xC) >> 2;
         obj->u.bro.attached->depth = obj->sprite->depth;
         break;
     case 1:
