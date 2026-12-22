@@ -599,7 +599,6 @@ tail:
         save_prev_position(shots[i]);
 }
 
-extern u8 gBgPalette4Color8Shadow[];
 extern const u8 gCarrierTrackStepTable[];
 
 void obj_update_oam(struct Task *task)
@@ -632,7 +631,7 @@ void obj_update_oam(struct Task *task)
         for (i = 0; i < parts; i++)
         {
             flip = 0;
-            if (i == 1 && (*(u32 *)((u8 *)obj + 0x208) & (u32)gBgPalette4Color8Shadow) == 0x02000000)
+            if (i == 1 && obj->unk20B_1 && !obj->together && !obj->changingPlaces)
                 flip = 1;
             oam = build_sprite_oam(task, oam, idx, flip);
             idx ^= 1;

@@ -6290,8 +6290,7 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
             sibling->u.enemy.behaves = 0;
             sibling->ai.bit5 = 0;
         }
-        else if ((*(u32 *)&FIELD_OBJ_BYTE(sibling, 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow &&
-                 (sibling->disabled || sibling->blinkMode == 2))
+        else if (sibling->active && sibling->visible && (sibling->disabled || sibling->blinkMode == 2))
         {
             sibling->ai.state = enemy_sibling_noop_state;
             sibling->blinkMode = 0;
@@ -6426,7 +6425,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, Enem
     for (k = 1; k < limit; k++)
     {
         cand = (&owner->entries[ent->index])[k];
-        if (*(u32 *)&FIELD_OBJ_BYTE(cand, 0x20C) & (u32)gDispCntHiShadow)
+        if (cand->active || cand->visible)
             continue;
         if (cand->blinkMode == 1)
             continue;

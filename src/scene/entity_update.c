@@ -263,8 +263,6 @@ u32 obj_collision_mask(struct Room *room, u32 idx)
     return mask;
 }
 
-extern u8 gBgPalette4Shadow[];
-
 /* Whether a key combination is there (sense level 2 and up):
  * 0, 1: the button of the first, second bro pressed, with neither L nor R held;
  * 2, 3: their switch button pressed, while the other bro's isn't held;
@@ -327,16 +325,15 @@ u8 obj_test_mode(struct Room *room, u32 mode)
             return 1;
         break;
     case 5:
-        /* held & (L | R) == 0 and pressed == Select, read as one word */
-        if ((*(u32 *)room->keys & 0xFFFF0300) == 0x40000)
+        if ((room->keys->held & (L_BUTTON | R_BUTTON)) == 0 && room->keys->pressed == SELECT_BUTTON)
             return 1;
         break;
     case 6:
         /* pressed R with L held */
-        if ((*(u32 *)room->keys & 0x01000200) == 0x01000200)
+        if ((room->keys->held & L_BUTTON) && (room->keys->pressed & R_BUTTON))
             return 1;
-        /* pressed L with R held: the mask 0x02000100 comes through a symbol at that address */
-        if ((*(u32 *)room->keys & (u32)gBgPalette4Shadow) == (u32)gBgPalette4Shadow)
+        /* pressed L with R held */
+        if ((room->keys->held & R_BUTTON) && (room->keys->pressed & L_BUTTON))
             return 1;
         break;
     case 7:

@@ -280,7 +280,7 @@ struct Room
     u8 iconSwap : 4; /* frame of the A and B icons changing places */
     u8 subBApproaches : 1; /* the second bro moves up to the first one for an action of both */
     u8 noCombos : 1; /* actions of both bros are off here */
-    u32 frontBro : 2; /* on the same height of the screen 1: subA, 2: subB is drawn in front */
+    u16 frontBro : 2; /* on the same height of the screen 1: subA, 2: subB is drawn in front */
     /* 0x20A */
     u8 fastMoves : 1; /* the actions run at double speed */
     u8 unk20A_2 : 1;

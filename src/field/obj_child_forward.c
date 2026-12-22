@@ -308,7 +308,7 @@ void obj_update_mode(struct FieldObj *obj)
 {
     u32 mode;
 
-    if ((*(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
+    if (obj->active && obj->visible)
     {
         mode = obj->u.enemy.spinStep;
         switch (mode)

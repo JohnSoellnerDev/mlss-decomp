@@ -486,7 +486,7 @@ struct FieldObj
     u8 hasAnim1 : 1;
     u8 flipAnim0 : 1;
     u8 flipAnim1 : 1;
-    u32 depthLayer : 4; /* above the y position in the draw order, 0-15 */
+    u16 depthLayer : 4; /* above the y position in the draw order, 0-15 */
     /* 0x216 */
     u32 unk216_1 : 1;
     u8 dirMode : 2; /* how many directions the sprite is drawn in */

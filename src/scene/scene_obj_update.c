@@ -513,9 +513,9 @@ void scene_obj_update(struct Room *obj)
     {
         if ((obj->together) && obj->subA->posY == obj->subB->posY)
         {
-            if ((*(u32 *)&ROOM_BYTE(obj, 0x208) & 0x18000) == 0x8000)
+            if (obj->frontBro == 1)
                 obj->subA->sprite->depth--;
-            else if ((*(u32 *)&ROOM_BYTE(obj, 0x208) & 0x18000) == 0x10000)
+            else if (obj->frontBro == 2)
                 obj->subB->sprite->depth--;
         }
         if (obj->subA->standingOn != -1)
@@ -557,7 +557,7 @@ void scene_obj_update(struct Room *obj)
                 obj->subB->u.bro.attached->depth = linked->sprite->depth - 1;
         }
         if ((a = obj->subA->posY) / 256 < (b = obj->subB->posY) / 256 ||
-            (a / 256 == b / 256 && (*(u32 *)&ROOM_BYTE(obj, 0x208) & 0x18000) == 0x10000))
+            (a / 256 == b / 256 && obj->frontBro == 2))
         {
             sync_levels_with_list(obj->subA, obj->entries, obj->entryCount);
             sync_levels_with_list(obj->subB, obj->entries, obj->entryCount);

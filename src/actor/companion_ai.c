@@ -2171,8 +2171,7 @@ void ai_dash_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     if (!shot->disabled)
     {
         hit = OBJ_CALL(shot, stepTowardGoal);
-        if (!hit && !(shot->tileContact & 1) && !(shot->tileContact & 2) &&
-            (*(u32 *)&FIELD_OBJ_BYTE(shot, 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
+        if (!hit && !(shot->tileContact & 1) && !(shot->tileContact & 2) && shot->active && shot->visible)
         {
             return;
         }
@@ -2274,8 +2273,7 @@ void ai_airborne(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
         }
     }
     /* 0x52: its screen y */
-    if (shot->disabled || (FIELD_OBJ_BYTE(shot, 0x25) & 0x78) ||
-        (*(u32 *)&FIELD_OBJ_BYTE(shot, 0x20C) & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow ||
+    if (shot->disabled || (FIELD_OBJ_BYTE(shot, 0x25) & 0x78) || !shot->active || !shot->visible ||
         shot->posZ + shot->zOffset >= higher->posZ + higher->zOffset + 0xF000 || (s16)shot->prevSpriteY < 0 ||
         (s16)shot->prevSpriteY > 0x9F)
     {

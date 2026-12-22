@@ -87,9 +87,7 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
             if (obj->sprite->y < other->sprite->y &&
                 obj->sprite->priority.bits.prio1 > other->sprite->priority.bits.prio0)
                 obj->sprite->priority.bits.prio1 = other->sprite->priority.bits.prio0;
-            if ((*(u32 *)&FIELD_OBJ_BYTE(obj, 0x214) & 0x1E000) ==
-                    (*(u32 *)&FIELD_OBJ_BYTE(other, 0x214) & 0x1E000) &&
-                obj->sprite->depth >= other->sprite->depth)
+            if (obj->depthLayer == other->depthLayer && obj->sprite->depth >= other->sprite->depth)
                 obj->sprite->depth = other->sprite->depth - 1;
         }
         else
@@ -118,9 +116,7 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
                 other->sprite->priority.bits.prio1 = obj->sprite->priority.bits.prio0;
                 other->updateLevels = 1;
             }
-            if ((*(u32 *)&FIELD_OBJ_BYTE(other, 0x214) & 0x1E000) ==
-                    (*(u32 *)&FIELD_OBJ_BYTE(obj, 0x214) & 0x1E000) &&
-                other->sprite->depth >= obj->sprite->depth)
+            if (other->depthLayer == obj->depthLayer && other->sprite->depth >= obj->sprite->depth)
                 other->sprite->depth = obj->sprite->depth - 1;
         }
     }

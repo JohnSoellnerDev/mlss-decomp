@@ -483,7 +483,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
     u32 facingMode;
     u8 *facingTable;
 
-    if ((*(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
+    if (obj->active && obj->visible)
     {
         flags216 = FIELD_OBJ_BYTE(obj, 0x216);
         if (!(flags216 & FIELD_FLAG216_NO_UPDATE))
@@ -701,7 +701,7 @@ void obj_update_cell_levels(struct FieldObj *obj)
     s32 v;
     struct MapTile *tile;
 
-    if ((*(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C) & (u32)gFieldObjFlagMask) != (u32)gFieldObjFlagMask)
+    if (!obj->autoPriority || !obj->visible)
         return;
     if (obj->disabled)
         return;
