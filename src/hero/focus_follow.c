@@ -32,26 +32,6 @@ struct TileNode
     s32 z;
 };
 
-struct Flags77Packed
-{
-    u8 unk0 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 unk7 : 1;
-} __attribute__((packed));
-
-struct HeroFlags77Bits
-{
-    u8 unk0 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 unk7 : 1;
-};
-
 /* The task begin_tile_update starts for update_layer_tiles. */
 struct LayerTileTask
 {

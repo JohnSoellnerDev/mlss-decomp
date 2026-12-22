@@ -739,14 +739,14 @@ void task_unlink_reset_desc(u8 *task, u32 flags)
     // Clears the task's description to the default one, then unlinks it from the task list
     // (flags bit 0 also frees it).
     *(const struct TaskDesc **)(task + 0x18) = &gDefaultTaskDesc;
-    task_remove((struct ListNode *)task, flags);
+    task_remove((struct Task *)task, flags);
 }
 
 /* Inserts obj into the task list with priority kind and data, then sets its description (+0x18) to the
  * default task desc. */
 u8 *task_insert_default_desc(u8 *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, data);
     *(const struct TaskDesc **)(obj + 0x18) = &gDefaultTaskDesc;
     return obj;
 }

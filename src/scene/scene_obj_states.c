@@ -7,7 +7,6 @@
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/layout_offsets.h"
-#include "struct/action_flag_bits.h"
 #include "struct/action_record.h"
 #include "struct/angle_step.h"
 #include "struct/world.h"

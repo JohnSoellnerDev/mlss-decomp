@@ -13,7 +13,6 @@
 #include "struct/bit5_bits.h"
 #include "struct/bit3_bits.h"
 #include "struct/bit4_bits.h"
-#include "struct/bit2_bits.h"
 #include "struct/seq_bits.h"
 #include "stack_arg.h"
 #include "text/text_window.h"
@@ -147,13 +146,6 @@ struct Bits
     u8 b5 : 1;
     u8 b6 : 1;
     u8 b7 : 1;
-};
-
-struct Mode12
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
 };
 
 /* The part of an Obj from offset 0x58 on (the AI state handlers keep a pointer to it) */

@@ -5,7 +5,7 @@
 #include "struct/dma_regs.h"
 #include "struct/sys.h"
 #include "struct/task_data.h"
-#include "struct/task_desc.h"
+#include "struct/task.h"
 #include "struct/gfx_obj.h"
 #include "system/ram_routines.h"
 #include "scene/scene_overlay.h"
@@ -20,7 +20,6 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/anim_task.h"
-#include "struct/list_node.h"
 
 extern u32 gIrqHandlerTable[];
 extern u8 gSoundInfo[];
@@ -1285,12 +1284,6 @@ void update_meter_ramps(void)
     }
 }
 
-struct FlagBits2
-{
-    u8 unk0 : 1;
-    u8 unk1 : 1;
-};
-
 struct BitB0
 {
     u8 b0 : 1;
@@ -1329,20 +1322,6 @@ struct SerialHandshake
     u16 reply;  /* the partner's answer once the count is reached */
 };
 
-/* A task's header (the start of its ListNode) as task_insert fills it in */
-struct TaskHeader
-{
-    u8 unk0;
-    u8 prio;               /* the list is kept sorted by it, lowest first */
-    u16 active : 1;        /* run_tasks only runs active tasks (cleared to pause one) */
-    u16 ranThisFrame : 1;  /* set once the task has run this frame */
-    s16 unk2_2 : 4;        /* run period: n > 0 runs it n times a frame, n < 0 once every -n frames */
-    u16 unk2_6 : 4;        /* run_tasks' counter for unk2_2 */
-    u16 depth : 6;         /* the task's position in the list when it was inserted */
-    u32 unk4;              /* times run */
-    struct TaskData data;
-};
-
 /* A decompression job, as handed to table_register (embedded in e.g. struct DispEntry). */
 struct UnpackJob
 {
@@ -1362,9 +1341,9 @@ struct UnpackJob
 struct SysArea
 {
     u8 filler0[0x0C];
-    struct ListNode *listHead;
-    struct ListNode *iter;
-    struct ListNode *current;
+    struct Task *listHead;
+    struct Task *iter;
+    struct Task *current;
     u8 taskCount;
     u8 filler19[0x88C - 0x19];
     u8 unk88C;
@@ -1833,13 +1812,13 @@ void load_rom_table(void)
    goes after the ones of its own priority), and sets up its header: priority, active and
    ran-this-frame set, its position in the list, the task running now as its parent (unk14), and
    the 4 bytes of `tag`. Returns the task. */
-struct ListNode *task_insert(struct ListNode *task, u8 prio, const u8 *tag)
+struct Task *task_insert(struct Task *task, u8 prio, const u8 *tag)
 {
-    struct ListNode *node;
+    struct Task *node;
     u32 position;
     s32 j;
 
-    task->desc = (void *)&gDefaultTaskDesc;
+    task->vtable = &gDefaultTaskDesc;
     position = 0;
     node = gSys.listHead;
     if (node == NULL)
@@ -1853,8 +1832,8 @@ struct ListNode *task_insert(struct ListNode *task, u8 prio, const u8 *tag)
     {
         for (;;)
         {
-            /* unk1 is the node's priority: insert before the first node with a higher one */
-            if (node->unk1 > prio)
+            /* insert before the first node with a higher priority */
+            if (node->prio > prio)
             {
                 if (node->prev == NULL)
                 {
@@ -1884,17 +1863,17 @@ struct ListNode *task_insert(struct ListNode *task, u8 prio, const u8 *tag)
         }
     }
 done:
-    task->unk14 = gSys.current;
-    ((struct TaskHeader *)task)->depth = position;
-    task->unk0 = 0;
-    task->unk1 = prio;
-    ((struct TaskHeader *)task)->active = 1;
-    ((struct TaskHeader *)task)->ranThisFrame = 1;
-    ((struct TaskHeader *)task)->unk2_2 = 1;
-    ((struct TaskHeader *)task)->unk2_6 = 0;
-    task->unk4 = 0;
+    task->parent = gSys.current;
+    task->depth = position;
+    task->state = 0;
+    task->prio = prio;
+    task->active = 1;
+    task->ranThisFrame = 1;
+    task->period = 1;
+    task->periodCount = 0;
+    task->runCount = 0;
     for (j = 0; j < 4; j++)
-        task->unk8[j] = tag[j];
+        task->tag[j] = tag[j];
     gSys.taskCount++;
     return task;
 }
@@ -1904,11 +1883,11 @@ done:
  * and is marked done after its turn; then the frame's ranThisFrame marks and counters are reset. */
 void run_tasks(void)
 {
-    struct ListNode *task;
-    struct TaskDesc *desc;
+    struct Task *task;
+    const struct TaskDesc *desc;
     u32 done;
     s32 period;
-    struct ListNode *node;
+    struct Task *node;
 
     if (gSys.listHead != NULL)
     {
@@ -1919,35 +1898,34 @@ void run_tasks(void)
             {
                 gSys.iter = task->next;
                 gSys.current = task;
-                if (((struct TaskHeader *)task)->active)
+                if (task->active)
                 {
-                    if (!((struct TaskHeader *)task)->ranThisFrame)
+                    if (!task->ranThisFrame)
                     {
-                        period = ((struct TaskHeader *)task)->unk2_2;
+                        period = task->period;
                         if (period & 8)
                         {
-                            if (++((struct TaskHeader *)task)->unk2_6 >= -period)
+                            if (++task->periodCount >= -period)
                             {
-                                desc = task->desc;
+                                desc = task->vtable;
                                 desc->run((u8 *)task + desc->thisOffset);
-                                ((struct TaskHeader *)task)->unk2_6 = 0;
+                                task->periodCount = 0;
                             }
                             if (gSys.current != NULL)
                             {
-                                task->unk4++;
-                                ((struct TaskHeader *)task)->ranThisFrame = 1;
+                                task->runCount++;
+                                task->ranThisFrame = 1;
                             }
                         }
                         else
                         {
-                            desc = task->desc;
+                            desc = task->vtable;
                             desc->run((u8 *)task + desc->thisOffset);
                             if (gSys.current != NULL)
                             {
-                                task->unk4++;
-                                if (++((struct TaskHeader *)task)->unk2_6 >=
-                                    ((struct TaskHeader *)task)->unk2_2)
-                                    ((struct TaskHeader *)task)->ranThisFrame = 1;
+                                task->runCount++;
+                                if (++task->periodCount >= task->period)
+                                    task->ranThisFrame = 1;
                                 else
                                     done = FALSE;
                             }
@@ -1959,16 +1937,16 @@ void run_tasks(void)
     }
     for (node = gSys.listHead; node != NULL; node = node->next)
     {
-        ((struct TaskHeader *)node)->ranThisFrame = 0;
-        if (!(((struct TaskHeader *)node)->unk2_2 & 8))
-            ((struct TaskHeader *)node)->unk2_6 = 0;
+        node->ranThisFrame = 0;
+        if (!(node->period & 8))
+            node->periodCount = 0;
     }
 }
 
 /* Returns 1 if task is in the task list (SysArea.listHead), 0 if not. */
-u32 task_is_linked(struct ListNode *task)
+u32 task_is_linked(struct Task *task)
 {
-    struct ListNode *node = gSys.listHead;
+    struct Task *node = gSys.listHead;
     if (node != NULL)
     {
         do
@@ -1985,15 +1963,13 @@ u32 task_is_linked(struct ListNode *task)
  * the same as set_flags_2_3 does for one task. */
 void obj_list_set_flags_3(void)
 {
-    struct ListNode *task = gSys.listHead;
+    struct Task *task = gSys.listHead;
     if (task != NULL)
     {
         do
         {
-            int flags = task->unk2;
-            flags |= 1;
-            flags |= 2;
-            task->unk2 = flags;
+            task->active = 1;
+            task->ranThisFrame = 1;
             task = task->next;
         } while (task != NULL);
     }
@@ -2003,43 +1979,39 @@ void obj_list_set_flags_3(void)
  * ran-this-frame bit, so run_tasks skips it (the same bits set_flag_2_2 writes). */
 void obj_list_update_flags(void)
 {
-    struct ListNode *task = gSys.listHead;
+    struct Task *task = gSys.listHead;
 
     for (; task != NULL; task = task->next)
     {
-        if (task->unk1 != 0 && task->unk1 != 0xFF)
+        if (task->prio != 0 && task->prio != 0xFF)
         {
-            ((struct FlagBits2 *)&task->unk2)->unk0 = 0;
-            ((struct FlagBits2 *)&task->unk2)->unk1 = 1;
+            task->active = 0;
+            task->ranThisFrame = 1;
         }
     }
 }
 
 /* Resumes a task: sets its active bit (1) and its ran-this-frame bit (2) in the flag byte at offset 2 of
  * the task header. */
-void set_flags_2_3(u8 *task)
+void set_flags_2_3(struct Task *task)
 {
-    int flags = task[2];
-    flags |= 1;
-    flags |= 2;
-    task[2] = flags;
+    task->active = 1;
+    task->ranThisFrame = 1;
 }
 
 /* Pauses a task: clears its active bit and sets its ran-this-frame bit, so run_tasks skips it
    (set_flags_2_3 sets both bits and resumes it from the next frame). */
-void set_flag_2_2(u8 *p)
+void set_flag_2_2(struct Task *task)
 {
-    struct TaskHeader *task = (struct TaskHeader *)p;
-
     task->active = 0;
     task->ranThisFrame = 1;
 }
 
 /* Unlinks a task from the task list: its desc goes back to the default, the list head, iter and
    current pointers are fixed up and the count drops. The task is freed when flags bit 0 is set. */
-void task_remove(struct ListNode *task, u32 flags)
+void task_remove(struct Task *task, u32 flags)
 {
-    task->desc = (void *)&gDefaultTaskDesc;
+    task->vtable = &gDefaultTaskDesc;
     if (task->next != NULL)
         task->next->prev = task->prev;
     if (task->prev == NULL)
@@ -2342,7 +2314,7 @@ extern const u8 gScreenMapObjInit[];
  * graphics fields, copies the background palette, tiles and screen map into VRAM,
  * sets the sys flag mask, and writes the BG shadow registers (gBldCntShadow/54)
  * for the picture. */
-struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void *data)
+struct Task *obj_init_gfx(struct Task *obj, u8 kind, u8 *taskData, void *data)
 {
     struct Sys *sys;
     struct GfxObj *gfx;
@@ -2379,11 +2351,7 @@ struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void 
    BLDY to 16, so the screen starts white). */
 struct PictureTask
 {
-    u8 state; /* a PICTURE_* state */
-    u8 filler1[3];
-    u32 counter; /* task header word, cleared by task_insert */
-    u8 filler8[0x18 - 0x8];
-    void *handler;
+    struct Task task;
     s8 timer; /* frames left in the current state */
     u8 filler1D;
     u16 keys; /* d-pad keys held this frame */
@@ -2414,7 +2382,7 @@ void anim_state_step(struct PictureTask *task)
     u32 lastPress;
     u32 now;
 
-    switch (task->state)
+    switch (task->task.state)
     {
     case PICTURE_FADE_IN:
     {
@@ -2426,7 +2394,7 @@ void anim_state_step(struct PictureTask *task)
         if (t == 0)
         {
             task->timer = 50;
-            task->state++;
+            task->task.state++;
         }
         break;
     }
@@ -2435,7 +2403,7 @@ void anim_state_step(struct PictureTask *task)
         if (task->timer == 0)
         {
             task->timer = 16;
-            task->state++;
+            task->task.state++;
         }
         break;
     case PICTURE_FADE_OUT:
@@ -2450,12 +2418,12 @@ void anim_state_step(struct PictureTask *task)
             if (task != NULL)
             {
                 struct Sys *sys;
-                task->handler = (void *)gObjHandler;
+                task->task.vtable = gObjHandler;
                 sys = &gSys;
                 sys->resetCombo = 1; /* SysBits88A.bit3 */
                 *&REG_BUF_DISPCNT = 0;
                 *&REG_BUF_BLDCNT = 0;
-                task_remove((struct ListNode *)task, 3);
+                task_remove(&task->task, 3);
             }
             if (task->onDone != NULL)
                 task->onDone();
@@ -2474,7 +2442,7 @@ void anim_state_step(struct PictureTask *task)
     {
         lastPress = task->dpadPressTime;
         task->prevDpadPressTime = lastPress;
-        now = task->counter;
+        now = task->task.runCount;
         task->dpadPressTime = now;
         if (lastPress != 0 && now - lastPress <= 3)
         {
@@ -3038,5 +3006,5 @@ void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind)
     }
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000050 = 0;
-    task_remove((struct ListNode *)task, kind);
+    task_remove((struct Task *)task, kind);
 }

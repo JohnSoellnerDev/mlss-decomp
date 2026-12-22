@@ -2,6 +2,7 @@
 #define GUARD_ROPE_JUMP_H
 
 #include "struct/group_obj.h"
+#include "struct/task.h"
 
 // The jump-rope minigame (minigame/jump_rope.c, minigame/jump_rope.c).
 
@@ -61,9 +62,7 @@ struct RopeJumpClass
 // (unk54, ROPE_JUMP_PHASE_*).
 struct Phase4Obj
 {
-    u8 filler0[0x14];
-    void *unk14;
-    const struct RopeJumpClass *cls;
+    struct Task task;
     void *unk1C;
     struct GridObj *unk20; // Mario (jumps with A). His counter is his miss count.
     struct GridObj *unk24; // Luigi (jumps with B). His counter is his miss count.

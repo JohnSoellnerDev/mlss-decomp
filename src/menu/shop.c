@@ -63,8 +63,8 @@ struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag,
     struct MenuKeys *keys;
     u16 enabledKeys;
 
-    task_insert((struct ListNode *)obj, prio, tag);
-    obj->vtable = gScreenCallbacks;
+    task_insert(&obj->task, prio, tag);
+    obj->task.vtable = gScreenCallbacks;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
     keys = (struct MenuKeys *)gKeySettings;
@@ -79,7 +79,7 @@ struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag,
     obj->flagsBD = flagsBD;
     obj->flagsBE = flagsBE;
     subTask = heap_alloc2(0x1C, 0, gScreenTagTask, 1);
-    task_insert((struct ListNode *)subTask, 8, gScreenTagTask);
+    task_insert((struct Task *)subTask, 8, gScreenTagTask);
     subTask->h = (s32)gSubCallbacks;
     obj->sub1C = subTask;
     menuBlock = heap_alloc2(0x5C, 0, gScreenTagMenu, 1);
@@ -99,7 +99,7 @@ void menu_screen_destroy(struct MenuObj *obj, u32 mode)
 {
     void *last;
 
-    obj->vtable = gScreenCallbacks;
+    obj->task.vtable = gScreenCallbacks;
     *(u16 *)0x02000000 = 0; /* DISPCNT */
     *(u16 *)0x02000048 = 0; /* WININ */
     *(u16 *)0x0200004A = 0; /* WINOUT */
@@ -171,10 +171,10 @@ void menu_screen_destroy(struct MenuObj *obj, u32 mode)
     obj->sub20 = NULL;
     if (obj->sub1C != NULL)
     {
-        task_remove((struct ListNode *)obj->sub1C, 3);
+        task_remove((struct Task *)obj->sub1C, 3);
     }
     obj->sub1C = NULL;
-    task_remove((struct ListNode *)obj, mode);
+    task_remove(&obj->task, mode);
 }
 
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
@@ -196,7 +196,7 @@ extern const u8 gMenuListCounts[];
 
 void menu_screen_state_step(struct MenuObj *obj)
 {
-    switch (obj->state0)
+    switch (obj->task.state)
     {
     case 0:
     {
@@ -357,7 +357,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         obj->unkC6 = 0;
         obj->block38 = heap_alloc(0x800, 1, gMenuTilesTag, 1);
         dma_copy_or_queue(obj->block38, (void *)0x0600D000, 0x800, 0x20, 1);
-        obj->state0 = 1;
+        obj->task.state = 1;
         break;
     }
     case 1:
@@ -373,21 +373,21 @@ void menu_screen_state_step(struct MenuObj *obj)
         gRamDecompressRoutine(obj->data98, obj->buf9C);
         obj->data98 = (const void *)rom_table_entry(sys[0x8C0] + 1, NULL);
         unpack_to_block(obj->data98, obj->buf9C + 0x1400, 0);
-        obj->state0 = 2;
+        obj->task.state = 2;
         break;
     }
     case 2:
         cpu_set(obj->buf9C, (void *)0x06010400, (obj->size94 / 4 & 0x1FFFFF) | 0x04000000);
         heap_free(obj->buf9C);
-        obj->state0 = 3;
+        obj->task.state = 3;
         break;
     case 3:
         init_obj_09a8(obj->size94 + 0x400, 0, 0, 0);
-        obj->state0 = 4;
+        obj->task.state = 4;
         break;
     case 4:
         menu_sprites_init(obj);
-        obj->state0 = 5;
+        obj->task.state = 5;
         break;
     case 5:
         obj->owner24 = owner_create(heap_alloc2(0x2C, 0, gMenuOwnerTag, 0), 7, (u8 *)gMenuOwnerTag);
@@ -397,7 +397,7 @@ void menu_screen_state_step(struct MenuObj *obj)
             owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->block38, 0, 0x7000, 0xF, 1);
         obj->flagB8 = 3;
         menu_redraw_step((struct ViewFrame *)obj);
-        obj->state0 = 6;
+        obj->task.state = 6;
         break;
     case 6:
         obj->vramA4 = 0;
@@ -405,7 +405,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         obj->sizeA0 = read_varlen_plus1(obj->data98);
         obj->buf9C = heap_alloc_raw(1, obj->sizeA0, gTagRawBlock);
         gRamDecompressRoutine(obj->data98, obj->buf9C);
-        obj->state0 = 7;
+        obj->task.state = 7;
         break;
     case 7:
         cpu_set(obj->buf9C, (void *)(obj->vramA4 + 0x06000000), (obj->sizeA0 / 4 & 0x1FFFFF) | 0x04000000);
@@ -413,7 +413,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         obj->vramA4 += obj->sizeA0;
         if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramA4, 0x800) != 0)
             obj->vramA4 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramA4, 0x800) * 0x800 + 0x800;
-        obj->state0 = 8;
+        obj->task.state = 8;
         break;
     case 8:
     {
@@ -434,7 +434,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                     obj->vramA4 =
                         MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramA4, 0x800) * 0x800 + 0x800;
             }
-            obj->state0 = 9;
+            obj->task.state = 9;
         }
         break;
     }
@@ -480,7 +480,7 @@ void menu_screen_state_step(struct MenuObj *obj)
             obj->dispcntA6 = 0x1D40;
         }
         REG_BUF_DISPCNT = obj->dispcntA6;
-        obj->state0 = 10;
+        obj->task.state = 10;
         break;
     }
     case 10:
@@ -488,21 +488,21 @@ void menu_screen_state_step(struct MenuObj *obj)
             break;
         gUnpackTailRoutine = decompress_routine_tail;
         obj->flagB8 = 1;
-        obj->state0 = 11;
+        obj->task.state = 11;
         break;
     case 11:
         menu_sub_reset_fade((struct MenuSub *)obj);
-        obj->state0 = 12;
+        obj->task.state = 12;
         break;
     case 12:
         if (menu_sub_is_running((struct MenuSub *)obj) != 0)
             break;
         if (obj->flagsBD == 0)
-            obj->state0 = 13;
+            obj->task.state = 13;
         else if (obj->flagsBE & 1)
-            obj->state0 = 15;
+            obj->task.state = 15;
         else
-            obj->state0 = 14;
+            obj->task.state = 14;
         break;
     case 13:
     {
@@ -511,7 +511,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         if (result == 1)
             break;
         if (result == 2)
-            obj->state0 = 0x10;
+            obj->task.state = 0x10;
         break;
     }
     case 14:
@@ -562,7 +562,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         if (result == 1)
             break;
         if (result == 2)
-            obj->state0 = 0x10;
+            obj->task.state = 0x10;
         break;
     }
     case 15:
@@ -648,12 +648,12 @@ void menu_screen_state_step(struct MenuObj *obj)
         if (result == 1)
             break;
         if (result == 2)
-            obj->state0 = 0x10;
+            obj->task.state = 0x10;
         break;
     }
     case 0x10:
         menu_sub_fade_out((struct MenuSub *)obj);
-        obj->state0 = 0x11;
+        obj->task.state = 0x11;
         break;
     case 0x11:
     {
@@ -671,7 +671,7 @@ void menu_screen_state_step(struct MenuObj *obj)
             obj->keys3C->repeatRate9 = obj->repeatRate91;
             if (obj != NULL)
                 menu_screen_destroy(obj, 3);
-            set_flags_2_3(obj->parent14);
+            set_flags_2_3(obj->task.parent);
         }
         break;
     }
@@ -1044,7 +1044,7 @@ u8 menu_amount_input(struct MenuObj *obj)
  * BG1 while no entry is chosen. Returns 0 otherwise. */
 u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
 {
-    struct MenuParent *parent = obj->parent14;
+    struct MenuParent *parent = (struct MenuParent *)obj->task.parent;
     u8 *carried[2];
     u32 chosen;
 

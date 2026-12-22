@@ -21,13 +21,6 @@
 #include "actor/actor_motion.h"
 #include "globals.h"
 
-struct PoseScale
-{
-    u8 filler0[0x04];
-    u16 scaleX;
-    u16 scaleY;
-};
-
 /* Once the current animation has finished: play action 4 with effect 0x1079 and launch a 0x40F1
    projectile from in front of the object. Variant 0 (param9C) is half size, plays sound 0x113 and
    checks for a hit through handler5C; variant 1 is full size, plays 0x114 and checks through

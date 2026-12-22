@@ -16,12 +16,11 @@
 #include "struct/obj_list_head.h"
 #include "globals.h"
 #include "actor/tween_groups.h"
+#include "struct/task.h"
 
 struct HudObj
 {
-    u8 filler0[0x14];
-    u32 unk14;
-    u32 unk18;
+    struct Task task;
     u32 unk1C;
     u32 unk20;
     u32 unk24;
@@ -665,7 +664,7 @@ void slot_hud_obj_state4_if_flag8(struct HudObj *obj)
  * registered callbacks, then removes the task from the task list. */
 void obj_destroy_task(struct HudObj *obj, u32 flag)
 {
-    obj->unk18 = (u32)gClassScene;
+    obj->task.vtable = gClassScene;
     write_var(0x1CE2, ((struct LinkDC *)obj->unk30)->unkDC);
     if (obj->unk30 != 0)
     {
@@ -692,9 +691,9 @@ void obj_destroy_task(struct HudObj *obj, u32 flag)
         tbl->fn((u8 *)obj->unk1C + tbl->off8, 3);
     }
     obj_run_callbacks();
-    set_flags_2_3((u8 *)obj->unk14);
+    set_flags_2_3(obj->task.parent);
     free_if_bit0_b((u8 *)obj + 0x40, 2);
-    task_remove((struct ListNode *)obj, flag);
+    task_remove(&obj->task, flag);
 }
 
 /* Releases the sprites of the two child objects this HUD object points to (unk6C and unk70). */
@@ -991,16 +990,16 @@ struct HudSprite *init_vt_08cdeca8(struct HudSprite *obj)
 /* Sets the object's class to gClassTask (unk18), then removes it from the task list at priority kind. */
 void obj_set_ec60_remove(struct HudObj *obj, u32 kind)
 {
-    obj->unk18 = (u32)gClassTask;
-    task_remove((struct ListNode *)obj, kind);
+    obj->task.vtable = gClassTask;
+    task_remove(&obj->task, kind);
 }
 
 /* Adds obj to the task list at priority kind, sets its class to gClassTask (unk18), and clears its words at
    +0x1C and +0x20. Returns obj. */
 struct HudObj *init_vt_08cdec60(struct HudObj *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
-    obj->unk18 = (u32)gClassTask;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gClassTask;
     obj->unk20 = 0;
     obj->unk1C = 0;
     return obj;

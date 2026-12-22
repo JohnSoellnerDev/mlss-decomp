@@ -76,8 +76,8 @@ void *extra;
     u16 bg1Priority;
     u16 bg2Priority;
     u16 bg3Priority;
-    task_insert((struct ListNode *)obj, kind, data);
-    obj->desc = gMapObjClass;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gMapObjClass;
     obj->extra57C = extra;
     obj->phase = 0xFFFB;
     obj->selector = selector;
@@ -325,7 +325,7 @@ void obj_release_parts(struct MapObj *obj, u32 mode)
     {
         heap_free_a(obj->bgMap);
     }
-    task_remove((struct ListNode *)obj, mode);
+    task_remove((struct Task *)obj, mode);
 }
 
 /*
@@ -1478,7 +1478,7 @@ u8 *obj_init_task_and_buffers(u8 *obj, u8 prio, u8 *arg, u16 areaIndex, u16 extr
     u32 clear;
     u16 firstPhase;
 
-    task_insert((struct ListNode *)obj, prio, arg);
+    task_insert((struct Task *)obj, prio, arg);
     *(const u8 **)(obj + 0x18) = gMapObjLoadClass;
     clear = 0;
     firstPhase = -5;
@@ -1857,7 +1857,7 @@ void obj_free_buffers_and_remove(u8 *obj, u32 kind)
     {
         heap_free_a(buf);
     }
-    task_remove((struct ListNode *)obj, kind);
+    task_remove((struct Task *)obj, kind);
 }
 
 /* Returns byte 1 (unk1) of the gAreaEntryTable entry for area index `areaIdx`; the flag bit of the index
@@ -2071,14 +2071,14 @@ void map_obj_task_destroy(u8 *obj, u32 kind)
 {
     *(const u8 **)(obj + 0x18) = gClassDc68;
     free_block_if_bit0(obj + 0x20, 2);
-    task_remove((struct ListNode *)obj, kind);
+    task_remove((struct Task *)obj, kind);
 }
 
 /* Sets up a task object of class gClassDc68: inserts it into task list `kind` with `data`, sets its
  * class, and clears the flag byte (+0xA) of the block embedded at obj+0x20. Returns obj. */
 u8 *init_vt_08cddc68(u8 *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, data);
     *(const u8 **)(obj + 0x18) = gClassDc68;
     clear_byte_0a(obj + 0x20);
     return obj;
@@ -2107,8 +2107,8 @@ void *spriteCtx;
     u8 bgIndex0;
     u8 bgIndex1;
 
-    task_insert((struct ListNode *)obj, kind, data);
-    obj->desc = (void *)gMapObjDescriptor;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gMapObjDescriptor;
     obj->spriteCtx = spriteCtx;
     obj->tilemap = heap_alloc(0x2000, 1, gHeapTagMapObjBuf38, 0);
     obj->chunks = heap_alloc(0x800, 1, gHeapTagMapObjBuf3c, 0);
@@ -2575,7 +2575,7 @@ void map_obj_write_scroll(struct MapLoaderObj *obj)
    buffers and removes it from the task list under the given kind. */
 void map_loader_map_obj_destroy(struct MapLoaderObj *obj, u32 kind)
 {
-    obj->desc = (void *)gMapObjDescriptor;
+    obj->task.vtable = gMapObjDescriptor;
     dma_cancel_request(0x06000000);
     if (obj->gfx != NULL)
         heap_free_a(obj->gfx);
@@ -2585,7 +2585,7 @@ void map_loader_map_obj_destroy(struct MapLoaderObj *obj, u32 kind)
         heap_free_a(obj->chunks);
     if (obj->tilemap != NULL)
         heap_free_a(obj->tilemap);
-    task_remove((struct ListNode *)obj, kind);
+    task_remove(&obj->task, kind);
 }
 
 // Loads the map's tile animations into its 4 animation slots from the ROM list picked by the
@@ -3386,7 +3386,7 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
     s16 g;
     s16 b;
 
-    task_insert((struct ListNode *)scroll, kind, arg);
+    task_insert((struct Task *)scroll, kind, arg);
     *(const u8 **)(scroll + 0x18) = gMapBg3ScrollClass;
     scroll[0x1C] = 0;
     tableIdx = mapId * 3;
@@ -3795,7 +3795,7 @@ void map_view_map_obj_destroy(u8 *scroll, u32 taskKind)
         heap_free_a(gBg3GradientLines);
     if (gBg3GradientColors != NULL)
         heap_free_a(gBg3GradientColors);
-    task_remove((struct ListNode *)scroll, taskKind);
+    task_remove((struct Task *)scroll, taskKind);
 }
 
 /* Refreshes one of the map object's state-sprite menu entries (slot 0-3) with the given value, using the
@@ -4095,8 +4095,8 @@ struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u
     u16 bg2Priority;
     u16 bg3Priority;
 
-    task_insert((struct ListNode *)obj, kind, (u8 *)data);
-    obj->desc = (void *)gMapObjLoaderClass;
+    task_insert(&obj->task, kind, (u8 *)data);
+    obj->task.vtable = gMapObjLoaderClass;
     *(u32 *)((u8 *)obj + 0xA3C) = extra;
     buf94 = (void **)((u8 *)obj + 0x94);
     *buf94 = heap_alloc(0x3000, 1, gHeapTagMapBuf94, 0);
@@ -4735,5 +4735,5 @@ void destroy_map_obj_loader(struct MapObj *obj, u32 arg)
     {
         heap_free_a(obj->bgMap);
     }
-    task_remove((struct ListNode *)obj, arg);
+    task_remove((struct Task *)obj, arg);
 }

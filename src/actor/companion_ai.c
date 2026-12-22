@@ -308,13 +308,6 @@ void enemy_tile_move(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     *stateOut = (u32)step_xyz_or_set_handler;
 }
 
-struct CellBits12
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
 typedef void (*StateFn)(struct Room *parent, struct Enemy *obj, u32 *slot);
 
 /* Resets an enemy to a fall: its z next is its z plus dz, its z speed comes from the table of
@@ -1680,13 +1673,6 @@ struct Vtbl80
     s16 off;
     u8 filler2[2];
     void (*fn)(void *, u32);
-};
-
-struct CellMode12
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
 };
 
 /* If owner has an active entry, builds ent's hit box (size 0x22) and checks whether that entry's

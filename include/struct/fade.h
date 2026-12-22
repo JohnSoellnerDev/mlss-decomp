@@ -2,11 +2,11 @@
 #define GUARD_STRUCT_FADE_H
 
 #include "global.h"
+#include "struct/task.h"
 
 struct Fade
 {
-    u8 filler0[0x18 - 0x0];
-    const void *cb18;
+    struct Task task;
     u8 unk1C;
     u8 filler1D[0x24 - 0x1D];
     struct TaskObj *unk24;

@@ -2,7 +2,6 @@
  * group motion. */
 
 #include "global.h"
-#include "struct/sprite_flag_bits.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/body_ground.h"
@@ -25,21 +24,6 @@
 #include "globals.h"
 
 typedef void (*BodyFunc)(struct Actor *body);
-
-struct SpriteByte11Bits
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
-struct UnkFlagBits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
 
 /* Actor.mode bits 1-2 == 1: the hero is standing on the field */
 #define HERO_ON_FIELD(mode) ((6 & (mode)) == 2)

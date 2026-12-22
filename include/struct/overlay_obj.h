@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_OVERLAY_OBJ_H
 
 #include "global.h"
+#include "struct/task.h"
 
 /* One choice of a Game Over style (gStyleRecordPtrs[style], 16 bytes each). */
 struct OverlayChoice
@@ -52,10 +53,7 @@ struct OverlaySprite
 /* The Game Over screen; overlay_update and overlay_free are in scene/scene_overlay.c. */
 struct OverlayObj
 {
-    u8 state; /* 0x00 */
-    u8 filler1[0x14 - 0x1];
-    void *owner14; /* 0x14 */
-    void *vtable; /* 0x18 */
+    struct Task task;
     u16 timer1C; /* 0x1C */
     u8 filler1E[0x20 - 0x1E];
     void *heap20; /* 0x20 */

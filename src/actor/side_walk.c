@@ -6,7 +6,6 @@
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/actor_world.h"
-#include "struct/flags77_bits.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
 #include "struct/sprite.h"

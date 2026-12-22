@@ -8,7 +8,6 @@
 #include "struct/sys.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
-#include "struct/world_flag_bits.h"
 #include "struct/hero_span.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"

@@ -1923,7 +1923,7 @@ void owner_destroy(struct Owner *owner, u32 arg)
     vars->kind = gTextKindPtrs[0];
     vars->mode = gTextModePtrs[0];
     vars->half = gTextHalfPtrs[0];
-    task_remove((struct ListNode *)owner, arg);
+    task_remove((struct Task *)owner, arg);
 }
 
 /* Constructor of the Owner task (the counterpart of owner_destroy): inserts it in the task list,
@@ -1934,7 +1934,7 @@ struct Owner *owner_create(struct Owner *owner, u32 prio, u8 *arg)
     u8 *state;
     struct VarBlockText *vars;
 
-    task_insert((struct ListNode *)owner, prio, arg);
+    task_insert((struct Task *)owner, prio, arg);
     owner->type = (u32)gOwnerTypeCreateDestroy;
     owner->entry = NULL;
     owner->aux = 0;

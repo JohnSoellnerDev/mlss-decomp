@@ -760,7 +760,7 @@ static inline void obj_task_teardown(struct EffectObj *obj)
     {
         child->vtable->slot8.fn((u8 *)child + child->vtable->slot8.offset, 3);
     }
-    task_remove((struct ListNode *)obj, 3);
+    task_remove((struct Task *)obj, 3);
 }
 
 /* Per-frame task of a gClassE980 effect: Select (newly pressed) tears it down at once; otherwise it runs
@@ -830,7 +830,7 @@ void effect_release_cls980(struct EffectObj *obj, u32 kind)
     {
         child->vtable->slot8.fn((u8 *)child + child->vtable->slot8.offset, 3);
     }
-    task_remove((struct ListNode *)obj, kind);
+    task_remove((struct Task *)obj, kind);
 }
 
 /* Constructor for an effect object: links it into the task list with gClassE980, allocates a 0x1C-byte
@@ -840,10 +840,10 @@ struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
 {
     struct EffectObj *child;
 
-    task_insert((struct ListNode *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, data);
     obj->unk18 = (s32)gClassE980;
     child = heap_alloc2(0x1c, 1, (const u8 *)gHeapTagOtkdB, 0);
-    task_insert((struct ListNode *)child, 8, (u8 *)gHeapTagOtkdB);
+    task_insert((struct Task *)child, 8, (u8 *)gHeapTagOtkdB);
     child->unk18 = (s32)gFrameUpdateClass;
     obj->unk1C = (s32)child;
     child->unk14 = (s32)obj;
@@ -912,7 +912,7 @@ u32 pos_in_view_box(struct EffectObj *obj, struct EffectObj *other)
  * the frame-update class, and returns the object. */
 void *obj_add_task(struct EffectObj *obj, u8 kind, void *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, data);
     obj->unk18 = (s32)gFrameUpdateClass;
     return obj;
 }

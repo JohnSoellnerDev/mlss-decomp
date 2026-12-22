@@ -35,7 +35,6 @@
 #include "globals.h"
 #include "struct/world_slot_table.h"
 #include "struct/work_rec.h"
-#include "struct/level_exp.h"
 #include "struct/owner_state.h"
 #include "script/slot_cmds.h"
 #include "gfx/sprite_objects.h"

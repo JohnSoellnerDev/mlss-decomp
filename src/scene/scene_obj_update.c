@@ -589,7 +589,7 @@ void scene_obj_update(struct Room *obj)
             for (; j != 0; j--, list++)
             {
                 if (!((*list)->flags216 & 0x20))
-                    obj_step_anim((u8 *)(*list), obj->frame4);
+                    obj_step_anim((u8 *)(*list), obj->task.runCount);
             }
         }
         if (obj->motionStart != 0)

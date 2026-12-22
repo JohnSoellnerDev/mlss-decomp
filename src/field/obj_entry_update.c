@@ -33,7 +33,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-#include "struct/gfx_task.h"
+#include "struct/task.h"
 #include "struct/io_shadow.h"
 #include "struct/byte_bits.h"
 #include "struct/party.h"
@@ -135,8 +135,8 @@ void update_obj_gfx_state(struct Room *obj)
         obj->map304 = NULL;
         if (obj->task310 != NULL)
         {
-            obj->task310->klass = gEntryUpdateTaskClass;
-            task_remove((struct ListNode *)obj->task310, 3);
+            obj->task310->vtable = gEntryUpdateTaskClass;
+            task_remove(obj->task310, 3);
         }
         obj->task310 = NULL;
         load_dirty_blocks(obj, 0xFFFF, 0xFFFF);
@@ -1117,15 +1117,15 @@ void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFli
  * the given kind. */
 void entry_update_task_remove(struct TaskObj *obj, u32 kind)
 {
-    obj->cb18 = gEntryUpdateTaskClass;
-    task_remove((struct ListNode *)obj, kind);
+    obj->task.vtable = gEntryUpdateTaskClass;
+    task_remove(&obj->task, kind);
 }
 
 /* Inserts obj as a task of the given kind, then sets its class to the entry update task class. */
 struct TaskObj *entry_update_task_insert(struct TaskObj *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
-    obj->cb18 = gEntryUpdateTaskClass;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gEntryUpdateTaskClass;
     return obj;
 }
 
@@ -1133,7 +1133,7 @@ struct TaskObj *entry_update_task_insert(struct TaskObj *obj, u8 kind, u8 *data)
    run as the OAM update task. */
 struct TaskObj *obj_update_oam_task_insert(struct TaskObj *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
-    obj->cb18 = gObjUpdateOamTaskClass;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gObjUpdateOamTaskClass;
     return obj;
 }

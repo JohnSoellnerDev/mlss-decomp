@@ -35,19 +35,17 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-#include "struct/obj_bit5.h"
 #include "struct/point_xy.h"
 #include "struct/tile_obj.h"
 #include "struct/trans_obj.h"
+#include "struct/task.h"
 
 /* The transition scene (transition_scene_init builds it, transition_exit tears it down) and its
    water effect (gHblankFxState points at the scene): below the water line the hblank handlers
    swap in a darker palette and shift BG1 by a per-line wave offset. */
 struct HblankFxState
 {
-    u8 filler0[0x14];
-    u32 unk14;              /* the task paused while the scene runs (resumed on exit) */
-    const void *unk18;      /* class table */
+    struct Task task;
     struct TileObj unk1C[3]; /* tile buffers (struct TileObj), freed with obj_free_tiles */
     u8 filler1888[0x1C98 - 0x1888];
     void *unk1C98;
@@ -610,15 +608,6 @@ static inline u16 palette_half(const u16 *c)
     return (b & 0xFC00) | (g & 0x3E0) | (r & 0x1F);
 }
 
-/* gSys + 0x888: bit 5 picks the palette bank of freshly loaded sprite records */
-struct SysPalBank
-{
-    u8 filler0[0x888];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
 /* the transition scene's score sprite group into *slot */
 static inline void transition_score_create(void **slot)
 {
@@ -626,14 +615,14 @@ static inline void transition_score_create(void **slot)
 }
 
 /* creates the transition scene's child task (class gClassE430) into *slot */
-static inline void transition_task_create(void **slot, void *scene)
+static inline void transition_task_create(void **slot, struct Task *scene)
 {
     struct TaskObj *task = heap_alloc2(0x1C, 1, gHeapTagOtkd, 0);
 
     ((void (*)(void *, u8, const void *))task_insert)(task, 8, gHeapTagOtkd);
-    task->cb18 = gClassE430;
+    task->task.vtable = gClassE430;
     *slot = task;
-    task->owner14 = scene;
+    task->task.parent = scene;
 }
 
 /* creates the transition scene's class gClassE4c0 object into *slot */
@@ -659,8 +648,8 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     s32 k;
     s32 zero;
 
-    task_insert((struct ListNode *)game, kind, data);
-    ((struct HblankFxState *)game)->unk18 = gClassE420;
+    task_insert(&game->task, kind, data);
+    ((struct HblankFxState *)game)->task.vtable = gClassE420;
     obj_clear_tile_ptrs(&((struct HblankFxState *)game)->unk1C[0]);
     obj_clear_tile_ptrs(&((struct HblankFxState *)game)->unk1C[1]);
     obj_clear_tile_ptrs(&((struct HblankFxState *)game)->unk1C[2]);
@@ -681,7 +670,7 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     ((struct HblankFxState *)game)->unk1E88 = zero;
     ((struct HblankFxState *)game)->unk1E8C = zero;
     ((struct HblankFxState *)game)->unk1CB4 = zero;
-    transition_task_create(&((struct HblankFxState *)game)->unk1EA4, game);
+    transition_task_create(&((struct HblankFxState *)game)->unk1EA4, &game->task);
     gHblankFxState = (u8 *)game;
 
     {
@@ -750,7 +739,7 @@ void transition_exit(struct HblankFxState *scene, u32 task)
     void *child;
     struct CamObj *cam;
 
-    scene->unk18 = gClassE420;
+    scene->task.vtable = gClassE420;
     slot_reset(0);
     set_irq_callback(2, NULL);
     REG_IME = 0;
@@ -778,12 +767,12 @@ void transition_exit(struct HblankFxState *scene, u32 task)
     heap_free(gHblankTablePtr);
     gSys.bgPalDirty = 0xFFFF;
     gSys.oamSwap = 0;
-    set_flags_2_3((u8 *)scene->unk14);
+    set_flags_2_3(scene->task.parent);
     obj_run_callbacks();
     obj_free_tiles(&scene->unk1C[2], 2);
     obj_free_tiles(&scene->unk1C[1], 2);
     obj_free_tiles(&scene->unk1C[0], 2);
-    task_remove((struct ListNode *)scene, task);
+    task_remove(&scene->task, task);
 }
 
 struct ObjClassVt
@@ -5138,7 +5127,7 @@ void game_dma3_scroll(struct GameState *gv)
  * task class). Returns obj. */
 struct ChildRec *init_vt_08cde430(struct ChildRec *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, data);
     obj->vt18 = gClassE430;
     return obj;
 }

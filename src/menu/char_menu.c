@@ -31,7 +31,7 @@
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-#include "struct/window_child.h"
+#include "struct/task.h"
 #include "struct/map_loader_obj.h"
 #include "struct/window_obj.h"
 #include "struct/menu_keys.h"
@@ -332,11 +332,11 @@ extern const u8 gMenuBufTag[];
  * menu object and animation record. screen_obj_destroy is its destructor. */
 struct WindowObj *window_obj_init(struct WindowObj *obj, u32 prio, u8 *arg, u32 flags, s32 b, u32 flag)
 {
-    struct WindowChild *child;
+    struct Task *child;
     u16 enabledKeys;
 
-    task_insert((struct ListNode *)obj, prio, arg);
-    obj->cls18 = gWindowObjClass;
+    task_insert(&obj->task, prio, arg);
+    obj->task.vtable = gWindowObjClass;
     obj->flags151 = flags;
     obj->keys180 = (struct MenuKeys *)gKeySettings;
     enabledKeys = *(u16 *)(gKeySettings + KEY_INPUT_ENABLED_KEYS);
@@ -349,12 +349,12 @@ struct WindowObj *window_obj_init(struct WindowObj *obj, u32 prio, u8 *arg, u32 
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
     child = heap_alloc2(0x1C, 0, gMenuChildTag, 1);
-    task_insert((struct ListNode *)child, 8, gMenuChildTag);
-    child->cls18 = gWindowChildClass;
+    task_insert(child, 8, gMenuChildTag);
+    child->vtable = gWindowChildClass;
     obj->child1C = child;
     obj->menu20 = menu_obj_init(heap_alloc2(0x5C, 0, gMenuObjTag, 1), 8, gMenuObjTag, 8);
     obj->buf2C = clear_anim_record(heap_alloc2(0x10, 0, gMenuBufTag, 1));
-    obj->child1C->unk14 = obj;
+    obj->child1C->parent = &obj->task;
     return obj;
 }
 
@@ -366,7 +366,7 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
     void **buf88;
     s32 i;
 
-    obj->cls18 = gWindowObjClass;
+    obj->task.vtable = gWindowObjClass;
     REG_BUF_DISPCNT = 0;
     REG_BUF_WININ = 0;
     REG_BUF_WINOUT = 0;
@@ -401,8 +401,8 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
     if (obj->menu20 != NULL)
         menu_obj_free(obj->menu20, 3);
     if (obj->child1C != NULL)
-        task_remove((struct ListNode *)obj->child1C, 3);
-    task_remove((struct ListNode *)obj, flags);
+        task_remove(obj->child1C, 3);
+    task_remove(&obj->task, flags);
 }
 
 extern u16 *gWinLineTableBase;
@@ -441,12 +441,12 @@ static inline u8 *layout_text(u16 layout)
  *   constant gets (1062 lines; walking a pointer over it: 290..350). */
 void window_obj_step(struct WindowObj *obj)
 {
-    struct WindowParent *parent = (struct WindowParent *)obj->parent14;
+    struct WindowParent *parent = (struct WindowParent *)obj->task.parent;
     s32 size;
     u8 ids[16];
     vu16 *io; /* walks the window shadow registers */
 
-    switch (obj->state)
+    switch (obj->task.state)
     {
     case 0:
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06000000, 0x10000);
@@ -705,7 +705,7 @@ void window_obj_step(struct WindowObj *obj)
         obj->b188 = 0;
         obj->b168 = 0;
         obj->slideMax14A = 0;
-        obj->state = 1;
+        obj->task.state = 1;
         break;
     case 1:
         gUnpackTailRoutine = NULL;
@@ -716,43 +716,43 @@ void window_obj_step(struct WindowObj *obj)
         gRamDecompressRoutine(obj->packed170, obj->work174);
         obj->packed170 = (void *)rom_table_entry(gSys.lang + 1, NULL);
         unpack_to_block(obj->packed170, obj->work174 + 0x1400, 0);
-        obj->state = 2;
+        obj->task.state = 2;
         break;
     case 2:
         cpu_set(obj->work174, (void *)0x06010400, ((obj->size16C / 4) & 0x1FFFFF) | 0x04000000);
         heap_free(obj->work174);
-        obj->state = 3;
+        obj->task.state = 3;
         break;
     case 3:
         init_obj_09a8(obj->size16C + 0x400, 0, 0, 0);
-        obj->state = 4;
+        obj->task.state = 4;
         break;
     case 4:
         window_obj_create_sprites((struct SpriteWindow *)obj);
-        obj->state = 5;
+        obj->task.state = 5;
         break;
     case 5:
     {
-        struct WindowChild *owner =
-            (struct WindowChild *)owner_create(heap_alloc2(0x2C, 0, gTagTmev, 0), 7, (u8 *)gTagTmev);
+        struct Task *owner =
+            (struct Task *)owner_create(heap_alloc2(0x2C, 0, gTagTmev, 0), 7, (u8 *)gTagTmev);
 
         obj->owner24 = owner;
-        owner->unk14 = obj;
+        owner->parent = &obj->task;
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06008000, 0x4000);
         obj->unk15C = (void *)owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->ptr220, 0,
                                                0x7000, 0xF, 0);
         obj->redraw152 = 3;
         screen_pending_redraw((struct MenuScreen *)obj);
         if (!test_flag(gSaveData + 0x38C, NULL, 0x225) || obj->flags151 != 0xFF)
-            obj->state = 7;
+            obj->task.state = 7;
         else
-            obj->state = 6;
+            obj->task.state = 6;
         break;
     }
     case 6:
         obj->sub28 = (struct MapLoaderObj *)obj_init_task_and_buffers(heap_alloc2(0x80, 0, gTagTmap, 1), 8,
                                                                       (u8 *)gTagTmap, 0x200, 7);
-        obj->state = 7;
+        obj->task.state = 7;
         break;
     case 7:
         obj->vram17C = 0;
@@ -762,7 +762,7 @@ void window_obj_step(struct WindowObj *obj)
         gRamDecompressRoutine(obj->packed170, obj->work174);
         obj->packed170 = (void *)rom_table_entry(gSys.lang + 0xE, NULL);
         unpack_to_block(obj->packed170, obj->work174 + 0x3800, 0);
-        obj->state = 8;
+        obj->task.state = 8;
         break;
     case 8:
         cpu_set(obj->work174, (void *)(obj->vram17C + 0x06000000),
@@ -771,7 +771,7 @@ void window_obj_step(struct WindowObj *obj)
         obj->vram17C += obj->size178;
         if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(obj->vram17C, 0x800) != 0)
             obj->vram17C = (MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->vram17C, 0x800) << 11) + 0x800;
-        obj->state = 9;
+        obj->task.state = 9;
         break;
     case 9:
     {
@@ -809,7 +809,7 @@ void window_obj_step(struct WindowObj *obj)
             obj->packed170 = (void *)rom_table_entry(ids[i + 3], NULL);
             obj->size178 = unpack_to_block(obj->packed170, obj->screenGfx[k], 0);
         }
-        obj->state = 10;
+        obj->task.state = 10;
         break;
     }
     case 10:
@@ -842,7 +842,7 @@ void window_obj_step(struct WindowObj *obj)
         io += 3;
         *io = 0x1E41;
         gBldAlphaShadow = (obj->b14E << 8) | obj->b14D;
-        obj->state = 11;
+        obj->task.state = 11;
         break;
     }
     case 11:
@@ -856,12 +856,12 @@ void window_obj_step(struct WindowObj *obj)
             gSys.bgPalDirty = 0xFFFF;
         }
         gUnpackTailRoutine = decompress_routine_tail;
-        obj->state = 14;
+        obj->task.state = 14;
         obj->redraw152 = 1;
         if (obj->flags151 != 0xFF)
         {
             begin_state_mode(obj->owner24, (u32)gSelTableA[obj->flags151].script0);
-            obj->state = 19;
+            obj->task.state = 19;
         }
         break;
     case 14:
@@ -872,7 +872,7 @@ void window_obj_step(struct WindowObj *obj)
             obj->sprite38->flags.bits.hold = 0;
             obj->b188 = 1;
         }
-        obj->state = 15;
+        obj->task.state = 15;
         break;
     case 15:
         if (obj->sprite38->flags.bits.animDone)
@@ -884,17 +884,17 @@ void window_obj_step(struct WindowObj *obj)
             io++;
             *io = 0x1F;
             menu_transition_step((struct MenuScreen *)obj);
-            obj->state = 16;
+            obj->task.state = 16;
         }
         break;
     case 12:
         if (obj->sub156 != 1)
             start_sub_obj_display((struct StatsCtx *)obj);
-        obj->state = 13;
+        obj->task.state = 13;
         break;
     case 13:
         if (stats_sub_obj_busy((struct StatsCtx *)obj) == 0)
-            obj->state = 16;
+            obj->task.state = 16;
         break;
     case 16:
         switch (screen_helpers_obj_state_step(obj))
@@ -902,20 +902,20 @@ void window_obj_step(struct WindowObj *obj)
         case 1:
             break;
         case 2:
-            obj->state = 20;
+            obj->task.state = 20;
             break;
         }
         break;
     case 19:
         if (state_mode(obj->owner24) == 1)
         {
-            obj->state = 14;
+            obj->task.state = 14;
             begin_state_mode(obj->owner24, (u32)gSelTableA[obj->flags151].script4);
         }
         break;
     case 20:
         start_sub_obj((struct StatsCtx *)obj);
-        obj->state = 21;
+        obj->task.state = 21;
         break;
     case 21:
         if (stats_sub_obj_busy((struct StatsCtx *)obj) == 0)
@@ -937,7 +937,7 @@ void window_obj_step(struct WindowObj *obj)
             obj->keys180->repeatRate9 = obj->unk187;
             if (obj != NULL)
                 screen_obj_destroy(obj, 3);
-            set_flags_2_3((u8 *)parent);
+            set_flags_2_3((struct Task *)parent);
         }
         break;
     }

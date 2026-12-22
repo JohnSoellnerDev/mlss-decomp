@@ -10,13 +10,6 @@
 #include "struct/move_bits.h"
 #include "field/obj_motion.h"
 
-struct Flags11
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;        /* drawn flipped horizontally */
-    u8 hi1 : 1;
-};
-
 /* FieldObj.flags216 bits 2-3: how many directions the object's frames face (0: one, 1: four,
    2/3: eight). Bit 4 clear: mirrored directions share frames, so a group has 3 (or 5) frames;
    set: every direction has its own. gFrameAttrTable[bits 2-3][bit 4][direction] gives the

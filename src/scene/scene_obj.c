@@ -331,8 +331,8 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o = (u8 *)obj;
     a5 = arg5.value;
     a6 = arg6.value;
-    task_insert((struct ListNode *)obj, kind, tag);
-    obj->klass = gSceneObjClass;
+    task_insert(&obj->task, kind, tag);
+    obj->task.vtable = gSceneObjClass;
     noSpeed = 0;
     /* speed -1 means "no speed"; the -1 sits in task until the allocations below reuse it */
     task = (void *)0xFFFFFFFF;
@@ -496,7 +496,7 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     struct Room *entryTask;
     struct Sys *sys;
 
-    obj->klass = gSceneObjClass;
+    obj->task.vtable = gSceneObjClass;
     if (obj->menu314 != NULL)
     {
         menu_obj_free(obj->menu314, 3);
@@ -508,8 +508,8 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     entryTask = (void *)obj->task310;
     if (entryTask != NULL)
     {
-        entryTask->klass = gEntryUpdateTaskClass;
-        task_remove((struct ListNode *)entryTask, 3);
+        entryTask->task.vtable = gEntryUpdateTaskClass;
+        task_remove(&entryTask->task, 3);
     }
     if (obj->block1FC != NULL)
     {
@@ -541,7 +541,7 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     set_irq_callback(2, NULL);
     sys = &gSys;
     sys->unk88A_5 = 0;
-    task_remove((struct ListNode *)obj, flags);
+    task_remove(&obj->task, flags);
 }
 
 extern const u8 gHeapTagMenuObj[];
@@ -576,7 +576,7 @@ void scene_obj_state_dispatch(struct Room *obj)
     if (obj->block1FC != NULL && ((u8 *)obj->block1FC)[0xA] != 0)
         map_view_transition_step(obj->block1FC);
 
-    if (SCENE_MEMBER(obj, 0x2A8, SceneBits).b6 && obj->state == 2)
+    if (SCENE_MEMBER(obj, 0x2A8, SceneBits).b6 && obj->task.state == 2)
     {
         if ((s16)SCENE_FIELD(obj, 0x2B4, u16) >= 0)
         {
@@ -597,7 +597,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
     }
 
-    switch (obj->state)
+    switch (obj->task.state)
     {
     case 0:
     {
@@ -734,7 +734,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->move100 = SCENE_MEMBER(obj, 0xFB, SceneBits).b2 ? 0x100 : 0x200;
         SCENE_MEMBER_U(obj, 0xFB, SceneLo3).hi5 = 0x10 >> SCENE_MEMBER(obj, 0xFB, SceneBits).b2;
         build_object_table(obj);
-        obj->state = 1;
+        obj->task.state = 1;
         break;
     }
     case 1:
@@ -745,7 +745,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         sys = &gSys;
         sys->palMask = 0;
         text_window_open();
-        obj->state = 2;
+        obj->task.state = 2;
         break;
     }
     case 2:
@@ -761,7 +761,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         slot = &obj->menu314;
         *slot = menu_obj_init(heap_alloc2(0x5C, 0, gHeapTagMenuObj, 0), 8, gHeapTagMenuObj, 8);
         set_flag_2_2(obj->menu314);
-        obj->state = 3;
+        obj->task.state = 3;
         break;
     }
     case 3:
@@ -795,7 +795,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
         init_obj_09a8(0x15C0, 0, 1, 0xBE);
         SCENE_MEMBER(obj, 0xF8, SceneBits).b0 = 1;
-        obj->state = 4;
+        obj->task.state = 4;
         break;
     }
     case 4:
@@ -807,48 +807,48 @@ void scene_obj_state_dispatch(struct Room *obj)
         slot = &obj->block1FC;
         *slot = clear_byte_0a(heap_alloc2(0xC, 0, gHeapTagSceneView, 0));
         copy_track_limits(obj->map304, 2, &obj->mapWidth, &obj->mapHeight);
-        obj->state = 5;
+        obj->task.state = 5;
         break;
     }
     case 5:
         load_table_13b4(obj);
-        obj->state = 6;
+        obj->task.state = 6;
         break;
     case 6:
         if (gUnpackQueueCount != 0)
             break;
         load_table_14b8(obj);
         queue_tile_dmas(obj);
-        obj->state = 7;
+        obj->task.state = 7;
         break;
     case 7:
         load_id_table_13b4(obj, obj->unk126);
-        obj->state = 8;
+        obj->task.state = 8;
         break;
     case 8:
         if (gUnpackQueueCount != 0)
             break;
         resolve_ids_14b8(obj);
-        obj->state = 9;
+        obj->task.state = 9;
         break;
     case 9:
         obj_load_resources(obj, obj->unk126);
-        obj->state = 10;
+        obj->task.state = 10;
         break;
     case 10:
         sprites_obj_setup_sprites(obj, obj->unk126);
         obj_list_pass_0a8c();
-        obj->state = 11;
+        obj->task.state = 11;
         break;
     case 11:
         update_setup_bg_layer((u32)obj->effect31C, 0xA800, 0xB000);
         init_effect_pool((u32)obj->effect31C, 0x7000, 0xF);
-        obj->state = 12;
+        obj->task.state = 12;
         break;
     case 12:
         if (gUnpackQueueCount != 0)
             break;
-        obj->state = 13;
+        obj->task.state = 13;
         break;
     case 13:
         if (obj->room == 0x1C1)
@@ -916,16 +916,16 @@ void scene_obj_state_dispatch(struct Room *obj)
             void **slot = &obj->task30C;
             struct Room *task = heap_alloc2(0x1C, 0, gHeapTagPartA, 0);
 
-            task_insert((struct ListNode *)task, 8, gHeapTagPartA);
-            task->klass = gObjUpdateOamTaskClass;
+            task_insert(&task->task, 8, gHeapTagPartA);
+            task->task.vtable = gObjUpdateOamTaskClass;
             *slot = task;
         }
         {
             void **slot = (void **)&obj->task310;
             struct Room *task = heap_alloc2(0x1C, 0, gHeapTagPartB, 0);
 
-            task_insert((struct ListNode *)task, 5, gHeapTagPartB);
-            task->klass = gEntryUpdateTaskClass;
+            task_insert(&task->task, 5, gHeapTagPartB);
+            task->task.vtable = gEntryUpdateTaskClass;
             *slot = task;
         }
         obj->subA = obj->entries[SCENE_MEMBER(obj, 0x208, SceneBits).b2];
@@ -1164,7 +1164,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         if (((struct SceneUnit *)obj->subB)->anim->flags17 & 0x80)
             dma_copy_or_queue(*(u8 **)(*(u8 **)((u8 *)obj->table + 0x10) + 8) + 0x1100,
                               (void *)(obj->subB->byte54 * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
-        obj->state = 15;
+        obj->task.state = 15;
         if (SCENE_FIELD(obj, 0x12A, u8) != 3)
             SCENE_FIELD(obj, 0x12A, u8) = 0;
         if (SCENE_MEMBER(obj, 0x2A8, SceneBits).b6 && SCENE_MEMBER(obj, 0x208, SceneBits).b4)
@@ -1174,13 +1174,13 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             if (SCENE_MEMBER(obj, 0x12C, SceneBits12C).hi6 != 0x3E)
                 set_slot_fields(0, 0xFF, 8);
-            obj->state = 14;
+            obj->task.state = 14;
         }
         else
         {
             set_flags_2_3(*obj->effect31C);
             set_flags_2_3(*(void **)obj->taskSlot);
-            obj->state = 15;
+            obj->task.state = 15;
         }
         SCENE_MEMBER(obj, 0x2A8, SceneBits).b6 = 0;
         SCENE_MEMBER(obj, 0x12C, SceneBits12C).b0 = 0;
@@ -1213,7 +1213,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                                         0xC00);
             SCENE_MEMBER(obj, 0x2A9, SceneBits).b6 = 1;
         }
-        obj->state = 15;
+        obj->task.state = 15;
     case 15:
         scene_obj_update(obj);
         break;

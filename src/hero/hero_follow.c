@@ -21,7 +21,6 @@
 #include "struct/mid4_bits.h"
 #include "struct/bit1_bits.h"
 #include "struct/bit4_bits.h"
-#include "struct/bit2_bits.h"
 #include "field/obj_flags.h"
 #include "hero/hero_follow.h"
 #include "field/obj_boxes.h"
@@ -64,7 +63,6 @@
 #include "struct/ct_method.h"
 #include "struct/ct_vtable.h"
 #include "struct/ct_pair.h"
-#include "struct/pair_mode_bits.h"
 #include "struct/sprite.h"
 
 extern const u8 gDirMask[];
@@ -2242,14 +2240,6 @@ extern u16 gObjPalette1Color1Shadow; /* OBJ palette 1, colour 1 (palette shadow)
 extern const u16 gRomLevelTable[];
 
 extern const s8 gRomAmountTable[];
-
-struct Sub20DBits
-{
-    u8 filler0[0x20D];
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 hi1 : 1;
-};
 
 struct LayerBits
 {

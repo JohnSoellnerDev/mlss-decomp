@@ -3,12 +3,12 @@
 
 #include "global.h"
 #include "struct/map_anim_slot.h"
+#include "struct/task.h"
 
 /* The map object as map_obj_slots_obj_state_step steps it (struct MapLoaderObj in field/map_loader.c). */
 struct MapLoaderObj
 {
-    u8 filler0[0x18 - 0x0];
-    void *desc;
+    struct Task task;
     s16 phase;
     u16 selector;
     s16 impulseX;

@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/sprite.h"
-#include "struct/sprite_flag_bits.h"
 #include "struct/world.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"

@@ -2,14 +2,12 @@
 #define GUARD_STRUCT_WINDOW_OBJ_H
 
 #include "global.h"
+#include "struct/task.h"
 
 struct WindowObj
 {
-    u8 state;
-    u8 filler1[0x14 - 0x1];
-    struct MenuParent *parent14;
-    const void *cls18;
-    struct WindowChild *child1C;
+    struct Task task;
+    struct Task *child1C;
     void *menu20;
     void *owner24;
     struct MapLoaderObj *sub28;

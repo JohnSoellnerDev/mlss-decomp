@@ -2,7 +2,6 @@
  * tasks, and the vector math in the same run. */
 
 #include "global.h"
-#include "struct/sys_block.h"
 #include "struct/spline_path.h"
 #include "system/ram_routines.h"
 #include "system/agb_main.h"
@@ -15,6 +14,7 @@
 #include "globals.h"
 #include "struct/save_ctl.h"
 #include "struct/anim_task.h"
+#include "struct/task.h"
 
 struct Flag1
 {
@@ -63,8 +63,7 @@ struct TimerFlags
 
 struct AnimTick
 {
-    u8 filler0[0x18];
-    const u8 *desc;
+    struct Task task;
     u16 duration;
     u16 counter;
     u8 mode;
@@ -72,8 +71,7 @@ struct AnimTick
 
 struct AnimFrameRec
 {
-    u8 filler0[0x18];
-    const u8 *unk18;
+    struct Task task;
     u8 unk1C;
     u8 unk1D;
     u16 unk1E;
@@ -234,8 +232,8 @@ struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *dat
     u32 row;
     s32 pair;
 
-    task_insert((struct ListNode *)obj, kind, data);
-    obj->unk18 = gClassD758;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gClassD758;
     obj->unk1D = arg4;
     obj->unk1E = index >> 5;
     obj->unk20 = pal >> 4;
@@ -546,8 +544,8 @@ void anim_tick(struct AnimTick *obj)
     {
         if (obj != NULL)
         {
-            obj->desc = gAnimDescA;
-            task_remove((struct ListNode *)obj, 3);
+            obj->task.vtable = gAnimDescA;
+            task_remove(&obj->task, 3);
         }
     }
 }
@@ -557,7 +555,7 @@ void anim_tick(struct AnimTick *obj)
 void anim_task_stop(struct AnimTask *obj, u32 prio)
 {
     obj->unk18 = gAnimDescA;
-    task_remove((struct ListNode *)obj, prio);
+    task_remove((struct Task *)obj, prio);
 }
 
 /* Starts animation task `task` in list `prio`, playing `anim`. Zero duration: set the blend
@@ -568,7 +566,7 @@ struct AnimTask *anim_task_start(struct AnimTask *task, u32 prio, const void *an
     u8 kind = prio;
     u16 dur = duration;
 
-    task_insert((struct ListNode *)task, kind, anim);
+    task_insert((struct Task *)task, kind, anim);
     task->unk18 = gAnimDescA;
     if (dur == 0)
     {
@@ -593,7 +591,7 @@ struct AnimTask *anim_task_start(struct AnimTask *task, u32 prio, const void *an
 void init_vt_08cdd758_remove(struct AnimTask *obj, u32 kind)
 {
     obj->unk18 = gClassD758;
-    task_remove((struct ListNode *)obj, kind);
+    task_remove((struct Task *)obj, kind);
 }
 
 /*
@@ -759,7 +757,7 @@ void anim_task_free(struct AnimTask *task, u32 prio)
     {
         heap_free_a(task->unk1C);
     }
-    task_remove((struct ListNode *)task, prio);
+    task_remove((struct Task *)task, prio);
 }
 
 /* Adds an anim task to obj at priority prio, tagged with data. The task's unk18 is the timer

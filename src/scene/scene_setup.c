@@ -34,12 +34,11 @@
 #include "struct/mode_table.h"
 #include "struct/iris_obj.h"
 #include "struct/trans_obj.h"
+#include "struct/task.h"
 
 struct SceneState
 {
-    u8 filler0[0x14];
-    s32 x14;
-    void *sceneTable;
+    struct Task task;
     u8 bg0[0x840 - 0x1C];           /* tile objects set up by obj_setup_tiles */
     u8 bg1[0x1064 - 0x840];
     u8 bg2[0x1888 - 0x1064];
@@ -692,8 +691,8 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     const u8 *packedGfx;
 
     scene = obj;
-    task_insert((struct ListNode *)scene, kind, table);
-    scene->sceneTable = (void *)gSceneTable08cdde80;
+    task_insert(&scene->task, kind, table);
+    scene->task.vtable = gSceneTable08cdde80;
     obj_clear_tile_ptrs((struct TileObj *)scene->bg0);
     obj_clear_tile_ptrs((struct TileObj *)scene->bg1);
     obj_clear_tile_ptrs((struct TileObj *)scene->bg2);
@@ -858,7 +857,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
    REG_DISPCNT at 0x02000000) to OBJ 1D mapping only, frees the tile sets and removes the task. */
 void scene_teardown(struct SceneState *state, u32 task)
 {
-    state->sceneTable = (void *)gSceneTable08cdde80;
+    state->task.vtable = gSceneTable08cdde80;
     slot_reset(0);
     set_irq_callback(2, NULL);
     REG_IME = 0;
@@ -880,13 +879,13 @@ void scene_teardown(struct SceneState *state, u32 task)
     heap_free(gIrisHblankBuf);
     gSys.bgPalDirty = 0xFFFF;
     gSys.oamSwap = 0;
-    set_flags_2_3((u8 *)state->x14);
+    set_flags_2_3(state->task.parent);
     obj_run_callbacks();
     *(u16 *)0x02000000 = DISPCNT_OBJ_1D_MAP;
     obj_free_tiles((struct TileObj *)((u8 *)state + 0x1064), 2);
     obj_free_tiles((struct TileObj *)((u8 *)state + 0x840), 2);
     obj_free_tiles((struct TileObj *)((u8 *)state + 0x1C), 2);
-    task_remove((struct ListNode *)state, task);
+    task_remove(&state->task, task);
 }
 
 extern const u8 gHeapTagTimer[];

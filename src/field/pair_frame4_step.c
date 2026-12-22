@@ -7,7 +7,6 @@
 #include "struct/bit3_bits.h"
 #include "struct/bit6_bits.h"
 #include "struct/bit4_bits.h"
-#include "struct/bit2_bits.h"
 #include "struct/pair_sprite.h"
 #include "struct/pair_vt_slot.h"
 #include "struct/bit0_bits.h"

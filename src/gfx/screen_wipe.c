@@ -7,6 +7,7 @@
 #include "gfx/screen_wipe.h"
 #include "system/agb_main.h"
 #include "gfx/gfx_inline.h"
+#include "struct/task.h"
 
 /*
  * A screen wipe (iris) task: iris_timer_step redraws the window shape each frame from
@@ -14,8 +15,7 @@
  */
 struct ShapeTask
 {
-    u8 filler0[0x18];
-    void *cls;
+    struct Task task;
     void *buffer;           /* the shape's vertices (struct WipeVertex), or -1 when it failed */
     void (*release)(u32 arg);
     u32 releaseArg;         /* also the shape's own data: (x, y, radius) or a vertex callback */
@@ -41,7 +41,7 @@ extern const u8 gShapeTaskClass[];
 /* sprite_release, for iris_timer_step to inline. */
 static inline void shape_task_release(struct ShapeTask *obj, u32 freeMem)
 {
-    obj->cls = (void *)gShapeTaskClass;
+    obj->task.vtable = gShapeTaskClass;
     if (obj->buffer != (void *)-1)
     {
         stop_dma_channel();
@@ -54,7 +54,7 @@ static inline void shape_task_release(struct ShapeTask *obj, u32 freeMem)
             obj->release(obj->releaseArg);
         }
     }
-    task_remove((struct ListNode *)obj, freeMem);
+    task_remove(&obj->task, freeMem);
 }
 
 #define FX8(n) ((n) << 8)
@@ -71,8 +71,8 @@ extern const u8 gHeapTagKindSpriteBuf[];
 struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *taskData, u8 kind, u16 duration,
                                     u32 releaseArg, u32 window, u32 windowArg, void (*release)(u32 arg))
 {
-    task_insert((struct ListNode *)obj, taskKind, taskData);
-    obj->cls = (void *)gShapeTaskClass;
+    task_insert(&obj->task, taskKind, taskData);
+    obj->task.vtable = gShapeTaskClass;
     if ((u8)start_window_buffer(window, windowArg) == 0)
     {
         obj->buffer = (void *)-1;
@@ -400,7 +400,7 @@ void iris_timer_step(struct ShapeTask *task)
    allocate, -1) and calls its release callback, then removes it from the task list. */
 void sprite_release(struct ShapeTask *task, u32 freeMem)
 {
-    task->cls = (void *)gShapeTaskClass;
+    task->task.vtable = gShapeTaskClass;
     if (task->buffer != (void *)-1)
     {
         stop_dma_channel();
@@ -413,5 +413,5 @@ void sprite_release(struct ShapeTask *task, u32 freeMem)
             task->release(task->releaseArg);
         }
     }
-    task_remove((struct ListNode *)task, freeMem);
+    task_remove(&task->task, freeMem);
 }

@@ -2,14 +2,12 @@
 #define GUARD_STRUCT_TRACK_OBJ_H
 
 #include "global.h"
+#include "struct/task.h"
 
 struct TrackObj
 {
-    u8 filler0[0x4 - 0x0];
-    u32 unk04;
-    u8 filler8[0x14 - 0x8];
-    u16 unk14;
-    u8 filler16[0x1E - 0x16];
+    struct Task task;
+    u8 filler1C[0x1E - 0x1C];
     u16 selector;
     u8 filler20[0x36 - 0x20];
     u16 widthPx[2];

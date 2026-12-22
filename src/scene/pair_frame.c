@@ -51,14 +51,6 @@ struct PairBits8
     u8 b7 : 1;
 } __attribute__((packed));
 
-/* Room.mode246: bits 2-4 hold the pair's mode (pair_set_mode). */
-struct Mode246Bits
-{
-    u8 lo2 : 2;
-    u8 mode : 3;
-    u8 hi3 : 3;
-} __attribute__((packed));
-
 /* Sets the unit's animation state, or the state that follows while it is in state 1 or 2. */
 #define SUB_ANIM_SET_STATE(anim, s)               \
     if ((anim)->state == 1 || (anim)->state == 2) \

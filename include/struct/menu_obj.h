@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_MENU_OBJ_H
 
 #include "global.h"
+#include "struct/task.h"
 
 /* A shop menu screen (menu_screen_init in system/save_game.c): flagsBD set lists the stage's items
  * (flagsBE bit 0 for the gear and badge lists), clear lists the bros' items. */
@@ -9,12 +10,7 @@ struct SubObj;
 
 struct MenuObj
 {
-    u8 state0;
-    u8 filler1[0x8 - 0x1];
-    struct MenuTask *task;
-    u8 fillerC[0x14 - 0xC];
-    void *parent14; /* the screen that owns the menu */
-    const void *vtable;
+    struct Task task;
     struct SubObj *sub1C;
     struct SubObj *sub20;
     void *owner24;

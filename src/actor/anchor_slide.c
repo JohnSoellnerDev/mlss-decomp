@@ -6,7 +6,6 @@
 #include "struct/actor.h"
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
-#include "struct/flags77_bits.h"
 #include "struct/draw_node.h"
 #include "struct/flags76_bits.h"
 #include "struct/actor_part.h"

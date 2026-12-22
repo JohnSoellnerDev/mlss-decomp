@@ -52,6 +52,7 @@
 #include "globals.h"
 #include "struct/menu_obj.h"
 #include "struct/sprite.h"
+#include "struct/task.h"
 
 /* The selected save slot, from gSaveSlotCtl. */
 #define CUR_SAVE_SLOT (gSaveSlotCtl.bits.slot)
@@ -1247,8 +1248,8 @@ struct SaveScreen *open_screen(struct SaveScreen *obj, u8 kind, u8 *arg, u16 fla
     struct SaveScreen **taskSlot;
     struct SaveScreen **menuSlot;
 
-    task_insert((struct ListNode *)obj, kind, arg);
-    obj->cls18 = gSaveScreenClass;
+    task_insert(&obj->task, kind, arg);
+    obj->task.vtable = gSaveScreenClass;
     obj->flagsE4 = flags;
     obj->settings50 = gKeySettings;
     obj->unkF7 = gKeySettings[KEY_REPEAT_DELAY];
@@ -1261,8 +1262,8 @@ struct SaveScreen *open_screen(struct SaveScreen *obj, u8 kind, u8 *arg, u16 fla
     menu = (struct SaveScreen *)menu_obj_init(heap_alloc2(0x5C, 0, gOpenScreenObjTag, 1), 8,
                                               gOpenScreenObjTag, 8);
     *menuSlot = menu;
-    (*taskSlot)->unk14 = obj;
-    menu->unk14 = obj;
+    (*taskSlot)->task.parent = &obj->task;
+    menu->task.parent = &obj->task;
     frame_update();
     gKeySettings[0x84C] |= 0x20;
     gKeySettings[0x84C] |= 0x40;
@@ -1275,7 +1276,7 @@ struct SaveScreen *open_screen(struct SaveScreen *obj, u8 kind, u8 *arg, u16 fla
  * removes its own task with the given kind. */
 void close_screen(struct SaveScreen *screen, u32 kind)
 {
-    screen->cls18 = gSaveScreenClass;
+    screen->task.vtable = gSaveScreenClass;
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000048 = 0;
     *(u16 *)0x0200004A = 0;
@@ -1291,8 +1292,8 @@ void close_screen(struct SaveScreen *screen, u32 kind)
     if (screen->childObj15C != NULL)
         menu_obj_free((struct MenuTable *)screen->childObj15C, 3);
     if (screen->childTask158 != NULL)
-        task_remove((struct ListNode *)screen->childTask158, 3);
-    task_remove((struct ListNode *)screen, kind);
+        task_remove(&screen->childTask158->task, 3);
+    task_remove(&screen->task, kind);
 }
 
 extern const u8 gSaveTileBufTag[];
@@ -1310,7 +1311,7 @@ void save_screen_task(struct SaveScreen *obj)
     s32 i;
     u8 result;
 
-    switch (obj->state)
+    switch (obj->task.state)
     {
     case 0:
         obj->save48 = gSaveImageBuf;
@@ -1325,7 +1326,7 @@ void save_screen_task(struct SaveScreen *obj)
         obj->slotsUsedF1 = obj->save48[6];
         update_entry_flags(obj);
         obj->heapBlock54 = heap_alloc(0x800, 1, gSaveTileBufTag, 1);
-        obj->state = 1;
+        obj->task.state = 1;
         break;
     case 1:
     {
@@ -1338,24 +1339,24 @@ void save_screen_task(struct SaveScreen *obj)
         obj->sizeD0 = read_varlen_plus1(obj->dataC8);
         obj->bufCC = heap_alloc_raw(1, obj->sizeD0, gSaveUnpackBufTag);
         gRamDecompressRoutine(obj->dataC8, obj->bufCC);
-        obj->state = 2;
+        obj->task.state = 2;
         break;
     }
     case 2:
         refresh_hud_tiles(obj->bufCC);
         cpu_set(obj->bufCC, (void *)0x06010400, (obj->sizeD0 / 4 & 0x1FFFFF) | 0x04000000);
         heap_free(obj->bufCC);
-        obj->state = 3;
+        obj->task.state = 3;
         break;
     case 3:
         init_obj_09a8(obj->sizeD0 + 0x400, 0, 0, 0);
         lookup_or_alloc_13b4(5, 0x6005, -1, 1);
-        obj->state = 4;
+        obj->task.state = 4;
         break;
     case 4:
         obj_build_sprite_list(obj);
         if (obj->busyF2 == 0)
-            obj->state = 6;
+            obj->task.state = 6;
         break;
     case 6:
     {
@@ -1385,7 +1386,7 @@ void save_screen_task(struct SaveScreen *obj)
         obj->vramD8 += obj->sizeD4;
         if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramD8, 0x800) != 0)
             obj->vramD8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramD8, 0x800) * 0x800 + 0x800;
-        obj->state = 8;
+        obj->task.state = 8;
         break;
     }
     case 8:
@@ -1411,7 +1412,7 @@ void save_screen_task(struct SaveScreen *obj)
         if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramD8, 0x800) != 0)
             obj->vramD8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramD8, 0x800) * 0x800 + 0x800;
         fill_tile_rect((void *)(obj->vramDE + 0x06000000), 0xA8, 0x40, 5, 7, 0, 0);
-        obj->state = 9;
+        obj->task.state = 9;
         break;
     case 9:
     {
@@ -1444,7 +1445,7 @@ void save_screen_task(struct SaveScreen *obj)
         }
         else
             obj->dispcntE6 = 0x1940;
-        obj->state = 5;
+        obj->task.state = 5;
         break;
     }
     case 5:
@@ -1459,31 +1460,31 @@ void save_screen_task(struct SaveScreen *obj)
         }
         owner = &obj->auxObj160;
         *owner = owner_create(heap_alloc2(0x2C, 0, gSaveScreenOwnerTag, 0), 7, (u8 *)gSaveScreenOwnerTag);
-        ((struct SaveScreen *)*owner)->unk14 = obj;
+        ((struct SaveScreen *)*owner)->task.parent = &obj->task;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x20);
         obj->entry60 =
             owner_init_entry(*owner, 0, 0xF, 0x06008000, 0x4B00, obj->heapBlock54, 0, 0x7000, 0xF, 1);
         obj->unkEE = 3;
         obj_redraw_box(obj);
         obj->busyF2 = 0;
-        obj->state = 10;
+        obj->task.state = 10;
         break;
     }
     case 10:
         if (gUnpackQueueCount != 0)
             break;
-        obj->state = 11;
+        obj->task.state = 11;
         obj->unkEE = 1;
         break;
     case 11:
         if (obj->unkEF != 1)
             reset_child_anim(obj);
-        obj->state = 12;
+        obj->task.state = 12;
         break;
     case 12:
         if (child_busy(obj))
             break;
-        obj->state = 13;
+        obj->task.state = 13;
         break;
     case 13:
         if (obj->modeF0 != 0)
@@ -1503,9 +1504,9 @@ void save_screen_task(struct SaveScreen *obj)
         }
         result = obj_anim_step((struct AnimObj *)obj);
         if (result == 1)
-            obj->state = 14;
+            obj->task.state = 14;
         else if (result == 2)
-            obj->state = 0x13;
+            obj->task.state = 0x13;
         break;
     case 14:
         if (obj->timerEC == 0xFFFF)
@@ -1541,7 +1542,7 @@ void save_screen_task(struct SaveScreen *obj)
                 sys->resetCombo = 1;
                 obj->modeF0 = 0;
                 obj->timerEC = 0;
-                obj->state = 15;
+                obj->task.state = 15;
                 break;
             }
             if (obj->blockE8 != (gSaveSlotCtl.bits.slot + 1) * 0xDF + 2)
@@ -1634,7 +1635,7 @@ void save_screen_task(struct SaveScreen *obj)
             }
             else
                 break;
-            obj->state = 13;
+            obj->task.state = 13;
             break;
         }
         if (++obj->timerEC > 0x2A)
@@ -1686,14 +1687,14 @@ void save_screen_task(struct SaveScreen *obj)
         sprite_update_cd0(obj->cursor1C);
         obj->cursor1C->x = obj->slotFA * 32 + 32;
         obj->cursor1C->y = 0x16;
-        obj->state = 13;
+        obj->task.state = 13;
         break;
     case 19:
         if (obj->modeF0 != 0)
             start_child_anim(obj, 0xFFFF);
         else
             start_child_anim(obj, 0);
-        obj->state = 20;
+        obj->task.state = 20;
         break;
     case 20:
     {
@@ -2436,8 +2437,8 @@ void update_entry_flags(struct SaveScreen *obj)
 void update_screen(struct SaveScreen *obj)
 {
     u16 *oam = gSys.oamCur;
-    struct SaveScreen *menu = obj->unk14;
-    if (menu->state > 3)
+    struct SaveScreen *menu = (struct SaveScreen *)obj->task.parent;
+    if (menu->task.state > 3)
     {
         u8 usedSlots;
         s8 slot;
@@ -2467,7 +2468,7 @@ void update_screen(struct SaveScreen *obj)
 void *create_child_task(void *task, u8 kind, u8 *data)
 {
     task_insert(task, kind, data);
-    ((struct TaskObj *)task)->cb18 = gSaveScreenChildClass;
+    ((struct TaskObj *)task)->task.vtable = gSaveScreenChildClass;
     return task;
 }
 
@@ -2603,8 +2604,7 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
 
 struct MenuHost
 {
-    u8 filler0[0x18];
-    void *vtable;
+    struct Task task;
     void *child;
     void *menu;
     void *owner;
@@ -2721,13 +2721,6 @@ static inline const u8 *track_at(u8 **tracks, s32 n, s32 i)
     return tracks[n] + i;
 }
 
-struct MenuChild
-{
-    u8 filler0[0x14];
-    void *parent;
-    void *vtable;
-};
-
 extern const u8 gRomUnpackOffsetTable[];
 extern const u8 gUnpackTag[];
 extern const u8 gSaveMenuClass[];
@@ -2831,12 +2824,12 @@ void *menu_obj_open(struct MenuHost *obj, u32 kind, void *arg, s32 b)
 {
     u32 enabledKeys;
     u8 *sysFlags;
-    struct MenuChild *child;
+    struct Task *child;
     void *menuMem;
     void *menu;
 
-    task_insert((struct ListNode *)obj, kind, arg);
-    obj->vtable = (void *)gSaveMenuClass;
+    task_insert(&obj->task, kind, arg);
+    obj->task.vtable = gSaveMenuClass;
     obj->keys = gKeySettings;
     enabledKeys = *(u16 *)(gKeySettings + KEY_INPUT_ENABLED_KEYS);
     obj->unkA6 = (enabledKeys << 22) >> 22;
@@ -2852,13 +2845,13 @@ void *menu_obj_open(struct MenuHost *obj, u32 kind, void *arg, s32 b)
     *sysFlags |= 0x20;
     *sysFlags |= 0x40;
     child = heap_alloc2(0x1C, 0, gMenuChildTaskTag, 1);
-    task_insert((struct ListNode *)child, 8, gMenuChildTaskTag);
-    child->vtable = (void *)gSaveMenuChildClass;
+    task_insert(child, 8, gMenuChildTaskTag);
+    child->vtable = gSaveMenuChildClass;
     obj->child = child;
     menuMem = heap_alloc2(0x5C, 0, gMenuChildObjTag, 1);
     menu = menu_obj_init(menuMem, 8, gMenuChildObjTag, 8);
     obj->menu = menu;
-    ((struct MenuChild *)obj->child)->parent = obj;
+    ((struct Task *)obj->child)->parent = &obj->task;
     return obj;
 }
 
@@ -2866,7 +2859,7 @@ void *menu_obj_open(struct MenuHost *obj, u32 kind, void *arg, s32 b)
  * owner, pending callbacks, heap block (unkC8), child menu and task, then removes it from its task list. */
 void screen_obj_free(struct MenuHost *screen, u32 taskKind)
 {
-    screen->vtable = (void *)gSaveMenuClass;
+    screen->task.vtable = gSaveMenuClass;
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000048 = 0;
     *(u16 *)0x0200004A = 0;
@@ -2883,7 +2876,7 @@ void screen_obj_free(struct MenuHost *screen, u32 taskKind)
         menu_obj_free(screen->menu, 3);
     if (screen->child != NULL)
         task_remove(screen->child, 3);
-    task_remove((struct ListNode *)screen, taskKind);
+    task_remove(&screen->task, taskKind);
 }
 
 extern const u8 gSaveMenuTextTag[];
@@ -3042,7 +3035,7 @@ void save_menu_step(struct SaveMenu *obj)
 
         owner = owner_create(heap_alloc2(0x2C, 0, gSaveMenuOwnerTag, 0), 7, (u8 *)gSaveMenuOwnerTag);
         obj->owner = owner;
-        ((struct MenuChild *)owner)->parent = obj;
+        ((struct Task *)owner)->parent = (struct Task *)obj;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x4000);
         obj->unk6C = owner_init_entry(obj->owner, 0, 0xF, 0x06008000, 0x4B00, obj->unkC8, 0, 0x7000, 0xF, 1);
         obj->unk67 = 3;
@@ -3265,8 +3258,8 @@ void save_menu_step(struct SaveMenu *obj)
         }
         else if (obj->unkA4 == 0xFF)
         {
-            struct MenuChild *child;
-            struct MenuVtbl *vt;
+            struct Task *child;
+            const struct MenuVtbl *vt;
             u16 zero;
             u8 *sys;
 
@@ -4516,6 +4509,6 @@ u16 *draw_two_values_dispatch(struct StatusView *view, u16 *oam)
 void *save_menu_task_insert(void *obj, u8 kind, u8 *data)
 {
     task_insert(obj, kind, data);
-    ((struct MenuObj *)obj)->vtable = gSaveMenuChildClass;
+    ((struct MenuObj *)obj)->task.vtable = gSaveMenuChildClass;
     return obj;
 }

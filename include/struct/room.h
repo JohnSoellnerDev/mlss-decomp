@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/hit_entry.h"
 #include "struct/bro_slot.h"
+#include "struct/task.h"
 
 /* Room.state246 as bits */
 struct RoomState246Bits
@@ -52,11 +53,7 @@ union RoomSlotUse
  * tables, the hit list, the pair's shared state, the scroll and camera, and the room's tasks. */
 struct Room
 {
-    u8 state;
-    u8 filler1[0x4 - 0x1];
-    u32 frame4;
-    u8 filler8[0x18 - 0x8];
-    const void *klass;
+    struct Task task;
     struct SceneTable *table;
     void *attr20;
     u8 *blocks;
@@ -229,7 +226,7 @@ struct Room
     void *map304; /* the map tile_query reads */
     void *mapView;
     void *task30C;
-    struct GfxTask *task310;
+    struct Task *task310;
     void *menu314;
     void *sub318;
     void **effect31C;

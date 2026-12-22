@@ -13,7 +13,7 @@
 #include "field/obj_collision.h"
 #include "field/obj_motion.h"
 #include "struct/pair_vtbl.h"
-#include "struct/gfx_task.h"
+#include "struct/task.h"
 #include "struct/pair_frames.h"
 #include "field/pair_units.h"
 #include "struct/pair_sub.h"

@@ -26,6 +26,7 @@
 #include "struct/work_slot.h"
 #include "script/part_cmds.h"
 #include "script/slot_values.h"
+#include "struct/task.h"
 
 extern const u8 gObjTaskHandler[];
 extern const u8 gOwnerStateTag[];
@@ -33,8 +34,7 @@ extern const u8 gOwnerStateTag[];
 /* The task owner_init_state sets up and free_task_state tears down. */
 struct ObjTask
 {
-    u8 filler0[0x18];
-    const u8 *handler;    /* gObjTaskHandler while it runs */
+    struct Task task;
     u8 filler1C[0x20 - 0x1C];
     u32 parts[2];         /* objects freed with release_obj_parts */
     u8 **slotTable;       /* a block whose first word is a block of its own */
@@ -53,8 +53,8 @@ struct ObjTask *owner_init_state(struct ObjTask *task, u8 prio, u8 *data)
     u8 *text;
     s16 i;
 
-    task_insert((struct ListNode *)task, prio, data);
-    task->handler = gObjTaskHandler;
+    task_insert(&task->task, prio, data);
+    task->task.vtable = gObjTaskHandler;
     size = 0x17A0;
     state = heap_alloc_raw(1, size, gOwnerStateTag);
     task->state = state;
@@ -87,7 +87,7 @@ void free_task_state(struct ObjTask *task, u32 kind)
     u32 *part;
     s16 i;
 
-    task->handler = gObjTaskHandler;
+    task->task.vtable = gObjTaskHandler;
     i = 2;
     part = task->parts;
     for (; i > 0; i--)
@@ -118,7 +118,7 @@ void free_task_state(struct ObjTask *task, u32 kind)
     *(u32 *)(text + 0x564) = gTextKindPtrs[0];
     *(u32 *)(text + 0x568) = gTextModePtrs[0];
     *(u32 *)(text + 0x56C) = gTextHalfPtrs[0];
-    task_remove((struct ListNode *)task, kind);
+    task_remove(&task->task, kind);
 }
 
 /* Inline copies of slot_countdown and update_slot_bounds (text/text_window.c): a slot table's

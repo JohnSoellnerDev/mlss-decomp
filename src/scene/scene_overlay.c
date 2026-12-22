@@ -36,10 +36,11 @@
 #include "text/text_printer.h"
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
-#include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/io_shadow.h"
+#include "struct/task.h"
+#include "struct/room.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
@@ -125,8 +126,8 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     u16 *pal = (u16 *)gBgPaletteShadow;
     u32 zero;
 
-    task_insert((struct ListNode *)obj, kind, tag);
-    obj->vtable = (void *)gOverlayVtable;
+    task_insert(&obj->task, kind, tag);
+    obj->task.vtable = gOverlayVtable;
     *(vu16 *)0x02000050 = 0xFF;
     *(vu16 *)0x02000054 = 0x10;
     *(vu16 *)0x02000000 = 0;
@@ -147,10 +148,10 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     obj->timer1C = 0x10;
     obj->flags34.bits.notFirst = obj->flags34.bits.hasSave ^ 1;
     child = heap_alloc2(0x1C, 0, gTagGodr, 0);
-    task_insert((struct ListNode *)child, 8, gTagGodr);
-    child->vtable = (void *)gChildVtable;
+    task_insert(&child->task, 8, gTagGodr);
+    child->task.vtable = gChildVtable;
     obj->task30 = child;
-    child->owner14 = obj;
+    child->task.parent = &obj->task;
     gfx = heap_alloc(0x8000, 1, gTagDstw, 0);
     slots = 0;
     src = (void *)rom_table_entry(0x25, NULL);
@@ -197,7 +198,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         }
         else
         {
-            u8 b = ((u8 *)obj->owner14)[0x208];
+            u8 b = ((u8 *)obj->task.parent)[0x208];
 
             if ((b & 0x50) == 0 && (((u32)b << 29) >> 31) != (i & 1))
                 hide = 1;
@@ -396,9 +397,7 @@ struct HblankScroll
  * logos with two sliding sprites. */
 struct LogoScene
 {
-    u8 flags0;
-    u8 filler1[0x18 - 0x1];
-    void *vtable;
+    struct Task task;
     s8 unk1C;
     u8 flags1D;
     u8 filler1E[0x20 - 0x1E];
@@ -458,7 +457,7 @@ extern u8 gMapPaletteB[];
 /* overlay_free, inlined where the overlay deletes itself. */
 static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
 {
-    obj->vtable = (void *)gOverlayVtable;
+    obj->task.vtable = gOverlayVtable;
     if (obj->task30 != 0)
         task_remove(obj->task30, 3);
     if (obj->heap20 != 0)
@@ -467,15 +466,15 @@ static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
         heap_free_a(obj->heap28);
     heap_free_b(obj->heap2C);
     run_pending_obj_callbacks();
-    task_remove((struct ListNode *)obj, flags);
+    task_remove(&obj->task, flags);
 }
 
 void overlay_update(struct OverlayObj *obj)
 {
-    switch (obj->state)
+    switch (obj->task.state)
     {
     case 0:
-        obj->state = 1;
+        obj->task.state = 1;
         break;
 
     case 1:
@@ -487,7 +486,7 @@ void overlay_update(struct OverlayObj *obj)
         if (gBgRequestPtr->evy == 0)
         {
             obj->timer1C = 60;
-            obj->state++;
+            obj->task.state++;
         }
         break;
     }
@@ -498,7 +497,7 @@ void overlay_update(struct OverlayObj *obj)
             obj->timer1C = 0x10;
             set_slot_fields(1, 0, 0x20);
             set_slot_value(10, -1);
-            obj->state = (obj->sel36 == 0) ? 3 : 4;
+            obj->task.state = (obj->sel36 == 0) ? 3 : 4;
         }
         else
         {
@@ -553,9 +552,9 @@ void overlay_update(struct OverlayObj *obj)
             {
                 overlay_delete(obj, 3);
             }
-            if (obj->owner14 != NULL)
+            if (obj->task.parent != NULL)
             {
-                obj_teardown_subs(obj->owner14, 3);
+                obj_teardown_subs((struct Room *)obj->task.parent, 3);
             }
             state_free();
             gBgRequestPtr->effect = 0;
@@ -579,7 +578,7 @@ void overlay_update(struct OverlayObj *obj)
         if (obj->timer1C == 0)
         {
             struct OverlayChoice *rec = &gStyleRecordPtrs[obj->style35][obj->sel36 - 1];
-            u8 *owner = obj->owner14;
+            struct Room *owner = (struct Room *)obj->task.parent;
             struct BroStats *bros;
             u16 *wait;
             s32 zero;
@@ -589,24 +588,24 @@ void overlay_update(struct OverlayObj *obj)
             {
                 overlay_delete(obj, 3);
             }
-            set_flags_2_3(owner);
-            *((struct OverlayChoice **)(owner + 0xE4)) = rec;
-            wait = (u16 *)(owner + 0x128);
+            set_flags_2_3(&owner->task);
+            *((struct OverlayChoice **)((u8 *)owner + 0xE4)) = rec;
+            wait = (u16 *)((u8 *)owner + 0x128);
             zero = 0;
             *wait = zero;
-            ((struct ByteBits *)(owner + 0x2A8))->b6 = 0;
-            ((struct ByteBits *)(owner + 0xF9))->b7 = 0;
-            if ((*(*((u8 **)(owner + 0x20)))) & 1)
+            ((struct ByteBits *)((u8 *)owner + 0x2A8))->b6 = 0;
+            ((struct ByteBits *)((u8 *)owner + 0xF9))->b7 = 0;
+            if ((*(*((u8 **)((u8 *)owner + 0x20)))) & 1)
             {
                 obj_pack_attrs((struct PackObj *)owner);
             }
-            if ((owner[0x208] & 0x90) == 0x80)
+            if ((((u8 *)owner)[0x208] & 0x90) == 0x80)
             {
                 follow_anchor((struct Room *)owner, 1);
             }
             pair_set_mode((struct Room *)owner, 0, 0);
             draw_entity_sprite((struct Room *)owner);
-            ((struct ByteBits *)(owner + 0xF8))->b2 = 1;
+            ((struct ByteBits *)((u8 *)owner + 0xF8))->b2 = 1;
             gSys.tickOn = 1;
             bros = (struct BroStats *)gParty;
             bros[0].hp = bros[0].maxHp;
@@ -677,7 +676,7 @@ void textbox_draw_oam(struct TextBoxObj *obj)
  * runs the pending object callbacks, then removes the overlay's own task. */
 void overlay_free(struct OverlayObj *obj, u32 flags)
 {
-    obj->vtable = (void *)gOverlayVtable;
+    obj->task.vtable = gOverlayVtable;
     if (obj->task30 != NULL)
     {
         task_remove(obj->task30, 3);
@@ -692,14 +691,14 @@ void overlay_free(struct OverlayObj *obj, u32 flags)
     }
     heap_free_b(obj->heap2C);
     run_pending_obj_callbacks();
-    task_remove((struct ListNode *)obj, flags);
+    task_remove(&obj->task, flags);
 }
 
 /* Inserts obj as a task of the given kind, then sets its vtable to the child overlay vtable. */
 struct OverlayObj *overlay_child_init(struct OverlayObj *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
-    obj->vtable = (void *)gChildVtable;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gChildVtable;
     return obj;
 }
 
@@ -721,8 +720,8 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     vu16 *reg;
     u32 fill;
 
-    task_insert((struct ListNode *)obj, prio, tag);
-    obj->vtable = gSceneStepClass;
+    task_insert(&obj->task, prio, tag);
+    obj->task.vtable = gSceneStepClass;
     *(u16 *)0x02000080 = 0x7FFF;
     gSys.bgPalDirty = 1;
     *(u16 *)0x02000000 = 0;
@@ -799,7 +798,7 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
          u8 rest : 7;
      } *)&obj->flags1D)
         ->b0 = 1;
-    obj->flags0 = 0;
+    obj->task.state = 0;
     *(u16 *)0x02000000 = 0x1140;
     return obj;
 }
@@ -814,7 +813,7 @@ extern const u8 gTextboxOpenTag[];
  * stages 0-2 run and flags1D bit 0 is set, the sprites also scroll; the BG y offset follows unk20. */
 void scene_step(struct LogoScene *obj)
 {
-    switch (obj->flags0)
+    switch (obj->task.state)
     {
     case 0:
         obj->unk2C += obj->unk38;
@@ -827,7 +826,7 @@ void scene_step(struct LogoScene *obj)
             obj->unk20 = 0;
             obj->unk38 = -0x52C;
             set_slot_value(0x86, -1);
-            obj->flags0 = 1;
+            obj->task.state = 1;
         }
         break;
     case 1:
@@ -839,7 +838,7 @@ void scene_step(struct LogoScene *obj)
         {
             obj->unk1C = 100;
             gBg0VOfsShadow = 0;
-            obj->flags0 = 2;
+            obj->task.state = 2;
         }
         break;
     case 2:
@@ -850,7 +849,7 @@ void scene_step(struct LogoScene *obj)
             obj->unk1C = 0x10;
             gBldCntShadow = 0xBF;
             gBldYShadow = 0;
-            obj->flags0 = 3;
+            obj->task.state = 3;
         }
         break;
     case 3:
@@ -870,7 +869,7 @@ void scene_step(struct LogoScene *obj)
             sprite_update_cd0(obj->sprite48);
             obj->sprite48->flags.bits.hold = 1;
             obj->unk1C = 0x10;
-            obj->flags0 = 4;
+            obj->task.state = 4;
         }
         break;
     }
@@ -885,7 +884,7 @@ void scene_step(struct LogoScene *obj)
             u32 level = (u8)obj->unk1C;
 
             obj->unk1C = 0x10 - level;
-            obj->flags0 = 6;
+            obj->task.state = 6;
             break;
         }
         timer = obj->unk1C;
@@ -894,7 +893,7 @@ void scene_step(struct LogoScene *obj)
             obj->unk1C = 0x78;
             obj->sprite48->flags.bits.hold = 0;
             obj->sprite48->flags.bits.mode = 1;
-            obj->flags0 = 5;
+            obj->task.state = 5;
         }
         break;
     }
@@ -902,7 +901,7 @@ void scene_step(struct LogoScene *obj)
         if (!(gSys.keys[0].pressed & 0xB) && --obj->unk1C != 0)
             break;
         obj->unk1C = 0x10;
-        obj->flags0 = 6;
+        obj->task.state = 6;
         break;
     case 6:
     {
@@ -915,11 +914,11 @@ void scene_step(struct LogoScene *obj)
         {
             if (obj != NULL)
             {
-                obj->vtable = gSceneStepClass;
+                obj->task.vtable = gSceneStepClass;
                 run_pending_obj_callbacks();
                 if (obj->child3C != NULL)
                     task_remove(obj->child3C, 3);
-                task_remove((struct ListNode *)obj, 3);
+                task_remove(&obj->task, 3);
             }
             if (gSys.lang == 7)
             {
@@ -935,11 +934,11 @@ void scene_step(struct LogoScene *obj)
         break;
     }
     }
-    if (obj->flags0 <= 2)
+    if (obj->task.state <= 2)
     {
         s32 bgY;
 
-        if (obj->flags0 != 0 && (obj->flags1D & 1))
+        if (obj->task.state != 0 && (obj->flags1D & 1))
         {
             obj->unk24 -= 0x180;
             obj->unk28 += 0x180;
@@ -1017,9 +1016,7 @@ struct MapTween
 /* The map scene (scene_start_task, gMapSceneClass, 0xE4 bytes). */
 struct MapScene
 {
-    u8 state;                       /* 0x00 */
-    u8 filler1[0x18 - 1];
-    const void *vtable;             /* 0x18 */
+    struct Task task;
     s8 timer;                       /* 0x1C */
     u8 menuAnim : 2;                /* 0x1D */
     u8 fadeNext : 2;
@@ -1064,8 +1061,8 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     u32 code;
     u32 i;
     u8 *palette;
-    task_insert((struct ListNode *)obj, prio, tag);
-    obj->vtable = gMapSceneClass;
+    task_insert(&obj->task, prio, tag);
+    obj->task.vtable = gMapSceneClass;
     *(u16 *)gBgPaletteShadow = 0x7FFF;
     sys = &gSys;
     sys->bgPalDirty = 1;
@@ -1376,7 +1373,7 @@ extern const u8 gMapFadeOpenScreenTag[];
 void map_scene_update(struct MapScene *obj)
 {
     update_obj_list();
-    switch (obj->state)
+    switch (obj->task.state)
     {
     case 0:
     {
@@ -1387,8 +1384,8 @@ void map_scene_update(struct MapScene *obj)
         t = obj->timer;
         if (t == 0)
         {
-            obj->state = gFadeNextStateTable[obj->fadeNext];
-            if (obj->state == 2)
+            obj->task.state = gFadeNextStateTable[obj->fadeNext];
+            if (obj->task.state == 2)
                 obj->timer = 60;
         }
         break;
@@ -1513,7 +1510,7 @@ void map_scene_update(struct MapScene *obj)
                         if (!obj->closing)
                         {
                             obj->timer = 60;
-                            obj->state = 2;
+                            obj->task.state = 2;
                         }
                     }
                     break;
@@ -1641,7 +1638,7 @@ void map_scene_update(struct MapScene *obj)
             t = obj->timer;
             if (t == 0)
             {
-                obj->state = 0;
+                obj->task.state = 0;
                 obj->fadeNext = 1;
                 obj->timer = 0x10;
                 scene_reset_sprites(obj);
@@ -1661,7 +1658,7 @@ void map_scene_update(struct MapScene *obj)
             obj->sprites[0]->unk1F.bits.prio1 = 0;
             obj->sprites[0]->unkE = 0;
             sprite_update_cd0(obj->sprites[0]);
-            obj->state = 3;
+            obj->task.state = 3;
         }
         break;
     case 3:
@@ -1672,7 +1669,7 @@ void map_scene_update(struct MapScene *obj)
             obj->velX = 0;
             obj->parts[0] = 6;
             set_slot_value(0x60, -1);
-            obj->state = 4;
+            obj->task.state = 4;
         }
         break;
     case 4:
@@ -1806,7 +1803,7 @@ void map_scene_update(struct MapScene *obj)
                         gBgRequestPtr->outObj = 1;
                         gBgRequestPtr->outEff = 1;
                         sio_multi_setup();
-                        obj->state = 5;
+                        obj->task.state = 5;
                     }
                     break;
                 }
@@ -1825,7 +1822,7 @@ void map_scene_update(struct MapScene *obj)
             obj->timer = 0x10;
             set_slot_value(0x60, -1);
             set_slot_fields(0, 0, 0x10);
-            obj->state = 6;
+            obj->task.state = 6;
         }
         else
         {
@@ -1863,7 +1860,7 @@ void map_scene_update(struct MapScene *obj)
             break;
         if (obj != NULL)
         {
-            obj->vtable = gMapSceneClass;
+            obj->task.vtable = gMapSceneClass;
             dma_cnt_stop((u8 *)0x040000B0);
             set_irq_callback(2, NULL);
             if (obj->digits != NULL)
@@ -1875,7 +1872,7 @@ void map_scene_update(struct MapScene *obj)
             *(u16 *)0x02000000 = 0;
             gSys.keys[0].interval = 2;
             frame_update();
-            task_remove((struct ListNode *)obj, 3);
+            task_remove(&obj->task, 3);
         }
         switch (obj->cursor)
         {
@@ -1985,7 +1982,7 @@ u8 *set_obj_digits(u8 *obj, u8 kind, u8 *unusedTag, u32 value, u8 small)
     s32 i;
     u8 *tens;
 
-    task_insert((struct ListNode *)obj, kind, unusedTag);
+    task_insert((struct Task *)obj, kind, unusedTag);
     ((struct DigitsObj *)obj)->vtable = gObjDigitsClass;
     for (i = 0; i < 6; i++)
     {
@@ -2032,7 +2029,7 @@ void map_scene_free(struct MapObj *obj, u32 kind)
     *(u16 *)0x02000000 = zero;
     sys->keys[0].interval = 2;
     frame_update();
-    task_remove((struct ListNode *)obj, kind);
+    task_remove((struct Task *)obj, kind);
 }
 
 /* Builds this frame's OAM entries from the object list and stores the end of the list in the
@@ -2053,20 +2050,20 @@ void flip_oam_buffer(void)
  * callbacks, removes the child task if it has one, then removes the object's own task. */
 void scene_step_free(struct LogoScene *scene, u32 kind)
 {
-    scene->vtable = gSceneStepClass;
+    scene->task.vtable = gSceneStepClass;
     run_pending_obj_callbacks();
     if (scene->child3C != NULL)
     {
         task_remove(scene->child3C, 3);
     }
-    task_remove((struct ListNode *)scene, kind);
+    task_remove(&scene->task, kind);
 }
 
 /* Inserts a scene child task at the given priority and sets its class pointer to gSceneChildClass. */
 struct LogoScene *scene_child_init(struct LogoScene *obj, u8 prio, u8 *data)
 {
-    task_insert((struct ListNode *)obj, prio, data);
-    obj->vtable = gSceneChildClass;
+    task_insert(&obj->task, prio, data);
+    obj->task.vtable = gSceneChildClass;
     return obj;
 }
 

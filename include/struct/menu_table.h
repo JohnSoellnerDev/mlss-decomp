@@ -2,11 +2,11 @@
 #define GUARD_STRUCT_MENU_TABLE_H
 
 #include "global.h"
+#include "struct/task.h"
 
 struct MenuTable
 {
-    u8 filler0[0x18 - 0x0];
-    const void *vtable;
+    struct Task task;
     void *buf1C; /* 0x400 bytes: copy of both palette shadows (BG, then OBJ) */
     void *buf20; /* 0x258 bytes: RAM copy of the code at menu_obj_routine */
     u8 count24; /* number of struct TableEntry in entries2C */

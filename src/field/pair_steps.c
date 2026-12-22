@@ -33,7 +33,6 @@
 #include "gfx/sprite_parts.h"
 #include "field/obj_flags.h"
 #include "field/obj_entry_update.h"
-#include "struct/pair_mode_bits.h"
 #include "struct/pair_anim_src.h"
 #include "globals.h"
 

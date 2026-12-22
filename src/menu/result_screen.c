@@ -50,7 +50,6 @@
 #include "struct/gear_row.h"
 #include "globals.h"
 #include "struct/actor.h"
-#include "struct/level_exp.h"
 #include "struct/mode_block.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"

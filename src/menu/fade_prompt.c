@@ -82,16 +82,16 @@ void obj_callback_18_task_remove(struct TaskObj *obj, u32 flags)
 {
     // Sets the object's callback at 0x18 to gTaskRemoveClass, then removes it from the task list
     // (flags bit 0 also frees it).
-    obj->cb18 = gTaskRemoveClass;
-    task_remove((struct ListNode *)obj, flags);
+    obj->task.vtable = gTaskRemoveClass;
+    task_remove(&obj->task, flags);
 }
 
 /* Inserts the task object at priority kind and points its cb18 callback at gTaskRemoveClass, so the
  * object's removal runs the cleanup. The tag argument is not used. Returns obj. */
 struct TaskObj *obj_callback_18_task_insert(struct TaskObj *obj, u8 kind, const void *tag)
 {
-    task_insert((struct ListNode *)obj, kind, tag);
-    obj->cb18 = gTaskRemoveClass;
+    task_insert(&obj->task, kind, tag);
+    obj->task.vtable = gTaskRemoveClass;
     return obj;
 }
 
@@ -108,8 +108,8 @@ void fade_end(struct Fade *fade)
     fade->unk24 = NULL;
     if (fade != NULL)
     {
-        fade->cb18 = gFadeClass;
-        task_remove((struct ListNode *)fade, 3);
+        fade->task.vtable = gFadeClass;
+        task_remove(&fade->task, 3);
     }
 }
 
@@ -117,8 +117,8 @@ void fade_end(struct Fade *fade)
  * task_remove takes). Same as the end of fade_end, for an object that is not the fade itself. */
 void obj_callback_18_remove_de60(struct TaskObj *obj, u32 kind)
 {
-    obj->cb18 = gFadeClass;
-    task_remove((struct ListNode *)obj, kind);
+    obj->task.vtable = gFadeClass;
+    task_remove(&obj->task, kind);
 }
 
 /* Starts a screen fade-in: saves the current BLDCNT and BLDY values in obj for fade_end to restore,
@@ -128,12 +128,12 @@ struct Fade *fade_start(struct Fade *obj, u8 kind, u8 *data)
 {
     struct TaskObj *task;
 
-    task_insert((struct ListNode *)obj, kind, data);
-    obj->cb18 = gFadeClass;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gFadeClass;
     obj->unk1C = 0;
     task = obj_callback_18_task_insert(heap_alloc2(0x1C, 0, gHeapTagHdrw, 0), 8, gHeapTagHasd);
     obj->unk24 = task;
-    task->owner14 = obj;
+    task->task.parent = &obj->task;
     obj->unk28 = 0;
     obj->unk2E = 0x1000;
     obj->unk2C = *(vu16 *)0x02000050;

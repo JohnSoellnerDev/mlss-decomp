@@ -161,14 +161,6 @@ struct BitsFlag1D6
     u8 rest : 6;
 };
 
-struct BitsLo5
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 struct BitsMode
 {
     u8 low : 3;
@@ -271,20 +263,6 @@ struct Flags79Bit0
     u8 unk1 : 7;
 } __attribute__((packed));
 
-struct FlagsPhase
-{
-    u8 phase : 3;
-    u8 rest : 5;
-};
-
-struct FlagsSwitch
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
 struct Frame
 {
     u8 filler0[0x2];
@@ -341,13 +319,6 @@ struct HalfBit3
     u16 hi : 12;
 };
 
-struct HalfBit5
-{
-    u16 lo : 5;
-    u16 bit5 : 1;
-    u16 hi : 10;
-};
-
 struct HalfBit6
 {
     u16 lo : 6;
@@ -396,12 +367,6 @@ struct HeroSysKeys
     u8 filler0[0x3E];
     u16 keys;
 };
-
-struct Hi3Bits
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-} __attribute__((packed));
 
 /* PairPart.input24 read as a word: two-bit fields at bits 7 and 15 */
 struct Input24Bits
@@ -616,20 +581,6 @@ struct Pos16
 {
     u16 x;
     u16 y;
-};
-
-struct PoseFlagsBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-};
-
-struct PoseHoldBit
-{
-    u8 low : 4;
-    u8 hold : 1;
-    u8 high : 3;
 };
 
 struct RecXYZ

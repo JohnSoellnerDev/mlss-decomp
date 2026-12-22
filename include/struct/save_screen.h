@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/save_slot_info.h"
 #include "struct/text_printer.h"
+#include "struct/task.h"
 
 struct Sprite;
 
@@ -11,10 +12,7 @@ struct Sprite;
  * box that shows the selected slot. */
 struct SaveScreen
 {
-    u8 state;
-    u8 filler1[0x14 - 0x1];
-    struct SaveScreen *unk14;
-    const void *cls18;
+    struct Task task;
     struct Sprite *cursor1C; /* the cursor */
     struct Sprite *slotSprites20[6]; /* the party members shown, two per save slot */
     struct Sprite *unk38[4]; /* records 3-6 of sprite 0x6005, made one per frame by obj_build_sprite_list */

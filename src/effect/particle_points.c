@@ -53,6 +53,7 @@
 #include "struct/obj_list_head.h"
 #include "struct/rec.h"
 #include "struct/task_node.h"
+#include "struct/task.h"
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
@@ -3156,8 +3157,7 @@ struct FallParams
 
 struct CellObj
 {
-    u8 filler0[0x18];
-    const u8 *vtable;
+    struct Task task;
     u32 *unk1C;
     u16 unk20;
     u16 unk22;
@@ -4091,12 +4091,12 @@ void spin_cell_grid(struct CellObj *obj)
     {
         if (obj)
         {
-            obj->vtable = gCellVtable;
+            obj->task.vtable = gCellVtable;
             if (obj->unk1C != NULL)
             {
                 *obj->unk1C = 0;
             }
-            task_remove((struct ListNode *)obj, 3);
+            task_remove(&obj->task, 3);
         }
     }
     else
@@ -4134,12 +4134,12 @@ void spin_cell_grid(struct CellObj *obj)
  * object from task list `kind`. */
 void reset_obj_hook(struct CellObj *obj, u32 kind)
 {
-    obj->vtable = gCellVtable;
+    obj->task.vtable = gCellVtable;
     if (obj->unk1C != NULL)
     {
         *obj->unk1C = 0;
     }
-    task_remove((struct ListNode *)obj, kind);
+    task_remove(&obj->task, kind);
 }
 
 /* Initialises a cell object: inserts it into the task list, sets its vtable and
@@ -4148,8 +4148,8 @@ void reset_obj_hook(struct CellObj *obj, u32 kind)
 struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, u8 *data, u32 unk22arg, u32 unk24arg)
 {
     u8 *byte;
-    task_insert((struct ListNode *)obj, kind, data);
-    obj->vtable = gCellVtable;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gCellVtable;
     obj->unk20 = 0;
     obj->unk1C = NULL;
     obj->unk22 = unk22arg;

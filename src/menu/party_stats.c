@@ -846,8 +846,8 @@ void window_irq_callback(void)
 /* Adds a window child to the task list at priority kind, gives it the window child class and returns it. */
 struct WindowObj *window_child_init(struct WindowObj *window, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)window, kind, data);
-    window->cls18 = gWindowChildClass;
+    task_insert(&window->task, kind, data);
+    window->task.vtable = gWindowChildClass;
     return window;
 }
 

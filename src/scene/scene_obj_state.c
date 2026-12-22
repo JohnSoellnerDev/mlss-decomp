@@ -95,7 +95,7 @@ void unload_scene(struct Room *obj)
         obj->map304 = NULL;
     }
     set_irq_callback(2, NULL);
-    obj->state = 1;
+    obj->task.state = 1;
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail;
     scene_setup(obj->slot);
@@ -141,8 +141,8 @@ void set_obj_flags_12c_bit0(struct Room *obj)
  * object for state12C >> 2, and stores 0xF8 in the top bits of state12C (its low two bits kept). */
 void enter_scene_mode2(struct Room *obj)
 {
-    set_flag_2_2((u8 *)obj);
-    obj->state = 2;
+    set_flag_2_2(&obj->task);
+    obj->task.state = 2;
     gFlowState = 2;
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail;

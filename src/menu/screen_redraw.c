@@ -14,7 +14,6 @@
 #include "struct/tile_info.h"
 #include "struct/screen_view.h"
 #include "struct/sys.h"
-#include "struct/level_exp.h"
 #include "text/text_window.h"
 #include "system/ram_routines.h"
 #include "gfx/model_parts.h"

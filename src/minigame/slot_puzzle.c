@@ -19,6 +19,7 @@
 #include "text/text_window.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/task.h"
 
 extern const s16 gLanguageRowOffsets[];
 
@@ -1620,11 +1621,10 @@ void obj_update_sprite_mode(struct SlotObj *obj, struct SlotOwner *owner, u32 x,
 
 struct HudScene
 {
-    u8 filler0[0x18];
-    const void *classPtr;
+    struct Task task;
     void *list;
     void *window;
-    void *task;
+    void *hudTask;
     void *spriteA;
     void *spriteB;
     void *hud;
@@ -1640,9 +1640,7 @@ struct HudScene
 
 struct HudTask
 {
-    u8 filler0[0x14];
-    struct HudScene *scene;
-    const void *classPtr;
+    struct Task task;
     u32 unk1C;
     u32 unk20;
 };
@@ -1692,8 +1690,8 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     struct Sys *sys;
     u16 winPrio;
 
-    task_insert((struct ListNode *)scene, prio, taskArg);
-    scene->classPtr = gClassScene;
+    task_insert((struct Task *)scene, prio, taskArg);
+    scene->task.vtable = gClassScene;
     timer_init_default((struct Timer *)(&scene->timer40));
     clear_gate_flags();
     timer_set((struct Timer *)(&scene->timer40), 0x20);
@@ -1769,12 +1767,12 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
 
     {
         struct HudTask *task = heap_alloc2(0x24, 0, gHeapTagHudTask, 0);
-        task_insert((struct ListNode *)task, 8, gHeapTagHudTask);
-        task->classPtr = gClassTask;
+        task_insert(&task->task, 8, gHeapTagHudTask);
+        task->task.vtable = gClassTask;
         task->unk20 = 0;
         task->unk1C = 0;
-        scene->task = task;
-        task->scene = scene;
+        scene->hudTask = task;
+        task->task.parent = &scene->task;
     }
     scene->unk44 = 0;
     scene->unk48 = 0;

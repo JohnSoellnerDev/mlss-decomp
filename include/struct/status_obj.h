@@ -4,15 +4,12 @@
 #include "global.h"
 #include "struct/spline_path.h"
 #include "struct/status_group.h"
+#include "struct/task.h"
 
 /* The status screen task (status_obj_init). */
 struct StatusObj
 {
-    u8 state0;
-    u8 filler1[0x10 - 0x1];
-    s16 index;
-    u8 filler12[0x18 - 0x12];
-    const u8 *classData;
+    struct Task task;
     u16 flag0 : 1; /* scrolls the screen */
     u16 flag1 : 1; /* plays the text track */
     u16 flag2 : 1; /* the path of sprite 1 is done */

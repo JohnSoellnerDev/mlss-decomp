@@ -23,7 +23,7 @@
 #include "scene/sprite_nodes.h"
 #include "system/mt19937.h"
 #include "agb/libagbsyscall.h"
-#include "struct/window_child.h"
+#include "struct/task.h"
 #include "struct/obj_list_head.h"
 #include "struct/map_loader_obj.h"
 #include "globals.h"
@@ -523,7 +523,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
     u32 aPlace; /* place under the cursor when A is pressed (0 in that path) */
     u8 done;
 
-    parent = obj->parent14;
+    parent = (void *)obj->task.parent;
     icons = gIconPtrs;
     mode = obj->mode198;
     if (mode == 0)
@@ -856,7 +856,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
     u8 *tables[3];
     u8 mode;
 
-    parent = obj->parent14;
+    parent = (void *)obj->task.parent;
     mode = obj->mode1A0;
     if (mode != 0)
     {
@@ -1136,7 +1136,7 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
     struct Sprite *sprite;
     vu16 *dma;
 
-    party = obj->parent14;
+    party = (void *)obj->task.parent;
     if (obj->b1BD != 0)
     {
         if (obj->b1BD == 2)

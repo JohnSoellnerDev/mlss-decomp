@@ -41,6 +41,7 @@
 #include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/io_shadow.h"
+#include "struct/task.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 
@@ -653,7 +654,7 @@ void menu_sub_reset_fade(struct MenuSub *menu)
 void *init_menu_sub_view(void *sub, u8 prio, u8 *data)
 {
     task_insert(sub, prio, data);
-    ((struct MenuSub *)sub)->cb18 = gSubCallbacks;
+    ((struct MenuSub *)sub)->task.vtable = gSubCallbacks;
     return sub;
 }
 
@@ -714,8 +715,8 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     const u8 *pal;
     void (*copy)(const void *, void *, u32);
 
-    task_insert((struct ListNode *)obj, kind, data);
-    obj->classData = gClassStatusObj;
+    task_insert(&obj->task, kind, data);
+    obj->task.vtable = gClassStatusObj;
     clear_anim_record(&obj->animRecord);
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000080 = 0;
@@ -828,7 +829,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
 
     slot = &obj->ptr2C0;
     child = heap_alloc2(0x1C, 0, gTagChild, 0);
-    task_insert((struct ListNode *)child, 8, gTagChild);
+    task_insert((struct Task *)child, 8, gTagChild);
     *(const u8 **)(child + 0x18) = gClassStatusChild;
     *slot = child;
     *(struct StatusObj **)(child + 0x14) = obj;
@@ -1040,7 +1041,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
         }
     }
 
-    switch (obj->state0)
+    switch (obj->task.state)
     {
     case 0:
         if (*(s16 *)(obj->map + 0x1C) == 0)
@@ -1082,7 +1083,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
             gBgRequestPtr->outEff = 1;
             set_flags_2_3(obj->menu);
             *(u16 *)0x02000000 |= 0x1740;
-            obj->state0 = 1;
+            obj->task.state = 1;
         }
         break;
     case 1:
@@ -1389,7 +1390,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     }
                     break;
                 case 26:
-                    obj->state0 = 2;
+                    obj->task.state = 2;
                     break;
                 case 27:
                     obj->flag3 = 1;
@@ -1451,7 +1452,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
             gBgRequestPtr->aBd = 1;
             gBgRequestPtr->effect = 2;
             gBgRequestPtr->evy = 0;
-            obj->state0 = 3;
+            obj->task.state = 3;
         }
         break;
     }
@@ -2107,18 +2108,12 @@ void status_hblank_scroll_irq(void)
     dma[2] = 0xA6600002;
 }
 
-struct StatusChild
-{
-    u8 filler0[0x18];
-    const u8 *classData;
-};
-
 /* Destructor of the status screen task: clears its class, runs the pending callbacks, frees the
  * buffers and child objects it owns (the menu, map loader and child task when set), then removes
  * the task itself with taskKind. */
 void destroy_status_obj(struct StatusObj *obj, u32 taskKind)
 {
-    obj->classData = gClassStatusObj;
+    obj->task.vtable = gClassStatusObj;
     run_pending_obj_callbacks();
     heap_free_b(obj->driver);
     heap_free_b(obj->small);
@@ -2139,14 +2134,14 @@ void destroy_status_obj(struct StatusObj *obj, u32 taskKind)
     {
         task_remove(obj->ptr2C0, 3);
     }
-    task_remove((struct ListNode *)obj, taskKind);
+    task_remove(&obj->task, taskKind);
 }
 
 /* Inserts obj as a task in slot `slot`, sets its class to the status-child class (gClassStatusChild) and
  * returns it. */
-struct StatusChild *init_status_child(struct StatusChild *obj, u8 slot, u8 *data)
+struct Task *init_status_child(struct Task *obj, u8 slot, u8 *data)
 {
-    task_insert((struct ListNode *)obj, slot, data);
-    obj->classData = gClassStatusChild;
+    task_insert(obj, slot, data);
+    obj->vtable = gClassStatusChild;
     return obj;
 }

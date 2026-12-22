@@ -5,7 +5,7 @@
 
 struct PictureTask;
 struct AnimTask;
-struct ListNode;
+struct Task;
 struct UnpackJob;
 
 /* Boot entry agb_main, the frame and VBlank loop, DMA, keys, heap, sound defaults, task list and serial
@@ -64,14 +64,14 @@ void reset_state_0c28(void);
 u32 table_register(struct UnpackJob *job);
 u32 read_varlen_plus1(const u8 *src);
 void load_rom_table(void);
-struct ListNode *task_insert(struct ListNode *task, u8 prio, const u8 *tag);
+struct Task *task_insert(struct Task *task, u8 prio, const u8 *tag);
 void run_tasks(void);
-u32 task_is_linked(struct ListNode *task);
+u32 task_is_linked(struct Task *task);
 void obj_list_set_flags_3(void);
 void obj_list_update_flags(void);
-void set_flags_2_3(u8 *task);
-void set_flag_2_2(u8 *p);
-void task_remove(struct ListNode *task, u32 flags);
+void set_flags_2_3(struct Task *task); /* resumes a task */
+void set_flag_2_2(struct Task *task);  /* pauses it */
+void task_remove(struct Task *task, u32 flags);
 void serial_link_init(void);
 void serial_link_shutdown(void);
 void serial_frame(void);
@@ -79,7 +79,7 @@ void serial_packet_checksum_write(void);
 u8 move_complete_records(u8 *base);
 void serial_link_update(void);
 void serial_flag6_if_active(void);
-struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void *data);
+struct Task *obj_init_gfx(struct Task *obj, u8 kind, u8 *taskData, void *data);
 void anim_state_step(struct PictureTask *task);
 void serial_link_enable(void);
 void serial_link_disable(void);

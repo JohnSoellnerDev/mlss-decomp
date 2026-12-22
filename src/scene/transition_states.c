@@ -32,6 +32,7 @@
 #include "struct/lang_text.h"
 #include "struct/trans_obj.h"
 #include "struct/trans_slot_obj.h"
+#include "struct/task.h"
 
 /* A sprite that slides in from the left, holds, then slides out to the right (obj_anim_fall_step);
    obj_create_sprite_record creates its sprite. */
@@ -578,7 +579,8 @@ struct DdfCounter
 
 struct DdfGame
 {
-    u8 filler0[0x1898];
+    struct Task task;
+    u8 filler1C[0x1898 - 0x1C];
     struct DdfChar *pool[0x100];
     struct DdfChar *charA;          /* 0x1C98 */
     struct DdfChar *charB;          /* 0x1C9C */
@@ -1347,7 +1349,7 @@ struct GameModeSigned
 
 struct TransGame
 {
-    u8 filler0[0x1C];
+    struct Task task;
     u8 viewA[0x840 - 0x1C];
     u8 viewB[0x1898 - 0x840];
     struct TransChar *pool[0x100];
@@ -3349,7 +3351,7 @@ void irq_copy_tilemaps(void)
  * (gSceneDisplayClass). Returns obj. */
 struct TransClassObj *obj_set_class_de90(struct TransClassObj *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, data);
     obj->unk18 = gSceneDisplayClass;
     return obj;
 }

@@ -2,10 +2,11 @@
 #define GUARD_STRUCT_GAME_STATE_H
 
 #include "global.h"
+#include "struct/task.h"
 
 struct GameState
 {
-    u8 filler0[0x1C - 0x0];
+    struct Task task;
     u8 tileBufs[3][2084]; /* each freed with obj_free_tile_bufs */
     s32 bg1OffsetX; /* layer offsets added to the camera scroll, 24.8 fixed point */
     s32 bg1OffsetY;

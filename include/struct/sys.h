@@ -4,7 +4,7 @@
 #include "global.h"
 
 struct DmaQueueEntry;
-struct ListNode;
+struct Task;
 struct Mt19937;
 
 /* One input slot of the key state, updated by update_key_state. */
@@ -38,9 +38,9 @@ struct Sys
     struct DmaQueueEntry *volatile dmaQueue;
     u8 dmaCount;
     u8 filler9[0xC - 0x9];
-    struct ListNode *listHead;
-    struct ListNode *iter;
-    struct ListNode *current;
+    struct Task *listHead;
+    struct Task *iter;
+    struct Task *current;
     u8 taskCount;
     u8 filler19[0x1C - 0x19];
     u32 frameCount1C;          /* counts every frame */

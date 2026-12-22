@@ -2,12 +2,12 @@
 #define GUARD_STRUCT_MAP_LAYERS_H
 
 #include "global.h"
+#include "struct/task.h"
 
 /* The map object: its layers, their scrolling and the buffers map_obj_start allocates. */
 struct MapLayers
 {
-    u8 filler0[0x18];
-    const u8 *desc;  /* gMapObjClass */
+    struct Task task;
     u16 phase;
     u16 selector;
     u8 filler20[0x22 - 0x20];

@@ -1189,13 +1189,6 @@ struct HalfPair
     s16 hi;
 };
 
-struct PoseFlags12Bit4
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
-};
-
 struct RecPos
 {
     u8 filler0[0x10];

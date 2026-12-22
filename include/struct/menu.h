@@ -2,10 +2,12 @@
 #define GUARD_STRUCT_MENU_H
 
 #include "global.h"
+#include "struct/task.h"
 
 struct Menu
 {
-    u8 filler0[0x34 - 0x0];
+    struct Task task;
+    u8 filler1C[0x34 - 0x1C];
     u16 unk34;
     u8 filler36[0x44 - 0x36];
     u16 unk44;

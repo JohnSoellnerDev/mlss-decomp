@@ -8,7 +8,6 @@
 #include "struct/half_bit0.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/sprite_flag_bits.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"

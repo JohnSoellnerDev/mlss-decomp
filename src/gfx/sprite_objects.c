@@ -3233,7 +3233,7 @@ void task_init_map(struct TaskNode *task)
     slot = &gWorld->cur;
     stateMem = heap_alloc2(0x34, 0, gMapTableTag, 0);
     *slot = (struct Owner *)owner_init_state(stateMem, 7, (u8 *)gMapTableTag);
-    set_flag_2_2((u8 *)gWorld->cur);
+    set_flag_2_2((struct Task *)gWorld->cur);
     pickTable = (u8 *)gTaskPickTable + (gWorld->unk2B6 << 5);
     gWorld->unk1C = pickTable;
     pickWeight = pickTable[0] & 0x7F;
@@ -3618,7 +3618,7 @@ void task_free_blocks(struct TaskNode *task)
         struct World **world = &gWorld;
 
         release_block(((struct SubState *)(*world)->scene)->inner48->block8);
-        set_flags_2_3((u8 *)(*world)->cur);
+        set_flags_2_3((struct Task *)(*world)->cur);
         *(u32 *)((*world)->slot4 + 0x280) =
             create_text_entry((u8 *)(*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
         *(u32 *)((*world)->slot4 + 0x284) =
@@ -4475,7 +4475,7 @@ void run_slot_script(s32 slot)
  * switches this task to world_begin_scene and runs it in the same frame. */
 void state_set_flags_and_run(struct SpriteTask *task)
 {
-    set_flags_2_3((void *)gWorld->cur);
+    set_flags_2_3((struct Task *)gWorld->cur);
     task->next = (TaskFunc)world_begin_scene;
     task->next(task);
 }
@@ -4499,7 +4499,7 @@ void state_clear_mode_bit(struct SpriteTask *task)
     if (gWorld->flags2BF.bits.bit5)
     {
         gWorld->flags2BF.bits.bit5 = 0;
-        set_flag_2_2((void *)gWorld->cur);
+        set_flag_2_2((struct Task *)gWorld->cur);
         task->next = state_wait_idle;
         task->next(task);
     }

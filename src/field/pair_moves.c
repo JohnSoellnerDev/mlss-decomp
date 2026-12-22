@@ -4,7 +4,6 @@
 #include "struct/bit1_bits.h"
 #include "struct/bit6_bits.h"
 #include "struct/bit4_bits.h"
-#include "struct/bit2_bits.h"
 #include "struct/hit_entry.h"
 #include "struct/pair_sub.h"
 #include "struct/room.h"

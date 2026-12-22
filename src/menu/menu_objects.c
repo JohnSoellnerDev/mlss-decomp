@@ -24,6 +24,7 @@
 #include "struct/menu_task.h"
 #include "struct/menu_scene.h"
 #include "struct/menu_sprite_obj.h"
+#include "struct/task.h"
 
 /* MenuTable.unk32: palette fade flags. */
 #define PALETTE_FADE_NO_OBJ 1 /* no OBJ rows to fade */
@@ -69,13 +70,13 @@ static inline void menu_obj_release(struct MenuSpriteObj *obj)
         obj->vtable = gMenuVtable;
         if (obj->child20 != 0)
         {
-            task_remove((struct ListNode *)obj->child20, 3);
+            task_remove((struct Task *)obj->child20, 3);
         }
         if (obj->child24 != 0)
         {
             menu_obj_free(obj->child24, 3);
         }
-        task_remove((struct ListNode *)obj, 3);
+        task_remove((struct Task *)obj, 3);
     }
 }
 
@@ -171,13 +172,13 @@ void menu_obj_teardown(struct MenuSpriteObj *obj, u32 kind)
     obj->vtable = gMenuVtable;
     if (obj->child20 != NULL)
     {
-        task_remove((struct ListNode *)obj->child20, 3);
+        task_remove((struct Task *)obj->child20, 3);
     }
     if (obj->child24 != NULL)
     {
         menu_obj_free(obj->child24, 3);
     }
-    task_remove((struct ListNode *)obj, kind);
+    task_remove((struct Task *)obj, kind);
 }
 
 /* Sets up a menu object as task `kind` with the menu vtable and cursor at 0, then creates its
@@ -186,12 +187,12 @@ struct MenuSpriteObj *menu_obj_init_sprite_fade(struct MenuSpriteObj *obj, u8 ki
 {
     struct MenuSpriteObj *sprite;
 
-    task_insert((struct ListNode *)obj, kind, tag);
+    task_insert((struct Task *)obj, kind, tag);
     obj->vtable = gMenuVtable;
     obj->cursor1C = 0;
     obj->state1D = 0;
     sprite = heap_alloc2(0x1C, 0, gTagSdrw, 0);
-    task_insert((struct ListNode *)sprite, 8, gTagSdrw);
+    task_insert((struct Task *)sprite, 8, gTagSdrw);
     sprite->vtable = gClassDd28;
     obj->child20 = sprite;
     obj->child24 = menu_obj_init(heap_alloc2(0x5C, 0, gTagFade, 0), 8, gTagFade, 1);
@@ -204,7 +205,7 @@ struct MenuSpriteObj *menu_obj_init_sprite_fade(struct MenuSpriteObj *obj, u8 ki
  * menu_obj_init_sprite_fade, it creates no sprite or fade children. */
 struct MenuSpriteObj *menu_obj_insert_sprite_class(struct MenuSpriteObj *obj, u8 kind, const void *tag)
 {
-    task_insert((struct ListNode *)obj, kind, tag);
+    task_insert((struct Task *)obj, kind, tag);
     obj->vtable = gClassDd28;
     return obj;
 }
@@ -220,8 +221,8 @@ struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u
     u8 count;
 
     count = entryCount;
-    task_insert((struct ListNode *)obj, kind, tag);
-    obj->vtable = gMenuTableVtable;
+    task_insert(&obj->task, kind, tag);
+    obj->task.vtable = gMenuTableVtable;
     obj->buf1C = heap_alloc(0x400, 0, gMenuObjBufTag, 0);
     obj->buf20 = heap_alloc(0x258, 0, gMenuObjBuf2Tag, 0);
     cpu_set(menu_obj_routine, obj->buf20, 0x04000096); /* 0x96 words */
@@ -1063,7 +1064,7 @@ void menu_table_update(struct MenuTable *obj)
                 struct TableEntry *entry;
                 s32 n;
 
-                obj->vtable = gMenuTableVtable;
+                obj->task.vtable = gMenuTableVtable;
                 entry = obj->entries2C;
                 for (n = 0; n < obj->count24; n++, entry++)
                 {
@@ -1084,7 +1085,7 @@ void menu_table_update(struct MenuTable *obj)
                     heap_free_a(obj->buf20);
                 if (obj->buf1C != NULL)
                     heap_free_a(obj->buf1C);
-                task_remove((struct ListNode *)obj, 3);
+                task_remove(&obj->task, 3);
             }
         }
         else
@@ -1105,7 +1106,7 @@ void menu_table_update(struct MenuTable *obj)
                 struct TableEntry *entry;
                 s32 n;
 
-                obj->vtable = gMenuTableVtable;
+                obj->task.vtable = gMenuTableVtable;
                 entry = obj->entries2C;
                 for (n = 0; n < obj->count24; n++, entry++)
                 {
@@ -1126,7 +1127,7 @@ void menu_table_update(struct MenuTable *obj)
                     heap_free_a(obj->buf20);
                 if (obj->buf1C != NULL)
                     heap_free_a(obj->buf1C);
-                task_remove((struct ListNode *)obj, 3);
+                task_remove(&obj->task, 3);
             }
         }
         else
@@ -1152,8 +1153,7 @@ extern const u8 gScreenBgPalette[];
 /* A palette test screen (a task; screen_obj_setup, screen_obj_update). */
 struct PalTestScreen
 {
-    u8 filler0[0x18];
-    void *unk18;                /* class: gScreenObjClass */
+    struct Task task;
     void *unk1C;                /* its sprite object */
     u16 unk20;                  /* 1 while palette unk47 is loaded into slot 0 */
     u16 unk22;
@@ -1168,9 +1168,7 @@ struct PalTestScreen
 
 struct ScreenChild
 {
-    u8 filler0[0x14];
-    struct PalTestScreen *unk14;
-    void *unk18;
+    struct Task task;
     u8 unk1C;
 };
 
@@ -1341,7 +1339,7 @@ void menu_obj_free(struct MenuTable *menu, u32 taskKind)
     s32 index;
     u8 entryFlags;
 
-    menu->vtable = gMenuTableVtable;
+    menu->task.vtable = gMenuTableVtable;
     entry = menu->entries2C;
     for (index = 0; index < menu->count24; index++, entry++)
     {
@@ -1371,7 +1369,7 @@ void menu_obj_free(struct MenuTable *menu, u32 taskKind)
     {
         heap_free_a(menu->buf1C);
     }
-    task_remove((struct ListNode *)menu, taskKind);
+    task_remove(&menu->task, taskKind);
 }
 
 struct SprHead
@@ -1391,20 +1389,20 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, u8 *a
     void *sprite;
     s32 spriteAttr;
 
-    task_insert((struct ListNode *)obj, prio, arg);
-    obj->unk18 = gScreenObjClass;
+    task_insert(&obj->task, prio, arg);
+    obj->task.vtable = gScreenObjClass;
     obj->unk20 = 0;
     obj->unk46 = 0;
     obj->unk24 = 0;
     obj->unk22 = 0;
     child = heap_alloc2(0x20, 0, gScreenChildTag, 0);
-    task_insert((struct ListNode *)child, 8, gScreenChildTaskTag);
-    child->unk18 = gScreenChildClass;
+    task_insert(&child->task, 8, gScreenChildTaskTag);
+    child->task.vtable = gScreenChildClass;
     child->unk1C = 0;
     obj->unk4C = child;
     menu = heap_alloc2(0x5C, 0, gScreenMenuTag, 0);
     obj->unk50 = menu_obj_init(menu, 8, gScreenMenuTag, 0x10);
-    obj->unk4C->unk14 = obj;
+    obj->unk4C->task.parent = &obj->task;
     init_obj_09a8(0, 0, 0, 0);
     sprite = create_obj_de4(0, 0x1001, 0, -1, -1, -1, -1);
     obj->unk1C = sprite;
@@ -1486,7 +1484,7 @@ cursor_done:
     {
         if (screen != NULL)
         {
-            screen->unk18 = gScreenObjClass;
+            screen->task.vtable = gScreenObjClass;
             run_pending_obj_callbacks();
             if (screen->unk50 != NULL)
             {
@@ -1494,9 +1492,9 @@ cursor_done:
             }
             if (screen->unk4C != NULL)
             {
-                task_remove((struct ListNode *)screen->unk4C, 3);
+                task_remove(&screen->unk4C->task, 3);
             }
-            task_remove((struct ListNode *)screen, 3);
+            task_remove(&screen->task, 3);
         }
     }
 }
@@ -1532,7 +1530,7 @@ void obj_toggle_1c(struct MenuSpriteObj *obj)
  * menu table and its child task (if any) and removes the screen's own task. */
 void screen_obj_release(struct PalTestScreen *obj, u32 kind)
 {
-    obj->unk18 = gScreenObjClass;
+    obj->task.vtable = gScreenObjClass;
     run_pending_obj_callbacks();
     if (obj->unk50 != NULL)
     {
@@ -1540,16 +1538,16 @@ void screen_obj_release(struct PalTestScreen *obj, u32 kind)
     }
     if (obj->unk4C != NULL)
     {
-        task_remove((struct ListNode *)obj->unk4C, 3);
+        task_remove(&obj->unk4C->task, 3);
     }
-    task_remove((struct ListNode *)obj, kind);
+    task_remove(&obj->task, kind);
 }
 
 /* Sets up a screen's child object: inserts its task (kind, data), points its class at
  * gScreenChildClass and clears unk1C. Returns obj. */
 struct MenuSpriteObj *screen_child_init(struct MenuSpriteObj *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, data);
     obj->vtable = gScreenChildClass;
     obj->cursor1C = 0;
     return obj;

@@ -541,7 +541,7 @@ void object_teardown(struct Room *obj)
     // each of these holds its task node first
     set_flag_2_2(*(void **)obj->effect31C);
     set_flag_2_2(*(void **)obj->taskSlot);
-    set_flag_2_2((u8 *)obj);
+    set_flag_2_2(&obj->task);
     for (i = 0; i < obj->entryCount; i++)
     {
         struct ChildEntity *child;
@@ -583,7 +583,7 @@ void object_start_kind(struct Room *obj)
     obj_clear_vram(obj->map304);
     set_flag_2_2(obj->map304);
     set_irq_callback(2, 0);
-    obj->state = 2;
+    obj->task.state = 2;
     gFlowState = 2;
     if (gUnpackTailRoutine == 0)
         gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
@@ -612,7 +612,7 @@ void object_start_flag(struct Room *obj)
     obj_clear_vram(obj->map304);
     set_flag_2_2(obj->map304);
     set_irq_callback(2, 0);
-    obj->state = 2;
+    obj->task.state = 2;
     gFlowState = 2;
     if (gUnpackTailRoutine == 0)
         gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail;
@@ -645,7 +645,7 @@ void object_start_sign(struct Room *obj)
         obj->map304 = 0;
     }
     set_irq_callback(2, 0);
-    obj->state = 2;
+    obj->task.state = 2;
     gFlowState = 2;
     if (gUnpackTailRoutine == 0)
         gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
@@ -680,7 +680,7 @@ void obj_start_scene_mode2(struct Room *obj)
         obj->map304 = 0;
     }
     set_irq_callback(2, 0);
-    obj->state = 2;
+    obj->task.state = 2;
     gFlowState = 2;
     if (gUnpackTailRoutine == 0)
         gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
@@ -825,7 +825,7 @@ void obj_start_battle(struct Room *obj)
         obj->map304 = 0;
     }
     set_irq_callback(2, 0);
-    obj->state = 2;
+    obj->task.state = 2;
     gFlowState = 1;
     if (gUnpackTailRoutine == 0)
         gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail;
@@ -1009,7 +1009,7 @@ ByteArg f;
     obj->room = id;
     obj->flagsF9 |= 8;
     ((struct Bits3Of8 *)&obj->flagsF8)->b1 = 0;
-    obj->state = 0;
+    obj->task.state = 0;
 }
 
 // Leaves the scene after a defeat: tears down its parts if bit 4 of flags12D asks for it, then
@@ -1036,8 +1036,8 @@ void scene_transition_step(struct Room *obj)
     gameOverKind = read_var(0x1BE5);
     if (gameOverKind != 0)
     {
-        set_flag_2_2((u8 *)obj);
-        obj->state = 2;
+        set_flag_2_2(&obj->task);
+        obj->task.state = 2;
         block = heap_alloc2(0x68, 0, gTagOver, 0);
         overlay_init(block, 8, gTagOver, gameOverKind);
     }
@@ -1649,8 +1649,8 @@ void start_battle_block(struct Room *obj)
 {
     obj->saved2AC = obj->half2B4;
     obj->half2B4 = 0xFFFF;
-    set_flag_2_2((u8 *)obj);
-    obj->state = 2;
+    set_flag_2_2(&obj->task);
+    obj->task.state = 2;
     gFlowState = 1;
     if (gUnpackTailRoutine == 0)
         gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail;

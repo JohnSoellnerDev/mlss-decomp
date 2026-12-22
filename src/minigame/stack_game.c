@@ -24,6 +24,7 @@
 #include "struct/child_obj.h"
 #include "struct/group_obj.h"
 #include "struct/big_obj.h"
+#include "struct/task.h"
 
 struct DigitPanel;
 typedef u8 *(*InitBigFn)(void *, u32);
@@ -284,8 +285,7 @@ struct StageTarget
 
 struct StageObj
 {
-    u8 filler0[0x18];
-    struct StageClass *cls;
+    struct Task task;
     void *children;
     u8 filler20[0x28 - 0x20];
     void *sprite;
@@ -923,8 +923,8 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
     u32 *task;
     u16 *reg;
     u16 winPrio;
-    task_insert((struct ListNode *)obj, prio, data);
-    obj->cls = (struct StageClass *)gStageClass;
+    task_insert(&obj->task, prio, data);
+    obj->task.vtable = (struct StageClass *)gStageClass;
     timer_init_default((struct Timer *)(&obj->timer4C));
     obj->flags6E = 0;
     timer_set((struct Timer *)(&obj->timer4C), 0x20);
@@ -972,7 +972,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
     lookup_or_alloc_14b8(4, 0x5007, -1, 1);
     find_or_alloc_obj_slots(4, 0x5007, 0, 0, 0, &slots, -1);
     task = heap_alloc2(0x24, 0, gHeapTagTaskPart, 0);
-    task_insert((struct ListNode *)task, 8, gHeapTagTaskPart);
+    task_insert((struct Task *)task, 8, gHeapTagTaskPart);
     task[6] = (u32)gPartClass;
     task[8] = 0;
     task[7] = 0;
@@ -1081,7 +1081,7 @@ void obj_step_stages(struct StageObj *game)
         blend += 2;
         *blend = 0;     /* BLDY */
         if (game != NULL)
-            game->cls->behavior((u8 *)game + game->cls->thisOffset, 3);
+            task_delete(&game->task);
         return;
     default:
         break;
@@ -1795,9 +1795,9 @@ void obj_destroy_parts(struct EffectObj *obj, u32 flags)
         sprite_cls->update((u32)sprite + sprite_cls->thisOffset, 3);
     }
     obj_run_callbacks();
-    set_flags_2_3((u8 *)obj->unk14);
+    set_flags_2_3((struct Task *)obj->unk14);
     free_if_bit0_b(&obj->unk4C, 2);
-    task_remove((struct ListNode *)obj, flags);
+    task_remove((struct Task *)obj, flags);
 }
 
 /* Switches a particle puff to the particle class, then destroys its sprites (flags as in
@@ -2053,14 +2053,14 @@ struct EffectObj *obj_init_pair_e990(struct EffectObj *countdown, void *list)
 void obj_remove_ebf0(struct EffectObj *obj, u32 flags)
 {
     obj->unk18 = (u32)gPartClass;
-    task_remove((struct ListNode *)obj, flags);
+    task_remove((struct Task *)obj, flags);
 }
 
 /* Constructor of a part object: inserts obj into the task list as `kind`, sets its class to
  * gPartClass and clears unk1C and unk20. Returns obj. */
 struct EffectObj *init_vt_08cdebf0(struct EffectObj *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, data);
     obj->unk18 = (u32)gPartClass;
     obj->unk20 = 0;
     obj->unk1C = 0;

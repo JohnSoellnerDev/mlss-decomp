@@ -24,7 +24,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
-#include "struct/party_sprite_rec.h"
 #include "struct/motion_slot.h"
 #include "struct/flags20_d.h"
 #include "script/entity_cmds.h"

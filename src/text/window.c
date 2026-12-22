@@ -27,6 +27,7 @@
 #include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/byte_bits.h"
+#include "struct/task.h"
 
 struct FramePos
 {
@@ -38,7 +39,7 @@ struct FramePos
    on it and an arrow at each edge there is more map beyond. */
 struct MapWindow
 {
-    u8 filler0[0x1C];
+    struct Task task;
     s16 scrollX;
     s16 scrollY;
     u16 mapWidth;       /* pixels */
@@ -55,15 +56,6 @@ struct MapWindow
     u8 *block;
     u8 *map;
     u8 *fader;          /* fades the screen in and out */
-};
-
-/* window task header: state, linked block and class pointer */
-struct WinHead
-{
-    u8 state;
-    u8 filler1[0x13];
-    u8 *block14;
-    u32 class18;
 };
 
 extern struct FramePos gWindowSpritePoints[];
@@ -88,8 +80,8 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
     u8 *map;
     struct Sys *sys;
 
-    task_insert((struct ListNode *)window, kind, taskData);
-    ((struct WinHead *)window)->class18 = (u32)gWindowStateClass;
+    task_insert(&window->task, kind, taskData);
+    ((struct Task *)window)->vtable = gWindowStateClass;
     *(u16 *)0x02000000 = 0; /* display control: everything off */
     sys = &gSys;
     sys->palMask = 0; /* no palettes to reload */
@@ -113,16 +105,16 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
         }
     }
     block = heap_alloc2(0x1C, 0, gWindowCreateBlockTag, 1);
-    task_insert((struct ListNode *)block, 8, gWindowCreateBlockTag);
-    ((struct WinHead *)block)->class18 = (u32)gWindowSubBlockClass;
+    task_insert((struct Task *)block, 8, gWindowCreateBlockTag);
+    ((struct Task *)block)->vtable = gWindowSubBlockClass;
     window->block = block;
     *(struct MapWindow **)(block + 0x14) = window;
-    set_flag_2_2(block);
+    set_flag_2_2((struct Task *)block);
     fader =
         (u8 *)menu_obj_init(heap_alloc2(0x5C, 0, gWindowCreateBlock2Tag, 0), 8, gWindowCreateBlock2Tag, 8);
     window->fader = fader;
     *(struct MapWindow **)(fader + 0x14) = window;
-    set_flag_2_2(fader);
+    set_flag_2_2((struct Task *)fader);
     map = (u8 *)map_obj_start(heap_alloc2(0x59C, 0, gWindowCreateSpriteTag, 0), 8, gWindowCreateSpriteTag,
                               window->mapLayout, window->scrollX, window->scrollY, window->fader);
     window->map = map;
@@ -144,7 +136,7 @@ void window_state_step(struct MapWindow *window)
     struct Sys *sys;
     struct FramePos *points;
 
-    switch (((struct WinHead *)window)->state)
+    switch (((struct Task *)window)->state)
     {
     case 0:
         if (*(s16 *)(window->map + 0x1C) != 0) /* map still loading */
@@ -166,22 +158,22 @@ void window_state_step(struct MapWindow *window)
         window->marker = (u8 *)create_obj_de4(0, 0x80FD, 1, -1, -1, -1, -1);
         obj_load_record((struct Sprite *)window->marker, 0, -1, NULL, 0);
         ((struct SpriteFlags *)window->marker)->lo2 = 2;
-        set_flags_2_3(window->block);
+        set_flags_2_3((struct Task *)window->block);
         copy_track_limits(window->map, 2, width, height);
-        ((struct WinHead *)window)->state = 1;
+        ((struct Task *)window)->state = 1;
         break;
     case 1:
         if (gUnpackQueueCount != 0)
         {
             break;
         }
-        set_flags_2_3(window->fader);
+        set_flags_2_3((struct Task *)window->fader);
         sprite_update_cd0((struct Sprite *)window->marker);
         window->scrollX = window->markerX - 0x78;
         window->scrollY = window->markerY - 0x58;
         scroll_clamp((struct WinObj *)window);
         scene_update_sprites((u8 *)window);
-        ((struct WinHead *)window)->state = 2;
+        ((struct Task *)window)->state = 2;
         break;
     case 2:
         if (window->marker[0x13] & 3)
@@ -193,12 +185,12 @@ void window_state_step(struct MapWindow *window)
         display_start_fade((struct MenuTable *)window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
         *(u16 *)0x02000000 =
             DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_1D_MAP;
-        ((struct WinHead *)window)->state = 3;
+        ((struct Task *)window)->state = 3;
         break;
     case 3:
         if ((u8)display_fade_running((struct MenuTable *)window->fader) == 0) /* faded in */
         {
-            ((struct WinHead *)window)->state = 4;
+            ((struct Task *)window)->state = 4;
         }
         break;
     case 4:
@@ -206,7 +198,7 @@ void window_state_step(struct MapWindow *window)
         {
             display_start_fade((struct MenuTable *)window->fader, 4, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
             set_slot_value(0x61, -1);
-            ((struct WinHead *)window)->state = 5;
+            ((struct Task *)window)->state = 5;
         }
         else
         {
@@ -223,10 +215,10 @@ void window_state_step(struct MapWindow *window)
         {
             break;
         }
-        set_flags_2_3(((struct WinHead *)window)->block14);
+        set_flags_2_3(((struct Task *)window)->parent);
         if (window != NULL)
         {
-            ((struct WinHead *)window)->class18 = (u32)gWindowStateClass;
+            ((struct Task *)window)->vtable = gWindowStateClass;
             run_pending_obj_callbacks();
             if (window->map != NULL)
             {
@@ -235,17 +227,17 @@ void window_state_step(struct MapWindow *window)
             if (window->block != NULL)
             {
                 *(u32 *)(window->block + 0x18) = (u32)gWindowSubBlockClass;
-                task_remove((struct ListNode *)window->block, 3);
+                task_remove((struct Task *)window->block, 3);
             }
             if (window->fader != NULL)
             {
                 menu_obj_free((struct MenuTable *)window->fader, 3);
             }
-            task_remove((struct ListNode *)window, 3);
+            task_remove(&window->task, 3);
         }
         break;
     }
-    if ((u8)(((struct WinHead *)window)->state - 3) <= 2)
+    if ((u8)(((struct Task *)window)->state - 3) <= 2)
     {
         update_obj_list();
     }
@@ -360,14 +352,11 @@ struct BoxOpts
 
 struct TextBox
 {
-    u8 state;
-    u8 filler1[0x14 - 1];
-    void *unk14;
-    const void *unk18;
+    struct Task task;
     s8 unk1C;
     s8 unk1D;
     u8 filler1E[0x20 - 0x1E];
-    struct TextChild *unk20;
+    struct Task *unk20;
     void *unk24;
     void *unk28;
     void *unk2C;
@@ -384,13 +373,6 @@ struct TextBox
     u8 filler46[0x48 - 0x46];
     u8 unk48[8];
     void *unk50;
-};
-
-struct TextChild
-{
-    u8 filler0[0x14];
-    struct TextBox *owner;
-    const void *desc;
 };
 
 /* A box's open/close animation, drawn as window 0 (window_anim_step). */
@@ -413,8 +395,7 @@ struct AnimWinFlags
 
 struct WinObj
 {
-    u8 filler0[0x18];
-    u32 klass18;
+    struct Task task;
     s16 unk1C;
     s16 unk1E;
     u16 unk20;
@@ -476,7 +457,7 @@ keep_y:
  * (each one only if set), then removes the window's task of the given kind. */
 void window_free(struct WinObj *w, u32 kind)
 {
-    w->klass18 = (u32)gWindowStateClass;
+    w->task.vtable = gWindowStateClass;
     run_pending_obj_callbacks();
     if (w->unk44 != 0)
     {
@@ -485,13 +466,13 @@ void window_free(struct WinObj *w, u32 kind)
     if (w->unk40 != 0)
     {
         *(u32 *)(w->unk40 + 0x18) = (u32)gWindowSubBlockClass;
-        task_remove((struct ListNode *)w->unk40, 3);
+        task_remove((struct Task *)w->unk40, 3);
     }
     if (w->unk48 != 0)
     {
         menu_obj_free((struct MenuTable *)w->unk48, 3);
     }
-    task_remove((struct ListNode *)w, kind);
+    task_remove(&w->task, kind);
 }
 
 /* Sets a window sub-block's class (+0x18) to gWindowSubBlockClass, then removes it from its task list with
@@ -640,15 +621,15 @@ void window_anim_step(struct AnimWin *win)
 
 struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
 {
-    struct TextChild *child;
+    struct Task *child;
     u8 *buf;
     u16 *map;
     vu16 *bg;
     vu16 *ofs;
     u32 aligned;
     u32 zeroWord;
-    task_insert((struct ListNode *)tb, prio, tag);
-    tb->unk18 = gDescTextbox;
+    task_insert(&tb->task, prio, tag);
+    tb->task.vtable = gDescTextbox;
     gBldCntShadow = 0xBF;
     gBldYShadow = 0x10;
     *((u16 *)(((u8 *)(&gBldYShadow)) - 0x54)) = 0;
@@ -657,10 +638,10 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     ((struct BoxOpts *)(&tb->unk3C))->mode = mode;
     serial_link_enable();
     child = heap_alloc2(0x1C, 0, gTagOtdr, 0);
-    task_insert((struct ListNode *)child, 8, gTagOtdr);
-    child->desc = gDescChild;
+    task_insert(child, 8, gTagOtdr);
+    child->vtable = gDescChild;
     tb->unk20 = child;
-    child->owner = tb;
+    child->parent = &tb->task;
     tb->unk3D = 0;
     tb->unk1C = 0x10;
     tb->unk40 = heap_alloc(0x800, 1, gTagWinMap, 0);
@@ -781,7 +762,7 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     {
         window_place(tb->unk48, tb->unk40, 9, 4, 0xC, 0xD, 0xC800);
         tb->unk3E = (((u32)tb->unk3C) << 28) >> 29;
-        tb->state = 2;
+        tb->task.state = 2;
     }
     bg = &gBg0CntShadow;
     *(bg++) = 0x1805;
@@ -815,7 +796,7 @@ void textbox_task_step(struct TextBox *tb)
 {
     s8 anim;
 
-    switch (tb->state)
+    switch (tb->task.state)
     {
     case 0:
     {
@@ -826,7 +807,7 @@ void textbox_task_step(struct TextBox *tb)
         t = tb->unk1C;
         if (t != 0)
             break;
-        tb->state = 1;
+        tb->task.state = 1;
         break;
     }
 
@@ -849,7 +830,7 @@ void textbox_task_step(struct TextBox *tb)
             window_place(&tb->unk48, tb->unk40, 9, 4, 0xC, 0xD, 0xC800);
             tb->unk3E = ((struct BoxOpts *)&tb->unk3C)->lang;
             set_slot_value(0x60, -1);
-            tb->state = 2;
+            tb->task.state = 2;
             break;
         }
         if (gSys.keys[0].pressed & 2)
@@ -858,10 +839,10 @@ void textbox_task_step(struct TextBox *tb)
             {
                 tb->unk1C = 0x10;
                 set_slot_fields(0, 0, 0x10);
-                tb->state = 8;
+                tb->task.state = 8;
                 break;
             }
-            tb->state = 6;
+            tb->task.state = 6;
             break;
         }
         if (gSys.keys[0].fired & 0x40)
@@ -893,7 +874,7 @@ void textbox_task_step(struct TextBox *tb)
                                      gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6],
                                      gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 1]);
                 set_slot_value(0x5F, -1);
-                tb->state = 3;
+                tb->task.state = 3;
                 break;
             }
             if ((gSys.keys[0].pressed & 0x10) == 0)
@@ -913,7 +894,7 @@ void textbox_task_step(struct TextBox *tb)
                                      gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 2],
                                      gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 3]);
                 set_slot_value(0x5F, -1);
-                tb->state = 4;
+                tb->task.state = 4;
                 break;
             }
             if ((gSys.keys[0].pressed & 0x10) == 0)
@@ -932,7 +913,7 @@ void textbox_task_step(struct TextBox *tb)
                                      gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 4],
                                      gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 5]);
                 set_slot_value(0x5F, -1);
-                tb->state = 5;
+                tb->task.state = 5;
                 break;
             }
             if ((gSys.keys[0].pressed & 0x10) == 0)
@@ -961,7 +942,7 @@ void textbox_task_step(struct TextBox *tb)
                     tb->unk48[0] |= 1;
                     tb->unk48[1] = 7;
                     set_slot_value(0x60, -1);
-                    tb->state = 1;
+                    tb->task.state = 1;
                     break;
                 }
                 ((struct BoxOpts *)&tb->unk3C)->lang = tb->unk3E;
@@ -970,11 +951,11 @@ void textbox_task_step(struct TextBox *tb)
                     gBgRequestPtr->win0On = 1;
                     tb->unk48[0] |= 1;
                     tb->unk48[1] = 7;
-                    tb->state = 8;
+                    tb->task.state = 8;
                 }
                 else
                 {
-                    tb->state = 6;
+                    tb->task.state = 6;
                 }
                 set_slot_value(0x60, -1);
                 obj_release_slots(tb->unk50);
@@ -1020,7 +1001,7 @@ void textbox_task_step(struct TextBox *tb)
             tb->unk48[1] = 7;
             *(u16 *)0x02000000 &= 0xFEFF;
             set_slot_value(0x60, -1);
-            tb->state = 1;
+            tb->task.state = 1;
             break;
         }
         window_anim_step((struct AnimWin *)&tb->unk48);
@@ -1052,7 +1033,7 @@ void textbox_task_step(struct TextBox *tb)
             tb->unk1D = 0x10;
             serial_schedule(0, 0x10, 0);
             set_slot_value(0x60, -1);
-            tb->state = 1;
+            tb->task.state = 1;
             break;
         }
         window_anim_step((struct AnimWin *)&tb->unk48);
@@ -1081,7 +1062,7 @@ void textbox_task_step(struct TextBox *tb)
             tb->unk48[1] = 7;
             *(u16 *)0x02000000 &= 0xFEFF;
             set_slot_value(0x60, -1);
-            tb->state = 1;
+            tb->task.state = 1;
             break;
         }
         window_anim_step((struct AnimWin *)&tb->unk48);
@@ -1102,7 +1083,7 @@ void textbox_task_step(struct TextBox *tb)
         textbox_setup_tiles((struct TextboxObj *)tb);
         textbox_place((struct TextboxObj *)tb);
         tb->unk1C = 0xF0;
-        tb->state = 7;
+        tb->task.state = 7;
         break;
 
     case 7:
@@ -1121,7 +1102,7 @@ void textbox_task_step(struct TextBox *tb)
                 tb->unk48[0] |= 1;
                 tb->unk48[1] = 7;
             }
-            tb->state = 8;
+            tb->task.state = 8;
             break;
         }
         window_anim_step((struct AnimWin *)&tb->unk48);
@@ -1146,10 +1127,10 @@ void textbox_task_step(struct TextBox *tb)
                 break;
             if (tb != 0)
             {
-                tb->unk18 = gDescTextbox;
+                tb->task.vtable = gDescTextbox;
                 run_pending_obj_callbacks();
                 if (tb->unk20 != 0)
-                    task_remove((struct ListNode *)tb->unk20, 3);
+                    task_remove(tb->unk20, 3);
                 if (tb->unk40 != 0)
                     heap_free_a(tb->unk40);
                 if (tb->unk24 != 0)
@@ -1164,7 +1145,7 @@ void textbox_task_step(struct TextBox *tb)
                 gSys.keys[0].interval = 2;
                 *(u16 *)0x02000000 = 0;
                 *(u16 *)0x02000050 = 0x10;
-                task_remove((struct ListNode *)tb, 3);
+                task_remove(&tb->task, 3);
             }
             scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 3);
             return;
@@ -1174,10 +1155,10 @@ void textbox_task_step(struct TextBox *tb)
             break;
         if (tb != 0)
         {
-            tb->unk18 = gDescTextbox;
+            tb->task.vtable = gDescTextbox;
             run_pending_obj_callbacks();
             if (tb->unk20 != 0)
-                task_remove((struct ListNode *)tb->unk20, 3);
+                task_remove(tb->unk20, 3);
             if (tb->unk40 != 0)
                 heap_free_a(tb->unk40);
             if (tb->unk24 != 0)
@@ -1192,7 +1173,7 @@ void textbox_task_step(struct TextBox *tb)
             gSys.keys[0].interval = 2;
             *(u16 *)0x02000000 = 0;
             gBldCntShadow = 0x10;
-            task_remove((struct ListNode *)tb, 3);
+            task_remove(&tb->task, 3);
         }
         scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 0);
         return;
@@ -1358,18 +1339,9 @@ struct TextboxFlags
     u8 hi : 1;
 } __attribute__((packed));
 
-struct TaskDescObj
-{
-    u8 filler0[0x18];
-    const void *desc;
-};
-
 struct TextboxObj
 {
-    u8 state;
-    u8 filler1[0x14 - 1];
-    void *unk14;
-    const void *unk18;
+    struct Task task;
     u8 unk1C;
     u8 filler1D[0x20 - 0x1D];
     void *unk20;
@@ -1492,12 +1464,12 @@ void textbox_emit_oam(struct TextboxObj *task)
     u8 x;
     s32 i;
     u16 bit;
-    box = task->unk14;
+    box = (struct TextboxObj *)task->task.parent;
     oam = gSys.oamCur;
     x = 0x40;
     if (((s8)box->unk48[1]) == 0)
     {
-        switch (box->state)
+        switch (box->task.state)
         {
         case 3:
         case 4:
@@ -1614,8 +1586,8 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
     u16 tile;
     s32 row;
     s32 x;
-    task_insert((struct ListNode *)obj, prio, data);
-    obj->unk18 = gTaskDescrTextbox;
+    task_insert(&obj->task, prio, data);
+    obj->task.vtable = gTaskDescrTextbox;
     p = &gBldCntShadow;
     *p = 0xBF;
     gBldYShadow = 0x10;
@@ -1632,10 +1604,10 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
         base[0x8C0] = 1;
     }
     child = heap_alloc2(0x1C, 0, gTagBoxTask, 0);
-    task_insert((struct ListNode *)child, 8, gTagBoxTask);
-    child->unk18 = gTaskDescrBox;
+    task_insert(&child->task, 8, gTagBoxTask);
+    child->task.vtable = gTaskDescrBox;
     obj->unk34 = child;
-    child->unk14 = obj;
+    child->task.parent = &obj->task;
     obj->unk1C |= 1;
     *((u16 *)(&obj->unk3C)) = 0;
     obj->filler1D[0] = 0x10;
@@ -1758,7 +1730,7 @@ void textbox_free(struct TextboxObj *obj, u32 taskKind)
     u8 *sys;
     struct SysFlags888 *sysFlags;
 
-    obj->unk18 = gTaskDescrTextbox;
+    obj->task.vtable = gTaskDescrTextbox;
     if (obj->unk34)
         task_remove(obj->unk34, 3);
     if (obj->unk38)
@@ -1786,7 +1758,7 @@ void textbox_free(struct TextboxObj *obj, u32 taskKind)
         *dispcntShadow = zero;
         dispcntShadow[0x28] = zero;
     }
-    task_remove((struct ListNode *)obj, taskKind);
+    task_remove(&obj->task, taskKind);
 }
 
 #define CHANNEL_SLICE 0x3C00
@@ -1814,7 +1786,7 @@ void textbox_step(struct TextboxObj *obj)
     u32 nextIndex;
     u16 *spriteAttr;
 
-    switch (obj->state)
+    switch (obj->task.state)
     {
     case 0:
         if (((s8 *)&obj->unk40)[1] > 0)
@@ -1827,7 +1799,7 @@ void textbox_step(struct TextboxObj *obj)
                 ((struct ByteBits *)&obj->unk1C)->b0 = 1;
                 textbox_place_rect(obj, gLangBoxSize[gSys.lang * 10 + 2], gLangBoxSize[gSys.lang * 10 + 3]);
                 ((u16 *)*(void **)obj->unk48)[1] = 0x62;
-                obj->state = 1;
+                obj->task.state = 1;
             }
         }
         else if (gSys.keys[0].pressed & A_BUTTON)
@@ -1837,7 +1809,7 @@ void textbox_step(struct TextboxObj *obj)
             ((s8 *)&obj->unk40)[1] = 7;
             set_slot_value(0x60, 0xFFFFFFFF);
             if (obj->unk1C & 1)
-                obj->state = 5;
+                obj->task.state = 5;
         }
         else if (gSys.keys[0].pressed & KEY_LEFT_RIGHT)
         {
@@ -1865,7 +1837,7 @@ void textbox_step(struct TextboxObj *obj)
                 textbox_place_rect(obj, gLangBoxSize[gSys.lang * 10 + 4], gLangBoxSize[gSys.lang * 10 + 5]);
                 gBgRequestPtr->outObj = 1;
                 obj_release_slots(*(void **)obj->unk48);
-                obj->state = 2;
+                obj->task.state = 2;
             }
         }
         else if (gSys.keys[0].pressed & A_BUTTON)
@@ -1875,7 +1847,7 @@ void textbox_step(struct TextboxObj *obj)
             ((s8 *)&obj->unk40)[1] = 7;
             set_slot_value(0x60, 0xFFFFFFFF);
             if (obj->unk1C & 1)
-                obj->state = 5;
+                obj->task.state = 5;
         }
         else if (gSys.keys[0].pressed & KEY_LEFT_RIGHT)
         {
@@ -1934,7 +1906,7 @@ void textbox_step(struct TextboxObj *obj)
             dma_copy_or_queue(obj->unk28 + 0x2000, (void *)0x06002000, MAP_BYTES, 0, 0x20);
             obj->filler1D[0] = 0xF0;
             *(u16 *)0x02000000 &= 0xFBFF;
-            obj->state = 4;
+            obj->task.state = 4;
             break;
         }
         ((struct SaveTextbox *)obj)->saveIndex = nextIndex;
@@ -1954,7 +1926,7 @@ void textbox_step(struct TextboxObj *obj)
         dma_copy_or_queue(obj->unk24 + 0xB400, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
         dma_copy_or_queue(obj->unk28 + 0x1800, (void *)0x06002000, MAP_BYTES, 0, 0x20);
         obj->filler1D[0] = 0xF0;
-        obj->state = 3;
+        obj->task.state = 3;
         break;
     case 3:
     case 4:
@@ -1966,7 +1938,7 @@ void textbox_step(struct TextboxObj *obj)
             gBgRequestPtr->outBg2 = 0;
             ((struct ByteBits *)&obj->unk40)->b0 = 1;
             ((s8 *)&obj->unk40)[1] = 7;
-            obj->state = 5;
+            obj->task.state = 5;
         }
         break;
     case 5:
@@ -2001,8 +1973,8 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     s32 x;
     s32 y;
 
-    task_insert((struct ListNode *)obj, kind & 0xFF, tag);
-    obj->unk18 = gTextboxTaskClass;
+    task_insert(&obj->task, kind & 0xFF, tag);
+    obj->task.vtable = gTextboxTaskClass;
     p = &gBldCntShadow;
     *p = 0xBF;
     p += 2;
@@ -2093,7 +2065,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
    has closed, frees the textbox (as textbox_task_free does) and starts the next scene task. */
 void textbox_update(struct TextboxObj *obj)
 {
-    switch (obj->state)
+    switch (obj->task.state)
     {
     case 0:
     {
@@ -2114,7 +2086,7 @@ void textbox_update(struct TextboxObj *obj)
         gBgRequestPtr->win0On = 1;
         ((u8 *)&obj->unk38)[0] |= 1;
         ((u8 *)&obj->unk38)[1] = 7;
-        obj->state = 1;
+        obj->task.state = 1;
         break;
     }
     case 1:
@@ -2127,7 +2099,7 @@ void textbox_update(struct TextboxObj *obj)
             break;
         if (obj != NULL)
         {
-            obj->unk18 = gTextboxTaskClass;
+            obj->task.vtable = gTextboxTaskClass;
             if (obj->unk34 != NULL)
                 heap_free_a(obj->unk34);
             if (obj->unk20 != NULL)
@@ -2139,7 +2111,7 @@ void textbox_update(struct TextboxObj *obj)
             heap_free_b(obj->unk30);
             *(u16 *)0x02000000 = 0;
             *(u16 *)0x02000050 = 0;
-            task_remove((struct ListNode *)obj, 3);
+            task_remove(&obj->task, 3);
         }
         scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 2);
         break;
@@ -2168,7 +2140,7 @@ void textbox_place_style(struct TextboxObj *obj)
  * removes the object from the task list under kind. Used when a notice textbox closes. */
 void textbox_task_free(struct TextboxObj *obj, u32 kind)
 {
-    obj->unk18 = gTextboxTaskClass;
+    obj->task.vtable = gTextboxTaskClass;
     if (obj->unk34 != NULL)
         heap_free_a(obj->unk34);
     if (obj->unk20 != NULL)
@@ -2180,7 +2152,7 @@ void textbox_task_free(struct TextboxObj *obj, u32 kind)
     heap_free_b(obj->unk30);
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000050 = 0;
-    task_remove((struct ListNode *)obj, kind);
+    task_remove(&obj->task, kind);
 }
 
 /* Draws the object list into OAM: sorts it with the copied routine gSpriteSortRoutine, writes its objects
@@ -2237,7 +2209,7 @@ void textbox_place_anchor(struct TextboxObj *obj, s32 w, s32 h)
  * BLDCNT shadow (gBldCntShadow) is reset to its normal value. */
 void textbox_free_disable_link(struct TextboxObj *obj, u32 taskKind)
 {
-    obj->unk18 = gDescTextbox;
+    obj->task.vtable = gDescTextbox;
     run_pending_obj_callbacks();
     if (obj->unk20 != NULL)
         task_remove(obj->unk20, 3);
@@ -2255,21 +2227,21 @@ void textbox_free_disable_link(struct TextboxObj *obj, u32 taskKind)
     gSys.keys[0].interval = 2;
     *(u16 *)0x02000000 = 0;
     gBldCntShadow = 0x10;
-    task_remove((struct ListNode *)obj, taskKind);
+    task_remove(&obj->task, taskKind);
 }
 
 /* Inserts a description-box task at the given priority and points it at the box's description data. */
-struct TaskDescObj *task_descr_box_init(struct TaskDescObj *obj, u8 prio, u8 *data)
+struct Task *task_descr_box_init(struct Task *obj, u8 prio, u8 *data)
 {
-    task_insert((struct ListNode *)obj, prio, data);
-    obj->desc = gTaskDescrBox;
+    task_insert(obj, prio, data);
+    obj->vtable = gTaskDescrBox;
     return obj;
 }
 
 /* Inserts a child task at the given priority and points it at the child description data (gDescChild). */
-struct TaskDescObj *desc_child_init(struct TaskDescObj *obj, u8 prio, u8 *data)
+struct Task *desc_child_init(struct Task *obj, u8 prio, u8 *data)
 {
-    task_insert((struct ListNode *)obj, prio, data);
-    obj->desc = gDescChild;
+    task_insert(obj, prio, data);
+    obj->vtable = gDescChild;
     return obj;
 }

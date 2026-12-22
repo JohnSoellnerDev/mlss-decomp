@@ -67,18 +67,6 @@ struct ObjAux
     u16 unkC;
 };
 
-/* The same flags (gWorld byte 0x2C1) reached as a field of the world itself */
-struct WorldContact
-{
-    u8 filler0[0x2C1];
-    u8 b0 : 1;
-    u8 stage : 1;
-    u8 running : 1;
-    u8 rest : 5;
-    u8 filler2C2[0x2D6 - 0x2C2];
-    u16 unk2D6;
-};
-
 /* The two possible rewards of an action entry: each halfword holds a 5-bit weight and an 11-bit
    item id. */
 struct ActionDrops
@@ -724,12 +712,6 @@ struct MarkerFlagBits
     u8 bit4 : 1;
     u8 mid : 2;
     u8 bit7 : 1;
-};
-
-struct ActionHero
-{
-    u8 filler0[0x34];
-    u32 unk34;
 };
 
 /* Applies a marker's hit from obj to the part it touched: scales and subtracts the damage from the

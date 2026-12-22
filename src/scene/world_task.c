@@ -25,6 +25,8 @@
 #include "struct/actor_part.h"
 #include "struct/world_slot_rec.h"
 #include "struct/world_state.h"
+#include "struct/task.h"
+#include "struct/room.h"
 
 /* The high byte of gSys's key flags (0x79) as bits, the way effect_start clears them. */
 struct SysKeyFlagsHi
@@ -34,13 +36,6 @@ struct SysKeyFlagsHi
     u8 swapUpDown : 1;
     u8 swapRightLeft : 1;
     u8 hi2 : 2;
-};
-
-struct TaskOwner
-{
-    u8 filler0[0x14];
-    u8 *list;
-    void *type;
 };
 
 extern const u8 gTypeB[];
@@ -98,14 +93,14 @@ struct WorldPartGfx
  * flags and makes world_init the next frame function. When the parameters' byte 2 isn't set
  * (<= 0), it comes from byte 3 of the battle's 32-byte gTaskPickTable entry, or from
  * gEffectIndexTable when that is unset too. */
-struct TaskOwner *effect_start(struct TaskOwner *owner, u32 kind, void *tag, u8 *params)
+struct Task *effect_start(struct Task *owner, u32 kind, void *tag, u8 *params)
 {
     u8 *sys;
     u8 *flags;
     u8 value;
 
-    task_insert((struct ListNode *)owner, kind, tag);
-    owner->type = (void *)gTypeB;
+    task_insert(owner, kind, tag);
+    owner->vtable = gTypeB;
     gWorkBuf = params;
     sys = (u8 *)&gSys;
     mt19937_seed(*(struct Mt19937 **)(sys + 0x8D0), *(u32 *)(sys + 0x1C)); /* the generator's state buffer */
@@ -128,7 +123,7 @@ struct TaskOwner *effect_start(struct TaskOwner *owner, u32 kind, void *tag, u8 
         params[2] = value;
         if ((s8)value <= 0)
         {
-            value = gEffectIndexTable[*(u16 *)(owner->list + 0x124)];
+            value = gEffectIndexTable[((struct Room *)owner->parent)->room];
             params[2] = value;
         }
     }
@@ -146,7 +141,7 @@ void owner_release(u8 *owner, u32 mode)
     u8 *obj;
     struct WorldState *world;
 
-    ((struct TaskOwner *)owner)->type = (void *)gTypeB;
+    ((struct Task *)owner)->vtable = gTypeB;
     gSys.keys[1].delay = 10;
     gSys.keys[1].interval = 2;
     if (gWorld != NULL)
@@ -192,10 +187,10 @@ void owner_release(u8 *owner, u32 mode)
         heap_free(gWorkBuf);
         gWorkBuf = NULL;
     }
-    set_flags_2_3(((struct TaskOwner *)owner)->list);
+    set_flags_2_3(((struct Task *)owner)->parent);
     sys = (u8 *)&gSys;
     ((struct FlagBit6 *)(sys + 0x79))->b6 = 0;
-    task_remove((struct ListNode *)owner, mode);
+    task_remove((struct Task *)owner, mode);
 }
 
 void task_init_sprites(u32 *task);

@@ -7,8 +7,6 @@
 #include "struct/hero_work.h"
 #include "struct/actor_part.h"
 #include "struct/flags78_bits.h"
-#include "struct/flags77_bits.h"
-#include "struct/world_flag_bits.h"
 #include "struct/actor.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
@@ -69,12 +67,6 @@ struct PartBitsFlags
 {
     u8 low7 : 7;
     u8 bit7 : 1;
-};
-
-struct WorldInputBits
-{
-    u8 lo2 : 2;
-    u8 hi6 : 6;
 };
 
 struct Actor;

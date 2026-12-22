@@ -36,6 +36,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
+#include "struct/task.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 
@@ -1551,8 +1552,8 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     s32 *p;
     s32 level;
 
-    task_insert((struct ListNode *)obj, prio, tag);
-    obj->cls = (const struct RopeJumpClass *)gClassEaf8;
+    task_insert(&obj->task, prio, tag);
+    obj->task.vtable = (const struct RopeJumpClass *)gClassEaf8;
     timer_init_default((struct Timer *)(&obj->wait));
     timer_set((struct Timer *)(&obj->wait), 0x20);
     anim_task_start(heap_alloc2(0x24, 0, gAnimData, 0), 8, gAnimData, 0, 0x20);
@@ -1607,7 +1608,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     tilemap_write_entry(obj->unk44, 3, 0x1F, 0x1A, 0);
     tilemap_write_entry(obj->unk44, 4, 0, 0, 0x1F);
     task = heap_alloc2(0x24, 0, gTaskData2, 0);
-    task_insert((struct ListNode *)task, 8, gTaskData2);
+    task_insert((struct Task *)task, 8, gTaskData2);
     task->base.unk18 = (s32)gClassEb10;
     task->base.unk20 = 0;
     task->base.unk1C = 0;
@@ -1755,7 +1756,7 @@ void obj_end_sequence(struct Phase4Obj *obj, u32 flags)
     u8 *child;
     struct VtSlot *slot;
 
-    obj->cls = (const struct RopeJumpClass *)gClassEaf8;
+    obj->task.vtable = (const struct RopeJumpClass *)gClassEaf8;
     write_var(0x1CDE, obj->unk5C);
     if (obj->unk5C > 1)
         tween_groups_set_flag_bit(0x1F4, 1);
@@ -1795,9 +1796,9 @@ void obj_end_sequence(struct Phase4Obj *obj, u32 flags)
         slot->fn(child + slot->offset, 3);
     }
     obj_run_callbacks();
-    set_flags_2_3(obj->unk14);
+    set_flags_2_3(obj->task.parent);
     free_if_bit0_b(&obj->wait, 2);
-    task_remove((struct ListNode *)obj, flags);
+    task_remove(&obj->task, flags);
 }
 
 // The jump-rope minigame, one frame: runs the current phase (ROPE_JUMP_PHASE_*), then keeps
@@ -1848,7 +1849,7 @@ void obj_state_machine(struct Phase4Obj *obj)
         blend += 2;
         *blend = 0; // BLDY
         if (obj != NULL)
-            obj->cls->destroy((u8 *)obj + obj->cls->thisOffset, 3);
+            task_delete(&obj->task);
         return;
     default:
         break;
@@ -3215,13 +3216,13 @@ struct GridObj *path_init(struct GridObj *obj, u32 a1, u32 a2, u32 a3)
 void obj_remove_task_eb10(struct GridObj *obj, u32 flags)
 {
     obj->base.unk18 = (s32)gClassEb10;
-    task_remove((struct ListNode *)obj, flags);
+    task_remove((struct Task *)obj, flags);
 }
 
 /* Inserts obj as a task of the given kind, then sets its class to gClassEb10 and clears unk20 and unk1C. */
 struct GridObj *init_vt_08cdeb10(struct GridObj *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, data);
     obj->base.unk18 = (s32)gClassEb10;
     obj->base.unk20 = 0;
     obj->base.unk1C = 0;
@@ -3404,19 +3405,9 @@ struct VtA
     void (*fn)(void *, u32);
 };
 
-struct VtB
-{
-    u8 filler0[0x10];
-    s16 thisOff;
-    u16 filler_b;
-    void (*fn)(void *, u32);
-};
-
 struct ObjB
 {
-    u8 filler0[0x14];
-    void *owner; // the screen task that made it (obj_init_screen)
-    struct VtB *vt;
+    struct Task task;
     s32 unk1C;
     s32 unk20;
 };
@@ -3511,9 +3502,7 @@ extern const u8 gHeapTagProjectile[];
    destroyed by obj_destroy_all). */
 struct ChildStatesObj
 {
-    u8 filler0[0x14];
-    void *unk14;                    // passed to set_flags_2_3 when the screen is destroyed
-    struct VtB *vtbl;               // slot fn(this, 3) destroys it
+    struct Task task;
     struct VtObjRef *list;              // third argument of grid_lines_obj_step_motion (obj_init_empty)
     struct GridLinesObj *controls;  // the player-steered pair
     void *region;                   // second argument of grid_lines_obj_step_motion
@@ -4603,8 +4592,8 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
     u16 winPrio;
     s32 i;
 
-    task_insert((struct ListNode *)screen, prio, tag);
-    screen->vtbl = (void *)gClassEb68;
+    task_insert(&screen->task, prio, tag);
+    screen->task.vtable = gClassEb68;
     timer_init_default((struct Timer *)(&screen->timer));
     timer_set((struct Timer *)(&screen->timer), 0x20);
     anim_task_start(heap_alloc2(0x24, 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 0, 0x20);
@@ -4642,12 +4631,12 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
         *(u16 *)(window + 0xA2) = winPrio;
     }
     task = heap_alloc2(0x24, 0, gHeapTagScreenTask, 0);
-    task_insert((struct ListNode *)task, 8, gHeapTagScreenTask);
-    task->vt = (void *)gClassEb80;
+    task_insert(&task->task, 8, gHeapTagScreenTask);
+    task->task.vtable = gClassEb80;
     task->unk20 = 0;
     task->unk1C = 0;
     screen->childTask = task;
-    task->owner = screen;
+    task->task.parent = &screen->task;
     screen->group5005 = create_obj_group_5005(heap_alloc2(0x10, 0, gHeapTagScreenGroup5005, 0));
     screen->region = heap_alloc2(4, 0, gHeapTagScreenSlot, 0);
     screen->counter = (struct HolderObj *)obj_init_counter(heap_alloc2(0x14, 0, gHeapTagScreenCounter, 0));
@@ -4703,7 +4692,7 @@ void obj_destroy_all(struct ChildStatesObj *screen, u32 freeMem)
     struct VtObjRef *list;
     struct ObjB *childTask;
 
-    screen->vtbl = (void *)gClassEb68;
+    screen->task.vtable = gClassEb68;
     set_irq_callback(2, NULL);
     REG_DMA0CNT_H = 0;
     if (screen->tween != NULL)
@@ -4742,7 +4731,7 @@ void obj_destroy_all(struct ChildStatesObj *screen, u32 freeMem)
     childTask = screen->childTask;
     if (childTask != NULL)
     {
-        childTask->vt->fn((u8 *)childTask + childTask->vt->thisOff, 3);
+        task_delete(&childTask->task);
     }
     if (screen->window != NULL)
     {
@@ -4754,9 +4743,9 @@ void obj_destroy_all(struct ChildStatesObj *screen, u32 freeMem)
         list->vt->fn((u8 *)list + list->vt->thisOff, 3);
     }
     obj_run_callbacks();
-    set_flags_2_3(screen->unk14);
+    set_flags_2_3(screen->task.parent);
     free_if_bit0_b(&screen->timer, 2);
-    task_remove((struct ListNode *)screen, freeMem);
+    task_remove(&screen->task, freeMem);
 }
 
 /* Runs the screen's state machine for a frame: 0 reloads every palette and starts fading in,
@@ -4815,7 +4804,7 @@ void child_states_obj_run_state(struct ChildStatesObj *screen)
         }
         if (screen != NULL)
         {
-            screen->vtbl->fn((u8 *)screen + screen->vtbl->thisOff, 3);
+            task_delete(&screen->task);
         }
         return;
     }
@@ -5905,14 +5894,14 @@ void start_hblank_scroll_dma(void)
 void obj_remove_eb80(u8 *task, u32 flags)
 {
     *(u32 *)(task + 0x18) = (u32)gClassEb80;
-    task_remove((struct ListNode *)task, flags);
+    task_remove((struct Task *)task, flags);
 }
 
 /* Initialises a freshly allocated object of class gClassEb80: inserts it into the task list with
  * priority `kind`, sets its class pointer (+0x18) and clears the two words at +0x1C and +0x20. */
 u8 *init_vt_08cdeb80(u8 *obj, u8 kind, u8 *data)
 {
-    task_insert((struct ListNode *)obj, kind, data);
+    task_insert((struct Task *)obj, kind, data);
     *(u32 *)(obj + 0x18) = (u32)gClassEb80;
     *(u32 *)(obj + 0x20) = 0;
     *(u32 *)(obj + 0x1c) = 0;

@@ -2,11 +2,13 @@
 #define GUARD_STRUCT_METATILE_MAP_OBJ_H
 
 #include "global.h"
+#include "struct/task.h"
 
 /* The map object's metatile layers (as struct MetatileMapObj in scene/scene_overlay.c). */
 struct MetatileMapObj
 {
-    u8 filler0[0x1E - 0x0];
+    struct Task task;
+    u8 filler1C[0x1E - 0x1C];
     u16 selector;
     u8 filler20[0x26 - 0x20];
     u16 lastMapCols; /* mapCols of the last layer load_layer_columns loaded */

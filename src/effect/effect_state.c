@@ -6,12 +6,11 @@
 #include "struct/layer3_info.h"
 #include "struct/entity.h"
 #include "struct/owner_obj.h"
-#include "struct/task_desc.h"
+#include "struct/task.h"
 #include "struct/bit1_bits.h"
 #include "struct/motion_slot.h"
 #include "struct/flag_bits5.h"
 #include "struct/sys.h"
-#include "struct/list_node.h"
 #include "text/text_window.h"
 #include "scene/scene_modes.h"
 #include "structs.h"
@@ -922,7 +921,7 @@ u8 *init_effect_state(u8 *self, u32 inCharge, u32 kind, u8 *data)
     {
         baseTask = self + 4;
         *(u8 **)self = baseTask;
-        task_insert((struct ListNode *)baseTask, prio, data);
+        task_insert((struct Task *)baseTask, prio, data);
         *(const struct TaskDesc **)(baseTask + 0x18) = &gDefaultTaskDesc;
     }
     task = *(u8 **)self;
@@ -1660,7 +1659,7 @@ void teardown_effect_task(u8 *handle, u32 flags)
     {
         owner = *(u8 **)handle;
         *(const struct TaskDesc **)(owner + 0x18) = &gDefaultTaskDesc;
-        task_remove((struct ListNode *)owner, 0);
+        task_remove((struct Task *)owner, 0);
     }
     if (flags & 1)
     {
@@ -1742,22 +1741,22 @@ void step_status_1f8(struct OwnerObj **self)
    node at the default descriptor and removes the task; flags & 1 frees the slot's memory. */
 void task_slot_release(u8 *slot, u32 flags)
 {
-    struct ListNode *node = *(struct ListNode **)slot;
-    node->desc = (void *)&gTaskDescA;
+    struct Task *node = *(struct Task **)slot;
+    node->vtable = (void *)&gTaskDescA;
     if (flags == 0)
     {
         struct TaskDesc local_desc = gTaskDescA;
         u16 *desc_words;
         u8 *node_base;
-        node->desc = &local_desc;
+        node->vtable = &local_desc;
         desc_words = (u16 *)&local_desc;
         node_base = (u8 *)node - 4;
         desc_words[4] = (slot - node_base + gTaskDescA.thisOffset);
     }
     if (flags & 2)
     {
-        (*(struct ListNode **)slot)->desc = (void *)&gDefaultTaskDesc;
-        task_remove(*(struct ListNode **)slot, 0);
+        (*(struct Task **)slot)->vtable = (void *)&gDefaultTaskDesc;
+        task_remove(*(struct Task **)slot, 0);
     }
     if (flags & 1)
         heap_free_b(slot);
@@ -1772,20 +1771,20 @@ void *task_slot_attach(u8 *slot, u32 attach, u32 kind, u8 *data)
     u8 kind_byte = kind;
     if (attach != 0)
     {
-        struct ListNode *node = (struct ListNode *)(slot + 4);
-        *(struct ListNode **)slot = node;
+        struct Task *node = (struct Task *)(slot + 4);
+        *(struct Task **)slot = node;
         task_insert(node, kind_byte, data);
-        node->desc = (void *)&gDefaultTaskDesc;
+        node->vtable = (void *)&gDefaultTaskDesc;
     }
-    (*(struct ListNode **)slot)->desc = (void *)&gTaskDescA;
+    (*(struct Task **)slot)->vtable = (void *)&gTaskDescA;
     if (attach == 0)
     {
         struct TaskDesc local_desc = gTaskDescA;
         u16 *desc_words;
         u8 *node_base;
-        (*(struct ListNode **)slot)->desc = &local_desc;
+        (*(struct Task **)slot)->vtable = &local_desc;
         desc_words = (u16 *)&local_desc;
-        node_base = (u8 *)*(struct ListNode **)slot - 4;
+        node_base = (u8 *)*(struct Task **)slot - 4;
         desc_words[4] = (slot - node_base + gTaskDescA.thisOffset);
     }
     gLastTaskSlot = slot;
