@@ -2,7 +2,6 @@
  * button-sequence check. */
 
 #include "global.h"
-#include "struct/key_state.h"
 #include "struct/lo3_bits.h"
 #include "structs.h"
 #include "field/obj_child_forward.h"
@@ -291,7 +290,7 @@ u8 obj_test_mode(struct Room *room, u32 mode)
     {
     case 0:
     {
-        struct KeyState *keys = (struct KeyState *)room->keys;
+        struct KeyRecord *keys = (struct KeyRecord *)room->keys;
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
             struct BroKeyTable *bro = (struct BroKeyTable *)room->subA->u.bro.slot;
@@ -302,7 +301,7 @@ u8 obj_test_mode(struct Room *room, u32 mode)
     }
     case 1:
     {
-        struct KeyState *keys = (struct KeyState *)room->keys;
+        struct KeyRecord *keys = (struct KeyRecord *)room->keys;
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
             struct BroKeyTable *bro = (struct BroKeyTable *)room->subB->u.bro.slot;
@@ -313,7 +312,7 @@ u8 obj_test_mode(struct Room *room, u32 mode)
     }
     case 2:
     {
-        struct KeyState *keys = (struct KeyState *)room->keys;
+        struct KeyRecord *keys = (struct KeyRecord *)room->keys;
         struct BroKeyTable *bro = (struct BroKeyTable *)room->subB->u.bro.slot;
         if (keys->held & bro->unk6)
             break;
@@ -324,7 +323,7 @@ u8 obj_test_mode(struct Room *room, u32 mode)
     }
     case 3:
     {
-        struct KeyState *keys = (struct KeyState *)room->keys;
+        struct KeyRecord *keys = (struct KeyRecord *)room->keys;
         struct BroKeyTable *bro = (struct BroKeyTable *)room->subA->u.bro.slot;
         if (keys->held & bro->unk6)
             break;
@@ -334,7 +333,7 @@ u8 obj_test_mode(struct Room *room, u32 mode)
         break;
     }
     case 4:
-        if (((struct KeyState *)room->keys)->pressed & START_BUTTON)
+        if (((struct KeyRecord *)room->keys)->pressed & START_BUTTON)
             return 1;
         break;
     case 5:

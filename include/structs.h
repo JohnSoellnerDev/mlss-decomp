@@ -320,38 +320,6 @@ struct RopePoint
     s32 z;
 };
 
-/* A bro's place in a save slot's field state (as in scene/entity_update.c) */
-struct SaveBro
-{
-    u16 room;
-    u32 dir : 3;
-    u32 rest2 : 13;
-    s16 x;
-    s16 y;
-    s16 z;
-    s16 h;
-};
-
-/* The field state a save slot keeps (save slot + 4, written by obj_fill_sprite_entry) */
-struct SaveField
-{
-    u32 bitF8 : 1;
-    u32 bit208_0 : 1;
-    u32 bit208_1 : 1;
-    u32 bit208_2 : 1;
-    u32 bit208_3 : 1;
-    u32 bit208_4 : 1;
-    u32 hi26B : 3;
-    u32 unk9 : 1;
-    u32 mid246 : 3;
-    u32 midFA : 5;
-    u32 bit208_6 : 1;
-    u32 bit208_7 : 1;
-    u32 keys : 10;
-    u32 unk30 : 2;
-    struct SaveBro bros[2];
-};
-
 /* The same eight flags read as unsigned int bitfields (the value comes out word-sized) */
 struct SceneBitsW
 {

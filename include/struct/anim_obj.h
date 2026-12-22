@@ -18,7 +18,7 @@ struct AnimObj
     s32 unk40;
     u8 filler44[0x4C - 0x44];
     u32 unk4C;
-    struct AnimKeys *keys;
+    struct KeyRecord *keys;
     u8 filler54[0x58 - 0x54];
     u32 unk58;
     u8 filler5C[0x77 - 0x5C];

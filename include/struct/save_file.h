@@ -2,17 +2,94 @@
 #define GUARD_STRUCT_SAVE_FILE_H
 
 #include "global.h"
-#include "struct/save_opts.h"
-#include "struct/save_slot.h"
+#include "struct/party.h"
 
-/* The EEPROM save image. */
+/* The options; the menu for them is struct OptionsMenu. */
+struct SaveOpts
+{
+    u8 lang : 3; /* enum Language */
+    u8 easySleep : 1;
+    u8 rumble : 1;
+    u8 autoSleep : 1;
+    u8 rest : 2;
+    u8 unused[6];
+    u8 sum; /* checksum of the bytes before it */
+};
+
+/* Where a bro was */
+struct SaveBro
+{
+    u16 room;
+    u32 dir : 3;
+    u32 rest : 13;
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 zOffset;
+};
+
+/* What struct Room holds about the bros */
+struct SaveRoom
+{
+    u32 cameraFollows : 1;
+    u32 maySwitch : 1;
+    u32 playerSteers : 1;
+    u32 leader : 1;
+    u32 unk208_3 : 1;
+    u32 together : 1;
+    u32 waterShots : 3;
+    u32 unk9 : 1;
+    u32 pairMove : 3;
+    u32 cameraTarget : 5;
+    u32 switching : 1;
+    u32 unk208_7 : 1;
+    u32 keyMask : 10; /* gLinkKeyMask */
+    u32 rest : 2;
+    struct SaveBro bros[2];
+};
+
+struct SaveSlot
+{
+    u8 index;            /* 0-2, 0xFF: its write was broken off */
+    u8 sum;              /* checksum of SAVE_DATA_SIZE bytes from room on */
+    u8 tag[2];           /* "AD" */
+    struct SaveRoom room;
+    struct Party party;  /* gParty */
+    u32 flags[0xDB];     /* GameVars.flags */
+    u16 vars[0xD4];      /* GameVars.vars16 and vars8 */
+    u32 playTime;        /* Sys.playTime */
+    u8 tail[4];
+};
+
+#define SAVE_DATA_SIZE 0x6F0
+
+/* The record of Mario Bros., which survives a reset in struct ResetInfo and is saved after it */
+struct ScoreRecord
+{
+    u32 score;
+    u8 unk4; /* shown as two digits next to the score */
+    u8 unused[2];
+    u8 sum; /* checksum of the bytes before it */
+};
+
+#define DEFAULT_RECORD_SCORE 20000
+
+/* The contents of the 8 KiB EEPROM (gSaveImageBuf). A checksum is the low byte of the sum of the bytes. */
 struct SaveFile
 {
-    u8 magic[6];
-    u8 valid;
-    u8 unk7;
+    u8 magic[6];  /* "MALRPG" */
+    u8 slotsUsed; /* bit n: slot n */
+    u8 damaged;   /* while loading; bit 0: the header, bit n + 1: slot n */
     struct SaveOpts opts;
     struct SaveSlot slots[3];
+    u8 unused[0x1FF8 - 0x14F8];
+    struct ScoreRecord record;
 };
+
+#define EEPROM_BLOCK_SIZE 8
+#define EEPROM_BLOCK_COUNT 0x400
+/* A slot's first EEPROM block, and how many blocks it takes */
+#define SAVE_SLOT_BLOCK(slot) ((slot) * 0xDF + 2)
+#define SAVE_SLOT_BLOCKS 0xDF
 
 #endif // GUARD_STRUCT_SAVE_FILE_H

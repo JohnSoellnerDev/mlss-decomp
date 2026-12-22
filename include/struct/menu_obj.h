@@ -16,9 +16,9 @@ struct MenuObj
     void *anim28;
     struct Sprite *cursor2C;
     struct Sprite *hand30;
-    u32 entry34;
+    void *entry34;
     void *block38;
-    struct MenuKeys *keys3C;
+    struct KeyRecord *keys3C;
     u8 *unk40; /* entries of the list: ids, bit 7 marks a new one */
     u8 *unk44; /* gRowTableC rows */
     u8 *unk48; /* gRowTable rows */
@@ -33,7 +33,7 @@ struct MenuObj
     u16 vram7C[9]; /* VRAM offsets of the loaded tile maps */
     u16 keyMask8E;
     u8 repeatDelay90;
-    u8 repeatRate91;
+    u8 interval1;
     u8 filler92[0x94 - 0x92];
     s32 size94;
     const void *data98;

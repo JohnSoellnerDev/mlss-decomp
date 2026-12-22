@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/sys.h"
 #include "struct/io_shadow.h"
-#include "struct/save_opts.h"
+#include "struct/save_file.h"
 #include "struct/lang_text.h"
 #include "field/map_loader.h"
 #include "menu/menu_objects.h"
@@ -652,7 +652,7 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32
     menu->timer = 0x10;
     menu->windowMap = heap_alloc(0x800, 1, gTagWinMap, 0);
     menu->lang = gSys.lang;
-    menu->options = (gSys.easySleep | (gSys.rumble << 1)) | (((((u32)gSaveImageBuf[8]) << 26) >> 31) << 2);
+    menu->options = (gSys.easySleep | (gSys.rumble << 1)) | (gSaveImageBuf->opts.autoSleep << 2);
     menu->inputDelay = 0;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, &menu->window, 8);
     buf = heap_alloc(0x8000, 1, gTagDecomp, 0);
@@ -1198,10 +1198,10 @@ u32 apply_display_flags(struct OptionsMenu *menu)
     gSys.easySleep = menu->options & 1;
     bit = (menu->options >> 1) & 1;
     gSys.rumble = bit;
-    ((struct SaveOpts *)(gSaveImageBuf + 8))->lang = menu->lang;
-    ((struct SaveOpts *)(gSaveImageBuf + 8))->easySleep = menu->options & 1;
-    ((struct SaveOpts *)(gSaveImageBuf + 8))->rumble = (menu->options >> 1) & 1;
-    ((struct SaveOpts *)(gSaveImageBuf + 8))->autoSleep = (menu->options >> 2) & 1;
+    gSaveImageBuf->opts.lang = menu->lang;
+    gSaveImageBuf->opts.easySleep = menu->options & 1;
+    gSaveImageBuf->opts.rumble = (menu->options >> 1) & 1;
+    gSaveImageBuf->opts.autoSleep = (menu->options >> 2) & 1;
     return save_to_eeprom();
 }
 

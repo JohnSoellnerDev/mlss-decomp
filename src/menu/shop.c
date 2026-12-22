@@ -4,7 +4,6 @@
 #include <string.h>
 #include "global.h"
 #include "struct/party.h"
-#include "struct/menu_keys.h"
 #include "struct/gear_row.h"
 #include "struct/sys.h"
 #include "struct/menu_obj.h"
@@ -59,22 +58,18 @@ struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag,
 {
     struct Task *subTask;
     struct MenuTable *menuBlock;
-    struct MenuKeys *keys;
-    u16 enabledKeys;
 
     task_insert(&obj->task, prio, tag);
     obj->task.vtable = gScreenCallbacks;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-    keys = (struct MenuKeys *)gKeySettings;
-    obj->keys3C = keys;
-    enabledKeys = keys->enableMask3C;
-    obj->keyMask8E = ((u32)enabledKeys << 22) >> 22;
-    keys->enableMask3C = enabledKeys | KEYS_ALL;
-    obj->repeatDelay90 = obj->keys3C->repeatDelay8;
-    obj->repeatRate91 = obj->keys3C->repeatRate9;
-    obj->keys3C->repeatDelay8 = 10;
-    obj->keys3C->repeatRate9 = 8;
+    obj->keys3C = &gSys.keys[1];
+    obj->keyMask8E = gSys.keyMask;
+    gSys.keyMask = KEYS_ALL;
+    obj->repeatDelay90 = obj->keys3C->delay;
+    obj->interval1 = obj->keys3C->interval;
+    obj->keys3C->delay = 10;
+    obj->keys3C->interval = 8;
     obj->flagsBD = flagsBD;
     obj->flagsBE = flagsBE;
     subTask = heap_alloc2(0x1C, 0, gScreenTagTask, 1);
@@ -666,8 +661,8 @@ void menu_screen_state_step(struct MenuObj *obj)
             sys = (u8 *)&gSys;
             *(u16 *)(sys + 2) = 1;
             ((struct SysKeyMask *)(sys + 0x78))->keys = obj->keyMask8E;
-            obj->keys3C->repeatDelay8 = obj->repeatDelay90;
-            obj->keys3C->repeatRate9 = obj->repeatRate91;
+            obj->keys3C->delay = obj->repeatDelay90;
+            obj->keys3C->interval = obj->interval1;
             if (obj != NULL)
                 menu_screen_destroy(obj, 3);
             set_flags_2_3(obj->task.parent);
@@ -693,14 +688,14 @@ u16 *draw_party_stats_2(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 force);
  * change the amount between 1 and maxC3. Returns 0 otherwise. */
 u8 menu_list_input(struct MenuObj *obj)
 {
-    struct MenuKeys *keys;
+    struct KeyRecord *keys;
     u16 up;
 
     if (obj->cursorC4 & 0x80)
     {
-        struct MenuKeys *input;
+        struct KeyRecord *input;
 
-        if (obj->keys3C->newKeys2 & A_BUTTON)
+        if (obj->keys3C->pressed & A_BUTTON)
         {
             u16 *lists[3];
             s32 total;
@@ -790,7 +785,7 @@ u8 menu_list_input(struct MenuObj *obj)
             obj->stepB9 = 1;
         }
         input = obj->keys3C;
-        if (input->newKeys2 & B_BUTTON)
+        if (input->pressed & B_BUTTON)
         {
             obj->cursorC4 &= 0x7F;
             obj->amountC2 = 1;
@@ -801,12 +796,12 @@ u8 menu_list_input(struct MenuObj *obj)
             set_slot_value(0x61, -1);
             return 0;
         }
-        if (input->repeatKeys6 & DPAD_UP)
+        if (input->fired & DPAD_UP)
         {
             if (++obj->amountC2 > obj->maxC3)
                 obj->amountC2 = 1;
         }
-        else if (input->repeatKeys6 & DPAD_DOWN)
+        else if (input->fired & DPAD_DOWN)
         {
             if (--obj->amountC2 == 0)
                 obj->amountC2 = obj->maxC3;
@@ -820,12 +815,12 @@ u8 menu_list_input(struct MenuObj *obj)
     }
 
     keys = obj->keys3C;
-    if (keys->newKeys2 & B_BUTTON)
+    if (keys->pressed & B_BUTTON)
     {
         set_slot_value(0x61, -1);
         return 2;
     }
-    if (keys->newKeys2 & A_BUTTON)
+    if (keys->pressed & A_BUTTON)
     {
         obj->amountC2 = 1;
         if (obj->cursorC4 < obj->countAA)
@@ -862,7 +857,7 @@ u8 menu_list_input(struct MenuObj *obj)
         set_slot_value(0x60, -1);
         return 0;
     }
-    up = keys->repeatKeys6 & DPAD_UP;
+    up = keys->fired & DPAD_UP;
     if (up)
     {
         if (obj->cursorC4 == 0)
@@ -874,7 +869,7 @@ u8 menu_list_input(struct MenuObj *obj)
         else if (obj->rowC5 != 0)
             obj->rowC5--;
     }
-    else if (keys->repeatKeys6 & DPAD_DOWN)
+    else if (keys->fired & DPAD_DOWN)
     {
         if (obj->cursorC4 == obj->countA8 - 1)
             obj->cursorC4 = 0;
@@ -905,14 +900,14 @@ u8 menu_list_input(struct MenuObj *obj)
  * otherwise. */
 u8 menu_amount_input(struct MenuObj *obj)
 {
-    struct MenuKeys *keys;
+    struct KeyRecord *keys;
     u16 up;
 
     if (obj->cursorC4 & 0x80)
     {
-        struct MenuKeys *input;
+        struct KeyRecord *input;
 
-        if (obj->keys3C->newKeys2 & A_BUTTON)
+        if (obj->keys3C->pressed & A_BUTTON)
         {
             obj->modeBB = 1;
             obj->points70[0] = 0x1C;
@@ -928,7 +923,7 @@ u8 menu_amount_input(struct MenuObj *obj)
             obj_release_slots(obj->cursor2C);
         }
         input = obj->keys3C;
-        if (input->newKeys2 & B_BUTTON)
+        if (input->pressed & B_BUTTON)
         {
             obj->cursorC4 &= 0x7F;
             obj->amountC2 = 1;
@@ -939,12 +934,12 @@ u8 menu_amount_input(struct MenuObj *obj)
             set_slot_value(0x61, -1);
             return 0;
         }
-        if (input->repeatKeys6 & DPAD_UP)
+        if (input->fired & DPAD_UP)
         {
             if (++obj->amountC2 > obj->maxC3)
                 obj->amountC2 = 1;
         }
-        else if (input->repeatKeys6 & DPAD_DOWN)
+        else if (input->fired & DPAD_DOWN)
         {
             if (--obj->amountC2 == 0)
                 obj->amountC2 = obj->maxC3;
@@ -958,12 +953,12 @@ u8 menu_amount_input(struct MenuObj *obj)
     }
 
     keys = obj->keys3C;
-    if (keys->newKeys2 & B_BUTTON)
+    if (keys->pressed & B_BUTTON)
     {
         set_slot_value(0x61, -1);
         return 2;
     }
-    if (keys->newKeys2 & A_BUTTON)
+    if (keys->pressed & A_BUTTON)
     {
         u16 price = obj->unk58[obj->cursorC4];
         u16 most = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(gParty->coins, price);
@@ -998,7 +993,7 @@ u8 menu_amount_input(struct MenuObj *obj)
             return 0;
         }
     }
-    up = keys->repeatKeys6 & DPAD_UP;
+    up = keys->fired & DPAD_UP;
     if (up)
     {
         if (obj->cursorC4 == 0)
@@ -1016,7 +1011,7 @@ u8 menu_amount_input(struct MenuObj *obj)
         obj->stepB9 = 1;
         set_slot_value(0x5F, -1);
     }
-    else if (keys->repeatKeys6 & DPAD_DOWN)
+    else if (keys->fired & DPAD_DOWN)
     {
         if (obj->cursorC4 == obj->countA8 - 1)
             obj->cursorC4 = 0;
@@ -1053,7 +1048,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
     {
         if (obj->unkC6 & 0x80)
         {
-            if (obj->keys3C->newKeys2 & A_BUTTON)
+            if (obj->keys3C->pressed & A_BUTTON)
             {
                 if (obj->unkC0 & 0x7F)
                 {
@@ -1123,7 +1118,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 obj->path6C = (obj->rowC5 * 11 + 8) << 8;
                 obj_release_slots(obj->cursor2C);
             }
-            else if (obj->keys3C->newKeys2 & B_BUTTON)
+            else if (obj->keys3C->pressed & B_BUTTON)
             {
                 obj->broBC = 0xFF;
                 obj->modeBB = 1;
@@ -1139,7 +1134,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 obj_release_slots(obj->cursor2C);
                 set_slot_value(0x61, -1);
             }
-            else if (obj->keys3C->newKeys2 & DPAD_LEFT)
+            else if (obj->keys3C->pressed & DPAD_LEFT)
             {
                 if (obj->unkC6 & 0x7F)
                 {
@@ -1148,7 +1143,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 }
                 set_slot_value(0x5F, -1);
             }
-            else if (obj->keys3C->newKeys2 & DPAD_RIGHT)
+            else if (obj->keys3C->pressed & DPAD_RIGHT)
             {
                 if (obj->unkC0 & 0x7F)
                 {
@@ -1192,8 +1187,8 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
         }
         else if ((chosen = (obj->cursorC4 & 0x80)) != 0)
         {
-            struct MenuKeys *input = obj->keys3C;
-            u16 keys = input->newKeys2;
+            struct KeyRecord *input = obj->keys3C;
+            u16 keys = input->pressed;
 
             if (keys & B_BUTTON)
             {
@@ -1249,7 +1244,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                     set_slot_value(0x60, -1);
                 }
             }
-            else if (input->repeatKeys6 & DPAD_LEFT)
+            else if (input->fired & DPAD_LEFT)
             {
                 if (obj->unkC6 == 1)
                 {
@@ -1258,7 +1253,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 }
                 set_slot_value(0x5F, -1);
             }
-            else if (input->repeatKeys6 & DPAD_RIGHT)
+            else if (input->fired & DPAD_RIGHT)
             {
                 if (obj->unkC6 == 0)
                 {
@@ -1270,10 +1265,10 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
         }
         else
         {
-            struct MenuKeys *input;
+            struct KeyRecord *input;
             u16 up;
 
-            if (obj->keys3C->newKeys2 & B_BUTTON)
+            if (obj->keys3C->pressed & B_BUTTON)
             {
                 obj->unkC0 &= 0x7F;
                 obj->cursor2C->x = 0x24;
@@ -1286,7 +1281,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 set_slot_value(0x61, -1);
             }
             input = obj->keys3C;
-            if (input->newKeys2 & A_BUTTON)
+            if (input->pressed & A_BUTTON)
             {
                 if (carried[obj->unkC0 & 0x7F][obj->unk40[obj->cursorC4] & 0x7F] != 9 &&
                     obj->unk58[obj->cursorC4] <= gParty->coins)
@@ -1307,7 +1302,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
             }
             else
             {
-                up = input->repeatKeys6 & DPAD_UP;
+                up = input->fired & DPAD_UP;
                 if (up)
                 {
                     if (obj->cursorC4 == 0)
@@ -1334,7 +1329,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                     obj->flagB8 = 1;
                     obj->stepB9 = 1;
                 }
-                else if (input->repeatKeys6 & DPAD_DOWN)
+                else if (input->fired & DPAD_DOWN)
                 {
                     if (obj->cursorC4 == obj->countA8 - 1)
                         obj->cursorC4 = 0;
@@ -1365,8 +1360,8 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
     }
     else
     {
-        struct MenuKeys *input = obj->keys3C;
-        u16 keys = input->newKeys2;
+        struct KeyRecord *input = obj->keys3C;
+        u16 keys = input->pressed;
 
         if (keys & B_BUTTON)
         {
@@ -1401,7 +1396,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
             obj->stepB9 = 1;
             set_slot_value(0x60, -1);
         }
-        else if (input->repeatKeys6 & DPAD_UP)
+        else if (input->fired & DPAD_UP)
         {
             if (obj->unkC0 == 1)
             {
@@ -1412,7 +1407,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
             }
             set_slot_value(0x5F, -1);
         }
-        else if (input->repeatKeys6 & DPAD_DOWN)
+        else if (input->fired & DPAD_DOWN)
         {
             if (obj->unkC0 == 0)
             {
@@ -1424,7 +1419,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
             set_slot_value(0x5F, -1);
         }
     }
-    if (!(obj->cursorC4 & 0x80) && (obj->keys3C->newKeys2 & (R_BUTTON | L_BUTTON)))
+    if (!(obj->cursorC4 & 0x80) && (obj->keys3C->pressed & (R_BUTTON | L_BUTTON)))
     {
         obj->unkC1 ^= 1;
         gBg1CntShadow = (obj->vram7C[obj->unkC1 + 6 - (obj->unkC0 >> 7) * 2] >> 11) << 8 | 2;

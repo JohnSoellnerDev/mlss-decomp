@@ -34,7 +34,6 @@
 #include "struct/task.h"
 #include "struct/map_anim_slot.h"
 #include "struct/window_obj.h"
-#include "struct/menu_keys.h"
 #include "struct/map_picture.h"
 
 #define BRO(i) (gParty->bros[i])
@@ -321,7 +320,6 @@ struct SelEntry
     u8 fillerD[0x10 - 0xD];
 };
 
-#define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gKeySettings */
 #define KEYS_ALL 0x3FF              /* all 10 GBA buttons */
 extern const u8 gWindowObjClass[];
 extern const u8 gMenuChildTag[];
@@ -334,19 +332,17 @@ extern const u8 gMenuBufTag[];
 struct WindowObj *window_obj_init(struct WindowObj *obj, u32 prio, u8 *arg, u32 flags, s32 b, u32 flag)
 {
     struct Task *child;
-    u16 enabledKeys;
 
     task_insert(&obj->task, prio, arg);
     obj->task.vtable = gWindowObjClass;
     obj->flags151 = flags;
-    obj->keys180 = (struct MenuKeys *)gKeySettings;
-    enabledKeys = *(u16 *)(gKeySettings + KEY_INPUT_ENABLED_KEYS);
-    obj->shadow184 = ((u32)enabledKeys << 22) >> 22;
-    *(u16 *)(gKeySettings + KEY_INPUT_ENABLED_KEYS) = enabledKeys | KEYS_ALL;
-    obj->unk186 = obj->keys180->repeatDelay8;
-    obj->unk187 = obj->keys180->repeatRate9;
-    obj->keys180->repeatDelay8 = 10;
-    obj->keys180->repeatRate9 = 8;
+    obj->keys180 = &gSys.keys[1];
+    obj->shadow184 = gSys.keyMask;
+    gSys.keyMask = KEYS_ALL;
+    obj->unk186 = obj->keys180->delay;
+    obj->unk187 = obj->keys180->interval;
+    obj->keys180->delay = 10;
+    obj->keys180->interval = 8;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
     child = heap_alloc2(0x1C, 0, gMenuChildTag, 1);
@@ -740,8 +736,8 @@ void window_obj_step(struct WindowObj *obj)
         obj->owner24 = owner;
         owner->parent = &obj->task;
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06008000, 0x4000);
-        obj->unk15C = (void *)owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->ptr220, 0,
-                                               0x7000, 0xF, 0);
+        obj->unk15C =
+            owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->ptr220, 0, 0x7000, 0xF, 0);
         obj->redraw152 = 3;
         screen_pending_redraw((struct MenuScreen *)obj);
         if (!test_flag(gSaveData->roomFlags, NULL, 0x225) || obj->flags151 != 0xFF)
@@ -934,8 +930,8 @@ void window_obj_step(struct WindowObj *obj)
             *(u16 *)gBgPaletteShadow = 0;
             gSys.bgPalDirty = 1;
             gSys.keyMask = obj->shadow184;
-            obj->keys180->repeatDelay8 = obj->unk186;
-            obj->keys180->repeatRate9 = obj->unk187;
+            obj->keys180->delay = obj->unk186;
+            obj->keys180->interval = obj->unk187;
             if (obj != NULL)
                 screen_obj_destroy(obj, 3);
             set_flags_2_3((struct Task *)parent);

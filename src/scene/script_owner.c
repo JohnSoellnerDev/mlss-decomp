@@ -344,8 +344,8 @@ extern const u8 gOwnerAuxTag[];
 /* Sets up the script's text: a text holder (VRAM destination vramAddr, textSize bytes, mode 0xA) with its
  * BG layer (layer, pal, gfx), and the sprites shown over it. Unless keep_slots is set, the screen's 12 slot
  * objects belong to the script and are cleared. Returns the holder's record chain. */
-u32 owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, void *gfx,
-                     u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots)
+void *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, void *gfx,
+                       u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots)
 {
     struct MenuScriptState *state = owner->state;
     u8 *cur = gCurObj;
@@ -380,7 +380,7 @@ u32 owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u32 vramAddr, u
             slot->flag0 = 1;
         }
     }
-    return load_u32((u32 *)owner->text);
+    return (void *)load_u32((u32 *)owner->text);
 }
 
 /* Counts a script owner's thread waits down by one frame: the main thread's timer, then for each of

@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/dma_regs.h"
 #include "struct/sys.h"
+#include "struct/reset_info.h"
 #include "struct/task_data.h"
 #include "struct/task.h"
 #include "struct/gfx_obj.h"
@@ -96,22 +97,6 @@ struct HeapBlock
 #define SOFT_RESET_KEYS (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON)
 #define SLEEP_KEYS (L_BUTTON | R_BUTTON | SELECT_BUTTON)
 
-/* gResetInfo: the last 8 bytes of EWRAM, which agb_main doesn't clear (they survive a reset) */
-struct ResetInfo
-{
-    u32 unk0;
-    u8 unk4;
-    u8 unk5;
-    u8 unk6_0 : 7;
-    u8 warmReset : 1;  /* from check_warm_reset_counter */
-    u8 bootMode : 2;   /* 2: restarted by the game */
-    u8 unk7_2 : 2;
-    u8 lang : 3;       /* Sys.lang */
-    u8 gbPlayer : 1;   /* Sys.gbPlayer */
-};
-
-#define RESET_INFO ((struct ResetInfo *)gResetInfo)
-
 /* agb_main stores Sys.gbPlayer through a word-sized bitfield (struct Sys has it in a byte) */
 struct SysInitFlags
 {
@@ -130,7 +115,7 @@ void agb_main(void)
     void *p;
     u32 valid;
     REG_WAITCNT = 0x4014;
-    if (RESET_INFO->bootMode == 1)
+    if (gResetInfo.bootMode == BOOT_MARIO_BROS)
     {
         __mb_rom_entry_branch_from_thumb();
     }
@@ -143,7 +128,7 @@ void agb_main(void)
             0x05000000 | ((((*((const u32 *)(((u32)gRomBootWords) + 4))) - 0x03000200) / 4) & 0x1FFFFF));
     tmp = 0;
     cpu_set(&tmp, (void *)0x02000000, 0x0500FFFE);
-    SYS_INIT->gbPlayer = RESET_INFO->gbPlayer;
+    SYS_INIT->gbPlayer = gResetInfo.gbPlayer;
     gSys.unk88A_5 = 0;
     REG_IME = 0;
     REG_IE = 0x2000;
@@ -196,10 +181,10 @@ void agb_main(void)
     mt19937_seed(gSys.mt, 0x49895963);
     valid = save_data_verify();
     gSys.saveValid = valid;
-    RESET_INFO->warmReset = 0;
-    if (gSys.saveValid && (RESET_INFO->bootMode == 2))
+    gResetInfo.recordSaved = 0;
+    if (gSys.saveValid && (gResetInfo.bootMode == BOOT_RESTARTED))
     {
-        RESET_INFO->warmReset = check_warm_reset_counter();
+        gResetInfo.recordSaved = check_warm_reset_counter();
     }
     init_sys_defaults();
     reset_state_0c28();
@@ -217,17 +202,17 @@ void agb_main(void)
     copy_shadow_to_io();
     frame_update();
     gSys.resetCombo = 1;
-    if (RESET_INFO->bootMode == 2)
+    if (gResetInfo.bootMode == BOOT_RESTARTED)
     {
         update_key_state((u16)(~REG_KEYINPUT), 0);
         if (gSys.lang == LANG_NONE)
         {
-            gSys.lang = RESET_INFO->lang;
+            gSys.lang = gResetInfo.lang;
         }
-        RESET_INFO->bootMode = 0;
-        if (!RESET_INFO->warmReset)
+        gResetInfo.bootMode = BOOT_NORMAL;
+        if (!gResetInfo.recordSaved)
         {
-            RESET_INFO->warmReset = 0;
+            gResetInfo.recordSaved = 0;
             textbox_create(heap_alloc2(0x40, 0, gHeapTagBootTextbox, 0), 8, gHeapTagBootScene);
         }
         else

@@ -3,8 +3,8 @@
  * sprites. */
 
 #include "global.h"
+#include "struct/sys.h"
 #include "struct/party_sprite_rec.h"
-#include "struct/menu_keys.h"
 #include "struct/menu_parent.h"
 #include "struct/item_entry.h"
 #include "struct/obj_list.h"
@@ -147,9 +147,9 @@ u8 screen_helpers_obj_state_step(struct WindowObj *obj)
    set), B returns 2, and the last check returns menu_cancel's result. */
 u8 menu_cursor_state0(struct WindowObj *obj)
 {
-    struct MenuKeys *menuKeys = obj->keys180;
+    struct KeyRecord *menuKeys = obj->keys180;
 
-    if (menuKeys->repeatKeys6 & 0x40)
+    if (menuKeys->fired & 0x40)
     {
         if (obj->cursor189 == 0)
             obj->cursor189 = obj->count18A - 1;
@@ -164,7 +164,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         else
             obj_load_record(obj->sprite34, obj->cursor189 + 1, 0, NULL, 0);
     }
-    else if (menuKeys->repeatKeys6 & 0x80)
+    else if (menuKeys->fired & 0x80)
     {
         if (obj->cursor189 == obj->count18A - 1)
             obj->cursor189 = 0;
@@ -179,7 +179,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         else
             obj_load_record(obj->sprite34, obj->cursor189 + 1, 0, NULL, 0);
     }
-    else if (menuKeys->newKeys2 & 1)
+    else if (menuKeys->pressed & 1)
     {
         if (obj->cursor189 == 0 && (*(u32 *)&obj->row18E[2] & 0xFFFFFF00)) /* any menu list non-empty */
         {
@@ -366,7 +366,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             set_slot_value(0x50, -1);
         }
     }
-    else if (menuKeys->newKeys2 & 2)
+    else if (menuKeys->pressed & 2)
     {
         set_slot_value(0x61, -1);
         return 2;
@@ -576,7 +576,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
     if (obj->symbol18B[obj->place194] & 0x80)
     {
         /* an entry is chosen: R and L pick the target, A uses it, B takes the choice back */
-        if ((obj->keys180->newKeys2 & 0x20) && obj->mark196 != 0xFD)
+        if ((obj->keys180->pressed & 0x20) && obj->mark196 != 0xFD)
         {
             if (obj->mark196 == 1)
                 goto end;
@@ -586,7 +586,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
             obj->sprite30->y = 0x5D;
             goto end;
         }
-        if ((obj->keys180->newKeys2 & 0x10) && obj->mark196 != 0xFD)
+        if ((obj->keys180->pressed & 0x10) && obj->mark196 != 0xFD)
         {
             if (obj->mark196 == 0)
                 goto end;
@@ -596,7 +596,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
             obj->sprite30->y = 0x5D;
             goto end;
         }
-        pressed = obj->keys180->newKeys2 & 1;
+        pressed = obj->keys180->pressed & 1;
         if (pressed)
         {
             u16 stats[6] = {
@@ -685,7 +685,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
             obj->redraw153 = 1;
             goto end;
         }
-        if (!(obj->keys180->newKeys2 & 2))
+        if (!(obj->keys180->pressed & 2))
             goto end;
         obj->symbol18B[obj->place194] &= 0x7F;
         obj->mark196 = pressed;
@@ -698,7 +698,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
     }
 
     /* up: the previous entry of the place */
-    if ((obj->keys180->repeatKeys6 & 0x40) && (count = obj->count191[obj->place194]) != 0)
+    if ((obj->keys180->fired & 0x40) && (count = obj->count191[obj->place194]) != 0)
     {
         u16 oldSprite;
         u8 place;
@@ -719,7 +719,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
     }
 
     /* down: the next entry of the place */
-    if ((obj->keys180->repeatKeys6 & 0x80) && obj->count191[obj->place194] != 0)
+    if ((obj->keys180->fired & 0x80) && obj->count191[obj->place194] != 0)
     {
         u16 oldSprite;
         u8 place;
@@ -740,7 +740,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
     }
 
     /* A on place 0: choose the entry and find out whom it can be used on */
-    if ((obj->keys180->newKeys2 & 1) && (aPlace = obj->place194) == 0)
+    if ((obj->keys180->pressed & 1) && (aPlace = obj->place194) == 0)
     {
         u32 savedHp = 0;
         u32 side;
@@ -791,7 +791,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
     }
 
     /* B: close the menu */
-    if (obj->keys180->newKeys2 & 2)
+    if (obj->keys180->pressed & 2)
     {
         display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
         obj->sub156 = 1;
@@ -824,7 +824,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
     }
 
     /* L and R: the previous or next place */
-    if ((obj->keys180->newKeys2 & 0x200))
+    if ((obj->keys180->pressed & 0x200))
     {
         if (obj->place194 == 1)
             obj_release_slots(obj->icon40);
@@ -835,7 +835,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
         REEL_PLACE_CHANGED(obj);
         goto end;
     }
-    if (obj->keys180->newKeys2 & 0x100)
+    if (obj->keys180->pressed & 0x100)
     {
         if (obj->place194 == 1)
             obj_release_slots(obj->icon40);
@@ -920,7 +920,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
 
         if (entered)
         {
-            if (obj->keys180->newKeys2 & 1)
+            if (obj->keys180->pressed & 1)
             {
                 u8 cat;
                 tables[0] = obj->textDE;
@@ -951,7 +951,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                     set_slot_value(0x50, -1);
                 }
             }
-            else if ((obj->keys180->newKeys2 & 2))
+            else if ((obj->keys180->pressed & 2))
             {
                 obj->sel19E = obj->sel19E & 0x7F;
                 gBg1CntShadow = ((obj->h1C8[6] >> 11) << 8) | 2;
@@ -960,7 +960,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 obj->redraw153 = 1;
                 set_slot_value(0x61, -1);
             }
-            else if (obj->keys180->repeatKeys6 & 0x40)
+            else if (obj->keys180->fired & 0x40)
             {
                 u8 row = obj->row1A4;
                 u8 count;
@@ -978,7 +978,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 obj->redraw152 = 1;
                 obj->redraw153 = 1;
             }
-            else if (obj->keys180->repeatKeys6 & 0x80)
+            else if (obj->keys180->fired & 0x80)
             {
                 if (obj->row1A4 == 0)
                     obj->row1A4 = obj->counts1A1[obj->sel19E & 0x7F] - 1;
@@ -997,7 +997,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
         }
         else
         {
-            if (obj->keys180->newKeys2 & 1)
+            if (obj->keys180->pressed & 1)
             {
                 obj->row1A4 = obj->counts1A1[obj->sel19E] - 1;
                 obj->column1A5 = 0;
@@ -1008,14 +1008,14 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 obj->redraw153 = 1;
                 set_slot_value(0x5F, -1);
             }
-            else if (obj->keys180->newKeys2 & 2)
+            else if (obj->keys180->pressed & 2)
             {
                 obj->mode1A0 = 2;
                 obj_release_slots(obj->page3C);
             }
             else
             {
-                if ((obj->keys180->repeatKeys6 & 0x40))
+                if ((obj->keys180->fired & 0x40))
                 {
                     u8 before = obj->sel19E;
                     if (menu_flag(0x220))
@@ -1044,7 +1044,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                         place_category(obj);
                     }
                 }
-                else if (obj->keys180->repeatKeys6 & 0x80)
+                else if (obj->keys180->fired & 0x80)
                 {
                     u8 before = obj->sel19E;
                     if (menu_flag(0x220))
@@ -1078,7 +1078,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 }
             }
         }
-        if (obj->keys180->newKeys2 & 0x300)
+        if (obj->keys180->pressed & 0x300)
         {
             if (obj->side19F == 1)
             {
@@ -1099,7 +1099,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 obj->page3C->animSpeed = 0xF0;
                 obj->page3C->flags.bits.mode = 1;
             }
-            if ((obj->keys180->newKeys2 & 0x300) && obj->side19F == 0)
+            if ((obj->keys180->pressed & 0x300) && obj->side19F == 0)
             {
                 if (!(parent->flags208.bits.sameArea || parent->flags208.bits.bit6))
                 {
@@ -1194,12 +1194,12 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
     }
     else
     {
-        if (obj->keys180->newKeys2 & 2)
+        if (obj->keys180->pressed & 2)
         {
             obj->b1BD = 2;
             obj_release_slots(obj->page3C);
         }
-        if (obj->keys180->newKeys2 & 0x300)
+        if (obj->keys180->pressed & 0x300)
         {
             if (obj->b1BC == 0)
             {
@@ -1220,7 +1220,7 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
                 obj->page3C->animSpeed = 0x10;
                 obj->page3C->flags.bits.mode = 1;
             }
-            if ((obj->keys180->newKeys2 & 0x300) && obj->b1BC == 1)
+            if ((obj->keys180->pressed & 0x300) && obj->b1BC == 1)
             {
                 if ((party->flags208.byte & 0x50) == 0)
                 {
@@ -1246,7 +1246,7 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
 
 s32 obj_sprite_refresh(struct WindowObj *obj)
 {
-    struct MenuKeys *keys;
+    struct KeyRecord *keys;
     u16 pressed;
     u32 **slots;
     struct SlotGroup *group;
@@ -1255,7 +1255,7 @@ s32 obj_sprite_refresh(struct WindowObj *obj)
     u8 *form;
 
     keys = obj->keys180;
-    pressed = keys->newKeys2 & 2;
+    pressed = keys->pressed & 2;
     if (pressed)
     {
         group = (struct SlotGroup *)obj->words68;
@@ -1313,7 +1313,7 @@ s32 obj_sprite_refresh(struct WindowObj *obj)
         obj->unk164 = 1;
         obj->unk167 = 0;
     }
-    else if (keys->newKeys2 & 1)
+    else if (keys->pressed & 1)
     {
         form = &obj->b1BE;
         if (*form != 0xFF)

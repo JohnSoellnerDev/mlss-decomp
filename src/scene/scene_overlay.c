@@ -10,8 +10,8 @@
 #include "struct/bro_stats.h"
 #include "struct/save_ctl.h"
 #include "struct/save_file.h"
+#include "struct/reset_info.h"
 #include "struct/sprite.h"
-#include "struct/save_slot.h"
 #include "struct/oam_node.h"
 #include "struct/map_obj.h"
 #include "gfx/sprite_parts.h"
@@ -42,39 +42,6 @@
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-
-/* How a bro shows on the Game Over screen: 8 bytes per bro at +0x78 of the party data
-   (gParty, or the copy in a save slot). */
-struct OverlayBroLook
-{
-    u16 spriteId;                   /* 0x78 */
-    u8 anim;                        /* 0x7A */
-    u8 frame;                       /* 0x7B */
-    u8 unk7C;                       /* 0x7C */
-    u8 flipH : 1;                   /* 0x7D */
-    u8 flipV : 1;
-    u8 rest7D : 6;
-    u8 filler7E[2];
-};
-
-/* The part of the party data (gParty, or the copy at +0x1C of a save slot) the Game Over screen reads. */
-struct OverlayParty
-{
-    u8 filler0[0x78];
-    struct OverlayBroLook looks[2]; /* 0x78: Mario, Luigi */
-};
-
-/* The save image gSaveImageBuf points to: OverlayObj.save40 is &slots[n].data[4]. */
-struct OverlaySaveSlot
-{
-    u8 data[0x6F8];
-};
-
-struct OverlaySaveFile
-{
-    u8 header[0x10];
-    struct OverlaySaveSlot slots[3];
-};
 
 /* x and y of the four sprites at OverlayObj.sprites58 */
 struct OverlayXY
@@ -108,7 +75,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     s32 i;
     s32 j;
     s32 k;
-    struct OverlayParty *member;
+    struct Party *party;
     u32 hide;
     u32 id;
     u8 voiceId;
@@ -134,9 +101,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     sys = (u8 *)&gSys;
     ((struct ByteBits *)&sys[0x889])->b0 = 0;
     obj->flags34.bits.hasSave = save_slot_in_use();
-    obj->save40 = obj->flags34.bits.hasSave
-                      ? &((struct OverlaySaveFile *)gSaveImageBuf)->slots[gSaveSlotCtl.bits.slot].data[4]
-                      : NULL;
+    obj->save40 = obj->flags34.bits.hasSave ? &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].room : NULL;
     obj->style35 = style;
     obj->selMin37 = !obj->flags34.bits.hasSave;
     obj->selMax38 = 1;
@@ -185,14 +150,14 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     zero = 0;
     for (i = obj->flags34.bits.hasSave ? 0 : 2; i < 4; i++)
     {
-        member = i < 2 ? (struct OverlayParty *)(obj->save40 + 0x1C) : (struct OverlayParty *)gParty;
+        party = i < 2 ? (struct Party *)(obj->save40 + 1) : gParty;
         hide = 0;
         if (i < 2)
         {
-            u8 *save = obj->save40;
+            struct SaveRoom *room = obj->save40;
 
-            if ((*(u32 *)save & 0x40020) == 0)
-                hide = (((u32)save[0] << 28) >> 31) != i;
+            if (!room->together && !room->switching)
+                hide = room->leader != i;
         }
         else
         {
@@ -203,23 +168,23 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         }
         if (!hide)
         {
-            id = member->looks[i & 1].spriteId;
+            id = party->sprites[i & 1].spriteId;
             if (id == 0)
                 id = !(i & 1) ? 0x1001 : 0x1002;
         }
         else
             id = 0x6006;
         obj->sprites48[i] = create_obj_de4(0, id, 1, -1, -1, -1, -1);
-        obj_load_record(obj->sprites48[i], !hide ? member->looks[i & 1].anim : (i & 1), -1, NULL, 0);
-        obj_load_record(obj->sprites48[i], obj->sprites48[i]->anim, !hide ? member->looks[i & 1].frame : 0,
+        obj_load_record(obj->sprites48[i], !hide ? party->sprites[i & 1].record : (i & 1), -1, NULL, 0);
+        obj_load_record(obj->sprites48[i], obj->sprites48[i]->anim, !hide ? party->sprites[i & 1].frame : 0,
                         NULL, 0);
         {
             struct Sprite *s = obj->sprites48[i];
-            u32 flip = member->looks[i & 1].flipH;
+            u32 flip = party->sprites[i & 1].flipped;
 
             s->oam.bits.flipX = flip;
         }
-        obj->sprites48[i]->oam.bits.flipY = member->looks[i & 1].flipV;
+        obj->sprites48[i]->oam.bits.flipY = party->sprites[i & 1].bit1;
         do
         {
             obj->sprites48[i]->x = (i & 1) ? 0x94 : 0xBC;
@@ -234,7 +199,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
             s->priority.bits.prio1 = 3;
             s->priority.bits.prio0 = 3;
         }
-        obj->unk39[i] = member->looks[i & 1].unk7C;
+        obj->unk39[i] = party->sprites[i & 1].hud;
     }
     sprite_update_cd0(obj->sprites48[obj->flags34.bits.notFirst * 2]);
     sprite_update_cd0(obj->sprites48[obj->flags34.bits.notFirst * 2 + 1]);
@@ -298,10 +263,9 @@ done:
     text_printer_setup(obj->heap2C, obj->tiles24, 0x20, 0x20, 0, 0, 1, 2, 0xB, 3);
     if (obj->flags34.bits.hasSave)
     {
-        u8 *save = obj->save40;
-        u8 *bro = save + (((u32)save[0] << 28) >> 31) * 12;
+        struct SaveRoom *room = obj->save40;
 
-        text = (void *)area_table_lookup_081240AC(*(u16 *)(bro + 4));
+        text = (void *)area_table_lookup_081240AC(room->bros[room->leader].room);
         text_set_string(obj->heap2C, 0, 0, text);
         do
         {
@@ -410,26 +374,6 @@ struct LogoScene
     struct Sprite *sprite44;
     struct Sprite *sprite48;
 };
-
-/* gResetInfo[7]: settings copied in by scene_create */
-struct SaveFlags7
-{
-    u8 lo2 : 2;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 3;
-    u8 b7 : 1;
-} __attribute__((packed));
-
-/* byte 8 of the config gSaveImageBuf points to */
-struct CfgFlags8
-{
-    u8 lo3 : 3;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 hi : 2;
-} __attribute__((packed));
 
 struct TextBoxObj
 {
@@ -559,7 +503,7 @@ void overlay_update(struct OverlayObj *obj)
             ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, sizeof(struct GameVars));
             load_save_slot();
             state_load();
-            set_sys24_request(((struct SaveFile *)gSaveImageBuf)->slots[gSaveSlotCtl.bits.slot].playTime);
+            set_sys24_request(gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].playTime);
             link_window_open(1);
             return;
         }
@@ -711,9 +655,7 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
 {
     u8 *child;
     u8 *block;
-    u8 *save;
-    struct SaveFlags7 *flags;
-    struct CfgFlags8 *cfg;
+    struct ScoreRecord *record;
     vu16 *reg;
     u32 fill;
 
@@ -767,16 +709,14 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     cpu_fast_set(gSceneBgMapB, (void *)0x0600E800, 0x140);
     heap_free_b(block);
     gUnpackTailRoutine = decompress_routine_tail;
-    save = ptr_03000ffc_plus_1ff8();
-    *(u32 *)gResetInfo = *(u32 *)save;
-    gResetInfo[4] = save[4];
-    flags = (struct SaveFlags7 *)&gResetInfo[7];
-    flags->lo2 = 0;
-    cfg = (struct CfgFlags8 *)(gSaveImageBuf + 8);
-    flags->b2 = cfg->b3;
-    flags->b3 = cfg->b5;
-    flags->b4 = cfg->lo3;
-    flags->b7 = gSys.gbPlayer;
+    record = ptr_03000ffc_plus_1ff8();
+    gResetInfo.score = record->score;
+    gResetInfo.unk4 = record->unk4;
+    gResetInfo.bootMode = BOOT_NORMAL;
+    gResetInfo.easySleep = gSaveImageBuf->opts.easySleep;
+    gResetInfo.autoSleep = gSaveImageBuf->opts.autoSleep;
+    gResetInfo.lang = gSaveImageBuf->opts.lang;
+    gResetInfo.gbPlayer = gSys.gbPlayer;
     reg = &gBg0CntShadow;
     *reg = 0x1C08;
     gBg0HOfsShadow = 0;
@@ -1043,9 +983,7 @@ struct MapScene
 struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 mode)
 {
     struct Sys *sys;
-    u8 *save;
-    struct SaveFlags7 *flags;
-    struct CfgFlags8 *cfg;
+    struct ScoreRecord *record;
     void **digitsSlot;
     void *block;
     u16 *first;
@@ -1061,20 +999,18 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     REG_BUF_DISPCNT = 0;
     frame_update();
     sys->keys[0].interval = 8;
-    save = ptr_03000ffc_plus_1ff8();
-    *((u32 *)gResetInfo) = *((u32 *)save);
-    gResetInfo[4] = save[4];
-    flags = (struct SaveFlags7 *)(&gResetInfo[7]);
-    flags->lo2 = 0;
-    cfg = (struct CfgFlags8 *)(gSaveImageBuf + 8);
-    flags->b2 = cfg->b3;
-    flags->b3 = cfg->b5;
-    flags->b4 = cfg->lo3;
-    flags->b7 = sys->gbPlayer;
+    record = ptr_03000ffc_plus_1ff8();
+    gResetInfo.score = record->score;
+    gResetInfo.unk4 = record->unk4;
+    gResetInfo.bootMode = BOOT_NORMAL;
+    gResetInfo.easySleep = gSaveImageBuf->opts.easySleep;
+    gResetInfo.autoSleep = gSaveImageBuf->opts.autoSleep;
+    gResetInfo.lang = gSaveImageBuf->opts.lang;
+    gResetInfo.gbPlayer = sys->gbPlayer;
     gMapScrollBuf = (u8 *)heap_alloc2(0x154, 0, gMapScrollTag, 1);
     digitsSlot = &obj->digits;
-    *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag,
-                                 *((u32 *)gResetInfo), gResetInfo[4]);
+    *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag, gResetInfo.score,
+                                 gResetInfo.unk4);
     ((struct TextBoxObj *)(*digitsSlot))->owner14 = (u8 *)obj;
     obj->cursor = (mode != 0) ? (mode - 1) : 0;
     obj->menuAnim = 0;
@@ -1287,13 +1223,6 @@ void map_obj_draw_obj_setup_sprites(struct MapScene *obj, u32 count)
     obj->tweens[0].scaleY = 0x100;
     sio_multi_setup();
 }
-
-/* gResetInfo (scene_create copies the save header there) */
-struct SaveHeader
-{
-    u8 filler0[7];
-    struct SaveFlags7 flags7;
-};
 
 static inline void dma_cnt_stop(u8 *base)
 {
@@ -1874,7 +1803,7 @@ void map_scene_update(struct MapScene *obj)
                         0xFFFF);
             break;
         case 1:
-            ((struct SaveHeader *)gResetInfo)->flags7.lo2 = 1;
+            gResetInfo.bootMode = BOOT_MARIO_BROS;
             gBldCntShadow = 0;
             soft_reset(0x40);
             break;
@@ -2099,37 +2028,37 @@ void sio_multi_setup(void)
    in both places. Returns 1 when nothing changed, else the save result. */
 u32 check_warm_reset_counter(void)
 {
-    u8 *save;
-    u8 *fresh;
-    u32 savedCount;
-    u8 savedFlag;
+    struct ScoreRecord *record;
+    struct ScoreRecord *fresh;
+    u32 score;
+    u8 unk4;
     u32 changed;
     u8 result;
 
-    save = ptr_03000ffc_plus_1ff8();
-    savedCount = *(u32 *)save;
-    savedFlag = save[4];
+    record = ptr_03000ffc_plus_1ff8();
+    score = record->score;
+    unk4 = record->unk4;
     changed = 0;
-    if (*(u32 *)gResetInfo > savedCount)
+    if (gResetInfo.score > score)
     {
         changed = 1;
-        *(u32 *)save = *(u32 *)gResetInfo;
+        record->score = gResetInfo.score;
     }
-    if (gResetInfo[4] > savedFlag)
+    if (gResetInfo.unk4 > unk4)
     {
         changed = 1;
-        save[4] = gResetInfo[4];
+        record->unk4 = gResetInfo.unk4;
     }
     if (changed != 0)
     {
-        result = eeprom_save_slots(save, 0);
+        result = eeprom_save_slots(record, 0);
         if (result == 0)
         {
             fresh = ptr_03000ffc_plus_1ff8();
-            *(u32 *)fresh = 0x4E20;
-            fresh[4] = 3;
-            *(u32 *)gResetInfo = 0x4E20;
-            gResetInfo[4] = fresh[4];
+            fresh->score = DEFAULT_RECORD_SCORE;
+            fresh->unk4 = 3;
+            gResetInfo.score = DEFAULT_RECORD_SCORE;
+            gResetInfo.unk4 = fresh->unk4;
         }
         return result;
     }

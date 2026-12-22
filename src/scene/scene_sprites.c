@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/script.h"
 #include "struct/save_ctl.h"
+#include "struct/save_file.h"
 #include "structs.h"
 #include "field/obj_collision.h"
 #include "gfx/sprite_parts.h"
@@ -40,33 +41,32 @@ typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
 
 void obj_fill_sprite_entry(struct Room *obj)
 {
-    u8 *base = gSaveImageBuf + (gSaveSlotCtl.bits.slot * 0x6F8 + 0x10);
-    struct SaveField *field = (struct SaveField *)(base + 4);
+    struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].room;
     struct SaveBro *lead;
     struct SaveBro *partner;
 
-    field->bitF8 = obj->cameraFollows;
-    field->bit208_0 = obj->maySwitch;
-    field->bit208_1 = obj->playerSteers;
-    field->bit208_2 = obj->leader;
-    field->bit208_3 = obj->unk208_3;
-    field->bit208_4 = obj->together;
-    field->hi26B = obj->waterShots;
-    field->mid246 = obj->pairMove;
-    field->midFA = obj->cameraTarget;
-    field->bit208_6 = obj->switching;
-    field->bit208_7 = obj->unk208_7;
-    field->keys = gLinkKeyMask;
+    saved->cameraFollows = obj->cameraFollows;
+    saved->maySwitch = obj->maySwitch;
+    saved->playerSteers = obj->playerSteers;
+    saved->leader = obj->leader;
+    saved->unk208_3 = obj->unk208_3;
+    saved->together = obj->together;
+    saved->waterShots = obj->waterShots;
+    saved->pairMove = obj->pairMove;
+    saved->cameraTarget = obj->cameraTarget;
+    saved->switching = obj->switching;
+    saved->unk208_7 = obj->unk208_7;
+    saved->keyMask = gLinkKeyMask;
 
-    lead = &field->bros[obj->leader];
+    lead = &saved->bros[obj->leader];
     lead->room = obj->room;
     lead->dir = obj->subA->dir;
     lead->x = obj->subA->posX / 0x100;
     lead->y = obj->subA->posY / 0x100;
     lead->z = obj->subA->posZ / 0x100;
-    lead->h = obj->subA->zOffset / 0x100;
+    lead->zOffset = obj->subA->zOffset / 0x100;
 
-    partner = &field->bros[obj->leader ^ 1];
+    partner = &saved->bros[obj->leader ^ 1];
     if (obj->leftBro == 0x1F)
     {
         partner->room = obj->room;
@@ -74,7 +74,7 @@ void obj_fill_sprite_entry(struct Room *obj)
         partner->x = obj->subB->posX / 0x100;
         partner->y = obj->subB->posY / 0x100;
         partner->z = obj->subB->posZ / 0x100;
-        partner->h = obj->subB->zOffset / 0x100;
+        partner->zOffset = obj->subB->zOffset / 0x100;
     }
     else
     {
@@ -86,7 +86,7 @@ void obj_fill_sprite_entry(struct Room *obj)
         partner->x = obj->leftBroX / 0x100;
         partner->y = obj->leftBroY / 0x100;
         partner->z = obj->leftBroZ / 0x100;
-        partner->h = obj->leftBroZOffset / 0x100;
+        partner->zOffset = obj->leftBroZOffset / 0x100;
     }
 }
 

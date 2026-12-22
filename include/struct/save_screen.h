@@ -7,6 +7,7 @@
 #include "struct/task.h"
 
 struct Sprite;
+struct SaveFile;
 
 /* The save screen (system/save_game.c): the three save slots with their parties, the cursor and the
  * box that shows the selected slot. */
@@ -16,13 +17,13 @@ struct SaveScreen
     struct Sprite *cursor1C; /* the cursor */
     struct Sprite *slotSprites20[6]; /* the party members shown, two per save slot */
     struct Sprite *unk38[4]; /* records 3-6 of sprite 0x6005, made one per frame by obj_build_sprite_list */
-    u8 *save48;         /* the EEPROM image (gSaveImageBuf) */
+    struct SaveFile *save48; /* gSaveImageBuf */
     u32 palMask4C;
-    u8 *settings50;     /* gKeySettings: KEY_REPEAT_DELAY, KEY_REPEAT_RATE */
+    struct KeyRecord *settings50;
     void *heapBlock54;
     u8 *tiles58;
     u8 *unk5C;
-    u32 entry60;
+    void *entry60;
     struct TextPrinter boxPrinter;  /* 0x64: writes the box text into tiles58 (obj_redraw_box) */
     u8 filler78[0xB4 - 0x78];
     struct TextPrinter areaPrinter; /* 0xB4: writes the selected slot's area name into unk5C */

@@ -5,6 +5,7 @@
 #include "struct/room.h"
 #include "struct/field_obj.h"
 #include "struct/save_ctl.h"
+#include "struct/save_file.h"
 #include "struct/area_entry.h"
 #include "struct/scene_bits20_a.h"
 #include "structs.h"
@@ -374,25 +375,24 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->forceQueue = 0;
         if (obj->unkF8_1)
         {
-            u8 *base = gSaveImageBuf + (gSaveSlotCtl.bits.slot * 0x6F8 + 0x10);
-            struct SaveField *field = (struct SaveField *)(base + 4);
+            struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].room;
             struct SaveBro *bro;
 
-            obj->cameraFollows = field->bitF8;
-            obj->maySwitch = field->bit208_0;
-            obj->playerSteers = field->bit208_1;
-            obj->leader = field->bit208_2;
-            obj->unk208_3 = field->bit208_3;
-            obj->together = field->bit208_4;
-            obj->waterShots = field->hi26B;
-            obj->pairMove = field->mid246;
-            obj->cameraTarget = field->midFA;
-            obj->switching = field->bit208_6;
-            obj->unk208_7 = field->bit208_7;
-            set_link_slot_mask(field->keys);
+            obj->cameraFollows = saved->cameraFollows;
+            obj->maySwitch = saved->maySwitch;
+            obj->playerSteers = saved->playerSteers;
+            obj->leader = saved->leader;
+            obj->unk208_3 = saved->unk208_3;
+            obj->together = saved->together;
+            obj->waterShots = saved->waterShots;
+            obj->pairMove = saved->pairMove;
+            obj->cameraTarget = saved->cameraTarget;
+            obj->switching = saved->switching;
+            obj->unk208_7 = saved->unk208_7;
+            set_link_slot_mask(saved->keyMask);
             gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
             gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
-            bro = &field->bros[obj->leader];
+            bro = &saved->bros[obj->leader];
             obj->room = bro->room;
         }
         gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] =
@@ -413,9 +413,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         build_scene_children(obj, obj->unk126);
         if (obj->unkF8_1)
         {
-            struct SaveField *field =
-                (struct SaveField *)(gSaveImageBuf + (gSaveSlotCtl.bits.slot * 0x6F8 + 0x10) + 4);
-            struct SaveBro *bro = &field->bros[obj->leader];
+            struct SaveRoom *saved = &gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].room;
+            struct SaveBro *bro = &saved->bros[obj->leader];
             struct SaveBro *partner;
 
             obj->subA = obj->entries[obj->leader];
@@ -424,18 +423,18 @@ void scene_obj_state_dispatch(struct Room *obj)
             obj->subA->posX = bro->x << 8;
             obj->subA->posY = bro->y << 8;
             obj->subA->posZ = bro->z << 8;
-            obj->subA->zOffset = bro->h << 8;
+            obj->subA->zOffset = bro->zOffset << 8;
             obj->subA->solidToBros = 0;
             obj->subA->stoppedByBros = ((struct FieldObjFlagWord *)obj->subA)->touchable =
                 ((struct SceneBitsW *)&ROOM_BYTE(obj, 0x208))->b4 ^ 1;
-            partner = &field->bros[obj->leader ^ 1];
+            partner = &saved->bros[obj->leader ^ 1];
             if (partner->room == obj->room)
             {
                 obj->subB->defaultRecord = partner->dir;
                 obj->subB->posX = partner->x << 8;
                 obj->subB->posY = partner->y << 8;
                 obj->subB->posZ = partner->z << 8;
-                obj->subB->zOffset = partner->h << 8;
+                obj->subB->zOffset = partner->zOffset << 8;
                 obj->subB->solidToBros = 0;
                 obj->subB->stoppedByBros = ((struct FieldObjFlagWord *)obj->subB)->touchable =
                     ((struct SceneBitsW *)&ROOM_BYTE(obj, 0x208))->b4 ^ 1;
@@ -451,7 +450,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->leftBroX = partner->x << 8;
                 obj->leftBroY = partner->y << 8;
                 obj->leftBroZ = partner->z << 8;
-                obj->leftBroZOffset = partner->h << 8;
+                obj->leftBroZOffset = partner->zOffset << 8;
                 other = obj->subB;
                 other->visible = 0;
                 other->active = 0;

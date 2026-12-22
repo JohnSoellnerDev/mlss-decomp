@@ -16,6 +16,8 @@
 #include "struct/tile_info.h"
 #include "struct/vt_entry.h"
 
+struct ResetInfo;
+struct SaveFile;
 struct BattleEntry;
 struct BattleWork;
 struct EepromType;
@@ -69,11 +71,10 @@ extern u8 gObjPalette15Shadow[];
 extern struct ObjListHead gObjLists;
 extern struct ObjListHead *gModelCtx; /* the object list (gObjLists) once init_obj_09a8 set it up */
 extern u16 gObjSlotTable[];
-extern u8 gResetInfo[];
+extern struct ResetInfo gResetInfo;
 
 /* IWRAM variables */
 extern struct Sys gSys;
-extern u8 gKeySettings[];
 extern u8 gSysLang;
 extern u8 gFlowState;
 extern void (*gUnpackTailRoutine)(void);
@@ -109,7 +110,7 @@ extern u16 *gWinLineTablePtr;
 extern struct Party *gParty; /* the party block: the bros' records, money, items and gear */
 /* the two sprite records in the party block (gParty->sprites) */
 extern struct PartySpriteRec *gPartySpriteRecs;
-extern u8 *gSaveImageBuf;
+extern struct SaveFile *gSaveImageBuf;
 extern u8 gGameMode[];
 extern u8 *gIrisHblankBuf;
 extern struct GameState *gGamePtr;

@@ -47,7 +47,7 @@ struct OverlayObj
     u8 selMax38; /* 0x38 */
     u8 unk39[4]; /* 0x39 */
     u8 filler3D[0x40 - 0x3D];
-    u8 *save40; /* 0x40: the save slot in use, or NULL */
+    struct SaveRoom *save40; /* 0x40: of the save slot in use, or NULL */
     struct Sprite *cursor44; /* 0x44 */
     struct Sprite *sprites48[4];
     struct Sprite *sprites58[4];
