@@ -43,13 +43,13 @@ void drifter_start_chase(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
 {
     s32 wanderDist = 0x200;
     s32 height = 0x6C00;
-    u8 one = 1;
+    u8 relative = MOVE_RELATIVE;
     u8 idx;
 
     if (find_active_entry(owner, &idx) == 0)
     {
         enemy_wander_straight(ent, 0x40, wanderDist);
-        enemy_start_timed_move_z(ent, height, 0, 1);
+        enemy_start_timed_move_z(ent, height, 0, MOVE_RELATIVE);
         DRIFTER_START_MOVE(ent);
         *stateOut = drifter_wander;
     }
@@ -68,8 +68,8 @@ void drifter_start_chase(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
         dx = ((dx / scale) * 5) << 5;
         dy = ((dy / scale) * 5) << 5;
         zTarget = partner->posZ + partner->zOffset + 0x2000;
-        enemy_start_timed_move(ent, dx, dy, 0x28, one);
-        enemy_start_timed_move_z(ent, zTarget, 0x28, 1);
+        enemy_start_timed_move(ent, dx, dy, 0x28, relative);
+        enemy_start_timed_move_z(ent, zTarget, 0x28, MOVE_RELATIVE);
         DRIFTER_START_MOVE(ent);
         ent->ai.movesInZ = 1;
         *stateOut = drifter_chase;
@@ -179,23 +179,29 @@ void hidden_blooper_first_dive(struct Room *owner, struct FieldObj *ent, EnemyFn
     }
 }
 
+/* Drops from where it floats to a bit above the bro. */
+#define HIDDEN_BLOOPER_AIM_DROP(parent, obj, speed)       \
+    {                                                     \
+        struct FieldObjAi *ai;                            \
+        const struct DiveParams *rec;                     \
+        const struct DiveSensor *sensor;                  \
+        u16 height;                                       \
+        struct FieldObj *bro;                             \
+                                                          \
+        ai = &(obj)->ai;                                  \
+        rec = (obj)->ai.rec;                              \
+        sensor = (obj)->ai.sensor;                        \
+        bro = enemy_target_bro(parent);                   \
+        (obj)->moveStartZ = (obj)->posZ + (obj)->zOffset; \
+        height = sensor->dropHeight;                      \
+        (obj)->moveDestZ = bro->posZ + (height << 8);     \
+        (obj)->moveStepZ = *(rec->speed + ai->index);     \
+        (obj)->state = 4;                                 \
+    }
+
 void hidden_blooper_first_drop(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
-    struct FieldObjAi *ai;
-    const struct DiveParams *rec;
-    const struct DiveSensor *sensor;
-    u16 aboveBro;
-    struct FieldObj *bro;
-
-    ai = &ent->ai;
-    rec = ent->ai.rec;
-    sensor = ent->ai.sensor;
-    bro = enemy_target_bro(owner);
-    ent->moveStartZ = ent->posZ + ent->zOffset;
-    aboveBro = sensor->dropHeight;
-    ent->moveDestZ = bro->posZ + (aboveBro << 8);
-    ent->moveStepZ = *(rec->dropSpeed + ai->index);
-    ent->state = 4;
+    HIDDEN_BLOOPER_AIM_DROP(owner, ent, dropSpeed);
     *stateOut = hidden_blooper_drop;
 }
 
@@ -246,21 +252,7 @@ void hidden_blooper_start_drop(struct Room *parent, struct FieldObj *obj, EnemyF
 {
     s16 box[8];
 
-    struct FieldObjAi *ai;
-    const struct DiveParams *rec;
-    const struct DiveSensor *sensor;
-    u32 height;
-    struct FieldObj *partner;
-
-    ai = &obj->ai;
-    rec = obj->ai.rec;
-    sensor = obj->ai.sensor;
-    partner = enemy_target_bro(parent);
-    obj->moveStartZ = obj->posZ + obj->zOffset;
-    height = sensor->dropHeight;
-    obj->moveDestZ = partner->posZ + (height << 8);
-    obj->moveStepZ = *(rec->sinkSpeed + ai->index);
-    obj->state = 4;
+    HIDDEN_BLOOPER_AIM_DROP(parent, obj, sinkSpeed);
     slot[0] = hidden_blooper_drop;
     enemy_load_box(box, obj, BOX_IN_PARAMS | BOX_U16, 0);
     if (point_in_box(box, obj, 0x7FFF, 0) != 0)
@@ -285,11 +277,11 @@ void hidden_blooper_start_home(struct Room *parent, struct FieldObj *obj, EnemyF
     s32 zTarget;
     u8 stepLen;
     u16 speed;
-    u8 one;
     s32 hoverOffset;
+    u8 relative;
 
     hoverOffset = -0x2000;
-    one = 1;
+    relative = MOVE_RELATIVE;
     ai = &obj->ai;
     rec = obj->ai.rec;
     dx = obj->ai.homeX - obj->posX;
@@ -309,7 +301,7 @@ void hidden_blooper_start_home(struct Room *parent, struct FieldObj *obj, EnemyF
         zTarget = homeZ - (curZ + hoverOffset);
     }
     speed = *(rec->homeSpeed + ai->index);
-    enemy_start_move_xyz(obj, dx, dy, zTarget, speed, one);
+    enemy_start_move_xyz(obj, dx, dy, zTarget, speed, relative);
     obj->state = 4;
     obj->sprite->animSpeed = *(rec->homeAnimSpeed + ai->index);
     slot[0] = hidden_blooper_go_home;
@@ -406,8 +398,6 @@ void buried_fish_chase_unused(struct Room *parent, struct FieldObj *obj)
     struct FieldObj *bro;
     u16 speed;
     struct FieldObjAi *ai;
-    u32 heading;
-    u8 zero;
 
     ai = &obj->ai;
     if (find_active_entry(parent, &activeIdx) == 0 || enemy_bros_in_home(parent, obj, 0) == -1)
@@ -424,10 +414,8 @@ void buried_fish_chase_unused(struct Room *parent, struct FieldObj *obj)
     }
     bro = *(parent->entries + activeIdx);
     speed = *(((const struct SandCheepParams *)ai->rec)->chaseSpeed + ai->index);
-    heading = vector_heading(bro->posX - obj->posX, bro->posY - obj->posY);
-    zero = 0;
-    obj->heading = heading;
-    enemy_start_move(obj, bro->posX, bro->posY, speed, zero);
+    obj->heading = vector_heading(bro->posX - obj->posX, bro->posY - obj->posY);
+    enemy_start_move(obj, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     enemy_move_step_5(obj);
 }
 
@@ -586,8 +574,6 @@ void buried_fish_chase(struct Room *parent, struct FieldObj *obj)
     struct FieldObjAi *ai;
     struct FieldObj *hero;
     u16 speed;
-    u32 heading;
-    u8 zero;
 
     ai = &obj->ai;
     if (find_active_entry(parent, &heroSlot) == 0)
@@ -619,10 +605,8 @@ void buried_fish_chase(struct Room *parent, struct FieldObj *obj)
     }
     hero = *(parent->entries + heroSlot);
     speed = *(((const struct SandCheepParams *)ai->rec)->chaseSpeed + ai->index);
-    heading = vector_heading(hero->posX - obj->posX, hero->posY - obj->posY);
-    zero = 0;
-    obj->heading = heading;
-    enemy_start_move(obj, hero->posX, hero->posY, speed, zero);
+    obj->heading = vector_heading(hero->posX - obj->posX, hero->posY - obj->posY);
+    enemy_start_move(obj, hero->posX, hero->posY, speed, MOVE_ABSOLUTE);
     if (enemy_on_buried_luigi(parent, obj, obj->posX + obj->speedX, obj->posY + obj->speedY,
                               obj->posZ + obj->zOffset) != 0)
     {
@@ -1322,32 +1306,39 @@ void drifter_start_sink_on_unused(struct Room *parent, struct FieldObj *ent, Ene
     *nextState = drifter_sink_unused;
 }
 
+/* Drops until it reaches its height or a tile; then it goes for a bro in reach, if its kind does so, or on its way. */
+#define DRIFTER_DROP(obj, slot, chase, wander)                         \
+    {                                                                  \
+        if ((obj)->sprite->flags.bits.animDone)                        \
+        {                                                              \
+            (obj)->state = 0;                                          \
+        }                                                              \
+        (obj)->zOffset -= (obj)->moveStepZ;                            \
+        if (!(((obj)->tileContact & 1) || ((obj)->tileContact & 2)) && \
+            (obj)->posZ + (obj)->zOffset > (obj)->moveDestZ)           \
+        {                                                              \
+            return;                                                    \
+        }                                                              \
+        if ((obj)->ai.broInReach)                                      \
+        {                                                              \
+            if ((obj)->ai.chasesBro)                                   \
+            {                                                          \
+                *slot = chase;                                         \
+            }                                                          \
+            else                                                       \
+            {                                                          \
+                *slot = wander;                                        \
+            }                                                          \
+        }                                                              \
+        else                                                           \
+        {                                                              \
+            *slot = wander;                                            \
+        }                                                              \
+    }
+
 void drifter_drop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    if (obj->sprite->flags.bits.animDone)
-    {
-        obj->state = 0;
-    }
-    obj->zOffset -= obj->moveStepZ;
-    if (!((obj->tileContact & 1) || (obj->tileContact & 2)) && obj->posZ + obj->zOffset > obj->moveDestZ)
-    {
-        return;
-    }
-    if (obj->ai.broInReach)
-    {
-        if (obj->ai.chasesBro)
-        {
-            *slot = drifter_start_chase;
-        }
-        else
-        {
-            *slot = drifter_start_wander;
-        }
-    }
-    else
-    {
-        *slot = drifter_start_wander;
-    }
+    DRIFTER_DROP(obj, slot, drifter_start_chase, drifter_start_wander);
 }
 
 void drifter_sink_on(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
@@ -1390,30 +1381,7 @@ void drifter_sink_on(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHand
 
 void drifter_drop_unused(struct Room *parent, struct FieldObj *ent, EnemyFn *stateOut)
 {
-    if (ent->sprite->flags.bits.animDone)
-    {
-        ent->state = 0;
-    }
-    ent->zOffset -= ent->moveStepZ;
-    if (!((ent->tileContact & 1) || (ent->tileContact & 2)) && ent->posZ + ent->zOffset > ent->moveDestZ)
-    {
-        return;
-    }
-    if (ent->ai.broInReach)
-    {
-        if (ent->ai.chasesBro)
-        {
-            *stateOut = drifter_start_chase_unused;
-        }
-        else
-        {
-            *stateOut = drifter_start_wander_unused;
-        }
-    }
-    else
-    {
-        *stateOut = drifter_start_wander_unused;
-    }
+    DRIFTER_DROP(ent, stateOut, drifter_start_chase_unused, drifter_start_wander_unused);
 }
 
 void ice_snifit_shot_init(struct FieldObj *ent)
@@ -1502,7 +1470,6 @@ void ice_snifit_start_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *s
     s32 absDx;
     s32 absDy;
     u32 seed;
-    u8 one = 1;
 
     motion = &obj->ai;
     wander = &obj->ai.params.wander;
@@ -1552,7 +1519,7 @@ void ice_snifit_start_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *s
     motion->bit2 = 0;
     motion->bit3 = 0;
     enemy_start_move(obj, aimX, aimY, *(((const struct IceSnifitParams *)motion->rec)->walkSpeed + RANDOM(2)),
-                     one);
+                     MOVE_RELATIVE);
     ICE_SNIFIT_SHOW_WALK(obj, wander);
     *slot = ice_snifit_chase;
 }
@@ -2574,6 +2541,26 @@ void gunner_guy_start_shot(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
     *slot = gunner_guy_shoot;
 }
 
+/* Follows the other bro when the active one is not beside the Gunner Guy, and gives up when neither is. */
+#define GUNNER_GUY_CHOOSE_BRO(owner, obj, partner, partnerIdx, handler) \
+    {                                                                   \
+        if (gunner_guy_bro_beside(obj, partner) == 0)                   \
+        {                                                               \
+            partnerIdx = !partnerIdx;                                   \
+            partner = *((owner)->entries + partnerIdx);                 \
+            if (!((partner)->active & (partner)->u.bro.meetsEnemies))   \
+            {                                                           \
+                *handler = gunner_guy_watch;                            \
+                return;                                                 \
+            }                                                           \
+            if (gunner_guy_bro_beside(obj, partner) == 0)               \
+            {                                                           \
+                *handler = gunner_guy_watch;                            \
+                return;                                                 \
+            }                                                           \
+        }                                                               \
+    }
+
 void gunner_guy_follow_bro(struct Room *owner, struct FieldObj *obj, EnemyFn *handler)
 {
     u8 unused[0x10];
@@ -2593,38 +2580,10 @@ void gunner_guy_follow_bro(struct Room *owner, struct FieldObj *obj, EnemyFn *ha
     switch (obj->ai.hopHeight)
     {
     case 0:
-        if (gunner_guy_bro_beside(obj, partner) == 0)
-        {
-            partnerIdx = !partnerIdx;
-            partner = *(owner->entries + partnerIdx);
-            if (!(partner->active & partner->u.bro.meetsEnemies))
-            {
-                *handler = gunner_guy_watch;
-                return;
-            }
-            if (gunner_guy_bro_beside(obj, partner) == 0)
-            {
-                *handler = gunner_guy_watch;
-                return;
-            }
-        }
+        GUNNER_GUY_CHOOSE_BRO(owner, obj, partner, partnerIdx, handler);
         break;
     case 1:
-        if (gunner_guy_bro_beside(obj, partner) == 0)
-        {
-            partnerIdx = !partnerIdx;
-            partner = *(owner->entries + partnerIdx);
-            if (!(partner->active & partner->u.bro.meetsEnemies))
-            {
-                *handler = gunner_guy_watch;
-                return;
-            }
-            if (gunner_guy_bro_beside(obj, partner) == 0)
-            {
-                *handler = gunner_guy_watch;
-                return;
-            }
-        }
+        GUNNER_GUY_CHOOSE_BRO(owner, obj, partner, partnerIdx, handler);
         break;
     }
     switch (behavior->hopHeight)

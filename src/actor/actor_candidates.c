@@ -181,14 +181,13 @@ static inline void set_step_toward(s16 *stepX, s16 *stepY, s16 *stepZ, s32 dx, s
  * before. */
 void actor_walk_home(struct Actor *obj)
 {
-    struct ActorPart *rec = obj->part;
-    s32 none = -1;
+    struct ActorPart *part = obj->part;
 
-    set_step_toward(&obj->u.dx, &obj->dy, &obj->dh, rec->homeX - obj->baseX, rec->homeY - obj->baseY,
-                    rec->homeZ - obj->baseZ);
-    if (obj->u.dx == 0 && *(s32 *)&obj->dy == 0)
+    set_step_toward(&obj->u.dx, &obj->dy, &obj->dh, part->homeX - obj->baseX, part->homeY - obj->baseY,
+                    part->homeZ - obj->baseZ);
+    if (obj->u.dx == 0 && obj->dy == 0 && obj->dh == 0)
     {
-        sprite_set_action(obj, none, none, 0);
+        sprite_set_action(obj, -1, -1, 0);
         obj->sprite->oam.bits.flipX = 0;
         obj->handlers[0] = NULL;
         obj->state = obj->savedState;
@@ -1853,87 +1852,31 @@ void beanie_feint_back_off(struct Actor *obj)
 /* Goes to a place in front of the two heroes, or of the only one. */
 void dry_bones_throw_approach(struct Actor *obj)
 {
-    struct Actor *target = obj->target;
-    struct ActorPart *part = target->part;
-    struct ActorPart *second;
-    struct ActorPart *first;
-
-    if (part->id == PART_ID_MARIO)
-    {
-        first = part;
-        second = part + 1;
-    }
-    else if (part->id == PART_ID_LUIGI)
-    {
-        first = part - 1;
-        second = part;
-    }
-    if (first->id != 0)
-    {
-        if (second->id != 0)
-        {
-            obj->targetX = (first->homeX + second->homeX) / 2 + obj->work.args.x * 0x100;
-            obj->targetY = (first->homeY + second->homeY) / 2 + 0x200;
-        }
-        else
-        {
-            obj->targetX = first->body.baseX + obj->work.args.x * 0x100;
-            obj->targetY = first->body.baseY + 0x200;
-        }
-    }
-    else
-    {
-        obj->targetX = second->body.baseX + obj->work.args.x * 0x100;
-        obj->targetY = second->body.baseY + 0x200;
-    }
-    obj->targetZ = target->part->homeZ;
-    obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x600;
-    obj->motionStart = 0;
-    start_motion(obj);
+    AIM_BEFORE_HEROES(obj, obj->work.args.x);
+    START_MOVE(obj, 0x600);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = dry_bones_throw_wind_up;
+}
+
+/* The sprite of the thrown head; each kind of Dry Bones has one for either hero. */
+static inline u32 dry_bones_head_sprite(struct Actor *obj)
+{
+    if (obj->part->id == 0x10)
+        return obj->target->part->id == PART_ID_MARIO ? 0x405F : 0x4060;
+    else
+        return obj->target->part->id == PART_ID_MARIO ? 0x4062 : 0x4063;
 }
 
 /* Throws its head: the red one at Mario, the green one at Luigi. It slows down so that it turns around just
  * behind the hero. */
 void dry_bones_throw_release(struct Actor *obj)
 {
-    struct Actor *target;
     struct Actor *child;
-    struct ActorPart *targetPart;
-    s32 spriteType;
-    s32 val;
-    s32 tileX;
-    s32 tileY;
-    s32 tileH;
-    s32 len;
 
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->part->id == 0x10)
-        {
-            s32 neg;
-
-            val = obj->target->part->id;
-            neg = -1;
-            spriteType = 0x4060;
-            if (val == neg)
-                spriteType--;
-        }
-        else
-        {
-            s32 neg;
-
-            val = obj->target->part->id;
-            neg = -1;
-            spriteType = 0x4063;
-            if (val == neg)
-                spriteType--;
-        }
-        val = spriteType;
-        child = actor_spawn(obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
-                            obj->baseZ / 0x100 + 0xD, obj->sprite->oam.bits.flipX, 1);
+        child = actor_spawn(obj->part, dry_bones_head_sprite(obj), obj->baseX / 0x100 - 0xA,
+                            obj->baseY / 0x100, obj->baseZ / 0x100 + 0xD, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = dry_bones_head_fly;
@@ -1948,13 +1891,7 @@ void dry_bones_throw_release(struct Actor *obj)
         child->work.args.x = obj->work.args.x;
         child->work.args.spawnId = obj->work.args.spawnId;
         child->target = obj->target;
-        targetPart = child->target->part;
-        tileX = (targetPart->homeX - child->baseX) / 4;
-        tileY = (targetPart->homeY - child->baseY) / 4;
-        tileH = (targetPart->homeZ - child->baseZ + 0x800) / 4;
-        len = SQRT(tileX * tileX + tileY * tileY + tileH * tileH);
-        child->u.dx = obj->work.toss.speed;
-        child->dy = stop_accel(child->u.dx, len * 4);
+        THROW_AND_RETURN(child, obj->work.toss.speed);
         play_sound(0x89, -1);
         sprite_set_action(obj, 5, 0, 0);
         obj->attack = NULL;
@@ -1966,31 +1903,7 @@ void dry_bones_throw_release(struct Actor *obj)
 /* Flies out and back; the body puts it on again. */
 void dry_bones_head_fly(struct Actor *obj)
 {
-    struct ActorPart *part = obj->part;
-    struct Actor *target = obj->target;
-    s16 stepX;
-    s16 stepY;
-    s16 stepH;
-    s32 heightOffset = 0x500;
-
-    obj->u.dx += obj->dy;
-    set_velocity_3d(&stepX, &stepY, &stepH, target->part->homeX - part->body.baseX,
-                    target->part->homeY - part->body.baseY,
-                    target->part->homeZ - (part->body.baseZ + heightOffset), obj->u.dx);
-    obj->posX = obj->baseX + stepX;
-    obj->posY = obj->baseY + stepY;
-    obj->posZ = obj->baseZ + stepH;
-    if (obj->u.dx <= -obj->work.toss.speed)
-    {
-        struct Actor *spawner = &part->body;
-
-        spawner->state = dry_bones_throw_end;
-        spawner->onEnd = actor_end_attack;
-        spawner->attack = obj->attack;
-        sprite_set_action(spawner, 6, 0, 0);
-        obj->attack = NULL;
-        actor_release(obj);
-    }
+    DRY_BONES_HEAD_FLY(obj, 6, dry_bones_throw_end);
 }
 
 /* Hitting the head hurts the Dry Bones itself. */

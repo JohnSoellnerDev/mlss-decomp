@@ -287,19 +287,8 @@ extern const u8 gHeapTagKissPath[];
 /* From the Starkiss through four points around the hero. */
 void kiss_start(struct Actor *obj)
 {
-    s32 i;
-
-    gActorSplinePath = clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gHeapTagKissPath, 0));
-    gKissPathPoints[0][0] = obj->baseX / 0x100;
-    gKissPathPoints[0][1] = obj->baseY / 0x100;
-    for (i = 1; i <= 4; i++)
-    {
-        gKissPathPoints[i][0] =
-            obj->target->part->homeX / 0x100 + gKissPathOffsets[obj->work.curve.path][i - 1][0];
-        gKissPathPoints[i][1] =
-            obj->target->part->homeY / 0x100 + gKissPathOffsets[obj->work.curve.path][i - 1][1];
-    }
-    init_anim_record(gActorSplinePath, gKissPathPoints, 5, gKissPathSpeeds[obj->work.curve.path]);
+    START_CURVE(obj, gKissPathPoints, gKissPathOffsets, gHeapTagKissPath,
+                gKissPathSpeeds[obj->work.curve.path]);
     obj->state = kiss_fly;
 }
 

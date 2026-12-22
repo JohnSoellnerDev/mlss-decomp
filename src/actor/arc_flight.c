@@ -325,13 +325,22 @@ static inline void virus_spawn_sparks(struct Actor *obj, struct Actor *child, u3
     effect_spawn_at(id, x, y, h, obj);
 }
 
+/* The hero is seen inside the virus; a poisoned one has a set of its own. */
+#define VIRUS_TAKE_HERO(obj, child, hero, poisoned, set, sparks) \
+    {                                                            \
+        if (poisoned == 0)                                       \
+            child = virus_spawn_effect(obj, hero, set, 1);       \
+        else                                                     \
+            child = virus_spawn_effect(obj, hero, (set) + 2, 1); \
+        virus_spawn_sparks(obj, child, sparks);                  \
+    }
+
 /* Takes the hero's place for 30 frames: one picture for every virus, hero and state of health. */
 void virus_infect_enter(struct Actor *obj)
 {
     struct Actor *child;
     struct Actor *target;
     struct ActorPart *targetPart;
-    s32 variant;
     s32 poisoned;
 
     FLY_ARC(obj, 0x3000);
@@ -345,85 +354,36 @@ void virus_infect_enter(struct Actor *obj)
         target->state = virus_host_wait;
         targetPart = target->part;
         poisoned = (targetPart->status & STATUS_POISONED) != 0;
-        variant = obj->targetX;
-        switch (variant)
+        switch (obj->targetX)
         {
         case 0:
             if (obj->targetZ == 0)
             {
-                if (poisoned == 0)
-                {
-                    child = virus_spawn_effect(obj, targetPart, 0x4096, 1);
-                }
-                else
-                {
-                    child = virus_spawn_effect(obj, targetPart, 0x4098, 1);
-                }
-                virus_spawn_sparks(obj, child, 0x114F);
+                VIRUS_TAKE_HERO(obj, child, targetPart, poisoned, 0x4096, 0x114F);
             }
             else
             {
-                if (poisoned == 0)
-                {
-                    child = virus_spawn_effect(obj, targetPart, 0x4097, 1);
-                }
-                else
-                {
-                    child = virus_spawn_effect(obj, targetPart, 0x4099, 1);
-                }
-                virus_spawn_sparks(obj, child, 0x115C);
+                VIRUS_TAKE_HERO(obj, child, targetPart, poisoned, 0x4097, 0x115C);
             }
             break;
         case 1:
             if (obj->targetZ == 0)
             {
-                if (poisoned == 0)
-                {
-                    child = virus_spawn_effect(obj, targetPart, 0x409A, variant);
-                }
-                else
-                {
-                    child = virus_spawn_effect(obj, targetPart, 0x409C, variant);
-                }
-                virus_spawn_sparks(obj, child, 0x1172);
+                VIRUS_TAKE_HERO(obj, child, targetPart, poisoned, 0x409A, 0x1172);
             }
             else
             {
-                if (poisoned == 0)
-                {
-                    child = virus_spawn_effect(obj, targetPart, 0x409B, variant);
-                }
-                else
-                {
-                    child = virus_spawn_effect(obj, targetPart, 0x409D, variant);
-                }
-                virus_spawn_sparks(obj, child, 0x117F);
+                VIRUS_TAKE_HERO(obj, child, targetPart, poisoned, 0x409B, 0x117F);
             }
             break;
         case 2:
             if (obj->targetZ == 0)
             {
-                if (poisoned == 0)
-                {
-                    child = virus_spawn_effect(obj, targetPart, 0x409E, 1);
-                }
-                else
-                {
-                    child = virus_spawn_effect(obj, targetPart, 0x40A0, 1);
-                }
-                virus_spawn_sparks(obj, child, 0x1195);
+                VIRUS_TAKE_HERO(obj, child, targetPart, poisoned, 0x409E, 0x1195);
             }
             else
             {
-                if (poisoned == 0)
-                {
-                    child = virus_spawn_effect(obj, targetPart, 0x409F, 1);
-                }
-                else
-                {
-                    child = virus_spawn_effect(obj, targetPart, 0x40A1, 1);
-                }
-                virus_spawn_sparks(obj, child, 0x11A2);
+                VIRUS_TAKE_HERO(obj, child, targetPart, poisoned, 0x409F, 0x11A2);
             }
             break;
         default:

@@ -422,40 +422,7 @@ void fawful_laser_end(struct Actor *body)
 /* It stands between the rows of the two heroes. */
 void dry_bones_toss_head_approach(struct Actor *body)
 {
-    struct Actor *partner = body->target;
-    struct ActorPart *data = partner->part;
-    struct ActorPart *second;
-    struct ActorPart *first;
-
-    if (data->id == PART_ID_MARIO)
-    {
-        first = data;
-        second = data + 1;
-    }
-    else if (data->id == PART_ID_LUIGI)
-    {
-        first = data - 1;
-        second = data;
-    }
-    if (first->id != 0)
-    {
-        if (second->id != 0)
-        {
-            body->targetX = (first->homeX + second->homeX) / 2 + body->work.toss.distance * 0x100;
-            body->targetY = (first->homeY + second->homeY) / 2 + 0x200;
-        }
-        else
-        {
-            body->targetX = first->body.baseX + body->work.toss.distance * 0x100;
-            body->targetY = first->body.baseY + 0x200;
-        }
-    }
-    else
-    {
-        body->targetX = second->body.baseX + body->work.toss.distance * 0x100;
-        body->targetY = second->body.baseY + 0x200;
-    }
-    body->targetZ = partner->part->homeZ;
+    AIM_BEFORE_HEROES(body, body->work.toss.distance);
     START_MOVE(body, 0x600);
     sprite_set_action(body, 0xF, 0, 0);
     body->state = dry_bones_toss_head_aim;
@@ -466,12 +433,7 @@ void dry_bones_toss_head_release(struct Actor *body)
 {
     struct Sprite *spr = body->sprite;
     struct Actor *child;
-    struct ActorPart *partnerData;
     s32 art;
-    s32 dx;
-    s32 dy;
-    s32 dz;
-    s32 distance;
 
     if (spr->flags.bits.animDone)
     {
@@ -489,13 +451,7 @@ void dry_bones_toss_head_release(struct Actor *body)
         child->handlers[2] = thrown_head_hit_by_hammer;
         pass_work(child, body);
         child->target = body->target;
-        partnerData = child->target->part;
-        dx = (partnerData->homeX - child->baseX) / 4;
-        dy = (partnerData->homeY - child->baseY) / 4;
-        dz = (partnerData->homeZ - child->baseZ + 0x800) / 4;
-        distance = SQRT(dx * dx + dy * dy + dz * dz);
-        child->u.dx = body->work.toss.speed;
-        child->dy = stop_accel(child->u.dx, distance * 4);
+        THROW_AND_RETURN(child, body->work.toss.speed);
         play_sound(0x89, -1);
         sprite_set_action(body, 0x12, 0, 0);
         body->attack = NULL;
@@ -506,31 +462,7 @@ void dry_bones_toss_head_release(struct Actor *body)
 
 void thrown_head_fly(struct Actor *body)
 {
-    struct ActorPart *data = body->part;
-    struct Actor *partner = body->target;
-    s16 offsetX;
-    s16 offsetY;
-    s16 offsetZ;
-    s32 aimHeight = 0x500;
-
-    body->u.dx += body->dy;
-    set_velocity_3d(&offsetX, &offsetY, &offsetZ, partner->part->homeX - data->body.baseX,
-                    partner->part->homeY - data->body.baseY,
-                    partner->part->homeZ - (data->body.baseZ + aimHeight), body->u.dx);
-    body->posX = body->baseX + offsetX;
-    body->posY = body->baseY + offsetY;
-    body->posZ = body->baseZ + offsetZ;
-    if (body->u.dx <= -body->work.toss.speed)
-    {
-        struct Actor *owner = &data->body;
-
-        owner->state = dry_bones_toss_head_end;
-        owner->onEnd = actor_end_attack;
-        owner->attack = body->attack;
-        sprite_set_action(owner, 0x13, 0, 0);
-        body->attack = NULL;
-        actor_release(body);
-    }
+    DRY_BONES_HEAD_FLY(body, 0x13, dry_bones_toss_head_end);
 }
 
 s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 kind)
@@ -640,6 +572,14 @@ void dry_bones_toss_head_swing(struct Actor *body)
     body->state = dry_bones_toss_head_release;
 }
 
+/* Where the tip of the wand is, in pixels from the Koopaling */
+#define WAND_TIP_AT(body, x, z) \
+    {                           \
+        (body)->targetX = x;    \
+        (body)->targetY = 1;    \
+        (body)->targetZ = z;    \
+    }
+
 /* The target is used for the tip of the wand here, in pixels from the actor. */
 void koopaling_fireball_raise_wand(struct Actor *body)
 {
@@ -647,45 +587,31 @@ void koopaling_fireball_raise_wand(struct Actor *body)
 
     if (type == 0x4018)
     {
-        body->targetX = -1;
-        body->targetY = 1;
-        body->targetZ = 0x18;
+        WAND_TIP_AT(body, -1, 0x18);
     }
     else if (type == 0x401A)
     {
-        body->targetX = -1;
-        body->targetY = 1;
-        body->targetZ = 0x13;
+        WAND_TIP_AT(body, -1, 0x13);
     }
     else if (type == 0x401E)
     {
-        body->targetX = -3;
-        body->targetY = 1;
-        body->targetZ = 0x13;
+        WAND_TIP_AT(body, -3, 0x13);
     }
     else if (type == 0x401D)
     {
-        body->targetX = -2;
-        body->targetY = 1;
-        body->targetZ = 0x1A;
+        WAND_TIP_AT(body, -2, 0x1A);
     }
     else if (type == 0x401C)
     {
-        body->targetX = -4;
-        body->targetY = 1;
-        body->targetZ = 0x16;
+        WAND_TIP_AT(body, -4, 0x16);
     }
     else if (type == 0x4019)
     {
-        body->targetX = -3;
-        body->targetY = 1;
-        body->targetZ = 0x16;
+        WAND_TIP_AT(body, -3, 0x16);
     }
     else if (type == 0x401B)
     {
-        body->targetX = -5;
-        body->targetY = 1;
-        body->targetZ = 0x15;
+        WAND_TIP_AT(body, -5, 0x15);
     }
     sprite_set_action(body, 3, 0, 0);
 

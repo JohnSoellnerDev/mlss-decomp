@@ -51,7 +51,7 @@ void boo_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     s32 z;
     u32 dir;
     u16 speed;
-    ByteArg zero = { 0 };
+    u8 relative = MOVE_ABSOLUTE;
 
     switch (enemy_bros_in_home(owner, obj, 0))
     {
@@ -122,7 +122,7 @@ void boo_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         z = target->posZ + target->zOffset + 0x800;
     else
         z = target->posZ + target->zOffset + 0x2900;
-    enemy_start_move_xyz(obj, target->posX, target->posY, z, speed, zero);
+    enemy_start_move_xyz(obj, target->posX, target->posY, z, speed, relative);
     enemy_move_step_xyz(obj);
     ai->timer++;
 }
@@ -264,6 +264,20 @@ void boo_load_params(struct FieldObj *obj)
     wander->wait[3] = *bytes++;
 }
 
+/* A bro close to the Boo sees it when facing it while the Boo looks elsewhere, or diagonally towards it. */
+#define BOO_SEEN_CLOSE(boo, bro, side, isBefore, before, behind) \
+    {                                                            \
+        if ((boo)->dir != side && (bro)->dir == side)            \
+            return 1;                                            \
+        if (isBefore)                                            \
+        {                                                        \
+            if ((bro)->dir == before)                            \
+                return 1;                                        \
+        }                                                        \
+        else if ((bro)->dir == behind)                           \
+            return 1;                                            \
+    }
+
 /* Whether the bro is near and looks at the Boo. Beyond 48 pixels what counts is whether it lies in the bro's
  * quadrant. */
 u32 boo_is_seen(struct FieldObj *obj, struct FieldObj *target)
@@ -300,27 +314,11 @@ u32 boo_is_seen(struct FieldObj *obj, struct FieldObj *target)
         {
             if (dist < 0)
             {
-                if (obj->dir != 2 && target->dir == 2)
-                    return 1;
-                if (targetY >= objY)
-                {
-                    if (target->dir == 1)
-                        return 1;
-                }
-                else if (target->dir == 3)
-                    return 1;
+                BOO_SEEN_CLOSE(obj, target, 2, targetY >= objY, 1, 3);
             }
             else
             {
-                if (obj->dir != 6 && target->dir == 6)
-                    return 1;
-                if (targetY >= objY)
-                {
-                    if (target->dir == 7)
-                        return 1;
-                }
-                else if (target->dir == 5)
-                    return 1;
+                BOO_SEEN_CLOSE(obj, target, 6, targetY >= objY, 7, 5);
             }
         }
         else
@@ -344,27 +342,11 @@ u32 boo_is_seen(struct FieldObj *obj, struct FieldObj *target)
         {
             if (deltaY < 0)
             {
-                if (obj->dir != 4 && target->dir == 4)
-                    return 1;
-                if (targetX >= objX)
-                {
-                    if (target->dir == 5)
-                        return 1;
-                }
-                else if (target->dir == 3)
-                    return 1;
+                BOO_SEEN_CLOSE(obj, target, 4, targetX >= objX, 5, 3);
             }
             else
             {
-                if (obj->dir != 0 && target->dir == 0)
-                    return 1;
-                if (targetX >= objX)
-                {
-                    if (target->dir == 7)
-                        return 1;
-                }
-                else if (target->dir == 1)
-                    return 1;
+                BOO_SEEN_CLOSE(obj, target, 0, targetX >= objX, 7, 1);
             }
         }
         else
@@ -529,7 +511,7 @@ void magikoopa_run_spell(struct Room *owner, struct FieldObj *obj, EnemyFn *slot
     s32 z;
     s16 scale;
     struct FieldObj *body;
-    ByteArg zero = { 0 };
+    u8 relative = MOVE_ABSOLUTE;
 
     ai = &obj->ai;
     wander = &obj->u.enemy.body->ai.params.wander;
@@ -607,7 +589,7 @@ void magikoopa_run_spell(struct Room *owner, struct FieldObj *obj, EnemyFn *slot
         dx = obj->u.enemy.body->moveDestX + (target->posX - obj->u.enemy.body->moveDestX) / 20;
         dy = obj->u.enemy.body->moveDestY + (target->posY - obj->u.enemy.body->moveDestY) / 20;
         z = target->posZ + target->zOffset + 0xF00;
-        enemy_start_move_xyz(obj->u.enemy.body, dx, dy, z, *(wander->speed + RANDOM(4)), zero);
+        enemy_start_move_xyz(obj->u.enemy.body, dx, dy, z, *(wander->speed + RANDOM(4)), relative);
         if (obj->u.enemy.body->speedX == 0 || obj->u.enemy.body->speedY == 0)
         {
             dx = target->posX - obj->u.enemy.body->posX;

@@ -46,21 +46,27 @@ void rookie_jump_fire_fall(struct Actor *obj)
     }
 }
 
+/* The hammer that leaves the Rookie's hand */
+#define ROOKIE_HAMMER_CREATE(obj, child, launch, hitByHammer)                                         \
+    {                                                                                                 \
+        child = actor_spawn((obj)->part, 0x4138, (obj)->baseX / 0x100 - 37, (obj)->baseY / 0x100 - 1, \
+                            (obj)->baseZ / 0x100 + 38, (obj)->sprite->oam.bits.flipX, 1);             \
+        (child)->child = (obj)->child;                                                                \
+        (obj)->child = child;                                                                         \
+        obj_child_flags(obj, child, 1);                                                               \
+        (child)->state = launch;                                                                      \
+        SEND_SHOT(child, obj);                                                                        \
+        (child)->handlers[2] = hitByHammer;                                                           \
+        pass_work(child, obj);                                                                        \
+    }
+
 void rookie_hammer_throw(struct Actor *obj)
 {
     struct Actor *child;
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = actor_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 37, obj->baseY / 0x100 - 1,
-                            obj->baseZ / 0x100 + 38, obj->sprite->oam.bits.flipX, 1);
-        child->child = obj->child;
-        obj->child = child;
-        obj_child_flags(obj, child, 1);
-        child->state = trail_hammer_launch;
-        SEND_SHOT(child, obj);
-        child->handlers[2] = trail_hammer_hit_by_hammer;
-        pass_work(child, obj);
+        ROOKIE_HAMMER_CREATE(obj, child, trail_hammer_launch, trail_hammer_hit_by_hammer);
         child->targetX = obj->baseX / 0x100 - 37;
         child->targetY = obj->baseY / 0x100 - 1;
         child->targetZ = obj->baseZ / 0x100 + 38;
@@ -154,15 +160,7 @@ void rookie_jump_hammer_throw(struct Actor *obj)
     {
         return;
     }
-    child = actor_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x25, obj->baseY / 0x100 - 1,
-                        obj->baseZ / 0x100 + 0x26, obj->sprite->oam.bits.flipX, 1);
-    child->child = obj->child;
-    obj->child = child;
-    obj_child_flags(obj, child, 1);
-    child->state = ghost_hammer_launch;
-    SEND_SHOT(child, obj);
-    child->handlers[2] = ghost_hammer_hit_by_hammer;
-    pass_work(child, obj);
+    ROOKIE_HAMMER_CREATE(obj, child, ghost_hammer_launch, ghost_hammer_hit_by_hammer);
     child->drawGroup = 0xFF;
     sprite_set_action(child, 0, 0, 0);
     child->timer = 2;

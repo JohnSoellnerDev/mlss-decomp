@@ -675,25 +675,12 @@ extern const u8 gHeapTagGoomdiverPath[];
 /* The path: from the diver through four points around the hero. */
 void goomdiver_swim_set_off(struct Actor *obj)
 {
-    s32 i;
-
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->work.curve.frames = 0;
         play_sound(0xD8, -1);
-        gActorSplinePath =
-            clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gHeapTagGoomdiverPath, 0));
-        gGoomdiverPathPoints[0][0] = obj->baseX / 0x100;
-        gGoomdiverPathPoints[0][1] = obj->baseY / 0x100;
-        for (i = 1; i <= 4; i++)
-        {
-            gGoomdiverPathPoints[i][0] =
-                obj->target->part->homeX / 0x100 + gGoomdiverPathOffsets[obj->work.curve.path][i - 1][0];
-            gGoomdiverPathPoints[i][1] =
-                obj->target->part->homeY / 0x100 + gGoomdiverPathOffsets[obj->work.curve.path][i - 1][1];
-        }
-        init_anim_record(gActorSplinePath, gGoomdiverPathPoints, 5, 0x100);
+        START_CURVE(obj, gGoomdiverPathPoints, gGoomdiverPathOffsets, gHeapTagGoomdiverPath, 0x100);
         obj->state = goomdiver_swim_follow_path;
     }
 }

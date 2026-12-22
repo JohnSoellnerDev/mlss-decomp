@@ -566,10 +566,8 @@ struct Banner *banner_init(struct Banner *banner)
 {
     s32 i;
     s32 n;
-    s32 *counter;
-    struct MiniObj *volatile *part;
+    struct MiniObj **part;
     s32 slot;
-    s32 zero;
     struct MiniObj *obj;
     struct MiniObj **parts;
 
@@ -577,9 +575,7 @@ struct Banner *banner_init(struct Banner *banner)
     lookup_or_alloc_13b4(4, 0x5005, -1, 1);
     lookup_or_alloc_14b8(4, 0x5005, -1, 1);
     find_or_alloc_obj_slots(4, 0x5005, 0, 0, 0, &slot, -1);
-    counter = &i;
     n = 0;
-    zero = 0;
     do
     {
         i = n;
@@ -588,11 +584,11 @@ struct Banner *banner_init(struct Banner *banner)
         obj = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagBannerPart, 0), 0);
         *part = obj;
         obj->sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
-        sprite_set_anim(obj->sprite, 0, -1, NULL, zero);
+        sprite_set_anim(obj->sprite, 0, -1, NULL, 0);
         sprite_update_cd0(obj->sprite);
-        obj->sprite->priority.byte = 0;
-        obj->sprite->depth = zero;
-        obj->shadow = (struct Sprite *)zero;
+        sprite_set_priorities(obj->sprite, 0);
+        obj->sprite->depth = 0;
+        obj->shadow = NULL;
         obj_release_slots((*part)->sprite);
         n = i + 1;
     } while (n <= 2);

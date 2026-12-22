@@ -796,11 +796,35 @@ void sister_hug_reach(struct Actor *obj)
         sprite_set_action(obj, 0, set, 0);                \
     }
 
+/* The picture has the hero in it: one set for each look of the sister, and again for a poisoned hero. */
+#define SISTER_SHOW_CAUGHT(obj, poisoned, set)     \
+    {                                              \
+        if ((obj)->work.sister.look == 0)          \
+        {                                          \
+            if (poisoned != 0)                     \
+            {                                      \
+                SISTER_ACTION_SET(obj, (set) + 8); \
+            }                                      \
+            else                                   \
+            {                                      \
+                SISTER_ACTION_SET(obj, set);       \
+            }                                      \
+        }                                          \
+        else if (poisoned != 0)                    \
+        {                                          \
+            SISTER_ACTION_SET(obj, (set) + 12);    \
+        }                                          \
+        else                                       \
+        {                                          \
+            SISTER_ACTION_SET(obj, (set) + 4);     \
+        }                                          \
+    }
+
 /* While she holds the hero, one picture for both of them: by hero, sister and state of health. */
 void sister_hug_grab(struct Actor *obj)
 {
     struct Actor *target;
-    u32 ownerFlagged;
+    u32 poisoned;
 
     if (obj->work.sister.caught == 0)
     {
@@ -815,52 +839,16 @@ void sister_hug_grab(struct Actor *obj)
     }
     target = obj->target;
     target->state = hero_held_wait;
-    ownerFlagged = (target->part->status & STATUS_POISONED) != 0;
+    poisoned = (target->part->status & STATUS_POISONED) != 0;
     sprite_hide(target->sprite);
     if (obj->work.sister.hero == 0)
     {
-        if (obj->work.sister.look == 0)
-        {
-            if (ownerFlagged != 0)
-            {
-                SISTER_ACTION_SET(obj, 0x411E);
-            }
-            else
-            {
-                SISTER_ACTION_SET(obj, 0x4116);
-            }
-        }
-        else if (ownerFlagged != 0)
-        {
-            SISTER_ACTION_SET(obj, 0x4122);
-        }
-        else
-        {
-            SISTER_ACTION_SET(obj, 0x411A);
-        }
+        SISTER_SHOW_CAUGHT(obj, poisoned, 0x4116);
         effect_spawn_at(0x1F5B, BASE_PX(obj), obj);
     }
     else
     {
-        if (obj->work.sister.look == 0)
-        {
-            if (ownerFlagged != 0)
-            {
-                SISTER_ACTION_SET(obj, 0x4120);
-            }
-            else
-            {
-                SISTER_ACTION_SET(obj, 0x4118);
-            }
-        }
-        else if (ownerFlagged != 0)
-        {
-            SISTER_ACTION_SET(obj, 0x4124);
-        }
-        else
-        {
-            SISTER_ACTION_SET(obj, 0x411C);
-        }
+        SISTER_SHOW_CAUGHT(obj, poisoned, 0x4118);
         effect_spawn_at(0x1F74, BASE_PX(obj), obj);
     }
     play_sound(0xAE, -1);

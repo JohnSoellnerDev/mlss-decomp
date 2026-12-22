@@ -60,6 +60,37 @@ void trunkle_shoot_charge(struct Actor *obj)
     }
 }
 
+/* Four of ten shots cross over to the other row on their way (dy); the others fly higher. */
+#define TRUNKLE_SHOT_CREATE(obj, child, crossing, straight, x, y, height)          \
+    {                                                                              \
+        height = 0;                                                                \
+        if ((obj)->dy != 0)                                                        \
+        {                                                                          \
+            child = actor_spawn((obj)->part, crossing, x, y, (obj)->baseZ / 0x100, \
+                                (obj)->sprite->oam.bits.flipX, 1);                 \
+            (child)->work.rowShot.crosses = 1;                                     \
+        }                                                                          \
+        else                                                                       \
+        {                                                                          \
+            child = actor_spawn((obj)->part, straight, x, y, (obj)->baseZ / 0x100, \
+                                (obj)->sprite->oam.bits.flipX, 1);                 \
+            (child)->work.rowShot.crosses = 0;                                     \
+            height = 0xC00;                                                        \
+        }                                                                          \
+    }
+
+/* The shot goes to the row of hero first. */
+#define TRUNKLE_SHOT_SEND(obj, child, hero, ahead, height)                             \
+    {                                                                                  \
+        obj_child_flags(obj, child, 1);                                                \
+        SEND_SHOT(child, obj);                                                         \
+        (child)->handlers[2] = trunkle_shot_hit_by_hammer;                             \
+        (child)->work.rowShot.speed = (obj)->work.shoot.speed;                         \
+        MOVE_TO(child, (obj)->posX - ahead, (hero)->part->homeY, (obj)->posZ + height, \
+                (child)->work.rowShot.speed);                                          \
+        (child)->timer = 10;                                                           \
+    }
+
 /* A chance of 40 % for shots that change the row in front of the heroes; the others fly straight on. */
 void trunkle_shoot_fire(struct Actor *obj)
 {
@@ -93,59 +124,23 @@ void trunkle_shoot_fire(struct Actor *obj)
             s32 heightBias;
 
             effect_spawn_at(0x23A9, BASE_PX(obj), obj);
-            heightBias = 0;
-            if (obj->dy != 0)
-            {
-                child = actor_spawn(obj->part, 0x4053, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
-                                    obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-                child->work.rowShot.crosses = 1;
-            }
-            else
-            {
-                child = actor_spawn(obj->part, 0x4051, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
-                                    obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-                child->work.rowShot.crosses = 0;
-                heightBias = 0xC00;
-            }
+            TRUNKLE_SHOT_CREATE(obj, child, 0x4053, 0x4051, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
+                                heightBias);
             child->state = trunkle_shot_1_approach;
             obj->child = child;
-            obj_child_flags(obj, child, 1);
-            SEND_SHOT(child, obj);
-            child->handlers[2] = trunkle_shot_hit_by_hammer;
-            child->work.rowShot.speed = obj->work.shoot.speed;
-            MOVE_TO(child, obj->posX - 0x2000, first->part->homeY, obj->posZ + heightBias,
-                    child->work.rowShot.speed);
-            child->timer = 10;
+            TRUNKLE_SHOT_SEND(obj, child, first, 0x2000, heightBias);
         }
         if (obj->u.dx == 1 || obj->u.dx == 2)
         {
             s32 heightBias;
 
             effect_spawn_at(0x23B6, BASE_PX(obj), obj);
-            heightBias = 0;
-            if (obj->dy != 0)
-            {
-                child = actor_spawn(obj->part, 0x4054, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
-                                    obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-                child->work.rowShot.crosses = 1;
-            }
-            else
-            {
-                child = actor_spawn(obj->part, 0x4052, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
-                                    obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-                child->work.rowShot.crosses = 0;
-                heightBias = 0xC00;
-            }
+            TRUNKLE_SHOT_CREATE(obj, child, 0x4054, 0x4052, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
+                                heightBias);
             child->state = trunkle_shot_2_approach;
             child->child = obj->child;
             obj->child = child;
-            obj_child_flags(obj, child, 1);
-            SEND_SHOT(child, obj);
-            child->handlers[2] = trunkle_shot_hit_by_hammer;
-            child->work.rowShot.speed = obj->work.shoot.speed;
-            MOVE_TO(child, obj->posX - 0x3000, second->part->homeY, obj->posZ + heightBias,
-                    child->work.rowShot.speed);
-            child->timer = 10;
+            TRUNKLE_SHOT_SEND(obj, child, second, 0x3000, heightBias);
         }
         obj->state = trunkle_shoot_end;
         play_sound(0x8C, -1);
@@ -254,8 +249,6 @@ void trunkle_inhale_add_item(struct Actor *obj)
     s32 sy;
     s32 y;
     s32 xStart;
-    s32 px;
-    s32 zero = 0;
 
     roll = mt19937_next() % 100;
     kind = 0;
@@ -317,12 +310,11 @@ void trunkle_inhale_add_item(struct Actor *obj)
     child->state = inhaled_item_hop;
     child->targetX = sx;
     child->targetY = sy;
-    px = x0 / 0x100;
-    *&child->u.dx = (zero = 0, px);
+    child->u.dx = x0 / 0x100;
     child->dy = y0 / 0x100;
     child->targetZ = 0x200;
     child->work.spin.kind = kind;
-    child->sprite->rotation = child->work.spin.rotation = zero;
+    child->sprite->rotation = child->work.spin.rotation = 0;
     child->sprite->scaleX = child->sprite->scaleY = child->work.spin.scale = 0x100;
 }
 
