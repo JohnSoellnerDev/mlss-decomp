@@ -1,4 +1,4 @@
-/* Three-digit counter sprites that shake or count down. */
+/* The diamond counter of the mine cart game. */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -6,9 +6,9 @@
 #include "scene/obj_blocks.h"
 #include "scene/digit_counter.h"
 #include "scene/transition_states.h"
+#include "struct/cart_obj.h"
 
-/* Sets up a three-digit counter at 0: clears its state and creates one sprite per digit, 8 pixels
- * apart from (0xD8, 0x10), then shows the value. */
+/* Makes the counter, at 0, in the upper right corner of the screen. */
 struct CartCounter *cart_counter_init(struct CartCounter *counter)
 {
     s32 i;
@@ -30,22 +30,18 @@ struct CartCounter *cart_counter_init(struct CartCounter *counter)
     for (i = 0; i < 3; i++)
     {
         digit = &counter->digits[i];
-        *digit = sprite_new(4, 0x500C, 0, -1, -1, -1, -1);
-        sprite_set_anim(*digit, 0xA, -1, NULL, 0);
+        *digit = sprite_new(4, SPRITE_CART_DIGITS, 0, -1, -1, -1, -1);
+        sprite_set_anim(*digit, COUNTER_DIGITS_BLINK, -1, NULL, 0);
         sprite_turn_on(*digit);
-        (*digit)->x = 0xD8 + i * 8;
-        (*digit)->y = 0x10;
+        (*digit)->x = 216 + i * 8;
+        (*digit)->y = 16;
     }
 
     cart_counter_show(counter);
     return counter;
 }
 
-/*
- * Runs one frame of a digit counter. While shaking (state 1), the three digit sprites move by 2 pixels
- * back and forth, for the frames left in unk24; then it's idle. While blinking (state 2), the first
- * digit record flips colour every 6 frames, and the counter returns to idle when its time runs out.
- */
+/* One frame of the counter: shakes it, or switches its colour every six frames. */
 void cart_counter_update(struct CartCounter *counter)
 {
     s32 i;
@@ -81,7 +77,7 @@ void cart_counter_update(struct CartCounter *counter)
             counter->blinkTimer -= 1;
             if (counter->blinkTimer < 0)
             {
-                counter->firstRecord = 0xA - counter->firstRecord;
+                counter->firstRecord = COUNTER_DIGITS_BLINK - counter->firstRecord;
                 counter->blinkTimer = 5;
                 cart_counter_show(counter);
             }

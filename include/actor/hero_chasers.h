@@ -5,7 +5,7 @@
 
 struct CartObj;
 
-/* The walker and the flyer, two enemies of the second transition scene that go for hero A. */
+/* The two bats of the mine cart game. */
 
 u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unused, u32 msg);
 u32 cart_homing_bat_update(struct CartObj *obj, u32 ctx, u16 gravity, s32 *view, u8 msg);

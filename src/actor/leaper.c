@@ -1,5 +1,5 @@
-/* The leaper of the second transition scene, which jumps out of the water at Mario, and the battery that hops
- * on its spot. */
+/* The Cheep Cheep of the mine cart game, which leaps out of the water at Mario, and the battery that hops on
+ * its spot. */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -12,6 +12,7 @@
 #include "globals.h"
 #include "struct/cart_obj.h"
 
+/* Makes a Cheep Cheep, see-through under water, and its splash. */
 struct CartObj *cart_cheep_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind)
 {
     cart_obj_init(obj, spawn);
@@ -19,34 +20,33 @@ struct CartObj *cart_cheep_init(struct CartObj *obj, const struct CartSpawn *spa
     obj->u.overlay.value = kind;
     cart_obj_create_sprite(obj, 0);
     obj->sprite->oam.bits.objMode = 1;
-    obj->u.overlay.sprite = sprite_new(4, 0x500A, 0, -1, -1, -1, -1);
+    obj->u.overlay.sprite = sprite_new(4, SPRITE_CART_WATER, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.overlay.sprite, 2, -1, NULL, 0);
     sprite_turn_on(obj->u.overlay.sprite);
     obj->u.overlay.sprite->flags.bits.hidden = 1;
-    obj->u.overlay.sprite->x = 0x78;
-    obj->u.overlay.sprite->y = 0x50;
+    obj->u.overlay.sprite->x = SCREEN_WIDTH / 2;
+    obj->u.overlay.sprite->y = SCREEN_HEIGHT / 2;
     obj->u.overlay.sprite->depth = 0x13;
 
     overlay_copy_priorities(obj);
     return obj;
 }
 
-enum
+#define CHEEP_ANIM_LEAP 0x35
+
+enum CheepState
 {
     CHEEP_IDLE = 0,
     CHEEP_SWAY = 1,
     CHEEP_LEAP = 2,
 };
 
-#define CHEEP_JUMP_SPEED -0x320
-/* How close (8.8 pixels) Mario comes from the left before it leaps. */
-#define CHEEP_TRIGGER_DIST 0x2800
+#define CHEEP_JUMP_SPEED -800
+#define CHEEP_TRIGGER_DIST (40 << 8)
 
 /* It sways below the surface until Mario is within 40 pixels, then leaps. The splash shows once. */
-u32 cart_cheep_update(struct CartObj *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg)
+u32 cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)
 {
-    u16 phase;
-
     switch (msg)
     {
     case CART_MSG_ENTER:
@@ -64,16 +64,15 @@ u32 cart_cheep_update(struct CartObj *obj, u32 ctx, u16 gravity, u32 unused3, u8
             break;
         case CHEEP_SWAY:
             obj->pos.x += obj->speedX;
-            phase = obj->accelX;
-            obj->speedX = gCosineTable[(u8)phase] / 64 * 2 / 3;
-            obj->accelX = (phase + 1) & 0xFF;
+            obj->speedX = gCosineTable[(u8)obj->accelX] / 64 * 2 / 3;
+            obj->accelX = (obj->accelX + 1) & 0xFF;
             if (obj->speedX > 0)
                 cart_obj_get_sprite(obj)->oam.flip.x = 1;
             else
                 cart_obj_get_sprite(obj)->oam.flip.x = 0;
             if (gCartGame->mario->pos.x - obj->pos.x > -CHEEP_TRIGGER_DIST)
             {
-                cart_obj_set_anim(obj, 0x35);
+                cart_obj_set_anim(obj, CHEEP_ANIM_LEAP);
                 obj->accelX = 0;
                 obj->accelY = 0;
                 obj->speedY = CHEEP_JUMP_SPEED;
@@ -85,10 +84,7 @@ u32 cart_cheep_update(struct CartObj *obj, u32 ctx, u16 gravity, u32 unused3, u8
             cart_obj_fall(obj, gravity);
             if (obj->speedY > 0)
             {
-                cart_obj_get_sprite(obj)->priority.bits.prio0 = 2;
-                cart_obj_get_sprite(obj)->priority.bits.prio1 = 2;
-                cart_obj_get_sprite(obj)->priority.bits.prio2 = 2;
-                cart_obj_get_sprite(obj)->priority.bits.prio3 = 2;
+                SPRITE_SET_PRIORITIES(cart_obj_get_sprite(obj), 2);
             }
             else if ((obj->pos.y >> 8) < gCartLines->surfaceY)
             {
@@ -114,15 +110,16 @@ u32 cart_cheep_update(struct CartObj *obj, u32 ctx, u16 gravity, u32 unused3, u8
     return CART_OBJ_KEEP;
 }
 
-#define BATTERY_JUMP_SPEED -0x1F4
+#define BATTERY_JUMP_SPEED -500
 
-enum
+enum BatteryState
 {
     BATTERY_IDLE = 0,
     BATTERY_HOP = 1,
     BATTERY_LEFT = 2,
 };
 
+/* It hops on its spot while it is near the screen. */
 u32 cart_battery_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)
 {
     switch (msg)

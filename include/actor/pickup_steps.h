@@ -45,12 +45,12 @@ static inline void pickup_land(struct CartObj *obj, struct TileRing *ground, s16
 #define PICKUP_AT_TOP(obj) (((s8 *)&(obj)->speedY)[1] == 0)
 
 /* Pop up out of the hero that took it. */
-#define PICKUP_POP_OUT(obj, hero, newDepth)       \
-    (obj)->speedY = PICKUP_JUMP_SPEED;            \
-    (obj)->speedX = (hero)->speedX;               \
-    (obj)->pos.x = (hero)->pos.x;                 \
-    cart_obj_get_sprite(obj)->depth = (newDepth); \
-    cart_obj_set_anim(obj, 0x26);                 \
+#define PICKUP_POP_OUT(obj, hero, newDepth)          \
+    (obj)->speedY = PICKUP_JUMP_SPEED;               \
+    (obj)->speedX = (hero)->speedX;                  \
+    (obj)->pos.x = (hero)->pos.x;                    \
+    cart_obj_get_sprite(obj)->depth = (newDepth);    \
+    cart_obj_set_anim(obj, CART_ANIM_DIAMOND_TAKEN); \
     (obj)->state = PICKUP_COLLECTED
 
 #endif /* GUARD_ACTOR_PICKUP_STEPS_H */

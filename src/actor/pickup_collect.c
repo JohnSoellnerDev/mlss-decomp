@@ -1,4 +1,4 @@
-/* The two coins of the second transition scene. Variant 0 is for Mario, 1 for Luigi. */
+/* The diamonds of the mine cart game. Variant 0 is a red one for Mario, 1 a green one for Luigi. */
 
 #include "global.h"
 #include "struct/cart_game.h"
@@ -15,21 +15,21 @@
 
 struct TileRing;
 
-#define SE_PICKUP 0x3B
+#define SOUND_DIAMOND 0x3B
 
-/* The coin counts and pops out of the hero who took it, drawn at the depth of that hero. */
-#define TAKE_COIN(obj, hero, heroDepth)          \
+/* The diamond counts and pops out of the brother who took it, drawn at his depth. */
+#define TAKE_DIAMOND(obj, bro, depth)            \
     {                                            \
-        play_sound(SE_PICKUP, -1);               \
+        play_sound(SOUND_DIAMOND, -1);           \
         cart_counter_add(gCartGame->counter, 1); \
-        PICKUP_POP_OUT(obj, hero, heroDepth);    \
+        PICKUP_POP_OUT(obj, bro, depth);         \
     }
 
-/* Returns CART_OBJ_DONE once the coin has popped out of the hero who took it, CART_OBJ_MISSED when it is more than 48
- * pixels behind them. */
-u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ctx, u16 gravity, u32 unused3, u8 msg)
+/* Returns CART_OBJ_DONE once the diamond has popped out of the brother who took it, and in the endless level
+ * CART_OBJ_MISSED when it is more than 48 pixels behind him. */
+u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, u32 unused3, u8 msg)
 {
-    struct CartObj *hero;
+    struct CartObj *bro;
     struct CartGame *game;
 
     switch (msg)
@@ -67,45 +67,45 @@ u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ctx, u16 gravity, 
     case PICKUP_WAITING:
         if (obj->variant == 0)
         {
-            if (cart_obj_overlap(obj, gCartGame->mario) != 0)
+            if (cart_obj_overlap(obj, gCartGame->mario))
             {
-                TAKE_COIN(obj, gCartGame->mario, 0x13);
+                TAKE_DIAMOND(obj, gCartGame->mario, 0x13);
                 return CART_OBJ_KEEP;
             }
             game = gCartGame;
-            hero = game->mario;
+            bro = game->mario;
         }
         else if (obj->variant == 1)
         {
-            if (cart_obj_overlap(obj, gCartGame->luigi) != 0)
+            if (cart_obj_overlap(obj, gCartGame->luigi))
             {
-                TAKE_COIN(obj, gCartGame->luigi, 0x1D);
+                TAKE_DIAMOND(obj, gCartGame->luigi, 0x1D);
                 return CART_OBJ_KEEP;
             }
             game = gCartGame;
-            hero = game->luigi;
+            bro = game->luigi;
         }
         else
         {
             return CART_OBJ_KEEP;
         }
-        if (hero->pos.x - obj->pos.x > 0x3000 && (game->flags & CART_FLAG_LEVEL_6) != 0)
+        if (bro->pos.x - obj->pos.x > 48 << 8 && (game->flags & CART_FLAG_LEVEL_6))
             return CART_OBJ_MISSED;
         return CART_OBJ_KEEP;
     case PICKUP_LEAVING:
         cart_obj_fall(obj, gravity);
-        if (obj->pos.y > 0x10000)
+        if (obj->pos.y > 256 << 8)
             return CART_OBJ_DONE;
         return CART_OBJ_KEEP;
     case PICKUP_LANDING:
-        pickup_land(obj, ctx, gravity);
+        pickup_land(obj, ground, gravity);
         return CART_OBJ_KEEP;
     }
     return CART_OBJ_KEEP;
 }
 
-/* The same for a coin that makes its sprite only when it comes near the screen and is never missed. */
-u32 cart_late_diamond_update(struct CartObj *obj, struct TileRing *ctx, u16 gravity, u32 unused3, u8 msg)
+/* The same for a diamond whose sprite only exists near the screen; it can be missed. */
+u32 cart_late_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, u32 unused3, u8 msg)
 {
     switch (msg)
     {
@@ -144,24 +144,24 @@ u32 cart_late_diamond_update(struct CartObj *obj, struct TileRing *ctx, u16 grav
     case PICKUP_WAITING:
         if (obj->variant == 0)
         {
-            if (cart_obj_overlap(obj, gCartGame->mario) == 0)
+            if (!cart_obj_overlap(obj, gCartGame->mario))
                 return CART_OBJ_KEEP;
-            TAKE_COIN(obj, gCartGame->mario, 0x13);
+            TAKE_DIAMOND(obj, gCartGame->mario, 0x13);
         }
         else if (obj->variant == 1)
         {
-            if (cart_obj_overlap(obj, gCartGame->luigi) == 0)
+            if (!cart_obj_overlap(obj, gCartGame->luigi))
                 return CART_OBJ_KEEP;
-            TAKE_COIN(obj, gCartGame->luigi, 0x1D);
+            TAKE_DIAMOND(obj, gCartGame->luigi, 0x1D);
         }
         return CART_OBJ_KEEP;
     case PICKUP_LEAVING:
         cart_obj_fall(obj, gravity);
-        if (obj->pos.y > 0x10000)
+        if (obj->pos.y > 256 << 8)
             return CART_OBJ_DONE;
         return CART_OBJ_KEEP;
     case PICKUP_LANDING:
-        pickup_land(obj, ctx, gravity);
+        pickup_land(obj, ground, gravity);
         return CART_OBJ_KEEP;
     }
     return CART_OBJ_KEEP;

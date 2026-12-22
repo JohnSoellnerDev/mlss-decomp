@@ -7,8 +7,7 @@ struct CartSpawn;
 struct CartObj;
 struct TileRing;
 
-/* The light chaser of the second transition scene, which floats at hero A and vanishes in the light, and the
- * sign at the end of a level. */
+/* The Boo of the mine cart game and the sign at the end of Mario's track. */
 
 struct CartObj *cart_boo_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind);
 u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg);

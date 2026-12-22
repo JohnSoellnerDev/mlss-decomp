@@ -6,8 +6,7 @@
 struct CartSpawn;
 struct CartObj;
 
-/* The leaper of the second transition scene, which jumps out of the water at hero A, and the battery that hops
- * on its spot. */
+/* The Cheep Cheep and the battery of the mine cart game. */
 
 struct CartObj *cart_cheep_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind);
 u32 cart_cheep_update(struct CartObj *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg);

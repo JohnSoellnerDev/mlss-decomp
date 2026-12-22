@@ -5,8 +5,7 @@
 
 struct CartObj;
 
-/* Walker object that follows hero A through its walk and jump states, and a tracker that matches the
- * hero's speed. */
+/* The movement of the guide of the mine cart game's tutorial. */
 
 void cart_guide_animate(struct CartObj *obj);
 void cart_guide_follow_mario(struct CartObj *obj);

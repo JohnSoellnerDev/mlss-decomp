@@ -5,7 +5,8 @@
 
 struct Sprite;
 
-/* Three-digit counter sprites that shake or count down. */
+/* The diamond counter of the mine cart game: three digits that shake when the count drops and blink when it
+ * rises. */
 
 enum CounterEffect
 {
@@ -13,6 +14,8 @@ enum CounterEffect
     COUNTER_EFFECT_SHAKE, /* the value went down */
     COUNTER_EFFECT_BLINK, /* the value went up */
 };
+
+#define COUNTER_DIGITS_BLINK 10 /* animation of digit 0 in the other colour */
 
 /* A three-digit counter on screen (cart_counter_init, cart_counter_add, cart_counter_show). */
 struct CartCounter
@@ -27,7 +30,7 @@ struct CartCounter
     s32 effectTimer; /* frames left of it */
     s32 shake;       /* 0 or 4, the digits move by it - 2 each frame */
     s32 unk2C;
-    s32 firstRecord; /* record of digit 0: 0, or 10 for the other colour while blinking */
+    s32 firstRecord; /* animation of digit 0: 0, or COUNTER_DIGITS_BLINK */
     s32 blinkTimer;  /* frames until the colour flips */
 };
 

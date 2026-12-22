@@ -44,7 +44,13 @@ enum CartObjKind
     CART_OBJ_GUIDE = 19,       /* the tutorial's texts appear at it */
 };
 
-/* Animations of the cart game's sprites (sprite 0x5008 and 0x500A) */
+/* The sprites of the cart game */
+#define SPRITE_CART_BANNERS 0x5005
+#define SPRITE_CART_OBJS 0x5008
+#define SPRITE_CART_WATER 0x500A
+#define SPRITE_CART_DIGITS 0x500C
+
+/* Animations of SPRITE_CART_OBJS */
 enum CartAnim
 {
     CART_ANIM_AIM_FAR_RIGHT = 0, /* Mario turns with his light */
@@ -53,6 +59,8 @@ enum CartAnim
     CART_ANIM_AIM_LEFT = 6,
     CART_ANIM_DROPPER_SHAKE = 0x19,
     CART_ANIM_DROPPER_FALL = 0x1A,
+    CART_ANIM_DIAMOND_TAKEN = 0x26,
+    CART_ANIM_PUFF = 0x27,
     CART_ANIM_MARIO_HURT = 0x28,
     CART_ANIM_LUIGI_HURT = 0x29,
 };

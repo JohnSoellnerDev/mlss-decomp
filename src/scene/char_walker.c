@@ -1,5 +1,5 @@
-/* Walker object that follows Mario through its walk and jump states, and a tracker that matches
- * the hero's speed. */
+/* The guide of the mine cart game's tutorial: how he walks after Mario and jumps over the gap in the
+ * track. */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -29,17 +29,20 @@ enum GuideAnim
     GUIDE_ANIM_JUMP_LAND = 4
 };
 
-#define GUIDE_JUMP_X 0x37F00 /* x (24.8) past which the walker jumps */
+/* CartMoverData.phase of the guide */
+enum GuideFollow
+{
+    GUIDE_FOLLOW_WAIT,
+    GUIDE_FOLLOW_RUN,
+    GUIDE_FOLLOW_STOP,
+};
 
-/*
- * Per-frame animation state machine of a walker that follows Mario: it walks
- * while it moves, stands when it stops, and once past GUIDE_JUMP_X it jumps
- * (start, air and land phases, each on a timer) and then walks on.
- */
+#define GUIDE_JUMP_X (895 << 8)
+
+/* Shows what the guide does: he walks while he moves, stands when he stops, and jumps once when he comes to
+ * GUIDE_JUMP_X. */
 void cart_guide_animate(struct CartObj *obj)
 {
-    s32 vx;
-
     switch (obj->state)
     {
     case GUIDE_STAND:
@@ -60,18 +63,16 @@ void cart_guide_animate(struct CartObj *obj)
             obj->state = GUIDE_JUMP_START;
             break;
         }
-        vx = obj->speedX;
-        if (vx != 0)
+        if (obj->speedX != 0)
             break;
         sprite_set_anim(obj->sprite, GUIDE_ANIM_STAND, 0, NULL, 0);
-        obj->state = vx; /* GUIDE_STAND */
+        obj->state = GUIDE_STAND;
         break;
     case GUIDE_WALK_PAST:
-        vx = obj->speedX;
-        if (vx != 0)
+        if (obj->speedX != 0)
             break;
         sprite_set_anim(obj->sprite, GUIDE_ANIM_STAND, 0, NULL, 0);
-        obj->state = vx; /* GUIDE_STAND */
+        obj->state = GUIDE_STAND;
         break;
     case GUIDE_JUMP_START:
         if ((s16)--obj->u.mover.timer > 0)
@@ -98,38 +99,37 @@ void cart_guide_animate(struct CartObj *obj)
     }
 }
 
-/* Makes the object follow Mario. Phase 0 waits until the hero starts moving; phase 1 speeds up by 2 a
- * frame to the hero's speed and, once the hero stops and the object is close enough behind him, goes to
- * phase 2, which stops it and waits again. */
+/* Lets the guide follow Mario: he waits until Mario runs, speeds up to his speed, and stops behind him when
+ * Mario has stopped. */
 void cart_guide_follow_mario(struct CartObj *obj)
 {
-    struct CartObj *hero;
-    u16 heroSpeed;
+    struct CartObj *mario;
+    u16 speed;
     s16 speedNow;
 
-    hero = gCartGame->mario;
+    mario = gCartGame->mario;
     switch ((s16)obj->u.mover.phase)
     {
-    case 0:
-        if (hero->speedX > 0)
-            obj->u.mover.phase = 1;
+    case GUIDE_FOLLOW_WAIT:
+        if (mario->speedX > 0)
+            obj->u.mover.phase = GUIDE_FOLLOW_RUN;
         break;
-    case 1:
-        heroSpeed = hero->speedX;
-        speedNow = heroSpeed;
+    case GUIDE_FOLLOW_RUN:
+        speed = mario->speedX;
+        speedNow = speed;
         if (speedNow == 0)
         {
-            if ((hero->pos.x - obj->pos.x) <= 0x3BFF)
-                obj->u.mover.phase = 2;
+            if (mario->pos.x - obj->pos.x < 60 << 8)
+                obj->u.mover.phase = GUIDE_FOLLOW_STOP;
         }
         else if (obj->speedX >= speedNow)
-            obj->speedX = heroSpeed;
+            obj->speedX = speed;
         else
             obj->speedX += 2;
         break;
-    case 2:
+    case GUIDE_FOLLOW_STOP:
         obj->speedX = 0;
-        obj->u.mover.phase = 0;
+        obj->u.mover.phase = GUIDE_FOLLOW_WAIT;
         break;
     }
 }

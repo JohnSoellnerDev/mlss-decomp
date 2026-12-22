@@ -1,4 +1,4 @@
-/* The walker and the flyer, two enemies of the second transition scene that go for Mario. */
+/* The two bats of the mine cart game, which go for Mario and flee from his light. */
 
 #include "global.h"
 #include "struct/cart_game.h"
@@ -12,6 +12,10 @@
 #include "struct/sprite.h"
 #include "struct/cart_obj.h"
 
+/* Animations of both bats */
+#define BAT_ANIM_STUNNED 1
+#define BAT_ANIM_FLY 4
+
 enum GroundBatState
 {
     GROUND_BAT_GONE,
@@ -23,8 +27,8 @@ enum GroundBatState
     GROUND_BAT_DONE,
 };
 
-/* It hangs and swings until Mario is near, drops to the floor and glides at him. In the light it is stunned,
- * then flies away. Returns 1 when it is gone. */
+/* It hangs and swings until Mario is near, dives to the ground and glides at him. The light stuns it, then
+ * it flies away. Returns 1 when it is gone. */
 u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unused, u32 msg)
 {
     register u32 grav asm("r8") = gravity;
@@ -48,7 +52,7 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unu
             MOVER_SWING(obj);
             if (obj->variant == 1)
             {
-                if (obj->pos.x - gCartGame->mario->pos.x <= 0xB3FF)
+                if (obj->pos.x - gCartGame->mario->pos.x < 180 << 8)
                     cart_ground_bat_dive(obj, (s16)grav);
             }
             else if (obj->pos.x - gCartGame->mario->pos.x < 0)
@@ -70,17 +74,10 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unu
         }
         else if (obj->state == GROUND_BAT_KNOCKED)
         {
-            s32 y;
-            s32 fall;
-
             obj->u.mover.phase += 4;
-            y = obj->pos.y + MOVER_BOB(obj);
-            obj->speedX += obj->accelX;
-            fall = (s16)grav + obj->accelY;
-            obj->speedY += fall;
-            obj->pos.x += obj->speedX;
-            obj->pos.y = y + obj->speedY;
-            if ((obj->flags & CART_OBJ_NEAR_SCREEN) == 0)
+            obj->pos.y += MOVER_BOB(obj);
+            cart_obj_fall(obj, grav);
+            if (!(obj->flags & CART_OBJ_NEAR_SCREEN))
             {
                 obj->pos.x = 0;
                 obj->state = GROUND_BAT_DONE;
@@ -88,7 +85,7 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unu
         }
         else if (obj->state == GROUND_BAT_FALL)
         {
-            if (cart_light_hits(gCartGame->light, &obj->pos, &gCartGame->mario->pos) != 0)
+            if (cart_light_hits(gCartGame->light, &obj->pos, &gCartGame->mario->pos))
             {
                 cart_ground_bat_stun(obj);
             }
@@ -96,7 +93,7 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unu
             {
                 if (cart_obj_get_sprite(obj) != NULL)
                 {
-                    cart_obj_set_anim(obj, 4);
+                    cart_obj_set_anim(obj, BAT_ANIM_FLY);
                     if (obj->pos.x > gCartGame->mario->pos.x)
                         cart_obj_get_sprite(obj)->oam.flip.x = 0;
                     else
@@ -104,7 +101,7 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unu
                 }
                 cart_obj_get_sprite(obj)->rotation = 0;
                 cart_obj_fall(obj, grav);
-                if (obj->pos.y >= (tile_ring_ground_y(view, obj->pos.x) << 8) - 0x1000)
+                if (obj->pos.y >= (tile_ring_ground_y(view, obj->pos.x) << 8) - (16 << 8))
                 {
                     if (obj->pos.x > gCartGame->mario->pos.x)
                         obj->speedX = -0x190;
@@ -119,23 +116,16 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unu
         }
         else if (obj->state == GROUND_BAT_GLIDE)
         {
-            if (cart_light_hits(gCartGame->light, &obj->pos, &gCartGame->mario->pos) != 0)
+            if (cart_light_hits(gCartGame->light, &obj->pos, &gCartGame->mario->pos))
             {
                 cart_ground_bat_stun(obj);
             }
             else
             {
-                s32 y;
-                s32 fall;
-
                 obj->u.mover.phase += 6;
-                y = obj->pos.y + MOVER_BOB(obj);
-                obj->speedX += obj->accelX;
-                fall = (s16)grav + obj->accelY;
-                obj->speedY += fall;
-                obj->pos.x += obj->speedX;
-                obj->pos.y = y + obj->speedY;
-                if ((obj->flags & CART_OBJ_NEAR_SCREEN) == 0)
+                obj->pos.y += MOVER_BOB(obj);
+                cart_obj_fall(obj, grav);
+                if (!(obj->flags & CART_OBJ_NEAR_SCREEN))
                 {
                     obj->pos.x = 0;
                     obj->state = GROUND_BAT_DONE;
@@ -165,14 +155,14 @@ enum HomingBatState
 static inline void cart_homing_bat_start_chase(struct CartObj *obj)
 {
     obj->accelX = 0x4000;
-    cart_obj_set_anim(obj, 4);
+    cart_obj_set_anim(obj, BAT_ANIM_FLY);
     cart_obj_get_sprite(obj)->rotation = 0;
     obj->state = HOMING_BAT_CHASE;
 }
 
-/* It hangs and swings until Mario is near, then turns towards him as it flies. In the light it is stunned,
- * then flies away. Returns 1 when it is gone. */
-u32 cart_homing_bat_update(struct CartObj *obj, u32 ctx, u16 gravity, s32 *view, u8 msg)
+/* It hangs and swings until Mario is near, then keeps turning towards him as it flies. The light stuns it,
+ * then it flies away. Returns 1 when it is gone. */
+u32 cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *scrollX, u8 msg)
 {
     s32 angle;
 
@@ -195,7 +185,7 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 ctx, u16 gravity, s32 *view,
         case HOMING_BAT_WAIT:
             if (obj->variant == 0)
             {
-                if (obj->pos.x - gCartGame->mario->pos.x < -0x3200)
+                if (obj->pos.x - gCartGame->mario->pos.x < -(50 << 8))
                 {
                     cart_homing_bat_start_chase(obj);
                 }
@@ -204,7 +194,7 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 ctx, u16 gravity, s32 *view,
                     MOVER_SWING(obj);
                 }
             }
-            else if (obj->pos.x - gCartGame->mario->pos.x < 0x6400)
+            else if (obj->pos.x - gCartGame->mario->pos.x < 100 << 8)
             {
                 cart_homing_bat_start_chase(obj);
             }
@@ -247,9 +237,9 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 ctx, u16 gravity, s32 *view,
                 cart_obj_get_sprite(obj)->oam.flip.x = 0;
             else
                 cart_obj_get_sprite(obj)->oam.flip.x = 1;
-            if (cart_light_hits(gCartGame->light, &obj->pos, &gCartGame->mario->pos) != 0)
+            if (cart_light_hits(gCartGame->light, &obj->pos, &gCartGame->mario->pos))
                 cart_homing_bat_stun(obj);
-            if ((obj->flags & CART_OBJ_NEAR_SCREEN) == 0)
+            if (!(obj->flags & CART_OBJ_NEAR_SCREEN))
             {
                 obj->pos.x = 0;
                 obj->state = HOMING_BAT_DONE;
@@ -268,7 +258,7 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 ctx, u16 gravity, s32 *view,
                 obj->speedY = 0;
                 if (cart_obj_get_sprite(obj) != NULL)
                 {
-                    cart_obj_set_anim(obj, 1);
+                    cart_obj_set_anim(obj, BAT_ANIM_STUNNED);
                     cart_obj_get_sprite(obj)->rotation = 0;
                 }
                 obj->state = HOMING_BAT_KNOCKED;
@@ -277,7 +267,7 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 ctx, u16 gravity, s32 *view,
         case HOMING_BAT_KNOCKED:
             cart_obj_fall(obj, gravity);
             /* gone once it is more than 256 px left of the view or 300 px right of it */
-            if (obj->pos.x - *view < -0x10000 || obj->pos.x - *view > 0x12C00)
+            if (obj->pos.x - *scrollX < -(256 << 8) || obj->pos.x - *scrollX > 300 << 8)
             {
                 obj->pos.x = 0;
                 obj->state = HOMING_BAT_GONE;
