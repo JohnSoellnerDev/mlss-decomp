@@ -50,12 +50,6 @@ extern const u8 gDirMask[];
 
 #define CT_NO_CONTACT -1
 
-struct CtDir
-{
-    u8 lo5 : 5;
-    u8 dir : 3;
-} __attribute__((packed));
-
 /* One brother's collisions in the room, each frame: sets his collision box, bumps him against
    the other brother, then looks for the first entity he touches in list C (or an entity's
    partner), in the entity list (where an entity of a CtKind > 1 he walks into head-on, or
@@ -148,8 +142,7 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                                     else
                                     {
                                         // touched on the side he faces: does he overlap it along that side?
-                                        if (gDirMask[((struct CtDir *)&bro->heading)->dir] &
-                                            (sides = bro->u.bro.sides))
+                                        if (gDirMask[bro->heading >> 5] & (sides = bro->u.bro.sides))
                                         {
                                             switch (sides)
                                             {
@@ -1033,22 +1026,12 @@ void obj_step_if_ready(struct Room *obj, u32 animFlag)
 /* PairSub.state4: the part's mode. */
 #define SUB_MODE_FOLLOW 0xD /* moves along with the pair's entries (dispatch_sub_state) */
 
-struct PairFlagBits32
+/* Room.underwater read as a bit of a word */
+struct RoomUnderwater
 {
-    u8 filler0[0xF8];
-    u32 f8lo6 : 6;
-    u32 f8bit6 : 1;
-    u32 f8bit7 : 1;
-    u8 fillerF9;
-    u32 faLo5 : 5;
-    u32 faMid5 : 5;
-    u32 faBit10 : 1;
-    u32 faHi5 : 5;
-    u8 fillerFC[0x208 - 0xFC];
-    u32 b0 : 1;
-    u32 b1 : 1;
-    u32 lead : 1;
-    u32 b3 : 5;
+    u8 filler0[0xFB];
+    u32 unkFB_0 : 2;
+    u32 underwater : 1;
 };
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
@@ -1702,7 +1685,7 @@ void set_sub_pair_mode(struct Room *obj, u8 a, u8 b, u8 c)
 
 /*
  * Swaps the pair's two parts. With mode 0 each part starts gliding to the other's target, at a speed
- * of 0x200 shifted by the pair's faBit10 bit; otherwise each part is set straight onto the other's
+ * of 0x200 (half of it under water); otherwise each part is set straight onto the other's
  * position. Then the pair's lead is updated, as the flags say.
  */
 void swap_sub_pair(struct Room *obj, s32 mode)
@@ -1722,7 +1705,7 @@ void swap_sub_pair(struct Room *obj, s32 mode)
         obj->subA->state = 2;
         obj->subB->state = 2;
         contacts_obj_start_move(obj->subA, 1, 0, obj->subB->posX / 256, obj->subB->posY / 256, 0,
-                                0x200 >> ((struct PairFlagBits32 *)obj)->faBit10);
+                                0x200 >> ((struct RoomUnderwater *)obj)->underwater);
         obj->subA->moveStopsAtObjs = 1;
         obj->subA->moveStopsAtTiles = 1;
         contacts_obj_start_move(obj->subB, 1, 0, obj->subA->posX / 256, obj->subA->posY / 256, 0,

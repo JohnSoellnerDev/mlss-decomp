@@ -21,15 +21,6 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 
-/* A sprite attached to a body (kept in its vars[3]), drawn at the body's sprite position. */
-struct PoseTimer
-{
-    u16 unk0;                   /* screen x */
-    u16 unk2;                   /* screen y */
-    u8 filler4[0x0E - 0x04];
-    u16 unkE;                   /* draw order, like HeroSprite.unkE */
-};
-
 /* HeroSprite.unkE: a sprite's draw order; SPRITE_ORDER_DEFAULT unless placed against another. */
 #define SPRITE_ORDER_DEFAULT 0x400
 
@@ -86,7 +77,7 @@ void update_pose_timers(struct Actor *body)
 {
     struct Actor *child;
     struct Actor *grand;
-    struct PoseTimer *attached;
+    struct Sprite *attached;
     s32 soundTimer;
     s32 placed;
 
@@ -110,27 +101,27 @@ void update_pose_timers(struct Actor *body)
     /* bit 0: the child was placed by its attached sprite, bit 1: the grandchild */
     placed = 0;
     child = body->child;
-    attached = (struct PoseTimer *)child->work.vars[3];
+    attached = (struct Sprite *)child->work.vars[3];
     if (attached != NULL)
     {
         u16 partnerOrder = child->owner->sprite->depth;
 
         child->sprite->depth = partnerOrder + 1;
-        attached->unkE = partnerOrder - 1;
-        attached->unk0 = child->sprite->x;
-        attached->unk2 = child->sprite->y;
+        attached->depth = partnerOrder - 1;
+        attached->x = child->sprite->x;
+        attached->y = child->sprite->y;
         placed = 1;
     }
     grand = body->child->child;
     if (grand != NULL && grand->work.vars[3] != 0)
     {
-        struct PoseTimer *grandAttached = (struct PoseTimer *)grand->work.vars[3];
+        struct Sprite *grandAttached = (struct Sprite *)grand->work.vars[3];
         u16 grandPartnerOrder = grand->owner->sprite->depth;
 
         grand->sprite->depth = grandPartnerOrder + 1;
-        grandAttached->unkE = grandPartnerOrder - 1;
-        grandAttached->unk0 = grand->sprite->x;
-        grandAttached->unk2 = grand->sprite->y;
+        grandAttached->depth = grandPartnerOrder - 1;
+        grandAttached->x = grand->sprite->x;
+        grandAttached->y = grand->sprite->y;
         placed |= 2;
     }
     switch (placed)
@@ -482,7 +473,7 @@ void start_anim_by_partner(struct Actor *body)
         {
             body->motionStart = PROGRESS_FULL;
             body->progress = 0;
-            body->flags.bits.absTarget = 0; /* BODY_FLAG_PROGRESS_DONE */
+            body->flags.motion.done = 0;
         }
         body->state = fx_then_stop;
     }
@@ -503,7 +494,7 @@ void fx_then_stop(struct Actor *body)
         {
             body->motionStart = UDIV(PROGRESS_FULL, 40);
             body->progress = 0;
-            body->flags.bits.absTarget = 0; /* BODY_FLAG_PROGRESS_DONE */
+            body->flags.motion.done = 0;
         }
         body->state = spawn_child_anim;
     }

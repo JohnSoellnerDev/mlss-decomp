@@ -12,17 +12,6 @@
 #include "field/obj_boxes.h"
 #include "struct/room.h"
 
-struct Bits6Low
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 rest : 2;
-};
-
 extern u8 *gAttachedSpriteCodePtrTable[];
 
 /* The bottom of the unit's box: posZ, moved by zOffset while that is above 0 (or below 0 while it was in the
@@ -324,7 +313,7 @@ struct RoomExit *find_zone_offset(struct FieldObj *obj, struct RoomExit *e, s32 
 void obj_reset_anim_code(struct FieldObj *unit)
 {
     u8 code;
-    s32 one;
+    u8 one;
 
     obj_reset_link_fields(unit);
     unit->u.bro.contactIndex = 0x7F;
@@ -341,7 +330,7 @@ void obj_reset_anim_code(struct FieldObj *unit)
     else
         code = gAttachedSpriteCodePtrTable[(FIELD_OBJ_BYTE(unit, 0x352) >> 7) ^ 1][(s16)unit->action];
     one = 1;
-    ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b0 = code & one;
+    unit->u.bro.meetsChars = code & one;
     code >>= 1;
     unit->u.bro.meetsBoards = code & one;
     code >>= 1;

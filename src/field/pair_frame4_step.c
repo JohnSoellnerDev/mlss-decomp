@@ -18,19 +18,6 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 
-/* bits 15-17 of the word at +0x20C of a sub object: its move mode */
-struct Sub20CBits
-{
-    u32 lo15 : 15;
-    u32 mode : 3;
-    u32 rest : 14;
-};
-
-static inline struct Sub20CBits *sub_bits20c(struct FieldObj *sub)
-{
-    return (struct Sub20CBits *)&(&sub->defaultRecord)[0x20C - 0x55];
-}
-
 enum MoveKind
 {
     MOVE_BY_SPEED = 1,  /* a fixed step every frame */
@@ -225,7 +212,7 @@ void pair_frame4_step(struct Room *obj)
     case 0x1E:
         if (obj_flags_2b5_07_set(obj->subB))
             break;
-        sub_bits20c(obj->subB)->mode = 0;
+        obj->subB->shadowKind = 0;
         {
             struct FieldObj *subB = obj->subB;
 
@@ -239,7 +226,7 @@ void pair_frame4_step(struct Room *obj)
             motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
             contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
                                     obj->underwater ? 0xE : 8);
-            sub_bits20c(obj->subB)->mode = 1;
+            obj->subB->shadowKind = 1;
             obj->subB->state = 2;
             obj->subA->heading = obj->subA->dir << 5;
             obj->subA->state = 3;
@@ -371,7 +358,7 @@ void pair_frame4_step(struct Room *obj)
             y = baseY + vy / 16;
         motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
         contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, x, y, 0, obj->underwater ? 0xE : 8);
-        sub_bits20c(obj->subB)->mode = 1;
+        obj->subB->shadowKind = 1;
         {
             struct FieldObj *subB = obj->subB;
 

@@ -2261,15 +2261,6 @@ void ai_hop_fall(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
     }
 }
 
-struct BoxVol
-{
-    u8 filler0[0xC];
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 dz;
-};
-
 struct Room;
 struct FieldObj;
 
@@ -3139,9 +3130,9 @@ void spawn_random_offset(struct FieldObj *obj, u8 kind)
     obj_set_sprite_link(obj, 1);
 }
 
-/* Tests whether the companion's hit volume (its position and reach, per variant) overlaps the box.
+/* Tests whether the other object is inside the companion's hit volume (its position and reach, per variant).
    The six iwram_div calls are kept for the original's timing; their results are not used. */
-u32 box_fx8_div_and_dispatch(void *self, struct FieldObj *obj, struct BoxVol *box)
+u32 box_fx8_div_and_dispatch(void *self, struct FieldObj *obj, struct FieldObj *other)
 {
     s32 xMinus;
     s32 xPlus;
@@ -3153,9 +3144,9 @@ u32 box_fx8_div_and_dispatch(void *self, struct FieldObj *obj, struct BoxVol *bo
     DIV(obj->posX, 0x100);
     DIV(obj->posY, 0x100);
     DIV(obj->posZ + obj->zOffset, 0x100);
-    DIV(box->x, 0x100);
-    DIV(box->y, 0x100);
-    DIV(box->z + box->dz, 0x100);
+    DIV(other->posX, 0x100);
+    DIV(other->posY, 0x100);
+    DIV(other->posZ + other->zOffset, 0x100);
     switch (obj->ai.hopHeight)
     {
     case 0:
@@ -3187,9 +3178,10 @@ u32 box_fx8_div_and_dispatch(void *self, struct FieldObj *obj, struct BoxVol *bo
         zDown = 0;
         break;
     }
-    if (obj->posX + xPlus >= box->x && obj->posX - xMinus <= box->x && obj->posY + yPlus >= box->y &&
-        obj->posY - yMinus <= box->y && obj->posZ + obj->zOffset + zUp >= box->z + box->dz &&
-        obj->posZ + obj->zOffset - zDown <= box->z + box->dz)
+    if (obj->posX + xPlus >= other->posX && obj->posX - xMinus <= other->posX &&
+        obj->posY + yPlus >= other->posY && obj->posY - yMinus <= other->posY &&
+        obj->posZ + obj->zOffset + zUp >= other->posZ + other->zOffset &&
+        obj->posZ + obj->zOffset - zDown <= other->posZ + other->zOffset)
         return 1;
     return 0;
 }

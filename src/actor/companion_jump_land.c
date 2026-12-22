@@ -21,12 +21,6 @@
 #include "globals.h"
 #include "actor/actor_inline.h"
 
-struct BodyGround
-{
-    s16 unk0;
-    s16 floorZ; /* height in pixels the body lands on */
-};
-
 typedef void (*BodyFunc)(struct Actor *body);
 
 extern s8 gPairStartByte;
@@ -225,10 +219,8 @@ void focus_follow_fall_step(struct Actor *body)
 void body_fall_and_land(struct Actor *body)
 {
     struct Actor *partner;
-    struct BodyGround *ground;
 
-    ground = (struct BodyGround *)&body->targetZ;
-    if (body->baseZ > (ground->floorZ << 8) || body->dh > 0)
+    if (body->baseZ > ((body->targetZ >> 16) << 8) || body->dh > 0)
     {
         if (body->work.vars[3] != 0)
         {
@@ -237,10 +229,10 @@ void body_fall_and_land(struct Actor *body)
         }
         body->dh = body->dh - 0xA0;
         body->posZ += body->dh;
-        if (body->posZ <= (ground->floorZ << 8))
+        if (body->posZ <= ((body->targetZ >> 16) << 8))
         {
             body->dh = 0;
-            body->posZ = ground->floorZ << 8;
+            body->posZ = (body->targetZ >> 16) << 8;
             sprite_set_action(body, 0, 0, 0);
         }
     }

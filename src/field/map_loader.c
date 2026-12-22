@@ -940,12 +940,6 @@ void scroll_map_slot(struct FieldMap *obj, u16 slot, s16 a, s16 b)
     }
 }
 
-struct SysWords
-{
-    u16 unk0;
-    u16 unk2;
-};
-
 extern struct RoomExit *const gSceneDataPtrTable[];
 extern const u8 gClassDc68[];
 extern const u8 gMapObjLoadClass[];
@@ -1607,11 +1601,6 @@ void write_scroll_shadows(struct FieldMap *obj)
     REG_BUF_BG1VOFS = obj->screenY[0] & 0xFF;
     REG_BUF_BG2VOFS = obj->screenY[1] & 0xFF;
     REG_BUF_BG3VOFS = obj->screenY[2] & 0xFF;
-}
-
-static inline struct SysWords *sys_words(void)
-{
-    return (struct SysWords *)&gSys;
 }
 
 /* Copies the current area's palette block into the shadow palette: palette set B on a Game

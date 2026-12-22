@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/vtable.h"
 
-struct BoxVol;
 struct FieldObj;
 struct FieldObj;
 struct Room;
@@ -106,7 +105,7 @@ void load_anim_tables(struct FieldObj *obj);
 void enter_idle_wait(struct FieldObj *obj, EnemyFn *handlers);
 void init_size_and_pose(struct FieldObj *obj);
 void spawn_random_offset(struct FieldObj *obj, u8 kind);
-u32 box_fx8_div_and_dispatch(void *self, struct FieldObj *obj, struct BoxVol *box);
+u32 box_fx8_div_and_dispatch(void *self, struct FieldObj *obj, struct FieldObj *other);
 u8 entry_within_reach(struct FieldObj *obj, struct FieldObj *other);
 
 #endif /* GUARD_ACTOR_COMPANION_AI_H */
