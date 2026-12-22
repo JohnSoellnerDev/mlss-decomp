@@ -2849,7 +2849,7 @@ void draw_obj_display(struct WorldEffect *list)
    far). Past 0x18 lines it snaps to 0x20, frees the timer's tile slots 4 and 5, sends the timer object
    to timer_object_state_db08 and leaves battle_bg_scroll_callback to fix the scroll. Each frame BG2/BG3
    scroll up with the panel and WIN0V/WIN1V get an 11-line band that follows it.
-   gBg2VOfsShadow / gBg3VOfsShadow are the RAM copies of REG_BG2VOFS / REG_BG3VOFS. */
+   REG_BUF_BG2VOFS / REG_BUF_BG3VOFS are the RAM copies of REG_BG2VOFS / REG_BG3VOFS. */
 void slide_window_panel(struct RasterNode *obj)
 {
     s32 height;
@@ -2861,7 +2861,6 @@ void slide_window_panel(struct RasterNode *obj)
     s32 scrollA;
     s32 scrollB;
     u32 win;
-    vu16 *bg2Scroll;
     vu32 *win0v;
 
     height = obj->slide + 3;
@@ -2883,19 +2882,18 @@ void slide_window_panel(struct RasterNode *obj)
     }
     panelY = (s16)gWorld->voiceTask->windowLine->scroll;
     REG_BG2VOFS = panelY - ((h = obj->slide) + 6);
-    REG_BG3VOFS = gBg3VOfsShadow - obj->slide;
+    REG_BG3VOFS = REG_BUF_BG3VOFS - obj->slide;
 
     /* WIN0V and WIN1V in one write: bottom edge in the low byte, top edge in the high byte. */
     win0v = (vu32 *)REG_ADDR_WIN0V;
-    bg2Scroll = &gBg2VOfsShadow;
-    scrollA = bg2Scroll[0];
+    scrollA = REG_BUF_BG2VOFS;
     slide = (s16)obj->slide;
     bottomOfs = slide - 0x99;
     win = scrollA - bottomOfs;
-    scrollB = bg2Scroll[0];
+    scrollB = REG_BUF_BG2VOFS;
     topOfs = slide - 0x8E;
     win |= (scrollB - topOfs) << 8;
-    win |= ((bg2Scroll[0] - bottomOfs) | ((bg2Scroll[0] - topOfs) << 8)) << 16;
+    win |= ((REG_BUF_BG2VOFS - bottomOfs) | ((REG_BUF_BG2VOFS - topOfs) << 8)) << 16;
     *win0v = win;
 }
 
@@ -2937,7 +2935,7 @@ void create_status_objects(void)
             gWorld->displayFlags.bits.textChanged = 1;
             windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
             gWorld->voiceTask->windowLine = windowLine;
-            windowLine->scroll = gBg2VOfsShadow;
+            windowLine->scroll = REG_BUF_BG2VOFS;
             REG_BUF_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
             REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
         }
@@ -2959,7 +2957,6 @@ void retract_window_panel(struct RasterNode *obj)
     s32 leftEdge;
     s32 rightEdge;
     u32 winV;
-    vu16 *shadow;
     vu32 *win0;
 
     prevHeight = obj->slide;
@@ -2973,17 +2970,16 @@ void retract_window_panel(struct RasterNode *obj)
     {
         bgBase = (s16)gWorld->voiceTask->windowLine->scroll;
         REG_BG2VOFS = bgBase - (prevPlus3 = prevHeight + 3);
-        REG_BG3VOFS = gBg3VOfsShadow - obj->slide;
+        REG_BG3VOFS = REG_BUF_BG3VOFS - obj->slide;
         win0 = (vu32 *)REG_ADDR_WIN0V;
-        shadow = &gBg2VOfsShadow;
-        leftEdge = shadow[0];
+        leftEdge = REG_BUF_BG2VOFS;
         y = (s16)obj->slide;
         winTop = y - 0x99;
         winV = leftEdge - winTop;
-        rightEdge = shadow[0];
+        rightEdge = REG_BUF_BG2VOFS;
         winBottom = y - 0x8E;
         winV |= (rightEdge - winBottom) << 8;
-        winV |= ((shadow[0] - winTop) | ((shadow[0] - winBottom) << 8)) << 16;
+        winV |= ((REG_BUF_BG2VOFS - winTop) | ((REG_BUF_BG2VOFS - winBottom) << 8)) << 16;
         *win0 = winV;
     }
 }
@@ -3992,7 +3988,7 @@ void spawn_slot_markers(void)
 }
 
 /* Raster handler: while the linked slide runs, copies the BG2/BG3 vertical scroll shadows
-   (gBg2VOfsShadow / gBg3VOfsShadow, the RAM copies of REG_BG2VOFS / REG_BG3VOFS) back into the
+   (REG_BUF_BG2VOFS / REG_BUF_BG3VOFS, the RAM copies of REG_BG2VOFS / REG_BG3VOFS) back into the
    hardware registers; once it is idle, ends itself. */
 void bg_restore_while_busy(struct RasterNode *obj)
 {
@@ -4002,8 +3998,8 @@ void bg_restore_while_busy(struct RasterNode *obj)
     }
     else
     {
-        REG_BG2VOFS = gBg2VOfsShadow;
-        REG_BG3VOFS = gBg3VOfsShadow;
+        REG_BG2VOFS = REG_BUF_BG2VOFS;
+        REG_BG3VOFS = REG_BUF_BG3VOFS;
     }
 }
 
@@ -4021,13 +4017,13 @@ void bg_slide_timer(struct RasterNode *obj)
     }
     else
     {
-        REG_BG2VOFS = gBg2VOfsShadow - 0x18;
-        REG_BG3VOFS = gBg3VOfsShadow - 0x18;
+        REG_BG2VOFS = REG_BUF_BG2VOFS - 0x18;
+        REG_BG3VOFS = REG_BUF_BG3VOFS - 0x18;
     }
 }
 
 /* One frame of the BG slide-out: moves the offset up by 3 and scrolls BG2/BG3 by it. When the slide
- * ends, the node is freed. gBg2VOfsShadow / gBg3VOfsShadow are the RAM copies of REG_BG2VOFS / REG_BG3VOFS. */
+ * ends, the node is freed. REG_BUF_BG2VOFS / REG_BUF_BG3VOFS are the RAM copies of REG_BG2VOFS / REG_BG3VOFS. */
 void bg_slide_out(struct RasterNode *obj)
 {
     s32 offset = obj->slide - 3;
@@ -4039,17 +4035,17 @@ void bg_slide_out(struct RasterNode *obj)
     }
     else
     {
-        REG_BG2VOFS = gBg2VOfsShadow + offset;
-        REG_BG3VOFS = gBg3VOfsShadow + obj->slide;
+        REG_BG2VOFS = REG_BUF_BG2VOFS + offset;
+        REG_BG3VOFS = REG_BUF_BG3VOFS + obj->slide;
     }
 }
 
 /* Raster handler for the battle background: pins BG2's vertical scroll to -0x1A, sets BG3's to the
-   saved scroll (gBg3VOfsShadow, the RAM copy of REG_BG3VOFS) minus 0x20, then frees its node. */
+   saved scroll (REG_BUF_BG3VOFS, the RAM copy of REG_BG3VOFS) minus 0x20, then frees its node. */
 void battle_bg_scroll_callback(struct RasterNode *obj)
 {
     *(vs16 *)REG_ADDR_BG2VOFS = -0x1A;
-    REG_BG3VOFS = gBg3VOfsShadow - 0x20;
+    REG_BG3VOFS = REG_BUF_BG3VOFS - 0x20;
     obj->fn = NULL;
 }
 
@@ -4145,20 +4141,20 @@ void timer_window_setup(struct RasterNode *obj)
     *((vu32 *)REG_ADDR_BG2HOFS) = ((u16)(scroll - 7)) | (((s16)obj->scroll - 6) << 16);
     *(vu32 *)REG_ADDR_WININ = 0x3F3B3F3F;
     *(vu32 *)REG_ADDR_WIN0H = 0x7FF07FF0;
-    *(vu32 *)REG_ADDR_WIN0V = (gBg2VOfsShadow + 0x99) | ((gBg2VOfsShadow + 0x8E) << 8) |
-                              (((gBg2VOfsShadow + 0x99) | ((gBg2VOfsShadow + 0x8E) << 8)) << 16);
+    *(vu32 *)REG_ADDR_WIN0V = (REG_BUF_BG2VOFS + 0x99) | ((REG_BUF_BG2VOFS + 0x8E) << 8) |
+                              (((REG_BUF_BG2VOFS + 0x99) | ((REG_BUF_BG2VOFS + 0x8E) << 8)) << 16);
 }
 
-/* Slides the voice-message panel up 3 units a frame until it reaches the BG2 scroll (gBg2VOfsShadow,
+/* Slides the voice-message panel up 3 units a frame until it reaches the BG2 scroll (REG_BUF_BG2VOFS,
  * the RAM copy of REG_BG2VOFS) minus 0xF. Then it starts the message and hands the object to child_slide_to_bg2. */
 void voice_message_step(struct VoiceTask *obj)
 {
     struct RasterNode *windowLine = obj->windowLine;
 
     windowLine->scroll -= 3;
-    if (gBg2VOfsShadow - 0xF > (s16)windowLine->scroll)
+    if (REG_BUF_BG2VOFS - 0xF > (s16)windowLine->scroll)
     {
-        windowLine->scroll = gBg2VOfsShadow - 0xF;
+        windowLine->scroll = REG_BUF_BG2VOFS - 0xF;
         start_voice_message(obj);
         obj->fn = child_slide_to_bg2;
     }
@@ -4198,7 +4194,7 @@ void start_timer_display(void)
         gWorld->displayFlags.bits.textChanged = 1;
         windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
         gWorld->voiceTask->windowLine = windowLine;
-        windowLine->scroll = gBg2VOfsShadow;
+        windowLine->scroll = REG_BUF_BG2VOFS;
         REG_BUF_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
         REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
     }
@@ -4562,13 +4558,13 @@ void bg_restore_after_sprite(struct RasterNode *obj)
     {
         obj->fn = NULL;
     }
-    REG_BG2VOFS = gBg2VOfsShadow;
-    REG_BG3VOFS = gBg3VOfsShadow;
+    REG_BG2VOFS = REG_BUF_BG2VOFS;
+    REG_BG3VOFS = REG_BUF_BG3VOFS;
 }
 
 /* Slides the BG layers in: each frame the slide grows by 3 until it reaches 0x18.
  * Then the slot-4 pair is released and bg_slide_offset_callback takes over. Both BG vertical offsets are
- * the scroll copies gBg2VOfsShadow / gBg3VOfsShadow (the REG_BG2VOFS / REG_BG3VOFS shadows) plus the slide. */
+ * the scroll copies REG_BUF_BG2VOFS / REG_BUF_BG3VOFS (the REG_BG2VOFS / REG_BG3VOFS shadows) plus the slide. */
 void bg_slide_in(struct RasterNode *obj)
 {
     if ((s16)(obj->slide += 3) > 0x18)
@@ -4577,20 +4573,20 @@ void bg_slide_in(struct RasterNode *obj)
         release_slot4_pair();
         obj->handler = bg_slide_offset_callback;
     }
-    REG_BG2VOFS = gBg2VOfsShadow + obj->slide;
-    REG_BG3VOFS = gBg3VOfsShadow + obj->slide;
+    REG_BG2VOFS = REG_BUF_BG2VOFS + obj->slide;
+    REG_BG3VOFS = REG_BUF_BG3VOFS + obj->slide;
 }
 
-/* Slides the voice-message panel's child 3 units a frame toward the BG2 scroll (gBg2VOfsShadow, the RAM
+/* Slides the voice-message panel's child 3 units a frame toward the BG2 scroll (REG_BUF_BG2VOFS, the RAM
  * copy of REG_BG2VOFS). Once it passes that value it is set there, and obj hands back to scroll_text_step. */
 void child_slide_to_bg2(struct VoiceTask *obj)
 {
     struct RasterNode *windowLine = obj->windowLine;
 
     windowLine->scroll += 3;
-    if ((s16)windowLine->scroll > gBg2VOfsShadow)
+    if ((s16)windowLine->scroll > REG_BUF_BG2VOFS)
     {
-        windowLine->scroll = gBg2VOfsShadow;
+        windowLine->scroll = REG_BUF_BG2VOFS;
         obj->fn = scroll_text_step;
     }
 }
@@ -4617,7 +4613,7 @@ void countdown_world_counter(struct StatusTask *obj)
  * node. */
 void bg_slide_offset_callback(struct RasterNode *obj)
 {
-    REG_BG2VOFS = gBg2VOfsShadow + obj->slide;
-    REG_BG3VOFS = gBg3VOfsShadow + obj->slide;
+    REG_BG2VOFS = REG_BUF_BG2VOFS + obj->slide;
+    REG_BG3VOFS = REG_BUF_BG3VOFS + obj->slide;
     obj->fn = NULL;
 }

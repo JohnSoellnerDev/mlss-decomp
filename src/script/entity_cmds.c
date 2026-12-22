@@ -25,8 +25,8 @@
 #include "struct/sprite.h"
 
 struct FieldObj;
-void flags_obj_set_mode(struct FieldObj *obj, s32 mode);
-void set_half_23e(void *obj, s32 speed);
+void flags_obj_set_mode(struct FieldObj *obj, s8 mode);
+void set_half_23e(struct FieldObj *obj, s16 speed);
 
 void obj_set_active(struct FieldObj *obj, u32 on);
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
@@ -285,30 +285,17 @@ u32 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void
     case 1:
         if (*args++ != 0)
         {
-            s32 mode = args[0];
-            if ((args[0] & 0x40) != 0)
-                mode &= 0xF;
+            if (args[0] & 0x40)
+                flags_obj_set_mode(obj, args[0] & 0xF);
             else
-            {
-                mode <<= 28;
-                mode >>= 24;
-            }
-            flags_obj_set_mode(obj, mode);
+                flags_obj_set_mode(obj, args[0] << 4);
         }
         else
         {
-            s32 half = args[0];
-            if ((args[0] & 0x40) != 0)
-            {
-                half &= 0xF;
-                half <<= 4;
-            }
+            if (args[0] & 0x40)
+                set_half_23e(obj, (args[0] & 0xF) << 4);
             else
-            {
-                half <<= 24;
-                half >>= 16;
-            }
-            set_half_23e(obj, half);
+                set_half_23e(obj, args[0] << 8);
         }
         break;
     case 2:
@@ -479,19 +466,10 @@ u32 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
         else
             ent = *(SCRIPT_ROOM(owner)->entries + args[0]);
         {
-            s32 speed = args[1];
-            if ((args[1] & PARAM_FRACTION) != 0)
-            {
-                speed &= PARAM_FRACTION_MASK;
-                speed <<= 4;
-            }
+            if (args[1] & PARAM_FRACTION)
+                set_half_23e(ent, (args[1] & PARAM_FRACTION_MASK) << 4);
             else
-            {
-                /* signed whole number in the low byte, as 8.8 */
-                speed <<= 24;
-                speed >>= 16;
-            }
-            set_half_23e(ent, speed);
+                set_half_23e(ent, args[1] << 8);
         }
         break;
     case 1:

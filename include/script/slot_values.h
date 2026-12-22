@@ -38,7 +38,7 @@ u32 slot_find_max_key(void *unused0, s32 threshold);
 void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ);
 void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z);
 void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z);
-void slot_set_flag6(void *unused0, s32 idx, s32 flag);
+void slot_set_flag6(void *unused0, s16 idx, s8 flag);
 void slot_set_bias(void *unused0, s32 idx, s32 bias);
 void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ);
 u32 ring_find_entry(struct BattleScript *script, struct ScriptThread *thread, u32 *keyPtr);

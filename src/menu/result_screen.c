@@ -1163,7 +1163,7 @@ void state_create_result_entries(struct TaskNode *owner)
     gWorld->markerSprite->x -= 3;
     gWorld->digitObj->x -= 3;
     gWorld->panelSprite->x -= 3;
-    gBg3HOfsShadow += 3;
+    REG_BUF_BG3HOFS += 3;
     owner->timer -= 3;
     overshoot = owner->timer - 0x18;
     if (overshoot > 0)
@@ -1174,11 +1174,11 @@ void state_create_result_entries(struct TaskNode *owner)
         gWorld->markerSprite->x -= overshoot;
         gWorld->digitObj->x -= overshoot;
         gWorld->panelSprite->x -= overshoot;
-        gBg3HOfsShadow += overshoot;
+        REG_BUF_BG3HOFS += overshoot;
         owner->timer -= overshoot;
     }
     owner->timer = 0;
-    gBg3HOfsShadow = 0;
+    REG_BUF_BG3HOFS = 0;
     clear_map_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD);
     if (fig->id == PART_ID_MARIO)
         copy_map_rect_add(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]),
@@ -2916,12 +2916,12 @@ void state_menu_scroll_begin(struct TaskNode *owner)
  * 0x40 frames (state_menu_scroll_wait). */
 void state_menu_clear_vram(struct TaskNode *owner)
 {
-    vu16 *bg = &gBg2CntShadow;
+    vu16 *bg = &REG_BUF_BG2CNT;
 
     *bg |= 1;
     bg += 8;
-    gBg3VOfsShadow = 0;
-    *bg = gBg3VOfsShadow;
+    REG_BUF_BG3VOFS = 0;
+    *bg = REG_BUF_BG3VOFS;
     MEM_FILL(0x11111111, (void *)0x06008000, 0x20);
     owner->timer = 0x40;
     owner->step = 0;
@@ -3197,14 +3197,14 @@ void state_obj_anim_5_when_active(struct TaskNode *owner)
     }
 }
 
-// Clears the BG3 scroll shadow (gBg3HOfsShadow: the x, y scroll the map is drawn at), copies the
+// Clears the BG3 scroll shadow (REG_BUF_BG3HOFS: the x, y scroll the map is drawn at), copies the
 // map's frame tile rows into the map source, adds the list task state_init_map_tiles, then moves
 // on to state_hero_entry_timeline and starts the song-slot 0x36 cue.
 void state_map_copy_and_list(struct TaskNode *owner)
 {
     void *mapSrc;
 
-    gBg3HOfsShadow = 0;
+    REG_BUF_BG3HOFS = 0;
     mapSrc = gWorld->tileWindow;
     copy_map_rect_add(mapSrc, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]), 0x9200);
     gWorld->listOut = list_add_task(&gWorld->lateTasks, state_init_map_tiles);

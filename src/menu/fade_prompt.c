@@ -27,7 +27,7 @@ void fade_tick(struct Fade *obj)
     if (obj->unk2E != 0)
     {
         obj->unk2E -= 0x10;
-        gBldYShadow = *(vu16 *)&obj->unk2E >> 8;
+        REG_BUF_BLDY = *(vu16 *)&obj->unk2E >> 8;
     }
     newKeys = gSys.keys[0].pressed;
     up = newKeys & DPAD_UP;

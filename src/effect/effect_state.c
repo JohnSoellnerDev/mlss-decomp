@@ -1043,7 +1043,7 @@ void update_setup_bg_layer(struct FieldScript *script, u16 screenOfs, u16 charOf
     struct FieldScriptState *state = gEffectState;
     u32 screen = screenOfs;
     u32 chars = charOfs;
-    vu16 *reg = &gBg0HOfsShadow; /* BG0HOFS shadow */
+    vu16 *reg = &REG_BUF_BG0HOFS; /* BG0HOFS shadow */
     u16 *mapBuf;
     u32 zero = 0;
 

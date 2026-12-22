@@ -331,8 +331,8 @@ done:
     REG_BUF_BLDY = 0x10;
     REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
     REG_BUF_BG3CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(25);
-    REG_BUF_BG2VOFS = gBg2HOfsShadow = 0;
-    REG_BUF_BG3VOFS = gBg3HOfsShadow = 0;
+    REG_BUF_BG2VOFS = REG_BUF_BG2HOFS = 0;
+    REG_BUF_BG3VOFS = REG_BUF_BG3HOFS = 0;
     set_slot_target(1, 0x1E, -1);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
     return obj;
@@ -650,11 +650,10 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     u8 *child;
     u8 *block;
     struct ScoreRecord *record;
-    vu16 *reg;
 
     task_insert(&obj->task, prio, tag);
     obj->task.vtable = gSceneStepClass;
-    *(u16 *)0x02000080 = 0x7FFF;
+    *(u16 *)BG_PLTT_BUF = 0x7FFF;
     gSys.bgPalDirty = 1;
     REG_BUF_DISPCNT = 0;
     frame_update();
@@ -708,14 +707,12 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     gResetInfo.autoSleep = gSaveImageBuf->opts.autoSleep;
     gResetInfo.lang = gSaveImageBuf->opts.lang;
     gResetInfo.gbPlayer = gSys.gbPlayer;
-    reg = &gBg0CntShadow;
-    *reg = 0x1C08;
-    gBg0HOfsShadow = 0;
-    reg += 5;
-    *reg = 99;
+    REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(28);
+    REG_BUF_BG0HOFS = 0;
+    REG_BUF_BG0VOFS = 99;
     obj->unk20 = 0x6300;
-    CpuFastCopy(gScenePalette, (void *)(reg + 0x37), 0x20);
-    *(u16 *)0x02000080 = 0x7FFF;
+    CpuFastCopy(gScenePalette, (void *)BG_PLTT_BUF, 0x20);
+    *(u16 *)BG_PLTT_BUF = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
     sprite_update_cd0(obj->sprite40);
     sprite_update_cd0(obj->sprite44);
@@ -765,7 +762,7 @@ void scene_step(struct LogoScene *obj)
         if (--obj->unk1C == 0)
         {
             obj->unk1C = 100;
-            gBg0VOfsShadow = 0;
+            REG_BUF_BG0VOFS = 0;
             obj->task.state = 2;
         }
         break;
@@ -775,8 +772,8 @@ void scene_step(struct LogoScene *obj)
         if (--obj->unk1C == 0)
         {
             obj->unk1C = 0x10;
-            gBldCntShadow = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
-            gBldYShadow = 0;
+            REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
+            REG_BUF_BLDY = 0;
             obj->task.state = 3;
         }
         break;
@@ -785,7 +782,7 @@ void scene_step(struct LogoScene *obj)
         s32 timer;
 
         obj->unk1C--;
-        gBldYShadow = 0x10 - obj->unk1C;
+        REG_BUF_BLDY = 0x10 - obj->unk1C;
         timer = obj->unk1C;
         if (timer == 0)
         {
@@ -793,7 +790,7 @@ void scene_step(struct LogoScene *obj)
             obj_release_slots(obj->sprite44);
             CpuFastCopy(gTextboxScenePalette, gBgPaletteShadow, 0x20);
             gSys.bgPalDirty = 0xFFFF;
-            gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(29);
+            REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(29);
             sprite_update_cd0(obj->sprite48);
             obj->sprite48->flags.bits.hold = 1;
             obj->unk1C = 0x10;
@@ -806,7 +803,7 @@ void scene_step(struct LogoScene *obj)
         s32 timer;
 
         obj->unk1C--;
-        gBldYShadow = obj->unk1C;
+        REG_BUF_BLDY = obj->unk1C;
         if (gSys.keys[0].pressed & 0xB)
         {
             u32 level = (u8)obj->unk1C;
@@ -836,7 +833,7 @@ void scene_step(struct LogoScene *obj)
         s32 timer;
 
         obj->unk1C--;
-        gBldYShadow = 0x10 - obj->unk1C;
+        REG_BUF_BLDY = 0x10 - obj->unk1C;
         timer = obj->unk1C;
         if (timer == 0)
         {
@@ -894,7 +891,7 @@ void scene_step(struct LogoScene *obj)
             }
         }
         bgY = obj->unk20 / 256;
-        gBg0VOfsShadow = bgY;
+        REG_BUF_BG0VOFS = bgY;
         obj->sprite40->x = obj->unk24 / 256;
         obj->sprite40->y = obj->unk2C / 256;
         obj->sprite44->x = obj->unk28 / 256;
@@ -1116,7 +1113,7 @@ void scene_reset_sprites(struct MapScene *obj)
     REG_BUF_BG2PD = 0x100;
     REG_BUF_BG2X = 0;
     REG_BUF_BG2Y = 0;
-    gBg0CntShadow = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
+    REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 0;
     REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
@@ -1277,7 +1274,7 @@ void map_scene_update(struct MapScene *obj)
         s32 t;
 
         obj->timer--;
-        gBldYShadow = obj->timer;
+        REG_BUF_BLDY = obj->timer;
         t = obj->timer;
         if (t == 0)
         {
@@ -1392,17 +1389,13 @@ void map_scene_update(struct MapScene *obj)
                 case 5:
                     if (obj->sprites[5]->flags.bits.animDone)
                     {
-                        vu16 *bg;
-
                         obj_load_record(obj->sprites[5], 2, 0, NULL, 0);
                         obj->sprites[5]->flags.bits.hold = 1;
                         obj_release_slots(obj->sprites[6]);
                         obj->parts[0] = -1;
-                        gBg0CntShadow = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
-                        bg = &gBg0HOfsShadow;
-                        *bg = 0;
-                        bg++;
-                        *bg = 0;
+                        REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
+                        REG_BUF_BG0HOFS = 0;
+                        REG_BUF_BG0VOFS = 0;
                         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
                         if (!obj->closing)
                         {
@@ -1426,8 +1419,8 @@ void map_scene_update(struct MapScene *obj)
                     obj->tweens[0].scaleY = obj->tweens[0].scaleX;
                     if (obj->tweens[0].scaleX > 0xFF)
                     {
-                        gBg2CntShadow = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_256COLOR |
-                                        BGCNT_SCREENBASE(25) | BGCNT_TXT512x256;
+                        REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_256COLOR |
+                                         BGCNT_SCREENBASE(25) | BGCNT_TXT512x256;
                         obj->tweens[0].scaleX = 0x100;
                         obj->parts[1] = 1;
                         obj->tweens[0].t = 0;
@@ -1531,7 +1524,7 @@ void map_scene_update(struct MapScene *obj)
             s32 t;
 
             obj->timer--;
-            /* a plain address (not gBldYShadow): this store makes CSE forget the flags byte */
+            /* a plain address (not REG_BUF_BLDY): this store makes CSE forget the flags byte */
             REG_BUF_BLDY = 0x10 - obj->timer;
             t = obj->timer;
             if (t == 0)
@@ -1753,7 +1746,7 @@ void map_scene_update(struct MapScene *obj)
         s32 t;
 
         obj->timer--;
-        gBldYShadow = 0x10 - obj->timer;
+        REG_BUF_BLDY = 0x10 - obj->timer;
         t = obj->timer;
         if (t != 0)
             break;
@@ -1778,13 +1771,13 @@ void map_scene_update(struct MapScene *obj)
         case 0:
             sio_reset_and_ack();
             serial_alloc_buffers(0);
-            gBldCntShadow = 0;
+            REG_BUF_BLDCNT = 0;
             open_screen(heap_alloc2(0x164, 0, gMapFadeOpenScreenTag, 0), 8, (u8 *)gMapFadeOpenScreenTag,
                         0xFFFF);
             break;
         case 1:
             gResetInfo.bootMode = BOOT_MARIO_BROS;
-            gBldCntShadow = 0;
+            REG_BUF_BLDCNT = 0;
             soft_reset(0x40);
             break;
         case 2:

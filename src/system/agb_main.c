@@ -189,7 +189,7 @@ void agb_main(void)
     reset_state_0c28();
     load_rom_table();
     REG_IME = 0;
-    gDispStatShadow |= 8;
+    REG_BUF_DISPSTAT |= DISPSTAT_VBLANK_IRQ;
     REG_IE |= IRQ_VBLANK;
     REG_IF |= 1;
     REG_IME = 1;
@@ -1122,7 +1122,7 @@ void set_vcount_mode(u32 mode, u32 line)
         if (gSys.vcountMode == 1)
         {
             REG_IME = 0;
-            gDispStatShadow &= 0xFFDF;
+            REG_BUF_DISPSTAT &= ~DISPSTAT_VCOUNT_IRQ;
             REG_IE &= ~IRQ_VCOUNT;
             REG_IF |= 4;
             REG_IME = 1;
@@ -1132,9 +1132,9 @@ void set_vcount_mode(u32 mode, u32 line)
         {
             set_irq_callback(3, flag_88c_handler_b);
             REG_IME = 0;
-            gDispStatShadow &= 0xFF;
+            REG_BUF_DISPSTAT &= 0xFF;
             dispstat = (line << 8) | 0x20;
-            gDispStatShadow = dispstat | gDispStatShadow;
+            REG_BUF_DISPSTAT = dispstat | REG_BUF_DISPSTAT;
             REG_IE |= IRQ_VCOUNT;
             REG_IF |= 4;
             REG_IME = mode;
@@ -2201,7 +2201,7 @@ extern const u8 gScreenMapObjInit[];
 
 /* Sets up a full-screen picture object: links it into the task list, resets its
  * graphics fields, copies the background palette, tiles and screen map into VRAM,
- * sets the sys flag mask, and writes the BG shadow registers (gBldCntShadow/54)
+ * sets the sys flag mask, and writes the BG shadow registers (REG_BUF_BLDCNT/54)
  * for the picture. */
 struct Task *obj_init_gfx(struct Task *obj, u8 kind, u8 *taskData, void *data)
 {
@@ -2230,7 +2230,7 @@ struct Task *obj_init_gfx(struct Task *obj, u8 kind, u8 *taskData, void *data)
     sys->bgPalDirty = mask | sys->bgPalDirty;
     frame_update();
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
-    gBldYShadow = 0x10;
+    REG_BUF_BLDY = 0x10;
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_256COLOR | BGCNT_SCREENBASE(0);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON;
     return obj;
@@ -2260,7 +2260,7 @@ enum
 
 /*
  * Runs the picture task once a frame: fades the picture in from white, holds it 50 frames and fades
- * it back to white through the BLDY shadow (gBldYShadow), then clears the DISPCNT and BLDCNT
+ * it back to white through the BLDY shadow (REG_BUF_BLDY), then clears the DISPCNT and BLDCNT
  * shadows, removes the task and calls onDone. A Game Boy Player answers the picture by pressing all
  * four d-pad directions at once (which a real d-pad can't do): twice within 3 ticks sets gSys.gbPlayer.
  */
@@ -2278,7 +2278,7 @@ void anim_state_step(struct PictureTask *task)
         s32 t;
 
         task->timer--;
-        gBldYShadow = task->timer;
+        REG_BUF_BLDY = task->timer;
         t = task->timer;
         if (t == 0)
         {
@@ -2300,7 +2300,7 @@ void anim_state_step(struct PictureTask *task)
         s32 t;
 
         task->timer--;
-        gBldYShadow = 16 - task->timer;
+        REG_BUF_BLDY = 16 - task->timer;
         t = task->timer;
         if (t == 0)
         {

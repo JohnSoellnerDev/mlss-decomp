@@ -416,8 +416,8 @@ struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
 
     set_irq_callback(IRQ_SLOT_VCOUNT, raster_irq_vcount);
     REG_IME = 0;
-    gDispStatShadow &= 0xFF; // clear the VCOUNT line setting
-    gDispStatShadow |= DISPSTAT_VCOUNT_IRQ;
+    REG_BUF_DISPSTAT &= 0xFF; // clear the VCOUNT line setting
+    REG_BUF_DISPSTAT |= DISPSTAT_VCOUNT_IRQ;
     irqReg = (vu16 *)REG_ADDR_IE;
     *irqReg |= IRQ_VCOUNT;
     irqReg++; // REG_IF
@@ -580,7 +580,7 @@ void task_frame_update(void)
         {
             set_irq_callback(IRQ_SLOT_VCOUNT, NULL);
             REG_IME = 0;
-            gDispStatShadow &= ~DISPSTAT_VCOUNT_IRQ;
+            REG_BUF_DISPSTAT &= ~DISPSTAT_VCOUNT_IRQ;
             REG_IE &= ~IRQ_VCOUNT;
             REG_IF |= IRQ_VCOUNT;
             REG_IME = 1;

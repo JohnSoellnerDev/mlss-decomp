@@ -429,12 +429,12 @@ void menu_screen_state_step(struct ShopMenu *obj)
             obj->packed = (const void *)rom_table_entry(0x32, &len);
         else
             obj->packed = (const void *)rom_table_entry(0x33, &len);
-        CpuCopy32(obj->packed, (void *)0x02000080, len);
+        CpuCopy32(obj->packed, (void *)BG_PLTT_BUF, len);
         gSys.bgPalDirty = 0xFFFF;
-        REG_BUF_BG0VOFS = gBg1HOfsShadow = 0;
-        REG_BUF_BG1VOFS = gBg2HOfsShadow = 0;
-        REG_BUF_BG2VOFS = gBg3HOfsShadow = 0;
-        gBg3VOfsShadow = gBg3VOfsShadow = 0;
+        REG_BUF_BG0VOFS = REG_BUF_BG1HOFS = 0;
+        REG_BUF_BG1VOFS = REG_BUF_BG2HOFS = 0;
+        REG_BUF_BG2VOFS = REG_BUF_BG3HOFS = 0;
+        REG_BUF_BG3VOFS = REG_BUF_BG3VOFS = 0;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         REG_BUF_BG3CNT = ((obj->bgBase[0] >> 11) & 0x1F) << 8 | 2;
         if (obj->buying == 0)
@@ -450,7 +450,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
         }
         else
         {
-            gBg2CntShadow = ((obj->bgBase[1] >> 11) & 0x1F) << 8 | 2;
+            REG_BUF_BG2CNT = ((obj->bgBase[1] >> 11) & 0x1F) << 8 | 2;
             obj->dispcnt = 0x1D40;
         }
         REG_BUF_DISPCNT = obj->dispcnt;
@@ -598,7 +598,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
             {
                 obj->broPick = 0;
                 obj->pick &= 0x7F;
-                gBg1CntShadow = (obj->bgBase[obj->gearMap + 4] >> 11) << 8 | 2;
+                REG_BUF_BG1CNT = (obj->bgBase[obj->gearMap + 4] >> 11) << 8 | 2;
                 obj->handState = 0;
                 sprite_update_cd0(obj->cursor);
                 obj->cursor->x = 0x24;
@@ -1152,7 +1152,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
             if (keys & B_BUTTON)
             {
                 obj->pick &= 0x7F;
-                gBg1CntShadow = (obj->bgBase[obj->gearMap + 4] >> 11) << 8 | 2;
+                REG_BUF_BG1CNT = (obj->bgBase[obj->gearMap + 4] >> 11) << 8 | 2;
                 obj->cursor->x = 0x24;
                 obj->cursor->y = obj->row * 11 + 0xC;
                 obj->redraw = 1;
@@ -1164,7 +1164,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                 if (obj->broPick != 0)
                 {
                     obj->pick &= 0x7F;
-                    gBg1CntShadow = (obj->bgBase[obj->gearMap + 4] >> 11) << 8 | 2;
+                    REG_BUF_BG1CNT = (obj->bgBase[obj->gearMap + 4] >> 11) << 8 | 2;
                     obj->cursor->x = 0x24;
                     obj->cursor->y = obj->row * 11 + 0xC;
                     obj->redraw = 1;
@@ -1228,8 +1228,8 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                 obj->gearList &= 0x7F;
                 obj->cursor->x = 0x24;
                 obj->cursor->y = obj->gearList * 24 + 0x2B;
-                gBg2CntShadow = (obj->bgBase[2] >> 11) << 8 | 2;
-                gBg1CntShadow = (obj->bgBase[obj->gearMap + 6] >> 11) << 8 | 2;
+                REG_BUF_BG2CNT = (obj->bgBase[2] >> 11) << 8 | 2;
+                REG_BUF_BG1CNT = (obj->bgBase[obj->gearMap + 6] >> 11) << 8 | 2;
                 obj->redraw = 1;
                 obj->redrawStep = 1;
                 obj->greeting = 1;
@@ -1245,7 +1245,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     obj->pick |= 0x80;
                     obj->cursor->x = obj->broPick * 62 + 0x18;
                     obj->cursor->y = 0x7E;
-                    gBg1CntShadow = (obj->bgBase[obj->gearMap + 6] >> 11) << 8 | 2;
+                    REG_BUF_BG1CNT = (obj->bgBase[obj->gearMap + 6] >> 11) << 8 | 2;
                     obj->redraw = 1;
                     obj->redrawStep = 1;
                     set_slot_value(0x60, -1);
@@ -1333,8 +1333,8 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
             obj->gearList |= 0x80;
             obj->cursor->x = 0x24;
             obj->cursor->y = obj->row * 11 + 0xC;
-            gBg2CntShadow = (obj->bgBase[3] >> 11) << 8 | 2;
-            gBg1CntShadow = (obj->bgBase[obj->gearMap + 4] >> 11) << 8 | 2;
+            REG_BUF_BG2CNT = (obj->bgBase[3] >> 11) << 8 | 2;
+            REG_BUF_BG1CNT = (obj->bgBase[obj->gearMap + 4] >> 11) << 8 | 2;
             if (obj->gearList & 0x7F)
             {
                 obj->kind = 3;
@@ -1377,7 +1377,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
     if (!(obj->pick & 0x80) && (obj->keySettings->pressed & (R_BUTTON | L_BUTTON)))
     {
         obj->gearMap ^= 1;
-        gBg1CntShadow = (obj->bgBase[obj->gearMap + 6 - (obj->gearList >> 7) * 2] >> 11) << 8 | 2;
+        REG_BUF_BG1CNT = (obj->bgBase[obj->gearMap + 6 - (obj->gearList >> 7) * 2] >> 11) << 8 | 2;
         obj->redraw = 1;
         obj->redrawStep = 1;
     }

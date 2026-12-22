@@ -149,7 +149,7 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
         src = gRomPaletteStatus;
         if (gSys.gbPlayer)
             src += 0x20;
-        CpuFastCopy(src, (u16 *)0x02000080 + palette * 16, 0x20);
+        CpuFastCopy(src, (u16 *)BG_PLTT_BUF + palette * 16, 0x20);
         gSys.bgPalDirty |= 1 << palette;
     }
 }
@@ -953,7 +953,6 @@ void update_box_and_scroll(struct TextHolder *holder)
     s16 dy;
     s32 scrollX;
     s32 scrollY;
-    vu16 *boxWin;
 
     if (holder->obj->flags.byte & 4)
     {
@@ -1016,15 +1015,13 @@ void update_box_and_scroll(struct TextHolder *holder)
         scrollX = (s16)holder->obj->posX / 16;
         holder->obj->scrollX = scrollX;
         scrollX = -scrollX;
-        gBg0HOfsShadow = scrollX;
+        REG_BUF_BG0HOFS = scrollX;
         scrollY = (s16)holder->obj->posY / 16;
         holder->obj->scrollY = scrollY;
         scrollY = -scrollY;
-        gBg0VOfsShadow = scrollY;
-        boxWin = &gWin0HShadow;
-        *boxWin = (holder->obj->boxX0 << 8) | holder->obj->boxX1;
-        boxWin += 2;
-        *boxWin = (holder->obj->boxY0 << 8) | holder->obj->boxY1;
+        REG_BUF_BG0VOFS = scrollY;
+        REG_BUF_WIN0H = (holder->obj->boxX0 << 8) | holder->obj->boxX1;
+        REG_BUF_WIN0V = (holder->obj->boxY0 << 8) | holder->obj->boxY1;
     }
 }
 

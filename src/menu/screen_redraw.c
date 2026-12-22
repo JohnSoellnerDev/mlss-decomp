@@ -484,9 +484,9 @@ static inline void win0v_follow_layer(struct PauseMenu *obj)
     u16 h = pos < 0 ? -pos : pos;
 
     if (pos <= 0)
-        gWin0VShadow = h;
+        REG_BUF_WIN0V = h;
     else
-        gWin0VShadow = ((0xA0 - h) << 8) | 0xA0;
+        REG_BUF_WIN0V = ((0xA0 - h) << 8) | 0xA0;
 }
 
 /* Opens and closes the pages of the menu (PAUSE_SLIDE_...): slides the slider and the
@@ -508,13 +508,13 @@ void menu_transition_step(struct PauseMenu *obj)
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0x60;
         {
-            vu16 *cnt = &gBg3CntShadow;
+            vu16 *cnt = &REG_BUF_BG3CNT;
 
             *cnt = ((obj->bgBase[0] >> 11) << 8) | 3;
             cnt--;
             *cnt = ((obj->bgBase[1] >> 11) << 8) | 2;
         }
-        gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
+        REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         obj->dispcnt = 0x1D40;
         obj->transActive = 0;
         break;
@@ -559,7 +559,7 @@ void menu_transition_step(struct PauseMenu *obj)
         {
         case 1:
             obj->page = PAUSE_PAGE_GEAR;
-            win = &gWin0HShadow;
+            win = &REG_BUF_WIN0H;
             *win = 0x849;
             win += 2;
             *win = 0x1051;
@@ -574,7 +574,7 @@ void menu_transition_step(struct PauseMenu *obj)
             obj->dispcnt = 0x7F40;
             set_irq_callback(2, window_irq_callback);
             REG_IME = 0;
-            gDispStatShadow |= 8;
+            REG_BUF_DISPSTAT |= DISPSTAT_VBLANK_IRQ;
             REG_IE |= IRQ_VBLANK;
             REG_IF |= 1;
             REG_IME = 1;
@@ -595,7 +595,7 @@ void menu_transition_step(struct PauseMenu *obj)
         {
         case 1:
             obj->page = PAUSE_PAGE_STATUS;
-            win = &gWin0HShadow;
+            win = &REG_BUF_WIN0H;
             *win = 0x849;
             win += 2;
             *win = 0x1051;
@@ -610,7 +610,7 @@ void menu_transition_step(struct PauseMenu *obj)
             obj->dispcnt = 0x7F40;
             set_irq_callback(2, window_irq_callback);
             REG_IME = 0;
-            gDispStatShadow |= 8;
+            REG_BUF_DISPSTAT |= DISPSTAT_VBLANK_IRQ;
             REG_IE |= IRQ_VBLANK;
             REG_IF |= 1;
             REG_IME = 1;
@@ -670,14 +670,14 @@ void menu_transition_step(struct PauseMenu *obj)
         obj->layers[1].pos = 0;
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0;
-        gBg3CntShadow = ((obj->bgBase[0] >> 11) << 8) | 3;
-        cnt = &gBg2CntShadow;
+        REG_BUF_BG3CNT = ((obj->bgBase[0] >> 11) << 8) | 3;
+        cnt = &REG_BUF_BG2CNT;
         *cnt = ((obj->layers[1].charBase >> 11) << 8) | 0xA;
         cnt--;
         *cnt = (((obj->layers[2].charBase >> 11) & 0x1F) << 8) | 0xA;
         if (test_flag(gSaveData->roomFlags, NULL, 0x226))
         {
-            gBg0CntShadow = (((obj->layers[3].charBase >> 11) & 0x1F) << 8) | 0xA;
+            REG_BUF_BG0CNT = (((obj->layers[3].charBase >> 11) & 0x1F) << 8) | 0xA;
             obj->dispcnt = 0x1F40;
         }
         else
@@ -691,12 +691,12 @@ void menu_transition_step(struct PauseMenu *obj)
 
     if (test_flag(gSaveData->roomFlags, NULL, 0x226))
     {
-        ofs = &gBg0HOfsShadow;
+        ofs = &REG_BUF_BG0HOFS;
         *ofs = (u8)obj->layers[3].x;
         ofs++;
         *ofs = (u8)obj->layers[3].pos;
     }
-    ofs = &gBg1HOfsShadow;
+    ofs = &REG_BUF_BG1HOFS;
     *ofs = (u8)obj->layers[2].x;
     ofs++;
     *ofs = (u8)obj->layers[2].pos;

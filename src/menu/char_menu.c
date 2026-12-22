@@ -723,20 +723,20 @@ void window_obj_step(struct PauseMenu *obj)
             obj->packed = (void *)rom_table_entry(0x13, &size);
         else
             obj->packed = (void *)rom_table_entry(0x14, &size);
-        CpuCopy32(obj->packed, (void *)0x02000080, size);
+        CpuCopy32(obj->packed, (void *)BG_PLTT_BUF, size);
         gSys.bgPalDirty = 0xFFFF;
-        gBg0VOfsShadow = 0xE0;
+        REG_BUF_BG0VOFS = 0xE0;
         (&REG_BUF_BG1HOFS)[0] = obj->layers[2].x = 0;
         (&REG_BUF_BG1HOFS)[1] = obj->layers[2].pos = 0;
         (&REG_BUF_BG1HOFS)[2] = obj->layers[1].x = 0;
         (&REG_BUF_BG1HOFS)[3] = obj->layers[1].pos = 0;
         (&REG_BUF_BG1HOFS)[4] = obj->layers->x = 0;
         (&REG_BUF_BG1HOFS)[5] = obj->layers->pos = 0x60;
-        gBg0CntShadow = (obj->bgBase[2] >> 11) << 8;
-        gBg3CntShadow = ((obj->bgBase[0] >> 11) << 8) | 3;
-        (&gBg3CntShadow)[-1] = ((obj->bgBase[1] >> 11) << 8) | 2;
+        REG_BUF_BG0CNT = (obj->bgBase[2] >> 11) << 8;
+        REG_BUF_BG3CNT = ((obj->bgBase[0] >> 11) << 8) | 3;
+        (&REG_BUF_BG3CNT)[-1] = ((obj->bgBase[1] >> 11) << 8) | 2;
         obj->dispcnt = 0x3D40;
-        io = &gWin0HShadow;
+        io = &REG_BUF_WIN0H;
         *io = 0xF0;
         io += 2;
         *io = 0x90A0;
@@ -746,7 +746,7 @@ void window_obj_step(struct PauseMenu *obj)
         *io = 0x1F00;
         io += 3;
         *io = 0x1E41;
-        gBldAlphaShadow = (obj->blendHi << 8) | obj->blendLo;
+        REG_BUF_BLDALPHA = (obj->blendHi << 8) | obj->blendLo;
         obj->task.state = 11;
         break;
     }
@@ -784,7 +784,7 @@ void window_obj_step(struct PauseMenu *obj)
         {
             obj_release_slots(obj->pageTitle);
             obj->waveFlag = 0;
-            io = &gWinInShadow;
+            io = &REG_BUF_WININ;
             *io = 0x1B;
             io++;
             *io = 0x1F;

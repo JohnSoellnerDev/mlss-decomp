@@ -634,13 +634,12 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32
     u8 *buf;
     u16 *map;
     vu16 *bg;
-    vu16 *ofs;
     u32 aligned;
     task_insert(&menu->task, prio, tag);
     menu->task.vtable = gDescTextbox;
-    gBldCntShadow = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
-    gBldYShadow = 0x10;
-    *((u16 *)(((u8 *)(&gBldYShadow)) - 0x54)) = 0;
+    REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
+    REG_BUF_BLDY = 0x10;
+    REG_BUF_DISPCNT = 0;
     frame_update();
     gSys.keys[0].interval = 8;
     menu->languageOnly = mode;
@@ -770,20 +769,18 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32
         menu->langItem = menu->lang;
         menu->task.state = OPTIONS_LANGUAGE;
     }
-    bg = &gBg0CntShadow;
-    *(bg++) = 0x1805;
-    *(bg++) = 0x1901;
-    *(bg++) = 0x1A03;
-    *(bg++) = 0x1B03;
-    ofs = &gBg0HOfsShadow;
-    *(ofs++) = 0;
-    *(ofs++) = 0;
-    *(ofs++) = 0;
-    *(ofs++) = 0;
-    *(ofs++) = 0;
-    *(ofs++) = 0;
-    *(ofs++) = 0;
-    *(ofs++) = 0;
+    REG_BUF_BG0CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(24);
+    REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(25);
+    REG_BUF_BG2CNT = BGCNT_PRIORITY(3) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(26);
+    REG_BUF_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(27);
+    REG_BUF_BG0HOFS = 0;
+    REG_BUF_BG0VOFS = 0;
+    REG_BUF_BG1HOFS = 0;
+    REG_BUF_BG1VOFS = 0;
+    REG_BUF_BG2HOFS = 0;
+    REG_BUF_BG2VOFS = 0;
+    REG_BUF_BG3HOFS = 0;
+    REG_BUF_BG3VOFS = 0;
     if (mode == 0)
     {
         REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
@@ -810,7 +807,7 @@ void textbox_task_step(struct OptionsMenu *menu)
         s32 t;
 
         menu->timer--;
-        gBldYShadow = menu->timer;
+        REG_BUF_BLDY = menu->timer;
         t = menu->timer;
         if (t != 0)
             break;
@@ -1129,7 +1126,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             s32 t;
 
             menu->timer--;
-            gBldYShadow = 0x10 - menu->timer;
+            REG_BUF_BLDY = 0x10 - menu->timer;
             t = menu->timer;
             if (t != 0)
                 break;
@@ -1180,7 +1177,7 @@ void textbox_task_step(struct OptionsMenu *menu)
                 serial_link_disable();
             gSys.keys[0].interval = 2;
             REG_BUF_DISPCNT = 0;
-            gBldCntShadow = BLDCNT_TGT1_OBJ;
+            REG_BUF_BLDCNT = BLDCNT_TGT1_OBJ;
             task_remove(&menu->task, 3);
         }
         scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 0);
@@ -1529,7 +1526,6 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8
     u16 *map;
     u8 *row8;
     vu16 *p;
-    vu16 *q;
     s32 i;
     s32 channel;
     u32 lang;
@@ -1542,9 +1538,9 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8
     s32 x;
     task_insert(&screen->task, prio, data);
     screen->task.vtable = gTaskDescrTextbox;
-    p = &gBldCntShadow;
+    p = &REG_BUF_BLDCNT;
     *p = 0xBF;
-    gBldYShadow = 0x10;
+    REG_BUF_BLDY = 0x10;
     p -= 0x28;
     *p = 0;
     frame_update();
@@ -1648,28 +1644,22 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8
     heap_free_a(track);
     CpuFastCopy(screen->pageTiles, (void *)0x06004020, 0x3C00);
     CpuFastCopy(screen->pageMaps, (void *)0x06002000, 0x800);
-    p = &gBg0CntShadow;
+    p = &REG_BUF_BG0CNT;
     *p = 0x406;
     p++;
     *p = 0x1C02;
     p++;
     *p = 0x1D01;
-    q = &gBg0HOfsShadow;
-    *q = 0;
-    q++;
-    *q = 0;
-    q++;
-    *q = 0;
-    q++;
-    *q = 0;
-    q++;
-    *q = 0;
-    q++;
-    *q = 0;
+    REG_BUF_BG0HOFS = 0;
+    REG_BUF_BG0VOFS = 0;
+    REG_BUF_BG1HOFS = 0;
+    REG_BUF_BG1VOFS = 0;
+    REG_BUF_BG2HOFS = 0;
+    REG_BUF_BG2VOFS = 0;
     textbox_place_rect(screen, gLangBoxSize[gSys.lang * 10], gLangBoxSize[(gSys.lang * 10) + 1]);
-    p = &gBldCntShadow;
+    p = &REG_BUF_BLDCNT;
     *p = 0xBF;
-    gBldYShadow = 0;
+    REG_BUF_BLDY = 0;
     p -= 0x28;
     *p = 0x3340;
     return screen;
@@ -1905,7 +1895,6 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
     u16 box_w;
     u16 *tilemap;
     vu16 *p;
-    vu16 *q;
     void *aligned_gfx;
     u16 tile_num;
     s32 x;
@@ -1913,7 +1902,7 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
 
     task_insert(&screen->task, kind & 0xFF, tag);
     screen->task.vtable = gTextboxTaskClass;
-    p = &gBldCntShadow;
+    p = &REG_BUF_BLDCNT;
     *p = 0xBF;
     p += 2;
     *p = 0x10;
@@ -1974,22 +1963,18 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
     }
     CpuFastCopy(aligned_gfx, (void *)0x06004020, 0x4000);
     CpuFastCopy(screen->map, (void *)0x06002000, 0x800);
-    p = &gBg0CntShadow;
+    p = &REG_BUF_BG0CNT;
     *p = 0x406;
     p++;
     *p = 0x1C02;
-    q = &gBg0HOfsShadow;
-    *q = 0;
-    q++;
-    *q = 0;
-    q++;
-    *q = 0;
-    q++;
-    *q = 0;
+    REG_BUF_BG0HOFS = 0;
+    REG_BUF_BG0VOFS = 0;
+    REG_BUF_BG1HOFS = 0;
+    REG_BUF_BG1VOFS = 0;
     textbox_place_style(screen);
-    p = &gBldCntShadow;
+    p = &REG_BUF_BLDCNT;
     *p = 0xBF;
-    gBldYShadow = 0;
+    REG_BUF_BLDY = 0;
     p -= 0x28;
     *p = 0x3340;
     return screen;
@@ -2145,7 +2130,7 @@ void textbox_free_disable_link(struct OptionsMenu *menu, u32 taskKind)
         serial_link_disable();
     gSys.keys[0].interval = 2;
     REG_BUF_DISPCNT = 0;
-    gBldCntShadow = BLDCNT_TGT1_OBJ;
+    REG_BUF_BLDCNT = BLDCNT_TGT1_OBJ;
     task_remove(&menu->task, taskKind);
 }
 

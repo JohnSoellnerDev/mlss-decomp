@@ -86,7 +86,6 @@ struct Task *effect_start(struct Task *owner, u32 kind, void *tag, u8 *params)
 // removes the owner's own task.
 void owner_release(u8 *owner, u32 mode)
 {
-    vu16 *scroll;
     struct Actor *obj;
 
     ((struct Task *)owner)->vtable = gTypeB;
@@ -115,15 +114,14 @@ void owner_release(u8 *owner, u32 mode)
             restore_display(gWorld->tileWindow, 3);
         if (gWorld->objHook != NULL)
             reset_obj_hook(gWorld->objHook, 3);
-        scroll = &gBg0HOfsShadow;
-        *scroll++ = 0;
-        *scroll++ = 0;
-        *scroll++ = 0;
-        *scroll++ = 0;
-        *scroll++ = 0;
-        *scroll++ = 0;
-        *scroll++ = 0;
-        *scroll++ = 0;
+        REG_BUF_BG0HOFS = 0;
+        REG_BUF_BG0VOFS = 0;
+        REG_BUF_BG1HOFS = 0;
+        REG_BUF_BG1VOFS = 0;
+        REG_BUF_BG2HOFS = 0;
+        REG_BUF_BG2VOFS = 0;
+        REG_BUF_BG3HOFS = 0;
+        REG_BUF_BG3VOFS = 0;
         heap_free(gWorld);
         gWorld = NULL;
         run_pending_obj_callbacks();

@@ -2146,7 +2146,7 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
     case 175:
         return (s8)process_list_if_idle(owner, thread, args);
     case 176:
-        gBldAlphaShadow = (args[1] << 8) | args[0];
+        REG_BUF_BLDALPHA = (args[1] << 8) | args[0];
         return 1;
     case 177:
     {
@@ -2154,7 +2154,7 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
 
         if (args[1] != 0x10 && args[0] != 0x10)
             bld |= 0x40;
-        gBldCntShadow = bld;
+        REG_BUF_BLDCNT = bld;
         break;
     }
     case 178:

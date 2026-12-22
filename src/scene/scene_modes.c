@@ -61,7 +61,7 @@ void apply_display_state(struct Room *obj)
                       DISPCNT_OBJ_1D_MAP;
     if (obj->restoresBg0)
     {
-        gBg0CntShadow = obj->savedBg0Cnt; // REG_BG0CNT shadow
+        REG_BUF_BG0CNT = obj->savedBg0Cnt; // REG_BG0CNT shadow
         MEM_FILL(0, (void *)0x0600C000, 0x20);
         MEM_FILL(0, (void *)0x0600C800, 0x800);
         obj->restoresBg0 = 0;
@@ -158,14 +158,11 @@ u16 blockMaskHi;
 }
 
 extern const u8 gTagWipe[];
+
 /* Starts a circle wipe centred on (x, y): clears the BG tile data, sets up the wipe
  * sprite and its radius, and for mode 6 first stores the saved window values and marks the
  * object. The radius is the distance from (x, y) to the farthest screen corner. */
-void object_setup_wipe(obj, mode, duration, x, y) struct Room *obj;
-u32 mode;
-u32 duration;
-u16 x;
-u16 y;
+void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
 {
     s16 pos;
     u16 dist_x;
@@ -216,7 +213,7 @@ u16 y;
     gSys.bgPalDirty |= 0x8000;
     gBgRequestPtr->bg0Vofs = 0;
     gBgRequestPtr->bg0Hofs = 0;
-    gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(25);
+    REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(25);
     gBgRequestPtr->bg0On = 1;
     obj->fadeMode = mode;
 }

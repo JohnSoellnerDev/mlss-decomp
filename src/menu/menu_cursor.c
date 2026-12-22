@@ -182,7 +182,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             MEM_COPY(obj->pageMaps[1], (void *)(obj->vramEnd + 0x06000800), 0x800);
             MEM_COPY(obj->pageMaps[2], (void *)(obj->vramEnd + 0x06001000), 0x800);
             obj->dispcnt = 0x3C40;
-            gWinInShadow = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
+            REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             obj->transActive = 1;
             obj->layers->state = 1;
             obj->layers[1].charBase = obj->vramEnd;
@@ -223,7 +223,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             obj->bgBase[5] = obj->vramEnd + 0x1000;
             obj->bgBase[6] = obj->vramEnd + 0x1800;
             obj->dispcnt = 0x3C40;
-            gWinInShadow = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
+            REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             obj->transActive = 1;
             obj->layers->state = 1;
             obj->layers[1].charBase = obj->bgBase[obj->gearBro + 3];
@@ -264,7 +264,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             obj->bgBase[5] = obj->vramEnd + 0x1000;
             obj->bgBase[6] = obj->vramEnd + 0x1800;
             obj->dispcnt = 0x3C40;
-            gWinInShadow = WIN_BG0 | WIN_BG3 | WIN_OBJ;
+            REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             obj->transActive = 1;
             obj->layers->state = 1;
             obj->layers[1].charBase = obj->bgBase[obj->statusBro * 2 + 4];
@@ -332,7 +332,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
                 obj->layers[3].stepBack = -0x14;
                 obj->layers[3].on = 0;
             }
-            gWinInShadow = WIN_BG3 | WIN_OBJ;
+            REG_BUF_WININ = WIN_BG3 | WIN_OBJ;
             obj->slideSpeed = 1;
             obj->slidePhase = 0;
             obj_load_record(obj->title, obj->row + 1, 0, NULL, 0);
@@ -445,9 +445,9 @@ static inline u16 reel_bg_scroll(struct PauseMenu *obj)
         if ((obj)->itemList == 0)                                                                          \
         {                                                                                                  \
             if ((u8)(REEL_ITEM_KIND(obj) - 4) <= 5)                                                        \
-                gBg2CntShadow = reel_bg_scroll(obj);                                                       \
+                REG_BUF_BG2CNT = reel_bg_scroll(obj);                                                      \
             else                                                                                           \
-                gBg2CntShadow = (((obj)->vramEnd / 0x800) << 8) | 2;                                       \
+                REG_BUF_BG2CNT = (((obj)->vramEnd / 0x800) << 8) | 2;                                      \
         }                                                                                                  \
         else if ((obj)->itemList == 1)                                                                     \
         {                                                                                                  \
@@ -480,9 +480,9 @@ static inline u16 reel_bg_scroll(struct PauseMenu *obj)
         if ((obj)->itemList == 1)                                                         \
             sprite_update_cd0((obj)->item);                                               \
         else if ((obj)->itemList == 0 && (kind_ = REEL_ITEM_KIND(obj)) > 3 && kind_ <= 9) \
-            gBg2CntShadow = reel_bg_scroll(obj);                                          \
+            REG_BUF_BG2CNT = reel_bg_scroll(obj);                                         \
         else                                                                              \
-            gBg2CntShadow = (((obj)->vramEnd / 0x800) << 8) | 2;                          \
+            REG_BUF_BG2CNT = (((obj)->vramEnd / 0x800) << 8) | 2;                         \
         set_slot_value(0x5F, -1);                                                         \
         PLACE_MARKER(obj);                                                                \
         (obj)->redraw = 1;                                                                \
@@ -886,7 +886,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 obj->gearBro ^= 1;
                 obj_load_record(obj->bro, obj->gearBro + 1, -1, NULL, 0);
                 sprite_update_cd0(obj->bro);
-                gBg2CntShadow = ((obj->bgBase[obj->gearBro + 3] >> 11) << 8) | 2;
+                REG_BUF_BG2CNT = ((obj->bgBase[obj->gearBro + 3] >> 11) << 8) | 2;
                 obj->redraw = 1;
                 obj->redrawStep = 1;
             }
@@ -931,7 +931,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
             else if ((obj->keySettings->pressed & 2))
             {
                 obj->gearList = obj->gearList & 0x7F;
-                gBg1CntShadow = ((obj->bgBase[6] >> 11) << 8) | 2;
+                REG_BUF_BG1CNT = ((obj->bgBase[6] >> 11) << 8) | 2;
                 place_category(obj);
                 obj->redraw = 1;
                 obj->redrawStep = 1;
@@ -980,7 +980,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 obj->gearScroll = 0;
                 obj->gearList |= 0x80;
                 obj->cursor->y = obj->gearScroll * 11 + 0x1C;
-                gBg1CntShadow = ((obj->bgBase[5] >> 11) << 8) | 2;
+                REG_BUF_BG1CNT = ((obj->bgBase[5] >> 11) << 8) | 2;
                 obj->redraw = 1;
                 obj->redrawStep = 1;
                 set_slot_value(0x5F, -1);

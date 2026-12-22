@@ -576,7 +576,7 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, u8 *d
     gHblankFxState = game;
 
     {
-        vu16 *p = &gBldCntShadow;
+        vu16 *p = &REG_BUF_BLDCNT;
         *p = 0xDF;
         REG_BLDCNT = *p;
         p += 2;
@@ -600,11 +600,11 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, u8 *d
         heap_free_a(buf);
     }
     /* the palette shadow at 0x02000080 */
-    CpuFastCopy(gScenePaletteA, (void *)0x02000080, 0x200);
-    *(u16 *)0x02000080 = zero;
+    CpuFastCopy(gScenePaletteA, (void *)BG_PLTT_BUF, 0x200);
+    *(u16 *)BG_PLTT_BUF = zero;
     for (i = 0; i < 0x80; i++)
     {
-        u16 *c = &((u16 *)0x02000080)[i];
+        u16 *c = &((u16 *)BG_PLTT_BUF)[i];
         *c = palette_scale2(*c);
     }
 
@@ -645,7 +645,7 @@ void transition_exit(struct TransScene *scene, u32 task)
     slot_reset(0);
     set_irq_callback(2, NULL);
     REG_IME = 0;
-    gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
+    REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
     REG_IE &= ~IRQ_HBLANK;
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
@@ -1195,8 +1195,6 @@ void update_bg_scroll_shadows(struct Task *task)
     struct Sys *sys;
     struct ObjListHead *list;
     u16 *oamCur;
-    vu16 *bg1Shadow;
-    vu16 *bg3Shadow;
     s32 bg0ScrollX;
     s32 bg0ScrollY;
 
@@ -1216,18 +1214,16 @@ void update_bg_scroll_shadows(struct Task *task)
     obj_scroll_tile_ring(&game->tileBufs[2], (game->bg3OffsetX + game->scroll.x) / 4 >> 8,
                          (game->bg3OffsetY + game->scroll.y) / 4 >> 8);
 
-    bg1Shadow = &gBg1HOfsShadow;
-    *bg1Shadow++ = (game->bg1OffsetX + game->scroll.x) >> 8;
-    *bg1Shadow = (game->bg1OffsetY + game->scroll.y) >> 8;
-    bg3Shadow = &gBg3HOfsShadow;
-    *bg3Shadow++ = (game->bg3OffsetX + *(vs32 *)&game->scroll) >> 8;
-    *bg3Shadow = (game->bg3OffsetY + *(vs32 *)&game->scroll.y) >> 8;
+    REG_BUF_BG1HOFS = (game->bg1OffsetX + game->scroll.x) >> 8;
+    REG_BUF_BG1VOFS = (game->bg1OffsetY + game->scroll.y) >> 8;
+    REG_BUF_BG3HOFS = (game->bg3OffsetX + *(vs32 *)&game->scroll) >> 8;
+    REG_BUF_BG3VOFS = (game->bg3OffsetY + *(vs32 *)&game->scroll.y) >> 8;
     bg0ScrollX = (game->bg3OffsetX + *(vs32 *)&game->scroll) / 4 >> 8;
-    gBg0HOfsShadow = bg0ScrollX;
+    REG_BUF_BG0HOFS = bg0ScrollX;
     bg0ScrollY = (game->bg3OffsetY + *(vs32 *)&game->scroll.y) / 4 >> 8;
-    gBg0VOfsShadow = bg0ScrollY;
-    gBldCntShadow = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 |
-                    BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_TGT2_OBJ;
+    REG_BUF_BG0VOFS = bg0ScrollY;
+    REG_BUF_BLDCNT = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 |
+                     BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_TGT2_OBJ;
 }
 
 /* Runs one command on an object: 1 calls its class hook, 5 arms the timer and switches the
@@ -3150,14 +3146,14 @@ s32 transition_setup(struct TransStep *prevStep, struct TransScene *scene)
     cam_enable_scroll(scene->cam);
     set_slot_target(0, 1, -1);
     REG_IME = 0;
-    gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
+    REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
     REG_IE &= ~IRQ_HBLANK;
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
     set_irq_callback(2, bg_update_wave);
     set_irq_callback(4, irq_hblank_fx_bg);
     REG_IME = 0;
-    gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
+    REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
     REG_IE |= IRQ_HBLANK;
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
@@ -3203,9 +3199,9 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
         trans_char_start(scene->heroB);
         if (gGameMode.bg2On)
             DISPCNT_SHADOW |= DISPCNT_BG2_ON;
-        step->bg2Priority = gBg2CntShadow & BGCNT_PRIORITY_MASK;
+        step->bg2Priority = REG_BUF_BG2CNT & BGCNT_PRIORITY_MASK;
         if (gGameMode.shade == 3)
-            gBg2CntShadow &= ~BGCNT_PRIORITY_MASK;
+            REG_BUF_BG2CNT &= ~BGCNT_PRIORITY_MASK;
         step->stepX = (gHblankFxState->heroB->pos.x - 0x7800) / 30;
         step->stepY = (gHblankFxState->heroB->pos.y - 0x5000) / 30;
         step->radius = 0x7E00;
@@ -3373,7 +3369,6 @@ extern const u8 gTransitionTagClea[];
    ends the transition or sets up the next step (class E4C0). */
 s32 transition_children_transition_step_d(struct TransLevelEndStep *step, struct TransScene *scene)
 {
-    vu16 *bldReg;
     struct TransStep *nextStep;
 
     switch (step->base.state)
@@ -3412,20 +3407,18 @@ s32 transition_children_transition_step_d(struct TransLevelEndStep *step, struct
         OBJ_CALL(step->signB, update, &scene->tileBufs[0], scene->gravity, &scene->scroll, TRANS_MSG_FRAME);
         if (--step->timer > 0)
             break;
-        bldReg = &gBldCntShadow;
-        *bldReg = 0xDF;
-        bldReg += 2;
-        *bldReg = 0x1F;
+        REG_BUF_BLDCNT = 0xDF;
+        REG_BUF_BLDY = 0x1F;
         step->fade = 0;
         gHblankTablePtr->barLines = 0;
         REG_IME = 0;
-        gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         set_irq_callback(4, irq_hblank_fx_blend);
         REG_IME = 0;
-        gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
@@ -3440,8 +3433,7 @@ s32 transition_children_transition_step_d(struct TransLevelEndStep *step, struct
         slot_reset(0);
         if (++scene->level > 4)
         {
-            bldReg = &gBldYShadow;
-            *bldReg = 0;
+            REG_BUF_BLDY = 0;
             trans_fade_step_call(step);
             return 0;
         }
@@ -3496,13 +3488,13 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         step->fade = 0;
         gHblankTablePtr->barLines = 0;
         REG_IME = 0;
-        gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         set_irq_callback(4, irq_hblank_fx_blend);
         REG_IME = 0;
-        gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
@@ -3541,13 +3533,13 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         step->fade = 0;
         gHblankTablePtr->barLines = 0;
         REG_IME = 0;
-        gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         set_irq_callback(4, irq_hblank_fx_blend);
         REG_IME = 0;
-        gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;

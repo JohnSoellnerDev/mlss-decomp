@@ -21,12 +21,7 @@ enum TweenMode
 /* Starts the axis A tween (sub->unk04) toward value (added to the current scale when relative is
  * 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts
  * nothing) if the scale is already there, else 1. */
-u32 obj_set_motion_a_08046AA4(obj, mode, relative, value, speed)
-struct FieldObj *obj;
-u32 mode;
-u32 relative;
-u16 value;
-u16 speed;
+u32 obj_set_motion_a_08046AA4(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
 {
     s32 now;
     s32 goal;
@@ -65,12 +60,7 @@ u16 speed;
 /* Starts the axis B tween (sub->scale) toward value (added to the current scale when relative is
  * 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts
  * nothing) if the scale is already there, else 1. */
-u32 obj_set_motion_b(obj, mode, relative, value, speed)
-struct FieldObj *obj;
-u32 mode;
-u32 relative;
-u16 value;
-u16 speed;
+u32 obj_set_motion_b(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
 {
     s32 now;
     s32 goal;

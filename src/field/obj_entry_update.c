@@ -157,7 +157,7 @@ void update_obj_gfx_state(struct Room *obj)
         build_gradient_table((struct GradObj *)gPointModelGfx);
         gBgRequestPtr->bg0Vofs = 0;
         gBgRequestPtr->bg0Hofs = 0;
-        gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
+        REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
         CpuCopy32(gGradientPaletteTable, gBgPalette15Shadow, 0x20);
         gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr->bg0On = 1;

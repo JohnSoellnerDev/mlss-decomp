@@ -575,7 +575,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
             slots[slot] = key;
             if (noCopy == 0)
             {
-                CpuCopy16(src + n * 0x20, (u8 *)0x02000280 + slot * 32, 0x20);
+                CpuCopy16(src + n * 0x20, (u8 *)OBJ_PLTT_BUF + slot * 32, 0x20);
                 gSys.objPalDirty |= 1 << slot;
             }
             slot++;

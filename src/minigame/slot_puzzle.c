@@ -1627,7 +1627,7 @@ void slot_hud_obj_run_state(struct SlotGame *game)
     case SLOT_GAME_EXIT:
         palette_fill(0);
         slot_reset(0);
-        blend = &gBldCntShadow; /* BLDCNT shadow, then BLDY */
+        blend = &REG_BUF_BLDCNT; /* BLDCNT shadow, then BLDY */
         *blend = 0;
         blend += 2;
         *blend = 0;

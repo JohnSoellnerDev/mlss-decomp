@@ -599,7 +599,7 @@ void reset_display(struct TileWindow *win)
     REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(30);
     REG_BUF_BG3CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(31);
-    reg = &gBg2HOfsShadow;
+    reg = &REG_BUF_BG2HOFS;
     *reg = 0; // BG2HOFS
     reg++;
     *reg = 0; // BG2VOFS

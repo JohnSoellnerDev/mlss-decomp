@@ -883,31 +883,25 @@ void tween_groups_set_flag_bit(u16 flag, u8 value)
  * bit is set in unk20 (bit 0 BG0, bit 1 BG1, bit 2 BG2, bit 3 BG3). Each shadow is an HOFS/VOFS pair. */
 void obj_copy_pos_to_shadow(struct Scroller *obj)
 {
-    vu16 *shadow;
-
     if (obj->layers & 1)
     {
-        shadow = &gBg0HOfsShadow;
-        *shadow++ = obj->pixelX;
-        *shadow = obj->pixelY;
+        REG_BUF_BG0HOFS = obj->pixelX;
+        REG_BUF_BG0VOFS = obj->pixelY;
     }
     if (obj->layers & 2)
     {
-        shadow = &gBg1HOfsShadow;
-        *shadow++ = obj->pixelX;
-        *shadow = obj->pixelY;
+        REG_BUF_BG1HOFS = obj->pixelX;
+        REG_BUF_BG1VOFS = obj->pixelY;
     }
     if (obj->layers & 4)
     {
-        shadow = &gBg2HOfsShadow;
-        *shadow++ = obj->pixelX;
-        *shadow = obj->pixelY;
+        REG_BUF_BG2HOFS = obj->pixelX;
+        REG_BUF_BG2VOFS = obj->pixelY;
     }
     if (obj->layers & 8)
     {
-        shadow = &gBg3HOfsShadow;
-        *shadow++ = obj->pixelX;
-        *shadow = obj->pixelY;
+        REG_BUF_BG3HOFS = obj->pixelX;
+        REG_BUF_BG3VOFS = obj->pixelY;
     }
 }
 

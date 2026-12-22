@@ -435,7 +435,7 @@ static inline void load_palettes(struct Sprite *obj)
             bit++;
             mask >>= 1;
         }
-        CpuCopy32(obj->palettes + j * 16, (u8 *)0x02000280 + bit * 32, 0x20);
+        CpuCopy32(obj->palettes + j * 16, (u8 *)OBJ_PLTT_BUF + bit * 32, 0x20);
         gSys.objPalDirty |= 1 << bit;
         bit++;
         mask >>= 1;

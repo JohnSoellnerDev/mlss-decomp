@@ -15,7 +15,7 @@ void apply_display_state(struct Room *obj);
 void set_object_mode(struct Room *obj, u32 mode, u32 drawArgA, s32 drawArgB, s32 blockMaskLo,
                      s32 blockMaskHi);
 /* Old-style definition: callers pass the arguments as full words. */
-void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s32 x, s32 y);
+void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y);
 u32 object_mode_check(struct Room *obj);
 void object_teardown(struct Room *obj);
 void object_start_kind(struct Room *obj);

@@ -221,7 +221,7 @@ void clear_bd4_bit6(struct BdObj *obj)
     if (obj->unk6 == 6)
     {
         MEM_FILL(0, (void *)0x0600C000, 0x20);
-        gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
+        REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
     }
 }
 

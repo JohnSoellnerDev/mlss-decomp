@@ -14,7 +14,7 @@ struct TileRing;
 /* Effect scene: the scrolling tile ring with its ground lookups, the effect scene setup, and the drop,
  * banner and sliding-sprite effects. */
 
-void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s32 mapW, s32 mapH, s32 x, s32 y,
+void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s16 mapW, s16 mapH, s32 x, s32 y,
                      s32 vramDest, u32 *surfaces);
 void obj_fill_tilemap32(struct TileRing *ring, u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest,
                         u32 *surfaces);

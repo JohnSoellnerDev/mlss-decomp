@@ -40,29 +40,7 @@ struct World;
    variable declares it itself. */
 
 /* EWRAM variables */
-/* Shadows of the LCD I/O registers 0x04000000-0x04000055; the VBlank handler copies them to the
-   registers, so they are volatile. */
 extern u8 gDispCntHiShadow[];
-extern vu16 gDispStatShadow;
-extern vu16 gBg0CntShadow;
-extern vu16 gBg1CntShadow; /* BG1CNT shadow */
-extern vu16 gBg2CntShadow;
-extern vu16 gBg3CntShadow;
-extern vu16 gBg0HOfsShadow; /* BG0HOFS shadow, followed by the other scroll registers */
-extern vu16 gBg0VOfsShadow;
-extern vu16 gBg1HOfsShadow;
-extern vu16 gBg1VOfsShadow;
-extern vu16 gBg2HOfsShadow;
-extern vu16 gBg2VOfsShadow;
-extern vu16 gBg3HOfsShadow; /* BG3HOFS shadow, then BG3VOFS */
-extern vu16 gBg3VOfsShadow;
-extern vu16 gWin0HShadow; /* WIN0H shadow, followed by WIN1H, WIN0V, WIN1V, WININ, WINOUT */
-extern vu16 gWin0VShadow; /* WIN0V shadow, then WIN1V (copied to 0x04000044) */
-extern vu16 gWinInShadow; /* WININ shadow, then WINOUT (copied to 0x04000048) */
-extern vu16 gWinOutShadow;
-extern vu16 gBldCntShadow; /* BLDCNT shadow, followed by BLDALPHA and BLDY */
-extern vu16 gBldAlphaShadow;
-extern vu16 gBldYShadow;
 extern u8 gBgPaletteShadow[]; /* BG palette shadow: 16 palettes of 0x20 bytes */
 extern u8 gBgPalette8Shadow[];
 extern u8 gBgPalette15Shadow[];

@@ -469,20 +469,20 @@ void set_blend_shadow(u32 unused, s32 mode, u32 elapsed, u32 total)
     switch (mode)
     {
     case 0:
-        gBldCntShadow = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
-        gBldYShadow = 0x10 - (s32)(elapsed << 4) / (s32)total;
+        REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
+        REG_BUF_BLDY = 0x10 - (s32)(elapsed << 4) / (s32)total;
         break;
     case 1:
-        gBldCntShadow = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
-        gBldYShadow = (s32)(elapsed << 4) / (s32)total;
+        REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
+        REG_BUF_BLDY = (s32)(elapsed << 4) / (s32)total;
         break;
     case 2:
-        gBldCntShadow = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
-        gBldYShadow = 0x10 - (s32)(elapsed << 4) / (s32)total;
+        REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
+        REG_BUF_BLDY = 0x10 - (s32)(elapsed << 4) / (s32)total;
         break;
     case 3:
-        gBldCntShadow = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
-        gBldYShadow = (s32)(elapsed << 4) / (s32)total;
+        REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
+        REG_BUF_BLDY = (s32)(elapsed << 4) / (s32)total;
         break;
     }
 }

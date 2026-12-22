@@ -175,8 +175,7 @@ void obj_set_stage(struct FieldObj *obj, u8 stage)
 }
 
 /* Sets an object's mode and copies it to the object's main sprite (sub->unk20). */
-void flags_obj_set_mode(obj, mode) struct FieldObj *obj;
-u8 mode;
+void flags_obj_set_mode(struct FieldObj *obj, s8 mode)
 {
     obj->animSpeed = mode;
     obj->sprite->animSpeed = mode;

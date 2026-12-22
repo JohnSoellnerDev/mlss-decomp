@@ -1227,8 +1227,6 @@ void map_state_set_field_by_index(u32 unused, u8 field, u16 value)
 void obj_set_scroll_target(struct FieldMap *obj, u16 x, u16 y)
 {
     s16 layer;
-    register vu16 *p asm("r3");
-    register vu16 *q asm("r1");
 
     obj->startX = x;
     obj->startY = y;
@@ -1259,20 +1257,12 @@ void obj_set_scroll_target(struct FieldMap *obj, u16 x, u16 y)
         obj->stepX[layer] = 0;
         obj->stepY[layer] = 0;
     }
-    p = &gBg1HOfsShadow;
-    *p = 0x1FF & obj->screenX[0];
-    p += 2;
-    *p = 0x1FF & obj->screenX[1];
-    {
-        register vu16 *bg3 asm("r2") = &gBg3HOfsShadow;
-        *bg3 = 0x1FF & obj->screenX[2];
-    }
-    q = &gBg1VOfsShadow;
-    *q = *(u8 *)&obj->screenY[0];
-    q += 2;
-    *q = *(u8 *)&obj->screenY[1];
-    q += 2;
-    *q = *(u8 *)&obj->screenY[2];
+    REG_BUF_BG1HOFS = obj->screenX[0] & 0x1FF;
+    REG_BUF_BG2HOFS = obj->screenX[1] & 0x1FF;
+    REG_BUF_BG3HOFS = obj->screenX[2] & 0x1FF;
+    REG_BUF_BG1VOFS = obj->screenY[0] & 0xFF;
+    REG_BUF_BG2VOFS = obj->screenY[1] & 0xFF;
+    REG_BUF_BG3VOFS = obj->screenY[2] & 0xFF;
     redraw_map_columns(obj);
     obj->bgDirty = 1;
 }
@@ -1696,7 +1686,7 @@ void write_scroll_shadows(struct FieldMap *obj)
 {
     REG_BUF_BG1HOFS = 0x1FF & obj->screenX[0];
     REG_BUF_BG2HOFS = 0x1FF & obj->screenX[1];
-    gBg3HOfsShadow = 0x1FF & obj->screenX[2];
+    REG_BUF_BG3HOFS = 0x1FF & obj->screenX[2];
     REG_BUF_BG1VOFS = *(u8 *)&obj->screenY[0];
     REG_BUF_BG2VOFS = *(u8 *)&obj->screenY[1];
     REG_BUF_BG3VOFS = *(u8 *)&obj->screenY[2];
@@ -2037,14 +2027,11 @@ void map_obj_draw(struct BattleMap *obj)
 {
     const u8 *palettes;
     const u32 *offsets;
-    vu16 *bg0Scroll;
 
-    bg0Scroll = &gBg0HOfsShadow;
-    *bg0Scroll = 0x1FF & obj->backX;
-    gBg1HOfsShadow = 0x1FF & obj->groundX;
-    bg0Scroll += 1;
-    *bg0Scroll = 0xFF & obj->backY;
-    gBg1VOfsShadow = 0xFF & obj->groundY;
+    REG_BUF_BG0HOFS = 0x1FF & obj->backX;
+    REG_BUF_BG1HOFS = 0x1FF & obj->groundX;
+    REG_BUF_BG0VOFS = 0xFF & obj->backY;
+    REG_BUF_BG1VOFS = 0xFF & obj->groundY;
     map_load_chunks(obj);
     map_load_metatiles(obj);
     map_blit_chunks(obj);
@@ -2287,13 +2274,10 @@ void map_obj_set_impulse(struct BattleMap *obj, s32 x, s32 y)
  * 0-255), BG1 x and y from accX and accY. */
 void map_obj_write_scroll(struct BattleMap *obj)
 {
-    vu16 *p = &gBg0HOfsShadow;
-
-    *p = obj->backX & 0x1FF;
-    gBg1HOfsShadow = obj->groundX & 0x1FF;
-    p++;
-    *p = obj->backY & 0xFF;
-    gBg1VOfsShadow = obj->groundY & 0xFF;
+    REG_BUF_BG0HOFS = obj->backX & 0x1FF;
+    REG_BUF_BG1HOFS = obj->groundX & 0x1FF;
+    REG_BUF_BG0VOFS = obj->backY & 0xFF;
+    REG_BUF_BG1VOFS = obj->groundY & 0xFF;
 }
 
 /* Tears down a map object: detaches its descriptor, cancels its pending VRAM DMA, frees its
@@ -2909,7 +2893,7 @@ void map_put_rect(struct FieldMap *obj, u16 layer, u16 *rect)
 }
 
 /* Resets the map's alpha-blend animation and loads the one its map entry gives, if any: the first keyframe
-   goes into the BLDCNT (gBldCntShadow) and BLDALPHA (gBldAlphaShadow) shadow registers. */
+   goes into the BLDCNT (REG_BUF_BLDCNT) and BLDALPHA (REG_BUF_BLDALPHA) shadow registers. */
 void map_refresh_entry(struct FieldMap *obj)
 {
     u8 index;
@@ -2920,8 +2904,8 @@ void map_refresh_entry(struct FieldMap *obj)
     obj->blendTimer = 0;
     obj->blendFrame = 0;
     obj->blendKeys = NULL;
-    gBldAlphaShadow = 0;
-    gBldCntShadow = 0;
+    REG_BUF_BLDALPHA = 0;
+    REG_BUF_BLDCNT = 0;
     index = gAreaLayerCfg.blendAnim;
     if (gMapEntryTable[index].keys != NULL)
     {
@@ -2929,15 +2913,15 @@ void map_refresh_entry(struct FieldMap *obj)
         obj->blendBldCnt = (gMapEntryTable[index].target2 << 8) + 0x40 + gMapEntryTable[index].target1;
         obj->blendKeys = gMapEntryTable[index].keys;
         obj->blendTimer = obj->blendKeys[0].duration;
-        gBldAlphaShadow = (obj->blendKeys[obj->blendFrame].evb << 8) + obj->blendKeys[obj->blendFrame].eva;
-        gBldCntShadow = obj->blendBldCnt;
+        REG_BUF_BLDALPHA = (obj->blendKeys[obj->blendFrame].evb << 8) + obj->blendKeys[obj->blendFrame].eva;
+        REG_BUF_BLDCNT = obj->blendBldCnt;
     }
 }
 
 /*
  * Runs the map's alpha-blend animation once a frame: when the current keyframe's time is up, moves
  * to the next one (looping, or ping-ponging back and forth) and writes its EVA/EVB to the BLDALPHA
- * shadow (gBldAlphaShadow); the BLDCNT shadow (gBldCntShadow) gets blendBldCnt every frame.
+ * shadow (REG_BUF_BLDALPHA); the BLDCNT shadow (REG_BUF_BLDCNT) gets blendBldCnt every frame.
  */
 void map_entry_step(struct FieldMap *obj)
 {
@@ -2990,10 +2974,10 @@ void map_entry_step(struct FieldMap *obj)
             }
 
             obj->blendTimer = obj->blendKeys[obj->blendFrame].duration;
-            gBldAlphaShadow =
+            REG_BUF_BLDALPHA =
                 ((obj->blendKeys[obj->blendFrame].evb << 8) + obj->blendKeys[obj->blendFrame].eva);
         }
-        gBldCntShadow = obj->blendBldCnt;
+        REG_BUF_BLDCNT = obj->blendBldCnt;
     }
 }
 
@@ -3545,7 +3529,6 @@ u32 init_bg_view(u8 *obj, u8 mode)
 {
     u32 fillValue;
     const u8 *pattern;
-    vu16 *scroll;
     u16 x;
     u16 y;
     u16 zero;
@@ -3572,11 +3555,9 @@ u32 init_bg_view(u8 *obj, u8 mode)
         }
     }
     dma_copy_or_queue(*(void **)obj, (void *)0x06003000, 0x500, 0x20, 2);
-    gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(6);
-    scroll = &gBg0HOfsShadow;
-    *scroll = 0;
-    scroll++;
-    *scroll = 0;
+    REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(6);
+    REG_BUF_BG0HOFS = 0;
+    REG_BUF_BG0VOFS = 0;
     zero = 0;
     obj[0xB] = mode;
     *(u16 *)(obj + 8) = zero;
@@ -3595,7 +3576,7 @@ static inline void map_view_free_bufs(u8 *obj)
     if (*(void **)obj != NULL)
         heap_free_a(*(void **)obj);
     if (gBgViewTable[obj[0xB]].unkC != 0)
-        gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
+        REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
 }
 
 u32 map_view_transition_step(u8 *obj)
@@ -3671,7 +3652,7 @@ void map_obj_free_bufs(u8 *view)
     if (*(void **)view != NULL)
         heap_free_a(*(void **)view);
     if (gBgViewTable[view[0xB]].unkC != 0)
-        gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
+        REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
 }
 
 /* Destructor helper: frees the heap block when bit 0 of the destroy flags is set. */

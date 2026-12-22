@@ -2172,9 +2172,9 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
 
 /*
  * Turns the iris (circle window) effect on, unless it already is (savedIrq holds the replaced IRQ
- * callback while it's on): saves the BLDCNT (gBldCntShadow) and WINOUT (gWinOutShadow) shadows
+ * callback while it's on): saves the BLDCNT (REG_BUF_BLDCNT) and WINOUT (REG_BUF_WINOUT) shadows
  * in effectState.bldCnt and savedWinOut and the type-2 callback (gSys.irqCallback) in savedIrq, sets BLDCNT 0x3744,
- * WINOUT 0x3F3B and WIN0H (gWin0HShadow) 0, installs reset_display_step, clears the start of the
+ * WINOUT 0x3F3B and WIN0H (REG_BUF_WIN0H) 0, installs reset_display_step, clears the start of the
  * window table (BattleWork.lines), fills BG tile 0x3FF at 0x06007FE0 with colour 0xE, stores
  * `mode` in gBgPalette14Color14Shadow, sets bit 0x4000 of gSys's halfword 2 and selects table half 0
  * (lineBuffer). leave_special_mode undoes it.
@@ -2187,14 +2187,14 @@ void enter_special_mode(u32 mode)
 
     if (savedIrq == NULL)
     {
-        gWorld->effectState.bldCnt = gBldCntShadow;
-        gWorld->savedWinOut = gWinOutShadow;
+        gWorld->effectState.bldCnt = REG_BUF_BLDCNT;
+        gWorld->savedWinOut = REG_BUF_WINOUT;
         sys = &gSys;
         gWorld->savedIrq = sys->irqCallback;
-        gBldCntShadow = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 |
-                        BLDCNT_TGT2_BG2 | BLDCNT_TGT2_OBJ | BLDCNT_TGT2_BD;
-        gWinOutShadow = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
-        gWin0HShadow = (u32)savedIrq; /* 0 */
+        REG_BUF_BLDCNT = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 |
+                         BLDCNT_TGT2_BG2 | BLDCNT_TGT2_OBJ | BLDCNT_TGT2_BD;
+        REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
+        REG_BUF_WIN0H = (u32)savedIrq; /* 0 */
         set_irq_callback(2, reset_display_step);
         MEM_FILL(0, (u8 *)gWorkBuf->lines.windows, 4);
         *(u32 *)0x06007FFC = 0xEEEEEEEE;
@@ -2609,7 +2609,7 @@ void show_frame_pair(u32 index)
 
 /* Takes down the picture show_frame_pair put up (gWorld->effectState.picture): copies the colours it saved at
    gWorkBuf->savedPalettes + 0x300 back into BG palette banks 8 and up (gBgPalette8Shadow), marks those banks for
-   upload, stops the scroll task and zeroes the scroll offsets (gBg2HOfsShadow/1A), and clears the
+   upload, stops the scroll task and zeroes the scroll offsets (REG_BUF_BG2HOFS/1A), and clears the
    picture's tilemap at 0x0600F000. */
 void frame_copy_fade_clear(void)
 {
@@ -2617,7 +2617,6 @@ void frame_copy_fade_clear(void)
     u32 index;
     u8 *bgPal;
     struct TaskNode *scroll;
-    vu16 *scrollOfs;
 
     index = gWorld->effectState.picture;
     palSize = picture_palette_size(index);
@@ -2630,9 +2629,8 @@ void frame_copy_fade_clear(void)
     {
         scroll->fn = NULL;
         gWorld->scrollBlock = NULL;
-        scrollOfs = &gBg2HOfsShadow;
-        *scrollOfs++ = 0;
-        *scrollOfs = 0;
+        REG_BUF_BG2HOFS = 0;
+        REG_BUF_BG2VOFS = 0;
     }
     dma_fill_or_queue(0, (void *)0x0600F000, 0x800, 0x20, 0);
 }
@@ -2788,7 +2786,7 @@ void upload_obj_strip(struct ObjStripRec *obj)
 }
 
 /* Stores the scroll position x, y in the world's scroll block, creating the block and its update task on
- * first use. The block also takes the current BG2 scroll offsets (gBg2HOfsShadow / gBg2VOfsShadow), in 8.8. */
+ * first use. The block also takes the current BG2 scroll offsets (REG_BUF_BG2HOFS / REG_BUF_BG2VOFS), in 8.8. */
 void set_scroll_slot(s32 x, s32 y)
 {
     struct TaskNode *block = gWorld->scrollBlock;
@@ -2798,8 +2796,8 @@ void set_scroll_slot(s32 x, s32 y)
     }
     block->x = x;
     block->y = y;
-    block->timer = gBg2HOfsShadow << 8;
-    block->step = gBg2VOfsShadow << 8;
+    block->timer = REG_BUF_BG2HOFS << 8;
+    block->step = REG_BUF_BG2VOFS << 8;
     gWorld->scrollBlock = block;
 }
 
@@ -3196,7 +3194,7 @@ u32 load_table_value(s32 *value, u32 index)
 }
 
 /* Moves the scroll by its speed (8.8 fixed point), then copies the whole-pixel part of the position
- * into the BG2 scroll shadows: gBg2HOfsShadow (BG2HOFS) and gBg2VOfsShadow (BG2VOFS). */
+ * into the BG2 scroll shadows: REG_BUF_BG2HOFS (BG2HOFS) and REG_BUF_BG2VOFS (BG2VOFS). */
 void update_scroll_shadows(struct ScrollObj *obj)
 {
     s32 px;
@@ -3211,14 +3209,14 @@ void update_scroll_shadows(struct ScrollObj *obj)
         px += 0xFF;
     }
     hofs = px >> 8;
-    gBg2HOfsShadow = hofs;
+    REG_BUF_BG2HOFS = hofs;
     py = (s16)obj->posY;
     if (py < 0)
     {
         py += 0xFF;
     }
     vofs = py >> 8;
-    gBg2VOfsShadow = vofs;
+    REG_BUF_BG2VOFS = vofs;
 }
 
 /* Loads the window 0 registers (WIN0H/WIN0V) from the work buffer: the world's bank bit picks one of the
@@ -3979,7 +3977,7 @@ struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, u8 *data, u32 
 // palette for upload.
 void bg2_setup_text_layer(s32 n)
 {
-    // the shadows of BG2CNT (gBg2CntShadow), BG2HOFS and BG2VOFS
+    // the shadows of BG2CNT (REG_BUF_BG2CNT), BG2HOFS and BG2VOFS
     s32 i;
     struct Sys *sys;
 
@@ -4065,17 +4063,17 @@ void apply_bg_scroll_shadows(void)
 {
     DmaStop(0);
     set_irq_callback(2, gWorld->savedIrq);
-    gBg2VOfsShadow = 0;
+    REG_BUF_BG2VOFS = 0;
     load_vram_tiles(gWorld->tileWindow);
     gWorld->savedIrq = NULL;
-    REG_BG0HOFS = gBg0HOfsShadow;
-    REG_BG1HOFS = gBg1HOfsShadow;
-    REG_BG2HOFS = gBg2HOfsShadow;
-    REG_BG3HOFS = gBg3HOfsShadow;
-    REG_BG0VOFS = gBg0VOfsShadow;
-    REG_BG1VOFS = gBg1VOfsShadow;
-    REG_BG2VOFS = gBg2VOfsShadow;
-    REG_BG3VOFS = gBg3VOfsShadow;
+    REG_BG0HOFS = REG_BUF_BG0HOFS;
+    REG_BG1HOFS = REG_BUF_BG1HOFS;
+    REG_BG2HOFS = REG_BUF_BG2HOFS;
+    REG_BG3HOFS = REG_BUF_BG3HOFS;
+    REG_BG0VOFS = REG_BUF_BG0VOFS;
+    REG_BG1VOFS = REG_BUF_BG1VOFS;
+    REG_BG2VOFS = REG_BUF_BG2VOFS;
+    REG_BG3VOFS = REG_BUF_BG3VOFS;
 }
 
 /* Per-frame task of the zoom spin: advances the angle by the speed and ends the effect once it passes
@@ -4132,14 +4130,14 @@ void zoom_spin_task(struct TaskNode *task)
     rows = ((cosv + 0x100 - sinv) * 0x50) / 0x100;
     step = DIV(0x10000, cosv) - 0x100;
     dst = (u32 *)gWorkBuf->lines.scroll[gWorld->displayFlags.bits.lineBuffer];
-    h0 = gBg0HOfsShadow;
-    h1 = gBg1HOfsShadow;
-    h2 = gBg2HOfsShadow;
-    h3 = gBg3HOfsShadow;
-    v0 = gBg0VOfsShadow;
-    v1 = gBg1VOfsShadow;
-    v2 = gBg2VOfsShadow;
-    v3 = gBg3VOfsShadow;
+    h0 = REG_BUF_BG0HOFS;
+    h1 = REG_BUF_BG1HOFS;
+    h2 = REG_BUF_BG2HOFS;
+    h3 = REG_BUF_BG3HOFS;
+    v0 = REG_BUF_BG0VOFS;
+    v1 = REG_BUF_BG1VOFS;
+    v2 = REG_BUF_BG2VOFS;
+    v3 = REG_BUF_BG3VOFS;
     /* The line counter reuses the task variable: the task is not needed any more. */
     for (task = NULL; (s32)task < rows; task = (struct TaskNode *)((s32)task + 1))
     {
@@ -4401,10 +4399,10 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
         dofs = i << 5;
         add = 0x04430443;
         /* The base is set before fix and the row offset added afterwards. */
-        dst = (u32 *)0x02000280;
+        dst = (u32 *)OBJ_PLTT_BUF;
         fix = 0x3DEF3DEF;
         dst = (u32 *)((u8 *)dst + dofs);
-        src = (u32 *)(0x02000080 + (pal << 5));
+        src = (u32 *)(BG_PLTT_BUF + pal * 0x20);
         for (n = 0; n < 8; n++)
         {
             u32 c = *src;
@@ -5533,8 +5531,6 @@ void fill_iris_spans(s32 cx, s32 cy, s32 scale, s32 radius)
    the DMA channel that streams the table into WIN0H/WIN1H. */
 u32 start_window_buffer(s32 dmaChannel, u32 layers)
 {
-    vu16 *winIn;
-    vu16 *winV;
     u32 started;
 
     if (gWindowLineTable != NULL)
@@ -5544,14 +5540,10 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
     else
     {
         REG_BUF_DISPCNT |= DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
-        winIn = &gWinInShadow;
-        *winIn = (layers << 8) | layers;
-        winIn++;
-        *winIn = layers ^ 0x3F;
-        winV = &gWin0VShadow;
-        *winV = 0xA0;
-        winV++;
-        *winV = 0xA0;
+        REG_BUF_WININ = (layers << 8) | layers;
+        REG_BUF_WINOUT = layers ^ 0x3F;
+        REG_BUF_WIN0V = 0xA0;
+        REG_BUF_WIN1V = 0xA0;
         gWindowLineTable = heap_alloc_raw(1, 0xA0 << 3, gWindowBufTag);
         gWindowLineBank = 0;
         gPrevVBlankCallback = (void *)gSys.irqCallback;

@@ -414,6 +414,27 @@ void save_slot(u32 mode)
     }
 }
 
+/* The EEPROM is accessed with every interrupt source off: its timing allows no interruption. */
+#define STOP_IRQ_SOURCES()                           \
+    REG_DISPSTAT = 0;                                \
+    REG_DMA0CNT_H &= ~(DMA_ENABLE | DMA_IRQ_ENABLE); \
+    REG_DMA1CNT_H &= ~(DMA_ENABLE | DMA_IRQ_ENABLE); \
+    REG_DMA2CNT_H &= ~(DMA_ENABLE | DMA_IRQ_ENABLE); \
+    REG_DMA3CNT_H &= ~(DMA_ENABLE | DMA_IRQ_ENABLE); \
+    REG_TM0CNT_H &= ~TIMER_IRQ_ENABLE;               \
+    REG_TM1CNT_H &= ~TIMER_IRQ_ENABLE;               \
+    REG_TM2CNT_H &= ~TIMER_IRQ_ENABLE;               \
+    REG_TM3CNT_H &= ~TIMER_IRQ_ENABLE;               \
+    REG_KEYCNT &= ~KEY_IRQ_ENABLE;                   \
+    REG_JOYCNT &= ~JOY_IRQ_ENABLE
+
+#define RESUME_IRQS(savedIe, savedDispstat) \
+    REG_DISPSTAT = savedDispstat;           \
+    REG_IME = 0;                            \
+    REG_IE = savedIe;                       \
+    REG_IF = savedIe;                       \
+    REG_IME = 1
+
 /* Writes sizeBytes of the save buffer (gSaveImageBuf, 8-byte blocks) to EEPROM from block firstBlock,
  * then reads each written block back and checks it. Block 0 is the 8-byte header. Interrupts, DMA and
  * timers are paused meanwhile, and each block gets up to 5 tries. A write stops at the end of the
@@ -434,17 +455,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
     savedDispstat = REG_DISPSTAT;
     REG_IME = 0;
     REG_IE = 0;
-    REG_DISPSTAT = 0;
-    REG_DMA0CNT_H &= 0x3FFF;
-    REG_DMA1CNT_H &= 0x3FFF;
-    REG_DMA2CNT_H &= 0x3FFF;
-    REG_DMA3CNT_H &= 0x3FFF;
-    REG_TM0CNT_H &= 0xFFBF;
-    REG_TM1CNT_H &= 0xFFBF;
-    REG_TM2CNT_H &= 0xFFBF;
-    REG_TM3CNT_H &= 0xFFBF;
-    REG_KEYCNT &= 0xBFFF;
-    REG_JOYCNT &= 0xFFBF;
+    STOP_IRQ_SOURCES();
     REG_IF = savedIe;
     src = (u8 *)gSaveImageBuf + firstBlock * 8;
     for (blk = 0; blk < sizeBytes >> 3; blk++)
@@ -484,11 +495,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
                 break;
         }
     }
-    REG_DISPSTAT = savedDispstat;
-    REG_IME = 0;
-    REG_IE = savedIe;
-    REG_IF = savedIe;
-    REG_IME = 1;
+    RESUME_IRQS(savedIe, savedDispstat);
     if (tries == 5)
     {
         firstBlock = 0xFFFF;
@@ -596,17 +603,7 @@ u16 save_blocks_write(u16 firstBlock, u16 sizeBytes)
     REG_IME = 0;
     REG_IE = 0;
     REG_IF = savedIe;
-    REG_DISPSTAT = 0;
-    REG_DMA0CNT_H &= 0x3FFF;
-    REG_DMA1CNT_H &= 0x3FFF;
-    REG_DMA2CNT_H &= 0x3FFF;
-    REG_DMA3CNT_H &= 0x3FFF;
-    REG_TM0CNT_H &= 0xFFBF;
-    REG_TM1CNT_H &= 0xFFBF;
-    REG_TM2CNT_H &= 0xFFBF;
-    REG_TM3CNT_H &= 0xFFBF;
-    REG_KEYCNT &= 0xBFFF;
-    REG_JOYCNT &= 0xFFBF;
+    STOP_IRQ_SOURCES();
     err = 0;
     src = (u8 *)gSaveImageBuf + firstBlock * 8;
     for (blk = 0; blk < sizeBytes >> 3; blk++)
@@ -641,11 +638,7 @@ u16 save_blocks_write(u16 firstBlock, u16 sizeBytes)
                 break;
         }
     }
-    REG_DISPSTAT = savedDispstat;
-    REG_IME = 0;
-    REG_IE = savedIe;
-    REG_IF = savedIe;
-    REG_IME = 1;
+    RESUME_IRQS(savedIe, savedDispstat);
     if (tries == 5)
     {
         firstBlock = 0xFFFF;
@@ -682,17 +675,7 @@ u32 save_to_eeprom(void)
     REG_IME = 0;
     REG_IE = 0;
     REG_IF = savedIe;
-    REG_DISPSTAT = 0;
-    REG_DMA0CNT_H &= 0x3FFF;
-    REG_DMA1CNT_H &= 0x3FFF;
-    REG_DMA2CNT_H &= 0x3FFF;
-    REG_DMA3CNT_H &= 0x3FFF;
-    REG_TM0CNT_H &= 0xFFBF;
-    REG_TM1CNT_H &= 0xFFBF;
-    REG_TM2CNT_H &= 0xFFBF;
-    REG_TM3CNT_H &= 0xFFBF;
-    REG_KEYCNT &= 0xBFFF;
-    REG_JOYCNT &= 0xFFBF;
+    STOP_IRQ_SOURCES();
     checksum = 0;
     for (i = 8; i <= 0xE; i++)
         checksum += ((u8 *)save)[i];
@@ -725,11 +708,7 @@ u32 save_to_eeprom(void)
             block += 8;
         }
     }
-    REG_DISPSTAT = savedDispstat;
-    REG_IME = 0;
-    REG_IE = savedIe;
-    REG_IF = savedIe;
-    REG_IME = 1;
+    RESUME_IRQS(savedIe, savedDispstat);
     sound_driver_init();
     if (tries == 5)
         return 0;
@@ -759,17 +738,7 @@ u32 eeprom_save_slots(struct ScoreRecord *record, u8 keepSound)
     REG_IE = 0;
     REG_IE = 0;
     REG_IF = savedIe;
-    REG_DISPSTAT = 0;
-    REG_DMA0CNT_H &= 0x3FFF;
-    REG_DMA1CNT_H &= 0x3FFF;
-    REG_DMA2CNT_H &= 0x3FFF;
-    REG_DMA3CNT_H &= 0x3FFF;
-    REG_TM0CNT_H &= 0xFFBF;
-    REG_TM1CNT_H &= 0xFFBF;
-    REG_TM2CNT_H &= 0xFFBF;
-    REG_TM3CNT_H &= 0xFFBF;
-    REG_KEYCNT &= 0xBFFF;
-    REG_JOYCNT &= 0xFFBF;
+    STOP_IRQ_SOURCES();
     sum = 0;
     for (i = 0; i <= 6; i++)
         sum += ((u8 *)record)[i];
@@ -802,11 +771,7 @@ u32 eeprom_save_slots(struct ScoreRecord *record, u8 keepSound)
             blockPtr += 8;
         }
     }
-    REG_DISPSTAT = savedDispstat;
-    REG_IME = 0;
-    REG_IE = savedIe;
-    REG_IF = savedIe;
-    REG_IME = 1;
+    RESUME_IRQS(savedIe, savedDispstat);
     if (keepSound == 0)
     {
         sound_driver_init();
@@ -1323,7 +1288,7 @@ void save_screen_task(struct SaveScreen *obj)
         vu16 *ofs;
 
         obj->vramEnd = 0;
-        ofs = &gBg0VOfsShadow;
+        ofs = &REG_BUF_BG0VOFS;
         *ofs = 0;
         ofs -= 1;
         *ofs = 0;
@@ -1331,8 +1296,8 @@ void save_screen_task(struct SaveScreen *obj)
         *ofs = 0;
         ofs += 1;
         *ofs = 0;
-        gBg2HOfsShadow = *(ofs += 2) = 0;
-        ofs = &gBg3VOfsShadow;
+        REG_BUF_BG2HOFS = *(ofs += 2) = 0;
+        ofs = &REG_BUF_BG3VOFS;
         *ofs = 0;
         ofs -= 1;
         *ofs = 0;
@@ -1376,30 +1341,27 @@ void save_screen_task(struct SaveScreen *obj)
     case 9:
     {
         struct Sys *sys;
-        vu16 *bg;
 
         sys = &gSys;
         if (sys->gbPlayer == 0)
             obj->packed = (const void *)rom_table_entry(0x2B, &obj->bgSize);
         else
             obj->packed = (const void *)rom_table_entry(0x2C, &obj->bgSize);
-        CpuCopy32(obj->packed, (void *)0x02000080, obj->bgSize);
+        CpuCopy32(obj->packed, (void *)BG_PLTT_BUF, obj->bgSize);
         {
             struct Sys *sys2 = &gSys;
             s32 all = 0xFFFF;
 
             sys2->bgPalDirty = all;
         }
-        bg = &gBg0CntShadow;
-        *bg = 0x1A08;
-        bg += 3;
-        *bg = ((obj->frameMap >> 11) & 0x1F) << 8 | 2;
-        gBg2CntShadow = ((obj->slotMap >> 11) & 0x1F) << 8 | 2;
+        REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
+        REG_BUF_BG3CNT = ((obj->frameMap >> 11) & 0x1F) << 8 | 2;
+        REG_BUF_BG2CNT = ((obj->slotMap >> 11) & 0x1F) << 8 | 2;
         if (!(obj->slotsUsed & 1))
             obj->dispcnt = 0x1D40;
         else if (obj->area113Slots & 1)
         {
-            gBg2CntShadow = ((obj->slotMapArea113 >> 11) & 0x1F) << 8 | 2;
+            REG_BUF_BG2CNT = ((obj->slotMapArea113 >> 11) & 0x1F) << 8 | 2;
             obj->dispcnt = 0x1D40;
         }
         else
@@ -1520,7 +1482,7 @@ void save_screen_task(struct SaveScreen *obj)
                 obj->cursor->y = 0x16;
                 obj->redraw = SAVE_REDRAW_TEXT;
                 update_entry_flags(obj);
-                gBg2CntShadow = ((obj->slotMap >> 11) & 0x1F) << 8 | 2;
+                REG_BUF_BG2CNT = ((obj->slotMap >> 11) & 0x1F) << 8 | 2;
                 obj->dispcnt = 0x1D40;
                 REG_BUF_DISPCNT =
                     DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
@@ -1755,12 +1717,12 @@ u8 obj_anim_step(struct SaveScreen *obj)
     {
         if (((obj->slotsUsed >> obj->slot) & 1) == 0)
         {
-            gBg2CntShadow = ((obj->slotMap >> 11) << 8) | 2;
+            REG_BUF_BG2CNT = ((obj->slotMap >> 11) << 8) | 2;
             obj->dispcnt = 0x1D40;
         }
         else if (((obj->area113Slots >> obj->slot) & 1) != 0)
         {
-            gBg2CntShadow = ((obj->slotMapArea113 >> 11) << 8) | 2;
+            REG_BUF_BG2CNT = ((obj->slotMapArea113 >> 11) << 8) | 2;
             obj->dispcnt = 0x1D40;
         }
         else
@@ -2665,7 +2627,7 @@ void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile
    selected by bits 2-3 of the BG0CNT shadow), counted from the block's start. */
 u32 vram_tile_index(u32 addr)
 {
-    u32 charBase = (gBg0CntShadow & 0xC) << 12;
+    u32 charBase = (REG_BUF_BG0CNT & 0xC) << 12;
     return ((addr - charBase) << 17) >> 22;
 }
 
@@ -2983,10 +2945,10 @@ void save_menu_step(struct SaveMenu *obj)
             obj->unk94 = (const u8 *)rom_table_entry(0x2B, &len);
         else
             obj->unk94 = (const u8 *)rom_table_entry(0x2C, &len);
-        CpuCopy32(obj->unk94, (void *)0x02000080, len);
+        CpuCopy32(obj->unk94, (void *)BG_PLTT_BUF, len);
         gSys.bgPalDirty = 0xFFFF;
         {
-            vu16 *ofs = &gBg0VOfsShadow;
+            vu16 *ofs = &REG_BUF_BG0VOFS;
 
             *ofs = 0;
             ofs -= 1;
@@ -3001,7 +2963,7 @@ void save_menu_step(struct SaveMenu *obj)
             *ofs = 0;
         }
         {
-            vu16 *bg = &gBg0CntShadow;
+            vu16 *bg = &REG_BUF_BG0CNT;
 
             *bg = 0x1A08;
             bg += 3;
@@ -3013,15 +2975,15 @@ void save_menu_step(struct SaveMenu *obj)
             bg += 2;
             *bg = 0x1E;
         }
-        gWinOutShadow = WIN_BG_ALL | WIN_OBJ;
+        REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
         if (obj->slotEmpty != 0)
         {
-            gBg2CntShadow = (((obj->unkC0[1] >> 11) & 0x1F) << 8) | 2;
+            REG_BUF_BG2CNT = (((obj->unkC0[1] >> 11) & 0x1F) << 8) | 2;
             obj->dispcnt = 0x3D40;
         }
         else if (obj->unkAF != 0)
         {
-            gBg2CntShadow = (((obj->unkC0[2] >> 11) & 0x1F) << 8) | 2;
+            REG_BUF_BG2CNT = (((obj->unkC0[2] >> 11) & 0x1F) << 8) | 2;
             obj->dispcnt = 0x3D40;
         }
         else
@@ -3087,7 +3049,7 @@ void save_menu_step(struct SaveMenu *obj)
                 {
                     if (obj->unkAF & 2)
                     {
-                        gBg2CntShadow = ((obj->unkC0[2] >> 11) << 8) | 2;
+                        REG_BUF_BG2CNT = ((obj->unkC0[2] >> 11) << 8) | 2;
                         obj->dispcnt = 0x1D40;
                         REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON |
                                           DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
@@ -3104,7 +3066,7 @@ void save_menu_step(struct SaveMenu *obj)
                 {
                     if (obj->unkAF & 2)
                     {
-                        gBg2CntShadow = ((obj->unkC0[2] >> 11) << 8) | 2;
+                        REG_BUF_BG2CNT = ((obj->unkC0[2] >> 11) << 8) | 2;
                         obj->dispcnt = 0x1D40;
                         REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON |
                                           DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
@@ -3160,7 +3122,7 @@ void save_menu_step(struct SaveMenu *obj)
                 obj->unk68 = 0;
                 obj->unkBC = zero;
                 obj->unkA4 = zero;
-                gWin0HShadow = zero;
+                REG_BUF_WIN0H = zero;
                 obj->task.state = 15;
                 break;
             }
@@ -3243,7 +3205,6 @@ u32 save_menu_update(struct SaveMenu *menu)
     s32 font;
     u8 ca;
     u8 cb;
-    vu16 *win;
     if (menu->row & 0x80)
     {
         if (menu->keys->pressed & 1)
@@ -3402,34 +3363,29 @@ u32 save_menu_update(struct SaveMenu *menu)
                     if (menu->slot.area == 0xFFFF)
                     {
                         menu->slot.area = 0;
-                        gWin0HShadow = (0x20 << 8) | (menu->unkB4 + 0x20);
-                        gWin0VShadow = WIN_RANGE(128, 144);
+                        REG_BUF_WIN0H = (0x20 << 8) | (menu->unkB4 + 0x20);
+                        REG_BUF_WIN0V = WIN_RANGE(128, 144);
                         REG_WIN0H = (0x20 << 8) | (menu->unkB4 + 0x20);
                         REG_WIN0V = WIN_RANGE(128, 144);
                     }
                     else
                     {
-                        gWin0HShadow = (0x20 << 8) | (menu->width2 + 0x20);
-                        gWin0VShadow = WIN_RANGE(128, 144);
+                        REG_BUF_WIN0H = (0x20 << 8) | (menu->width2 + 0x20);
+                        REG_BUF_WIN0V = WIN_RANGE(128, 144);
                         REG_WIN0H = (0x20 << 8) | (menu->width2 + 0x20);
                         REG_WIN0V = WIN_RANGE(128, 144);
                     }
-                    win = &gWinInShadow;
-                    *win = 0x1E;
-                    win++;
-                    *win = 0x1F;
+                    REG_BUF_WININ = 0x1E;
+                    REG_BUF_WINOUT = 0x1F;
                     menu->windowStep = 1;
                     menu->unkB2 = 1;
                 }
                 else if (menu->slotEmpty & 6)
                 {
-                    gWin0HShadow = ((menu->unkB4 + 0x20) << 8) | (menu->unkB4 + 0x20);
-                    win = &gWin0VShadow;
-                    *win = 0x8090;
-                    win += 2;
-                    *win = 0x1E;
-                    win++;
-                    *win = 0x1F;
+                    REG_BUF_WIN0H = ((menu->unkB4 + 0x20) << 8) | (menu->unkB4 + 0x20);
+                    REG_BUF_WIN0V = 0x8090;
+                    REG_BUF_WININ = 0x1E;
+                    REG_BUF_WINOUT = 0x1F;
                     menu->unk40->x = menu->unkB4 + 0x20;
                     menu->windowStep = 5;
                 }
@@ -3921,7 +3877,7 @@ void status_view_redraw(struct SaveMenu *view)
         {
             if (view->win0H != 0)
             {
-                gWin0HShadow = view->win0H;
+                REG_BUF_WIN0H = view->win0H;
                 view->win0H = 0;
                 view->unkB2 = 1;
             }
@@ -4018,11 +3974,11 @@ void window_state_update(struct SaveMenu *view)
             view->unk3C->x += 1;
             if ((view->unk3C->x) < (view->width2 + 0x20))
             {
-                gWin0HShadow = (view->unk3C->x << 8) | (view->width2 + 0x20);
+                REG_BUF_WIN0H = (view->unk3C->x << 8) | (view->width2 + 0x20);
             }
             else
             {
-                gWin0HShadow = ((view->width2 + 0x20) << 8) | (view->width2 + 0x20);
+                REG_BUF_WIN0H = ((view->width2 + 0x20) << 8) | (view->width2 + 0x20);
             }
             break;
         }
@@ -4091,7 +4047,7 @@ void window_state_update(struct SaveMenu *view)
             if ((view->width1 + 0x20) < (view->unk40->x))
             {
                 view->unk40->x--;
-                gWin0HShadow = (view->unk40->x << 8) | (view->unkB4 + 0x20);
+                REG_BUF_WIN0H = (view->unk40->x << 8) | (view->unkB4 + 0x20);
             }
             else if ((view->unk40->x) <= (view->width1 + 0x20))
             {
@@ -4105,7 +4061,7 @@ void window_state_update(struct SaveMenu *view)
             if ((view->unk40->x) > 0x20)
             {
                 view->unk40->x--;
-                gWin0HShadow = (view->unk40->x << 8) | (view->unkB4 + 0x20);
+                REG_BUF_WIN0H = (view->unk40->x << 8) | (view->unkB4 + 0x20);
             }
             else
             {
@@ -4132,12 +4088,12 @@ void window_state_update(struct SaveMenu *view)
             if (view->unkB4 < view->width2)
             {
                 REG_WIN0H = ((view->width1 + 0x20) << 8) | (view->width2 + 0x20);
-                gWin0HShadow = ((view->width1 + 0x20) << 8) | (view->width2 + 0x20);
+                REG_BUF_WIN0H = ((view->width1 + 0x20) << 8) | (view->width2 + 0x20);
             }
             else
             {
                 REG_WIN0H = ((view->width1 + 0x20) << 8) | (view->unkB4 + 0x20);
-                gWin0HShadow = ((view->width1 + 0x20) << 8) | (view->unkB4 + 0x20);
+                REG_BUF_WIN0H = ((view->width1 + 0x20) << 8) | (view->unkB4 + 0x20);
             }
         }
         else if (view->slotEmpty & 4)
@@ -4145,12 +4101,12 @@ void window_state_update(struct SaveMenu *view)
             if (view->unkB4 < view->width2)
             {
                 REG_WIN0H = (0x20 << 8) | (view->width2 + 0x20);
-                gWin0HShadow = (0x20 << 8) | (view->width2 + 0x20);
+                REG_BUF_WIN0H = (0x20 << 8) | (view->width2 + 0x20);
             }
             else
             {
                 REG_WIN0H = (0x20 << 8) | (view->unkB4 + 0x20);
-                gWin0HShadow = (0x20 << 8) | (view->unkB4 + 0x20);
+                REG_BUF_WIN0H = (0x20 << 8) | (view->unkB4 + 0x20);
             }
         }
 

@@ -92,7 +92,7 @@ struct TileCanvas *tilemap_obj_init(struct TileCanvas *obj, u16 layer, u16 charB
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
     obj->charBase = (u8 *)0x06000000 + charBlock * 0x4000;
     obj->mapBase = (u16 *)(0x06000000 + screenBlock * 0x800);
-    obj->palette = (u16 *)((u8 *)0x02000080 + palette * 0x20);
+    obj->palette = (u16 *)((u8 *)BG_PLTT_BUF + palette * 0x20);
     map = obj->mapBase;
     for (i = 0; i < 0x400; i++)
         map[i] = (palette << 12) | 0x100;
@@ -109,24 +109,24 @@ struct TileCanvas *tilemap_obj_init(struct TileCanvas *obj, u16 layer, u16 charB
     switch (layer)
     {
     case 0:
-        gBg0CntShadow = (screenBlock << 8) | (charBlock << 2);
-        obj->hofs = &gBg0HOfsShadow;
-        obj->vofs = &gBg0HOfsShadow + 1;
+        REG_BUF_BG0CNT = (screenBlock << 8) | (charBlock << 2);
+        obj->hofs = &REG_BUF_BG0HOFS;
+        obj->vofs = &REG_BUF_BG0HOFS + 1;
         break;
     case 1:
-        gBg1CntShadow = (screenBlock << 8) | (charBlock << 2) | 1;
-        obj->hofs = &gBg1HOfsShadow;
-        obj->vofs = &gBg1HOfsShadow + 1;
+        REG_BUF_BG1CNT = (screenBlock << 8) | (charBlock << 2) | 1;
+        obj->hofs = &REG_BUF_BG1HOFS;
+        obj->vofs = &REG_BUF_BG1HOFS + 1;
         break;
     case 2:
-        gBg2CntShadow = (screenBlock << 8) | (charBlock << 2) | 2;
-        obj->hofs = &gBg2HOfsShadow;
-        obj->vofs = &gBg2HOfsShadow + 1;
+        REG_BUF_BG2CNT = (screenBlock << 8) | (charBlock << 2) | 2;
+        obj->hofs = &REG_BUF_BG2HOFS;
+        obj->vofs = &REG_BUF_BG2HOFS + 1;
         break;
     case 3:
-        gBg3CntShadow = (screenBlock << 8) | (charBlock << 2) | 3;
-        obj->hofs = &gBg3HOfsShadow;
-        obj->vofs = &gBg3HOfsShadow + 1;
+        REG_BUF_BG3CNT = (screenBlock << 8) | (charBlock << 2) | 3;
+        obj->hofs = &REG_BUF_BG3HOFS;
+        obj->vofs = &REG_BUF_BG3HOFS + 1;
         break;
     }
     size = (u32)frame_9slice_tiles - (u32)fill_rect_4bpp_clip;
@@ -188,7 +188,7 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
     win->charBase = (u8 *)0x06000000 + charBlock * 0x4000;
     win->mapBase = (u16 *)(0x06000000 + screenBlock * 0x800);
-    win->palette = (pal = (u8 *)0x02000080 + palette * 0x20);
+    win->palette = (pal = (u8 *)BG_PLTT_BUF + palette * 0x20);
     src = gRomPaletteStatus;
     if (gSys.gbPlayer)
         src += 0x20;
@@ -215,24 +215,24 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     switch (layer)
     {
     case 0:
-        gBg0CntShadow = (screenBlock << 8) | (charBlock << 2);
-        win->hofs = (s16 *)&gBg0HOfsShadow;
-        win->vofs = (s16 *)&gBg0HOfsShadow + 1;
+        REG_BUF_BG0CNT = (screenBlock << 8) | (charBlock << 2);
+        win->hofs = (s16 *)&REG_BUF_BG0HOFS;
+        win->vofs = (s16 *)&REG_BUF_BG0HOFS + 1;
         break;
     case 1:
-        gBg1CntShadow = (screenBlock << 8) | (charBlock << 2) | 1;
-        win->hofs = (s16 *)&gBg1HOfsShadow;
-        win->vofs = (s16 *)&gBg1HOfsShadow + 1;
+        REG_BUF_BG1CNT = (screenBlock << 8) | (charBlock << 2) | 1;
+        win->hofs = (s16 *)&REG_BUF_BG1HOFS;
+        win->vofs = (s16 *)&REG_BUF_BG1HOFS + 1;
         break;
     case 2:
-        gBg2CntShadow = (screenBlock << 8) | (charBlock << 2) | 2;
-        win->hofs = (s16 *)&gBg2HOfsShadow;
-        win->vofs = (s16 *)&gBg2HOfsShadow + 1;
+        REG_BUF_BG2CNT = (screenBlock << 8) | (charBlock << 2) | 2;
+        win->hofs = (s16 *)&REG_BUF_BG2HOFS;
+        win->vofs = (s16 *)&REG_BUF_BG2HOFS + 1;
         break;
     case 3:
-        gBg3CntShadow = (screenBlock << 8) | (charBlock << 2) | 3;
-        win->hofs = (s16 *)&gBg3HOfsShadow;
-        win->vofs = (s16 *)&gBg3HOfsShadow + 1;
+        REG_BUF_BG3CNT = (screenBlock << 8) | (charBlock << 2) | 3;
+        win->hofs = (s16 *)&REG_BUF_BG3HOFS;
+        win->vofs = (s16 *)&REG_BUF_BG3HOFS + 1;
         break;
     }
     size = (u32)umull_high - (u32)iwram_overlay;
@@ -1454,7 +1454,7 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const void *tag
     obj->view = obj_clear(heap_alloc2(0x30, 0, gHeapTagCam, 0), 8);
     obj_set_pos(obj->view, 0x800, 0x2000);
     obj_tween_step(obj->view);
-    reg = &gBg3CntShadow;
+    reg = &REG_BUF_BG3CNT;
     *reg = 0xE03;
     reg -= 7;
     *reg = 0x1E40;
@@ -1626,7 +1626,6 @@ void obj_state_machine(struct RopeJump *obj)
     u32 phase;
     u32 palMaskOffset;
     struct Sprite *spriteB;
-    vu16 *blend;
 
     palMaskOffset = 0x884; // gSys: mask of the palettes to reload
     phase = obj->phase;
@@ -1662,10 +1661,8 @@ void obj_state_machine(struct RopeJump *obj)
     case ROPE_JUMP_PHASE_EXIT:
         palette_fill(0);
         slot_reset(0);
-        blend = &gBldCntShadow;
-        *blend = 0; // BLDCNT
-        blend += 2;
-        *blend = 0; // BLDY
+        REG_BUF_BLDCNT = 0; // BLDCNT
+        REG_BUF_BLDY = 0; // BLDY
         if (obj != NULL)
             task_delete(&obj->task);
         return;
@@ -4369,7 +4366,7 @@ struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const void *t
         vram_load_packed(gUnidentifiedGlyphStrip08217acd, gBgPaletteShadow);
     else
         vram_load_packed(gUnidentifiedGlyphStrip08217a77, gBgPaletteShadow);
-    reg = &gBg2CntShadow;
+    reg = &REG_BUF_BG2CNT;
     *reg = 0x2E02;
     reg++;
     *reg = 0x2F03;
@@ -4518,7 +4515,7 @@ void child_states_obj_run_state(struct RingGame *screen)
         slot_reset(0);
         write_var(0x1CE1, screen->record);
         {
-            vu16 *blend = &gBldCntShadow; /* shadow of REG_BLDCNT */
+            vu16 *blend = &REG_BUF_BLDCNT; /* shadow of REG_BLDCNT */
             *blend = 0;
             blend += 2; /* shadow of REG_BLDY */
             *blend = 0;

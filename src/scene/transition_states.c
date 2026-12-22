@@ -208,14 +208,14 @@ s32 transition_setup_scene(struct TransStep *step, struct GameState *scene)
     obj_set_flag_01(scene->light);
     set_slot_target(0, 0x16, -1);
     REG_IME = 0;
-    gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
+    REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
     REG_IE &= ~IRQ_HBLANK;
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
     set_irq_callback(2, irq_copy_tilemaps);
     set_irq_callback(4, irq_hblank_line);
     REG_IME = 0;
-    gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
+    REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
     REG_IE |= IRQ_HBLANK;
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
@@ -234,7 +234,7 @@ s32 transition_setup_scene(struct TransStep *step, struct GameState *scene)
             REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
             REG_BUF_BLDCNT = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_ALL;
             REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 16);
-            gWin0HShadow = 0;
+            REG_BUF_WIN0H = 0;
             REG_BUF_WIN0V = WIN_RANGE(0, 160);
         }
         else
@@ -300,7 +300,7 @@ s32 transition_step_a(struct TransIrisStep *step, struct GameState *game)
     case 2:
         if (obj_anim_fall_step(game->title) != 3)
             break;
-        step->bg2Priority = gBg2CntShadow & 3;
+        step->bg2Priority = REG_BUF_BG2CNT & 3;
         player = (u32 *)&gGamePtr->heroB;
         step->stepX = (((struct TransObj *)*player)->pos.x - 0x7800) / 50;
         step->stepY = (((struct TransObj *)*player)->pos.y - 0x5000) / 50;
@@ -478,7 +478,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         obj_setup_tiles(&game->tileBufs[2], gSceneStateTable_083CCAC0[game->level].mapBack, 0x60, 0x20, 0, 0,
                         0x0600E000, 0);
         dma3_copy_tilemap(&game->tileBufs[2]);
-        gBg0CntShadow = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
+        REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         game->flags |= GAME_FLAG_BG0;
         step->base.state = 0;
@@ -491,13 +491,13 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         step->irisRadius = 0;
         gIrisHblankBuf->barLines = 0;
         REG_IME = 0;
-        gDispStatShadow &= 0xFFEF;
+        REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= 2;
         REG_IME = 1;
         set_irq_callback(4, hblank_iris_window);
         REG_IME = 0;
-        gDispStatShadow |= 0x10;
+        REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= 2;
         REG_IME = 1;
@@ -512,15 +512,12 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         game_var_write(0x1D, 0);
         if (gGameMode.keepBlend)
         {
-            vu16 *bld = &gBldCntShadow;
-
-            *bld = 0;
-            bld += 2;
-            *bld = 0;
+            REG_BUF_BLDCNT = 0;
+            REG_BUF_BLDY = 0;
         }
         else
         {
-            reg = &gBldCntShadow;
+            reg = &REG_BUF_BLDCNT;
             *reg = 0xDF;
             REG_BLDCNT = *reg;
             reg += 2;
@@ -596,13 +593,13 @@ static inline void ddf_counter_set(struct DigitCounter *c, s16 value)
 static inline void ddf_hblank_iris(void)
 {
     REG_IME = 0;
-    gDispStatShadow &= 0xFFEF;
+    REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
     REG_IE &= ~IRQ_HBLANK;
     REG_IF |= 2;
     REG_IME = 1;
     set_irq_callback(4, hblank_iris_window);
     REG_IME = 0;
-    gDispStatShadow |= 0x10;
+    REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
     REG_IE |= IRQ_HBLANK;
     REG_IF |= 2;
     REG_IME = 1;
@@ -612,13 +609,13 @@ static inline void ddf_hblank_iris(void)
 static inline void ddf_hblank_line(void)
 {
     REG_IME = 0;
-    gDispStatShadow &= 0xFFEF;
+    REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
     REG_IE &= ~IRQ_HBLANK;
     REG_IF |= 2;
     REG_IME = 1;
     set_irq_callback(4, irq_hblank_line);
     REG_IME = 0;
-    gDispStatShadow |= 0x10;
+    REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
     REG_IE |= IRQ_HBLANK;
     REG_IF |= 2;
     REG_IME = 1;
@@ -1338,7 +1335,7 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         OBJ_CALL(step->signB, update, &scene->tileBufs[0], scene->gravity, &scene->scroll, TRANS_MSG_FRAME);
         if (--step->timer > 0)
             goto move;
-        reg = &gBldCntShadow;
+        reg = &REG_BUF_BLDCNT;
         *reg = BLDCNT_DARKEN_ALL;
         reg += 2;
         *reg = BLDY_BLACK;
@@ -1346,13 +1343,13 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         gIrisHblankBuf->barLines = 0;
         /* swap in the iris window's HBlank handler with interrupts off */
         REG_IME = 0;
-        gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         set_irq_callback(IRQ_SLOT_HBLANK, hblank_iris_window);
         REG_IME = 0;
-        gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
@@ -1363,18 +1360,18 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         step->fade += 0x200;
         if (step->fade <= 0x5000)
             goto move;
-        gBldCntShadow = BLDCNT_DARKEN_ALL;
-        REG_BLDCNT = gBldCntShadow;
-        gBldYShadow = BLDY_BLACK;
+        REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
+        REG_BLDCNT = REG_BUF_BLDCNT;
+        REG_BUF_BLDY = BLDY_BLACK;
         reg = &REG_BLDY;
-        *reg = gBldYShadow;
+        *reg = REG_BUF_BLDY;
         *(u16 *)gBgPaletteShadow = 0;
         scene_release_objects(scene);
         slot_reset(0);
         if (++scene->level > 5)
         {
             scene->level = 6;
-            gBldYShadow = 0;
+            REG_BUF_BLDY = 0;
             OBJ_CALL(&step->base, destroy, 3);
             return 0;
         }
@@ -1477,7 +1474,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
             done = effect_step_b(scene->endEffect);
         if (done == 0)
             goto move;
-        reg = &gBldCntShadow;
+        reg = &REG_BUF_BLDCNT;
         *reg = BLDCNT_DARKEN_ALL;
         reg += 2;
         *reg = BLDY_BLACK;
@@ -1485,13 +1482,13 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
         gIrisHblankBuf->barLines = 0;
         /* swap in the iris window's HBlank handler with interrupts off */
         REG_IME = 0;
-        gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         set_irq_callback(IRQ_SLOT_HBLANK, hblank_iris_window);
         REG_IME = 0;
-        gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
@@ -1510,16 +1507,13 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
             goto move;
         if (gGameMode.keepBlend)
         {
-            vu16 *blend = &gBldCntShadow;
-
-            *blend = 0;
-            blend += 2;
-            *blend = 0;
+            REG_BUF_BLDCNT = 0;
+            REG_BUF_BLDY = 0;
         }
         else
         {
             /* black screen: set the shadows and copy them to BLDCNT/BLDY */
-            shadow = &gBldCntShadow;
+            shadow = &REG_BUF_BLDCNT;
             *shadow = BLDCNT_DARKEN_ALL;
             reg = &REG_BLDCNT;
             *reg = *shadow;
@@ -1560,7 +1554,6 @@ move:
  * handler off again, restores (or clears) the blend shadows and ends. Returns 0 once it has ended. */
 u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct GameState *scene)
 {
-    vu16 *reg;
     u32 done;
 
     switch (step->base.state)
@@ -1603,13 +1596,13 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
         gIrisHblankBuf->barLines = 0;
         /* swap in the iris window's HBlank handler with interrupts off */
         REG_IME = 0;
-        gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         set_irq_callback(IRQ_SLOT_HBLANK, hblank_iris_window);
         REG_IME = 0;
-        gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
@@ -1632,28 +1625,22 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
         /* remove the HBlank handler again */
         set_irq_callback(IRQ_SLOT_HBLANK, NULL);
         REG_IME = 0;
-        reg = &gDispStatShadow;
-        *reg &= ~DISPSTAT_HBLANK_IRQ;
+        REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         if (gGameMode.keepBlend)
         {
-            vu16 *blend = &gBldCntShadow;
-
-            *blend = 0;
-            blend += 2;
-            *blend = 0;
+            REG_BUF_BLDCNT = 0;
+            REG_BUF_BLDY = 0;
         }
         else
         {
             /* black screen: set the shadows and copy them to BLDCNT/BLDY */
-            reg = &gBldCntShadow;
-            *reg = BLDCNT_DARKEN_ALL;
-            REG_BLDCNT = *reg;
-            reg += 2;
-            *reg = BLDY_BLACK;
-            REG_BLDY = *reg;
+            REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
+            REG_BLDCNT = REG_BUF_BLDCNT;
+            REG_BUF_BLDY = BLDY_BLACK;
+            REG_BLDY = REG_BUF_BLDY;
             *(u16 *)gBgPaletteShadow = 0;
         }
         OBJ_CALL(&step->base, destroy, 3);
@@ -2854,8 +2841,8 @@ void game_set_1f28(struct GameState *game, s32 sound)
 void set_win_blend_shadow(void *unused, s32 mode)
 {
     /* Sets up the window and blend shadows for a shadow effect. With mode != 0, turns on BG2 and WIN0 in the
-       DISPCNT shadow (0x02000000), and writes the WININ/WINOUT shadows (gWinInShadow). Otherwise turns BG2
-       off and writes mode into the BLDCNT and BLDALPHA shadows (gBldCntShadow). */
+       DISPCNT shadow (0x02000000), and writes the WININ/WINOUT shadows (REG_BUF_WININ). Otherwise turns BG2
+       off and writes mode into the BLDCNT and BLDALPHA shadows (REG_BUF_BLDCNT). */
     if (mode != 0)
     {
         REG_BUF_DISPCNT |= DISPCNT_BG2_ON;

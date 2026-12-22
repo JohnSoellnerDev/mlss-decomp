@@ -224,7 +224,7 @@ void seek_hero(struct Actor *body)
         link->x = body->sprite->x;
         link->y = body->sprite->y;
         link->depth = heroBody->sprite->depth - 1;
-        gBldAlphaShadow = BLDALPHA_BLEND(0, 16);
+        REG_BUF_BLDALPHA = BLDALPHA_BLEND(0, 16);
         body->owner = heroBody;
         heroBody->owner = body;
         heroBody->motionSpeed = body->motionSpeed;
@@ -300,7 +300,7 @@ void fall_and_release(struct Actor *body)
     }
 }
 
-/* Waits until the partner's child is gone, then sets BLDALPHA (gBldAlphaShadow) to an even 8/8 blend,
+/* Waits until the partner's child is gone, then sets BLDALPHA (REG_BUF_BLDALPHA) to an even 8/8 blend,
    starts the body's idle action (gActionCodes row 1 when World.unkC bit 7, the two-hero mode, is set),
    lifts the body to the focus object's y plus its data height and, while it has HP, aims it at its
    current target before moving on to update_pair_link. */
@@ -311,7 +311,7 @@ void place_at_focus_y(struct Actor *body)
 
     if (body->owner->child == NULL)
     {
-        gBldAlphaShadow = BLDALPHA_BLEND(8, 8);
+        REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
         sprite_set_action(body, 0, gActionCodes[world->brosFlags.bits.carrying][0][0] + ~body->part->id, 0);
         body->sprite->flags.bits.hold = 1;
         body->baseZ = body->posZ = ((obj_last_y((*pworld)->battleMap) << 16) >> 8) + body->part->homeY;
@@ -367,7 +367,7 @@ void follow_focus_then_pose(struct Actor *body)
 }
 
 /* If the body's sprite has flag bit 3 set, it gets action 1 (code 0x40C0) and its mode is
-   cleared, slot 0x8C is set to -1, the window shadow gWinOutShadow (WINOUT) becomes 0xC0FF,
+   cleared, slot 0x8C is set to -1, the window shadow REG_BUF_WINOUT (WINOUT) becomes 0xC0FF,
    and the body goes on to follow_focus_then_pose. */
 void hide_and_reset_slot(struct Actor *body)
 {
@@ -376,7 +376,7 @@ void hide_and_reset_slot(struct Actor *body)
         sprite_set_action(body, 1, 0x40C0, 0);
         body->sprite->flags.bits.mode = 0;
         set_slot_value(0x8C, -1);
-        gWinOutShadow = 0xC0FF;
+        REG_BUF_WINOUT = 0xC0FF;
         body->state = follow_focus_then_pose;
     }
 }

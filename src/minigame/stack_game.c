@@ -898,14 +898,14 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, u8 *data)
     game->pausePanel = obj_clear(heap_alloc2(0x30, 0, gHeapTagTween, 0), 8);
     obj_set_pos(game->pausePanel, 0, -0xA000);
     obj_tween_step(game->pausePanel);
-    reg = (u16 *)(&gBg2CntShadow);
+    reg = (u16 *)(&REG_BUF_BG2CNT);
     *reg = 0xD02;
     reg++;
     *reg = 0x8E00;
     reg -= 7;
     *reg = 0x1E40;
     reg += 12;
-    *((vu16 *)reg) = (gBg2VOfsShadow = 0);
+    *((vu16 *)reg) = (REG_BUF_BG2VOFS = 0);
     vram_load_packed(gScoreLabelsMultilangMarioLuigiFaces, (void *)0x06000000);
     vram_load_packed(gRingSceneScreenMap6800, (void *)0x06006800);
     CpuFastFill(0, (void *)0x06007800, 0x800);
@@ -986,8 +986,6 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, u8 *data)
  */
 void obj_step_stages(struct StackGame *game)
 {
-    vu16 *blend;
-
     rand_scaled(0, 2); /* only advances the RNG */
     switch (game->stage)
     {
@@ -1021,10 +1019,8 @@ void obj_step_stages(struct StackGame *game)
     case STACK_STAGE_EXIT:
         palette_fill(0);
         slot_reset(0);
-        blend = &gBldCntShadow;
-        *blend = 0;     /* BLDCNT */
-        blend += 2;
-        *blend = 0;     /* BLDY */
+        REG_BUF_BLDCNT = 0;     /* BLDCNT */
+        REG_BUF_BLDY = 0;     /* BLDY */
         if (game != NULL)
             task_delete(&game->task);
         return;

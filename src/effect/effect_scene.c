@@ -25,16 +25,11 @@
 
 extern const u8 gTileBufferTag[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
+
 /* Sets up the tile ring for a packed map: unpacks the map into a heap buffer, allocates the per-column table, and fills the ring's 32x32 tiles from the map at the camera's tile position (x, y in pixels).
  * Takes the same arguments as obj_fill_tilemap32; surfaces goes unused, as the column table is allocated here. */
-void obj_setup_tiles(ring, packedMap, mapW, mapH, x, y, vramDest, surfaces) struct TileRing *ring;
-const void *packedMap;
-u16 mapW;
-u16 mapH;
-s32 x;
-s32 y;
-s32 vramDest;
-u32 *surfaces;
+void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s16 mapW, s16 mapH, s32 x, s32 y,
+                     s32 vramDest, u32 *surfaces)
 {
     struct RingCursor cursor;
     s32 row;
@@ -1035,7 +1030,6 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
     u32 state = effect->unk00;
     struct EffectChildTable *table;
     struct EffectChildSub *method44;
-    vu16 *reg;
     void *cam;
     s32 scrollX;
     s32 scrollY;
@@ -1062,10 +1056,8 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
         table = scene->child->table;
         table->fn2C((u8 *)scene->child + table->ofs28, 1);
         // BLDCNT and BLDY shadows: no fade
-        reg = &gBldCntShadow;
-        *reg = state;
-        reg += 2;
-        *reg = state;
+        REG_BUF_BLDCNT = state;
+        REG_BUF_BLDY = state;
         set_irq_callback(2, effect_dma_callback);
         effect->unk00++;
         break;
@@ -1083,14 +1075,10 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
         obj_scroll_tile_ring(scene->tilesA, scrollX, scrollY);
         obj_scroll_tile_ring(scene->tilesB, scrollX, scrollY);
         // BG1HOFS/BG1VOFS, then BG3HOFS/BG3VOFS shadows
-        reg = &gBg1HOfsShadow;
-        *reg = scrollX;
-        reg++;
-        *reg = scrollY;
-        reg += 3;
-        *reg = scrollX;
-        reg++;
-        *reg = scrollY;
+        REG_BUF_BG1HOFS = scrollX;
+        REG_BUF_BG1VOFS = scrollY;
+        REG_BUF_BG3HOFS = scrollX;
+        REG_BUF_BG3VOFS = scrollY;
         break;
     }
     return 0;

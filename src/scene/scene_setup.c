@@ -190,7 +190,7 @@ void cam_update(struct IrisObj *iris, u32 mode)
                 iris->scale = 0;
         }
         evb = iris->scale / 0x1000 + 1;
-        gBldAlphaShadow = evb << 8 | 8;
+        REG_BUF_BLDALPHA = evb << 8 | 8;
     }
 }
 
@@ -786,7 +786,7 @@ void scene_teardown(struct GameState *state, u32 flags)
     slot_reset(0);
     set_irq_callback(2, NULL);
     REG_IME = 0;
-    gDispStatShadow = gDispStatShadow & ~DISPSTAT_HBLANK_IRQ;
+    REG_BUF_DISPSTAT = REG_BUF_DISPSTAT & ~DISPSTAT_HBLANK_IRQ;
     REG_IE = REG_IE & ~IRQ_HBLANK;
     REG_IF = REG_IF | IRQ_HBLANK;
     REG_IME = 1;
@@ -892,7 +892,7 @@ void scene_build_state(struct GameState *scene)
     }
     else
     {
-        gBg0CntShadow = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
+        REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
         obj_setup_tiles(&scene->tileBufs[2], gSceneStateTable_083CCAC0[scene->level].mapBack, 0x60, 0x20, 0,
                         0, 0x0600E000, 0);
     }
@@ -1450,8 +1450,6 @@ void scene_update_screen(struct Task *task)
     struct GameState *game = (struct GameState *)task->parent;
     struct Sys *base;
     u16 *oam;
-    vu16 *dst;
-    vu16 *bg2;
     s32 x;
     s32 y;
     s32 wave_amp;
@@ -1476,20 +1474,17 @@ void scene_update_screen(struct Task *task)
         obj_scroll_tile_ring(&game->tileBufs[2], (game->bg3OffsetX + game->scroll.x) / 4 >> 8,
                              (game->bg3OffsetY + game->scroll.y) / 4 >> 8);
         x = (game->bg3OffsetX + game->scroll.x) / 4 >> 8;
-        gBg0HOfsShadow = x;
+        REG_BUF_BG0HOFS = x;
         y = (game->bg3OffsetY + game->scroll.y) / 4 >> 8;
-        gBg0VOfsShadow = y;
+        REG_BUF_BG0VOFS = y;
     }
 
-    dst = &gBg1HOfsShadow;
-    *dst++ = (game->bg1OffsetX + *(vs32 *)&game->scroll) >> 8;
-    *dst = (game->bg1OffsetY + game->scroll.y) >> 8;
-    bg2 = &gBg2HOfsShadow;
-    *bg2++ = 0;
-    *bg2 = 0;
-    dst += 3;
-    *dst++ = (game->bg3OffsetX + *(vs32 *)&game->scroll) >> 8;
-    *dst = (game->bg3OffsetY + *(vs32 *)&game->scroll.y) >> 8;
+    REG_BUF_BG1HOFS = (game->bg1OffsetX + *(vs32 *)&game->scroll) >> 8;
+    REG_BUF_BG1VOFS = (game->bg1OffsetY + game->scroll.y) >> 8;
+    REG_BUF_BG2HOFS = 0;
+    REG_BUF_BG2VOFS = 0;
+    REG_BUF_BG3HOFS = (game->bg3OffsetX + *(vs32 *)&game->scroll) >> 8;
+    REG_BUF_BG3VOFS = (game->bg3OffsetY + *(vs32 *)&game->scroll.y) >> 8;
 
     wave_amp = game->waterLine;
     scroll_x = game->scroll.x >> 8;

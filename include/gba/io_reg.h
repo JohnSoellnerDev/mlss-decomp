@@ -310,6 +310,10 @@
 #define SIO_115200_BPS 0x0003
 #define SIO_MULTI_MODE 0x2000
 
+// REG_KEYCNT, REG_JOYCNT bits
+#define KEY_IRQ_ENABLE 0x4000
+#define JOY_IRQ_ENABLE 0x0040
+
 // REG_TMxCNT_H bits
 #define TIMER_64CLK 0x0001 // prescaler: count every 64 cycles
 #define TIMER_IRQ_ENABLE 0x0040
@@ -323,6 +327,7 @@
 #define DMA_32BIT 0x0400
 #define DMA_START_HBLANK 0x2000
 #define DMA_DREQ_ON 0x0800 // game pak DRQ (DMA3 only)
+#define DMA_IRQ_ENABLE 0x4000
 #define DMA_START_MASK 0x3000 // start timing: now, VBlank, HBlank or special
 #define DMA_ENABLE 0x8000
 // REG_DMAxCNT of a DMA that writes the next `count` units at every HBlank

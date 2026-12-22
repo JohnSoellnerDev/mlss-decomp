@@ -648,7 +648,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     obj->task.vtable = gClassStatusObj;
     clear_anim_record(&obj->animRecord);
     REG_BUF_DISPCNT = 0;
-    *(u16 *)0x02000080 = 0;
+    *(u16 *)BG_PLTT_BUF = 0;
     sys = &gSys;
     sys->bgPalDirty |= 1;
     sys->maySleep = 1;
@@ -797,7 +797,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     obj->palCount[0] = 0;
     obj->palLen[1] = 0;
     obj->palLen[0] = 0;
-    gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(31);
+    REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(31);
     return obj;
 }
 
@@ -937,7 +937,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 r = r2 - UDIV((r2 - r1) * steps, len);
                 g2 = g2 - UDIV((g2 - g1) * steps, len);
                 b2 = b2 - UDIV((b2 - b1) * steps, len);
-                (*((u16(*)[16])0x02000080 + slot))[k] = r | (g2 << 5) | (b2 << 10);
+                ((u16(*)[16])BG_PLTT_BUF)[slot][k] = r | (g2 << 5) | (b2 << 10);
             }
             if (slot < 16)
             {
@@ -1290,7 +1290,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                                                  ? gItemPalettePtrsAlt[obj->curRec->b]
                                                  : gItemPalettePtrs[obj->curRec->b];
                             obj->palCount[j] = obj->palLen[j] = obj->curRec->c;
-                            MEM_COPY((u16 *)0x02000080 + obj->curRec->a * 16, obj->palCur[j], 0x20);
+                            MEM_COPY((u16 *)BG_PLTT_BUF + obj->curRec->a * 16, obj->palCur[j], 0x20);
                             break;
                         }
                     }
@@ -1454,18 +1454,13 @@ void status_obj_step_0a54(struct StatusObj *obj)
 
     if (obj->flag0)
     {
-        s32 q;
-
-        /* Advance the vertical BG offsets by one pixel per frame; j holds the new offset in
-         * 1/256 pixels. */
-        j = obj->unk25C + 0x100;
-        obj->unk25C = j;
-        q = j / 256;
-        gBg0VOfsShadow = q;
-        gBg1VOfsShadow = j / 256;
-        gBg2VOfsShadow = q;
-        gBg3VOfsShadow = q;
-        gStatusScrollObj->top = j / 256;
+        /* Scroll the layers one pixel up a frame. */
+        obj->unk25C += 0x100;
+        REG_BUF_BG0VOFS = obj->unk25C / 256;
+        REG_BUF_BG1VOFS = obj->unk25C / 256;
+        REG_BUF_BG2VOFS = obj->unk25C / 256;
+        REG_BUF_BG3VOFS = obj->unk25C / 256;
+        gStatusScrollObj->top = obj->unk25C / 256;
         if (obj->unk25C == 0xA000)
         {
             *(u16 *)0x040000BA = 0;
@@ -1949,11 +1944,11 @@ void status_hblank_scroll_irq(void)
     vu32 *dma;
 
     /* gBandSlideState == 0 runs the slide: the counter at gBandSlideCounter moves 0x80 per frame,
-     * and gBg0VOfsShadow (BG Y) follows its high byte. */
+     * and REG_BUF_BG0VOFS (BG Y) follows its high byte. */
     if (gBandSlideState == 0)
     {
         *&gBandSlideCounter += 0x80;
-        gBg0VOfsShadow = (*(vu16 *)&gBandSlideCounter >> 8) - 0x90;
+        REG_BUF_BG0VOFS = (*(vu16 *)&gBandSlideCounter >> 8) - 0x90;
     }
     REG_DMA0CNT_H = 0;
     if (gStatusScrollObj->flags.bits.on)
@@ -1976,23 +1971,23 @@ void status_hblank_scroll_irq(void)
     for (band = 0; band < 4; band++)
     {
         bandScroll = gStatusScrollObj->scroll[band] / 256;
-        bg1Hofs = !gStatusScrollObj->flags.bits.b2 ? gBg1HOfsShadow : bandScroll;
-        bg2Hofs = !gStatusScrollObj->flags.bits.mode3 ? gBg2HOfsShadow : bandScroll;
+        bg1Hofs = !gStatusScrollObj->flags.bits.b2 ? REG_BUF_BG1HOFS : bandScroll;
+        bg2Hofs = !gStatusScrollObj->flags.bits.mode3 ? REG_BUF_BG2HOFS : bandScroll;
         bandEnd = (gMenuGaugeBandTable + 1)[band] - gStatusScrollObj->top;
         for (; scanline <= bandEnd; scanline++, row += 4)
         {
             row[0] = bg1Hofs;
-            row[1] = gBg1VOfsShadow;
+            row[1] = REG_BUF_BG1VOFS;
             row[2] = bg2Hofs;
-            row[3] = gBg2VOfsShadow;
+            row[3] = REG_BUF_BG2VOFS;
         }
     }
     for (; scanline < 160; scanline++, row += 4)
     {
-        row[0] = gBg1HOfsShadow;
-        row[1] = gBg1VOfsShadow;
-        row[2] = gBg2HOfsShadow;
-        row[3] = gBg2VOfsShadow;
+        row[0] = REG_BUF_BG1HOFS;
+        row[1] = REG_BUF_BG1VOFS;
+        row[2] = REG_BUF_BG2HOFS;
+        row[3] = REG_BUF_BG2VOFS;
     }
     REG_BG1HOFS = gStatusScrollObj->lines[0][0];
     REG_BG1VOFS = gStatusScrollObj->lines[0][1];

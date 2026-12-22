@@ -591,7 +591,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             if (buf != NULL)
                 heap_free_a(buf);
             dma_copy_or_queue(gSceneObjState13Tilemap, (void *)0x0600F000, 0x500, 0x20, 0);
-            gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(30);
+            REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(30);
             obj->cameraCentered = 1;
         }
         else

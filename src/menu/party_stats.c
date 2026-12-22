@@ -91,10 +91,10 @@ static inline u16 *draw_sprite_inline_u(u16 *oam, s16 x, u16 y, u8 mode, u8 shap
 extern const u8 gWindowWaveTable[];
 
 /* One frame of the screen's window wave (drawn while waveFlag is set). The I/O register shadows at
-   0x02000000 get: WIN0V (gWin0VShadow) top = gWindowWaveTable[frame of waveSrc] down to line 160;
-   every 5th frame BLDALPHA (gBldAlphaShadow) one more step of EVB (blendHi, up to 8); and BG0VOFS
-   (gBg0VOfsShadow) 0xE0, which after 16 frames speeds up on a parabola. After 26 frames the wave
-   ends: BG0CNT (gBg0CntShadow) = 0x1A08 and BLDCNT/BLDALPHA (gBldCntShadow) cleared. Returns the
+   0x02000000 get: WIN0V (REG_BUF_WIN0V) top = gWindowWaveTable[frame of waveSrc] down to line 160;
+   every 5th frame BLDALPHA (REG_BUF_BLDALPHA) one more step of EVB (blendHi, up to 8); and BG0VOFS
+   (REG_BUF_BG0VOFS) 0xE0, which after 16 frames speeds up on a parabola. After 26 frames the wave
+   ends: BG0CNT (REG_BUF_BG0CNT) = 0x1A08 and BLDCNT/BLDALPHA (REG_BUF_BLDCNT) cleared. Returns the
    frame mod 5. */
 u32 screen_wave_frame(struct PauseMenu *screen)
 {
@@ -102,7 +102,6 @@ u32 screen_wave_frame(struct PauseMenu *screen)
     s32 scroll_y;
     u8 *frame;
     u8 *counter;
-    vu16 *blend;
     u16 win0v;
     u32 step;
     register u32 phase asm("r0");
@@ -111,7 +110,7 @@ u32 screen_wave_frame(struct PauseMenu *screen)
     scroll_y = 0xE0;
     frame = &screen->pageTitle->frame;
     win0v = (wave[*frame] << 8) | 0xA0;
-    gWin0VShadow = win0v;
+    REG_BUF_WIN0V = win0v;
     step = *frame;
     step %= 5;
     phase = step;
@@ -120,7 +119,7 @@ u32 screen_wave_frame(struct PauseMenu *screen)
         counter = &screen->blendHi;
         if (++*counter > 8)
             *counter = 8;
-        gBldAlphaShadow = (*counter << 8) | screen->blendLo;
+        REG_BUF_BLDALPHA = (*counter << 8) | screen->blendLo;
     }
     counter = &screen->waveTimer;
     if (++*counter > 0x10)
@@ -129,14 +128,13 @@ u32 screen_wave_frame(struct PauseMenu *screen)
         if (scroll_y > 0x60 && *counter > 0x1A)
         {
             screen->busy = 0;
-            gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
+            REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
             scroll_y = 0;
-            blend = &gBldCntShadow;
-            *blend++ = 0;
-            *blend = 0;
+            REG_BUF_BLDCNT = 0;
+            REG_BUF_BLDALPHA = 0;
         }
     }
-    gBg0VOfsShadow = scroll_y;
+    REG_BUF_BG0VOFS = scroll_y;
     return phase;
 }
 
@@ -572,7 +570,7 @@ void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 
  * block that BG0CNT selects. Same as vram_tile_index in system/save_game.c. */
 u32 vram_addr_to_tile_num(u32 unused, u32 addr)
 {
-    return ((addr - ((gBg0CntShadow & 0xC) << 12)) << 17) >> 22;
+    return ((addr - ((REG_BUF_BG0CNT & 0xC) << 12)) << 17) >> 22;
 }
 
 /* Releases the object slots of the menu's cursor. */
@@ -673,7 +671,7 @@ void start_sub_obj_display(struct PauseMenu *ctx)
     ctx->busy = 1;
 }
 
-/* Sets the WIN0V or WIN1V shadow (index 0 or 1; WIN1V follows gWin0VShadow) from a signed value.
+/* Sets the WIN0V or WIN1V shadow (index 0 or 1; WIN1V follows REG_BUF_WIN0V) from a signed value.
  * Zero or negative stores the magnitude alone; positive packs the window edges as (0xA0 - magnitude) on top
  * and 0xA0 (the bottom of the 160-line screen) below. */
 void window_v_shadow_set(void *unused, s16 value, u8 index)
@@ -688,7 +686,7 @@ void window_v_shadow_set(void *unused, s16 value, u8 index)
     magnitude = absValue;
     if (value <= 0)
     {
-        (&gWin0VShadow)[index] = magnitude;
+        (&REG_BUF_WIN0V)[index] = magnitude;
     }
     else
     {

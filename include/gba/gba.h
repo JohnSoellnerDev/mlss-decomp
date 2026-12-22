@@ -34,6 +34,7 @@
 // EWRAM begins with a copy of the I/O registers (same offsets as REG_BASE) that the game
 // writes to the hardware once a frame; code changes the copy, not the registers.
 #define REG_BUF_DISPCNT (*(vu16 *)(EWRAM_START + 0x000))
+#define REG_BUF_DISPSTAT (*(vu16 *)(EWRAM_START + 0x004))
 #define REG_BUF_BG0CNT (*(vu16 *)(EWRAM_START + 0x008))
 #define REG_BUF_BG1CNT (*(vu16 *)(EWRAM_START + 0x00A))
 #define REG_BUF_BG2CNT (*(vu16 *)(EWRAM_START + 0x00C))
@@ -67,5 +68,8 @@
 #define REG_BUF_BLDCNT (*(vu16 *)(EWRAM_START + 0x050))
 #define REG_BUF_BLDALPHA (*(vu16 *)(EWRAM_START + 0x052))
 #define REG_BUF_BLDY (*(vu16 *)(EWRAM_START + 0x054))
+// The palettes, 16 of 16 colours each; copied to PLTT where gSys.bgPalDirty and objPalDirty are set.
+#define BG_PLTT_BUF (EWRAM_START + 0x080)
+#define OBJ_PLTT_BUF (EWRAM_START + 0x280)
 
 #endif // GUARD_GBA_GBA_H
